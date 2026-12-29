@@ -150,7 +150,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.28", $"{name} matches the v28 API plugin version");
+            RatLab.API.Panel.Version == "0.0.29", $"{name} matches the v29 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -227,7 +227,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 230 && Marshal.SizeOf<DuelState>() == 66 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.All == 7 && (int)Phase.Tasks == 2,
-                "the 300-byte v28 message preserves the v27 field layout including both trickster timers");
+                "the 300-byte v29 message preserves the v28 field layout including both trickster timers");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -278,8 +278,8 @@ internal static partial class Scenarios
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Tug == 12 && (int)EffectKind.Trap == 13 && (int)EffectKind.Alert == 14 &&
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdSwap == 16 && (int)EffectKind.MoleMark == 17 &&
-                (int)EffectKind.PoisonAlarm == 18 && Enum.GetValues(typeof(EffectKind)).Length == 18,
-                "Gunslinger follows None and preserves the five style codes, eighteen effect codes and 36-byte cast");
+                (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && Enum.GetValues(typeof(EffectKind)).Length == 19,
+                "Patrol follows PoisonAlarm and preserves all previous style and effect codes and the 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -836,7 +836,7 @@ internal static partial class Scenarios
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
         Require(packets.Length > 0 && packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v28 session on the current channel");
+            "the host opens a v29 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

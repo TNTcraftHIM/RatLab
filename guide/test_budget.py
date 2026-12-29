@@ -194,10 +194,13 @@ class CatalogueTests(unittest.TestCase):
             ("listen", "ChefSkills", {"Begin"}),
             ("scarecrow", "Sentry", {"Watch", "Visible", "Tick", "Write"}),
             ("scarecrow", "StandIn", {"Alert"}),
+            ("scarecrow", "Patrol", {"Tick"}),
+            ("scarecrow", "BreathAudio", {"Distance", "UpdateWarden"}),
             ("scarecrow", "NativeHud", {"Sentry"}),
-            ("hunter", "Hunt", {"Begin", "Analyze", "Draw", "Report", "Count", "Tick", "SpendSprint", "Reset"}),
+            ("hunter", "LocalView", {"CanInspectTrail"}),
+            ("hunter", "Hunt", {"Begin", "Interact", "Draw", "Report", "Count", "Tick", "SpendSprint", "Reset"}),
             ("hunter", "TrailView", {"Sample", "Draw"}),
-            ("hunter", "Rules/TrailRules", {"Following", "TryReport"}),
+            ("hunter", "Rules/TrailRules", {"AnalysisScore", "Following", "TryReport"}),
             ("hunter", "ChefMovement", {"Before"}),
             ("gunslinger", "ChefSkills", {"Challenge", "Begin"}),
             ("gunslinger", "Jobs", {"Use"}),
@@ -796,8 +799,8 @@ class CatalogueTests(unittest.TestCase):
 
     def test_only_skipping_an_optional_second_step_skips_its_risk(self):
         skipped = [(key, c["name"]) for key, m in self.moves.items() for c in m["cases"] if c.get("noRisk")]
-        self.assertCountEqual(skipped, [("scarecrow.double", "只放稻草人"),
-                                        ("scarecrow.double", "稻草人报警，未折返"),
+        self.assertCountEqual(skipped, [("scarecrow.double", "只放机器厨师"),
+                                        ("scarecrow.double", "机器厨师报警，未折返"),
                                         ("listen.ping", "首声命中，未追加"), ("listen.ping", "首声落空")])
 
     def test_effects_must_be_used_and_match_the_mechanism(self):

@@ -142,6 +142,7 @@ internal static class HudArt
 internal static partial class NativeHud
 {
     private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
+    private const string UseControl = "Interact_Use";
     internal static string Unbound => Text["binding.unbound"];
     internal static string MissingBinding => Text["binding.missing"];
 
@@ -150,7 +151,7 @@ internal static partial class NativeHud
     private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock;
     private static string _originalPrompt, _promptAction, _promptControl;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool Immune,
-        bool Hunting, bool Following, byte Tier, Cue Cue, bool Stunned, bool Interacting) _lastSkill;
+        bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting) _lastSkill;
     private static SlicedFilledImage _struggleBar;
     private static Image _struggleTrack;
     private static Color _trackColor;
@@ -318,12 +319,6 @@ internal static partial class NativeHud
         _nextText = 0;
     }
 
-    internal static void AnalysisMissed()
-    {
-        Denied();
-        Say(Text["hunt.missed"]);
-    }
-
     internal static void AnalysisStarted()
     {
         _nextText = 0;
@@ -373,7 +368,7 @@ internal static partial class NativeHud
         _lockNotice = null;
     }
 
-    // 用原版消息区，给稻草人和敲锅留出中央警告。换身体、重复收帧都不重播。
+    // 用原版消息区，给机器厨师和敲锅留出中央警告。换身体、重复收帧都不重播。
     private static void DrawGoalLock(ref float bottom, double until, double server)
     {
         int left = GoalLockRules.DisplaySeconds(until - server);
@@ -501,7 +496,10 @@ internal static partial class NativeHud
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
             localRat.CanControlCharacter() && Tug.CanPull(localRat);
         bool taunt = localRat && (tug || state.Job is not (Job.Glider or Job.Wisp or Job.None));
-        string control = taunt ? "Taunt" : shepherd || hunter || gunslinger ? "Sprint" : null;
+        bool hunting = hunter && state.HuntUntil > server;
+        bool canAnalyze = hunting && Hunt.CanAnalyze;
+        string control = taunt ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
+            shepherd || hunter || gunslinger ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -638,11 +636,10 @@ internal static partial class NativeHud
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         bool interacting = state.Job == Job.Wisp ? Wisp.Reading(localRat) :
             state.Job == Job.Medium && actor.GetCurrentInteractable();
-        bool hunting = hunter && hunt > 0;
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, state.EscapeLock > 0,
-            hunting, following, state.HuntTier, cue, stunned, interacting);
+            hunting, following, canAnalyze, state.HuntTier, cue, stunned, interacting);
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak || carrying != _carrying;
         // 和房主采用相同的换位优先级。只在提示刷新时查找候选，不能让一次按键出现两个动作。
         if (refresh)
@@ -802,7 +799,7 @@ internal static partial class NativeHud
             }
             if (hunter)
             {
-                DrawHunter(hunter, state, hunt, following, value, grip);
+                DrawHunter(hunter, state, hunt, following, value, grip, control);
                 return;
             }
             if (gunslinger)
@@ -878,15 +875,16 @@ internal static partial class NativeHud
         }
     }
 
-    // 原版的 UpdateText 会反复把 taunt 行改回“挑衅”。只处理同一个动作，保留拿放和语音。
+    // 原版 UpdateText 会反复写回默认动作。只处理同一个动作，保留拿放和语音。
     [HarmonyPostfix, HarmonyPatch(typeof(InteractElement), nameof(InteractElement.UpdateText))]
     private static void RestoreAction(InteractElement __instance)
     {
         if (!__instance.Enable || string.IsNullOrEmpty(__instance.ControlName))
             return;
-        // 原版会把同一行借给拿放物品。切回表情时可能仍缓存 E，跟随当前绑定还原。
+        // 同一行在默认动作与物品交互间切换时可能仍缓存旧键名。
         if (LocalView.HasRoles && __instance.ControlText && InputController.instance &&
-            (IsControl(__instance, "Taunt") || IsControl(__instance, "Emote")))
+            (IsControl(__instance, "Taunt") || IsControl(__instance, "Emote") ||
+            (_promptControl == UseControl && IsControl(__instance, UseControl))))
             HudArt.Set(__instance.ControlText, InputController.instance.GetActionDisplayString(__instance.ControlName));
 
         if (PuppetView.Watching(Puppet.Shell))
@@ -900,9 +898,11 @@ internal static partial class NativeHud
             SetPrompt(_prompt, _promptAction);
     }
 
+    // 厨师的空闲交互行默认写“抓鼠”。实际可抓鼠、拿物或开门时，原版改用没有 ControlName 的目标行。
     private static bool IsControl(InteractElement row, string control) =>
         string.Equals(row.ControlName, control, StringComparison.OrdinalIgnoreCase) &&
-        (control == "Taunt" || control == "Emote" || string.IsNullOrEmpty(row.ControlDescriptionOverrideTerm));
+        (control == "Taunt" || control == "Emote" || string.IsNullOrEmpty(row.ControlDescriptionOverrideTerm) ||
+        (control == UseControl && row.ControlDescriptionOverrideTerm == "interact_pick_up_rat"));
 
     private static void SetPrompt(TextMeshProUGUI label, string action)
     {
@@ -1061,7 +1061,8 @@ internal static partial class NativeHud
         HudArt.Set(_hint, hint);
     }
 
-    private static void DrawHunter(ChefController chef, in Frame state, float hunt, bool following, string value, float grip)
+    private static void DrawHunter(ChefController chef, in Frame state, float hunt, bool following, string value,
+        float grip, string control)
     {
         string action = null;
         string hint;
@@ -1073,11 +1074,14 @@ internal static partial class NativeHud
                 hint = Text[Hunt.Analyzed ? "hunt.hands" : "hunt.free"];
             else if (Hunt.Analyzed)
                 hint = following ? Text["hunt.used"] : Text.Format("hunt.follow", speed);
-            else
+            else if (control == UseControl)
             {
-                action = Text["action.analyze"];
-                hint = following ? Text["hunt.aim"] : Text.Format("hunt.analyze", speed);
+                if (HudArt.Binding(control, pathOnly: true) != Unbound)
+                    action = Text["action.analyze"];
+                hint = action == null ? MissingBinding : Text["hunt.once"];
             }
+            else
+                hint = following ? Text["hunt.near"] : Text.Format("hunt.analyze", speed);
         }
         else
         {
@@ -1090,9 +1094,9 @@ internal static partial class NativeHud
                     action = Text["action.hunt"];
             }
         }
-        string key = ActionPrompt("Sprint", action);
+        string key = ActionPrompt(control, action);
         _primary.Label(StyleName(state.Style), hunt > 0 || key == null ? value : action, key);
-        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
+        HudArt.Set(_hint, key == Unbound ? MissingBinding : hunt > 0 && key != null ? action : hint);
     }
 
     private static void DrawShepherd(ChefController chef, in Frame state, bool cooling, bool recruited, string value)
@@ -1336,7 +1340,7 @@ internal static partial class NativeHud
 
     private static void Feedback(in Frame state, bool chef, Cue cue, float signal, float now, bool refresh)
     {
-        // 稻草人按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
+        // 机器厨师按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
         if (cue == Cue.Watched)
         {
             _pending = null;

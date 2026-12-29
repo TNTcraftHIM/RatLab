@@ -14,7 +14,7 @@ internal static partial class RoomChecks
     // 用独立允许清单锁定可见课。旧试验重回任意分组、正常入口丢失或被换名都应报警。
     private static readonly string[] HubLessons =
     {
-        "duel", "dive", "exile", "orders",
+        "duel", "dive", "exile-mix", "exile", "orders",
         "wisp", "sprint", "mirror-swap", "decoy-burst", "flight", "escape", "rescue", "spirit", "thunder",
         "wildcard", "puppetally", "puppetcorpse", "listen", "warden", "cloak-chef", "shepherd", "hunter", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",

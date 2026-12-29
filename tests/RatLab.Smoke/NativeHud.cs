@@ -32,7 +32,6 @@ internal static class NativeHud
     public static void Hide() => UiProbe.Hud = null;
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
-    internal static void AnalysisMissed() => UiProbe.MissedPrints++;
     internal static void AnalysisStarted() => UiProbe.Analyses++;
     internal static AlertMessageElement HuntMarker(Cast cast)
     {
@@ -58,6 +57,7 @@ internal static class NativeHud
         packet.WriteValueSafe(Session.Epoch);
         packet.WriteValueSafe(in state);
         UiProbe.LocalFrame = packet.Data;
+        UiProbe.AnalysisAvailable = Hunt.CanAnalyze;
         UiProbe.AnalysisUsed = Hunt.Analyzed;
         UiProbe.Gliding = Movement.Gliding;
         UiProbe.Style = (int)state.Style;

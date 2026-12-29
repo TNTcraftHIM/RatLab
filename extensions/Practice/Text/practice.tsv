@@ -100,9 +100,14 @@ chef.reveal	完全隐身后按 {0} 显形，再按一次抓鼠	Once hidden, pres
 chef.moved	T 跟到新笼位    G 切换陪练跑动	T Go to new cage    G Start or stop the rat
 chef.move	空手对准空笼，按住 {0} 搬笼	Aim at an empty cage. Hold {0} empty-handed to move it.
 chef.cloak	空手隐身    G 切换陪练跑动    N 观摩	Cloak empty-handed    G Start or stop the rat    N Watch
-warden.dodge	跑出稻草人的视野，躲开警报	Stay out of sight to avoid the alarm.
+chef.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
+warden.dodge	躲开机器厨师的视线，别让它报警	Stay out of the robot chef's sight to avoid the alarm.
 warden.return	Y 切回守望者	Y Play as Warden
-warden.recall	再按 {0} 折返    Y 试被盯住	Press {0} again to return.    Y Try the rat's view
+warden.send	空手按 {0} 放出机器厨师，它会追鼠但不能抓	Press {0} empty-handed. The robot chef chases but can't grab.
+warden.recall	空手再按 {0}，折返到机器厨师身边	Press {0} again empty-handed to return to the robot chef.
+warden.returning	折返中，落地就能抓鼠	Returning. Grab a rat as soon as you land.
+warden.wait	机器厨师冷却中，试试从鼠的视角躲警报	Robot chef on cooldown. Try dodging its alarm as a rat.
+warden.controls	G 陪练跑动或停步    Y 试躲警报    V 换流派	G Start or stop the rat    Y Dodge the alarm    V Next style
 echo.stop	预警 1.8 秒后监听 1.5 秒    G 让陪练停步	1.8s warning, then a 1.5s scan    G Stop the rat
 echo.run	监听时走一步就会被标记    G 让陪练跑动	One step during the scan marks the rat    G Run
 swap.to-chef	从笼里换到厨师手里    G 换场景    J 练救援	Cage to chef's hands    G Next scene    J Rescue
@@ -133,15 +138,15 @@ fighter.cooldown	爆发冷却中	Burst on cooldown
 fighter.burst	按 {0} 主动爆发	Press {0} to burst.
 fighter.catch	R 重新被抱住    O 练习挣扎	R Get caught again    O Practice struggling
 hunter.rat-view	追猎·鼠视角	Hunt · Rat view
-hunter.flee	你在被追踪，试着转弯甩开厨师	You're being tracked! Turn to lose the chef.
+hunter.flee	追猎中，试着转弯甩开厨师	Hunt in progress. Turn to lose the chef.
 hunter.over	追猎已结束	Hunt over
 hunter.retry	笼内 {0} 只    G 改数量    R 切回厨师重练	Caged {0}    G Change count    R Retry as chef
-hunter.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
-hunter.analyze	对准可见脚印，再按 {0} 分析	Aim at a visible track and press {0} again to analyze.
-hunter.trail	追猎中第 3、6 秒再报点，顺着脚印跑能加速	New pings at 3s and 6s. Follow tracks to speed up.
+hunter.near	顺着脚印跑能加速。靠近脚印，等分析提示	Follow tracks to speed up. Get close for the prompt.
+hunter.analyze	按 {0} 分析脚印，每次追猎限一只鼠	Press {0} to analyze the track. One rat per hunt.
+hunter.trail	分析后立即报点，3 秒和 6 秒后各再报一次	The rat's position is marked at once, then 3s and 6s later.
 hunter.wait	再等 {0} 秒就能追踪	Hunt ready in {0}s
 hunter.start	空手按 {0} 查看脚印	Press {0} empty-handed to see tracks.
-hunter.aim	笼内 {0} 只    G 改数量    T 重新瞄准	Caged {0}    G Change count    T Aim again
+hunter.targets	笼内 {0} 只    G 改数量    T 重摆陪练	Caged {0}    G Change count    T Reset targets
 mole.recruit	按 {0} 策反手里的鼠	Press {0} to recruit the rat you're holding.
 mole.play	策反后，你将扮演内鬼	You'll play as the new mole.
 mole.pick	G 抱起活鼠	G Pick up a live rat

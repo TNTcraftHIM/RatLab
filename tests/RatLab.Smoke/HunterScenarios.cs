@@ -118,13 +118,27 @@ internal static partial class Scenarios
         CheckGuestAnalysis();
     }
 
+    private static void HuntFrame(RatController source, bool use = false, bool shift = false, bool drawFirst = false)
+    {
+        // The engine supplies one input edge and the print resolved by the camera on this frame.
+        UiProbe.AimedPrint = source;
+        var input = InputController.instance;
+        input.use = use;
+        input.sprint = shift;
+        Tick(Time.time);
+        if (drawFirst)
+            Draw();
+        Chef.Interact();
+        if (!drawFirst)
+            Draw();
+        input.use = input.sprint = false;
+        UiProbe.AimedPrint = null;
+    }
+
     private static void AnalyzePrint(RatController source)
     {
-        // Update handles Shift, then LateUpdate reads this frame's crosshair after the camera has moved.
-        PressShift();
-        UiProbe.AimedPrint = source;
-        Draw();
-        UiProbe.AimedPrint = null;
+        HuntFrame(source);
+        HuntFrame(source, use: true);
     }
 
     private static void CheckHuntReports()
@@ -134,23 +148,55 @@ internal static partial class Scenarios
         Skill(nameof(Tuning.EchoTenths)).Value = 5;
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
         Skill(nameof(Tuning.EchoTenths)).Value = Tuning.Defaults.EchoTenths;
-        int reports = UiProbe.HuntMarks.Count, analyses = UiProbe.Analyses, misses = UiProbe.MissedPrints;
+        int reports = UiProbe.HuntMarks.Count, analyses = UiProbe.Analyses;
         float start = Time.time;
-        AnalyzePrint(Runner);
-        Require(!UiProbe.AnalysisUsed && UiProbe.HuntMarks.Count == reports && Last(Chef).HuntUntil == start + 20,
+        HuntFrame(Runner, shift: true);
+        Require(UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed &&
+            UiProbe.HuntMarks.Count == reports && Last(Chef).HuntUntil == start + 20,
             "the opening Shift starts a hunt without analyzing the print already in view");
         int sent = Bus.Sent.Count;
-        AnalyzePrint(null);
-        Require(UiProbe.MissedPrints == misses + 1 && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker,
-            "no visible print gives feedback and leaves analysis available");
+        UiProbe.Following = true;
+        HuntFrame(Runner);
+        HuntFrame(Runner, shift: true);
+        UiProbe.Following = false;
+        Require(UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker &&
+            Last(Chef).HuntUntil == start + 20, "following a print and pressing Shift again cannot analyze or recast");
+        HuntFrame(null, use: true);
+        Require(!UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker,
+            "Use cannot confirm a print that just disappeared");
+        HuntFrame(Runner, use: true);
+        Require(UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker,
+            "Use does not consume a print before its prompt was shown");
+        HuntFrame(Fighter, use: true);
+        Require(UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker,
+            "an intersecting trail cannot silently switch the prompted rat on the Use frame");
+
+        var action = new EmergencyInteractable();
+        action.IsActivatedVar.Value = true;
+        int processed = Chef.ProcessedTargets;
+        Chef.PossibleInteractables.Add(action);
+        HuntFrame(Fighter, use: true);
+        Require(!UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && action.CanBeInteractedBy(Chef) &&
+            Chef.PossibleInteractables.Contains(action) && Chef.ProcessedTargets == processed + 1,
+            "a native Use candidate is processed normally and suppresses analysis");
+        Chef.PossibleInteractables.Remove(action);
+        HuntFrame(Fighter);
+        Chef.CurrentInteractable = action;
+        HuntFrame(Fighter, use: true);
+        Require(!UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && Chef.GetCurrentInteractable() == action,
+            "an interaction already in progress still has priority after its candidate disappears");
+        Chef.CurrentInteractable = null;
+
         var held = Chef.HoldCheese(4203);
         AnalyzePrint(Runner);
+        Require(!UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed, "full hands suppress the print prompt and Use");
         held.Drop(Chef);
+        HuntFrame(Runner);
         Runner.caged = true;
-        AnalyzePrint(Runner);
+        HuntFrame(Runner, use: true);
         Runner.caged = false;
-        Require(UiProbe.Analyses == analyses && !UiProbe.AnalysisUsed && UiProbe.HuntMarks.Count == reports,
-            "occupied hands and an old print from a caged rat cannot spend the analysis");
+        Require(UiProbe.Analyses == analyses && !UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed &&
+            UiProbe.HuntMarks.Count == reports, "caging a rat between prompt and Use invalidates its print");
 
         float found = start + .25f;
         void At(float elapsed)
@@ -169,7 +215,12 @@ internal static partial class Scenarios
         Tick(found);
         Runner.CharacterController.transform.position = new Vector3(.1f);
         var first = point.position = new Vector3(8, 1, -2);
+        var alternate = new Placeable();
+        Chef.PossibleInteractables.Add(alternate);
         AnalyzePrint(Fighter);
+        Chef.PossibleInteractables.Remove(alternate);
+        Require(UiProbe.AnalysisUsed && !UiProbe.AnalysisAvailable && UiProbe.Analyses == analyses + 1,
+            "a right-click action leaves Use available for one analysis and then the prompt clears");
         CheckPoint(1, first);
         point.position = new Vector3(10, 2, -4);
         At(1.375f);
@@ -182,10 +233,14 @@ internal static partial class Scenarios
         At(3);
         CheckPoint(2, point.position);
         point.position = new Vector3(-5, 3, 12);
+        At(4.5f);
+        Require(!UiProbe.HuntMarker && UiProbe.AnalysisUsed, "the second marker expires on the same fixed schedule");
         At(5.9375f);
         Require(!UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 2, "no early third sample");
         At(6);
         CheckPoint(3, point.position);
+        At(7.5f);
+        Require(!UiProbe.HuntMarker && UiProbe.AnalysisUsed, "the last marker expires without granting another target");
         At(9);
         AnalyzePrint(Runner);
         Require(!UiProbe.HuntMarker && UiProbe.AnalysisUsed && UiProbe.Analyses == analyses + 1 &&
@@ -207,6 +262,21 @@ internal static partial class Scenarios
         AnalyzePrint(Scout);
         Require(UiProbe.AnalysisUsed && UiProbe.HuntMarks.Count == reports + 4 && !UiProbe.HuntMarker,
             "restoring the old body number or choosing another print cannot revive a spent analysis");
+
+        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
+        PressShift();
+        found = Time.time;
+        AnalyzePrint(Runner);
+        Runner.TeleporterFadeProgress = 1;
+        At(3);
+        Runner.TeleporterFadeProgress = 0;
+        At(3.125f);
+        Require(UiProbe.AnalysisUsed && !UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 5,
+            "temporary concealment skips that sample even when visibility returns inside its window");
+        At(6);
+        Require(UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 6 &&
+            UiProbe.HuntMarks.Last().Actor == Runner.NetworkObjectId && UiProbe.HuntMarks.Last().Until == found + 7.5,
+            "the last report still tracks the original body on the original deadline");
     }
 
     private static void CheckGuestAnalysis()
@@ -219,8 +289,23 @@ internal static partial class Scenarios
         int reports = UiProbe.HuntMarks.Count;
         AsGuest(Chef, messages =>
         {
-            AnalyzePrint(null);
-            AnalyzePrint(Fighter);
+            HuntFrame(Fighter);
+            HuntFrame(Fighter, shift: true);
+            Require(UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker &&
+                messages.Sent.Count == 0, "a guest's second Shift cannot analyze or send another hunt request");
+            HuntFrame(null, use: true);
+            // The chef's native LateUpdate can also run after the plugin draws.
+            HuntFrame(Fighter, use: true, drawFirst: true);
+            HuntFrame(Fighter);
+            Require(UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker,
+                "a same-frame prompt cannot consume Use even when the plugin draws first");
+            HuntFrame(Fighter, use: true, drawFirst: true);
+            Tick(Time.time);
+            HuntFrame(Fighter);
+            Require(UiProbe.AnalysisAvailable && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker,
+                "skipping a draw discards the stale interaction edge");
+            HuntFrame(Fighter, use: true, drawFirst: true);
+            HuntFrame(Fighter);
             Require(UiProbe.AnalysisUsed && UiProbe.HuntMarker && UiProbe.HuntMarks.Last().Actor == Fighter.NetworkObjectId &&
                 messages.Sent.Count == 0, "a guest can retry and analyze locally without sending a command to the host");
             Tick(Time.time + 1.75f);

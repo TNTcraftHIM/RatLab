@@ -4,14 +4,16 @@ using UnityEngine;
 
 namespace RatLab.Rooms;
 
-/// <summary>横摆宴会长桌，窗桌与入口双人座换位，中央双人座引导绕行。保留吧台和原门洞。</summary>
+/// <summary>横摆宴会长桌，按布局将人流引向壁炉和入口两侧。保留吧台和原门洞。</summary>
 internal static class SwapDining
 {
+    private static bool Central => NativeReorder.Layout == 4;
     internal static Quaternion Yaw => Quaternion.Euler(0, 90, 0);
 
     // 长桌的根在椅背。用两只原蜡烛的中点旋转，桌边的独立任务、牌位和座椅共用此变换。
     internal static Vector3 Point(Vector3 p) =>
-        new Vector3(12.90f, 0, -7.30f) + Yaw * (p - new Vector3(12.698f, 0, -7.881f));
+        (Central ? new Vector3(8.50f, 0, 1.28f) : new Vector3(12.90f, 0, -7.30f)) +
+        Yaw * (p - new Vector3(12.698f, 0, -7.881f));
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -57,7 +59,7 @@ internal static class SwapDining
         }
 
         // 菜单、加餐点和节日礼盒都在窗边四人桌上，实际层级独立于餐桌。
-        Set(8, 7.4f, 10.52f, 5.43f, 90,
+        Set(8, 7.4f, Central ? 12.60f : 10.52f, Central ? -6.40f : 5.43f, 90,
             ("ReadyTable (6)", 7.805f, 7.400f),
             ("stoel_thick (2)", 8.880f, 7.800f),
             ("stoel_thick (9)", 8.816f, 6.803f),
@@ -75,7 +77,8 @@ internal static class SwapDining
             ("menu (9)", 10.694f, 5.819f),
             ("Bar/ItemSpawn (14)", 10.302f, 5.220f));
 
-        Set(10.035f, 1.040f, 8.05f, 1.42f, 75,
+        // 中央布局把两组桌椅分别放到原宴会长桌的两端，留出通往东窗的横向过道。
+        Set(10.035f, 1.040f, Central ? 12.60f : 8.05f, Central ? -8.83f : 1.42f, Central ? 150 : 75,
             ("ReadyTable_2p (4)", 10.035f, 1.040f),
             ("stoel_thick (15)", 9.136f, 1.407f),
             ("stoel_thick (16)", 10.890f, .501f),
@@ -84,5 +87,8 @@ internal static class SwapDining
         // 壁炉桌名下还有三个吧台上方的食物点，桌子留在原地，只收进左椅给厨师让路。
         Set(5.008f, -1.595f, 5.14f, -1.66f, -22,
             ("chair_v2 (66)", 5.008f, -1.595f));
+        if (Central)
+            Set(6.26f, .39f, 6.66f, -.65f, 45,
+                ("chair_v2 (67)", 6.26f, .39f));
     }
 }

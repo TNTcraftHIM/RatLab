@@ -2,7 +2,7 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows x64 / Steam 模组。**v28 朋友局候选，插件 0.0.28**，目标为 **Build 27255890**。在原版餐厅可以分别开职业、换任务、改路线。两个人就能试[欺诈师的六只假身和追猎者的脚印分析](#分身与追猎)，也能玩[枪手决斗](#枪手的真人决斗)。2～4 人还可以重排原版房间，或自己画一张挑战图。
+Rat Game 的非官方 Windows x64 / Steam 模组。**v29 朋友局候选，插件 0.0.29**，目标为 **Build 27255890**。在原版餐厅可以分别开职业、换任务、改路线。两个人就能试[欺诈师的六只假身和追猎者的脚印分析](#分身与追猎)，也能试[守望者的机器厨师](docs/first-night.md#两个人试守望者与侦察员)和[枪手决斗](#枪手的真人决斗)。2～4 人还可以重排原版房间，或自己画一张挑战图。
 
 [第一局怎么开](docs/first-night.md) · [中文对抗手册](docs/design.md) · [地图手册](extensions/RatLab.Rooms/README.md) · [English quick start](docs/install.en.md) · [翻译与词表](docs/localization.md)
 
@@ -12,12 +12,12 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v28 朋友局候选，插�
 
 ## 怎么装
 
-**玩职业和任务用四插件，想一起试地图就用六插件。** 六插件首次安装选 `RatLab-v28-WithMaps.zip`。已装好 v25～v27，可直接用 `RatLab-v28-WithMaps-Update.zip` 升级。旧试包也可能显示 0.0.28，请全员使用本次同一批插件。全员退出游戏，把包解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。更新包只覆盖插件，保留配置文件和原有指南。升级时[欺诈师两项旧默认时长](docs/design.md#技能参数)分别更新为 3 秒，其他手调值保留。
+**玩职业和任务用四插件，想一起试地图就用六插件。** 六插件首次安装选 `RatLab-v29-WithMaps.zip`。已装好 v25～v28，可直接用 `RatLab-v29-WithMaps-Update.zip` 升级。旧试包也可能显示 0.0.29，请全员使用本次同一批插件。全员退出游戏，把包解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。更新包只覆盖插件，保留配置文件和原有指南。从 v27 或更早版本升级时，[欺诈师两项旧默认时长](docs/design.md#技能参数)分别更新为 3 秒，其他手调值保留。
 
 | 玩法 | 首次安装，含 BepInEx | 已有 BepInEx 5 Windows x64 |
 | --- | --- | --- |
-| 六插件，含职业、任务、人数、救援与地图 | `RatLab-v28-WithMaps.zip` | `RatLab-v28-WithMaps-Update.zip` |
-| 四插件，不含地图 | `RatLab-v28.zip` | `RatLab-v28-Update.zip` |
+| 六插件，含职业、任务、人数、救援与地图 | `RatLab-v29-WithMaps.zip` | `RatLab-v29-WithMaps-Update.zip` |
+| 四插件，不含地图 | `RatLab-v29.zip` | `RatLab-v29-Update.zip` |
 
 只用人数和救援时，房主保留 API、Config 和 QoL 即可，朋友可用原版。六插件改回四插件时，先移出旧的 MapLoader 和 Rooms。旧插件、备份与回退见[安装说明](docs/install.txt)。
 
@@ -47,7 +47,13 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v28 朋友局候选，插�
 
 **[欺诈师](docs/design.md#欺诈师)** 空手站在地面按 **F**，在空地能放出三对假身。每对一只跟你同向转，另一只反向转。试试横移、折返、跳起，和假身交错穿过。撞墙或失去落脚处的假身会单独消失。分身和冲刺加速都默认持续 **3 秒**，房主可分别调整。
 
-**[追猎者](docs/design.md#追猎者)** 空手按 **左 Shift / RT** 开始追猎，默认持续 **20 秒**。顺着爪印跑能加速。对准一枚看得见的脚印，再点按同一键。你会看到留印者此刻的位置，**3 秒、6 秒后**再各报一次。每次标记停在原地约 **1.5 秒**。没瞄准可以重试，一次追猎只能成功分析一次。追猎结束就停止报点。
+**[追猎者](docs/design.md#追猎者)** 空手按 **左 Shift / RT** 开始追猎，默认持续 **20 秒**。顺着爪印跑能加速。空手靠近看得见的脚印，等「分析脚印」出现，再按**交互键（默认 E / 手柄 X）**。抓鼠和拿物等原版交互优先。你会看到留印者此刻的位置，**3 秒、6 秒后**再各报一次。每次标记停在原地约 **1.5 秒**。没选中可以重试，一次追猎只能分析一只鼠。追猎结束就停止报点。
+
+## 守望者的机器厨师
+
+**[守望者](docs/design.md#守望者)** 空手按 **左 Shift / RT**，派机器厨师巡逻追鼠，默认持续 **10 秒**。它不能抓鼠，你拿物或抱鼠时它仍在活动。连续看见同一只自由鼠 **0.6 秒**后，它亮红眼，只向你报一次它所在的位置。空手再按主技能，它会停步。默认读条 **0.8 秒**后你回到它停下的位置，落地即可手动抓鼠。
+
+两边都有脚步声和近身音乐，侦察员的警觉与侦察轮廓只认真人。可按[两个人的试法](docs/first-night.md#两个人试守望者与侦察员)分别从两边确认。
 
 ## 警觉与敲锅听声
 
@@ -117,8 +123,8 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v28 朋友局候选，插�
 ## 练习与速查
 
 - [玩法手册](docs/design.md)整理十种开局鼠职、内鬼、六种厨师流派和全部[技能参数](docs/design.md#技能参数)。侦察员可以分段用储备，每次至少用 1.5 秒，收起后还剩 1.5 秒就能马上再开。
-- [单人练习房](extensions/Practice/README.md)按 **O** 练被抱挣扎，按 **1** 练欺诈师的正式分身，再按 **G** 试单人限定的 A 镜像换身与 B 六鼠分身。按 **6** 后用 **V** 切到追猎者。练习插件不放进 Steam。
-- [地图编辑器](extensions/RatLab.Rooms/Editor/room-editor.html)可以画门和鼠洞、试守、检查可达性。也可打开 [Tiled 样例](extensions/RatLab.Rooms/Editor/Tiled/README.md)。单机试跑时将 `Practice.room` 放入练习副本的 `Layouts` 目录，按反斜杠键加载。这个目录和房主联机目录相互独立。
+- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。9 类共 61 项，含「整张餐厅」四张图。第四张「长桌居中」和「新玩法 → 随机放逐」仅供练习。选「厨师 → 追猎者」练脚印分析，选「厨师 → 守望者」练巡逻和折返。练习插件不放进 Steam。
+- [地图编辑器](extensions/RatLab.Rooms/Editor/room-editor.html)可以画门和鼠洞、试守、检查可达性。也可打开 [Tiled 样例](extensions/RatLab.Rooms/Editor/Tiled/README.md)。单机试跑时将 `Practice.room` 放入练习副本的 `Layouts` 目录，按 **H** 选「扩建与拼房 → 自制地图」。这个目录和房主联机目录相互独立。
 - 完整包内的 `RatLab-Docs/` 有速查卡、图鉴和强度试算。图鉴可按名称或配置键查找 83 条房规，含选装地图插件的设置。若出现黑屏或操作失灵，请在重启前[保存日志](docs/maintenance.md)。
 
 ## 开发入口

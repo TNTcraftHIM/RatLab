@@ -82,10 +82,10 @@ function Get-FixturePool([string]$Stage, [int]$Ovens = 1, [int]$Toilets = 1, [in
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
     $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
-    $full = 'ratlab.advanced=0.0.28|ratlab.api=0.0.28|ratlab.config=0.0.28|ratlab.qol=0.0.28'
+    $full = 'ratlab.advanced=0.0.29|ratlab.api=0.0.29|ratlab.config=0.0.29|ratlab.qol=0.0.29'
     $maps = $Mode -ceq 'maps'
-    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.28|ratlab.qol=') + '|ratlab.rooms=0.0.28' }
-    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.28|ratlab.config=0.0.28' } else { $full }
+    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.29|ratlab.qol=') + '|ratlab.rooms=0.0.29' }
+    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.29|ratlab.config=0.0.29' } else { $full }
     $status = if ($Mode -ceq 'missing') { 'missing' } else { 'match' }
     $cfg = if ($Mode -ceq 'missing') { '' } else { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' }
     if ($Fault -eq 'unexpectedConfig') { $cfg = 'ratlab.advanced.cfg:1:AB' }
@@ -149,7 +149,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
-            "roster host=match one=$status names=host,one version=0.0.28",
+            "roster host=match one=$status names=host,one version=0.0.29",
             'OK host module details','OK guest module details',
             "OK $root top level buttons only",'OK room capacity and rescue live in one page','OK advanced enable and role settings',
             'OK independent role and task controls','OK all room rules restored',
@@ -166,7 +166,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $installed = $role -ceq 'host' -or $Mode -cne 'missing'
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
-            $rows += 'OK channel ratlab.advanced.v28','OK fighter default 10 and range 2 to 30',
+            $rows += 'OK channel ratlab.advanced.v29','OK fighter default 10 and range 2 to 30',
                 'OK gunslinger wisp poison and priority default off','OK wisp is ranger 13',
                 'OK two goals default on and old settings unbound'
         }
@@ -203,9 +203,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'view=home active=[Button=Room & Rescue | Button=Roles & Tasks]',
                 'view=room active=[Title=Room & Rescue | Value=Player limit/12 | Note=2 connected]',
                 'view=chef active=[Title=Chef Styles | FeatureValue=Echo/On | FeatureValue=Warden/On | FeatureValue=Phantom/Off | FeatureValue=Shepherd/On | FeatureValue=Hunter/On | FeatureValue=Gunslinger/Off]',
-                'view=warden active=[Title=Warden | Value=Scarecrow duration (s)/13]',
-                'view=warden-zh active=[Title=守望者 | Value=稻草人时长（秒）/13]',
-                'view=warden-en active=[Title=Warden | Value=Scarecrow duration (s)/13]',
+                'view=warden active=[Title=Warden | Value=Robot chef duration (s)/13]',
+                'view=warden-zh active=[Title=守望者 | Value=机器厨师时长（秒）/13]',
+                'view=warden-en active=[Title=Warden | Value=Robot chef duration (s)/13]',
                 'OK guest language switched without editing host or guest values warden',
                 "view=pool-zh active=[Note=$(Get-LobbyLabel 'pool.draw') | Value=扩展任务优先/关闭 | Note=$(Get-LobbyLabel 'pool.priority-note') | Value=两台微波炉同时运转/开启 | Note=$(Get-LobbyLabel 'pool.ovens-note') | Value=堵住男女厕马桶/开启 | Note=$(Get-LobbyLabel 'pool.toilets-note,4') | Note=$(Get-LobbyLabel 'map.goals,2')]",
                 'OK guest language switched without editing host or guest values pool',
@@ -219,9 +219,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'view=home active=[Button=房间与救援 | Button=职业与任务]',
                 'view=room active=[Title=房间与救援 | Value=总人数/12 | Note=已连入 2 人]',
                 'view=chef active=[Title=厨师流派 | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off]',
-                'view=warden active=[Title=守望者 | Value=稻草人时长（秒）/13]'
+                'view=warden active=[Title=守望者 | Value=机器厨师时长（秒）/13]'
         }
-        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.28','OK host drawing navigation preserves selections' }
+        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.29','OK host drawing navigation preserves selections' }
         if ($maps -and $role -ceq 'host') {
             $rows += 'OK host drawing stops at upper bound','OK combined layout stops at upper bound','OK divider stops at boundary choice-combined-8',
                 'OK divider stops at boundary choice-combined-38'
@@ -530,7 +530,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'details' { $rows = $rows -notmatch 'guest module details' }
                 'writes' { $rows = $rows -replace 'writes=0','writes=1' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
-                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.28','ratlab.api=0.0.15' }
+                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.29','ratlab.api=0.0.15' }
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
@@ -562,12 +562,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'wrongLayoutLanguage' { $rows = $rows -replace 'Restaurant expansion/Turn the long table','Restaurant expansion/前厅长桌横摆' }
                 'untranslated' { $rows = $rows -replace 'Title=Room & Rescue','Title=房间与救援' }
                 'translatedMissing' { $rows = $rows -replace 'Title=房间与救援','Title=Room & Rescue' }
-                'localValue' { $rows = $rows -replace 'Scarecrow duration \(s\)/13','Scarecrow duration (s)/6' }
+                'localValue' { $rows = $rows -replace 'Robot chef duration \(s\)/13','Robot chef duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v28','ratlab.advanced.v27' }
-                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.28','ratlab.rooms.7.0.0.27' }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v28' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v29','ratlab.advanced.v28' }
+                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.29','ratlab.rooms.7.0.0.28' }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v29' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -596,7 +596,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "PASS checks=$checks token=$token"
         $rows | ForEach-Object { "[Lobby17] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
     }
-    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.28' }
+    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.29' }
     catch {
         if (!$Fault) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"

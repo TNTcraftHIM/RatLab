@@ -4,8 +4,8 @@ auto	默认	Auto
 keep	使用主技能（{0}）或等倒计时结束，保留{1}	Use your skill ({0}) or wait to keep {1}.
 timeout	时间到将选定{0}	You'll keep {0} when time runs out.
 style.listen	敲锅找鼠，再敲定身	Mark runners, then root them
-style.scarecrow	放稻草人警戒，再按折返	Place a scarecrow. Tap to return.
+style.scarecrow	派机器厨师追鼠，再按折返	Send a robot chef. Tap to return.
 style.cloak	隐身靠近，现身抓鼠	Sneak up, then reappear
 style.shepherd	策反一只鼠替你报点	Recruit a rat to spot others
-style.hunter	循迹加速，分析脚印找鼠	Follow tracks for speed and pings
+style.hunter	循迹加速，分析脚印找鼠	Move faster on trails. Read tracks.
 style.gunslinger	持枪决斗，赢了加弹，输了掉枪	Duel · Win a bullet or drop your gun

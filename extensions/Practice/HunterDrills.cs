@@ -46,7 +46,7 @@ internal static partial class Exercises
         Physics.SyncTransforms();
     }
 
-    // 沿原敲锅课的空地布置。追猎者沿跑道瞄准，内鬼前方两只、身后一只。
+    // 沿原敲锅课的空地布置。追猎者面向跑道，内鬼前方两只、身后一只。
     internal static void PlaceHunterTargets()
     {
         if (Session.Style == ChefStyle.Hunter)

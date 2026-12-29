@@ -10,6 +10,7 @@ internal sealed class StandIn
     private readonly Dictionary<Transform, Transform[]> _bones = new();
     private readonly List<(SkinnedMeshRenderer Source, SkinnedMeshRenderer Copy, int Count)> _faces = new();
     private readonly List<(SkinnedMeshRenderer Source, Mesh Frame)> _skins = new();
+    private Animator _walker;
 
     public static StandIn Mirror(Transform target, RatController rat) =>
         Mirrors(new[] { target }, rat);
@@ -17,9 +18,46 @@ internal sealed class StandIn
     internal static StandIn Mirrors(Transform[] targets, RatController rat) =>
         Dress(targets, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
 
-    // 原版双手和动画器同属 Visuals。只取当前启用的网格，避开动画器下停用的旧手。
-    public static void Scarecrow(Transform target, ChefController chef) =>
-        Dress(new[] { target }, chef.Visuals, chef.Visuals, mirror: false);
+    public static StandIn Scarecrow(Transform target, ChefController chef)
+    {
+        var pose = Dress(new[] { target }, chef.Visuals, chef.Visuals, mirror: false);
+        // 原版双手与动画器同级，靠 ChefHand 每帧对齐。副本直接接到自己的腕骨，保留手型和左右手缩放。
+        void Attach(ChefHand hand)
+        {
+            if (!hand || !hand.AttachedTo || !pose._bones.TryGetValue(hand.transform, out var palms) ||
+                !pose._bones.TryGetValue(hand.AttachedTo, out var wrists))
+                return;
+            palms[0].SetParent(wrists[0], true);
+            palms[0].localPosition = Vector3.zero;
+        }
+
+        Attach(chef.LeftChefHand);
+        Attach(chef.RightChefHand);
+        // 只复用原版动画资源。位移由房主决定，脚步由假人自己的播放逻辑处理。
+        var source = chef.Animator;
+        if (source && source.runtimeAnimatorController && pose._bones.TryGetValue(source.transform, out var rig))
+        {
+            var walker = rig[0].gameObject.AddComponent<Animator>();
+            walker.applyRootMotion = false;
+            walker.fireEvents = false;
+            walker.avatar = source.avatar;
+            walker.runtimeAnimatorController = source.runtimeAnimatorController;
+            pose._walker = walker;
+        }
+        pose._bones.Clear();
+        pose._faces.Clear();
+        return pose;
+    }
+
+    public void Walk(float speed)
+    {
+        if (!_walker)
+            return;
+        // 原版 Speed 只切换站立与行走，步频要另按假人的实际水平速度调整。
+        _walker.SetFloat("Speed", speed);
+        _walker.SetFloat("ForwardSpeed", speed > 0 ? 1f : 0f);
+        _walker.speed = WardenSteps.Playback(speed);
+    }
 
     // 原版追鼠时在红眼和熄灯之间交替。假人只切到红眼一次，保持到该替身消失。
     public static void Alert(Transform anchor, ChefController chef)
@@ -142,7 +180,7 @@ internal sealed class StandIn
         return pose;
     }
 
-    // 原版在 LateUpdate 补上转身、视线、眨眼等动作。只读骨骼和表情，不再启动会触发脚步事件的动画器。
+    // 厨师只取初始姿势。鼠替身在原版 LateUpdate 后跟随转身、视线和眨眼。
     public void Follow()
     {
         foreach (var pair in _bones)

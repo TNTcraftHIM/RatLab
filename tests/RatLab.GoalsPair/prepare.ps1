@@ -20,15 +20,15 @@ if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath $root) -or
     throw 'Use a new destination outside the game, in .artifacts or outside the repository.'
 }
 $props = ([xml](Get-Content -LiteralPath "$source/Directory.Build.props" -Raw)).Project.PropertyGroup
-if ($props.Version -cne '0.0.28' -or
+if ($props.Version -cne '0.0.29' -or
     (Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -cne
         '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
-    throw 'This probe targets v28 and stock game Build 27255890.'
+    throw 'This probe targets v29 and stock game Build 27255890.'
 }
 if (!$BuildOnly) {
     $archive = (Resolve-Path -LiteralPath $Package).Path
-    if ([IO.Path]::GetFileName($archive) -cnotin 'RatLab-v28-Update.zip','RatLab-v28.zip') {
-        throw 'Supply the v28 four-plugin full or update ZIP.'
+    if ([IO.Path]::GetFileName($archive) -cnotin 'RatLab-v29-Update.zip','RatLab-v29.zip') {
+        throw 'Supply the v29 four-plugin full or update ZIP.'
     }
     if (@(Get-ChildItem -LiteralPath "$game/Rat Game_Data","$game/D3D12","$game/MonoBleedingEdge" -Recurse -Force -Attributes ReparsePoint).Count) {
         throw 'Unexpected linked game files.'
@@ -57,7 +57,7 @@ foreach ($part in 'UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data/Man
     $hashes[$part] = (Get-FileHash -LiteralPath "$game/$part").Hash
 }
 @{
-    scope = 'Expanded28'
+    scope = 'Expanded29'
     archive = $archive
     hashes = $hashes
     inputs = $inputs

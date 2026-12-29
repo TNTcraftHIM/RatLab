@@ -26,7 +26,7 @@ public class RosterTests
     [Fact]
     public void ProtocolV28HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v28", Session.Channel);
+        Assert.Equal("ratlab.advanced.v29", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -202,7 +202,8 @@ public class RosterTests
         EffectKind[] kinds = { EffectKind.Rat, EffectKind.Scarecrow, EffectKind.Swapped, EffectKind.Swapping,
             EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
             EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Tug, EffectKind.Trap,
-            EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdSwap, EffectKind.MoleMark, EffectKind.PoisonAlarm };
+            EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdSwap, EffectKind.MoleMark, EffectKind.PoisonAlarm,
+            EffectKind.Patrol };
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);

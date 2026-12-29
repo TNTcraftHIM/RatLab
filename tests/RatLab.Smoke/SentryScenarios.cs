@@ -114,8 +114,13 @@ internal static partial class Scenarios
             "one alarm names only the placed decoy, clears all warnings and leaves the original cooldown intact");
         for (int i = 0; i < 12; i++)
             Tick(Time.time + .125f);
-        Require(Effects(before, EffectKind.Alert).Length == 7 && UiProbe.SentrySignals == signals + 1 && Last(Runner).Cue == Cue.None,
-            "a triggered scarecrow does not repeat its warning or alarm");
+        Require(Effects(before, EffectKind.Alert).Length == 7 && UiProbe.SentrySignals == signals + 1 &&
+            Last(Runner).Cue == Cue.None && UiProbe.SentryTarget() == Runner.CharacterController.transform.position,
+            "a triggered scarecrow keeps tracking the closest visible rat without repeating its warning or alarm");
+        SentryTarget(Runner, 9);
+        Tick(Time.time + .125f);
+        Require(UiProbe.SentryTarget() == Scout.CharacterController.transform.position && Last(Scout).Cue == Cue.None,
+            "after an alarm the patrol can switch to another visible rat without restarting its warning");
         Fighter.NetworkObjectId -= 4000;
         Time.time = placement + .125f;
         AsGuest(Fighter, messages =>
@@ -128,8 +133,156 @@ internal static partial class Scenarios
             messages.Inject(0, alarms.Single(m => m.Id == Fighter.OwnerClientId).Bytes);
             Require(UiProbe.SentrySignals == signals + 2, "the guest receives the server event used to switch on the red eyes");
         }, warning);
+        CheckSentryPatrol();
+        CheckSentryAtStoppingDistance();
+        CheckWardenAudio();
         CheckSentryIntervals(watch);
         CheckSentryRelease(watch);
+    }
+
+    private static void CheckSentryPatrol()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
+        Chef.CharacterController.transform.forward = new Vector3(1);
+        SentryTarget(Fighter, 10.5f, 0);
+        Request(4, 0);
+        var robot = UiProbe.ChefDouble();
+        Tick(Time.time + .125f);
+        Require(robot && UiProbe.SentryTarget() == null && Last(Fighter).Cue == Cue.None,
+            "a rat outside the initial ten metres is not tracked");
+
+        // Advance the patrol separately from the host's sight samples, on a level floor.
+        void Walk(int steps)
+        {
+            for (int i = 0; i < steps; i++)
+                UiProbe.Patrol(.05f);
+        }
+
+        Walk(10);
+        Tick(Time.time + .125f);
+        Require(Almost(robot.position.x, .8f) && UiProbe.SentryTarget() == Fighter.CharacterController.transform.position &&
+            Last(Fighter).Cue == Cue.Watched, "patrolling at 1.6 m/s moves the sight origin into range");
+        Walk(1);
+        Require(Almost(robot.position.x, .94f), "spotting a rat changes the next step to 2.8 m/s");
+        SentryTarget(Scout, 6, 0);
+        Tick(Time.time + .125f);
+        Require(UiProbe.SentryTarget() == Scout.CharacterController.transform.position,
+            "a closer visible rat takes priority over the first rat in the roster");
+        Walk(28);
+        Require(Almost(robot.position.x, 3.75f) && Chef.CharacterController.transform.position == Vector3.zero,
+            "the patrol stops 2.25 metres short of its target without moving the real chef");
+        SentryTarget(Scout, 9, 0);
+        Tick(Time.time + .125f);
+        Walk(1);
+        SentryTarget(Scout, -1, 0);
+        SentryTarget(Fighter, -2, 0);
+        Tick(Time.time + .125f);
+        float lost = robot.position.x;
+        Walk(1);
+        Require(UiProbe.SentryTarget() == null && Last(Scout).Cue == Cue.None && Almost(robot.position.x - lost, .14f),
+            "a lost target clears the warning immediately while the patrol takes another step toward its last sighting");
+        Walk(6);
+        float resumed = robot.position.x;
+        Walk(1);
+        Require(Almost(robot.position.x - resumed, .08f), "after losing sight the robot resumes walking");
+
+        float wall = robot.position.x + .2f;
+        Physics.CameraWallX = wall;
+        Walk(24);
+        Physics.CameraWallX = float.PositiveInfinity;
+        Require(robot.position.x < wall && Mathf.Abs(robot.forward.z) > .99f && Mathf.Abs(robot.position.z) > .5f,
+            "the upright capsule turns and walks along the wall without crossing it");
+        SentryTarget(Fighter, robot.position.x, 0, robot.position.z + robot.forward.z * 4);
+        Tick(Time.time + .125f);
+        Require(UiProbe.SentryTarget() == Fighter.CharacterController.transform.position && Last(Fighter).Cue == Cue.Watched,
+            "turning the robot also turns the sight cone independently of the chef");
+    }
+
+    private static void CheckSentryAtStoppingDistance()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
+        Chef.CharacterController.transform.forward = new Vector3(1);
+        Chef.HeadTransform.position = new Vector3(0, 2.1f);
+        SentryTarget(Fighter, 2.25f, .1f);
+        int before = Bus.Sent.Count;
+        Request(4, 0);
+        Tick(Time.time + .125f);
+        float first = Time.time;
+        for (int i = 1; i <= 4; i++)
+        {
+            UiProbe.Patrol(.05f);
+            Tick(first + i * .125f);
+        }
+        Require(Last(Fighter).Cue == Cue.Watched && Last(Fighter).CueUntil == first + .6d &&
+            UiProbe.ChefDouble().position == Vector3.zero && Effects(before, EffectKind.Alert).Length == 0,
+            "at a 2.1 m eye height the stopped robot keeps sight of both low rat points 2.25 m ahead");
+        Tick(first + .625f);
+        Require(Last(Fighter).Cue == Cue.None && Effects(before, EffectKind.Alert).Length == 4,
+            "a rat at the stopping distance remains visible through the whole alert delay");
+    }
+
+    private static void CheckWardenAudio()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        StartRound(Time.time + 1, new[] { Job.Scout, Job.Fighter, Job.None, Job.None }, ChefStyle.Scarecrow);
+        var body = Chef.CharacterController.transform;
+        body.position = new Vector3(4);
+        Request(4, 0);
+        var robot = UiProbe.ChefDouble();
+        body.position = new Vector3(12);
+        Runner.TauntServerRpc();
+        Require(Last(Runner).BoostUntil > Time.time && Game.ChefControllers.Single() == Chef &&
+            Game.AllPlayerControllers.All(actor => actor.CharacterController.transform != robot),
+            "an active scout's player roster contains only the real chef and no patrol actor");
+        var music = new MusicPlayer { DistanceToChef = 12 };
+        music.Update();
+        Require(music.RatMusic is { Distance: 4, Seen: 1, Calls: 5 } && !music.Scare &&
+            music.OtherSound.Distance == 12 && music.DistanceToChef == 12,
+            "the nearer robot affects one proximity track without triggering the real chef's jumpscare");
+        body.position = new Vector3(2);
+        Require(AudioProbe.Matches(false), "the closer real chef still supplies proximity music and both native footsteps");
+
+        AudioProbe.Clear();
+        var feet = Chef.GetComponentInChildren<FootstepPlayer>(true);
+        var grid = SoundOcclusionManager.instance;
+        float delta = Time.deltaTime;
+        Time.deltaTime = .05f;
+        void Steps(float speed)
+        {
+            for (int i = 0; i < 20; i++)
+                AudioProbe.WardenStep(Chef, robot, speed);
+        }
+        Steps(1.6f);
+        Require(AudioProbe.Steps.Count == 2 && AudioProbe.Steps.All(step =>
+            step.Sound == feet.Sound && step.Point == robot.position &&
+            step.Parameters.SequenceEqual(new[] { ("Surface", 3f), ("Crouching", 0f), ("Robot", 1f) })) &&
+            grid.LastPoint == robot.position && Game.LastSurfacePoint == robot.position &&
+            feet.Sounds == 0 && feet.Shakes == 0 && AudioProbe.Shakes.Count == 0,
+            "the two walk contacts use the robot's floor and position without replaying native callbacks or shaking the camera");
+        Steps(0);
+        GameSettings.Current.SfxVolume = 0;
+        Steps(2.8f);
+        GameSettings.Current.SfxVolume = 1;
+        GameSettings.Current.MasterVolume = 0;
+        Steps(2.8f);
+        GameSettings.Current.MasterVolume = 1;
+        grid.Cell = (-1, 0, 0);
+        Steps(2.8f);
+        grid.Cell = (0, SoundOcclusionManager.Length_Y, 0);
+        Steps(2.8f);
+        grid.Cell = default;
+        Require(AudioProbe.Steps.Count == 2, "idle, muted and out-of-grid steps remain silent");
+        robot.position = new Vector3(1);
+        Steps(2.8f);
+        Time.deltaTime = delta;
+        Require(AudioProbe.Steps.Count > 2 && AudioProbe.Steps.Last().Point == robot.position &&
+            AudioProbe.Matches(false, 1), "moving the robot changes both the next audible step and proximity distance");
+        AudioProbe.Clear();
     }
 
     private static void CheckSentryIntervals(ConfigEntry<int> watch)
@@ -194,15 +347,37 @@ internal static partial class Scenarios
         Fighter.HideInObjectHelper.IsInObject = false;
         Tick(Time.time + .125f);
         Require(Last(Fighter).CueUntil == Time.time + .6d, "leaving cover starts at zero exposure");
+        double until = Last(Fighter).CueUntil;
+        var robot = UiProbe.ChefDouble();
         int before = Bus.Sent.Count;
         var food = Chef.HoldCheese(4410);
-        Tick(Time.time + .125f);
-        food.Drop(Chef);
-        Require(Last(Fighter).Cue == Cue.None, "taking an item retires the active warning");
-        for (int i = 0; i < 12; i++)
+        Request(4, 0);
+        for (int i = 0; i < 4; i++)
             Tick(Time.time + .125f);
-        Require(Last(Fighter).Cue == Cue.None && Effects(before, EffectKind.Alert).Length == 0,
-            "putting the item down does not revive a retired sentry");
+        // The earlier stun also retransmits a Trap cast. Check fresh personal frames before the original deadline.
+        var held = Bus.Sent.Skip(before).Where(m => m.Bytes.Length == FrameBytes).ToArray();
+        var warning = Decode<Frame>(held.Last(m => m.Id == Fighter.OwnerClientId).Bytes);
+        var chef = Decode<Frame>(held.Last(m => m.Id == Chef.OwnerClientId).Bytes);
+        Require(warning.Cue == Cue.Watched && warning.CueUntil == until && chef.GripLock == 0 &&
+            UiProbe.ChefDouble() == robot && Effects(before, EffectKind.RecallStart).Length == 0,
+            "carrying food rejects recall without interrupting sight");
+        Tick(Time.time + .125f);
+        Require(Last(Fighter).Cue == Cue.None && Effects(before, EffectKind.Alert).Length == 4 &&
+            UiProbe.SentryTarget() == Fighter.CharacterController.transform.position && food.HeldBy == Chef,
+            "the same exposure reaches its original deadline while the chef still holds food");
+        food.Drop(Chef);
+        Runner.Grab(Chef);
+        Request(4, 0);
+        Tick(Time.time + .125f);
+        Require(Runner.IsHeldByChef && UiProbe.ChefDouble() == robot && Effects(before, EffectKind.RecallStart).Length == 0,
+            "a carried rat also blocks recall and leaves the patrol active");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        Request(4, 0);
+        Require(Last(Chef).GripLock > 0 && UiProbe.SentryTarget() == null && Effects(before, EffectKind.RecallStart).Length == 4,
+            "empty hands can recall the same robot and immediately stop tracking");
+        Tick(Time.time + .8125f);
+        Require(!UiProbe.ChefDouble() && Effects(before, EffectKind.RecallLand).Length == 4,
+            "the successful return removes the patrol");
 
         EnterLobby(Time.time + 1);
         Skill(nameof(Tuning.Scarecrow)).Value = 1;

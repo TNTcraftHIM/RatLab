@@ -2,7 +2,7 @@
 
 双击 **进入练习房**。餐厅加载完会自动打开菜单。点左边的分类，再点右边想练的项目。**H** 打开或收起菜单，**R** 重练当前项目。点 **继续练习** 可以接着玩，第一次进来会从「新玩法 → 枪手 · 单人试射」开始。
 
-**想换整张地图，按 H 选「整张餐厅」**。点「后场换房」「前厅重排」或「前后组合」，等餐厅自动重新加载。想练其他项目，按 H 直接选课，不用退出游戏。
+**想换整张地图，按 H 选「整张餐厅」**。点「后场换房」「前厅重排」「前后组合」或「长桌居中」，等餐厅自动重新加载。想练其他项目，按 H 直接选课，不用退出游戏。
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
@@ -12,13 +12,13 @@
 
 ## 选课
 
-菜单有 9 个分类，包含 56 项常规练习和 3 种整张餐厅布局。
+菜单有 9 个分类，包含 57 项常规练习和 4 种整张餐厅布局。
 
 | 分类 | 可以练什么 |
 | --- | --- |
-| 新玩法 | 枪手单人试射、飞鼠俯冲拉升、熔岩跳绳、记单与跟按 |
+| 新玩法 | 枪手单人试射、飞鼠俯冲拉升、随机放逐、熔岩跳绳、记单与跟按 |
 | 老鼠 | 幽影鼠开笼、三种欺诈师分身、侦察员警觉、飞鼠爬墙与滑翔等 |
-| 厨师 | 五种流派，也能从鼠的视角观察隐行者 |
+| 厨师 | 守望者的机器厨师、追猎者分析脚印等五种流派，也能从鼠的视角观察隐行者 |
 | 抓捕与救援 | 魔术师换位和救援、抓鼠送笼、押送、挣扎、限时送笼。数独越狱在第二页 |
 | 餐厅任务 | 同时开两台微波炉、同时堵住男女厕所、原版电脑加法、任务点巡览 |
 | 场地练习 | 静步躲避、布夹与治伤、摆柜绕路、鼠道换位、随机拼房 |
@@ -33,8 +33,9 @@
 | 后场换房 | 办公室和储藏室互换位置。去找电脑，再从新办公室走回厨房 |
 | 前厅重排 | 餐桌和座位换了位置。从厨房穿过前厅，对比桌间和靠墙两条路线 |
 | 前后组合 | 前厅和后场一起变。先绕过桌椅，再去找换了位置的办公室 |
+| 长桌居中 | 长桌横放在前厅中央，原位摆了一张四人桌和一张双人桌。办公室和储藏室也换了位置。试试从长桌两端绕行去找电脑 |
 
-这三张图沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或在三张图间切换时会自动返厅再加载，等画面切回餐厅就能走动。
+「长桌居中」仅在单人练习中提供。四张图都沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或切换布局时会自动返厅再加载，等画面切回餐厅就能走动。
 
 ## 俯冲拉升
 
@@ -51,20 +52,24 @@
 | 课程 | 怎么练 |
 | --- | --- |
 | 枪手 · 单人试射 | 你扮演厨师，瞄准移动的电脑陪练，按鼠标左键开枪。10 秒内最多 3 发。命中后回到餐厅，原枪多一发子弹，重练或离开时收回没用掉的奖励弹。打空或超时，原枪掉在脚边，原有弹量保留，眩晕 3 秒后可捡回。这里只能单人试射 |
-| 放逐 · 熔岩跳绳 | 青色低绳轻点跳跃，金色中绳按住跳跃，红色高绳站稳别跳。撑过 15 根就赢，绊倒三次就掉进熔岩。点「换难度重练」试其他速度 |
+| 随机放逐 | 跳绳和记单各有一半机会。看当前练习的标题确认抽中了哪项。按 R 或点「重新抽取」再抽一次，可能连续抽到同一项 |
+| 放逐 · 熔岩跳绳 | 绳子颜色相同，看离地高度决定怎么过。轻点跳跃键小跳，按住跳得更高，也可以站着不动。撑过 15 根就赢，每绊一次退一步，第三次就掉进熔岩 |
 | 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按 WASD。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
 
-**试 v28 的职业变化**
+随机放逐中，换跳绳难度或切换记单模式会保留抽中的项目。想反复练同一项，按 **H** 选「放逐 · 熔岩跳绳」或「放逐 · 记单与跟按」，这时 **R** 只重练这一项。
 
+**试 v29 的职业操作**
+
+- **厨师 → 守望者**　空手按 **左 Shift** 放出机器厨师。它会巡逻、追鼠、报警，但不能抓鼠。空手再按一次 **左 Shift** 折返到它身边。按 **Y** 换到鼠视角试着躲开警报。
+- **厨师 → 追猎者**　等陪练跑几步，空手按 **左 Shift** 开始追猎。靠近脚印，看到「分析脚印」后按交互键，默认是 **E**。看清第一次标记，再留意第 3 秒和第 6 秒的新位置。
 - **老鼠 → 欺诈师 · 六鼠分身**　空手落地按 **F**，转向、跳跃，再按住 **左 Shift** 冲刺。三对分身和加速都持续 3 秒。
 - **老鼠 → 侦察员 · 警觉**　先看厨师那一侧的亮边。按 **G** 躲到书柜后，等亮边淡出，按 **F** 隔墙找厨师。按 **R** 回到厨师面前。
 - **厨师 → 回声者**　空手按 **左 Shift** 敲锅。看完预警和监听，若听见脚步，6 秒内再敲一次。换到「场地练习 → 静步躲避」试鼠的视角。
-- **厨师 → 追猎者**　等陪练跑几步，空手按 **左 Shift** 开始追猎，对准脚印再按一次。分析成功后，观察当下、第 3 秒和第 6 秒的三个位置标记。
 
 <details>
 <summary>跳绳难度、跟按节奏和回场规则</summary>
 
-**跳绳**默认加速，按 **T** 依次切到极限、普通、加速。普通档带炉口信号和动作提示。加速和极限档自己对照轨道两侧刻度判断。开头两根低绳、一根中绳，后 12 根高度随机。
+**跳绳**默认加速，按 **T** 依次切到极限、普通、加速。三档都用同一种绳子，越扫越快。每局开头只提示一次按法，第一根绳扫过后提示消失。
 
 **跟按**依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。记单和跟按都要松开方向再按下一次。
 
@@ -98,7 +103,9 @@
 | 老鼠 | 百变鼠 | 看当前能力和轮换倒计时，按 F 或跳跃试用。每 30 秒自动换一次，空档时没有技能。按提示用 G 布置陪练，R 重练 |
 | 老鼠 | 傀儡师·队友 | 旁边有一只不同毛色的队友。空手按 F 套上，走几步，再按 F 脱下。套着时按 G，让厨师抓走队友 |
 | 老鼠 | 傀儡师·鼠尸 | 旁边是一只已死亡的陪练。空手按 F 套上，按 G 让厨师抓走尸体。再按 G 放下，R 重练 |
-| 厨师 | 厨师流派 | V 换流派，左 Shift 发动。牧羊人策反后按 G 换视角，内鬼按 Y 拿奶酪，厨师按 Y 模拟内鬼死亡并抱起另一只鼠。追猎者按 G 改笼内鼠数。这两课都能按 T 重摆目标。其他流派按 G 切换陪练跑动，T 到笼边。守望者按 Y 进入或退出诱饵演示 |
+| 厨师 | 守望者 | 空手按左 Shift 放出机器厨师，再按一次折返。G 让陪练跑动或停步，Y 切换到鼠视角躲警报，再按 Y 回到守望者 |
+| 厨师 | 追猎者 | 空手按左 Shift 开始追猎，跟着脚印跑。出现分析提示后按 E。G 改笼内鼠数，T 重摆陪练 |
+| 厨师 | 其他流派 | V 换流派，左 Shift 发动。回声者和隐行者按 G 切换陪练跑动，T 到笼边。牧羊人策反后按 G 换视角，T 重摆目标，内鬼按 Y 拿奶酪，厨师按 Y 模拟内鬼死亡并抱起另一只鼠 |
 | 厨师 | 隐行者观摩 | 按 G 让厨师隐身，按 F 试侦察，再按 G 让他显形。完全显形 8 秒后可再按 G，选「厨师 → 隐行者」接手厨师 |
 | 抓捕与救援 | 魔术师 | 按 F 换位。G 轮换“笼里与手中”“手中与笼里”“普通换位”，R 重置当前情境 |
 | 抓捕与救援 | 魔术师救援 | 等陪练跑到门口，按 F 换位，再回头对准笼门长按 E。10 秒内两只鼠都要在笼外 |
@@ -116,7 +123,7 @@
 | 场地练习 | 摆柜绕路实验 | 按 G 横摆或竖摆备餐柜，比较从两端绕路的距离。按 T 在厨师和老鼠视角之间切换 |
 | 场地练习 | 鼠道换位 | 从鼠窝真管道出发。G 两个出口一起换，T 对准另一条管道，R 恢复开局的连接 |
 | 场地练习 | 随机拼房 | 按 G 换图，R 重置，T 到铃旁或水槽，V 切厨师或老鼠，Y 收起小地图，按住 Tab 临时放大 |
-| 整张餐厅 | 后场换房、前厅重排、前后组合 | 按 H 主动选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
+| 整张餐厅 | 后场换房、前厅重排、前后组合、长桌居中 | 按 H 主动选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
 | 扩建与拼房 | 五种扩建 | 办公室和储藏室之间加一条捷径。G 换房间，R 重练本图，T 换门，V 换角色。前两间可用老鼠按 Y 到铃旁 |
 | 扩建与拼房 | 样例图和自制地图 | 选中图纸后直接载入。R 按已载入的布局重练，G 换随机图 |
 | 原房重组 | 六种环线 | G 换布局，T 到下一扇门，V 切换角色。鼠视角按 Y 到铃旁 |
@@ -221,14 +228,15 @@
 正式联机固定一名厨师。开局后从可用流派里抽至多三项，让厨师在 8 秒内选一项。练习时选「厨师」里的任一流派，按 **V** 轮换五种流派，依次为回声者、守望者、隐行者、牧羊人和追猎者。每次切换都会重置本项。
 
 - **回声者 · 敲锅听声**　陪练默认跑动。空手按 **左 Shift**，先预警 **1.8 秒**，再监听 **1.5 秒**。只要陪练在监听期间从地面走过，就会在第一次听见时标出位置。按 **G** 让它停下。监听结束后 **6 秒内**，空手再按 **左 Shift**。第二声预警 **0.4 秒**，停下的陪练也会被定住 **0.6 秒**。标记每次持续 **1.5 秒**。按出第二声会把原冷却延长 **5 秒**，敲空也算。按 **R** 重练，试着在预警期间按 **G** 让陪练停稳。监听期间没人走动就不能追加。
-- **守望者 · 警戒**　空手按 **左 Shift** 放置机器厨师外观的稻草人。它在原地朝前观察 10 米，默认持续 10 秒。按 **G** 切换陪练跑动，按 **Y** 进入或退出诱饵演示。被看见的鼠会收到警告和倒计时，躲开视线就重置。只要同一只自由鼠连续被看见 0.6 秒，稻草人就变为红眼，保持到消失。每次放置只报警一次。厨师收到的警报指向稻草人，鼠的位置不会被标出。
-- **守望者 · 折返**　走开几步，在稻草人消失前空手再按一次 **左 Shift**。读条 0.8 秒，稻草人晃动，没有额外声响。读条期间不能抓鼠，提前按下不算。落地后立即按 **E** 就能尝试抓鼠。落点被挡时折返取消。冷却从放置时开始，折返不重新计时。
+- **守望者 · 巡逻**　空手按 **左 Shift**，机器厨师从你站的位置出发，默认持续 **10 秒**。它会转向、追逐看到的鼠，但抓不住鼠。按 **G** 让陪练跑动或停步。你拿着东西或抱着鼠时，它仍能追鼠和报警。
+- **守望者 · 躲警报**　按 **Y** 或点「躲机器厨师」，从侦察员视角试一次。机器厨师能看到前方 10 米内的鼠。被看见时会出现倒计时，赶在报警前躲到墙后就能重置。同一只自由鼠连续暴露 **0.6 秒**就会触发警报。每台机器只报一次，标记停在报警时的机器位置。按 **F** 侦察可以辨认真人厨师，按 **Y** 回到守望者。
+- **守望者 · 折返**　机器厨师还在时，先放下手里的东西或鼠，再按 **左 Shift**。机器停下，警戒结束。读条 **0.8 秒**，落地后按 **E** 尝试抓鼠。读条期间拿起东西或落点被挡会取消折返。冷却从放出机器时开始。
 - **隐行者**　空手按左 Shift 或手柄 RT，听见两声定位铃，1.2 秒后隐身。隐身不限时，能走动和观察。完全隐身后再按一次，或按原版交互键（默认 E），听见三声定位铃，1.8 秒后显形。过渡期间仍有正常脚步和心跳，完全隐身才静音。渐隐和渐显时，站立行走与蹲走的加速度降到各自原值的 **20%**。完全隐身时升到 **130%**，显形后恢复原值。趴下动作不变。过渡中不能连按。完全显形后固定冷却 **8 秒**。用交互键显形不会顺手抓鼠，等完全显形后再按一次才能抓鼠、拿物或操作机关。选「隐行者观摩」从鼠视角观察手电和身体，趁隐身时按 F 试侦察，确认仍能看见厨师轮廓。静音副本中看屏幕提示即可。
 - **牧羊人**　开场已抱着活鼠，按 **左 Shift** 策反并放走它，练习房会自动接手这只内鬼鼠。面向目标按 **F**，镜头切回厨师，观察收到的短暂位置标记。只报告视野内无遮挡的自由鼠，没看到鼠也消耗冷却。平时能看见视野内的内鬼描边。报点命中后，厨师最多能隔墙看见内鬼 **3 秒**，这时空手按 **左 Shift** 就能与内鬼交换当前位置一次。换位成功后，内鬼叼着的东西留在原地。没换成就不会掉。也可以空手朝鼠的位置标记前进，体会加速度提高 25%。按 **G** 在厨师和内鬼之间切换，**T** 重摆目标，**R** 重练。正式联机中每人仍控制自己的角色。
 - **换位后找奶酪**　接手内鬼后按 **Y** 拿三角奶酪，先别吃。面向陪练按 **F** 报点，命中后切回厨师，空手按 **左 Shift** 换位。低头看看内鬼刚才的位置，奶酪应该留在那里。
 - **内鬼补位**　内鬼在笼外且双方空手时，切到厨师按 **Y**，模拟内鬼死亡并抱起另一只活鼠。此时 **G** 不会切回死鼠。笼外还须有另一只清醒的自由鼠，按 **左 Shift** 再次策反。新内鬼沿用上次报点剩余的冷却。陪练不足时按 **R** 重练。
 - **内鬼偷吃**　先报一次点。按 **G** 切回内鬼，空手按 **Y** 拿三角奶酪，按住右键吃。先在读条中途松手，看看倒计时是否仍正常走。再按住右键吃完，每 10% 标称饱食度使当前报点提前 **1 秒**，这块奶酪可提前 **10 秒**。满饱食也能吃，每份只算一次，最低减到 0。报点就绪后不能预存。
-- **追猎者**　等陪练在地面跑几步，再空手按 **左 Shift**。接下来 20 秒内能看到新鲜的脚印，顺着脚印的方向跑才会加速。空手对准一枚可见脚印再按 **左 Shift**，立即标出留印者此刻的位置。第 3、6 秒各再报一次，每个标记停在原地约 1.5 秒。每次追猎只能分析成功一次，没对准可以重试，隔墙不能选。追猎结束后停止报点。
+- **追猎者**　等陪练跑几步，空手按 **左 Shift** 进入 **20 秒**追猎。顺着脚印的方向跑才会加速。低头看同一层地面上能看见的脚印，靠近后等「分析脚印」提示出现，再按交互键（默认 **E**）。附近有可交互物时，先移开准星或走开一点。隔墙、隔层的脚印无法分析。每次追猎只能分析成功一次。分析后立刻标出留印者的位置，第 3、6 秒各再报一次。每个标记停在原地约 1.5 秒，追猎结束就停止报点。
   按 **G** 在笼中 0、1、2、3 只鼠之间循环，比较循迹加速和技能栏的消耗提示。普通练习中陪练不自然掉饱食。按 **T** 回起点重新瞄准跑动的陪练。两项操作都保留技能冷却。
 
 - **笼边施法**　按 T 到笼旁，空手按 C 趴满 0.6 秒试屏息。再按左 Shift 试主技能。靠近笼子不会阻止或打断技能，主动施放主技能会结束屏息。
@@ -284,7 +292,11 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 - In the menu, use Left / Right for categories, Up / Down for lessons and Page Up / Page Down for pages. Press Enter to start or Esc to resume. A controller can navigate an open menu using the D-pad or left stick, shoulder buttons and bottom face button.
 - Gunslinger in this menu is a solo drill against a computer-controlled rat. The practice copy runs muted on display 2. It does not host a Steam lobby or save progress.
 
-**Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
+**New modes → Random exile.** Lava Jump Rope and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
+
+**Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The practice-only **Long table in the center** layout also swaps the back rooms. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
+
+The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
 
 **New modes → Glider · Dive and Climb.** Jump forward empty-handed. Hold jump to glide. Dive under the gold bar, then look up or pull back to clear the teal bar. Level out before you stall. Release the direction keys to coast or release jump to fold your wings. **G** starts you in midair. **T** takes you to a kitchen shelf and **R** returns you to the launch platform. Choose **Rats → Glider** for regular flight.
 
@@ -298,7 +310,7 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <summary>Tips for individual lessons</summary>
 
 - **Gunslinger · Solo range** Aim at the computer-controlled rat and left-click to shoot. You have 10 seconds and three shots. A hit adds one round to your original gun when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its ammo intact. Pick it up once the 3-second stun ends.
-- **Lava Jump Rope** Survive 15 ropes in first person. Tap jump for low teal ropes, hold jump for gold ropes and stay down under high red ropes. **T** cycles from Fast to Extreme to Normal and back. Normal shows the next action. Judge the height yourself on Fast and Extreme. Each hit pushes you back a step. A third hit knocks you into the lava.
+- **Lava Jump Rope** Survive 15 ropes in first person. All ropes share one color. Judge each rope by its height. Tap jump to hop, hold to jump higher, or stand still. The jump tip disappears after the first sweep. **T** cycles from Fast to Extreme to Normal and back. Ropes speed up as you play. Each hit pushes you back a step. A third hit knocks you into the lava.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
 
@@ -319,7 +331,9 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 
 **Chefs → Echo** Press **Left Shift** with empty hands. A 1.8-second warning precedes a 1.5-second scan. A rat moving on the ground during the scan is marked once. Within 6 seconds after the scan, strike again to root only the rats you heard. Try **Field drills → Dodge Echo** as a rat.
 
-**Chefs → Hunter** Press **Left Shift** with empty hands to hunt for 20 seconds. Aim at a visible track and press again to mark the rat that left it. You can retry a miss. Each hunt allows one successful analysis. You see a fixed position immediately and again after 3 and 6 seconds while hunting. Each point lasts about 1.5 seconds.
+**Chefs → Warden** Press **Left Shift** with empty hands to send out a robot chef for 10 seconds. It patrols and chases rats but cannot grab them. After 0.6 seconds of continuous exposure, the robot alerts you once at its current location. The marker stays there while the robot moves. Free your hands and press **Left Shift** again to return to the robot after a 0.8-second windup. Press **Y** to try dodging the alarm as a rat and **Y** again to return to the Warden.
+
+**Chefs → Hunter** Press **Left Shift** with empty hands to hunt for 20 seconds. Follow tracks to run faster. Look down near a visible track on your floor. When **Analyze track** appears, press **Use** (default **E**). If an object offers another action, move away from it first. You can analyze one rat per hunt. Its position is marked immediately and again after 3 and 6 seconds while hunting. Each marker stays in place for about 1.5 seconds.
 
 **Restaurant tasks** includes **Two microwaves**, **Clog both toilets**, **PC addition** and **Task locations**. For **Sudoku escape**, open page two of **Catch & rescue**.
 
@@ -345,6 +359,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 <summary>指定起始课程的可选参数</summary>
 
 旧命令传入 `-AllCourses` 时也只生成一个快捷方式。定向复核时可用下表的一项指定起始课，或在副本启动参数里保留 `-ratlab-practice`，将 `-ratlab-hub` 替换成第三列的参数。进场后仍可按 **H** 选课。
+
+随机放逐从菜单的「新玩法」进入。`-Exile` 和 `-Orders` 分别直达跳绳和记单，按 **R** 会重练对应项目。
 
 | 第一课 | 重建选项 | 已有副本启动参数 |
 | --- | --- | --- |
@@ -379,6 +395,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 后场换房 | `-Reorder 1` | `-ratlab-reorder 1` |
 | 前厅重排 | `-Reorder 2` | `-ratlab-reorder 2` |
 | 前后组合 | `-Reorder 3` | `-ratlab-reorder 3` |
+| 长桌居中 | `-Reorder 4` | `-ratlab-reorder 4` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 </details>
@@ -387,8 +404,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列两个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
-- 加 `-ratlab-hub-tour`，逐一检查 [56 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和追猎分析。
-- 加 `-ratlab-hub-maps`，检查[三种整张餐厅布局](PracticeMapChecks.cs)的自动换图、实际桌位与电脑位置、切换角色及返回普通课程。
+- 加 `-ratlab-hub-tour`，逐一检查 [57 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-maps`，检查[四种整张餐厅布局](PracticeMapChecks.cs)的自动换图、实际桌位与电脑位置、切换角色及返回普通课程。
 
 <details>
 <summary>其他专项和完成标记</summary>
@@ -400,22 +417,23 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 专项 | 参数 | 正常结束标记 |
 | --- | --- | --- |
 | 正式分身的三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
-| 第一人称三种绳高、后退与熔岩回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
+| 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
 | 枪手遮挡、末发命中与弹尽掉枪 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
+| [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
 | 镜像换身与镜头还原 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |
 | 镜像围圈与碰撞 | `-ratlab-decoy-burst-check` | `DECOY-BURST CHECKS COMPLETE failures=0` |
 | 三种分身切换、暂停清理 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |
 | 被抱挣扎 | `-ratlab-struggle-check` | `STRUGGLE CHECKS COMPLETE failures=0` |
-| 追猎者循迹、隔墙拒绝分析和关押加耗 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
+| 追猎者循迹、交互键分析、隔墙拒绝和关押加耗 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
 | 鼠夹、插座电击、治伤与抱鼠复位 | `-ratlab-traps-check` | `TRAPS CHECKS COMPLETE failures=0` |
 | 电脑 | `-ratlab-computer-check` | `COMPUTER CHECKS COMPLETE failures=0` |
 | 两厕与原版计分 | `-ratlab-toilets-check` | `TOILETS CHECKS COMPLETE failures=0` |
 | 厨师押送 | `-ratlab-escort-check` | `ESCORT CHECKS COMPLETE failures=0` |
 | 拉扯和押送 | `-ratlab-tug-check` | `TUG CHECKS COMPLETE failures=0` |
-| 稻草人警戒 | `-ratlab-sentry-check` | `SENTRY CHECKS COMPLETE failures=0` |
+| 机器厨师巡逻、追鼠、报警、折返与鼠视角 | `-ratlab-sentry-check` | `SENTRY CHECKS COMPLETE failures=0` |
 | 原房重组 | `-ratlab-remix-check` | `REMIX CHECKS COMPLETE failures=0` |
 | 逐一摆放 384 套任务组合，巡览按物件与点位去重 | `-ratlab-layout-check` | `LAYOUT CHECKS COMPLETE failures=0` |
 | 鼠道与出口复原 | `-ratlab-tubes-check` | `TUBES CHECKS COMPLETE failures=0` |
@@ -425,7 +443,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 转向备货间往返 | `-ratlab-storage-turn-check` | `STORAGE-TURN CHECKS COMPLETE failures=0` |
 | 转向值班室往返 | `-ratlab-office-turn-check` | `OFFICE-TURN CHECKS COMPLETE failures=0` |
 | 读取原样的 Quayside 样例 | `-ratlab-drawing-check` | `DRAWING CHECKS COMPLETE failures=0` |
-| 敲锅预警、监听与追加、稻草人、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
+| 敲锅预警、监听与追加、机器厨师、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
 | 拼房、走跳与交互 | `-ratlab-branch-check` | `BRANCH CHECKS COMPLETE failures=0` |
 
 用 `-ratlab-struggle-check -ratlab-preview` 时，副本目录的 `hud-struggle-first.png` 和 `hud-struggle-second.png` 分别记录第一下、第二下按键后的状态。核对右下角的挣扎键、下方的半条与满条，以及格斗家左下角的累计次数。再看 `-ratlab-tug-check` 中的 `Tug side` 和 `Chef view tug`，核对侧移、偏转和放手后是否停止。

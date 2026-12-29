@@ -80,7 +80,7 @@ internal static partial class RoomChecks
     }
 
     private static int _failed;
-    private static bool OutlineCovers(PlayerController actor)
+    private static bool OutlineCovers(PlayerController actor, Transform unmarked = null)
     {
         var image = ScoutVision.Image;
         if (!image || !image.isActiveAndEnabled || image.canvasRenderer.cull)
@@ -91,7 +91,9 @@ internal static partial class RoomChecks
         var tex = new Texture2D(mask.width, mask.height, TextureFormat.RGBA32, false);
         tex.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
         RenderTexture.active = saved;
-        var point = GameCamera.instance.Cam.WorldToViewportPoint(actor.CharacterController.transform.position);
+        var camera = GameCamera.instance.Cam;
+        var body = actor.CharacterController;
+        var point = camera.WorldToViewportPoint(unmarked ? body.bounds.center : body.transform.position);
         // 倒地的鼠比厨师小，碰撞中心可能落在脚边。检查投影位置周围而非按厨师的全身面积要求。
         int count = tex.GetPixels32().Count(c => c.a > 128);
         bool center = tex.GetPixelBilinear(point.x, point.y).a > .5f;
@@ -103,6 +105,15 @@ internal static partial class RoomChecks
         }
         bool visible = point.z > 0 && point.x is > 0 and < 1 && point.y is > 0 and < 1 &&
             center && count > (actor is RatController ? 20 : 500);
+        if (unmarked)
+        {
+            // 在同一张遮罩内检查两个躯干中心，离开视野不能算作通过。
+            var other = camera.WorldToViewportPoint(unmarked.position + (body.bounds.center - body.transform.position));
+            bool clear = other.z > 0 && other.x is > 0 and < 1 && other.y is > 0 and < 1 &&
+                tex.GetPixelBilinear(other.x, other.y).a < .1f;
+            Room.Trace($"Mask unmarked={unmarked.name} clear={clear} viewport={other}");
+            visible &= clear;
+        }
         Room.Trace($"Mask {actor.GetType().Name}: pixels={count} center={center} viewport={point}");
         Object.Destroy(tex);
         return visible;
@@ -482,20 +493,23 @@ internal static partial class RoomChecks
     private static IEnumerator CheckRecall(ChefController chef, RatController mouse, GameScreen screen, bool blocked)
     {
         Room.Select(Course.Listening);
-        Exercises.Assist(Course.Listening);
+        Exercises.PrepareSentryLane();
         yield return Delay(.65f);
         ulong actor = chef.NetworkObjectId;
         var grip = mouse.GetComponentInChildren<RatPickupInteractable>();
-        var anchor = chef.CharacterController.transform.position;
+        var origin = chef.CharacterController.transform.position;
         float placed = Time.time;
         Check("ten second scarecrow creates one cooldown", Room.TryChefSkill() && FieldEffects.DecoyFor(actor) &&
+            Vector3.Distance(FieldEffects.DecoyFor(actor).position, origin) < .01f &&
             Mathf.Abs(FieldEffects.ScarecrowLeft(actor, chef.NetworkManager.ServerTime.Time) - 10f) < .01f &&
             Mathf.Abs(Jobs.State(chef).Wait - 30) < .01f);
-        chef.TeleportTo(anchor + Vector3.right * 2f, Quaternion.LookRotation(Vector3.left));
+        chef.TeleportTo(origin + Vector3.right * 2f, Quaternion.LookRotation(Vector3.left));
         yield return Delay(.4f);
         var away = chef.CharacterController.transform.position;
-        Check("recall starts away from the original anchor", Vector3.Distance(away, anchor) > 1.5f &&
-            FieldEffects.DecoyFor(actor) && Vector3.Distance(FieldEffects.DecoyFor(actor).position, anchor) < .01f);
+        var robot = FieldEffects.DecoyFor(actor);
+        var anchor = robot ? robot.position : origin;
+        Check("recall starts away from both the placement and the moving robot", Vector3.Distance(away, origin) > 1.5f &&
+            robot && LayoutDrills.Flat(anchor - origin).magnitude > .15f && Vector3.Distance(away, anchor) > .6f);
         double started = chef.NetworkManager.ServerTime.Time;
         Check("second Shift starts one recall despite cooldown", Room.TryChefSkill() && !Room.TryChefSkill() &&
             Recall.Pending(actor) && Mathf.Abs(Recall.Left(actor, started) - .8f) < .01f);
@@ -504,7 +518,8 @@ internal static partial class RoomChecks
             .FirstOrDefault(t => t.name == "Time" && t.text?.StartsWith("折返 ", System.StringComparison.Ordinal) == true);
         var fill = label ? label.transform.parent.Find("Reserve")?.GetComponent<SlicedFilledImage>() : null;
         Check("recall meter advances before teleport", fill && fill.fillAmount is > .12f and < .85f &&
-            Recall.Pending(actor) && Vector3.Distance(away, chef.CharacterController.transform.position) < .15f);
+            Recall.Pending(actor) && Vector3.Distance(away, chef.CharacterController.transform.position) < .15f &&
+            robot && Vector3.Distance(robot.position, anchor) < .01f);
         grip.PickUpRatServerRpc(new(mouse), new(chef));
         Check("recall windup denies a real grab", !chef.HeldRat && !mouse.IsHeldByChef && Jobs.State(chef).GripLock > 0);
         if (!blocked)
@@ -534,7 +549,8 @@ internal static partial class RoomChecks
                 Check("obstructed anchor cancels recall", Vector3.Distance(landing, away) < .15f);
             else
             {
-                Check("recall returns to the exact cast position", Vector3.Distance(landing, anchor) < .08f);
+                Check("recall lands at the robot's position on second press", Vector3.Distance(landing, anchor) < .08f &&
+                    Vector3.Distance(landing, origin) > .1f);
                 Check("landing releases the cast lock without a queued grab", Jobs.State(chef).GripLock == 0 &&
                     !chef.HeldRat && !mouse.IsHeldByChef);
                 grip.PickUpRatServerRpc(new(mouse), new(chef));
@@ -1068,9 +1084,7 @@ internal static partial class RoomChecks
         var home = chef.CharacterController.transform.position;
         chef.TeleportTo(home + Vector3.right * 2f, Quaternion.LookRotation(Vector3.left));
         yield return Delay(.4f);
-        Check("dummy stays behind and has no gameplay body", FieldEffects.ChefDouble &&
-            Vector3.Distance(home, FieldEffects.ChefDouble.position) < .01f &&
-            !FieldEffects.ChefDouble.GetComponentInChildren<PlayerController>() && game.ChefControllers.Count == 1);
+        CheckSentryTravel(home, chef);
         CheckScarecrowModel(chef);
         Snapshot("double");
         Exercises.ToCage();

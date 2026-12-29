@@ -167,7 +167,10 @@ internal static class TrailView
         var velocity = body.velocity;
         velocity.y = 0;
         bool grounded = Ground(body, out var floor) && body.isGrounded;
+        bool selecting = grounded && !Hunt.Analyzed && !_chef.IsHoldingItem &&
+            !Physics.CheckSphere(eye, .01f, Scenery, QueryTriggerInteraction.Ignore) && !Blocked(body.bounds.center, eye);
         bool following = false;
+        float best = float.PositiveInfinity;
         int count = 0;
         for (int i = 0; i < _count && count < VisibleLimit; i++)
         {
@@ -192,16 +195,23 @@ internal static class TrailView
                     Vector3.Dot(velocity, forward), velocity.sqrMagnitude);
             if ((!visible && !near) || Blocked(eye, center))
                 continue;
-            if (near && Connected(floor.point, print.Point))
-                following = true;
+            bool connected = near && Connected(floor.point, print.Point);
+            following |= connected;
             if (!visible)
                 continue;
 
             Stamp(count++, center, forward, right, age);
-            // 遍历顺序与覆盖顺序相反。重叠时只取画在最上面的一枚，失效也不改选下面的鼠。
-            if (_aimed.Body is null && Colors[(count - 1) * 4].a != 0 &&
-                Hit(aim, eye, body, center, print.Normal, forward, right))
-                _aimed = print.Source;
+            if (!selecting || Colors[(count - 1) * 4].a == 0)
+                continue;
+
+            // 依次检查新印到旧印。同分保留最新的有效印，走过近印只给提示。
+            float score = TrailRules.AnalysisScore(delta.sqrMagnitude, delta.y, AimSquared(aim, center, print.Normal));
+            if (score >= best || !print.Source.Current || !HuntSource.Detectable(print.Source.Body) ||
+                Physics.Linecast(eye, center, out _, Scenery, QueryTriggerInteraction.Ignore) ||
+                !(near ? connected : Connected(floor.point, print.Point)))
+                continue;
+            best = score;
+            _aimed = print.Source;
         }
         if (count == 0)
             return following;
@@ -224,19 +234,13 @@ internal static class TrailView
         return following;
     }
 
-    private static bool Hit(Ray ray, Vector3 eye, CharacterController body, Vector3 center, Vector3 normal,
-        Vector3 forward, Vector3 right)
+    private static float AimSquared(Ray ray, Vector3 center, Vector3 normal)
     {
         float toward = Vector3.Dot(ray.direction, normal);
         if (toward >= 0)
-            return false;
+            return float.PositiveInfinity;
         float depth = Vector3.Dot(center - ray.origin, normal) / toward;
-        var point = ray.GetPoint(depth);
-        var offset = point - center;
-        // 精确检查准星落点，薄墙可能只挡住脚印的一侧，或位于近裁面之前。
-        return depth >= 0 && TrailRules.OnPrint(Vector3.Dot(offset, forward), Vector3.Dot(offset, right)) &&
-            !Physics.CheckSphere(eye, .01f, Scenery, QueryTriggerInteraction.Ignore) && !Blocked(body.bounds.center, eye) &&
-            !Physics.Linecast(eye, point, out _, Scenery, QueryTriggerInteraction.Ignore);
+        return depth >= 0 ? (ray.GetPoint(depth) - center).sqrMagnitude : float.PositiveInfinity;
     }
 
     private static void Stamp(int index, Vector3 center, Vector3 forward, Vector3 right, float age)

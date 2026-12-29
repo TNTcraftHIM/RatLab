@@ -1881,7 +1881,7 @@ public class SessionTests : IDisposable
         {
             Assert.Equal(NetworkManager.ServerClientId, packet.Id);
             Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
-            Assert.Equal("ratlab.advanced.v28", packet.Channel);
+            Assert.Equal("ratlab.advanced.v29", packet.Channel);
             Assert.Equal(45, packet.Bytes.Length);
         });
         Assert.Equal(0, Bus.Sent[0].Bytes[36]);
@@ -2083,6 +2083,68 @@ public class SessionTests : IDisposable
     }
 
     [Fact]
+    public void PatrolFollowsPlacementAndPrecedesTheFrozenReturnOnlyOnGuests()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var placed = new Cast { Kind = EffectKind.Scarecrow, Actor = (1ul << 48) + 7, Start = 5.25, X = 3 };
+        var pose = placed with { Kind = EffectKind.Patrol, X = 6, Y = .125f, Z = -2, Yaw = 235 };
+        var stop = pose with { Kind = EffectKind.RecallStart, Start = 9.125 };
+        Session.Emit(placed);
+        Session.Emit(pose);
+        Session.Emit(stop);
+        Assert.Equal(new[] { placed, stop }, FieldEffects.Events);
+        Assert.Equal(6, Bus.Sent.Count);
+        foreach (ulong recipient in new[] { 7ul, 9ul })
+        {
+            var packets = Bus.Sent.FindAll(p => p.Id == recipient);
+            Assert.All(packets, packet =>
+            {
+                Assert.Equal(TestProtocol.Channel, packet.Channel);
+                Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
+            });
+            Assert.Equal(Encode(epoch, placed), packets[0].Bytes);
+            Assert.Equal(Encode(epoch, pose), packets[1].Bytes);
+            Assert.Equal(Encode(epoch, stop), packets[2].Bytes);
+        }
+        FieldEffects.Events.Clear();
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        foreach (var packet in Bus.Sent.FindAll(p => p.Id == 7))
+            Bus.Inject(0, packet.Bytes);
+        Assert.Equal(new[] { placed, pose, stop }, FieldEffects.Events);
+    }
+
+    [Theory]
+    [InlineData((int)EffectKind.Scarecrow)]
+    [InlineData((int)EffectKind.Patrol)]
+    [InlineData((int)EffectKind.RecallStart)]
+    [InlineData((int)EffectKind.RecallLand)]
+    [InlineData((int)EffectKind.RecallBlocked)]
+    public void InvalidWardenPosesNeverReachTheScene(int kind)
+    {
+        uint epoch = StartHostRound();
+        var pose = new Cast { Kind = (EffectKind)kind, Actor = 0, Start = 5.25, Yaw = 359 };
+        var invalid = new[]
+        {
+            pose with { Start = -.01 }, pose with { Start = double.NaN }, pose with { Start = double.PositiveInfinity },
+            pose with { X = float.NegativeInfinity }, pose with { Y = float.NaN }, pose with { Z = float.PositiveInfinity },
+            pose with { Yaw = -361 }, pose with { Yaw = 361 }, pose with { Yaw = float.NaN }
+        };
+        foreach (var cast in invalid)
+            Session.Emit(cast);
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        foreach (var cast in invalid)
+            Bus.Inject(0, Encode(epoch, cast));
+        Assert.Empty(FieldEffects.Events);
+        Bus.Inject(0, Encode(epoch, pose));
+        Assert.Equal(pose, Assert.Single(FieldEffects.Events));
+    }
+
+    [Fact]
     public void TugsArePrivateToTheHolderWhileTrapNoticesReachEveryParticipant()
     {
         uint epoch = StartHostRound();
@@ -2177,6 +2239,7 @@ public class SessionTests : IDisposable
     [InlineData((int)EffectKind.Tug)]
     [InlineData((int)EffectKind.Trap)]
     [InlineData((int)EffectKind.Alert)]
+    [InlineData((int)EffectKind.Patrol)]
     public void OnlyCurrentHostCanSpawnAnEffectInGame(int kind)
     {
         StartClientRound();
@@ -2194,7 +2257,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)19 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)20 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

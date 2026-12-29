@@ -9,6 +9,9 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class BreathAudio
 {
+    private static WardenSteps _wardenSteps;
+    private static FootstepPlayer _stepSource;
+
     // 只替换活鼠分支中由角色状态算出的两项提示。幽灵使用常量，其他音轨和参数仍走原版。
     [HarmonyTranspiler, HarmonyPatch(typeof(MusicPlayer), "Update")]
     private static IEnumerable<CodeInstruction> FilterProximity(IEnumerable<CodeInstruction> instructions)
@@ -64,6 +67,40 @@ internal static class BreathAudio
     [HarmonyPrefix, HarmonyPatch(typeof(FootstepPlayer), "PlaySound")]
     private static bool PlayFootstep(ChefController ___chefController) => !LocalView.FullyHidden(___chefController);
 
+    internal static void UpdateWarden(ChefController chef, Transform robot, float speed)
+    {
+        if (!_wardenSteps.Tick(speed, Time.deltaTime) || !LocalView.InMatch || !chef || !chef.IsSpawned ||
+            !robot || !GameCamera.instance || GameSettings.Current is not { MasterVolume: > 0, SfxVolume: > 0 } ||
+            LocalView.FullyHidden(chef))
+            return;
+
+        // 原版只检查听者的网格边界。声源超出已烘焙的网格时不能直接查遮挡。
+        var point = robot.position;
+        var grid = SoundOcclusionManager.instance;
+        if (grid)
+        {
+            var cell = grid.GetGridPosition(point);
+            if ((uint)cell.x >= SoundOcclusionManager.Length_X || (uint)cell.y >= SoundOcclusionManager.Length_Y ||
+                (uint)cell.z >= SoundOcclusionManager.Length_Z)
+                return;
+        }
+
+        // 只借真身的脚步素材。原版播放入口按假人脚下的位置做衰减与遮挡，不触发真身回调或震动。
+        if (!_stepSource)
+            _stepSource = chef.GetComponentInChildren<FootstepPlayer>(true);
+        if (!_stepSource || _stepSource.Sound.IsNull)
+            return;
+        var surface = GameManager.instance.GetSurfaceDataAtPosition(point);
+        Extensions.PlayOneShotWithParameters(_stepSource.Sound, point,
+            ("Surface", (float)surface.SurfaceType), ("Crouching", 0f), ("Robot", 1f));
+    }
+
+    internal static void ClearWarden()
+    {
+        _wardenSteps = default;
+        _stepSource = null;
+    }
+
     private static bool FullyHidden()
     {
         var game = GameManager.instance;
@@ -94,9 +131,10 @@ internal static class BreathAudio
         // 渐变期间仍听得到真实距离，即使之前的屏息结束通知还在路上。
         if (!chef || LocalView.Cloaked(chef))
             return original;
-        if (Stealth.Hidden(chef.NetworkObjectId, rat.NetworkManager.ServerTime.Time))
-            return 50f;
+        // 放出假人即打断屏息。沿用原版已计算的最近真身距离，只给同一条鼠方音轨写一次。
         var decoy = FieldEffects.DecoyFor(chef.NetworkObjectId);
-        return decoy ? System.Math.Min(50f, Vector3.Distance(decoy.position, rat.CharacterController.transform.position)) : original;
+        if (decoy)
+            return System.Math.Min(original, Vector3.Distance(decoy.position, rat.CharacterController.transform.position));
+        return Stealth.Hidden(chef.NetworkObjectId, rat.NetworkManager.ServerTime.Time) ? 50f : original;
     }
 }

@@ -28,6 +28,7 @@ internal static class CloakGuard
         {
             CageMove.OfferBody(chef);
             TrapSnare.OfferCarryReset(chef);
+            Hunt.Interact(chef);
         }
     }
 

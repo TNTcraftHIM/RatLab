@@ -120,6 +120,7 @@ foreach (var item in expected)
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
         CheckRoleEffects(module);
+        CheckHunt(game.MainModule, module, patches);
         CheckMoleFood(patches);
         CheckPoisonAlarm(patches);
         CheckSentry(game.MainModule, module);
@@ -998,13 +999,67 @@ static void CheckRoleEffects(ModuleDefinition plugin)
     Calls(listen, Method("Listen", "Footstep").FullName, hasThis: false);
     Calls(listen, emit, hasThis: false);
 
-    // 分析和警觉只在拥有端显示。再次按追猎键不能向房主重复申请主技能。
-    var analyze = Calls(Method("LocalView", "ActionPressed"), Method("Hunt", "Analyze").FullName, hasThis: false)[0];
-    Require(analyze.Next?.OpCode.Code == Code.Ldc_I4_0 && analyze.Next.Next?.OpCode.Code == Code.Ret,
-        "A local footprint analysis must consume the press.");
-    Calls(Method("Hunt", "Report"), Method("NativeHud", "HuntMarker").FullName, hasThis: false);
     Calls(Method("NativeHud", "Draw"), Method("ScoutAlert", "Draw").FullName, hasThis: false);
     Calls(Method("ScoutAlert", "Draw"), Method("LocalView", "FullyHidden").FullName, hasThis: false);
+}
+
+static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    // 原版交互、搬笼和复位先选目标。追猎只观察 Use 的起按，不能跳过原版处理。
+    var prepare = RequireHook(patches, "System.Void PlayerController::PerformInteractions()", "HarmonyPrefix", "CloakGuard");
+    var interact = Method("Hunt", "Interact");
+    var offer = Calls(prepare.Handler, interact.FullName, hasThis: false)[0];
+    Require(prepare.Handler.ReturnType.MetadataType == MetadataType.Void &&
+        Calls(prepare.Handler, Method("CageMove", "OfferBody").FullName, hasThis: false)[0].Offset < offer.Offset &&
+        Calls(prepare.Handler, Method("TrapSnare", "OfferCarryReset").FullName, hasThis: false)[0].Offset < offer.Offset,
+        "Check the track only after the regular candidates and leave PerformInteractions in control.");
+    var available = Method("LocalView", "CanInspectTrail");
+    Calls(available, "System.Boolean ChefController::get_IsHoldingItem()");
+    var current = Calls(available, "Interactable PlayerController::GetCurrentInteractable()")[0];
+    var key = Calls(available, "InteractionKey Interactable::get_InteractionKey()")[0];
+    Require(Convert.ToInt32(game.GetType("InteractionKey").Fields.Single(f => f.Name == "Use").Constant) == 0 &&
+        available.Body.Instructions.Any(i => i.Offset > current.Offset && i.Offset < key.Offset &&
+            LoadsField(i, "System.Collections.Generic.List`1<Interactable> PlayerController::PossibleInteractables")) &&
+        key.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && key.Next.Next?.OpCode.Code == Code.Ldc_I4_0,
+        "An existing interaction or a native Use candidate must take precedence over analysis.");
+    var use = Calls(interact, "System.Boolean InputController::GetInteractionStartTriggered(InteractionKey)")[0];
+    Require(use.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        Calls(interact, Method("Hunt", "get_CanAnalyze").FullName, hasThis: false)[0].Offset < use.Offset &&
+        Calls(interact, available.FullName, hasThis: false)[0].Offset < use.Offset,
+        "Accept the bound Use action only for a previously offered track.");
+    var press = Method("LocalView", "ActionPressed");
+    var until = press.Body.Instructions.Single(i => i.Operand is FieldReference { Name: "HuntUntil" });
+    Require(press.Body.Instructions.Any(i => i.Offset > until.Offset &&
+        i.OpCode.Code is Code.Ble_Un or Code.Ble_Un_S && i.Next?.OpCode.Code == Code.Ldc_I4_0 &&
+        i.Next.Next?.OpCode.Code == Code.Ret) &&
+        !press.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Hunt" }),
+        "Sprint must respect an active hunt without analyzing a track.");
+
+    var trail = Method("TrailView", "Draw");
+    var ray = Calls(trail, "UnityEngine.Ray UnityEngine.Camera::ViewportPointToRay(UnityEngine.Vector3)")[0];
+    var score = Calls(trail, Method("TrailRules", "AnalysisScore").FullName, hasThis: false)[0];
+    var wall = Calls(trail, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "UnityEngine.RaycastHit&,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false)[0];
+    Require(ray.Offset < score.Offset && score.Offset < wall.Offset &&
+        wall.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && wall.Next.Operand is Instruction skip &&
+        trail.Body.Instructions.Any(i => i.Offset > wall.Offset && i.Offset < skip.Offset &&
+            i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { Name: "_aimed" }),
+        "An obstructed print must not be selected by the crosshair.");
+    var draw = Method("Hunt", "Draw");
+    Calls(draw, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()");
+    var aim = Calls(draw, Method("TrailView", "get_Aimed").FullName, hasThis: false)[0];
+    var recheck = Calls(draw, available.FullName, hasThis: false)[0];
+    var detectable = Calls(draw, Method("HuntSource", "Detectable").FullName, hasThis: false)[0];
+    var started = Calls(draw, Method("NativeHud", "AnalysisStarted").FullName, hasThis: false)[0];
+    Require(aim.Offset < recheck.Offset && recheck.Offset < detectable.Offset && detectable.Offset < started.Offset,
+        "Recheck aim, native interactions and the trail owner before committing an analysis.");
+    Calls(Method("Hunt", "Report"), Method("NativeHud", "HuntMarker").FullName, hasThis: false);
+    var hint = Method("NativeHud", "DrawHunter");
+    Require(hint.Body.Instructions.Any(i => i.Operand is "Interact_Use") &&
+        hint.Body.Instructions.Any(i => i.Operand is "action.analyze"), "Show the bound Use key for Analyze track.");
 }
 
 static void CheckChefChoice(ModuleDefinition plugin)
@@ -1438,6 +1493,7 @@ static void CheckSentry(ModuleDefinition game, ModuleDefinition plugin)
     }
     var play = plugin.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
     Calls(play, "System.Void RatLab.Advanced.Sentry::Watch(ChefController,UnityEngine.Transform,System.Double)", hasThis: false);
+    CheckPatrol(plugin, play, tick, visible);
     var eyes = Calls(play, "System.Void RatLab.Advanced.StandIn::Alert(UnityEngine.Transform,ChefController)", hasThis: false)[0];
     var marker = Calls(play, "System.Void RatLab.Advanced.NativeHud::Sentry(UnityEngine.Vector3)", hasThis: false)[0];
     Require(play.Body.Instructions.Any(i => i.Offset > eyes.Offset && i.Offset < marker.Offset &&
@@ -1449,10 +1505,68 @@ static void CheckSentry(ModuleDefinition game, ModuleDefinition plugin)
     // 折返只在尚未落地时拦截抓取，取消不能留下独立于折返的禁抓计时。
     Calls(recall.Methods.Single(m => m.Name == "Begin"), block, 0, hasThis: false);
     Calls(recall.Methods.Single(m => m.Name == "Tick"), block, 0, hasThis: false);
+    foreach (var phase in new[] { "Begin", "Tick" })
+        Calls(recall.Methods.Single(m => m.Name == phase), "System.Boolean ChefController::get_IsHoldingItem()");
     var guard = plugin.GetType("RatLab.Advanced.CloakGuard");
     var allowed = guard.Methods.Single(m => m.Name == "Allowed");
     Calls(guard.Methods.Single(m => m.Name == "Grab"), allowed.FullName, hasThis: false);
     Calls(allowed, "System.Boolean RatLab.Advanced.Recall::Pending(System.UInt64)", hasThis: false);
+}
+
+static void CheckPatrol(ModuleDefinition plugin, MethodDefinition play, MethodDefinition tick, MethodDefinition visible)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    var server = Calls(play, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()")[0];
+    Require(server.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && server.Next.Operand is Instruction skip &&
+        play.Body.Instructions.Any(i => i.Offset > server.Offset && i.Offset < skip.Offset && i.OpCode.Code == Code.Newobj &&
+            i.Operand is MethodReference { DeclaringType.FullName: "RatLab.Advanced.Patrol" }),
+        "Only the host may create the moving robot's patrol.");
+    var pitch = Calls(Method("Sentry", ".cctor"),
+        "UnityEngine.Quaternion UnityEngine.Quaternion::Euler(System.Single,System.Single,System.Single)", hasThis: false)[0];
+    Require(pitch.Previous?.Previous?.Previous?.Operand is float degrees && degrees is > 0f and < 90f,
+        "The robot needs a downward view to keep a nearby rat in sight.");
+    var rotation = Calls(tick, "UnityEngine.Quaternion UnityEngine.Transform::get_rotation()")[0];
+    var seen = Calls(tick, visible.FullName, hasThis: false)[0];
+    var targets = Calls(tick, Method("Sentry", "set_Target").FullName, 2, hasThis: false);
+    Require(rotation.Offset < seen.Offset && targets[0].Offset < seen.Offset && seen.Offset < targets[1].Offset &&
+        visible.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "InversePitch" }),
+        "Reset the target each scan and reacquire it using the moving robot's downward view.");
+
+    var update = Method("FieldEffects", "LateUpdate");
+    var move = Method("FieldEffects", "Move");
+    var patrol = Method("Patrol", "Tick");
+    var advance = Calls(update, move.FullName)[0];
+    Calls(update, "System.Boolean ChefController::get_IsHoldingItem()", 0);
+    Calls(tick, "System.Boolean ChefController::get_IsHoldingItem()", 0);
+    var target = Calls(move, Method("Sentry", "get_Target").FullName, hasThis: false)[0];
+    var follow = Calls(move, patrol.FullName)[0];
+    var send = Calls(move, Method("Session", "Emit").FullName, hasThis: false)[0];
+    Require(target.Offset < follow.Offset && follow.Offset < send.Offset &&
+        move.Body.Instructions.Any(i => i.Offset > follow.Offset && i.Offset < send.Offset &&
+            i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "Kind" } &&
+            i.Previous?.OpCode.Code == Code.Ldc_I4_S && i.Previous.Operand is sbyte kind && kind == 19),
+        "The host must broadcast Patrol after advancing the robot toward its visible target.");
+    Calls(move, "System.Void UnityEngine.Transform::SetPositionAndRotation(UnityEngine.Vector3,UnityEngine.Quaternion)");
+    var walk = Method("Patrol", "CanWalk");
+    var step = Calls(patrol, walk.FullName)[0];
+    Require(step.Offset < Calls(patrol, "System.Void UnityEngine.Transform::set_position(UnityEngine.Vector3)")[0].Offset,
+        "Test the robot's step against the floor and obstacles before moving.");
+    Calls(walk, Method("FieldEffects", "Floor").FullName, hasThis: false);
+    Calls(walk, "System.Boolean UnityEngine.Physics::CapsuleCast(UnityEngine.Vector3,UnityEngine.Vector3,System.Single," +
+        "UnityEngine.Vector3,System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+
+    var steps = Method("BreathAudio", "UpdateWarden");
+    Require(advance.Offset < Calls(update, Method("StandIn", "Walk").FullName)[0].Offset &&
+        advance.Offset < Calls(update, steps.FullName, hasThis: false)[0].Offset,
+        "Use the robot's actual movement for both walking and footsteps.");
+    Calls(steps, Method("WardenSteps", "Tick").FullName);
+    Calls(steps, "System.Void Extensions::PlayOneShotWithParameters(FMODUnity.EventReference,UnityEngine.Vector3," +
+        "System.ValueTuple`2<System.String,System.Single>[])", hasThis: false);
+    var distance = Method("BreathAudio", "Distance");
+    Calls(distance, Method("FieldEffects", "DecoyFor").FullName, hasThis: false);
+    Calls(distance, "System.Single System.Math::Min(System.Single,System.Single)", hasThis: false);
 }
 
 static void CheckMovement(ModuleDefinition game, List<Hook> patches)

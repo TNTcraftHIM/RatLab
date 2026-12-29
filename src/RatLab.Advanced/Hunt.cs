@@ -11,8 +11,10 @@ internal static class Hunt
     public static byte Tier { get; private set; }
     public static bool OnTrail { get; private set; }
     internal static bool Analyzed { get; private set; }
+    internal static bool CanAnalyze => _offer.Source.Body;
     private static ChefController _viewer;
-    private static (ChefController Chef, double Until, int Frame) _request;
+    private static (HuntSource Source, double Until, int Since) _offer;
+    private static int? _useFrame;
     private static (uint Epoch, double Until) _used;
     private static HuntSource _source;
     private static AlertMessageElement _marker;
@@ -70,21 +72,26 @@ internal static class Hunt
         frame.HuntTier = Tier;
     }
 
-    // 冲刺键在 Update 读取。等本帧镜头转完、脚印画好后再选一次，不向房主重复申请发动。
-    internal static void Analyze(ChefController chef, in Frame frame)
+    // 等原版选完交互目标才读使用键。只接受已显示过提示的印，绝不修改原版候选。
+    internal static void Interact(ChefController chef)
     {
-        if (!chef.IsOwner || chef.IsBotVar.Value || chef.IsHoldingItem || _used == (Session.Epoch, frame.HuntUntil))
+        if (_viewer != chef || !CanAnalyze)
+            return;
+        if (!LocalView.CanInspectTrail(chef))
         {
-            NativeHud.Denied();
+            _offer = default;
             return;
         }
-        _request = (chef, frame.HuntUntil, Time.frameCount);
+        if (_offer.Since != Time.frameCount && InputController.instance.GetInteractionStartTriggered(InteractionKey.Use))
+            _useFrame = Time.frameCount;
     }
 
     public static void Draw(ChefController chef, in Frame frame)
     {
-        var request = _request;
-        _request = default;
+        var previous = _offer;
+        _offer = default;
+        int? use = _useFrame;
+        _useFrame = null;
         if (!chef || !chef.IsSpawned || !chef.IsOwner || !chef.IsControlled || chef.IsBotVar.Value ||
             frame.Style != ChefStyle.Hunter || frame.Job != Job.Chef || frame.Actor != chef.NetworkObjectId)
         {
@@ -103,22 +110,27 @@ internal static class Hunt
         if (!active)
             return;
 
-        if (!Analyzed && request == (chef, frame.HuntUntil, Time.frameCount) &&
-            !chef.IsHoldingItem && chef.CanControlCharacter())
+        var rat = TrailView.Aimed;
+        if (!Analyzed && rat && LocalView.CanInspectTrail(chef) && HuntSource.Detectable(rat))
         {
-            var rat = TrailView.Aimed;
-            var source = rat ? new HuntSource(rat) : default;
-            if (!source.Current || !HuntSource.Detectable(rat))
+            // 厨师和插件的 LateUpdate 谁先执行都可。只在下一次绘制复核原身体，不把按键转给别的鼠。
+            if (previous.Until != frame.HuntUntil || previous.Source.Body != rat || !previous.Source.Current)
             {
-                NativeHud.AnalysisMissed();
-                return;
+                var source = new HuntSource(rat);
+                if (source.Current)
+                    _offer = (source, frame.HuntUntil, Time.frameCount);
             }
-            _source = source;
-            _used = (Session.Epoch, frame.HuntUntil);
-            Analyzed = true;
-            _started = now;
-            _next = 0;
-            NativeHud.AnalysisStarted();
+            else if (Time.frameCount - use is 0 or 1)
+            {
+                _source = previous.Source;
+                _used = (Session.Epoch, frame.HuntUntil);
+                Analyzed = true;
+                _started = now;
+                _next = 0;
+                NativeHud.AnalysisStarted();
+            }
+            else
+                _offer = previous;
         }
         if (_source.Body is not null)
             Report(now, frame.HuntUntil);
@@ -184,7 +196,8 @@ internal static class Hunt
         // 客机短暂丢失个人帧后可能又收到同一次追猎。撤掉画面和后续报点，保留已用记录。
         OnTrail = Analyzed = false;
         _viewer = null;
-        _request = default;
+        _offer = default;
+        _useFrame = null;
         StopReports();
         TrailView.Reset();
     }

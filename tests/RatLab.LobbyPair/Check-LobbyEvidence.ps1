@@ -22,7 +22,7 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.28') { throw 'Expected the v28 lobby evidence format.' }
+if ($PluginVersion -cne '0.0.29') { throw 'Expected the v29 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
@@ -197,9 +197,9 @@ foreach ($role in 'host','one') {
         Assert-LobbyView rats @('FeatureValue=Magician/Off','FeatureValue=Brawler/On')
         Assert-LobbyView fighter @('Back to Rat Roles','Value=Presses to escape/10','Tap your skill repeatedly')
         Assert-LobbyView chef @('Title=Chef Styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On','Gunslinger/Off')
-        Assert-LobbyView warden @('Title=Warden','Value=Scarecrow duration (s)/13')
-        Assert-LobbyView warden-zh @('Title=守望者','Value=稻草人时长（秒）/13') $false
-        Assert-LobbyView warden-en @('Title=Warden','Value=Scarecrow duration (s)/13')
+        Assert-LobbyView warden @('Title=Warden','Value=Robot chef duration (s)/13')
+        Assert-LobbyView warden-zh @('Title=守望者','Value=机器厨师时长（秒）/13') $false
+        Assert-LobbyView warden-en @('Title=Warden','Value=Robot chef duration (s)/13')
         Assert-LobbyView pool-zh @('Value=扩展任务优先/关闭',"Note=$priorityNote","Note=$drawNote",
             'Value=两台微波炉同时运转/开启',"Note=$ovensNote",'Value=堵住男女厕马桶/开启',"Note=$toiletsNote",'Note=已选 2/2 项。') $false
         Assert-PoolView pool-en
@@ -215,10 +215,10 @@ foreach ($role in 'host','one') {
         Assert-LobbyView rules @('FeatureValue=职业对抗/On','FeatureValue=原版任务增强/On')
         Assert-LobbyView advanced @('Back to 职业与任务','Value=鼠夹与受伤/Off','按当前人数，抽到职业 1 只，普通鼠 0 只。')
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off')
-        Assert-LobbyView warden @('Title=守望者','Value=稻草人时长（秒）/13')
+        Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v28$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.28$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v29$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.29$' }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
@@ -366,7 +366,7 @@ foreach ($role in 'host','one') {
             "D\t$roleNote","D\t$wispHint","D\t$wispNote","B\t毒饵警报\t$poison","D\t$poisonNote",
             "D\t$fighterHint",'N\t爆发与挣脱冷却（秒）\t45\t1','N\t冲刺免耗时长（秒）\t4\t1',"N\t挣脱所需按键（次）\t$presses\t1",
             "P\t$rolePage/page.chefs\t厨师流派","F\t$rolePage/page.chefs/style.scarecrow\t守望者\t1",
-            'N\t稻草人时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote",
+            'N\t机器厨师时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote",
             'B\t鼠夹与受伤\t0',"D\t$trapNote","D\t$healNote","F\t$rolePage/page.chefs/style.cloak\t隐行者\t$bit",
             "F\t$taskPage/host.goals\t随机任务点\t$shuffle","F\t$taskPage/host.expanded-goals\t扩展任务池\t$pool",
             'B\t随机复活法阵\t1','B\t任务锁定\t0',"D\t$drawNote",

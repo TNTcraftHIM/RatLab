@@ -341,7 +341,7 @@ internal static class PracticeHud
         Course.Listening when CageMove.Distance(Exercises.Chef) <= Balance.CageMoveReach =>
             (_goal, Copy.Prompt("chef.move", _use)),
         Course.Listening when Session.Style == ChefStyle.Cloak => (_goal, Copy[CatalogMode ? "hub.chef-cloak" : "chef.cloak"]),
-        Course.Listening when Session.Style == ChefStyle.Scarecrow => (_goal, Copy.Prompt("warden.recall", _sprint)),
+        Course.Listening when Session.Style == ChefStyle.Scarecrow => WardenLesson(),
         Course.Listening => (_goal, Exercises.Moving ? Copy["echo.stop"] : Copy["echo.run"]),
         Course.Cloak => (_goal, CloakHint()),
         Course.Swap => (_goal, Exercises.SwapScene switch
@@ -427,6 +427,16 @@ internal static class PracticeHud
             frame.Wait > 0 ? Copy["fighter.cooldown"] : Copy.Prompt("fighter.burst", _taunt), Copy[CatalogMode ? "hub.catch" : "fighter.catch"]);
     }
 
+    private static (string Goal, string Hint) WardenLesson()
+    {
+        var chef = Exercises.Chef;
+        string goal = Recall.Pending(chef.NetworkObjectId) ? Copy["warden.returning"] :
+            chef.IsHoldingItem ? Copy.Prompt("chef.drop", _use) :
+            FieldEffects.DecoyFor(chef.NetworkObjectId) ? Copy.Prompt("warden.recall", _sprint) :
+            Jobs.State(chef).Wait > 0 ? Copy["warden.wait"] : Copy.Prompt("warden.send", _sprint);
+        return (goal, Copy["warden.controls"]);
+    }
+
     private static (string Goal, string Hint) HunterLesson()
     {
         var chef = Exercises.Chef;
@@ -437,11 +447,12 @@ internal static class PracticeHud
             if (!chef.IsControlled)
                 return (hunting ? Copy["hunter.flee"] : Copy["hunter.over"],
                     Copy.Format("hunter.retry", Exercises.CageCount));
-            string goal = chef.IsHoldingItem ? Copy.Prompt("hunter.drop", _use) :
-                hunting && !Hunt.Analyzed ? Copy.Prompt("hunter.analyze", _sprint) :
-                hunting ? Copy["hunter.trail"] :
+            string goal = chef.IsHoldingItem ? Copy.Prompt("chef.drop", _use) :
+                hunting && Hunt.Analyzed ? Copy["hunter.trail"] :
+                hunting && Hunt.CanAnalyze ? Copy.Prompt("hunter.analyze", _use) :
+                hunting ? Copy["hunter.near"] :
                 frame.Wait > 0 ? Copy.Format("hunter.wait", Mathf.CeilToInt(frame.Wait)) : Copy.Prompt("hunter.start", _sprint);
-            return (goal, Copy.Format("hunter.aim", Exercises.CageCount));
+            return (goal, Copy.Format("hunter.targets", Exercises.CageCount));
         }
         var held = chef.HeldRat;
         if (!Exercises.Mole)

@@ -1250,6 +1250,10 @@ internal static partial class Scenarios
         Require(UiProbe.Doubles == doubles + 1 && Last(Chef).Wait == 30 && Last(Chef).GripLock == 0,
             "placing a scarecrow starts the primary cooldown without blocking grabs");
         body.position = new Vector3(24, 1, -4);
+        var anchor = UiProbe.ChefDouble();
+        var stop = new Vector3(12, 2, 4);
+        anchor.SetPositionAndRotation(stop, Quaternion.Euler(0, 315, 0));
+        anchor.eulerAngles = new Vector3(0, 315);
         int before = Bus.Sent.Count;
         input.sprint = true;
         Tick(533);
@@ -1268,11 +1272,13 @@ internal static partial class Scenarios
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0, "a pending landing blocks a grab at the old position");
         Tick(533.8125f);
         var landed = Last(Chef);
-        Require(Chef.Teleports == 1 && body.position.x == 11 && body.position.y == 2 && body.position.z == 3 &&
+        Require(Chef.Teleports == 1 && body.position == stop && !UiProbe.ChefDouble() &&
             UiProbe.Doubles == doubles + 1 && Almost(landed.Wait, 562 - Time.time),
-            "the owner returns once to the original point without restarting cooldown");
-        Require(Effects(before, EffectKind.RecallStart).Length == 4 && Effects(before, EffectKind.RecallLand).Length == 4,
-            "repeated Shift does not send duplicate return casts");
+            "the owner returns once to the robot's latest point without restarting cooldown");
+        var starts = Effects(before, EffectKind.RecallStart);
+        Require(starts.Length == 4 && starts.All(m => m.Cast.Yaw == 315 &&
+            new Vector3(m.Cast.X, m.Cast.Y, m.Cast.Z) == stop) && Effects(before, EffectKind.RecallLand).Length == 4,
+            "all guests receive the same frozen pose and repeated Shift does not duplicate the windup");
         Require(landed.GripLock == 0 && landed.EscapeLock == 0, "landing adds no grab lock or escape protection");
         Runner.Grab(Chef);
         Require(Runner.IsHeldByChef, "the chef can grab on the landing frame");
@@ -1291,16 +1297,19 @@ internal static partial class Scenarios
         Tick(542.8125f);
         Require(Chef.Teleports == 0 && body.position.x == 32 && Almost(Last(Chef).Wait, 571 - Time.time),
             "the host does not move a remote chef's controller");
+        byte[] placed = Effects(before, EffectKind.Scarecrow).Single(message => message.Id == 4).Bytes;
         byte[] start = Effects(before, EffectKind.RecallStart).Single(message => message.Id == 4).Bytes;
         byte[] land = Effects(before, EffectKind.RecallLand).Single(message => message.Id == 4).Bytes;
         AsGuest(Fighter, messages =>
         {
+            messages.Inject(0, placed);
             messages.Inject(0, start);
             messages.Inject(0, land);
             Require(Chef.Teleports == 0, "the rat client cannot teleport another player's chef");
         });
         AsGuest(Chef, messages =>
         {
+            messages.Inject(0, placed);
             messages.Inject(0, land);
             Require(Chef.Teleports == 0, "a landing without the matching windup does not move a chef");
             messages.Inject(0, start);
@@ -1308,6 +1317,10 @@ internal static partial class Scenarios
             messages.Inject(0, land);
             Require(Chef.Teleports == 0, "a replacement chef cannot inherit the old object's pending return");
             Chef.NetworkObjectId--;
+        });
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, placed);
             messages.Inject(0, start);
             messages.Inject(1, land);
             Require(Chef.Teleports == 0, "a peer cannot teleport the chef");
@@ -1318,7 +1331,9 @@ internal static partial class Scenarios
 
         EnterLobby(550);
         StartRound(551, OpeningDrill, ChefStyle.Scarecrow);
+        before = Bus.Sent.Count;
         Request(4, 0);
+        byte[] blockedPlacement = Effects(before, EffectKind.Scarecrow).Single(message => message.Id == 4).Bytes;
         body.position = new Vector3(40);
         Tick(552);
         before = Bus.Sent.Count;
@@ -1337,6 +1352,7 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == before, "a blocked return cannot be replayed during cooldown");
         AsGuest(Chef, messages =>
         {
+            messages.Inject(0, blockedPlacement);
             messages.Inject(0, blockedStart);
             messages.Inject(0, blocked);
             Require(UiProbe.Message == "折返已取消" && Chef.Teleports == 1, "only the chef receives the failed return notice");

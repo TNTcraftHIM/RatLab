@@ -53,6 +53,7 @@ public sealed class MusicPlayer
 public sealed class FootstepPlayer : Component
 {
     private readonly ChefController chefController;
+    public readonly FMODUnity.EventReference Sound = new();
     public int Sounds, Shakes;
     public FootstepPlayer(ChefController chef) => chefController = chef;
     public void Left() => PlaySound(default, default);
@@ -65,6 +66,44 @@ public sealed class FootstepPlayer : Component
             throw new InvalidOperationException("A footstep requires a chef.");
         Sounds++;
         Shakes++;
+    }
+}
+
+public partial class ChefController
+{
+    private FootstepPlayer _feet;
+    public T GetComponentInChildren<T>(bool includeInactive) where T : class =>
+        (_feet ??= new FootstepPlayer(this)) as T;
+}
+
+public sealed class GameSettings
+{
+    public static GameSettings Current = new();
+    public float MasterVolume = 1, SfxVolume = 1;
+}
+
+// Supply the baked cell and record both point queries. The game owns the actual occlusion and attenuation.
+public sealed class SoundOcclusionManager : Component
+{
+    public const int Length_X = 18, Length_Y = 6, Length_Z = 18;
+    public static SoundOcclusionManager instance = new();
+    public (int x, int y, int z) Cell;
+    public Vector3 LastPoint;
+    public (int x, int y, int z) GetGridPosition(Vector3 point)
+    {
+        LastPoint = point;
+        return Cell;
+    }
+}
+
+public partial class GameManager
+{
+    public struct SurfaceData { public int SurfaceType; }
+    public Vector3 LastSurfacePoint;
+    public SurfaceData GetSurfaceDataAtPosition(Vector3 point)
+    {
+        LastSurfacePoint = point;
+        return new SurfaceData { SurfaceType = 3 };
     }
 }
 
@@ -118,6 +157,9 @@ public static class Extensions
 {
     public static string TranslateEnum<T>(this T value) where T : struct => value.ToString();
 
+    public static void PlayOneShotWithParameters(FMODUnity.EventReference sound, Vector3 point,
+        params (string Name, float Value)[] parameters) => AudioProbe.Steps.Add((sound, point, parameters));
+
     public static void Play(this FMODUnity.EventReference sound, Vector3 point)
     {
         if (!sound.IsNull && GameManager.instance.RatControllers.Find(rat => rat.FallDamageSound == sound) is { } injured)
@@ -148,6 +190,8 @@ public partial class GameCamera
 public sealed class AudioProbe
 {
     public static BellInteractable Bell = new();
+    public static Action<ChefController, Transform, float> WardenStep;
+    public static readonly List<(FMODUnity.EventReference Sound, Vector3 Point, (string Name, float Value)[] Parameters)> Steps = new();
     public static readonly List<Vector3> Chimes = new(), Shakes = new();
     public static readonly List<(RatController Rat, Vector3 Point)> Cries = new();
     public static void Clear()
@@ -155,6 +199,7 @@ public sealed class AudioProbe
         Chimes.Clear();
         Shakes.Clear();
         Cries.Clear();
+        Steps.Clear();
         GameCamera.instance.Screenshake = 0;
     }
 

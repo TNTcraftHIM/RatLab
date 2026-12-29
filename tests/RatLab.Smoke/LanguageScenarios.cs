@@ -1,3 +1,4 @@
+using System.Linq;
 using RatLab.Advanced;
 using RatLab.API;
 
@@ -67,10 +68,11 @@ internal static partial class Scenarios
             Require(hud.Format("hunt.warning-capped", 4, 6).Contains("4 caged (only 3 count)") &&
                 hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
                 "English distinguishes the cage count, the cap and sprint immunity");
-            Require(hud["action.analyze"] == "Analyze track" && intro.Format("style.hunter.tip", "RT").Contains("RT") &&
+            CheckRoleIntros(intro, chinese: false);
+            Require(hud["action.analyze"] == "Analyze track" &&
                 intro.Format("job.trickster", "F").Contains("6 decoys") && intro["job.scout.tip"].Contains("Vigilance") &&
                 intro.Format("job.scout", "F").Contains("nearest task"),
-                "English covers the second hunt input, six decoys and both scout abilities");
+                "English names track analysis, six decoys and both scout abilities");
             Require(hud.Format("listen.warn-rat", 1.8).Contains("can move") && hud.Format("listen.rat", 1.5).Contains("Stay still") &&
                 hud["listen.exposed"].Contains("after listening") && hud.Format("chef.listen", 1.8, 1.5).Contains("1.5"),
                 "English distinguishes safe movement, listening and an exposed rat");
@@ -89,7 +91,8 @@ internal static partial class Scenarios
                 hud.Format("hunt.warning-capped", 4, 6).Contains("笼内 4 只鼠（按 3 只计）") &&
                 hud.Format("hunt.drain", 30) == "饱食消耗、冲刺耗体 +30%" && hud.Format("hunt.hunger", 30) == "饱食消耗 +30%",
                 "Chinese hunt captions explain the current cost and show the actual number of prisoners");
-            Require(hud["action.analyze"] == "分析脚印" && intro.Format("style.hunter.tip", "RT").Contains("RT") &&
+            CheckRoleIntros(intro, chinese: true);
+            Require(hud["action.analyze"] == "分析脚印" &&
                 intro.Format("job.trickster", "F").Contains("6 只分身") && intro["job.scout.tip"].Contains("警觉") &&
                 intro.Format("job.scout", "F").Contains("最近的任务"),
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
@@ -151,6 +154,52 @@ internal static partial class Scenarios
         Draw();
         Require(api["page.back"] == "返回房间规则" && Bus.Sent.Count == sent,
             "restoring the language reloads the original captions without network traffic");
+    }
+
+    private static void CheckRoleIntros(TextTable intro, bool chinese)
+    {
+        void CheckLine(string key)
+        {
+            string line = intro.Format(key, "[Skill]", "[Use]", 17);
+            Require(!string.IsNullOrWhiteSpace(line) && line.Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese,
+                $"the current language supplies an opening instruction for {key}");
+        }
+
+        void CheckPair(string key)
+        {
+            CheckLine(key);
+            CheckLine(key + ".tip");
+        }
+
+        foreach (var job in JobDraw.Roles)
+            if (job != Job.Wildcard)
+                CheckPair("job." + job.ToString().ToLowerInvariant());
+        foreach (var style in JobDraw.Styles)
+            CheckPair("style." + style.ToString().ToLowerInvariant());
+        CheckPair("job.none");
+        CheckPair("job.mole");
+        CheckPair("style.none");
+        // Wildcard borrows the current skill's action, or job.gap, and supplies its own tip.
+        CheckLine("job.gap");
+        CheckLine("job.wildcard");
+        CheckLine("job.glide-only");
+
+        var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
+        var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 17);
+        Require(hunt.Contains("[Skill]") && hunt.Contains("17") && !hunt.Contains("[Use]") &&
+            analysis.Contains("[Use]") && !analysis.Contains("[Skill]") &&
+            analysis.Contains(chinese ? "3 秒" : "3s") && analysis.Contains(chinese ? "6 秒" : "6s"),
+            "the Hunter starts with the skill binding, then uses a nearby track with the interact binding");
+        var warden = intro.Format("style.scarecrow", "[Skill]") + intro["style.scarecrow.tip"];
+        Require(warden.Contains("[Skill]") && warden.Contains(chinese ? "机器厨师" : "robot chef") &&
+            warden.Contains(chinese ? "脚步" : "footsteps") && warden.Contains(chinese ? "心跳" : "heartbeat") &&
+            warden.Contains(chinese ? "折返" : "return") && !warden.Contains(chinese ? "稻草人" : "scarecrow"),
+            "the Warden sends a robot chef, shares its sound cues and can return to it");
+        Require(intro.Format("job.none.tip", "[Taunt]").Contains("[Taunt]") &&
+            intro.Format("job.wildcard", null, null, 41).Contains("41") &&
+            intro.Format("job.glide-only", "[Jump]").Contains("[Jump]") &&
+            intro.Format("job.fighter.tip", "[Taunt]", null, 24).Contains("24"),
+            "ordinary rats, Wildcards, Gliders without a sprint bonus and Brawlers use the current keys and rules");
     }
 
     private static void CheckTranslatedPages(SokLoc locale, TextTable settings)

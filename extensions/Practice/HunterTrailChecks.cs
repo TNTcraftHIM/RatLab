@@ -4,12 +4,80 @@ using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
     private static Mesh TrackMesh() => Resources.FindObjectsOfTypeAll<Mesh>().FirstOrDefault(m => m.name == "RatLab · 鼠迹");
+
+    // 跑道朝 +X。选最靠近起点且在自动提示距离外的一枚，避开停在跑道尽头的鼠。
+    private static Vector3 HunterPrint(ChefController chef, Mesh mesh)
+    {
+        var vertices = mesh.vertices;
+        float start = chef.CharacterController.bounds.center.x + 1.6f;
+        var print = (vertices[0] + vertices[2]) * .5f;
+        for (int i = 4; i < vertices.Length; i += 4)
+        {
+            var point = (vertices[i] + vertices[i + 2]) * .5f;
+            if (point.x > start && (print.x <= start || point.x < print.x))
+                print = point;
+        }
+        return print;
+    }
+
+    private static bool HunterPrompt(bool expected)
+    {
+        string action = new TextTable(typeof(NativeHud), "hud")["action.analyze"];
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var rows = screen.InteractElements.Where(row => row && row.Enable && row.isActiveAndEnabled &&
+            row.InteractText && row.InteractText.text == action).ToArray();
+        bool fallback = HunterLabel(action);
+        if (!expected)
+            return rows.Length == 0 && !fallback;
+        if (fallback)
+            return rows.Length == 0 && HunterLabel(HudArt.Binding("Interact_Use"));
+        return rows.Length == 1 && rows[0].ControlText &&
+            rows[0].ControlText.text == InputController.instance.GetActionDisplayString(InteractionKey.Use);
+    }
+
+    // 菜单巡检走完整键盘绑定。专项没有键盘设备，只注入原版动作的按下沿。
+    private static IEnumerator HuntKey(Key key)
+    {
+        if (!Room.LegacyChecks)
+        {
+            yield return HubKey(key);
+            yield break;
+        }
+        if (key == Key.LeftShift)
+            HunterShift();
+        else
+            DrillInput.PressUse = true;
+        yield return null;
+        DrillInput.PressUse = false;
+        yield return null;
+        yield return null;
+    }
+
+    // 只让跑鼠向前留下一段足迹，折返前停步，避免倒退时顺着另一串反向足迹加速。
+    private static IEnumerator LeaveHunterTrail(RatController runner)
+    {
+        if (Exercises.Moving)
+            Exercises.Assist(Course.Listening);
+        Room.HunterT();
+        yield return Delay(.2f);
+        var start = runner.CharacterController.transform.position;
+        Exercises.Assist(Course.Listening);
+        float limit = Time.time + 2f;
+        while (runner.CharacterController.transform.position.x < start.x + 1.05f && Time.time < limit)
+            yield return null;
+        Exercises.Assist(Course.Listening);
+        yield return Delay(.18f);
+        Check("the grounded runner moves but its prints stay hidden before Shift",
+            runner.CharacterController.transform.position.x > start.x + .9f && runner.IsGroundedVar.Value &&
+            !TrackMesh() && !Hunt.OnTrail && !Hunt.CanAnalyze && !HubReport());
+    }
 
     private static IEnumerator CheckHunter()
     {
@@ -36,19 +104,7 @@ internal static partial class RoomChecks
             if (chef.HeldRat == other)
                 grip.StartInteract(chef);
 
-            // 只让跑鼠向前留下一段足迹，折返前停步。这样倒退时没有另一串反向足迹可以踩。
-            Room.HunterT();
-            yield return Delay(.2f);
-            var start = runner.CharacterController.transform.position;
-            Exercises.Assist(Course.Listening);
-            float limit = Time.time + 2f;
-            while (runner.CharacterController.transform.position.x < start.x + 1.05f && Time.time < limit)
-                yield return null;
-            Exercises.Assist(Course.Listening);
-            yield return Delay(.18f);
-            Check("the grounded runner moves but its prints stay hidden before Shift",
-                runner.CharacterController.transform.position.x > start.x + .9f && runner.IsGroundedVar.Value &&
-                !TrackMesh() && !Hunt.OnTrail);
+            yield return LeaveHunterTrail(runner);
             double cast = Now();
             bool began = HunterShift();
             var active = Jobs.State(chef);
@@ -84,9 +140,9 @@ internal static partial class RoomChecks
             Check("fresh forward paw prints appear on the visible floor while the chef stands still",
                 !Hunt.OnTrail && ForwardPrint(mesh));
             CaptureTrail("hunter-prints");
-            yield return CheckTrailPace(chef, Vector2.down, 0);
             if (mesh && mesh.vertexCount >= 4)
                 yield return CheckTrailBarrier(chef, mesh);
+            yield return CheckTrailPace(chef, Vector2.down, 0);
             yield return CheckTrailPace(chef, Vector2.up, 25);
 
             for (int count = 1; count <= 3; count++)
@@ -102,6 +158,8 @@ internal static partial class RoomChecks
                 Check($"the hunter sees {count} prisoners above the free rats' costs", ShowsHunt(count, 15 * count, asChef: true));
             }
             yield return CheckTrailPace(chef, Vector2.up, 40);
+            Check("running along fresh prints never spends the hunter's analysis",
+                !Hunt.Analyzed && !HubReport() && Jobs.State(chef).HuntUntil == until);
 
             // 同一局换到鼠方的本机身体。原版控制器扣体力，服务器扣饱食；笼内活鼠提供同期对照。
             chef.ControllingClientIdVar.Value = RatStatus.Parked;
@@ -150,22 +208,22 @@ internal static partial class RoomChecks
 
             Room.StartHunters(ChefStyle.Hunter);
             yield return Delay(.6f);
-            bool again = HunterShift();
-            yield return Delay(.2f);
+            yield return CheckHunterAnalysis();
             grip.StartInteract(chef);
-            Check("a fresh hunt still allows a different rat to be grabbed", again && chef.HeldRat == other &&
+            Check("analyzed tracks still allow a different rat to be grabbed", Hunt.Analyzed && chef.HeldRat == other &&
                 other.IsHeldByChef && !runner.IsHeldByChef && Jobs.State(chef).GripLock == 0 && Jobs.State(chef).HuntUntil > Now());
         }
         finally
         {
             DrillInput.Move = null;
-            DrillInput.PressSprint = DrillInput.HoldSprint = false;
+            DrillInput.PressSprint = DrillInput.HoldSprint = DrillInput.PressUse = false;
             Session.Style = previous;
             Room.Select(Course.Sprint);
         }
         yield return Delay(.25f);
         Check("changing courses during a hunt releases the grip, pressure and track resources",
-            game.InTestModeVar.Value && !TrackMesh() && !Hunt.OnTrail && !chef.HeldRat && runner.IsControlled &&
+            game.InTestModeVar.Value && !TrackMesh() && !Hunt.OnTrail && !Hunt.CanAnalyze && !Hunt.Analyzed &&
+            !HubReport() && !chef.HeldRat && runner.IsControlled &&
             Jobs.State(runner) is { HuntUntil: 0, HuntTier: 0 });
     }
 
@@ -202,10 +260,12 @@ internal static partial class RoomChecks
 
     private static IEnumerator CheckTrailBarrier(ChefController chef, Mesh mesh)
     {
-        Room.HunterT();
         var body = chef.CharacterController;
-        var vertices = mesh.vertices;
-        var print = (vertices[0] + vertices[2]) * .5f;
+        var print = HunterPrint(chef, mesh);
+        Exercises.AimAtPrint(print);
+        yield return Delay(.15f);
+        Check("the same unobstructed print offers Use before the panel is installed",
+            TrailView.Aimed == Exercises.Mice[0] && Hunt.CanAnalyze && HunterPrompt(true));
         var barrier = new GameObject("Practice track sight blocker");
         try
         {
@@ -221,10 +281,9 @@ internal static partial class RoomChecks
                 Physics.Linecast(GameCamera.instance.Cam.transform.position, print, out var hit,
                     LayerMask.GetMask("Default", "DontPush", "Cage"), QueryTriggerInteraction.Ignore) && hit.collider == box);
             double until = Jobs.State(chef).HuntUntil;
-            bool restarted = HunterShift();
-            yield return null;
-            Check("Shift cannot analyze a hidden print or restart the hunt",
-                !restarted && !Hunt.Analyzed && Jobs.State(chef).HuntUntil == until);
+            yield return HuntKey(Key.E);
+            Check("Use cannot analyze a hidden print or restart the hunt",
+                !Hunt.CanAnalyze && HunterPrompt(false) && !Hunt.Analyzed && !HubReport() && Jobs.State(chef).HuntUntil == until);
             yield return CheckTrailPace(chef, Vector2.up, 0);
         }
         finally

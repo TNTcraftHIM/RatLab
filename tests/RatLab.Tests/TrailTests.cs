@@ -34,16 +34,32 @@ public class TrailTests
     }
 
     [Theory]
-    [InlineData(0, 0, true)]
-    [InlineData(.15f, 0, true)]
-    [InlineData(0, -.125f, true)]
-    [InlineData(-.08f, .08f, true)]
-    [InlineData(-.151f, 0, false)]
-    [InlineData(0, .126f, false)]
-    [InlineData(.14f, -.12f, false)]
-    [InlineData(1, .2f, false)]
-    public void AimUsesThePrintedPairRatherThanTheLargerRunningLane(float ahead, float side, bool hit) =>
-        Assert.Equal(hit, TrailRules.OnPrint(ahead, side));
+    [InlineData(2.6f, .12f, .4f, .16f)]
+    [InlineData(2.601f, 0, 0, float.PositiveInfinity)]
+    [InlineData(2, 0, .401f, float.PositiveInfinity)]
+    [InlineData(1.4f, -.12f, .401f, 2.96f)]
+    [InlineData(1.401f, 0, .401f, float.PositiveInfinity)]
+    [InlineData(.5f, 0, float.PositiveInfinity, 1.25f)]
+    [InlineData(.5f, .121f, 0, float.PositiveInfinity)]
+    [InlineData(.5f, -.121f, 0, float.PositiveInfinity)]
+    public void AnalysisOffersReachablePrintsOnTheSameFloor(float distance, float rise, float aim, float score)
+    {
+        float actual = TrailRules.AnalysisScore(distance * distance, rise, aim * aim);
+        if (float.IsPositiveInfinity(score))
+            Assert.Equal(score, actual);
+        else
+            Assert.Equal(score, actual, 5);
+    }
+
+    [Fact]
+    public void AimedPrintsRankByAimBeforeNearbyPrintsRankByDistance()
+    {
+        float centered = TrailRules.AnalysisScore(2.5f * 2.5f, 0, .1f * .1f);
+        float edge = TrailRules.AnalysisScore(1, 0, .4f * .4f);
+        float nearest = TrailRules.AnalysisScore(.2f * .2f, 0, 1);
+        float farther = TrailRules.AnalysisScore(.8f * .8f, 0, 1);
+        Assert.True(centered < edge && edge < nearest && nearest < farther);
+    }
 
     [Fact]
     public void OneAnalysisGivesExactlyThreeFixedWindows()

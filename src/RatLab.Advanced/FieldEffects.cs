@@ -7,13 +7,21 @@ namespace RatLab.Advanced;
 internal sealed class FieldEffects : MonoBehaviour
 {
     private const float Radius = .075f;
+    private const float PoseInterval = .125f;
     internal const float BodyHeight = .11f;
     private static readonly Vector3 Center = Vector3.up * BodyHeight;
     private static GameObject _root;
     private static FieldEffects _chef;
+    private static double _lastPlaced = -1;
+    private static ulong? _recallable;
     internal static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private Cast _cast;
     private ChefController _cook;
+    private Patrol _patrol;
+    private StandIn _pose;
+    private Vector3 _point;
+    private float _yaw, _blend;
+    private double _nextSend;
     private bool _alerted;
     private DecoyGroup _decoys;
 
@@ -24,14 +32,15 @@ internal sealed class FieldEffects : MonoBehaviour
 
     internal static void Clear()
     {
-        Sentry.Reset();
+        ClearWarden();
+        _lastPlaced = -1;
+        _recallable = null;
         Recall.Reset();
         Tug.Reset();
         ChefMovement.ClearReports();
         Hunt.ClearView();
         TrapView.Clear();
         Stealth.ClearView();
-        _chef = null;
         if (_root)
         {
             _root.SetActive(false);
@@ -113,9 +122,15 @@ internal sealed class FieldEffects : MonoBehaviour
     {
         if (!DecoyFor(actor))
             return;
-        Sentry.Reset();
         _chef.gameObject.SetActive(false);
         Destroy(_chef.gameObject);
+        ClearWarden();
+    }
+
+    private static void ClearWarden()
+    {
+        Sentry.Reset();
+        BreathAudio.ClearWarden();
         _chef = null;
     }
 
@@ -145,11 +160,21 @@ internal sealed class FieldEffects : MonoBehaviour
             PoisonAlarm.Show(cast);
             return;
         }
-        if (cast.Kind == EffectKind.Alert)
+        if (cast.Kind is EffectKind.Patrol or EffectKind.Alert)
         {
-            if (!_chef || _chef._alerted || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||
-                !_chef._cook || _chef._cook.IsHoldingItem || Recall.Pending(cast.Actor) ||
+            if (!_chef || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||
+                !_chef._cook || !_chef._cook.IsSpawned || _chef._cook.NetworkObjectId != cast.Actor || Recall.Pending(cast.Actor) ||
                 ScarecrowLeft(cast.Actor, _chef._cook.NetworkManager.ServerTime.Time) <= 0)
+                return;
+            if (cast.Kind == EffectKind.Patrol)
+            {
+                _chef._point = new Vector3(cast.X, cast.Y, cast.Z);
+                _chef._yaw = cast.Yaw;
+                // 发送时刻要对齐房主帧，留少量余量避免每个采样间隔的末帧切回待机。
+                _chef._blend = PoseInterval + .025f;
+                return;
+            }
+            if (_chef._alerted)
                 return;
             _chef._alerted = true;
             StandIn.Alert(_chef.transform, _chef._cook);
@@ -169,6 +194,20 @@ internal sealed class FieldEffects : MonoBehaviour
         }
         if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)
         {
+            // 临近到期按下折返时，客机的模型可能已消失。保留本次放置的凭据，读条只接收一次。
+            if (cast.Kind == EffectKind.RecallStart)
+            {
+                if (_recallable != cast.Actor || cast.Start < _lastPlaced + Recall.Windup ||
+                    cast.Start >= _lastPlaced + Balance.ScarecrowSeconds + Recall.Windup)
+                    return;
+                _recallable = null;
+                if (_chef)
+                {
+                    _chef._yaw = cast.Yaw;
+                    _chef.transform.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z),
+                        Quaternion.Euler(0, cast.Yaw, 0));
+                }
+            }
             Recall.Apply(cast);
             return;
         }
@@ -205,8 +244,17 @@ internal sealed class FieldEffects : MonoBehaviour
         }
         if (!actor)
             return;
-        if (cast.Kind == EffectKind.Rat && (actor is not RatController ||
-            !MirrorMotion.Active(cast.Start, game.NetworkManager.ServerTime.Time)))
+        double now = game.NetworkManager.ServerTime.Time;
+        if (cast.Kind == EffectKind.Scarecrow)
+        {
+            if (actor is not ChefController || cast.Start <= _lastPlaced || cast.Start > now + .5)
+                return;
+            _lastPlaced = cast.Start;
+            _recallable = cast.Actor;
+            if (now >= cast.Start + Balance.ScarecrowSeconds)
+                return;
+        }
+        else if (cast.Kind != EffectKind.Rat || actor is not RatController || !MirrorMotion.Active(cast.Start, now))
             return;
         if (!_root)
             _root = new GameObject("RatLab · 场景技能");
@@ -228,12 +276,25 @@ internal sealed class FieldEffects : MonoBehaviour
             if (_chef)
                 RemoveDecoy(_chef._cast.Actor);
             _chef = effect;
-            StandIn.Scarecrow(anchor, effect._cook);
+            effect._pose = StandIn.Scarecrow(anchor, effect._cook);
+            effect._point = anchor.position;
+            effect._yaw = cast.Yaw;
+            if (effect._cook.IsServer)
+            {
+                effect._patrol = new Patrol(effect._cook, anchor);
+                effect._nextSend = cast.Start + PoseInterval;
+            }
             Sentry.Watch(effect._cook, anchor, cast.Start);
         }
     }
 
-    private void OnDestroy() => _decoys?.Release();
+    private void OnDestroy()
+    {
+        _decoys?.Release();
+        _pose?.Release();
+        if (ReferenceEquals(_chef, this))
+            ClearWarden();
+    }
 
     private void LateUpdate()
     {
@@ -245,22 +306,60 @@ internal sealed class FieldEffects : MonoBehaviour
             return;
         }
         double now = game.NetworkManager.ServerTime.Time;
-        bool returning = _cast.Kind == EffectKind.Scarecrow && Recall.Pending(_cast.Actor);
+        if (_cast.Kind == EffectKind.Rat)
+        {
+            if (!MirrorMotion.Active(_cast.Start, now) || !_decoys.Follow())
+                Destroy(gameObject);
+            return;
+        }
+        bool returning = Recall.Pending(_cast.Actor);
+        if (!_cook || !_cook.IsSpawned || _cook.NetworkObjectId != _cast.Actor ||
+            (!returning && now >= _cast.Start + Balance.ScarecrowSeconds))
+        {
+            RemoveDecoy(_cast.Actor);
+            return;
+        }
+        float speed = 0;
         if (returning)
         {
-            // 同步预告只发生在假人身上，不给远处玩家额外报点。
             float phase = 1 - Mathf.Clamp01(Recall.Left(_cast.Actor, now) / Recall.Windup);
-            transform.rotation = Quaternion.Euler(0, _cast.Yaw, 10 * Mathf.Sin(phase * Mathf.PI * 6));
+            transform.rotation = Quaternion.Euler(0, _yaw, 10 * Mathf.Sin(phase * Mathf.PI * 6));
         }
-        bool keep = _cast.Kind switch
+        else if (Time.deltaTime > 0)
+            speed = Move(now, Time.deltaTime);
+        _pose?.Walk(speed);
+        BreathAudio.UpdateWarden(_cook, transform, speed);
+    }
+
+    // 房主最多每秒发八次姿态。下一包迟到时，客机停在最近收到的位置。
+    private float Move(double now, float dt)
+    {
+        var before = transform.position;
+        if (_patrol != null)
         {
-            EffectKind.Rat => MirrorMotion.Active(_cast.Start, now) && _decoys.Follow(),
-            _ => (returning || (float)(now - _cast.Start) < Balance.ScarecrowSeconds) && _cook && _cook.IsSpawned &&
-                !_cook.IsHoldingItem
-        };
-        if (!keep && this == _chef)
-            RemoveDecoy(_cast.Actor);
-        else if (!keep)
-            Destroy(gameObject);
+            _patrol.Tick(Sentry.Target, dt);
+            if (now >= _nextSend)
+            {
+                _nextSend = now + PoseInterval;
+                var point = transform.position;
+                float yaw = transform.eulerAngles.y;
+                if ((point - _point).sqrMagnitude > .0001f || Mathf.Abs(Mathf.DeltaAngle(yaw, _yaw)) > 1f)
+                {
+                    _point = point;
+                    _yaw = yaw;
+                    Session.Emit(_cast with { Kind = EffectKind.Patrol, X = point.x, Y = point.y, Z = point.z, Yaw = yaw });
+                }
+            }
+        }
+        else if (_blend > 0)
+        {
+            float step = Mathf.Clamp01(dt / _blend);
+            _blend -= dt;
+            transform.SetPositionAndRotation(Vector3.Lerp(before, _point, step),
+                Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, _yaw, 0), step));
+        }
+        var delta = transform.position - before;
+        delta.y = 0;
+        return delta.magnitude / dt;
     }
 }

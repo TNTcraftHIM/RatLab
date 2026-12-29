@@ -203,7 +203,7 @@ internal static partial class RoomChecks
                     }
                     var entry = PracticeCatalog.At(group, first + slot);
                     shown &= ids.Add(entry.Id) && !string.IsNullOrWhiteSpace(entry.Goal) &&
-                        !string.IsNullOrWhiteSpace(entry.Title) && HubRow("Lesson" + slot, entry.Title, entry.Goal);
+                        !string.IsNullOrWhiteSpace(entry.MenuTitle) && HubRow("Lesson" + slot, entry.MenuTitle, entry.Goal);
                 }
             }
             Check($"{language} · {PracticeCatalog.GroupTitle(group)} · {count} distinct readable buttons", shown);
@@ -241,7 +241,7 @@ internal static partial class RoomChecks
                 var entry = PracticeCatalog.At(group, index);
                 bool reload = entry.Layout > 0 || NativeReorder.Active;
                 string target = "Lesson" + index % PracticeHub.PageSize;
-                if (!HubRow(target, entry.Title, entry.Goal))
+                if (!HubRow(target, entry.MenuTitle, entry.Goal))
                     throw new System.InvalidOperationException($"The lesson row for {id} is not visible");
                 yield return HubClick(target);
                 if (reload)
@@ -326,9 +326,40 @@ internal static partial class RoomChecks
             PracticeCatalog.Current?.Id == "sprint" && rat.HungerAmountVar.Value == 1 && rat.CanControlCharacter());
     }
 
+    private static IEnumerator HubExileMix()
+    {
+        bool PlayingDraw() => HubPlaying && PracticeCatalog.Current?.Id == "exile-mix" &&
+            HubLabel("Course/Title") == PracticeCatalog.Copy[Room.Trial == ChefTrial.Exile ? "mix.rope" : "mix.orders"] &&
+            (Room.Trial == ChefTrial.Exile && ExileLab.Running && OrdersLab.Game == null ||
+             Room.Trial == ChefTrial.Orders && OrdersLab.Running && ExileLab.Game == null);
+
+        yield return HubSelect("exile-mix");
+        var first = Room.Trial;
+        Check("random exile loads exactly the challenge named on the HUD", PlayingDraw());
+        yield return HubTool(1);
+        Check("changing pace or order mode keeps the draw", PlayingDraw() && Room.Trial == first);
+        int round = Round.Id;
+        yield return HubKey(Key.R);
+        // 两次可抽中同一项。检查局号和实际载入的挑战，不强制轮换。
+        Check("R makes one fresh exile draw", Round.Id == round + 1 && PlayingDraw());
+        yield return HubOpen();
+        Check("the menu keeps the random entry and shows the actual draw",
+            HubRow("Tool0", PracticeCatalog.Copy["mix.retry"]) && HubMenu.GetComponentsInChildren<TextMeshProUGUI>()
+                .Any(label => label.name == "Current lesson" && label.text == PracticeCatalog.Current?.Title));
+        yield return HubTool(0);
+        Check("the menu redraws exile once", Round.Id == round + 2 && PlayingDraw());
+        string single = Room.Trial == ChefTrial.Exile ? "exile" : "orders";
+        yield return HubSelect(single);
+        yield return HubKey(Key.R);
+        Check("choosing the drawn challenge directly leaves random mode", !Room.RandomExile &&
+            PracticeCatalog.Current?.Id == single && HubPlaying);
+    }
+
     private static IEnumerator HubTimed()
     {
         yield return HubSelect("exile");
+        Check("rope opens with general jump controls", HubLabel("Action") ==
+            Room.Lessons.Prompt("exile.move", PracticeHud.JumpKey));
         var original = ExileLab.Pace;
         yield return HubTool(1);
         var pace = ExileLab.Pace;
@@ -336,6 +367,13 @@ internal static partial class RoomChecks
         yield return HubKey(Key.R);
         Check("R keeps the chosen rope pace and restarts its round", pace != original && ExileLab.Pace == pace &&
             ExileLab.Running && ExileLab.Game != game);
+        float deadline = Time.time + 4f;
+        while (ExileLab.Running && ExileLab.Game.Resolved == 0 && Time.time < deadline)
+            yield return null;
+        yield return null;
+        Check("first sweep clears the jump tip and leaves progress and shortcuts", ExileLab.Running &&
+            ExileLab.Game.Resolved > 0 && HubLabel("Action") == "" && HubLabel("Goal") == ExileLab.Goal &&
+            HubLabel("Controls").Contains(Room.Lessons["exile.controls"]));
 
         yield return HubSelect("orders");
         Check("orders replaces the rope course and shows its own board", !GameObject.Find(RopeName) &&
@@ -351,6 +389,7 @@ internal static partial class RoomChecks
         Check("R from the menu keeps the paced mode", HubPlaying && OrdersLab.Running &&
             OrdersLab.Game != orders && !OrdersLab.Game.Memory && OrdersView.Visible);
 
+        yield return HubExileMix();
         yield return HubSelect("duel");
         var gun = DuelLab.Gun;
         Check("solo gun uses the chef and drops the order board", gun && gun.BulletCountVar.Value == 3 &&

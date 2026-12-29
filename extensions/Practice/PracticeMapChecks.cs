@@ -11,7 +11,7 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    private static readonly string[] HubLayouts = { "reorder-back", "reorder-front", "reorder-both" };
+    private static readonly string[] HubLayouts = { "reorder-back", "reorder-front", "reorder-both", "reorder-four" };
 
     private static IEnumerator HubAwaitLoad(string id, int round)
     {
@@ -37,16 +37,17 @@ internal static partial class RoomChecks
         var table = GameObject.Find("BigTable");
         var pc = Object.FindAnyObjectByType<Computer>();
         int pipes = Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None).Count(c => c.name == "RatLab · West pipe");
-        bool back = layout is 1 or 3;
-        bool front = layout is 2 or 3;
+        bool back = layout is 1 or 3 or 4;
         var office = back ? new Vector3(-5.036f, 1.086f, -20.668f) : new Vector3(-6.964f, 1.086f, .668f);
-        var dining = front ? new Vector3(14.811f, .629f, -7.866f) : new Vector3(13.264f, .629f, -5.97f);
+        var dining = ReorderTables(layout).Long;
         var terminal = back ? new Vector3(-5.215f, 1.104f, -20.85f) : new Vector3(-6.785f, 1.104f, .85f);
         Room.Trace($"Hub restaurant {layout} desk={desk?.transform.position:F3} table={table?.transform.position:F3} pc={pc?.transform.position:F3} pipes={pipes}");
         Check($"restaurant {layout} rebuilt the real desk, keyboard, table and pipe", !previous && desk && table &&
             pc && pc.IsSpawned && pc.GetComponentsInChildren<NumpadInteractable>().Length == 10 &&
             Vector3.Distance(desk.transform.position, office) < .02f && Vector3.Distance(table.transform.position, dining) < .02f &&
             Vector3.Distance(pc.transform.position, terminal) < .02f && pipes == (back ? 1 : 0));
+        if (layout == 4 && table)
+            ReorderCentralDining($"menu round {Round.Id}", table);
         Check($"restaurant {layout} is isolated with five bodies and no old lesson props",
             Room.Ready && Isolation.LocalProfile && game.CurrentLevel.Id == LevelId.Restaurant &&
             game.InTestModeVar.Value && game.RatCage && game.RatCage.IsSpawned &&

@@ -10,7 +10,12 @@ namespace RatLab.Practice
     {
         private static readonly TextTable Copy = new(typeof(PracticeTools), "tools");
         internal static int Count => Current(-1).Count;
-        internal static string Label(int index) => Current(index).Id is string id ? Copy[id] : "";
+        internal static string Label(int index) => Current(index).Id switch
+        {
+            "retry" when Room.RandomExile => PracticeCatalog.Copy["mix.retry"],
+            string id => Copy[id],
+            _ => ""
+        };
         internal static void Run(int index) => Current(index).Press?.Invoke();
 
         // 只取当前课的一项，不缓存旧身体或上一课的委托。菜单和课内按键共用动作。

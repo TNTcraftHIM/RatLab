@@ -10,7 +10,7 @@
     },
     "query": "轮廓",
     "status": "进阶",
-    "play": "笼外自由行动时，被动「警觉」一直生效。真人厨师看见你时，屏幕朝向厨师的那一侧淡亮。上、右、下、左分别对应镜头前、右、后、左。只提示方向，不显示距离。厨师背对你、视线受阻或完全隐身时不亮。主动按 F 可隔墙看真厨师轮廓和最近一项已揭晓、未完成的任务位置，隐行者完全隐身时也能看见。仅本人可见，最多 4 秒，再按 F 提前收回。",
+    "play": "笼外自由行动时，被动「警觉」一直生效。真人厨师看见你时，屏幕朝向厨师的那一侧淡亮。上、右、下、左分别对应镜头前、右、后、左。只提示方向，不显示距离。厨师背对你、视线受阻或完全隐身时不亮。主动按 F 可隔墙看真厨师轮廓和最近一项已揭晓、未完成的任务位置，隐行者完全隐身时也能看见。警觉和厨师轮廓都只认真人。仅本人可见，最多 4 秒，再按 F 提前收回。",
     "counter": "警觉不耗储备。被抱、眩晕或入笼会中断侦察。每次至少扣 1.5 秒。收起后还剩至少 1.5 秒储备，就能立即再开。最后一次收起 12 秒后开始回充，每 6 秒补 1 秒。满储备 4 秒，连用两次各扣 1.5 秒后还剩 1 秒，等 15 秒可再开。耗尽后要等 21 秒。冲刺照常耗体，敲锅进入监听后，在地面移动仍会被标记。",
     "source": "RatLab.Advanced / ScoutAlert.Visible · ScoutAlert.Draw · ScoutVision.Show · NativeHud.ShowObjectives · Reservoir.Scout · Reservoir.End · Reservoir.Wait"
   },
@@ -27,7 +27,7 @@
     "status": "进阶",
     "play": "空手站在开阔地面，按 F 放出 6 只假身，连同真身共 7 只。按下时的镜头水平朝向决定队形。试着横移，让三对假身交错跑跳。每对一只跟你同向转弯，一只反向。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
     "counter": "听脚步辨认真身。哪只假身撞墙或失去落脚处，哪只消失，其余继续跑。真身仍能被抓，被抱后假身全消失。至少一处能放下假身才能发动。成功后个人冷却 30 秒。",
-    "practice": "按 1 练正式分身。只在独立练习房能按 G 切换 A 镜像换身、B 六鼠分身，再切回正式分身。联机放分身不切换视角，不能与假身换位。",
+    "practice": "按 H 选「老鼠 → 欺诈师 · 六鼠分身」。按 G 切换到练习专用的镜像换身、镜像围圈，再切回正式分身。联机放分身不切换视角，不能与假身换位。",
     "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · DecoyFormation.Mirrored · DecoyGroup.Follow · StandIn.Follow · Movement.Accelerate"
   },
   {
@@ -42,7 +42,7 @@
     "status": "进阶",
     "play": "笼外自由时按 F 发动体力爆发，4 秒内冲刺免耗。被抱时连按 F，每两次有效按键摇晃一次。技能就绪且厨师不在免疫期，才会累计左下角的挣脱进度。默认同一次被抱按满 10 次（5 组）就能挣脱，同时获得体力爆发。",
     "counter": "两招共用 45 秒冷却。冷却或免疫期间仍可挣扎，不能预存挣脱次数。若第一下按在冷却结束前，这一组只让厨师摇晃，下一组才开始计数。松手、换位或重抓后重新计数。挣脱后本人免抓 0.5 秒，厨师 1.25 秒内不能抓鼠，10 秒内免疫格斗家挣脱。",
-    "practice": "独立练习房按字母 O 练挣扎。G 切换格斗家和普通鼠，Y 让厨师抱起或放下，V 切换到厨师视角。",
+    "practice": "按 H 选「抓捕与救援 → 被抱挣扎」。G 切换格斗家和普通鼠，Y 让厨师抱起或放下，V 切换到厨师视角。",
     "source": "RatLab.Advanced / Jobs.Use · Jobs.TugFree · Tug.Try · Struggle.RecordPress · Jobs.Escape · Movement.After"
   },
   {
@@ -58,7 +58,7 @@
     "status": "进阶",
     "play": "饱食度高于 5% 时，空手按 F 伪装成 0.75 米内最近的合格队友或鼠尸。双方须在笼外、未读条，之间不能有遮挡。活队友可以叼着东西，伪装成功才会把东西留在原地。不能模仿内鬼鼠或还叼着东西的鼠尸。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
     "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。随时再按 F 解除伪装，耗尽自动解除。冷却期间不能再次伪装。厨师抓走被模仿的目标，你脱身。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
-    "practice": "练习房按 U 选活队友，I 选尸体。按 F 伪装，G 让厨师抓，再按 G 放下。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
+    "practice": "按 H 进「老鼠」，选「傀儡师·队友」或「傀儡师·鼠尸」。按 F 伪装，G 让厨师抓，再按 G 放下。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
     "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.TryStart · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
@@ -75,7 +75,7 @@
     "play": "空手下落时按住跳跃即可缓降，每秒耗体 18%。朝落点移动时，普通滑翔水平推力提高 25%。再按住左 Shift 或手柄 RT 冲刺，额外加 45 个百分点，合计在原冲刺推力上提高 70%，每秒共耗体 38%。每秒最多下降 0.6 个单位。",
     "counter": "空手朝墙走就能爬，按原冲刺耗体，不叠扣。按一次跳跃蹬开，耗体 25%，先离墙或落地才能再蹬。力竭后须落地或进入原版攀爬状态才能再滑翔。停飞后落差大仍会摔晕，厨师可提前守落点。笼内不能爬墙、蹬墙或滑翔。",
     "source": "RatLab.Advanced / Movement.Glide · Flight.GlideStep · Flight.LimitDescent · Flight.Spend · Movement.Kick · Flight.SpendKick",
-    "practice": "练习房按 9 选飞鼠。T 到墙脚练攀爬，G 到空中，试着在同一落点比较普通滑翔与冲刺滑翔。"
+    "practice": "按 H 选「老鼠 → 飞鼠」。T 到墙脚练攀爬，G 到空中，试着在同一落点比较普通滑翔与冲刺滑翔。"
   },
   {
     "name": "幽影鼠",
@@ -104,7 +104,7 @@
     "status": "进阶",
     "play": "每局最多 1 只。开局自动抽取，之后每 30 秒轮换。按当前提示操作。笼内只有抽到通灵师或魔术师时才能用技能。离体时延后轮换，换招会解除伪装。各技能的储备和冷却保留，换回原技能也不会刷新。",
     "counter": "有可用技能时，首抽不空，之后可抽到空档，相邻两轮不重复。禁用的技能不参与。队友已有的技能中，只有侦察员、欺诈师、飞鼠仍能抽到。单鼠排除魔术师和傀儡师。没有可抽技能时保持空档。",
-    "practice": "练习房按 B 选百变鼠，R 重练。抽到傀儡师时，按 G 安排活队友，伪装后再按 G 让厨师来抓。空档期间仍能做任务和开笼。",
+    "practice": "按 H 选「老鼠 → 百变鼠」，R 重练。抽到傀儡师时，按 G 安排活队友，伪装后再按 G 让厨师来抓。空档期间仍能做任务和开笼。",
     "source": "RatLab.Advanced / RotationDeck.Next · Jobs.Rotate · SkillRules.CanUseInCage · Jobs.State · NativeHud.Draw"
   },
   {
@@ -136,7 +136,7 @@
     "play": "自由行动、空手且未读条时按 F 离体，笼内也可用。幽灵按 E 拿放，隔墙可见原身轮廓。离体满 0.3 秒后，原身还活着时可按 F 返回。只选 0.75 以内无遮挡的目标，优先回未被抱的原身，否则借用最近的合格队友尸体。傀儡师正在模仿的鼠尸暂时不能借。成功返回时放下持物。回到笼中原身仍在笼里。",
     "counter": "永久借尸后原身死亡，保留本人的职业、饱食度和剩余储备。原主的幽灵不受影响。离体超时原身死亡，保留幽灵及其持物。满储备 16 秒，启动需 4 秒，至少扣 3 秒。结束后冷却 10 秒，再每 3 秒回充 1 秒。",
     "source": "RatLab.Advanced / Projection.TryLeave · Projection.Destination · Projection.End · Projection.Inhabit · Jobs.Return · Reservoir.End",
-    "practice": "练习房按 0 选通灵师，先按 F 离体，按 Y 到队友尸体旁，再按 F 借尸。"
+    "practice": "按 H 选「老鼠 → 通灵与借尸」，先按 F 离体，按 Y 到队友尸体旁，再按 F 借尸。"
   },
   {
     "name": "魔术师",
@@ -152,7 +152,7 @@
     "status": "进阶",
     "play": "饱食度至少 15% 时按 F 和随机队友换位，叼着东西也能用。换位成功后，双方叼着的东西留在各自原地，正在吃东西的鼠会停下来。比如你在厨房叼着奶酪，队友在吧台叼着纸团，换完奶酪还在厨房，纸团还在吧台。被抱时能换位就优先换位，不能换时按 F 挣扎。你在笼里和厨师手里的队友换位后，厨师抱住你，队友进笼，笼门状态不变。只有双方看到对方名字。",
     "counter": "成功只扣自己 15 个百分点，个人冷却 20 秒。换位失败不掉东西、不扣饱食度，也不进冷却。有其他人可换就跳过上次目标，只有一人仍可换。同笼不能互换。魔术师也可能换走通灵师留下的身体，灵魂不动。不能换正在决斗的鼠、内鬼鼠或被傀儡师模仿的队友，换到傀儡师本人时会先解除伪装。眩晕、躲藏、过管或身处危险区的鼠不能参与。",
-    "practice": "练习房默认进入 X「魔术师」，按 G 轮换普通换位、笼里换手中、手中换笼里。按 J 进「魔术师救援」教学，按 F 出笼后回头长按 E 开门，10 秒内两鼠都要出来。",
+    "practice": "按 H 选「抓捕与救援 → 魔术师」，按 G 轮换普通换位、笼里换手中、手中换笼里。同一分类选「魔术师救援」，按 F 出笼后回头长按 E 开门，10 秒内两鼠都要出来。",
     "source": "RatLab.Advanced / Swap.Try · SwapRules.CanTrade · Swap.Exchange · RatStatus.DropForMove · FieldEffects.Play"
   },
   {
@@ -164,19 +164,19 @@
     "status": "进阶",
     "play": "空手按左 Shift 或手柄 RT。首声向全图笼外自由鼠预警 1.8 秒，随后监听 1.5 秒。被预警的鼠在监听时首次在地面移动，立刻标出当时位置，每只只报一次。侦察员和傀儡师也能被听见，被模仿的队友不单独标记。首声有命中时，监听结束后 6 秒内可空手再按一次。第二声预警 0.4 秒，只复查首声命中的同一具鼠身。仍能被探测的自由鼠会被定身 0.6 秒，再报一次位置。每次标记原地保留 1.5 秒。",
     "counter": "预警时可以走，进入监听前停稳，直到监听结束。已经被听见再停步也算命中。想躲开第二声，尽快躲藏或钻管。定身时仍可转动镜头、使用物品，也能被厨师抓起。首声起手即冷却，开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。首声落空不能追加。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。",
-    "practice": "按 6 接手厨师，用 V 切到回声者。听见陪练后按 G 让它停步，等监听结束再敲一次。按 8 换到鼠视角，对照预警时走动和监听时走动。",
+    "practice": "按 H 选「厨师 → 回声者」。听见陪练后按 G 让它停步，等监听结束再敲一次。改选「场地练习 → 静步躲避」，对照预警时走动和监听时走动。",
     "source": "RatLab.Advanced / Listening.Begin · Listening.Follow · Listening.Resolve · Listen.Footstep · Listen.CanFollow · ChefSkills.Begin · Movement.Rooted · NativeHud.Feedback · NativeHud.Echo"
   },
   {
     "name": "守望者",
-    "title": "守望者 · 放置与折返",
+    "title": "守望者 · 巡逻与折返",
     "chefStyle": true,
     "query": "厨师",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT，留下机器人厨师外观的稻草人和接近音乐。稻草人默认持续 10 秒，不能移动或抓鼠。它朝放置时的方向看，视距 10 米。默认连续看见同一只自由鼠 0.6 秒就报警一次，眼睛变红直到消失。只有守望者收到稻草人所在位置的警报，鼠的位置不会显示。稻草人还在时空手再按一次即可折返，无需等到报警。读条 0.8 秒内不能抓鼠，落地后可立即手动抓鼠，提前按无效。",
-    "counter": "看到「快躲开，稻草人要报警了！」和倒计时，赶紧绕到背后或躲到遮挡物后。停步仍会被看见，视线中断才重置计时。折返时稻草人停止警戒并原地晃动，没有额外提示音。守望者拿物或抱鼠会让稻草人消失。读条中拿物或落点受阻会取消折返。放置时开始冷却，折返不追加冷却。开局鼠数 1–7、8–11、12 只及以上分别为 30、26、22 秒。",
-    "practice": "按 6 接手厨师，用 V 切到守望者。按 G 切换陪练是否跑动，按 Y 进入或退出诱饵演示。试一次躲到墙后，再试一次留在正面，观察倒计时和红眼。",
-    "source": "RatLab.Advanced / FieldEffects.Scarecrow · StandIn.Scarecrow · BreathAudio.Distance · Sentry.Watch · Sentry.Visible · Sentry.Tick · Sentry.Write · StandIn.Alert · NativeHud.Sentry · Recall.Begin · Recall.Tick · Recall.Apply"
+    "play": "空手按左 Shift 或手柄 RT，派机器厨师巡逻追鼠，不能抓鼠。默认持续 10 秒，视距 10 米。你拿物或抱鼠时它仍在活动。默认连续看见同一只自由鼠 0.6 秒就报警一次，眼睛变红直到消失。只有守望者收到机器厨师所在位置的警报，鼠的位置不会显示。机器厨师还在时，空手再按一次主技能即可折返到它停步的位置，无需等到报警。读条 0.8 秒内不能抓鼠，落地后可立即手动抓鼠，提前按无效。",
+    "counter": "两边都有脚步声和近身音乐。侦察只认真人。看到「快躲！机器厨师 0.6 秒后报警」等倒计时提示，赶紧绕到背后或躲到遮挡物后。停步仍会被看见，视线中断才重置计时。折返时机器厨师停步、停止警戒并原地晃动，没有额外提示音。读条中拿物或落点受阻会取消折返。放置时开始冷却，折返不追加冷却。开局鼠数 1–7、8–11、12 只及以上分别为 30、26、22 秒。",
+    "practice": "按 H 选「厨师 → 守望者」。按 G 切换陪练是否跑动，按 Y 切换到鼠视角，再按 Y 返回。试一次躲到墙后，再试一次留在正面，观察倒计时和红眼。",
+    "source": "RatLab.Advanced / FieldEffects.Scarecrow · Patrol.Tick · StandIn.Scarecrow · BreathAudio.Distance · BreathAudio.UpdateWarden · Sentry.Watch · Sentry.Visible · Sentry.Tick · Sentry.Write · StandIn.Alert · NativeHud.Sentry · Recall.Begin · Recall.Tick · Recall.Apply"
   },
   {
     "name": "隐行者",
@@ -186,7 +186,7 @@
     "status": "进阶",
     "play": "空手按左 Shift 或手柄 RT，响两声定位铃，1.2 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.8 秒显形。铃声间隔 0.6 秒，不额外震动。渐隐和渐显时移动倍率为 20%，完全隐身时为 130%。隐身不限时，过渡中不能切换。完全显形后冷却 8 秒。",
     "counter": "仅完全隐身时隐藏脚步和心跳音乐，脚步自带的震动与近身跳吓也会消失。进出隐身时脚步和心跳音乐照常，听到显形第一声铃就改道。侦察员仍能看到隐行者的轮廓。隐身会打断屏息，完全显形前不能抓鼠、拿物、交互、搬笼或屏息。按使用键显形不会自动抓鼠。",
-    "practice": "练习房按 N 观摩，G 控制厨师隐身或显形，F 试侦察。按 6 接手隐行者，V 轮换流派，R 重练。",
+    "practice": "按 H 选「厨师 → 隐行者观摩」，G 控制厨师隐身或显形，F 试侦察。改选「厨师 → 隐行者」接手，V 轮换流派，R 重练。",
     "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Tick · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab · BreathAudio.PlayFootstep · BreathAudio.SetThreat",
     "revealCooldown": 8
   },
@@ -200,7 +200,7 @@
     "status": "进阶",
     "play": "抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。单鼠局抽不到牧羊人。内鬼在视野内且无遮挡时始终有描边。报点命中后，牧羊人可隔墙看见内鬼 3 秒，其间空手按左 Shift 或 RT 与内鬼换位一次。交换的是双方此刻的位置。双方须能落脚、未在读条，内鬼须能自由行动。换位成功后，内鬼叼着的东西留在原地，透视结束。没换成就不会掉。空手着地朝固定报点前进，标记有效时加速 25%，多个标记不叠加。",
     "counter": "同时只能有一只内鬼鼠。内鬼死亡且尚未复活时，满足同样条件可再策反。离线、被关或离体都不算死亡。旧内鬼先复活就保留身份。换人成功后，旧内鬼回到鼠队，复活为普通鼠，不恢复原职业。新人继承报点剩余冷却。躲开内鬼的视线，被标记后及时改道。",
-    "practice": "按 6 接手厨师，V 切到牧羊人，按左 Shift 策反手中鼠。接手内鬼后按 Y 拿三角奶酪，面向陪练按 F 报点。命中后切回厨师，空手按左 Shift 换位，看看奶酪落在哪儿。G 换视角，T 重摆目标。联机时双方各自操控自己的角色。",
+    "practice": "按 H 选「厨师 → 牧羊人」，按左 Shift 策反手中鼠。接手内鬼后按 Y 拿三角奶酪，面向陪练按 F 报点。命中后切回厨师，空手按左 Shift 换位，看看奶酪落在哪儿。G 换视角，T 重摆目标。联机时双方各自操控自己的角色。",
     "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.Down · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor · ScoutVision.ShowMole · MoleVision.VisibleMole · ShepherdSwap.Open · ShepherdSwap.Try · ShepherdLanding.Try · RatStatus.DropForMove"
   },
   {
@@ -220,10 +220,10 @@
     "chefStyle": true,
     "query": "冲刺",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT，默认追猎 20 秒。空手顺着脚印跑，加速度提高 25%。脚印保留 4 秒，爪尖指向行进方向。空手对准一枚可见脚印，再按一次分析。没选中可重试，不能隔墙选印。每次追猎只能分析一只鼠。立即、3 秒后、6 秒后各标出留印者当时的位置，每个固定标记最多 1.5 秒，只有厨师看得见。追猎结束即停止。仍可改追或抓其他鼠。发动即计冷却，开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。",
+    "play": "空手按左 Shift 或手柄 RT，默认追猎 20 秒。空手顺着脚印跑，加速度提高 25%。脚印保留 4 秒，爪尖指向行进方向。空手靠近可见脚印，看到「分析脚印」再按交互键（默认 E / 手柄 X）。原版交互优先。没选中可重试，不能隔墙选印。每次追猎只能分析一只鼠。立即、3 秒后、6 秒后各标出留印者当时的位置，每个固定标记最多 1.5 秒，只有厨师看得见。追猎结束即停止。仍可改追或抓其他鼠。发动即计冷却，开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。",
     "counter": "跳开或钻洞可断迹。分析命中后，绕到墙后仍会报点，躲藏、钻管或眩晕只跳过当次。换身、死亡、被抱或入笼会终止报点。左下角显示实际关押数和加耗原因。每关 1 只活鼠，脚印多留 0.5 秒，循迹加成多 5 个百分点，笼外鼠自然饱食和实际冲刺消耗各多 15%。按 3 只封顶，默认最多 45%。救出后立即重算，内鬼免疫，鼠速不变。",
-    "practice": "按 6 接手厨师，用 V 切到追猎者。G 调笼鼠数量，T 重新瞄准。平视循迹，近印滑出画面下沿仍有加速。再瞄准可见脚印按左 Shift，观察三次报点。",
-    "source": "RatLab.Advanced / ChefSkills.Begin · Hunt.Begin · Hunt.Analyze · Hunt.Draw · Hunt.Report · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · TrailRules.TryReport · ChefMovement.Before"
+    "practice": "按 H 选「厨师 → 追猎者」。按左 Shift 开追猎，靠近可见脚印，等提示出现再按 E，观察三次报点。平视循迹时，近印滑出画面下沿仍有加速。G 调笼鼠数量，T 重摆陪练。",
+    "source": "RatLab.Advanced / ChefSkills.Begin · Hunt.Begin · LocalView.CanInspectTrail · TrailRules.AnalysisScore · Hunt.Interact · Hunt.Draw · Hunt.Report · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · TrailRules.TryReport · ChefMovement.Before"
   },
   {
     "name": "枪手",
@@ -244,7 +244,7 @@
     "status": "进阶",
     "play": "职业局默认开启。厨师拿夹时，半透明预览显示张开的原版鼠夹。按放置键（默认右键）布夹。触发后鼠夹留在地上，厨师收到警报，原位亮起 3 秒橙圈。鼠和杂物移开后，空手或抱鼠时都能对准原夹按放置键复位。送笼优先。复位不放鼠、不加分，也不治伤。能补饱食的食物不会触发鼠夹或妨碍复位。纸团、药瓶能骗夹，和鼠同时压到夹口时优先夹鼠。",
     "counter": "电击、摔倒、中夹等引发眩晕时会受伤。自然醒后仍有伤，在笼外连续走动 0.4 秒会短促痛叫，每声至少间隔 2 秒，停下就安静。累计走满 12 米恢复，笼内走动也算，跳跃、被抱和换位不算。队友空手靠近，对准你按住使用键（默认 E）1 秒治伤，还晕着就一并叫醒。读条中自然醒也能治好，松手取消。原版扣血和回血照常。",
-    "practice": "独立练习房按 M，右键放夹，G 让陪练踩夹，T 切换厨师、中夹鼠和队友。分别试试眩晕时救起和自然醒后治疗，听走动时是否还会痛叫。",
+    "practice": "按 H 选「场地练习 → 布夹与治伤」，右键放夹，G 让陪练踩夹，T 切换厨师、中夹鼠和队友。分别试试眩晕时救起和自然醒后治疗，听走动时是否还会痛叫。",
     "source": "RatLab.Advanced / TrapPreview.Draw · TrapPreview.Mark · TrapSnare.Pressed · TrapSnare.Trigger · TrapSnare.ObserveStun · TrapSnare.StateChanged · TrapSnare.Injure · TrapSnare.Advance · TrapSnare.FinishHelp · TrapSnare.OfferCarryReset · TrapSnare.FinishReset · TrapView.Apply · TrapView.Follow · SnareRules.Sample"
   },
   {
@@ -261,7 +261,7 @@
     "chefTool": "通用",
     "query": "趴下",
     "status": "进阶",
-    "play": "厨师空手按 C 或手柄 L3，趴满 0.6 秒后屏息最多 5 秒。鼠队听到的接近音乐不再随厨师靠近而增强。稻草人还在或隐行者尚未完全显形时不能屏息。",
+    "play": "厨师空手按 C 或手柄 L3，趴满 0.6 秒后屏息最多 5 秒。鼠队听到的接近音乐不再随厨师靠近而增强。机器厨师还在或隐行者尚未完全显形时不能屏息。",
     "counter": "离开趴姿、拿物或发动主技能会打断。结束后个人冷却 20 秒，需重新趴下。老鼠仍能听到脚步，也可用侦察看轮廓。",
     "source": "RatLab.Advanced / Stealth.Tick · Breath.Tick · BreathAudio.Distance"
   },
@@ -280,7 +280,7 @@
     "status": "进阶",
     "play": "在「原版任务增强」点「随机任务点」选换位范围。F8 显示基础摆位数。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。开启随机任务点时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。安眠药和录像带跟随设备抽取。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
     "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。长桌未横摆且全开时，酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
-    "practice": "独立练习房按等号键选巡览，G 换方案，T 看下一站。P 为练习房的绕柜实验。",
+    "practice": "按 H 选「餐厅任务 → 任务点巡览」，G 换方案，T 看下一站。绕柜实验在「场地练习 → 摆柜绕路实验」。",
     "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · WineStations.Move"
   },
   {
@@ -290,7 +290,7 @@
     "status": "进阶",
     "play": "任务揭晓后，关好厨房和储藏室两台微波炉的炉门。趁第一台还在转，启动另一台，让两台同时运转。短清单会提示还缺哪一间。若揭晓时两台都在转，先关掉一台再开。",
     "counter": "提前打开任一炉门就能中断运转。两台都关门且同时运转才完成。和原版主线一起抽取，完成后照常扣星、计分并揭晓下一项。",
-    "practice": "按 K 练习。关好炉门，瞄准下方旋钮按 E 启动，按 T 去另一台。",
+    "practice": "按 H 选「餐厅任务 → 同时开两台微波炉」。关好炉门，瞄准下方旋钮按 E 启动，按 T 去另一台。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceTask.Revealed · ServiceGoals.CanCook · ServiceGoals.ReadOvens · OvenPair.Running · TaskBook.Caption"
   },
   {
@@ -300,7 +300,7 @@
     "status": "进阶",
     "play": "男厕和女厕各丢 4 团纸，共 8 团。对准马桶口松手，让纸落进去。两侧分别计数，同一边多丢不能替另一边完成。任务清单显示两侧进度。",
     "counter": "开局时两侧马桶都要可用。抽中后先补附近缺少的纸团。主线揭晓后，若全场剩余纸团少于还要交的数量，就按缺口补纸，补纸无累计上限。第 9 次丢失仍能补，拿在手里或搬远的纸仍算在场。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
-    "practice": "按句号键练习。按 G 取纸，再按 G 松手。每侧投满 4 团，按 T 换边。",
+    "practice": "按 H 选「餐厅任务 → 同时堵住男女厕所」。按 G 取纸，再按 G 松手。每侧投满 4 团，按 T 换边。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.CanOffer · ToiletPair.Prepare · ToiletPair.Conflict · ToiletPair.TryTick · PaperSupply.Replace · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
   },
   {

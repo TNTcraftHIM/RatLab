@@ -14,6 +14,7 @@ internal sealed class PracticeEntry
     internal string Id { get; }
     internal int Layout { get; }
     internal string Title => _title();
+    internal string MenuTitle => Id == "exile-mix" ? PracticeCatalog.Copy["title.exile-mix"] : Title;
     internal string Goal => PracticeCatalog.Copy[_goal];
     internal bool IsCurrent => PracticeCatalog.Current == this;
 
@@ -45,6 +46,7 @@ internal static class PracticeCatalog
 {
     internal static readonly TextTable Copy = new(typeof(PracticeCatalog), "catalog");
     private static readonly PracticeEntry CustomMap = Drawing("practice", "Practice");
+    private static readonly Random ExileDraw = new();
 
     private static readonly (string Name, PracticeEntry[] Items)[] Groups =
     {
@@ -52,6 +54,8 @@ internal static class PracticeCatalog
         {
             Trial("duel", ChefTrial.Duel),
             Drill("dive", () => PracticeHud.Copy["trial.dive"], () => Room.Dive, Room.StartDive),
+            Drill("exile-mix", ExileTitle, () => Room.RandomExile, () =>
+                Room.StartTrial(ExileDraw.Next(2) == 0 ? ChefTrial.Exile : ChefTrial.Orders, randomExile: true)),
             Trial("exile", ChefTrial.Exile),
             Trial("orders", ChefTrial.Orders)
         }),
@@ -109,7 +113,8 @@ internal static class PracticeCatalog
         {
             new PracticeEntry("reorder-back", 1),
             new PracticeEntry("reorder-front", 2),
-            new PracticeEntry("reorder-both", 3)
+            new PracticeEntry("reorder-both", 3),
+            new PracticeEntry("reorder-four", 4)
         }),
         ("group.annex", new[]
         {
@@ -174,10 +179,14 @@ internal static class PracticeCatalog
             () => Room.Current == course && Room.Lesson == TaskLesson.None && Room.Trial == ChefTrial.None &&
                 !Room.Dive && !TrickLesson.Experimental && !VariantLesson.Active, () => Room.Select(course));
 
+    private static string ExileTitle() => Copy[!Room.RandomExile ? "title.exile-mix" :
+        Room.Trial == ChefTrial.Exile ? "mix.rope" : "mix.orders"];
+
     private static PracticeEntry Trial(string id, ChefTrial trial)
     {
         string key = "trial." + id;
-        return Drill(id, () => PracticeHud.Copy[key], () => Room.Trial == trial, () => Room.StartTrial(trial));
+        return Drill(id, () => PracticeHud.Copy[key], () => !Room.RandomExile && Room.Trial == trial,
+            () => Room.StartTrial(trial, randomExile: false));
     }
 
     private static PracticeEntry Chef(string id, ChefStyle style) =>

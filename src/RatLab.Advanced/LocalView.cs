@@ -152,6 +152,17 @@ internal static class LocalView
         _state.MoveWait == 0 && Matches(chef) && !Duel.Stunned(chef) && !Cloaked(chef) &&
         GameManager.instance.GetControlledPlayerController() == chef && chef.CanControlCharacter();
 
+    internal static bool CanInspectTrail(ChefController chef)
+    {
+        if (!AcceptInput || !Matches(chef) || chef.IsHoldingItem || !chef.CanControlCharacter() ||
+            Duel.Stunned(chef) || chef.GetCurrentInteractable())
+            return false;
+        foreach (var action in chef.PossibleInteractables)
+            if (action && action.InteractionKey == InteractionKey.Use)
+                return false;
+        return true;
+    }
+
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
     public static void SendAimed()
     {
@@ -196,13 +207,8 @@ internal static class LocalView
                 return phase == CloakPhase.Hidden &&
                     (pressed || InputController.instance.GetInteractionStartTriggered(InteractionKey.Use));
         }
-        if (!pressed)
+        if (!pressed || (_state.Style == ChefStyle.Hunter && _state.HuntUntil > chef.NetworkManager.ServerTime.Time))
             return false;
-        if (_state.Style == ChefStyle.Hunter && _state.HuntUntil > chef.NetworkManager.ServerTime.Time)
-        {
-            Hunt.Analyze(chef, _state);
-            return false;
-        }
         bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&
             !Recall.Pending(_state.Actor);
         bool ready = _state.Style switch

@@ -38,8 +38,8 @@ public static class UiProbe
     public static bool Following;
     public static float TrailSeconds;
     public static RatController AimedPrint;
-    public static bool AnalysisUsed;
-    public static int Analyses, MissedPrints;
+    public static bool AnalysisAvailable, AnalysisUsed;
+    public static int Analyses;
     public static UnityEngine.GameObject HuntMarker;
     public static readonly List<(ulong Actor, UnityEngine.Vector3 Point, double Until)> HuntMarks = new();
     public static bool KitchenRunning { get => TaskScene.Kitchen.IsOnVar.Value; set => TaskScene.Kitchen.IsOnVar.Value = value; }
@@ -60,6 +60,9 @@ public static class UiProbe
     public static readonly List<(ulong Actor, UnityEngine.Vector3 Point)> TrapMarks = new();
     public static readonly List<(ulong Actor, double Until, float X, float Y, float Z, float Yaw)> MoleMarks = new();
     public static int SentrySignals;
+    public static Func<UnityEngine.Transform> ChefDouble;
+    public static Func<UnityEngine.Vector3?> SentryTarget;
+    public static Action<float> Patrol;
     public static ulong EchoActor;
     public static float EchoX;
     public static double EchoUntil;
@@ -184,6 +187,7 @@ namespace UnityEngine
     public struct Quaternion
     {
         public static Quaternion identity => default;
+        public static Quaternion LookRotation(Vector3 forward) => LookRotation(forward, Vector3.up);
         public static Quaternion LookRotation(Vector3 forward, Vector3 up)
         {
             if (forward.y != 0 || up != Vector3.up)
@@ -196,6 +200,15 @@ namespace UnityEngine
         public static Quaternion Euler(float pitch, float yaw, float roll)
         {
             return new Quaternion { _pitch = pitch * Math.PI / 180, _yaw = yaw * Math.PI / 180, _roll = roll * Math.PI / 180 };
+        }
+
+        public static Quaternion RotateTowards(Quaternion from, Quaternion to, float degrees)
+        {
+            if (from._inverse || to._inverse || from._pitch != 0 || to._pitch != 0 || from._roll != 0 || to._roll != 0 || degrees < 0)
+                throw new NotSupportedException("The patrol fixture only turns upright bodies on a flat floor.");
+            float delta = (float)Math.IEEERemainder((to._yaw - from._yaw) * 180 / Math.PI, 360);
+            from._yaw += Mathf.Clamp(delta, -degrees, degrees) * Math.PI / 180;
+            return from;
         }
 
         public static Quaternion Inverse(Quaternion q)
@@ -274,6 +287,7 @@ namespace UnityEngine
     public struct Bounds
     {
         public Vector3 center, extents;
+        public Vector3 size => extents * 2;
         public Vector3 min => center - extents;
         public Vector3 max => center + extents;
     }
@@ -359,6 +373,7 @@ namespace UnityEngine
         public static Vector3 ClampMagnitude(Vector3 value, float max) =>
             value.sqrMagnitude > max * max ? value.normalized * max : value;
         public static Vector3 Scale(Vector3 a, Vector3 b) => new(a.x * b.x, a.y * b.y, a.z * b.z);
+        public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp(t, 0, 1);
         public float x, y, z;
         public Vector3(float a, float b = 0, float c = 0) { x = a; y = b; z = c; }
         public static Vector3 operator +(Vector3 l, Vector3 r) => new(l.x + r.x, l.y + r.y, l.z + r.z);
@@ -369,6 +384,7 @@ namespace UnityEngine
         public override int GetHashCode() => x.GetHashCode() ^ y.GetHashCode() ^ z.GetHashCode();
         public float sqrMagnitude => x * x + y * y + z * z;
         public static Vector3 operator *(Vector3 a, float n) => new(a.x * n, a.y * n, a.z * n);
+        public static Vector3 operator /(Vector3 a, float n) => new(a.x / n, a.y / n, a.z / n);
         public static float Distance(Vector3 a, Vector3 b) => (float)Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2));
         public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
         public static Vector3 Cross(Vector3 a, Vector3 b) => new(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
@@ -384,6 +400,7 @@ namespace UnityEngine
     public enum QueryTriggerInteraction { Ignore, Collide }
     public static class Physics
     {
+        private static readonly Collider Floor = new();
         public static void SyncTransforms() { }
         public static bool Wall;
         public static Collider[] Path = Array.Empty<Collider>();
@@ -418,8 +435,15 @@ namespace UnityEngine
         {
             if (direction == Vector3.down)
             {
-                hit = new RaycastHit { normal = Vector3.up, point = new Vector3(origin.x, 0, origin.z), distance = origin.y };
-                return UiProbe.AllowSceneEffect && origin.y >= 0 && origin.y <= distance;
+                bool landed = UiProbe.AllowSceneEffect && origin.y >= 0 && origin.y <= distance;
+                hit = new RaycastHit
+                {
+                    collider = landed ? Floor : null,
+                    normal = Vector3.up,
+                    point = new Vector3(origin.x, 0, origin.z),
+                    distance = origin.y
+                };
+                return landed;
             }
             hit = new RaycastHit { normal = WallNormal, distance = WallDistance };
             if (!Wall || direction.x <= .9f || distance < hit.distance)
@@ -448,6 +472,14 @@ namespace UnityEngine
                 return false;
             hit.distance = (CameraWallX - origin.x - radius) / direction.x;
             return hit.distance >= 0 && hit.distance <= distance;
+        }
+        public static bool CapsuleCast(Vector3 start, Vector3 end, float radius, Vector3 direction,
+            float distance, int mask, QueryTriggerInteraction triggers)
+        {
+            // Sweeping an upright capsule against the same vertical plane has the sphere's contact distance.
+            if (start.x != end.x || start.z != end.z || direction.y != 0)
+                throw new NotSupportedException("The patrol fixture only sweeps upright capsules horizontally.");
+            return Wall || SphereCast(start, radius, direction, out _, distance, mask, triggers);
         }
         public static int SphereCastNonAlloc(Vector3 origin, float radius, Vector3 direction, RaycastHit[] hits,
             float distance, int mask, QueryTriggerInteraction triggers) =>

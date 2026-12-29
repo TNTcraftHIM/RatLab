@@ -117,11 +117,11 @@ internal sealed class RopeVisual
     }
 
     // 直绳顶点随轴向旋转，两股间的槽略向里收。绳顶和判定面共用同一半径。
-    internal void Braid(float half, int tint, float y = 0)
+    internal void Braid(float half, int tint)
     {
         const int slices = 12 * 12;
         Vector3 Strand(int i, int j) => Vector3.right * ((2f * i / slices - 1f) * half) +
-            Rim(i + j, RopeRound.Radius * (j % 6 == 0 ? .8f : 1f)) + Vector3.up * y;
+            Rim(i + j, RopeRound.Radius * (j % 6 == 0 ? .8f : 1f));
 
         for (int i = 0; i < slices; i++)
             for (int j = 0; j < 12; j++)

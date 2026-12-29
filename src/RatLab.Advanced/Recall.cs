@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>复用假人作为唯一落点，房主决定能否返回，厨师本人执行原版传送。</summary>
+/// <summary>读条时机器厨师停步。房主复核落点，厨师本人执行原版传送。</summary>
 internal static class Recall
 {
     private static ulong _actor;
@@ -21,8 +21,19 @@ internal static class Recall
             FieldEffects.ScarecrowLeft(chef.NetworkObjectId, now) <= 0)
             return false;
 
+        var anchor = FieldEffects.DecoyFor(chef.NetworkObjectId);
+        var point = anchor.position;
         Sentry.Reset();
-        Session.Emit(new Cast { Kind = EffectKind.RecallStart, Actor = chef.NetworkObjectId, Start = now + Windup });
+        Session.Emit(new Cast
+        {
+            Kind = EffectKind.RecallStart,
+            Actor = chef.NetworkObjectId,
+            Start = now + Windup,
+            X = point.x,
+            Y = point.y,
+            Z = point.z,
+            Yaw = anchor.eulerAngles.y
+        });
         return true;
     }
 

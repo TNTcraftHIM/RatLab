@@ -86,24 +86,25 @@ internal static partial class RoomChecks
         yield return Delay(.85f);
         Check("Hunter starts with clean skills after Echo", Title() && chef.IsControlled &&
             Jobs.State(chef) is { Style: ChefStyle.Hunter, Cue: Cue.None, Wait: 0 });
-        yield return CheckHubAnalysis();
+        yield return CheckHunterAnalysis();
         yield return HubSelect("duel");
         var skills = screen.transform.Find("RatLab Skill");
         Check("switching to the solo range clears the hunt and its marker", Title() && DuelLab.Gun &&
-            !Hunt.Analyzed && !TrackMesh() && !HubReport() && (!skills || !skills.gameObject.activeInHierarchy));
+            !Hunt.CanAnalyze && !Hunt.Analyzed && !TrackMesh() && !HubReport() && (!skills || !skills.gameObject.activeInHierarchy));
     }
 
     private static AlertMessageElement HubReport() =>
         GameCanvas.instance.GetScreen<GameScreen>().AlertMessageParent.GetComponentsInChildren<AlertMessageElement>()
             .FirstOrDefault(marker => marker.Id != null && marker.Id.StartsWith("ratlab-hunt-", System.StringComparison.Ordinal));
 
-    private static IEnumerator CheckHubAnalysis()
+    private static IEnumerator CheckHunterAnalysis()
     {
         var chef = Exercises.Chef;
         var runner = Exercises.Mice[0];
         double Now() => chef.NetworkManager.ServerTime.Time;
         Vector3 Position() => runner.CharacterController.transform.position;
-        yield return HubKey(Key.LeftShift);
+        yield return LeaveHunterTrail(runner);
+        yield return HuntKey(Key.LeftShift);
         yield return Delay(.2f);
         double until = Jobs.State(chef).HuntUntil;
         var mesh = TrackMesh();
@@ -111,23 +112,33 @@ internal static partial class RoomChecks
             !Hunt.Analyzed && mesh && mesh.vertexCount >= 4);
         if (!mesh || mesh.vertexCount < 4)
             yield break;
-        if (Exercises.Moving)
-            Exercises.Assist(Course.Listening);
-        yield return Delay(.25f);
-        // 从实际渲染的印取中心。只调整练习相机，仍由准星和原版 Shift 判定归属。
-        if (!mesh || mesh.vertexCount < 4)
-        {
-            Check("a visible print survives until aim", false);
-            yield break;
-        }
-        var vertices = mesh.vertices;
-        Exercises.AimAtPrint((vertices[0] + vertices[2]) * .5f);
-        yield return null;
-        yield return null;
-        Check("the crosshair selects the running rat's own print", TrailView.Aimed == runner);
+        // 取实际绘制的印，先从近印范围以外瞄准；不直接填候选或调用分析。
+        var print = HunterPrint(chef, mesh);
+        Exercises.WatchHunterPrint(print, 1.8f);
+        yield return Delay(.2f);
+        Room.Trace($"Hunter prompt print={print:F3} chef={chef.CharacterController.bounds.center:F3} " +
+            $"target={TrailView.Aimed?.NetworkObjectId} offered={Hunt.CanAnalyze} " +
+            $"native={string.Join(",", chef.PossibleInteractables.Select(i => i.GetType().Name))}");
+        Check("aiming at a reachable print offers the current Use binding without reporting",
+            TrailView.Aimed == runner && Hunt.CanAnalyze && HunterPrompt(true) && !Hunt.Analyzed && !HubReport());
+        yield return HuntKey(Key.LeftShift);
+        Check("a second Shift leaves the same prompt, hunt and analysis opportunity intact",
+            Hunt.CanAnalyze && !Hunt.Analyzed && !HubReport() && Jobs.State(chef).HuntUntil == until);
+        yield return CheckHunterLevel(chef, print);
+
+        // 对准跑道旁的空地，同层近印仍可交互，走近和看见提示都不触发报点。
+        Exercises.WatchHunterPrint(print, 1.1f, .65f);
+        yield return Delay(.2f);
+        var ray = GameCamera.instance.Cam.ViewportPointToRay(new Vector3(.5f, .5f, 0));
+        bool offCenter = ray.direction.y < 0 &&
+            Mathf.Abs(ray.GetPoint((print.y - ray.origin.y) / ray.direction.y).z - print.z) > .4f;
+        Check("a visible nearby print can be confirmed without precise aim or an automatic report",
+            offCenter && TrailView.Aimed == runner && Hunt.CanAnalyze && HunterPrompt(true) &&
+            !Hunt.Analyzed && !HubReport() && !chef.IsHoldingItem);
+        CaptureTrail("hunter-use");
         double start = Now();
-        yield return HubKey(Key.LeftShift);
-        Check("a second Shift analyzes instead of starting a new hunt", Hunt.Analyzed &&
+        yield return HuntKey(Key.E);
+        Check("Use analyzes the offered rat once and removes the prompt", Hunt.Analyzed && !Hunt.CanAnalyze && HunterPrompt(false) &&
             Jobs.State(chef).HuntUntil == until && !ChefSkills.RestorePracticeSkill(chef, false));
         if (!Hunt.Analyzed)
             yield break;
@@ -146,16 +157,50 @@ internal static partial class RoomChecks
             if (n == 2)
                 yield break;
             var point = marker.WorldPos;
-            Exercises.Assist(Course.Listening);
-            yield return Delay(.48f);
-            Exercises.Assist(Course.Listening);
             if (n == 0)
-                yield return HubKey(Key.LeftShift);
+                yield return HuntKey(Key.E);
+            Exercises.Assist(Course.Listening);
+            float limit = Time.time + .7f;
+            while (Vector3.Distance(point, Position()) < .3f && Time.time < limit)
+                yield return null;
+            Exercises.Assist(Course.Listening);
+            yield return Delay(.12f);
             Check($"report {n + 1} stays fixed while its rat moves", marker && HubReport() == marker &&
-                marker.WorldPos == point && Vector3.Distance(point, Position()) > .12f);
+                marker.WorldPos == point && Vector3.Distance(point, Position()) > .12f && !Hunt.CanAnalyze);
             yield return Delay((float)(expected + 1.85 - Now()));
             Check($"report {n + 1} clears between samples", !HubReport() && Hunt.Analyzed);
             yield return Delay((float)(expected + 2.85 - Now()));
+        }
+    }
+
+    private static IEnumerator CheckHunterLevel(ChefController chef, Vector3 print)
+    {
+        var platform = new GameObject("Practice raised hunter floor");
+        try
+        {
+            platform.transform.position = print - Vector3.right * 1.1f + Vector3.up * .13f;
+            var box = platform.AddComponent<BoxCollider>();
+            box.size = new Vector3(.95f, .2f, 1);
+            Physics.SyncTransforms();
+            Exercises.WatchHunterPrint(print, 1.1f);
+            yield return Delay(.2f);
+            var body = chef.CharacterController;
+            var feet = body.bounds.center;
+            feet.y = body.bounds.min.y;
+            Check("the hunter is grounded above the same print with an unobstructed view",
+                body.isGrounded && Physics.Raycast(feet + Vector3.up * .08f, Vector3.down, out var floor, .18f,
+                    LayerMask.GetMask("Default", "DontPush"), QueryTriggerInteraction.Ignore) && floor.collider == box &&
+                floor.point.y - print.y > .12f && !Physics.Linecast(GameCamera.instance.Cam.transform.position, print,
+                    out _, LayerMask.GetMask("Default", "DontPush", "Cage"), QueryTriggerInteraction.Ignore));
+            yield return HuntKey(Key.E);
+            Check("Use cannot reach a print on a different floor", !TrailView.Aimed &&
+                !Hunt.CanAnalyze && !Hunt.Analyzed && !HubReport());
+        }
+        finally
+        {
+            platform.SetActive(false);
+            Object.Destroy(platform);
+            Physics.SyncTransforms();
         }
     }
 }
@@ -163,4 +208,10 @@ internal static partial class RoomChecks
 internal static partial class Exercises
 {
     internal static void AimAtPrint(Vector3 point) => AimChef(point);
+
+    internal static void WatchHunterPrint(Vector3 print, float distance, float offset = 0)
+    {
+        FaceChef(Floor(print - Vector3.right * distance), print + Vector3.back * offset);
+        Physics.SyncTransforms();
+    }
 }

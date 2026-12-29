@@ -12,7 +12,7 @@ internal static class RoleIntro
     private static TextMeshProUGUI _title, _action, _tip;
     private static float _until;
     private static string _language;
-    private static (Job Job, ChefStyle Style, bool Wildcard, string First, string Second) _shown;
+    private static (Job Job, ChefStyle Style, bool Wildcard, string First, string Second, string Struggle) _shown;
 
     private static TextMeshProUGUI Label(RectTransform parent, float y, float width, int size, bool outline)
     {
@@ -46,12 +46,25 @@ internal static class RoleIntro
     {
         bool chef = frame.Job == Job.Chef;
         bool wildcard = !chef && frame.Job != Job.Mole && frame.RotationAt > 0;
-        string primary = chef ? frame.Style == ChefStyle.None ? "Interact_Use" : "Sprint" :
-            frame.Job switch { Job.Glider => "Jump", Job.None => "ShowTodo", _ => "Taunt" };
-        string secondary = chef && frame.Style == ChefStyle.Gunslinger ? "Interact_LMB" :
-            frame.Job is Job.Glider or Job.Trickster ? "Sprint" : "Interact_Use";
+        bool ordinaryRat = frame.Job == Job.None && !wildcard;
+        (string primary, string secondary) = (frame.Job, frame.Style) switch
+        {
+            (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
+            (Job.Chef, ChefStyle.Gunslinger) => ("Sprint", "Interact_LMB"),
+            (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak) => ("Sprint", "Interact_Use"),
+            (Job.Chef, _) => ("Sprint", null),
+            (Job.Glider, _) => ("Jump", "Sprint"),
+            (Job.Trickster, _) => ("Taunt", "Sprint"),
+            (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
+            (Job.None or Job.Wisp, _) => (null, null),
+            _ => ("Taunt", null)
+        };
+        static string Binding(string input, bool pathOnly = false) =>
+            input == null ? null : HudArt.Binding(input, pathOnly);
+
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长八秒期限。
-        var current = (frame.Job, frame.Style, wildcard, HudArt.Binding(primary, true), HudArt.Binding(secondary, true));
+        var current = (frame.Job, frame.Style, wildcard, Binding(primary, true), Binding(secondary, true),
+            ordinaryRat ? HudArt.Binding("Taunt", true) : null);
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
         else if (_shown == current)
@@ -62,28 +75,33 @@ internal static class RoleIntro
             title = frame.Job == Job.None ? Words.JobName(Job.Wildcard) : Words.JobName(Job.Wildcard) + " · " + title;
         else if (!chef && frame.Job is not (Job.None or Job.Mole))
             title = Words.Duty(frame.Job) + " · " + title;
-        string key = chef ? "style." + frame.Style.ToString().ToLowerInvariant() :
-            "job." + frame.Job.ToString().ToLowerInvariant();
-        double value = chef ? frame.Style switch
+        string key = chef ? Words.StyleKey(frame.Style) : Words.JobKey(frame.Job);
+        double value = (frame.Job, frame.Style) switch
         {
-            ChefStyle.Shepherd => ShepherdSwap.Seconds,
-            ChefStyle.Gunslinger => DuelState.StunSeconds,
-            _ => (int)Listen.FollowWindow
-        } : frame.Job == Job.Fighter ? frame.Tuning.Stamina : frame.Tuning.SwapCost;
-        var first = HudArt.Binding(primary);
-        var second = HudArt.Binding(secondary);
-        string Line(string id, double number)
+            (Job.Chef, ChefStyle.Listen) => Listen.FollowWindow,
+            (Job.Chef, ChefStyle.Hunter) => frame.Tuning.HuntSeconds,
+            (Job.Chef, ChefStyle.Shepherd) => ShepherdSwap.Seconds,
+            (Job.Chef, ChefStyle.Gunslinger) => DuelState.StunSeconds,
+            (Job.Fighter, _) => frame.Tuning.Stamina,
+            (Job.Magician, _) => frame.Tuning.SwapCost,
+            _ => 0
+        };
+        var first = Binding(primary);
+        var second = Binding(secondary);
+        string Line(string id, string button, double number)
         {
-            if ((first == NativeHud.Unbound && Copy[id].Contains("{0}")) ||
+            if ((button == NativeHud.Unbound && Copy[id].Contains("{0}")) ||
                 (second == NativeHud.Unbound && Copy[id].Contains("{1}")))
                 return NativeHud.MissingBinding;
-            return Copy.Format(id, first, second, number);
+            return Copy.Format(id, button, second, number);
         }
         HudArt.Set(_title, title);
+        bool glideOnly = frame.Job == Job.Glider && (frame.Tuning.GlideSprint == 0 || second == NativeHud.Unbound);
         string action = wildcard && frame.Job == Job.None ? Copy["job.gap"] :
-            frame.Job == Job.Glider && frame.Tuning.GlideSprint == 0 ? Line("job.glide-only", value) : Line(key, value);
-        string tip = wildcard ? Line("job.wildcard", frame.Tuning.RotationSeconds) :
-            Line(key + ".tip", frame.Job == Job.Fighter ? frame.Tuning.FighterTugs : value);
+            Line(glideOnly ? "job.glide-only" : key, first, value);
+        string tip = wildcard ? Line("job.wildcard", first, frame.Tuning.RotationSeconds) :
+            Line(key + ".tip", ordinaryRat ? HudArt.Binding("Taunt") : first,
+                frame.Job == Job.Fighter ? frame.Tuning.FighterTugs : value);
         HudArt.Set(_action, action);
         HudArt.Set(_tip, tip == action ? "" : tip);
     }

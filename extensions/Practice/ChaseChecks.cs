@@ -95,6 +95,7 @@ internal static partial class RoomChecks
                 Mathf.Abs(FieldEffects.ScarecrowLeft(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time) - 10) < .1f);
             chef.TeleportTo(home + Vector3.right * 2, Quaternion.LookRotation(Vector3.left));
             yield return Delay(.4f);
+            CheckSentryTravel(home, chef);
             CheckScarecrowModel(chef);
             Snapshot("double");
             Exercises.ToCage();

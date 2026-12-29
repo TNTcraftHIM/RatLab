@@ -193,7 +193,7 @@ internal static class PracticeMenu
             var lesson = PracticeCatalog.At(_group, index);
             var row = _rows[i] = new Control(_list, "Lesson" + i, 0, i * pitch, ListWidth, h,
                 () => PracticeHub.Enter(index));
-            Label(row.Root, "Title", lesson.Title, 24, h / 2 - 38, ListWidth - 183, 40, 31, Ink);
+            Label(row.Root, "Title", lesson.MenuTitle, 24, h / 2 - 38, ListWidth - 183, 40, 31, Ink);
             Label(row.Root, "Goal", lesson.Goal, 24, h / 2 + 2, ListWidth - 183, 34, 24, Brown);
             row.Enter = Keycap(row.Root, "Enter", ListWidth - 140, 86);
             Arrow(row.Root, ListWidth - 29, h / 2, 1);

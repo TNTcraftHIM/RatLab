@@ -69,11 +69,14 @@ private void OnDestroy()
 | 鼠夹触发、原地复位 | [TrapSnare](../src/RatLab.Advanced/TrapSnare.cs) 分开处理夹口、原版眩晕和放置键复位。复位时房主重查操作者、距离、遮挡与压力 | [抱鼠复位](../tests/RatLab.Smoke/TrapScenarios.cs) 时有人踩入就拒绝。成功只复位原夹，手里的鼠保持被抱和原伤势 |
 | 受伤、救醒和治疗 | 房主发现当前身体眩晕后订阅 `RatStateVar.OnValueChanged`。再次由清醒转为眩晕会取消旧治疗。[TrapView](../src/RatLab.Advanced/TrapView.cs) 按身体和受伤时刻辨认补发，本人剩余路程读 `Frame.TrapMeters` | [模拟眩晕](../tests/RatLab.Smoke/InjuryScenarios.cs) 可直接致伤，同一晕态不重复致伤，补发不重启痛叫。触电、跌落的原版触发另按 [T1b](playtest.md#职业与任务回归) 验 |
 | 毒饵拿取 | [PoisonAlarm.PickedUp](../src/RatLab.Advanced/PoisonAlarm.cs) 在原版拾取后核对双向持物、所有权和毒性。按食物实例每局一次，只向真人厨师发拾取点 | [转手和重复拾取](../tests/RatLab.Smoke/PoisonScenarios.cs) 不再报警。拿起没有进食效果，鼠端收不到位置 |
+| 机器厨师巡逻、报警与折返 | 房主驱动[巡逻](../src/RatLab.Advanced/Patrol.cs)，通过 `Patrol` 同步位置与朝向。`Alert` 只让守望者看到机器厨师当时的位置。空手折返时 `RecallStart` 同步停步位置、朝向与读条截止时间 | [各端](../src/RatLab.Advanced/FieldEffects.cs)按真人厨师身体和派出时刻核对巡逻与警报。拿物或抱鼠不会收回机器厨师。折返开始后，迟到的巡逻与警报不能移动落点或重播提示 |
 | 任务进度和警报 | [ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 只推进已揭晓且未锁定的双炉和双厕，原版结算。[ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 把新警报与对应进度配对 | [重复进度帧](../tests/RatLab.Smoke/TaskScenarios.cs) 不重播微波炉提示。[两厕投纸](../src/RatLab.Advanced/ToiletPair.cs) 分别计数，同一团纸只计一次，已满的一侧不再收纸 |
 
 **热键只表达本机意图。** 大厅 F8 由 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 处理，打开房规时和便签共用 `Panel.OpenSettings()`。客机只读。设置绘制可能用于采集房规，注册句柄在卸载时释放，见[控件库](controls.md)。
 
-对局沿用原版动作绑定。[Plugin.Update](../src/RatLab.Advanced/Plugin.cs) 检查厨师是否按下冲刺键、离体的通灵师是否按下嘲讽键，`LateUpdate` 在镜头更新后处理朝向。追猎者已在追猎时，再按冲刺键仅在本机请求[分析脚印](../src/RatLab.Advanced/Hunt.cs)。本帧选中真实脚印后才消耗本次机会，不能再发送一次起手请求。客机欺诈师被抱时只走原版嘲讽，[迟到的朝向请求](../tests/RatLab.Smoke/TugScenarios.cs) 不能多算一次挣扎。
+对局沿用原版动作绑定。[Plugin.Update](../src/RatLab.Advanced/Plugin.cs) 检查厨师是否按下冲刺键、离体的通灵师是否按下嘲讽键，`LateUpdate` 在镜头更新后处理朝向。客机欺诈师被抱时只走原版嘲讽，[迟到的朝向请求](../tests/RatLab.Smoke/TugScenarios.cs) 不能多算一次挣扎。
+
+追猎者空手按一次冲刺键（默认左 Shift / RT）开启追猎。空手靠近可见脚印，看到提示后按交互键（默认 E / 手柄 X）主动[分析脚印](../src/RatLab.Advanced/Hunt.cs)。[正在进行的交互和原版使用键候选](../src/RatLab.Advanced/LocalView.cs)优先。走过脚印或再次按冲刺键都不会分析。厨师本机复核同一次追猎和同一留印者，成功才消耗机会。每次追猎只能分析一只鼠，在分析后第 0、3、6 秒分别取样，追猎到期即停。分析和报点不发送网络消息。
 
 ## 接入自查
 

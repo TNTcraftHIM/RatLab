@@ -196,6 +196,8 @@ public class PlayerController : Behaviour
     public float TimeSinceLastDrink;
     public FakePlayer MyFakePlayer = new();
     public List<Interactable> PossibleInteractables = new();
+    public Interactable CurrentInteractable;
+    public Interactable GetCurrentInteractable() => CurrentInteractable;
     public int ProcessedTargets;
     [MethodImpl(MethodImplOptions.NoInlining)]
     protected void PerformInteractions()

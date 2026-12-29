@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.28")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.29")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -41,6 +41,7 @@ public sealed class Room : BaseUnityPlugin
     internal static readonly bool EntryDive = !Hub && TrainingRules.SelectDive(Environment.GetCommandLineArgs());
     internal static bool Dive => Movement.PracticeDive;
     internal static ChefTrial Trial { get; private set; }
+    internal static bool RandomExile { get; private set; }
     internal static bool LocalLesson(TaskLesson lesson) => Lesson == lesson && Round.Active &&
         GameManager.instance.CurrentLevel.Id == LevelId.Restaurant;
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
@@ -371,7 +372,7 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Ready)
             return;
-        if (ReorderLab.Requested)
+        if (ReorderLab.Requested || RandomExile)
             PracticeCatalog.Current?.Enter();
         else if (Current == Course.Wisp)
             WispLesson.Retry();
@@ -721,11 +722,14 @@ public sealed class Room : BaseUnityPlugin
         return true;
     }
 
-    internal static void StartTrial(ChefTrial trial) => Select(Course.Sprint, trial: trial);
+    // 菜单明确选随机或单练。调绳速、切换记单模式只重建当前挑战，保留原入口。
+    internal static void StartTrial(ChefTrial trial, bool? randomExile = null) =>
+        Select(Course.Sprint, trial: trial, randomExile: randomExile ?? (RandomExile && Trial == trial));
     internal static void StartDive() => Select(Course.Flight, dive: true);
 
     internal static void Select(Course course, Func<Job, bool> enabled = null, TaskFeatures variant = TaskFeatures.None,
-        TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, TaskLesson lesson = TaskLesson.None)
+        TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, TaskLesson lesson = TaskLesson.None,
+        bool randomExile = false)
     {
         if (!Round.Active || ReorderLab.Requested || Changing)
             return;
@@ -802,6 +806,7 @@ public sealed class Room : BaseUnityPlugin
             try
             {
                 Trial = trial;
+                RandomExile = randomExile && trial is ChefTrial.Exile or ChefTrial.Orders;
                 if (dive)
                 {
                     Movement.PracticeDive = true;
@@ -944,6 +949,7 @@ public sealed class Room : BaseUnityPlugin
                 break;
         }
         Trial = ChefTrial.None;
+        RandomExile = false;
         if (TrickLesson.Experimental)
             TrickLesson.End();
         if (VariantLesson.Active)

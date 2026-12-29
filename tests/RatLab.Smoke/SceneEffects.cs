@@ -178,6 +178,9 @@ internal static class FieldEffects
             return Session.BeginMatch(true, roles, (TaskFeatures)features);
         };
         UiProbe.Hidden = Stealth.Hidden;
+        UiProbe.ChefDouble = () => ChefDouble;
+        UiProbe.SentryTarget = () => Sentry.Target;
+        AudioProbe.WardenStep = BreathAudio.UpdateWarden;
         UiProbe.NotifySwap = (actor, recipient) =>
             Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);
         // Only skill drills pin a lineup. Round and network checks use the actual draw.
@@ -199,10 +202,9 @@ internal static class FieldEffects
         ChefMovement.ClearReports();
         Recall.Reset();
         Tug.Reset();
-        Sentry.Reset();
+        RemoveDecoy(_actor);
         Hunt.ClearView();
         TrapView.Clear();
-        _decoy = null;
         UiProbe.DecoyActive = null;
         UiProbe.DecoyAnchors = null;
     }
@@ -216,6 +218,8 @@ internal static class FieldEffects
         if (actor == _actor)
         {
             Sentry.Reset();
+            BreathAudio.ClearWarden();
+            UiProbe.Patrol = null;
             _decoy = null;
         }
     }
@@ -304,10 +308,25 @@ internal static class FieldEffects
         }
         if (cast.Kind == EffectKind.Scarecrow)
         {
+            var chef = GameManager.instance.ChefControllers.Find(candidate => candidate.IsSpawned && candidate.NetworkObjectId == cast.Actor);
+            if (!chef)
+                return;
             _actor = cast.Actor;
             _expires = cast.Start + Balance.ScarecrowSeconds;
-            _decoy = new Transform { position = new Vector3(cast.X, cast.Y, cast.Z), rotation = Quaternion.Euler(0, cast.Yaw, 0) };
-            var chef = GameManager.instance.ChefControllers.Find(candidate => candidate.NetworkObjectId == cast.Actor);
+            _decoy = new Transform { eulerAngles = new Vector3(0, cast.Yaw) };
+            _decoy.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z), Quaternion.Euler(0, cast.Yaw, 0));
+            if (chef.IsServer)
+            {
+                // Scenarios advance the real host patrol explicitly. Unity normally derives these fields from rotation.
+                var patrol = new Patrol(chef, _decoy);
+                UiProbe.Patrol = seconds =>
+                {
+                    patrol.Tick(Sentry.Target, seconds);
+                    _decoy.forward = _decoy.rotation * Vector3.forward;
+                    float yaw = (float)(System.Math.Atan2(_decoy.forward.x, _decoy.forward.z) * 180 / System.Math.PI);
+                    _decoy.eulerAngles = new Vector3(0, yaw);
+                };
+            }
             Sentry.Watch(chef, _decoy, cast.Start);
             UiProbe.Doubles++;
         }

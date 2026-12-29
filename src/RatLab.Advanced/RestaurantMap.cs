@@ -13,6 +13,8 @@ internal static class RestaurantMap
 {
 #if RATLAB_PRACTICE
     private static int Layout => NativeReorder.Layout;
+    internal static bool LongTableMoved => NativeReorder.LongTableMoved;
+    private static bool BackRoomsSwapped => NativeReorder.BackRoomsSwapped;
 #else
     private static IRestaurantLayout _bound;
     private static IRestaurantLayout Current
@@ -26,14 +28,15 @@ internal static class RestaurantMap
         }
     }
     private static int Layout => Current?.ReorderLayout ?? 0;
-#endif
     internal static bool LongTableMoved => Layout is 2 or 3;
+    private static bool BackRoomsSwapped => Layout is 1 or 3;
+#endif
     private static bool _back;
     private static Vector3 _cabinet;
 
     internal static bool Prepare(bool tables)
     {
-        _back = Layout is 1 or 3;
+        _back = BackRoomsSwapped;
         if (!_back || !tables)
             return true;
         // 矮柜为了让开新门另有一段平移。按柜体原点换算，不从可能已被搬走的戒指读坐标。

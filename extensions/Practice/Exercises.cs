@@ -593,7 +593,7 @@ internal static partial class Exercises
             Room.Toast(Room.Lessons["swap.body"]);
     }
 
-    private static void GiveCheese()
+    internal static void GiveCheese()
     {
         if (Chef.IsHoldingItem)
             return;

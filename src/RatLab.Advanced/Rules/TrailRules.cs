@@ -27,11 +27,14 @@ internal static class TrailRules
         return seconds > 0 && age >= 0 && age < 1;
     }
 
-    // 一对小爪算同一枚印。保留爪间空隙，剔除贴图的透明四角。
-    public static bool OnPrint(float ahead, float side)
+    // 先看准星附近的印，没瞄准时允许选身前最近的可见印。分数越小越优先。
+    public static float AnalysisScore(float distanceSquared, float height, float aimSquared)
     {
-        float x = side / HalfWidth, y = ahead / HalfLength;
-        return x * x + y * y <= 1f;
+        if (!(distanceSquared >= 0 && distanceSquared <= 2.6f * 2.6f && Math.Abs(height) <= .12f))
+            return float.PositiveInfinity;
+        if (aimSquared >= 0 && aimSquared <= .4f * .4f)
+            return aimSquared;
+        return distanceSquared <= 1.4f * 1.4f ? 1 + distanceSquared : float.PositiveInfinity;
     }
 
     // 固定在分析后第 0、3、6 秒取样。迟帧只显示当前还有效的一枚，不补发旧位置或延长追猎。

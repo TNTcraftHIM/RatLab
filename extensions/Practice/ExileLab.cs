@@ -31,18 +31,11 @@ internal static class ExileLab
             RopeRound.Count, Game.Misses, RopeRound.Limit, Difficulty),
         _ => Room.Lessons.Format(_result, Mathf.RoundToInt(Rat.HungerAmountVar.Value * 100f))
     };
-    // 普通档在绳子越过脚下时预告下一根，和炉口的信号同步。
-    internal static string Hint => Room.Lessons[Pace switch
-    {
-        _ when !WaitingForRope => "exile.again",
-        RopePace.Normal when Game.Cue == RopeKind.Low => "exile.low",
-        RopePace.Normal when Game.Cue == RopeKind.Medium => "exile.medium",
-        RopePace.Normal => "exile.high",
-        _ => "exile.judge"
-    }];
-    internal static string Controls => WaitingForRope
+
+    internal static string Hint => WaitingForRope && Game.Resolved == 0
         ? Room.Lessons.Prompt("exile.move", PracticeHud.JumpKey)
-        : Room.Lessons["exile.difficulty"];
+        : "";
+    internal static string Controls => Room.Lessons[WaitingForRope ? "exile.controls" : "exile.difficulty"];
 
     internal static void Start()
     {

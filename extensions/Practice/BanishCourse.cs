@@ -9,11 +9,10 @@ internal static class BanishCourse
     private const float Drop = .32f, Radius = RopeRound.Radius;
     private const float Half = 1.05f, Rail = 1.21f, Edge = -RopeRound.Step * (RopeRound.Limit - .5f);
     private const float Front = RopeRound.Front + .32f;
-    private const int Iron = 0x302838, Steel = 0x635669, Brass = 0xe39d46, Cream = 0xffe4a8;
+    private const int Iron = 0x302838, Steel = 0x635669, Brass = 0xe39d46, Twine = 0x59d7c8;
     internal static float LavaY => Spawn.y - Drop;
     private static GameObject _root;
-    private static Transform _rope, _shadow, _fringe, _arms;
-    private static readonly Transform[] Cables = new Transform[3], Cues = new Transform[3];
+    private static Transform _rope, _shadow, _cords, _arms;
     private static RopeVisual _art;
     private static readonly GameObject[] Lamps = new GameObject[RopeRound.Limit];
 
@@ -57,32 +56,22 @@ internal static class BanishCourse
         _art?.Clear();
         _art = null;
         _root = null;
-        _rope = _shadow = _fringe = _arms = null;
-        System.Array.Clear(Cables, 0, Cables.Length);
-        System.Array.Clear(Cues, 0, Cues.Length);
+        _rope = _shadow = _cords = _arms = null;
         System.Array.Clear(Lamps, 0, Lamps.Length);
     }
 
     internal static void Draw(RopeRound game)
     {
         var point = Spawn + Vector3.forward * game.RopeZ;
-        _rope.position = point + Vector3.up * (game.Top - Radius);
+        float axis = game.Top - Radius;
+        _rope.position = point + Vector3.up * axis;
         _shadow.position = point + Vector3.up * (.024f - (game.RopeZ < Edge ? Drop : 0));
+        // 同一根绳只调轴高。垂线齐到实际判定下沿，下方的空隙正是能站鼠的净高。
+        _arms.localScale = new Vector3(1, axis, 1);
+        _cords.localScale = new Vector3(1, axis - game.Bottom, 1);
         bool visible = game.RopeZ > RopeRound.Back;
-        bool signal = game.Pace == RopePace.Normal && !game.Fell && game.Resolved < RopeRound.Count;
+        Show(_rope.gameObject, visible);
         Show(_shadow.gameObject, visible);
-        Show(_arms.gameObject, visible);
-        _arms.localScale = new Vector3(1, game.Top - Radius, 1);
-        for (int i = 0; i < Cables.Length; i++)
-        {
-            Show(Cables[i].gameObject, visible && i == (int)game.Kind);
-            Show(Cues[i].gameObject, signal && i == (int)game.Cue);
-        }
-        // 网带以上沿为原点，底沿始终留出站立高度。中绳的垂带一直拖到台面。
-        if (game.Kind == RopeKind.High)
-            Cables[(int)game.Kind].localScale = new Vector3(1, game.Top - RopeRound.HighBottom, 1);
-        else if (game.Kind == RopeKind.Medium)
-            _fringe.localScale = new Vector3(1, game.Top - Radius, 1);
         for (int i = 0; i < Lamps.Length; i++)
             Show(Lamps[i], i >= game.Misses);
 
@@ -104,53 +93,22 @@ internal static class BanishCourse
         }
         _arms = _art.Bake("Rail arms");
         _arms.SetParent(_rope, false);
-        for (int i = 0; i < Cables.Length; i++)
+        _art.Braid(Rail, Twine);
+        _art.Bake("Braid").SetParent(_rope, false);
+        // 正中留出准星，两线净距小于鼠的宽度。
+        for (int i = -6; i < 6; i++)
+            _art.Box(Twine, (i + .5f) * .18f, -.5f, 0, .016f, 1, .016f);
+        _cords = _art.Bake("Cords");
+        _cords.SetParent(_rope, false);
+        for (int s = -1; s <= 1; s += 2)
         {
-            var kind = (RopeKind)i;
-            int tint = kind switch { RopeKind.Low => 0x45ede0, RopeKind.Medium => 0xffb236, _ => 0xff5748 };
-            bool high = kind == RopeKind.High;
-            _art.Braid(Rail, tint, high ? -Radius : 0);
-            if (high)
-            {
-                _art.Braid(Rail, tint, Radius - 1);
-                for (int j = -4; j < 4; j++)
-                    _art.Panel(tint, new Vector3((j + .5f) * .30f, -.5f, 0),
-                        new Vector3(j % 2 == 0 ? .28f : -.28f, .92f, 0), Vector3.right * .042f);
-            }
-            var cable = Cables[i] = _art.Bake("Braid");
-            cable.SetParent(_rope, false);
-            if (high)
-                cable.localPosition = Vector3.up * Radius;
-            if (kind == RopeKind.Medium)
-            {
-                for (int j = -5; j < 5; j++)
-                    _art.Box(tint, (j + .5f) * .215f, -.50f, 0, .038f, .98f, .018f);
-                _fringe = _art.Bake("Tassels");
-                _fringe.SetParent(cable, false);
-            }
-            for (int s = -1; s <= 1; s += 2)
-            {
-                float x = s * Rail;
-                _art.Reel(Iron, x, .22f, .115f);
-                _art.Reel(Brass, x, .155f, .122f);
-                _art.Reel(tint, x, .065f, .126f);
-                _art.Reel(Brass, s * (Rail - .15f), .085f, .064f);
-            }
-            var reel = _art.Bake("Spools");
-            reel.SetParent(cable, false);
-            if (high)
-                reel.localPosition = Vector3.down * Radius;
-            var sign = new Vector3(0, 1.62f, Front - .138f);
-            if (high)
-                _art.Panel(tint, sign, Vector3.up * .12f, Vector3.right * .72f);
-            else
-                for (int n = 0; n <= i; n++)
-                    for (int s = -1; s <= 1; s += 2)
-                        _art.Panel(tint, sign + new Vector3(s * .17f, .11f * (i - 2 * n), 0),
-                            Vector3.up * .093f, new Vector3(.34f, -s * .15f, 0));
-            Cues[i] = _art.Bake("Cue " + kind);
-            Cues[i].position = Spawn;
+            float x = s * Rail;
+            _art.Reel(Iron, x, .22f, .115f);
+            _art.Reel(Brass, x, .155f, .122f);
+            _art.Reel(Twine, x, .065f, .126f);
+            _art.Reel(Brass, s * (Rail - .15f), .085f, .064f);
         }
+        _art.Bake("Spools").SetParent(_rope, false);
         _art.Panel(0x1e1822, Vector3.zero, Vector3.forward * .075f, Vector3.right * (2 * Half));
         _shadow = _art.Bake("Rope shadow");
     }
@@ -215,8 +173,9 @@ internal static class BanishCourse
                 float z = 1.05f + i * 1.12f;
                 _art.Box(Iron, s * 1.50f, .52f, z, .13f, 1.68f, .14f);
                 _art.Box(0xfd7731, x, .49f + i * .145f, Front - .19f, .31f, .065f, .035f);
-                foreach (float y in new[] { .18f, .90f, 1.24f })
-                    _art.Box(Cream, s * 1.50f, y, z, .16f, .026f, .16f);
+                // 每 20 厘米一道，不标记跳跃临界值。浅铜刻度在左上文字背后也不刺眼。
+                for (int tick = 1; tick <= 6; tick++)
+                    _art.Box(0xab8a6c, s * 1.50f, tick * .20f, z, .16f, .022f, .16f);
             }
         }
         _art.Box(Iron, 0, .88f, Front, Rail * 2, 2.16f, .24f);

@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v28");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v29");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.28");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.29");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -106,7 +106,7 @@ public sealed partial class TrioProbe
                 (StyleEnabled(style.Key, cloak) ? "1" : "0"))) &&
             lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 41 &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1") &&
-            lines.Contains("N\t稻草人时长（秒）\t13\t1") &&
+            lines.Contains("N\t机器厨师时长（秒）\t13\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.goals\t随机任务点\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.expanded-goals\t扩展任务池\t1") &&
             (!_maps || (lines.Contains("P\tratlab.rooms\t" + MapsTitle) && lines.Contains("C\t对局类型\t原版餐厅")));
@@ -465,14 +465,14 @@ public sealed partial class TrioProbe
         Dump("gunslinger");
         Picture("gunslinger");
         yield return Back("厨师流派", () => Chefs(false));
-        yield return OpenDetails("守望者", "厨师流派", () => Value("稻草人时长（秒）", "13", true));
+        yield return OpenDetails("守望者", "厨师流派", () => Value("机器厨师时长（秒）", "13", true));
         NavigationOnly(true);
         Require(FindRow(Host ? "Step" : "Value", "报警前等待（秒）") &&
             FindRow(Host ? "Step" : "Value", "折返读条（秒）"), "chef skills scarecrow 13");
         Dump("warden");
         Picture("warden");
         if (EnglishRules)
-            foreach (var wait in CheckLanguageSwitch("warden", () => Page("守望者", "厨师流派") && Value("稻草人时长（秒）", "13", true)))
+            foreach (var wait in CheckLanguageSwitch("warden", () => Page("守望者", "厨师流派") && Value("机器厨师时长（秒）", "13", true)))
                 yield return wait;
         yield return Gate("checked-language");
         yield return Back("厨师流派", () => Chefs(false));

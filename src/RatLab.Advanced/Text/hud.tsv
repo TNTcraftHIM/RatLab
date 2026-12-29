@@ -27,7 +27,7 @@ meter.listen	监听 {0:F1} 秒	Listening {0:F1}s
 meter.follow	再敲一次 {0:F1} 秒	Strike again {0:F1}s
 meter.root	定身倒计时 {0:F1} 秒	Root in {0:F1}s
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
-meter.decoy	稻草人 {0:F1} 秒	Scarecrow {0:F1}s
+meter.decoy	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
 meter.spirit	灵魂出窍	Spirit form
@@ -59,10 +59,10 @@ duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The
 duel.cancelled	决斗取消	Duel cancelled
 hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. Follow them to speed up.
 hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
-hunt.aim	对准脚印分析，每次追猎限一只鼠	Aim at a track to analyze it. One rat per hunt.
-hunt.analyze	对准脚印分析 · 循迹移速 +{0}%	Aim at a track to analyze it · +{0}% trail speed
+hunt.near	靠近脚印，按提示分析	Move near a track and follow the prompt.
+hunt.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
+hunt.once	每次追猎只能分析一只鼠	One rat per hunt
 hunt.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
-hunt.missed	没对准脚印，瞄准后再试	No track in sight. Aim at a print and try again.
 hunt.found	已锁定留印的鼠	Found the rat that made this track!
 hunt.used	本次已分析	Track analyzed for this hunt
 hunt.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
@@ -115,7 +115,7 @@ cloak.enter	渐隐中	Fading out
 cloak.exit	渐显中	Fading in
 cloak.enter-hint	两声铃后隐身，暂时不能抓鼠	Two chimes to vanish. You can't grab yet.
 cloak.exit-hint	三声铃后显形，再按交互键抓鼠	After three chimes, press Use to grab.
-breath.decoy	稻草人放哨中	Scarecrow active
+breath.decoy	机器厨师在场	Robot chef active
 breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
@@ -135,8 +135,8 @@ listen.follow-chef	第二声，准备定身	Second strike!
 listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
 listen.hit	已定身，位置已标出	Rats rooted and marked!
 listen.rooted	你被定住了！	You're rooted!
-sentry.watched	快躲开，稻草人要报警了！  {0:F1} 秒	Hide! Scarecrow alarm in {0:F1}s!
-sentry.alert	稻草人报警了！	Scarecrow alarm!
+sentry.watched	快躲！机器厨师 {0:F1} 秒后报警	Hide! Robot chef alarm in {0:F1}s!
+sentry.alert	机器厨师报警了！	Robot chef alarm!
 blocked.unavailable	暂不可用	Unavailable
 blocked.stunned	眩晕结束后再试	Try again once the stun wears off.
 blocked.swap	恢复自由行动后再换位	Wait until you can move freely to swap.
@@ -171,10 +171,10 @@ chef.empty-hands	空手才能施放	Free your hands to use your ability.
 chef.breath-empty	空手才能屏息	Free your hands to hold your breath.
 chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Standing or using your skill reveals you.
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
-chef.recall	再按一次，折返到稻草人处	Press again to return to the scarecrow.
+chef.recall	空手再按一次，折返到机器厨师身边	Press again empty-handed to return to the robot chef.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 chef.cloak	空手隐身  ·  显形后冷却 8 秒	Vanish empty-handed. 8s cooldown after revealing.
-chef.scarecrow	让稻草人放哨 {0:0.#} 秒，最多报警一次	Post a scarecrow for {0:0.#}s. It can alert you once.
+chef.scarecrow	派机器厨师追鼠 {0:0.#} 秒。它能报警一次，不能抓鼠	Robot chef · {0:0.#}s. Chases rats, alerts once, can't grab.
 chef.listen	敲锅预警 {0:0.#} 秒，再监听 {1:0.#} 秒，听见脚步就标记	Warn for {0:0.#}s, then mark footsteps for {1:0.#}s.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
 mole.mark	已标记 {0}	Marked {0}
@@ -190,7 +190,7 @@ wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
 fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后连按可挣脱	Sprint at no cost for {0}s. Tap repeatedly to break free if caught.
 trickster.ready	在地面放出最多 6 只分身，冲刺加速 {0} 秒	Send out up to 6 decoys on the ground. Sprint faster for {0}s.
-scout.ready	看穿隐身，隔墙看厨师和最近的任务	See the chef even when invisible, plus the nearest objective.
+scout.ready	隔墙看厨师真身和最近的任务，隐身也能看见	See the real chef, even cloaked, and the nearest goal.
 shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
 swap.held	花 {0}% 饱食度换队友到厨师手里	Spend {0}% Fullness to put a teammate in the chef's grip.
 spirit.ready	离体后可借尸  ·  超时死亡	Possess a corpse in spirit form. You die if time runs out.
