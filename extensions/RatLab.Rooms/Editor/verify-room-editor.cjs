@@ -295,11 +295,15 @@ async function exerciseExamples() {
     n.guard.value="-1";
     n.guard.onchange();
     assert.ok(!n.steps.textContent.includes("守门后"));
+    assert.ok(n.arrival.hidden && n.arrivalNote.hidden && !n.arrival.textContent);
     n.edit.click();
     n.exampleTest.click();
     assert.ok(n.steps.textContent.includes("守门后 "+held+" 步"));
-    n.origin.value="1";
-    n.origin.onchange();
+    for (const origin of ["0","1"]) {
+      n.origin.value=origin;
+      n.origin.onchange();
+      assert.ok(n.arrival.hidden && n.arrivalNote.hidden && !n.arrival.textContent);
+    }
     assert.ok(n.steps.textContent.startsWith("水槽 → 服务铃"));
     n.targets.children[1].click();
     assert.equal(n.origin.value,"3");
@@ -345,6 +349,7 @@ async function exerciseView() {
   nodes.targets.children[1].click();
   assert.equal(nodes.guard.value,guard);
   assert.match(nodes.steps.textContent,/守门后 6 步/);
+  assert.match(nodes.arrival.textContent,/最短路.*避开/);
   nodes.edit.click();
   for (const kind of ["封墙","厨门","鼠洞"]) {
     nodes.e0.click();
@@ -401,6 +406,33 @@ async function exerciseView() {
   nodes.redo.click();
   assert.equal(nodes.data.value,exportRoom(edited));
   assert.doesNotMatch(nodes.map.innerHTML,/NaN|undefined/);
+
+  // 175 鼠跑 1.5 格，全程冲刺 5.4 / 1.68 秒。760 跑 4.5 格，耗时 5 + (16.2 - 8.4) / 1.2 秒。
+  for (const [seed,door,times,edits,blocked] of [
+    [175,"B2-C2",/厨师 F3 7\.31 秒.*鼠 A2 3\.21 秒.*鼠先到/,
+      ["D2-D3"],/厨师 F3 不通.*鼠 A2 3\.21 秒/],
+    [760,"C4-D4",/厨师 F3 6\.19 秒.*鼠 A2 11\.50 秒.*厨师先到/,
+      ["A3-A4","A2-B2","A2-B2"],/厨师 F3 6\.19 秒.*鼠 A2 不通.*到不了目标/]
+  ]) {
+    const g = assemble(seed);
+    const clickEdge = name => nodes["e"+g.edges.findIndex(e=>doorName(e)===name)].click();
+    nodes.seed.value = String(seed);
+    nodes.generate.onsubmit({preventDefault(){}});
+    nodes.test.click();
+    clickEdge(door);
+    assert.ok(!nodes.arrival.hidden && !nodes.arrivalNote.hidden);
+    assert.match(nodes.arrival.textContent,times);
+    assert.doesNotMatch(nodes.arrival.textContent,/避开|不通/);
+    nodes.export.click();
+    assert.equal(await saved().blob.text(),exportRoom(g));
+    nodes.edit.click();
+    edits.forEach(clickEdge);
+    nodes.test.click();
+    clickEdge(door);
+    assert.match(nodes.arrival.textContent,blocked);
+    assert.doesNotMatch(nodes.arrival.textContent,/先到|同时到达|NaN|Infinity/);
+    assert.ok(nodes.export.disabled && nodes.tiled.disabled);
+  }
 }
 
 exerciseView().then(exerciseExamples).then(() => {

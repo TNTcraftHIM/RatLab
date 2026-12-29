@@ -108,6 +108,7 @@ header .wrap {padding:14px 0}
 #origin {flex:0 1 auto;padding:6px}
 #guard {flex:auto; padding:6px; font:600 15px var(--mono)}
 #steps {font-size:14px; margin-top:10px}
+#arrival {font-size:14px; margin:4px 0; color:var(--ink); font-weight:650; font-variant-numeric:tabular-nums}
 aside {display:grid; gap:14px}
 aside .sheet {padding:16px 19px}
 .slot {margin-top:11px}
@@ -348,6 +349,8 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
           </div>
         </div>
         <p id="steps" role="status"></p>
+        <p id="arrival" role="status" hidden></p>
+        <p id="arrivalNote" hidden>双方从格心同时起跑，各走最短路。鼠前 5 秒冲刺，之后走路。厨师先到也未必拦得住。</p>
       </div>
       <p id="shortReason" aria-hidden="true"></p>
     </section>
@@ -1003,6 +1006,24 @@ function showPalette() {
   });
 }
 
+function arrivalText({a,b}, before, after) {
+  // 用无人守门时的路径。路径包含起点，走到较近一侧的格心后再走半格。
+  const meters = ({paths}) => {
+    const count = Math.min(paths[a]?.length ?? Infinity, paths[b]?.length ?? Infinity);
+    return (count - 1 + 0.5) * 3.6;
+  };
+  const chef = meters(check.chef) / 3.2;
+  const distance = meters(check.rat);
+  const rat = Math.min(5, distance / 1.68) + Math.max(0, distance - 5 * 1.68) / 1.2;
+  const time = seconds => Number.isFinite(seconds) ? seconds.toFixed(2) + " 秒" : "不通";
+  let text = `到门心估时 · 厨师 F3 ${time(chef)}　鼠 A2 ${time(rat)}`;
+  if (Number.isFinite(chef) && Number.isFinite(rat))
+    text += chef < rat ? "　厨师先到" : rat < chef ? "　鼠先到" : "　同时到达";
+  if (!before) text += "　鼠本来就到不了目标。";
+  else if (after?.length === before.length) text += "　鼠走最短路也能避开这扇门。";
+  return text;
+}
+
 function showRoute() {
   el("origin").value = String(startAt);
   const options = check.trials.map((trial, i) =>
@@ -1013,6 +1034,9 @@ function showRoute() {
   const before = ratRoute(null).paths[goal], after = held ? ratRoute(held).paths[goal] : before;
   el("steps").textContent = `${names[startAt]} → ${names[target]} · 无人守 ${steps(before)}` +
     (held ? `　守门后 ${steps(after)}` : "") + `　厨师送笼 ${steps(check.chef.paths[goal])}`;
+  const arrival = held && startAt === 3 ? arrivalText(held.edge, before, after) : "";
+  el("arrival").textContent = arrival;
+  el("arrival").hidden = el("arrivalNote").hidden = !arrival;
   Array.from(el("targets").children).forEach((b, i) => pressed(b, i === target));
 }
 
