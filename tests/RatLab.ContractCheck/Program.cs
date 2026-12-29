@@ -895,6 +895,11 @@ static void CheckCagePrompt(List<Hook> patches)
     const string display = "System.String InputController::GetActionDisplayString(InteractionKey)";
     Calls(hint.Original, display, 2);
     Calls(hint.Handler, display);
+    var start = RequireHook(patches, "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)",
+        "HarmonyPrefix", "CloakGuard");
+    Calls(start.Handler, "System.Void RatLab.Advanced.CageHint::BeginHold(ChefController)", hasThis: false);
+    var play = hint.Handler.Module.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
+    Calls(play, hint.Handler.DeclaringType.Methods.Single(m => m.Name == "NoSite").FullName, hasThis: false);
 }
 
 static void CheckGoalLock(List<Hook> patches)

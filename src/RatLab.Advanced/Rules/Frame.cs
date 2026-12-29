@@ -80,7 +80,7 @@ internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed
+    Patrol, ExileFailed, NoCageSite
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
@@ -89,6 +89,7 @@ internal enum EffectKind
 // MoleMark 仅发给报点者，Start 是结果截止时间。Yaw=0 是目标及其快照，Yaw=1 是本人未命中。
 // PoisonAlarm 仅发给厨师，Actor 是厨师身体，Start 和坐标记录拿取毒饵的时刻与位置。
 // ExileFailed 只发给放逐者。Actor 是原厨师身体，Start 为失败结算时刻，坐标始终指向原回场点。
+// NoCageSite 只发给搬笼的厨师。Actor 是厨师身体，Start 为房主判定无空位的时刻，不含位置。
 // Patrol 的 Actor 和 Start 沿用放置事件，只同步机器厨师的位置和朝向。RecallStart 带停步姿态和读条截止时间。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast

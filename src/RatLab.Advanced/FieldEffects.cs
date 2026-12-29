@@ -165,6 +165,11 @@ internal sealed class FieldEffects : MonoBehaviour
             NativeHud.ExileFailed(cast);
             return;
         }
+        if (cast.Kind == EffectKind.NoCageSite)
+        {
+            CageHint.NoSite(cast);
+            return;
+        }
         if (cast.Kind is EffectKind.Patrol or EffectKind.Alert)
         {
             if (!_chef || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||

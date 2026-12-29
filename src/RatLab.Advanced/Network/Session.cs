@@ -486,6 +486,7 @@ internal static class Session
                 cast.Yaw is >= 0 and < 360 && ValidPosition(cast)),
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
             cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
+        EffectKind.NoCageSite => ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
         EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.RecallStart or EffectKind.RecallLand or
             EffectKind.RecallBlocked => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= -360 and <= 360,
         _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ChefChoice
@@ -507,7 +508,7 @@ internal static class Session
     {
         if (!Roles || !_host || !ValidCast(cast) ||
             (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or EffectKind.ShepherdJump or
-                EffectKind.PoisonAlarm or EffectKind.ExileFailed))
+                EffectKind.PoisonAlarm or EffectKind.ExileFailed or EffectKind.NoCageSite))
             return;
         // 房主直接驱动机器厨师，姿态只给客机插值。与放置、折返共用有序消息。
         if (cast.Kind != EffectKind.Patrol && (!recipient.HasValue || recipient == _network.LocalClientId))

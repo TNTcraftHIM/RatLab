@@ -297,8 +297,8 @@ internal static partial class Scenarios
                 (int)EffectKind.Tug == 12 && (int)EffectKind.Trap == 13 && (int)EffectKind.Alert == 14 &&
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdJump == 16 && (int)EffectKind.MoleMark == 17 &&
                 (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
-                Enum.GetValues(typeof(EffectKind)).Length == 20,
-                "ExileFailed follows Patrol without changing the 36-byte cast");
+                (int)EffectKind.NoCageSite == 21 && Enum.GetValues(typeof(EffectKind)).Length == 21,
+                "NoCageSite follows ExileFailed without changing the 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -1733,7 +1733,17 @@ internal static partial class Scenarios
             "completing a stale door cannot move the live cage");
         int notices = UiProbe.CageNotices;
         int mapUpdates = MinimapCamera.instance.Updates;
+        int blocked = Bus.Sent.Count;
+        BlockCageSites(door);
+        Require(door.CanBeInteractedBy(Chef) && CageReason() == "cage.no-site" && Last(Chef).MoveWait == 0 &&
+            Effects(blocked, EffectKind.NoCageSite).Length == 0 && UiProbe.Moves == 0 &&
+            UiProbe.CageNotices == notices && MinimapCamera.instance.Updates == mapUpdates,
+            "only the host chef sees the reason, with another hold available and no cooldown or map change");
+        door.IsOpenVar.Value = true;
+        Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.open", "live conditions take priority over a failed move");
+        door.IsOpenVar.Value = false;
         door.StartInteract(Chef);
+        Require(door.CanBeInteractedBy(Chef) && CageReason() == null, "starting the next hold clears the previous failure");
         Tick(404);
         door.Advance(.8f);
         Tick(404.5f);
@@ -1750,6 +1760,27 @@ internal static partial class Scenarios
         Require(UiProbe.CageNotices == notices + 1 && MinimapCamera.instance.Updates == mapUpdates + 1,
             "a periodic frame at the same cage site does not repeat the notice");
         CheckRemoteCageMove();
+    }
+
+    private static void BlockCageSites(CageDoorInteractable door)
+    {
+        var runner = Runner.CharacterController.transform;
+        var fighter = Fighter.CharacterController.transform;
+        var saved = (Runner: runner.position, Fighter: fighter.position);
+        var cage = Game.RatCage;
+        var site = cage.LocationVar.Value;
+        var position = cage.transform.position;
+        door.StartInteract(Chef);
+        if (Chef.IsControlled)
+            Tick(Time.time + .8125f);
+        // Occupancy changes during the hold. Both rats are inside the 1.8 m exclusion radius.
+        runner.position = CageSpawn.Spots[0].transform.position + new Vector3(1.75f);
+        fighter.position = CageSpawn.Spots[1].transform.position + new Vector3(1.75f);
+        door.Advance(.8f);
+        (runner.position, fighter.position) = saved;
+        Require(!door.IsTimingVar.Value && door.FillAmountVar.Value == 0 && !door.IsOpenVar.Value &&
+            cage.LocationVar.Value == site && cage.transform.position == position,
+            "a rejected hold ends without opening the door or moving the cage");
     }
 
     private static void CheckCageBodyPrompt(CageDoorInteractable door)
@@ -1837,6 +1868,13 @@ internal static partial class Scenarios
         Require(!door.IsOpenVar.Value && !door.IsTimingVar.Value && UiProbe.Moves == 1,
             "a replaced chef cannot finish an old cage hold under the same client ID");
         Game.ChefControllers[0] = oldChef;
+        Require(Effects(before, EffectKind.NoCageSite).Length == 0, "invalid holds never report a missing site");
+        BlockCageSites(door);
+        var denial = Effects(before, EffectKind.NoCageSite).Single();
+        Require(denial.Id == Chef.OwnerClientId && denial.Cast.Actor == Chef.NetworkObjectId &&
+            denial.Cast.Start == Net.ServerTime.Time && denial.Cast.X == 0 && denial.Cast.Y == 0 &&
+            denial.Cast.Z == 0 && denial.Cast.Yaw == 0 && UiProbe.Moves == 1,
+            "only the remote chef receives the denial, without a location or a rat identity");
         door.StartInteract(Chef);
         Request(4, 0);
         before = Bus.Sent.Count;
@@ -1882,6 +1920,28 @@ internal static partial class Scenarios
             int moves = UiProbe.Moves;
             Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼（0.8 秒）" && CageReason() == null,
                 "the remote owner gets the same native cage prompt");
+            var clock = NetworkManager.Singleton.ServerTime;
+            clock.Offset = denial.Cast.Start + .5 - Time.time;
+            var wrongBody = (byte[])denial.Bytes.Clone();
+            BitConverter.GetBytes(Chef.NetworkObjectId + 1).CopyTo(wrongBody, 8);
+            messages.Inject(0, wrongBody);
+            Require(CageReason() == null, "a different chef body cannot receive the denial");
+            messages.Inject(0, denial.Bytes);
+            Require(door.CanBeInteractedBy(Chef) && CageReason() == "cage.no-site" && messages.Sent.Count == 0,
+                "the guest can retry immediately without acknowledging the denial");
+            clock.Offset += 1;
+            messages.Inject(0, denial.Bytes);
+            Require(CageReason() == null, "a replay cannot renew the denial at the 1.5 second boundary");
+            // The guest's estimate of server time may trail the next denial slightly.
+            var next = (byte[])denial.Bytes.Clone();
+            BitConverter.GetBytes(clock.Time + .25).CopyTo(next, 16);
+            messages.Inject(0, next);
+            Require(CageReason() == "cage.no-site", "a newer decision can report another blocked attempt");
+            door.StartInteract(Chef);
+            messages.Inject(0, next);
+            Require(CageReason() == null, "repeating that decision during a retry cannot restore the hint");
+            door.StopInteract(Chef);
+            clock.Offset = 0;
             SokLoc.instance.CurrentLanguage = "English";
             Require(door.GetText(Chef) == "Move empty cage (0.8s)" && door.GetText(Runner) == "Open cage",
                 "the existing guest frame uses the local language for the chef prompt and preserves native rat text");

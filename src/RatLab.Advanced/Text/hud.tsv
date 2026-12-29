@@ -165,6 +165,7 @@ cage.occupied	笼里有鼠，只能搬空笼	There are rats inside. Only empty c
 cage.open	等笼门关好再搬	Wait for the cage door to close.
 cage.busy	有人在开笼，暂时不能搬	Someone is opening the cage. Wait to move it.
 cage.closer	再靠近一点才能搬笼	Move closer to the cage.
+cage.no-site	没有空位，松开再试	No open spot. Release and try again.
 listen.heard	听见脚步了！再敲可定身	Footsteps! Strike again to root.
 listen.miss	没找到鼠	No rats found.
 listen.detected	脚步暴露！停下也躲不过第二声	The chef heard you! Stopping won't block the next strike.

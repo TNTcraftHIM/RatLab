@@ -43,9 +43,14 @@ internal static class CloakGuard
 
     // 原版收到读条请求时不重查候选，先套走队友就不能再开始扶起。
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "StartTimedInteractionServerRpc")]
-    private static bool StartTimer(Interactable __instance, NetworkBehaviourReference playerReference) =>
-        Allowed(playerReference) && (__instance is not RatReviveInteractable rescue ||
-            !Puppet.IsShell(rescue.GetComponentInParent<RatController>()));
+    private static bool StartTimer(Interactable __instance, NetworkBehaviourReference playerReference)
+    {
+        if (!Allowed(playerReference))
+            return false;
+        if (__instance is CageDoorInteractable && playerReference.TryGet(out ChefController chef) && chef.IsControlled)
+            CageHint.BeginHold(chef);
+        return __instance is not RatReviveInteractable rescue || !Puppet.IsShell(rescue.GetComponentInParent<RatController>());
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "PerformTapServerRpc")]
     private static bool Tap(NetworkBehaviourReference playerReference) => Allowed(playerReference);

@@ -343,6 +343,11 @@ internal static class FieldEffects
             UiProbe.ExileFailures.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z)));
             return;
         }
+        if (cast.Kind == EffectKind.NoCageSite)
+        {
+            CageHint.NoSite(cast);
+            return;
+        }
         UiProbe.LastActor = cast.Actor;
         if (cast.Kind == EffectKind.Tug)
             Tug.Apply(cast);

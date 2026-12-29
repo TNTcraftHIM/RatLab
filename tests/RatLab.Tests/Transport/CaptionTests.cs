@@ -34,6 +34,15 @@ public sealed class CaptionTests : IDisposable
     }
 
     [Fact]
+    public void CageMoveRetryUsesTheReadersLanguage()
+    {
+        var hud = new TextTable(typeof(CaptionTests), "hud");
+        Assert.Equal("没有空位，松开再试", hud["cage.no-site"]);
+        SokLoc.instance.CurrentLanguage = "English";
+        Assert.Equal("No open spot. Release and try again.", hud["cage.no-site"]);
+    }
+
+    [Fact]
     public void CageHungerCaptionsKeepTheThreeTiersInBothLanguages()
     {
         var hud = new TextTable(typeof(CaptionTests), "hud");

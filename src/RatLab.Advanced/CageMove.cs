@@ -144,7 +144,15 @@ internal static class CageMove
                 !game.AllPlayerControllers.Exists(p => p && p.IsSpawned && p is not GhostController &&
                     Vector3.Distance(p.CharacterController.transform.position, s.transform.position) < 1.8f)).ToArray();
         if (spots.Length == 0)
+        {
+            Session.Emit(new Cast
+            {
+                Kind = EffectKind.NoCageSite,
+                Actor = chef.NetworkObjectId,
+                Start = chef.NetworkManager.ServerTime.Time
+            }, chef.OwnerClientId);
             return false;
+        }
 
         var spot = spots[Random.Range(0, spots.Length)];
         cage.GetComponent<NetworkTransform>().Teleport(spot.transform.position, cage.transform.rotation, cage.transform.localScale);

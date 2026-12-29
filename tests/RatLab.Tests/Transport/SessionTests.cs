@@ -2506,6 +2506,47 @@ public partial class SessionTests : IDisposable
         Assert.Equal(tug, Assert.Single(FieldEffects.Events));
     }
 
+    [Fact]
+    public void NoCageSiteIsPrivateAndCarriesNoLocation()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var notice = new Cast { Kind = EffectKind.NoCageSite, Actor = 0, Start = 54.25 };
+        Cast[] invalid =
+        [
+            notice with { Start = -1 }, notice with { Start = double.NaN }, notice with { Start = double.PositiveInfinity },
+            notice with { X = 1 }, notice with { Y = -.5f }, notice with { Z = 3 }, notice with { Yaw = 1 }
+        ];
+        Session.Emit(notice);
+        Session.Emit(notice, 99);
+        foreach (var cast in invalid)
+            Session.Emit(cast, 7);
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
+        Session.Emit(notice, 0);
+        Assert.Equal(notice, Assert.Single(FieldEffects.Events));
+        FieldEffects.Events.Clear();
+        Session.Emit(notice, 7);
+        Assert.Empty(FieldEffects.Events);
+        var packet = Assert.Single(Bus.Sent);
+        Assert.Equal(7ul, packet.Id);
+        Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
+        Assert.Equal(40, packet.Bytes.Length);
+        Assert.Equal(Encode(epoch, notice), packet.Bytes);
+
+        ReconnectAsClient();
+        Bus.Inject(0, packet.Bytes);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(epoch, Match with { Job = Job.Chef, Actor = notice.Actor }));
+        foreach (var cast in invalid)
+            Bus.Inject(0, Encode(epoch, cast));
+        Bus.Inject(9, packet.Bytes);
+        Bus.Inject(0, Encode(epoch ^ 1, notice));
+        Assert.Empty(FieldEffects.Events);
+        Bus.Inject(0, packet.Bytes);
+        Assert.Equal(notice, Assert.Single(FieldEffects.Events));
+    }
+
     [Theory]
     [InlineData((int)EffectKind.Rat)]
     [InlineData((int)EffectKind.Scarecrow)]
@@ -2539,7 +2580,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)21, Yaw = 0 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = EffectKind.NoCageSite + 1, Yaw = 0 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);
