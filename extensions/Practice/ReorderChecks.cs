@@ -171,7 +171,7 @@ internal static partial class RoomChecks
         Room.Trace($"Reorder layout={layout} cage={game.RatCage.LocationVar.Value} " +
             $"at={game.RatCage.transform.position:F3} required={count} goals={string.Join(",", goals)} " +
             $"rat={rat.CharacterController.bounds.center:F3} chef={chef.CharacterController.bounds.center:F3}");
-        Check("reorder native draw and first two reveals", layout is >= 1 and <= 5 && layout == ReorderLab.Choice &&
+        Check("reorder native draw and first two reveals", layout is >= 1 and <= 6 && layout == ReorderLab.Choice &&
             count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
             goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
             game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
@@ -193,6 +193,8 @@ internal static partial class RoomChecks
         if (!computer || !desk || !shelf || !box || !table || !small)
             yield break;
         ulong computerId = computer.NetworkObjectId, boxId = box.NetworkObjectId;
+        var book = layout == 6 ? Object.FindAnyObjectByType<BookInteractable>() : null;
+        bool opened = false;
         var shell = computer.transform.Find("computer_new").GetComponent<MeshRenderer>();
         var furnishings = desk.GetComponentsInChildren<MeshRenderer>()
             .Concat(shelf.GetComponentsInChildren<MeshRenderer>()).Append(shell).ToArray();
@@ -213,6 +215,8 @@ internal static partial class RoomChecks
             Position(desk.transform, Rear(-6.964f, 1.086f, .668f));
             Position(shelf.transform, Rear(-1.77f, .353f, -20.224f));
             Position(box.transform, Rear(-4.949f, 1.747f, -14.099f));
+            if (layout == 6)
+                NorthFixtures(phase, variant, book, opened);
             if (layout == 5)
             {
                 var supply = GameObject.Find("/ItemSpawn (15)");
@@ -250,6 +254,18 @@ internal static partial class RoomChecks
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
         }
         Fixtures("active", layout);
+        if (layout == 6)
+        {
+            // 同一场先验尚未拉书时的复原，后半场再验打开的书柜。
+            NativeReorder.Reset();
+            NativeReorder.Reset();
+            yield return Delay(.30f);
+            Fixtures("north-closed-home", 0);
+            NativeReorder.Begin(layout);
+            NativeReorder.Place();
+            yield return Delay(.32f);
+            Fixtures("north-closed-rebuild", layout);
+        }
         foreach (var item in new[] { desk.transform, shell.transform, shelf.transform })
             foreach (var mesh in item.GetComponentsInChildren<MeshRenderer>(true))
                 if (item != shell.transform || mesh == shell)
@@ -275,6 +291,8 @@ internal static partial class RoomChecks
         }
         if (layout is 2 or 3 or 4 or 5)
             yield return ReorderWalk("dining-chef", chef, dining, table.transform, lookAt: look);
+        if (layout == 6 && book)
+            yield return ReorderWalk("north-chef", chef, NorthWalk, book.BookCaseTransform);
         yield return ReorderGrab();
         ReorderLab.SwitchSide();
         yield return ReorderView("return-rat", rat);
@@ -286,6 +304,14 @@ internal static partial class RoomChecks
         }
         if (layout is 2 or 3 or 4 or 5)
             yield return ReorderWalk("dining-rat", rat, dining, table.transform, lookAt: look);
+        if (layout == 6 && book)
+        {
+            yield return ReorderWalk("north-rat", rat, NorthWalk, book.BookCaseTransform);
+            yield return NorthOpen(book, rat);
+            opened = true;
+            Fixtures("north-open", layout);
+            yield return ReorderWalk("north-open-rat", rat, NorthWalk, null);
+        }
         if (layout == 2)
         {
             var gap = new[] { P(6.30f, 1.66f), P(7.26f, 1.66f), P(7.26f, -2.4f), P(8.17f, -2.4f) };
@@ -342,6 +368,13 @@ internal static partial class RoomChecks
             Restaurant.Apply(blocked);
             Check("reorder rejects the original east-end bottle on a rotated table",
                 Seating.Site(blocked, 12) == 38 && Restaurant.Layout == 0);
+        }
+        if (NativeReorder.WithNorth)
+        {
+            int full = Seating.Compose(2, 97);
+            Restaurant.Apply(full);
+            Check("north keeps the east-end bottle on the original table",
+                Seating.Site(full, 12) == 38 && Restaurant.Layout == full);
         }
         plan = Seating.Compose(2, 81);
         Restaurant.Apply(plan);
@@ -446,6 +479,9 @@ internal static partial class RoomChecks
             ExplainAnnexStop(id, actor, path[1]);
             yield break;
         }
+        bool northPreview = id is "north-chef" or "north-rat" && Room.HasArg("-ratlab-preview");
+        if (northPreview)
+            yield return NorthPreview(id, actor, 0);
         if (open)
         {
             var door = Object.FindObjectsByType<BigRotatingDoorInteractable>(FindObjectsSortMode.None)
@@ -520,6 +556,8 @@ internal static partial class RoomChecks
                 ExplainAnnexStop(id, actor, target);
                 yield break;
             }
+            if (northPreview && leg is 1 or 4)
+                yield return NorthPreview(id, actor, leg);
             if (leg == path.Length - 1 && focus)
             {
                 if (chef)

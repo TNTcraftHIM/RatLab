@@ -91,6 +91,22 @@ internal static class NativeDoorways
         }
     }
 
+#if RATLAB_PRACTICE
+    // 北廊和西侧扩建互斥。共用同一套静态墙片、地下封边及门套回收记录。
+    internal static GameObject OpenNorth(Transform office, Transform front, Transform door, Transform frame)
+    {
+        Restore();
+        _trim = new GameObject(NativeNorth.RootName);
+        _trim.SetActive(false);
+        OpenWall(office, "Plane.021", "Plane.087");
+        OpenWall(front, "Plane.052", "Plane.163");
+        Entrance(NativeNorth.Office, 0, door, frame);
+        foreach (var (item, _) in Hidden)
+            item.SetActive(false);
+        return _trim;
+    }
+#endif
+
     private static void Hide(Transform item)
     {
         if (!item || !item.GetComponent<Collider>() || !item.GetComponent<MeshRenderer>() ||
@@ -162,9 +178,22 @@ internal static class NativeDoorways
         Copy(donor.Find("Plane.036"));
         Copy(donor.Find("Cube.102"));
         var jamb = Copy(frame);
+        bool shallow = center == Office;
+#if RATLAB_PRACTICE
+        if (center == NativeNorth.Office)
+        {
+            // 北廊的两侧都是新墙面。反面也要补木墙和踢脚线，门套与门槛只放一套。
+            var original = turn;
+            turn *= Quaternion.Euler(0, 180, 0);
+            Copy(donor.Find("Plane.036"));
+            Copy(donor.Find("Cube.102"));
+            turn = original;
+            shallow = true;
+        }
+#endif
         // 办公室的拱洞属于书架底座。门套局部 X 为进深，原来伸出 45.5 cm 会穿进洞口。
         // 收到 20.5 cm，仍包住厚 20 cm 的两侧墙片。门洞净宽和书架本身保持原样。
-        if (center == Office)
+        if (shallow)
             jamb.localScale = Vector3.Scale(jamb.localScale, new Vector3(.45f, 1, 1));
         var sill = jamb.Find("Cube.330");
         if (!sill || !sill.GetComponent<MeshCollider>())

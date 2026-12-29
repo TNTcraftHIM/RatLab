@@ -11,7 +11,10 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    private static readonly string[] HubLayouts = { "reorder-back", "reorder-front", "reorder-both", "reorder-four" };
+    private static readonly string[] HubLayouts =
+    {
+        "reorder-back", "reorder-front", "reorder-both", "reorder-four", "reorder-pantry", "reorder-north"
+    };
 
     private static IEnumerator HubAwaitLoad(string id, int round)
     {
@@ -46,8 +49,15 @@ internal static partial class RoomChecks
             pc && pc.IsSpawned && pc.GetComponentsInChildren<NumpadInteractable>().Length == 10 &&
             Vector3.Distance(desk.transform.position, office) < .02f && Vector3.Distance(table.transform.position, dining) < .02f &&
             Vector3.Distance(pc.transform.position, terminal) < .02f && pipes == (back ? 1 : 0));
-        if (layout == 4 && table)
+        if (layout is 4 or 5 && table)
             ReorderCentralDining($"menu round {Round.Id}", table);
+        Check($"restaurant {layout} has only the requested passage", NativeAnnex.Room == (layout == 5 ? 6 : 0) &&
+            NativeNorth.Active == (layout == 6) && NativeReorder.WithPantry == (layout == 5) &&
+            NativeReorder.WithNorth == (layout == 6) &&
+            Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
+                t.name == "RatLab · Pantry hatch") == (layout == 5 ? 1 : 0));
+        if (layout == 6)
+            NorthFixtures($"menu round {Round.Id}", layout, Object.FindAnyObjectByType<BookInteractable>(), false);
         Check($"restaurant {layout} is isolated with five bodies and no old lesson props",
             Room.Ready && Isolation.LocalProfile && game.CurrentLevel.Id == LevelId.Restaurant &&
             game.InTestModeVar.Value && game.RatCage && game.RatCage.IsSpawned &&

@@ -23,9 +23,10 @@ internal static class NativeReorder
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
-    // 传菜回环仅允许隔离练习命令行直达，不占用线上房号或随机池。
+    // 传菜回环与书柜北廊仅在隔离练习提供，不占用线上房号或随机池。
 #if RATLAB_PRACTICE
-    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 5;
+    internal static bool WithNorth => Layout == 6;
+    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 5 or 6;
 #else
     internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4;
 #endif
@@ -51,6 +52,10 @@ internal static class NativeReorder
             if (WithPantry)
                 NativeAnnex.ReserveSupply();
             SwapSlots.Select(_current);
+#if RATLAB_PRACTICE
+            if (WithNorth)
+                NativeNorth.Select(_current);
+#endif
             if (LongTableMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -75,6 +80,10 @@ internal static class NativeReorder
             return;
         // 原版此时才按主题启用节日组，并把笼子与任务引用绑定到本局。
         SwapSlots.Place();
+#if RATLAB_PRACTICE
+        if (WithNorth)
+            NativeNorth.Build(_current);
+#endif
         Physics.SyncTransforms();
         if (WithPantry)
             NativeAnnex.BuildPassage(ShortcutRoute.Pantry, Draw);
@@ -91,6 +100,14 @@ internal static class NativeReorder
     private static void Draw(NativeFloorPlan plan)
     {
         Transform Root(string name) => _current.Roots.Single(root => root && root.name == name).transform;
+
+#if RATLAB_PRACTICE
+        if (WithNorth)
+        {
+            NativeNorthMap.Draw(plan);
+            return;
+        }
+#endif
 
         if (BackRoomsSwapped)
         {
@@ -166,9 +183,16 @@ internal static class NativeReorder
         finally
         {
             bool back = BackRoomsSwapped;
+#if RATLAB_PRACTICE
+            bool north = WithNorth;
+#endif
             _current = null;
             Layout = 0;
             _placed = false;
+#if RATLAB_PRACTICE
+            if (north)
+                NativeNorth.Reset();
+#endif
             _map?.Clear();
             _map = null;
             if (back)
