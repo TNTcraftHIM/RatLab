@@ -6,16 +6,20 @@ namespace RatLab.Config;
 internal sealed class NativePanel : RatLab.API.IPanelView
 {
     private string _pressed;
+    private bool _disposed;
     public bool Expanded => UiProbe.Expanded;
 
     public void Dispose()
     {
+        _disposed = true;
         UiProbe.Visible = UiProbe.Expanded = UiProbe.LobbyNote = false;
         UiProbe.LobbyNoteClears++;
     }
 
     public void Begin(bool visible, bool expand, bool lobbyNote)
     {
+        if (_disposed)
+            throw new System.ObjectDisposedException(nameof(NativePanel));
         UiProbe.Notes.Clear();
         UiProbe.Buttons.Clear();
         UiProbe.Toggles.Clear();

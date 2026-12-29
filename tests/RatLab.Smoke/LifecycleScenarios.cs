@@ -487,6 +487,35 @@ internal static partial class Scenarios
         CheckLocalReportLimit();
         Invoke(current, "OnDestroy");
         Require(UiProbe.LobbyNoteClears == cleared + 2 && !UiProbe.Visible, "the replacement is released exactly once");
+        CheckCaptureViewChanges();
+    }
+
+    private static void CheckCaptureViewChanges()
+    {
+        // Each provider runs once during host capture, before the frame selects its view.
+        void Capture(object config, string method)
+        {
+            using var page = Panel.RegisterOptions("sample.view", "View", _ => Invoke(config, method));
+            Time.time += 1;
+            Draw();
+        }
+
+        var first = Activator.CreateInstance(_config.GetType());
+        var next = Activator.CreateInstance(_config.GetType());
+        int cleared = UiProbe.LobbyNoteClears, ends = UiProbe.PanelEnds;
+        GameCanvas.instance.SetScreen<GameScreen>();
+        Capture(first, "Awake");
+        Require(UiProbe.LobbyNote && !UiProbe.Visible && UiProbe.PanelEnds == ends,
+            "first registration during capture shows the shortcut without opening settings");
+        PressF8();
+        Require(UiProbe.Expanded && UiProbe.PanelEnds == ends + 1, "the first view handles F8");
+        Capture(next, "Awake");
+        Invoke(first, "OnDestroy");
+        Require(UiProbe.Visible && UiProbe.LobbyNoteClears == cleared + 1 && UiProbe.PanelEnds == ends + 2,
+            "only the replacement draws when capture retires the previous view");
+        Capture(next, "OnDestroy");
+        Require(!UiProbe.Visible && UiProbe.LobbyNoteClears == cleared + 2 && UiProbe.PanelEnds == ends + 2,
+            "unregistering during capture releases the last view once and skips drawing");
     }
 
     private static void CheckLocalReportLimit()

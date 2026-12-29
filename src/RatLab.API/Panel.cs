@@ -210,7 +210,6 @@ public sealed partial class Panel : BaseUnityPlugin
         LobbySync.Poll(game);
         ReadOnly = false;
         var canvas = GameCanvas.instance;
-        var view = _registered;
         Hosting = false;
         Present = 0;
         if (_notice.Text != null && (!ReferenceEquals(game, _notice.Game) || Round.Id != _notice.RoundId ||
@@ -222,7 +221,7 @@ public sealed partial class Panel : BaseUnityPlugin
         {
             _page = default;
             _guest = _expand = false;
-            view?.Begin(false, false, false);
+            _registered?.Begin(false, false, false);
             return;
         }
 
@@ -249,6 +248,8 @@ public sealed partial class Panel : BaseUnityPlugin
             Present = game.NetworkManager.ConnectedClientsIds.Count;
             PublishOptions(versus);
         }
+        // 采集房规时，模组回调可能已经替换或注销了视图。
+        var view = _registered;
         if (view == null)
             return;
 
