@@ -17,7 +17,7 @@ internal sealed class Reservoir
     private readonly float _secondsPerUnit;
     private float _stored;
     private float _startedAt;
-    private float _rechargeAt;
+    private double _rechargeAt;
 
     public bool Active { get; private set; }
 
@@ -44,10 +44,10 @@ internal sealed class Reservoir
     {
         if (Active)
             return Expired(now) ? 0f : _stored - Math.Max(0f, now - _startedAt);
-        return Math.Min(_capacity, _stored + Math.Max(0f, now - _rechargeAt) / _secondsPerUnit);
+        return (float)Math.Min(_capacity, _stored + Math.Max(0d, now - _rechargeAt) / _secondsPerUnit);
     }
 
-    public float Cooldown(float now) => Math.Max(0f, _rechargeAt - now);
+    public float Cooldown(float now) => (float)Math.Max(0d, _rechargeAt - now);
 
     public float Wait(float now)
     {
@@ -55,7 +55,7 @@ internal sealed class Reservoir
         if (Active || _stored >= _minStart)
             return 0f;
         float refill = (_minStart - _stored) * _secondsPerUnit;
-        return Math.Max(0f, _rechargeAt + refill - now);
+        return (float)Math.Max(0d, _rechargeAt + refill - now);
     }
 
     public bool CanStart(float now) => !Active && Wait(now) == 0f;
@@ -78,7 +78,8 @@ internal sealed class Reservoir
         if (!Active)
             return false;
         _stored = Math.Max(0f, Math.Min(Left(now), _stored - _minSpend));
-        _rechargeAt = now + _cooldown;
+        // 单精度相加跨过 64 秒等边界时，收招帧算出的等待可能超过配置值。
+        _rechargeAt = (double)now + _cooldown;
         Active = false;
         return true;
     }

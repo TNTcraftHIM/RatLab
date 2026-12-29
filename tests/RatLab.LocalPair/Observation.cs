@@ -399,9 +399,11 @@ public sealed partial class PairProbe
         Require("no refill countdown while scanning", DelayLeft() == 0);
         _tauntFrame = Time.frameCount + 1;
         yield return Until("guest scan closed", () => !Scanning(), 4);
-        float left = Energy(), first = DelayLeft();
-        Require("reserve permits reuse before refill", left is >= 1.5f and <= 2.5f && (float)Read(State, "Wait") == 0 &&
-            first is > 0 and <= 6);
+        float left = Energy(), wait = (float)Read(State, "Wait"), first = DelayLeft();
+        bool reusable = left is >= 1.5f and <= 2.5f && wait == 0 && first is > 0 and <= 6;
+        if (!reusable)
+            Log($"scan closed reserveUs={Micros(left)} waitUs={Micros(wait)} delayUs={Micros(first)}");
+        Require("reserve permits reuse before refill", reusable);
         yield return Until("next refill countdown frame", () => DelayLeft() < first, 4);
         Require("refill delay decreases without spending reserve", !Scanning() && DelayLeft() > 0 &&
             (float)Read(State, "Wait") == 0 && Energy() == left);

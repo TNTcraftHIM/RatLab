@@ -35,6 +35,26 @@ public class ReservoirTests
     }
 
     [Theory]
+    [InlineData(60.75001f)]
+    [InlineData(60.750004f)]
+    public void ScoutRefillDelayStaysExactAcrossThe64SecondBoundary(float release)
+    {
+        var meter = Reservoir.Scout();
+        Assert.True(meter.Begin(release - .5f));
+        Assert.True(meter.End(release));
+        Assert.Equal(2.5f, meter.Left(release));
+        Assert.Equal(6f, meter.Cooldown(release));
+        Assert.Equal(0f, meter.Wait(release));
+
+        Assert.True(meter.Begin(release));
+        Assert.True(meter.End(release));
+        Assert.Equal(1f, meter.Left(release));
+        Assert.Equal(9f, meter.Wait(release));
+        Assert.Equal(6f - (64f - release), meter.Cooldown(64f));
+        Assert.Equal(9f - (64f - release), meter.Wait(64f));
+    }
+
+    [Theory]
     [InlineData(2f, 1)]
     [InlineData(4f, 2)]
     [InlineData(15f, 10)]
