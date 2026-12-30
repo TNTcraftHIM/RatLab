@@ -6,13 +6,57 @@ const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const {readLog, fraction, decimal} = vm.runInNewContext(source + '\n({readLog, fraction, decimal})', {TextDecoder});
+const {readLog, fraction, decimal, beforeUse} = vm.runInNewContext(
+  source + '\n({readLog, fraction, decimal, beforeUse})', {TextDecoder});
 
 const meta = '[RatLab.Perf] v=0.0.40 host=False map=restaurant role=Scout s=10.00 n/avgMs/maxMs/ge33 ';
 const first = '[Info   :Rat Lab Advanced] ' + meta + 'all=500/20.00/20.00/0 off=50/20.00/20.00/0 ' +
   'edge=50/20.00/20.00/0 scan=100/20.00/20.00/0 scan+edge=100/20.00/20.00/0 ' +
   'after=150/20.00/20.00/0 after+edge=50/20.00/20.00/0';
 const next = meta + 'all=250/40.00/40.00/250 after=250/40.00/40.00/250';
+
+async function verifyBeforeUse() {
+  const pure = (role,key,values) => meta.replace('Scout',role) + 'all=' + values + ' ' + key + '=' + values;
+  const mouse = pure('None','off','1000/10.00/10.00/0');
+  const second = pure('None','off','500/20.00/60.00/2');
+  const off = pure('Scout','off','800/12.50/45.00/1');
+  const edge = pure('Scout','edge','500/20.00/20.00/0');
+  const scan = pure('Scout','scan','500/20.00/90.00/1');
+  const read = (...lines) => readLog(new Blob([lines.join('\n')]));
+  const rows = (a,b) => beforeUse([{label:'A',data:a},{label:'B',data:b}], a.groups.values().next().value);
+  const ordinary = await read(mouse,second);
+  // 不相邻的整段也可计入。混合段中的 off 与 edge 帧只留在原阶段表。
+  const scout = await read(off,first,scan,next,edge,pure('Scout','off','400/25.00/65.00/3'),edge);
+  const group = scout.groups.values().next().value;
+  assert.equal(group.bins.off.n,1250);
+  assert.equal(group.bins.scan.maxMs,90);
+  const [base,dark,lit] = rows(scout,ordinary);
+  assert.equal(base.label,'B');
+  assert.equal(base.bin.avgMs,20000/1500);
+  assert.equal(dark.base,'B');
+  assert.equal(dark.bin.windows,2);
+  assert.equal(dark.bin.n,1200);
+  assert.equal(dark.bin.maxMs,65);
+  assert.equal(dark.bin.ge33,4);
+  assert.equal(dark.delta,20000/1200 - 20000/1500);
+  assert.equal(lit.bin.windows,2);
+  assert.equal(lit.delta,20 - 20000/1500);
+  const combined = await read(mouse,second,off,off,edge);
+  assert.equal(rows(combined)[1].delta,12.5 - 20000/1500);
+  assert.equal(rows(combined)[2].delta,null);
+  assert.equal(rows(await read(mouse),scout)[1].delta,null);
+  assert.equal(rows(ordinary,await read(first,next,scan))[1].bin,undefined);
+  // 每份日志独立计数。即使两份都有普通鼠，也不拼两段凑够门槛。
+  const both = rows(combined,await read(mouse,off,off));
+  assert.equal(both[2].base,'A');
+  assert.equal(both[4].base,'B');
+  assert.equal(both[4].delta,null);
+  for (const other of [off.replace('Scout','Wildcard/Scout'),off.replace('False','True'),
+    off.replace('restaurant','annex'),off.replace('0.0.40','0.0.41')])
+    assert.equal(rows(ordinary,await read(other,other)).length,0);
+  assert.equal(rows(scout,await read(mouse.replace('None','Chef/None'))).length,0);
+  assert.equal(beforeUse([],undefined).length,0);
+}
 
 async function verify() {
   const empty = await readLog(new Blob());
@@ -47,6 +91,8 @@ async function verify() {
   assert.equal([...b.groups.values()][0].bins.off, undefined);
   assert.equal([...b.groups.values()][0].bins.after.n, 250);
   assert.equal(after.n, 400);
+  await verifyBeforeUse();
   console.log('合成样本复算通过。收起后未亮边共 400 帧，均值 32.50 ms，最慢 40.00 ms，≥33 ms 共 250 帧，占 62.50%。');
+  console.log('开启前整段对照通过。已核对混合段、亮边、峰值、补采门槛和日志分组。');
 }
 verify().catch(error => { console.error(error); process.exitCode = 1; });

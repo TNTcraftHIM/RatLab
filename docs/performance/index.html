@@ -58,6 +58,8 @@
   td.empty { color:var(--muted); text-align:center; font-size:13px; font-weight:400 }
   details { margin-top:20px; padding:0 20px }
   summary { cursor:pointer; font-size:16px; font-weight:700; padding:15px 0 }
+  #before > div { overflow-x:auto; margin:10px 0 }
+  #before p:last-child { margin-bottom:15px }
   ol { margin:0 0 16px; padding-left:1.65em; color:var(--muted) }
   li+li { margin-top:9px }
   #results p+p { margin-top:6px }
@@ -116,13 +118,25 @@
     <p id="guide"></p>
     <p class="hint">均值按各段帧数加权，日志已四舍五入。最慢取最大值。≥33 ms 占比按该行帧数计算。总计已包含所有阶段。</p>
     <p class="hint">相同字段的多局会合并。地图按每段结束时的类别记录，不单列隔断，两种挑战合记。请另核对设备、实际房型、人数、路线、画质和限帧。</p>
+    <details id="before" class="a" hidden open>
+      <summary>开启侦察前 · 普通鼠与侦察员</summary>
+      <p>只取整段状态不变的采样，按版本、主客机和地图类别匹配。各自至少两段才显示均值差，正值表示侦察员帧间隔更长。优先用同一份日志里的普通鼠作对照。</p>
+      <div>
+        <table aria-label="开启侦察前的整段对照">
+          <thead><tr><th>日志与身份</th><th>段数</th><th>帧数</th><th>均值 ms</th><th>最慢 ms</th><th>≥33 ms 帧数</th><th>较普通鼠 ms</th></tr></thead>
+          <tbody id="beforeRows"></tbody>
+        </table>
+      </div>
+      <p class="hint">段数不代表局数或连续时长。普通鼠不记厨师朝向，未收到职业信息也可能记作普通鼠。请核对房间、身份和朝向。切换到侦察员组可看主动阶段的最慢帧，日志无法定位首次按键那一帧。</p>
+    </details>
   </section>
   <details id="how" open>
     <summary>如何实机记录和复测</summary>
     <ol>
       <li>在 Steam 的 Rat Game 启动选项里追加 <code>-ratlab-perf</code>，再启动联机版。<b>采样默认关闭，单人练习不记录。</b></li>
       <li>进局等画面稳定后，<b>保持游戏在前台至少 10 秒</b>。约每 10 秒写一段。切出窗口、换职业或离场会丢弃未满一段的样本，重新计时。</li>
-      <li>先用普通鼠跑一趟，再换侦察员走同一路线。先别开技能，让厨师看向你再背过身，观察警觉亮边。然后开启侦察并收起，继续多留几段。记录会区分首次开启前和收起后，直到采样重置。</li>
+      <li>同一台机器上先用普通鼠跑一趟，再换侦察员走同一路线。先别开侦察，固定厨师朝向，每种身份留足两段完整采样。厨师背向和看向你时分两次测，分别保存日志。</li>
+      <li>再试开启侦察和收起，另记首次按键时刻。采样重置前会区分开启前和收起后。别混入练习或自动化验收的耗时。</li>
       <li><b>重启前先保留日志</b>，优先用游戏目录里的 <code>BepInEx/LogOutput.log</code>。同一次运行的两种日志可能重复。这里只读独立的采样行及 Rat Lab Advanced 的 Info 采样行。复测结束后移除启动参数。</li>
     </ol>
   </details>
@@ -192,21 +206,30 @@ function parseWindow(body) {
 async function readLog(blob, progress = () => {}) {
   const groups = new Map();
   let invalid = 0, windows = 0;
+  function add(bins,name,b) {
+    const sum = bins[name] ??= {n:0,weighted:0,maxMs:0,ge33:0};
+    sum.n += b.n;
+    sum.weighted += Math.round(b.avgMs * 100) * b.n;
+    sum.maxMs = Math.max(sum.maxMs,b.maxMs);
+    sum.ge33 += b.ge33;
+    return sum;
+  }
   function accept(line) {
     const start = prefix.exec(line);
     if (!start) return;
     const row = line.length <= 1024 && parseWindow(line.slice(start[0].length).trimEnd());
     if (!row) { invalid++; return; }
     const {v,host,map,role} = row, key = [v,host,map,role].join('|');
-    if (!groups.has(key)) groups.set(key, {v,host,map,role,windows:0,seconds:0,bins:{}});
+    if (!groups.has(key)) groups.set(key, {v,host,map,role,windows:0,seconds:0,bins:{},pure:{}});
     const group = groups.get(key);
     windows++; group.windows++; group.seconds += row.seconds;
     for (const [name,b] of Object.entries(row.bins)) {
-      const sum = group.bins[name] ??= {n:0,weighted:0,maxMs:0,ge33:0};
-      sum.n += b.n;
-      sum.weighted += Math.round(b.avgMs * 100) * b.n;
-      sum.maxMs = Math.max(sum.maxMs,b.maxMs);
-      sum.ge33 += b.ge33;
+      add(group.bins,name,b);
+      if ((role === 'None' || role === 'Scout') && (name === 'off' || name === 'edge') &&
+          b.n === row.bins.all.n) {
+        const sum = add(group.pure,name,b);
+        sum.windows = (sum.windows ?? 0) + 1;
+      }
     }
   }
   // 只保留当前块及一行的有限开头，超长普通行不能把后面的内容伪装成独立日志。
@@ -223,10 +246,36 @@ async function readLog(blob, progress = () => {}) {
   }
   if (tail) accept(tail);
   for (const group of groups.values()) {
-    for (const [key,{n,weighted,maxMs,ge33}] of Object.entries(group.bins))
-      group.bins[key] = {n,avgMs:weighted/(100*n),maxMs,ge33};
+    for (const bins of [group.bins,group.pure])
+      for (const [key,{weighted,...bin}] of Object.entries(bins))
+        bins[key] = {...bin,avgMs:weighted/(100*bin.n)};
   }
   return {groups,invalid,windows};
+}
+
+function beforeUse(slots,current) {
+  if (current?.role !== 'None' && current?.role !== 'Scout') return [];
+  const {v,host,map} = current;
+  function sources(role) {
+    const key = [v,host,map,role].join('|');
+    return slots.flatMap(({label,data}) => {
+      const group = data?.groups.get(key);
+      return group ? [{label,pure:group.pure}] : [];
+    });
+  }
+  const mice = sources('None'), scouts = sources('Scout');
+  if (!mice.length || !scouts.length) return [];
+  const rows = mice.map(({label,pure}) => ({label,title:'普通鼠',bin:pure.off}));
+  for (const {label,pure} of scouts) {
+    const mouse = mice.find(m => m.label === label) ?? mice[0];
+    const base = mouse.pure.off;
+    for (const key of ['off','edge']) {
+      const bin = pure[key];
+      const delta = base?.windows >= 2 && bin?.windows >= 2 ? bin.avgMs - base.avgMs : null;
+      rows.push({label,title:key === 'off' ? '侦察员 · 未亮边' : '侦察员 · 亮边',bin,base:mouse.label,delta});
+    }
+  }
+  return rows;
 }
 
 const decimal = new Intl.NumberFormat('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -273,6 +322,23 @@ if (typeof document !== 'undefined') {
     box.append(heading,table);
     return box;
   }
+  const signed = new Intl.NumberFormat('zh-CN', {minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:'exceptZero'});
+  function showBefore(current) {
+    const body = $('beforeRows'), rows = beforeUse(slots,current);
+    body.replaceChildren();
+    $('before').hidden = !rows.length;
+    for (const {label,title,bin,base,delta} of rows) {
+      const row = body.insertRow(), heading = el('th',label + ' · ' + title);
+      heading.scope = 'row';
+      row.append(heading);
+      let diff = '待补采';
+      if (!base && bin?.windows >= 2) diff = '基准';
+      if (typeof delta === 'number') diff = base + ' ' + signed.format(delta);
+      const values = bin ? [bin.windows,bin.n.toLocaleString('zh-CN'),decimal.format(bin.avgMs),
+        decimal.format(bin.maxMs),bin.ge33.toLocaleString('zh-CN')] : [0,'—','—','—','—'];
+      for (const value of [...values,diff]) row.insertCell().textContent = value;
+    }
+  }
   function display() {
     const tables = $('tables'), key = condition.value;
     tables.replaceChildren();
@@ -284,6 +350,7 @@ if (typeof document !== 'undefined') {
         tables.append(tableFor(slot,group));
       }
     }
+    showBefore(current);
     if (!current) return;
     $('guide').textContent = scout(current.role)
       ? '每个阶段先列警觉未亮，再列亮边。先比较同阶段的两行，再固定亮边状态，对照开启前、主动和收起后。结合均值与慢帧占比，多测几段再判断是否持续。'
@@ -293,7 +360,7 @@ if (typeof document !== 'undefined') {
     const mismatch = both && tables.children.length < 2;
     $('notice').className = mismatch ? 'warn' : '';
     $('notice').textContent = mismatch
-      ? '另一份日志没有相同的职业、主客机、地图类别和版本。这里只显示所选组。'
+      ? '另一份日志没有相同的职业、主客机、地图类别和版本。下方阶段表只显示所选组。'
       : '按职业、主客机、地图类别和版本分组。' + (condition.length > 1 ? '可切换查看其他组。' : '');
   }
   condition.onchange = display;
