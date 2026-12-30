@@ -1739,29 +1739,31 @@ internal static partial class Scenarios
         var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
         const string duration = nameof(Tuning.SixDecoyTenths);
         const string sprint = nameof(Tuning.SixDecoyBoostSeconds);
-        void Check(int oldDuration, int oldBoost, int expectedDuration, int expectedBoost, bool saved = false)
+        void Check(int? savedDuration, int? savedBoost)
         {
-            var config = new ConfigFile();
-            config.Saved[("Skills", "DecoyTenths")] = oldDuration;
-            config.Saved[("Skills", "Boost")] = oldBoost;
+            var config = new ConfigFile { SaveOnConfigSet = false };
+            config.Saved[("Skills", "DecoyTenths")] = 25;
+            config.Saved[("Skills", "Boost")] = 4;
             config.Saved[("Skills", "TricksterCd")] = 33;
-            if (saved)
-            {
-                config.Saved[("Skills", duration)] = expectedDuration;
-                config.Saved[("Skills", sprint)] = expectedBoost;
-            }
+            if (savedDuration is int durationTenths)
+                config.Saved[("Skills", duration)] = durationTenths;
+            if (savedBoost is int seconds)
+                config.Saved[("Skills", sprint)] = seconds;
+
             Activator.CreateInstance(type, config);
+            config.Save();
             ConfigEntry<int> Entry(string key) => (ConfigEntry<int>)config.Items[("Skills", key)];
-            Require(Entry(duration).Value == expectedDuration && Entry(sprint).Value == expectedBoost &&
+            Require(Entry(duration).Value == (savedDuration ?? 30) && Entry(sprint).Value == (savedBoost ?? 3) &&
                 Entry(duration).DefaultValue == 30 && Entry(sprint).DefaultValue == 3 && Entry("TricksterCd").Value == 33 &&
-                !config.Items.ContainsKey(("Skills", "DecoyTenths")) && !config.Items.ContainsKey(("Skills", "Boost")),
-                $"the two timers import independently from {oldDuration}/{oldBoost}, with saved six-rat settings taking priority");
+                !config.Items.ContainsKey(("Skills", "DecoyTenths")) && !config.Items.ContainsKey(("Skills", "Boost")) &&
+                config.Saved[("Skills", "DecoyTenths")] is 25 && config.Saved[("Skills", "Boost")] is 4,
+                $"current timers {savedDuration}/{savedBoost} load independently and leave obsolete entries untouched");
         }
-        Check(22, 2, 30, 3);
-        Check(25, 2, 25, 3);
-        Check(22, 4, 30, 4);
-        Check(25, 4, 25, 4);
-        Check(25, 4, 22, 2, saved: true);
+        Check(null, null);
+        Check(17, null);
+        Check(null, 5);
+        Check(22, 2);
+        Check(100, 10);
     }
 
     private static void CheckSkillSettings()

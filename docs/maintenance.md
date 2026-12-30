@@ -13,6 +13,18 @@
 | BepInEx 5.4.23.5 Windows x64 | 加载器与 HarmonyX。准备脚本固定原始压缩包的 SHA-256 |
 | UnityDoorstop 4.5.0 的原始源码 ZIP | v40 起随朋友局完整包提供。随附的[六份上游声明](../notices/sources.json)和归档都按 SHA-256 核对。源码不参与模组编译 |
 
+### 日常改动只查源码
+
+只查文档、链接和代码边界时用第一行。需要核对 C# 类型和跨项目调用时用第二行或第三行。先准备好本机游戏程序集与 `.deps`，从 PowerShell 7.4 或更高版本进入仓库根目录。
+
+~~~powershell
+python -B eng/check.py
+./eng/check-managed.ps1
+./eng/check-managed.ps1 -Project src/RatLab.Advanced/RatLab.Advanced.csproj
+~~~
+
+[源码检查](../eng/check-managed.ps1)只向 MSBuild 查询求值后的文件、引用和条件符号。它用 Roslyn 在内存中检查引用关系，默认覆盖六个正式插件和独立练习。不执行构建目标，不生成 DLL、归档或游戏副本。指定项目时连同它依赖的项目一起检查。这个入口需要 .NET SDK 的 .NET Standard 2.1 引用包。它不运行分析器、织入补丁或测试游戏行为。更新框架、语言版本和版本生成目标后，须重新核对该入口。
+
 ### 只核对现有完整包
 
 保留原件。只查文件时无需编译、解压、启动游戏或重新打包。在仓库根目录用 PowerShell 7 读取[项目版本](../Directory.Build.props)，按[探针共用的包名函数](../tests/RatLab.LocalPair/Release.ps1)定位本次 ZIP。若归档在别处，只改目录。手头只有原包时，可直接将 `$package` 设为其实际路径，运行最后两行。
@@ -344,7 +356,7 @@ $cards = "${trio}-cards"
 
 技能数值请先对照房主开局锁定的[同步参数](../src/RatLab.Advanced/Rules/Tuning.cs)。下表使用默认值。`BepInEx/config/ratlab.advanced.cfg` 的 `[Skills]` 采用整数，`Tenths` 后缀表示 0.1 个单位。傀儡师的 `PuppetCost=5` 和 `PuppetDrainTenths=10` 分别表示起手扣 5 个百分点和每秒另扣 1 个百分点。`PuppetCd=20` 表示成功伪装后个人冷却 20 秒，可调 5～120 秒。任务锁定另在 `[Match]` 中设置，`GoalLock` 默认关，`GoalLockSeconds` 为 1～60 秒，默认 30 秒。升级保留旧值，可在“职业与任务 → 任务异化”页开启任务锁定，再调到 30 秒。
 
-**升级后先看已有配置。** 欺诈师在 `[Skills]` 下用 `SixDecoyTenths=30` 和 `SixDecoyBoostSeconds=3`，分别表示假身与冲刺加速各持续 3 秒。首次绑定时按项核对旧键。旧默认 `DecoyTenths=22` 和 `Boost=2` 各自改用新默认，其他手调值在原范围内保留。已有新键以新键为准。升级后在「老鼠职业 → 欺诈师」改值、重启，再恢复本页默认，确认初值、保存和重置都正确。
+**欺诈师的两项时长。** v55 这次开发修订沿用 v54 的 `[Skills] SixDecoyTenths` 和 `SixDecoyBoostSeconds`，前者以 0.1 秒为单位，后者以秒为单位。已有值逐项保留，缺项分别用 30 和 3，都是 3 秒。更早的 `DecoyTenths` 和 `Boost` 不再读取。只用过这两个旧键的房主，若想沿用手调时长，可在「职业与任务 → 老鼠职业 → 欺诈师」重新设置。
 
 旧档中的追猎时长和每只加耗可能仍为 8 秒、10%。要只采用这两项新默认值，把 `HuntSeconds` 调到 20，`HuntPressure` 调到 15。“应用本版平衡（12 项）”保留这两项。在“厨师流派 → 追猎者”恢复本页默认会重置追猎时长、循迹加速、每只笼鼠加耗、报点间隔与标记时长。
 

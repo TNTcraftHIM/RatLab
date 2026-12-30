@@ -19,7 +19,7 @@ internal sealed class SkillOptions
         private readonly Action<byte> _set;
 
         internal Slider(ConfigFile config, string key, string title, byte initial, SkillRange range,
-            int scale, Action<byte> set = null, string lead = null, int? preset = null)
+            int scale, Action<byte> set = null, string lead = null)
         {
             _title = title;
             _lead = lead;
@@ -29,8 +29,6 @@ internal sealed class SkillOptions
             _set = set;
             _entry = config.Bind(set == null ? "Match" : "Skills", key, (int)initial, new ConfigDescription(
                 scale == 10 ? Text.Format("skill.tenths", Text[title]) : Text[title], new AcceptableValueRange<int>(range.Min, range.Max)));
-            if (preset is int saved && saved != _entry.Value)
-                _entry.Value = saved;
         }
 
         internal bool Changed => _entry.Value != _initial;
@@ -65,14 +63,10 @@ internal sealed class SkillOptions
 
     internal SkillOptions(ConfigFile config)
     {
-        // 只读旧预设，不给新配置写入旧键。先绑定本版默认，再带过手调值，避免配置注释把手调值写成默认。
-        var previous = new ConfigFile(config.ConfigFilePath, false) { SaveOnConfigSet = false };
         Slider Bind(string key, string title, byte initial, SkillRange range, Action<byte> set, int scale = 1,
-            bool rebalanced = false, string lead = null, int? preset = null)
+            bool rebalanced = false, string lead = null)
         {
-            if (preset.HasValue)
-                preset = previous.Bind("Skills", key, preset.Value, "").Value;
-            var setting = new Slider(config, key, title, initial, range, scale, set, lead, preset);
+            var setting = new Slider(config, key, title, initial, range, scale, set, lead);
             _synced.Add(setting);
             if (rebalanced)
                 _rebalanced.Add(setting);
@@ -82,17 +76,15 @@ internal sealed class SkillOptions
         Cards = new TarotOptions(config);
         Watch = new Slider(config, nameof(Plugin.WatchTenths), "chef.watch", Sentry.DefaultWatchTenths, new SkillRange(2, 20), 10);
 
-        int decoy = previous.Bind("Skills", "DecoyTenths", 22, "").Value;
-        int boost = previous.Bind("Skills", "Boost", 2, "").Value;
         _rats[Job.Trickster] = new[]
         {
             Bind(nameof(Tuning.TricksterCd), "skill.decoy-cd",
                 _values.TricksterCd, SkillRanges.TricksterCd, n => _values.TricksterCd = n),
             Bind(nameof(Tuning.SixDecoyTenths), "skill.decoy",
-                _values.SixDecoyTenths, SkillRanges.SixDecoyTenths, n => _values.SixDecoyTenths = n, 10, preset: decoy == 22 ? null : decoy),
+                _values.SixDecoyTenths, SkillRanges.SixDecoyTenths, n => _values.SixDecoyTenths = n, 10),
             Bind(nameof(Tuning.SixDecoyBoostSeconds), "skill.boost",
                 _values.SixDecoyBoostSeconds, SkillRanges.SixDecoyBoostSeconds, n => _values.SixDecoyBoostSeconds = n,
-                lead: "job.trickster.boost", preset: boost == 2 ? null : boost),
+                lead: "job.trickster.boost"),
             Bind(nameof(Tuning.Acceleration), "skill.acceleration",
                 _values.Acceleration, SkillRanges.Acceleration, n => _values.Acceleration = n)
         };
