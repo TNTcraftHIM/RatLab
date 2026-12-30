@@ -8,7 +8,7 @@
 
 | 要区分什么 | 中文用例 | English |
 | --- | --- | --- |
-| 流派和放置物 | 守望者放置稻草人 | The Warden places a scarecrow. |
+| 流派和放置物 | 守望者派出机器厨师 | The Warden sends out a robot chef. |
 | 被动效果和显示值 | 幽影鼠 · 可见度 10% | Wisp · Visibility 10% |
 | 被抱时的动作和累计进度 | 挣扎 · 挣脱 3/10 | Struggle · Escape 3/10 |
 | 动作和进度 | 搬空笼 → 正在搬笼 | Move empty cage → Moving cage |
