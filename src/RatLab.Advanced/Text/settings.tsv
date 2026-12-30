@@ -73,7 +73,7 @@ chef.breath	空手趴下 {0:0.#} 秒后隐藏心跳。	Go prone with empty hands
 chef.cage	空手对准关好的空笼，长按交互键。	With hands free, aim at a closed empty cage and hold Use.
 chef.cage-hunger	厨师每次送你进笼，饱食度自然消耗依次为 2、4、6 倍，第三次封顶。出笼恢复原速，空腹宽限不变。	When the chef cages you, Fullness drains at 2x, 4x, then 6x max. Normal outside. Same grace period at zero.
 chef.watch	报警前等待（秒）	Time to alert (s)
-map.sites	当前有 {0} 套摆位。	{0} layouts available.
+map.sites	{0} 套基础摆位。	{0} base combinations.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
 map.tables	开启随机任务点后，服务铃、电话和戒指按桌面组合换位。电脑固定。	Shuffle moves the bell, phone and ring as a set. The computer stays put.
 map.walls	警报器和接线盒	Alarm and cable box

@@ -8,7 +8,7 @@ $version = Get-RatLabVersion
 $catalog = Import-LobbyLabels
 $byTitle = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
 foreach ($key in $catalog.Keys) { $byTitle[$catalog[$key][0]] = $key }
-foreach ($tag in 'room.connected,2','rats.draw,1,0','map.sites,384','map.goals,1','map.goals,2','map.goals,3','chef.exile,30','chef.exile-return,20',
+foreach ($tag in 'room.connected,2','rats.draw,1,0','map.goals,1','map.goals,2','map.goals,3','chef.exile,30','chef.exile-return,20',
     'chef.cloak,8,1.5,1.5','chef.cloak-move,1,50','chef.listen,2.5','chef.listen-follow,6',
     'chef.shepherd,3','chef.mole-food,10',
     'pool.toilets-note,4','job.wisp,10,1.5','map.traps,12','chef.gunslinger,10,3,3') {
@@ -105,6 +105,7 @@ function Get-FixturePool([string]$Stage, [int]$Ovens = 1, [int]$Toilets = 1, [in
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
     $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
+    $sitesTag = if ($Fault -eq 'wrongPlans') { 'map.sites,321' } else { 'map.sites,384' }
     $full = "ratlab.advanced=$version|ratlab.api=$version|ratlab.config=$version|ratlab.qol=$version"
     $maps = $Mode -ceq 'maps'
     if ($maps) { $full = $full.Replace('ratlab.qol=', "ratlab.maploader=$version|ratlab.qol=") + "|ratlab.rooms=$version" }
@@ -268,7 +269,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK guest language switched without editing host or guest values cooldowns',
                 "view=pool-zh active=[Note=$(Get-LobbyLabel 'pool.draw') | Value=扩展任务优先/关闭 | Note=$(Get-LobbyLabel 'pool.priority-note') | Value=两台微波炉同时运转/开启 | Note=$(Get-LobbyLabel 'pool.ovens-note') | Value=堵住男女厕马桶/开启 | Note=$(Get-LobbyLabel 'pool.toilets-note,4') | Value=偷走戒指和预订牌/开启 | Note=$(Get-LobbyLabel 'pool.heist-note') | Note=$(Get-LobbyLabel 'map.goals,3')]",
                 'OK guest language switched without editing host or guest values pool',
-                'view=sites active=[Note=384 layouts available.]'
+                "view=sites active=[Note=$(Get-LobbyLabel 'map.sites,384' $english)]"
             $rows += Get-FixturePool pool-en
             if ($maps) {
                 $rows += 'view=choice-combined-2 active=[ChoiceValue=Match type/Remix challenge | Note=Challenges use two fixed tasks and no roles.]'
@@ -401,7 +402,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'staleSolo' -and $stage -eq 'choice-tasks-only-2') { $taskHomeNote = 'D\t只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。' }
             if ($Fault -eq 'staleOff' -and $stage -eq 'choice-neither-15') { $taskIntro += "\n$off" }
             if ($Fault -eq 'liveRoles' -and $stage -eq 'choice-combined-3') { $preview = 'D\t按当前人数，抽到职业 1 只，普通鼠 0 只。' }
-            $scope = if ($tasks -and $shuffle) { 'D\t当前有 384 套摆位。' }
+            $scope = if ($tasks -and $shuffle) { "D\t$(Get-LobbyLabel $sitesTag)\t@$sitesTag" }
                 elseif ($tasks -and $Fault -ne 'missingOriginalSites') { 'D\t任务保持原位。重新开启随机任务点后沿用预设。' }
             $summary = if ($tasks -and $pool) { "D\t已选 $($ovens + $toilets + $heist)/3 项。抽中时替换原版任务，总数不变。" }
                 elseif ($tasks -and $Fault -ne 'missingDisabledPool') { 'D\t扩展任务池已关。下局沿用原版任务，保留你的选择。' }
@@ -541,7 +542,6 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'staleDrawing' -and $stage -eq 'choice-neither-33') { $rules = $rules.Replace('折返廊','房主自带图') }
             if ($Fault -eq 'wrongDrawing') { $rules = $rules.Replace('双闸回廊','折返廊') }
             if ($Fault -eq 'noDrawing') { $rules = $rules.Replace([regex]::Unescape('C\t拼房地图\t随机生成\n'),'') }
-            if ($Fault -eq 'wrongPlans') { $rules = $rules.Replace('384 套摆位','321 套摆位') }
             if ($Fault -eq 'oldPool') { $rules = $rules.Replace('两台微波炉同时运转','过期任务标题') }
             if ($Fault -eq 'wrongParent') { $rules = $rules.Replace('page.chefs/style.cloak','page.rats/style.cloak') }
             if ($Fault -eq 'exileOn') { $rules = $rules.Replace("放逐者`t0","放逐者`t1") }
@@ -735,6 +735,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     try { & $checker -Destination $dir -Token $token -PluginVersion $version }
     catch {
         if (!$Fault) { throw }
+        if ($Fault -eq 'wrongPlans' -and !$_.Exception.Message.StartsWith('Wrong layout count host-before')) { throw }
         if ($Fault -eq 'noNoteData' -and !$_.Exception.Message.StartsWith('Host label mismatch host-before ')) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"
         return

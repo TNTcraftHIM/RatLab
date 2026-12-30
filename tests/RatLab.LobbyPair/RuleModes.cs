@@ -89,9 +89,11 @@ public sealed partial class TrioProbe
     {
         // The host enabled every group. Compare the visible count to this build's complete table.
         // The missing-plugin guest can only inspect the received note.
-        var text = SnapshotRows.First(s => s.StartsWith("D\t当前有 ", StringComparison.Ordinal) &&
-            s.EndsWith(" 套摆位。", StringComparison.Ordinal)).Substring(2);
-        if (!int.TryParse(text.Split(' ')[1], out int count) || count <= 0 || !ReadableNote(text))
+        const string tag = "@map.sites,";
+        var note = Snapshot.Split('\n').Select(line => line.Split('\t')).FirstOrDefault(fields =>
+            fields.Length == 3 && fields[0] == "D" && fields[2].StartsWith(tag, StringComparison.Ordinal));
+        if (note == null || !int.TryParse(note[2].Substring(tag.Length), out int count) ||
+            count <= 0 || !NoteFromCatalog("map.sites", count))
             return 0;
         if (Host)
         {

@@ -371,7 +371,7 @@ foreach ($role in 'host','one') {
     $planLine = Get-LobbyRecord ' shuffle plans='
     if ($planLine -cnotmatch ' shuffle plans=(?<count>[1-9]\d*)$') { throw "Invalid plan count $role" }
     $planCount = $Matches.count
-    if ($english) { Assert-LobbyView sites @("Note=$planCount layouts available.") }
+    if ($english) { Assert-LobbyView sites @("Note=$(Get-LobbyLabel "map.sites,$planCount" $english)") }
     $null = Get-LobbyRecord ' OK three tasks selected and priority off$'
     if (@($lines -cmatch ' snapshot=').Count -ne $stages.Count) { throw "Unexpected snapshot count $role" }
     foreach ($stage in $stages) {
@@ -589,7 +589,7 @@ foreach ($role in 'host','one') {
                 $solo += $parent
             } elseif ($row -ceq "D`t$taskHome") {
                 $taskSummary += $parent
-            } elseif ($row -cmatch '^D\t当前有 (\d+) 套摆位。$') {
+            } elseif ($tagged[$index] -cmatch '^D\t[^\t]*\t@map\.sites,([^\r]+)\r?$') {
                 if ($Matches[1] -cne $planCount) { throw "Wrong layout count $role-$stage" }
                 $scope += $parent
             } elseif ($row -cmatch '^D\t任务保持原位。重新开启随机任务点后沿用预设。$') {

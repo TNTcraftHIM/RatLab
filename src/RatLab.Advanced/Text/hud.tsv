@@ -142,7 +142,7 @@ shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it 
 action.recruit	策反并放走	Recruit & free
 shepherd.ally	还要有别的鼠能在笼外自由行动	Another rat must be free outside the cage.
 cloak.hidden	隐身中	Invisible
-cloak.faster	隐身移速 +{0}%	Invisible · Speed +{0}%
+cloak.faster	移速 +{0}%	Speed +{0}%
 cloak.slower	渐显中，移速 −{0}%	Fading in · Speed −{0}%
 cloak.reveal	按 {0} 或 {1} 显形，显形后才能抓鼠	Press {0} or {1} to reappear, then grab rats.
 cloak.reveal-one	按 {0} 显形，显形后才能抓鼠	Press {0} to reappear, then grab rats.
