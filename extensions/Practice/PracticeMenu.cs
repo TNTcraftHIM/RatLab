@@ -22,13 +22,15 @@ internal static class PracticeMenu
 
     private static RectTransform _root, _sheet, _list, _actions, _pager;
     private static Sprite _paper;
-    private static string _language;
-    private static int _group, _page;
+    private static string _language, _heading;
+    private static int _group, _parent, _page;
     private static float _refreshAt;
     private static bool _focused;
     private static TextMeshProUGUI _instruction, _number, _current, _navigation;
-    private static Control _pressed, _resume, _previous, _next;
+    private static Control _pressed, _resume, _back, _previous, _next;
     private static Control[] _groups, _rows, _tools;
+    private static bool PageChanged =>
+        _group != PracticeHub.Group || _parent != PracticeHub.Parent || _page != PracticeHub.Page;
 
     // 原版按钮松开时派发 Clicked，切屏和选课留到 Draw 统一消费。
     private sealed class Control
@@ -98,8 +100,9 @@ internal static class PracticeMenu
         var size = control.Root.sizeDelta;
         float width = Mathf.Min(size.x - 24, 172);
         float left = (size.x - width) / 2;
-        Keycap(control.Root, key, left, 42);
-        control.Title = Label(control.Root, "Title", caption, left + 48, 0, width - 48, size.y,
+        float cap = key.Length == 1 ? 42 : 64;
+        Keycap(control.Root, key, left, cap);
+        control.Title = Label(control.Root, "Title", caption, left + cap + 6, 0, width - cap - 6, size.y,
             29, Ink, TextAlignmentOptions.Center);
     }
 
@@ -138,6 +141,8 @@ internal static class PracticeMenu
         _instruction = Label(_sheet, "Start", "", ListX + 4, 26, 635, 74, 32, Ink);
         _resume = new Control(_sheet, "Resume", 996, 31, 212, 64, PracticeHub.Close);
         WithKey(_resume, "H", Copy["resume"]);
+        _back = new Control(_sheet, "Back", 775, 31, 200, 64, PracticeHub.Back);
+        WithKey(_back, "Esc", Copy["back"]);
 
         _pager = Rect(_sheet, "Pages", 775, 36, 200, 54);
         _previous = new Control(_pager, "Previous", 0, 0, 54, 54, () => PracticeHub.Turn(-1));
@@ -167,34 +172,45 @@ internal static class PracticeMenu
         _navigation = Label(_sheet, "Navigation", "", 612, 700, 596, 63, 22, Brown, TextAlignmentOptions.Right);
         _list = _actions = null;
         _tools = Array.Empty<Control>();
-        _group = -1;
     }
 
     private static void ShowPage()
     {
         _group = PracticeHub.Group;
+        _parent = PracticeHub.Parent;
         _page = PracticeHub.Page;
         bool paged = PracticeHub.Pages > 1;
+        bool expanded = _parent >= 0;
+        _heading = expanded ? PracticeCatalog.RowTitle(_group, _parent) : Copy["start"];
+        HudArt.Visible(_back.Root, expanded);
         HudArt.Visible(_pager, paged);
-        _instruction.rectTransform.sizeDelta = new Vector2(paged ? 415 : 635, 74);
+        _instruction.rectTransform.sizeDelta = new Vector2(paged || expanded ? 415 : 635, 74);
         HudArt.Set(_number, Copy.Format("page", _page + 1, PracticeHub.Pages));
         HudArt.Set(_navigation, paged ? Copy["navigation"] + "     " + Copy["pages"] : Copy["navigation"]);
 
-        // 翻页时更换整组命中对象，按下某一行再翻页松开也不会选到新行。
+        // 换层或翻页时更换整组命中对象，按下后再切换不会在松开时选到新行。
         HudArt.DestroyOwned(_list);
         _list = Rect(_sheet, "Lessons", ListX, ListY, ListWidth, ListHeight);
         int start = _page * PracticeHub.PageSize;
-        _rows = new Control[Math.Min(PracticeHub.PageSize, PracticeCatalog.Count(_group) - start)];
+        _rows = new Control[Math.Min(PracticeHub.PageSize, PracticeHub.Count - start)];
         float pitch = ListHeight / Mathf.Max(4, _rows.Length);
         float h = pitch - 8;
+        const float textWidth = ListWidth - 183, countWidth = 130;
         for (int i = 0; i < _rows.Length; i++)
         {
             int index = start + i;
-            var lesson = PracticeCatalog.At(_group, index);
+            var option = expanded ? PracticeCatalog.At(_group, _parent, index) : null;
+            int count = expanded ? 1 : PracticeCatalog.OptionCount(_group, index);
+            string title = option?.MenuTitle ?? PracticeCatalog.RowTitle(_group, index);
+            string goal = option?.Goal ?? PracticeCatalog.RowGoal(_group, index);
             var row = _rows[i] = new Control(_list, "Lesson" + i, 0, i * pitch, ListWidth, h,
                 () => PracticeHub.Enter(index));
-            Label(row.Root, "Title", lesson.MenuTitle, 24, h / 2 - 38, ListWidth - 183, 40, 31, Ink);
-            Label(row.Root, "Goal", lesson.Goal, 24, h / 2 + 2, ListWidth - 183, 34, 24, Brown);
+            float titleWidth = count > 1 ? textWidth - countWidth - 10 : textWidth;
+            Label(row.Root, "Title", title, 24, h / 2 - 38, titleWidth, 40, 31, Ink);
+            if (count > 1)
+                Label(row.Root, "Count", Copy.Format("lessons", count), 24 + textWidth - countWidth, h / 2 - 38, countWidth, 40,
+                    22, Brown, TextAlignmentOptions.Right);
+            Label(row.Root, "Goal", goal, 24, h / 2 + 2, textWidth, 34, 24, Brown);
             row.Enter = Keycap(row.Root, "Enter", ListWidth - 140, 86);
             Arrow(row.Root, ListWidth - 29, h / 2, 1);
         }
@@ -234,6 +250,7 @@ internal static class PracticeMenu
     internal static void Hide()
     {
         HudArt.Visible(_root, false);
+        _group = -1;
         _pressed = null;
         _refreshAt = 0;
     }
@@ -259,21 +276,21 @@ internal static class PracticeMenu
         }
         var pressed = _pressed;
         _pressed = null;
-        if (_focused && _group == PracticeHub.Group && _page == PracticeHub.Page &&
-            pressed != null && pressed.Button.isActiveAndEnabled)
+        if (_focused && !PageChanged && pressed?.Button && pressed.Button.isActiveAndEnabled)
         {
             pressed.Activate();
             if (!PracticeHub.Open)
                 return;
         }
-        if (_group != PracticeHub.Group || _page != PracticeHub.Page)
+        if (PageChanged)
             ShowPage();
-        HudArt.Set(_instruction, PracticeHub.MapFailed ? Room.Lessons["map.failed"] : Copy["start"]);
+        HudArt.Set(_instruction, PracticeHub.MapFailed ? Room.Lessons["map.failed"] : _heading);
         var area = _root.rect;
         var scale = Vector3.one * Mathf.Min(area.width * .96f / Width, area.height * .94f / Height);
         if (_sheet.localScale != scale)
             _sheet.localScale = scale;
         _resume.Draw(Wheat, Ink, Gold);
+        _back.Draw(Wheat, Ink, Gold);
         _previous.Draw(Wheat, Wheat, Gold);
         _next.Draw(Wheat, Wheat, Gold);
         for (int i = 0; i < _groups.Length; i++)

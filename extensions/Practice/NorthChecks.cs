@@ -35,11 +35,12 @@ internal static partial class RoomChecks
             Exercises.AimAtPrint(target);
         yield return Delay(.28f);
         Room.Trace($"North preview {id} {view} feet={actor.CharacterController.bounds.center:F3} target={target:F3}");
-        Snapshot($"reorder-6-{id}-{view}", width: 960, height: 540);
-        if (!rat || stop != 4)
-            yield break;
+        Snapshot($"reorder-{NativeReorder.Layout}-{id}-{view}", width: 960, height: 540);
+    }
 
-        // 同一位置连拍前厅门和原生任务书，使用已有的显示任务输入。
+    // 在前厅门回望北廊时打开原生任务书。组合图即使不保存截图也要实际翻开 Tab。
+    private static IEnumerator NorthBook()
+    {
         var old = LayoutInput.Book;
         try
         {
@@ -47,9 +48,9 @@ internal static partial class RoomChecks
             yield return Delay(.50f);
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
             var map = screen.TodoList.Find("GameObject/Map");
-            Check("north preview opens the native task book with map", InputController.instance.GetShowTodo() &&
+            Check("north opens the native task book with map", InputController.instance.GetShowTodo() &&
                 screen.TodoList.localScale.x > .5f && map && map.gameObject.activeInHierarchy);
-            Snapshot("reorder-6-north-rat-tab", width: 1280, height: 720);
+            Snapshot($"reorder-{NativeReorder.Layout}-north-rat-tab", width: 1280, height: 720);
         }
         finally { LayoutInput.Book = old; }
         yield return Delay(.45f);
@@ -57,13 +58,15 @@ internal static partial class RoomChecks
 
     private static void NorthFixtures(string phase, int variant, BookInteractable book, bool opened)
     {
-        bool active = variant == 6;
+        bool active = variant is 6 or 10;
+        bool pantry = variant is 5 or 10;
         void Expect(string what, bool ok) => Check($"north {phase} {what}", ok);
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
         Transform Find(string name) => roots.Single(o => o.name == name).transform;
-        var hall = roots.SingleOrDefault(o => o.name == NativeNorth.RootName && o.activeInHierarchy);
+        var hall = roots.SingleOrDefault(o => o.name == NativeNorth.RootName);
         Expect("passage state", NativeNorth.Active == active && NativeReorder.WithNorth == active &&
-            (hall != null) == active && NativeAnnex.Room == 0 && !NativeReorder.WithPantry);
+            (active ? hall && hall.activeInHierarchy : !hall) &&
+            NativeAnnex.Room == (pantry ? 6 : 0) && NativeReorder.WithPantry == pantry);
         Expect("original control and network object", book && book.IsSpawned &&
             book.BookCaseTransform == Find("MovingBookcase") && book.BookCaseTarget == Find("BookCaseTarget") &&
             book.IsOpenVar.Value == opened);

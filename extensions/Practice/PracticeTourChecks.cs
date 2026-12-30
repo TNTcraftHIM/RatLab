@@ -28,9 +28,9 @@ internal static partial class RoomChecks
     private static bool HubCatalogMatches(HashSet<string> shown)
     {
         var expected = HubLessons.Concat(HubLayouts).Append("ring").ToArray();
-        bool same = shown.SetEquals(expected);
+        bool same = shown.Count == expected.Length && shown.SetEquals(expected);
         if (!same)
-            Room.Trace($"Hub missing={string.Join(",", expected.Except(shown))} unexpected={string.Join(",", shown.Except(expected))}");
+            Room.Trace($"Hub shown={shown.Count}/{expected.Length} missing={string.Join(",", expected.Except(shown))} unexpected={string.Join(",", shown.Except(expected))}");
         return same;
     }
 
@@ -73,17 +73,17 @@ internal static partial class RoomChecks
     private static bool TourReady(PracticeEntry entry)
     {
         var actor = GameManager.instance.GetControlledPlayerController();
-        if (!HubPlaying || !entry.IsCurrent || !actor || !actor.IsControlled || !actor.IsSpawned ||
+        if (!HubPlaying || entry == null || !entry.IsCurrent || !actor || !actor.IsControlled || !actor.IsSpawned ||
             PracticeTools.Count is < 1 or > 6)
             return false;
         if ((Room.Current == Course.Remix) != (NativeRemix.Root != null) ||
             (Room.Current == Course.Branch) != (RoomsGeometry.Root != null && BranchLab.Plan != null) ||
-            Room.Dive != (FlightPitchCourse.Root != null) || (Room.Trial == ChefTrial.Duel) != (DuelLab.Gun != null) ||
-            PortalLab.Active || NativeReorder.Active || Room.Changing || !Room.Ready ||
+            Movement.PracticeDive != (Room.Current == Course.Flight) || (Room.Trial == ChefTrial.Duel) != (DuelLab.Gun != null) ||
+            NativeReorder.Active || Room.Changing || !Room.Ready ||
             (Room.Trial == ChefTrial.Exile) != (ExileLab.Game != null) ||
             (Room.Trial == ChefTrial.Orders) != (OrdersLab.Game != null))
             return false;
-        return Room.Lesson == TaskLesson.None && !VariantLesson.Active && !Plugin.PuzzleVariants &&
+        return !VariantLesson.Active && !Plugin.PuzzleVariants &&
             PhoneRelay.Active == (entry.Id == "phone-relay") &&
             Plugin.Features == TaskFeatures.None && HubRoleMatches(entry.Id);
     }
@@ -92,37 +92,32 @@ internal static partial class RoomChecks
     {
         var courses = new HashSet<Course>();
         var tested = new HashSet<string>();
-        for (int group = 0; group < PracticeCatalog.GroupCount; group++)
+        // 按具体课程逐一点击，合并到同一行的选项也要独立重练。整厅和戒指另验换场。
+        foreach (string id in HubLessons)
         {
-            for (int index = 0; index < PracticeCatalog.Count(group); index++)
+            yield return HubSelect(id);
+            var entry = PracticeCatalog.Current;
+            bool entered = entry?.Id == id && TourReady(entry);
+            int round = Round.Id;
+            yield return HubTool(0);
+            bool clicked = Round.Id == round + 1 && TourReady(entry);
+            yield return HubKey(Key.R);
+            bool retried = clicked && Round.Id == round + 2 && TourReady(entry);
+            Check($"tour {id} · mouse entry, mouse retry and R keep the role and clear old props", entered && retried);
+            if (entered && retried)
             {
-                var entry = PracticeCatalog.At(group, index);
-                // 整厅和戒指课会重新加载餐厅，各自验收换场、重练和离开。
-                if (entry.ReorderChoice > 0 || entry.Id == "ring")
-                    continue;
-                yield return HubSelect(entry.Id);
-                bool entered = TourReady(entry);
-                int round = Round.Id;
-                yield return HubTool(0);
-                bool clicked = Round.Id == round + 1 && TourReady(entry);
-                yield return HubKey(Key.R);
-                bool retried = clicked && Round.Id == round + 2 && TourReady(entry);
-                Check($"tour {entry.Id} · mouse entry, mouse retry and R keep the role and clear old props", entered && retried);
-                if (entered && retried)
-                {
-                    tested.Add(entry.Id);
-                    courses.Add(Room.Current);
-                }
-                else
-                    Room.Trace($"Tour {entry.Id}: entered={entered}, clicked={clicked}, retried={retried}, current={PracticeCatalog.Current?.Id}, round={round}->{Round.Id}");
-                if (!HubPlaying)
-                    yield break;
+                tested.Add(id);
+                courses.Add(Room.Current);
             }
+            else
+                Room.Trace($"Tour {id}: entered={entered}, clicked={clicked}, retried={retried}, current={PracticeCatalog.Current?.Id}, round={round}->{Round.Id}");
+            if (!HubPlaying)
+                yield break;
         }
         var supported = System.Enum.GetValues(typeof(Course)).Cast<Course>()
             .Where(course => course is not (Course.Doors or Course.Ring));
         Check($"tour covered {tested.Count} menu entries and {courses.Count} base lessons",
-            tested.SetEquals(HubLessons) && courses.SetEquals(supported));
+            tested.Count == HubLessons.Length && courses.SetEquals(supported));
         yield return HubSelect("traps");
         yield return new WaitForSecondsRealtime(.35f);
         var trap = Exercises.PracticeTrap;
@@ -136,15 +131,15 @@ internal static partial class RoomChecks
             !chef.PossibleInteractables.Contains(place) && !chef.PossibleInteractables.Contains(pickup) &&
             !chef.LastInteractedInteractables.Contains(place) && !chef.LastInteractedInteractables.Contains(pickup));
         yield return null;
-        // 反向再切一轮，确认每门新课能暂停并返回原局。
-        for (int index = PracticeCatalog.Count(0) - 1; index >= 0; index--)
+        // 反向切换五种挑战，检查暂停后仍在同一局、同一课。
+        foreach (string id in new[] { "orders", "exile", "exile-mix", "dive", "duel" })
         {
-            var entry = PracticeCatalog.At(0, index);
-            yield return HubSelect(entry.Id);
+            yield return HubSelect(id);
+            var entry = PracticeCatalog.Current;
             int round = Round.Id;
             yield return HubOpen();
             yield return HubClick("Resume");
-            Check($"resume {entry.Id} without restarting", Round.Id == round && TourReady(entry));
+            Check($"resume {id} without restarting", entry?.Id == id && Round.Id == round && TourReady(entry));
         }
         yield return CheckHubV28();
         yield return HubSelect("sprint");

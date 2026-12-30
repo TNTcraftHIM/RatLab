@@ -58,7 +58,7 @@ internal static partial class RoomChecks
             DrillInput.HoldJump = DrillInput.HoldSprint = false;
             DrillInput.Move = Vector2.zero;
         }
-        IEnumerator Begin(float down, float yaw, bool board = false)
+        IEnumerator Begin(float down, float yaw, bool board = false, bool earlyPress = false)
         {
             if (board)
             {
@@ -74,11 +74,17 @@ internal static partial class RoomChecks
                 Room.Assist(Key.G);
                 Check("air drop clears the native one-second exhaustion lock immediately", FullyRested());
             }
-            DrillInput.HoldJump = true;
+            DrillInput.HoldJump = !earlyPress;
             DrillInput.Move = Vector2.up;
             int steps = 0;
             do
             {
+                // 与一直按住跳跃对比。在空投后约 0.1 秒才按跳，仍应先下落，不能在空中再跳一次。
+                if (earlyPress && steps == 6)
+                {
+                    DrillInput.HoldJump = true;
+                    AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+                }
                 Aim(down, yaw);
                 yield return step;
                 steps++;
@@ -87,7 +93,8 @@ internal static partial class RoomChecks
             if (board)
                 Check("native jump reaches its apex before deploying", Movement.Gliding && Local().y > 7f);
             else
-                Check("air start respects original jump grace", Movement.Gliding &&
+                Check(earlyPress ? "pressing jump during an air drop cannot add a jump" : "air start respects original jump grace",
+                    Movement.Gliding && Local().y < 6.5f &&
                     (steps - 1) * Time.fixedDeltaTime >= .199f && steps * Time.fixedDeltaTime < .26f);
         }
         IEnumerator ExhaustInFlight()
@@ -186,6 +193,10 @@ internal static partial class RoomChecks
         {
             // 同一空投点、方向和展翼时长，只换视角。看水平速度，避免把下坠本身当作加速。
             yield return Begin(60, 90);
+            var entry = body.velocity;
+            Check("the speed readout separates horizontal motion from the fall",
+                FlightPitchCourse.Lesson(PracticeHud.JumpKey).Hint == words.Format("score",
+                    Vector3.ProjectOnPlane(entry, Vector3.up).magnitude, entry.y, FlightPitchCourse.Rise, FlightPitchCourse.Passed));
             yield return Fly(60, 35);
             var dive = body.velocity;
             Trace("accelerated");
@@ -249,7 +260,7 @@ internal static partial class RoomChecks
             yield return ExhaustInFlight();
             Release();
         }
-        IEnumerator FarBoard(bool board)
+        IEnumerator FarBoard(bool board, Vector3 level)
         {
             // 各自瞄准远台中央。计步从第一次实际展翼开始，跳跃到顶和空投下落不算俯冲。
             string start = board ? "board" : "air drop";
@@ -260,7 +271,7 @@ internal static partial class RoomChecks
             var dive = body.velocity;
             Trace($"{start} full dive");
             Check($"{start} dive clears the first gate", Movement.Gliding && FlightPitchCourse.Passed == 1 &&
-                dive.magnitude > 6f && dive.y is >= -2.85f and < -2.5f);
+                dive.x > level.x && dive.y < level.y && Local().x > 4.5f && Local().x < 8.2f);
             if (!board)
                 Snapshot("dive-low");
 
@@ -323,7 +334,7 @@ internal static partial class RoomChecks
             yield return step;
             Check("jump held on the ground cannot dive", !Movement.Gliding && rat.IsGroundedOrClimbing);
 
-            yield return Begin(0, 90);
+            yield return Begin(0, 90, earlyPress: true);
             yield return Fly(0, 35);
             var level = body.velocity;
             float levelY = Local().y;
@@ -342,6 +353,17 @@ internal static partial class RoomChecks
             Check("bank changes heading without rolling the first-person camera", Movement.Gliding &&
                 Movement.Wing.Bank > 10 && body.velocity.z < -.3f && rat.InFirstPersonVar.Value &&
                 Vector3.Dot(rat.FirstPersonCameraPosition.up, Vector3.up) > .99f);
+            bool Heading(Vector3 direction) => Movement.Gliding &&
+                Vector3.Dot(Vector3.ProjectOnPlane(body.velocity, Vector3.up).normalized, direction.normalized) > .99f;
+            yield return Fly(0, 20);
+            var right = Vector3.right + Vector3.back;
+            Check("holding right settles on the camera's right diagonal", Heading(right));
+            DrillInput.Move = Vector2.zero;
+            yield return Fly(0, 12, 0);
+            Check("looking away with no direction preserves the flight heading", Heading(right));
+            DrillInput.Move = Vector2.left;
+            yield return Fly(0, 32);
+            Check("holding left crosses to the camera's left diagonal", Heading(Vector3.right + Vector3.forward));
             Release();
             float end = Local().y;
             for (int i = 0; i < 14; i++)
@@ -352,8 +374,8 @@ internal static partial class RoomChecks
             yield return SlowPull(classic: false);
             yield return PullThroughCrest(level, levelY);
 
-            yield return FarBoard(board: true);
-            yield return FarBoard(board: false);
+            yield return FarBoard(board: true, level);
+            yield return FarBoard(board: false, level);
             old = FlightPitchCourse.Root;
 
             Exhaust();
@@ -407,18 +429,22 @@ internal static partial class RoomChecks
             old = FlightPitchCourse.Root;
             Room.Select(Course.Flight);
             yield return Delay(.35f);
-            Check("regular glider restores controls and removes the course", !Room.Dive && !Movement.PracticeClassic && !old &&
-                !FlightPitchCourse.Root && Exercises.CurrentJob == Job.Glider && rat.CanControlCharacter());
+            Check("regular glider keeps the new wing without the flight hall", !Room.Dive && !old &&
+                Movement.PracticeDive && !Movement.PracticeClassic && Exercises.CurrentJob == Job.Glider && rat.CanControlCharacter());
             Exercises.Assist(Course.Flight);
             DrillInput.Move = Vector2.up;
             DrillInput.HoldJump = true;
-            for (int i = 0; i < 23; i++)
-            {
-                Aim(0);
-                yield return step;
-            }
-            Check("a level launch still uses the ordinary sink rate", Movement.Gliding &&
-                Mathf.Abs(body.velocity.y + .6f) < .05f);
+            AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+            yield return Fly(0, 36);
+            Check("the regular lesson opens the same wing and settles at the configured descent",
+                Movement.Gliding && body.velocity.x > level.x * .9f &&
+                Mathf.Abs(body.velocity.y + Tuning.Current.GlideDescentTenths * .1f) < .05f);
+            Release();
+            Room.Select(Course.Wildcard, job => job == Job.Glider);
+            yield return Delay(.35f);
+            Check("a wildcard drawing glider does not inherit either lesson's handling",
+                Jobs.State(rat).Job == Job.Glider && !Room.Dive && !Movement.PracticeDive &&
+                !Movement.PracticeClassic && !Movement.Gliding);
         }
         finally
         {

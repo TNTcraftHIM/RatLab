@@ -15,19 +15,20 @@ namespace RatLab.Practice;
 internal static partial class RoomChecks
 {
     private static Transform HubMenu => GameCanvas.instance.GetScreen<PauseScreen>().transform.Find("Practice menu");
+    // 原版 GameCamera.UpdateCursorState 在手柄模式下仍锁住鼠标，即便已经暂停。
+    private static bool HubPointer(bool visible) => Application.isBatchMode ||
+        Cursor.visible == visible && Cursor.lockState == (visible ? CursorLockMode.None : CursorLockMode.Locked);
     private static bool HubPaused => PracticeHub.Open && PracticeFocus.Blocked && Time.timeScale == 0 &&
         GameCanvas.instance.CurrentScreen is PauseScreen pause && !pause.ContinueButton.gameObject.activeInHierarchy &&
-        HubMenu && HubMenu.gameObject.activeInHierarchy &&
-        (Application.isBatchMode || Cursor.visible && Cursor.lockState == CursorLockMode.None);
+        HubMenu && HubMenu.gameObject.activeInHierarchy && HubPointer(!InputController.instance.CurrentSchemeIsController);
     private static bool HubPlaying => Round.Active && !PracticeHub.Open && !PracticeFocus.Blocked &&
         Time.timeScale == 1 && GameCanvas.instance.CurrentScreen is GameScreen && (!HubMenu || !HubMenu.gameObject.activeInHierarchy) &&
-        (Application.isBatchMode || !Cursor.visible && Cursor.lockState == CursorLockMode.Locked);
+        HubPointer(false);
 
     private static string HubLabel(string path)
     {
         var label = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("Room practice/" + path);
-        return label && label.gameObject.activeInHierarchy && label.TryGetComponent<TextMeshProUGUI>(out var text)
-            ? text.text : "";
+        return label && label.TryGetComponent<TextMeshProUGUI>(out var text) && text.isActiveAndEnabled ? text.text : "";
     }
 
     private static void HubSnapshot(string name)
@@ -50,6 +51,17 @@ internal static partial class RoomChecks
         if (hold > 0)
             yield return Delay(hold);
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+        yield return null;
+        yield return null;
+    }
+
+    private static IEnumerator HubPad(Gamepad pad, GamepadButton button)
+    {
+        InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button, true));
+        yield return null;
+        if (Gamepad.current != pad || !pad[button].wasPressedThisFrame)
+            Check($"gamepad received {button}", false);
+        InputSystem.QueueStateEvent(pad, new GamepadState());
         yield return null;
         yield return null;
     }
@@ -86,11 +98,11 @@ internal static partial class RoomChecks
     }
 
     // 中英文翻页另用原生指针事件逐项核对射线。实际选课和操作默认经 InputSystemUIInputModule 收按下和松开。
-    private static IEnumerator HubClick(string name, bool cancel = false)
+    private static IEnumerator HubClick(string name, bool cancel = false, Key whileHeld = Key.None)
     {
         if (Room.HasArg("-ratlab-hub-ray"))
         {
-            yield return HubRayClick(name, cancel);
+            yield return HubRayClick(name, cancel, whileHeld);
             yield break;
         }
         var button = HubButton(name);
@@ -117,6 +129,8 @@ internal static partial class RoomChecks
         Send(pointer.position, true);
         yield return null;
         bool down = mouse.leftButton.isPressed && HubPaused && Round.Id == round;
+        if (whileHeld != Key.None)
+            yield return HubKey(whileHeld);
         if (cancel)
         {
             Send(outside, true);
@@ -131,7 +145,7 @@ internal static partial class RoomChecks
             throw new System.InvalidOperationException($"Pointer {name} at {pointer.position}: hover={hovered} down={down} released={!mouse.leftButton.isPressed}");
     }
 
-    private static IEnumerator HubRayClick(string name, bool cancel = false)
+    private static IEnumerator HubRayClick(string name, bool cancel = false, Key whileHeld = Key.None)
     {
         var button = HubButton(name);
         if (!HubPaused || !HubHit(button, out var pointer))
@@ -143,6 +157,14 @@ internal static partial class RoomChecks
         ExecuteEvents.ExecuteHierarchy(hit, pointer, ExecuteEvents.pointerEnterHandler);
         var pressed = ExecuteEvents.ExecuteHierarchy(hit, pointer, ExecuteEvents.pointerDownHandler);
         yield return null;
+        if (whileHeld != Key.None)
+            yield return HubKey(whileHeld);
+        if (!pressed)
+        {
+            if (whileHeld == Key.None)
+                Check($"pointer press reached {name}", false);
+            yield break;
+        }
         if (cancel)
             ExecuteEvents.Execute(pressed, pointer, ExecuteEvents.pointerExitHandler);
         ExecuteEvents.Execute(pressed, pointer, ExecuteEvents.pointerUpHandler);
@@ -155,18 +177,92 @@ internal static partial class RoomChecks
         yield return null;
     }
 
-    private static bool HubRow(string name, string title, string goal = null)
+    private static bool HubShows(TextMeshProUGUI label, string text) =>
+        label && label.isActiveAndEnabled && !label.canvasRenderer.cull && label.text == text &&
+        !string.IsNullOrWhiteSpace(text) && !label.isTextTruncated && !label.isTextOverflowing;
+
+    private static bool HubRow(string name, string title, string goal = null, string count = null)
     {
         var button = HubButton(name);
         if (!HubHit(button, out _))
             return false;
         var lines = button.GetComponentsInChildren<TextMeshProUGUI>();
-        bool Shows(string text) => lines.Any(t => t.isActiveAndEnabled && !t.canvasRenderer.cull &&
-            t.text == text && !t.isTextTruncated && !t.isTextOverflowing);
-        bool visible = Shows(title) && (goal == null || Shows(goal));
+        bool Shows(string part, string text) => lines.Any(t => t.name == part && HubShows(t, text));
+        bool visible = Shows("Title", title) && (goal == null || Shows("Goal", goal)) &&
+            (count == null || Shows("Count", count));
         if (!visible)
             Room.Trace($"Hub {name} expected {title}, saw {string.Join(" / ", lines.Select(t => t.text))}");
         return visible;
+    }
+
+    // 独立遍历可点选的路径，反查焦点不依赖菜单自己的 Locate 结果。
+    private static (int Group, int Row, int Option) HubFind(string id)
+    {
+        for (int group = 0; group < PracticeCatalog.GroupCount; group++)
+            for (int row = 0; row < PracticeCatalog.Count(group); row++)
+                for (int option = 0; option < PracticeCatalog.OptionCount(group, row); option++)
+                    if (PracticeCatalog.At(group, row, option).Id == id)
+                        return (group, row, option);
+        throw new System.InvalidOperationException($"No catalog entry for {id}");
+    }
+
+    private static string HubSlot(int index) => "Lesson" + index % PracticeHub.PageSize;
+
+    private static bool HubCaption(string name, string title) =>
+        HubMenu && HubShows(HubMenu.Find("Sheet/" + name)?.GetComponent<TextMeshProUGUI>(), title);
+
+    private static bool HubCursor(int group, int parent, int index)
+    {
+        if (!HubPaused || PracticeHub.Group != group || PracticeHub.Parent != parent ||
+            PracticeHub.Index != index || (HubButton("Back") != null) != (parent >= 0))
+            return false;
+        var key = HubButton(HubSlot(index))?.transform.Find("Enter/Key")?.GetComponent<TextMeshProUGUI>();
+        return HubShows(key, "Enter") && HubMenu.GetComponentsInChildren<TextMeshProUGUI>()
+            .Count(t => t.name == "Key" && t.transform.parent.name == "Enter") == 1;
+    }
+
+    private static bool HubFocused(string id)
+    {
+        var (group, row, option) = HubFind(id);
+        var entry = PracticeCatalog.At(group, row, option);
+        bool nested = PracticeCatalog.OptionCount(group, row) > 1;
+        int index = nested ? option : row;
+        return entry.IsCurrent && HubCursor(group, nested ? row : -1, index) &&
+            HubRow(HubSlot(index), entry.MenuTitle, entry.Goal) && HubCaption("Current lesson", entry.Title);
+    }
+
+    private static bool HubPage(int group, int parent, int first, int count, TextTable copy, HashSet<string> ids)
+    {
+        Canvas.ForceUpdateCanvases();
+        bool shown = count > 0 && HubCursor(group, parent, first) && PracticeHub.Count == count &&
+            HubCaption("Current lesson", PracticeCatalog.Current?.Title);
+        if (parent >= 0)
+            shown &= HubRow("Back", copy["back"]) && HubCaption("Start", PracticeCatalog.RowTitle(group, parent));
+        else
+            shown &= HubCaption("Start", copy["start"]);
+        foreach (var label in HubMenu.GetComponentsInChildren<TextMeshProUGUI>())
+        {
+            if (!label.isTextTruncated && !label.isTextOverflowing)
+                continue;
+            Room.Trace($"Hub clipped {TextTable.Language} {label.name} {label.text}");
+            shown = false;
+        }
+        for (int slot = 0; slot < PracticeHub.PageSize; slot++)
+        {
+            int index = first + slot;
+            string target = HubSlot(index);
+            if (index >= count)
+                shown &= !HubButton(target);
+            else if (parent < 0 && PracticeCatalog.OptionCount(group, index) > 1)
+                shown &= HubRow(target, PracticeCatalog.RowTitle(group, index), PracticeCatalog.RowGoal(group, index),
+                    copy.Format("lessons", PracticeCatalog.OptionCount(group, index)));
+            else
+            {
+                var entry = parent < 0 ? PracticeCatalog.At(group, index) : PracticeCatalog.At(group, parent, index);
+                shown &= ids.Add(entry.Id) && HubRow(target, entry.MenuTitle, entry.Goal);
+            }
+        }
+        return shown;
     }
 
     private static IEnumerator HubBrowse(string language, string preview)
@@ -177,42 +273,41 @@ internal static partial class RoomChecks
         yield return null;
         HubSnapshot(preview);
         int round = Round.Id;
+        int rows = 0;
+        var current = PracticeCatalog.Current;
+        var copy = new TextTable(typeof(PracticeMenu), "menu");
         var ids = new HashSet<string>();
         for (int group = 0; group < PracticeCatalog.GroupCount; group++)
         {
             yield return HubRayClick("Group" + group);
             int count = PracticeCatalog.Count(group);
-            bool shown = count > 0 && HubRow("Group" + group, PracticeCatalog.GroupTitle(group));
+            rows += count;
+            bool shown = count > 0 && HubRow("Group" + group, PracticeCatalog.GroupTitle(group), count: count.ToString());
             for (int first = 0; first < count; first += PracticeHub.PageSize)
             {
                 if (first > 0)
                     yield return HubRayClick("Next");
-                Canvas.ForceUpdateCanvases();
-                shown &= PracticeHub.Group == group && PracticeHub.Index == first;
-                foreach (var label in HubMenu.GetComponentsInChildren<TextMeshProUGUI>())
+                shown &= HubPage(group, -1, first, count, copy, ids);
+                for (int row = first; row < count && row < first + PracticeHub.PageSize; row++)
                 {
-                    if (!label.isTextTruncated && !label.isTextOverflowing)
+                    int options = PracticeCatalog.OptionCount(group, row);
+                    if (options == 1)
                         continue;
-                    Room.Trace($"Hub clipped {language} {label.name} {label.text}");
-                    shown = false;
-                }
-                for (int slot = 0; slot < PracticeHub.PageSize; slot++)
-                {
-                    if (first + slot >= count)
-                    {
-                        shown &= !HubButton("Lesson" + slot);
-                        continue;
-                    }
-                    var entry = PracticeCatalog.At(group, first + slot);
-                    shown &= ids.Add(entry.Id) && !string.IsNullOrWhiteSpace(entry.Goal) &&
-                        !string.IsNullOrWhiteSpace(entry.MenuTitle) && HubRow("Lesson" + slot, entry.MenuTitle, entry.Goal);
+                    yield return HubRayClick(HubSlot(row));
+                    shown &= options <= PracticeHub.PageSize && HubPage(group, row, 0, options, copy, ids) &&
+                        !HubButton("Next") && !HubButton("Previous");
+                    yield return HubRayClick("Back");
+                    shown &= HubCursor(group, -1, row) && HubCaption("Start", copy["start"]) &&
+                        Round.Id == round && current.IsCurrent &&
+                        HubRow(HubSlot(row), PracticeCatalog.RowTitle(group, row), PracticeCatalog.RowGoal(group, row));
                 }
             }
-            Check($"{language} · {PracticeCatalog.GroupTitle(group)} · {count} distinct readable buttons", shown);
+            Check($"{language} · {PracticeCatalog.GroupTitle(group)} · {count} readable rows and their options", shown);
         }
-        Check($"{language} · browsed {ids.Count} entries without starting a lesson", HubCatalogMatches(ids) &&
+        Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one", HubCatalogMatches(ids) &&
+            PracticeCatalog.GroupCount == 8 && rows == 46 && ids.Count == 71 && current.IsCurrent &&
             HubPaused && Round.Id == round && TextTable.Language == language);
-        yield return HubRayClick("Group0");
+        yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }
 
     private static IEnumerator HubOpen()
@@ -220,42 +315,52 @@ internal static partial class RoomChecks
         if (PracticeHub.Open)
             yield break;
         int round = Round.Id;
+        string id = PracticeCatalog.Current.Id;
         yield return HubKey(Key.H);
-        Check($"H focuses the current lesson {PracticeCatalog.Current?.Id}", HubPaused && Round.Id == round &&
-            PracticeCatalog.At(PracticeHub.Group, PracticeHub.Index).IsCurrent);
+        Check($"H focuses the current lesson {id}", Round.Id == round && HubFocused(id));
+    }
+
+    private static IEnumerator HubGoToPage(int index)
+    {
+        int pages = index / PracticeHub.PageSize - PracticeHub.Page;
+        for (int i = 0; i < Mathf.Abs(pages); i++)
+            yield return HubClick(pages > 0 ? "Next" : "Previous");
     }
 
     private static IEnumerator HubSelect(string id)
     {
         yield return HubOpen();
-        for (int group = 0; group < PracticeCatalog.GroupCount; group++)
+        var (group, row, option) = HubFind(id);
+        var entry = PracticeCatalog.At(group, row, option);
+        int round = Round.Id;
+        if (group != PracticeHub.Group)
+            yield return HubClick("Group" + group);
+        else if (PracticeHub.Parent >= 0 && PracticeHub.Parent != row)
+            yield return HubClick("Back");
+        bool nested = PracticeCatalog.OptionCount(group, row) > 1;
+        if (PracticeHub.Parent < 0)
         {
-            for (int index = 0; index < PracticeCatalog.Count(group); index++)
+            yield return HubGoToPage(row);
+            if (nested)
             {
-                if (PracticeCatalog.At(group, index).Id != id)
-                    continue;
-                if (group != PracticeHub.Group)
-                    yield return HubClick("Group" + group);
-                int pages = index / PracticeHub.PageSize - PracticeHub.Page;
-                for (int i = 0; i < Mathf.Abs(pages); i++)
-                    yield return HubClick(pages > 0 ? "Next" : "Previous");
-                int round = Round.Id;
-                var entry = PracticeCatalog.At(group, index);
-                bool reload = entry.ReorderChoice > 0 || NativeReorder.Active || id == "ring" || Room.Current == Course.Ring;
-                string target = "Lesson" + index % PracticeHub.PageSize;
-                if (!HubRow(target, entry.MenuTitle, entry.Goal))
-                    throw new System.InvalidOperationException($"The lesson row for {id} is not visible");
-                yield return HubClick(target);
-                if (reload)
-                    yield return HubAwaitLoad(id, round);
-                bool selected = HubPlaying && Round.Id == round + 1 && entry.IsCurrent;
-                Check($"click enters {id} once and returns to play", selected);
-                if (!selected)
-                    throw new System.InvalidOperationException($"Selecting {id} reached {PracticeCatalog.Current?.Id}, round {round} -> {Round.Id}, playing={HubPlaying}");
-                yield break;
+                if (!HubRow(HubSlot(row), PracticeCatalog.RowTitle(group, row), PracticeCatalog.RowGoal(group, row)))
+                    throw new System.InvalidOperationException($"No parent row for {id}");
+                yield return HubClick(HubSlot(row));
+                Check($"expanding the row for {id} keeps the game paused", HubCursor(group, row, 0) && Round.Id == round);
             }
         }
-        throw new System.InvalidOperationException($"No catalog entry for {id}");
+        string target = HubSlot(nested ? option : row);
+        if (PracticeHub.Group != group || PracticeHub.Parent != (nested ? row : -1) || Round.Id != round ||
+            !HubRow(target, entry.MenuTitle, entry.Goal))
+            throw new System.InvalidOperationException($"The lesson row for {id} is not visible");
+        bool reload = entry.ReorderChoice > 0 || NativeReorder.Active || id == "ring" || Room.Current == Course.Ring;
+        yield return HubClick(target);
+        if (reload)
+            yield return HubAwaitLoad(id, round);
+        bool selected = HubPlaying && Round.Id == round + 1 && entry.IsCurrent;
+        Check($"click enters {id} once and returns to play", selected);
+        if (!selected)
+            throw new System.InvalidOperationException($"Selecting {id} reached {PracticeCatalog.Current?.Id}, round {round} -> {Round.Id}, playing={HubPlaying}");
     }
 
     private static IEnumerator HubTool(int index)
@@ -274,27 +379,120 @@ internal static partial class RoomChecks
             throw new System.InvalidOperationException($"Tool {slot} in {entry.Id} reached {PracticeCatalog.Current?.Id}, round {round} -> {Round.Id}, playing={HubPlaying}");
     }
 
+    private static IEnumerator HubPadNavigation()
+    {
+        var mirror = HubFind("mirror-swap");
+        var input = InputController.instance;
+        var player = input.PlayerInput;
+        var scheme = input.SchemeOverride;
+        bool manual = player.neverAutoSwitchControlSchemes;
+        Gamepad pad = null;
+        int round = Round.Id;
+        try
+        {
+            // 只给隔离进程新建的手柄发事件，保留原版 PlayerInput 已配对的设备。
+            player.neverAutoSwitchControlSchemes = true;
+            input.SchemeOverride = ControlScheme.Controller;
+            pad = InputSystem.AddDevice<Gamepad>();
+            yield return HubPad(pad, GamepadButton.RightShoulder);
+            Check("right shoulder advances one page", HubCursor(mirror.Group, -1, PracticeHub.PageSize));
+            yield return HubPad(pad, GamepadButton.LeftShoulder);
+            Check("left shoulder restores the first page", HubCursor(mirror.Group, -1, 0));
+            yield return HubPad(pad, GamepadButton.DpadRight);
+            Check("gamepad changes group", HubCursor((mirror.Group + 1) % PracticeCatalog.GroupCount, -1, 0));
+            yield return HubPad(pad, GamepadButton.DpadLeft);
+            for (int i = 0; i < mirror.Row; i++)
+                yield return HubPad(pad, GamepadButton.DpadDown);
+            yield return HubPad(pad, GamepadButton.South);
+            Check("gamepad opens the row at its first choice", HubCursor(mirror.Group, mirror.Row, 0));
+            yield return HubPad(pad, GamepadButton.DpadDown);
+            Check("gamepad focuses Mirror Swap without starting it", HubCursor(mirror.Group, mirror.Row, mirror.Option) &&
+                Round.Id == round && PracticeCatalog.Current?.Id == "duel");
+            yield return HubPad(pad, GamepadButton.East);
+            Check("gamepad cancel returns to the same parent row", HubCursor(mirror.Group, -1, mirror.Row));
+            yield return HubPad(pad, GamepadButton.South);
+            yield return HubPad(pad, GamepadButton.DpadDown);
+            yield return HubPad(pad, GamepadButton.South);
+            Check("gamepad confirms just the selected variant once", HubPlaying && Round.Id == round + 1 &&
+                PracticeCatalog.Current?.Id == "mirror-swap" && TrickLesson.Mode == TrickMode.MirrorSwap);
+        }
+        finally
+        {
+            if (pad != null)
+                InputSystem.RemoveDevice(pad);
+            input.SchemeOverride = scheme;
+            player.neverAutoSwitchControlSchemes = manual;
+        }
+    }
+
     private static IEnumerator HubNavigation()
     {
         int round = Round.Id;
-        yield return HubClick("Group1");
-        Check("the pointer selects a category on release", PracticeHub.Group == 1 && HubPaused && Round.Id == round);
-        yield return HubClick("Group0");
+        var duel = HubFind("duel");
+        var sprint = HubFind("sprint");
+        var flight = HubFind("flight");
+        int nextGroup = (duel.Group + 1) % PracticeCatalog.GroupCount;
+        yield return HubClick("Group" + nextGroup);
+        Check("the pointer selects a category on release", HubCursor(nextGroup, -1, 0) && Round.Id == round);
+        yield return HubClick("Group" + duel.Group);
         yield return HubClick("Lesson1", cancel: true);
-        Check("releasing outside a lesson cancels the click", HubPaused && Round.Id == round);
+        Check("releasing outside a lesson cancels the click", HubFocused("duel") && Round.Id == round);
         yield return HubKey(Key.RightArrow);
         yield return HubKey(Key.DownArrow);
-        Check("arrows address one row in the next group", PracticeHub.Group == 1 && PracticeHub.Index == 1);
+        Check("arrows address one row in the next group", HubCursor(nextGroup, -1, 1));
         yield return HubKey(Key.UpArrow);
-        Check("up returns to the first row", PracticeHub.Index == 0);
-        yield return HubKey(Key.PageDown);
-        Check("PageDown changes the visible buttons", PracticeHub.Page == 1 &&
-            HubRow("Lesson0", PracticeCatalog.At(1, PracticeHub.PageSize).Title));
-        yield return HubKey(Key.PageUp);
-        Check("PageUp restores the first page", PracticeHub.Page == 0 && PracticeHub.Index == 0);
+        Check("up returns to the first row", HubCursor(nextGroup, -1, 0));
         yield return HubKey(Key.LeftArrow);
-        Check("keyboard browsing leaves the player untouched", HubPaused && Round.Id == round &&
-            PracticeHub.Group == 0 && PracticeHub.Index == 0);
+        Check("left returns to the original group", HubCursor(duel.Group, -1, 0));
+        yield return HubClick("Group" + flight.Group);
+        yield return HubKey(Key.PageDown);
+        Check("PageDown changes the visible buttons", HubCursor(flight.Group, -1, PracticeHub.PageSize) &&
+            HubRow("Lesson0", PracticeCatalog.RowTitle(flight.Group, PracticeHub.PageSize)));
+        yield return HubClick(HubSlot(flight.Row));
+        yield return HubKey(Key.DownArrow);
+        var dive = PracticeCatalog.At(flight.Group, flight.Row, 1);
+        Check("arrows select Dive within Glider", dive.Id == "dive" && HubCursor(flight.Group, flight.Row, 1) &&
+            HubRow("Lesson1", dive.MenuTitle, dive.Goal));
+        yield return HubKey(Key.Escape);
+        Check("Escape returns to Glider on page two", HubCursor(flight.Group, -1, flight.Row) && PracticeHub.Page == 1);
+        yield return HubKey(Key.PageUp);
+        Check("PageUp restores the first page", HubCursor(sprint.Group, -1, 0));
+        for (int i = 0; i < sprint.Row; i++)
+            yield return HubKey(Key.DownArrow);
+        // 换层前后复用同一槽位，旧按钮的松开不能再点到新按钮。
+        yield return HubClick(HubSlot(sprint.Row), whileHeld: Key.Enter);
+        Check("release after Enter leaves the choices open", HubCursor(sprint.Group, sprint.Row, 0));
+        yield return HubClick("Lesson0", whileHeld: Key.Escape);
+        Check("release after Escape does not reopen the row", HubCursor(sprint.Group, -1, sprint.Row));
+        yield return HubKey(Key.NumpadEnter);
+        Check("numpad Enter expands the selected row", HubCursor(sprint.Group, sprint.Row, 0));
+        yield return HubKey(Key.RightArrow);
+        Check("switching groups leaves the options", HubCursor((sprint.Group + 1) % PracticeCatalog.GroupCount, -1, 0));
+        yield return HubClick("Group" + sprint.Group);
+        yield return HubClick(HubSlot(sprint.Row));
+        yield return HubClick("Group" + sprint.Group);
+        Check("reselecting a category collapses the options without starting a lesson", HubCursor(sprint.Group, -1, 0) &&
+            Round.Id == round && PracticeCatalog.Current?.Id == "duel" && HubCaption("Current lesson", PracticeCatalog.Current.Title));
+
+        yield return HubPadNavigation();
+        yield return HubOpen();
+        round = Round.Id;
+        foreach (string language in new[] { "English", "Chinese (Simplified)" })
+        {
+            SokLoc.instance.SetLanguage(language);
+            yield return null;
+            yield return null;
+            Check($"{language} keeps the focused variant and translates its parent", Round.Id == round &&
+                TextTable.Language == language && HubFocused("mirror-swap") && HubCaption("Start", PracticeCatalog.Copy["row.trickster"]));
+        }
+        yield return HubKey(Key.Escape);
+        yield return HubKey(Key.Escape);
+        Check("two Escapes resume the same variant", HubPlaying && Round.Id == round &&
+            PracticeCatalog.Current?.Id == "mirror-swap" && Exercises.Mice[0].CanControlCharacter());
+        yield return HubOpen();
+        yield return HubClick("Group" + duel.Group);
+        for (int i = 0; i < duel.Row; i++)
+            yield return HubKey(Key.DownArrow);
         yield return HubKey(Key.Enter);
         Check("Enter starts the selected solo range exactly once", HubPlaying && Round.Id == round + 1 &&
             DuelLab.Running && Exercises.Chef.CanControlCharacter());
@@ -346,8 +544,7 @@ internal static partial class RoomChecks
         Check("R makes one fresh exile draw", Round.Id == round + 1 && PlayingDraw());
         yield return HubOpen();
         Check("the menu keeps the random entry and shows the actual draw",
-            HubRow("Tool0", PracticeCatalog.Copy["mix.retry"]) && HubMenu.GetComponentsInChildren<TextMeshProUGUI>()
-                .Any(label => label.name == "Current lesson" && label.text == PracticeCatalog.Current?.Title));
+            HubRow("Tool0", PracticeCatalog.Copy["mix.retry"]) && HubFocused("exile-mix"));
         yield return HubTool(0);
         Check("the menu redraws exile once", Round.Id == round + 2 && PlayingDraw());
         string single = Room.Trial == ChefTrial.Exile ? "exile" : "orders";
@@ -526,7 +723,7 @@ internal static partial class RoomChecks
         SokLoc.instance.SetLanguage("English");
         yield return null;
         yield return null;
-        yield return HubClick("Group1");
+        yield return HubClick("Group" + HubFind("flight").Group);
         yield return HubClick("Next");
         HubSnapshot("en-page2");
         Check("English second page keeps the current layout and six usable tools",
@@ -585,8 +782,8 @@ internal static partial class RoomChecks
         Check("stock objective stays clear of the compact HUD", !task.isActiveAndEnabled);
         HubSnapshot("hidden");
         yield return HubTool(-1);
-        Check("restored hints do not reopen the old course list", !PracticeHud.Hidden && HubLabel("Goal").Length > 0 &&
-            HubLabel("Action").Length > 0 && !PracticeHud.MenuVisible);
+        Check("restoring hints keeps the same lesson playable", HubPlaying && Round.Id == round &&
+            !PracticeHud.Hidden && HubLabel("Goal").Length > 0 && HubLabel("Action").Length > 0);
         Check("stock objective stays clear of the full HUD", !task.isActiveAndEnabled);
         HubSnapshot("play");
         for (int i = 0; i < 3; i++)
@@ -609,9 +806,8 @@ internal static partial class RoomChecks
 
     private static IEnumerator HubRoutine()
     {
-        Check("hub initially owns the pause page on the solo range", HubPaused && PracticeHub.Group == 0 &&
-            PracticeHub.Index == 0 && HubButton("Resume") && HubButton("Lesson0") && DuelLab.Gun &&
-            PracticeCatalog.Current?.Id == "duel" && !PortalLab.Active);
+        Check("hub initially owns the pause page on the solo range", HubFocused("duel") &&
+            HubButton("Resume") && DuelLab.Gun);
         if (!HubPaused)
             yield break;
         string language = TextTable.Language;

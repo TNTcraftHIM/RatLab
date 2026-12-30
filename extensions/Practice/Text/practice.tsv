@@ -1,19 +1,18 @@
 key	Chinese (Simplified)	English
 trial.exile	放逐 · 熔岩跳绳	Exile · Lava Jump Rope
-trial.portals	领班 · 两头相通	Headwaiter · Portals
 trial.duel	枪手 · 单人试射	Gunslinger · Solo range
 trial.orders	放逐 · 记单与跟按	Exile · Memory & tempo
-trial.dive	飞鼠 · 俯冲拉升	Glider · Dive and Climb
+trial.dive	飞鼠 · 俯冲拉升（试验）	Glider · Dive and climb (test)
 course.sprint	欺诈师 · 六鼠分身	Trickster · Six Decoys
-course.escape	爆发与挣脱	Burst & escape
+course.escape	格斗家 · 爆发与挣脱	Brawler · Burst and escape
 course.rescue	侦察员 · 警觉	Scout · Vigilance
 course.capture	抓鼠送笼	Catch & cage
 course.sudoku	数独越狱	Sudoku escape
 course.listening	厨师流派	Chef styles
 course.closingtime	打烊前 {0} 秒	Closing in {0}s
-course.dodge	静步躲避	Dodge Echo
-course.flight	飞鼠	Glider
-course.spirit	通灵与借尸	Spirit & possession
+course.dodge	静步躲开回声者	Dodge Echo
+course.flight	飞鼠 · 爬墙与滑翔	Glider · Climb and glide
+course.spirit	通灵师 · 离体与借尸	Medium · Possession
 course.thunder	萨满	Shaman
 course.layout	任务点巡览	Task locations
 course.swap	魔术师	Magician
@@ -37,11 +36,6 @@ course.remix	原房重组	Room remix
 course.wisp	幽影鼠 · 开笼显形	Wisp · Cage rescue
 course.ring	叼戒指回窝	Bring the ring home
 course.locktrap	笼门装夹	Trap the cage lock
-key.semicolon	分号	Semicolon
-key.quote	引号	Quote
-key.comma	逗号	Comma
-key.period	句号	Period
-key.backquote	反引号	Backquote
 goal.sprint	按 {0} 放出三对分身，左右变向试试	Press {0} for three pairs of decoys. Try turning.
 goal.rescue	被看见时屏幕边缘会亮    按 {0} 侦察	Screen edges glow when spotted. Press {0} to scout.
 goal.capture	瞄准老鼠，按 {0} 抓住它	Aim at a rat and press {0} to grab it.
@@ -59,10 +53,7 @@ goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back 
 goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
 goal.cloak	观察厨师的身体和手电	Watch the chef and their flashlight.
-controls.common	H  练习菜单      R  重练	H  Lessons      R  Retry
 hub.controls	H 换课    R 重练	H Lessons    R Retry
-hub.portal-other	T 到另一端	T Other end
-hub.burst	G 试镜像围圈	G Try Mirror Ring
 hub.tour	T 下一站    G 重抽点位	T Next stop    G Shuffle locations
 phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar, aim and press {0} for each of the 10 digits.
 phone.controls	按住 {0} 看任务书    停 4 秒清空已拨数字	Hold {0} for tasks    4s idle clears input
@@ -92,8 +83,6 @@ hub.wisp-play	V 回第一人称	V First person
 hub.cloak	G 让厨师隐身	G Cloak the chef
 controls.style	V  下一流派	V  Next style
 controls.cage	T  到笼门前	T  Go to cage
-controls.tour	Y  下一项      =  回巡览	Y  Next task      =  Back to tour
-controls.variants	Y  练保险箱、咬线、推酒瓶	Y  Safe, wires & bottle
 controls.hide-map	Y  收起地图      {0}  大地图	Y  Hide map      {0}  Full map
 controls.show-map	Y  打开地图      {0}  大地图	Y  Show map      {0}  Full map
 controls.chef	V  试厨师视角	V  Play as chef
@@ -107,9 +96,7 @@ controls.keyboard	T  回键盘	T  Back to keyboard
 controls.first	T  第一人称	T  First person
 controls.third	T  第三人称	T  Third person
 controls.counter	G  换个摆法重练	G  Rotate counter & retry
-branch.drawing	手绘餐厅	Hand-drawn map
 branch.generated	随机拼房  #{0}	Random layout  #{0}
-branch.load	\ 读图	\ Load map
 sprint.speed	按住 {0} 冲刺    加速和分身持续 3 秒	Hold {0} to sprint. Boost and decoys last 3s.
 rescue.cage	G 躲到书柜后    T 到笼前，长按 {0} 救人	G Hide behind shelf    T Cage    Hold {0} to free rats
 capture.cage	T 到笼边，按 {0} 送进去	T Go to cage    Press {0} to put the rat in.
@@ -119,7 +106,6 @@ sudoku.finish	G 自动补上最后一格	G Fill in the last square
 chef.reveal	完全隐身后按 {0} 显形，再按一次抓鼠	Once hidden, press {0} to reveal. Press again to grab.
 chef.moved	T 跟到新笼位    G 切换陪练跑动	T Go to new cage    G Start or stop the rat
 chef.move	空手对准关好的空笼，长按 {0} 0.8 秒搬笼	Aim at a closed, empty cage. Hold {0} for 0.8s.
-chef.cloak	空手隐身    G 切换陪练跑动    N 观摩	Cloak empty-handed    G Start or stop the rat    N Watch
 chef.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
 warden.dodge	躲开机器厨师的视线，别让它报警	Stay out of the robot chef's sight to avoid the alarm.
 warden.return	Y 切回守望者	Y Play as Warden
@@ -130,9 +116,6 @@ warden.wait	机器厨师冷却中，试试从鼠的视角躲警报	Robot chef on
 warden.controls	G 陪练跑动或停步    Y 试躲警报    V 换流派	G Start or stop the rat    Y Dodge the alarm    V Next style
 echo.stop	预警 0.5 秒后监听 2.5 秒    G 让陪练停步	0.5s warning, then 2.5s of listening    G Stop the rat
 echo.run	监听时鼠走一步就会被标记    G 让陪练跑动	One step while you listen marks the rat    G Start the rat
-swap.to-chef	从笼里换到厨师手里    G 换场景    J 练救援	Cage to chef's hands    G Next scene    J Rescue
-swap.to-cage	从手里换进笼子    G 换场景    J 练救援	Chef's hands to cage    G Next scene    J Rescue
-swap.random	随机换位    G 换场景    J 练救援	Random swap    G Next scene    J Rescue
 relay.clear	让出笼门	Step clear of the cage door.
 relay.open	对准笼门，长按 {0} 救队友	Aim at the door. Hold {0} to free your ally.
 counter.missing	备餐柜未载入    R 重试	Counter missing    R Retry
@@ -152,11 +135,9 @@ computer.entry	{0}    已输入  {1}	{0}    Input  {1}
 computer.type	瞄准按键按 {0}    回车提交    退格删一位	Aim and press {0}. Enter submits. Backspace deletes.
 fighter.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle
 fighter.escape	连按 {0} {1} 次挣脱	Tap {0} {1} times to break free.
-fighter.drop	G 让厨师放手    O 练习挣扎	G Have the chef let go    O Practice struggling
 fighter.sprint	按住 {0} 冲刺，不消耗体力	Hold {0} to sprint at no stamina cost.
 fighter.cooldown	爆发冷却中	Burst on cooldown
 fighter.burst	按 {0} 主动爆发	Press {0} to burst.
-fighter.catch	R 重新被抱住    O 练习挣扎	R Get caught again    O Practice struggling
 hunter.rat-view	追猎·鼠视角	Hunt · Rat view
 hunter.flee	追猎中，试着转弯甩开厨师	Hunt in progress. Turn to lose the chef.
 hunter.over	追猎已结束	Hunt over
@@ -199,7 +180,6 @@ puppet.put-down	按 {0} 放下队友，昏迷倒计时照常继续	Press {0} to 
 cloak.enter	厨师正在隐身	The chef is fading out.
 cloak.hidden	按 {0} 试侦察    G 让厨师显形	{0} Scout    G Reveal the chef
 cloak.leave	完全显形后才能抓鼠	The chef must be fully visible to grab rats.
-cloak.start	G 让厨师隐身    6 接手厨师	G Cloak the chef    6 Play as chef
 spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or drop items.
 spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
 spirit.return	按 {0} 回紫色本体    Y 准备鼠尸    T 移走本体    G 抱放	{0} Return to purple body    Y Set up corpse    T Move    G Grab or drop

@@ -9,17 +9,14 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    // 菜单、旧脚本参数和课内换题是三条不同路径，逐一核对。专项自检仍可独立验证试验模块。
     private static IEnumerator HubTasks()
     {
         var game = GameManager.instance;
         var rat = Exercises.Mice[0];
         bool Closed() => !Plugin.PuzzleVariants && Plugin.Features == TaskFeatures.None &&
-            Room.Lesson == TaskLesson.None && !VariantLesson.Active && !PortalLab.Active && !PhoneRelay.Active;
-        Check("normal launch arguments cannot open archived lessons",
-            new[] { "-ratlab-candles", "-ratlab-coffee-return", "-ratlab-last-call" }.All(flag =>
-                TrainingRules.SelectTask(new[] { "-ratlab-practice", flag }) == TaskLesson.None) &&
-            TrainingRules.SelectTrial(new[] { "-ratlab-practice", "-ratlab-portals" }) == ChefTrial.None);
+            !VariantLesson.Active && !PhoneRelay.Active;
+
+        // 巡览中按 Y 或直接请求专项自检课，都不应换课或改动任务书。
         yield return HubSelect("layout");
         int round = Round.Id;
         int[] cards = LayoutGoals();
@@ -34,8 +31,7 @@ internal static partial class RoomChecks
                 PracticeCatalog.Current?.Id == "layout" && cards.SequenceEqual(LayoutGoals()));
         }
         Room.Select(Course.Doors);
-        Room.StartTrial(ChefTrial.Portals);
-        Check("retired course calls leave the current restaurant untouched", Closed() && Round.Id == round &&
+        Check("the doors check cannot replace the tour", Closed() && Round.Id == round &&
             PracticeCatalog.Current?.Id == "layout" && cards.SequenceEqual(LayoutGoals()));
         yield return HubSelect("phone-relay");
         int relayRound = Round.Id;

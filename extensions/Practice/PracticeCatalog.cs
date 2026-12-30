@@ -49,113 +49,146 @@ internal static class PracticeCatalog
     private static readonly Random ExileDraw = new();
     internal static readonly PracticeEntry Ring = Basic("ring", Course.Ring);
 
-    private static readonly (string Name, PracticeEntry[] Items)[] Groups =
+    // 只有一项的行直接进入，有多个选项时再选一次。标题随游戏语言读取，重练仍由具体课程决定。
+    private readonly struct Row
     {
-        ("group.new", new[]
+        private readonly string _name;
+        internal readonly PracticeEntry[] Options;
+        internal string Title => _name == null ? Options[0].MenuTitle : Copy["row." + _name];
+        internal string Goal => _name == null ? Options[0].Goal : Copy["hint." + _name];
+
+        internal Row(PracticeEntry entry) : this(null, entry) { }
+
+        internal Row(string name, params PracticeEntry[] options) => (_name, Options) = (name, options);
+    }
+
+    private static readonly (string Name, Row[] Rows)[] Groups =
+    {
+        ("group.chefs", new Row[]
         {
-            Trial("duel", ChefTrial.Duel),
-            Drill("dive", () => PracticeHud.Copy["trial.dive"], () => Room.Dive, Room.StartDive),
-            Drill("exile-mix", ExileTitle, () => Room.RandomExile, () =>
-                Room.StartTrial(ExileDraw.Next(2) == 0 ? ChefTrial.Exile : ChefTrial.Orders, randomExile: true)),
-            Trial("exile", ChefTrial.Exile),
-            Trial("orders", ChefTrial.Orders)
+            new(Trial("duel", ChefTrial.Duel)),
+            new(Chef("listen", ChefStyle.Listen)),
+            new(Chef("warden", ChefStyle.Scarecrow)),
+            new(Chef("cloak-chef", ChefStyle.Cloak)),
+            new(Chef("shepherd", ChefStyle.Shepherd)),
+            new(Chef("hunter", ChefStyle.Hunter))
         }),
-        ("group.rats", new[]
+        ("group.rats", new Row[]
         {
-            Basic("wisp", Course.Wisp),
-            Basic("sprint", Course.Sprint),
-            Trick("mirror-swap", TrickMode.MirrorSwap),
-            Trick("decoy-burst", TrickMode.DecoyBurst),
-            Basic("flight", Course.Flight),
-            Basic("escape", Course.Escape),
-            Basic("rescue", Course.Rescue),
-            Basic("spirit", Course.Spirit),
-            Basic("thunder", Course.Thunder),
-            Basic("wildcard", Course.Wildcard),
-            Basic("puppetally", Course.PuppetAlly),
-            Basic("puppetcorpse", Course.PuppetCorpse)
+            new("trickster",
+                Basic("sprint", Course.Sprint),
+                Trick("mirror-swap", TrickMode.MirrorSwap),
+                Trick("decoy-burst", TrickMode.DecoyBurst)),
+            new(Basic("escape", Course.Escape)),
+            new("puppeteer",
+                Basic("puppetally", Course.PuppetAlly),
+                Basic("puppetcorpse", Course.PuppetCorpse)),
+            new(Basic("spirit", Course.Spirit)),
+            new(Basic("thunder", Course.Thunder)),
+            new(Basic("swap", Course.Swap)),
+            new(Basic("rescue", Course.Rescue)),
+            new("glider",
+                Basic("flight", Course.Flight),
+                Drill("dive", () => PracticeHud.Copy["trial.dive"], () => Room.Dive, Room.StartDive)),
+            new(Basic("wildcard", Course.Wildcard)),
+            new(Basic("wisp", Course.Wisp))
         }),
-        ("group.chefs", new[]
+        ("group.capture", new Row[]
         {
-            Chef("listen", ChefStyle.Listen),
-            Chef("warden", ChefStyle.Scarecrow),
-            Chef("cloak-chef", ChefStyle.Cloak),
-            Chef("shepherd", ChefStyle.Shepherd),
-            Chef("hunter", ChefStyle.Hunter),
-            Basic("cloak", Course.Cloak)
+            new(Basic("capture", Course.Capture)),
+            new("carry", Basic("escort", Course.Escort), Basic("struggle", Course.Struggle)),
+            new("traps", Basic("traps", Course.Traps), Basic("lock-trap", Course.LockTrap)),
+            new(Basic("sudoku", Course.Sudoku)),
+            new(Basic("rescuerelay", Course.RescueRelay)),
+            new(Basic("closingtime", Course.ClosingTime))
         }),
-        ("group.capture", new[]
+        ("group.evasion", new Row[]
         {
-            Basic("swap", Course.Swap),
-            Basic("rescuerelay", Course.RescueRelay),
-            Basic("capture", Course.Capture),
-            Basic("escort", Course.Escort),
-            Basic("struggle", Course.Struggle),
-            Basic("closingtime", Course.ClosingTime),
-            Basic("sudoku", Course.Sudoku)
+            new(Basic("dodge", Course.Dodge)),
+            new(Basic("cloak", Course.Cloak)),
+            new("exile",
+                Drill("exile-mix", ExileTitle, () => Room.RandomExile, () =>
+                    Room.StartTrial(ExileDraw.Next(2) == 0 ? ChefTrial.Exile : ChefTrial.Orders, randomExile: true)),
+                Trial("exile", ChefTrial.Exile),
+                Trial("orders", ChefTrial.Orders))
         }),
-        ("group.tasks", new[]
+        ("group.tasks", new Row[]
         {
-            Basic("twinovens", Course.TwinOvens),
-            Basic("toilets", Course.Toilets),
-            Basic("computer", Course.Computer),
-            Basic("layout", Course.Layout),
-            Drill("phone-relay", Title("phone-relay"), () => PhoneRelay.Active, Room.StartPhoneRelay),
-            Ring
+            new(Basic("layout", Course.Layout)),
+            new(Basic("computer", Course.Computer)),
+            new(Basic("twinovens", Course.TwinOvens)),
+            new(Basic("toilets", Course.Toilets)),
+            new(Drill("phone-relay", Title("phone-relay"), () => PhoneRelay.Active, Room.StartPhoneRelay)),
+            new(Ring)
         }),
-        ("group.field", new[]
+        ("group.restaurant", new Row[]
         {
-            Basic("dodge", Course.Dodge),
-            Basic("traps", Course.Traps),
-            Basic("prepcounter", Course.PrepCounter),
-            Basic("tubes", Course.Tubes),
-            Drill("branch", () => Copy["title.branch"],
-                () => Room.Current == Course.Branch && string.IsNullOrEmpty(BranchLab.Plan?.LayoutName), BranchLab.Next),
-            Basic("lock-trap", Course.LockTrap)
+            new(new PracticeEntry("reorder-circuit", ReorderLab.Circuit)),
+            new(new PracticeEntry("reorder-back", 1)),
+            new("dining",
+                new PracticeEntry("reorder-front", 2),
+                new PracticeEntry("reorder-tables", 8)),
+            new(new PracticeEntry("reorder-both", 3)),
+            new(new PracticeEntry("reorder-four", 4)),
+            new("two-rooms",
+                new PracticeEntry("reorder-cross", 9),
+                new PracticeEntry("reorder-delivery", ReorderLab.Delivery))
         }),
-        ("group.restaurant", new[]
+        ("group.rooms", new Row[]
         {
-            new PracticeEntry("reorder-back", 1),
-            new PracticeEntry("reorder-front", 2),
-            new PracticeEntry("reorder-both", 3),
-            new PracticeEntry("reorder-four", 4),
-            new PracticeEntry("reorder-pantry", 5),
-            new PracticeEntry("reorder-north", 6),
-            new PracticeEntry("reorder-south", 7),
-            new PracticeEntry("reorder-tables", 8),
-            new PracticeEntry("reorder-cross", 9),
-            new PracticeEntry("reorder-delivery", ReorderLab.Delivery)
+            new("annex",
+                Annex("annex-stock", 0, "annex.stock"),
+                Annex("annex-office", 1, "annex.office"),
+                Annex("sorting", 2, "annex.sorting"),
+                Annex("storage-turn", 3, "annex.rotated-stock"),
+                Annex("office-turn", 4, "annex.rotated-office")),
+            new("remix",
+                Remix("staggered", 0, "remix.staggered"),
+                Remix("parallel", 1, "remix.parallel"),
+                Remix("opposite", 2, "remix.opposite"),
+                Remix("remix-stock", 3, "remix.stock"),
+                Remix("doubleloop", NativeRemix.DoubleLoop, "remix.double"),
+                Remix("mousepassage", NativeRemix.MousePassage, "remix.passage")),
+            new(Remix("northsouth", NativeRemix.NorthSouth, "remix.north-south")),
+            new("passages",
+                new PracticeEntry("reorder-pantry", 5),
+                new PracticeEntry("reorder-north", 6),
+                new PracticeEntry("reorder-south", 7)),
+            new(Basic("prepcounter", Course.PrepCounter)),
+            new(Basic("tubes", Course.Tubes))
         }),
-        ("group.annex", new[]
+        ("group.maps", new Row[]
         {
-            Annex("annex-stock", 0, "annex.stock"),
-            Annex("annex-office", 1, "annex.office"),
-            Annex("sorting", 2, "annex.sorting"),
-            Annex("storage-turn", 3, "annex.rotated-stock"),
-            Annex("office-turn", 4, "annex.rotated-office"),
-            Drawing("quayside", "Quayside"),
-            Drawing("twinlocks", "TwinLocks"),
-            Drawing("switchback", "Switchback"),
-            Drawing("screenedhatch", "ScreenedHatch"),
-            Drawing("splitdining", "SplitDining"),
-            CustomMap
-        }),
-        ("group.remix", new[]
-        {
-            Remix("staggered", 0, "remix.staggered"),
-            Remix("parallel", 1, "remix.parallel"),
-            Remix("opposite", 2, "remix.opposite"),
-            Remix("remix-stock", 3, "remix.stock"),
-            Remix("doubleloop", NativeRemix.DoubleLoop, "remix.double"),
-            Remix("mousepassage", NativeRemix.MousePassage, "remix.passage"),
-            Remix("northsouth", NativeRemix.NorthSouth, "remix.north-south")
+            new(Drill("branch", Title("branch"),
+                () => Room.Current == Course.Branch && string.IsNullOrEmpty(BranchLab.Plan?.LayoutName), BranchLab.Next)),
+            new("samples",
+                Drawing("quayside", "Quayside"),
+                Drawing("twinlocks", "TwinLocks"),
+                Drawing("switchback", "Switchback"),
+                Drawing("screenedhatch", "ScreenedHatch"),
+                Drawing("splitdining", "SplitDining")),
+            new(CustomMap)
         })
     };
 
     internal static int GroupCount => Groups.Length;
     internal static string GroupTitle(int group) => Copy[Groups[group].Name];
-    internal static int Count(int group) => Groups[group].Items.Length;
-    internal static PracticeEntry At(int group, int index) => Groups[group].Items[index];
+    internal static int Count(int group) => Groups[group].Rows.Length;
+    internal static string RowTitle(int group, int row) => Groups[group].Rows[row].Title;
+    internal static string RowGoal(int group, int row) => Groups[group].Rows[row].Goal;
+    internal static int OptionCount(int group, int row) => Groups[group].Rows[row].Options.Length;
+    internal static PracticeEntry At(int group, int row, int option = 0) => Groups[group].Rows[row].Options[option];
+
+    internal static bool Locate(PracticeEntry entry, out int group, out int row, out int option)
+    {
+        for (group = 0; group < GroupCount; group++)
+            for (row = 0; row < Count(group); row++)
+                for (option = 0; option < OptionCount(group, row); option++)
+                    if (At(group, row, option) == entry)
+                        return true;
+        group = row = option = 0;
+        return false;
+    }
 
     // 从当前课反查。脚本直达、流派轮换、课内换图都不依赖上一次菜单点击。
     internal static PracticeEntry Current
@@ -163,9 +196,10 @@ internal static class PracticeCatalog
         get
         {
             foreach (var group in Groups)
-                foreach (var item in group.Items)
-                    if ((item.ReorderChoice != 0) == ReorderLab.Requested && item.Matches())
-                        return item;
+                foreach (var row in group.Rows)
+                    foreach (var item in row.Options)
+                        if ((item.ReorderChoice != 0) == ReorderLab.Requested && item.Matches())
+                            return item;
             // -ratlab-template 仍可传自己的文件名。重练由 Room 保留已载入的图纸。
             return !ReorderLab.Requested && Room.Current == Course.Branch ? CustomMap : null;
         }
@@ -186,7 +220,7 @@ internal static class PracticeCatalog
 
     private static PracticeEntry Basic(string id, Course course) =>
         Drill(id, () => PracticeHud.CourseTitle(course),
-            () => Room.Current == course && Room.Lesson == TaskLesson.None && Room.Trial == ChefTrial.None &&
+            () => Room.Current == course && Room.Trial == ChefTrial.None &&
                 !Room.Dive && !TrickLesson.Experimental && !VariantLesson.Active && !PhoneRelay.Active, () => Room.Select(course));
 
     private static string ExileTitle() => Copy[!Room.RandomExile ? "title.exile-mix" :

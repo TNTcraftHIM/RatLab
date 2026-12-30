@@ -10,10 +10,7 @@ internal static class PracticeHud
     internal static readonly TextTable Copy = new(typeof(PracticeHud), "practice");
     private static readonly string[] Titles = System.Array.ConvertAll(System.Enum.GetNames(typeof(Course)),
         name => "course." + name.ToLowerInvariant());
-    private const string Keys = TrainingRules.Shortcuts;
-    // 旧入口只列有快捷键的课程。新课从练习菜单进入，不占用键位。
-    private static readonly TextMeshProUGUI[] Items = new TextMeshProUGUI[Keys.Length];
-    private static RectTransform _root, _menu, _banner;
+    private static RectTransform _root, _banner;
     private static TextMeshProUGUI _title, _instruction, _hint, _buttons;
     private static TextMeshProUGUI _coveredTodo;
     private static TextMeshProUGUI _restaurant;
@@ -24,16 +21,11 @@ internal static class PracticeHud
     internal static string SprintKey => _sprint;
     internal static string PlaceKey => _eat;
     internal static string JumpKey => _jump;
-    internal static bool MenuVisible => _menu && _menu.gameObject.activeSelf;
     internal static bool Hidden { get; set; }
-    private static bool CatalogMode => !Room.LegacyChecks;
     private static bool _pad;
     private static float _nextBindings, _changed;
-    private static Course _previous;
-    private static ChefTrial _previousTrial;
     private static int _previousRound;
     private static string _language, _titleText, _goal;
-    internal static bool Preview;
 
     internal static string CourseTitle(Course course)
     {
@@ -99,48 +91,23 @@ internal static class PracticeHud
             return HudArt.SingleLine(rect, size, 15, color, outlined: true);
         }
 
-        if (CatalogMode)
-        {
-            _instruction = Line(_instruction, "Goal", -50, 600, 36, 26, Color.white);
-            _hint = Line(_hint, "Action", -86, 600, 32, 22, HudArt.Gold);
-            _buttons = Line(_buttons, "Controls", -118, 600, 30, 20, Color.white);
-        }
-        else
-        {
-            _instruction = Line(_instruction, "Goal", -61, 684, 48, 30, Color.white);
-            _hint = Line(_hint, "Action", -109, 668, 40, 24, HudArt.Gold);
-            _buttons = Line(_buttons, "Controls", -151, 668, 36, 22, Color.white);
-        }
+        _instruction = Line(_instruction, "Goal", -50, 600, 36, 26, Color.white);
+        _hint = Line(_hint, "Action", -86, 600, 32, 22, HudArt.Gold);
+        _buttons = Line(_buttons, "Controls", -118, 600, 30, 20, Color.white);
     }
 
     private static void Build(GameScreen screen)
     {
         _root = HudArt.Rect(screen.transform, "Room practice", HudArt.Left, 24, -24, 600, 180);
-        int width = CatalogMode ? 300 : 340;
-        int height = CatalogMode ? 50 : 60;
+        const int width = 300, height = 50;
         _banner = HudArt.Rect(_root, "Course", HudArt.Left, 0, 0, width, height);
         _banner.localRotation = Quaternion.Euler(0, 0, 1.8f);
         HudArt.Ribbon(screen, _banner, HudArt.Gold);
         _title = HudArt.SingleLine(HudArt.Rect(_banner, "Title", HudArt.Mid, 0, 0, width - 25, height - 4),
-            CatalogMode ? 26 : 30, 15, HudArt.Ink, TextAlignmentOptions.Center);
+            26, 15, HudArt.Ink, TextAlignmentOptions.Center);
         BuildPrompts();
-        _previous = 0;
+        _previousRound = -1;
         _language = TextTable.Language;
-        if (CatalogMode)
-            return;
-
-        // 两栏按课程快捷键排序，给下方体力条和技能提示留空。
-        int rows = (Items.Length + 1) / 2;
-        const int pitch = 34;
-        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 566, 30 + pitch * rows);
-        _menu.localRotation = Quaternion.Euler(0, 0, 1f);
-        HudArt.Ribbon(screen, _menu, HudArt.Milk);
-        for (int i = 0; i < Items.Length; i++)
-        {
-            var label = HudArt.Rect(_menu, "Course " + (i + 1), HudArt.Left,
-                26 + i / rows * 270, -14 - i % rows * pitch, 252, pitch);
-            Items[i] = HudArt.SingleLine(label, 26, 15, HudArt.Ink);
-        }
     }
 
     public static void Hide()
@@ -181,30 +148,17 @@ internal static class PracticeHud
             _coveredTodo.enabled = false;
     }
 
-    private static string KeyName(int index) => Keys[index] switch
-    {
-        ';' => Copy["key.semicolon"],
-        '\'' => Copy["key.quote"],
-        ',' => Copy["key.comma"],
-        '.' => Copy["key.period"],
-        '`' => Copy["key.backquote"],
-        var key => key.ToString()
-    };
-
     private static void RefreshText(GameScreen screen, Course course)
     {
         var language = TextTable.Language;
         bool translated = _language != language;
-        bool switched = _previous != course || _previousTrial != Room.Trial || CatalogMode && _previousRound != Round.Id;
-        bool rebound = RefreshBindings(translated || _previous == 0);
+        bool switched = _previousRound != Round.Id;
+        bool rebound = RefreshBindings(translated || _previousRound == -1);
         if (translated)
         {
             _language = language;
             var source = screen.SprintBar.GetComponentInChildren<TextMeshProUGUI>(true);
             HudArt.ApplyFont(_title, source, false);
-            if (Room.LegacyChecks)
-                foreach (var item in Items)
-                    HudArt.ApplyFont(item, source, false);
             BuildPrompts();
         }
         if (translated || switched || rebound)
@@ -213,58 +167,25 @@ internal static class PracticeHud
             return;
         if (switched)
         {
-            _previous = course;
-            _previousTrial = Room.Trial;
             _previousRound = Round.Id;
             _changed = Time.unscaledTime;
         }
-        if (CatalogMode)
-        {
-            _titleText = PracticeCatalog.Current?.Title ?? CourseTitle(course);
-            return;
-        }
-        for (int i = 0; i < Items.Length; i++)
-        {
-            var item = (Course)(i + 1);
-            string name = CourseTitle(item);
-            string key = KeyName(i);
-            HudArt.Set(Items[i], $"{key}     {name}");
-            Items[i].color = item == course && Room.Trial == ChefTrial.None ? new Color32(180, 54, 22, 255) : HudArt.Ink;
-            if (item == course)
-                _titleText = $"[ {key} ]     {name}";
-        }
+        _titleText = PracticeCatalog.Current?.Title ?? CourseTitle(course);
     }
 
     private static string Title(Course course) => course switch
     {
-        Course.Branch when CatalogMode && BranchLab.Plan.LayoutName.Length > 0 => _titleText,
-        Course.Branch => BranchLab.Plan.LayoutName.Length > 0 ? Copy["branch.drawing"] :
-            Copy.Format("branch.generated", BranchLab.Plan.Seed),
-        Course.Listening when CatalogMode && Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
-            Copy["hub.warden-rat"],
-        Course.Listening => (CatalogMode ? "" : "[ 6 ]     ") + (Session.Style == ChefStyle.Hunter && !Exercises.Chef.IsControlled ?
-            Copy["hunter.rat-view"] : Session.Style == ChefStyle.Shepherd && Exercises.Mole && Exercises.Mole.IsControlled ?
-            Words.JobName(Job.Mole) : NativeHud.StyleName(Session.Style)),
+        Course.Branch when BranchLab.Plan.LayoutName.Length == 0 => Copy.Format("branch.generated", BranchLab.Plan.Seed),
+        Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled => Copy["hub.warden-rat"],
+        Course.Listening when Session.Style == ChefStyle.Hunter && !Exercises.Chef.IsControlled => Copy["hunter.rat-view"],
+        Course.Listening when Session.Style == ChefStyle.Shepherd && Exercises.Mole && Exercises.Mole.IsControlled =>
+            Words.JobName(Job.Mole),
         Course.Wisp when WispLesson.Rescuing => Copy["hub.wisp-revive"],
-        Course.Layout when PhoneRelay.Active => PracticeCatalog.Copy["title.phone-relay"],
-        _ when CatalogMode => _titleText,
-        _ when Room.Dive => Copy["trial.dive"],
-        Course.Sprint => Room.Trial switch
-        {
-            ChefTrial.Exile => Copy["trial.exile"],
-            ChefTrial.Portals => Copy["trial.portals"],
-            ChefTrial.Duel => Copy["trial.duel"],
-            ChefTrial.Orders => Copy["trial.orders"],
-            _ => TrickLesson.Title
-        },
         Course.Layout when VariantLesson.Active => VariantLesson.Title,
-        Course.Remix => RemixLab.Title,
-        Course.Annex => AnnexLab.Title,
-        Course.Wisp => CourseTitle(course),
         _ => _titleText
     };
 
-    public static void Draw(Course course, bool menu)
+    public static void Draw(Course course)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!_root)
@@ -277,47 +198,34 @@ internal static class PracticeHud
         }
         CoverTodo(screen.TodoText);
         HudArt.Visible(_root, true);
-        if (Room.LegacyChecks)
-            HudArt.Visible(_menu, menu || Preview);
         RefreshText(screen, course);
         _banner.localScale = Vector3.one * (1f + .08f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - _changed) * 4f) * Mathf.PI));
         HudArt.Set(_title, Title(course));
         // 收起左上教学时仍保留换课、重练和记单题面。技能条由 Room 单独绘制。
         if (Room.Trial == ChefTrial.Orders)
             OrdersLab.Draw();
-        string controls = Copy[CatalogMode ? "hub.controls" : "controls.common"];
-        if (CatalogMode)
+        string controls = Copy["hub.controls"];
+        HudArt.Visible(_instruction, !Hidden);
+        HudArt.Visible(_hint, !Hidden);
+        var position = new Vector2(6, Hidden ? -50 : -118);
+        if (_buttons.rectTransform.anchoredPosition != position)
+            _buttons.rectTransform.anchoredPosition = position;
+        if (Hidden)
         {
-            HudArt.Visible(_instruction, !Hidden);
-            HudArt.Visible(_hint, !Hidden);
-            var position = new Vector2(6, Hidden ? -50 : -118);
-            if (_buttons.rectTransform.anchoredPosition != position)
-                _buttons.rectTransform.anchoredPosition = position;
-            if (Hidden)
-            {
-                HudArt.Set(_buttons, controls);
-                return;
-            }
+            HudArt.Set(_buttons, controls);
+            return;
         }
         var (goal, hint, extra) = Room.Trial switch
         {
             ChefTrial.Exile => (ExileLab.Goal, ExileLab.Hint, ExileLab.Controls),
-            ChefTrial.Portals => (PortalLab.Goal, PortalLab.Hint, PortalControls()),
             ChefTrial.Duel => (DuelLab.Goal, DuelLab.Hint, DuelLab.Controls),
             ChefTrial.Orders => (OrdersLab.Goal, OrdersLab.Hint, OrdersLab.Controls),
             _ when Room.Dive => FlightPitchCourse.Lesson(_jump),
             _ => CourseText(course)
         };
         HudArt.Set(_instruction, goal);
-        HudArt.Set(_hint, Room.LegacyChecks && course == Course.Branch ? hint + "    " + Copy["branch.load"] : hint);
+        HudArt.Set(_hint, hint);
         HudArt.Set(_buttons, string.IsNullOrEmpty(extra) ? controls : controls + "      " + extra);
-    }
-
-    private static string PortalControls()
-    {
-        if (!PortalLab.Active)
-            return null;
-        return Exercises.Mice[0].HeldObject ? Copy["hub.portal-other"] : PortalLab.Controls;
     }
 
     private static (string Goal, string Hint, string Extra) CourseText(Course course)
@@ -344,15 +252,15 @@ internal static class PracticeHud
         Course.Listening when Exercises.Chef.PossibleInteractables.Exists(action => action is CageDoorInteractable) &&
             LocalView.CanMoveCage(Exercises.Chef) =>
             (_goal, Copy.Prompt("chef.move", _use)),
-        Course.Listening when Session.Style == ChefStyle.Cloak => (_goal, Copy[CatalogMode ? "hub.chef-cloak" : "chef.cloak"]),
+        Course.Listening when Session.Style == ChefStyle.Cloak => (_goal, Copy["hub.chef-cloak"]),
         Course.Listening when Session.Style == ChefStyle.Scarecrow => WardenLesson(),
         Course.Listening => (_goal, Exercises.Moving ? Copy["echo.stop"] : Copy["echo.run"]),
         Course.Cloak => (_goal, CloakHint()),
         Course.Swap => (_goal, Exercises.SwapScene switch
         {
-            1 => Copy[CatalogMode ? "hub.to-chef" : "swap.to-chef"],
-            2 => Copy[CatalogMode ? "hub.to-cage" : "swap.to-cage"],
-            _ => Copy[CatalogMode ? "hub.random" : "swap.random"]
+            1 => Copy["hub.to-chef"],
+            2 => Copy["hub.to-cage"],
+            _ => Copy["hub.random"]
         }),
         Course.RescueRelay => (Exercises.Relay.Traded && !Exercises.Relay.Finished ?
             Exercises.Door.IsOpenVar.Value ? Copy["relay.clear"] : Copy.Prompt("relay.open", _use) : _goal, Exercises.RelayText),
@@ -394,11 +302,9 @@ internal static class PracticeHud
     {
         Course.Listening => hunters || !Exercises.Chef.IsControlled ? Copy["controls.style"] : Copy["controls.cage"],
         Course.Wisp => Copy[WispLesson.Preview ? "hub.wisp-play" : "hub.wisp-view"],
-        Course.Sprint when CatalogMode && TrickLesson.Mode == TrickMode.MirrorSwap => Copy["hub.burst"],
         Course.Sprint => TrickLesson.Controls,
         Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
-        Course.Layout when CatalogMode => Copy["hub.tour"],
-        Course.Layout => VariantLesson.Active ? Copy["controls.tour"] : Copy["controls.variants"],
+        Course.Layout when !VariantLesson.Active => Copy["hub.tour"],
         Course.Ring => Copy["ring.controls"] + "    " + Copy.Prompt("ring.book", _map),
         Course.Branch => Copy.Prompt(BranchLab.ShowMap ? "controls.hide-map" : "controls.show-map", _map),
         Course.Struggle => Copy["controls.chef"],
@@ -469,9 +375,9 @@ internal static class PracticeHud
         var frame = Jobs.State(rat);
         if (rat.IsHeldByChef)
             return (frame.Wait > 0 || frame.EscapeLock > 0 ? Copy.Prompt("fighter.tug", _taunt) :
-                Copy.Prompt("fighter.escape", _taunt, Struggle.Required), Copy[CatalogMode ? "hub.drop" : "fighter.drop"]);
+                Copy.Prompt("fighter.escape", _taunt, Struggle.Required), Copy["hub.drop"]);
         return (frame.BoostUntil > rat.NetworkManager.ServerTime.Time ? Copy.Prompt("fighter.sprint", _sprint) :
-            frame.Wait > 0 ? Copy["fighter.cooldown"] : Copy.Prompt("fighter.burst", _taunt), Copy[CatalogMode ? "hub.catch" : "fighter.catch"]);
+            frame.Wait > 0 ? Copy["fighter.cooldown"] : Copy.Prompt("fighter.burst", _taunt), Copy["hub.catch"]);
     }
 
     private static (string Goal, string Hint) WardenLesson()
@@ -545,7 +451,7 @@ internal static class PracticeHud
         CloakPhase.Entering => Copy["cloak.enter"],
         CloakPhase.Hidden => Copy.Prompt("cloak.hidden", _taunt),
         CloakPhase.Leaving => Copy["cloak.leave"],
-        _ => Copy[CatalogMode ? "hub.cloak" : "cloak.start"]
+        _ => Copy["hub.cloak"]
     };
 
     private static string SpiritHint() => Projection.Active
@@ -567,6 +473,8 @@ internal static class PracticeHud
             return (goal, SpiritHint());
         if (RatStatus.CageBlocks(rat, state.Job))
             return (goal, Copy["wildcard.caged"]);
+        if (state.Job == Job.Wisp)
+            return (goal, WispLesson.MoveHint);
         if (Exercises.Chef.HeldRat)
             return (goal, Copy.Prompt("wildcard.use", _taunt));
         return (goal, state.Job switch

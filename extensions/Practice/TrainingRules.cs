@@ -9,12 +9,10 @@ internal enum Course
     Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap
 }
 
-internal enum TaskLesson { None, Candles, CoffeeReturn, LastCall }
-internal enum ChefTrial { None, Exile, Portals, Duel, Orders }
+internal enum ChefTrial { None, Exile, Duel, Orders }
 
 internal static class TrainingRules
 {
-    internal const string Shortcuts = "1234567890-=XJKPBUINOM,./[];'`";
     public static bool Ready(bool host, bool localTransport, bool practice, int participants, bool inGame)
         => host && localTransport && practice && participants == 1 && inGame;
 
@@ -24,30 +22,14 @@ internal static class TrainingRules
         return Has("-ratlab-practice") && (Has("-ratlab-verify") ? Has("-ratlab-hub-check") : Has("-ratlab-hub"));
     }
 
-    // 旧试验保留隔离自检，练习快捷方式不能开启。
-    internal static TaskLesson SelectTask(string[] args)
-    {
-        bool Has(string flag) => System.Array.IndexOf(args, flag) >= 0;
-        if (!Has("-ratlab-verify") || Has("-ratlab-template") || Has("-ratlab-hub-check"))
-            return TaskLesson.None;
-        if (Has("-ratlab-candles-check"))
-            return TaskLesson.Candles;
-        if (Has("-ratlab-coffee-return-check"))
-            return TaskLesson.CoffeeReturn;
-        return Has("-ratlab-last-call-check") ? TaskLesson.LastCall : TaskLesson.None;
-    }
-
-    // 不抢占专用任务和模板的入口。独立实验共用普通餐厅的鼠视角，不向 30 项菜单插课。
     internal static ChefTrial SelectTrial(string[] args)
     {
         bool Has(string flag) => System.Array.IndexOf(args, flag) >= 0;
-        if (Has("-ratlab-template") || SelectTask(args) != TaskLesson.None)
+        if (Has("-ratlab-template"))
             return ChefTrial.None;
         string suffix = Has("-ratlab-verify") ? "-check" : "";
         if (Has("-ratlab-exile" + suffix))
             return ChefTrial.Exile;
-        if (Has("-ratlab-verify") && !Has("-ratlab-hub-check") && Has("-ratlab-portals-check"))
-            return ChefTrial.Portals;
         if (Has("-ratlab-duel" + suffix))
             return ChefTrial.Duel;
         return Has("-ratlab-orders" + suffix) ? ChefTrial.Orders : ChefTrial.None;
@@ -56,7 +38,7 @@ internal static class TrainingRules
     internal static bool SelectNorthSouth(string[] args)
     {
         bool Has(string flag) => System.Array.IndexOf(args, flag) >= 0;
-        if (Has("-ratlab-template") || SelectTask(args) != TaskLesson.None || SelectTrial(args) != ChefTrial.None)
+        if (Has("-ratlab-template") || SelectTrial(args) != ChefTrial.None)
             return false;
         return Has("-ratlab-verify")
             ? Has("-ratlab-remix-check") && Has("-ratlab-remix-northsouth-only") &&
@@ -67,8 +49,7 @@ internal static class TrainingRules
     internal static bool SelectDive(string[] args)
     {
         bool Has(string flag) => System.Array.IndexOf(args, flag) >= 0;
-        if (Has("-ratlab-template") || SelectTask(args) != TaskLesson.None || SelectTrial(args) != ChefTrial.None ||
-            SelectNorthSouth(args))
+        if (Has("-ratlab-template") || SelectTrial(args) != ChefTrial.None || SelectNorthSouth(args))
             return false;
         return Has("-ratlab-verify") ? Has("-ratlab-dive-check") : Has("-ratlab-dive");
     }
@@ -77,8 +58,7 @@ internal static class TrainingRules
     {
         bool Has(string flag) => System.Array.IndexOf(args, flag) >= 0;
         return Has("-ratlab-practice") && !Has("-ratlab-reorder") && !SelectHub(args) && !Has("-ratlab-template") &&
-            SelectTask(args) == TaskLesson.None && SelectTrial(args) == ChefTrial.None &&
-            !SelectNorthSouth(args) && !SelectDive(args) &&
+            SelectTrial(args) == ChefTrial.None && !SelectNorthSouth(args) && !SelectDive(args) &&
             Has(Has("-ratlab-verify") ? "-ratlab-phone-relay-check" : "-ratlab-phone-relay");
     }
 

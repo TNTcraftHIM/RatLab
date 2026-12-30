@@ -17,14 +17,6 @@ exile.gap.home	穿过最后一道缝！回到厨房，饱食度还剩 {0}%	Last 
 exile.lava	掉进熔岩，已回厨房。饱食度还剩 {0}%	Fell into lava. Back in the kitchen with {0}% Fullness.
 exile.leave	提前返回厨房，饱食度还剩 {0}%	Left early. Back in the kitchen with {0}% Fullness.
 exile.falling	掉进熔岩了！	Into the lava!
-portal.start	往亮边鼠洞里走	Walk through the glowing mouse hole
-portal.crossed	穿过 {0} 次 · {1}	Crossings · {0} · {1}
-portal.office	办公室	Office
-portal.fireplace	壁炉旁	Fireplace
-portal.hint	叼着东西也能过，倒退就能回来	Carry an item through. Back up to return.
-portal.controls	G 叼奶酪    T 到另一端	G Take cheese    T Other end
-portal.blocked	出口被挡住了，退一步再试	Exit blocked. Step back and retry.
-portal.missing	没找到两个能通行的鼠洞	No clear pair of mouse holes found.
 duel.timer	{0:0.0} 秒 · 还剩 {1} 发	{0:0.0}s · {1} shots left
 duel.aim	10 秒 3 发，留意长桌两侧的鼠	3 shots in 10s. Watch both ends of the table.
 duel.controls	{0} 射击	{0} Shoot
@@ -54,10 +46,7 @@ rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
 relay.clue	前六位 {0}    后四位见{1}台灯旁的便签	First six {0}    Last four on the note by the lamp in {1}
 relay.unavailable	报尾号未能开始，已回到任务点巡览	Last Four Digits unavailable. Back to Task locations.
-trick.swap	A · 镜像换身	A · Mirror Swap
-trick.burst	B · 六鼠分身	B · Six Decoys
-trick.original	[ 1 ]     正式分身	[ 1 ]     Live decoys
-trick.try-burst	G  试六鼠分身      1  回正式分身	G  Six Decoys      1  Live decoys
+trick.try-burst	G  试镜像围圈	G  Try Mirror Ring
 trick.back	G  回六鼠分身	G  Back to Six Decoys
 trick.try-swap	G  试镜像换身	G  Try Mirror Swap
 burst.left	还剩 {0} 只假鼠    {1:F1} 秒	Decoys left  {0}    {1:F1}s
@@ -335,32 +324,3 @@ ovens.storage	储藏室	Storage
 ovens.close	先关炉门	Close door first
 ovens.aim	瞄准下旋钮	Aim at lower dial
 ovens.start	{0} 开机	{0} Start
-candles.walk	找不到可落脚的桌面，请从旁边走近蜡烛	No clear landing. Approach the candle on foot.
-candles.long	还差长桌上的蜡烛  1/2	Blow out a candle on the long table  1/2
-candles.small	还差双人桌上的蜡烛  1/2	Blow out a candle on a table for two  1/2
-candles.done	双人桌和长桌都已吹灭  2/2	Both candles out  2/2
-candles.brief	双人桌和长桌各吹一支  0/2	Candles at both tables  0/2
-candles.plan	双人桌和长桌各吹灭一支蜡烛  0/2	Blow out a candle on a table for two and one on the long table  0/2
-coffee.pour	倒入鼠药，留下空瓶	Pour the poison and keep the bottle
-coffee.wrong	喝错了！按 R 重练，稍后自动重来	You drank it! Press R or wait for a retry.
-coffee.drink	喝下鼠药（会中毒）	Drink rat poison (harmful)
-coffee.done	{0}把鼠药倒进了咖啡机！	{0} put rat poison in the coffee maker!
-coffee.to-bottle	瞄准咖啡机    T 换鼠药    H 菜单    R 重练	Aim at coffee maker    T Poison    H Menu    R Retry
-coffee.to-pill	瞄准咖啡机    T 换安眠药    H 菜单    R 重练	Aim at coffee maker    T Pill    H Menu    R Retry
-coffee.trap	拿着空瓶按 G 试鼠夹    R 重练	Hold the empty bottle    G Try a trap    R Retry
-coffee.drop	放下空瓶	Drop empty bottle
-coffee.pick	捡起空瓶	Pick up empty bottle
-coffee.plan	把安眠药或一整瓶鼠药放进咖啡机	Put a pill or a full poison bottle in the coffee maker
-coffee.switch	T 换物	T Switch
-beer.drink	喝一口加快进度（会醉）	Drink for a boost (causes drunkenness)
-beer.full	已经喝醉，再喝也不会加速	Fully drunk. No extra progress
-beer.start	放至 80% 喝酒加速    T 对准    V 换边    H 菜单    R 重练	Drink at 80%    T Aim    V Switch    H Menu    R Retry
-beer.chef	对准开着的酒头关酒    V 切回老鼠	Close an open tap. V returns to the rat.
-beer.rat	T 对准中间酒头或酒流    V 切换厨师    R 重练	T Aim at tap or stream    V Play chef    R Retry
-beer.bonus	喝下尾酒，进度 +{0:P1}	Last pour +{0:P1}
-beer.early	喝酒（不到 80% 只会醉）	Drink (no boost before 80%)
-beer.stream	对准酒流喝尾酒	Drink from the stream
-beer.wait	放到 80% 再喝	Drink at 80%
-beer.goal	• 放空啤酒 {0}% · {1}	• Drain the keg {0}% · {1}
-beer.rules	醉满无加成，厨师能关酒头	No boost at full drunkenness. The chef can close taps.
-beer.ready	已经放到 80%，对准酒流喝一口    T 对准	80% drained. Aim at the stream to drink.    T Aim

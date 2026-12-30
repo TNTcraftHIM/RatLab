@@ -80,53 +80,54 @@ internal struct GliderAero
     }
 
 #if RATLAB_PRACTICE
-    // 室内试飞。标定来自低台看落点、两条穿门路线和持续满拉对照，见 docs/verification.md。
-    // 用上一步 Move 的实速算这一帧，碰到墙损失的速度不会凭空回来。
+    // 练习房滑翔。只用上一步 Move 的实速，碰撞损失的速度不会带回下一步。
     public void StepWingsuit(ref float vx, ref float vy, ref float vz, float aimX, float aimZ,
         float pitch, float lookY, float dt, float descent, float efficiency, float gravity)
     {
-        float horizontal = (float)Math.Sqrt(vx * vx + vz * vz);
-        float aim = (float)Math.Sqrt(aimX * aimX + aimZ * aimZ);
-        float x = horizontal > .001f ? vx / horizontal : aim > .001f ? aimX / aim : 0f;
-        float z = horizontal > .001f ? vz / horizontal : aim > .001f ? aimZ / aim : 1f;
-
-        // 直接转向，反打不用等侧倾回正。Bank 只给提示用，不影响升降。
-        float delta = aim > .001f ? (float)Math.Atan2(z * aimX - x * aimZ, x * aimX + z * aimZ) : 0f;
-        float limit = 360f * Radians * dt;
-        float yaw = Clamp(delta, -limit, limit);
-        Bank = 45f * yaw / limit;
-
-        // 从看落点到深俯冲（15°～60°）。45° 时保留低台约 0.37 米的下沉距离。
-        float dive = pitch < 0f ? Clamp((-lookY - .259f) * 1.65f, 0f, 1f) : 0f;
-        float square = dive * dive;
-        const float diveExtra = 2.2f; // 试飞场深俯冲比平视多下降 2.2 米/秒，房规只改基线
-        float sink = descent + diveExtra * square * square * dive;
-        float pull = Math.Max(0f, pitch);
-
-        // 平视时收敛到缓降。抬头时，升力随水平速度平方减小，越过顶点后重力占上风。
-        const float glideResponse = 40f, pullResponse = 9f; // 每秒
-        const float liftPerSpeedSquared = 2.6f; // 默认重力下，满拉在水平约 2.4 米/秒时托住自重
         float g = gravity / dt;
-        float horizontalSquared = horizontal * horizontal;
-        float speedSquared = horizontalSquared + vy * vy;
-        float damping = (1f - pull) * glideResponse + pull * pullResponse;
-        float acceleration = pull * (liftPerSpeedSquared * horizontalSquared - g) - (1f - pull) * glideResponse * sink;
-        float nextY = (vy + acceleration * dt) / (1f + damping * dt);
-
-        // 先把现有速度分给竖直和水平两个方向，升力只转向。再扣阻力与原生每步重力。
-        float speed = (float)Math.Sqrt(speedSquared);
-        float vertical = Clamp(nextY + gravity, -speed, speed);
-        vy = vertical - gravity;
+        float horizontal = (float)Math.Sqrt(vx * vx + vz * vz);
+        float speedSquared = horizontal * horizontal + vy * vy;
         float cruise = 3f + efficiency;
-        float cruiseSquared = cruise * cruise;
-        const float pullDrag = 1.1f; // 满拉时增加的阻力，单位为每秒
-        float drag = 2f * g * descent * horizontalSquared / (cruiseSquared * cruiseSquared) + pullDrag * pull;
-        float forward = (float)Math.Sqrt(Math.Max(0f, speedSquared - vertical * vertical) / (1f + drag * dt));
-        float cos = (float)Math.Cos(yaw);
-        float sin = (float)Math.Sin(yaw);
-        vx = (x * cos + z * sin) * forward;
-        vz = (z * cos - x * sin) * forward;
-        Path = (float)Math.Atan2(vy, forward) / Radians;
+        float trimSquared = cruise * cruise + descent * descent;
+        float ratio = (float)Math.Sqrt(speedSquared / trimSquared);
+
+        // 小幅纠偏在约 65 毫秒内收回大半。巡航急转时横向加速度趋近 2g，高速弯更宽。
+        float heading = (float)(horizontal > 0 ? Math.Atan2(vx, vz) : Math.Atan2(aimX, aimZ));
+        float error = horizontal > 0 && (aimX != 0 || aimZ != 0)
+            ? (float)Math.Atan2(vz * aimX - vx * aimZ, vx * aimX + vz * aimZ) : 0f;
+        float turn = error / (float)Math.Sqrt(.065f * .065f +
+            (horizontal * horizontal + trimSquared) * error * error / (8f * g * g));
+        float bank = (float)Math.Atan(horizontal * turn / g);
+        Bank = bank / Radians;
+        heading += turn * dt;
+
+        // 平视回到房规的巡航坡度。慢速时多沉一点换速度。低头 15° 开始俯冲，60° 对应试飞路线。
+        float slow = Math.Max(0f, 1f - ratio);
+        float sink = descent * (1f + efficiency * slow * slow * slow);
+        float dive = pitch < 0f ? (-lookY - .259f) / .607f : 0f;
+        float diveSquared = dive * dive;
+        float slope = -sink / (cruise * (.1f + .9f * ratio)) -
+            (.2f + .3f * diveSquared / (.3f + ratio)) * diveSquared;
+
+        // 满拉时在约 1.94 米/秒托住自重。动压越低，航迹越朝下，过顶仍能转弯。
+        float pull = Math.Max(0f, pitch);
+        float liftSlope = 1.65f * (speedSquared - .25f * g) / (speedSquared + .25f * g);
+        float target = (float)Math.Atan(slope + pull * (liftSlope - slope) - .1f * bank * bank);
+        float path = (float)Math.Atan2(vy, horizontal);
+        path += (target - path) * (1f - (float)Math.Exp(-dt / (.03f * (1f + ratio * ratio))));
+        Path = path / Radians;
+
+        // 巡航时阻力消耗等于下降释放的势能。按原生步末竖速算高度差，解 a·v'² + 2g·Δy = v²。
+        float drag = ratio * (1f + .5f * diveSquared) / (1f + 1.75f * diveSquared * descent / cruise) +
+            .75f * pull * pull / (.25f + ratio * ratio) + .4f * bank * bank;
+        float a = 1f + 2f * gravity * descent * drag / trimSquared;
+        float vertical = (float)Math.Sin(path);
+        float b = gravity * vertical;
+        float speed = ((float)Math.Sqrt(a * speedSquared + b * b) - b) / a;
+        float forward = (float)Math.Cos(path) * speed;
+        vx = (float)Math.Sin(heading) * forward;
+        vz = (float)Math.Cos(heading) * forward;
+        vy = vertical * speed;
     }
 #endif
 

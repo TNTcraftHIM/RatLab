@@ -15,6 +15,7 @@ internal static class WispLesson
     private static Light _lamp;
     internal static bool Preview { get; private set; }
     internal static bool Rescuing => _patient;
+    internal static string MoveHint => Copy.Prompt("move", PracticeHud.SprintKey);
 
     internal static void Start()
     {
@@ -63,7 +64,7 @@ internal static class WispLesson
                     : (Copy["helped"], Copy["again"]);
             if (Exercises.Door.IsOpenVar.Value)
                 return (Copy["opened"], Copy["again"]);
-            return (Copy.Prompt("move", PracticeHud.SprintKey), Copy.Prompt("door", PracticeHud.UseKey));
+            return (MoveHint, Copy.Prompt("door", PracticeHud.UseKey));
         }
     }
 

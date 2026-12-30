@@ -10,12 +10,6 @@ internal static class TrickLesson
 {
     internal static TrickMode Mode { get; private set; }
     internal static bool Experimental => Mode != TrickMode.Original;
-    internal static string Title => Mode switch
-    {
-        TrickMode.MirrorSwap => Room.Lessons["trick.swap"],
-        TrickMode.DecoyBurst => Room.Lessons["trick.burst"],
-        _ => Room.Lessons["trick.original"]
-    };
     internal static string Controls => Mode switch
     {
         TrickMode.MirrorSwap => Room.Lessons["trick.try-burst"],
@@ -38,7 +32,7 @@ internal static class TrickLesson
         else if (mode == TrickMode.DecoyBurst)
             DecoyBurst.Begin();
         Exercises.ClearTrickView();
-        Room.Trace($"Trick lesson {mode} · {Title}");
+        Room.Trace($"Trick lesson {mode}");
     }
 
     internal static (string Goal, string Hint) Lesson(string taunt) => Mode == TrickMode.MirrorSwap

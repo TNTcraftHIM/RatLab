@@ -9,16 +9,19 @@ using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
-/// <summary>Choice 是整厅课序。第九、十课共用第九张布局，各自指定牌序，出生、笼位、管道和物品仍由原版抽取。</summary>
+/// <summary>Choice 是整厅课序。第九、十课共用布局 9，第十一课用布局 10。出生、笼位、管道和物品仍由原版抽取。</summary>
 [HarmonyPatch]
 internal static class ReorderLab
 {
-    internal const int Delivery = 10;
+    internal const int Delivery = 10, Circuit = 11;
+    private static GameManager _circuit;
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
-    internal static int ActiveLayout => Choice == Delivery ? 9 : Choice;
+    internal static int ActiveLayout => Choice switch { Delivery => 9, Circuit => 10, _ => Choice };
     internal static bool Requested => Choice != 0;
-    // 前九课的重排专项维持暂停计分。第十课另用实际入窝验证扣星和揭卡。
-    internal static bool Scoring => Requested && NativeReorder.Active && (!Room.LegacyChecks || Choice == Delivery);
+    internal static bool CircuitActive => _circuit && _circuit == GameManager.instance;
+    // 前九课的重排专项暂停计分。双廊餐厅等实物和任务都就绪后才放行原版结算。
+    internal static bool Scoring => Requested && NativeReorder.Active &&
+        (Choice == Circuit ? CircuitActive : !Room.LegacyChecks || Choice == Delivery);
     private static bool FixedDeck => NativeReorder.Layout == 9;
 
     private static int ReadChoice(string[] args)
@@ -29,7 +32,7 @@ internal static class ReorderLab
         if (++i == args.Length || args[i].StartsWith("-", StringComparison.Ordinal))
             return 1;
         return int.TryParse(args[i], out int number) &&
-            (number == Delivery || NativeReorder.Supports(number)) ? number : -1;
+            (number is Delivery or Circuit || NativeReorder.Supports(number)) ? number : -1;
     }
 
     internal static void Theme(GameManager game)
@@ -81,7 +84,7 @@ internal static class ReorderLab
         catch (Exception error)
         {
             Room.Trace("Reorder initialization failed: " + error);
-            NativeReorder.Reset();
+            Reset();
         }
     }
 
@@ -124,7 +127,59 @@ internal static class ReorderLab
         Exercises.Mice = game.RatControllers.Where(r => r && r.IsSpawned)
             .OrderByDescending(r => r.IsControlled).Take(4).ToArray();
         Exercises.Chef = game.ChefControllers.First(c => c && c.IsSpawned);
+        if (Choice == Circuit && NativeReorder.Active)
+            BeginCircuit(game);
         Room.Trace($"Reorder bound layout={NativeReorder.Layout} theme={game.LevelThemeVar.Value}.");
+    }
+
+    // 等本机进入对局、身体和联网实物都就绪，再让正式任务接管。
+    private static void BeginCircuit(GameManager game)
+    {
+        int[] original = null;
+        try
+        {
+            if (!Round.Active || game != GameManager.instance || !game.InTestModeVar.Value ||
+                game.GoalCountVar.Value != 3 || game.RestaurantRatingVar.Value != 3)
+                throw new InvalidOperationException("Circuit requires a fresh three-star practice restaurant.");
+
+            // 测试模式下两侧马桶都会直接吞纸，隐藏的戒指和预订牌也能提前拿走。
+            original = PracticeGoals.Snapshot();
+            _circuit = game;
+            game.InTestModeVar.Value = false;
+            // 只放三张，完成双炉或双厕才揭晓两件同窝。多放一张就能跳过其中一项。
+            PracticeGoals.Replace((int)ServiceTask.Ovens, (int)ServiceTask.Toilets, (int)ServiceTask.Heist);
+            ServiceTask.Draw(game);
+            ServiceTask.Tick();
+            // 已经指定的牌不会再抽签递补。缺实物或补纸失败时退回普通练习。
+            if (ServiceTask.Status(ServiceTask.Ovens) == (int)OvenProgress.Off ||
+                ToiletPair.Find(requireNearby: true) == null || !ServiceHeist.TryPrepare(game))
+                throw new InvalidOperationException("Circuit requires both ovens, eight papers, the ring and the sign.");
+        }
+        catch (Exception error)
+        {
+            Room.Trace("Circuit initialization failed: " + error);
+            Reset();
+            if (original != null)
+                PracticeGoals.Replace(original);
+        }
+    }
+
+    internal static void Reset()
+    {
+        try
+        {
+            // 正式任务要在本局仍有效时收回自己补出的纸团。
+            if (_circuit is not null)
+                ServiceTask.Reset();
+        }
+        finally
+        {
+            if (CircuitActive && _circuit.IsSpawned && _circuit.IsHost && _circuit.NetworkManagerReal &&
+                _circuit.NetworkManagerReal.NetworkConfig.NetworkTransport is LocalOnly)
+                _circuit.InTestModeVar.Value = true;
+            _circuit = null;
+            NativeReorder.Reset();
+        }
     }
 
     internal static void Tick()

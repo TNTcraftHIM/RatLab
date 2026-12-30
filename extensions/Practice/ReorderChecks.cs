@@ -222,7 +222,9 @@ internal static partial class RoomChecks
             net.IsHost && net.NetworkConfig.NetworkTransport is LocalOnly && net.ConnectedClientsIds.Count == 1 &&
             mute && output == FMOD.OUTPUTTYPE.NOSOUND && GameSettings.Current.MasterVolume == 0 &&
             (Room.HasArg("-noaudio") || AudioListener.pause || AudioListener.volume == 0));
-        Check("reorder native Restaurant and five live bodies", Round.Active && game.InTestModeVar.Value &&
+        bool circuit = ReorderLab.Choice == ReorderLab.Circuit;
+        Check("reorder native Restaurant and five live bodies", Round.Active &&
+            game.InTestModeVar.Value == !circuit && ReorderLab.CircuitActive == circuit &&
             game.CurrentLevel.Id == LevelId.Restaurant && NativeReorder.Active && !NativeRemix.Root &&
             !RoomsGeometry.Root && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1 &&
             Exercises.Mice[0].IsControlled && Exercises.Chef.IsSpawned && game.RatCage.IsSpawned);
@@ -248,28 +250,49 @@ internal static partial class RoomChecks
         var chef = Exercises.Chef;
         int layout = NativeReorder.Layout;
         bool delivery = ReorderLab.Choice == ReorderLab.Delivery;
+        bool circuit = ReorderLab.Choice == ReorderLab.Circuit;
+        bool north = layout is 6 or 10;
         bool back = ReorderBack(layout);
         var goals = LayoutGoals().Select(g => (GameGoal)g).ToArray();
-        var available = game.GetPickableGoals();
         int count = game.GoalCountVar.Value;
-        bool AtMostOne(params GameGoal[] group) => goals.Intersect(group).Count() <= 1;
         Room.Trace($"Reorder layout={layout} cage={game.RatCage.LocationVar.Value} " +
             $"at={game.RatCage.transform.position:F3} required={count} goals={string.Join(",", goals)} " +
             $"rat={rat.CharacterController.bounds.center:F3} chef={chef.CharacterController.bounds.center:F3}");
-        Check("reorder legal goals and first two reveals", layout is >= 1 and <= 9 && layout == ReorderLab.ActiveLayout &&
-            layout == (delivery ? 9 : ReorderLab.Choice) &&
-            count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
-            goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
-            game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
-            AtMostOne(GameGoal.ClogToiletMale, GameGoal.ClogToiletFemale, GameGoal.OverflowSinkToilet) &&
-            AtMostOne(GameGoal.OverflowSinkToilet, GameGoal.OverflowSinkKitchen) &&
-            AtMostOne(GameGoal.PlayTape, GameGoal.SleepingPill) &&
-            (game.RatCage.LocationVar.Value != Location.MainRestaurant || AtMostOne(GameGoal.PrankCall, GameGoal.TriggerAlarm)) &&
-            (game.RatCage.LocationVar.Value != Location.Kitchen ||
-                AtMostOne(GameGoal.SleepingPill, GameGoal.GasLeak, GameGoal.OverflowSinkKitchen)));
+        Check("reorder requested theme", (!Room.HasArg("-ratlab-regular") || game.LevelThemeVar.Value == LevelTheme.Regular) &&
+            (!Room.HasArg("-ratlab-holidays") || game.LevelThemeVar.Value == LevelTheme.Holidays));
+        if (circuit)
+        {
+            Check("circuit uses both passages in layout ten", layout == 10 && layout == ReorderLab.ActiveLayout &&
+                !NativeReorder.Supports(ReorderLab.Circuit) && NativeReorder.WithNorth && NativeReorder.WithPantry &&
+                NativeNorth.Active && NativeAnnex.Room == 6 && Restaurant.Layout == 0);
+            HubFixedBook(CircuitGoals, 0);
+        }
+        else
+        {
+            var available = game.GetPickableGoals();
+            bool AtMostOne(params GameGoal[] group) => goals.Intersect(group).Count() <= 1;
+            Check("reorder legal goals and first two reveals", layout is >= 1 and <= 9 && layout == ReorderLab.ActiveLayout &&
+                layout == (delivery ? 9 : ReorderLab.Choice) &&
+                count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
+                goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
+                game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
+                AtMostOne(GameGoal.ClogToiletMale, GameGoal.ClogToiletFemale, GameGoal.OverflowSinkToilet) &&
+                AtMostOne(GameGoal.OverflowSinkToilet, GameGoal.OverflowSinkKitchen) &&
+                AtMostOne(GameGoal.PlayTape, GameGoal.SleepingPill) &&
+                (game.RatCage.LocationVar.Value != Location.MainRestaurant || AtMostOne(GameGoal.PrankCall, GameGoal.TriggerAlarm)) &&
+                (game.RatCage.LocationVar.Value != Location.Kitchen ||
+                    AtMostOne(GameGoal.SleepingPill, GameGoal.GasLeak, GameGoal.OverflowSinkKitchen)));
+        }
+        if (Room.HasArg("-ratlab-circuit-goals"))
+        {
+            Check("circuit goals require the circuit lesson", circuit);
+            if (_failed == 0)
+                yield return CheckCircuitGoals();
+            yield break;
+        }
         if (delivery)
-            Check("delivery uses the ninth layout without adding a map", ReorderLab.Choice == 10 &&
-                layout == 9 && !NativeReorder.Supports(10) && Restaurant.Layout == 0);
+            Check("delivery still uses the ninth layout", ReorderLab.Choice == 10 && layout == 9 &&
+                !NativeReorder.WithNorth && !NativeReorder.WithPantry && Restaurant.Layout == 0);
         if (layout == 9)
             Check(delivery ? "delivery starts with the ring" : "cross starts with three stars and four original goals",
                 count == 3 && goals.SequenceEqual(delivery ? DeliveryGoals : CrossGoals) &&
@@ -287,7 +310,7 @@ internal static partial class RoomChecks
             yield break;
         ulong computerId = computer.NetworkObjectId, boxId = box.NetworkObjectId;
         var ring = delivery ? Ring() : null;
-        var book = layout == 6 ? Object.FindAnyObjectByType<BookInteractable>() : null;
+        var book = north ? Object.FindAnyObjectByType<BookInteractable>() : null;
         bool opened = false;
         var shell = computer.transform.Find("computer_new").GetComponent<MeshRenderer>();
         var furnishings = desk.GetComponentsInChildren<MeshRenderer>()
@@ -311,30 +334,12 @@ internal static partial class RoomChecks
             Position(box.transform, Rear(-4.949f, 1.747f, -14.099f));
             if (delivery)
                 DeliveryFixtures(phase, moved, ring);
-            if (layout == 6)
+            if (north)
                 NorthFixtures(phase, variant, book, opened);
             if (layout == 7)
                 SouthFixtures(phase, variant);
-            if (layout == 5)
-            {
-                var supply = GameObject.Find("/ItemSpawn (15)");
-                Check($"pantry {phase} single annex and single map", NativeAnnex.Room == (variant == 5 ? 6 : 0) &&
-                    Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
-                        t.name == "RatLab · Pantry hatch") == (variant == 5 ? 1 : 0) &&
-                    Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
-                        t.name == "RatLab · Floor plan") == (variant == 0 ? 0 : 1));
-                Check($"pantry {phase} supply", supply && Near(supply.transform.position, variant == 5
-                    ? new Vector3(-.65f, .3f, -18.95f) : new Vector3(-5.34f, 1.074f, -15.34f)));
-                if (variant == 5)
-                {
-                    bool Blocked(float z) => Physics.OverlapCapsule(new Vector3(-6.45f, .11f, z),
-                        new Vector3(-5.55f, .11f, z), .1f, Physics.DefaultRaycastLayers,
-                        QueryTriggerInteraction.Ignore).Any(c => !c.attachedRigidbody);
-                    Check($"pantry {phase} hatch clear only on axis", !Blocked(-9.60f) && Blocked(-9.72f));
-                    Check($"pantry {phase} original storage in task list",
-                        PlanElement.GetGoalText(GameGoal.ChewCables, true, true).Contains(AnnexNames.Original(6)));
-                }
-            }
+            if (layout is 5 or 10)
+                PantryFixtures(phase, variant);
             var tables = ReorderTables(variant);
             Position(table.transform, tables.Long);
             Position(small.transform, tables.Four);
@@ -354,7 +359,7 @@ internal static partial class RoomChecks
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
         }
         Fixtures("active", layout);
-        if (layout == 6)
+        if (north)
         {
             // 同一场先验尚未拉书时的复原，后半场再验打开的书柜。
             NativeReorder.Reset();
@@ -370,8 +375,6 @@ internal static partial class RoomChecks
             foreach (var mesh in item.GetComponentsInChildren<MeshRenderer>(true))
                 if (item != shell.transform || mesh == shell)
                     ReorderMesh("initial", item, mesh);
-        Check("reorder requested theme", (!Room.HasArg("-ratlab-regular") || game.LevelThemeVar.Value == LevelTheme.Regular) &&
-            (!Room.HasArg("-ratlab-holidays") || game.LevelThemeVar.Value == LevelTheme.Holidays));
         yield return ReorderView("spawn-rat", rat);
         if (layout == 7)
             yield return CheckSouth();
@@ -398,9 +401,12 @@ internal static partial class RoomChecks
         if (layout is 8 or 9)
             yield return ReorderWalk("tables-chef", chef,
                 new[] { P(6.30f, 4.15f), P(6.30f, 2.38f), P(9.75f, 2.38f), P(9.75f, 4.15f) }, null);
-        if (layout == 6 && book)
+        if (north && book)
             yield return ReorderWalk("north-chef", chef, NorthWalk, book.BookCaseTransform);
-        yield return ReorderGrab();
+        if (circuit)
+            yield return CircuitPantryWalk(chef);
+        else
+            yield return ReorderGrab();
         ReorderLab.SwitchSide();
         yield return ReorderView("return-rat", rat);
         ReorderPosition(chef, P(-3, -8.5f), Vector3.forward);
@@ -414,7 +420,7 @@ internal static partial class RoomChecks
         if (layout is 8 or 9)
             yield return ReorderWalk("tables-rat", rat, new[] { P(9.75f, 4.15f), P(9.75f, 6.65f), P(12.10f, 6.65f) },
                 small.transform.Find("table_rectangular (3)"), lookAt: new Vector3(11.65f, 1.13f, 4.70f));
-        if (layout == 6 && book)
+        if (north && book)
         {
             yield return ReorderWalk("north-rat", rat, NorthWalk, book.BookCaseTransform);
             yield return NorthOpen(book, rat);
@@ -427,17 +433,30 @@ internal static partial class RoomChecks
             var gap = new[] { P(6.30f, 1.66f), P(7.26f, 1.66f), P(7.26f, -2.4f), P(8.17f, -2.4f) };
             yield return ReorderWalk("dining-gap", rat, gap, null);
         }
-        yield return ReorderComputer(rat, computer);
+        if (circuit)
+        {
+            yield return CircuitPantryWalk(rat);
+            HubFixedBook(CircuitGoals, 0);
+        }
+        else
+            yield return ReorderComputer(rat, computer);
         if (delivery)
             yield return ReorderDelivery(rat, ring);
         ReorderPosition(rat, layout == 7 ? P(-3, -11.95f) : south[0], Vector3.back);
-        yield return ReorderStations(back);
+        if (!circuit)
+            yield return ReorderStations(back);
         NativeReorder.Reset();
         NativeReorder.Reset();
         yield return Delay(.35f);
         Check("reorder inactive after two resets", !NativeReorder.Active && Restaurant.Layout == 0);
         Fixtures("restored", 0);
-        foreach (int variant in layout == 9 ? new[] { 1, 8, 9 } : new[] { layout % 4 + 1, layout })
+        var variants = layout switch
+        {
+            9 => new[] { 1, 8, 9 },
+            10 => new[] { 6, 5, 10 },
+            _ => new[] { layout % 4 + 1, layout }
+        };
+        foreach (int variant in variants)
         {
             NativeReorder.Begin(variant);
             NativeReorder.Place();
@@ -449,6 +468,12 @@ internal static partial class RoomChecks
             yield return Delay(.25f);
         }
         Fixtures("final", 0);
+        if (circuit)
+        {
+            ReorderLab.Reset();
+            Check("circuit releases scoring and restores practice mode", game.InTestModeVar.Value &&
+                !ReorderLab.CircuitActive && !ReorderLab.Scoring && ServiceTask.Progress == 0);
+        }
         Check("reorder remains in the same restaurant with rat control", Round.Active &&
             !NativeReorder.Active && game.GetControlledPlayerController() == rat && rat.CanControlCharacter() &&
             !chef.IsControlled && !chef.HeldRat && !rat.IsHeldByChef && game.GoalCountVar.Value == count);
@@ -672,6 +697,8 @@ internal static partial class RoomChecks
             }
             if (northPreview && leg is 1 or 4)
                 yield return NorthPreview(id, actor, leg);
+            if (leg == 4 && id == "north-rat" && (northPreview || NativeReorder.Layout == 10))
+                yield return NorthBook();
             if (leg == path.Length - 1 && focus)
             {
                 if (chef)

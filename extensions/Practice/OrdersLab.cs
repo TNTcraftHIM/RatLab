@@ -66,8 +66,7 @@ internal static class OrdersLab
     internal static void Draw()
     {
         if (Running)
-            OrdersView.Draw(Game, Now, OrdersInput.Labels, Remaining, PracticeHud.MenuVisible ? 720f : 0f,
-                showMistakes: PracticeHud.Hidden);
+            OrdersView.Draw(Game, Now, OrdersInput.Labels, Remaining, showMistakes: PracticeHud.Hidden);
         else
             Hide();
     }

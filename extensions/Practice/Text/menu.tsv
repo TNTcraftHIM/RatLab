@@ -1,6 +1,8 @@
 key	Chinese (Simplified)	English
 title	餐厅练习房	Practice Room
-start	点击课程或按回车开始	Click a lesson or press Enter to start
+start	点击或按回车选课	Click or press Enter to choose
+lessons	{0} 项练习	{0} lessons
+back	返回	Back
 resume	继续练习	Resume
 current	当前练习	Now playing
 navigation	左右键换分类    上下键选课	Left/Right  Group    Up/Down  Lesson

@@ -34,17 +34,13 @@ public sealed class Room : BaseUnityPlugin
     internal static Course Current { get; private set; } = Course.Sprint;
     internal static readonly bool Hub = TrainingRules.SelectHub(Environment.GetCommandLineArgs());
     internal static bool LegacyChecks => _checking && !Hub;
-    // 三个独立任务只在专项自检启动时选择。换课不会接管或重置它们的计分。
-    internal static TaskLesson Lesson { get; private set; }
     internal static readonly ChefTrial EntryTrial = Hub ? ChefTrial.None : TrainingRules.SelectTrial(Environment.GetCommandLineArgs());
     internal static readonly bool NorthSouth = !Hub && TrainingRules.SelectNorthSouth(Environment.GetCommandLineArgs());
     internal static readonly bool EntryDive = !Hub && TrainingRules.SelectDive(Environment.GetCommandLineArgs());
     internal static readonly bool EntryPhoneRelay = TrainingRules.SelectPhoneRelay(Environment.GetCommandLineArgs());
-    internal static bool Dive => Movement.PracticeDive;
+    internal static bool Dive => FlightPitchCourse.Root != null;
     internal static ChefTrial Trial { get; private set; }
     internal static bool RandomExile { get; private set; }
-    internal static bool LocalLesson(TaskLesson lesson) => Lesson == lesson && Round.Active &&
-        GameManager.instance.CurrentLevel.Id == LevelId.Restaurant;
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
     internal static bool SeparateSeats => Current == Course.Listening && Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter;
     internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
@@ -61,8 +57,6 @@ public sealed class Room : BaseUnityPlugin
         _log = Logger;
         _checking = HasArg("-ratlab-verify");
         Plugin.PuzzleVariants = LegacyChecks;
-        if (LegacyChecks)
-            Lesson = TrainingRules.SelectTask(Environment.GetCommandLineArgs());
         Silent = _checking || HasArg("-ratlab-silent");
         if (Silent)
         {
@@ -195,6 +189,9 @@ public sealed class Room : BaseUnityPlugin
         {
             if (screen is not GameScreen)
                 return;
+            // 整厅课不会走后面的 Jobs.Tick。任务进度和换边按键分别处理。
+            if (_ready && ReorderLab.CircuitActive)
+                ServiceTask.Tick();
             if (!_ready)
             {
                 if (!game.RatCage || game.RatControllers.Count < 4 || game.ChefControllers.Count == 0)
@@ -310,7 +307,7 @@ public sealed class Room : BaseUnityPlugin
             return;
         }
         bool playing = _checking || Application.isFocused;
-        if (playing && (!LegacyChecks || EntryTrial is ChefTrial.Orders or ChefTrial.Exile or ChefTrial.Duel && Trial == EntryTrial) &&
+        if (playing && (!LegacyChecks || EntryTrial != ChefTrial.None && Trial == EntryTrial) &&
             !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy))
             HandleInput(InputController.instance, net.LocalClientId);
         if (Changing)
@@ -326,9 +323,6 @@ public sealed class Room : BaseUnityPlugin
             {
                 case ChefTrial.Exile:
                     ExileLab.Tick();
-                    break;
-                case ChefTrial.Portals:
-                    PortalLab.Tick();
                     break;
                 case ChefTrial.Duel:
                     DuelLab.Tick();
@@ -358,7 +352,7 @@ public sealed class Room : BaseUnityPlugin
         if (Trial == ChefTrial.Duel && DuelLab.Finished && !DuelLab.Won && !DuelLab.Stunned &&
             DuelLab.Gun && LocalView.CanRecallGun(Exercises.Chef) && LocalView.ActionPressed())
             TryChefSkill();
-        if (Trial == ChefTrial.None && Lesson == TaskLesson.None && (Current == Course.Listening || Projection.Active) &&
+        if (Trial == ChefTrial.None && (Current == Course.Listening || Projection.Active) &&
             LocalView.ActionPressed())
         {
             if (Current == Course.Listening)
@@ -378,7 +372,7 @@ public sealed class Room : BaseUnityPlugin
 
     internal static void Retry()
     {
-        if (!Ready || Lesson != TaskLesson.None)
+        if (!Ready)
             return;
         if (Current == Course.Ring)
             ChangeMap(PracticeCatalog.Ring, kitchenRing: RingRun.Site == 7);
@@ -395,7 +389,7 @@ public sealed class Room : BaseUnityPlugin
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
-        if (!Ready || PracticeHub.Open || Lesson != TaskLesson.None || Current == Course.Doors || VariantLesson.Active || PhoneRelay.Active)
+        if (!Ready || PracticeHub.Open || Current == Course.Doors || VariantLesson.Active || PhoneRelay.Active)
             return;
         if (ReorderLab.Requested)
         {
@@ -724,9 +718,9 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Round.Active || ReorderLab.Requested || Changing)
             return;
-        if (!LegacyChecks && (course == Course.Doors || variant != TaskFeatures.None || trial == ChefTrial.Portals))
+        if (!LegacyChecks && (course == Course.Doors || variant != TaskFeatures.None))
             return;
-        if (phoneRelay && (course != Course.Layout || Lesson != TaskLesson.None || variant != TaskFeatures.None ||
+        if (phoneRelay && (course != Course.Layout || variant != TaskFeatures.None ||
             trial != ChefTrial.None || dive || trick != TrickMode.Original))
             return;
         // 只有在同一节俯冲练习中重开才保留手感。离课再选时从新手感开始。
@@ -741,13 +735,15 @@ public sealed class Room : BaseUnityPlugin
         if (course != Course.Branch)
             BranchLab.ForgetDrawing();
         Current = course;
+        Movement.PracticeDive = course == Course.Flight;
+        Movement.PracticeClassic = classic;
         if (course == Course.Cloak)
             Session.Style = ChefStyle.Cloak;
         Round.Id++;
         _tauntFrame = -1;
         // 每次从快捷方式直达的课次相同。电话练习单独抽种子，避免重开游戏总是同一串号码。
         Session.Epoch = phoneRelay ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : (uint)Round.Id;
-        bool special = course is Course.Ring or Course.LockTrap || phoneRelay || trial != ChefTrial.None || Lesson != TaskLesson.None ||
+        bool special = course is Course.Ring or Course.LockTrap || phoneRelay || trial != ChefTrial.None ||
             variant != TaskFeatures.None || trick != TrickMode.Original;
         var job = special ? Job.None : course switch
         {
@@ -815,15 +811,9 @@ public sealed class Room : BaseUnityPlugin
                         throw new InvalidOperationException("Phone relay is unavailable in this restaurant.");
                 }
                 else if (dive)
-                {
-                    Movement.PracticeDive = true;
-                    Movement.PracticeClassic = classic;
                     FlightPitchCourse.Enter();
-                }
                 else if (trial == ChefTrial.Exile)
                     ExileLab.Start();
-                else if (trial == ChefTrial.Portals)
-                    PortalLab.Start();
                 else if (trial == ChefTrial.Duel)
                     DuelLab.Start();
                 else if (trial == ChefTrial.Orders)
@@ -935,26 +925,26 @@ public sealed class Room : BaseUnityPlugin
     {
         if (ReorderLab.Requested)
         {
-            RatLab.Rooms.NativeReorder.Reset();
+            ReorderLab.Reset();
             return;
         }
         if (Current == Course.Wisp)
             WispLesson.End();
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();
-        if (Dive)
+        if (Movement.PracticeDive)
         {
             Movement.PracticeDive = false;
             Movement.PracticeClassic = false;
-            FlightPitchCourse.Clear();
+            if (Dive)
+                FlightPitchCourse.Clear();
+            else
+                Movement.ResetWing();
         }
         switch (Trial)
         {
             case ChefTrial.Exile:
                 ExileLab.End();
-                break;
-            case ChefTrial.Portals:
-                PortalLab.End();
                 break;
             case ChefTrial.Duel:
                 DuelLab.End();
@@ -1032,16 +1022,13 @@ public sealed class Room : BaseUnityPlugin
         }
         if (MoleLesson && Exercises.Mole && Exercises.Mole.IsControlled)
             LocalView.SendAimed();
-        if (Lesson != TaskLesson.None)
-            PracticeHud.Hide();
-        else
-            PracticeHud.Draw(Current, false);
+        PracticeHud.Draw(Current);
         if (Current == Course.Branch)
             BranchMap.Draw(BranchLab.ShowMap, InputController.instance.GetShowTodo());
         // 本课保留鼠夹预览和伤势反馈，不显示职业技能栏。
         if (Current == Course.LockTrap && LocalView.TryGetActorFrame(GameManager.instance.GetControlledPlayerController(), out var frame))
             TrapView.Draw(frame);
-        if (ShowSkills && !(Lesson != TaskLesson.None && InputController.instance.GetShowTodo()))
+        if (ShowSkills)
             LocalView.Draw();
         else
             NativeHud.Hide();

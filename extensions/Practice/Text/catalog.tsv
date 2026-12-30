@@ -1,14 +1,39 @@
 key	Chinese (Simplified)	English
-group.new	新玩法	New modes
-group.rats	老鼠	Rats
-group.chefs	厨师	Chefs
+group.chefs	厨师技能	Chef skills
+group.rats	老鼠职业	Rat roles
 group.capture	抓捕与救援	Catch & rescue
-group.tasks	餐厅任务	Restaurant tasks
-group.field	场地练习	Field drills
+group.evasion	躲避与放逐	Dodge & exile
+group.tasks	餐厅任务	Tasks
 group.restaurant	整张餐厅	Full restaurant
-group.annex	扩建与拼房	Extra rooms & maps
-group.remix	原房重组	Room remix
+group.rooms	房间改造	Room layouts
+group.maps	拼房与自制	Custom maps
+row.trickster	欺诈师	Trickster
+hint.trickster	练六鼠分身，或试试镜像换身和镜像围圈	Try Six Decoys, Mirror Swap or Mirror Ring.
+row.puppeteer	傀儡师	Puppeteer
+hint.puppeteer	选队友或鼠尸当替身	Choose an ally or a dead rat as your stand-in.
+row.glider	飞鼠	Glider
+hint.glider	练爬墙和滑翔，或去试飞场对比两种手感	Climb and glide, or compare two flight modes.
+row.carry	押送与挣扎	Carry or struggle
+hint.carry	当厨师抱鼠送笼，或当老鼠把厨师拉偏	Carry a rat to the cage or tug the chef off course.
+row.traps	鼠夹与救援	Traps & rescue
+hint.traps	练地面布夹和治伤，或在笼门装夹、拆夹	Set a floor trap and treat injuries, or trap and disarm a cage lock.
+row.exile	放逐挑战	Exile challenges
+hint.exile	随机抽一项，或专练跳绳、记单与跟按	Try a random challenge, jump rope or follow the arrows.
+row.dining	前厅摆位	Dining layouts
+hint.dining	重排前厅桌椅，或只给四组餐桌换位	Rearrange the dining room or move just four tables.
+row.two-rooms	两间房，四张桌	Two rooms, four tables
+hint.two-rooms	办公室和储藏室对调，前厅四桌换位。选一组开局任务	Office and storage swap. Four tables move. Pick the opening tasks.
+row.annex	扩建房间	Extra rooms
+hint.annex	在办公室和储藏室之间加一间房，找条近路	Try a shortcut through a new room between the office and storage.
+row.remix	原房重组	Room remix
+hint.remix	选一条环线去按铃，换厨师试试拦截	Pick a loop, ring the bell, then try to intercept as chef.
+row.passages	餐厅通道	Restaurant passages
+hint.passages	试走传菜回环、书柜北廊或厨房南门	Try the pantry loop, north passage or kitchen south door.
+row.samples	拼房样例	Sample maps
+hint.samples	选一张图，找出服务铃和水槽之间的近路	Pick a map and find a shortcut between the bell and sink.
 map.controls	{0}    H 换课    R 重开    V 换角色	{0}    H Lessons    R Restart    V Switch sides
+title.reorder-circuit	双廊餐厅	Twin Passages
+goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.
 title.reorder-back	后场换房	Back rooms swapped
 title.reorder-front	前厅重排	Dining room rearranged
 title.reorder-both	前后组合	Front and back rearranged
@@ -16,9 +41,9 @@ title.reorder-four	长桌居中	Long table in the center
 title.reorder-pantry	传菜回环（试验）	Pantry loop (test)
 title.reorder-north	书柜北廊（试验）	North passage (test)
 title.reorder-south	厨房南门（试验）	Kitchen south door (test)
-title.reorder-tables	四桌换位（试验）	Four-table shuffle (test)
-title.reorder-cross	两间房，四张桌（试验）	Two rooms, four tables (test)
-title.reorder-delivery	叼戒指还是咬电线？	Ring or wires?
+title.reorder-tables	四桌换位	Four-table shuffle
+title.reorder-cross	整局 · 先做电脑或咬线	Full run · PC or wires first?
+title.reorder-delivery	整局 · 先偷戒指或咬线	Full run · Ring or wires first?
 goal.reorder-back	重开餐厅，办公室和储藏室互换位置	Reload the restaurant with the office and storage swapped.
 goal.reorder-front	重开餐厅，穿过重新摆放的餐桌和座位	Reload and weave between the rearranged tables and seats.
 goal.reorder-both	重开餐厅，前厅换桌位，后场换房间	Reload with new table positions and swapped back rooms.
@@ -27,10 +52,10 @@ goal.reorder-pantry	从厨房货架下钻进传菜间，换厨师后试两扇门
 goal.reorder-north	从办公室北门绕到前厅书柜旁，换厨师试试回程	Take the north office door to the dining room bookcase.
 goal.reorder-south	从储藏室穿过南门到水槽，换厨师再走一次	Walk from storage to the sink. Try again as chef.
 goal.reorder-tables	踩着椅子跳上桌，换厨师试走桌间过道	Hop from a chair onto a table. Try the aisles as chef.
-goal.reorder-cross	办公室和储藏室对调，前厅四桌换位。先破解电脑或咬线	Office and storage swap. Four tables move. PC or wires first?
-goal.reorder-delivery	走南门偷戒指，或走西门咬线。完成三项就赢	Take the south door for the ring or go west for wires. Finish three to win.
-title.mirror-swap	欺诈师 · 镜像换身	Trickster · Mirror Swap
-title.decoy-burst	欺诈师 · 镜像围圈	Trickster · Mirror Ring
+goal.reorder-cross	走南门破解电脑，或走西门咬线。完成三项就赢	Go south for the PC or west for wires. Finish three tasks to win.
+goal.reorder-delivery	走南门偷戒指，或走西门咬线。完成三项就赢	Go south for the ring or west for wires. Finish three tasks to win.
+title.mirror-swap	欺诈师 · 镜像换身（试验）	Trickster · Mirror Swap (test)
+title.decoy-burst	欺诈师 · 镜像围圈（试验）	Trickster · Mirror Ring (test)
 title.branch	随机拼房	Random map
 title.quayside	码头	Quayside
 title.twinlocks	双闸回廊	Twin Locks
@@ -47,7 +72,7 @@ goal.exile	按 Y 在跳绳和跳缝之间切换	Press Y to switch between Jump R
 goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows from memory or follow the lit keys.
 goal.duel	10 秒内有 3 发，命中补 2 发实弹，落败掉枪并眩晕 3 秒	3 shots in 10s. Hit for 2 bullets. Loss · Gun dropped, 3s stun.
 goal.dive	按住跳跃，低头加速，抬头升高。按 Y 回起点换手感	Hold Jump. Look down for speed, up to climb. Y retries in the other mode.
-goal.northsouth	跳上办公室茶几按铃，从另一扇门回厨房	Ring the office bell. Take the other door back.
+goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
 goal.sprint	第一人称放出三对分身，冲刺加速 3 秒	Spawn three pairs in first person. Sprint boost lasts 3s.
 goal.mirror-swap	放出假鼠，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
@@ -83,7 +108,7 @@ goal.sudoku	对准中央空格，填上最后一位数字	Fill the last digit in
 goal.dodge	预警 0.5 秒后开始监听，站稳 2.5 秒	After the 0.5s warning, stay still for the 2.5s scan.
 goal.traps	布夹让陪练踩中，换成队友帮它治伤	Trap a rat. Switch to an ally to treat its injury.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Compare routes around both ends of the counter.
-goal.tubes	从鼠窝钻进管道，掉头钻回去	Enter a tube. Turn around and return to the nest.
+goal.tubes	从鼠窝钻进管道，出来后按 G 重排两个出口	Leave the nest through a tube. Press G to move both exits.
 goal.branch	随机生成一家分店，连续按铃并让水槽溢水	Ring the bell repeatedly and overflow the sink on a random map.
 goal.lock-trap	给笼门装夹，换成老鼠拆夹、开锁救队友	Trap the lock. Switch to a rat, disarm it and open the cage.
 goal.annex-stock	跳上货架底层，按响服务铃	Hop onto the low shelf and ring the bell.

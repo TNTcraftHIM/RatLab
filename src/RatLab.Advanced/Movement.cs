@@ -31,7 +31,7 @@ internal static class Movement
     public static bool NeedsLanding => _flight.Exhausted;
 
 #if RATLAB_PRACTICE
-    // 试飞课的两套手感都从第一次展翼开始接管。
+    // 两堂飞鼠课共用新手感，只有试飞场可以切回对照。百变鼠仍沿用联机规则。
     internal static bool PracticeDive { get; set; }
     internal static bool PracticeClassic { get; set; }
     private static bool PracticeWingsuit => PracticeDive && !PracticeClassic;
@@ -245,9 +245,16 @@ internal static class Movement
         // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
         if (!InFlight(__state.Action))
             return;
-        float end = rat.CharacterController.transform.position.y;
+        var body = rat.CharacterController;
+        float end = body.transform.position.y;
+        bool carried = end > __state.Height;
+#if RATLAB_PRACTICE
+        // 过顶的一小步可能被坐标精度舍成同一高度。只有真正撞顶才打断这一步。
+        if (PracticeWingsuit && end == __state.Height)
+            carried = (body.collisionFlags & CollisionFlags.Above) == 0;
+#endif
         if (!Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y, end, ref ___startJumpY,
-            Soaring(__state.Action) && end > __state.Height))
+            Soaring(__state.Action) && carried))
             return;
 
         _active = __state.Action;
@@ -261,12 +268,17 @@ internal static class Movement
         var camera = GameCamera.instance.transform;
         var look = camera.forward;
         var velocity = rat.CharacterController.velocity;
-        // 松开方向沿惯性前进。向前追随视线，横向输入压翼，后拉只改俯仰。
+        // 松开方向沿惯性前进，后拉只改俯仰。练习中横移也以镜头为准，避免一直追逐上一帧的侧向偏角。
         var aim = new Vector3(velocity.x, 0, velocity.z);
-        if (move.y > .05f || aim.sqrMagnitude < .0025f)
+        bool sideways = Math.Abs(move.x) > .05f;
+        bool follow = move.y > .05f || aim.sqrMagnitude < .0025f;
+#if RATLAB_PRACTICE
+        follow |= PracticeWingsuit && sideways;
+#endif
+        if (follow)
             aim = new Vector3(look.x, 0, look.z);
         aim = aim.normalized;
-        if (Math.Abs(move.x) > .05f)
+        if (sideways)
             aim += new Vector3(aim.z, 0, -aim.x) * move.x;
         var movement = rat.Movement;
         bool sprint = rat.IsSprinting && input.GetSprint();

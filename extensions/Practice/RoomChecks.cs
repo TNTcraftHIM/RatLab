@@ -11,21 +11,6 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    // 陪练生成后才切回原版两张揭晓和计分。每课保留自己的顺序、锁定时长及机关复位。
-    internal static void StartGoals(GameGoal first, GameGoal second = GameGoal.RingBell,
-        GameGoal third = GameGoal.HackComputer, int lockSeconds = 0)
-    {
-        var game = GameManager.instance;
-        TestingGoalLock = true;
-        game.InTestModeVar.Value = false;
-        Plugin.GoalLockSeconds = lockSeconds;
-        game.GoalCountVar.Value = game.RestaurantRatingVar.Value = 3;
-        game.ChosenGoals.Clear();
-        foreach (var goal in new[] { first, second, third, GameGoal.PrankCall })
-            game.ChosenGoals.Add((int)goal);
-        game.LevelStartClientRpc();
-    }
-
     private static Color32[] Snapshot(string name, bool measure = false, int width = 1600, int height = 900)
     {
         if (!measure && !Room.HasArg("-ratlab-preview"))
@@ -488,6 +473,8 @@ internal static partial class RoomChecks
     {
         var floor = rat.CharacterController.transform.position;
         var facing = rat.FirstPersonCameraPosition.rotation;
+        // 沿普通课空投方向飞。降低起点，让低处收翼也能落在前方横墙之前。
+        var launch = new Vector3(floor.x, 1.35f, floor.z);
         var step = new WaitForFixedUpdate();
         float threshold = rat.FallDamageHeight;
         try
@@ -498,18 +485,20 @@ internal static partial class RoomChecks
             {
                 if (rat.IsStunnedOrDead())
                 {
+                    DrillInput.Move = Vector2.zero;
                     Room.Select(Course.Flight);
-                    rat.TeleportTo(floor, facing);
                     yield return Delay(.3f);
                 }
                 bool low = trial == "low release";
                 bool exhaust = trial == "exhaustion";
+                DrillInput.Move = Vector2.up;
                 DrillInput.HoldJump = trial != "no glide";
-                rat.TeleportTo(floor + Vector3.up * 1.8f, facing);
+                rat.TeleportTo(launch, facing);
+                FlightPitchCourse.ResetLaunch(rat, airborne: true);
                 float lastGlide = -1;
                 bool depleted = false;
                 float end = Time.fixedTime + 5f;
-                float glideTime = 0, spent = 0, descent = 0;
+                float glideTime = 0, spent = 0, levelTime = 0, descent = 0;
                 do
                 {
                     float energy = rat.SprintAmountVar.Value;
@@ -519,7 +508,12 @@ internal static partial class RoomChecks
                     {
                         glideTime += Time.fixedDeltaTime;
                         spent += energy - rat.SprintAmountVar.Value;
-                        descent += height - rat.CharacterController.transform.position.y;
+                        // 初展翼先收住自由落体。整段计费，进入平飞后再测下沉。
+                        if (glideTime > .25f)
+                        {
+                            levelTime += Time.fixedDeltaTime;
+                            descent += height - rat.CharacterController.transform.position.y;
+                        }
                         lastGlide = rat.CharacterController.transform.position.y - floor.y;
                         if (exhaust)
                         {
@@ -537,10 +531,11 @@ internal static partial class RoomChecks
                 bool landed = rat.IsGroundedOrClimbing && Mathf.Abs(rat.CharacterController.transform.position.y - floor.y) < .1f;
                 if (low)
                 {
-                    Room.Trace($"Glide time={glideTime:F2} drop={descent:F3} spent={spent:F3}");
-                    Check("gliding descends 0.6 and spends 18 percent per second", glideTime > .2f &&
-                        Mathf.Abs(descent / glideTime - .6f) < .04f && Mathf.Abs(spent / glideTime - .18f) < .005f);
-                    Check("short drop after glide is safe", lastGlide is > 0 and < .45f && landed && !rat.IsStunnedOrDead());
+                    Room.Trace($"Glide time={glideTime:F2} level={levelTime:F2} drop={descent:F3} spent={spent:F3}");
+                    Check("level flight descends 0.6 and every gliding step spends 18 percent per second", levelTime > .2f &&
+                        Mathf.Abs(descent / levelTime - .6f) < .04f && Mathf.Abs(spent / glideTime - .18f) < .005f);
+                    Check("forward glide ends in a safe short drop", lastGlide is > 0 and < .45f && landed &&
+                        rat.CharacterController.transform.position.x > launch.x + 1f && !rat.IsStunnedOrDead());
                 }
                 else
                     Check($"dangerous remaining drop stuns after {trial}", landed && (!exhaust || depleted) &&
@@ -551,6 +546,7 @@ internal static partial class RoomChecks
         }
         finally
         {
+            DrillInput.Move = null;
             DrillInput.HoldJump = false;
             rat.FallDamageHeight = threshold;
         }
@@ -717,15 +713,6 @@ internal static partial class RoomChecks
         string language = TextTable.Language;
         string preference = GameSettings.Current.LanguageName;
         int round = Round.Id;
-        var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        string Read(string path)
-        {
-            var line = screen.transform.Find("Room practice/" + path);
-            if (line && line.gameObject.activeInHierarchy && line.TryGetComponent<TMPro.TextMeshProUGUI>(out var label))
-                return label.text;
-            return "";
-        }
-
         string prior = null;
         try
         {
@@ -735,10 +722,10 @@ internal static partial class RoomChecks
                     SokLoc.instance.SetLanguage(target);
                 yield return null;
                 yield return null;
-                string title = Read("Course/Title");
-                string goal = Read("Goal");
-                string hint = Read("Action");
-                string keys = Read("Controls");
+                string title = HubLabel("Course/Title");
+                string goal = HubLabel("Goal");
+                string hint = HubLabel("Action");
+                string keys = HubLabel("Controls");
                 Room.Trace($"{name} HUD {target} · {title} / {goal} / {hint} / {keys}");
                 Check(name + " shows live prompts in " + target, TextTable.Language == target &&
                     title.Length > 0 && title != prior && goal.Length > 0 && hint.Length > 0 &&
@@ -834,9 +821,8 @@ internal static partial class RoomChecks
             var trial = Room.EntryTrial;
             string flag = "-ratlab-" + trial.ToString().ToLowerInvariant();
             Check("local profile and Steam isolation", Isolation.LocalProfile);
-            Check("only public trials may open from a normal shortcut",
-                TrainingRules.SelectTrial(new[] { "-ratlab-practice", flag }) ==
-                    (trial == ChefTrial.Portals ? ChefTrial.None : trial) &&
+            Check("direct entry and verification select the same trial",
+                TrainingRules.SelectTrial(new[] { "-ratlab-practice", flag }) == trial &&
                 TrainingRules.SelectTrial(new[] { "-ratlab-verify", flag + "-check" }) == trial);
             Check("ordinary practice and unrelated checks are unchanged",
                 TrainingRules.SelectTrial(new[] { "-ratlab-practice" }) == ChefTrial.None &&
@@ -852,23 +838,11 @@ internal static partial class RoomChecks
                 else if (trial == ChefTrial.Orders)
                     yield return CheckOrders();
                 else
-                    yield return CheckTrial(trial);
+                    yield return CheckExileTrial();
             }
             Room.Trace($"{trial.ToString().ToUpperInvariant()} CHECKS COMPLETE failures={_failed}");
             Application.Quit();
             yield break;
-        }
-        switch (Room.Lesson)
-        {
-            case TaskLesson.Candles:
-                yield return CheckCandles();
-                yield break;
-            case TaskLesson.CoffeeReturn:
-                yield return CheckCoffeeReturn();
-                yield break;
-            case TaskLesson.LastCall:
-                yield return CheckLastCall();
-                yield break;
         }
         if (Room.HasArg("-ratlab-service-check"))
         {
@@ -931,10 +905,6 @@ internal static partial class RoomChecks
         }
         Snapshot("sprint");
         yield return Delay(.2f);
-        PracticeHud.Preview = true;
-        yield return Delay(.3f);
-        Snapshot("menu");
-        PracticeHud.Preview = false;
         Room.Trace($"Pilot at {rat.CharacterController.transform.position}, chef {chef.CharacterController.transform.position}");
         var openFloor = rat.CharacterController.transform.position;
         yield return CheckMirror(rat);
@@ -1227,7 +1197,9 @@ internal static partial class RoomChecks
             yield return CheckWallClimb(rat, sprinting);
         }
         Room.Select(Course.Flight);
-        rat.TeleportTo(openFloor, Quaternion.LookRotation(Vector3.right));
+        var landingLane = Exercises.GlideDrop;
+        landingLane.y = openFloor.y;
+        rat.TeleportTo(landingLane, Quaternion.LookRotation(Vector3.right));
         yield return Delay(.4f);
         yield return CheckLanding(rat);
         Room.Select(Course.Thunder);

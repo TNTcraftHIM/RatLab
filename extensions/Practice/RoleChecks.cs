@@ -177,36 +177,44 @@ internal static partial class RoomChecks
     private static IEnumerator CheckGlidePush(RatController rat)
     {
         var step = new WaitForFixedUpdate();
+        var body = rat.CharacterController;
+        float normalSpeed = 0;
         foreach (bool sprint in new[] { false, true })
         {
             Room.Select(Course.Flight);
             DrillInput.Move = Vector2.zero;
             yield return Delay(.35f);
             Exercises.Assist(Course.Flight);
-            DrillInput.HoldJump = true;
-            yield return Delay(.35f);
-            // 由原版 Update 接收一次冲刺按下沿。先松开跳跃测原版水平推力，下一步再滑翔。
+            // 从同一空投点起步。原版 Update 读冲刺按下沿，展翼前仍是普通空中移动。
+            DrillInput.Move = Vector2.up;
+            DrillInput.HoldJump = false;
             DrillInput.PressSprint = DrillInput.HoldSprint = sprint;
             yield return null;
             DrillInput.PressSprint = false;
-            DrillInput.Move = Vector2.up;
-            DrillInput.HoldJump = false;
             yield return step;
-            var native = Vector3.ProjectOnPlane(rat.Velocity, Vector3.up);
             Check($"native airborne input sprint={sprint}", rat.IsSprinting == sprint && !Movement.Gliding &&
-                !rat.IsGroundedOrClimbing && native.sqrMagnitude > 0);
-            float energy = rat.SprintAmountVar.Value;
+                !rat.IsGroundedOrClimbing && body.velocity.x > 0 && body.velocity.y < 0);
             DrillInput.HoldJump = true;
-            yield return step;
-            var push = Vector3.ProjectOnPlane(rat.Velocity, Vector3.up) - native * rat.Movement.AirDrag;
-            float ratio = push.magnitude / native.magnitude;
-            float cost = (energy - rat.SprintAmountVar.Value) / Time.fixedDeltaTime;
-            Room.Trace($"Glide sprint={sprint} push={ratio:F3} cost={cost:F3}");
-            Check($"glide adds horizontal thrust and pays both applicable costs sprint={sprint}",
-                Movement.Gliding && Movement.FastGlide == sprint &&
-                Mathf.Abs(ratio - (sprint ? 1.7f : 1.25f)) < .01f &&
-                Mathf.Abs(cost - .18f - (sprint ? 1f / rat.Movement.SprintDuration : 0)) < .001f);
-            yield return Delay(.08f);
+            for (int i = 0; i < 20 && !Movement.Gliding; i++)
+                yield return step;
+            float energy = rat.SprintAmountVar.Value;
+            float start = body.transform.position.x;
+            const int steps = 20;
+            bool continuous = Movement.Gliding;
+            for (int i = 0; i < steps; i++)
+            {
+                yield return step;
+                continuous &= Movement.Gliding && Movement.FastGlide == sprint;
+            }
+            float speed = (body.transform.position.x - start) / (steps * Time.fixedDeltaTime);
+            float cost = (energy - rat.SprintAmountVar.Value) / (steps * Time.fixedDeltaTime);
+            Room.Trace($"Glide sprint={sprint} forward={speed:F3} cost={cost:F3}");
+            Check($"sustained glide advances and pays both applicable costs sprint={sprint}",
+                continuous && speed > 0 && Mathf.Abs(cost - .18f - (sprint ? 1f / rat.Movement.SprintDuration : 0)) < .001f);
+            if (sprint)
+                Check("sprinting covers more ground in the same flight time", normalSpeed > 0 && speed > normalSpeed);
+            else
+                normalSpeed = speed;
             Snapshot(sprint ? "glide-sprint" : "glide");
             DrillInput.HoldJump = DrillInput.HoldSprint = false;
             DrillInput.Move = null;
@@ -338,6 +346,12 @@ internal static partial class RoomChecks
         Room.Select(Course.Wildcard, job => job == Job.Magician);
         yield return Delay(.5f);
         Check("wildcard can draw swap with practice teammates", Jobs.State(rat).Job == Job.Magician);
+        Room.Select(Course.Wildcard, job => job == Job.Wisp);
+        yield return Delay(.5f);
+        string sprint = HudArt.Binding("Sprint");
+        string hint = HubLabel("Action");
+        Check("wildcard Wisp shows the standing sprint action", Jobs.State(rat).Job == Job.Wisp &&
+            hint == WispLesson.MoveHint && (sprint == NativeHud.Unbound ? hint == NativeHud.MissingBinding : hint.Contains(sprint)));
     }
 
     private static IEnumerator CheckVessel(RatController body)

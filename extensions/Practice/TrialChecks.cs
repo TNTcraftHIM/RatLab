@@ -29,7 +29,7 @@ internal static partial class RoomChecks
     private static int TrialGhosts() =>
         GameManager.instance.AllPlayerControllers.Count(p => p && p.IsSpawned && p is GhostController);
 
-    private static IEnumerator CheckTrial(ChefTrial trial)
+    private static IEnumerator CheckExileTrial()
     {
         var rat = Exercises.Mice[0];
         var move = DrillInput.Move;
@@ -37,34 +37,25 @@ internal static partial class RoomChecks
         {
             DrillInput.Move = Vector2.zero;
             yield return Delay(.25f);
-            bool ready = Round.Active && Room.Silent && Room.Trial == trial && Room.HasArg("-ratlab-verify") &&
+            bool ready = Round.Active && Room.Silent && Room.Trial == ChefTrial.Exile && Room.HasArg("-ratlab-verify") &&
                 GameManager.instance.InTestModeVar.Value && GameManager.instance.GetControlledPlayerController() == rat &&
                 rat && rat.CanControlCharacter() && rat.CharacterController.isGrounded;
-            Check(trial + " starts with the local rat standing under player control", ready);
+            Check("Exile starts with the local rat standing under player control", ready);
             if (ready)
-            {
-                if (trial == ChefTrial.Exile && Room.HasArg("-ratlab-gap-check"))
-                    yield return CheckRopeGap(rat);
-                else if (trial == ChefTrial.Exile)
-                    yield return CheckExile(rat);
-                else
-                    yield return CheckPortals(rat);
-            }
+                yield return Room.HasArg("-ratlab-gap-check") ? CheckRopeGap(rat) : CheckExile(rat);
         }
         finally
         {
             LayoutInput.Jump = AnnexInput.Release = false;
-            if (trial == ChefTrial.Exile)
-                OrderInput.Release();
+            OrderInput.Release();
             DrillInput.Move = move;
             Room.Select(Course.Sprint);
         }
         yield return Delay(.35f);
-        Check(trial + " leaves a normal practice rat without a ghost, gates or course", Round.Active &&
+        Check("Exile returns to normal practice without a ghost or course", Round.Active &&
             Room.Trial == ChefTrial.None && Room.Current == Course.Sprint && Exercises.CurrentJob == Job.Trickster &&
-            !ExileLab.Running && ExileLab.Game == null && !PortalLab.Active &&
-            !GameObject.Find("RatLab · Banish") && !GameObject.Find(RopeName) &&
-            !GameObject.Find("RatLab · Portals") && !GameObject.Find(AnchorName) && TrialGhosts() == 0 &&
+            !ExileLab.Running && ExileLab.Game == null && !GameObject.Find("RatLab · Banish") &&
+            !GameObject.Find(RopeName) && !GameObject.Find(AnchorName) && TrialGhosts() == 0 &&
             Exercises.Mice[0] == rat && rat.CanControlCharacter() && rat.InFirstPerson() && !rat.HeldObject &&
             rat.CharacterController.isGrounded && rat.HungerAmountVar.Value == 1f);
     }
@@ -221,13 +212,6 @@ internal static partial class RoomChecks
 
     private static bool RopeHud(int index, int misses, bool gap = false)
     {
-        var screen = GameCanvas.instance.GetScreen<GameScreen>().transform;
-        string Read(string line)
-        {
-            var node = screen.Find("Room practice/" + line);
-            return node && node.gameObject.activeInHierarchy && node.TryGetComponent<TMPro.TextMeshProUGUI>(out var text)
-                ? text.text : "";
-        }
         string difficulty = Room.Lessons[ExileLab.Pace switch
         {
             RopePace.Normal => "exile.normal",
@@ -236,11 +220,14 @@ internal static partial class RoomChecks
         }];
         string prefix = gap ? "exile.gap." : "exile.";
         string intro = index == 1 ? Room.Lessons.Prompt(prefix + "move", PracticeHud.JumpKey) : "";
-        bool ok = Read("Action") == intro &&
-            Read("Goal") == Room.Lessons.Format(prefix + "run", index, RopeRound.Count, misses, RopeRound.Limit, difficulty) &&
-            Read("Controls") == PracticeHud.Copy["controls.common"] + "      " + Room.Lessons[prefix + "controls"];
+        string goal = HubLabel("Goal");
+        string hint = HubLabel("Action");
+        string controls = HubLabel("Controls");
+        bool ok = hint == intro &&
+            goal == Room.Lessons.Format(prefix + "run", index, RopeRound.Count, misses, RopeRound.Limit, difficulty) &&
+            controls == PracticeHud.Copy["hub.controls"] + "      " + Room.Lessons[prefix + "controls"];
         if (!ok)
-            Room.Trace($"Rope HUD {index} actual={Read("Goal")}/{Read("Action")}/{Read("Controls")}");
+            Room.Trace($"Rope HUD {index} actual={goal}/{hint}/{controls}");
         return ok;
     }
 
@@ -714,138 +701,5 @@ internal static partial class RoomChecks
         Check("rope lava returns alive at 5% hunger with no shadow", !shadow && !rope &&
             RopeReturned(rat, home, 3, "exile.lava"));
         TrialSnapshot("exile-return");
-    }
-
-    private static IEnumerator CheckPortals(RatController rat)
-    {
-        var spawn = TrialFeet(rat);
-        bool ready = PortalLab.Active && PortalLab.Side == 0 && PortalLab.Count == 0;
-        Check("portals open at A with no transfers", ready);
-        if (!ready)
-            yield break;
-        var trim = GameObject.Find("RatLab · Portals");
-        Check("both portal frames are present without extra collision", trim &&
-            trim.GetComponentsInChildren<MeshRenderer>().Length == 2 && !trim.GetComponentInChildren<Collider>());
-        Check("portals connect separate walls at right angles", Vector3.Distance(PortalLab.Gate(0), PortalLab.Gate(1)) > 1f &&
-            Mathf.Abs(Vector3.Dot(PortalLab.Forward(0), PortalLab.Forward(1))) < .01f);
-        TrialSnapshot("portals-A");
-        yield return CrossPortal(rat, 0, back: false);
-        if (PortalLab.Side == 1 && PortalLab.Count == 1)
-            yield return CrossPortal(rat, 1, back: true);
-        yield return Delay(.35f);
-        Check("portals W then S returns without another trigger", PortalLab.Count == 2 && PortalLab.Side == 0 &&
-            rat.CharacterController.isGrounded && rat.CanControlCharacter());
-        if (PortalLab.Side == 0)
-        {
-            TrialSnapshot("portals-return");
-            yield return StrafePortal(rat, Vector2.left, "A");
-            yield return StrafePortal(rat, Vector2.right, "D");
-        }
-
-        // 单独用练习房 T、G 在另一头摆位叼奶酪，后续穿门仍只按 W。
-        PortalLab.Focus();
-        PortalLab.Cheese();
-        yield return Delay(.35f);
-        var cheese = rat.HeldObject;
-        Check("portals T sets up B and G supplies cheese", PortalLab.Side == 1 && cheese &&
-            cheese.IsSpawned && cheese.ItemId == PrefabManager.instance.CheeseTrianglePrefab.ItemId &&
-            cheese.GetComponent<RatEatable>() && cheese.HeldBy == rat);
-        TrialSnapshot("portals-B-cheese");
-        if (PortalLab.Side == 1)
-            yield return CrossPortal(rat, 1, back: false);
-        yield return Delay(.35f);
-        Check("portals crossing from B keeps the same carried item", PortalLab.Side == 0 &&
-            cheese && rat.HeldObject == cheese && cheese.HeldBy == rat);
-        Room.StartTrial(ChefTrial.Portals);
-        yield return Delay(.35f);
-        Check("portals retry restores A, empty hands and a fresh counter", !trim && PortalLab.Active && PortalLab.Side == 0 &&
-            PortalLab.Count == 0 && !rat.HeldObject && (!cheese || !cheese.IsSpawned) && LayoutDrills.Standing(rat, spawn));
-    }
-
-    // 两端的入口法向不同。过门前后保持同一键，每个物理步检查镜头方向、速度和真实位移。
-    private static IEnumerator CrossPortal(RatController rat, int side, bool back)
-    {
-        var tick = new WaitForFixedUpdate();
-        var view = GameCamera.instance.Cam.transform;
-        var toward = PortalLab.Forward(side);
-        var away = -PortalLab.Forward(1 - side);
-        var entry = PortalLab.Gate(side);
-        var exit = PortalLab.Gate(1 - side);
-        int count = PortalLab.Count;
-        string name = $"portal {side}->{1 - side} {(back ? "S" : "W")}";
-        var start = TrialFeet(rat);
-        var item = rat.HeldObject;
-        var before = start;
-        var incoming = Vector3.zero;
-        int steps = 0;
-        float sign = back ? -1 : 1;
-        var sight = LayoutDrills.Flat(view.forward).normalized * sign;
-        DrillInput.Move = Vector2.up * sign;
-        while (steps++ < 110 && PortalLab.Count == count)
-        {
-            before = TrialFeet(rat);
-            incoming = LayoutDrills.Flat(rat.Velocity);
-            yield return tick;
-        }
-        var after = TrialFeet(rat);
-        var outgoing = LayoutDrills.Flat(rat.Velocity);
-        bool crossed = PortalLab.Count == count + 1 && PortalLab.Side == 1 - side;
-        Room.Trace($"{name} start={start:F3} steps={steps} entry={entry:F3} before={before:F3} vIn={incoming:F4} " +
-            $"exit={exit:F3} after={after:F3} vOut={outgoing:F4} count={PortalLab.Count}");
-        Check(name + " walks into one plane and emerges beside the other", crossed && steps > 2 &&
-            Vector3.Dot(sight, toward) > .998f && Vector3.Dot(before - start, toward) > .1f &&
-            Vector3.Distance(before, entry) < .15f && Vector3.Distance(after, exit) < .23f &&
-            Vector3.Dot(after - exit, away) > 0 && rat.CanControlCharacter() && !rat.GetCurrentTeleport());
-        if (!crossed)
-        {
-            DrillInput.Move = Vector2.zero;
-            yield break;
-        }
-        float speed = Vector3.Dot(incoming, toward);
-        Check(name + " rotates momentum without stopping", speed > .004f && Vector3.Dot(outgoing, away) > speed * .8f &&
-            outgoing.magnitude < incoming.magnitude * 1.25f && Vector3.Dot(outgoing.normalized, away) > .998f);
-        float travel = 0, minimum = float.MaxValue, maxYaw = 0;
-        float grip = item ? Vector3.Distance(item.transform.position, rat.GetItemPosition()) : 0;
-        int moves = 0;
-        for (; moves < 36 && travel < .25f; moves++)
-        {
-            var previous = TrialFeet(rat);
-            yield return tick;
-            var feet = TrialFeet(rat);
-            minimum = Mathf.Min(minimum, Vector3.Dot(feet - previous, away));
-            maxYaw = Mathf.Max(maxYaw, Vector3.Angle(LayoutDrills.Flat(view.forward) * sign, away));
-            if (item)
-                grip = Mathf.Max(grip, Vector3.Distance(item.transform.position, rat.GetItemPosition()));
-            travel = Vector3.Dot(feet - after, away);
-            if (PortalLab.Count != count + 1)
-                break;
-        }
-        DrillInput.Move = Vector2.zero;
-        Room.Trace($"{name} travel={travel:F3} ticks={moves} minStep={minimum:F4} maxYaw={maxYaw:F2} count={PortalLab.Count}");
-        Check(name + " keeps moving along the new camera axis without bouncing back", moves > 1 &&
-            travel >= .25f && minimum > speed * .5f && maxYaw < 2f && PortalLab.Count == count + 1 &&
-            PortalLab.Side == 1 - side && rat.InFirstPerson() && rat.CanControlCharacter());
-        if (item)
-            Check($"{name} keeps cheese at the grip, maximum gap {grip:F3}m", grip < .22f);
-    }
-
-    private static IEnumerator StrafePortal(RatController rat, Vector2 key, string name)
-    {
-        var tick = new WaitForFixedUpdate();
-        var view = GameCamera.instance.Cam.transform;
-        var axis = LayoutDrills.Flat(view.right).normalized * key.x;
-        var start = TrialFeet(rat);
-        var delta = Vector3.zero;
-        DrillInput.Move = key;
-        for (int i = 0; i < 20 && delta.magnitude < .10f; i++)
-        {
-            yield return tick;
-            delta = LayoutDrills.Flat(TrialFeet(rat) - start);
-        }
-        DrillInput.Move = Vector2.zero;
-        yield return Delay(.3f);
-        Room.Trace($"Portal {name} axis={axis:F3} delta={delta:F3}");
-        Check($"portal {name} follows the horizontal camera axis", Vector3.Dot(delta, axis) > .06f &&
-            Vector3.Angle(delta, axis) < 3f && PortalLab.Side == 0 && PortalLab.Count == 2 && rat.CanControlCharacter());
     }
 }

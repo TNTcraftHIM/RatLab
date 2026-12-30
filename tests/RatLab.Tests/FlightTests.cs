@@ -85,25 +85,28 @@ public class FlightTests
             float x = speed, y = -.6f, z = 0, height = 7.2f, origin = height;
             float gain = 0, fastestRise = 0;
             bool descending = false;
-            float Head() => height + (x * x + y * y + z * z) / (2 * gravity);
+            float SpeedSquared() => x * x + y * y + z * z;
+            float Head() => height + SpeedSquared() / (2 * gravity);
             for (int i = 0; i < 3 * hz; i++)
             {
-                float before = Head(), previousY = y;
+                float before = Head(), previousY = y, previousSpeed = SpeedSquared();
                 wing.StepWingsuit(ref x, ref y, ref z, 1, 0, 1, 0, dt, .6f, 1.25f, gravity * dt);
                 height += y * dt;
                 Assert.True(Head() < before);
-                // 经过最高点时仍在滑翔。接近零的垂直位移不能导致误收翼。
-                Assert.True(Flight.RecordGlide(false, y * dt, height, ref origin, height > origin));
+                // 空旷处没有撞顶，过顶的位移可能小于单精度坐标的最小间隔。
+                Assert.True(Flight.RecordGlide(false, y * dt, height, ref origin, height >= origin));
                 Assert.False(wing.Stalled);
                 if (y > 0)
                 {
                     Assert.False(descending);
-                    Assert.True(x < speed);
+                    // 刚拉起时向下的速度也会转向前方。上升消耗的是总动能。
+                    Assert.True(SpeedSquared() < previousSpeed);
                     gain += y * dt;
                     fastestRise = System.Math.Max(fastestRise, y);
                 }
                 else if (gain > 0 && !descending)
                 {
+                    Assert.True(x < speed);
                     Assert.True(previousY < fastestRise * .5f);
                     descending = true;
                 }
@@ -116,6 +119,25 @@ public class FlightTests
         float cruise = Gain(4.25f), fast = Gain(6.1f);
         Assert.True(cruise > .15f && fast > cruise + .3f);
         Assert.True(Gain(6.1f, gravity: 20f) < fast);
+    }
+
+    [Fact]
+    public void ShallowDiveAndGradualPullCanClimbFromTheBoard()
+    {
+        // 高台满跳到顶后约 1.19 m/s。浅俯冲 0.4 秒，再用 0.15 秒逐步抬头。
+        var wing = new GliderAero();
+        const float dt = .0167f;
+        float x = 1.19f, y = -.012f, z = 0, height = 0, bottom = 0, rise = 0;
+        for (int i = 0; i < 90; i++)
+        {
+            float degrees = -35f + 53f * System.Math.Clamp((i - 23) / 9f, 0, 1);
+            float look = System.MathF.Sin(degrees * System.MathF.PI / 180f);
+            wing.StepWingsuit(ref x, ref y, ref z, 1, 0, GliderAero.Pitch(look, 1), look, dt, .6f, 1.25f, .25f);
+            height += y * dt;
+            bottom = System.Math.Min(bottom, height);
+            rise = System.Math.Max(rise, height - bottom);
+        }
+        Assert.True(rise > .1f && y < 0);
     }
 
     [Theory]

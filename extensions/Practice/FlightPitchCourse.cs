@@ -15,13 +15,14 @@ internal static class FlightPitchCourse
     private static readonly TextTable Copy = new(typeof(FlightPitchCourse), "glider");
     private static readonly Vector3 Floor = new(40, 1, 44);
     internal static readonly Vector3 Start = Floor + Vector3.up * 6.50f;
+    private static readonly Vector3 AirDrop = Start + Vector3.right * .70f;
     internal static readonly Vector3 Near = Floor + new Vector3(6, 3.2f, 3);
     internal static readonly Vector3 Far = Floor + new Vector3(14, 2.4f, -1.8f);
     internal static GameObject Root { get; private set; }
     private static RopeVisual _paint;
     private static bool _kitchen, _started;
     private static Vector3 _previous, _launch;
-    private static float _low, _rise, _speed, _vertical, _refresh;
+    private static float _low, _rise, _horizontal, _vertical, _refresh;
     private static int _attempted, _passed;
     internal static int Passed => _passed;
     internal static float Rise => _rise;
@@ -126,7 +127,7 @@ internal static class FlightPitchCourse
     internal static void Assist()
     {
         if (Ready(Exercises.Mice[0]))
-            Place(Start + Vector3.right * .70f);
+            Place(AirDrop);
     }
 
     internal static void SwitchHandling()
@@ -158,9 +159,17 @@ internal static class FlightPitchCourse
         _kitchen = kitchen;
         _started = false;
         _attempted = _passed = 0;
-        _speed = _vertical = _rise = _refresh = 0;
+        _horizontal = _vertical = _rise = _refresh = 0;
         _previous = top - Floor;
         _low = _previous.y;
+        rat.TeleportTo(point, Quaternion.Euler(kitchen ? 14f : 12f, kitchen ? -90f : 90f, 0));
+        ResetLaunch(rat, top == AirDrop);
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+    }
+
+    internal static void ResetLaunch(RatController rat, bool airborne)
+    {
         Movement.ResetWing();
         // 同一空投点或柜顶重试时，上一趟的冲刺和余量不影响对比。
         rat.IsSprinting = false;
@@ -168,14 +177,14 @@ internal static class FlightPitchCourse
         // 原版耗尽后另有一秒冲刺锁，传送或回满数值都不会解除。
         AccessTools.FieldRefAccess<RatController, bool>(rat, "inSprintExhaustion") = false;
         AccessTools.FieldRefAccess<RatController, float>(rat, "sprintExhaustionTimer") = 0f;
-        rat.TeleportTo(point, Quaternion.Euler(kitchen ? 14f : 12f, kitchen ? -90f : 90f, 0));
-        // 从空中重练不能沿用上一次离地时刻、落差或尚未消费的跳跃沿。
+        // 传送没有刷新上一步的着地状态。空投保留展翼前的自由落体，期间按跳不会触发离地宽限跳。
+        if (airborne)
+            rat.IsGroundedVar.Value = false;
+        AccessTools.FieldRefAccess<RatController, bool>(rat, "hasJumped") = airborne;
         AccessTools.FieldRefAccess<RatController, float>(rat, "timeSinceGrounded") = 0;
-        AccessTools.FieldRefAccess<RatController, float>(rat, "startJumpY") = point.y;
+        AccessTools.FieldRefAccess<RatController, float>(rat, "startJumpY") = rat.CharacterController.transform.position.y;
         AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = false;
         AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpEnd") = false;
-        Physics.SyncTransforms();
-        GameCamera.instance.HardsetPosition();
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), "FixedUpdate"), HarmonyPriority(Priority.Last)]
@@ -198,8 +207,9 @@ internal static class FlightPitchCourse
             if (Time.fixedTime >= _refresh)
             {
                 _refresh = Time.fixedTime + .08f;
-                _speed = body.velocity.magnitude;
-                _vertical = body.velocity.y;
+                var velocity = body.velocity;
+                _horizontal = new Vector2(velocity.x, velocity.z).magnitude;
+                _vertical = velocity.y;
             }
             if (!_kitchen)
             {
@@ -236,7 +246,7 @@ internal static class FlightPitchCourse
                 _ when Mathf.Abs(wing.Bank) > 14f => Copy["bank"],
                 _ => classic ? SteeringHint : Copy["pitch"]
             };
-            hint = Copy.Format(_kitchen ? "speed" : "score", _speed, _vertical, _rise, _passed);
+            hint = Copy.Format(_kitchen ? "speed" : "score", _horizontal, _vertical, _rise, _passed);
         }
         else if (_started && rat.IsGroundedOrClimbing)
         {

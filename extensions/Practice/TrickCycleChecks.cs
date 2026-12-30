@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Linq;
 using RatLab.Advanced;
-using TMPro;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -23,22 +22,17 @@ internal static partial class RoomChecks
         var rat = Exercises.Mice[0];
         var canvas = GameCanvas.instance;
         var prior = DrillInput.Move;
-        var practice = canvas.GetScreen<GameScreen>().transform.Find("Room practice");
-        bool Label(string path, string text)
-        {
-            var node = practice.Find(path)?.GetComponent<TextMeshProUGUI>();
-            return node && node.isActiveAndEnabled && node.text.Contains(text);
-        }
-        bool Ready(TrickMode mode) => TrickLesson.Mode == mode && OriginalTrickView(rat) &&
-            !DecoyBurst.Active && !MirrorSwapLesson.Active && Label("Course/Title", TrickLesson.Title) &&
-            Label("Controls", TrickLesson.Controls) && Label("Goal", HudArt.Binding("Taunt"));
+        bool Ready(TrickMode mode, string id) => TrickLesson.Mode == mode && OriginalTrickView(rat) &&
+            !DecoyBurst.Active && !MirrorSwapLesson.Active && PracticeCatalog.Current is { } entry &&
+            entry.Id == id && HubLabel("Course/Title") == entry.Title &&
+            HubLabel("Controls").Contains(TrickLesson.Controls) && HubLabel("Goal").Contains(HudArt.Binding("Taunt"));
         try
         {
             DrillInput.Move = Vector2.zero;
             Room.Select(Course.Sprint);
             Exercises.PlaceDecoyTrial(rat);
             yield return Delay(.5f);
-            Check("original lesson shows F and G with native skill", Ready(TrickMode.Original) &&
+            Check("original lesson shows F and G with native skill", Ready(TrickMode.Original, "sprint") &&
                 Room.ShowSkills && Jobs.State(rat).Job == Job.Trickster);
             rat.TauntServerRpc();
             var original = Object.FindAnyObjectByType<FieldEffects>();
@@ -46,7 +40,7 @@ internal static partial class RoomChecks
                 rat.InFirstPerson() && Jobs.State(rat).Wait > 0);
             TrickLesson.Next();
             yield return Delay(.55f);
-            Check("G switches original to A and clears previous cooldown", !original && Ready(TrickMode.MirrorSwap) &&
+            Check("G switches original to A and clears previous cooldown", !original && Ready(TrickMode.MirrorSwap, "mirror-swap") &&
                 !Room.ShowSkills && Jobs.State(rat) is { Job: Job.None, Wait: 0 });
             DrillInput.PressTaunt = true;
             yield return null;
@@ -55,7 +49,7 @@ internal static partial class RoomChecks
             Check("A uses native taunt input and follows the rat", MirrorSwapLesson.Active && !rat.InFirstPerson());
             TrickLesson.Next();
             yield return Delay(.55f);
-            Check("G switches live A to B in first person", Ready(TrickMode.DecoyBurst) && !Room.ShowSkills);
+            Check("G switches live A to B in first person", Ready(TrickMode.DecoyBurst, "decoy-burst") && !Room.ShowSkills);
             DrillInput.PressTaunt = true;
             yield return null;
             DrillInput.PressTaunt = false;
@@ -73,7 +67,7 @@ internal static partial class RoomChecks
             Check("B remains usable after pause", DecoyBurst.Active);
             TrickLesson.Next();
             yield return Delay(.5f);
-            Check("G returns to the ordinary first-person skill", Ready(TrickMode.Original) && Room.ShowSkills &&
+            Check("G returns to the ordinary first-person skill", Ready(TrickMode.Original, "sprint") && Room.ShowSkills &&
                 Jobs.State(rat) is { Job: Job.Trickster, Wait: 0 });
         }
         finally

@@ -155,7 +155,8 @@ internal static partial class RoomChecks
         yield return PickUp();
         yield return Deliver();
         yield return HubOpen();
-        Check("ring is the sixth task and offers retry, switch and hints", PracticeHub.Index == 5 &&
+        Check("ring is the sixth task and offers retry, switch and hints", HubFocused("ring") &&
+            PracticeHub.Parent == -1 && PracticeHub.Index == 5 &&
             PracticeCatalog.GroupTitle(PracticeHub.Group) == PracticeCatalog.Copy["group.tasks"] &&
             PracticeTools.Count == 3 && Enumerable.Range(0, 3).All(i => HubRow("Tool" + i, PracticeTools.Label(i))));
         yield return Load(7, HubTool(0));
@@ -217,9 +218,8 @@ internal static partial class RoomChecks
         {
             state.OnValueChanged -= CountStarts;
         }
-        Check($"stock lobby return reopens the first hub entry once (starts={starts})", starts == 1 &&
-            Room.Ready && Round.Id == round + 1 && !carried && HubPaused && PracticeHub.Group == 0 &&
-            PracticeHub.Index == 0 && PracticeCatalog.Current?.Id == "duel" && DuelLab.Gun && HubButton("Lesson0"));
+        Check($"stock lobby return reopens the solo range once (starts={starts})", starts == 1 &&
+            Room.Ready && Round.Id == round + 1 && !carried && DuelLab.Gun && HubFocused("duel"));
         if (!HubPaused)
             yield break;
         yield return HubSelect("sprint");

@@ -9,6 +9,7 @@ namespace RatLab.Practice;
 internal static partial class Exercises
 {
     private static GameManager _game;
+    internal static readonly Vector3 GlideDrop = new(-3.6f, 1.8f, -5f);
     internal static RatController[] Mice;
     internal static ChefController Chef;
     internal static SudokuObject Board;
@@ -649,7 +650,9 @@ internal static partial class Exercises
         }
         if (course == Course.Flight)
         {
-            FaceRat(Rat, new Vector3(-3.6f, 1.8f, -5f), new Vector3(-1f, 1.8f, -5f));
+            FaceRat(Rat, GlideDrop, new Vector3(-1f, 1.8f, -5f));
+            if (Room.Current == Course.Flight)
+                FlightPitchCourse.ResetLaunch(Rat, airborne: true);
             return;
         }
         if (course == Course.Spirit && Projection.Active)

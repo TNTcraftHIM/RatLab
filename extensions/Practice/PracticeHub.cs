@@ -9,9 +9,12 @@ internal static class PracticeHub
     internal static bool Open { get; private set; }
     internal static bool MapFailed { get; private set; }
     internal static int Group { get; private set; }
+    // Index 只指向眼前的列表。展开一行时记住它，返回时连同原页一起恢复。
+    internal static int Parent { get; private set; } = -1;
     internal static int Index { get; private set; }
+    internal static int Count => Parent < 0 ? PracticeCatalog.Count(Group) : PracticeCatalog.OptionCount(Group, Parent);
     internal static int Page => Index / PageSize;
-    internal static int Pages => (PracticeCatalog.Count(Group) + PageSize - 1) / PageSize;
+    internal static int Pages => (Count + PageSize - 1) / PageSize;
 
     internal static void Show(bool mapFailed = false)
     {
@@ -20,16 +23,10 @@ internal static class PracticeHub
         Open = true;
         MapFailed = mapFailed;
         // 辅助动作也能换变体。每次展开时都以实际正在玩的课为准。
-        var current = PracticeCatalog.Current;
-        Group = Index = 0;
-        for (int group = 0; group < PracticeCatalog.GroupCount; group++)
-            for (int i = 0; i < PracticeCatalog.Count(group); i++)
-                if (PracticeCatalog.At(group, i) == current)
-                {
-                    Group = group;
-                    Index = i;
-                    return;
-                }
+        PracticeCatalog.Locate(PracticeCatalog.Current, out int group, out int row, out int option);
+        Group = group;
+        Parent = PracticeCatalog.OptionCount(group, row) > 1 ? row : -1;
+        Index = Parent < 0 ? row : option;
     }
 
     internal static void Close()
@@ -53,8 +50,20 @@ internal static class PracticeHub
         if (!Open || (uint)group >= PracticeCatalog.GroupCount)
             return;
         Group = group;
+        Parent = -1;
         Index = 0;
         MapFailed = false;
+    }
+
+    internal static void Back()
+    {
+        if (Parent < 0)
+        {
+            Close();
+            return;
+        }
+        Index = Parent;
+        Parent = -1;
     }
 
     private static int Wrap(int value, int count) => (value % count + count) % count;
@@ -62,7 +71,7 @@ internal static class PracticeHub
     internal static void Move(int delta)
     {
         if (Open)
-            Index = Wrap(Index + delta, PracticeCatalog.Count(Group));
+            Index = Wrap(Index + delta, Count);
     }
 
     internal static void Turn(int delta)
@@ -73,9 +82,16 @@ internal static class PracticeHub
 
     internal static void Enter(int index)
     {
-        if (!Open || !Room.Ready || (uint)index >= PracticeCatalog.Count(Group))
+        if (!Open || !Room.Ready || (uint)index >= Count)
             return;
-        var entry = PracticeCatalog.At(Group, index);
+        if (Parent < 0 && PracticeCatalog.OptionCount(Group, index) > 1)
+        {
+            Parent = index;
+            Index = 0;
+            MapFailed = false;
+            return;
+        }
+        var entry = Parent < 0 ? PracticeCatalog.At(Group, index) : PracticeCatalog.At(Group, Parent, index);
         // 传送和持物会检查原版角色控制权，先恢复游戏画面。
         Close();
         if (Round.Active && !entry.Enter())
@@ -116,7 +132,7 @@ internal static class PracticeHub
         switch (key)
         {
             case Key.Escape:
-                Close();
+                Back();
                 break;
             case Key.UpArrow:
                 Move(-1);
