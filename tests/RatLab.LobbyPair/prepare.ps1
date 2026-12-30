@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$Destination,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
     [string]$LoaderArchive,
-    [switch]$Maps
+    [switch]$Maps,
+    [switch]$MapsOnly
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or !$GameDir) { throw 'Use Windows and set RATLAB_GAME_DIR or pass -GameDir.' }
@@ -54,9 +55,11 @@ foreach ($role in 'host','one') {
 }
 $hashes.Remove($old)
 Move-Item -LiteralPath "$dest/pair.json" -Destination "$inputs/pair.json"
-Copy-Item -LiteralPath "$dest/one" -Destination "$dest/missing" -Recurse
-foreach ($part in 'Advanced','QoL') {
-    Move-Item -LiteralPath "$dest/missing/BepInEx/plugins/RatLab.$part.dll" -Destination $inputs
+if (!$MapsOnly) {
+    Copy-Item -LiteralPath "$dest/one" -Destination "$dest/missing" -Recurse
+    foreach ($part in 'Advanced','QoL') {
+        Move-Item -LiteralPath "$dest/missing/BepInEx/plugins/RatLab.$part.dll" -Destination $inputs
+    }
 }
 foreach ($role in 'host','one') {
     $isHost = $role -ceq 'host'
@@ -80,11 +83,20 @@ foreach ($role in 'host','one') {
         '[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }
-if ($Maps) {
-    # Keep the four-plugin and missing endpoints intact.
+if ($Maps -or $MapsOnly) {
     foreach ($role in 'host','one') {
         $dir = "$dest/maps-$role"
-        Copy-Item -LiteralPath "$dest/$role" -Destination $dir -Recurse
+        if ($MapsOnly) {
+            # Reuse the verified pair just created above. Only rename siblings in this new fixture.
+            $fresh = Get-Item -LiteralPath "$dest/$role"
+            if ($fresh.Parent.FullName -ne $dest -or ($fresh.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                (Test-Path -LiteralPath $dir) -or (Get-Content -LiteralPath "$($fresh.FullName)/.probe" -Raw).Trim() -cne $role) {
+                throw "Unexpected fresh endpoint: $role"
+            }
+            Rename-Item -LiteralPath $fresh.FullName -NewName "maps-$role"
+        } else {
+            Copy-Item -LiteralPath "$dest/$role" -Destination $dir -Recurse
+        }
         $values = if ($role -ceq 'host') { 'Mode = 0','Room = 0','Layout = 0','Drawing = 0','Screen = 0' }
             else { 'Mode = 2','Room = 2','Layout = 6','Drawing = 3','Screen = 3' }
         Set-Content -LiteralPath "$dir/BepInEx/config/ratlab.rooms.cfg" -Value (@('[Match]') + $values) -Encoding ascii
@@ -92,7 +104,8 @@ if ($Maps) {
     . "$pair/Release.ps1"
     Copy-RatLabMapPlugins -Package $Package -Manifest $manifest -Endpoints "$dest/maps-host","$dest/maps-one"
 }
-$manifest.maps = [bool]$Maps
+$manifest.maps = $Maps -or $MapsOnly
 $manifest.scope = 'RatLab.LobbyPair'
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$dest/lobby-pair.json" -Encoding utf8
-& "$PSScriptRoot/run.ps1" -Destination $dest -Scenario All -CheckOnly
+$scenario = if ($MapsOnly) { 'Maps' } else { 'All' }
+& "$PSScriptRoot/run.ps1" -Destination $dest -Scenario $scenario -CheckOnly

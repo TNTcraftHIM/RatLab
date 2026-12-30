@@ -4,6 +4,10 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 
 ## 准备与运行
 
+只测双方都装六个插件时，准备命令用 `-MapsOnly`，后两条命令指定 `-Scenario Maps`。这样只创建两份游戏副本，不创建四插件或缺件场景。完整验收仍按下文执行。
+
+For just the six-plugin lobby, prepare with `-MapsOnly` and pass `-Scenario Maps` to both checks and runs. This uses two game copies. Keep the full procedure below for the other scenarios.
+
 使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经核验的六插件完整包。把 RATLAB_GAME_DIR 指向本机游戏目录，也可在准备时传 -GameDir。归档和可信的 SHA256SUMS.txt 放在一起。首次离线准备可附加 -LoaderArchive 指定 BepInEx 原包。
 
 在仓库根目录运行以下命令。准备和预检均不启动进程。最后一条才会启动进程。

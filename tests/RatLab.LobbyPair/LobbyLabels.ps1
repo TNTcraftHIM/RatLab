@@ -33,9 +33,10 @@ function Import-LobbyLabels([string]$EvidencePath) {
     }
     $saved = $null
     $plugin = 'BepInEx/plugins/RatLab.LobbyPair.dll'
-    if ($EvidencePath -and (Test-Path -LiteralPath "$EvidencePath/host/$plugin")) {
+    $endpoint = if ($EvidencePath -and (Test-Path -LiteralPath "$EvidencePath/host/$plugin")) { 'host' } else { 'maps-host' }
+    if ($EvidencePath -and (Test-Path -LiteralPath "$EvidencePath/$endpoint/$plugin")) {
         $manifest = Get-Content -LiteralPath "$EvidencePath/lobby-pair.json" -Raw | ConvertFrom-Json
-        $saved = Read-ProbeTables "$EvidencePath/host/$plugin" $manifest.hashes.$plugin
+        $saved = Read-ProbeTables "$EvidencePath/$endpoint/$plugin" $manifest.hashes.$plugin
     }
     $labels = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach ($table in $tables.Keys) {
