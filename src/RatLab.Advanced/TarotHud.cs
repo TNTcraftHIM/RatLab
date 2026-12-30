@@ -1,3 +1,4 @@
+using System.Globalization;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
@@ -5,19 +6,25 @@ using UnityEngine.UI;
 
 namespace RatLab.Advanced;
 
-// 翻牌只读本次私信。效果在房主抽牌时结算，翻面、打开任务书或切语言都不会再抽一次。
+// 鼠队看到同一张牌。效果在房主抽牌时结算，翻面、打开任务书或切语言都不会再抽一次。
 internal static class TarotHud
 {
+    private const float Width = 540, Height = 132, CardX = -214;
     private static readonly TextTable Copy = new(typeof(TarotHud), "tarot");
     private static TarotResult _result;
     private static ulong _viewer;
-    private static string _target, _language;
+    private static string _caster, _target, _partner, _language;
     private static RectTransform _root, _card;
     private static CanvasGroup _group;
     private static TextMeshProUGUI _name, _effect;
     private static Face _face;
 
-    internal static string Name(RatController rat)
+    private static bool Involved => _viewer == _result.Caster || _viewer == _result.Target ||
+        (_result.Card == TarotCard.Lovers && _viewer == _result.Partner);
+
+    internal static string Name(RatController rat) => PlayerName(rat) ?? Words.Events["swap.name"];
+
+    private static string PlayerName(RatController rat)
     {
         string name = rat ? SwapRules.DisplayName(rat.UserNameVar.Value.ToString()) : null;
         if (name != null)
@@ -25,9 +32,9 @@ internal static class TarotHud
             foreach (char ch in name)
                 if (char.IsControl(ch) || ch is '\\' or '\u2028' or '\u2029' or
                     (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069'))
-                    return Words.Events["swap.name"];
+                    return null;
         }
-        return name ?? Words.Events["swap.name"];
+        return name;
     }
 
     internal static void Show(TarotResult result)
@@ -35,52 +42,101 @@ internal static class TarotHud
         var game = GameManager.instance;
         if (!result.Valid || !game || result.Until <= _result.Until)
             return;
-        var rat = Body(game.GetControlledPlayerController());
-        if (!rat || !rat.IsSpawned || result.Until <= rat.NetworkManager.ServerTime.Time)
+        var viewer = Viewer(game.GetControlledPlayerController());
+        if (!viewer || !viewer.IsSpawned || result.Until <= viewer.NetworkManager.ServerTime.Time)
             return;
         Reset();
         _result = result;
-        _viewer = rat.NetworkObjectId;
-        if (_viewer != result.Caster || _viewer == result.Target)
+        _viewer = viewer.NetworkObjectId;
+        if (!Involved)
             return;
+        // 只在收牌时按身体编号取名。玩家换身、离场或改名后仍显示抽牌时的名字。
         foreach (var other in game.RatControllers)
-            if (other && other.IsSpawned && other.NetworkObjectId == result.Target)
-            {
-                _target = Name(other);
-                break;
-            }
+        {
+            if (!other || !other.IsSpawned)
+                continue;
+            ulong id = other.NetworkObjectId;
+            if (id == result.Caster)
+                _caster = PlayerName(other);
+            if (id == result.Target)
+                _target = id == result.Caster ? _caster : PlayerName(other);
+            if (result.Card == TarotCard.Lovers && id == result.Partner)
+                _partner = id == result.Caster ? _caster : PlayerName(other);
+        }
     }
 
-    // 全队牌还会作用于离体中的活鼠。只有通灵师自己的原身可以继续收看结果。
-    private static RatController Body(PlayerController actor) =>
-        actor is GhostController spirit && spirit ? Projection.BodyOf(spirit) : actor as RatController;
+    // 通灵师按原身识别配对。普通幽灵按当前身体看队友翻牌。
+    private static PlayerController Viewer(PlayerController actor) =>
+        actor is GhostController ghost && ghost && Projection.BodyOf(ghost) is RatController body && body ? body : actor;
 
-    private static string Target()
+    // 先保留完整数字和动词，只有最小字号放不下才按文字元素缩短昵称。
+    private static string Named(TextMeshProUGUI line, string key, string first, string second = null, int? change = null)
+    {
+        string Format(string a, string b) => change is int delta ?
+            Copy.Format(key, a, delta, b, -delta) : Copy.Format(key, a, b);
+        bool Fits(string text) => line.GetPreferredValues(text).x * line.fontSizeMin <=
+            (line.rectTransform.rect.width - 4) * line.fontSizeMax;
+        string title = Format(first, second);
+        if (Fits(title))
+            return title;
+        var one = new StringInfo(first);
+        var two = new StringInfo(second ?? "");
+        static string Short(StringInfo name, int length) => name.LengthInTextElements <= length
+            ? name.String : name.SubstringByTextElements(0, length) + "…";
+        for (int length = System.Math.Max(one.LengthInTextElements, two.LengthInTextElements) - 1; length >= 1; length--)
+        {
+            title = Format(Short(one, length), Short(two, length));
+            if (Fits(title))
+                break;
+        }
+        return title;
+    }
+
+    // 旁观者看同一张牌，不显示姓名。配对及个人变化只在真牌揭晓后显示给当事人。
+    private static string Target(TextMeshProUGUI line)
     {
         if (_viewer == _result.Target)
-            return Copy[_viewer == _result.Caster ? "target.self" : "target.you"];
+            return _viewer == _result.Caster ? Copy["target.self"] :
+                Named(line, "target.you", _caster ?? Words.JobName(Job.Tarot));
         if (_viewer == _result.Caster)
-            return Copy.Format("target.ally", _target ?? Words.Events["swap.name"]);
-        return Copy[_result.Card == TarotCard.Lovers ? "target.partner" : "target.team"];
+            return Named(line, "target.ally", _target ?? Words.Events["swap.name"]);
+        return Copy["target.other"];
+    }
+
+    private static string Lovers()
+    {
+        if (!Involved)
+            return Copy["lovers.effect"];
+        if (_result.Partner == _result.Target)
+            return Copy["lovers.none"];
+        string target = _target ?? Copy["target.rat"];
+        string partner = _partner ?? Copy["lovers.other"];
+        int delta = _result.ShareDelta;
+        if (_viewer == _result.Target)
+            return Named(_effect, "lovers.share", partner, change: delta);
+        if (_viewer == _result.Partner)
+            return Named(_effect, "lovers.share", target, change: -delta);
+        return Named(_effect, "lovers.both", target, partner, delta);
     }
 
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_root);
         _language = TextTable.Language;
-        _root = HudArt.Rect(screen.transform, "RatLab Tarot", HudArt.Left, 24, -194, 396, 116);
+        _root = HudArt.Rect(screen.transform, "RatLab Tarot", HudArt.Top, 0, 0, Width, Height);
         _group = _root.gameObject.AddComponent<CanvasGroup>();
         _group.blocksRaycasts = _group.interactable = false;
-        var reading = HudArt.Rect(_root, "Reading", HudArt.Mid, 36, 0, 320, 100);
+        var reading = HudArt.Rect(_root, "Reading", HudArt.Mid, 43, 0, 452, 128);
         HudArt.Ribbon(screen, reading, HudArt.Milk);
-        TextMeshProUGUI Line(string name, float y, int size) => HudArt.SingleLine(
-            HudArt.Rect(reading, name, HudArt.Mid, 7, y, 282, 30), size, 15, HudArt.Ink);
-        var target = Line("Target", 28, 17);
+        TextMeshProUGUI Line(string name, float y, int size, int height) => HudArt.SingleLine(
+            HudArt.Rect(reading, name, HudArt.Mid, 8, y, 408, height), size, 22, HudArt.Ink);
+        var target = Line("Target", 37, 22, 32);
         target.parseCtrlCharacters = false;
-        HudArt.Set(target, Target());
-        _name = Line("Name", 1, 25);
-        _effect = Line("Effect", -28, 19);
-        _card = HudArt.Rect(_root, "Card", HudArt.Mid, -155, 0, 80, 114);
+        HudArt.Set(target, Target(target));
+        _name = Line("Name", 1, 30, 40);
+        _effect = Line("Effect", -37, 24, 34);
+        _effect.parseCtrlCharacters = false;
+        _card = HudArt.Rect(_root, "Card", HudArt.Mid, CardX, 0, 84, 116);
         HudArt.Ribbon(screen, _card, HudArt.Milk);
         var art = HudArt.Rect(_card, "Seal", HudArt.Mid, 0, 0, 64, 98);
         _face = art.gameObject.AddComponent<Face>();
@@ -94,32 +150,44 @@ internal static class TarotHud
         if (_result.Card == TarotCard.None)
             return;
         var actor = GameManager.instance ? GameManager.instance.GetControlledPlayerController() : null;
-        var rat = Body(actor);
-        if (!rat || !rat.IsSpawned ||
-            rat.NetworkObjectId != _viewer || rat.RatStateVar.Value == RatController.RatState.Dead ||
-            !LocalView.TryGetActorFrame(actor, out var frame) || frame.Job is Job.Mole or Job.Ghost)
+        var viewer = Viewer(actor);
+        if (!viewer || !viewer.IsSpawned || viewer.NetworkObjectId != _viewer ||
+            !LocalView.TryGetActorFrame(actor, out var frame) || !Tarot.CanView(actor, frame))
         {
             Reset();
             return;
         }
-        float left = (float)(_result.Until - rat.NetworkManager.ServerTime.Time);
+        double now = viewer.NetworkManager.ServerTime.Time;
+        float left = (float)(_result.Until - now);
         if (left <= 0)
         {
             Reset();
             return;
         }
-        if (GambleView.Active || Duel.Contains(rat) || Exile.Contains(_viewer) ||
+        bool warning = frame.CueUntil > now &&
+            frame.Cue is Cue.Watched or Cue.Windup or Cue.FollowWindup or Cue.Listening or Cue.Rooted;
+        if (GambleView.State.Turn != 0 || Duel.Contains(actor) || Exile.Contains(_viewer) || warning ||
             !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen ||
             (InputController.instance && InputController.instance.GetShowTodo()))
         {
             Hide();
             return;
         }
+        var area = ((RectTransform)screen.transform).rect;
+        float scale = Mathf.Clamp01((area.width - 24) / Width);
+        float top = HudArt.TransientTop(screen, Width * scale);
+        // 临时通知占满上半屏时让位，不挤过准星，也不暂停本次揭晓。
+        float room = (area.height * .5f - top - 24) / Height;
+        if (scale <= 0 || room < Mathf.Min(.75f, scale))
+        {
+            Hide();
+            return;
+        }
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
+        _root.anchoredPosition = new Vector2(0, -top);
+        _root.localScale = Vector3.one * Mathf.Min(scale, room);
         HudArt.Visible(_root, true);
-        if (screen.transform is RectTransform canvas)
-            _root.localScale = Vector3.one * Mathf.Clamp01((canvas.rect.width * .46f - 24) / 396);
 
         // 一次翻面中途才换图案。愚者只闪过假牌名，第二次翻到空牌才显示真实结果。
         float elapsed = Mathf.Max(0, Tarot.RevealSeconds - left);
@@ -133,11 +201,17 @@ internal static class TarotHud
             _face.SetVerticesDirty();
             string key = face.ToString().ToLowerInvariant();
             HudArt.Set(_name, Copy[face == TarotCard.None ? "turning" : key + ".name"]);
-            HudArt.Set(_effect, face == _result.Card ? Copy[key + ".effect"] : "");
+            HudArt.Set(_effect, face switch
+            {
+                _ when face != _result.Card => "",
+                TarotCard.Lovers => Lovers(),
+                TarotCard.Sun or TarotCard.Moon or TarotCard.Tower when !Involved => Copy[key + ".observe"],
+                _ => Copy[key + ".effect"]
+            });
         }
         float angle = turn < .5f ? turn * 180f : (turn - 1) * 180f;
-        _card.localRotation = Quaternion.Euler(0, angle, Mathf.SmoothStep(14, 5, elapsed / .55f));
-        _card.anchoredPosition = new Vector2(-155, 8 * Mathf.Sin(Mathf.PI * turn));
+        _card.localRotation = Quaternion.Euler(0, angle, Mathf.SmoothStep(10, 4, elapsed / .55f));
+        _card.anchoredPosition = new Vector2(CardX, 3 * Mathf.Sin(Mathf.PI * turn));
         _group.alpha = Mathf.SmoothStep(0, 1, Mathf.Min(elapsed / .12f, left / .28f));
     }
 
@@ -150,7 +224,7 @@ internal static class TarotHud
         _name = _effect = null;
         _face = null;
         _group = null;
-        _target = null;
+        _caster = _target = _partner = null;
         _result = default;
     }
 

@@ -26,16 +26,17 @@ internal static partial class RoomChecks
             Check("first press starts just one half-second warning", HunterShift() && !HunterShift() &&
                 Jobs.State(chef).Cue == Cue.Windup && System.Math.Abs(Jobs.State(chef).CueUntil - now - .5) < .01);
             yield return Delay(Listen.Windup + .25f);
-            Check("a moving mouse is marked during the scan, before the follow-up opens",
-                Jobs.State(chef).Cue == Cue.Listening && System.Math.Abs(Jobs.State(chef).CueUntil - now - 3) < .01 &&
-                Jobs.State(rat).Cue == Cue.Detected &&
-                !HunterShift() && !Room.TryChefSkill());
+            var partner = Exercises.Mice[1];
+            var firstEcho = Jobs.State(chef);
+            Check("the first hit opens the follow-up and the partner is still being scanned",
+                firstEcho.Cue == Cue.Heard && System.Math.Abs(firstEcho.CueUntil - now - 9) < .01 &&
+                Jobs.State(rat).Cue == Cue.Detected && Jobs.State(partner).Cue == Cue.Listening &&
+                System.Math.Abs(Jobs.State(partner).CueUntil - now - 3) < .01);
             var heard = screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}-{Jobs.State(chef).Sequence}");
             Check("the first runner gets one amber diamond and one sound at the same point",
                 SignalPin(heard) && SignalAlerts.Count == alerts + 1 && Near(heard.WorldPos, SignalAlerts.Last));
 
             // 第二只陪练稍后起步。只施加与跑鼠相同的加速度，脚步、命中及位置由原版与监听判定。
-            var partner = Exercises.Mice[1];
             float limit = Time.time + .45f;
             var step = new WaitForFixedUpdate();
             while (Jobs.State(partner).Cue == Cue.Listening && Time.time < limit)
@@ -52,8 +53,8 @@ internal static partial class RoomChecks
             Exercises.Assist(Course.Listening);
             yield return Delay(Listen.ScanSeconds);
             var first = Jobs.State(chef);
-            Check("a hit grants six seconds from the end of the scan", first.Cue == Cue.Heard &&
-                System.Math.Abs(first.CueUntil - now - 9) < .01 &&
+            Check("waiting for a second mouse does not restart the follow-up window", first.Cue == Cue.Heard &&
+                first.CueUntil == firstEcho.CueUntil && System.Math.Abs(first.CueUntil - now - 9) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected);
             Check("both scan markers expire before the follow-up without another alarm",
                 !heard && !extra && SignalAlerts.Count == alerts + 1);
@@ -83,6 +84,7 @@ internal static partial class RoomChecks
                 new[] { rat, partner }.All(target => screen.AlertMessageElements.Any(pin => SignalPin(pin) &&
                     Vector3.Distance(pin.WorldPos, target.CharacterController.transform.position) < .05f)));
             Snapshot("follow-end");
+            yield return CheckEarlyEcho(chef, rat, partner);
 
             Room.Select(Course.Dodge);
             yield return Delay(.65f);
@@ -148,6 +150,43 @@ internal static partial class RoomChecks
             Session.Style = previous;
             Room.Select(Course.Sprint);
         }
+    }
+
+    private static IEnumerator CheckEarlyEcho(ChefController chef, RatController runner, RatController partner)
+    {
+        Room.Retry();
+        yield return Delay(.7f);
+        double Now() => chef.NetworkManager.ServerTime.Time;
+        double start = Now();
+        Check("retry starts a fresh echo", HunterShift() && Jobs.State(chef).Cue == Cue.Windup);
+        double scanEnd = start + Listen.Windup + Listen.ScanSeconds;
+        while (Jobs.State(runner).Cue != Cue.Detected && Now() < scanEnd)
+            yield return null;
+
+        // 以首次命中的个人帧为准。提前追加会收起其余鼠的警告，不再补记后来响起的脚步。
+        double pressed = Now();
+        Check($"the first detected frame offers Shift at {pressed - start:F3}s", pressed < scanEnd &&
+            LocalView.TryGetState(chef, out var local) && local.Cue == Cue.Heard && local.Wait > 0 &&
+            Jobs.State(runner).Cue == Cue.Detected && Jobs.State(partner).Cue == Cue.Listening);
+        Check("Shift immediately starts one follow-up and cuts off listening", HunterShift() &&
+            !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef) is { Cue: Cue.FollowWindup, Cooldown: 35 } &&
+            System.Math.Abs(Jobs.State(chef).CueUntil - pressed - Listen.FollowWindup) < .01 &&
+            Jobs.State(runner).Cue == Cue.FollowWindup && Jobs.State(partner).Cue == Cue.None);
+
+        var step = new WaitForFixedUpdate();
+        bool stepped = false;
+        while (!stepped && Now() < pressed + Listen.FollowWindup)
+        {
+            partner.Velocity += Vector3.right * (partner.Movement.Acceleration * Time.fixedDeltaTime);
+            yield return step;
+            var velocity = partner.SyncedVelocity.Value;
+            stepped = Listen.Footstep(partner.IsGroundedVar.Value, velocity.x, velocity.z);
+        }
+        yield return Delay(Listen.FollowWindup + .1f);
+        var second = Jobs.State(chef);
+        Check("a later footstep cannot join the early root or extend cooldown a second time", stepped &&
+            second.Cue == Cue.Rooted && Jobs.State(runner).Cue == Cue.Rooted && Jobs.State(partner).Cue == Cue.None &&
+            System.Math.Abs(second.Wait + Now() - start - 35) < .08);
     }
 
     private static IEnumerator CheckDrawing()

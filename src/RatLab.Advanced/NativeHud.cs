@@ -72,7 +72,6 @@ internal static class HudArt
         ApplyFont(label, source, outlined);
         label.fontSize = size;
         label.color = color;
-        label.fontStyle = FontStyles.Bold | FontStyles.Italic;
         label.alignment = align;
         label.raycastTarget = false;
         label.richText = false;
@@ -92,9 +91,14 @@ internal static class HudArt
 
     internal static void ApplyFont(TextMeshProUGUI label, TextMeshProUGUI source, bool outlined)
     {
-        label.font = FontManager.instance.GetFont(FontType.Regular);
-        if (source && source.font == label.font && source.fontSharedMaterial)
-            label.fontSharedMaterial = source.fontSharedMaterial;
+        var font = FontManager.instance.GetFont(FontType.Regular);
+        label.font = font;
+        label.fontStyle = RatLab.API.TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)"
+            ? FontStyles.Bold : FontStyles.Bold | FontStyles.Italic;
+        var material = source && source.font == font && source.fontSharedMaterial
+            ? source.fontSharedMaterial : font ? font.material : null;
+        if (material)
+            label.fontSharedMaterial = material;
         if (outlined)
         {
             label.outlineColor = Color.black;
@@ -132,6 +136,65 @@ internal static class HudArt
         return NativeHud.Unbound;
     }
 
+    // 按短清单最后一行的实际字底排版。原版给文字留了固定高度和一个空行。
+    internal static float TaskBottom(GameScreen screen)
+    {
+        var view = (RectTransform)screen.transform;
+#if RATLAB_PRACTICE
+        var lesson = RatLab.Practice.PracticeHud.LessonPanel;
+        if (lesson && lesson.gameObject.activeInHierarchy && lesson.parent == view)
+            return view.rect.yMax - view.InverseTransformPoint(lesson.TransformPoint(lesson.rect.min)).y;
+#endif
+        var list = screen.TodoText;
+        if (!list || !list.isActiveAndEnabled)
+            return 0;
+        var lines = list.textInfo;
+        for (int i = lines.lineCount - 1; i >= 0; i--)
+        {
+            var line = lines.lineInfo[i];
+            if (line.visibleCharacterCount == 0)
+                continue;
+            var rect = list.rectTransform;
+            var end = rect.TransformPoint(rect.rect.xMin, line.descender, 0);
+            return view.rect.yMax - view.InverseTransformPoint(end).y;
+        }
+        return 0;
+    }
+
+    // 上方居中的短时牌面只避让有横向重叠的区域。原生通知、教学和任务仍由各自的所有者管理。
+    internal static float TransientTop(GameScreen screen, float width)
+    {
+        var view = (RectTransform)screen.transform;
+        var area = view.rect;
+        float left = area.center.x - width * .5f;
+        float top = 16;
+        void Avoid(RectTransform rect)
+        {
+            if (!rect || !rect.gameObject.activeInHierarchy)
+                return;
+            var min = view.InverseTransformPoint(rect.TransformPoint(rect.rect.min));
+            var max = view.InverseTransformPoint(rect.TransformPoint(rect.rect.max));
+            if (min.x < left + width && max.x > left)
+                top = Mathf.Max(top, area.yMax - min.y + 10);
+        }
+
+        Avoid(RoleIntro.Panel);
+#if RATLAB_PRACTICE
+        Avoid(RatLab.Practice.PracticeHud.LessonPanel);
+        Avoid(RatLab.Practice.PracticeHud.RestaurantKeys);
+#endif
+        var list = screen.TodoText;
+        if (list && list.isActiveAndEnabled &&
+            view.InverseTransformPoint(list.rectTransform.TransformPoint(list.textBounds.max)).x > left)
+            top = Mathf.Max(top, TaskBottom(screen) + 10);
+        Avoid(NativeHud.LockPanel);
+        var messages = screen.GameMessageParent;
+        if (messages)
+            for (int i = 0; i < messages.childCount; i++)
+                Avoid(messages.GetChild(i) as RectTransform);
+        return top;
+    }
+
     public static Sprite Edge(GameScreen screen)
     {
         var image = screen.SprintBar.transform.parent.GetComponent<Image>();
@@ -161,10 +224,11 @@ internal static partial class NativeHud
     internal static string MissingBinding => Text["binding.missing"];
 
     private static RectTransform _root, _callout;
-    private static TextMeshProUGUI _hint, _warning;
+    private static TextMeshProUGUI _hint, _warning, _goalLock;
+    private static int _lockSeconds;
+    internal static RectTransform LockPanel => _goalLock ? _goalLock.rectTransform : null;
     private static InteractElement _prompt;
-    private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock, _cageMove;
-    private static StatusLine _pack, _curtain;
+    private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _cageMove;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting,
@@ -280,6 +344,10 @@ internal static partial class NativeHud
 
     private static void Build(GameScreen screen)
     {
+        HudArt.DestroyOwned(_root);
+        HudArt.DestroyOwned(_callout);
+        HudArt.DestroyOwned(_goalLock);
+        _lockSeconds = 0;
         _screen = screen;
         _root = HudArt.Rect(screen.transform, "RatLab Skill", Vector2.zero, 10, 110, 458, 144);
         _primary = new Meter(0);
@@ -292,10 +360,9 @@ internal static partial class NativeHud
         _hunt = new StatusLine("Hunt", HudArt.Gold);
         _huntCost = new StatusLine("HuntCost", HudArt.Gold);
         _echo = new StatusLine("Echo", Coral);
-        _goalLock = new StatusLine("GoalLock", Amber, 27);
+        _goalLock = HudArt.SingleLine(HudArt.Rect(screen.transform, "RatLab Goal Lock", HudArt.Left, 10, -10, 396, 36),
+            27, 22, Amber, outlined: true);
         _cageMove = new StatusLine("CageMove", Amber);
-        _pack = new StatusLine("Pack", Speed);
-        _curtain = new StatusLine("Curtain", Amber);
         _callout = HudArt.Rect(screen.transform, "Skill feedback", HudArt.Mid, 0, 132, 830, 65);
         _warning = HudArt.SingleLine(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
             35, 24, HudArt.Gold, TextAlignmentOptions.Center, true);
@@ -339,6 +406,7 @@ internal static partial class NativeHud
         ScoutAlert.Hide();
         ShowObjectives(null);
         HudArt.Visible(_root, false);
+        HudArt.Visible(_goalLock, false);
         HudArt.Visible(_callout, false);
     }
 
@@ -373,7 +441,10 @@ internal static partial class NativeHud
                 HudArt.ApplyFont(label, source, label.transform.parent == _root);
         if (_warning)
             HudArt.ApplyFont(_warning, source, true);
-        RefreshMoleMarks(source);
+        if (_goalLock)
+            HudArt.ApplyFont(_goalLock, source, true);
+        _lockSeconds = 0;
+        RefreshMoleMarks();
         ClearShepherdCageHud();
         // 搬笼标记仍按原版倒计时，换语言只更新地点文字。
         if (_cageLabel)
@@ -405,15 +476,21 @@ internal static partial class NativeHud
     }
 
     // 用原版消息区，给机器厨师和敲锅留出中央警告。换身体、重复收帧都不重播。
-    private static void DrawGoalLock(ref float bottom, double until, double server)
+    private static void DrawGoalLock(double until, double server)
     {
         int left = GoalLockRules.DisplaySeconds(until - server);
-        _goalLock.Draw(ref bottom, left > 0 ? "goals.lock" : null, left);
+        HudArt.Visible(_goalLock, left > 0);
         if (left == 0)
         {
             ClearNotice(ref _lockNotice);
             return;
         }
+        if (left != _lockSeconds)
+        {
+            _lockSeconds = left;
+            HudArt.Set(_goalLock, Text.Format("goals.lock", left));
+        }
+        _goalLock.rectTransform.anchoredPosition = new Vector2(10, -HudArt.TaskBottom(_screen) - 10);
         var current = (Session.Epoch, until);
         if (_announcedLock == current)
             return;
@@ -512,7 +589,7 @@ internal static partial class NativeHud
     {
         RefreshLanguage();
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        if (!_root || _screen != screen)
+        if (!_root || _screen != screen || _root.parent != screen.transform)
             Build(screen);
         double server = actor.NetworkManager.ServerTime.Time;
         var duel = DrawDuel(state, server);
@@ -545,7 +622,6 @@ internal static partial class NativeHud
         var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
         var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
         var exiler = playing && chef && state.Style == ChefStyle.Exile ? actor as ChefController : null;
-        var doorman = playing && chef && state.Style == ChefStyle.Doorman ? actor as ChefController : null;
         var gambler = playing && chef && state.Style == ChefStyle.Gambler ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
@@ -555,7 +631,7 @@ internal static partial class NativeHud
         bool hunting = hunter && state.HuntUntil > server;
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         string control = taunt ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger || exiler || doorman || gambler ? "Sprint" : null;
+            shepherd || hunter || gunslinger || exiler || gambler ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -583,8 +659,8 @@ internal static partial class NativeHud
                 _pending = null;
             RatLab.API.Panel.Notify(Text["round.released"]);
         }
-        if (state.Cue == Cue.MoleDown && _pending == Text["round.recruited"])
-            _pending = null;
+        if (_lastCue == Cue.MoleDown && state.Cue != Cue.MoleDown)
+            _lastCue = Cue.None;
         if ((mole || recruited) && _announcedRecruit != recruit)
         {
             _announcedRecruit = recruit;
@@ -622,36 +698,26 @@ internal static partial class NativeHud
         bool cageBlocked = checkCage && inCage;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
-            inCage || mole ? 0 : hunt, boosted, server, inCage);
-        // 打包和门帘属于全场，同一时刻可以并存。换招不重置，截止后不等下一帧同步。
-        float pack = localRat && !mole ? Left(state.PackUntil, server) : 0f;
-        float curtain = playing ? Left(state.CurtainUntil, server) : 0f;
-        _pack.Draw(ref top, pack > 0f ? "pack.active" : null, Mathf.CeilToInt(pack * 10f) / 10f);
-        string door = curtain <= 0f ? null : state.CurtainDoor switch
-        {
-            1 => "curtain.east",
-            2 => "curtain.north",
-            3 => "curtain.east-closed",
-            4 => "curtain.north-closed",
-            _ => null
-        };
-        _curtain.Draw(ref top, door, Mathf.CeilToInt(curtain * 10f) / 10f, state.Tuning.CurtainSeconds,
-            negative: state.CurtainDoor > 2);
+            inCage ? 0 : hunt, boosted, server, inCage);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         _echo.Draw(ref top, heard == 0 ? null : signal > Listen.FollowWindow ? "listen.exposed" : "listen.risk", heard);
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
-        // 左下角从下向上排。锁定另占白色操作说明上方的一行，出现时不挤动其他状态。
+        // 左下只排个人状态。任务倒计时随左上清单移动。
         if (roles && !dead)
             top += _hint.rectTransform.sizeDelta.y + 4;
-        DrawGoalLock(ref top, Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
+        DrawGoalLock(Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
         // 灵体和普通鼠都按房主发给本人的倍率显示，离体时不再查原身周围的碰撞体。
         int multiplier = HudCueRules.CageMultiplier(state, playing);
         if (multiplier > 0)
             _cageMove.Draw(ref top, multiplier == 6 ? "cage.hunger-cap" : "cage.hunger", multiplier / 2, multiplier, negative: true);
         else
-            _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null,
-                Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
+        {
+            string reason = chef ? CageHint.Reason(actor as ChefController) : null;
+            if (reason == null && playing && chef && state.MoveWait == 0 && RoleIntro.Showing)
+                reason = "cage.teach";
+            _cageMove.Draw(ref top, reason, Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
+        }
         ObserveCageHunger(multiplier);
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
         if (!playing)
@@ -714,14 +780,12 @@ internal static partial class NativeHud
         if ((chef && !gunRecall) || (tug && state.Job == Job.Magician))
             state.Wait = wait;
         bool cooling = primary && !recruited && !gunBlocked && (gunRecall ? wait > 0f : state.Wait > 0f);
-        // 房主可以把冷却调得比效果更短。打包或门帘仍在场时，不提前响就绪铃。
-        bool waiting = cooling || (state.Job == Job.Packer && pack > 0f) || (doorman && door != null);
-        if (waiting != _cooling)
+        if (cooling != _cooling)
         {
-            _cooling = waiting;
+            _cooling = cooling;
             _pop = now + .29f;
             _nextText = 0f;
-            if (!waiting && !cageBlocked && !gunBlocked && gunRecall == _lastSkill.GunRecall && AudioManager.instance)
+            if (!cooling && !cageBlocked && !gunBlocked && gunRecall == _lastSkill.GunRecall && AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }
         bool carrying = puppet && Puppet.IsActor(puppet);
@@ -742,6 +806,7 @@ internal static partial class NativeHud
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         ChallengeRing.Draw(screen, !busy && !cooling && !gunRecall ? gunslinger ?? exiler : null);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
+        bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
         double jumpUntil = recruited && ShepherdJump.Revealing(shepherd, state.BoostUntil) ? state.BoostUntil : 0;
         if (jumpUntil > 0 && jumpUntil != _lastSkill.JumpUntil)
         {
@@ -766,7 +831,7 @@ internal static partial class NativeHud
         else
             HideStruggleBar();
         TickMoleMarks(mole, server);
-        TickShepherdTarget(shepherd, jumpUntil > 0 ? active : 0f, server, refresh, interacting);
+        TickShepherdTarget(shepherd, !recruitHeld && jumpUntil > 0 ? active : 0f, server, refresh, interacting);
         if (refresh)
         {
             _lastSkill = skill;
@@ -850,7 +915,7 @@ internal static partial class NativeHud
         }
         if (followUp)
         {
-            _primary.Set(signal / Listen.FollowWindow, busy ? Amber : Speed);
+            _primary.Set(signal / (Listen.ScanSeconds + Listen.FollowWindow), busy ? Amber : Speed);
             if (refresh)
             {
                 _primary.Label(StyleName(state.Style), Text.Format("meter.follow", Mathf.CeilToInt(signal * 10) / 10f),
@@ -871,7 +936,7 @@ internal static partial class NativeHud
         };
         float cooldown = gunRecall ? state.Tuning.GunRecallCd : state.Cooldown;
         float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
-        if (recruited)
+        if (recruited && !recruitHeld)
         {
             ratio = jumpUntil > 0 ? Mathf.Clamp01(active / ShepherdJump.Seconds) : 0f;
             if (jumpUntil > 0)
@@ -918,16 +983,6 @@ internal static partial class NativeHud
                 DrawPuppet(puppet, carrying, cooling, value);
                 return;
             }
-            if (doorman)
-            {
-                DrawDoorman(doorman, state, cooling, door != null, value);
-                return;
-            }
-            if (localRat && state.Job == Job.Packer)
-            {
-                DrawPacker(localRat, state, cooling, pack > 0f, value);
-                return;
-            }
             if (gambler || (localRat && state.Job == Job.Tarot))
             {
                 DrawChance(localRat, gambler, state, cooling, interacting, value);
@@ -946,7 +1001,7 @@ internal static partial class NativeHud
             }
             if (shepherd)
             {
-                DrawShepherd(shepherd, state, cooling, recruited, jumpUntil > 0 ? active : 0f, value);
+                DrawShepherd(shepherd, state, recruitHeld, recruited, jumpUntil > 0 ? active : 0f);
                 return;
             }
             string key = control == null ? HudArt.Binding(chef ? "Sprint" : ghost ? "Taunt" : "Jump") : null;
@@ -1281,41 +1336,6 @@ internal static partial class NativeHud
         HudArt.Set(_hint, hint);
     }
 
-    private static void DrawPacker(RatController rat, in Frame state, bool cooling, bool active, string value)
-    {
-        string action = null, hint = "";
-        if (!cooling && active)
-            value = Text["meter.active"];
-        else if (!cooling)
-        {
-            var blocked = Blocked(rat, Job.Packer);
-            if (blocked.Status != null)
-            {
-                value = blocked.Status;
-                hint = blocked.Hint;
-            }
-            else if (Pack.CanUse(rat))
-            {
-                action = Text["action.pack"];
-                hint = Text.Format("pack.ready", state.Tuning.PackSeconds);
-            }
-            else if (rat.GetCurrentInteractable() is RatEatable { FoodAmount: > 0f } food &&
-                food.PickupInteractable == rat.HeldObject)
-            {
-                value = Text["blocked.busy"];
-                hint = Text["pack.eating"];
-            }
-            else
-            {
-                value = Text["blocked.unavailable"];
-                hint = Text["pack.cargo"];
-            }
-        }
-        string key = ActionPrompt("Taunt", action);
-        _primary.Label(Words.JobName(Job.Packer), key == null ? value : action, key);
-        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
-    }
-
     private static void DrawChance(RatController rat, ChefController gambler, in Frame state,
         bool cooling, bool interacting, string value)
     {
@@ -1366,35 +1386,6 @@ internal static partial class NativeHud
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 
-    private static void DrawDoorman(ChefController chef, in Frame state, bool cooling, bool active, string value)
-    {
-        string action = null, hint = "";
-        if (!cooling && active)
-            value = Text["meter.active"];
-        else if (!cooling && chef.IsHoldingItem)
-        {
-            value = Text["blocked.hands"];
-            hint = Text["chef.empty-hands"];
-        }
-        else if (!cooling)
-        {
-            byte target = DoorCurtain.Target(chef);
-            if (target == 0)
-            {
-                value = Text["blocked.unavailable"];
-                hint = Text["curtain.aim"];
-            }
-            else
-            {
-                action = Text[target == 1 ? "action.curtain-east" : "action.curtain-north"];
-                hint = Text.Format("curtain.ready", state.Tuning.CurtainWindow, state.Tuning.CurtainSeconds);
-            }
-        }
-        string key = ActionPrompt("Sprint", action);
-        _primary.Label(StyleName(ChefStyle.Doorman), key == null ? value : action, key);
-        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
-    }
-
     private static void DrawHunter(ChefController chef, in Frame state, float hunt, bool following, string value,
         float grip, string control)
     {
@@ -1441,11 +1432,17 @@ internal static partial class NativeHud
         Say(Text[success ? "shepherd.jumped" : "shepherd.blocked"]);
     }
 
-    private static void DrawShepherd(ChefController chef, in Frame state, bool cooling, bool recruited, float jump, string value)
+    private static void DrawShepherd(ChefController chef, in Frame state, bool recruitHeld, bool recruited, float jump)
     {
         string action = null;
-        string hint = "";
-        if (recruited)
+        string hint, value;
+        // 抱着新目标时，Shift 只负责策反。松手后仍可用剩下的传送时间。
+        if (recruitHeld)
+        {
+            value = action = Text[recruited ? "action.replace-mole" : "action.recruit"];
+            hint = Text[recruited ? "shepherd.replace" : "shepherd.ally"];
+        }
+        else if (recruited)
         {
             value = Text["shepherd.used"];
             if (jump > 0f)
@@ -1470,15 +1467,10 @@ internal static partial class NativeHud
             else
                 hint = Text.Format(state.Tuning.MoleBoost == 0 ? "shepherd.window" : "shepherd.pace", ShepherdJump.Seconds);
         }
-        else if (!chef.HeldRat || chef.HeldRat.IsStunnedOrDead() || chef.HeldObject)
+        else
         {
             value = Text["shepherd.empty"];
             hint = state.Cue == Cue.MoleDown ? Text["shepherd.vacant"] : Text["shepherd.ready"];
-        }
-        else if (!cooling)
-        {
-            action = Text["action.recruit"];
-            hint = Text["shepherd.ally"];
         }
         string key = ActionPrompt("Sprint", action);
         _primary.Label(StyleName(state.Style), jump > 0f || key == null ? value : action, key);
@@ -1651,7 +1643,7 @@ internal static partial class NativeHud
         bool current = LocalView.TryGetState(chef, out var state);
         left = Mathf.Min(left, current && state.Style == ChefStyle.Shepherd ? ShepherdJump.MarkerSeconds : Listen.MarkerSeconds);
         if (current && state.Style == ChefStyle.Listen &&
-            state.Cue is Cue.Windup or Cue.Listening && _heardSequence != state.Sequence)
+            state.Cue is Cue.Windup or Cue.Listening or Cue.Heard && _heardSequence != state.Sequence)
         {
             _heardSequence = state.Sequence;
             return ReportPoint(screen, point, $"ratlab-echo-{cast.Actor}-{state.Sequence}", left, sound: true);
@@ -1738,6 +1730,12 @@ internal static partial class NativeHud
                 var bell = Object.FindAnyObjectByType<BellInteractable>();
                 if (bell)
                     bell.BellSound.Play();
+            }
+            if (chef && cue == Cue.MoleDown)
+            {
+                if (_pending == Text["round.recruited"])
+                    _pending = null;
+                RatLab.API.Panel.Notify(Text["shepherd.down"]);
             }
             if (chef && cue == Cue.Heard)
                 Say(Text["listen.heard"], Mathf.Min(signal, 1f));

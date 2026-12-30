@@ -13,18 +13,18 @@ internal static partial class RoomChecks
 {
     internal static bool TestingGoalLock { get; private set; }
 
-    // 只在专用自检给出 Tab 输入、暂存一次原版确认请求。单机没有实际网络延迟。
+    // 只在专用自检让出教学区、暂存一次原版确认请求。单机没有实际网络延迟。
     [HarmonyPatch]
     private static class GoalInputs
     {
-        internal static bool HoldSubmit;
+        internal static bool WithoutLesson, HoldSubmit;
         internal static NetworkBehaviourReference? Pending;
 
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-verify") && Room.HasArg("-ratlab-goal-lock-check");
 
-        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetShowTodo))]
-        private static void OpenBook(ref bool __result) => __result |= TestingGoalLock;
+        [HarmonyPrefix, HarmonyPatch(typeof(PracticeHud), nameof(PracticeHud.Draw))]
+        private static bool DrawLesson() => !WithoutLesson;
 
         [HarmonyPrefix, HarmonyPatch(typeof(Computer), nameof(Computer.SubmitAnswerServerRpc))]
         private static bool DeferAnswer(NetworkBehaviourReference playerRef)
@@ -64,7 +64,7 @@ internal static partial class RoomChecks
             int Score() => game.ScoreDatas[0].GetValue(ScoreDataField_Rat.GoalsCompleted);
 
             // 原版测试标记会让所有任务可见。陪练生成后才关，仍只在 LocalOnly 单人房。
-            TestingGoalLock = true;
+            TestingGoalLock = LayoutInput.Book = true;
             game.InTestModeVar.Value = false;
             Plugin.GoalLockSeconds = seconds;
             game.GoalCountVar.Value = game.RestaurantRatingVar.Value = 3;
@@ -127,22 +127,48 @@ internal static partial class RoomChecks
             var door = Exercises.Door;
             door.StartInteract(rat);
             yield return Delay(.4f);
-            var label = screen.transform.Find("RatLab Skill/GoalLock")?.GetComponent<TextMeshProUGUI>();
+            var label = screen.transform.Find("RatLab Goal Lock")?.GetComponent<TextMeshProUGUI>();
+            var view = (RectTransform)screen.transform;
+            var todo = screen.TodoText;
+            var lesson = PracticeHud.LessonPanel;
             var words = new TextTable(typeof(NativeHud), "hud");
             string notice = words.Format("goals.paused", seconds);
-            bool ShowsLock(int left) => label && label.isActiveAndEnabled && label.fontSizeMax >= 27 &&
+            bool ShowsLock(int left) => label && label.isActiveAndEnabled && !label.raycastTarget &&
+                label.fontSizeMax >= 27 && label.color.r > .95f && label.color.g > .6f && label.color.b < .5f &&
                 label.text == words.Format("goals.lock", left);
-            bool AboveHints() => label && label.color.r > .95f && label.color.g > .6f && label.color.b < .5f &&
-                label.transform.parent.GetComponentsInChildren<TextMeshProUGUI>()
-                    .Where(line => line != label && line.transform.parent == label.transform.parent)
-                    .All(line => line.rectTransform.anchoredPosition.y + line.rectTransform.rect.height <=
-                        label.rectTransform.anchoredPosition.y);
+            Bounds Box(Transform t) => RectTransformUtility.CalculateRelativeRectTransformBounds(view, t);
+            bool LeftBelow(float edge)
+            {
+                if (!label || !label.isActiveAndEnabled)
+                    return false;
+                var box = Box(label.transform);
+                float inset = box.min.x - view.rect.xMin, gap = edge - box.max.y;
+                Room.Trace($"Goal lock '{label.text}' inset={inset:F1} gap={gap:F1} top={view.rect.yMax - box.max.y:F1}");
+                return inset >= 0 && inset <= 2 * label.fontSizeMax && gap > 0 && gap < label.fontSizeMax &&
+                    box.max.x <= view.rect.xMax && box.min.y >= view.rect.yMin;
+            }
+            bool BelowList()
+            {
+                if (!todo.isActiveAndEnabled || todo.text != screen.GetGoalsText())
+                    return false;
+                // 标题和两项任务可换行。原生文字末尾多一个换行，空行不算任务。
+                todo.ForceMeshUpdate();
+                var lines = todo.textInfo.lineInfo.Take(todo.textInfo.lineCount)
+                    .Where(line => line.visibleCharacterCount > 0).ToArray();
+                if (lines.Length < 3)
+                    return false;
+                var rect = todo.rectTransform;
+                var bottom = rect.TransformPoint(rect.rect.xMin, lines[^1].descender, 0);
+                return LeftBelow(view.InverseTransformPoint(bottom).y);
+            }
+            bool InCorner() => !todo.isActiveAndEnabled && lesson && !lesson.gameObject.activeInHierarchy &&
+                LeftBelow(view.rect.yMax);
             GameMessageElement[] Notices() => screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
                 .Where(item => item.MessageText.isActiveAndEnabled && item.MessageText.text == notice).ToArray();
             Check("Tab crosses off A, shows B/C and keeps D hidden", Pair(b, c) && Hidden(d) &&
                 pages[a].GoalText.text.Contains("<s>") && !game.GoalIsActive(a) && game.GoalIsActive(c));
-            Check("the host deadline appears in amber above the skill hint", Jobs.State(rat).GoalLockUntil == firstEnd &&
-                ShowsLock(seconds) && AboveHints());
+            Check("Tab keeps the amber host countdown in the top left", Jobs.State(rat).GoalLockUntil == firstEnd &&
+                ShowsLock(seconds) && InCorner());
             var messages = Notices();
             Room.Trace($"Goal pause expected='{notice}' matches={messages.Length} " +
                 $"messagesRoot={screen.GameMessageParent.gameObject.activeInHierarchy} " +
@@ -169,24 +195,77 @@ internal static partial class RoomChecks
             plain.Cue = Cue.Watched;
             plain.CueUntil = Now() + 1;
             NativeHud.Draw(rat, plain, 0);
-            Check("ordinary rat sees the pause above hunt costs without losing the sentry warning", ShowsLock(seconds) && AboveHints() &&
-                warning && warning.isActiveAndEnabled && warning.text == words.Format("sentry.watched", 1f));
+            var cost = view.Find("RatLab Skill/HuntCost");
+            Check("ordinary rat keeps the pause clear of hunt costs and the sentry warning", ShowsLock(seconds) && InCorner() &&
+                cost && cost.gameObject.activeInHierarchy && Box(label.transform).min.y > Box(cost).max.y &&
+                warning && warning.isActiveAndEnabled && warning.text == words.Format("sentry.watched", 1f) &&
+                Box(label.transform).min.y > Box(warning.transform).max.y);
             plain.Cue = Cue.Rooted;
             NativeHud.Draw(rat, plain, 0);
             Check("the pause never replaces the echo warning", ShowsLock(seconds) &&
                 warning && warning.isActiveAndEnabled && warning.text == words["listen.rooted"]);
             NativeHud.Draw(Exercises.Chef, Jobs.State(Exercises.Chef), 0);
-            Check("chef sees the same countdown above the hint without replaying the notice", ShowsLock(seconds) && AboveHints() &&
+            Check("chef sees the same countdown without replaying the notice", ShowsLock(seconds) && InCorner() &&
                 Notices().SequenceEqual(messages));
             NativeHud.Draw(rat, Jobs.State(rat), 0);
-            bool frozen = sink.FillAmountVar.Value == water;
-            bool countedDown = false, noticeCleared = false;
+
+            // 换边会重置本机界面。先等原生消息自行消失，不能靠切角色将它清掉。
+            bool Frozen() => sink.FillAmountVar.Value == water && Stars() == 2 && Score() == 1 && GoalLock.Until == firstEnd;
+            bool frozen = true;
             timeout = Time.realtimeSinceStartup + seconds + 3;
             while (Now() < firstEnd && Time.realtimeSinceStartup < timeout)
             {
-                frozen &= sink.FillAmountVar.Value == water && Stars() == 2 && Score() == 1 && GoalLock.Until == firstEnd;
-                if (!noticeCleared && ShowsLock(10))
-                    noticeCleared = Notices().Length == 0;
+                frozen &= Frozen();
+                if (ShowsLock(10) && Notices().Length == 0)
+                    break;
+                yield return null;
+            }
+            Check("the notice clears while the countdown still shows 10", ShowsLock(10) && Notices().Length == 0);
+            if (_failed != 0)
+                yield break;
+            NativeHud.Hide();
+            Check("hiding the HUD also hides the separate countdown", !label.isActiveAndEnabled);
+
+            // 真正松开 Tab，让 GameScreen 恢复短清单，再换边。协程先于 LateUpdate，
+            // 取上一帧的服务器时刻核对实际画出的秒数。
+            int displayed = 0;
+            IEnumerator Settle(float delay)
+            {
+                yield return Delay(delay);
+                displayed = GoalLockRules.DisplaySeconds(firstEnd - Now());
+                yield return null;
+            }
+            bool Viewing(PlayerController actor) => game.GetControlledPlayerController() == actor &&
+                Jobs.State(actor).GoalLockUntil == firstEnd && displayed > 0 && ShowsLock(displayed);
+            GoalInputs.WithoutLesson = true;
+            LayoutInput.Book = false;
+            yield return Settle(.45f);
+            Check("releasing Tab places the lock below the last visible task line", Viewing(rat) &&
+                screen.TodoList.localScale.x < .5f && !lesson.gameObject.activeInHierarchy && BelowList());
+            Snapshot("goal-lock-list");
+            frozen &= Frozen();
+            Exercises.SwitchSide();
+            Room.Refresh();
+            yield return Settle(.2f);
+            Check("the controlled chef has no task list and keeps the same lock in the top left",
+                Viewing(Exercises.Chef) && InCorner());
+            Snapshot("goal-lock-chef");
+            frozen &= Frozen();
+            Exercises.SwitchSide();
+            Room.Refresh();
+            GoalInputs.WithoutLesson = false;
+            yield return Settle(.2f);
+            Check("practice hides the list and leaves its controls clear of the countdown", Viewing(rat) &&
+                !todo.isActiveAndEnabled && lesson.gameObject.activeInHierarchy && LeftBelow(Box(lesson).min.y));
+            Snapshot("goal-lock-practice");
+            frozen &= Frozen();
+            LayoutInput.Book = true;
+            yield return Settle(.45f);
+            Check("reopening Tab restores B/C and the corner countdown", Viewing(rat) && Pair(b, c) && InCorner());
+            bool countedDown = false;
+            while (Now() < firstEnd && Time.realtimeSinceStartup < timeout)
+            {
+                frozen &= Frozen();
                 countedDown |= ShowsLock(1);
                 yield return null;
             }
@@ -194,7 +273,7 @@ internal static partial class RoomChecks
             Room.Trace($"Goal lock B water={water:F6}->{sink.FillAmountVar.Value:F6} now={Now():F3} until={GoalLock.Until:F3}");
             Check("B water is frozen for the lock and resumes on expiry", frozen && Now() >= firstEnd &&
                 sink.FillAmountVar.Value > water && !sink.IsCompleted && Stars() == 2);
-            Check("notice clears first, then the countdown reaches 1 and disappears", noticeCleared && countedDown &&
+            Check("the countdown reaches 1 and disappears", countedDown &&
                 GoalLock.Until == 0 && Jobs.State(rat).GoalLockUntil == 0 && label && !label.isActiveAndEnabled);
             if (_failed != 0)
                 yield break;
@@ -268,7 +347,7 @@ internal static partial class RoomChecks
                 Check("goal lock check interrupted", false);
             if (TestingGoalLock)
             {
-                TestingGoalLock = false;
+                TestingGoalLock = LayoutInput.Book = GoalInputs.WithoutLesson = false;
                 GoalInputs.HoldSubmit = false;
                 GoalInputs.Pending = null;
                 Plugin.GoalLockSeconds = 0;

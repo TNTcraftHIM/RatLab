@@ -76,7 +76,7 @@ def render_roles(card, inputs, roster):
 
     rules = source_value("Rules/SkillRules.cs", r"CanUseInCage\([^)]*\)\s*=>\s*([^;]+);")
     cage = re.findall(r"Job\.(\w+)", rules)
-    if set(cage) != {"Medium", "Magician"}:
+    if set(cage) != {"Medium", "Magician", "Tarot"}:
         raise ValueError("Update the caged role instructions to match CanUseInCage")
     defaults = source_value("Rules/Tuning.cs", r"Tuning Defaults => new\(\)\s*\{([^}]+)\}")
     values = {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", defaults)}
@@ -96,8 +96,6 @@ def render_roles(card, inputs, roster):
         "job.fighter.tip": (values["FighterTugs"],),
         "job.magician": (values["SwapCost"],),
         "job.wisp": (values["WispOpacity"],),
-        "job.packer.tip": (values["PackSeconds"],),
-        "style.doorman.tip": (values["CurtainWindow"], values["CurtainSeconds"]),
         "style.gambler": (values["GambleRange"],),
         "style.gambler.tip": (values["GambleSeconds"],),
         "job.wildcard": (values["RotationSeconds"],),
@@ -130,14 +128,13 @@ def render_roles(card, inputs, roster):
         title = text(names[role])
         action = line(role)
         tip = line(role + ".tip") if role != "job.wildcard" else action
-        if role in ("job.packer", "style.doorman"):
-            action = text(("默认关闭，房主可单独开启。", "Off by default. The host can enable it. ")) + action
         label = ("笼边", "Near cages") if chef else ("进笼后", "Caged")
         held = ""
         if chef:
             inside = text(("可以用主技能，起手条件照旧。", "You can use your skill here under the usual conditions."))
             if role == "style.shepherd":
-                inside = text(hud["shepherd.ally"]) + text(("。同时只能有一名内鬼。", " Only one Mole at a time."))
+                inside = text(hud["shepherd.ally"]) + text(("。换人后旧报点失效，前内鬼恢复原身份。报点冷却由新人继承，内鬼死亡清零。",
+                                                            " Replacing your Mole clears old pings and restores their role. The new Mole inherits the ping cooldown. Death clears it."))
                 label = ("策反时", "Recruiting")
             elif role == "style.gunslinger":
                 action = text(("持枪瞄准能自由行动的真人鼠，按 {0} 决斗。空枪也行，{1} 秒内有 {2} 发决斗弹。",
@@ -150,16 +147,15 @@ def render_roles(card, inputs, roster):
                 inside = text(("空手靠近并瞄准脚印，等「分析脚印」出现。抓鼠和拾取优先。",
                                "Aim at a nearby track empty-handed. Wait for “Analyze track”. Grabs and pickups take priority."))
                 label = ("分析前", "Tracks")
+            elif role == "style.exile":
+                label = ("回场时", "On return")
+                inside = text(("鼠通关时，只有你收到回场提示。取消不提示。",
+                               "If the rat wins, only you get a return notice. A cancelled trial gives no notice."))
             elif role == "style.gambler":
                 label = ("选碗", "Three Bowls")
                 inside = text(("用键盘按 1、2、3 或 A、S、D 选左、中、右。鼠可以用语音骗你。超时空手回场。冷却 {0} 秒。",
                                "Use keyboard keys 1, 2, 3 or A, S, D for left, middle or right. The rat can bluff in voice chat. "
                                "Time out and you return empty-handed. Cooldown lasts {0}s."), values["GambleCooldown"])
-            elif role == "style.doorman":
-                label = ("挂帘后", "Curtain")
-                inside = text(("你也能触发。门中有人就收帘，挂上即冷却 {0} 秒。",
-                               "You can trigger it too. An occupied doorway cancels the seal. Hanging starts a {0}s cooldown."),
-                              values["CurtainCooldown"])
             elif role == "style.cloak":
                 inside = text(("显形不会自动抓鼠。完全显形后再按 {0} 抓。", "Once fully visible, press {0} again to grab."), use)
                 label = ("抓鼠时", "Grab")
@@ -184,7 +180,8 @@ def render_roles(card, inputs, roster):
                 action = text(("点当前抽到的鼠职查按法。抽空时先做任务或救队友。",
                                "Pick the role you’ve drawn to see its controls. Blank draw? Do tasks or free a teammate."))
                 allowed = [tuple(map(escape, names["job." + k.lower()])) for k in cage]
-                inside = text(("当前抽到{0}或{1}时才可用技能。", "Only if your current draw is {0} or {1}."), *allowed)
+                inside = text(("当前抽到{0}、{1}或{2}时才可用技能。",
+                               "Only if your current draw is {0}, {1} or {2}."), *allowed)
                 held = text(("按当前鼠职的提示换位或挣扎。", "Follow your current skill’s prompt to swap or struggle."))
             elif role == "job.none":
                 inside = text(("喊队友来开笼。", "Call a teammate to open the cage."))
@@ -192,8 +189,8 @@ def render_roles(card, inputs, roster):
                 tip = ""
             elif role == "job.mole":
                 inside = text(("出笼恢复自由行动后才能报点。", "Get out of the cage and move freely before pinging."))
-                tip = text(("只标记自由鼠当时的位置。报空也会冷却，吃完食物能缩短冷却。",
-                            "Pings show where free rats were. A miss still starts cooldown. Finish a meal to ping sooner."))
+                tip = text(("报空也会冷却，吃完食物能缩短冷却。你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
+                            "Even a miss starts cooldown. Eating cuts it. You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. Cards, swaps and stand-ins still affect you."))
             elif role == "job.scout":
                 tip += text(("。厨师完全隐身时不会亮。", " No glow when the chef is fully cloaked."))
             elif role == "job.puppeteer":
@@ -201,13 +198,11 @@ def render_roles(card, inputs, roster):
                             "You need over {0}% Fullness to start. An ally or corpse can block a grab. Without the disguise prompt, you’ll just taunt."),
                            values["PuppetCost"])
             elif role == "job.tarot":
+                inside = text(("空手时仍可抽牌。先松开交互键，移开准星就能给自己抽。",
+                               "You can still draw empty-handed. Release Use and look away from allies to draw for yourself."))
                 tip += text(("。对准 {0} 米内无遮挡的队友，等提示再抽。八种结果等概率，冷却 {1} 秒。",
                              " Aim at an ally within {0} m with a clear path and wait for the prompt. "
                              "All eight outcomes are equally likely. Cooldown lasts {1}s."), reach, values["TarotCooldown"])
-            elif role == "job.packer":
-                tip += text(("。至少两只鼠才入池。进食时先松手。放下就露出原物，毒效不变。冷却 {0} 秒。",
-                             " Requires at least two rats. Stop eating before packing. Dropped items look normal. Poison still works. Cooldown lasts {0}s."),
-                            values["PackCooldown"])
             elif role == "job.wisp":
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
             elif role == "job.shaman":

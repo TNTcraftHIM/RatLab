@@ -72,15 +72,10 @@ public partial class SessionTests
     [InlineData(209, 5, 30)]
     [InlineData(210, 10, 50)]
     [InlineData(211, 30, 180)]
-    [InlineData(212, 1, 15)]
-    [InlineData(213, 5, 120)]
-    [InlineData(214, 2, 20)]
-    [InlineData(215, 1, 5)]
-    [InlineData(216, 5, 120)]
-    [InlineData(217, 10, 120)]
-    [InlineData(218, 2, 12)]
-    [InlineData(219, 2, 10)]
-    [InlineData(220, 15, 120)]
+    [InlineData(212, 10, 120)]
+    [InlineData(213, 2, 12)]
+    [InlineData(214, 2, 10)]
+    [InlineData(215, 15, 120)]
     public void BothEndpointsRejectOutOfRangeSettingsBeforeAndAfterTheFirstFrame(int offset, int min, int max)
     {
         uint epoch = StartHostRound();
@@ -196,7 +191,7 @@ public partial class SessionTests
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal(live, Assert.Single(LocalView.Received));
         Assert.Equal(shots, wire[193]);
-        Assert.Equal(shots, wire[333]);
+        Assert.Equal(shots, wire[328]);
         Session.RequestDuel(tooMany);
         Bus.Inject(7, Encode(epoch, tooMany));
         Session.RequestDuel(shot);

@@ -63,6 +63,23 @@ public class TarotRulesTests
         }
     }
 
+    [Theory]
+    [InlineData(0f, 1f, 50)]
+    [InlineData(1f, 0f, -50)]
+    [InlineData(.5f, .5f, 0)]
+    [InlineData(.25f, .5f, 12)]
+    [InlineData(.5f, .25f, -12)]
+    [InlineData(.25f, 1f, 38)]
+    [InlineData(1f, .25f, -38)]
+    public void LoversRoundsTheTargetsSignedPercentagePointsToEvenAfterSharing(
+        float before, float partner, sbyte expected)
+    {
+        // 这两组中点都能用二进制精确表示。12.5 向下取偶，37.5 向上取偶。
+        float shared = TarotRules.Fullness(TarotCard.Lovers, before, partner);
+        Assert.Equal((before + partner) / 2, shared);
+        Assert.Equal(expected, TarotRules.ShareDelta(before, shared));
+    }
+
     [Fact]
     public void AValidResultAlwaysUsesAPossiblePairOfRealAndShownCards()
     {

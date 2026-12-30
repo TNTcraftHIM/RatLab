@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
 $checker = "$PSScriptRoot/Check-CardsEvidence.ps1"
-$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/cards45"
+$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/cards46"
 $dir = Join-Path $work ([guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $dir -Force
 $version = Get-RatLabVersion
@@ -18,8 +18,8 @@ function New-CardsLog([string]$Role, [int]$Case) {
     $clients = @{ host=0; one=8; two=5 }
     $lines = @(
         "boot token=$Token batch=True loopback=127.0.0.1:27841",
-        'OK exact plugin set and version','OK v45 wire sizes',
-        'channel=ratlab.advanced.v45 payload=405 frame=401 report=32 cast=40 action=5 aimed=8 tuning=72 sight=29',
+        'OK exact plugin set and version','OK v46 wire sizes',
+        'channel=ratlab.advanced.v46 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
         "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)",
         'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated',
         'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False',
@@ -41,14 +41,20 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $lines += "cards r=$r epoch=$epoch local=$($clients[$Role]) job=$job actor=$local " +
             "chef=$($body[$chef])/$($clients[$chef]) tarot=$($body[$caster])/$($clients[$caster]) partner=$($body[$partner])/$($clients[$partner])"
         $lines += "voice stage=cards$r mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False"
-        $lines += 'OK three peers agree on assignments and builds'
+        $lines += 'OK three peers agree on assignments and builds','OK new Cards preset keeps empty cage movement enabled'
         $lines += "tarot meal r=$r caster=0.13000 target=0.88000"
         if ($pilot) {
             $lines += "tarot eye r=$r selected=$($body[$partner]) expected=$($body[$partner])",'OK tarot original eye selected partner'
         }
         $lines += 'OK tarot pair in reach and empty caster'
-        $card = 2 * ($Case - 1) + $r
+        $card = if ($r -eq 1) { $Case } else { 8 }
+        $mode = if ($r -eq 1) { 'natural' } else { 'lovers' }
+        $beforeA,$beforeB = '0.125000','0.875000'
         $afterA,$afterB = $effects[$card-1].Split(' ')
+        if ($r -eq 2) {
+            $beforeA,$beforeB = '0.843750','0.968750'
+            $afterA = $afterB = '0.906250'
+        }
         foreach ($stage in 'setup','draw','retry','expired') {
             $drawn = $stage -ne 'setup'
             $calls = $wait = 0
@@ -58,7 +64,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
                 if ($stage -ne 'expired') { $lines += "cardsF r=$r actor=$local count=$calls control=True" }
             }
             if ($Role -eq 'host' -and $stage -eq 'draw') {
-                $lines += "cards-effect r=$r epoch=$epoch casterBefore=0.125000 targetBefore=0.875000 casterAfter=$afterA targetAfter=$afterB"
+                $lines += "cards-effect r=$r epoch=$epoch casterBefore=$beforeA targetBefore=$beforeB casterAfter=$afterA targetAfter=$afterB draw=$mode"
             }
             $seen = $result = $reveal = $face = 0
             $until = '0.000000'
@@ -70,13 +76,33 @@ function New-CardsLog([string]$Role, [int]$Case) {
                 $until = '68.123456'
                 if ($stage -ne 'expired') { $face = $card }
             }
+            $full = !$cook -and $stage -in 'draw','retry'
+            $mate = $delta = $shown = 0
+            if (!$cook -and $drawn -and $card -eq 8) {
+                $mate = $body[$caster]
+                $delta = if ($r -eq 1) { -38 } else { -6 }
+                if ($full) { $shown = if ($pilot) { -$delta } else { $delta } }
+            }
+            if ($full) {
+                $captions = '','太阳','月亮','命运之轮 · 正位','命运之轮 · 逆位','高塔','审判','愚者','恋人'
+                $text = '','饱食度回满','饱食度清零','鼠队饱食度 +25%','鼠队饱食度 −25%',
+                    '暴露位置，手里的东西掉落','唤醒所有昏迷的鼠','空牌，没有效果'
+                $who = if ($pilot) { "替${partner}抽的牌" } else { "${caster}替你抽的牌" }
+                if ($card -eq 8) {
+                    $name = if ($pilot) { $partner } else { $caster }
+                    $sign = if ($pilot) { '+' } else { '−' }
+                    $text += "与${name}平分 · 你的饱食度 $sign$([Math]::Abs($shown))%"
+                }
+                $lines += "tarot canvas r=$r target=$who title=$($captions[$card]) effect=$($text[$card]) vertices=32 culled=False legible=True"
+            }
             $held = [int](!$drawn -or $card -ne 5)
             $owner = if ($held) { $clients[$partner] } else { 0 }
             $alerts = [int]($cook -and !$held)
             $lines += "cards-tarot stage=$stage r=$r epoch=$epoch food=404 held=$held owner=$owner seen=$seen " +
-                "card=$result reveal=$reveal until=$until face=$face alerts=$alerts wait=$wait.000 taunts=$calls"
-            $lines += "OK tarot original custody and alarm $stage","OK tarot one real draw and private recipients $stage",
-                "OK tarot original deadline and cooldown $stage","OK tarot actual private card window $stage"
+                "card=$result reveal=$reveal until=$until face=$face alerts=$alerts wait=$wait.000 taunts=$calls " +
+                "partner=$mate delta=$delta shown=$shown full=$full"
+            $lines += "OK tarot original custody and alarm $stage","OK tarot one real draw and mouse recipients $stage",
+                "OK tarot original deadline and cooldown $stage","OK tarot actual mouse card window $stage"
         }
 
         $victim = if (($Case + $r) % 2) { $caster } else { $partner }
@@ -111,10 +137,16 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $hostInput = [int]($r -eq 2 -and $Role -eq 'host')
         $request = [int]($Role -eq 'host' -and !$pilot)
         $message = [int]($Role -ne 'host' -and !$cook)
-        $lines += 'OK cards messages and private renderers complete'
+        $lines += 'OK no late tarot events or views','OK cards messages and private renderers complete'
         $lines += "cardsEnd r=$r epoch=$epoch frames=$frames taunts=$calls shifts=$([int]$cook) requests=$hostInput " +
             "choices=$hostInput tarotIn=$request tarotOut=$message clear=True"
-        $lines += 'OK lobby retires match','OK private card views retired in lobby',"cardsLobby r=$r epoch=0 clear=True"
+        if ($Role -eq 'host' -and $r -eq 2 -and $Case % 2 -eq 0) {
+            foreach ($rat in $caster,$partner) {
+                $lines += "retired sight epoch=$epoch sender=$($clients[$chef]) chef=$($body[$chef]) rat=$($body[$rat]) valid=True"
+            }
+        }
+        $lines += 'OK lobby retires match','OK private card views retired in lobby',
+            'OK trailing packets match retired round',"cardsLobby r=$r epoch=0 clear=True"
     }
     $lines += 'OK no NGO bindings after disconnect','profile stage=exit saveHook=True isolated=True lookups=3/2 blocked=1',
         'OK exit native profile isolated'
@@ -157,7 +189,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Replay') {
     @{ scope='RatLab.LocalTrio'; scenario='Cards'; pluginVersion=$version; package=(Get-RatLabReleaseName $version)
         sha256=('A'*64); guestChef=$false; maps=$false } | ConvertTo-Json | Set-Content -LiteralPath "$dir/trio.json" -Encoding utf8
     Set-Content -LiteralPath "$dir/$Token-permit" -Value 'plain' -Encoding ascii
-    foreach ($case in 1..4) {
+    foreach ($case in 1..8) {
         foreach ($role in $roles) {
             New-CardsLog $role $case | Set-Content -LiteralPath "$dir/$Token-$role.log" -Encoding utf8
         }
@@ -166,13 +198,24 @@ if ($PSCmdlet.ParameterSetName -eq 'Replay') {
             Test-CardsRejection host "(cards-effect r=$r .+?targetAfter=)\S+" '${1}0.123456' 'Wrong hunger change'
             Test-CardsRejection host "(cards-effect r=$r .+?casterAfter=)\S+" '${1}0.123456' 'Wrong hunger change'
         }
-        if ($case -eq 3) {
+        if ($case -eq 2) {
+            # Same final average, different change. Agreement between peers alone is insufficient.
+            Test-CardsRejection host 'casterBefore=0.843750 targetBefore=0.968750' 'casterBefore=0.873750 targetBefore=0.938750' 'Wrong Lovers share round 2'
+            Test-CardsRejection host '(retired sight epoch=)82' '${1}81' 'retired sight'
+            Test-CardsRejection host '(retired sight .*?sender=)8' '${1}5' 'retired sight'
+            Test-CardsRejection host '(retired sight .*?rat=)\d+' '${1}201' 'retired sight'
+            Test-CardsRejection host '(retired sight .*?valid=)True' '${1}False' 'retired sight'
+            Test-CardsRejection two '(cards-tarot stage=draw r=1 .*?partner=)0' '${1}102' 'Wrong mouse draw'
+            Test-CardsRejection host '(cards-tarot stage=draw r=2 .*?shown=)6' '${1}-6' 'wrong personalized card'
+            Test-CardsRejection two '(cards-tarot stage=draw r=2 .*?shown=)-6' '${1}6' 'wrong personalized card'
+        }
+        if ($case -eq 5) {
             Test-CardsRejection host '(cards-tarot stage=draw r=1 .+?alerts=)1' '${1}0' 'Wrong tarot display or possession'
             Test-CardsRejection one '(cards-tarot stage=draw r=1 .+?held=)0' '${1}1' 'Wrong tarot display or possession'
         }
-        if ($case -eq 4) {
-            Test-CardsRejection two 'card=7 reveal=5' 'card=7 reveal=7' 'Wrong private draw'
-            Test-CardsRejection one 'card=7 reveal=5' 'card=7 reveal=4' 'Wrong private draw'
+        if ($case -eq 7) {
+            Test-CardsRejection two 'card=7 reveal=5' 'card=7 reveal=7' 'Wrong mouse draw'
+            Test-CardsRejection one 'card=7 reveal=5' 'card=7 reveal=4' 'Wrong mouse draw'
             Test-CardsRejection host '(cards-tarot stage=draw r=1 .+?alerts=)0' '${1}1' 'Wrong tarot display or possession'
         }
     }
@@ -183,9 +226,13 @@ $pilot = if ($first -cmatch ' cards r=1 .* job=Tarot ') { 'one' } else { 'two' }
 $observer = if ($first -cmatch ' bowls r=1 stage=blind side=Observer ') { 'one' } else { 'two' }
 $mouse = if ($observer -eq 'one') { 'two' } else { 'one' }
 Test-CardsRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-Test-CardsRejection one 'advanced\.v45' 'advanced.v44' 'v45 wire layout'
-Test-CardsRejection two ' payload=405 frame=401' ' payload=401 frame=397' 'v45 wire layout'
-Test-CardsRejection host ' tuning=72 ' ' tuning=68 ' 'v45 wire layout'
+Test-CardsRejection one 'advanced\.v46' 'advanced.v44' 'v46 wire layout'
+Test-CardsRejection two 'advanced\.v46' 'advanced.v45' 'v46 wire layout'
+Test-CardsRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v46 wire layout'
+Test-CardsRejection host ' tuning=67 ' ' tuning=68 ' 'v46 wire layout'
+Test-CardsRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v46 wire layout'
+Test-CardsRejection one ' tuning=67 ' ' tuning=72 ' 'v46 wire layout'
+Test-CardsRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
 Test-CardsRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-CardsRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
 Test-CardsRejection two ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'final isolation'
@@ -200,16 +247,45 @@ Test-CardsRejection $pilot '(cardsF r=1 .+?count=2 control=)True' '$1False' 'nat
 Test-CardsRejection one 'cards-tarot stage=draw r=1' 'cards-tarot stage=retry r=1' 'draw 1-draw'
 Test-CardsRejection host 'cards-effect r=1' 'cards-effect r=2' 'hunger sample 1'
 Test-CardsRejection host '(cards-effect r=2 .*?casterAfter=)\S+' '${1}1.500000' 'Invalid hunger range'
-Test-CardsRejection host '(cards-tarot stage=draw r=1 .*?seen=)0' '${1}1' 'Leaked tarot result'
-Test-CardsRejection one '(cards-tarot stage=draw r=2 .*?card=)0' '${1}3' 'Leaked tarot result'
-Test-CardsRejection two '(cards-tarot stage=draw r=1 .*?seen=)1' '${1}0' 'Wrong private draw'
-Test-CardsRejection one '(cards-tarot stage=retry r=1 .*?until=)\S+' '${1}0.000001' 'Wrong private draw'
+Test-CardsRejection host '(cards-tarot stage=setup r=1 .*?seen=)0' '${1}1' 'Leaked tarot result'
+Test-CardsRejection one '(cards-tarot stage=setup r=2 .*?card=)0' '${1}3' 'Leaked tarot result'
+# Neither the host chef in round one nor the guest chef in round two may receive a card, even an anonymous one.
+foreach ($r in 1,2) {
+    $cook = if ($r -eq 1) { 'host' } else { 'one' }
+    foreach ($field in 'seen','card','reveal','until','face','partner','delta','shown') {
+        Test-CardsRejection $cook "(cards-tarot stage=draw r=$r .*? $field=)\S+" '${1}1' 'Leaked tarot result'
+    }
+    Test-CardsRejection $cook "(cards-tarot stage=retry r=$r .*?full=)False" '${1}True' 'Leaked tarot result'
+    Test-CardsRejection $cook "(cards-tarot stage=expired r=$r .*?seen=)0" '${1}1' 'Leaked tarot result'
+    Test-CardsRejection $cook "(cardsEnd r=$r .*?tarotOut=)0" '${1}1' "round $r counters"
+    $leakedView = "tarot canvas r=$r target=塔罗师翻牌 title=恋人 effect=两只鼠平分饱食度 vertices=32 culled=False legible=True"
+    Test-CardsRejection $cook "cards-tarot stage=draw r=$r " "$leakedView`n[Trio17] $cook t=1.000 cards-tarot stage=draw r=$r " 'unexpected chef tarot canvas'
+    Test-CardsRejection $cook "(bowls r=$r stage=return .*?clear=True)" ('${1}' + "`n[Trio17] $cook t=1.000 $leakedView") "late tarot guard $r"
+}
+Test-CardsRejection two 'OK no late tarot events or views' 'OK skipped' 'late tarot guard'
+Test-CardsRejection two '(cards-tarot stage=draw r=2 .*?card=)8' '${1}3' 'Wrong mouse draw'
+Test-CardsRejection host '(cards-tarot stage=retry r=2 .*?shown=)-?\d+' '${1}0' 'wrong personalized card'
+Test-CardsRejection two '(cards-tarot stage=expired r=2 .*?shown=)0' '${1}2' 'wrong personalized card'
+Test-CardsRejection two '(cards-tarot stage=expired r=2 .*?partner=)\d+' '${1}4999999' 'Wrong mouse draw'
+Test-CardsRejection two '(cards-tarot stage=retry r=2 .*?delta=)-?\d+' '${1}0' 'Wrong mouse draw'
+Test-CardsRejection one '(cards-tarot stage=draw r=1 .*?full=)True' '${1}False' 'wrong personalized card'
+Test-CardsRejection host '(tarot canvas r=2 target=).+? title=' '${1}塔罗师翻牌 title=' 'wrong tarot canvas'
+Test-CardsRejection two '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 +6% vertices=' 'wrong tarot canvas'
+Test-CardsRejection host '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 0% vertices=' 'wrong tarot canvas'
+Test-CardsRejection two '(tarot canvas r=2 .*?title=)恋人' '${1}太阳' 'wrong tarot canvas'
+Test-CardsRejection one '(tarot canvas r=1 .*?vertices=)\d+' '${1}0' 'wrong tarot canvas'
+Test-CardsRejection two 'culled=False legible=True' 'culled=True legible=True' 'readable tarot'
+Test-CardsRejection host 'culled=False legible=True' 'culled=False legible=False' 'readable tarot'
+Test-CardsRejection host ' draw=lovers' ' draw=natural' 'hunger sample 2'
+Test-CardsRejection one 'OK new Cards preset keeps empty cage movement enabled' 'OK missing' 'cage default'
+Test-CardsRejection two '(cards-tarot stage=draw r=1 .*?seen=)1' '${1}0' 'Wrong mouse draw'
+Test-CardsRejection one '(cards-tarot stage=retry r=1 .*?until=)\S+' '${1}0.000001' 'Wrong mouse draw'
 Test-CardsRejection two '(cards-tarot stage=retry r=2 .*?food=)\d+' '${1}4999999' 'Wrong tarot item'
 Test-CardsRejection $pilot '(cards-tarot stage=draw r=1 .*?wait=)\S+' '${1}0.000' 'Wrong tarot cooldown'
 Test-CardsRejection $pilot '(cards-tarot stage=retry r=1 .*?taunts=)2' '${1}1' 'Wrong tarot cooldown'
 Test-CardsRejection $pilot '(cards-tarot stage=expired r=1 .*?face=)0' '${1}1' 'Wrong tarot display'
 Test-CardsRejection host '(cards-tarot stage=setup r=1 .*?owner=)\d+' '${1}0' 'Wrong tarot display'
-Test-CardsRejection one 'OK tarot actual private card window draw' 'OK skipped' 'tarot actual private card window 1-draw'
+Test-CardsRejection one 'OK tarot actual mouse card window draw' 'OK skipped' 'tarot actual mouse card window 1-draw'
 Test-CardsRejection host 'bowls r=1 stage=ready first=\d+ second=\d+' 'bowls r=1 stage=ready first=5 second=5' 'Wrong bowl items'
 Test-CardsRejection one '(bowls r=1 stage=blind .*?target=)\d+' '${1}4999999' 'Wrong target'
 Test-CardsRejection two '(bowls r=1 stage=blind .*?dropped=)\d+' '${1}4999999' 'Wrong dropped or retained item'
@@ -231,8 +307,9 @@ Test-CardsRejection two 'stage=return target=\d+ moved=True' 'stage=return targe
 Test-CardsRejection host '(cardsEnd r=2 .*?choices=)1' '${1}0' 'round 2 counters'
 Test-CardsRejection one '(cardsEnd r=2 .*?shifts=)1' '${1}0' 'round 2 counters'
 Test-CardsRejection host '(cardsEnd r=1 .*?tarotIn=)1' '${1}0' 'round 1 counters'
-Test-CardsRejection one '(cardsEnd r=2 .*?tarotOut=)0' '${1}1' 'round 2 counters'
+Test-CardsRejection two '(cardsEnd r=2 .*?tarotOut=)1' '${1}0' 'round 2 counters'
 Test-CardsRejection two '(cardsEnd r=1 .*?frames=)\d+' '${1}0' 'round 1 counters'
+Test-CardsRejection host 'OK trailing packets match retired round' 'OK missing' 'retired packets'
 Test-CardsRejection two 'cardsLobby r=2 epoch=0' 'cardsLobby r=2 epoch=2' 'round 2 lobby cleanup'
 Test-CardsRejection one 'OK cards messages and private renderers complete' 'OK skipped' 'private renderers 1'
 Test-CardsRejection two 'OK private card views retired in lobby' 'OK skipped' 'round 1 view cleanup'

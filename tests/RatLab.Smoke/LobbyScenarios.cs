@@ -109,7 +109,7 @@ internal static partial class Scenarios
             MatchOption("GoalRelight").Value = false;
             MatchOption("PoisonAlarm").Value = true;
             JobSwitch(Job.Wisp).Value = false;
-            JobSwitch(Job.Packer).Value = StyleOption(ChefStyle.Doorman).Value = true;
+            JobSwitch(Job.Tarot).Value = StyleOption(ChefStyle.Gambler).Value = false;
             foreach (var p in Presets)
                 p.Entry.Value = p.Edited;
             expansion = 3;
@@ -133,7 +133,7 @@ internal static partial class Scenarios
             MatchOption("GoalRelight").Value = true;
             MatchOption("PoisonAlarm").Value = false;
             JobSwitch(Job.Wisp).Value = true;
-            JobSwitch(Job.Packer).Value = StyleOption(ChefStyle.Doorman).Value = false;
+            JobSwitch(Job.Tarot).Value = StyleOption(ChefStyle.Gambler).Value = true;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
             enabled.Value = false;
             MatchOption("GoalLock").Value = true;
@@ -345,10 +345,10 @@ internal static partial class Scenarios
             if (rats)
                 Require(!UiProbe.Toggles["Wisp"] && !Draw("Wisp") && JobSwitch(Job.Wisp).Value,
                     "the host's Wisp exclusion stays read-only on the guest");
-            string option = rats ? "Packer" : "Doorman";
-            Require(UiProbe.Toggles[option] && !Draw(option) &&
-                !(rats ? JobSwitch(Job.Packer) : StyleOption(ChefStyle.Doorman)).Value,
-                $"the guest sees the host's explicit {option} selection and keeps the local switch off");
+            string option = rats ? "Tarot Reader" : "Gambler";
+            Require(!UiProbe.Toggles[option] && !Draw(option) &&
+                (rats ? JobSwitch(Job.Tarot) : StyleOption(ChefStyle.Gambler)).Value,
+                $"the guest sees the host's {option} exclusion and keeps the local switch on");
             foreach (var (title, key) in RolePages(rats))
             {
                 OpenFeature(title);
@@ -375,10 +375,12 @@ internal static partial class Scenarios
                 }
                 BackToPage(parent);
             }
-            BackToPage(text["host.enabled"]);
+            BackToPage(text["page.advanced"]);
         }
+        BackToPage(text["page.advanced"]);
         Group(rats: true);
         Group(rats: false);
+        OpenFeature(text["host.enabled"]);
         OpenPage(text["page.common"]);
         Details("page.common");
         Require(UiProbe.Toggles["Cage hunger multiplier"] && !Draw("Cage hunger multiplier") &&
@@ -509,22 +511,21 @@ internal static partial class Scenarios
                 "disabled roles retain their preset without claiming to draw any roles");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
+            BackToPage("职业与任务");
             OpenPage("老鼠职业");
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "restoring the snapshot restores the host roster and cap");
-            Require(UiProbe.Toggles.Count == 12 && UiProbe.Toggles["幽影鼠"] && !UiProbe.Toggles["打包鼠"] &&
-                UiProbe.Toggles["塔罗师"] && !Draw("塔罗师") && UiProbe.Toggles.Values.Count(on => on) == 11 &&
-                !Draw("打包鼠") && !Draw("格斗家"), "guest quick toggles are inert");
+            Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles.Values.All(on => on) &&
+                !Draw("塔罗师") && !Draw("格斗家"), "guest quick toggles are inert");
             OpenFeature("格斗家");
             Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["挣脱所需按键（次）"] == 10 &&
                 !Draw("挣脱所需按键（次）+") && UiProbe.Notes.Count > 1 && !Draw("恢复本页默认"),
                 "the guest can read the fighter threshold and description without changing or resetting the page");
             BackToPage("老鼠职业");
-            BackToPage("职业对抗");
+            BackToPage("职业与任务");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 9 &&
-                RolePages(rats: false).All(style => UiProbe.Toggles[style.Page] == (style.Key != nameof(ChefStyle.Doorman))) &&
-                !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者") && !Draw("门童") && !Draw("赌徒"),
-                "the guest sees all nine read-only host switches");
+            Require(UiProbe.Toggles.Count == 8 && RolePages(rats: false).All(style => UiProbe.Toggles[style.Page]) &&
+                !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者") && !Draw("赌徒"),
+                "the guest sees all eight read-only host switches");
             OpenFeature("隐行者");
             Require(UiProbe.Notes.Contains(copy.Format("chef.cloak", 8, 1.5f, 1.5f)) &&
                 UiProbe.Notes.Contains(copy.Format("chef.cloak-move", 1, 50)) &&
@@ -533,7 +534,6 @@ internal static partial class Scenarios
                 !Draw(copy["skill.cloak-cd"] + "+"),
                 "the Chinese snapshot restores the read-only fade timers, fade-in slowdown and post-cloak burst");
             BackToPage("厨师流派");
-            BackToPage("职业对抗");
             BackToPage("职业与任务");
             BackToRules();
         }

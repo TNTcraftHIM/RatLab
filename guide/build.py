@@ -50,6 +50,7 @@ def settings_index(roster=None, rooms=None):
 
     options = {field: (section, key, text[label], detail) for field, section, key, label, detail in re.findall(
         r'(_\w+) = new Option\(config, "(\w+)", "(\w+)", "([^"]+)"(?:, detail: (\w+))?', host)}
+    role_pages = {}
 
     def visit(method, *page):
         body = host.split(f"void {method}(Panel panel)", 1)[1].split("\n    }", 1)[0]
@@ -60,7 +61,11 @@ def settings_index(roster=None, rooms=None):
                 visit(detail, *page, caption)
 
         for label, child in re.findall(r'panel.Page\(Text, "([^"]+)", (\w+)\)', body):
-            if child not in ("Rats", "Chefs"):
+            if child in ("Rats", "Chefs"):
+                if child in role_pages:
+                    raise ValueError(f"Duplicate role page {child}")
+                role_pages[child] = (*page, text[label])
+            else:
                 visit(child, *page, text[label])
 
     visit("Draw")
@@ -72,23 +77,23 @@ def settings_index(roster=None, rooms=None):
     sliders = {var: (key, label) for var, key, label in re.findall(
         r'(\w+) = new Slider\(config, nameof\(Plugin\.(\w+)\), "([^"]+)"', skills)}
     bindings = re.compile(r'Bind\(nameof\(Tuning\.(\w+)\), "([^"]+)"')
-    for section, kind, prefix, page, keys in (("Rats", "Job", "job", "page.rats", duties),
-                                              ("Chef", "ChefStyle", "style", "page.chefs", styles)):
+    for section, kind, prefix, page, keys in (("Rats", "Job", "job", role_pages["Rats"], duties),
+                                              ("Chef", "ChefStyle", "style", role_pages["Chefs"], styles)):
         arrays = dict(re.findall(rf'\[{kind}\.(\w+)\] = new\[\]\s*\{{([^}}]+)\}}', skills))
         for key in keys:
             name = roles[prefix + "." + key.lower()][0]
             body = arrays.get(key, "")
             note = "右侧开关" if body else "右侧开关，详情仅有说明"
-            add(section, key, role_page, text[page], f"{name}（{note}）")
+            add(section, key, *page, f"{name}（{note}）")
             for field, label in bindings.findall(body):
-                add("Skills", field, role_page, text[page], name, text[label])
+                add("Skills", field, *page, name, text[label])
             for var, (field, label) in sliders.items():
                 if re.search(rf'\b{var}\b', body):
-                    add("Match", field, role_page, text[page], name, text[label])
+                    add("Match", field, *page, name, text[label])
     # Echo's second strike has its own page, separate from the first strike's three sliders.
     follow = skills.split("_follow = new[]", 1)[1].split("};", 1)[0]
     for field, label in bindings.findall(follow):
-        add("Skills", field, role_page, text["page.chefs"], roles["style.listen"][0],
+        add("Skills", field, *role_pages["Chefs"], roles["style.listen"][0],
             text["page.listen-follow"], text[label])
     cooldowns, common = skills.split("_cooldowns = new[]", 1)[1].split("};", 1)
     for key, label in bindings.findall(cooldowns):

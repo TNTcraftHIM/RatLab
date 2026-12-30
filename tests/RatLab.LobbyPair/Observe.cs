@@ -29,16 +29,16 @@ public sealed partial class TrioProbe
     private static readonly string[] MapModules = { "advanced", "api", "config", "maploader", "qol", "rooms" };
     private static readonly (string Key, string Title)[] RatJobs =
     {
-        ("Trickster", "欺诈师"), ("Fighter", "格斗家"), ("Puppeteer", "傀儡师"), ("Packer", Packer),
+        ("Trickster", "欺诈师"), ("Fighter", "格斗家"), ("Puppeteer", "傀儡师"),
         ("Scout", "侦察员"), ("Glider", "飞鼠"), ("Wildcard", "百变鼠"), ("Wisp", Wisp),
         ("Medium", "通灵师"), ("Shaman", "萨满"), ("Magician", "魔术师"), ("Tarot", Tarot)
     };
     private static readonly (string Key, string Title)[] ChefStyles =
     {
         ("Listen", "回声者"), ("Scarecrow", "守望者"), ("Cloak", "隐行者"), ("Shepherd", "牧羊人"), ("Hunter", "追猎者"),
-        ("Gunslinger", "枪手"), ("Exile", "放逐者"), ("Doorman", Doorman), ("Gambler", Gambler)
+        ("Gunslinger", "枪手"), ("Exile", "放逐者"), ("Gambler", Gambler)
     };
-    private static bool StyleEnabled(string key, bool cloak) => key is not ("Gunslinger" or "Exile" or "Doorman") && (key != "Cloak" || cloak);
+    private static bool StyleEnabled(string key, bool cloak) => key is not ("Gunslinger" or "Exile") && (key != "Cloak" || cloak);
     private static string LocalModules => string.Join("|", Chainloader.PluginInfos
         .Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal) && p.Value.Instance)
         .OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Metadata.Version));
@@ -53,7 +53,7 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v45");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v46");
         if (_maps)
             CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7." + ProbeBuild.Version);
     }
@@ -95,19 +95,19 @@ public sealed partial class TrioProbe
         return lines[0] == "P\t\t" && lines.Contains("D\t已连入 2 人") &&
             lines.Contains("P\tratlab.qol\t房间与救援") && lines.Contains("N\t总人数\t12\t1") &&
             lines.Contains("P\tratlab.advanced\t" + RulesTitle) && SplitSnapshot(lines, true, true) &&
-            lines.Contains("P\t" + RolePath + "/page.rats\t老鼠职业") &&
-            lines.Count(s => s.StartsWith("F\t" + RolePath + "/page.rats/", StringComparison.Ordinal)) == RatJobs.Length &&
-            RatJobs.All(job => lines.Contains($"F\t{RolePath}/page.rats/job.{job.Key.ToLowerInvariant()}\t{job.Title}\t" +
-                (job.Key is "Magician" or "Wisp" or "Packer" ? "0" : "1"))) &&
+            lines.Contains("P\t" + RatsPath + "\t老鼠职业") &&
+            lines.Count(s => s.StartsWith("F\t" + RatsPath + "/", StringComparison.Ordinal)) == RatJobs.Length &&
+            RatJobs.All(job => lines.Contains($"F\t{RatsPath}/job.{job.Key.ToLowerInvariant()}\t{job.Title}\t" +
+                (job.Key is "Magician" or "Wisp" ? "0" : "1"))) &&
             lines.Contains($"B\t{Poison}\t0") && lines.Contains($"B\t{Priority}\t0") && lines.Contains($"B\t{Phone}\t1") &&
-            lines.Contains($"B\t{CageHunger}\t1") &&
+            lines.Contains($"B\t{MoveCage}\t1") && lines.Contains($"B\t{CageHunger}\t1") &&
             lines.Contains($"B\t{Ovens}\t1") && lines.Contains($"B\t{Toilets}\t1") && lines.Contains($"B\t{Heist}\t1") &&
             lines.Contains($"B\t{Relight}\t1") &&
-            lines.Contains($"B\t{Traps}\t0") && lines.Contains("P\t" + RolePath + "/page.chefs\t厨师流派") &&
-            lines.Count(s => s.StartsWith("F\t" + RolePath + "/page.chefs/", StringComparison.Ordinal)) == ChefStyles.Length &&
-            ChefStyles.All(style => lines.Contains($"F\t{RolePath}/page.chefs/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
+            lines.Contains($"B\t{Traps}\t0") && lines.Contains("P\t" + ChefsPath + "\t厨师流派") &&
+            lines.Count(s => s.StartsWith("F\t" + ChefsPath + "/", StringComparison.Ordinal)) == ChefStyles.Length &&
+            ChefStyles.All(style => lines.Contains($"F\t{ChefsPath}/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0"))) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 75 &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 70 &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.goals\t随机任务点\t1") &&
@@ -141,9 +141,8 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "GoalRelight") == Host &&
             Setting<bool>("advanced", "Match", "PoisonAlarm") != Host &&
             Setting<bool>("advanced", "Match", "CageHunger") == Host &&
+            Setting<bool>("advanced", "Match", "MoveEmptyCage") == Host &&
             Setting<bool>("advanced", "Rats", "Wisp") != Host &&
-            Setting<bool>("advanced", "Rats", "Packer") != Host &&
-            Setting<bool>("advanced", "Chef", "Doorman") != Host &&
             Setting<bool>("advanced", "Rats", "Tarot") == Host &&
             Setting<bool>("advanced", "Chef", "Gambler") == Host &&
             Setting<bool>("advanced", "Match", "Traps") != Host &&
@@ -156,11 +155,6 @@ public sealed partial class TrioProbe
             Setting<int>("advanced", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
             Setting<int>("advanced", "Skills", "ScoutRest") == (Host ? 6 : 12) &&
             Setting<int>("advanced", "Skills", "SpiritRest") == (Host ? 0 : 10) &&
-            Setting<int>("advanced", "Skills", "PackSeconds") == (Host ? 6 : 12) &&
-            Setting<int>("advanced", "Skills", "PackCooldown") == (Host ? 30 : 45) &&
-            Setting<int>("advanced", "Skills", "CurtainWindow") == (Host ? 8 : 15) &&
-            Setting<int>("advanced", "Skills", "CurtainSeconds") == (Host ? 2 : 4) &&
-            Setting<int>("advanced", "Skills", "CurtainCooldown") == (Host ? 30 : 60) &&
             Setting<int>("advanced", "Skills", "TarotCooldown") == (Host ? 30 : 45) &&
             Setting<int>("advanced", "Skills", "GambleRange") == (Host ? 6 : 9) &&
             Setting<int>("advanced", "Skills", "GambleSeconds") == (Host ? 5 : 7) &&
@@ -177,9 +171,9 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 118 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 126 : installed ? 121 : 0) &&
-            synced == (installed ? 72 : 0) && hostOnly == (installed ? 1 : 0) &&
+        Require(advanced.Length == (installed ? 111 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 119 : installed ? 114 : 0) &&
+            synced == (installed ? 67 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
             "exact configuration inventory");
@@ -190,12 +184,13 @@ public sealed partial class TrioProbe
             var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
             bool DefaultIs(string section, string key, bool expected) =>
                 config.TryGetEntry<bool>(section, key, out var entry) && entry.DefaultValue is bool value && value == expected;
-            Require(RatJobs.All(job => DefaultIs("Rats", job.Key, job.Key != "Packer")) &&
-                ChefStyles.All(style => DefaultIs("Chef", style.Key, style.Key != "Doorman")) &&
+            Require(RatJobs.All(job => DefaultIs("Rats", job.Key, true)) &&
+                ChefStyles.All(style => DefaultIs("Chef", style.Key, true)) &&
                 DefaultIs("Match", "PoisonAlarm", false) && DefaultIs("Match", "GoalPriority", false),
-                "eleven mouse jobs and eight chef styles default on, packer and doorman default off, poison and priority default off");
+                "eleven mouse jobs and eight chef styles default on, poison and priority default off");
             Require(DefaultIs("Match", "RandomPhone", true), "random phone number defaults on");
             Require(DefaultIs("Match", "CageHunger", true), "cage hunger defaults on");
+            Require(DefaultIs("Match", "MoveEmptyCage", true), "move empty cage defaults on");
             Require(DefaultIs("Match", "ExpandedGoals", true) && DefaultIs("Match", "GoalOvens", true) &&
                 DefaultIs("Match", "GoalToilets", true) && DefaultIs("Match", "GoalHeist", true) &&
                 DefaultIs("Match", "GoalRelight", true) &&
@@ -207,29 +202,26 @@ public sealed partial class TrioProbe
                 (int)AccessTools.Field(AdvancedType("Session"), field ?? name + "Bytes").GetValue(null) == bytes &&
                 Marshal.SizeOf(AdvancedType(name)) == bytes - sizeof(uint);
             var tuning = AdvancedType("Tuning");
-            Require(Wire("Frame", 405) && Wire("TaskFrame", 33) && Marshal.SizeOf(tuning) == 72 &&
-                Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 68 &&
-                Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 69 &&
-                Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 70 &&
-                Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 71,
-                "advanced frame 405 including epoch and tuning 72, task frame 33");
-            Require(Wire("TarotRequest", 28) && Wire("TarotResult", 30) &&
+            Require(Wire("Frame", 383) && Wire("TaskFrame", 33) && Marshal.SizeOf(tuning) == 67 &&
+                Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 63 &&
+                Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 64 &&
+                Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 65 &&
+                Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 66,
+                "advanced frame 383 including epoch and tuning 67, task frame 33");
+            Require(Wire("TarotRequest", 28) && Wire("TarotResult", 39) &&
+                Marshal.OffsetOf(AdvancedType("TarotResult"), "Partner").ToInt32() == 26 &&
+                Marshal.OffsetOf(AdvancedType("TarotResult"), "ShareDelta").ToInt32() == 34 &&
                 Wire("GambleChoice", 9, "ChoiceBytes") && Wire("GambleNotice", 31),
-                "tarot request 28 result 30, gamble choice 9 notice 31");
+                "tarot request 28 result 39, gamble choice 9 notice 31");
             var wisp = Enum.Parse(AdvancedType("Job"), "Wisp");
             var duty = AccessTools.Method(assembly.GetType("RatLab.Advanced.JobDraw", true), "Duty");
             Require(Convert.ToInt32(wisp) == 13 && (string)duty.Invoke(null, new[] { wisp }) == "duty.ranger",
                 "wisp is ranger 13");
-            var packer = Enum.Parse(AdvancedType("Job"), "Packer");
-            Require(Convert.ToInt32(packer) == 14 && (string)duty.Invoke(null, new[] { packer }) == "duty.vanguard" &&
-                Convert.ToInt32(Enum.Parse(AdvancedType("ChefStyle"), "Doorman")) == 8, "packer is vanguard 14 and doorman is style 8");
             var tarot = Enum.Parse(AdvancedType("Job"), "Tarot");
-            Require(Convert.ToInt32(tarot) == 15 && (string)duty.Invoke(null, new[] { tarot }) == "duty.support" &&
-                Convert.ToInt32(Enum.Parse(AdvancedType("ChefStyle"), "Gambler")) == 9, "tarot is support 15 and gambler is style 9");
+            Require(Convert.ToInt32(tarot) == 14 && (string)duty.Invoke(null, new[] { tarot }) == "duty.support" &&
+                Convert.ToInt32(Enum.Parse(AdvancedType("ChefStyle"), "Gambler")) == 8, "tarot is support 14 and gambler is style 8");
             foreach (var (key, initial, min, max) in new[]
             {
-                ("PackSeconds", 6, 1, 15), ("PackCooldown", 30, 5, 120), ("CurtainWindow", 8, 2, 20),
-                ("CurtainSeconds", 2, 1, 5), ("CurtainCooldown", 30, 5, 120),
                 ("TarotCooldown", 30, 10, 120), ("GambleRange", 6, 2, 12), ("GambleSeconds", 5, 2, 10),
                 ("GambleCooldown", 30, 15, 120)
             })
@@ -392,17 +384,12 @@ public sealed partial class TrioProbe
         (!_maps || FindRow("Button", MapsTitle)) && Rows.Count(row => row.name != "Edge") == (_maps ? 4 : 3) &&
         Body.GetComponentsInChildren<CustomButton>().Length == (_maps ? 4 : 3);
     private static bool Rats() => RatPage(false);
-    private static bool RatPage(bool wisp, bool packer = false, bool tarot = true) => Page("老鼠职业", RoleTitle) &&
+    private static bool RatPage(bool wisp, bool tarot = true) => Page("老鼠职业", RulesTitle) &&
         Rows.Count(r => r.name == FeatureKind) == RatJobs.Length && RatJobs.All(job =>
-            Feature(job.Title, job.Key switch { "Wisp" => wisp, "Packer" => packer, "Tarot" => tarot, _ => job.Key != "Magician" }));
-    private static bool Chefs(bool cloak, bool doorman = false, bool gambler = true) => Page("厨师流派", RoleTitle) &&
+            Feature(job.Title, job.Key switch { "Wisp" => wisp, "Tarot" => tarot, _ => job.Key != "Magician" }));
+    private static bool Chefs(bool cloak, bool gambler = true) => Page("厨师流派", RulesTitle) &&
         Rows.Count(r => r.name == FeatureKind) == ChefStyles.Length &&
-        ChefStyles.All(style => Feature(style.Title, style.Key switch
-        {
-            "Doorman" => doorman,
-            "Gambler" => gambler,
-            _ => StyleEnabled(style.Key, cloak)
-        }));
+        ChefStyles.All(style => Feature(style.Title, style.Key == "Gambler" ? gambler : StyleEnabled(style.Key, cloak)));
     private static Func<bool> Open(string page, Func<bool> visible)
     {
         Click(FindRow("Button", page));
@@ -501,6 +488,8 @@ public sealed partial class TrioProbe
             "eleven balance values are host-only");
         Dump("advanced");
         Picture("advanced");
+        Require(Value(Traps, ToggleText(false)), "traps on role page only");
+        yield return Back(RulesTitle, Combined);
         yield return Open("老鼠职业", Rats);
         NavigationOnly(true);
         Require(Feature("魔术师", false), "rats magician off");
@@ -518,13 +507,6 @@ public sealed partial class TrioProbe
         yield return OpenDetails("傀儡师", "老鼠职业", () => NoteFromCatalog("job.puppeteer"));
         NavigationOnly(true);
         Dump("puppeteer");
-        yield return Back("老鼠职业", Rats);
-        yield return OpenDetails(Packer, "老鼠职业", () =>
-            SkillSteps(("skill.pack-time", 6, 1), ("skill.pack-cd", 30, 1)) && NoteFromCatalog("job.packer"));
-        NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "disabled packer opens without enabling");
-        Dump("packer");
-        Picture("packer");
         yield return Back("老鼠职业", Rats);
         yield return OpenDetails(Tarot, "老鼠职业", () => SkillSteps(("skill.tarot-cd", 30, 1)) && NoteFromCatalog("job.tarot"));
         NavigationOnly(true);
@@ -551,8 +533,6 @@ public sealed partial class TrioProbe
         Dump("fighter");
         Picture("fighter");
         yield return Back("老鼠职业", Rats);
-        yield return Back(RoleTitle, RolesEnabled);
-        Require(Value(Traps, ToggleText(false)), "traps on role page only");
         yield return Back(RulesTitle, Combined);
         yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage());
         foreach (var wait in CheckTaskDetails())
@@ -573,9 +553,10 @@ public sealed partial class TrioProbe
                 yield return wait;
         yield return Back("厨师通用", () => CommonPage(true));
         yield return Back(RoleTitle, RolesEnabled);
+        yield return Back(RulesTitle, Combined);
         yield return Open("厨师流派", () => Chefs(false));
         NavigationOnly(true);
-        Require(Chefs(false), "nine chef styles and cloak off");
+        Require(Chefs(false), "eight chef styles and cloak off");
         Dump("chef");
         Picture("chef");
         bool EchoPage() => SkillSteps(("skill.warning", 5, 10), ("skill.listen-scan", 25, 10), ("skill.echo", 15, 10)) &&
@@ -613,14 +594,6 @@ public sealed partial class TrioProbe
         Require(_writes == 0 && ConfigDefaults(), "disabled exiler opens without enabling");
         Dump("exile");
         Picture("exile");
-        yield return Back("厨师流派", () => Chefs(false));
-        yield return OpenDetails(Doorman, "厨师流派", () =>
-            SkillSteps(("skill.curtain-window", 8, 1), ("skill.curtain-time", 2, 1), ("skill.curtain-cd", 30, 1)) &&
-            NoteFromCatalog("chef.doorman", 8, 2));
-        NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "disabled doorman opens without enabling");
-        Dump("doorman");
-        Picture("doorman");
         yield return Back("厨师流派", () => Chefs(false));
         bool GamblePage() => SkillSteps(("skill.gamble-range", 6, 1), ("skill.gamble-time", 5, 1), ("skill.gamble-cd", 30, 1)) &&
             NoteFromCatalog("chef.gambler", 6, 5);
@@ -693,7 +666,7 @@ public sealed partial class TrioProbe
             Require(ReadOnly && _writes == 0 && ConfigDefaults(), "guest controls navigation only");
         else
             Require(_writes == 2 && Changed.All(key => key == "ratlab.advanced/Chef/Cloak"), "only cloak changed twice");
-        yield return Back(RoleTitle, RolesEnabled);
+        yield return Back(RulesTitle, Combined);
         foreach (var wait in ExerciseFighter())
             yield return wait;
         foreach (var wait in ExerciseSwitches())

@@ -79,19 +79,25 @@ internal static partial class RoomChecks
         Check("Echo replaces the Wisp HUD and light", Title() && !GameObject.Find("RatLab Wisp light") &&
             !WispLesson.Preview && chef.IsControlled);
         yield return HubKey(Key.LeftShift);
+        double scanEnd = Jobs.State(chef).CueUntil + Listen.ScanSeconds;
         Check("Echo warns for 0.5s, listens for 2.5s and roots for 1.2s",
             Listen.Windup == .5f && Listen.ScanSeconds == 2.5f && Listen.RootSeconds == 1.2f &&
             Jobs.State(chef).Cue == Cue.Windup &&
             !ChefSkills.RestorePracticeSkill(chef, false));
         yield return Delay(Listen.Windup + .4f);
-        Check("the scan hears the running rat before a second strike is allowed", Jobs.State(chef).Cue == Cue.Listening &&
+        Check("the first footstep opens a second strike while other rats are still being scanned",
+            Jobs.State(chef).Cue == Cue.Heard && Jobs.State(chef).CueUntil == scanEnd + Listen.FollowWindow &&
+            Jobs.State(Exercises.Mice[1]).Cue == Cue.Listening &&
             Jobs.State(rat).Cue == Cue.Detected && !ChefSkills.RestorePracticeSkill(chef, false));
         HubSnapshot("echo-scan");
         yield return HubKey(Key.G);
-        yield return Delay(Listen.ScanSeconds);
         Check("a heard rat stays marked after stopping and cooldown cannot be cleared", !Exercises.Moving &&
             Jobs.State(chef).Cue == Cue.Heard && !ChefSkills.RestorePracticeSkill(chef, false));
         yield return HubKey(Key.LeftShift);
+        var follow = Jobs.State(chef);
+        Check("Left Shift starts the second warning before the first scan would have ended",
+            follow.Cue == Cue.FollowWindup && follow.CueUntil - Listen.FollowWindup < scanEnd &&
+            follow.Cooldown == 35 && Jobs.State(rat).Cue == Cue.FollowWindup);
         yield return Delay(Listen.FollowWindup + .1f);
         Check("a manual follow-up roots only the heard runner", Jobs.State(rat).Cue == Cue.Rooted &&
             Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue != Cue.Rooted));

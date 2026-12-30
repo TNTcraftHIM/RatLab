@@ -105,7 +105,6 @@ internal static partial class Scenarios
             Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.None &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
                 state.WispActorPlusOne == 0 && state.Duel.Empty && state.GunRecallUntil == 0 && state.CageMultiplier == 0 &&
-                state.PackUntil == 0 && state.CurtainUntil == 0 && state.CurtainDoor == 0 &&
                 state.Tuning.Equals(Tuning.Defaults) && state.Layout != 0 && state.Layout == Last(Chef).Layout,
                 "every body, including the chef, receives the same tasks-only layout with no role or trap powers");
         }
@@ -153,7 +152,7 @@ internal static partial class Scenarios
                 snapshot.Length == TaskFrameBytes && Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
                 "the guest restores the host's task state and neutral role defaults from 33 bytes");
             var legacy = (byte[])UiProbe.LocalFrame.Clone();
-            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 234);
+            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 229);
             messages.Inject(0, legacy);
             messages.Inject(0, roleFrame);
             Draw();
@@ -320,15 +319,14 @@ internal static partial class Scenarios
                 if (saved.HasValue)
                 {
                     config.Saved[("Match", "Tasks")] = saved.Value;
+                    config.Saved[("Match", "MoveEmptyCage")] = saved.Value;
                     config.Saved[("Match", "RandomPhone")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
                     config.Saved[("Rats", "Wisp")] = saved.Value;
-                    config.Saved[("Rats", "Packer")] = saved.Value;
                     config.Saved[("Rats", "Tarot")] = saved.Value;
                     config.Saved[("Chef", "Gunslinger")] = saved.Value;
                     config.Saved[("Chef", "Exile")] = saved.Value;
-                    config.Saved[("Chef", "Doorman")] = saved.Value;
                     config.Saved[("Chef", "Gambler")] = saved.Value;
                 }
                 config.BindOptions(file => Activator.CreateInstance(type, file));
@@ -343,6 +341,9 @@ internal static partial class Scenarios
                     $"task default stays off for roles={roles} and saved tasks={saved}, preserving explicit values");
                 Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
                     "the phone defaults on and keeps an explicit saved choice");
+                var moveCage = (ConfigEntry<bool>)config.Items[("Match", "MoveEmptyCage")];
+                Require(moveCage.DefaultValue && moveCage.Value == (saved ?? true),
+                    "cage movement defaults on and preserves an explicit saved choice");
                 Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
@@ -350,9 +351,6 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? true) &&
                     !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
                     "upgrades default heist and relighting to on, preserve explicit choices and leave priority and bait alerts disabled");
-                Require(((ConfigEntry<bool>)config.Items[("Rats", "Packer")]).Value == (saved ?? false) &&
-                    ((ConfigEntry<bool>)config.Items[("Chef", "Doorman")]).Value == (saved ?? false),
-                    "missing Packer and Doorman options stay off while explicit choices survive upgrades");
                 Require(((ConfigEntry<bool>)config.Items[("Rats", "Tarot")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Gambler")]).Value == (saved ?? true),
                     "Tarot and Gambler default on while preserving both saved choices");

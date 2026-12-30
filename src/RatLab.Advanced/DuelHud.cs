@@ -11,7 +11,7 @@ internal static partial class NativeHud
     private static TextMeshProUGUI _duelScore, _duelHint;
     private static string _duelLanguage;
     private static (DuelPhase Phase, bool Chef, double Left, byte Ammo, string Control) _lastDuel;
-    private static (uint Epoch, ulong Actor, double Start) _lastExileFailure;
+    private static (uint Epoch, ulong Actor, double Start) _lastExileReturn;
 
     internal static void DuelMiss()
     {
@@ -19,7 +19,7 @@ internal static partial class NativeHud
         Say(Text["duel.miss"], 1f);
     }
 
-    internal static void ExileFailed(in Cast cast)
+    internal static void ExileReturned(in Cast cast)
     {
         var game = GameManager.instance;
         if (!game || game.GetControlledPlayerController() is not ChefController chef ||
@@ -28,15 +28,17 @@ internal static partial class NativeHud
             GameCanvas.instance.ShowLoadingScreen || GameCanvas.instance.CurrentScreen is not GameScreen screen)
             return;
 
-        // 原版重复收到同名警报会重置计时。只在结算时标一次原回场点。
+        // 同次结算只提示一次。通关的消息没有坐标，也不播放地点警报。
         double age = chef.NetworkManager.ServerTime.Time - cast.Start;
-        if (age is < -.5 or >= 3 || (_lastExileFailure.Epoch == Session.Epoch &&
-            _lastExileFailure.Actor == cast.Actor && _lastExileFailure.Start >= cast.Start))
+        if (age is < -.5 or >= 3 || (_lastExileReturn.Epoch == Session.Epoch &&
+            _lastExileReturn.Actor == cast.Actor && _lastExileReturn.Start >= cast.Start))
             return;
-        _lastExileFailure = (Session.Epoch, cast.Actor, cast.Start);
+        _lastExileReturn = (Session.Epoch, cast.Actor, cast.Start);
         float left = (float)Math.Min(3, 3 - age);
-        Alert(screen, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left);
-        Say(Text["exile.failed"], left);
+        bool failed = cast.Kind == EffectKind.ExileFailed;
+        if (failed)
+            Alert(screen, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left);
+        Say(Text[failed ? "exile.failed" : "exile.returned"], left);
     }
 
     private static void DrawChallenge(ChefStyle style, bool busy, bool cooling, string value, bool ongoing, bool gunRecall)

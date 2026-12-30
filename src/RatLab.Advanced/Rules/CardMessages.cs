@@ -19,11 +19,18 @@ internal partial struct TarotResult
     public ulong Caster, Target;
     public double Until;
     public TarotCard Card, Reveal;
+    // 恋人没有搭档时回填 Target，身体编号 0 仍可参与配对。
+    public ulong Partner;
+    // 受牌者饱食度的变化量（百分点）。搭档读取相反数，只用于显示。
+    public sbyte ShareDelta;
 
     public readonly bool Valid => Until is > 0 and < double.PositiveInfinity &&
         Card is >= TarotCard.Sun and <= TarotCard.Lovers &&
         (Card == TarotCard.Fool ? Reveal is >= TarotCard.Sun and <= TarotCard.Lovers and not TarotCard.Fool :
-            Reveal == Card);
+            Reveal == Card) &&
+        (Card == TarotCard.Lovers
+            ? ShareDelta is >= -50 and <= 50 && (Partner != Target || ShareDelta == 0)
+            : Partner == 0 && ShareDelta == 0);
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]

@@ -15,6 +15,11 @@ namespace RatLab.API
                 return null;
             if (Room.SeparateSeats)
             {
+                // 塔罗专项在牧羊人课临时接管另一只鼠。此时真实连接发出 F，职业和冷却仍按各自的练习席位查。
+                if (Room.LegacyChecks && Room.MoleLesson && Room.HasArg("-ratlab-tarot-check") &&
+                    GameManager.instance.GetControlledPlayerController() is RatController reader && reader.IsSpawned &&
+                    reader.OwnerClientId == clientId && Advanced.Jobs.Assigned(Advanced.Plugin.Seat(reader)) == Advanced.Job.Tarot)
+                    return reader;
                 var chef = Exercises.Chef;
                 if (chef && chef.IsSpawned && chef.OwnerClientId == clientId)
                     return chef;
@@ -143,7 +148,11 @@ namespace RatLab.Advanced
 
         public static void SendTarot(ulong to, TarotResult result)
         {
-            if (Room.Ready && result.Valid && API.Round.ControlledPlayer(to) is RatController rat && rat.IsControlled)
+            // 陪练共用一个真实连接，按当前身体交牌。内鬼仍是鼠，切到厨师后不接收迟到的牌。
+            var game = GameManager.instance;
+            if (!Room.Ready || !result.Valid || !game || !game.NetworkManagerReal || to != game.NetworkManagerReal.LocalClientId)
+                return;
+            if (Tarot.CanView(game.GetControlledPlayerController()))
                 Tarot.Receive(result);
         }
 

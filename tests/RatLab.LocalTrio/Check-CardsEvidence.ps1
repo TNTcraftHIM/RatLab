@@ -31,7 +31,7 @@ function Read-CardsNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = 'channel=ratlab\.advanced\.v45 payload=405 frame=401 report=32 cast=40 action=5 aimed=8 tuning=72 sight=29'
+$wire = 'channel=ratlab\.advanced\.v46 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $seat = "local=(?<client>$id) job=(?<job>Chef|Tarot|None) actor=(?<actor>$id) " +
@@ -45,18 +45,18 @@ $peers = foreach ($role in $roles) {
         if ($line -cnotmatch "\[Trio17\] $role t=$number (.+)$") { throw "$role invalid log prefix $line" }
         $Matches[1]
     })
-    foreach ($check in 'exact plugin set and version','v45 wire sizes','baseline native profile isolated',
+    foreach ($check in 'exact plugin set and version','v46 wire sizes','baseline native profile isolated',
         'Steam disabled','NGO loopback start','correct lobby role','no NGO bindings after disconnect','exit native profile isolated') {
         if (@($lines -ceq "OK $check").Count -ne 1) { throw "$role expected one $check" }
     }
-    $events = $lines -cmatch ('^(boot |channel=|plugins=|profile stage=(baseline|exit)|voice |cards|bowls |' +
-        'OK assigned a real |OK three peers agree |tarot (meal|eye) |OK tarot (original eye|pair in reach|original custody|one real|original deadline|actual private)|' +
+    $events = $lines -cmatch ('^(boot |channel=|plugins=|profile stage=(baseline|exit)|voice |cards|bowls |retired sight |' +
+        'OK assigned a real |OK three peers agree |tarot (meal|eye|canvas) |OK tarot (original eye|pair in reach|original custody|one real|original deadline|actual mouse)|' +
         'OK both meals |OK both endpoints |OK only the drawn rat |OK blind chef |OK choice resolved |OK original body back |' +
-        'OK cards messages |OK lobby retires |OK private card views |OK no NGO bindings|PASS )')
+        'OK new Cards preset |OK no late tarot |OK cards messages |OK lobby retires |OK trailing packets |OK private card views |OK no NGO bindings|PASS )')
     $peer = @{ role=$role; hostSide=($role -ceq 'host'); checks=@($lines -cmatch '^OK ').Count
         queue=[Collections.Generic.Queue[string]]::new([string[]]$events) }
     $null = Read-CardsRecord $peer "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
-    $null = Read-CardsRecord $peer $wire 'v45 wire layout'
+    $null = Read-CardsRecord $peer $wire 'v46 wire layout'
     $plugins = Read-CardsRecord $peer "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
     if ($peer.hostSide) { $modules = $plugins.ids }
     if ($plugins.ids -cne $modules -or ($modules.Split(',') | Select-Object -Unique).Count -ne 4) { throw "$role inconsistent module IDs" }
@@ -65,12 +65,13 @@ $peers = foreach ($role in $roles) {
     $peer
 }
 
-function Test-CardsEffect($Effect, [int]$Card) {
+function Test-CardsEffect($Effect, [int]$Card, [int]$Delta) {
     $caster = Read-CardsNumber $Effect.casterBefore
     $target = Read-CardsNumber $Effect.targetBefore
     $a = Read-CardsNumber $Effect.casterAfter
     $b = Read-CardsNumber $Effect.targetAfter
     if ($caster -gt 1 -or $target -gt 1 -or $a -gt 1 -or $b -gt 1) { throw 'Invalid hunger range' }
+    $before = $target
     # Only the original card takes effect. The Fool's borrowed face is never applied.
     switch ($Card) {
         1 { $target = 1 }
@@ -82,18 +83,39 @@ function Test-CardsEffect($Effect, [int]$Card) {
     if ([Math]::Abs($a-$caster) -gt .00001 -or [Math]::Abs($b-$target) -gt .00001) {
         throw "Wrong hunger change for card $Card round $round"
     }
+    # F6 logs lose up to .0001 percentage points around a half-integer. The probe checks the unrounded floats.
+    if (($round -eq 2 -and ($Card -ne 8 -or $Delta -ge 0)) -or
+        ($Card -eq 8 -and [Math]::Abs(100 * ($target - $before) - $Delta) -gt .5001)) {
+        throw "Wrong Lovers share round $round"
+    }
+}
+
+function Test-TarotCanvas($Peer, $Panel, [int]$Card, [int]$Change) {
+    $titles = '','太阳','月亮','命运之轮 · 正位','命运之轮 · 逆位','高塔','审判','愚者','恋人'
+    $effects = '','饱食度回满','饱食度清零','鼠队饱食度 +25%','鼠队饱食度 −25%','暴露位置，手里的东西掉落',
+        '唤醒所有昏迷的鼠','空牌，没有效果'
+    $other = if ($Peer.job -ceq 'Tarot') { $jobs.None.role } else { $jobs.Tarot.role }
+    $target = if ($Peer.job -ceq 'Tarot') { "替${other}抽的牌" } else { "${other}替你抽的牌" }
+    $amount = $Change.ToString('+0;−0;0',[Globalization.CultureInfo]::InvariantCulture)
+    $effects += "与${other}平分 · 你的饱食度 $amount%"
+    if ($Panel.target -cne $target -or $Panel.title -cne $titles[$Card] -or
+        $Panel.effect -cne $effects[$Card] -or [int]$Panel.vertices -lt 4) {
+        throw "$($Peer.role) wrong tarot canvas $round-$stage"
+    }
 }
 
 function Test-CardsDraw {
     $item = "food=(?<food>$id) held=(?<held>[01]) owner=(?<owner>$id)"
     $receipt = "seen=(?<seen>[01]) card=(?<card>[0-8]) reveal=(?<reveal>[0-8]) until=(?<until>$number)"
-    $view = "face=(?<face>[0-8]) alerts=(?<alerts>[01]) wait=(?<wait>$number) taunts=(?<taunts>[0-2])"
+    $view = "face=(?<face>[0-8]) alerts=(?<alerts>[01]) wait=(?<wait>$number) taunts=(?<taunts>[0-2]) " +
+        "partner=(?<partner>$id) delta=(?<delta>-?\d+) shown=(?<shown>-?\d+) full=(?<full>True|False)"
+    $draw = if ($round -eq 1) { 'natural' } else { 'lovers' }
     $food = $deal = $null
     $remaining = 30
     foreach ($peer in $peers) {
         $meal = Read-CardsRecord $peer "tarot meal r=$round caster=(?<caster>$number) target=(?<target>$number)" "meal $round"
         $target = Read-CardsNumber $meal.target
-        if ($target -gt 1 -or $target - (Read-CardsNumber $meal.caster) -lt .00299) { throw "No hunger difference $round" }
+        if ($target -gt 1 -or $target - (Read-CardsNumber $meal.caster) -lt .01499) { throw "No hunger difference $round" }
         if ($peer.job -ceq 'Tarot') {
             $partner = $jobs.None.actor
             $null = Read-CardsRecord $peer "tarot eye r=$round selected=$partner expected=$partner" "tarot aim $round"
@@ -108,24 +130,46 @@ function Test-CardsDraw {
         }
         if ($stage -ceq 'draw') {
             $effect = Read-CardsRecord $peers[0] ("cards-effect r=$round epoch=$epoch casterBefore=(?<casterBefore>$number) " +
-                "targetBefore=(?<targetBefore>$number) casterAfter=(?<casterAfter>$number) targetAfter=(?<targetAfter>$number)") "hunger sample $round"
+                "targetBefore=(?<targetBefore>$number) casterAfter=(?<casterAfter>$number) targetAfter=(?<targetAfter>$number) draw=$draw") "hunger sample $round"
         }
+        # This scenario has two ordinary rat-side viewers. The host can run the draw without receiving it.
         foreach ($peer in $jobs.Tarot,$jobs.None,$jobs.Chef) {
+            $recipient = $peer.job -cne 'Chef'
+            $active = $recipient -and $stage -cin 'draw','retry'
+            if (!$recipient -and $peer.queue.Count -and $peer.queue.Peek().StartsWith('tarot canvas ')) {
+                throw "$($peer.role) unexpected chef tarot canvas $round-$stage"
+            }
+            if ($active) {
+                $panel = Read-CardsRecord $peer ("tarot canvas r=$round target=(?<target>.+?) title=(?<title>.+?) " +
+                    "effect=(?<effect>.+?) vertices=(?<vertices>\d+) culled=False legible=True") "readable tarot $round-$stage"
+            }
             $sample = Read-CardsRecord $peer "cards-tarot stage=$stage r=$round epoch=$epoch $item $receipt $view" "draw $round-$stage"
             if (!$food) { $food = $sample.food }
             if ($sample.food -cne $food -or [uint64]$food -in $actors) { throw "Wrong tarot item $round-$stage" }
-            $visible = $stage -cne 'setup' -and $peer.job -cne 'Chef'
-            if ($visible) {
+            if ($recipient -and $stage -cne 'setup') {
                 if (!$deal) { $deal = $sample }
                 if ($sample.seen -cne '1' -or $sample.card -ceq '0' -or $sample.reveal -ceq '0' -or
                     ($sample.card -ceq '7') -ne ($sample.card -cne $sample.reveal) -or (Read-CardsNumber $sample.until) -le 0 -or
-                    $sample.card -cne $deal.card -or $sample.reveal -cne $deal.reveal -or $sample.until -cne $deal.until) {
-                    throw "Wrong private draw $round-$stage"
+                    $sample.card -cne $deal.card -or $sample.reveal -cne $deal.reveal -or $sample.until -cne $deal.until -or
+                    $sample.delta -cne $deal.delta -or $sample.partner -cne $deal.partner) {
+                    throw "Wrong mouse draw $round-$stage"
                 }
-            } elseif ($sample.seen -cne '0' -or $sample.card -cne '0' -or $sample.reveal -cne '0' -or (Read-CardsNumber $sample.until) -ne 0) {
-                throw "Leaked tarot result $round-$stage"
+            } elseif ($sample.seen -cne '0' -or $sample.card -cne '0' -or $sample.reveal -cne '0' -or
+                (Read-CardsNumber $sample.until) -ne 0 -or $sample.face -cne '0' -or $sample.full -cne 'False' -or
+                $sample.partner -cne '0' -or $sample.delta -cne '0' -or $sample.shown -cne '0') {
+                throw "Leaked tarot result $($peer.role) $round-$stage"
             }
-            $face = if ($visible -and $stage -cne 'expired') { $deal.card } else { '0' }
+            $lovers = $sample.card -ceq '8'
+            $mate = if ($lovers) { $jobs.Tarot.actor } else { '0' }
+            $delta = [int]$sample.delta
+            $change = if (!$active) { 0 } elseif ($peer.job -ceq 'Tarot') { -$delta } else { $delta }
+            if ($sample.partner -cne $mate -or $delta -lt -50 -or $delta -gt 50 -or (!$lovers -and $delta) -or
+                [int]$sample.shown -ne $change -or $sample.full -cne [string]$active) {
+                throw "$($peer.role) wrong personalized card $round-$stage"
+            }
+            if ($active) { Test-TarotCanvas $peer $panel $sample.card $change }
+            $face = if ($active) { $deal.card } else { '0' }
+            # The chef sees the original alarm only on Tower. Check it against the rats' true card.
             $tower = $stage -cne 'setup' -and $deal.card -ceq '5'
             $owner = if ($tower) { '0' } else { $jobs.None.client }
             if ($sample.face -cne $face -or [int]$sample.alerts -ne [int]($tower -and $peer.job -ceq 'Chef') -or
@@ -136,13 +180,13 @@ function Test-CardsDraw {
                 throw "Wrong tarot cooldown or F count $round-$stage"
             }
             if ($count) { $remaining = $wait }
-            foreach ($check in 'original custody and alarm','one real draw and private recipients',
-                'original deadline and cooldown','actual private card window') {
+            foreach ($check in 'original custody and alarm','one real draw and mouse recipients',
+                'original deadline and cooldown','actual mouse card window') {
                 $null = Read-CardsRecord $peer "OK tarot $check $stage" "tarot $check $round-$stage"
             }
         }
     }
-    Test-CardsEffect $effect $deal.card
+    Test-CardsEffect $effect $deal.card $deal.delta
 }
 
 function Test-CardsBowls {
@@ -233,6 +277,7 @@ foreach ($round in 1,2) {
         $jobs.Add($who.job, $peer)
         $null = Read-CardsRecord $peer "voice stage=cards$round $voice" "silent round $round"
         $null = Read-CardsRecord $peer 'OK three peers agree on assignments and builds' "shared assignments $round"
+        $null = Read-CardsRecord $peer 'OK new Cards preset keeps empty cage movement enabled' "cage default $round"
     }
     Test-CardsDraw
     Test-CardsBowls
@@ -243,11 +288,20 @@ foreach ($round in 1,2) {
         $requests = [int]($peer.hostSide -and $round -eq 2)
         $tarotIn = [int]($peer.hostSide -and !$pilot)
         $tarotOut = [int](!$peer.hostSide -and !$cook)
+        $null = Read-CardsRecord $peer 'OK no late tarot events or views' "late tarot guard $round"
         $null = Read-CardsRecord $peer 'OK cards messages and private renderers complete' "private renderers $round"
         $null = Read-CardsRecord $peer ("cardsEnd r=$round epoch=$epoch frames=$frames taunts=$([int]$pilot * 2) " +
             "shifts=$([int]$cook) requests=$requests choices=$requests tarotIn=$tarotIn tarotOut=$tarotOut clear=True") "round $round counters"
+        # A final sight sample can reach the host after it has returned and before the guest chef does.
+        if ($peer.hostSide -and $round -eq 2) {
+            while ($peer.queue.Count -and $peer.queue.Peek().StartsWith('retired sight ')) {
+                $null = Read-CardsRecord $peer ("retired sight epoch=$epoch sender=$($jobs.Chef.client) " +
+                    "chef=$($jobs.Chef.actor) rat=($($jobs.Tarot.actor)|$($jobs.None.actor)) valid=True") 'retired sight'
+            }
+        }
         $null = Read-CardsRecord $peer 'OK lobby retires match' "round $round retirement"
         $null = Read-CardsRecord $peer 'OK private card views retired in lobby' "round $round view cleanup"
+        $null = Read-CardsRecord $peer 'OK trailing packets match retired round' "retired packets $round"
         $null = Read-CardsRecord $peer "cardsLobby r=$round epoch=0 clear=True" "round $round lobby cleanup"
     }
     $previous = $epoch

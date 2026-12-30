@@ -73,26 +73,30 @@ public class PartyBudgetTests
     }
 
     [Theory]
-    [InlineData(false, 23)]
-    [InlineData(true, 22)]
-    public void OptingInToPackerUsesOneSeatFromTheRepeatablePool(bool allRoles, int repeatableSeats)
+    [InlineData(11, 1, 1, 1)]
+    [InlineData(14, 2, 2, 2)]
+    [InlineData(31, 7, 8, 8)]
+    public void DefaultPoolDealsEightUniqueJobsAndRotatesThreeOthers(int rats, int first, int second, int third)
     {
-        Func<Job, bool> enabled = allRoles ? _ => true : null;
-        var roles = JobDraw.Rats(Seats(31), new Random(42).Next, enabled, fill: true).Values;
+        var roles = JobDraw.Rats(Seats(rats), new Random(42).Next, fill: true).Values;
         Assert.DoesNotContain(Job.None, roles);
-        Assert.Equal(allRoles ? 1 : 0, roles.Count(job => job == Job.Packer));
-        Assert.Single(roles, job => job == Job.Tarot);
-        Assert.Equal(repeatableSeats, roles.Count(JobDraw.CanRepeat));
+        foreach (var job in new[] { Job.Fighter, Job.Puppeteer, Job.Wildcard, Job.Wisp,
+                                   Job.Medium, Job.Shaman, Job.Magician, Job.Tarot })
+            Assert.Single(roles, role => role == job);
+
+        var counts = new[] { Job.Trickster, Job.Glider, Job.Scout }
+            .Select(job => roles.Count(role => role == job)).Order().ToArray();
+        Assert.Equal(new[] { first, second, third }, counts);
     }
 
     [Theory]
-    [InlineData(false, false, 24)]
-    [InlineData(true, false, 23)]
-    [InlineData(false, true, 23)]
-    [InlineData(true, true, 22)]
-    public void AllRolesCanStillLeaveTheWildcardWithoutASkill(bool wisp, bool packer, int extraSeats)
+    [InlineData(false, false, 25)]
+    [InlineData(true, false, 24)]
+    [InlineData(false, true, 24)]
+    [InlineData(true, true, 23)]
+    public void AllRolesCanStillLeaveTheWildcardWithoutASkill(bool wisp, bool tarot, int extraSeats)
     {
-        bool Unique(Job job) => !JobDraw.CanRepeat(job) && (wisp || job != Job.Wisp) && (packer || job != Job.Packer);
+        bool Unique(Job job) => !JobDraw.CanRepeat(job) && (wisp || job != Job.Wisp) && (tarot || job != Job.Tarot);
         var random = new Random(42);
         var assignments = JobDraw.Rats(Seats(31), random.Next, Unique, fill: true);
         Assert.Equal(extraSeats, assignments.Values.Count(job => job == Job.None));

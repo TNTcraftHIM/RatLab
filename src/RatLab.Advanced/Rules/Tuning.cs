@@ -72,11 +72,6 @@ internal struct Tuning
     public byte PatrolSpeedTenths;
     public byte PatrolChaseTenths;
     public byte GunRecallCd;
-    public byte PackSeconds;
-    public byte PackCooldown;
-    public byte CurtainWindow;
-    public byte CurtainSeconds;
-    public byte CurtainCooldown;
     public byte TarotCooldown;
     public byte GambleRange;
     public byte GambleSeconds;
@@ -147,11 +142,6 @@ internal struct Tuning
         PatrolSpeedTenths = 16,
         PatrolChaseTenths = 28,
         GunRecallCd = 90,
-        PackSeconds = 6,
-        PackCooldown = 30,
-        CurtainWindow = 8,
-        CurtainSeconds = 2,
-        CurtainCooldown = 30,
         TarotCooldown = 30,
         GambleRange = 6,
         GambleSeconds = 5,
@@ -224,10 +214,6 @@ internal static class SkillRanges
         GunRecallCd = new(30, 180);
 
     internal static readonly SkillRange
-        PackSeconds = new(1, 15), PackCooldown = new(5, 120),
-        CurtainWindow = new(2, 20), CurtainSeconds = new(1, 5), CurtainCooldown = new(5, 120);
-
-    internal static readonly SkillRange
         TarotCooldown = new(10, 120), GambleRange = new(2, 12),
         GambleSeconds = new(2, 10), GambleCooldown = new(15, 120);
 
@@ -264,9 +250,6 @@ internal static class SkillRanges
         ListenExtraCd.Contains(t.ListenExtraCd) && HuntIntervalTenths.Contains(t.HuntIntervalTenths) &&
         HuntMarkerTenths.Contains(t.HuntMarkerTenths) && PatrolSpeedTenths.Contains(t.PatrolSpeedTenths) &&
         PatrolChaseTenths.Contains(t.PatrolChaseTenths) && GunRecallCd.Contains(t.GunRecallCd) &&
-        PackSeconds.Contains(t.PackSeconds) && PackCooldown.Contains(t.PackCooldown) &&
-        CurtainWindow.Contains(t.CurtainWindow) && CurtainSeconds.Contains(t.CurtainSeconds) &&
-        CurtainCooldown.Contains(t.CurtainCooldown) && TarotCooldown.Contains(t.TarotCooldown) &&
-        GambleRange.Contains(t.GambleRange) && GambleSeconds.Contains(t.GambleSeconds) &&
-        GambleCooldown.Contains(t.GambleCooldown);
+        TarotCooldown.Contains(t.TarotCooldown) && GambleRange.Contains(t.GambleRange) &&
+        GambleSeconds.Contains(t.GambleSeconds) && GambleCooldown.Contains(t.GambleCooldown);
 }

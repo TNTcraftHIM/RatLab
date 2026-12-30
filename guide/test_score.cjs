@@ -30,6 +30,8 @@ test("the built offline page runs exactly the tested calculation and source data
 
 test("printed roles and guide settings cover current jobs, tools, tasks and host options", () => {
   const card = built("Card"), html = built("Guide");
+  assert.ok(html.includes("<code>MoveEmptyCage</code> 厨师可搬空笼默认开"));
+  assert.ok(card.includes("屏息和搬空笼默认开"));
   const version = fs.readFileSync(path.join(__dirname, "../Directory.Build.props"), "utf8").match(/<Version>([^<]+)<\/Version>/)[1];
   for (const page of [html, card]) {
     assert.ok(page.includes(version));
@@ -41,8 +43,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   const chefs = card.split('<section class="chefs">')[1].split('<h2 class="common">')[0];
   const names = [...chefs.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
   assert.deepEqual(names.sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
-  assert.equal(names.length, 9);
-  assert.ok(built("Balance").includes("四种支援与八种默认流派共 32 组。另开门童再测 4 组，共 36 组"));
+  assert.equal(names.length, 8);
+  assert.ok(built("Balance").includes("四种支援与八种流派共 32 组"));
   assert.ok(built("Balance").includes("放逐者局记离场时长"));
   assert.ok(built("Balance").includes("不能推算胜率"));
   assert.ok(built("Balance").includes("把「桌间隔断」设为「保留原布局」"));
@@ -70,13 +72,11 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "15「洗杯后廊」（Glasswash passage）", "储藏室经后廊直通洗手间", "办公室北廊通前厅", "厨师从厨房东门内出发",
       "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
-      "任务锁定", "30 秒", "鼠夹与受伤", "72 项技能参数", "共 73 项参数", "厨师通用", "短局", "九种流派，默认开启八种", "十二种鼠职，默认开启十一种",
-      "塔罗师", "Tarot Reader", "空手按 F 自抽", "0.75 米内的队友", "太阳", "月亮", "命运之轮", "高塔", "审判", "恋人", "愚者",
+      "任务锁定", "30 秒", "鼠夹与受伤", "67 项技能参数", "共 68 项参数", "厨师通用", "短局", "八种流派，默认全选", "十一种鼠职，默认全选",
+      "塔罗师", "Tarot Reader", "空手按 F 自抽", "笼内也能抽牌", "老鼠、内鬼和幽灵都能看牌，厨师看不到", "厨师仍会收到现场警报", "0.75 米内的队友", "太阳", "月亮", "命运之轮", "高塔", "审判", "恋人", "愚者",
       "赌徒", "Gambler", "随机选一只 6 米内无遮挡的鼠", "5 秒内按 1、2、3 或 A、S、D 选碗", "猜中抓鼠，猜错或超时空手回场",
-      "打包鼠", "Packer", "6 秒内，鼠队叼的这些物品在厨师眼里都是同款米袋", "松口露出原物，毒效不变",
-      "门童", "Doorman", "厨房东门或北门", "8 秒内首人通过后，门口空着才封门 2 秒", "门中有人就收帘",
       "准星细圈表示近处最大选人范围", "半角 2° 内且偏离准星射线不超过 0.22 米", "不能隔墙选人", "开枪仍需精确瞄准",
-      "三次失误判负或超时，只有原放逐者能看到回场点", "标记固定 3 秒，不跟踪鼠，也不造成眩晕", "通关或取消不提示",
+      "三次失误判负或超时，只有原放逐者能看到回场点", "标记固定 3 秒，不跟踪鼠，也不造成眩晕", "本次剩余冷却减半", "通关时原放逐者只收到回场提示，取消不提示",
       "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
       "低头俯冲", "抬头或后拉升高", "耗体力渐隐至 0%", "开笼和治疗随进度显形",
       "进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%",
@@ -85,7 +85,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "空手按左 Shift 或 RT 召回手枪", "保留枪内普通子弹", "成功后才开始独立冷却，默认 90 秒，不影响决斗冷却",
       "笼内饥饿加速", "每局按玩家分别累计", "只有厨师真正把你送进笼子才计次",
       "第 1 次为 2 倍，第 2 次为 4 倍，第 3 次起为 6 倍", "出笼后恢复正常，死亡或换身不重置次数",
-      "饱食度归零后仍有 30 秒宽限", "内鬼不受影响", "离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸",
+      "饱食度归零后仍有 30 秒宽限", "内鬼也按同一规则消耗", "离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸",
       "可以带走昏迷的队友，不会解除眩晕，也不会治伤", "空手时手里拿 1 发，另 1 发落在脚边", "两发都落在脚边",
       "带着替身钻鼠洞、躲进碗里", "在碗里按 F 会自动出碗并解除伪装",
       "第一人称下假身也会直立", "真身被抱、晕倒或死亡时，剩余假身一起消失",
@@ -108,13 +108,13 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "长桌居中", "躲避与放逐 → 放逐挑战 → 随机放逐", "按 R 重抽",
       "连续看见同一只自由鼠 0.6 秒", "报警前等待", "读条 0.8 秒",
       "落地后可立即手动抓鼠，提前按无效",
-      "体验版", "内鬼死亡且尚未复活", "先复活就保留身份", "复活为普通鼠", "新人继承报点剩余冷却",
+      "体验版", "抱住另一只清醒鼠", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
       "固定报点", "加速 25%",
-      "每 10% 饱食度缩短 1 秒报点冷却", "满腹也算，不预存", "目标名字和固定标记", "报空有提示", "饱食度始终全满", "按 Y 拿三角奶酪",
+      "每 10% 饱食度缩短 1 秒报点冷却", "满腹也算，不预存", "目标名字和固定标记", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
       "累计走满 12 米恢复", "1 秒治伤，还晕着就一并叫醒",
-      "预警 0.5 秒", "随后监听 2.5 秒", "首次在地面移动", "再停步也算命中", "监听结束后 6 秒内", "第二声预警 0.4 秒", "定身 1.2 秒", "本轮冷却延长 5 秒",
+      "预警 0.5 秒", "随后监听 2.5 秒", "首次在地面移动", "再停步也算命中", "听见脚步就能空手再敲一次", "提前再敲会结束监听", "监听结束后还有 6 秒", "第二声预警 0.4 秒", "定身 1.2 秒", "本轮冷却延长 5 秒",
       "最多三选一", "默认 3 秒内可隔墙看见内鬼", "空手按左 Shift 或 RT 传送到固定报点附近", "落地时面向报点",
       "先试离自己最近的报点，不能落脚就试下一个", "全部受阻可在原时限内重试", "每次报点只能成功传送一次",
       "标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值",
@@ -131,7 +131,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「原版任务增强」|想玩短局请把两项都关掉|只要其中一项仍开着/);
     assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两三五六]项都关只抽原版|默认选中 [34]\/[356] 项|\b0–9\b|五种扩建/);
     assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
-    assert.doesNotMatch(text, /与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
+    assert.doesNotMatch(text, /牧羊人[^。]*与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
+    assert.doesNotMatch(text, /饱食度始终全满|内鬼不受影响|复活为普通鼠|内鬼死亡且尚未复活|厨师和内鬼看不到牌/);
     assert.doesNotMatch(text, /[全空超时][^。]*晕 1\.25 秒/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
@@ -141,16 +142,16 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与仓库对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
     "10 长桌居中、11 随机整厅重排（7～10）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 洗杯后廊。",
-    "四项都关只抽原版", "门童默认关闭", "打包鼠默认关闭",
+    "四项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "不计入已选项数",
     "1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["ScoutRest", "SpiritRest", "Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone",
-    "[Rats] Tarot", "[Chef] Gambler", "TarotCooldown", "GambleRange", "GambleSeconds", "GambleCooldown", "GunRecallCd", "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight", "[Rats] Packer", "[Chef] Doorman", "PackSeconds", "PackCooldown", "CurtainWindow", "CurtainSeconds", "CurtainCooldown", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
+    "[Rats] Tarot", "[Chef] Gambler", "TarotCooldown", "GambleRange", "GambleSeconds", "GambleCooldown", "GunRecallCd", "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十二职共 30 项参数", "九种流派，默认开启八种，共 37 项参数", "21 个职业页都能调参数", "共 126 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
+  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十一职共 28 项参数", "八种流派，默认全选，共 34 项参数", "19 个职业页都能调参数", "共 119 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
     "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）",
-    "十一职各出场一次", "十二职各出场一次", "三个可重复职业各 2 只，其余九职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
+    "十一职各出场一次", "三个可重复职业中有一职 3 只，另两职各 2 只，其余八职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
     "快躲！机器厨师 0.6 秒后报警", "视距 10 米", "垂直视角 75°", "16∶9"])
     assert.ok(html.includes(key), key);
 });
@@ -169,7 +170,7 @@ test("the offline menu finder resolves role, option and key without an external 
   };
   assert.equal(search("格斗家").split("\n").length, 4);
   assert.match(search("强度不存在"), /没有匹配项/);
-  assert.match(search("  fightertugs "), /房间规则 → 职业与任务 → 职业对抗 → 老鼠职业 → 格斗家 → 挣脱所需按键（次）/);
+  assert.match(search("  fightertugs "), /房间规则 → 职业与任务 → 老鼠职业 → 格斗家 → 挣脱所需按键（次）/);
   assert.match(search("报警前等待"), /厨师流派 → 守望者 → 报警前等待（秒）.*WatchTenths/);
   assert.match(search("ScoutRest"), /老鼠职业 → 侦察员 → 侦察回充等待（秒）/);
   assert.match(search("SpiritRest"), /老鼠职业 → 通灵师 → 离体回充等待（秒）/);
@@ -182,17 +183,12 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("ListenFollow"), /回声者 → 再次敲锅 → 再次敲锅时限/);
   assert.match(search("ExileMissCost"), /放逐者 → 每次失误扣饱食度/);
   assert.match(search("DuelShots"), /枪手 → 决斗弹数/);
-  assert.match(search("PackSeconds"), /老鼠职业 → 打包鼠 → 打包时长（秒）/);
-  assert.match(search("PackCooldown"), /老鼠职业 → 打包鼠 → 打包冷却（秒）/);
-  assert.match(search("CurtainWindow"), /厨师流派 → 门童 → 挂帘后触发时限（秒）/);
-  assert.match(search("CurtainSeconds"), /厨师流派 → 门童 → 封门时长（秒）/);
-  assert.match(search("CurtainCooldown"), /厨师流派 → 门童 → 挂帘冷却（秒）/);
   assert.match(search("TarotCooldown"), /老鼠职业 → 塔罗师 → 抽牌冷却（秒）/);
   assert.match(search("GambleRange"), /厨师流派 → 赌徒 → 选鼠范围（米）/);
   assert.match(search("GambleSeconds"), /厨师流派 → 赌徒 → 猜碗时限（秒）/);
   assert.match(search("GambleCooldown"), /厨师流派 → 赌徒 → 猜碗冷却（秒）/);
   for (const term of ["召回冷却", "GunRecallCd"])
-    assert.equal(search(term), "房间规则 → 职业与任务 → 职业对抗 → 厨师流派 → 枪手 → 召回冷却（秒）　·　[Skills] GunRecallCd");
+    assert.equal(search(term), "房间规则 → 职业与任务 → 厨师流派 → 枪手 → 召回冷却（秒）　·　[Skills] GunRecallCd");
   assert.match(search("WispOpacity"), /幽影鼠 → 站定可见度/);
   assert.match(search("枪手"), /厨师流派 → 枪手（右侧开关）.*\[Chef\] Gunslinger/);
   assert.equal(search("Gunslinger"), search("枪手").split("\n")[0]);
@@ -200,6 +196,7 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("毒饵警报"), /职业对抗 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.match(search("受伤"), /职业对抗 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("CageHunger"), /职业对抗 → 厨师通用 → 笼内饥饿加速.*\[Match\] CageHunger/);
+  assert.match(search("MoveEmptyCage"), /职业对抗 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
   assert.deepEqual(search("基础冷却").split("\n"), [
     "1～7 只鼠（秒）　·　[Skills] ChefCd",
     "8～11 只鼠（秒）　·　[Skills] ChefMidCd",
@@ -241,12 +238,13 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
   for (const key of ["任务内容", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"])
     assert.match(search(key), /没有匹配项/, key);
-  assert.equal(Object.keys(settings).length, 126);
-  assert.equal(search("职业与任务").split("\n").length, 118);
+  assert.equal(Object.keys(settings).length, 119);
+  assert.equal(search("职业与任务").split("\n").length, 111);
   assert.equal(search("地图与房间").split("\n").length, 5);
   assert.equal(search("原版任务增强").split("\n").length, 15);
-  assert.equal(search("职业对抗").split("\n").length, 103);
-  assert.equal(search("厨师流派").split("\n").length, 46);
+  assert.equal(search("职业对抗").split("\n").length, 15);
+  assert.equal(search("老鼠职业").split("\n").length, 39);
+  assert.equal(search("厨师流派").split("\n").length, 42);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
     "Practice.room", "RatLab\\Layouts\\Practice.room"]) {
     assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 自定义地图挑战 → 拼房地图 · 0 随机生成 · 1 码头 · 2 双闸回廊 · 3 折返廊 · 4 房主自带图 · BepInEx/config/RatLab/Layouts/Practice.room　·　[Match] Drawing");
@@ -265,7 +263,7 @@ test("role and task cards follow the independent switches and keep their stock r
     assert.ok(rows.some(row => row.name === card.query), card.query);
     return card;
   };
-  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 26);
+  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 24);
   const practice = ideas.map(card => card.practice).join("\n");
   for (const path of ["老鼠职业 → 萨满", "老鼠职业 → 魔术师", "抓捕与救援 → 魔术师救援",
     "抓捕与救援 → 押送与挣扎 → 被抱挣扎", "抓捕与救援 → 鼠夹与救援 → 布夹与治伤",
@@ -280,6 +278,9 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(gunslinger.counter, /3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   assert.match(gunslinger.practice, /长桌下.*探头/);
   const medium = ideas.find(row => row.name === "通灵师");
+  const cage = ideas.find(row => row.name === "搬空笼");
+  assert.match(cage.play, /职业对抗中默认可搬空笼/);
+  assert.doesNotMatch(cage.counter, /默认关闭/);
   assert.match(medium.play, /隔墙.*紫色是原身.*青绿色是可借的鼠尸.*0\.75 米内无遮挡.*优先回未被抱的原身.*被厨师抱住或正被傀儡师模仿/);
   const puppet = ideas.find(row => row.name === "傀儡师");
   assert.match(puppet.play, /本人须清醒.*带走昏迷的队友.*不会解除眩晕.*不会治伤/);
@@ -288,12 +289,12 @@ test("role and task cards follow the independent switches and keep their stock r
   const exiler = ideas.find(row => row.name === "放逐者");
   for (const role of [gunslinger, exiler])
     assert.match(role.play, /准星细圈表示近处最大选人范围.*远处要瞄得更准.*优先准星正中.*半角 2°.*不超过 0\.22 米.*不能隔墙选人/);
-  assert.match(exiler.counter, /三次失误判负或超时.*只有原放逐者.*固定 3 秒.*不跟踪.*不造成眩晕.*通关或取消不提示/);
+  assert.match(exiler.counter, /三次失误判负或超时.*只有原放逐者.*固定 3 秒.*不跟踪.*不造成眩晕.*本次剩余冷却减半.*通关时原放逐者只收到回场提示，取消不提示/);
   assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*开枪仍需精确瞄准.*才开始冷却.*10 秒内最多 3 发/);
   assert.match(gunslinger.counter, /活着回各自原地.*命中赢得 2 发普通子弹.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 3 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
   const english = html.match(/<details lang="en">([\s\S]*?)<\/details>/)[1];
   assert.match(english, /Roles &amp; Tasks.*Versus Roles.*Gunslinger.*Chef Styles/);
-  assert.ok(english.includes("Eight of the nine chef styles are enabled by default."));
+  assert.ok(english.includes("All eight chef styles are enabled by default."));
   assert.match(english, /must hold the pistol.*empty[\s\S]*10 seconds and 3 shots.*last shot.*miss all three shots or run out of time.*stunned for 3 seconds.*drop the pistol.*loaded rounds stay/);
   assert.match(english, /3\.0 m\/s.*under the long table.*barrels and crates on either side/);
   assert.match(english, /return alive to their starting spots.*two regular bullets.*one in hand.*both land at your feet/);
@@ -373,8 +374,6 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.match(html, /<input id="wisp" type="checkbox" role="switch" checked \/>/);
   assert.match(html, /<input id="tarot" type="checkbox" role="switch" checked \/>/);
   assert.match(html, /<input id="gambler" type="checkbox" role="switch" checked \/>/);
-  assert.match(html, /<input id="packer" type="checkbox" role="switch" \/>/);
-  assert.match(html, /<input id="doorman" type="checkbox" role="switch" \/>/);
   assert.match(html, /<input id="gunslinger" type="checkbox" role="switch" checked \/>/);
   assert.match(html, /<input id="exile" type="checkbox" role="switch" checked \/>/);
   assert.match(html, new RegExp('id="slots"[^>]*min="0" max="' + jobCount + '" value="3"'));
@@ -391,6 +390,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     run(ideas, Object.assign(Object.create(Math), {random}));
   const ally = ideas.find(idea => idea.chefAlly);
   assert.equal(ally.name, "内鬼鼠");
+  assert.match(ally.play, /照常会饿、会死，也能复活.*魔术师能换到你.*傀儡师能拿你当替身/);
+  assert.match(ally.counter, /换人不重置报点冷却，死亡立即清零/);
   assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
   const shepherd = stylePool(2).find(s => s.name === "牧羊人");
   const sentry = stylePool(2).find(s => s.name === "守望者");
@@ -404,22 +405,16 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.deepEqual(styleOffer(1, [exile]), [exile]);
   assert.equal(stylePool(2).length, 8);
   assert.equal(stylePool(1).length, 7);
-  assert.equal(allStyles.length, 9);
-  assert.deepEqual(stylePool(2), allStyles.filter(s => s.name !== "门童"));
+  assert.equal(allStyles.length, 8);
+  assert.deepEqual(stylePool(2), allStyles);
   assert.deepEqual(stylePool(2, allStyles).map(s => s.name).sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
   assert.deepEqual(stylePool(1, allStyles), allStyles.filter(s => s !== shepherd));
   assert.deepEqual(styleOffer(1, [gunslinger]), [gunslinger]);
   assert.ok(hunter);
-  const doorman = allStyles.find(s => s.name === "门童");
   const gambler = allStyles.find(s => s.name === "赌徒");
   assert.equal(gambler.enabledByDefault, true);
   assert.ok(stylePool(1).includes(gambler));
   assert.deepEqual(styleOffer(1, [gambler]), [gambler]);
-  assert.equal(doorman.enabledByDefault, false);
-  assert.ok(!stylePool(1).includes(doorman));
-  assert.ok(stylePool(1, allStyles).includes(doorman));
-  assert.deepEqual(styleOffer(1, [doorman]), [doorman]);
-  assert.ok(!stylePool(2, allStyles.filter(s => s !== doorman)).includes(doorman));
   for (const n of [1, 2, 10]) {
     for (const enabled of [undefined, allStyles]) {
       const offer = styleOffer(n, enabled);
@@ -431,28 +426,27 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(!stylePool(2).includes(ally));
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
   for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
     assert.equal(styleTiming(hunter, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(gunslinger, n), "召回手枪冷却 90 秒，决斗冷却 " + seconds + " 秒，两招各自计时");
-    assert.equal(styleTiming(doorman, n), "挂帘开始冷却 30 秒，落空也不返还");
     assert.equal(styleTiming(gambler, n), "猜碗开始冷却 30 秒，未抽中鼠不消耗");
   }
   const mask = jobs.find(r => r.name === "傀儡师");
-  assert.equal(jobs.length, 12);
-  assert.deepEqual(teams.map(team => team.length), [4, 4, 4]);
+  assert.equal(jobs.length, 11);
+  assert.deepEqual(teams.map(team => team.length), [3, 4, 4]);
   const wisp = jobs.find(r => r.name === "幽影鼠");
   assert.equal(wisp.job.group, "游侠");
   assert.equal(wisp.job.enabledByDefault, true);
   const withoutWisp = jobs.filter(r => r !== wisp);
-  const packer = jobs.find(r => r.name === "打包鼠");
-  const withoutPacker = jobs.filter(r => r !== packer);
   const tarot = jobs.find(r => r.name === "塔罗师");
   const original = defaultJobs.filter(r => r !== tarot);
   const nine = original.filter(r => r !== wisp);
   assert.equal(tarot.job.group, "支援");
+  assert.match(tarot.play, /老鼠、内鬼和幽灵都能看牌。内鬼也会受到牌的影响。厨师看不到牌/);
+  assert.match(tarot.counter, /高塔.*厨师仍会收到现场警报/);
   assert.equal(tarot.job.enabledByDefault, true);
   assert.ok(!tarot.job.repeatable);
   assert.deepEqual(drawJobs(1, 1, false, [tarot]), [tarot]);
@@ -460,29 +454,11 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(skillPool([wildcard], 1).includes(tarot));
   assert.ok(!skillPool([wildcard, tarot], 2).includes(tarot));
   assert.ok(!skillPool([wildcard], 2, original).includes(tarot));
-  assert.equal(packer.job.group, "先锋");
-  assert.equal(packer.job.needsTeammate, true);
-  assert.ok(!packer.job.repeatable);
-  assert.deepEqual(drawJobs(1, 1, false, [packer]), []);
-  assert.deepEqual(drawJobs(1, 0, true, [packer]), []);
-  assert.deepEqual(drawJobs(2, 1, false, [packer]), [packer]);
-  assert.deepEqual(drawJobs(12, 0, true, [packer]), [packer]);
-  assert.equal(packer.job.enabledByDefault, false);
-  assert.ok(!skillPool([wildcard], 1, jobs).includes(packer));
-  assert.ok(skillPool([wildcard], 2, jobs).includes(packer));
-  assert.ok(!skillPool([wildcard, packer], 2, jobs).includes(packer));
-  assert.ok(!skillPool([wildcard], 2).includes(packer));
-  assert.equal(jobRange(packer, 2, 2, true), "已关");
-  assert.equal(jobRange(packer, 1, 1, true, jobs), "0");
-  assert.equal(jobRange(packer, 12, 12, true, jobs), "1");
-  assert.deepEqual(defaultJobs, withoutPacker);
+  assert.deepEqual(defaultJobs, jobs);
   assert.equal(defaultJobs.length, 11);
-  assert.equal(drawJobs(12, 12, false).length, 11);
-  assert.ok(!drawJobs(12, 0, true).includes(packer));
-  assert.equal(drawJobs(12, 12, false, nine).length, 9);
-  assert.equal(drawJobs(12, 12, false, withoutPacker).length, 11);
-  assert.equal(drawJobs(12, 12, false, withoutWisp).length, 11);
-  assert.equal(drawJobs(12, 12, false, jobs).length, 12);
+  assert.equal(drawJobs(12, jobCount, false).length, 11);
+  assert.equal(drawJobs(12, jobCount, false, nine).length, 9);
+  assert.equal(drawJobs(12, jobCount, false, withoutWisp).length, 10);
   assert.deepEqual(drawJobs(1, 1, false, [wisp]), [wisp]);
   assert.deepEqual(drawJobs(12, 0, true, [wisp]), [wisp]);
   assert.equal(jobRange(wisp, 10, 9, false, withoutWisp), "已关");
@@ -510,10 +486,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.deepEqual(skillPool(jobs, jobCount), repeatable);
   const manual = fs.readFileSync(path.join(__dirname, "../docs/roles.md"), "utf8");
   for (const [enabled, prefix] of [
-    [nine, ""], [original, "含幽影鼠，"], [[...nine, packer], "含打包鼠，"],
-    [jobs.filter(r => r !== tarot), "十一职全开，"],
-    [[...nine, tarot], "仅含塔罗师，"], [withoutWisp, "含塔罗师和打包鼠，"],
-    [defaultJobs, "默认十一职，"], [jobs, "十二职全开，"]
+    [nine, ""], [original, "含幽影鼠，"], [withoutWisp, "仅含塔罗师，"], [jobs, "默认十一职，"]
   ]) {
     for (const [all, label] of [[false, "按名额分配，名额充足"], [true, "全员职业"]]) {
       const title = prefix + label;
@@ -555,14 +528,10 @@ test("zero effect is zero even if used, a paid miss is not a rejected cast", () 
   assert.deepEqual(find("mole.report").cases.slice(-2).map(c => c.used), [true, false]);
   assert.deepEqual(points("glider.glide"), [8, 6, 8, 6, 0]);
   assert.deepEqual(points("scout.scan"), [10, 8, 7, 0]);
-  assert.deepEqual(points("packer.pack"), [4, 4, 0, 0]);
   assert.deepEqual(points("tarot.draw"), [6, 0, 6, 0, 0, 7, 0, 6, 0, 0]);
   assert.deepEqual(find("tarot.draw").cases.map(c => c.used), [...Array(9).fill(true), false]);
   assert.deepEqual(points("gambler.guess"), [9, 7, 4, 0, 0]);
   assert.deepEqual(find("gambler.guess").cases.map(c => c.used), [true, true, true, true, false]);
-  assert.deepEqual(find("packer.pack").cases.map(c => c.used), [true, true, true, false]);
-  assert.deepEqual(points("doorman.curtain"), [3, 3, 0, 0, 0]);
-  assert.deepEqual(find("doorman.curtain").cases.map(c => c.used), [true, true, true, true, false]);
   assert.deepEqual(points("medium.project"), [9, 9, 9, 9, 0]);
 });
 

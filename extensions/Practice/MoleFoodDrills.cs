@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
@@ -7,35 +8,40 @@ namespace RatLab.Practice;
 
 internal static partial class Exercises
 {
-    private static PickUpInteractable _moleFood;
+    private static readonly List<PickUpInteractable> MoleMeals = new();
 
-    private static void ClearMoleFood()
+    private static void ClearMoleFood(bool keepHeld = false)
     {
-        if (!_moleFood)
-            return;
-        // 吃完后原版只停用物品，换课时也要回收已停用的空壳。
-        if (_moleFood.IsSpawned)
-            _moleFood.NetworkObject.Despawn();
-        else
-            Object.Destroy(_moleFood.gameObject);
-        _moleFood = null;
+        // 前内鬼可能还叼着上次领的奶酪。下一份只替换已放下或吃完的练习物，换课才收齐。
+        for (int i = MoleMeals.Count - 1; i >= 0; i--)
+        {
+            var item = MoleMeals[i];
+            if (keepHeld && item && item.IsSpawned && item.HeldBy)
+                continue;
+            MoleMeals.RemoveAt(i);
+            if (item && item.IsSpawned)
+                item.NetworkObject.Despawn();
+            else if (item)
+                Object.Destroy(item.gameObject);
+        }
     }
 
     private static void ServeMoleCheese()
     {
         if (Mole.HeldObject || Mole.IsStunnedOrDead() || Mole.IsHeldByChef || Mole.EnteredObject)
             return;
-        ClearMoleFood();
+        ClearMoleFood(keepHeld: true);
         var prefab = PrefabManager.instance.CheeseTrianglePrefab;
         if (!prefab || !prefab.HoldableByRat || !prefab.GetComponent<RatEatable>())
         {
             Room.Toast(Room.Lessons["mole.no-cheese"]);
             return;
         }
-        _moleFood = Object.Instantiate(prefab, Mole.GetItemPosition(), Quaternion.identity);
-        _moleFood.NetworkObject.Spawn(destroyWithScene: true);
-        _moleFood.StartInteract(Mole);
-        if (_moleFood.HeldBy != Mole)
+        var meal = Object.Instantiate(prefab, Mole.GetItemPosition(), Quaternion.identity);
+        MoleMeals.Add(meal);
+        meal.NetworkObject.Spawn(destroyWithScene: true);
+        meal.StartInteract(Mole);
+        if (meal.HeldBy != Mole)
             Room.Toast(Room.Lessons["mole.retry-cheese"]);
     }
 
@@ -56,34 +62,28 @@ internal static partial class Exercises
             Room.Toast(Room.Lessons["mole.free-hands"]);
             return;
         }
-        if (!MoleDown && (Mole.HeldObject || !RatStatus.CanLocate(Mole)))
-        {
-            Room.Toast(Room.Lessons["mole.ready"]);
-            return;
-        }
-
-        // 先找好乘客和另一只笼外活鼠，避免练习陷入死局。
+        // 活着的前内鬼能充当放手后的对手。Y 只帮厨师抱鼠，Shift 再按当时的状态裁决。
         RatController next = null;
+        int available = 0;
         foreach (var rat in Mice)
         {
-            if (rat == Mole || !RatStatus.CanLocate(rat) || rat.ControllingClientIdVar.Value != VesselSeat ||
+            if (!RatStatus.CanLocate(rat) || rat.ControllingClientIdVar.Value != VesselSeat ||
                 Round.ControlledPlayer(Plugin.Seat(rat)) != rat)
                 continue;
-            if (!next)
-            {
+            available++;
+            if (rat != Mole && !next)
                 next = rat;
-                continue;
-            }
-            // 只让无人控制的旧身体死亡。换队和报点冷却由按下 Shift 时的正式逻辑裁定。
-            if (!MoleDown)
-                Mole.KillMeServerRpc();
-            if (MoleDown && Shepherd.CanRecruit)
-                Hold(next);
-            if (Chef.HeldRat != next)
-                Room.Toast(Room.Lessons["mole.retry"]);
+            if (next && available >= 2)
+                break;
+        }
+        if (!next || available < 2)
+        {
+            Room.Toast(Room.Lessons["mole.more"]);
             return;
         }
-        Room.Toast(Room.Lessons["mole.more"]);
+        Hold(next);
+        if (Chef.HeldRat != next)
+            Room.Toast(Room.Lessons["mole.retry"]);
     }
 }
 
@@ -96,7 +96,9 @@ internal static partial class RoomChecks
             Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
-        float expected = meal ? meal.FoodAmount * 10f : 0;
+        float expected = meal ? meal.FoodAmount * 100f / Shepherd.MealReduction : 0;
+        float initial = mole.HungerAmountVar.Value;
+        float fed = meal ? Mathf.Min(1f, initial + meal.FoodAmount) : initial;
         bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole) &&
             mole.IsControlled && expected > 0 && Jobs.State(mole).Wait > expected + meal.InteractionTime + 1;
         Check("Y serves a timed meal with room for the full portion discount", ready);
@@ -111,7 +113,8 @@ internal static partial class RoomChecks
         bool started = meal.FillAmountVar.Value is > 0 and < 1;
         meal.StopInteract(mole);
         yield return Delay(.15f);
-        Check("cancelling a bite leaves the report deadline unchanged", started && !meal.IsTimingVar.Value &&
+        Check("cancelling a bite leaves hunger and the report deadline unchanged", started && !meal.IsTimingVar.Value &&
+            mole.HungerAmountVar.Value == initial &&
             System.Math.Abs(before - ReadyAt()) < .01);
         meal.StartInteract(mole);
         float limit = Time.time + meal.InteractionTime + 1;
@@ -121,8 +124,8 @@ internal static partial class RoomChecks
         var state = Jobs.State(mole);
         double saved = before - ReadyAt();
         Room.Trace($"Mole meal saved={saved:F3} expected={expected:F3} wait={state.Wait:F2}");
-        Check("full hunger still counts one second per ten percent on the mole's report only", (!meal || !meal.IsSpawned) &&
-            !mole.HeldObject && mole.HungerAmountVar.Value == 1 && System.Math.Abs(saved - expected) < .01 &&
+        Check($"meal at {initial:F3} fills to {fed:F3} and reduces only the report deadline", (!meal || !meal.IsSpawned) &&
+            !mole.HeldObject && Mathf.Abs(mole.HungerAmountVar.Value - fed) < .001f && System.Math.Abs(saved - expected) < .01 &&
             state.Energy == 0 && Jobs.State(Exercises.Chef).Wait == 0 && LocalView.TryGetState(mole, out var shown) &&
             Mathf.Abs(shown.Wait - state.Wait) < .5f);
     }

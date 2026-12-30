@@ -59,9 +59,11 @@ foreach ($role in 'host','one') {
     if ($mapsOnly) {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
-        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v45"
-        $null = Read-ComboLine $role 0 'OK eleven mouse jobs and eight chef styles enabled by default, Packer and Doorman off'
-        $null = Read-ComboLine $role 0 'OK 405-byte Advanced state, 72 settings and current action numbers'
+        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v46"
+        $null = Read-ComboLine $role 0 'OK fresh room allows moving an empty cage'
+        $null = Read-ComboLine $role 0 'OK 39-byte tarot result'
+        $null = Read-ComboLine $role 0 'OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8'
+        $null = Read-ComboLine $role 0 'OK 383-byte Advanced state, 67 settings and current action numbers'
     }
     $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"
     $count = @($records[$role] -cmatch ' r=\d+ OK ').Count

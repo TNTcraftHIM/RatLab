@@ -51,15 +51,33 @@ class RoleCardTests(unittest.TestCase):
 
                     self.assertEqual(keys("action"), action)
                     action_text = "".join(card.find(f"p[@class='action']/span[@class='{lang}']").itertext())
-                    self.assertEqual(("Off by default" if en else "默认关闭") in action_text,
-                                     role in {"job.packer", "style.doorman"})
+                    self.assertNotIn("Off by default" if en else "默认关闭", action_text)
                     if role.startswith("job."):
                         headings = [s.text for s in card.findall(f"dl/dt/span[@class='{lang}']")]
                         self.assertEqual(headings, ["Caged", "Held"] if en else ["进笼后", "被抱时"])
+                        caged = card.find(f"dl/dd/span[@class='{lang}']").text
+                        if role == "job.tarot":
+                            self.assertIn("still draw" if en else "仍可抽牌", caged)
+                            tip = card.find(f"p[@class='tip']/span[@class='{lang}']").text
+                            self.assertIn("the Mole and ghosts" if en else "内鬼和幽灵", tip)
+                            self.assertIn("chef" if en else "厨师", tip)
+                            self.assertIn("Tower" if en else "高塔仍会报警", tip)
+                        if role == "job.wildcard":
+                            self.assertIn(names["job.tarot"][int(en)], caged)
+                        if role == "job.mole":
+                            tip = card.find(f"p[@class='tip']/span[@class='{lang}']").text
+                            self.assertIn("Death clears the cooldown" if en else "死亡会清空报点冷却", tip)
+                            self.assertIn("Cards, swaps and stand-ins" if en else "塔罗、换位和替身", tip)
+                    if role == "style.shepherd":
+                        notice = "".join(s.text or "" for s in card.findall(f"dl/dd/span[@class='{lang}']"))
+                        self.assertIn("inherits the ping cooldown" if en else "报点冷却由新人继承", notice)
                     if role == "style.gunslinger":
                         self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
                     if role == "style.hunter":
                         self.assertEqual(keys("tip"), [use])
+                    if role == "style.exile":
+                        notice = card.find(f"dl/dd/span[@class='{lang}']").text
+                        self.assertIn("return notice" if en else "回场提示", notice)
 
     def test_new_defaults_and_input_labels_reach_the_cards(self):
         read = Path.read_text
@@ -68,11 +86,6 @@ class RoleCardTests(unittest.TestCase):
             data = read(path, **kwargs)
             if path == role_cards.ADVANCED / "Rules/Tuning.cs":
                 data = re.sub(r"HuntIntervalTenths = \d+", "HuntIntervalTenths = 23", data)
-                data = re.sub(r"PackSeconds = \d+", "PackSeconds = 9", data)
-                data = re.sub(r"PackCooldown = \d+", "PackCooldown = 41", data)
-                data = re.sub(r"CurtainWindow = \d+", "CurtainWindow = 13", data)
-                data = re.sub(r"CurtainSeconds = \d+", "CurtainSeconds = 4", data)
-                data = re.sub(r"CurtainCooldown = \d+", "CurtainCooldown = 47", data)
                 data = re.sub(r"TarotCooldown = \d+", "TarotCooldown = 43", data)
                 data = re.sub(r"GambleRange = \d+", "GambleRange = 7", data)
                 data = re.sub(r"GambleSeconds = \d+", "GambleSeconds = 9", data)
@@ -88,10 +101,6 @@ class RoleCardTests(unittest.TestCase):
         self.assertIn("in 2.3s and in 4.6s", page)
         for phrase in ("随机拉一只 7 米内的鼠", "random rat within 7 m", "9 秒内三选一", "in 9s",
                        "冷却 43 秒", "Cooldown lasts 43s", "冷却 49 秒", "Cooldown lasts 49s"):
-            self.assertIn(phrase, page)
-        for phrase in ("9 秒内，所有鼠叼的这些物品", "For 9s, the chef sees identical parcels", "冷却 41 秒", "Cooldown lasts 41s",
-                       "13 秒内首人通过后，门口空着才封门 4 秒", "First crossing within 13s seals a clear doorway for 4s",
-                       "挂上即冷却 47 秒", "Hanging starts a 47s cooldown"):
             self.assertIn(phrase, page)
         self.assertIn('<span class="key">G</span>', page)
         self.assertNotIn('<span class="key">F</span>', page)

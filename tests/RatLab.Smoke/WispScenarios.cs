@@ -127,6 +127,10 @@ internal static partial class Scenarios
         Recruit(Runner);
         Require(Last(Chef).WispActorPlusOne == 0 && Last(Runner).WispActorPlusOne == 0 &&
             Last(Fighter).WispActorPlusOne == 0 && !UiProbe.WispRat, "recruitment withdraws the Wisp in all views");
+        Recruit(Fighter);
+        Require(Last(Runner).Job == Job.Wisp && Last(Fighter).Job == Job.Mole && UiProbe.WispRat == Runner &&
+            Game.AllPlayerControllers.All(actor => Last(actor).WispActorPlusOne == Runner.NetworkObjectId + 1),
+            "a live handoff restores the original Wisp identity on both teams");
         CheckGuestWisp();
         CheckWispObservers();
         CheckWispRotation();
@@ -319,13 +323,14 @@ internal static partial class Scenarios
         Runner.SyncedVelocity.Value = new Vector3(.75f);
         int before = Bus.Sent.Count;
         Request(Chef.OwnerClientId, 0);
-        Tick((float)Last(Chef).CueUntil + .125f);
+        float scan = (float)Last(Chef).CueUntil;
+        Tick(scan + .125f);
         var echo = Effects(before, EffectKind.Echo).Single();
-        Require(Last(Chef).HiddenUntil == 0 && Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Listening &&
+        Require(Last(Chef).HiddenUntil == 0 && Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Heard &&
             Last(Runner).Cue == Cue.Detected && echo.Id == Chef.OwnerClientId && echo.Cast.Actor == Runner.NetworkObjectId &&
             echo.Cast.Start == Time.time + 1.5, "listening breaks breath and detects a moving Wisp with body ID zero");
         Runner.SyncedVelocity.Value = Vector3.zero;
-        Tick((float)Last(Chef).CueUntil + .125f);
+        Tick(scan + Last(Chef).Tuning.ListenScanTenths / 10f + .125f);
         var heard = Snapshot(Chef);
         Require(Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Heard && NoMark(Last(Chef)) &&
             Last(Runner).Cue == Cue.Detected && Effects(before, EffectKind.Echo).Length == 1,

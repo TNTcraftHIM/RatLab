@@ -169,9 +169,9 @@ internal sealed class FieldEffects : MonoBehaviour
             PoisonAlarm.Show(cast);
             return;
         }
-        if (cast.Kind == EffectKind.ExileFailed)
+        if (cast.Kind is EffectKind.ExileFailed or EffectKind.ExileReturned)
         {
-            NativeHud.ExileFailed(cast);
+            NativeHud.ExileReturned(cast);
             return;
         }
         if (cast.Kind == EffectKind.NoCageSite)

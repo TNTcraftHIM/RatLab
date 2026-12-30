@@ -29,8 +29,7 @@ internal static class CageHunger
     }
 
     private static bool Eligible(RatController rat) =>
-        RatStatus.CurrentBody(rat, includeProjection: true) && rat.RatStateVar.Value != RatController.RatState.Dead &&
-        !Shepherd.IsMole(Plugin.Seat(rat));
+        RatStatus.CurrentBody(rat, includeProjection: true) && rat.RatStateVar.Value != RatController.RatState.Dead;
 
     internal static byte Multiplier(ulong id) =>
         Stays.TryGetValue(id, out var stay) && stay.ArriveBy == 0 && Eligible(stay.Body) && stay.Body.IsInCage()
@@ -87,7 +86,7 @@ internal static class CageHunger
         if (!_enabled || Stays.Count == 0 || !Stays.TryGetValue(Plugin.Seat(rat), out var stay) || stay.Body != rat)
             return amount;
 
-        if (!Plugin.Active || !rat.IsSpawned || Shepherd.IsMole(Plugin.Seat(rat)) ||
+        if (!Plugin.Active || !rat.IsSpawned ||
             (rat.ControllingClientIdVar.Value != rat.OwnerClientId && rat != Projection.Body) ||
             !rat.NetworkManager.ConnectedClients.ContainsKey(rat.OwnerClientId) ||
             (stay.ArriveBy != 0 && (rat.IsHeldByChef || rat.NetworkManager.ServerTime.Time > stay.ArriveBy)))

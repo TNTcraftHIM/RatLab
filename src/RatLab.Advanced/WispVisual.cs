@@ -13,6 +13,7 @@ internal static class WispVisual
     private static Renderer[] _hat;
     private static Material _skin;
     private static bool _faded;
+    private static float _lastOpacity = float.NaN;
 
     internal static void Apply(in Frame state)
     {
@@ -58,7 +59,9 @@ internal static class WispVisual
                 foreach (var mesh in hat)
                     if (mesh is MeshRenderer)
                         Add(mesh, chef.FlashlightLightOff);
+            _lastOpacity = float.NaN;
         }
+        bool writeOpacity = opacity != _lastOpacity;
         if (opacity > 0f)
             RestoreRendering();
         foreach (var part in Parts)
@@ -71,20 +74,22 @@ internal static class WispVisual
                 part.Mesh.forceRenderingOff = true;
                 Hidden.Add(part.Mesh);
             }
-            foreach (var material in part.Fade)
-            {
-                if (!material)
-                    continue;
-                var color = material.GetColor(FadedLit.Tint);
-                color.a = opacity;
-                material.SetColor(FadedLit.Tint, color);
-            }
+            if (writeOpacity)
+                foreach (var material in part.Fade)
+                {
+                    if (!material)
+                        continue;
+                    var color = material.GetColor(FadedLit.Tint);
+                    color.a = opacity;
+                    material.SetColor(FadedLit.Tint, color);
+                }
             if (!_faded || part.Mesh.sharedMaterial != part.Fade[0])
             {
                 part.Mesh.shadowCastingMode = ShadowCastingMode.Off;
                 part.Mesh.sharedMaterials = part.Fade;
             }
         }
+        _lastOpacity = opacity;
         _faded = true;
     }
 
@@ -146,6 +151,7 @@ internal static class WispVisual
                 part.Mesh.shadowCastingMode = part.Shadow;
             }
         _faded = false;
+        _lastOpacity = float.NaN;
     }
 
     internal static void Reset()
@@ -163,6 +169,7 @@ internal static class WispVisual
         if (ReferenceEquals(_rat, null))
             return;
         Restore();
+        _lastOpacity = float.NaN;
         foreach (var part in Parts)
             foreach (var material in part.Fade)
                 if (material)

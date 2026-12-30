@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RatLab.API;
 using UnityEngine;
 
@@ -6,6 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主决定追猎时段和实时关押数。脚印和循迹方向只在这位厨师的本机计算。</summary>
 internal static class Hunt
 {
+    private static readonly List<RatController> Drain = new();
     private static ChefController _chef;
     public static double Until { get; private set; }
     public static byte Tier { get; private set; }
@@ -31,14 +33,25 @@ internal static class Hunt
         return true;
     }
 
-    private static byte Count(GameManager game)
+    private static byte Count(GameManager game, List<RatController> drain = null)
     {
         byte count = 0;
         if (game.RatCage)
             foreach (var rat in game.RatControllers)
-                if (RatStatus.CurrentBody(rat, true) && rat.RatStateVar.Value != RatController.RatState.Dead &&
-                    !Shepherd.IsMole(Plugin.Seat(rat)) && rat.IsInCage() && ++count == HuntRules.MaxRats)
-                    break;
+            {
+                if (!RatStatus.CurrentBody(rat, true) || rat.RatStateVar.Value == RatController.RatState.Dead ||
+                    Shepherd.IsMole(Plugin.Seat(rat)))
+                    continue;
+                if (rat.IsInCage())
+                {
+                    if (count < HuntRules.MaxRats)
+                        count++;
+                    if (count == HuntRules.MaxRats && drain == null)
+                        break;
+                }
+                else if (drain != null && rat.HungerAmountVar.Value > 0)
+                    drain.Add(rat);
+            }
         return count;
     }
 
@@ -54,15 +67,19 @@ internal static class Hunt
         }
         var game = GameManager.instance;
         byte last = Tier;
-        Tier = Count(game);
-        if (Tier > 0 && !game.InTestModeVar.Value && game.HungerTimeVar.Value > 0)
+        bool drain = game.RatCage && !game.InTestModeVar.Value && game.HungerTimeVar.Value > 0;
+        Drain.Clear();
+        Tier = Count(game, drain ? Drain : null);
+        if (Tier > 0 && Drain.Count > 0)
         {
             float spent = Time.deltaTime / game.HungerTimeVar.Value;
-            foreach (var rat in game.RatControllers)
-                if (RatStatus.CurrentBody(rat, true) && !rat.IsInCage() && !Shepherd.IsMole(Plugin.Seat(rat)) &&
-                    rat.RatStateVar.Value != RatController.RatState.Dead && rat.HungerAmountVar.Value > 0)
-                    rat.HungerAmountVar.Value = HuntRules.Spend(rat.HungerAmountVar.Value, spent, Tier);
+            for (int i = 0; i < Drain.Count; i++)
+            {
+                var rat = Drain[i];
+                rat.HungerAmountVar.Value = HuntRules.Spend(rat.HungerAmountVar.Value, spent, Tier);
+            }
         }
+        Drain.Clear();
         return last != Tier;
     }
 
@@ -211,6 +228,7 @@ internal static class Hunt
         Tier = 0;
         Until = 0;
         _used = default;
+        Drain.Clear();
         ClearView();
     }
 }

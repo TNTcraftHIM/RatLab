@@ -74,18 +74,13 @@ internal partial struct Frame
     public double GunRecallUntil;
     // 仅表示本人当前笼内的自然饥饿倍率。0 沿用原版，离体时仍以原身为准。
     public byte CageMultiplier;
-    // 打包与门帘的服务器截止时间全员共享。0 表示未生效，只有厨师端替换包裹外观。
-    public double PackUntil;
-    public double CurtainUntil;
-    // 0 无门帘，1、2 表示两处门口的挂帘，3、4 表示对应门口的落帘。
-    public byte CurtainDoor;
 }
 
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed, NoCageSite
+    Patrol, ExileFailed, NoCageSite, ExileReturned
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
@@ -93,7 +88,8 @@ internal enum EffectKind
 // ShepherdJump 的 Yaw 是落地朝向。-1 表示暂无可用落点，XYZ 此时必须全为零。
 // MoleMark 仅发给报点者，Start 是结果截止时间。Yaw=0 是目标及其快照，Yaw=1 是本人未命中。
 // PoisonAlarm 仅发给厨师，Actor 是厨师身体，Start 和坐标记录拿取毒饵的时刻与位置。
-// ExileFailed 只发给放逐者。Actor 是原厨师身体，Start 为失败结算时刻，坐标始终指向原回场点。
+// 放逐结果只发给原厨师。Actor 是原厨师身体，Start 为结算时刻。
+// ExileFailed 带原回场点，ExileReturned 表示通关，XYZ 和 Yaw 全为零。
 // NoCageSite 只发给搬笼的厨师。Actor 是厨师身体，Start 为房主判定无空位的时刻，不含位置。
 // Patrol 的 Actor 和 Start 沿用放置事件，只同步机器厨师的位置和朝向。RecallStart 带停步姿态和读条截止时间。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]

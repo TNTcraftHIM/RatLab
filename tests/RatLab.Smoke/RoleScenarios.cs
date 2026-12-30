@@ -962,13 +962,12 @@ internal static partial class Scenarios
             defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman or Job.Tarot),
             "seven rats default to one skill per group and four ordinary teammates");
         EnterLobby(210.5f);
-        Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 12 &&
-            JobDraw.Roles.All(job => JobSwitch(job).Value == (job != Job.Packer)),
-            "Packer is the only rat role left off by default");
-        Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer, Job.Packer }.All(job => JobDraw.Duty(job) == "duty.vanguard") &&
+        Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 11 &&
+            JobDraw.Roles.All(job => JobSwitch(job).Value), "all eleven rat roles are enabled by default");
+        Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer }.All(job => JobDraw.Duty(job) == "duty.vanguard") &&
             new[] { Job.Scout, Job.Glider, Job.Wildcard, Job.Wisp }.All(job => JobDraw.Duty(job) == "duty.ranger") &&
             new[] { Job.Magician, Job.Medium, Job.Shaman, Job.Tarot }.All(job => JobDraw.Duty(job) == "duty.support"),
-            "the roster has four vanguards, four rangers and four supports");
+            "the roster has three vanguards, four rangers and four supports");
         JobSwitch(Job.Tarot).Value = false;
         JobSwitch(Job.Wisp).Value = JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Puppeteer).Value = false;
         ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
@@ -1047,6 +1046,7 @@ internal static partial class Scenarios
         Draw("全员职业");
         Require(UiProbe.Steps["技能鼠上限"] == 0, "leaving fill restores the previous cap");
         Draw("全员职业");
+        BackToPage("职业与任务");
         OpenPage("老鼠职业");
         Draw("欺诈师");
         Draw("侦察员");
@@ -1062,8 +1062,9 @@ internal static partial class Scenarios
         Net.Disconnect(31);
         Draw("侦察员");
         Draw("百变鼠");
-        BackToPage("职业对抗");
-        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "a departure restores the previous preview on the parent page");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "a departure restores the previous preview on the versus page");
         BackToPage("职业与任务");
         BackToRules();
         StartRound(473.8f);
@@ -1077,17 +1078,18 @@ internal static partial class Scenarios
     private static void CheckFilteredRoles()
     {
         EnterLobby(472);
-        OpenRolesPage();
+        OpenPage("职业与任务");
         OpenPage("老鼠职业");
         string[] names = { "格斗家", "欺诈师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠" };
-        Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影鼠"] && !UiProbe.Toggles["打包鼠"] && !UiProbe.Toggles["塔罗师"] &&
+        Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影鼠"] && !UiProbe.Toggles["塔罗师"] &&
             names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
-            "excluding Wildcard, Wisp, Packer and Tarot leaves eight fixed jobs available");
-        BackToPage("职业对抗");
+            "excluding Wildcard, Wisp and Tarot leaves eight fixed jobs available");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
         Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && Draw("技能鼠上限+") &&
-            Draw("技能鼠上限+") && Draw("技能鼠上限+") && !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 12,
-            "the skill limit stops at twelve");
-        for (int i = 0; i < 12; i++)
+            Draw("技能鼠上限+") && !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 11,
+            "the skill limit stops at eleven");
+        for (int i = 0; i < 11; i++)
             Draw("技能鼠上限-");
         Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
         BackToPage("职业与任务");
@@ -1108,26 +1110,26 @@ internal static partial class Scenarios
             !JobSwitch(Job.Scout).Value && !JobSwitch(Job.Trickster).Value && !JobSwitch(Job.Glider).Value &&
             MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["鼠夹与受伤"],
             "role reset restores fill, cap and traps without touching either master, jobs or utilities");
+        BackToPage("职业与任务");
         OpenPage("老鼠职业");
         Require(Draw("幽影鼠") && JobSwitch(Job.Wisp).Value && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value,
             "the host can enable and exclude Wisp independently");
         Draw("恢复本页默认");
         Draw();
-        Require(UiProbe.Toggles.Count == 12 && names.All(name => UiProbe.Toggles[name]) && UiProbe.Toggles["塔罗师"] &&
-            UiProbe.Toggles["幽影鼠"] && JobSwitch(Job.Wisp).Value && !UiProbe.Toggles["打包鼠"] && !JobSwitch(Job.Packer).Value &&
+        Require(UiProbe.Toggles.Count == 11 && names.All(name => UiProbe.Toggles[name]) && UiProbe.Toggles["塔罗师"] &&
+            UiProbe.Toggles["幽影鼠"] && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
             !MatchOption("FillRoles").Value && MatchOption("Enabled").Value,
-            "the rat list restores eleven jobs without enabling Packer or changing the module switches");
-        Require(Draw("打包鼠") && JobSwitch(Job.Packer).Value && UiProbe.Toggles.Values.All(on => on) &&
-            Draw("打包鼠") && !JobSwitch(Job.Packer).Value, "the host can explicitly enable all twelve roles");
+            "the rat list restores eleven jobs without changing the module switches");
         Draw("塔罗师");
         Draw("幽影鼠");
         foreach (string name in names.Where(name => name != "萨满"))
             Draw(name);
-        BackToPage("职业对抗");
+        BackToPage("职业与任务");
         OpenPage("厨师流派");
         foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
             Draw(name);
-        BackToPage("职业对抗");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
         OpenPage("厨师通用");
         foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
             Draw(name);
@@ -1182,15 +1184,16 @@ internal static partial class Scenarios
         CheckClientFrames(ordinary);
 
         EnterLobby(476);
-        OpenRolesPage();
+        OpenPage("职业与任务");
         OpenPage("老鼠职业");
         Draw("恢复本页默认");
-        BackToPage("职业对抗");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
         Require(UiProbe.Steps["技能鼠上限"] == 3, "the reset role list keeps three slots");
+        BackToPage("职业与任务");
         OpenPage("厨师流派");
         Require(UiProbe.Toggles.Values.All(on => !on), "restoring rat jobs does not change chef options");
         Draw("隐行者");
-        BackToPage("职业对抗");
         BackToPage("职业与任务");
         BackToRules();
         StartRound(477);
@@ -1205,6 +1208,7 @@ internal static partial class Scenarios
         OpenRolesPage();
         for (int i = 3; i < 9; i++)
             Draw("技能鼠上限+");
+        BackToPage("职业与任务");
         OpenPage("厨师流派");
         Require(UiProbe.Steps.Count == 0 && !UiProbe.Toggles["守望者"] && !UiProbe.Toggles["追猎者"],
             "the chef list leaves numeric controls to their disabled style pages");
@@ -1218,14 +1222,12 @@ internal static partial class Scenarios
         BackToPage("厨师流派");
         Draw("恢复本页默认");
         Draw();
-        Require(UiProbe.Toggles.Count == 9 && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && !UiProbe.Toggles["门童"] &&
+        Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
             UiProbe.Toggles["赌徒"] &&
             UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
             HostTimer("WatchTenths").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
             "the chef list reset restores eight styles without editing detail values");
-        Require(Draw("门童") && StyleOption(ChefStyle.Doorman).Value && UiProbe.Toggles.Values.All(on => on) &&
-            Draw("门童") && !StyleOption(ChefStyle.Doorman).Value, "the host can explicitly enable all nine styles");
         OpenFeature("守望者");
         Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
             "resetting Warden preserves Hunter");
@@ -1233,10 +1235,11 @@ internal static partial class Scenarios
         OpenFeature("追猎者");
         Require(Draw("恢复本页默认") && UiProbe.Steps["追猎时长（秒）"] == 20, "reset Hunter independently");
         BackToPage("厨师流派");
-        BackToPage("职业对抗");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
         OpenPage("厨师通用");
         Require(UiProbe.Toggles.Values.All(on => !on) && Draw("恢复本页默认") &&
-            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
+            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
             "the utility page owns its own reset");
         BackToPage("职业对抗");
         Require(UiProbe.Steps["技能鼠上限"] == 9 && !MatchOption("ExpandedGoals").Value,
@@ -1244,8 +1247,8 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         BackToRules();
         StartRound(479);
-        Require(Last(4).BreathWait == 0 && Last(4).MoveWait < 0,
-            "resetting the chef page restores the original utilities");
+        Require(Last(4).BreathWait == 0 && Last(4).MoveWait == 0,
+            "resetting the utility page readies both breath and cage movement for the next chef");
     }
 
     private static void CheckClientFrames(RatController ordinary)
@@ -1273,12 +1276,13 @@ internal static partial class Scenarios
             messages.Inject(0, chef, "ratlab.advanced.v27");
             messages.Inject(0, chef, "ratlab.advanced.v39");
             messages.Inject(0, chef, "ratlab.advanced.v42");
+            messages.Inject(0, chef, "ratlab.advanced.v44");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");
             foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 210, 211,
                 217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 300, 301, 344, 345, 346, 368, 369, 370, 377, 378, 379, 380,
-                400, 401, 402, FrameBytes - 1, FrameBytes + 1 })
+                400, 401, 402, 404, 405, 406, FrameBytes - 1, FrameBytes + 1 })
             {
                 var legacy = new byte[length];
                 Array.Copy(chef, legacy, Math.Min(length, chef.Length));
@@ -1303,15 +1307,13 @@ internal static partial class Scenarios
             foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
                 Reject(36, BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.Gambler + 1), "unknown chef styles cannot open a guest session");
-            Reject(264, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
-            Reject(265, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
-            Reject(330, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
-            Reject(331, BitConverter.GetBytes(1u), "a cleared exile cannot retain a random seed");
-            Reject(375, BitConverter.GetBytes(501d), "a chef without the Gunslinger style cannot receive a gun recall deadline");
+            Reject(259, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
+            Reject(260, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
+            Reject(325, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
+            Reject(326, BitConverter.GetBytes(1u), "a cleared exile cannot retain a random seed");
+            Reject(370, BitConverter.GetBytes(501d), "a chef without the Gunslinger style cannot receive a gun recall deadline");
             foreach (byte invalid in new byte[] { 1, 3, 5, 7, 8, 255 })
-                Reject(383, new[] { invalid }, "an unsupported cage multiplier cannot open a guest session");
-            Reject(392, BitConverter.GetBytes(501d).Concat(new byte[] { 1 }).ToArray(),
-                "a chef without the Doorman style cannot receive a raised curtain");
+                Reject(378, new[] { invalid }, "an unsupported cage multiplier cannot open a guest session");
             Reject(132, new byte[] { 4 }, "an unknown cloak phase cannot open the guest session");
             foreach (int offset in new[] { 175, 176 })
                 Reject(offset, new byte[] { 101 }, "the server cannot send a movement bonus above 100 percent");
@@ -1327,26 +1329,24 @@ internal static partial class Scenarios
             Reject(206, new byte[] { 9 }, "the chase speed cannot be below one");
             foreach (byte value in new byte[] { 0, 29, 181, 255 })
                 Reject(207, new[] { value }, "the gun recall cooldown is limited to 30 through 180 seconds");
-            foreach (var (offset, min, max) in new[] { (208, 1, 15), (209, 5, 120), (210, 2, 20), (211, 1, 5), (212, 5, 120),
-                (213, 10, 120), (214, 2, 12), (215, 2, 10), (216, 15, 120) })
+            foreach (var (offset, min, max) in new[] { (208, 10, 120), (209, 2, 12), (210, 2, 10), (211, 15, 120) })
                 foreach (int value in new[] { min - 1, max + 1 })
                     Reject(offset, new[] { (byte)value }, $"out-of-range role setting {value} at {offset}");
-            Reject(217, new byte[] { 36 }, "an invalid carry tier cannot start the guest session");
+            Reject(212, new byte[] { 36 }, "an invalid carry tier cannot start the guest session");
             var body = BitConverter.GetBytes(Runner.NetworkObjectId);
-            Reject(218, body.Concat(body).ToArray(), "a puppet cannot wear itself");
-            Reject(258, new byte[] { 32 }, "a room with one chef cannot hold more than 31 caged rats");
+            Reject(213, body.Concat(body).ToArray(), "a puppet cannot wear itself");
+            Reject(253, new byte[] { 32 }, "a room with one chef cannot hold more than 31 caged rats");
             foreach (float distance in new[] { -2, -.1f, 12.1f, float.NaN, float.PositiveInfinity })
-                Reject(259, BitConverter.GetBytes(distance), "trap distance must be the disabled sentinel or between zero and twelve");
+                Reject(254, BitConverter.GetBytes(distance), "trap distance must be the disabled sentinel or between zero and twelve");
             foreach (double time in new[] { -1d, double.NaN, double.PositiveInfinity })
             {
                 Reject(60, BitConverter.GetBytes(time), "invalid listen deadlines cannot start a guest session");
                 Reject(76, BitConverter.GetBytes(time), "invalid breath deadlines cannot start a guest session");
                 Reject(137, BitConverter.GetBytes(time), "invalid rotation deadlines cannot start the guest session");
                 Reject(124, BitConverter.GetBytes(time), "invalid cloak deadlines cannot start the guest session");
-                Reject(234, BitConverter.GetBytes(time), "invalid goal deadlines cannot start the guest session");
-                Reject(250, BitConverter.GetBytes(time), "invalid hunt deadlines cannot start the guest session");
-                Reject(375, BitConverter.GetBytes(time), "invalid gun recall deadlines cannot start the guest session");
-                Reject(384, BitConverter.GetBytes(time), "invalid package deadlines cannot start the guest session");
+                Reject(229, BitConverter.GetBytes(time), "invalid goal deadlines cannot start the guest session");
+                Reject(245, BitConverter.GetBytes(time), "invalid hunt deadlines cannot start the guest session");
+                Reject(370, BitConverter.GetBytes(time), "invalid gun recall deadlines cannot start the guest session");
             }
         });
         AsGuest(ordinary, messages =>
@@ -1590,12 +1590,12 @@ internal static partial class Scenarios
         var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
         var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        Require(JobDraw.Styles.All(style => StyleOption(style).Value == (style != ChefStyle.Doorman)) &&
-            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 11,
-            "the chef section binds nine styles and two utilities with only Doorman disabled");
+        Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
+            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 10,
+            "the chef section binds eight enabled styles and two utilities");
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = false;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
-        JobSwitch(Job.Wisp).Value = JobSwitch(Job.Packer).Value = false;
+        JobSwitch(Job.Wisp).Value = false;
         shepherd.Value = hunter.Value = false;
         if (_config == null)
         {
@@ -1651,7 +1651,6 @@ internal static partial class Scenarios
             Last(Chef).WispActorPlusOne == wisp.Actor + 1 && frames.All(frame => frame.WispActorPlusOne == wisp.Actor + 1),
             "the tenth slot admits one fixed Wisp while the wildcard borrows a repeatable skill");
         slots.Value = 9;
-        JobSwitch(Job.Packer).Value = true;
         JobSwitch(Job.Wisp).Value = false;
         JobSwitch(Job.Wildcard).Value = false;
         SeatPlayers(1, 0);
@@ -1664,7 +1663,7 @@ internal static partial class Scenarios
         foreach (var job in RatJobs)
             JobSwitch(job).Value = job is Job.Magician or Job.Puppeteer;
         StartRound(486.5f);
-        Require(Last(1).Job == Job.None, "a lone rat cannot draw Packer, Magician or Puppeteer");
+        Require(Last(1).Job == Job.None, "a lone rat cannot draw Magician or Puppeteer");
         EnterLobby(486.625f);
         JobSwitch(Job.Wildcard).Value = true;
         StartRound(486.75f);
@@ -1675,7 +1674,6 @@ internal static partial class Scenarios
         shepherd.Value = hunter.Value = true;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = true;
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = true;
-        JobSwitch(Job.Packer).Value = false;
         JobSwitch(Job.Wisp).Value = true;
         UnityEngine.Random.PickLast = false;
     }
@@ -1737,16 +1735,14 @@ internal static partial class Scenarios
         Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 10,
             "the scarecrow keeps its standard return windup and a fighter escapes after ten presses");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
-        Require(fields.Length == 72 && defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
+        Require(fields.Length == 67 && defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
             defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 5 && defaults.GambleCooldown == 30 &&
-            defaults.PackSeconds == 6 && defaults.PackCooldown == 30 && defaults.CurtainWindow == 8 &&
-            defaults.CurtainSeconds == 2 && defaults.CurtainCooldown == 30 &&
             defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
-            "all 72 settings bind independently to defaults without obsolete keys");
+            "all 67 settings bind independently to defaults without obsolete keys");
 
         SeatPlayers(7, 0);
         EnterLobby(487);

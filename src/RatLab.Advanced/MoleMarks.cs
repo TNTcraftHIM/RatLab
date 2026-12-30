@@ -37,9 +37,7 @@ internal static partial class NativeHud
             return;
         if (miss)
         {
-            _moleMiss = HudArt.Label(HudArt.Rect(screen.transform, "Mole miss", HudArt.Mid, 0, 64, 520, 36),
-                24, HudArt.Gold, TextAlignmentOptions.Center, true);
-            HudArt.Set(_moleMiss, Text["mole.empty"]);
+            _moleMiss = NewMoleMiss(screen);
             return;
         }
         foreach (var shown in MoleMarks)
@@ -71,21 +69,40 @@ internal static partial class NativeHud
     private static string MarkText(string name, int index) =>
         Text.Format("mole.mark", name ?? Text.Format("mole.unknown", index + 1));
 
-    // 切语言后沿用报点时的名字和位置，不再查询目标当前在哪。
-    private static void RefreshMoleMarks(TextMeshProUGUI source)
+    private static TextMeshProUGUI NewMoleMiss(GameScreen screen)
     {
+        var label = HudArt.Label(HudArt.Rect(screen.transform, "Mole miss", HudArt.Mid, 0, 64, 520, 36),
+            24, HudArt.Gold, TextAlignmentOptions.Center, true);
+        HudArt.Set(label, Text["mole.empty"]);
+        return label;
+    }
+
+    // TMP 的描边材质实例可能仍引用上一种语言的字形图集。切语言后重建文字，沿用报点时的名字和位置。
+    private static void RefreshMoleMarks()
+    {
+        if (!_screen)
+            return;
         if (_moleMiss)
         {
-            HudArt.ApplyFont(_moleMiss, source, true);
-            HudArt.Set(_moleMiss, Text["mole.empty"]);
+            HudArt.DestroyOwned(_moleMiss);
+            _moleMiss = NewMoleMiss(_screen);
         }
         for (int i = 0; i < MoleMarks.Count; i++)
         {
             var mark = MoleMarks[i];
             if (!mark.Label)
                 continue;
-            HudArt.ApplyFont(mark.Label, source, true);
-            HudArt.Set(mark.Label, MarkText(mark.Name, i));
+            bool visible = mark.Label.gameObject.activeSelf;
+            var position = mark.Label.rectTransform.anchoredPosition;
+            HudArt.DestroyOwned(mark.Label);
+            var label = HudArt.SingleLine(
+                HudArt.Rect(_screen.transform, "Goal", HudArt.Mid, position.x, position.y, MoleLabelWidth, 34),
+                22, 16, HudArt.Gold, TextAlignmentOptions.Center, true);
+            label.parseCtrlCharacters = false;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            HudArt.Set(label, MarkText(mark.Name, i));
+            HudArt.Visible(label, visible);
+            MoleMarks[i] = (mark.Actor, mark.Pin, label, mark.Name);
         }
     }
 

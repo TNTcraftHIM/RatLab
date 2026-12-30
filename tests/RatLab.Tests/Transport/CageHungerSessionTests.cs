@@ -7,27 +7,35 @@ namespace RatLab.Tests.Transport;
 
 public partial class SessionTests
 {
-    [Fact]
-    public void OnlyFourCageMultipliersAreAcceptedOnEitherEndpoint()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OrdinaryRatsAndMolesAcceptTheSameFourCageMultipliersAtEitherEndpoint(bool mole)
     {
         uint epoch = StartHostRound();
-        var rat = Match with { Actor = 0, Job = Job.None, Style = ChefStyle.None };
+        var rat = Match with
+        {
+            Actor = 0,
+            Job = mole ? Job.Mole : Job.None,
+            Style = ChefStyle.None,
+            MoleOwnerPlusOne = mole ? 8ul : 0ul
+        };
+        Frame Local(Frame state) => mole ? state with { MoleOwnerPlusOne = 1 } : state;
         Frame[] valid = [rat, rat with { CageMultiplier = 2 }, rat with { CageMultiplier = 4 }, rat with { CageMultiplier = 6 }];
         for (int value = 0; value <= byte.MaxValue; value++)
         {
             var state = rat with { CageMultiplier = (byte)value };
-            Session.Send(0, state);
+            Session.Send(0, Local(state));
             Session.Send(7, state);
         }
-        Assert.Equal(valid, LocalView.Received);
+        Assert.Equal(valid.Select(Local), LocalView.Received);
         Assert.Equal(valid.Length, Bus.Sent.Count);
         for (int i = 0; i < valid.Length; i++)
         {
             byte[] packet = Bus.Sent[i].Bytes;
             Assert.Equal(FrameBytes, packet.Length);
-            Assert.Equal(Bus.Sent[0].Bytes[..387], packet[..387]);
-            Assert.Equal(valid[i].CageMultiplier, packet[387]);
-            Assert.Equal(new byte[17], packet[388..]);
+            Assert.Equal(Bus.Sent[0].Bytes[..382], packet[..382]);
+            Assert.Equal(valid[i].CageMultiplier, packet[382]);
         }
 
         LocalView.Received.Clear();
@@ -39,7 +47,7 @@ public partial class SessionTests
             {
                 if (value is 2 or 4 or 6)
                     continue;
-                packet[387] = (byte)value;
+                packet[382] = (byte)value;
                 Bus.Inject(0, packet);
             }
         }
@@ -56,7 +64,7 @@ public partial class SessionTests
     [InlineData(2)]
     [InlineData(4)]
     [InlineData(6)]
-    public void TheMultiplierCannotBeSentToChefsMolesOrDeadGhostsOrEndTheRound(byte factor)
+    public void TheMultiplierStillRequiresALivingRatAndTheCorrectMoleSeat(byte factor)
     {
         uint epoch = StartHostRound();
         var chef = Match with { Job = Job.Chef, Style = ChefStyle.Hunter };
@@ -66,12 +74,14 @@ public partial class SessionTests
         [
             chef with { CageMultiplier = factor }, ghost with { CageMultiplier = factor },
             ghost with { CageMultiplier = factor, BoostUntil = 92, Energy = 8 },
-            mole with { CageMultiplier = factor }, new Frame { CageMultiplier = factor }
+            mole with { MoleOwnerPlusOne = 0, CageMultiplier = factor },
+            mole with { MoleOwnerPlusOne = 10, CageMultiplier = factor },
+            new Frame { CageMultiplier = factor }
         ];
         foreach (var frame in invalid)
         {
             Session.Send(7, frame);
-            Session.Send(0, frame.Job == Job.Mole ? frame with { MoleOwnerPlusOne = 1 } : frame);
+            Session.Send(0, frame);
         }
         Assert.Empty(Bus.Sent);
         Assert.Empty(LocalView.Received);
@@ -79,12 +89,13 @@ public partial class SessionTests
         foreach (var frame in invalid)
             Bus.Inject(0, Encode(epoch, frame));
         Assert.Equal(0u, Session.Epoch);
-        foreach (var state in new[] { chef, ghost, mole })
+        Frame[] valid = [chef, ghost, mole with { CageMultiplier = factor }, mole, ghost];
+        foreach (var state in valid)
             Bus.Inject(0, Encode(epoch, state));
         foreach (var frame in invalid)
             Bus.Inject(0, Encode(epoch, frame));
         Assert.Equal(epoch, Session.Epoch);
-        Assert.Equal(new[] { chef, ghost, mole }, LocalView.Received);
+        Assert.Equal(valid, LocalView.Received);
     }
 
     [Fact]

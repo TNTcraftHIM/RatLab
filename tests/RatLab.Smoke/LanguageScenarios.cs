@@ -69,8 +69,9 @@ internal static partial class Scenarios
                 hud.Format("duel.hit", 2).Contains("2 bullets"),
                 "English describes the two bindings, the remaining duel shots, the stun and the real reward");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
-                hud["shepherd.vacant"].Contains("before they revive") && hud["round.recruited"].Contains("Mole recruited"),
-                "English distinguishes a new ally, the replacement window and the former mole's return");
+                hud["shepherd.vacant"].Contains("recruit another") && hud["round.recruited"].Contains("Mole recruited") &&
+                hud["shepherd.down"].Contains("Ping cooldown reset") && hud["action.replace-mole"] == "Replace Mole",
+                "English distinguishes an active replacement from a death that refreshes the report");
             Require(hud.Format("hunt.warning-capped", 4, 6).Contains("4 caged (only 3 count)") &&
                 hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
                 "English distinguishes the cage count, the cap and sprint immunity");
@@ -83,8 +84,8 @@ internal static partial class Scenarios
             float scan = Tuning.Defaults.ListenScanTenths / 10f;
             float root = Tuning.Defaults.ListenRootTenths / 10f;
             Require(hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
-                hud.Format("listen.rat", scan).Contains("Stay still") && hud["listen.exposed"].Contains("after listening") &&
-                hud.Format("chef.listen", warning, scan).Contains("0.5s, then mark footsteps for 2.5s") &&
+                hud.Format("listen.rat", scan).Contains("Stay still") && hud.Format("listen.exposed", 8).Contains("again now") &&
+                hud.Format("listen.exposed", 8).Contains("8s") && hud.Format("chef.listen", warning, scan).Contains("0.5s, then listen for 2.5s") &&
                 hud.Format("listen.follow", root, 5).Contains("1.2s"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
@@ -115,12 +116,14 @@ internal static partial class Scenarios
                 intro.Format("job.scout", "F").Contains("最近的任务"),
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
             Require(hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
-                hud.Format("listen.rat", scan).Contains("别动") && hud["listen.exposed"].Contains("监听结束后") &&
+                hud.Format("listen.rat", scan).Contains("别动") && hud.Format("listen.exposed", 8).Contains("现在就能再敲") &&
+                hud.Format("listen.exposed", 8).Contains("8 秒") &&
                 hud.Format("chef.listen", warning, scan).Contains("预警 0.5 秒，再监听 2.5 秒") &&
                 hud.Format("listen.follow", root, 5).Contains("1.2 秒"),
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
-                hud["shepherd.vacant"].Contains("复活前") && hud["round.recruited"].Contains("策反成功"),
+                hud["shepherd.vacant"].Contains("可再策反") && hud["round.recruited"].Contains("策反成功") &&
+                hud["shepherd.down"].Contains("报点冷却已重置") && hud["action.replace-mole"] == "换内鬼",
                 "the same notices follow a language change without exposing the replacement's name");
             locale.CurrentLanguage = "English";
             var traps = new TextTable(_advanced.GetType(), "traps");
@@ -287,7 +290,8 @@ internal static partial class Scenarios
             hud["shepherd.ping"].Contains(chinese ? "空手" : "Free your hands") &&
             hud["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
             hud["shepherd.blocked"].Contains(chinese ? "重试" : "Try again") &&
-            intro["job.mole.tip"].Contains(chinese ? "叼的东西不掉" : "keep your item"),
+            intro["job.mole.tip"].Contains(chinese ? "照常会饿" : "still get hungry") &&
+            intro["job.mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
             "the chef can retry a blocked landing while the mole keeps the carried item");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
@@ -371,10 +375,11 @@ internal static partial class Scenarios
             UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
             UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
             !UiProbe.Toggles.ContainsKey("Mixed math puzzles"), "the role page retains its cap and trap settings");
+        BackToPage("Roles & Tasks");
         OpenPage("Rat Roles");
         Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
             UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Wisp"] &&
-            !UiProbe.Toggles["Packer"] && UiProbe.Toggles["Tarot Reader"] && UiProbe.Toggles.Count == 12 &&
+            UiProbe.Toggles["Tarot Reader"] && UiProbe.Toggles.Count == 11 &&
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
@@ -410,16 +415,18 @@ internal static partial class Scenarios
         BackToPage("老鼠职业");
         Require(!UiProbe.Toggles["傀儡师"] && !UiProbe.Toggles.ContainsKey("Puppeteer") &&
             Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "the translated list preserves the edited switch");
-        BackToPage("职业对抗");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
         Require(UiProbe.Steps["技能鼠上限"] == 3, "translated navigation preserves the cap");
+        BackToPage("职业与任务");
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 9 && UiProbe.Steps.Count == 0 &&
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 8 && UiProbe.Steps.Count == 0 &&
             UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
             UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] &&
-            UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"] && !UiProbe.Toggles["Doorman"] && UiProbe.Toggles["Gambler"],
-            "the English style list enables Gambler and keeps Doorman off");
+            UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"] && UiProbe.Toggles["Gambler"],
+            "the English style list enables all eight styles");
         OpenFeature("Exiler");
         Require(UiProbe.Notes.Contains(settings.Format("chef.exile", 30)) &&
             UiProbe.Notes.Contains(settings.Format("chef.exile-return", 20)) && UiProbe.Steps["Exile time limit (s)"] == 30 &&
@@ -498,7 +505,8 @@ internal static partial class Scenarios
         Require(UiProbe.Steps["循迹加速（%）"] == 26 && Draw("循迹加速（%）-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
             "changing language preserves the active trail speed setting");
         BackToPage("厨师流派");
-        BackToPage("职业对抗");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
         locale.CurrentLanguage = "English";
         Draw();
         OpenPage("Chef Utilities");
@@ -548,7 +556,6 @@ internal static partial class Scenarios
         Draw();
         BackToPage("Vanilla Task Enhancements");
         BackToPage("Roles & Tasks");
-        OpenFeature("Versus Roles");
         OpenPage("Rat Roles");
         OpenFeature("Brawler");
         Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Presses to escape"] == 10 &&
@@ -561,7 +568,6 @@ internal static partial class Scenarios
             Skill(nameof(Tuning.FighterTugs)).Value == 10,
             "changing language keeps the active two-press step and the selected threshold");
         BackToPage("老鼠职业");
-        BackToPage("职业对抗");
         BackToPage("职业与任务");
         CheckIndependentTaskPages(settings);
         BackToRules();

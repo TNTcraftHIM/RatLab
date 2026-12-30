@@ -80,7 +80,6 @@ goal.duel	10 秒内有 3 发，命中补 2 发实弹，落败掉枪并眩晕 3 �
 goal.dive	按住跳跃，低头加速，抬头升高。按 Y 回起点换手感	Hold Jump. Look down for speed, up to climb. Y retries in the other mode.
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
-goal.packer	叼起奶酪帮全队打包，按 T 看厨师眼中的包裹	Pick up cheese and pack for the team. Press T for the chef's view.
 goal.tarot	对准队友替它抽牌，移开准星给自己抽	Aim at an ally to draw for them. Look away to draw for yourself.
 goal.sprint	第一人称放出三对分身，冲刺加速 3 秒	Spawn three pairs in first person. Sprint boost lasts 3s.
 goal.mirror-swap	放出假鼠，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
@@ -97,9 +96,8 @@ goal.puppetprop	扮成食物或道具。厨师拿走它时，趁机加速逃跑	
 goal.listen	空手敲锅，监听 2.5 秒后再敲，定住听见的鼠 1.2 秒	Listen for 2.5s. Strike again to root heard rats for 1.2s.
 goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot chef to chase rats. Return empty-handed.
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
-goal.shepherd	策反后用内鬼报点，3 秒内让厨师传送过去	Ping as the mole. Teleport as the chef within 3s.
+goal.shepherd	策反老鼠，练习报点传送，再抱另一只鼠换内鬼	Recruit a Mole, teleport to a ping, then recruit a different rat.
 goal.hunter	空手追猎，靠近脚印按交互键找出留印的鼠	Hunt empty-handed. Press Use near a track to find the rat.
-goal.doorman	给厨房门挂帘，穿过去再回头试试能不能走回来	Hang a curtain on a kitchen door. Cross and try to come back.
 goal.gambler	三只碗猜一只，猜中就抓鼠。按 T 看鼠的视角	Pick one of three bowls to catch the rat. Press T for the rat's view.
 goal.cloak	从鼠的视角观察厨师隐身和显形	Play a rat and watch the chef vanish and reappear.
 goal.swap	和队友换位，试试被抓或入笼时发动	Swap places with an ally while held or caged.

@@ -20,9 +20,11 @@ function New-ComboLog([string]$role) {
     "$prefix r=0 OK silent, local transport, isolated profile"
     if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.$version"}
     if ($mode -cne 'maps-only') {
-        "$prefix r=0 advancedChannel=ratlab.advanced.v45"
-        "$prefix r=0 OK eleven mouse jobs and eight chef styles enabled by default, Packer and Doorman off"
-        "$prefix r=0 OK 405-byte Advanced state, 72 settings and current action numbers"
+        "$prefix r=0 advancedChannel=ratlab.advanced.v46"
+        "$prefix r=0 OK fresh room allows moving an empty cage"
+        "$prefix r=0 OK 39-byte tarot result"
+        "$prefix r=0 OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
+        "$prefix r=0 OK 383-byte Advanced state, 67 settings and current action numbers"
     }
     "$prefix r=0 version=$version modules=$loaded rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
@@ -228,8 +230,12 @@ foreach ($mode in $modes) {
     & $checker -Destination $dir -Token $token -PluginVersion $version
     $faults = @{
         'eight chef styles enabled by default'='seven chef styles enabled by default'; 'original=0 panels=10'='original=2 panels=10'
-        'eleven mouse jobs'='ten mouse jobs'; '405-byte Advanced state'='379-byte Advanced state'
-        'Packer and Doorman off'='Packer and Doorman on'
+        'eleven mouse jobs'='ten mouse jobs'; '383-byte Advanced state'='379-byte Advanced state'
+        'tarot 14 and gambler 8'='tarot 15 and gambler 9'
+        '383-byte Advanced state, 67 settings'='405-byte Advanced state, 72 settings'
+        '67 settings and current action numbers'='72 settings and current action numbers'
+        'fresh room allows moving'='fresh room disallows moving'; '39-byte tarot'='30-byte tarot'
+        ' r=0 advancedChannel=ratlab.advanced.v46'=' r=0 advancedChannel=ratlab.advanced.v45'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
         'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'
         'PANTRY_CHEF gates=2'='PANTRY_CHEF gates=0'; 'steps=310'='steps=2'; 'span=40'='span=240'
@@ -261,9 +267,9 @@ foreach ($mode in $modes) {
         '201/None/None'='201/Chef/Listen'; '202/None/None'='202/Scout/Listen'; 'seed=200'='seed=201'
         'built=2'='built=1'; 'spot=-1'='spot=0'; ' COMBO_END at=-360'=' COMBO_END at=-470'
         'tasks=True'='tasks=False'; 'roles=True'='roles=False'; 'mode=2 request=0'='mode=1 request=0'
-        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v45'='advanced.v0'
-        'advancedChannel=ratlab.advanced.v45'='advancedChannel=ratlab.advanced.v39'
-        'ratlab.advanced.v45'='ratlab.advanced.v42'; 'Channel=ratlab.advanced.v45'='Channel=ratlab.advanced.v44'
+        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v46'='advanced.v0'
+        'advancedChannel=ratlab.advanced.v46'='advancedChannel=ratlab.advanced.v39'
+        'ratlab.advanced.v46'='ratlab.advanced.v42'; 'Channel=ratlab.advanced.v46'='Channel=ratlab.advanced.v44'
         'rooms.7.'='rooms.6.'; 'control blocked'='control enabled'; 'COMBO_ACTOR'='NO_ACTOR'; 'COMBO_RETURN'='NO_RETURN'
         'threshold=0'='threshold=3'; 'COMBO_OFFER'='NO_OFFER'; 'goals=4'='goals=2'; 'tv=26'='tv=25'; 'epoch=0'='epoch=1'
         'rings=10'='rings=11'; 'COMBO_SCORE'='BAD_SCORE'; 'steps=720'='steps=1'; 'peak=0.0200'='peak=0.3700'; 'distance=15.173'='distance=1.000'

@@ -111,14 +111,13 @@ class CatalogueTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Missing or duplicate chef styles"):
                     self.validate()
 
-    def test_doorman_starts_off_and_the_duel_has_two_independent_results(self):
+    def test_all_styles_start_enabled_and_the_duel_has_two_independent_results(self):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
-        optional = [s for s in styles if not s.get("enabledByDefault", True)]
-        self.assertEqual([s["name"] for s in optional], ["门童"])
-        self.assertEqual(len(styles), 9)
+        self.assertTrue(all(s.get("enabledByDefault", True) for s in styles))
+        self.assertEqual(len(styles), 8)
         self.reject(next(s for s in styles if s["name"] == "枪手"), "enabledByDefault", 0, "false", None)
         draw = (budget.HERE.parent / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
-        self.assertIn("EnabledByDefault(ChefStyle style) => style != ChefStyle.Doorman && Styles.Contains(style)", draw)
+        self.assertIn("EnabledByDefault(ChefStyle style) => Styles.Contains(style)", draw)
         move = self.moves["gunslinger.duel"]
         self.assertEqual(move["groups"]["pay"], ["start_cooldown"])
         self.assertEqual(move["groups"]["drop"], ["drop_item"])
@@ -161,30 +160,29 @@ class CatalogueTests(unittest.TestCase):
 
     def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
-        self.assertEqual(len(jobs), 12)
+        self.assertEqual(len(jobs), 11)
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "游侠"},
                          {"侦察员", "飞鼠", "百变鼠", "幽影鼠"})
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "先锋"},
-                         {"欺诈师", "格斗家", "傀儡师", "打包鼠"})
+                         {"欺诈师", "格斗家", "傀儡师"})
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "支援"},
                          {"通灵师", "萨满", "魔术师", "塔罗师"})
         self.assertEqual({name for name, job in jobs.items() if job.get("repeatable")},
                          {"侦察员", "欺诈师", "飞鼠"})
         self.assertEqual({name for name, job in jobs.items() if job.get("needsTeammate")},
-                         {"魔术师", "傀儡师", "打包鼠"})
-        self.assertEqual({name for name, job in jobs.items() if not job.get("enabledByDefault", True)},
-                         {"打包鼠"})
+                         {"魔术师", "傀儡师"})
+        self.assertTrue(all(job.get("enabledByDefault", True) for job in jobs.values()))
         self.reject(jobs["幽影鼠"], "enabledByDefault", 0, "false", None)
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         draw = (advanced / "Rules/JobDraw.cs").read_text(encoding="utf-8")
-        self.assertIn("EnabledByDefault(Job job) => job != Job.Packer && Roles.Contains(job)", draw)
+        self.assertIn("EnabledByDefault(Job job) => Roles.Contains(job)", draw)
         self.assertIn("enabled ??= EnabledByDefault", draw)
         deck = (advanced / "Rules/RotationDeck.cs").read_text(encoding="utf-8")
         self.assertIn("enabled ??= JobDraw.EnabledByDefault", deck)
 
     def test_rotation_uses_the_current_skills_cage_permission(self):
         allowed = {i["name"] for i in self.ideas if i.get("job", {}).get("inCage")}
-        self.assertEqual(allowed, {"通灵师", "魔术师"})
+        self.assertEqual(allowed, {"通灵师", "魔术师", "塔罗师"})
         rules = (budget.HERE.parent / "src/RatLab.Advanced/Rules/SkillRules.cs").read_text(encoding="utf-8")
         self.assertEqual({self.by_id[key.lower()]["name"] for key in re.findall(r"\bJob\.(\w+)", rules)}, allowed)
 
@@ -199,13 +197,16 @@ class CatalogueTests(unittest.TestCase):
         self.reject(self.by_id["mole"], "id", "shepherd", "other")
         recruit = self.moves["shepherd.recruit"]
         report = self.moves["mole.report"]
-        self.assertEqual((recruit["budget"]["F"], report["budget"]["F"]), (0, 1))
+        self.assertEqual((recruit["budget"]["F"], report["budget"]["F"]), (2, 1))
         self.assertIn("check_replacement", recruit["groups"]["gate"])
         for move in (recruit, report):
             self.assertIn("报点传送单独计算", move["reason"])
-        self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit", "fed"})
+        self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit"})
+        self.assertNotIn("fed", self.types)
+        self.assertIn("放走手中鼠", recruit["cost"])
+        self.assertIn("换人不重置，内鬼死亡立即清零", report["cost"])
         self.assertEqual(set(report["groups"]) - budget.ZERO, {"point"})
-        self.assertEqual(report["groups"]["pay"], ["spend_report", "reduce_report"])
+        self.assertEqual(report["groups"]["pay"], ["spend_report", "reduce_report", "reset_report"])
         self.assertNotEqual(recruit["resourceKey"], report["resourceKey"])
         jump = self.moves["shepherd.jump"]
         self.assertEqual(jump["resourceKey"], "self.shepherd.jump")
@@ -229,12 +230,12 @@ class CatalogueTests(unittest.TestCase):
             ("medium", "ScoutVision", {"Show", "DrawVessels"}),
             ("medium", "Projection.Target", {"CanInhabit", "Destination"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
-            ("shepherd.recruit", "Shepherd", {"Begin", "HasTeammate", "Down", "Tick"}),
+            ("shepherd.recruit", "Shepherd", {"Begin", "HasTeammate", "CanChangeOwner", "Tick"}),
             ("shepherd.recruit", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
             ("shepherd.jump", "ShepherdJump", {"Mark", "Open", "Try", "Land"}),
             ("shepherd.jump", "ShepherdLanding", {"Try"}),
             ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
-            ("mole", "Shepherd", {"Report", "Eat"}),
+            ("mole", "Shepherd", {"Report", "Eat", "StateChanged"}),
             ("listen", "Listening", {"Begin", "Follow", "Resolve"}),
             ("listen", "Rules/Listen", {"Footstep", "CanFollow"}),
             ("listen", "Movement", {"Rooted"}),
@@ -408,10 +409,10 @@ class CatalogueTests(unittest.TestCase):
                     for role in self.roles if role["kind"] == "style"}
         self.assertEqual(outcomes, {
             "回声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
-            "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "fed", "jump"},
+            "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "jump"},
             "追猎者": {"trail", "point", "push", "hunger", "fatigue"},
             "枪手": {"drop", "ammo", "retrieve"}, "放逐者": {"banish", "drop", "penalty"},
-            "门童": {"barrier"}, "赌徒": {"drop", "catch"},
+            "赌徒": {"drop", "catch"},
         })
 
     def test_role_settings_match_the_budget_tables(self):
@@ -419,17 +420,13 @@ class CatalogueTests(unittest.TestCase):
         model = (budget.HERE.parent / "docs/ability-model.md").read_text(encoding="utf-8")
         paths = build.settings_index()
         for role, fields in (("塔罗师", ("TarotCooldown",)),
-                             ("赌徒", ("GambleRange", "GambleSeconds", "GambleCooldown")),
-                             ("打包鼠", ("PackSeconds", "PackCooldown")),
-                             ("门童", ("CurtainWindow", "CurtainSeconds", "CurtainCooldown"))):
+                             ("赌徒", ("GambleRange", "GambleSeconds", "GambleCooldown"))):
             for key in fields:
                 with self.subTest(setting=key):
                     value = re.search(rf"\b{key}\s*=\s*(\d+)", tuning)[1]
                     lo, hi = re.search(rf"\b{key}\s*=\s*new\((\d+),\s*(\d+)\)", tuning).groups()
                     name = paths[f"[Skills] {key}"].split(" → ")[-1].removesuffix("（秒）").removesuffix("（米）")
                     self.assertIn(f"| {role} | {name} | `{key}` | {value} | {lo}～{hi} |", model)
-        self.assertEqual(self.moves["packer.pack"]["groups"]["parcel"], ["mask_cargo"])
-        self.assertEqual(self.moves["doorman.curtain"]["groups"]["barrier"], ["block_door"])
 
     def test_one_tarot_draw_has_only_one_positive_effect(self):
         draw = self.moves["tarot.draw"]
@@ -776,22 +773,23 @@ class CatalogueTests(unittest.TestCase):
                 text = (budget.HERE / source).read_text(encoding="utf-8")
                 self.assertNotRegex(text, r"ratlab\.(advanced|rooms|lobby)\.[^\s<]*__(PLUGIN_)?VERSION__")
 
-    def test_setting_paths_match_the_73_independently_tested_game_bindings(self):
+    def test_setting_paths_match_the_independently_tested_game_bindings(self):
         root = budget.HERE.parent
         probe = (root / "tests/RatLab.Smoke/PanelSettingsScenarios.cs").read_text(encoding="utf-8")
         with (root / "src/RatLab.Advanced/Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         index = build.settings_index()
-        home = "房间规则 → 职业与任务 → 职业对抗 → "
+        advanced = "房间规则 → 职业与任务 → "
+        home = advanced + "职业对抗 → "
         pages = {"page.common": home + labels["page.common"]}
         draw = (root / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
         for keys, group, section in ((budget.rat_duties(draw), "老鼠职业", "Rats"),
                                      (budget.chef_styles(draw), "厨师流派", "Chef")):
             for key in keys:
-                pages[key] = home + group + " → " + self.by_id[key.lower()]["name"]
+                pages[key] = advanced + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
-        self.assertEqual(len(pages), 22)
-        self.assertEqual(len(index), 126)
+        self.assertEqual(len(pages), 20)
+        self.assertEqual(len(index), 119)
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -809,11 +807,12 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(len(implicit), len(captions))
         rows.extend((page, field, "", label) for (page, label), field in zip(captions, implicit))
         self.assertCountEqual([synced for _, synced, _, _ in rows if synced], fields)
-        self.assertEqual(len(rows), 73)
-        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 73)
+        self.assertEqual(len(rows), 68)
+        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 68)
         self.assertEqual({host for _, _, host, _ in rows if host}, {"WatchTenths"})
-        self.assertEqual(Counter(pages[role].split(" → ")[3] for role, *_ in rows),
-                         {"老鼠职业": 30, "厨师流派": 37, "厨师通用": 6})
+        groups = (pages[role].removeprefix(home).removeprefix(advanced).partition(" → ")[0] for role, *_ in rows)
+        self.assertEqual(Counter(groups),
+                         {"老鼠职业": 28, "厨师流派": 34, "厨师通用": 6})
         for role, synced, host, label in rows:
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key], pages[role] + " → " + labels[label])
@@ -821,7 +820,7 @@ class CatalogueTests(unittest.TestCase):
                                  if path.startswith(pages["page.common"] + " → ")),
                          {pages["page.common"]: 7, pages["page.cooldowns"]: 3})
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 118, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 111, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -831,6 +830,18 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] MoveEmptyCage"], home + "厨师通用 → 厨师可搬空笼")
         self.assertEqual(index["[Match] CageHunger"], home + "厨师通用 → 笼内饥饿加速")
         self.assertEqual(index["[Chef] QuickCarry"], home + "厨师通用 → 大房抱鼠加速")
+
+    def test_duplicate_role_page_is_rejected(self):
+        path = build.ADVANCED / "Settings/HostOptions.cs"
+        read = budget.Path.read_text
+        source = read(path, encoding="utf-8")
+        for page in ('panel.Page(Text, "page.rats", Rats);', 'panel.Page(Text, "page.chefs", Chefs);'):
+            def duplicate(file, **kwargs):
+                return source.replace(page, page * 2) if file == path else read(file, **kwargs)
+
+            with self.subTest(page=page), patch.object(budget.Path, "read_text", duplicate):
+                with self.assertRaisesRegex(ValueError, "Duplicate role page"):
+                    build.settings_index()
 
     def test_independent_task_default_and_separate_menu_paths(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -849,8 +860,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertNotIn("_settings.PuzzleVariants", plugin)
         self.assertNotIn("ServiceTask.DrawExperimental", plugin)
         self.assertIn("sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
-        self.assertIn("(sharedScene || (!ChefSkills.RequiresAim(style) && style is not (ChefStyle.Doorman or ChefStyle.Gambler))) && _settings.Allows(style)", plugin)
-        self.assertIn("(sharedScene || job is not (Job.Packer or Job.Tarot)) && _settings.Allows(job)", plugin)
+        self.assertIn("(sharedScene || (!ChefSkills.RequiresAim(style) && style != ChefStyle.Gambler)) && _settings.Allows(style)", plugin)
+        self.assertIn("(sharedScene || job != Job.Tarot) && _settings.Allows(job)", plugin)
         self.assertIn("JobDraw.Rats(rats, Pick, AllowsRat,", plugin)
         index = build.settings_index()
         home = "房间规则 → 职业与任务 → 原版任务增强"
@@ -1025,7 +1036,7 @@ class CatalogueTests(unittest.TestCase):
         src = budget.HERE.parent / "src/RatLab.Advanced"
         tuning = (src / "Rules/Tuning.cs").read_text(encoding="utf-8")
         fields = set(re.findall(r"\bpublic byte (\w+);", tuning))
-        self.assertEqual(len(fields), 72)
+        self.assertEqual(len(fields), 67)
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
         self.assertIn("FighterTugs", fields)

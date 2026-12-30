@@ -49,6 +49,14 @@ internal static class NativeHud
         return marker;
     }
     internal static void DuelMiss() => UiProbe.DuelMisses++;
+    // Only observe dispatch. Rendering, duration and duplicate suppression belong to the native HUD.
+    internal static void ExileReturned(in Cast cast)
+    {
+        if (cast.Kind == EffectKind.ExileFailed)
+            UiProbe.ExileFailures.Add((cast.Actor, cast.Start, new UnityEngine.Vector3(cast.X, cast.Y, cast.Z)));
+        else
+            UiProbe.ExileReturns.Add((cast.Actor, cast.Start));
+    }
     internal static void ShepherdJumped(bool success)
     {
         if (success)

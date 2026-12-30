@@ -22,6 +22,7 @@ internal sealed class NativePanel : RatLab.API.IPanelView
             throw new System.ObjectDisposedException(nameof(NativePanel));
         UiProbe.Notes.Clear();
         UiProbe.Buttons.Clear();
+        UiProbe.Navigation.Clear();
         UiProbe.Toggles.Clear();
         UiProbe.Steps.Clear();
         UiProbe.Scales.Clear();
@@ -57,6 +58,7 @@ internal sealed class NativePanel : RatLab.API.IPanelView
     public bool Button(string caption)
     {
         UiProbe.Buttons.Add(caption);
+        UiProbe.Navigation.Add(caption);
         return Pressed(caption);
     }
     public bool Toggle(string title, bool value)

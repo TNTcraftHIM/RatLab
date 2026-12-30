@@ -37,7 +37,6 @@ course.remix	原房重组	Room remix
 course.wisp	幽影鼠 · 开笼显形	Wisp · Cage rescue
 course.ring	叼戒指回窝	Bring the ring home
 course.locktrap	笼门装夹	Trap the cage lock
-course.packer	打包鼠	Packer
 course.tarot	塔罗师	Tarot Reader
 goal.sprint	按 {0} 放出三对分身，左右变向试试	Press {0} for three pairs of decoys. Try turning.
 goal.rescue	被看见时屏幕边缘会亮    按 {0} 侦察	Screen edges glow when spotted. Press {0} to scout.
@@ -56,28 +55,12 @@ goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back 
 goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
 goal.cloak	观察厨师的身体和手电	Watch the chef and their flashlight.
-curtain.hang	厨房{0} · 空手对准门口，按 {1} 挂帘	{0} · Aim empty-handed and press {1} to hang a curtain.
-curtain.clear	首人穿过时门口还有人，这次挂帘就作废	If someone is still in the doorway, the curtain is lost.
-curtain.cross	穿过挂帘的门，走出门框再回头	Walk all the way through the doorway, then turn around.
-curtain.back	趁帘子还没收起，试着走回去	Try walking back before the curtain lifts.
-curtain.both	落下的帘子会挡住老鼠和厨师	The curtain blocks rats and the chef.
-curtain.retry	按 R 回到门前重练	Press R to retry at the door.
-curtain.controls	G 换门重练    V 换流派	G Try other door    V Next style
 gambler.rat	T 看鼠底牌	T Rat's view
 gambler.chef	T 切回厨师	T Back to chef
 gambler.stage	G 重摆陪练    V 换流派	G Reset targets    V Next style
 gambler.drop	G 放手    V 换流派	G Let go    V Next style
 tarot.away	G 移远队友	G Move ally away
 tarot.near	G 叫回队友	G Bring ally back
-packer.pick	对准三角奶酪，按 {0} 叼起	Aim at the cheese wedge and press {0} to pick it up.
-packer.use	按 {0} 帮全队打包	Press {0} to pack for the team.
-packer.items	食物、戒指和预订牌都能打包	You can pack food, the ring and the reserved sign.
-packer.active	只有厨师看见同款包裹	Only the chef sees identical parcels.
-packer.observe	从厨师视角看老鼠叼着什么	Look at what the rats are carrying.
-packer.drop	按 G 让陪练松口，看看掉下来的食物	Press G to make the other rat drop its food.
-packer.dropped	松口后就能看清原物，按 R 重练	Dropped items look normal. Press R to retry.
-packer.chef	T 切到厨师视角	T Chef view
-packer.rat	T 切回打包鼠	T Back to Packer
 hub.controls	H 换课    R 重练	H Lessons    R Retry
 hub.tour	T 下一站    Y 去推酒瓶    G 重抽点位	T Next stop    Y Go to bottle    G Shuffle
 phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar, aim and press {0} for each of the 10 digits.
@@ -175,18 +158,21 @@ hunter.wait	再等 {0} 秒就能追踪	Hunt ready in {0}s
 hunter.start	空手按 {0} 查看脚印	Press {0} empty-handed to see tracks.
 hunter.targets	笼内 {0} 只    G 改数量    T 重摆陪练	Caged {0}    G Change count    T Reset targets
 mole.recruit	按 {0} 策反手里的鼠	Press {0} to recruit the rat you're holding.
-mole.play	策反后，你将扮演内鬼	You'll play as the new mole.
-mole.pick	G 抱起活鼠	G Pick up a live rat
-mole.awake	需要一只清醒的活鼠	The rat must be alive and awake.
-mole.dead	内鬼已死，空手按 Y 抱起活鼠	Mole dead. Press Y empty-handed to grab a rat.
-mole.inherit	新内鬼沿用报点冷却    R 重练	The new mole keeps the ping cooldown.    R Retry
+mole.play	接下来你扮演内鬼，胜负跟厨师走	You'll play as the Mole and win or lose with the chef.
+mole.pick	G 重练并抱起一只鼠	G Restart with a rat in hand
+mole.awake	目标要清醒，不能是现任内鬼	Choose an awake rat other than your current Mole.
+mole.dead	按 Y 抱起下一只鼠，策反后就能报点	Press Y to grab a rat. Recruit it to ping right away.
+mole.replace	按 {0} 换内鬼，放走手里的鼠	Press {0} to switch Moles and release this rat.
+mole.inherit	前内鬼恢复原职，新内鬼沿用剩余报点冷却	The old Mole gets their role back. Ping cooldown carries over.
 mole.jump	空手按 {0} 传送到最近的可用报点附近	Press {0} empty-handed to teleport near the closest safe ping.
-mole.follow	跟着标记找鼠	Follow the pings to find rats.
-mole.chef	G 切回内鬼    Y 模拟内鬼死亡    T 重摆目标	G Play as mole    Y Simulate mole death    T Reset targets
+mole.follow	抱起另一只清醒鼠，按 {0} 换内鬼	Pick up another awake rat. Press {0} to switch Moles.
+mole.chef	G 切回内鬼    Y 抱另一只鼠    T 重摆目标	G Play as Mole    Y Grab another rat    T Reset targets
 mole.cooldown	报点冷却中	Ping on cooldown
+mole.unavailable	等能在笼外自由行动时再报点	You can ping when you're free outside the cage.
 mole.report	看着其他鼠，按 {0} 向厨师报点	Face other rats. Press {0} to ping them for the chef.
 mole.eat	按住 {0} 吃完，每 {1}% 食量减 1 秒报点冷却	Hold {0} to eat. Ping cooldown −1s per {1}% fullness.
 mole.rat	Y 拿奶酪    G 切回厨师    T 重摆目标	Y Get cheese    G Play as chef    T Reset targets
+mole.controls	G 切回厨师    T 重摆目标	G Play as chef    T Reset targets
 puppet.caught	你被抓了	You got caught!
 puppet.took-corpse	厨师抓走了鼠尸	The chef caught the dead rat.
 puppet.took-ally	厨师抓走了队友	The chef caught your teammate.

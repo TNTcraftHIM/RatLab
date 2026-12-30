@@ -246,40 +246,41 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var rats = Pool("Roles");
         var chefs = Pool("Styles");
         var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-        Require(rats.Length == 12 && new HashSet<string>(rats).SetEquals(new[] {
-            "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician", "Wisp", "Packer", "Tarot" }) &&
-            Code("Job", "Wisp") == 13 && Code("Job", "Packer") == 14 && Code("Job", "Tarot") == 15 &&
+        Require(settings.TryGetEntry<bool>("Match", "MoveEmptyCage", out var moveCage) &&
+            (bool)moveCage.DefaultValue && moveCage.Value, "fresh room allows moving an empty cage");
+        Require(rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
+            "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician", "Wisp", "Tarot" }) &&
+            Code("Job", "Wisp") == 13 && Code("Job", "Tarot") == 14 &&
             rats.All(job => settings.TryGetEntry<bool>("Rats", job, out var flag) &&
-                (bool)flag.DefaultValue == (job != "Packer") && flag.Value == (job != "Packer")) &&
-            chefs.Length == 9 && new HashSet<string>(chefs).SetEquals(new[] {
-                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Doorman", "Gambler" }) &&
-            Code("ChefStyle", "Gunslinger") == 6 && Code("ChefStyle", "Exile") == 7 && Code("ChefStyle", "Doorman") == 8 &&
-            Code("ChefStyle", "Gambler") == 9 &&
+                (bool)flag.DefaultValue && flag.Value) &&
+            chefs.Length == 8 && new HashSet<string>(chefs).SetEquals(new[] {
+                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Gambler" }) &&
+            Code("ChefStyle", "Gunslinger") == 6 && Code("ChefStyle", "Exile") == 7 && Code("ChefStyle", "Gambler") == 8 &&
             chefs.All(style => settings.TryGetEntry<bool>("Chef", style, out var flag) &&
-                (bool)flag.DefaultValue == (style != "Doorman") && flag.Value == (style != "Doorman")),
-            "eleven mouse jobs and eight chef styles enabled by default, Packer and Doorman off");
+                (bool)flag.DefaultValue && flag.Value),
+            "eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8");
         var frame = AdvancedType("Frame");
         var tuning = AdvancedType("Tuning");
         int bytes = (int)Advanced("Session", "FrameBytes");
         int taskBytes = (int)Advanced("Session", "TaskFrameBytes");
         Require(taskBytes == 33 && Marshal.SizeOf(AdvancedType("TaskFrame")) == taskBytes - sizeof(uint),
             "33-byte Advanced task state");
-        Require(bytes == 405 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 72 &&
-            tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 72 &&
+        var tarot = AdvancedType("TarotResult");
+        Require((int)Advanced("Session", "TarotResultBytes") == 39 && Marshal.SizeOf(tarot) == 35 &&
+            Marshal.OffsetOf(tarot, "Partner").ToInt32() == 26 && Marshal.OffsetOf(tarot, "ShareDelta").ToInt32() == 34 &&
+            tarot.GetField("ShareDelta")?.FieldType == typeof(sbyte), "39-byte tarot result");
+        Require(bytes == 383 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 67 &&
+            tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 67 &&
             Marshal.OffsetOf(frame, "Tuning").ToInt32() == 145 && Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 &&
-            Marshal.OffsetOf(tuning, "PackSeconds").ToInt32() == 63 && Marshal.OffsetOf(tuning, "PackCooldown").ToInt32() == 64 &&
-            Marshal.OffsetOf(tuning, "CurtainWindow").ToInt32() == 65 && Marshal.OffsetOf(tuning, "CurtainSeconds").ToInt32() == 66 &&
-            Marshal.OffsetOf(tuning, "CurtainCooldown").ToInt32() == 67 && Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 68 &&
-            Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 69 && Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 70 &&
-            Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 71 && Marshal.OffsetOf(frame, "GunRecallUntil").ToInt32() == 375 &&
-            Marshal.OffsetOf(frame, "CageMultiplier").ToInt32() == 383 && Marshal.OffsetOf(frame, "PackUntil").ToInt32() == 384 &&
-            Marshal.OffsetOf(frame, "CurtainUntil").ToInt32() == 392 && Marshal.OffsetOf(frame, "CurtainDoor").ToInt32() == 400 &&
-            Marshal.OffsetOf(frame, "Features").ToInt32() == 263 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 264 &&
-            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 330 &&
+            Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 63 && Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 64 &&
+            Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 65 && Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 66 &&
+            Marshal.OffsetOf(frame, "GunRecallUntil").ToInt32() == 370 && Marshal.OffsetOf(frame, "CageMultiplier").ToInt32() == 378 &&
+            Marshal.OffsetOf(frame, "Features").ToInt32() == 258 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 259 &&
+            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 325 &&
             Marshal.SizeOf(AdvancedType("ExileState")) == 45 && (int)Advanced("Session", "ExileBytes") == 22 &&
             Code("Job", "Mole") == 11 && Code("EffectKind", "Patrol") == 19 &&
             Code("EffectKind", "Tug") == 12 && Code("EffectKind", "ShepherdJump") == 16 && Code("EffectKind", "MoleMark") == 17,
-            "405-byte Advanced state, 72 settings and current action numbers");
+            "383-byte Advanced state, 67 settings and current action numbers");
     }
 
     private static IEnumerable<Func<bool>> Run()
@@ -304,7 +305,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (!MapsOnly)
         {
             var advancedChannel = (string)Advanced("Session", "Channel");
-            Require(advancedChannel == "ratlab.advanced.v45", "compatible advanced channel");
+            Require(advancedChannel == "ratlab.advanced.v46", "compatible advanced channel");
             Log("advancedChannel=" + advancedChannel);
             CheckAdvancedBuild();
         }

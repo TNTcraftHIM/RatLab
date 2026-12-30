@@ -14,6 +14,8 @@ internal static class PracticeHud
     private static TextMeshProUGUI _title, _instruction, _hint, _buttons;
     private static TextMeshProUGUI _coveredTodo;
     private static TextMeshProUGUI _restaurant;
+    internal static RectTransform LessonPanel => _root;
+    internal static RectTransform RestaurantKeys => _restaurant ? _restaurant.rectTransform : null;
     private static string _restaurantLanguage;
     private static int _restaurantRound;
     private static string _taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map;
@@ -67,8 +69,6 @@ internal static class PracticeHud
         Course.Capture => Copy.Prompt("goal.capture", _use),
         Course.Sudoku => Copy.Prompt("goal.sudoku", _use),
         Course.Listening when Session.Style == ChefStyle.Listen => Copy.Prompt("goal.echo", _sprint),
-        Course.Listening when Room.DoormanLesson => Copy.Prompt("curtain.hang",
-            Room.Lessons[Exercises.CurtainSite == 1 ? "door.east" : "door.north"], _sprint),
         Course.Listening when Room.GamblerLesson => Room.Lessons.Prompt("gambler.start", _sprint),
         Course.Listening => Copy.Prompt("goal.listening", _sprint),
         Course.ClosingTime => Copy["goal.closingtime"],
@@ -253,10 +253,8 @@ internal static class PracticeHud
         Course.Capture => Exercises.Chef.HeldRat ? (Copy.Prompt("capture.cage", _use), Copy["capture.assist-cage"]) :
             (_goal, Copy["capture.assist-grab"]),
         Course.Sudoku => (_goal, Copy["sudoku.finish"]),
-        Course.Packer => PackerLesson(),
         Course.Tarot => (TarotAction(Exercises.Mice[0]), Room.Lessons["tarot.aim"]),
         Course.Listening when Room.GamblerLesson => GamblerLesson(),
-        Course.Listening when Room.DoormanLesson => DoormanLesson(),
         Course.Listening when hunters => HunterLesson(),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
             (Copy["warden.dodge"], Copy["warden.return"]),
@@ -313,11 +311,9 @@ internal static class PracticeHud
 
     private static string Controls(Course course, bool hunters) => course switch
     {
-        Course.Packer => Copy[Exercises.Chef.IsControlled ? "packer.rat" : "packer.chef"],
         Course.Tarot when Exercises.CanStageTarot => Copy[Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near"],
         Course.Listening when Room.GamblerLesson => !Exercises.CanStageGamble ? Copy["controls.style"] :
             Copy[Exercises.Chef.IsHoldingItem ? "gambler.drop" : "gambler.stage"],
-        Course.Listening when Room.DoormanLesson => Copy["curtain.controls"],
         Course.Listening => hunters || !Exercises.Chef.IsControlled ? Copy["controls.style"] : Copy["controls.cage"],
         Course.Wisp => Copy[WispLesson.Preview ? "hub.wisp-play" : "hub.wisp-view"],
         Course.Sprint => TrickLesson.Controls,
@@ -427,23 +423,32 @@ internal static class PracticeHud
                 frame.Wait > 0 ? Copy.Format("hunter.wait", Mathf.CeilToInt(frame.Wait)) : Copy.Prompt("hunter.start", _sprint);
             return (goal, Copy.Format("hunter.targets", Exercises.CageCount));
         }
-        var held = chef.HeldRat;
-        if (!Exercises.Mole)
+        var mole = Exercises.Mole;
+        if (!mole || chef.IsControlled)
         {
-            bool ready = held && !held.IsStunnedOrDead();
-            return ready ? (Copy.Prompt("mole.recruit", _sprint), Copy["mole.play"]) :
-                (Copy["mole.pick"], Copy["mole.awake"]);
+            if (Shepherd.CanRecruitHeld(chef))
+            {
+                if (mole && !Exercises.MoleDown)
+                    return (Copy.Prompt("mole.replace", _sprint), Copy["mole.inherit"]);
+                return (Copy.Prompt("mole.recruit", _sprint),
+                    Exercises.MoleDown ? NativeHud.Text["shepherd.down"] : Copy["mole.play"]);
+            }
+            if (chef.IsHoldingItem)
+                return (Copy.Prompt("chef.drop", _use), Copy["mole.awake"]);
+            if (!mole)
+                return (Copy["mole.pick"], Copy["mole.awake"]);
+            if (Exercises.MoleDown)
+                return (NativeHud.Text["shepherd.down"], Copy["mole.dead"]);
+            return (Copy.Prompt(Shepherd.CanJump(chef) ? "mole.jump" : "mole.follow", _sprint), Copy["mole.chef"]);
         }
-        if (Exercises.MoleDown)
-        {
-            bool ready = held && !held.IsStunnedOrDead() && held != Exercises.Mole && Shepherd.CanRecruit;
-            return (ready ? Copy.Prompt("mole.recruit", _sprint) : Copy["mole.dead"], Copy["mole.inherit"]);
-        }
-        if (!Exercises.Mole.IsControlled)
-            return (Shepherd.CanJump(chef) ? Copy.Prompt("mole.jump", _sprint) : Copy["mole.follow"], Copy["mole.chef"]);
-        bool cooling = LocalView.TryGetState(Exercises.Mole, out var state) && state.Wait > 0;
-        return (cooling ? Copy["mole.cooldown"] : Copy.Prompt("mole.report", _taunt),
-            Exercises.Mole.HeldObject ? Copy.Prompt("mole.eat", _eat, Shepherd.MealReduction) : Copy["mole.rat"]);
+        if (!RatStatus.CanLocate(mole))
+            return (Copy["mole.unavailable"], Copy["mole.controls"]);
+        bool cooling = LocalView.TryGetState(mole, out var state) && state.Wait > 0;
+        var item = mole.HeldObject;
+        string hint = cooling && item && item.TryGetComponent<RatEatable>(out var food) && food.FoodAmount > 0
+            ? Copy.Prompt("mole.eat", _eat, Shepherd.MealReduction)
+            : Copy[item ? "mole.controls" : "mole.rat"];
+        return (cooling ? Copy["mole.cooldown"] : Copy.Prompt("mole.report", _taunt), hint);
     }
 
     private static (string Goal, string Hint) GamblerLesson()
@@ -472,42 +477,6 @@ internal static class PracticeHud
         var target = Tarot.Aim(rat);
         return target ? Room.Lessons.Prompt(target == rat ? "tarot.self" : "tarot.ally", _taunt) :
             NativeHud.Text["blocked.unavailable"];
-    }
-
-    private static (string Goal, string Hint) DoormanLesson()
-    {
-        if (DoorCurtain.Door > 2)
-            return (Copy["curtain.back"], Copy["curtain.both"]);
-        if (DoorCurtain.Door != 0)
-            return (Copy["curtain.cross"], Copy["curtain.clear"]);
-        var chef = Exercises.Chef;
-        if (LocalView.TryGetState(chef, out var state) && state.Wait > 0)
-            return (NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(state.Wait)), Copy["curtain.retry"]);
-        return (chef.IsHoldingItem ? Copy.Prompt("chef.drop", _use) : _goal, Copy["curtain.clear"]);
-    }
-
-    private static (string Goal, string Hint) PackerLesson()
-    {
-        var rat = Exercises.Mice[0];
-        if (Exercises.Chef.IsControlled)
-            return (Copy[Pack.Until > rat.NetworkManager.ServerTime.Time ? "packer.active" : "packer.observe"],
-                Copy[Exercises.CanDropPartnerFood ? "packer.drop" : "packer.dropped"]);
-        return (PackAction(rat), Copy["packer.items"]);
-    }
-
-    private static string PackAction(RatController rat)
-    {
-        if (Pack.Until > rat.NetworkManager.ServerTime.Time)
-            return Copy["packer.active"];
-        if (Room.Current == Course.Packer && !rat.HeldObject && Exercises.PackerFood &&
-            Exercises.PackerFood.IsSpawned && !Exercises.PackerFood.HeldBy)
-            return Copy.Prompt("packer.pick", _use);
-        if (LocalView.TryGetState(rat, out var state) && state.Wait > 0)
-            return NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(state.Wait));
-        if (Pack.CanUse(rat))
-            return Copy.Prompt("packer.use", _taunt);
-        return NativeHud.Text[rat.GetCurrentInteractable() is RatEatable { FoodAmount: > 0f } food &&
-            food.PickupInteractable == rat.HeldObject ? "pack.eating" : "pack.cargo"];
     }
 
     private static (string Goal, string Hint) PuppetLesson(Course course)
@@ -589,8 +558,6 @@ internal static class PracticeHud
             return (goal, Copy["wildcard.caged"]);
         if (state.Job == Job.Wisp)
             return (goal, WispLesson.MoveHint);
-        if (state.Job == Job.Packer)
-            return (goal, PackAction(rat));
         if (state.Job == Job.Tarot)
             return (goal, TarotAction(rat));
         if (Exercises.Chef.HeldRat)

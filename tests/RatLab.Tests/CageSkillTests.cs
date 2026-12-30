@@ -8,15 +8,14 @@ namespace RatLab.Tests;
 public class CageSkillTests
 {
     [Fact]
-    public void OnlyMediumAndMagicianCanUseTheirSkillsInTheCage() =>
-        Assert.Equal(new[] { Job.Medium, Job.Magician }, Enum.GetValues<Job>().Where(SkillRules.CanUseInCage));
+    public void OnlyMediumMagicianAndTarotCanUseTheirSkillsInTheCage() =>
+        Assert.Equal(new[] { Job.Medium, Job.Magician, Job.Tarot }, Enum.GetValues<Job>().Where(SkillRules.CanUseInCage));
 
     [Theory]
     [InlineData((int)Job.Medium, true)]
     [InlineData((int)Job.Magician, true)]
     [InlineData((int)Job.Puppeteer, false)]
-    [InlineData((int)Job.Packer, false)]
-    [InlineData((int)Job.Tarot, false)]
+    [InlineData((int)Job.Tarot, true)]
     [InlineData((int)Job.Fighter, false)]
     public void WildcardFollowsTheCurrentSkillAcrossEmptyTurns(int code, bool allowed)
     {

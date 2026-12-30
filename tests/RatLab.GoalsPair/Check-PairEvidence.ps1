@@ -102,8 +102,7 @@ foreach ($role in 'host','one') {
         Test-NativeRecords
         continue
     }
-    $null=Get-ExpandedRecord '^channel=ratlab\.advanced\.v45 payload=405 tasks=33$'
-    $null=Get-ExpandedRecord '^OK Packer and Doorman default off in task fixtures$'
+    $null=Get-ExpandedRecord '^channel=ratlab\.advanced\.v46 payload=383 tasks=33$'
     $null=Get-ExpandedRecord '^OK Tarot and Gambler default on, disabled in the host preset$'
     $null=Get-ExpandedRecord '^OK eight legacy keys preserved and unbound$'
     $retired=if ($role -eq 'host') { 8 } else { 0 }

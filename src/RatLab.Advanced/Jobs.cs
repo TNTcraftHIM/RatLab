@@ -64,7 +64,6 @@ internal static partial class Jobs
         CageHunger.Reset();
         Swap.Reset();
         Puppet.Release();
-        Pack.Reset();
         GoalLock.Reset();
         TrapSnare.Reset();
         Tug.Reset();
@@ -80,7 +79,7 @@ internal static partial class Jobs
     // 百变鼠只换招，冷却和储备随各自的技能保留。离体时先让通灵师完成归位。
     private static bool Rotate()
     {
-        if (_deck == null)
+        if (_deck == null || Shepherd.IsMole(_wildcard))
             return false;
         double now = GameManager.instance.NetworkManager.ServerTime.Time;
         if (now < _rotationAt)
@@ -104,24 +103,16 @@ internal static partial class Jobs
 
     public static void BecomeMole(ulong id, ulong? former)
     {
-        // 换人不恢复上一位被策反前的职业、百变牌组或旧技能储备。
+        // 席位只覆盖当前职业。收起已发动的技能，保留原来的储备、冷却和百变牌组。
         if (former is ulong previous)
-        {
             EndStruggle(previous);
-            _assigned[previous] = Job.None;
-        }
-        if (_deck != null && id == _wildcard)
-        {
-            _deck = null;
-            _rotationAt = 0;
-        }
         EndStruggle(id);
-        Energy.Remove((id, Job.Scout));
-        Energy.Remove((id, Job.Medium));
-        _assigned[id] = Job.Mole;
+        if (Energy.TryGetValue((id, Assigned(id)), out var energy))
+            energy.End(Time.time);
     }
 
     internal static Job Assigned(ulong id) =>
+        Shepherd.IsMole(id) ? Job.Mole :
         _assigned != null && _assigned.TryGetValue(id, out var job) ? job : Job.None;
 
     public static bool Use(RatController rat, float? yaw = null) => TryUse(rat, yaw, null);
@@ -129,21 +120,21 @@ internal static partial class Jobs
     // 延迟到达的请求不能等冷却结束后才生效。实际施放仍以房主收到请求的时间起算。
     internal static bool UseTarot(RatController rat, ulong target, double at) =>
         rat && rat.IsServer && rat.IsSpawned && _cooldowns != null &&
-        _cooldowns.Wait(Job.Tarot, rat.OwnerClientId, at) <= 0 && TryUse(rat, null, target);
+        _cooldowns.Wait(Job.Tarot, Plugin.Seat(rat), at) <= 0 && TryUse(rat, null, target);
 
     private static bool TryUse(RatController rat, float? yaw, ulong? tarotTarget)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
             Duel.Contains(rat) || Gamble.Contains(rat))
             return false;
-        ulong id = rat.OwnerClientId;
+        ulong id = Plugin.Seat(rat);
         // 归位或借尸交还控制后，鼠身的 Update 可能又读到同一次嘲讽。
-        if (rat.ControllingClientIdVar.Value != id || _spiritReturn == (id, Time.frameCount))
+        if (rat.ControllingClientIdVar.Value != rat.OwnerClientId || _spiritReturn == (id, Time.frameCount))
             return false;
         var job = Assigned(id);
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
         double now = rat.NetworkManager.ServerTime.Time;
-        if (_deck != null && id == _wildcard && now >= _rotationAt)
+        if (job != Job.Mole && _deck != null && id == _wildcard && now >= _rotationAt)
             return false;
         // 被抱时只认原版嘲讽。瞄准和抽牌请求不能再算一次挣扎。
         if (rat.IsHeldByChef)
@@ -187,7 +178,6 @@ internal static partial class Jobs
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Puppeteer => Puppet.TryStart(rat),
-            Job.Packer => Pack.Start(rat, now),
             Job.Fighter => RatStatus.Free(rat),
             Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
@@ -247,7 +237,7 @@ internal static partial class Jobs
 
     private static bool Escape(RatController rat, double now)
     {
-        if (EscapeLock > 0 || !_cooldowns.TryUse(Job.Fighter, rat.OwnerClientId, rat.NetworkObjectId, now, () =>
+        if (EscapeLock > 0 || !_cooldowns.TryUse(Job.Fighter, Plugin.Seat(rat), rat.NetworkObjectId, now, () =>
             Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds)))
             return false;
         _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
@@ -258,7 +248,7 @@ internal static partial class Jobs
     {
         if (!Tug.TryHolder(rat, out var chef))
             return false;
-        ulong id = rat.OwnerClientId;
+        ulong id = Plugin.Seat(rat);
         if (job == Job.Magician && _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Swap.Try(rat)))
             return true;
 
@@ -281,7 +271,7 @@ internal static partial class Jobs
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。
     private static Struggle StruggleFor(RatController rat)
     {
-        ulong id = rat.OwnerClientId;
+        ulong id = Plugin.Seat(rat);
         if (Grips.TryGetValue(id, out var previous))
         {
             if (previous.Rat == rat)
@@ -336,7 +326,8 @@ internal static partial class Jobs
     {
         foreach (var pair in _assigned)
         {
-            if (pair.Value != Job.Wisp || (_deck != null && pair.Key == _wildcard && now >= _rotationAt))
+            if (pair.Value != Job.Wisp || Shepherd.IsMole(pair.Key) ||
+                (_deck != null && pair.Key == _wildcard && now >= _rotationAt))
                 continue;
             if (Round.ControlledPlayer(pair.Key) is RatController rat && !Duel.Contains(rat))
                 return rat.NetworkObjectId + 1;
@@ -348,12 +339,10 @@ internal static partial class Jobs
     {
         if (_assigned == null)
             return default;
-        ulong id = player.OwnerClientId;
+        ulong id = Plugin.Seat(player);
         double now = player.NetworkManager.ServerTime.Time;
         var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout, Tuning = Tuning.Current };
         result.GoalLockUntil = GoalLock.Until;
-        // 打包是全队时段。换招或换身体不重计，也不随个人增益一起收回。
-        result.PackUntil = Pack.Until > now ? Pack.Until : 0;
         result.TrapMeters = TrapSnare.Remaining(player);
         if (Puppet.Active)
         {
@@ -374,7 +363,7 @@ internal static partial class Jobs
         {
             // 开局名单以外的鼠没有职业，仍须收到敲锅预警与厨师隐身状态。
             result.Job = Assigned(id);
-            if (_deck != null && id == _wildcard)
+            if (result.Job != Job.Mole && _deck != null && id == _wildcard)
                 result.RotationAt = _rotationAt;
             if (Energy.TryGetValue((id, result.Job), out var energy))
             {
@@ -415,7 +404,7 @@ internal static partial class Jobs
         else
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
-        if (result.Job is not (Job.Chef or Job.Ghost or Job.Mole))
+        if (result.Job is not (Job.Chef or Job.Ghost))
             result.CageMultiplier = CageHunger.Multiplier(id);
         return result;
     }

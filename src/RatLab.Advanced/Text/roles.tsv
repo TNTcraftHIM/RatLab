@@ -13,7 +13,6 @@ job.mole	内鬼鼠	Mole
 job.scout	侦察员	Scout
 job.wildcard	百变鼠	Wildcard
 job.wisp	幽影鼠	Wisp
-job.packer	打包鼠	Packer
 job.tarot	塔罗师	Tarot Reader
 style.none	普通厨师	Chef
 style.listen	回声者	Echo
@@ -23,7 +22,6 @@ style.shepherd	牧羊人	Shepherd
 style.hunter	追猎者	Hunter
 style.gunslinger	枪手	Gunslinger
 style.exile	放逐者	Exiler
-style.doorman	门童	Doorman
 style.gambler	赌徒	Gambler
 duty.rat	鼠队	Rats
 duty.vanguard	先锋	Vanguard

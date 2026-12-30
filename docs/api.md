@@ -129,7 +129,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。魔术师换位优先。其余情况每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。
 
-**送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
+**送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。内鬼同样按实际送笼次数计算，倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
+
+**策反复用原版放手。** [牧羊人](../src/RatLab.Advanced/Shepherd.cs) 抱另一只清醒鼠时可直接换人。`Capture.TryEscape(rat, 0f, 0f)` 只负责核对并解绑，不负责换职业。Advanced 再次检查本局、控制权和笼外对手后，才更新内鬼身份。[职业恢复、报点冷却和死亡](protocol.md#重新策反)沿用现有状态帧，API 不新增事件。
 
 **傀儡师的挡抓由 Advanced 处理。** 已伪装的傀儡师躲在碗下时，[Puppet](../src/RatLab.Advanced/Puppet.cs) 排除两具身体的抓取交互，厨师仍可按原版操作拿起碗。揭碗后伪装仍在。厨师空手再抓仍须通过原版抓取和 `Capture` 检查。确认抓住替身后，厨师仍抱着替身，只有傀儡师本人收到脱身加速。此过程不调用 `Capture.TryEscape`。
 
@@ -139,7 +141,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
-例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。只开任务且保留餐厅目标时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报或版本不符时，跳过塔罗师、打包鼠、赌徒、门童、枪手、放逐者、随机电话号码和扩展任务，其他职业仍可分配。这六个职业还要求一名真人厨师及至少一只鼠，打包鼠至少要两只鼠。详见[对局生命周期](protocol.md#对局生命周期)。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。只开任务且保留餐厅目标时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报或版本不符时，跳过塔罗师、赌徒、枪手、放逐者、随机电话号码和扩展任务，其他职业仍可分配。这四个职业还要求恰有一名真人厨师及至少一只鼠。详见[对局生命周期](protocol.md#对局生命周期)。
 
 餐厅扩建、桌间隔断和重排由 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在房主提议和确认地图时各检查一次。房主未安装 Advanced 时可独立改图。若已登记 `ratlab.advanced`，须有同版有效实例并实现 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs)，否则保留原图。Advanced 通过 `AllowsLayoutChanges` 读取自己的预设，两项都关时无需客机上报，任一项开启时要求全员上报同版 Advanced。客机无权批准改图。两种独立挑战跳过此检查，仍按地图协议确认。
 
@@ -193,13 +195,13 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。核对原文时只读指定语言列，显示嵌套职业名时沿用本机词表的缺字回退。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
-以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 [72 项参数](protocol.md#身份与技能参数)同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
+以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 [67 项参数](protocol.md#身份与技能参数)同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
-v42 的「厨师通用」用 `panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独读取重置按钮，沿用 `[Skills]` 下的 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。改页面层级无需改配置键或 `Tuning` 布局。
+「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 
-`[Rats] Tarot` 和 `[Chef] Gambler` 默认勾选，详情页读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。[抽牌结果和猜碗通知](protocol.md#抽牌与猜碗)由 Advanced 按收件人单发，API 不发布这些事件。
+[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
 
-试验职业 `[Rats] Packer` 和 `[Chef] Doorman` 默认关闭。打包鼠详情页读写 `[Skills] PackSeconds` 和 `PackCooldown`，门童详情页读写 `CurtainWindow`、`CurtainSeconds` 和 `CurtainCooldown`。门童也用独立冷却。对局中的剩余时间按[服务器截止时刻](protocol.md#打包与门帘)计算。
+对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。收件人收到同一份数据，姓名和个人饱食度变化只在当事人的界面出现。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗通知](protocol.md#赌徒猜碗)只送双方。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。
 
 **设置键与显示名分开维护。** v38 牧羊人的「报点后传送时限（秒）」继续读写 `[Skills] MoleSwapTenths`，原预设按十分之一秒保留，默认 30（3 秒）。[房间设置](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仍用原词条键 `skill.mole-swap`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
 
@@ -209,7 +211,7 @@ v42 的「厨师通用」用 `panel.Page(Text, "page.cooldowns", _skills.Cooldow
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在“职业与任务”首页分别注册“职业对抗”和“原版任务增强”。点名称进详情，开关值各自保存。`[Match] Enabled` 与 `Tasks` 均默认关闭，缺少其中一项时只补该项。首页恢复默认将两项都关掉，子页设置保留。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「原版任务增强」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认关闭，首页恢复默认只关闭这两项，子页设置保留。
 
 任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 

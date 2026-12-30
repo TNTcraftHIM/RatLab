@@ -78,8 +78,8 @@ internal static class Sentry
         _scan.Clear();
         foreach (var rat in GameManager.instance.RatControllers)
         {
-            if (!RatStatus.CanLocate(rat) || rat == Projection.Body || !rat.CharacterController ||
-                !RatStatus.CurrentBody(rat) || !Visible(rat))
+            if (!rat || !rat.IsSpawned || rat == Projection.Body || !rat.CharacterController ||
+                !WithinRange(rat) || !RatStatus.CanLocate(rat) || !RatStatus.CurrentBody(rat) || !Visible(rat))
                 continue;
             var point = rat.CharacterController.transform.position;
             float distance = (point - _eye).sqrMagnitude;
@@ -119,6 +119,20 @@ internal static class Sentry
             frame.Cue = Cue.Watched;
             frame.CueUntil = until;
         }
+    }
+
+    // 在调用 CanLocate 的重叠检测前，先按与 Visible 相同的可见点排除超出视距的鼠。
+    private static bool WithinRange(RatController rat)
+    {
+        if (rat.VisibilityCheckPoints == null)
+            return false;
+        int count = 0;
+        // 预筛给旋转矩阵的浮点舍入留余量，实际视距仍由 Visible 按 Range 裁决。
+        const float limit = Range * Range + .01f;
+        foreach (var point in rat.VisibilityCheckPoints)
+            if (point && (point.position - _eye).sqrMagnitude <= limit && ++count == 2)
+                return true;
+        return false;
     }
 
     // 原版机器人要求至少两个鼠身可见点，视锥不能借用仍跟随真人转动的组件。

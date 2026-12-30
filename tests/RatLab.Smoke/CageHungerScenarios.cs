@@ -52,7 +52,7 @@ internal static partial class Scenarios
                     firstCapped ??= Snapshot(Runner);
             }
             var captured = Snapshot(Runner);
-            Require(captured[387] == 6 && Last(Fighter).CageMultiplier == 0 && Last(Chef).CageMultiplier == 0,
+            Require(captured[382] == 6 && Last(Fighter).CageMultiplier == 0 && Last(Chef).CageMultiplier == 0,
                 "the cage multiplier is private and no one else's hunger is accelerated");
             int notices = UiProbe.HungerNotices;
             AsGuest(Runner, messages =>
@@ -84,6 +84,7 @@ internal static partial class Scenarios
             Runner.caged = false;
             CheckDeliveryCancellation(target.position);
             CheckCageStarvation(target.position);
+            CheckMoleHunger(target.position);
         }
         finally
         {
@@ -91,6 +92,68 @@ internal static partial class Scenarios
             Time.deltaTime = previous;
             Game.HungerTimeVar.Value = hungerTime;
             target.position = home;
+        }
+    }
+
+    private static void CheckMoleHunger(Vector3 target)
+    {
+        // Use a real opening draw to retain the host's cage hunger setting.
+        var styles = JobDraw.Styles.ToDictionary(style => style, style => StyleOption(style).Value);
+        try
+        {
+            foreach (var style in JobDraw.Styles)
+                StyleOption(style).Value = style == ChefStyle.Shepherd;
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 3);
+            StartRound(Time.time + 1);
+            Runner.HungerAmountVar.Value = .75f;
+            Recruit(Runner);
+            CageStep(Runner, 0, "a free mole loses hunger at the same rate as an ordinary rat");
+            Require(Almost(Runner.HungerAmountVar.Value, .74f), "a host tick cannot refill the mole after natural drain");
+            int notices = UiProbe.HungerNotices;
+            foreach (int multiplier in new[] { 2, 4, 6 })
+            {
+                Runner.caged = false;
+                CageStep(Runner, 0, "leaving a cage restores normal mole hunger");
+                Deliver(Runner, target);
+                Runner.caged = true;
+                CageStep(Runner, multiplier, $"the mole's next capture applies ×{multiplier}");
+                notices++;
+                Require(Last(Runner).Job == Job.Mole && UiProbe.HungerNotices == notices,
+                    "the mole's own cage warning follows the confirmed delivery");
+            }
+            Runner.HungerAmountVar.Value = .05f;
+            Runner.StarvedFor = 29;
+            Runner.Update();
+            Tick(Time.time + .5f);
+            Require(Runner.RatStateVar.Value == State.Dead && Last(Runner).CageMultiplier == 0 &&
+                Last(Chef).Cue == Cue.MoleDown, "a mole can starve at the native deadline and the chef learns of its death");
+            Runner.ControllingClientIdVar.Value = 999;
+            var ghost = new GhostController { OwnerClientId = 0, IsOwner = true, ControllingClientIdVar = new(0), NetworkObjectId = 9351 };
+            Game.Ghosts.Add(ghost);
+            Tick(Time.time + .5f);
+            Require(Last(ghost) is { Job: Job.Ghost, CageMultiplier: 0, MoleOwnerPlusOne: 1 } &&
+                UiProbe.HungerNotices == notices, "the ghost keeps its side without inheriting cage drain or another notice");
+
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 0);
+            StartRound(Time.time + 1);
+            Recruit(Runner);
+            Deliver(Runner, target);
+            Runner.caged = true;
+            CageStep(Runner, 2, "a remote mole also receives the first delivery tier");
+            notices = UiProbe.HungerNotices;
+            AsGuest(Runner, messages =>
+            {
+                Require(Decode<Frame>(UiProbe.LocalFrame) is { Job: Job.Mole, CageMultiplier: 2 } &&
+                    UiProbe.HungerNotices == notices + 1 && messages.Sent.Count == 0,
+                    "the original mole's private frame opens a personal cage notice on the guest");
+            });
+        }
+        finally
+        {
+            foreach (var pair in styles)
+                StyleOption(pair.Key).Value = pair.Value;
         }
     }
 

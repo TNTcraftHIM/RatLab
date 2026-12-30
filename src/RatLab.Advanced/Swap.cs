@@ -136,7 +136,7 @@ internal static class Swap
     }
 
     private static bool Available(RatController rat) =>
-        rat.IsSpawned && !Shepherd.IsMole(Plugin.Seat(rat)) && Free(rat) &&
+        rat.IsSpawned && Free(rat) &&
         (!rat.IsServer || RatStatus.CanDropForMove(rat)) &&
         (!rat.HeldByVar.Value.TryGet(out ChefController chef) || (chef && chef.IsSpawned && chef.HeldRat == rat));
 

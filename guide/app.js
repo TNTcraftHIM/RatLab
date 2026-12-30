@@ -209,10 +209,9 @@ function styleOffer(rats, enabled) {
 
 function styleTiming(chef, rats) {
   if (chef.gambleCooldown) return "猜碗开始冷却 " + chef.gambleCooldown + " 秒，未抽中鼠不消耗";
-  if (chef.curtainCooldown) return "挂帘开始冷却 " + chef.curtainCooldown + " 秒，落空也不返还";
   const seconds = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
   if (chef.revealCooldown) return "渐隐不减速，隐身加速 30%，显形中段降至 35%，短冲 1 秒峰值加速 50%，完全显形后冷却 " + chef.revealCooldown + " 秒";
-  if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒";
+  if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒";
   if (chef.recallCooldown) return "召回手枪冷却 " + chef.recallCooldown + " 秒，决斗冷却 " + seconds + " 秒，两招各自计时";
   if (chef.followCost) return "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds + chef.followCost) + " 秒";
   return "默认个人冷却 " + seconds + " 秒";
@@ -317,7 +316,7 @@ function previewRotation(roster, rats, enabled) {
 
 function explainSplit(rats, count, allJobs, enabled) {
   if (allJobs && rats < enabled.length) return rats === 1
-    ? "单鼠排除魔术师、傀儡师和打包鼠，其余 " + enabled.filter(r => !r.job.needsTeammate).length + " 职等概率抽取。"
+    ? "单鼠排除魔术师和傀儡师，其余 " + enabled.filter(r => !r.job.needsTeammate).length + " 职等概率抽取。"
     : "从 " + enabled.length + " 职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
   if (rats === 1) {
@@ -344,7 +343,7 @@ function simulate() {
     rats = n - 1,
     allJobs = $("allJobs").checked,
     enabled = jobs.filter((r) => (r.name !== "幽影鼠" || $("wisp").checked) &&
-      (r.name !== "打包鼠" || $("packer").checked) && (r.name !== "塔罗师" || $("tarot").checked)),
+      (r.name !== "塔罗师" || $("tarot").checked)),
     slots = +$("slots").value;
   $("slots").disabled = allJobs;
   $("slotsN").textContent = allJobs ? "已忽略" : slots;
@@ -358,7 +357,7 @@ function simulate() {
   const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
   const offer = styleOffer(rats, chefStyles.filter((style) =>
     (style.name !== "枪手" || $("gunslinger").checked) && (style.name !== "放逐者" || $("exile").checked) &&
-    (style.name !== "门童" || $("doorman").checked) && (style.name !== "赌徒" || $("gambler").checked)));
+    (style.name !== "赌徒" || $("gambler").checked)));
   const chef = offer[0];
   $("chart").innerHTML =
     '<span class="cook">' + esc(chef.name) + "</span>" +

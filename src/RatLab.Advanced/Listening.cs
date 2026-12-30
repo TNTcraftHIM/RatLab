@@ -55,11 +55,11 @@ internal static partial class Listening
 
     public static bool Follow(ChefController chef, double now)
     {
-        if (chef != _listener || chef.OwnerClientId != _owner || chef.IsHoldingItem || Detected.Count == 0 ||
-            !_clock.TryBegin(now, true))
+        if (chef != _listener || chef.OwnerClientId != _owner || chef.IsHoldingItem ||
+            !_clock.TryFollow(now, Detected.Count > 0))
             return false;
 
-        // 追加只检查第一声留下的身体。结算时能否被探测由原版当前状态决定。
+        // 追加即停听。只给此刻已听见的身体预警，前摇结束再复核它们能否被探测。
         Warned.Clear();
         Warned.UnionWith(Detected);
         Detected.Clear();

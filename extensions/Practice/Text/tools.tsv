@@ -14,8 +14,6 @@ restored	个人冷却已结束	Personal cooldown cleared
 charged	技能储备已补满	Skill energy refilled
 play.chef	切到厨师	Play as chef
 play.rat	切到老鼠	Play as rat
-packer.drop	让陪练松口	Rat drops food
-curtain.switch	换门重练	Try other door
 tarot.away	移远队友	Move ally away
 tarot.near	叫回队友	Bring ally back
 pace	换难度重练	Change pace
@@ -78,7 +76,7 @@ revive	练习救醒	Try revival
 open.cage	练习开笼	Try the cage
 fade	预览幽影外观	Preview fading
 mole	切到内鬼	Play as mole
-replace	演练内鬼补位	Replace mole
+mole.pick	抱另一只鼠	Grab another rat
 targets	重摆陪练	Reset targets
 tier	换关押数	Caged count
 warden	躲机器厨师	Dodge robot chef

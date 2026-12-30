@@ -27,21 +27,24 @@ public partial class SessionTests
     };
 
     [Theory]
-    [InlineData(0ul, 0d)]
-    [InlineData((1ul << 48) + 17, 112.375)]
-    public void FailureMarkerCarriesTheOriginalChefAndReturnPointOnlyToTheNamedRecipient(ulong actor, double confirmed)
+    [InlineData(false, 0ul, 0d)]
+    [InlineData(false, (1ul << 48) + 17, 112.375)]
+    [InlineData(true, 0ul, 0d)]
+    [InlineData(true, (1ul << 48) + 17, 112.375)]
+    public void ExileOutcomeIsPrivateToTheOriginalChefAndOnlyFailureIncludesTheReturnPoint(
+        bool returned, ulong actor, double confirmed)
     {
         uint epoch = StartHostRound();
         _net.ConnectedClients.Add(9, new object());
         var state = Banishment with { Chef = actor };
         var marker = new Cast
         {
-            Kind = EffectKind.ExileFailed,
+            Kind = returned ? EffectKind.ExileReturned : EffectKind.ExileFailed,
             Actor = state.Chef,
             Start = confirmed,
-            X = state.RatX,
-            Y = state.RatY,
-            Z = state.RatZ
+            X = returned ? 0 : state.RatX,
+            Y = returned ? 0 : state.RatY,
+            Z = returned ? 0 : state.RatZ
         };
         Cast[] invalid =
         [
@@ -51,6 +54,8 @@ public partial class SessionTests
             marker with { Z = float.NegativeInfinity }, marker with { Yaw = 1 },
             marker with { Yaw = state.RatYaw }, marker with { Yaw = float.NaN }
         ];
+        if (returned)
+            invalid = [.. invalid, marker with { X = state.RatX }, marker with { Y = state.RatY }, marker with { Z = state.RatZ }];
         Session.Emit(marker);
         Session.Emit(marker, 99);
         foreach (var cast in invalid)
@@ -73,13 +78,18 @@ public partial class SessionTests
         byte[] wire = packet.Bytes;
         Assert.Equal(40, wire.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(wire, 0));
-        Assert.Equal(20, BitConverter.ToInt32(wire, 4));
+        Assert.Equal(returned ? 22 : 20, BitConverter.ToInt32(wire, 4));
         Assert.Equal(actor, BitConverter.ToUInt64(wire, 8));
         Assert.Equal(confirmed, BitConverter.ToDouble(wire, 16));
-        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 24));
-        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 28));
-        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 32));
-        Assert.Equal(0f, BitConverter.ToSingle(wire, 36));
+        if (returned)
+            Assert.Equal(new byte[16], wire[24..]);
+        else
+        {
+            Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 24));
+            Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 28));
+            Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 32));
+            Assert.Equal(0f, BitConverter.ToSingle(wire, 36));
+        }
 
         ReconnectAsClient();
         Bus.Inject(0, wire);
@@ -207,18 +217,18 @@ public partial class SessionTests
         Assert.Equal(frames.Length, Bus.Sent.Count);
         var wire = Bus.Sent[0].Bytes;
         Assert.Equal(FrameBytes, wire.Length);
-        Assert.Equal(new byte[66], wire[268..334]);
-        Assert.Equal((byte)state.Kind, wire[334]);
-        Assert.Equal(state.Seed, BitConverter.ToUInt32(wire, 335));
-        Assert.Equal(state.Chef, BitConverter.ToUInt64(wire, 339));
-        Assert.Equal(state.Rat, BitConverter.ToUInt64(wire, 347));
-        Assert.Equal(state.Until, BitConverter.ToDouble(wire, 355));
-        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 363));
-        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 367));
-        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 371));
-        Assert.Equal(state.RatYaw, BitConverter.ToSingle(wire, 375));
-        Assert.Equal(new byte[45], Bus.Sent[^1].Bytes[334..379]);
-        Assert.All(Bus.Sent, packet => Assert.Equal(0d, BitConverter.ToDouble(packet.Bytes, 379)));
+        Assert.Equal(new byte[66], wire[263..329]);
+        Assert.Equal((byte)state.Kind, wire[329]);
+        Assert.Equal(state.Seed, BitConverter.ToUInt32(wire, 330));
+        Assert.Equal(state.Chef, BitConverter.ToUInt64(wire, 334));
+        Assert.Equal(state.Rat, BitConverter.ToUInt64(wire, 342));
+        Assert.Equal(state.Until, BitConverter.ToDouble(wire, 350));
+        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 358));
+        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 362));
+        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 366));
+        Assert.Equal(state.RatYaw, BitConverter.ToSingle(wire, 370));
+        Assert.Equal(new byte[45], Bus.Sent[^1].Bytes[329..374]);
+        Assert.All(Bus.Sent, packet => Assert.Equal(0d, BitConverter.ToDouble(packet.Bytes, 374)));
         LocalView.Received.Clear();
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)

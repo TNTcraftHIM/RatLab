@@ -79,8 +79,20 @@ public sealed class ShepherdAndCageHudTests : IDisposable
         Assert.Equal(0, HudCueRules.CageMultiplier(frame, false));
         Assert.Equal(0, HudCueRules.CageMultiplier(frame with { Phase = Phase.Tasks }, true));
         Assert.Equal(0, HudCueRules.CageMultiplier(frame with { Phase = Phase.Off }, true));
-        foreach (var job in new[] { Job.Ghost, Job.Chef, Job.Mole })
+        foreach (var job in new[] { Job.Ghost, Job.Chef })
             Assert.Equal(0, HudCueRules.CageMultiplier(frame with { Job = job }, true));
+    }
+
+    [Fact]
+    public void TheMoleSeesTheSameThreeCageHungerTiersAsOtherRats()
+    {
+        var mole = new Frame { Phase = Phase.Match, Job = Job.Mole, MoleOwnerPlusOne = 1 };
+        for (int raw = 0; raw <= byte.MaxValue; raw++)
+        {
+            mole.CageMultiplier = (byte)raw;
+            Assert.Equal(raw is 2 or 4 or 6 ? raw : 0, HudCueRules.CageMultiplier(mole, true));
+            Assert.Equal(0, HudCueRules.CageMultiplier(mole, false));
+        }
     }
 
     [Fact]

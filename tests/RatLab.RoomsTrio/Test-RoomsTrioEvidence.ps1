@@ -53,12 +53,15 @@ try {
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.39' 'roomChannel='
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.43' 'roomChannel='
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.44' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.45' 'roomChannel='
     Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.39 ' 'plugins='
     Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.43 ' 'plugins='
     Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.44 ' 'plugins='
+    Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.45 ' 'plugins='
     Test-RoomsRejection two 'Wisp enabled by default' 'Wisp disabled by default' 'Wisp enabled by default'
-    Test-RoomsRejection host 'v45 Advanced protocol idle' 'v44 Advanced protocol idle' 'v45 Advanced protocol idle'
-    Test-RoomsRejection one 'twelve rat roles and nine chef styles available' 'eleven rat roles and eight chef styles available' 'twelve rat roles'
+    Test-RoomsRejection host 'v46 Advanced protocol idle' 'v44 Advanced protocol idle' 'v46 Advanced protocol idle'
+    Test-RoomsRejection one 'v46 Advanced protocol idle' 'v45 Advanced protocol idle' 'v46 Advanced protocol idle'
+    Test-RoomsRejection one 'eleven rat roles and eight chef styles available' 'twelve rat roles and nine chef styles available' 'eleven rat roles'
     foreach ($old in 'nine','ten','twelve') {
         Test-RoomsRejection host 'eleven rat roles enabled by default' "$old rat roles enabled by default" 'eleven rat roles enabled by default'
     }
@@ -66,8 +69,6 @@ try {
         Test-RoomsRejection two 'eight chef styles enabled by default' "$old chef styles enabled by default" 'eight chef styles enabled by default'
     }
     Test-RoomsRejection one 'Tarot and Gambler enabled by default' 'Tarot and Gambler disabled by default' 'Tarot and Gambler enabled by default'
-    Test-RoomsRejection one 'Packer disabled by default' 'Packer enabled by default' 'Packer disabled by default'
-    Test-RoomsRejection host 'Doorman disabled by default' 'Doorman enabled by default' 'Doorman disabled by default'
     Test-RoomsRejection host 'sender=\d+ kind=2' 'sender=0 kind=2' 'wire index='
     Test-RoomsRejection one 'kind=1 mode=3 bytes=6' 'kind=1 mode=3 bytes=7' 'wire index=1'
     Test-RoomsRejection two 'kind=3 mode=3' 'kind=3 mode=0' 'wire index=2'

@@ -83,7 +83,7 @@ internal sealed class HostOptions
         _relight = new Option(config, "Match", "GoalRelight", "pool.relight");
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
-        _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage", false);
+        _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage");
         _cageHunger = new Option(config, "Match", "CageHunger", "host.cage-hunger");
         _breath = new Option(config, "Chef", "Breath", "host.breath");
         _carry = new Option(config, "Chef", "QuickCarry", "host.carry");
@@ -125,6 +125,8 @@ internal sealed class HostOptions
         bool reset = panel.Button(Text["page.reset"]);
         _enabled.Draw(panel, reset);
         panel.Note(Text.Label("home.roles"));
+        panel.Page(Text, "page.rats", Rats);
+        panel.Page(Text, "page.chefs", Chefs);
         _tasks.Draw(panel, reset);
         panel.Note(Text.Label(!challenge && Tasks && !Requested ? "tasks.solo" : "home.tasks"));
     }
@@ -144,8 +146,6 @@ internal sealed class HostOptions
         panel.Note(RatPreview(panel) ?? (Fill
             ? Text.Label("rats.repeat", JobLabel(Job.Trickster), JobLabel(Job.Glider), JobLabel(Job.Scout))
             : Text.Label("rats.pool")));
-        panel.Page(Text, "page.rats", Rats);
-        panel.Page(Text, "page.chefs", Chefs);
         panel.Page(Text, "page.common", Common);
         _traps.Draw(panel, reset);
         panel.Note(Text.Label("map.traps", SnareRules.Distance));

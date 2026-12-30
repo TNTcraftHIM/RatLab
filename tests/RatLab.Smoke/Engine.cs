@@ -22,9 +22,8 @@ public static class UiProbe
     public static int CableAttempts;
     public static string Click, Hud, Message;
     public static byte[] LocalFrame;
-    public static double PackUntil, CurtainUntil;
-    public static byte CurtainDoor;
-    public static (ulong Caster, ulong Target, byte Card, byte Reveal, double Until)? Tarot;
+    public static (ulong Caster, ulong Target, byte Card, byte Reveal, double Until, ulong Partner, sbyte ShareDelta)? Tarot;
+    public static int TarotShows;
     public static Action<uint, byte> ChooseBowl;
     public static byte ChefSlot;
     public static GameMessageElement Toast, PreviousToast;
@@ -79,6 +78,7 @@ public static class UiProbe
     public static int Denials, DuelMisses;
     public static readonly List<(ulong Chef, ulong Rat, double At, bool Seen)> ScoutSight = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
+    public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
     public static UnityEngine.Transform DuelRoom;
     public static (ulong Chef, ulong Rat)? DuelGhosts;
     public static ulong? ExileGhost;
@@ -86,6 +86,7 @@ public static class UiProbe
     public static int OrderDirection = -1;
     public static readonly List<string> Notes = new();
     public static readonly HashSet<string> Buttons = new();
+    public static readonly List<string> Navigation = new();
     public static readonly Dictionary<string, bool> Toggles = new();
     public static readonly Dictionary<string, int> Steps = new();
     public static readonly Dictionary<string, int> Scales = new();

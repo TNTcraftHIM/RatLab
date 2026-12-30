@@ -26,7 +26,6 @@ Shaman = false
 Medium = false
 Magician = false
 Puppeteer = false
-Packer = false
 Tarot = false
 
 [Chef]
@@ -37,18 +36,12 @@ Shepherd = false
 Hunter = false
 Gunslinger = false
 Exile = false
-Doorman = false
 Gambler = false
 Breath = true
 QuickCarry = true
 
 [Skills]
 GunRecallCd = 137
-PackSeconds = 9
-PackCooldown = 41
-CurtainWindow = 13
-CurtainSeconds = 4
-CurtainCooldown = 47
 TarotCooldown = 43
 GambleRange = 9
 GambleSeconds = 7

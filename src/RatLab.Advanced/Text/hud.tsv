@@ -6,7 +6,7 @@ binding.taunt-missing	当前设备还没绑定嘲讽键	Taunt is unbound on this
 goals.lock	任务暂停 {0} 秒	Goals paused {0}s
 goals.paused	任务暂停，{0} 秒后继续	Goals paused. Resuming in {0}s.
 round.mole	你成了内鬼，和厨师一起赢	You're the mole! Win with the chef.
-round.released	你已回到鼠队，不再是内鬼	You're back on the rat team.
+round.released	你已回到鼠队，恢复原身份	You're back on the rat team with your original role.
 round.recruited	策反成功，内鬼会替你报点	Mole recruited! Watch for their pings.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
 puppet.carried	队友正带着你，醒来时间不变	An ally is carrying you. You'll wake up as usual.
@@ -50,22 +50,9 @@ action.report	向厨师报点	Ping for chef
 action.tarot	抽牌	Draw a card
 action.tarot-ally	替队友抽牌	Draw for ally
 tarot.self	给自己抽牌 · 对准身边的队友可替对方抽	Draw for yourself, or aim at a nearby ally to draw for them.
-tarot.ally	替{0}抽牌 · 好坏随机	Draw for {0} · The card may help or hurt.
+tarot.ally	替{0}抽牌 · 内鬼也能看牌	Draw for {0} · The Mole sees the card too.
 action.gamble	猜碗	Guess the bowl
 gamble.ready	随机选一只 {0} 米内的鼠，{1} 秒内猜中藏鼠的碗就能抓住它	Random rat within {0} m · Pick the right bowl in {1}s to catch it.
-action.pack	打包	Pack
-pack.cargo	先叼起食物、戒指或预订牌	Pick up food, the ring or the reserved sign.
-pack.eating	先停止进食，再打包	Stop eating to pack the food.
-pack.ready	全队打包 {0} 秒，厨师看不出你们叼的是哪件	The chef sees identical parcels for {0}s.
-pack.active	鼠叼的食物、戒指和预订牌在厨师眼里都是包裹 · {0:F1} 秒	Chef sees parcels for food, ring and sign · {0:F1}s
-action.curtain-east	东门挂帘	Hang east curtain
-action.curtain-north	北门挂帘	Hang north curtain
-curtain.aim	靠近并对准厨房东门或北门	Move closer and aim at the east or north kitchen door.
-curtain.ready	{0} 秒内首人通过后，门口空着才封门 {1} 秒	First crossing within {0}s seals a clear doorway for {1}s.
-curtain.east	厨房东门挂帘 {0:F1} 秒 · 首人通过后，门口空着才封 {1} 秒	East kitchen curtain · {0:F1}s · First crossing seals a clear door for {1}s
-curtain.north	厨房北门挂帘 {0:F1} 秒 · 首人通过后，门口空着才封 {1} 秒	North kitchen curtain · {0:F1}s · First crossing seals a clear door for {1}s
-curtain.east-closed	厨房东门封闭 · 还剩 {0:F1} 秒	East kitchen door blocked · {0:F1}s left
-curtain.north-closed	厨房北门封闭 · 还剩 {0:F1} 秒	North kitchen door blocked · {0:F1}s left
 action.decoy	放出分身	Send decoys
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
@@ -80,6 +67,7 @@ action.gun-recall	召回枪	Recall gun
 action.exile	放逐	Banish
 exile.aim	准星靠近自由鼠  ·  小圈是近处上限，远处要瞄得更准	Aim near a free rat. Ring = close-range limit. Aim tighter at range.
 exile.active	已有一只鼠被放逐，等它回来再用	One rat is away. Wait for them to return.
+exile.returned	鼠已回场	The rat is back.
 exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
 exile.rope	跳缝 {0}/{1}    失误 {2}/{3}    剩 {4} 秒	Gap Jump {0}/{1}    Hits {2}/{3}    {4}s left
 exile.jump	按 {0} 跳跃，穿过上下两根绳之间的空隙	Press {0} to jump through the gap between the two ropes.
@@ -172,10 +160,13 @@ shepherd.nearest	最近的可用报点	Closest safe ping
 shepherd.target	按 {0} 传送到最近的可用报点附近	Press {0} to teleport near the closest safe ping.
 shepherd.jumped	已传送到报点附近	Teleported near the ping.
 shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again before time runs out.
-shepherd.vacant	内鬼已死，复活前可再策反	Your mole died. Recruit again before they revive.
+shepherd.down	内鬼已死，报点冷却已重置	Your Mole died. Ping cooldown reset.
+shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit another.
+shepherd.replace	放走这只鼠，前内鬼恢复原职业	Release this rat. The former Mole gets their old role back.
 shepherd.empty	先抓住鼠	Grab a rat first
 shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it as your mole.
 action.recruit	策反并放走	Recruit & free
+action.replace-mole	换内鬼	Replace Mole
 shepherd.ally	还要有别的鼠能在笼外自由行动	Another rat must be free outside the cage.
 cloak.hidden	隐身中	Invisible
 cloak.faster	移速 +{0}%	Speed +{0}%
@@ -191,6 +182,7 @@ cloak.exit-hint	三声铃后显形，再按交互键抓鼠	After three chimes, p
 breath.decoy	机器厨师在场	Robot chef active
 breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
+cage.teach	空手对准关好的空笼，长按交互键搬笼	With hands free, aim at a closed empty cage and hold Use to move it.
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
 cage.marker	鼠笼  ·  {0}	Cage  ·  {0}
 cage.hunger	第 {0} 次入笼  ·  饥饿 ×{1}	Caged #{0}  ·  Hunger drain ×{1}
@@ -204,7 +196,7 @@ cage.open	等笼门关好再搬	Wait for the cage door to close.
 cage.busy	有人在开笼，暂时不能搬	Someone is opening the cage. Wait to move it.
 cage.closer	再靠近一点才能搬笼	Move closer to the cage.
 cage.no-site	没有空位，松开再试	No open spot. Release and try again.
-listen.heard	听见脚步了！再敲可定身	Footsteps! Strike again to root.
+listen.heard	听见脚步了！现在就能再敲	Footsteps! You can strike again now.
 listen.miss	没找到鼠	No rats found.
 listen.detected	脚步暴露！停下也躲不过第二声	The chef heard you! Stopping won't block the next strike.
 listen.quiet	躲过了听声	You went unheard.
@@ -212,8 +204,8 @@ listen.warn-chef	预警 · {0:F1} 秒后开始监听	Listening starts in {0:F1}s
 listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
 listen.chef	正在监听脚步 · 剩 {0:F1} 秒	Listening for footsteps · {0:F1}s left
 listen.rat	别动！厨师正在监听 · 剩 {0:F1} 秒	Stay still! The chef is listening · {0:F1}s left
-listen.exposed	脚步暴露 · 监听结束后厨师可再敲	Heard · The chef can strike again after listening
-listen.follow	定住刚才听见的鼠 {0:0.#} 秒  ·  冷却 +{1:0.#} 秒	Root the rats you heard for {0:0.#}s  ·  +{1:0.#}s cooldown
+listen.exposed	脚步暴露 · 厨师现在就能再敲 · 剩 {0} 秒	Heard · The chef can strike again now · {0}s left
+listen.follow	只定住已听见的鼠 {0:0.#} 秒  ·  冷却 +{1:0.#} 秒	Root only rats heard so far for {0:0.#}s  ·  +{1:0.#}s cooldown
 listen.risk	厨师还能再敲  ·  {0} 秒	Second strike possible  ·  {0}s
 listen.follow-chef	第二声，准备定身	Second strike!
 listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
@@ -259,7 +251,7 @@ chef.recall	空手再按一次，折返到机器厨师身边	Press again empty-h
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 chef.cloak	空手隐身  ·  显形后冷却 {0} 秒	Vanish empty-handed. {0}s cooldown after revealing.
 chef.scarecrow	派机器厨师追鼠 {0:0.#} 秒。它能报警一次，不能抓鼠	Robot chef · {0:0.#}s. Chases rats, alerts once, can't grab.
-chef.listen	敲锅预警 {0:0.#} 秒，再监听 {1:0.#} 秒，听见脚步就标记	Warn for {0:0.#}s, then mark footsteps for {1:0.#}s.
+chef.listen	预警 {0:0.#} 秒，再监听 {1:0.#} 秒。听见脚步就标记，立刻可再敲	Warn for {0:0.#}s, then listen for {1:0.#}s. Footsteps mark rats and unlock a second strike.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
 mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight

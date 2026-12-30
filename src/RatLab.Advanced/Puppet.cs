@@ -43,8 +43,7 @@ internal static partial class Puppet
 
     private static bool Available(RatController rat, bool shell, bool paired = false)
     {
-        if (!rat || !rat.IsSpawned || Shepherd.IsMole(Plugin.Seat(rat)) ||
-            rat.IsInCage() || rat.GetCurrentDeathZone())
+        if (!rat || !rat.IsSpawned || rat.IsInCage() || rat.GetCurrentDeathZone())
             return false;
         // 两具身体碰到管口的时刻可能不同。只有起手时要求双方都在管外。
         if (paired)

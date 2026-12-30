@@ -36,10 +36,12 @@ internal static partial class Scenarios
         Time.deltaTime = .5f;
         Game.CheckResults = true;
         CheckRecruitment();
+        CheckLiveMoleHandoff();
         CheckMoleReplacement();
         CheckMoleReplacementInput();
         CheckMoleReplacementRace();
         CheckConvertedJobs();
+        CheckMoleInjury();
         CheckMoleReports();
         CheckShepherdJump();
         CheckMoleOutline();
@@ -84,7 +86,8 @@ internal static partial class Scenarios
 
     private static void Recruit(RatController rat)
     {
-        rat.HungerAmountVar.Value = .05f;
+        float hunger = rat.HungerAmountVar.Value;
+        var position = rat.CharacterController.transform.position;
         if (!rat.IsHeldByChef)
             rat.Grab(Chef);
         int drops = rat.pickup.drops;
@@ -98,9 +101,10 @@ internal static partial class Scenarios
         var state = Last(rat);
         Require(!rat.IsHeldByChef && !Chef.HeldRat && rat.pickup.drops == drops + 1 && rat.pickup.boxes == 0,
             "conversion uses one native drop without a cage delivery");
-        Require(rat.HungerAmountVar.Value == 1 && state.Job == Job.Mole && state.MoleOwnerPlusOne == rat.OwnerClientId + 1 &&
+        Require(rat.HungerAmountVar.Value == hunger && rat.CharacterController.transform.position == position &&
+            state.Job == Job.Mole && state.MoleOwnerPlusOne == rat.OwnerClientId + 1 &&
             Last(Chef).MoleOwnerPlusOne == state.MoleOwnerPlusOne && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0,
-            "the recruited rat changes side and occupies the only mole slot without a timer");
+            "the sole recruit changes allegiance in place without filling hunger or charging the chef");
     }
 
     private static void CheckMoleOutline()
@@ -245,11 +249,17 @@ internal static partial class Scenarios
         Runner.HeldByVar.Value = default;
         Reject("a one-sided grip cannot consume the conversion");
         Runner.HeldByVar.Value = new(Chef);
+        Runner.HungerAmountVar.Value = .05f;
         Recruit(Runner);
-        Fighter.Grab(Chef);
+        Runner.Grab(Chef);
         Request(Chef.OwnerClientId, 0);
-        Require(Chef.HeldRat == Fighter && Fighter.pickup.drops == 0 && Last(Fighter).Job != Job.Mole &&
-            Last(Chef).MoleOwnerPlusOne == 1, "the host can become the mole and cannot be replaced while alive");
+        Require(Chef.HeldRat == Runner && Runner.pickup.drops == 1 && Last(Chef).MoleOwnerPlusOne == 1,
+            "holding the same mole cannot recruit it again");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        Fighter.HungerAmountVar.Value = .375f;
+        Recruit(Fighter);
+        Require(Last(Runner).Job == Job.Fighter && Last(Fighter).Job == Job.Mole && Runner.HungerAmountVar.Value == .05f,
+            "a healthy former mole counts as the remaining opponent in a two-rat handoff");
 
         ShepherdRound(3, localChef: true);
         Recruit(Runner);
@@ -287,13 +297,63 @@ internal static partial class Scenarios
             "a command from the previous round cannot recruit the new captive");
     }
 
+    private static void CheckLiveMoleHandoff()
+    {
+        ShepherdRound(3, localChef: true, first: Job.Fighter, second: Job.Scout);
+        float cast = Time.time;
+        Runner.TauntServerRpc();
+        Require(Last(Runner).Wait == 45, "the original fighter spends its own ability before recruitment");
+        Recruit(Runner);
+        Fighter.CharacterController.transform.position = new Vector3(0, 0, 3);
+        Scout.CharacterController.transform.position = new Vector3(0, 0, -3);
+        var report = ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Fov = 60, Aspect = 1.5f });
+        float reported = Time.time;
+        Bus.Inject(Runner.OwnerClientId, report);
+        Require(Last(Runner).Wait == 30 && Last(Chef).BoostUntil == reported + 3,
+            "the incumbent has a report deadline and an outstanding jump");
+        void Approach(float factor)
+        {
+            var input = InputController.instance;
+            var move = input.Move;
+            input.Move = new Vector3(0, 1);
+            Chef.CharacterController.velocity = Vector3.forward * 2;
+            Chef.PhysicsTick();
+            input.Move = move;
+            Require(Almost(Chef.WalkDuringStep, Chef.Acceleration * factor),
+                $"approaching the same point gives ×{factor} acceleration across a live handoff");
+        }
+        Approach(1.25f);
+        Tick(Time.time + .5f);
+        Fighter.TauntServerRpc();
+        Require(Last(Fighter).BoostUntil > Time.time, "the replacement has an active scout reserve");
+        Recruit(Fighter);
+        Approach(1);
+        var former = Last(Runner);
+        Require(former.Job == Job.Fighter && former.Cooldown == 45 && former.Wait == cast + 45 - Time.time &&
+            Last(Fighter).Wait == reported + 30 - Time.time && Last(Chef).BoostUntil == 0 &&
+            Runner.RatStateVar.Subscribers == 0 && Fighter.RatStateVar.Subscribers == 1,
+            "a live handoff restores the fighter's clock, transfers the report cooldown and cancels the old jump");
+        int sent = Bus.Sent.Count;
+        PressShift();
+        Bus.Inject(Runner.OwnerClientId, report);
+        Bus.Inject(Fighter.OwnerClientId, ReportPacket(new MoleView { Actor = Fighter.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+        Require(Bus.Sent.Count == sent && Chef.Teleports == 0, "neither the old jump nor a fresh report can be spent after handoff");
+        Tick(Time.time + 9);
+        Fighter.RatStateVar.Value = RatController.RatState.Stunned;
+        Recruit(Scout);
+        var restored = Last(Fighter);
+        Require(restored.Job == Job.Scout && restored.BoostUntil == 0 && restored.Energy is > 2.5f and < 4f &&
+            Last(Scout).Wait == reported + 30 - Time.time && Last(Chef).Cue == Cue.None,
+            "a stunned incumbent can be replaced and recovers the original scout reserve over elapsed time");
+    }
+
     private static void CheckMoleReplacement()
     {
         ShepherdRound(3, first: Job.Wildcard, second: Job.Fighter);
         var first = Runner;
+        var original = Last(first);
         Recruit(first);
         GameCamera.instance.Cam.transform.eulerAngles = default;
-        float reported = Time.time;
         InputController.instance.taunt = true;
         Draw();
         Require(Last(first).Wait == 30, "the first mole has an outstanding report cooldown");
@@ -305,9 +365,9 @@ internal static partial class Scenarios
             Require(Bus.Sent.Count == before && Last(Chef).MoleOwnerPlusOne == first.OwnerClientId + 1 &&
                 Chef.HeldRat == Fighter && Fighter.pickup.drops == 0, reason);
         }
-        first.RatStateVar.Value = RatController.RatState.Stunned;
-        Reject("a stunned mole remains the active ally");
-        first.RatStateVar.Value = RatController.RatState.Normal;
+        Fighter.RatStateVar.Value = RatController.RatState.Stunned;
+        Reject("the new recruit must be awake");
+        Fighter.RatStateVar.Value = RatController.RatState.Normal;
         first.IsSpawned = false;
         Reject("a missing body during replacement is not proof of death");
         first.IsSpawned = true;
@@ -337,11 +397,14 @@ internal static partial class Scenarios
 
         Game.Ghosts.Remove(ghost);
         var revived = new RatController(0) { NetworkObjectId = 816 };
+        revived.InFirstPersonVar.Value = true;
         Game.RatControllers.Add(revived);
-        Reject("revival closes the opportunity before the next host update, despite the old corpse");
         Tick(Time.time + .125f);
-        Require(Last(Chef).Cue == Cue.None && Last(revived).Job == Job.Mole && Last(revived).Wait == 29.25f &&
-            first.RatStateVar.Subscribers == 0, "reviving before replacement restores the mole and detaches its first body");
+        Require(Last(Chef).Cue == Cue.None && Last(revived).Job == Job.Mole && Last(revived).Wait == 0 &&
+            first.RatStateVar.Subscribers == 0, "revival keeps the allegiance and a fresh report after confirmed death");
+        InputController.instance.taunt = true;
+        Draw();
+        Require(Last(revived).Wait == 30, "the revived mole can immediately spend the fresh report");
 
         revived.RatStateVar.Value = RatController.RatState.Dead;
         revived.ControllingClientIdVar.Value = 999;
@@ -351,25 +414,22 @@ internal static partial class Scenarios
         Tick(Time.time + .125f);
         Require(Last(Chef).Cue == Cue.MoleDown, "the confirmed death survives corpse removal while the original ghost remains");
         Recruit(Fighter);
-        Require(Last(Chef).Cue == Cue.None && Last(Fighter).Wait == reported + 30 - Time.time &&
+        Require(Last(Chef).Cue == Cue.None && Last(Fighter).Wait == 0 &&
             Last(ghost).MoleOwnerPlusOne == Fighter.OwnerClientId + 1 && revived.RatStateVar.Subscribers == 0,
-            "the successful release transfers the one slot and remaining report cooldown without retaining a dead-body listener");
+            "the second confirmed death clears the spent report and the old body listener");
         var view = new MoleView { Actor = Fighter.NetworkObjectId, Yaw = 0, Distance = 0, Fov = 75, Aspect = 1.5f };
-        int before = Bus.Sent.Count;
         Bus.Inject(Fighter.OwnerClientId, ReportPacket(view));
-        Require(Bus.Sent.Count == before, "the replacement cannot report during the inherited cooldown");
+        Require(Last(Fighter).Wait == 30, "the successor can report immediately after a real death");
         Game.Ghosts.Remove(ghost);
         var former = new RatController(0) { NetworkObjectId = 817 };
         former.HungerAmountVar.Value = .3f;
         Game.RatControllers.Add(former);
         Fighter.HungerAmountVar.Value = .3f;
         Tick(Time.time + .5f);
-        Require(Last(former).Job == Job.None && Last(former).RotationAt == 0 && Last(former).Cooldown == 0 &&
-            former.HungerAmountVar.Value == .3f && Fighter.HungerAmountVar.Value == 1,
-            "the former wildcard revives as an ordinary rat and only the new ally stays fed");
-        Tick(reported + 30);
-        Bus.Inject(Fighter.OwnerClientId, ReportPacket(view));
-        Require(Last(Fighter).Wait == 30, "the replacement can report on the original deadline");
+        Require(Last(former).Job == original.Job && original.RotationAt > Time.time &&
+            Last(former).RotationAt == original.RotationAt && Last(former).Cooldown == original.Cooldown &&
+            former.HungerAmountVar.Value == .3f && Fighter.HungerAmountVar.Value == .3f,
+            "the former wildcard returns with its original slot, rotation deadline and independent hunger");
         Game.SettleGoals(GameGoal.RingBell);
         CheckMoleBoard(false, Fighter.OwnerClientId, former);
     }
@@ -387,8 +447,8 @@ internal static partial class Scenarios
         Scout.RatStateVar.Value = RatController.RatState.Dead;
         Tick(Time.time + .5f);
         Game.SettleGoals();
-        Require(Last(Runner).Job == Job.None && Game.CurrentGameResult.Value == GameResult.None,
-            "the revived former ally now counts as an opponent in elimination checks");
+        Require(Last(Runner).Job == Job.Fighter && Game.CurrentGameResult.Value == GameResult.None,
+            "the revived former ally regains its original fighter role and counts as an opponent");
         Runner.RatStateVar.Value = RatController.RatState.Dead;
         Game.SettleGoals();
         Require(Game.CurrentGameResult.Value == GameResult.RatsDead, "only the current mole can be ignored for elimination");
@@ -411,16 +471,19 @@ internal static partial class Scenarios
                 InputController.instance.sprint = true;
                 Tick(Time.time + .0625f);
             }
+            Fighter.RatStateVar.Value = RatController.RatState.Stunned;
             messages.Inject(Scout.OwnerClientId, down);
             Press();
-            Require(messages.Sent.Count == 0, "a peer cannot reopen the remote shepherd's input");
+            Require(messages.Sent.Count == 0, "a peer cannot authorize recruiting a stunned captive");
+            Fighter.RatStateVar.Value = RatController.RatState.Normal;
             messages.Inject(0, down);
             Press();
             Require(messages.Sent.Count == 1 && messages.Sent[0].Id == 0 && messages.Sent[0].Bytes.Length == 5,
                 "the remote chef can use Shift on the host's confirmed death cue even before local body state catches up");
             messages.Inject(0, live);
             Press();
-            Require(messages.Sent.Count == 1, "a fresh revival snapshot closes guest recruitment again");
+            Require(messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(messages.Sent[0].Bytes),
+                "the same Shift request can replace a living mole after revival");
         }, occupied);
     }
 
@@ -441,18 +504,16 @@ internal static partial class Scenarios
         Fighter.HeldByVar.OnValueChanged -= ReviveOnDrop;
         Tick(Time.time + .5f);
         Require(!Chef.HeldRat && Fighter.pickup.drops == 1 && Last(Chef).Cue == Cue.None &&
-            Last(Chef).MoleOwnerPlusOne == 1 && Last(Runner).Job == Job.Mole && Last(Fighter).Job == Job.None,
-            "revival inside the native release callback leaves the original allegiance intact");
-        Runner.RatStateVar.Value = RatController.RatState.Dead;
-        Recruit(Fighter);
+            Last(Chef).MoleOwnerPlusOne == Fighter.OwnerClientId + 1 && Last(Runner).Job == Job.Fighter && Last(Fighter).Job == Job.Mole,
+            "revival inside the native release callback still permits a valid live handoff");
         Fighter.RatStateVar.Value = RatController.RatState.Dead;
         Recruit(Scout);
         Runner.RatStateVar.Value = Fighter.RatStateVar.Value = RatController.RatState.Normal;
         Tick(Time.time + .5f);
-        Require(Last(Runner).Job == Job.None && Last(Fighter).Job == Job.None && Last(Scout).Job == Job.Mole &&
+        Require(Last(Runner).Job == Job.Fighter && Last(Fighter).Job == Job.None && Last(Scout).Job == Job.Mole &&
             Game.RatControllers.All(rat => Last(rat).MoleOwnerPlusOne == Scout.OwnerClientId + 1) &&
             Runner.RatStateVar.Subscribers == 0 && Fighter.RatStateVar.Subscribers == 0 && Scout.RatStateVar.Subscribers == 1,
-            "consecutive replacements leave one watched body and one shared owner, with no restored old roles");
+            "consecutive handoffs keep one watched body and restore both prior roles");
         var watched = Scout;
         ShepherdRound(3);
         Require(watched.RatStateVar.Subscribers == 0, "a new round detaches the final death listener");
@@ -479,7 +540,13 @@ internal static partial class Scenarios
             Tick(Time.time + 100);
             var state = Last(Runner);
             Require(state.Job == Job.Mole && state.Energy == 0 && state.Struggle == 0 && state.RotationAt == 0 &&
-                state.BoostUntil == 0 && state.Wait == 0 && state.Cooldown == 30, $"recruitment clears the former {job} skill");
+                state.BoostUntil == 0 && state.Wait == 0 && state.Cooldown == 30, $"recruitment suspends the former {job} skill");
+            Recruit(Fighter);
+            Tick(Time.time + .5f);
+            var restored = Last(Runner);
+            Require(job == Job.Wildcard ? restored.RotationAt > Net.ServerTime.Time && restored.Job != Job.Mole :
+                restored.Job == job && restored.Struggle == 0 && restored.RotationAt == 0,
+                $"changing recruits returns the former {job} to its original slot");
         }
 
         ShepherdRound(2, second: Job.Magician);
@@ -487,19 +554,23 @@ internal static partial class Scenarios
         Runner.CharacterController.transform.position = new Vector3(.3f);
         int before = Bus.Sent.Count;
         Fighter.TauntServerRpc();
-        Require(Effects(before, EffectKind.NoSwap).Single().Id == Fighter.OwnerClientId &&
-            Fighter.HungerAmountVar.Value == 1 && Runner.CharacterController.transform.position.x == .3f,
-            "a magician cannot swap with the chef's new ally");
-        ShepherdRound(2, second: Job.Puppeteer);
-        Recruit(Runner);
-        Runner.CharacterController.transform.position = new Vector3(.3f);
-        Fighter.TauntServerRpc();
-        Require(Last(Chef).PuppetShell == 0 && Fighter.HungerAmountVar.Value == 1, "a live mole cannot be worn");
-        Runner.RatStateVar.Value = RatController.RatState.Dead;
-        Runner.ControllingClientIdVar.Value = 999;
-        Tick(Time.time + .5f);
-        Fighter.TauntServerRpc();
-        Require(Last(Chef).PuppetShell == 0 && Fighter.HungerAmountVar.Value == 1, "a dead mole cannot be worn either");
+        Require(Effects(before, EffectKind.NoSwap).Length == 0 && Effects(before, EffectKind.Swapping).Single().Id == Fighter.OwnerClientId &&
+            Almost(Fighter.HungerAmountVar.Value, .85f) && Last(Fighter).Wait == 20 && Last(Runner).Job == Job.Mole &&
+            Runner.CharacterController.transform.position == Vector3.zero && Fighter.CharacterController.transform.position.x == .3f,
+            "a magician exchanges positions with the only other rat even when it is the mole");
+        foreach (var condition in new[] { RatController.RatState.Normal, RatController.RatState.Stunned, RatController.RatState.Dead })
+        {
+            ShepherdRound(2, second: Job.Puppeteer);
+            Recruit(Runner);
+            Runner.CharacterController.transform.position = new Vector3(.3f);
+            Runner.RatStateVar.Value = condition;
+            if (condition == RatController.RatState.Dead)
+                Runner.ControllingClientIdVar.Value = 999;
+            Fighter.TauntServerRpc();
+            Require(Last(Chef).PuppetShell == Runner.NetworkObjectId && Last(Fighter).PuppetActor == Fighter.NetworkObjectId &&
+                Last(Fighter).Wait == 20 && Runner.RatStateVar.Value == condition && Almost(Fighter.HungerAmountVar.Value, .95f),
+                $"puppetry accepts the {condition} mole under the same conditions as an ordinary rat");
+        }
 
         ShepherdRound(3, first: Job.Puppeteer);
         Fighter.CharacterController.transform.position = new Vector3(.2f);
@@ -527,6 +598,21 @@ internal static partial class Scenarios
         packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in view);
         return packet.Data;
+    }
+
+    private static void CheckMoleInjury()
+    {
+        ShepherdRound(3);
+        Recruit(Fighter);
+        Fighter.RatStateVar.Value = RatController.RatState.Stunned;
+        Tick(Time.time + .5f);
+        Require(Last(Fighter) is { Job: Job.Mole, TrapMeters: 12 } && Fighter.Revive.CanBeInteractedBy(Runner),
+            "a stunned mole is injured and can receive the ordinary teammate rescue");
+        Fighter.Revive.StartInteract(Runner);
+        Fighter.Revive.Advance(1);
+        Tick(Time.time + .5f);
+        Require(Fighter.Revive.Revives == 1 && !Fighter.IsStunnedOrDead() && Last(Fighter) is { Job: Job.Mole, TrapMeters: 0 },
+            "one normal rescue wakes and heals the mole without changing sides");
     }
 
     private static void CheckMoleReports()
@@ -569,7 +655,8 @@ internal static partial class Scenarios
         Runner.HungerAmountVar.Value = .001f;
         Fighter.HungerAmountVar.Value = .5f;
         Tick(Time.time + .5f);
-        Require(Runner.HungerAmountVar.Value == 1 && Fighter.HungerAmountVar.Value == .5f, "only the mole is kept fed");
+        Require(Runner.HungerAmountVar.Value == .001f && Fighter.HungerAmountVar.Value == .5f,
+            "the mole and its teammate keep their current hunger after a report");
         Runner.RatStateVar.Value = RatController.RatState.Dead;
         Runner.ControllingClientIdVar.Value = 999;
         var ghost = new GhostController { OwnerClientId = 0, ControllingClientIdVar = new(0), NetworkObjectId = 800 };
@@ -582,33 +669,39 @@ internal static partial class Scenarios
         rats.Add(revived);
         Game.Ghosts.Remove(ghost);
         Tick(Time.time + .5f);
-        Require(Last(revived).Job == Job.Mole && Last(revived).Wait == 24 && revived.HungerAmountVar.Value == 1,
-            "replacement bodies retain the mole's allegiance, feeding and remaining cooldown");
+        Require(Last(revived).Job == Job.Mole && Last(revived).Wait == 0 && revived.HungerAmountVar.Value == .1f,
+            "the revived body keeps its allegiance and hunger and can immediately report");
+        Physics.Wall = true;
+        InputController.instance.taunt = true;
+        Draw();
+        Physics.Wall = false;
+        Require(Last(revived).Wait == 26 && marks.Count == 3 && marks[2].Yaw == 1,
+            "the revived mole can spend the fresh report on an empty view");
         PickFood(Runner, 4198, .5f).CompleteInstantInteraction(Runner);
         PickFood(revived, 4199, .5f).CompleteInstantInteraction(revived);
         Tick(Time.time + .125f);
-        Require(Last(revived).Wait == 18.875f && Last(revived).Cooldown == 26,
-            "only the host's replacement body can take five seconds off the inherited report cooldown");
-        Tick(Time.time + 18.875f);
+        Require(Last(revived).Wait == 20.875f && Last(revived).Cooldown == 26,
+            "only the current body can take five seconds off the new report cooldown");
+        Tick(Time.time + 20.875f);
         Net.Disconnect(Chef.OwnerClientId);
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 0 && marks.Count == 2,
+        Require(Last(revived).Wait == 0 && marks.Count == 3,
             "a missing shepherd cannot receive intelligence, consume a charge or trigger empty feedback");
         Net.ConnectedClients.Add(Chef.OwnerClientId, new object());
         Physics.Wall = true;
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 3 &&
-            marks[2] == (revived.NetworkObjectId, Net.ServerTime.Time + 3, 0f, 0f, 0f, 1f),
+        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
+            marks[3] == (revived.NetworkObjectId, Net.ServerTime.Time + 3, 0f, 0f, 0f, 1f),
             "a wall behind player colliders prevents reports while the empty scan still spends cooldown");
         Physics.Wall = false;
         Tick(Time.time + 26);
         Physics.Path = Enumerable.Range(0, 16).Select(_ => new Collider { Parent = revived }).ToArray();
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
-            marks[3].Yaw == 1 && Effects(before, EffectKind.MoleMark).Length == 0,
+        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 5 &&
+            marks[4].Yaw == 1 && Effects(before, EffectKind.MoleMark).Length == 0,
             "a saturated visibility query cannot prove a clear line of sight");
 
         marks.Clear();
@@ -726,14 +819,15 @@ internal static partial class Scenarios
         meal.Advance(1.25f);
         meal.StopInteract(Runner);
         Tick(start + .5f);
-        Require(Last(Runner).Wait == 29.5f && other.Meals == 2 && !Fighter.HeldObject && Runner.HungerAmountVar.Value == 1 &&
+        Require(Last(Runner).Wait == 29.5f && other.Meals == 2 && !Fighter.HeldObject && Runner.HungerAmountVar.Value == .25f &&
             meal.Meals == 0, "feeding, an interrupted bite and another player's food leave the report clock alone");
 
         meal.StartInteract(Runner);
         meal.Advance(meal.InteractionTime);
         Tick(start + .625f);
         Require(Last(Runner).Wait == 19.375f && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
-            meal.Meals == 1 && !Runner.HeldObject, "finishing a full bar of food at full hunger saves ten seconds");
+            meal.Meals == 1 && !Runner.HeldObject && Runner.HungerAmountVar.Value == 1,
+            "finishing a full bar of food restores hunger and saves ten seconds");
         var snack = PickFood(Runner, 4203, .1f);
         snack.IncrementFoodEatenServerRpc(owner);
         snack.CompleteInstantInteraction(Runner);
@@ -957,7 +1051,7 @@ internal static partial class Scenarios
         }, snapshot, messages =>
         {
             var wrong = (byte[])snapshot.Clone();
-            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 242);
+            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 237);
             messages.Inject(0, wrong);
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,

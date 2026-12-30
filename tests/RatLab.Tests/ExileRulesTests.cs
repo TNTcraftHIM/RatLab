@@ -17,6 +17,29 @@ public class ExileRulesTests
         Misses = misses
     };
 
+    [Theory]
+    [InlineData(7, 6.25, 11.875f)]
+    [InlineData(8, 6.25, 9.875f)]
+    [InlineData(12, 6.25, 7.875f)]
+    [InlineData(7, 25, 2.5f)]
+    [InlineData(7, 30, 0f)]
+    [InlineData(12, 30, 0f)]
+    public void HalvingTheExileWaitPreservesFractionsAndLeavesTheNextCastAtFullCost(
+        int rats, double elapsed, float remaining)
+    {
+        const double start = 86400.125;
+        var clock = new ChefCooldown(rats);
+        clock.Spend(start, ChefStyle.Exile);
+        double now = start + elapsed;
+        Assert.Equal(remaining > 0, clock.Reduce(now, clock.Remaining(now) * .5f));
+        Assert.Equal(remaining, clock.Remaining(now));
+        if (remaining > 0)
+            Assert.False(clock.Ready(now + remaining - .001, true));
+        Assert.True(clock.Ready(now + remaining, true));
+        clock.Spend(now + remaining, ChefStyle.Exile);
+        Assert.Equal(clock.Duration, clock.Remaining(now + remaining));
+    }
+
     [Fact]
     public void OnlyAnEntryWithinThisThirtySecondWindowCanStartProgress()
     {

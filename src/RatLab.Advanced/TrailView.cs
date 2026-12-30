@@ -17,12 +17,13 @@ internal static class TrailView
 
     private const int VisibleLimit = 256;
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
-    private static readonly int Scenery = Walls | LayerMask.GetMask("SmellovisionHighlight", "Item", "ItemNoHighlight");
+    private static readonly int Props = LayerMask.GetMask("SmellovisionHighlight", "Item", "ItemNoHighlight");
+    private static readonly int Scenery = Walls | Props;
     private static Print[] _prints;
     private static HuntSource _aimed;
     internal static RatController Aimed => _aimed.Current ? _aimed.Body : null;
     private static Dictionary<RatController, (Vector3 Last, Vector3 Anchor)> _previous = new(), _current = new();
-    private static int _cursor, _count;
+    private static int _cursor, _count, _lastCount = -1;
     private static double _sampled;
     private static uint _epoch;
     private static ChefController _chef;
@@ -43,6 +44,7 @@ internal static class TrailView
         if (_count > 0)
             System.Array.Clear(_prints, 0, _count);
         _cursor = _count = 0;
+        _lastCount = -1;
         _previous.Clear();
         _current.Clear();
         if (_mesh)
@@ -207,7 +209,7 @@ internal static class TrailView
             // 依次检查新印到旧印。同分保留最新的有效印，走过近印只给提示。
             float score = TrailRules.AnalysisScore(delta.sqrMagnitude, delta.y, AimSquared(aim, center, print.Normal));
             if (score >= best || !print.Source.Current || !HuntSource.Detectable(print.Source.Body) ||
-                Physics.Linecast(eye, center, out _, Scenery, QueryTriggerInteraction.Ignore) ||
+                Physics.Linecast(eye, center, out _, Props, QueryTriggerInteraction.Ignore) ||
                 !(near ? connected : Connected(floor.point, print.Point)))
                 continue;
             best = score;
@@ -217,12 +219,20 @@ internal static class TrailView
             return following;
         if (!_mesh)
             Create();
-        _mesh.Clear();
+        bool resize = count != _lastCount;
+        if (resize)
+            _mesh.Clear();
         _mesh.SetVertices(Points, 0, count * 4);
         _mesh.SetColors(Colors, 0, count * 4);
-        _mesh.SetUVs(0, Uv, 0, count * 4);
-        // 倒序提交透明三角形，原路折返时让最新的爪尖盖在旧印上。
-        _mesh.SetTriangles(Triangles, Triangles.Length - count * 6, count * 6, 0);
+        if (resize)
+        {
+            _mesh.SetUVs(0, Uv, 0, count * 4);
+            // 倒序提交透明三角形，原路折返时让最新的爪尖盖在旧印上。
+            _mesh.SetTriangles(Triangles, Triangles.Length - count * 6, count * 6, 0);
+            _lastCount = count;
+        }
+        else
+            _mesh.RecalculateBounds();
         var draw = new RenderParams(_ink)
         {
             camera = camera,
@@ -284,6 +294,7 @@ internal static class TrailView
         _ink = new Material(Graphic.defaultGraphicMaterial) { mainTexture = _paws };
         _mesh = new Mesh { name = "RatLab · 鼠迹" };
         _mesh.MarkDynamic();
+        _lastCount = -1;
         for (int i = 0; i < VisibleLimit; i++)
         {
             int v = i * 4, t = (VisibleLimit - i - 1) * 6;

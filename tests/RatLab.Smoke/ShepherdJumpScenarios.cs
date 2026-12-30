@@ -255,9 +255,12 @@ internal static partial class Scenarios
         var cheese = Chef.HoldCheese(4716);
         Request(Chef.OwnerClientId, 0);
         cheese.Drop(Chef);
+        // A different awake captive now means a deliberate handoff. A stunned captive still blocks both actions.
+        Fighter.RatStateVar.Value = RatController.RatState.Stunned;
         Fighter.Grab(Chef);
         Request(Chef.OwnerClientId, 0);
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        Fighter.RatStateVar.Value = RatController.RatState.Normal;
         action.StartInteract(Chef);
         Request(Chef.OwnerClientId, 0);
         Require(action.IsTimingVar.Value && Effects(sent, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == until,
@@ -428,7 +431,7 @@ internal static partial class Scenarios
         Recruit(Fighter);
         Request(Chef.OwnerClientId, 0);
         Require(Effects(sent, EffectKind.ShepherdJump).Length == 0 && Runner.Teleports == 0 && Fighter.Teleports == 0 &&
-            Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 29.875f,
-            "a dead mole and its replacement cannot spend the old report while its cooldown survives");
+            Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 0,
+            "confirmed death clears both the old jump and the replacement's report cooldown");
     }
 }

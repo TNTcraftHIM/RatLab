@@ -30,19 +30,17 @@ internal static partial class Scenarios
         Scout.EnteredObject = new Component();
         rats[10].SyncedVelocity.Value = default;
         Tick(1800.5f);
-        var scanning = Snapshot(Chef);
+        var firstHit = Snapshot(Chef);
         var opening = Effects(first, EffectKind.Echo);
-        Require(Last(Chef).Cue == Cue.Listening && Last(Chef).Sequence == 1 && Last(Chef).CueUntil == 1803 &&
+        Require(Last(Chef).Cue == Cue.Heard && Last(Chef).Sequence == 1 && Last(Chef).CueUntil == 1809 &&
             NoMark(Last(Chef)) && Last(Runner).Cue == Cue.Detected && Last(Runner).CueUntil == 1809 &&
-            Last(Fighter).Cue == Cue.Listening && Last(Scout).Cue == Cue.Listening && Last(rats[10]).Cue == Cue.Listening,
-            "ground movement counts at scan start while airborne, hidden and stopped rats remain unheard");
+            Last(Fighter).Cue == Cue.Listening && Last(Scout).Cue == Cue.Listening && Last(rats[10]).Cue == Cue.Listening &&
+            Last(rats[10]).CueUntil == 1803,
+            "the first footstep enables a follow-up while the original scan continues for unheard rats");
         Require(opening.Length == 8 && opening.All(e => e.Id == 11 && e.Cast.Start == 1802) &&
             opening.Any(e => e.Cast.Actor == Runner.NetworkObjectId && e.Cast.X == 20 && e.Cast.Y == 3 && e.Cast.Z == 4),
             "the chef gets each first position immediately with its own marker deadline");
         int before = Bus.Sent.Count;
-        Request(11, 0);
-        Require(Bus.Sent.Count == before, "an early hit does not let the chef interrupt listening with a second strike");
-
         Runner.CharacterController.transform.position = new Vector3(25);
         Fighter.IsGroundedVar.Value = true;
         Fighter.SyncedVelocity.Value = new Vector3(0, 0, -.125f);
@@ -141,8 +139,9 @@ internal static partial class Scenarios
         Require(Last(Chef).Cue == Cue.Windup && Last(Chef).Wait == 26 && Last(Chef).Cooldown == 26,
             "a new first strike is available exactly 31 seconds after the original input and uses the base cooldown");
 
-        CheckGuestFollow(scanning, available, chefWarning);
+        CheckGuestFollow(firstHit, available, chefWarning);
         CheckGuestRoot(guestWarning, guestRoot);
+        CheckImmediateFollow();
         CheckListenCancellation();
         CheckListenSwitch();
         CheckFollowLimits();
@@ -151,36 +150,88 @@ internal static partial class Scenarios
         CheckRootedSkills();
     }
 
-    private static void CheckGuestFollow(byte[] scanning, byte[] available, byte[] warning)
+    private static void CheckImmediateFollow()
+    {
+        EnterLobby(1832);
+        SeatPlayers(3, 3);
+        StartListenRound(1833, new Job[3]);
+        Request(3, 0);
+        Tick(1833.5f);
+        var quiet = Snapshot(Chef);
+        int sent = Bus.Sent.Count;
+        Request(3, 0);
+        Require(Last(Chef) is { Cue: Cue.Listening, Sequence: 1, CueUntil: 1836 } && Bus.Sent.Count == sent,
+            "a scan without a footstep cannot spend a follow-up");
+        Runner.SyncedVelocity.Value = new Vector3(1);
+        Tick(1833.625f);
+        Require(Last(Chef) is { Cue: Cue.Heard, Sequence: 1, CueUntil: 1842 } && Last(Runner).Cue == Cue.Detected &&
+            Last(Fighter).Cue == Cue.Listening && Effects(sent, EffectKind.Echo).Single().Cast.Actor == Runner.NetworkObjectId,
+            "a later first hit unlocks the same deadline without waiting for the end of the scan");
+        Runner.SyncedVelocity.Value = default;
+        Fighter.SyncedVelocity.Value = new Vector3(1);
+        Request(3, 0);
+        Require(Last(Chef) is { Cue: Cue.FollowWindup, Sequence: 2, Cooldown: 35, Wait: 34.375f } &&
+            Last(Runner).Cue == Cue.FollowWindup && Last(Fighter).Cue == Cue.None && Last(Scout).Cue == Cue.None,
+            "an immediate second strike warns only rats heard before the press");
+        Tick(1833.875f);
+        Tick(1834.0625f);
+        Require(Last(Chef).Cue == Cue.Rooted && Last(Runner).Cue == Cue.Rooted && Last(Fighter).Cue == Cue.None &&
+            Effects(sent, EffectKind.Echo).Length == 1 && Last(Chef).Wait == 33.9375f,
+            "a mouse moving during the second warning cannot join the frozen list or create an extra marker");
+        Time.time = 1833.5f;
+        AsGuest(Chef, messages =>
+        {
+            PressShift();
+            Require(messages.Sent.Count == 0, "a guest cannot request another strike before the first hit");
+        }, quiet);
+
+        EnterLobby(1835);
+        SeatPlayers(2, 0);
+        StartListenRound(1836, new Job[2]);
+        PressShift();
+        Runner.SyncedVelocity.Value = new Vector3(1);
+        InputController.instance.sprint = true;
+        Tick(1836.5f);
+        Require(Last(Chef) is { Cue: Cue.Heard, Sequence: 1, Wait: 29.5f },
+            "a local press before the first sample cannot queue an automatic follow-up");
+        PressShift();
+        Require(Last(Chef) is { Cue: Cue.FollowWindup, Sequence: 2, Wait: 34.5f } &&
+            Last(Runner).Cue == Cue.FollowWindup && Last(Fighter).Cue == Cue.None,
+            "a fresh local press after the first hit immediately closes the scan");
+    }
+
+    private static void CheckGuestFollow(byte[] firstHit, byte[] available, byte[] warning)
     {
         Time.time = 1800.5f;
         AsGuest(Chef, messages =>
         {
             InputController.instance.sprint = true;
             Tick(1800.625f);
-            Require(messages.Sent.Count == 0 && Decode<Frame>(UiProbe.LocalFrame).Cue == Cue.Listening,
-                "a guest sees the listening phase and cannot send an early follow-up");
+            var action = System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 }).ToArray();
+            Require(messages.Sent.Count == 1 && messages.Sent[0].Id == 0 && messages.Sent[0].Bytes.SequenceEqual(action) &&
+                Decode<Frame>(UiProbe.LocalFrame).Cue == Cue.Heard,
+                "a guest can send the normal Shift request as soon as the first hit arrives");
             Time.time = 1808.875f;
             messages.Inject(0, available);
             var food = Chef.HoldCheese(3801);
             InputController.instance.sprint = true;
             Tick(1808.875f);
             DropAsGuest(food, Chef);
-            Require(messages.Sent.Count == 0, "a guest cannot request a follow-up while holding an item");
+            Require(messages.Sent.Count == 1, "a guest cannot request a follow-up while holding an item");
             InputController.instance.sprint = true;
             Tick(1808.9375f);
-            var request = messages.Sent.Single();
-            Require(request.Id == 0 && request.Bytes.SequenceEqual(System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })),
+            var request = messages.Sent.Last();
+            Require(messages.Sent.Count == 2 && request.Id == 0 && request.Bytes.SequenceEqual(action),
                 "a guest's Shift uses the original action packet during the follow-up window");
             messages.Inject(0, warning);
             InputController.instance.sprint = true;
             Tick(1808.9375f);
-            Require(messages.Sent.Count == 1, "Shift cannot restart an active follow-up warning");
+            Require(messages.Sent.Count == 2, "Shift cannot restart an active follow-up warning");
             messages.Inject(0, available);
             InputController.instance.sprint = true;
             Tick(1809);
-            Require(messages.Sent.Count == 1, "a stale hit frame cannot authorize a guest follow-up at the deadline");
-        }, scanning);
+            Require(messages.Sent.Count == 2, "a stale hit frame cannot authorize a guest follow-up at the deadline");
+        }, firstHit);
     }
 
     private static void CheckGuestRoot(byte[] warning, byte[] rooted)
@@ -301,7 +352,7 @@ internal static partial class Scenarios
             Almost((float)(Last(Runner).CueUntil - 1846), 1.8f),
             "the host's saved 1.8-second warning remains in force after the lobby setting changes");
         Tick(1848);
-        Require(Last(Chef).Cue == Cue.Listening && Last(Runner).Cue == Cue.Detected,
+        Require(Last(Chef).Cue == Cue.Heard && Last(Runner).Cue == Cue.Detected,
             "disabling the only style in settings does not interrupt an active scan");
         StartRound(1848.25f);
         int before = Bus.Sent.Count;
@@ -346,7 +397,7 @@ internal static partial class Scenarios
         Tick(1855);
         Tick(1857.5f);
         Require(Last(Chef).Cue == Cue.Heard && Last(Chef).CueUntil == 1863.5,
-            "a detected rat opens a follow-up window at scan end");
+            "a detected rat keeps its follow-up deadline through the end of the scan");
         Tick(1863.5f);
         before = Bus.Sent.Count;
         Request(4, 0);
@@ -419,7 +470,8 @@ internal static partial class Scenarios
         Runner.SyncedVelocity.Value = new Vector3(2);
         Request(4, 0);
         Tick(start + .5f);
-        Require(Last(Chef).CueUntil == start + 2 && Last(Runner).CueUntil == start + 8,
+        Require(Last(Chef).Cue == Cue.Heard && Last(Chef).CueUntil == start + 8 && Last(Runner).CueUntil == start + 8 &&
+            Last(Fighter).CueUntil == start + 2,
             "the saved 1.5-second scan keeps its own follow-up deadline");
         Tick(start + 2);
         Request(4, 0);
@@ -436,7 +488,7 @@ internal static partial class Scenarios
         Runner.SyncedVelocity.Value = new Vector3(2);
         Request(4, 0);
         Tick(start + .5f);
-        Require(Last(Chef).Cue == Cue.Listening && Last(Chef).CueUntil == start + 4.5 &&
+        Require(Last(Chef).Cue == Cue.Heard && Last(Chef).CueUntil == start + 5.5 && Last(Fighter).CueUntil == start + 4.5 &&
             Last(Runner).Cue == Cue.Detected && Last(Runner).CueUntil == start + 5.5,
             "a four-second scan leaves a one-second follow-up window");
         Tick(start + 4.5f);

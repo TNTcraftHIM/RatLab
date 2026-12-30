@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v45";
+    internal const string Channel = "ratlab.advanced.v46";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -296,7 +296,7 @@ internal static class Session
             SendPacket(NetworkManager.ServerClientId, in request);
     }
 
-    // 由各自的房主裁决逻辑选定收件人。这两种通知只单发，不进入全员状态帧。
+    // 猜碗由房主为双方分别生成通知，旁观者不能收到答案。
     public static void SendGamble(ulong to, GambleNotice notice)
     {
         if (!CanSend(to) || _phase != Phase.Match || !notice.Valid)
@@ -307,6 +307,7 @@ internal static class Session
             SendPacket(to, in notice);
     }
 
+    // Tarot.Draw 在房主侧选出鼠方收件人。个人牌面按事件交付，不随周期帧重发。
     public static void SendTarot(ulong to, TarotResult result)
     {
         if (!CanSend(to) || _phase != Phase.Match || !result.Valid)
@@ -454,7 +455,7 @@ internal static class Session
 
     private static bool ValidOff(in Frame frame) => frame.Features == TaskFeatures.None &&
         frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty && frame.GunRecallUntil == 0 &&
-        frame.CageMultiplier == 0 && frame.PackUntil == 0 && frame.CurtainUntil == 0 && frame.CurtainDoor == 0;
+        frame.CageMultiplier == 0;
 
     private static bool ValidMatch(int layout, int progress, double until, TaskFeatures features) =>
         (features & ~TaskFeatures.All) == 0 && Seating.Valid(layout) && TaskProgress.Valid(progress) && ValidTime(until);
@@ -465,9 +466,9 @@ internal static class Session
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
         frame.Phase == Phase.Match && ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features) &&
-        frame.Job is >= Job.None and <= Job.Mole or Job.Wisp or Job.Packer or Job.Tarot &&
+        frame.Job is >= Job.None and <= Job.Mole or Job.Wisp or Job.Tarot &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
-            frame.Job is not (Job.Chef or Job.Ghost or Job.Mole))) &&
+            frame.Job is not (Job.Chef or Job.Ghost))) &&
         // 全员看到同一只幽影鼠。有目标时，仅本人帧会指向自己的身体。
         (frame.WispActorPlusOne == 0 || (frame.WispActorPlusOne - 1 == frame.Actor) == (frame.Job == Job.Wisp)) &&
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
@@ -476,7 +477,6 @@ internal static class Session
         ValidTime(frame.Wait) && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.Gambler &&
         (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame) && ValidExile(frame) &&
-        ValidTime(frame.PackUntil) && ValidCurtain(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
         (frame.Job != Job.Chef || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
@@ -518,18 +518,6 @@ internal static class Session
             (frame.Actor != frame.Exile.Rat || frame.Job is not (Job.Ghost or Job.Mole));
     }
 
-    private static bool ValidCurtain(in Frame frame)
-    {
-        if (frame.Style == ChefStyle.Doorman && frame.Job != Job.Chef)
-            return false;
-        if (frame.CurtainDoor == 0)
-            return frame.CurtainUntil == 0;
-        // 三种流派都要求真人单厨。鼠和旁观者收到门帘，但不携带厨师的流派。
-        return frame.CurtainDoor <= 4 && frame.CurtainUntil is > 0 and < double.PositiveInfinity &&
-            (frame.Job != Job.Chef || frame.Style == ChefStyle.Doorman) &&
-            frame.Duel.Phase == DuelPhase.None && frame.Exile.Kind == ExileKind.None;
-    }
-
     private static bool ValidStruggle(in Frame frame) => frame.Job switch
     {
         Job.Chef or Job.Ghost => frame.Struggle == 0,
@@ -553,7 +541,8 @@ internal static class Session
                 cast.Yaw is >= 0 and < 360 && ValidPosition(cast)),
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
             cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
-        EffectKind.NoCageSite => ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
+        EffectKind.NoCageSite or EffectKind.ExileReturned =>
+            ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
         EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.RecallStart or EffectKind.RecallLand or
             EffectKind.RecallBlocked => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= -360 and <= 360,
         _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ChefChoice
@@ -575,7 +564,7 @@ internal static class Session
     {
         if (!Roles || !_host || !ValidCast(cast) ||
             (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or EffectKind.ShepherdJump or
-                EffectKind.PoisonAlarm or EffectKind.ExileFailed or EffectKind.NoCageSite))
+                EffectKind.PoisonAlarm or EffectKind.ExileFailed or EffectKind.NoCageSite or EffectKind.ExileReturned))
             return;
         // 房主直接驱动机器厨师，姿态只给客机插值。与放置、折返共用有序消息。
         if (cast.Kind != EffectKind.Patrol && (!recipient.HasValue || recipient == _network.LocalClientId))

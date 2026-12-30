@@ -21,7 +21,7 @@ public sealed partial class TrioProbe
     private static Key _key;
     private static byte _picked;
     private static object _lastNotice;
-    private static byte[] _noticeBytes;
+    private static byte[] _noticeBytes, _tarotBytes;
     private static bool _choosing;
     private static (ulong Owner, ulong Chef, ulong Tarot, ulong Partner)? _finished;
     internal static Vector2 Move { get; private set; }
@@ -45,13 +45,18 @@ public sealed partial class TrioProbe
         _keyFrame = -1;
         _picked = 0;
         _lastNotice = null;
-        _noticeBytes = null;
+        _noticeBytes = _tarotBytes = null;
         _choosing = false;
         _finished = null;
         Move = Vector2.zero;
     }
 
-    private static void TickScenario() { }
+    private static void TickScenario()
+    {
+        // Watch the full hand and both sides of the role swap, including the previous rat becoming chef.
+        if (_epoch != 0 && (!_watchDraw || Cook) && !TarotCleared())
+            _badPacket = true;
+    }
 
     private static void PressBowl(Key key, ref bool __result)
     {
@@ -93,7 +98,7 @@ public sealed partial class TrioProbe
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
         int p = reader.Position, n = reader.Length - p;
-        if (n is not (FrameBytes or 5 or 9 or 28 or 30 or 31 or SightPacket.Bytes))
+        if (n is not (FrameBytes or 5 or 9 or 28 or 39 or 31 or SightPacket.Bytes))
         {
             Log($"unexpected cards packet size={n} sender={sender}");
             _badPacket = true;
@@ -108,12 +113,12 @@ public sealed partial class TrioProbe
         {
             case FrameBytes:
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-                    data.Skip(p + 267).Any(b => b != 0);
+                    data.Skip(p + 262).Any(b => b != 0);
                 if (I(20) != 1)
                     return;
                 _frames++;
-                _badPacket |= I(24) is not (0 or 4 or 15) || (I(24) == 4) != (I(100) == 9) ||
-                    I(104) != 0 || !DefaultPackAndCurtain(data, p);
+                _badPacket |= I(24) is not (0 or 4 or 14) || I(100) != (I(24) == 4 ? 8 : 0) ||
+                    I(104) != 0 || !DefaultCards(data, p);
                 break;
             case SightPacket.Bytes:
                 // The host enters InLobby synchronously. A final sight sample can arrive while the guest
@@ -141,12 +146,17 @@ public sealed partial class TrioProbe
                     sender != _actor.OwnerClientId || U(4) != _actor.NetworkObjectId || U(12) != _shell.NetworkObjectId ||
                     !(BitConverter.ToDouble(data, p + 20) is >= 0 and < double.PositiveInfinity);
                 break;
-            case 30:
+            case 39:
                 _tarotResults++;
-                _badPacket |= Host || Cook || sender != NetworkManager.ServerClientId || !_actor || !_shell ||
+                _tarotBytes = data.Skip(p).Take(n).ToArray();
+                int delta = unchecked((sbyte)data[p + 38]);
+                _badPacket |= Host || Cook || !_watchDraw || _tarotResults != 1 || sender != NetworkManager.ServerClientId ||
+                    epoch != Epoch || !_actor || !_shell ||
                     U(4) != _actor.NetworkObjectId || U(12) != _shell.NetworkObjectId ||
                     data[p + 28] is < 1 or > 8 || data[p + 29] is < 1 or > 8 ||
-                    (data[p + 28] == 7 ? data[p + 29] == 7 : data[p + 29] != data[p + 28]);
+                    (data[p + 28] == 7 ? data[p + 29] == 7 : data[p + 29] != data[p + 28]) ||
+                    (data[p + 28] == 8 ? U(30) != _actor.NetworkObjectId || delta is < -50 or > 50 :
+                        U(30) != 0 || delta != 0);
                 break;
             case 31:
                 _wire++;
@@ -170,20 +180,25 @@ public sealed partial class TrioProbe
     {
         Require("private card views retired in lobby", CardTablesClear && Read(Advanced("GambleView"), "_root") == null &&
             Read(Advanced("GambleView"), "_result") == null && Read(Advanced("TarotHud"), "_root") == null);
-        Require("trailing packets match retired round", !_badPacket);
+        Require("trailing packets match retired round", !_badPacket && TarotCleared());
     }
 
     private static IEnumerable<Func<bool>> CheckSeatRound()
     {
+        var settings = BepInEx.Bootstrap.Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        Require("new Cards preset keeps empty cage movement enabled", settings.TryGetEntry<bool>("Match",
+            "MoveEmptyCage", out var cage) && (bool)cage.DefaultValue && cage.Value);
         foreach (var step in CheckTarot())
             yield return step;
         foreach (var step in CheckBowls())
             yield return step;
+        Require("no late tarot events or views", !_badPacket && !_watchDraw && TarotCleared() &&
+            _readerCount == (Cook ? 0 : 1) && _shownHands == _readerCount && _tarotResults == (!Host && !Cook ? 1 : 0));
         Require("cards messages and private renderers complete", !_badPacket && Fresh && Epoch == _epoch &&
             _taunts == (Pilot ? 2 : 0) && _shifts == (Cook ? 1 : 0) && _requests == (Host && _cardsRound == 2 ? 1 : 0) &&
             _choices == _requests && _picks == (Cook ? 1 : 0) && _tarotRequests == (Host && !Pilot ? 1 : 0) &&
             _tarotResults == (!Host && !Cook ? 1 : 0) && (Host ? _frames == 0 : _frames > 0) &&
-            NoPackOrCurtain && CardTablesClear);
+            CardTablesClear);
         _finished = (_chef.OwnerClientId, _chef.NetworkObjectId, _actor.NetworkObjectId, _shell.NetworkObjectId);
         Log($"cardsEnd r={_cardsRound} epoch={_epoch} frames={_frames} taunts={_taunts} shifts={_shifts} " +
             $"requests={_requests} choices={_choices} tarotIn={_tarotRequests} tarotOut={_tarotResults} clear=True");

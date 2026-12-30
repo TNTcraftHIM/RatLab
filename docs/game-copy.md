@@ -4,7 +4,7 @@
 
 ## 把说明遮住再读
 
-参考 [better-microcopy](https://github.com/rileycx/better-microcopy/blob/main/skills/better-microcopy/SKILL.md)，先沿实际处理代码核对谁能按、按完改了什么、没成功时还能做什么。再只看标题、当前值和能用的按钮。控件已说清的内容可以删掉，影响决定的范围、代价和时机留在操作旁。
+参考 [better-microcopy](https://github.com/rileycx/better-microcopy)，先沿实际处理代码核对谁能按、按完改了什么、没成功时还能做什么。再只看标题、当前值和能用的按钮。控件已说清的内容可以删掉，影响决定的范围、代价和时机留在操作旁。
 
 用同一个画面只换一个条件。若正确操作随之改变，提示也该变。若两次的动作和后果都一样，可以共用一句。别为了短把“何时开始回充”写成“何时能用”，也别把收到对方的版本报告写成已验证对方安装完整。
 
@@ -19,25 +19,31 @@
 | 流派和放置物 | 守望者派出机器厨师 | The Warden sends out a robot chef. |
 | 被动效果和显示值 | 幽影鼠 · 可见度 10% | Wisp · Visibility 10% |
 | 被抱时的动作和累计进度 | 挣扎 · 挣脱 3/10 | Struggle · Escape 3/10 |
-| 动作和进度 | 搬空笼 → 正在搬笼 | Move empty cage → Moving cage |
+| 动作和进度 | 搬空笼（0.8 秒） → 正在搬笼 | Move empty cage (0.8s) → Moving cage |
 
 改名先查[身份词表](../src/RatLab.Advanced/Text/roles.tsv)。`style.scarecrow` 指守望者，[房规](../src/RatLab.Advanced/Text/settings.tsv)里的 `skill.scarecrow` 调「机器厨师时长（秒）」（Robot chef duration (s)）。两者不能互换。保留配置键和动作 ID。
 
 ## 先写玩家要做的决定
 
-借用[《英雄联盟》技能说明的分层思路](https://www.leagueoflegends.com/en-us/news/dev/quick-lol-thoughts-july-17/)，把细节留给房规和手册。同一信息只在影响另一个决定时重复。
+借用[《英雄联盟》技能说明的分层思路](https://www.leagueoflegends.com/en-us/news/dev/quick-lol-thoughts-july-17/)，把细节留给房规和手册。按[玩家下一步要做的事](controls.md#对局里先看哪里)选位置。同一事件可有不同提示，每条都得回答眼前的问题。
 
 | 写在哪里 | 示例 | 取舍 |
 | --- | --- | --- |
 | 原生按键 | 侦察 → 结束侦察 | 按法随当前动作变。键帽已有绑定时省掉键名 |
-| 技能条和小字 | 挣脱 3/10 | 格斗家技能就绪时显示同次被抱中的有效按键。下方进度条另表示双按中的第几下 |
+| 左下技能条 | 挣脱 3/10 | 格斗家技能就绪时显示同次被抱中的有效按键。下方进度条另表示双按中的第几下 |
+| 左上清单下方 | 任务暂停 12 秒 | 说明还要等多久。打开任务书或厨师没有短清单时，仍在左上看剩余秒数 |
+| 右上原生通知 | 任务暂停，12 秒后继续 | 只在本次锁定开始时提醒一次。示例中的 12 取当时剩余秒数 |
+| 右下交互行 | 搬空笼（0.8 秒） | 职业局默认允许搬空笼。满足条件才显示长按动作，手上有东西时先提示空手 |
 | 紧急预警 | 快躲！机器厨师 0.5 秒后报警 | 只给被看见的鼠，显示实际剩余时间。移出视野就撤下，普通反馈让位 |
 | 事件结果 | 机器厨师报警了！ | 只通知厨师，标出机器厨师所在处。别误报“已标记老鼠” |
+| [回声者的追加机会](../src/RatLab.Advanced/Rules/Listen.cs) | 听见脚步了！现在就能再敲 | 回声者空手即可追加。倒计时从首次听见起，包含剩余监听时间和本局设定的追加时限。第二声只复核按下时已听见的鼠 |
 | [任务进度](../src/RatLab.Advanced/Text/tasks.tsv) | 去女厕丢纸团 · 男 4/4 女 1/4 | 两边各需 4 团。男厕已满，提示下一趟去哪 |
 | [现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) | 男厕收到纸团 · 男 4/4 女 1/4 | 同一刻，警报只说刚把纸投到了哪边 |
-| [救助读条](../src/RatLab.Advanced/Text/traps.tsv) | 正在叫醒并治疗 → 正在治疗队友 | 目标在治疗中醒来，读条继续，只更新正在做的事 |
+| [联机救助读条](../src/RatLab.Advanced/Text/traps.tsv) | 正在叫醒并治疗 → 正在治疗队友 | 目标在治疗中醒来，读条继续。练习房「布夹与治伤」[分开救援与治疗](controls.md#按键与冲突) |
 | 房规和手册 | 挣脱所需按键（次） | 格斗家默认累计 10 次有效按键才挣脱。按两次拉扯一次，不能混写成 10 次拉扯。对局提示读取本局数值 |
 | [开局教学](../src/RatLab.Advanced/Text/intro.tsv) | 空手靠近队友或鼠尸，按 {0} 伪装，再按解除 | 说明谁要空手、怎么解除。按键取当前绑定，模拟键留在练习房 |
+
+“任务暂停”只影响主线。对准受限的目标时，右下暂时收起该动作的键名，显示剩余时间。放下手中物品、救队友和用技能仍按各自动作的条件判断。不要把这条提示写成“你不能行动”。
 
 ### 选项名与任务提示
 
@@ -47,25 +53,57 @@
 - 想走近路，进“地图与房间”，把“对局类型”选为“原版餐厅”，再把“原版地图增强”选为“分拣间”等房间。英文界面在 *Maps & Rooms* 里把 *Match type* 改为 *Original restaurant*，再选 *Restaurant expansion*。加房间本身不会移动服务铃。
 - 想让鼠钻洞，调同页的“桌间隔断”（*Dining divider*）。英文的 *Kitchen side* 和 *Window side* 指洞口靠哪边。房主选“随机”时，大厅仍写“随机”，进场后按本局实际洞口提示。要去掉隔断，选“保留原布局”。
 - 想打短局，在“地图与房间”直接选挑战。大厅提示交代这局固定两项任务、不分职业、切回餐厅沿用原设置。地图未确认时说明本局回到餐厅，不要把保留的职业预设写成开局冲突。
-- 同版玩家可以各看自己的语言。预设名、选中值和提示尽量用[带键的词条](api.md#可翻译的界面)。例如任务池的“已选 2/3 项”由房主给出选择数量，英文客机就能看到 *Selected 2/3*。这两项仍须抽中才会出现在任务书里。
+- 同版玩家可以各看自己的语言。预设名、选中值和提示尽量用[带键的词条](api.md#可翻译的界面)。例如任务池的“已选 2/4 项”由房主给出选择数量，英文客机就能看到 *Selected 2/4*。这两项仍须抽中才会出现在任务书里。
 
 任务说明写成功条件，短清单写下一步。厨房微波炉已转起来时，提示“去储藏室开微波炉 1/2”（*Start the storage microwave 1/2*）。双厕投纸时两边分别计数，先满一边就提示另一边。摆位可能变化的目标从当局取地点，搬走的安眠药、录像带和密码纸只写“起点”。
 
 [任务书](../src/RatLab.Advanced/Text/tasks.tsv)要把数量写清楚。“往男女厕马桶各丢 4 团纸”让新玩家知道一共要找 8 团。短清单可以省掉总目标，但要保留两边进度，例如“去女厕丢纸团 · 男 4/4 女 2/4”。
 
+## 同一张牌给谁看
+
+**v46 让老鼠、内鬼和幽灵看同一张牌，厨师不收牌。** 内鬼活着时能被选中，也能成为「恋人」搭档。按实际参与关系写提示，不在姓名旁加内鬼标记。姓名和个人变化只在当事人的界面出现。先分清是谁按键、谁受牌、谁参与了效果，再写“你”。核对[抽牌判定](../src/RatLab.Advanced/Tarot.cs)、[界面分支](../src/RatLab.Advanced/TarotHud.cs)和[双语词条](../src/RatLab.Advanced/Text/tarot.tsv)。收件范围另查[翻牌协议](protocol.md#塔罗师抽牌)。
+
+举例，阿米替小麦抽到「恋人」，搭档是小豆。小麦原有 20% 饱食度，小豆有 80%，平分后各为 50%。同一张牌可以这样读。
+
+| 谁在看 | 该读到什么 |
+| --- | --- |
+| 抽牌的阿米 | 替小麦抽的牌。小麦 +30%，小豆 −30% |
+| 受牌的小麦 | 阿米替你抽的牌。与小豆平分，自己的饱食度增加 30 个百分点 |
+| 搭档小豆 | 与小麦平分，自己的饱食度减少 30 个百分点 |
+| 旁观的老鼠、内鬼和幽灵 | 「恋人」和“有搭档时，两只鼠平分饱食度”。省去姓名、配对和个人增减值 |
+| 厨师 | 没有翻牌提示，也不发“有人抽牌了”之类的旁观通知 |
+
+抽牌者也可能是平分的两只鼠之一。这时用本人一行。没有搭档时，当事人看到“没有搭档，饱食度不变”。长昵称占满一行时先缩短姓名，保留正负号、数字和动作。检查中英文、同名和缺名，再让两人交换身份读一遍。
+
+- **按下前**　塔罗师空手、没有读条时，准星对准合格的近处队友显示“替队友抽牌”，移开显示“抽牌”。笼里也能抽，被抱时按嘲讽键走挣扎。原目标跑远导致房主拒绝时，不显示自抽结果。
+- **翻面时**　「愚者」先闪过另一张牌，假牌只显示图案和名称。翻到空牌才写“空牌，没有效果”。「审判」写唤醒，保留原伤势。「高塔」仍向厨师报出事发地点，保留原版警报。不要在警报里加上牌名、抽牌者或受牌者姓名。
+- **猜碗时**　[赌徒的猜碗](../src/RatLab.Advanced/Text/gamble.tsv)另按参与者分发。鼠看自己的碗号，厨师选前只看问题。发出选择后可写“选了 2 号碗”，等房主确认才写猜中或猜错。旁观者不应看到这轮题面。
+
+## 同一个键什么时候换说法
+
+[牧羊人](architecture.md#牧羊人和内鬼鼠)抱住合格的鼠按冲刺键，策反成功就会放走这只鼠。动作名取决于现任内鬼是否还活着。
+
+| 看到的情况 | 该怎么写 |
+| --- | --- |
+| 首次策反 | “策反并放走”。说明手中这只会被放走，避免误以为要先送笼 |
+| 现任内鬼还活着，抱住另一只合格的鼠 | “换内鬼”。说明前内鬼恢复原职业，新内鬼接着等报点冷却。不要提示等原内鬼死亡 |
+| 现任内鬼死亡 | 给厨师提示“内鬼已死，报点冷却已重置”。旧报点不能再传送。此时抱住合格的鼠又显示“策反并放走”。换人前复活仍是内鬼 |
+
+内鬼按 F 报点，吃完食物可以减少当前等待。被替换后，技能栏恢复本人原职业和剩余冷却。界面要分清“报点已就绪”和“原职业已就绪”，两者计时相互独立。
+
 ## 用伪装做一次对照
 
-“被抓时交出队友”容易让人以为还要按键。给傀儡师写“厨师会抓走队友，你能脱身”，借用鼠尸时改成“厨师只会抓到鼠尸”。给队友写“你被傀儡师带走了，仍能说话”。厨师和其他鼠靠观察判断，提示不揭穿伪装。
+“被抓时交出队友”容易让人以为还要按键。给傀儡师写“厨师抓走队友时，你会自动加速”，借用鼠尸时改成“厨师抓到鼠尸时，你会自动加速”。给队友写“你被傀儡师带走了，仍能说话”。厨师和其他鼠靠观察判断，提示不揭穿伪装。
 
 **没能发动、主动解除和被迫结束要分开。** 确认手里有东西才说“先放下手里的东西”，原因不明就别猜距离。伪装时按键写“解除伪装”，条上显示维持成本。饱食耗尽时说明解除原因。解除后再显示剩余冷却，免得被当成伪装时长。
 
 ## 翻译和实机复核
 
-告诉译者谁在何时读这句、参数各指什么。按[模块词表](localization.md#添加或修正翻译)整句翻译，允许调序。分别看简中和英文能否独立说明同一个动作、前提与结果。[任务提示](../src/RatLab.Advanced/Text/tasks.tsv)中的 *Blow out a candle on the long table 1/2* 指向还差的一桌。换成地点警报时要写明刚吹灭的是哪一桌。自然表达参考微软[本地化指南中的 Chinese (Simplified)](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)。[同义同语境才共用词条](https://learn.microsoft.com/zh-cn/windows/apps/design/globalizing/prepare-your-app-for-localization)，游戏术语沿用本项目译名。
+告诉译者谁在何时读这句、参数各指什么。按[模块词表](localization.md#添加或修正翻译)整句翻译，允许调序。分别看简中和英文能否独立说明同一个动作、前提与结果。[任务提示](../src/RatLab.Advanced/Text/tasks.tsv)中，「回头点灯」吹灭两支后，下一步是“拿打火机点回长桌蜡烛 0/2”（*Relight long-table candles with a lighter 0/2*）。[现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv)写“长桌上两支蜡烛灭了”。同一事件，前者告诉鼠怎样继续，后者交代现场变化。自然表达参考微软[本地化指南中的 Chinese (Simplified)](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)。[同义同语境才共用词条](https://learn.microsoft.com/zh-cn/windows/apps/design/globalizing/prepare-your-app-for-localization)，游戏术语沿用本项目译名。
 
-练习菜单和通用按键写入 [practice.tsv](../extensions/Practice/Text/practice.tsv)，各课的动作与状态写入 [lessons.tsv](../extensions/Practice/Text/lessons.tsv)。简中、英文各写完整提示。例句 `struggle.escape` 中的 `{0}` 是当前嘲讽键，`{1}` 是挣脱需要的有效按键次数。H 打开菜单、R 重练等练习专用键固定用键盘。
+练习房先查[课程目录](../extensions/Practice/Text/catalog.tsv)、[菜单](../extensions/Practice/Text/menu.tsv)和[课内工具](../extensions/Practice/Text/tools.tsv)。通用键位和常规目标查 [practice.tsv](../extensions/Practice/Text/practice.tsv)，各课的动作与状态查 [lessons.tsv](../extensions/Practice/Text/lessons.tsv)。简中、英文各写完整提示。例句 `struggle.escape` 中的 `{0}` 是当前嘲讽键，`{1}` 是挣脱需要的有效按键次数。H 打开菜单、R 重练等练习专用键固定用键盘。
 
-对照[原生 HUD](../src/RatLab.Advanced/NativeHud.cs)与[练习提示](../extensions/Practice/PracticeHud.cs)，改绑、切手柄和语言，试最长键名、最大值和缩放。看按下、取消、开门和回大厅的第一帧有无残留或截断。静音或分不清颜色时，仍应懂得何时躲、何时停。
+对照[原生 HUD](../src/RatLab.Advanced/NativeHud.cs)与[练习提示](../extensions/Practice/PracticeHud.cs)，改绑、切手柄和语言，试最长键名、最大值和缩放。看按下、取消、开门和回大厅的第一帧有无残留或截断。把图标去色、声音静音各试一次。只看动词、数字和出现位置，仍应能判断何时躲、何时停、哪一项暂时不能做。
 
 参考 Xbox 的[文字显示](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-101-text-display)、[多感官提示](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-103-additional-cues)和[任务进度](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-109-objective-clarity)建议。以上检查不能证明完整达标，也推不出统一的提示字数上限。
 

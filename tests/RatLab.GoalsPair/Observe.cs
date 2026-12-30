@@ -9,7 +9,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int FrameBytes = 405;
+    private const int FrameBytes = 383;
     private const int TaskFrameBytes = 33;
     private static double Server => Net.ServerTime.Time;
     private static double LockUntil => (double)Read(Frame, "GoalLockUntil");
@@ -50,8 +50,8 @@ public sealed partial class TrioProbe
         var data = reader.ToArray();
         if (size == FrameBytes)
         {
-            // Off uses the full frame. From GunRecallUntil through CurtainDoor all role state is idle.
-            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 379).Any(b => b != 0))
+            // Off uses the full frame. From GunRecallUntil through CageMultiplier all role state is idle.
+            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 374).Any(b => b != 0))
                 _wireBad++;
             return;
         }
@@ -97,16 +97,11 @@ public sealed partial class TrioProbe
             Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
             (float)Read(frame, "TrapMeters") == -1 && (float)Read(frame, "BreathWait") == -1 &&
             (ulong)Read(frame, "WispActorPlusOne") == 0 && (byte)Read(tuning, "GunRecallCd") == 90 &&
-            (byte)Read(tuning, "PackSeconds") == 6 && (byte)Read(tuning, "PackCooldown") == 30 &&
-            (byte)Read(tuning, "CurtainWindow") == 8 && (byte)Read(tuning, "CurtainSeconds") == 2 &&
-            (byte)Read(tuning, "CurtainCooldown") == 30 &&
             (byte)Read(tuning, "TarotCooldown") == 30 && (byte)Read(tuning, "GambleRange") == 6 &&
             (byte)Read(tuning, "GambleSeconds") == 5 && (byte)Read(tuning, "GambleCooldown") == 30 &&
             tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
             (bool)Read(Read(frame, "Duel"), "Empty") && (bool)Read(Read(frame, "Exile"), "Empty") &&
             (double)Read(frame, "GunRecallUntil") == 0 && (byte)Read(frame, "CageMultiplier") == 0 &&
-            (double)Read(frame, "PackUntil") == 0 && (double)Read(frame, "CurtainUntil") == 0 &&
-            (byte)Read(frame, "CurtainDoor") == 0 &&
             actor == Game.GetControlledPlayerController().NetworkObjectId &&
             (Host || (_observedEpoch == Epoch && _latestActor == actor && _latestPacked == Progress && _latestLock == LockUntil));
     }

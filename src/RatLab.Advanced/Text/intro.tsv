@@ -21,32 +21,28 @@ job.magician	按 {0} 和随机队友换位，成功后扣 {2}% 饱食度	Press {
 job.magician.tip	进笼也能换位。被抱时优先换位，换不了就挣扎	You can swap in a cage. When held, you swap if possible. Otherwise, you struggle.
 job.puppeteer	空手靠近队友或鼠尸，按 {0} 伪装，再按解除。昏迷的队友也能带走	Tap {0} empty-handed near an ally or corpse to disguise. Stunned allies work too. Tap again to stop.
 job.puppeteer.tip	伪装消耗饱食度。队友照常醒来，伤势不变。替身被抓后，你加速 2 秒	Disguises drain Fullness. Allies wake as usual without healing. You speed up for 2s if your stand-in is caught.
-job.packer	叼着食物、戒指或预订牌时，按 {0} 帮全队打包	Carry food, the ring or the reserved sign. Press {0} to pack for the team.
-job.packer.tip	{2} 秒内，所有鼠叼的这些物品在厨师眼里都是同款包裹	For {2}s, the chef sees identical parcels when rats carry any of these items.
-job.tarot	空手按 {0} 给自己抽牌。对准身边的队友，就替对方抽	Press {0} empty-handed to draw for yourself. Aim at a nearby ally to draw for them.
-job.tarot.tip	好坏随机，可能回满饱食度，也可能清零。有些牌会影响全队	A card can fill or empty your stomach. Some cards affect the whole team.
+job.tarot	空手按 {0} 给自己抽牌，对准身边队友可替对方抽。笼里也能抽	Press {0} empty-handed to draw for yourself, even in the cage. Aim at a nearby ally to draw for them.
+job.tarot.tip	老鼠、内鬼和幽灵都能看牌。厨师看不到牌，但高塔仍会报警	Rats, the Mole and ghosts see the card. The chef only gets an alert for the Tower.
 job.mole	你和厨师一起赢。按 {0} 标记眼前的鼠，你和厨师都能看到	Win with the chef. Press {0} to mark rats in sight for both of you.
-job.mole.tip	吃完食物能缩短报点冷却。厨师传送到报点附近时，你留在原地，叼的东西不掉	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
+job.mole.tip	你照常会饿。吃完食物能缩短报点冷却。厨师传送时你不动，也不掉物	You still get hungry. Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 job.wildcard	每 {2} 秒重抽技能，可能抽空。每招保留自己的冷却和储备	Draw every {2}s. You may draw a blank. Each skill keeps its cooldown and charge.
 job.gap	现在没有技能，先做任务或救队友。没有可借的技能时，整局都抽空	No skill now. Do tasks or free teammates. If no skills are available, every draw is blank.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.
 style.none.tip	留意任务声，拦住前来救援的鼠	Listen for tasks and intercept rescuers.
 style.listen	空手按 {0} 敲锅。预警结束后，鼠在地上走一步就会暴露	Press {0} empty-handed to strike the pot. After the warning, any footstep reveals a rat.
-style.listen.tip	监听结束后 {2} 秒内空手再按一次，定住刚才听见的鼠	After listening, press again empty-handed within {2}s to root the rats you heard.
+style.listen.tip	听见脚步就能空手再敲，只定住已听见的鼠。监听结束后还有 {2} 秒	Strike again empty-handed from the first footstep until {2}s after listening. Only rats heard so far can be rooted.
 style.scarecrow	空手按 {0} 派机器厨师巡逻、追鼠。它能报警一次，不能抓鼠	Press {0} empty-handed. Your robot chef patrols, chases rats and alerts you once.
 style.scarecrow.tip	你和机器厨师都有脚步声和心跳声。空手再按一次，折返到它身边	It can’t grab. You both have footsteps and heartbeats. Press again empty-handed to return.
 style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	Press {0} empty-handed to vanish. Once hidden, press again or {1} to reappear.
 style.cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
-style.shepherd	抱住清醒鼠按 {0} 策反。空手追内鬼的标记会加速	Hold an awake rat and press {0} to recruit it. Chase its pings faster empty-handed.
-style.shepherd-recruit	抱住清醒鼠按 {0} 策反，让它替你标记其他鼠	Hold an awake rat and press {0} to recruit it. Your mole can mark other rats.
+style.shepherd	抱住清醒鼠按 {0} 策反，抱另一只可换内鬼。空手追报点会加速	Hold an awake rat and press {0} to recruit it. Recruit another to replace your Mole. Chase pings faster empty-handed.
+style.shepherd-recruit	抱住清醒鼠按 {0} 策反并放走。抱另一只再按可换内鬼	Hold an awake rat and press {0} to recruit and release it. Recruit another to replace your Mole.
 style.shepherd.tip	内鬼标到鼠后 {2:0.#} 秒内，空手按 {0} 传送到最近的可用报点附近，面向报点	Within {2:0.#}s of a ping, press {0} empty-handed to teleport near the closest safe ping and face it.
 style.hunter	空手按 {0} 追猎 {2} 秒，顺着脚印跑会加速。每次追猎可分析一次	Press {0} empty-handed to hunt for {2}s. Follow tracks to speed up. Analyze once per hunt.
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
 style.gunslinger	空手按 {0} 召回枪，持枪时准星靠近真人鼠按 {0} 决斗。限时 {2} 秒，决斗弹 {3} 发	Tap {0} empty-handed to recall your gun. Aim near a rat player and tap {0} to duel ({2}s · ammo {3}).
 style.gunslinger.tip	决斗中按 {1} 开枪。命中赢 {3} 发实弹，全空或超时掉枪并眩晕 {2:0.#} 秒	Fire with {1}. Hit for +{3} bullets. Miss all or time out and drop the gun, stunned for {2:0.#}s.
-style.exile	空手时准星靠近能自由行动的真人鼠，按 {0} 放逐最多 {2} 秒。你留在餐厅抓鼠	Aim near a free rat player empty-handed. Press {0} to banish them for up to {2}s. Keep hunting.
+style.exile	空手时准星靠近自由行动的真人鼠，按 {0} 放逐最多 {2} 秒。鼠闯关失败或超时，你的剩余冷却减半	Aim near a free rat empty-handed. Press {0} to banish for up to {2}s. Failure or timeout halves your remaining cooldown.
 style.exile.tip	跳缝和方向挑战各半。回场时每次失误扣 {2}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. −{2}% Fullness per miss. 3 misses or a timeout mark the return spot for 3s.
-style.doorman	空手对准厨房东门或北门，按 {0} 挂帘	With empty hands, aim at the east or north kitchen door. Press {0} to hang a curtain.
-style.doorman.tip	{2} 秒内首人通过后，门口空着才封门 {3} 秒。你也会被挡	First crossing within {2}s seals a clear doorway for {3}s. It blocks you too.
 style.gambler	空手按 {0}，随机拉一只 {2} 米内的鼠来猜碗	Press {0} empty-handed to challenge a random rat within {2} m.
 style.gambler.tip	只有鼠知道藏在哪只碗下。{2} 秒内三选一，猜中抓鼠，猜错各自回场	Only the rat knows the bowl. Pick one of three in {2}s. Catch it or both return.

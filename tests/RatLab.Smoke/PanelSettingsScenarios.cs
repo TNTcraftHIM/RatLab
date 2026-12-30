@@ -197,11 +197,6 @@ internal static partial class Scenarios
         Page(nameof(ChefStyle.Hunter), "hunt-interval", "hunt-marker");
         Page(nameof(ChefStyle.Scarecrow), "patrol-speed", "patrol-chase");
         options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));
-        options.Add(new Preset(nameof(Job.Packer), nameof(Tuning.PackSeconds), "skill.pack-time", 6, 1, 15));
-        options.Add(new Preset(nameof(Job.Packer), nameof(Tuning.PackCooldown), "skill.pack-cd", 30, 5, 120));
-        options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainWindow), "skill.curtain-window", 8, 2, 20));
-        options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainSeconds), "skill.curtain-time", 2, 1, 5));
-        options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainCooldown), "skill.curtain-cd", 30, 5, 120));
         options.Add(new Preset(nameof(Job.Tarot), nameof(Tuning.TarotCooldown), "skill.tarot-cd", 30, 10, 120));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleRange), "skill.gamble-range", 6, 2, 12));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 5, 2, 10));
@@ -315,6 +310,7 @@ internal static partial class Scenarios
             "each tuning field and the host-only alert threshold have one panel control with the expected default");
         OpenRolesPage();
         CheckBalancePreset(text);
+        BackToPage("职业与任务");
         var seen = new HashSet<string>();
         void Page(string title)
         {
@@ -363,7 +359,7 @@ internal static partial class Scenarios
         {
             OpenPage(parent);
             Require(UiProbe.Toggles.Count == roles.Length && UiProbe.Steps.Count == 0 &&
-                UiProbe.Buttons.SetEquals(roles.Select(p => p.Page + " ›").Concat(new[] { "恢复本页默认", "返回职业对抗" })),
+                UiProbe.Buttons.SetEquals(roles.Select(p => p.Page + " ›").Concat(new[] { "恢复本页默认", "返回职业与任务" })),
                 $"{parent} exposes each quick switch and one distinct detail link");
             foreach (var (title, key) in roles)
             {
@@ -386,10 +382,11 @@ internal static partial class Scenarios
                 Require(!toggle.Value && !UiProbe.Toggles[title] && (!original || Draw(title) && toggle.Value),
                     $"{title} edits do not enable the role and its quick switch restores the original state");
             }
-            BackToPage("职业对抗");
+            BackToPage("职业与任务");
         }
         Group("老鼠职业", "Rats", RolePages(rats: true));
         Group("厨师流派", "Chef", RolePages(rats: false));
+        OpenFeature("职业对抗");
         OpenPage("厨师通用");
         Require(Draw("笼内饥饿加速") && Draw("屏息") && Draw("厨师可搬空笼") && Draw("大房抱鼠加速"),
             "change all four utility switches before resetting the nested page");
@@ -399,14 +396,14 @@ internal static partial class Scenarios
         OpenPage("基础冷却");
         Page("page.cooldowns");
         BackToPage("厨师通用");
-        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
+        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
             !UiProbe.Toggles["笼内饥饿加速"], "resetting the three base cooldowns preserves all four utility switches");
         foreach (var p in utilities)
             Require(UiProbe.Steps[text[p.Caption]] == p.Edited && Draw(text[p.Caption] + "-"),
                 $"the utility page still shows the edited {p.Key} after a cooldown reset");
         Page("page.common");
         Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Edited) &&
-            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
+            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
             UiProbe.Toggles["笼内饥饿加速"] && MatchOption("CageHunger").Value,
             "all role, style and utility presets retain independent edits after the utility-only reset");
         BackToPage("职业对抗");
@@ -417,15 +414,13 @@ internal static partial class Scenarios
             Draw("恢复本页默认") && HostTimer("GoalLockSeconds").Value == 30 &&
             Presets.All(p => p.Entry.Value == p.Edited), "map reset restores a hidden lock timer and no skill values");
         BackToPage("职业与任务");
-        OpenFeature("职业对抗");
         OpenPage("老鼠职业");
-        Require(Draw("欺诈师") && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value && Draw("打包鼠") && JobSwitch(Job.Packer).Value &&
-            Draw("塔罗师") && !JobSwitch(Job.Tarot).Value && Draw("恢复本页默认") && UiProbe.Toggles.Count == 12 &&
-            UiProbe.Toggles.All(p => p.Value == (p.Key != "打包鼠")) &&
-            JobSwitch(Job.Wisp).Value && !JobSwitch(Job.Packer).Value && Presets.All(p => p.Entry.Value == p.Edited),
+        Require(Draw("欺诈师") && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value &&
+            Draw("塔罗师") && !JobSwitch(Job.Tarot).Value && Draw("恢复本页默认") && UiProbe.Toggles.Count == 11 &&
+            UiProbe.Toggles.Values.All(on => on) && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
+            Presets.All(p => p.Entry.Value == p.Edited),
             "the role list reset restores eleven active roles and leaves all details alone");
         Require(Draw("百变鼠") && !JobSwitch(Job.Wildcard).Value, "restore the earlier wildcard exclusion");
-        BackToPage("职业对抗");
         BackToPage("职业与任务");
         BackToRules();
 

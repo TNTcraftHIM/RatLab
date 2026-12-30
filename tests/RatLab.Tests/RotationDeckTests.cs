@@ -9,7 +9,7 @@ public class RotationDeckTests
 {
     private static readonly Job[] Unique =
     {
-        Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wisp, Job.Packer, Job.Tarot
+        Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wisp, Job.Tarot
     };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly Job[] Skills = Unique.Concat(Repeatable).ToArray();
@@ -39,7 +39,6 @@ public class RotationDeckTests
     [Theory]
     [InlineData((int)Job.Magician)]
     [InlineData((int)Job.Puppeteer)]
-    [InlineData((int)Job.Packer)]
     public void TeamSkillsRequireAnotherRatAndAnOrdinaryTeammateCounts(int number)
     {
         var skill = (Job)number;
@@ -59,20 +58,21 @@ public class RotationDeckTests
     {
         var skill = (Job)number;
         var deck = new RotationDeck(new[] { Job.Wildcard },
-            job => job == skill || job is Job.Puppeteer or Job.Magician or Job.Packer, limit => limit - 1);
+            job => job == skill || job is Job.Puppeteer or Job.Magician, limit => limit - 1);
         Assert.Equal(skill, deck.Next());
         Assert.Equal(Job.None, deck.Next());
         Assert.Equal(skill, deck.Next());
     }
 
     [Theory]
-    [InlineData(false, 10)]
-    [InlineData(true, 11)]
-    public void WildcardCanBorrowPackerOnlyWhenEnabled(bool allSkills, int count)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WildcardCanBorrowAllTenSkillsByDefaultAndWithExplicitSwitches(bool explicitSwitches)
     {
+        const int count = 10;
         var roster = new[] { Job.Wildcard, Job.None };
-        var expected = Skills.Where(job => allSkills || job != Job.Packer).OrderBy(job => job);
-        Func<Job, bool> enabled = allSkills ? Skills.Contains : null;
+        var expected = Skills.OrderBy(job => job);
+        Func<Job, bool> enabled = explicitSwitches ? Skills.Contains : null;
         var openings = Enumerable.Range(0, count).Select(index =>
             new RotationDeck(roster, enabled, limit =>
             {

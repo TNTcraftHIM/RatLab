@@ -16,8 +16,8 @@ internal static partial class RoomChecks
     {
         "duel", "dive", "exile-mix", "exile", "orders",
         "wisp", "sprint", "mirror-swap", "decoy-burst", "flight", "escape", "rescue", "spirit", "thunder",
-        "wildcard", "puppetally", "puppetcorpse", "puppetprop", "packer", "tarot",
-        "listen", "warden", "cloak-chef", "shepherd", "hunter", "doorman", "gambler", "cloak",
+        "wildcard", "puppetally", "puppetcorpse", "puppetprop", "tarot",
+        "listen", "warden", "cloak-chef", "shepherd", "hunter", "gambler", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",
         "twinovens", "toilets", "computer", "layout", "phone-relay",
         "dodge", "traps", "prepcounter", "tubes", "branch", "lock-trap",
@@ -63,8 +63,6 @@ internal static partial class RoomChecks
             "cloak-chef" => Style(ChefStyle.Cloak),
             "shepherd" => Style(ChefStyle.Shepherd),
             "hunter" => Style(ChefStyle.Hunter),
-            "doorman" => Room.Current == Course.Listening && Style(ChefStyle.Doorman) &&
-                !chef.IsHoldingItem && Exercises.CurtainSite is 1 or 2,
             "gambler" => Room.GamblerLesson && Style(ChefStyle.Gambler) && Room.SeparateSeats &&
                 !chef.IsHoldingItem && Exercises.CanStageGamble && !Exercises.CanSwitchGambleView,
             "cloak" => rat.IsControlled && Jobs.State(chef).Style == ChefStyle.Cloak,
@@ -82,8 +80,6 @@ internal static partial class RoomChecks
             "wildcard" => rat.IsControlled && Jobs.State(rat).RotationAt > rat.NetworkManager.ServerTime.Time,
             "puppetally" or "puppetcorpse" => Skill(Job.Puppeteer),
             "puppetprop" => Skill(Job.Puppeteer) && Room.PropLesson && Exercises.PracticeProp,
-            "packer" => Room.Current == Course.Packer && Skill(Job.Packer) && !rat.HeldObject &&
-                Exercises.PackerFood && Exercises.CanDropPartnerFood,
             "tarot" => Room.Current == Course.Tarot && Skill(Job.Tarot) && !rat.HeldObject &&
                 Exercises.CanStageTarot && Exercises.TarotPartnerNear,
             "swap" or "rescuerelay" => Skill(Job.Magician),

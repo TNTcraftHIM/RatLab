@@ -95,7 +95,7 @@ public sealed partial class TrioProbe
         Require("new live role round", Fresh && _epoch != 0 && _epoch != _lastEpoch &&
             Game.GameModeVar.Value == GameMode.Versus && !Game.InTestModeVar.Value &&
             Game.CurrentLevel.Id == LevelId.Restaurant && me && me.IsOwner && me.IsControlled &&
-            me.NetworkObjectId == Id("Actor") && me.CanControlCharacter() && NoPackOrCurtain &&
+            me.NetworkObjectId == Id("Actor") && me.CanControlCharacter() &&
             (int)Read(State, "Layout") == 0 && (float)Read(State, "Wait") == 0 && !_badPacket);
         _lastEpoch = _epoch;
         yield return SeatGate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");

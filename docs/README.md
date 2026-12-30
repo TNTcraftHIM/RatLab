@@ -15,8 +15,6 @@
 
 - 评职业或单招，用[四项评分](../RatLabTheory/ratings/README.md)分别看平时贡献、关键一手、节目效果和时机难度。v39 的 18 个身份、56 项技能与被动可与 v31 对照，保留 v28 和 v25 r9 的表格。用[三人对照](research/trial-preferences.md)和[离线记录页](research/trial-preferences.html)分开记实际结果与当事人偏好。[四个职业的对照局面](research/role-trials.md)保留 v27 试验背景。[历史估分](research/role-estimates/README.md)保留 3、7、15 鼠的加权算法和盲评页。估分未经同版真人整局校准，不能与单次预算互换。
 
-- [四个新职业的纸面试验](research/role-candidates.md)用门童、掌柜、打包鼠和钳工鼠比较厨师反被堵、放人换单、真假货与开锁接力。四项均未实装。
-
 - 做房规、交互提示或 HUD，用[控件库](controls.md)找现成实现和自查方法。要知道能订阅什么、何时读当前值、换局后谁清理，看[事件与状态](events.md)。
 
 - [原版玩法核对清单](research/stock-coverage.md)整理模式、任务、交互、物品、场景、输入与合作 AI 的静态证据。隔离实测和待检验的变体见[餐厅研究](research/restaurant.md)与[离线交互图](research/restaurant-lab.html)。

@@ -15,7 +15,6 @@ internal sealed partial class Cooldowns
         Job.Shaman => Tuning.Current.ThunderCd,
         Job.Magician => Tuning.Current.SwapCd,
         Job.Puppeteer => Tuning.Current.PuppetCd,
-        Job.Packer => Tuning.Current.PackCooldown,
         Job.Tarot => Tuning.Current.TarotCooldown,
         _ => 0f
     };

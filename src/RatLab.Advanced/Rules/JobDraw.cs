@@ -6,24 +6,24 @@ namespace RatLab.Advanced;
 
 internal static class JobDraw
 {
-    private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Puppeteer, Job.Packer };
+    private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Puppeteer };
     private static readonly Job[] Rangers = { Job.Scout, Job.Glider, Job.Wildcard, Job.Wisp };
     private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician, Job.Tarot };
 
     internal static IReadOnlyList<ChefStyle> Styles { get; } = new[]
     {
         ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter,
-        ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Doorman, ChefStyle.Gambler
+        ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Gambler
     };
 
     internal static IReadOnlyList<Job> Roles { get; } = Vanguard.Concat(Rangers).Concat(Support).ToArray();
-    internal static bool EnabledByDefault(Job job) => job != Job.Packer && Roles.Contains(job);
-    internal static bool EnabledByDefault(ChefStyle style) => style != ChefStyle.Doorman && Styles.Contains(style);
+    internal static bool EnabledByDefault(Job job) => Roles.Contains(job);
+    internal static bool EnabledByDefault(ChefStyle style) => Styles.Contains(style);
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
 
     // 普通鼠也能配合，按总鼠数判断，不看技能名额。
     internal static bool FitsRatCount(Job job, int rats) =>
-        rats > 1 || job is not (Job.Magician or Job.Puppeteer or Job.Packer);
+        rats > 1 || job is not (Job.Magician or Job.Puppeteer);
 
     public static string Duty(Job job) => Vanguard.Contains(job) ? "duty.vanguard" : Rangers.Contains(job) ? "duty.ranger" :
         Support.Contains(job) ? "duty.support" : "duty.rat";

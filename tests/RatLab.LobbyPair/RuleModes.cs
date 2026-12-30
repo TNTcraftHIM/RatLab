@@ -10,6 +10,7 @@ public sealed partial class TrioProbe
 {
     private const string RulesTitle = "职业与任务", RoleTitle = "职业对抗", TaskTitle = "原版任务增强";
     private const string RolePath = "ratlab.advanced/host.enabled", TaskPath = "ratlab.advanced/host.tasks";
+    private const string RatsPath = "ratlab.advanced/page.rats", ChefsPath = "ratlab.advanced/page.chefs";
     private const string Preview = "按当前人数，抽到职业 1 只，普通鼠 0 只。";
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
     private const string TasksOff = "原版任务增强已关。可以先设置，开启后生效。";
@@ -19,9 +20,8 @@ public sealed partial class TrioProbe
     private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
-    private const string Packer = "打包鼠", Doorman = "门童";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
-    private const string CageHunger = "笼内饥饿加速";
+    private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
     private const string Relight = "回头点灯";
@@ -37,11 +37,12 @@ public sealed partial class TrioProbe
         ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
-    // Nine role switches or steps and each task setting change once, then return to their original values.
-    private static int RuleWrites => 2 * (9 + TaskSwitches.Length) + RuleModes.Length;
+    // Eight role switches or steps and each task setting change once, then return to their original values.
+    private static int RuleWrites => 2 * (8 + TaskSwitches.Length) + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
+        rows.Contains($"P\t{RatsPath}\t老鼠职业") && rows.Contains($"P\t{ChefsPath}\t厨师流派") &&
         rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}") &&
         rows.Count(r => r == "D\t" + RulesNotice) == (challenge ? 0 : 1) &&
         rows.Count(r => r == "D\t" + Paused) == (challenge ? 4 : 0) &&
@@ -61,7 +62,8 @@ public sealed partial class TrioProbe
         PauseNotice(challenge) && (bool)FindRow("Note", RulesNotice) != challenge && NoteFromCatalog("home.roles") &&
         (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles) &&
         (bool)FindRow("Note", TasksHome) == (challenge || !tasks || roles) &&
-        !Rows.Any(r => r.name is "Toggle" or "Step" or "Value") && !FindRow("Button", "老鼠职业");
+        FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") &&
+        !Rows.Any(r => r.name is "Toggle" or "Step" or "Value") && !FindRow("Button", "厨师通用");
 
     private static bool Combined() => RulePage(true, true);
     private static bool RolesEnabled() => RolePage(true);
@@ -72,13 +74,13 @@ public sealed partial class TrioProbe
         Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) && Value(Traps, ToggleText(false)) &&
         NoteFromCatalog("map.traps", 12) && NoteFromCatalog("map.heal") &&
         Value(Poison, ToggleText(poison)) && NoteFromCatalog("map.poison-alarm") &&
-        FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
+        !FindRow("Button", "老鼠职业") && !FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
 
-    private static bool CommonPage(bool hunger) => Page("厨师通用", RoleTitle) &&
+    private static bool CommonPage(bool hunger, bool move = true) => Page("厨师通用", RoleTitle) &&
         FindRow("Button", "基础冷却") && Rows.Count(r => r.name is "Toggle" or "Step" or "Value") == 7 &&
         Value("大房抱鼠加速", ToggleText(true)) && NoteFromCatalog("chef.cage") &&
-        Value("屏息", ToggleText(true)) && Value("厨师可搬空笼", ToggleText(false)) &&
+        Value("屏息", ToggleText(true)) && Value(MoveCage, ToggleText(move)) &&
         Value(CageHunger, ToggleText(hunger)) && NoteFromCatalog("chef.cage-hunger");
 
     private static bool TaskPage(bool sites = true, bool phone = true, bool pool = true) =>
@@ -152,7 +154,7 @@ public sealed partial class TrioProbe
             Require(PeerData(stage) == Digest(Snapshot), "matching fighter presses " + stage);
         }
         yield return Back("老鼠职业", Rats);
-        yield return Back(RoleTitle, RolesEnabled);
+        yield return Back(RulesTitle, Combined);
         Require(ConfigDefaults() && _writes == (Host ? 4 : 0), "fighter presses restored");
     }
 
@@ -183,30 +185,27 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> ExerciseSwitches()
     {
+        yield return OpenDetails(RoleTitle, RulesTitle, RolesEnabled);
         foreach (var wait in ToggleSwitch("PoisonAlarm", Poison, false, enabled => RolePage(true, poison: enabled)))
             yield return wait;
         yield return Open("厨师通用", () => CommonPage(true));
-        foreach (var wait in ToggleSwitch("CageHunger", CageHunger, true, CommonPage))
+        foreach (var wait in ToggleSwitch("MoveEmptyCage", MoveCage, true, enabled => CommonPage(true, enabled)))
+            yield return wait;
+        foreach (var wait in ToggleSwitch("CageHunger", CageHunger, true, enabled => CommonPage(enabled)))
             yield return wait;
         yield return Back(RoleTitle, RolesEnabled);
+        yield return Back(RulesTitle, Combined);
         yield return Open("老鼠职业", Rats);
-        foreach (var wait in ToggleSwitch("Wisp", Wisp, false, enabled => RatPage(enabled), RolePath + "/page.rats/job.wisp", "Rats"))
-            yield return wait;
-        foreach (var wait in ToggleSwitch("Packer", Packer, false, enabled => RatPage(false, enabled),
-            RolePath + "/page.rats/job.packer", "Rats"))
+        foreach (var wait in ToggleSwitch("Wisp", Wisp, false, enabled => RatPage(enabled), RatsPath + "/job.wisp", "Rats"))
             yield return wait;
         foreach (var wait in ToggleSwitch("Tarot", Tarot, true, enabled => RatPage(false, tarot: enabled),
-            RolePath + "/page.rats/job.tarot", "Rats"))
+            RatsPath + "/job.tarot", "Rats"))
             yield return wait;
-        yield return Back(RoleTitle, RolesEnabled);
+        yield return Back(RulesTitle, Combined);
         yield return Open("厨师流派", () => Chefs(false));
-        foreach (var wait in ToggleSwitch("Doorman", Doorman, false, enabled => Chefs(false, enabled),
-            RolePath + "/page.chefs/style.doorman", "Chef"))
-            yield return wait;
         foreach (var wait in ToggleSwitch("Gambler", Gambler, true, enabled => Chefs(false, gambler: enabled),
-            RolePath + "/page.chefs/style.gambler", "Chef"))
+            ChefsPath + "/style.gambler", "Chef"))
             yield return wait;
-        yield return Back(RoleTitle, RolesEnabled);
         yield return Back(RulesTitle, Combined);
         yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage());
         foreach (var (key, title, initial) in TaskSwitches)
@@ -252,7 +251,7 @@ public sealed partial class TrioProbe
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "CageHunger" or "Wisp" or "Packer" or "Doorman" or "Tarot" or "Gambler" or "RandomPhone")
+            if (poolSwitch || key is "PoisonAlarm" or "MoveEmptyCage" or "CageHunger" or "Wisp" or "Tarot" or "Gambler" or "RandomPhone")
             {
                 Dump(stage);
                 if (!restore)
@@ -269,9 +268,12 @@ public sealed partial class TrioProbe
     {
         yield return OpenDetails(RoleTitle, RulesTitle, () => RolePage(roles, challenge));
         NavigationOnly(true);
+        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
         yield return Open("老鼠职业", () => Rats() && RolePreview(roles, challenge));
         NavigationOnly(true);
-        yield return Back(RoleTitle, () => RolePage(roles, challenge));
+        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
+        yield return Open("厨师流派", () => Chefs(false));
+        NavigationOnly(true);
         yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
         yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage() &&
             PauseNotice(challenge) && (bool)FindRow("Note", TasksOff) == (!challenge && !tasks) &&

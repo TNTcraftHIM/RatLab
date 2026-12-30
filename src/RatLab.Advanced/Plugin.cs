@@ -148,9 +148,9 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         // 依赖双方演出或选择的技能只在全员同版、真人单厨时入池。初抽、备选和轮换条件一致。
         var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
         bool sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
-        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) &&
-            style is not (ChefStyle.Doorman or ChefStyle.Gambler))) && _settings.Allows(style);
-        bool AllowsRat(Job job) => (sharedScene || job is not (Job.Packer or Job.Tarot)) && _settings.Allows(job);
+        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) && style != ChefStyle.Gambler)) &&
+            _settings.Allows(style);
+        bool AllowsRat(Job job) => (sharedScene || job != Job.Tarot) && _settings.Allows(job);
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
             JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,

@@ -134,18 +134,28 @@ internal static class Exile
         if (cost > 0f && rat && Round.ControlledPlayer(owner) == rat)
             rat.HungerAmountVar.Value = Mathf.Max(0f, rat.HungerAmountVar.Value - cost);
 
-        // 回程和扣费都可能触发同步回调。只向同局的原厨师报告起手时记下的回场点。
-        if (failed && epoch != 0 && Session.Epoch == epoch && chef && rat &&
-            Round.ControlledPlayer(chefOwner) == chef && Round.ControlledPlayer(owner) == rat)
-            Session.Emit(new Cast
-            {
-                Kind = EffectKind.ExileFailed,
-                Actor = state.Chef,
-                Start = chef.NetworkManager.ServerTime.Time,
-                X = state.RatX,
-                Y = state.RatY,
-                Z = state.RatZ
-            }, chefOwner);
+        // 回程和扣费都可能触发同步回调。结算只属于同局的原厨师和原鼠身。
+        if ((!failed && result != ExileEvent.Won) || epoch == 0 || Session.Epoch != epoch || !chef || !rat ||
+            Round.ControlledPlayer(chefOwner) != chef || Round.ControlledPlayer(owner) != rat ||
+            chef.NetworkObjectId != state.Chef || rat.NetworkObjectId != state.Rat)
+            return;
+
+        var notice = new Cast
+        {
+            Kind = failed ? EffectKind.ExileFailed : EffectKind.ExileReturned,
+            Actor = state.Chef,
+            Start = chef.NetworkManager.ServerTime.Time
+        };
+        if (failed)
+        {
+            // 原冷却可能早已结束。若回程中已开始下一场，不得缩短新一场的冷却。
+            if (_state.Kind == ExileKind.None)
+                ChefSkills.HalveExileCooldown(notice.Start);
+            notice.X = state.RatX;
+            notice.Y = state.RatY;
+            notice.Z = state.RatZ;
+        }
+        Session.Emit(notice, chefOwner);
     }
 
     internal static void Reset() => Finish(ExileEvent.Cancelled);

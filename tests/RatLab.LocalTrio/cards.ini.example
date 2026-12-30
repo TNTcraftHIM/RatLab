@@ -3,7 +3,6 @@ Enabled = true
 Tasks = false
 SkillSlots = 1
 FillRoles = false
-MoveEmptyCage = false
 ExpandedGoals = false
 Traps = false
 Puzzles = false
@@ -22,7 +21,6 @@ Shaman = false
 Medium = false
 Magician = false
 Puppeteer = false
-Packer = false
 Tarot = true
 
 [Chef]
@@ -33,7 +31,6 @@ Shepherd = false
 Hunter = false
 Gunslinger = false
 Exile = false
-Doorman = false
 Gambler = true
 Breath = false
 QuickCarry = false

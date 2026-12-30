@@ -3,11 +3,15 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-// Observe the private handoff after the actual host draw and network dispatch.
+// Observe each delivered result after the actual host draw and network dispatch.
 internal static class TarotHud
 {
-    internal static void Show(TarotResult result) =>
-        UiProbe.Tarot = (result.Caster, result.Target, (byte)result.Card, (byte)result.Reveal, result.Until);
+    internal static void Show(TarotResult result)
+    {
+        UiProbe.TarotShows++;
+        UiProbe.Tarot = (result.Caster, result.Target, (byte)result.Card, (byte)result.Reveal, result.Until,
+            result.Partner, result.ShareDelta);
+    }
     internal static void Reset() => UiProbe.Tarot = null;
     internal static void Tick() { }
 }
@@ -21,19 +25,6 @@ internal static class GambleView
     internal static void Receive(GambleNotice notice) => State = notice;
     internal static void Clear() => State = default;
     internal static void Tick() { }
-}
-
-// The real cargo and door checks run on the host. Only rendering and the physical curtain are unavailable here.
-internal static class PackLook
-{
-    internal static void Tick(double until) => UiProbe.PackUntil = until;
-    internal static void Reset() => UiProbe.PackUntil = 0;
-}
-
-internal static class CurtainView
-{
-    internal static void Tick(byte door, double until) => (UiProbe.CurtainDoor, UiProbe.CurtainUntil) = (door, until);
-    internal static void Reset() => Tick(0, 0);
 }
 
 // Preserve the real stage's spawn points, bounds and lifetime. Only the mesh and renderer calls are replaced.
@@ -380,10 +371,9 @@ internal static class FieldEffects
             PoisonAlarm.Show(cast);
             return;
         }
-        if (cast.Kind == EffectKind.ExileFailed)
+        if (cast.Kind is EffectKind.ExileFailed or EffectKind.ExileReturned)
         {
-            // Record only delivery to the scene. Marker rendering and sound require the native HUD.
-            UiProbe.ExileFailures.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z)));
+            NativeHud.ExileReturned(cast);
             return;
         }
         if (cast.Kind == EffectKind.NoCageSite)

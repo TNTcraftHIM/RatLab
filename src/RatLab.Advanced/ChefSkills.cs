@@ -41,7 +41,6 @@ internal static partial class ChefSkills
         Hunt.Reset();
         Listening.Reset();
         Sentry.Reset();
-        DoorCurtain.Reset();
     }
 
     internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
@@ -105,6 +104,9 @@ internal static partial class ChefSkills
         return true;
     }
 
+    internal static void HalveExileCooldown(double now) =>
+        _cooldown.Reduce(now, _cooldown.Remaining(now) * .5f);
+
     public static bool Begin(ChefController chef)
     {
         if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef) ||
@@ -150,10 +152,6 @@ internal static partial class ChefSkills
                 if (!Gamble.Start(chef, now))
                     return false;
                 break;
-            case ChefStyle.Doorman:
-                if (!DoorCurtain.Start(chef, now))
-                    return false;
-                break;
             case ChefStyle.Hunter:
                 if (!Hunt.Begin(chef))
                     return false;
@@ -181,8 +179,6 @@ internal static partial class ChefSkills
         changed |= Recall.Tick();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
-        if (DoorCurtain.Door != 0)
-            changed |= DoorCurtain.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         if (!Gamble.Idle)
             changed |= Gamble.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Duel.Tick();
@@ -194,8 +190,6 @@ internal static partial class ChefSkills
     {
         frame.Duel = Duel.State;
         frame.Exile = Exile.State;
-        frame.CurtainDoor = DoorCurtain.Door;
-        frame.CurtainUntil = DoorCurtain.Until;
         if (player is ChefController)
         {
             frame.Style = Style(player.OwnerClientId);

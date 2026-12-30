@@ -28,7 +28,7 @@ public partial class SessionTests
     };
 
     [Fact]
-    public void V45RolesTravelInTheRegularFrameButGamblerIsChefOnly()
+    public void CardRolesTravelInTheRegularFrameButGamblerIsChefOnly()
     {
         uint epoch = StartHostRound();
         var wrong = Match with { Style = ChefStyle.Gambler };
@@ -44,8 +44,8 @@ public partial class SessionTests
         foreach (var frame in roles)
             Session.Send(7, frame);
         Assert.Equal(2, Bus.Sent.Count);
-        Assert.Equal(15, BitConverter.ToInt32(Bus.Sent[0].Bytes, 24));
-        Assert.Equal(9, BitConverter.ToInt32(Bus.Sent[1].Bytes, 100));
+        Assert.Equal(14, BitConverter.ToInt32(Bus.Sent[0].Bytes, 24));
+        Assert.Equal(8, BitConverter.ToInt32(Bus.Sent[1].Bytes, 100));
         ReconnectAsClient();
         Bus.Inject(0, Encode(epoch, wrong));
         Assert.Equal(0u, Session.Epoch);
@@ -149,7 +149,7 @@ public partial class SessionTests
     }
 
     [Fact]
-    public void PendingAnswerAndTarotAreUnicastWithoutTheThirdSeat()
+    public void EachGambleOrTarotSendReachesOnlyTheNamedSeat()
     {
         uint epoch = StartHostRound();
         SetSightClock(40);
@@ -183,12 +183,13 @@ public partial class SessionTests
         Assert.Equal(0ul, BitConverter.ToUInt64(secret, 16));
         Assert.Equal(new byte[] { 2, 3, 0, 0, 0, 0, 0 }, secret[24..]);
         var card = Bus.Sent[2].Bytes;
-        Assert.Equal(30, card.Length);
+        Assert.Equal(39, card.Length);
         Assert.Equal(CardActor, BitConverter.ToUInt64(card, 4));
         Assert.Equal(0ul, BitConverter.ToUInt64(card, 12));
         Assert.Equal(Drawn.Until, BitConverter.ToDouble(card, 20));
         Assert.Equal(7, card[28]);
         Assert.Equal(1, card[29]);
+        Assert.Equal(new byte[9], card[30..]);
         Session.SendGamble(0, Pending);
         Session.SendTarot(0, Drawn);
         Assert.Equal(Pending, Assert.Single(GambleView.Received));
@@ -196,8 +197,105 @@ public partial class SessionTests
         Assert.Equal(3, Bus.Sent.Count);
     }
 
+    [Theory]
+    [InlineData(0ul, CardActor, -50)]
+    [InlineData(CardActor, 0ul, 50)]
+    [InlineData(0ul, 0ul, 0)]
+    [InlineData(CardActor, CardActor, 0)]
+    [InlineData(12ul, CardActor, 0)]
+    public void LoversPreservesBodyZeroAndTheTargetsSignedDeltaForRatViewers(ulong target, ulong partner, sbyte delta)
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        _net.ConnectedClients.Add(11, new object());
+        // 客机 7 是内鬼，9 是幽灵，11 是牧羊人。发牌方筛选玩家，传输层只发给指定席位。
+        Session.Send(7, Match with { Actor = 0, Job = Job.Mole, MoleOwnerPlusOne = 8 });
+        Session.Send(9, Match with { Job = Job.Ghost });
+        Session.Send(11, Match with { Job = Job.Chef, Style = ChefStyle.Shepherd, MoleOwnerPlusOne = 8 });
+        Assert.Equal(3, Bus.Sent.Count);
+        var moleFrame = Bus.Sent[0].Bytes;
+        Bus.Sent.Clear();
+        var lovers = Drawn with
+        {
+            Target = target,
+            Partner = partner,
+            ShareDelta = delta,
+            Card = TarotCard.Lovers,
+            Reveal = TarotCard.Lovers
+        };
+        // 塔罗师、内鬼与幽灵收到同一条结果。牧羊人不会因内鬼获牌而收到副本。
+        Session.SendTarot(0, lovers);
+        Session.SendTarot(7, lovers);
+        Session.SendTarot(9, lovers);
+        Assert.Equal(lovers, Assert.Single(Tarot.Received));
+        Assert.Equal(2, Bus.Sent.Count);
+        Assert.Equal(7ul, Bus.Sent[0].Id);
+        Assert.Equal(9ul, Bus.Sent[1].Id);
+        var wire = Bus.Sent[0].Bytes;
+        Assert.Equal(wire, Bus.Sent[1].Bytes);
+        Assert.Equal(39, wire.Length);
+        Assert.Equal(epoch, BitConverter.ToUInt32(wire, 0));
+        Assert.Equal(CardActor, BitConverter.ToUInt64(wire, 4));
+        Assert.Equal(target, BitConverter.ToUInt64(wire, 12));
+        Assert.Equal(partner, BitConverter.ToUInt64(wire, 30));
+        Assert.Equal(unchecked((byte)delta), wire[38]);
+        Tarot.Received.Clear();
+        ReconnectAsClient();
+        Bus.Inject(0, moleFrame);
+        var accepted = Assert.Single(LocalView.Received);
+        Assert.Equal(Job.Mole, accepted.Job);
+        Assert.Equal(8ul, accepted.MoleOwnerPlusOne);
+        Bus.Inject(0, wire);
+        Assert.Equal(lovers, Assert.Single(Tarot.Received));
+    }
+
     [Fact]
-    public void PrivateNoticesCannotOpenAViewOrCrossEpochsAndOnlyComeFromTheHost()
+    public void OnlyActualLoversMayCarryPartnerDataAndOnlyDistinctBodiesMayShare()
+    {
+        uint epoch = StartHostRound();
+        var lovers = Drawn with { Card = TarotCard.Lovers, Reveal = TarotCard.Lovers, Partner = CardActor };
+        for (int value = sbyte.MinValue; value <= sbyte.MaxValue; value++)
+        {
+            var card = lovers with { ShareDelta = (sbyte)value };
+            Assert.Equal(value is >= -50 and <= 50, card.Valid);
+            Assert.Equal(value == 0, (card with { Partner = card.Target }).Valid);
+        }
+
+        void Invalid(Action<TarotResult> send)
+        {
+            send(lovers with { ShareDelta = -51 });
+            send(lovers with { ShareDelta = 51 });
+            send(lovers with { Target = CardActor, ShareDelta = 1 });
+            send(lovers with { Partner = 0, ShareDelta = -1 });
+            foreach (var card in Enum.GetValues<TarotCard>())
+            {
+                if (card is TarotCard.None or TarotCard.Lovers)
+                    continue;
+                var other = Drawn with { Card = card, Reveal = card == TarotCard.Fool ? TarotCard.Lovers : card };
+                Assert.True(other.Valid);
+                send(other with { Partner = CardActor });
+                send(other with { ShareDelta = 1 });
+            }
+        }
+
+        Invalid(card =>
+        {
+            Session.SendTarot(0, card);
+            Session.SendTarot(7, card);
+        });
+        Assert.Empty(Tarot.Received);
+        Assert.Empty(Bus.Sent);
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        Invalid(card => Bus.Inject(0, Encode(epoch, card)));
+        Assert.Empty(Tarot.Received);
+        var fool = Drawn with { Reveal = TarotCard.Lovers };
+        Bus.Inject(0, Encode(epoch, fool));
+        Assert.Equal(fool, Assert.Single(Tarot.Received));
+    }
+
+    [Fact]
+    public void CardNoticesCannotOpenAViewOrCrossEpochsAndOnlyComeFromTheHost()
     {
         SetClient();
         SetSightClock(40);
@@ -209,6 +307,9 @@ public partial class SessionTests
         Bus.Inject(0, draw);
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
+        // v45 只到 Reveal 为止。即使旧牌面误送到 v46 频道，也不能显示。
+        Bus.Inject(0, draw[..30], PreviousChannel);
+        Bus.Inject(0, draw[..30]);
         foreach (var wire in new[] { notice, draw })
         {
             Bus.Inject(0, wire, PreviousChannel);

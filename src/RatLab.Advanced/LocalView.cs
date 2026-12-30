@@ -31,12 +31,6 @@ internal static class LocalView
         CloakSound.Reset();
     }
 
-    private static void ResetPackAndCurtain()
-    {
-        PackLook.Reset();
-        CurtainView.Reset();
-    }
-
     private static void ResetCards()
     {
         GambleView.Clear();
@@ -66,7 +60,6 @@ internal static class LocalView
             _epoch = 0;
             _receivedAt = 0;
             Tuning.Current = Tuning.Defaults;
-            ResetPackAndCurtain();
             ResetCloak();
             WispVisual.Reset();
             Puppet.Release();
@@ -97,7 +90,6 @@ internal static class LocalView
             // 本机房主的私信可能先于首份个人帧。只在仍有上一局状态时清理。
             if (_epoch != 0)
                 ResetCards();
-            ResetPackAndCurtain();
             InteractionTimer.Reset();
             DuelView.Clear();
             Exile.Clear();
@@ -105,6 +97,10 @@ internal static class LocalView
         if (frame.Phase == Phase.Match)
             ChefChoice.Observe(frame, newRound);
         bool newActor = _state.Actor != frame.Actor;
+        if (_state.Style == ChefStyle.Shepherd && _state.MoleOwnerPlusOne != 0 &&
+            (_state.MoleOwnerPlusOne != frame.MoleOwnerPlusOne ||
+             (frame.Cue == Cue.MoleDown && _state.Cue != Cue.MoleDown)))
+            ChefMovement.ClearReports();
         // 一次绘制前可能收到多份个人帧。冷却或免疫时按下的第一键只计入普通拉扯。
         OrdinaryHalf = frame.Job == Job.Fighter && frame.Struggle == 1 &&
             (frame.Wait > 0 || frame.EscapeLock > 0 || (!newRound && !newActor && OrdinaryHalf));
@@ -278,11 +274,9 @@ internal static class LocalView
         bool ready = _state.Style switch
         {
             ChefStyle.Gambler => Gamble.CanUse(chef),
-            ChefStyle.Doorman => _state.CurtainUntil <= chef.NetworkManager.ServerTime.Time && DoorCurtain.CanUse(chef),
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
             ChefStyle.Exile => Exile.Ready(chef),
-            ChefStyle.Shepherd => Shepherd.CanJump(chef) ||
-                (Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead()),
+            ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
             _ => !chef.IsHoldingItem
         };
         bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&
@@ -307,7 +301,6 @@ internal static class LocalView
         {
             if (_epoch != 0)
                 ResetCards();
-            ResetPackAndCurtain();
             ResetCloak();
             WispVisual.Reset();
             if (!Plugin.Active)
@@ -342,9 +335,6 @@ internal static class LocalView
         {
             // 套住完全隐身的幽影鼠时，先让幽影鼠交回网格，再由傀儡师接管。
             PuppetLook.Tick();
-            // 门帘影响双方通行，换身体或收起 HUD 时仍须保留。包裹只有厨师本人能看见。
-            CurtainView.Tick(_state.CurtainDoor, _state.CurtainUntil);
-            PackLook.Tick(actor is ChefController && _state.Job == Job.Chef && Matches(actor) ? _state.PackUntil : 0);
             Hunt.Draw(actor as ChefController, _state);
             TrapView.Draw(_state);
             GambleView.Tick();
@@ -371,8 +361,9 @@ internal static class LocalView
                     state.BoostUntil = 0;
             }
         }
+        NativeHud.Draw(actor, state, FrameAge, inCage);
+        // 先排好本帧的任务、职业提示与通知，再给翻牌留位。
         if (state.Phase == Phase.Match)
             TarotHud.Tick();
-        NativeHud.Draw(actor, state, FrameAge, inCage);
     }
 }

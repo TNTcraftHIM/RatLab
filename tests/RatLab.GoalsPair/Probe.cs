@@ -236,8 +236,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(typeof(TrioProbe).Assembly.GetName().Version == new Version(ProbeBuild.Version + ".0") &&
             string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v45" &&
-            Size("Frame") == 401 && Size("Tuning") == 72 && Size("TaskFrame") == 29 &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v46" &&
+            Size("Frame") == 379 && Size("Tuning") == 67 && Size("TaskFrame") == 29 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "TaskFrameBytes") == TaskFrameBytes,
             "runtime plugin set and protocol");
         Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} tasks={Read(_session, "TaskFrameBytes")}");
@@ -251,9 +251,6 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             new[] { "Tasks", "ExpandedGoals" }
                 .All(key => config.TryGetEntry<bool>("Match", key, out var option) && option.Value == Host),
             "host task settings only, roles disabled on both peers");
-        Require(config.TryGetEntry<bool>("Rats", "Packer", out var packer) && !(bool)packer.DefaultValue && !packer.Value &&
-            config.TryGetEntry<bool>("Chef", "Doorman", out var doorman) && !(bool)doorman.DefaultValue && !doorman.Value,
-            "Packer and Doorman default off in task fixtures");
         Require(config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && tarot.Value == !Host &&
             config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && gambler.Value == !Host,
             "Tarot and Gambler default on, disabled in the host preset");

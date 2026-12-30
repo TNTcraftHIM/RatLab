@@ -18,7 +18,8 @@ internal sealed class Listen
     public double FollowUntil { get; private set; }
     public double RootUntil { get; private set; }
 
-    public bool CanFollow(double now) => Sequence > 0 && !Follow && !Pending && now < FollowUntil;
+    public bool CanFollow(double now, bool hit) =>
+        hit && Sequence > 0 && !Follow && Stage is Cue.Listening or Cue.None && now < FollowUntil;
 
     public bool Expired(double now, bool hit) =>
         !Pending && now >= Until && (!hit || now >= (Follow ? RootUntil : FollowUntil));
@@ -30,25 +31,36 @@ internal sealed class Listen
         Until = FollowUntil = RootUntil = 0;
     }
 
-    public bool TryBegin(double now, bool follow = false)
+    public bool TryBegin(double now)
     {
-        if (Pending || (follow && !CanFollow(now)))
+        if (Pending)
             return false;
+        Begin(now, false);
+        return true;
+    }
+
+    public bool TryFollow(double now, bool hit)
+    {
+        if (!CanFollow(now, hit))
+            return false;
+        Begin(now, true);
+        return true;
+    }
+
+    private void Begin(double now, bool follow)
+    {
         Follow = follow;
         Stage = follow ? Cue.FollowWindup : Cue.Windup;
         Until = now + (follow ? FollowWindup : Windup);
         FollowUntil = follow ? 0 : Until + ScanSeconds + FollowWindow;
         RootUntil = 0;
         Sequence++;
-        return true;
     }
 
     public (Cue Cue, double Until) Feedback(bool chef, bool hit)
     {
-        // 首声命中的鼠立刻收到提示，厨师仍须等监听结束才可追加。
-        if (Stage == Cue.Listening && hit && !chef)
-            return (Cue.Detected, FollowUntil);
-        if (Pending)
+        // 首次听见就给厨师追加提示。未按第二声时，其他鼠仍在原定监听期内。
+        if (Pending && !(Stage == Cue.Listening && hit))
             return (Stage, Until);
         if (!hit)
             return (chef ? Cue.Miss : Cue.Quiet, Until);

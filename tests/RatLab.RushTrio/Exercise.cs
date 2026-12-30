@@ -106,23 +106,22 @@ public sealed partial class TrioProbe
         if (n == FrameBytes)
         {
             _frames++;
-            // Only the ordinary guest is caged. Both shared effects following the multiplier must stay idle.
-            byte rate = data[p + 387];
-            _badPacket |= I(20) is not (0 or 1) || data[p + 267] != 0 || data.Skip(p + 268).Take(119).Any(b => b != 0) ||
-                data.Skip(p + 388).Any(b => b != 0) ||
+            // Only the ordinary guest is caged. The multiplier is the final byte.
+            byte rate = data[p + 382];
+            _badPacket |= I(20) is not (0 or 1) || data[p + 262] != 0 || data.Skip(p + 263).Take(119).Any(b => b != 0) ||
                 (rate != 0 && (rate != 2 || GuestCooks || !Shell || I(20) != 1 || I(24) != 0));
             if (I(20) == 1)
             {
-                byte level = data[p + 262];
+                byte level = data[p + 257];
                 int job = I(24), progress = I(108);
                 bool ready = job == 3 && F(28) == 0 && F(32) == 0;
-                _badPacket |= level > 1 || F(263) != -1 || I(137) != 0 || F(96) != 0 ||
+                _badPacket |= level > 1 || F(258) != -1 || I(137) != 0 || F(96) != 0 ||
                     (job is not (0 or 3) && !(GuestCooks && job == 4 && I(100) == 4)) ||
                     progress < 0 || progress >= (ready ? FighterPresses : job == 4 ? 1 : 2) ||
                     data[p + 153] != 45 || data[p + 154] != 4 || data[p + 155] != FighterPresses ||
                     data[p + 184] != 20 || data[p + 185] != 25 || data[p + 186] != 15 ||
-                    data[p + 207] != 30 || data[p + 208] != 15 || data[p + 211] != 90 || !DefaultPackAndCurtain(data, p);
-                if (level == 1 && BitConverter.ToDouble(data, p + 254) > 0)
+                    data[p + 207] != 30 || data[p + 208] != 15 || data[p + 211] != 90 || !DefaultCards(data, p);
+                if (level == 1 && BitConverter.ToDouble(data, p + 249) > 0)
                     _tierFrames++;
             }
             return;
@@ -463,9 +462,6 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-        Require("only guests opt into Packer and Doorman locally",
-            config.TryGetEntry<bool>("Rats", "Packer", out var packer) && !(bool)packer.DefaultValue && packer.Value == !Host &&
-            config.TryGetEntry<bool>("Chef", "Doorman", out var doorman) && !(bool)doorman.DefaultValue && doorman.Value == !Host);
         Require("Tarot and Gambler default on but stay out of Rush",
             config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && !tarot.Value &&
             config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && !gambler.Value);
@@ -474,14 +470,14 @@ public sealed partial class TrioProbe
         Require("card settings follow the host", HostValue("TarotCooldown", 30, 19) && HostValue("GambleRange", 6, 3) &&
             HostValue("GambleSeconds", 5, 2) && HostValue("GambleCooldown", 30, 17));
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v45 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v46 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&
             Tuned("FighterCd") == 45 && Tuned("Stamina") == 4 && Tuned("FighterTugs") == FighterPresses &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Frame"), "Struggle").ToInt32() == 104 &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "FighterTugs").ToInt32() == 6 &&
-            Tuned("GunRecallCd") == 90 && (double)Read(State, "GunRecallUntil") == 0 && CageRate == 0 && NoPackOrCurtain &&
+            Tuned("GunRecallCd") == 90 && (double)Read(State, "GunRecallUntil") == 0 && CageRate == 0 &&
             Tuned("HuntSeconds") == 20 && Tuned("HuntSpeed") == 25 && Tuned("HuntPressure") == 15);
         Log($"huntSettings seconds={Tuned("HuntSeconds")} speed={Tuned("HuntSpeed")} pressure={Tuned("HuntPressure")}");
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");

@@ -123,11 +123,6 @@ namespace RatLab.Practice
                 case Course.Listening:
                     ChefButtons(ref row, chef.IsControlled);
                     break;
-                case Course.Packer:
-                    row.T(Side);
-                    if (Exercises.CanDropPartnerFood)
-                        row.G("packer.drop");
-                    break;
                 case Course.Tarot when Exercises.CanStageTarot:
                     row.G(Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near");
                     break;
@@ -261,7 +256,7 @@ namespace RatLab.Practice
                         row.G(chef ? "mole" : "play.chef");
                     if (chef ? !Exercises.Chef.IsHoldingItem : !Exercises.Mole.HeldObject && !Exercises.Mole.IsHeldByChef &&
                         !Exercises.Mole.IsStunnedOrDead() && !Exercises.Mole.EnteredObject)
-                        row.Y(chef ? "replace" : "cheese");
+                        row.Y(chef ? "mole.pick" : "cheese");
                 }
                 row.T("targets");
             }
@@ -270,8 +265,6 @@ namespace RatLab.Practice
                 row.G("tier");
                 row.T("targets");
             }
-            else if (Room.DoormanLesson)
-                row.G("curtain.switch");
             else if (Room.GamblerLesson)
             {
                 if (Exercises.CanStageGamble)
@@ -350,15 +343,14 @@ namespace RatLab.Advanced
     internal static partial class Jobs
     {
         internal static Job PracticeJob(PlayerController player) =>
-            player is RatController && _assigned != null && _assigned.TryGetValue(Plugin.Seat(player), out var job)
-                ? job : Job.None;
+            player is RatController ? Assigned(Plugin.Seat(player)) : Job.None;
 
         internal static bool RestorePracticeSkill(RatController rat, bool apply)
         {
             var job = PracticeJob(rat);
             ulong id = Plugin.Seat(rat);
             double now = rat.NetworkManager.ServerTime.Time;
-            if (job == Job.None || (job == Job.Packer && Pack.Until > now) ||
+            if (job is Job.None or Job.Mole ||
                 (_deck != null && _wildcard == id && now >= _rotationAt) ||
                 Puppet.IsActor(rat) || Puppet.IsPropActor(rat))
                 return false;
@@ -400,7 +392,7 @@ namespace RatLab.Advanced
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);
             double now = chef.NetworkManager.ServerTime.Time;
-            if (state.Wait <= 0 || state.CueUntil > now || state.CurtainDoor != 0 || Listening.PracticePending ||
+            if (state.Wait <= 0 || state.CueUntil > now || Listening.PracticePending ||
                 Hunt.Until > 0 || FieldEffects.DecoyFor(state.Actor))
                 return false;
             if (!apply)

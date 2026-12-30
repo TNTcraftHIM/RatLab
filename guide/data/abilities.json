@@ -123,7 +123,7 @@
         "tags": ["活队友", "尸体", "脱身加速", "饱食度", "同职业限一人"],
         "atoms": [
           {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
-          {"op": "check_state", "effect": "发动时双方均在笼外，未被抱、未躲藏、不在管道或危险区。内鬼鼠不能成为伪装目标。双方须符合伪装所需的控制权条件", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
+          {"op": "check_state", "effect": "发动时双方均在笼外，未被抱、未躲藏、不在管道或危险区。内鬼鼠也能当替身。双方须符合伪装所需的控制权条件", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
           {"op": "check_shell", "effect": "傀儡师须清醒。活队友即使昏迷也可被带走，不解除眩晕，不治疗伤势。鼠尸须已交出控制权且没叼东西", "source": "src/RatLab.Advanced/Puppet.cs#ControlMatches"},
           {"op": "choose_shell", "effect": "本人须空手且未读条。选择 0.75 米内无遮挡的最近合格目标，跳过正在读条的队友，叼着东西的队友仍可选。没有合格目标时保留原版挑衅", "source": "src/RatLab.Advanced/Puppet.cs#FindTarget"},
           {"op": "drop_item", "effect": "伪装成功时，被选中的队友叼着的东西留在原地", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
@@ -169,44 +169,6 @@
         ],
         "reason": "皮肤、帽子和隐藏目标合计一次伪装。带走昏迷队友不计唤醒或治疗。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。只有加速期间实际借力移动才计一次增推。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
-      }
-    ]
-  },
-  {
-    "id": "packer",
-    "name": "打包鼠",
-    "kind": "rat",
-    "duty": "先锋",
-    "moves": [
-      {
-        "id": "packer.pack",
-        "name": "打包",
-        "intent": "叼着食物和送戒指的队友分头跑，试着让厨师追错一个。",
-        "mechanisms": ["信息与误导"],
-        "trigger": "默认关闭。启用后至少两只鼠才入池。本人叼着能补饱食的食物、戒指或预订牌，停下进食后按 F。默认 6 秒内，鼠队叼着的这些物品在厨师眼里都像同款米袋。",
-        "cost": "成功打包即开始个人冷却 30 秒。没有合格物品时不扣冷却。效果期间不能再打包。",
-        "resourceKey": "self.packer.pack",
-        "counter": "看谁从办公室跑出来，守住回窝管口。鼠松口或开始吃东西时，厨师就能看清原物。",
-        "metric": "从同一路口出发，轮换谁送戒指。记厨师首次追谁、何时改追、戒指是否入窝。没用技能的路线另记。",
-        "tags": ["持物", "全队", "厨师视角"],
-        "atoms": [
-          {"op": "check_cargo", "effect": "核对鼠身、持物和进食状态。下过药的食物仍合格，香烟不合格", "source": "src/RatLab.Advanced/Pack.cs#Cargo"},
-          {"op": "start_pack", "effect": "房主只记一次打包截止时间，默认持续 6 秒", "source": "src/RatLab.Advanced/Pack.cs#Start"},
-          {"op": "mask_cargo", "effect": "厨师看到鼠队当前叼着的合格物品都像米袋。中途新叼起或换手也按当前持物显示", "source": "src/RatLab.Advanced/PackLook.cs#Tick"},
-          {"op": "restore_cargo", "effect": "松口、开始进食或到期时恢复原貌。真实持有关系、毒效和任务结算不变", "source": "src/RatLab.Advanced/PackLook.cs#Tick"},
-          {"op": "show_time", "effect": "打包鼠可查看剩余时间", "source": "src/RatLab.Advanced/NativeHud.cs#DrawPacker"}
-        ],
-        "purpose": "掩护送货",
-        "baseline": "同一批鼠分头跑，厨师能从嘴边的物品认出谁叼着戒指。",
-        "groups": {"gate": ["check_cargo"], "process": ["start_pack", "restore_cargo"], "parcel": ["mask_cargo"], "tell": ["show_time"]},
-        "cases": [
-          {"name": "食物和戒指显示为同款米袋", "results": ["parcel"], "used": true},
-          {"name": "窗口内换手，新持有人仍显示包裹", "results": ["parcel"], "used": true},
-          {"name": "已发动但没有合格持物呈现在厨师视野中", "results": [], "used": true},
-          {"name": "空手或正在进食，未发动", "results": [], "used": false}
-        ],
-        "reason": "同一时段只改变一次物品外观，不按鼠数、件数和交接次数累加。厨师仍能追人和守管口。误判与成功投递另验。",
-        "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
       }
     ]
   },
@@ -382,16 +344,16 @@
         "name": "技能轮换",
         "intent": "识别当前能做什么，用这一轮的技能选择转点或支援时机。",
         "mechanisms": ["资源"],
-        "trigger": "每局最多 1 只。开局自动抽取，有可用技能时首抽不空。默认每 30 秒轮换。笼内仅能发动当前抽到的通灵或魔术。",
+        "trigger": "每局最多 1 只。开局自动抽取，有可用技能时首抽不空。默认每 30 秒轮换。笼内可用离体、换位或抽牌，取决于当前抽到的职业。",
         "cost": "有可用技能时，第二轮起可抽到空档，相邻两轮不重复。没有可用技能时保持空档。轮换保留各技能的冷却与储备。",
         "resourceKey": "self.wildcard.rotate",
         "counter": "观察本轮实际使用的技能，按该技能的克制方式应对。空档时仍可做任务和开笼。",
         "metric": "按实际技能和笼内外分组，记录可用时间、空档、冷却或储备不足、成功使用和脱险次数。没有合格技能时全程空档。",
         "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
         "atoms": [
-          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师、傀儡师和打包鼠", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
+          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和傀儡师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
           {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、解除伪装，清空本次挣扎进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
-          {"op": "check_cage", "effect": "入笼后按当前技能判定，只有通灵师和魔术师仍可施放", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
+          {"op": "check_cage", "effect": "入笼后按当前技能判定，通灵师、魔术师和塔罗师仍可用", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
           {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
         ],
         "purpose": "轮换",
@@ -504,7 +466,7 @@
         "name": "随机换位",
         "intent": "换一名队友承担眼前的危险，让脱身的人能回头救援。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "饱食度至少 15% 时按 F，叼着东西或入笼也能用。被抱时能换位就优先换位，不能换时按 F 挣扎。随机选择合格活鼠，排除同笼、原地空换、正在决斗的鼠、内鬼鼠和被傀儡师模仿的队友。换到傀儡师时先解除伪装。有其他人可换就跳过上次目标，只有一人仍可换。",
+        "trigger": "饱食度至少 15% 时按 F，叼着东西或入笼也能用。被抱时能换位就优先换位，不能换时按 F 挣扎。随机选择合格活鼠，可能换到内鬼。排除同笼、原地空换、正在决斗的鼠和被傀儡师模仿的队友。换到傀儡师时先解除伪装。有其他人可换就跳过上次目标，只有一人仍可换。",
         "cost": "成功只扣发起者 15 个百分点饱食度，个人冷却 20 秒。没有目标时不扣饱食度、不进冷却。",
         "resourceKey": "self.magician.swap",
         "counter": "先确认手里变成了谁，再继续送笼。换位不会开门。",
@@ -538,7 +500,7 @@
         "name": "抽牌",
         "intent": "给快饿倒的队友抽一张牌，试着帮他多走一段，承担抽到坏牌的风险。",
         "mechanisms": ["资源", "控制", "信息与误导"],
-        "trigger": "在笼外空手、清醒、未读条时按 F。对准 0.75 米内无遮挡的合格队友，替对方抽。移开准星给自己抽。八种结果等概率。",
+        "trigger": "清醒、空手且未读条时按 F，笼内也能抽牌。对准 0.75 米内无遮挡的合格队友，替对方抽。牌对内鬼同样生效。移开准星给自己抽。八种结果等概率。",
         "cost": "成功抽牌即开始个人冷却 30 秒。坏牌和空牌也计冷却。目标失效不改给自己抽，不扣冷却。",
         "resourceKey": "self.tarot.draw",
         "counter": "饱食充足时可先留牌。叼着任务物的队友可以先放下物品，防止高塔让交付中断。厨师收到警报后再判断要不要改道。",
@@ -552,11 +514,11 @@
           {"op": "moon", "effect": "月亮把受牌者的饱食度降到 0，饥饿宽限仍由原版处理", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "wheel_up", "effect": "正位为全队活鼠各补 25 个百分点，最多到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "wheel_down", "effect": "逆位使全队活鼠各少 25 个百分点，最低到 0", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
-          {"op": "tower", "effect": "高塔让受牌者放下所叼物品，在当前位置触发一次警报", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
+          {"op": "tower", "effect": "高塔让受牌者放下所叼物品，厨师仍会收到一次现场警报", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
           {"op": "judgement", "effect": "审判叫醒鼠队昏迷成员，不复活或治伤", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
           {"op": "fool", "effect": "愚者先演示另一张牌，不执行牌面效果", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Reveal"},
           {"op": "lovers", "effect": "恋人随机配对另一只活鼠，两鼠平分原有饱食度。没有对象时数值不变", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
-          {"op": "reveal_card", "effect": "施法者与受牌者看结果，团队牌通知全队，恋人也通知配对鼠", "source": "src/RatLab.Advanced/Tarot.cs#Draw"}
+          {"op": "reveal_card", "effect": "鼠队、内鬼和普通幽灵都能看牌。厨师看不到。只有当事人能看到姓名和恋人的饱食度变化", "source": "src/RatLab.Advanced/Tarot.cs#Draw"}
         ],
         "purpose": "临时救急",
         "baseline": "同一只鼠继续找食物或等待队友救醒，饱食度和眩晕按原版变化。",
@@ -589,7 +551,7 @@
         "name": "敲锅听声",
         "intent": "听出哪些鼠在地面移动，再决定是否多等 5 秒冷却，换一次定身和新的位置标记。",
         "mechanisms": ["信息与误导", "控制"],
-        "trigger": "空手按左 Shift 或手柄 RT，贴笼也能用。首声预警 0.5 秒，随后监听 2.5 秒。监听时每只自由鼠首次在地面移动就会被标记。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声预警 0.4 秒，只复查首声命中的原目标。仍能被探测的自由鼠会被定身 1.2 秒并再次标记。",
+        "trigger": "空手按左 Shift 或手柄 RT，贴笼也能用。首声预警 0.5 秒，随后监听 2.5 秒。监听时每只自由鼠首次在地面移动就会被标记。听见脚步就能空手再敲一次。提前再敲会结束监听，等到监听结束后还有 6 秒。第二声预警 0.4 秒，只复查首声命中的原目标。仍能被探测的自由鼠会被定身 1.2 秒并再次标记。",
         "cost": "首声发出就开始冷却，落空也计时。开局有 1–7、8–11、12 只及以上的鼠时，基础冷却分别为 30、26、22 秒。只有敲出第二声才把首声的冷却延长 5 秒，追加落空也照算。",
         "resourceKey": "self.listen.ping",
         "counter": "预警时可以走，进入监听前停稳，直到监听结束。已经被听见再停步也算命中。想躲开第二声，尽快躲进容器或钻管。定身时仍可转动镜头、使用物品，也能被厨师抓起。",
@@ -601,7 +563,7 @@
           {"op": "listen_ground", "effect": "预警后监听 2.5 秒。只计落地时的水平移动，忽略静止时的微小抖动和空中移动", "source": "src/RatLab.Advanced/Rules/Listen.cs#Footstep"},
           {"op": "snapshot", "effect": "起手名单中仍可探测的自由鼠，监听时首次在地面移动就记下当时位置。被傀儡师模仿的队友不单独标记", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
           {"op": "show_marker", "effect": "只有敲锅的厨师看见固定位置。每次标记默认显示 1.5 秒，不跟随移动", "source": "src/RatLab.Advanced/NativeHud.cs#Echo"},
-          {"op": "check_window", "effect": "首声有命中时，从监听结束算起，6 秒内允许追加一次。标记消失后仍可追加", "source": "src/RatLab.Advanced/Rules/Listen.cs#CanFollow"},
+          {"op": "check_window", "effect": "首次听见脚步后就能追加一次，最迟在监听结束后 6 秒内。标记消失后仍可追加", "source": "src/RatLab.Advanced/Rules/Listen.cs#CanFollow"},
           {"op": "warn_follow", "effect": "原厨师空手再按一次。仅向首声命中的鼠发出第二声预警，持续 0.4 秒", "source": "src/RatLab.Advanced/Listening.cs#Follow"},
           {"op": "extend_cooldown", "effect": "一旦发出第二声，就把首声确定的下次可用时刻推迟 5 秒，追加落空也不退还", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
           {"op": "check_body", "effect": "只复查首声命中的同一具鼠身，仍在笼外、自由且能被探测才命中。第二声不查跑动速度", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
@@ -751,24 +713,24 @@
         "id": "shepherd.recruit",
         "name": "策反",
         "intent": "在送笼和放走眼前的活鼠之间选择，换一名能为厨师报点的同伴。",
-        "mechanisms": ["交互与任务", "资源"],
-        "trigger": "抱住清醒活鼠时按左 Shift 或手柄 RT。还须有另一只在线、能自主行动的笼外自由鼠。已有内鬼时，只有内鬼死亡且尚未复活才可换人。单鼠局不抽牧羊人。",
-        "cost": "放走手中鼠，放弃这次送笼和关押分。同时只能有一只内鬼鼠。旧内鬼先复活就保留身份。换人后旧内鬼回归鼠队，复活为普通鼠。新人继承报点剩余冷却。",
+        "mechanisms": ["交互与任务"],
+        "trigger": "抱住清醒鼠按左 Shift 或手柄 RT 策反并放走。另有一只笼外自由鼠才可策反。抱住另一只清醒鼠再按就能换人。原内鬼在笼外自由行动时也算。单鼠局不抽牧羊人。",
+        "cost": "换人没有独立冷却。每次都要放走手中鼠，放弃这次送笼和关押分。前内鬼恢复原身份，旧报点失效。新人继承报点剩余冷却。",
         "resourceKey": "self.shepherd.recruit",
         "counter": "躲开内鬼的视线，被标记后及时改道。牧羊人能看见视野内的内鬼轮廓。内鬼报点命中后，牧羊人可以朝固定报点前进或主动传送。",
-        "metric": "分别记录首次策反、有效报点和重抓。对照先复活和先换人时的身份与剩余冷却。",
-        "tags": ["改换阵营", "同时一只", "死亡后可替换", "免饿"],
+        "metric": "记录策反时刻、放走的鼠、前内鬼恢复的身份和有效报点。比较换人与直接送笼，另查死亡、复活后剩余冷却。",
+        "tags": ["随厨师胜负", "同时一只", "抱鼠换人", "正常饥饿"],
         "atoms": [
           {"op": "check_hold", "effect": "核对双方抱持关系。目标是当前内鬼、眩晕或失去控制权时拒绝", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
-          {"op": "check_opponent", "effect": "除目标外还须有另一只可探测的笼外自由敌鼠，排除内鬼、离体肉身和被傀儡师模仿的鼠", "source": "src/RatLab.Advanced/Shepherd.cs#HasTeammate"},
-          {"op": "check_replacement", "effect": "已有内鬼时，房主确认旧内鬼确已死亡且尚未复活。离线、离体或入笼不能替代死亡", "source": "src/RatLab.Advanced/Shepherd.cs#Down"},
+          {"op": "check_opponent", "effect": "除目标外还须有另一只笼外自由鼠。换人时，能自由行动的原内鬼也算", "source": "src/RatLab.Advanced/Shepherd.cs#HasTeammate"},
+          {"op": "check_replacement", "effect": "原内鬼仍在活动或已确认死亡时可以换人。掉线和离体不算死亡", "source": "src/RatLab.Advanced/Shepherd.cs#CanChangeOwner"},
           {"op": "let_go", "effect": "按原版流程放手，放弃这次送笼机会。放手失败不改阵营", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
-          {"op": "replace_job", "effect": "策反成功后新人改为内鬼鼠，原内鬼回归普通鼠队，复活时不恢复原职业", "source": "src/RatLab.Advanced/Jobs.cs#BecomeMole"},
+          {"op": "replace_job", "effect": "新内鬼获得报点。前内鬼回到鼠队，恢复原职业或普通鼠身份", "source": "src/RatLab.Advanced/Jobs.cs#BecomeMole"},
           {"op": "exclude_alive", "effect": "判定对手全灭时不计内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AnyOpponent"},
           {"op": "exclude_cage", "effect": "判定对手全部入笼时不要求关住内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AccountedFor"},
           {"op": "score_side", "effect": "内鬼鼠随厨师胜负结算，保留已有个人统计", "source": "src/RatLab.Advanced/MoleResult.cs#Bonus"},
-          {"op": "fill_hunger", "effect": "策反成功补满内鬼鼠的饱食度", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
-          {"op": "maintain_hunger", "effect": "当前内鬼鼠的活鼠身体保持满饱食度。先复活且未被替换时仍有效", "source": "src/RatLab.Advanced/Shepherd.cs#Tick"},
+          {"op": "clear_jump", "effect": "换人撤掉旧报点和传送机会，新内鬼继承当前报点冷却", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
+          {"op": "death_notice", "effect": "内鬼死亡时通知牧羊人，换人前复活仍是内鬼", "source": "src/RatLab.Advanced/Shepherd.cs#Tick"},
           {"op": "identify_mole", "effect": "在记分榜标明内鬼身份", "source": "src/RatLab.Advanced/MoleResult.cs#Name"}
         ],
         "purpose": "策反",
@@ -777,15 +739,15 @@
           "gate": ["check_hold", "check_opponent", "check_replacement"],
           "risk": ["let_go"],
           "recruit": ["replace_job", "exclude_alive", "exclude_cage", "score_side"],
-          "fed": ["fill_hunger", "maintain_hunger"],
-          "tell": ["identify_mole"]
+          "process": ["clear_jump"],
+          "tell": ["identify_mole", "death_notice"]
         },
         "cases": [
-          {"name": "放走并策反活鼠", "results": ["recruit", "fed"], "used": true},
-          {"name": "目标不合格或当前内鬼仍活着", "results": [], "used": false}
+          {"name": "放走并策反活鼠", "results": ["recruit"], "used": true},
+          {"name": "目标不合格或没有另一只笼外自由鼠", "results": [], "used": false}
         ],
-        "reason": "改职业、清场条件和胜负归属合计一次策反。沿用原单次设计估值，换人频率尚未重估。报点传送单独计算。报点加速、内鬼描边和透视不在此项计分。",
-        "budget": {"A": 0, "F": 0, "R": 2, "C": 1}
+        "reason": "改职业、清场条件和胜负归属合计一次策反。换人没有独立冷却，使用机会按 2 分计。每次仍要放走另一只鼠。机会分不能证明策反更强。报点传送单独计算。",
+        "budget": {"A": 0, "F": 2, "R": 2, "C": 1}
       },
       {
         "id": "shepherd.jump",
@@ -981,10 +943,10 @@
         "intent": "让一只鼠暂时离开餐厅，趁它闯关时追击另一只鼠。",
         "mechanisms": ["控制", "强制脱手", "资源"],
         "trigger": "空手瞄准能自由行动的真人鼠，点按左 Shift 或手柄 RT。优先选准星正中的鼠。可选人时，准星细圈表示近处最大选人范围。远处要瞄得更准。附近候选须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。每次等概率抽跳缝或方向挑战，方向挑战再分记单和跟按。限时 30 秒。",
-        "cost": "成功才开始冷却。按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。已有人被放逐时不能再放逐。",
+        "cost": "成功才开始冷却。按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。已有人被放逐时不能再放逐。鼠三次失误判负或超时，厨师本次剩余冷却减半。",
         "resourceKey": "self.exile.banish",
-        "counter": "进场前用墙挡住自己。跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看完方向再复现，跟按按亮起的方向，松开后再按。三次失误判负或超时，只有原放逐者能看到回场点。标记固定 3 秒，不跟踪鼠，也不造成眩晕。通关或取消不提示。",
-        "metric": "分别记录离场时长、鼠是否掉物、失误次数、回场实扣饱食度、餐厅任务和同期抓捕。对照直接追鼠。",
+        "counter": "进场前用墙挡住自己。跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看完方向再复现，跟按按亮起的方向，松开后再按。三次失误判负或超时，只有原放逐者能看到回场点。标记固定 3 秒，不跟踪鼠，也不造成眩晕。通关时原放逐者只收到回场提示，取消不提示。",
+        "metric": "分别记录离场时长、鼠是否掉物、失误次数、回场实扣饱食度、回场时剩余冷却、餐厅任务和同期抓捕。对照直接追鼠。",
         "tags": ["跳缝", "方向挑战", "记单", "跟按", "饱食度"],
         "atoms": [
           {"op": "aim_rat", "effect": "空手按技能键，准星正中优先。附近候选须同时满足半角 2°、偏离不超过 0.22 米且无遮挡", "source": "src/RatLab.Advanced/Exile.cs#TryRequest"},
@@ -995,12 +957,14 @@
           {"op": "banish_rat", "effect": "只有这只鼠进入挑战，厨师留在餐厅继续行动", "source": "src/RatLab.Advanced/ExileCourse.cs#Begin"},
           {"op": "show_ghost", "effect": "在出发点显示鼠的虚影", "source": "src/RatLab.Advanced/ExileGhost.cs#Show"},
           {"op": "count_misses", "effect": "碰绳、按错或漏拍计失误，第三次判负回场。单次失误不报点", "source": "src/RatLab.Advanced/Exile.cs#Report"},
-          {"op": "settle", "effect": "回场时每次失误扣 20 个百分点饱食度，方向挑战超时再算一次，最多扣 60 个百分点，最低为零。正式失败或超时只向原放逐者标出回场点 3 秒", "source": "src/RatLab.Advanced/Exile.cs#Finish"},
+          {"op": "settle", "effect": "回场时每次失误扣 20 个百分点饱食度，方向挑战超时再算一次，最多扣 60 个百分点，最低为零。通关也照扣", "source": "src/RatLab.Advanced/Exile.cs#Finish"},
+          {"op": "halve_remaining", "effect": "正式失败或超时，原放逐者本次剩余冷却减半。冷却已结束时不留到下一次", "source": "src/RatLab.Advanced/ChefSkills.cs#HalveExileCooldown"},
+          {"op": "return_notice", "effect": "原放逐者收到回场提示。失败或超时会再标出回场点 3 秒，取消不提示", "source": "src/RatLab.Advanced/DuelHud.cs#ExileReturned"},
           {"op": "return_rat", "effect": "回到餐厅出发点，通关不补饱食度", "source": "src/RatLab.Advanced/Exile.cs#Leave"}
         ],
         "purpose": "打断交付与救援",
         "baseline": "同一时刻直接追鼠，厨师和鼠都留在餐厅。",
-        "groups": {"gate": ["aim_rat", "verify_pair"], "drop": ["drop_item"], "pay": ["start_cooldown"], "process": ["choose_course", "count_misses", "return_rat"], "tell": ["show_ghost"], "banish": ["banish_rat"], "penalty": ["settle"]},
+        "groups": {"gate": ["aim_rat", "verify_pair"], "drop": ["drop_item"], "pay": ["start_cooldown", "halve_remaining"], "process": ["choose_course", "count_misses", "return_rat"], "tell": ["show_ghost", "return_notice"], "banish": ["banish_rat"], "penalty": ["settle"]},
         "cases": [
           {"name": "鼠掉物，回场实扣饱食度", "results": ["banish", "drop", "penalty"], "used": true},
           {"name": "空嘴，回场实扣饱食度", "results": ["banish", "penalty"], "used": true},
@@ -1010,47 +974,6 @@
         ],
         "reason": "暂离餐厅只计一次控制，鼠实际放下物品或扣饱食度时再计各项。多次失误不重复加点。试算值待真人对照。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
-      }
-    ]
-  },
-  {
-    "id": "doorman",
-    "name": "门童",
-    "kind": "style",
-    "duty": "主技",
-    "moves": [
-      {
-        "id": "doorman.curtain",
-        "name": "挂帘",
-        "intent": "放前面一只鼠过去，把紧随其后的鼠留在厨房这边。",
-        "mechanisms": ["控制"],
-        "trigger": "默认关闭。启用后空手靠近并对准厨房东门或北门，点按左 Shift 或手柄 RT。默认 8 秒内第一个完整过门的鼠或厨师触发门帘，门口空着才封门 2 秒。",
-        "cost": "挂帘成功立即开始独立冷却 30 秒。无人通过或门口有人时照样消耗。门帘也会挡住门童自己。",
-        "resourceKey": "self.doorman.curtain",
-        "counter": "看门帘倒计时，换另一扇门或等它失效。贴着先行者过门时，门中有人会让门帘落空。",
-        "metric": "记录首个过门者、是否有人占门、双方等候或绕行的时间，以及下一次抓捕或交付结果。",
-        "tags": ["厨房", "双向阻挡", "限时"],
-        "atoms": [
-          {"op": "aim_door", "effect": "空手瞄准 3 米内的厨房东门或北门，其他门和隔墙瞄准无效", "source": "src/RatLab.Advanced/DoorCurtain.cs#Select"},
-          {"op": "hang_curtain", "effect": "在一扇门上挂帘，等待第一次完整穿过门洞", "source": "src/RatLab.Advanced/DoorCurtain.cs#Start"},
-          {"op": "check_crossing", "effect": "鼠或厨师从一侧进入门洞再从另一侧走出才算通过", "source": "src/RatLab.Advanced/DoorCurtain.cs#Crossed"},
-          {"op": "check_clear", "effect": "房主判定首次通过时，门中仍有人就收帘，之后不会补封", "source": "src/RatLab.Advanced/DoorCurtain.cs#Tick"},
-          {"op": "block_door", "effect": "门洞清空后落帘，默认封住同一门洞 2 秒，原门锁和门扇不变", "source": "src/RatLab.Advanced/CurtainView.cs#Tick"},
-          {"op": "block_chef", "effect": "封门时厨师自己也无法从这里通过", "source": "src/RatLab.Advanced/CurtainView.cs#Tick"},
-          {"op": "clear_curtain", "effect": "超时或封门结束时收帘", "source": "src/RatLab.Advanced/DoorCurtain.cs#Reset"}
-        ],
-        "purpose": "切断跟随",
-        "baseline": "原门开着时，第二个到门口的人可以直接跟过去。",
-        "groups": {"gate": ["aim_door", "check_crossing", "check_clear"], "process": ["hang_curtain", "clear_curtain"], "barrier": ["block_door"], "risk": ["block_chef"]},
-        "cases": [
-          {"name": "首鼠通过，空门落帘", "results": ["barrier"], "used": true},
-          {"name": "门童先过，门帘封住回路", "results": ["barrier"], "used": true},
-          {"name": "后面的人已在门中，收帘不封", "results": [], "used": true},
-          {"name": "超时无人通过", "results": [], "used": true},
-          {"name": "拿着物品或对错门，挂帘失败", "results": [], "used": false}
-        ],
-        "reason": "只计一次短暂封门，双方看得见门帘，也能提前改道。厨师可能封住自己的回路。后续绕路和抓捕不另加点。",
-        "budget": {"A": 1, "F": 1, "R": 0, "C": 1}
       }
     ]
   },
@@ -1107,7 +1030,7 @@
         "intent": "把此刻看得见的自由鼠位置告诉牧羊人，让厨师决定下一步追谁。",
         "mechanisms": ["信息与误导"],
         "trigger": "仅被牧羊人策反后可用。本人在笼外能自由行动时，转动镜头看向其他鼠，按 F 或手柄方向键右。目标须在视野内且无遮挡，停步仍可能被看到。",
-        "cost": "有效报点即开始冷却，报空有提示，也计冷却。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。复活或换人都不重置报点冷却。",
+        "cost": "有效报点即开始冷却，报空有提示，也计冷却。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。换人不重置，内鬼死亡立即清零。",
         "resourceKey": "self.mole.report",
         "counter": "借墙角遮挡内鬼的视线。报空不给透视或传送机会。命中后标记固定不动，牧羊人可在时限内传送一次。内鬼不移动，叼着的物品也不掉落。",
         "metric": "核对内鬼看到的目标名字、双方标记位置和空报提示。分别记录标记后厨师是否改道、满腹吃完不同食物后的剩余冷却和报点就绪后进食是否预存。",
@@ -1118,14 +1041,15 @@
           {"op": "check_target", "effect": "只选视野内无遮挡的其他自由活鼠，跳过被抱、眩晕、离体肉身、尸体和笼中鼠。傀儡师只报本人位置，被模仿的队友不重复标记", "source": "src/RatLab.Advanced/MoleVision.cs#Seen"},
           {"op": "spend_report", "effect": "身份、身体、冷却与视角通过后即计报点冷却，未命中也计时。换人沿用原截止时刻", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
           {"op": "reduce_report", "effect": "按食物原有补给量计，每 10% 饱食度减 1 秒。满腹也算，最低减到 0，已就绪时不预存", "source": "src/RatLab.Advanced/Shepherd.cs#Eat"},
+          {"op": "reset_report", "effect": "确认当前内鬼死亡后，立即清空剩余报点冷却并收回传送机会", "source": "src/RatLab.Advanced/Shepherd.cs#StateChanged"},
           {"op": "send_points", "effect": "向牧羊人和报点的内鬼发送同一批固定位置，未命中向内鬼发送空报提示", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
           {"op": "show_points", "effect": "内鬼本人看到目标名字和固定标记，标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空时提示没有可标记的鼠", "source": "src/RatLab.Advanced/MoleMarks.cs#MoleMark"}
         ],
         "purpose": "侦察",
-        "baseline": "内鬼鼠已改换阵营并免饿，厨师尚未从这次按键收到位置。",
+        "baseline": "内鬼鼠照常会饿、会死，也能复活。它随厨师胜负。厨师尚未从这次按键收到位置。",
         "groups": {
           "gate": ["read_view", "check_view", "check_target"],
-          "pay": ["spend_report", "reduce_report"],
+          "pay": ["spend_report", "reduce_report", "reset_report"],
           "point": ["send_points", "show_points"]
         },
         "cases": [
@@ -1264,7 +1188,7 @@
         "name": "搬笼",
         "intent": "改变送笼终点，让双方重新安排巡逻和救援路线。",
         "mechanisms": ["机动与位置", "交互与任务"],
-        "trigger": "房主开启后，厨师空手靠近至距笼 2.5 以内。笼门关好且里面没鼠时，对准笼身或笼门，看到「搬空笼」提示后按住交互键（默认 E，可改键）0.8 秒。松开或移开准星即取消。有人开锁、厨师抱鼠或隐行者尚未完全显形时不能搬。",
+        "trigger": "职业对抗中默认可搬空笼。厨师空手靠近到距笼 2.5 米以内。笼门关好且里面没鼠时，对准笼身或笼门，看到「搬空笼」提示后按住交互键（默认 E，可改键）0.8 秒。松开或移开准星即取消。有人开锁、厨师抱鼠或隐行者尚未完全显形时不能搬。",
         "cost": "成功后个人冷却 60 秒。没有合格笼位时不消耗。",
         "resourceKey": "self.cage.move",
         "counter": "看新笼位调整救援路线，原笼的门和数独进度保留。",

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -7,16 +7,19 @@ internal static class Tarot
 {
     internal const float RevealSeconds = 4f;
     private static RaycastHit[] _hits = new RaycastHit[16];
+    private static readonly System.Func<int, int> Pick = count => Random.Range(0, count);
 
-    // 团队效果也包括昏迷、被抱、笼内和离体中的活鼠。房主核对真实控制关系，排除换身后的旧鼠。
+    // 内鬼照常受牌。团队效果也包括昏迷、被抱、笼内和离体中的活鼠，排除换身后的旧鼠。
     private static bool Live(RatController rat) =>
         rat && rat.IsSpawned && rat.RatStateVar.Value != RatController.RatState.Dead &&
-        !Shepherd.IsMole(Plugin.Seat(rat)) && (rat.IsServer ? RatStatus.CurrentBody(rat, includeProjection: true) :
+        (rat.IsServer ? RatStatus.CurrentBody(rat, includeProjection: true) :
             rat.ControllingClientIdVar.Value == rat.OwnerClientId &&
             GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat);
 
+    // 笼内也能抽牌。是否可施法与侦察、报点使用的笼外定位条件分开。
     private static bool Ready(RatController rat) =>
-        Live(rat) && rat.CharacterController && !rat.HeldObject && RatStatus.CanLocate(rat);
+        Live(rat) && rat.CharacterController && !rat.HeldObject && !rat.IsStunnedOrDead() &&
+        !Puppet.IsShell(rat) && RatStatus.Free(rat);
 
     private static bool InReach(RatController rat, RatController other) =>
         Live(other) && other.CharacterController && other.NetworkManager == rat.NetworkManager &&
@@ -55,24 +58,52 @@ internal static class Tarot
             Session.RequestTarot(rat.NetworkObjectId, target.NetworkObjectId, rat.NetworkManager.ServerTime.Time);
     }
 
-    private static int Pick(int count) => Random.Range(0, count);
-
     // 房主只复核按下时选中的身体。网络编号 0 有效，只有明确指定本人时才能自抽。
+    private static RatController Recipient(RatController rat, ulong target)
+    {
+        if (target == rat.NetworkObjectId)
+            return rat;
+        foreach (var other in GameManager.instance.RatControllers)
+            if (other && other.NetworkObjectId == target)
+                return InReach(rat, other) && RatStatus.CanDropForMove(other) ? other : null;
+        return null;
+    }
+
+    // 沿用原来的活鼠顺序和一次等概率抽取，不为恋人临时建立候选表。
+    private static RatController Partner(RatController recipient)
+    {
+        var rats = GameManager.instance.RatControllers;
+        int count = 0;
+        foreach (var other in rats)
+            if (other != recipient && Live(other))
+                count++;
+        if (count == 0)
+            return null;
+
+        int index = Pick(count);
+        foreach (var other in rats)
+            if (other != recipient && Live(other) && index-- == 0)
+                return other;
+        return null;
+    }
+
     internal static bool Draw(RatController rat, ulong target)
     {
         if (!Plugin.Active || !rat || !rat.IsServer || !Ready(rat) || RatStatus.Interacting(rat))
             return false;
-        var game = GameManager.instance;
-        RatController recipient = rat;
-        if (target != rat.NetworkObjectId)
-        {
-            recipient = game.RatControllers.Find(other => other && other.NetworkObjectId == target);
-            if (!InReach(rat, recipient) || !RatStatus.CanDropForMove(recipient))
-                return false;
-        }
+        var recipient = Recipient(rat, target);
+        if (!recipient)
+            return false;
 
+        var game = GameManager.instance;
         var card = TarotRules.Draw(Pick);
-        var viewers = new HashSet<ulong> { rat.OwnerClientId, recipient.OwnerClientId };
+        var result = new TarotResult
+        {
+            Caster = rat.NetworkObjectId,
+            Target = recipient.NetworkObjectId,
+            Card = card,
+            Reveal = TarotRules.Reveal(card, Pick)
+        };
         switch (card)
         {
             case TarotCard.Sun:
@@ -87,7 +118,6 @@ internal static class Tarot
                 {
                     if (!Live(other))
                         continue;
-                    viewers.Add(other.OwnerClientId);
                     if (card != TarotCard.Judgement)
                         other.HungerAmountVar.Value = TarotRules.Fullness(card, other.HungerAmountVar.Value);
                     else if (other.RatStateVar.Value == RatController.RatState.Stunned)
@@ -101,34 +131,45 @@ internal static class Tarot
                 game.ShowAlertClientRpc(recipient.CharacterController.transform.position);
                 break;
             case TarotCard.Lovers:
-                var partners = game.RatControllers.FindAll(other => other != recipient && Live(other));
-                if (partners.Count == 0)
+                var partner = Partner(recipient);
+                result.Partner = partner ? partner.NetworkObjectId : result.Target;
+                if (!partner)
                     break;
-                var partner = partners[Pick(partners.Count)];
-                viewers.Add(partner.OwnerClientId);
-                float shared = TarotRules.Fullness(card, recipient.HungerAmountVar.Value, partner.HungerAmountVar.Value);
+                float before = recipient.HungerAmountVar.Value;
+                float shared = TarotRules.Fullness(card, before, partner.HungerAmountVar.Value);
+                result.ShareDelta = TarotRules.ShareDelta(before, shared);
                 recipient.HungerAmountVar.Value = partner.HungerAmountVar.Value = shared;
                 break;
         }
 
-        var result = new TarotResult
+        // 牌面跟随当前鼠身或幽灵。厨师只会收到高塔的原版地点警报。
+        result.Until = rat.NetworkManager.ServerTime.Time + RevealSeconds;
+        var viewers = rat.NetworkManager.ConnectedClientsIds;
+        for (int i = 0; i < viewers.Count; i++)
         {
-            Caster = rat.NetworkObjectId,
-            Target = recipient.NetworkObjectId,
-            Until = rat.NetworkManager.ServerTime.Time + RevealSeconds,
-            Card = card,
-            Reveal = TarotRules.Reveal(card, Pick)
-        };
-        foreach (ulong viewer in viewers)
-            Session.SendTarot(viewer, result);
+            ulong id = viewers[i];
+            if (CanView(Round.ControlledPlayer(id)))
+                Session.SendTarot(id, result);
+        }
         return true;
     }
 
+    internal static bool CanView(PlayerController actor) =>
+        actor && actor.IsSpawned && actor is RatController or GhostController;
+
+    // 换身时原版控制权和个人帧可能先后到达。
+    internal static bool CanView(PlayerController actor, in Frame frame) =>
+        CanView(actor) && frame.Job != Job.Chef;
+
     internal static void Receive(TarotResult result)
     {
-        if (!result.Valid || !LocalView.HasRoles)
+        var game = GameManager.instance;
+        if (!result.Valid || !game)
             return;
-        double now = GameManager.instance.NetworkManager.ServerTime.Time;
+        var actor = game.GetControlledPlayerController();
+        if (!LocalView.TryGetActorFrame(actor, out var frame) || !CanView(actor, frame))
+            return;
+        double now = game.NetworkManager.ServerTime.Time;
         if (now < result.Until && result.Until <= now + RevealSeconds + .1d)
             TarotHud.Show(result);
     }

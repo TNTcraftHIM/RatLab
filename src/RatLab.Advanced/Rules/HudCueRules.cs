@@ -42,7 +42,7 @@ internal static class HudCueRules
     }
 
     internal static int CageMultiplier(in Frame frame, bool playing) =>
-        playing && frame.Phase == Phase.Match && frame.Job is not (Job.Chef or Job.Ghost or Job.Mole) &&
+        playing && frame.Phase == Phase.Match && frame.Job is not (Job.Chef or Job.Ghost) &&
         frame.CageMultiplier is 2 or 4 or 6 ? frame.CageMultiplier : 0;
 
     internal static bool ShouldAnnounceCageHunger(uint currentEpoch, int multiplier,

@@ -10,6 +10,9 @@ internal static class TarotRules
 
     internal static TarotCard Draw(Func<int, int> pick) => (TarotCard)(1 + pick(Count));
 
+    // 先平分原值，再换算给两人看的整百分点。搭档取反，避免两边独立取整。
+    internal static sbyte ShareDelta(float before, float shared) => (sbyte)Math.Round((shared - before) * 100f);
+
     // 愚者只借用另一张牌的画面。实际结算始终使用第一次抽到的牌。
     internal static TarotCard Reveal(TarotCard card, Func<int, int> pick)
     {

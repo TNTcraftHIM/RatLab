@@ -1,23 +1,30 @@
 key	Chinese (Simplified)	English
 target.self	你为自己抽的牌	Your draw
-target.you	队友替你抽的牌	Drawn for you
+target.you	{0}替你抽的牌	{0} drew for you
 target.ally	替{0}抽的牌	Drawn for {0}
-target.partner	你被选中配对	You were paired
-target.team	全队生效	Team effect
+target.other	塔罗师翻牌	The Tarot Reader draws
+target.rat	一只鼠	a rat
 turning	翻牌中	Drawing…
 sun.name	太阳	The Sun
 sun.effect	饱食度回满	Fullness restored
+sun.observe	让一只鼠吃饱	Fills a rat's stomach
 moon.name	月亮	The Moon
 moon.effect	饱食度清零	Fullness drops to zero
+moon.observe	让一只鼠饿肚子	Leaves a rat hungry
 wheelup.name	命运之轮 · 正位	Wheel of Fortune · Upright
-wheelup.effect	全队饱食度 +25%	Team Fullness +25%
+wheelup.effect	鼠队饱食度 +25%	Rat team Fullness +25%
 wheeldown.name	命运之轮 · 逆位	Wheel of Fortune · Reversed
-wheeldown.effect	全队饱食度 −25%	Team Fullness −25%
+wheeldown.effect	鼠队饱食度 −25%	Rat team Fullness −25%
 tower.name	高塔	The Tower
 tower.effect	暴露位置，手里的东西掉落	Chef alerted. Held item drops.
+tower.observe	鼠会暴露位置并掉落手中物	Reveals a rat and drops its item
 judgement.name	审判	Judgement
 judgement.effect	唤醒所有昏迷的鼠	Wakes all stunned rats
 fool.name	愚者	The Fool
 fool.effect	空牌，没有效果	Blank card. No effect.
 lovers.name	恋人	The Lovers
-lovers.effect	若有其他鼠，随机选一只平分饱食度	Split Fullness with a rat if available
+lovers.effect	有搭档时，两只鼠平分饱食度	Paired rats split Fullness evenly
+lovers.none	没有搭档，饱食度不变	No partner. Fullness unchanged.
+lovers.other	另一只鼠	another rat
+lovers.share	与{0}平分 · 你的饱食度 {1:+0;−0;0}%	With {0} · Your Fullness {1:+0;−0;0}%
+lovers.both	{0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%	{0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%

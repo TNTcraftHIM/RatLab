@@ -19,6 +19,8 @@ internal static partial class RoomChecks
     {
         internal static int Seed, Draws, Results, Alerts;
         internal static TarotResult Result;
+        internal static bool DelayDelivery;
+        internal static readonly List<(ulong To, TarotResult Card)> Pending = new();
         internal static Vector3 AlertPoint;
         internal static readonly HashSet<ulong> Woken = new();
 
@@ -28,6 +30,8 @@ internal static partial class RoomChecks
         internal static void Clear()
         {
             Seed = Draws = Results = Alerts = 0;
+            DelayDelivery = false;
+            Pending.Clear();
             Result = default;
             AlertPoint = default;
             Woken.Clear();
@@ -56,6 +60,16 @@ internal static partial class RoomChecks
             Result = result;
         }
 
+        // 单练只有一个真实连接。暂存本次实际发出的牌，交给切换后的当前身体，另验迟到副本。
+        [HarmonyPrefix, HarmonyPatch(typeof(Session), nameof(Session.SendTarot))]
+        private static bool HoldForViewer(ulong to, TarotResult result)
+        {
+            if (!DelayDelivery)
+                return true;
+            Pending.Add((to, result));
+            return false;
+        }
+
         // 本地房主的 RPC 入口会走两次。只在原版收包后核对报警坐标，不要求鼠看到厨师的提示。
         [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "TryAlertBot")]
         private static void Alert(Vector3 worldPos)
@@ -74,7 +88,8 @@ internal static partial class RoomChecks
         }
     }
 
-    private static (int Seed, TarotCard Reveal, RatController Partner) TarotSeed(TarotCard wanted, RatController target)
+    private static (int Seed, TarotCard Reveal, RatController Partner) TarotSeed(TarotCard wanted, RatController target,
+        RatController requestedPartner = null)
     {
         static int Pick(int count) => Random.Range(0, count);
         var saved = Random.state;
@@ -90,7 +105,8 @@ internal static partial class RoomChecks
                     continue;
                 var partner = card == TarotCard.Lovers ? others[Pick(others.Length)] : null;
                 var reveal = TarotRules.Reveal(card, Pick);
-                if ((card != TarotCard.Fool || reveal == TarotCard.Sun) && partner != Exercises.Mice[0])
+                if ((card != TarotCard.Fool || reveal == TarotCard.Sun) &&
+                    (requestedPartner ? partner == requestedPartner : partner != Exercises.Mice[0]))
                     return (seed, reveal, partner);
             }
             return default;
@@ -103,7 +119,7 @@ internal static partial class RoomChecks
     private static bool TarotPrompt(RatController target)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        bool self = target == Exercises.Mice[0];
+        bool self = target == GameManager.instance.GetControlledPlayerController();
         string action = NativeHud.Text[self ? "action.tarot" : "action.tarot-ally"];
         string hint = self ? NativeHud.Text["tarot.self"] : NativeHud.Text.Format("tarot.ally", TarotHud.Name(target));
         var skill = screen.transform.Find("RatLab Skill");
@@ -122,7 +138,24 @@ internal static partial class RoomChecks
             Snapshot("tarot-" + name, width: 1280, height: 720);
     }
 
-    private static bool TarotFace(TarotCard face, bool fake, RatController target, TextTable copy)
+    // 连送两只会堆起原版通知。只在它们挡住上半屏时等自然收起，不能在抽牌后延长四秒的显示期限。
+    private static IEnumerator WaitForTarotRoom()
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var area = ((RectTransform)screen.transform).rect;
+        float scale = Mathf.Clamp01((area.width - 24) / 540);
+        float ceiling = area.height * .5f - 24 - 132 * Mathf.Min(scale, .75f);
+        float Top() => HudArt.TransientTop(screen, 540 * scale);
+        float start = Time.unscaledTime;
+        while (Top() > ceiling && screen.GameMessageParent && screen.GameMessageParent.childCount > 0 &&
+            Time.unscaledTime - start < 11f)
+            yield return Delay(.1f);
+        Room.Trace($"Tarot preflight width={area.width:F1} height={area.height:F1} top={Top():F1} " +
+            $"ceiling={ceiling:F1} wait={Time.unscaledTime - start:F3}s");
+        Check("the live canvas has room for a card above the crosshair", scale > 0 && Top() <= ceiling);
+    }
+
+    private static bool TarotFace(TarotCard face, bool fake, RatController target, TextTable copy, bool watching = false)
     {
         var panel = TarotPanel;
         if (!panel || !panel.gameObject.activeInHierarchy || !panel.TryGetComponent<CanvasGroup>(out var group) ||
@@ -136,13 +169,430 @@ internal static partial class RoomChecks
         var seal = panel.Find("Card/Seal")?.GetComponent<Graphic>();
         var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
         string key = face.ToString().ToLowerInvariant();
-        string recipient = target == Exercises.Mice[0] ? copy["target.self"] : copy.Format("target.ally", TarotHud.Name(target));
-        Room.Trace($"Tarot face={face} fake={fake} heading={heading?.text} effect={effect?.text} " +
-            $"label={who?.text} vertices={mesh?.vertexCount} left={TarotProbe.Result.Until - target.NetworkManager.ServerTime.Time:F3}");
-        return seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh && mesh.vertexCount >= 4 &&
+        var caster = Exercises.Mice.FirstOrDefault(r => r.NetworkObjectId == TarotProbe.Result.Caster);
+        if (!caster)
+            return false;
+        string recipient = watching ? copy["target.other"] :
+            target == caster ? copy["target.self"] : target.IsControlled ? copy.Format("target.you", TarotHud.Name(caster)) :
+            copy.Format("target.ally", TarotHud.Name(target));
+        bool observe = watching && face is (TarotCard.Sun or TarotCard.Moon or TarotCard.Tower);
+        string details = copy[key + (observe ? ".observe" : ".effect")];
+        if (watching)
+        {
+            var names = Exercises.Mice.Select(TarotHud.Name).ToArray();
+            if (panel.GetComponentsInChildren<TextMeshProUGUI>(true).Any(t => names.Any(name => t.text.Contains(name))))
+                return false;
+        }
+        if (face == TarotCard.Lovers && !fake && !watching)
+        {
+            var result = TarotProbe.Result;
+            var partner = Exercises.Mice.FirstOrDefault(r => r.NetworkObjectId == result.Partner);
+            if (!partner || partner == target)
+                return false;
+            int delta = result.ShareDelta;
+            details = target == caster ? copy.Format("lovers.share", TarotHud.Name(partner), delta) :
+                partner == caster ? copy.Format("lovers.share", TarotHud.Name(target), -delta) :
+                copy.Format("lovers.both", TarotHud.Name(target), delta, TarotHud.Name(partner), -delta);
+        }
+        var rect = (RectTransform)panel;
+        var area = ((RectTransform)panel.parent).rect;
+        float bottom = rect.rect.height * rect.localScale.y - rect.anchoredPosition.y;
+        Room.Trace($"Tarot face={face} fake={fake} watching={watching} heading={heading?.text} effect={effect?.text} " +
+            $"label={who?.text} vertices={mesh?.vertexCount} left={TarotProbe.Result.Until - target.NetworkManager.ServerTime.Time:F3} " +
+            $"top={-rect.anchoredPosition.y:F1} bottom={bottom:F1} center={area.height * .5f:F1}");
+        return rect.anchorMin == HudArt.Top && rect.anchorMax == HudArt.Top && rect.pivot == HudArt.Top &&
+            rect.localScale.y > 0 && rect.anchoredPosition.y <= 0 && bottom <= area.height * .5f - 23.9f &&
+            seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh && mesh.vertexCount >= 4 &&
             AccessTools.Field(seal.GetType(), "Card")?.GetValue(seal) is TarotCard shown && shown == face &&
             HubShows(heading, copy[key + ".name"]) && HubShows(who, recipient) && effect &&
-            (fake ? effect.text == "" : HubShows(effect, copy[key + ".effect"]));
+            (fake ? effect.text == "" : HubShows(effect, details));
+    }
+
+    private static IEnumerator CheckTarotCage(TextTable copy)
+    {
+        var caster = Exercises.Mice[0];
+        var ally = Exercises.Mice[1];
+        var chef = Exercises.Chef;
+        var cage = GameManager.instance.RatCage;
+        var door = cage.CageDoorInteractable;
+        double Now() => caster.NetworkManager.ServerTime.Time;
+        bool Held() => caster.IsHeldByChef && chef.HeldRat == caster && caster.IsControlled;
+        bool Shut(int count) => !door.IsOpenVar.Value && !chef.HeldRat && caster.IsInCage() &&
+            Exercises.Trapped == count && (count == 1 || ally.IsInCage());
+        int openings = 0;
+        void WatchDoor(bool prior, bool open)
+        {
+            if (open)
+                openings++;
+        }
+
+        Room.Select(Course.Tarot);
+        yield return Delay(.5f);
+        door.IsOpenVar.OnValueChanged += WatchDoor;
+        try
+        {
+            foreach (bool pair in new[] { false, true })
+            {
+                TarotProbe.Clear();
+                var target = pair ? ally : caster;
+                int count = pair ? 2 : 1;
+                uint epoch = Session.Epoch;
+                var grip = caster.GetComponentInChildren<RatPickupInteractable>(true);
+                grip.PickUpRatServerRpc(new(caster), new(chef));
+                yield return Delay(.6f);
+                Check("native pickup holds the reader before delivery", Held() && !Tarot.Aim(caster) &&
+                    Jobs.State(caster) is { Job: Job.Tarot, Struggle: 0, Wait: 0 });
+                if (!Held())
+                    yield break;
+                if (!pair)
+                {
+                    yield return HubKey(Key.F);
+                    Check("held F starts an ordinary struggle without drawing", Held() && Jobs.State(caster) is
+                        { Struggle: 1, Wait: 0 } && TarotProbe.Draws == 0 && TarotProbe.Results == 0 && !TarotPanel);
+                    yield return Delay(.15f);
+                    yield return HubKey(Key.F);
+                    Check("second held F completes a pull without escaping or drawing", Held() && Jobs.State(caster) is
+                        { Struggle: 0, Wait: 0 } && TarotProbe.Draws == 0 && TarotProbe.Results == 0 && !TarotPanel);
+                }
+                cage.StartInteract(chef);
+                yield return Delay(.5f);
+                Check("native cage delivery retires the held struggle", Shut(1) && Jobs.State(caster).Struggle == 0);
+                if (!Shut(1))
+                    yield break;
+                if (pair)
+                {
+                    // 第二只也走原生送笼。只沿笼内长轴错开两具身体，避免两只在交付点重叠。
+                    var middle = cage.RatTargetTransform.position;
+                    var side = cage.transform.forward * .2f;
+                    caster.TeleportTo(middle - side, Quaternion.LookRotation(side));
+                    ally.GetComponentInChildren<RatPickupInteractable>(true).PickUpRatServerRpc(new(ally), new(chef));
+                    yield return Delay(.6f);
+                    Check("the second passenger is the actual nearby ally", ally.IsHeldByChef && chef.HeldRat == ally);
+                    if (chef.HeldRat != ally)
+                        yield break;
+                    cage.StartInteract(chef);
+                    yield return Delay(.5f);
+                    Check("both deliveries count before aiming", Shut(2));
+                    if (!Shut(2))
+                        yield break;
+                    ally.TeleportTo(middle + side, Quaternion.LookRotation(-side));
+                    Physics.SyncTransforms();
+                    yield return Delay(.3f);
+                    caster.FirstPersonCameraPosition.LookAt(ally.CharacterController.bounds.center);
+                }
+
+                caster.ChangeHungerAmountServerRpc(.25f - caster.HungerAmountVar.Value);
+                ally.ChangeHungerAmountServerRpc(.5f - ally.HungerAmountVar.Value);
+                yield return Delay(.35f);
+                yield return WaitForTarotRoom();
+                float gap = Vector3.Distance(caster.CharacterController.transform.position, ally.CharacterController.transform.position);
+                var aim = Tarot.Aim(caster);
+                bool ready = Shut(count) && !caster.HeldObject && caster.CanControlCharacter() && aim == target &&
+                    (!pair || gap is > .15f and <= .75f && RatStatus.ClearPath(caster, ally)) &&
+                    Jobs.State(caster).Wait == 0 && caster.HungerAmountVar.Value == .25f && ally.HungerAmountVar.Value == .5f;
+                Room.Trace($"Tarot cage ready epoch={epoch} count={Exercises.Trapped} gap={gap:F3} " +
+                    $"aim={aim?.NetworkObjectId} expected={target.NetworkObjectId} eye={caster.FirstPersonCameraPosition.position:F3}");
+                Check("closed cage allows the same empty-hand target and prompt " + count, ready && TarotPrompt(target));
+                if (!ready)
+                    yield break;
+                var plan = TarotSeed(TarotCard.Sun, target);
+                Check("cage draw has a reproducible Sun seed", plan.Seed > 0);
+                if (plan.Seed == 0)
+                    yield break;
+                TarotProbe.Seed = plan.Seed;
+                double before = Now();
+                yield return HubKey(Key.F);
+                var outcome = TarotProbe.Result;
+                double dealt = outcome.Until - Tarot.RevealSeconds;
+                bool PaidOnce() => TarotProbe.Draws == 1 && TarotProbe.Results == 1 && outcome.Valid &&
+                    outcome.Caster == caster.NetworkObjectId && outcome.Target == target.NetworkObjectId &&
+                    outcome.Card == TarotCard.Sun && TarotProbe.Result.Until == outcome.Until &&
+                    dealt >= before - .01 && dealt <= Now() + .01 &&
+                    System.Math.Abs(Now() + Jobs.State(caster).Wait - dealt - 30) < .05 &&
+                    caster.HungerAmountVar.Value == (pair ? .25f : 1f) && ally.HungerAmountVar.Value == (pair ? 1f : .5f);
+                Check("caged F fills only the aimed body and pays once " + count, PaidOnce() && Shut(count));
+                yield return Delay(.8f);
+                Check("same full card remains visible inside the cage " + count, TarotFace(TarotCard.Sun, false, target, copy));
+                TarotPicture(pair ? "cage-ally" : "cage-self");
+                yield return HubKey(Key.F);
+                Session.RequestTarot(caster.NetworkObjectId, target.NetworkObjectId, Now());
+                yield return Delay(.2f);
+                Room.Trace($"Tarot cage result epoch={epoch} seed={plan.Seed} target={outcome.Target} " +
+                    $"food={caster.HungerAmountVar.Value:F2}/{ally.HungerAmountVar.Value:F2} wait={Jobs.State(caster).Wait:F3} " +
+                    $"draws={TarotProbe.Draws}/{TarotProbe.Results} trapped={Exercises.Trapped} openings={openings}");
+                Check("neither repeated F nor a repeated request redraws or opens the cage " + count,
+                    PaidOnce() && Shut(count) && openings == 0 && Session.Epoch == epoch);
+                TarotProbe.Seed = 0;
+                Room.Retry();
+                yield return Delay(.5f);
+                Check("retry clears confinement, card and cooldown and restores partner aim " + count,
+                    Session.Epoch != epoch && Room.Current == Course.Tarot && !TarotPanel && !door.IsOpenVar.Value &&
+                    Exercises.Trapped == 0 && !caster.IsInCage() && !ally.IsInCage() && !chef.HeldRat &&
+                    Jobs.State(caster) is { Job: Job.Tarot, Wait: 0, Struggle: 0 } &&
+                    Exercises.CanStageTarot && Exercises.TarotPartnerNear && Tarot.Aim(caster) == ally);
+            }
+        }
+        finally
+        {
+            door.IsOpenVar.OnValueChanged -= WatchDoor;
+            TarotProbe.Clear();
+        }
+    }
+
+    private static IEnumerator CheckTarotShare(TextTable copy)
+    {
+        var caster = Exercises.Mice[0];
+        var ally = Exercises.Mice[1];
+        // 同一对鼠互换受牌者和搭档。两次都由真实 F 抽牌，各看一次本人获得和让出的数值。
+        foreach (bool self in new[] { true, false })
+        {
+            TarotProbe.Clear();
+            if (self)
+                Room.Assist(Key.G);
+            var target = self ? caster : ally;
+            var partner = self ? ally : caster;
+            var plan = TarotSeed(TarotCard.Lovers, target, partner);
+            target.ChangeHungerAmountServerRpc(.25f - target.HungerAmountVar.Value);
+            partner.ChangeHungerAmountServerRpc(.75f - partner.HungerAmountVar.Value);
+            yield return Delay(.3f);
+            bool ready = plan.Seed > 0 && Tarot.Aim(caster) == target && Jobs.State(caster).Wait == 0 &&
+                target.HungerAmountVar.Value == .25f && partner.HungerAmountVar.Value == .75f;
+            Check("Lovers starts with a quarter and three quarters " + self, ready);
+            if (!ready)
+                yield break;
+            TarotProbe.Seed = plan.Seed;
+            yield return HubKey(Key.F);
+            TarotProbe.Seed = 0;
+            var result = TarotProbe.Result;
+            bool shared = TarotProbe.Results == 1 && TarotProbe.Draws == 1 && result.Valid &&
+                result.Card == TarotCard.Lovers && result.Caster == caster.NetworkObjectId &&
+                result.Target == target.NetworkObjectId && result.Partner == partner.NetworkObjectId && result.ShareDelta == 25 &&
+                target.HungerAmountVar.Value == .5f && partner.HungerAmountVar.Value == .5f &&
+                Exercises.Mice.Skip(2).All(r => r.HungerAmountVar.Value == 1);
+            Room.Trace($"Tarot share self={self} seed={plan.Seed} target={result.Target} partner={result.Partner} " +
+                $"food={caster.HungerAmountVar.Value:F2}/{ally.HungerAmountVar.Value:F2} delta={result.ShareDelta}");
+            Check("the same pair shares one full bar with no bystander changes " + self, shared);
+            yield return Delay(.9f);
+            Check("the reader sees the named partner and their own signed change " + self,
+                TarotFace(TarotCard.Lovers, false, target, copy));
+            TarotPicture(self ? "lovers-gain" : "lovers-give");
+            Room.Retry();
+            yield return Delay(.5f);
+        }
+        TarotProbe.Clear();
+    }
+
+    // 使用同一套练习切换和镜头重置，只有专项会主动选中指定的陪练鼠。
+    private static void SwitchTarotBody(RatController rat) =>
+        AccessTools.Method(typeof(Exercises), nameof(Exercises.SwitchSide), new[] { typeof(RatController) })
+            .Invoke(null, new object[] { rat });
+
+    private static IEnumerator CheckTarotSpectator(TarotCard card, TextTable copy, PickUpInteractable item, bool ghost = false)
+    {
+        var caster = Exercises.Mice[0];
+        var target = Exercises.Mice[1];
+        var chef = Exercises.Chef;
+        var game = GameManager.instance;
+        var plan = TarotSeed(card, target);
+        var bystander = Exercises.Mice.Skip(2).First(r => r != plan.Partner);
+        if (card == TarotCard.Tower && item)
+            item.StartInteract(target);
+        target.ChangeHungerAmountServerRpc(.25f - target.HungerAmountVar.Value);
+        yield return Delay(.2f);
+        bool ready = Tarot.Aim(caster) == target && plan.Seed > 0 && target.HungerAmountVar.Value == .25f &&
+            (card != TarotCard.Tower || item && target.HeldObject == item && item.HeldBy == target) &&
+            (card != TarotCard.Lovers || plan.Partner && plan.Partner.HungerAmountVar.Value == 1);
+        Check($"{card} spectator check begins with an actual ally target", ready);
+        if (!ready)
+            yield break;
+        TarotProbe.Seed = plan.Seed;
+        TarotProbe.DelayDelivery = true;
+        try
+        {
+            yield return HubKey(Key.F);
+            TarotProbe.DelayDelivery = false;
+            TarotProbe.Seed = 0;
+            float expected = TarotRules.Fullness(card, .25f, 1);
+            bool Resolved() => target.HungerAmountVar.Value == expected && Jobs.State(caster).Wait > 0 &&
+                (card != TarotCard.Tower || !target.HeldObject && !item.HeldBy && TarotProbe.Alerts == 1) &&
+                (card != TarotCard.Lovers || plan.Partner.HungerAmountVar.Value == expected);
+            bool sent = TarotProbe.Pending.Count == 1 && TarotProbe.Draws == 1 && TarotProbe.Results == 0 &&
+                !TarotPanel && Resolved();
+            Check($"{card} resolves before the single local connection receives it", sent);
+            if (!sent)
+                yield break;
+            var message = TarotProbe.Pending[0];
+            Check($"the actual {card} targets the expected ally", message.Card.Valid && message.Card.Caster == caster.NetworkObjectId &&
+                message.Card.Target == target.NetworkObjectId && message.Card.Card == card &&
+                (card != TarotCard.Lovers || message.Card.Partner == plan.Partner.NetworkObjectId && message.Card.ShareDelta != 0));
+            if (ghost)
+            {
+                game.CreateGhostRatServerRpc(caster.OwnerClientId, caster.OwnerClientId,
+                    caster.CharacterController.transform.position + Vector3.up * .25f);
+            }
+            else
+            {
+                Exercises.SwitchSide();
+                Room.Refresh();
+                yield return null;
+                Check($"chef is excluded before {card} delivery", game.GetControlledPlayerController() == chef &&
+                    chef.IsControlled && chef.OwnerClientId == message.To && !Tarot.CanView(chef) &&
+                    LocalView.TryGetActorFrame(chef, out var chefFrame) && !Tarot.CanView(chef, chefFrame));
+                Session.SendTarot(message.To, message.Card);
+                yield return Delay(.12f);
+                Check($"a delayed {card} never reaches the chef", TarotProbe.Results == 0 && !TarotPanel && Resolved());
+                SwitchTarotBody(bystander);
+            }
+            Room.Refresh();
+            yield return Delay(.15f);
+            var viewer = game.GetControlledPlayerController();
+            bool watching = viewer && viewer.IsControlled && viewer.OwnerClientId == message.To && Tarot.CanView(viewer) &&
+                LocalView.TryGetActorFrame(viewer, out var view) && Tarot.CanView(viewer, view) &&
+                (ghost ? viewer is GhostController spirit && !Projection.BodyOf(spirit) && view.Job == Job.Ghost :
+                    viewer == bystander && viewer != plan.Partner && viewer != target && viewer != caster);
+            Check($"{card} is addressed to a legitimate mouse-side observer, ghost={ghost}", watching);
+            if (!watching)
+                yield break;
+            Session.SendTarot(message.To, message.Card);
+            yield return Delay(.9f);
+            Check($"the mouse-side observer sees the anonymous {card} face, ghost={ghost}", TarotProbe.Results == 1 &&
+                TarotProbe.Result.Equals(message.Card) && TarotFace(card, false, target, copy, watching: true));
+            Room.Trace($"Tarot observer card={card} ghost={ghost} viewer={viewer.NetworkObjectId} " +
+                $"target={message.Card.Target} partner={message.Card.Partner} alerts={TarotProbe.Alerts}");
+            TarotPicture(ghost ? "ghost" : "observer-" + card.ToString().ToLowerInvariant());
+            if (ghost)
+                yield break;
+            // 切视角的第一帧就必须让牌面消失。不能等四秒后自然退场再验。
+            var probe = new GameObject("Tarot observer transfer").AddComponent<MirrorPoseProbe>();
+            try
+            {
+                yield return null;
+                Check($"the bystander is still looking at {card} before the switch",
+                    bystander.IsControlled && TarotPanel && TarotPanel.gameObject.activeInHierarchy);
+                int changed = Time.frameCount;
+                bool hidden = false;
+                probe.Sample = () => hidden = Time.frameCount == changed && chef.IsControlled &&
+                    (!TarotPanel || !TarotPanel.gameObject.activeInHierarchy);
+                SwitchTarotBody(bystander);
+                Room.Refresh();
+                yield return null;
+                Check($"the first chef frame hides the previous {card}", hidden);
+            }
+            finally { Object.Destroy(probe.gameObject); }
+            yield return null;
+            Check($"switching to chef clears a still-live {card} and rejects later delivery", chef.IsControlled &&
+                game.GetControlledPlayerController() == chef && !TarotPanel && !Tarot.CanView(chef) &&
+                message.Card.Until > chef.NetworkManager.ServerTime.Time && TarotProbe.Results == 1);
+            Session.SendTarot(message.To, message.Card);
+            yield return Delay(.12f);
+            Check($"the chef cannot reopen {card} with a duplicate", !TarotPanel && TarotProbe.Results == 1 && Resolved());
+            if (card == TarotCard.Sun)
+                TarotPicture("chef-clear");
+            Exercises.SwitchSide();
+            Room.Refresh();
+            yield return Delay(.25f);
+            Check($"switching back cannot replay {card} or its effect", game.GetControlledPlayerController() == caster &&
+                !TarotPanel && TarotProbe.Results == 1 && TarotProbe.Draws == 1 && Resolved());
+        }
+        finally
+        {
+            if (ghost)
+                Room.Retry();
+            else if (bystander.IsControlled)
+                SwitchTarotBody(bystander);
+            if (chef.IsControlled)
+            {
+                Exercises.SwitchSide();
+                Room.Refresh();
+            }
+            TarotProbe.Clear();
+        }
+    }
+
+    private static IEnumerator CheckTarotMole(TextTable copy)
+    {
+        var game = GameManager.instance;
+        var mole = Exercises.Mice[0];
+        var reader = Exercises.Mice[1];
+        var chef = Exercises.Chef;
+        yield return Delay(.5f);
+        Check("retry retires the observer ghost", game.GetControlledPlayerController() == mole && !TarotPanel &&
+            !game.AllPlayerControllers.Any(actor => actor is GhostController && actor && actor.IsSpawned));
+        TarotProbe.Clear();
+        var style = Session.Style;
+        try
+        {
+            // 只预设另一席为塔罗师。被抱的鼠必须通过牧羊人的真实技能成为内鬼。
+            Room.StartHunters(ChefStyle.Shepherd);
+            var seats = Exercises.Mice.ToDictionary(r => Plugin.Seat(r), r => r == reader ? Job.Tarot : Job.None);
+            Jobs.Start(seats, new Dictionary<ulong, ChefStyle> { [chef.OwnerClientId] = ChefStyle.Shepherd });
+            Room.Refresh();
+            yield return Delay(.75f);
+            bool recruited = chef.HeldRat == mole && HunterShift();
+            yield return Delay(.35f);
+            bool watching = recruited && Exercises.Mole == mole && mole.IsControlled &&
+                game.GetControlledPlayerController() == mole && Shepherd.IsMole(Plugin.Seat(mole)) &&
+                LocalView.TryGetActorFrame(mole, out var frame) && frame.Job == Job.Mole &&
+                Tarot.CanView(mole) && Tarot.CanView(mole, frame) && !TarotPanel;
+            Check("the actual Shepherd recruit keeps the right to see cards", watching);
+            if (!watching)
+                yield break;
+            Exercises.ControlMole(false);
+            SwitchTarotBody(reader);
+            var spot = mole.CharacterController.transform.position;
+            var side = Vector3.ProjectOnPlane(reader.CharacterController.transform.position - spot, Vector3.up).normalized;
+            reader.TeleportTo(spot + side * .5f, Quaternion.LookRotation(-side));
+            reader.FirstPersonCameraPosition.LookAt(mole.CharacterController.bounds.center);
+            Physics.SyncTransforms();
+            Room.Refresh();
+            yield return Delay(.45f);
+            yield return WaitForTarotRoom();
+            var plan = TarotSeed(TarotCard.Moon, mole);
+            float before = mole.HungerAmountVar.Value;
+            bool ready = plan.Seed > 0 && before > 0 && game.GetControlledPlayerController() == reader &&
+                Jobs.State(reader) is { Job: Job.Tarot, Wait: 0 } && Tarot.Aim(reader) == mole && TarotPrompt(mole);
+            Room.Trace($"Tarot mole ready reader={reader.NetworkObjectId}/{Plugin.Seat(reader)} " +
+                $"mole={mole.NetworkObjectId}/{Plugin.Seat(mole)} aim={Tarot.Aim(reader)?.NetworkObjectId} hunger={before:F3}");
+            Check("a different reader can aim at a living mole", ready);
+            if (!ready)
+                yield break;
+            TarotProbe.Seed = plan.Seed;
+            TarotProbe.DelayDelivery = true;
+            yield return HubKey(Key.F);
+            TarotProbe.Seed = 0;
+            TarotProbe.DelayDelivery = false;
+            bool sent = TarotProbe.Pending.Count == 1 && TarotProbe.Results == 0 && TarotProbe.Draws == 1 &&
+                Jobs.State(reader).Wait > 0 && mole.HungerAmountVar.Value == 0 && !mole.IsStunnedOrDead();
+            Check("Moon from the actual F press empties the mole's stomach", sent);
+            if (!sent)
+                yield break;
+            var message = TarotProbe.Pending[0];
+            SwitchTarotBody(reader);
+            Exercises.ControlMole(true);
+            Room.Refresh();
+            yield return null;
+            Session.SendTarot(message.To, message.Card);
+            yield return Delay(.9f);
+            Room.Trace($"Tarot mole result seed={plan.Seed} card={message.Card.Card} target={message.Card.Target} " +
+                $"before={before:F3} after={mole.HungerAmountVar.Value:F3} draws={TarotProbe.Draws}/{TarotProbe.Results}");
+            Check("the mole sees who drew Moon for them and stays hungry",
+                game.GetControlledPlayerController() == mole && Jobs.State(mole).Job == Job.Mole &&
+                TarotProbe.Results == 1 && TarotProbe.Result.Equals(message.Card) && message.Card.Card == TarotCard.Moon &&
+                message.Card.Caster == reader.NetworkObjectId && message.Card.Target == mole.NetworkObjectId &&
+                mole.HungerAmountVar.Value == 0 && !mole.IsStunnedOrDead() && TarotFace(TarotCard.Moon, false, mole, copy));
+            TarotPicture("mole-moon");
+            Exercises.ControlMole(false);
+            Room.Refresh();
+            yield return Delay(.2f);
+            Check("the Shepherd cannot see the mole's live card", chef.IsControlled && !TarotPanel &&
+                message.Card.Until > chef.NetworkManager.ServerTime.Time && !Tarot.CanView(chef));
+        }
+        finally
+        {
+            Session.Style = style;
+            Room.Select(Course.Sprint);
+            TarotProbe.Clear();
+        }
     }
 
     private static IEnumerator CheckTarot()
@@ -237,7 +687,10 @@ internal static partial class RoomChecks
                 if (!aimed)
                     yield break;
                 if (card == TarotCard.Sun)
+                {
                     TarotPicture("self-ready");
+                    yield return WaitForTarotRoom();
+                }
 
                 // 只安排起点。持物、昏迷和初始饱食均经过原版动作，抽牌后的变化只读。
                 float[] food = { .125f, .375f, .625f, .9375f };
@@ -279,6 +732,8 @@ internal static partial class RoomChecks
                     expected[who] = card == TarotCard.Sun ? 1 : 0;
                 bool CorrectFood() => mice.Select(r => r.HungerAmountVar.Value).SequenceEqual(expected);
                 var point = target.CharacterController.transform.position;
+                if (card == TarotCard.Lovers && TarotPerf.Enabled)
+                    yield return TarotPerf.Ready();
                 double before = Now();
                 Room.Trace($"Tarot draw={card} seed={plan.Seed} partner={plan.Partner?.NetworkObjectId} before={Food()}");
                 TarotProbe.Seed = plan.Seed;
@@ -292,12 +747,26 @@ internal static partial class RoomChecks
                 Room.Trace($"Tarot result={outcome.Card} reveal={outcome.Reveal} caster={outcome.Caster} target={outcome.Target} " +
                     $"until={outcome.Until:F3} wait={state.Wait:F3} after={Food()} wakes={TarotProbe.Woken.Count} " +
                     $"alerts={TarotProbe.Alerts} point={TarotProbe.AlertPoint:F3} calls={TarotProbe.Draws}/{TarotProbe.Results}");
-                Check($"{card} one real F draw and one local private result", accepted);
+                Check($"{card} one real F draw and one result for this connection", accepted);
                 if (!accepted)
                     yield break;
                 Check($"{card} four-second reveal and thirty-second cooldown", Tarot.RevealSeconds == 4 &&
                     state.Cooldown == 30 && state.Wait > 0 && System.Math.Abs(Now() + state.Wait - dealt - 30) < .05);
                 Check($"{card} exact hunger change for all four bodies", CorrectFood());
+                if (card == TarotCard.Lovers)
+                {
+                    int peer = System.Array.IndexOf(mice, plan.Partner);
+                    float gain = target.HungerAmountVar.Value - food[who];
+                    float loss = food[peer] - plan.Partner.HungerAmountVar.Value;
+                    Room.Trace($"Tarot lovers target={target.NetworkObjectId} partner={outcome.Partner} " +
+                        $"gain={gain:F5} loss={loss:F5} points={outcome.ShareDelta}");
+                    Check("Lovers names the actual partner and reports the measured change on both sides",
+                        plan.Partner != caster && outcome.Partner == plan.Partner.NetworkObjectId &&
+                        gain > 0 && gain == loss && target.HungerAmountVar.Value == plan.Partner.HungerAmountVar.Value &&
+                        outcome.ShareDelta == (int)System.Math.Round(gain * 100f));
+                }
+                else
+                    Check($"{card} has no Lovers pairing", outcome.Partner == 0 && outcome.ShareDelta == 0);
                 Check($"{card} only the two stunned rats revive on Judgement", mice.All(r =>
                     r.RatStateVar.Value == RatController.RatState.Normal && r.StunTimer == 0) &&
                     (card == TarotCard.Judgement ? TarotProbe.Woken.SetEquals(mice.Skip(2).Select(r => r.NetworkObjectId)) :
@@ -305,6 +774,24 @@ internal static partial class RoomChecks
                 Check($"{card} only Tower alerts at the recipient and drops the original item", card == TarotCard.Tower ?
                     TarotProbe.Alerts == 1 && Vector3.Distance(TarotProbe.AlertPoint, point) < .05f &&
                     item && item.IsSpawned && !ally.HeldObject && !item.HeldBy : TarotProbe.Alerts == 0);
+                if (card == TarotCard.Sun)
+                {
+                    yield return Until(dealt + .55);
+                    var screen = GameCanvas.instance.GetScreen<GameScreen>();
+                    bool previousBook = LayoutInput.Book;
+                    Check("the first Sun is visible before opening the task book",
+                        TarotPanel && TarotPanel.gameObject.activeInHierarchy && !InputController.instance.GetShowTodo());
+                    try
+                    {
+                        LayoutInput.Book = true;
+                        yield return Delay(.3f);
+                        Check("the native task book hides the card without pausing its deadline",
+                            InputController.instance.GetShowTodo() && screen.TodoList.localScale.x > .5f &&
+                            (!TarotPanel || !TarotPanel.gameObject.activeInHierarchy) &&
+                            TarotProbe.Result.Until == outcome.Until && TarotProbe.Results == 1 && CorrectFood());
+                    }
+                    finally { LayoutInput.Book = previousBook; }
+                }
                 if (card == TarotCard.Fool)
                 {
                     yield return Until(dealt + .55);
@@ -321,6 +808,8 @@ internal static partial class RoomChecks
                     System.Math.Abs(Now() + Jobs.State(caster).Wait - dealt - 30) < .05 && CorrectFood() &&
                     TarotProbe.Alerts == (card == TarotCard.Tower ? 1 : 0));
                 TarotProbe.Seed = 0;
+                if (card == TarotCard.Lovers && TarotPerf.Enabled)
+                    yield return TarotPerf.Finish(outcome);
                 if (card == TarotCard.Sun)
                 {
                     uint epoch = Session.Epoch;
@@ -337,6 +826,26 @@ internal static partial class RoomChecks
             yield return Delay(.35f);
             Check("all eight draws finish and leaving clears the last reading",
                 complete == 8 && Room.Current == Course.Sprint && !TarotPanel && Exercises.CurrentJob != Job.Tarot);
+            if (_failed == 0)
+                yield return CheckTarotCage(copy);
+            if (_failed == 0)
+                yield return CheckTarotShare(copy);
+            foreach (var card in new[] { TarotCard.Sun, TarotCard.Moon, TarotCard.Tower, TarotCard.Lovers })
+            {
+                if (_failed != 0)
+                    yield break;
+                Room.Retry();
+                yield return Delay(.45f);
+                yield return CheckTarotSpectator(card, copy, item);
+            }
+            if (_failed == 0)
+            {
+                Room.Retry();
+                yield return Delay(.45f);
+                yield return CheckTarotSpectator(TarotCard.Sun, copy, item, ghost: true);
+                if (_failed == 0)
+                    yield return CheckTarotMole(copy);
+            }
         }
         finally
         {

@@ -40,7 +40,7 @@ internal static partial class RoomChecks
             }
             else
                 cam.cullingMask |= uiMask;
-            if (Room.LegacyChecks)
+            if (Room.LegacyChecks && !Room.HasArg("-ratlab-goal-lock-check"))
                 GameCanvas.instance.GetScreen<GameScreen>().TodoText.gameObject.SetActive(false);
             Canvas.ForceUpdateCanvases();
             UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(cam,
@@ -901,15 +901,6 @@ internal static partial class RoomChecks
             Application.Quit(_failed == 0 ? 0 : 1);
             yield break;
         }
-        if (Room.HasArg("-ratlab-pack-check") || Room.HasArg("-ratlab-curtain-check"))
-        {
-            bool packing = Room.HasArg("-ratlab-pack-check");
-            if (_failed == 0)
-                yield return packing ? CheckPack() : CheckCurtain();
-            Room.Trace($"{(packing ? "PACK" : "CURTAIN")} CHECKS COMPLETE failures={_failed}");
-            Application.Quit(_failed == 0 ? 0 : 1);
-            yield break;
-        }
         if (Room.HasArg("-ratlab-prop-check"))
         {
             if (_failed == 0)
@@ -1153,15 +1144,19 @@ internal static partial class RoomChecks
         Check("chef warning", Jobs.State(chef).Cue == Cue.Windup);
         Check("rat warning", Jobs.State(rat).Cue == Cue.Windup);
         yield return Delay(Mathf.Max(.01f, listenAt + .75f - Time.time));
-        var scanning = Jobs.State(chef);
-        Check("the first scan lasts 2.5 seconds and cannot be repeated yet", scanning.Cue == Cue.Listening &&
-            System.Math.Abs(scanning.CueUntil - warningAt - 3) < .01 && !Room.TryChefSkill());
+        var firstEcho = Jobs.State(chef);
+        var scanning = Jobs.State(Exercises.Mice[1]);
+        Check("the first hit opens the follow-up while a quiet mouse is still being scanned",
+            firstEcho.Cue == Cue.Heard && System.Math.Abs(firstEcho.CueUntil - warningAt - 9) < .01 &&
+            scanning.Cue == Cue.Listening && System.Math.Abs(scanning.CueUntil - warningAt - 3) < .01);
         Check("rat feedback", Jobs.State(rat).Cue == Cue.Detected);
         Snapshot("found");
-        Check("personal listen cooldown", Mathf.Abs(Jobs.State(chef).Wait + Time.time - listenAt - 30) < .05f);
+        Check("hearing footsteps alone leaves the original cooldown unchanged",
+            System.Math.Abs(Jobs.State(chef).Wait + game.NetworkManager.ServerTime.Time - warningAt - 30) < .05);
         yield return Delay(Mathf.Max(.01f, listenAt + 2.3f - Time.time));
-        Check("the scan is still running at 2.3 seconds despite a previous hit",
-            Jobs.State(chef).Cue == Cue.Listening && Jobs.State(rat).Cue == Cue.Detected && !Room.TryChefSkill());
+        Check("waiting keeps the same follow-up deadline and keeps listening for other mice",
+            Jobs.State(chef).Cue == Cue.Heard && Jobs.State(chef).CueUntil == firstEcho.CueUntil &&
+            Jobs.State(rat).Cue == Cue.Detected && Jobs.State(Exercises.Mice[1]).Cue == Cue.Listening);
         yield return Delay(Mathf.Max(.01f, listenAt + 3.3f - Time.time));
         var heard = Jobs.State(chef);
         Check("the six-second follow-up window outlives the pin", heard.Cue == Cue.Heard &&
@@ -1172,7 +1167,10 @@ internal static partial class RoomChecks
         Exercises.Assist(Course.Listening);
         yield return Delay(.9f);
         Check("probe stationary", Room.TryChefSkill());
-        yield return Delay(Listen.Windup + Listen.ScanSeconds + .25f);
+        yield return Delay(Listen.Windup + .25f);
+        Check("no follow-up before the first footstep", Jobs.State(chef).Cue == Cue.Listening &&
+            !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).Cooldown == 30);
+        yield return Delay(Listen.ScanSeconds);
         Check("no moving rat", Jobs.State(chef).Cue == Cue.Miss && Jobs.State(chef).Wait > 0);
         chef.MovementStateVar.Value = ChefMovementState.Prone;
         yield return Delay(.85f);
