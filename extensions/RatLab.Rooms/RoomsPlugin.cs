@@ -28,7 +28,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
         "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry",
         "rooms.swap", "rooms.dining", "rooms.swap-dining", "rooms.central", "rooms.random-reorder",
-        "rooms.tables", "rooms.cross", "rooms.dispatch-layout", "rooms.east-layout" };
+        "rooms.tables", "rooms.cross", "rooms.dispatch-layout", "rooms.east-layout",
+        "rooms.open-kitchen-layout", "rooms.gravity-layout" };
     private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };

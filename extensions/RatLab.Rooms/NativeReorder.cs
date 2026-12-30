@@ -28,16 +28,20 @@ internal static class NativeReorder
 
     internal static bool WithDispatch => Layout == NativeDispatch.Layout;
     internal static bool WithEastLoop => Layout == NativeEastLoop.Layout;
+    internal static bool WithOpenKitchen => Layout == NativeOpenKitchen.Layout;
+    internal static bool WithGravityAnomaly => Layout == NativeGravityAnomaly.Layout;
 
     // 联机只开放带洗杯后廊的北廊组合。单北廊和西侧双廊仍只供隔离练习。
 #if RATLAB_PRACTICE
     internal static bool WithNorth => Layout is 6 or 10 || WithEastLoop;
     internal static bool WithSouth => Layout == 7;
-    internal static bool Supports(int layout) => layout is >= 1 and <= NativeEastLoop.Layout;
+    internal static bool Supports(int layout) =>
+        layout is (>= 1 and <= NativeOpenKitchen.Layout) or NativeGravityAnomaly.Layout;
 #else
     internal static bool WithNorth => WithEastLoop;
     internal static bool Supports(int layout) =>
-        layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout;
+        layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
+            NativeOpenKitchen.Layout or NativeGravityAnomaly.Layout;
 #endif
 
     internal static void Begin(int layout = 1)
@@ -71,6 +75,10 @@ internal static class NativeReorder
                 NativeDispatch.Select(_current);
             if (WithEastLoop)
                 NativeEastLoop.Select(_current);
+            if (WithOpenKitchen)
+                NativeOpenKitchen.Select(_current);
+            if (WithGravityAnomaly)
+                NativeGravityAnomaly.Select(_current);
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -99,6 +107,10 @@ internal static class NativeReorder
             NativeNorth.Build(_current);
         if (WithDispatch || WithEastLoop)
             NativeAnnex.BuildReorderedRoom(_current);
+        if (WithOpenKitchen)
+            NativeOpenKitchen.Build(_current);
+        if (WithGravityAnomaly)
+            NativeGravityAnomaly.Build(_current);
 #if !RATLAB_PRACTICE
         if (WithEastLoop)
             NativeEastLoop.AlignOwnerSpawn(_current);
@@ -120,6 +132,16 @@ internal static class NativeReorder
     {
         Transform Root(string name) => _current.Roots.Single(root => root && root.name == name).transform;
 
+        if (WithOpenKitchen)
+        {
+            NativeOpenKitchen.Draw(plan);
+            return;
+        }
+        if (WithGravityAnomaly)
+        {
+            NativeGravityAnomaly.Draw(plan);
+            return;
+        }
         if (WithNorth)
         {
             NativeNorthMap.Draw(plan);
@@ -220,9 +242,15 @@ internal static class NativeReorder
         {
             bool back = BackRoomsSwapped;
             bool north = WithNorth;
+            bool openKitchen = WithOpenKitchen;
+            bool gravityAnomaly = WithGravityAnomaly;
             _current = null;
             Layout = 0;
             _placed = false;
+            if (openKitchen)
+                NativeOpenKitchen.Reset();
+            if (gravityAnomaly)
+                NativeGravityAnomaly.Reset();
             if (north)
                 NativeNorth.Reset();
             _map?.Clear();
