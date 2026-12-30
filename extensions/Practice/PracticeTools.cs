@@ -130,7 +130,8 @@ namespace RatLab.Practice
                         row.Y(Movement.PracticeClassic ? "flight.new" : "flight.classic");
                     break;
                 case Course.Spirit or Course.Wildcard when Projection.Active:
-                    row.G(chef.HeldRat == rat ? "body.drop" : "body.hold");
+                    row.G(Room.Current == Course.Wildcard && chef.HeldObject ? "prop.drop" :
+                        chef.HeldRat == rat ? "body.drop" : "body.hold");
                     row.T("body.swap");
                     row.Y("body.find");
                     break;
@@ -166,11 +167,9 @@ namespace RatLab.Practice
                     row.G("counter");
                     break;
                 case Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp:
-                    if (!Room.PropLesson && !Puppet.IsPropActor(rat))
+                    if (!Room.PropLesson && !Exercises.UsingPuppetItem)
                         row.T(PuppetPracticeView.ThirdPerson ? "first" : "third");
-                    row.G(chef.HeldObject ? "prop.drop" : chef.HeldRat ? "release" :
-                        Room.PropLesson && rat.EnteredObject ? "prop.lift" :
-                        Puppet.IsPropActor(rat) ? "prop.grab" : "catch");
+                    row.G(chef.HeldObject ? "prop.drop" : chef.HeldRat ? "release" : PuppetGrab(rat));
                     if (Room.PropLesson)
                         row.Y("prop.next");
                     else if (Exercises.CanStunAlly && row.Count < 5)
@@ -277,13 +276,15 @@ namespace RatLab.Practice
                 row.V("style");
         }
 
+        private static string PuppetGrab(RatController rat) =>
+            rat.EnteredObject ? "prop.lift" : Puppet.IsPropActor(rat) ? "prop.grab" : "catch";
+
         private static void WildcardButtons(ref Row row, Job job, bool mobile)
         {
             string assist = Exercises.Chef.HeldObject ? "prop.drop" : Exercises.Chef.HeldRat ? "release" : job switch
             {
                 Job.Glider => "air",
-                Job.Puppeteer when Puppet.IsPropActor(Exercises.Mice[0]) => "prop.grab",
-                Job.Puppeteer => Puppet.Active ? "catch" : "ally",
+                Job.Puppeteer => Puppet.Active || Exercises.UsingPuppetItem ? PuppetGrab(Exercises.Mice[0]) : "ally",
                 Job.Scout => "shelf",
                 Job.Fighter => "catch",
                 Job.Magician or Job.Shaman => "chef.rat",

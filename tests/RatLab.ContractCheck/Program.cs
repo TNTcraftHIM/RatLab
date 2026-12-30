@@ -712,7 +712,11 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
     Calls(grabbed, held.FullName, hasThis: false);
     Calls(until, held.FullName, hasThis: false);
     Calls(until, Method("RatStatus", "CurrentBody").FullName, hasThis: false);
-    var clock = Calls(grabbed, "System.Double Unity.Netcode.NetworkTime::get_Time()")[0];
+    var grant = Puppet("GrantEscape");
+    var reward = Calls(grabbed, grant.FullName, hasThis: false)[0];
+    Require(reward.Previous?.Operand is MethodReference actor && actor.FullName == Puppet("get_Actor").FullName,
+        "A confirmed catch must give the escape boost to the puppeteer.");
+    var clock = Calls(grant, "System.Double Unity.Netcode.NetworkTime::get_Time()")[0];
     var send = Calls(Method("Jobs", "State"), until.FullName, hasThis: false)[0];
     Require(clock.Next?.Operand is 2d && clock.Next.Next?.OpCode.Code == Code.Add &&
         send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { Name: "BoostUntil" } &&

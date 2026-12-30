@@ -18,7 +18,7 @@ internal static partial class Puppet
     internal static bool HasPropTarget(RatController rat) => PreviewTarget(rat, out bool prop) && prop;
 
     // 原版只在控制端生成准星下的拾取候选。保留原版选中的那一件，不另找附近物品。
-    static partial void FindProp(RatController rat, bool preview, ref PickUpInteractable item)
+    static partial void FindProp(RatController rat, bool preview, ref PickUpInteractable item, ref bool aimed)
     {
         if (!Plugin.Active || !rat.IsServer || !rat.IsControlled || !GameManager.instance.InTestModeVar.Value)
             return;
@@ -26,6 +26,9 @@ internal static partial class Puppet
         {
             if (action is not PickUpInteractable candidate)
                 continue;
+            if (candidate && !PropPickup.CanWear(candidate))
+                continue;
+            aimed = true;
             if (PropPickup.Eligible(rat, candidate) && Available(rat, false) &&
                 (preview || StillInReach(rat, candidate)) &&
                 !RatStatus.Interacting(rat, preview ? InteractionTimer.Active : null))

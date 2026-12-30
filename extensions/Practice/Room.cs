@@ -535,7 +535,7 @@ public sealed class Room : BaseUnityPlugin
         }
         if (TrainingRules.PuppetCourse(Current))
         {
-            if (key == Key.T && !PropLesson)
+            if (key == Key.T && !PropLesson && !Exercises.UsingPuppetItem)
                 PuppetPracticeView.Toggle();
             else if (key == Key.Y && PropLesson)
                 Exercises.NextProp();
@@ -586,6 +586,8 @@ public sealed class Room : BaseUnityPlugin
                 Exercises.PrepareVessel();
             else if (key == Key.T)
                 Exercises.TradeBody();
+            else if (key == Key.G && Current == Course.Wildcard && Exercises.Chef.HeldObject)
+                Exercises.WildcardAssist();
             else if (key == Key.G)
                 Exercises.Assist(Course.Spirit);
             return;

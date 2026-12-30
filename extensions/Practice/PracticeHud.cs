@@ -318,7 +318,7 @@ internal static class PracticeHud
         Course.Toilets when BonusOvens.CanDrop => Copy["controls.toilet"],
         Course.Computer => Copy["controls.keyboard"],
         Course.PuppetProp => Copy["controls.prop"],
-        _ when TrainingRules.PuppetCourse(course) && Puppet.IsPropActor(Exercises.Mice[0]) => null,
+        _ when TrainingRules.PuppetCourse(course) && Exercises.UsingPuppetItem => null,
         _ when TrainingRules.PuppetCourse(course) => PuppetPracticeView.ThirdPerson ?
             Copy["controls.first"] : Copy["controls.third"],
         _ when TrainingRules.KitchenCourse(course) => Copy["controls.counter"],
@@ -438,7 +438,7 @@ internal static class PracticeHud
         if (held)
             return (held == Exercises.Mice[0] ? Copy["puppet.caught"] :
                 corpse ? Copy["puppet.took-corpse"] : Copy["puppet.took-ally"], Copy["puppet.drop"]);
-        if (Room.PropLesson || Puppet.IsPropActor(Exercises.Mice[0]) || Exercises.Chef.HeldObject)
+        if (Room.PropLesson || Exercises.UsingPuppetItem || Exercises.Chef.HeldObject)
             return PropLesson();
         if (!corpse && Puppet.IsActor(Exercises.Mice[0]) && Puppet.Shell &&
             Puppet.Shell.RatStateVar.Value == RatController.RatState.Stunned)
@@ -457,8 +457,13 @@ internal static class PracticeHud
     {
         var rat = Exercises.Mice[0];
         var text = Room.Lessons;
-        if (Exercises.Chef.HeldObject)
-            return (text["prop.taken"], Copy["puppet.drop"]);
+        var held = Exercises.Chef.HeldObject;
+        if (held)
+        {
+            string taken = !held.GetComponent<RatEnterable>() ? "prop.taken" :
+                Puppet.IsActor(rat) ? "prop.lifted-paired" : "prop.lifted";
+            return (text[taken], Copy["puppet.drop"]);
+        }
         if (Puppet.IsPropActor(rat))
             return (text.Prompt("prop.worn", _taunt), text.Format("prop.grab", Balance.PuppetBoostSeconds));
         if (rat.EnteredObject)
@@ -468,7 +473,7 @@ internal static class PracticeHud
         if (!Exercises.PracticeProp || !Exercises.PracticeProp.IsSpawned)
             return (text["prop.missing"], text["retry"]);
         if (Exercises.PracticeBowl)
-            return (text.Prompt("prop.enter", _use), text.Format("prop.lift", Balance.PuppetBoostSeconds));
+            return (text.Prompt("prop.enter", _use), text.Format("prop.bowl-boost", Balance.PuppetBoostSeconds));
         if (LocalView.TryGetState(rat, out var frame) && frame.Wait > 0)
             return (Copy["puppet.released"], text["prop.cooldown"]);
         return (text.Prompt("prop.wear", _taunt), text["prop.blocked"]);
@@ -495,7 +500,7 @@ internal static class PracticeHud
         if (rat.IsHeldByChef)
             return (goal, state.Job == Job.Magician && state.Wait == 0 ?
                 Copy.Prompt("wildcard.swap", _taunt) : Copy.Prompt("wildcard.struggle", _taunt));
-        if (Puppet.IsPropActor(rat) || Exercises.Chef.HeldObject)
+        if (Exercises.Chef.HeldObject || state.Job == Job.Puppeteer && Exercises.UsingPuppetItem)
             return PropLesson();
         if (state.Job == Job.None)
             return (goal, Copy["wildcard.wait"]);

@@ -3,6 +3,7 @@ using System.Linq;
 using HarmonyLib;
 using RatLab.Advanced;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
@@ -202,11 +203,11 @@ internal static partial class RoomChecks
     {
         Room.Select(Course.PuppetAlly);
         yield return Delay(.45f);
-        Room.Assist(UnityEngine.InputSystem.Key.Y);
+        Room.Assist(Key.Y);
         float initial = helper.StunTimer;
         Check("Y only stuns the live practice ally", helper.RatStateVar.Value == RatController.RatState.Stunned &&
             initial > 0 && !rat.IsStunnedOrDead() && !Exercises.CanStunAlly);
-        Room.Assist(UnityEngine.InputSystem.Key.Y);
+        Room.Assist(Key.Y);
         Check("a repeated Y cannot restart the stun timer", helper.StunTimer == initial);
         var start = helper.CharacterController.transform.position;
         rat.TauntServerRpc();
@@ -365,6 +366,103 @@ internal static partial class RoomChecks
             yield return null;
         Check($"{scene} boost and notice expire while the disguise cooldown continues",
             Jobs.State(rat) is { BoostUntil: 0, Wait: > 0 } && EscapeNotices() == 0);
+        yield return CheckCoveredPuppet(scene, rat, helper, chef);
+    }
+
+    private static IEnumerator CheckCoveredPuppet(string scene, RatController rat, RatController helper, ChefController chef)
+    {
+        var bowl = Object.FindObjectsByType<RatEnterable>(FindObjectsSortMode.None).FirstOrDefault(b =>
+            b.IsSpawned && !b.EnteredBy && b.CanBeInteractedBy(rat) && b.GetComponent<PickUpInteractable>().CanBeInteractedBy(chef));
+        Check($"{scene} has an empty bowl both sides can use", bowl);
+        if (!bowl)
+            yield break;
+        var item = bowl.GetComponent<PickUpInteractable>();
+        var body = item.GetComponent<Rigidbody>();
+        var home = new Pose(body.position, body.rotation);
+        var last = item.LastHeldBy;
+        double Now() => rat.NetworkManager.ServerTime.Time;
+        try
+        {
+            if (Room.Current == Course.Wildcard)
+            {
+                // 还没叫队友时，G 也应先揭碗。复用原版入碗和练习房抓取验证。
+                bowl.StartInteract(rat);
+                yield return Delay(.25f);
+                Check("wildcard offers to lift the bowl before calling an ally", !rat.HeldObject && !Puppet.Active &&
+                    rat.EnteredObject == bowl && bowl.EnteredBy == rat && Jobs.State(rat) is { Job: Job.Puppeteer, Wait: 0 } &&
+                    HubLabel("Goal") == Room.Lessons.Format("prop.lift", Balance.PuppetBoostSeconds));
+                yield return CheckPropCatch(scene, rat, chef, item);
+                Check("wildcard G did not call an ally", helper.ControllingClientIdVar.Value != Exercises.VesselSeat &&
+                    !Puppet.Active && HubLabel("Goal") == Room.Lessons["prop.lifted"]);
+
+                // 只固定下一张牌和到期时间。让本局 Tick 换招，厨师一直拿着刚揭开的碗。
+                var next = new RotationDeck(new[] { Job.Wildcard }, job => job == Job.Medium, _ => 0);
+                AccessTools.Field(typeof(Jobs), "_deck").SetValue(null, next);
+                AccessTools.Field(typeof(Jobs), "_rotationAt").SetValue(null, 0d);
+                yield return null;
+                rat.TauntServerRpc();
+                yield return Delay(.35f);
+                var ghost = Projection.Spirit;
+                Check("wildcard rotates to Medium and projects while the chef keeps the bowl",
+                    Jobs.State(rat).Job == Job.Medium && Projection.Body == rat && ghost && ghost.IsControlled &&
+                    chef.HeldObject == item && item.HeldBy == chef && !chef.HeldRat);
+                Room.Assist(Key.G);
+                Check("projected wildcard G only drops the bowl without grabbing a rat or calling an ally",
+                    item && item.IsSpawned && !item.HeldBy && !chef.IsHoldingItem && !rat.IsHeldByChef &&
+                    ghost && ghost.IsControlled && Projection.Spirit == ghost && !Puppet.Active &&
+                    helper.ControllingClientIdVar.Value != Exercises.VesselSeat);
+                yield break;
+            }
+            foreach (bool manual in new[] { true, false })
+            {
+                Room.Retry();
+                yield return Delay(.4f);
+                rat.TauntServerRpc();
+                bowl.StartInteract(rat);
+                yield return Delay(.25f);
+                Check($"{scene} only the pilot enters the bowl with the stand-in", Puppet.IsShell(helper) &&
+                    !helper.EnteredObject && bowl.EnteredBy == rat && rat.EnteredObject == bowl &&
+                    Vector3.Distance(item.transform.position, rat.AllVisuals.position + bowl.HoldOffset) < .03f);
+                if (manual)
+                {
+                    rat.TauntServerRpc();
+                    Check($"{scene} F under the bowl releases both layers without a boost", !Puppet.Active &&
+                        !rat.EnteredObject && !bowl.EnteredBy && !item.HeldBy && Jobs.State(rat) is { BoostUntil: 0, Wait: > 0 });
+                    // 同帧重练。原版尚未重新显示鼠身，重置抓取器也要成功。
+                    continue;
+                }
+                // 三次 G 都走原课操作，先揭碗、放下，再由真实抓取判定交出替身。
+                Check($"{scene} the lesson offers to lift the bowl", HubLabel("Goal") ==
+                    Room.Lessons.Format("prop.lift", Balance.PuppetBoostSeconds));
+                double lifted = Now();
+                Room.Assist(Key.G);
+                yield return Delay(.25f);
+                double until = Jobs.State(rat).BoostUntil;
+                Check($"{scene} G lifts the bowl and boosts the pilot without taking the stand-in", chef.HeldObject == item &&
+                    item.HeldBy == chef && !chef.HeldRat && !rat.EnteredObject && !bowl.EnteredBy && Puppet.IsActor(rat) &&
+                    Puppet.IsShell(helper) && System.Math.Abs(until - lifted - 2) < .05 &&
+                    HubLabel("Goal") == Room.Lessons["prop.lifted-paired"]);
+                Room.Assist(Key.G);
+                Check($"{scene} G sets down the same bowl", !chef.IsHoldingItem && !item.HeldBy && Puppet.IsShell(helper));
+                yield return null;
+                double caught = Now();
+                Room.Assist(Key.G);
+                yield return Delay(.25f);
+                Check($"{scene} the next G takes the stand-in and refreshes the escape boost", chef.HeldRat == helper &&
+                    helper.IsHeldByChef && !rat.IsHeldByChef && !Puppet.Active && Jobs.State(rat).BoostUntil > until &&
+                    System.Math.Abs(Jobs.State(rat).BoostUntil - caught - 2) < .05 && EscapeNotices() == 1);
+            }
+        }
+        finally
+        {
+            if (bowl.EnteredBy)
+                bowl.LetRatLeaveServerRpc();
+            if (item.HeldBy)
+                item.Drop(item.HeldBy);
+            Exercises.MoveProp(body, home);
+            item.LastHeldBy = last;
+            Physics.SyncTransforms();
+        }
     }
 
     // 两只练习鼠都归本机所有。仅切换原版控制码，让真实相机连续跟随被套队友的视角。
@@ -506,6 +604,8 @@ internal static partial class RoomChecks
         yield return Delay(.5f);
         Check("running out of hunger releases the shell", !Puppet.Active && rat.HungerAmountVar.Value == 0 && !MaskedRat(rat));
 
+        Room.Select(Course.Wildcard, job => job == Job.Puppeteer);
+        yield return CheckCoveredPuppet("wildcard-bowl", rat, helper, chef);
         Room.Select(Course.Wildcard, job => job == Job.Puppeteer);
         Exercises.WildcardAssist();
         yield return Delay(.45f);

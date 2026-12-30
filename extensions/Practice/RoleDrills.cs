@@ -165,6 +165,8 @@ internal static partial class Exercises
         GameCamera.instance.HardsetPosition();
     }
 
+    internal static bool UsingPuppetItem => Rat.EnteredObject || Puppet.IsPropActor(Rat);
+
     private static void TryPuppetGrab()
     {
         if (Chef.HeldObject)
@@ -182,10 +184,12 @@ internal static partial class Exercises
         var position = Rat.CharacterController.transform.position;
         var ahead = Vector3.ProjectOnPlane(Rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
         FaceChef(Floor(position + ahead * .95f), position);
-        if (Room.PropLesson && Rat.EnteredObject)
+        // 哪一课都先揭实际占用的碗。揭碗失败也不能穿过碗去抓鼠或替身。
+        var cover = Rat.EnteredObject;
+        if (cover)
         {
-            var bowl = Rat.EnteredObject.GetComponent<PickUpInteractable>();
-            if (bowl && bowl.CanBeInteractedBy(Chef))
+            var bowl = cover.GetComponent<PickUpInteractable>();
+            if (cover.EnteredBy == Rat && bowl && bowl.CanBeInteractedBy(Chef))
                 bowl.CompleteInstantInteraction(Chef);
             return;
         }
@@ -205,7 +209,7 @@ internal static partial class Exercises
                 Assist(Course.Flight);
                 break;
             case Job.Puppeteer:
-                if (Puppet.Active || Puppet.IsPropActor(Rat))
+                if (Puppet.Active || UsingPuppetItem)
                     TryPuppetGrab();
                 else
                     PreparePuppetTarget(false);

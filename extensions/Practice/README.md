@@ -10,12 +10,12 @@
 
 ## 选课
 
-菜单有 **8 类、46 行，共 72 项练习**。左侧数字是该分类的行数。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
+菜单有 **8 类、46 行，共 73 项练习**。左侧数字是该分类的行数。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
 
 | 分类 | 行数 | 练习数 | 从哪里开始 |
 | --- | ---: | ---: | --- |
 | [厨师技能](#厨师技能) | 6 | 6 | 枪手单人试射，或选回声者、守望者、隐行者、牧羊人、追猎者练技能 |
-| [老鼠职业](#老鼠职业) | 10 | 14 | 每种职业一行。欺诈师选分身玩法，傀儡师选替身，飞鼠选爬墙或[俯冲拉升](#俯冲拉升) |
+| [老鼠职业](#老鼠职业) | 10 | 15 | 每种职业一行。欺诈师选分身玩法，傀儡师选队友、鼠尸或[物品伪装](#物品伪装)，飞鼠选爬墙或[俯冲拉升](#俯冲拉升) |
 | [抓捕与救援](#抓捕与救援) | 6 | 8 | 抓鼠送笼、押送与挣扎、地面布夹和[笼门装夹](#笼门装夹)、数独越狱、限时救援或关鼠 |
 | [躲避与放逐](#躲避与放逐) | 3 | 5 | 站稳躲监听、看隐行者显形，或在放逐挑战里选随机、跳绳、记单与跟按 |
 | [餐厅任务](#餐厅任务) | 6 | 6 | 任务点巡览、电脑加法、两台微波炉、两间厕所、[报尾号](#报尾号)、[叼戒指回窝](#叼戒指回窝) |
@@ -59,7 +59,7 @@
 | --- | --- |
 | 欺诈师 | 选[六鼠分身、镜像换身或镜像围圈](#比较三种分身)。空手站稳后按 F，G 换玩法 |
 | 格斗家 | 被抱时连按 F。同一次被抱累计 10 次有效按键就能挣脱并爆发。按 G 让厨师放手，自由时按 F 主动爆发 |
-| 傀儡师 | 选队友或鼠尸。空手靠近按 F 伪装，按 G 让厨师抓走替身，趁 2 秒加速跑开。选队友时可按 Y 让它昏迷，再按 F 带走或放下 |
+| [傀儡师](#傀儡师) | 选队友、鼠尸或物品伪装。空手按 F 伪装，按 G 让厨师来抓。想练揭碗脱身，在物品伪装里按两次 Y 换到碗 |
 | 通灵师 | 空手按 F 离体，回到紫色原身旁按 F 归位。按 Y 准备青绿色鼠尸，飞到 0.75 米内、无遮挡处按 F 借尸。原身也在身旁时优先归位 |
 | 萨满 | 按 F 落雷让厨师松手。按 G 换成拿奶酪，再试一次 |
 | 魔术师 | 按 F 和队友换位。G 轮换笼里与手中、手中与笼里、普通换位。双方的物品留在各自原地，笼门仍要手动打开 |
@@ -80,16 +80,35 @@
 
 联机使用「六鼠分身」。镜像换身和镜像围圈仅限单人练习，使用第三人称，没有正式技能的冲刺加速和冷却。假鼠消失后恢复第一人称，可以马上再试。暂停或换课会收回练习分身。
 
+### 傀儡师
+
+按 **H → 老鼠职业 → 傀儡师**，选「傀儡师·队友」「傀儡师·鼠尸」或「[傀儡师 · 物品伪装](#物品伪装)」。空手、没有读条且饱食度高于 5% 时，按 **F** 伪装。成功扣 5 个百分点，立即开始 **20 秒冷却**。伪装期间每秒再扣 1 个百分点。再按 **F** 可主动解除。按 **R** 重练当前项目并重置冷却。
+
+**队友和鼠尸**　把准星从物品移开，等提示变成「伪装」再按 **F**，会套上 0.75 米内最近且无遮挡的合格队友或鼠尸。队友叼着的东西留在原地。按 **T** 切换第一和第三人称，披物或藏碗时不能切。按 **G** 让厨师抓走替身，再按 **G** 让他放手。想练搬运，在队友练习里按 **R** 重开，先按 **Y** 让队友昏迷 8 秒，再按 **F** 带走或放下。原有倒计时继续，带走不会治伤。
+
+**披着鼠替身仍可互动。** 按 **E** 叼起奶酪，按住右键吃一口，再按 **E** 放下，替身还在。也能带它钻管，或空手对准空碗按 **E** 躲进去。
+
+**带着鼠替身躲碗。** 在碗下按 **F** 会脱下替身、退出碗，没有加速。想让厨师来抓，分三次按 **G**。第一次揭碗，加速 2 秒，替身还在。第二次放下碗。第三次抓走替身，加速重新计 2 秒。若在揭碗后按 **F** 脱下替身，已获得的加速会持续到原定时间。
+
+### 物品伪装
+
+选 **傀儡师 · 物品伪装**，从食物开始。按 **Y** 换物重练，依次是道具、碗，再回到食物。按 **R** 保留当前一类重练。**G** 让厨师来抓，厨师手里已有东西或鼠时，按 **G** 让他放下。
+
+| 练什么 | 怎么试 |
+| --- | --- |
+| 食物或道具 | 空手对准眼前的物品，看到「披上物品」再按 **F**。镜头转到第三人称，原物跟着你移动。按 **G** 让厨师拿走这件原物。自己按 **F** 脱下则把它放在脚边 |
+| 碗 | 空手对准空碗按 **E** 躲进去，不扣伪装费用，也不开始冷却。按 **G** 让厨师揭碗，或按 **E** 自己出来 |
+
+**披着物品可以移动，不能互动。** 按 **E** 不能放下它，右键不能吃，也不能投掷、开锁或钻碗。先按 **F** 解除，再按 **E** 就能照常拾取。
+
+准星下的合格物品优先于附近的鼠。刚转开视线时若原目标失效，这次按键不扣费，也不会误带走队友。[可披的物品](PropPickup.cs)须无人持有，鼠能叼、厨师能拿，并在原版拾取范围内。戒指、预订牌和已被占用的碗不能披。[练习选物](PropDrill.cs)时，食物选能分口吃的，道具选鼠药瓶或子弹。
+
+**看到「成功脱身，快跑！」就起跑。** 厨师抓走鼠替身、拿走你披的物品，或揭开你藏身的碗时，水平推力提高 **35%**，持续 **2 秒**。主动解除、饱食耗尽、自己被抓、自己出碗、幽灵拿碗或厨师拿空碗都不会触发。
+
+**物品伪装和揭碗加速只在单人练习开放。** 联机仍用[队友和鼠尸伪装](../../docs/design.md#傀儡师的伪装)，揭碗后要等厨师抓走鼠替身才加速。
+
 <details>
-<summary>带走队友、技能储备和普通滑翔</summary>
-
-空手靠近队友或尸体，按 **F** 自动套上 0.75 米内最近的合格目标，之间不能隔墙。队友可以叼着东西。套上后，队友叼着的东西留在原地。没套上就不会掉。
-
-练习房按默认数值结算，饱食度需高于 5%。套上扣 5 个百分点，立即开始 **20 秒冷却**。维持期间每秒额外消耗 1 个百分点，没有固定时限。随时可再按 **F** 脱下，饱食度耗尽或外层被抓也会脱下。冷却结束后才能再套，按 **R** 可以立即重练。主动脱下后退一步，就能看到两只鼠分开。活队友在被套期间跟随你的视角，仍可说话。尸体会保持死亡。
-
-队友或鼠尸替你被抓时，屏幕会提示**“替身被抓，快跑！”**。沿空路跑开，接下来 **2 秒**的水平加速度提高 **35%**。主动脱下、饱食耗尽或自己直接被抓都不会触发这次加速。
-
-**穿管和躲碗**　先在管口外套好替身，再钻过相连的鼠洞，替身会跟到出口。伪装时可钻进一只空碗躲藏。厨师不能隔碗抓鼠，但可以拿起碗，把你从碗下赶出来。穿管和被揭开碗时仍保持伪装。只有厨师真的抓走替身，才会触发脱身加速。
+<summary>技能储备和普通滑翔</summary>
 
 侦察员有 **4 秒**储备，每次至少消耗 **1.5 秒**。收回后等 **6 秒**开始回充，此后每 6 秒补回 1 秒。试着快速开关两次。第一次剩 2.5 秒，可以立刻再开。第二次剩 1 秒，等 6 秒开始补充，再过 3 秒就攒够了 1.5 秒。被关进笼子时侦察会中断，即使储备够也要出笼后才能再用。
 
@@ -331,12 +350,12 @@ Double-click **进入练习房** in the separate practice copy. The menu opens w
 - Press **H** on the keyboard first to use a controller in the menu. Use the D-pad or left stick to move, the bottom face button to confirm and the right face button or Start to go back. Use **LB / RB** or **Page Up / Page Down** to turn pages in **Rat roles**.
 - The practice copy runs muted on display 2. Press **Alt + F4** to exit. Progress and settings are discarded on exit.
 
-The menu has **8 categories, 46 rows and 72 drills**. Numbers beside the categories count rows.
+The menu has **8 categories, 46 rows and 73 drills**. Numbers beside the categories count rows.
 
 | Category | What to choose |
 | --- | --- |
 | Chef skills | Solo range, Echo, Warden, Phantom, Shepherd or Hunter |
-| Rat roles | One row per role. Trickster, Puppeteer and Glider offer several options. Scout, Glider, Wildcard and Wisp are on page two |
+| Rat roles | One row per role. Trickster, [Puppeteer](#puppeteer) and Glider offer several options. Scout, Glider, Wildcard and Wisp are on page two |
 | Catch & rescue | Catch & cage, Carry or struggle, Traps & rescue, Sudoku escape, Magician rescue or Closing in 60s |
 | Dodge & exile | Dodge Echo, Watch Phantom or Exile challenges |
 | Tasks | Task locations, PC addition, Two microwaves, Clog both toilets, Last Four Digits or Bring the ring home |
@@ -407,6 +426,22 @@ When the ring enters the nest, the game crosses off the task. The restaurant los
 
 **Custom maps → Your map** reads `Layouts/Practice.room` in your practice copy. Back up the file, replace it with your own drawing or the [Cage Fork layout](../../examples/CageFork/Practice.room), then select **Your map** again to reload it. **R** replays the loaded layout. **G** switches to a random map.
 
+### Puppeteer
+
+Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Ally**, **Puppeteer · Corpse** or **Puppeteer · Item disguise**. Start empty-handed with more than 5% Fullness and no interaction in progress. A successful **F** disguise costs 5 Fullness points, starts a 20-second cooldown and drains another point each second. Press **F** again to remove it. **R** restarts the current drill and resets the cooldown.
+
+- **Ally or Corpse.** Aim away from items and wait for **Disguise** before pressing **F**. You take the nearest eligible rat within 0.75 m with a clear path. **T** switches views unless you are wearing an item or under a bowl. In Ally, **Y** stuns the helper for 8 seconds. Use **F** to carry or release them without healing or restarting the stun. While wearing a rat you can still pick up cheese with **E**, hold right-click to eat, drop it with **E**, use tubes or hide under an empty bowl.
+- **Under a bowl with a stand-in.** Press **G** to have the chef lift the bowl. You get a 2-second boost and keep the stand-in. Press **G** to put the bowl down, then **G** again to have the chef catch the stand-in and restart the boost. Pressing **F** under the bowl removes the disguise and takes you out without a boost. Pressing **F** after the chef lifts it preserves the time left on the boost.
+- **Item disguise.** Start with food. **Y** cycles to an item, then a bowl, then back to food. **R** repeats the same type. The drill uses food you can eat in bites and an available poison bottle or bullet. Aim at a free pickup within reach that both rats and chefs can hold. The ring, reserved sign and occupied bowls are excluded. An eligible item under the crosshair takes priority over a nearby rat. If you turn away as you press **F**, losing the target costs nothing and leaves nearby allies alone.
+- **Food or item.** Press **F** at the **Wear item** prompt. The camera switches to third person. You can move but cannot interact, eat, throw, open the cage or hide under a bowl. Press **F** to put the original item at your feet. You can then pick it up normally with **E**.
+- **Bowl.** Use **E** to hide under an empty bowl without spending the skill or starting its cooldown. Press **E** again to leave.
+
+Press **G** to have the chef catch your stand-in, take the item you are wearing or lift your bowl. Press **G** again to have the chef let go. When you see **“You're free. Run!”**, your horizontal thrust increases by **35% for 2 seconds**. Removing a disguise or leaving a bowl yourself gives no boost. A ghost lifting your bowl or a chef picking up an empty bowl gives none either.
+
+Item disguise and the bowl boost are exclusive to solo practice. In multiplayer, the chef must catch the rat stand-in to trigger the boost.
+
+For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and run one check at a time. Add `-ratlab-prop-check` for items, bowls and eating in rat disguise, or `-ratlab-puppet-check` for the full set including both rat stand-ins. The item tests send **F**, **E** and right-click through the game input system and call the **G**, **Y** and **R** actions directly.
+
 ### Roles and exile
 
 **Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
@@ -431,7 +466,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 | Rat roles → Trickster | Stand on the ground with empty hands and press F. G cycles through Six Decoys, Mirror Swap and Mirror Ring. In Mirror Swap, press F again within 4 seconds to swap once |
 | Rat roles → Scout · Vigilance | The screen edge toward the chef glows. Press G to hide behind the shelf, F to scan through walls or R to return to the open floor |
 | Rat roles → Medium · Possession | Press F with empty hands to leave your body. Y prepares a corpse. Approach within 0.75 m with a clear path and press F to return to your purple body or possess a teal corpse |
-| Rat roles → Puppeteer | Choose Ally or Corpse. Press F to disguise yourself, then G to let the chef grab your stand-in. Run during the 2-second boost. In Ally, press Y to stun the rat and F to carry or release it |
+| Rat roles → Puppeteer | Compare [rat and item disguises](#puppeteer). Try eating while wearing each one, then use G to have the chef take it |
 | Chef skills → Echo | Press Left Shift to listen for 2.5 seconds after a 0.5-second warning. If you hear a rat, strike again within 6 seconds after listening ends. Try Dodge & exile → Dodge Echo as a rat |
 | Chef skills → Warden | Press Left Shift to send the robot out and again to return to it. Press Y to dodge the alarm as a rat |
 | Chef skills → Phantom | Press Left Shift to disappear and E to reappear. Press E again to grab a rat |
@@ -517,11 +552,11 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列四个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
-72 项中，59 项按常规练习巡检，12 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
+73 项中，60 项按常规练习巡检，12 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
-- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、46 行、72 项。核对 33 行直达、13 行展开，以及返回、翻页和当前项定位。逐一检查 [59 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、46 行、73 项。核对 33 行直达、13 行展开，以及返回、翻页和当前项定位。逐一检查 [60 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-lock-trap`，检查[笼门装夹](PracticeLockTrapChecks.cs)的预览与实物位置、按 T 换人、提前松手、拆夹后开锁和中夹后重试。核对两次都放出三只鼠，换课后鼠夹数量和门锁恢复。改键与中途切回厨师按[手动步骤](../../docs/playtest.md#笼门装夹)另验。
 - 加 `-ratlab-hub-maps`，核对[整张餐厅 9 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 11 种布局。检查三门配货间第二行直达、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌和配货间分别返回常规练习，查桌位、门洞与货架复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
 - 加 `-ratlab-hub-ring`，单独检查[叼戒指回窝](PracticeRingChecks.cs)的起点与盒位、重练与换点、入窝扣星和松口后不重复计分。把厨房的戒指带到吧台松口，核对拾回提示和任务卡保留的厨房起点。另查切回报尾号与 13 站巡览。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
@@ -534,6 +569,17 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | [双廊餐厅的通路](CircuitMapChecks.cs) | `-ratlab-reorder 11` | 厨鼠往返北廊、拉书过门、走传菜间两扇门，鼠另钻厨房货架下的鼠洞。核对 Tab 地图、房名、换图和复原 |
 | [双廊餐厅的结算](CircuitGoalChecks.cs) | `-ratlab-reorder 11 -ratlab-circuit-goals` | 第一台停下再开第二台不计分，两台同时运转才揭卡。戒指带出窝后单送预订牌不计分。两件同窝后再向两厕各投 4 团，查计分板个人完成 3 项、餐厅零星 |
 | [办公室送戒指](DeliveryChecks.cs) | `-ratlab-reorder 10` | 叼起仍有三星，穿管进窝后剩两星，个人完成数加一。戒指划掉，电线和桌烛可见，预订牌仍隐藏。松口不重复计分。另见[两条三星路线的实测](../../docs/verification.md#第十课从出生到结算) |
+
+### 傀儡师自检
+
+在静音隔离副本保留 `-ratlab-practice -ratlab-verify`，去掉 `-ratlab-hub-check`。每次只加下表一项。加 `-ratlab-preview` 可另存画面并检查原物和替身的可见性。
+
+| 追加参数 | 检查范围 | 完成标记 |
+| --- | --- | --- |
+| `-ratlab-prop-check` | [物品与碗](PropChecks.cs)。核对物品优先、转身时不会误选队友、读条时不能披物。再查穿脱、互动限制、厨师拿走原物、主动出碗与厨师或幽灵揭碗的区别。另查披着队友和鼠尸时仍能拿、吃和放下奶酪 | `PROP CHECKS COMPLETE failures=0` |
+| `-ratlab-puppet-check` | 先查[队友与鼠尸](PuppetChecks.cs)的选取、持物拒绝、耗费、冷却、昏迷搬运、视角、挡抓和恢复。带替身躲碗时分别查主动退出和「揭碗 → 放碗 → 抓替身」加速刷新。最后跑上面的物品与碗检查 | `PUPPET CHECKS COMPLETE failures=0` |
+
+隔离实测用过三角奶酪、鼠药瓶和碗，核对了脱身提示、2 秒时长和起步水平推力增加 35%。物品专项通过游戏输入系统送入 **F、E** 和右键，**G、Y、R** 直接调用对应练习动作。两项检查均在本机进行，未覆盖实体按键、所有可披物件或真人联机。
 
 <details>
 <summary>其他专项和完成标记</summary>
@@ -583,7 +629,6 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 敲锅预警、监听与追加、机器厨师、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
 | 拼房、走跳与交互 | `-ratlab-branch-check` | `BRANCH CHECKS COMPLETE failures=0` |
 | 五种流派切换、牧羊人策反、报点与传送 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
-| 傀儡师选替身、带走昏迷队友、被抓后加速 | `-ratlab-puppet-check` | `PUPPET CHECKS COMPLETE failures=0` |
 | 任务锁与最后一星结算 | `-ratlab-goal-lock-check` | `GOAL LOCK CHECKS COMPLETE failures=0` |
 | 隐行者、飞鼠普通与冲刺滑翔、笼内百变鼠与通灵师 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |
 | 抱鼠移动与放手后恢复 | `-ratlab-skills-check` | `KITCHEN SKILLS COMPLETE failures=0` |

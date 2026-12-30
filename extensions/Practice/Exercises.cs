@@ -250,7 +250,7 @@ internal static partial class Exercises
         if (Chef.HeldRat)
         {
             var held = Chef.HeldRat;
-            held.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(held), new(Chef));
+            held.GetComponentInChildren<RatPickupInteractable>(true).DropRatServerRpc(new(held), new(Chef));
         }
 
         bool chefMode = TrainingRules.ChefCourse(course) && !(course == Course.PrepCounter && counterMouse);
@@ -304,7 +304,8 @@ internal static partial class Exercises
             r.DrunkAmountVar.Value = 0;
             r.EmoteIndexVar.Value = -1;
             r.InFirstPersonVar.Value = true;
-            r.GetComponentInChildren<RatPickupInteractable>().CanDropVar.Value = true;
+            // 退碗立即清空占用，原版到下一帧才重新显示鼠身和它下面的抓取器。
+            r.GetComponentInChildren<RatPickupInteractable>(true).CanDropVar.Value = true;
         }
 
         var side = Vector3.Cross(Vector3.up, _forward);
@@ -609,8 +610,12 @@ internal static partial class Exercises
         SnapView();
     }
 
-    private static void Hold(RatController rat) =>
-        rat.GetComponentInChildren<RatPickupInteractable>().PickUpRatServerRpc(new(rat), new(Chef));
+    private static void Hold(RatController rat)
+    {
+        if (rat.EnteredObject)
+            return;
+        rat.GetComponentInChildren<RatPickupInteractable>(true).PickUpRatServerRpc(new(rat), new(Chef));
+    }
 
     internal static void TradeBody()
     {

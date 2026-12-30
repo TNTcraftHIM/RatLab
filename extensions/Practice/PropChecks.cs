@@ -88,10 +88,31 @@ internal static partial class RoomChecks
         if (food)
         {
             var aim = eye.rotation;
-            eye.rotation = Quaternion.Euler(0, 180, 0) * aim;
-            rat.TauntServerRpc();
-            Check("an old pickup candidate cannot survive a same-frame turn", rat.PossibleInteractables.Contains(item) &&
-                !Puppet.Prop && !rat.HeldObject && Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == initial);
+            var ally = Exercises.Mice[1];
+            var home = new Pose(ally.CharacterController.transform.position, ally.FirstPersonCameraPosition.rotation);
+            ulong seat = ally.ControllingClientIdVar.Value;
+            try
+            {
+                ally.ControllingClientIdVar.Value = Exercises.VesselSeat;
+                ally.TeleportTo(rat.CharacterController.transform.position + eye.right * .45f, home.rotation);
+                Physics.SyncTransforms();
+                Check("the aimed food takes priority over the nearby ally", Puppet.HasPropTarget(rat));
+                eye.rotation = Quaternion.Euler(0, 180, 0) * aim;
+                rat.TauntServerRpc();
+                Check("a same-frame turn cannot redirect the stale pickup to the ally or charge the pilot",
+                    rat.PossibleInteractables.Contains(item) && !Puppet.Prop && !Puppet.Active && !rat.HeldObject &&
+                    !item.HeldBy && Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == initial);
+                // 下一帧原版刷新候选后，同位置的队友确实能被选中。
+                yield return null;
+                Check("the same ally is eligible after the pickup candidate clears", !rat.PossibleInteractables.Contains(item) &&
+                    Puppet.PreviewTarget(rat, out bool prop) && !prop);
+            }
+            finally
+            {
+                ally.ControllingClientIdVar.Value = seat;
+                ally.TeleportTo(home.position, home.rotation);
+                Physics.SyncTransforms();
+            }
             yield return Delay(.25f);
             yield return HubKey(Key.F);
             Check("a nearby item behind the camera is not equipped or charged", !rat.PossibleInteractables.Contains(item) &&

@@ -61,7 +61,10 @@ prop.grab	按 G 让厨师拿走物品，你会加速 {0} 秒	Press G. The chef t
 prop.taken	厨师拿走了物品	The chef took the item.
 prop.cooldown	等冷却结束，或按 R 立即重练	Wait for the cooldown or press R to retry now.
 prop.enter	空手对准碗，按 {0} 躲进去	Aim at the bowl with empty hands. Press {0} to hide under it.
+prop.bowl-boost	躲好后，厨师揭碗时你会加速 {0} 秒	Once you're hidden, you get a {0}s boost when the chef lifts the bowl.
 prop.lift	按 G 让厨师揭碗，你会加速 {0} 秒	Press G. The chef lifts the bowl and you get a {0}s boost.
+prop.lifted	厨师揭开了碗	The chef lifted the bowl.
+prop.lifted-paired	厨师揭开了碗，你还披着替身	The chef lifted the bowl. Your disguise is still on.
 prop.leave	按 {0} 自己出来不会加速	Press {0} to leave on your own without a boost.
 prop.missing	没找到可用的练习物品	No practice item available.
 mirror.land	落地后再试	Land first, then try again

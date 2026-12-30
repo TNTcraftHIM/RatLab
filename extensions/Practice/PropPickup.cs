@@ -13,11 +13,13 @@ internal static class PropPickup
     private static uint _lifts;
 
     // 戒指和偷窃任务物即使设置了 HoldableByChef，也会在各自的拾取判定中排除厨师。
+    internal static bool CanWear(PickUpInteractable item) =>
+        item.HoldableByRat && item.HoldableByChef && item is not (RingInteractable or StealInteractable);
+
     internal static bool Eligible(RatController actor, PickUpInteractable item) =>
         actor && actor.IsSpawned && !actor.HeldObject && !actor.EnteredObject && !actor.IsHeldByChef &&
         item && item.IsSpawned && item.isActiveAndEnabled && item.NetworkManager == actor.NetworkManager &&
-        item.OwnerClientId == NetworkManager.ServerClientId && !item.HeldBy && item.HoldableByRat &&
-        item.HoldableByChef && item is not (RingInteractable or StealInteractable) &&
+        item.OwnerClientId == NetworkManager.ServerClientId && !item.HeldBy && CanWear(item) &&
         (!item.TryGetComponent<RatEnterable>(out var bowl) || !bowl.EnteredBy) &&
         item.TryGetComponent<Rigidbody>(out _) && item.CanBeInteractedBy(actor);
 

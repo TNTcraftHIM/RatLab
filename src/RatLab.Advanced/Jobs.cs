@@ -163,8 +163,13 @@ internal static partial class Jobs
             }
             return energy.Begin(Time.time);
         }
+#if RATLAB_PRACTICE
         if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
+            return Puppet.Uncover();
+#else
+        if (job == Job.Puppeteer && Puppet.IsActor(rat))
             return Puppet.Release();
+#endif
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Puppeteer => Puppet.TryStart(rat),

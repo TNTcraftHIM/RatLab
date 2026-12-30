@@ -84,7 +84,7 @@ internal static partial class Exercises
         Room.Trace($"Puppeteer {_propKind} unavailable");
     }
 
-    private static void MoveProp(Rigidbody body, Pose pose)
+    internal static void MoveProp(Rigidbody body, Pose pose)
     {
         if (!body.isKinematic)
             body.linearVelocity = body.angularVelocity = Vector3.zero;

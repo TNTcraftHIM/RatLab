@@ -24,7 +24,7 @@ internal static partial class Puppet
 
     // 真物品的持有关系只在隔离练习房实现，不借用两只鼠的同步编号。
     static partial void ReadProp(ref RatController actor, ref bool held);
-    static partial void FindProp(RatController rat, bool preview, ref PickUpInteractable item);
+    static partial void FindProp(RatController rat, bool preview, ref PickUpInteractable item, ref bool aimed);
     static partial void WearProp(RatController rat, PickUpInteractable item, ref bool success);
     static partial void RemoveProp(ChefController chef);
 
@@ -92,8 +92,10 @@ internal static partial class Puppet
             !rat.IsSpawned || !rat.CharacterController || !CanPay(rat.HungerAmountVar.Value) ||
             rat.HeldObject || !GameManager.instance)
             return null;
-        FindProp(rat, preview, ref item);
-        if (item)
+        // 原版先处理 F 再更新准星。已选物品失效时不能把这次按键转给身边的队友。
+        bool aimed = false;
+        FindProp(rat, preview, ref item, ref aimed);
+        if (aimed)
             return null;
 
         var game = GameManager.instance;
@@ -161,7 +163,9 @@ internal static partial class Puppet
     private static void Pay(RatController rat)
     {
         rat.HungerAmountVar.Value -= Cost;
+#if !RATLAB_PRACTICE
         _escape = default;
+#endif
     }
 
     private static bool HeldByCatcher(NetworkBehaviourReference holder) =>
@@ -230,6 +234,12 @@ internal static partial class Puppet
     public static bool Release()
     {
         _escape = default;
+        return Uncover();
+    }
+
+    // 练习房主动解除时保留揭碗后的剩余加速。离课和换身份仍用 Release。
+    internal static bool Uncover()
+    {
         if (!ReferenceEquals(PropOwner(out _), null))
         {
             RemoveProp(null);
