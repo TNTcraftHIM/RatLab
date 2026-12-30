@@ -61,7 +61,8 @@ public class CooldownsTests
                     "gunslinger" when action == "gunslinger.recall" => Tuning.Defaults.GunRecallCd,
                     "breath" => Breath.Cooldown,
                     "cage" => Tuning.Current.CageCd,
-                    _ when role.GetProperty("kind").GetString() == "style" => new ChefCooldown(rats).Duration,
+                    _ when role.GetProperty("kind").GetString() == "style" =>
+                        new ChefCooldown(rats).DurationFor(Enum.Parse<ChefStyle>(id, ignoreCase: true)),
                     _ => Cooldowns.Duration(Enum.Parse<Job>(id, ignoreCase: true))
                 };
                 int expected = wait <= 15 ? 2 : wait <= 45 ? 1 : 0;
@@ -69,6 +70,21 @@ public class CooldownsTests
                 Assert.True(actual == expected, $"{action}: {wait}s requires F={expected}, got {actual}");
             }
         }
+    }
+
+    [Fact]
+    public void GuideSeparatesPackingAndCurtainLifetimesFromTheirCooldowns()
+    {
+        using var guide = OpenGuide();
+        var pack = GuideAction(guide, "packer.pack");
+        Assert.Contains($"{Tuning.Defaults.PackSeconds} 秒内", pack.GetProperty("trigger").GetString());
+        Assert.Contains($"冷却 {Cooldowns.Duration(Job.Packer)} 秒", pack.GetProperty("cost").GetString());
+
+        var curtain = GuideAction(guide, "doorman.curtain");
+        string trigger = curtain.GetProperty("trigger").GetString();
+        Assert.Contains($"{Tuning.Defaults.CurtainWindow} 秒内", trigger);
+        Assert.Contains($"封门 {Tuning.Defaults.CurtainSeconds} 秒", trigger);
+        Assert.Contains($"冷却 {Tuning.Defaults.CurtainCooldown} 秒", curtain.GetProperty("cost").GetString());
     }
 
     [Fact]
@@ -166,6 +182,7 @@ public class CooldownsTests
     [InlineData((int)Job.Trickster, 30)]
     [InlineData((int)Job.Magician, 20)]
     [InlineData((int)Job.Puppeteer, 20)]
+    [InlineData((int)Job.Packer, 30)]
     [InlineData((int)Job.Fighter, 45)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
@@ -186,22 +203,37 @@ public class CooldownsTests
     }
 
     [Fact]
+    public void PackingExpiresWhileTheCasterIsStillCoolingDown()
+    {
+        var timers = new Cooldowns();
+        const double now = 86400.125;
+        Assert.True(timers.TryUse(Job.Packer, 7, 17, now, () => true));
+        double expiry = now + Tuning.Current.PackSeconds;
+        Assert.Equal(24f, timers.Wait(Job.Packer, 7, expiry));
+        Assert.False(timers.TryUse(Job.Packer, 7, 17, expiry, () => true));
+    }
+
+    [Fact]
     public void WildcardKeepsHostCooldownsSeparateAndOnlyTheFighterKeepsItsOwnBurst()
     {
         var previous = Tuning.Current;
         try
         {
             Tuning.Current.PuppetCd = 37;
+            Tuning.Current.PackCooldown = 51;
             var timers = new Cooldowns();
             Assert.True(timers.TryUse(Job.Fighter, 7, 17, 1, () => true));
             Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
             Assert.True(timers.TryUse(Job.Magician, 7, 17, 3, () => true));
+            Assert.True(timers.TryUse(Job.Packer, 7, 17, 4, () => true));
             Assert.Equal(5d, timers.BoostUntil(Job.Fighter, 7, 17));
             Assert.Equal(0d, timers.BoostUntil(Job.Puppeteer, 7, 17));
+            Assert.Equal(0d, timers.BoostUntil(Job.Packer, 7, 17));
             Assert.Equal(0d, timers.BoostUntil(Job.Magician, 7, 17));
             Assert.Equal(42f, timers.Wait(Job.Fighter, 7, 4));
             Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
             Assert.Equal(19f, timers.Wait(Job.Magician, 7, 4));
+            Assert.Equal(51f, timers.Wait(Job.Packer, 7, 4));
         }
         finally
         {

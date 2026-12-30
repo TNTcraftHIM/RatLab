@@ -94,6 +94,7 @@ internal static partial class Scenarios
             "all pings cover the same three server seconds while only the chef gets the jump window");
         Chef.CharacterController.isGrounded = false;
         Tick(start + .5f);
+        Require(UiProbe.NearestReport(Chef) == null, "a chef without a foothold has no safe suggested destination");
         int blocked = UiProbe.BlockedJumps;
         PressShift();
         Require(Chef.Teleports == 0 && UiProbe.BlockedJumps == blocked + 1 && Last(Chef).BoostUntil == until,
@@ -113,6 +114,7 @@ internal static partial class Scenarios
         Scout.NetworkObjectId += 900;
         var look = Chef.CameraPositionTransform.localRotation = Quaternion.Euler(18, 0, 0);
         Tick(start + 2.875f);
+        Require(UiProbe.NearestReport(Chef) == mark, "the suggested destination follows the chef's distance to the old pings");
         int jumps = UiProbe.ShepherdJumps;
         PressShift();
         PressShift();
@@ -126,6 +128,7 @@ internal static partial class Scenarios
         Require(Last(Chef) is { BoostUntil: 0, Wait: 0, Cooldown: 0 } &&
             Last(Runner) is { Job: Job.Mole, Wait: 27.125f, Cooldown: 30 } && Runner.pickup.boxes == 0,
             "the jump clears only its window and preserves allegiance, the original report cooldown and cage score");
+        Require(UiProbe.NearestReport(Chef) == null, "using the jump removes its target while old reports still exist");
     }
 
     private static void CheckJumpSelection()
@@ -135,6 +138,7 @@ internal static partial class Scenarios
         var lower = Scout.CharacterController.transform.position = new Vector3(0, 0, 6.0625f);
         Chef.CharacterController.transform.position = Vector3.zero;
         PingForJump();
+        Require(UiProbe.NearestReport(Chef) == lower, "the suggested target uses three-dimensional distance before jumping");
         PressShift();
         CheckJumpPose(new Vector3(0, 0, 3.8125f), lower);
 
@@ -154,6 +158,9 @@ internal static partial class Scenarios
             PingForJump();
             if (blocked)
                 Physics.LandingObstacle = new Bounds { center = first + Vector3.up, extents = new Vector3(3.2f, 1, 3.2f) };
+            Require(UiProbe.NearestReport(Chef) == second, blocked ?
+                "the suggestion skips a nearer point with both landing rings obstructed" :
+                "the lower original body id also breaks ties for the suggested target");
             PressShift();
             Physics.LandingObstacle = null;
             var floor = new Vector3(second.x, 0, second.z);
@@ -198,6 +205,8 @@ internal static partial class Scenarios
             Require(Almost(Chef.WalkDuringStep, Chef.Acceleration * (shortWindow ? 1 : 1.8f)),
                 "the independent approach boost keeps its configured value");
             Tick(start + (shortWindow ? 1 : 9.9375f));
+            Require(UiProbe.NearestReport(Chef).HasValue == !shortWindow,
+                "the suggestion uses the jump deadline even when a short window leaves the report visible");
             PressShift();
             Require(Chef.Teleports == (shortWindow ? 0 : 1) && Runner.Teleports == 0 && Last(Chef).BoostUntil == 0,
                 "the one-second window closes before its marker while a long window stays usable near ten seconds");
@@ -212,6 +221,8 @@ internal static partial class Scenarios
             var next = Fighter.CharacterController.transform.position = new Vector3(4, 0, miss ? -8 : 8);
             PingForJump();
             Require(Last(Chef).BoostUntil == (miss ? 0 : Time.time + 10), "a fresh report replaces the old grant even on a miss");
+            Require(UiProbe.NearestReport(Chef) == (miss ? (Vector3?)null : next),
+                "a new round of reports cannot select an earlier point whose marker has not expired");
             PressShift();
             Require(Chef.Teleports == (miss ? 0 : 1), "a second report removes all old target coordinates");
             if (!miss)
@@ -307,7 +318,9 @@ internal static partial class Scenarios
             messages.Inject(0, echo.Bytes);
             PressShift();
             Require(messages.Sent.Count == 0, "neither a peer frame nor a genuine marker grants a jump");
+            Require(UiProbe.NearestReport(Chef) == null, "a marker alone cannot identify a guest jump target");
             messages.Inject(0, open);
+            Require(UiProbe.NearestReport(Chef) == mark, "the host's grant enables the guest target at the matching marker");
             var held = Chef.HoldCheese(4717);
             PressShift();
             DropAsGuest(held, Chef);
@@ -347,6 +360,7 @@ internal static partial class Scenarios
             PressShift();
             Require(Chef.Teleports == 1 && UiProbe.ShepherdJumps == successes + 1 &&
                 Runner.Teleports == 0 && messages.Sent.Count == 2, "neither duplicate nor replayed messages can jump again");
+            Require(UiProbe.NearestReport(Chef) == null, "replaying a spent grant cannot restore a guest target");
         }, beforeReport);
 
         AsGuest(Chef, messages =>

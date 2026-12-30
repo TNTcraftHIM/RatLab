@@ -75,14 +75,21 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Match/RandomPhone'] -ne "$isHost" -or
         $settings['Match/CageHunger'] -ne "$isHost" -or
         $settings['Match/GoalOvens'] -ne "$isHost" -or $settings['Match/GoalToilets'] -ne "$isHost" -or
-        $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Chef/Exile'] -ne "$(!$isHost)" -or
+        $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Match/GoalRelight'] -ne "$isHost" -or
+        $settings['Chef/Exile'] -ne "$(!$isHost)" -or
         $settings['Chef/Gunslinger'] -ne "$(!$isHost)" -or
+        $settings['Rats/Packer'] -ne "$(!$isHost)" -or $settings['Chef/Doorman'] -ne "$(!$isHost)" -or
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or
         $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
         $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
         $settings['Skills/GunRecallCd'] -ne "$recall" -or
         $settings['Skills/ScoutRest'] -ne "$scanRest" -or $settings['Skills/SpiritRest'] -ne "$spiritRest" -or
+        $settings['Skills/PackSeconds'] -ne $(if ($isHost) { '6' } else { '12' }) -or
+        $settings['Skills/PackCooldown'] -ne $(if ($isHost) { '30' } else { '45' }) -or
+        $settings['Skills/CurtainWindow'] -ne $(if ($isHost) { '8' } else { '15' }) -or
+        $settings['Skills/CurtainSeconds'] -ne $(if ($isHost) { '2' } else { '4' }) -or
+        $settings['Skills/CurtainCooldown'] -ne $(if ($isHost) { '30' } else { '60' }) -or
         $room['Room/Players'] -ne "$seats") {
         throw "Unexpected settings in $Subdir. Prepare a fresh label if a previous run stopped during a switch."
     }

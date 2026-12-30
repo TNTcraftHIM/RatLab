@@ -15,6 +15,7 @@ internal static class ServiceAlerts
     internal const string East = "ratlab.door.east", North = "ratlab.door.north", West = "ratlab.door.west";
 
     internal const string Small = "ratlab.candle.small", Long = "ratlab.candle.long";
+    internal const string Relight = "ratlab.candle.relight";
 
     private static readonly TextTable Copy = new(typeof(ServiceAlerts), "service-alerts");
     private static readonly Dictionary<GameGoal, (string Station, Vector3 Point)> PendingCompletion = new();
@@ -72,6 +73,12 @@ internal static class ServiceAlerts
             case Small or Long:
                 goal = ServiceTask.Candles;
                 break;
+            case Relight:
+                // 第二支吹灭时只提醒厨师。鼠队看任务栏切到打火机，不额外弹字。
+                if (__instance.GetControlledPlayerController() is not ChefController)
+                    return;
+                goal = ServiceTask.Relight;
+                break;
             case East or North or West:
                 goal = ServiceTask.Doors;
                 break;
@@ -99,6 +106,7 @@ internal static class ServiceAlerts
         {
             Small => status == 1,
             Long => status == 2,
+            Relight => status == 2,
             Kitchen => status == (int)OvenProgress.Kitchen,
             Storage => status == (int)OvenProgress.Storage,
             Male => TaskProgress.Male(status) > TaskProgress.Male(_notice.Before),

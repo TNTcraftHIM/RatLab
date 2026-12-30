@@ -37,8 +37,9 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v42 payload=379 frame=375 report=32 cast=40 action=5 aimed=8 tuning=63 sight=29$'
-    $null = Get-RemoteLine ' OK v42 wire sizes$'
+    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v44 payload=401 frame=397 report=32 cast=40 action=5 aimed=8 tuning=68 sight=29$'
+    $null = Get-RemoteLine ' OK v44 wire sizes$'
+    $null = Get-RemoteLine ' OK only guests opt into Packer and Doorman locally$'
     $matchLine = Get-RemoteLine ' match epoch='
     if ($matchLine -cnotmatch ' match epoch=(?<epoch>[1-9]\d*) local=(?<client>\d+) job=(?<job>Chef|Fighter|None) actor=(?<actor>\d+) identity=(?<identity>.+)$') {
         throw "$role bad identity"
@@ -74,7 +75,7 @@ foreach ($role in 'host','one','two') {
     foreach ($stage in 'baseline','exit') {
         $null = Get-RemoteLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($rule in 'tug wire contract','v42 Hunter Fighter versus setup','same epoch bodies owners layout and modules',
+    foreach ($rule in 'tug wire contract','v44 Hunter Fighter versus setup','same epoch bodies owners layout and modules',
         'opening starts empty','single F preserves position','single pull moves the held chef sideways',
         'first ordinary F is quiet','ordinary passenger stays held after five pulls','fighter starts empty',
         'nine valid presses cannot release','ten presses release only the fighter','cooldown starts empty',

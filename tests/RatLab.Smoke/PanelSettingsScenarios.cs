@@ -58,9 +58,9 @@ internal static partial class Scenarios
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
         string range = text.Format("map.sites", 384);
-        string pool = text.Format("map.goals", 3);
+        string pool = text.Format("map.goals", 4);
         bool Inactive() => UiProbe.Notes.Contains(text["tasks.off"]) && !UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            !UiProbe.Notes.Contains(range) && !UiProbe.Notes.Any(note => note.Contains("/3"));
+            !UiProbe.Notes.Contains(range) && !UiProbe.Notes.Any(note => note.Contains("/4"));
 
         Require(Draw("原版任务增强") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         OpenFeature("原版任务增强");
@@ -84,16 +84,17 @@ internal static partial class Scenarios
             "task-only mode shows the participant version requirement on the module home");
         OpenFeature("原版任务增强");
         Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) &&
-            UiProbe.Notes.Contains(text.Format("map.goals", 2)) && !UiProbe.Notes.Contains(pool),
-            "task-only mode uses the saved pair of tasks and full layout range");
+            UiProbe.Notes.Contains(text.Format("map.goals", 3)) && !UiProbe.Notes.Contains(pool),
+            "task-only mode uses the three saved tasks and full layout range");
         OpenFeature("扩展任务池");
         Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
             UiProbe.Notes.Contains(pool) && !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
             "adding toilets preserves microwaves and keeps roles disabled");
         Require(Draw("两台微波炉同时运转") && Draw(HeistChinese) && !MatchOption("GoalHeist").Value &&
-            Draw("恢复本页默认") && MatchOption("GoalHeist").Value && !MatchOption("GoalPriority").Value &&
+            Draw(RelightChinese) && !MatchOption("GoalRelight").Value && Draw("恢复本页默认") &&
+            MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value && !MatchOption("GoalPriority").Value &&
             MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value && !roles.Value && tasks.Value,
-            "resetting the pool restores all three cards with priority off");
+            "resetting the pool restores all four cards with priority off");
         BackToPage("原版任务增强");
         BackToPage("职业与任务");
         Require(Draw("职业对抗") && roles.Value && tasks.Value && !UiProbe.Notes.Contains(text["tasks.solo"]),
@@ -196,6 +197,11 @@ internal static partial class Scenarios
         Page(nameof(ChefStyle.Hunter), "hunt-interval", "hunt-marker");
         Page(nameof(ChefStyle.Scarecrow), "patrol-speed", "patrol-chase");
         options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));
+        options.Add(new Preset(nameof(Job.Packer), nameof(Tuning.PackSeconds), "skill.pack-time", 6, 1, 15));
+        options.Add(new Preset(nameof(Job.Packer), nameof(Tuning.PackCooldown), "skill.pack-cd", 30, 5, 120));
+        options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainWindow), "skill.curtain-window", 8, 2, 20));
+        options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainSeconds), "skill.curtain-time", 2, 1, 5));
+        options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainCooldown), "skill.curtain-cd", 30, 5, 120));
         return options.ToArray();
     }
 
@@ -409,9 +415,10 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         OpenFeature("职业对抗");
         OpenPage("老鼠职业");
-        Require(Draw("欺诈师") && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value && Draw("恢复本页默认") &&
-            UiProbe.Toggles.Count == 10 && UiProbe.Toggles.Values.All(on => on) && JobSwitch(Job.Wisp).Value &&
-            Presets.All(p => p.Entry.Value == p.Edited), "the role list reset restores all ten roles and leaves all details alone");
+        Require(Draw("欺诈师") && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value && Draw("打包鼠") && JobSwitch(Job.Packer).Value &&
+            Draw("恢复本页默认") && UiProbe.Toggles.Count == 11 && UiProbe.Toggles.All(p => p.Value == (p.Key != "打包鼠")) &&
+            JobSwitch(Job.Wisp).Value && !JobSwitch(Job.Packer).Value && Presets.All(p => p.Entry.Value == p.Edited),
+            "the role list reset restores ten active roles and leaves all details alone");
         Require(Draw("百变鼠") && !JobSwitch(Job.Wildcard).Value, "restore the earlier wildcard exclusion");
         BackToPage("职业对抗");
         BackToPage("职业与任务");

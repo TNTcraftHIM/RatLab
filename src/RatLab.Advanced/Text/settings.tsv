@@ -45,6 +45,7 @@ job.trickster	空手在地面放出最多 6 只分身。分身跟着你跑跳，
 job.trickster.boost	放出分身后，冲刺加速，体力照常消耗。	Sprint faster after sending out decoys. Stamina costs stay the same.
 job.fighter	爆发时冲刺不耗体力。被抱时连按技能键可挣脱并爆发，两招共用冷却。冷却中或厨师免疫时只能挣扎。	Burst lets you sprint for free. Tap your skill while held to escape and burst. During the shared cooldown or chef immunity, you can only struggle.
 job.puppeteer	空手时可用附近的队友或鼠尸当替身。队友叼的东西留在原地。带走昏迷的队友不会解除眩晕。替身被抓后，你加速 35%，持续 2 秒。主动解除不加速。	With empty hands, use a nearby ally or corpse as a stand-in. Allies drop their items. Carrying a stunned ally won't wake them. Gain 35% speed for 2s only if your stand-in is caught.
+job.packer	至少两只鼠才入池。叼着食物、戒指或预订牌按技能键。所有鼠叼的这些物品在厨师眼里都是同款包裹。	Requires 2 or more rats. Use your skill while carrying food, the ring or the reserved sign. The chef sees identical parcels on all rats carrying these items.
 job.scout	隔墙看厨师真身和最近的已揭晓任务。每次至少扣 1.5 秒。收起后还剩 1.5 秒就能再开。等待设为 0 秒，收起即回充。	See the real chef and nearest active goal through walls. Each scan costs at least 1.5s. Scan again with 1.5s left. At 0s delay, refill starts when you stop.
 job.scout.alert	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会亮起。厨师完全隐身时，只有主动侦察能看见他。	Vigilance · The screen edge toward the real chef glows when they see you. Only an active scan reveals a fully cloaked chef.
 job.glider	空手下落时按住跳跃展翼，松开收翼。平视滑翔，冲刺加速。低头俯冲，抬头或后拉升高。失速时低头恢复。	Hold Jump while falling empty-handed to glide. Release to fold your wings. Sprint to speed up. Look up or pull back to climb. Dive to recover from a stall.
@@ -68,6 +69,7 @@ chef.hunter	空手追猎，循迹加速。靠近脚印按交互键，每次追�
 chef.gunslinger	空手召回枪，失败不进冷却。持枪时准星靠近真人鼠就能发起决斗，空枪也行。{0} 秒内有 {1} 发决斗弹，命中得 2 发普通子弹。落败掉枪并眩晕 {2} 秒，余弹保留。	Recall the gun empty-handed. No cooldown on failure. Aim near a rat player to duel, even with an empty gun. Shots · {1} in {0}s. Hit for +2 bullets. Lose and drop the gun with its ammo, stunned for {2}s.
 chef.exile	空手时准星靠近能自由行动的真人鼠，按冲刺键放逐一只。随机抽到跳缝或方向挑战（记单或跟按），限时 {0} 秒。	With empty hands, aim near a free rat player and tap Sprint. One rat gets Gap Jump or a Direction Challenge (Memory or Tempo) at random for up to {0}s.
 chef.exile-return	碰绳、按错或漏拍各算一次失误，方向挑战超时再计一次。回场时每次失误扣 {0}% 饱食度，通关也扣。失误 3 次或超时，只有你能看到回场点标记，持续 3 秒。	Rope hits, wrong keys and missed beats count. Direction Challenge timeouts add one. Each mistake costs {0}% Fullness on return, even on a win. After 3 mistakes or timeout, only you see the return point for 3s.
+chef.doorman	空手对准厨房东门或北门，按冲刺键挂帘。{0} 秒内首人通过后，门口空着才封门 {1} 秒。你也会被挡住。	Aim at the east or north kitchen door empty-handed and tap Sprint. If someone crosses within {0}s, the curtain falls only if the doorway is clear. It blocks you too for {1}s.
 chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
 chef.breath	空手趴下 {0:0.#} 秒后隐藏心跳。	Go prone with empty hands for {0:0.#}s to hide your heartbeat.
 chef.cage	空手对准关好的空笼，长按交互键。	With hands free, aim at a closed empty cage and hold Use.
@@ -87,7 +89,7 @@ map.heal	空手对准受伤队友，按住交互键 1 秒治疗。还晕着就�
 map.poison-alarm	笼外自由行动的鼠首次拿起一份毒饵时，厨师听到警报并看到拿取处。每份只报一次。	The chef hears an alert and sees where a free rat picked up poisoned food. Each piece triggers one alert.
 map.lock-time	任务锁定（秒）	Lock time (s)
 map.lock-trigger	完成一项主线后，其他主线暂时锁定。最后一项照常结算。	Finishing a goal pauses the rest. The last goal still counts.
-map.goals	已选 {0}/3 项。抽中时替换原版任务，总数不变。	Selected {0}/3. Drawn tasks replace existing ones. The total stays the same.
+map.goals	已选 {0}/4 项。抽中时替换原版任务，总数不变。	Selected {0}/4. Drawn tasks replace existing ones. The total stays the same.
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
 pool.draw	全员使用同版插件时，勾选的任务才有机会被抽中。	Selected tasks may appear when everyone uses the same mod version.
@@ -99,6 +101,8 @@ pool.toilets	堵住男女厕马桶	Both toilets
 pool.toilets-note	男厕、女厕各投 {0} 团纸。遇到原版洗手间任务或纸团不足且无法补齐时跳过。	Drop {0} paper balls in each toilet. Skipped for a bathroom goal or if paper runs short and cannot be replenished.
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌都偷回鼠窝。两件同时在窝里才算完成。	Take both items back to the rat nest. They must be there at the same time.
+pool.relight	回头点灯	Relight the long table
+pool.relight-note	空手吹灭餐厅长桌上的两支蜡烛，再叼打火机点回这两支。本局有原版吹蜡烛任务时跳过。	Blow out both candles on the long table empty-handed, then use a lighter to relight them. Skipped if the original candle task is in the draw.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
 skill.decoy-cd	分身冷却（秒）	Decoy cooldown (s)
 skill.decoy	分身时长（秒）	Decoy duration (s)
@@ -115,6 +119,8 @@ skill.kick-cost	蹬墙耗体（%）	Wall kick cost (%)
 skill.mask-cost	伪装消耗饱食度（%）	Disguise cost (%)
 skill.mask-drain	维持伪装（%/秒）	Fullness drain (%/s)
 skill.puppet-cd	伪装冷却（秒）	Disguise cooldown (s)
+skill.pack-time	打包时长（秒）	Pack duration (s)
+skill.pack-cd	打包冷却（秒）	Pack cooldown (s)
 skill.scan	侦察储备（秒）	Scan reserve (s)
 skill.scan-rest	侦察回充等待（秒）	Scan refill delay (s)
 skill.scan-refill	每补回 1 秒需时（秒）	Refill 1s of scan (s)
@@ -155,6 +161,9 @@ skill.duel-stun	落败眩晕（秒）	Stun on loss (s)
 skill.gun-recall-cd	召回冷却（秒）	Gun recall cooldown (s)
 skill.exile-time	放逐时限（秒）	Exile time limit (s)
 skill.exile-cost	每次失误扣饱食度（%）	Fullness per mistake (%)
+skill.curtain-window	挂帘后触发时限（秒）	Curtain trigger window (s)
+skill.curtain-time	封门时长（秒）	Door block duration (s)
+skill.curtain-cd	挂帘冷却（秒）	Curtain cooldown (s)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cooldown per cage move (s)

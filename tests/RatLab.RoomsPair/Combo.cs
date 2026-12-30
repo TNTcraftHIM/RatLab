@@ -19,7 +19,7 @@ public sealed partial class TrioProbe
         _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5" or "terrain-6";
     private static bool Mix => _scenario == "mix";
     private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
-    private static int ComboRounds => FourTablesCase ? 2 : ReorderTasks ? 6 : ReorderCase ? (_scenario == "reorder" ? 3 : 4) :
+    private static int ComboRounds => DispatchCase ? 5 : FourTablesCase ? 2 : ReorderTasks ? 6 : ReorderCase ? (_scenario == "reorder" ? 3 : 4) :
         ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
         Terrain || NativeBellCase ? 3 : Mix || AdvancedConflict ? 5 : 4;
     private static bool RolesOn => !Challenge && PresetRoles;
@@ -28,11 +28,11 @@ public sealed partial class TrioProbe
         AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
         Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
     // 传菜间追加两个编号，不能挤占旧房型 9（仅隔断）或 15（传菜间单开）。
-    private static int PassageCode(int room, bool screen) => room is 12 or 13 ? room + 9 :
+    private static int PassageCode(int room, bool screen) => room is 12 or 13 or 14 ? room + 9 :
         room is >= 7 and <= 10 ? room + 10 : room == 6 ? (screen ? 16 : 15) :
         screen ? 9 + room : room == 0 ? 0 : room + 3;
     private static int ComboCode => PassageCode(Annex, ScreenActive);
-    private static int ComboPlan => _round switch { 2 => 68, 3 => 5, _ => 0 };
+    private static int ComboPlan => _round switch { 2 => 68, 3 => 5, 4 when DispatchCase => 5, _ => 0 };
     private static Type AdvancedType(string type) => Chainloader.PluginInfos["ratlab.advanced"].Instance
         .GetType().Assembly.GetType("RatLab.Advanced." + type, true);
     private static object Advanced(string type, string name) => Read(AdvancedType(type), name);
@@ -79,7 +79,8 @@ public sealed partial class TrioProbe
     // 保留原始法阵、角色、持有者和任务 RPC，不创建代用品。
     private static void ChooseComboRow(ref int __result)
     {
-        if (!TasksOn || !Host || _missing || ComboRoom == 0 || _round is not (2 or 3))
+        // 配货间用两行同表分别将电话和铃落在 9 号点。原抽签中的法阵保持不动。
+        if (!TasksOn || !Host || _missing || ComboRoom == 0 || ComboPlan == 0)
             return;
         if (__result <= 7 || (__result & 7) == 0)
             throw new InvalidOperationException("Advanced must perform its original draw.");
@@ -92,7 +93,7 @@ public sealed partial class TrioProbe
     {
         if (AdvancedConflict)
             InstallSeedProbe();
-        if (Host && Combo)
+        if (Host && (Combo || DispatchCase))
             new Harmony("test.rooms17.offline").Patch(AccessTools.Method(AdvancedType("Restaurant"), "Draw"),
                 postfix: new HarmonyMethod(AccessTools.Method(typeof(TrioProbe), nameof(ChooseComboRow))));
         _round = 1;

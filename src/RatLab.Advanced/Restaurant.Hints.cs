@@ -139,7 +139,11 @@ internal static partial class Restaurant
                 };
                 __result = "• " + Copy[key];
                 if (addLocation)
-                    __result += " <size=70%>(" + RoomLabel(Room(site)) + ")</size>";
+                {
+                    var room = Room(site);
+                    string name = RestaurantMap.AlternateStation(goal, room, out _) ?? RoomLabel(room);
+                    __result += " <size=70%>(" + name + ")</size>";
+                }
             }
         }
         if (preferShort && !addLocation)

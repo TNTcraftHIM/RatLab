@@ -17,6 +17,7 @@ internal static class TaskBook
         [$"gamegoal_{ServiceTask.Toilets}_completed"] = "toilets.complete",
         [$"gamegoal_{ServiceTask.Doors}_completed"] = "doors.complete",
         [$"gamegoal_{ServiceTask.Candles}_completed"] = "candles.complete",
+        [$"gamegoal_{ServiceTask.Relight}_completed"] = "relight.complete",
         [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete",
         [$"gamegoal_{ServiceTask.Sinks}_completed"] = "sinks.complete",
         [$"gamegoal_{ServiceTask.Heist}_completed"] = "heist.complete"
@@ -103,7 +104,7 @@ internal static class TaskBook
             ServiceTask.Sinks => Location.Multiple,
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
-            ServiceTask.Candles => Location.MainRestaurant,
+            ServiceTask.Candles or ServiceTask.Relight => Location.MainRestaurant,
             ServiceTask.Pour => Location.Bar,
             _ => __result
         };
@@ -143,6 +144,8 @@ internal static class TaskBook
             status = 9;
         if (completed && goal is ServiceTask.Candles or ServiceTask.Heist)
             status = 3;
+        if (completed && goal == ServiceTask.Relight)
+            status = 4;
         if (completed && goal == ServiceTask.Pour)
             status = MeteredPour.Complete;
         if (completed && goal == ServiceTask.Sinks)
@@ -150,7 +153,7 @@ internal static class TaskBook
         __result = "• " + Caption(goal, status, preferShort && !completed);
         if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ShowRoom(goal))
             __result += " <size=70%>· " + HeistClue(status) + "</size>";
-        if (addLocation && goal == ServiceTask.Candles)
+        if (addLocation && goal is ServiceTask.Candles or ServiceTask.Relight)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
         // 侦察标记只取短句，下一处地点直接写进动作。仅双炉还没确定去哪一台时补两个房间。
         if (addLocation && preferShort && !completed && goal == ServiceTask.Ovens &&
@@ -250,6 +253,9 @@ internal static class TaskBook
         (ServiceTask.Candles, 2) => Copy["candles.small"],
         (ServiceTask.Candles, 3) => Copy["candles.ready"],
         (ServiceTask.Candles, _) => Copy[brief ? "candles.short" : "candles.plan"],
+        (ServiceTask.Relight, 4) => Copy["relight.ready"],
+        (ServiceTask.Relight, 2 or 3) => Copy.Format(brief ? "relight.light-short" : "relight.light", status - 2),
+        (ServiceTask.Relight, _) => Copy.Format(brief ? "relight.short" : "relight.plan", status),
         (ServiceTask.Doors, 8) => Copy["doors.close"],
         (ServiceTask.Doors, >= 10 and <= TaskProgress.DoorMax) => Copy.Format("doors.hold", (status - 10) / 10f),
         (ServiceTask.Doors, 2 or 3 or 9) => Copy["doors.ready"],

@@ -145,13 +145,15 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
             else if (player is ChefController)
                 chefs.Add(id);
         }
-        // 枪手与放逐者都需要各端能建场和回程。初抽与备选使用同一份开局条件。
+        // 决斗、放逐和门帘需要每台机器都能搭建同一场景。初抽和备选使用相同条件。
         var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
-        bool canChallenge = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
-        bool Allows(ChefStyle style) => (canChallenge || !ChefSkills.RequiresAim(style)) && _settings.Allows(style);
+        bool sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
+        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) && style != ChefStyle.Doorman)) &&
+            _settings.Allows(style);
+        bool AllowsRat(Job job) => (job != Job.Packer || sharedScene) && _settings.Allows(job);
         int Pick(int count) => Random.Range(0, count);
-        Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill),
-            JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), _settings.Allows, _settings.QuickCarry,
+        Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
+            JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,
             _settings.CageHungerEnabled);
         PrepareTasks();
         if (chef)

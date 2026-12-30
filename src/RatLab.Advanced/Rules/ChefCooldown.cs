@@ -2,7 +2,7 @@ using System;
 
 namespace RatLab.Advanced;
 
-/// <summary>单厨主技能按开局鼠数计时。召枪另计，只有拿到枪才消耗。</summary>
+/// <summary>主技能默认按开局鼠数计时，门童用挂帘冷却。召枪另计，只有拿到枪才消耗。</summary>
 internal sealed class ChefCooldown
 {
     private double _readyAt;
@@ -18,7 +18,8 @@ internal sealed class ChefCooldown
 
     public float Remaining(double now) => (float)Math.Max(0, _readyAt - now);
     public bool Ready(double now, bool emptyHands) => emptyHands && now >= _readyAt;
-    public void Spend(double now) => _readyAt = now + Duration;
+    public float DurationFor(ChefStyle style) => style == ChefStyle.Doorman ? Tuning.Current.CurtainCooldown : Duration;
+    public void Spend(double now, ChefStyle style = ChefStyle.None) => _readyAt = now + DurationFor(style);
     public void SpendGunRecall(double now) => GunRecallUntil = now + Tuning.Current.GunRecallCd;
 
     public void Extend(float seconds) => _readyAt += seconds;

@@ -25,7 +25,7 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
     $ids = $World.ids -split ','
     $items = $World.items -split ','
     if ((($ids + $items) | Sort-Object -Unique).Count -ne 10) { throw 'Network identity reused for a task item.' }
-    $null = Read-ComboLine $Role $round "COMBO_ACTOR $($ids[$ActorIndex])/None/None/$slot"
+    if (!$roles) { $null = Read-ComboLine $Role $round "COMBO_ACTOR $($ids[$ActorIndex])/None/None/$slot" }
     $back = $Room -in 7,9,10,13
     if ($World.storage -ceq 'True') {
         Assert-ReorderAnchor $World.cage $(if ($back) { '-1019,0,-337' } else { '-181,0,-1664' }) 5
@@ -52,7 +52,8 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
     }
     Assert-ReorderAnchor $World.pc $(if ($back) { '-522,110,-2085' } else { '-679,110,85' })
     Assert-ReorderAnchor $World.altar $sites[$altar]
-    Assert-ReorderAnchor $World.bell $sites[@(7,8,10,7,9,12,8,10)[$table]]
+    $bell = @(7,8,10,7,9,12,8,10)[$table]
+    Assert-ReorderAnchor $World.bell $(if ($Room -eq 14 -and $bell -eq 9) { '-924,38,-1184' } else { $sites[$bell] })
     Assert-ReorderAnchor $World.box $sites[$wire]
     Assert-ReorderAnchor $World.tape $sites[@(25,25,26,26,25,26,25,26,25,26,26,25)[$set]]
     Assert-ReorderAnchor $World.wine $sites[$wine]
@@ -96,10 +97,85 @@ function Assert-FourTables([hashtable]$World, [string]$Side) {
     foreach ($i in 0..3) { Assert-ReorderAnchor $points[$i] $markers[$i] }
 }
 
+function Assert-Dispatch([hashtable]$World, [string]$Side) {
+    $moved = $room -eq 14
+    $threshold = if ($moved) { 3 } else { 0 }
+    foreach ($wall in 'wall_ventilation_hole (2)','wall_ventilation_hole (3)','wall (39)') {
+        $null = Read-ComboLine $Side $round "GATE wall=$([regex]::Escape($wall)) rays=18 threshold=$threshold"
+    }
+    $null = Read-ComboLine $Side $round 'OK dispatch shell, doors and map follow the selected layout'
+    $null = Read-ComboLine $Side $round 'OK dispatch preserves the sink wall and switches the west pipe, trigger and grilles together'
+    $null = Read-ComboLine $Side $round 'OK dispatch shelves, boxes and food safety notice are active and facing correctly'
+    $null = Read-ComboLine $Side $round 'OK dispatch rules match the preset on this endpoint'
+    foreach ($marker in 1..5) {
+        $null = Read-ComboLine $Side $round "OK dispatch food marker $marker supported by its original shelf"
+    }
+    $crate = if ($round -eq 2) { 'gift_enterable' } else { 'kratje \(10\)' }
+    $null = Read-ComboLine $Side $round "OK dispatch item marker supported by $crate"
+    if ($moved) {
+        $null = Read-ComboLine $Side $round 'OK dispatch shelf admits a mouse but blocks a chef'
+        foreach ($destination in 'Kitchen','BackOffice','StorageRoom') {
+            $null = Read-ComboLine $Side $round "OK dispatch $destination frame, facing signs and Tab opening"
+        }
+        $null = Read-ComboLine $Side $round 'OK dispatch Tab names the room and outlines the shelves'
+        $expected = '-900,35,-1160','-900,35,-1340','-1109,107,-1594','-799,-3,-830','-1095,0,-833','-1180,172,-1000'
+    } else {
+        $annex = $false
+        Assert-PantryRound $Side
+        $expected = '-524,35,-918','-524,35,-1098','-534,107,-1534','-904,-3,-603','-420,0,-843','-536,0,-937'
+    }
+    $shelves = $World.racks -split '/'
+    $boxes = $World.boxes -split '/'
+    if ($shelves.Count -ne 2 -or $boxes.Count -ne 2 -or [int]$World.tab -ne (24 * [int]$moved)) {
+        throw 'Unexpected dispatch geometry.'
+    }
+    $observed = $shelves + @($World.supply) + $boxes + @($World.notice)
+    foreach ($i in 0..5) { Assert-ReorderAnchor $observed[$i] $expected[$i] 1 }
+    if ($tasks) {
+        $slot = [int]$World.placement
+        $plan = if ($round -eq 2) { 68 } else { 5 }
+        if (($slot -shr 3) -ne $plan) { throw 'Unexpected dispatch test row.' }
+        if ($Side -ceq 'host') {
+            $choice = Read-ComboLine host $round "COMBO_ROW original=\d+ selected=$slot altar=$($slot -band 7)"
+            $original = [int]($choice -split '[= ]')[2]
+            if (($original -band 7) -ne ($slot -band 7) -or ($original -shr 3) -notin (1..384)) {
+                throw 'The controlled dispatch row lost the original altar.'
+            }
+        }
+        Assert-ReorderAnchor $World.phone $(if ($round -eq 2) { '-1066,88,-644' } else { '306,179,-110' }) 1
+        $null = Read-ComboLine $Side $round 'OK dispatch only redirects bell site 9'
+    }
+    if ($roles) {
+        $slot = [int]$World.placement
+        if (!$tasks) {
+            $epoch = [uint32]$World.epoch
+            if (!$epoch -or ($Side -ceq 'host' -and $seen.ContainsKey($epoch)) -or $slot) { throw 'Invalid roles-only frame.' }
+            $seen[$epoch] = $true
+        }
+        $actorIds = $World.ids -split ','
+        $cook = "$($actorIds[0])/Chef/Listen/$slot"
+        $rat = "$($actorIds[1])/Scout/Listen/$slot"
+        $null = Read-ComboLine $Side $round "COMBO_ACTOR $(if ($Side -ceq $chef) { $cook } else { $rat })"
+        if ($Side -ceq 'host') {
+            $null = Read-ComboLine host $round "COMBO_ROSTER rat=$rat chef=$cook"
+            $null = Read-ComboLine host $round 'OK both local role frames agree with authoritative assignments'
+        }
+    }
+    if (@($rows -cmatch ' COMBO_ROSTER ').Count -ne [int]($roles -and $Side -ceq 'host') -or
+        @($rows -cmatch ' COMBO_ACTOR ').Count -ne [int]($tasks -or $roles) -or
+        @($rows -cmatch ' COMBO_ROW ').Count -ne [int]($tasks -and $Side -ceq 'host') -or
+        @($rows -cmatch ' REORDER_REVEALED ').Count -ne [int]($round -eq 4) -or
+        @($rows -cmatch ' DISPATCH_HINT ').Count -ne [int]($round -eq 4)) {
+        throw "Unexpected dispatch evidence for $Side round $round."
+    }
+}
+
 function Assert-ReorderRound {
     $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
-    $tasks = $taskCase -and $round -lt $rounds
-    $request = if ($round -eq $rounds) { 0 } elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
+    $roles = $dispatch -and $round -in 3,4
+    $tasks = ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
+    $request = if ($round -eq $rounds) { 0 } elseif ($dispatch) { 14 }
+        elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
         elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
     $room = $request
     if ($request -eq 11) {
@@ -107,13 +183,14 @@ function Assert-ReorderRound {
         $room = [int]($offer -split '=')[1] - 10
         if ($room -notin (7..10)) { throw 'Random restaurant offer was outside rooms 7–10.' }
     }
-    $layout = if ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
-    $code = if ($room -in 12,13) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
+    $layout = if ($room -eq 14) { 11 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
+    $code = if ($room -in 12,13,14) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $chefId = [int]($chef -ceq 'one')
     $mouseId = 1 - $chefId
     $theme = if ($room -and ($round -eq 2 -or $room -eq 13)) { 2 } else { 1 }
-    $draw = if ($taskCase) { 'natural' } elseif ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
+    $draw = if ($taskCase -or ($dispatch -and $round -ne 4)) { 'natural' }
+        elseif ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
     $goalNames = 'ClogToiletMale','ChewCables','OpenSafe','HackComputer','OverflowSinkKitchen','StealRing','SetOffTraps',
         'PushBottle','OverflowSinkToilet','ClogToiletFemale','StealReservedSign','EmptyBeerTaps','RingBell','PlayTape',
         'PrankCall','SleepingPill','ExtinguishCandles','TriggerAlarm','GasLeak'
@@ -125,22 +202,28 @@ function Assert-ReorderRound {
         $actor = if ($role -ceq $chef) { 'chef' } else { 'mouse' }
         $id = [int](!$hostEndpoint)
         $built = if (!$room) { 0 } elseif ($hostEndpoint) { 2 } else { 1 }
-        $null = Read-ComboLine $role $round "COMBO_CONFIG case=$mode roles=False tasks=$($hostEndpoint -and $tasks) mode=$localMode request=$request"
+        $null = Read-ComboLine $role $round "COMBO_CONFIG case=$mode roles=$($hostEndpoint -and $roles) tasks=$($hostEndpoint -and $tasks) mode=$localMode request=$request"
         $null = Read-ComboLine $role $round "REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
-        $action = if ($taskCase) { 'task placement' } else { 'movement' }
+        $action = if ($dispatch) { 'dispatch inspection' } elseif ($taskCase) { 'task placement' } else { 'movement' }
         $null = Read-ComboLine $role $round "OK $action leaves native goals and score intact"
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'
         if ($room) {
             $null = Read-ComboLine $role $round 'OK control blocked under loading mask after map release and restored on play'
         }
         $rows = @($records[$role] -cmatch " r=$round ")
-        if (!$tasks -and @($rows -cmatch ' (COMBO_ACTOR|REORDER_PICKUP) ').Count) { throw 'Task evidence without an active layout.' }
+        if ((!$tasks -and @($rows -cmatch ' REORDER_PICKUP ').Count) -or
+            (!$tasks -and !$roles -and @($rows -cmatch ' COMBO_ACTOR ').Count)) { throw 'Task evidence without an active layout.' }
         if (@($rows -cmatch ' OK reorder state and extra geometry released in lobby$').Count -ne 2) {
             throw "$role r=$round expected pre-match and post-match cleanup."
         }
         $bell = if ($tasks) { '\S+' } else { '-143,130,290' }
         $extra = if ($tasks) { ' epoch=\d+ placement=\d+ storage=(True|False) altar=\S+ wine=\S+ ring=\S+ items=\d+,\d+ signs=\S+' } else { '' }
         if ($fourTables) { $extra += ' roundTables=\S+ markers=\S+ tab=\d+' }
+        if ($dispatch) {
+            $extra += ' racks=\S+ supply=\S+ boxes=\S+ notice=\S+ tab=\d+'
+            if ($tasks) { $extra += ' phone=\S+' }
+            elseif ($roles) { $extra += ' epoch=\d+ placement=0' }
+        }
         $line = Read-ComboLine $role $round "COMBO_WORLD code=$code layout=$layout theme=$theme seed=-?\d+ goals=4 stars=4 points=0 draw=$draw cards=\d+(,\d+){4} owners=$chefId,$mouseId ids=\d+(,\d+){7} cage=\S+ pc=\S+ box=\S+ tape=\S+ bell=$bell sink=-535,23,-769 tables=\S+$extra"
         if ($identity -and $identity -cne $line) { throw "Worlds differ in round $round." }
         $identity = $line
@@ -171,6 +254,7 @@ function Assert-ReorderRound {
             Assert-ReorderAnchor $tables[1] $(if ($room -in 12,13) { '1165,113,489' } else { '781,113,740' })
         }
         if ($fourTables) { Assert-FourTables $fields $role }
+        if ($dispatch) { Assert-Dispatch $fields $role }
         if ($tasks) {
             Assert-ReorderTasks $fields $room $role ([int]($actor -ceq 'mouse'))
         } elseif ($room -in 7,9) {
@@ -214,6 +298,15 @@ function Assert-ReorderRound {
         }
         $drawId = if ($draw -ceq 'HackComputer') { '3' } else { '12' }
         if ($cards[0..1] -cnotcontains $drawId) { throw "Missing revealed card $draw." }
+        if ($dispatch) {
+            # Stock PickGoals moves a tape or sleeping-pill card ahead of the controlled first pick.
+            if ($cards[0] -cne '12' -and $cards[0] -cnotin '13','15') { throw 'Unexpected card before the controlled bell.' }
+            $null = Read-ComboLine $role $round 'DISPATCH_HINT location=BackOffice card=.*配货间.* short=.*配货间.*'
+            $null = Read-ComboLine $role $round 'OK dispatch bell card and short list name the packing room while keeping BackOffice'
+            $null = Read-ComboLine $role $round 'REORDER_REVEALED goal=RingBell points=0 stars=4'
+            if (@($rows -cmatch ' REORDER_(POINT|NOTICE|ANSWER|NATURAL) ').Count) { throw 'Dispatch inspection must not score.' }
+            continue
+        }
         $null = Read-ComboLine $role $round "REORDER_NOTICE goal=$draw original=True count=1"
         $nextCards = ($cards | Where-Object { $_ -ne $drawId } | Select-Object -First 2 | ForEach-Object { $goalNames[[int]$_] }) -join ','
         $result = Read-ComboLine $role $round "REORDER_POINT goal=$draw points=1 stars=3 active=$nextCards result=None"

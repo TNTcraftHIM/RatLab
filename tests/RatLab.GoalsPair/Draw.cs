@@ -12,13 +12,15 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
-    private const GameGoal Candles = (GameGoal)1004, Pour = (GameGoal)1005;
-    private static bool ThirdCard => CandleScenario || PourScenario;
+    private const GameGoal Candles = (GameGoal)1004, Pour = (GameGoal)1005, Relight = (GameGoal)1008;
+    private static bool ThirdCard => CandleScenario || PourScenario || RelightScenario;
     private static bool PriorityOpening => SinkScenario || Scenario == "Expanded" && _round == 1;
     private static readonly GameGoal[] ThirdStock =
         { GameGoal.PushBottle, GameGoal.RingBell, GameGoal.StealRing, GameGoal.HackComputer };
     private static readonly GameGoal[] CandleDeck =
         { GameGoal.PushBottle, GameGoal.RingBell, Candles, GameGoal.HackComputer };
+    private static readonly GameGoal[] RelightDeck =
+        { GameGoal.PushBottle, GameGoal.RingBell, Relight, GameGoal.HackComputer };
     private static readonly GameGoal[] PourDeck =
         { GameGoal.PushBottle, GameGoal.RingBell, Pour, GameGoal.HackComputer };
     // The first three stock picks each remove one candidate. Put the restroom
@@ -28,12 +30,12 @@ public sealed partial class TrioProbe
     private static readonly GameGoal[] NativeStock =
         { GameGoal.PushBottle, GameGoal.ChewCables, GameGoal.OpenSafe, GameGoal.HackComputer };
     private static GameGoal[] Stock => Native ? NativeStock : SinkScenario ? SinkStock : ThirdCard ? ThirdStock : ServiceStock;
-    private static GameGoal[] Expected => CandleScenario ? CandleDeck : PourScenario ? PourDeck : SinkScenario ? SinkDeck :
+    private static GameGoal[] Expected => RelightScenario ? RelightDeck : CandleScenario ? CandleDeck : PourScenario ? PourDeck : SinkScenario ? SinkDeck :
         new[] { Ovens, PaperRound ? Toilets : GameGoal.RingBell, GameGoal.PushBottle, Reserve };
     private static bool _drawing;
     private static int _stockDraws, _draws;
     private static readonly ulong[] Papers = new ulong[8];
-    private const int PoolMask = 3;
+    private static int PoolMask => RelightScenario ? 128 : 3;
     private static Type _supplyType;
     private static int _poolSeed, _poolSize, _clogCalls;
     private static bool _canClog, _poolVerified;
@@ -62,6 +64,9 @@ public sealed partial class TrioProbe
         {
             config.SaveOnConfigSet = false;
             Set("GoalPriority", PriorityOpening);
+            Set("GoalRelight", RelightScenario);
+            Set("GoalOvens", !RelightScenario);
+            Set("GoalToilets", !RelightScenario);
         }
         finally { config.SaveOnConfigSet = persist; }
         var settings = Read(plugin, "_settings");
@@ -242,7 +247,7 @@ public sealed partial class TrioProbe
         }
         if (ThirdCard)
         {
-            string card = PourScenario ? "pour" : "candle";
+            string card = RelightScenario ? "relight" : PourScenario ? "pour" : "candle";
             Require(Deck().SequenceEqual(Expected) && _clogCalls == 0, card + " replaces the third stock goal only");
             Log($"{card.ToUpperInvariant()}-DRAW stock={string.Join(",", Stock.Select(g => (int)g))} count={_poolSize} seed={_poolSeed} pool={PoolMask}");
             _poolVerified = true;

@@ -26,32 +26,46 @@ $d = './.artifacts/goals-round'
 & "$p/prepare.ps1" -Package $package -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Scenario Expanded -Run
+& "$p/run.ps1" -Destination $d -Scenario Relight -Run
 ~~~
 
-准备时读取同目录的 `SHA256SUMS.txt`，校验六插件完整包并取出四个基础插件，创建隔离的房主和客机副本并预检。只有最后一条会启动游戏。已有游戏运行时会退出。测试使用本机回环、副屏、隐藏窗口、静音和独立档案，禁用 Steam。中止时在 `$d` 创建 `<运行代号>-abort` 空文件。
+准备时读取同目录的 `SHA256SUMS.txt`，校验六插件完整包并取出四个基础插件，创建隔离的房主和客机副本并预检。只有带 `-Run` 的命令会启动游戏。两种场景可分别运行，各用独立的运行代号。已有游戏运行时会退出。测试使用本机回环、副屏、隐藏窗口、静音和独立档案，禁用 Steam。中止时在 `$d` 创建 `<运行代号>-abort` 空文件。
 
 Keep the six-plugin release ZIP with `SHA256SUMS.txt`. Preparation creates and checks both isolated copies. Only `-Run` starts the games. It refuses to run alongside an existing game. Both peers use loopback, hidden batch mode on monitor 2, silent audio and isolated profiles with Steam disabled. Create `$d/<token>-abort` to stop the run.
 
 ## 正式双端场景 / Expanded
 
-本版只运行 `Expanded`。`All` 保留为同义参数。两端关闭职业，房主打开原版任务增强和扩展任务池，关闭随机任务点、复活法阵和随机电话号码，状态帧 `Features` 保持 0。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。
+默认运行 `Expanded`。`All` 保留为它的同义参数。两端关闭职业，房主打开原版任务增强和扩展任务池，关闭随机任务点、复活法阵和随机电话号码，状态帧 `Features` 保持 0。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端预设都显式关闭 `GoalRelight`，只在点灯专项内临时打开。
 
-两端核对四个插件版本均与 [Directory.Build.props](../../Directory.Build.props) 一致，频道为 `ratlab.advanced.v42`。纯任务包为 33 字节（4 字节局次与 29 字节 `TaskFrame`）。职业局和 `Off` 沿用 379 字节完整包（4 字节局次与 375 字节 `Frame`）。本场客机逐包检查纯任务布局，再对照还原的 `Frame` 检查任务进度、锁定和职业默认值。房主不应收到客机的进阶消息。
+两端核对四个插件版本均与 [Directory.Build.props](../../Directory.Build.props) 一致，频道为 `ratlab.advanced.v44`。纯任务包为 33 字节（4 字节局次与 29 字节 `TaskFrame`）。职业局和 `Off` 使用 401 字节完整包（4 字节局次与 397 字节 `Frame`）。本场客机逐包检查纯任务布局，再对照还原的 `Frame` 检查任务进度、锁定和职业默认值。实验选项打包鼠和门童默认关闭，两端均未开启。打包与门帘均未生效，五项新技能参数取默认值。房主不应收到客机的进阶消息。
 
-Only `Expanded` runs in this build. `All` is an alias. Both peers disable roles and random phone numbers. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules and the release binaries. On `ratlab.advanced.v42`, task-only packets use 33 bytes. Role matches and `Off` retain the full 379-byte packet. Both sizes include the four-byte epoch. The guest compares task progress, locks and role defaults with the restored `Frame`. The host should receive no Advanced messages from the guest.
+`Expanded` runs by default. `All` remains an alias for it. Both peers disable roles and random phone numbers. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules and the release binaries. On `ratlab.advanced.v44`, task-only packets use 33 bytes. Role matches and `Off` use a 401-byte packet. Both sizes include the four-byte epoch. The guest compares task progress, locks and role defaults with the restored `Frame`. Packing and door curtains must be idle, with all five settings at their defaults. The host should receive no Advanced messages from the guest.
 
 | 局次 / Round | 老鼠 / Rat | 三次计分 / Three native scores | 备用 / Reserve |
 | --- | --- | --- | --- |
 | 1 | 客机 / Guest | 厨房先开双炉 → 敲铃 → 推瓶 / Kitchen oven first, bell, bottle | 原版男厕 / Stock men's toilet |
 | 2 | 房主 / Host | 储藏室先开双炉 → 男厕、女厕各投四团纸 → 推瓶 / Storage oven first, four papers per toilet, bottle | 电脑 / Computer |
 
-两局开启双炉和双厕。第一局房主依次试选双炉与双厕、单选双炉、全关、单选双厕、单选偷窃、三项全开，最后恢复双炉与双厕，打开扩展任务优先。原版男厕在未揭晓的备用位，双厕仍须退出候选，不应补纸。普通抽签会让双炉落在备用位，正式优先规则须把双炉移至第一位并恢复备用男厕。第二局关闭优先，按普通抽签选中双炉和双厕，房主只补足纸团缺额，两端逐个核对八张纸的网络编号、交付、提示和归属。
+两局开启双炉和双厕。第一局房主依次试选双炉与双厕、单选双炉、全关、单选双厕、单选偷窃、前三项全开，最后恢复双炉与双厕，打开扩展任务优先。原版男厕在未揭晓的备用位，双厕仍须退出候选，不应补纸。普通抽签会让双炉落在备用位，正式优先规则须把双炉移至第一位并恢复备用男厕。第二局关闭优先，按普通抽签选中双炉和双厕，房主只补足纸团缺额，两端逐个核对八张纸的网络编号、交付、提示和归属。
 
 Both goals are enabled at kickoff. The guest observes every lobby selection. In round one the stock restroom reserve excludes the toilet pair. Priority moves the ovens from reserve to the first slot and restores the original reserve. In round two a regular draw selects both approved tasks. Both peers check the eight replicated paper balls and the native awards.
 
 两局都操作原版厨房门，留缝超过八秒无扩展进度或得分。前两次扣星后用原版交互尝试敲铃或推瓶，核对两端三秒锁的截止时刻、冻结进度与解锁。末项瞄准原版酒瓶并检查按键、十秒时长、原生计分板和返厅清理。探针固定原版候选顺序和抽签种子，预摆角色后调用游戏交互。不覆盖真人走位、公网延迟和自然抽签概率。
 
 Stock doors must give no credit after eight seconds. The probe exercises two three-second locks per round, then checks the final stock bottle prompt, duration, scoreboard and lobby cleanup. Candidate order, seed and actor positions are staged. It does not test human navigation, WAN latency or natural odds.
+
+## 回头点灯 / Relight
+
+用 `-Scenario Relight -Run` 单独跑两局，先由客机当鼠，再由房主当鼠。每局房主只在大厅内存里选中「回头点灯」（`GoalRelight`，任务 1008，掩码 128），不启用扩展优先。旧实验键 `GoalCandles` 仍不绑定。测试固定抽签种子，保留推瓶、敲铃和备用电脑，第三项由正式抽签替换为回头点灯。
+
+1. 推瓶前长桌不可用。推瓶揭晓后，三秒锁内从原版交互行和延迟请求两处复查火焰没有变化。
+2. 解锁后空手吹灭同张长桌的两支真烛。只在第二支灭时向厨师报告该烛位置。空手重亮、重复操作不改进度。
+3. 瞄准场景里的原版打火机，拾取后两端确认同一物件、持有人和所有权。按吹灭的逆序点回同两支。两局互换起手的烛。原版吹烛计数、其他桌烛和五支法阵烛均须保持原样。
+4. 点回第二支时只扣一星，长桌任务占第二次计分。客机须依次收到 `TaskProgress` 的 0、16、32、48、64，最低字节高四位对应 0～4，低四位双炉进度为 0。锁内试敲铃，解锁后才用铃完成第三星，再查原生计分板和换局清理。
+
+见[场景探针](RelightRound.cs)和[专项读证](Check-RelightEvidence.ps1)。探针预摆角色，瞄准后检查原生候选、提示和按键名，调用 `StartInteract` 执行动作。直接发送的五次蜡烛请求只测拒绝路径。不覆盖真人寻路、实际按键输入和跨机延迟。
+
+Use `-Scenario Relight -Run` for two separate rounds with the guest and host taking turns as the rat. Only the host enables `GoalRelight` in memory. The retired `GoalCandles` key stays unbound. The bottle reveals the long table. The rat extinguishes both candles empty-handed, picks up a real lighter, then relights them in reverse order. Only the second extinguished candle should alert the chef. The bell finishes the round after both peers confirm the second award, lock and progress. The probe stages positions and calls native interactions after checking aim and prompts. It does not test physical key presses or route finding.
 
 旧 `Native`、`Candles`、`Pour`、`Sinks` 保留研究代码。只可给下面的离线复核命令显式追加 `-Archive` 复查对应的旧实验日志，不计入正式验收。
 

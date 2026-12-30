@@ -202,6 +202,11 @@ internal static partial class Scenarios
         Require(hunger.Contains(chinese ? "第 2 次入笼" : "Caged #2") && hunger.Contains("×4") &&
             capped.Contains(chinese ? "至少 3 次" : "3+ times") && capped.Contains("×6"),
             "the second capture and capped third-or-later capture have different personal hunger labels");
+        var firstNotice = hud.Format("cage.hunger-notice", 1, 2);
+        var capNotice = hud.Format("cage.hunger-cap-notice", 3, 6);
+        Require(firstNotice.Contains(chinese ? "第 1 次入笼" : "Caged #1") && firstNotice.Contains("×2") &&
+            capNotice.Contains(chinese ? "至少 3 次" : "3+ times") && capNotice.Contains("×6"),
+            "the personal cage announcements distinguish the first delivery from the capped tier");
         Require(intro.Format("job.medium", "[Taunt]").Contains(chinese ? "紫色" : "purple") &&
             intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "青绿" : "teal") &&
             hud.Format("spirit.far", 5).Contains(chinese ? "青绿" : "teal"),
@@ -261,7 +266,16 @@ internal static partial class Scenarios
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "+9 秒" : "+9s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
         string jumpWindow = chinese ? "4.7 秒" : "4.7s";
+        Require(hud.Format("shepherd.callout-ready", 4.7, "RT").Contains("RT") &&
+            hud.Format("shepherd.callout-blocked", 4.7, "RT").Contains(jumpWindow) &&
+            hud.Format("shepherd.callout-hands", 4.7, "RT").Contains("RT") &&
+            hud.Format("shepherd.callout-busy", 4.7, "RT").Contains(jumpWindow) &&
+            hud.Format("shepherd.callout-unbound", 4.7, "RT").Contains(jumpWindow),
+            "the Shepherd callout uses the device binding and the remaining jump time");
         string destination = chinese ? "最近的可用报点" : "closest safe ping";
+        Require(hud["shepherd.nearest"].ToLowerInvariant() == destination &&
+            hud.Format("shepherd.callout-ready", 4.7, "RT").Contains(destination),
+            "the target caption and ready callout agree that only a safe ping is selected");
         var teleport = intro.Format("style.shepherd.tip", "[Skill]", null, 4.7);
         Require(teleport.Contains(jumpWindow) && teleport.Contains(destination) && teleport.Contains("[Skill]") &&
             hud.Format("shepherd.pace", 4.7).Contains(jumpWindow) && hud.Format("shepherd.window", 4.7).Contains(jumpWindow) &&
@@ -359,7 +373,8 @@ internal static partial class Scenarios
             !UiProbe.Toggles.ContainsKey("Mixed math puzzles"), "the role page retains its cap and trap settings");
         OpenPage("Rat Roles");
         Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
-            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Wisp"] && UiProbe.Toggles.Count == 10 &&
+            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Wisp"] &&
+            !UiProbe.Toggles["Packer"] && UiProbe.Toggles.Count == 11 &&
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
@@ -400,11 +415,11 @@ internal static partial class Scenarios
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 7 && UiProbe.Steps.Count == 0 &&
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 8 && UiProbe.Steps.Count == 0 &&
             UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
             UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] &&
-            UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"],
-            "the English style list enables all seven styles by default");
+            UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"] && !UiProbe.Toggles["Doorman"],
+            "the English style list keeps Doorman off alongside the seven original defaults");
         OpenFeature("Exiler");
         Require(UiProbe.Notes.Contains(settings.Format("chef.exile", 30)) &&
             UiProbe.Notes.Contains(settings.Format("chef.exile-return", 20)) && UiProbe.Steps["Exile time limit (s)"] == 30 &&
@@ -515,15 +530,17 @@ internal static partial class Scenarios
         Require(!UiProbe.Buttons.Contains("Task Variants") && !Draw("Task Variants"),
             "the English page cannot open experimental settings");
         OpenFeature("More tasks");
-        Require(UiProbe.Toggles.Count == 4 && !UiProbe.Toggles["Prioritize extra tasks"] &&
+        Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Prioritize extra tasks"] &&
             UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] &&
             UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] &&
-            UiProbe.Notes.Contains(settings["pool.heist-note"]) && UiProbe.Notes.Exists(n => n.Contains("Selected 3/3")) &&
+            UiProbe.Toggles[RelightEnglish] && UiProbe.Notes.Contains(settings["pool.relight-note"]) &&
+            UiProbe.Notes.Contains(settings["pool.heist-note"]) && UiProbe.Notes.Exists(n => n.Contains("Selected 4/4")) &&
             UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && Draw("Both toilets") && !MatchOption("GoalToilets").Value,
-            "the English task page lists all three tasks and priority");
+            "the English task page lists all four tasks and priority");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Notes.Contains("扩展任务池") && !UiProbe.Toggles["堵住男女厕马桶"] &&
+        Require(UiProbe.Notes.Contains("扩展任务池") && !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
+            UiProbe.Notes.Any(note => note.Contains("3/4")) && !Draw(RelightEnglish) &&
             !Draw("Both toilets") && !Draw("Back to Vanilla Task Enhancements") &&
             Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
             "the translated task page preserves its selection and rejects stale English input");

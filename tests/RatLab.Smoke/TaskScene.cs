@@ -16,6 +16,7 @@ public static class TaskScene
     public static (PhoneInteractable Phone, string Number) PhoneLabel;
     public static int PhoneShows;
     public static CandleInteractable[] Candles = Array.Empty<CandleInteractable>();
+    public static PickUpInteractable[] Pickups = Array.Empty<PickUpInteractable>();
     public static BeerTapGoal[] Bars = Array.Empty<BeerTapGoal>();
     public static SinkOverflow[] Sinks = Array.Empty<SinkOverflow>();
     public static StealInteractable[] StealItems = Array.Empty<StealInteractable>();
@@ -42,6 +43,7 @@ public static class TaskScene
             typeof(T) == typeof(ClogToiletInteractable) ? Bowls as T[] :
             typeof(T) == typeof(BigRotatingDoorInteractable) ? Doors as T[] :
             typeof(T) == typeof(CandleInteractable) ? Candles as T[] :
+            typeof(T) == typeof(PickUpInteractable) ? Pickups as T[] :
             typeof(T) == typeof(BeerTapGoal) ? Bars as T[] :
             typeof(T) == typeof(SinkOverflow) ? Sinks as T[] :
             typeof(T) == typeof(StealInteractable) ? StealItems as T[] :

@@ -36,27 +36,41 @@ internal static partial class Scenarios
             Runner.Update();
             Game.InTestModeVar.Value = false;
             Require(Runner.HungerAmountVar.Value == hunger, "the multiplier preserves zero native drain in test mode");
+            byte[] firstCapped = null, released = null;
             foreach (int multiplier in new[] { 4, 6, 6 })
             {
                 Runner.caged = false;
                 CageStep(Runner, 0, "leaving restores the normal drain on the first outside step");
+                released = Snapshot(Runner);
                 Runner.caged = true;
                 CageStep(Runner, 0, "walking back does not reactivate a previous capture");
                 Runner.caged = false;
                 Deliver(Runner, target.position);
                 Runner.caged = true;
                 CageStep(Runner, multiplier, $"the next valid delivery applies x{multiplier} with the opening rule");
+                if (multiplier == 6)
+                    firstCapped ??= Snapshot(Runner);
             }
             var captured = Snapshot(Runner);
-            Require(captured[378] == 6 && Last(Fighter).CageMultiplier == 0 && Last(Chef).CageMultiplier == 0,
-                "the final byte carries a private tier and no one else's hunger is accelerated");
+            Require(captured[383] == 6 && Last(Fighter).CageMultiplier == 0 && Last(Chef).CageMultiplier == 0,
+                "the cage multiplier is private and no one else's hunger is accelerated");
+            int notices = UiProbe.HungerNotices;
             AsGuest(Runner, messages =>
             {
                 float before = Runner.HungerAmountVar.Value;
                 Runner.Update();
                 Require(Decode<Frame>(UiProbe.LocalFrame).CageMultiplier == 6 && Runner.HungerAmountVar.Value == before &&
                     messages.Sent.Count == 0, "a captured guest gets the capped tier but never performs another server subtraction");
-            }, captured);
+                messages.Inject(0, firstCapped);
+                Draw();
+                Require(UiProbe.HungerNotices == notices + 1, "the same capped cage frame announces only once on the guest");
+                messages.Inject(0, released);
+                Draw();
+                Require(UiProbe.HungerNotices == notices + 1, "a release clears the tier without announcing");
+                messages.Inject(0, captured);
+                Draw();
+                Require(UiProbe.HungerNotices == notices + 2, "a later capture announces again at the same capped tier");
+            }, firstCapped);
 
             EnterLobby(Time.time + 1);
             SeatPlayers(3, 0);

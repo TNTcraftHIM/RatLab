@@ -45,7 +45,7 @@ public sealed partial class TrioProbe
 
     private static void CandleAlert(Vector3 worldPos, string id)
     {
-        if (id is "ratlab.candle.small" or "ratlab.candle.long")
+        if (id is "ratlab.candle.small" or "ratlab.candle.long" or "ratlab.candle.relight")
             CandleAlerts.Add((id, worldPos));
     }
 

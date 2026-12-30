@@ -36,25 +36,26 @@ try {
     $shell = if (Select-String -LiteralPath "$temp/$Token-one.log" -CaseSensitive -Pattern ' match epoch=.* job=None ' -Quiet) { 'one' } else { 'two' }
     $pilot = if ($shell -ceq 'one') { 'two' } else { 'one' }
     Test-TrioRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-    foreach ($old in @(15) + (23..39)) {
-        Test-TrioRejection host ' channel=ratlab\.advanced\.v42' " channel=ratlab.advanced.v$old" 'v42 wire layout'
+    foreach ($old in @(15) + (23..43)) {
+        Test-TrioRejection host ' channel=ratlab\.advanced\.v44' " channel=ratlab.advanced.v$old" 'v44 wire layout'
     }
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.39 ' 'unexpected plugin set'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=33 frame=29' 'v42 wire layout'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=236 frame=232' 'v42 wire layout'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=234 frame=230' 'v42 wire layout'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=300 frame=296' 'v42 wire layout'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=345 frame=341' 'v42 wire layout'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=369 frame=365' 'v42 wire layout'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=378 frame=374' 'v42 wire layout'
-    Test-TrioRejection $pilot ' tuning=63' ' tuning=62' 'v42 wire layout'
-    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'v42 wire layout'
-    Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=218 frame=214' 'v42 wire layout'
-    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v42 wire layout'
-    Test-TrioRejection host ' action=5' ' action=4' 'v42 wire layout'
-    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v42 wire layout'
+    Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.43 ' 'unexpected plugin set'
+    foreach ($size in 33,218,234,236,300,345,369,378,379,384,400) {
+        Test-TrioRejection $pilot ' payload=401 frame=397' " payload=$size frame=$($size - 4)" 'v44 wire layout'
+    }
+    Test-TrioRejection $pilot ' payload=401' ' payload=379' 'v44 wire layout'
+    Test-TrioRejection $pilot ' frame=397' ' frame=375' 'v44 wire layout'
+    foreach ($size in 62,63,67) {
+        Test-TrioRejection $pilot ' tuning=68' " tuning=$size" 'v44 wire layout'
+    }
+    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'v44 wire layout'
+    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v44 wire layout'
+    Test-TrioRejection host ' action=5' ' action=4' 'v44 wire layout'
+    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v44 wire layout'
+    Test-TrioRejection $pilot ' OK v44 wire sizes' ' missing layout check' 'v44 wire sizes'
     Test-TrioRejection $shell ' PASS checks=' ' FAIL unexpected packet checks=' 'failed'
-    Test-TrioRejection $pilot ' OK shuffled v42 layout and no hunt or trap' ' missing settings' 'v42 round settings'
+    Test-TrioRejection $pilot ' OK shuffled v44 layout and no hunt or trap' ' missing settings' 'v44 round settings'
     Test-TrioRejection host ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'profile guard'
     Test-TrioRejection host ' report bytes=32' ' report bytes=31' 'Wrong report sender'
     Test-TrioRejection host ' sender=\d+ actor=' ' sender=0 actor=' 'Wrong report sender'

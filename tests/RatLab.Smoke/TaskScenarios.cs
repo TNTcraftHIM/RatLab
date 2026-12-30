@@ -7,8 +7,9 @@ using UnityEngine;
 internal static partial class Scenarios
 {
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
-    private const GameGoal Heist = (GameGoal)1007;
+    private const GameGoal Heist = (GameGoal)1007, Relight = (GameGoal)1008;
     private const string HeistChinese = "偷走戒指和预订牌", HeistEnglish = "Steal the ring and reserved sign";
+    private const string RelightChinese = "回头点灯", RelightEnglish = "Relight the long table";
 
     private static readonly string[] RetiredTasks =
     {
@@ -360,6 +361,7 @@ internal static partial class Scenarios
         CheckGoalPriority();
         CheckHeist();
         CheckCandles();
+        CheckRelight();
         CheckPour();
         CheckSinks();
         CheckFaucetPriority();
@@ -427,21 +429,22 @@ internal static partial class Scenarios
         Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw("任务锁定（秒）+") &&
             Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
         OpenFeature("扩展任务池");
-        var defaults = new[] { false, true, true, true };
-        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese }) &&
+        var defaults = new[] { false, true, true, true, true };
+        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, RelightChinese }) &&
             UiProbe.Toggles.Values.SequenceEqual(defaults) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
-            "microwaves, toilets and heist default on in the saved pool, with priority off");
+            "all four tasks default on in the saved pool, with priority off");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         BackToPage("原版任务增强");
-        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/3")),
+        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("3/4")),
             "restoring the master preserves the previous choice");
         OpenFeature("扩展任务池");
-        Require(Draw("两台微波炉同时运转") && UiProbe.Notes.Any(n => n.Contains("1/3")) && MatchOption("GoalHeist").Value,
+        Require(Draw(RelightChinese) && !MatchOption("GoalRelight").Value && UiProbe.Notes.Any(n => n.Contains("2/4")) &&
+            Draw("两台微波炉同时运转") && UiProbe.Notes.Any(n => n.Contains("1/4")) && MatchOption("GoalHeist").Value,
             "heist can be the only candidate");
         Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
             UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "priority alone does not select a task");
-        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value && UiProbe.Notes.Any(n => n.Contains("1/3")) &&
+        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value && UiProbe.Notes.Any(n => n.Contains("1/4")) &&
             !Draw("厨房门留缝") && !Draw("两桌吹烛") && !Draw("别让这杯溢了") && !Draw("两边放水"),
             "toilets can be the sole candidate and old labels no longer accept input");
         BackToPage("原版任务增强");
@@ -456,20 +459,23 @@ internal static partial class Scenarios
             MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value,
             "the parent reset restores its own controls and leaves both child pages intact");
         OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value && MatchOption("GoalHeist").Value,
-            "restore all three approved candidates");
+        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value && MatchOption("GoalHeist").Value &&
+            MatchOption("GoalRelight").Value, "restore all four approved candidates");
         BackToPage("原版任务增强");
         walls.Value = true;
     }
 
     private static void CheckGoalChoices()
     {
-        GameGoal[] original = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall, GameGoal.HackComputer };
-        int[] slots = { 1, 3, 4 };
-        GameGoal[] cards = { Ovens, Toilets, Heist };
-        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist") };
+        GameGoal[] original = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall,
+            GameGoal.HackComputer, GameGoal.PushBottle };
+        int[] slots = { 1, 3, 4, 5 };
+        GameGoal[] cards = { Ovens, Toilets, Heist, Relight };
+        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight") };
         var master = MatchOption("ExpandedGoals");
-        Require(options.All(o => o.Value) && master.Value, "all three approved candidates default on under the existing master");
+        Require(options.All(o => o.Value) && master.Value, "all four approved candidates default on under the existing master");
+        TaskScene.Candles = new[] { StockCandle(4102, false), StockCandle(4103, false) };
+        TaskScene.Pickups = new[] { StockLighter() };
         TaskScene.Rings = new[] { new RingInteractable() };
         TaskScene.StealItems = new[] { new StealInteractable { GameGoal = GameGoal.StealReservedSign } };
 
@@ -488,22 +494,23 @@ internal static partial class Scenarios
             TaskScene.Scanning = type => searched |= type == typeof(MicrowaveTimerInteractable) ? 1 :
                 type == typeof(ClogToiletInteractable) || type == typeof(Cloggable) ? 2 :
                 type == typeof(StealInteractable) || type == typeof(RingInteractable) ? 4 :
-                type == typeof(BigRotatingDoorInteractable) || type == typeof(CandleInteractable) ||
-                type == typeof(BeerTapGoal) || type == typeof(SinkOverflow) ? 8 : 0;
-            for (int mask = 0; mask < 8; mask++)
+                type == typeof(CandleInteractable) || type == typeof(PickUpInteractable) ? 8 :
+                type == typeof(BigRotatingDoorInteractable) || type == typeof(BeerTapGoal) || type == typeof(SinkOverflow) ? 16 : 0;
+            for (int mask = 0; mask < 16; mask++)
             {
                 for (int i = 0; i < cards.Length; i++)
                     options[i].Value = (mask & (1 << i)) != 0;
                 var allowed = cards.Where((_, i) => options[i].Value).ToArray();
                 var expected = original.ToArray();
                 for (int i = 0; i < allowed.Length; i++)
-                    expected[slots[i]] = allowed[i];
+                    if (allowed[i] != Relight || slots[i] < original.Length - 1)
+                        expected[slots[i]] = allowed[i];
                 calls = searched = 0;
                 BeginServiceRound(original);
                 Require(calls == allowed.Length && searched == mask &&
                     Game.ChosenGoals.SequenceEqual(expected.Select(g => (int)g)) &&
-                    Game.ChosenGoals.Distinct().Count() == original.Length && Game.RestaurantRatingVar.Value == 4 &&
-                    Game.GoalCountVar.Value == 4 && Game.GetCurrentGoals().SequenceEqual(expected.Take(2)),
+                    Game.ChosenGoals.Distinct().Count() == original.Length && Game.RestaurantRatingVar.Value == 5 &&
+                    Game.GoalCountVar.Value == 5 && Game.GetCurrentGoals().SequenceEqual(expected.Take(2)),
                     $"goal mask {mask} offers only selected cards in order and retains props, rating and spare");
             }
             master.Value = false;
@@ -512,7 +519,7 @@ internal static partial class Scenarios
             Require(calls == 0 && searched == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)) &&
                 options.All(o => o.Value), "the master skips all selected tasks without erasing the selection");
             master.Value = true;
-            options[2].Value = false;
+            options[2].Value = options[3].Value = false;
             var conflict = original.ToArray();
             conflict[4] = GameGoal.ClogToiletMale;
             calls = searched = 0;
@@ -532,6 +539,8 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = null;
             TaskScene.Scanning = null;
             TaskScene.Paper[0].Item.IsSpawned = true;
+            TaskScene.Candles = Array.Empty<CandleInteractable>();
+            TaskScene.Pickups = Array.Empty<PickUpInteractable>();
             TaskScene.Rings = Array.Empty<RingInteractable>();
             TaskScene.StealItems = Array.Empty<StealInteractable>();
             master.Value = true;
@@ -543,15 +552,16 @@ internal static partial class Scenarios
     private static void CheckGoalPriority()
     {
         var priority = MatchOption("GoalPriority");
-        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist") };
+        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight") };
         var saved = options.Select(o => o.Value).ToArray();
-        GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour, Sinks, Heist };
+        GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour, Sinks, Heist, Relight };
         TaskScene.Rings = new[] { new RingInteractable() };
         TaskScene.StealItems = new[] { new StealInteractable { GameGoal = GameGoal.StealReservedSign } };
         TaskScene.Sinks = new[] { new SinkOverflow(Location.Kitchen, 6001), new SinkOverflow(Location.RestRoom, 6002) };
         GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.HackComputer };
         TaskScene.Bars = new[] { Bar() };
         TaskScene.Candles = Enumerable.Range(4100, 4).Select(i => StockCandle(i, i < 4102)).ToArray();
+        TaskScene.Pickups = new[] { StockLighter() };
         try
         {
             // Every ordinary offer misses, so each nonempty preset must win an actual opening slot.
@@ -567,12 +577,13 @@ internal static partial class Scenarios
                     Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3,
                     $"priority mask {mask} respects the reserved tape, safe, spare and opening budget");
             }
-            // Bit 6 selects heist. Bits 2–5 belong to the four retired experiments.
-            foreach (int mask in new[] { 0, 1, 2, 3, 64, 65, 66, 67 })
+            // Bits 6 and 7 select heist and relighting. Bits 2–5 belong to the four retired experiments.
+            foreach (int mask in Enumerable.Range(0, 16).Select(bits => (bits & 3) | (bits & 12) << 4))
             {
                 options[0].Value = (mask & 1) != 0;
                 options[1].Value = (mask & 2) != 0;
                 options[2].Value = (mask & 64) != 0;
+                options[3].Value = (mask & 128) != 0;
                 BeginServiceRound(stock);
                 CheckOpening(mask);
                 // Even a stale caller passing all four retired bits must stay within the live subset.
@@ -581,7 +592,7 @@ internal static partial class Scenarios
                 CheckOpening(mask);
             }
             // Keep the historical six-card combinations isolated from actual host presets.
-            options[2].Value = false;
+            options[2].Value = options[3].Value = false;
             for (int mask = 0; mask < 64; mask++)
             {
                 BeginExperimentalRound(mask | Priority, stock);
@@ -659,6 +670,7 @@ internal static partial class Scenarios
             TaskScene.Sinks = Array.Empty<SinkOverflow>();
             TaskScene.Bars = Array.Empty<BeerTapGoal>();
             TaskScene.Candles = Array.Empty<CandleInteractable>();
+            TaskScene.Pickups = Array.Empty<PickUpInteractable>();
             TaskScene.Rings = Array.Empty<RingInteractable>();
             TaskScene.StealItems = Array.Empty<StealInteractable>();
             MatchOption("Enabled").Value = true;
@@ -893,8 +905,8 @@ internal static partial class Scenarios
             var native = (GameGoal[])Enum.GetValues(typeof(GameGoal));
             var pickable = Game.GetPickableGoals();
             Require(pickable.Count == 18 && pickable.SequenceEqual(native.Where(g => g != GameGoal.SetOffTraps)) &&
-                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist })),
-                "the live cache registers three approved cards in addition to stock and keeps all 18 pickable goals");
+                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist, Relight })),
+                "the live cache registers four approved cards in addition to stock and keeps all 18 pickable goals");
             foreach (var goal in stale)
                 Require(PlanElement.GetGoalText(goal, false, false) == "• " + goal &&
                     TaskScene.Nearest(goal, Vector3.zero) == null,

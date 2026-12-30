@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-// 正式局只用普通桌烛。原版已同步每支的火焰，入池要求整组全亮，客机便能从当前火焰恢复进度。
+// 两桌吹烛与回头点灯共用原版桌烛和交互入口。旧练习只需按桌型统计，回头点灯还要读同步阶段。
 [HarmonyPatch]
 internal static class TableCandles
 {
@@ -68,7 +68,7 @@ internal static class TableCandles
         return false;
     }
 
-    private static bool HasCollider(CandleInteractable c)
+    internal static bool HasCollider(CandleInteractable c)
     {
         foreach (var hit in c.GetComponentsInChildren<Collider>())
             if (hit.enabled && hit.gameObject.activeInHierarchy && hit.GetComponentInParent<CandleInteractable>() == c)
@@ -76,7 +76,7 @@ internal static class TableCandles
         return false;
     }
 
-    private static bool Current(CandleInteractable c, ulong id) =>
+    internal static bool Current(CandleInteractable c, ulong id) =>
         c && c.isActiveAndEnabled && c.IsSpawned && c.NetworkObjectId == id;
 
     internal static int Status
@@ -121,6 +121,12 @@ internal static class TableCandles
     [HarmonyPostfix, HarmonyPatch(typeof(CandleInteractable), nameof(CandleInteractable.CanBeInteractedBy))]
     private static void Offer(CandleInteractable __instance, PlayerController po, ref bool __result)
     {
+        // 原版对熄灭的烛返回 false。回头点灯后半程仍用这支烛的原碰撞和按键。
+        if (Relight.Selected)
+        {
+            __result = Relight.CanUse(__instance, po);
+            return;
+        }
         if (!__result || !Selected)
             return;
         int mask = Status;
@@ -129,10 +135,22 @@ internal static class TableCandles
             (mask & (int)target.Kind) == 0;
     }
 
+    [HarmonyPostfix, HarmonyPatch(typeof(CandleInteractable), nameof(CandleInteractable.GetText))]
+    private static void Text(CandleInteractable __instance, PlayerController po, ref string __result)
+    {
+        if (!__instance.IsOnVar.Value && Relight.Selected && Relight.CanUse(__instance, po))
+            __result = "interact_light".Translate();
+    }
+
     // 只在这张卡入选的局接管接收端。原版 RPC 还会无条件增加普通吹烛计数，故复用火焰和音效，不调用计数器。
     [HarmonyPrefix, HarmonyPatch(typeof(CandleInteractable), "__rpc_handler_1968221274")]
     private static bool Blow(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
     {
+        if (Relight.Selected)
+        {
+            Relight.Receive(target, reader, rpcParams);
+            return false;
+        }
         if (!Selected)
             return true;
         if (!Plugin.Active || _writing || _pair == null || target is not CandleInteractable c || !c.IsServer ||

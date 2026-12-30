@@ -67,7 +67,7 @@ internal static class GoalLock
         if (target is OpenFaucetInteractable && ServiceTask.Revealed(ServiceTask.Sinks))
             return true;
         if (target is CandleInteractable)
-            return ServiceTask.Revealed(ServiceTask.Candles) ||
+            return ServiceTask.Revealed(ServiceTask.Relight) || ServiceTask.Revealed(ServiceTask.Candles) ||
                 GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
         var goal = target as IGameGoalObject ?? target.GetComponentInParent<IGameGoalObject>();
         return goal != null && GameManager.instance.GoalIsActive(goal.GameGoal);

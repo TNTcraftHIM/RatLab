@@ -141,16 +141,28 @@ try {
         Write-Host "Rejected $count changed observations for $Token. Original logs untouched."
         return
     }
-    Test-GoalRejection host 'channel=ratlab\.advanced\.v42' 'channel=ratlab.advanced.v39' 'expected exactly one ^channel='
-    foreach ($size in 29,32,34,379) {
-        Test-GoalRejection one 'payload=379 tasks=33' "payload=379 tasks=$size" 'expected exactly one ^channel='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.43 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'Packer and Doorman default off in task fixtures' 'experimental roles active' 'Packer and Doorman default off'
+    foreach ($old in 39,42,43) {
+        Test-GoalRejection host 'channel=ratlab\.advanced\.v44' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
+    }
+    foreach ($size in 33,379,384,397,400) {
+        Test-GoalRejection host 'payload=401 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='
+    }
+    foreach ($size in 29,32,34,379,401) {
+        Test-GoalRejection one 'payload=401 tasks=33' "payload=401 tasks=$size" 'expected exactly one ^channel='
+    }
+    if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Relight$' -Quiet) {
+        . "$PSScriptRoot/Test-RelightEvidence.ps1"
+        Write-Host "Rejected $count changed observations for $Token. Original logs untouched."
+        return
     }
     Test-GoalRejection one 'enabled=64 lock=3' 'enabled=4 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection host 'enabled=67 lock=3' 'enabled=3 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection one 'lock=3 priority=1' 'lock=3 priority=0' 'Unexpected lobby selection'
     Test-GoalRejection host 'lock=3 priority=0' 'lock=3 priority=1' 'Unexpected lobby selection'
-    Test-GoalRejection host 'scenario=Expanded' 'scenario=Sinks' 'Only Expanded is supported'
+    Test-GoalRejection host 'scenario=Expanded' 'scenario=Sinks' 'Only Expanded and Relight are supported'
     Test-GoalRejection host 'PRESET retired=8' 'PRESET retired=0' 'PRESET retired=8'
     Test-GoalRejection one 'PRESET retired=0 bound=0' 'PRESET retired=0 bound=1' 'PRESET retired=0'
     Test-GoalRejection one 'priority=1 retired=0' 'priority=1 retired=1' 'Unexpected lobby selection'
@@ -158,7 +170,7 @@ try {
     Test-GoalRejection host 'pool=3 canClog=False' 'pool=3 canClog=True' 'Invalid draw'
     Test-GoalRejection host 'pool=3 canClog=True' 'pool=63 canClog=True' 'Invalid draw'
     Test-GoalRejection one '1001,12,7,0' '1001,12,7,1002' 'Invalid actor'
-    foreach ($goal in 1003..1007) {
+    foreach ($goal in 1003..1008) {
         Test-GoalRejection host '1001,1002,7,3' "1001,1002,$goal,3" 'Invalid actor'
     }
     Test-GoalRejection host '(pool=3 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'

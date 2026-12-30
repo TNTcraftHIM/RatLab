@@ -26,7 +26,7 @@ public sealed partial class TrioProbe
     private static bool Gap(BigRotatingDoorInteractable door) =>
         door.IsOpenVar.Value && Mathf.Abs(door.OpenAmountVar.Value) == door.SmallOpenAmount;
     private static bool Running(MicrowaveTimerInteractable oven) => oven.IsOnVar.Value && !oven.MicrowaveDoor.IsOpenVar.Value;
-    private static int OvenCode => Progress & 255;
+    private static int OvenCode => Progress & 15;
     private static int ToiletCode => (Progress >> 8) & 255;
     private static int DoorCode => (Progress >> 16) & 255;
     private static bool PaperRound => _round == 2;
@@ -78,6 +78,7 @@ public sealed partial class TrioProbe
             Toilets => "堵住了男、女厕的马桶！",
             Doors => "让两扇厨房门连续留缝满了 8 秒！",
             Candles => "吹灭了两桌的蜡烛！",
+            Relight => "重新点亮了长桌上的两支蜡烛！",
             Pour => "接好了这杯酒！",
             Sinks => "让厨房和洗手间同时放够了水！",
             _ => null
@@ -90,9 +91,11 @@ public sealed partial class TrioProbe
         Log($"AWARD id={(int)goal} left={goalsLeft} actor={userName} titleAndCredit={correct}");
     }
 
+    // Relight is revealed third but completed second so the last flame must replicate before the match ends.
+    private static GameGoal[] ScoreOrder => RelightScenario ? RelightOrder : Expected;
     private static bool Score(int done) => Points() == done && Game.RestaurantRatingVar.Value == 3 - done &&
-        Awards.Count == done && Expected.Take(done).All(Game.GoalCompleted) &&
-        !Expected.Skip(done).Any(Game.GoalCompleted) && Awards.Select(a => a.Goal).SequenceEqual(Expected.Take(done)) &&
+        Awards.Count == done && ScoreOrder.Take(done).All(Game.GoalCompleted) &&
+        !ScoreOrder.Skip(done).Any(Game.GoalCompleted) && Awards.Select(a => a.Goal).SequenceEqual(ScoreOrder.Take(done)) &&
         Awards.Select((a, i) => a.Correct && a.Actor == RatName && a.Left == 2 - i).All(ok => ok);
 
     private static string VerifyWorld()
@@ -117,7 +120,7 @@ public sealed partial class TrioProbe
         var ids = registered.Select(pair => pair.Key).OrderBy(id => id).ToArray();
         Log($"REGISTRY service={string.Join(",", ids)} draws={_draws} stock={_stockDraws} points={Points()}");
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && Deck().SequenceEqual(Expected) &&
-            ids.SequenceEqual(new[] { Ovens, Toilets, heist }) && registered.All(pair => pair.Value.GameGoal == pair.Key) &&
+            ids.SequenceEqual(new[] { Ovens, Toilets, heist, Relight }) && registered.All(pair => pair.Value.GameGoal == pair.Key) &&
             !new[] { Doors, Candles, Pour, Sinks }.Any(Targets.ContainsKey) &&
             Convert.ToInt32(Read(_session, "Features")) == 0 &&
             Convert.ToInt32(Read(Frame, "Phase")) == 2 && !(bool)Read(_session, "Roles") &&
@@ -186,7 +189,7 @@ public sealed partial class TrioProbe
         station.StartInteract(actor);
     }
 
-    private static IEnumerable<Func<bool>> Ring()
+    private static IEnumerable<Func<bool>> Ring(int prior = 1)
     {
         int count = GameDifficultySettings.Current.BellRingAmount;
         Require(count > 1 && _bell.RingTimesVar.Value == 0, "fresh stock bell after blocked attempt");
@@ -201,15 +204,15 @@ public sealed partial class TrioProbe
                 yield return Until("native bell RPC", () => _bell.RingTimesVar.Value == i + 1, 6);
             }
         }
-        yield return Until("one bell left", () => Score(1) && _bell.RingTimesVar.Value == count - 1, 25);
+        yield return Until("one bell left", () => Score(prior) && _bell.RingTimesVar.Value == count - 1, 25);
         yield return Gate("last-ring");
         if (!IsChef)
         {
             yield return Until("last bell available", () => _bell.CanBeInteractedBy(Rat), 3);
             Use(_bell, Rat);
         }
-        yield return Until("stock bell credit", () => Score(2) && _bell.RingTimesVar.Value == count, 6);
-        Log($"BELL rings={count} points=2 stars=1");
+        yield return Until("stock bell credit", () => Score(prior + 1) && _bell.RingTimesVar.Value == count, 6);
+        Log($"BELL rings={count} points={prior + 1} stars={2 - prior}");
     }
 
     private static int ToiletStatus(int delivered) => 1 + Math.Min(4, delivered) + 5 * Math.Max(0, delivered - 4);

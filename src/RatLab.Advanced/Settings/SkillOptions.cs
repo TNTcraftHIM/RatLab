@@ -112,6 +112,13 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
                 _values.PuppetCd, SkillRanges.PuppetCd, n => _values.PuppetCd = n)
         };
+        _rats[Job.Packer] = new[]
+        {
+            Bind(nameof(Tuning.PackSeconds), "skill.pack-time",
+                _values.PackSeconds, SkillRanges.PackSeconds, n => _values.PackSeconds = n),
+            Bind(nameof(Tuning.PackCooldown), "skill.pack-cd",
+                _values.PackCooldown, SkillRanges.PackCooldown, n => _values.PackCooldown = n)
+        };
         _rats[Job.Scout] = new[]
         {
             Bind(nameof(Tuning.Scout), "skill.scan",
@@ -253,6 +260,15 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ExileMissCost), "skill.exile-cost",
                 _values.ExileMissCost, SkillRanges.ExileMissCost, n => _values.ExileMissCost = n)
         };
+        _chefs[ChefStyle.Doorman] = new[]
+        {
+            Bind(nameof(Tuning.CurtainWindow), "skill.curtain-window",
+                _values.CurtainWindow, SkillRanges.CurtainWindow, n => _values.CurtainWindow = n),
+            Bind(nameof(Tuning.CurtainSeconds), "skill.curtain-time",
+                _values.CurtainSeconds, SkillRanges.CurtainSeconds, n => _values.CurtainSeconds = n),
+            Bind(nameof(Tuning.CurtainCooldown), "skill.curtain-cd",
+                _values.CurtainCooldown, SkillRanges.CurtainCooldown, n => _values.CurtainCooldown = n)
+        };
 
         _cooldowns = new[]
         {
@@ -341,6 +357,9 @@ internal sealed class SkillOptions
             case ChefStyle.Exile:
                 panel.Note(Text.Label(key, _values.ExileSeconds));
                 panel.Note(Text.Label("chef.exile-return", _values.ExileMissCost));
+                break;
+            case ChefStyle.Doorman:
+                panel.Note(Text.Label(key, _values.CurtainWindow, _values.CurtainSeconds));
                 break;
         }
     }

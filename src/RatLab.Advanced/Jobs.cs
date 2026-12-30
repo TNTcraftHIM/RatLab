@@ -64,6 +64,7 @@ internal static partial class Jobs
         CageHunger.Reset();
         Swap.Reset();
         Puppet.Release();
+        Pack.Reset();
         GoalLock.Reset();
         TrapSnare.Reset();
         Tug.Reset();
@@ -173,6 +174,7 @@ internal static partial class Jobs
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Puppeteer => Puppet.TryStart(rat),
+            Job.Packer => Pack.Start(rat, now),
             Job.Fighter => RatStatus.Free(rat),
             Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
@@ -334,8 +336,11 @@ internal static partial class Jobs
         if (_assigned == null)
             return default;
         ulong id = player.OwnerClientId;
+        double now = player.NetworkManager.ServerTime.Time;
         var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout, Tuning = Tuning.Current };
         result.GoalLockUntil = GoalLock.Until;
+        // 打包是全队时段。换招或换身体不重计，也不随个人增益一起收回。
+        result.PackUntil = Pack.Until > now ? Pack.Until : 0;
         result.TrapMeters = TrapSnare.Remaining(player);
         if (Puppet.Active)
         {
@@ -345,11 +350,11 @@ internal static partial class Jobs
         result.MoveWait = CageMove.Remaining(id);
         result.TaskProgress = ServiceTask.Progress;
         result.CageSite = CageMove.LastSite;
-        result.WispActorPlusOne = WispActor(player.NetworkManager.ServerTime.Time);
+        result.WispActorPlusOne = WispActor(now);
         if (player is ChefController)
         {
             result.Job = Job.Chef;
-            result.GripLock = Mathf.Max(Capture.BlockSecondsLeft(id), Recall.Left(result.Actor, player.NetworkManager.ServerTime.Time));
+            result.GripLock = Mathf.Max(Capture.BlockSecondsLeft(id), Recall.Left(result.Actor, now));
             result.EscapeLock = EscapeLock;
         }
         else if (player is RatController || player == Projection.Spirit)
@@ -363,14 +368,14 @@ internal static partial class Jobs
                 result.Energy = energy.Left(Time.time);
                 result.Wait = energy.Wait(Time.time);
                 if (energy.Active)
-                    result.BoostUntil = player.NetworkManager.ServerTime.Time + result.Energy;
+                    result.BoostUntil = now + result.Energy;
                 else
                     result.Cooldown = energy.Cooldown(Time.time);
             }
             else
             {
                 result.Cooldown = Cooldowns.Duration(result.Job);
-                result.Wait = _cooldowns.Wait(result.Job, id, player.NetworkManager.ServerTime.Time);
+                result.Wait = _cooldowns.Wait(result.Job, id, now);
                 if (result.Job is Job.Trickster or Job.Fighter)
                     result.BoostUntil = _cooldowns.BoostUntil(result.Job, id, player.NetworkObjectId);
                 else if (result.Job == Job.Puppeteer && player is RatController puppeteer)

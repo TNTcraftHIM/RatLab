@@ -19,7 +19,7 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机整厅重排（7～10） · 12 四桌换位 · 13 两间房，四张桌	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random restaurant layout (7–10) · 12 Four-table shuffle · 13 Two rooms, four tables
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机整厅重排（7～10） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random restaurant layout (7–10) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -35,15 +35,17 @@ rooms.central	长桌居中	Long table in the center
 rooms.random-reorder	随机整厅重排	Random restaurant layout
 rooms.tables	四桌换位	Four-table shuffle
 rooms.cross	两间房，四张桌	Two rooms, four tables
+rooms.dispatch-layout	三门配货间	Three-door packing room
 rooms.swap-note	办公室和仓库互换位置，家具和任务点跟着房间走。	The office and storage room trade places, along with their furniture and tasks.
 rooms.dining-note	长桌横摆，双人桌斜着排。可以从前厅两侧绕行。	The long table turns across the room. Skirt the angled tables on either side.
 rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和仓库也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
 rooms.central-note	长桌横放在前厅中央，原位摆两张小桌。办公室和仓库互换位置。	The long table moves to the center. Two tables take its place. The office and storage swap.
-rooms.random-reorder-note	只抽前四种重排，机会相同。四桌换位的两张图需手选。	The first four layouts have equal odds. The draw excludes both four-table layouts.
+rooms.random-reorder-note	只抽前四种重排，机会相同。两张四桌图和三门配货间需手选。	The first four layouts have equal odds. Pick the four-table maps and packing room manually.
 rooms.tables-note	四组桌椅换位，桌烛和食物跟着走。长桌和后场不动。	Four tables move with their chairs, candles and food. The long table and back rooms stay put.
 rooms.cross-note	四桌换位，长桌不动。从厨房往西到储藏室，往南到办公室。	Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office.
-rooms.reorder-rules	2–16 人，真人单厨。照常抽任务，职业和任务数按房主设置。	2–16 players, one human chef. The host sets roles and task count as usual.
-rooms.reorder-settings	重排时不加桌间隔断，保留原来的开洞设置。	The dining divider is off for this layout. Your opening choice is saved.
+rooms.dispatch-layout-note	北门去办公室，东北门去厨房，东南门去储藏室。老鼠钻架底，厨师绕行。	Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around.
+rooms.reorder-rules	普通或节日主题，2–16 人，真人单厨。照常抽任务。	Regular or holiday theme, 2–16 players, one human chef. Tasks are drawn as usual.
+rooms.reorder-settings	职业、任务增强和任务数由房主另设。停用桌间隔断，保留开洞设置。	The host sets roles, task enhancements and task count. The divider is off. Its opening choice is saved.
 rooms.zone	{0} 区	Zone {0}
 rooms.bell	连续敲响服务铃	Ring the service bell repeatedly
 rooms.sink	让水槽溢水	Overflow the sink

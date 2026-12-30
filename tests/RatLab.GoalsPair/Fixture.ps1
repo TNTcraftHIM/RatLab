@@ -11,6 +11,7 @@ function Get-GoalsInputs {
         'RatLab.LocalTrio/TrioIsolation.cs','RatLab.LocalTrio/TrioPaths.ps1',
         'RatLab.GoalsPair/Fixture.ps1','RatLab.GoalsPair/Check-PairEvidence.ps1',
         'RatLab.GoalsPair/Check-NativeEvidence.ps1','RatLab.GoalsPair/Check-CandleEvidence.ps1',
+        'RatLab.GoalsPair/Check-RelightEvidence.ps1',
         'RatLab.GoalsPair/Check-PourEvidence.ps1','RatLab.GoalsPair/Check-SinkEvidence.ps1','RatLab.GoalsPair/run.ps1'
     )
     $files += @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | ForEach-Object { "RatLab.GoalsPair/$($_.Name)" })
@@ -25,6 +26,8 @@ function Get-GoalsSettings([string]$Role) {
     $values['Match/RandomPhone'] = 'false'
     # This exercise needs both original expanded tasks in its two-round draw.
     $values['Match/GoalHeist'] = 'false'
+    # Relight uses its own lobby selection and leaves the expanded pair reusable.
+    $values['Match/GoalRelight'] = 'false'
     # Leave all eight retired switches on in the host's old preset. Nothing in
     # the running probe binds, deletes or rewrites these fixture entries.
     foreach ($key in 'Tasks','ExpandedGoals','Puzzles','ShuffleCables','BottleWeight','SafeSum',

@@ -19,7 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 379;
+    private const int FrameBytes = 401;
     private const int TaskFrameBytes = 33;
 
     private static RatController Runner => Game.RatControllers[0];
@@ -97,6 +97,7 @@ internal static partial class Scenarios
                 CheckScoutSignals();
                 CheckDuel();
                 CheckExile();
+                CheckCargo();
             }
             else
                 CheckVanilla();
@@ -164,7 +165,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 104, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => 112, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -185,7 +186,7 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 104 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 112 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -193,7 +194,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 106 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 107 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -212,7 +213,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Cloak)).ToInt32() == 132 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TaskProgress)).ToInt32() == 133 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 137 &&
-                Marshal.SizeOf<Tuning>() == 63 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
+                Marshal.SizeOf<Tuning>() == 68 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyBoostSeconds)).ToInt32() == 1 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyTenths)).ToInt32() == 3 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.FighterTugs)).ToInt32() == 6 &&
@@ -228,23 +229,31 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.CloakCd)).ToInt32() == 38 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.PatrolChaseTenths)).ToInt32() == 61 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.GunRecallCd)).ToInt32() == 62 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 208 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 209 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 217 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 225 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.MoleOwnerPlusOne)).ToInt32() == 233 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 241 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 249 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 250 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 254 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 255 && Marshal.SizeOf<DuelState>() == 66 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 321 && Marshal.SizeOf<ExileState>() == 45 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32() == 366 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CageMultiplier)).ToInt32() == 374 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.PackSeconds)).ToInt32() == 63 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.PackCooldown)).ToInt32() == 64 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.CurtainWindow)).ToInt32() == 65 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.CurtainSeconds)).ToInt32() == 66 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.CurtainCooldown)).ToInt32() == 67 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 213 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 214 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 222 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 230 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.MoleOwnerPlusOne)).ToInt32() == 238 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 246 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 254 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 255 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 259 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 260 && Marshal.SizeOf<DuelState>() == 66 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 326 && Marshal.SizeOf<ExileState>() == 45 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32() == 371 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CageMultiplier)).ToInt32() == 379 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PackUntil)).ToInt32() == 380 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CurtainUntil)).ToInt32() == 388 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CurtainDoor)).ToInt32() == 396 &&
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
-                "the 379-byte role frame retains the cage multiplier after the recall deadline");
+                "the 401-byte role frame ends with both skill deadlines and the curtain state");
             Require(sizeof(uint) + Marshal.SizeOf<TaskFrame>() == TaskFrameBytes &&
                 Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Phase)).ToInt32() == 0 &&
                 Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Actor)).ToInt32() == 4 &&
@@ -272,6 +281,10 @@ internal static partial class Scenarios
             Require(packed == (9 | 25 << 8 | 90 << 16 | 117 << 24) &&
                 TaskProgress.Pour(packed) == 117 && TaskProgress.Valid(packed) && !TaskProgress.Valid(118 << 24),
                 "the high progress byte accepts a completed pour without changing ovens, toilets or doors");
+            int relit = TaskProgress.Pack(9, 25, 90, MeteredPour.Complete, 4);
+            Require(relit == (packed | 4 << 4) && TaskProgress.Valid(relit) && TaskProgress.Ovens(relit) == 9 &&
+                TaskProgress.Relight(relit) == 4 && !TaskProgress.Valid(packed | 5 << 4),
+                "the relight count shares the first byte without changing any existing progress field");
             Require(sizeof(uint) + Marshal.SizeOf<MoleView>() == 32 &&
                 Marshal.OffsetOf<MoleView>(nameof(MoleView.Actor)).ToInt32() == 0 &&
                 Marshal.OffsetOf<MoleView>(nameof(MoleView.Yaw)).ToInt32() == 8 &&
@@ -288,14 +301,14 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Cue)).ToInt32() == 40,
                 "the listening window adds one cue and preserves all previous codes");
             Require((int)Job.Puppeteer == 10 && (int)Job.Mole == 11 && (int)Job.Wildcard == 12 &&
-                (int)Job.Wisp == 13 && Enum.GetValues(typeof(Job)).Length == 14 && JobDraw.Roles.Count() == 10 &&
+                (int)Job.Wisp == 13 && (int)Job.Packer == 14 && Enum.GetValues(typeof(Job)).Length == 15 && JobDraw.Roles.Count() == 11 &&
                 (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
                 (int)ChefStyle.Shepherd == 3 && (int)ChefStyle.Hunter == 4 && (int)ChefStyle.None == 5 &&
-                (int)ChefStyle.Gunslinger == 6 && (int)ChefStyle.Exile == 7 &&
-                Enum.GetValues(typeof(ChefStyle)).Length == 8 && JobDraw.Styles.SequenceEqual(new[]
+                (int)ChefStyle.Gunslinger == 6 && (int)ChefStyle.Exile == 7 && (int)ChefStyle.Doorman == 8 &&
+                Enum.GetValues(typeof(ChefStyle)).Length == 9 && JobDraw.Styles.SequenceEqual(new[]
                 {
                     ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter,
-                    ChefStyle.Gunslinger, ChefStyle.Exile
+                    ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Doorman
                 }) &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Rat == 1 && (int)EffectKind.Scarecrow == 2 &&
@@ -725,12 +738,13 @@ internal static partial class Scenarios
                 !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits all nested pages");
             OpenFeature("职业对抗");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 7 && UiProbe.Steps.Count == 0 &&
+            Require(UiProbe.Toggles.Count == 8 && !UiProbe.Toggles["门童"] && UiProbe.Steps.Count == 0 &&
                 UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
                 UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
                 Draw("枪手") && !UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && Draw("放逐者") &&
-                !UiProbe.Toggles["放逐者"] && Draw("恢复本页默认") && UiProbe.Toggles.Values.All(enabled => enabled),
-                "Gunslinger and Exiler are independent switches and both reset to on");
+                !UiProbe.Toggles["放逐者"] && Draw("门童") && StyleOption(ChefStyle.Doorman).Value &&
+                Draw("恢复本页默认") && UiProbe.Toggles.All(pair => pair.Value == (pair.Key != "门童")),
+                "resetting chef styles restores the original seven and disables Doorman");
             CheckSentryOptions();
             Require(Draw("牧羊人") && !UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
                 Draw("追猎者") && !UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["牧羊人"] && Draw("恢复本页默认") &&
@@ -745,8 +759,9 @@ internal static partial class Scenarios
                 "the utility page keeps the original switches and the host can enable cage movement");
             BackToPage("职业对抗");
             OpenPage("老鼠职业");
-            Require(UiProbe.Toggles.Count == 10 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["格斗家"] &&
-                UiProbe.Toggles["幽影鼠"] && UiProbe.Steps.Count == 0, "ten job switches with Wisp enabled by default");
+            Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["格斗家"] &&
+                UiProbe.Toggles["幽影鼠"] && !UiProbe.Toggles["打包鼠"] && UiProbe.Toggles.Values.Count(on => on) == 10 &&
+                UiProbe.Steps.Count == 0, "eleven rat switches with only the original ten enabled by default");
             OpenFeature("萨满");
             Game.GameModeVar.Value = GameMode.Coop;
             Require(!Draw("落雷冷却（秒）+") && !Draw("萨满") && !UiProbe.Buttons.Contains("职业与任务") &&
@@ -883,8 +898,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v42" && !Bus.Registered(TestProtocol.PreviousChannel),
-            "the host opens a v42 session without a v39 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v44" && TestProtocol.PreviousChannel == "ratlab.advanced.v42" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v44 session without a v42 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -1592,7 +1607,7 @@ internal static partial class Scenarios
         Draw();
         var roles = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
         Require(roles.Any(job => job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
-            roles.Any(job => job is Job.Scout or Job.Glider) &&
+            roles.Any(job => job is Job.Scout or Job.Glider or Job.Wisp) &&
             roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician) && roles.Contains(Job.None),
             "three skilled rats cover the three groups alongside an ordinary rat");
         Require(UiProbe.Hud == "match/Chef/None/500" && UiProbe.Style != (int)ChefStyle.None,

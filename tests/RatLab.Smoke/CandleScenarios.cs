@@ -1,10 +1,13 @@
 using System;
 using System.Linq;
+using RatLab.Advanced;
 using UnityEngine;
 
 internal static partial class Scenarios
 {
     private const GameGoal Candles = (GameGoal)1004;
+
+    private static PickUpInteractable StockLighter() => new() { NetworkObjectId = 4120, ItemId = "lighter" };
 
     private static CandleInteractable StockCandle(int id, bool small)
     {
@@ -16,6 +19,157 @@ internal static partial class Scenarios
             parent = small ? null : new Transform { name = "BigTable" }
         };
         return c;
+    }
+
+    private static void CheckRelight()
+    {
+        var locked = MatchOption("GoalLock");
+        var roles = MatchOption("Enabled");
+        var duration = HostTimer("GoalLockSeconds");
+        var preset = (locked.Value, duration.Value, roles.Value, SokLoc.instance.CurrentLanguage);
+        var host = Runner.CharacterController.transform;
+        var guest = Fighter.CharacterController.transform;
+        var positions = (host.position, guest.position);
+        var lighter = StockLighter();
+        var a = StockCandle(4102, false);
+        var b = StockCandle(4103, false);
+        var other = StockCandle(4100, true);
+        int Step() => TaskProgress.Relight(Last(Chef).TaskProgress);
+        string Brief() => PlanElement.GetGoalText(Relight, true, false);
+        try
+        {
+            host.position = guest.position = Vector3.zero;
+            SokLoc.instance.CurrentLanguage = "English";
+            S.Terms["interact_extinguish"] = "Blow out";
+            S.Terms["interact_light"] = "Light";
+            TaskScene.Candles = new[] { other, a, b, StockCandle(4101, true) };
+            GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
+            locked.Value = roles.Value = false;
+            BeginServiceRound(stock);
+            bool Offered()
+            {
+                Game.SetGoals(stock);
+                TaskScene.DrawLive(128 | Priority);
+                return Game.ChosenGoalsContains(Relight);
+            }
+            Require(!Offered(), "no relighting draw without a lighter");
+            TaskScene.Pickups = new[] { lighter };
+            b.Hit.enabled = false;
+            Require(!Offered(), "both long-table candle colliders must be available");
+            b.Hit.enabled = true;
+            stock[3] = GameGoal.ExtinguishCandles;
+            Require(!Offered(), "the original candle goal in the spare slot blocks relighting");
+            stock[3] = GameGoal.PrankCall;
+            Game.SetGoals(stock);
+            Game.GoalCountVar.Value = Game.RestaurantRatingVar.Value = stock.Length;
+            TaskScene.DrawLive(128 | Priority);
+            Require(!Game.ChosenGoalsContains(Relight), "priority cannot add a lighter-dependent card without a spare goal");
+            BeginExperimentalRound(CandlePool | 128 | Priority, stock);
+            Require(Game.ChosenGoalsContains(Candles) && !Game.ChosenGoalsContains(Relight),
+                "the old two-table experiment keeps its own candle pair");
+
+            locked.Value = true;
+            duration.Value = 2;
+            BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Relight, GameGoal.PrankCall);
+            int alerts = Game.NamedAlerts.Count;
+            a.Send(Runner);
+            Require(!a.CanBeInteractedBy(Runner) && a.IsOnVar.Value && TaskScene.Nearest(Relight, Vector3.zero) == null,
+                "a hidden relight card cannot leak an action, a flame or a scout point");
+            Game.SettleGoals(GameGoal.RingBell);
+            CheckGoalHints((a, 2));
+            a.StartInteract(Runner);
+            a.Send(Runner);
+            Require(a.Starts == 0 && a.IsOnVar.Value && Game.NamedAlerts.Count == alerts,
+                "the goal lock blocks both interaction and a delayed candle request");
+            Tick(Time.time + 2.125f);
+            lighter.StartInteract(Runner);
+            a.Send(Runner);
+            lighter.Drop(Runner);
+            a.Send(Fighter, Runner.OwnerClientId);
+            a.Send(Runner, length: 9);
+            other.Send(Runner);
+            Require(a.IsOnVar.Value && other.IsOnVar.Value && a.GetText(Runner) == "Blow out" &&
+                TaskScene.Nearest(Relight, Vector3.zero) == a && Brief().Contains("0/2"),
+                "only a valid empty-handed action on the long table can blow out a candle");
+            a.Send(Runner);
+            a.Send(Runner);
+            SettleService();
+            Require(Step() == 1 && a.Effects == 1 && b.IsOnVar.Value && Game.NamedAlerts.Count == alerts &&
+                TaskScene.Nearest(Relight, Vector3.zero) == b && Brief().Contains("1/2"),
+                "a repeated first blow leaves the second candle lit and sends no alert");
+            b.Send(Fighter);
+            SettleService();
+            Require(Step() == 2 && !a.IsOnVar.Value && !b.IsOnVar.Value && !a.CanBeInteractedBy(Runner) &&
+                Game.NamedAlerts.Count == alerts + 1 && Game.NamedAlerts.Last().Id == "ratlab.candle.relight" &&
+                Game.NamedAlerts.Last().Point == b.transform.position && Brief().Contains("lighter 0/2"),
+                "the second blow announces its location once and switches to the lighter action");
+            a.Send(Runner);
+            var sign = CarryForMove(Runner, 4121, sign: true);
+            a.Send(Runner);
+            sign.Drop(Runner);
+            lighter.StartInteract(Runner);
+            lighter.OwnerClientId = Fighter.OwnerClientId;
+            a.Send(Runner);
+            lighter.OwnerClientId = Runner.OwnerClientId;
+            Require(!a.IsOnVar.Value && a.CanBeInteractedBy(Runner) && a.GetText(Runner) == "Light",
+                "empty hands, a sign and a stale lighter owner cannot relight a candle");
+            a.Send(Runner);
+            a.Send(Runner);
+            SettleService();
+            Require(Step() == 3 && a.IsOnVar.Value && !b.IsOnVar.Value && lighter.HeldBy == Runner &&
+                TaskScene.Nearest(Relight, a.transform.position) == b && Brief().Contains("lighter 1/2"),
+                "the first relight keeps the lighter and points at the other dark candle");
+            lighter.Drop(Runner);
+            lighter.StartInteract(Fighter);
+            b.Send(Fighter);
+            SettleService();
+            b.Send(Fighter);
+            SettleService();
+            Require(Step() == 4 && b.IsOnVar.Value && Game.GoalCompleted(Relight) && Game.RestaurantRatingVar.Value == 1 &&
+                Game.GoalCredits.Single() == (Relight, Fighter.OwnerClientId) && Game.NamedAlerts.Count == alerts + 1 &&
+                a.RawCredits == 0 && b.RawCredits == 0 && a.Effects == 1 && b.Effects == 1 &&
+                TaskScene.Nearest(Relight, Vector3.zero) == null && Brief().Contains("2/2"),
+                "the final lighter holder earns one star without repeating a blow, native credit or alarm");
+
+            lighter.Drop(Fighter);
+            roles.Value = true;
+            locked.Value = false;
+            BeginServiceRound(Relight, GameGoal.RingBell, GameGoal.PrankCall);
+            Require(Step() == 0 && Brief().Contains("0/2"), "a role round starts with a fresh pair");
+            a.Send(Runner);
+            SettleService();
+            byte[] first = Snapshot(Fighter);
+            b.Send(Runner);
+            SettleService();
+            byte[] dark = Snapshot(Fighter);
+            lighter.StartInteract(Fighter);
+            b.Send(Fighter);
+            SettleService();
+            byte[] third = Snapshot(Fighter);
+            AsGuest(Fighter, messages =>
+            {
+                Require(Brief().Contains("Blow out") && TaskScene.Nearest(Relight, Vector3.zero) == b,
+                    "a late guest sees the next blow on the one lit candle");
+                messages.Inject(0, dark);
+                Require(TaskScene.Nearest(Relight, Vector3.zero) == null && !a.CanBeInteractedBy(Fighter),
+                    "an early progress packet with mismatched flame states hides the target");
+                messages.Inject(0, third);
+                Require(Brief().Contains("lighter 1/2") && TaskScene.Nearest(Relight, Vector3.zero) == a &&
+                    a.CanBeInteractedBy(Fighter) && a.GetText(Fighter) == "Light" && messages.Sent.Count == 0,
+                    "the same flame pattern switches direction when the guest receives the relight phase");
+            }, first);
+        }
+        finally
+        {
+            if (lighter.HeldBy)
+                lighter.Drop(lighter.HeldBy);
+            S.Terms.Remove("interact_extinguish");
+            S.Terms.Remove("interact_light");
+            (locked.Value, duration.Value, roles.Value, SokLoc.instance.CurrentLanguage) = preset;
+            (host.position, guest.position) = positions;
+            TaskScene.Pickups = Array.Empty<PickUpInteractable>();
+            TaskScene.Candles = Array.Empty<CandleInteractable>();
+        }
     }
 
     private static void CheckCandles()

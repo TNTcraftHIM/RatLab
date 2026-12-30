@@ -8,7 +8,7 @@ namespace RatLab.Tests.Transport;
 public partial class SessionTests
 {
     [Fact]
-    public void OnlyFourValuesOfTheFinalByteAreAcceptedOnEitherEndpoint()
+    public void OnlyFourCageMultipliersAreAcceptedOnEitherEndpoint()
     {
         uint epoch = StartHostRound();
         var rat = Match with { Actor = 0, Job = Job.None, Style = ChefStyle.None };
@@ -24,9 +24,10 @@ public partial class SessionTests
         for (int i = 0; i < valid.Length; i++)
         {
             byte[] packet = Bus.Sent[i].Bytes;
-            Assert.Equal(379, packet.Length);
-            Assert.Equal(Bus.Sent[0].Bytes[..378], packet[..378]);
-            Assert.Equal(valid[i].CageMultiplier, packet[378]);
+            Assert.Equal(FrameBytes, packet.Length);
+            Assert.Equal(Bus.Sent[0].Bytes[..383], packet[..383]);
+            Assert.Equal(valid[i].CageMultiplier, packet[383]);
+            Assert.Equal(new byte[17], packet[384..]);
         }
 
         LocalView.Received.Clear();
@@ -38,7 +39,7 @@ public partial class SessionTests
             {
                 if (value is 2 or 4 or 6)
                     continue;
-                packet[378] = (byte)value;
+                packet[383] = (byte)value;
                 Bus.Inject(0, packet);
             }
         }

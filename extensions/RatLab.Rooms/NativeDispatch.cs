@@ -1,4 +1,3 @@
-#if RATLAB_PRACTICE
 using System;
 using System.Linq;
 using UnityEngine;
@@ -8,11 +7,21 @@ namespace RatLab.Rooms;
 /// <summary>三门配货间。搬动旧货架、原刷物点和两扇门前的箱子，保留厨师绕架与鼠穿架两种走法。</summary>
 internal static class NativeDispatch
 {
-    internal const int Layout = 11;
+    internal const int Layout = ShortcutRoute.DispatchLayout;
     internal const string RootName = "RatLab · Dispatch";
     internal static readonly Vector3 Kitchen = new(-6, 0, -10);
+    // 北货架下层的西沿。地图只提供坐标，是否搬动原铃由任务摆位决定。
+    internal static readonly Vector3 BellPoint = new(-9.24f, .384f, -11.845f);
     internal static readonly Bounds Area = new(new Vector3(-9, 2.4f, -12), new Vector3(6, 5.2f, 10));
     internal static string Name => AnnexNames.Words["rooms.dispatch"];
+
+    // 电话、戒指也能抽到办公室。只有服务铃改放到北货架上。
+    internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
+    {
+        bool onShelf = NativeReorder.WithDispatch && goal == GameGoal.RingBell && room == Location.BackOffice;
+        point = onShelf ? BellPoint : default;
+        return onShelf ? Name : null;
+    }
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -81,4 +90,3 @@ internal static class NativeDispatch
         plan.Label(new Vector3(-9, 0, -9.20f), () => Name, 4.4f, 2f);
     }
 }
-#endif

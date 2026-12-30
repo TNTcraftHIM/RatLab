@@ -20,9 +20,10 @@ public sealed partial class TrioProbe
 
     // 下一局只换地图。Mix 仅在换开关组合的局次重新设一次，避免把错误清空的配置写回。
     private static bool SetPreset => _round == 1 || Mix && _round is 2 or 5;
-    private static bool PresetRoles => AdvancedConflict || MissingChallenge || NativeBellCase ||
+    // 配货间依次核对全关、只开任务、只开职业、全开，最后回原图全关。
+    private static bool PresetRoles => DispatchCase ? _round is 3 or 4 : AdvancedConflict || MissingChallenge || NativeBellCase ||
         (Mix ? _round == 1 : Combo && _round < ComboRounds);
-    private static bool PresetTasks => ReorderTasks ? _round < ComboRounds : !NativeBellCase && (AdvancedConflict || MissingChallenge ||
+    private static bool PresetTasks => DispatchCase ? _round is 2 or 4 : ReorderTasks ? _round < ComboRounds : !NativeBellCase && (AdvancedConflict || MissingChallenge ||
         (Mix ? _round is 2 or 3 or 4 : Combo && _round < ComboRounds));
 
     private static bool LocalControl()

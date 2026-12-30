@@ -39,7 +39,6 @@ internal static class AnnexSigns
             var labels = group.AddComponent<Captions>();
             var west = Door(NativeDoorways.Office);
             var south = Door(NativeDoorways.Store);
-#if RATLAB_PRACTICE
             if (NativeReorder.WithDispatch)
             {
                 // 三间原房保持原名。每扇门在配货间一侧标明出去后到达的房间。
@@ -53,7 +52,6 @@ internal static class AnnexSigns
                 Mount(kitchen, Vector3.left, static () => Location.Kitchen.TranslateEnum());
             }
             else
-#endif
             {
                 bool office = room is 2 or 5;
                 string Added() => AnnexNames.Added(room);

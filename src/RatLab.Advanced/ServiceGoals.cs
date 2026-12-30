@@ -106,6 +106,9 @@ internal sealed class ServiceGoals : System.IDisposable
             case ServiceTask.Candles:
                 finishedBy = Current(TableCandles.Last);
                 return TableCandles.Done;
+            case ServiceTask.Relight:
+                finishedBy = Current(Relight.Last);
+                return Relight.Done;
             case ServiceTask.Pour:
                 return ServicePour.Tick(out finishedBy);
             case ServiceTask.Sinks:

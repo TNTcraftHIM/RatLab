@@ -7,12 +7,14 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TrioScenario Condition="'$(TrioScenario)' == ''">Local</TrioScenario>
     <DefineConstants Condition="'$(TrioScenario)' == 'Rush' and '$(GuestChef)' == 'true'">$(DefineConstants);TRIO_GUEST_CHEF</DefineConstants>
+    <DefineConstants Condition="'$(TrioScenario)' == 'Cargo'">$(DefineConstants);TRIO_CARGO</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="TrioProbe.cs;TrioIsolation.cs;Diagnostics.cs" />
     <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="../RatLab.LocalPair/SightPacket.cs" Link="Shared/SightPacket.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
+    <Compile Include="Cargo.cs;CargoPack.cs;CargoCurtain.cs" Condition="'$(TrioScenario)' == 'Cargo'" />
     <Compile Include="../RatLab.$(TrioScenario)Trio/*.cs" Link="Scenario/%(Filename)%(Extension)"
              Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Rooms'" />
     <Compile Include="../RatLab.LocalPair/Isolation.cs" Link="Shared/Isolation.cs" />

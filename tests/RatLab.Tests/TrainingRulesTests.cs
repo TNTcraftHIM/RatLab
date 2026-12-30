@@ -74,7 +74,8 @@ public class TrainingRulesTests
     [Fact]
     public void FieldExercisesStartWithAllRatsOutsideTheCage()
     {
-        foreach (var course in new[] { Course.Struggle, Course.Traps, Course.Computer, Course.Toilets, Course.Branch, Course.Tubes, Course.Annex })
+        foreach (var course in new[] { Course.Struggle, Course.Traps, Course.Computer, Course.Toilets,
+                     Course.Branch, Course.Tubes, Course.Annex, Course.Packer })
         {
             Assert.Equal(course == Course.Traps, TrainingRules.ChefCourse(course));
             Assert.False(TrainingRules.KitchenCourse(course));
@@ -99,14 +100,14 @@ public class TrainingRulesTests
     }
 
     [Fact]
-    public void CloakObserverStartsAsAFreeRatAndTheChefCanCycleThroughAllStyles()
+    public void CloakObserverStartsAsAFreeRatAndTheChefCyclesThroughSixFieldStyles()
     {
         Assert.False(TrainingRules.ChefCourse(Course.Cloak));
         Assert.False(TrainingRules.InCage(Course.Cloak, 0));
         Assert.True(TrainingRules.ChefCourse(Course.Listening));
         var style = ChefStyle.Listen;
         foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd,
-                     ChefStyle.Hunter, ChefStyle.Listen })
+                     ChefStyle.Hunter, ChefStyle.Doorman, ChefStyle.Listen })
         {
             style = TrainingRules.NextStyle(style);
             Assert.Equal(next, style);

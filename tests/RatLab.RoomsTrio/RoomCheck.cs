@@ -72,8 +72,19 @@ public sealed partial class TrioProbe
         Require("six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
             Convert.ToInt32(Rooms("RoomSync", "Size")) == 6);
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        // Guests have their own cloak preset. Check the declared defaults on all three peers and the fresh host values.
+        bool Standard(string section, string key) => advanced.TryGetEntry<bool>(section, key, out var entry) &&
+            (bool)entry.DefaultValue && (!Host || entry.Value);
+        string[] rats = { "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician" };
+        string[] chefs = { "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile" };
+        Require("ten rat roles enabled by default", rats.All(key => Standard("Rats", key)));
+        Require("seven chef styles enabled by default", chefs.All(key => Standard("Chef", key)));
         Require("Wisp enabled by default", advanced.TryGetEntry<bool>("Rats", "Wisp", out var wisp) &&
             (bool)wisp.DefaultValue && wisp.Value);
+        Require("Packer disabled by default", advanced.TryGetEntry<bool>("Rats", "Packer", out var packer) &&
+            !(bool)packer.DefaultValue && !packer.Value);
+        Require("Doorman disabled by default", advanced.TryGetEntry<bool>("Chef", "Doorman", out var doorman) &&
+            !(bool)doorman.DefaultValue && !doorman.Value);
         Log($"roomChannel={channel} bytes=6");
     }
 

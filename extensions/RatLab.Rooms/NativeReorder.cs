@@ -23,17 +23,17 @@ internal static class NativeReorder
     internal static bool LongTableMoved => Layout is 2 or 3 or 4 or 5;
     private static bool DiningMoved => LongTableMoved || WithFourTables;
     internal static bool WithPantry => Layout is 5 or 10;
+    internal static bool WithDispatch => Layout == NativeDispatch.Layout;
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
-    // 布局 5～7、10、11 仅在隔离练习提供。10 合用北廊和传菜间，11 在后场新开三扇常开门。
+    // 布局 5～7、10 仅在隔离练习提供。联机可单选三门配货间，沿用原版任务抽签。
 #if RATLAB_PRACTICE
     internal static bool WithNorth => Layout is 6 or 10;
     internal static bool WithSouth => Layout == 7;
-    internal static bool WithDispatch => Layout == NativeDispatch.Layout;
     internal static bool Supports(int layout) => layout is >= 1 and <= NativeDispatch.Layout;
 #else
-    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 8 or 9;
+    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout;
 #endif
 
     internal static void Begin(int layout = 1)
@@ -62,9 +62,9 @@ internal static class NativeReorder
                 NativeNorth.Select(_current);
             if (WithSouth)
                 NativeSouth.Select(_current);
+#endif
             if (WithDispatch)
                 NativeDispatch.Select(_current);
-#endif
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -92,9 +92,9 @@ internal static class NativeReorder
 #if RATLAB_PRACTICE
         if (WithNorth)
             NativeNorth.Build(_current);
+#endif
         if (WithDispatch)
             NativeAnnex.BuildDispatch();
-#endif
         Physics.SyncTransforms();
         if (WithPantry)
             NativeAnnex.BuildPassage(ShortcutRoute.Pantry, Draw);
@@ -123,12 +123,12 @@ internal static class NativeReorder
             NativeSouth.Draw(plan);
             return;
         }
+#endif
         if (WithDispatch)
         {
             NativeDispatch.Draw(plan);
             return;
         }
-#endif
 
         if (BackRoomsSwapped)
         {
@@ -195,11 +195,7 @@ internal static class NativeReorder
             {
                 try
                 {
-#if RATLAB_PRACTICE
-                    if (WithDispatch)
-                        NativeAnnex.Clear();
-#endif
-                    if (WithPantry)
+                    if (WithPantry || WithDispatch)
                         NativeAnnex.Clear();
                 }
                 finally

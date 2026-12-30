@@ -89,12 +89,14 @@ internal static partial class Scenarios
         priority.Value = true;
         MatchOption("GoalToilets").Value = false;
         MatchOption("GoalHeist").Value = false;
+        MatchOption("GoalRelight").Value = false;
         UnityEngine.Random.PickLast = true;
         BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
         UnityEngine.Random.PickLast = false;
         priority.Value = false;
         MatchOption("GoalToilets").Value = true;
         MatchOption("GoalHeist").Value = true;
+        MatchOption("GoalRelight").Value = true;
         Require(Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, GameGoal.OpenSafe }),
             "a tasks-only host prioritizes the only enabled card and keeps the native safe");
         foreach (var actor in Game.AllPlayerControllers)
@@ -103,6 +105,7 @@ internal static partial class Scenarios
             Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.None &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
                 state.WispActorPlusOne == 0 && state.Duel.Empty && state.GunRecallUntil == 0 && state.CageMultiplier == 0 &&
+                state.PackUntil == 0 && state.CurtainUntil == 0 && state.CurtainDoor == 0 &&
                 state.Tuning.Equals(Tuning.Defaults) && state.Layout != 0 && state.Layout == Last(Chef).Layout,
                 "every body, including the chef, receives the same tasks-only layout with no role or trap powers");
         }
@@ -150,7 +153,7 @@ internal static partial class Scenarios
                 snapshot.Length == TaskFrameBytes && Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
                 "the guest restores the host's task state and neutral role defaults from 33 bytes");
             var legacy = (byte[])UiProbe.LocalFrame.Clone();
-            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 225);
+            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 230);
             messages.Inject(0, legacy);
             messages.Inject(0, roleFrame);
             Draw();
@@ -188,12 +191,12 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InGame;
         var stale = (byte[])snapshot.Clone();
         stale[TaskFeaturesByte] = (byte)RetiredFeatures;
-        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete);
+        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete, 3);
         BitConverter.GetBytes(packed).CopyTo(stale, 20);
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff),
-                "a stale opening frame preserves only oven and toilet progress without changing wire colors");
+                "a stale opening frame preserves live oven, relight and toilet progress without changing wire colors");
             messages.Inject(0, stale);
             CheckNativeSafe();
             CheckBottle(false);
@@ -319,9 +322,12 @@ internal static partial class Scenarios
                     config.Saved[("Match", "Tasks")] = saved.Value;
                     config.Saved[("Match", "RandomPhone")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
+                    config.Saved[("Match", "GoalRelight")] = saved.Value;
                     config.Saved[("Rats", "Wisp")] = saved.Value;
+                    config.Saved[("Rats", "Packer")] = saved.Value;
                     config.Saved[("Chef", "Gunslinger")] = saved.Value;
                     config.Saved[("Chef", "Exile")] = saved.Value;
+                    config.Saved[("Chef", "Doorman")] = saved.Value;
                 }
                 config.BindOptions(file => Activator.CreateInstance(type, file));
                 Require(RetiredTasks.All(key => !config.Items.ContainsKey(("Match", key)) &&
@@ -339,8 +345,12 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? true) &&
                     !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
-                    "upgrades add heist by default, honor an explicit choice and leave priority and bait alerts disabled");
+                    "upgrades default heist and relighting to on, preserve explicit choices and leave priority and bait alerts disabled");
+                Require(((ConfigEntry<bool>)config.Items[("Rats", "Packer")]).Value == (saved ?? false) &&
+                    ((ConfigEntry<bool>)config.Items[("Chef", "Doorman")]).Value == (saved ?? false),
+                    "missing Packer and Doorman options stay off while explicit choices survive upgrades");
                 Require(((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),

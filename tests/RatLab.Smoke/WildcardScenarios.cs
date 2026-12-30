@@ -14,7 +14,7 @@ internal static partial class Scenarios
         EnterLobby(600);
         // All five unique seats are occupied. Scout is the only repeatable job still enabled.
         JobSwitch(Job.Wildcard).Value = true;
-        JobSwitch(Job.Wisp).Value = false;
+        JobSwitch(Job.Wisp).Value = JobSwitch(Job.Packer).Value = false;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
         StartRound(600);
         var rats = Game.RatControllers;

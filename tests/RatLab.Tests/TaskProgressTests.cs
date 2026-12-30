@@ -20,6 +20,7 @@ public sealed class TaskProgressTests
                     Assert.Equal(ovens | toilets << 8 | doors << 16, packed);
                     Assert.True(TaskProgress.Valid(packed));
                     Assert.Equal(ovens, TaskProgress.Ovens(packed));
+                    Assert.Equal(0, TaskProgress.Relight(packed));
                     Assert.Equal(toilets, TaskProgress.Toilets(packed));
                     Assert.Equal(doors, TaskProgress.Doors(packed));
                     Assert.Equal(0, TaskProgress.Pour(packed));
@@ -59,11 +60,36 @@ public sealed class TaskProgressTests
     }
 
     [Fact]
+    public void OvenAndRelightShareOnlyTheFirstByte()
+    {
+        for (int code = 0; code <= byte.MaxValue; code++)
+        {
+            int ovens = code & 15;
+            int relight = code >> 4;
+            int packed = code | 25 << 8 | 90 << 16 | 117 << 24;
+            Assert.Equal(ovens, TaskProgress.Ovens(packed));
+            Assert.Equal(relight, TaskProgress.Relight(packed));
+            bool valid = (ovens <= 4 || ovens == 9) && relight <= 4;
+            Assert.Equal(valid, TaskProgress.Valid(packed));
+            if (valid)
+            {
+                Assert.Equal(packed, TaskProgress.Pack(ovens, 25, 90, 117, relight));
+                Assert.Equal(25, TaskProgress.Toilets(packed));
+                Assert.Equal(90, TaskProgress.Doors(packed));
+                Assert.Equal(117, TaskProgress.Pour(packed));
+            }
+            if (code > 4)
+                Assert.Throws<ArgumentOutOfRangeException>("relight", () => TaskProgress.Pack(9, 25, 90, 117, code));
+            if (code > 4 && code != 9)
+                Assert.Throws<ArgumentOutOfRangeException>("ovens", () => TaskProgress.Pack(code, 25, 90, 117, 4));
+        }
+    }
+
+    [Fact]
     public void EachByteRejectsItsReservedCodesEvenWithOtherTasksActive()
     {
         for (int n = 0; n <= byte.MaxValue; n++)
         {
-            Assert.Equal(n <= 4 || n == 9, TaskProgress.Valid(n | 25 << 8 | 90 << 16));
             Assert.Equal(n <= 25, TaskProgress.Valid(9 | n << 8 | 90 << 16));
             Assert.Equal(n <= 3 || n is >= 8 and <= 90, TaskProgress.Valid(9 | 25 << 8 | n << 16));
             int combined = 9 | 25 << 8 | 90 << 16 | n << 24;
@@ -75,6 +101,7 @@ public sealed class TaskProgressTests
                 Assert.Equal(90, TaskProgress.Doors(combined));
                 Assert.Equal(25, TaskProgress.Toilets(combined));
                 Assert.Equal(9, TaskProgress.Ovens(combined));
+                Assert.Equal(0, TaskProgress.Relight(combined));
             }
             else
                 Assert.Throws<ArgumentOutOfRangeException>("pour", () => TaskProgress.Pack(9, 25, 90, n));
@@ -118,5 +145,6 @@ public sealed class TaskProgressTests
         Assert.Throws<ArgumentOutOfRangeException>("toilets", () => TaskProgress.Pack(0, n, 0));
         Assert.Throws<ArgumentOutOfRangeException>("doors", () => TaskProgress.Pack(0, 0, n));
         Assert.Throws<ArgumentOutOfRangeException>("pour", () => TaskProgress.Pack(0, 0, 0, n));
+        Assert.Throws<ArgumentOutOfRangeException>("relight", () => TaskProgress.Pack(0, 0, 0, relight: n));
     }
 }

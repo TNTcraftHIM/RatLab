@@ -4,13 +4,18 @@ using UnityEngine;
 namespace RatLab.API;
 
 /// <summary>当前端实际使用的餐厅布局。0 为原场景，1 换后场，2 排前厅，3 两处都换，4 换后场并将长桌居中。
-/// 8 只移动前厅四桌，9 同时对调后场，两者保留长桌。随机时返回实际布局，不返回菜单序号。</summary>
+/// 8 只移动前厅四桌，9 同时对调后场，两者保留长桌。11 为三门配货间（房主手选 Room = 14）。
+/// 随机时返回实际布局，不返回菜单序号。</summary>
 public interface IRestaurantLayout
 {
     int ReorderLayout { get; }
 
     /// <summary>当前布局有相似房间时，给出原房间的本机显示名。其他地点返回 null，继续用原版名称。</summary>
     string RoomName(Location location);
+
+    /// <summary>按本局房型和原任务的候选房间提供替代点与本地化房名。返回 null 时保留原点。
+    /// 仅查询，不移动机关。任务模块负责选择目标、实际摆放和复位。</summary>
+    string AlternateStation(GameGoal goal, Location room, out Vector3 point);
 
     /// <summary>本局已确认的扩建库房名，供房主抽签。无相应房型时返回 null。房名不代表微波炉已搬入。</summary>
     string AnnexOvenRoomName { get; }

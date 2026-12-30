@@ -28,7 +28,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
         "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry",
         "rooms.swap", "rooms.dining", "rooms.swap-dining", "rooms.central", "rooms.random-reorder",
-        "rooms.tables", "rooms.cross" };
+        "rooms.tables", "rooms.cross", "rooms.dispatch-layout" };
     private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
@@ -111,6 +111,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     bool IGoalOverride.Active => BranchRound.OwnsStations;
     int IRestaurantLayout.ReorderLayout => BranchRound.ReorderLayout;
     string IRestaurantLayout.RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
+    string IRestaurantLayout.AlternateStation(GameGoal goal, Location room, out Vector3 point) =>
+        NativeDispatch.AlternateStation(goal, room, out point);
     string IRestaurantLayout.AnnexOvenRoomName => BranchRound.Passage
         ? NativeAnnex.OvenRoomName(ShortcutRoute.Room(BranchRound.Shortcut)) : null;
     event Action IRestaurantLayout.AnnexReady

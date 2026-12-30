@@ -40,6 +40,7 @@ internal static partial class ChefSkills
         Hunt.Reset();
         Listening.Reset();
         Sentry.Reset();
+        DoorCurtain.Reset();
     }
 
     internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
@@ -143,6 +144,10 @@ internal static partial class ChefSkills
             return false;
         switch (style)
         {
+            case ChefStyle.Doorman:
+                if (!DoorCurtain.Start(chef, now))
+                    return false;
+                break;
             case ChefStyle.Hunter:
                 if (!Hunt.Begin(chef))
                     return false;
@@ -158,7 +163,7 @@ internal static partial class ChefSkills
                 return false;
         }
         Stealth.Break(chef);
-        _cooldown.Spend(now);
+        _cooldown.Spend(now, style);
         return true;
     }
 
@@ -170,6 +175,8 @@ internal static partial class ChefSkills
         changed |= Recall.Tick();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
+        if (DoorCurtain.Door != 0)
+            changed |= DoorCurtain.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Duel.Tick();
         changed |= Exile.Tick();
         return changed;
@@ -179,6 +186,8 @@ internal static partial class ChefSkills
     {
         frame.Duel = Duel.State;
         frame.Exile = Exile.State;
+        frame.CurtainDoor = DoorCurtain.Door;
+        frame.CurtainUntil = DoorCurtain.Until;
         if (player is ChefController)
         {
             frame.Style = Style(player.OwnerClientId);
@@ -188,7 +197,7 @@ internal static partial class ChefSkills
             if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.Duration +
+                frame.Cooldown = _cooldown.DurationFor(frame.Style) +
                     (frame.Style == ChefStyle.Listen && Listening.Repeated ? Listen.ExtraCooldown : 0);
             }
         }

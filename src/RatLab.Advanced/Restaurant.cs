@@ -60,7 +60,12 @@ internal static partial class Restaurant
         int previous = _layout;
         int current = Layout;
         if (layout == previous && layout == current)
+        {
+            // 等箱堆时对外仍是基础方案。若最新帧只要原炉，撤销尚未落地的搬动。
+            if (RestaurantMap.WaitingForOven)
+                RestaurantMap.Bind(waitForOven: false);
             return;
+        }
         var game = GameManager.instance;
         var net = game ? game.NetworkManager : null;
         bool playing = net && ReferenceEquals(net, NetworkManager.Singleton) && net.IsConnectedClient &&
@@ -69,8 +74,12 @@ internal static partial class Restaurant
         if (Seating.AnnexOven(layout) && Seating.SetOven(layout, false) == current)
         {
             // 房主建成扩建、客机补收确认时，只追加这一次位移，其他机关和已被拾取的物品保持原状。
+            if (!restaurant)
+                return;
             int first = Originals.Count;
-            if (!restaurant || !MoveAnnexOven())
+            bool moved = MoveAnnexOven();
+            RestaurantMap.Bind(waitForOven: !moved);
+            if (!moved)
                 return;
             UpdateVisibility(first);
         }
@@ -181,7 +190,11 @@ internal static partial class Restaurant
         if (altar)
             Move(altar.transform, Place(altarSite), Delta(1, altarSite));
         if (bell)
-            Move(bell.transform, Place(bellSite), Rotation(bellSite));
+        {
+            if (RestaurantMap.AlternateStation(GameGoal.RingBell, Room(bellSite), out var point) == null)
+                point = Place(bellSite);
+            Move(bell.transform, point, Rotation(bellSite));
+        }
         if (phone)
         {
             var turn = Rotation(phoneSite);

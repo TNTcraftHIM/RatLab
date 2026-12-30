@@ -24,6 +24,7 @@ wildcard.switch	自动	Auto
 meter.caged	笼内禁用	Caged
 meter.cooldown	冷却 {0} 秒	Cooldown {0}s
 meter.ready	就绪	Ready
+meter.active	生效中	Active
 meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
 meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
@@ -46,6 +47,19 @@ wisp.item	叼着的东西仍可见	Carried items stay visible.
 wisp.rescue	救援中，随进度显形	Rescuing reveals you gradually.
 wisp.reading	读条中，完全显形	Fully visible during this action.
 action.report	向厨师报点	Ping for chef
+action.pack	打包	Pack
+pack.cargo	先叼起食物、戒指或预订牌	Pick up food, the ring or the reserved sign.
+pack.eating	先停止进食，再打包	Stop eating to pack the food.
+pack.ready	全队打包 {0} 秒，厨师看不出你们叼的是哪件	The chef sees identical parcels for {0}s.
+pack.active	鼠叼的食物、戒指和预订牌在厨师眼里都是包裹 · {0:F1} 秒	Chef sees parcels for food, ring and sign · {0:F1}s
+action.curtain-east	东门挂帘	Hang east curtain
+action.curtain-north	北门挂帘	Hang north curtain
+curtain.aim	靠近并对准厨房东门或北门	Move closer and aim at the east or north kitchen door.
+curtain.ready	{0} 秒内首人通过后，门口空着才封门 {1} 秒	First crossing within {0}s seals a clear doorway for {1}s.
+curtain.east	厨房东门挂帘 {0:F1} 秒 · 首人通过后，门口空着才封 {1} 秒	East kitchen curtain · {0:F1}s · First crossing seals a clear door for {1}s
+curtain.north	厨房北门挂帘 {0:F1} 秒 · 首人通过后，门口空着才封 {1} 秒	North kitchen curtain · {0:F1}s · First crossing seals a clear door for {1}s
+curtain.east-closed	厨房东门封闭 · 还剩 {0:F1} 秒	East kitchen door blocked · {0:F1}s left
+curtain.north-closed	厨房北门封闭 · 还剩 {0:F1} 秒	North kitchen door blocked · {0:F1}s left
 action.decoy	放出分身	Send decoys
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
@@ -141,6 +155,14 @@ shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可空手传送一次	Teleport 
 action.shepherd-jump	传送到报点	Teleport to ping
 shepherd.ping	内鬼报点了！空手可传送	Mole ping! Free your hands to teleport.
 shepherd.jump	传送 {0:F1} 秒	Teleport {0:F1}s
+shepherd.jump-hands	先空手 · {0:F1} 秒	Hands full · {0:F1}s
+shepherd.jump-busy	操作中 · {0:F1} 秒	Busy · {0:F1}s
+shepherd.callout-ready	按 {1} 传送到最近的可用报点附近 · {0:F1} 秒	Press {1} to teleport near the closest safe ping · {0:F1}s
+shepherd.callout-hands	先放下，再按 {1} 传送 · {0:F1} 秒	Free your hands, then press {1} to teleport · {0:F1}s
+shepherd.callout-busy	结束当前操作后可传送 · {0:F1} 秒	Finish your action to teleport · {0:F1}s
+shepherd.callout-unbound	冲刺键未绑定，无法传送 · {0:F1} 秒	Bind Sprint to teleport · {0:F1}s
+shepherd.callout-blocked	暂无安全落点 · 剩 {0:F1} 秒	No safe landing · {0:F1}s left
+shepherd.nearest	最近的可用报点	Closest safe ping
 shepherd.target	按 {0} 传送到最近的可用报点附近	Press {0} to teleport near the closest safe ping.
 shepherd.jumped	已传送到报点附近	Teleported near the ping.
 shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again before time runs out.
@@ -167,6 +189,8 @@ cage.moved	鼠笼已移至{0}	Cage moved to {0}
 cage.marker	鼠笼  ·  {0}	Cage  ·  {0}
 cage.hunger	第 {0} 次入笼  ·  饥饿 ×{1}	Caged #{0}  ·  Hunger drain ×{1}
 cage.hunger-cap	已入笼至少 {0} 次  ·  饥饿 ×{1}	Caged {0}+ times  ·  Hunger drain ×{1}
+cage.hunger-notice	第 {0} 次入笼，笼内饥饿消耗 ×{1}	Caged #{0} · Hunger drain ×{1} in the cage
+cage.hunger-cap-notice	已入笼至少 {0} 次，笼内饥饿消耗 ×{1}	Caged {0}+ times · Hunger drain ×{1} in the cage
 cage.cooldown	搬笼冷却 {0} 秒	Cage move cooldown {0}s
 cage.hands	空手才能搬笼	Free your hands to move the cage.
 cage.occupied	笼里有鼠，只能搬空笼	There are rats inside. Only empty cages can move.

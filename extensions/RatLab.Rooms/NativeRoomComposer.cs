@@ -35,6 +35,7 @@ internal static class NativeRoomComposer
     internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
         Vector3 destinationDoor, int yaw, Vector3 otherDoor) =>
         Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor }, true, false);
+#endif
 
     // 借原储藏室的结构和照明，按六米宽重排两米墙片。室内货物是随刷物点搬来的原件。
     internal static void DispatchShell(Transform root)
@@ -74,7 +75,6 @@ internal static class NativeRoomComposer
                     Copy(child, target);
         }
     }
-#endif
 
     internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
         Vector3 destinationDoor, int yaw, Vector3 otherDoor, Vector3 link, bool mouseOnly) =>

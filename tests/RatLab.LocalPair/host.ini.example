@@ -26,6 +26,7 @@ Shaman = false
 Medium = false
 Magician = false
 Puppeteer = false
+Packer = false
 
 [Chef]
 Listen = false
@@ -35,11 +36,17 @@ Shepherd = false
 Hunter = false
 Gunslinger = false
 Exile = false
+Doorman = false
 Breath = true
 QuickCarry = true
 
 [Skills]
 GunRecallCd = 137
+PackSeconds = 9
+PackCooldown = 41
+CurtainWindow = 13
+CurtainSeconds = 4
+CurtainCooldown = 47
 GlideSpeed = 25
 GlideSprint = 45
 PuppetCost = 7

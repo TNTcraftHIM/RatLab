@@ -6,7 +6,7 @@ param(
     [Parameter(ParameterSetName='Prepare')][string]$LoaderArchive,
     [Parameter(Mandatory,ParameterSetName='Build')][switch]$BuildOnly,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
-    [ValidateSet('Local','Rush','Rooms',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Rooms','Cargo',IgnoreCase=$false)][string]$Scenario = 'Local',
     [switch]$Maps,
     [switch]$GuestChef
 )
@@ -91,7 +91,7 @@ $hashes.Remove($old)
 if ($mapsEnabled) {
     Copy-RatLabMapPlugins -Package $Package -Manifest $manifest -Endpoints "$dest/host","$dest/one" -LoaderOnly:(!$rooms)
 }
-Copy-Item -LiteralPath "$($case.root)/host.ini.example" -Destination "$dest/host/BepInEx/config/ratlab.advanced.cfg"
+Copy-Item -LiteralPath $case.hostTemplate -Destination "$dest/host/BepInEx/config/ratlab.advanced.cfg"
 Copy-Item -LiteralPath $case.guestTemplate -Destination "$dest/one/BepInEx/config/ratlab.advanced.cfg"
 Copy-Item -LiteralPath "$dest/one" -Destination "$dest/two" -Recurse
 Set-Content -LiteralPath "$dest/two/.probe" -Value 'two' -Encoding ascii

@@ -8,9 +8,13 @@ ShuffleGoals = false
 ShuffleRitual = false
 RandomPhone = false
 
+[Rats]
+Packer = true
+
 [Chef]
 Cloak = false
 Listen = true
+Doorman = true
 
 [Skills]
 FighterTugs = 6
@@ -22,3 +26,8 @@ PuppetCd = 42
 HuntSeconds = 7
 HuntSpeed = 19
 HuntPressure = 3
+PackSeconds = 3
+PackCooldown = 12
+CurtainWindow = 5
+CurtainSeconds = 1
+CurtainCooldown = 15

@@ -3,6 +3,19 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// The real cargo and door checks run on the host. Only rendering and the physical curtain are unavailable here.
+internal static class PackLook
+{
+    internal static void Tick(double until) => UiProbe.PackUntil = until;
+    internal static void Reset() => UiProbe.PackUntil = 0;
+}
+
+internal static class CurtainView
+{
+    internal static void Tick(byte door, double until) => (UiProbe.CurtainDoor, UiProbe.CurtainUntil) = (door, until);
+    internal static void Reset() => Tick(0, 0);
+}
+
 // Preserve the real stage's spawn points, bounds and lifetime. Only the mesh and renderer calls are replaced.
 internal static class DuelStageRoom
 {
@@ -122,6 +135,13 @@ internal static partial class Restaurant
 // Supply the active map's optional room names. The formatting and reveal rules run in Advanced.
 internal static class RestaurantMap
 {
+    // Smoke does not load the Rooms plugin. The production adapter also returns null without an active map.
+    internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
+    {
+        point = default;
+        return null;
+    }
+
     internal static string RoomName(Location room, bool oven = false) =>
         oven && Seating.AnnexOven(Restaurant.Layout) ? TaskScene.AnnexOvenRoomName : TaskScene.RoomName?.Invoke(room);
 }
@@ -243,6 +263,8 @@ internal static class FieldEffects
         UiProbe.Hidden = Stealth.Hidden;
         UiProbe.ChefDouble = () => ChefDouble;
         UiProbe.SentryTarget = () => Sentry.Target;
+        UiProbe.NearestReport = chef => ChefMovement.NearestReport(chef, chef.NetworkManager.ServerTime.Time, out var marker)
+            ? marker.WorldPos : (Vector3?)null;
         AudioProbe.WardenStep = BreathAudio.UpdateWarden;
         UiProbe.NotifySwap = (actor, recipient) =>
             Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);

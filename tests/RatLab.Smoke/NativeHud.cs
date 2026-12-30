@@ -27,6 +27,7 @@ internal static class ChefChoiceHud
 internal static class NativeHud
 {
     private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
+    private static (uint Epoch, int Multiplier) _announcedCage;
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset() => Hide();
     public static void Hide()
@@ -66,6 +67,11 @@ internal static class NativeHud
     }
     public static void Draw(PlayerController actor, Frame state, float age, bool? knownInCage = null)
     {
+        // Exercise the announcement rule on received personal frames. Unity owns the actual notice and its timer.
+        int multiplier = HudCueRules.CageMultiplier(state, actor is RatController mouse &&
+            mouse.RatStateVar.Value != RatController.RatState.Dead && !PuppetView.Watching(mouse));
+        if (HudCueRules.ShouldAnnounceCageHunger(Session.Epoch, multiplier, ref _announcedCage))
+            UiProbe.HungerNotices++;
         UiProbe.OrdinaryHalf = LocalView.OrdinaryHalf;
         UiProbe.ScoutVision = actor is RatController viewer && LocalView.Scouting(viewer, knownInCage);
         GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), Text);

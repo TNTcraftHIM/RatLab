@@ -19,14 +19,16 @@ public sealed partial class TrioProbe
     private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
+    private const string Packer = "打包鼠", Doorman = "门童";
     private const string CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
+    private const string Relight = "回头点灯";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
         ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true), ("ExpandedGoals", Pool, true),
         ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true),
-        ("GoalHeist", Heist, true)
+        ("GoalHeist", Heist, true), ("GoalRelight", Relight, true)
     };
     // Walk the four combinations one switch at a time, ending on the original settings.
     private static readonly (string Stage, string Key, bool Roles, bool Tasks)[] RuleModes =
@@ -34,8 +36,8 @@ public sealed partial class TrioProbe
         ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
-    // Cloak, fighter presses, poison, cage hunger and Wisp each change once and are then restored.
-    private static int RuleWrites => 10 + 2 * TaskSwitches.Length + RuleModes.Length;
+    // Cloak, fighter presses, poison, cage hunger, Wisp, Packer and Doorman each change once and are restored.
+    private static int RuleWrites => 2 * (7 + TaskSwitches.Length) + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
@@ -110,12 +112,13 @@ public sealed partial class TrioProbe
         Value("保险箱和密码纸", ToggleText(true));
 
     private static bool PoolPage(string changed = null, bool tasks = true) => Page(Pool, TaskTitle) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 4 && NoteFromCatalog("pool.draw") &&
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 5 && NoteFromCatalog("pool.draw") &&
         Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
         Value(Ovens, ToggleText(changed != "GoalOvens")) && NoteFromCatalog("pool.ovens-note") &&
         Value(Toilets, ToggleText(changed != "GoalToilets")) && NoteFromCatalog("pool.toilets-note", 4) &&
         Value(Heist, ToggleText(changed != "GoalHeist")) && NoteFromCatalog("pool.heist-note") &&
-        (tasks ? NoteFromCatalog("map.goals", changed is "GoalOvens" or "GoalToilets" or "GoalHeist" ? 2 : 3) : ReadableNote(TasksOff));
+        Value(Relight, ToggleText(changed != "GoalRelight")) && NoteFromCatalog("pool.relight-note") &&
+        (tasks ? NoteFromCatalog("map.goals", changed is "GoalOvens" or "GoalToilets" or "GoalHeist" or "GoalRelight" ? 3 : 4) : ReadableNote(TasksOff));
 
     private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && NoteFromCatalog("job.fighter") &&
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
@@ -168,7 +171,7 @@ public sealed partial class TrioProbe
         yield return Back(TaskTitle, () => TaskPage());
         yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
         NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "three tasks selected and priority off");
+        Require(_writes == 0 && ConfigDefaults(), "four tasks selected and priority off");
         Dump("pool");
         Picture("pool");
         if (EnglishRules)
@@ -186,7 +189,15 @@ public sealed partial class TrioProbe
             yield return wait;
         yield return Back(RoleTitle, RolesEnabled);
         yield return Open("老鼠职业", Rats);
-        foreach (var wait in ToggleSwitch("Wisp", Wisp, false, RatPage, RolePath + "/page.rats/job.wisp", "Rats"))
+        foreach (var wait in ToggleSwitch("Wisp", Wisp, false, enabled => RatPage(enabled), RolePath + "/page.rats/job.wisp", "Rats"))
+            yield return wait;
+        foreach (var wait in ToggleSwitch("Packer", Packer, false, enabled => RatPage(false, enabled),
+            RolePath + "/page.rats/job.packer", "Rats"))
+            yield return wait;
+        yield return Back(RoleTitle, RolesEnabled);
+        yield return Open("厨师流派", () => Chefs(false));
+        foreach (var wait in ToggleSwitch("Doorman", Doorman, false, enabled => Chefs(false, enabled),
+            RolePath + "/page.chefs/style.doorman", "Chef"))
             yield return wait;
         yield return Back(RoleTitle, RolesEnabled);
         yield return Back(RulesTitle, Combined);
@@ -230,11 +241,11 @@ public sealed partial class TrioProbe
             string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
             yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
             NavigationOnly(true);
-            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets" or "GoalHeist";
+            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets" or "GoalHeist" or "GoalRelight";
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "CageHunger" or "Wisp" or "RandomPhone")
+            if (poolSwitch || key is "PoisonAlarm" or "CageHunger" or "Wisp" or "Packer" or "Doorman" or "RandomPhone")
             {
                 Dump(stage);
                 if (!restore)

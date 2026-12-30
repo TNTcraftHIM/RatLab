@@ -92,6 +92,7 @@ internal static class RoleIntro
                 "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
                 "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
                 "job.magician" => Copy.Format(id, button, second, tuning.SwapCost),
+                "job.packer.tip" => Copy.Format(id, button, second, tuning.PackSeconds),
                 "job.wisp" => Copy.Format(id, button, second, tuning.WispOpacity),
                 "job.wisp-passive" => Copy.Format(id, button, second, tuning.WispFullTenths / 10d),
                 "job.wildcard" => Copy.Format(id, button, second, tuning.RotationSeconds),
@@ -103,6 +104,7 @@ internal static class RoleIntro
                 "style.gunslinger.tip" => Copy.Format(id, button, second, tuning.DuelStunTenths / 10d, DuelSupply.RewardRounds),
                 "style.exile" => Copy.Format(id, button, second, tuning.ExileSeconds),
                 "style.exile.tip" => Copy.Format(id, button, second, tuning.ExileMissCost),
+                "style.doorman.tip" => Copy.Format(id, button, second, tuning.CurtainWindow, tuning.CurtainSeconds),
                 _ => Copy.Format(id, button, second)
             };
         }

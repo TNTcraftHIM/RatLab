@@ -37,7 +37,7 @@ internal readonly struct ChefOffer
 
     public static ChefOffer Read(in Cast cast, ChefStyle fallback)
     {
-        static bool Code(float value) => value >= 0 && value <= (int)ChefStyle.Exile && value == (int)value;
+        static bool Code(float value) => value >= 0 && value <= (int)ChefStyle.Doorman && value == (int)value;
         if (cast.Kind != EffectKind.ChefChoice || cast.Yaw != 0 || fallback == ChefStyle.None ||
             cast.X != (int)fallback || !Code(cast.X) || !Code(cast.Y) || !Code(cast.Z) || cast.Y == (int)ChefStyle.None ||
             cast.X == cast.Y || cast.X == cast.Z || cast.Y == cast.Z)

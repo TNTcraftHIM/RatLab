@@ -89,8 +89,11 @@ internal static class RoomHints
             return;
         var goal = __instance.MyGoal;
         string place = LocationFor(goal);
-        if (place == null && NativeAnnex.Room != 0)
-            place = NativeAnnex.AnnexLocation(goal, goal.GetGoalLocation());
+        if (place == null && (NativeAnnex.Room != 0 || NativeReorder.WithDispatch))
+        {
+            var room = goal.GetGoalLocation();
+            place = NativeDispatch.AlternateStation(goal, room, out _) ?? NativeAnnex.AnnexLocation(goal, room);
+        }
         if (place == null)
             return;
         __instance.GoalText.text = PlanElement.GetGoalText(goal) + "\n<i>" +

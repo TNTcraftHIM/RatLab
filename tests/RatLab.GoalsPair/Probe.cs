@@ -33,6 +33,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static readonly string Scenario = Environment.GetEnvironmentVariable("RATLAB_GOALS_SCENARIO");
     private static bool Native => Scenario == "Native";
     private static bool CandleScenario => Scenario == "Candles";
+    private static bool RelightScenario => Scenario == "Relight";
     private static bool PourScenario => Scenario == "Pour";
     private static bool SinkScenario => Scenario == "Sinks";
     private static int _round, _checks;
@@ -125,7 +126,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
             int display = Array.IndexOf(args, "-monitor");
             // The archived variant probes cannot be selected via the launcher or the environment.
-            if (Scenario != "Expanded" || !Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
+            if (Scenario is not ("Expanded" or "Relight") || !Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
                 args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
                 display < 0 || display + 1 >= args.Length || args[display + 1] != "2" ||
                 !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
@@ -156,7 +157,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
             if (Native)
                 ObserveNative(harmony);
-            if (CandleScenario)
+            if (CandleScenario || RelightScenario)
                 ObserveCandles(harmony);
             if (SinkScenario && Host)
                 harmony.Patch(AccessTools.Method(typeof(OpenFaucetInteractable), "__rpc_handler_1907421309"),
@@ -233,7 +234,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(typeof(TrioProbe).Assembly.GetName().Version == new Version(ProbeBuild.Version + ".0") &&
             string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v42" &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v44" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "TaskFrameBytes") == TaskFrameBytes,
             "runtime plugin set and protocol");
         Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} tasks={Read(_session, "TaskFrameBytes")}");
@@ -243,9 +244,13 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(PeerData("modules") == ids, "matching release binaries");
         var config = plugins["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "Enabled", out var enabled) && !enabled.Value &&
+            config.TryGetEntry<bool>("Match", "GoalRelight", out var relight) && !relight.Value &&
             new[] { "Tasks", "ExpandedGoals" }
                 .All(key => config.TryGetEntry<bool>("Match", key, out var option) && option.Value == Host),
             "host task settings only, roles disabled on both peers");
+        Require(config.TryGetEntry<bool>("Rats", "Packer", out var packer) && !(bool)packer.DefaultValue && !packer.Value &&
+            config.TryGetEntry<bool>("Chef", "Doorman", out var doorman) && !(bool)doorman.DefaultValue && !doorman.Value,
+            "Packer and Doorman default off in task fixtures");
         string[] retired = { "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks" };
         var preset = File.ReadAllLines(config.ConfigFilePath);
         Require(retired.All(key => !config.TryGetEntry<bool>("Match", key, out _) &&
@@ -324,7 +329,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                     (ulong)Read(Frame, "Actor") == actorId : Epoch == 0) &&
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
             previous = Epoch;
-            string identity = Native ? VerifyNativeWorld(enhanced) : CandleScenario ? VerifyCandles() :
+            string identity = Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
                 PourScenario ? VerifyPour() : SinkScenario ? VerifySinks() : VerifyWorld();
             Log($"identity={identity} chefHere={IsChef}");
             yield return Gate("identity", identity);
@@ -332,11 +337,13 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             if (!Native && !ThirdCard && !SinkScenario)
                 foreach (var wait in VerifySupply())
                     yield return wait;
-            foreach (var wait in Native ? ExerciseNative(enhanced) : CandleScenario ? ExerciseCandles() :
+            foreach (var wait in Native ? ExerciseNative(enhanced) : RelightScenario ? ExerciseRelight() : CandleScenario ? ExerciseCandles() :
                 PourScenario ? ExercisePour() : SinkScenario ? ExerciseSinks() : Exercise())
                 yield return wait;
             if (Native)
                 VerifyNativeWire(enhanced, previous, actorId);
+            else if (RelightScenario)
+                VerifyRelightWire();
             else if (CandleScenario)
                 VerifyCandleWire();
             else if (PourScenario)
@@ -358,6 +365,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 VerifyNativeReset();
             if (CandleScenario)
                 VerifyCandleReset();
+            if (RelightScenario)
+                VerifyRelightReset();
             if (PourScenario)
                 VerifyPourReset();
             if (SinkScenario)

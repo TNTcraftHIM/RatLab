@@ -304,7 +304,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
     {
         Check("API and advanced round inactive", !(bool)Read(_api, "Active") && !(bool)Read(_module, "Active") &&
             Epoch == 0 && (uint)Read(_session, "_epoch") == 0 && (uint)Read(_local, "_epoch") == 0 && !Fresh &&
-            Read(State, "Phase").ToString() == "Off" && Phase == "None");
+            Read(State, "Phase").ToString() == "Off" && Phase == "None" && PackAndCurtainIdle(State));
         Check("game, cloak, render copies and chime counter cleared", Read(_session, "_game") == null &&
             Read(Advanced("Cloak"), "_chef") == null && Read(Advanced("CloakVisual"), "_chef") == null &&
             (int)Read(Read(Advanced("CloakVisual"), "Copies"), "Count") == 0 &&

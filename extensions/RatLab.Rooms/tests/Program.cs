@@ -198,13 +198,13 @@ internal static class Program
         (int Room, byte Code, int Layout)[] reordered =
         {
             (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
-            (12, 21, 8), (13, 22, 9)
+            (12, 21, 8), (13, 22, 9), (14, 23, 11)
         };
         Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
         Check(ShortcutRoute.RandomRooms == 5 && ShortcutRoute.Pantry == 6, "pantry stays out of random draws");
         Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
-            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 13,
-            "four random layouts followed by the draw option and two manual layouts");
+            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 14,
+            "four random layouts followed by the draw option and three manual layouts");
         foreach (int pick in new[] { 7, 10, 8, 9, 10, 10, 7 })
         {
             int calls = 0;
@@ -254,7 +254,7 @@ internal static class Program
                 Check(ShortcutRoute.Encode(room, screen) == code && ShortcutRoute.Room(code) == room, $"room {code}");
             else
                 Invalid(() => ShortcutRoute.Room(code));
-            for (int expansion = -1; expansion <= 15; expansion++)
+            for (int expansion = -1; expansion <= 16; expansion++)
                 for (int choice = -1; choice <= 4; choice++)
                     for (int seed = 0; seed < 4; seed++)
                     {
@@ -304,7 +304,8 @@ internal static class Program
         foreach (int invalid in new[] { int.MinValue, -1, 999984, 999985, 999999, int.MaxValue })
             Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true) &&
                 !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 20, invalid) &&
-                !ShortcutRoute.Selected(13, 0, 21, invalid) && !ShortcutRoute.Selected(14, 0, 22, invalid),
+                !ShortcutRoute.Selected(13, 0, 21, invalid) && !ShortcutRoute.Selected(14, 0, 22, invalid) &&
+                !ShortcutRoute.Selected(15, 0, 23, invalid),
                 "invalid restaurant seed");
         foreach (string device in new[] { "Microwave", "Microwave (1)", "PlugWithCord (3)", "Outlet (13)",
             "ComputerInteractable", "ThickPlugWithCord (5)", "postit (1)", "table_small", "Tv (1)",

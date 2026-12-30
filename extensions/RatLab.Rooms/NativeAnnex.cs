@@ -98,7 +98,6 @@ internal static class NativeAnnex
         _supply = null;
     }
 
-#if RATLAB_PRACTICE
     // 西侧外壳、门套和声音沿用扩建的生命周期。三门配货间不接管原房名称、炉位或服务铃。
     internal static void BuildDispatch()
     {
@@ -119,7 +118,6 @@ internal static class NativeAnnex
             throw;
         }
     }
-#endif
 
     private static void Assemble(int room, int slot, bool passage, Action<NativeFloorPlan> dining = null)
     {
@@ -247,10 +245,8 @@ internal static class NativeAnnex
     // 旧声音网格只认识原来的通风管。新增房间的声音改查实际隔墙，其他房间继续走原烘焙。
     private static bool Inside(Vector3 p)
     {
-#if RATLAB_PRACTICE
         if (NativeReorder.WithDispatch && p.x <= NativeDispatch.Area.min.x)
             return false;
-#endif
         return p.x is > -14 and < -6 && p.z is < -7 and > -17 && p.y is >= 0 and <= 4.4f;
     }
 

@@ -27,6 +27,8 @@ public sealed partial class TrioProbe
         var eye = Rat.FirstPersonCameraPosition;
         var hit = Physics.RaycastAll(eye.position, direction, Rat.MaxInteractDistance)
             .OrderBy(h => h.distance).Select(h => h.collider).FirstOrDefault(c =>
+                // The native rat also skips its held item. Aim still requires the actual selection and HUD row.
+                (!RelightScenario || !HoldsLighter || c.GetComponentInParent<PickUpInteractable>() != _lighter) &&
                 !c.GetComponentInParent<RatController>() && (!c.isTrigger || c.GetComponentInParent<Interactable>()));
         return hit ? hit.GetComponentInParent<Interactable>() : null;
     }

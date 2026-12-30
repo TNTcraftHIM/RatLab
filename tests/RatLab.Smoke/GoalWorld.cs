@@ -250,6 +250,8 @@ public class CandleInteractable : Interactable
     public T[] GetComponentsInChildren<T>() where T : class => new T[] { Hit as T };
     [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeInteractedBy(PlayerController po) => IsOnVar.Value && po is RatController;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => "interact_extinguish".Translate();
     public void PlayExtinguishEffectClientRpc() => Effects++;
 
     // Native receive-side handler writes the flame, sound and original counter unconditionally.

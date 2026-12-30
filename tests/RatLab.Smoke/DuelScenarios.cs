@@ -289,9 +289,9 @@ internal static partial class Scenarios
         Request(3, 0);
         var recalled = Snapshot(Chef);
         var state = Decode<Frame>(recalled);
-        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, 370) == state.GunRecallUntil &&
+        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, 375) == state.GunRecallUntil &&
             state.Tuning.GunRecallCd == 180 && gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
-            "the recipient gets the opening 180-second setting and private deadline at the end of the packet");
+            "the recipient gets the opening 180-second setting and private deadline");
         pickup.Drop(Chef);
         int before = Bus.Sent.Count;
         Request(3, 0);

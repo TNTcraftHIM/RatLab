@@ -2,7 +2,7 @@ using System;
 
 namespace RatLab.Advanced;
 
-// 个人状态帧中的四字节槽。低到高依次为双炉、双厕、门缝、接酒。
+// 职业帧与纯任务帧共用四字节。首字节低四位双炉、高四位回头点灯，后三字节仍是双厕、门缝、接酒。
 internal static class TaskProgress
 {
     public const int DoorSeconds = 8;
@@ -24,7 +24,7 @@ internal static class TaskProgress
     public static int Male(int status) => status > 0 && ValidToilets(status) ? (status - 1) % Radix : 0;
     public static int Female(int status) => status > 0 && ValidToilets(status) ? (status - 1) / Radix : 0;
 
-    public static int Pack(int ovens, int toilets, int doors, int pour = 0)
+    public static int Pack(int ovens, int toilets, int doors, int pour = 0, int relight = 0)
     {
         if (!ValidOvens(ovens))
             throw new ArgumentOutOfRangeException(nameof(ovens));
@@ -34,18 +34,22 @@ internal static class TaskProgress
             throw new ArgumentOutOfRangeException(nameof(doors));
         if (!ValidPour(pour))
             throw new ArgumentOutOfRangeException(nameof(pour));
-        return ovens | (toilets << 8) | (doors << 16) | (pour << 24);
+        if (!ValidRelight(relight))
+            throw new ArgumentOutOfRangeException(nameof(relight));
+        return ovens | (relight << 4) | (toilets << 8) | (doors << 16) | (pour << 24);
     }
 
-    public static int Ovens(int value) => value & 255;
+    public static int Ovens(int value) => value & 15;
+    public static int Relight(int value) => (value >> 4) & 15;
     public static int Toilets(int value) => (value >> 8) & 255;
     public static int Doors(int value) => (value >> 16) & 255;
     public static int Pour(int value) => (value >> 24) & 255;
 
-    public static bool Valid(int value) => ValidPour(Pour(value)) &&
-        ValidOvens(Ovens(value)) && ValidToilets(Toilets(value)) && ValidDoors(Doors(value));
+    public static bool Valid(int value) => ValidOvens(Ovens(value)) && ValidRelight(Relight(value)) &&
+        ValidToilets(Toilets(value)) && ValidDoors(Doors(value)) && ValidPour(Pour(value));
 
     private static bool ValidOvens(int code) => code is >= 0 and <= 4 or 9;
+    private static bool ValidRelight(int code) => code is >= 0 and <= 4;
     private static bool ValidToilets(int code) => code is >= 0 and <= ToiletsDone;
     private static bool ValidDoors(int code) => code is >= 0 and <= 3 or >= 8 and <= DoorMax;
     private static bool ValidPour(int code) => code is >= 0 and <= MeteredPour.Complete;

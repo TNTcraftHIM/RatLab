@@ -9,13 +9,14 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int FrameBytes = 379;
+    private const int FrameBytes = 401;
     private const int TaskFrameBytes = 33;
     private static double Server => Net.ServerTime.Time;
     private static double LockUntil => (double)Read(Frame, "GoalLockUntil");
     private static string Stamp(double n) => BitConverter.DoubleToInt64Bits(n).ToString(CultureInfo.InvariantCulture);
     private static readonly HashSet<int> ToiletFrames = new();
     private static readonly HashSet<int> PourFrames = new();
+    private static readonly List<int> RelightFrames = new();
     private static readonly HashSet<double> WireLocks = new();
     private static int _wireFrames, _wireBad;
     private static uint _observedEpoch;
@@ -30,6 +31,7 @@ public sealed partial class TrioProbe
         _latestActor = 0;
         ToiletFrames.Clear();
         PourFrames.Clear();
+        RelightFrames.Clear();
         WireLocks.Clear();
     }
 
@@ -49,7 +51,7 @@ public sealed partial class TrioProbe
         if (size == FrameBytes)
         {
             // Off still uses the full frame. The old full-size Tasks packet must fail.
-            if (BitConverter.ToInt32(data, pos + 20) != 0)
+            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 384).Any(b => b != 0))
                 _wireBad++;
             return;
         }
@@ -62,13 +64,17 @@ public sealed partial class TrioProbe
         _latestPacked = BitConverter.ToInt32(data, pos + 20);
         _latestLock = BitConverter.ToDouble(data, pos + 24);
         byte features = data[pos + 32];
-        int oven = _latestPacked & 255, toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
+        int oven = _latestPacked & 15, relight = (_latestPacked >> 4) & 15;
+        int toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
         int pour = data[pos + 23];
         if (epoch == 0 || epoch != _observedEpoch || phase != 2 || layout != 0 || features != 0 ||
             pour != 0 || door != 0 ||
             !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
+            (RelightScenario ? oven != 0 || toilet != 0 || relight > 4 : relight != 0) ||
             !(_latestLock >= 0 && _latestLock < double.PositiveInfinity))
             _wireBad++;
+        if (RelightScenario && (RelightFrames.Count == 0 || RelightFrames[RelightFrames.Count - 1] != relight))
+            RelightFrames.Add(relight);
         _wireFrames++;
         if (_latestLock > 0)
             WireLocks.Add(_latestLock);
@@ -91,9 +97,14 @@ public sealed partial class TrioProbe
             Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
             (float)Read(frame, "TrapMeters") == -1 && (float)Read(frame, "BreathWait") == -1 &&
             (ulong)Read(frame, "WispActorPlusOne") == 0 && (byte)Read(tuning, "GunRecallCd") == 90 &&
+            (byte)Read(tuning, "PackSeconds") == 6 && (byte)Read(tuning, "PackCooldown") == 30 &&
+            (byte)Read(tuning, "CurtainWindow") == 8 && (byte)Read(tuning, "CurtainSeconds") == 2 &&
+            (byte)Read(tuning, "CurtainCooldown") == 30 &&
             tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
             (bool)Read(Read(frame, "Duel"), "Empty") && (bool)Read(Read(frame, "Exile"), "Empty") &&
             (double)Read(frame, "GunRecallUntil") == 0 && (byte)Read(frame, "CageMultiplier") == 0 &&
+            (double)Read(frame, "PackUntil") == 0 && (double)Read(frame, "CurtainUntil") == 0 &&
+            (byte)Read(frame, "CurtainDoor") == 0 &&
             actor == Game.GetControlledPlayerController().NetworkObjectId &&
             (Host || (_observedEpoch == Epoch && _latestActor == actor && _latestPacked == Progress && _latestLock == LockUntil));
     }
@@ -129,13 +140,13 @@ public sealed partial class TrioProbe
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "GoalPriority", out var priority) &&
             priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
-        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist" };
-        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌" };
+        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight" };
+        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌", "回头点灯" };
         // Bits 2 through 5 remain reserved for retired tasks.
-        int[] bits = { 1, 2, 64 };
+        int[] bits = { 1, 2, 64, 128 };
         string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;
-        foreach (int mask in PaperRound ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })
+        foreach (int mask in PaperRound || RelightScenario ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })
         {
             string key = "options-" + index++;
             yield return Gate(key + "-ready");

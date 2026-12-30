@@ -74,6 +74,11 @@ internal partial struct Frame
     public double GunRecallUntil;
     // 仅表示本人当前笼内的自然饥饿倍率。0 沿用原版，离体时仍以原身为准。
     public byte CageMultiplier;
+    // 打包与门帘的服务器截止时间全员共享。0 表示未生效，只有厨师端替换包裹外观。
+    public double PackUntil;
+    public double CurtainUntil;
+    // 0 无门帘，1、2 表示两处门口的挂帘，3、4 表示对应门口的落帘。
+    public byte CurtainDoor;
 }
 
 internal enum EffectKind

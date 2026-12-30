@@ -38,7 +38,7 @@ internal static partial class Scenarios
             int shows = TaskScene.PhoneShows;
             messages.Inject(0, packet);
             var changed = (byte[])packet.Clone();
-            changed[changed.Length == TaskFrameBytes ? TaskFeaturesByte : sizeof(uint) + 254] = 0;
+            changed[changed.Length == TaskFrameBytes ? TaskFeaturesByte : sizeof(uint) + 259] = 0;
             messages.Inject(0, changed);
             Draw();
             Require(PhoneMatches(guest, number) && TaskScene.PhoneShows == shows && messages.Sent.Count == 0 &&

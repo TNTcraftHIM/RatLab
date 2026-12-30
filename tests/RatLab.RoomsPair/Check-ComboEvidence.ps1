@@ -19,11 +19,13 @@ $conflict = $mode -ceq 'advanced-conflict'
 $missingChallenge = $mode -ceq 'missing-challenge'
 $nativeBell = $mode -ceq 'native-bell'
 $fourTables = $mode -cin 'reorder-12','reorder-13'
-$reorder = $fourTables -or $mode -cin 'reorder','reorder-all','reorder-tasks'
+$dispatch = $mode -ceq 'reorder-14'
+$reorder = $fourTables -or $dispatch -or $mode -cin 'reorder','reorder-all','reorder-tasks'
 $preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
 if (!$terrain -and !$screen -and !$preset -and !$reorder -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
 $missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6' -or $missingChallenge
-$rounds = if ($fourTables) { 2 } elseif ($mode -ceq 'reorder-tasks') { 6 } elseif ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
+$rounds = if ($dispatch) { 5 } elseif ($fourTables) { 2 } elseif ($mode -ceq 'reorder-tasks') { 6 }
+    elseif ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
     elseif ($screen) { if ($missing) { 3 } else { 4 } }
     elseif ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } elseif ($mix -or $conflict) { 5 } else { 4 }
 if ($preset) { . "$PSScriptRoot/ChallengeEvidence.ps1" }
@@ -56,8 +58,9 @@ foreach ($role in 'host','one') {
     if ($mapsOnly) {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
-        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v42"
-        $null = Read-ComboLine $role 0 'OK ten mouse jobs and seven chef styles enabled by default'
+        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v44"
+        $null = Read-ComboLine $role 0 'OK ten mouse jobs and seven chef styles enabled by default, Packer and Doorman off'
+        $null = Read-ComboLine $role 0 'OK 401-byte Advanced state, 68 settings and current action numbers'
     }
     $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"
     $count = @($records[$role] -cmatch ' r=\d+ OK ').Count

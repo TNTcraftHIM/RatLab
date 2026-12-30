@@ -54,12 +54,18 @@ function Test-GoalInput([string]$Station, [string[]]$Ids) {
 }
 $native = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Native$' -Quiet)
 $candles = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Candles$' -Quiet)
+$relight = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Relight$' -Quiet)
 $pour = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Pour$' -Quiet)
 $sinks = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Sinks$' -Quiet)
 if (($native -or $candles -or $pour -or $sinks) -ne $Archive.IsPresent) {
-    throw 'Only Expanded is supported. Archived experiments require -Archive for offline replay.'
+    throw 'Only Expanded and Relight are supported. Archived experiments require -Archive for offline replay.'
+}
+if ($PSCmdlet.ParameterSetName -eq 'LocalPair' -and $env:RATLAB_GOALS_SCENARIO -and
+    $env:RATLAB_GOALS_SCENARIO -cne $(if ($relight) {'Relight'} else {'Expanded'})) {
+    throw 'The observed task scenario differs from the requested run.'
 }
 if ($native) { . "$PSScriptRoot/Check-NativeEvidence.ps1" }
+if ($relight) { . "$PSScriptRoot/Check-RelightEvidence.ps1" }
 if ($candles) { . "$PSScriptRoot/Check-CandleEvidence.ps1" }
 if ($pour) { . "$PSScriptRoot/Check-PourEvidence.ps1" }
 if ($sinks) { . "$PSScriptRoot/Check-SinkEvidence.ps1" }
@@ -79,7 +85,7 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
     $null=Get-ExpandedRecord '^OK host task settings only, roles disabled on both peers$'
     Compare-ExpandedRecord modules (Get-ExpandedRecord "^version=$([regex]::Escape($PluginVersion)) modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$")
-    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Pour|Sinks)$')
+    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Relight|Pour|Sinks)$')
     if ($sinks) {
         Test-SinkRecords
         continue
@@ -96,10 +102,15 @@ foreach ($role in 'host','one') {
         Test-NativeRecords
         continue
     }
-    $null=Get-ExpandedRecord '^channel=ratlab\.advanced\.v42 payload=379 tasks=33$'
+    $null=Get-ExpandedRecord '^channel=ratlab\.advanced\.v44 payload=401 tasks=33$'
+    $null=Get-ExpandedRecord '^OK Packer and Doorman default off in task fixtures$'
     $null=Get-ExpandedRecord '^OK eight legacy keys preserved and unbound$'
     $retired=if ($role -eq 'host') { 8 } else { 0 }
     $null=Get-ExpandedRecord "^PRESET retired=$retired bound=0$"
+    if ($relight) {
+        Test-RelightRecords
+        continue
+    }
     $previous=0
     foreach ($round in 1,2) {
         $rows=@($events -cmatch "^$role r=$round " -creplace "^$role r=$round ",'')
@@ -262,4 +273,5 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
 }
 if ($Archive) { Write-Host "Replayed archived experimental logs for $Token. Excluded from $PluginVersion acceptance." }
+elseif ($relight) { Write-Host "Verified Relight token=$Token, both rat owners, long-table flames, held lighter, progress, alerts, locks and scores." }
 else { Write-Host "Verified Expanded39 token=$Token, two goal types, restroom exclusion, priority, eight paper IDs, four locks and six native scores." }

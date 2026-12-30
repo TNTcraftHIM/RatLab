@@ -18,7 +18,7 @@ if ($mode.StartsWith('interrupt-')) {
     & "$PSScriptRoot/Check-InterruptEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return
 }
-if ($mode -cin 'combo','combo-missing','maps-only','mix','advanced-conflict','missing-challenge','native-bell','reorder','reorder-all','reorder-tasks','reorder-12','reorder-13' -or
+if ($mode -cin 'combo','combo-missing','maps-only','mix','advanced-conflict','missing-challenge','native-bell','reorder','reorder-all','reorder-tasks','reorder-12','reorder-13','reorder-14' -or
     $mode -cmatch '^terrain-[1-6]$|^screen-([1-6]|missing|missing-6)$') {
     & "$PSScriptRoot/Check-ComboEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return

@@ -72,6 +72,11 @@ internal struct Tuning
     public byte PatrolSpeedTenths;
     public byte PatrolChaseTenths;
     public byte GunRecallCd;
+    public byte PackSeconds;
+    public byte PackCooldown;
+    public byte CurtainWindow;
+    public byte CurtainSeconds;
+    public byte CurtainCooldown;
 
     public static Tuning Defaults => new()
     {
@@ -137,7 +142,12 @@ internal struct Tuning
         HuntMarkerTenths = 15,
         PatrolSpeedTenths = 16,
         PatrolChaseTenths = 28,
-        GunRecallCd = 90
+        GunRecallCd = 90,
+        PackSeconds = 6,
+        PackCooldown = 30,
+        CurtainWindow = 8,
+        CurtainSeconds = 2,
+        CurtainCooldown = 30
     };
 
     public static Tuning Current = Defaults;
@@ -205,6 +215,10 @@ internal static class SkillRanges
         PatrolSpeedTenths = new(5, 30), PatrolChaseTenths = new(10, 50),
         GunRecallCd = new(30, 180);
 
+    internal static readonly SkillRange
+        PackSeconds = new(1, 15), PackCooldown = new(5, 120),
+        CurtainWindow = new(2, 20), CurtainSeconds = new(1, 5), CurtainCooldown = new(5, 120);
+
     // 收包只检查，不把越界的房规改成另一套参数。
     internal static bool Valid(in Tuning t) =>
         TricksterCd.Contains(t.TricksterCd) && SixDecoyBoostSeconds.Contains(t.SixDecoyBoostSeconds) &&
@@ -237,5 +251,8 @@ internal static class SkillRanges
         ListenCastTenths.Contains(t.ListenCastTenths) && ListenRootTenths.Contains(t.ListenRootTenths) &&
         ListenExtraCd.Contains(t.ListenExtraCd) && HuntIntervalTenths.Contains(t.HuntIntervalTenths) &&
         HuntMarkerTenths.Contains(t.HuntMarkerTenths) && PatrolSpeedTenths.Contains(t.PatrolSpeedTenths) &&
-        PatrolChaseTenths.Contains(t.PatrolChaseTenths) && GunRecallCd.Contains(t.GunRecallCd);
+        PatrolChaseTenths.Contains(t.PatrolChaseTenths) && GunRecallCd.Contains(t.GunRecallCd) &&
+        PackSeconds.Contains(t.PackSeconds) && PackCooldown.Contains(t.PackCooldown) &&
+        CurtainWindow.Contains(t.CurtainWindow) && CurtainSeconds.Contains(t.CurtainSeconds) &&
+        CurtainCooldown.Contains(t.CurtainCooldown);
 }

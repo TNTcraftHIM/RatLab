@@ -65,6 +65,39 @@ public class ChefCooldownTests
     }
 
     [Theory]
+    [InlineData(7, 30f)]
+    [InlineData(8, 26f)]
+    [InlineData(12, 22f)]
+    public void HangingTheCurtainSpendsItsOwnCooldownInEveryRoomSize(int rats, float primary)
+    {
+        const double now = 86400.125;
+        var previous = Tuning.Current;
+        try
+        {
+            var defaults = new ChefCooldown(rats);
+            defaults.Spend(now, ChefStyle.Doorman);
+            Assert.Equal(30f, defaults.Remaining(now));
+            Assert.Equal(22f, defaults.Remaining(now + Tuning.Current.CurtainWindow));
+            Assert.Equal(20f, defaults.Remaining(now + Tuning.Current.CurtainWindow + Tuning.Current.CurtainSeconds));
+            Tuning.Current.CurtainCooldown = 41;
+            var clock = new ChefCooldown(rats);
+            Assert.Equal(41f, clock.DurationFor(ChefStyle.Doorman));
+            Assert.Equal(primary, clock.DurationFor(ChefStyle.Exile));
+            clock.Spend(now, ChefStyle.Doorman);
+            Assert.Equal(41f, clock.Remaining(now));
+            Assert.False(clock.Ready(now + 40.999, true));
+            Assert.False(clock.Ready(now + 41, false));
+            Assert.True(clock.Ready(now + 41, true));
+            clock.Spend(now + 41, ChefStyle.Exile);
+            Assert.Equal(primary, clock.Remaining(now + 41));
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
+
+    [Theory]
     [InlineData(1, 0)]
     [InlineData(5, 0)]
     [InlineData(6, 15)]

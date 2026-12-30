@@ -63,7 +63,6 @@ internal static class NativeDoorways
             Grille(Original("RoosterInteractable (3)", new Vector3(-9.546f, .368f, -6.727f)));
             Grille(Original("RoosterInteractable (2)", new Vector3(-5.743f, .368f, -16.541f)));
 
-#if RATLAB_PRACTICE
             if (NativeReorder.WithDispatch)
             {
                 // 原门前的箱子已跟着刷物点搬走。厨房只撤货架后的单格墙，保留水槽背墙。
@@ -76,7 +75,6 @@ internal static class NativeDoorways
                     new Pose(west, Quaternion.LookRotation(Vector3.left)));
             }
             else
-#endif
             {
                 Hide(Original("box_1 (1)", new Vector3(-9.208f, .452f, -6.134f)));
                 Hide(Original("box_flat (1)", new Vector3(-8.0196f, .4606f, -5.69f)));

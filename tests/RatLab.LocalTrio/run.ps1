@@ -2,7 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('Local','Rush','Rooms',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Rooms','Cargo',IgnoreCase=$false)][string]$Scenario = 'Local',
     [switch]$Marks,
     [switch]$Miss,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
@@ -53,7 +53,7 @@ foreach ($role in $roles) {
             if ($rooms["Match/$key"] -cne '0') { throw "Unexpected $role room setting $key" }
         }
     }
-    $template = if ($role -ceq 'host') { "$($case.root)/host.ini.example" } else { $case.guestTemplate }
+    $template = if ($role -ceq 'host') { $case.hostTemplate } else { $case.guestTemplate }
     $expected = Get-TrioSettings $template
     $actual = Get-TrioSettings "$dir/BepInEx/config/ratlab.advanced.cfg"
     foreach ($name in $expected.Keys) {

@@ -7,7 +7,9 @@ namespace RatLab.Advanced;
 [HarmonyPatch(typeof(ChefController), "FixedUpdate")]
 internal static class ChefMovement
 {
-    private static readonly List<(AlertMessageElement Marker, ulong Chef, double Until)> Reports = new();
+    private static readonly List<(AlertMessageElement Marker, ulong Chef, double Until, ulong Actor, double Deadline)> Reports = new();
+    private static readonly List<(float Dx, float Dy, float Dz, ulong Actor)> ReportCandidates = new();
+    private static readonly List<AlertMessageElement> ActiveReportMarkers = new();
 
     // 标记可能先于个人帧到达。先保留原位置和房主给的截止时间，生效时再核对身份。
     internal static void Report(AlertMessageElement marker, Cast cast)
@@ -19,7 +21,48 @@ internal static class ChefMovement
             return;
         double now = game.NetworkManager.ServerTime.Time;
         if (cast.Start > now && marker.MaxTime > 0)
-            Reports.Add((marker, chef.NetworkObjectId, System.Math.Min(cast.Start, now + marker.MaxTime)));
+            Reports.Add((marker, chef.NetworkObjectId, System.Math.Min(cast.Start, now + marker.MaxTime), cast.Actor, cast.Start));
+    }
+
+    // 同一批里可能有多只鼠。只查报点时的位置，最近处无落脚空间就试下一处。
+    internal static bool NearestReport(ChefController chef, double now, out AlertMessageElement marker)
+    {
+        marker = null;
+        if (!chef || !chef.IsSpawned || !chef.IsOwner || !chef.IsControlled || !chef.CharacterController || Reports.Count == 0)
+            return false;
+        double until = chef.IsServer ? ShepherdJump.Until(chef) :
+            LocalView.TryGetState(chef, out var state) ? state.BoostUntil : 0;
+        if (until <= now || !ShepherdJump.Revealing(chef, until))
+            return false;
+
+        var origin = chef.CharacterController.transform.position;
+        foreach (var report in Reports)
+        {
+            if (!report.Marker || !report.Marker.isActiveAndEnabled || now >= report.Until ||
+                report.Chef != chef.NetworkObjectId || !HudCueRules.SameReportWindow(report.Deadline, until,
+                    ShepherdJump.MarkerSeconds, ShepherdJump.Seconds))
+                continue;
+            var delta = report.Marker.WorldPos - origin;
+            ReportCandidates.Add((delta.x, delta.y, delta.z, report.Actor));
+            ActiveReportMarkers.Add(report.Marker);
+        }
+        while (ReportCandidates.Count != 0)
+        {
+            int index = HudCueRules.SelectNearestReportIndex(ReportCandidates);
+            if (index < 0)
+                break;
+            var candidate = ActiveReportMarkers[index];
+            if (ShepherdLanding.Try(chef, candidate.WorldPos, out _))
+            {
+                marker = candidate;
+                break;
+            }
+            ReportCandidates.RemoveAt(index);
+            ActiveReportMarkers.RemoveAt(index);
+        }
+        ReportCandidates.Clear();
+        ActiveReportMarkers.Clear();
+        return marker;
     }
 
     internal static void ClearReports()

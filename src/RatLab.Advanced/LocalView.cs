@@ -31,6 +31,12 @@ internal static class LocalView
         CloakSound.Reset();
     }
 
+    private static void ResetPackAndCurtain()
+    {
+        PackLook.Reset();
+        CurtainView.Reset();
+    }
+
     internal static bool ApplyWires() => Plugin.TaskEnabled(TaskFeatures.Cables) &&
         WireShuffle.Apply((byte)(1 + Session.Epoch % 23));
 
@@ -53,6 +59,7 @@ internal static class LocalView
             _epoch = 0;
             _receivedAt = 0;
             Tuning.Current = Tuning.Defaults;
+            ResetPackAndCurtain();
             ResetCloak();
             WispVisual.Reset();
             Puppet.Release();
@@ -66,10 +73,11 @@ internal static class LocalView
             return;
         }
         Tuning.Current = frame.Tuning;
-        Restaurant.Apply(frame.Layout);
+        // 房主按开局抽签摆位。施工期间广播的是已摆好的部分，不能用回显撤掉待搬炉位。
         // 客机首帧可能早于场景机关。后续帧仍按房主锁定的局号补齐。
         if (!GameManager.instance.IsHost)
         {
+            Restaurant.Apply(frame.Layout);
             ApplyPhone();
             ApplyWires();
         }
@@ -79,6 +87,7 @@ internal static class LocalView
         bool newRound = _epoch != epoch;
         if (newRound)
         {
+            ResetPackAndCurtain();
             InteractionTimer.Reset();
             DuelView.Clear();
             Exile.Clear();
@@ -250,6 +259,7 @@ internal static class LocalView
         bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
         bool ready = _state.Style switch
         {
+            ChefStyle.Doorman => _state.CurtainUntil <= chef.NetworkManager.ServerTime.Time && DoorCurtain.CanUse(chef),
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
             ChefStyle.Exile => Exile.Ready(chef),
             ChefStyle.Shepherd => Shepherd.CanJump(chef) ||
@@ -276,6 +286,7 @@ internal static class LocalView
         Exile.Draw(CurrentRound);
         if (!InMatch)
         {
+            ResetPackAndCurtain();
             ResetCloak();
             WispVisual.Reset();
             if (!Plugin.Active)
@@ -310,6 +321,9 @@ internal static class LocalView
         {
             // 套住完全隐身的幽影鼠时，先让幽影鼠交回网格，再由傀儡师接管。
             PuppetLook.Tick();
+            // 门帘影响双方通行，换身体或收起 HUD 时仍须保留。包裹只有厨师本人能看见。
+            CurtainView.Tick(_state.CurtainDoor, _state.CurtainUntil);
+            PackLook.Tick(actor is ChefController && _state.Job == Job.Chef && Matches(actor) ? _state.PackUntil : 0);
             Hunt.Draw(actor as ChefController, _state);
             TrapView.Draw(_state);
         }

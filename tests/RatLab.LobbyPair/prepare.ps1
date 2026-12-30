@@ -73,14 +73,17 @@ foreach ($role in 'host','one') {
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
         '[Match]',"Enabled = $isHost","Tasks = $isHost","RandomPhone = $isHost","Traps = $(!$isHost)",
         "CageHunger = $isHost",
-        "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost",
+        "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost","GoalRelight = $isHost",
         # Old presets must survive a save without registering any of these controls.
         'GoalDoors = true','GoalCandles = true','GoalPour = true','GoalSinks = true',
         'Puzzles = true','ShuffleCables = true','BottleWeight = true','SafeSum = true',
-        '[Chef]',"Cloak = $(!$isHost)","Gunslinger = $(!$isHost)","Exile = $(!$isHost)",
+        '[Chef]',"Cloak = $(!$isHost)","Gunslinger = $(!$isHost)","Exile = $(!$isHost)","Doorman = $(!$isHost)",
         '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses","GunRecallCd = $recall",
         "ScoutRest = $scanRest","SpiritRest = $spiritRest",
-        '[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)")
+        "PackSeconds = $(if ($isHost) { 6 } else { 12 })","PackCooldown = $(if ($isHost) { 30 } else { 45 })",
+        "CurtainWindow = $(if ($isHost) { 8 } else { 15 })","CurtainSeconds = $(if ($isHost) { 2 } else { 4 })",
+        "CurtainCooldown = $(if ($isHost) { 30 } else { 60 })",
+        '[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)","Packer = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }
 if ($Maps -or $MapsOnly) {

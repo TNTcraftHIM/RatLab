@@ -1,0 +1,44 @@
+[Match]
+Enabled = true
+Tasks = false
+SkillSlots = 1
+FillRoles = false
+MoveEmptyCage = false
+ExpandedGoals = false
+Traps = false
+Puzzles = false
+GoalLock = false
+CageHunger = false
+RandomPhone = false
+
+[Rats]
+Scout = false
+Glider = false
+Wildcard = false
+Wisp = false
+Trickster = false
+Fighter = false
+Shaman = false
+Medium = false
+Magician = false
+Puppeteer = false
+Packer = true
+
+[Chef]
+Listen = false
+Scarecrow = false
+Cloak = false
+Shepherd = false
+Hunter = false
+Gunslinger = false
+Exile = false
+Doorman = true
+Breath = false
+QuickCarry = false
+
+[Skills]
+PackSeconds = 6
+PackCooldown = 30
+CurtainWindow = 8
+CurtainSeconds = 2
+CurtainCooldown = 30

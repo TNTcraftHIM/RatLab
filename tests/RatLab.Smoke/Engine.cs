@@ -22,6 +22,8 @@ public static class UiProbe
     public static int CableAttempts;
     public static string Click, Hud, Message;
     public static byte[] LocalFrame;
+    public static double PackUntil, CurtainUntil;
+    public static byte CurtainDoor;
     public static byte ChefSlot;
     public static GameMessageElement Toast, PreviousToast;
     public static int ToastCount;
@@ -49,7 +51,7 @@ public static class UiProbe
     public static float Energy, Wait, MarkX;
     public static double BoostUntil;
     public static int Style, Sequence, Decoys, Doubles, Moves;
-    public static int CageNotices, LastCageSite;
+    public static int CageNotices, LastCageSite, HungerNotices;
     public static Func<ulong, double, bool> Hidden;
     public static Func<double, bool> DecoyActive;
     public static UnityEngine.Transform[] DecoyAnchors;
@@ -64,6 +66,7 @@ public static class UiProbe
     public static int SentrySignals;
     public static Func<UnityEngine.Transform> ChefDouble;
     public static Func<UnityEngine.Vector3?> SentryTarget;
+    public static Func<ChefController, UnityEngine.Vector3?> NearestReport;
     public static Action<float> Patrol;
     public static ulong EchoActor;
     public static float EchoX;

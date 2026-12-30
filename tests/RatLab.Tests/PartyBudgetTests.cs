@@ -22,7 +22,10 @@ public class PartyBudgetTests
         Assert.NotNull(reader.ReadLine());
         // 这份历史样本按 v25 的 12 秒等待与当时提出的 8 秒等待比较。
         var defaults = Tuning.Defaults with { ScoutRest = 12 };
-        static bool HistoricalRole(Job job) => job != Job.Wisp;
+        static bool HistoricalRole(Job job) => job is
+            Job.Trickster or Job.Fighter or Job.Puppeteer or
+            Job.Scout or Job.Glider or Job.Wildcard or
+            Job.Medium or Job.Shaman or Job.Magician;
         var defaultRoles = JobDraw.Roles.Where(HistoricalRole).ToArray();
         var random = new Random(2323);
         for (int total = 18; total <= Teams.MaxSeats; total++)
@@ -70,11 +73,25 @@ public class PartyBudgetTests
     }
 
     [Theory]
-    [InlineData(false, 25)]
-    [InlineData(true, 24)]
-    public void AllRolesCanStillLeaveTheWildcardWithoutASkill(bool wisp, int extraSeats)
+    [InlineData(false, 24)]
+    [InlineData(true, 23)]
+    public void OptingInToPackerUsesOneSeatFromTheRepeatablePool(bool allRoles, int repeatableSeats)
     {
-        bool Unique(Job job) => !JobDraw.CanRepeat(job) && (wisp || job != Job.Wisp);
+        Func<Job, bool> enabled = allRoles ? _ => true : null;
+        var roles = JobDraw.Rats(Seats(31), new Random(42).Next, enabled, fill: true).Values;
+        Assert.DoesNotContain(Job.None, roles);
+        Assert.Equal(allRoles ? 1 : 0, roles.Count(job => job == Job.Packer));
+        Assert.Equal(repeatableSeats, roles.Count(JobDraw.CanRepeat));
+    }
+
+    [Theory]
+    [InlineData(false, false, 25)]
+    [InlineData(true, false, 24)]
+    [InlineData(false, true, 24)]
+    [InlineData(true, true, 23)]
+    public void AllRolesCanStillLeaveTheWildcardWithoutASkill(bool wisp, bool packer, int extraSeats)
+    {
+        bool Unique(Job job) => !JobDraw.CanRepeat(job) && (wisp || job != Job.Wisp) && (packer || job != Job.Packer);
         var random = new Random(42);
         var assignments = JobDraw.Rats(Seats(31), random.Next, Unique, fill: true);
         Assert.Equal(extraSeats, assignments.Values.Count(job => job == Job.None));
