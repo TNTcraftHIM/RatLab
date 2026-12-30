@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using RatLab.Advanced;
+using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -22,20 +23,21 @@ internal static partial class Scenarios
         EnterLobby(Time.time + 1);
         SeatPlayers(3, 3);
         StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+        float refresh = Time.time + .4f;
         Runner.Grab(Chef);
         int before = Bus.Sent.Count;
         Runner.TauntServerRpc();
         Runner.TauntClientRpc();
-        Require(Last(Runner).Struggle == 1 && Effects(before, EffectKind.Tug).Length == 0 && Runner.IsHeldByChef,
-            "a single ordinary F press and its native RPC echo only start the pair");
+        Require(Last(Runner).Struggle == 1 && Bus.Sent.Count == before && Runner.IsHeldByChef,
+            "the host's first press and native RPC echo start one pair without any remote traffic");
         Tick(Time.time + .125f);
         float first = Time.time;
         Runner.TauntServerRpc();
         var tug = Effects(before, EffectKind.Tug).Single();
         var viewer = Snapshot(Chef);
-        Require(tug.Id == Chef.OwnerClientId && tug.Cast.Actor == Runner.NetworkObjectId &&
+        Require(Bus.Sent.Count == before + 1 && tug.Id == Chef.OwnerClientId && tug.Cast.Actor == Runner.NetworkObjectId &&
             tug.Cast.Start == first && tug.Cast.X is -1 or 1 && tug.Cast.Y == 0 && tug.Cast.Z == 0 && tug.Cast.Yaw == 0 &&
-            Last(Runner).Struggle == 0 && Last(Runner).Wait == 0 && Last(Chef).GripLock == 0 &&
+            Last(Runner).Struggle == 0 && Last(Runner).Wait == 0 && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 &&
             Runner.IsHeldByChef && Chef.HeldRat == Runner,
             "the second F sends a signed tug only to the holder without releasing the passenger");
         Tick(first + .0625f);
@@ -49,6 +51,19 @@ internal static partial class Scenarios
         Runner.TauntServerRpc();
         Require(Effects(before, EffectKind.Tug).Length == 1 && Last(Runner).Struggle == 0 &&
             Runner.pickup.drops == 0 && Chef.HeldRat == Runner, "the next valid press completes the retained pair once");
+        before = Bus.Sent.Count;
+        Tick(refresh);
+        Require(RefreshedAllPeers(before) && Last(Chef).GripLock == 0,
+            "private progress and pulls leave the original 0.4-second refresh on time");
+        // The next native taunt reaches the host at the deadline, before Update runs.
+        Time.time += .4f;
+        Time.frameCount++;
+        before = Bus.Sent.Count;
+        Runner.TauntServerRpc();
+        Require(RefreshedAllPeers(before) && Last(Runner).Struggle == 1,
+            "a press at the deadline refreshes everyone immediately with the new progress");
+        Tick(Time.time);
+        Require(RefreshedAllPeers(before), "the following Update does not repeat that refresh");
         Time.time = first;
         CheckTugOwner(viewer, tug.Bytes, tug.Cast.X);
         CheckRemoteTug();
@@ -295,7 +310,8 @@ internal static partial class Scenarios
                 balance += pulse.Cast.X;
                 Require(pulse.Id == Chef.OwnerClientId && pulse.Cast.Actor == Runner.NetworkObjectId &&
                     pulse.Cast.X is -1 or 1 && balance is >= -2 and <= 2 && Last(Runner).Struggle == 0 &&
-                    Runner.IsHeldByChef && Chef.HeldRat == Runner && Last(Chef).GripLock == 0 && Runner.pickup.drops == 0,
+                    Runner.IsHeldByChef && Chef.HeldRat == Runner && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 &&
+                    Runner.pickup.drops == 0,
                     "twenty pulls stay within two net turns without freeing a non-fighter, even with a pause");
             }
             UnityEngine.Random.PickLast = false;
@@ -338,8 +354,10 @@ internal static partial class Scenarios
             Last(Fighter).Wait == 0 && Last(Chef).EscapeLock == 0, "a missing pickup cannot consume the last press or trigger a pull");
         Fighter.pickup.IsSpawned = true;
         Tick(Time.time + .125f);
+        before = Bus.Sent.Count;
         Fighter.TauntServerRpc();
         float escaped = Time.time;
+        Require(RefreshedAllPeers(before), "a successful escape immediately refreshes every player");
         Require(!Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 45 &&
             Last(Fighter).BoostUntil == escaped + 4 && Last(Chef).GripLock == 1.25f && Last(Chef).EscapeLock == 10 &&
             Fighter.pickup.drops == 2 && Effects(before, EffectKind.Tug).Single().Id == Chef.OwnerClientId,
@@ -350,9 +368,9 @@ internal static partial class Scenarios
         Fighter.TauntServerRpc();
         Tick(escaped + 1.375f);
         Fighter.TauntServerRpc();
-        Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 43.625f &&
-            Last(Fighter).BoostUntil == escaped + 4 && Effects(before, EffectKind.Tug).Length == 1,
-            "a cooling fighter still pulls once per pair without renewing the sprint or escaping");
+        Require(Bus.Sent.Count == before + 3 && Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 &&
+            Last(Fighter).Wait == 43.625f && Last(Fighter).BoostUntil == escaped + 4 && Effects(before, EffectKind.Tug).Length == 1,
+            "a cooling fighter still pulls once per private pair without renewing the sprint or escaping");
         Tick(escaped + 44.875f);
         Fighter.TauntServerRpc();
         var cooling = Snapshot(Fighter);
@@ -411,7 +429,10 @@ internal static partial class Scenarios
         for (int press = 1; press < 30; press++)
         {
             Tick(Time.time + .125f);
+            int sent = Bus.Sent.Count;
             Fighter.TauntServerRpc();
+            Require(Bus.Sent.Count == sent + (press % 2 == 0 ? 2 : 1) && Last(Fighter).Struggle == press,
+                $"fighter press {press} sends private progress and only completed pairs add a tug");
         }
         var progress = Snapshot(Fighter);
         Require(Last(Fighter).Struggle == 29 && Fighter.IsHeldByChef && Effects(before, EffectKind.Tug).Length == 14,
@@ -450,7 +471,7 @@ internal static partial class Scenarios
 
     private static void CheckHeldSkills()
     {
-        foreach (var job in new[] { Job.Scout, Job.Glider, Job.Shaman, Job.Medium, Job.Puppeteer })
+        foreach (var job in new[] { Job.None, Job.Scout, Job.Glider, Job.Shaman, Job.Medium, Job.Puppeteer })
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(3, 3);
@@ -459,14 +480,15 @@ internal static partial class Scenarios
             var original = Last(Fighter);
             int sent = Bus.Sent.Count;
             Fighter.TauntServerRpc();
-            Require(Last(Fighter).Struggle == 1, $"a held {job} receives the first press");
+            Require(Bus.Sent.Count == sent + 1 && Last(Fighter).Struggle == 1,
+                $"only the held {job} receives the first press");
             Tick(Time.time + .125f);
             Fighter.TauntServerRpc();
             var current = Last(Fighter);
-            Require(current.Struggle == 0 && current.Wait == 0 && current.Energy == original.Energy &&
+            Require(Bus.Sent.Count == sent + 3 && current.Struggle == 0 && current.Wait == 0 && current.Energy == original.Energy &&
                 current.BoostUntil == 0 && current.PuppetActor == 0 && Fighter.IsHeldByChef &&
                 Effects(sent, EffectKind.Tug).Single().Id == Chef.OwnerClientId,
-                $"a held {job} can complete a pair without spending its own skill");
+                $"a held {job} completes a pair with one private frame and one tug to the chef without spending its skill");
         }
 
         ShepherdRound(3);
@@ -491,8 +513,8 @@ internal static partial class Scenarios
         Require(!CanSwap(), "a held magician has no swap prompt while the rats coincide");
         before = Bus.Sent.Count;
         Fighter.TauntServerRpc();
-        Require(Last(Fighter).Struggle == 1 && Last(Fighter).Wait == 0 && Effects(before, EffectKind.NoSwap).Length == 0 &&
-            Fighter.HungerAmountVar.Value == 1, "no swap destination falls through to a tug without a failure notice or cost");
+        Require(Bus.Sent.Count == before + 1 && Last(Fighter).Struggle == 1 && Last(Fighter).Wait == 0 &&
+            Fighter.HungerAmountVar.Value == 1, "without a destination only the magician gets a progress frame at no cost");
         Runner.CharacterController.transform.position = new Vector3(2);
         var cargo = CarryForMove(Runner, 4720);
         Runner.pickup.IsSpawned = false;
@@ -506,8 +528,10 @@ internal static partial class Scenarios
             emptyAtCapture = Runner.IsHeldByChef && !Runner.HeldObject;
         Runner.HeldByVar.OnValueChanged += CheckGrip;
         Tick(Time.time + .125f);
+        int swap = Bus.Sent.Count;
         Fighter.TauntServerRpc();
         Runner.HeldByVar.OnValueChanged -= CheckGrip;
+        Require(RefreshedAllPeers(swap), "a magician swapping out of a grip immediately refreshes every player");
         Require(Chef.HeldRat == Runner && !Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 &&
             Last(Fighter).Wait == 20 && Almost(Fighter.HungerAmountVar.Value, .85f) &&
             Effects(before, EffectKind.Tug).Length == 0 && Effects(before, EffectKind.Swapping).Length == 1,

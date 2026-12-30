@@ -132,10 +132,13 @@ internal static partial class Scenarios
             Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 },
             "closing a remote scan only sends the remaining reserve to its owner");
         Tick(55);
-        var players = Bus.Sent.Skip(sent + 2).Where(m => m.Bytes.Length == FrameBytes).Select(m => m.Id);
-        Require(players.SequenceEqual(Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId)),
+        Require(RefreshedAllPeers(sent + 2),
             "neither private update postpones the scheduled refresh for the other players");
     }
+
+    private static bool RefreshedAllPeers(int start) =>
+        Bus.Sent.Skip(start).Where(m => m.Channel == TestProtocol.Channel && m.Bytes.Length == FrameBytes)
+            .Select(m => m.Id).SequenceEqual(Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId));
 
     private static void CheckFlight()
     {
@@ -845,7 +848,9 @@ internal static partial class Scenarios
             magician.HungerAmountVar.Value == 1 && Last(magician).Wait == 0,
             "an unavailable replacement grip cannot displace the passenger or release the magician's item");
         magician.pickup.IsSpawned = true;
+        beforeSwap = Bus.Sent.Count;
         magician.TauntServerRpc();
+        Require(RefreshedAllPeers(beforeSwap), "a free magician swapping into a grip immediately refreshes every player");
         Require(Chef.HeldRat == magician && magician.IsHeldByChef && !second.IsHeldByChef &&
             second.CharacterController.transform.position.x == 10 && !magician.pickup.CanDropVar.Value && magician.pickup.timer == 0,
             "swapping into a grip transfers the passenger and restarts the drop timer");
