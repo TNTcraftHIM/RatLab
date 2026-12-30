@@ -26,7 +26,7 @@ portal.controls	G 叼奶酪    T 到另一端	G Take cheese    T Other end
 portal.blocked	出口被挡住了，退一步再试	Exit blocked. Step back and retry.
 portal.missing	没找到两个能通行的鼠洞	No clear pair of mouse holes found.
 duel.timer	{0:0.0} 秒 · 还剩 {1} 发	{0:0.0}s · {1} shots left
-duel.aim	10 秒只有 3 发，瞄准中间箱子的两侧	3 shots in 10s. Watch both sides of the center box.
+duel.aim	10 秒 3 发，留意长桌两侧的鼠	3 shots in 10s. Watch both ends of the table.
 duel.controls	{0} 射击	{0} Shoot
 duel.hit	命中！用时 {0:0.0} 秒	Hit in {0:0.0}s!
 duel.again	双方安全回场，原枪补入 {0} 发实弹	Both back safely. Added {0} regular bullets to your gun.

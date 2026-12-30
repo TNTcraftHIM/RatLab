@@ -53,7 +53,7 @@ Switch the two roles to **Scout** and **Echo**. Have the chef face the Scout. Ch
 
 One human chef and one rat player can duel in the original restaurant. The host enables **F8 → Roles & Tasks → Versus Roles**, opens **Chef Styles** and turns on **Gunslinger**. To go straight into a round as the Gunslinger, leave just that style enabled.
 
-With empty hands, tap **Left Shift** or **RT** to recall the restaurant gun if nobody is holding it. It keeps its regular bullets. With the gun in hand, aim at a rat player and tap the same button to duel. An empty gun works. The default **3 shots in 10 seconds** use separate duel ammo. A hit earns the chef two regular bullets. Both players return alive to their original spots. See [Gunslinger](#gunslinger) for the recall cooldown and rewards.
+With empty hands, tap **Left Shift** or **RT** to recall the restaurant gun if nobody is holding it. It keeps its regular bullets. With the gun in hand, aim at a rat player and tap the same button to duel. An empty gun works. The default **3 shots in 10 seconds** use separate duel ammo. The rat can run under the long prep table in the center or double back around the barrels and stacked crates on either side. A hit earns the chef two regular bullets. Both players return alive to their original spots. See [Gunslinger](#gunslinger) for the recall cooldown and rewards.
 
 ### Try Exiler next
 
@@ -352,7 +352,7 @@ Only a successful recall starts the separate **90-second cooldown**. The host ca
 Both players leave a still, translucent image where they stood. Others can pass through the images but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
 
 - **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. Aim precisely. Shots follow the center of your crosshair. These shots never use your regular bullets. Unused duel shots expire.
-- **Rat** — Move at 3 m/s. A single cardboard box now sits in the center, with barrels and crates on both sides. The chef can fire down either side of the center box. Use it for cover and switch sides to dodge all shots or run out the clock.
+- **Rat** — You run at 3 m/s. Slip under the long prep table in the center or double back around the barrels and stacked crates on either side. Dodge every shot or run out the clock to win.
 
 A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. Duel hits do not kill rats or count toward kill achievements.
 

@@ -589,6 +589,7 @@ internal static partial class Scenarios
 
     private static void CheckRatAndSpectator(byte[] entered, byte[] remaining, byte[] won, byte[] spectator, GunInteractable gun)
     {
+        float walkFromRest = Runner.Movement.Acceleration * Runner.Movement.Drag;
         var originalLook = Quaternion.Euler(10, 25, 0);
         Runner.FirstPersonCameraPosition.rotation = originalLook;
         // Replay the client's stale item links before delivery of the host's drop.
@@ -635,6 +636,11 @@ internal static partial class Scenarios
             body.transform.position += Vector3.forward;
             messages.Inject(0, won);
             Require(body.transform.position == RatHome + Vector3.forward, "repeating a result cannot drag the owner back twice");
+            Runner.IsGroundedOrClimbing = true;
+            Runner.IsSprinting = false;
+            Runner.PhysicsTick();
+            Require(Almost(body.AppliedStep.x / Time.fixedDeltaTime, walkFromRest),
+                "the first walking step back in the restaurant uses the original thrust and drag");
             Runner.SimulateThrust = body.SimulateMovement = false;
         }, entered);
         AsGuest(Scout, messages =>

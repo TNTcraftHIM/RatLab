@@ -43,6 +43,7 @@ public class DuelRulesTests
             Assert.Equal(seconds, DuelState.Seconds);
             Assert.Equal(shots, DuelState.Shots);
             Assert.Equal(stunSeconds, DuelState.StunSeconds);
+            Assert.Equal(3f, DuelState.RatSpeed);
             Assert.Equal(1.25d, DuelState.ResultSeconds);
 
             var request = new DuelRequest { Target = Arena.Gun, Dz = 1, Until = Arena.Until };

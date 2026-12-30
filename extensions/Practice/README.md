@@ -101,7 +101,7 @@
 
 | 课程 | 怎么练 |
 | --- | --- |
-| 枪手 · 单人试射 | 进场自动拿枪，按鼠标左键射击。陪练鼠以每秒 3 米的目标速度跑动。中央有一个矮箱，两侧有木桶和箱子。看准鼠露头的时机，10 秒内最多开 3 枪 |
+| 枪手 · 单人试射 | 进场自动拿枪，按鼠标左键射击。陪练鼠的目标速度为每秒 3 米。它可能从中央备餐长桌下钻过、从桌前横穿，或在同侧折返。留意两侧的木桶和叠箱，10 秒内最多开 3 枪 |
 | 随机放逐 | 跳绳和记单各有一半机会。看当前练习的标题确认抽中了哪项。按 R 或点「重新抽取」再抽一次，可能连续抽到同一项 |
 | 放逐 · 熔岩跳绳 | 看准来绳，自己判断要不要跳。按 **Y** 或在 **H** 菜单点「改练跳缝」，从两根同色绳之间穿过。再按 **Y** 切回跳绳 |
 | 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按 WASD。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
@@ -442,7 +442,7 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <details>
 <summary>Tips for individual lessons</summary>
 
-- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch both sides of the low center box. Left-click to shoot. You have 10 seconds and three shots. A hit returns both of you to your original positions and adds two regular bullets to your gun. You spend the bonus bullets first. If you fire one, restarting or leaving removes only the unused bonus bullet. If you run out of shots or time, you drop the gun with its original ammo. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
+- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. It may slip under the long prep table in the center, cross in front of it or double back on the same side. Watch the barrels and stacked crates on both sides. Left-click to shoot. You have 10 seconds and three shots. A hit returns both of you to your original positions and adds two regular bullets to your gun. You spend the bonus bullets first. If you fire one, restarting or leaving removes only the unused bonus bullet. If you run out of shots or time, you drop the gun with its original ammo. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
 - **Lava Jump Rope** Survive 15 sweeps. Watch the rope and decide whether to jump. Press **Y** or open the **H** menu and choose **Try Gap Jump** to jump between two ropes of the same color. Jump too high or too low and you hit a rope. Press **Y** again to return to Jump Rope. Each hit pushes you back a step. A third hit knocks you into the lava. **T** cycles from Fast to Extreme to Normal and back. **T** and **R** keep your chosen mode.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
@@ -585,7 +585,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 正式分身的头脚朝向、三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
-| 试射中央单箱、两侧枪线、命中补两发、奖励弹回收、掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
+| 单人试射的桌底通行、桌边枪线、命中补两发、奖励弹回收、掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
 | [传菜回环](ReorderChecks.cs)的通道、任务、真炉和复原 | `-ratlab-reorder 5 -ratlab-regular` | `REORDER CHECKS COMPLETE failures=0` |

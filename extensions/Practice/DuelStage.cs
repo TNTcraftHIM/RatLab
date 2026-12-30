@@ -22,7 +22,7 @@ internal static class DuelStage
         return Root && Mathf.Abs(p.x) <= 4 && Mathf.Abs(p.z) <= 5 && p.y >= -.1f && p.y <= 4.4f;
     }
 
-    // 左桶出发，右桶出发则镜像。三个出口都沿侧墙向前，换线时保留同一切向。
+    // 左桶出发，右桶出发则镜像。依次为钻桌底、穿桌前、同侧折返，桶后换线时保持同一切向。
     private static readonly Vector2 Left = new(-2.86f, 1.87f), Right = new(2.86f, 1.87f);
     private static readonly Lane[] Lanes =
     {
@@ -89,8 +89,9 @@ internal static class DuelStage
         {
             var barrel = TrialRoom.BuildShell(Root.transform, Center, "barrel (1)");
             // 练习房用世界坐标搭建，共用的掩体布局以地板中心为原点。
+            var table = GameObject.Find("preptable (3)").transform;
             var box = GameObject.Find("box_big (1)").transform;
-            _covers = DuelStageRoom.Cover(Root.transform, barrel, box);
+            _covers = DuelStageRoom.Cover(Root.transform, barrel, table, box);
             _covers.localPosition = Center;
             Root.SetActive(true);
             Physics.SyncTransforms();

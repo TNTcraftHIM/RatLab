@@ -11,7 +11,6 @@ internal static class DuelLab
 {
     internal const float Seconds = 10f;
     internal const float StunSeconds = 3f;
-    private const float Speed = 3f;
     private static readonly System.Random Paths = new();
 
     internal static RatController Target { get; private set; }
@@ -162,7 +161,7 @@ internal static class DuelLab
         DuelGun.KeepEquipped();
         if (!DuelStage.Contains(Exercises.Chef.CharacterController.transform.position))
             PlaceChef();
-        MoveTarget(Speed * Time.deltaTime);
+        MoveTarget(DuelState.RatSpeed * Time.deltaTime);
     }
 
     private static void MoveTarget(float step)

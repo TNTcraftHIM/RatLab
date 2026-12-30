@@ -11,6 +11,7 @@ internal struct DuelState
     internal static int Seconds => Tuning.Current.DuelSeconds;
     internal static byte Shots => Tuning.Current.DuelShots;
     internal static double StunSeconds => Tuning.Current.DuelStunTenths / 10d;
+    internal const float RatSpeed = 3f;
     internal const double ResultSeconds = 1.25;
 
     public DuelPhase Phase;

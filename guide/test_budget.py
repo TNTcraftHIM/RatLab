@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import budget
 import build
+from role_cards import source_value
 
 
 class CatalogueTests(unittest.TestCase):
@@ -131,6 +132,14 @@ class CatalogueTests(unittest.TestCase):
         self.assertCountEqual([(c["used"], c["results"]) for c in move["cases"]], [
             (True, ["drop", "ammo"]), (True, ["ammo"]), (True, ["drop"]), (True, []), (False, [])])
         self.reject(move["cases"][-1], "results", ["drop"], ["ammo"])
+
+    def test_duel_dodge_speed_and_cover(self):
+        speed = float(source_value("Rules/DuelState.cs", r"\bRatSpeed\s*=\s*([\d.]+)f;"))
+        duel = self.moves["gunslinger.duel"]
+        dodge = next(a["effect"] for a in duel["atoms"] if a["op"] == "dodge")
+        self.assertIn(f"水平目标速度为 {speed} 米/秒", dodge)
+        self.assertIn(f"目标移速为 {speed} 米/秒", duel["counter"])
+        self.assertRegex(duel["counter"], r"从中央长桌下钻过.*两侧的桶和箱子")
 
     def test_gun_recall_keeps_the_pistol_and_uses_its_own_timer(self):
         duel, recall = self.by_id["gunslinger"]["moves"]

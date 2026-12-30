@@ -48,6 +48,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   assert.ok(built("Balance").includes("把「桌间隔断」设为「保留原布局」"));
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
+    // Check the printed instructions separately from the embedded player cards.
+    const printed = page.split("<script", 1)[0];
+    assert.ok(/鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/.test(printed), name + " duel cover");
     for (const phrase of [
       "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
       "默认选中 3/3 项", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
@@ -71,7 +74,6 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%",
       "枪手", "Gunslinger", "必须持枪，空枪也行", "点按左 Shift 或 RT，无读条", "10 秒内最多 3 发",
       "原版装弹时，持枪对准子弹，看到装填提示再按使用键（默认 E）",
-      "决斗房中央有一只窄箱，两侧都能通行", "鼠的目标移速为 3.0 米/秒",
       "空手按左 Shift 或 RT 召回手枪", "保留枪内普通子弹", "成功后才开始独立冷却，默认 90 秒，不影响决斗冷却",
       "笼内饥饿加速", "每局按玩家分别累计", "只有厨师真正把你送进笼子才计次",
       "第 1 次为 2 倍，第 2 次为 4 倍，第 3 次起为 6 倍", "出笼后恢复正常，死亡或换身不重置次数",
@@ -252,7 +254,8 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(rows.find(r => r.id === "BulletInteractable").detail, /持枪对准.*子弹.*使用键.*装入一发/);
   assert.match(rows.find(r => r.id === "ReloadGunInteractable").detail, /手持子弹对枪.*弹量加 1/);
   assert.match(gunslinger.play, /空手按左 Shift 或手柄 RT.*无人持有.*普通子弹.*独立冷却.*90 秒.*不影响决斗冷却/);
-  assert.match(gunslinger.counter, /中央有一只窄箱.*两侧都能通行.*3\.0 米\/秒.*桶和箱子/);
+  assert.match(gunslinger.counter, /3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
+  assert.match(gunslinger.practice, /长桌下.*探头/);
   const medium = ideas.find(row => row.name === "通灵师");
   assert.match(medium.play, /隔墙.*紫色是原身.*青绿色是可借的鼠尸.*0\.75 米内无遮挡.*优先回未被抱的原身.*被厨师抱住或正被傀儡师模仿/);
   const puppet = ideas.find(row => row.name === "傀儡师");
@@ -268,7 +271,7 @@ test("role and task cards follow the independent switches and keep their stock r
   const english = html.match(/<details lang="en">([\s\S]*?)<\/details>/)[1];
   assert.match(english, /Roles &amp; Tasks.*Versus Roles.*Gunslinger.*Chef Styles/);
   assert.match(english, /must hold the pistol.*empty[\s\S]*10 seconds and 3 shots.*last shot.*miss all three shots or run out of time.*stunned for 3 seconds.*drop the pistol.*loaded rounds stay/);
-  assert.match(english, /3\.0 m\/s.*barrels and crates/);
+  assert.match(english, /3\.0 m\/s.*under the long table.*barrels and crates on either side/);
   assert.match(english, /return alive to their starting spots.*two regular bullets.*one in hand.*both land at your feet/);
   assert.match(html, /Trickster<\/b>.*Six decoys.*first person.*grabbed, stunned or killed.*3 seconds.*35%/);
   assert.match(html, /Scout<\/b>.*Vigilance.*direction only.*fully invisible/);

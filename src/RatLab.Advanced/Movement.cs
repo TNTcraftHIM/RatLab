@@ -386,11 +386,10 @@ internal static class Movement
     private static void RunDuel(RatController rat)
     {
         // 原版 Velocity 是每步位移。给转向和停步约 0.1 秒，保留原版跳跃、重力及碰撞。
-        const float speed = 3f;
         float dt = Time.fixedDeltaTime;
         var direction = MoveDirection();
         var step = new Vector3(rat.Velocity.x, 0, rat.Velocity.z);
-        step += Vector3.ClampMagnitude(direction * (speed * dt) - step, 40f * dt * dt);
+        step += Vector3.ClampMagnitude(direction * (DuelState.RatSpeed * dt) - step, 40f * dt * dt);
 
         // 原版随后还会加一次推力再乘阻力。只补齐这一步的差额，其他鼠共用的移动参数不变。
         var movement = rat.Movement;

@@ -20,7 +20,7 @@ internal static class DuelStageRoom
         // 传菜间启用时会停用西墙，借同材质的东墙。楼板含地面与天花板，向墙内各延长 20 厘米。
         Shell(root, Find("floor (10)"), Find("wall (29)").Find("Plane.021"));
         if (cover)
-            Cover(root, Find("barrel (1)"), Find("box_big (1)"));
+            Cover(root, Find("barrel (1)"), Find("preptable (3)"), Find("box_big (1)"));
         Lighting(root, Find("Lamp (6)"), Find("Lamp (13)"), Find("Point Light (2)"));
         return prop == null ? null : Find(prop);
     }
@@ -55,7 +55,7 @@ internal static class DuelStageRoom
         }
     }
 
-    internal static Transform Cover(Transform root, Transform barrel, Transform box)
+    internal static Transform Cover(Transform root, Transform barrel, Transform table, Transform box)
     {
         var hoops = barrel.Find("Cylinder.193");
         if (!hoops || !barrel.TryGetComponent<MeshCollider>(out var wood) ||
@@ -74,20 +74,19 @@ internal static class DuelStageRoom
             Panel(cover, part.transform, Quaternion.Euler(90, 0, 0) * up, right, new Vector3(size.x, size.z, size.y));
         }
 
-        // 中央只放一层，鼠能贴箱躲枪，厨师仍能看见两侧和远处的横穿路线。
+        // 桌底留 35 厘米给鼠穿行，前排箱子和桶之间留出横向路线。
         var flat = Quaternion.LookRotation(Vector3.up, Vector3.back);
+        Panel(cover, table, flat, new Vector3(0, 1.05f, 1.62f), new Vector3(1.2f, .178f, 2.1f));
+        Panel(cover, table.Find("Cube.146"), flat, new Vector3(0, .54f, 1.62f), new Vector3(1.11f, 1.08f, 2f));
+        Panel(cover, table.Find("Cube.147"), flat, new Vector3(0, .4f, 1.62f), new Vector3(1.13f, .1f, 2.03f));
         var lid = box.Find("Cube.581");
         foreach (float x in new[] { -1.05f, 1.05f })
             foreach (float y in new[] { 0f, .591f })
-                PlaceBox(x, y, -.94f);
-        PlaceBox(0f, 0f, .9f);
+            {
+                Panel(cover, box, flat, new Vector3(x, y + .288f, -.94f), new Vector3(.646f, .576f, .562f));
+                Panel(cover, lid, flat, new Vector3(x, y + .582f, -.94f), new Vector3(.646f, .024f, .562f));
+            }
         return cover;
-
-        void PlaceBox(float x, float y, float z)
-        {
-            Panel(cover, box, flat, new Vector3(x, y + .288f, z), new Vector3(.646f, .576f, .562f));
-            Panel(cover, lid, flat, new Vector3(x, y + .582f, z), new Vector3(.646f, .024f, .562f));
-        }
     }
 
     // 原件的轴与房间的轴平行。用网格中心定位，枪线和脚下的碰撞都取同一张网格。

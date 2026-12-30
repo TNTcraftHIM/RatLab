@@ -320,18 +320,22 @@ internal static partial class RoomChecks
                 .FirstOrDefault(h => !h.collider.GetComponentInParent<RatController>()).collider;
         }
 
-        // 以鼠身命中高度看箱后横穿线。中段能躲，左右露头、箱前和远端仍能打到。
+        // 从站立出生点看鼠身。长桌挡住中线和后排中央，左右探出或从桌前横穿仍能瞄到。
         var front = DuelStage.ChefStart + Vector3.forward * 3.1f;
-        var rear = DuelStage.ChefStart + Vector3.forward * 5f;
+        var middle = DuelStage.ChefStart + Vector3.forward * 5f;
         var side = Vector3.right * .9f;
-        foreach (float x in new[] { -.2f, 0f, .2f })
-            Check($"duel center box shields a crossing rat at x={x}",
-                DuelStage.IsCover(Obstacle(rear + Vector3.right * x)));
-        Check("duel both flanks of the center box are exposed", !Obstacle(rear - side) && !Obstacle(rear + side));
-        Check("duel center box leaves the near and far lanes exposed",
-            !Obstacle(front) && !Obstacle(DuelStage.ChefStart + Vector3.forward * 7f));
+        foreach (float x in new[] { -.5f, 0f, .5f })
+            Check($"duel table shields a crossing rat at x={x}",
+                DuelStage.IsCover(Obstacle(middle + Vector3.right * x)));
+        Check("duel table shields the far center", DuelStage.IsCover(Obstacle(DuelStage.ChefStart + Vector3.forward * 7f)));
+        Check("duel both flanks and the front of the table are exposed",
+            !Obstacle(middle - side) && !Obstacle(middle + side) && !Obstacle(front));
 
-        // 用移动胶囊扫过箱子四周，避免枪线正常却卡住鼠。
+        // 从地板上方向上量底板，再用实际鼠身的移动胶囊检查桌腿之间和沿途的空隙。
+        var shelf = Physics.RaycastAll(middle + Vector3.up * .02f, Vector3.up, .5f, gun.ShootMask,
+            QueryTriggerInteraction.Ignore).FirstOrDefault(h => DuelStage.IsCover(h.collider));
+        Check("duel table has a 35 cm gap under its shelf",
+            shelf.collider && Mathf.Abs(shelf.point.y - middle.y - .35f) < .01f);
         bool CanPass(Vector3 from, Vector3 to)
         {
             var bounds = target.CharacterController.bounds;
@@ -344,26 +348,36 @@ internal static partial class RoomChecks
             return !Physics.CapsuleCastAll(bottom, top, radius, path.normalized, path.magnitude,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(h => DuelStage.IsCover(h.collider));
         }
-        Check("duel rat can cross in front of and behind the center box",
-            CanPass(front - side, front + side) && CanPass(rear - side, rear + side));
-        Check("duel rat can turn around either side of the center box",
-            CanPass(front - side, rear - side) && CanPass(front + side, rear + side));
+        Check("duel rat can cross in front of and under the table",
+            CanPass(front - side, front + side) && CanPass(middle - side, middle + side));
+        Check("duel rat can turn around either side of the table",
+            CanPass(front - side, middle - side) && CanPass(front + side, middle + side));
 
         for (int route = 0; route < DuelStage.Routes; route++)
         {
             foreach (bool right in new[] { false, true })
             {
                 int open = 0, covered = 0;
+                bool clear = true;
+                var point = DuelStage.Track(route, 0, right);
                 for (int i = 0; i < 32; i++)
                 {
-                    var stop = Obstacle(DuelStage.Track(route, DuelStage.Length(route) * i / 32f, right));
+                    var stop = Obstacle(point);
                     if (i == 0)
                         Check($"duel spawn is covered route={route} fromRight={right}", DuelStage.IsCover(stop));
                     if (!stop)
                         open++;
                     else if (DuelStage.IsCover(stop))
                         covered++;
+                    var next = DuelStage.Track(route, DuelStage.Length(route) * (i + 1) / 32f, right);
+                    clear &= CanPass(point, next);
+                    point = next;
                 }
+                bool exitRight = right ^ DuelStage.Crosses(route);
+                for (int next = 0; next < DuelStage.Routes; next++)
+                    if (next != route)
+                        clear &= Vector3.Distance(point, DuelStage.Track(next, 0, exitRight)) < .01f;
+                Check($"duel route={route} fromRight={right} clears cover and joins both exits", clear);
                 Check($"duel sight samples route={route} fromRight={right} open={open} covered={covered}",
                     open >= 2 && covered >= 2);
             }
@@ -416,7 +430,7 @@ internal static partial class RoomChecks
         var last = TrialFeet(target);
         int route = DuelLab.Route, changes = 0;
         bool right = DuelLab.FromRight, continuous = true, loaded = true;
-        float distance = 0;
+        float distance = 0, elapsed = 0;
         float start = Time.time;
         while (!DuelLab.Finished && Time.time - began < 11f)
         {
@@ -425,6 +439,8 @@ internal static partial class RoomChecks
             float step = LayoutDrills.Flat(feet - last).magnitude;
             continuous &= step <= speed * Time.deltaTime + .025f;
             distance += step;
+            // 只量到最后一次场内采样，回场那一帧没有对应的移动距离。
+            elapsed = Time.time - start;
             last = feet;
             if (route != DuelLab.Route)
             {
@@ -436,9 +452,10 @@ internal static partial class RoomChecks
             continuous &= right == DuelLab.FromRight;
             yield return null;
         }
-        float elapsed = Time.time - start;
+        float pace = distance / Mathf.Max(elapsed, .001f);
         Check("duel timeout keeps all three bullets until return", loaded);
+        Check($"duel rat averages close to 3 m/s including turns ({pace:F2} m/s)", pace is >= 2.8f and <= 3.05f);
         Check($"duel rat changes routes without jumping between them ({changes} turns, {distance:F2}m in {elapsed:F2}s)",
-            continuous && changes >= 1 && distance > elapsed * 2.5f && distance <= elapsed * speed + .1f);
+            continuous && changes >= 1 && elapsed > 0);
     }
 }

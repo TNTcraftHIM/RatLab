@@ -255,7 +255,7 @@ v42 的「基础冷却」沿用 `P`、`E` 行，在 `ratlab.advanced/host.enable
 | 49 | RatX, RatY, RatZ, RatYaw | 四个 `float`，鼠在餐厅的出发点和水平朝向 |
 | 65 | Ammo | `byte`，进行中为 1～`DuelShots`，结果为 0～`DuelShots`，使用同帧 `Tuning` 的上限校验 |
 
-`None` 须全零。`Active` 时[房主](../src/RatLab.Advanced/Duel.cs)锁定双方身体和原地坐标，按 `DuelSeconds` 和 `DuelShots` 开始，默认 10 秒、3 发。[各端](../src/RatLab.Advanced/DuelView.cs)按帧搭建决斗场、放置原地虚影，双方仍各自控制原来的身体。[决斗场](../src/RatLab.Advanced/DuelStageRoom.cs)中央放一只单层箱，两侧仍有桶和箱子。箱子两边及远处横穿的路线可以瞄准。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按每秒 3.0 米的水平目标速度移动。场地和速度由同版代码确定，不增加帧字段。留在餐厅的人继续游戏。决斗期间双方不能发动其他技能或被换走。房主下发的是绝对截止时间，迟到的帧不会重新计时。
+`None` 须全零。`Active` 时[房主](../src/RatLab.Advanced/Duel.cs)锁定双方身体和原地坐标，按 `DuelSeconds` 和 `DuelShots` 开始，默认 10 秒、3 发。[各端](../src/RatLab.Advanced/DuelView.cs)按帧搭建决斗场、放置原地虚影，双方仍各自控制原来的身体。[决斗场](../src/RatLab.Advanced/DuelStageRoom.cs)中央有一张备餐长桌，鼠能从桌底穿过。两侧各有一个木桶和一组叠箱。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按每秒 3.0 米的水平目标速度移动。场地和速度由同版代码确定，不增加帧字段。留在餐厅的人继续游戏。决斗期间双方不能发动其他技能或被换走。房主下发的是绝对截止时间，迟到的帧不会重新计时。
 
 `Won`、`Lost` 或 `Cancelled` 一到就回场。命中时[奖励](../src/RatLab.Advanced/DuelSupply.cs)两发普通子弹，优先装枪。无法装入的部分在厨师餐厅出发点生成，空手时至多持有一发。打空或超时，房主按 `Gun` 核对原枪，调用[原版放手并同步落点](../src/RatLab.Advanced/DuelGun.cs)，枪落在厨师餐厅出发点附近，枪内实弹数不变。`Lost` 的 `Until` 是服务器结算时刻加 `DuelStunTenths / 10` 秒，默认 3 秒，厨师在此期间眩晕。`Won` 和 `Cancelled` 只保留 1.25 秒结果提示。取消不计胜负。换局、断线和餐厅提前结束时，各端清除决斗状态、虚影和场地。
 

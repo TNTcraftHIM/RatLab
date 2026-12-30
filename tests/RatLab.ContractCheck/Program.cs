@@ -2544,19 +2544,23 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var build = Method("DuelStageRoom", "Build");
     var cover = Method("DuelStageRoom", "Cover");
     Call(Method("DuelStage", "Ensure"), "DuelStageRoom", "Build");
-    Call(build, "DuelStageRoom", "Cover");
-    Require(cover.Parameters.Count == 3 && new[] { "barrel (1)", "box_big (1)" }.All(prop =>
-        build.Body.Instructions.Any(i => i.Operand as string == prop)) &&
-        !build.Body.Instructions.Concat(cover.Body.Instructions).Any(i => i.Operand is "preptable (3)" or "Cube.146" or "Cube.147"),
-        "Keep the barrels and boxes without reintroducing the prep table.");
-    var boxes = cover.Body.Instructions.Where(i => i.Operand is MethodReference m &&
-        m.Name.Contains("g__PlaceBox", StringComparison.Ordinal)).ToArray();
-    Require(boxes.Length == 2 && boxes[1].Previous?.Previous?.Operand is float &&
-        boxes[1].Previous.Previous.Previous?.Operand is 0f && boxes[1].Previous.Previous.Previous.Previous?.Operand is 0f &&
-        boxes[1].Next?.OpCode.FlowControl == FlowControl.Next,
-        "Place one extra ground-level box on the centre line after the paired cover stacks.");
-    var placeBox = ((MethodReference)boxes[1].Operand).Resolve();
-    Calls(placeBox, Method("DuelStageRoom", "Panel").FullName, 2, hasThis: false);
+    var makeCover = Call(build, "DuelStageRoom", "Cover");
+    Require(cover.Parameters.Count == 4 && build.Body.Instructions
+        .Where(i => i.Offset < makeCover.Offset && i.OpCode.Code == Code.Ldstr)
+        .Select(i => i.Operand as string).TakeLast(3).SequenceEqual(new[] { "barrel (1)", "preptable (3)", "box_big (1)" }),
+        "Pass the restaurant barrel, long prep table and box to the shared duel layout in order.");
+    Require(cover.Body.Instructions.Where(i => i.OpCode.Code == Code.Ldstr && i.Next?.Operand is MethodReference { Name: "Find" })
+        .Select(i => i.Operand as string).SequenceEqual(new[] { "Cylinder.193", "Cube.146", "Cube.147", "Cube.581" }),
+        "Keep the barrel hoops, both table parts and the box lid in the duel room.");
+    // 两侧桶各一处调用，中央桌面、桌腿和下层板各一处，前方两摞箱子共用箱身、箱盖两处。
+    var panels = Calls(cover, Method("DuelStageRoom", "Panel").FullName, 7, hasThis: false);
+    var table = cover.Body.Instructions.Where(i => i.Offset > panels[1].Offset && i.Offset < panels[4].Offset);
+    Require(table.Select(i => i.Operand).OfType<float>().SequenceEqual(new[]
+    {
+        0f, 1.05f, 1.62f, 1.2f, .178f, 2.1f,
+        0f, .54f, 1.62f, 1.11f, 1.08f, 2f,
+        0f, .4f, 1.62f, 1.13f, .1f, 2.03f
+    }), "Keep the original centre table dimensions and 35 cm clearance underneath.");
     Require(thunder.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { FullName: "System.Single GameCamera::Screenshake" }),
         "Recheck the camera shake from thunder.");
