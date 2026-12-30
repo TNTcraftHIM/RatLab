@@ -1,3 +1,6 @@
+# Local game data, isolated worktrees and private playtest evidence
+/.ratlab-local/
+
 # Build-only inputs and outputs
 .deps/
 .artifacts/
