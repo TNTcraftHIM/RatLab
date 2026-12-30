@@ -11,6 +11,14 @@ else:
 
 
 class WorktreeInputs(unittest.TestCase):
+    def test_export_skips_local_build_trees_even_when_its_parent_is_an_artifact(self):
+        with TemporaryDirectory() as folder, patch.object(check, "ROOT", Path(folder) / ".artifacts" / "source"):
+            for name in (".ratlab-local/run", "plugin/obj", "bin", "guide/node_modules", "src"):
+                target = check.ROOT / name
+                target.mkdir(parents=True)
+                (target / "probe.md").write_text("test", encoding="utf-8")
+            self.assertEqual([check.ROOT / "src/probe.md"], check.source_files())
+
     def test_deleted_source_is_not_checked_but_links_to_it_still_fail(self):
         with TemporaryDirectory() as folder, patch.object(check, "ROOT", Path(folder)):
             (check.ROOT / ".git").touch()

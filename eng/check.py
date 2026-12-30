@@ -1,5 +1,6 @@
 """Offline hygiene, module graph and handbook checks. No game or external Python packages required."""
 import html
+import os
 import posixpath
 import re
 import subprocess
@@ -19,8 +20,13 @@ def source_files():
         # remain in the inventory so check_tree can reject it.
         listed = (ROOT / raw.decode() for raw in paths.split(b"\0") if raw)
         return [path for path in listed if path.exists() or path.is_symlink()]
-    ignored = {".deps", ".artifacts", "obj", "bin", ".vs", "__pycache__"}
-    return [path for path in ROOT.rglob("*") if path.is_file() and not ignored.intersection(path.parts)]
+    # A source archive has no Git index. Prune build trees before descending into them.
+    ignored = {".deps", ".artifacts", ".ratlab-local", "obj", "bin", ".vs", "__pycache__", "node_modules"}
+    files = []
+    for folder, dirs, names in os.walk(ROOT):
+        dirs[:] = [name for name in dirs if name not in ignored]
+        files.extend(Path(folder) / name for name in names)
+    return files
 
 
 def check_tree(files):
