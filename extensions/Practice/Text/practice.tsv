@@ -54,7 +54,7 @@ goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0}
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
 goal.cloak	观察厨师的身体和手电	Watch the chef and their flashlight.
 hub.controls	H 换课    R 重练	H Lessons    R Retry
-hub.tour	T 下一站    G 重抽点位	T Next stop    G Shuffle locations
+hub.tour	T 下一站    Y 去推酒瓶    G 重抽点位	T Next stop    Y Go to bottle    G Shuffle
 phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar, aim and press {0} for each of the 10 digits.
 phone.controls	按住 {0} 看任务书    停 4 秒清空已拨数字	Hold {0} for tasks    4s idle clears input
 phone.done	电话拨通了！	Call connected!
@@ -203,3 +203,6 @@ wildcard.call	G 叫来队友	G Call a teammate
 wildcard.grab	G 让厨师来抓，换招时解除伪装	G Get grabbed. Your disguise drops when skills change.
 wildcard.disguise	G 叫来队友，空手靠近按 {0} 伪装	G Call an ally. Press {0} nearby with empty hands to disguise yourself.
 wildcard.trickster	G 回起点    按 {0} 放出分身	G Back to start    {0} Send decoys
+breakfree.press	按方向挣脱 {0}/{1}	Break free {0}/{1}
+breakfree.release	松开再按 {0}/{1}	Let go first {0}/{1}
+breakfree.time	{0} 秒后自动松开	Free in {0}s

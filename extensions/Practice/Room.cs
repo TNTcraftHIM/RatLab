@@ -619,6 +619,8 @@ public sealed class Room : BaseUnityPlugin
                 Exercises.ToWall();
             else if (Current == Course.Layout && key == Key.T)
                 Exercises.NextTable();
+            else if (Current == Course.Layout && key == Key.Y)
+                Exercises.FocusStation(Restaurant.Station(GameGoal.PushBottle));
             else if (!Projection.Active && key == Key.T)
                 Exercises.ToCage();
             if (key == Key.G)
@@ -923,6 +925,7 @@ public sealed class Room : BaseUnityPlugin
 
     private static void EndMap()
     {
+        BottleCheck.Reset();
         if (ReorderLab.Requested)
         {
             ReorderLab.Reset();
@@ -932,6 +935,8 @@ public sealed class Room : BaseUnityPlugin
             WispLesson.End();
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();
+        if (Current == Course.Traps)
+            CaughtTrap.Clear();
         if (Movement.PracticeDive)
         {
             Movement.PracticeDive = false;
@@ -989,6 +994,7 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Enabled)
             return;
+        BottleCheck.Tick();
         var canvas = GameCanvas.instance;
         if (_ready && !LegacyChecks)
         {
@@ -1004,8 +1010,12 @@ public sealed class Room : BaseUnityPlugin
                 return;
             }
         }
-        if (!_ready || !Round.Active || !canvas || canvas.ShowLoadingScreen || canvas.CurrentScreen is not GameScreen ||
-            (TransitionScreen.instance && TransitionScreen.instance.InTransition))
+        bool inGame = _ready && Round.Active && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen &&
+            !(TransitionScreen.instance && TransitionScreen.instance.InTransition);
+        if (Current == Course.Traps)
+            CaughtTrap.Tick(inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused) &&
+                !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy));
+        if (!inGame)
         {
             if (TrickLesson.Experimental)
                 TrickLesson.Cancel();

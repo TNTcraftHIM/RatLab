@@ -47,8 +47,18 @@ internal static class Movement
 
     // 定身跟随被命中的身体。百变鼠在这期间换招也不能提前解除。
     private static bool Rooted(RatController rat) =>
+#if RATLAB_PRACTICE
+        rat == TrapSnare.PracticeCatch.Rat ||
+#endif
         rat.IsOwner && LocalView.TryGetActorFrame(rat, out var state) && state.Cue == Cue.Rooted &&
         state.CueUntil > rat.NetworkManager.ServerTime.Time && RatStatus.CanLocate(rat);
+
+    // 清除命中前的跳跃和水平惯性。保留垂直速度，原版重力和落地继续结算。
+    private static void StopMoving(RatController rat, ref bool jumpStart, ref bool jumpEnd)
+    {
+        jumpStart = jumpEnd = false;
+        rat.Velocity.x = rat.Velocity.z = 0f;
+    }
 
     // 套身接管全部角色输入。敲锅只挡物理步的移动方向，保留 Update 中的镜头和交互。
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
@@ -80,6 +90,15 @@ internal static class Movement
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
             return true;
+#if RATLAB_PRACTICE
+        // 练习鼠共用所有者，切到厨师或救援者后，中夹的身体仍会执行原版物理步。
+        if (rat == TrapSnare.PracticeCatch.Rat)
+        {
+            rat.IsSprinting = false;
+            StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
+            return true;
+        }
+#endif
         if (Puppet.IsShell(rat))
         {
             // 外层只跟随内部角色。不能在同一物理步又按自己原来的输入跳跃或执行摔落。
@@ -119,11 +138,7 @@ internal static class Movement
             return true;
         }
         if (Rooted(rat))
-        {
-            // 清除命中前的跳跃和水平惯性。保留垂直速度，原版重力和格斗者免耗继续结算。
-            ___inputJumpStart = ___inputJumpEnd = false;
-            rat.Velocity.x = rat.Velocity.z = 0f;
-        }
+            StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
         if (!LocalView.TryGetState(rat, out var state))
             return true;
 

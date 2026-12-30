@@ -114,6 +114,7 @@ internal static class PracticeHud
     {
         if (Room.Trial == ChefTrial.Orders)
             OrdersLab.Hide();
+        CaughtTrap.Hide();
         HudArt.Visible(_root, false);
         HudArt.Visible(_restaurant, false);
         CoverTodo(null);

@@ -13,6 +13,10 @@ internal sealed class TrapSnare
     private static readonly TextTable Copy = new(typeof(TrapSnare), "traps");
     private static readonly List<TrapSnare> Attached = new();
     private static (ChefController Chef, Placeable Place, int Frame) _carryAim;
+#if RATLAB_PRACTICE
+    // 练习房登记原夹和被夹身体。即使起身时短暂腾空，原夹仍不可复位。
+    internal static (Mousetrap Trap, RatController Rat) PracticeCatch { get; set; }
+#endif
     private static Collider[] Pressure = new Collider[32];
     private static readonly int Walls = LayerMask.GetMask("Default", "Cage", "DontPush");
     private readonly RatController _rat;
@@ -297,6 +301,9 @@ internal sealed class TrapSnare
 
     private static bool Ready(ChefController chef, Mousetrap trap) =>
         trap && trap.IsSpawned && trap.HasTriggeredVar.Value && !trap.Pickup.HeldBy &&
+#if RATLAB_PRACTICE
+        trap != PracticeCatch.Trap &&
+#endif
         chef && !chef.HeldObject && (chef.HeldRat is not { } rat ||
             rat && rat.IsSpawned && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef);
 

@@ -106,7 +106,7 @@ goal.toilets	向男厕和女厕各投 4 个纸团，让两边同时堵住	Use fo
 goal.twinovens	关门后转动下旋钮，让两台微波炉同时运转	Close both doors. Use the lower dials to run both.
 goal.sudoku	对准中央空格，填上最后一位数字	Fill the last digit in the middle square.
 goal.dodge	预警 0.5 秒后开始监听，站稳 2.5 秒	After the 0.5s warning, stay still for the 2.5s scan.
-goal.traps	布夹让陪练踩中，换成队友帮它治伤	Trap a rat. Switch to an ally to treat its injury.
+goal.traps	踩夹醒来后，按方向挣脱或让队友拆夹	After the stun, follow the arrows or get a teammate to free you.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Compare routes around both ends of the counter.
 goal.tubes	从鼠窝钻进管道，出来后按 G 重排两个出口	Leave the nest through a tube. Press G to move both exits.
 goal.branch	随机生成一家分店，连续按铃并让水槽溢水	Ring the bell repeatedly and overflow the sink on a random map.

@@ -143,7 +143,10 @@ namespace RatLab.Practice
                 case Course.Layout when !PhoneRelay.Active:
                     row.G("layout");
                     if (mobile)
+                    {
                         row.T("station");
+                        row.Y("bottle");
+                    }
                     break;
                 case Course.Ring:
                     row.G("ring.start");

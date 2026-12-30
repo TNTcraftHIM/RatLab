@@ -25,6 +25,26 @@ internal static class OrdersView
         !game.Ended && !game.Retrying && slot >= 0 && slot < game.Count &&
         (game.Showing || !game.Memory && slot == game.Index) ? game.Sequence[slot] : -1;
 
+    // 用笔画拼箭头和对勾，切换原版字库也不依赖特殊字符。
+    private static void Stroke(Transform parent, float x, float y, float length, float angle, Color color)
+    {
+        var line = HudArt.Rect(parent, "Stroke", HudArt.Mid, x, y, length, 7);
+        HudArt.Paint(line, null, color);
+        line.localRotation = Quaternion.Euler(0, 0, angle);
+    }
+
+    internal static RectTransform MakeArrow(Transform parent, float x, float y)
+    {
+        var arrow = HudArt.Rect(parent, "Arrow", HudArt.Mid, x, y, 34, 34);
+        Stroke(arrow, 0, -2, 30, 90, HudArt.Gold);
+        Stroke(arrow, -6, 7, 21, 45, HudArt.Gold);
+        Stroke(arrow, 6, 7, 21, -45, HudArt.Gold);
+        return arrow;
+    }
+
+    internal static void PointArrow(RectTransform arrow, int direction) =>
+        arrow.localRotation = Quaternion.Euler(0, 0, direction switch { 1 => 180, 2 => 90, 3 => -90, _ => 0 });
+
     private sealed class Step
     {
         private readonly RectTransform _cap, _arrow, _check;
@@ -39,21 +59,10 @@ internal static class OrdersView
             _mark = Label(_cap, "Mark", 0, 0, 84, 60, 42);
             _key.color = Color.white;
 
-            // 用笔画拼箭头和对勾，切换原版字库也不依赖特殊字符。
-            _arrow = HudArt.Rect(_cap, "Arrow", HudArt.Mid, 0, 16, 34, 34);
-            Stroke(_arrow, 0, -2, 30, 90, HudArt.Gold);
-            Stroke(_arrow, -6, 7, 21, 45, HudArt.Gold);
-            Stroke(_arrow, 6, 7, 21, -45, HudArt.Gold);
+            _arrow = MakeArrow(_cap, 0, 16);
             _check = HudArt.Rect(_cap, "Check", HudArt.Mid, 0, 0, 40, 40);
             Stroke(_check, -9, -4, 18, -45, HudArt.Ink);
             Stroke(_check, 7, 1, 32, 48, HudArt.Ink);
-        }
-
-        private static void Stroke(Transform parent, float x, float y, float length, float angle, Color color)
-        {
-            var line = HudArt.Rect(parent, "Stroke", HudArt.Mid, x, y, length, 7);
-            HudArt.Paint(line, null, color);
-            line.localRotation = Quaternion.Euler(0, 0, angle);
         }
 
         internal void Draw(OrdersRound game, int slot, string[] keys)
@@ -70,7 +79,7 @@ internal static class OrdersView
             HudArt.Visible(_check, done);
             HudArt.Visible(_arrow, direction >= 0);
             if (direction >= 0)
-                _arrow.localRotation = Quaternion.Euler(0, 0, direction switch { 1 => 180, 2 => 90, 3 => -90, _ => 0 });
+                PointArrow(_arrow, direction);
             HudArt.Set(_key, direction >= 0 ? keys[direction] : "");
             HudArt.Set(_mark, done || direction >= 0 ? "" : wrong ? "X" : current ? "?" : "-");
         }

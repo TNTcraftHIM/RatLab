@@ -149,9 +149,10 @@
 ### 布夹与治伤
 
 1. 厨师对准地面，看原版鼠夹的半透明预览，确认夹口和朝向后按右键放下。能补饱食的食物不会触发强化鼠夹，也不挡复位。纸团等杂物仍可压响。按 **G** 让陪练踩上去。鼠夹留在触发处，厨师能看见地上的橙圈。
-2. 按 **T** 接手受伤鼠。自然醒来后伤势还在。先走几步，再停下。连续走动 **0.4 秒**会发出一声原版短痛叫，两声至少间隔 **2 秒**。停步后不再叫。静音练习时看剩余距离，累计走够 **12 米**就能恢复。只有有效的水平移动计入路程。被电击或摔晕后也这样恢复。
-3. 按 **R** 重练并再次布夹，按 **G** 触发。连续按两次 **T**，从厨师切到受伤鼠，再切到队友。空手对准受伤鼠，按住 **E** 一秒就能治伤。还晕着时，这一次也会叫醒队友。等队友自己醒来再治疗也可以。
-4. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
+2. 按 **T** 接手中夹鼠。先晕 **10 秒**，醒来后脚仍被夹住。按屏幕提示依次输入四个方向，每次抬手或让摇杆回中。输对就能脱夹，不操作也会在醒来 **30 秒**后松开。
+3. 自己脱夹后仍有伤。连续走动 **0.4 秒**会痛叫，两声至少间隔 **2 秒**。停步就安静，走满 **12 米**恢复。触电和摔晕会受伤，醒后无需拆夹。
+4. 按 **R** 重练，放夹后按 **G**。按两次 **T** 切到队友，空手瞄准中夹鼠，按住 **E** 4 秒即可拆夹、治伤。鼠还在眩晕时也能同时叫醒它。
+5. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
 
 </details>
 
@@ -189,12 +190,16 @@
 
 | 练习 | 怎么试 |
 | --- | --- |
-| 任务点巡览 | T 看下一站，G 重抽任务点布局。按住 Tab 核对任务 |
+| 任务点巡览 | T 看下一站，G 重抽位置，Y 直接到酒瓶旁。按住 Tab 看任务 |
 | 原版电脑加法 | 对准数字按 E 唤醒电脑，再输入答案，点回车键提交。退格键可以删一位。T 回键盘，R 换题 |
 | 同时开两台微波炉 | 关好厨房炉门，瞄准下旋钮按 E 开机。T 到储藏室，趁第一台还在转时启动第二台 |
 | 同时堵住男女厕所 | G 取纸到马桶边，再按 G 松手。T 换边，各投 4 团 |
 | [报尾号](#报尾号) | 记住办公室便签上的四位尾号，到吧台看任务书拨号 |
 | [叼戒指回窝](#叼戒指回窝) | 从吧台或厨房跳上柜子拿戒指，叼着穿管进窝 |
+
+### 推酒瓶时稳住瓶身
+
+从「餐厅任务 → 任务点巡览」按 **Y** 去酒瓶旁。瞄准酒瓶，按住使用键继续推。指针进入绿区时，点一下键帽上的键。按早或错过会暴露酒瓶所在位置，推瓶进度保留。松开再推不会重抽。练习里没有真人厨师，失手时看画面提示。
 
 ### 报尾号
 
@@ -360,6 +365,10 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 **Room layouts → Restaurant passages** has three separate routes. **Pantry loop (test)** gives the rat a shortcut beneath the kitchen shelf. The chef has to go around through the office or storage room. In **North passage (test)**, both sides can use the north office door to reach the dining room bookcase. **Kitchen south door (test)** moves the doorway between storage and the kitchen 2 m west. Walk from the storage microwave to the kitchen sink, then press **V** to try the route as chef.
 
 ### Rescue, tasks and custom maps
+
+**Tasks → Task locations.** Press **Y** for the wine bottle. Keep holding **Use** to push. Tap the displayed key once when the marker enters the green zone. A miss flags the bottle’s location and keeps your progress. Letting go and resuming does not reroll the prompt.
+
+**Catch & rescue → Traps & rescue → Traps & first aid** lets you try a ground trap. Place it, press **G** to spring it, then **T** to take control of the trapped rat. After the 10-second stun, enter the four directions shown, releasing each key or centering the stick between prompts. You get free after 30 seconds awake. You still have to walk 12 metres to heal. A teammate can hold **Use** for 4 seconds to wake, free and heal you in one go.
 
 **Catch & rescue → Traps & rescue → Trap the cage lock** starts you as the chef. Aim at the closed cage door. When the trap preview appears above the lock, right-click to mount the trap. Press **T** to switch to the rescuer and aim at the door.
 

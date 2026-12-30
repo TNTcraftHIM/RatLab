@@ -447,7 +447,11 @@ internal static partial class NativeHud
 
         // 笼内仍能走动恢复，但不会触发痛叫。
         bool injured = rat && state.TrapMeters > 0;
-        string injury = !injured ? null : !RatStatus.Free(rat) || Puppet.IsShell(rat) ? "trap.paused" :
+        string injury = !injured ? null :
+#if RATLAB_PRACTICE
+            rat == TrapSnare.PracticeCatch.Rat ? "trap.paused" :
+#endif
+            !RatStatus.Free(rat) || Puppet.IsShell(rat) ? "trap.paused" :
             rat.IsStunnedOrDead() ? "trap.stunned" : inCage ? "trap.caged" : "trap.help";
         _injury.Draw(ref bottom, injury, Mathf.CeilToInt(state.TrapMeters * 10) / 10f);
 

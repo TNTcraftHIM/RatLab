@@ -836,6 +836,8 @@ internal static partial class RoomChecks
                 yield return PracticeRingChecks();
             else if (Room.HasArg("-ratlab-hub-lock-trap"))
                 yield return CheckHubLockTrap();
+            else if (Room.HasArg("-ratlab-bottle-check"))
+                yield return CheckBottleInput();
             else
             {
                 yield return HubBrowse("English", "en");
