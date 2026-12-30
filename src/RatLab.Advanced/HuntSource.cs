@@ -26,6 +26,5 @@ internal readonly struct HuntSource
     // 只在取样时检查是否能定位。跳跃会打断后续留印，不影响已分析的身体。
     public static bool Detectable(RatController rat) =>
         RatStatus.CanLocate(rat) && rat.CharacterController && rat.CharacterController.enabled &&
-        rat.TeleporterFadeProgress <= .05f && !(rat.HideInObjectHelper && rat.HideInObjectHelper.IsInObject) &&
-        !rat.GetCurrentDeathZone();
+        !(rat.HideInObjectHelper && rat.HideInObjectHelper.IsInObject) && !rat.GetCurrentDeathZone();
 }

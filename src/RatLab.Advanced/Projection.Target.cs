@@ -22,8 +22,7 @@ internal static partial class Projection
     // 剪影和房主共用鼠尸资格。距离和墙只限制按键，灵魂可以先看见目的地再飞过去。
     internal static bool CanInhabit(RatController rat, RatController body, Bounds? cleared = null)
     {
-        if (!IsCorpse(rat) || rat == body || Puppet.IsShell(rat) || rat.IsHeldByChef ||
-            rat.EnteredObject || rat.TeleporterFadeProgress > .05f)
+        if (!IsCorpse(rat) || rat == body || Puppet.IsShell(rat) || rat.IsHeldByChef || rat.EnteredObject)
             return false;
         // 正式局须等原主交出控制。单机练习的无人陪练沿用原版初始控制码。
         ulong control = rat.ControllingClientIdVar.Value;

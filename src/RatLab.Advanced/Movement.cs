@@ -213,15 +213,16 @@ internal static class Movement
 
         if (rat.IsStunnedOrDead() || rat.IsHeldByChef || (trick && (!Free(rat) || rat.HeldObject)))
             return true;
-        if (!rat.IsSprinting && rat.CanControlCharacter() && InputController.instance.GetSprint())
-            rat.IsSprinting = true;
         if (trick)
         {
+            // 力竭后按住冲刺不算重新起跑。每步强制起跑会反复重置原版的一秒恢复等待。
             if (rat.IsSprinting && energy > 0)
                 Accelerate(rat, rat.Movement.SprintAcceleration, Balance.ExtraAcceleration);
             return true;
         }
 
+        if (!rat.IsSprinting && rat.CanControlCharacter() && InputController.instance.GetSprint())
+            rat.IsSprinting = true;
         // 原版先检查体力再扣费。仅在当前物理步托底，结束时还原，不补满体力条。
         if (rat.IsSprinting)
         {
@@ -362,7 +363,7 @@ internal static class Movement
     }
 
     private static bool Free(RatController rat) =>
-        rat.CanControlCharacter() && !rat.IsStunnedOrDead() && RatStatus.Free(rat) && rat.TeleporterFadeProgress <= 0.05f;
+        rat.CanControlCharacter() && !rat.IsStunnedOrDead() && RatStatus.Free(rat);
 
     private static bool JumpHeld()
     {
