@@ -102,9 +102,9 @@
 | 课程 | 怎么练 |
 | --- | --- |
 | 枪手 · 单人试射 | 进场自动拿枪，按鼠标左键射击。陪练鼠的目标速度为每秒 3 米。它可能从中央备餐长桌下钻过、从桌前横穿，或在同侧折返。留意两侧的木桶和叠箱，10 秒内最多开 3 枪 |
-| 随机放逐 | 跳绳和记单各有一半机会。看当前练习的标题确认抽中了哪项。按 R 或点「重新抽取」再抽一次，可能连续抽到同一项 |
+| 随机放逐 | 「熔岩跳绳」和「记单与跟按」各有一半机会。看当前练习的标题确认抽中了哪项。按 R 或点「重新抽取」再抽一次，可能连续抽到同一项 |
 | 放逐 · 熔岩跳绳 | 看准来绳，自己判断要不要跳。按 **Y** 或在 **H** 菜单点「改练跳缝」，从两根同色绳之间穿过。再按 **Y** 切回跳绳 |
-| 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按 WASD。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
+| 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按移动键（默认 WASD）。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
 
 随机放逐抽到跳绳时只练单绳。换跳绳难度或切换记单模式会保留抽中的项目。想反复练同一项，按 **H** 选「放逐 · 熔岩跳绳」或「放逐 · 记单与跟按」，这时 **R** 只重练这一项。
 
@@ -131,7 +131,7 @@
 
 默认加速，按 **T** 依次切到极限、普通、加速。**T** 和 **R** 都保留跳绳或跳缝模式。
 
-**记单和跟按**都要松开方向再按下一次。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
+**记单和跟按**都要松开全部移动键或让摇杆回中，随后就能立即输入下一个方向。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
 两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
 
@@ -205,7 +205,7 @@
 
 | 玩法 | 观察什么 |
 | --- | --- |
-| 六鼠分身 | 保持第一人称，放出三对假鼠。每对一只跟你同向转，另一只反向转，跑跳时都保持头朝上、脚朝下。哪只撞墙或没路，哪只就消失。默认持续 3 秒。本人的冲刺加速度提高 35%，默认也持续 3 秒，体力照常消耗 |
+| 六鼠分身 | 保持第一人称，放出三对假鼠。每对一只跟你同向转，另一只反向转，跑跳时都保持头朝上、脚朝下。哪只撞墙或没路，哪只就消失。默认持续 3 秒。空手冲刺时加速度提高 35%，默认也持续 3 秒，体力照常消耗。耗尽后松开冲刺键，等体力恢复再按 |
 | 镜像换身 | 放出假鼠后进入第三人称。左右移动拉开距离，在 4 秒内再按一次 **F** 互换位置。只能成功一次，两边要能站稳，中间不能有墙或缺口。交换后沿用原倒计时 |
 | 镜像围圈 | 你和最多六只假鼠围成一圈。向左或向右挪一小步，就能穿过身旁的假鼠。它们像镜中的你，一起走、停、冲刺和跳跃，转身方向相反。哪只碰墙或遇到断面，哪只就消失。最长持续 4 秒 |
 
@@ -444,7 +444,7 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 
 - **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. It may slip under the long prep table in the center, cross in front of it or double back on the same side. Watch the barrels and stacked crates on both sides. Left-click to shoot. You have 10 seconds and three shots. A hit returns both of you to your original positions and adds two regular bullets to your gun. You spend the bonus bullets first. If you fire one, restarting or leaving removes only the unused bonus bullet. If you run out of shots or time, you drop the gun with its original ammo. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
 - **Lava Jump Rope** Survive 15 sweeps. Watch the rope and decide whether to jump. Press **Y** or open the **H** menu and choose **Try Gap Jump** to jump between two ropes of the same color. Jump too high or too low and you hit a rope. Press **Y** again to return to Jump Rope. Each hit pushes you back a step. A third hit knocks you into the lava. **T** cycles from Fast to Extreme to Normal and back. **T** and **R** keep your chosen mode.
-- **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
+- **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release all movement keys or center the stick between inputs. You can then enter the next direction immediately.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
 
 Both Exile trials last up to 30 seconds. A translucent rat stays at your starting spot. **Each mistake immediately costs 20 Fullness points. The third sends you back.** You start at 65% and drop to 45%, 25% and 5%. You keep your remaining Fullness on success. At zero Fullness, the game's usual 30-second starvation timer applies.
@@ -458,7 +458,7 @@ Both Exile trials last up to 30 seconds. A translucent rat stays at your startin
 
 **Catch & rescue → Magician.** You start in the cage while the chef holds another rat. Press **F** to swap places. Press **G** to try a different starting position or choose **Magician rescue** to practice opening the cage for your teammate.
 
-**Rats → Trickster · Six Decoys** uses the multiplayer skill. Stand on the ground with empty hands and press **F**. You stay in first person. Turn to watch three pairs run and jump with their feet below their heads. Each pair turns in opposite directions. A blocked decoy vanishes on its own. The decoys and the 35% sprint acceleration boost both last 3 seconds by default.
+**Rats → Trickster · Six Decoys** uses the multiplayer skill. Stand on the ground with empty hands and press **F**. You stay in first person. Turn to watch three pairs run and jump with their feet below their heads. Each pair turns in opposite directions. A blocked decoy vanishes on its own. The decoys last 3 seconds by default. For the first 3 seconds, sprinting empty-handed gives you 35% more acceleration. If you run out of stamina, release **Sprint** and press it again when some stamina returns.
 
 The other two Trickster drills use a third-person camera in solo practice. Press **G** to cycle through the three drills or **R** to retry the current one.
 

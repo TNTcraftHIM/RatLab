@@ -127,7 +127,7 @@ flowchart BT
 
 [房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、地面和可用位置，至少一条路线可用时发一次 `EffectKind.Rat`。以真鼠外观的水平位置、脚下地面、按键时的相机水平朝向和房主时钟为起点。各端据此计算[队形](../src/RatLab.Advanced/Rules/DecoyFormation.cs)，无需同步六条轨迹。
 
-[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs)让各路线分别探地和扫墙，共用真鼠的离地高度和[动作表情](../src/RatLab.Advanced/StandIn.cs)。碰壁或断路只销毁该假身，真鼠晕倒、死亡、失去自由、身体失效、分身到期或换局时清理整组。冲刺加速仍由[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按 `BoostUntil` 结算。
+[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs)让各路线分别探地和扫墙，共用真鼠的离地高度和[动作表情](../src/RatLab.Advanced/StandIn.cs)。碰壁或断路只销毁该假身，真鼠晕倒、死亡、失去自由、身体失效、分身到期或换局时清理整组。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)仅在 `BoostUntil` 前、空手有体力且原版 `IsSprinting` 为真时追加推力。力竭后按住冲刺键不会反复重置体力恢复等待。
 
 `StandIn.Mirrors` 在分身期间让真鼠的 `Animator` 持续更新骨骼，避免第一人称或镜头外的真鼠停留在上一次倒地姿势。同一只鼠的多组分身共享计数，最后一组结束时还原原有裁剪模式。施放时若头部仍低于任一前脚或与其等高，暂时隐藏假身网格，等头部高于两只前脚再显示。移动和到期时间照常推进。
 
@@ -140,6 +140,7 @@ flowchart BT
 ### 枪手决斗
 
 - **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，尝试一次[开局配枪](../src/RatLab.Advanced/DuelSupply.cs)，不占召回冷却。沿用餐厅原枪和原版拾取，保留已装弹。餐厅内持枪对准散落子弹按使用键装弹，走原版交互。[ChallengeRing](../src/RatLab.Advanced/DuelHud.cs) 按相机垂直视角、视口高度和画布缩放画出半角 2° 的近处选人范围，不扫描鼠或检查遮挡。仅可发起决斗或放逐时显示。发起决斗与放逐共用 [DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs)，优先选准星正中的鼠。没有直接命中时，候选的鼠身边缘须同时满足半角 2°、横向偏差不超过 0.22 米，并通过实际射线遮挡检查。房主按同一规则复核，只接受请求中原身体编号。决斗射击单独走 `DuelAim.Hit`，只认准星中心射线。
+- **命中与遮挡。** `DuelAim` 和 `RatStatus.ClearPath` 用 [HitQuery.Cast](../src/RatLab.Advanced/HitQuery.cs) 查询。命中数组满时扩容重查，避免漏掉目标或近处的墙。选人和复核遮挡各用一份数组。
 - **空手召回。** [ChefSkills.RecallGun](../src/RatLab.Advanced/ChefSkills.cs) 单独检查召回条件，复用 `DuelSupply.Grant` 取回唯一、无人持有的原枪。确认原版拾取成功且局次未变后，[ChefCooldown](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 单独记下召回截止时间并由厨师技能模块打断屏息。只有枪手本人收到非零 [GunRecallUntil](protocol.md#枪手召回)。[LocalView](../src/RatLab.Advanced/LocalView.cs) 和 [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 按当前持物切换到对应冷却。原有决斗冷却不变。
 - **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪、可用场地和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)，鼠在出发点松口后才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、生成不带交互和碰撞的[静态虚影](../src/RatLab.Advanced/DuelGhost.cs)，各自只移动本人控制的原身体。[DuelStageRoom](../src/RatLab.Advanced/DuelStageRoom.cs) 在中央放置原版备餐长桌，桌底留出 35 厘米供鼠穿行。两侧各有一个木桶和一组叠箱。[Movement.RunDuel](../src/RatLab.Advanced/Movement.cs) 在鼠的操控端保持每秒 3.0 米的水平目标速度，仍用原版跳跃、重力与碰撞。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
 - **射击与回程。** [DuelGun](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键与效果。房主核对枪编号、该场截止时间和开火前弹量，只扣决斗弹，先判命中再判空膛。命中一次由配枪模块发两发普通子弹，优先装入原枪。装不下的余弹在餐厅出发点分开生成，空手至多捡一发。决斗弹打空或超时，房主令厨师在回场处掉落同一把枪，不改普通弹数。只有厨师眩晕。决斗时限、弹数、落败眩晕分别读本局设置，默认 10 秒、3 发、3 秒。中断不奖不罚。胜利或取消的结果提示仍为 1.25 秒。结果帧触发回程，提示和眩晕按服务器截止时刻结束。结果迟到、断线或结束对局时，拥有端也能清场，不移动复活或换局后的新身体。
@@ -252,7 +253,7 @@ flowchart BT
 
 房主通过 [Puppet](../src/RatLab.Advanced/Puppet.cs) 选择最近的合格目标。傀儡师须清醒，昏迷活队友可以入选，内鬼和已有扶起读条的目标除外。伪装前登记已有眩晕，伤势与自然醒来时间保留。替身状态下拒绝新的扶起请求。[RatStatus](../src/RatLab.Advanced/RatStatus.cs) 核对距离、遮挡及读条。[NativeHud](../src/RatLab.Advanced/NativeHud.cs) 仅在条件满足且 `Puppet.HasTarget` 为真时提示伪装。无目标时保留原版挑衅，已伪装时优先提示解除。`PuppetActor` 和 `PuppetShell` 分别标识傀儡师和伪装目标，两项都为 0 表示没有伪装。单个 0 可以是有效对象编号。厨师抓走被模仿的队友或鼠尸，伪装随之解除。
 
-**钻管和藏碗只延续已有伪装。** `Puppet.Available` 在起手时排除进管、出管渐显和藏碗中的两具身体。配对后允许双方的进出管时刻不同，替身由 `Follow` 跟随本体。碗只登记傀儡师本人。[DuelGuard](../src/RatLab.Advanced/DuelGuard.cs) 在房主收到入碗请求时调用 `Puppet.CanEnter`，拦下替身迟到的请求及重复占碗。碗下两具身体均不提供抓取交互，房主也拒绝直接抓取。厨师拿碗后保留配对，空手再抓时仍转给替身。碗下解除伪装时，房主核对占用者后调用一次原版退碗。
+**钻管和藏碗只延续已有伪装。** `Puppet.Available` 要求起手时双方都在管道和碗外。出管以 `GetCurrentTeleport()` 为准，忽略本机画面的渐显进度。配对后允许双方的进出管时刻不同，替身由 `Follow` 跟随本体。碗只登记傀儡师本人。[DuelGuard](../src/RatLab.Advanced/DuelGuard.cs) 在房主收到入碗请求时调用 `Puppet.CanEnter`，拦下替身迟到的请求及重复占碗。碗下两具身体均不提供抓取交互，房主也拒绝直接抓取。厨师拿碗后保留配对，空手再抓时仍转给替身。碗下解除伪装时，房主核对占用者后调用一次原版退碗。
 
 [Jobs](../src/RatLab.Advanced/Jobs.cs) 先处理主动解除伪装，再由 [Cooldowns](../src/RatLab.Advanced/Rules/Cooldowns.cs) 判断能否再次发动。成功伪装时开始个人冷却，默认 20 秒，可调 5～120 秒。解除伪装不改变冷却，冷却归零也不强制解除。
 
