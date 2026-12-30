@@ -46,6 +46,8 @@ internal static class PracticeCatalog
 {
     internal static readonly TextTable Copy = new(typeof(PracticeCatalog), "catalog");
     private static readonly PracticeEntry CustomMap = Drawing("practice", "Practice");
+    // 仅供直达后的课名和重开使用，不进入选课列表。
+    private static readonly PracticeEntry ClosingMap = new("reorder-closing", ReorderLab.ClosingTime);
     private static readonly Random ExileDraw = new();
     internal static readonly PracticeEntry Ring = Basic("ring", Course.Ring);
 
@@ -217,6 +219,8 @@ internal static class PracticeCatalog
     {
         get
         {
+            if (ClosingMap.Matches())
+                return ClosingMap;
             foreach (var group in Groups)
                 foreach (var row in group.Rows)
                     foreach (var item in row.Options)

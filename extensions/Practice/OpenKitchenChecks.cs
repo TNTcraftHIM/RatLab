@@ -103,7 +103,7 @@ internal static partial class RoomChecks
         Room.Trace($"OPENKITCHEN CHECKS COMPLETE failures={_failed}");
     }
 
-    private static void OpenKitchenFixtures()
+    private static void OpenKitchenFixtures(int expectedLayout = NativeOpenKitchen.Layout)
     {
         void Expect(string what, bool ok) => Check($"openkitchen {what}", ok);
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
@@ -116,7 +116,7 @@ internal static partial class RoomChecks
 
         var root = RootFirst(NativeOpenKitchen.RootName);
         Expect("active layout and root", NativeOpenKitchen.Active &&
-            NativeReorder.Layout == NativeOpenKitchen.Layout && root && root.gameObject.activeInHierarchy);
+            NativeReorder.Layout == expectedLayout && root && root.gameObject.activeInHierarchy);
 
         // 两扇原版工作门网络对象须保持存活且拱洞无阻塞碰撞。
         foreach (var doorName in new[] { "WorkingDoor (5)", "WorkingDoor (6)" })
