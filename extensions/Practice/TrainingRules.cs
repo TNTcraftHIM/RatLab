@@ -6,7 +6,7 @@ internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
     Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak,
-    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap
+    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap, PuppetProp
 }
 
 internal enum ChefTrial { None, Exile, Duel, Orders }
@@ -80,7 +80,7 @@ internal static class TrainingRules
     }
 
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
-    public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse;
+    public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp;
     public static bool HunterCourse(Course course, ChefStyle style) =>
         course == Course.Listening && style is ChefStyle.Shepherd or ChefStyle.Hunter;
     public static bool ChefCourse(Course course) =>

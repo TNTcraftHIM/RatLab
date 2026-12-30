@@ -83,4 +83,8 @@ run	陪练跑动	Run rat
 style	换厨师流派	Next style
 ally	摆好队友	Set up ally
 puppet.stun	让队友昏迷	Stun ally
+prop.next	换物品重练	Next item
+prop.grab	让厨师拿走物品	Chef takes item
+prop.drop	让厨师放下物品	Chef drops item
+prop.lift	让厨师揭碗	Chef lifts bowl
 start	回到起点	Back to start

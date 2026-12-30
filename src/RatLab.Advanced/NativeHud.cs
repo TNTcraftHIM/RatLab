@@ -152,6 +152,11 @@ internal static partial class NativeHud
 {
     internal static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     private const string UseControl = "Interact_Use";
+#if RATLAB_PRACTICE
+    private const string PuppetEscape = "puppet.escaped";
+#else
+    private const string PuppetEscape = "puppet.caught";
+#endif
     internal static string Unbound => Text["binding.unbound"];
     internal static string MissingBinding => Text["binding.missing"];
 
@@ -430,14 +435,14 @@ internal static partial class NativeHud
             _boost.Draw(ref bottom, "fighter.active");
         else if (escaped)
         {
-            // 只有替身被抓才有这次加速。解除伪装和技能冷却都不能触发通知。
+            // 只按实际的脱身加速提示。主动解除和技能冷却都不能触发通知。
             float left = Left(state.BoostUntil, server);
             _boost.Draw(ref bottom, "puppet.boost", Mathf.CeilToInt(left * 10f) / 10f);
             var current = (Session.Epoch, state.Actor, state.BoostUntil);
             if (_announcedPuppet != current)
             {
                 _announcedPuppet = current;
-                ShortNotice(ref _puppetNotice, Text["puppet.caught"], left);
+                ShortNotice(ref _puppetNotice, Text[PuppetEscape], left);
             }
         }
         else if (boosted && state.Job == Job.Trickster && !rat.HeldObject && RatStatus.Free(rat))
@@ -693,6 +698,14 @@ internal static partial class NativeHud
                 AudioManager.instance.Checkbox_Check.Play();
         }
         bool carrying = puppet && Puppet.IsActor(puppet);
+#if RATLAB_PRACTICE
+        if (puppet && Puppet.IsPropActor(puppet))
+        {
+            if (!_carrying)
+                RatLab.Practice.PropHint.ClearPrevious(screen);
+            carrying = true;
+        }
+#endif
         if (puppet && _carrying && !carrying && puppet.HungerAmountVar.Value <= 0 && !winding && now >= _until)
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
@@ -961,7 +974,11 @@ internal static partial class NativeHud
         if (!__instance.Enable || string.IsNullOrEmpty(__instance.ControlName))
             return true;
         bool social = IsControl(__instance, "Taunt") || IsControl(__instance, "Emote");
-        if (social && PuppetView.Watching(Puppet.Shell))
+        bool hide = social && PuppetView.Watching(Puppet.Shell);
+#if RATLAB_PRACTICE
+        hide |= RatLab.Practice.PropHint.HideControl(__instance.ControlName);
+#endif
+        if (hide)
         {
             __instance.Enable = false;
             return true;
@@ -1182,9 +1199,10 @@ internal static partial class NativeHud
         if (carrying)
         {
             // 这时 F 仍可解除伪装。不要把下一次发动的倒计时显示成剩余时长。
-            action = Text["action.drop-disguise"];
+            bool prop = Puppet.IsPropActor(rat);
+            action = Text[prop ? "action.drop-item" : "action.drop-disguise"];
             value = Text.Format("puppet.drain", tuning.PuppetDrainTenths / 10f);
-            hint = Puppet.Shell.RatStateVar.Value switch
+            hint = prop ? Text["puppet.item-active"] : Puppet.Shell.RatStateVar.Value switch
             {
                 RatController.RatState.Dead => Text["puppet.corpse"],
                 RatController.RatState.Stunned => Text["puppet.stunned"],
@@ -1195,11 +1213,23 @@ internal static partial class NativeHud
         {
             var blocked = Blocked(rat, Job.Puppeteer);
             // 和技能文案一起刷新。没有可套身的目标时，F 仍显示原版嘲讽。
-            if (blocked.Status == null && Puppet.HasTarget(rat))
-                action = Text["action.disguise"];
             value = blocked.Status ?? Text.Format("puppet.cost", tuning.PuppetCost);
             hint = blocked.Hint ?? Text["puppet.ready"];
+            if (blocked.Status == null && Puppet.PreviewTarget(rat, out bool prop))
+            {
+                action = Text[prop ? "action.wear-item" : "action.disguise"];
+                if (prop)
+                    hint = Text["puppet.item-ready"];
+            }
+#if RATLAB_PRACTICE
+            else if (blocked.Status == null)
+                hint = Text["puppet.aim"];
+#endif
         }
+#if RATLAB_PRACTICE
+        if (rat.EnteredObject is RatEnterable bowl && bowl && bowl.EnteredBy == rat)
+            hint = Text.Format("puppet.bowl", Balance.PuppetBoostSeconds);
+#endif
         string key = ActionPrompt("Taunt", action);
         string name = carrying ? Text["puppet.active"] : Words.JobName(Job.Puppeteer);
         _primary.Label(key != null ? action : name, value, key);

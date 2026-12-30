@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 
 /// <summary>本局只可能有一名傀儡师。两个原生身体保持各自身份，由房主维护配对和脱身加速。</summary>
 [HarmonyPatch]
-internal static class Puppet
+internal static partial class Puppet
 {
     public static RatController Actor { get; private set; }
     public static RatController Shell { get; private set; }
@@ -21,6 +21,22 @@ internal static class Puppet
         (Plugin.Active || LocalView.InMatch);
     public static bool IsActor(RatController rat) => Active && Actor == rat;
     public static bool IsShell(RatController rat) => Active && Shell == rat;
+
+    // 真物品的持有关系只在隔离练习房实现，不借用两只鼠的同步编号。
+    static partial void ReadProp(ref RatController actor, ref bool held);
+    static partial void FindProp(RatController rat, bool preview, ref PickUpInteractable item);
+    static partial void WearProp(RatController rat, PickUpInteractable item, ref bool success);
+    static partial void RemoveProp(ChefController chef);
+
+    private static RatController PropOwner(out bool held)
+    {
+        RatController actor = null;
+        held = false;
+        ReadProp(ref actor, ref held);
+        return actor;
+    }
+
+    internal static bool IsPropActor(RatController rat) => rat && PropOwner(out bool held) == rat && held;
 
     private static float Cost => Tuning.Current.PuppetCost / 100f;
     public static bool CanPay(float hunger) => hunger > Cost;
@@ -60,12 +76,24 @@ internal static class Puppet
             GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat;
     }
 
-    internal static bool HasTarget(RatController rat) => FindTarget(rat, preview: true);
+    internal static bool HasTarget(RatController rat) => PreviewTarget(rat, out _);
 
-    private static RatController FindTarget(RatController rat, bool preview)
+    internal static bool PreviewTarget(RatController rat, out bool prop)
     {
-        if (!ReferenceEquals(Actor, null) || !rat || !rat.IsSpawned || !rat.CharacterController ||
-            !CanPay(rat.HungerAmountVar.Value) || rat.HeldObject || !GameManager.instance)
+        var shell = FindTarget(rat, preview: true, out var item);
+        prop = item;
+        return prop || shell;
+    }
+
+    private static RatController FindTarget(RatController rat, bool preview, out PickUpInteractable item)
+    {
+        item = null;
+        if (!ReferenceEquals(Actor, null) || !ReferenceEquals(PropOwner(out _), null) || !rat ||
+            !rat.IsSpawned || !rat.CharacterController || !CanPay(rat.HungerAmountVar.Value) ||
+            rat.HeldObject || !GameManager.instance)
+            return null;
+        FindProp(rat, preview, ref item);
+        if (item)
             return null;
 
         var game = GameManager.instance;
@@ -108,19 +136,32 @@ internal static class Puppet
     {
         if (!rat || !rat.IsServer)
             return false;
-        var nearest = FindTarget(rat, preview: false);
+        var nearest = FindTarget(rat, preview: false, out var item);
+        if (item)
+        {
+            bool success = false;
+            WearProp(rat, item, ref success);
+            if (success)
+                Pay(rat);
+            return success;
+        }
         if (!nearest || !RatStatus.DropForMove(nearest))
             return false;
 
         // 这次嘲讽可能早于房主本帧的伤势检查。成为替身前登记已有眩晕。
         TrapSnare.ObserveStun(nearest, rat.NetworkManager.ServerTime.Time);
-        rat.HungerAmountVar.Value -= Cost;
-        _escape = default;
+        Pay(rat);
         Actor = rat;
         Shell = nearest;
         Shell.HeldByVar.OnValueChanged += Grabbed;
         Follow();
         return true;
+    }
+
+    private static void Pay(RatController rat)
+    {
+        rat.HungerAmountVar.Value -= Cost;
+        _escape = default;
     }
 
     private static bool HeldByCatcher(NetworkBehaviourReference holder) =>
@@ -147,9 +188,12 @@ internal static class Puppet
         if (!GameManager.instance.InTestModeVar.Value && (Round.ControlledPlayer(chef.OwnerClientId) != chef ||
             !Shell.NetworkManager.ConnectedClients.ContainsKey(Shell.OwnerClientId)))
             return;
-        _escape = (Actor, Actor.NetworkObjectId, Actor.OwnerClientId,
-            Actor.NetworkManager.ServerTime.Time + Balance.PuppetBoostSeconds);
+        GrantEscape(Actor);
     }
+
+    private static void GrantEscape(RatController rat) =>
+        _escape = (rat, rat.NetworkObjectId, rat.OwnerClientId,
+            rat.NetworkManager.ServerTime.Time + Balance.PuppetBoostSeconds);
 
     internal static double BoostUntil(RatController rat) =>
         rat && rat == _escape.Rat && rat.IsSpawned && rat.NetworkObjectId == _escape.Body &&
@@ -163,20 +207,34 @@ internal static class Puppet
     {
         if (_escape.Until > 0 && BoostUntil(_escape.Rat) == 0)
             _escape = default;
+        var wearer = PropOwner(out bool held);
+        if (!ReferenceEquals(wearer, null))
+            return !held || !Plugin.Active || !Available(wearer, false, paired: true) || wearer.EnteredObject
+                ? Release() : Drain(wearer);
         if (ReferenceEquals(Actor, null))
             return false;
         if (Caught)
             return Detach();
         if (!Available(Actor, false, paired: true) || !Available(Shell, true, paired: true))
             return Release();
-        float left = Actor.HungerAmountVar.Value - Tuning.Current.PuppetDrainTenths / 1000f * Time.deltaTime;
-        Actor.HungerAmountVar.Value = Mathf.Max(0f, left);
+        return Drain(Actor);
+    }
+
+    private static bool Drain(RatController rat)
+    {
+        float left = rat.HungerAmountVar.Value - Tuning.Current.PuppetDrainTenths / 1000f * Time.deltaTime;
+        rat.HungerAmountVar.Value = Mathf.Max(0f, left);
         return left <= 0f && Release();
     }
 
     public static bool Release()
     {
         _escape = default;
+        if (!ReferenceEquals(PropOwner(out _), null))
+        {
+            RemoveProp(null);
+            return true;
+        }
         return Detach();
     }
 
@@ -238,6 +296,9 @@ internal static class Puppet
     // 被抓后 Active 立即失效，下一次 Tick 才清掉配对。这期间仍要拦住替身迟到的入碗请求。
     internal static bool CanEnter(RatController rat, RatEnterable bowl)
     {
+        var wearer = PropOwner(out bool held);
+        if (held)
+            return rat != wearer && wearer.HeldObject.transform != bowl.transform;
         if (!Actor)
             return true;
         if (rat == Shell || bowl.EnteredBy == Actor)
@@ -267,11 +328,18 @@ internal static class Puppet
             return __runOriginal;
         if (Covered(__instance.Rat))
             return false;
-        if (!IsActor(__instance.Rat))
+        bool prop = IsPropActor(__instance.Rat);
+        if (!prop && !IsActor(__instance.Rat))
             return true;
-        if (rat.TryGet(out RatController target) && target == Actor &&
+        if (rat.TryGet(out RatController target) && target == __instance.Rat &&
             chef.TryGet(out ChefController cook) && cook && cook.IsSpawned && !cook.IsHoldingItem)
         {
+            if (prop)
+            {
+                if (__instance.IsSpawned && __instance.CanBeInteractedBy(cook))
+                    RemoveProp(cook);
+                return false;
+            }
             var pickup = Shell.GetComponentInChildren<RatPickupInteractable>();
             if (pickup && pickup.IsSpawned && pickup.Rat == Shell)
                 pickup.PickUpRatServerRpc(new NetworkBehaviourReference(Shell), chef);

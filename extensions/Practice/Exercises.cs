@@ -217,6 +217,7 @@ internal static partial class Exercises
     internal static void LeaveRestaurant()
     {
         // 返厅会销毁本局的身体和机关。先归还临时持物、任务卡与观察视角。
+        RestorePracticeProp(keepKind: false);
         foreach (var actor in _game.AllPlayerControllers.ToArray())
             if (actor && actor.IsSpawned && actor.HeldObject)
                 actor.HeldObject.Drop(actor);
@@ -235,6 +236,7 @@ internal static partial class Exercises
     internal static void Reset(Course course, bool counterMouse = false, TaskFeatures variant = TaskFeatures.None,
         bool phoneRelay = false)
     {
+        RestorePracticeProp(keepKind: course == Course.PuppetProp);
         ResetPuppetTarget();
         ClearPracticeBodies();
         if (Cage.LocationVar.Value != Location.Kitchen)

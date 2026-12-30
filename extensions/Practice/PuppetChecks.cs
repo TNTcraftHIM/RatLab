@@ -2,7 +2,6 @@ using System.Collections;
 using System.Linq;
 using HarmonyLib;
 using RatLab.Advanced;
-using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -91,7 +90,7 @@ internal static partial class RoomChecks
             camera.Cam.fieldOfView = 44f;
             if (helper.IsHeldByChef)
             {
-                // 右手与地面都在厨师阴影里。只给这一对比的两次离屏渲染补同一盏灯。
+                // 右手与地面都在厨师阴影里。两组离屏对照保持同一盏灯、同一亮度。
                 fill = Object.Instantiate(rat.MyFpsLight);
                 fill.transform.position = focus + offset * .5f + Vector3.up * .18f;
                 fill.type = LightType.Point;
@@ -100,7 +99,7 @@ internal static partial class RoomChecks
                 fill.intensity = 2.4f;
                 fill.enabled = true;
                 fill.gameObject.SetActive(true);
-                Check($"{name} the held rat is visible beside the chef", CaptureVisible(helper, name));
+                CheckHeldView(helper, name, camera.transform);
             }
             else
                 Snapshot(name);
@@ -115,15 +114,32 @@ internal static partial class RoomChecks
             camera.transform.SetPositionAndRotation(position, rotation);
             camera.Cam.fieldOfView = fov;
         }
+        if (helper.IsHeldByChef)
+            Check($"{name} both previews restore the player's camera", camera.transform.position == position &&
+                camera.transform.rotation == rotation && Mathf.Approximately(camera.Cam.fieldOfView, fov));
     }
 
-    // 投影中心在画面内仍可能被厨师的腿挡住。对比同一帧的两次渲染，确认看得到手中鼠的身体。
-    private static bool CaptureVisible(RatController rat, string scene)
+    // 保留能看见地面和厨师的全景对照。俯拍时帽檐会挡住鼠脸，平视手部再检查原鼠模型的像素。
+    private static void CheckHeldView(RatController rat, string scene, Transform camera)
+    {
+        var meshes = rat.RatAnimation.RatRenderers.Where(r => r && r.enabled && !r.forceRenderingOff).ToArray();
+        var center = rat.AllVisuals.position;
+        VisibleSamples(scene, center, meshes);
+        Check($"{scene} the held rat is in the overview", VisibleRat(rat));
+        var side = Vector3.ProjectOnPlane(camera.position - center, Vector3.up).normalized;
+        camera.position = center + side * .85f - Vector3.up * .04f;
+        camera.LookAt(center);
+        Check($"{scene} the held rat is visible beside the chef",
+            VisibleSamples(scene + "-hand", center, meshes) > 200 && VisibleRat(rat));
+    }
+
+    // 投影中心在画面内仍可能被厨师挡住。在同一帧仅隐藏被查的原生模型，比较其投影附近的颜色差。
+    private static int VisibleSamples(string scene, Vector3 center, Renderer[] meshes)
     {
         var full = Snapshot(scene, true);
-        if (!VisibleRat(rat))
-            return false;
-        var meshes = rat.RatAnimation.RatRenderers.Where(r => r && r.enabled && !r.forceRenderingOff).ToArray();
+        var point = GameCamera.instance.Cam.WorldToViewportPoint(center);
+        if (point.z <= 0 || point.x is <= 0 or >= 1 || point.y is <= 0 or >= 1 || meshes.Length == 0)
+            return 0;
         Color32[] empty;
         try
         {
@@ -136,7 +152,6 @@ internal static partial class RoomChecks
             foreach (var mesh in meshes)
                 mesh.forceRenderingOff = false;
         }
-        var point = GameCamera.instance.Cam.WorldToViewportPoint(rat.AllVisuals.position);
         int cx = Mathf.RoundToInt(point.x * 1600), cy = Mathf.RoundToInt(point.y * 900);
         int changed = 0;
         for (int y = Mathf.Max(0, cy - 120); y < Mathf.Min(900, cy + 120); y += 2)
@@ -148,9 +163,13 @@ internal static partial class RoomChecks
                 if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 45)
                     changed++;
             }
-        Room.Trace($"{scene} held rat viewport={point} changed samples={changed}");
-        return changed > 200;
+        Room.Trace($"{scene} viewport={point} changed samples={changed}");
+        return changed;
     }
+
+    private static int EscapeNotices() => GameCanvas.instance.GetScreen<GameScreen>().GameMessageParent
+        .GetComponentsInChildren<GameMessageElement>()
+        .Count(m => m && m.MessageText && m.MessageText.text == NativeHud.Text["puppet.escaped"]);
 
     private static IEnumerator CheckPuppeteer(RatController rat, ChefController chef)
     {
@@ -176,6 +195,7 @@ internal static partial class RoomChecks
             helper.RatStateVar.Value == RatController.RatState.Normal && helper.HatIndexVar.Value == hat &&
             helper.RatAnimation.GetRatMaterial() == original && !MaskedRat(rat) && !MaskedRat(helper) &&
             GameManager.instance.RatControllers.Count(r => r && r.IsSpawned) == 4);
+        yield return CheckProps(rat, chef);
     }
 
     private static IEnumerator CheckStunnedAlly(RatController rat, RatController helper)
@@ -212,10 +232,6 @@ internal static partial class RoomChecks
     {
         bool dead = course == Course.PuppetCorpse;
         string scene = dead ? "puppet-corpse" : "puppet-live";
-        var messages = GameCanvas.instance.GetScreen<GameScreen>().GameMessageParent;
-        string caught = new TextTable(typeof(NativeHud), "hud")["puppet.caught"];
-        int Notices() => messages.GetComponentsInChildren<GameMessageElement>()
-            .Count(m => m && m.MessageText && m.MessageText.text == caught);
         var expected = dead ? RatController.RatState.Dead : RatController.RatState.Normal;
         Room.Select(course);
         // 原版死后三秒才申请幽灵，套上后外层的运动更新会暂停。先等过原版申请时刻。
@@ -307,7 +323,7 @@ internal static partial class RoomChecks
             helper.RatAnimation.Animator.fireEvents == events && helper.RatStateVar.Value == expected &&
             rat.CanControlCharacter() && !chef.HeldRat);
         CheckPuppetHud("released");
-        Check($"{scene} manual release gives no escape boost or notice", Jobs.State(rat).BoostUntil == 0 && Notices() == 0);
+        Check($"{scene} manual release gives no escape boost or notice", Jobs.State(rat).BoostUntil == 0 && EscapeNotices() == 0);
         PuppetShot(scene + "-released", rat, helper);
         if (!dead)
             yield return CheckPuppetView(rat, helper, false);
@@ -327,14 +343,19 @@ internal static partial class RoomChecks
         double caughtAt = rat.NetworkManager.ServerTime.Time;
         Exercises.Assist(course);
         yield return Delay(.65f);
-        Room.Trace($"{scene} held={chef.HeldRat?.NetworkObjectId} pilot={rat.NetworkObjectId} target={helper.NetworkObjectId}");
+        float grip = Vector3.Distance(helper.AllVisuals.position, chef.RatHoldTransform.position);
+        var point = GameCamera.instance.Cam.WorldToViewportPoint(helper.AllVisuals.position);
+        Room.Trace($"{scene} held={chef.HeldRat?.NetworkObjectId} pilot={rat.NetworkObjectId} target={helper.NetworkObjectId} grip={grip:F3} viewport={point}");
         Check($"{scene} G delivers only the outer rat to the chef", !Puppet.Active && chef.HeldRat == helper &&
             helper.IsHeldByChef && !rat.IsHeldByChef && rat.CanControlCharacter() &&
             helper.RatStateVar.Value == expected && !MaskedRat(rat) && !MaskedRat(helper) &&
             rat.RatAnimation.GetRatMaterial() == own && rat.HatHolder.HatId == hat && Jobs.State(rat).Wait > 0);
+        Check($"{scene} the real stand-in follows the chef's grip before any preview",
+            helper.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef && grip < .08f &&
+            helper.RatAnimation.Animator.GetBool("IsHeld") && helper.RatAnimation.RatRenderers.Any(r => r && r.enabled && !r.forceRenderingOff));
         double boostUntil = Jobs.State(rat).BoostUntil;
         Check($"{scene} catching the stand-in gives the pilot two seconds of escape boost and one notice",
-            System.Math.Abs(boostUntil - caughtAt - 2) < .05 && Balance.PuppetBoostPercent == 35 && Notices() == 1);
+            System.Math.Abs(boostUntil - caughtAt - 2) < .05 && Balance.PuppetBoostPercent == 35 && EscapeNotices() == 1);
         PuppetShot(scene + "-caught", rat, helper);
         Exercises.Assist(course);
         yield return Delay(.2f);
@@ -343,7 +364,7 @@ internal static partial class RoomChecks
         while (rat.NetworkManager.ServerTime.Time < caughtAt + 2.2 && Time.unscaledTime < deadline)
             yield return null;
         Check($"{scene} boost and notice expire while the disguise cooldown continues",
-            Jobs.State(rat) is { BoostUntil: 0, Wait: > 0 } && Notices() == 0);
+            Jobs.State(rat) is { BoostUntil: 0, Wait: > 0 } && EscapeNotices() == 0);
     }
 
     // 两只练习鼠都归本机所有。仅切换原版控制码，让真实相机连续跟随被套队友的视角。

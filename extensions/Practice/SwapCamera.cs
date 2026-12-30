@@ -143,7 +143,12 @@ internal static class SwapCamera
             camera.transform.position += camera.transform.forward * (__instance.FollowDistance - 2.25f);
             camera.fieldOfView = Mathf.Max(camera.fieldOfView, 62f);
         }
-        // 原版 BlocksCamera 恒为 false。沿用 PuppetView 的近裁面球扫，在震动之后检查最终位置。
+        GuardPosition(origin, camera);
+    }
+
+    // 原版 BlocksCamera 恒为 false。分身和披物共用近裁面球扫，在震动之后检查最终位置。
+    internal static bool GuardPosition(Vector3 origin, Camera camera)
+    {
         float near = camera.nearClipPlane;
         float halfHeight = near * Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
         float radius = Mathf.Sqrt(near * near + halfHeight * halfHeight * (1f + camera.aspect * camera.aspect)) + .002f;
@@ -151,11 +156,13 @@ internal static class SwapCamera
         {
             camera.transform.position = origin;
             camera.cullingMask = 0;
-            return;
+            return true;
         }
         var path = camera.transform.position - origin;
-        if (path.sqrMagnitude > 0f && Physics.SphereCast(origin, radius, path.normalized, out var hit,
+        if (path.sqrMagnitude <= 0f || !Physics.SphereCast(origin, radius, path.normalized, out var hit,
             path.magnitude, Obstacles, QueryTriggerInteraction.Ignore))
-            camera.transform.position = origin + path.normalized * Mathf.Max(0f, hit.distance - .002f);
+            return false;
+        camera.transform.position = origin + path.normalized * Mathf.Max(0f, hit.distance - .002f);
+        return true;
     }
 }

@@ -10,7 +10,7 @@ group.maps	拼房与自制	Custom maps
 row.trickster	欺诈师	Trickster
 hint.trickster	练六鼠分身，或试试镜像换身和镜像围圈	Try Six Decoys, Mirror Swap or Mirror Ring.
 row.puppeteer	傀儡师	Puppeteer
-hint.puppeteer	选队友或鼠尸当替身	Choose an ally or a dead rat as your stand-in.
+hint.puppeteer	扮成队友、鼠尸或物品，让厨师抓错	Disguise yourself as a teammate, a body or an item.
 row.glider	飞鼠	Glider
 hint.glider	练爬墙和滑翔，或去试飞场对比两种手感	Climb and glide, or compare two flight modes.
 row.carry	押送与挣扎	Carry or struggle
@@ -85,6 +85,7 @@ goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef
 goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
 goal.puppetally	用队友伪装，或按 Y 练习带走昏迷队友	Use an ally as a stand-in. Press Y to try carrying a stunned ally.
 goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a dead rat as a stand-in. Get a 2s boost if it is caught.
+goal.puppetprop	扮成食物或道具。厨师拿走它时，趁机加速逃跑	Look like food or an item. Speed away when the chef takes it.
 goal.listen	空手敲锅，监听 2.5 秒后再敲，定住听见的鼠 1.2 秒	Listen for 2.5s. Strike again to root heard rats for 1.2s.
 goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot chef to chase rats. Return empty-handed.
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.

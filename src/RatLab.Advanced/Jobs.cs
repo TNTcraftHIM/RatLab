@@ -163,7 +163,7 @@ internal static partial class Jobs
             }
             return energy.Begin(Time.time);
         }
-        if (job == Job.Puppeteer && Puppet.IsActor(rat))
+        if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
             return Puppet.Release();
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {

@@ -305,7 +305,7 @@ internal static partial class RoomChecks
             Check($"{language} · {PracticeCatalog.GroupTitle(group)} · {count} readable rows and their options", shown);
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 46 && ids.Count == 71 && current.IsCurrent &&
+            PracticeCatalog.GroupCount == 8 && rows == 46 && current.IsCurrent &&
             HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }

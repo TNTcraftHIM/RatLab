@@ -16,7 +16,7 @@ internal static partial class RoomChecks
     {
         "duel", "dive", "exile-mix", "exile", "orders",
         "wisp", "sprint", "mirror-swap", "decoy-burst", "flight", "escape", "rescue", "spirit", "thunder",
-        "wildcard", "puppetally", "puppetcorpse", "listen", "warden", "cloak-chef", "shepherd", "hunter", "cloak",
+        "wildcard", "puppetally", "puppetcorpse", "puppetprop", "listen", "warden", "cloak-chef", "shepherd", "hunter", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",
         "twinovens", "toilets", "computer", "layout", "phone-relay",
         "dodge", "traps", "prepcounter", "tubes", "branch", "lock-trap",
@@ -61,6 +61,7 @@ internal static partial class RoomChecks
             "thunder" => Skill(Job.Shaman),
             "wildcard" => rat.IsControlled && Jobs.State(rat).RotationAt > rat.NetworkManager.ServerTime.Time,
             "puppetally" or "puppetcorpse" => Skill(Job.Puppeteer),
+            "puppetprop" => Skill(Job.Puppeteer) && Room.PropLesson && Exercises.PracticeProp,
             "swap" or "rescuerelay" => Skill(Job.Magician),
             "duel" => chef.IsControlled && DuelLab.Running && DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3,
             "lock-trap" => chef.IsControlled && Exercises.PracticeTrap && !LockTrap.Mounted &&

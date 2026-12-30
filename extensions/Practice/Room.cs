@@ -39,6 +39,7 @@ public sealed class Room : BaseUnityPlugin
     internal static readonly bool EntryDive = !Hub && TrainingRules.SelectDive(Environment.GetCommandLineArgs());
     internal static readonly bool EntryPhoneRelay = TrainingRules.SelectPhoneRelay(Environment.GetCommandLineArgs());
     internal static bool Dive => FlightPitchCourse.Root != null;
+    internal static bool PropLesson => Current == Course.PuppetProp;
     internal static ChefTrial Trial { get; private set; }
     internal static bool RandomExile { get; private set; }
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
@@ -534,8 +535,10 @@ public sealed class Room : BaseUnityPlugin
         }
         if (TrainingRules.PuppetCourse(Current))
         {
-            if (key == Key.T)
+            if (key == Key.T && !PropLesson)
                 PuppetPracticeView.Toggle();
+            else if (key == Key.Y && PropLesson)
+                Exercises.NextProp();
             else if (key == Key.Y)
                 Exercises.StunAlly();
             else if (key == Key.G)
@@ -754,7 +757,7 @@ public sealed class Room : BaseUnityPlugin
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
             Course.Wildcard => Job.Wildcard,
-            Course.PuppetAlly or Course.PuppetCorpse => Job.Puppeteer,
+            Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp => Job.Puppeteer,
             Course.Thunder => Job.Shaman,
             Course.Struggle => Exercises.StruggleJob,
             Course.Wisp => Job.Wisp,

@@ -88,7 +88,7 @@ public class TrainingRulesTests
     public void PuppetCoursesStartWithTwoFreeRatsBeforePreparingTheTarget()
     {
         var courses = Enum.GetValues<Course>().Where(TrainingRules.PuppetCourse).ToArray();
-        Assert.Equal(new[] { Course.PuppetAlly, Course.PuppetCorpse }, courses);
+        Assert.Equal(new[] { Course.PuppetAlly, Course.PuppetCorpse, Course.PuppetProp }, courses);
         foreach (var course in courses)
         {
             Assert.False(TrainingRules.KitchenCourse(course));

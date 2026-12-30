@@ -5,11 +5,30 @@ namespace RatLab.Advanced;
 
 /// <summary>隐身期间保留走动与视角，清空本机候选，让原版正常结束尚在进行的交互。</summary>
 [HarmonyPatch]
-internal static class CloakGuard
+internal static partial class CloakGuard
 {
+#if RATLAB_PRACTICE
+    // 飞行烟测也启用练习规则，但不加载单人房的实物交互。
+    static partial void CheckProp(PlayerController player, ref bool blocked);
+
+    private static bool PropBlocked(PlayerController player)
+    {
+        bool blocked = false;
+        CheckProp(player, ref blocked);
+        return blocked;
+    }
+#endif
+
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerController), "PerformInteractions")]
     private static void PrepareInteractions(PlayerController __instance)
     {
+#if RATLAB_PRACTICE
+        if (PropBlocked(__instance))
+        {
+            __instance.PossibleInteractables.Clear();
+            return;
+        }
+#endif
         if (Duel.Contains(__instance))
         {
             // 不跳过原版收尾。厨师只保留这把枪的开火键，不能放下、补弹或另捡物品。
@@ -63,6 +82,10 @@ internal static class CloakGuard
                 !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)) &&
                 // 召回先到房主时，旧拾取和抱鼠请求仍以为空手。装弹等持枪交互照常。
                 !((grab || pickUp) && chef.IsServer && Plugin.Active && ChefSkills.Gunslinger && DuelGun.Held(chef)),
+#if RATLAB_PRACTICE
+            // 物品交接另由 PropPickup 核对双方。这里拒绝已发出的读条与点按。
+            RatController rat when !pickUp && PropBlocked(rat) => false,
+#endif
             RatController rat => !Duel.Contains(rat) && !Puppet.IsShell(rat),
             _ => true
         };

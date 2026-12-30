@@ -293,7 +293,7 @@ internal static class PracticeHud
         Course.ClosingTime => (_goal, Exercises.ChallengeText),
         Course.Flight => (_goal, Movement.Climbing ? Copy.Prompt("flight.climb", _jump) : Copy.Prompt("flight.glide", _jump)),
         Course.Spirit => (Projection.Active ? Copy.Prompt("spirit.item", _use) : _goal, SpiritHint()),
-        Course.PuppetAlly or Course.PuppetCorpse => PuppetLesson(course),
+        Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp => PuppetLesson(course),
         Course.Wildcard => WildcardLesson(),
         Course.Wisp => WispLesson.Lesson,
         Course.Thunder => (_goal, Copy["thunder.switch"]),
@@ -317,6 +317,8 @@ internal static class PracticeHud
         Course.LockTrap => Copy[Exercises.Door.IsTimingVar.Value ? "controls.locktrap-stop" : "controls.locktrap-chef"],
         Course.Toilets when BonusOvens.CanDrop => Copy["controls.toilet"],
         Course.Computer => Copy["controls.keyboard"],
+        Course.PuppetProp => Copy["controls.prop"],
+        _ when TrainingRules.PuppetCourse(course) && Puppet.IsPropActor(Exercises.Mice[0]) => null,
         _ when TrainingRules.PuppetCourse(course) => PuppetPracticeView.ThirdPerson ?
             Copy["controls.first"] : Copy["controls.third"],
         _ when TrainingRules.KitchenCourse(course) => Copy["controls.counter"],
@@ -436,6 +438,8 @@ internal static class PracticeHud
         if (held)
             return (held == Exercises.Mice[0] ? Copy["puppet.caught"] :
                 corpse ? Copy["puppet.took-corpse"] : Copy["puppet.took-ally"], Copy["puppet.drop"]);
+        if (Room.PropLesson || Puppet.IsPropActor(Exercises.Mice[0]) || Exercises.Chef.HeldObject)
+            return PropLesson();
         if (!corpse && Puppet.IsActor(Exercises.Mice[0]) && Puppet.Shell &&
             Puppet.Shell.RatStateVar.Value == RatController.RatState.Stunned)
             return (Copy["puppet.carry"], Copy.Prompt("puppet.put-down", _taunt));
@@ -447,6 +451,27 @@ internal static class PracticeHud
             return (Copy.Prompt("puppet.stunned", _taunt), Copy["puppet.no-heal"]);
         return corpse ? (Copy.Prompt("puppet.corpse", _taunt), Copy["puppet.expect-corpse"]) :
             (Copy.Prompt("puppet.ally", _taunt), Copy["puppet.expect-ally"]);
+    }
+
+    private static (string Goal, string Hint) PropLesson()
+    {
+        var rat = Exercises.Mice[0];
+        var text = Room.Lessons;
+        if (Exercises.Chef.HeldObject)
+            return (text["prop.taken"], Copy["puppet.drop"]);
+        if (Puppet.IsPropActor(rat))
+            return (text.Prompt("prop.worn", _taunt), text.Format("prop.grab", Balance.PuppetBoostSeconds));
+        if (rat.EnteredObject)
+            return (text.Format("prop.lift", Balance.PuppetBoostSeconds), text.Prompt("prop.leave", _use));
+        if (rat.HeldObject)
+            return (text["hands.empty"], text["retry"]);
+        if (!Exercises.PracticeProp || !Exercises.PracticeProp.IsSpawned)
+            return (text["prop.missing"], text["retry"]);
+        if (Exercises.PracticeBowl)
+            return (text.Prompt("prop.enter", _use), text.Format("prop.lift", Balance.PuppetBoostSeconds));
+        if (LocalView.TryGetState(rat, out var frame) && frame.Wait > 0)
+            return (Copy["puppet.released"], text["prop.cooldown"]);
+        return (text.Prompt("prop.wear", _taunt), text["prop.blocked"]);
     }
 
     private static string CloakHint() => Jobs.State(Exercises.Chef).Cloak switch
@@ -470,6 +495,8 @@ internal static class PracticeHud
         if (rat.IsHeldByChef)
             return (goal, state.Job == Job.Magician && state.Wait == 0 ?
                 Copy.Prompt("wildcard.swap", _taunt) : Copy.Prompt("wildcard.struggle", _taunt));
+        if (Puppet.IsPropActor(rat) || Exercises.Chef.HeldObject)
+            return PropLesson();
         if (state.Job == Job.None)
             return (goal, Copy["wildcard.wait"]);
         if (Projection.Active)

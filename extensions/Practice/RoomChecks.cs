@@ -882,6 +882,14 @@ internal static partial class RoomChecks
             yield return GoalLockChecks();
             yield break;
         }
+        if (Room.HasArg("-ratlab-prop-check"))
+        {
+            if (_failed == 0)
+                yield return CheckProps(rat, chef);
+            Room.Trace($"PROP CHECKS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-puppet-check"))
         {
             if (_failed == 0)

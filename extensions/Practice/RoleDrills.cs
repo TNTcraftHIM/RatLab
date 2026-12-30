@@ -107,7 +107,7 @@ internal static partial class Exercises
     internal static bool CanStunAlly => Room.Current == Course.PuppetAlly && _puppetTarget &&
         _puppetTarget.IsSpawned && _puppetTarget.ControllingClientIdVar.Value == VesselSeat &&
         !_puppetTarget.IsStunnedOrDead() && !_puppetTarget.IsHeldByChef && !_puppetTarget.EnteredObject &&
-        !Puppet.Active && Rat.IsControlled && !Rat.IsStunnedOrDead() && !Rat.IsHeldByChef &&
+        !Puppet.Active && !Puppet.IsPropActor(Rat) && Rat.IsControlled && !Rat.IsStunnedOrDead() && !Rat.IsHeldByChef &&
         !Rat.HeldObject && !Rat.EnteredObject && !Rat.IsInCage() && Puppet.CanPay(Rat.HungerAmountVar.Value) &&
         Jobs.State(Rat) is { Job: Job.Puppeteer, Wait: <= 0 };
 
@@ -130,6 +130,11 @@ internal static partial class Exercises
 
     private static void PreparePuppetTarget(bool corpse)
     {
+        if (Room.PropLesson)
+        {
+            PreparePracticeProp();
+            return;
+        }
         var helper = Mice[1];
         if (!_puppetTarget)
         {
@@ -162,6 +167,11 @@ internal static partial class Exercises
 
     private static void TryPuppetGrab()
     {
+        if (Chef.HeldObject)
+        {
+            Chef.HeldObject.Drop(Chef);
+            return;
+        }
         if (Chef.HeldRat)
         {
             var held = Chef.HeldRat;
@@ -172,15 +182,21 @@ internal static partial class Exercises
         var position = Rat.CharacterController.transform.position;
         var ahead = Vector3.ProjectOnPlane(Rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
         FaceChef(Floor(position + ahead * .95f), position);
+        if (Room.PropLesson && Rat.EnteredObject)
+        {
+            var bowl = Rat.EnteredObject.GetComponent<PickUpInteractable>();
+            if (bowl && bowl.CanBeInteractedBy(Chef))
+                bowl.CompleteInstantInteraction(Chef);
+            return;
+        }
         Hold(Rat);
     }
 
     internal static void WildcardAssist()
     {
-        if (Chef.HeldRat)
+        if (Chef.HeldRat || Chef.HeldObject)
         {
-            var held = Chef.HeldRat;
-            held.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(held), new(Chef));
+            TryPuppetGrab();
             return;
         }
         switch (CurrentJob)
@@ -189,7 +205,7 @@ internal static partial class Exercises
                 Assist(Course.Flight);
                 break;
             case Job.Puppeteer:
-                if (Puppet.Active)
+                if (Puppet.Active || Puppet.IsPropActor(Rat))
                     TryPuppetGrab();
                 else
                     PreparePuppetTarget(false);

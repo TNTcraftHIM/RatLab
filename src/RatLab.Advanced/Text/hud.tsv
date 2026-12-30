@@ -12,6 +12,7 @@ puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You c
 puppet.carried	队友正带着你，醒来时间不变	An ally is carrying you. You'll wake up as usual.
 puppet.exhausted	饱食耗尽，伪装解除	Too hungry. Disguise dropped.
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
+puppet.escaped	成功脱身，快跑！	You're free. Run!
 puppet.boost	脱身加速 {0:F1} 秒	Escape boost {0:F1}s
 breath.name	屏息	Hold breath
 breath.cloaked	隐身时禁用	Off while cloaked
@@ -119,6 +120,12 @@ action.project	离体	Leave body
 action.lightning	落雷	Lightning
 action.swap	换位	Swap
 action.drop-disguise	解除伪装	Drop disguise
+action.wear-item	披上物品	Wear item
+action.drop-item	放下物品	Drop item
+puppet.aim	对准身边的食物或小物件，也能靠近队友或鼠尸伪装	Aim at food or a small item, or stand near an ally or corpse.
+puppet.item-ready	披上后不能互动，再按一次放下物品	Wearing the item blocks interactions. Press again to drop it.
+puppet.item-active	无法互动。厨师拿走物品才会加速，自己放下不加速	No interactions. You only speed up if the chef takes the item.
+puppet.bowl	厨师掀碗时加速 {0} 秒，自己出来不加速	If the chef lifts the bowl, you speed up for {0}s. Leaving gives no boost.
 puppet.drain	饱食 -{0:0.#}%/秒	Fullness -{0:0.#}%/s
 puppet.corpse	厨师抓到鼠尸时，你会自动加速	You speed up when the chef grabs the corpse.
 puppet.ally	厨师抓走队友时，你会自动加速	You speed up when the chef grabs your teammate.

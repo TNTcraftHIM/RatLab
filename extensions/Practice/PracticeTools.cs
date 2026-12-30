@@ -165,10 +165,15 @@ namespace RatLab.Practice
                     row.T("oven");
                     row.G("counter");
                     break;
-                case Course.PuppetAlly or Course.PuppetCorpse:
-                    row.T(PuppetPracticeView.ThirdPerson ? "first" : "third");
-                    row.G(chef.HeldRat ? "release" : "catch");
-                    if (Exercises.CanStunAlly && row.Count < 5)
+                case Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp:
+                    if (!Room.PropLesson && !Puppet.IsPropActor(rat))
+                        row.T(PuppetPracticeView.ThirdPerson ? "first" : "third");
+                    row.G(chef.HeldObject ? "prop.drop" : chef.HeldRat ? "release" :
+                        Room.PropLesson && rat.EnteredObject ? "prop.lift" :
+                        Puppet.IsPropActor(rat) ? "prop.grab" : "catch");
+                    if (Room.PropLesson)
+                        row.Y("prop.next");
+                    else if (Exercises.CanStunAlly && row.Count < 5)
                         row.Y("puppet.stun");
                     break;
                 case Course.Cloak:
@@ -274,9 +279,10 @@ namespace RatLab.Practice
 
         private static void WildcardButtons(ref Row row, Job job, bool mobile)
         {
-            string assist = Exercises.Chef.HeldRat ? "release" : job switch
+            string assist = Exercises.Chef.HeldObject ? "prop.drop" : Exercises.Chef.HeldRat ? "release" : job switch
             {
                 Job.Glider => "air",
+                Job.Puppeteer when Puppet.IsPropActor(Exercises.Mice[0]) => "prop.grab",
                 Job.Puppeteer => Puppet.Active ? "catch" : "ally",
                 Job.Scout => "shelf",
                 Job.Fighter => "catch",
@@ -334,7 +340,8 @@ namespace RatLab.Advanced
             var job = PracticeJob(rat);
             ulong id = Plugin.Seat(rat);
             double now = rat.NetworkManager.ServerTime.Time;
-            if (job == Job.None || (_deck != null && _wildcard == id && now >= _rotationAt) || Puppet.IsActor(rat))
+            if (job == Job.None || (_deck != null && _wildcard == id && now >= _rotationAt) ||
+                Puppet.IsActor(rat) || Puppet.IsPropActor(rat))
                 return false;
             if (Energy.TryGetValue((id, job), out var energy))
             {
