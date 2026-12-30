@@ -24,7 +24,7 @@ public sealed partial class TrioProbe
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
-    private const string Relight = "回头点灯", CageTiming = "开笼时机判定";
+    private const string Relight = "回头点灯", CageTiming = "开笼时机判定", RitualUses = "法阵次数随鼠数调整";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
         ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true), ("ExpandedGoals", Pool, true),
@@ -37,10 +37,11 @@ public sealed partial class TrioProbe
         ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
-    // Nine role switches or steps and each task setting change once, then return to their original values.
-    private static int RuleWrites => 2 * (9 + TaskSwitches.Length) + RuleModes.Length;
+    // Ten role switches or steps and each task setting change once, then return to their original values.
+    private static int RuleWrites => 2 * (10 + TaskSwitches.Length) + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
+        BalanceSnapshot(rows, false) &&
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
         rows.Contains($"P\t{RatsPath}\t老鼠职业") && rows.Contains($"P\t{ChefsPath}\t厨师流派") &&
         rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}") &&
@@ -57,7 +58,8 @@ public sealed partial class TrioProbe
 
     private static bool PauseNotice(bool challenge) => challenge ? ReadableNote(Paused) : !FindRow("Note", Paused);
 
-    private static bool RulePage(bool roles, bool tasks, bool challenge = false) => Page(RulesTitle) &&
+    private static bool RulePage(bool roles, bool tasks, bool challenge = false, bool current = false) => Page(RulesTitle) &&
+        BalanceView(current) &&
         Feature(RoleTitle, roles) && Feature(TaskTitle, tasks) && Rows.Count(r => r.name == FeatureKind) == 2 &&
         PauseNotice(challenge) && (bool)FindRow("Note", RulesNotice) != challenge && NoteFromCatalog("home.roles") &&
         (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles) &&
@@ -70,10 +72,16 @@ public sealed partial class TrioProbe
     private static bool RolePreview(bool on, bool challenge) =>
         PauseNotice(challenge) && (bool)FindRow("Note", Preview) == (!challenge && on) &&
         (bool)FindRow("Note", RolesOff) == (!challenge && !on);
-    private static bool RolePage(bool on, bool challenge = false, bool poison = false, bool timing = true) => Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
+    private static bool RolePage(bool on, bool challenge = false, bool poison = false, bool timing = true, bool ritual = false) =>
+        Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
+        !Rows.Any(BalanceRow) &&
         Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) && Value(Traps, ToggleText(false)) &&
         NoteFromCatalog("map.traps") && NoteFromCatalog("map.heal") &&
         Value(CageTiming, ToggleText(timing)) && NoteFromCatalog("map.cage-check") &&
+        Value(RitualUses, ToggleText(ritual)) && NoteFromCatalog("map.ritual-uses") &&
+        VisibleRows.Where(r => r.name is "Toggle" or "Value").SelectMany(Texts)
+            .Where(t => t == Displayed(CageTiming) || t == Displayed(RitualUses) || t == Displayed(Poison))
+            .SequenceEqual(new[] { Displayed(CageTiming), Displayed(RitualUses), Displayed(Poison) }) &&
         Value(Poison, ToggleText(poison)) && NoteFromCatalog("map.poison-alarm") &&
         !FindRow("Button", "老鼠职业") && !FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
@@ -189,6 +197,8 @@ public sealed partial class TrioProbe
         yield return OpenDetails(RoleTitle, RulesTitle, RolesEnabled);
         foreach (var wait in ToggleSwitch("CageCheck", CageTiming, true, enabled => RolePage(true, timing: enabled)))
             yield return wait;
+        foreach (var wait in ToggleSwitch("ScaleRitualUses", RitualUses, false, enabled => RolePage(true, ritual: enabled)))
+            yield return wait;
         foreach (var wait in ToggleSwitch("PoisonAlarm", Poison, false, enabled => RolePage(true, poison: enabled)))
             yield return wait;
         yield return Open("厨师通用", () => CommonPage(true));
@@ -254,7 +264,8 @@ public sealed partial class TrioProbe
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "MoveEmptyCage" or "CageHunger" or "Wisp" or "Tarot" or "Gambler" or "RandomPhone" or "CageCheck")
+            if (poolSwitch || key is "PoisonAlarm" or "MoveEmptyCage" or "CageHunger" or "Wisp" or "Tarot" or "Gambler" or
+                "RandomPhone" or "CageCheck" or "ScaleRitualUses")
             {
                 Dump(stage);
                 if (!restore)

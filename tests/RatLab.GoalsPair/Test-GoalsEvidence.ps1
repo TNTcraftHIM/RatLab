@@ -149,11 +149,12 @@ try {
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.48 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.49 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.50 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.51 modules=' 'expected exactly one ^version='
     Test-GoalRejection host 'cage timing defaults on' 'cage timing defaults off' 'cage timing defaults on'
     Test-GoalRejection one 'remains inactive in tasks-only rounds' 'active in tasks-only rounds' 'remains inactive in tasks-only rounds'
     Test-GoalRejection host 'Tarot and Gambler default on' 'Tarot and Gambler default off' 'Tarot and Gambler default on'
-    foreach ($old in 39,42,43,44,45,46,47,48,49,50) {
-        Test-GoalRejection host 'channel=ratlab\.advanced\.v51' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
+    foreach ($old in 39,42,43,44,45,46,47,48,49,50,51) {
+        Test-GoalRejection host 'channel=ratlab\.advanced\.v52' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
     }
     foreach ($size in 5,12,16,17,21,30,33,52,54,379,382,384,397,400,401,404,405,406) {
         Test-GoalRejection host 'payload=383 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='

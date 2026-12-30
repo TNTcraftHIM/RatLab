@@ -272,7 +272,7 @@ public partial class SessionTests
         {
             if (face is TarotCard.None or TarotCard.Fool)
                 continue;
-            results.Add(Drawn with { Card = face, Reveal = face });
+            results.Add(Drawn with { Card = face, Reveal = face, Target = CardActor });
             results.Add(Drawn with { Reveal = face });
         }
         foreach (var result in results)
@@ -288,8 +288,38 @@ public partial class SessionTests
         Assert.Equal(results, Tarot.Received);
     }
 
+    [Theory]
+    [InlineData(0ul, CardActor)]
+    [InlineData(CardActor, 0ul)]
+    [InlineData(19ul, CardActor)]
+    public void MagicianStarAndAngelPreserveTheOtherBodyWithoutAShareDelta(ulong target, ulong partner)
+    {
+        uint epoch = StartHostRound();
+        var results = new List<TarotResult>();
+        foreach (var card in new[] { TarotCard.Magician, TarotCard.Star, TarotCard.Angel })
+        {
+            var result = Drawn with { Card = card, Reveal = card, Target = target, Partner = partner };
+            results.Add(result);
+            Session.SendTarot(0, result);
+            Session.SendTarot(7, result);
+        }
+        Assert.Equal(results, Tarot.Received);
+        Tarot.Received.Clear();
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        foreach (var packet in Bus.Sent)
+        {
+            Assert.Equal(39, packet.Bytes.Length);
+            Assert.Equal(target, BitConverter.ToUInt64(packet.Bytes, 12));
+            Assert.Equal(partner, BitConverter.ToUInt64(packet.Bytes, 30));
+            Assert.Equal(0, packet.Bytes[38]);
+            Bus.Inject(0, packet.Bytes);
+        }
+        Assert.Equal(results, Tarot.Received);
+    }
+
     [Fact]
-    public void OnlyActualLoversMayCarryPartnerDataAndOnlyDistinctBodiesMayShare()
+    public void OnlyActualPartnerCardsNameAnotherBodyAndOnlyLoversShareFullness()
     {
         uint epoch = StartHostRound();
         var lovers = Drawn with { Card = TarotCard.Lovers, Reveal = TarotCard.Lovers, Partner = CardActor };
@@ -308,12 +338,24 @@ public partial class SessionTests
             send(lovers with { Partner = 0, ShareDelta = -1 });
             foreach (var card in Enum.GetValues<TarotCard>())
             {
-                if (card is TarotCard.None or TarotCard.Lovers)
+                if (card is TarotCard.None or TarotCard.Fool)
                     continue;
-                var other = Drawn with { Card = card, Reveal = card == TarotCard.Fool ? TarotCard.Lovers : card };
+                send(Drawn with { Reveal = card, Partner = CardActor });
+                send(Drawn with { Reveal = card, ShareDelta = 1 });
+                if (card == TarotCard.Lovers)
+                    continue;
+                var other = Drawn with { Card = card, Reveal = card };
+                if (card is TarotCard.Magician or TarotCard.Star or TarotCard.Angel)
+                {
+                    send(other); // 目标和搭档都是编号 0。
+                    send(other with { Target = CardActor, Partner = CardActor });
+                    other.Partner = CardActor;
+                }
+                else
+                    send(other with { Partner = CardActor });
                 Assert.True(other.Valid);
-                send(other with { Partner = CardActor });
                 send(other with { ShareDelta = 1 });
+                send(other with { ShareDelta = -1 });
             }
         }
 

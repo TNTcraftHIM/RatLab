@@ -43,10 +43,11 @@ foreach ($role in 'host','one','two') {
     $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v51 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$' 'v51 wire layout'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v52 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$' 'v52 wire layout'
+    Require-TrioRecord ' OK ritual scaling defaults off$' 'ordinary altar preset'
     Require-TrioRecord ' OK role cage check defaults on and follows the host fixture$' 'cage timing preset'
-    Require-TrioRecord ' OK v51 wire sizes$' 'v51 wire sizes'
-    Require-TrioRecord ' OK shuffled v51 layout and no hunt or trap$' 'v51 round settings'
+    Require-TrioRecord ' OK v52 wire sizes$' 'v52 wire sizes'
+    Require-TrioRecord ' OK shuffled v52 layout and no hunt or trap$' 'v52 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or

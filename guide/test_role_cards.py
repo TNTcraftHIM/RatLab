@@ -39,13 +39,24 @@ class RoleCardTests(unittest.TestCase):
                 self.assertEqual([key.split(".")[0] for key in deck if key.endswith(".name")],
                                  [name.lower() for name in names_in_game if name != "None"])
                 details = "".join(card.find("details").itertext())
-                self.assertIn("教皇和世界各 1%，死神和天使各 2%，愚者 4%，其余 10 张各 9%", details)
-                self.assertIn("恋人无搭档时仍是恋人", details)
+                self.assertIn("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%", details)
+                self.assertIn("职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率", details)
+                self.assertIn("Roles & Tasks → Rat Roles → Tarot Reader → Draw chances", details)
+                self.assertIn("0% 只禁直抽，100% 只抽该牌", details)
+                self.assertIn("恋人无搭档时补抽", details)
                 self.assertIn("other 14 faces with equal odds", details)
                 self.assertEqual([tuple(t.text for t in face.findall("strong/span")) for face in faces],
                                  [pair for key, pair in deck.items() if key.endswith(".name")])
-                self.assertEqual([tuple(t.text for t in face.findall("span")) for face in faces],
-                                 [pair for key, pair in deck.items() if key.endswith(".effect")])
+                self.assertIn("谁给谁抽牌", details)
+                self.assertIn("Only the paired rats", details)
+                effects = []
+                for key, pair in deck.items():
+                    if not key.endswith(".effect"):
+                        continue
+                    first = ("被复活的队友", "The teammate") if key == "angel.effect" else ("受牌鼠", "The recipient")
+                    other = ("另一只鼠", "another rat")
+                    effects.append(tuple(line.format(a, b) for line, a, b in zip(pair, first, other)))
+                self.assertEqual([tuple(t.text for t in face.findall("span")) for face in faces], effects)
             for lang in ("zh", "en"):
                 with self.subTest(role=role, language=lang):
                     en = lang == "en"

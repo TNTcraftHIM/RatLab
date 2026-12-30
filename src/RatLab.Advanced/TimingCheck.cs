@@ -39,14 +39,24 @@ internal sealed class TimingCheck
         if (Done)
             return null;
         var input = InputController.instance;
-        if (elapsedSeconds < TimingWindow.Trigger * durationSeconds ||
-            !rat || !rat.CanControlCharacter() || rat.IsHeldByChef || rat.IsStunnedOrDead() ||
+        if (!rat || !rat.CanControlCharacter() || rat.IsHeldByChef || rat.IsStunnedOrDead() ||
             !input || !input.PlayerInput || input.GetShowTodo())
         {
             Pause();
             return null;
         }
 
+        if (elapsedSeconds < TimingWindow.Trigger * durationSeconds)
+        {
+            Pause();
+            // 开笼、拆夹和包扎都有固定起点。练习推瓶到四成才抽题，不提前发声。
+            if (guaranteed && startSeconds.HasValue && Time.timeScale > 0 &&
+                (_window ??= new TimingWindow(healing)).TakeWarning(elapsedSeconds, durationSeconds) &&
+                Ready && AudioManager.instance && !AudioManager.instance.ButtonHover.IsNull &&
+                !string.IsNullOrWhiteSpace(Resolve(input.PlayerInput.actions, input.CurrentSchemeIsController).Key))
+                AudioManager.instance.ButtonHover.Play();
+            return null;
+        }
         _window ??= new TimingWindow(healing);
         bool changed = Bind(rat, input.PlayerInput.actions, input.CurrentSchemeIsController);
         // 治疗速度可以中途更换。提示点看总进度，指针只按实际操作时间走。
@@ -85,6 +95,20 @@ internal sealed class TimingCheck
             return false;
         if (_actor is null)
             InputSystem.onActionChange += Rebound;
+        var (button, key) = Resolve(actions, gamepad);
+        bool changed = _actor != rat || _button != button;
+        _actor = rat;
+        _actions = actions;
+        _gamepad = gamepad;
+        _dirty = false;
+        _button = button;
+        _key = key;
+        return changed;
+    }
+
+    // 预告只检查是否有可显示的空闲键。按键监听仍从真正出题的第一帧开始。
+    private static (ButtonControl Button, string Key) Resolve(InputActionAsset actions, bool gamepad)
+    {
         var action = actions["Prone"];
         var button = Available(action, gamepad);
         if (button == null)
@@ -92,15 +116,8 @@ internal sealed class TimingCheck
             action = actions["Crouch"];
             button = Available(action, gamepad);
         }
-        bool changed = _actor != rat || _button != button;
-        _actor = rat;
-        _actions = actions;
-        _gamepad = gamepad;
-        _dirty = false;
-        _button = button;
         int index = button == null ? -1 : action.GetBindingIndexForControl(button);
-        _key = index < 0 ? null : action.GetBindingDisplayString(index);
-        return changed;
+        return (button, index < 0 ? null : action.GetBindingDisplayString(index));
     }
 
     // 只借厨师的空闲姿势键。按实物控件排除主交互、副交互和投掷等动作，手柄 Y / △ 默认同时占后两项。

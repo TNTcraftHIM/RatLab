@@ -438,12 +438,12 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(draw["groups"]["refill"], ["sun", "wheel_up"])
         self.assertEqual(draw["groups"]["risk"], ["moon", "wheel_down", "tower"])
         self.reject(draw["cases"][0], "results", ["refill", "share"])
-        self.assertIn("教皇和世界各 1%，死神和天使各 2%，愚者 4%，其余 10 张各 9%", draw["trigger"])
+        self.assertIn("世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%", draw["trigger"])
         effects = {atom["op"]: atom["effect"] for atom in draw["atoms"]}
-        self.assertIn("受牌鼠已在笼内", effects["hierophant"])
-        self.assertIn("没有对象时数值不变", effects["lovers"])
+        self.assertIn("在笼内外都能开门", effects["hierophant"])
+        self.assertIn("没有搭档时补抽", effects["lovers"])
         self.assertIn("其余 14 张中等概率", effects["fool"])
-        self.assertIn("无人可救时翻成愚者", effects["angel"])
+        self.assertIn("无人可救时补抽", effects["angel"])
         self.assertTrue({"death", "devil", "world", "hanged_man", "magician", "star", "hierophant", "angel"}
                         <= set(draw["groups"]["process"]))
 
@@ -451,15 +451,20 @@ class CatalogueTests(unittest.TestCase):
         rules = (build.ADVANCED / "Rules/TarotRules.cs").read_text(encoding="utf-8")
         self.assertIn("CardAt(pick(100))", rules)
         common = re.findall(r"TarotCard\.(\w+)", re.search(r"Common\s*=\s*\{([^}]+)\}", rules)[1])
-        self.assertEqual(len(common), 10)
+        self.assertEqual(len(common), 8)
         self.assertEqual({name.lower() for name in common},
                          {key.split(".")[0] for key in build.translations("tarot.tsv") if key.endswith(".name")}
-                         - {"hierophant", "world", "death", "fool", "angel"})
-        for branch in ("0 => TarotCard.Hierophant", "1 => TarotCard.World", "2 or 3 => TarotCard.Death",
+                         - {"hierophant", "world", "death", "fool", "angel", "sun", "moon"})
+        for branch in ("0 or 1 => TarotCard.Hierophant", "10 or 11 => TarotCard.World", "2 or 3 => TarotCard.Death",
                        ">= 4 and <= 7 => TarotCard.Fool", "8 or 9 => TarotCard.Angel",
-                       ">= 10 and < 100 => Common[(ticket - 10) / 9]"):
+                       ">= 12 and <= 19 => TarotCard.Sun", ">= 20 and <= 27 => TarotCard.Moon",
+                       ">= 28 and < 100 => Common[(ticket - 28) / 9]"):
             self.assertIn(branch, rules)
         self.assertIn("pick((int)Last - 1)", rules)
+        odds = (build.ADVANCED / "Rules/TarotOdds.cs").read_text(encoding="utf-8")
+        self.assertIn("excluded |= 1 << (int)TarotCard.Fool", odds)
+        self.assertIn("remaining == 0 ? TarotCard.None", odds)
+        self.assertIn("没有有效牌时不出牌，不扣冷却", self.moves["tarot.draw"]["cost"])
 
     def test_lifting_a_bowl_and_actually_grabbing_the_rat_are_separate(self):
         action = self.moves["gambler.guess"]
@@ -742,8 +747,10 @@ class CatalogueTests(unittest.TestCase):
             for label in (zh, en):
                 self.assertEqual(label.count("{0}"), int(key == "spirit.rise"))
         self.assertIn("死后还魂不计入这次发动", self.moves["medium.project"]["reason"])
-        self.assertIn("先用法阵复活", build.translations("settings.tsv")["job.medium"][0])
-        self.assertIn("归位或生前借尸不清零", build.translations("settings.tsv")["chef.cage-hunger"][0])
+        settings = build.translations("settings.tsv")
+        self.assertRegex(settings["job.medium"][0], r"首次死亡.*法阵.*天使.*失效")
+        self.assertRegex(settings["chef.cage-hunger"][0], r"归位或生前借尸(?:保留次数|不清零)")
+        self.assertIn("被天使救回", self.moves["medium.project"]["counter"])
 
     def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -777,18 +784,37 @@ class CatalogueTests(unittest.TestCase):
         for key in ("show_marker", "refresh_point"):
             self.assertIn(f"{mark:g} 秒", atoms[key])
 
-    def test_balance_reset_covers_four_echo_settings_and_seven_other_sliders(self):
+    def test_balance_update_is_on_the_top_page_and_only_restores_twelve_sliders(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         options = (advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
         reset = re.findall(r"_values\.(\w+)\s*=\s*n,\s*(?:10,\s*)?rebalanced:\s*true", options)
         self.assertCountEqual(reset, [
             "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths",
-            "ScoutRest", "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow"])
+            "ScoutRest", "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
+            "GambleSeconds"])
         with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         self.assertEqual(labels["skill.rebalance"], f"应用本版平衡（{len(reset)} 项）")
+        self.assertEqual(labels["skill.rebalance-current"], f"已采用本版平衡（{len(reset)} 项）")
+        host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+        draw = host.split("void Draw(Panel panel)", 1)[1].split("\n    }", 1)[0]
+        self.assertEqual(host.count("_skills.BalanceUpdate(panel);"), 1)
+        self.assertLess(draw.index("_skills.BalanceUpdate(panel);"), draw.index("panel.Note("))
+        self.assertIn('panel.Note(Text.Label("skill.rebalance-current"))', options)
+        self.assertIn('panel.Button(Text["skill.rebalance"])', options)
+        tuning = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
+        synced = set(re.findall(r"\bpublic byte (\w+);", tuning))
+        self.assertEqual(len(synced - set(reset)), 55)
+        seconds = int(re.search(r"\bGambleSeconds\s*=\s*(\d+)", tuning)[1])
+        for page in ("template.html", "card.html"):
+            guide = (budget.HERE / page).read_text(encoding="utf-8")
+            for key in ("skill.rebalance", "skill.rebalance-current"):
+                self.assertIn(labels[key], guide)
+            self.assertIn(f"赌徒猜碗时限恢复到 {seconds} 秒", guide)
+            self.assertIn("其余 55 项同步参数", guide)
         guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        for key in ("skill.scan-rest", "skill.warning", "skill.listen-scan", "skill.echo", "skill.listen-root"):
+        for key in ("skill.scan-rest", "skill.warning", "skill.listen-scan", "skill.echo", "skill.listen-root",
+                    "skill.gamble-time"):
             name = labels[key].split("（")[0]
             self.assertIn(name, labels["skill.rebalance-scope"])
             self.assertIn(name, guide)
@@ -843,7 +869,7 @@ class CatalogueTests(unittest.TestCase):
                 pages[key] = advanced + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
         self.assertEqual(len(pages), 20)
-        self.assertEqual(len(index), 120)
+        self.assertEqual(len(index), 136)
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -874,12 +900,13 @@ class CatalogueTests(unittest.TestCase):
                                  if path.startswith(pages["page.common"] + " → ")),
                          {pages["page.common"]: 7, pages["page.cooldowns"]: 3})
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 112, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 128, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
         self.assertEqual(index["[Match] CageCheck"], home + "开笼时机判定")
-        self.assertEqual(sum(value.startswith(home.removesuffix(" → ")) for value in index.values()), 16)
+        self.assertEqual(index["[Match] ScaleRitualUses"], home + "法阵次数随鼠数调整")
+        self.assertEqual(sum(value.startswith(home.removesuffix(" → ")) for value in index.values()), 17)
         self.assertNotIn("[Match] BottleCheck", index)
         self.assertEqual(index["[Match] PoisonAlarm"], home + "毒饵警报")
         self.assertEqual(index["[Match] FillRoles"], home + "全员职业")
@@ -887,6 +914,39 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] MoveEmptyCage"], home + "厨师通用 → 厨师可搬空笼")
         self.assertEqual(index["[Match] CageHunger"], home + "厨师通用 → 笼内饥饿加速")
         self.assertEqual(index["[Chef] QuickCarry"], home + "厨师通用 → 大房抱鼠加速")
+
+    def test_tarot_draw_settings_have_their_own_host_pages(self):
+        root = build.ADVANCED
+        text = build.translations("settings.tsv")
+        faces = build.translations("tarot.tsv")
+        options = (root / "Settings/TarotOptions.cs").read_text(encoding="utf-8")
+        skills = (root / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
+        self.assertIn('panel.Page(Text, "page.odds", Cards.Draw)', skills)
+        self.assertIn('config.Bind("Tarot", card.ToString(), TarotOdds.Auto', options)
+        self.assertIn("Auto = -1", (root / "Rules/TarotOdds.cs").read_text(encoding="utf-8"))
+        tarot = (root / "Tarot.cs").read_text(encoding="utf-8")
+        self.assertIn("Plugin.CardOdds", tarot)
+        self.assertIn("TarotRules.Draw(Pick, odds)", tarot)
+        self.assertIn("odds.Redraw(Pick, excluded)", tarot)
+        groups = {
+            "rare": ["Hierophant", "World", "Death", "Angel", "Fool"],
+            "food": ["Sun", "Moon", "WheelUp", "WheelDown", "Lovers"],
+            "move": ["HangedMan", "Magician", "Star", "Devil", "Tower"],
+        }
+        page = "房间规则 → 职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率"
+        expected = {}
+        for group, cards in groups.items():
+            label = text["page.odds-" + group][0]
+            for card in cards:
+                title = faces[card.lower() + ".name"][0]
+                expected[f"[Tarot] {card}"] = f"{page} → {label} → {title}"
+        actual = {key: path for key, path in build.settings_index().items() if key.startswith("[Tarot] ")}
+        self.assertEqual(list(actual.items()), list(expected.items()))
+        self.assertEqual(len(actual), 15)
+        manual = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        self.assertIn(text["odds.reset"][0], manual)
+        self.assertIn(text["odds.release"][0].format(faces["world.name"][0]), manual)
+        self.assertIn("默认初抽概率", manual)
 
     def test_duplicate_role_page_is_rejected(self):
         path = build.ADVANCED / "Settings/HostOptions.cs"
@@ -946,6 +1006,12 @@ class CatalogueTests(unittest.TestCase):
         care = (advanced / "CareCheck.cs").read_text(encoding="utf-8")
         start, end = map(int, re.search(r"CageOpen = (\d+), CageClose = (\d+)", rules).groups())
         self.assertEqual(end - start, 300)
+        self.assertIn("WarningLead = 350", rules)
+        timing = (advanced / "TimingCheck.cs").read_text(encoding="utf-8")
+        self.assertIn("TakeWarning(", timing)
+        for action in ("鼠夹与受伤", "开笼时机判定"):
+            row = next(item for item in self.ideas if item["name"] == action)
+            self.assertIn("40% 前约 350 毫秒，只有当前操作者", row["play"] + row["counter"])
         self.assertIn("TimingWindow.CageFits", opening)
         self.assertIn("TaskFeatures.CageCheck", opening)
         self.assertIn("CareRequest.UntrapCue", care)
@@ -955,6 +1021,20 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"{end - start} 毫秒", card["play"])
         self.assertIn("拆夹和治疗分别", next(a["effect"] for a in self.moves["trap.set"]["atoms"]
                                                if a["op"] == "play_cry"))
+
+    def test_ritual_uses_are_a_role_rule_separate_from_random_placement(self):
+        advanced = build.ADVANCED
+        host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+        self.assertIn('"ScaleRitualUses", "host.ritual-uses", initial: false', host)
+        self.assertIn("Requested && _ritualUses.Enabled", host)
+        self.assertIn("RitualUses.Start(game, rats.Count)", (advanced / "Plugin.cs").read_text(encoding="utf-8"))
+        uses = (advanced / "RitualUses.cs").read_text(encoding="utf-8")
+        self.assertIn("rats / 2", uses)
+        self.assertIn("TarotAngel.Reviving", uses)
+        rule = next(row for row in self.ideas if row["name"] == "法阵次数随鼠数调整")
+        self.assertTrue(rule["roleRule"])
+        self.assertIn("默认关，全队共享 3 次", rule["play"])
+        self.assertIn("每满 2 只鼠给 1 次", rule["play"])
 
     def test_three_bottle_sites_share_the_existing_384_layouts(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"

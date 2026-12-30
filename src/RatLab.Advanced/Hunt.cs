@@ -86,7 +86,9 @@ internal static class Hunt
     public static void Write(ref Frame frame)
     {
         frame.HuntUntil = Until;
-        frame.HuntTier = Tier;
+        // 未发动时只给追猎者本人预览。用同一套关押判定，不写正在追猎的档位或消耗。
+        frame.HuntTier = Until == 0 && frame.Job == Job.Chef && frame.Style == ChefStyle.Hunter
+            ? Count(GameManager.instance) : Tier;
     }
 
     // 等原版选完交互目标才读使用键。只接受已显示过提示的印，绝不修改原版候选。

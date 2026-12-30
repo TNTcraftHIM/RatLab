@@ -27,7 +27,7 @@ function Read-SeatNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = 'channel=ratlab\.advanced\.v51 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
+$wire = 'channel=ratlab\.advanced\.v52 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $roles = 'host','one','two'
@@ -44,7 +44,7 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
             if ($line -cnotmatch "\[Trio17\] $role t=$number (.+)$") { throw "$role invalid log prefix $line" }
             $Matches[1]
         })
-        foreach ($check in 'exact plugin set and version','baseline native profile isolated','Steam disabled',
+        foreach ($check in 'exact plugin set and version','ritual scaling defaults off','baseline native profile isolated','Steam disabled',
             'NGO loopback start','correct lobby role','no NGO bindings after disconnect','exit native profile isolated') {
             if (@($lines -ceq "OK $check").Count -ne 1) { throw "$role expected one $check" }
         }
@@ -55,9 +55,9 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
         }
         $null = Read-SeatRecord $peer "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
         $null = Read-SeatRecord $peer 'OK role cage check defaults on and follows the host fixture' 'cage timing preset'
-        $null = Read-SeatRecord $peer 'OK v51 wire sizes' 'v51 wire sizes'
+        $null = Read-SeatRecord $peer 'OK v52 wire sizes' 'v52 wire sizes'
         if ($Scenario -ceq 'Props') { $null = Read-SeatRecord $peer 'OK props request=52 bowl=23' 'props protocol' }
-        $null = Read-SeatRecord $peer $wire 'v51 wire layout'
+        $null = Read-SeatRecord $peer $wire 'v52 wire layout'
         $plugins = Read-SeatRecord $peer "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
         if ($peer.hostSide) { $modules = $plugins.ids }
         if ($plugins.ids -cne $modules -or ($modules.Split(',') | Select-Object -Unique).Count -ne 4) { throw "$role inconsistent module IDs" }

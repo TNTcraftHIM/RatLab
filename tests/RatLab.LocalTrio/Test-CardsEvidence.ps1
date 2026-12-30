@@ -69,11 +69,9 @@ function New-CardsLog([string]$Role, [int]$Case) {
             if ($full) {
                 $title = if ($card -eq 7) { '愚者' } else { '恋人' }
                 $text = '空牌，没有效果'
-                $who = if ($pilot) { "替${partner}抽的牌" } else { "${caster}替你抽的牌" }
+                $who = "${caster}给${partner}抽牌"
                 if ($card -eq 8) {
-                    $name = if ($pilot) { $partner } else { $caster }
-                    $sign = if ($pilot) { '+' } else { '−' }
-                    $text = "与${name}平分 · 你的饱食度 $sign$([Math]::Abs($shown))%"
+                    $text = "饱食度 · $partner −6% · $caster +6%"
                 }
                 $lines += "tarot canvas r=$r target=$who title=$title effect=$text vertices=32 culled=False legible=True"
             }
@@ -223,14 +221,14 @@ Test-SeatRejection one '(tarot canvas r=1 .*?title=)愚者' '$1死神' 'wrong ta
 Test-SeatRejection host '(kitchenNotice phase=Preparing .*?left=)\S+' '${1}6.000' 'Wrong notice window 1-Preparing'
 Test-SeatRejection host '(kitchenNotice phase=Pending .*?left=)\S+' '${1}7.940' 'Wrong notice window 1-Pending'
 Test-SeatRejection one '(kitchenNotice phase=Chasing side=Chef .*?left=)\S+' '${1}2.201' 'Wrong notice window 2-Chasing'
-Test-SeatRejection host 'advanced\.v51' 'advanced.v47' 'v51 wire layout'
-Test-SeatRejection one 'advanced\.v51' 'advanced.v44' 'v51 wire layout'
-Test-SeatRejection two 'advanced\.v51' 'advanced.v45' 'v51 wire layout'
-Test-SeatRejection host 'advanced\.v51' 'advanced.v46' 'v51 wire layout'
-Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v51 wire layout'
-Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v51 wire layout'
-Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v51 wire layout'
-Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v51 wire layout'
+Test-SeatRejection host 'advanced\.v52' 'advanced.v47' 'v52 wire layout'
+Test-SeatRejection one 'advanced\.v52' 'advanced.v44' 'v52 wire layout'
+Test-SeatRejection two 'advanced\.v52' 'advanced.v45' 'v52 wire layout'
+Test-SeatRejection host 'advanced\.v52' 'advanced.v46' 'v52 wire layout'
+Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v52 wire layout'
+Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v52 wire layout'
+Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v52 wire layout'
+Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v52 wire layout'
 Test-SeatRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
 Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-SeatRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
@@ -271,6 +269,11 @@ Test-SeatRejection one '(cards-tarot stage=draw r=1 .*?full=)True' '${1}False' '
 Test-SeatRejection host '(tarot canvas r=2 target=).+? title=' '${1}塔罗师翻牌 title=' 'wrong tarot canvas'
 Test-SeatRejection two '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 +6% vertices=' 'wrong tarot canvas'
 Test-SeatRejection host '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 0% vertices=' 'wrong tarot canvas'
+Test-SeatRejection two '(tarot canvas r=2 target=)(\w+?)给(\w+?)抽牌 ' '${1}${3}给${2}抽牌 ' 'wrong tarot canvas'
+Test-SeatRejection one '(tarot canvas r=1 target=).+?抽牌 ' '${1}只给你抽牌 ' 'wrong tarot canvas'
+Test-SeatRejection two '(tarot canvas r=2 .*?effect=饱食度 · )(\w+)( .+? · )(\w+) ' '${1}${4}${3}${2} ' 'wrong tarot canvas'
+Test-SeatRejection host '(tarot canvas r=2 .*?effect=饱食度 · \w+ )−(\d+% · \w+ )\+' '${1}+${2}−' 'wrong tarot canvas'
+Test-SeatRejection host '(tarot canvas r=2 .*?effect=饱食度 · \w+ −\d+%) · \w+ \+\d+%' '$1' 'wrong tarot canvas'
 Test-SeatRejection two '(tarot canvas r=2 .*?title=)恋人' '${1}太阳' 'wrong tarot canvas'
 Test-SeatRejection one '(tarot canvas r=1 .*?vertices=)\d+' '${1}0' 'wrong tarot canvas'
 Test-SeatRejection two 'culled=False legible=True' 'culled=True legible=True' 'readable tarot'

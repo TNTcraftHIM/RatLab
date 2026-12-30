@@ -138,12 +138,12 @@ puppet.aim	对准物品，或靠近队友、鼠尸	Aim at an item or approach an
 puppet.item-ready	披上后不能互动	No interactions while wearing it.
 puppet.item-active	被抓时厨师拿走原物	If grabbed, the chef gets the item.
 puppet.bowl	厨师掀碗时加速 {0} 秒	Get a {0}s boost if the chef lifts the bowl.
-puppet.drain	饱食 -{0:0.#}%/秒	Fullness -{0:0.#}%/s
+puppet.drain	每秒耗 {0:0.#}% 饱食度	Uses {0:0.#}% Fullness/s
 puppet.corpse	厨师抓到鼠尸时加速	You speed up if the chef grabs the corpse.
 puppet.ally	厨师抓走队友时加速	You speed up if the chef grabs your ally.
 puppet.stunned	队友会照常醒来，伪装不会治疗伤势	Your ally wakes up as usual. Disguise doesn't heal injuries.
 action.disguise	伪装	Disguise
-puppet.cost	饱食 -{0}%	Fullness -{0}%
+puppet.cost	消耗 {0}% 饱食度	Costs {0}% Fullness
 puppet.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%

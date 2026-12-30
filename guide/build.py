@@ -90,6 +90,18 @@ def settings_index(roster=None, rooms=None):
             for var, (field, label) in sliders.items():
                 if re.search(rf'\b{var}\b', body):
                     add("Match", field, *page, name, text[label])
+    # Host-only draw percentages use card enum names as config keys and translated names in the menu.
+    tarot = (src / "Settings/TarotOptions.cs").read_text(encoding="utf-8")
+    faces = labels(translations("tarot.tsv"))
+    groups = dict(re.findall(r"TarotCard\[\]\s+(\w+)\s*=\s*\{([^}]+)\}", tarot))
+    targets = dict(re.findall(r"void (\w+)\(Panel panel\)\s*=>\s*DrawGroup\(panel, (\w+)\)", tarot))
+    odds_page = (*role_pages["Rats"], roles["job.tarot"][0], text["page.odds"])
+    for label, method in re.findall(r'panel.Page\(Text, "([^"]+)", (\w+)\)', tarot):
+        for card in re.findall(r"TarotCard\.(\w+)", groups[targets[method]]):
+            add("Tarot", card, *odds_page, text[label], faces[card.lower() + ".name"])
+    if sum(key.startswith("[Tarot] ") for key in index) != sum(key.endswith(".name") for key in faces):
+        raise ValueError("Tarot probability pages must include every card exactly once")
+
     # Echo's second strike has its own page, separate from the first strike's three sliders.
     follow = skills.split("_follow = new[]", 1)[1].split("};", 1)[0]
     for field, label in bindings.findall(follow):

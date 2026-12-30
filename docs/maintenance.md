@@ -73,7 +73,7 @@ python -B eng/release_preflight.py
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对 v51 地图频道 `ratlab.rooms.7.0.0.51`。全员使用同一份完整包，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对 v52 地图频道 `ratlab.rooms.7.0.0.52`。全员使用同一份完整包，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -182,9 +182,11 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 普通练习课不开笼内饥饿加速，只有还魂自检专门开启。单机借用无人陪练的遗体。联机另查另一玩家的幽灵和法阵机会是否保留。用[传输测试](../tests/RatLab.Tests/Transport/SessionTests.cs)对照操作 0 与 5，用[模拟送笼](../tests/RatLab.Smoke/CageHungerScenarios.cs)对照主动换身和死后复活。跨机时序、实体手柄和实际痛叫听感另验。
 
-**联机对照。** 分别核对[包扎、拆夹与治疗请求](../tests/RatLab.Tests/Transport/CareSessionTests.cs)、[地夹与机器厨师事件](../tests/RatLab.Tests/Transport/TrapAndWardenSessionTests.cs)、[开笼判定上报](../tests/RatLab.Tests/Transport/CageCheckSessionTests.cs)。在游戏中另试两鼠交接治疗。守望者轮换主客机，对照近身接手、折返直接抱鼠、机器未抓到鼠就折返和折返时萨满救人。换手期间记录双方进度与房主时刻，不用单机切角色代替跨端验证。
+[法阵次数模拟](../tests/RatLab.Smoke/SpiritVesselScenarios.cs)与实机分开记录。职业局开启「法阵次数随鼠数调整」后，分别用 1、3、4 只鼠开局，核对余量 0、1、2。再查末次名额争用、复活失败、天使和还魂。只有成功的法阵复活扣一次。关闭后新局恢复 3 次。
 
-[塔罗师自检](../extensions/Practice/README.md#赌徒和塔罗师自检)用 `-ratlab-tarot-check`。核对 `TAROT CHECKS COMPLETE failures=0` 和逐项日志。另加 `-ratlab-tarot-deck-only` 时，[专项](../extensions/Practice/TarotDeckChecks.cs)集中核对新增牌的效果。分开记录随机抽取和[练习指定牌](../extensions/Practice/CardsDrills.cs)，指定牌不用于估算概率。另查天使复活已死队友、无人可复活时翻成愚者、直接抽到愚者、笼外抽到教皇、恋人无搭档。
+**联机对照。** 分别核对[包扎、拆夹与治疗请求](../tests/RatLab.Tests/Transport/CareSessionTests.cs)、[地夹与机器厨师事件](../tests/RatLab.Tests/Transport/TrapAndWardenSessionTests.cs)、[开笼判定上报](../tests/RatLab.Tests/Transport/CageCheckSessionTests.cs)。用[计时测试](../tests/RatLab.Tests/TimingWindowTests.cs)查预告边界。游戏中另试两鼠交接治疗，对照开笼、拆夹和治疗到 40% 前 350 毫秒内是否只有操作人听到一次提示。守望者轮换主客机，对照近身接手、折返直接抱鼠、机器未抓到鼠就折返和折返时萨满救人。换手期间记录双方进度与房主时刻，不用单机切角色代替跨端验证。
+
+[塔罗师自检](../extensions/Practice/README.md#赌徒和塔罗师自检)用 `-ratlab-tarot-check`。核对 `TAROT CHECKS COMPLETE failures=0` 和逐项日志。另加 `-ratlab-tarot-deck-only` 时，[专项](../extensions/Practice/TarotDeckChecks.cs)集中核对新增牌的效果。分开记录随机抽取和[练习指定牌](../extensions/Practice/CardsDrills.cs)，指定牌不用于估算概率。随机抽牌查无人可救的天使和落单恋人会补抽，指定无效牌则直接失败。另查首抽愚者和教皇从笼外救人。复活另一名玩家另验。
 
 另开进程用 `-ratlab-bowls-check` 查[赌徒](../extensions/Practice/BowlRoundChecks.cs)，核对 `BOWLS CHECKS COMPLETE failures=0`。两项均去掉 `-ratlab-hub-check`。自检分别核对揭碗超时、揭错、揭对后逃脱和实际抓住。查回场后恢复控制、三只碗和小厨房已清理。准备超时另做联机复核。
 
@@ -198,7 +200,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
-在 Windows 上从仓库根目录运行。给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。v51 沿用大厅频道 `ratlab.lobby.3`，对局频道改用 `ratlab.advanced.v51`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
+在 Windows 上从仓库根目录运行。给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。v52 沿用大厅频道 `ratlab.lobby.3`，对局频道改用 `ratlab.advanced.v52`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
 
 **预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、六个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
 
@@ -250,7 +252,7 @@ $lobby = "$batch-lobby"
 
 | 入口 | 判定依据 |
 | --- | --- |
-| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 准备时用 `-Maps`，`All` 包含核心插件同装、客机缺件与六件同装的地图组。查职业和任务独立、旧试验开关失效、任务池 4/4 和优先开关、房规中英文、客机只读及逐级返回。恢复抽签页默认后核对鼠职 11/11、流派 8/8，再查塔罗师与赌徒的四项参数。另查职业对抗下的开笼判定开关。依次选 7～17，核对开放厨房与失重厅下标 17、18，失重厅右箭头停用、隔断隐藏和切回传菜间后的开洞预设 |
+| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 准备时用 `-Maps`，`All` 包含核心插件同装、客机缺件与六件同装的地图组。查职业和任务独立、旧试验开关失效、任务池 4/4 和优先开关、房规中英文、客机只读及逐级返回。恢复抽签页默认后核对鼠职 11/11、流派 8/8，再查塔罗师与赌徒的四项参数。另查首页平衡按钮和已采用提示，职业对抗下的开笼判定和法阵次数开关。依次选 7～17，核对开放厨房与失重厅下标 17、18，失重厅右箭头停用、隔断隐藏和切回传菜间后的开洞预设 |
 | [职业双端](../tests/RatLab.LocalPair/README.md) | 只提取四个核心插件，查侦察员与隐行者换边、断开重连。按[首帧检查](../tests/RatLab.LocalPair/Observation.cs)核对 `Phase.Match`、383 字节状态包、67 项同步参数和空的决斗、放逐状态。此场景启用 `Phone` 和 `CageCheck`，首帧 `Features = 24`。核对两端电话目标和便签的十位数字。开笼部分只核对开关及协议。检查 `FighterTugs` 采用房主的 12，客机本地保留 6。含局号的字节偏移 212～215 应为房主的 `43/9/7/53`。这三局不应出现抽牌或猜碗消息。对照角色归属、铃声触发、隐身阶段与冷却 |
 | [任务双端](../tests/RatLab.GoalsPair/README.md) | 同样只提取四个核心插件。跑 `Expanded`，[测试配置](../tests/RatLab.GoalsPair/Fixture.ps1)中房主单开任务，旧八键全开，`GoalHeist`、`GoalRelight` 和 `RandomPhone` 均关闭。纯任务局禁用开笼判定，核对客机收到的 [33 字节任务帧](protocol.md#taskframe)为 `Phase.Tasks`、`Features = 0`，再比对房主本地状态与客机还原结果。对照双炉、双厕、敲铃、推瓶和星数，单列实际抽中的任务。测试锁定设为 3 秒，正式默认关闭、时长 30 秒。这组不覆盖偷窃任务，需另验戒指与预订牌的交付、丢失和归属 |
 | [回头点灯](../tests/RatLab.GoalsPair/RelightRound.cs) | 单跑 `Relight`，`All` 只跑 `Expanded`。两局互换厨鼠。推瓶揭晓后查 3 秒锁，空手吹灭长桌两支蜡烛，叼打火机逆序点回。核对仅第二次吹灭报警、点回两支才扣一星、敲铃收尾与计分板。预摆角色，另验真人寻路 |
@@ -313,6 +315,8 @@ $cards = "${trio}-cards"
 
 [翻牌](../tests/RatLab.LocalTrio/CardsTarot.cs)先核对受牌鼠和收件人。两只鼠应见结果，厨师不收牌。分开记录自然抽牌和探针指定随机状态的结果。抽到高塔时检查厨师只收到原版地点警报。赌徒局不覆盖牧羊人，另开牧羊人局核对内鬼看牌、受牌和死亡后以幽灵看牌。
 
+**复活后漏显。** [模拟场景](../tests/RatLab.Smoke/CardScenarios.cs)的 `CheckAngelGuest` 和 `CheckAngelDelivery` 分别模拟客机和房主已控制新鼠、个人职业帧仍是幽灵的情况。客机还拒收过期、错人或换成其他牌的通知。实机需另录复活者的画面与身体号，核对当次天使及名字按原时限显示。[恋人数字](game-copy.md#同一张牌给谁看)还需至少三名鼠玩家对照，代抽者不能是配对的一员。
+
 [猜碗](../tests/RatLab.LocalTrio/CardsBowls.cs)前两鼠各叼一件食物。核对入局鼠松口、旁观鼠留在餐厅且仍持物。逐端区分原版占用同步和[定向通知](protocol.md#赌徒猜碗)。只有入局鼠看到自己的碗号。三端都记录完各自画面状态后，探针才读取鼠端答案来安排两种结果。
 
 [实物操作](../tests/RatLab.LocalTrio/CardsPhysical.cs)让鼠按 D 带动真碗，另外两碗应静止。厨师首局揭错，第二局揭对，放下碗后在 2 秒内再按 E 抓鼠。查原身体回场、双向抓持、放手和物件回收。探针预摆起点、提供输入，原版语音、真人判断与跨机延迟按[试玩方案](playtest.md#塔罗师和赌徒)另验。
@@ -335,7 +339,7 @@ $cards = "${trio}-cards"
 
 **升级后先看已有配置。** 欺诈师在 `[Skills]` 下用 `SixDecoyTenths=30` 和 `SixDecoyBoostSeconds=3`，分别表示假身与冲刺加速各持续 3 秒。首次绑定时按项核对旧键。旧默认 `DecoyTenths=22` 和 `Boost=2` 各自改用新默认，其他手调值在原范围内保留。已有新键以新键为准。升级后在「老鼠职业 → 欺诈师」改值、重启，再恢复本页默认，确认初值、保存和重置都正确。
 
-旧档中的追猎时长和每只加耗可能仍为 8 秒、10%。要只采用这两项新默认值，把 `HuntSeconds` 调到 20，`HuntPressure` 调到 15。“应用本版平衡（11 项）”保留这两项。在“厨师流派 → 追猎者”恢复本页默认会重置追猎时长、循迹加速、每只笼鼠加耗、报点间隔与标记时长。
+旧档中的追猎时长和每只加耗可能仍为 8 秒、10%。要只采用这两项新默认值，把 `HuntSeconds` 调到 20，`HuntPressure` 调到 15。“应用本版平衡（12 项）”保留这两项。在“厨师流派 → 追猎者”恢复本页默认会重置追猎时长、循迹加速、每只笼鼠加耗、报点间隔与标记时长。
 
 守望者的报警等待单独使用 `[Match]`，不占 `Tuning` 的同步参数。每步调整 0.1 单位，下一局生效。
 
@@ -343,9 +347,9 @@ $cards = "${trio}-cards"
 
 **升级后核对敲锅时长。** `[Skills]` 已保存的值会保留。若只想采用 v34 的两项改动，房主在「厨师流派 → 回声者」把「监听时长」调到 2.5 秒（`ListenScanTenths=25`），再进「再次敲锅」把「定身时长」调到 1.2 秒（`ListenRootTenths=12`）。首声预警默认仍是 0.5 秒（`WarningTenths=5`），听声标记默认仍是 1.5 秒（`EchoTenths=15`）。改动下局生效。
 
-「职业对抗 → 应用本版平衡（11 项）」会一起恢复上述四项、机器厨师时长（`Scarecrow=10`）、飞鼠两项、通灵师三项和侦察员的回充等待，详见[技能参数](design.md#技能参数)。这十一项均为默认值时按钮隐藏。
+F8 打开「职业与任务」。首页顶部的「应用本版平衡（12 项）」一起恢复上述四项、机器厨师时长（`Scarecrow=10`）、飞鼠两项、通灵师三项、侦察员回充等待和赌徒猜碗时限（`GambleSeconds=6`），详见[技能参数](design.md#技能参数)。全为默认值时，原处显示「已采用本版平衡（12 项）」。
 
-在“职业对抗 → 老鼠职业 → 格斗家”可调“挣脱所需按键（次）”，对应 `[Skills]` 的 `FighterTugs=10`。每两次有效输入拉扯一次。界面只选 2～30 内的偶数，手写配置先限制范围再向下取偶数。追猎改在“职业对抗 → 厨师流派 → 追猎者”，对应 `HuntSeconds=20`、`HuntSpeed=25`、`HuntPressure=15`。[范围与单位](design.md#技能参数)按界面显示。“应用本版平衡（11 项）”保留这些值。职业对抗的 `[Match] Traps` 和 `[Match] CageCheck` 默认开，`[Match] PoisonAlarm` 默认关。职业对抗默认关闭。分别重置「老鼠职业」和「厨师流派」后，11 个鼠职和 8 个流派应全部勾选，含 `[Rats] Tarot` 和 `[Chef] Gambler`。
+在“职业与任务 → 老鼠职业 → 格斗家”可调“挣脱所需按键（次）”，对应 `[Skills]` 的 `FighterTugs=10`。每两次有效输入拉扯一次。界面只选 2～30 内的偶数，手写配置先限制范围再向下取偶数。追猎改在“职业与任务 → 厨师流派 → 追猎者”，对应 `HuntSeconds=20`、`HuntSpeed=25`、`HuntPressure=15`。[范围与单位](design.md#技能参数)按界面显示。“应用本版平衡（12 项）”保留这些值。职业对抗的 `[Match] Traps` 和 `[Match] CageCheck` 默认开，`[Match] ScaleRitualUses` 和 `[Match] PoisonAlarm` 默认关。职业对抗默认关闭。分别重置「老鼠职业」和「厨师流派」后，11 个鼠职和 8 个流派应全部勾选，含 `[Rats] Tarot` 和 `[Chef] Gambler`。
 
 `[Match] ExpandedGoals` 随任务总开关，任务池及 `GoalOvens`、`GoalToilets`、`GoalHeist`、`GoalRelight` 默认开，`GoalPriority` 默认关。F8 展开“原版任务增强 → 扩展任务池”，检查优先、双炉、双厕、偷走戒指和预订牌、回头点灯五行开关。`GoalDoors`、`GoalCandles`、`GoalPour`、`GoalSinks`、`Puzzles`、`ShuffleCables`、`BottleWeight`、`SafeSum` 即使在旧配置中为真也不生效，无需删除或改写。
 
@@ -381,6 +385,7 @@ $cards = "${trio}-cards"
 | 受伤后看不到包扎 | 确认开启「鼠夹与受伤」。先脱夹、醒来、放下物品并停稳，结束其他交互 | 右下动作行已满时原版优先。检查 `Interact_Use_2` 绑定，松开再按。队友救醒或拆夹后也须松开再按，才能接着治疗 |
 | 醒来仍然受伤 | 自然醒、叫醒、拆夹都保留伤势。走路不会治伤 | 空手站稳按住 Q 包扎 8 秒，或由空手队友按住 E 治疗 4 秒。进度随伤鼠保留。`TrapMeters = 12` 是状态值，已治比例看[伤势事件](protocol.md#鼠夹与其他事件) |
 | 醒后无法挣脱 | 查房主是否确认原夹命中和实际眩晕。只有中夹的清醒鼠收到方向提示 | 先松开全部方向或回中，再按当前提示。按错可重试。等满 30 秒、答对四次或请队友按住 E 拆夹 4 秒。联机核对本人、题号、截止时间及清题事件 |
+| 追猎前已显示关押数 | 界面读取最近一次追猎者职业帧的 `HuntTier` | 未发动时不应有静音、铃声或加耗。发动时房主重新核对关押数，追猎中进出笼会改变加成，冷却减免只看起手 |
 | 拆夹失手后还要判一次 | 拆夹和治疗分别核对，各自最多一次。普通叫醒没有判定 | 确认两段进度各到 40%，失手只让伤鼠痛叫。拆夹不贡献治疗进度，松开再按才开始治疗 |
 | 受伤后没听到痛叫 | 确认受伤鼠已清醒，在笼外落地并连续走动 0.4 秒，距上一声至少 2 秒 | 停步后不再触发。对照 `moveTimer` 和原版 `FallDamageSound`，再查声源距离、遮挡和静音设置。静音练习只验证触发，不能判断听感 |
 | 厨师无法复位 | 确认原夹已触发且没人拿着，夹口没有鼠或能触发鼠夹的散落物。能补饱食的食物不影响复位 | 空手或抱鼠时近距离瞄准原夹，按放置键。隐身时先完全显形。核对原夹归属、视线和放置提示 |
@@ -429,7 +434,7 @@ $cards = "${trio}-cards"
 | 换场后看到按钮却没有机身 | 记录布局编号、地点、任务名、视角以及主客端 | 对照 [NativeReorder](../extensions/RatLab.Rooms/NativeReorder.cs) 的 `early culling groups` 与 `ready` 日志，检查遮挡组初始化、家具表面和原版物品刷新点。先关闭对应开关，再用独立副本复现 |
 | 解题后不能再次开门 | 检查本局是否已完成过盘面，包括空笼时解完 | 已完成盘面不重开。换新局重新解题，手动开锁始终可用 |
 | 揭对碗却没抓住 | 检查是否已进入 `Chasing`，厨师是否空手、在交互距离内且瞄准原鼠 | 松开揭碗键，等自动放下后再按一次。追抓时限从放下时起算，固定 2 秒。`GambleSeconds` 只调揭碗时间，默认 6 秒。已有预设先查房主保存值。分别查[两次交互](hooks.md#核心插件的补丁注册)与双方持有关系 |
-| 看见教皇却没开笼 | 核对受牌鼠是否在笼内、门是否关闭，并等翻面结束 | `Reveal` 是先露出的牌面，`Card` 才是结算牌。没有满足条件时会翻成愚者，仍计抽牌冷却。具体见[抽牌与猜碗](architecture.md#抽牌与猜碗) |
+| 看见教皇却没开笼 | 核对门是否关闭、笼内是否有鼠。笼外也能救人 | 先看结算牌。愚者可借教皇作假面。无效的教皇会补抽，余下没有可用牌则不扣冷却 |
 | 主技能冷却与预期不符 | 抽牌和猜碗默认各 30 秒，独立于人数档位。隐行者完全显形后默认冷却 8 秒，同一时间只有一名内鬼。敲锅、机器厨师、追猎、决斗、放逐和内鬼报点按开局总鼠数核对，包含普通鼠 | 1～7 只为 30 秒，8～11 只为 26 秒，12 只起为 22 秒。中途阵亡、离开、复活不换档。发出第二声敲锅时延长 5 秒，内鬼吃完食物按每 10% 饱食度缩短 1 秒报点等待 |
 | 敲锅首声没有预警 | 须抽到回声者、空手且主技能已就绪。检查起手时老鼠是否能自由行动 | 点按左 Shift 或手柄 RT。F 只切换手电。笼边也可发动，默认全图预警 0.5 秒，未命中也会冷却 |
 | 敲锅首声有预警却没标记 | 预警期可以移动。核对预警名单中的鼠在随后的监听期内（默认 2.5 秒）是否自由、着地并移动，房主收到的水平速度须大于 0.05 米/秒 | 每只首次触发时单发一条 [Echo 事件](protocol.md#cast)，留一个固定位置，默认 1.5 秒。停步不撤回，再走不重复 |

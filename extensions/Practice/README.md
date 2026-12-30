@@ -8,7 +8,7 @@
 
 **H** 随时打开或收起菜单。打开时会定位到正在玩的项目，有子菜单就直接展开。在子菜单按 **Esc** 回到原来那一行，再按一次回到游戏。**R** 总是重练当前项目，浏览别的分类时，底部「当前练习」的按钮也只对正在玩的项目生效。
 
-本页按 v51 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
+本页按 v52 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
 ## 选课
 
@@ -96,7 +96,7 @@
 1. **先练死亡。** 鼠清醒、空手、没有读条时按 **G**。等死亡动画结束，能控制幽灵后按 **Y** 飞到另一只鼠的遗体旁。找青绿色轮廓，距离不超过 **0.75 米**且无遮挡时按 **F** 还魂。自己的尸体不能借。再按 **G** 死一次，这次不能再借尸还魂。
 2. **按 R 重练，改为生前离体。** 空手按 **F**，飞回紫色原身旁按 **F** 归位。也可以在离体期间按 **Y** 准备鼠尸，靠近后按 **F** 换身。两者都够近时优先归位。离体中的 **G** 控制抱起或放下原身。
 
-本局首次死亡后只有一次还魂机会。先用法阵复活或在联机时被天使复活也会用掉它。生前离体、归位或主动借尸都保留这次机会。联机时，法阵复活、天使复活或借尸还魂都会清掉本人的送笼次数。普通练习课不启用笼内饥饿加速。送笼倍率的对照见[还魂专项](AfterlifeChecks.cs)。
+本局首次死亡后只有一次还魂机会。先用法阵复活或在联机时被天使复活也会用掉它。生前离体、归位或主动借尸都保留这次机会。联机时，法阵复活、天使复活或借尸还魂都会清掉本人的送笼次数。普通练习课不启用笼内饥饿加速。送笼倍率的对照见[还魂专项](AfterlifeChecks.cs)。 联机职业局的[法阵次数随鼠数调整](../../docs/design.md#法阵次数随鼠数调整)默认关，全队共用 3 次。开启后，按开局鼠数每满两只给全队一次。
 
 ### 塔罗师
 
@@ -109,14 +109,16 @@
 | 想试的牌 | 怎么布置场景 |
 | --- | --- |
 | 倒吊人 | 初始在笼外，抽牌后受牌鼠进笼。按 **R** 重练，再按 **Y** 把自己和陪练放进笼，试试让受牌鼠出来 |
-| 教皇 | 受牌鼠在闭笼内才能开门。开局你和面前的陪练都在里面，按 **F** 开门后要自己跑出去。重练后按 **Y** 把两只鼠移到笼外，再抽一次就会翻成愚者 |
+| 教皇 | 开局你和面前的陪练都在笼内，按 **F** 开门后自己跑出去。重练后按 **Y**，你和陪练移到笼外，另一只陪练留在里面。按 **F** 也能从外面开门。笼门已开或笼内没有活鼠时，指定的教皇无法使用 |
 | 死神 | 先试给自己抽，体验死亡后用原版法阵复活。也可以按 **R** 直接重练 |
 | 世界 | 先按 **Tab** 看已揭晓的任务，再按 **F**。按 **R** 重练或换课后，检查任务、星数和计分复原 |
-| 天使 | 没有真实队友的死亡幽灵时会翻成愚者，陪练不会复活。联机时随机复活一名已死亡、仍在线控制幽灵的队友，无需点亮法阵 |
+| 天使 | 单人练习没有队友的死亡幽灵，按 **T** 换牌。联机时随机复活一名已死亡、仍在线控制幽灵的队友，无需点亮法阵 |
 
-**选牌只指定最先抽到的牌。** 特殊牌无法生效时仍会翻成愚者。直接选愚者时，先从另外 14 张中等概率亮一张假牌。「恋人」没有搭档时仍显示恋人，饱食度不变。随机抽牌时，世界和教皇各 1%，死神和天使各 2%，愚者 4%，其余十张各 9%。完整效果见[15 张牌表](../../docs/design.md#塔罗师)。
+**指定牌无法生效时，保留选择，不进入冷却。** 随机抽到无法生效的牌时，会从能生效的非愚者牌中重抽，只显示最终结果。只有愚者会先从另外 14 张牌中等概率亮一张假牌，再翻回愚者。假牌的效果不会生效。
 
-**关进笼后也能抽牌。** 清醒、空手且没在读条时才能抽。被抱时按 **F** 仍是挣扎。联机时鼠队、内鬼鼠和普通幽灵都能看到翻牌。活着的内鬼鼠也能受牌。厨师收不到牌面。若抽到「高塔」，厨师仍会收到地点警报。只有当事人能看到相关姓名。「恋人」配对的两只鼠各看自己的饱食度变化，若由第三只鼠代抽，代抽者能看到双方的变化。
+单人练习按默认概率初抽，不读取联机房主的[抽牌概率](../../docs/design.md#抽牌概率)。教皇、死神、天使和世界各 2%，愚者 4%，太阳和月亮各 8%，其余八张各 9%。完整效果见[15 张牌表](../../docs/design.md#塔罗师)。
+
+**关进笼后也能抽牌。** 清醒、空手且没在读条时才能抽。被抱时按 **F** 仍是挣扎。联机时鼠队、内鬼鼠和普通幽灵都能看到翻牌。活着的内鬼鼠也能受牌。厨师收不到牌面。若抽到「高塔」，厨师仍会收到地点警报。所有看牌者都能看到抽牌者和受牌者的名字，效果说明还会写出换位双方、传送对象或实际复活者。「恋人」的配对姓名对看牌者可见，只有配对的两只鼠各自能看到双方的饱食度增减。单人练习只显示当前视角，联机分工需由不同玩家另验。
 
 ### 比较三种分身
 
@@ -155,7 +157,7 @@
 
 **看到「成功脱身，快跑！」就起跑。** 厨师抓走鼠替身、拿走你披的物品，或揭开你藏身的碗时，水平推力提高 **35%**，持续 **2 秒**。主动解除、饱食耗尽、自己被抓、自己出碗、幽灵拿碗或厨师拿空碗都不会触发。
 
-**v51 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
+**v52 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
 
 <details>
 <summary>技能储备和普通滑翔</summary>
@@ -199,7 +201,7 @@
 
 ### 开笼判定
 
-从首页「新玩法」选「开笼判定」。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时留意提示，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，改键后看屏幕提示。失手不打断开锁。按 **R** 重练。
+从首页「新玩法」选「开笼判定」。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时出题。出题前最多 **350 毫秒**，只有操作者本机会响一声短音。保持长按，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，改键后看屏幕提示。失手不打断开锁。按 **R** 重练。
 
 ### 笼门装夹
 
@@ -226,10 +228,10 @@
 3. **脱夹后仍有伤，走路不会恢复。** 清醒后空手站稳，右下角看包扎按键，左下角看进度。按住副交互键 **Q**（手柄 **Y / △**），从头包扎需 8 秒。松开或走动会暂停，站稳再按可继续。刚投出物品时要松开再按。
 4. **试队友救援。** 重练放夹，按 **G** 触发，按两次 **T** 切到队友。空手对准伤鼠，按住 **E** 4 秒拆夹，途中自然醒也不用松手。普通眩晕按住 **E** 1 秒叫醒。两种救援都不会治伤，松开再按住 **E** 才开始治疗，全程 4 秒。
 5. **接着包扎。** 进度跟着伤鼠走。自己按 **Q** 到一半，松开后换队友按 **E**，还需约 2 秒。队友先治一半，换伤鼠自己包扎，还需约 4 秒。
-6. **拆地夹和治疗各判定一次。** 进度到 40% 时继续按住 **E** 或 **Q**，指针进绿区时点按提示键（默认 **C**）。失手让伤鼠痛叫，进度保留。成功不加速。同一处伤的包扎和队友治疗共用一次判定，中断或交接不重抽。叫醒队友和吃东西不用判定。
+6. **拆地夹和治疗各判定一次。** 拆地夹、给自己包扎或治疗队友时，出题前最多 **350 毫秒**有一声本机提示音。听到后先别点按，进度到 40% 时继续按住 **E** 或 **Q**，指针进绿区时点按提示键（默认 **C**）。失手让伤鼠痛叫，进度保留。成功不加速。同一处伤的包扎和队友治疗共用一次判定，中断或交接不重抽。叫醒队友和吃东西不用判定。
 7. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
 
-**v51 联机也能挣脱地面鼠夹和接力包扎。** 带伤在笼外走动会痛叫，冲刺多耗 15% 体力，与追猎加耗相加。笼门装夹另有单人专课。
+**v52 联机也能挣脱地面鼠夹和接力包扎。** 带伤在笼外走动会痛叫，冲刺多耗 15% 体力，与追猎加耗相加。笼门装夹另有单人专课。
 
 </details>
 
@@ -256,7 +258,7 @@
 
 **记单和跟按**都要松开全部移动键或让摇杆回中，随后就能立即输入下一个方向。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
-**练习中的扣费时机与联机不同。** v51 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
+**练习中的扣费时机与联机不同。** v52 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
 
 两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
 
@@ -278,7 +280,7 @@
 
 ### 推酒瓶时稳住瓶身
 
-从「餐厅任务 → 任务点巡览」按 **Y** 去酒瓶旁。瞄准酒瓶按住 **E** 推。巡览练习会在进度 **40%** 时出一次判定。别松手，指针进绿区时点按提示键（默认 **C**）。失手保留推瓶进度，松开再推不会重抽。这里没有真人厨师，失手时看画面提示。
+从「餐厅任务 → 任务点巡览」按 **Y** 去酒瓶旁。瞄准酒瓶按住 **E** 推。推瓶没有提前提示音。巡览练习会在进度 **40%** 时出一次判定。别松手，指针进绿区时点按提示键（默认 **C**）。失手保留推瓶进度，松开再推不会重抽。这里没有真人厨师，失手时看画面提示。
 
 **联机推酒瓶照常按住 E**，没有时机判定。职业局可单独设置[开笼时机判定](../../docs/first-night.md#开笼时机判定)。开笼时按住 **E**，进绿区点按 **C**。失手会向厨师报出笼位，开锁进度保留。
 
@@ -472,16 +474,16 @@ Select **Tarot · Choose a card** at the bottom of **New drills**, or open **Rat
 | Card | What to try |
 | --- | --- |
 | The Hanged Man | Draw outside the cage to move the recipient inside. Retry and press **Y** to put yourself and the ally inside. Draw again to move the recipient out |
-| The Hierophant | The recipient must be in a closed cage. Both rats start inside. Draw to open the door, then run out. Retry, press **Y** to move both rats outside and draw again. The card turns into The Fool |
+| The Hierophant | You and your ally start inside the cage. Press **F** to open the door, then run out. Retry and press **Y** to move outside with your ally. Another rat stays inside. Press **F** to open the door from outside. You need a closed door and at least one live rat inside |
 | Death | Draw for yourself and use the revival circle, or press **R** to retry |
 | The World | Check revealed tasks with **Tab**, then draw. Retry or switch drills to restore the tasks, stars and score |
-| The Angel | In solo practice, this turns into The Fool when no dead teammate is controlling a ghost. It cannot revive a dummy. In multiplayer, it revives one randomly chosen dead teammate who is still online and controlling their ghost. The revival circle can stay unlit |
+| The Angel | Solo practice has no ally ghosts. Press **T** to choose another card. In multiplayer, The Angel revives one randomly chosen dead teammate who is still online and controlling their ghost. The revival circle can stay unlit |
 
-The selected card still needs a valid target and conditions. If a special card cannot take effect, it turns into **The Fool**. A direct draw of The Fool shows one of the other 14 faces with equal probability before turning over. **The Lovers** stays on screen without changing Fullness if no partner is available.
+If your chosen card cannot take effect, it stays selected and no cooldown starts. In random mode, an unavailable card is redrawn from the eligible cards excluding The Fool. Only the final result appears. **The Fool** alone shows one of the other 14 faces with equal probability before revealing itself. The false face has no effect.
 
-In random mode, The World and The Hierophant each have a 1% chance, Death and The Angel 2% each, The Fool 4% and each remaining card 9%.
+Solo practice uses the default opening odds even if the multiplayer host changed **Draw chances**. The Hierophant, Death, The Angel and The World each have a 2% chance. The Fool has 4%, The Sun and The Moon each have 8%, and the remaining eight cards each have 9%.
 
-You can also draw in the cage when awake, empty-handed and between timed actions. Pressing **F** while held still counts toward a struggle. In multiplayer, the rat team, the Mole and ordinary ghosts see the card. A living Mole can receive a card. The chef receives no card. **The Tower** still alerts the chef to the rat’s location. Only the players involved see names. With **The Lovers**, each partner sees their own Fullness change. A third rat who drew for them sees both changes.
+You can also draw in the cage when awake, empty-handed and between timed actions. Pressing **F** while held still counts toward a struggle. In multiplayer, the rat team, the Mole and ordinary ghosts see the card. A living Mole can receive a card. The chef receives no card. **The Tower** still alerts the chef to the rat’s location. Everyone who sees the card can read who drew it and for whom. The effect names the rats who swapped places, the teammate you teleported to or the player who came back to life. **The Lovers** names both partners. Only those two players see both Fullness changes, even when someone else drew the card.
 
 ### Full restaurant
 
@@ -533,9 +535,9 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 ### Rescue, tasks and custom maps
 
-**New drills → Cage timing.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Watch for the prompt at 40% progress. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
+**New drills → Cage timing.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Only the player opening the cage hears a short cue up to 350 ms before the prompt at 40% progress. Keep holding the key and wait for the green zone. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
 
-**Tasks → Task locations.** Press **Y** to go to the wine bottle. Hold **Use** to push. At **40% progress**, keep holding and tap the displayed key (default **C**) when the marker enters the green zone. You get one check in this drill. Watch the prompt for feedback. Letting go and resuming won’t reroll the check.
+**Tasks → Task locations.** Press **Y** to go to the wine bottle. Hold **Use** to push. At **40% progress**, keep holding and tap the displayed key (default **C**) when the marker enters the green zone. You get one check in this drill, without an advance sound cue. Watch the prompt for feedback. Letting go and resuming won’t reroll the check.
 
 In multiplayer, hold **E** to push the bottle. There’s no timing check for this task. In role rounds, **Cage timing check** applies to opening the cage. Keep holding **E** and tap **C** in the green zone. A miss alerts the chef to the cage’s location without resetting progress.
 
@@ -545,7 +547,7 @@ Walking won’t heal you. An empty-handed teammate holds **E** for 4 seconds to 
 
 Check the lower right for the bandage key and the lower left for saved progress. Stand still with empty hands and hold **Q** (**Y / △**) for 8 seconds to treat yourself. A teammate can hold **E** to treat you in 4 seconds. Both use the same progress. If you stop halfway, your teammate needs about 2 seconds to finish. In the other direction, you need about 4 seconds.
 
-Releasing a ground trap and treating an injury each get one timing check at 40% progress. Keep holding **E** or **Q** and tap the indicated button (default **C**) in the green zone. A miss makes the injured rat squeak without losing progress. A hit gives no speed boost. Self-care and teammate treatment share one check. Eating and waking a teammate require no timing input. Ground traps and treatment work the same way in v51 multiplayer. Sprinting while injured costs an extra 15% on top of Hunt penalties.
+Releasing a ground trap and treating an injury each get one timing check at 40% progress. Only the player disarming the trap, bandaging themselves or treating a teammate hears the cue up to 350 ms before the prompt. Keep holding **E** or **Q** and tap the indicated button (default **C**) in the green zone. A miss makes the injured rat squeak without losing progress. A hit gives no speed boost. Self-care and teammate treatment share one check. Eating and waking a teammate require no timing input. Ground traps and treatment work the same way in v52 multiplayer. Sprinting while injured costs an extra 15% on top of Hunt penalties.
 
 **Catch & rescue → Traps & rescue → Trap the cage lock** starts you as the chef. Aim at the closed cage door. When the trap preview appears above the lock, right-click to mount the trap. Press **T** to switch to the rescuer and aim at the door.
 
@@ -583,17 +585,17 @@ Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Ally**, **Puppete
 
 Press **G** to have the chef catch your stand-in, take the item you are wearing or lift your bowl. Press **G** again to have the chef let go. When you see **“You're free. Run!”**, your horizontal thrust increases by **35% for 2 seconds**. Removing a disguise or leaving a bowl yourself gives no boost. A ghost lifting your bowl or a chef picking up an empty bowl gives none either.
 
-In v51 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
+In v52 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
 
 For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and run one check at a time. Add `-ratlab-prop-check` for items, bowls and eating in rat disguise, or `-ratlab-puppet-check` for the full set including both rat stand-ins. The item tests send **F**, **E** and right-click through the game input system and call the **G**, **Y** and **R** actions directly.
 
 ### Roles and exile
 
-**Medium · Second life.** After your first death, move within **0.75 m** of another rat’s unoccupied teal corpse. Press **F** with a clear path to return to life once. You cannot use your own corpse. Reviving through the circle or The Angel also uses up that chance. Returning to your living body or changing bodies while alive keeps the chance. In multiplayer, a revival after death resets your cage count. Ordinary solo lessons leave the cage multiplier off.
+**Medium · Second life.** After your first death, move within **0.75 m** of another rat’s unoccupied teal corpse. Press **F** with a clear path to return to life once. You cannot use your own corpse. Reviving through the circle or The Angel also uses up that chance. Returning to your living body or changing bodies while alive keeps the chance. In multiplayer, a revival after death resets your cage count. Ordinary solo lessons leave the cage multiplier off. In multiplayer role rounds the team shares three circle uses by default. With **Scale ritual uses** on, the team gets one use per two starting rats. The Angel and the Medium’s return through a corpse do not spend a use.
 
 In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. You still hold the new Mole. Press **E** when prompted to let go. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
 
-Solo drills charge Fullness as mistakes happen. In v51 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
+Solo drills charge Fullness as mistakes happen. In v52 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
 **Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 

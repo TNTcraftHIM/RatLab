@@ -38,7 +38,7 @@ flowchart BT
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
 | [Rooms](../extensions/RatLab.Rooms) | 扩建、餐厅重排、桌间隔断、重组、拼房、图纸读取、开局协商、本机替代点与房名、短局固定目标和场景回收 | 职业分配、餐厅任务抽签、移铃与计分、其他模块的配置 |
 
-**进阶联机统一安装。** v51 开发版（`0.0.51`）含六个正式插件，练习房另行构建。联机各端按[安装说明](install.txt)使用同一批文件，房规由本局房主决定。轮流开房时退出原房间，由下一位房主新建。以往实测按版本查[验证记录](verification.md)。
+**进阶联机统一安装。** v52 开发版（`0.0.52`）含六个正式插件，练习房另行构建。联机各端按[安装说明](install.txt)使用同一批文件，房规由本局房主决定。轮流开房时退出原房间，由下一位房主新建。以往实测按版本查[验证记录](verification.md)。
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
@@ -97,7 +97,7 @@ flowchart BT
 
 6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入。塔罗师单独发送目标请求。客机傀儡师选中可披物品时改发 [52 字节请求](protocol.md#披物请求)。飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎中靠近可见脚印，按原版交互键由本机处理分析，原版交互优先。枪手持枪决斗、开火和放逐者选人共用 45 字节瞄准请求。枪手空手召回复用操作码 0。被放逐的鼠用 22 字节消息报告进度。其他厨师主技能起手和主动离体归位用操作码 0。[死后还魂](protocol.md#通灵师归位与还魂)用操作码 5。[搬笼](../src/RatLab.Advanced/CageMove.cs)在职业局默认开启，保留已有配置，沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。[CageHint](../src/RatLab.Advanced/CageHint.cs) 读取本帧或上一帧瞄准结果，在左下角提示受阻原因。上一帧的提示不提供交互资格。房主在读条结束时复核条件，搬笼不会开门或结算救援分。其余条件通过但无合格笼位时，只向厨师本人发送 [NoCageSite](protocol.md#cast)，不计冷却。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
-8. [v51 对局](protocol.md#进阶对局)使用 `ratlab.advanced.v51`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。同一连接重开时，上一局的迟帧不能抢先建立新局。
+8. [v52 对局](protocol.md#进阶对局)使用 `ratlab.advanced.v52`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。同一连接重开时，上一局的迟帧不能抢先建立新局。
 
 ### 职业与任务如何组合
 
@@ -116,7 +116,7 @@ flowchart BT
 
 仅 `Phase.Tasks` 使用 [TaskFrame](protocol.md#taskframe)，含局次 **33 字节**。房主向客机发送阶段、当前身体、任务方案、进度、锁定截止时间和任务标志。两端本地视图使用无职业默认值。仅 `Phase.Match` 处理职业请求、[抽牌与猜碗通知](protocol.md#抽牌与猜碗)、29 字节 `ScoutSignal` 和 40 字节 `Cast` 事件。纯任务局拒收开笼判定位 16，不启用职业抽签、厨师选择、抓取保护或技能输入。
 
-[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。「职业与任务」首页直接进入老鼠职业和厨师流派。职业详情里的文字随加减或「恢复本页默认」更新。回声者的第二声有独立子页。`BalanceUpdate` 只恢复 `rebalanced: true` 的 11 项。包含 `ScoutRest`，不改侦察容量、侦察回充速度或召回冷却。升级保留已存值，恢复默认须手动触发。
+[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。「职业与任务」首页顶部的 `BalanceUpdate` 比对标有 `rebalanced: true` 的 [12 项](design.md#技能参数)，包括猜碗时限与侦察回充等待。已有预设保留，房主手动应用后才恢复这 12 项。老鼠职业和厨师流派也从首页进入。职业详情随加减或「恢复本页默认」更新。回声者的第二声有独立子页。
 
 职业局房主从 `Snapshot()` 取得 [67 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
 
@@ -144,6 +144,12 @@ flowchart BT
 
 **选取与复活。** [目标判定](../src/RatLab.Advanced/Projection.Target.cs)排除自己的遗体、仍受控或被抱的鼠尸、鼠替身、容器内、管道内和危险区内的目标。房主取 0.75 米内无遮挡的最近一具，等距取网络编号较小者。还魂时在遗体处生成归本人控制的新鼠，使用原版初始饱食度，不改变原主的幽灵。还魂不消耗离体储备，也不占法阵次数。先由法阵或天使复活也会用掉这次机会。原版胜负判定照常。
 
+### 法阵次数
+
+「职业对抗」的 `[Match] ScaleRitualUses` 默认关闭，沿用原版 3 次。开启后，餐厅职业局房主在[开局](../src/RatLab.Advanced/Plugin.cs)时按实际鼠数计算全队共享次数。每满两只给一次，单鼠 0 次，三鼠 1 次，四鼠 2 次。死亡、离线和复活都不重算。纯任务局不启用。法阵位置仍由「原版任务增强」下的独立选项决定。
+
+[RitualUses](../src/RatLab.Advanced/RitualUses.cs) 只接管本局法阵。房主拦下单独扣次的请求，在原版复活前核对幽灵身份、法阵交互条件和余量，确认同一玩家已控制新鼠后扣一次。余量由原版 `UsesLeftVar` 同步。天使与通灵师还魂不占次数。
+
 ### 欺诈师的三对假身
 
 [房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、落脚点和可用路线。至少一路可用才发动。普通分身发一次 `EffectKind.Rat`。躲在真碗里的欺诈师改发一次 [`EffectKind.Bowl`](protocol.md#碗下分身)，用真碗的网络编号查找占用者。两种分身共用冷却、冲刺加速和[三对路线](../src/RatLab.Advanced/Rules/DecoyFormation.cs)，各端按起点、按键朝向和房主时钟计算移动。
@@ -164,18 +170,18 @@ flowchart BT
 
 [塔罗师](../src/RatLab.Advanced/Tarot.cs)用 `LocalView.SendAimed` 在本机选人，笼内也可空手抽牌。自抽时显式指定本人身体号。房主按发送连接核对施法者，`Jobs.UseTarot` 检查按键时的冷却，再由 `TryUse` 复核当前职业、身体和行动资格。普通嘲讽不会再抽一张，被抱时仍可挣扎。
 
-**抽取和翻面。** [TarotRules](../src/RatLab.Advanced/Rules/TarotRules.cs) 在 15 张牌中抽一次，概率见[能力模型](ability-model.md#抽牌和猜碗)。`TarotResult.Reveal` 是先展示的正面，`Card` 是结算牌。直接抽中愚者时，`Reveal` 从其余 14 张里等概率选一张。若下列八张有条件的牌无法生效，保留原正面并把 `Card` 改成愚者，不重抽。没有搭档的恋人仍是恋人。
+**抽取和翻面。** 房主按[抽牌概率](../src/RatLab.Advanced/Settings/TarotOptions.cs)首抽。牌效无法执行时，本次剔除该牌，从剩余非愚者牌中按原权重补抽。没有搭档的恋人也补抽。无可用牌则不展示、不扣冷却。只有首抽愚者才从其余 14 张中等概率借一张假面。详见[牌率](ability-model.md#抽牌和猜碗)。
 
-- **倒吊人、教皇。** [TarotCage](../src/RatLab.Advanced/TarotCage.cs) 用原版入笼点或笼门外可站位置移动受牌鼠，倒吊人不走厨师送笼计分。教皇要求受牌鼠在笼内且门关闭，沿用原门和开门声，不给手动救援分。
+- **倒吊人、教皇。** [TarotCage](../src/RatLab.Advanced/TarotCage.cs) 用原版入笼点或笼门外可站位置移动受牌鼠，倒吊人不走厨师送笼计分。教皇要求门关闭且笼内有鼠，笼外受牌鼠也能开门救人，沿用原门和开门声，不给手动救援分。
 - **死神、恶魔、魔术师、星星。** 房主先核对身体和放物条件。死神调用原版死亡流程。恶魔和星星由 [TarotLanding](../src/RatLab.Advanced/TarotLanding.cs) 在真人厨师或笼外队友旁找安全落点。魔术师走 [Swap.Exchange](../src/RatLab.Advanced/Swap.cs) 交换两只合格鼠的位置。
-- **天使。** [TarotAngel](../src/RatLab.Advanced/TarotAngel.cs) 从受牌者以外的在线玩家中随机选一名真正死亡的队友。须由本人控制幽灵，名下有已交出控制的遗体且没有活鼠。主动离体和无遗体的旁观幽灵都不入选。房主让目标幽灵放下持物，复核后调用原版复活，在幽灵位置生成新鼠。没有合格目标时翻成愚者。
+- **天使。** [TarotAngel](../src/RatLab.Advanced/TarotAngel.cs) 从受牌者以外的在线玩家中随机选一名真正死亡的队友。须由本人控制幽灵，名下有已交出控制的遗体且没有活鼠。主动离体和无遗体的旁观幽灵都不入选。房主让目标幽灵放下持物，复核后调用原版复活，在幽灵位置生成新鼠。没有合格目标时补抽。
 - **世界。** [TarotGoal](../src/RatLab.Advanced/TarotGoal.cs) 从已揭晓的任务中选一项，交给原版 `CheckWinConditions` 扣星并记给受牌鼠。锁定中、结算中或已有任务等候自然结算时跳过。只在本次结算中提供完成状态和署名，结束后清除临时引用。
 
 **收件人。** 房主结算后把[翻牌结果](protocol.md#塔罗师抽牌)发给当前控制老鼠或幽灵的玩家。内鬼也收牌和受牌。厨师不收牌，仍能收到高塔触发的原版地点警报。若结算已结束对局，不再发牌面。
 
-所有合格收件人拿到同一份 39 字节结果。恋人先按原值平分饱食，再把受牌者的变化量取整供显示。搭档显示相反数，客机不凭这个数改饱食。配对身份按身体号判断，离体的通灵师按原身识别。
+合格收件人拿到同一份 [39 字节结果](protocol.md#塔罗师抽牌)。「恋人」「魔术师」「星星」「天使」通过 `Partner` 标出另一只鼠。恋人按原值平分饱食，取整后的变化量只供显示。天使复活时，房主优先按新鼠投递，客机在旧幽灵职业帧尚未更新时只接受与本人新身体相符的天使牌。
 
-**显示与回收。** [TarotHud](../src/RatLab.Advanced/TarotHud.cs) 只为当事人在收牌时按身体号查姓名。其他收牌者只看牌面和通用说明。打开任务书、出现技能预警或进入挑战时暂时隐藏，4 秒期限继续走。切换语言时重建文字，保留本次结果。牌面过期、观察身体失效或收到更新的结果时，`Reset` 销毁本次界面并清除缓存的姓名和牌面。
+**显示与回收。** [TarotHud](../src/RatLab.Advanced/TarotHud.cs) 按身体号查抽牌人、受牌鼠和相关搭档的名字。姓名暂缺时每 0.2 秒重查。所有收件人都能看到姓名，只有恋人配对双方看到两人的饱食度增减。离体通灵师按原身识别。打开任务书、出现技能预警或进入挑战时暂时隐藏，4 秒期限继续走。切换语言时重建文字，保留本次结果。牌面过期、观察身体失效或收到更新的结果时，`Reset` 销毁本次界面并清除缓存。
 
 **赌徒进厨房。** `ChefSkills.Begin` 调用 [Gamble.Start](../src/RatLab.Advanced/Gamble.cs)。房主在范围内等概率选一只合格鼠，检查遮挡、读条和持物。[BowlStage](../src/RatLab.Advanced/BowlStage.cs) 搭建带碰撞的小厨房，[BowlProps.Build](../src/RatLab.Advanced/BowlProps.Scene.cs) 用原版联网预制体生成三只独立的碗。备妥后让目标鼠在餐厅松口，再核对双方身体。成功开局才开始独立冷却。
 
@@ -223,13 +229,13 @@ flowchart BT
 
 ### 送笼与饥饿
 
-[房主](../src/RatLab.Advanced/CageHunger.cs) 按玩家记录本条命的送笼次数，当前关押另绑身体。`DropRatAndTeleportServerRpc` 先经 API 核对真人厨师与鼠的持有关系，再核对本局笼位和实际解绑。房主最多等 2 秒，确认原身体已在笼内才按 2、4、6 倍升档。其他 `MoveToCageClientRpc` 移动会撤销旧关押或待确认状态。离笼、被救醒、主动归位或生前借尸均保留次数。法阵复活、天使复活或借尸还魂成功时，`CageHunger.Revived` 清除该玩家的次数、关押状态和待确认送笼。下一次送笼从 2 倍起算。换局清空所有记录。
+[房主](../src/RatLab.Advanced/CageHunger.cs) 按玩家记录本条命的送笼次数，当前关押另绑身体。`DropRatAndTeleportServerRpc` 先经 API 核对真人厨师与鼠的持有关系，再核对本局笼位和实际解绑。房主最多等 2 秒，确认原身体已在笼内才按 2、4、6 倍升档。其他 `MoveToCageClientRpc` 移动会撤销旧关押或待确认状态。离笼、被救醒、主动归位或生前借尸均保留次数。同一只鼠未出笼时反复抓放只计一次，不能借此升到 6 倍。法阵复活、天使复活或借尸还魂成功时，`CageHunger.Revived` 清除该玩家的次数、关押状态和待确认送笼。下一次送笼从 2 倍起算。换局清空所有记录。
 
 `RatController.Update` 只在原版自然扣减处乘倍率。若找不到唯一扣减点，保留原速。连续空腹宽限、技能消耗与饱食补充不改。活着的内鬼也按实际送笼次数加耗。死鼠不适用，通灵师离体时仍检查原身。追猎只加耗笼外鼠。本人帧通过 `CageMultiplier` 驱动左下角提示。
 
 ### 追猎者的计时与循迹
 
-[Hunt](../src/RatLab.Advanced/Hunt.cs) 在房主端保存追猎的厨师身体和截止时间，默认持续 20 秒。`HuntTier` 发实际关押数，最多按 3 只计算。只有起手已关押至少两只才缩短本次冷却，最多减 25%。看印时长、循迹加速度、静音和加耗随关押数变化，详见[档位与公式](protocol.md#追猎加成)。
+[Hunt](../src/RatLab.Advanced/Hunt.cs) 在房主端保存追猎的厨师身体和截止时间，默认持续 20 秒。发动前只在写追猎者职业帧时填入 `HuntTier` 供预览，界面不再逐帧查笼。发动时房主重新点数，追猎中实时更新，最多按 3 只计算。只有起手已关押至少两只才缩短本次冷却，最多减 25%。看印时长、循迹加速度、静音和加耗随关押数变化，详见[档位与公式](protocol.md#追猎加成)。
 
 房主按自然饱食消耗给笼外鼠追加费用。[Movement](../src/RatLab.Advanced/Movement.cs) 在鼠的拥有端按本步实际冲刺支出补扣体力。追猎默认每只笼鼠加 15%，伤势另加 15%，两项相加。免耗、回复和技能固定费用不追加。三只及以上时[追猎静音](../src/RatLab.Advanced/HuntSound.cs)，可见性不变。
 
@@ -253,7 +259,7 @@ flowchart BT
 
 [TrapPreview](../src/RatLab.Advanced/TrapPreview.cs) 在原版可放位置绘制半透明鼠夹模型，触发后标出原位。预览没有碰撞体，鼠身上不挂模型。[TrapView](../src/RatLab.Advanced/TrapView.cs) 在各端跟踪同一具受伤鼠身体。清醒且在笼外地面连续走动 0.4 秒后，于鼠当前位置播放原版 `FallDamageSound` 短痛叫。间隔至少 2 秒，停步后不再触发。房主用同一时间戳补发伤势事件，只续期，不重置叫声间隔。`Frame.TrapMeters` 仅区分关闭（−1）、无伤（0）和受伤（12）。治疗进度和扣留由 `Cast` 更新。
 
-**联机开笼。** `[Match] CageCheck` 在「职业对抗」页，默认开启。职业局全员上报同版 Advanced 时按预设启用，独立于任务增强和鼠夹开关。[CageCheck](../src/RatLab.Advanced/CageCheck.cs) 读取原生笼门读条，失手按笼位报警，不改开锁进度或救援分。开笼和拆夹、治疗共用[按键选择](../src/RatLab.Advanced/TimingCheck.cs)与[计时规则](../src/RatLab.Advanced/Rules/TimingWindow.cs)。
+**联机开笼。** `[Match] CageCheck` 在「职业对抗」页，默认开启。职业局全员上报同版 Advanced 时按预设启用，独立于任务增强和鼠夹开关。[CageCheck](../src/RatLab.Advanced/CageCheck.cs) 读取原生笼门读条，失手按笼位报警，不改开锁进度或救援分。开笼和拆夹、治疗共用[按键选择](../src/RatLab.Advanced/TimingCheck.cs)与[计时规则](../src/RatLab.Advanced/Rules/TimingWindow.cs)。操作端在出题前 350 毫秒内用原版悬停音提醒一次，无需网络消息。
 
 **练习与联机共用地夹和治疗。** `Course.Traps` 以 [T 键换人](../extensions/Practice/TrapDrills.cs)对照厨师、受伤鼠和队友。联机按实际拥有者分派[自救题与治疗请求](protocol.md#鼠夹与其他事件)。
 

@@ -27,7 +27,7 @@ $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
-$switches = 'CageCheck','PoisonAlarm','MoveEmptyCage','CageHunger','Wisp','Tarot','Gambler',
+$switches = 'CageCheck','ScaleRitualUses','PoisonAlarm','MoveEmptyCage','CageHunger','Wisp','Tarot','Gambler',
     'ShuffleGoals','RandomPhone','ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist','GoalRelight'
 foreach ($key in $switches) {
     $stages += "$key-changed","$key-restored"
@@ -44,12 +44,46 @@ $tricksterNote = Get-LobbyLabel 'job.trickster'
 $puppetNote = Get-LobbyLabel 'job.puppeteer'
 $wispPage = "$ratsPage/job.wisp"
 $tarotPage = "$ratsPage/job.tarot"
+$chancePage = "$tarotPage/page.odds"
+$cardGroups = [ordered]@{
+    rare = 'hierophant','world','death','angel','fool'
+    food = 'sun','moon','wheelup','wheeldown','lovers'
+    move = 'hangedman','magician','star','devil','tower'
+}
+# Each row holds the three groups in menu order. These are effective tickets, never the -1 config sentinel.
+$tickets = @{
+    'odds-restored' = @(1,1,2,2,4, 9,9,9,9,9, 9,9,9,9,9)
+    'odds-zero'     = @(1,1,0,2,4, 10,10,9,9,9, 9,9,9,9,9)
+    'odds-pair'     = @(1,1,0,3,4, 10,9,9,9,9, 9,9,9,9,9)
+    'odds-release'  = @(1,1,2,3,4, 9,9,9,9,9, 9,9,8,9,9)
+}
+$chanceRows = @{}
+foreach ($sample in $tickets.Keys) {
+    $free = if ($sample -cin 'odds-pair','odds-release') { 97 } else { 100 }
+    $n = 0
+    $rows = @("P`t$chancePage`t$(Get-LobbyLabel 'page.odds')`t@page.odds","D`t$(Get-LobbyLabel 'odds.help')`t@odds.help")
+    foreach ($group in $cardGroups.Keys) {
+        $key = "page.odds-$group"
+        $rows += "P`t$chancePage/$key`t$(Get-LobbyLabel $key)`t@$key","D`t$(Get-LobbyLabel "odds.free,$free")`t@odds.free,$free"
+        foreach ($card in $cardGroups[$group]) {
+            $tag = "tarot:$card.name"
+            $rows += "N`t$(Get-LobbyLabel $tag)`t$($tickets[$sample][$n++])`t1`t@$tag"
+        }
+        $rows += 'E'
+    }
+    $chanceRows[$sample] = ($rows + 'E' + '') -join "`n"
+}
 $gamblerPage = "$chefsPage/style.gambler"
 $tarotNote = Get-LobbyLabel 'job.tarot'
 $gamblerNote = Get-LobbyLabel 'chef.gambler,6,6'
 $fighterHint = Get-LobbyLabel 'job.fighter'
 $roleNote = Get-LobbyLabel 'home.roles'
 $balanceNote = Get-LobbyLabel 'skill.rebalance-scope'
+$balanceCurrent = Get-LobbyLabel 'skill.rebalance-current'
+$balanceAction = Get-LobbyLabel 'skill.rebalance'
+if ($balanceAction -cne '应用本版平衡（12 项）' -or (Get-LobbyLabel 'skill.rebalance' $true) -cne 'Apply balance (12 values)') {
+    throw 'Expected a twelve-value balance update.'
+}
 $wispHint = Get-LobbyLabel 'job.wisp,10,1.5'
 $wispNote = Get-LobbyLabel 'job.wisp.note'
 $duelNote = Get-LobbyLabel 'chef.gunslinger,10,3,3'
@@ -100,6 +134,7 @@ $cageNote = Get-LobbyLabel 'chef.cage-hunger'
 $cageTitle = Get-LobbyLabel 'host.cage-hunger'
 $phoneNote = Get-LobbyLabel 'map.random-phone'
 $timingNote = Get-LobbyLabel 'map.cage-check'
+$ritualNote = Get-LobbyLabel 'map.ritual-uses'
 $taskHome = Get-LobbyLabel 'home.tasks'
 $priorityNote = Get-LobbyLabel 'pool.priority-note'
 $ovensNote = Get-LobbyLabel 'pool.ovens-note'
@@ -154,6 +189,12 @@ foreach ($state in $states.Keys) {
         $stages += $stage
     }
 }
+$stages += 'balance-current','balance-guess','balance-applied','balance-restored'
+foreach ($key in 'Scarecrow','GambleCooldown','GambleSeconds','GambleSeconds','GambleCooldown','Scarecrow','Scarecrow','Scarecrow') {
+    $writes += "ratlab.advanced/Skills/$key"
+}
+$stages += 'odds-zero','odds-pair','odds-release','odds-restored'
+foreach ($card in 'Death','Death','Angel','Death','Angel') { $writes += "ratlab.advanced/Tarot/$card" }
 $digests = @{}
 $original = @{}
 function Get-LobbyDigest([string]$Value) {
@@ -194,6 +235,82 @@ function Assert-LobbyView([string]$Name, [string[]]$Expected, [bool]$InEnglish =
     if ($role -ceq 'one' -and $line -cmatch '(?:Toggle|Step|Feature|Choice)=') { throw "Editable guest row $Name" }
     foreach ($text in $Expected) {
         if (!$line.Contains($text)) { throw "Wrong display $role-$Name $text" }
+    }
+}
+function Assert-BalanceView([string]$Name, [bool]$Current = $false) {
+    $view = Get-LobbyRecord " view=$Name active="
+    $items = ($view -creplace '^.* active=\[|\]$','') -csplit ' \| '
+    $controls = @($items -cmatch '^(?:Button=(?:应用本版平衡|Apply balance)|Note=(?:已采用本版平衡|All \d+ balance values|只恢复|Resets only))')
+    if ($Name -clike 'advanced*') {
+        if ($controls.Count) { throw "Balance repeated on role details $role-$Name" }
+        return
+    }
+    $expected = @()
+    if (!$Current -and $role -ceq 'host') { $expected += "Button=$balanceAction" }
+    $key = if ($Current) { 'skill.rebalance-current' } else { 'skill.rebalance-scope' }
+    $expected += "Note=$(Get-LobbyLabel $key $english)"
+    $title = "Title=$(Get-LobbyLabel 'page.advanced' $english)"
+    $first = "$featureKind=$(Get-LobbyLabel 'host.enabled' $english)/$($toggle[1])"
+    $second = "$featureKind=$(Get-LobbyLabel 'host.tasks' $english)/$($toggle[1])"
+    Assert-LobbyView $Name @($title,$first,$second)
+    $start = [array]::IndexOf($items,$title)
+    $last = $start + $expected.Count
+    if (($controls -join '|') -cne ($expected -join '|') -or $start -lt 0 -or
+        ($items[($start+1)..$last] -join '|') -cne ($expected -join '|') -or
+        [array]::IndexOf($items,$first) -le $last -or [array]::IndexOf($items,$second) -le $last) {
+        throw "Wrong balance controls or order $role-$Name"
+    }
+}
+function Assert-BalanceSnapshot([string]$Stage, [string]$Rules) {
+    # Compare every row, including the other 55 synced values and the host-only watch delay.
+    $expected = $original[$role]
+    if ($Stage -cne 'balance-restored') {
+        $expected = $expected.Replace("`t13`t1`t@skill.scarecrow","`t10`t1`t@skill.scarecrow")
+    }
+    if ($Stage -cin 'balance-guess','balance-applied') {
+        $expected = $expected.Replace("`t30`t1`t@skill.gamble-cd","`t31`t1`t@skill.gamble-cd")
+    }
+    if ($Stage -ceq 'balance-guess') {
+        $expected = $expected.Replace("`t6`t1`t@skill.gamble-time","`t7`t1`t@skill.gamble-time").
+            Replace("$gamblerNote`t@chef.gambler,6,6","$(Get-LobbyLabel 'chef.gambler,6,7')`t@chef.gambler,6,7")
+    }
+    $current = $Stage -cin 'balance-current','balance-applied'
+    if ($current) {
+        $expected = $expected.Replace("$balanceNote`t@skill.rebalance-scope","$balanceCurrent`t@skill.rebalance-current")
+    }
+    if ($Rules -cne $expected) { throw "Unexpected balance snapshot $role-$Stage" }
+    Assert-BalanceView $Stage $current
+    $null = Get-LobbyRecord " OK matching balance $Stage$"
+}
+function Assert-ChanceHome([string]$Name) {
+    $expected = @("Title=$(Get-LobbyLabel 'page.odds' $english)","Note=$(Get-LobbyLabel 'odds.help' $english)")
+    foreach ($group in $cardGroups.Keys) { $expected += "Button=$(Get-LobbyLabel "page.odds-$group" $english)" }
+    $count = 4 # back and three groups
+    if ($role -ceq 'host') { $expected += "Button=$(Get-LobbyLabel 'odds.reset')"; $count++ }
+    Assert-LobbyView $Name $expected
+    if ([regex]::Matches((Get-LobbyRecord " view=$Name active="),'Button=').Count -ne $count) {
+        throw "Unexpected chance controls $role-$Name"
+    }
+}
+function Assert-ChanceGroup([string]$Name, [string]$Group, [string]$Sample = 'odds-restored', [bool]$InEnglish = $english) {
+    $free = if ($Sample -cin 'odds-pair','odds-release') { 97 } else { 100 }
+    Assert-LobbyView $Name @("Title=$(Get-LobbyLabel "page.odds-$Group" $InEnglish)",
+        "Note=$(Get-LobbyLabel "odds.free,$free" $InEnglish)") $InEnglish
+    $n = 5 * [array]::IndexOf(@($cardGroups.Keys),$Group)
+    $expected = foreach ($card in $cardGroups[$Group]) {
+        $label = Get-LobbyLabel "tarot:$card.name" $InEnglish
+        $amount = $tickets[$Sample][$n++]
+        if ($role -ceq 'host') { "Step=$label/-/$amount/+" } else { "Value=$label/$amount" }
+        if ($role -ceq 'host' -and (($card -ceq 'death' -and $Sample -cin 'odds-zero','odds-pair') -or
+            ($card -ceq 'angel' -and $Sample -cin 'odds-pair','odds-release'))) {
+            "Button=$($catalog['odds.release'][0] -f $label)"
+        }
+    }
+    $back = if ($role -ceq 'host' -or $Name -ceq 'odds-move-zh') { '返回' } else { 'Back to ' }
+    $items = (((Get-LobbyRecord " view=$Name active=") -creplace '^.* active=\[|\]$','') -csplit ' \| ')
+    $actual = $items -cmatch '^(?:Button|Step|Value|Toggle|Choice|Feature)='
+    if (($actual -join '|') -cne ((@("Button=$back$(Get-LobbyLabel 'page.odds' $InEnglish)") + $expected) -join '|')) {
+        throw "Wrong tarot chances or controls $role-$Name"
     }
 }
 function Assert-SkillView([string]$Name, [string]$Page, [string]$Note, [bool]$InEnglish = $english) {
@@ -259,8 +376,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 120 } elseif ($advanced) { 115 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=112 synced=67 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 136 } elseif ($advanced) { 131 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 10 and range 2 to 30$'
@@ -279,6 +396,8 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK GambleSeconds default 6 and range 2 to 10$'
         $null = Get-LobbyRecord ' OK GambleCooldown default 30 and range 15 to 120$'
         $null = Get-LobbyRecord ' OK cage timing defaults on$'
+        $null = Get-LobbyRecord ' OK scaled ritual uses default off$'
+        $null = Get-LobbyRecord ' OK fifteen tarot chances default auto and range -1 to 100$'
         $null = Get-LobbyRecord ' OK cage timing flag 16 and report 21$'
         $null = Get-LobbyRecord ' OK care 30, snare 17 and prompt 24, warden ends 25 and holds 26$'
         $null = Get-LobbyRecord ' OK random phone number defaults on$'
@@ -290,6 +409,8 @@ foreach ($role in 'host','one') {
     $toggleKind = if ($role -ceq 'host') { 'Toggle' } else { 'Value' }
     $featureKind = if ($role -ceq 'host') { 'Feature' } else { 'FeatureValue' }
     $toggle = if ($role -ceq 'host') { '关闭','开启' } else { 'Off','On' }
+    $ritualTitle = Get-LobbyLabel 'host.ritual-uses' $english
+    $ritualHelp = Get-LobbyLabel 'map.ritual-uses' $english
     $lists = @("Button=$(Get-LobbyLabel 'page.rats' $english)","Button=$(Get-LobbyLabel 'page.chefs' $english)")
     Assert-LobbyView rules ($lists + @("Note=$(Get-LobbyLabel 'home.roles' $english)"))
     $advancedView = Get-LobbyRecord ' view=advanced active='
@@ -300,14 +421,16 @@ foreach ($role in 'host','one') {
     Assert-LobbyView advanced @("$toggleKind=$(Get-LobbyLabel 'host.traps' $english)/$($toggle[0])",
         "Note=$(Get-LobbyLabel 'map.traps' $english)","Note=$(Get-LobbyLabel 'map.heal' $english)",
         "$toggleKind=$(Get-LobbyLabel 'host.cage-check' $english)/$($toggle[1])","Note=$(Get-LobbyLabel 'map.cage-check' $english)",
+        "Note=$(Get-LobbyLabel 'map.cage-check' $english) | $toggleKind=$ritualTitle/$($toggle[0]) | Note=$ritualHelp",
         "$toggleKind=$(Get-LobbyLabel 'host.poison-alarm' $english)/$($toggle[0])",
         "Note=$(Get-LobbyLabel 'map.poison-alarm' $english)")
-    $null = Get-LobbyRecord ' OK eleven balance values are host-only$'
-    Assert-LobbyView advanced @("Note=$(Get-LobbyLabel 'skill.rebalance-scope' $english)")
-    if ($role -ceq 'host') { Assert-LobbyView advanced @('Button=应用本版平衡（11 项）') }
-    elseif ((Get-LobbyRecord ' view=advanced active=') -cmatch 'Button=(应用本版平衡|Apply balance)') {
-        throw 'Guest can apply balance changes.'
-    }
+    $null = Get-LobbyRecord ' OK twelve balance values before switches on rules$'
+    $null = Get-LobbyRecord ' OK no balance controls on role details$'
+    $null = Get-LobbyRecord ' OK balance preset restored$'
+    Assert-BalanceView rules
+    Assert-BalanceView advanced
+    Assert-LobbyView advanced-current @("$toggleKind=$(Get-LobbyLabel 'host.traps' $english)/$($toggle[0])")
+    Assert-BalanceView advanced-current
     foreach ($item in @('scout','skill.scan-rest',6),@('medium','skill.spirit-rest',0)) {
         $job,$key,$delay = $item
         $caption = Get-LobbyLabel $key $english
@@ -319,6 +442,17 @@ foreach ($role in 'host','one') {
         "$featureKind=$(Get-LobbyLabel 'roles:job.tarot' $english)/$($toggle[1])")
     Assert-LobbyView chef @("$featureKind=$(Get-LobbyLabel 'roles:style.gambler' $english)/$($toggle[1])")
     Assert-SkillView tarot $tarotPage 'job.tarot'
+    Assert-LobbyView tarot @("Button=$(Get-LobbyLabel 'page.odds' $english)")
+    Assert-ChanceHome odds
+    foreach ($group in $cardGroups.Keys) { Assert-ChanceGroup "odds-$group" $group }
+    if ($english) {
+        Assert-ChanceGroup odds-move-zh move odds-restored $false
+        Assert-ChanceGroup odds-move-en move
+        $null = Get-LobbyRecord ' OK guest language switched without editing host or guest values odds-move$'
+    }
+    $null = Get-LobbyRecord ' OK tarot chance pages keep the preset$'
+    $null = Get-LobbyRecord ' OK independent tarot edit odds-one$'
+    $null = Get-LobbyRecord ' OK tarot chances fully restored$'
     Assert-SkillView gambler $gamblerPage 'chef.gambler,6,6'
     $null = Get-LobbyRecord ' OK tarot details keep the preset$'
     $null = Get-LobbyRecord ' OK gambler details keep the preset$'
@@ -365,7 +499,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView rules @('FeatureValue=Versus Roles/On','FeatureValue=Vanilla Task Enhancements/On')
         Assert-LobbyView advanced @('Back to Roles & Tasks','Value=Traps & injuries/Off','Current lobby · Roles 1 · Ordinary rats 0')
         Assert-LobbyView rats @('FeatureValue=Magician/Off','FeatureValue=Brawler/On')
-        Assert-LobbyView fighter @('Back to Rat Roles','Value=Presses to escape/10','Tap your skill while held')
+        Assert-LobbyView fighter @('Back to Rat Roles','Value=Presses to escape/10',(Get-LobbyLabel 'job.fighter' $true))
         Assert-LobbyView chef @('Title=Chef Styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On','Gunslinger/Off','Exiler/Off')
         Assert-LobbyView warden @('Title=Warden','Value=Robot chef duration (s)/13')
         Assert-LobbyView warden-zh @('Title=守望者','Value=机器厨师时长（秒）/13',"Note=$wardenNote","Note=$handoffNote") $false
@@ -393,7 +527,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v51$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v52$' }
     if ($maps) {
         $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
         foreach ($route in '14 code 23 layout 11','15 code 24 layout 12','16 code 25 layout 13','17 code 26 layout 15') {
@@ -457,10 +591,26 @@ foreach ($role in 'host','one') {
         $rules = [IO.File]::ReadAllText("$dir/$Token-$role-rules-$stage.txt")
         if ([long]$Matches.length -gt 16384 -or $Matches.length -ne [Text.Encoding]::UTF8.GetByteCount($rules).ToString() -or
             $digests["$role-$stage"] -cne (Get-LobbyDigest $rules)) { throw "Snapshot evidence lost $role-$stage" }
+        if ($stage -clike 'balance-*') {
+            Assert-BalanceSnapshot $stage $rules
+            continue
+        }
+        if ($tickets.ContainsKey($stage)) {
+            $expected = $original[$role].Replace($chanceRows['odds-restored'],$chanceRows[$stage])
+            if ($rules -cne $expected) { throw "Unexpected tarot snapshot $role-$stage" }
+            $null = Get-LobbyRecord " OK independent tarot edit $stage$"
+            $null = Get-LobbyRecord " OK matching tarot chances $stage$"
+            if ($stage -ceq 'odds-restored') { Assert-ChanceHome $stage }
+            else { Assert-ChanceGroup $stage rare $stage }
+            if ($stage -ceq 'odds-zero') { Assert-ChanceGroup "$stage-auto" food $stage }
+            if ($stage -ceq 'odds-release') { Assert-ChanceGroup "$stage-auto" move $stage }
+            continue
+        }
         $bit = if ($stage -ceq 'on') { '1' } else { '0' }
         $shuffle = [int]($stage -cne 'ShuffleGoals-changed')
         $phone = [int]($stage -cne 'RandomPhone-changed')
         $timing = [int]($stage -cne 'CageCheck-changed')
+        $ritual = [int]($stage -ceq 'ScaleRitualUses-changed')
         $pool = [int]($stage -cne 'ExpandedGoals-changed')
         $priority = [int]($stage -ceq 'GoalPriority-changed')
         $ovens = [int]($stage -cne 'GoalOvens-changed')
@@ -554,9 +704,10 @@ foreach ($role in 'host','one') {
                 Assert-CommonView $stage $cageHunger $moveCage
             } elseif ($stage -clike 'RandomPhone-*') {
                 Assert-TaskView $stage $phone
-            } elseif ($stage -clike 'PoisonAlarm-*' -or $stage -clike 'CageCheck-*') {
+            } elseif ($stage -cmatch '^(PoisonAlarm|CageCheck|ScaleRitualUses)-') {
                 Assert-LobbyView $stage @("$toggleKind=$(Get-LobbyLabel 'host.cage-check' $english)/$($toggle[$timing])",
-                    "Note=$(Get-LobbyLabel 'map.cage-check' $english)","$toggleKind=$(Get-LobbyLabel 'host.poison-alarm' $english)/$($toggle[$poison])",
+                    "Note=$(Get-LobbyLabel 'map.cage-check' $english) | $toggleKind=$ritualTitle/$($toggle[$ritual]) | Note=$ritualHelp",
+                    "$toggleKind=$(Get-LobbyLabel 'host.poison-alarm' $english)/$($toggle[$poison])",
                     "Note=$(Get-LobbyLabel 'map.poison-alarm' $english)")
             }
         }
@@ -577,7 +728,8 @@ foreach ($role in 'host','one') {
             'B\t鼠夹与受伤\t0',"D\t$trapNote","D\t$healNote","D\t$wardenNote","D\t$handoffNote","D\t$huntNote","F\t$chefsPage/style.cloak\t隐行者\t$bit",
             "F\t$taskPage/host.goals\t随机任务点\t$shuffle","F\t$taskPage/host.expanded-goals\t扩展任务池\t$pool",
             'B\t随机复活法阵\t1',"B\t随机电话号码\t$phone","D\t$phoneNote",
-            "B\t开笼时机判定\t$timing","D\t$timingNote",'B\t任务锁定\t0',"D\t$drawNote",
+            "B\t开笼时机判定\t$timing","D\t$timingNote","B\t法阵次数随鼠数调整\t$ritual","D\t$ritualNote",
+            'B\t任务锁定\t0',"D\t$drawNote",
             "B\t扩展任务优先\t$priority","D\t$priorityNote","D\t$ovensNote","D\t$toiletsNote","D\t$heistNote","D\t$relightNote")
         if ($maps) { $required += 'P\tratlab.rooms\t地图与房间' }
         $records = @(Get-LobbyRows $rules)
@@ -589,13 +741,14 @@ foreach ($role in 'host','one') {
             'magician\t魔术师\t0',"tarot\t塔罗师\t$tarot") |
             ForEach-Object { [regex]::Unescape("F\t$ratsPage/job.$_") }
         if (($jobs -join '|') -cne ($expectedJobs -join '|')) { throw "Expected eleven rat jobs $role-$stage" }
+        if (!$rules.Contains($chanceRows['odds-restored'])) { throw "Missing or incorrect draw chances $role-$stage" }
         $styles = @($records -cmatch '^F\tratlab\.advanced/page\.chefs/')
         $expectedStyles = @("listen\t回声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1",
             "hunter\t追猎者\t1","gunslinger\t枪手\t0","exile\t放逐者\t0","gambler\t赌徒\t$gambler") |
             ForEach-Object { [regex]::Unescape("F\t$chefsPage/style.$_") }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected eight chef styles $role-$stage" }
-        # 67 synced parameters, one host-only parameter, player limit and skilled rat cap.
-        if (@($records -cmatch '^N\t').Count -ne 70 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
+        # 67 synced parameters, 15 effective card percentages, one watch delay, player limit and skilled rat cap.
+        if (@($records -cmatch '^N\t').Count -ne 85 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
             throw "Wrong numeric settings inventory $role-$stage"
         }
         $parents = [Collections.Generic.Stack[string]]::new()
@@ -658,7 +811,10 @@ foreach ($role in 'host','one') {
                 throw "Misplaced hunt note $role-$stage"
             } elseif ($row -ceq "D`t$roleNote" -and $parent -cne 'ratlab.advanced') {
                 throw "Misplaced roles summary $role-$stage"
-            } elseif ($row -ceq "D`t$balanceNote" -and $parent -cne $rolePage) {
+            } elseif ($row -cin "D`t$balanceCurrent","D`t$balanceAction" -or
+                ($row -ceq "D`t$balanceNote" -and ($parent -cne 'ratlab.advanced' -or
+                    $records[$index-1] -cne "P`tratlab.advanced`t职业与任务" -or
+                    !$tagged[$index].TrimEnd([char]13).EndsWith("`t@skill.rebalance-scope")))) {
                 throw "Misplaced balance scope $role-$stage"
             } elseif (($row -ceq "D`t$wispNote" -or $row -ceq "D`t$wispHint") -and $parent -cne $wispPage) {
                 throw "Misplaced Wisp note $role-$stage"
@@ -717,9 +873,12 @@ foreach ($role in 'host','one') {
             } elseif ($row -ceq "D`t$phoneNote" -and ($parent -cne $taskPage -or $records[$index-1] -cne "B`t随机电话号码`t$phone")) {
                 throw "Misplaced phone note $role-$stage"
             } elseif ($row -ceq "D`t$timingNote" -and ($parent -cne $rolePage -or
-                $records[$index-2] -cne "D`t$healNote" -or $records[$index-1] -cne "B`t开笼时机判定`t$timing" -or
-                $records[$index+1] -cne "B`t毒饵警报`t$poison")) {
+                $records[$index-2] -cne "D`t$healNote" -or $records[$index-1] -cne "B`t开笼时机判定`t$timing")) {
                 throw "Misplaced cage timing note $role-$stage"
+            } elseif ($row -ceq "D`t$ritualNote" -and ($parent -cne $rolePage -or
+                $records[$index-2] -cne "D`t$timingNote" -or $records[$index-1] -cne "B`t法阵次数随鼠数调整`t$ritual" -or
+                $records[$index+1] -cne "B`t毒饵警报`t$poison")) {
+                throw "Misplaced ritual scaling note $role-$stage"
             } elseif ($row -cmatch '^B\t(随机复活法阵|随机电话号码|任务锁定)\t' -and $parent -cne $taskPage) {
                 throw 'Task setting outside task page.'
             } elseif ($parent -ceq $taskPage -and $row -cmatch '^B\t' -and $row -cnotmatch '^B\t(随机复活法阵|随机电话号码|任务锁定)\t') {
@@ -840,7 +999,7 @@ foreach ($role in 'host','one') {
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace
-            '((?:host\.enabled\t职业对抗|host\.tasks\t原版任务增强|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|style\.cloak\t隐行者|job\.wisp\t幽影鼠|job\.tarot\t塔罗师|style\.gambler\t赌徒|B\t(?:毒饵警报|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|回头点灯))\t)[01](?=\||$)', '${1}0'
+            '((?:host\.enabled\t职业对抗|host\.tasks\t原版任务增强|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|style\.cloak\t隐行者|job\.wisp\t幽影鼠|job\.tarot\t塔罗师|style\.gambler\t赌徒|B\t(?:毒饵警报|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|法阵次数随鼠数调整|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|回头点灯))\t)[01](?=\||$)', '${1}0'
         if ($stage -ceq 'FighterTugs-increased') {
             $stable = $stable.Replace("N`t挣脱所需按键（次）`t12`t1","N`t挣脱所需按键（次）`t10`t1")
         }

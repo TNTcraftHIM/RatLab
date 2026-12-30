@@ -36,6 +36,7 @@ function Assert-TrioHostRules([string]$Scenario, [hashtable]$Settings) {
     $check = if ($Settings.ContainsKey('Match/CageCheck')) { $Settings['Match/CageCheck'] } else { 'true' }
     if ($Settings['Match/Enabled'] -cne 'true' -or $Settings['Match/RandomPhone'] -cne 'false' -or
         $Settings['Match/Tasks'] -cne ($Scenario -ceq 'Local').ToString().ToLowerInvariant() -or
+        ($Settings.ContainsKey('Match/ScaleRitualUses') -and $Settings['Match/ScaleRitualUses'] -cne 'false') -or
         ($Scenario -ceq 'Care' -and $Settings['Match/Traps'] -cne 'true') -or
         $check -cne ($Scenario -cne 'Spirit').ToString().ToLowerInvariant()) {
         throw "Unexpected $Scenario role, task or cage timing settings."

@@ -95,6 +95,7 @@ public static class UiProbe
     public static bool ExileRoom, ExileGap;
     public static int OrderDirection = -1;
     public static readonly List<string> Notes = new();
+    public static readonly List<string> PageRows = new();
     public static readonly HashSet<string> Buttons = new();
     public static readonly List<string> Navigation = new();
     public static readonly Dictionary<string, bool> Toggles = new();
@@ -218,6 +219,7 @@ namespace UnityEngine
         }
         public static implicit operator bool(Object o) => o != null;
         public static T FindAnyObjectByType<T>() where T : Object =>
+            typeof(T) == typeof(Pentagram) ? TaskScene.Ritual as T :
             typeof(T) == typeof(TrapRatInteractable) ? GameManager.instance.RatCage as T : TaskScene.Safe as T;
         public static T FindAnyObjectByType<T>(FindObjectsInactive inactive) where T : Object =>
             inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;

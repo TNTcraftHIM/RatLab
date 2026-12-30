@@ -503,14 +503,26 @@ internal static partial class Scenarios
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         AsGuest(Chef, messages =>
         {
+            var assembly = _advanced.GetType().Assembly;
+            var holding = assembly.GetType("RatLab.Advanced.Sentry", true)
+                .GetProperty("Holding", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            var pending = assembly.GetType("RatLab.Advanced.Recall", true).GetMethod("Pending");
+            bool Holding() => (bool)holding.GetValue(null);
+            bool Pending() => (bool)pending.Invoke(null, new object[] { Chef.NetworkObjectId });
             messages.Inject(0, stand);
             messages.Inject(0, alert);
+            Require(!Holding() && !Pending(), "an alert alone does not offer the Warden a handoff");
             messages.Inject(0, hold);
+            Draw();
+            Draw();
+            Require(Holding() && !Pending(), "the guest Warden keeps the manual handoff until recall starts");
             messages.Inject(0, start);
+            Require(Holding() && Pending(), "the returning Warden no longer needs the manual handoff prompt");
             Chef.HeldRat = mouse;
             Fighter.HeldByVar.Value = holder;
             messages.Inject(0, land);
             messages.Inject(0, land);
+            Require(!Holding() && !Pending(), "neither Warden prompt survives the completed return");
             Require(Chef.Teleports == 1 && Chef.CharacterController.transform.position == destination && !UiProbe.ChefDouble() &&
                 Chef.HeldRat == Fighter && Fighter.IsHeldByChef && Fighter.pickup.grabs == grabs && !Runner.IsHeldByChef,
                 "a remote chef still lands once if native ownership arrives first and never replays the pickup");

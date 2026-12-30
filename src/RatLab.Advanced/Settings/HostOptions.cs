@@ -44,13 +44,14 @@ internal sealed class HostOptions
 
     private readonly SkillOptions _skills;
     public Tuning Skills => _skills.Snapshot();
+    public TarotOdds CardOdds => _skills.Cards.Snapshot();
     private readonly Dictionary<Job, Option> _rats;
     private readonly Dictionary<ChefStyle, Option> _chefs;
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
     private readonly Option _priority, _ovens, _toilets, _heist, _relight;
-    private readonly Option _poisonAlarm, _cageHunger;
+    private readonly Option _poisonAlarm, _cageHunger, _ritualUses;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
     private readonly Option _traps, _cageCheck, _breath, _cage, _carry;
 
@@ -84,6 +85,7 @@ internal sealed class HostOptions
         _relight = new Option(config, "Match", "GoalRelight", "pool.relight");
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
+        _ritualUses = new Option(config, "Match", "ScaleRitualUses", "host.ritual-uses", initial: false);
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage");
         _cageHunger = new Option(config, "Match", "CageHunger", "host.cage-hunger");
@@ -113,6 +115,7 @@ internal sealed class HostOptions
         (_relight.Enabled ? GoalPool.Relight : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
     public bool CageCheck => Requested && _cageCheck.Enabled;
+    public bool ScaleRitualUses => Requested && _ritualUses.Enabled;
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool QuickCarry => Requested && _carry.Enabled;
     public bool Breath => Requested && _breath.Enabled;
@@ -124,6 +127,7 @@ internal sealed class HostOptions
     public void Draw(Panel panel)
     {
         bool challenge = Round.GoalsReplaced(preview: true);
+        _skills.BalanceUpdate(panel);
         panel.Note(Text.Label(challenge ? "home.challenge" : "home.notice"));
         bool reset = panel.Button(Text["page.reset"]);
         _enabled.Draw(panel, reset);
@@ -155,9 +159,10 @@ internal sealed class HostOptions
         panel.Note(Text.Label("map.heal"));
         _cageCheck.Draw(panel, reset);
         panel.Note(Text.Label("map.cage-check"));
+        _ritualUses.Draw(panel, reset);
+        panel.Note(Text.Label("map.ritual-uses"));
         _poisonAlarm.Draw(panel, reset);
         panel.Note(Text.Label("map.poison-alarm"));
-        _skills.BalanceUpdate(panel);
     }
 
     private void Rats(Panel panel)

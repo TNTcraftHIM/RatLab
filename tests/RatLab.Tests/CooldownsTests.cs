@@ -127,7 +127,8 @@ public class CooldownsTests
             .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains("鼠队、内鬼和普通幽灵都能看牌", effects["reveal_card"]);
         Assert.Contains("厨师看不到", effects["reveal_card"]);
-        Assert.Contains("只有当事人", effects["reveal_card"]);
+        Assert.Contains("谁给谁抽", effects["reveal_card"]);
+        Assert.Contains("只有配对双方", effects["reveal_card"]);
         Assert.Contains("厨师仍会收到一次现场警报", effects["tower"]);
     }
 

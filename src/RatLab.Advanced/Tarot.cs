@@ -106,14 +106,18 @@ internal static class Tarot
         return null;
     }
 
-    private static bool Travel(RatController rat, TarotCard card)
+    private static bool Travel(RatController rat, TarotCard card, out ulong partner)
     {
+        partner = 0;
         if (!CanMove(rat))
             return false;
         if (card == TarotCard.Devil)
             return TarotLanding.NearChef(rat);
         var friend = Partner(rat, card);
-        return friend && (card == TarotCard.Star ? TarotLanding.NearRat(rat, friend) : Swap.Exchange(rat, friend));
+        if (!friend || !(card == TarotCard.Star ? TarotLanding.NearRat(rat, friend) : Swap.Exchange(rat, friend)))
+            return false;
+        partner = friend.NetworkObjectId;
+        return true;
     }
 
     private static bool Kill(RatController rat)
@@ -134,85 +138,104 @@ internal static class Tarot
             return false;
 
         var game = GameManager.instance;
-        var card = TarotRules.Draw(Pick);
 #if RATLAB_PRACTICE
-        if (RatLab.Practice.Exercises.SelectedTarot is { } selected && selected != TarotCard.None)
-            card = selected;
+        var odds = TarotOdds.Default;
+        var card = RatLab.Practice.Exercises.SelectedTarot;
+        if (card == TarotCard.None)
+            card = TarotRules.Draw(Pick, odds);
+#else
+        var odds = Plugin.CardOdds;
+        var card = TarotRules.Draw(Pick, odds);
 #endif
-        bool applied = true;
-        var result = new TarotResult
+        var result = new TarotResult { Caster = rat.NetworkObjectId, Target = recipient.NetworkObjectId };
+        int excluded = 0;
+        RatController revived;
+        // 首抽才有机会翻成愚者。无效牌本次剔除，按剩余票数补抽，不预先扫描所有落点。
+        while (true)
         {
-            Caster = rat.NetworkObjectId,
-            Target = recipient.NetworkObjectId,
-            Card = card,
-            Reveal = TarotRules.Reveal(card, Pick)
-        };
-        switch (card)
-        {
-            case TarotCard.Sun:
-            case TarotCard.Moon:
-                // 饱食由房主写。饥饿宽限仍由原版拥有端的计时器处理。
-                recipient.HungerAmountVar.Value = TarotRules.Fullness(card, recipient.HungerAmountVar.Value);
+            result.Card = card;
+            if (Apply(recipient, ref result, out revived))
                 break;
-            case TarotCard.WheelUp:
-            case TarotCard.WheelDown:
-                foreach (var other in game.RatControllers)
-                    if (Live(other))
-                        other.HungerAmountVar.Value = TarotRules.Fullness(card, other.HungerAmountVar.Value);
-                break;
-            case TarotCard.HangedMan:
-                applied = TarotCage.Move(recipient);
-                break;
-            case TarotCard.Hierophant:
-                applied = TarotCage.Open(recipient);
-                break;
-            case TarotCard.Magician:
-            case TarotCard.Star:
-            case TarotCard.Devil:
-                applied = Travel(recipient, card);
-                break;
-            case TarotCard.Death:
-                applied = Kill(recipient);
-                break;
-            case TarotCard.Angel:
-                applied = TarotAngel.Revive(recipient);
-                break;
-            case TarotCard.World:
-                applied = TarotGoal.Complete(recipient);
-                break;
-            case TarotCard.Tower:
-                if (!RatStatus.DropForMove(recipient))
-                    return false;
-                game.ShowAlertClientRpc(recipient.CharacterController.transform.position);
-                break;
-            case TarotCard.Lovers:
-                var partner = Partner(recipient);
-                result.Partner = partner ? partner.NetworkObjectId : result.Target;
-                if (!partner)
-                    break;
-                float before = recipient.HungerAmountVar.Value;
-                float shared = TarotRules.Fullness(card, before, partner.HungerAmountVar.Value);
-                result.ShareDelta = TarotRules.ShareDelta(before, shared);
-                recipient.HungerAmountVar.Value = partner.HungerAmountVar.Value = shared;
-                break;
+#if RATLAB_PRACTICE
+            if (RatLab.Practice.Exercises.SelectedTarot != TarotCard.None)
+                return false;
+#endif
+            if (!Plugin.Active || !Live(recipient) || !Live(rat))
+                return false;
+            excluded |= 1 << (int)card;
+            card = odds.Redraw(Pick, excluded);
+            if (card == TarotCard.None)
+                return false;
         }
-
-        // 没有可用目标时保留抽到的正面，再翻成愚者。不重抽，也不伪报成功。
-        if (!applied)
-            result.Card = TarotCard.Fool;
         if (!Plugin.Active || !game || !rat || !rat.IsSpawned)
             return true;
-
+        result.Reveal = TarotRules.Reveal(card, Pick);
         // 牌面跟随当前鼠身或幽灵，厨师只接收原版事件。
         result.Until = rat.NetworkManager.ServerTime.Time + RevealSeconds;
         var viewers = rat.NetworkManager.ConnectedClientsIds;
         for (int i = 0; i < viewers.Count; i++)
         {
             ulong id = viewers[i];
-            if (CanView(Round.ControlledPlayer(id)))
+            // 同帧换身时，原版名单里的旧幽灵可能尚未移除。
+            if (CanView(revived && revived.OwnerClientId == id ? revived : Round.ControlledPlayer(id)))
                 Session.SendTarot(id, result);
         }
         return true;
+    }
+
+    // 只有成功的牌才填写结果或触发对应的原版操作。愚者只展示假面。
+    private static bool Apply(RatController recipient, ref TarotResult result, out RatController revived)
+    {
+        revived = null;
+        var card = result.Card;
+        switch (card)
+        {
+            case TarotCard.Sun:
+            case TarotCard.Moon:
+                recipient.HungerAmountVar.Value = TarotRules.Fullness(card, recipient.HungerAmountVar.Value);
+                return true;
+            case TarotCard.WheelUp:
+            case TarotCard.WheelDown:
+                foreach (var other in GameManager.instance.RatControllers)
+                    if (Live(other))
+                        other.HungerAmountVar.Value = TarotRules.Fullness(card, other.HungerAmountVar.Value);
+                return true;
+            case TarotCard.HangedMan:
+                return TarotCage.Move(recipient);
+            case TarotCard.Hierophant:
+                return TarotCage.Open(recipient);
+            case TarotCard.Magician:
+            case TarotCard.Star:
+            case TarotCard.Devil:
+                return Travel(recipient, card, out result.Partner);
+            case TarotCard.Death:
+                return Kill(recipient);
+            case TarotCard.Angel:
+                revived = TarotAngel.Revive(recipient);
+                if (!revived)
+                    return false;
+                result.Partner = revived.NetworkObjectId;
+                return true;
+            case TarotCard.World:
+                return TarotGoal.Complete(recipient);
+            case TarotCard.Tower:
+                if (!RatStatus.DropForMove(recipient))
+                    return false;
+                GameManager.instance.ShowAlertClientRpc(recipient.CharacterController.transform.position);
+                return true;
+            case TarotCard.Lovers:
+                var partner = Partner(recipient);
+                if (!partner)
+                    return false;
+                result.Partner = partner.NetworkObjectId;
+                float before = recipient.HungerAmountVar.Value;
+                float shared = TarotRules.Fullness(card, before, partner.HungerAmountVar.Value);
+                result.ShareDelta = TarotRules.ShareDelta(before, shared);
+                recipient.HungerAmountVar.Value = partner.HungerAmountVar.Value = shared;
+                return true;
+            default:
+                return card == TarotCard.Fool;
+        }
     }
 
     internal static bool CanView(PlayerController actor) =>
@@ -222,13 +245,24 @@ internal static class Tarot
     internal static bool CanView(PlayerController actor, in Frame frame) =>
         CanView(actor) && frame.Job != Job.Chef;
 
+    // 原版换身先于个人帧时，只允许刚复活的玩家看本次天使，沿用原来的牌面期限。
+    internal static bool TryViewer(PlayerController actor, in TarotResult result, out Frame frame)
+    {
+        if (LocalView.TryGetActorFrame(actor, out frame))
+            return CanView(actor, frame);
+        bool afterDeath = frame.Job == Job.Ghost || (frame.Job == Job.Medium && frame.BoostUntil == 0);
+        return LocalView.HasRoles && afterDeath && result.Card == TarotCard.Angel &&
+            actor is RatController && actor && actor.IsSpawned && actor.IsControlled && actor.IsOwner &&
+            actor.NetworkObjectId == result.Partner;
+    }
+
     internal static void Receive(TarotResult result)
     {
         var game = GameManager.instance;
         if (!result.Valid || !game)
             return;
         var actor = game.GetControlledPlayerController();
-        if (!LocalView.TryGetActorFrame(actor, out var frame) || !CanView(actor, frame))
+        if (!TryViewer(actor, result, out _))
             return;
         double now = game.NetworkManager.ServerTime.Time;
         if (now < result.Until && result.Until <= now + RevealSeconds + .1d)

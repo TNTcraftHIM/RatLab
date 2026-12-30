@@ -96,6 +96,7 @@ internal static partial class Scenarios
                 CheckCageHunger();
                 CheckCageTiming();
                 CheckSpiritVessels();
+                CheckRitualUses();
                 CheckScoutSignals();
                 CheckDuel();
                 CheckExile();
@@ -167,7 +168,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 112, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => 128, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -188,15 +189,18 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 112 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 128 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
+            Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Tarot") == 15 &&
+                Cards.All(card => Chance(card).DefaultValue == -1 && Chance(card).Value == -1),
+                "each card binds exactly one automatic percentage outside the skill frame");
         }
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 133 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 134 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
@@ -724,13 +728,18 @@ internal static partial class Scenarios
             BackToPage("职业与任务");
             OpenFeature("职业对抗");
             Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] &&
-                UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && UiProbe.Toggles.Count == 4 &&
+                UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && UiProbe.Toggles.Count == 5 &&
+                !UiProbe.Toggles["法阵次数随鼠数调整"] &&
+                UiProbe.PageRows.IndexOf("开笼时机判定") < UiProbe.PageRows.IndexOf("法阵次数随鼠数调整") &&
+                UiProbe.PageRows.IndexOf("法阵次数随鼠数调整") < UiProbe.PageRows.IndexOf("毒饵警报") &&
                 UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "厨师通用" }),
                 "the versus detail keeps the cap and utilities without duplicating either roster");
             Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
-                Draw("开笼时机判定") && !MatchOption("CageCheck").Value && Draw("恢复本页默认") &&
-                MatchOption("Traps").Value && MatchOption("CageCheck").Value && !MatchOption("PoisonAlarm").Value,
+                Draw("开笼时机判定") && !MatchOption("CageCheck").Value &&
+                Draw("法阵次数随鼠数调整") && MatchOption("ScaleRitualUses").Value && Draw("恢复本页默认") &&
+                !MatchOption("ScaleRitualUses").Value && MatchOption("Traps").Value && MatchOption("CageCheck").Value &&
+                !MatchOption("PoisonAlarm").Value,
                 "resetting the role page restores traps and cage timing without touching individual job switches");
             BackToPage("职业与任务");
             Require(Draw("职业对抗") && MatchOption("Enabled").Value && !MatchOption("Tasks").Value && !Draw("厨师可搬空笼") &&
@@ -943,8 +952,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v51" && TestProtocol.PreviousChannel == "ratlab.advanced.v50" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v51 session without a v50 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v52" && TestProtocol.PreviousChannel == "ratlab.advanced.v51" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v52 session without a v51 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

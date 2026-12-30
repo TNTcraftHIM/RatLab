@@ -35,7 +35,7 @@ foreach ($role in 'host','one') {
     $lines = @($log -cmatch "\[Rooms17\] $role r=\d+ ")
     $null = Read-UniqueLine " r=0 boot token=$Token missing=False batch=True loopback=127\.0\.0\.1:27841$"
     $null = Read-UniqueLine " r=0 channel=ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
-    $null = Read-UniqueLine " r=0 advancedChannel=ratlab\.advanced\.v51$"
+    $null = Read-UniqueLine " r=0 advancedChannel=ratlab\.advanced\.v52$"
     $null = Read-UniqueLine ' r=0 OK cage check default 16, cage report 21, care 30, snare 17$'
     $null = Read-UniqueLine ' r=0 OK action packet 5 bytes, medium afterlife command 5$'
     $null = Read-UniqueLine ' r=0 OK gamble ready 16 and notice 54$'

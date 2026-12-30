@@ -103,6 +103,7 @@ internal static partial class Scenarios
             slots.Value = 5;
             MatchOption("RandomPhone").Value = false;
             MatchOption("CageCheck").Value = false;
+            MatchOption("ScaleRitualUses").Value = true;
             MatchOption("ExpandedGoals").Value = false;
             MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
@@ -111,6 +112,8 @@ internal static partial class Scenarios
             MatchOption("PoisonAlarm").Value = true;
             JobSwitch(Job.Wisp).Value = false;
             JobSwitch(Job.Tarot).Value = StyleOption(ChefStyle.Gambler).Value = false;
+            Chance(TarotCard.Angel).Value = 5;
+            Chance(TarotCard.Death).Value = 0;
             foreach (var p in Presets)
                 p.Entry.Value = p.Edited;
             expansion = 3;
@@ -122,12 +125,15 @@ internal static partial class Scenarios
             string body = Encoding.UTF8.GetString(changed, 5, changed.Length - 5);
             string rules = body.Substring(body.IndexOf("\n\n", StringComparison.Ordinal) + 2);
             Require(Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 && Presets.All(p =>
-                rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited),
-                "the published rules fit the lobby budget with all skill values and translation tags, even without Config");
+                rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
+                Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
+                "the 16 KiB lobby snapshot contains every skill and all fifteen translated effective percentages");
+            Chance(TarotCard.Angel).Value = Chance(TarotCard.Death).Value = TarotOdds.Auto;
             foreach (var p in Presets)
                 p.Entry.Value = p.Initial;
             MatchOption("RandomPhone").Value = true;
             MatchOption("CageCheck").Value = true;
+            MatchOption("ScaleRitualUses").Value = false;
             MatchOption("ExpandedGoals").Value = true;
             MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
@@ -355,6 +361,8 @@ internal static partial class Scenarios
             {
                 OpenFeature(title);
                 Details(key);
+                if (key == nameof(Job.Tarot))
+                    CheckOddsPages(text, title, guest: true);
                 if (key == nameof(Job.Wisp))
                     Require(UiProbe.Notes.Contains(text.Format("job.wisp", 11, 1.6f)) &&
                         UiProbe.Notes.Contains(text["job.wisp.note"]),
@@ -444,12 +452,25 @@ internal static partial class Scenarios
             BackToRules();
             OpenPage("职业与任务");
             var tasks = MatchOption("Tasks");
+            var copy = new TextTable(_advanced.GetType(), "settings");
+            var balance = copy["skill.rebalance"];
+            int saves = _advanced.Config.Saves;
+            Require(UiProbe.Notes.Contains(copy["skill.rebalance-current"]) &&
+                !UiProbe.Buttons.Contains(balance) && !Draw(balance),
+                "a guest sees the host's current balance status without the edit action");
+            messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
+            Draw();
+            Require(UiProbe.Notes.Contains(copy["skill.rebalance-scope"]) &&
+                !UiProbe.Notes.Contains(copy["skill.rebalance-current"]) && !UiProbe.Buttons.Contains(balance) &&
+                !Draw(balance) && _advanced.Config.Saves == saves && Presets.All(p => p.Entry.Value == p.Initial),
+                "a customized host preset cannot expose a write action or overwrite any guest value");
+            messages.Inject(0, current, TestProtocol.Lobby);
+            Draw();
             Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["原版任务增强"] &&
                 !Draw("职业对抗") && !Draw("原版任务增强") && !Draw("恢复本页默认") && !enabled.Value && !tasks.Value,
                 "neither guest feature switch nor a reset writes the local defaults");
             OpenFeature("职业对抗");
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-            var copy = new TextTable(_advanced.GetType(), "settings");
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "the guest sees the host's four-rat preview");
             Require(UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
                 !Draw("恢复本页默认"), "guests can inspect a room subpage without changing values or running resets");
@@ -460,6 +481,7 @@ internal static partial class Scenarios
                 UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
                 UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
                 !UiProbe.Toggles["Cage timing check"] && !Draw("Cage timing check") && MatchOption("CageCheck").Value &&
+                UiProbe.Toggles["Scale ritual uses"] && !Draw("Scale ritual uses") && !MatchOption("ScaleRitualUses").Value &&
                 UiProbe.Notes.Contains(copy["map.cage-check"]) &&
                 !Draw("Skilled rat cap+") && !Draw("返回职业与任务") && slots.Value == 3 && !enabled.Value && !tasks.Value,
                 "a live update shows the host's preview and cap in the guest's language without changing local settings");
@@ -468,6 +490,7 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Steps["技能鼠上限"] == 5 &&
                 !UiProbe.Toggles["开笼时机判定"] && !Draw("开笼时机判定") && MatchOption("CageCheck").Value &&
+                UiProbe.Toggles["法阵次数随鼠数调整"] && !Draw("法阵次数随鼠数调整") && !MatchOption("ScaleRitualUses").Value &&
                 UiProbe.Buttons.Contains("返回职业与任务") && !UiProbe.Steps.ContainsKey("Skilled rat cap"),
                 "switching languages on the same snapshot keeps the active page, preview and cap");
             BackToPage("职业与任务");

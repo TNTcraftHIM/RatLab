@@ -35,7 +35,7 @@ try {
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelStageRoom.cs','DuelGhost.cs',
             'ExileGhost.cs','ExileHud.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
-            'TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
+            'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs','BowlStage.cs','BowlHud.cs','BowlProps.Scene.cs','TarotHud.cs',
             'TimingCheck.cs','TimingCheckView.cs','SelfCare.cs','CareHint.cs','BreakFree.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
@@ -66,7 +66,7 @@ try {
         "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/MeteredPour.cs",
         "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CardMessages.cs",
-        "$advanced/Rules/TarotRules.cs","$advanced/Rules/TimingWindow.cs")
+        "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs")
     Compile-Fixture /out:Run.exe /target:exe RatLabVersion.g.cs "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `

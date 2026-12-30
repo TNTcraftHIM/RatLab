@@ -8,11 +8,8 @@ namespace RatLab.Practice;
 internal static class PracticeHud
 {
     internal static readonly TextTable Copy = new(typeof(PracticeHud), "practice");
-    private static readonly TextTable Cards = new(typeof(TarotHud), "tarot");
-    private static readonly string[] CardKeys = System.Array.ConvertAll(System.Enum.GetNames(typeof(TarotCard)),
-        name => name.ToLowerInvariant() + ".name");
-
-    internal static string CardName(TarotCard card) => card == TarotCard.None ? Copy["tarot.random"] : Cards[CardKeys[(int)card]];
+    internal static string CardName(TarotCard card) =>
+        card == TarotCard.None ? Copy["tarot.random"] : Words.Cards[Words.CardKey(card)];
     private static readonly string[] Titles = System.Array.ConvertAll(System.Enum.GetNames(typeof(Course)),
         name => "course." + name.ToLowerInvariant());
     private static RectTransform _root, _banner;
@@ -497,12 +494,16 @@ internal static class PracticeHud
         string hint = Exercises.SelectedTarot switch
         {
             TarotCard.HangedMan => Copy["tarot.cage"],
+            TarotCard.Hierophant when Exercises.Door.IsOpenVar.Value => Copy["tarot.opened"],
+            TarotCard.Hierophant when Exercises.CageCount == 0 => Copy["tarot.empty"],
             TarotCard.Hierophant => Copy["tarot.open"],
             TarotCard.Angel => Copy["tarot.angel"],
             TarotCard.World => Copy.Prompt("tarot.tasks", _map),
             _ => Room.Lessons["tarot.aim"]
         };
-        return (TarotAction(rat), hint);
+        bool unavailable = Exercises.SelectedTarot == TarotCard.Angel ||
+            Exercises.SelectedTarot == TarotCard.Hierophant && !Exercises.Door.IsOpenVar.Value && Exercises.CageCount == 0;
+        return (unavailable ? Copy["tarot.unavailable"] : TarotAction(rat), hint);
     }
 
     private static string TarotAction(RatController rat)

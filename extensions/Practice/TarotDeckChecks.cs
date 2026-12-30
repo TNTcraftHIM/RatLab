@@ -23,24 +23,27 @@ internal static partial class RoomChecks
             (int)TarotCard.None == 0 && System.Enum.GetValues(typeof(TarotCard)).Length == TarotDeck.Length + 1 &&
             TarotDeck.Select((card, i) => (int)card == i + 1).All(ok => ok));
         // 检查每个票号，不用小样本频率来判断边界是否偏了一位。
-        var common = TarotDeck.Where(c => c is not (TarotCard.Hierophant or TarotCard.World or
-            TarotCard.Death or TarotCard.Fool or TarotCard.Angel)).ToArray();
+        var common = new[] { TarotCard.WheelUp, TarotCard.WheelDown, TarotCard.Tower, TarotCard.HangedMan,
+            TarotCard.Lovers, TarotCard.Devil, TarotCard.Magician, TarotCard.Star };
         bool Covers(int ticket)
         {
             var expected = ticket switch
             {
-                0 => TarotCard.Hierophant,
-                1 => TarotCard.World,
+                < 2 => TarotCard.Hierophant,
                 < 4 => TarotCard.Death,
                 < 8 => TarotCard.Fool,
                 < 10 => TarotCard.Angel,
-                _ => common[(ticket - 10) / 9]
+                < 12 => TarotCard.World,
+                < 20 => TarotCard.Sun,
+                < 28 => TarotCard.Moon,
+                _ => common[(ticket - 28) / 9]
             };
             int calls = 0;
             var card = TarotRules.Draw(count => ++calls == 1 && count == 100 ? ticket : 0);
             return calls == 1 && card == expected && TarotRules.CardAt(ticket) == expected;
         }
-        Check("one draw uses the correct 1/1/2/4/2/9 percent intervals for all 100 tickets", Enumerable.Range(0, 100).All(Covers));
+        Check("all 100 opening tickets follow the default 2/2/4/2/2/8/8 and eight 9% intervals",
+            Enumerable.Range(0, 100).All(Covers));
         var faces = TarotDeck.Where(c => c != TarotCard.Fool).ToArray();
         Check("Fool samples every other face exactly once across fourteen choices",
             Enumerable.Range(0, 14).All(i => TarotRules.Reveal(TarotCard.Fool, n => n == 14 ? i : 0) == faces[i]));
@@ -51,6 +54,28 @@ internal static partial class RoomChecks
         Room.Select(Course.Tarot);
         yield return Delay(.5f);
         Check("opening a new lesson restores random draws", Exercises.SelectedTarot == TarotCard.None);
+        foreach (var unavailable in new[] { TarotCard.Hierophant, TarotCard.Angel })
+        {
+            Room.Retry();
+            yield return Delay(.5f);
+            TarotProbe.Clear();
+            var caster = Exercises.Mice[0];
+            var target = Exercises.Mice[1];
+            var seed = TarotSeed(unavailable, target).Seed;
+            Check($"random {unavailable} has no valid effect in the fresh room", seed > 0 &&
+                Exercises.SelectedTarot == TarotCard.None && Exercises.Trapped == 0 &&
+                AfterlifeGhostCount() == 0 && Tarot.Aim(caster) == target);
+            if (_failed != 0)
+                yield break;
+            TarotProbe.Seed = seed;
+            yield return HubKey(Key.F);
+            TarotProbe.Seed = 0;
+            var dealt = TarotProbe.Result;
+            Check($"random {unavailable} gives one usable replacement without a false face",
+                TarotProbe.Draws == 1 && TarotProbe.Results == 1 && dealt.Valid && dealt.Reveal == dealt.Card &&
+                dealt.Card is not (TarotCard.Fool or TarotCard.Hierophant or TarotCard.Angel) &&
+                dealt.Target == target.NetworkObjectId && Jobs.State(caster).Wait > 0);
+        }
         // 第一个场景用选牌，重复同牌用 R 和 Y 换场。保留上面七种牌的真实随机入口。
         var selected = new[] { TarotCard.HangedMan, TarotCard.Devil, TarotCard.World,
             TarotCard.Magician, TarotCard.Star, TarotCard.Hierophant, TarotCard.Angel, TarotCard.Death };
@@ -68,6 +93,11 @@ internal static partial class RoomChecks
                 Room.Retry();
                 yield return CheckSelectedTarot(copy, card, alternate: true);
             }
+            if (card == TarotCard.Hierophant && _failed == 0)
+            {
+                Room.Retry();
+                yield return CheckSelectedTarot(copy, card, alternate: true, emptyCage: true);
+            }
         }
         Room.Select(Course.Sprint);
         yield return Delay(.45f);
@@ -79,7 +109,7 @@ internal static partial class RoomChecks
             Room.Current == Course.Sprint && Exercises.CurrentJob != Job.Tarot && Jobs.State(Exercises.Mice[0]).Wait == 0);
     }
 
-    private static IEnumerator CheckSelectedTarot(TextTable copy, TarotCard card, bool alternate)
+    private static IEnumerator CheckSelectedTarot(TextTable copy, TarotCard card, bool alternate, bool emptyCage = false)
     {
         yield return Delay(.55f);
         TarotProbe.Clear();
@@ -91,7 +121,6 @@ internal static partial class RoomChecks
         bool self = card is TarotCard.Magician or TarotCard.Star or TarotCard.Devil or TarotCard.World ||
             card == TarotCard.Death && alternate;
         var target = self ? caster : mice[1];
-        var expected = card == TarotCard.Angel || card == TarotCard.Hierophant && alternate ? TarotCard.Fool : card;
         uint epoch = Session.Epoch;
         double Now() => game.NetworkManager.ServerTime.Time;
         Check($"{card} selection starts a fresh round with a live reader and no previous reading",
@@ -99,6 +128,7 @@ internal static partial class RoomChecks
             Jobs.State(caster) is { Job: Job.Tarot, Wait: 0 } && mice.All(r => !r.IsStunnedOrDead() && !r.HeldObject));
         if (_failed != 0)
             yield break;
+        var standby = mice[2].CharacterController.transform.position;
         if (alternate && card != TarotCard.Death)
             Room.Assist(Key.Y);
         if (self)
@@ -106,17 +136,19 @@ internal static partial class RoomChecks
         yield return Delay(.45f);
         if (card == TarotCard.Hierophant && alternate)
         {
-            // 只检查空笼会漏掉“笼外替别人开门”的回归。让第三只陪练真正入笼，再从外面给第二只抽。
             var passenger = mice[2];
-            Check("Y moves both the reader and recipient outside the closed cage", Exercises.Trapped == 0 &&
-                !caster.IsInCage() && !target.IsInCage() && !door.IsOpenVar.Value);
-            passenger.GetComponentInChildren<RatPickupInteractable>(true).PickUpRatServerRpc(new(passenger), new(chef));
-            yield return Delay(.6f);
-            Check("the chef holds only the bystander for an ordinary delivery", chef.HeldRat == passenger && passenger.IsHeldByChef);
+            Check("Y stages a live prisoner while both the reader and recipient stand outside", Exercises.Trapped == 1 &&
+                passenger.IsInCage() && !passenger.IsStunnedOrDead() && !caster.IsInCage() && !target.IsInCage() &&
+                !door.IsOpenVar.Value && !chef.HeldRat);
             if (_failed != 0)
                 yield break;
-            game.RatCage.StartInteract(chef);
-            yield return Delay(.5f);
+            if (emptyCage)
+            {
+                // 两次都从笼外抽，只改变笼中是否还关着第三只鼠。
+                passenger.TeleportTo(standby, passenger.FirstPersonCameraPosition.rotation);
+                Physics.SyncTransforms();
+                yield return Delay(.35f);
+            }
         }
         var altar = Object.FindAnyObjectByType<Pentagram>();
         if (card == TarotCard.Death && self)
@@ -146,8 +178,10 @@ internal static partial class RoomChecks
         {
             TarotCard.HangedMan => caster.IsInCage() == alternate && target.IsInCage() == alternate &&
                 Exercises.Trapped == (alternate ? 2 : 0),
-            TarotCard.Hierophant => Exercises.Trapped == (alternate ? 1 : 2) &&
-                caster.IsInCage() != alternate && target.IsInCage() != alternate && mice[2].IsInCage() == alternate,
+            TarotCard.Hierophant => Exercises.Trapped == (emptyCage ? 0 : alternate ? 1 : 2) &&
+                caster.IsInCage() != alternate && target.IsInCage() != alternate &&
+                mice[2].IsInCage() == (alternate && !emptyCage) &&
+                HubLabel("Action") == PracticeHud.Copy[emptyCage ? "tarot.empty" : "tarot.open"],
             TarotCard.World => active.Length == 2 && active.All(g => !game.GoalCompleted(g)) && rating > 1 && score >= 0,
             TarotCard.Angel => AfterlifeGhostCount() == 0 && game.RatControllers.Count == 4,
             _ => true
@@ -159,9 +193,9 @@ internal static partial class RoomChecks
         if (_failed != 0)
             yield break;
 
-        // 原随机入口本会抽出另一张牌，避免选牌未生效仍偶然通过。两张传送牌与恋人共用第二次抽人。
+        // 指定牌不消耗初抽随机数，两张传送牌的第一次随机调用就选搭档。
         bool paired = card is TarotCard.Magician or TarotCard.Star;
-        var plan = paired ? TarotSeed(TarotCard.Lovers, caster, mice[2]) : TarotSeed(TarotCard.Sun, target);
+        var plan = paired ? TarotSeed(card, caster, mice[2], selected: true) : TarotSeed(TarotCard.Sun, target);
         Check($"{card} has a reproducible independent random stream", plan.Seed > 0 && (!paired || mice.All(Tarot.CanMove)));
         if (_failed != 0)
             yield break;
@@ -175,11 +209,26 @@ internal static partial class RoomChecks
         TarotProbe.Seed = plan.Seed;
         yield return HubKey(Key.F);
         TarotProbe.Seed = 0;
+        if (card == TarotCard.Angel || emptyCage)
+        {
+            yield return Delay(.55f);
+            Check($"{card} without a target keeps the selection, shows the reason and spends no cooldown",
+                TarotProbe.Draws == 1 && TarotProbe.Results == 0 && !TarotPanel && Exercises.SelectedTarot == card &&
+                Session.Epoch == epoch && Jobs.State(caster).Wait == 0 && !door.IsOpenVar.Value &&
+                Exercises.Trapped == 0 && AfterlifeGhostCount() == 0 && TarotProbe.Woken.Count == 0 &&
+                HubLabel("Action") == PracticeHud.Copy[emptyCage ? "tarot.empty" : "tarot.angel"] &&
+                mice.All(r => r && r.IsSpawned && !r.IsStunnedOrDead() && Vector3.Distance(At(r), places[r]) < .12f) &&
+                mice.Select(r => r.HungerAmountVar.Value).SequenceEqual(hunger));
+            TarotPicture(emptyCage ? "hierophant-empty" : "angel-no-ghost");
+            yield break;
+        }
         var result = TarotProbe.Result;
         double dealt = result.Until - Tarot.RevealSeconds;
+        ulong partner = paired ? plan.Partner.NetworkObjectId : 0;
         bool Once() => Session.Epoch == epoch && TarotProbe.Draws == 1 && TarotProbe.Results == 1 &&
             result.Valid && result.Caster == caster.NetworkObjectId && result.Target == target.NetworkObjectId &&
-            result.Card == expected && result.Reveal == card && TarotProbe.Result.Equals(result) &&
+            result.Card == card && result.Reveal == card && result.Partner == partner && result.ShareDelta == 0 &&
+            TarotProbe.Result.Equals(result) &&
             dealt >= start - .01 && dealt <= Now() + .01 &&
             System.Math.Abs(Now() + Jobs.State(caster).Wait - dealt - 30) < .05;
         Room.Trace($"Tarot selected={card} seed={plan.Seed} result={result.Card} reveal={result.Reveal} " +
@@ -187,14 +236,7 @@ internal static partial class RoomChecks
         Check($"{card} F produces one result and spends one cooldown", Once());
         if (_failed != 0)
             yield break;
-        yield return Delay(.55f);
-        if (expected == TarotCard.Fool)
-        {
-            Check($"{card} first shows its original face without claiming an unavailable effect",
-                TarotFace(card, true, target, copy) && !door.IsOpenVar.Value);
-            TarotPicture(card == TarotCard.Angel ? "angel-no-ghost" : "hierophant-outside");
-        }
-        yield return Delay(.75f);
+        yield return Delay(1.3f);
         bool Still(RatController r) => Vector3.Distance(At(r), places[r]) < .12f;
         bool OneGoal()
         {
@@ -207,13 +249,12 @@ internal static partial class RoomChecks
         {
             TarotCard.HangedMan => !door.IsOpenVar.Value && Exercises.Trapped == 1 && !chef.HeldRat &&
                 caster.IsInCage() == alternate && target.IsInCage() != alternate && !target.IsHeldByChef,
-            // 原版 IsInCage 只取身体位置，开门不会瞬移在原地站着的鼠。核对实际门扇和两个乘客。
-            TarotCard.Hierophant => alternate ? !door.IsOpenVar.Value && Exercises.Trapped == 1 && mice[2].IsInCage() :
+            // 原版开门不会瞬移笼里的鼠。两侧都核对门扇和原来的乘客。
+            TarotCard.Hierophant => Exercises.Trapped == (alternate ? 1 : 2) && mice[2].IsInCage() == alternate &&
                 door.IsOpenVar.Value && Quaternion.Angle(door.DoorTransform.localRotation, Quaternion.Euler(door.OpenAngle)) < 3 &&
+                HubLabel("Action") == PracticeHud.Copy["tarot.opened"] &&
                 !caster.IsHeldByChef && !target.IsHeldByChef && !caster.IsStunnedOrDead() && !target.IsStunnedOrDead(),
             TarotCard.World => OneGoal(),
-            TarotCard.Angel => AfterlifeGhostCount() == 0 && game.RatControllers.Count == 4 &&
-                mice.All(r => r && r.IsSpawned && !r.IsStunnedOrDead() && Still(r)) && TarotProbe.Woken.Count == 0,
             TarotCard.Death => target.RatStateVar.Value == RatController.RatState.Dead &&
                 mice.All(r => r == target || !r.IsStunnedOrDead()),
             TarotCard.Devil => !Still(target) && Near(target, chef.CameraPositionTransform, chef.MaxGrabDistance) &&
@@ -229,15 +270,15 @@ internal static partial class RoomChecks
             $"stars={rating}->{game.RestaurantRatingVar.Value} goals={score}->{Score()}");
         Check($"{card} real effect on the expected bodies, door or revealed task", Effect() &&
             (card == TarotCard.Death || mice.Select(r => r.HungerAmountVar.Value).SequenceEqual(hunger)));
-        Check($"{card} the final artwork and effect match the resolved result", TarotFace(expected, false, target, copy));
+        Check($"{card} the final artwork and effect match the resolved result", TarotFace(card, false, target, copy));
         TarotPicture(card.ToString().ToLowerInvariant() + (alternate ? "-alternate" : ""));
         yield return HubKey(Key.F);
         Check($"{card} another F cannot repeat or reverse the effect", Once() && Effect());
         if (card == TarotCard.Death && self && _failed == 0)
-            yield return CheckTarotRevival(caster, altar, epoch);
+            yield return CheckTarotRevival(caster, altar, epoch, copy);
     }
 
-    private static IEnumerator CheckTarotRevival(RatController dead, Pentagram altar, uint epoch)
+    private static IEnumerator CheckTarotRevival(RatController dead, Pentagram altar, uint epoch, TextTable copy)
     {
         var game = GameManager.instance;
         ulong owner = dead.OwnerClientId;
@@ -263,5 +304,31 @@ internal static partial class RoomChecks
             game.GetControlledPlayerControllerForClient(owner) == live && !live.IsStunnedOrDead() && AfterlifeGhostCount() == 0 &&
             altar.UsesLeftVar.Value == uses - 1 && Session.Epoch == epoch && Jobs.State(live).Job == Job.Tarot);
         TarotPicture("death-revived");
+        if (_failed != 0)
+            yield break;
+
+        // 复活来自上面的原版法阵。这里只给本机送一张显示样例，不能算作天使实际复活了玩家。
+        var reader = Exercises.Mice[1];
+        var sample = new TarotResult
+        {
+            Caster = reader.NetworkObjectId, Target = reader.NetworkObjectId,
+            Card = TarotCard.Angel, Reveal = TarotCard.Angel, Partner = live.NetworkObjectId
+        };
+        var originalName = live.UserNameVar.Value;
+        int draws = TarotProbe.Draws;
+        try
+        {
+            live.UserNameVar.Value = "Dove";
+            yield return WaitForTarotRoom();
+            sample.Until = game.NetworkManager.ServerTime.Time + Tarot.RevealSeconds;
+            Session.SendTarot(owner, sample);
+            yield return Delay(.85f);
+            Room.Trace($"Tarot Angel display-only sample after native altar revival, viewer={live.NetworkObjectId}");
+            Check("Angel display sample names the new altar body without a second revival",
+                TarotProbe.Result.Equals(sample) && TarotProbe.Draws == draws && sample.Partner != dead.NetworkObjectId &&
+                altar.UsesLeftVar.Value == uses - 1 && live.IsControlled && game.GetControlledPlayerController() == live &&
+                TarotFace(TarotCard.Angel, false, reader, copy));
+        }
+        finally { live.UserNameVar.Value = originalName; }
     }
 }

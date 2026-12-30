@@ -53,7 +53,7 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v51");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v52");
         if (_maps)
         {
             CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7." + ProbeBuild.Version);
@@ -121,6 +121,7 @@ public sealed partial class TrioProbe
                 (job.Key is "Magician" or "Wisp" ? "0" : "1"))) &&
             lines.Contains($"B\t{Poison}\t0") && lines.Contains($"B\t{Priority}\t0") && lines.Contains($"B\t{Phone}\t1") &&
             lines.Contains($"B\t{CageTiming}\t1") &&
+            lines.Contains($"B\t{RitualUses}\t0") &&
             lines.Contains($"B\t{MoveCage}\t1") && lines.Contains($"B\t{CageHunger}\t1") &&
             lines.Contains($"B\t{Ovens}\t1") && lines.Contains($"B\t{Toilets}\t1") && lines.Contains($"B\t{Heist}\t1") &&
             lines.Contains($"B\t{Relight}\t1") &&
@@ -128,7 +129,7 @@ public sealed partial class TrioProbe
             lines.Count(s => s.StartsWith("F\t" + ChefsPath + "/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{ChefsPath}/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0"))) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 70 &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 85 && OddsSnapshot(-1, -1) &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.goals\t随机任务点\t1") &&
@@ -156,6 +157,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "Tasks") == Host &&
             Setting<bool>("advanced", "Match", "RandomPhone") == Host &&
             Setting<bool>("advanced", "Match", "CageCheck") == Host &&
+            Setting<bool>("advanced", "Match", "ScaleRitualUses") != Host &&
             Setting<bool>("advanced", "Match", "GoalPriority") != Host &&
             Setting<bool>("advanced", "Match", "GoalOvens") == Host &&
             Setting<bool>("advanced", "Match", "GoalToilets") == Host &&
@@ -181,6 +183,7 @@ public sealed partial class TrioProbe
             Setting<int>("advanced", "Skills", "GambleRange") == (Host ? 6 : 9) &&
             Setting<int>("advanced", "Skills", "GambleSeconds") == (Host ? 6 : 7) &&
             Setting<int>("advanced", "Skills", "GambleCooldown") == (Host ? 30 : 75) &&
+            TarotConfig(-1, -1) &&
             Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
             (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3, Host ? 0 : 3));
     private static void GuardConfig()
@@ -193,8 +196,8 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 112 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 120 : installed ? 115 : 0) &&
+        Require(advanced.Length == (installed ? 128 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 136 : installed ? 131 : 0) &&
             synced == (installed ? 67 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
@@ -204,6 +207,10 @@ public sealed partial class TrioProbe
         if (installed)
         {
             var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+            Require(advanced.Count(k => k.Section == "Tarot") == 15 && OddsGroups.SelectMany(g => g.Cards).All(card =>
+                config.TryGetEntry<int>("Tarot", card, out var value) && (int)value.DefaultValue == -1 &&
+                value.Description.AcceptableValues is AcceptableValueRange<int> limit && limit.MinValue == -1 &&
+                limit.MaxValue == 100), "fifteen tarot chances default auto and range -1 to 100");
             bool DefaultIs(string section, string key, bool expected) =>
                 config.TryGetEntry<bool>(section, key, out var entry) && entry.DefaultValue is bool value && value == expected;
             Require(RatJobs.All(job => DefaultIs("Rats", job.Key, true)) &&
@@ -211,6 +218,7 @@ public sealed partial class TrioProbe
                 DefaultIs("Match", "PoisonAlarm", false) && DefaultIs("Match", "GoalPriority", false),
                 "eleven mouse jobs and eight chef styles default on, poison and priority default off");
             Require(DefaultIs("Match", "CageCheck", true), "cage timing defaults on");
+            Require(DefaultIs("Match", "ScaleRitualUses", false), "scaled ritual uses default off");
             Require(DefaultIs("Match", "RandomPhone", true), "random phone number defaults on");
             Require(DefaultIs("Match", "CageHunger", true), "cage hunger defaults on");
             Require(DefaultIs("Match", "MoveEmptyCage", true), "move empty cage defaults on");
@@ -303,7 +311,8 @@ public sealed partial class TrioProbe
     {
         if (Host)
         {
-            Require(ConfigDefaults() && _writes == RuleWrites + (_maps ? MapWrites : 0) && Changed.Count == _writes,
+            Require(ConfigDefaults() && _writes == RuleWrites + BalanceWrites.Length + OddsWrites.Length +
+                (_maps ? MapWrites : 0) && Changed.Count == _writes,
                 "only expected settings changed");
             Log("changes=" + string.Join(",", Changed));
             return;
@@ -382,9 +391,11 @@ public sealed partial class TrioProbe
         return row && FeatureControls(row) && Texts(row.Find("Details")).Single() == Displayed(title) &&
             Texts(row.Find(Host ? "Switch" : "Label")).Single() == ToggleText(enabled);
     }
+    // NativePanel reuses existing children. Sibling indices do not follow their visible order.
+    private static IEnumerable<Transform> VisibleRows => Rows.OrderByDescending(row => ((RectTransform)row).anchoredPosition.y);
     private static void Dump(string stage)
     {
-        string text = string.Join(" | ", Rows.Select(r => r.name + "=" + string.Join("/", Texts(r))));
+        string text = string.Join(" | ", VisibleRows.Select(r => r.name + "=" + string.Join("/", Texts(r))));
         Log($"view={stage} active=[{text.Replace('\r', ' ').Replace('\n', ' ')}]");
     }
     private static void NavigationOnly(bool values)
@@ -520,6 +531,7 @@ public sealed partial class TrioProbe
         yield return Open(RulesTitle, Combined);
         NavigationOnly(true);
         Require(Combined(), "independent role and task controls");
+        Require(BalanceView(false), "twelve balance values before switches on rules");
         Dump("rules");
         Picture("rules");
         yield return OpenDetails(RoleTitle, RulesTitle, RolesEnabled);
@@ -527,9 +539,7 @@ public sealed partial class TrioProbe
         Require(Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) &&
             !Value("总人数", "12", true), "advanced enable and role settings");
         Require(FindRow("Note", Preview), "one rat role preview on versus");
-        Require(NoteFromCatalog("skill.rebalance-scope") && (bool)FindRow("Button", "应用本版平衡（11 项）") == Host &&
-            !FindRow("Button", Catalog["skill.rebalance"].English),
-            "eleven balance values are host-only");
+        Require(!Rows.Any(BalanceRow), "no balance controls on role details");
         Dump("advanced");
         Picture("advanced");
         Require(Value(Traps, ToggleText(false)), "traps on role page only");
@@ -561,11 +571,13 @@ public sealed partial class TrioProbe
         Dump("puppeteer");
         Picture("puppeteer");
         yield return Back("老鼠职业", Rats);
-        yield return OpenDetails(Tarot, "老鼠职业", () => SkillSteps(("skill.tarot-cd", 30, 1)) && NoteFromCatalog("job.tarot"));
+        yield return OpenDetails(Tarot, "老鼠职业", TarotPage);
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "tarot details keep the preset");
         Dump("tarot");
         Picture("tarot");
+        foreach (var wait in InspectChances())
+            yield return wait;
         yield return Back("老鼠职业", Rats);
         yield return OpenDetails("魔术师", "老鼠职业", () => Value("换位冷却（秒）", "20", true) &&
             Value("换位消耗饱食度（%）", "15", true));
@@ -648,8 +660,7 @@ public sealed partial class TrioProbe
         Dump("exile");
         Picture("exile");
         yield return Back("厨师流派", () => Chefs(false));
-        bool GamblePage() => SkillSteps(("skill.gamble-range", 6, 1), ("skill.gamble-time", 6, 1), ("skill.gamble-cd", 30, 1)) &&
-            NoteFromCatalog("chef.gambler", 6, 6);
+        bool GamblePage() => GambleDetails(6, 30);
         yield return OpenDetails(Gambler, "厨师流派", GamblePage);
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "gambler details keep the preset");
@@ -659,9 +670,7 @@ public sealed partial class TrioProbe
             foreach (var wait in CheckLanguageSwitch("gambler", () => Page(Gambler, "厨师流派") && GamblePage()))
                 yield return wait;
         yield return Back("厨师流派", () => Chefs(false));
-        bool WardenDetails() => NoteFromCatalog("chef.scarecrow") && NoteFromCatalog("chef.return") &&
-            SkillSteps(("skill.scarecrow", 13, 1), ("skill.patrol-speed", 16, 10), ("skill.patrol-chase", 28, 10),
-                ("chef.watch", 6, 10), ("skill.recall-windup", 8, 10));
+        bool WardenDetails() => WardenPage(13);
         yield return OpenDetails("守望者", "厨师流派", WardenDetails);
         NavigationOnly(true);
         Require(FindRow(Host ? "Step" : "Value", "报警前等待（秒）") &&
@@ -726,6 +735,10 @@ public sealed partial class TrioProbe
         foreach (var wait in ExerciseSwitches())
             yield return wait;
         foreach (var wait in ExerciseModes())
+            yield return wait;
+        foreach (var wait in ExerciseBalance())
+            yield return wait;
+        foreach (var wait in ExerciseChances())
             yield return wait;
         yield return Back();
     }

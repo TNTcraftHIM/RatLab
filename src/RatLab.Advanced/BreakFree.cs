@@ -38,7 +38,7 @@ internal sealed class BreakFree
     private void Build(GameScreen screen)
     {
         Clear();
-        _root = HudArt.Rect(screen.transform, "RatLab Break Free", HudArt.Left, 24, -184, 332, 84);
+        _root = HudArt.Rect(screen.transform, "RatLab Break Free", HudArt.CheckPrompt, 0, 0, 332, 84);
         HudArt.Ribbon(screen, _root, HudArt.Milk);
         var cap = HudArt.Rect(_root, "Cap", HudArt.Mid, -96, 0, 120, 70);
         HudArt.Paint(cap, screen.SprintBar.sprite, HudArt.Ink);
@@ -61,15 +61,6 @@ internal sealed class BreakFree
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
         HudArt.Visible(_root, true);
-        // 接在左上练习快捷键下方，让出准星和下方的原版救援条。
-        float top = -116;
-#if RATLAB_PRACTICE
-        if (!RatLab.Practice.PracticeHud.Hidden)
-            top = -184;
-#endif
-        var position = new Vector2(24, top);
-        if (_root.anchoredPosition != position)
-            _root.anchoredPosition = position;
         HudArt.Set(_key, OrdersInput.Labels[direction]);
         if (_shown != (index, direction, _released))
         {

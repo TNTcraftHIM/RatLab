@@ -312,7 +312,7 @@ public sealed partial class TrioProbe
             var seal = panel.Find("Card/Seal")?.GetComponent<Graphic>();
             var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
             string caster = _actor.UserNameVar.Value.ToString(), target = _shell.UserNameVar.Value.ToString();
-            string expected = Pilot ? $"替{target}抽的牌" : $"{caster}替你抽的牌";
+            string expected = $"{caster}给{target}抽牌";
             string expectedTitle = _seenCard == Fool ? "愚者" : "恋人";
             string details = "空牌，没有效果";
             bool legible = new[] { who, title, effect }.All(t => Visible(t) && !t.isTextTruncated && !t.isTextOverflowing);
@@ -320,14 +320,13 @@ public sealed partial class TrioProbe
                 $"vertices={mesh?.vertexCount} culled={seal && seal.canvasRenderer.cull} legible={legible}");
             if (_seenCard == Lovers && !Cook)
             {
-                string prefix = $"与{(Pilot ? target : caster)}平分 · 你的饱食度 ";
-                if (!effect || !effect.text.StartsWith(prefix, StringComparison.Ordinal) ||
-                    !effect.text.EndsWith("%", StringComparison.Ordinal) ||
-                    !int.TryParse(effect.text.Substring(prefix.Length, effect.text.Length - prefix.Length - 1).Replace('−', '-'),
-                        NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out change) ||
-                    change != (Pilot ? -_seenDelta : _seenDelta))
+                // Both named shares are visible to these two players. Report each client's own
+                // observed number separately so a swapped value cannot pass as the same total.
+                string Amount(int value) => value.ToString("+0;−0;0", CultureInfo.InvariantCulture);
+                details = $"饱食度 · {target} {Amount(_seenDelta)}% · {caster} {Amount(-_seenDelta)}%";
+                if (!effect || effect.text != details)
                     return false;
-                details = prefix + change.ToString("+0;−0;0", CultureInfo.InvariantCulture) + "%";
+                change = Pilot ? -_seenDelta : _seenDelta;
             }
             return legible && seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh &&
                 mesh.vertexCount >= 4 && Convert.ToByte(Read(seal, "Card")) == _seenCard &&

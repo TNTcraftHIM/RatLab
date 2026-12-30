@@ -34,10 +34,15 @@ function Test-CardsEffect($Effect, [int]$Card, [int]$Delta) {
 
 function Test-TarotCanvas($Peer, $Panel, [int]$Card, [int]$Change) {
     $title = if ($Card -eq 7) { '愚者' } else { '恋人' }
-    $other = if ($Peer.job -ceq 'Tarot') { $jobs.None.role } else { $jobs.Tarot.role }
-    $target = if ($Peer.job -ceq 'Tarot') { "替${other}抽的牌" } else { "${other}替你抽的牌" }
-    $amount = $Change.ToString('+0;−0;0',[Globalization.CultureInfo]::InvariantCulture)
-    $effect = if ($Card -eq 7) { '空牌，没有效果' } else { "与${other}平分 · 你的饱食度 $amount%" }
+    $caster,$recipient = $jobs.Tarot.role,$jobs.None.role
+    $target = "${caster}给${recipient}抽牌"
+    $effect = '空牌，没有效果'
+    if ($Card -eq 8) {
+        $delta = if ($Peer.job -ceq 'Tarot') { -$Change } else { $Change }
+        $left = $delta.ToString('+0;−0;0',[Globalization.CultureInfo]::InvariantCulture)
+        $right = (-$delta).ToString('+0;−0;0',[Globalization.CultureInfo]::InvariantCulture)
+        $effect = "饱食度 · $recipient $left% · $caster $right%"
+    }
     if ($Panel.target -cne $target -or $Panel.title -cne $title -or
         $Panel.effect -cne $effect -or [int]$Panel.vertices -lt 4) {
         throw "$($Peer.role) wrong tarot canvas $round-$stage"

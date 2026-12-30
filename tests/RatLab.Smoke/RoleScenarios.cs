@@ -1283,6 +1283,7 @@ internal static partial class Scenarios
             messages.Inject(0, chef, "ratlab.advanced.v47");
             messages.Inject(0, chef, "ratlab.advanced.v48");
             messages.Inject(0, chef, "ratlab.advanced.v49");
+            messages.Inject(0, chef, "ratlab.advanced.v50");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");

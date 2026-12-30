@@ -6,6 +6,136 @@ using State = RatController.RatState;
 
 internal static partial class Scenarios
 {
+    private static void CheckRitualUses()
+    {
+        var scale = MatchOption("ScaleRitualUses");
+        var roles = MatchOption("Enabled");
+        var tasks = MatchOption("Tasks");
+        var saved = (scale.Value, roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect);
+        Pentagram Start(int rats, params Job[] jobs)
+        {
+            SeatPlayers((ulong)rats, (ulong)rats);
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            var altar = TaskScene.Ritual = new Pentagram();
+            if (roles.Value)
+                StartRound(Time.time + 1, jobs.Length == 0 ? new Job[rats] : jobs, ChefStyle.Listen);
+            else
+                StartSession(Time.time + 1, Phase.Tasks);
+            return altar;
+        }
+        bool Revived(GhostController ghost) => !ghost.IsSpawned &&
+            Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) is RatController rat &&
+            rat.IsSpawned && !rat.IsStunnedOrDead() && rat.OwnerClientId == ghost.OwnerClientId;
+        void DrawAngel()
+        {
+            UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Angel) : low;
+            var request = new TarotRequest { Caster = Scout.NetworkObjectId, Target = Scout.NetworkObjectId, At = Net.ServerTime.Time };
+            Bus.Inject(Scout.OwnerClientId, ActionPacket(request));
+            UnityEngine.Random.Pick = null;
+        }
+        try
+        {
+            UiProbe.AllowSceneEffect = true;
+            roles.Value = true;
+            tasks.Value = false;
+            Require(!scale.DefaultValue && !scale.Value, "scaling the revive circle is opt-in");
+            var altar = Start(3);
+            var ghost = DieAndSpawn(Runner);
+            Require(altar.UsesLeftVar.Value == 3 && altar.CanBeInteractedBy(ghost),
+                "a default role room preserves the three native uses");
+            altar.CompleteInstantInteraction(ghost);
+            Require(Revived(ghost) && altar.UsesLeftVar.Value == 2, "the default interaction still spends one native use");
+
+            scale.Value = true;
+            roles.Value = false;
+            tasks.Value = true;
+            altar = Start(3);
+            altar.MarkAsUsedServerRpc();
+            Require(altar.UsesLeftVar.Value == 2, "a tasks-only room retains the unmodified ritual despite the saved option");
+            roles.Value = true;
+            tasks.Value = false;
+            foreach (int count in new[] { 1, 2, 4, 5, 31 })
+            {
+                altar = Start(count);
+                Require(altar.UsesLeftVar.Value == count / 2, $"only the {count} opening rats count toward shared uses");
+            }
+            Net.Disconnect(30);
+            Tick(Time.time + .5f);
+            Require(altar.UsesLeftVar.Value == 15, "a departure cannot recalculate the opening budget");
+
+            altar = Start(3, Job.None, Job.None, Job.Tarot);
+            var first = DieAndSpawn(Runner);
+            var second = DieAndSpawn(Fighter);
+            scale.Value = false;
+            altar.MarkAsUsedServerRpc();
+            altar.Lights[4].IsOnVar.Value = false;
+            Game.ReviveGhostRatServerRpc(new(first));
+            Require(!altar.CanBeInteractedBy(first) && first.IsSpawned && altar.UsesLeftVar.Value == 1,
+                "a lone decrement and an unlit circle cannot spend the only use, even after a preset edit");
+            altar.Lights[4].IsOnVar.Value = true;
+            Game.ReviveDelivery = _ => { };
+            altar.CompleteInstantInteraction(first);
+            Require(first.IsSpawned && altar.UsesLeftVar.Value == 1, "a failed revival does not consume the final use");
+            Game.ReviveDelivery = Game.ReviveGhostRatServerRpc;
+            altar.CompleteInstantInteraction(first);
+            altar.CompleteInstantInteraction(second);
+            Require(Revived(first) && second.IsSpawned && altar.UsesLeftVar.Value == 0 && !altar.CanBeInteractedBy(second),
+                "two ghosts contesting the last use yield one successful native revival");
+
+            altar.Lights[0].IsOnVar.Value = false;
+            DrawAngel();
+            Require(Revived(second) && altar.UsesLeftVar.Value == 0 && Last(Scout).Wait == 30,
+                "Angel still revives the remaining ghost when the circle is dark and exhausted");
+
+            scale.Value = true;
+            altar = Start(4, Job.Medium, Job.None, Job.None, Job.None);
+            Runner.TauntServerRpc();
+            ghost = Game.Ghosts.Single();
+            altar.CompleteInstantInteraction(ghost);
+            Require(ghost.IsSpawned && !altar.CanBeInteractedBy(ghost) && altar.UsesLeftVar.Value == 2,
+                "a living projection cannot spend a use or create an extra rat");
+            InputController.instance.taunt = true;
+            Tick(Time.time + .5f);
+            Require(Runner.IsControlled && !ghost.IsSpawned && altar.UsesLeftVar.Value == 2,
+                "returning to a living Medium's body leaves the circle untouched");
+            var disconnected = DieAndSpawn(Fighter);
+            Net.Disconnect(disconnected.OwnerClientId);
+            altar.CompleteInstantInteraction(disconnected);
+            Require(disconnected.IsSpawned && altar.UsesLeftVar.Value == 2,
+                "a departed ghost cannot spend a shared use");
+            var remote = DieAndSpawn(Scout);
+            Game.ReviveDelivery = Game.ReviveGhostRatServerRpc;
+            altar.CompleteInstantInteraction(remote);
+            Require(Revived(remote) && altar.UsesLeftVar.Value == 1,
+                "nested send and server execution together consume one of two uses");
+            altar = Start(4, Job.Medium, Job.None, Job.Tarot, Job.None);
+            Other.CharacterController.transform.position = new Vector3(5);
+            var teammate = DieAndSpawn(Other);
+            DrawAngel();
+            Require(Revived(teammate) && altar.UsesLeftVar.Value == 2, "Angel never spends an available circle use");
+            var medium = DieAndSpawn(Runner);
+            var corpse = Fighter;
+            corpse.RatStateVar.Value = State.Dead;
+            corpse.ControllingClientIdVar.Value = 999;
+            corpse.CharacterController.transform.position = medium.CharacterController.transform.position;
+            InputController.instance.taunt = true;
+            Tick(Time.time + .125f);
+            Require(Revived(medium) && !corpse.IsSpawned && altar.UsesLeftVar.Value == 2,
+                "a dead Medium returning through a teammate's corpse preserves both circle uses");
+            EnterLobby(Time.time + 1);
+            altar.MarkAsUsedServerRpc();
+            Require(altar.UsesLeftVar.Value == 1, "leaving the round restores the native decrement on the old circle");
+            scale.Value = false;
+            Require(Start(4).UsesLeftVar.Value == 3, "a new unscaled room starts with the original three uses");
+        }
+        finally
+        {
+            Game.ReviveDelivery = null;
+            UnityEngine.Random.Pick = null;
+            (scale.Value, roles.Value, tasks.Value, TaskScene.Ritual, UiProbe.AllowSceneEffect) = saved;
+        }
+    }
+
     private static void CheckSpiritVessels()
     {
         // The Advanced assembly owns the action and the target rules. Only the native body prefabs are simulated.
@@ -195,16 +325,22 @@ internal static partial class Scenarios
                 InputController.instance.taunt = true;
                 Tick(Time.time + .125f);
             }
-            ghost.CurrentInteractable = new Pentagram();
+            var altar = new Pentagram();
+            ghost.PossibleInteractables.Add(altar);
             InputController.instance.use = true;
             Press();
-            InputController.instance.use = false;
-            ghost.CurrentInteractable = null;
             Physics.Wall = true;
             Press();
             Physics.Wall = false;
-            Require(messages.Sent.Count == 0, "the guest skips F during altar use or when the vessel is behind a wall");
+            Require(messages.Sent.Count == 0, "an eligible instant altar takes priority over the guest's simultaneous F press");
+            altar.Lights[0].IsOnVar.Value = false;
+            Physics.Wall = true;
             Press();
+            Physics.Wall = false;
+            Require(messages.Sent.Count == 0, "a wall still blocks the corpse when the unlit altar no longer has priority");
+            Press();
+            InputController.instance.use = false;
+            ghost.PossibleInteractables.Clear();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(
                 System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 5 })),

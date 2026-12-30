@@ -6,6 +6,7 @@ using HarmonyLib;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -15,16 +16,19 @@ public sealed partial class TrioProbe
 {
     private static string Scenario => "Angel";
     private const string Tag = "angel", PilotJob = "Tarot", ChefJob = "Listen";
-    private const byte AngelCard = 15, FoolCard = 7;
+    private const byte AngelCard = 15, SunCard = 1;
+    private const int RedrawMask = (1 << AngelCard) | (1 << 7); // Angel failed, Fool only belongs to the first draw.
     private static bool Second => _seatRound == 2;
-    private static byte ExpectedCard => Second ? AngelCard : FoolCard;
+    private static byte ExpectedCard => Second ? AngelCard : SunCard;
     internal static Vector2 Move { get; private set; }
     private static Type _hud;
     private static object _blank, _sent, _received;
     private static Random.State? _savedRandom;
-    private static ulong _partnerOwner, _oldId, _ghostId;
+    private static ulong _partnerOwner, _oldId, _ghostId, _wirePartner;
     private static int _draws, _ticket, _sentMask, _seen, _wire, _revives, _rpcDepth;
     private static bool _watch, _drawing, _flashed;
+    private static int _picks, _retryTicket, _excluded;
+    private static float _before, _mateBefore;
     private static byte _face;
     private static string _view;
     private static double _until;
@@ -40,6 +44,7 @@ public sealed partial class TrioProbe
         HarmonyMethod Observe(string name) => new(typeof(TrioProbe), name);
         harmony.Patch(AccessTools.Method(tarot, "Draw"), prefix: Observe(nameof(BeforeDraw)),
             postfix: Observe(nameof(AfterDraw)), finalizer: Observe(nameof(RestoreRandom)));
+        harmony.Patch(AccessTools.Method(Advanced("TarotOdds"), "Select"), prefix: Observe(nameof(Selection)));
         harmony.Patch(AccessTools.Method(typeof(GameManager), nameof(GameManager.ReviveGhostRatServerRpc)),
             prefix: Observe(nameof(BeforeRevive)), postfix: Observe(nameof(AfterRevive)));
         harmony.Patch(AccessTools.Method(_session, "SendTarot"), prefix: Observe(nameof(OnSend)));
@@ -48,9 +53,10 @@ public sealed partial class TrioProbe
 
     private static void ResetMeasurements()
     {
-        _partnerOwner = _oldId = _ghostId = 0;
+        _partnerOwner = _oldId = _ghostId = _wirePartner = 0;
         _draws = _sentMask = _seen = _wire = _revives = _rpcDepth = 0;
-        _ticket = -1;
+        _picks = _excluded = 0;
+        _ticket = _retryTicket = -1;
         _watch = _drawing = _flashed = false;
         _view = "none";
         _face = 0;
@@ -60,8 +66,23 @@ public sealed partial class TrioProbe
         Move = Vector2.zero;
     }
 
-    // Select only the RNG input. A natural Fool can borrow the same Angel face, so the
-    // independently observed ticket is as important as the final 7/15 or 15/15 result.
+    // Observe the actual weighted selection. A direct Sun must not count as a redraw.
+    private static void Selection(int ticket, int excluded)
+    {
+        if (!_drawing || !Host)
+            return;
+        _picks++;
+        if (_picks == 1)
+        {
+            _badPacket |= ticket != _ticket || excluded != 0;
+            return;
+        }
+        _excluded = excluded;
+        _badPacket |= Second || _picks != 2 || ticket != _retryTicket || excluded != RedrawMask;
+    }
+
+    // Only choose the RNG state. Removing Angel (2 tickets) and Fool (4) leaves 94;
+    // Hierophant, Death and World precede the eight Sun tickets in that reduced pool.
     private static void BeforeDraw(RatController rat, ulong target)
     {
         _badPacket |= !Host || !_watch || ++_draws != 1 || rat != _actor || target != _actor.NetworkObjectId;
@@ -69,17 +90,24 @@ public sealed partial class TrioProbe
             return;
         _drawing = true;
         _savedRandom = Random.state;
-        for (int i = 0; i < 4096; i++)
+        _before = rat.HungerAmountVar.Value;
+        if (!Second)
+            _mateBefore = _shell.HungerAmountVar.Value;
+        for (int i = 0; i < 32768; i++)
         {
             var state = Random.state;
             int ticket = Random.Range(0, 100);
             if (ticket is not (8 or 9))
                 continue;
+            int next = Second ? -1 : Random.Range(0, 94);
+            if (!Second && next is < 6 or > 13)
+                continue;
+            _retryTicket = next;
             _ticket = ticket;
             Random.state = state;
             return;
         }
-        throw new InvalidOperationException("No Angel ticket in 4096 attempts.");
+        throw new InvalidOperationException("No matching Angel draw in 32768 attempts.");
     }
 
     private static void RestoreRandom()
@@ -110,8 +138,10 @@ public sealed partial class TrioProbe
 
     private static bool ExpectedResult(object result) => (ulong)Read(result, "Caster") == _actor.NetworkObjectId &&
         (ulong)Read(result, "Target") == _actor.NetworkObjectId &&
-        Convert.ToByte(Read(result, "Card")) == ExpectedCard && Convert.ToByte(Read(result, "Reveal")) == AngelCard &&
-        (ulong)Read(result, "Partner") == 0 && (sbyte)Read(result, "ShareDelta") == 0;
+        Convert.ToByte(Read(result, "Card")) == ExpectedCard && Convert.ToByte(Read(result, "Reveal")) == ExpectedCard &&
+        (sbyte)Read(result, "ShareDelta") == 0 && (Second ?
+            (ulong)Read(result, "Partner") != _actor.NetworkObjectId :
+            (ulong)Read(result, "Partner") == 0);
 
     private static void OnSend(object[] __args)
     {
@@ -132,8 +162,17 @@ public sealed partial class TrioProbe
         int sent = (_sentMask & 1) + ((_sentMask >> 1) & 1);
         int card = _sent == null ? 0 : Convert.ToByte(Read(_sent, "Card"));
         int reveal = _sent == null ? 0 : Convert.ToByte(Read(_sent, "Reveal"));
+        ulong partner = _sent == null ? 0 : (ulong)Read(_sent, "Partner");
+        if (!Second)
+        {
+            float after = _actor.HungerAmountVar.Value, mateAfter = _shell.HungerAmountVar.Value;
+            string F(float n) => n.ToString("F6", CultureInfo.InvariantCulture);
+            Log($"angelRedraw r=1 ticket={_retryTicket} excluded={_excluded} before={F(_before)} after={F(after)} " +
+                $"mateBefore={F(_mateBefore)} mateAfter={F(mateAfter)}");
+            _badPacket |= !(_before is > 0 and < .99f) || after != 1f || mateAfter != _mateBefore;
+        }
         Log($"angelDraw r={_seatRound} ticket={_ticket} caster={_actor.NetworkObjectId} target={_actor.NetworkObjectId} " +
-            $"card={card} reveal={reveal} sent={sent} revived={_revives}");
+            $"card={card} reveal={reveal} sent={sent} revived={_revives} partner={partner} picks={_picks}");
         if (Second)
         {
             var current = Game.GetControlledPlayerControllerForClient(_partnerOwner);
@@ -143,6 +182,7 @@ public sealed partial class TrioProbe
                     $"control={player.ControllingClientIdVar.Value} spawned={player.IsSpawned} current={player == current}");
         }
         _badPacket |= !__result || !_drawing || _ticket is not (8 or 9) || _sentMask != 3 ||
+            _picks != (Second ? 1 : 2) || _excluded != (Second ? 0 : RedrawMask) ||
             _revives != (Second ? 1 : 0) || _rpcDepth != 0;
     }
 
@@ -158,7 +198,8 @@ public sealed partial class TrioProbe
         _received = result;
         double until = (double)Read(result, "Until");
         _badPacket |= !ExpectedResult(result) || !(until > ServerNow && until <= ServerNow + 4.1) ||
-            (Host ? !_received.Equals(_sent) : _wire != 1 || until != _until);
+            (Host ? !_received.Equals(_sent) : _wire != 1 || until != _until ||
+                (ulong)Read(result, "Partner") != _wirePartner);
         _until = until;
         var local = Game.GetControlledPlayerController();
         Log($"drawDelivery actor={(local ? local.NetworkObjectId.ToString() : "-")} frame={Id("Actor")} job={Job}");
@@ -200,9 +241,10 @@ public sealed partial class TrioProbe
             case 39:
                 _wire++;
                 _until = D(20);
+                _wirePartner = U(30);
                 _badPacket |= Host || Cook || !_watch || _wire != 1 || sender != NetworkManager.ServerClientId ||
                     U(4) != _actor.NetworkObjectId || U(12) != U(4) || data[p + 28] != ExpectedCard ||
-                    data[p + 29] != AngelCard || U(30) != 0 || data[p + 38] != 0;
+                    data[p + 29] != ExpectedCard || data[p + 38] != 0 || (!Second && _wirePartner != 0);
                 break;
             case 5:
                 _badPacket |= !Host || !Second || sender != Game.ChefClientIdVar.Value || data[p + 4] != 4;
@@ -235,44 +277,50 @@ public sealed partial class TrioProbe
             _badPacket |= !NoCard();
             return;
         }
-        // Delivery, the personal frame and the first visible face can fall in different updates.
-        // Never infer a visible card just from a received packet.
+        // Neither result should reveal a discarded card, even for a single visible update.
         var panel = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Tarot");
-        if (!panel || !panel.gameObject.activeInHierarchy || !panel.TryGetComponent<CanvasGroup>(out var group) ||
-            group.alpha < .9f || Read(_hud, "_face") is not Component face || !face)
-            return;
-        byte card = Convert.ToByte(Read(face, "Card"));
-        if (card == 0)
-            return;
-        var title = panel.Find("Reading/Name")?.GetComponent<TextMeshProUGUI>();
-        var effect = panel.Find("Reading/Effect")?.GetComponent<TextMeshProUGUI>();
-        var target = panel.Find("Reading/Target")?.GetComponent<TextMeshProUGUI>();
-        if (!Visible(title) || !Visible(target) || !effect)
-            return;
-        ulong viewer = (ulong)Read(_hud, "_viewer");
-        _badPacket |= _received == null || !_received.Equals(Read(_hud, "_result")) || _seen != 1 ||
-            target.text != (Pilot ? "你为自己抽的牌" : "塔罗师翻牌") ||
-            title.isTextTruncated || target.isTextTruncated;
-        if (!Second && card == AngelCard)
+        if (panel && panel.gameObject.activeInHierarchy && panel.TryGetComponent<CanvasGroup>(out var group) &&
+            group.alpha > 0 && Read(_hud, "_face") is Component face && face)
         {
-            _flashed |= title.text == "天使" && string.IsNullOrEmpty(effect.text);
-            return;
+            byte card = Convert.ToByte(Read(face, "Card"));
+            _flashed |= card != 0 && card != ExpectedCard;
+            _badPacket |= _flashed;
         }
-        if (card != ExpectedCard || !Visible(effect) || effect.isTextTruncated ||
-            title.text != (Second ? "天使" : "愚者") ||
-            effect.text != (Second ? "随机复活一名已死队友" : "空牌，没有效果"))
-        {
-            _badPacket = true;
-            return;
-        }
-        if (Second && !Pilot && viewer == _ghostId)
-            _view = "ghost";
-        else if (Game.GetControlledPlayerController() is RatController rat && rat && rat.NetworkObjectId == viewer &&
-            rat.OwnerClientId == Net.LocalClientId && (!Second || Pilot || viewer != _oldId))
-            _view = "rat";
-        else
-            _badPacket = true;
-        _face = card;
+    }
+
+    // A spawn, a private packet and the new personal frame can arrive in different updates.
+    // Wait for the final canvas on the controlled rat, never accept just the retired ghost's view.
+    private static bool NamedCard(ulong partner)
+    {
+        if (_received == null || _seen != 1 || ServerNow >= _until || !_received.Equals(Read(_hud, "_result")) ||
+            (ulong)Read(_received, "Partner") != partner)
+            return false;
+        var viewer = Game.GetControlledPlayerController() as RatController;
+        var panel = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Tarot");
+        if (!viewer || !Controlled(viewer) || !viewer.IsOwner || viewer != (Pilot ? _actor : _shell) ||
+            (ulong)Read(_hud, "_viewer") != viewer.NetworkObjectId || !panel || !panel.gameObject.activeInHierarchy ||
+            !panel.TryGetComponent<CanvasGroup>(out var group) || group.alpha < .9f || group.blocksRaycasts)
+            return false;
+        UnityEngine.Canvas.ForceUpdateCanvases();
+        var seal = panel.Find("Card/Seal")?.GetComponent<Graphic>();
+        var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
+        if (!seal || !seal.isActiveAndEnabled || seal.canvasRenderer.cull || !mesh || mesh.vertexCount < 4 ||
+            Convert.ToByte(Read(seal, "Card")) != ExpectedCard)
+            return false;
+        TextMeshProUGUI Line(string key) => panel.Find("Reading/" + key)?.GetComponent<TextMeshProUGUI>();
+        var heading = Line("Target");
+        var title = Line("Name");
+        var effect = Line("Effect");
+        if (!new[] { heading, title, effect }.All(t => Visible(t) && !t.isTextTruncated && !t.isTextOverflowing) ||
+            heading.text != $"{_actor.UserNameVar.Value}给自己抽牌" || title.text != (Second ? "天使" : "太阳") ||
+            effect.text != (Second ? $"{_shell.UserNameVar.Value}复活了" : $"{_actor.UserNameVar.Value}的饱食度回满了"))
+            return false;
+        _face = Convert.ToByte(Read(seal, "Card"));
+        _view = "rat";
+        Log($"angelCanvas r={_seatRound} viewer={viewer.NetworkObjectId} caster={Read(_received, "Caster")} " +
+            $"target={Read(_received, "Target")} revived={partner} heading={heading.text} title={title.text} " +
+            $"effect={effect.text} vertices={mesh.vertexCount}");
+        return true;
     }
 
     private static bool Controlled(PlayerController player) => player && player.IsSpawned &&
@@ -398,6 +446,9 @@ public sealed partial class TrioProbe
                 $"splitMm={split} altarMm={gap} movedMm={moved} control=True");
         }
 
+        if (!Second)
+            yield return Until("room to measure the real Sun effect", () => _actor.HungerAmountVar.Value < .985f, 15);
+
         // The death, if any, is already scored. Compare across the real draw, not across the death.
         yield return Until("three original score rows", () => Game.ScoreDatas.Count == 3, 4);
         string scores = Scores();
@@ -432,20 +483,23 @@ public sealed partial class TrioProbe
         Log($"angelLife r={_seatRound} owner={_partnerOwner} old={_oldId} ghost={ghostId} body={_shell.NetworkObjectId} " +
             $"actor={_shell.ControllingClientIdVar.Value} live={live} corpse={Parked(original)} gone={gone} errorMm={error}");
 
-        // A personal frame can race the revived client's card. Keep missing HUD evidence visible
-        // to the checker, independently of the required raw receipt and successful resurrection.
-        bool replacedViewer = Second && owner;
-        yield return Until("readable card or retired viewer", () => Cook || _face == ExpectedCard ||
-            (replacedViewer && _seen == 1 && ServerNow >= _until), 6);
+        // NGO object ID zero is legal. Only the outcome defines whether Partner names a revived rat.
+        ulong partner = Second ? _shell.NetworkObjectId : 0;
+        Require("the sent and received Angel partner matches the living body",
+            (!Host || _sent != null && (ulong)Read(_sent, "Partner") == partner) &&
+            (Cook || _received != null && (ulong)Read(_received, "Partner") == partner));
+        if (!Cook)
+            yield return Until("named Angel card on current rat", () => NamedCard(partner), 5);
         int seen = Cook ? 0 : 1;
         Require("one private delivery per mouse and no chef view", SameTeam() && _seen == seen &&
-            _wire == (Host ? 0 : seen) && _flashed == (!Cook && !Second) &&
+            _wire == (Host ? 0 : seen) && !_flashed &&
             (Cook ? NoCard() && _face == 0 && _received == null && _until == 0 :
-                _received != null && (replacedViewer || _view == "rat" && _face == ExpectedCard)));
+                _received != null && _view == "rat" && _face == ExpectedCard));
         int card = _received == null ? 0 : Convert.ToByte(Read(_received, "Card"));
         int reveal = _received == null ? 0 : Convert.ToByte(Read(_received, "Reveal"));
         Log($"angelCard r={_seatRound} actor={Game.GetControlledPlayerController().NetworkObjectId} seen={_seen} wire={_wire} " +
-            $"card={card} reveal={reveal} until={_until.ToString("R", CultureInfo.InvariantCulture)} face={_face} flashed={_flashed} view={_view}");
+            $"card={card} reveal={reveal} until={_until.ToString("R", CultureInfo.InvariantCulture)} face={_face} flashed={_flashed} view={_view} " +
+            $"partner={(_received == null ? 0UL : (ulong)Read(_received, "Partner"))}");
         yield return SeatGate("card");
         yield return Until("original card and names expired", () => ServerNow >= _until && NoCard(), 6);
         _watch = false;

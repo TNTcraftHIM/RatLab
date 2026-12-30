@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FMODUnity;
 using HarmonyLib;
 using TMPro;
 using Unity.Netcode;
@@ -20,6 +21,9 @@ public sealed partial class TrioProbe
     private static int _alerts, _pulses, _starts, _stops, _untrap, _treat, _cries, _squeaks;
     private static double _injury;
     private static bool _listening, _sawAlert;
+    [ThreadStatic] private static RatController _timingRat;
+    private static int _leadMs, _warnings, _warningFrame;
+    private static string _warningStage;
     private static bool Live => Fresh && Epoch == _epoch && !_badPacket && Game.CurrentGameState.Value == GameState.InGame;
     private static bool MovingOn(RatController rat) => rat.IsSpawned && !rat.IsHeldByChef && !rat.IsStunnedOrDead() &&
         !rat.IsInCage() && rat.ControllingClientIdVar.Value == rat.OwnerClientId &&
@@ -32,11 +36,46 @@ public sealed partial class TrioProbe
             prefix: new HarmonyMethod(typeof(TrioProbe), nameof(AlertAt)));
         harmony.Patch(AccessTools.Method(Advanced("TrapView"), "Cry"),
             prefix: new HarmonyMethod(typeof(TrioProbe), nameof(HearCry)));
+        // Ordinary menu hover uses the same event. Count only the native FMOD call
+        // made synchronously by the current player's timed action.
+        harmony.Patch(AccessTools.Method(typeof(RuntimeManager), nameof(RuntimeManager.PlayOneShot),
+            new[] { typeof(EventReference), typeof(Vector3) }),
+            postfix: new HarmonyMethod(typeof(TrioProbe), nameof(HearWarning)));
+        harmony.Patch(AccessTools.Method(Advanced("TimingCheck"), "Step"),
+            prefix: new HarmonyMethod(typeof(TrioProbe), nameof(BeginTiming)),
+            finalizer: new HarmonyMethod(typeof(TrioProbe), nameof(EndTiming)));
+    }
+
+    private static void BeginTiming(RatController rat, float elapsedSeconds, float durationSeconds)
+    {
+        _timingRat = rat;
+        _leadMs = Mathf.RoundToInt(durationSeconds * .4f * 1000) - Mathf.RoundToInt(elapsedSeconds * 1000);
+    }
+
+    private static void EndTiming() => _timingRat = null;
+
+    private static void HearWarning(EventReference eventReference, Vector3 position)
+    {
+        var rat = _timingRat;
+        if (!rat || !AudioManager.instance || eventReference.Guid != AudioManager.instance.ButtonHover.Guid)
+            return;
+        var action = rat.GetCurrentInteractable();
+        string stage = action is CageDoorInteractable ? "cage" : action is RatReviveInteractable && Caught ? "untrap" :
+            Bandaging && rat == _actor ? "self" : "unexpected";
+        _warnings++;
+        _warningFrame = Time.frameCount;
+        _warningStage = stage;
+        _badPacket |= !rat.IsControlled || !rat.IsOwner || position != Vector3.zero || _leadMs is <= 0 or > 350 ||
+            (stage == "self" ? !Pilot || _warnings != 1 : !Partner || rat != _shell ||
+                stage != (_warnings == 1 ? "cage" : "untrap")) || CueText("Prompt/Keycap/Key").Length != 0;
+        Log($"careTone stage={stage} actor={rat.NetworkObjectId} lead={_leadMs}");
     }
 
     private static void ResetMeasurements()
     {
         _alerts = _pulses = _starts = _stops = _untrap = _treat = _cries = _squeaks = 0;
+        _warnings = _warningFrame = 0;
+        _warningStage = null;
         _injury = -1;
         _listening = _sawAlert = false;
     }
@@ -106,12 +145,24 @@ public sealed partial class TrioProbe
                 U(12) != _actor.NetworkObjectId || D(20) != _injury || data[p + 29] != 0;
             switch (action)
             {
-                case 1: _starts++; break;
-                case 2: _pulses++; break;
-                case 3: _stops++; break;
-                case 4: _treat++; break;
-                case 5: _untrap++; break;
-                default: _badPacket = true; break;
+                case 1:
+                    _starts++;
+                    break;
+                case 2:
+                    _pulses++;
+                    break;
+                case 3:
+                    _stops++;
+                    break;
+                case 4:
+                    _treat++;
+                    break;
+                case 5:
+                    _untrap++;
+                    break;
+                default:
+                    _badPacket = true;
+                    break;
             }
             return;
         }
@@ -148,6 +199,7 @@ public sealed partial class TrioProbe
         int elapsed = (int)Read(check, "Elapsed");
         Require("a real early prompt with E held " + stage, elapsed >= 0 && elapsed < 750 &&
             Keyboard.current.eKey.isPressed && key is not (Key.E or Key.Q) &&
+            _warningFrame < Time.frameCount && _warningStage == (stage == "cage" ? "cage" : "untrap") &&
             InputController.instance.PlayerInput.actions["Interact_Use"].IsPressed());
         Keys(Key.E, key);
         yield return Until("tap " + stage, () => Keyboard.current[key].wasPressedThisFrame && Keyboard.current.eKey.isPressed, 1);

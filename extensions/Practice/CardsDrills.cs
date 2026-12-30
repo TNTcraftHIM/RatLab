@@ -137,7 +137,7 @@ internal static partial class Exercises
         PrepareTarotGoals();
         var side = Vector3.Cross(Vector3.up, _forward);
         for (int i = 2; i < Mice.Length; i++)
-            FaceRat(Mice[i], Floor(_center - _forward * 1.35f + side * (i == 2 ? -.65f : .65f)), _center);
+            ParkTarotAlly(i);
         FaceChef(Floor(_center + side * 1.65f), _center);
         PlaceTarotPartner(true);
         if (SelectedTarot == TarotCard.Hierophant)
@@ -147,6 +147,12 @@ internal static partial class Exercises
             Rat.HungerAmountVar.Value = .4f;
             Mice[1].HungerAmountVar.Value = .65f;
         }
+    }
+
+    private static void ParkTarotAlly(int index)
+    {
+        var side = Vector3.Cross(Vector3.up, _forward);
+        FaceRat(Mice[index], Floor(_center - _forward * 1.35f + side * (index == 2 ? -.65f : .65f)), _center);
     }
 
     internal static bool TarotCaged => Rat.IsInCage() || Mice[1].IsInCage();
@@ -159,13 +165,18 @@ internal static partial class Exercises
     {
         if (!CanStageTarotCage)
             return;
+        var center = Cage.RatTargetTransform.position;
         if (TarotCaged)
         {
+            // 教皇在笼外也能开门。把第三只鼠留在真笼中，不借用厨师送笼或记分。
+            if (SelectedTarot == TarotCard.Hierophant)
+                FaceRat(Mice[2], center, DoorPoint());
             PlaceTarotPartner(true);
             Room.Refresh();
             return;
         }
-        var center = Cage.RatTargetTransform.position;
+        if (SelectedTarot == TarotCard.Hierophant && Mice[2].IsInCage())
+            ParkTarotAlly(2);
         var side = Cage.transform.forward * .2f;
         FaceRat(Rat, center - side, center + side + Vector3.up * .085f);
         FaceRat(Mice[1], center + side, center - side + Vector3.up * .085f);
@@ -178,11 +189,13 @@ internal static partial class Exercises
     private static void PlaceTarotPartner(bool near)
     {
         TarotPartnerNear = near;
-        var start = Floor(_center + _forward);
+        bool rescue = SelectedTarot == TarotCard.Hierophant && Mice[2].IsInCage();
+        var start = rescue ? Outside(1.25f) : Floor(_center + _forward);
         var side = Vector3.Cross(Vector3.up, _forward);
-        var spot = Floor(near ? start - _forward * .5f : start - _forward * 1.55f + side * .85f);
+        var spot = rescue && near ? Outside(.75f) :
+            Floor(near ? start - _forward * .5f : start - _forward * 1.55f + side * .85f);
         FaceRat(Mice[1], spot, start + Vector3.up * .1f);
-        FaceRat(Rat, start, start - _forward + Vector3.up * .085f);
+        FaceRat(Rat, start, rescue ? DoorPoint() : start - _forward + Vector3.up * .085f);
         Physics.SyncTransforms();
         // 只摆准星。F 仍由原版输入和正式的选人射线决定给谁抽牌。
         if (near)

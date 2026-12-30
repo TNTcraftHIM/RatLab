@@ -280,10 +280,11 @@ internal static class LocalView
                 return false;
             if (!Afterlife)
                 return true;
-            // 正在点原生法阵时不再提交另一份复活请求。
-            if (InputController.instance.GetInteractionStartTriggered(InteractionKey.Use) &&
-                ghost.GetCurrentInteractable() is Pentagram)
-                return false;
+            // 法阵是即时交互，GetCurrentInteractable 只返回读条中的对象。
+            if (InputController.instance.GetInteractionStartTriggered(InteractionKey.Use))
+                foreach (var action in ghost.PossibleInteractables)
+                    if (action is Pentagram altar && altar && altar.CanBeInteractedBy(ghost))
+                        return false;
             return Projection.VesselFor(ghost);
         }
 
@@ -364,7 +365,7 @@ internal static class LocalView
         if (_state.Phase == Phase.Match)
         {
             Puppet.Follow();
-            if (HuntRules.Silent(_state.HuntTier) || HuntSound.Playing)
+            if ((_state.HuntUntil > 0 && HuntRules.Silent(_state.HuntTier)) || HuntSound.Playing)
                 HuntSound.Tick(game);
             // 离体和复活时，控制权与个人帧可能先后抵达。隐身和提示铃只随厨师变化。
             if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))

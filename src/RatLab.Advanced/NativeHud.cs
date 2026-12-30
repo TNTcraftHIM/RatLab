@@ -18,6 +18,8 @@ internal static class HudArt
     public static readonly Vector2 Top = new(.5f, 1f);
     public static readonly Vector2 Left = new(0f, 1f);
     public static readonly Vector2 Mid = new(.5f, .5f);
+    // 判定提示共用准星上方的位置，避开左上任务清单和下方救援条。
+    public static readonly Vector2 CheckPrompt = new(.5f, .7f);
 
     internal static GameMessageElement Notice(GameScreen screen, string text, float duration)
     {
@@ -236,6 +238,8 @@ internal static partial class NativeHud
     private static bool _heldSwap;
     private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
+    private static (string Language, string Path, string Binding, string Text) _takeHint, _recallHint;
+    private static (string Language, string Key, int Tenths, string Text) _wardenTime;
     private static int _wispPercent;
     private static string _wispLabel, _watchingHint;
     private static GameScreen _screen;
@@ -403,6 +407,8 @@ internal static partial class NativeHud
     private static void HideSkills()
     {
         _heldHint = default;
+        _takeHint = _recallHint = default;
+        _wardenTime = default;
         HideStruggleBar();
         ChallengeRing.Hide();
         ChefChoiceHud.Hide();
@@ -510,6 +516,27 @@ internal static partial class NativeHud
         ShortNotice(ref _lockNotice, Text.Format("goals.paused", left), 2f);
     }
 
+    // 原生交互行可能同时显示两套设备。这里按当前设备的有效路径更新单键提示。
+    private static string WardenHint(string control, string key,
+        ref (string Language, string Path, string Binding, string Text) cached)
+    {
+        string path = HudArt.Binding(control, pathOnly: true);
+        if (cached.Language != _language || cached.Path != path)
+        {
+            string binding = HudArt.Binding(control);
+            cached = (_language, path, binding, binding == Unbound ? MissingBinding : Text.Format(key, binding));
+        }
+        return cached.Text;
+    }
+
+    private static string WardenTime(string key, float left)
+    {
+        int tenths = Mathf.CeilToInt(left * 10f);
+        if (_wardenTime.Language != _language || _wardenTime.Key != key || _wardenTime.Tenths != tenths)
+            _wardenTime = (_language, key, tenths, Text.Format(key, tenths / 10f));
+        return _wardenTime.Text;
+    }
+
     private static void DrawEffects(ref float bottom, in Frame state, RatController rat, ChefController chef,
         float hunt, bool boosted, double server, bool inCage)
     {
@@ -548,15 +575,13 @@ internal static partial class NativeHud
         _injury.ShowText(ref bottom, rat && state.TrapMeters > 0 ? CareHint.Injury : null);
         bool waiting = chef && state.Style == ChefStyle.Scarecrow && RatLab.Advanced.Sentry.Holding &&
             !Recall.Pending(state.Actor);
-        _warden.ShowText(ref bottom, waiting ? Text.Format("sentry.take", HudArt.Binding(UseControl)) :
+        _warden.ShowText(ref bottom, waiting ? WardenHint(UseControl, "sentry.take", ref _takeHint) :
             rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
 
-        // 平时 HuntTier 为零，原版也只在看见笼子时刷新面板。预览取当前笼数，追猎中只用房主档位。
-        int caged = 0;
-        if (chef && state.Style == ChefStyle.Hunter && !hunting && GameManager.instance.RatCage is { } cage && cage)
-            caged = cage.IsVisible ? _screen.LatestRatReport.CaughtCount : cage.GetRatReport().CaughtCount;
-        if (caged > 0)
+        // 预览只读追猎者本人的房主帧。等待结束帧时不沿用上次追猎的档位。
+        if (chef && state.Style == ChefStyle.Hunter && state.HuntUntil == 0 && state.HuntTier > 0)
         {
+            int caged = state.HuntTier;
             int costBonus = HuntRules.Pressure(caged);
             float reduction = HuntRules.CooldownReduction(state.Cooldown, caged);
             bool silent = HuntRules.Silent(caged);
@@ -1015,6 +1040,16 @@ internal static partial class NativeHud
             _primary.Key(ActionPrompt(control, _promptAction));
         if (refresh)
         {
+            if (chef && state.Style == ChefStyle.Scarecrow && (decoy > 0 || recall > 0))
+            {
+                // 折返时机器仍在场，只格式化最终显示的那一个倒计时。
+                string timer = recall > 0 ? WardenTime("meter.recall", recall) :
+                    grip > 0 ? WardenTime("meter.no-grab", grip) : WardenTime("meter.decoy", decoy);
+                WardenHint("Sprint", "chef.recall-held", ref _recallHint);
+                _primary.Label(StyleName(state.Style), timer, _recallHint.Binding);
+                HudArt.Set(_hint, Hint(actor, state, active, wait, grip));
+                return;
+            }
             string value = cooling ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) : Text["meter.ready"];
             if (puppet)
             {
@@ -1063,12 +1098,8 @@ internal static partial class NativeHud
                 value = Text.Format(stage, Mathf.CeilToInt(signal * 10) / 10f);
                 key = null;
             }
-            if (decoy > 0)
-                value = Text.Format("meter.decoy", decoy);
             if (grip > 0)
                 value = Text.Format("meter.no-grab", grip);
-            if (recall > 0f)
-                value = Text.Format("meter.recall", recall);
             string label = ghost ? Text["meter.spirit"] : chef ? StyleName(state.Style) : Words.JobName(state.Job);
             string hint = Hint(actor, state, active, wait, grip);
             bool ready = !cooling && !(state.Job == Job.Fighter && state.EscapeLock > 0) &&
@@ -1902,8 +1933,7 @@ internal static partial class NativeHud
             {
                 if (!RatLab.Advanced.Sentry.Holding)
                     return Text["chef.recall"];
-                string sprint = HudArt.Binding("Sprint");
-                return sprint == Unbound ? MissingBinding : Text.Format("chef.recall-held", sprint);
+                return _recallHint.Text;
             }
 
             if (!primary || wait > 0)

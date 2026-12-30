@@ -224,24 +224,36 @@ def render_roles(card, inputs, roster):
 
         note = f'<p class="tip">{tip}</p>' if tip else ""
         if role == "job.medium":
-            afterlife = text(("首次死亡后，靠近另一只鼠的尸体，按 {0} 还魂。不能借自己的尸体。先用法阵复活就失去这次机会。第二次死亡不能还魂。",
+            afterlife = text(("首次死亡后，靠近另一只鼠的尸体，按 {0} 还魂。不能借自己的尸体。先用法阵复活就失去这次机会，被天使救回也一样。第二次死亡不能还魂。",
                               "After your first death, press {0} near another rat’s corpse to revive. You can’t use your own. "
-                              "A circle revival spends this chance. You can’t do this after a second death."), taunt)
+                              "A circle revival or a revival by The Angel spends this chance. You can’t do this after a second death."), taunt)
             count = text(("死后复活，送笼次数清零。归位或生前借尸不清零。",
                           "Reviving after death resets your cage count. Returning or possessing while alive keeps it."))
             note += f'<p class="tip"><strong>{text(hud["meter.afterlife"])}</strong> {afterlife} {count}</p>'
         if role == "job.tarot":
             deck = translations("tarot.tsv")
-            cards = "".join(f"<li><strong>{text(title)}</strong> · {text(deck[key.removesuffix('.name') + '.effect'])}</li>"
-                            for key, title in deck.items() if key.endswith(".name"))
-            odds = text(("教皇和世界各 1%，死神和天使各 2%，愚者 4%，其余 10 张各 9%。教皇仅在受牌鼠位于笼内且门关着时开门。",
-                         "The Hierophant and The World have 1% each, Death and Angel 2% each, The Fool 4% and each other card 9%. "
-                         "The Hierophant only opens a closed cage if the recipient is inside."))
-            fallback = text(("八张新增牌无法生效时翻成愚者，不重抽。天使无人可救时也一样。直接抽到愚者时，从其余 14 张中等概率借一张假面。恋人无搭档时仍是恋人，饱食度不变。",
-                             "Any of the eight new cards can turn into The Fool if it cannot resolve. Angel does so if no teammate can be revived. The Fool borrows one of the other 14 faces with equal odds. "
-                             "Unpaired Lovers stays The Lovers and leaves Fullness unchanged."))
-            note += f'<details><summary>{text(("15 张牌和初抽概率", "15 cards and draw odds"))}</summary>'
-            note += f'<p>{odds}</p><p>{fallback}</p><ul>{cards}</ul></details>'
+            def face(key, title):
+                # In-game effects take player names. Use role descriptions in the static examples.
+                target = ("被复活的队友", "The teammate") if key == "angel.name" else ("受牌鼠", "The recipient")
+                partner = ("另一只鼠", "another rat")
+                effect = text(deck[key.removesuffix(".name") + ".effect"], target, partner)
+                return f"<li><strong>{text(title)}</strong> · {effect}</li>"
+
+            cards = "".join(face(key, title) for key, title in deck.items() if key.endswith(".name"))
+            audience = text(("老鼠、内鬼和幽灵都能看到谁给谁抽牌和实际效果中的名字，厨师看不到。只有配对双方看到恋人的饱食度变化数字。",
+                             "Rats, the Mole and ghosts see who drew for whom and the names in the actual effect. "
+                             "The chef sees no card. Only the paired rats see the Fullness changes for The Lovers."))
+            odds = text(("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%。教皇在笼内外都能开门，只需笼里关着活鼠。",
+                         "By default, The World, The Hierophant, Death and The Angel each have 2%, The Fool 4%, The Sun and The Moon 8% each, and the other eight cards 9% each. "
+                         "The Hierophant opens a cage holding a live rat, even if the recipient is outside."))
+            settings = text(("以房主的「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」为准。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
+                             "The host sets draw chances in Roles & Tasks → Rat Roles → Tarot Reader → Draw chances. "
+                             "At 0% a card cannot be drawn directly. At 100% it is the only draw. If no card is valid, there is no draw or cooldown."))
+            fallback = text(("天使无人可救或恋人无搭档时补抽。按剩余牌权重补抽，排除愚者和无效牌。只有首抽的真愚者才从其余 14 张中等概率借一张假面。",
+                             "Redraw by remaining weight if a card has no valid target, including unpaired Lovers. Redraws exclude The Fool and failed cards. "
+                             "Only The Fool on the first draw borrows one of the other 14 faces with equal odds."))
+            note += f'<details><summary>{text(("15 张牌和默认初抽概率", "15 cards and default draw odds"))}</summary>'
+            note += f'<p>{audience}</p><p>{odds}</p><p>{settings}</p><p>{fallback}</p><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>
 <label for="{short}">{title}</label>

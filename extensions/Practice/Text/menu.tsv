@@ -20,22 +20,22 @@ title.tarot	塔罗师 · 选牌	Tarot · Choose a card
 hint.tarot	按 T 选牌，给自己或队友试牌	T Pick a card for yourself or an ally
 tarot.pick	选一张牌重练	Pick a card to restart
 tarot.navigation	方向键选牌    回车重练    Esc 返回	Arrows  Choose    Enter  Restart    Esc  Back
-card.none	按实战概率抽牌	Use match odds
+card.none	按默认概率抽牌	Use default odds
 card.sun	饱食度回满	Restore Fullness
 card.moon	饱食度清零	Empty Fullness
 card.wheelup	全队增加饱食度	Feed the team
 card.wheeldown	全队减少饱食度	Drain team Fullness
 card.tower	掉落物品，暴露位置	Drop item and alert chef
 card.hangedman	笼内外互换	Enter or escape the cage
-card.fool	翻出一张假牌	Reveal a false card
+card.fool	先亮假牌，再翻愚者	False face, then Fool
 card.lovers	两只鼠平分饱食度	Split Fullness
 card.death	受牌的鼠死亡	The chosen rat dies
 card.devil	传送到厨师身旁	Move to the chef
 card.world	完成一项已揭晓任务	Finish a revealed task
 card.magician	随机换位	Swap at random
 card.star	传送到队友身旁	Move next to an ally
-card.hierophant	在笼内开门救全队	Open cage from inside
-card.angel	复活一名已故队友	Revive a fallen ally
+card.hierophant	打开关着鼠的笼门	Open an occupied cage
+card.angel	需队友的死亡幽灵	Needs an ally ghost
 start	点击或按回车选课	Click or press Enter to choose
 lessons	{0} 项练习	{0} lessons
 back	返回	Back

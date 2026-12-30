@@ -8,6 +8,9 @@ internal static class Words
 {
     internal static readonly TextTable Events = new(typeof(Words), "events");
     internal static readonly TextTable Names = new(typeof(Words), "roles");
+    internal static readonly TextTable Cards = new(typeof(Words), "tarot");
+    private static readonly string[] CardNames = Array.ConvertAll(Enum.GetNames(typeof(TarotCard)),
+        name => name.ToLowerInvariant() + ".name");
     private static readonly string[] Jobs = Keys(typeof(Job), "job.");
     private static readonly string[] Styles = Keys(typeof(ChefStyle), "style.");
     private static readonly string[] ChefNotes = Keys(typeof(ChefStyle), "chef.");
@@ -15,6 +18,7 @@ internal static class Words
     private static string[] Keys(Type type, string prefix) =>
         Array.ConvertAll(Enum.GetNames(type), name => prefix + name.ToLowerInvariant());
 
+    internal static string CardKey(TarotCard card) => CardNames[(int)card];
     internal static string JobKey(Job job) => Jobs[(int)job];
     internal static string StyleKey(ChefStyle style) => Styles[(int)style];
     internal static string ChefNoteKey(ChefStyle style) => ChefNotes[(int)style];

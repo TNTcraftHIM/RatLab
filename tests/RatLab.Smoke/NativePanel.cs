@@ -21,6 +21,7 @@ internal sealed class NativePanel : RatLab.API.IPanelView
         if (_disposed)
             throw new System.ObjectDisposedException(nameof(NativePanel));
         UiProbe.Notes.Clear();
+        UiProbe.PageRows.Clear();
         UiProbe.Buttons.Clear();
         UiProbe.Navigation.Clear();
         UiProbe.Toggles.Clear();
@@ -53,16 +54,26 @@ internal sealed class NativePanel : RatLab.API.IPanelView
         UiProbe.PanelEnds++;
     }
 
-    public void Note(string text) => UiProbe.Notes.Add(text);
-    public void Title(string text) => Note(text);
+    public void Note(string text)
+    {
+        UiProbe.PageRows.Add(text);
+        UiProbe.Notes.Add(text);
+    }
+    public void Title(string text)
+    {
+        UiProbe.PageRows.Clear(); // Keep the page body separate from the back button and title.
+        UiProbe.Notes.Add(text);
+    }
     public bool Button(string caption)
     {
+        UiProbe.PageRows.Add(caption);
         UiProbe.Buttons.Add(caption);
         UiProbe.Navigation.Add(caption);
         return Pressed(caption);
     }
     public bool Toggle(string title, bool value)
     {
+        UiProbe.PageRows.Add(title);
         if (!RatLab.API.Panel.ReadOnly && Pressed(title))
             value = !value;
         UiProbe.Toggles.Add(title, value);
@@ -93,6 +104,7 @@ internal sealed class NativePanel : RatLab.API.IPanelView
 
     private int Adjust(string title, int value, int min, int max)
     {
+        UiProbe.PageRows.Add(title);
         if (!RatLab.API.Panel.ReadOnly)
         {
             if (value > min && Pressed(title + "-"))

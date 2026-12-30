@@ -190,14 +190,21 @@ internal static partial class Projection
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReviveGhostRatServerRpc))]
-    private static bool Revive(NetworkBehaviourReference reference, out (GhostController Ghost, ulong Owner, int Round) __state)
+    private static bool Revive(NetworkBehaviourReference reference,
+        out (GhostController Ghost, ulong Owner, int Round, int Uses) __state)
     {
         __state = default;
         if (!reference.TryGet(out GhostController ghost) || !ghost || !ghost.IsSpawned ||
             ghost.ControllingClientIdVar.Value == RatStatus.Parked || ghost == Spirit)
             return false;
-        if (ghost.IsServer && Plugin.Active && Round.ControlledPlayer(ghost.OwnerClientId) == ghost)
-            __state = (ghost, ghost.OwnerClientId, Round.Id);
+        if (ghost.IsServer && Plugin.Active)
+        {
+            bool current = Round.ControlledPlayer(ghost.OwnerClientId) == ghost;
+            if (!RitualUses.CanRevive(ghost, current, out int uses))
+                return false;
+            if (current)
+                __state = (ghost, ghost.OwnerClientId, Round.Id, uses);
+        }
         return true;
     }
 

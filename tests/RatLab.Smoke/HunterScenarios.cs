@@ -30,6 +30,12 @@ internal static partial class Scenarios
         foreach (var rat in rats.Take(4))
             rat.caged = true;
         var free = rats[5];
+        AudioProbe.Clear();
+        Tick(Time.time + .5f);
+        Require(Last(Chef) is { HuntUntil: 0, HuntTier: 4, Wait: 0 } &&
+            rats.All(r => Last(r).HuntTier == 0 && Last(r).HuntUntil == 0) &&
+            UiProbe.TrailSeconds == 0 && AudioProbe.Matches(false) && AudioProbe.Chimes.Count == 0,
+            "only the idle hunter sees the four-prisoner preview without tracks, silence or an alert");
         float oldDelta = Time.deltaTime;
         float oldHunger = Game.HungerTimeVar.Value;
         Time.deltaTime = .25f;
@@ -39,6 +45,7 @@ internal static partial class Scenarios
         Tick(start);
         Draw();
         var active = Snapshot(free);
+        Require(AudioProbe.Chimes.Count == 1, "entering a silent hunt after the preview still rings once");
         Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 26 && Last(Chef).HuntUntil == start + 20 && Last(Chef).HuntTier == 4 &&
             UiProbe.TrailSeconds == 8 && active[257] == 4 &&
             rats.All(rat => Last(rat).HuntTier == 4 && Last(rat).HuntUntil == start + 20),
@@ -460,6 +467,11 @@ internal static partial class Scenarios
         Skill(nameof(Tuning.HuntPressure)).Value = Tuning.Defaults.HuntPressure;
         Skill(nameof(Tuning.HuntSpeed)).Value = Tuning.Defaults.HuntSpeed;
         Fighter.caged = true;
+        Tick(Time.time + .5f);
+        var preview = Snapshot(Chef);
+        Require(Decode<Frame>(preview) is { HuntUntil: 0, HuntTier: 1, Wait: 0 } &&
+            Game.RatControllers.All(rat => Last(rat).HuntTier == 0),
+            "the host sends a private idle preview even when the hunter is remote");
         var food = Chef.HoldCheese(4202);
         int before = Bus.Sent.Count;
         Request(4, 0);
@@ -475,8 +487,12 @@ internal static partial class Scenarios
         Runner.SprintAmountVar.Value = .5f;
         Runner.PhysicsTick();
         Require(Almost(Runner.SprintAmountVar.Value, .4952f), "the host rat uses the twenty-percent opening pressure setting");
+        var active = Snapshot(Chef);
         AsGuest(Chef, messages =>
         {
+            Require(Decode<Frame>(UiProbe.LocalFrame) is { HuntUntil: 0, HuntTier: 1 } && UiProbe.TrailSeconds == 0,
+                "a guest hunter accepts a preview without starting a hunt");
+            messages.Inject(0, active);
             UiProbe.Following = true;
             Draw();
             Chef.PhysicsTick();
@@ -491,7 +507,7 @@ internal static partial class Scenarios
             Require(Chef.WalkDuringStep == 1 && !UiProbe.HuntMarker,
                 "without a closing packet the server deadline still ends guest acceleration and reporting");
             UiProbe.Following = false;
-        });
+        }, preview);
         EnterLobby(Time.time + 1);
         SeatPlayers(12, 12);
         StartRound(Time.time + 1, new Job[12], ChefStyle.Hunter);

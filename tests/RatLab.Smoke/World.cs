@@ -206,11 +206,19 @@ public partial class GameManager : Behaviour
         ghost.transform.position = spawnPos;
         ghost.NetworkObject.SpawnWithOwnership(ownerClientId, true);
     }
+    // A host's send can reenter the same patched RPC. A failed send can also leave the ghost intact.
+    public Action<NetworkBehaviourReference> ReviveDelivery;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void ReviveGhostRatServerRpc(NetworkBehaviourReference reference)
     {
         if (!IsServer || !reference.TryGet(out GhostController ghost))
             return;
+        if (ReviveDelivery is { } deliver)
+        {
+            ReviveDelivery = null;
+            deliver(reference);
+            return;
+        }
         var next = UnityEngine.Object.Instantiate(PrefabManager.instance.RatObject);
         next.transform.position = ghost.CharacterController.transform.position;
         ulong owner = ghost.ControllingClientIdVar.Value;
@@ -270,10 +278,31 @@ public class PlayerController : Behaviour
     public float TeleporterFadeProgress;
 }
 public class GhostController : PlayerController { }
+public sealed class WaxineInteractable : Interactable
+{
+    public readonly V<bool> IsOnVar = new(true);
+}
 public sealed class Pentagram : Interactable
 {
+    public readonly V<int> UsesLeftVar = new(3);
+    public readonly WaxineInteractable[] Lights = Enumerable.Range(0, 5).Select(_ => new WaxineInteractable()).ToArray();
+    private bool IsOn() => Lights.All(candle => candle.IsOnVar.Value);
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public override bool CanBeInteractedBy(PlayerController po) => po is GhostController;
+    public override bool CanBeInteractedBy(PlayerController po) => IsOn() && UsesLeftVar.Value > 0 &&
+        (po is GhostController || base.CanBeInteractedBy(po));
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void MarkAsUsedServerRpc()
+    {
+        if (IsServer)
+            UsesLeftVar.Value--;
+    }
+    // The stock interaction sends these separately, with the anonymous decrement first.
+    public override void CompleteInstantInteraction(PlayerController po)
+    {
+        MarkAsUsedServerRpc();
+        GameManager.instance.ReviveGhostRatServerRpc(new(po));
+        base.CompleteInstantInteraction(po);
+    }
 }
 public sealed class RatAnimation
 {

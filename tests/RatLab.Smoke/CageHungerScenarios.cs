@@ -86,6 +86,7 @@ internal static partial class Scenarios
             CheckCageStarvation(target.position);
             CheckMoleHunger(target.position);
             CheckNewLife(target.position);
+            CheckContinuousStay(target.position);
         }
         finally
         {
@@ -94,6 +95,105 @@ internal static partial class Scenarios
             Game.HungerTimeVar.Value = hungerTime;
             target.position = home;
         }
+    }
+
+    private static void CheckContinuousStay(Vector3 target)
+    {
+        var failures = new System.Collections.Generic.List<string>();
+        foreach (ulong cook in new ulong[] { 3, 0 })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, cook);
+            StartRound(Time.time + 1);
+            var rat = Runner;
+            var door = Game.RatCage.CageDoorInteractable;
+            door.IsOpenVar.Value = false;
+            string seat = rat.IsOwner ? "host" : "guest";
+            void Sample(int expected, string stage)
+            {
+                float before = rat.HungerAmountVar.Value;
+                rat.Update();
+                float spent = before - rat.HungerAmountVar.Value;
+                Tick(Time.time + .5f);
+                var frame = Last(rat);
+                if (frame.CageMultiplier != expected || !Almost(spent, .01f * Mathf.Max(1, expected)))
+                    failures.Add($"{seat} {stage}: expected {expected}, frame {frame.CageMultiplier}, spent {spent:F3}");
+            }
+
+            void RegrabInTransit(int tier)
+            {
+                foreach (bool delayed in new[] { false, true })
+                {
+                    // The host has accepted a repeat delivery. The owner's arrival contact is still in flight.
+                    Deliver(rat, target);
+                    rat.caged = false;
+                    if (delayed)
+                        Sample(0, "awaiting repeated delivery");
+                    rat.Grab(Chef);
+                    Require(rat.IsHeldByChef && Chef.HeldRat == rat, "a second grip interrupts the pending arrival");
+                    if (delayed)
+                    {
+                        Sample(0, "held during repeated delivery");
+                        Tick(Time.time + 2.125f);
+                    }
+                    rat.caged = true;
+                    rat.pickup.DropRatServerRpc(new(rat), new(Chef));
+                    Require(!rat.IsHeldByChef && !Chef.HeldRat && rat.IsInCage(), "ordinary release lands inside the same cage");
+                    Sample(tier, delayed ? "delayed release" : "same-frame release");
+                }
+            }
+
+            Deliver(rat, target);
+            rat.caged = true;
+            Sample(2, "first delivery");
+            // The fixture supplies cage contacts separately from the controller's movement.
+            // A living rat can move inside the closed cage without becoming a free catch.
+            var body = rat.CharacterController;
+            body.SimulateMovement = true;
+            var step = Vector3.forward * .08f;
+            if (rat.IsOwner)
+            {
+                rat.Velocity = step;
+                rat.PhysicsTick();
+            }
+            else
+                body.Move(step);
+            Require(body.transform.position == target + step && rat.IsInCage() && !door.IsOpenVar.Value,
+                "the same rat moved wholly inside the closed cage");
+            Sample(2, "movement inside");
+            Deliver(rat, target);
+            Sample(2, "immediate redelivery");
+            rat.Grab(Chef);
+            Require(rat.caged && rat.IsHeldByChef && !rat.IsInCage() && Chef.HeldRat == rat,
+                "native IsInCage hides the cage contact while held");
+            Sample(0, "held inside");
+            rat.pickup.DropRatServerRpc(new(rat), new(Chef));
+            Require(rat.IsInCage() && !Chef.HeldRat && !door.IsOpenVar.Value, "an ordinary drop remains inside");
+            Sample(2, "dropped inside");
+            Deliver(rat, target);
+            Sample(2, "third delivery without exit");
+            Require(rat.pickup.boxes == 3 && rat.Teleports == 3, "three real deliveries reached the original RPC");
+            if (!rat.IsOwner)
+                RegrabInTransit(2);
+
+            int previous = 2;
+            foreach (int tier in new[] { 4, 6, 6 })
+            {
+                door.IsOpenVar.Value = true;
+                Sample(previous, "door open but still inside");
+                body.Move(Vector3.forward * 3);
+                rat.caged = false;
+                Sample(0, "free outside");
+                door.IsOpenVar.Value = false;
+                Deliver(rat, target);
+                rat.caged = true;
+                Sample(tier, $"valid recapture x{tier}");
+                if (!rat.IsOwner && tier == 4)
+                    RegrabInTransit(tier);
+                previous = tier;
+            }
+        }
+        Require(failures.Count == 0, "continuous cage stay: " + string.Join(" | ", failures));
     }
 
     private static void CheckNewLife(Vector3 target)

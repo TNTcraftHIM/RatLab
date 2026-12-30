@@ -54,6 +54,7 @@ internal sealed class SkillOptions
         }
     }
 
+    internal readonly TarotOptions Cards;
     internal readonly Slider Watch;
     internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
     private readonly Dictionary<Job, Slider[]> _rats = new();
@@ -78,6 +79,7 @@ internal sealed class SkillOptions
             return setting;
         }
 
+        Cards = new TarotOptions(config);
         Watch = new Slider(config, nameof(Plugin.WatchTenths), "chef.watch", Sentry.DefaultWatchTenths, new SkillRange(2, 20), 10);
 
         int decoy = previous.Bind("Skills", "DecoyTenths", 22, "").Value;
@@ -263,7 +265,7 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.GambleRange), "skill.gamble-range",
                 _values.GambleRange, SkillRanges.GambleRange, n => _values.GambleRange = n),
             Bind(nameof(Tuning.GambleSeconds), "skill.gamble-time",
-                _values.GambleSeconds, SkillRanges.GambleSeconds, n => _values.GambleSeconds = n),
+                _values.GambleSeconds, SkillRanges.GambleSeconds, n => _values.GambleSeconds = n, rebalanced: true),
             Bind(nameof(Tuning.GambleCooldown), "skill.gamble-cd",
                 _values.GambleCooldown, SkillRanges.GambleCooldown, n => _values.GambleCooldown = n)
         };
@@ -295,11 +297,15 @@ internal sealed class SkillOptions
     internal void BalanceUpdate(Panel panel)
     {
         if (!_rebalanced.Exists(s => s.Changed))
+        {
+            panel.Note(Text.Label("skill.rebalance-current"));
             return;
-        panel.Note(Text.Label("skill.rebalance-scope"));
+        }
+
         if (panel.Button(Text["skill.rebalance"]))
             foreach (var setting in _rebalanced)
                 setting.Restore();
+        panel.Note(Text.Label("skill.rebalance-scope"));
     }
 
     internal void Cooldowns(Panel panel)
@@ -323,6 +329,8 @@ internal sealed class SkillOptions
         }
         else if (job == Job.Scout)
             panel.Note(Text.Label("job.scout.alert"));
+        else if (job == Job.Tarot)
+            panel.Page(Text, "page.odds", Cards.Draw);
     }
 
     internal void Chef(Panel panel, ChefStyle style)

@@ -90,9 +90,9 @@ internal static partial class Projection
 
     // 法阵先创建新鼠再销毁幽灵。同帧的原版控制名单可能仍以刚销毁的幽灵为首项。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReviveGhostRatServerRpc))]
-    private static void Revived(bool __runOriginal, (GhostController Ghost, ulong Owner, int Round) __state)
+    private static void Revived(bool __runOriginal, (GhostController Ghost, ulong Owner, int Round, int Uses) __state)
     {
-        var (ghost, owner, round) = __state;
+        var (ghost, owner, round, uses) = __state;
         if (!__runOriginal || ghost is null || (ghost && ghost.IsSpawned) || !Plugin.Active || round != Round.Id)
             return;
         foreach (var rat in GameManager.instance.RatControllers)
@@ -103,6 +103,7 @@ internal static partial class Projection
             if (_life?.Owner == owner)
                 _life = null;
             CageHunger.Revived(owner);
+            RitualUses.Spend(uses);
             return;
         }
     }

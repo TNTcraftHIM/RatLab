@@ -12,10 +12,15 @@ internal static class CareCheck
 
     internal static void Tick(bool playing)
     {
-        if (!playing || GameManager.instance.GetControlledPlayerController() is not RatController helper ||
+        if (!playing)
+        {
+            Window.Pause();
+            return;
+        }
+        if (GameManager.instance.GetControlledPlayerController() is not RatController helper ||
             !helper || !helper.IsSpawned || !helper.CanControlCharacter())
         {
-            Reset();
+            Interrupt();
             return;
         }
         var help = SelfCare.Active ? null : helper.GetCurrentInteractable() as RatReviveInteractable;
@@ -25,7 +30,7 @@ internal static class CareCheck
         if (!patient || !patient.IsSpawned || !TrapView.Attached(patient) ||
             (!untrap && (patient.IsStunnedOrDead() || TrapSnare.Caught(patient))))
         {
-            Reset();
+            Interrupt();
             return;
         }
 
@@ -56,6 +61,16 @@ internal static class CareCheck
         if (Window.Done)
             Session.RequestCare(helper.NetworkObjectId, patient.NetworkObjectId, injury,
                 untrap ? CareRequest.UntrapCue : CareRequest.Cue, hit == false ? (byte)0 : (byte)1);
+    }
+
+    // 拆夹重新按下时从零读条。治疗进度记在伤鼠身上，四成前松手或换人不重复提醒。
+    private static void Interrupt()
+    {
+        if (!_untrap && _patient && TrapView.Attached(_patient) &&
+            TrapSnare.CareProgress(_patient) < TimingWindow.Trigger)
+            Window.Pause();
+        else
+            Reset();
     }
 
     internal static void Reset()

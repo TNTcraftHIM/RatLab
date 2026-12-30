@@ -85,8 +85,8 @@ if ($synthetic) {
 $first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
 $pilot,$partner = if ($first -cmatch ' spirit r=1 .* job=Medium ') { 'one','two' } else { 'two','one' }
 Test-SeatWire
-Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v51 wire layout'
-Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v51 wire layout'
+Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v52 wire layout'
+Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v52 wire layout'
 Test-SeatRejection host ' voice stage=spirit1 mode=Disabled' ' voice stage=spirit1 mode=Open' 'silent round'
 Test-SeatRejection $pilot '( spirit r=1 .*?job=)Medium' '${1}None' 'wrong roster'
 Test-SeatRejection $partner '( spirit r=1 .*?medium=)\d+/' '${1}4999999/' 'wrong roster'

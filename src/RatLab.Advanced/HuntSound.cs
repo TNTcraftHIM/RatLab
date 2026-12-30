@@ -15,7 +15,7 @@ internal static class HuntSound
     internal static void Reset(in Frame first = default)
     {
         _source = null;
-        _sync = first.Phase != Phase.Match || HuntRules.Silent(first.HuntTier);
+        _sync = first.Phase != Phase.Match || (first.HuntUntil > 0 && HuntRules.Silent(first.HuntTier));
     }
 
     internal static void Tick(GameManager game)

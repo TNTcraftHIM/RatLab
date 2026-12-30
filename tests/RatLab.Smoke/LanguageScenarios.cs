@@ -181,6 +181,17 @@ internal static partial class Scenarios
 
     private static void CheckRoleIntros(TextTable intro, TextTable hud, bool chinese)
     {
+        var tarot = new TextTable(_advanced.GetType(), "tarot");
+        foreach (var key in new[] { "target.ally", "star.effect", "magician.effect", "lovers.effect" })
+        {
+            string line = tarot.Format(key, "Mika", "Lou");
+            Require(line.Contains("Mika") && line.Contains("Lou") && !line.Contains("%"),
+                $"{key} names both players without personal changes ({(chinese ? "Chinese" : "English")})");
+        }
+        string sharing = tarot.Format("lovers.both", "Mika", 12, "Lou", -12);
+        Require(tarot.Format("angel.effect", "Mika").Contains("Mika") && sharing.Contains("Mika") &&
+            sharing.Contains("Lou") && sharing.Contains("+12%") && sharing.Contains("−12%"),
+            "Angel names the revived rat and the paired Lovers caption carries both signed changes");
         void CheckLine(string key)
         {
             string line = intro.Format(key, "[Skill]", "[Use]", 17, 4);
@@ -354,9 +365,11 @@ internal static partial class Scenarios
             "the spirit lesson distinguishes minimum spend, restart threshold and refill delay");
         Require(settings["job.medium"].Contains(chinese ? "0 秒" : "0s delay") &&
             settings["job.scout"].Contains(chinese ? "0 秒" : "0s delay") &&
-            settings["skill.rebalance"].Contains("11") &&
-            settings["skill.rebalance-scope"].Contains(chinese ? "侦察回充等待" : "scan refill delay"),
-            "both reserve descriptions explain zero delay and the balance action includes the Scout");
+            settings["skill.rebalance"] == (chinese ? "应用本版平衡（12 项）" : "Apply balance (12 values)") &&
+            settings["skill.rebalance-current"].Contains(chinese ? "已采用本版平衡" : "up to date") &&
+            settings["skill.rebalance-scope"].Contains(chinese ? "侦察回充等待" : "scan refill delay") &&
+            settings["skill.rebalance-scope"].Contains(chinese ? "猜碗时限" : "guess time limit"),
+            "both languages distinguish the twelve-value action from its current status and include the Gambler and Scout");
         string ready = chinese ? "现在可用" : "Ready now";
         string delayed = chinese ? "6 秒后回充" : "Recharge starts in 6s";
         string refilling = chinese ? "回充中" : "Recharging";
@@ -390,6 +403,7 @@ internal static partial class Scenarios
         Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
             UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Notes.Contains(settings["map.cage-check"]) &&
+            !UiProbe.Toggles["Scale ritual uses"] && UiProbe.Notes.Contains(settings["map.ritual-uses"]) &&
             settings["map.cage-check"].Contains("0.3") &&
             UiProbe.Notes.Contains(settings["map.traps"]) && UiProbe.Notes.Contains(settings["map.heal"]) &&
             UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
@@ -397,6 +411,7 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles.ContainsKey("Cage timing check") &&
+            !UiProbe.Toggles["法阵次数随鼠数调整"] && UiProbe.Notes.Contains(settings["map.ritual-uses"]) &&
             UiProbe.Notes.Contains(settings["map.cage-check"]) && settings["map.cage-check"].Contains("0.3") &&
             !Draw("Cage timing check"),
             "the cage timing label and note switch language without changing the saved preset");

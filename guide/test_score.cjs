@@ -75,9 +75,10 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
       "任务锁定", "30 秒", "鼠夹与受伤", "67 项技能参数", "共 68 项参数", "厨师通用", "短局", "八种流派，默认全选", "十一种鼠职，默认全选",
       "塔罗师", "Tarot Reader", "空手按 F 自抽", "笼内也能抽牌", "老鼠、内鬼和幽灵都能看牌，厨师看不到", "厨师仍会收到现场警报", "0.75 米内的队友", "太阳", "月亮", "命运之轮", "高塔", "恋人", "愚者",
-      "倒吊人", "死神", "天使随机复活一名已死队友，无人可救时翻成愚者", "恶魔", "世界", "魔术师", "星星", "教皇",
-      "教皇和世界各 1%，死神和天使各 2%，愚者 4%，其余 10 张各 9%", "没有搭档仍是恋人，饱食度不变",
-      "教皇只在受牌鼠已在笼内且门关着时", "翻成愚者，不重抽",
+      "倒吊人", "死神", "天使随机复活一名已死队友，无人可救时补抽", "恶魔", "世界", "魔术师", "星星", "教皇",
+      "职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率", "默认初抽概率", "全部恢复自动",
+      "世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%", "没有搭档时补抽",
+      "教皇在笼内外都能开门", "补抽不出愚者", "没有有效牌时不出牌，不扣冷却", "未出笼就被重抓不会叠加倍率",
       "赌徒", "Gambler", "随机选一只 6 米内无遮挡的鼠", "只有你和鼠进厨房", "按 WASD 移动会带着碗动",
       "左、中、右按厨师视角标注", "6 秒内走近按 E 揭碗", "揭对后自动放下碗", "松开 E，对准鼠，2 秒内再按 E 抓鼠", "抓住才能抱回餐厅，揭错或超时各自回原处",
       "准星细圈表示近处最大选人范围", "半角 2° 内且偏离准星射线不超过 0.22 米", "不能隔墙选人", "开枪仍需精确瞄准",
@@ -90,7 +91,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "空手按左 Shift 或 RT 召回手枪", "保留枪内普通子弹", "成功后才开始独立冷却，默认 90 秒，不影响决斗冷却",
       "笼内饥饿加速", "每条命单独累计", "只有厨师真正把你送进笼子才计次",
       "第 1 次为 2 倍，第 2 次为 4 倍，第 3 次起为 6 倍", "出笼后恢复正常。死后复活，送笼次数清零。归位或生前借尸不清零",
-      "借尸还魂", "首次死亡后，靠近另一只鼠的尸体按 F 还魂", "不能借自己的尸体", "先用法阵复活就失去这次机会", "第二次死亡不能还魂",
+      "借尸还魂", "首次死亡后，靠近另一只鼠的尸体按 F 还魂", "不能借自己的尸体", "先用法阵复活就失去这次机会，被天使救回也一样", "第二次死亡不能还魂",
       "饱食度归零后仍有 30 秒宽限", "内鬼也按同一规则消耗", "离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸",
       "可以带走昏迷的队友，不会解除眩晕，也不会治伤", "空手时手里拿 1 发，另 1 发落在脚边", "两发都落在脚边",
       "带着替身钻鼠洞、躲进碗里", "在碗里按 F 会自动出碗并解除伪装",
@@ -122,6 +123,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
       "醒后最多再卡 30 秒", "依次按对 4 个方向挣脱", "4 秒拆夹", "普通眩晕 1 秒叫醒",
       "按住 E 治疗 4 秒", "按住 Q 包扎 8 秒", "换人保留进度", "失误只让伤鼠痛叫一次",
+      "法阵次数随鼠数调整」默认关，全队共享 3 次", "每满 2 只鼠给 1 次", "天使复活和通灵师还魂不扣法阵次数",
+      "谁给谁抽牌和实际生效的对象姓名", "只有配对双方能看到饱食度变化的具体数字",
+      "开笼、治疗和拆夹的读条到 40% 前约 350 毫秒", "只有当前操作者能听到提示音",
       "开笼时机判定", "长按开笼到 40%", "0.3 秒（300 毫秒）", "报出笼子的位置，开笼进度保留",
       "拆夹和治疗各判一次", "0.4 秒绿区",
       "脚印分别留 4、7、7.5、8 秒", "24、24、22 秒", "脚步和心跳静音",
@@ -133,7 +137,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "厨师和队友能看到鼠身和帽子一起变淡。自己切到第三人称也能看到", "没有合格目标时，按 F 仍是原版挑衅"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
     for (const pattern of [
-      /应用本版平衡」只重置(?:指定)? 11 项/, /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
+      /F8 → 职业与任务[\s\S]*?页顶[^。]*「应用本版平衡（12 项）」/,
+      /赌徒猜碗时限恢复到 6 秒/, /其余 55 项同步参数/, /已采用本版平衡（12 项）/,
+      /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
     ]) assert.ok(pattern.test(text), name + " missing " + pattern);
     const stale = page.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP|ROOM_[A-Z_]+)__|追逐参数|侦察与支援参数|厨师参数/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
@@ -157,10 +163,10 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     "四项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "不计入已选项数",
     "1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
-  for (const key of ["ScoutRest", "SpiritRest", "Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone", "CageCheck",
+  for (const key of ["ScoutRest", "SpiritRest", "Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone", "CageCheck", "ScaleRitualUses",
     "[Rats] Tarot", "[Chef] Gambler", "TarotCooldown", "GambleRange", "GambleSeconds", "GambleCooldown", "GunRecallCd", "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十一职共 28 项参数", "八种流派，默认全选，共 34 项参数", "19 个职业页都能调参数", "共 120 条房规", "猜碗时限默认 6 秒（2–10）", "职业与任务 → 职业对抗", "恢复本页默认",
+  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十一职共 28 项参数", "八种流派，默认全选，共 34 项参数", "19 个职业页都能调参数", "共 136 条房规", "猜碗时限默认 6 秒（2–10）", "职业与任务 → 职业对抗", "恢复本页默认",
     "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）",
     "十一职各出场一次", "三个可重复职业中有一职 3 只，另两职各 2 只，其余八职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
@@ -195,6 +201,19 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("ListenFollow"), /回声者 → 再次敲锅 → 再次敲锅时限/);
   assert.match(search("ExileMissCost"), /放逐者 → 每次失误扣饱食度/);
   assert.match(search("DuelShots"), /枪手 → 决斗弹数/);
+  assert.equal(search("抽牌概率").split("\n").length, 15);
+  assert.equal(search("[Tarot]").split("\n").length, 15);
+  for (const [group, field, title] of [
+    ["大奖、风险与愚者", "World", "世界"],
+    ["饱食变化", "WheelUp", "命运之轮 · 正位"],
+    ["换位与暴露", "Star", "星星"]
+  ]) {
+    const prefix = "房间规则 → 职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率 → " + group;
+    assert.equal(search("抽牌概率 " + group).split("\n").length, 5);
+    const path = prefix + " → " + title + "　·　[Tarot] " + field;
+    assert.equal(search("[Tarot] " + field), path);
+    assert.equal(search("抽牌概率 " + title), path);
+  }
   assert.match(search("TarotCooldown"), /老鼠职业 → 塔罗师 → 抽牌冷却（秒）/);
   assert.match(search("GambleRange"), /厨师流派 → 赌徒 → 选鼠范围（米）/);
   assert.match(search("GambleSeconds"), /厨师流派 → 赌徒 → 猜碗时限（秒）/);
@@ -215,6 +234,8 @@ test("the offline menu finder resolves role, option and key without an external 
     "12 只鼠起（秒）　·　[Skills] ChefLargeCd"
   ].map(row => "房间规则 → 职业与任务 → 职业对抗 → 厨师通用 → 基础冷却 → " + row));
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
+  for (const term of ["法阵次数随鼠数调整", "ScaleRitualUses"])
+    assert.equal(search(term), "房间规则 → 职业与任务 → 职业对抗 → 法阵次数随鼠数调整　·　[Match] ScaleRitualUses");
   for (const term of ["开笼时机判定", "CageCheck"])
     assert.equal(search(term), "房间规则 → 职业与任务 → 职业对抗 → 开笼时机判定　·　[Match] CageCheck");
   for (const term of ["随机电话号码", "RandomPhone"])
@@ -252,12 +273,12 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
   for (const key of ["任务内容", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"])
     assert.match(search(key), /没有匹配项/, key);
-  assert.equal(Object.keys(settings).length, 120);
-  assert.equal(search("职业与任务").split("\n").length, 112);
+  assert.equal(Object.keys(settings).length, 136);
+  assert.equal(search("职业与任务").split("\n").length, 128);
   assert.equal(search("地图与房间").split("\n").length, 5);
   assert.equal(search("原版任务增强").split("\n").length, 15);
-  assert.equal(search("职业对抗").split("\n").length, 16);
-  assert.equal(search("老鼠职业").split("\n").length, 39);
+  assert.equal(search("职业对抗").split("\n").length, 17);
+  assert.equal(search("老鼠职业").split("\n").length, 54);
   assert.equal(search("厨师流派").split("\n").length, 42);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
     "Practice.room", "RatLab\\Layouts\\Practice.room"]) {
@@ -277,7 +298,7 @@ test("role and task cards follow the independent switches and keep their stock r
     assert.ok(rows.some(row => row.name === card.query), card.query);
     return card;
   };
-  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 25);
+  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 26);
   const practice = ideas.map(card => card.practice).join("\n");
   for (const path of ["老鼠职业 → 萨满", "老鼠职业 → 魔术师", "抓捕与救援 → 魔术师救援",
     "抓捕与救援 → 押送与挣扎 → 被抱挣扎", "抓捕与救援 → 鼠夹与救援 → 布夹与治伤",
@@ -335,6 +356,9 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.equal(relight.query, "熄灭餐桌蜡烛");
   assert.match(relight.play, /空手吹灭.*长桌.*两支蜡烛.*叼打火机.*这两支/);
   assert.match(relight.counter, /原版吹蜡烛任务.*不会抽到/);
+  const uses = ideas.find(row => row.name === "法阵次数随鼠数调整");
+  assert.equal(classify(uses), "职业对抗");
+  assert.match(uses.counter, /1 只鼠没有法阵复活机会.*5 只鼠共 2 次.*8 只鼠共 4 次/);
   const cageCheck = ideas.find(row => row.name === "开笼时机判定");
   assert.equal(classify(cageCheck), "职业对抗");
   assert.equal(cageCheck.query, "开笼和再关笼");
@@ -473,8 +497,13 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   const nine = original.filter(r => r !== wisp);
   assert.equal(tarot.job.group, "支援");
   assert.match(tarot.play, /老鼠、内鬼和幽灵都能看牌。内鬼也会受到牌的影响。厨师看不到牌/);
+  assert.match(tarot.counter, /默认初抽概率.*愚者 4%/);
+  assert.match(tarot.practice, /职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率.*0%.*100%/);
   assert.match(tarot.counter, /高塔.*厨师仍会收到现场警报/);
-  assert.match(tarot.counter, /没有搭档仍是恋人.*仅当受牌鼠在笼里.*翻成愚者，不重抽.*14 张中等概率/);
+  assert.match(tarot.play, /谁给谁抽牌.*实际生效的对象姓名.*只有配对双方/);
+  const reveal = find("tarot.draw").atoms.find(atom => atom.op === "reveal_card");
+  assert.match(reveal.effect, /鼠队、内鬼和普通幽灵都能看牌.*厨师看不到.*谁给谁抽.*只有配对双方/);
+  assert.match(tarot.counter, /没有搭档时补抽.*教皇在笼内外都能开门.*没有有效牌时不出牌，不扣冷却.*14 张中等概率/);
   assert.match(tarot.practice, /按 T 选牌.*每次随机抽牌/);
   assert.equal(tarot.job.enabledByDefault, true);
   assert.ok(!tarot.job.repeatable);
@@ -557,6 +586,9 @@ test("zero effect is zero even if used, a paid miss is not a rejected cast", () 
   assert.deepEqual(find("mole.report").cases.slice(-2).map(c => c.used), [true, false]);
   assert.deepEqual(points("glider.glide"), [8, 6, 8, 6, 0]);
   assert.deepEqual(points("scout.scan"), [10, 8, 7, 0]);
+  const draw = find("tarot.draw");
+  assert.match(draw.trigger, /默认初抽概率.*愚者 4%/);
+  assert.match(draw.atoms.find(a => a.op === "draw_card").effect, /塔罗师 → 抽牌概率.*0% 只禁直抽.*100%.*条件不满足/);
   assert.deepEqual(points("tarot.draw"), [6, 0, 6, 0, 0, 0, 6, 0, 0]);
   assert.deepEqual(find("tarot.draw").cases.map(c => c.used), [...Array(8).fill(true), false]);
   assert.deepEqual(points("gambler.guess"), [9, 7, 4, 0, 0]);

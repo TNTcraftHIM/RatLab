@@ -7,12 +7,13 @@ $version = Get-RatLabVersion
 . "$PSScriptRoot/LobbyLabels.ps1"
 $catalog = Import-LobbyLabels
 $byTitle = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
-foreach ($key in $catalog.Keys) { $byTitle[$catalog[$key][0]] = $key }
+# Card labels carry their own tags. The Chinese job and card called 魔术师 use different English names.
+foreach ($key in $catalog.Keys) { if ($key -cnotlike 'tarot:*') { $byTitle[$catalog[$key][0]] = $key } }
 # The in-world sign uses the same display text. Menu choices must carry the layout key.
 foreach ($key in 'rooms.east-layout','rooms.open-kitchen-layout','rooms.gravity-layout') { $byTitle[(Get-LobbyLabel $key)] = $key }
 foreach ($tag in 'room.connected,2','rats.draw,1,0','map.goals,1','map.goals,2','map.goals,3','map.goals,4','chef.exile,30','chef.exile-return,20',
     'chef.cloak,8,1.5,1.5','chef.cloak-move,1,50','chef.listen,2.5','chef.listen-follow,6',
-    'chef.shepherd,3','chef.mole-food,10','chef.gambler,6,6',
+    'chef.shepherd,3','chef.mole-food,10','chef.gambler,6,6','chef.gambler,6,7',
     'pool.toilets-note,4','job.wisp,10,1.5','map.traps','skill.hunt-note,3','chef.gunslinger,10,3,3') {
     $byTitle[(Get-LobbyLabel $tag)] = $tag
 }
@@ -40,6 +41,59 @@ function Get-FixtureSliders([string]$List) {
         "N\t$(Get-LobbyLabel $key)\t$number\t$scale\t@$key"
     }
 }
+$chanceGroups = [ordered]@{
+    rare = 'hierophant world death angel fool'
+    food = 'sun moon wheelup wheeldown lovers'
+    move = 'hangedman magician star devil tower'
+}
+function Get-FixtureTickets([string]$Stage) {
+    $values = @{hierophant=1;world=1;death=2;angel=2;fool=4;free=100}
+    foreach ($card in ($chanceGroups.food + ' ' + $chanceGroups.move).Split(' ')) { $values[$card] = 9 }
+    if ($Stage -in 'odds-zero','odds-pair') { $values.death = 0; $values.sun = 10 }
+    if ($Stage -eq 'odds-zero') { $values.moon = 10 }
+    if ($Stage -in 'odds-pair','odds-release') { $values.angel = 3; $values.free = 97 }
+    if ($Stage -eq 'odds-release') { $values.star = 8 }
+    return $values
+}
+$fixtureOdds = @{}
+foreach ($sample in 'odds-zero','odds-pair','odds-release','odds-restored') {
+    $values = Get-FixtureTickets $sample
+    $path = 'ratlab.advanced/page.rats/job.tarot/page.odds'
+    $items = @("P\t$path\t$(Get-LobbyLabel 'page.odds')","D\t$(Get-LobbyLabel 'odds.help')")
+    foreach ($group in $chanceGroups.Keys) {
+        $items += "P\t$path/page.odds-$group\t$(Get-LobbyLabel "page.odds-$group")"
+        $items += "D\t$(Get-LobbyLabel "odds.free,$($values.free)")\t@odds.free,$($values.free)"
+        foreach ($card in $chanceGroups[$group].Split(' ')) {
+            $items += "N\t$(Get-LobbyLabel "tarot:$card.name")\t$($values[$card])\t1\t@tarot:$card.name"
+        }
+        $items += 'E'
+    }
+    $fixtureOdds[$sample] = ($items + 'E') -join '\n'
+}
+function Get-FixtureChances([string]$Name, [string]$Group, [bool]$En = $english, [string]$Sample = $Name) {
+    $back = if ($role -eq 'host' -or $Name -eq 'odds-move-zh') { '返回' } else { 'Back to ' }
+    if (!$Group) {
+        $items = @("Button=$back$(Get-LobbyLabel 'roles:job.tarot' $En)","Title=$(Get-LobbyLabel 'page.odds' $En)")
+        if ($role -eq 'host') { $items += "Button=$(Get-LobbyLabel 'odds.reset')" }
+        $items += "Note=$(Get-LobbyLabel 'odds.help' $En)"
+        foreach ($g in $chanceGroups.Keys) { $items += "Button=$(Get-LobbyLabel "page.odds-$g" $En)" }
+    } else {
+        $values = Get-FixtureTickets $Sample
+        $items = @("Button=$back$(Get-LobbyLabel 'page.odds' $En)","Title=$(Get-LobbyLabel "page.odds-$Group" $En)",
+            "Note=$(Get-LobbyLabel "odds.free,$($values.free)" $En)")
+        foreach ($card in $chanceGroups[$Group].Split(' ')) {
+            $title = Get-LobbyLabel "tarot:$card.name" $En
+            $amount = $values[$card]
+            if ($role -eq 'host') {
+                $items += "Step=$title/-/$amount/+"
+                if (($card -eq 'death' -and !$amount) -or ($card -eq 'angel' -and $amount -eq 3)) {
+                    $items += "Button=$($catalog['odds.release'][0] -f $title)"
+                }
+            } else { $items += "Value=$title/$amount" }
+        }
+    }
+    return "view=$Name active=[$($items -join ' | ')]"
+}
 $ratSliders = [ordered]@{
     trickster='decoy-cd=30 decoy=30/10 boost=3 acceleration=35'
     fighter='fighter-cd=45 stamina=4 escape=10'
@@ -58,6 +112,7 @@ $ratRows = @(foreach ($job in $ratSliders.Keys) {
     if ($job -cin 'trickster','puppeteer','fighter') { "D\t$(Get-LobbyLabel "job.$job")" }
     if ($job -ceq 'tarot') { "D\t$(Get-LobbyLabel 'job.tarot')" }
     Get-FixtureSliders $ratSliders[$job]
+    if ($job -ceq 'tarot') { '@ODDS@' }
     if ($job -ceq 'wisp') { "D\t$(Get-LobbyLabel 'job.wisp,10,1.5')\nD\t$(Get-LobbyLabel 'job.wisp.note')" }
     'E'
 }) -join '\n'
@@ -78,6 +133,32 @@ $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination $label)).Full
 $checker = "$PSScriptRoot/Check-LobbyEvidence.ps1"
 # A changed translation can reject every later sample for the wrong reason.
 $expectedErrors = @{
+    wrongChanceRange = 'one expected one record matching  OK fifteen tarot chances default auto'
+    misplacedChance = 'Missing or incorrect draw chances host-before'
+    wrongChanceTag = 'Missing or incorrect draw chances host-before'
+    rawAutoChance = 'Missing or incorrect draw chances host-before'
+    staleChance = 'Unexpected tarot snapshot host-odds-zero'
+    lostAngel = 'Unexpected tarot snapshot host-odds-release'
+    unrestoredChance = 'Unexpected tarot snapshot host-odds-restored'
+    noReleaseButton = 'Wrong tarot chances or controls host-odds-zero'
+    guestReleaseButton = 'Wrong tarot chances or controls one-odds-pair'
+    guestResetChances = 'Unexpected chance controls one-odds'
+    writableChance = 'Editable guest row odds-food'
+    wrongChanceLanguage = 'Wrong tarot chances or controls one-odds-move'
+    wrongChanceFallback = 'Wrong tarot chances or controls one-odds-food'
+    staleAutoValue = 'Wrong tarot chances or controls one-odds-zero-auto'
+    oldBalance = 'Wrong balance controls or order host-rules'
+    guestBalance = 'Wrong balance controls or order one-rules'
+    lateBalance = 'Wrong balance controls or order host-rules'
+    nestedBalance = 'Misplaced balance scope host-before'
+    duplicateBalance = 'Balance repeated on role details one-advanced'
+    nestedCurrent = 'Balance repeated on role details one-advanced-current'
+    guestMissingScope = 'Wrong balance controls or order one-rules'
+    currentWithButton = 'Wrong balance controls or order host-balance-current'
+    staleBalance = 'Wrong balance controls or order one-balance-applied'
+    staleGuess = 'Unexpected balance snapshot host-balance-applied'
+    resetOtherSkill = 'Unexpected balance snapshot host-balance-applied'
+    unrestoredBalance = 'Unexpected balance snapshot host-balance-restored'
     oldRatsPath = 'Expected eleven rat jobs host-before'
     oldChefPath = 'Expected eight chef styles host-before'
     liftedUtilities = 'Unexpected page parent or duplicate ratlab.advanced/page.common'
@@ -100,6 +181,13 @@ $expectedErrors = @{
     staleCageTimingView = 'Wrong display one-CageCheck-changed'
     writableCageTiming = 'Editable guest row advanced'
     wrongCageTimingFallback = 'Wrong display one-advanced'
+    ritualDefaultOn = 'one expected one record matching  OK scaled ritual uses default off'
+    linkedRitual = 'Misplaced ritual scaling note host-CageCheck-changed'
+    unrestoredRitual = 'Misplaced ritual scaling note host-ScaleRitualUses-restored'
+    staleRitualView = 'Wrong display one-ScaleRitualUses-changed'
+    writableRitual = 'Editable guest row advanced'
+    wrongRitualFallback = 'Wrong display one-advanced'
+    misplacedRitualNote = 'Misplaced ritual scaling note host-before'
     oldWardenView = 'Wrong display one-warden'
     misplacedWarden = 'Misplaced warden note host-before'
     misplacedHunt = 'Misplaced hunt note host-before'
@@ -210,6 +298,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     $writes = 'ratlab.advanced/Chef/Cloak,ratlab.advanced/Chef/Cloak,ratlab.advanced/Skills/FighterTugs,ratlab.advanced/Skills/FighterTugs'
     $stages += 'CageCheck-changed','CageCheck-restored'
     $writes += ',ratlab.advanced/Match/CageCheck,ratlab.advanced/Match/CageCheck'
+    $stages += 'ScaleRitualUses-changed','ScaleRitualUses-restored'
+    $writes += ',ratlab.advanced/Match/ScaleRitualUses,ratlab.advanced/Match/ScaleRitualUses'
     $stages += 'PoisonAlarm-changed','PoisonAlarm-restored','MoveEmptyCage-changed','MoveEmptyCage-restored','CageHunger-changed','CageHunger-restored','Wisp-changed','Wisp-restored'
     $writes += ',ratlab.advanced/Match/PoisonAlarm,ratlab.advanced/Match/PoisonAlarm'
     $writes += ',ratlab.advanced/Match/MoveEmptyCage,ratlab.advanced/Match/MoveEmptyCage'
@@ -263,6 +353,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $writes += ",ratlab.rooms/Match/$($keys[$i])"
         }
     }
+    $stages += 'balance-current','balance-guess','balance-applied','balance-restored'
+    $writes += ',ratlab.advanced/Skills/Scarecrow,ratlab.advanced/Skills/GambleCooldown'
+    $writes += ',ratlab.advanced/Skills/GambleSeconds,ratlab.advanced/Skills/GambleSeconds,ratlab.advanced/Skills/GambleCooldown'
+    $writes += ',ratlab.advanced/Skills/Scarecrow' * 3
+    $stages += 'odds-zero','odds-pair','odds-release','odds-restored'
+    $writes += ',ratlab.advanced/Tarot/Death,ratlab.advanced/Tarot/Death,ratlab.advanced/Tarot/Angel,ratlab.advanced/Tarot/Death,ratlab.advanced/Tarot/Angel'
     Set-Content -LiteralPath "$dir/$token-permit" -Encoding ascii -Value $Mode
     [IO.File]::WriteAllText("$dir/$token-one-config-before.txt",$cfg)
     [IO.File]::WriteAllText("$dir/$token-one-config-after.txt",$(if ($Fault -eq 'disk') { 'altered' } else { $cfg }))
@@ -279,7 +375,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             'OK host module details','OK guest module details',
             "OK $root top level buttons only",'OK room capacity and rescue live in one page','OK advanced enable and role settings',
             'OK independent role and task controls','OK all room rules restored',
-            'OK eleven balance values are host-only',
+            'OK twelve balance values before switches on rules','OK no balance controls on role details','OK balance preset restored',
             'OK one rat role preview on versus','OK one rat role preview on roles','OK two independent task feature rows',
             'OK three shuffle choices and complete table','shuffle plans=384','OK four tasks selected and priority off',
             'OK disabled wisp opens without enabling','OK disabled gunslinger opens without enabling','OK disabled exiler opens without enabling',
@@ -294,7 +390,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $installed = $role -ceq 'host' -or $Mode -cne 'missing'
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
-            $rows += 'OK channel ratlab.advanced.v51','OK fighter default 10 and range 2 to 30',
+            $rows += 'OK channel ratlab.advanced.v52','OK fighter default 10 and range 2 to 30',
                 'OK advanced frame 383 including epoch and tuning 67, task frame 33',
                 'OK action packet 5 bytes, medium afterlife command 5',
                 'OK puppet request 52 and bowl effect 23',
@@ -306,14 +402,15 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK MoleSwapTenths default 30 and range 10 to 100',
                 'OK ScoutRest default 6 and range 0 to 60','OK SpiritRest default 0 and range 0 to 60',
                 'OK eleven mouse jobs and eight chef styles default on, poison and priority default off','OK wisp is ranger 13',
-                'OK cage timing defaults on','OK cage timing flag 16 and report 21',
+                'OK cage timing defaults on','OK scaled ritual uses default off','OK cage timing flag 16 and report 21',
+                'OK fifteen tarot chances default auto and range -1 to 100',
                 'OK care 30, snare 17 and prompt 24, warden ends 25 and holds 26',
                 'OK random phone number defaults on','OK four goals default on and old settings unbound'
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=120 advanced=112 synced=67 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=115 advanced=112 synced=67 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=136 advanced=128 synced=67 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=131 advanced=128 synced=67 hostOnly=1 rats=11 styles=8' }
         $rows += Get-FixtureFighter fighter 10
         $echo = "Title=$(Get-LobbyLabel 'roles:style.listen' $english) | Note=$(Get-LobbyLabel 'chef.listen,2.5' $english)"
         foreach ($id in 'skill.warning','skill.listen-scan','skill.echo') {
@@ -342,10 +439,16 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $timingTitle = Get-LobbyLabel 'host.cage-check' $english
         $timingNote = Get-LobbyLabel 'map.cage-check' $english
         $trapNotes += " | $toggleKind=$timingTitle/$($toggle[1]) | Note=$timingNote"
+        $ritualTitle = Get-LobbyLabel 'host.ritual-uses' $english
+        $ritualNote = Get-LobbyLabel 'map.ritual-uses' $english
+        $trapNotes += " | $toggleKind=$ritualTitle/$($toggle[0]) | Note=$ritualNote"
         $alarm = Get-LobbyLabel 'host.poison-alarm' $english
         $alarmNote = Get-LobbyLabel 'map.poison-alarm' $english
-        $balance = "Note=$(Get-LobbyLabel 'skill.rebalance-scope' $english)"
-        if ($role -eq 'host') { $balance += " | Button=$(Get-LobbyLabel 'skill.rebalance')" }
+        $rulesTitle = "Title=$(Get-LobbyLabel 'page.advanced' $english)"
+        $balanceScope = "Note=$(Get-LobbyLabel 'skill.rebalance-scope' $english)"
+        $balanceCurrent = "Note=$(Get-LobbyLabel 'skill.rebalance-current' $english)"
+        $balance = if ($role -eq 'host') { "Button=$(Get-LobbyLabel 'skill.rebalance') | $balanceScope" } else { $balanceScope }
+        $switchRows = "$featureKind=$(Get-LobbyLabel 'host.enabled' $english)/$($toggle[1]) | $rulesLabel | $featureKind=$(Get-LobbyLabel 'host.tasks' $english)/$($toggle[1])"
         $scan = Get-LobbyLabel 'skill.scan-rest' $english
         $spirit = Get-LobbyLabel 'skill.spirit-rest' $english
         $scanRow = if ($role -eq 'host') { "Step=$scan/-/6/+" } else { "Value=$scan/6" }
@@ -367,7 +470,15 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $gamblerLabel = Get-LobbyLabel 'roles:style.gambler' $english
         $label = Get-LobbyLabel 'skill.tarot-cd' $english
         $skill = if ($role -ceq 'host') { "Step=$label/-/30/+" } else { "Value=$label/30" }
-        $rows += "view=tarot active=[Title=$tarotLabel | Note=$(Get-LobbyLabel 'job.tarot' $english) | $skill]"
+        $rows += "view=tarot active=[Title=$tarotLabel | Note=$(Get-LobbyLabel 'job.tarot' $english) | $skill | Button=$(Get-LobbyLabel 'page.odds' $english)]"
+        $rows += Get-FixtureChances odds
+        foreach ($group in $chanceGroups.Keys) { $rows += Get-FixtureChances "odds-$group" $group }
+        if ($english) {
+            $rows += Get-FixtureChances odds-move-zh move $false
+            $rows += Get-FixtureChances odds-move-en move
+            $rows += 'OK guest language switched without editing host or guest values odds-move'
+        }
+        $rows += 'OK tarot chance pages keep the preset','OK independent tarot edit odds-one','OK tarot chances fully restored'
         $rows += Get-FixtureGambler gambler $english
         $rows += Get-FixtureCommon common 1
         $rows += "view=cooldowns active=[Title=$(Get-LobbyLabel 'page.cooldowns' $english) | Note=$(Get-LobbyLabel 'skill.chef-note' $english)]"
@@ -375,16 +486,15 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "view=wisp active=[Title=$wispLabel | Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english) | Note=$(Get-LobbyLabel 'job.wisp.note' $english)]"
         $rows += Get-FixtureTasks tasks 1
         $rows += Get-FixturePool pool
+        $rows += "view=rules active=[$rulesTitle | $balance | $switchRows]"
         $rows += if ($role -eq 'host') {
-            "view=rules active=[$rulesLabel]","view=advanced active=[Toggle=鼠夹与受伤/关闭 | $trapNotes | Toggle=毒饵警报/关闭 | Note=$alarmNote | $balance]",
+            "view=advanced active=[Toggle=鼠夹与受伤/关闭 | $trapNotes | Toggle=毒饵警报/关闭 | Note=$alarmNote]",
                 'view=rats active=[Button=返回职业与任务 | Feature=幽影鼠/关闭 | Feature=塔罗师/开启]','view=chef active=[Button=返回职业与任务 | Feature=赌徒/开启]'
         } elseif ($english) {
-            "view=rules active=[FeatureValue=Versus Roles/On | FeatureValue=Vanilla Task Enhancements/On | $rulesLabel]",
-                "view=advanced active=[Button=Back to Roles & Tasks | Value=Traps & injuries/Off | $trapNotes | Note=Current lobby · Roles 1 · Ordinary rats 0 | Value=Poisoned bait alert/Off | Note=$alarmNote | $balance]",
+            "view=advanced active=[Button=Back to Roles & Tasks | Value=Traps & injuries/Off | $trapNotes | Note=Current lobby · Roles 1 · Ordinary rats 0 | Value=Poisoned bait alert/Off | Note=$alarmNote]",
                 'view=rats active=[Button=Back to Roles & Tasks | FeatureValue=Magician/Off | FeatureValue=Brawler/On | FeatureValue=Wisp/Off | FeatureValue=Tarot Reader/On]'
         } else {
-            "view=rules active=[FeatureValue=职业对抗/On | FeatureValue=原版任务增强/On | $rulesLabel]",
-                "view=advanced active=[Button=Back to 职业与任务 | Value=鼠夹与受伤/Off | $trapNotes | Note=按当前人数，抽到职业 1 只，普通鼠 0 只。 | Value=毒饵警报/Off | Note=$alarmNote | $balance]",
+            "view=advanced active=[Button=Back to 职业与任务 | Value=鼠夹与受伤/Off | $trapNotes | Note=按当前人数，抽到职业 1 只，普通鼠 0 只。 | Value=毒饵警报/Off | Note=$alarmNote]",
                 'view=rats active=[Button=Back to 职业与任务 | FeatureValue=幽影鼠/Off | FeatureValue=塔罗师/On]'
         }
         if ($role -ceq 'host') {
@@ -430,10 +540,18 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK divider stops at boundary choice-combined-8','OK divider stops at boundary choice-combined-54'
         }
         foreach ($stage in $stages) {
+            $chanceBlock = if ($fixtureOdds.ContainsKey($stage)) { $fixtureOdds[$stage] } else { $fixtureOdds['odds-restored'] }
+            $current = $stage -in 'balance-current','balance-applied'
+            $balanceKey = if ($current) { 'skill.rebalance-current' } else { 'skill.rebalance-scope' }
+            $balanceLine = "D\t$(Get-LobbyLabel $balanceKey)"
+            $guess = if ($stage -eq 'balance-guess' -or ($stage -eq 'balance-applied' -and $Fault -eq 'staleGuess')) { 7 } else { 6 }
+            $cooldown = if ($stage -eq 'balance-guess' -or ($stage -eq 'balance-applied' -and $Fault -ne 'resetOtherSkill')) { 31 } else { 30 }
+            $warden = if ($stage -like 'balance-*' -and ($stage -ne 'balance-restored' -or $Fault -eq 'unrestoredBalance')) { 10 } else { 13 }
             $bit = if ($stage -eq 'on') { '1' } else { '0' }
             $shuffle = [int]($stage -ne 'ShuffleGoals-changed')
             $phone = [int]($stage -ne 'RandomPhone-changed')
             $timing = [int]($stage -ne 'CageCheck-changed')
+            $ritual = [int]($stage -eq 'ScaleRitualUses-changed')
             $pool = [int]($stage -ne 'ExpandedGoals-changed')
             $priority = [int]($stage -eq 'GoalPriority-changed')
             $ovens = [int]($stage -ne 'GoalOvens-changed')
@@ -521,6 +639,22 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 $rows += "rules stage=$stage roles=$roles tasks=$tasks readonly=$($role -eq 'one')",
                     "OK independent root switch $stage","OK matching rules $stage"
                 if ($maps) { $rows += "OK initial named map selection $stage","OK original map restored $stage" }
+            } elseif ($stage -like 'odds-*') {
+                $rows += "OK independent tarot edit $stage","OK matching tarot chances $stage"
+                if ($stage -eq 'odds-restored') { $rows += Get-FixtureChances $stage }
+                else { $rows += Get-FixtureChances $stage rare }
+                if ($stage -eq 'odds-zero') { $rows += Get-FixtureChances "$stage-auto" food $english $stage }
+                if ($stage -eq 'odds-release') { $rows += Get-FixtureChances "$stage-auto" move $english $stage }
+            } elseif ($stage -like 'balance-*') {
+                $shown = if ($current) { $balanceCurrent } else { $balance }
+                if ($role -eq 'one' -and $stage -eq 'balance-applied' -and $Fault -eq 'staleBalance') { $shown = $balance }
+                if ($role -eq 'host' -and $stage -eq 'balance-current' -and $Fault -eq 'currentWithButton') {
+                    $shown += " | Button=$(Get-LobbyLabel 'skill.rebalance')"
+                }
+                $rows += "view=$stage active=[$rulesTitle | $shown | $switchRows]","OK matching balance $stage"
+                if ($stage -eq 'balance-current') {
+                    $rows += "view=advanced-current active=[$toggleKind=$(Get-LobbyLabel 'host.traps' $english)/$($toggle[0])]"
+                }
             } elseif ($stage -like 'FighterTugs-*') {
                 $rows += "OK independent fighter step $stage","OK matching fighter presses $stage"
                 $rows += Get-FixtureFighter $stage $(if ($stage -eq 'FighterTugs-increased') { 12 } else { 10 })
@@ -539,8 +673,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     $rows += Get-FixtureCommon $stage $cageHunger $moveCage
                 } elseif ($stage -like 'RandomPhone-*') {
                     $rows += Get-FixtureTasks $stage $phone
-                } elseif ($stage -like 'PoisonAlarm-*' -or $stage -like 'CageCheck-*') {
-                    $rows += "view=$stage active=[$toggleKind=$timingTitle/$($toggle[$timing]) | Note=$timingNote | $toggleKind=$alarm/$($toggle[$poison]) | Note=$alarmNote]"
+                } elseif ($stage -match '^(PoisonAlarm|CageCheck|ScaleRitualUses)-') {
+                    $rows += "view=$stage active=[$toggleKind=$timingTitle/$($toggle[$timing]) | Note=$timingNote | $toggleKind=$ritualTitle/$($toggle[$ritual]) | Note=$ritualNote | $toggleKind=$alarm/$($toggle[$poison]) | Note=$alarmNote]"
                 }
             }
             $challenge = $selected[0] -in '2','3'
@@ -583,23 +717,24 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 elseif ($tasks -and $Fault -ne 'missingDisabledPool') { 'D\t扩展任务池已关。下局沿用原版任务，保留你的选择。' }
             $rules = [regex]::Unescape((@(
                 'P\t\t','P\tratlab.qol\t房间与救援','N\t总人数\t12\t1','D\t已连入 2 人','E',
-                'P\tratlab.advanced\t职业与任务',"D\t$notice","F\tratlab.advanced/host.enabled\t职业对抗\t$([int]$roles)",'N\t技能鼠上限\t3\t1',$preview,
+                'P\tratlab.advanced\t职业与任务',$balanceLine,"D\t$notice","F\tratlab.advanced/host.enabled\t职业对抗\t$([int]$roles)",'N\t技能鼠上限\t3\t1',$preview,
                 'P\tratlab.advanced/host.enabled/page.common\t厨师通用',
                 'P\tratlab.advanced/host.enabled/page.common/page.cooldowns\t基础冷却',"D\t$(Get-LobbyLabel 'skill.chef-note')",$cooldownRows,'E',
                 'B\t大房抱鼠加速\t1','B\t屏息\t1',$breathRows,
                 "B\t厨师可搬空笼\t$moveCage",$cageRow,"B\t笼内饥饿加速\t$cageHunger","D\t$(Get-LobbyLabel 'chef.cage-hunger')",'E',
                 'B\t鼠夹与受伤\t0',"D\t$(Get-LobbyLabel 'map.traps')","D\t$(Get-LobbyLabel 'map.heal')",
                 "B\t开笼时机判定\t$timing","D\t$(Get-LobbyLabel 'map.cage-check')",
-                "B\t毒饵警报\t$poison","D\t$(Get-LobbyLabel 'map.poison-alarm')","D\t$(Get-LobbyLabel 'skill.rebalance-scope')",'E',
+                "B\t法阵次数随鼠数调整\t$ritual","D\t$(Get-LobbyLabel 'map.ritual-uses')",
+                "B\t毒饵警报\t$poison","D\t$(Get-LobbyLabel 'map.poison-alarm')",'E',
                 "D\t$(Get-LobbyLabel 'home.roles')",
                 'P\tratlab.advanced/page.rats\t老鼠职业',
-                $ratRows.Replace('幽影鼠\t0',"幽影鼠\t$wisp").Replace('塔罗师\t1',"塔罗师\t$tarot"),$preview,'E',
+                $ratRows.Replace('幽影鼠\t0',"幽影鼠\t$wisp").Replace('塔罗师\t1',"塔罗师\t$tarot").Replace('@ODDS@',$chanceBlock),$preview,'E',
                 'P\tratlab.advanced/page.chefs\t厨师流派',
                 'F\tratlab.advanced/page.chefs/style.listen\t回声者\t1',$echoRows,"D\t$(Get-LobbyLabel 'chef.listen,2.5')",
                 'P\tratlab.advanced/page.chefs/style.listen/page.listen-follow\t再次敲锅',
                 $followRows,"D\t$(Get-LobbyLabel 'chef.listen-follow,6')",'E','E',
                 'F\tratlab.advanced/page.chefs/style.scarecrow\t守望者\t1',"D\t$(Get-LobbyLabel 'chef.scarecrow')",
-                $wardenRows,"D\t$(Get-LobbyLabel 'chef.return')",'E',
+                $wardenRows.Replace('13\t1\t@skill.scarecrow',"$warden\t1\t@skill.scarecrow"),"D\t$(Get-LobbyLabel 'chef.return')",'E',
                 "F\tratlab.advanced/page.chefs/style.cloak\t隐行者\t$bit",
                 $cloakRows,"D\t$(Get-LobbyLabel 'chef.cloak,8,1.5,1.5')","D\t$(Get-LobbyLabel 'chef.cloak-move,1,50')",'E',
                 'F\tratlab.advanced/page.chefs/style.shepherd\t牧羊人\t1',$moleRows,
@@ -607,7 +742,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'F\tratlab.advanced/page.chefs/style.hunter\t追猎者\t1',$hunterRows,"D\t$(Get-LobbyLabel 'skill.hunt-note,3')",'E',
                 'F\tratlab.advanced/page.chefs/style.gunslinger\t枪手\t0',$duelRows,"D\t$(Get-LobbyLabel 'chef.gunslinger,10,3,3')",'E',
                 'F\tratlab.advanced/page.chefs/style.exile\t放逐者\t0',$exileRows,"D\t$(Get-LobbyLabel 'chef.exile,30')","D\t$(Get-LobbyLabel 'chef.exile-return,20')",'E',
-                "F\tratlab.advanced/page.chefs/style.gambler\t赌徒\t$gambler",$gamblerRows,"D\t$(Get-LobbyLabel 'chef.gambler,6,6')",'E','E',
+                "F\tratlab.advanced/page.chefs/style.gambler\t赌徒\t$gambler",
+                $gamblerRows.Replace('6\t1\t@skill.gamble-time',"$guess\t1\t@skill.gamble-time").Replace('30\t1\t@skill.gamble-cd',"$cooldown\t1\t@skill.gamble-cd"),
+                "D\t$(Get-LobbyLabel "chef.gambler,6,$guess")",'E','E',
                 "F\tratlab.advanced/host.tasks\t原版任务增强\t$([int]$tasks)",$taskIntro,
                 "F\tratlab.advanced/host.tasks/host.goals\t随机任务点\t$shuffle",
                 'B\t警报器和接线盒\t1','B\t咖啡机、电视、酒瓶和微波炉\t1','B\t保险箱和密码纸\t1',$scope,$off,'E',$scope,'B\t随机复活法阵\t1',
@@ -723,6 +860,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'linkedCageTimingPool' -and !$pool) { $rules = $rules.Replace("开笼时机判定`t1","开笼时机判定`t0") }
             if ($Fault -eq 'missingCageTiming' -and !$tasks) { $rules = $rules.Replace("B`t开笼时机判定`t1`n",'') }
             if ($Fault -eq 'unrestoredCageTiming' -and $stage -eq 'CageCheck-restored') { $rules = $rules.Replace("开笼时机判定`t1","开笼时机判定`t0") }
+            if (($Fault -eq 'linkedRitual' -and !$timing) -or ($Fault -eq 'unrestoredRitual' -and $stage -eq 'ScaleRitualUses-restored')) {
+                $rules = $rules.Replace("法阵次数随鼠数调整`t0","法阵次数随鼠数调整`t1")
+            }
             if ($Fault -eq 'linkedPhone' -and !$shuffle) { $rules = $rules.Replace("随机电话号码`t1","随机电话号码`t0") }
             if ($Fault -eq 'missingPhone' -and !$tasks) { $rules = $rules.Replace("B`t随机电话号码`t1`n",'') }
             if ($Fault -eq 'poisonAlsoEnablesTraps' -and $poison) { $rules = $rules.Replace("鼠夹与受伤`t0","鼠夹与受伤`t1") }
@@ -757,6 +897,16 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'duplicateFeature') { $rules += [regex]::Unescape("F\tratlab.advanced/page.chefs/style.cloak\t隐行者\t$bit\n") }
             if ($Fault -eq 'stale' -and $role -eq 'one') { $rules = $rules.Replace('完全显形','显形') }
             $rules = Add-FixtureLabels $rules
+            if ($Fault -eq 'wrongChanceTag') { $rules = $rules.Replace('@tarot:magician.name','@roles:job.magician') }
+            if ($Fault -eq 'misplacedChance') { $rules = $rules.Replace('/job.tarot/page.odds','/job.magician/page.odds') }
+            if ($Fault -eq 'rawAutoChance') { $rules = $rules.Replace("`t9`t1`t@tarot:moon.name","`t-1`t1`t@tarot:moon.name") }
+            if ($Fault -eq 'staleChance' -and $stage -eq 'odds-zero') { $rules = $rules.Replace("`t10`t1`t@tarot:sun.name","`t9`t1`t@tarot:sun.name") }
+            if ($Fault -eq 'lostAngel' -and $stage -eq 'odds-release') { $rules = $rules.Replace("`t3`t1`t@tarot:angel.name","`t2`t1`t@tarot:angel.name") }
+            if ($Fault -eq 'unrestoredChance' -and $stage -eq 'odds-restored') { $rules = $rules.Replace("`t2`t1`t@tarot:death.name","`t0`t1`t@tarot:death.name") }
+            if ($Fault -eq 'nestedBalance' -and $stage -eq 'before') {
+                $move = "D`t$(Get-LobbyLabel $balanceKey)`t@$balanceKey`n"
+                $rules = $rules.Replace($move,'').Replace("N`t技能鼠上限","$($move)N`t技能鼠上限")
+            }
             if ($Fault -eq 'oldThreeGoalPool') {
                 $rules = $rules.Replace('已选 4/4','已选 3/3').Replace('@map.goals,4','@map.goals,3')
             }
@@ -769,7 +919,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             }
             if ($Fault -in 'misplacedCooldown','misplacedCooldownNote','misplacedWispNote','misplacedTraps','misplacedHeal','misplacedPoison',
                 'misplacedTarotNote','misplacedGamblerNote','misplacedGambleCooldown',
-                'misplacedCageTimingNote','misplacedWarden','misplacedHunt','misplacedPhoneNote','misplacedOvensNote','misplacedToiletsNote','misplacedPriorityNote','misplacedRelightNote') {
+                'misplacedCageTimingNote','misplacedRitualNote','misplacedWarden','misplacedHunt','misplacedPhoneNote','misplacedOvensNote','misplacedToiletsNote','misplacedPriorityNote','misplacedRelightNote') {
                 $tag = switch ($Fault) {
                     'misplacedCooldown' { '@skill.chef-mid-cd' }
                     'misplacedCooldownNote' { '@skill.chef-note' }
@@ -781,6 +931,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     'misplacedHeal' { '@map.heal' }
                     'misplacedPoison' { '@host.poison-alarm' }
                     'misplacedCageTimingNote' { '@map.cage-check' }
+                    'misplacedRitualNote' { '@map.ritual-uses' }
                     'misplacedWarden' { '@chef.return' }
                     'misplacedHunt' { '@skill.hunt-note,3' }
                     'misplacedPhoneNote' { '@map.random-phone' }
@@ -854,7 +1005,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'oldDispatchBound') { $rows = $rows.Replace('upper bound choice-combined-31','upper bound choice-combined-28') }
             if ($Fault -eq 'extraCrossBound') { $rows += 'OK layout stops at upper bound choice-combined-27' }
             if ($Fault -eq 'wrongSwitch') { $rows = $rows -notmatch 'right switch changes only cloak on' }
-            if ($Fault -eq 'oldBalance') { $rows = $rows -replace '应用本版平衡（11 项）','应用本版平衡（10 项）' }
+            if ($Fault -eq 'oldBalance') { $rows = $rows -replace '应用本版平衡（12 项）','应用本版平衡（11 项）' }
+            if ($Fault -eq 'lateBalance') { $rows = $rows.Replace("$balance | $switchRows","$switchRows | $balance") }
+            if ($Fault -eq 'noReleaseButton') { $rows = $rows.Replace(" | Button=$($catalog['odds.release'][0] -f '死神')",'') }
         } else {
             $hash = Get-FixtureDigest $cfg
             $rows += 'OK original pause controls hidden','OK ordinary pause restored','OK guest close restored pause layout',
@@ -876,9 +1029,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
                 'oldChannel' { $rows = $rows -replace 'ratlab\.lobby\.3','ratlab.lobby.2' }
-                'oldConfig' { $rows = $rows -replace 'keys=120 advanced=112','keys=112 advanced=104' -replace 'keys=115 advanced=112','keys=107 advanced=104' }
-                'v44Config' { $rows = $rows -replace 'advanced=112 synced=67 hostOnly=1 rats=11 styles=8','advanced=112 synced=68 hostOnly=1 rats=11 styles=8' }
-                'v49Config' { $rows = $rows -replace 'keys=120 advanced=112','keys=119 advanced=111' -replace 'keys=115 advanced=112','keys=114 advanced=111' }
+                'oldConfig' { $rows = $rows -replace 'keys=136 advanced=128','keys=112 advanced=104' -replace 'keys=131 advanced=128','keys=107 advanced=104' }
+                'v44Config' { $rows = $rows -replace 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8','advanced=112 synced=68 hostOnly=1 rats=11 styles=8' }
+                'v49Config' { $rows = $rows -replace 'keys=136 advanced=128','keys=119 advanced=111' -replace 'keys=131 advanced=128','keys=114 advanced=111' }
+                'unscaledConfig' { $rows = $rows -replace 'keys=136 advanced=128','keys=120 advanced=112' -replace 'keys=131 advanced=128','keys=115 advanced=112' }
                 'oldAward' { $rows = $rows.Replace('Hit for +2 bullets.', 'Hit for +1 bullet.') }
                 'missingBowlNote' { $rows = $rows -notmatch '^view=trickster ' }
                 'missingPuppetNote' { $rows = $rows -notmatch '^view=puppeteer ' }
@@ -900,7 +1054,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldSwapWindow' { $rows = $rows.Replace("Value=$jumpLabel/3.0","Value=Mole swap window (s)/3.0") }
                 'renamedMoleKey' { $rows = $rows -replace 'MoleSwapTenths default','MoleJumpTenths default' }
                 'wrongRestRange' { $rows = $rows -replace 'range 0 to 60','range 1 to 60' }
-                'guestBalance' { $rows = $rows.Replace('view=advanced active=[','view=advanced active=[Button=Apply balance (11 values) | ') }
+                'guestBalance' { $rows = $rows.Replace('view=rules active=[','view=rules active=[Button=Apply balance (12 values) | ') }
+                'duplicateBalance' { $rows = $rows.Replace('view=advanced active=[',"view=advanced active=[$balanceScope | ") }
+                'nestedCurrent' { $rows = $rows.Replace('view=advanced-current active=[',"view=advanced-current active=[$balanceCurrent | ") }
+                'guestMissingScope' { $rows = $rows.Replace("$balanceScope | $switchRows",$switchRows) }
                 'cageOffDefault' { $rows = $rows.Replace('cage timing defaults on','cage timing defaults off') }
                 'oldCageTimingFlag' { $rows = $rows.Replace('cage timing flag 16','cage timing flag 2') }
                 'wrongCageTimingReport' { $rows = $rows.Replace('flag 16 and report 21','flag 16 and report 17') }
@@ -912,6 +1069,17 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'staleCageTimingView' { $rows = $rows.Replace('Cage timing check/Off','Cage timing check/On') }
                 'writableCageTiming' { $rows = $rows.Replace('Value=Cage timing check','Toggle=Cage timing check') }
                 'wrongCageTimingFallback' { $rows = $rows.Replace('Value=开笼时机判定','Value=Cage timing check') }
+                'ritualDefaultOn' { $rows = $rows.Replace('scaled ritual uses default off','scaled ritual uses default on') }
+                'wrongChanceRange' { $rows = $rows.Replace('auto and range -1 to 100','auto and range 0 to 100') }
+                'guestReleaseButton' { $rows = $rows.Replace('view=odds-pair active=[','view=odds-pair active=[Button=Set Death to auto | ') }
+                'guestResetChances' { $rows = $rows.Replace('view=odds active=[','view=odds active=[Button=Reset all chances | ') }
+                'writableChance' { $rows = $rows.Replace('Value=The Sun/9','Step=The Sun/-/9/+') }
+                'wrongChanceLanguage' { $rows = $rows.Replace('Value=The Magician/9','Value=Magician/9') }
+                'wrongChanceFallback' { $rows = $rows.Replace('Value=太阳/9','Value=The Sun/9') }
+                'staleAutoValue' { $rows = $rows.Replace('Value=The Moon/10','Value=The Moon/9') }
+                'staleRitualView' { $rows = $rows.Replace('Scale ritual uses/On','Scale ritual uses/Off') }
+                'writableRitual' { $rows = $rows.Replace('Value=Scale ritual uses','Toggle=Scale ritual uses') }
+                'wrongRitualFallback' { $rows = $rows.Replace('Value=法阵次数随鼠数调整','Value=Scale ritual uses') }
                 'oldWardenView' { $rows = $rows.Replace((Get-LobbyLabel 'chef.scarecrow' $true),'Alarm on sight') }
                 'stalePhoneView' { $rows = $rows -replace 'Random phone number/Off','Random phone number/On' }
                 'writablePhone' { $rows = $rows -replace 'Value=Random phone number','Toggle=Random phone number' }
@@ -923,7 +1091,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'v44RoleFrame' { $rows = $rows -replace 'frame 383 including epoch and tuning 67','frame 401 including epoch and tuning 68' }
                 'wrongRosterIds' { $rows = $rows -replace 'tarot is support 14 and gambler is style 8','tarot is support 15 and gambler is style 9' }
                 'v45RoleFrame' { $rows = $rows -replace 'frame 383 including epoch and tuning 67','frame 405 including epoch and tuning 72' }
-                'v45Config' { $rows = $rows -replace 'advanced=112 synced=67 hostOnly=1 rats=11 styles=8','advanced=118 synced=72 hostOnly=1 rats=12 styles=9' }
+                'v45Config' { $rows = $rows -replace 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8','advanced=118 synced=72 hostOnly=1 rats=12 styles=9' }
                 'wrongTaskFrame' { $rows = $rows -replace 'task frame 33','task frame 37' }
                 'wrongTarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 24 result 26' }
                 'wrongGambleBytes' { $rows = $rows -replace 'gamble ready 16 notice 54','gamble choice 5 notice 27' }
@@ -972,35 +1140,39 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'wrongLayoutLanguage' { $rows = $rows -replace 'Restaurant expansion/Turn the long table','Restaurant expansion/前厅长桌横摆' }
                 'wrongCrossLanguage' { $rows = $rows.Replace((Get-LobbyLabel 'rooms.cross' $true),(Get-LobbyLabel 'rooms.cross')) }
                 'wrongDispatchLanguage' { $rows = $rows.Replace((Get-LobbyLabel 'rooms.dispatch-layout' $true),(Get-LobbyLabel 'rooms.dispatch-layout')) }
-                'wrongKitchenLanguage' { $rows = $rows.Replace((Get-LobbyLabel 'rooms.open-kitchen-layout' $true),(Get-LobbyLabel 'rooms.open-kitchen-layout')) }
-                'wrongGravityLanguage' { $rows = $rows.Replace((Get-LobbyLabel 'rooms.gravity-layout' $true),(Get-LobbyLabel 'rooms.gravity-layout')) }
+                # Both names also appear in the random layout note. Corrupt only the selected option.
+                { $_ -in 'wrongKitchenLanguage','wrongGravityLanguage' } {
+                    $key = if ($_ -eq 'wrongKitchenLanguage') { 'rooms.open-kitchen-layout' } else { 'rooms.gravity-layout' }
+                    $prefix = "ChoiceValue=$(Get-LobbyLabel 'rooms.choose' $true)/"
+                    $rows = $rows.Replace("$prefix$(Get-LobbyLabel $key $true)","$prefix$(Get-LobbyLabel $key)")
+                }
                 'wrongEastLanguage' { $rows = $rows.Replace((Get-LobbyLabel 'rooms.east-layout' $true),(Get-LobbyLabel 'rooms.east-layout')) }
                 'untranslated' { $rows = $rows -replace 'Title=Room & Rescue','Title=房间与救援' }
                 'translatedMissing' { $rows = $rows -replace 'Title=房间与救援','Title=Room & Rescue' }
                 'localValue' { $rows = $rows -replace 'Robot chef duration \(s\)/13','Robot chef duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v38' }
-                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v39' }
-                'v42Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v42' }
-                'v44Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v44' }
-                'v45Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v45' }
-                'v49Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v49' }
-                'v50Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v50' }
-                'v48Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v48' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v38' }
+                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v51' }
+                'v42Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v42' }
+                'v44Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v44' }
+                'v45Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v45' }
+                'v49Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v49' }
+                'v50Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v50' }
+                'v48Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v48' }
                 'wrongAfterlifeBytes' { $rows = $rows -replace 'action packet 5 bytes','action packet 6 bytes' }
                 'wrongAfterlifeCommand' { $rows = $rows -replace 'medium afterlife command 5','medium afterlife command 0' }
                 'missingMediumNote' { $rows = $rows -notmatch '^view=medium ' }
-                'v47Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v47' }
+                'v47Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v47' }
                 'v47GambleBytes' { $rows = $rows -replace 'gamble ready 16 notice 54','gamble choice 9 notice 31' }
-                'v46Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v51','ratlab.advanced.v46' }
+                'v46Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v46' }
                 'shortPuppetRequest' { $rows = $rows -replace 'puppet request 52','puppet request 48' }
                 'wrongBowlKind' { $rows = $rows -replace 'bowl effect 23','bowl effect 22' }
                 'v45TarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 28 result 30' }
                 'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
-                'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.39') }
+                'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.51') }
                 'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.39') }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v51' }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v52' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -1008,7 +1180,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'missingFighter' { $rows = $rows -notmatch 'fighter three settings' }
                 'wrongPressRange' { $rows = $rows -replace 'range 2 to 30','range 1 to 30' }
                 'localPresses' { $rows = $rows -replace 'Presses to escape/12','Presses to escape/6' }
-                'wrongPressHint' { $rows = $rows -replace 'Tap your skill while held','Press once' }
+                'wrongPressHint' { $rows = $rows.Replace((Get-LobbyLabel 'job.fighter' $true),'Press once') }
                 'stalePressFallback' { $rows = $rows -replace '挣脱所需按键（次）/12','挣脱所需按键（次）/10' }
                 'editableChoice' { $rows = $rows -replace 'drawing=2 screen=0 readonly=True','drawing=2 screen=0 readonly=False' }
                 'wrongDividerLanguage' { $rows = $rows -replace 'Dining divider/Kitchen side','桌间隔断/靠厨房开洞' }
@@ -1077,7 +1249,8 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'oldRatsPath','oldChefPath','liftedUtilities','missingRatsLink','missingChefsLink','oldRatsBack','oldChefsBack','duplicateRoleLinks',
     'oldAward','missingPuppetNote','missingBowlNote','linkedCageMove','missingCageHunger','localCageHunger','writableCageHunger',
     'misplacedCooldown','misplacedCooldownNote','writableCooldown',
-    'oldScoutRest','oldSpiritRest','oldBalance','guestBalance','wrongRestRange',
+    'oldScoutRest','oldSpiritRest','oldBalance','guestBalance','wrongRestRange','lateBalance','nestedBalance',
+    'duplicateBalance','nestedCurrent','guestMissingScope','currentWithButton','staleBalance','staleGuess','resetOtherSkill','unrestoredBalance',
     'unexpectedWisp','wrongWispTag','wrongWispRole','staleWispView','writableWisp','wrongDefaults',
     'v44Advanced','v44Config','v44RoleFrame','wrongTaskFrame','wrongTarotBytes','wrongGambleBytes','wrongTarotRole','wrongGamblerId',
     'wrongTarotBounds','shortGambleWindow','v50GambleWindow','wrongGamblerBounds','cardsDefaultOff','wrongTarotScale','wrongGambleRange','oldCardTag',
@@ -1087,6 +1260,9 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'unexpectedPoison','poisonAlsoEnablesTraps','stalePoisonView',
     'cageOffDefault','oldCageTimingFlag','wrongCageTimingReport','obsoleteDone','wrongCare','wrongSnare','wrongSnarePrompt','swappedWarden',
     'linkedCageTimingPhone','linkedCageTimingPool','missingCageTiming','misplacedCageTimingNote','staleCageTimingView','writableCageTiming','unrestoredCageTiming',
+    'unscaledConfig','ritualDefaultOn','linkedRitual','misplacedRitualNote','staleRitualView','writableRitual','unrestoredRitual',
+    'wrongChanceRange','misplacedChance','wrongChanceTag','rawAutoChance','staleChance','lostAngel','unrestoredChance',
+    'noReleaseButton','guestReleaseButton','guestResetChances','writableChance','wrongChanceLanguage','staleAutoValue',
     'misplacedWarden','misplacedHunt','oldWardenView',
     'linkedPhone','missingPhone','misplacedPhoneNote','stalePhoneView','writablePhone','oldWarning','oldWarningView',
     'misplacedWispNote','misplacedPoison','misplacedOvensNote',
@@ -1105,6 +1281,8 @@ Test-LobbySample missing wrongTarotFallback
 Test-LobbySample missing wrongGamblerFallback
 Test-LobbySample missing wrongPhoneFallback
 Test-LobbySample missing wrongCageTimingFallback
+Test-LobbySample missing wrongRitualFallback
+Test-LobbySample missing wrongChanceFallback
 Test-LobbySample missing wrongTrapFallback
 Test-LobbySample missing wrongPriorityFallback
 Test-LobbySample missing wrongToiletsFallback

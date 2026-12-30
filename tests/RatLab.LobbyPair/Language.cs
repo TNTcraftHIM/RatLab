@@ -40,7 +40,9 @@ public sealed partial class TrioProbe
         string target = string.Format(CultureInfo.InvariantCulture, pair.English, args);
         if (original != source || string.IsNullOrWhiteSpace(target) || HasChinese(target))
             throw new InvalidDataException("label mismatch " + token + " " + original);
-        EnglishLabels[original] = target;
+        // 魔术师 is both a job (Magician) and a card (The Magician). Cards are looked up by tag.
+        if (!parts[0].StartsWith("tarot:", StringComparison.Ordinal))
+            EnglishLabels[original] = target;
     }
 
     private static string[] ParseListing(string snapshot)
@@ -49,6 +51,7 @@ public sealed partial class TrioProbe
         {
             ReadCatalog("settings", "");
             ReadCatalog("roles", "roles:");
+            ReadCatalog("tarot", "tarot:");
             ReadCatalog("qol", "");
             ReadCatalog("rooms", "");
         }

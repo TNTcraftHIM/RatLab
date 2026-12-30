@@ -9,18 +9,20 @@ namespace RatLab.Advanced;
 // 鼠队看到同一张牌。效果在房主抽牌时结算，翻面、打开任务书或切语言都不会再抽一次。
 internal static class TarotHud
 {
-    private const float Width = 540, Height = 132, CardX = -214;
-    private static readonly TextTable Copy = new(typeof(TarotHud), "tarot");
+    internal const float Width = 640, Height = 152;
+    private const float CardX = -257;
+    private static readonly TextTable Copy = Words.Cards;
     private static TarotResult _result;
     private static ulong _viewer;
+    private static double _nextNames;
     private static string _caster, _target, _partner, _language;
     private static RectTransform _root, _card;
     private static CanvasGroup _group;
-    private static TextMeshProUGUI _name, _effect;
+    private static TextMeshProUGUI _heading, _name, _effect;
     private static Face _face;
 
-    private static bool Involved => _viewer == _result.Caster || _viewer == _result.Target ||
-        (_result.Card == TarotCard.Lovers && _viewer == _result.Partner);
+    private static bool Involved => _viewer == _result.Target || _viewer == _result.Partner;
+    private static bool HasPartner => _result.Card is TarotCard.Lovers or TarotCard.Magician or TarotCard.Star or TarotCard.Angel;
 
     internal static string Name(RatController rat) => PlayerName(rat) ?? Words.Events["swap.name"];
 
@@ -48,32 +50,61 @@ internal static class TarotHud
         Reset();
         _result = result;
         _viewer = viewer.NetworkObjectId;
-        if (!Involved)
-            return;
-        // 只在收牌时按身体编号取名。玩家换身、离场或改名后仍显示抽牌时的名字。
+        ReadNames(game, viewer.NetworkManager.ServerTime.Time);
+    }
+
+    // 复活的新身体和玩家名可能晚于牌面。只补缺少的名字，已经读到的名字保留到这张牌收起。
+    private static bool ReadNames(GameManager game, double now)
+    {
+        var before = (_caster, _target, _partner);
         foreach (var other in game.RatControllers)
         {
-            if (!other || !other.IsSpawned)
+            if (!other || !other.IsSpawned || other.UserNameVar.Value.Length == 0)
                 continue;
             ulong id = other.NetworkObjectId;
-            if (id == result.Caster)
+            if (_caster == null && id == _result.Caster)
                 _caster = PlayerName(other);
-            if (id == result.Target)
-                _target = id == result.Caster ? _caster : PlayerName(other);
-            if (result.Card == TarotCard.Lovers && id == result.Partner)
-                _partner = id == result.Caster ? _caster : PlayerName(other);
+            if (_target == null && id == _result.Target)
+                _target = id == _result.Caster ? _caster : PlayerName(other);
+            if (HasPartner && _partner == null && id == _result.Partner)
+                _partner = id == _result.Caster ? _caster : id == _result.Target ? _target : PlayerName(other);
         }
+        _nextNames = _caster == null || _target == null || (HasPartner && _partner == null)
+            ? now + .2d : double.PositiveInfinity;
+        return before != (_caster, _target, _partner);
     }
 
     // 通灵师按原身识别配对。普通幽灵按当前身体看队友翻牌。
     private static PlayerController Viewer(PlayerController actor) =>
         actor is GhostController ghost && ghost && Projection.BodyOf(ghost) is RatController body && body ? body : actor;
 
-    // 先保留完整数字和动词，只有最小字号放不下才按文字元素缩短昵称。
-    private static string Named(TextMeshProUGUI line, string key, string first, string second = null, int? change = null)
+    private static string Readable(TextMeshProUGUI line, string name)
     {
+        var font = line.font;
+        if (!font || font.HasCharacters(name, out uint[] _, true, true))
+            return name;
+        // 尝试原字体和后备字库后，按完整文字元素略过缺字，避免拆开代理对。
+        var text = new System.Text.StringBuilder(name.Length);
+        var parts = StringInfo.GetTextElementEnumerator(name);
+        while (parts.MoveNext())
+        {
+            string part = parts.GetTextElement();
+            if (font.HasCharacters(part, out uint[] _, true, true))
+                text.Append(part);
+        }
+        string visible = text.ToString().Trim();
+        return visible.Length == 0 ? Copy["target.rat"] : visible;
+    }
+
+    // 先保留完整数字和动词，只有最小字号放不下才按文字元素缩短昵称。
+    private static string Named(TextMeshProUGUI line, string key, string first, string second = null,
+        int? change = null, int opposite = 0)
+    {
+        first = Readable(line, first);
+        if (second != null)
+            second = Readable(line, second);
         string Format(string a, string b) => change is int delta ?
-            Copy.Format(key, a, delta, b, -delta) : Copy.Format(key, a, b);
+            Copy.Format(key, a, delta, b, opposite) : Copy.Format(key, a, b);
         bool Fits(string text) => line.GetPreferredValues(text).x * line.fontSizeMin <=
             (line.rectTransform.rect.width - 4) * line.fontSizeMax;
         string title = Format(first, second);
@@ -92,31 +123,38 @@ internal static class TarotHud
         return title;
     }
 
-    // 旁观者看同一张牌，不显示姓名。配对及个人变化只在真牌揭晓后显示给当事人。
-    private static string Target(TextMeshProUGUI line)
+    private static string Target()
     {
-        if (_viewer == _result.Target)
-            return _viewer == _result.Caster ? Copy["target.self"] :
-                Named(line, "target.you", _caster ?? Words.JobName(Job.Tarot));
-        if (_viewer == _result.Caster)
-            return Named(line, "target.ally", _target ?? Words.Events["swap.name"]);
-        return Copy["target.other"];
+        string caster = _caster ?? Words.JobName(Job.Tarot);
+        return _result.Caster == _result.Target ? Named(_heading, "target.self", caster) :
+            Named(_heading, "target.ally", caster, _target ?? Copy["target.rat"]);
     }
 
     private static string Lovers()
     {
-        if (!Involved)
-            return Copy["lovers.effect"];
-        if (_result.Partner == _result.Target)
-            return Copy["lovers.none"];
         string target = _target ?? Copy["target.rat"];
+        if (_result.Partner == _result.Target)
+            return Named(_effect, "lovers.none", target);
         string partner = _partner ?? Copy["lovers.other"];
+        if (!Involved)
+            return Named(_effect, "lovers.effect", target, partner);
         int delta = _result.ShareDelta;
-        if (_viewer == _result.Target)
-            return Named(_effect, "lovers.share", partner, change: delta);
-        if (_viewer == _result.Partner)
-            return Named(_effect, "lovers.share", target, change: -delta);
-        return Named(_effect, "lovers.both", target, partner, delta);
+        return Named(_effect, "lovers.both", target, partner, delta, -delta);
+    }
+
+    private static string Effect(TarotCard face, string key)
+    {
+        if (face != _result.Card)
+            return "";
+        string target = _target ?? Copy["target.rat"];
+        return face switch
+        {
+            TarotCard.Lovers => Lovers(),
+            TarotCard.Angel => Named(_effect, key, _partner ?? Words.Events["swap.name"]),
+            TarotCard.Magician or TarotCard.Star => Named(_effect, key, target, _partner ?? Copy["lovers.other"]),
+            TarotCard.WheelUp or TarotCard.WheelDown or TarotCard.Fool => Copy[key],
+            _ => Named(_effect, key, target)
+        };
     }
 
     private static void Build(GameScreen screen)
@@ -126,17 +164,17 @@ internal static class TarotHud
         _root = HudArt.Rect(screen.transform, "RatLab Tarot", HudArt.Top, 0, 0, Width, Height);
         _group = _root.gameObject.AddComponent<CanvasGroup>();
         _group.blocksRaycasts = _group.interactable = false;
-        var reading = HudArt.Rect(_root, "Reading", HudArt.Mid, 43, 0, 452, 128);
+        var reading = HudArt.Rect(_root, "Reading", HudArt.Mid, 48, 0, 540, 148);
         HudArt.Ribbon(screen, reading, HudArt.Milk);
-        TextMeshProUGUI Line(string name, float y, int size, int height) => HudArt.SingleLine(
-            HudArt.Rect(reading, name, HudArt.Mid, 8, y, 408, height), size, 22, HudArt.Ink);
-        var target = Line("Target", 37, 22, 32);
-        target.parseCtrlCharacters = false;
-        HudArt.Set(target, Target(target));
-        _name = Line("Name", 1, 30, 40);
-        _effect = Line("Effect", -37, 24, 34);
+        TextMeshProUGUI Line(string name, float y, int size, int minimum, int height, Color color) => HudArt.SingleLine(
+            HudArt.Rect(reading, name, HudArt.Mid, 7, y, 500, height), size, minimum, color, TextAlignmentOptions.Center);
+        _heading = Line("Target", 46, 24, 21, 36, new Color32(91, 60, 48, 255));
+        _heading.parseCtrlCharacters = false;
+        _name = Line("Name", 4, 36, 26, 47, new Color32(68, 41, 94, 255));
+        _effect = Line("Effect", -44, 30, 24, 43, HudArt.Ink);
         _effect.parseCtrlCharacters = false;
         _card = HudArt.Rect(_root, "Card", HudArt.Mid, CardX, 0, 84, 116);
+        _card.localScale = Vector3.one * 1.12f;
         HudArt.Ribbon(screen, _card, HudArt.Milk);
         var art = HudArt.Rect(_card, "Seal", HudArt.Mid, 0, 0, 64, 98);
         _face = art.gameObject.AddComponent<Face>();
@@ -151,8 +189,8 @@ internal static class TarotHud
             return;
         var actor = GameManager.instance ? GameManager.instance.GetControlledPlayerController() : null;
         var viewer = Viewer(actor);
-        if (!viewer || !viewer.IsSpawned || viewer.NetworkObjectId != _viewer ||
-            !LocalView.TryGetActorFrame(actor, out var frame) || !Tarot.CanView(actor, frame))
+        if (!viewer || !viewer.IsSpawned || !actor.IsOwner || !actor.IsControlled ||
+            viewer.OwnerClientId != actor.OwnerClientId || !Tarot.TryViewer(actor, _result, out var frame))
         {
             Reset();
             return;
@@ -166,7 +204,7 @@ internal static class TarotHud
         }
         bool warning = frame.CueUntil > now &&
             frame.Cue is Cue.Watched or Cue.Windup or Cue.FollowWindup or Cue.Listening or Cue.Rooted;
-        if (GambleView.State.Turn != 0 || Duel.Contains(actor) || Exile.Contains(_viewer) || warning ||
+        if (GambleView.State.Turn != 0 || Duel.Contains(actor) || Exile.Contains(viewer.NetworkObjectId) || warning ||
             !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen ||
             (InputController.instance && InputController.instance.GetShowTodo()))
         {
@@ -183,8 +221,17 @@ internal static class TarotHud
             Hide();
             return;
         }
+        bool changed = _viewer != viewer.NetworkObjectId;
+        _viewer = viewer.NetworkObjectId;
+        if (now >= _nextNames)
+            changed |= ReadNames(GameManager.instance, now);
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
+        {
             Build(screen);
+            changed = true;
+        }
+        if (changed)
+            HudArt.Set(_heading, Target());
         _root.anchoredPosition = new Vector2(0, -top);
         _root.localScale = Vector3.one * Mathf.Min(scale, room);
         HudArt.Visible(_root, true);
@@ -195,19 +242,16 @@ internal static class TarotHud
         float turn = Mathf.SmoothStep(0, 1, (elapsed - (second ? .76f : .12f)) / .44f);
         TarotCard face = second ? turn < .5f ? _result.Reveal : _result.Card :
             turn < .5f ? TarotCard.None : _result.Reveal;
-        if (face != _face.Card)
+        if (face != _face.Card || changed)
         {
-            _face.Card = face;
-            _face.SetVerticesDirty();
+            if (face != _face.Card)
+            {
+                _face.Card = face;
+                _face.SetVerticesDirty();
+            }
             string key = face.ToString().ToLowerInvariant();
             HudArt.Set(_name, Copy[face == TarotCard.None ? "turning" : key + ".name"]);
-            HudArt.Set(_effect, face switch
-            {
-                _ when face != _result.Card => "",
-                TarotCard.Lovers => Lovers(),
-                TarotCard.Sun or TarotCard.Moon or TarotCard.Tower when !Involved => Copy[key + ".observe"],
-                _ => Copy[key + ".effect"]
-            });
+            HudArt.Set(_effect, Effect(face, key + ".effect"));
         }
         float angle = turn < .5f ? turn * 180f : (turn - 1) * 180f;
         _card.localRotation = Quaternion.Euler(0, angle, Mathf.SmoothStep(10, 4, elapsed / .55f));
@@ -221,7 +265,7 @@ internal static class TarotHud
     {
         HudArt.DestroyOwned(_root);
         _root = _card = null;
-        _name = _effect = null;
+        _heading = _name = _effect = null;
         _face = null;
         _group = null;
         _caster = _target = _partner = null;

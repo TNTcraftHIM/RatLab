@@ -9,23 +9,53 @@ internal static partial class Scenarios
 {
     private static readonly TarotCard[] Tickets = new[]
     {
-        (TarotCard.Hierophant, 1), (TarotCard.World, 1), (TarotCard.Death, 2), (TarotCard.Fool, 4), (TarotCard.Angel, 2),
-        (TarotCard.Sun, 9), (TarotCard.Moon, 9), (TarotCard.WheelUp, 9), (TarotCard.WheelDown, 9),
+        (TarotCard.Hierophant, 2), (TarotCard.Death, 2), (TarotCard.Fool, 4), (TarotCard.Angel, 2), (TarotCard.World, 2),
+        (TarotCard.Sun, 8), (TarotCard.Moon, 8), (TarotCard.WheelUp, 9), (TarotCard.WheelDown, 9),
         (TarotCard.Tower, 9), (TarotCard.HangedMan, 9), (TarotCard.Lovers, 9), (TarotCard.Devil, 9),
         (TarotCard.Magician, 9), (TarotCard.Star, 9)
     }.SelectMany(pair => Enumerable.Repeat(pair.Item1, pair.Item2)).ToArray();
 
     private static int TarotTicket(TarotCard card) => Array.IndexOf(Tickets, card);
+    private static readonly TarotCard[] Cards = Tickets.Distinct().ToArray();
+    private static ConfigEntry<int> Chance(TarotCard card) => (ConfigEntry<int>)_advanced.Config.Items[("Tarot", card.ToString())];
+
+    // With 5% Angel and 0% Death, the final tied automatic card gives up one ticket.
+    private static int CustomChance(TarotCard card) => card switch
+    {
+        TarotCard.Angel => 5,
+        TarotCard.Death => 0,
+        TarotCard.Star => 8,
+        _ => Tickets.Count(t => t == card)
+    };
 
     private static void CheckTarotWeights()
     {
-        var draw = Enumerable.Range(0, 100).Select(ticket =>
+        var tickets = Enumerable.Range(0, 100);
+        var draw = tickets.Select(ticket =>
             TarotRules.Draw(limit => limit == 100 ? ticket : throw new InvalidOperationException("Expected 100 tickets.")));
-        Require(draw.SequenceEqual(Tickets), "all hundred tickets select the intended cards in order");
+        Require(draw.SequenceEqual(Tickets) &&
+            tickets.Select(TarotOdds.Default.CardAt).SequenceEqual(Tickets),
+            "the automatic deck preserves every original ticket in order");
+        var custom = Enumerable.Repeat(-1, 15).ToArray();
+        custom[(int)TarotCard.Angel - 1] = 5;
+        custom[(int)TarotCard.Death - 1] = 0;
+        Require(TarotOdds.TryCreate(custom, out var odds) && Cards.All(card => odds[card] == CustomChance(card)) &&
+            tickets.Select(odds.CardAt).SequenceEqual(Cards.SelectMany(card => Enumerable.Repeat(card, CustomChance(card)))),
+            "the fixed five and zero leave 95 tickets to the original weights with a deterministic remainder");
         var faces = Enumerable.Range(0, 14).Select(index =>
             TarotRules.Reveal(TarotCard.Fool, limit => limit == 14 ? index : throw new InvalidOperationException("Expected 14 faces.")));
         Require(faces.SequenceEqual(Enum.GetValues(typeof(TarotCard)).Cast<TarotCard>()
             .Where(card => card is not (TarotCard.None or TarotCard.Fool))), "each non-Fool face appears once as a decoy");
+        foreach (var card in new[] { TarotCard.Star, TarotCard.Magician, TarotCard.Angel })
+        {
+            var result = new TarotResult { Card = card, Reveal = card, Target = 1, Partner = 0, Until = 4 };
+            Require(result.Valid, $"{card} accepts a paired body with network ID zero");
+            result.Partner = result.Target;
+            Require(!result.Valid, $"{card} cannot name its own recipient as the other body");
+            result.Partner = 2;
+            result.ShareDelta = 1;
+            Require(!result.Valid, $"{card} cannot carry a Lovers percentage");
+        }
     }
 
     private static void CheckCards()
@@ -60,7 +90,7 @@ internal static partial class Scenarios
                 StyleOption(style).Value = style == ChefStyle.Gambler;
             slots.Value = 3;
             SeatPlayers(4, 4);
-            ReportTaskVersions("0.0.50");
+            ReportTaskVersions("0.0.51");
             StartRound(Time.time + 1);
             Require(Last(Chef).Style == ChefStyle.None && Game.RatControllers.All(r => Last(r).Job == Job.None),
                 "an older peer excludes both card actions");
@@ -71,7 +101,10 @@ internal static partial class Scenarios
                 "a matched lobby draws Gambler and exactly one Tarot Reader");
             CheckTarotWeights();
             CheckTarotDraws();
+            CheckOpeningOdds();
             CheckTarotEffects();
+            CheckAngelDelivery(Job.None);
+            CheckAngelDelivery(Job.Medium);
             CheckMoleTarot();
             CheckCagedTarot(slots);
             CheckRemoteTarot();
@@ -85,6 +118,145 @@ internal static partial class Scenarios
             foreach (var pair in styles)
                 StyleOption(pair.Key).Value = pair.Value;
             EnterLobby(Time.time + 1);
+        }
+    }
+
+    private static void CheckOpeningOdds()
+    {
+        var saved = Cards.ToDictionary(card => card, card => Chance(card).Value);
+        var scene = (UiProbe.AllowSceneEffect, GunRange.Objects, UnityEngine.Random.Pick);
+        void Begin(ulong players = 3)
+        {
+            SeatPlayers(players, players);
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartRound(Time.time + 1);
+            Require(Last(Runner).Job == Job.Tarot && Snapshot(Chef).Length == FrameBytes,
+                "the real opening draw selects a reader without extending the personal frame");
+        }
+        void Roll(int ticket, TarotCard expected, int? retry = null)
+        {
+            Tick(Time.time + 30);
+            int rolls = 0, faces = 0, redraws = 0, shows = UiProbe.TarotShows;
+            UnityEngine.Random.Pick = (low, high) =>
+            {
+                if (low == 0 && high == 14)
+                {
+                    faces++;
+                    return 7; // Death is still a possible Fool face even with zero direct tickets.
+                }
+                if (low == 0 && high == 20 && retry.HasValue)
+                {
+                    redraws++;
+                    return retry.Value;
+                }
+                if (low != 0 || high != 100)
+                    return low;
+                rolls++;
+                return ticket;
+            };
+            InputController.instance.taunt = true;
+            Draw();
+            UnityEngine.Random.Pick = null;
+            Require(rolls == 1 && redraws == (retry.HasValue ? 1 : 0) && faces == (expected == TarotCard.Fool ? 1 : 0) &&
+                UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Card == (byte)expected &&
+                UiProbe.Tarot?.Reveal == (byte)(expected == TarotCard.Fool ? TarotCard.Death : expected) &&
+                Last(Runner).Wait == 30, $"ticket {ticket} produces one {expected} and spends one cooldown");
+        }
+        void Deck(params (TarotCard Card, int Percent)[] weights)
+        {
+            foreach (var card in Cards)
+                Chance(card).Value = TarotOdds.Auto;
+            foreach (var pair in weights)
+                Chance(pair.Card).Value = pair.Percent;
+        }
+        try
+        {
+            UiProbe.AllowSceneEffect = true;
+            GunRange.Objects = null;
+            Chance(TarotCard.Angel).Value = 5;
+            Chance(TarotCard.Death).Value = 0;
+            Begin();
+            // Changes in the running world apply to the next opening only.
+            Chance(TarotCard.Angel).Value = Chance(TarotCard.Death).Value = TarotOdds.Auto;
+            Chance(TarotCard.Sun).Value = 100;
+            Roll(2, TarotCard.Fool);
+            Require(UiProbe.Tarot?.Reveal == (byte)TarotCard.Death && !Runner.IsStunnedOrDead(),
+                "a disabled Death can appear as a false face but has no effect");
+            Roll(3, TarotCard.Fool);
+            Roll(5, TarotCard.Fool);
+            for (int ticket = 6; ticket <= 10; ticket++)
+            {
+                var body = (RatController)Game.GetControlledPlayerControllerForClient(1);
+                var ghost = DieAndSpawn(body);
+                Roll(ticket, TarotCard.Angel);
+                Require(!ghost.IsSpawned && Game.GetControlledPlayerControllerForClient(1) is RatController living &&
+                    living.NetworkObjectId == UiProbe.Tarot?.Partner, "each Angel ticket revives the available teammate");
+            }
+            Roll(13, TarotCard.Sun);
+            Begin();
+            Runner.HungerAmountVar.Value = .25f;
+            Roll(0, TarotCard.Sun);
+            Require(Runner.HungerAmountVar.Value == 1, "the next opening applies the one-card preset");
+            Roll(99, TarotCard.Sun);
+
+            Chance(TarotCard.Moon).Value = 1;
+            Begin();
+            Roll(20, TarotCard.Moon);
+            Require(Runner.HungerAmountVar.Value == 0 && Chance(TarotCard.Sun).Value == 100 && Chance(TarotCard.Moon).Value == 1,
+                "an overfull file uses the original deck for play without rewriting either setting");
+
+            Deck((TarotCard.Angel, 70), (TarotCard.Fool, 10), (TarotCard.Sun, 5), (TarotCard.Moon, 15));
+            Begin();
+            Roll(10, TarotCard.Sun, 4);
+            Require(Runner.HungerAmountVar.Value == 1, "the fifth remaining ticket still selects Sun");
+            Roll(79, TarotCard.Moon, 5);
+            Require(Runner.HungerAmountVar.Value == 0, "the sixth remaining ticket selects Moon without rolling another Fool");
+
+            foreach (var card in new[] { TarotCard.Lovers, TarotCard.Star, TarotCard.Magician })
+            {
+                Deck((card, 80), (TarotCard.Fool, 0), (TarotCard.Sun, 20));
+                Begin(1);
+                Runner.HungerAmountVar.Value = .25f;
+                Roll(99, TarotCard.Sun, 0);
+                Require(Runner.HungerAmountVar.Value == 1 && Runner.Teleports == 0,
+                    $"a solo {card} draw excludes the missing partner and applies the sole valid effect");
+            }
+            Deck((TarotCard.Fool, 100));
+            Begin();
+            Roll(99, TarotCard.Fool);
+            Require(!Runner.IsStunnedOrDead(), "a guaranteed Fool can display Death without killing its recipient");
+
+            foreach (int fool in new[] { 0, 99 })
+            {
+                Deck((TarotCard.Angel, 100 - fool), (TarotCard.Fool, fool));
+                Begin();
+                Runner.FirstPersonCameraPosition.position = Runner.CharacterController.bounds.center;
+                Runner.FirstPersonCameraPosition.forward = new Vector3(1);
+                Fighter.CharacterController.transform.position = new Vector3(.5f);
+                GunRange.Objects = new[] { GunTarget(Fighter) };
+                var item = CarryForMove(Fighter, 9359);
+                int sent = Bus.Sent.Count, shows = UiProbe.TarotShows, rolls = 0;
+                UnityEngine.Random.Pick = (low, high) =>
+                {
+                    Require(low == 0 && high == 100 && ++rolls == 1,
+                        "an exhausted redraw pool has no second ticket or fake face");
+                    return 99;
+                };
+                InputController.instance.taunt = true;
+                Draw();
+                UnityEngine.Random.Pick = null;
+                Require(rolls == 1 && Last(Runner).Wait == 0 && UiProbe.TarotShows == shows &&
+                    !Bus.Sent.Skip(sent).Any(m => m.Bytes.Length == 39) && item.HeldBy == Fighter &&
+                    Fighter.HeldObject == item && item.Drops == 0,
+                    $"no valid Angel costs nothing and leaves the item held even with {fool}% Fool available");
+                GunRange.Objects = null;
+            }
+        }
+        finally
+        {
+            foreach (var pair in saved)
+                Chance(pair.Key).Value = pair.Value;
+            (UiProbe.AllowSceneEffect, GunRange.Objects, UnityEngine.Random.Pick) = scene;
         }
     }
 
@@ -217,14 +389,21 @@ internal static partial class Scenarios
         var saved = (Game.RatCage, UiProbe.AllowSceneEffect, Physics.LandingZones, Time.deltaTime);
         var goalLock = MatchOption("GoalLock");
         bool previousLock = goalLock.Value;
-        void Begin()
+        void Begin(TarotCard unavailable = TarotCard.None)
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(3, 3);
             Game.RatCage = new TrapRatInteractable();
             Game.RatCage.transform.position = new Vector3(12);
             Game.RatCage.RatTargetTransform.position = new Vector3(12, .1f);
+            if (unavailable != TarotCard.None)
+            {
+                Chance(unavailable).Value = 80;
+                Chance(TarotCard.Sun).Value = 20;
+            }
             StartRound(Time.time + 1, new[] { Job.Tarot, Job.None, Job.None }, ChefStyle.Listen);
+            if (unavailable != TarotCard.None)
+                Chance(unavailable).Value = Chance(TarotCard.Sun).Value = TarotOdds.Auto;
             Runner.FirstPersonCameraPosition.position = Runner.CharacterController.bounds.center;
             Runner.FirstPersonCameraPosition.forward = new Vector3(1);
             Fighter.CharacterController.transform.position = new Vector3(.5f);
@@ -238,16 +417,18 @@ internal static partial class Scenarios
             UiProbe.AllowSceneEffect = true;
             Physics.LandingZones = Array.Empty<Collider>();
         }
-        void Deal(TarotCard card, bool fallback = false)
+        TarotResult Deal(TarotCard card, bool redraw = false)
         {
-            int rolls = 0, sent = Bus.Sent.Count, shows = UiProbe.TarotShows;
+            int rolls = 0, retries = 0, sent = Bus.Sent.Count, shows = UiProbe.TarotShows;
             UnityEngine.Random.Pick = (low, high) =>
             {
                 if (low == 0 && high == 100)
                 {
                     rolls++;
-                    return TarotTicket(card);
+                    return redraw ? 50 : TarotTicket(card);
                 }
+                if (low == 0 && high == 20)
+                    retries++;
                 // When testing a natural Fool, deliberately reveal Death as its false face.
                 return card == TarotCard.Fool && high == 14 ? 7 : low;
             };
@@ -255,16 +436,19 @@ internal static partial class Scenarios
             Draw();
             UnityEngine.Random.Pick = null;
             var results = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).ToArray();
-            Require(rolls == 1 && Last(Runner).Wait == 30 && UiProbe.TarotShows == shows + 1 &&
+            Require(rolls == 1 && retries == (redraw ? 1 : 0) && Last(Runner).Wait == 30 && UiProbe.TarotShows == shows + 1 &&
                 results.Select(m => m.Id).OrderBy(id => id).SequenceEqual(new ulong[] { 1, 2 }) &&
                 results[0].Bytes.SequenceEqual(results[1].Bytes),
                 $"{card} uses one draw and sends one result per rat");
             var wire = Decode<TarotResult>(results[0].Bytes);
+            var actual = redraw ? TarotCard.Sun : card;
             Require(wire.Valid && wire.Caster == Runner.NetworkObjectId && wire.Target == Fighter.NetworkObjectId &&
-                wire.Card == (fallback ? TarotCard.Fool : card) &&
-                wire.Reveal == (card == TarotCard.Fool ? TarotCard.Death : card) &&
-                UiProbe.Tarot?.Card == (byte)wire.Card && UiProbe.Tarot?.Reveal == (byte)wire.Reveal,
-                $"{card} has the same face and outcome at both ends (fallback={fallback})");
+                wire.Card == actual && wire.Reveal == (actual == TarotCard.Fool ? TarotCard.Death : actual) &&
+                UiProbe.Tarot?.Card == (byte)wire.Card && UiProbe.Tarot?.Reveal == (byte)wire.Reveal &&
+                UiProbe.Tarot?.Partner == wire.Partner && wire.ShareDelta == 0 &&
+                (!redraw || wire.Partner == 0 && Fighter.HungerAmountVar.Value == 1),
+                $"{card} publishes only the resolved {actual} at both ends");
+            return wire;
         }
 
         try
@@ -285,11 +469,17 @@ internal static partial class Scenarios
             Begin();
             var teammate = Scout;
             var spirit = DieAndSpawn(teammate);
-            Deal(TarotCard.Angel);
-            Require(!spirit.IsSpawned && Game.GetControlledPlayerControllerForClient(teammate.OwnerClientId) is RatController living &&
+            var ghostFrame = Snapshot(spirit);
+            var angel = Deal(TarotCard.Angel);
+            var living = Game.GetControlledPlayerControllerForClient(teammate.OwnerClientId) as RatController;
+            Require(!spirit.IsSpawned && living &&
                 living != teammate && !living.IsStunnedOrDead() && living.OwnerClientId == teammate.OwnerClientId &&
+                angel.Partner == living.NetworkObjectId && angel.Partner != spirit.NetworkObjectId &&
+                angel.Partner != teammate.NetworkObjectId &&
                 Game.RatControllers.Count(r => r.ControllingClientIdVar.Value == teammate.OwnerClientId) == 1,
-                "Angel uses native revival to restore one dead teammate to their own seat");
+                "Angel identifies the revived teammate's new body and restores exactly one controller");
+            var packet = Bus.Sent.Last(m => m.Id == living.OwnerClientId && m.Bytes.Length == 39).Bytes;
+            CheckAngelGuest(spirit, ghostFrame, living, packet);
 
             Begin();
             Deal(TarotCard.Devil);
@@ -314,42 +504,50 @@ internal static partial class Scenarios
             Deal(TarotCard.World);
             Require(Game.RestaurantRatingVar.Value == 0 && Game.GoalCredits.Single().Owner == Fighter.OwnerClientId,
                 "World can settle the last star without also clearing the spare goal");
-            Begin();
+            Begin(TarotCard.World);
             Game.SetGoals(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape);
             Game.InitGoals();
             Game.MarkReady(GameGoal.OpenSafe);
-            Deal(TarotCard.World, fallback: true);
+            Deal(TarotCard.World, redraw: true);
             Require(Game.RestaurantRatingVar.Value == 2, "an already completed device keeps its pending native settlement");
             Game.SettleGoals();
             Require(Game.RestaurantRatingVar.Value == 1 && Game.GoalCompleted(GameGoal.OpenSafe) && Game.GoalCredits.Count == 0,
                 "the pending native goal settles once and the card recipient receives no extra credit");
             goalLock.Value = true;
-            Begin();
+            Begin(TarotCard.World);
             Game.SetGoals(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape);
             Game.InitGoals();
             Game.SettleGoals(GameGoal.RingBell);
             Tick(Time.time + .5f);
             Require(Last(Runner).GoalLockUntil > Net.ServerTime.Time, "the first task starts a real lock");
-            Deal(TarotCard.World, fallback: true);
+            Deal(TarotCard.World, redraw: true);
             Require(Game.RestaurantRatingVar.Value == 1 && Game.GoalCredits.Count == 0,
                 "the locked pair cannot be completed by World");
             goalLock.Value = previousLock;
             Game.SetGoals();
 
-            Begin();
-            var origin = Fighter.CharacterController.transform.position;
-            var before = new[] { Runner, Scout }.ToDictionary(actor => actor, actor => actor.CharacterController.transform.position);
-            Deal(TarotCard.Magician);
-            Require(before.Count(pair => pair.Key.CharacterController.transform.position == origin &&
-                Fighter.CharacterController.transform.position == pair.Value) == 1 && Fighter.HungerAmountVar.Value == .375f,
-                "Magician swaps the recipient with exactly one living teammate without charging that teammate's skill");
+            foreach (ulong partner in new ulong[] { 0, 4711 })
+            {
+                // Exclude the caster from both draws, leaving a teammate distinct from both other identities.
+                Begin();
+                Scout.NetworkObjectId = partner;
+                Runner.caged = Fighter.caged = true;
+                var origin = Fighter.CharacterController.transform.position;
+                var destination = Scout.CharacterController.transform.position;
+                var swap = Deal(TarotCard.Magician);
+                Require(swap.Partner == partner && Scout.CharacterController.transform.position == origin &&
+                    Fighter.CharacterController.transform.position == destination && Fighter.HungerAmountVar.Value == .375f &&
+                    Runner.Teleports == 0, $"Magician identifies the exact swap partner ({partner}) without charging hunger");
 
-            Begin();
-            Deal(TarotCard.Star);
-            Require(Fighter.Teleports == 1 && new[] { Runner, Scout }.Any(r =>
-                Vector3.Distance(Fighter.CharacterController.bounds.center, r.FirstPersonCameraPosition.position) <= r.MaxInteractDistance &&
-                Vector3.Distance(Fighter.CharacterController.transform.position, r.CharacterController.transform.position) > .2f),
-                "Star places the recipient next to a teammate with room for both bodies");
+                Begin();
+                Scout.NetworkObjectId = partner;
+                Runner.caged = true;
+                var star = Deal(TarotCard.Star);
+                Require(star.Partner == partner && Fighter.Teleports == 1 &&
+                    Vector3.Distance(Fighter.CharacterController.bounds.center, Scout.FirstPersonCameraPosition.position) <= Scout.MaxInteractDistance &&
+                    Vector3.Distance(Fighter.CharacterController.transform.position, Scout.CharacterController.transform.position) > .2f,
+                    $"Star identifies the actual landing partner ({partner}) with room for both bodies");
+            }
 
             Begin();
             Fighter.caged = true;
@@ -358,39 +556,50 @@ internal static partial class Scenarios
                 !Game.RatCage.CageDoorInteractable.IsOpenVar.Value,
                 "Hanged Man moves a prisoner through the door side without opening the cage");
 
-            Begin();
+            foreach (bool inside in new[] { true, false })
+            {
+                Begin();
+                var gate = Game.RatCage.CageDoorInteractable;
+                Fighter.caged = inside;
+                Scout.caged = !inside;
+                gate.StartInteract(inside ? Scout : Fighter);
+                gate.Advance(.5f);
+                Require(gate.IsTimingVar.Value && gate.FillAmountVar.Value > 0, "a free rat has begun opening the closed door");
+                Deal(TarotCard.Hierophant);
+                Require(gate.IsOpenVar.Value && gate.opens == 1 && !gate.IsTimingVar.Value && gate.FillAmountVar.Value == 0 &&
+                    Fighter.Teleports == 0 && Scout.Teleports == 0,
+                    $"Hierophant opens once for a living prisoner and cancels the pending rescue (recipient inside={inside})");
+                Time.deltaTime = .5f;
+                for (int i = 0; i < 9; i++)
+                    gate.Update();
+                Require(gate.IsOpenVar.Value, "the cage is still open at four and a half seconds");
+                gate.Update();
+                Require(!gate.IsOpenVar.Value && gate.opens == 1, "the original five-second timer closes the door");
+                Time.deltaTime = saved.deltaTime;
+            }
+            Begin(TarotCard.Hierophant);
+            Fighter.caged = true;
             var door = Game.RatCage.CageDoorInteractable;
-            Fighter.caged = true;
-            door.StartInteract(Scout);
-            door.Advance(.5f);
-            Deal(TarotCard.Hierophant);
-            Require(door.IsOpenVar.Value && door.opens == 1 && !door.IsTimingVar.Value && door.FillAmountVar.Value == 0 &&
-                Fighter.Teleports == 0, "Hierophant opens the real door once and stops a pending manual opening");
-            Time.deltaTime = .5f;
-            for (int i = 0; i < 9; i++)
-                door.Update();
-            Require(door.IsOpenVar.Value, "the cage is still open at four and a half seconds");
-            door.Update();
-            Require(!door.IsOpenVar.Value && door.opens == 1, "the original five-second timer closes the door");
-            Time.deltaTime = saved.deltaTime;
-            Begin();
-            Fighter.caged = true;
-            door = Game.RatCage.CageDoorInteractable;
             door.IsOpenVar.Value = true;
-            Deal(TarotCard.Hierophant, fallback: true);
+            Deal(TarotCard.Hierophant, redraw: true);
             Require(door.opens == 0 && door.IsOpenVar.Value, "a previously opened door cannot be reopened or extended by the card");
+            Begin(TarotCard.Hierophant);
+            Scout.caged = true;
+            DieAndSpawn(Scout);
+            Deal(TarotCard.Hierophant, redraw: true);
+            Require(!Game.RatCage.CageDoorInteractable.IsOpenVar.Value && Game.RatCage.CageDoorInteractable.opens == 0,
+                "a corpse alone in the cage cannot trigger a rescue");
 
             foreach (var card in new[] { TarotCard.Fool, TarotCard.HangedMan, TarotCard.Death, TarotCard.Devil, TarotCard.World,
                 TarotCard.Magician, TarotCard.Star, TarotCard.Hierophant, TarotCard.Angel })
             {
-                Begin();
+                Begin(card == TarotCard.Fool ? TarotCard.None : card);
                 if (card == TarotCard.HangedMan)
                     Fighter.caged = true;
                 if (card == TarotCard.Magician)
                     Runner.caged = Fighter.caged = Scout.caged = true;
                 if (card == TarotCard.Hierophant)
                 {
-                    Scout.caged = true; // The recipient is outside, even though another rat is imprisoned.
                     door = Game.RatCage.CageDoorInteractable;
                     door.IsTimingVar.Value = true;
                     door.FillAmountVar.Value = .25f;
@@ -404,14 +613,14 @@ internal static partial class Scenarios
                 cargo = CarryForMove(Fighter, 9351);
                 var original = Fighter.RatStateVar.Value = card == TarotCard.Death ? State.Stunned : State.Normal;
                 int alerts = Game.alerts.Count;
-                Deal(card, fallback: card != TarotCard.Fool);
+                Deal(card, redraw: card != TarotCard.Fool);
                 if (card == TarotCard.Hierophant)
                     Require(door.opens == 0 && door.IsTimingVar.Value && door.FillAmountVar.Value == .25f,
-                        "an outside recipient cannot open the door or cancel a manual rescue for a different prisoner");
+                        "an empty cage cannot trigger an unlock or cancel a pending manual opening");
                 Require(Fighter.RatStateVar.Value == original && Fighter.Teleports == 0 &&
                     Fighter.HeldObject == cargo && cargo.Drops == 0 && !Game.RatCage.CageDoorInteractable.IsOpenVar.Value &&
-                    Fighter.HungerAmountVar.Value == .375f && Game.alerts.Count == alerts,
-                    $"the Fool reveal for {card} cannot kill the rat, move it, drop its item or open a door");
+                    Fighter.HungerAmountVar.Value == (card == TarotCard.Fool ? .375f : 1) && Game.alerts.Count == alerts,
+                    $"the initial {card} cannot kill the rat, move it, drop its item or open a door");
             }
         }
         finally
@@ -421,6 +630,61 @@ internal static partial class Scenarios
             GunRange.Objects = null;
             UnityEngine.Random.Pick = null;
         }
+    }
+
+    private static void CheckAngelGuest(GhostController ghost, byte[] ghostFrame, RatController living, byte[] packet)
+    {
+        // Replay native control transfer before the next personal frame, using both actors from the real host action.
+        Game.RatControllers.Remove(living);
+        ghost.IsSpawned = true;
+        Game.Ghosts.Add(ghost);
+        AsGuest(ghost, messages =>
+        {
+            Game.Ghosts.Remove(ghost);
+            ghost.IsSpawned = false;
+            living.IsOwner = true;
+            Game.RatControllers.Add(living);
+            var result = Decode<TarotResult>(packet);
+            int shows = UiProbe.TarotShows;
+            var stale = result;
+            stale.Card = stale.Reveal = TarotCard.Star;
+            messages.Inject(0, ActionPacket(stale));
+            stale = result;
+            stale.Partner = ghost.NetworkObjectId;
+            messages.Inject(0, ActionPacket(stale));
+            stale = result;
+            stale.Until -= 4;
+            messages.Inject(0, ActionPacket(stale));
+            Require(UiProbe.TarotShows == shows,
+                "a mismatched personal frame cannot admit another effect, a different revived rat or an expired Angel");
+            messages.Inject(0, packet);
+            Require(UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Partner == living.NetworkObjectId &&
+                UiProbe.Tarot?.Until == result.Until && messages.Sent.Count == 0,
+                "the newly controlled guest rat receives its own Angel with the original deadline");
+        }, ghostFrame);
+    }
+
+    private static void CheckAngelDelivery(Job job)
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new[] { job, Job.Tarot, Job.None }, ChefStyle.Listen);
+        var old = Runner;
+        var ghost = DieAndSpawn(old);
+        var prior = Last(ghost);
+        Require(prior.Job == (job == Job.Medium ? Job.Medium : Job.Ghost) && prior.BoostUntil == 0 &&
+            prior.Actor == ghost.NetworkObjectId, $"the local {job} ghost has its original personal frame before Angel");
+        int shows = UiProbe.TarotShows;
+        var request = new TarotRequest { Caster = Fighter.NetworkObjectId, Target = Fighter.NetworkObjectId, At = Net.ServerTime.Time };
+        UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Angel) : 0;
+        Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
+        UnityEngine.Random.Pick = null;
+        var result = Decode<TarotResult>(Bus.Sent.Last(p => p.Id == Fighter.OwnerClientId && p.Bytes.Length == 39).Bytes);
+        Require(!ghost.IsSpawned && Game.GetControlledPlayerController() is RatController rat &&
+            rat != old && result.Card == TarotCard.Angel && result.Partner == rat.NetworkObjectId,
+            "the guest's Angel revives the local owner and sends the new body ID to the guest");
+        Require(UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Partner == result.Partner &&
+            UiProbe.Tarot?.Until == result.Until, $"the newly revived host receives Angel before the next personal frame ({job})");
     }
 
     private static void CheckMoleTarot()

@@ -14,6 +14,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     private HostOptions _settings;
     private System.IDisposable _options;
     private static float _nextFrame;
+    internal static TarotOdds CardOdds { get; private set; } = TarotOdds.Default;
     internal static bool MovingCage { get; private set; }
     internal static bool BreathEnabled { get; private set; }
     internal static bool TrapsEnabled { get; private set; }
@@ -38,7 +39,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     private void Awake()
     {
         Config.BindOptions(config => _settings = new HostOptions(config));
-        _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names });
+        _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names, Words.Cards });
         Round.Started += StartMatch;
         Round.Ended += Session.EndHostMatch;
         Round.Taunted += OnTaunt;
@@ -131,6 +132,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         }
 
         Tuning.Current = _settings.Skills;
+        CardOdds = _settings.CardOdds;
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
         TrapsEnabled = _settings.TrapsEnabled;
@@ -157,6 +159,8 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
             JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,
             _settings.CageHungerEnabled);
+        if (_settings.ScaleRitualUses)
+            RitualUses.Start(game, rats.Count);
         PrepareTasks();
         if (chef)
             ChefSkills.Offer(chef, rats.Count, Pick, Allows);
@@ -165,6 +169,8 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     internal static void Exit()
     {
         Jobs.End();
+        RitualUses.Reset();
+        CardOdds = TarotOdds.Default;
         PoisonAlarm.Reset();
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;

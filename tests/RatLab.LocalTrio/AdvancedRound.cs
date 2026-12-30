@@ -29,6 +29,9 @@ public sealed partial class TrioProbe
         if (Scenario is "Local" or "Cards" or "Props" or "Spirit" or "Angel" or "Care")
         {
             var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+            Require("ritual scaling defaults off",
+                settings.TryGetEntry<bool>("Match", "ScaleRitualUses", out var scaling) &&
+                !(bool)scaling.DefaultValue && !scaling.Value);
             Require("role cage check defaults on and follows the host fixture",
                 settings.TryGetEntry<bool>("Match", "CageCheck", out var check) && (bool)check.DefaultValue &&
                 check.Value == (!Host || Scenario != "Spirit"));
@@ -44,7 +47,7 @@ public sealed partial class TrioProbe
         var care = Advanced("CareRequest");
         var snare = Advanced("SnareRequest");
         var cage = Advanced("CageReport");
-        Require("v51 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v51" &&
+        Require("v52 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v52" &&
             (byte)Read(_session, "Afterlife") == 5 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Marshal.SizeOf(Advanced("TaskFrame")) == 29 &&

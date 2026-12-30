@@ -83,7 +83,7 @@ internal static class CageCheck
             Check.Reset();
         _last = elapsed;
         float start = duration * TimingWindow.Trigger;
-        if (Check.Done || !TimingWindow.CageFits(duration) || elapsed < start || elapsed >= duration)
+        if (Check.Done || !TimingWindow.CageFits(duration) || elapsed >= duration)
         {
             if (!Check.Done)
                 Check.Pause();

@@ -7,11 +7,13 @@ namespace RatLab.Advanced;
 
 internal static class TarotAngel
 {
-    internal static bool Revive(RatController recipient)
+    internal static GhostController Reviving { get; private set; }
+
+    internal static RatController Revive(RatController recipient)
     {
         if (!Plugin.Active || !recipient || !recipient.IsServer || !recipient.IsSpawned ||
             recipient.RatStateVar.Value == RatController.RatState.Dead || !RatStatus.CurrentBody(recipient, true))
-            return false;
+            return null;
 
         var game = GameManager.instance;
         var candidates = new List<GhostController>();
@@ -21,7 +23,7 @@ internal static class TarotAngel
                 DeadTeammate(id))
                 candidates.Add(ghost);
         if (candidates.Count == 0)
-            return false;
+            return null;
 
         var target = candidates[Random.Range(0, candidates.Count)];
         ulong owner = target.OwnerClientId;
@@ -32,18 +34,26 @@ internal static class TarotAngel
             item.Drop(target);
             if (!Plugin.Active || round != Round.Id || !target || Round.ControlledPlayer(owner) != target ||
                 target.HeldObject || !DeadTeammate(owner))
-                return false;
+                return null;
         }
 
         // 原版在幽灵位置生成新鼠，再销毁该幽灵。这里只调用复活本身，不操作法阵或旧尸体。
-        game.ReviveGhostRatServerRpc(new NetworkBehaviourReference(target));
+        Reviving = target;
+        try
+        {
+            game.ReviveGhostRatServerRpc(new NetworkBehaviourReference(target));
+        }
+        finally
+        {
+            Reviving = null;
+        }
         if (!Plugin.Active || round != Round.Id || (target && target.IsSpawned))
-            return false;
+            return null;
         foreach (var rat in game.RatControllers)
             if (rat && rat.IsSpawned && rat.OwnerClientId == owner && rat.ControllingClientIdVar.Value == owner &&
                 rat.RatStateVar.Value != RatController.RatState.Dead)
-                return true;
-        return false;
+                return rat;
+        return null;
 
         // 中途加入的旁观幽灵没有遗体。通灵师旧尸尚在时，也要排除同一玩家仍存活的原身。
         bool DeadTeammate(ulong id)

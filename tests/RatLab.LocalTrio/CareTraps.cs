@@ -95,6 +95,8 @@ public sealed partial class TrioProbe
                 InputController.instance.PlayerInput.actions["Interact_Use_2"].IsPressed(), 3);
             yield return Until("self treatment reaches its first prompt", () =>
                 CueText("Prompt/Keycap/Key").Length > 0 && Bandaging && ProgressOfRat >= .4f, 6);
+            Require("Q warning precedes the first treatment prompt", _warnings == 1 &&
+                _warningStage == "self" && _warningFrame < Time.frameCount);
             Log($"careSelf actor={_actor.NetworkObjectId} held=Q progress={ProgressOfRat:F4}");
             Keys();
             yield return Until("Q released", () => !Keyboard.current.qKey.isPressed && !Bandaging);
@@ -132,10 +134,11 @@ public sealed partial class TrioProbe
         yield return SeatGate("healed");
         yield return Delay(.3f);
         Require("two distinct cues, one wound, no extra cry or retained input", Live && _squeaks == 2 &&
+            _warnings == (Host ? 0 : Pilot ? 1 : 2) &&
             (Host ? _frames == 0 && _untrap == 1 && _treat == 1 && _starts == 1 && _stops == 1 && _pulses > 0 :
                 _frames > 0 && _cries == 2) && !Bandaging && !Caught && !Keyboard.current.eKey.isPressed &&
             !Keyboard.current.qKey.isPressed && Freed() == 1 && _taunts == 0 && _shifts == 0);
         Log($"careEnd epoch={_epoch} frames={_frames} q={_starts}/{_pulses}/{_stops} untrap={_untrap} treat={_treat} " +
-            $"cries={_squeaks} received={_cries} healed=True free=True");
+            $"cries={_squeaks} received={_cries} tones={_warnings} healed=True free=True");
     }
 }

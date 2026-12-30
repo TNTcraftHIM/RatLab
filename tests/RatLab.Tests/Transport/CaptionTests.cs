@@ -94,14 +94,20 @@ public sealed class CaptionTests : IDisposable
     }
 
     [Fact]
-    public void TheElevenBalanceValuesIncludeScanRefillDelayAndEchoTimingInBothLanguages()
+    public void BothLanguagesDescribeTheTwelveBalanceValuesAndConfirmWhenTheyAreCurrent()
     {
-        Assert.Equal("应用本版平衡（11 项）", _settings["skill.rebalance"]);
+        Assert.Equal("应用本版平衡（12 项）", _settings["skill.rebalance"]);
+        var current = _settings.Label("skill.rebalance-current");
+        Assert.Equal("已采用本版平衡（12 项）", current.Value);
+        Assert.Contains("猜碗时限", _settings["skill.rebalance-scope"]);
         Assert.Contains("侦察回充等待", _settings["skill.rebalance-scope"]);
         Assert.Contains("监听时长", _settings["skill.rebalance-scope"]);
         Assert.Contains("定身时长", _settings["skill.rebalance-scope"]);
         SokLoc.instance.CurrentLanguage = "English";
-        Assert.Equal("Apply balance (11 values)", _settings["skill.rebalance"]);
+        Assert.Equal("Apply balance (12 values)", _settings["skill.rebalance"]);
+        Assert.Equal("All 12 balance values are up to date.", _settings["skill.rebalance-current"]);
+        Assert.Equal(_settings["skill.rebalance-current"], Caption.Localize(_tables, current.Tag(_settings), current.Value, true));
+        Assert.Contains("guess time limit", _settings["skill.rebalance-scope"]);
         Assert.Contains("scan refill delay", _settings["skill.rebalance-scope"]);
         Assert.Contains("listening", _settings["skill.rebalance-scope"]);
         Assert.Contains("root", _settings["skill.rebalance-scope"]);

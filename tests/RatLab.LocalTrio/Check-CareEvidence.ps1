@@ -11,6 +11,11 @@ $seats = Read-SeatRoster 1 Listen Tarot
 $patient = $seats.jobs.Tarot
 $helper = $seats.jobs.None
 
+function Test-CareTone($Peer, [string]$Stage) {
+    $tone = Read-SeatRecord $Peer "careTone stage=$Stage actor=$($Peer.actor) lead=(?<ms>\d+)" "local warning $Stage"
+    if ([int]$tone.ms -notin 1..350) { throw "Invalid warning lead $Stage" }
+}
+
 function Test-CareKey([string]$Stage) {
     $key = Read-SeatRecord $helper ("careKey stage=$Stage held=E tap=(?<key>\w+) ms=(?<ms>\d+) " +
         "before=(?<a>$number) after=(?<b>$number)") "input $Stage"
@@ -21,6 +26,7 @@ function Test-CareKey([string]$Stage) {
     }
 }
 
+Test-CareTone $helper cage
 Test-CareKey cage
 foreach ($peer in $peers) {
     $null = Read-SeatRecord $peer 'OK only the chef saw the cage alert' 'chef-only alert'
@@ -38,12 +44,14 @@ foreach ($peer in $peers) {
         throw "Inconsistent rescue or injury at $($peer.role)"
     }
 }
+Test-CareTone $helper untrap
 Test-CareKey untrap
 foreach ($peer in $peers) {
     $null = Read-SeatRecord $peer 'OK the disarm is independent of healing' 'disarm confirmation'
     $null = Read-SeatRecord $peer ("careFree target=$($patient.actor) injury=$([regex]::Escape($stamp)) " +
         'caught=False cries=1 progress=0') 'disarm without care'
 }
+Test-CareTone $patient self
 $self = Read-SeatRecord $patient "careSelf actor=$($patient.actor) held=Q progress=(?<p>$number)" 'self treatment'
 $selfProgress = Read-SeatNumber $self.p
 foreach ($peer in $peers[0],$patient) {
@@ -63,8 +71,9 @@ foreach ($peer in $peers) {
     $frames = if ($peer.hostSide) { '0' } else { '[1-9]\d*' }
     $pulse = if ($peer.hostSide) { '1/[1-9]\d*/1' } else { '0/0/0' }
     $count = [int]$peer.hostSide
+    $tones = if ($peer.hostSide) { 0 } elseif ($peer.job -ceq 'Tarot') { 1 } else { 2 }
     $null = Read-SeatRecord $peer ("careEnd epoch=$($seats.epoch) frames=$frames q=$pulse untrap=$count treat=$count " +
-        "cries=2 received=$([int](!$peer.hostSide)*2) healed=True free=True") 'care counters'
+        "cries=2 received=$([int](!$peer.hostSide)*2) tones=$tones healed=True free=True") 'care counters'
     $null = Read-SeatRecord $peer 'OK lobby retires match' 'round retirement'
     $null = Read-SeatRecord $peer 'OK care state retired in lobby' 'care cleanup'
     $null = Read-SeatRecord $peer 'careLobby r=1 epoch=0 clear=True' 'lobby cleanup'

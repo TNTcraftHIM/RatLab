@@ -1,44 +1,38 @@
 key	Chinese (Simplified)	English
-target.self	你为自己抽的牌	Your draw
-target.you	{0}替你抽的牌	{0} drew for you
-target.ally	替{0}抽的牌	Drawn for {0}
-target.other	塔罗师翻牌	The Tarot Reader draws
+target.self	{0}给自己抽牌	{0} drew for themselves
+target.ally	{0}给{1}抽牌	{0} drew for {1}
 target.rat	一只鼠	a rat
 turning	翻牌中	Drawing…
 sun.name	太阳	The Sun
-sun.effect	饱食度回满	Fullness restored
-sun.observe	让一只鼠吃饱	Fills a rat's stomach
+sun.effect	{0}的饱食度回满了	{0} is full again
 moon.name	月亮	The Moon
-moon.effect	饱食度清零	Fullness drops to zero
-moon.observe	让一只鼠饿肚子	Leaves a rat hungry
+moon.effect	{0}的饱食度清零了	{0} lost all Fullness
 wheelup.name	命运之轮 · 正位	Wheel of Fortune · Upright
 wheelup.effect	鼠队饱食度 +25%	Rat team Fullness +25%
 wheeldown.name	命运之轮 · 逆位	Wheel of Fortune · Reversed
 wheeldown.effect	鼠队饱食度 −25%	Rat team Fullness −25%
 tower.name	高塔	The Tower
-tower.effect	暴露位置，手里的东西掉落	Chef alerted. Held item drops.
-tower.observe	鼠会暴露位置并掉落手中物	Reveals a rat and drops its item
+tower.effect	{0}暴露了位置，手中物品掉落	{0} was revealed and dropped any item
 hangedman.name	倒吊人	The Hanged Man
-hangedman.effect	笼里出来，笼外进去	Out if caged, in if free
+hangedman.effect	{0}穿过了笼门	{0} crossed the cage door
 fool.name	愚者	The Fool
 fool.effect	空牌，没有效果	Blank card. No effect.
 lovers.name	恋人	The Lovers
-lovers.effect	有搭档时，两只鼠平分饱食度	Paired rats split Fullness evenly
-lovers.none	没有搭档，饱食度不变	No partner. Fullness unchanged.
+lovers.effect	{0}和{1}平分了饱食度	{0} and {1} shared Fullness
+lovers.none	{0}没有搭档，饱食度不变	{0} had no partner. No change.
 lovers.other	另一只鼠	another rat
-lovers.share	与{0}平分 · 你的饱食度 {1:+0;−0;0}%	With {0} · Your Fullness {1:+0;−0;0}%
-lovers.both	{0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%	{0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%
+lovers.both	饱食度 · {0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%	Fullness · {0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%
 death.name	死神	Death
-death.effect	受牌者死亡，仍可复活	The rat dies but can be revived
+death.effect	{0}死亡，可以复活	{0} died and can be revived
 devil.name	恶魔	The Devil
-devil.effect	飞到厨师身旁	Fly to the chef
+devil.effect	{0}飞到了厨师身旁	{0} flew to the chef
 world.name	世界	The World
-world.effect	完成一项已揭晓的任务	Finish one revealed task
+world.effect	{0}完成了一项已揭晓的任务	{0} finished a revealed task
 magician.name	魔术师	The Magician
-magician.effect	与随机队友换位	Swap with a random ally
+magician.effect	{0}和{1}交换了位置	{0} swapped places with {1}
 star.name	星星	The Star
-star.effect	传送到队友身旁	Teleport to a teammate
+star.effect	{0}传送到了{1}身旁	{0} teleported next to {1}
 hierophant.name	教皇	The Hierophant
-hierophant.effect	受牌者在笼内时，开门放出所有鼠	If the target is caged, free all rats
+hierophant.effect	{0}打开了笼门	{0} opened the cage
 angel.name	天使	The Angel
-angel.effect	随机复活一名已死队友	Revive a random dead teammate
+angel.effect	{0}复活了	{0} came back to life

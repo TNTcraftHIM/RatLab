@@ -12,13 +12,13 @@ function Read-ProbeTables([string]$Path, [string]$Digest) {
             foreach ($handle in $metadata.ManifestResources) {
                 $resource = $metadata.GetManifestResource($handle)
                 $name = $metadata.GetString($resource.Name)
-                if ($name -cnotmatch '^LobbyPair\.(settings|roles|qol|rooms)\.tsv$') { continue }
+                if ($name -cnotmatch '^LobbyPair\.(settings|roles|tarot|qol|rooms)\.tsv$') { continue }
                 if (!$resource.Implementation.IsNil) { throw "External lobby table $name" }
                 $reader = $block.GetReader([int]$resource.Offset, $dir.Size - [int]$resource.Offset)
                 $size = $reader.ReadInt32()
                 $tables.Add($Matches[1],$reader.ReadUTF8($size) -split '\r?\n')
             }
-            if ($tables.Count -ne 4) { throw 'Incomplete lobby probe translation tables.' }
+            if ($tables.Count -ne 5) { throw 'Incomplete lobby probe translation tables.' }
             return $tables
         } finally { $pe.Dispose() }
     } finally { $stream.Dispose() }
@@ -28,6 +28,7 @@ function Import-LobbyLabels([string]$EvidencePath) {
     $tables = @{
         'settings' = '../../src/RatLab.Advanced/Text/settings.tsv'
         'roles' = '../../src/RatLab.Advanced/Text/roles.tsv'
+        'tarot' = '../../src/RatLab.Advanced/Text/tarot.tsv'
         'qol' = '../../src/RatLab.QoL/Text/qol.tsv'
         'rooms' = '../../extensions/RatLab.Rooms/Text/rooms.tsv'
     }
@@ -40,7 +41,7 @@ function Import-LobbyLabels([string]$EvidencePath) {
     }
     $labels = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach ($table in $tables.Keys) {
-        $prefix = if ($table -ceq 'roles') { 'roles:' } else { '' }
+        $prefix = if ($table -cin 'roles','tarot') { "$($table):" } else { '' }
         $entries = if ($saved) { $saved[$table] } else { [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $tables[$table])) }
         foreach ($entry in $entries) {
             $fields = $entry.Split([char]9)

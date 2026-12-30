@@ -22,7 +22,7 @@ foreach ($round in 1,2) {
     $old,$owner = $partner.actor,$partner.client
     $altar = $ghost = $body = $deadline = $null
     $revive = $round -eq 2
-    $card = if ($revive) { 15 } else { 7 }
+    $card = if ($revive) { 15 } else { 1 }
     foreach ($peer in $peers) {
         $start = Read-SeatRecord $peer "angelStart r=$round altar=(?<altar>$id) uses=3 stars=(?<stars>[1-9]\d*) clean=True" "initial snapshot $round"
         if ($peer.hostSide) {
@@ -50,15 +50,24 @@ foreach ($round in 1,2) {
         }
     }
 
-    # Both a natural Fool and an unavailable Angel can show 7/15. Only tickets 8 and 9 test Angel.
+    # Both opening tickets must select Angel. In the first round only, 94 tickets remain
+    # after excluding the failed Angel and Fool. Sun occupies indices 6 through 13.
     $self = "actor=$($caster.actor)"
     $null = Read-SeatRecord $caster "angelAim r=$round $self target=$($caster.actor) empty=True" "self aim $round"
     foreach ($peer in $peers) {
         $null = Read-SeatRecord $peer 'OK same pre-draw original scores on all peers' "pre-draw snapshot $round"
     }
     $null = Read-SeatRecord $caster "angelF r=$round $self count=1 control=True" "caster F $round"
-    $null = Read-SeatRecord $peers[0] ("angelDraw r=$round ticket=[89] caster=$($caster.actor) target=$($caster.actor) " +
-        "card=$card reveal=15 sent=2 revived=$([int]$revive)") "Angel draw $round"
+    if (!$revive) {
+        $retry = Read-SeatRecord $peers[0] ('angelRedraw r=1 ticket=(?:[6-9]|1[0-3]) excluded=32896 ' +
+            "before=(?<before>$number) after=(?<after>$number) mateBefore=(?<mateBefore>$number) mateAfter=(?<mateAfter>$number)") 'weighted Sun redraw'
+        $before = Read-SeatNumber $retry.before
+        $mate = Read-SeatNumber $retry.mateBefore
+        if ($before -le 0 -or $before -ge .99 -or (Read-SeatNumber $retry.after) -ne 1 -or
+            $mate -gt 1 -or $mate -ne (Read-SeatNumber $retry.mateAfter)) { throw 'Wrong Sun fullness change' }
+    }
+    $draw = Read-SeatRecord $peers[0] ("angelDraw r=$round ticket=[89] caster=$($caster.actor) target=$($caster.actor) " +
+        "card=$card reveal=$card sent=2 revived=$([int]$revive) partner=(?<partner>$id) picks=$(3-$round)") "Angel draw $round"
 
     foreach ($peer in $peers) {
         $life = Read-SeatRecord $peer ("angelLife r=$round owner=$owner old=$old ghost=$ghost body=(?<body>$id) " +
@@ -70,21 +79,25 @@ foreach ($round in 1,2) {
         if ($life.body -cne $body -or (!$revive -and ($body -cne $old -or [int]$life.error -ne 0)) -or
             [int]$life.error -gt 300) { throw "$($peer.role) wrong body or landing $round" }
 
-        # The target on the wire is the caster. The new owner, current actor and viewer are different facts.
-        $newMouse = $revive -and $peer.job -ceq 'None'
-        $actor = if ($newMouse) { $body } else { $peer.actor }
+        # Use the identity observed through native revival as the independent reference. A body ID can be zero.
+        $linked = if ($revive) { $body } else { '0' }
+        if ($draw.partner -cne $linked) { throw "Wrong Angel partner $round" }
+        $actor = if ($peer.job -ceq 'None') { $body } else { $peer.actor }
         $prefix = "angelCard r=$round actor=$actor "
         if ($peer.job -ceq 'Chef') {
-            $null = Read-SeatRecord $peer ($prefix + 'seen=0 wire=0 card=0 reveal=0 until=0 face=0 flashed=False view=none') "chef privacy $round"
+            $null = Read-SeatRecord $peer ($prefix + 'seen=0 wire=0 card=0 reveal=0 until=0 face=0 flashed=False view=none partner=0') "chef privacy $round"
         } else {
-            $receipt = Read-SeatRecord $peer ($prefix + "seen=1 wire=$([int](!$peer.hostSide)) card=$card reveal=15 " +
-                "until=(?<until>$number) face=(?<face>0|$card) flashed=$(!$revive) view=(?<view>rat|ghost|none)") "mouse result $round"
+            # The reader draws for themselves. The named effect changes only after a real revival.
+            $title = if ($revive) { '天使' } else { '太阳' }
+            $effect = if ($revive) { "$($partner.role)复活了" } else { "$($caster.role)的饱食度回满了" }
+            $canvas = Read-SeatRecord $peer ("angelCanvas r=$round viewer=$actor caster=$($caster.actor) " +
+                "target=$($caster.actor) revived=$linked heading=$($caster.role)给自己抽牌 " +
+                "title=$title effect=$effect vertices=(?<vertices>\d+)") "named Angel canvas $round"
+            if ([int]$canvas.vertices -lt 4) { throw "$($peer.role) incomplete card mesh $round" }
+            $receipt = Read-SeatRecord $peer ($prefix + "seen=1 wire=$([int](!$peer.hostSide)) card=$card reveal=$card " +
+                "until=(?<until>$number) face=$card flashed=False view=rat partner=$linked") "mouse result $round"
             if ($null -eq $deadline) { $deadline = $receipt.until }
             if ((Read-SeatNumber $receipt.until) -le 0 -or $receipt.until -cne $deadline) { throw "Wrong card deadline $round" }
-            if ((!$newMouse -and $receipt.view -cne 'rat') -or ($receipt.view -ceq 'none') -ne ($receipt.face -ceq '0')) {
-                throw "$($peer.role) inconsistent Angel display $round"
-            }
-            if ($newMouse) { $revivedView = $receipt.view }
         }
         if ($peer.job -ceq 'None') {
             $null = Read-SeatRecord $peer 'OK mouse has native owner controls' "mouse owner controls $round"
@@ -111,9 +124,4 @@ foreach ($round in 1,2) {
     $previous = $epoch
 }
 
-$complete = Complete-SeatEvidence 2
-if ($revivedView -ceq 'rat') {
-    Write-Output $complete
-} else {
-    Write-Warning "Angel settlement verified for $Token. Revived mouse view=$revivedView. Card display on the new body needs investigation."
-}
+Complete-SeatEvidence 2

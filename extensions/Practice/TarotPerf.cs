@@ -9,7 +9,7 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    // 只观察八牌专项里的那次恋人。Room.LateUpdate 包含选人、房主结算和 HUD 更新，不含随后画布渲染。
+    // 只观察随机牌专项中塔罗师替另一对鼠抽到的恋人。测量区间内不刷新画布或取名。
     [HarmonyPatch]
     private static class TarotPerf
     {
@@ -154,8 +154,11 @@ internal static partial class RoomChecks
                 $"vsync={QualitySettings.vSyncCount} screen={Screen.width}x{Screen.height} focused={Application.isFocused}");
             for (int i = 1; i < bins.Length; i++)
                 bins[i].Report((Stage)i);
-            Check("one Lovers draw between live aim, visible face and blank cooldown samples",
-                result.Card == TarotCard.Lovers && bins[(int)Stage.Ready].Aims > 0 &&
+            Check("one unpaired reader's Lovers draw between live aim, visible face and blank cooldown samples",
+                result.Valid && result.Card == TarotCard.Lovers && result.Reveal == result.Card &&
+                result.Caster == Exercises.Mice[0].NetworkObjectId &&
+                result.Target == Exercises.Mice[1].NetworkObjectId && result.Partner != result.Caster &&
+                result.Partner != result.Target && result.ShareDelta != 0 && bins[(int)Stage.Ready].Aims > 0 &&
                 bins[(int)Stage.Draw].Count == 1 && bins[(int)Stage.Face].Count > 0 && bins[(int)Stage.Cooldown].Count > 0);
         }
     }

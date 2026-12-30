@@ -11,6 +11,7 @@ public static class TaskScene
     public static ClogToiletInteractable[] Bowls = Array.Empty<ClogToiletInteractable>();
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
     public static SafeInteractable Safe;
+    public static Pentagram Ritual;
     public static PhoneInteractable[] Phones = Array.Empty<PhoneInteractable>();
     public static bool PhonePaperReady = true;
     public static (PhoneInteractable Phone, string Number) PhoneLabel;

@@ -223,51 +223,125 @@ internal static partial class Scenarios
         return keys.Select(key => (names[prefix + key.ToLowerInvariant()], key)).ToArray();
     }
 
+    // Each group must use the same translated card names and effective percentages at either end.
+    private static void CheckOddsPages(TextTable text, string parent, bool guest)
+    {
+        var names = new TextTable(_advanced.GetType(), "tarot");
+        string Name(TarotCard card) => names[card.ToString().ToLowerInvariant() + ".name"];
+        string title = text["page.odds"], reset = text["odds.reset"];
+        int saves = _advanced.Config.Saves;
+        OpenPage(title);
+        Require(UiProbe.Notes.Contains(text["odds.help"]) && UiProbe.Buttons.Contains(reset) == !guest,
+            "the odds page explains automatic redistribution and exposes reset only on the host");
+        var groups = new[]
+        {
+            ("page.odds-rare", new[] { TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Angel, TarotCard.Fool }),
+            ("page.odds-food", new[] { TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown, TarotCard.Lovers }),
+            ("page.odds-move", new[] { TarotCard.HangedMan, TarotCard.Magician, TarotCard.Star, TarotCard.Devil, TarotCard.Tower })
+        };
+        foreach (var (page, cards) in groups)
+        {
+            OpenPage(text[page]);
+            Require(UiProbe.Steps.Count == cards.Length && UiProbe.Notes.Contains(text.Format("odds.free", guest ? 95 : 100)),
+                $"{page} contains five card percentages and the automatic balance");
+            foreach (var card in cards)
+            {
+                string name = Name(card), release = text.Format("odds.release", name);
+                int percent = guest ? CustomChance(card) : Tickets.Count(t => t == card);
+                Require(UiProbe.Steps[name] == percent && UiProbe.Scales[name] == 1 && Chance(card).Value == TarotOdds.Auto,
+                    $"{page} shows the effective {card} percentage and leaves the local automatic value intact");
+                if (guest)
+                {
+                    Require(!Draw(name + "+") && !Draw(name + "-") && !Draw(release) && !Draw(reset) &&
+                        _advanced.Config.Saves == saves && Chance(card).Value == TarotOdds.Auto,
+                        $"the guest cannot edit, release or reset {card}");
+                    continue;
+                }
+                Require(Draw(name + "+") && Chance(card).Value == percent + 1 &&
+                    Cards.All(c => c == card || Chance(c).Value == TarotOdds.Auto),
+                    $"a one-point edit fixes only {card}");
+                Draw();
+                Require(Draw(release) && Chance(card).Value == TarotOdds.Auto, $"release returns {card} to automatic");
+                Draw();
+            }
+            BackToPage(title);
+        }
+        if (guest)
+        {
+            BackToPage(parent);
+            return;
+        }
+        OpenPage(text["page.odds-rare"]);
+        string angel = Name(TarotCard.Angel), death = Name(TarotCard.Death);
+        Require(Draw(angel + "+") && Draw(angel + "+") && Draw(angel + "+") &&
+            Draw(death + "-") && Draw(death + "-") && !Draw(death + "-") &&
+            Chance(TarotCard.Angel).Value == 5 && Chance(TarotCard.Death).Value == 0,
+            "the host can set Angel to five and exclude Death without crossing zero");
+        BackToPage(title);
+        OpenPage(text["page.odds-move"]);
+        Require(UiProbe.Steps[Name(TarotCard.Star)] == 8, "the last tied automatic card gives up one percentage point");
+        BackToPage(title);
+        BackToPage(parent);
+        Require(Draw(text["page.reset"]) && Chance(TarotCard.Angel).Value == 5 && Chance(TarotCard.Death).Value == 0,
+            "resetting the Tarot Reader cooldown leaves nested card choices intact");
+        OpenPage(title);
+        Chance(TarotCard.Sun).Value = 100;
+        Draw();
+        Require(UiProbe.Notes.Contains(text["odds.invalid"]) && Chance(TarotCard.Sun).Value == 100 &&
+            Chance(TarotCard.Angel).Value == 5, "an overfull saved preset warns without silently replacing any value");
+        Require(Draw(reset) && Cards.All(card => Chance(card).Value == TarotOdds.Auto) &&
+            UiProbe.Notes.Contains(text["odds.help"]), "the explicit reset restores all fifteen automatic settings");
+        BackToPage(parent);
+    }
+
     private static void CheckBalancePreset(TextTable text)
     {
         var old = new[] { ("GlideCost", 25), ("GlideDescentTenths", 9), ("Spirit", 10), ("SpiritRest", 10), ("ScoutRest", 12),
             ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
-            ("ListenScanTenths", 15), ("ListenRootTenths", 6) };
+            ("ListenScanTenths", 15), ("ListenRootTenths", 6), (nameof(Tuning.GambleSeconds), 8) };
         string button = text["skill.rebalance"];
-        Require(button == "应用本版平衡（11 项）" && !UiProbe.Buttons.Contains(button),
-            "the balance action stays hidden with the default eleven values");
+        string current = text["skill.rebalance-current"], scope = text["skill.rebalance-scope"];
+        bool NearTop(string row) => UiProbe.PageRows.IndexOf(row) is 0 or 1 &&
+            UiProbe.PageRows.IndexOf(row) < UiProbe.PageRows.IndexOf(text["host.enabled"] + " ›");
+        bool UpToDate() => NearTop(current) && UiProbe.Notes.Contains(current) &&
+            !UiProbe.Buttons.Contains(button) && !UiProbe.Notes.Contains(scope);
+        Require(button == "应用本版平衡（12 项）" && UpToDate(),
+            "the current balance appears above the role and task switches on the module home");
         foreach (var (key, value) in old)
             Skill(key).Value = value;
-        Skill("FighterCd").Value = 33;
-        Skill(nameof(Tuning.ScoutRecharge)).Value = 9;
+        var others = Presets.Where(p => !p.HostOnly && old.All(entry => entry.Item1 != p.Key)).ToArray();
+        foreach (var other in others)
+            other.Entry.Value = other.Edited;
         HostTimer("WatchTenths").Value = 12;
-        Skill(nameof(Tuning.ListenFollow)).Value = 9;
-        Skill(nameof(Tuning.ListenCastTenths)).Value = 8;
-        Skill(nameof(Tuning.ListenExtraCd)).Value = 7;
+        int saves = _advanced.Config.Saves;
         Draw();
-        Require(old.All(p => Skill(p.Item1).Value == p.Item2) && UiProbe.Notes.Contains(text["skill.rebalance-scope"]),
-            "opening the module describes the opt-in balance preset without changing imported values");
+        Require(old.All(p => Skill(p.Item1).Value == p.Item2) && _advanced.Config.Saves == saves &&
+            NearTop(button) && UiProbe.Buttons.Contains(button) && UiProbe.Notes.Contains(scope) &&
+            !UiProbe.Notes.Contains(current), "the home offers a single explicit update before either switch and preserves imported values");
+        OpenFeature("职业对抗");
+        Require(!UiProbe.Buttons.Contains(button) && !UiProbe.Notes.Contains(scope) &&
+            !UiProbe.Notes.Contains(current) && !Draw(button) && _advanced.Config.Saves == saves,
+            "the role detail cannot repeat or invoke the home balance action");
+        BackToPage("职业与任务");
         Require(Draw(button) && old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
-            Skill("FighterCd").Value == 33 && HostTimer("WatchTenths").Value == 12 &&
+            others.Length == 55 && others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
             Skill(nameof(Tuning.ScoutRest)).Value == 6 && Skill(nameof(Tuning.SpiritRest)).Value == 0 &&
-            Skill(nameof(Tuning.ScoutRecharge)).Value == 9 &&
             Skill(nameof(Tuning.ListenScanTenths)).Value == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12 &&
-            Skill(nameof(Tuning.ListenFollow)).Value == 9 && Skill(nameof(Tuning.ListenCastTenths)).Value == 8 &&
-            Skill(nameof(Tuning.ListenExtraCd)).Value == 7,
-            "the preset restores eleven values while keeping the scan refill rate and unrelated timers");
+            Skill(nameof(Tuning.GambleSeconds)).Value == 6,
+            "one click restores all twelve values while retaining the other 55 settings and the Warden's alert delay");
         Draw();
-        Require(!UiProbe.Buttons.Contains(button), "a customized non-preset timer does not offer the balance action");
-        Skill(nameof(Tuning.Scarecrow)).Value = 11;
-        Require(Draw(button) && Skill(nameof(Tuning.Scarecrow)).Value == 10 && Skill("FighterCd").Value == 33,
-            "a single edited scarecrow duration can be restored separately");
-        foreach (var (key, prior, current) in new[] { (nameof(Tuning.ListenScanTenths), 15, 25),
-            (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0) })
+        Require(UpToDate(), "customizing only unrelated timers keeps the current status visible");
+        foreach (var (key, prior) in old)
         {
             Skill(key).Value = prior;
-            Require(Draw(button) && Skill(key).Value == current,
-                $"the prior {key} alone makes the balance action available and restores the new default");
+            Draw();
+            Require(NearTop(button) && Draw(button) && Skill(key).Value == Skill(key).DefaultValue,
+                $"the old {key} alone enables the home action and resets to its new default");
         }
-        Skill(nameof(Tuning.ListenFollow)).Value = 6;
-        Skill(nameof(Tuning.ListenCastTenths)).Value = 4;
-        Skill(nameof(Tuning.ListenExtraCd)).Value = 5;
-        Skill(nameof(Tuning.ScoutRecharge)).Value = 6;
-        Skill("FighterCd").Value = 45;
+        foreach (var other in others)
+            other.Entry.Value = other.Initial;
         HostTimer("WatchTenths").Value = 6;
+        Draw();
     }
 
     // Feed the edited values back through the same reader used on plugin startup.
@@ -279,11 +353,21 @@ internal static partial class Scenarios
             file.Saved[(p.HostOnly ? "Match" : "Skills", p.Key)] = p.Entry.Value;
         var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
         var reopened = Activator.CreateInstance(type, file);
+        Require(Cards.All(card => ((ConfigEntry<int>)file.Items[("Tarot", card.ToString())]).Value == TarotOdds.Auto),
+            "an older file without a Tarot section receives automatic probabilities for all cards");
+        file.Saved[("Tarot", "Angel")] = 5;
+        file.Saved[("Tarot", "Death")] = 0;
+        var loaded = new ConfigFile(file, false);
+        Activator.CreateInstance(type, loaded);
+        Require(((ConfigEntry<int>)loaded.Items[("Tarot", "Angel")]).Value == 5 &&
+            ((ConfigEntry<int>)loaded.Items[("Tarot", "Death")]).Value == 0,
+            "a new settings reader preserves explicit five-percent and zero-percent entries");
         var skills = type.GetProperty("Skills");
         var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public);
         var previous = new ConfigFile();
         var savedValues = new[] { (nameof(Tuning.WarningTenths), 18, 5), (nameof(Tuning.ListenScanTenths), 15, 25),
-            (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0) };
+            (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0),
+            (nameof(Tuning.GambleSeconds), 8, 6) };
         foreach (var (key, prior, _) in savedValues)
             previous.Saved[("Skills", key)] = prior;
         var imported = Activator.CreateInstance(type, previous);
@@ -319,9 +403,8 @@ internal static partial class Scenarios
             fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&
             Presets.All(p => p.Entry.Value == p.Initial && p.Entry.DefaultValue == p.Initial),
             "each tuning field and the host-only alert threshold have one panel control with the expected default");
-        OpenRolesPage();
+        OpenPage("职业与任务");
         CheckBalancePreset(text);
-        BackToPage("职业与任务");
         var seen = new HashSet<string>();
         void Page(string title)
         {
@@ -382,6 +465,8 @@ internal static partial class Scenarios
                 if (toggle.Value)
                     Require(Draw(title) && !toggle.Value, $"disable {title} before editing");
                 OpenFeature(title);
+                if (key == nameof(Job.Tarot))
+                    CheckOddsPages(text, title, guest: false);
                 if (key == nameof(ChefStyle.Listen))
                 {
                     OpenPage(text["page.listen-follow"]);

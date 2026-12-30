@@ -109,7 +109,7 @@ public sealed partial class PairProbe
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             (bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck") == Host);
         var result = Advanced("TarotResult");
-        Require("v51 tarot packets include the four-byte epoch",
+        Require("v52 tarot packets include the four-byte epoch",
             (int)Read(_session, "TarotRequestBytes") == 28 && Marshal.SizeOf(Advanced("TarotRequest")) == 24 &&
             (int)Read(_session, "TarotResultBytes") == 39 && Marshal.SizeOf(result) == 35 &&
             Marshal.OffsetOf(result, "Partner").ToInt32() == 26 && result.GetField("Partner")?.FieldType == typeof(ulong) &&
@@ -118,7 +118,7 @@ public sealed partial class PairProbe
             Marshal.SizeOf(Advanced("TaskFrame")) == 29);
         Require("private scout sight packet", (int)Read(_session, "SightBytes") == SightPacket.Bytes &&
             SightPacket.Layout(Advanced("ScoutSignal")));
-        Require("v51 frame 379 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v51" &&
+        Require("v52 frame 379 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v52" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 379 && Marshal.SizeOf(tuning) == 67 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
@@ -139,11 +139,11 @@ public sealed partial class PairProbe
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "CageCheck")) == CageCheck &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Bottle")) == 2);
-        Require("v51 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
+        Require("v52 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
             Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("v51 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
+        Require("v52 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
             Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
-        Require("v51 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 && (byte)Read(_session, "Afterlife") == 5 &&
+        Require("v52 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 && (byte)Read(_session, "Afterlife") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
             (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19 &&
             (int)Enum.Parse(Advanced("EffectKind"), "ShepherdJump") == 16);
@@ -155,24 +155,24 @@ public sealed partial class PairProbe
         var care = Advanced("CareRequest");
         var snare = Advanced("SnareRequest");
         var cage = Advanced("CageReport");
-        Require("v51 treatment and snare requests", (int)Read(_session, "CareBytes") == 30 && Marshal.SizeOf(care) == 26 &&
+        Require("v52 treatment and snare requests", (int)Read(_session, "CareBytes") == 30 && Marshal.SizeOf(care) == 26 &&
             Field(care, "Actor", 0, typeof(ulong)) && Field(care, "Target", 8, typeof(ulong)) &&
             Field(care, "Start", 16, typeof(double)) && Field(care, "Action", 24, typeof(byte)) && Field(care, "Detail", 25, typeof(byte)) &&
             (int)Read(_session, "SnareBytes") == 17 && Marshal.SizeOf(snare) == 13 &&
             Field(snare, "Actor", 0, typeof(ulong)) && Field(snare, "Turn", 8, typeof(uint)) && Field(snare, "Direction", 12, typeof(byte)));
-        Require("v51 cage door timing report",
+        Require("v52 cage door timing report",
             (int)Read(_session, "CageReportBytes") == 21 && Marshal.SizeOf(cage) == 17 &&
             Field(cage, "Actor", 0, typeof(ulong)) && Field(cage, "Door", 8, typeof(ulong)) && Field(cage, "Result", 16, typeof(byte)));
-        Require("v51 snare and warden event numbers", Kind("Trap") == TrapKind && Kind("SnarePrompt") == SnarePrompt &&
+        Require("v52 snare and warden event numbers", Kind("Trap") == TrapKind && Kind("SnarePrompt") == SnarePrompt &&
             Kind("WardenEnd") == WardenEnd && Kind("WardenHold") == WardenHold);
         var ready = Advanced("GambleReady");
         var notice = Advanced("GambleNotice");
         var side = Advanced("GambleSide");
         var stage = Advanced("GambleResult");
-        Require("v51 physical bowl ready 12 + epoch 4",
+        Require("v52 physical bowl ready 12 + epoch 4",
             (int)Read(_session, "ReadyBytes") == 16 && Marshal.SizeOf(ready) == 12 &&
             Field(ready, "Turn", 0, typeof(uint)) && Field(ready, "Actor", 4, typeof(ulong)));
-        Require("v51 private bowl notice 50 + epoch 4",
+        Require("v52 private bowl notice 50 + epoch 4",
             (int)Read(_session, "GambleNoticeBytes") == 54 && Marshal.SizeOf(notice) == 50 &&
             Field(notice, "Turn", 0, typeof(uint)) && Field(notice, "Until", 4, typeof(double)) &&
             Field(notice, "Actor", 12, typeof(ulong)) && Field(notice, "Side", 20, side) &&
@@ -182,14 +182,14 @@ public sealed partial class PairProbe
             Convert.ToByte(Enum.Parse(side, "Chef")) == 1 && Convert.ToByte(Enum.Parse(side, "Rat")) == 2 &&
             Enum.GetUnderlyingType(stage) == typeof(int) && (int)Enum.Parse(stage, "Preparing") == 5 &&
             (int)Enum.Parse(stage, "Lifting") == 6 && (int)Enum.Parse(stage, "Chasing") == 7 && (int)Enum.Parse(stage, "Escaped") == 8);
-        Require("v51 targeted prop request 48 + epoch 4",
+        Require("v52 targeted prop request 48 + epoch 4",
             (int)Read(_session, "PuppetBytes") == 52 && Marshal.SizeOf(puppet) == 48 &&
             Field(puppet, "Actor", 0, typeof(ulong)) && Field(puppet, "Target", 8, typeof(ulong)) &&
             Field(puppet, "At", 16, typeof(double)) && Field(puppet, "X", 24, typeof(float)) &&
             Field(puppet, "Y", 28, typeof(float)) && Field(puppet, "Z", 32, typeof(float)) &&
             Field(puppet, "Dx", 36, typeof(float)) && Field(puppet, "Dy", 40, typeof(float)) &&
             Field(puppet, "Dz", 44, typeof(float)));
-        Require("v51 bowl effect uses the original cast layout",
+        Require("v52 bowl effect uses the original cast layout",
             (int)Enum.Parse(Advanced("EffectKind"), "Bowl") == BowlKind && Marshal.SizeOf(cast) == 36 &&
             Field(cast, "Kind", 0, Advanced("EffectKind")) && Field(cast, "Actor", 4, typeof(ulong)) &&
             Field(cast, "Start", 12, typeof(double)) && Field(cast, "X", 20, typeof(float)) &&
@@ -197,7 +197,7 @@ public sealed partial class PairProbe
             Field(cast, "Yaw", 32, typeof(float)));
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v51 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v52 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }

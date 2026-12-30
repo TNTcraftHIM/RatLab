@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatSamples.ps1" -Scenario Angel
 
-function New-AngelLog([string]$Role, [string]$First, [string]$Second, [string]$View) {
+function New-AngelLog([string]$Role, [string]$First, [string]$Second, [string]$NewBody) {
     $clients = @{ host=0; one=8; two=5 }
     $lines = @(New-SeatHeader)
     foreach ($r in 1,2) {
@@ -18,7 +18,8 @@ function New-AngelLog([string]$Role, [string]$First, [string]$Second, [string]$V
         $job = if ($Role -eq $cook) { 'Chef' } elseif ($Role -eq $pilot) { 'Tarot' } else { 'None' }
         $actor = @{ host=101; one=102; two=103 }
         $epoch,$chef,$caster,$old,$owner = (2700+$r),$actor[$cook],$actor[$pilot],$actor[$partner],$clients[$partner]
-        $ghost,$body,$card = if ($secondRound) { '231','243',15 } else { '-',$old,7 }
+        $ghost,$body,$card = if ($secondRound) { '231',$NewBody,15 } else { '-',$old,1 }
+        $linked = if ($secondRound) { $body } else { '0' }
         $altar = if ($secondRound) { '342' } else { '0' }
         $mm = 80 + 20 * $clients[$Role]
         $lines += 'OK assigned a real Listen, Tarot and ordinary partner'
@@ -39,18 +40,24 @@ function New-AngelLog([string]$Role, [string]$First, [string]$Second, [string]$V
         $lines += 'OK same pre-draw original scores on all peers'
         if ($Role -eq $pilot) { $lines += "angelF r=$r actor=$caster count=1 control=True" }
         if ($Role -eq 'host') {
-            $lines += "angelDraw r=$r ticket=$(7+$r) caster=$caster target=$caster card=$card reveal=15 sent=2 revived=$([int]$secondRound)"
+            if (!$secondRound) {
+                $retry = if ($First -eq 'one') { 6 } else { 13 }
+                $lines += "angelRedraw r=1 ticket=$retry excluded=32896 before=0.980000 after=1.000000 mateBefore=0.976500 mateAfter=0.976500"
+            }
+            $lines += "angelDraw r=$r ticket=$(7+$r) caster=$caster target=$caster card=$card reveal=$card sent=2 revived=$([int]$secondRound) partner=$linked picks=$(3-$r)"
         }
         $gap = if ($secondRound) { $mm } else { 0 }
         $lines += "angelLife r=$r owner=$owner old=$old ghost=$ghost body=$body actor=$owner live=1 corpse=$secondRound gone=True errorMm=$gap"
         if ($Role -eq $cook) {
-            $lines += "angelCard r=$r actor=$chef seen=0 wire=0 card=0 reveal=0 until=0 face=0 flashed=False view=none"
+            $lines += "angelCard r=$r actor=$chef seen=0 wire=0 card=0 reveal=0 until=0 face=0 flashed=False view=none partner=0"
         } else {
-            $shown = if ($Role -eq $partner -and $secondRound) { $View } else { 'rat' }
-            $face = if ($shown -eq 'none') { 0 } else { $card }
             $current = if ($Role -eq $partner) { $body } else { $caster }
-            $lines += "angelCard r=$r actor=$current seen=1 wire=$([int]($Role -ne 'host')) card=$card reveal=15 " +
-                "until=$r.875 face=$face flashed=$(!$secondRound) view=$shown"
+            $title = if ($secondRound) { '天使' } else { '太阳' }
+            $effect = if ($secondRound) { "${partner}复活了" } else { "${pilot}的饱食度回满了" }
+            $lines += "angelCanvas r=$r viewer=$current caster=$caster target=$caster revived=$linked " +
+                "heading=${pilot}给自己抽牌 title=$title effect=$effect vertices=96"
+            $lines += "angelCard r=$r actor=$current seen=1 wire=$([int]($Role -ne 'host')) card=$card reveal=$card " +
+                "until=$r.875 face=$card flashed=False view=rat partner=$linked"
         }
         if ($Role -eq $partner) { $lines += 'OK mouse has native owner controls' }
         $lines += 'OK mouse retains native ownership'
@@ -66,21 +73,16 @@ function New-AngelLog([string]$Role, [string]$First, [string]$Second, [string]$V
     Complete-SeatSample $Role $lines 2
 }
 
-# Reception during an ownership change is useful settlement evidence, but cannot certify the new rat's screen.
+# Each role can be a guest or the local host in round two. Include a legitimate zero body ID.
 if ($synthetic) {
     foreach ($first in 'one','two') {
         foreach ($second in 'host','two') {
-            foreach ($display in 'none','ghost','rat') {
+            foreach ($newBody in '0','243') {
                 foreach ($role in $roles) {
-                    New-AngelLog $role $first $second $display | Set-Content -LiteralPath "$dir/$Token-$role.log" -Encoding utf8
+                    New-AngelLog $role $first $second $newBody | Set-Content -LiteralPath "$dir/$Token-$role.log" -Encoding utf8
                 }
-                $warnings = $null
-                $message = & $checker -Destination $dir -Token $Token -WarningVariable warnings -WarningAction SilentlyContinue
-                if ($display -ceq 'rat') {
-                    if ($warnings -or $message -cne "Angel evidence complete for $Token") { throw 'Expected complete display evidence' }
-                } elseif ($message -or $warnings.Count -ne 1 -or $warnings[0].Message -cnotmatch "view=$display") {
-                    throw 'A missing new-body display must raise a separate warning'
-                }
+                $message = & $checker -Destination $dir -Token $Token -WarningAction Stop
+                if ($message -cne "Angel evidence complete for $Token") { throw 'Expected complete display evidence' }
             }
         }
     }
@@ -97,6 +99,18 @@ function Get-AngelSeat([int]$Round, [string]$Job) {
 Test-SeatWire
 $revived = Get-AngelSeat 2 None
 $reader = Get-AngelSeat 2 Tarot
+Test-SeatRejection host 'angelRedraw r=1 ' 'missingRedraw r=1 ' 'weighted Sun redraw'
+Test-SeatRejection host 'angelRedraw r=1 ticket=\d+' 'angelRedraw r=1 ticket=5' 'weighted Sun redraw'
+Test-SeatRejection host 'angelRedraw r=1 ticket=\d+' 'angelRedraw r=1 ticket=14' 'weighted Sun redraw'
+Test-SeatRejection host 'excluded=32896' 'excluded=32768' 'weighted Sun redraw'
+Test-SeatRejection host 'excluded=32896' 'excluded=128' 'weighted Sun redraw'
+Test-SeatRejection host '(angelRedraw r=1 .*?before=)\S+' '${1}1.000000' 'Wrong Sun fullness change'
+Test-SeatRejection host '(angelRedraw r=1 .*?after=)\S+' '${1}0.950000' 'Wrong Sun fullness change'
+Test-SeatRejection host '(angelRedraw r=1 .*?mateAfter=)\S+' '${1}1.100000' 'Wrong Sun fullness change'
+Test-SeatRejection host '(angelDraw r=1 ticket=)[89]' '${1}12' 'Angel draw 1'
+Test-SeatRejection host '(angelDraw r=1 .*?card=)1 reveal=1 ' '${1}7 reveal=15 ' 'Angel draw 1'
+Test-SeatRejection one '(angelCard r=1 .*?card=)1 reveal=1 ' '${1}7 reveal=15 ' 'mouse result 1'
+Test-SeatRejection host '(angelDraw r=2 .*?reveal=)15' '${1}1' 'Angel draw 2'
 Test-SeatRejection $roles '( angel r=1 epoch=)\d+' '${1}0' 'round 1 identity'
 Test-SeatRejection host 'voice stage=angel1 mode=Disabled' 'voice stage=angel1 mode=Open' 'silent round'
 Test-SeatRejection $roles '(angelStart r=1 altar=)\d+' '${1}18446744073709551616' 'UInt64'
@@ -128,10 +142,14 @@ foreach ($r in 1,2) {
     Test-SeatRejection $caster "(angelAim r=$r .*?target=)\d+" '${1}987654321' "self aim $r"
     Test-SeatRejection $caster "(angelF r=$r .*?control=)True" '${1}False' "caster F $r"
     Test-SeatRejection host "(angelDraw r=$r ticket=)[89]" '${1}4' "Angel draw $r"
+    Test-SeatRejection host "(angelDraw r=$r .*?picks=)\d+" ('${1}' + $r) "Angel draw $r"
     Test-SeatRejection host "(angelDraw r=$r .*?sent=)2" '${1}3' "Angel draw $r"
     Test-SeatRejection host "(angelDraw r=$r .*?target=)\d+" '${1}987654321' "Angel draw $r"
     Test-SeatRejection host "(angelDraw r=$r .*?card=)\d+" ('${1}' + $(if ($r -eq 1) {'15'} else {'7'})) "Angel draw $r"
     Test-SeatRejection host "(angelDraw r=$r .*?revived=)[01]" ('${1}' + $flip) "Angel draw $r"
+    Test-SeatRejection host "(angelDraw r=$r .*?partner=)\d+" '${1}987654321' "Wrong Angel partner $r"
+    Test-SeatRejection $cook "(angelCard r=$r .*?partner=)0" '${1}987654321' "chef privacy $r"
+    Test-SeatRejection $cook "(angelCard r=$r )" "angelCanvas r=$r " "chef privacy $r"
     Test-SeatRejection $cook "(angelCard r=$r .*?seen=)0" '${1}1' "chef privacy $r"
     Test-SeatRejection $cook "(angelCard r=$r .*?wire=)0" '${1}1' "chef privacy $r"
     Test-SeatRejection $cook "(angelCard r=$r .*?face=)0" '${1}15' "chef privacy $r"
@@ -141,8 +159,20 @@ foreach ($r in 1,2) {
     Test-SeatRejection $mate "(angelMove r=$r .*?input=)True" '${1}False' "owner input $r"
     Test-SeatRejection $caster "(angelMove r=$r .*?input=)False" '${1}True' "owner input $r"
     foreach ($mouse in $mate,$caster) {
-        Test-SeatRejection $mouse "(angelCard r=$r .*?reveal=)15" '${1}9' "mouse result $r"
-        Test-SeatRejection $mouse "(angelCard r=$r .*?flashed=)(True|False)" ('${1}' + [string]($r -eq 2)) "mouse result $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?viewer=)\d+" '${1}987654321' "named Angel canvas $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?caster=)\d+" '${1}987654321' "named Angel canvas $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?target=)\d+" '${1}987654321' "named Angel canvas $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?revived=)\d+" '${1}987654321' "named Angel canvas $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?heading=)\S+" '${1}塔罗师翻牌' "named Angel canvas $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?title=)\S+" '${1}愚者' "named Angel canvas $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?effect=)\S+" '${1}随机复活一名已死队友' "named Angel canvas $r"
+        Test-SeatRejection $mouse "(angelCanvas r=$r .*?vertices=)\d+" '${1}3' "incomplete card mesh $r"
+        Test-SeatRejection $mouse "(angelCard r=$r .*?partner=)\d+" '${1}987654321' "mouse result $r"
+        Test-SeatRejection $mouse "(angelCard r=$r .*?face=)\d+" '${1}0' "mouse result $r"
+        Test-SeatRejection $mouse "(angelCard r=$r .*?view=)rat" '${1}ghost' "mouse result $r"
+        Test-SeatRejection $mouse "(angelCard r=$r .*?view=)rat" '${1}none' "mouse result $r"
+        Test-SeatRejection $mouse "(angelCard r=$r .*?reveal=)\d+" '${1}9' "mouse result $r"
+        Test-SeatRejection $mouse "(angelCard r=$r .*?flashed=)False" '${1}True' "mouse result $r"
         Test-SeatRejection $mouse "(angelCard r=$r .*?until=)\S+" '${1}0.000001' "Wrong card deadline $r"
         Test-SeatRejection $mouse "(angelCard r=$r .*?seen=)1" '${1}0' "mouse result $r"
         Test-SeatRejection $mouse "(angelCard r=$r .*?until=)\S+" '${1}0' "Wrong card deadline $r"
@@ -166,7 +196,27 @@ Test-SeatRejection one '(angelGhost r=2 .*?ghost=)\d+' '${1}987654321' 'wrong gh
 Test-SeatRejection one '(angelLife r=2 .*?body=)\d+' '${1}987654321' 'wrong body or landing 2'
 Test-SeatRejection $roles '(angelLife r=2 .*?errorMm=)\d+' '${1}301' 'wrong body or landing 2'
 Test-SeatRejection $revived '(angelCard r=2 actor=)\d+' '${1}987654321' 'mouse result 2'
-Test-SeatRejection $reader '(angelCard r=2 .*?view=)rat' '${1}ghost' 'inconsistent Angel display 2'
+# Neither an owner ID, the old corpse, the original ghost nor the previous protocol's zero is the new body.
+$life = Select-String -LiteralPath "$dir/$Token-host.log" -Pattern ' angelLife r=2 owner=(\d+) old=(\d+) ghost=(\d+) body=(\d+) '
+$ids = $life.Matches[0].Groups
+foreach ($wrong in (@($ids[1].Value,$ids[2].Value,$ids[3].Value,'0') | Select-Object -Unique)) {
+    if ($wrong -ceq $ids[4].Value) { continue }
+    foreach ($row in 'angelDraw','angelCanvas','angelCard') {
+        $field = if ($row -ceq 'angelCanvas') { 'revived' } else { 'partner' }
+        $why = switch ($row) {
+            angelDraw { 'Wrong Angel partner 2' }
+            angelCanvas { 'named Angel canvas 2' }
+            angelCard { 'mouse result 2' }
+        }
+        $participants = if ($row -ceq 'angelDraw') { 'host' } else { $reader,$revived }
+        Test-SeatRejection $participants "($row r=2 .*?$field=)\d+" ('${1}' + $wrong) $why
+    }
+}
+Test-SeatRejection $revived 'angelCanvas r=2 ' 'missingCanvas r=2 ' 'named Angel canvas 2'
+Test-SeatRejection $revived '(angelCard r=2 .*?face=)15 flashed=False view=rat' '${1}0 flashed=False view=none' 'mouse result 2'
+Test-SeatRejection $reader,$revived '(angelCanvas r=2 .*?effect=)\S+' ('${1}' + $reader + '复活了') 'named Angel canvas 2'
+Test-SeatRejection $reader,$revived '(angelCanvas r=2 .*?heading=)\S+' ('${1}' + $revived + '给自己抽牌') 'named Angel canvas 2'
+Test-SeatRejection host '(angelDraw r=2 .*?caster=)(\d+)( .*?partner=)\d+' '${1}${2}${3}${2}' 'Wrong Angel partner 2'
 Test-SeatRejection host 'OK angel score and altar unchanged' 'OK unchecked' 'score check 1'
 Test-SeatRejection $roles 'OK same pre-draw original scores on all peers' 'OK skipped' 'pre-draw snapshot 1'
 Test-SeatRejection $revived 'OK ghost has native owner controls' 'OK skipped' 'ghost owner controls'

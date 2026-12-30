@@ -41,7 +41,7 @@ internal static class TarotCage
         var cage = CurrentCage(rat);
         var door = cage ? cage.CageDoorInteractable : null;
         if (!door || !door.IsSpawned || !door.IsOwner || !door.isActiveAndEnabled ||
-            door.IsOpenVar.Value || !rat.IsInCage() || cage.GetRatReport().CaughtCount == 0)
+            door.IsOpenVar.Value || cage.GetRatReport().CaughtCount == 0)
             return false;
 
         // 和数独开笼一样结束旧读条，沿用原门的自动关闭计时，不记手动救援分和成就。

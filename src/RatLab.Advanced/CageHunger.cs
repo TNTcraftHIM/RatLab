@@ -15,6 +15,7 @@ internal static class CageHunger
     private sealed class Stay
     {
         public byte Rate;
+        public bool Counted;
         public RatController Body;
         public double ArriveBy;
     }
@@ -42,7 +43,7 @@ internal static class CageHunger
     [HarmonyPrefix, HarmonyPriority(Priority.Last)]
     [HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.DropRatAndTeleportServerRpc))]
     private static void Before(RatPickupInteractable __instance, NetworkBehaviourReference chef, Vector3 pos,
-        bool __runOriginal, out (int Round, RatController Rat, ChefController Chef) __state)
+        bool __runOriginal, out (int Round, RatController Rat, ChefController Chef, bool Counted) __state)
     {
         __state = default;
         if (!_enabled || !__runOriginal || !__instance.IsServer || !__instance.IsSpawned || !Plugin.Active ||
@@ -53,13 +54,18 @@ internal static class CageHunger
 
         var cage = GameManager.instance.RatCage;
         if (cage && cage.RatTargetTransform && (pos - cage.RatTargetTransform.position).sqrMagnitude <= .01f)
-            __state = (Round.Id, __instance.Rat, cook);
+        {
+            // 原生送笼也会调用 Moving。只把这次抓放前同一只鼠的计次结果带过传送。
+            var rat = __instance.Rat;
+            bool counted = Stays.TryGetValue(Plugin.Seat(rat), out var stay) && stay.Body == rat && stay.Counted;
+            __state = (Round.Id, rat, cook, counted);
+        }
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.DropRatAndTeleportServerRpc))]
-    private static void After((int Round, RatController Rat, ChefController Chef) __state)
+    private static void After((int Round, RatController Rat, ChefController Chef, bool Counted) __state)
     {
-        var (round, rat, chef) = __state;
+        var (round, rat, chef, counted) = __state;
         if (!rat || !_enabled || !Plugin.Active || Round.Id != round || !chef ||
             Round.ControlledPlayer(Plugin.Seat(chef)) != chef || chef.HeldRat || !Eligible(rat) || rat.IsHeldByChef)
             return;
@@ -71,6 +77,7 @@ internal static class CageHunger
         if (stay.Body == rat)
             return;
         stay.Body = rat;
+        stay.Counted = counted;
         stay.ArriveBy = rat.NetworkManager.ServerTime.Time + 2;
     }
 
@@ -91,14 +98,23 @@ internal static class CageHunger
 
         if (!Plugin.Active || !rat.IsSpawned ||
             (rat.ControllingClientIdVar.Value != rat.OwnerClientId && rat != Projection.Body) ||
-            !rat.NetworkManager.ConnectedClients.ContainsKey(rat.OwnerClientId) ||
-            (stay.ArriveBy != 0 && (rat.IsHeldByChef || rat.NetworkManager.ServerTime.Time > stay.ArriveBy)))
+            !rat.NetworkManager.ConnectedClients.ContainsKey(rat.OwnerClientId))
+            stay.Body = null;
+        else if (rat.IsHeldByChef)
+        {
+            // 被抱时原版 IsInCage 恒为假。暂停加耗，只有自由落在笼外才算脱困。
+            if (!stay.Counted)
+                stay.Body = null;
+            stay.ArriveBy = 0;
+        }
+        else if (stay.ArriveBy != 0 && rat.NetworkManager.ServerTime.Time > stay.ArriveBy)
             stay.Body = null;
         else if (rat.IsInCage())
         {
-            if (stay.ArriveBy != 0)
+            stay.ArriveBy = 0;
+            if (!stay.Counted)
             {
-                stay.ArriveBy = 0;
+                stay.Counted = true;
                 if (stay.Rate < 6)
                     stay.Rate += 2;
             }

@@ -18,11 +18,14 @@ public class TarotRulesTests
     [Fact]
     public void ADrawUsesExactlyOneOfTheHundredTickets()
     {
-        var common = Cards.Except([TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Fool, TarotCard.Angel]);
+        var common = Cards.Except([TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Fool,
+            TarotCard.Angel, TarotCard.Sun, TarotCard.Moon]);
         TarotCard[] tickets =
         [
-            TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Death,
+            TarotCard.Hierophant, TarotCard.Hierophant, TarotCard.Death, TarotCard.Death,
             .. Enumerable.Repeat(TarotCard.Fool, 4), TarotCard.Angel, TarotCard.Angel,
+            TarotCard.World, TarotCard.World,
+            .. Enumerable.Repeat(TarotCard.Sun, 8), .. Enumerable.Repeat(TarotCard.Moon, 8),
             .. common.SelectMany(card => Enumerable.Repeat(card, 9))
         ];
         Assert.Equal(100, tickets.Length);
@@ -106,7 +109,8 @@ public class TarotRulesTests
     [Fact]
     public void AValidResultAlwaysUsesAPossiblePairOfRealAndShownCards()
     {
-        var result = new TarotResult { Until = 10 };
+        // 搭档默认编号 0。目标用另一具身体，这里只穷举实牌和牌面。
+        var result = new TarotResult { Until = 10, Target = 1 };
         for (int real = 0; real <= byte.MaxValue; real++)
         {
             for (int shown = 0; shown <= byte.MaxValue; shown++)

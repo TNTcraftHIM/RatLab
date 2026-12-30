@@ -23,7 +23,7 @@ internal static class TimingCheckHud
     {
         HudArt.DestroyOwned(_root);
         // 判定条放在准星上方，留出下方的读条和长按键。
-        _root = HudArt.Rect(screen.transform, "RatLab Bottle Check", new Vector2(.5f, .7f), 0, 0, 396, 92);
+        _root = HudArt.Rect(screen.transform, "RatLab Bottle Check", HudArt.CheckPrompt, 0, 0, 396, 92);
         _prompt = HudArt.Rect(_root, "Prompt", HudArt.Mid, 0, 0, 396, 92);
         HudArt.Ribbon(screen, _prompt, HudArt.Milk);
         var cap = HudArt.Rect(_prompt, "Keycap", HudArt.Mid, -112, 14, 132, 40);
