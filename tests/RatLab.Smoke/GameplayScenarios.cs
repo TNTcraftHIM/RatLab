@@ -25,6 +25,57 @@ internal static partial class Scenarios
         CheckHeldDisconnect();
         CheckSpiritThreshold();
         CheckScoutRefill();
+        CheckScoutCover();
+    }
+
+    // The chef's viewport also requires CanLocate. The active scan has its own visibility and reserve.
+    private static void CheckScoutCover()
+    {
+        var assembly = _advanced.GetType().Assembly;
+        var locate = assembly.GetType("RatLab.Advanced.RatStatus").GetMethod("CanLocate");
+        var scan = assembly.GetType("RatLab.Advanced.LocalView")
+            .GetMethod("Scouting", BindingFlags.Static | BindingFlags.NonPublic);
+        bool Locatable() => (bool)locate.Invoke(null, new object[] { Runner });
+        bool Scanning() => (bool)scan.Invoke(null, new object[] { Runner });
+        void SetCover(Component cover)
+        {
+            Runner.EnteredObject = cover as RatEnterable;
+            Runner.Teleport = cover as TeleportTube;
+        }
+
+        foreach (var cover in new Component[] { new RatEnterable(), new TeleportTube() })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(2, 2);
+            StartRound(Time.time + 1, new[] { Job.Scout, Job.None }, ChefStyle.Listen);
+            SetCover(cover);
+            int before = Bus.Sent.Count;
+            Runner.TauntServerRpc();
+            Require(!Locatable() && !Scanning() && Last(Runner) is { Energy: 4, BoostUntil: 0 } && Bus.Sent.Count == before,
+                $"a scout inside {cover.GetType().Name} cannot be located or start a scan");
+
+            SetCover(null);
+            Tick(Time.time + .125f);
+            Runner.TauntServerRpc();
+            double deadline = Net.ServerTime.Time + 4;
+            Require(Locatable() && Scanning() && Last(Runner).BoostUntil == deadline,
+                "leaving cover restores eligibility and permits a full scan");
+            SetCover(cover);
+            Tick(Time.time + .5f);
+            var hidden = Last(Runner);
+            Require(!Locatable() && Scanning() && hidden.BoostUntil == deadline && hidden.Energy == 3.5f,
+                $"entering {cover.GetType().Name} blocks location while the scan keeps spending its reserve");
+            SetCover(null);
+            Tick(Time.time + .5f);
+            var outside = Last(Runner);
+            Require(Locatable() && Scanning() && outside.BoostUntil == deadline && outside.Energy == 3,
+                "leaving cover mid-scan restores eligibility without refreshing the scan");
+            SetCover(cover);
+            Runner.TauntServerRpc();
+            Require(!Scanning() && Last(Runner) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
+                "a delivered taunt can close the hidden scan for the usual minimum cost");
+            SetCover(null);
+        }
     }
 
     private static void CheckSpiritThreshold()

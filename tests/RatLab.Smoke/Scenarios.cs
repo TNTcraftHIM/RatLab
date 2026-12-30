@@ -1519,18 +1519,23 @@ internal static partial class Scenarios
 
     private static void CheckDecoyInterruptions(byte[] snapshot, byte[] cast, double created)
     {
-        // Replay the actual host event, with the native stun or death arriving before or after it.
+        // Replay the same host event with the body change arriving before or after it.
         foreach (var state in new[] { RatController.RatState.Stunned, RatController.RatState.Dead })
+            Check(state.ToString(), active => Runner.RatStateVar.Value = active ? state : RatController.RatState.Normal);
+        Check("bowl", active => Runner.EnteredObject = active ? new RatEnterable() : null);
+        Check("tube", active => Runner.Teleport = active ? new TeleportTube() : null);
+
+        void Check(string cause, Action<bool> interrupt)
         {
             Time.time = (float)created + .125f;
             int before = UiProbe.Decoys;
             AsGuest(Fighter, messages =>
             {
-                Runner.RatStateVar.Value = state;
+                interrupt(true);
                 messages.Inject(0, cast);
                 Require(UiProbe.Decoys == before && UiProbe.DecoyActive == null,
-                    $"a delayed cast cannot create a formation for a {state} rat");
-                Runner.RatStateVar.Value = RatController.RatState.Normal;
+                    $"a delayed cast cannot create a formation after interruption ({cause})");
+                interrupt(false);
             }, snapshot);
 
             AsGuest(Fighter, messages =>
@@ -1538,10 +1543,10 @@ internal static partial class Scenarios
                 messages.Inject(0, cast);
                 Require(UiProbe.Decoys == before + 6 && UiProbe.DecoyActive(created + .25),
                     "the same cast creates six active routes while the original body is healthy");
-                Runner.RatStateVar.Value = state;
+                interrupt(true);
                 Require(!UiProbe.DecoyActive(created + .5) && messages.Sent.Count == 0,
-                    $"the active formation stops following a {state} rat before normal expiry");
-                Runner.RatStateVar.Value = RatController.RatState.Normal;
+                    $"the active formation stops following before normal expiry ({cause})");
+                interrupt(false);
             }, snapshot);
         }
     }
