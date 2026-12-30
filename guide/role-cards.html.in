@@ -55,8 +55,9 @@ dt{font-weight:750;color:var(--accent)}
 footer{margin-top:20px;padding-block:13px 18px;font-size:.83rem;color:var(--quiet);border-top:1px dashed var(--rule)}
 @media(hover:hover){label:hover{background:#e2ebdf}}
 @media(min-width:790px){
- section{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,4fr);grid-template-rows:repeat(3,max-content) minmax(44px,1fr)}
- article{grid-area:1/4/5/5;border:0;border-left:1px dashed #a8b2a6;margin:0 0 0 15px;padding:0 0 4px 26px}
+ section{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,4fr);grid-template-rows:repeat(2,max-content) minmax(49px,1fr)}
+ .rats{grid-template-rows:repeat(4,max-content) minmax(49px,1fr)}
+ article{grid-area:1/4/-1/5;border:0;border-left:1px dashed #a8b2a6;margin:0 0 0 15px;padding:0 0 4px 26px}
  section>label{min-height:49px}
 }
 @media(max-width:945px){main{margin-inline:14px}}

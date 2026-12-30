@@ -173,6 +173,44 @@
     ]
   },
   {
+    "id": "packer",
+    "name": "打包鼠",
+    "kind": "rat",
+    "duty": "先锋",
+    "moves": [
+      {
+        "id": "packer.pack",
+        "name": "打包",
+        "intent": "叼着食物和送戒指的队友分头跑，试着让厨师追错一个。",
+        "mechanisms": ["信息与误导"],
+        "trigger": "默认关闭。启用后至少两只鼠才入池。本人叼着能补饱食的食物、戒指或预订牌，停下进食后按 F。默认 6 秒内，鼠队叼着的这些物品在厨师眼里都像同款米袋。",
+        "cost": "成功打包即开始个人冷却 30 秒。没有合格物品时不扣冷却。效果期间不能再打包。",
+        "resourceKey": "self.packer.pack",
+        "counter": "看谁从办公室跑出来，守住回窝管口。鼠松口或开始吃东西时，厨师就能看清原物。",
+        "metric": "从同一路口出发，轮换谁送戒指。记厨师首次追谁、何时改追、戒指是否入窝。没用技能的路线另记。",
+        "tags": ["持物", "全队", "厨师视角"],
+        "atoms": [
+          {"op": "check_cargo", "effect": "核对鼠身、持物和进食状态。下过药的食物仍合格，香烟不合格", "source": "src/RatLab.Advanced/Pack.cs#Cargo"},
+          {"op": "start_pack", "effect": "房主只记一次打包截止时间，默认持续 6 秒", "source": "src/RatLab.Advanced/Pack.cs#Start"},
+          {"op": "mask_cargo", "effect": "厨师看到鼠队当前叼着的合格物品都像米袋。中途新叼起或换手也按当前持物显示", "source": "src/RatLab.Advanced/PackLook.cs#Tick"},
+          {"op": "restore_cargo", "effect": "松口、开始进食或到期时恢复原貌。真实持有关系、毒效和任务结算不变", "source": "src/RatLab.Advanced/PackLook.cs#Tick"},
+          {"op": "show_time", "effect": "打包鼠可查看剩余时间", "source": "src/RatLab.Advanced/NativeHud.cs#DrawPacker"}
+        ],
+        "purpose": "掩护送货",
+        "baseline": "同一批鼠分头跑，厨师能从嘴边的物品认出谁叼着戒指。",
+        "groups": {"gate": ["check_cargo"], "process": ["start_pack", "restore_cargo"], "parcel": ["mask_cargo"], "tell": ["show_time"]},
+        "cases": [
+          {"name": "食物和戒指显示为同款米袋", "results": ["parcel"], "used": true},
+          {"name": "窗口内换手，新持有人仍显示包裹", "results": ["parcel"], "used": true},
+          {"name": "已发动但没有合格持物呈现在厨师视野中", "results": [], "used": true},
+          {"name": "空手或正在进食，未发动", "results": [], "used": false}
+        ],
+        "reason": "同一时段只改变一次物品外观，不按鼠数、件数和交接次数累加。厨师仍能追人和守管口。误判与成功投递另验。",
+        "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
+      }
+    ]
+  },
+  {
     "id": "scout",
     "name": "侦察员",
     "kind": "rat",
@@ -351,7 +389,7 @@
         "metric": "按实际技能和笼内外分组，记录可用时间、空档、冷却或储备不足、成功使用和脱险次数。没有合格技能时全程空档。",
         "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
         "atoms": [
-          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和傀儡师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
+          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师、傀儡师和打包鼠", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
           {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、解除伪装，清空本次挣扎进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
           {"op": "check_cage", "effect": "入笼后按当前技能判定，只有通灵师和魔术师仍可施放", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
           {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
@@ -921,6 +959,47 @@
         ],
         "reason": "暂离餐厅只计一次控制，鼠实际放下物品或扣饱食度时再计各项。多次失误不重复加点。试算值待真人对照。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
+      }
+    ]
+  },
+  {
+    "id": "doorman",
+    "name": "门童",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "doorman.curtain",
+        "name": "挂帘",
+        "intent": "放前面一只鼠过去，把紧随其后的鼠留在厨房这边。",
+        "mechanisms": ["控制"],
+        "trigger": "默认关闭。启用后空手靠近并对准厨房东门或北门，点按左 Shift 或手柄 RT。默认 8 秒内第一个完整过门的鼠或厨师触发门帘，门口空着才封门 2 秒。",
+        "cost": "挂帘成功立即开始独立冷却 30 秒。无人通过或门口有人时照样消耗。门帘也会挡住门童自己。",
+        "resourceKey": "self.doorman.curtain",
+        "counter": "看门帘倒计时，换另一扇门或等它失效。贴着先行者过门时，门中有人会让门帘落空。",
+        "metric": "记录首个过门者、是否有人占门、双方等候或绕行的时间，以及下一次抓捕或交付结果。",
+        "tags": ["厨房", "双向阻挡", "限时"],
+        "atoms": [
+          {"op": "aim_door", "effect": "空手瞄准 3 米内的厨房东门或北门，其他门和隔墙瞄准无效", "source": "src/RatLab.Advanced/DoorCurtain.cs#Select"},
+          {"op": "hang_curtain", "effect": "在一扇门上挂帘，等待第一次完整穿过门洞", "source": "src/RatLab.Advanced/DoorCurtain.cs#Start"},
+          {"op": "check_crossing", "effect": "鼠或厨师从一侧进入门洞再从另一侧走出才算通过", "source": "src/RatLab.Advanced/DoorCurtain.cs#Crossed"},
+          {"op": "check_clear", "effect": "房主判定首次通过时，门中仍有人就收帘，之后不会补封", "source": "src/RatLab.Advanced/DoorCurtain.cs#Tick"},
+          {"op": "block_door", "effect": "门洞清空后落帘，默认封住同一门洞 2 秒，原门锁和门扇不变", "source": "src/RatLab.Advanced/CurtainView.cs#Tick"},
+          {"op": "block_chef", "effect": "封门时厨师自己也无法从这里通过", "source": "src/RatLab.Advanced/CurtainView.cs#Tick"},
+          {"op": "clear_curtain", "effect": "超时或封门结束时收帘", "source": "src/RatLab.Advanced/DoorCurtain.cs#Reset"}
+        ],
+        "purpose": "切断跟随",
+        "baseline": "原门开着时，第二个到门口的人可以直接跟过去。",
+        "groups": {"gate": ["aim_door", "check_crossing", "check_clear"], "process": ["hang_curtain", "clear_curtain"], "barrier": ["block_door"], "risk": ["block_chef"]},
+        "cases": [
+          {"name": "首鼠通过，空门落帘", "results": ["barrier"], "used": true},
+          {"name": "门童先过，门帘封住回路", "results": ["barrier"], "used": true},
+          {"name": "后面的人已在门中，收帘不封", "results": [], "used": true},
+          {"name": "超时无人通过", "results": [], "used": true},
+          {"name": "拿着物品或对错门，挂帘失败", "results": [], "used": false}
+        ],
+        "reason": "只计一次短暂封门，双方看得见门帘，也能提前改道。厨师可能封住自己的回路。后续绕路和抓捕不另加点。",
+        "budget": {"A": 1, "F": 1, "R": 0, "C": 1}
       }
     ]
   },

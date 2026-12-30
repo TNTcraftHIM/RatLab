@@ -208,6 +208,7 @@ function styleOffer(rats, enabled) {
 }
 
 function styleTiming(chef, rats) {
+  if (chef.curtainCooldown) return "挂帘开始冷却 " + chef.curtainCooldown + " 秒，落空也不返还";
   const seconds = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
   if (chef.revealCooldown) return "渐隐不减速，隐身加速 30%，显形中段降至 35%，短冲 1 秒峰值加速 50%，完全显形后冷却 " + chef.revealCooldown + " 秒";
   if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒";
@@ -315,7 +316,7 @@ function previewRotation(roster, rats, enabled) {
 
 function explainSplit(rats, count, allJobs, enabled) {
   if (allJobs && rats < enabled.length) return rats === 1
-    ? "单鼠排除魔术师和傀儡师，其余 " + enabled.filter(r => !r.job.needsTeammate).length + " 职等概率抽取。"
+    ? "单鼠排除魔术师、傀儡师和打包鼠，其余 " + enabled.filter(r => !r.job.needsTeammate).length + " 职等概率抽取。"
     : "从 " + enabled.length + " 职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
   if (rats === 1) {
@@ -326,8 +327,9 @@ function explainSplit(rats, count, allJobs, enabled) {
   if (count === 2) return "先抽一名游侠，再从先锋或支援中抽一职。";
   if (count < enabled.length) {
     const full = Math.floor(count / teams.length), left = count % teams.length;
+    const available = duties.filter(duty => enabled.filter(r => r.job.group === duty).length > full);
     return duties.join("、") + "各 " + full + " 只" +
-      (left ? "，再随机选 " + left + " 组各补一职。" : "。");
+      (left ? "，再从" + available.join("、") + "中随机选 " + left + " 组各补一职。" : "。");
   }
   const split = duties.map(duty => duty + " " + enabled.filter(r => r.job.group === duty).length + " 只").join("、");
   return enabled.length + " 职到齐，" + split + "。" + (count === enabled.length ? "" :
@@ -340,7 +342,8 @@ function simulate() {
   const n = +$("joined").value,
     rats = n - 1,
     allJobs = $("allJobs").checked,
-    enabled = jobs.filter((r) => r.name !== "幽影鼠" || $("wisp").checked),
+    enabled = jobs.filter((r) => (r.name !== "幽影鼠" || $("wisp").checked) &&
+      (r.name !== "打包鼠" || $("packer").checked)),
     slots = +$("slots").value;
   $("slots").disabled = allJobs;
   $("slotsN").textContent = allJobs ? "已忽略" : slots;
@@ -353,7 +356,8 @@ function simulate() {
   const ordinary = rats - roster.length;
   const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
   const offer = styleOffer(rats, chefStyles.filter((style) =>
-    (style.name !== "枪手" || $("gunslinger").checked) && (style.name !== "放逐者" || $("exile").checked)));
+    (style.name !== "枪手" || $("gunslinger").checked) && (style.name !== "放逐者" || $("exile").checked) &&
+    (style.name !== "门童" || $("doorman").checked)));
   const chef = offer[0];
   $("chart").innerHTML =
     '<span class="cook">' + esc(chef.name) + "</span>" +
@@ -393,7 +397,7 @@ function simulate() {
   const hints = [];
   if (!allJobs && slots > rats) hints.push("到场鼠数少于名额，实际发出 " + roster.length + " 个职业。");
   if (!allJobs && Math.min(slots, rats) > enabled.length)
-    hints.push("幽影鼠已关闭，最多发出 " + enabled.length + " 个职业。");
+    hints.push("按已启用的职业，最多发出 " + enabled.length + " 个职业。");
   if (n > 16) hints.push("超过 16 人属于实验范围，未做联机压力测试。");
   $("warning").textContent = hints.join("");
   document.querySelectorAll("#presets button").forEach((b) => {

@@ -62,6 +62,23 @@
     "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · Puppet.CanEnter · Puppet.ControlMatches · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
+    "name": "打包鼠",
+    "job": {
+      "group": "先锋",
+      "needsTeammate": true,
+      "enabledByDefault": false,
+      "position": "掩护送货",
+      "action": "叼着食物、戒指或预订牌按 F，进食时先松开右键",
+      "effect": "默认 6 秒内，厨师看鼠队叼着的这些物品都像米袋。个人冷却 30 秒"
+    },
+    "query": "偷走戒指或预订牌",
+    "status": "进阶",
+    "play": "默认关闭。房主在「老鼠职业」勾选打包鼠，全员同版、真人单厨且至少两只鼠才入池，每局最多一只。叼着能补饱食的食物、戒指或预订牌，按 F 或手柄方向键右打包。默认持续 6 秒，个人冷却 30 秒。只有厨师看见同款米袋。中途叼起或转交也有效，松口、进食或到期就露出原物。毒食也能打包，香烟不行。",
+    "counter": "物品仍归原持有人，毒效、任务、提示音和交付规则照常。盯住拿货地点，或守回窝的管口，别只看鼠嘴边的包裹。",
+    "practice": "一厨两鼠，鼠职只勾打包鼠。先让一只叼食物，另一只叼已揭晓的戒指。分头跑，交换送货人再试。记下厨师先追谁、何时改追，以及谁把戒指送进窝。",
+    "source": "RatLab.Advanced / JobDraw.FitsRatCount · Pack.Cargo · Pack.Start · PackLook.Tick · NativeHud.DrawPacker"
+  },
+  {
     "name": "飞鼠",
     "job": {
       "repeatable": true,
@@ -103,7 +120,7 @@
     "query": "老鼠",
     "status": "进阶",
     "play": "每局最多 1 只。开局自动抽取，之后每 30 秒轮换。按当前提示操作。笼内只有抽到通灵师或魔术师时才能用技能。离体时延后轮换，换招会解除伪装。各技能的储备和冷却保留，换回原技能也不会刷新。",
-    "counter": "有可用技能时，首抽不空，之后可抽到空档，相邻两轮不重复。禁用的技能不参与。队友已有的技能中，只有侦察员、欺诈师、飞鼠仍能抽到。单鼠排除魔术师和傀儡师。没有可抽技能时保持空档。",
+    "counter": "有可用技能时，首抽不空，之后可抽到空档，相邻两轮不重复。禁用的技能不参与。打包鼠默认关闭，开启后须至少两只鼠且开局没人抽到，才有机会借到打包。队友已有的技能中，只有侦察员、欺诈师、飞鼠仍能抽到。单鼠排除魔术师、傀儡师和打包鼠。没有可抽技能时保持空档。",
     "practice": "按 H 选「老鼠职业 → 百变鼠」，R 重练。抽到傀儡师时，按 G 安排活队友，伪装后再按 G 让厨师来抓。空档期间仍能做任务和开笼。",
     "source": "RatLab.Advanced / RotationDeck.Next · Jobs.Rotate · SkillRules.CanUseInCage · Jobs.State · NativeHud.Draw"
   },
@@ -251,6 +268,19 @@
     "source": "RatLab.Advanced / Exile.TryRequest · DuelAim.Select · ExileGuard.CanEnter · Exile.Begin · ExileCourse.Begin · Exile.Report · Exile.Finish · NativeHud.ExileFailed · Exile.Leave"
   },
   {
+    "name": "门童",
+    "title": "门童 · 挂帘封门",
+    "chefStyle": true,
+    "enabledByDefault": false,
+    "curtainCooldown": 30,
+    "query": "推大门",
+    "status": "进阶",
+    "play": "默认关闭。全员同版，开真人单厨局，房主在「厨师流派」勾选门童。空手靠近厨房东门或北门，在 3 米内对准门洞，点按左 Shift 或手柄 RT 挂帘。默认 8 秒内首人完整通过后，门口空着才封门 2 秒。厨师也能先过门，也会被挡。挂帘成功即开始独立冷却 30 秒，未挂上不扣。",
+    "counter": "双方都能看到门帘和倒计时。门中还有人时帘子会收起，不会等人离开再落下。也可走另一扇门或等挂帘超时。超时和收帘都不退冷却。",
+    "practice": "厨师流派只勾门童。先让一只鼠独自过东门，再让两只鼠紧跟着过。对比第一只刚出门时，第二只是否已进门框。换厨师先走，试试被自己的帘子挡住回程。",
+    "source": "RatLab.Advanced / DoorCurtain.Select · DoorCurtain.Start · DoorCurtain.Crossed · DoorCurtain.Occupied · DoorCurtain.Tick · CurtainView.Tick"
+  },
+  {
     "name": "鼠夹与受伤",
     "chefTool": "通用",
     "query": "眩晕",
@@ -333,6 +363,16 @@
     "play": "任务揭晓后，把戒指和预订牌带回鼠窝。可以一只鼠分两趟搬，也可以两只鼠各搬一件。两件同时在窝里才算完成，只扣一颗星。",
     "counter": "第一件被搬离鼠窝时，只有第二件到窝还不够。原版任务清单已有单独偷戒指或偷预订牌时，这项组合任务不入池。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceHeist.TryPrepare · ServiceHeist.ReadNest · ServiceHeist.Tick"
+  },
+  {
+    "name": "回头点灯",
+    "title": "回头点灯 · 扩展任务池",
+    "query": "熄灭餐桌蜡烛",
+    "status": "进阶",
+    "play": "任务揭晓后，先空手吹灭餐厅长桌上的两支蜡烛，再叼打火机点回这两支。第二支吹灭时厨师会收到位置警报。两支都点回才算完成。",
+    "counter": "厨师可以等鼠回长桌再拦截。整份任务清单（包括备用任务）里有原版吹蜡烛任务时，本局不会抽到回头点灯。",
+    "practice": "先找打火机再去长桌，下一局先吹灭两支再找打火机。比较第二次回到长桌的时候，厨师能否赶来。",
+    "source": "RatLab.Advanced / HostOptions.AllowedGoals · ServiceTask.Draw · Relight.TryPrepare · Relight.CanUse · Relight.Receive · ServiceAlerts.Report"
   },
   {
     "name": "任务锁定",

@@ -116,7 +116,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
 </div></header>
 <main class="wrap">
-<div class="lead between"><p><b>先选局面，再看分数。</b> 单次上限取一招在所列局面中的最高分，不能推算胜率。十种鼠职和七种流派默认全开，毒饵警报默认关闭。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
+<div class="lead between"><p><b>先选局面，再看分数。</b> 单次上限取一招在所列局面中的最高分，不能推算胜率。默认开启十种鼠职和七种流派。打包鼠、门童和毒饵警报默认关闭，仍可在此试算。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
 <div class="layout">
 <aside class="card side">
 <div class="between"><h2>单次上限</h2><small id="ref"></small></div>
@@ -129,7 +129,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <div class="top between"><div><div id="classification"></div><h2 id="role"></h2></div><div class="limit"><small>角色上限 / 参考占用</small><b id="big"></b></div></div>
 <p id="summary"></p>
 <div id="borrow" hidden><div class="soft"><label>本轮假设借到<select id="current"></select></label>
-<p id="drawn" class="info"></p><small>只比较本轮借到的招式。冷却、储备和入笼权限仍按当前技能。幽影鼠须已开启且无人抽到，百变鼠才有机会借用。实际可抽的技能见分队试算。</small></div></div>
+<p id="drawn" class="info"></p><small>只比较本轮借到的招式。冷却、储备和入笼权限仍按当前技能。幽影鼠须已开启且无人抽到，百变鼠才有机会借用。打包鼠默认关闭。启用后至少两只鼠且无人抽到才能借用。实际可抽的技能见分队试算。</small></div></div>
 <div id="moves" class="pills" role="group" aria-label="动作"></div>
 <h3>这次发生了什么？</h3>
 <div id="cases" class="line" role="group" aria-label="场景分支"></div>
@@ -169,7 +169,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 </section>
 <section class="card notes">
 <div class="between"><h2>同一个单厨，换一位支援</h2><span class="label">五鼠对照</span></div>
-<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，选择原版餐厅，关闭「原版地图增强」和「原版任务增强」，把「桌间隔断」设为「保留原布局」。保持笼位和其他房规不变。笼内饥饿加速开启时，分开记录每名玩家的送笼次数和在笼时长。三种支援与七种默认流派共 21 组。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。放逐者局记离场时长、挑战类型和饱食度变化。枪手局分开记录召回是否成功、枪内弹数、两招各自的冷却、决斗双方离场多久、鼠掉下的东西由谁捡走、奖励子弹是否用上、失手时谁捡走原枪。记录实际任务差异，顺序对调再试一次。</p>
+<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，选择原版餐厅，关闭「原版地图增强」和「原版任务增强」，把「桌间隔断」设为「保留原布局」。保持笼位和其他房规不变。笼内饥饿加速开启时，分开记录每名玩家的送笼次数和在笼时长。三种支援与七种默认流派共 21 组。另开门童再测 3 组，共 24 组。门童局记录首个过门者、是否落帘和绕路时间。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。放逐者局记离场时长、挑战类型和饱食度变化。枪手局分开记录召回是否成功、枪内弹数、两招各自的冷却、决斗双方离场多久、鼠掉下的东西由谁捡走、奖励子弹是否用上、失手时谁捡走原枪。记录实际任务差异，顺序对调再试一次。</p>
 <div class="line"><label class="pick">第五席<select id="support"></select></label></div>
 <div id="teamInfo"></div><p id="scenario" aria-live="polite"></p>
 </section>

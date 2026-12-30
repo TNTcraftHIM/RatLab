@@ -34,28 +34,30 @@ flowchart BT
 | [API](../src/RatLab.API) | 大厅模块报告与房规快照、设置入口权限、绘制事件、图形接口、本地提示、当前角色查询、对抗生命周期与抓取校验 | 房间政策、控件外观、职业数值 |
 | [Config](../src/RatLab.Config) | 原生画布、房主控件、客机只读页与大厅“模组设置”便签 | 房规、配置值、网络同步 |
 | [QoL](../src/RatLab.QoL) | Steam 容量、开门读条、数独救援、[预订牌争抢和传送对齐检查](../src/RatLab.QoL/ReservedSignGuard.cs) | 职业技能、全员安装检测、踢人 |
-| [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、[枪手决斗](#枪手决斗)、策反身份与胜负归属、场景布局、主线锁定、扩展任务池、鼠夹与受伤、毒饵警报和 HUD | 上限、厨师人选、原版任务数量与基础计分 |
+| [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、[打包与门帘](#打包与门帘)、[枪手决斗](#枪手决斗)、策反身份与胜负归属、餐厅任务摆位、主线锁定、扩展任务池、鼠夹与受伤、毒饵警报和 HUD | 上限、厨师人选、原版任务数量与基础计分 |
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
-| [Rooms](../extensions/RatLab.Rooms) | 扩建、餐厅重排、桌间隔断、重组、拼房、图纸读取、开局协商、短局固定目标和场景回收 | 职业分配、餐厅的铃位与任务规则、其他模块的配置 |
+| [Rooms](../extensions/RatLab.Rooms) | 扩建、餐厅重排、桌间隔断、重组、拼房、图纸读取、开局协商、本机替代点与房名、短局固定目标和场景回收 | 职业分配、餐厅任务抽签、移铃与计分、其他模块的配置 |
 
-**进阶联机统一安装。** v43（`0.0.43`）联机包包含六个正式插件，练习房另行构建。新装和升级验收时，按[安装说明](install.txt)使用同一份完整包。[v42 的同包五局](verification.md#v42-同包五局)与[六插件大厅](verification.md#同批六插件大厅)单独留档。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
+**进阶联机统一安装。** v44 开发版（`0.0.44`）含六个正式插件，练习房另行构建。联机各端按[安装说明](install.txt)使用同一批文件，房规由本局房主决定。轮流开房时退出原房间，由下一位房主新建。以往实测按版本查[验证记录](verification.md)。
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
 [MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理“地图与房间 → 对局类型”。地图扩展随完整包安装。房主提议和确认餐厅地形时，通过 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs) 查询 Advanced，由后者核对自己的预设与同版报告。游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
 
 - 原版餐厅在“原版地图增强”下选单间扩建或重排图。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 Advanced。
-- [餐厅重排](first-night.md#六张餐厅重排图)沿用同样的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。六张均可手选，「随机整厅重排」只抽 `Room = 7～10`。「随机」只含前五种单间扩建。
-- [单人练习](../extensions/Practice/README.md#整张餐厅)在[选课目录](../extensions/Practice/PracticeCatalog.cs)中提供 12 个整厅场景、11 种布局。「房间改造 → 餐厅通道」收录传菜回环、书柜北廊和[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)（布局 5～7），其余在「整张餐厅」。布局 8、9 与联机共用桌位和地图绘制。布局 5～7、10、11 仅在练习构建开放。配货间（布局 11）复用原件迁移与扩建的门套、房牌和 Tab 绘制。布局号与菜单编号分别由场景和课程拥有。
+- [餐厅重排](protocol.md#消息与编号)沿用同样的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。七张均可手选，「随机整厅重排」只抽 `Room = 7～10`。「随机」只含前五种单间扩建。
+- [单人练习](../extensions/Practice/README.md#整张餐厅)有 12 个整厅场景、11 种布局。布局 5～7、10 仅供练习。三门配货间与联机共用布局 11，练习的 `Choice = 12` 和联机的 `Room = 14` 分别由[课程](../extensions/Practice/ReorderLab.cs)和[选图](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)解释。
 - 原房重组挑战和自定义地图挑战要求真人单厨、2～4 人。原房重组限普通或节日主题。进入任一挑战后，本局自动暂停职业对抗和原版任务增强。自定义地图挑战选[房主自带图](../extensions/RatLab.Rooms/RoomTemplates.cs)时，每局只读一次 `BepInEx/config/RatLab/Layouts/Practice.room`。客机在内存中解析本局布局，单机练习目录与之独立。
 
 [餐厅地形](protocol.md#消息与编号)按实际房型与种子同步。`BranchRound.Begin` 在房主生成场景杂物前放好隔断，各端用相同方向的原生鼠洞墙和木板构成五件可见网格与对应碰撞。只加隔断时不动西侧通风口。扩建另在 `InitLevel` 布置房间。两种改动共用一次建图确认，离场时分别回收。
 
 传菜间须手选 `Room = 6`，单开和叠加隔断的房型编号为 15、16。随机仍只抽前五间。[NativeRoomComposer](../extensions/RatLab.Rooms/NativeRoomComposer.cs) 在备货间副本里让出东北角，[NativePantry](../extensions/RatLab.Rooms/NativePantry.cs) 把东墙鼠洞对准原厨房 12 号货架底部。厨师仍从办公室或储藏室进出。[NativeDoorways](../extensions/RatLab.Rooms/NativeDoorways.cs) 保存原墙的显示与碰撞，离场时还原。
 
-**餐厅重排的时序。** `Mode = 1` 且 `Room = 7～10` 时，[房型](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)依次为 17～20，对应重排编号 1～4。`Room = 11` 由房主抽定其中一张再发出提议。手选 `Room = 12`「四桌换位」或 `13`「两间房，四张桌」时，分别发送房型 21、22，对应重排编号 8、9。[BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 在原场景调用 [NativeReorder.Begin](../extensions/RatLab.Rooms/NativeReorder.cs)，保留餐厅主线、鼠笼、出生与角色的原版生成流程。后场方案由 [SwapContents](../extensions/RatLab.Rooms/SwapContents.cs) 和 [SwapWalls](../extensions/RatLab.Rooms/SwapWalls.cs) 调整办公室、储藏室及门洞，前厅由 [SwapDining](../extensions/RatLab.Rooms/SwapDining.cs) 调整桌椅、桌烛和投放点。两者叠加时共用一次布置和复位。`Place` 在初始化后刷新路标、物理位置和小地图。
+**餐厅重排的时序。** [房主选定房型](protocol.md#消息与编号)后，[BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 在原场景调用 [NativeReorder.Begin](../extensions/RatLab.Rooms/NativeReorder.cs)，保留餐厅主线、鼠笼、出生与角色的原版生成流程。[SwapContents](../extensions/RatLab.Rooms/SwapContents.cs) 和 [SwapWalls](../extensions/RatLab.Rooms/SwapWalls.cs) 调整后场房间及门洞，[SwapDining](../extensions/RatLab.Rooms/SwapDining.cs) 调整前厅桌椅、桌烛和投放点。前后场共用一次布置和复位。`Place` 在初始化后刷新路标、物理位置和小地图。
 
 **四桌与长桌分别判断。** 布局 8、9 的 `WithFourTables` 为真，保留长桌、壁炉两侧座椅和 38 号酒瓶点。Tab 图按真实桌面绘制长桌、一张四人桌和三张圆桌。布局 9 叠加布局 1 的后场对调，厨房西门通向储藏室，南门通向办公室，图上补画移位后的通风管。联机的 `BackRoomsSwapped` 只含 1、3、4、9，`LongTableMoved` 只含 2、3、4。
+
+**三门配货间。** 手选 `Room = 14` 发送房型 23。[NativeDispatch.Select](../extensions/RatLab.Rooms/NativeDispatch.cs) 在原版生成物品前选定要迁移的货架和刷物点。`Place` 阶段由 [NativeAnnex.BuildDispatch](../extensions/RatLab.Rooms/NativeAnnex.cs) 搭好西侧房间，三扇门分别通办公室、厨房和储藏室。原房保留原名，长桌和 38 号酒瓶点不动。
 
 **单人固定任务。** [ReorderLab](../extensions/Practice/ReorderLab.cs) 把练习选项 `Choice` 映射到布局。`Room` 是联机选图编号，见[地图协议](protocol.md#消息与编号)。进出整厅场景或重练时，[Room.ChangeMap](../extensions/Practice/Room.cs) 重新加载餐厅。[菜单检查](../extensions/Practice/PracticeMapChecks.cs)核对选项、实物、任务书和换图复原。
 
@@ -64,7 +66,7 @@ flowchart BT
 
 其他整厅练习按原版抽牌。联机重排沿用房主星数和任务设置。
 
-[IRestaurantLayout](../src/RatLab.API/IRestaurantLayout.cs) 提供本端实际生效的重排编号、[原房显示名与扩建摆位回调](api.md#跟随原餐厅的布局)及复位通知。[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 用它换算后场坐标和矮柜偏移。客机先收到任务帧时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 在换房前通知 Advanced 撤销静态摆位，后续帧再按新坐标布置。拾取物仍由房主同步。切换语言时，`SwapSlots` 仅刷新后场对调的两处固定路标。搬笼提示经 `CageMove.Name` 查询扩建的原房显示名。返厅时先撤销任务摆位，后还原房间、墙体和路标。重排不接管挑战目标，也不改变房主目标数。
+[IRestaurantLayout](api.md#跟随原餐厅的布局) 提供本端重排编号、房名、替代点、扩建摆位回调和复位通知。[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 用它换算后场坐标和矮柜偏移。客机先收到任务帧时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 在换房前通知 Advanced 撤销静态摆位，后续帧按新坐标重做。返厅时也先撤销任务摆位，再还原房间、墙体和路标。拾取物仍由房主同步。
 
 ### Tab 地图与房名
 
@@ -87,11 +89,11 @@ flowchart BT
 2. 在大厅等待时，装有 API 和 Config 的房主和客机都能按 F8 或使用“模组设置”便签。[大厅同步](protocol.md#大厅同步)将成员自报的模块和版本与房主设置一起下发。房主端的 API [采集房规后才选取当帧视图](api.md#设置与规则的归属)。房主进入原版设置页编辑，客机只能查看。缺少报告或版本不同均不阻止开局。
 3. 厨师人选沿用原版随机或手动点名。`InitializeWorld` 前缀中，房主的 `RoomsPlugin.Decide` 通过 [`RoomSync.Commit`](../extensions/RatLab.Rooms/RoomSync.cs) 复核成员与地图，`BranchRound.Begin` 成功后才发送地图启动消息。条件不符、图纸无效或确认不齐时沿用餐厅预设。原版生成角色和计分项。
 4. `InitializeWorld` 返回时，[Round](../src/RatLab.API/Round.cs)先结束旧局。清除当前游戏、主机、嘲讽去重和抓取保护后，按订阅顺序同步通知 `Ended`。只有原实例仍有效、回调未重开或卸载且房主仍处于普通对抗时，才递增 `Round.Id` 并通知 `Started`。同一实例嵌套重开也会中止旧通知。普通异常待适用回调执行完再抛出，[事件规则](api.md#房主对局事件)说明重入与异常处理。此时鼠笼可能尚未就绪，实际交互时再取引用。
-5. [Advanced 的开局回调](../src/RatLab.Advanced/Plugin.cs)先调用 `Round.GoalsReplaced(preview: false)`。已接管目标的挑战局结束旧会话，本局不分配职业或增强任务。其余餐厅局读取两个开关，并为启用的会话分配 `Session.Epoch`。职业局按[分配规则](design.md#怎么分队)抽鼠职与流派，普通身份一起洗牌。单鼠局排除傀儡师、魔术师和牧羊人。全员职业只允许侦察员、欺诈师、飞鼠重复。百变鼠的轮换池取决于[开局阵容与职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)。开局总鼠数决定[分档冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽或刷新冷却。
+5. [Advanced 的开局回调](../src/RatLab.Advanced/Plugin.cs)先调用 `Round.GoalsReplaced(preview: false)`。已接管目标的挑战局结束旧会话，本局不分配职业或增强任务。其余餐厅局读取两个开关，并为启用的会话分配 `Session.Epoch`。职业局按[分配规则](design.md#怎么分队)抽鼠职与流派，普通身份一起洗牌。单鼠局排除傀儡师、魔术师、打包鼠和牧羊人。全员职业只允许侦察员、欺诈师、飞鼠重复。百变鼠的轮换池取决于[开局阵容与职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)。开局总鼠数决定[分档冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽或刷新冷却。
 
 6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎中靠近可见脚印，按原版交互键由本机处理分析，原版交互优先。枪手持枪决斗、开火和放逐者选人共用 45 字节瞄准请求。枪手空手召回复用操作码 0。被放逐的鼠用 22 字节消息报告进度。其他厨师主技能起手和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。[CageHint](../src/RatLab.Advanced/CageHint.cs) 读取本帧或上一帧瞄准结果，在左下角提示受阻原因。上一帧的提示不提供交互资格。房主在读条结束时复核条件，搬笼不会开门或结算救援分。其余条件通过但无合格笼位时，只向厨师本人发送 [NoCageSite](protocol.md#cast)，不计冷却。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
-8. [v43 的进阶对局](protocol.md#进阶对局)沿用 `ratlab.advanced.v42`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
+8. [v44 对局](protocol.md#进阶对局)使用 `ratlab.advanced.v44`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。同一连接重开时，上一局的迟帧不能抢先建立新局。
 
 ### 职业与任务如何组合
 
@@ -104,15 +106,15 @@ flowchart BT
 | 关 | 开 | 全员同版才建立 `Phase.Tasks = 2`，否则沿用原版任务。只处理任务，原版控制与嘲讽照常 |
 | 开 | 开 | `Phase.Match = 1`。缺报或版本不符时仍可分配职业，按房主设置处理任务换位、法阵和锁定，跳过随机电话号码和扩展任务抽取 |
 
-两种职业局都要核对枪手和放逐者的资格。全员同版、仅一名真人厨师且至少有一只玩家鼠时，房主才把已勾选的枪手和放逐者加入开局抽签和备选。资格不足时只从流派候选里移除这两项。
+[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 管理 11 种开局鼠职和 8 种厨师流派。技能鼠名额可设 0～11，默认 3。两种职业局共用[开局条件](../src/RatLab.Advanced/Plugin.cs)。全员同版、恰有一名真人厨师且至少有一只鼠时，已勾选的枪手、放逐者和门童才进入初抽和备选。打包鼠还要求至少两只鼠。百变鼠借招也检查打包鼠资格，已有固定打包鼠时不再抽到它。缺报或版本不符时跳过这四项。
 
-职业局和结束时的 [Frame](protocol.md#frame) 正文 **375 字节**，加 4 字节局次标识共 **379 字节**。`Tuning` 从偏移 145 开始，占 63 字节，末项为 `GunRecallCd`。`TrapMeters` 和 `Features` 在结构内的偏移分别为 250、254，含局次时为 254、258。末尾依次为 66 字节 [DuelState](protocol.md#duelstate)、45 字节 [ExileState](protocol.md#exilestate)、8 字节 `GunRecallUntil` 和 1 字节 `CageMultiplier`。两个召回字段含局次的偏移分别为 211、370。`Features` 的 1、2、4 保留给旧试验，8 表示本局启用[随机电话号码](protocol.md#随机电话号码)。正式房主只发送 0 或 8。该字节为 0 时仍可能有其他任务增强。
+职业局和结束帧用 [Frame](protocol.md#frame)，含局号 401 字节。`Jobs.State` 汇集个人状态和全员共享状态，房主本人直接应用，客机按受控身体分别收取。`Features` 的 1、2、4 保留给旧试验，8 表示本局启用[随机电话号码](protocol.md#随机电话号码)。正式房主只发 0 或 8。值为 0 时仍可能有其他任务增强。
 
 仅 `Phase.Tasks` 使用 [TaskFrame](protocol.md#taskframe)，含局次 **33 字节**。房主向客机发送阶段、当前身体、任务方案、进度、锁定截止时间和任务标志。两端本地视图使用无职业默认值。仅 `Phase.Match` 处理职业请求、29 字节 `ScoutSignal` 和 40 字节 `Cast` 事件。纯任务局只推进 `GoalLock` 和 `ServiceTask`，不启用职业抽签、厨师选择、抓取保护或技能输入。
 
 [SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。职业详情里的文字随加减或「恢复本页默认」更新。回声者的第二声有独立子页。`BalanceUpdate` 只恢复 `rebalanced: true` 的 11 项。包含 `ScoutRest`，不改侦察容量、侦察回充速度或召回冷却。升级保留已存值，恢复默认须手动触发。
 
-职业局房主从 `Snapshot()` 取得 [63 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
+职业局房主从 `Snapshot()` 取得 [68 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
 
 ### 大厅里的模块报告和房规
 
@@ -146,6 +148,14 @@ flowchart BT
 
 在 `RATLAB_PRACTICE` 构建中，「爬墙与滑翔」和[俯冲拉升](../extensions/Practice/README.md#俯冲拉升)都属于 `Course.Flight`，[Movement](../src/RatLab.Advanced/Movement.cs) 默认使用新手感。只有「俯冲拉升」允许切换 `PracticeClassic`。v43 联机沿用原滑翔规则。
 
+### 打包与门帘
+
+[打包鼠](design.md#打包鼠)沿用原版嘲讽。[Jobs.Use](../src/RatLab.Advanced/Jobs.cs) 把实际发动交给 [Pack.Start](../src/RatLab.Advanced/Pack.cs)，确认手中是可打包的食物、戒指或预订牌后才扣个人冷却。房主只发全队共享的 `PackUntil`。[PackLook](../src/RatLab.Advanced/PackLook.cs) 在厨师本机按当前持有关系替换外观，放下、换手或到期时归还自己隐藏的渲染器。原物件仍负责碰撞、所有权、进食和入窝判定。
+
+[门童](design.md#门童)复用厨师主技能请求。房主的 [DoorCurtain](../src/RatLab.Advanced/DoorCurtain.cs) 按同步眼位选厨房东门或北门，成功挂帘才扣 `CurtainCooldown`。[过门判定](../src/RatLab.Advanced/Rules/DoorCurtainRules.cs) 要求身体从一侧进入门洞，再完整到达另一侧。首次过门后若仍有人占门，消耗这次挂帘，不再补落。
+
+各端按[门号和截止时间](protocol.md#打包与门帘)绘制帘子。[CurtainView](../src/RatLab.Advanced/CurtainView.cs) 在启用碰撞前再查本地净空，不能推开迟到的角色。收起 HUD 时保留门帘。状态帧过期或离局时，[LocalView](../src/RatLab.Advanced/LocalView.cs) 清理门帘和包裹，房主另在 `ChefSkills.End`、`Jobs.End` 清除对应规则状态。
+
 ### 枪手决斗
 
 - **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，尝试一次[开局配枪](../src/RatLab.Advanced/DuelSupply.cs)，不占召回冷却。沿用餐厅原枪和原版拾取，保留已装弹。餐厅内持枪对准散落子弹按使用键装弹，走原版交互。[ChallengeRing](../src/RatLab.Advanced/DuelHud.cs) 按相机垂直视角、视口高度和画布缩放画出半角 2° 的近处选人范围，不扫描鼠或检查遮挡。仅可发起决斗或放逐时显示。发起决斗与放逐共用 [DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs)，优先选准星正中的鼠。没有直接命中时，候选的鼠身边缘须同时满足半角 2°、横向偏差不超过 0.22 米，并通过实际射线遮挡检查。房主按同一规则复核，只接受请求中原身体编号。决斗射击单独走 `DuelAim.Hit`，只认准星中心射线。
@@ -162,7 +172,7 @@ flowchart BT
 
 ### 幽影鼠的可见度
 
-[抽签](../src/RatLab.Advanced/Rules/JobDraw.cs)有十种开局鼠职，技能鼠上限 0～10，默认 3。游侠组的幽影鼠默认开启，启用后单鼠可抽、每局最多一只。开局无人抽到幽影鼠时，[百变鼠](../src/RatLab.Advanced/Rules/RotationDeck.cs)才可借用已启用的幽影鼠。
+游侠组的幽影鼠默认开启，启用后单鼠可抽、每局最多一只。开局无人抽到幽影鼠时，[百变鼠](../src/RatLab.Advanced/Rules/RotationDeck.cs)才可借用已启用的幽影鼠。
 
 [Jobs](../src/RatLab.Advanced/Jobs.cs) 在职业局全员帧里填入 `WispActorPlusOne`，数值为当前身体编号加一，0 表示无人。[Wisp](../src/RatLab.Advanced/Wisp.cs) 按原版同步的三维速度计算[目标可见度](../src/RatLab.Advanced/Rules/WispRules.cs)，默认从站定的 10% 线性升到每秒 1.5 米的 100%。着地、速度不超过每秒 0.05 米、按住冲刺且仍有体力时，目标为 0%。开笼与救助队友时，[WispRules.WithProgress](../src/RatLab.Advanced/Rules/WispRules.cs) 取当前可见度和 `sqrt(progress)` 中较大者。读条到 25% 时至少半显，非法进度或其他长按读条立即显形。取消或结束后按当前速度渐变。
 
@@ -226,13 +236,17 @@ flowchart BT
 
 **电话与号码纸。** `[Match] RandomPhone` 默认开。房主只在原版任务增强开启、全员上报同版 Advanced、餐厅目标仍生效时尝试启用。[PhoneDial](../src/RatLab.Advanced/PhoneDial.cs) 管理局次、原号和本局号码。[PhoneNumber](../src/RatLab.Advanced/Rules/PhoneNumber.cs) 用 `Session.Epoch` 重排原号数字，[PhoneClue](../src/RatLab.Advanced/PhoneClue.cs) 在原便签上替换印刷面，核对十个字形能完整显示在一行后才改电话的 `WantedNumber`。房主准备失败会在首帧前清除电话标志。客机可在后续帧补齐。摆位的撤销和重做只改变电话、纸张的位置，离局才复原号码和纸面。详见[协议](protocol.md#随机电话号码)。
 
-**地点与线索。** [Restaurant.Hints](../src/RatLab.Advanced/Restaurant.Hints.cs) 依据本端实际任务点和已揭晓名单生成地点。跨房的铃、保险箱和酒瓶去掉原题名里的固定地点。安眠药、录像带和密码纸显示起点，物品被拿走后不跟踪持有人。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 按双炉和「偷走戒指和预订牌」的进度提示下一间房，戒指起点取本局戒指盒位置。[双炉警报](../src/RatLab.Advanced/ServiceAlerts.cs) 和任务书都按当前实际炉位取房名。只有双炉使用新增房名，原储藏室的其他线索保持原名。
+**地点与线索。** [Restaurant.Hints](../src/RatLab.Advanced/Restaurant.Hints.cs) 依据本端实际任务点和已揭晓名单给出房间。安眠药、录像带和密码纸只显示起点。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 按双炉和两件同窝的进度提示下一间房。只有储藏室真炉搬入扩建后，双炉任务和[警报](../src/RatLab.Advanced/ServiceAlerts.cs)才用新房名。
+
+**配货间铃位。** 仅在布局 11 且随机摆位抽到办公室服务铃时，Rooms 的 [`AlternateStation`](api.md#跟随原餐厅的布局) 才返回北货架坐标和本机房名。[Restaurant.TryPlace](../src/RatLab.Advanced/Restaurant.cs) 移动原铃、保存原姿态并负责复位。任务文字与 [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 的地点行使用同一查询。抽到办公室的电话和戒指保留各自的落点。选地图本身不移铃。
 
 **单人练习的戒指。** 在 `RATLAB_PRACTICE` 构建中，只有[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)会换到两个新点。[TrainingRules.RingSite](../extensions/Practice/TrainingRules.cs)同时为戒指盒和任务地点指定吧台 10 号或厨房 7 号。普通巡览与联机仍查 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的原表。拿过的戒指不再跟盒子移动，因此[进出课程、重练和换点](../extensions/Practice/Room.cs)都重新加载餐厅。[RingRun](../extensions/Practice/RingRun.cs)通过 [PracticeGoals](../extensions/Practice/PracticeGoals.cs) 只放入原版 `StealRing` 一张任务卡，保留初始星数和原版管道抽签。[练习隔离](../extensions/Practice/Isolation.cs)在本课就绪且任务未完成时放行原版 `CheckWinConditions`，由游戏扣星、计分和划掉任务卡。
 
-[扩展任务池](../src/RatLab.Advanced/ServiceTask.cs)保留原版已抽中的录像带、安眠药和保险箱槽位。其余槽位只接纳房主在“扩展任务池”中开启且符合场景条件的新候选。正式联机登记双炉（1001）、双厕（1002）和[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)（1007），三项默认勾选。替换原任务时总数不变。原版每次揭晓前两项未完成任务。只有已经揭晓且未锁定的任务参与结算。
+[ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 在各端登记双炉（1001）、双厕（1002）、[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)（1007）与回头点灯（1008）。四项默认勾选。房主在原版抽签后保留录像带、安眠药和保险箱槽位，再用可用候选替换其余任务，不增加星数或备用位。原版每次揭晓前两项未完成任务，只有已揭晓且未锁定的任务参与结算。
 
 房主打开[扩展任务优先](design.md#扩展任务池)后仍先正常抽签。仅当前两项没有扩展任务且有可替换的主线位置时，才从本局可用的候选中随机选一项放入开局。若它已在后面抽中，原位置恢复对应的原版任务，避免重复。首两项都受保护时，后续抽签结果照常保留。
+
+**回头点灯只换主线。** [Relight.TryPrepare](../src/RatLab.Advanced/Relight.cs) 要求原清单有备用位、没有吹蜡烛任务，餐厅有可用打火机和恰好两支亮着的长桌蜡烛。即使开了扩展任务优先，也保留备用位。鼠先空手吹灭两支，再叼打火机点回两支。房主逐次核对请求并记录最后点燃者，若结算时已离场或换身，保留团队结果，不把个人分转给新身体。原版同步每支火焰，[任务进度](protocol.md#扩展任务进度)区分吹灭一支与点回一支，客机在两者相符后才开放操作和侦察点。
 
 [ServiceGoals](../src/RatLab.Advanced/ServiceGoals.cs)核对两台原版微波炉同时关门运转。[OvenPair](../src/RatLab.Advanced/BonusOvens.cs) 以原件根名 `Microwave` 和 `Microwave (1)` 区分厨房和储藏室的炉子，搬房后仍可识别各自身份。[ToiletPair](../src/RatLab.Advanced/ToiletPair.cs)核对男厕和女厕各有 4 团由鼠松手的有效纸团。[ToiletSupply](../src/RatLab.Advanced/ToiletSupply.cs)在餐厅由房主补足初始缺口，揭晓后按未交付数减全场存量补足差额，不累计本局损失。拿走或暂时隐藏的联网纸仍算存量。落点不足时稍后重试，已有纸团仍可交付。任务书、原版短清单、地点和完成提示由 [TaskBook](../src/RatLab.Advanced/TaskBook.cs)适配，左下角不另设任务进度条。
 
@@ -240,7 +254,9 @@ flowchart BT
 
 [NativeRoomComposer](../extensions/RatLab.Rooms/NativeRoomComposer.cs) 按 [SkipAnnexCopy](../extensions/RatLab.Rooms/NativeShortcutRoute.cs) 跳过微波炉、电脑及相关部件的副本，保留承重箱和书桌。厨房真机不动。房主抽取[基础摆位](../src/RatLab.Advanced/Rules/Seating.cs)后，若随机任务点、设备换位均开启且实际扩建为 1、3、4、6 号，再单独抽签决定是否把储藏室真机移到新增房的箱堆上。两处各占一半，不要求抽到双炉任务。
 
-房主在 `InitializeWorld` 后可能已经抽定炉位，箱堆要到 `InitLevel` 才搭好。[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 通过 [IRestaurantLayout](api.md#跟随原餐厅的布局) 尝试搬动。若暂时无法放置，先应用其他任务点，等 `AnnexReady` 再补搬。[NativeOvenMove](../extensions/RatLab.Rooms/NativeOvenMove.cs) 验证承重箱、原机与供电部件，把炉体根、插头和插座交给 [Restaurant](../src/RatLab.Advanced/Restaurant.cs) 的移动回调统一处理。搬成后才在状态帧的 `Layout` 置 [`0x1000`](protocol.md#餐厅摆位与微波炉)。单独补搬不会重摆其他机关或已被拾取的物品。扩建撤下前通过 `Restoring` 复位，清理两项订阅。
+房主抽签可能早于箱堆就绪。[Restaurant](../src/RatLab.Advanced/Restaurant.cs) 先应用基础方案。只有 [NativeOvenMove](../extensions/RatLab.Rooms/NativeOvenMove.cs) 核对承重面和原件，交由 Advanced 搬好炉体、插头和插座后，才在 `Layout` 置 [`0x1000`](protocol.md#餐厅摆位与微波炉)。后续只补炉位，不重摆保险箱，也不移动已拿起的戒指。
+
+[RestaurantMap.Bind](../src/RatLab.Advanced/RestaurantMap.cs) 在原布局实例上订阅 `Restoring`，只有等箱堆时才额外订阅 `AnnexReady`。客机先收到带搬炉标志的方案，或收到基础方案后才补到这个标志，都能登记等待。重复帧不增加订阅。房主只在开局应用自己的摆位，不用本机回显的基础方案撤销等待。搬动成功或客机收到取消搬炉的新方案时撤下 `AnnexReady`，撤销摆位时 `Clear` 释放余下订阅。两种到达顺序见[练习检查](../extensions/Practice/OvenOrderChecks.cs)。
 
 ### 牧羊人和内鬼鼠
 
@@ -276,13 +292,13 @@ flowchart BT
 
 ### 主线任务锁定
 
-[GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在原版 `CheckWinConditions` 前后比较餐厅星数。房主在整批结算后按[时钟规则](../src/RatLab.Advanced/Rules/GoalLockRules.cs)决定是否开始一次暂停，完成最后一项时不再计时。`GoalLockUntil` 是服务器截止时间，0 表示未锁定。开关和时长来自[原版任务增强设置](../src/RatLab.Advanced/Settings/HostOptions.cs)，独立于 63 项技能参数。各端按局次和截止时间去重起始通知，左下角显示倒计时。只有瞄准被暂停的任务交互时，才在对应交互行显示剩余秒数。
+[GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在原版 `CheckWinConditions` 前后比较餐厅星数。房主在整批结算后按[时钟规则](../src/RatLab.Advanced/Rules/GoalLockRules.cs)决定是否开始一次暂停，完成最后一项时不再计时。`GoalLockUntil` 是服务器截止时间，0 表示未锁定。开关和时长来自[原版任务增强设置](../src/RatLab.Advanced/Settings/HostOptions.cs)，独立于技能参数。各端按局次和截止时间去重起始通知，左下角显示倒计时。只有瞄准被暂停的任务交互时，才在对应交互行显示剩余秒数。
 
-锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。三种扩展任务同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
+锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。四种扩展任务同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
 
 ### 厨师主技能的归属
 
-[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派，统一处理起手、主技能扣费和对外状态。隐行者按阶段决定交互和移动倍率，完全显形后开始冷却，默认 8 秒。牧羊人只能在没有内鬼或内鬼已死亡而未复活时策反。回声者、守望者、追猎者、枪手和放逐者按开局总鼠数确定冷却。守望者派出机器厨师即扣费，默认 10 秒内可空手折返。敲锅首声起手即开始冷却。发出第二声才将原冷却截止时间推迟，默认追加 5 秒。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼和屏息各有独立的个人冷却。
+[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派，统一处理起手、主技能扣费和对外状态。隐行者按阶段决定交互和移动倍率，完全显形后开始冷却，默认 8 秒。牧羊人只能在没有内鬼或内鬼已死亡而未复活时策反。回声者、守望者、追猎者、枪手和放逐者按开局总鼠数确定冷却。门童使用独立的挂帘冷却。守望者派出机器厨师即扣费，默认 10 秒内可空手折返。敲锅首声起手即开始冷却。发出第二声才将原冷却截止时间推迟，默认追加 5 秒。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼和屏息各有独立的个人冷却。
 
 [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 在拥有端核对身体和流派，与 HUD 共用 [CloakRules.SpeedPercent](../src/RatLab.Advanced/Rules/CloakRules.cs)。渐隐不减速，完全隐身默认 +30%。渐显前 30% 从隐身倍率平滑降到原值的 35%，保持到 90%，最后 10% 回到原值。完全显形后的 1 秒内，前 30% 平滑升到 +50%，保持到 85%，余下时间回落。各段插值用 `t²(3−2t)`。倍率仅临时乘到原版 `Acceleration` 与 `CrouchAcceleration`，物理步结束即恢复。隐身倍率不与抱鼠或循迹加成相叠，不强制位移。渐隐两声、渐显三声铃，只有完全隐身时屏蔽脚步、心跳和近身音乐。主动侦察仍能看见轮廓。
 
@@ -306,11 +322,11 @@ flowchart BT
 
 **D01 · 基础接口和功能分开。** 人数与救援都由房主决定，合并在 QoL。Config 只提供界面，由 API 调度，功能模块各自保存配置。移出 Config 后没有面板或便签，房主的已有配置、API 大厅上报与进阶对局仍可工作。
 
-**D02 · 房主分别锁定职业和任务。** 缺报不阻止原版开局。纯任务局、随机电话号码、扩展任务池、枪手和放逐者受[全员同版条件](#职业与任务如何组合)约束。缺少 Advanced 时无法处理进阶对局消息，版本不同可能导致玩法或显示不一致。
+**D02 · 房主分别锁定职业和任务。** 缺报不阻止原版开局。纯任务局、随机电话号码、扩展任务池、打包鼠、门童、枪手和放逐者受[全员同版条件](#职业与任务如何组合)约束。缺少 Advanced 时无法处理进阶对局消息，版本不同可能导致玩法或显示不一致。
 
 **D03 · 两层构建。** GitHub 不持有游戏文件。CI 链接真实规则、会话源码并模拟传输。本机使用实际程序集构建，再检查引用、补丁参数和插件依赖。两层都不能证明真实延迟、地图碰撞或显示位置正确，仍需 [真人验证](playtest.md)。
 
-**D04 · 用现有家具摆放任务。** [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 组合 8 套桌面、4 套墙面与 12 组配套摆位，最多 384 套。[六种换位范围](design.md#餐厅换场)通过筛选整套方案实现。固定设备时也固定保险箱。`Room` 8、9、10 的长桌横摆，抽签时额外剔除含 38 号酒瓶的四组摆位，任务点全开时剩 256 套。`Room` 7、12、13 全开时仍有 384 套。基础方案编号与法阵编码保持不变，扩建炉位另占一位。连续抽取避开上次桌面，配套组有多个候选时也避开上次配套组，墙面可以重复。房主通过[状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉)下发方案号和独立法阵点。[Restaurant](../src/RatLab.Advanced/Restaurant.cs) 在各端移动原版装置。号码纸跟随电话。电脑仍在办公室。用[摆位复核单](slot-review.md)核对任务提示、遮挡和恢复。
+**D04 · 用现有家具摆放任务。** [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 组合 8 套桌面、4 套墙面与 12 组配套摆位，最多 384 套。[六种换位范围](design.md#餐厅换场)通过筛选整套方案实现。固定设备时也固定保险箱。`Room` 8、9、10 的长桌横摆，抽签时额外剔除含 38 号酒瓶的四组摆位，任务点全开时剩 256 套。`Room` 7、12、13、14 全开时仍有 384 套。基础方案编号与法阵编码保持不变，扩建炉位另占一位。连续抽取避开上次桌面，配套组有多个候选时也避开上次配套组，墙面可以重复。房主通过[状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉)下发方案号和独立法阵点。[Restaurant](../src/RatLab.Advanced/Restaurant.cs) 在各端移动原版装置。号码纸跟随电话。电脑仍在办公室。用[摆位复核单](slot-review.md)核对任务提示、遮挡和恢复。
 
 **D05 · 共用动作，隔离规则。** API 提供抓取保护和限时禁抓。Advanced 按使用者计时，格斗家同一次被抱默认累计 10 次有效按键，挣脱成功自动爆发。两招共用本人 45 秒冷却，同一厨师受到的短期保护仍单独检查。数独首次完成后去重留在 QoL。独立练习房只负责场景布置、假玩家和测试输入，正式插件不引用它。
 

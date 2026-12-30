@@ -42,6 +42,9 @@ class RoleCardTests(unittest.TestCase):
                             f"p[@class='{line}']/span[@class='{lang}']/kbd")]
 
                     self.assertEqual(keys("action"), action)
+                    action_text = "".join(card.find(f"p[@class='action']/span[@class='{lang}']").itertext())
+                    self.assertEqual(("Off by default" if en else "默认关闭") in action_text,
+                                     role in {"job.packer", "style.doorman"})
                     if role.startswith("job."):
                         headings = [s.text for s in card.findall(f"dl/dt/span[@class='{lang}']")]
                         self.assertEqual(headings, ["Caged", "Held"] if en else ["进笼后", "被抱时"])
@@ -57,6 +60,11 @@ class RoleCardTests(unittest.TestCase):
             data = read(path, **kwargs)
             if path == role_cards.ADVANCED / "Rules/Tuning.cs":
                 data = re.sub(r"HuntIntervalTenths = \d+", "HuntIntervalTenths = 23", data)
+                data = re.sub(r"PackSeconds = \d+", "PackSeconds = 9", data)
+                data = re.sub(r"PackCooldown = \d+", "PackCooldown = 41", data)
+                data = re.sub(r"CurtainWindow = \d+", "CurtainWindow = 13", data)
+                data = re.sub(r"CurtainSeconds = \d+", "CurtainSeconds = 4", data)
+                data = re.sub(r"CurtainCooldown = \d+", "CurtainCooldown = 47", data)
             return data
 
         inputs = build.load("inputs")
@@ -66,5 +74,9 @@ class RoleCardTests(unittest.TestCase):
             page = role_cards.render_roles(card, inputs, role_cards.load_roster())
         self.assertIn("2.3 秒后和 4.6 秒后", page)
         self.assertIn("in 2.3s and in 4.6s", page)
+        for phrase in ("9 秒内，所有鼠叼的这些物品", "For 9s, the chef sees identical parcels", "冷却 41 秒", "Cooldown lasts 41s",
+                       "13 秒内首人通过后，门口空着才封门 4 秒", "First crossing within 13s seals a clear doorway for 4s",
+                       "挂上即冷却 47 秒", "Hanging starts a 47s cooldown"):
+            self.assertIn(phrase, page)
         self.assertIn('<span class="key">G</span>', page)
         self.assertNotIn('<span class="key">F</span>', page)

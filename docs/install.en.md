@@ -1,21 +1,21 @@
-# Rat Lab v43 · Internal development build
+# Rat Lab v44 · Internal development build
 
-Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.43
+Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.44
 
 ## Start a round with friends
 
-1. Close the game on every PC. Use the same full package, `RatLab-v43-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
+1. Close the game on every PC. Use the same full package, `RatLab-v44-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
 2. Start through Steam. The host creates a Versus lobby in the original restaurant with one human chef and invites everyone. Player counts include the host and chef.
-3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.43**. Guests can leave their own presets alone.
+3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.44**. Guests can leave their own presets alone.
 4. From **Module details**, select **Back to mod status**, then **Back to room rules**. For a short round with 2–4 players, go straight to **Maps & Rooms → Match type**. Choose **Remix challenge** or **Custom map challenge**, pick a layout or map and skip to step 6.
 5. For the original restaurant, open **Roles & Tasks**. Select a name on the left to see its settings. Use the switches on the right to enable **Versus Roles**, **Vanilla Task Enhancements**, or both. Both start off. Choose **Maps & Rooms → Match type → Original restaurant**. The defaults are **Restaurant expansion → Off** and **Dining divider → Original layout**.
 6. Press **F8** to leave settings. Start the round as usual and press **Tab** for revealed goals.
 
 **Finding clues.** Press **Tab** and match the task location to the room name on the map. In a **Rotated office** expansion, for example, the computer stays in the **Main office**. See [How to read a starting location](#how-to-read-a-starting-location).
 
-New configurations include all **10 rat roles and 7 chef styles** in the draw. Upgrades preserve your choices. To try Gunslinger, make sure it is enabled in **Chef Styles**.
+New configurations keep the v43 defaults of **10 rat roles and 7 chef styles** in the draw. **Packer** and **Doorman** start off. The host can enable them separately under **Rat Roles** and **Chef Styles**. Upgrades preserve saved choices.
 
-To tune any of the 17 roles and styles, open **F8 → Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**, then select a name. Find Mole settings under **Chef Styles → Shepherd**. Host changes apply next round. Gameplay examples below use the defaults.
+To tune any of the 19 roles and styles, open **F8 → Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**, then select a name. Find Mole settings under **Chef Styles → Shepherd**. Host changes apply next round. Gameplay examples below use the defaults.
 
 **Cage hunger multiplier** starts on in Versus Roles with a human chef. The host can change it under **F8 → Roles & Tasks → Versus Roles → Chef Utilities**. When the chef cages you, your Fullness drains at **2×** the first time, **4×** the second and **6×** from the third time onward. Leave the cage to stop the extra drain.
 
@@ -59,6 +59,10 @@ With empty hands, tap **Left Shift** or **RT** to recall the restaurant gun if n
 
 Leave only **Exiler** enabled in **Chef Styles**. Aim at a free rat player with empty hands and tap **Left Shift** or **RT**. The chef stays in the restaurant while the rat plays [Gap Jump or a Direction Challenge](#exiler).
 
+### Try Packer and Doorman with three players
+
+In the original restaurant, enable **Versus Roles** and allow at least one skilled rat. Select only **Packer** under **Rat Roles** and only **Doorman** under **Chef Styles**. Have each rat carry a different food. The Packer presses **F**. Can the chef tell the two items apart? Then have the chef aim at the east or north kitchen door with empty hands and tap **Left Shift**. Send the rats through one at a time to see who gets blocked.
+
 ### Try Shepherd with three players
 
 Leave only **Shepherd** enabled in **Chef Styles**. Hold an awake rat and tap **Left Shift** or **RT** to recruit a Mole. Have the Mole face another free rat and press **F** to ping it. The Shepherd has 3 seconds by default to tap **Sprint** empty-handed and teleport near the closest usable ping.
@@ -67,7 +71,7 @@ Leave only **Shepherd** enabled in **Chef Styles**. Hold an awake rat and tap **
 
 - To try **Wisp**, stand still and hold **Sprint** to disappear from view for both your teammates and the chef. **Poisoned bait alert** is a separate switch under **Versus Roles** and starts off.
 - **Traps & injuries** starts on in role rounds. Electric shocks, hard falls and other stuns now leave rats injured. Chefs can reset a triggered trap while carrying a rat.
-- In the original restaurant, turn on **Vanilla Task Enhancements → More tasks** and check that **3/3** are selected. Press **Tab** to see which goals have appeared. You may need to run both microwaves, drop four paper balls into each toilet or steal the ring and reserved sign.
+- In the original restaurant, open **Vanilla Task Enhancements → More tasks**. The default is **4/4**. Press **Tab** to check which tasks appeared. You may need to run both microwaves, drop four paper balls into each toilet, steal the ring and reserved sign, or blow out and relight the two candles on the long table.
 - To try the microwaves early, select only **Both microwaves** and turn on **Prioritize extra tasks**. Priority starts off and needs a replaceable opening goal.
 - In **Original restaurant**, set **Restaurant expansion** to **Service pantry**. You need to select it manually.
 
@@ -102,7 +106,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted. Wait for everyone to report the same Advanced version before starting.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
-The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v43 package.
+The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v44 package.
 
 ### Room & Rescue
 
@@ -112,20 +116,20 @@ Both rescue switches are off by default. In Versus, **Faster rescue** cuts cage 
 
 ## Roles & Tasks
 
-The following settings apply in the original restaurant, including single-room expansions, dining dividers and the six experimental layouts. Both short challenges pause these features for that round and keep your presets.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the seven experimental layouts. Both short challenges pause these features for that round and keep your presets.
 
 | Versus Roles | Vanilla Task Enhancements | Result |
 | --- | --- | --- |
 | Off | Off | Standard abilities and tasks. Room, rescue and map settings still apply separately. |
 | On | Off | Rat roles, chef styles, utilities, **Traps & injuries** and poisoned bait alerts follow the host’s settings. The regular tasks and their locations stay unchanged. |
 | Off | On | Enhanced tasks only, with no role abilities, injuries or trap upgrades. If a matching Advanced report is missing at the start, the original tasks remain. |
-| On | On | Both sets of rules apply. Without matching reports from everyone, Gunslinger, Exiler, random phone numbers and extra goals are skipped. Other roles, site and circle shuffles and Goal lock still follow the host’s settings. |
+| On | On | Both sets of rules apply. Without matching reports from everyone, Packer, Doorman, Gunslinger, Exiler, random phone numbers and extra goals are skipped. Other roles, site and circle shuffles and Goal lock still follow the host’s settings. |
 
-**Missing a style?** Gunslinger and Exiler require matching Advanced reports from every player before the round starts. If those are the only styles enabled and a report is missing or out of date, the chef gets no main skill.
+**Missing a role or style?** Packer, Doorman, Gunslinger and Exiler require matching Advanced reports from every player before the round starts, even with task enhancements off. Packer also needs at least two rats. If no enabled style is eligible, the chef gets no main skill.
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**.
 
-**Use plugins from the same ZIP on every PC.** Roles & Tasks still uses `ratlab.advanced.v42`. Matching version numbers alone cannot confirm identical files. Steam play across separate PCs still needs testing.
+**Use plugins from the same ZIP on every PC.** Roles & Tasks now uses `ratlab.advanced.v44`. Each role update is 401 bytes including the round ID. Matching version numbers alone cannot confirm identical files. Steam play across separate PCs still needs testing.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -161,17 +165,18 @@ The base game’s goal difficulty controls the number of computer questions and 
 ### Goal lock and extra goals
 
 - **Goal lock** (off) — Finish a main goal to pause the others for 30 seconds by default (range 1–60). Check the host’s duration in the lobby. A notice appears when the pause begins. Check the lower-left countdown or aim at a nearby paused objective to see the remaining time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **3/3**. Switch **Both microwaves**, **Both toilets** and **Steal the ring and reserved sign** on or off independently. Selected tasks can appear when everyone reports the same Advanced version before the round starts. Turn all three off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
-  - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the three task switches and does not guarantee a specific task.
+- **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts on. Selected tasks can appear when everyone reports the same Advanced version before the round starts. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
+  - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
     The toilet task is skipped if the original goals already include clogging a toilet or overflowing the restroom sink, or if there is too little paper at the start and the host cannot supply more.
   - **Steal the ring and reserved sign.** Bring both items back to the rat nest. One rat can make two trips in either order. Leave the first item in the nest while fetching the second. Both items must be there at the same time to complete the goal for **one star total**.
     As a guest, you might click another item while waiting for the host to confirm the pickup. Once the host confirms you’re carrying the sign, late requests to pick up or drop other items can’t make you lose it. Put the sign down before picking up anything else.
+  - **Relight the long table.** With empty hands, blow out both candles on the long dining table. Once both are out, carry a lighter and relight those same two candles, one at a time. Relighting both costs the restaurant one star. If the original candle task is anywhere in the round’s task list, even unrevealed, the game skips **Relight the long table**.
 
 ## Maps & Rooms · Six plugins
 
-Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.43`.
+Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.44`.
 
 ### Original restaurant
 
@@ -190,14 +195,14 @@ You can add a room, use a dining divider, combine the two or try an experimental
 
 The single-room expansions and divider keep the restaurant’s main goals and leave the service bell in place. **Shuffle goal sites** controls whether the bell moves. You can combine either or both map options with roles and task enhancements. If either switch in **Roles & Tasks** is on, everyone must report the same Advanced version for the map changes to load.
 
-### Six experimental restaurant layouts
+### Seven experimental restaurant layouts
 
 **For testing only.** We recommend the original layout for your first game. Use the same six-plugin build on every PC. Choose the regular or holiday theme with 2–16 players, including one human chef.
 
 1. In the lobby, the host opens **F8 → Maps & Rooms** and sets **Match type** to **Original restaurant**. The **Remix challenge** is a separate two-goal mode.
 2. On the **Restaurant expansion** row, click the right arrow past **Service pantry**. Pick a layout by name. The numbers below are for reference. Press **F8** to close settings, then start the round. Guests follow the host.
 
-| Room | Menu option | What moves |
+| Room | Menu option | What changes |
 | --- | --- | --- |
 | 7 | **Swap office and storage** | The two back rooms trade places along with their furniture and task sites. The computer stays in the office. After a language change, both fixed signs update to match the swapped rooms. |
 | 8 | **Turn the long table** | The long table turns 90°. The window and entrance tables trade places, and the small tables sit at an angle. The back rooms stay put. |
@@ -206,10 +211,13 @@ The single-room expansions and divider keep the restaurant’s main goals and le
 | 11 | **Random restaurant layout** | Each round, the host draws one of layouts 7–10 with equal probability. |
 | 12 | **Four-table shuffle** | Manual selection only. Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
 | 13 | **Two rooms, four tables** | Manual selection only. The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
+| 14 | **Three-door packing room** | Manual selection only. Hold **Tab** to find **Packing room**. Enter through the south door of the office. On the east wall, the north door leads to the kitchen and the south door to storage. Rats can slip under the shelves. The chef has to go around. |
 
-All six layouts keep the host’s role settings, task selection and goal count. Layouts 12 and 13 use the usual multiplayer task draw. **Random** only picks from the first five single-room expansions. All six layouts hide and disable **Dining divider** while preserving your previous choice.
+All seven layouts use the usual task draw and the host’s goal count. Selecting a layout leaves both **Roles & Tasks** switches unchanged. The host can adjust **Vanilla Task Enhancements** separately. **Random** only picks from the first five single-room expansions. All seven layouts hide and disable **Dining divider** while preserving your previous choice.
 
-To restore the original map, return to the lobby and set **Restaurant expansion** to **Off**, then **Dining divider** to **Original layout**. If either four-table layout is missing after **Random restaurant layout**, check that everyone installed all six plugins from this build.
+**Finding the bell in layout 14.** Selecting **Three-door packing room** alone leaves the service bell in place. With **Vanilla Task Enhancements → Shuffle goal sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
+
+To restore the original map, return to the lobby and set **Restaurant expansion** to **Off**, then **Dining divider** to **Original layout**. If either four-table layout or **Three-door packing room** is missing after **Random restaurant layout**, check that everyone installed all six plugins from this build.
 
 ### Two short challenges
 
@@ -235,19 +243,19 @@ Rounds with an expansion, an experimental layout, a divider or a challenge lock 
 
 ## Versus Roles
 
-Open **Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**. Select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on a list resets the switches. Open an individual role to reset its numbers. **Chef Utilities** covers carrying speed, cage hunger, holding your breath and moving the empty cage.
+Open **Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**. Select a name to edit its values. The switch on the right includes it in the draw. To include all **11 rat roles and 8 chef styles**, enable **Packer**, **Doorman** and any other unchecked entries. **Reset this page** on either list restores its default switches, turning off Packer or Doorman on that page. Open an individual role to reset its numbers. **Chef Utilities** covers carrying speed, cage hunger, holding your breath and moving the empty cage.
 
 Open **Chef Utilities → Base cooldowns** to set a cooldown for each range of starting rat counts. Upgrading keeps your saved values. **Reset this page** restores seven settings on **Chef Utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
 
 An 8-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you change bindings or devices and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
-Up to three rats receive a special role by default. On **Versus Roles**, set **Skilled rat cap** (0–10) or enable **Roles for all** to ignore the cap. With all ten default roles and at least three rats, the default cap gives you one Vanguard, one Ranger and one Support. To play all ten roles at once, bring ten rats and one chef and set the cap to 10.
+Up to three rats receive a special role by default. On **Versus Roles**, set **Skilled rat cap** (0–11) or enable **Roles for all** to ignore the cap. With the 10 default roles and at least three rats, the default cap gives you one Vanguard, one Ranger and one Support. To play all 11 roles at once, bring at least 11 rats and one chef. Enable all rat roles and set the cap to 11.
 
-With **Roles for all**, the game draws from eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
+With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer, Magician or Packer. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-**Apply balance (11 values)** on **Versus Roles** restores the Scout refill delay, four Echo values (first warning, listening time, mark time and root duration), Glider drain and descent, all three Medium values and Warden’s robot chef duration. The other 52 synced values, including all three base cooldowns, stay unchanged. The button appears only when at least one of those eleven values differs from its default.
+**Apply balance (11 values)** on **Versus Roles** restores the Scout refill delay, four Echo values (first warning, listening time, mark time and root duration), Glider drain and descent, all three Medium values and Warden’s robot chef duration. The other 57 synced values, including all three base cooldowns, stay unchanged. The button appears only when at least one of those eleven values differs from its default.
 
-Of the 112 room rules, 104 are in Roles & Tasks, 3 in Room & Rescue and 5 in Maps & Rooms. Of the 64 skill settings, 63 sync when a round with **Versus Roles** starts. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
+Of the 120 room rules, 112 are in Roles & Tasks, 3 in Room & Rescue and 5 in Maps & Rooms. Of the 69 skill settings, 68 sync when a round with **Versus Roles** starts. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
 
 The host also sets **Chef Styles → Warden → Time to alert (s)**. It defaults to 0.6 seconds. Adjust it in 0.1-second steps between 0.2 and 2.0 seconds for the next round.
 
@@ -259,6 +267,8 @@ The host can adjust these defaults for the next round. Installing the full packa
 
 | Role or style | Defaults |
 | --- | --- |
+| Packer | Parcels last 6 s (range 1–15). Cooldown is 30 s (range 5–120). |
+| Doorman | The curtain can trigger for 8 s (range 2–20) and block the doorway for 2 s (range 1–5). Cooldown is 30 s (range 5–120). |
 | Wisp | Visibility at rest is 10%. Full visibility starts at 1.5 m/s. |
 | Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
 | Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets. Losing stuns the chef for 3 s. Gun recall has a separate 90 s cooldown. |
@@ -279,6 +289,7 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
   - Once the skill starts, you gain 35% more sprint acceleration for 3 seconds while empty-handed and with stamina left. Sprinting still costs stamina. If you run out, release **Sprint** and press it again once you recover some stamina. Cooldown is 30 seconds.
 - **Brawler** — While free, tap **Taunt** for 4 seconds of sprinting without spending stamina. Save it if you might need to escape. During a single grab, 10 valid presses by default let you break free and trigger the same burst. Both actions share a 45-second cooldown. After escaping, you have 0.5 seconds of protection. The chef can still move but cannot grab for 1.25 seconds. The chef is immune to another Brawler escape for 10 seconds.
 - **Puppeteer** — With empty hands, press **F** near a teammate or a corpse to use it as a stand-in. A living teammate drops any item. You can carry a stunned ally. Tap **F** again to set them down. Carrying them leaves the stun timer and injuries unchanged. Start the disguise once both of you are out of pipes and bowls, even if the screen is still fading in. You can then enter pipes and hide under a bowl without losing the disguise. The stand-in still shields you after the bowl is lifted. Cancelling under the bowl makes you exit first. If the chef grabs your stand-in, you see “The chef caught your stand-in. Run!” Move to take advantage of the automatic **35% boost to horizontal acceleration for 2 seconds**. Pressing **F** to cancel gives no boost. With no eligible target, the original **Taunt** prompt stays at the lower right.
+- **Packer** — The host must enable this Vanguard role under **Rat Roles**. It requires at least two rats at the start. While carrying food, the ring or the reserved sign, tap **Taunt** (F or D-pad Right) to **Pack**. For 6 seconds, the chef sees identical parcels whenever your team carries these items, including new pickups. The Mole is excluded. Rats still see the real items and can eat, drop or deliver them as usual. Dropping an item or starting to eat reveals it to the chef. Packing starts a 30-second cooldown.
 - **Scout** — **Vigilance** is automatic when you are conscious and free outside the cage. At least two points on your body must be visible and unobstructed in the human chef’s actual camera view. The edge of your screen toward the chef glows. Top means ahead and bottom means behind. The glow costs no reserve.
   - In multiplayer the host relays the chef’s sight report. The glow fades if the chef loses sight of you, becomes fully invisible or stops sending fresh reports. Network delay may affect the timing.
   - Tap **Taunt** to see the chef through walls, even while the Phantom is invisible, and mark the nearest revealed, unfinished goal. Tap again to stop. You start with 4 seconds of reserve. Each scan costs at least 1.5 seconds. With 1.5 seconds left you can scan again immediately.
@@ -287,7 +298,7 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
 - **Wisp** — Slow down to fade. All teammates and the chef see the same visibility level. Check **Visibility** at the lower left. It settles at 10% when still and reaches 100% at 1.5 m/s. Stand still on the ground and hold **Sprint** (Left Shift or RT) to spend stamina and reach 0%. Releasing Sprint, moving or running out of stamina restores speed-based visibility. Carried items stay visible. Footsteps, detection and grabs still work.
   - While opening the cage, waking a teammate or treating injuries, your minimum visibility is the square root of rescue progress. At one quarter, you are at least 50% visible. At halfway, the minimum is about 70.7%, so the display reads at least 71%. Other timed actions such as eating or pushing a bottle reveal you immediately. When the action ends, you can fade again.
   - Fading stops while held, caged, stunned, dead, used as a Puppeteer disguise, in a container, in a pipe or in a duel. You can still struggle when conscious and held.
-- **Wildcard** — Switch skills every 30 seconds. Wisp can appear if enabled and no one started as one. Some turns have no skill. Switching skills or reviving preserves cooldowns and remaining reserves.
+- **Wildcard** — Switch skills every 30 seconds. Wisp and Packer can appear if enabled and no one started with that role. Packer still requires at least two rats at the start. Some turns have no skill. Switching skills or reviving preserves cooldowns and remaining reserves.
 - **Medium** — With empty hands, tap **Taunt** (F) to leave your body, even in the cage. Your own body is purple. Eligible corpses glow teal through walls. Move within 0.75 m with a clear path and tap **F** to return or possess a corpse. Your own body takes priority. Possession or timeout kills your original body. You start with 16 seconds by default. Each use requires 4 seconds to start and costs at least 3 seconds. Refilling starts immediately on return or possession, restoring 1 second every 3 seconds. With **4 seconds or more** left you can leave again immediately. With 3 seconds left, wait 3 seconds.
 - **Shaman** — While free, call lightning across the map to make the chef drop what they're holding. A chef in a duel is unaffected.
 - **Magician** — Spend 15% Fullness to swap with a random teammate, even while caught, caged or carrying an item. Rats in a duel cannot be chosen. Both rats drop any items at their own starting spots before they move. If the swap fails, you keep your items and Fullness.
@@ -313,8 +324,9 @@ With **Versus Roles** on, any conscious living rat you control can struggle when
 
 ## Chef styles
 
-All seven chef styles start on in a fresh configuration. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. A one-rat round excludes Shepherd. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger recalls the gun empty-handed and starts a duel with the gun in hand. Shepherd needs a rat to recruit or empty hands to teleport after a successful ping. The other five styles start empty-handed. **Use** defaults to E. F controls the flashlight.
+Seven chef styles start on. To add **Doorman** as the eighth, the host must enable it under **Chef Styles**. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. A one-rat round excludes Shepherd. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger recalls the gun empty-handed and starts a duel with the gun in hand. Shepherd needs a rat to recruit or empty hands to teleport after a successful ping. The other six styles start empty-handed. **Use** defaults to E. F controls the flashlight.
 
+- **Doorman** — With empty hands, move within 3 m of the east or north kitchen door. Aim at the doorway and tap **Sprint** (Left Shift or RT) to hang a curtain. The first rat or chef to cross fully within 8 seconds triggers it. The curtain falls behind them and blocks both teams for 2 seconds, including you. If anyone is still in the doorway when the first player clears it, the curtain expires without blocking the door. Hanging the curtain starts a 30-second cooldown regardless of the starting rat count.
 - **Echo** — Tap **Sprint** to warn all free rats for 0.5 seconds by default. Then listen for 2.5 seconds. You get one marker for each warned rat you hear moving on the ground. It shows where you first heard that rat.
   - If you heard anyone, tap **Sprint** again with empty hands within 6 seconds after listening ends. Only rats you heard get a second warning. After 0.4 seconds, those still detectable are rooted for 1.2 seconds and you see their new positions. Each marker stays in place for 1.5 seconds by default.
   - **As a rat**, you can move during the first warning. Stop before listening starts and stay still until it ends. If the chef has already heard you, stopping won’t save you from the second strike. Hide in a container before it lands. A new body after a revive is safe. While rooted you can still turn, fall and use nearby objects, but you can’t walk or jump.
@@ -401,7 +413,9 @@ Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuri
 
 ## Separate practice room
 
-The v43 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The menu paths below apply to the original v43 practice copy, with **70 lessons in 9 categories**. The separate solo preview has its own menu. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
+The v44 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. In the newer solo preview, choose **H → Rat roles → Page Down → Packer** or **H → Chef skills → Page Down → Doorman**. Both drills work regardless of the multiplayer draw settings.
+
+The menu paths below apply to the original v43 practice copy, with **70 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
 
 | Choose from the menu | What to try |
 | --- | --- |
@@ -431,10 +445,10 @@ To test a drawing, save the export as `Layouts/Practice.room` in the practice co
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.43 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
-- **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears for options 7–13. For **Host drawing**, check the host’s file as well.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.44 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears for options 7–14. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
-- **Returning to v41 or v42?** Close the game. Move the v43 copy of `BepInEx/config/ratlab.rooms.cfg` outside the game folder and restore the older copy if you have one. At startup, v41 and v42 overwrite `[Match] Room` values 12 and 13 with 11 (**Random restaurant layout**), even if you changed **Match type**. Restore the v43 copy before launching v43 again.
+- **Returning to v41, v42 or v43?** Close the game. Move the v44 copy of `BepInEx/config/ratlab.rooms.cfg` outside the game folder and restore the matching older backup if you have one. The maximum `[Match] Room` value is 13 in v43 and 11 in v41 and v42. At startup, those versions save larger values at their own maximum even if you changed **Match type**. Restore your v44 copy before launching v44 again.
 - **Disable or roll back.** Close the game. Move all six Rat Lab plugins out of the game folder. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

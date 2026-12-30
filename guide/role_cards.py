@@ -96,6 +96,8 @@ def render_roles(card, inputs, roster):
         "job.fighter.tip": (values["FighterTugs"],),
         "job.magician": (values["SwapCost"],),
         "job.wisp": (values["WispOpacity"],),
+        "job.packer.tip": (values["PackSeconds"],),
+        "style.doorman.tip": (values["CurtainWindow"], values["CurtainSeconds"]),
         "job.wildcard": (values["RotationSeconds"],),
         "style.listen.tip": (values["ListenFollow"],),
         "style.shepherd.tip": (values["MoleSwapTenths"] / 10,),
@@ -126,6 +128,8 @@ def render_roles(card, inputs, roster):
         title = text(names[role])
         action = line(role)
         tip = line(role + ".tip") if role != "job.wildcard" else action
+        if role in ("job.packer", "style.doorman"):
+            action = text(("默认关闭，房主可单独开启。", "Off by default. The host can enable it. ")) + action
         label = ("笼边", "Near cages") if chef else ("进笼后", "Caged")
         held = ""
         if chef:
@@ -144,6 +148,11 @@ def render_roles(card, inputs, roster):
                 inside = text(("空手靠近并瞄准脚印，等「分析脚印」出现。抓鼠和拾取优先。",
                                "Aim at a nearby track empty-handed. Wait for “Analyze track”. Grabs and pickups take priority."))
                 label = ("分析前", "Tracks")
+            elif role == "style.doorman":
+                label = ("挂帘后", "Curtain")
+                inside = text(("你也能触发。门中有人就收帘，挂上即冷却 {0} 秒。",
+                               "You can trigger it too. An occupied doorway cancels the seal. Hanging starts a {0}s cooldown."),
+                              values["CurtainCooldown"])
             elif role == "style.cloak":
                 inside = text(("显形不会自动抓鼠。完全显形后再按 {0} 抓。", "Once fully visible, press {0} again to grab."), use)
                 label = ("抓鼠时", "Grab")
@@ -184,6 +193,10 @@ def render_roles(card, inputs, roster):
                 tip = text(("发动时饱食度须高于 {0}%。队友或鼠尸能替你挡一次抓捕。没有伪装提示时，按键只会挑衅。",
                             "You need over {0}% Fullness to start. An ally or corpse can block a grab. Without the disguise prompt, you’ll just taunt."),
                            values["PuppetCost"])
+            elif role == "job.packer":
+                tip += text(("。至少两只鼠才入池。进食时先松手。放下就露出原物，毒效不变。冷却 {0} 秒。",
+                             " Requires at least two rats. Stop eating before packing. Dropped items look normal. Poison still works. Cooldown lasts {0}s."),
+                            values["PackCooldown"])
             elif role == "job.wisp":
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
             elif role == "job.shaman":
