@@ -152,12 +152,13 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 | 老鼠 | 试六鼠分身的三对转向、跑跳与撞墙，G 对照镜像换身和镜像围圈。试幽影鼠开笼显形。对比傀儡师借用队友或鼠尸前后的视角、皮肤和帽子 |
 | 厨师 | 守望者试机器厨师巡逻、警报与折返。追猎者空手按左 Shift 开追猎，见「分析脚印」后按交互键（默认 E），对照即时、3 秒和 6 秒的标记。牧羊人切换视角核对报点传送、死亡后补位与偷吃。让内鬼叼着奶酪报点，传送后确认只有厨师移动，内鬼仍叼着奶酪 |
 | 抓捕与救援 | 「被抱挣扎」按 G 切格斗家和普通鼠，Y 抱起或放下，V 换到厨师押送。对照两次有效 F 的拉扯、反向修正及放手恢复 |
-| 餐厅任务与场地练习 | 在「餐厅任务」试原版电脑加法、双炉、双厕与任务点巡览。按[点位复核单](slot-review.md)核对模型、按键和渲染。在「场地练习」试布夹与治伤、随机拼房，换课检查碰撞和小地图清理 |
+| 餐厅任务与场地练习 | 在「餐厅任务」试原版电脑加法、双炉、双厕与任务点巡览。按[点位复核单](slot-review.md)核对模型、按键和渲染。在「场地练习」试布夹与治伤、随机拼房和第六项[笼门装夹](playtest.md#笼门装夹)，换课检查鼠夹、笼门、碰撞和小地图清理 |
 | 整张餐厅 | 逐张选图，按 V 换角色、R 重开。核对桌位、电脑、传菜间鼠洞与书柜北廊。第二页先选厨房南门，核对门洞和藏身箱。再选四桌换位，确认南门复原、四组桌椅与 Tab 地图一致。选[两间房，四张桌](playtest.md#两间房四张桌)核对换房和固定牌序，从出生点完成三项。切回旧图查抽签，再回普通课查复原。联机随机整厅重排另验 |
 
-**练习自检。** 详见[专项参数与完成标记](../extensions/Practice/README.md#练习自检)。保留 `-ratlab-practice -ratlab-verify -noaudio` 与副屏设置。三组菜单检查分进程运行，各自要求日志中出现 `HUB CHECKS COMPLETE failures=0`，且无异常或 `CHECK FAIL`。
+**练习自检。** 详见[专项参数与完成标记](../extensions/Practice/README.md#练习自检)。保留 `-ratlab-practice -ratlab-verify -noaudio` 与副屏设置。四组菜单检查分进程运行，各自要求日志中出现 `HUB CHECKS COMPLETE failures=0`，且无异常或 `CHECK FAIL`。
 
-- `-ratlab-hub-check -ratlab-hub-tour` 用中英文浏览 9 类 68 项，检查 58 项常规练习的选课、鼠标和键盘重练及随机放逐。
+- `-ratlab-hub-check -ratlab-hub-tour` 用中英文浏览 9 类 69 项，检查 59 项常规练习的选课、鼠标和键盘重练及随机放逐。
+- `-ratlab-hub-check -ratlab-hub-lock-trap` 检查[笼门装夹](../extensions/Practice/PracticeLockTrapChecks.cs)。核对预览与安装位置、按 T 换人、提前松手、拆夹后开锁和直接开锁。进度到 25% 时只晕一次，醒来再试仍能开门。两条路线都应放出三只鼠，换课后笼门、读条和鼠夹数量复原。
 - `-ratlab-hub-check -ratlab-hub-maps` 检查九张整厅图的切换、翻页、换角色及回到普通练习。第九张直接操作电脑按键，查首次扣星和桌烛揭晓。另跑 `-ratlab-verify -ratlab-reorder 9` 的重排自检时暂停计分。
 - `-ratlab-hub-check -ratlab-hub-ring` 检查[叼戒指回窝](../extensions/Practice/PracticeRingChecks.cs)。对照两处盒位、任务地点、R 重练、G 换点、穿管送达、个人完成数和扣星，再切回报尾号与任务点巡览。自检分段从柜面和当局管口起步，另按[对局计划](playtest.md#叼戒指回窝)手动从地面跳上柜、找管并走完全程。
 

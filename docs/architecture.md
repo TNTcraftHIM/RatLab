@@ -1,22 +1,33 @@
 # 模块边界与决策
 
+**先找决定规则的模块。** 通用对局事实和扩展入口归 API。需要知道地图上有什么，读 MapLoader 的场景快照。摆放房间和装载图纸归 Rooms。界面由 Config 呈现，房主能改什么由各玩法模块决定。
+
+| 这次要改什么 | 从这里开始 |
+| --- | --- |
+| 房间人数、普通开笼 | [QoL](../src/RatLab.QoL) 持有房规。其他模块读取人数，只用来预览或判断本局条件 |
+| 职业能否入池 | [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 统一判定。大厅预览、正式分配和百变鼠候选都按老鼠总数判断是否有队友 |
+| 新插件展示自己的设置 | 接入 [Panel](api.md#设置与规则的归属)，用[茶歇示例](../examples/TeaBreak/README.md)验证。房规可读不代表插件已安装 |
+| 地图作者添加布局 | [自带图](../extensions/RatLab.Rooms/README.md#画自己的布局)可直接用图纸。需要查询本局场景的插件另看 [MapLoader](../extensions/RatLab.MapLoader/README.md) |
+
+进阶职业仍由 Advanced 内部定义。可独立编译的设置示例并不提供注册职业的能力。练习入口只编入单人副本，不列入联机模块。
+
 ## 依赖图
 
 箭头从使用者指向依赖。BepInEx 负责发现插件，HarmonyX 在内存中接入现有方法。游戏程序集只作本地编译引用。内部分发的一键包附带加载器。
 
 ~~~mermaid
 flowchart BT
-    C[Config · 可选图形设置] --> A[Base API]
+    C[Config · 房规界面] --> A[Base API]
     Q[QoL · 房主规则与本地检查] --> A
     X[Advanced · 全员] --> A
     L[MapLoader · 场景快照] --> A
     R[Rooms · 可选地图] --> L
     R --> A
-    T[第三方模组] --> A
+    T[接入房规的第三方模组] --> A
     A --> B[BepInEx 5 / HarmonyX]
 ~~~
 
-| 模块 | 自己管理 | 刻意不接管 |
+| 模块 | 负责 | 留给其他模块 |
 | --- | --- | --- |
 | [API](../src/RatLab.API) | 大厅模块报告与房规快照、设置入口权限、绘制事件、图形接口、本地提示、当前角色查询、对抗生命周期与抓取校验 | 房间政策、控件外观、职业数值 |
 | [Config](../src/RatLab.Config) | 原生画布、房主控件、客机只读页与大厅“模组设置”便签 | 房规、配置值、网络同步 |
@@ -188,6 +199,10 @@ flowchart BT
 厨师空手或抱鼠都能按放置键复位。抱鼠时，原版射线扫到已触发的空夹先记下当帧目标，等原版选完操作后，[交互前缀](../src/RatLab.Advanced/CloakGuard.cs) 才补入原夹的 `Placeable`。放鼠仍用使用键，送笼等操作优先。房主复核当前厨师、持物与抱持关系、显形、距离、视线和夹口占用。成功只让原夹重新上弦，不放鼠、不移动机关、不消除伤势。
 
 [TrapPreview](../src/RatLab.Advanced/TrapPreview.cs) 在原版可放位置绘制半透明鼠夹模型，触发后标出原位。预览没有碰撞体，鼠身上不挂模型。[TrapView](../src/RatLab.Advanced/TrapView.cs) 在各端跟踪同一具受伤鼠身体。清醒且在笼外地面连续走动 0.4 秒后，于鼠当前位置播放原版 `FallDamageSound` 短痛叫。间隔至少 2 秒，停步后不再触发。房主用同一时间戳补发伤势事件，只续期，不重置叫声间隔。本人剩余路程见 `Frame.TrapMeters`，−1 表示关闭「鼠夹与受伤」，0 表示开启且本人无伤。
+
+**单人练习的[笼门装夹](../extensions/Practice/README.md#笼门装夹)。** 仅 `RATLAB_PRACTICE` 下的 `Course.LockTrap` 使用 [LockTrapAnchor](../extensions/Practice/LockTrapAnchor.cs) 计算门锁上方的安装位置。预览与放置共用准星射线，3 米内须命中门且没有墙或笼身遮挡。厨师手持本课的原版鼠夹、笼门关好且无人开锁时才能装夹。[LockTrap](../extensions/Practice/LockTrap.cs)在放手后关闭这只夹子的地面检测和拾取。鼠可以操作门时，读条前还能用放置键拆夹。
+
+拆夹和直接开锁共用原夹的触发逻辑。拆夹时没有中夹目标，门仍关闭。开锁进度达到 `TripPoint`（25%）时，夹子击晕开锁鼠，读条清零。除在 `LateUpdate` 后检查，还在原版开门结算前复核，防止一帧内读满跳过触发。按 T 换人或离课时，[TrapDrills](../extensions/Practice/TrapDrills.cs)先停止这只鼠的开锁交互。离课时恢复原夹组件，归还借用的夹子或移除临时生成的夹子。联机房规和协议不变。
 
 ### 毒饵警报
 

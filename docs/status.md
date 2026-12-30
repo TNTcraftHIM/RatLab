@@ -2,7 +2,9 @@
 
 **v42（`0.0.42`）朋友局开发版，整包待验收。** 目标是 Windows Steam 版 Rat Game Build 27255890。已交付的 [v41](verification.md#v41-内部候选) 保留原包和验证记录。
 
-「厨师通用」下新增[基础冷却](design.md#厨师通用6-项)子页，三档冷却移到子页，两页分别恢复默认。搬空笼时，若笼体坐标晚于地点通知，后续状态会补刷地图。联机房规、默认值和已有预设不变。[开发阶段的专项检查](verification.md#开发中-厨师通用与笼位)与整包验收分开。另有 68 项[单人练习](../extensions/Practice/README.md)和供开发排查的[帧间隔对照页](performance/index.html)，均不随联机包分发。
+「厨师通用」下新增[基础冷却](design.md#厨师通用6-项)子页，三档冷却移到子页，两页分别恢复默认。搬空笼时，若笼体坐标晚于地点通知，后续状态会补刷地图。联机房规、默认值和已有预设不变。[开发阶段的专项检查](verification.md#开发中-厨师通用与笼位)与[整包验收](verification.md#v42-内部验收)分开。
+
+另有 69 项[单人练习](../extensions/Practice/README.md)和供开发排查的[帧间隔对照页](performance/index.html)，均不随联机包分发。[笼门装夹专项](verification.md#笼门装夹单人练习)用 `79a7654` 的 `0.0.41` 独立练习插件验过两条救援路线，真人辨认门锁与改键操作按[试玩计划](playtest.md#笼门装夹)另验。
 
 [v41 三端验收](verification.md#v41-客机搬笼)已覆盖客机厨师读条失败、松开重按和成功移笼。另需复测[持牌后迟到的物品操作](playtest.md#可以推翻错误实现的场景)、[采集房规时替换或注销界面](api.md#设置与规则的归属)和[搬空笼没有空位时的个人提示](playtest.md#侦察帧率和搬空笼提示)。回归时核对配置升级、[大厅版本报告](playtest.md#大厅只读与版本报告)和放逐方向键改绑，再试[笼内饥饿加速](design.md#笼内饥饿加速)、[厨师视口与侦察员警觉](playtest.md#侦察帧率和搬空笼提示)、[决斗奖励](playtest.md#枪手决斗)及[昏迷队友与替身](playtest.md#重点对照)。还可在原版餐厅两人试[隐行者与幽影鼠](first-night.md#两个人试隐行者与幽影鼠)、[放逐者](first-night.md#两个人试放逐者)、[分身与追猎](first-night.md#两个人试分身与追猎)，再试[守望者与侦察员](first-night.md#两个人试守望者与侦察员)。实测范围分版本见[验证记录](verification.md)，未覆盖项按[对局计划](playtest.md)另验。
 
@@ -46,7 +48,8 @@
 | 扩建与微波炉 | 扩建保留箱堆或书桌，不复制假微波炉和假电脑。1、3、4、6 号扩建配合随机任务点且允许设备换位时，储藏室真机独立抽签，半数机会搬到新增房的箱堆上。厨房那台不动。双炉任务提示与警报按真机位置显示 | [双炉](design.md#让两台微波炉同时运转)、[房间接口](api.md#跟随原餐厅的布局)、[布局编码](protocol.md#餐厅摆位与微波炉) |
 | 扩展任务池 | 开启原版任务增强后，任务池默认开，初始已选 3/3 项。两台微波炉同时运转、男女厕各投 4 团纸、偷走戒指和预订牌。最后一项要求两件同时在鼠窝，合计一星。全员上报同版 Advanced 后，合格候选有机会替换原任务，照常扣星计分。两厕按全场存量补差额。任务锁定默认关，开启后默认 30 秒。目标交互行和左下角显示剩余秒数，末项直接结算 | [任务锁定](design.md#任务锁定)、[扩展任务池](design.md#扩展任务池)、[抽签](../src/RatLab.Advanced/ServiceTask.cs) |
 | 扩展任务优先 | `[Match] GoalPriority` 默认关闭。开启后，若开局两项没有扩展任务且有可替换的位置，就随机安排一项勾选且本局可用的扩展任务。录像带、安眠药和保险箱保留原位 | [抽签规则](design.md#扩展任务池)、[房规](../src/RatLab.Advanced/Settings/HostOptions.cs) |
-| 练习 | 练习插件只装在独立副本，联机包不含练习房。当前源码有 9 类 68 项练习。按 H 选课、R 重练。「餐厅任务」第五项是报尾号，第六项是[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)。戒指课从吧台开始，按 G 换起点重开，叼着戒指进窝扣一颗星。「整张餐厅」有 9 种布局，按 V 换角色。第九种[两间房，四张桌](../extensions/Practice/README.md#两间房四张桌)是单人候选，固定四项任务，完成三项结算。[从出生点跑完全局](playtest.md#两间房四张桌)待验。另可练俯冲拉升、随机放逐和单人试射 | [练习房](../extensions/Practice/README.md)、[分层验证](maintenance.md#分层验证) |
+| 练习 | 独立副本有 9 类 69 项。按 H 选课、R 重练。「场地练习」第六项[笼门装夹](../extensions/Practice/README.md#笼门装夹)由厨师右键装夹，按 T 换成鼠，右键拆夹后按住 E 开锁。直接开锁到 25% 时中夹，醒来可重试。「餐厅任务」第五项是报尾号，第六项是[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)。戒指课从吧台开始，按 G 换起点重开，叼着戒指进窝扣一颗星 | [练习房](../extensions/Practice/README.md)、[分层验证](maintenance.md#分层验证) |
+| 整张餐厅 | 单人有 9 种布局，按 V 换角色。第九种[两间房，四张桌](../extensions/Practice/README.md#两间房四张桌)是单人候选，固定四项任务，完成三项结算。[从出生点跑完全局](playtest.md#两间房四张桌)待验 | [整张餐厅](../extensions/Practice/README.md#整张餐厅) |
 
 [安装核对页](maintenance.md#只核对现有完整包)和[中英职业速查](localization.md#练习离线工具与说明书)是包外离线工具。核对页只对应生成它的那批文件，职业速查按默认键位说明操作。
 
@@ -69,6 +72,8 @@
 | 3 原房重组挑战 | 2～4 | 选普通或节日主题。“房间布局”随机抽 A～E，也可指定 A～F。连续敲响服务铃，在计时器显示指定数字时按警报器 |
 
 三张指定拼房图内嵌于 `RatLab.Rooms.dll`。[RoomCatalog](../extensions/RatLab.Rooms/RoomCatalog.cs) 将 `Drawing` 1～3 依次对应到码头、双闸回廊、折返廊，联机编号为 1000001～1000003。`Drawing = 0` 采用随机生成。`Drawing = 4` 由房主在开局读取一次 `BepInEx/config/RatLab/Layouts/Practice.room`，有效 UTF-8 布局最多 1024 字节。客机只在内存接收。无效时保留原餐厅。单机试跑读练习副本的 `Layouts/Practice.room`。
+
+源码中的[双折](../examples/TwinTurns/index.html)和[笼边岔路](../examples/CageFork/README.md)共用「房主自带图」入口，均在完整包外。第二张图的[单人试跑](verification.md#笼边岔路单人试跑)覆盖从水槽贴笼去敲铃和向西绕回。[联机换图](playtest.md#扩建与独立挑战)另验。
 
 **桌间隔断**在餐厅两排桌之间加一道隔断。老鼠钻底部的洞，厨师绕两端。`ratlab.rooms.cfg` 的 `[Match] Screen` 与房型 `Room` 独立。0 保留原布局（默认），1 随机，2 靠厨房开洞，3 靠窗开洞。两种短局和四张重排图均不使用隔断，不改原预设。切回「原版餐厅」时扩建关闭，隔断沿用预设。见[选择与开局](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[开洞方向](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)和[隔断搭建](../extensions/RatLab.Rooms/NativeDiningScreen.cs)。
 
