@@ -10,12 +10,12 @@
 
 ## 选课
 
-菜单有 **8 类、46 行，共 73 项练习**。左侧数字是该分类的行数。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
+菜单有 **8 类、48 行，共 75 项练习**。分类旁的数字是行数。35 行点一下就能开始，13 行展开后再选。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
 
 | 分类 | 行数 | 练习数 | 从哪里开始 |
 | --- | ---: | ---: | --- |
-| [厨师技能](#厨师技能) | 6 | 6 | 枪手单人试射，或选回声者、守望者、隐行者、牧羊人、追猎者练技能 |
-| [老鼠职业](#老鼠职业) | 10 | 15 | 每种职业一行。欺诈师选分身玩法，傀儡师选队友、鼠尸或[物品伪装](#物品伪装)，飞鼠选爬墙或[俯冲拉升](#俯冲拉升) |
+| [厨师技能](#厨师技能) | 7 | 7 | 第一页有枪手单人试射、回声者、守望者、隐行者、牧羊人和追猎者。第二页选[门童](#门童)练挂帘 |
+| [老鼠职业](#老鼠职业) | 11 | 16 | 每种职业一行。第二页选[打包鼠](#打包鼠)试试送货。欺诈师选分身玩法，傀儡师选队友、鼠尸或[物品伪装](#物品伪装)，飞鼠选爬墙或[俯冲拉升](#俯冲拉升) |
 | [抓捕与救援](#抓捕与救援) | 6 | 8 | 抓鼠送笼、押送与挣扎、地面布夹和[笼门装夹](#笼门装夹)、数独越狱、限时救援或关鼠 |
 | [躲避与放逐](#躲避与放逐) | 3 | 5 | 站稳躲监听、看隐行者显形，或在放逐挑战里选随机、跳绳、记单与跟按 |
 | [餐厅任务](#餐厅任务) | 6 | 6 | 任务点巡览、电脑加法、两台微波炉、两间厕所、[报尾号](#报尾号)、[叼戒指回窝](#叼戒指回窝) |
@@ -27,9 +27,9 @@
 
 **在原版游戏设置里选语言。** 练习菜单、目标和课内提示随游戏切换简体中文或英文。选繁体中文时，练习文字使用简体中文。其他未覆盖语言和语言尚未初始化时，练习文字回退到英文。原版地点名等仍由游戏翻译，已经出现的短通知可能保留原语言到结束。练习副本不保存设置，快捷方式名称始终为中文。
 
-- **键盘**　左右键换分类，上下键选行，回车展开或开始。只有「老鼠职业」有两页，用 **PgUp / PgDn** 或菜单上方的箭头翻页。在子菜单点「返回」或按 **Esc** 退一层，按 **H** 直接继续练习。
+- **键盘**　左右键换分类，上下键选行，回车展开或开始。「厨师技能」和「老鼠职业」各有两页，用 **PgUp / PgDn** 或菜单上方的箭头翻页。在子菜单点「返回」或按 **Esc** 退一层，按 **H** 直接继续练习。
 - **手柄**　先按键盘 **H** 打开菜单。方向键或左摇杆移动，LB / RB 翻页，面键下方确认，面键右侧或 Start 退一层。
-- **游戏中**　默认 **F** 嘲讽、发动鼠职技能或挣扎，**E** 交互，**左 Shift** 冲刺或发动厨师技能，按住 **Tab** 看任务书。改键或换设备后以提示为准。**G、T、Y、V** 的作用随练习变化。
+- **游戏中**　默认 **F** 嘲讽、发动鼠职技能或挣扎，**E** 交互，**左 Shift** 冲刺或发动厨师技能。老鼠和幽灵按住 **Tab** 看任务书。改键或换设备后以提示为准。**G、T、Y、V** 的作用随练习变化。
 
 菜单打开时会暂停场地动作和练习计时。部分技能按实时时间冷却，打开菜单时仍可能恢复。
 
@@ -39,7 +39,7 @@
 
 **试射回场**　命中后双方各自回到餐厅原位，原枪补入 **2 发实弹**。回场后先消耗奖励弹。只开一枪再重练，就只收回剩下的一发。离开练习时也只收回未用的奖励弹。打空或超时会掉枪并眩晕 3 秒，试射弹清掉，原枪保留进场前的实弹。眩晕结束后可以直接捡枪，也能空手按冲刺键（默认 **左 Shift** 或手柄 **RT**）召回无人持有的原枪。成功召回后冷却 90 秒。按 **R** 重练会重置冷却。单人召回只在试射失败回场后开放。
 
-其他五种流派可以按 **V** 轮换，切换后会重置练习。
+除枪手试射外，按 **V** 可按下表顺序轮换六种流派。换流派会重置练习。
 
 | 流派 | 试一次 |
 | --- | --- |
@@ -48,12 +48,21 @@
 | 隐行者 | 空手按左 Shift 隐身，再按一次或用 E 显形。隐身和显形各用 1.5 秒。完全显形后有 1 秒短冲，再按 E 抓鼠 |
 | 牧羊人 | 按左 Shift 策反手中鼠。接手内鬼后按 Y 拿奶酪，面向陪练按 F 报点。切回厨师后 3 秒内空手按左 Shift 传送。按 G 看内鬼是否留在原地、仍叼着奶酪 |
 | 追猎者 | 空手按左 Shift，循迹追猎 20 秒。低头靠近同层脚印，看到提示按 E 分析，看即时标记及第 3、6 秒的新位置。按 G 改笼内鼠数，T 重摆陪练 |
+| [门童](#门童) | 空手对准厨房门按左 Shift 挂帘，穿过去后立刻回头，试试还能不能走回来 |
 
 **搬空笼**　用回声者、守望者或隐行者练习。空手按 **T** 到关好的空笼前，对准笼门或笼身。看右下角的「搬空笼」，按住提示的使用键 0.8 秒，默认 **E**。准星移开会中断，重新瞄准后要松开再按。左下角会显示腾手、清空笼子或等待冷却的提示。按 **T** 跟到新位置，再瞄准笼子看剩余冷却，默认 60 秒。**G** 只切换陪练跑动。
 
+### 门童
+
+按 **H → 厨师技能 → PgDn → 门童**。第二页只有这一行。也可以在追猎者练习里按 **V** 切到门童，再按一次换到回声者。
+
+1. 从厨房内侧开始，东门已经打开。空手对准门洞，看到「东门挂帘」时按 **左 Shift**。
+2. 在 **8 秒**内走过门，立刻回头试着往回走。厨师或鼠第一次完整穿过时，门口空着才会落帘，挡住双方 **2 秒**。如果还有人挤在门口，这次挂帘就会失效。
+3. 按 **G** 换到厨房北门重练，再按一次回东门。**R** 留在当前门重练。
+
 ## 老鼠职业
 
-第一页有欺诈师、格斗家、傀儡师、通灵师、萨满和魔术师。按 **PgDn** 翻到侦察员、飞鼠、百变鼠和幽影鼠。
+第一页有欺诈师、格斗家、傀儡师、通灵师、萨满和魔术师。按 **PgDn** 翻到侦察员、飞鼠、百变鼠、幽影鼠和打包鼠。
 
 | 职业 | 怎么练 |
 | --- | --- |
@@ -67,8 +76,17 @@
 | 飞鼠 | 选「爬墙与滑翔」到墙边练蹬墙，选「俯冲拉升」到试飞场穿门。两处默认都用[新手感](#俯冲拉升) |
 | 百变鼠 | 每 30 秒换一次能力。按 F 或跳跃试用，按提示用 G 布置陪练。抽到空档时没有技能 |
 | 幽影鼠 | 站定按住冲刺键隐身。对准笼门按住交互键，读条到四分之一时至少有 50% 可见度 |
+| [打包鼠](#打包鼠) | 按 E 叼起奶酪，按 F 给全队打包。按 T 换到厨师视角，比较两只鼠嘴里的包裹 |
 
 笼内只有通灵师和魔术师能用技能，百变鼠看当前抽到的能力。入笼会停止侦察和滑翔。原有冷却和储备会保留。被厨师抱住时连按两次 F 挣扎。魔术师换位可用时，按 F 优先换位。
+
+### 打包鼠
+
+按 **H → 老鼠职业 → PgDn → 打包鼠**，在第二页第五行。身旁的陪练已经叼着一块方奶酪。
+
+1. 对准面前的三角奶酪，按 **E** 叼起，再按 **F** 打包。正在吃东西时先停下。
+2. 立即按 **T** 切到厨师视角。从按下 **F** 起的 **6 秒**内，鼠叼着的食物、戒指和预订牌在厨师眼里都是同款包裹。看看两只鼠嘴里的奶酪还能不能分辨。
+3. 按 **G** 让陪练松口，看看落地的方奶酪什么时候恢复原样。再按 **T** 回到鼠视角。换视角不会重置计时，按 **R** 可从两只鼠的起点重练。
 
 ### 比较三种分身
 
@@ -248,7 +266,7 @@
 
 按 **H → 整张餐厅**，一页 6 行，共 9 项练习、8 种布局。前三行点一下就进，后三行展开后再选。传菜回环、书柜北廊和厨房南门在「房间改造 → [餐厅通道](#餐厅通道)」。
 
-进入、换图或离开时等餐厅重新加载。按住 **Tab** 看任务书，按 **V** 切换厨鼠，按 **R** 重开。「双廊餐厅」和「两间房，四张桌」有固定任务，其他布局照常抽任务。笼位、管口和预订牌位置每局都可能变化。
+进入、换图或离开时等餐厅重新加载。按 **V** 切换厨鼠，按 **R** 重开。在老鼠视角按住 **Tab** 看任务书和地图。厨师想看图时，先按 **V** 换回老鼠。「双廊餐厅」和「两间房，四张桌」有固定任务，其他布局照常抽任务。笼位、管口和预订牌位置每局都可能变化。
 
 | 选哪张 | 进场后试一试 |
 | --- | --- |
@@ -259,22 +277,22 @@
 | 前后组合 | 办公室和储藏室对调。选「长桌横摆」或「长桌居中」，分别从长桌两端绕去找电脑 |
 | [两间房，四张桌](#两间房四张桌) | 办公室和储藏室对调，前厅沿用「四桌换位」的摆法。选电脑或戒指开局，比较两条三星路线 |
 
-联机房主可在 **F8 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强** 手选 12「四桌换位」或 13「两间房，四张桌」。联机照常抽任务，星数随房主设置。
+联机房主可在 **F8 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强** 手选 12「四桌换位」、13「两间房，四张桌」或 14「三门配货间」。联机照常抽任务，星数随房主设置。
 
 ### 双廊餐厅
 
 按 **H → 整张餐厅 → 双廊餐厅**。这里同时开放书柜北廊和传菜间。开局三颗星，**三项都要做完**。先做双炉或双厕，完成任一项才揭晓「偷走戒指和预订牌」，这时才能拿起这两件物品。途中记得找吃的补饱食。
 
 1. **两台微波炉同时开。** 先认清厨房和储藏室两台炉的下旋钮，推开沿途的门。试试先关好储藏室的炉门并启动，趁它还在转，赶去开厨房那台。第一台运转 20 秒。
-2. **堵住男女厕马桶。** 两边各投 4 团纸，进度分别累计。可以先堵好一边，再去另一边。按住 **Tab** 看进度。
+2. **堵住男女厕马桶。** 两边各投 4 团纸，进度分别累计。可以先堵好一边，再去另一边。在老鼠视角按住 **Tab** 看两边的进度。
 3. **戒指和预订牌同窝。** 可以分两趟，先把一件放进窝里，再叼另一件回来。两件同时在窝里才扣一颗星。
 
 ### 三门配货间
 
 按 **H → 整张餐厅**，点第二行 **三门配货间** 直接进图。办公室和储藏室之间的西侧通风管换成了配货间，厨房也有门直通这里。原来的厨房西门和南门仍能走。任务照常抽取。
 
-1. **老鼠**　从办公室南门进配货间，沿中央货架西侧走，横穿架底，从东侧靠北的门进厨房。回到配货间，沿货架东侧往南走，进储藏室。
-2. **厨师**　按 **V** 换边。从办公室绕过货架西侧，走东侧靠南的门去储藏室。回程沿货架东侧去厨房。按住 **Tab** 对照三处门口，按 **R** 重开。
+1. **老鼠**　先按住 **Tab** 对照三处门口。从办公室南门进配货间，沿中央货架西侧走，横穿架底，从东侧靠北的门进厨房。回到配货间，沿货架东侧往南走，进储藏室。
+2. **厨师**　按 **V** 换边。从办公室绕过货架西侧，走东侧靠南的门去储藏室。回程沿货架东侧去厨房。按 **R** 重开。
 
 ### 两间房，四张桌
 
@@ -347,15 +365,15 @@ Double-click **进入练习房** in the separate practice copy. The menu opens w
 
 - **H** opens the menu at the current drill, including its selected option. Press **H** again to resume from any menu. **R** retries the drill you were playing, even while you browse other categories.
 - Use **Left / Right** to switch categories, **Up / Down** to select a row and **Enter** to open it. **Back** or **Esc** takes you up one level. At the top level **Esc** resumes play.
-- Press **H** on the keyboard first to use a controller in the menu. Use the D-pad or left stick to move, the bottom face button to confirm and the right face button or Start to go back. Use **LB / RB** or **Page Up / Page Down** to turn pages in **Rat roles**.
+- Press **H** on the keyboard first to use a controller in the menu. Use the D-pad or left stick to move, the bottom face button to confirm and the right face button or Start to go back. Use **LB / RB** or **Page Up / Page Down** to turn pages in **Chef skills** and **Rat roles**.
 - The practice copy runs muted on display 2. Press **Alt + F4** to exit. Progress and settings are discarded on exit.
 
-The menu has **8 categories, 46 rows and 73 drills**. Numbers beside the categories count rows.
+The menu has **8 categories, 48 rows and 75 drills**. The number beside a category counts rows. Of the 48 rows, 35 start immediately and 13 open a list of options.
 
 | Category | What to choose |
 | --- | --- |
-| Chef skills | Solo range, Echo, Warden, Phantom, Shepherd or Hunter |
-| Rat roles | One row per role. Trickster, [Puppeteer](#puppeteer) and Glider offer several options. Scout, Glider, Wildcard and Wisp are on page two |
+| Chef skills | Solo range, Echo, Warden, Phantom, Shepherd and Hunter are on page one. [Doorman](#doorman) is on page two |
+| Rat roles | One row per role. Trickster, [Puppeteer](#puppeteer) and Glider offer several options. Scout, Glider, Wildcard, Wisp and [Packer](#packer) are on page two |
 | Catch & rescue | Catch & cage, Carry or struggle, Traps & rescue, Sudoku escape, Magician rescue or Closing in 60s |
 | Dodge & exile | Dodge Echo, Watch Phantom or Exile challenges |
 | Tasks | Task locations, PC addition, Two microwaves, Clog both toilets, Last Four Digits or Bring the ring home |
@@ -365,19 +383,35 @@ The menu has **8 categories, 46 rows and 73 drills**. Numbers beside the categor
 
 **Language.** Choose English or Simplified Chinese in the game's settings. Practice prompts use Simplified Chinese for Traditional Chinese and fall back to English for other unsupported languages or before the game sets a language. The game translates its own location names. A message already on screen may stay in its original language until it disappears. The practice copy does not save settings.
 
-**Controls.** The examples use keyboard defaults. **F** is Taunt, **E** is Use, **Left Shift** is Sprint and **Tab** opens the task list while held. If you remap an action or switch to a controller, follow the prompt for the active device. If the action is unbound, switch to a device with a button assigned to it.
+**Controls.** The examples use keyboard defaults. **F** is Taunt, **E** is Use and **Left Shift** is Sprint. Rats and ghosts can hold **Tab** to open the task book. If you remap an action or switch to a controller, follow the prompt for the active device. If the action is unbound, switch to a device with a button assigned to it.
+
+### Doorman
+
+Open **Chef skills** and press **Page Down**. **Doorman** is the only row on page two. You can also press **V** during Hunter practice to switch to Doorman. Press **V** again for Echo.
+
+1. Start inside the kitchen. The east door is open. With empty hands, aim at the doorway and press **Left Shift** when you see **Hang east curtain**.
+2. Walk all the way through within **8 seconds**, then turn around. The first crossing triggers the curtain if the doorway is clear. It blocks rats and the chef for **2 seconds**. If someone is still in the doorway, the curtain expires without falling.
+3. Press **G** to try the north door or switch back to the east door. **R** retries the current door.
+
+### Packer
+
+Open **Rat roles** and press **Page Down**. Select **Packer**, the fifth row on page two.
+
+1. Your partner is carrying a cube of cheese. Aim at the wedge in front of you, press **E** to pick it up and **F** to pack for the team. Stop eating first if necessary.
+2. Press **T** immediately for the chef's view. For **6 seconds** after you press **F**, the chef sees identical parcels wherever rats carry food, the ring or the reserved sign. Can you tell the wedge from the cube?
+3. Press **G** to have your partner drop the cheese. Look at it on the floor, then press **T** to return to your rat. Switching views keeps the timer running. **R** resets the drill.
 
 ### Full restaurant
 
-Six rows offer nine drills across eight layouts. The first three rows open directly. The others each offer two options. Wait for the restaurant to reload when entering, switching or leaving a layout. Hold **Tab** to check tasks, press **V** to switch sides and **R** to restart. The cage, tubes and reserved sign can change each round.
+Six rows offer nine drills across eight layouts. The first three rows open directly. The others each offer two options. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
 **Twin Passages** opens both the north passage and the pantry. **Complete all three tasks to win.** Start with the microwaves or toilets. Finishing either one reveals the delivery task and lets you pick up the ring and reserved sign. Eat along the way to keep up your Fullness.
 
 1. Get both microwaves running at once. Open the doors along the route first. Try starting the storage microwave, then reach the kitchen microwave before the first one stops after 20 seconds.
-2. Clog both toilets with four paper balls each. Progress is tracked separately, so you can finish one side before starting the other.
+2. Clog both toilets with four paper balls each. Progress is tracked separately, so you can finish one side before starting the other. As a rat, hold **Tab** to check both counts.
 3. Bring the ring and reserved sign to the nest. Take two trips and leave the first item inside. Both items must be in the nest at the same time for one star.
 
-**Three-door packing room** is the second row. The packing room replaces the west vent between the office and storage and opens into the kitchen. Tasks are drawn as usual. As a rat, leave the office through the south door. Follow the west side of the shelves, slip underneath and take the nearer door into the kitchen. Return through that door and follow the east side south to storage. Press **V** to try it as chef. Go around the west side to the storage door in the southeast corner. Return along the east side to the kitchen. Hold **Tab** to locate all three doors.
+**Three-door packing room** is the second row. The packing room replaces the west vent between the office and storage and opens into the kitchen. Tasks are drawn as usual. As a rat, hold **Tab** to locate all three doors. Leave the office through the south door. Follow the west side of the shelves, slip underneath and take the nearer door into the kitchen. Return through that door and follow the east side south to storage. Press **V** to try it as chef. Go around the west side to the storage door in the southeast corner. Return along the east side to the kitchen. Press **R** to restart.
 
 **Dining layouts** offers **Dining room rearranged** and **Four-table shuffle**. In Four-table shuffle, take the north kitchen door and turn right. Find the round table by the north windows. Jump onto a chair, then onto the table. Compare both routes on the [map](../../docs/research/four-tables.html).
 
@@ -499,7 +533,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 <details>
 <summary>指定起始课程的可选参数</summary>
 
-重建时可指定下表中的一项。已有副本请保留 `-ratlab-practice`，把 `-ratlab-hub` 换成第三列的参数。进入后仍可按 **H** 选其他练习。`-Exile` 和 `-Orders` 会固定重练对应项目。想每次重抽，选「躲避与放逐 → 放逐挑战 → 随机放逐」。
+重建时可指定下表中带有重建选项的一项。已有副本请保留 `-ratlab-practice`，把 `-ratlab-hub` 换成第三列的参数。进入后仍可按 **H** 选其他练习。`-Exile` 和 `-Orders` 会固定重练对应项目。想每次重抽，选「躲避与放逐 → 放逐挑战 → 随机放逐」。
 
 | 起始练习 | 重建选项 | 已有副本启动参数 |
 | --- | --- | --- |
@@ -517,6 +551,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 报尾号 | `-PhoneRelay` | `-ratlab-phone-relay` |
 | 被抱挣扎 | `-Struggle` | `-ratlab-struggle` |
 | 追猎者 | `-Hunter` | `-ratlab-hunter` |
+| 门童 | 从菜单选课 | `-ratlab-doorman` |
+| 打包鼠 | 从菜单选课 | `-ratlab-packer` |
 | 布夹与治伤 | `-Traps` | `-ratlab-traps` |
 | 原版电脑加法 | `-Computer` | `-ratlab-computer` |
 | 同时堵住男女厕所 | `-Toilets` | `-ratlab-toilets` |
@@ -552,11 +588,11 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列四个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
-73 项中，60 项按常规练习巡检，12 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
+75 项中，62 项按常规练习巡检，12 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
-- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、46 行、73 项。核对 33 行直达、13 行展开，以及返回、翻页和当前项定位。逐一检查 [60 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、48 行、75 项。核对 35 行直达、13 行展开，以及返回、翻页和当前项定位。逐一检查 [62 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对打包鼠换视角后仍定位在第二页、门童换门重练、流派轮换，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-lock-trap`，检查[笼门装夹](PracticeLockTrapChecks.cs)的预览与实物位置、按 T 换人、提前松手、拆夹后开锁和中夹后重试。核对两次都放出三只鼠，换课后鼠夹数量和门锁恢复。改键与中途切回厨师按[手动步骤](../../docs/playtest.md#笼门装夹)另验。
 - 加 `-ratlab-hub-maps`，核对[整张餐厅 9 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 11 种布局。检查三门配货间第二行直达、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌和配货间分别返回常规练习，查桌位、门洞与货架复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
 - 加 `-ratlab-hub-ring`，单独检查[叼戒指回窝](PracticeRingChecks.cs)的起点与盒位、重练与换点、入窝扣星和松口后不重复计分。把厨房的戒指带到吧台松口，核对拾回提示和任务卡保留的厨房起点。另查切回报尾号与 13 站巡览。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
@@ -569,6 +605,17 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | [双廊餐厅的通路](CircuitMapChecks.cs) | `-ratlab-reorder 11` | 厨鼠往返北廊、拉书过门、走传菜间两扇门，鼠另钻厨房货架下的鼠洞。核对 Tab 地图、房名、换图和复原 |
 | [双廊餐厅的结算](CircuitGoalChecks.cs) | `-ratlab-reorder 11 -ratlab-circuit-goals` | 第一台停下再开第二台不计分，两台同时运转才揭卡。戒指带出窝后单送预订牌不计分。两件同窝后再向两厕各投 4 团，查计分板个人完成 3 项、餐厅零星 |
 | [办公室送戒指](DeliveryChecks.cs) | `-ratlab-reorder 10` | 叼起仍有三星，穿管进窝后剩两星，个人完成数加一。戒指划掉，电线和桌烛可见，预订牌仍隐藏。松口不重复计分。另见[两条三星路线的实测](../../docs/verification.md#第十课从出生到结算) |
+
+### 打包鼠和门童自检
+
+在隔离副本保留 `-ratlab-practice -ratlab-verify`，去掉 `-ratlab-hub-check`。每次只追加下表一项。检查日志中的异常、`CHECK FAIL` 和对应的完成标记。可另加 `-ratlab-preview` 保存画面。
+
+| 追加参数 | 检查范围 | 完成标记 |
+| --- | --- | --- |
+| `-ratlab-pack-check` | [打包鼠](PackChecks.cs)检查空口发动失败、叼起食物后发动、6 秒打包与 30 秒冷却。切换视角对照食物、戒指和预订牌的外观与实际持有者，检查松口、转交、被抓、到期和换课后的复原 | `PACK CHECKS COMPLETE failures=0` |
+| `-ratlab-curtain-check` | [门童](CurtainChecks.cs)检查东门和北门的瞄准、8 秒触发时限与 30 秒冷却。比较中途折返、完整穿过和门口仍有人三种情况，检查封门 2 秒时双方的碰撞、到期通行、换门重练和离课后门扇复原 | `CURTAIN CHECKS COMPLETE failures=0` |
+
+这两项检查用单人场景和模拟输入。打包鼠专项用测试模式准备任务物品。正常对局的任务计分、跨机同步和真人能否辨认包裹需另验。
 
 ### 傀儡师自检
 
@@ -628,7 +675,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 读取原样的 Quayside 样例 | `-ratlab-drawing-check` | `DRAWING CHECKS COMPLETE failures=0` |
 | 敲锅预警、监听与追加、机器厨师、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
 | 拼房、走跳与交互 | `-ratlab-branch-check` | `BRANCH CHECKS COMPLETE failures=0` |
-| 五种流派切换、牧羊人策反、报点与传送 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
+| 六种流派切换、牧羊人策反、报点与传送 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
 | 任务锁与最后一星结算 | `-ratlab-goal-lock-check` | `GOAL LOCK CHECKS COMPLETE failures=0` |
 | 隐行者、飞鼠普通与冲刺滑翔、笼内百变鼠与通灵师 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |
 | 抱鼠移动与放手后恢复 | `-ratlab-skills-check` | `KITCHEN SKILLS COMPLETE failures=0` |

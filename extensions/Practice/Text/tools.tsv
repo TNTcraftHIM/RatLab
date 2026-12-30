@@ -14,6 +14,8 @@ restored	个人冷却已结束	Personal cooldown cleared
 charged	技能储备已补满	Skill energy refilled
 play.chef	切到厨师	Play as chef
 play.rat	切到老鼠	Play as rat
+packer.drop	让陪练松口	Rat drops food
+curtain.switch	换门重练	Try other door
 pace	换难度重练	Change pace
 gap	改练跳缝	Try Gap Jump
 rope	改练跳绳	Try Jump Rope

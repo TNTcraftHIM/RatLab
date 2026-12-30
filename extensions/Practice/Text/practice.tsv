@@ -37,6 +37,7 @@ course.remix	原房重组	Room remix
 course.wisp	幽影鼠 · 开笼显形	Wisp · Cage rescue
 course.ring	叼戒指回窝	Bring the ring home
 course.locktrap	笼门装夹	Trap the cage lock
+course.packer	打包鼠	Packer
 goal.sprint	按 {0} 放出三对分身，左右变向试试	Press {0} for three pairs of decoys. Try turning.
 goal.rescue	被看见时屏幕边缘会亮    按 {0} 侦察	Screen edges glow when spotted. Press {0} to scout.
 goal.capture	瞄准老鼠，按 {0} 抓住它	Aim at a rat and press {0} to grab it.
@@ -54,6 +55,22 @@ goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back 
 goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
 goal.cloak	观察厨师的身体和手电	Watch the chef and their flashlight.
+curtain.hang	厨房{0} · 空手对准门口，按 {1} 挂帘	{0} · Aim empty-handed and press {1} to hang a curtain.
+curtain.clear	首人穿过时门口还有人，这次挂帘就作废	If someone is still in the doorway, the curtain is lost.
+curtain.cross	穿过挂帘的门，走出门框再回头	Walk all the way through the doorway, then turn around.
+curtain.back	趁帘子还没收起，试着走回去	Try walking back before the curtain lifts.
+curtain.both	落下的帘子会挡住老鼠和厨师	The curtain blocks rats and the chef.
+curtain.retry	按 R 回到门前重练	Press R to retry at the door.
+curtain.controls	G 换门重练    V 换流派	G Try other door    V Next style
+packer.pick	对准三角奶酪，按 {0} 叼起	Aim at the cheese wedge and press {0} to pick it up.
+packer.use	按 {0} 帮全队打包	Press {0} to pack for the team.
+packer.items	食物、戒指和预订牌都能打包	You can pack food, the ring and the reserved sign.
+packer.active	只有厨师看见同款包裹	Only the chef sees identical parcels.
+packer.observe	从厨师视角看老鼠叼着什么	Look at what the rats are carrying.
+packer.drop	按 G 让陪练松口，看看掉下来的食物	Press G to make the other rat drop its food.
+packer.dropped	松口后就能看清原物，按 R 重练	Dropped items look normal. Press R to retry.
+packer.chef	T 切到厨师视角	T Chef view
+packer.rat	T 切回打包鼠	T Back to Packer
 hub.controls	H 换课    R 重练	H Lessons    R Retry
 hub.tour	T 下一站    Y 去推酒瓶    G 重抽点位	T Next stop    Y Go to bottle    G Shuffle
 phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar, aim and press {0} for each of the 10 digits.

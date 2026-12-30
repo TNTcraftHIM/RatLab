@@ -130,12 +130,19 @@ internal static partial class RoomChecks
 
     private static IEnumerator ApproachNativeBell(string label, bool office, Vector3 face, float run, float floor)
     {
+        var bell = RoomStations.Bell;
+        var start = LayoutDrills.Flat(bell.transform.position) - face * run + Vector3.up * floor;
+        return ApproachNativeBell(label, bell, office, start, face, face);
+    }
+
+    // 普通跳台正对铃。配货间从货架侧面跳上层板，站稳后才转向铃。
+    private static IEnumerator ApproachNativeBell(string label, BellInteractable bell, bool office,
+        Vector3 start, Vector3 face, Vector3 aim)
+    {
         var rat = Exercises.Mice[0];
         var cc = rat.CharacterController;
-        var bell = RoomStations.Bell;
-        var point = bell.transform.position;
-        var start = LayoutDrills.Flat(point) - face * run + Vector3.up * floor;
-        var target = point - face * .245f;
+        float floor = start.y;
+        var target = bell.transform.position - aim * .245f;
         if (!LayoutDrills.Supported(rat, start, bell.transform) || !LayoutDrills.Supported(rat, target, bell.transform))
         {
             Check(label + " stable floor and landing", false);
@@ -211,7 +218,7 @@ internal static partial class RoomChecks
         bool reached = requested && flying && landed && (office || released) && longest < .16f &&
             steps < 155 && LayoutDrills.Standing(rat, target, .085f);
         if (reached)
-            foreach (var wait in LayoutDrills.Aim(rat, bell, face))
+            foreach (var wait in LayoutDrills.Aim(rat, bell, aim))
                 yield return wait;
         bool aimed = reached && LayoutDrills.Selected(rat, bell);
         Room.Trace($"{label} floor={start:F3} end={cc.bounds.center:F3} feet={cc.bounds.min.y:F3} " +

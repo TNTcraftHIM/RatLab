@@ -857,6 +857,11 @@ internal static partial class RoomChecks
             Application.Quit();
             yield break;
         }
+        if (Room.HasArg("-ratlab-relight-check"))
+        {
+            yield return CheckRelight();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-service-check"))
         {
             yield return CheckService();
@@ -885,6 +890,15 @@ internal static partial class RoomChecks
         if (Room.HasArg("-ratlab-goal-lock-check"))
         {
             yield return GoalLockChecks();
+            yield break;
+        }
+        if (Room.HasArg("-ratlab-pack-check") || Room.HasArg("-ratlab-curtain-check"))
+        {
+            bool packing = Room.HasArg("-ratlab-pack-check");
+            if (_failed == 0)
+                yield return packing ? CheckPack() : CheckCurtain();
+            Room.Trace($"{(packing ? "PACK" : "CURTAIN")} CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
             yield break;
         }
         if (Room.HasArg("-ratlab-prop-check"))

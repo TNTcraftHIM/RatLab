@@ -1,0 +1,304 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using RatLab.Advanced;
+using RatLab.API;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static partial class RoomChecks
+{
+    // 只定位到实物旁的支撑面。带打火机时它会遮住中心射线，按原版交互清单判断能否点烛。
+    private static IEnumerator RelightStand(RatController rat, Interactable target, bool hidden = false)
+    {
+        var point = target.transform.position;
+        foreach (var side in new[] { Vector3.left, Vector3.back, Vector3.forward, Vector3.right })
+        {
+            var from = point + side * .235f + Vector3.up * .15f;
+            if (!Physics.Raycast(from, Vector3.down, out var floor, .36f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore) || floor.normal.y < .85f ||
+                !LayoutDrills.Supported(rat, floor.point, target.transform))
+                continue;
+            ReorderPosition(rat, floor.point, -side);
+            yield return Delay(.22f);
+            var body = rat.CharacterController;
+            if (!body.isGrounded || LayoutDrills.Flat(body.bounds.center - floor.point).magnitude > .08f)
+                continue;
+            if (!hidden && !rat.HeldObject)
+            {
+                foreach (var wait in LayoutDrills.Aim(rat, target, -side))
+                    yield return wait;
+            }
+            else
+            {
+                rat.FirstPersonCameraPosition.LookAt(point + Vector3.up * .14f);
+                yield return Delay(.16f);
+            }
+            bool offered = rat.PossibleInteractables.Contains(target);
+            if (hidden ? offered || LayoutDrills.FirstHit(rat, rat.FirstPersonCameraPosition.forward)
+                    ?.GetComponentInParent<CandleInteractable>() != target : !offered)
+                continue;
+            Room.Trace($"Relight target={target.NetworkObjectId} at={point:F3} rat={body.bounds.center:F3} " +
+                $"held={rat.HeldObject?.NetworkObjectId} offered={offered}");
+            Check($"relight reaches {target.name} on its support", rat.CanControlCharacter() && rat.InFirstPerson() &&
+                body.isGrounded && Vector3.Distance(body.bounds.center, point) < .5f);
+            yield break;
+        }
+        Check($"relight can aim at {target.name} {target.NetworkObjectId} at {point:F3}", false);
+    }
+
+    // 单独进程。仅借用本机计分开关，不写完成集合、星数或个人分。
+    private static IEnumerator CheckRelight()
+    {
+        const GameGoal goal = ServiceTask.Relight;
+        const GoalPool pool = GoalPool.Relight | GoalPool.Priority;
+        var game = GameManager.instance;
+        var rat = Exercises.Mice[0];
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var copy = new TextTable(typeof(TaskBook), "tasks");
+        var original = LayoutGoals();
+        var move = DrillInput.Move;
+        bool book = LayoutInput.Book;
+        int pause = Plugin.GoalLockSeconds;
+        bool started = false, finished = false;
+        var lights = Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None);
+        var pair = lights.Where(c => c.transform.parent && c.transform.parent.parent &&
+            c.transform.parent.parent.name == "BigTable").OrderByDescending(c => c.transform.position.z).ToArray();
+        var others = lights.Except(pair).Select(c => (Candle: c, Lit: c.IsOnVar.Value)).ToArray();
+        var altar = Object.FindObjectsByType<WaxineInteractable>(FindObjectsSortMode.None)
+            .Select(c => (Candle: c, Lit: c.IsOnVar.Value)).ToArray();
+        var ordinary = Object.FindAnyObjectByType<ExtinguishCandlesGoal>();
+        var bell = Object.FindAnyObjectByType<BellInteractable>();
+        float lastRing = bell ? bell.LastRingTimeVar.Value : 0;
+        var lighters = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+            .Where(p => p && p.isActiveAndEnabled && p.IsSpawned && p.ItemId == "lighter" && p.HoldableByRat)
+            .OrderByDescending(p => p.transform.position.y).ToArray();
+        var lighter = lighters.FirstOrDefault(p => !p.HeldBy);
+        var home = new Pose(rat.CharacterController.transform.position, rat.FirstPersonCameraPosition.rotation);
+        var itemHome = lighter ? new Pose(lighter.transform.position, lighter.transform.rotation) : default;
+        var lastHolder = lighter ? lighter.LastHeldBy : null;
+        try
+        {
+            Check("relight requires a fresh isolated three-star test restaurant", Room.LegacyChecks && Room.Silent &&
+                Room.HasArg("-ratlab-relight-check") && Isolation.LocalProfile && Round.Active &&
+                game.CurrentLevel.Id == LevelId.Restaurant && game.InTestModeVar.Value && !TestingGoalLock &&
+                game.GoalCountVar.Value == 3 && game.RestaurantRatingVar.Value == 3 && GoalLock.Until == 0 &&
+                Round.ControlledPlayer(rat.OwnerClientId) == rat && !rat.HeldObject && game.ScoreDatas.Count == 1 &&
+                !game.ScoreDatas[0].IsChefData && game.ScoreDatas[0].ClientId == rat.OwnerClientId);
+            Check("relight starts with two original lit long-table candles and a usable lighter", pair.Length == 2 &&
+                pair[0].NetworkObjectId != pair[1].NetworkObjectId && pair.All(c => c.IsSpawned && c.IsOnVar.Value) &&
+                others.Length > 0 && altar.Length == 5 && ordinary && ordinary.IsSpawned &&
+                ordinary.CandlesExtinguishedVar.Value == 0 && bell && bell.IsSpawned &&
+                bell.RingTimesVar.Value == 0 && !bell.CompletedBy && lighter);
+            if (_failed != 0)
+                yield break;
+
+            started = true;
+            DrillInput.Move = Vector2.zero;
+            TestingGoalLock = true;
+            game.InTestModeVar.Value = false;
+            Plugin.GoalLockSeconds = 3;
+            var stock = new[] { GameGoal.PlayTape, GameGoal.ChewCables, GameGoal.RingBell, GameGoal.HackComputer };
+            void Draw(GameGoal spare)
+            {
+                PracticeGoals.Replace((int)stock[0], (int)stock[1], (int)stock[2], (int)spare);
+                ServiceTask.Draw(game, pool);
+            }
+            // 同一帧内暂时关闭所有原打火机的鼠拾取资格，验证无可用打火机时的退路。
+            try
+            {
+                foreach (var item in lighters)
+                    item.HoldableByRat = false;
+                Draw(stock[3]);
+                Check("relight skips the draw without a usable lighter", LayoutGoals().SequenceEqual(stock.Select(g => (int)g)));
+            }
+            finally
+            {
+                foreach (var item in lighters)
+                    item.HoldableByRat = true;
+            }
+            Draw(GameGoal.ExtinguishCandles);
+            Check("relight respects the original candle goal even in reserve", !game.ChosenGoalsContains(goal) &&
+                game.ChosenGoals[3] == (int)GameGoal.ExtinguishCandles);
+            Draw(stock[3]);
+            var deck = LayoutGoals();
+            var targets = AccessTools.FieldRefAccess<GameManager, Dictionary<GameGoal, IGameGoalObject>>(game, "goalToObject");
+            Check("relight production draw replaces only the eligible opening and keeps the spare",
+                targets.TryGetValue(goal, out var card) && card is ServiceTask && card.GameGoal == goal &&
+                !ServiceTask.Experimental && deck.SequenceEqual(new[] { (int)stock[0], 1008, (int)stock[2], (int)stock[3] }) &&
+                !targets.ContainsKey(ServiceTask.Candles) && ReferenceEquals(targets[GameGoal.ExtinguishCandles], ordinary));
+            if (_failed != 0)
+                yield break;
+
+            // 把刚抽中的卡往后排一位。服务铃由原版扣星，揭晓和暂停都跟着这一星发生。
+            (deck[1], deck[2]) = (deck[2], deck[1]);
+            LayoutGoals(deck);
+            LayoutInput.Book = true;
+            yield return Delay(.5f);
+            var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
+            var first = pair[0];
+            var second = pair[1];
+            bool Score(int done) => game.RestaurantRatingVar.Value == 3 - done &&
+                game.ScoreDatas[0].GetValue(ScoreDataField_Rat.GoalsCompleted) == done &&
+                game.GoalCompleted(goal) == (done == 2) && game.GoalCompleted(GameGoal.RingBell) == (done > 0);
+            bool Flames(int step) => Relight.Status == step && ServiceTask.Progress == step << 4 &&
+                first.IsOnVar.Value == (step is 0 or >= 3) && second.IsOnVar.Value == (step is < 2 or 4) &&
+                others.All(o => o.Candle.IsOnVar.Value == o.Lit) && altar.All(o => o.Candle.IsOnVar.Value == o.Lit) &&
+                ordinary.CandlesExtinguishedVar.Value == 0 && !ordinary.CompletedBy;
+            bool Held() => rat.HeldObject == lighter && lighter.HeldBy == rat && lighter.IsSpawned &&
+                lighter.OwnerClientId == rat.OwnerClientId && lighter.LastHeldBy == rat;
+            Component Nearest() => ServiceTask.FindNearest(goal, first.transform.position);
+            bool Visible(int step)
+            {
+                bool light = step >= 2;
+                string plan = copy.Format(light ? "relight.light" : "relight.plan", step % 2);
+                string brief = copy.Format(light ? "relight.light-short" : "relight.short", step % 2);
+                return pages[2].GoalText.text.Contains(plan) && pages[2].GoalText.text.Contains(Location.MainRestaurant.TranslateEnum()) &&
+                    screen.TodoText.text.Contains(brief) && screen.TodoText.text == screen.GetGoalsText() &&
+                    Nearest() == (step % 2 == 0 ? first : second);
+            }
+            Check("relight stays hidden in third place without an action or scout marker",
+                pages.Select(p => (int)p.MyGoal).SequenceEqual(deck) && pages[2].GoalText.text.Contains("???") &&
+                !screen.TodoText.text.Contains(copy.Format("relight.short", 0)) && !Nearest() &&
+                !first.CanBeInteractedBy(rat) && !second.CanBeInteractedBy(rat) && Flames(0) && Score(0));
+            if (_failed != 0)
+                yield break;
+            Snapshot("relight-hidden");
+            LayoutInput.Book = false;
+            yield return RelightStand(rat, first, hidden: true);
+            if (_failed != 0)
+                yield break;
+            // 只用直接请求复现迟到或重复。所有有效步骤都必须从原生准星、提示与按键发起。
+            first.ExtinguishServerRpc(new(rat));
+            Check("relight rejects a hidden request in physical reach", Flames(0) && Score(0));
+            yield return RelightStand(rat, bell);
+            if (_failed != 0)
+                yield break;
+            for (int i = 0; i < GameDifficultySettings.Current.BellRingAmount; i++)
+            {
+                yield return ReorderPress(rat, bell, "relight-bell", .60f);
+                if (_failed != 0)
+                    yield break;
+            }
+            double deadline = GoalLock.Until;
+            yield return RelightStand(rat, first);
+            yield return new WaitForFixedUpdate();
+            var hud = new TextTable(typeof(NativeHud), "hud");
+            Check("relight is revealed with a paused native interaction", Score(1) && Visible(0) &&
+                deadline > game.NetworkManager.ServerTime.Time && screen.InteractElements.Any(e => e && e.Enable &&
+                    e.ControlText.text == "" && Enumerable.Range(1, 3).Any(n => e.InteractText.text == hud.Format("goals.lock", n))));
+            yield return ReorderTap(first.InteractionKey);
+            first.ExtinguishServerRpc(new(rat));
+            Check("relight rejects input and a delayed request during the same lock", GoalLock.Until == deadline &&
+                Flames(0) && Score(1));
+            float timeout = Time.realtimeSinceStartup + 5;
+            while (GoalLock.Until > 0 && Time.realtimeSinceStartup < timeout)
+                yield return null;
+            yield return Delay(.15f);
+            Check("relight unlocks only the original long-table pair", GoalLock.Until == 0 && first.CanBeInteractedBy(rat) &&
+                second.CanBeInteractedBy(rat) && others.All(o => !o.Candle.CanBeInteractedBy(rat)));
+            if (_failed != 0)
+                yield break;
+
+            for (int step = 1; step <= 4; step++)
+            {
+                var candle = step % 2 == 1 ? first : second;
+                if (step == 3)
+                {
+                    yield return RelightStand(rat, lighter);
+                    if (_failed != 0)
+                        yield break;
+                    yield return ReorderPress(rat, lighter, "relight-take-lighter");
+                    Check("relight actual lighter pickup alone awards nothing", Held() && Flames(2) && Score(1));
+                }
+                if (step != 1)
+                    yield return RelightStand(rat, candle);
+                bool lighting = step >= 3;
+                Check($"relight step {step} uses the matching native action", (lighting ? Held() : !rat.HeldObject) &&
+                    candle.GetText(rat) == (lighting ? "interact_light" : "interact_extinguish").Translate());
+                if (_failed != 0)
+                    yield break;
+                Snapshot("relight-aim-" + step, width: 960, height: 540);
+                yield return ReorderPress(rat, candle, "relight-" + step, .3f);
+                Room.Trace($"Relight step={step} candle={candle.NetworkObjectId} held={rat.HeldObject?.NetworkObjectId} " +
+                    $"packed={ServiceTask.Progress} stars={game.RestaurantRatingVar.Value} card={pages[2].GoalText.text}");
+                Check($"relight step {step} changes only its own flame", Flames(step) && Score(step == 4 ? 2 : 1) &&
+                    (!lighting || Held()) && !candle.CanBeInteractedBy(rat));
+                if (_failed != 0)
+                    yield break;
+                candle.ExtinguishServerRpc(new(rat));
+                yield return Delay(.1f);
+                Check($"relight step {step} rejects replay with the same hand", Flames(step) && Score(step == 4 ? 2 : 1));
+                if (step < 4)
+                    Check($"relight step {step} refreshes the book, short list and remaining target", Visible(step));
+                if (step == 2)
+                    Check("relight both dark candles require a lighter", !first.CanBeInteractedBy(rat) &&
+                        !second.CanBeInteractedBy(rat) && !screen.GetAlertWithId(ServiceAlerts.Relight));
+                if (step is 2 or 4)
+                {
+                    LayoutInput.Book = true;
+                    yield return Delay(.42f);
+                    Snapshot("relight-book-" + step);
+                    LayoutInput.Book = false;
+                    yield return Delay(.28f);
+                }
+                if (_failed != 0)
+                    yield break;
+            }
+
+            Check("relight credits only the last action to the rat, crosses off the page and reveals the spare",
+                Score(2) && Relight.Last == rat && card.CompletedBy == rat && !Nearest() &&
+                pages[2].GoalText.text.Contains("<s>") && pages[2].GoalText.text.Contains(copy["relight.ready"]) &&
+                game.GetCurrentGoals().SequenceEqual(new[] { stock[0], stock[3] }) &&
+                screen.TodoText.text == screen.GetGoalsText() && screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
+                    .Count(e => e.MessageText.text == copy.Format("relight.complete", rat.UserNameVar.Value.ToString())) == 1);
+            timeout = Time.realtimeSinceStartup + 5;
+            while (GoalLock.Until > 0 && Time.realtimeSinceStartup < timeout)
+                yield return null;
+            second.ExtinguishServerRpc(new(rat));
+            yield return Delay(.25f);
+            Check("relight completion survives an unlocked replay", GoalLock.Until == 0 && Held() && Flames(4) && Score(2));
+            finished = true;
+        }
+        finally
+        {
+            if (!finished && _failed == 0)
+                Check("relight interrupted", false);
+            if (started)
+            {
+                LayoutInput.Book = book;
+                DrillInput.Move = move;
+                Plugin.GoalLockSeconds = pause;
+                GoalLock.Reset();
+                ServiceTask.Reset();
+                if (game && game.IsSpawned)
+                {
+                    game.InTestModeVar.Value = true;
+                    LayoutGoals(original);
+                    if (bell && bell.IsSpawned)
+                    {
+                        bell.RingTimesVar.Value = 0;
+                        bell.LastRingTimeVar.Value = lastRing;
+                        bell.CompletedBy = null;
+                    }
+                    if (lighter && lighter.IsSpawned && lighter.HeldBy == rat)
+                    {
+                        lighter.Drop(rat);
+                        lighter.LastHeldBy = lastHolder;
+                        var body = lighter.GetComponent<Rigidbody>();
+                        body.position = itemHome.position;
+                        body.rotation = itemHome.rotation;
+                        body.angularVelocity = Vector3.zero;
+                    }
+                    if (rat && rat.IsSpawned)
+                        rat.TeleportTo(home.position, home.rotation);
+                }
+                TestingGoalLock = false;
+            }
+            Room.Trace($"RELIGHT CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+        }
+    }
+}

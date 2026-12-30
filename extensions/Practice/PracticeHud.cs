@@ -67,6 +67,8 @@ internal static class PracticeHud
         Course.Capture => Copy.Prompt("goal.capture", _use),
         Course.Sudoku => Copy.Prompt("goal.sudoku", _use),
         Course.Listening when Session.Style == ChefStyle.Listen => Copy.Prompt("goal.echo", _sprint),
+        Course.Listening when Room.DoormanLesson => Copy.Prompt("curtain.hang",
+            Room.Lessons[Exercises.CurtainSite == 1 ? "door.east" : "door.north"], _sprint),
         Course.Listening => Copy.Prompt("goal.listening", _sprint),
         Course.ClosingTime => Copy["goal.closingtime"],
         Course.Dodge => Copy["goal.dodge"],
@@ -125,17 +127,20 @@ internal static class PracticeHud
     // 完整餐厅保留原版任务清单，快捷键放在上方中央，打开任务书时让位。
     internal static void DrawRestaurant()
     {
+        var screen = (GameScreen)GameCanvas.instance.CurrentScreen;
         if (!_restaurant || _restaurantLanguage != TextTable.Language || _restaurantRound != Round.Id)
         {
             HudArt.DestroyOwned(_restaurant);
-            var screen = GameCanvas.instance.GetScreen<GameScreen>();
             var rect = HudArt.Rect(screen.transform, "Restaurant keys", HudArt.Top, 0, -16, 590, 32);
             _restaurant = HudArt.SingleLine(rect, 21, 15, Color.white, TextAlignmentOptions.Center, outlined: true);
             _restaurantLanguage = TextTable.Language;
             _restaurantRound = Round.Id;
             HudArt.Set(_restaurant, PracticeCatalog.Copy.Format("map.controls", PracticeCatalog.Current?.Title));
         }
-        HudArt.Visible(_restaurant, !InputController.instance.GetShowTodo());
+        // 厨师按住任务键也不会开书。换边或松键时，以原版书页的展开状态为准。
+        var book = screen.TodoList;
+        bool reading = book && book.gameObject.activeInHierarchy && book.localScale.x > .5f;
+        HudArt.Visible(_restaurant, !reading);
     }
 
     // GameScreen.Update 每帧按原生规则开关短清单的物件。练习提示占用左上角时，
@@ -247,6 +252,8 @@ internal static class PracticeHud
         Course.Capture => Exercises.Chef.HeldRat ? (Copy.Prompt("capture.cage", _use), Copy["capture.assist-cage"]) :
             (_goal, Copy["capture.assist-grab"]),
         Course.Sudoku => (_goal, Copy["sudoku.finish"]),
+        Course.Packer => PackerLesson(),
+        Course.Listening when Room.DoormanLesson => DoormanLesson(),
         Course.Listening when hunters => HunterLesson(),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
             (Copy["warden.dodge"], Copy["warden.return"]),
@@ -303,6 +310,8 @@ internal static class PracticeHud
 
     private static string Controls(Course course, bool hunters) => course switch
     {
+        Course.Packer => Copy[Exercises.Chef.IsControlled ? "packer.rat" : "packer.chef"],
+        Course.Listening when Room.DoormanLesson => Copy["curtain.controls"],
         Course.Listening => hunters || !Exercises.Chef.IsControlled ? Copy["controls.style"] : Copy["controls.cage"],
         Course.Wisp => Copy[WispLesson.Preview ? "hub.wisp-play" : "hub.wisp-view"],
         Course.Sprint => TrickLesson.Controls,
@@ -431,6 +440,42 @@ internal static class PracticeHud
             Exercises.Mole.HeldObject ? Copy.Prompt("mole.eat", _eat, Shepherd.MealReduction) : Copy["mole.rat"]);
     }
 
+    private static (string Goal, string Hint) DoormanLesson()
+    {
+        if (DoorCurtain.Door > 2)
+            return (Copy["curtain.back"], Copy["curtain.both"]);
+        if (DoorCurtain.Door != 0)
+            return (Copy["curtain.cross"], Copy["curtain.clear"]);
+        var chef = Exercises.Chef;
+        if (LocalView.TryGetState(chef, out var state) && state.Wait > 0)
+            return (NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(state.Wait)), Copy["curtain.retry"]);
+        return (chef.IsHoldingItem ? Copy.Prompt("chef.drop", _use) : _goal, Copy["curtain.clear"]);
+    }
+
+    private static (string Goal, string Hint) PackerLesson()
+    {
+        var rat = Exercises.Mice[0];
+        if (Exercises.Chef.IsControlled)
+            return (Copy[Pack.Until > rat.NetworkManager.ServerTime.Time ? "packer.active" : "packer.observe"],
+                Copy[Exercises.CanDropPartnerFood ? "packer.drop" : "packer.dropped"]);
+        return (PackAction(rat), Copy["packer.items"]);
+    }
+
+    private static string PackAction(RatController rat)
+    {
+        if (Pack.Until > rat.NetworkManager.ServerTime.Time)
+            return Copy["packer.active"];
+        if (Room.Current == Course.Packer && !rat.HeldObject && Exercises.PackerFood &&
+            Exercises.PackerFood.IsSpawned && !Exercises.PackerFood.HeldBy)
+            return Copy.Prompt("packer.pick", _use);
+        if (LocalView.TryGetState(rat, out var state) && state.Wait > 0)
+            return NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(state.Wait));
+        if (Pack.CanUse(rat))
+            return Copy.Prompt("packer.use", _taunt);
+        return NativeHud.Text[rat.GetCurrentInteractable() is RatEatable { FoodAmount: > 0f } food &&
+            food.PickupInteractable == rat.HeldObject ? "pack.eating" : "pack.cargo"];
+    }
+
     private static (string Goal, string Hint) PuppetLesson(Course course)
     {
         var held = Exercises.Chef.HeldRat;
@@ -510,6 +555,8 @@ internal static class PracticeHud
             return (goal, Copy["wildcard.caged"]);
         if (state.Job == Job.Wisp)
             return (goal, WispLesson.MoveHint);
+        if (state.Job == Job.Packer)
+            return (goal, PackAction(rat));
         if (Exercises.Chef.HeldRat)
             return (goal, Copy.Prompt("wildcard.use", _taunt));
         return (goal, state.Job switch

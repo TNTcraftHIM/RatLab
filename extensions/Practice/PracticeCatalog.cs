@@ -71,7 +71,8 @@ internal static class PracticeCatalog
             new(Chef("warden", ChefStyle.Scarecrow)),
             new(Chef("cloak-chef", ChefStyle.Cloak)),
             new(Chef("shepherd", ChefStyle.Shepherd)),
-            new(Chef("hunter", ChefStyle.Hunter))
+            new(Chef("hunter", ChefStyle.Hunter)),
+            new(Chef("doorman", ChefStyle.Doorman))
         }),
         ("group.rats", new Row[]
         {
@@ -92,7 +93,8 @@ internal static class PracticeCatalog
                 Basic("flight", Course.Flight),
                 Drill("dive", () => PracticeHud.Copy["trial.dive"], () => Room.Dive, Room.StartDive)),
             new(Basic("wildcard", Course.Wildcard)),
-            new(Basic("wisp", Course.Wisp))
+            new(Basic("wisp", Course.Wisp)),
+            new(Basic("packer", Course.Packer))
         }),
         ("group.capture", new Row[]
         {

@@ -311,7 +311,7 @@ internal static partial class RoomChecks
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one " +
             $"({rows - expanded} direct, {expanded} expandable)", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 46 && expanded == 13 && ids.Count == lessons &&
+            PracticeCatalog.GroupCount == 8 && rows == 48 && expanded == 13 && ids.Count == lessons &&
             current.IsCurrent && HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }
@@ -762,6 +762,7 @@ internal static partial class RoomChecks
         yield return HubTool(2);
         Check("skill tool clears only the cooldown without retrying", Jobs.State(rat).Wait == 0 &&
             !Exercises.Chef.HeldRat && Round.Id == round && Room.Current == Course.Thunder);
+        yield return HubNewRoles();
         yield return HubSelect("wisp");
         if (Room.Current == Course.Wisp && HubPlaying)
             yield return CheckHubWisp();
@@ -770,6 +771,47 @@ internal static partial class RoomChecks
         Check("scored closing time offers only retry and hints", PracticeTools.Count == 2 && !HubButton("Tool2"));
         yield return HubKey(Key.Escape);
         Check("Escape releases the menu and restores the chef", HubPlaying && Exercises.Chef.CanControlCharacter());
+    }
+
+    private static IEnumerator HubNewRoles()
+    {
+        var tools = new TextTable(typeof(PracticeTools), "tools");
+        yield return HubSelect("packer");
+        int round = Round.Id;
+        var partner = Exercises.Mice[1];
+        var food = partner.HeldObject;
+        yield return HubKey(Key.T);
+        yield return HubOpen();
+        Check("Packer stays on page two with the chef observing the same delivery",
+            HubFocused("packer") && PracticeHub.Group == HubFind("sprint").Group && PracticeHub.Page == 1 &&
+            PracticeHub.Parent == -1 && HubRow("Tool1", tools["play.rat"]) && HubRow("Tool2", tools["packer.drop"]) &&
+            Exercises.Chef.IsControlled && food && food.HeldBy == partner && partner.HeldObject == food);
+        yield return HubTool(1);
+        yield return HubKey(Key.G);
+        Check("the menu returns to the Packer and G drops the partner's food without restarting",
+            HubPlaying && Round.Id == round && Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Packer &&
+            food && !food.HeldBy && !partner.HeldObject && !Exercises.CanDropPartnerFood);
+        yield return HubKey(Key.R);
+        Check("R restores the Packer's delivery", Round.Id == round + 1 && HubRoleMatches("packer"));
+
+        yield return HubSelect("hunter");
+        round = Round.Id;
+        yield return HubKey(Key.V);
+        yield return HubOpen();
+        // 第七行独占厨师第二页。换课后按 H 要定位到这里，不能残留上一页的可点按钮。
+        Check("V from Hunter focuses Doorman alone on the second chef page", Round.Id == round + 1 &&
+            HubFocused("doorman") && PracticeHub.Group == HubFind("duel").Group && PracticeHub.Page == 1 &&
+            PracticeHub.Index == PracticeHub.PageSize && PracticeHub.Parent == -1 && !HubButton("Lesson1") &&
+            Exercises.CurtainSite == 1 && HubRow("Tool1", tools["curtain.switch"]) && HubRow("Tool2", tools["style"]));
+        yield return HubClick("Resume");
+        yield return HubKey(Key.G);
+        Check("G switches Doorman to the north door", Round.Id == round + 2 && HubRoleMatches("doorman") &&
+            Exercises.CurtainSite == 2);
+        yield return HubKey(Key.R);
+        Check("R keeps the north door", Round.Id == round + 3 && HubRoleMatches("doorman") && Exercises.CurtainSite == 2);
+        yield return HubKey(Key.V);
+        Check("V returns to Echo without a curtain", HubPlaying && Round.Id == round + 4 &&
+            PracticeCatalog.Current?.Id == "listen" && HubRoleMatches("listen") && Jobs.State(Exercises.Chef).CurtainDoor == 0);
     }
 
     private static IEnumerator HubRecovery()

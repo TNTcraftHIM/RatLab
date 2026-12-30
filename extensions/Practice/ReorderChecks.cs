@@ -439,7 +439,10 @@ internal static partial class RoomChecks
             yield return ReorderWalk("dining-gap", rat, gap, null);
         }
         if (dispatch)
+        {
             yield return DispatchWalk(rat);
+            yield return CheckDispatchBell();
+        }
         if (circuit)
         {
             yield return CircuitPantryWalk(rat);
@@ -459,15 +462,20 @@ internal static partial class RoomChecks
         Fixtures("restored", 0);
         var variants = layout switch
         {
+            5 => new[] { 5, 2, 5 },
             9 => new[] { 1, 8, 9 },
             10 => new[] { 6, 5, 10 },
             NativeDispatch.Layout => new[] { 1, NativeDispatch.Layout },
             _ => new[] { layout % 4 + 1, layout }
         };
-        foreach (int variant in variants)
+        for (int i = 0; i < variants.Length; i++)
         {
+            int variant = variants[i];
             NativeReorder.Begin(variant);
+            // 同一房型分别先收到普通布局和直接收到带炉布局。建好房间时就查，不等下一帧补发。
+            var checkOven = layout == 5 && variant == 5 ? CheckOvenOrder(baseFirst: i == 0) : null;
             NativeReorder.Place();
+            checkOven?.Invoke();
             NativeReorder.Place();
             yield return Delay(.32f);
             Check($"reorder activate {variant} twice", NativeReorder.Active && NativeReorder.Layout == variant);
@@ -564,7 +572,8 @@ internal static partial class RoomChecks
         internal static InteractionKey? Down, Up;
 
         [HarmonyPrepare]
-        private static bool Prepare() => Room.HasArg("-ratlab-verify") && Room.HasArg("-ratlab-reorder");
+        private static bool Prepare() => Room.HasArg("-ratlab-verify") &&
+            (Room.HasArg("-ratlab-reorder") || Room.HasArg("-ratlab-relight-check"));
 
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetInteractionStartTriggered))]
         private static void Press(InteractionKey key, ref bool __result) => __result |= Down == key;
@@ -573,7 +582,7 @@ internal static partial class RoomChecks
         private static void Release(InteractionKey key, ref bool __result) => __result |= Up == key;
     }
 
-    private static IEnumerator ReorderPress(PlayerController actor, Interactable control, string name)
+    private static IEnumerator ReorderPress(PlayerController actor, Interactable control, string name, float settle = .55f)
     {
         bool offered = control && control.CanBeInteractedBy(actor) && actor.PossibleInteractables.Contains(control);
         bool hinted = offered && GameCanvas.instance.GetScreen<GameScreen>().InteractElements.Any(row => row &&
@@ -584,16 +593,22 @@ internal static partial class RoomChecks
         Check($"reorder {name} native selection with prompt", actor.CanControlCharacter() && offered && hinted);
         if (!offered)
             yield break;
+        yield return ReorderTap(control.InteractionKey);
+        if (settle > 0)
+            yield return Delay(settle);
+    }
+
+    private static IEnumerator ReorderTap(InteractionKey key)
+    {
         try
         {
-            ReorderInput.Down = control.InteractionKey;
+            ReorderInput.Down = key;
             yield return null;
             ReorderInput.Down = null;
-            ReorderInput.Up = control.InteractionKey;
+            ReorderInput.Up = key;
             yield return null;
         }
         finally { ReorderInput.Down = ReorderInput.Up = null; }
-        yield return Delay(.55f);
     }
 
     private static void ReorderPosition(PlayerController actor, Vector3 start, Vector3 direction)
@@ -608,17 +623,19 @@ internal static partial class RoomChecks
 
     // 每段只在起点定位，往返都只给移动输入和朝向。取实际碰撞体排除爬墙、掉落、传送穿门。
     private static IEnumerator ReorderWalk(string id, PlayerController actor, Vector3[] path, Transform focus,
-        bool open = false, Vector3? lookAt = null)
+        bool open = false, Vector3? lookAt = null, System.Func<bool> carrying = null)
     {
         var chef = actor as ChefController;
         var rat = actor as RatController;
         var body = actor.CharacterController;
         bool Free() => actor.IsControlled && actor.CanControlCharacter() && !actor.IsStuck &&
-            !actor.HeldObject && (chef ? !chef.HeldRat :
+            !actor.HeldObject && (chef ? (carrying?.Invoke() ?? !chef.HeldRat) :
                 rat.InFirstPerson() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.GetCurrentTeleport());
         bool At(Vector3 p) => Free() && body.isGrounded && Mathf.Abs(body.bounds.min.y) < .12f &&
             LayoutDrills.Flat(body.bounds.center - p).magnitude < .15f;
-        ReorderPosition(actor, path[0], path[1] - path[0]);
+        // 折返后原地抓鼠，再从办公室送到厨房。抱鼠时重新定位会掩盖过门失败。
+        if (carrying == null)
+            ReorderPosition(actor, path[0], path[1] - path[0]);
         yield return Delay(.42f);
         if (!At(path[0]))
         {
@@ -627,7 +644,7 @@ internal static partial class RoomChecks
             yield break;
         }
         bool northPreview = id is "north-chef" or "north-rat" && Room.HasArg("-ratlab-preview");
-        bool dispatchPreview = NativeReorder.WithDispatch && Room.HasArg("-ratlab-preview");
+        bool dispatchPreview = carrying == null && NativeReorder.WithDispatch && Room.HasArg("-ratlab-preview");
         if (northPreview)
             yield return NorthPreview(id, actor, 0);
         if (open)
@@ -642,7 +659,8 @@ internal static partial class RoomChecks
         float min = body.bounds.min.y, max = min, peak = 0, distance = 0;
         int longestAir = 0, air = 0;
         var previous = body.bounds.center;
-        for (int leg = 1; leg < 2 * path.Length - 1; leg++)
+        int end = carrying == null ? 2 * path.Length - 1 : path.Length;
+        for (int leg = 1; leg < end; leg++)
         {
             var target = path[leg < path.Length ? leg : 2 * (path.Length - 1) - leg];
             var delta = LayoutDrills.Flat(target - previous);

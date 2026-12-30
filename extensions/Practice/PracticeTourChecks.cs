@@ -16,7 +16,8 @@ internal static partial class RoomChecks
     {
         "duel", "dive", "exile-mix", "exile", "orders",
         "wisp", "sprint", "mirror-swap", "decoy-burst", "flight", "escape", "rescue", "spirit", "thunder",
-        "wildcard", "puppetally", "puppetcorpse", "puppetprop", "listen", "warden", "cloak-chef", "shepherd", "hunter", "cloak",
+        "wildcard", "puppetally", "puppetcorpse", "puppetprop", "packer",
+        "listen", "warden", "cloak-chef", "shepherd", "hunter", "doorman", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",
         "twinovens", "toilets", "computer", "layout", "phone-relay",
         "dodge", "traps", "prepcounter", "tubes", "branch", "lock-trap",
@@ -57,6 +58,8 @@ internal static partial class RoomChecks
             "cloak-chef" => Style(ChefStyle.Cloak),
             "shepherd" => Style(ChefStyle.Shepherd),
             "hunter" => Style(ChefStyle.Hunter),
+            "doorman" => Room.Current == Course.Listening && Style(ChefStyle.Doorman) &&
+                !chef.IsHoldingItem && Exercises.CurtainSite is 1 or 2,
             "cloak" => rat.IsControlled && Jobs.State(chef).Style == ChefStyle.Cloak,
             "wisp" => Skill(Job.Wisp),
             "phone-relay" => Skill(Job.None) && !Room.ShowSkills && !PhoneRelay.Completed &&
@@ -72,6 +75,8 @@ internal static partial class RoomChecks
             "wildcard" => rat.IsControlled && Jobs.State(rat).RotationAt > rat.NetworkManager.ServerTime.Time,
             "puppetally" or "puppetcorpse" => Skill(Job.Puppeteer),
             "puppetprop" => Skill(Job.Puppeteer) && Room.PropLesson && Exercises.PracticeProp,
+            "packer" => Room.Current == Course.Packer && Skill(Job.Packer) && !rat.HeldObject &&
+                Exercises.PackerFood && Exercises.CanDropPartnerFood,
             "swap" or "rescuerelay" => Skill(Job.Magician),
             "duel" => chef.IsControlled && DuelLab.Running && DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3,
             "lock-trap" => chef.IsControlled && Exercises.PracticeTrap && !LockTrap.Mounted &&

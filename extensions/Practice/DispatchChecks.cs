@@ -119,13 +119,101 @@ internal static partial class RoomChecks
         static Vector3 P(float x, float z) => new(x, 0, z);
         // 各自只在办公室内定位一次。厨师绕架去储藏室再进厨房，鼠在架底中心停步后去厨房和储藏室。
         // 到达第三间原房后沿整条路线折返，所有过门、钻架与转弯都交给原控制器。
-        if (actor is ChefController)
-            return ReorderWalk("dispatch-chef", actor, new[] { P(-9, -5), P(-9, -9.85f), P(-10.18f, -9.85f),
+        if (actor is ChefController chef)
+        {
+            var path = new[] { P(-9, -5), P(-9, -9.85f), P(-10.18f, -9.85f),
                 P(-10.18f, -14.94f), P(-9, -14.94f), P(-9, -16), P(-4.05f, -16),
-                P(-7.55f, -16), P(-7.55f, -10), P(-4, -10) }, null);
-        return ReorderWalk("dispatch-under-rat", actor, new[] { P(-9, -5), P(-9, -9.85f), P(-10.18f, -9.85f),
+                P(-7.55f, -16), P(-7.55f, -10), P(-4, -10) };
+            int before = _failed;
+            yield return ReorderWalk("dispatch-chef", chef, path, null);
+            if (_failed == before)
+                yield return DispatchCarry(chef, path);
+            yield break;
+        }
+        yield return ReorderWalk("dispatch-under-rat", actor, new[] { P(-9, -5), P(-9, -9.85f), P(-10.18f, -9.85f),
             P(-10.18f, -11.6f), P(-9, -11.6f), P(-7.55f, -11.6f), P(-7.55f, -10), P(-4, -10),
             P(-7.55f, -10), P(-7.55f, -16), P(-4.05f, -16) }, null);
+    }
+
+    private static IEnumerator DispatchCarry(ChefController chef, Vector3[] path)
+    {
+        var rat = Exercises.Mice[0];
+        var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+        ulong id = rat.NetworkObjectId;
+        bool SameRat() => rat && rat.IsSpawned && rat.NetworkObjectId == id && !rat.IsStunnedOrDead() &&
+            grip && grip.Rat == rat;
+        bool Held() => SameRat() && chef.HeldRat == rat &&
+            rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef;
+
+        // 厨师已经空手走回办公室。仅在抓取前放鼠，之后沿用原版手位，直至在厨房松手。
+        ReorderPosition(rat, path[0] + Vector3.back * .94f, Vector3.forward);
+        yield return Delay(.35f);
+        Exercises.AimAtPrint(rat.CharacterController.bounds.center);
+        yield return Delay(.30f);
+        yield return ReorderPress(chef, grip, "dispatch-grab");
+        Check($"dispatch picks up rat {id} in the office", Held());
+        if (!Held())
+            yield break;
+        Exercises.AimAtPrint(path[1] + Vector3.up * 1.45f);
+
+        // 手上的鼠和厨师不在同一帧过门。分别取两具身体穿过门心平面的交点，储藏室须先入后出。
+        var gates = new[]
+        {
+            ("office-out", NativeDoorways.Office, Vector3.back),
+            ("store-in", NativeDoorways.Store, Vector3.right),
+            ("store-out", NativeDoorways.Store, Vector3.left),
+            ("kitchen-in", NativeDispatch.Kitchen, Vector3.right)
+        };
+        int chefGate = 0, ratGate = 0;
+        var previousChef = chef.CharacterController.bounds.center;
+        var previousRat = rat.CharacterController.transform.position;
+        void Cross(ref int index, Vector3 previous, Vector3 current, bool passenger)
+        {
+            if (index == gates.Length)
+                return;
+            var (name, center, direction) = gates[index];
+            float a = Vector3.Dot(previous - center, direction), b = Vector3.Dot(current - center, direction);
+            if (a >= 0 || b < 0)
+                return;
+            var point = Vector3.Lerp(previous, current, a / (a - b));
+            float lateral = LayoutDrills.Flat(point - center).magnitude;
+            // 门洞净宽 1.20 米。厨师沿中线走，鼠在右手，另核对身体和手位是否同步。
+            if (passenger)
+            {
+                float gap = Vector3.Distance(current, chef.RatHoldTransform.position);
+                Check($"dispatch {name} rat {id} at {point:F3} grip gap={gap:F3}",
+                    lateral < .60f && point.y is > 0 and < 2.4f && gap < .08f);
+            }
+            else
+                Check($"dispatch {name} chef carrying rat {id} at {point:F3}", lateral < .25f);
+            index++;
+        }
+
+        bool Carrying()
+        {
+            if (!Held())
+                return false;
+            var cook = chef.CharacterController.bounds.center;
+            var mouse = rat.CharacterController.transform.position;
+            Cross(ref chefGate, previousChef, cook, false);
+            Cross(ref ratGate, previousRat, mouse, true);
+            previousChef = cook;
+            previousRat = mouse;
+            return true;
+        }
+
+        yield return ReorderWalk("dispatch-carry", chef, path, null, carrying: Carrying);
+        string Next(int index) => index == gates.Length ? "done" : gates[index].Item1;
+        Check($"dispatch rat {id} still held in the kitchen, next chef={Next(chefGate)} rat={Next(ratGate)}",
+            Held() && chefGate == gates.Length && ratGate == gates.Length &&
+            LayoutDrills.Flat(chef.CharacterController.bounds.center - path[path.Length - 1]).magnitude < .15f);
+        if (!Held())
+            yield break;
+        yield return ReorderPress(chef, grip, "dispatch-drop");
+        Check($"dispatch releases rat {id} on the kitchen side", SameRat() && !chef.IsHoldingItem &&
+            !rat.IsHeldByChef && !rat.IsInCage() && rat.CharacterController.transform.position.x > NativeDispatch.Kitchen.x &&
+            LayoutDrills.Flat(rat.CharacterController.bounds.center - chef.CharacterController.bounds.center).magnitude <
+                chef.MaxGrabDistance);
     }
 
     // 去程走到路点才取景。厨师从架旁和厨房门外回望，鼠在钻进货架前、后各拍一次。

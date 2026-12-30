@@ -18,7 +18,8 @@ internal static partial class RoomChecks
         try
         {
             Room.StartHunters(ChefStyle.Listen);
-            foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.Listen })
+            foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd,
+                ChefStyle.Hunter, ChefStyle.Doorman, ChefStyle.Listen })
             {
                 Room.StartHunters(TrainingRules.NextStyle(Session.Style));
                 yield return Delay(.4f);

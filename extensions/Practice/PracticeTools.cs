@@ -123,6 +123,11 @@ namespace RatLab.Practice
                 case Course.Listening:
                     ChefButtons(ref row, chef.IsControlled);
                     break;
+                case Course.Packer:
+                    row.T(Side);
+                    if (Exercises.CanDropPartnerFood)
+                        row.G("packer.drop");
+                    break;
                 case Course.Flight when empty:
                     row.G("air");
                     row.T(Room.Dive ? "flight.kitchen" : "wall");
@@ -262,6 +267,8 @@ namespace RatLab.Practice
                 row.G("tier");
                 row.T("targets");
             }
+            else if (Room.DoormanLesson)
+                row.G("curtain.switch");
             else
             {
                 if (Session.Style == ChefStyle.Scarecrow)
@@ -341,7 +348,8 @@ namespace RatLab.Advanced
             var job = PracticeJob(rat);
             ulong id = Plugin.Seat(rat);
             double now = rat.NetworkManager.ServerTime.Time;
-            if (job == Job.None || (_deck != null && _wildcard == id && now >= _rotationAt) ||
+            if (job == Job.None || (job == Job.Packer && Pack.Until > now) ||
+                (_deck != null && _wildcard == id && now >= _rotationAt) ||
                 Puppet.IsActor(rat) || Puppet.IsPropActor(rat))
                 return false;
             if (Energy.TryGetValue((id, job), out var energy))
@@ -382,7 +390,7 @@ namespace RatLab.Advanced
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);
             double now = chef.NetworkManager.ServerTime.Time;
-            if (state.Wait <= 0 || state.CueUntil > now || Listening.PracticePending ||
+            if (state.Wait <= 0 || state.CueUntil > now || state.CurtainDoor != 0 || Listening.PracticePending ||
                 Hunt.Until > 0 || FieldEffects.DecoyFor(state.Actor))
                 return false;
             if (!apply)

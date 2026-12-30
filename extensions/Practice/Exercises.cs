@@ -242,7 +242,7 @@ internal static partial class Exercises
         if (Cage.LocationVar.Value != Location.Kitchen)
             Bind(_game);
         _wasOpen = false;
-        Moving = course == Course.Listening && Session.Style != ChefStyle.Cloak &&
+        Moving = course == Course.Listening && Session.Style is not (ChefStyle.Cloak or ChefStyle.Doorman) &&
             !TrainingRules.HunterCourse(course, Session.Style);
         _autoListen = course == Course.Dodge ? Time.time + 3f : 0f;
         _attempted = -1;
@@ -471,7 +471,11 @@ internal static partial class Exercises
             FaceRat(Rat, observer, cook + Vector3.up * 1.1f);
             _aimUntil = 0;
         }
-        if (TrainingRules.HunterCourse(course, Session.Style))
+        if (course == Course.Packer)
+            PreparePacker();
+        else if (course == Course.Listening && Session.Style == ChefStyle.Doorman)
+            PrepareDoorman();
+        else if (TrainingRules.HunterCourse(course, Session.Style))
             PrepareHunter();
         else if (course == Course.Listening)
         {

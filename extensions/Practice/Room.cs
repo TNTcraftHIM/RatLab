@@ -43,6 +43,7 @@ public sealed class Room : BaseUnityPlugin
     internal static ChefTrial Trial { get; private set; }
     internal static bool RandomExile { get; private set; }
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
+    internal static bool DoormanLesson => Current == Course.Listening && Session.Style == ChefStyle.Doorman;
     internal static bool SeparateSeats => Current == Course.Listening && Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter;
     internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
         !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
@@ -286,6 +287,10 @@ public sealed class Room : BaseUnityPlugin
                 StartHunters(ChefStyle.Scarecrow);
             else if (HasArg("-ratlab-hunter"))
                 StartHunters(ChefStyle.Hunter);
+            else if (HasArg("-ratlab-doorman"))
+                StartHunters(ChefStyle.Doorman);
+            else if (HasArg("-ratlab-packer"))
+                Select(Course.Packer);
             else
                 Select(HasArg("-ratlab-puppet") ? Course.PuppetAlly :
                     HasArg("-ratlab-cloak") ? Course.Cloak :
@@ -407,6 +412,14 @@ public sealed class Room : BaseUnityPlugin
         if (Current == Course.Wisp)
         {
             WispLesson.Assist(key);
+            return;
+        }
+        if (Current == Course.Packer)
+        {
+            if (key == Key.T)
+                Exercises.SwitchPackerView();
+            else if (key == Key.G)
+                Exercises.DropPartnerFood();
             return;
         }
         if (Dive)
@@ -570,6 +583,15 @@ public sealed class Room : BaseUnityPlugin
             Quick = !Quick;
             Toast(Quick ? Lessons["rescue.enabled"] : Lessons["rescue.disabled"]);
         }
+        if (DoormanLesson)
+        {
+            if (key == Key.G)
+            {
+                Exercises.CurtainSite = Exercises.CurtainSite == 1 ? (byte)2 : (byte)1;
+                Retry();
+            }
+            return;
+        }
         if (TrainingRules.HunterCourse(Current, Session.Style))
         {
             if (MoleLesson && key == Key.Y)
@@ -645,6 +667,8 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Round.Active)
             return;
+        if (style == ChefStyle.Doorman)
+            Exercises.CurtainSite = 1;
         Session.Style = style;
         Select(Course.Listening);
     }
@@ -759,6 +783,7 @@ public sealed class Room : BaseUnityPlugin
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
             Course.Wildcard => Job.Wildcard,
+            Course.Packer => Job.Packer,
             Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp => Job.Puppeteer,
             Course.Thunder => Job.Shaman,
             Course.Struggle => Exercises.StruggleJob,
@@ -786,7 +811,7 @@ public sealed class Room : BaseUnityPlugin
                 roster[ulong.MaxValue - (ulong)i] = Job.None;
         var style = trial == ChefTrial.Duel ? ChefStyle.Gunslinger :
             special ? ChefStyle.None : course is Course.Listening or Course.Cloak ? Session.Style :
-            course is Course.Traps or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Struggle or Course.Escort or Course.Remix ? ChefStyle.None : ChefStyle.Listen;
+            course is Course.Traps or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Struggle or Course.Escort or Course.Remix or Course.Packer ? ChefStyle.None : ChefStyle.Listen;
         Jobs.Start(roster, new Dictionary<ulong, ChefStyle> { [player] = style },
             course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled, cageHunger: false);
         NativeHud.Reset();
@@ -938,6 +963,10 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Wisp)
             WispLesson.End();
+        if (Current == Course.Packer)
+            Exercises.EndPacker();
+        if (Current == Course.Listening)
+            Exercises.EndDoorman();
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();
         if (Current == Course.Traps)
