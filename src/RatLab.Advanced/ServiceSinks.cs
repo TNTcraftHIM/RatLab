@@ -193,12 +193,23 @@ internal static class ServiceSinks
         if (!_hold.Done)
             return false;
         actor = ServiceGoals.Current(_last);
-        // 主线划掉后不再提供交互，收掉两处水流及循环音效。
-        if (_kitchen.Sink && _kitchen.Sink.IsSpawned)
-            _kitchen.Sink.IsOpenVar.Value = false;
-        if (_restroom.Sink && _restroom.Sink.IsSpawned)
-            _restroom.Sink.IsOpenVar.Value = false;
+        StopWater();
         return true;
+    }
+
+    // 自然完成和世界牌共用。完成后不再是明牌，逐侧检查原件，缺一侧也能关另一侧。
+    internal static void StopWater()
+    {
+        if (_hold == null || !Round.Active || !Selected)
+            return;
+        Close(_kitchen);
+        Close(_restroom);
+
+        static void Close(Station station)
+        {
+            if (station != null && station.Current && station.Sink.IsOwner && station.Open)
+                station.Sink.IsOpenVar.Value = false;
+        }
     }
 
     internal static void Reset()

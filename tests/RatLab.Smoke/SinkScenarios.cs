@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 internal static partial class Scenarios
@@ -137,10 +138,13 @@ internal static partial class Scenarios
                 "7.875s of actual overlap does not score, even across the unlock");
             b.Send(Fighter);
             b.Send(Fighter);
+            int naturalWrites = 0;
+            kitchen.IsOpenVar.OnValueChanged += (_, _) => naturalWrites++;
+            restroom.IsOpenVar.OnValueChanged += (_, _) => naturalWrites++;
             Tick(Time.time + .125f);
             SettleService();
             SettleService();
-            Require(Game.GoalCompleted(Sinks) && Game.GoalCredits.Single() == (Sinks, Fighter.OwnerClientId) &&
+            Require(naturalWrites == 2 && Game.GoalCompleted(Sinks) && Game.GoalCredits.Single() == (Sinks, Fighter.OwnerClientId) &&
                 Game.RestaurantRatingVar.Value == 0 && Last(Chef).GoalLockUntil == 0 &&
                 !kitchen.IsOpenVar.Value && !restroom.IsOpenVar.Value && kitchen.FillAmountVar.Value == 1 &&
                 !kitchen.IsOverflownVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Sinks, host.position) == null &&
@@ -154,6 +158,8 @@ internal static partial class Scenarios
                 "the native announcement retains the credited rat and remaining count");
             locked.Value = false;
             roles.Value = true;
+            CheckSinkWorld();
+            TaskScene.Sinks = new[] { restroom, kitchen };
             kitchen.FillAmountVar.Value = restroom.FillAmountVar.Value = 0;
             BeginExperimentalRound(SinkPool, Sinks, GameGoal.RingBell, GameGoal.OpenSafe);
             b.Send(Fighter);
@@ -176,6 +182,69 @@ internal static partial class Scenarios
             (host.position, guest.position, camera.position) = positions;
             (roles.Value, locked.Value, seconds.Value, SokLoc.instance.CurrentLanguage, Game.RatCage.LocationVar.Value) = preset;
         }
+    }
+
+    private static void CheckSinkWorld()
+    {
+        var complete = _advanced.GetType().Assembly.GetType("RatLab.Advanced.TarotGoal", true)
+            .GetMethod("Complete", BindingFlags.NonPublic | BindingFlags.Static);
+        var lookup = typeof(GameManager).GetMethod("GetObjectForGoal", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        void Settle(string label, bool other = false)
+        {
+            UnityEngine.Random.Pick = (low, high) => low == 0 && high == 2 ? (other ? 1 : 0) : null;
+            Require((bool)complete.Invoke(null, new object[] { Runner }), $"World settles a revealed card: {label}");
+            UnityEngine.Random.Pick = null;
+            Game.SettleGoals();
+            var expected = other ? GameGoal.RingBell : Sinks;
+            Require(Game.GoalCompleted(expected) && Game.RestaurantRatingVar.Value == 1 &&
+                Game.GoalCredits.Single() == (expected, Runner.OwnerClientId), $"World credits the recipient once: {label}");
+        }
+
+        void Check(string label, Action<SinkOverflow> invalidate = null, bool other = false)
+        {
+            var kitchen = new SinkOverflow(Location.Kitchen, 6012);
+            var restroom = new SinkOverflow(Location.RestRoom, 6013);
+            TaskScene.Sinks = new[] { kitchen, restroom };
+            BeginExperimentalRound(SinkPool, Sinks, GameGoal.RingBell, GameGoal.OpenSafe);
+            kitchen.Tap.Hit.bounds.center = Runner.CharacterController.transform.position;
+            restroom.Tap.Hit.bounds.center = Fighter.CharacterController.transform.position;
+            kitchen.Tap.Send(Runner);
+            restroom.Tap.Send(Fighter);
+            Tick(Time.time + 2.5f);
+            Require(kitchen.IsOpenVar.Value && restroom.IsOpenVar.Value && kitchen.FillAmountVar.Value == .25f,
+                $"World starts with two running taps and two credited seconds: {label}");
+            invalidate?.Invoke(restroom);
+
+            int first = 0, second = 0;
+            kitchen.IsOpenVar.OnValueChanged += (_, _) =>
+            {
+                // Re-enter the real lookup while World is still providing its temporary credit.
+                if (++first == 1)
+                    lookup.Invoke(Game, new object[] { Sinks });
+            };
+            restroom.IsOpenVar.OnValueChanged += (_, _) => second++;
+            Settle(label, other);
+            Require(first == (other ? 0 : 1) && second == (other || invalidate != null ? 0 : 1) &&
+                kitchen.IsOpenVar.Value == other && restroom.IsOpenVar.Value == (other || invalidate != null) &&
+                kitchen.FillAmountVar.Value == .25f && restroom.FillAmountVar.Value == .25f,
+                $"World closes only its original writable taps once: {label}");
+        }
+
+        Check("both taps");
+        Check("other card", other: true);
+        Check("missing tap", sink => sink.Tap.IsSpawned = false);
+        Check("disabled basin", sink => sink.enabled = false);
+        Check("replaced tap", sink => sink.Tap.NetworkObjectId++);
+        Check("lost ownership", sink => sink.IsOwner = false);
+
+        // A pre-existing card can survive a failed scan. Never take over the unrelated native sink.
+        var unbound = new SinkOverflow(Location.Kitchen, 6014);
+        unbound.IsOpenVar.Value = true;
+        TaskScene.Sinks = new[] { unbound };
+        BeginExperimentalRound(SinkPool, Sinks, GameGoal.RingBell, GameGoal.OpenSafe);
+        Settle("no bound pair");
+        Require(unbound.IsOpenVar.Value, "settling without a bound pair leaves the stock tap untouched");
     }
 
     private static void CheckFaucetPriority()

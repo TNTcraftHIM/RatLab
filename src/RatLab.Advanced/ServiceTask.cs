@@ -118,6 +118,8 @@ internal sealed class ServiceTask : IGameGoalObject
     {
         if (TarotGoal.For(goal) is IGameGoalObject credit && GameManager.instance.GoalCompleted(goal))
         {
+            if (goal == Sinks)
+                ServiceSinks.StopWater();
             __result = credit;
             return false;
         }
