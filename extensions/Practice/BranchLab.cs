@@ -56,7 +56,7 @@ internal static class BranchLab
         Room.Trace($"分店 #{Plan.Seed} {Plan.LayoutName} · 铃 {Plan.Bell} 水槽 {Plan.Valve}");
     }
 
-    public static bool LoadDrawing(string name = "Practice")
+    public static bool LoadDrawing(string name = "Practice", bool fallback = false)
     {
         var args = System.Environment.GetCommandLineArgs();
         int index = System.Array.IndexOf(args, "-ratlab-library");
@@ -64,10 +64,15 @@ internal static class BranchLab
         if (!RoomTemplates.TryLoad(_seed, name, out var plan, out var error, root))
         {
             Room.Trace("未载入手绘地图 · " + error);
-            // 选图失败时还在原课程。拼房等课程会隐藏技能栏，改用原版消息区。
+            // 直达入口没有旧课。先完成回退，防止课程初始化清掉新消息。
+            if (fallback)
+            {
+                ForgetDrawing();
+                Room.Select(Course.Branch);
+            }
             var screen = GameCanvas.instance ? GameCanvas.instance.GetScreen<GameScreen>() : null;
             if (screen)
-                HudArt.Notice(screen, Room.Lessons["branch.missing"], 4f);
+                HudArt.Notice(screen, Room.Lessons[fallback ? "branch.fallback" : "branch.missing"], 4f);
             return false;
         }
         _custom = plan;

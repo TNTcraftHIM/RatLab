@@ -7,16 +7,18 @@ internal static class PracticeHub
 {
     internal const int PageSize = 6;
     internal static bool Open { get; private set; }
+    internal static bool MapFailed { get; private set; }
     internal static int Group { get; private set; }
     internal static int Index { get; private set; }
     internal static int Page => Index / PageSize;
     internal static int Pages => (PracticeCatalog.Count(Group) + PageSize - 1) / PageSize;
 
-    internal static void Show()
+    internal static void Show(bool mapFailed = false)
     {
         if (Open || !Room.Ready || !PracticeFocus.Begin())
             return;
         Open = true;
+        MapFailed = mapFailed;
         // 辅助动作也能换变体。每次展开时都以实际正在玩的课为准。
         var current = PracticeCatalog.Current;
         Group = Index = 0;
@@ -35,6 +37,7 @@ internal static class PracticeHub
         if (!Open)
             return;
         Open = false;
+        MapFailed = false;
         try
         {
             PracticeMenu.Hide();
@@ -51,6 +54,7 @@ internal static class PracticeHub
             return;
         Group = group;
         Index = 0;
+        MapFailed = false;
     }
 
     private static int Wrap(int value, int count) => (value % count + count) % count;

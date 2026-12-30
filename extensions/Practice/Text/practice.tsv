@@ -107,7 +107,7 @@ controls.first	T  第一人称	T  First person
 controls.third	T  第三人称	T  Third person
 controls.counter	G  换个摆法重练	G  Rotate counter & retry
 branch.drawing	手绘餐厅	Hand-drawn map
-branch.generated	自制拼房  #{0}	Custom map  #{0}
+branch.generated	随机拼房  #{0}	Random layout  #{0}
 branch.load	\ 读图	\ Load map
 sprint.speed	按住 {0} 冲刺    加速和分身持续 3 秒	Hold {0} to sprint. Boost and decoys last 3s.
 rescue.cage	G 躲到书柜后    T 到笼前，长按 {0} 救人	G Hide behind shelf    T Cage    Hold {0} to free rats

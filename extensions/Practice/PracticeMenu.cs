@@ -135,7 +135,7 @@ internal static class PracticeMenu
         ribbon.localRotation = Quaternion.Euler(0, 0, 1.6f);
         HudArt.Ribbon(GameCanvas.instance.GetScreen<GameScreen>(), ribbon, Gold);
         Label(ribbon, "Title", Copy["title"], 16, 0, 260, 78, 42, Ink, TextAlignmentOptions.Center);
-        _instruction = Label(_sheet, "Start", Copy["start"], ListX + 4, 26, 635, 74, 32, Ink);
+        _instruction = Label(_sheet, "Start", "", ListX + 4, 26, 635, 74, 32, Ink);
         _resume = new Control(_sheet, "Resume", 996, 31, 212, 64, PracticeHub.Close);
         WithKey(_resume, "H", Copy["resume"]);
 
@@ -268,6 +268,7 @@ internal static class PracticeMenu
         }
         if (_group != PracticeHub.Group || _page != PracticeHub.Page)
             ShowPage();
+        HudArt.Set(_instruction, PracticeHub.MapFailed ? Room.Lessons["map.failed"] : Copy["start"]);
         var area = _root.rect;
         var scale = Vector3.one * Mathf.Min(area.width * .96f / Width, area.height * .94f / Height);
         if (_sheet.localScale != scale)

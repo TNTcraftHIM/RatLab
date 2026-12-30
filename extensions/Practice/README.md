@@ -363,6 +363,7 @@
 ### 扩建与拼房
 
 - **样例与自制地图**　可选码头、双闸回廊、折返廊、传菜窗、分席厅和自制地图。用[离线编辑器](../RatLab.Rooms/Editor/room-editor.html)导出图纸，放到练习副本的 `Layouts/Practice.room`，再选「自制地图」读取。初始文件是码头的副本。**R** 重练当前地图，**G** 恢复随机生成。
+- **地图没载入**　检查图纸后，选 **扩建与拼房 → 第二页 → 自制地图** 重新读文件。菜单没打开时先按 **H**。**R** 只重练当前布局。已经换场时会回到餐厅，菜单顶部提示失败。用快捷方式直达的图纸若不可用，练习房会先开一张随机图。
 - 也可先备份同名文件，再从源码的[双折](../../examples/TwinTurns/index.html)和[笼边岔路](../../examples/CageFork/README.md)中选一份 `Practice.room` 试跑。两张图共用第二页的「自制地图」入口。在「笼边岔路」上，从水槽去敲铃时可以贴笼走，也可以向西绕行。
 - 单机练习只读本副本里的图。带朋友玩时，全员用同版六插件。房主将选好的那一份另存为联机目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`，在 **F8 → 地图与房间 → 对局类型** 选「自定义地图挑战」，再将「拼房地图」设为「房主自带图」。挑战开始后，职业和任务增强会自动暂停。客机不用复制这张图。
 
@@ -387,7 +388,9 @@ Double-click **进入练习房** in your separate practice copy. The current sol
 
 Press **T** again to switch back to the chef. Follow the on-screen prompts for remapped controls. Trapping the cage lock is exclusive to this solo drill.
 
-**Extra rooms & maps → Your map.** Back up `Layouts/Practice.room` in your practice copy. Replace it with the [Cage Fork layout](../../examples/CageFork/Practice.room), then choose **Your map** on page two. Try [both routes](../../examples/CageFork/README.md) between the sink and bell.
+**Extra rooms & maps → Your map.** Back up `Layouts/Practice.room` in your practice copy. It starts as a copy of Quayside. Replace it with your own drawing or the [Cage Fork layout](../../examples/CageFork/Practice.room). Select **Your map** on page two. Try [both routes](../../examples/CageFork/README.md) between the sink and bell.
+
+**If the map fails to load**, check the file and select **Your map** again. **R** replays the current layout. After a scene change, the menu shows why you returned to the restaurant. Opening an unavailable map from a shortcut starts a random layout.
 
 **Restaurant tasks → Bring the ring home.** Press **H** and choose the sixth lesson, just below **Last Four Digits**. You start on the floor as an ordinary rat with no role skills. Hold **Tab** to check your one task.
 
@@ -452,8 +455,6 @@ Both Exile trials last up to 30 seconds. A translucent rat stays at your startin
 **Cage hunger multiplier** is a multiplayer option. While caged, a player delivered by a human chef loses Fullness at 2×, 4× and then 6× the natural rate on successive captures. The multiplier stops on release. Solo practice keeps this option off.
 
 **Catch & rescue → Magician.** You start in the cage while the chef holds another rat. Press **F** to swap places. Press **G** to try a different starting position or choose **Magician rescue** to practice opening the cage for your teammate.
-
-**Extra rooms & maps → Your map** loads `Layouts/Practice.room` from your solo copy. The script starts it with a copy of Quayside. Replace that file with your own exported layout to try your map.
 
 **Rats → Trickster · Six Decoys** uses the multiplayer skill. Stand on the ground with empty hands and press **F**. You stay in first person. Turn to watch three pairs run and jump with their feet below their heads. Each pair turns in opposite directions. A blocked decoy vanishes on its own. The decoys and the 35% sprint acceleration boost both last 3 seconds by default.
 

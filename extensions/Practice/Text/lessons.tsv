@@ -200,6 +200,7 @@ branch.fill	打开水龙头，等水漫出来	Turn on the tap. Let the sink over
 branch.ring	跳上小桌，连续按响服务铃	Hop onto the table and ring the bell repeatedly
 branch.both	连续按响服务铃，让水槽溢水	Ring the bell repeatedly and overflow the sink
 branch.missing	地图加载失败。请检查地图文件再试	Map load failed. Check the map file and try again.
+branch.fallback	自制地图加载失败，已切到随机拼房	Map load failed. Using a random layout.
 branch.controls	G 随机换图    T 到{0}    V 切到{1}	G Random map    T {0}    V Play as {1}
 branch.bell	铃旁	Bell
 map.nest	起点	Nest

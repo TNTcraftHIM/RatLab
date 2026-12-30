@@ -33,7 +33,7 @@ v42 开发版源码共 **15 张联机词表、761 个键**，每个键都有简�
 
 ### 练习、离线工具与说明书
 
-- **单人练习的局内提示**提供简体中文和英文。[练习专用的 7 张词表](../extensions/Practice/Text)共 808 个键，分别覆盖选课、菜单、操作、课程、练习提示、飞鼠和幽影鼠。[练习项目](../extensions/Practice/RatLab.Practice.csproj)还会复用 Advanced、QoL 与 Rooms 的词表，排除大厅设置用的 `settings.tsv`。复用的键不重复计数。未提供独立译文的语言按上文规则回退。
+- **单人练习的局内提示**提供简体中文和英文。[练习专用的 7 张词表](../extensions/Practice/Text)共 809 个键，覆盖选课、菜单、操作、课程、练习提示、飞鼠和幽影鼠。[练习项目](../extensions/Practice/RatLab.Practice.csproj)还复用 Advanced、QoL 与 Rooms 的词表，排除大厅设置用的 `settings.tsv`。复用的键不重复计数。未提供独立译文的语言按上文规则回退。
 - **场地练习 → 笼门装夹**（Field drills → Trap the cage lock）是本组第六项。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。开锁读条中才提示切换会中断。此时[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - **[练习手册](../extensions/Practice/README.md)和课程快捷方式文件名**仍以中文为主。游戏内换语言不会重命名本地文件。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。

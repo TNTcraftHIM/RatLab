@@ -211,9 +211,7 @@ public sealed class Room : BaseUnityPlugin
                 {
                     ReorderLab.Choice = 0;
                     Exercises.Bind(game);
-                    Select(Course.Layout);
-                    Toast(Lessons["map.failed"]);
-                    PracticeHub.Show();
+                    ShowMapFailure();
                 }
             }
             else if (!LegacyChecks && PracticeFocus.Focused &&
@@ -247,11 +245,7 @@ public sealed class Room : BaseUnityPlugin
                 if (entry == PracticeCatalog.Ring)
                     Select(Course.Ring, kitchenRing: kitchenRing);
                 else if (!entry.Enter())
-                {
-                    Select(Course.Layout);
-                    Toast(Lessons["map.failed"]);
-                    PracticeHub.Show();
-                }
+                    ShowMapFailure();
             }
             else if (Hub)
             {
@@ -272,8 +266,7 @@ public sealed class Room : BaseUnityPlugin
             {
                 var args = Environment.GetCommandLineArgs();
                 int index = Array.IndexOf(args, "-ratlab-template") + 1;
-                if (index >= args.Length || !BranchLab.LoadDrawing(args[index]))
-                    Select(Course.Branch);
+                BranchLab.LoadDrawing(index < args.Length ? args[index] : "", fallback: true);
             }
             else if (HasArg("-ratlab-mirror-swap"))
                 Select(Course.Sprint, trick: TrickMode.MirrorSwap);
@@ -907,6 +900,12 @@ public sealed class Room : BaseUnityPlugin
     // 已经拿过的戒指不会跟着盒子换位。进出、换点和重练都用原版新局重建实物与计分。
     internal static bool NeedsReload(PracticeEntry entry) =>
         entry.Layout != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring || Current == Course.Ring;
+
+    private static void ShowMapFailure()
+    {
+        Select(Course.Layout);
+        PracticeHub.Show(mapFailed: true);
+    }
 
     internal static bool ChangeMap(PracticeEntry entry, bool kitchenRing = false)
     {
