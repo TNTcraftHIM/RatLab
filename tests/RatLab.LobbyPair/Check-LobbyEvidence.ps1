@@ -88,7 +88,7 @@ $toiletsNote = Get-LobbyLabel 'pool.toilets-note,4'
 $heistNote = Get-LobbyLabel 'pool.heist-note'
 $drawNote = Get-LobbyLabel 'pool.draw'
 $taskPage = 'ratlab.advanced/host.tasks'
-$restaurantNote = '点名称看设置，右侧分别开关。下局生效。'
+$restaurantNote = '点名称看详情，右侧开关下局生效。大厅里只有房主能改。'
 $pausedNote = '短局暂停职业和任务增强。切回餐厅后沿用这里的设置。'
 $challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿用原设置。'
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
@@ -582,7 +582,7 @@ foreach ($role in 'host','one') {
                 $previews += $parent
             } elseif ($row -cmatch '^D\t原版任务增强已关。可以先设置，开启后生效。$') {
                 $inactive += $parent
-            } elseif ($row -cmatch '^D\t只开任务时，全员需使用同版插件，否则沿用原版任务。$') {
+            } elseif ($row -cmatch '^D\t只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。$') {
                 $solo += $parent
             } elseif ($row -ceq "D`t$taskHome") {
                 $taskSummary += $parent

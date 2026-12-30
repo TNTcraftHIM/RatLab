@@ -124,7 +124,7 @@ puppet.ally	厨师抓走队友时，你会自动加速	You speed up when the che
 puppet.stunned	队友会照常醒来，伪装不会治疗伤势	Your ally wakes up as usual. Disguise doesn't heal injuries.
 action.disguise	伪装	Disguise
 puppet.cost	饱食 -{0}%	Fullness -{0}%
-puppet.ready	用队友或鼠尸挡一次抓捕，昏迷的队友也行	An ally or corpse can block a grab. Stunned allies work too.
+puppet.ready	靠近队友或鼠尸伪装，挡一次抓捕。昏迷队友也行	Disguise near an ally or corpse to block one grab. Stunned allies count.
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
@@ -207,7 +207,7 @@ spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your
 spirit.lost	身体已失去联系	You've lost contact with your body.
 spirit.held	原身被抱走，暂不能归位  ·  相距 {0:F1} 米	The chef has your body. You can't return  ·  {0:F1}m away
 spirit.far	靠近紫色原身归位（{0:F1} 米），或靠近青绿色鼠尸借尸  ·  超时死亡	Reach your purple body ({0:F1}m) or a teal corpse in time to live.
-spirit.blocked	前面不通，走到身体附近再试	The way is blocked. Move closer to your body.
+spirit.blocked	有东西挡着，绕过去再归位	Path blocked. Go around to reach your body.
 spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
 spirit.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.
 spirit.return	回到身体里	Return to your body.
@@ -227,7 +227,7 @@ mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}
 mole.report	标记眼前的鼠，你和厨师都能看见	Mark rats in sight for yourself and the chef.
-scout.active	每次至少用 1.5 秒，收回后还剩 1.5 秒就能再开	Each scan costs at least 1.5s. Save 1.5s to scan again.
+scout.active	每次至少扣 1.5 秒，收起后剩 1.5 秒就能再开	Each scan costs at least 1.5s. Scan again if 1.5s remains after you stop.
 trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
 fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Escape share a {0}s cooldown.

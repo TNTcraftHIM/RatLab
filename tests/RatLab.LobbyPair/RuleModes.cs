@@ -13,9 +13,9 @@ public sealed partial class TrioProbe
     private const string Preview = "按当前人数，抽到职业 1 只，普通鼠 0 只。";
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
     private const string TasksOff = "原版任务增强已关。可以先设置，开启后生效。";
-    private const string TasksSolo = "只开任务时，全员需使用同版插件，否则沿用原版任务。";
+    private const string TasksSolo = "只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。";
     private const string TasksHome = "任务点、复活法阵、电话号码、扩展任务和任务锁定。可单独开启。";
-    private const string RulesNotice = "点名称看设置，右侧分别开关。下局生效。";
+    private const string RulesNotice = "点名称看详情，右侧开关下局生效。大厅里只有房主能改。";
     private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";

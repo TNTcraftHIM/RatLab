@@ -17,10 +17,10 @@ lobby.next	下一页	Next
 lobby.previous	上一页	Previous
 lobby.wait	等待房主同步设置	Waiting for host settings
 lobby.none	房主没有开启其他房规	No additional host rules
-lobby.version	房主版本 {0}	Host version {0}
+lobby.version	房主 API 版本 {0}	Host API version {0}
 lobby.host-unknown	未检测到房主的版本报告	Host version not detected
-lobby.your-version	本机版本 {0}	Your version {0}
-lobby.details	成员自行上报，未检测到不影响开局。	Players report their own mods. Missing reports never block a match.
+lobby.your-version	本机 API 版本 {0}	Your API version {0}
+lobby.details	只比较已上报的模组和版本。有人未上报仍可开局，部分玩法可能停用。	Only reported mods are compared. Missing reports can limit features but won't block a match.
 lobby.header	{0} 人 · {1} 人已上报	{1} of {0} players reported
 lobby.modules	模块详情	Module details
 lobby.back	返回模组状态	Back to mod status

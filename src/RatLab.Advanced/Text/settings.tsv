@@ -24,11 +24,11 @@ page.common	厨师通用	Chef Utilities
 page.cooldowns	基础冷却	Base cooldowns
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务增强。切回餐厅后沿用这里的设置。	Roles and task enhancements pause during challenges. Your settings are saved.
-home.notice	点名称看设置，右侧分别开关。下局生效。	Select a name for settings. Each switch applies next round.
+home.notice	点名称看详情，右侧开关下局生效。大厅里只有房主能改。	Select a name for details. Switches apply next round. Only the host can edit in the lobby.
 home.roles	老鼠职业、厨师流派、厨师通用、鼠夹与受伤、毒饵警报。	Rat roles, chef styles and utilities, traps and injuries, and poisoned bait alerts.
 home.tasks	任务点、复活法阵、电话号码、扩展任务和任务锁定。可单独开启。	Goal sites, revive circle, phone number, extra tasks and goal lock. Works without roles.
 tasks.off	原版任务增强已关。可以先设置，开启后生效。	Task enhancements are off. Your settings are saved for later.
-tasks.solo	只开任务时，全员需使用同版插件，否则沿用原版任务。	With roles off, everyone needs the same mod version or tasks stay unchanged.
+tasks.solo	只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。	With roles off, everyone must report the same Advanced version or tasks stay vanilla.
 rats.repeat	仅{0}、{1}和{2}可重复。	Only {0}, {1} and {2} can repeat.
 rats.pool	只抽已开启的职业，剩余玩家为普通鼠。	Only enabled roles are drawn. Other players stay ordinary.
 rats.off	职业对抗已关，开局不抽鼠职。	Versus Roles is off. No rat roles will be drawn.
@@ -45,7 +45,7 @@ job.trickster	空手在地面放出最多 6 只分身。分身跟着你跑跳，
 job.trickster.boost	放出分身后，冲刺加速，体力照常消耗。	Sprint faster after sending out decoys. Stamina costs stay the same.
 job.fighter	爆发时冲刺不耗体力。被抱时连按技能键可挣脱并爆发，两招共用冷却。冷却中或厨师免疫时只能挣扎。	Burst lets you sprint for free. Tap your skill while held to escape and burst. During the shared cooldown or chef immunity, you can only struggle.
 job.puppeteer	空手时可用附近的队友或鼠尸当替身。队友叼的东西留在原地。带走昏迷的队友不会解除眩晕。替身被抓后，你加速 35%，持续 2 秒。主动解除不加速。	With empty hands, use a nearby ally or corpse as a stand-in. Allies drop their items. Carrying a stunned ally won't wake them. Gain 35% speed for 2s only if your stand-in is caught.
-job.scout	隔墙看见厨师真身和最近的已揭晓任务。收回后还剩 1.5 秒就能再开。回充等待设为 0 秒，收回后立即开始回充。	See the real chef and nearest active goal through walls. Scan again with 1.5s left. At 0s delay, refilling starts as soon as you stop.
+job.scout	隔墙看厨师真身和最近的已揭晓任务。每次至少扣 1.5 秒。收起后还剩 1.5 秒就能再开。等待设为 0 秒，收起即回充。	See the real chef and nearest active goal through walls. Each scan costs at least 1.5s. Scan again with 1.5s left. At 0s delay, refill starts when you stop.
 job.scout.alert	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会亮起。厨师完全隐身时，只有主动侦察能看见他。	Vigilance · The screen edge toward the real chef glows when they see you. Only an active scan reveals a fully cloaked chef.
 job.glider	空手下落时按住跳跃展翼，松开收翼。平视滑翔，冲刺加速。低头俯冲，抬头或后拉升高。失速时低头恢复。	Hold Jump while falling empty-handed to glide. Release to fold your wings. Sprint to speed up. Look up or pull back to climb. Dive to recover from a stall.
 job.glider.wall	空手朝墙走可爬墙，爬升时按跳跃蹬开。	Move into a wall empty-handed to climb. Press Jump to kick off.
@@ -53,7 +53,7 @@ job.wildcard	定期换一项技能，也可能抽到空档。换招保留各自�
 job.wisp	减速变淡，站定可见度 {0}%，达到 {1} 米/秒时恢复到 100%。站定按住冲刺键消耗体力，可见度降至 0%，松开或体力耗尽后恢复。	Visibility drops to {0}% at rest and reaches 100% at {1} m/s. Hold Sprint while still to reach 0% until you release it or run out of stamina.
 job.wisp.still	站定后完全隐身，移动越快越明显。达到 {0:0.#} 米/秒时完全显形。	Stand still to turn invisible. Moving faster reveals you. You become fully visible at {0:0.#} m/s.
 job.wisp.note	开笼、治疗时随进度显形。其他读条、被抱或入笼立即显形。叼物仍可见，手电不会让你显形，脚步声和探测照旧。	Rescues and healing reveal you gradually. Other timed actions, capture or caging reveal you at once. Items stay visible. Flashlights have no effect. Sound and scans still work.
-job.medium	空手离体，隔墙也能看见可借的鼠尸。每次至少扣 3 秒，归位后剩 4 秒就能再开。等待设为 0 秒，归位即开始回充。借尸或超时，本体都会死。	Leave your body empty-handed to see usable corpses through walls. Each use costs at least 3s. Reuse with 4s left. At 0s delay, refills start on return. Possession or timeout kills your body.
+job.medium	空手离体，隔墙看可借的鼠尸。每次至少扣 3 秒。归位后剩 4 秒就能再开。等待设为 0 秒，归位即回充。借尸或超时，原身都会死。	Leave your body empty-handed to see usable corpses through walls. Each trip costs at least 3s. Reuse with 4s left. At 0s delay, refill starts on return. Possession or timeout kills your body.
 job.shaman	在笼外落雷让厨师松手。厨师空手时也会进入冷却。	Call lightning outside the cage to force a drop. Cooldown applies even if the chef holds nothing.
 job.magician	叼着东西或进笼后也能和随机队友换位。换位成功才扣饱食度，双方叼的东西各留原地。被抱时优先换位，换不了就挣扎。	Swap with a random ally, even in a cage. A swap costs Fullness and leaves both items behind. When held, you swap if possible or struggle otherwise.
 chef.listen	空手敲锅。预警时鼠可以走，随后监听 {0:0.#} 秒。听见脚步就标记，监听结束后可再敲一次定身。	Strike the pot empty-handed. Rats can move during the warning. Listen for {0:0.#}s and mark any rats you hear. Strike again to root them.
@@ -166,4 +166,4 @@ skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
 skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
 skill.chef-note	敲锅、机器厨师、追猎、决斗、放逐和内鬼报点按开局鼠数定基础冷却。	Starting rat count sets base cooldowns for Echo, Warden, Hunter, duels, exile and mole pings.
 skill.rebalance	应用本版平衡（11 项）	Apply balance (11 values)
-skill.rebalance-scope	仅恢复侦察回充等待、飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Restore only scan refill delay, glide drain and descent, the 3 Medium values, Echo warning, listening, mark and root times, and robot chef duration.
+skill.rebalance-scope	「应用本版平衡」只恢复侦察回充等待、飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Apply balance resets only scan refill delay, glide drain and descent, the 3 Medium values, Echo warning, listening, mark and root times, and robot chef duration.

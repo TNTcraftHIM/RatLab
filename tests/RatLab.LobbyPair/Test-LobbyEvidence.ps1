@@ -362,14 +362,14 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             }
             $challenge = $selected[0] -in '2','3'
             $paused = '短局暂停职业和任务增强。切回餐厅后沿用这里的设置。'
-            $notice = if ($challenge) { $paused } else { '点名称看设置，右侧分别开关。下局生效。' }
+            $notice = if ($challenge) { $paused } else { '点名称看详情，右侧开关下局生效。大厅里只有房主能改。' }
             if ($stage -in 'choice-combined-2','choice-combined-3','choice-combined-5') {
                 $kind = if ($role -eq 'host') { 'Feature' } else { 'FeatureValue' }
                 $on = if ($role -eq 'host') { '开启' } else { 'On' }
                 $visible = "Note=$notice | $kind=职业对抗/$on | $kind=原版任务增强/$on"
                 if ($english) {
                     $text = if ($challenge) { 'Roles and task enhancements pause during challenges. Your settings are saved.' }
-                        else { 'Select a name for settings. Each switch applies next round.' }
+                        else { 'Select a name for details. Switches apply next round. Only the host can edit in the lobby.' }
                     $visible = "Note=$text | FeatureValue=Versus Roles/On | FeatureValue=Vanilla Task Enhancements/On"
                 }
                 if ($Fault -eq 'guestShowsOff' -and $role -eq 'one' -and $stage -eq 'choice-combined-3') {
@@ -381,7 +381,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $preview = if ($challenge) { "D\t$paused" }
                 elseif ($roles) { 'D\t按当前人数，抽到职业 1 只，普通鼠 0 只。' } else { 'D\t职业对抗已关，开局不抽鼠职。' }
             $off = if (!$tasks) { 'D\t原版任务增强已关。可以先设置，开启后生效。' }
-            $solo = if (!$challenge -and $tasks -and !$roles) { 'D\t只开任务时，全员需使用同版插件，否则沿用原版任务。' }
+            $solo = if (!$challenge -and $tasks -and !$roles) { 'D\t只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。' }
             $taskHomeNote = if ($solo) { $solo } else { "D\t$(Get-LobbyLabel 'home.tasks')" }
             $misplaced = $null
             if ($solo) {
@@ -391,7 +391,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             }
             $taskIntro = if ($challenge) { "D\t$paused" } elseif (!$tasks) { $off } else { $solo }
             if ($Fault -eq 'misplacedPause' -and $stage -eq 'choice-combined-2') { $misplaced = $taskIntro; $taskIntro = $null }
-            if ($Fault -eq 'staleSolo' -and $stage -eq 'choice-tasks-only-2') { $taskHomeNote = 'D\t只开任务时，全员需使用同版插件，否则沿用原版任务。' }
+            if ($Fault -eq 'staleSolo' -and $stage -eq 'choice-tasks-only-2') { $taskHomeNote = 'D\t只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。' }
             if ($Fault -eq 'staleOff' -and $stage -eq 'choice-neither-15') { $taskIntro += "\n$off" }
             if ($Fault -eq 'liveRoles' -and $stage -eq 'choice-combined-3') { $preview = 'D\t按当前人数，抽到职业 1 只，普通鼠 0 只。' }
             $scope = if ($tasks -and $shuffle) { 'D\t当前有 384 套摆位。' }
@@ -512,7 +512,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'missingPhone' -and !$tasks) { $rules = $rules.Replace("B`t随机电话号码`t1`n",'') }
             if ($Fault -eq 'poisonAlsoEnablesTraps' -and $poison) { $rules = $rules.Replace("鼠夹与受伤`t0","鼠夹与受伤`t1") }
             if ($Fault -eq 'ovensDisablePool' -and !$ovens) { $rules = $rules.Replace("扩展任务池`t1","扩展任务池`t0") }
-            if ($Fault -eq 'lostSolo') { $rules = $rules.Replace('只开任务时，全员需使用同版插件，否则沿用原版任务。','配置暂存') }
+            if ($Fault -eq 'lostSolo') { $rules = $rules.Replace('只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。','配置暂存') }
             if ($Fault -eq 'missingVersion') { $rules = $rules.Replace("D`t$(Get-LobbyLabel 'pool.draw')`n",'') }
             if ($Fault -eq 'wrongExpansion') { $rules = $rules.Replace('转向值班室','值班室') }
             if ($Fault -eq 'wrongMission' -and $selected -eq '3000') { $rules = $rules.Replace('警报器。','水槽。') }

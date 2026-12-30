@@ -33,12 +33,13 @@ namespace RatLab.Tests.Transport
         {
             Assert.Equal("就绪", _hud["meter.ready"]);
             Assert.DoesNotContain('绪', _font.Missing);
-            Assert.Equal("绪", Assert.Single(_font.Requests));
+            // The return prompt and room labels share 绕. Only the first table should request it.
+            Assert.Equal("绪绕".Order(), Assert.Single(_font.Requests).Order());
             Assert.False(_font.isMultiAtlasTexturesEnabled);
 
             Assert.StartsWith("龘", _rooms.Format("rooms.bell-complete", "龘"));
             Assert.StartsWith("麤", _rooms.Format("rooms.sink-complete", "麤"));
-            Assert.Equal("货绕拣".Order(), _font.Requests.Last().Order());
+            Assert.Equal("货拣".Order(), _font.Requests.Last().Order());
             Assert.Equal("龘麤".Order(), _font.Missing.Order());
             Assert.False(_font.isMultiAtlasTexturesEnabled);
             Assert.Empty(Debug.Warnings);
