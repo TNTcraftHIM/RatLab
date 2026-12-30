@@ -40,6 +40,11 @@ internal static class NativeAnnex
     internal static bool IsAnnexOven(GameGoal goal) =>
         goal == _oven.Goal && _oven.Root && Inside(_oven.Root.position);
 
+    // 两台炉子的任务仍使用原版地点枚举。仅剩库房炉时，以实际搬到的房间标注这一行。
+    internal static string AnnexLocation(GameGoal goal, Location room) =>
+        room == Location.StorageRoom && IsAnnexOven(goal)
+            ? AnnexOvenRoomName : AnnexNames.Resolve(Room, room);
+
     // 原生铃的落点与巡览朝向在同一行。每个插槽都要从地面实际跳上去，再用原版按键按响。
     private static readonly (Vector3 Point, Vector3 Facing)[,] Seats =
     {
