@@ -182,14 +182,14 @@ public sealed partial class TrioProbe
                     Around(Root("wall_ventilation_hole (3)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
                     Around(Root("pipe_90_degrees (2)"), .1f) >= 4), "Tab outlines real tables and connects the moved vents");
 
-            // Site 5 lies between the moved tables. Check the floor and a short mouse passage even if another altar won.
+            // Check the two-metre crossing plus a mouse radius. Depth also covers the five candle approaches.
             var site = (Vector3)Call("Restaurant", "Place", 5);
             var center = site + Vector3.up * .15f;
             Require(Vector3.Distance(site, new Vector3(11.8f, .003f, 2.4f)) < .01f &&
                 Physics.RaycastAll(center, Vector3.down, .20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                     .Any(h => !h.rigidbody && Mathf.Abs(h.point.y) < .01f) &&
-                !Physics.OverlapCapsule(center - Vector3.right, center + Vector3.right, .11f, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore).Any(c => !c.attachedRigidbody && !c.GetComponentInParent<Pentagram>() &&
+                !Physics.OverlapBox(center, new Vector3(1.11f, .11f, .85f), Quaternion.identity,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(c => !c.attachedRigidbody && !c.GetComponentInParent<Pentagram>() &&
                     !c.GetComponentInParent<PlayerController>()), "east altar site 5 has floor and two metres of mouse clearance");
         }
         return $" roundTables={Position(entrance.position)}/{Position(reserved.position)}/{Position(spice.position)}" +
