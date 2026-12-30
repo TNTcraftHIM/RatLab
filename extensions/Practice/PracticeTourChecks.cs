@@ -25,6 +25,16 @@ internal static partial class RoomChecks
         "staggered", "parallel", "opposite", "remix-stock", "doubleloop", "mousepassage", "northsouth"
     };
 
+    private static bool HubRecordLesson(HashSet<string> shown, PracticeEntry entry)
+    {
+        // 普通课与戒指课不带整厅编号。另核对每项的编号，防止两张图互换后总数仍相同。
+        int choice = System.Array.IndexOf(HubLayouts, entry.Id) + 1;
+        bool unique = shown.Add(entry.Id);
+        if (!unique || entry.ReorderChoice != choice)
+            Room.Trace($"Hub {entry.Id} unique={unique} expected choice={choice} actual={entry.ReorderChoice}");
+        return unique && entry.ReorderChoice == choice;
+    }
+
     private static bool HubCatalogMatches(HashSet<string> shown)
     {
         var expected = HubLessons.Concat(HubLayouts).Append("ring").ToArray();

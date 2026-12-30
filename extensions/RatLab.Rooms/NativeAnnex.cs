@@ -98,6 +98,29 @@ internal static class NativeAnnex
         _supply = null;
     }
 
+#if RATLAB_PRACTICE
+    // 西侧外壳、门套和声音沿用扩建的生命周期。三门配货间不接管原房名称、炉位或服务铃。
+    internal static void BuildDispatch()
+    {
+        Clear();
+        Spot = -1;
+        _root = new GameObject(NativeDispatch.RootName);
+        _root.SetActive(false);
+        try
+        {
+            NativeRoomComposer.DispatchShell(_root.transform);
+            _root.SetActive(true);
+            NativeDoorways.Open(pantry: false);
+            AnnexSigns.Place(_root.transform, Room);
+        }
+        catch
+        {
+            Clear();
+            throw;
+        }
+    }
+#endif
+
     private static void Assemble(int room, int slot, bool passage, Action<NativeFloorPlan> dining = null)
     {
         if (room is < 1 or > ShortcutRoute.Rooms || room > 2 && !passage)
@@ -145,7 +168,7 @@ internal static class NativeAnnex
         }
     }
 
-    private static void Draw(NativeFloorPlan plan, Bounds room, int number, bool office)
+    internal static void DrawOutline(NativeFloorPlan plan, Bounds room)
     {
         // 两处房门沿用原生门框的 1.20 米净宽。底图为手绘线，沿墙厚方向多裁一段以免门内留下旧笔迹。
         plan.Cut(NativeDoorways.Office, 1.20f, 1.30f);
@@ -153,6 +176,13 @@ internal static class NativeAnnex
         var corner = room.min;
         plan.Line(corner, corner + Vector3.forward * room.size.z);
         plan.Line(corner, corner + Vector3.right * (room.size.x + .35f));
+        // 图例本来就在通风管上。原图西南角空白，向南移八米仍能完整落在原相机内。
+        plan.Move(plan.Map.Find("Legend"), Vector3.back * 8);
+    }
+
+    private static void Draw(NativeFloorPlan plan, Bounds room, int number, bool office)
+    {
+        DrawOutline(plan, room);
         if (number == ShortcutRoute.Pantry)
         {
             var arch = _root.transform.Find("RatLab · Pantry hatch/RatLab · Cube.240");
@@ -161,8 +191,6 @@ internal static class NativeAnnex
             plan.RatHole(arch.position, Vector3.forward, gap);
         }
 
-        // 图例本来就在通风管上。原图西南角空白，向南移八米仍能完整落在原相机内。
-        plan.Move(plan.Map.Find("Legend"), Vector3.back * 8);
         // 库房标签让开本局和后续移笼可能使用的笼位，也避开东南地板下的鼠窝。
         var storage = plan.Map.Find("Text (TMP) (2)");
         plan.Move(storage, new Vector3(-2.9f, storage.position.y, -19.75f) - storage.position);
@@ -217,7 +245,14 @@ internal static class NativeAnnex
     }
 
     // 旧声音网格只认识原来的通风管。新增房间的声音改查实际隔墙，其他房间继续走原烘焙。
-    private static bool Inside(Vector3 p) => p.x is > -14 and < -6 && p.z is < -7 and > -17 && p.y is >= 0 and <= 4.4f;
+    private static bool Inside(Vector3 p)
+    {
+#if RATLAB_PRACTICE
+        if (NativeReorder.WithDispatch && p.x <= NativeDispatch.Area.min.x)
+            return false;
+#endif
+        return p.x is > -14 and < -6 && p.z is < -7 and > -17 && p.y is >= 0 and <= 4.4f;
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(SoundOcclusionManager), "GetOcclusionForPoint", typeof(Vector3), typeof(Vector3))]
     private static bool Sound(Vector3 listenerPosition, Vector3 soundPosition,

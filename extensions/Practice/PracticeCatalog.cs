@@ -124,12 +124,14 @@ internal static class PracticeCatalog
         ("group.restaurant", new Row[]
         {
             new(new PracticeEntry("reorder-circuit", ReorderLab.Circuit)),
+            new(new PracticeEntry("reorder-dispatch", ReorderLab.Dispatch)),
             new(new PracticeEntry("reorder-back", 1)),
             new("dining",
                 new PracticeEntry("reorder-front", 2),
                 new PracticeEntry("reorder-tables", 8)),
-            new(new PracticeEntry("reorder-both", 3)),
-            new(new PracticeEntry("reorder-four", 4)),
+            new("combined",
+                new PracticeEntry("reorder-both", 3),
+                new PracticeEntry("reorder-four", 4)),
             new("two-rooms",
                 new PracticeEntry("reorder-cross", 9),
                 new PracticeEntry("reorder-delivery", ReorderLab.Delivery))

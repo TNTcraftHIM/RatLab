@@ -9,14 +9,20 @@ using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
-/// <summary>Choice 是整厅课序。第九、十课共用布局 9，第十一课用布局 10。出生、笼位、管道和物品仍由原版抽取。</summary>
+/// <summary>同一张图可有不同开局。只在这里将练习选择转成场景布局，出生和笼位仍由原版抽取。</summary>
 [HarmonyPatch]
 internal static class ReorderLab
 {
-    internal const int Delivery = 10, Circuit = 11;
+    internal const int Delivery = 10, Circuit = 11, Dispatch = 12;
     private static GameManager _circuit;
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
-    internal static int ActiveLayout => Choice switch { Delivery => 9, Circuit => 10, _ => Choice };
+    internal static int ActiveLayout => Choice switch
+    {
+        Delivery => 9,
+        Circuit => 10,
+        Dispatch => NativeDispatch.Layout,
+        _ => Choice
+    };
     internal static bool Requested => Choice != 0;
     internal static bool CircuitActive => _circuit && _circuit == GameManager.instance;
     // 前九课的重排专项暂停计分。双廊餐厅等实物和任务都就绪后才放行原版结算。
@@ -32,7 +38,7 @@ internal static class ReorderLab
         if (++i == args.Length || args[i].StartsWith("-", StringComparison.Ordinal))
             return 1;
         return int.TryParse(args[i], out int number) &&
-            (number is Delivery or Circuit || NativeReorder.Supports(number)) ? number : -1;
+            number is >= 1 and <= Dispatch ? number : -1;
     }
 
     internal static void Theme(GameManager game)

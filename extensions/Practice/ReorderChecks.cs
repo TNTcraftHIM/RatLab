@@ -251,6 +251,7 @@ internal static partial class RoomChecks
         int layout = NativeReorder.Layout;
         bool delivery = ReorderLab.Choice == ReorderLab.Delivery;
         bool circuit = ReorderLab.Choice == ReorderLab.Circuit;
+        bool dispatch = ReorderLab.Choice == ReorderLab.Dispatch;
         bool north = layout is 6 or 10;
         bool back = ReorderBack(layout);
         var goals = LayoutGoals().Select(g => (GameGoal)g).ToArray();
@@ -263,7 +264,7 @@ internal static partial class RoomChecks
         if (circuit)
         {
             Check("circuit uses both passages in layout ten", layout == 10 && layout == ReorderLab.ActiveLayout &&
-                !NativeReorder.Supports(ReorderLab.Circuit) && NativeReorder.WithNorth && NativeReorder.WithPantry &&
+                !NativeReorder.WithDispatch && NativeReorder.WithNorth && NativeReorder.WithPantry &&
                 NativeNorth.Active && NativeAnnex.Room == 6 && Restaurant.Layout == 0);
             HubFixedBook(CircuitGoals, 0);
         }
@@ -271,8 +272,8 @@ internal static partial class RoomChecks
         {
             var available = game.GetPickableGoals();
             bool AtMostOne(params GameGoal[] group) => goals.Intersect(group).Count() <= 1;
-            Check("reorder legal goals and first two reveals", layout is >= 1 and <= 9 && layout == ReorderLab.ActiveLayout &&
-                layout == (delivery ? 9 : ReorderLab.Choice) &&
+            Check("reorder legal goals and first two reveals", layout == ReorderLab.ActiveLayout &&
+                (dispatch ? layout == 11 : layout is >= 1 and <= 9 && layout == (delivery ? 9 : ReorderLab.Choice)) &&
                 count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
                 goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
                 game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
@@ -340,6 +341,8 @@ internal static partial class RoomChecks
                 SouthFixtures(phase, variant);
             if (layout is 5 or 10)
                 PantryFixtures(phase, variant);
+            if (dispatch && variant is 0 or NativeDispatch.Layout)
+                DispatchFixtures(phase, variant);
             var tables = ReorderTables(variant);
             Position(table.transform, tables.Long);
             Position(small.transform, tables.Four);
@@ -403,6 +406,8 @@ internal static partial class RoomChecks
                 new[] { P(6.30f, 4.15f), P(6.30f, 2.38f), P(9.75f, 2.38f), P(9.75f, 4.15f) }, null);
         if (north && book)
             yield return ReorderWalk("north-chef", chef, NorthWalk, book.BookCaseTransform);
+        if (dispatch)
+            yield return DispatchWalk(chef);
         if (circuit)
             yield return CircuitPantryWalk(chef);
         else
@@ -433,6 +438,8 @@ internal static partial class RoomChecks
             var gap = new[] { P(6.30f, 1.66f), P(7.26f, 1.66f), P(7.26f, -2.4f), P(8.17f, -2.4f) };
             yield return ReorderWalk("dining-gap", rat, gap, null);
         }
+        if (dispatch)
+            yield return DispatchWalk(rat);
         if (circuit)
         {
             yield return CircuitPantryWalk(rat);
@@ -454,6 +461,7 @@ internal static partial class RoomChecks
         {
             9 => new[] { 1, 8, 9 },
             10 => new[] { 6, 5, 10 },
+            NativeDispatch.Layout => new[] { 1, NativeDispatch.Layout },
             _ => new[] { layout % 4 + 1, layout }
         };
         foreach (int variant in variants)
@@ -619,6 +627,7 @@ internal static partial class RoomChecks
             yield break;
         }
         bool northPreview = id is "north-chef" or "north-rat" && Room.HasArg("-ratlab-preview");
+        bool dispatchPreview = NativeReorder.WithDispatch && Room.HasArg("-ratlab-preview");
         if (northPreview)
             yield return NorthPreview(id, actor, 0);
         if (open)
@@ -697,6 +706,8 @@ internal static partial class RoomChecks
             }
             if (northPreview && leg is 1 or 4)
                 yield return NorthPreview(id, actor, leg);
+            if (dispatchPreview && leg < path.Length)
+                yield return DispatchPreview(actor, leg);
             if (leg == 4 && id == "north-rat" && (northPreview || NativeReorder.Layout == 10))
                 yield return NorthBook();
             if (leg == path.Length - 1 && focus)
