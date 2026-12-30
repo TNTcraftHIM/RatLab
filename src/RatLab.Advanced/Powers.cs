@@ -6,11 +6,18 @@ internal static class Powers
     {
         if (!Plugin.Active || !rat || !rat.IsServer || !rat.IsSpawned)
             return false;
+        uint epoch = Session.Epoch;
         var game = GameManager.instance;
         game.ThunderClientRpc(); // 各玩家自己的雷电设置决定是否播放。
         foreach (var chef in game.ChefControllers)
         {
-            if (!chef || !chef.IsSpawned || Duel.Contains(chef) || !DropHeld(chef))
+            if (!chef || !chef.IsSpawned || Duel.Contains(chef))
+                continue;
+            bool dropped = DropHeld(chef);
+            // 原版放手回调可能同步重开。旧局的脱手提示和个人帧都到此为止。
+            if (!Plugin.Active || Session.Epoch != epoch)
+                return false;
+            if (!dropped)
                 continue;
             var notice = new Cast { Kind = EffectKind.ThunderDrop, Actor = chef.NetworkObjectId };
             Session.Emit(notice, chef.OwnerClientId);

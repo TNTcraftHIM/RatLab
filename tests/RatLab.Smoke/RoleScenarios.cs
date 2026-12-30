@@ -484,11 +484,16 @@ internal static partial class Scenarios
             "a caged shaman cannot drop a captive or spend thunder");
         Fighter.caged = false;
         Tick(58.5625f);
+        int beforeThunder = Bus.Sent.Count;
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
             "after release the shaman can free the captive with thunder");
+        var drops = Effects(beforeThunder, EffectKind.ThunderDrop);
+        Require(drops.Length == 2 && drops.All(m => m.Cast.Actor == Chef.NetworkObjectId) &&
+            drops.Any(m => m.Id == Chef.OwnerClientId) && drops.Any(m => m.Id == Fighter.OwnerClientId),
+            "only the affected chef and shaman receive one drop notice each");
         int alerts = Game.alerts.Count;
         Game.ShowAlertClientRpc(new Vector3(12));
         Game.ShowAlertWithIdClientRpc(new Vector3(13), new Unity.Collections.FixedString64Bytes("bell"));
@@ -530,6 +535,23 @@ internal static partial class Scenarios
             Require(UiProbe.LocalFrame == null && messages.Sent.Count == 0,
                 "an old ghost frame cannot draw on the restored body or turn its taunt into another recall");
         });
+
+        StartRound(59.625f, OpeningDrill, ChefStyle.Listen);
+        Scout.Grab(Chef);
+        uint oldEpoch = _epoch;
+        int restarted = -1;
+        void Restart(RatController previous, RatController current)
+        {
+            StartRound(59.75f, OpeningDrill, ChefStyle.Listen);
+            restarted = Bus.Sent.Count;
+        }
+        Chef.HeldRatVar.OnValueChanged += Restart;
+        Other.TauntServerRpc();
+        Chef.HeldRatVar.OnValueChanged -= Restart;
+        Require(restarted >= 0 && _epoch != oldEpoch && Last(Other) is { Job: Job.Shaman, Wait: 0 },
+            "restarting inside a thunder drop leaves the next shaman ready");
+        Require(!Effects(restarted, EffectKind.ThunderDrop).Any() && Bus.Sent.Count == restarted,
+            "the interrupted cast cannot send drop notices or another frame into the new match");
     }
 
     private static void CheckStealth()
