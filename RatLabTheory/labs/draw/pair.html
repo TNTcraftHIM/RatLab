@@ -39,7 +39,7 @@ section,.fields>*,.dual>*{min-width:0}
 .check{min-height:44px}
 .check:has(input:checked){color:var(--green)}
 .options{border-top:1px dashed #bfcebf;margin:10px 0 0;padding-top:15px}
-.pools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 2px}
+.pools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 2px}
 .pools button{padding-inline:2px}
 summary{font-size:14px;font-weight:600;color:var(--green);padding:10px 0;min-height:44px}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -95,7 +95,8 @@ footer{font-size:13px;color:var(--soft);padding:16px 0 28px;flex-wrap:wrap}
   .mark{width:55px;top:5px}
   .pools,button,.check,.dual span,.fields label,.hint,table,.muted,small{font-size:13px}
   .fields small,thead th,td small{font-size:12px}
-  .pools{gap:4px}
+  .pools{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .pools button:first-child{grid-column:1/-1}
   input{width:16px;height:16px}
   .fields,.dual{gap:7px}
   th,td{padding-inline:1px}
@@ -106,9 +107,9 @@ footer{font-size:13px;color:var(--soft);padding:16px 0 28px;flex-wrap:wrap}
 <header>
   <div class="wrap head">
     <div>
-      <div class="brand">RAT LAB　/　餐厅朋友局</div>
+      <div class="brand">RAT LAB　/　v46 餐厅朋友局</div>
       <h1>这两招能同场吗？</h1>
-      <p>房主按 F8 → 职业与任务。<wbr>打开「职业对抗」，点名称调房规。</p>
+      <p>房主按 F8 → 职业与任务。<wbr>打开「职业对抗」，点「老鼠职业」选职业，点「职业对抗」调名额。</p>
     </div>
     <svg class="mark" viewBox="0 0 200 100" fill="none" aria-hidden="true">
       <g id="mouse" stroke="#f6f4e9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
@@ -144,12 +145,11 @@ footer{font-size:13px;color:var(--soft);padding:16px 0 28px;flex-wrap:wrap}
     <div class="options">
       <div class="row"><h3>老鼠职业</h3><span id="enabled" class="muted"></span></div>
       <div class="pools">
-        <button data-pool="default">默认 11 职</button>
-        <button data-pool="all">全勾 12 职</button>
+        <button data-pool="all">全勾 11 职</button>
         <button data-pool="test">两职＋百变鼠</button>
         <button data-pool="pair">只勾这两职</button>
       </div>
-      <p class="muted">默认包含塔罗师。打包鼠要另勾，至少两只鼠才能抽到或借招。</p>
+      <p class="muted">默认全勾。单鼠局抽不到魔术师或傀儡师，百变鼠也借不到这两招。</p>
       <details>
         <summary>逐个勾选</summary>
         <div class="choices" id="choices"></div>
@@ -199,7 +199,6 @@ const ideas = [
   {"name":"欺诈师","job":{"group":"先锋","position":"诱敌脱身","repeatable":true}},
   {"name":"格斗家","job":{"group":"先锋","position":"冲刺脱身"}},
   {"name":"傀儡师","job":{"group":"先锋","position":"伪装脱身","needsTeammate":true}},
-  {"name":"打包鼠","job":{"group":"先锋","position":"掩护送货","needsTeammate":true,"enabledByDefault":false}},
   {"name":"侦察员","job":{"group":"游侠","position":"任务定位","repeatable":true}},
   {"name":"飞鼠","job":{"group":"游侠","position":"高处转点","repeatable":true}},
   {"name":"百变鼠","job":{"group":"游侠","position":"轮换应变"}},
@@ -371,9 +370,8 @@ for (const team of teams) {
 
 function setPool(preset) {
   for (const [r, box] of checks)
-    box.checked = preset === "default" ? defaultJobs.includes(r)
-      : preset === "all" || r === target("a") || r === target("b") ||
-        (preset === "test" && r === wildcard);
+    box.checked = preset === "all" || r === target("a") || r === target("b") ||
+      (preset === "test" && r === wildcard);
   update();
 }
 
@@ -381,7 +379,7 @@ function setRoom(n) {
   $("joined").value = n;
   $("slots").value = 3;
   $("fill").checked = false;
-  setPool("default");
+  setPool("all");
 }
 
 function percent([n, d]) {
@@ -393,7 +391,7 @@ function fraction([n, d]) {
 }
 
 function explain(p, rats, fill, slots, enabled, a, b) {
-  if (rats === 1) return "只有一只鼠，凑不齐两招。单鼠局不发魔术师、傀儡师和打包鼠。";
+  if (rats === 1) return "只有一只鼠，凑不齐两招。单鼠局不发魔术师和傀儡师。";
   const missing = [a, b].filter(r => !enabled.includes(r));
   if (missing.length) return missing.map(r => r.name).join("、") + "没勾选，百变鼠也借不到。";
   if (!fill && slots < 2) return "技能鼠上限为 " + slots + "。两招同场至少要两个名额。";
@@ -429,12 +427,11 @@ function update() {
   $("enabled").textContent = "已选 " + enabled.length + "/" + jobs.length;
   const hasPair = enabled.includes(a) && enabled.includes(b);
   const preset = enabled.length === jobs.length ? "all"
-    : enabled.length === defaultJobs.length && enabled.every(r => defaultJobs.includes(r)) ? "default"
     : hasPair && enabled.length === 2 ? "pair"
     : hasPair && enabled.length === 3 && enabled.includes(wildcard) ? "test" : null;
   for (const button of pools) button.setAttribute("aria-pressed", button.dataset.pool === preset);
   for (const button of rooms) button.setAttribute("aria-pressed",
-    +button.dataset.room === rats + 1 && !fill && slots === 3 && preset === "default");
+    +button.dataset.room === rats + 1 && !fill && slots === 3 && preset === "all");
 
   $("pair").textContent = a.name + " ＋ " + b.name;
   $("headcount").textContent = "1 厨 · " + rats + " 鼠";
