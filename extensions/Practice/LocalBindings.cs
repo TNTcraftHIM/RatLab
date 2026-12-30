@@ -65,7 +65,7 @@ namespace RatLab.Advanced
         public static int WatchTenths => Sentry.DefaultWatchTenths;
         public static int GoalLockSeconds { get; set; }
 
-        // 牧羊人和追猎者需要区分四只鼠。网络所有者和传输中的真实连接数保持不变。
+        // 陪练各用一个席位，仍由本机拥有全部网络对象。
         public static ulong Seat(PlayerController player)
         {
             if (Room.SeparateSeats && player is RatController rat)
@@ -128,6 +128,67 @@ namespace RatLab.Advanced
                 FieldEffects.Play(mark);
             Room.Toast(Reports.Count == 0 ? Room.Lessons["mole.missed"] : Room.Lessons.Format("mole.found", Reports.Count));
         }
+
+        public static void RequestTarot(ulong caster, ulong target, double at)
+        {
+            if (!Room.Ready || PracticeHub.Open || PracticeFocus.Blocked ||
+                GameManager.instance.GetControlledPlayerController() is not RatController rat ||
+                !rat || !rat.IsSpawned || !rat.IsControlled || rat.NetworkObjectId != caster ||
+                API.Round.ControlledPlayer(rat.OwnerClientId) != rat)
+                return;
+            var request = new TarotRequest { Caster = caster, Target = target, At = at };
+            if (request.Valid(rat.NetworkManager.ServerTime.Time) && Jobs.UseTarot(rat, target, at))
+                Room.Refresh();
+        }
+
+        public static void SendTarot(ulong to, TarotResult result)
+        {
+            if (Room.Ready && result.Valid && API.Round.ControlledPlayer(to) is RatController rat && rat.IsControlled)
+                Tarot.Receive(result);
+        }
+
+        // 两边收到的原通知分开保存。切换视角只重放当前身体的题面，绝不从鼠的消息构造厨师题面。
+        private static GambleNotice _chefTurn, _ratTurn;
+
+        public static void SendGamble(ulong to, GambleNotice notice)
+        {
+            if (!Room.GamblerLesson || !Room.Ready || !notice.Valid)
+                return;
+            var actor = API.Round.ControlledPlayer(to);
+            if (!actor || actor.NetworkObjectId != notice.Actor)
+                return;
+            if (actor is ChefController && notice.Side == GambleSide.Chef)
+                _chefTurn = notice.Result == GambleResult.Pending ? notice : default;
+            else if (actor is RatController && notice.Side == GambleSide.Rat)
+                _ratTurn = notice.Result == GambleResult.Pending ? notice : default;
+            else
+                return;
+            if (actor.IsControlled)
+                GambleView.Receive(notice);
+        }
+
+        internal static void ShowGambleHand()
+        {
+            var actor = GameManager.instance.GetControlledPlayerController();
+            var notice = actor is ChefController ? _chefTurn : _ratTurn;
+            if (actor && Gamble.Contains(actor) && notice.Valid && notice.Actor == actor.NetworkObjectId)
+                GambleView.Receive(notice);
+        }
+
+        internal static void ClearGamble()
+        {
+            _chefTurn = _ratTurn = default;
+            GambleView.Clear();
+        }
+
+        public static void RequestGamble(uint turn, byte bowl)
+        {
+            var choice = new GambleChoice { Turn = turn, Bowl = bowl };
+            if (Room.GamblerLesson && Room.Ready && !PracticeHub.Open && !PracticeFocus.Blocked && choice.Valid &&
+                Exercises.Chef.IsControlled && Gamble.Choose(Exercises.Chef.OwnerClientId, turn, bowl))
+                Room.Refresh();
+        }
+
         // 练习房本人就是房主，分身直接走原版嘲讽事件。
         public static void RequestAimed(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
         public static void RequestDuel(DuelRequest request) => throw new System.InvalidOperationException("Solo room has no opposing player.");

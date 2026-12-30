@@ -15,7 +15,8 @@ internal static partial class RoomChecks
     private static readonly string[] HubLayouts =
     {
         "reorder-back", "reorder-front", "reorder-both", "reorder-four", "reorder-pantry", "reorder-north",
-        "reorder-south", "reorder-tables", "reorder-cross", "reorder-delivery", "reorder-circuit", "reorder-dispatch"
+        "reorder-south", "reorder-tables", "reorder-cross", "reorder-delivery", "reorder-circuit", "reorder-dispatch",
+        "reorder-east-loop"
     };
     private static readonly GameGoal[] CircuitGoals = { ServiceTask.Ovens, ServiceTask.Toilets, ServiceTask.Heist };
 
@@ -43,10 +44,11 @@ internal static partial class RoomChecks
             ReorderLab.Delivery => 9,
             ReorderLab.Circuit => 10,
             ReorderLab.Dispatch => 11,
+            ReorderLab.East => 12,
             _ => choice
         };
         bool pantry = layout is 5 or 10;
-        bool north = layout is 6 or 10;
+        bool north = layout is 6 or 10 or 12;
         var game = GameManager.instance;
         var desk = GameObject.Find("computerTable");
         var table = GameObject.Find("BigTable");
@@ -70,18 +72,21 @@ internal static partial class RoomChecks
         Check($"restaurant {layout} has only the requested passages", NativeAnnex.Room == (pantry ? 6 : 0) &&
             NativeNorth.Active == north && NativeReorder.WithPantry == pantry &&
             NativeReorder.WithNorth == north && NativeReorder.WithSouth == (layout == 7) &&
-            NativeReorder.WithDispatch == (layout == NativeDispatch.Layout) &&
+            NativeReorder.WithDispatch == (layout == NativeDispatch.Layout) && NativeReorder.WithEastLoop == (layout == 12) &&
+            NativeReorder.LongTableMoved == (layout is 2 or 3 or 4 or 5) &&
             NativeReorder.WithFourTables == (layout is 8 or 9) && NativeReorder.BackRoomsSwapped == back &&
             Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
                 t.name == "RatLab · Pantry hatch") == (pantry ? 1 : 0));
         if (pantry)
             PantryFixtures($"menu round {Round.Id}", layout);
-        if (north)
+        if (north || layout == 0)
             NorthFixtures($"menu round {Round.Id}", layout, Object.FindAnyObjectByType<BookInteractable>(), false);
         if (layout is 0 or 7)
             SouthFixtures($"menu round {Round.Id}", layout);
         if (layout is 0 or NativeDispatch.Layout)
             DispatchFixtures($"menu round {Round.Id}", layout);
+        if (layout is 0 or 12)
+            EastFixtures($"menu round {Round.Id}", layout);
         Check($"restaurant {layout} is isolated with five bodies and no old lesson props",
             Room.Ready && Isolation.LocalProfile && game.CurrentLevel.Id == LevelId.Restaurant &&
             game.InTestModeVar.Value == (layout != 10) && ReorderLab.CircuitActive == (layout == 10) &&
@@ -174,6 +179,7 @@ internal static partial class RoomChecks
             2 or 8 => (3, new[] { "reorder-front", "reorder-tables" }),
             3 or 4 => (4, new[] { "reorder-both", "reorder-four" }),
             9 or ReorderLab.Delivery => (5, new[] { "reorder-cross", "reorder-delivery" }),
+            ReorderLab.East => (6, null),
             5 or 6 or 7 => (-1, new[] { "reorder-pantry", "reorder-north", "reorder-south" }),
             _ => throw new System.ArgumentOutOfRangeException(nameof(choice))
         };
@@ -181,7 +187,11 @@ internal static partial class RoomChecks
         string category = restaurantRow < 0 ? "group.rooms" : "group.restaurant";
         Check($"{id} reopens on its own row in {category}", HubFocused(id) &&
             PracticeCatalog.GroupTitle(group) == copy[category] && PracticeHub.Parent == (options == null ? -1 : row) &&
-            (restaurantRow < 0 || row == restaurantRow && PracticeCatalog.Count(group) == 6));
+            (restaurantRow < 0 || group == 5 && row == restaurantRow && PracticeCatalog.Count(group) == 7));
+        if (choice == ReorderLab.East)
+            Check("Glasswash passage opens directly on restaurant page two", option == 0 &&
+                PracticeHub.Page == 1 && PracticeHub.Pages == 2 && HubButton("Previous") && HubButton("Next") &&
+                !HubButton("Lesson1"));
         if (options == null)
             yield break;
         bool shown = PracticeHub.Pages == 1 && PracticeHub.Count == options.Length && !HubButton("Lesson" + options.Length);
@@ -227,6 +237,8 @@ internal static partial class RoomChecks
             var rat = Exercises.Mice[0];
             Check($"{id} returns to the same rat without reloading", HubPlaying && rat.IsControlled &&
                 !chef.IsControlled && rat.CanControlCharacter() && Round.Id == round);
+            if (choice == ReorderLab.East)
+                yield return NorthBook();
             yield return HubOpen();
             yield return HubClick("Resume");
             InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.W));
@@ -261,8 +273,8 @@ internal static partial class RoomChecks
                         !CircuitGoals.Contains(p.MyGoal)) && screen.TodoText.text == screen.GetGoalsText());
                 previous = GameObject.Find("computerTable");
             }
-            // 分别从四桌和配货间回普通课，核对桌位、门洞与货架都已复原。
-            if (choice is not (ReorderLab.Circuit or ReorderLab.Dispatch))
+            // 分别从四桌、配货间和洗杯后廊回普通课，核对桌位、书柜、门洞和通风管复原。
+            if (choice is not (ReorderLab.Circuit or ReorderLab.Dispatch or ReorderLab.East))
                 continue;
             string leaving = PracticeCatalog.Current.Id;
             yield return HubSelect("sprint");

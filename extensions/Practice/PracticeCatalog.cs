@@ -72,7 +72,8 @@ internal static class PracticeCatalog
             new(Chef("cloak-chef", ChefStyle.Cloak)),
             new(Chef("shepherd", ChefStyle.Shepherd)),
             new(Chef("hunter", ChefStyle.Hunter)),
-            new(Chef("doorman", ChefStyle.Doorman))
+            new(Chef("doorman", ChefStyle.Doorman)),
+            new(Chef("gambler", ChefStyle.Gambler))
         }),
         ("group.rats", new Row[]
         {
@@ -94,7 +95,8 @@ internal static class PracticeCatalog
                 Drill("dive", () => PracticeHud.Copy["trial.dive"], () => Room.Dive, Room.StartDive)),
             new(Basic("wildcard", Course.Wildcard)),
             new(Basic("wisp", Course.Wisp)),
-            new(Basic("packer", Course.Packer))
+            new(Basic("packer", Course.Packer)),
+            new(Basic("tarot", Course.Tarot))
         }),
         ("group.capture", new Row[]
         {
@@ -137,7 +139,8 @@ internal static class PracticeCatalog
                 new PracticeEntry("reorder-four", 4)),
             new("two-rooms",
                 new PracticeEntry("reorder-cross", 9),
-                new PracticeEntry("reorder-delivery", ReorderLab.Delivery))
+                new PracticeEntry("reorder-delivery", ReorderLab.Delivery)),
+            new(new PracticeEntry("reorder-east-loop", ReorderLab.East))
         }),
         ("group.rooms", new Row[]
         {

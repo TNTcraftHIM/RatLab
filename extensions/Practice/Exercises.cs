@@ -242,7 +242,7 @@ internal static partial class Exercises
         if (Cage.LocationVar.Value != Location.Kitchen)
             Bind(_game);
         _wasOpen = false;
-        Moving = course == Course.Listening && Session.Style is not (ChefStyle.Cloak or ChefStyle.Doorman) &&
+        Moving = course == Course.Listening && Session.Style is not (ChefStyle.Cloak or ChefStyle.Doorman or ChefStyle.Gambler) &&
             !TrainingRules.HunterCourse(course, Session.Style);
         _autoListen = course == Course.Dodge ? Time.time + 3f : 0f;
         _attempted = -1;
@@ -473,6 +473,10 @@ internal static partial class Exercises
         }
         if (course == Course.Packer)
             PreparePacker();
+        else if (course == Course.Tarot)
+            PrepareTarot();
+        else if (Room.GamblerLesson)
+            PrepareGambler();
         else if (course == Course.Listening && Session.Style == ChefStyle.Doorman)
             PrepareDoorman();
         else if (TrainingRules.HunterCourse(course, Session.Style))
@@ -739,11 +743,14 @@ internal static partial class Exercises
         MoveOnFloor(Chef.CharacterController, target, 1f);
     }
 
-    internal static void SwitchSide()
+    internal static void SwitchSide() => SwitchSide(Rat);
+
+    private static void SwitchSide(RatController mouse)
     {
-        PlayerController from = Chef.IsControlled ? Chef : Rat;
-        PlayerController to = from == Chef ? Rat : Chef;
-        from.ControllingClientIdVar.Value = 999;
+        PlayerController from = Chef.IsControlled ? Chef : mouse;
+        PlayerController to = from == Chef ? mouse : Chef;
+        // 切回厨师时，参与猜碗的陪练仍在当前局中，保留它的独立练习席位。
+        from.ControllingClientIdVar.Value = Room.GamblerLesson && from == mouse ? VesselSeat : RatStatus.Parked;
         to.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
         if (from == Chef)
             _aimUntil = 0;

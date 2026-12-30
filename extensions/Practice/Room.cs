@@ -44,7 +44,9 @@ public sealed class Room : BaseUnityPlugin
     internal static bool RandomExile { get; private set; }
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
     internal static bool DoormanLesson => Current == Course.Listening && Session.Style == ChefStyle.Doorman;
-    internal static bool SeparateSeats => Current == Course.Listening && Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter;
+    internal static bool GamblerLesson => Current == Course.Listening && Session.Style == ChefStyle.Gambler;
+    internal static bool SeparateSeats => Current == Course.Listening &&
+        Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter or ChefStyle.Gambler;
     internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
         !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or
@@ -291,6 +293,10 @@ public sealed class Room : BaseUnityPlugin
                 StartHunters(ChefStyle.Doorman);
             else if (HasArg("-ratlab-packer"))
                 Select(Course.Packer);
+            else if (HasArg("-ratlab-gambler"))
+                StartHunters(ChefStyle.Gambler);
+            else if (HasArg("-ratlab-tarot"))
+                Select(Course.Tarot);
             else
                 Select(HasArg("-ratlab-puppet") ? Course.PuppetAlly :
                     HasArg("-ratlab-cloak") ? Course.Cloak :
@@ -412,6 +418,12 @@ public sealed class Room : BaseUnityPlugin
         if (Current == Course.Wisp)
         {
             WispLesson.Assist(key);
+            return;
+        }
+        if (Current == Course.Tarot)
+        {
+            if (key == Key.G)
+                Exercises.ToggleTarotPartner();
             return;
         }
         if (Current == Course.Packer)
@@ -582,6 +594,14 @@ public sealed class Room : BaseUnityPlugin
         {
             Quick = !Quick;
             Toast(Quick ? Lessons["rescue.enabled"] : Lessons["rescue.disabled"]);
+        }
+        if (GamblerLesson)
+        {
+            if (key == Key.T)
+                Exercises.SwitchGambleView();
+            else if (key == Key.G)
+                Exercises.StageGamble();
+            return;
         }
         if (DoormanLesson)
         {
@@ -784,6 +804,7 @@ public sealed class Room : BaseUnityPlugin
             Course.Spirit => Job.Medium,
             Course.Wildcard => Job.Wildcard,
             Course.Packer => Job.Packer,
+            Course.Tarot => Job.Tarot,
             Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp => Job.Puppeteer,
             Course.Thunder => Job.Shaman,
             Course.Struggle => Exercises.StruggleJob,
@@ -876,7 +897,7 @@ public sealed class Room : BaseUnityPlugin
 
     internal static bool TryChefSkill()
     {
-        if (!Round.Active || TrainingRules.KitchenCourse(Current))
+        if (!Round.Active || TrainingRules.KitchenCourse(Current) || GamblerLesson && !Exercises.Chef.IsControlled)
             return false;
         var candidate = Exercises.Chef.HeldRat;
         if (!ChefSkills.Begin(Exercises.Chef))
@@ -966,7 +987,10 @@ public sealed class Room : BaseUnityPlugin
         if (Current == Course.Packer)
             Exercises.EndPacker();
         if (Current == Course.Listening)
+        {
+            Session.ClearGamble();
             Exercises.EndDoorman();
+        }
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();
         if (Current == Course.Traps)
@@ -1082,8 +1106,7 @@ public sealed class Room : BaseUnityPlugin
                 PracticeHud.DrawRestaurant();
             return;
         }
-        if (MoleLesson && Exercises.Mole && Exercises.Mole.IsControlled)
-            LocalView.SendAimed();
+        LocalView.SendAimed();
         PracticeHud.Draw(Current);
         if (Current == Course.Branch)
             BranchMap.Draw(BranchLab.ShowMap, InputController.instance.GetShowTodo());

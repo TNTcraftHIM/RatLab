@@ -252,7 +252,8 @@ internal static partial class RoomChecks
         bool delivery = ReorderLab.Choice == ReorderLab.Delivery;
         bool circuit = ReorderLab.Choice == ReorderLab.Circuit;
         bool dispatch = ReorderLab.Choice == ReorderLab.Dispatch;
-        bool north = layout is 6 or 10;
+        bool east = ReorderLab.Choice == ReorderLab.East;
+        bool north = layout is 6 or 10 or NativeEastLoop.Layout;
         bool back = ReorderBack(layout);
         var goals = LayoutGoals().Select(g => (GameGoal)g).ToArray();
         int count = game.GoalCountVar.Value;
@@ -272,8 +273,14 @@ internal static partial class RoomChecks
         {
             var available = game.GetPickableGoals();
             bool AtMostOne(params GameGoal[] group) => goals.Intersect(group).Count() <= 1;
-            Check("reorder legal goals and first two reveals", layout == ReorderLab.ActiveLayout &&
-                (dispatch ? layout == 11 : layout is >= 1 and <= 9 && layout == (delivery ? 9 : ReorderLab.Choice)) &&
+            bool matches = ReorderLab.Choice switch
+            {
+                ReorderLab.Delivery => layout == 9,
+                ReorderLab.Dispatch => layout == 11,
+                ReorderLab.East => layout == 12,
+                _ => layout is >= 1 and <= 9 && layout == ReorderLab.Choice
+            };
+            Check("reorder legal goals and first two reveals", matches && layout == ReorderLab.ActiveLayout &&
                 count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
                 goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
                 game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
@@ -343,6 +350,8 @@ internal static partial class RoomChecks
                 PantryFixtures(phase, variant);
             if (dispatch && variant is 0 or NativeDispatch.Layout)
                 DispatchFixtures(phase, variant);
+            if (east)
+                EastFixtures(phase, variant);
             var tables = ReorderTables(variant);
             Position(table.transform, tables.Long);
             Position(small.transform, tables.Four);
@@ -362,6 +371,9 @@ internal static partial class RoomChecks
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
         }
         Fixtures("active", layout);
+        if (east)
+            Check("east chef actually spawned inside the kitchen east door",
+                LayoutDrills.Flat(chef.CharacterController.bounds.center - new Vector3(.25f, 0, -3.75f)).magnitude < .1f);
         if (north)
         {
             // 同一场先验尚未拉书时的复原，后半场再验打开的书柜。
@@ -408,10 +420,12 @@ internal static partial class RoomChecks
             yield return ReorderWalk("north-chef", chef, NorthWalk, book.BookCaseTransform);
         if (dispatch)
             yield return DispatchWalk(chef);
+        if (east)
+            yield return EastChef(chef);
         if (circuit)
             yield return CircuitPantryWalk(chef);
         else
-            yield return ReorderGrab();
+            yield return ReorderGrab(east);
         ReorderLab.SwitchSide();
         yield return ReorderView("return-rat", rat);
         ReorderPosition(chef, P(-3, -8.5f), Vector3.forward);
@@ -443,6 +457,8 @@ internal static partial class RoomChecks
             yield return DispatchWalk(rat);
             yield return CheckDispatchBell();
         }
+        if (east)
+            yield return EastRat(rat);
         if (circuit)
         {
             yield return CircuitPantryWalk(rat);
@@ -466,6 +482,7 @@ internal static partial class RoomChecks
             9 => new[] { 1, 8, 9 },
             10 => new[] { 6, 5, 10 },
             NativeDispatch.Layout => new[] { 1, NativeDispatch.Layout },
+            NativeEastLoop.Layout => new[] { 6, NativeEastLoop.Layout },
             _ => new[] { layout % 4 + 1, layout }
         };
         for (int i = 0; i < variants.Length; i++)
@@ -623,7 +640,7 @@ internal static partial class RoomChecks
 
     // 每段只在起点定位，往返都只给移动输入和朝向。取实际碰撞体排除爬墙、掉落、传送穿门。
     private static IEnumerator ReorderWalk(string id, PlayerController actor, Vector3[] path, Transform focus,
-        bool open = false, Vector3? lookAt = null, System.Func<bool> carrying = null)
+        bool open = false, Vector3? lookAt = null, bool oneWay = false, System.Func<bool> carrying = null)
     {
         var chef = actor as ChefController;
         var rat = actor as RatController;
@@ -633,7 +650,7 @@ internal static partial class RoomChecks
                 rat.InFirstPerson() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.GetCurrentTeleport());
         bool At(Vector3 p) => Free() && body.isGrounded && Mathf.Abs(body.bounds.min.y) < .12f &&
             LayoutDrills.Flat(body.bounds.center - p).magnitude < .15f;
-        // 折返后原地抓鼠，再从办公室送到厨房。抱鼠时重新定位会掩盖过门失败。
+        // 折返后原地抓鼠。抱鼠时重新定位会掩盖过门失败。
         if (carrying == null)
             ReorderPosition(actor, path[0], path[1] - path[0]);
         yield return Delay(.42f);
@@ -659,7 +676,7 @@ internal static partial class RoomChecks
         float min = body.bounds.min.y, max = min, peak = 0, distance = 0;
         int longestAir = 0, air = 0;
         var previous = body.bounds.center;
-        int end = carrying == null ? 2 * path.Length - 1 : path.Length;
+        int end = oneWay || carrying != null ? path.Length : 2 * path.Length - 1;
         for (int leg = 1; leg < end; leg++)
         {
             var target = path[leg < path.Length ? leg : 2 * (path.Length - 1) - leg];
@@ -726,8 +743,11 @@ internal static partial class RoomChecks
                 yield return NorthPreview(id, actor, leg);
             if (dispatchPreview && leg < path.Length)
                 yield return DispatchPreview(actor, leg);
-            if (leg == 4 && id == "north-rat" && (northPreview || NativeReorder.Layout == 10))
+            if (leg == 4 && id == "north-rat" && (northPreview || NativeReorder.Layout == 10 || NativeReorder.WithEastLoop))
                 yield return NorthBook();
+            if (NativeReorder.WithEastLoop && Room.HasArg("-ratlab-preview") &&
+                (id == "east-chef" && leg == 1 || id == "east-rat" && leg == 2))
+                yield return EastPreview(actor);
             if (leg == path.Length - 1 && focus)
             {
                 if (chef)
@@ -804,14 +824,16 @@ internal static partial class RoomChecks
         finally { camera.useOcclusionCulling = previous; }
     }
 
-    private static IEnumerator ReorderGrab()
+    private static IEnumerator ReorderGrab(bool east)
     {
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
         var grip = rat.GetComponentInChildren<RatPickupInteractable>();
-        var start = new Vector3(NativeReorder.Layout == 7 ? -3 : -1, 0, -12.35f);
-        ReorderPosition(chef, start, Vector3.back);
-        ReorderPosition(rat, start + Vector3.back * .94f, Vector3.forward);
+        var start = east ? EastPath[0] : new Vector3(NativeReorder.Layout == 7 ? -3 : -1, 0, -12.35f);
+        var facing = east ? Vector3.right : Vector3.back;
+        if (!east)
+            ReorderPosition(chef, start, facing);
+        ReorderPosition(rat, start + facing * .94f, -facing);
         yield return Delay(.35f);
         Exercises.AimAtPrint(rat.CharacterController.bounds.center);
         yield return Delay(.3f);
@@ -831,6 +853,8 @@ internal static partial class RoomChecks
         Check("reorder captive lit frame", AnnexPicture($"reorder-{NativeReorder.Layout}-held"));
         ReorderLab.SwitchSide();
         yield return Delay(.4f);
+        if (east)
+            yield return EastCarry(chef, rat);
         yield return ReorderPress(chef, grip, "drop");
         Check("reorder native release clears both hands", !rat.IsHeldByChef && !chef.HeldRat);
     }

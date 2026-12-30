@@ -19,12 +19,13 @@ internal static partial class RoomChecks
         {
             Room.StartHunters(ChefStyle.Listen);
             foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd,
-                ChefStyle.Hunter, ChefStyle.Doorman, ChefStyle.Listen })
+                ChefStyle.Hunter, ChefStyle.Doorman, ChefStyle.Gambler, ChefStyle.Listen })
             {
                 Room.StartHunters(TrainingRules.NextStyle(Session.Style));
                 yield return Delay(.4f);
                 var chef = Exercises.Chef;
                 Check($"chef lesson V reaches {next}", Room.Current == Course.Listening && Session.Style == next &&
+                    Room.SeparateSeats == (next is ChefStyle.Shepherd or ChefStyle.Hunter or ChefStyle.Gambler) &&
                     chef.IsControlled && Jobs.State(chef).Style == next && (next == ChefStyle.Shepherd
                         ? chef.HeldRat == Exercises.Mice[0] : !chef.IsHoldingItem));
             }

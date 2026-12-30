@@ -128,6 +128,9 @@ namespace RatLab.Practice
                     if (Exercises.CanDropPartnerFood)
                         row.G("packer.drop");
                     break;
+                case Course.Tarot when Exercises.CanStageTarot:
+                    row.G(Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near");
+                    break;
                 case Course.Flight when empty:
                     row.G("air");
                     row.T(Room.Dive ? "flight.kitchen" : "wall");
@@ -269,6 +272,13 @@ namespace RatLab.Practice
             }
             else if (Room.DoormanLesson)
                 row.G("curtain.switch");
+            else if (Room.GamblerLesson)
+            {
+                if (Exercises.CanStageGamble)
+                    row.G(Exercises.Chef.HeldRat ? "release" : Exercises.Chef.HeldObject ? "prop.drop" : "targets");
+                if (Exercises.CanSwitchGambleView)
+                    row.T(Side);
+            }
             else
             {
                 if (Session.Style == ChefStyle.Scarecrow)
@@ -385,7 +395,7 @@ namespace RatLab.Advanced
     {
         internal static bool RestorePracticeSkill(ChefController chef, bool apply)
         {
-            if (_cooldown == null || Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
+            if (_cooldown == null || Gamble.Contains(chef) || Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
                 return false;
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);

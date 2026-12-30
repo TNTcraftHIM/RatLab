@@ -35,7 +35,7 @@ internal static partial class RoomChecks
     {
         if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             return;
-        if (name is "en" or "en-page2" or "en-restaurant")
+        if (name is "en" or "en-page2" or "en-restaurant" or "en-restaurant-2")
             Snapshot("hub-" + name, width: 1280, height: 720);
         else
             Snapshot("hub-" + name);
@@ -283,14 +283,15 @@ internal static partial class RoomChecks
             yield return HubRayClick("Group" + group);
             int count = PracticeCatalog.Count(group);
             rows += count;
-            if (PracticeCatalog.GroupTitle(group) == PracticeCatalog.Copy["group.restaurant"])
-                HubSnapshot(preview + "-restaurant");
+            bool restaurant = PracticeCatalog.GroupTitle(group) == PracticeCatalog.Copy["group.restaurant"];
             bool shown = count > 0 && HubRow("Group" + group, PracticeCatalog.GroupTitle(group), count: count.ToString());
             for (int first = 0; first < count; first += PracticeHub.PageSize)
             {
                 if (first > 0)
                     yield return HubRayClick("Next");
                 shown &= HubPage(group, -1, first, count, copy, ids);
+                if (restaurant)
+                    HubSnapshot(preview + (first == 0 ? "-restaurant" : "-restaurant-2"));
                 for (int row = first; row < count && row < first + PracticeHub.PageSize; row++)
                 {
                     int options = PracticeCatalog.OptionCount(group, row);
@@ -311,7 +312,7 @@ internal static partial class RoomChecks
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one " +
             $"({rows - expanded} direct, {expanded} expandable)", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 48 && expanded == 13 && ids.Count == lessons &&
+            PracticeCatalog.GroupCount == 8 && rows == 51 && expanded == 13 && ids.Count == lessons &&
             current.IsCurrent && HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }
@@ -794,14 +795,46 @@ internal static partial class RoomChecks
         yield return HubKey(Key.R);
         Check("R restores the Packer's delivery", Round.Id == round + 1 && HubRoleMatches("packer"));
 
+        yield return HubSelect("tarot");
+        round = Round.Id;
+        var rat = Exercises.Mice[0];
+        var start = partner.CharacterController.transform.position;
+        var ratStart = rat.CharacterController.transform.position;
+        bool quick = Room.Quick;
+        yield return HubOpen();
+        Check("Tarot is the last direct lesson on rat page two with the partner nearby",
+            HubFocused("tarot") && PracticeHub.Group == HubFind("sprint").Group && PracticeHub.Page == 1 &&
+            PracticeHub.Parent == -1 && PracticeHub.Index == 2 * PracticeHub.PageSize - 1 &&
+            PracticeTools.Count == 4 && HubRow("Tool1", tools["refill"]) && HubRow("Tool2", tools["tarot.away"]));
+        yield return HubTool(2);
+        yield return HubKey(Key.T);
+        yield return HubKey(Key.V);
+        Check("Tarot moves the partner away without enabling cage or style shortcuts",
+            HubPlaying && Round.Id == round && Room.Current == Course.Tarot && Room.Quick == quick &&
+            rat.IsControlled && Exercises.CurrentJob == Job.Tarot && !Exercises.TarotPartnerNear &&
+            LayoutDrills.Flat(rat.CharacterController.transform.position - ratStart).magnitude < .1f &&
+            LayoutDrills.Flat(partner.CharacterController.transform.position - start).magnitude > .5f);
+        yield return HubOpen();
+        Check("Tarot now offers to bring the same partner back",
+            HubFocused("tarot") && HubRow("Tool2", tools["tarot.near"]));
+        yield return HubClick("Resume");
+        yield return HubKey(Key.G);
+        Check("G returns the Tarot partner without restarting", Round.Id == round && HubRoleMatches("tarot") &&
+            LayoutDrills.Flat(partner.CharacterController.transform.position - start).magnitude < .1f);
+        yield return HubKey(Key.G);
+        yield return HubKey(Key.R);
+        Check("R restores the nearby Tarot partner", Round.Id == round + 1 && HubRoleMatches("tarot") &&
+            LayoutDrills.Flat(partner.CharacterController.transform.position - start).magnitude < .1f);
+
         yield return HubSelect("hunter");
         round = Round.Id;
         yield return HubKey(Key.V);
         yield return HubOpen();
-        // 第七行独占厨师第二页。换课后按 H 要定位到这里，不能残留上一页的可点按钮。
-        Check("V from Hunter focuses Doorman alone on the second chef page", Round.Id == round + 1 &&
+        // 厨师第二页只有门童和赌徒。换课后不能残留上一页的可点按钮。
+        Check("V from Hunter focuses Doorman beside Gambler on chef page two", Round.Id == round + 1 &&
             HubFocused("doorman") && PracticeHub.Group == HubFind("duel").Group && PracticeHub.Page == 1 &&
-            PracticeHub.Index == PracticeHub.PageSize && PracticeHub.Parent == -1 && !HubButton("Lesson1") &&
+            PracticeHub.Index == PracticeHub.PageSize && PracticeHub.Parent == -1 && !HubButton("Lesson2") &&
+            HubRow("Lesson1", PracticeCatalog.RowTitle(PracticeHub.Group, PracticeHub.PageSize + 1)) &&
             Exercises.CurtainSite == 1 && HubRow("Tool1", tools["curtain.switch"]) && HubRow("Tool2", tools["style"]));
         yield return HubClick("Resume");
         yield return HubKey(Key.G);
@@ -810,7 +843,28 @@ internal static partial class RoomChecks
         yield return HubKey(Key.R);
         Check("R keeps the north door", Round.Id == round + 3 && HubRoleMatches("doorman") && Exercises.CurtainSite == 2);
         yield return HubKey(Key.V);
-        Check("V returns to Echo without a curtain", HubPlaying && Round.Id == round + 4 &&
+        Check("V starts Gambler with no curtain or active guess", Round.Id == round + 4 && HubRoleMatches("gambler") &&
+            Jobs.State(Exercises.Chef).CurtainDoor == 0);
+        var chef = Exercises.Chef.CharacterController.transform;
+        var home = chef.position;
+        yield return HubKey(Key.T);
+        yield return HubOpen();
+        Check("Gambler ignores T before a guess and offers only staging and style controls",
+            Round.Id == round + 4 && Exercises.Chef.IsControlled && LayoutDrills.Flat(chef.position - home).magnitude < .1f &&
+            HubFocused("gambler") &&
+            PracticeHub.Group == HubFind("duel").Group && PracticeHub.Page == 1 && PracticeHub.Parent == -1 &&
+            PracticeHub.Index == PracticeHub.PageSize + 1 && PracticeTools.Count == 4 &&
+            HubRow("Tool1", tools["targets"]) && HubRow("Tool2", tools["style"]));
+        yield return HubClick("Resume");
+        yield return HubKey(Key.W, .2f);
+        bool walked = LayoutDrills.Flat(chef.position - home).magnitude > .05f;
+        yield return HubKey(Key.G);
+        Check("G restages the Gambler without restarting", walked && Round.Id == round + 4 &&
+            HubRoleMatches("gambler") && LayoutDrills.Flat(chef.position - home).magnitude < .1f);
+        yield return HubKey(Key.R);
+        Check("R keeps the Gambler's empty-handed start", Round.Id == round + 5 && HubRoleMatches("gambler"));
+        yield return HubKey(Key.V);
+        Check("V returns from Gambler to Echo without a curtain", HubPlaying && Round.Id == round + 6 &&
             PracticeCatalog.Current?.Id == "listen" && HubRoleMatches("listen") && Jobs.State(Exercises.Chef).CurtainDoor == 0);
     }
 

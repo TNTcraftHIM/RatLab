@@ -58,7 +58,7 @@ internal static partial class RoomChecks
 
     private static void NorthFixtures(string phase, int variant, BookInteractable book, bool opened)
     {
-        bool active = variant is 6 or 10;
+        bool active = variant is 6 or 10 or NativeEastLoop.Layout;
         bool pantry = variant is 5 or 10;
         void Expect(string what, bool ok) => Check($"north {phase} {what}", ok);
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();

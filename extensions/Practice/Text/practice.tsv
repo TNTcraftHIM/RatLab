@@ -38,6 +38,7 @@ course.wisp	幽影鼠 · 开笼显形	Wisp · Cage rescue
 course.ring	叼戒指回窝	Bring the ring home
 course.locktrap	笼门装夹	Trap the cage lock
 course.packer	打包鼠	Packer
+course.tarot	塔罗师	Tarot Reader
 goal.sprint	按 {0} 放出三对分身，左右变向试试	Press {0} for three pairs of decoys. Try turning.
 goal.rescue	被看见时屏幕边缘会亮    按 {0} 侦察	Screen edges glow when spotted. Press {0} to scout.
 goal.capture	瞄准老鼠，按 {0} 抓住它	Aim at a rat and press {0} to grab it.
@@ -62,6 +63,12 @@ curtain.back	趁帘子还没收起，试着走回去	Try walking back before the
 curtain.both	落下的帘子会挡住老鼠和厨师	The curtain blocks rats and the chef.
 curtain.retry	按 R 回到门前重练	Press R to retry at the door.
 curtain.controls	G 换门重练    V 换流派	G Try other door    V Next style
+gambler.rat	T 看鼠底牌	T Rat's view
+gambler.chef	T 切回厨师	T Back to chef
+gambler.stage	G 重摆陪练    V 换流派	G Reset targets    V Next style
+gambler.drop	G 放手    V 换流派	G Let go    V Next style
+tarot.away	G 移远队友	G Move ally away
+tarot.near	G 叫回队友	G Bring ally back
 packer.pick	对准三角奶酪，按 {0} 叼起	Aim at the cheese wedge and press {0} to pick it up.
 packer.use	按 {0} 帮全队打包	Press {0} to pack for the team.
 packer.items	食物、戒指和预订牌都能打包	You can pack food, the ring and the reserved sign.

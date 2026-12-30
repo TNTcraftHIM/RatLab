@@ -6,7 +6,8 @@ internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
     Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak,
-    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap, PuppetProp, Packer
+    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap, PuppetProp, Packer,
+    Tarot
 }
 
 internal enum ChefTrial { None, Exile, Duel, Orders }
@@ -92,6 +93,7 @@ internal static class TrainingRules
         ChefStyle.Cloak => ChefStyle.Shepherd,
         ChefStyle.Shepherd => ChefStyle.Hunter,
         ChefStyle.Hunter => ChefStyle.Doorman,
+        ChefStyle.Doorman => ChefStyle.Gambler,
         _ => ChefStyle.Listen
     };
 

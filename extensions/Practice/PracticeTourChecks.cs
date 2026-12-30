@@ -16,8 +16,8 @@ internal static partial class RoomChecks
     {
         "duel", "dive", "exile-mix", "exile", "orders",
         "wisp", "sprint", "mirror-swap", "decoy-burst", "flight", "escape", "rescue", "spirit", "thunder",
-        "wildcard", "puppetally", "puppetcorpse", "puppetprop", "packer",
-        "listen", "warden", "cloak-chef", "shepherd", "hunter", "doorman", "cloak",
+        "wildcard", "puppetally", "puppetcorpse", "puppetprop", "packer", "tarot",
+        "listen", "warden", "cloak-chef", "shepherd", "hunter", "doorman", "gambler", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",
         "twinovens", "toilets", "computer", "layout", "phone-relay",
         "dodge", "traps", "prepcounter", "tubes", "branch", "lock-trap",
@@ -31,6 +31,11 @@ internal static partial class RoomChecks
         // 普通课与戒指课不带整厅编号。另核对每项的编号，防止两张图互换后总数仍相同。
         int choice = System.Array.IndexOf(HubLayouts, entry.Id) + 1;
         bool unique = shown.Add(entry.Id);
+        if (choice == ReorderLab.East && entry.MenuTitle != NativeEastLoop.Name)
+        {
+            Room.Trace($"Hub {entry.Id} title={entry.MenuTitle} map={NativeEastLoop.Name}");
+            return false;
+        }
         if (!unique || entry.ReorderChoice != choice)
             Room.Trace($"Hub {entry.Id} unique={unique} expected choice={choice} actual={entry.ReorderChoice}");
         return unique && entry.ReorderChoice == choice;
@@ -60,6 +65,8 @@ internal static partial class RoomChecks
             "hunter" => Style(ChefStyle.Hunter),
             "doorman" => Room.Current == Course.Listening && Style(ChefStyle.Doorman) &&
                 !chef.IsHoldingItem && Exercises.CurtainSite is 1 or 2,
+            "gambler" => Room.GamblerLesson && Style(ChefStyle.Gambler) && Room.SeparateSeats &&
+                !chef.IsHoldingItem && Exercises.CanStageGamble && !Exercises.CanSwitchGambleView,
             "cloak" => rat.IsControlled && Jobs.State(chef).Style == ChefStyle.Cloak,
             "wisp" => Skill(Job.Wisp),
             "phone-relay" => Skill(Job.None) && !Room.ShowSkills && !PhoneRelay.Completed &&
@@ -77,6 +84,8 @@ internal static partial class RoomChecks
             "puppetprop" => Skill(Job.Puppeteer) && Room.PropLesson && Exercises.PracticeProp,
             "packer" => Room.Current == Course.Packer && Skill(Job.Packer) && !rat.HeldObject &&
                 Exercises.PackerFood && Exercises.CanDropPartnerFood,
+            "tarot" => Room.Current == Course.Tarot && Skill(Job.Tarot) && !rat.HeldObject &&
+                Exercises.CanStageTarot && Exercises.TarotPartnerNear,
             "swap" or "rescuerelay" => Skill(Job.Magician),
             "duel" => chef.IsControlled && DuelLab.Running && DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3,
             "lock-trap" => chef.IsControlled && Exercises.PracticeTrap && !LockTrap.Mounted &&

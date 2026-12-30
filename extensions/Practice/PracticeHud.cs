@@ -69,6 +69,7 @@ internal static class PracticeHud
         Course.Listening when Session.Style == ChefStyle.Listen => Copy.Prompt("goal.echo", _sprint),
         Course.Listening when Room.DoormanLesson => Copy.Prompt("curtain.hang",
             Room.Lessons[Exercises.CurtainSite == 1 ? "door.east" : "door.north"], _sprint),
+        Course.Listening when Room.GamblerLesson => Room.Lessons.Prompt("gambler.start", _sprint),
         Course.Listening => Copy.Prompt("goal.listening", _sprint),
         Course.ClosingTime => Copy["goal.closingtime"],
         Course.Dodge => Copy["goal.dodge"],
@@ -198,8 +199,8 @@ internal static class PracticeHud
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!_root)
             Build(screen);
-        // 练习提示让位给原版任务单和被傀儡师带走时的观战提示。
-        if (InputController.instance.GetShowTodo() || PuppetView.Watching(Puppet.Shell))
+        // 猜碗时由专属画面提示换边，收局后再显示重摆和放手。
+        if (InputController.instance.GetShowTodo() || PuppetView.Watching(Puppet.Shell) || GambleView.Active)
         {
             Hide();
             return;
@@ -253,6 +254,8 @@ internal static class PracticeHud
             (_goal, Copy["capture.assist-grab"]),
         Course.Sudoku => (_goal, Copy["sudoku.finish"]),
         Course.Packer => PackerLesson(),
+        Course.Tarot => (TarotAction(Exercises.Mice[0]), Room.Lessons["tarot.aim"]),
+        Course.Listening when Room.GamblerLesson => GamblerLesson(),
         Course.Listening when Room.DoormanLesson => DoormanLesson(),
         Course.Listening when hunters => HunterLesson(),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
@@ -311,6 +314,9 @@ internal static class PracticeHud
     private static string Controls(Course course, bool hunters) => course switch
     {
         Course.Packer => Copy[Exercises.Chef.IsControlled ? "packer.rat" : "packer.chef"],
+        Course.Tarot when Exercises.CanStageTarot => Copy[Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near"],
+        Course.Listening when Room.GamblerLesson => !Exercises.CanStageGamble ? Copy["controls.style"] :
+            Copy[Exercises.Chef.IsHoldingItem ? "gambler.drop" : "gambler.stage"],
         Course.Listening when Room.DoormanLesson => Copy["curtain.controls"],
         Course.Listening => hunters || !Exercises.Chef.IsControlled ? Copy["controls.style"] : Copy["controls.cage"],
         Course.Wisp => Copy[WispLesson.Preview ? "hub.wisp-play" : "hub.wisp-view"],
@@ -440,6 +446,34 @@ internal static class PracticeHud
             Exercises.Mole.HeldObject ? Copy.Prompt("mole.eat", _eat, Shepherd.MealReduction) : Copy["mole.rat"]);
     }
 
+    private static (string Goal, string Hint) GamblerLesson()
+    {
+        var chef = Exercises.Chef;
+        if (!chef.IsControlled)
+            return (Copy["gambler.chef"], "");
+        if (chef.IsHoldingItem)
+            return (Copy.Prompt("chef.drop", _use), Room.Lessons["gambler.restage"]);
+        if (LocalView.TryGetState(chef, out var state) && state.Wait > 0)
+            return (NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(state.Wait)), Room.Lessons["gambler.reset"]);
+        if (!Gamble.CanUse(chef))
+            return (NativeHud.Text[chef.GetCurrentInteractable() ? "blocked.busy" : "blocked.unavailable"], "");
+        return (_goal, Room.Lessons["gambler.peek"]);
+    }
+
+    private static string TarotAction(RatController rat)
+    {
+        if (LocalView.TryGetState(rat, out var state) && state.Wait > 0)
+            return NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(state.Wait));
+        if (rat.HeldObject)
+            return NativeHud.Text["blocked.hands-hint"];
+        if (rat.GetCurrentInteractable())
+            return NativeHud.Text["blocked.busy"];
+        // G 只改变起点。玩家走开或转身后，以技能实际选中的鼠为准。
+        var target = Tarot.Aim(rat);
+        return target ? Room.Lessons.Prompt(target == rat ? "tarot.self" : "tarot.ally", _taunt) :
+            NativeHud.Text["blocked.unavailable"];
+    }
+
     private static (string Goal, string Hint) DoormanLesson()
     {
         if (DoorCurtain.Door > 2)
@@ -557,6 +591,8 @@ internal static class PracticeHud
             return (goal, WispLesson.MoveHint);
         if (state.Job == Job.Packer)
             return (goal, PackAction(rat));
+        if (state.Job == Job.Tarot)
+            return (goal, TarotAction(rat));
         if (Exercises.Chef.HeldRat)
             return (goal, Copy.Prompt("wildcard.use", _taunt));
         return (goal, state.Job switch
