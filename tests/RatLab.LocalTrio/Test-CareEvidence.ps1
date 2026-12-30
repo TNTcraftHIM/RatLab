@@ -21,20 +21,20 @@ function New-CareLog([string]$Role, [bool]$Swap) {
     $lines += 'voice stage=care1 mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
     $lines += 'OK three peers agree on assignments and builds'
     if ($Role -eq $partner) {
-        $lines += "careTone stage=cage actor=$helper lead=350"
+        $lines += "careTone stage=cage actor=$helper lead=350 event=AlertSound atCamera=True"
         $lines += 'careKey stage=cage held=E tap=C ms=52 before=0.4120 after=0.4360'
     }
     $lines += 'OK only the chef saw the cage alert'
     $lines += "careCage door=200 helper=$helper reports=$([int]$cook) alert=$cook saved=1"
     $lines += "careTrap trap=333 target=$patient injury=10.5625 stunned=True caught=True"
     if ($Role -eq $partner) {
-        $lines += "careTone stage=untrap actor=$helper lead=293"
+        $lines += "careTone stage=untrap actor=$helper lead=293 event=AlertSound atCamera=True"
         $lines += 'careKey stage=untrap held=E tap=C ms=45 before=0.4100 after=0.4200'
     }
     $lines += 'OK the disarm is independent of healing'
     $lines += "careFree target=$patient injury=10.5625 caught=False cries=1 progress=0"
     if ($Role -eq $pilot) {
-        $lines += "careTone stage=self actor=$patient lead=255"
+        $lines += "careTone stage=self actor=$patient lead=255 event=AlertSound atCamera=True"
         $lines += "careSelf actor=$patient held=Q progress=0.4125"
     }
     if ($Role -eq $partner) {
@@ -77,6 +77,8 @@ Test-SeatRejection one 'received=2 tones=' 'received=1 tones=' 'care counters'
 Test-SeatRejection $partner '(careTone stage=cage actor=\d+ lead=)\d+' '${1}351' 'Invalid warning lead cage'
 Test-SeatRejection $partner '(careTone stage=untrap actor=\d+ lead=)\d+' '${1}0' 'Invalid warning lead untrap'
 Test-SeatRejection $pilot 'careTone stage=self actor=\d+' 'careTone stage=self actor=0' 'local warning self'
+Test-SeatRejection $partner 'event=AlertSound' 'event=ButtonHover' 'local warning cage'
+Test-SeatRejection $pilot 'atCamera=True' 'atCamera=False' 'local warning self'
 Test-SeatRejection $partner 'careTone stage=cage ' 'skipped cage tone ' 'local warning cage'
 Test-SeatRejection $partner 'tones=2 healed=True' 'tones=3 healed=True' 'care counters'
 Test-SeatRejection host 'tones=0 healed=True' 'tones=1 healed=True' 'care counters'

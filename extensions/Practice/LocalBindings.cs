@@ -184,8 +184,13 @@ namespace RatLab.Advanced
             var game = GameManager.instance;
             if (!Room.Ready || !result.Valid || !game || !game.NetworkManagerReal || to != game.NetworkManagerReal.LocalClientId)
                 return;
-            if (Tarot.CanView(game.GetControlledPlayerController()))
-                Tarot.Receive(result);
+            var viewer = Tarot.Viewer(game, result);
+            if (!Tarot.CanView(viewer))
+                return;
+            // 复活与收牌可能发生在同一帧。读牌面名字前，把本人的练习名交给新身体。
+            if (viewer is GhostController || result.Card == TarotCard.Angel && viewer.NetworkObjectId == result.Partner)
+                Exercises.InheritRatName(viewer);
+            Tarot.Receive(result);
         }
 
         // 两具身体共用真实连接，通知和就绪回执仍按对应的练习席位派发。

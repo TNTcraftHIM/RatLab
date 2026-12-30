@@ -1014,6 +1014,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("WarningLead = 350", rules)
         timing = (advanced / "TimingCheck.cs").read_text(encoding="utf-8")
         self.assertIn("TakeWarning(", timing)
+        self.assertIn("rat.IsOwner && rat.IsControlled", timing)
+        self.assertIn("PlayOneShot(screen.AlertSound, GameCamera.instance.transform.position)", timing)
         for action in ("鼠夹与受伤", "开笼时机判定"):
             row = next(item for item in self.ideas if item["name"] == action)
             self.assertIn("40% 前约 350 毫秒，只有当前操作者", row["play"] + row["counter"])

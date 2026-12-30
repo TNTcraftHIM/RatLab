@@ -115,6 +115,7 @@ internal static class Swap
         (rat.HeldByVar.Value, target.HeldByVar.Value) = (target.HeldByVar.Value, rat.HeldByVar.Value);
         Move(rat, destination);
         Move(target, origin);
+        WarpFx.Between(origin, destination);
         return true;
     }
 

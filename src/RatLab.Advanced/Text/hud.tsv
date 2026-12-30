@@ -23,6 +23,8 @@ wildcard.gap	空档	No skill
 wildcard.switch	自动	Auto
 meter.caged	笼内禁用	Caged
 meter.cooldown	冷却 {0} 秒	Cooldown {0}s
+meter.gun-wait	召回冷却 {0} 秒	Recall in {0}s
+meter.duel-wait	决斗冷却 {0} 秒	Duel in {0}s
 meter.ready	就绪	Ready
 meter.active	生效中	Active
 meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
@@ -37,7 +39,7 @@ meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.decoy	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
-meter.spirit	灵魂出窍	Spirit form
+meter.spirit	离体剩 {0:F1} 秒	Spirit · {0:F1}s left
 meter.afterlife	借尸还魂	Second life
 wisp.visibility	可见度 {0}%	Visibility {0}%
 wisp.passive	减速会变淡	Slow down to fade.
@@ -48,13 +50,16 @@ wisp.item	叼着的东西仍可见	Carried items stay visible.
 wisp.rescue	救援中，随进度显形	Rescuing reveals you gradually.
 wisp.reading	读条中，完全显形	Fully visible during this action.
 action.report	向厨师报点	Ping for chef
-action.tarot	抽牌	Draw a card
+action.tarot	为自己抽牌	Draw for yourself
 action.tarot-ally	替队友抽牌	Draw for ally
 tarot.self	对准身边的队友可替他抽	Aim at a nearby ally to draw for them.
-tarot.ally	替{0}抽牌	Draw for {0}
+tarot.ally	目标 · {0}	Target · {0}
 action.tarot-last	最后一次翻牌	Final draw
 tarot.last	抽到天使就复活，否则仍是幽灵	Draw the Angel to revive. Otherwise you stay a ghost.
 action.gamble	进厨房猜碗	Play Three Bowls
+action.listen	敲锅	Strike pot
+action.deploy	派机器厨师	Send robot chef
+action.cloak	隐身	Vanish
 gamble.ready	随机选 {0} 米内的鼠 · {1} 秒内揭碗	Random rat within {0} m · {1}s to lift a bowl
 action.decoy	放出分身	Send decoys
 action.bowl-decoy	放出假碗	Send out decoy bowls
@@ -105,16 +110,16 @@ hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. 
 hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
 hunt.near	靠近脚印，按提示分析	Move near a track and follow the prompt.
 hunt.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
-hunt.once	每次追猎只能分析一只鼠	One rat per hunt
+hunt.once	每轮追猎限一只鼠	One rat per hunt
 hunt.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
 hunt.found	已锁定留印的鼠	Found the rat that made this track!
-hunt.used	本次已分析	Track analyzed for this hunt
+hunt.used	本轮已分析	Already analyzed
 hunt.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
 hunt.hands	空手才能循迹加速	Free your hands for speed
-hunt.tier	追猎中 · 笼内 {0} 只鼠	Hunting · {0} caged
-hunt.tier-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计）	Hunting · {0} caged (only 3 count)
-hunt.silent	追猎中 · 脚步和心跳静音	Hunting · Silent footsteps and heartbeat
+hunt.tier	笼内 {0} 只鼠	{0} caged
+hunt.tier-capped	笼内 {0} 只鼠（按 3 只计）	{0} caged (only 3 count)
+hunt.silent	脚步和心跳静音	Silent footsteps and heartbeat
 hunt.preview	笼内 {0} 只鼠 · 追猎时笼外鼠饱食和冲刺消耗 +{1}%	{0} caged · During a hunt, free rats spend +{1}% hunger and stamina
 hunt.preview-count	笼内 {0} 只鼠 · 以下强化仅在追猎时生效	{0} caged · Bonuses apply only during a hunt
 hunt.preview-tracks	追猎时脚印留 {0:0.#} 秒 · 空手循迹移速 +{1}%	During a hunt · Tracks last {0:0.#}s · +{1}% speed empty-handed on trails
@@ -136,18 +141,18 @@ action.swap	换位	Swap
 action.drop-disguise	解除伪装	Drop disguise
 action.wear-item	披上物品	Wear item
 action.drop-item	放下物品	Drop item
-puppet.aim	对准物品，或靠近队友、鼠尸	Aim at an item or approach an ally or corpse.
+puppet.aim	对准物品，或靠近队友、鼠尸	Aim at an item or get near an ally or corpse.
+puppet.no-target	暂无目标	No target
 puppet.item-ready	披上后不能互动	No interactions while wearing it.
 puppet.item-active	被抓时厨师拿走原物	If grabbed, the chef gets the item.
 puppet.bowl	厨师掀碗时加速 {0} 秒	Get a {0}s boost if the chef lifts the bowl.
-puppet.drain	每秒耗 {0:0.#}% 饱食度	Uses {0:0.#}% Fullness/s
-puppet.corpse	厨师抓到鼠尸时加速	You speed up if the chef grabs the corpse.
-puppet.ally	厨师抓走队友时加速	You speed up if the chef grabs your ally.
-puppet.stunned	队友会照常醒来，伪装不会治疗伤势	Your ally wakes up as usual. Disguise doesn't heal injuries.
+puppet.drain	每秒耗 {0:0.#}% 饱食度 · {1}	Uses {0:0.#}% Fullness/s · {1}
+puppet.corpse	厨师抓到鼠尸时加速	Speed up if the chef grabs the corpse.
+puppet.ally	厨师抓走队友时加速	Speed up if the chef grabs your ally.
+puppet.stunned	队友照常醒来，伤势不变	Your ally wakes normally. Injuries remain.
 action.disguise	伪装	Disguise
-puppet.cost	消耗 {0}% 饱食度	Costs {0}% Fullness
+puppet.cost	消耗 {0}% 饱食度 · {1}	Costs {0}% Fullness · {1}
 puppet.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
-puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
 shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可传送一次	Chase pings faster empty-handed. Teleport once within {0:0.#}s.
@@ -163,7 +168,6 @@ shepherd.callout-busy	结束当前操作后可传送 · {0:F1} 秒	Finish your a
 shepherd.callout-unbound	冲刺键未绑定，无法传送 · {0:F1} 秒	Bind Sprint to teleport · {0:F1}s
 shepherd.callout-blocked	暂无安全落点 · 剩 {0:F1} 秒	No safe landing · {0:F1}s left
 shepherd.nearest	最近的可用报点	Closest safe ping
-shepherd.target	按 {0} 传送到最近的可用报点附近	Press {0} to teleport near the closest safe ping.
 shepherd.jumped	已传送到报点附近	Teleported near the ping.
 shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again before time runs out.
 shepherd.down	内鬼已死，报点冷却已重置	Your Mole died. Ping cooldown reset.
@@ -171,7 +175,7 @@ shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit anot
 shepherd.replace	换人后，前内鬼恢复原职业。另按交互键放手	Replacing the Mole restores their old role. Press Use to let go.
 shepherd.release	按 {0} 放下内鬼，让它报点	Press {0} to release your Mole so they can ping.
 shepherd.empty	先抓住鼠	Grab a rat first
-shepherd.ready	抱住清醒的鼠，按冲刺键策反	Hold an awake rat and press Sprint to recruit it.
+shepherd.ready	只能策反清醒的鼠，按冲刺键发动	Press Sprint to recruit an awake rat.
 action.recruit	策反	Recruit
 action.replace-mole	换内鬼	Replace Mole
 shepherd.ally	还要有别的鼠能在笼外自由行动	Another rat must be free outside the cage.
@@ -262,7 +266,7 @@ chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Sta
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.recall	空手再按一次，折返到机器厨师身边	Press again empty-handed to return to the robot chef.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
-chef.cloak	空手隐身  ·  显形后冷却 {0} 秒	Vanish empty-handed. {0}s cooldown after revealing.
+chef.cloak	显形后冷却 {0} 秒	{0}s cooldown after reappearing.
 chef.scarecrow	巡逻 {0:0.#} 秒 · 抓到鼠就报警	Patrol for {0:0.#}s · Alerts on catch
 chef.listen	预警 {0:0.#} 秒，再监听 {1:0.#} 秒。听见脚步就标记，立刻可再敲	Warn for {0:0.#}s, then listen for {1:0.#}s. Footsteps mark rats and unlock a second strike.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
@@ -284,8 +288,8 @@ fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后连按可挣脱	Sprint at
 trickster.ready	最多 6 只分身 · 冲刺加速 {0} 秒	Up to 6 decoys · Sprint boost for {0}s
 trickster.bowl	最多 6 只同款假碗 · 冲刺加速 {0} 秒	Up to 6 matching decoy bowls · Sprint boost for {0}s
 scout.ready	隔墙看厨师真身和最近的任务，隐身也能看见	See the real chef, even cloaked, and the nearest goal.
-shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
+shaman.ready	全图生效，让厨师松手	Makes the chef let go from anywhere.
 swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press {0} to swap a teammate into the chef's grip · {1}% Fullness
 spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	In spirit form, your body is purple. Teal corpses can be possessed.
 swap.caged	花 {0}% 饱食度换队友进笼  ·  门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
-swap.ready	随机换位  ·  消耗 {0}% 饱食度	Swap at random  ·  Costs {0}% Fullness.
+swap.ready	随机选一名队友 · 消耗 {0}% 饱食度	Random ally · Costs {0}% Fullness.

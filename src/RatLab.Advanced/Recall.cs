@@ -94,6 +94,10 @@ internal static class Recall
             NativeHud.Say(Words.Events["recall.cancel"]);
             return;
         }
-        chef.TeleportTo(new Vector3(cast.X, cast.Y, cast.Z), chef.CharacterController.transform.rotation);
+        var body = chef.CharacterController.transform;
+        var from = body.position;
+        var target = new Vector3(cast.X, cast.Y, cast.Z);
+        chef.TeleportTo(target, body.rotation);
+        WarpFx.Arrived(chef, from, target);
     }
 }

@@ -277,6 +277,19 @@ internal static class Tarot
     internal static bool CanView(PlayerController actor, in Frame frame) =>
         CanView(actor) && frame.Job != Job.Chef;
 
+    // 复活时旧幽灵已退场，但原版名单到帧末才移除它。只认这张天使牌确实复活的本人新鼠。
+    internal static PlayerController Viewer(GameManager game, in TarotResult result)
+    {
+        var actor = game.GetControlledPlayerController();
+        if (result.Card != TarotCard.Angel || actor is not GhostController ghost || !ghost || ghost.IsSpawned)
+            return actor;
+        foreach (var rat in game.RatControllers)
+            if (rat && rat.IsSpawned && rat.NetworkObjectId == result.Partner &&
+                rat.IsOwner && rat.IsControlled && rat.OwnerClientId == ghost.OwnerClientId)
+                return rat;
+        return actor;
+    }
+
     // 原版换身先于个人帧时，只允许刚复活的玩家看本次天使，沿用原来的牌面期限。
     internal static bool TryViewer(PlayerController actor, in TarotResult result, out Frame frame)
     {
@@ -293,7 +306,7 @@ internal static class Tarot
         var game = GameManager.instance;
         if (!result.Valid || !game)
             return;
-        var actor = game.GetControlledPlayerController();
+        var actor = Viewer(game, result);
         if (!TryViewer(actor, result, out _))
             return;
         double now = game.NetworkManager.ServerTime.Time;

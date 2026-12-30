@@ -42,6 +42,7 @@ public static class GunRange
 public sealed class PrefabManager : Component
 {
     public static readonly PrefabManager instance = new();
+    public GameObject SmokeEatParticlesPrefab = new("SmokeEatParticles");
     public readonly GunInteractable GunPrefab = new();
     public readonly BulletInteractable BulletPrefab = new();
     public readonly NetworkObject RatObject = new();
@@ -61,6 +62,24 @@ public sealed class GunInteractable : Interactable
     public readonly Rigidbody Body;
     public readonly NetworkTransform Sync;
     public int StockShots, Effects, EquipAwards;
+    public Transform MuzzleflashTransform = new(), GunFront = new();
+    public Light MuzzleflashLight = new();
+    public LineRenderer GunTrailRenderer = new() { positionCount = 2 };
+    public FMODUnity.EventReference ShootSound = FMODUnity.RuntimeManager.GunShot;
+    private Material gunTrailMaterial = new();
+    private float muzzleTime;
+    public float MuzzleTime => muzzleTime;
+    public float TrailAlpha => gunTrailMaterial.color.a;
+
+    // Finish the visual fade without making the next replay inherit a lit muzzle from the host.
+    public void Fade()
+    {
+        muzzleTime = MuzzleflashLight.intensity = 0;
+        MuzzleflashTransform.localScale = Vector3.zero;
+        var color = gunTrailMaterial.color;
+        color.a = 0;
+        gunTrailMaterial.color = color;
+    }
 
     public GunInteractable(ulong id = 0)
     {
@@ -113,7 +132,16 @@ public sealed class GunInteractable : Interactable
     public void GunEffectClientRpc(Vector3 hitTarget)
     {
         Effects++;
+        // The stock client RPC writes the trail, timer, light, shake and shot sound in one call.
+        muzzleTime = .05f;
+        MuzzleflashLight.intensity = 30;
+        GunTrailRenderer.SetPosition(0, GunFront.position);
+        GunTrailRenderer.SetPosition(1, hitTarget);
+        var color = gunTrailMaterial.color;
+        color.a = 1;
+        gunTrailMaterial.color = color;
         GameCamera.instance.Screenshake = .3f;
+        ShootSound.Play(GunFront.position);
     }
 }
 

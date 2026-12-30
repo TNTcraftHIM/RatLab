@@ -97,7 +97,8 @@ internal static class DuelGun
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.CompleteInstantInteraction))]
-    private static bool Shoot(GunInteractable __instance, PlayerController po)
+    private static bool Shoot(GunInteractable __instance, PlayerController po,
+        ref float ___muzzleTime, Material ___gunTrailMaterial)
     {
         if (!Active(__instance))
             return true;
@@ -109,6 +110,8 @@ internal static class DuelGun
             request.Shot = state.Ammo;
             request.Until = state.Until;
             Session.RequestDuel(request);
+            if (!__instance.IsServer)
+                DuelFlash.Play(__instance, chef, request, ref ___muzzleTime, ___gunTrailMaterial);
         }
         return false;
     }
@@ -160,10 +163,18 @@ internal static class DuelGun
     [HarmonyPrefix, HarmonyPatch(typeof(ReloadGunInteractable), nameof(ReloadGunInteractable.LoadGunServerRpc))]
     private static bool Load(ReloadGunInteractable __instance) => !Active(__instance);
 
-    // 原版效果会摇动所有人的镜头。客机只给当事人播放，房主仍需执行 RPC 的发送分支。
+    // 房主仍要发送原版效果。客机枪手已在按下时播放，房内只给对手鼠播放回传。
     [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.GunEffectClientRpc))]
-    private static bool Effect(GunInteractable __instance) =>
-        __instance.IsServer || !Active(__instance) || Duel.Contains(GameManager.instance.GetControlledPlayerController());
+    private static bool Effect(GunInteractable __instance, Vector3 hitTarget)
+    {
+        if (__instance.IsServer)
+            return true;
+        if (Active(__instance))
+            return GameManager.instance.GetControlledPlayerController() is RatController rat && Duel.Contains(rat);
+        // 结果帧偶尔抢在末枪的效果前。餐厅的下一枪有自己的落点，正常播放。
+        var state = Duel.State;
+        return state.Phase == DuelPhase.None || state.Gun != __instance.NetworkObjectId || !DuelStage.Contains(hitTarget);
+    }
 
     internal static bool Fire(ChefController chef, RatController rat, DuelRequest request, out bool hit)
     {

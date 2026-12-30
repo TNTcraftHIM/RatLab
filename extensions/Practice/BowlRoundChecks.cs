@@ -202,6 +202,62 @@ internal static partial class RoomChecks
             moved * Mathf.Sign(Vector3.Dot(push, GameCamera.instance.Cam.transform.right)) > 6);
     }
 
+    // HubKey 会在抬起 T 时一并松开 D。这里逐帧保留原方向，验证换边不会把厨师的脚步带给碗。
+    private static IEnumerator BowlHeldDirection(ChefController chef, RatController rat)
+    {
+        var bowl = rat.EnteredObject;
+        double until = BowlRound.Until;
+        bool SameTurn() => BowlRound.Phase == BowlPhase.Choosing && BowlRound.Until == until &&
+            bowl && bowl.IsSpawned && rat.EnteredObject == bowl && bowl.EnteredBy == rat;
+        if (!SameTurn())
+        {
+            Check("bowls held direction starts with a covered mouse", false);
+            yield break;
+        }
+        var origin = bowl.transform.position;
+        var start = rat.CharacterController.transform.position;
+        float MouseShift() => LayoutDrills.Flat(rat.CharacterController.transform.position - start).magnitude;
+        float BowlShift() => LayoutDrills.Flat(bowl.transform.position - origin).magnitude;
+        var keyboard = Keyboard.current;
+        DrillInput.Move = null;
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D));
+            yield return null;
+            bool carried = chef.IsControlled && keyboard.dKey.wasPressedThisFrame &&
+                InputController.instance.GetMove().x > .5f;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D, Key.T));
+            yield return null;
+            bool switched = keyboard.tKey.wasPressedThisFrame && keyboard.dKey.isPressed &&
+                !keyboard.dKey.wasPressedThisFrame;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D));
+            yield return Delay(.24f);
+            Check("bowls holding D across T leaves the controlled mouse and its bowl still", carried && switched &&
+                SameTurn() && rat.IsControlled && rat.CanControlCharacter() && !chef.IsControlled &&
+                keyboard.dKey.isPressed && InputController.instance.GetMove().x > .5f &&
+                GambleView.WaitForRelease(rat) && MouseShift() < .01f && BowlShift() < .01f);
+            if (_failed != 0)
+                yield break;
+            Snapshot("bowls-release-keys");
+        }
+        finally { InputSystem.QueueStateEvent(keyboard, new KeyboardState()); }
+        yield return Delay(.1f);
+        Check("bowls neutral input clears the warning without pushing the bowl", SameTurn() &&
+            !keyboard.dKey.isPressed && InputController.instance.GetMove() == Vector2.zero &&
+            !GambleView.WaitForRelease(rat) && MouseShift() < .01f && BowlShift() < .01f);
+        if (_failed != 0)
+            yield break;
+        yield return HubKey(Key.D, .2f);
+        yield return Delay(.15f);
+        Check("bowls a fresh D after neutral moves the same mouse and bowl", SameTurn() && rat.IsControlled &&
+            MouseShift() > .1f && BowlShift() > .1f && Mathf.Abs(MouseShift() - BowlShift()) < .05f);
+        yield return HubKey(Key.T);
+        yield return Delay(.12f);
+        Check("bowls T returns chef control without extending the original deadline", SameTurn() && chef.IsControlled &&
+            chef.CanControlCharacter() && !rat.IsControlled && !GambleView.WaitForRelease(rat) &&
+            BowlLabel(BowlHud.Copy.Prompt("bowl.choose", HudArt.Binding("Interact_Use"))));
+    }
+
     private static IEnumerator CheckBowlRound()
     {
         var chef = Exercises.Chef;
@@ -417,6 +473,9 @@ internal static partial class RoomChecks
             yield return HubKey(Key.R);
             yield return Delay(.45f);
             yield return OpenBowls(chef);
+            if (_failed != 0)
+                yield break;
+            yield return BowlHeldDirection(chef, rat);
             if (_failed != 0)
                 yield break;
             yield return HubKey(Key.T);

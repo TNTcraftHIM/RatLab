@@ -30,7 +30,8 @@ internal static partial class BowlHud
             double until = BowlRound.Active ? BowlRound.Until : BowlRound.ResultUntil;
             string note = !BowlRound.Active ? retry : rat && step is GambleResult.Pending or GambleResult.Chasing
                 ? PracticeHud.Copy["gambler.chef"] : "";
-            Present(step, rat, rat && step == GambleResult.Pending ? BowlRound.Answer : 0, until - now, note: note);
+            Present(step, rat ? BowlRound.Rat : null, rat && step == GambleResult.Pending ? BowlRound.Answer : 0,
+                until - now, note: note);
             return;
         }
 
@@ -44,6 +45,6 @@ internal static partial class BowlHud
             action = Room.Lessons.Prompt("bowl.start", HudArt.Binding("Sprint"));
             hint = Room.Lessons["bowl.peek"];
         }
-        Present(null, rat, 0, double.PositiveInfinity, action, hint);
+        Present(null, null, 0, double.PositiveInfinity, action, hint);
     }
 }

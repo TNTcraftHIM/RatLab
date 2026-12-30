@@ -42,10 +42,11 @@ internal static partial class RoomChecks
             new Vector3(-0.55f, 0f, -4.5f),
             new Vector3(-0.55f, 0f, 0.5f)
         }, null, oneWay: true);
+        var eastExit = new Vector3(4f, 0f, -3.5f);
         yield return ReorderWalk("openkitchen-chef-east-arch", chef, new[]
         {
             new Vector3(0f, 0f, -3.5f),
-            new Vector3(4f, 0f, -3.5f)
+            eastExit
         }, null, oneWay: true);
 
         // 2. 厨师实走南巷：储藏室 (-1, -18) -> 西门 -> 绕开 stellingkast (8) -> 东门 -> 洗手间 (8, -13.45)。
@@ -64,6 +65,9 @@ internal static partial class RoomChecks
         // 取景只在行走结束后改变角色位置。
         if (Room.HasArg("-ratlab-preview"))
             yield return OpenKitchenPreviews(chef);
+
+        // 南巷取景点正挡在储藏室门口。换边前将厨师送回刚走过的东拱外。
+        ReorderPosition(chef, eastExit, Vector3.right);
 
         // 3. 鼠实走：钻过旋转备餐岛底部 (y < 0.25m) 以及南巷货架东西两侧与架底。
         if (GameManager.instance.GetControlledPlayerController() != rat)
@@ -91,6 +95,7 @@ internal static partial class RoomChecks
             new Vector3(5f, 0f, -16f)
         }, null, oneWay: true);
 
+        yield return OpenKitchenStorageView(rat);
         if (Room.HasArg("-ratlab-preview"))
             yield return OpenKitchenRatGatePreviews(rat);
         yield return ReorderBookView("openkitchen");
@@ -216,6 +221,44 @@ internal static partial class RoomChecks
         var map = roots.FirstOrDefault(o => o && o.name == "Minimap" && o.transform.Find("Quad"))?.transform;
         Expect("floor plan layer active", map && map.Find("RatLab · Floor plan") &&
             map.Find("Quad")?.GetComponent<MeshFilter>()?.sharedMesh?.name == "RatLab · Floor plan");
+    }
+
+    // 南巷跨过 x=4 时，原版烘焙数据会把储藏室隐藏。两处都从门外瞄准原货架前半部，
+    // 避开近处右侧的架脚。已移到巷内的 8 号架不能证明门内仍有画面。
+    private static IEnumerator OpenKitchenStorageView(RatController rat)
+    {
+        var racks = new[] { 2, 6, 9 }.Select(i => GameObject.Find($"/stellingkast ({i})")).ToArray();
+        var bulb = GameObject.Find("/Lamp (6)/Sphere")?.GetComponent<MeshRenderer>();
+        if (!bulb || racks.Any(r => !r))
+        {
+            Check("openkitchen original storage racks and lamp present", false);
+            yield break;
+        }
+        var fixtures = racks.SelectMany(r => r.GetComponentsInChildren<MeshRenderer>(true)).Append(bulb).ToArray();
+        var target = new Vector3(-1.77f, 1.32f, -19.68f);
+        IEnumerator View(string id, float x, float turn = 0)
+        {
+            if (turn != 0)
+                rat.FirstPersonCameraPosition.Rotate(Vector3.up, turn, Space.World);
+            yield return ReorderView(id, rat);
+            var camera = GameCamera.instance.Cam.transform;
+            var eye = camera.position;
+            Check(id + " mouse looks through the open storage entrance from the alley",
+                Mathf.Abs(eye.x - x) < .2f && eye.z is > -18 and < -16 && rat.CharacterController.isGrounded &&
+                Mathf.Abs(Vector3.Angle(camera.forward, target - eye) - turn) < 3);
+            Check(id + " original racks and lamp stay enabled", fixtures.All(m =>
+                m && m.enabled && !m.forceRenderingOff && m.gameObject.activeInHierarchy));
+            ReorderVisible(id, racks[0].transform);
+        }
+        foreach (float x in new[] { 3.8f, 4.2f })
+        {
+            var start = new Vector3(x, 0, -17.22f);
+            ReorderPosition(rat, start, target - start);
+            yield return Delay(.28f);
+            rat.FirstPersonCameraPosition.LookAt(target);
+            yield return View(x < 4 ? "storage-near" : "storage-far", x);
+        }
+        yield return View("storage-turn", 4.2f, 22);
     }
 
     private static IEnumerator OpenKitchenPreviews(ChefController chef)

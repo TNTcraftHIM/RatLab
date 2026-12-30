@@ -12,9 +12,12 @@ internal static partial class Scenarios
         float previous = Time.deltaTime, hungerTime = Game.HungerTimeVar.Value;
         var target = Game.RatCage.RatTargetTransform;
         var home = target.position;
+        var door = Game.RatCage.CageDoorInteractable;
+        bool open = door.IsOpenVar.Value;
         try
         {
             target.position = new Vector3(12, .2f, 8);
+            door.IsOpenVar.Value = false;
             Time.deltaTime = 1;
             Game.HungerTimeVar.Value = 100;
             EnterLobby(Time.time + 1);
@@ -39,12 +42,14 @@ internal static partial class Scenarios
             byte[] firstCapped = null, released = null;
             foreach (int multiplier in new[] { 4, 6, 6 })
             {
+                door.IsOpenVar.Value = true;
                 Runner.caged = false;
                 CageStep(Runner, 0, "leaving restores the normal drain on the first outside step");
                 released = Snapshot(Runner);
                 Runner.caged = true;
                 CageStep(Runner, 0, "walking back does not reactivate a previous capture");
                 Runner.caged = false;
+                door.IsOpenVar.Value = false;
                 Deliver(Runner, target.position);
                 Runner.caged = true;
                 CageStep(Runner, multiplier, $"the next valid delivery applies x{multiplier} with the opening rule");
@@ -86,6 +91,7 @@ internal static partial class Scenarios
             CheckCageStarvation(target.position);
             CheckMoleHunger(target.position);
             CheckNewLife(target.position);
+            CheckClosedDoorStay(target.position);
             CheckContinuousStay(target.position);
         }
         finally
@@ -94,7 +100,96 @@ internal static partial class Scenarios
             Time.deltaTime = previous;
             Game.HungerTimeVar.Value = hungerTime;
             target.position = home;
+            door.IsOpenVar.Value = open;
         }
+    }
+
+    private static void CheckClosedDoorStay(Vector3 target)
+    {
+        var failures = new System.Collections.Generic.List<string>();
+        var door = Game.RatCage.CageDoorInteractable;
+        foreach (ulong cook in new ulong[] { 3, 0 })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, cook);
+            StartRound(Time.time + 1);
+            var rat = Runner;
+            door.IsOpenVar.Value = false;
+            string seat = rat.IsOwner ? "host" : "guest";
+            void ReadTier(int tier, string step)
+            {
+                float before = rat.HungerAmountVar.Value;
+                rat.Update();
+                float spent = before - rat.HungerAmountVar.Value;
+                Tick(Time.time + .5f);
+                byte rate = Last(rat).CageMultiplier;
+                if (rate != tier || !Almost(spent, .01f * Mathf.Max(1, tier)))
+                    failures.Add($"{seat} {step}: expected {tier}, frame {rate}, spent {spent:F3}");
+            }
+
+            void OutsideFrame()
+            {
+                float before = rat.HungerAmountVar.Value;
+                Time.deltaTime = 1f / 60f;
+                rat.Update();
+                Tick(Time.time + Time.deltaTime);
+                Require(Almost(before - rat.HungerAmountVar.Value, Time.deltaTime / 100),
+                    "the single unheld outside frame costs only ordinary hunger");
+                Time.deltaTime = 1;
+            }
+
+            Deliver(rat, target);
+            rat.caged = true;
+            ReadTier(2, "first delivery");
+            for (int i = 1; i <= 2; i++)
+            {
+                rat.Grab(Chef);
+                // SetPositionToChef follows the chef's hand even when the locked cage is behind it.
+                rat.CharacterController.transform.position = target + Vector3.forward * 1.2f;
+                rat.caged = false;
+                ReadTier(0, "held outside");
+                rat.pickup.DropRatServerRpc(new(rat), new(Chef));
+                Require(!door.IsOpenVar.Value && !rat.IsHeldByChef && !rat.IsInCage() && !Chef.HeldRat,
+                    "a plain drop clears both grips outside the closed cage");
+                OutsideFrame();
+                Deliver(rat, target);
+                if (!rat.IsOwner)
+                    ReadTier(0, "awaiting remote cage contact");
+                rat.caged = true;
+                ReadTier(2, $"closed regrab {i}");
+            }
+            // The replicated position can also briefly leave the cage without a new pickup.
+            rat.CharacterController.transform.position = target + Vector3.forward * 1.2f;
+            rat.caged = false;
+            OutsideFrame();
+            rat.CharacterController.transform.position = target;
+            rat.caged = true;
+            ReadTier(2, "contact regained without opening");
+            if (!rat.IsOwner)
+            {
+                // A slow repeat has no new arrival deadline. Only an unconfirmed first delivery expires.
+                Deliver(rat, target);
+                rat.caged = false;
+                rat.CharacterController.transform.position = target + Vector3.forward * 1.2f;
+                Tick(Time.time + 2.125f);
+                ReadTier(0, "old hand position after the initial arrival timeout");
+                rat.CharacterController.transform.position = target;
+                rat.caged = true;
+                ReadTier(2, "late return to the same closed cage");
+                Deliver(rat, target);
+                ReadTier(2, "another delivery after delayed contact");
+            }
+            door.IsOpenVar.Value = true;
+            ReadTier(2, "door open, still inside");
+            rat.CharacterController.transform.position = target + Vector3.forward * 3;
+            rat.caged = false;
+            ReadTier(0, "actual free exit");
+            door.IsOpenVar.Value = false;
+            Deliver(rat, target);
+            rat.caged = true;
+            ReadTier(4, "next capture after rescue");
+        }
+        Require(failures.Count == 0, "closed cage: " + string.Join(" | ", failures));
     }
 
     private static void CheckContinuousStay(Vector3 target)
@@ -215,13 +310,37 @@ internal static partial class Scenarios
             Deliver(rat, target);
             rat.caged = true;
             CageStep(rat, tier, $"seat {rat.OwnerClientId} receives the expected tier for this life");
+            Game.RatCage.CageDoorInteractable.IsOpenVar.Value = true;
             rat.caged = false;
             CageStep(rat, 0, "leaving stops the rate without consuming a revival");
+            Game.RatCage.CageDoorInteractable.IsOpenVar.Value = false;
         }
         try
         {
             UiProbe.AllowSceneEffect = true;
             UnityEngine.Random.PickLast = false;
+            foreach (var job in jobs.Keys)
+                JobSwitch(job).Value = job == Job.Magician;
+            EnterLobby(Time.time + 1);
+            SeatPlayers(2, 2);
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartRound(Time.time + 1);
+            Require(Last(Runner).Job == Job.Magician && !Game.RatCage.CageDoorInteractable.IsOpenVar.Value,
+                "the host magician and a single free teammate start at a closed cage");
+            var outside = target + Vector3.forward * 3;
+            Fighter.CharacterController.transform.position = outside;
+            Deliver(Runner, target);
+            Runner.caged = true;
+            CageStep(Runner, 2, "the magician begins a first stay");
+            Runner.TauntServerRpc();
+            Require(Runner.CharacterController.transform.position == outside && Fighter.CharacterController.transform.position == target &&
+                !Game.RatCage.CageDoorInteractable.IsOpenVar.Value, "a real magical exchange exits without opening the door");
+            Runner.caged = false;
+            Fighter.caged = true;
+            CageStep(Runner, 0, "the swapped-out magician no longer pays for the old cage");
+            CageStep(Fighter, 0, "the incoming teammate was not captured by the chef");
+            Capture(Runner, 4);
+
             foreach (var job in jobs.Keys)
                 JobSwitch(job).Value = job == Job.Medium;
             Start(4);
@@ -325,8 +444,10 @@ internal static partial class Scenarios
             int notices = UiProbe.HungerNotices;
             foreach (int multiplier in new[] { 2, 4, 6 })
             {
+                Game.RatCage.CageDoorInteractable.IsOpenVar.Value = true;
                 Runner.caged = false;
                 CageStep(Runner, 0, "leaving a cage restores normal mole hunger");
+                Game.RatCage.CageDoorInteractable.IsOpenVar.Value = false;
                 Deliver(Runner, target);
                 Runner.caged = true;
                 CageStep(Runner, multiplier, $"the mole's next capture applies ×{multiplier}");

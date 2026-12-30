@@ -67,11 +67,11 @@ function New-CardsLog([string]$Role, [int]$Case) {
                 if ($full) { $shown = if ($pilot) { -$delta } else { $delta } }
             }
             if ($full) {
-                $title = if ($card -eq 7) { '愚者' } else { '恋人' }
+                $title = if ($card -eq 7) { '愚者' } else { '恋人 · 平分饱食度' }
                 $text = '空牌，没有效果'
                 $who = "${caster}给${partner}抽牌"
                 if ($card -eq 8) {
-                    $text = "饱食度 · $partner −6% · $caster +6%"
+                    $text = if ($pilot) { "${partner}分给你 6 点" } else { "你分给$caster 6 点" }
                 }
                 $lines += "tarot canvas r=$r target=$who title=$title effect=$text vertices=32 culled=False legible=True"
             }
@@ -198,6 +198,36 @@ if ($synthetic) {
     }
 }
 
+# The live two-mouse deal always produces a nonzero transfer. Check the same display
+# assertion separately for a tie, a nonparticipant and the Fool's temporary Lovers face.
+if ($synthetic) {
+    & {
+        $null = . $checker -Destination $dir -Token $Token
+        $jobs = @{ Tarot=@{role='host'}; None=@{role='two'} }
+        function Test-CaptionSample($Viewer, $Change, $Title, $Effect, $Valid, $Card = 8) {
+            $panel = @{target='host给two抽牌'; title=$Title; effect=$Effect; vertices=32}
+            try {
+                Test-TarotCanvas @{role=$Viewer} $panel $Card $Change 8
+            } catch {
+                if ($Valid -or !$_.Exception.Message.Contains('wrong tarot canvas')) { throw }
+                $script:count++
+                return
+            }
+            if (!$Valid) { throw "Wrong caption accepted for $Viewer $Title $Effect" }
+        }
+        $split = '恋人 · 平分饱食度'
+        Test-CaptionSample host 0 $split '你和two现在一样饱' $true
+        Test-CaptionSample two 0 $split '你和host现在一样饱' $true
+        Test-CaptionSample host 0 $split '你分给two 0 点' $false
+        Test-CaptionSample host 0 $split '你和host现在一样饱' $false
+        Test-CaptionSample observer 0 $split 'two和host现在一样饱' $true
+        Test-CaptionSample observer 0 $split '你和host现在一样饱' $false
+        Test-CaptionSample observer 0 $split 'two分给你 6 点' $false
+        Test-CaptionSample two 0 '恋人' '' $true 7
+        Test-CaptionSample two 0 $split '' $false 7
+        Test-CaptionSample two 0 '恋人' '你和host现在一样饱' $false 7
+    }
+}
 $first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
 $pilot = if ($first -cmatch ' cards r=1 .* job=Tarot ') { 'one' } else { 'two' }
 $observer = if ($first -cmatch ' bowls r=1 stage=blind side=Observer ') { 'one' } else { 'two' }
@@ -274,10 +304,24 @@ Test-SeatRejection two '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食�
 Test-SeatRejection host '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 0% vertices=' 'wrong tarot canvas'
 Test-SeatRejection two '(tarot canvas r=2 target=)(\w+?)给(\w+?)抽牌 ' '${1}${3}给${2}抽牌 ' 'wrong tarot canvas'
 Test-SeatRejection one '(tarot canvas r=1 target=).+?抽牌 ' '${1}只给你抽牌 ' 'wrong tarot canvas'
-Test-SeatRejection two '(tarot canvas r=2 .*?effect=饱食度 · )(\w+)( .+? · )(\w+) ' '${1}${4}${3}${2} ' 'wrong tarot canvas'
-Test-SeatRejection host '(tarot canvas r=2 .*?effect=饱食度 · \w+ )−(\d+% · \w+ )\+' '${1}+${2}−' 'wrong tarot canvas'
-Test-SeatRejection host '(tarot canvas r=2 .*?effect=饱食度 · \w+ −\d+%) · \w+ \+\d+%' '$1' 'wrong tarot canvas'
-Test-SeatRejection two '(tarot canvas r=2 .*?title=)恋人' '${1}太阳' 'wrong tarot canvas'
+# The two mice can trade roles in a real replay. In either order the name must be the other player.
+foreach ($viewer in 'host','two') {
+    $other = if ($viewer -ceq 'host') { 'two' } else { 'host' }
+    $recipient = Select-String -LiteralPath "$dir/$Token-$viewer.log" -CaseSensitive -Pattern ' cards r=2 .* job=None ' -Quiet
+    $reverse = if ($recipient) { "${other}分给你" } else { "你分给$other" }
+    $wrongName = if ($recipient) { "你分给$viewer" } else { "${viewer}分给你" }
+    $prefix = '(tarot canvas r=2 .*?effect=)\S+ (\d+) 点'
+    Test-SeatRejection $viewer $prefix ('${1}' + $reverse + ' ${2} 点') 'wrong tarot canvas'
+    Test-SeatRejection $viewer $prefix ('${1}' + $wrongName + ' ${2} 点') 'wrong tarot canvas'
+    Test-SeatRejection $viewer '(tarot canvas r=2 .*?effect=\S+ )(\d+) 点' '${1}−${2} 点' 'wrong tarot canvas'
+    Test-SeatRejection $viewer '(tarot canvas r=2 .*?effect=\S+ )(\d+) 点' '${1}${2}%' 'wrong tarot canvas'
+    Test-SeatRejection $viewer '(tarot canvas r=2 .*?effect=\S+ )\d+ 点' '${1}51 点' 'wrong tarot canvas'
+    Test-SeatRejection $viewer $prefix ('${1}你和' + $other + '现在一样饱') 'wrong tarot canvas'
+    Test-SeatRejection $viewer $prefix '${1}host和two现在一样饱' 'wrong tarot canvas'
+    Test-SeatRejection $viewer $prefix '${1}饱食度 · host −6% · two +6%' 'wrong tarot canvas'
+    Test-SeatRejection $viewer 'title=恋人 · 平分饱食度' 'title=恋人' 'wrong tarot canvas'
+}
+Test-SeatRejection two 'title=恋人 · 平分饱食度' 'title=太阳' 'wrong tarot canvas'
 Test-SeatRejection one '(tarot canvas r=1 .*?vertices=)\d+' '${1}0' 'wrong tarot canvas'
 Test-SeatRejection two 'culled=False legible=True' 'culled=True legible=True' 'readable tarot'
 Test-SeatRejection host 'culled=False legible=True' 'culled=False legible=False' 'readable tarot'

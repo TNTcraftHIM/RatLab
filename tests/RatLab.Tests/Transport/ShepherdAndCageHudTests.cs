@@ -127,7 +127,6 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             Assert.Contains(target, ready);
             Assert.Contains("RT", ready);
             Assert.Contains("RT", hud.Format("shepherd.callout-hands", 2.5f, "RT"));
-            Assert.Contains(target, hud.Format("shepherd.target", "RT"));
             Assert.Contains(target, hud["shepherd.nearest"], StringComparison.OrdinalIgnoreCase);
             Assert.Contains(chinese ? "冲刺" : "Sprint", hud.Format("shepherd.callout-unbound", 2.5f));
             Assert.Contains(chinese ? "安全落点" : "safe landing", hud.Format("shepherd.callout-blocked", 2.5f));

@@ -29,7 +29,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 144)
 };
 
 foreach (var item in expected)
@@ -1028,7 +1028,14 @@ static void CheckItemAlignment(List<Hook> patches)
     // 拥有端收到落点后立即传送，脱手后还会在本机再次传送。两次都须保留启用控制器的步骤。
     var rat = align.Original.Module.GetType("RatController");
     const string teleport = "System.Void PlayerController::TeleportTo(UnityEngine.Vector3,UnityEngine.Quaternion)";
-    Calls(rat.Methods.Single(m => m.Name == "MoveToCageClientRpc"), teleport);
+    var relocation = rat.Methods.Single(m => m.Name == "MoveToCageClientRpc");
+    Calls(relocation, teleport);
+    var arrival = RequireHook(patches, relocation.FullName, "HarmonyPostfix", "WarpFx", handler: "Arrival").Handler;
+    Require(arrival.ReturnType.MetadataType == MetadataType.Void &&
+        arrival.Parameters is [{ Name: "__instance" }, { Name: "pos" }] &&
+        arrival.Parameters.All(p => !p.ParameterType.IsByReference),
+        "Observe the native rat relocation without replacing or changing it.");
+    Calls(arrival, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
     Calls(rat.Methods.Single(m => m.Name == "SetPositionToChef"), teleport);
     var move = rat.Methods.Single(m => m.Name == "TeleportTo");
     var enabled = Calls(move, "System.Void UnityEngine.Collider::set_enabled(System.Boolean)", 2);
@@ -3064,12 +3071,71 @@ static void CheckTarotDraw(ModuleDefinition plugin)
             i.OpCode.FlowControl == FlowControl.Cond_Branch && i.Operand is Instruction loop &&
             loop.Offset > peers.Offset && loop.Offset <= body.Offset),
         "Filter each connection on the host before sending a card to its rat or ghost.");
+    // 原版名单在帧末才移除旧幽灵。只有真天使能把这次观看切到同一玩家的新鼠。
+    static bool FalseTo(Instruction branch, Instruction target) =>
+        branch.OpCode.Code is Code.Brfalse or Code.Brfalse_S && branch.Operand == target;
+    static bool UnequalTo(Instruction branch, Instruction target) =>
+        branch.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S && branch.Operand == target;
+    const string getLocal = "PlayerController GameManager::GetControlledPlayerController()";
+    const string spawned = "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsSpawned()";
+    const string localOwner = "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()";
+    const string hasControl = "System.Boolean PlayerController::get_IsControlled()";
+    var resolve = Method("Tarot", "Viewer");
+    var actor = Calls(resolve, getLocal)[0].Next;
+    var card = actor.Next.Next;
+    var ghost = resolve.Body.Instructions.Single(i => i.OpCode.Code == Code.Isinst);
+    var exists = Calls(resolve, "System.Boolean UnityEngine.Object::op_Implicit(UnityEngine.Object)", 2, hasThis: false);
+    var present = Calls(resolve, spawned, 2);
+    var keep = present[0].Next.Next;
+    Require(actor.Previous.Previous.OpCode.Code == Code.Ldarg_0 && card.Previous.OpCode.Code == Code.Ldarg_1 &&
+        ResultField(card, "Card") && LoadInt(card.Next) == 15 && UnequalTo(card.Next.Next, keep) &&
+        ReadsSaved(actor, ghost.Previous) && ghost.Operand is TypeReference { Name: "GhostController" } &&
+        ReadsSaved(ghost.Next, ghost.Next.Next) && FalseTo(ghost.Next.Next.Next, keep) &&
+        ReadsSaved(ghost.Next, exists[0].Previous) && FalseTo(exists[0].Next, keep) &&
+        ReadsSaved(ghost.Next, present[0].Previous) && FalseTo(present[0].Next, keep.Next.Next) &&
+        ReadsSaved(actor, keep) && keep.Next.OpCode.Code == Code.Ret &&
+        keep.Next.Next.Next.Operand is FieldReference { DeclaringType.Name: "GameManager", Name: "RatControllers" },
+        "Only search for a replacement viewer after a real Angel and a despawned local ghost.");
+    var candidate = Calls(resolve, "!0 System.Collections.Generic.List`1/Enumerator<RatController>::get_Current()")[0].Next;
+    var nextRat = Calls(resolve, "System.Boolean System.Collections.Generic.List`1/Enumerator<RatController>::MoveNext()")[0].Previous;
+    var identity = Calls(resolve, bodyId)[0];
+    var owners = Calls(resolve, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()", 2);
+    foreach (var gate in new[] { exists[1], present[1], Calls(resolve, localOwner)[0], Calls(resolve, hasControl)[0] })
+        Require(ReadsSaved(candidate, gate.Previous) && FalseTo(gate.Next, nextRat),
+            "The replacement Tarot viewer must be a spawned, locally owned and controlled rat.");
+    var replacement = owners[1].Next.Next;
+    Require(ReadsSaved(candidate, identity.Previous) && identity.Next.OpCode.Code == Code.Ldarg_1 &&
+        ResultField(identity.Next.Next, "Partner") &&
+        UnequalTo(identity.Next.Next.Next, nextRat) && ReadsSaved(candidate, owners[0].Previous) &&
+        ReadsSaved(ghost.Next, owners[1].Previous) && UnequalTo(owners[1].Next, nextRat) &&
+        ReadsSaved(candidate, replacement) && replacement.Next.Next.Operand is Instruction picked &&
+        ReadsSaved(replacement.Next, picked) && picked.Next.OpCode.Code == Code.Ret &&
+        nextRat.Next.Next.Next.Operand is Instruction missed && ReadsSaved(actor, missed) && missed.Next.OpCode.Code == Code.Ret,
+        "Resolve Angel to the named new body of the same owner or keep the original actor.");
+
+    var receive = Method("Tarot", "Receive");
+    var show = Method("TarotHud", "Show");
+    var tick = Method("TarotHud", "Tick");
     var viewer = Method("Tarot", "TryViewer");
-    foreach (var check in new[] { Method("Tarot", "Receive"), Method("TarotHud", "Tick") })
+    Require(!plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody && m != receive)
+        .Any(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == show.FullName)),
+        "Only the validated Tarot receiver may show a new card.");
+    foreach (var check in new[] { receive, show, tick })
     {
+        Calls(check, getLocal, 0);
+        var resolved = Calls(check, resolve.FullName, hasThis: false)[0];
+        if (check == show)
+        {
+            Require(resolved.Next == Call(show, "TarotHud", "Viewer"),
+                "Resolve the Angel viewer before mapping an active projection to its body.");
+            continue;
+        }
         var local = Calls(check, viewer.FullName, hasThis: false)[0];
-        Require(Calls(check, "PlayerController GameManager::GetControlledPlayerController()")[0].Offset < local.Offset &&
+        var input = local.Previous.Previous.Previous;
+        Require((check == receive ? input == resolved :
+                ReadsSaved(resolved.Next, input) && ReadsSaved(resolved.Next, Call(tick, "TarotHud", "Viewer").Previous)) &&
             local.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && local.Next.Operand is Instruction allowed &&
+            (check != receive || allowed.Offset < Call(receive, "TarotHud", "Show").Offset) &&
             check.Body.Instructions.Any(i => i.Offset > local.Offset && i.Offset < allowed.Offset && i.OpCode.Code == Code.Ret),
             $"Recheck the local viewer before accepting or displaying Tarot in {check.FullName}.");
     }
@@ -3105,9 +3171,8 @@ static void CheckTarotDraw(ModuleDefinition plugin)
             i.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S && Rejects(i.Next.Next)),
         "Only Angel may bridge a previous death frame.");
     var rat = fallback.Single(i => i.OpCode.Code == Code.Isinst && i.Operand is TypeReference { Name: "RatController" });
-    foreach (var gate in new[] { active.Next.Next, rat, Calls(viewer, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsSpawned()")[0],
-        Calls(viewer, "System.Boolean PlayerController::get_IsControlled()")[0],
-        Calls(viewer, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0] })
+    foreach (var gate in new[] { active.Next.Next, rat, Calls(viewer, spawned)[0], Calls(viewer, hasControl)[0],
+        Calls(viewer, localOwner)[0] })
         Require(gate.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && Rejects(gate.Next),
             "The revived rat must be spawned, controlled and owned locally in a role match.");
     var currentId = Calls(viewer, bodyId)[0];
@@ -4518,13 +4583,19 @@ static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List
             i.Operand is FieldReference { Name: "Counted" }) &&
         after.Handler.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "Item4" }) &&
         after.Handler.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "Counted" }) &&
-        counted.Length == 2 && held.Offset < counted[0].Offset && counted[0].Offset < inside.Offset &&
+        counted.Length == 3 && held.Offset < counted[0].Offset && counted[0].Offset < inside.Offset &&
         counted[0].Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && counted[0].Next.Operand is Instruction kept &&
         spend.Body.Instructions.Any(i => i.Offset > counted[0].Offset && i.Offset < kept.Offset &&
             i.Operand is FieldReference { Name: "Body" } && i.Previous.OpCode.Code == Code.Ldnull) &&
         inside.Next.Operand is Instruction outside && outside.Offset > raise.Offset &&
-        spend.Body.Instructions.Any(i => i.Offset > outside.Offset && i.OpCode.Code == Code.Stfld &&
-            i.Operand is FieldReference { Name: "Body" } && i.Previous.OpCode.Code == Code.Ldnull) &&
+        counted[2].Offset > outside.Offset && counted[2].Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        counted[2].Next.Operand is Instruction keepClosed &&
+        spend.Body.Instructions.Any(i => i.Offset > counted[2].Offset && i.Offset < keepClosed.Offset &&
+            i.Operand is FieldReference { DeclaringType.Name: "CageDoorInteractable", Name: "IsOpenVar" } &&
+            i.Next.Operand is MethodReference { Name: "get_Value" } &&
+            i.Next.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Next.Next.Operand == keepClosed &&
+            keepClosed.Previous.OpCode.Code == Code.Stfld && keepClosed.Previous.Operand is FieldReference { Name: "Body" } &&
+            keepClosed.Previous.Previous.OpCode.Code == Code.Ldnull) &&
         inside.Offset < counted[1].Offset && counted[1].Offset < raise.Offset &&
         counted[1].Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && counted[1].Next.Operand is Instruction charged &&
         charged.Offset > raise.Offset && spend.Body.Instructions.Any(i => i.Offset > inside.Offset &&

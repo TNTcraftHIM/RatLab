@@ -52,9 +52,13 @@ internal sealed class TimingCheck
             // 开笼、拆夹和包扎都有固定起点。练习推瓶到四成才抽题，不提前发声。
             if (guaranteed && startSeconds.HasValue && Time.timeScale > 0 &&
                 (_window ??= new TimingWindow(healing)).TakeWarning(elapsedSeconds, durationSeconds) &&
-                Ready && AudioManager.instance && !AudioManager.instance.ButtonHover.IsNull &&
+                Ready && rat.IsOwner && rat.IsControlled && GameCamera.instance &&
+                GameCanvas.instance.CurrentScreen is GameScreen screen && !screen.AlertSound.IsNull &&
                 !string.IsNullOrWhiteSpace(Resolve(input.PlayerInput.actions, input.CurrentSchemeIsController).Key))
-                AudioManager.instance.ButtonHover.Play();
+            {
+                // 感叹号是空间音效。仅在本机听者位置播放，失误才走房主的真实报点。
+                FMODUnity.RuntimeManager.PlayOneShot(screen.AlertSound, GameCamera.instance.transform.position);
+            }
             return null;
         }
         _window ??= new TimingWindow(healing);

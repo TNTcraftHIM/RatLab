@@ -210,7 +210,7 @@ internal static class NativeOpenKitchen
             if (_sink && _hasWater)
                 SetWater(_sink, _waterHome + SinkDelta);
 
-            // 1. 先批量准备 PerfectCulling，摘除即将隐藏的原版静态与门扇网格。
+            // 1. 区分即将拆掉的旧墙门与从南巷两端新门洞能看到的原生陈设。
             var doorway6 = RootAt("doorway (6)", new(-3f, 0f, 2f));
             var doorway3 = RootAt("doorway (3)", new(-3f, 0f, 4f));
             var orderWindow1 = RootAt("orderwindow (1)", new(-1f, 0f, 2f));
@@ -266,7 +266,7 @@ internal static class NativeOpenKitchen
                 rooster0, rooster1
             })
                 Collect(t);
-            DetachFromCulling(cullTargets);
+            PrepareCulling(plan, cullTargets);
 
             // 2. 先借用 WorkingDoor (6) 的平角直角原木门板 Cube.320（24 顶点无倒角，LightWood 世界三平面贴图），
             //    与 wall (23)/Plane.021/Cube.332（8 顶点直角 Plint 压顶），构建两座拱门及台面 L 形视线屏风。
@@ -722,22 +722,43 @@ internal static class NativeOpenKitchen
         collider.enabled = false;
     }
 
-    private static void DetachFromCulling(HashSet<Renderer> renderers)
+    private static void PrepareCulling(NativeReorder.Plan plan, HashSet<Renderer> hidden)
     {
-        if (renderers.Count == 0)
-            return;
+        // 原版把南巷烘成不通的管道。跨过 x=4 的格界会整排剔掉另一侧的货架、吊灯甚至后墙。
+        // 用两个房间的内界（墙轴各内收 1 cm），按网格包围盒纳入地板、顶棚和朝内的墙饰。
+        var storage = new Bounds(new(-2f, 2.2f, -18f), new(7.98f, 4.4f, 9.98f));
+        var restroom = new Bounds(new(9f, 2.2f, -15f), new(5.98f, 4.4f, 7.98f));
+        var visible = new HashSet<Renderer>();
         foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
         {
             foreach (var group in area.bakeGroups)
             {
-                if (!Array.Exists(group.renderers, renderers.Contains))
-                    continue;
-                group.Init();
                 foreach (var mesh in group.renderers)
-                    if (mesh && renderers.Contains(mesh) && group.PopRuntimeRenderer(mesh))
-                        _detached.Add((group, mesh));
+                {
+                    if (!mesh || mesh.gameObject.scene != plan.Scene)
+                        continue;
+                    if (hidden.Contains(mesh))
+                    {
+                        group.Init();
+                        if (group.PopRuntimeRenderer(mesh))
+                            _detached.Add((group, mesh));
+                        continue;
+                    }
+                    if (mesh is not MeshRenderer || !mesh.enabled || !mesh.gameObject.activeInHierarchy)
+                        continue;
+                    var bounds = mesh.bounds;
+                    if (!storage.Intersects(bounds) && !restroom.Intersects(bounds))
+                        continue;
+                    // Init 早于原版 Start 也安全。已由 Plan.Commit 接管的移位物件不能重复记录恢复值。
+                    group.Init();
+                    if (group.ContainsRuntimeRenderer(mesh))
+                        visible.Add(mesh);
+                }
             }
         }
+        // 主题选定后只处理一次，退出布局由 Plan.Restore 连同移位物件交还原烘焙组。
+        if (visible.Count != 0)
+            RoomStations.Reveal(visible);
     }
 
     private static ref Vector3 WaterStart(SinkOverflow sink) =>

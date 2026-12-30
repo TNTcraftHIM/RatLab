@@ -14,6 +14,17 @@ internal static partial class Scenarios
 
     private static bool Almost(float value, float expected) => Math.Abs(value - expected) < .00001f;
 
+    private static (int Smoke, int Sound) WarpCheckpoint() => (UiProbe.WarpSmoke.Count, AudioProbe.WarpSounds.Count);
+
+    private static void CheckWarp((int Smoke, int Sound) start, string stage, params Vector3[] points)
+    {
+        var smoke = UiProbe.WarpSmoke.Skip(start.Smoke).ToArray();
+        var sounds = AudioProbe.WarpSounds.Skip(start.Sound).ToArray();
+        Require(smoke.Length == points.Length && sounds.Length == points.Length &&
+            points.All(point => smoke.Count(p => p == point) == 1 && sounds.Count(p => p == point) == 1),
+            $"{stage}: expected {points.Length} distinct warp points, got {smoke.Length} smoke and {sounds.Length} sound events");
+    }
+
     private static void StartAs(float time, Job job)
     {
         EnterLobby(time - .25f);
@@ -693,10 +704,12 @@ internal static partial class Scenarios
         var recovered = Chef.HoldCheese(721);
         // All rats start at x=6. Coincident positions cannot be exchanged.
         int beforeSwap = Bus.Sent.Count;
+        var warp = WarpCheckpoint();
         magician.TauntServerRpc();
         var rejection = Effects(beforeSwap, EffectKind.NoSwap).Single();
         Require(rejection.Id == magician.OwnerClientId && magician.HungerAmountVar.Value == 1,
             "no valid destination only notifies the caster and costs no hunger");
+        CheckWarp(warp, "no destination produces no warp effects");
         Tick(302);
         Require(Last(magician).Wait == 0, "rejected swap keeps the skill ready");
         Require(recovered.HeldBy == Chef, "no lingering thunder can drop a newly acquired item");
@@ -707,9 +720,11 @@ internal static partial class Scenarios
         first.CharacterController.transform.position = new Vector3(8);
         second.CharacterController.transform.position = new Vector3(10);
         beforeSwap = Bus.Sent.Count;
+        warp = WarpCheckpoint();
         magician.TauntServerRpc();
         Require(magician.CharacterController.transform.position.x == 8 && first.CharacterController.transform.position.x == 6 &&
             second.CharacterController.transform.position.x == 10, "the first swap exchanges positions with the first eligible rat");
+        CheckWarp(warp, "the host plays both endpoints once", new Vector3(6), new Vector3(8));
         Require(Last(magician).Wait == 20 && Last(magician).BoostUntil == 0 && Almost(magician.HungerAmountVar.Value, .85f),
             "the magician pays fifteen percent and starts a twenty-second cooldown without a sprint boost");
         var notice = Effects(beforeSwap, EffectKind.Swapped).Single();
@@ -737,15 +752,19 @@ internal static partial class Scenarios
         Require(Last(Chef).EscapeLock == 0, "chef immunity ends after ten seconds");
         var skipped = CarryForMove(first, 725);
         var selected = CarryForMove(second, 726);
+        warp = WarpCheckpoint();
         magician.TauntServerRpc();
         Require(Last(magician).Wait == 11 && Almost(magician.HungerAmountVar.Value, .85f) &&
             magician.CharacterController.transform.position.x == 8 && skipped.Drops == 0 && selected.Drops == 0,
             "cooldown blocks a second charge, teleport and any candidate drops");
+        CheckWarp(warp, "cooldown produces no warp effects");
         Tick(322);
+        warp = WarpCheckpoint();
         magician.TauntServerRpc();
         Require(magician.CharacterController.transform.position.x == 10 && second.CharacterController.transform.position.x == 8 &&
             first.CharacterController.transform.position.x == 6 && Almost(magician.HungerAmountVar.Value, .7f) &&
             Last(magician).Wait == 20, "after twenty seconds the next swap skips the previous teammate");
+        CheckWarp(warp, "the next exchange leaves the skipped teammate silent", new Vector3(8), new Vector3(10));
         RequireLeftBehind(selected, second, new Vector3(10));
         Require(first.HeldObject == skipped && skipped.HeldBy == first && skipped.Drops == 0,
             "examining and skipping the previous teammate leaves their item untouched");
@@ -757,6 +776,7 @@ internal static partial class Scenarios
         Tick(342);
         var origin = magician.FirstPersonCameraPosition.position = magician.CharacterController.transform.position;
         var destination = second.FirstPersonCameraPosition.position = second.CharacterController.transform.position;
+        warp = WarpCheckpoint();
         var sign = CarryForMove(magician, 722, sign: true);
         var meal = PickFood(second, 723, .25f, instant: false);
         var foodItem = meal.PickupInteractable;
@@ -814,6 +834,7 @@ internal static partial class Scenarios
         Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .15f &&
             Effects(beforeSwap, EffectKind.Swapped).Length == 0 && Effects(beforeSwap, EffectKind.Swapping).Length == 0,
             "invalid links and unsafe states leave hunger, cooldown and success notices untouched");
+        CheckWarp(warp, "rejected grip and unsafe swaps leave both effects silent");
         // The former sign grip would hit the wall, but the rat's body fits and the sign stays behind.
         Physics.LandingObstacle = new Bounds { center = destination + sign.holdOffset, extents = new Vector3(.03f, .03f, .03f) };
         magician.TauntServerRpc();
@@ -823,6 +844,7 @@ internal static partial class Scenarios
         Require(magician.CharacterController.transform.position.x == 8 && second.CharacterController.transform.position.x == 10 &&
             magician.HungerAmountVar.Value == 0 && Last(magician).Wait == 20,
             "a caged magician can trade with the only outside teammate at exact cost");
+        CheckWarp(warp, "a successful exchange out of the cage plays both endpoints", origin, destination);
         RequireLeftBehind(sign, magician, origin);
         RequireLeftBehind(foodItem, second, destination);
         Require(!meal.IsTimingVar.Value && meal.Meals == 0 && meal.IsSpawned && second.HungerAmountVar.Value == 1,
@@ -916,7 +938,10 @@ internal static partial class Scenarios
                 var arrival = new Vector3(8, 0, -3);
                 item.OwnerClientId = 0;
                 item.IsOwner = false;
+                var warp = WarpCheckpoint();
+                var points = enabled ? new[] { arrival } : Array.Empty<Vector3>();
                 rat.MoveToCageClientRpc(arrival, Quaternion.identity);
+                CheckWarp(warp, "a guest sees one non-cage arrival only in role matches", points);
                 Require(body.position == arrival && rat.ControllerEnabled && item.Alignments == (enabled ? 1 : 2) &&
                     item.transform.position == (enabled ? start : arrival + item.holdOffset),
                     "only a role match suppresses the initial alignment of an item already returned to the host");
@@ -926,6 +951,10 @@ internal static partial class Scenarios
                     item.transform.position == (enabled ? start : arrival + item.holdOffset) &&
                     item.HeldBy == rat && rat.HeldObject == item && item.Sends == 0,
                     "the delayed owner teleport uses the same guard and leaves both references for replication");
+                CheckWarp(warp, "the owner's delayed alignment cannot replay the effects", points);
+                warp = WarpCheckpoint();
+                Runner.MoveToCageClientRpc(Game.RatCage.RatTargetTransform.position, Quaternion.identity);
+                CheckWarp(warp, "an ordinary cage delivery is silent on the observing client");
                 if (!enabled)
                     return;
 

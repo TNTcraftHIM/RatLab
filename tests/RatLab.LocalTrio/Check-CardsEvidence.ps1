@@ -32,16 +32,20 @@ function Test-CardsEffect($Effect, [int]$Card, [int]$Delta) {
     }
 }
 
-function Test-TarotCanvas($Peer, $Panel, [int]$Card, [int]$Change) {
-    $title = if ($Card -eq 7) { '愚者' } else { '恋人' }
+function Test-TarotCanvas($Peer, $Panel, [int]$Card, [int]$Change, [int]$Face = $Card) {
     $caster,$recipient = $jobs.Tarot.role,$jobs.None.role
     $target = "${caster}给${recipient}抽牌"
+    $title = '愚者'
     $effect = '空牌，没有效果'
-    if ($Card -eq 8) {
-        $delta = if ($Peer.job -ceq 'Tarot') { -$Change } else { $Change }
-        $left = $delta.ToString('+0;−0;0',[Globalization.CultureInfo]::InvariantCulture)
-        $right = (-$delta).ToString('+0;−0;0',[Globalization.CultureInfo]::InvariantCulture)
-        $effect = "饱食度 · $recipient $left% · $caster $right%"
+    if ($Card -eq 7 -and $Face -eq 8) {
+        $title,$effect = '恋人',''
+    } elseif ($Card -eq 8) {
+        $title = '恋人 · 平分饱食度'
+        $other = if ($Peer.role -ceq $caster) { $recipient } else { $caster }
+        $effect = if ($Peer.role -cnotin $recipient,$caster) { "${recipient}和${caster}现在一样饱" }
+            elseif ($Change -gt 0) { "${other}分给你 $Change 点" }
+            elseif ($Change -lt 0) { "你分给$other $([Math]::Abs($Change)) 点" }
+            else { "你和${other}现在一样饱" }
     }
     if ($Panel.target -cne $target -or $Panel.title -cne $title -or
         $Panel.effect -cne $effect -or [int]$Panel.vertices -lt 4) {

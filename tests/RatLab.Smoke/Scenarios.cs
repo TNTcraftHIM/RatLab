@@ -200,7 +200,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 134 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 135 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.

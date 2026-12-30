@@ -473,7 +473,7 @@ internal static partial class RoomChecks
                 Vector3.Distance(pin.WorldPos, points[rat.NetworkObjectId]) < .05f;
         }
         var hud = new TextTable(typeof(NativeHud), "hud");
-        string jumpHint = hud.Format("shepherd.target", HudArt.Binding("Sprint"));
+        string jumpHint = hud["shepherd.nearest"];
         Room.Trace($"Shepherd during report: markers={Marked(left)}/{Marked(right)} " +
             $"jump={Shepherd.CanJump(chef)} hint={HunterLabel(jumpHint)} until={Jobs.State(chef).BoostUntil:F2}");
         Check("chef sees the teleport prompt during a successful report", chef.IsControlled &&

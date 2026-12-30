@@ -396,6 +396,8 @@ internal static class FieldEffects
             return Session.BeginMatch(true, roles, (TaskFeatures)features);
         };
         UiProbe.Hidden = Stealth.Hidden;
+        UiProbe.BowlInBounds = BowlStage.InBounds;
+        UiProbe.ClearBowlStage = BowlStage.Clear;
         UiProbe.CareProgress = TrapSnare.CareProgress;
         UiProbe.CareElapsed = TrapSnare.CareElapsed;
         UiProbe.TrapRemaining = TrapSnare.Remaining;

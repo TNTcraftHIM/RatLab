@@ -17,7 +17,7 @@ internal static partial class Exercises
         _game.InTestModeVar.Value && Rat && Rat.IsSpawned && Rat.IsControlled && !Rat.IsStunnedOrDead() &&
         !Rat.HeldObject && !Rat.GetCurrentInteractable() && RatStatus.Free(Rat);
 
-    internal static GhostController AfterlifeGhost => Room.Current == Course.Spirit && !Projection.Active &&
+    internal static GhostController AfterlifeGhost => Room.Current is Course.Spirit or Course.Wildcard && !Projection.Active &&
         _game.GetControlledPlayerController() is GhostController ghost && Projection.CanReturnAfterDeath(ghost)
             ? ghost : null;
 
@@ -30,10 +30,21 @@ internal static partial class Exercises
         AccessTools.FieldRefAccess<RatController, bool>(Rat, "createdGhost") = false;
     }
 
+    // 原版为新幽灵和复活鼠重新取名。陪练与本人共享连接，不能只按 Owner 判断。
+    internal static void InheritRatName(PlayerController body)
+    {
+        if (Mice != null && Rat && Rat.IsSpawned && Rat.RatStateVar.Value == RatController.RatState.Dead &&
+            body && body.IsSpawned && body.IsControlled && body.OwnerClientId == Rat.OwnerClientId &&
+            (body is GhostController || body is RatController live && System.Array.IndexOf(Mice, live) < 0))
+            body.UserNameVar.Value = Rat.UserNameVar.Value;
+    }
+
     internal static void FollowControlledRat()
     {
-        if (_game.GetControlledPlayerController() is not RatController current || current == Rat)
+        if (_game.GetControlledPlayerController() is not RatController current || !current ||
+            !current.IsSpawned || System.Array.IndexOf(Mice, current) >= 0)
             return;
+        InheritRatName(current);
         if (Rat && Rat.IsSpawned)
             OldBodies.Add(Rat);
         Mice[0] = current;

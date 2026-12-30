@@ -44,7 +44,7 @@ internal static class TarotHud
         var game = GameManager.instance;
         if (!result.Valid || !game || result.Until <= _result.Until)
             return;
-        var viewer = Viewer(game.GetControlledPlayerController());
+        var viewer = Viewer(Tarot.Viewer(game, result));
         if (!viewer || !viewer.IsSpawned || result.Until <= viewer.NetworkManager.ServerTime.Time)
             return;
         Reset();
@@ -102,13 +102,13 @@ internal static class TarotHud
 
     // 先保留完整数字和动词，只有最小字号放不下才按文字元素缩短昵称。
     private static string Named(TextMeshProUGUI line, string key, string first, string second = null,
-        int? change = null, int opposite = 0)
+        int? change = null)
     {
         first = Readable(line, first);
         if (second != null)
             second = Readable(line, second);
         string Format(string a, string b) => change is int delta ?
-            Copy.Format(key, a, delta, b, opposite) : Copy.Format(key, a, b);
+            Copy.Format(key, a, delta) : Copy.Format(key, a, b);
         bool Fits(string text) => line.GetPreferredValues(text).x * line.fontSizeMin <=
             (line.rectTransform.rect.width - 4) * line.fontSizeMax;
         string title = Format(first, second);
@@ -142,8 +142,14 @@ internal static class TarotHud
         string partner = _partner ?? Copy["lovers.other"];
         if (!Involved)
             return Named(_effect, "lovers.effect", target, partner);
+        // 只显示这次平分对本人造成的变化。舍入为零时不声称没有发生平分。
+        bool recipient = _viewer == _result.Target;
+        string other = recipient ? partner : target;
         int delta = _result.ShareDelta;
-        return Named(_effect, "lovers.both", target, partner, delta, -delta);
+        if (!recipient)
+            delta = -delta;
+        return delta == 0 ? Named(_effect, "lovers.equal", other) :
+            Named(_effect, delta > 0 ? "lovers.gain" : "lovers.give", other, change: System.Math.Abs(delta));
     }
 
     private static string Effect(TarotCard face, string key)
@@ -191,7 +197,7 @@ internal static class TarotHud
     {
         if (_result.Card == TarotCard.None)
             return;
-        var actor = GameManager.instance ? GameManager.instance.GetControlledPlayerController() : null;
+        var actor = GameManager.instance ? Tarot.Viewer(GameManager.instance, _result) : null;
         var viewer = Viewer(actor);
         if (!viewer || !viewer.IsSpawned || !actor.IsOwner || !actor.IsControlled ||
             viewer.OwnerClientId != actor.OwnerClientId || !Tarot.TryViewer(actor, _result, out var frame))
@@ -240,7 +246,7 @@ internal static class TarotHud
         _root.localScale = Vector3.one * Mathf.Min(scale, room);
         HudArt.Visible(_root, true);
 
-        // 效果无法成立时也会翻成愚者。第一面只显示原牌的图案和名字。
+        // 愚者的第一面只显示借来的图案和牌名，不提前显示结果。
         float elapsed = Mathf.Max(0, Tarot.RevealSeconds - left);
         bool second = _result.Card == TarotCard.Fool && elapsed >= .76f;
         float turn = Mathf.SmoothStep(0, 1, (elapsed - (second ? .76f : .12f)) / .44f);
@@ -254,7 +260,8 @@ internal static class TarotHud
                 _face.SetVerticesDirty();
             }
             string key = face.ToString().ToLowerInvariant();
-            HudArt.Set(_name, Copy[face == TarotCard.None ? "turning" : key + ".name"]);
+            bool split = face == TarotCard.Lovers && face == _result.Card && _result.Partner != _result.Target;
+            HudArt.Set(_name, Copy[face == TarotCard.None ? "turning" : split ? "lovers.split" : key + ".name"]);
             HudArt.Set(_effect, Effect(face, key + ".effect"));
         }
         float angle = turn < .5f ? turn * 180f : (turn - 1) * 180f;

@@ -12,7 +12,8 @@ $patient = $seats.jobs.Tarot
 $helper = $seats.jobs.None
 
 function Test-CareTone($Peer, [string]$Stage) {
-    $tone = Read-SeatRecord $Peer "careTone stage=$Stage actor=$($Peer.actor) lead=(?<ms>\d+)" "local warning $Stage"
+    $tone = Read-SeatRecord $Peer ("careTone stage=$Stage actor=$($Peer.actor) lead=(?<ms>\d+) " +
+        'event=AlertSound atCamera=True') "local warning $Stage"
     if ([int]$tone.ms -notin 1..350) { throw "Invalid warning lead $Stage" }
 }
 

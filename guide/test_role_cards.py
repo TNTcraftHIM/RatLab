@@ -11,9 +11,10 @@ import role_cards
 
 
 class RoleCardTests(unittest.TestCase):
-    def test_tarot_target_is_just_the_action_and_player_name(self):
+    def test_tarot_action_and_target_are_separate(self):
         hud = role_cards.translations("hud.tsv")
-        self.assertEqual(hud["tarot.ally"], ("替{0}抽牌", "Draw for {0}"))
+        self.assertEqual(hud["action.tarot-ally"], ("替队友抽牌", "Draw for ally"))
+        self.assertEqual(hud["tarot.ally"], ("目标 · {0}", "Target · {0}"))
 
     def test_built_cards_cover_both_languages_and_devices(self):
         with TemporaryDirectory() as out:
@@ -54,6 +55,12 @@ class RoleCardTests(unittest.TestCase):
                 self.assertIn("All other results are The Fool", ghost)
                 self.assertIn("no ritual use", ghost)
                 self.assertIn("Only the paired rats", details)
+                for key in ("gain", "give", "equal"):
+                    zh, en = deck["lovers." + key]
+                    self.assertIn(zh.format("小麦", 10), details)
+                    self.assertIn(en.format("Pip", 10), details)
+                self.assertIn("只显示平分结果", details)
+                self.assertNotRegex(details, r"(小麦|Pip) [+-]10|[+-]10 (点|Fullness)")
                 effects = []
                 for key, pair in deck.items():
                     if not key.endswith(".effect"):

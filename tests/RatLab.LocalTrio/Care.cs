@@ -36,8 +36,8 @@ public sealed partial class TrioProbe
             prefix: new HarmonyMethod(typeof(TrioProbe), nameof(AlertAt)));
         harmony.Patch(AccessTools.Method(Advanced("TrapView"), "Cry"),
             prefix: new HarmonyMethod(typeof(TrioProbe), nameof(HearCry)));
-        // Ordinary menu hover uses the same event. Count only the native FMOD call
-        // made synchronously by the current player's timed action.
+        // A real cage alert also uses AlertSound. Count only the FMOD call made
+        // synchronously inside the local player's TimingCheck.Step.
         harmony.Patch(AccessTools.Method(typeof(RuntimeManager), nameof(RuntimeManager.PlayOneShot),
             new[] { typeof(EventReference), typeof(Vector3) }),
             postfix: new HarmonyMethod(typeof(TrioProbe), nameof(HearWarning)));
@@ -57,18 +57,21 @@ public sealed partial class TrioProbe
     private static void HearWarning(EventReference eventReference, Vector3 position)
     {
         var rat = _timingRat;
-        if (!rat || !AudioManager.instance || eventReference.Guid != AudioManager.instance.ButtonHover.Guid)
+        if (!rat || !Canvas || Canvas.CurrentScreen is not GameScreen screen ||
+            screen.AlertSound.IsNull || eventReference.Guid != screen.AlertSound.Guid)
             return;
+        var camera = GameCamera.instance;
+        bool atCamera = camera && position.Equals(camera.transform.position);
         var action = rat.GetCurrentInteractable();
         string stage = action is CageDoorInteractable ? "cage" : action is RatReviveInteractable && Caught ? "untrap" :
             Bandaging && rat == _actor ? "self" : "unexpected";
         _warnings++;
         _warningFrame = Time.frameCount;
         _warningStage = stage;
-        _badPacket |= !rat.IsControlled || !rat.IsOwner || position != Vector3.zero || _leadMs is <= 0 or > 350 ||
+        _badPacket |= !rat.IsControlled || !rat.IsOwner || !atCamera || _leadMs is <= 0 or > 350 ||
             (stage == "self" ? !Pilot || _warnings != 1 : !Partner || rat != _shell ||
                 stage != (_warnings == 1 ? "cage" : "untrap")) || CueText("Prompt/Keycap/Key").Length != 0;
-        Log($"careTone stage={stage} actor={rat.NetworkObjectId} lead={_leadMs}");
+        Log($"careTone stage={stage} actor={rat.NetworkObjectId} lead={_leadMs} event=AlertSound atCamera={atCamera}");
     }
 
     private static void ResetMeasurements()

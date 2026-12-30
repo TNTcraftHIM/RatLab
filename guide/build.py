@@ -165,6 +165,10 @@ def build(out=None):
         return page
 
     html = player_page("template.html")
+    deck = translations("tarot.tsv")
+    for key in ("gain", "give", "equal"):
+        example = deck["lovers." + key][0].format("小麦", 10)
+        html = html.replace(f"__LOVERS_{key.upper()}__", escape(example))
     html = html.replace("__ROOM_VARIANTS__", escape(rooms["rooms.variants"][0].replace(" · ", "、")))
     html = html.replace("__SLOTS__", str(len(jobs)))
     html = html.replace("__SETTING_COUNT__", str(len(settings)))

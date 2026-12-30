@@ -186,6 +186,7 @@ internal static class PracticeHud
 
     private static string Title(Course course) => course switch
     {
+        Course.Tarot when LocalView.Afterlife => CourseTitle(course),
         Course.Tarot => CardName(Exercises.SelectedTarot),
         Course.Branch when BranchLab.Plan.LayoutName.Length == 0 => Copy.Format("branch.generated", BranchLab.Plan.Seed),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled => Copy["hub.warden-rat"],
@@ -490,7 +491,7 @@ internal static class PracticeHud
     {
         var rat = Exercises.Mice[0];
         if (rat.RatStateVar.Value == RatController.RatState.Dead)
-            return (Copy["tarot.dead"], Copy["tarot.reset"]);
+            return AfterlifeLesson();
         string hint = Exercises.SelectedTarot switch
         {
             TarotCard.HangedMan => Copy["tarot.cage"],
@@ -580,18 +581,23 @@ internal static class PracticeHud
     {
         if (Projection.Active)
             return (Copy.Prompt("spirit.item", _use), SpiritHint());
-        if (GameManager.instance.GetControlledPlayerController() is GhostController ghost)
-        {
-            if (!LocalView.TryGetActorFrame(ghost, out _))
-                return (Copy["spirit.wait"], "");
-            if (!Projection.CanReturnAfterDeath(ghost))
-                return (Copy["spirit.spent"], Room.Lessons["retry"]);
+        if (Exercises.Mice[0].RatStateVar.Value == RatController.RatState.Dead)
+            return AfterlifeLesson();
+        return (_goal, SpiritHint());
+    }
+
+    private static (string Goal, string Hint) AfterlifeLesson()
+    {
+        if (GameManager.instance.GetControlledPlayerController() is not GhostController ghost ||
+            !LocalView.TryGetActorFrame(ghost, out var frame))
+            return (Copy["spirit.wait"], "");
+        if (frame.Job == Job.Tarot && LocalView.Afterlife)
+            return (Copy.Prompt("tarot.last", _taunt), Copy.Format("tarot.odds", TarotOdds.Default[TarotCard.Angel]));
+        if (Projection.CanReturnAfterDeath(ghost))
             return (Projection.VesselFor(ghost) ? Copy.Prompt("spirit.revive", _taunt) : Copy["spirit.find"],
                 Copy["spirit.other"]);
-        }
-        if (Exercises.Mice[0].RatStateVar.Value == RatController.RatState.Dead)
-            return (Copy["spirit.wait"], "");
-        return (_goal, SpiritHint());
+        return Room.Current == Course.Spirit ? (Copy["spirit.spent"], Room.Lessons["retry"]) :
+            (Copy["tarot.dead"], Room.Current == Course.Tarot ? Copy["tarot.reset"] : Room.Lessons["retry"]);
     }
 
     private static string SpiritHint() => Projection.Active
@@ -601,6 +607,8 @@ internal static class PracticeHud
     private static (string Goal, string Hint) WildcardLesson()
     {
         var rat = Exercises.Mice[0];
+        if (!Projection.Active && rat.RatStateVar.Value == RatController.RatState.Dead)
+            return AfterlifeLesson();
         var state = Jobs.State(rat);
         string goal = Projection.Active ? Copy["wildcard.projecting"] :
             Copy.Format("wildcard.skill", state.Job == Job.None ? Copy["wildcard.gap"] : Words.JobName(state.Job));

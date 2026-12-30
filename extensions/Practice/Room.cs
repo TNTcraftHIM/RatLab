@@ -35,6 +35,7 @@ public sealed class Room : BaseUnityPlugin
     internal static readonly bool Hub = TrainingRules.SelectHub(Environment.GetCommandLineArgs());
     internal static bool LegacyChecks => _checking && !Hub;
     private static readonly bool AfterlifeCheck = HasArg("-ratlab-afterlife-check");
+    private static readonly bool TarotCheck = HasArg("-ratlab-tarot-check");
     internal static readonly ChefTrial EntryTrial = Hub ? ChefTrial.None : TrainingRules.SelectTrial(Environment.GetCommandLineArgs());
     internal static readonly bool NorthSouth = !Hub && TrainingRules.SelectNorthSouth(Environment.GetCommandLineArgs());
     internal static readonly bool EntryDive = !Hub && TrainingRules.SelectDive(Environment.GetCommandLineArgs());
@@ -236,8 +237,8 @@ public sealed class Room : BaseUnityPlugin
         }
         if (_ready && Current == Course.Spirit && !Projection.Active && !Exercises.Mice[0].IsControlled)
             Exercises.FollowControlledRat();
-        if (_ready && Current == Course.Tarot)
-            Exercises.FollowTarotRat();
+        if (_ready && Current is Course.Tarot or Course.Wildcard)
+            Exercises.FollowRevivedRat();
         if (_ready && !TrainingRules.KitchenCourse(Current) && Jobs.Tick())
             Refresh();
         if (BowlRound.Active)
@@ -333,6 +334,7 @@ public sealed class Room : BaseUnityPlugin
         }
         bool playing = _checking || Application.isFocused;
         if (playing && (!LegacyChecks || BowlRound.Enabled || AfterlifeCheck && Current == Course.Spirit ||
+            TarotCheck && Current == Course.Tarot ||
             EntryTrial != ChefTrial.None && Trial == EntryTrial) &&
             !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy))
             HandleInput(InputController.instance, net.LocalClientId);
@@ -378,8 +380,8 @@ public sealed class Room : BaseUnityPlugin
         if (Trial == ChefTrial.Duel && DuelLab.Finished && !DuelLab.Won && !DuelLab.Stunned &&
             DuelLab.Gun && LocalView.CanRecallGun(Exercises.Chef) && LocalView.ActionPressed())
             TryChefSkill();
-        if (Trial == ChefTrial.None && (Current == Course.Listening || Projection.Active ||
-            Current == Course.Spirit && LocalView.Afterlife) &&
+        // 首死技能取决于这具幽灵的个人帧。百变鼠在死亡后仍可能轮换能力。
+        if (Trial == ChefTrial.None && (Current == Course.Listening || Projection.Active || LocalView.Afterlife) &&
             LocalView.ActionPressed())
         {
             if (Current == Course.Listening)
@@ -649,7 +651,8 @@ public sealed class Room : BaseUnityPlugin
                 Exercises.Assist(Course.Spirit);
             return;
         }
-        if (Current == Course.Spirit)
+        if (Current == Course.Spirit || Current == Course.Wildcard &&
+            Exercises.Mice[0].RatStateVar.Value == RatController.RatState.Dead)
         {
             if (key == Key.G && Exercises.CanPracticeDeath)
                 Exercises.Mice[0].KillMeServerRpc();
@@ -933,8 +936,11 @@ public sealed class Room : BaseUnityPlugin
     internal static void Refresh()
     {
         var player = GameManager.instance.GetControlledPlayerController();
-        if (player && player.IsSpawned)
-            LocalView.Receive(Jobs.State(player));
+        if (!player || !player.IsSpawned)
+            return;
+        if (player is GhostController && !Projection.Active && !LocalView.TryGetActorFrame(player, out _))
+            Exercises.InheritRatName(player);
+        LocalView.Receive(Jobs.State(player));
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(RatController), "FixedUpdate")]
@@ -1011,7 +1017,7 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Wisp)
             WispLesson.End();
-        if (Current == Course.Spirit && Ready)
+        if (Current is Course.Spirit or Course.Wildcard && Ready)
             Exercises.ResetPracticeDeath();
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();

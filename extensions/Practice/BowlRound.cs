@@ -60,6 +60,9 @@ internal static class BowlRound
     {
         _chef?.Tick();
         _mouse?.Tick();
+        // 单机两边共用输入。切回鼠之前，不能把厨师正在按的方向当作鼠的新动作。
+        if (Step == GambleResult.Pending && Rat && !Rat.IsControlled)
+            GambleView.AwaitMove(Rat);
     }
 
     internal static void Reset()

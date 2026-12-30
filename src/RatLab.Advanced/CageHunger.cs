@@ -78,7 +78,8 @@ internal static class CageHunger
             return;
         stay.Body = rat;
         stay.Counted = counted;
-        stay.ArriveBy = rat.NetworkManager.ServerTime.Time + 2;
+        // 已确认过的同一次关押无需再次等待落地。抱起或回笼时的旧坐标不能让它过期。
+        stay.ArriveBy = counted ? 0 : rat.NetworkManager.ServerTime.Time + 2;
     }
 
     // 送笼内的传送先于 After。此后魔术师再用同一 RPC 换位，立即作废旧的等待或关押。
@@ -102,7 +103,7 @@ internal static class CageHunger
             stay.Body = null;
         else if (rat.IsHeldByChef)
         {
-            // 被抱时原版 IsInCage 恒为假。暂停加耗，只有自由落在笼外才算脱困。
+            // 抱起期间暂用普通消耗。原版会把鼠身挪到厨师手上，不能据此算作逃出。
             if (!stay.Counted)
                 stay.Body = null;
             stay.ArriveBy = 0;
@@ -120,8 +121,11 @@ internal static class CageHunger
             }
             return amount * stay.Rate;
         }
-        else if (stay.ArriveBy == 0)
+        else if (stay.Counted && GameManager.instance.RatCage.CageDoorInteractable.IsOpenVar.Value)
+        {
+            // 原地松手后，旧手位可能在关着的门外。只有门开、已松手且离笼才结束关押。
             stay.Body = null;
+        }
         return amount;
     }
 

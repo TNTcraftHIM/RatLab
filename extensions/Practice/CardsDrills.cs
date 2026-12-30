@@ -91,13 +91,12 @@ internal static partial class Exercises
         PracticeGoals.Replace(available.ToArray());
     }
 
-    internal static void FollowTarotRat()
+    internal static void FollowRevivedRat()
     {
-        // 法阵会生成新鼠。临时借用现有陪练的视角不能顶替施法者。
+        // 法阵或天使会生成新鼠。临时借用现有陪练的视角不能顶替施法者。
         if (Rat && Rat.IsSpawned && Rat.RatStateVar.Value != RatController.RatState.Dead)
             return;
-        if (_game.GetControlledPlayerController() is RatController current && System.Array.IndexOf(Mice, current) < 0)
-            FollowControlledRat();
+        FollowControlledRat();
     }
 
     internal static void EndTarot(bool keepCard)
@@ -106,7 +105,7 @@ internal static partial class Exercises
             SelectedTarot = TarotCard.None;
         if (_game && _game.IsSpawned && Room.Ready && _marks != null)
         {
-            FollowTarotRat();
+            FollowRevivedRat();
             ResetPracticeDeath();
             if (_game.RestaurantRatingVar.Value != _stars)
             {

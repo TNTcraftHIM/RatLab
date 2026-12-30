@@ -535,7 +535,7 @@
           {"op": "angel", "effect": "天使随机复活一名已死队友，无人可救时补抽。复活不扣法阵次数", "source": "src/RatLab.Advanced/Tarot.cs#Apply"},
           {"op": "fool", "effect": "直接抽到愚者时从其余 14 张中等概率借一张假面，初抽概率为 0% 的牌也可出现。活鼠补抽不出愚者，只有首抽的真愚者会展示假面", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Reveal"},
           {"op": "lovers", "effect": "恋人随机配对另一只活鼠，两鼠平分原有饱食度。没有搭档时补抽", "source": "src/RatLab.Advanced/Tarot.cs#Apply"},
-          {"op": "reveal_card", "effect": "鼠队、内鬼和普通幽灵都能看牌。厨师看不到牌。大家都能看到谁给谁抽牌和实际生效的对象姓名。恋人显示两人的名字，只有配对双方能看到饱食度变化的具体数字", "source": "src/RatLab.Advanced/Tarot.cs#Draw"}
+          {"op": "reveal_card", "effect": "鼠队、内鬼和普通幽灵都能看牌。厨师看不到牌。大家都能看到谁给谁抽牌和实际生效的对象姓名。恋人平分后，只有配对双方看到自己收到或分出的点数，数字取正值。舍入为 0 时只显示两人一样饱", "source": "src/RatLab.Advanced/Tarot.cs#Draw"}
         ],
         "purpose": "临时救急",
         "baseline": "不抽牌，按原计划找食物、救援或推进任务。",
@@ -1135,7 +1135,7 @@
           {"op": "check_stun", "effect": "进入眩晕时登记受伤。地夹扣留还要核实实际触夹，普通眩晕不会被扣留", "source": "src/RatLab.Advanced/TrapSnare.cs#ObserveStun"},
           {"op": "record_injury", "effect": "每具身体只保留一份伤势。唤醒或拆夹后仍有伤，再次被击晕会中断治疗", "source": "src/RatLab.Advanced/TrapSnare.cs#Injure"},
           {"op": "sync_injury", "effect": "各端按同一具身体同步伤势。补发不重置痛叫间隔", "source": "src/RatLab.Advanced/TrapView.cs#Apply"},
-          {"op": "play_cry", "effect": "笼外地面连续走动 0.4 秒会痛叫，间隔至少 2 秒，停下就安静。队友拆夹和治疗分别在 40% 判定一次，提前约 350 毫秒只给操作者播放提示音。每次失误让伤鼠痛叫一次，进度保留", "source": "src/RatLab.Advanced/TrapView.cs#Follow"},
+          {"op": "play_cry", "effect": "笼外地面连续走动 0.4 秒会痛叫，间隔至少 2 秒，停下就安静。队友拆夹和治疗分别在 40% 判定一次，提前约 350 毫秒只在操作者本机播放感叹号音效。每次失误让伤鼠痛叫一次，进度保留", "source": "src/RatLab.Advanced/TrapView.cs#Follow"},
           {"op": "hold_trap", "effect": "地夹眩晕 10 秒，醒后最多再卡 30 秒。依次按对 4 个方向可挣脱，队友也能提前拆夹", "source": "src/RatLab.Advanced/CaughtTrap.cs#Answer"},
           {"op": "treat_injury", "effect": "空手队友按住 E 4 秒拆夹，若仍在眩晕就一并叫醒。普通眩晕 1 秒叫醒。松开再按住 E 治疗 4 秒，自己空手站稳按住 Q 包扎 8 秒。自疗与队友接手共享进度和同一次判定，拆夹不增加治疗进度", "source": "src/RatLab.Advanced/TrapSnare.cs#FinishHelp"}
         ],

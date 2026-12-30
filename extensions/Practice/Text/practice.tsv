@@ -65,7 +65,9 @@ tarot.away	G 移远队友	G Move ally away
 tarot.near	G 叫回队友	G Bring ally back
 tarot.in	Y 进笼	Y Cage
 tarot.out	Y 出笼	Y Free
-tarot.dead	你已死亡，可在法阵复活	You died. Use the ritual circle to revive.
+tarot.last	按 {0} 给自己抽最后一张牌	Press {0} for one final draw for yourself.
+tarot.odds	有 {0}% 的机会抽到天使复活，选牌不影响结果	{0}% chance to revive with The Angel. Your choice has no effect.
+tarot.dead	到法阵复活	Use the ritual circle to revive.
 tarot.reset	按 R 重练这张牌，或按 T 换牌	Press R to retry this card or T to choose another.
 tarot.cage	笼里的鼠会出来，笼外的鼠会进去	A caged rat escapes. A free rat goes into the cage.
 tarot.open	笼里关着活鼠，站在笼内或笼外都能开门	With a live rat inside, you can open the cage from either side.
@@ -229,7 +231,7 @@ wildcard.gap	空档	No skill
 wildcard.swap	按 {0} 换位    G 让厨师放手	{0} Swap    G Have the chef let go
 wildcard.struggle	连按两次 {0} 挣扎    G 让厨师放手	Tap {0} twice to struggle    G Have the chef let go
 wildcard.wait	等下一轮自动抽取	Wait for the next draw.
-wildcard.caged	笼内只能用通灵师或魔术师的技能    T 到笼外	Only Medium and Magician work in the cage.    T Go outside
+wildcard.caged	笼内可用通灵师、魔术师或塔罗师的技能    T 到笼外	In the cage, use Medium, Magician or Tarot Reader.    T Go outside
 wildcard.use	按 {0} 使用当前能力    G 让厨师放手	{0} Use skill    G Have the chef let go
 wildcard.glider	T 到墙脚    G 到空中，按住 {0} 滑翔	T Go to wall    G Start in the air    Hold {0} to glide
 wildcard.scout	G 到书柜前    按 {0} 侦察或收回	G Go to bookshelf    {0} Start or stop scouting

@@ -159,7 +159,7 @@ namespace Unity.Netcode
             Child.IsSpawned = false;
             if (Child is RatController rat)
                 GameManager.instance.RatControllers.Remove(rat);
-            else
+            else if (!GameManager.instance.DeferGhostDestroy)
                 GameManager.instance.Ghosts.Remove((GhostController)Child);
         }
         public void RemoveOwnership()

@@ -109,6 +109,14 @@ public partial class GameManager
 
 namespace FMODUnity
 {
+    public static class RuntimeManager
+    {
+        internal static readonly EventReference SmokePuff = new();
+        internal static readonly EventReference GunShot = new();
+        public static EventReference PathToEventReference(string path) => path == "event:/Interactions/SmokePuff"
+            ? SmokePuff : throw new NotSupportedException("Unexpected FMOD event path: " + path);
+    }
+
     public sealed class StudioEventEmitter
     {
         public float Distance = -1, Seen = -1, Freedom = -1, Held = -1, State = -1;
@@ -162,13 +170,23 @@ public static class Extensions
 
     public static void Play(this FMODUnity.EventReference sound, Vector3 point)
     {
+        if (sound == FMODUnity.RuntimeManager.GunShot && !sound.IsNull)
+        {
+            AudioProbe.GunShots.Add(point);
+            return;
+        }
+        if (sound == FMODUnity.RuntimeManager.SmokePuff && !sound.IsNull)
+        {
+            AudioProbe.WarpSounds.Add(point);
+            return;
+        }
         if (!sound.IsNull && GameManager.instance.RatControllers.Find(rat => rat.FallDamageSound == sound) is { } injured)
         {
             AudioProbe.Cries.Add((injured, point));
             return;
         }
         if (!AudioProbe.Bell || sound != AudioProbe.Bell.BellSound || sound.IsNull)
-            throw new InvalidOperationException("Unexpected sound outside the native bell and rat injury clips.");
+            throw new InvalidOperationException("Unexpected native sound in the smoke fixture.");
         AudioProbe.Chimes.Add(point);
     }
 }
@@ -189,6 +207,8 @@ public partial class GameCamera
 
 public sealed class AudioProbe
 {
+    public static readonly List<Vector3> WarpSounds = new();
+    public static readonly List<Vector3> GunShots = new();
     public static BellInteractable Bell = new();
     public static Action<ChefController, Transform, float> WardenStep;
     public static readonly List<(FMODUnity.EventReference Sound, Vector3 Point, (string Name, float Value)[] Parameters)> Steps = new();
@@ -196,6 +216,7 @@ public sealed class AudioProbe
     public static readonly List<(RatController Rat, Vector3 Point)> Cries = new();
     public static void Clear()
     {
+        GunShots.Clear();
         Chimes.Clear();
         Shakes.Clear();
         Cries.Clear();

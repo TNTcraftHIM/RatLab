@@ -60,7 +60,7 @@ internal static partial class NativeHud
             else if (busy)
             {
                 value = Text[exile ? "blocked.hands" : "blocked.unavailable"];
-                hint = Text[exile ? "chef.empty-hands" : "duel.equip"];
+                hint = exile ? "" : Text["duel.equip"];
             }
             else
             {
@@ -69,8 +69,7 @@ internal static partial class NativeHud
             }
         }
         string key = ActionPrompt("Sprint", action);
-        string label = cooling && !exile ? Text[gunRecall ? "action.gun-recall" : "action.duel"] : StyleName(style);
-        _primary.Label(label, key == null ? value : action, key);
+        _primary.Label(StyleName(style), action ?? value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 

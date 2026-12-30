@@ -182,16 +182,22 @@ internal static partial class Scenarios
     private static void CheckRoleIntros(TextTable intro, TextTable hud, bool chinese)
     {
         var tarot = new TextTable(_advanced.GetType(), "tarot");
-        foreach (var key in new[] { "target.ally", "star.effect", "magician.effect", "lovers.effect" })
+        foreach (var key in new[] { "target.ally", "star.effect", "magician.effect" })
         {
             string line = tarot.Format(key, "Mika", "Lou");
             Require(line.Contains("Mika") && line.Contains("Lou") && !line.Contains("%"),
                 $"{key} names both players without personal changes ({(chinese ? "Chinese" : "English")})");
         }
-        string sharing = tarot.Format("lovers.both", "Mika", 12, "Lou", -12);
-        Require(tarot.Format("angel.effect", "Mika").Contains("Mika") && sharing.Contains("Mika") &&
-            sharing.Contains("Lou") && sharing.Contains("+12%") && sharing.Contains("−12%"),
-            "Angel names the revived rat and the paired Lovers caption carries both signed changes");
+        Require(tarot.Format("angel.effect", "Mika").Contains("Mika"), "Angel names the revived rat");
+        Require(tarot["lovers.name"] == (chinese ? "恋人" : "The Lovers") &&
+            tarot["lovers.split"] == (chinese ? "恋人 · 平分饱食度" : "The Lovers · Split Fullness"),
+            "the ordinary Lovers face and the confirmed split have distinct titles");
+        Require(tarot.Format("lovers.gain", "Lou", 12) == (chinese ? "Lou分给你 12 点" : "Lou gave you 12 Fullness") &&
+            tarot.Format("lovers.give", "Mika", 12) == (chinese ? "你分给Mika 12 点" : "You gave Mika 12 Fullness"),
+            "both personal captions name only the other rat and use unsigned amounts");
+        Require(tarot.Format("lovers.equal", "Lou") == (chinese ? "你和Lou现在一样饱" : "You and Lou are equally full") &&
+            tarot.Format("lovers.effect", "Mika", "Lou") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full"),
+            "a rounded zero and an observer's summary omit the transfer amount");
         void CheckLine(string key)
         {
             string line = intro.Format(key, "[Skill]", "[Use]", 17, 4);
@@ -231,7 +237,8 @@ internal static partial class Scenarios
             intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "首次死亡" : "first death"),
             "the first-death prompt names the other rat's corpse and the configured return key");
         Require(intro.Format("job.puppeteer", "[Taunt]").Contains(chinese ? "昏迷" : "Stunned") &&
-            hud["puppet.stunned"].Contains(chinese ? "不会治疗" : "doesn't heal") &&
+            hud["puppet.stunned"].Contains(chinese ? "照常醒来" : "wakes normally") &&
+            hud["puppet.stunned"].Contains(chinese ? "伤势不变" : "Injuries remain") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
             "the Puppeteer and the carried teammate are told that disguise preserves their injury and wake timing");
         Require(hud.Format("cage.cooldown", 17).Contains(chinese ? "17 秒" : "17s") &&
@@ -298,7 +305,7 @@ internal static partial class Scenarios
         var teleport = intro.Format("style.shepherd.tip", "[Skill]", null, 4.7);
         Require(teleport.Contains(jumpWindow) && teleport.Contains(destination) && teleport.Contains("[Skill]") &&
             hud.Format("shepherd.pace", 4.7).Contains(jumpWindow) && hud.Format("shepherd.window", 4.7).Contains(jumpWindow) &&
-            hud.Format("shepherd.jump", 4.7).Contains(jumpWindow) && hud.Format("shepherd.target", "RT").Contains(destination) &&
+            hud.Format("shepherd.jump", 4.7).Contains(jumpWindow) &&
             !intro.Format("style.shepherd-recruit", "[Skill]").Contains(chinese ? "加速" : "faster") &&
             hud.Format("mole.meal", 19).Contains("19%"),
             "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
@@ -384,7 +391,7 @@ internal static partial class Scenarios
         Require(settings["job.puppeteer"].Contains("35%") && intro["job.puppeteer.tip"].Contains(chinese ? "2 秒" : "2s") &&
             hud["puppet.caught"].Contains(chinese ? "替身被抓" : "caught your stand-in") &&
             hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s") &&
-            hud["puppet.ally"].Contains(chinese ? "加速" : "speed up") && hud["puppet.corpse"].Contains(chinese ? "加速" : "speed up"),
+            hud["puppet.ally"].Contains(chinese ? "加速" : "Speed up") && hud["puppet.corpse"].Contains(chinese ? "加速" : "Speed up"),
             "both shell types explain the escape boost and the countdown uses remaining time");
     }
 

@@ -102,7 +102,7 @@ internal static partial class Scenarios
                 StyleOption(style).Value = style == ChefStyle.Gambler;
             slots.Value = 3;
             SeatPlayers(4, 4);
-            ReportTaskVersions("0.0.52");
+            ReportTaskVersions("0.0.53");
             StartRound(Time.time + 1);
             Require(Last(Chef).Style == ChefStyle.None && Game.RatControllers.All(r => Last(r).Job == Job.None),
                 "an older peer excludes both card actions");
@@ -116,7 +116,7 @@ internal static partial class Scenarios
             CheckOpeningOdds();
             CheckTarotEffects();
             CheckAngelDelivery(Job.None);
-            CheckAngelDelivery(Job.Medium);
+            CheckAngelDelivery(Job.Medium, deferDestroy: true);
             CheckMoleTarot();
             CheckCagedTarot(slots);
             CheckRemoteTarot();
@@ -492,6 +492,13 @@ internal static partial class Scenarios
                 "Angel identifies the revived teammate's new body and restores exactly one controller");
             var packet = Bus.Sent.Last(m => m.Id == living.OwnerClientId && m.Bytes.Length == 39).Bytes;
             CheckAngelGuest(spirit, ghostFrame, living, packet);
+            CheckAngelGuest(spirit, ghostFrame, living, packet, deferDestroy: true);
+            AsGuest(Chef, messages =>
+            {
+                int shows = UiProbe.TarotShows;
+                messages.Inject(0, packet);
+                Require(UiProbe.TarotShows == shows, "a misrouted Angel cannot display on the chef");
+            });
 
             Begin();
             Deal(TarotCard.Devil);
@@ -644,7 +651,8 @@ internal static partial class Scenarios
         }
     }
 
-    private static void CheckAngelGuest(GhostController ghost, byte[] ghostFrame, RatController living, byte[] packet)
+    private static void CheckAngelGuest(GhostController ghost, byte[] ghostFrame, RatController living, byte[] packet,
+        bool deferDestroy = false)
     {
         // Replay native control transfer before the next personal frame, using both actors from the real host action.
         Game.RatControllers.Remove(living);
@@ -652,10 +660,13 @@ internal static partial class Scenarios
         Game.Ghosts.Add(ghost);
         AsGuest(ghost, messages =>
         {
-            Game.Ghosts.Remove(ghost);
-            ghost.IsSpawned = false;
+            Game.DeferGhostDestroy = deferDestroy;
             living.IsOwner = true;
             Game.RatControllers.Add(living);
+            ghost.NetworkObject.Despawn();
+            Require(!ghost.IsSpawned && living.IsSpawned && living.IsControlled &&
+                Game.GetControlledPlayerController() == (deferDestroy ? (PlayerController)ghost : living),
+                $"the guest roster reflects native control before OnDestroy (deferred={deferDestroy})");
             var result = Decode<TarotResult>(packet);
             int shows = UiProbe.TarotShows;
             var stale = result;
@@ -667,16 +678,25 @@ internal static partial class Scenarios
             stale = result;
             stale.Until -= 4;
             messages.Inject(0, ActionPacket(stale));
+            living.IsOwner = false;
+            messages.Inject(0, packet);
+            living.IsOwner = true;
+            living.ControllingClientIdVar.Value = 999;
+            messages.Inject(0, packet);
+            living.ControllingClientIdVar.Value = living.OwnerClientId;
             Require(UiProbe.TarotShows == shows,
-                "a mismatched personal frame cannot admit another effect, a different revived rat or an expired Angel");
+                "a stale frame cannot admit other cards, a different body, an expired Angel or a rat without ownership and control");
             messages.Inject(0, packet);
             Require(UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Partner == living.NetworkObjectId &&
                 UiProbe.Tarot?.Until == result.Until && messages.Sent.Count == 0,
-                "the newly controlled guest rat receives its own Angel with the original deadline");
+                $"the guest receives its own Angel with the original deadline (deferred={deferDestroy})");
+            Game.FinishGhostDestroy();
+            Require(Game.GetControlledPlayerController() == living && !Game.AllPlayerControllers.Contains(ghost),
+                "OnDestroy removes the stale ghost and restores native lookup");
         }, ghostFrame);
     }
 
-    private static void CheckAngelDelivery(Job job)
+    private static void CheckAngelDelivery(Job job, bool deferDestroy = false)
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(3, 3);
@@ -689,14 +709,19 @@ internal static partial class Scenarios
         int shows = UiProbe.TarotShows;
         var request = new TarotRequest { Caster = Fighter.NetworkObjectId, Target = Fighter.NetworkObjectId, At = Net.ServerTime.Time };
         UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Angel) : 0;
+        Game.DeferGhostDestroy = deferDestroy;
         Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
         UnityEngine.Random.Pick = null;
         var result = Decode<TarotResult>(Bus.Sent.Last(p => p.Id == Fighter.OwnerClientId && p.Bytes.Length == 39).Bytes);
-        Require(!ghost.IsSpawned && Game.GetControlledPlayerController() is RatController rat &&
+        var rat = Game.RatControllers.Single(r => r.IsControlled && r.IsOwner && r.IsSpawned);
+        Require(!ghost.IsSpawned && Game.GetControlledPlayerController() == (deferDestroy ? (PlayerController)ghost : rat) &&
             rat != old && result.Card == TarotCard.Angel && result.Partner == rat.NetworkObjectId,
             "the guest's Angel revives the local owner and sends the new body ID to the guest");
         Require(UiProbe.TarotShows == shows + 1 && UiProbe.Tarot?.Partner == result.Partner &&
             UiProbe.Tarot?.Until == result.Until, $"the newly revived host receives Angel before the next personal frame ({job})");
+        Game.FinishGhostDestroy();
+        Require(Game.GetControlledPlayerController() == rat && !Game.AllPlayerControllers.Contains(ghost),
+            "the revived host keeps control when the old ghost leaves the roster");
     }
 
     private static void CheckMoleTarot()
@@ -1083,14 +1108,20 @@ internal static partial class Scenarios
             AsGuest(local, messages =>
             {
                 var preparation = cook ? opening.Chef : opening.Rat;
+                var entering = WarpCheckpoint();
                 messages.Inject(0, preparation);
                 Draw();
                 Require(!local.CanControlCharacter() && local.CharacterController.transform.position == home &&
                     messages.Sent.Count == 0, "a delayed bowl spawn keeps the guest at home without a ready packet");
+                CheckWarp(entering, $"waiting for bowl replicas is silent ({input})");
                 var replicas = bowls.Select((b, i) => RatEnterable.Spawn(b.NetworkObjectId, points[i])).ToArray();
                 Draw();
-                Require(local.CharacterController.transform.position != home && messages.Sent.Count == 0,
+                Require(!UiProbe.BowlInBounds(home) && UiProbe.BowlInBounds(local.CharacterController.transform.position) &&
+                    messages.Sent.Count == 0,
                     "arrival alone cannot acknowledge a table before both occupation links arrive");
+                CheckWarp(entering, $"entering the table reveals only the restaurant departure ({input})", home);
+                messages.Inject(0, preparation);
+                Draw();
                 if (!cook)
                 {
                     Fighter.Velocity = new Vector3(1, -.125f, 1);
@@ -1111,10 +1142,33 @@ internal static partial class Scenarios
                     "the guest sends only one 16-byte ready packet with the original turn and actor");
                 if (input == "neutral")
                     InputController.instance.Move = Vector3.zero;
-                messages.Inject(0, cook ? pending.Chef : pending.Rat);
+                var choice = cook ? pending.Chef : pending.Rat;
+                messages.Inject(0, choice);
+                Draw();
+                messages.Inject(0, choice);
                 Draw();
                 Require(local.CanControlCharacter() && UiProbe.BowlAnswer == (cook ? 0 : 2),
                     "the six-second choice opens normal control while only the rat sees its slot");
+                CheckWarp(entering, $"replayed preparation and choice do not repeat the departure ({input})", home);
+                var returning = WarpCheckpoint();
+                void ReturnToRestaurant(byte[] result)
+                {
+                    // The result arrives on a later frame. Keep duplicate deliveries in that frame.
+                    Tick(Time.time + .03125f);
+                    Require(UiProbe.BowlInBounds(local.CharacterController.transform.position), "return starts inside the kitchen");
+                    // A late result can arrive after the temporary stage has already disappeared.
+                    if (input == "lift")
+                        UiProbe.ClearBowlStage();
+                    messages.Inject(0, result);
+                    CheckWarp(returning, $"only the restaurant arrival plays on return ({input})", home);
+                    messages.Inject(0, result);
+                    messages.Inject(0, preparation);
+                    Draw();
+                    CheckWarp(returning, $"replayed result and late preparation cannot replay the return ({input})", home);
+                    Require(!UiProbe.WarpSmoke.Skip(entering.Smoke).Any(UiProbe.BowlInBounds) &&
+                        !AudioProbe.WarpSounds.Skip(entering.Sound).Any(UiProbe.BowlInBounds),
+                        $"no smoke or SmokePuff can identify a position inside the bowl kitchen ({input})");
+                }
                 if (cook)
                 {
                     Chef.PossibleInteractables.AddRange(new Interactable[] { replicas[0].Pickup, Fighter.pickup, sign });
@@ -1136,7 +1190,7 @@ internal static partial class Scenarios
                         {
                             var cancelled = Decode<GambleNotice>(miss.Rat);
                             cancelled.Result = GambleResult.Cancelled;
-                            messages.Inject(0, ActionPacket(cancelled));
+                            ReturnToRestaurant(ActionPacket(cancelled));
                             Fighter.EnteredObject = null;
                             replicas[1].EnteredBy = null;
                             Fighter.PhysicsTick();
@@ -1165,9 +1219,7 @@ internal static partial class Scenarios
                 }
                 Fighter.EnteredObject = null;
                 replicas[1].EnteredBy = null;
-                messages.Inject(0, cook ? miss.Chef : miss.Rat);
-                messages.Inject(0, preparation);
-                Draw();
+                ReturnToRestaurant(cook ? miss.Chef : miss.Rat);
                 Require(local.CanControlCharacter() && local.CharacterController.transform.position == home &&
                     messages.Sent.Count == 1, "a miss returns the owner once and ignores delayed preparation");
             }, cook ? chefFrame : ratFrame);

@@ -17,6 +17,7 @@ internal static class DuelView
             state = default;
         var previous = State;
         State = state;
+        DuelFlash.Clear();
         if (previous.Phase == DuelPhase.Active && (state.Phase != DuelPhase.Active ||
             previous.Until != state.Until || previous.Chef != state.Chef || previous.Rat != state.Rat || previous.Gun != state.Gun))
             Leave(previous);
@@ -57,6 +58,7 @@ internal static class DuelView
     {
         var previous = State;
         State = default;
+        DuelFlash.Clear();
         if (previous.Phase == DuelPhase.Active)
             Leave(previous);
     }
@@ -116,8 +118,9 @@ internal static class DuelView
     {
         var facing = Quaternion.Euler(0, yaw, 0);
         var body = chef.CharacterController.transform;
+        var from = body.position;
         var inverse = Quaternion.Inverse(body.rotation);
-        Vector3 MovePoint(Transform part) => point + facing * (inverse * (part.position - body.position));
+        Vector3 MovePoint(Transform part) => point + facing * (inverse * (part.position - from));
         var eye = MovePoint(chef.CameraPositionTransform);
         var torso = MovePoint(chef.BodyTargetTransform);
         var left = MovePoint(chef.LeftArmTransform);
@@ -131,6 +134,7 @@ internal static class DuelView
         SnapArms(chef, left, right);
         SnapNetwork(chef.Visuals);
         SnapCamera(chef, chef.CameraPositionTransform);
+        WarpFx.Arrived(chef, from, point);
     }
 
     // 手臂由独立刚体驱动。败方短晕期间原版不更新手臂目标，旧坐标会把手和枪留在房内。
@@ -158,8 +162,10 @@ internal static class DuelView
         AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpEnd") = false;
         // 原版先按当前眼位同步一次模型，再更新眼睛。
         rat.FirstPersonCameraPosition.rotation = look;
+        var from = rat.CharacterController.transform.position;
         rat.TeleportTo(point, look);
         SnapCamera(rat, rat.FirstPersonCameraPosition);
+        WarpFx.Arrived(rat, from, point);
     }
 
     private static void SnapCamera(PlayerController player, Transform eye)

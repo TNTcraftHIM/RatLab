@@ -98,50 +98,67 @@ class LanguageTables(unittest.TestCase):
                             lookup = rf'(?<!\.)\b{field}\s*(?:\[|\.(?:Format|Label)\()\s*"([^"]+)"(?=\s*[\],)])'
                             self.assertEqual(set(), set(re.findall(lookup, code)) - keys)
 
+    def enum_keys(self, source, kind, prefix="", start=0):
+        # Words indexes the lowercase names by their wire IDs. TarotCard declares a byte base type.
+        match = re.search(rf"\benum\s+{kind}\s*(?::\s*\w+\s*)?\{{([^}}]+)\}}", source)
+        self.assertIsNotNone(match, f"Missing {kind} declaration")
+        body = re.sub(r"//[^\n]*|/\*.*?\*/", "", match[1], flags=re.S)
+        entries = [value.strip() for value in body.split(",") if value.strip()]
+        keys = set()
+        for i, entry in enumerate(entries, start):
+            name, _, number = entry.partition("=")
+            if number:
+                self.assertEqual(i, int(number), f"{kind} lookup expects consecutive IDs starting at {start}")
+            keys.add(prefix + name.strip().lower())
+        self.assertTrue(keys, kind)
+        return keys
+
     def test_role_names_choice_details_and_intro_cover_the_roster(self):
         src = ROOT / "src/RatLab.Advanced"
-        roster = (src / "Rules/Roster.cs").read_text(encoding="utf-8")
 
-        def table(name):
-            return check_table((src / f"Text/{name}.tsv").read_text(encoding="utf-8-sig"))
+        def code(file):
+            return (src / file).read_text(encoding="utf-8-sig")
 
-        def identifiers(kind, prefix):
-            body = re.search(rf"\benum {kind}\s*\{{([^}}]+)\}}", roster)[1]
-            entries = [value.strip() for value in body.split(",") if value.strip()]
-            keys = set()
-            for i, entry in enumerate(entries):
-                name, _, number = entry.partition("=")
-                if number:
-                    self.assertEqual(i, int(number), "the role name lookup expects consecutive IDs")
-                keys.add(prefix + name.strip().lower())
-            self.assertEqual(keys, {k for k in table("roles") if k.startswith(prefix)})
-            return keys
+        def require(table, expected, prefixes=()):
+            path = src / f"Text/{table}.tsv"
+            with self.subTest(file=path.relative_to(ROOT)):
+                actual = check_table(path.read_text(encoding="utf-8-sig"))
+                self.assertEqual(set(), expected - actual)
+                if prefixes:
+                    self.assertEqual(set(), {k for k in actual - expected if k.startswith(prefixes)})
 
-        jobs = identifiers("Job", "job.")
-        styles = identifiers("ChefStyle", "style.")
-        # Only selectable roles have a settings page. The Mole instead gets an intro on recruitment.
-        rats = jobs - {"job.none", "job.chef", "job.ghost", "job.mole"}
+        roster = code("Rules/Roster.cs")
+        jobs = self.enum_keys(roster, "Job", "job.")
+        styles = self.enum_keys(roster, "ChefStyle", "style.")
+        duties = set(re.findall(r'"(duty\.[a-z-]+)"', code("Rules/JobDraw.cs")))
+        require("roles", jobs | styles | duties, ("job.", "style."))
+
+        # ChefOffer uses the same pool for the preselected style and its alternatives.
         choices = styles - {"style.none"}
-        self.assertEqual(choices, {k for k in table("choice") if k.startswith("style.")})
+        require("choice", choices, ("style.",))
+        rats = jobs - {"job.none", "job.chef", "job.ghost", "job.mole"}
         details = rats | {k.replace("style.", "chef.") for k in choices}
-        self.assertEqual(set(), details - table("settings"))
-        # The Wildcard's action follows the borrowed skill. Its own text replaces the usual tip.
+        pages = code("Settings/SkillOptions.cs") + code("Settings/TarotOptions.cs")
+        details.update(re.findall(r'"((?:job|chef|skill|odds|page)\.[a-z][a-z0-9.-]*)"', pages))
+        require("settings", details)
+
+        # Alternate actions keep the original tip. Wildcard shows its own text instead of a tip.
         introductions = styles | rats | {"job.none", "job.mole"}
         tips = {k + ".tip" for k in introductions - {"job.wildcard"}}
-        self.assertEqual(set(), (introductions | tips) - table("intro"))
+        actions = set(re.findall(r'"((?:job|style)\.[a-z][a-z0-9.-]*)"', code("RoleIntro.cs")))
+        require("intro", introductions | tips | actions)
+
+        # Only real faces index name and effect. Partner text can select a key inside a conditional.
+        cards = self.enum_keys(code("Rules/TarotRules.cs"), "TarotCard") - {"none"}
+        faces = {card + suffix for card in cards for suffix in (".name", ".effect")}
+        captions = set(re.findall(r'"(turning|(?:target|lovers)\.[a-z][a-z0-9.-]*)"', code("TarotHud.cs")))
+        require("tarot", faces | captions)
 
     def test_practice_menu_covers_each_course_in_shortcut_order(self):
         practice = ROOT / "extensions/Practice"
         rules = (practice / "TrainingRules.cs").read_text(encoding="utf-8")
         table = check_table((practice / "Text/practice.tsv").read_text(encoding="utf-8-sig"))
-        body = re.search(r"\benum Course\s*\{([^}]+)\}", rules)[1]
-        entries = [value.strip() for value in body.split(",") if value.strip()]
-        keys = set()
-        for i, entry in enumerate(entries, 1):
-            name, _, number = entry.partition("=")
-            if number:
-                self.assertEqual(i, int(number), "practice shortcuts expect consecutive IDs starting at 1")
-            keys.add("course." + name.strip().lower())
+        keys = self.enum_keys(rules, "Course", "course.", start=1)
         self.assertEqual(keys, {k for k in table if k.startswith("course.")})
 
     def test_translations_can_reorder_values_and_have_optional_languages(self):

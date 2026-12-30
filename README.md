@@ -4,14 +4,14 @@
 
 Rat Game 的非官方 Windows x64 / Steam 模组。一位真人厨师对抗一队老鼠，房主可以换任务、调职业、改餐厅路线。
 
-**v53 朋友局内测。** 面向 Rat Game Build 27255890，六个插件版本均为 `0.0.53`。在[开放厨房](docs/design.md#开放厨房)钻过备餐岛，或去[失重厅](docs/design.md#失重厅)跳上浮桌。开职业对抗，试试[开笼时机判定](docs/design.md#开笼时机判定)、[拆夹与接力包扎](docs/design.md#队友救助与自行恢复)。
+**v54 朋友局内测。** 面向 Rat Game Build 27255890，六个插件版本均为 `0.0.54`。在[开放厨房](docs/design.md#开放厨房)钻过备餐岛，或去[失重厅](docs/design.md#失重厅)跳上浮桌。开职业对抗，试试[开笼时机判定](docs/design.md#开笼时机判定)、[拆夹与接力包扎](docs/design.md#队友救助与自行恢复)。
 
 [第一局怎么开](docs/first-night.md) · [安装与升级](docs/install.txt) · [玩法手册](docs/design.md) · [地图手册](extensions/RatLab.Rooms/README.md) · [单人练习](#练习与速查) · [English quick start](docs/install.en.md)
 
 ## 怎么装
 
-1. 拿到内测包后，全员退出游戏，使用同一份 `RatLab-v53-WithMaps.zip`。升级前把旧插件和配置备份到游戏目录外，移出重复插件。完整解压到 `Rat Game.exe` 所在目录，选择「全部替换」。已有预设会保留。
-2. 一人从 Steam 启动游戏，创建餐厅真人单厨对抗房，邀请朋友。在大厅按 **F8 → 模组状态**，等已上报人数与到场人数一致，核对每人的 API、Config、QoL、Advanced、MapLoader、Rooms 都是 **0.0.53**。
+1. 拿到内测包后，全员退出游戏，使用同一份 `RatLab-v54-WithMaps.zip`。升级前把旧插件和配置备份到游戏目录外，移出重复插件。完整解压到 `Rat Game.exe` 所在目录，选择「全部替换」。已有预设会保留。
+2. 一人从 Steam 启动游戏，创建餐厅真人单厨对抗房，邀请朋友。在大厅按 **F8 → 模组状态**，等已上报人数与到场人数一致，核对每人的 API、Config、QoL、Advanced、MapLoader、Rooms 都是 **0.0.54**。
 3. **第一局建议只开「原版任务增强」。** 房主按 **F8 → 职业与任务**，点名称看详情，点右侧开关启用。保留原图和原版角色，按 **F8** 收起设置。开局后鼠队按住 **Tab** 查已揭晓的任务和地点。
 
 客机按自己的语言只读查看房规，无需照着修改。若有人缺报，仍能开局，但[部分职业、任务和地图会跳过](docs/first-night.md#为什么进场后没变)。要回退旧版，先按[安装说明](docs/install.txt)备份地图配置。
@@ -235,7 +235,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。一位真人厨师对抗一�
 
 ## 验证范围
 
-**[v53 本机验证](docs/verification.md#v53-最后一次翻牌与猜碗)** 已分开记录练习、模拟和成品的检查范围。 按[试玩计划](docs/playtest.md#本版重点)核对新牌、揭碗和追抓时间、两张新图及守望者接手。单人练习、同机多进程和跨电脑联机分开记录。其他项目见[待办](docs/todo.md)。
+**[v54 本机验证](docs/verification.md#v54-开放厨房和即时反馈)** 记录了开放厨房门口、送笼计次、传送和决斗的检查结果。跨电脑复测按[试玩计划](docs/playtest.md#本版重点)记录。其他项目见[待办](docs/todo.md)。
 
 [v48 赌徒实物三碗](docs/verification.md#v48-赌徒实物三碗)在同机三端试了两局，分别揭错和揭对后再次按 **E** 抓鼠。[跨电脑试玩](docs/playtest.md#赌徒实物三碗)还要检查语音、延迟、旁观者的操作和返厅清理。
 

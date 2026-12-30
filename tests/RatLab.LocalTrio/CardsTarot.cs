@@ -313,20 +313,23 @@ public sealed partial class TrioProbe
             var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
             string caster = _actor.UserNameVar.Value.ToString(), target = _shell.UserNameVar.Value.ToString();
             string expected = $"{caster}给{target}抽牌";
-            string expectedTitle = _seenCard == Fool ? "愚者" : "恋人";
+            string expectedTitle = _seenCard == Fool ? "愚者" : "恋人 · 平分饱食度";
             string details = "空牌，没有效果";
             bool legible = new[] { who, title, effect }.All(t => Visible(t) && !t.isTextTruncated && !t.isTextOverflowing);
             Log($"tarot canvas r={_cardsRound} target={who?.text} title={title?.text} effect={effect?.text} " +
                 $"vertices={mesh?.vertexCount} culled={seal && seal.canvasRenderer.cull} legible={legible}");
             if (_seenCard == Lovers && !Cook)
             {
-                // Both named shares are visible to these two players. Report each client's own
-                // observed number separately so a swapped value cannot pass as the same total.
-                string Amount(int value) => value.ToString("+0;−0;0", CultureInfo.InvariantCulture);
-                details = $"饱食度 · {target} {Amount(_seenDelta)}% · {caster} {Amount(-_seenDelta)}%";
-                if (!effect || effect.text != details)
-                    return false;
+                // The packet stores the recipient's signed delta. Each viewer reads the
+                // other mouse's name and an unsigned number of points in their own direction.
+                string other = Pilot ? target : caster;
                 change = Pilot ? -_seenDelta : _seenDelta;
+                details = change switch
+                {
+                    > 0 => $"{other}分给你 {change} 点",
+                    < 0 => $"你分给{other} {-change} 点",
+                    _ => $"你和{other}现在一样饱"
+                };
             }
             return legible && seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh &&
                 mesh.vertexCount >= 4 && Convert.ToByte(Read(seal, "Card")) == _seenCard &&

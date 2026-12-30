@@ -1004,7 +1004,9 @@ internal static partial class RoomChecks
             chef.CharacterController.transform.position, Vector3.up);
         Check("G leaves the fighter free in front of the chef", !rat.IsHeldByChef && !chef.HeldRat &&
             toFighter.magnitude < 1.5f && Vector3.Dot(toFighter.normalized, chef.CharacterController.transform.forward) > .9f &&
-            Jobs.State(rat).Wait == 0 && SkillDisplays("就绪"));
+            Jobs.State(rat).Wait == 0 &&
+            screen.transform.Find("RatLab Skill/Ability/Time")?.GetComponent<TMPro.TextMeshProUGUI>()?.text ==
+                NativeHud.Text["action.burst"]);
         double sprintAt = game.NetworkManager.ServerTime.Time;
         rat.SprintAmountVar.Value = 0;
         rat.IsSprinting = true;

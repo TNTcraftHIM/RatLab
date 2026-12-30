@@ -17,7 +17,7 @@ internal static partial class RoomChecks
     [HarmonyPatch]
     private static class TarotProbe
     {
-        internal static int Seed, Draws, Results, Alerts;
+        internal static int Seed, Draws, LastDraws, Results, Alerts;
         internal static TarotResult Result;
         internal static bool DelayDelivery;
         internal static readonly List<(ulong To, TarotResult Card)> Pending = new();
@@ -29,7 +29,7 @@ internal static partial class RoomChecks
 
         internal static void Clear()
         {
-            Seed = Draws = Results = Alerts = 0;
+            Seed = Draws = LastDraws = Results = Alerts = 0;
             DelayDelivery = false;
             Pending.Clear();
             Result = default;
@@ -52,6 +52,18 @@ internal static partial class RoomChecks
             if (Seed > 0)
                 Random.state = __state;
         }
+
+        [HarmonyPrefix, HarmonyPatch(typeof(Tarot), nameof(Tarot.LastDraw))]
+        private static void Last(out Random.State __state)
+        {
+            __state = Random.state;
+            LastDraws++;
+            if (Seed > 0)
+                Random.InitState(Seed);
+        }
+
+        [HarmonyFinalizer, HarmonyPatch(typeof(Tarot), nameof(Tarot.LastDraw))]
+        private static void RestoreLast(Random.State __state) => Restore(__state);
 
         [HarmonyPostfix, HarmonyPatch(typeof(Tarot), nameof(Tarot.Receive))]
         private static void Received(TarotResult result)
@@ -89,7 +101,7 @@ internal static partial class RoomChecks
     }
 
     private static (int Seed, TarotCard Reveal, RatController Partner) TarotSeed(TarotCard wanted, RatController target,
-        RatController requestedPartner = null, bool selected = false)
+        RatController requestedPartner = null, bool selected = false, TarotCard falseFace = TarotCard.Sun)
     {
         static int Pick(int count) => Random.Range(0, count);
         var saved = Random.state;
@@ -110,9 +122,16 @@ internal static partial class RoomChecks
                 }
                 if (card != wanted)
                     continue;
+                // 空笼和无人可复活的用例固定补抽太阳，避免误抽死神或换位干扰下一步。
+                if (!selected && card is (TarotCard.Hierophant or TarotCard.Angel))
+                {
+                    if (TarotOdds.Default.Redraw(Pick, 1 << (int)card) != TarotCard.Sun)
+                        continue;
+                    return (seed, TarotCard.Sun, null);
+                }
                 var partner = card is TarotCard.Lovers or TarotCard.Magician or TarotCard.Star ? others[Pick(others.Length)] : null;
                 var reveal = TarotRules.Reveal(card, Pick);
-                if ((card != TarotCard.Fool || reveal == TarotCard.Sun) &&
+                if ((card != TarotCard.Fool || reveal == falseFace) &&
                     (requestedPartner ? partner == requestedPartner : partner != Exercises.Mice[0]))
                     return (seed, reveal, partner);
             }
@@ -162,7 +181,7 @@ internal static partial class RoomChecks
         Check("the live canvas has room for a card above the crosshair", scale > 0 && Top() <= ceiling);
     }
 
-    // 只允许人名按完整文字元素缩短。短名必须保留，动词、顺序和两人的符号数字都不能丢。
+    // 只允许人名按完整文字元素缩短。短名、收给方向和实际显示的点数都必须保留。
     private static bool TarotLine(TextMeshProUGUI line, string first, string second,
         System.Func<string, string, string> format)
     {
@@ -207,6 +226,8 @@ internal static partial class RoomChecks
             return false;
         casterName ??= TarotHud.Name(caster);
         targetName ??= TarotHud.Name(target);
+        string title = face == TarotCard.Lovers && !fake && result.Partner != result.Target ?
+            copy["lovers.split"] : copy[key + ".name"];
         bool names = TarotLine(who, casterName, targetName, (from, to) =>
             caster == target ? copy.Format("target.self", from) : copy.Format("target.ally", from, to));
         bool Details()
@@ -227,9 +248,15 @@ internal static partial class RoomChecks
                 return TarotLine(effect, targetName, other, (a, b) => copy.Format(key + ".effect", a, b));
             if (partner == target)
                 return TarotLine(effect, targetName, null, (name, _) => copy.Format("lovers.none", name));
-            int delta = result.ShareDelta;
-            return TarotLine(effect, targetName, other, (a, b) => viewer == target || viewer == partner ?
-                copy.Format("lovers.both", a, delta, b, -delta) : copy.Format("lovers.effect", a, b));
+            if (viewer != target && viewer != partner)
+                return TarotLine(effect, targetName, other, (a, b) => copy.Format("lovers.effect", a, b));
+            int own = viewer == target ? result.ShareDelta : -result.ShareDelta;
+            return TarotLine(effect, viewer == target ? other : targetName, null, (name, _) => own switch
+            {
+                > 0 => copy.Format("lovers.gain", name, own),
+                < 0 => copy.Format("lovers.give", name, -own),
+                _ => copy.Format("lovers.equal", name)
+            });
         }
         var rect = (RectTransform)panel;
         var area = ((RectTransform)panel.parent).rect;
@@ -243,7 +270,7 @@ internal static partial class RoomChecks
             heading.fontSize >= 26 && who.fontSize >= 21 && (fake || effect.fontSize >= 24) &&
             seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh && mesh.vertexCount >= 4 &&
             AccessTools.Field(seal.GetType(), "Card")?.GetValue(seal) is TarotCard shown && shown == face &&
-            HubShows(heading, copy[key + ".name"]) && names && Details();
+            HubShows(heading, title) && names && Details();
     }
 
     private static IEnumerator CheckTarotCage(TextTable copy)
@@ -381,21 +408,26 @@ internal static partial class RoomChecks
     {
         var caster = Exercises.Mice[0];
         var ally = Exercises.Mice[1];
-        // 同一对鼠互换受牌者和搭档。两次都由真实 F 抽牌，各看一次本人获得和让出的数值。
-        foreach (bool self in new[] { true, false })
+        // 对调当事人和饱食度，分别核对受牌鼠、搭档和没有参与平分的施牌者。
+        foreach (var (target, partner, delta, scene) in new[]
+        {
+            (caster, ally, 25, "gain"), (ally, caster, 25, "give"),
+            (caster, ally, -25, "give-self"), (ally, caster, -25, "gain-partner"),
+            (caster, ally, 0, "equal"), (ally, Exercises.Mice[2], -25, "reader")
+        })
         {
             TarotProbe.Clear();
-            if (self)
+            if (target == caster)
                 Room.Assist(Key.G);
-            var target = self ? caster : ally;
-            var partner = self ? ally : caster;
             var plan = TarotSeed(TarotCard.Lovers, target, partner);
-            target.ChangeHungerAmountServerRpc(.25f - target.HungerAmountVar.Value);
-            partner.ChangeHungerAmountServerRpc(.75f - partner.HungerAmountVar.Value);
+            // 1/256 个满条约为 0.39 点，实际发生平分而显示点数舍入为零。
+            float shift = delta == 0 ? 1f / 256 : delta / 100f;
+            target.ChangeHungerAmountServerRpc(.5f - shift - target.HungerAmountVar.Value);
+            partner.ChangeHungerAmountServerRpc(.5f + shift - partner.HungerAmountVar.Value);
             yield return Delay(.3f);
             bool ready = plan.Seed > 0 && Tarot.Aim(caster) == target && Jobs.State(caster).Wait == 0 &&
-                target.HungerAmountVar.Value == .25f && partner.HungerAmountVar.Value == .75f;
-            Check("Lovers starts with a quarter and three quarters " + self, ready);
+                target.HungerAmountVar.Value == .5f - shift && partner.HungerAmountVar.Value == .5f + shift;
+            Check("Lovers starts at the intended unequal levels " + scene, ready);
             if (!ready)
                 yield break;
             TarotProbe.Seed = plan.Seed;
@@ -404,19 +436,54 @@ internal static partial class RoomChecks
             var result = TarotProbe.Result;
             bool shared = TarotProbe.Results == 1 && TarotProbe.Draws == 1 && result.Valid &&
                 result.Card == TarotCard.Lovers && result.Caster == caster.NetworkObjectId &&
-                result.Target == target.NetworkObjectId && result.Partner == partner.NetworkObjectId && result.ShareDelta == 25 &&
+                result.Target == target.NetworkObjectId && result.Partner == partner.NetworkObjectId && result.ShareDelta == delta &&
                 target.HungerAmountVar.Value == .5f && partner.HungerAmountVar.Value == .5f &&
-                Exercises.Mice.Skip(2).All(r => r.HungerAmountVar.Value == 1);
-            Room.Trace($"Tarot share self={self} seed={plan.Seed} target={result.Target} partner={result.Partner} " +
-                $"food={caster.HungerAmountVar.Value:F2}/{ally.HungerAmountVar.Value:F2} delta={result.ShareDelta}");
-            Check("the same pair shares one full bar with no bystander changes " + self, shared);
+                Exercises.Mice.All(r => r == target || r == partner || r.HungerAmountVar.Value == 1);
+            Room.Trace($"Tarot share scene={scene} seed={plan.Seed} target={result.Target} partner={result.Partner} " +
+                $"food={target.HungerAmountVar.Value:F2}/{partner.HungerAmountVar.Value:F2} delta={result.ShareDelta}");
+            Check("the same pair shares one full bar with no bystander changes " + scene, shared);
             yield return Delay(.9f);
-            Check("the reader sees the named partner and their own signed change " + self,
+            Check("Lovers shows the split title and the viewer's own transfer or public names " + scene,
                 TarotFace(TarotCard.Lovers, false, target, copy));
-            TarotPicture(self ? "lovers-gain" : "lovers-give");
+            TarotPicture("lovers-" + scene);
             Room.Retry();
             yield return Delay(.5f);
         }
+        TarotProbe.Clear();
+        var fake = TarotSeed(TarotCard.Fool, ally, falseFace: TarotCard.Lovers);
+        Check("Fool can borrow the Lovers face for the aimed ally", fake.Seed > 0 && Tarot.Aim(caster) == ally);
+        if (_failed != 0)
+            yield break;
+        TarotProbe.Seed = fake.Seed;
+        yield return HubKey(Key.F);
+        TarotProbe.Seed = 0;
+        yield return Delay(.5f);
+        Check("a false Lovers face has the plain title and no split or effect",
+            TarotProbe.Draws == 1 && TarotProbe.Results == 1 && TarotFace(TarotCard.Lovers, true, ally, copy));
+        TarotPicture("lovers-false");
+        yield return Delay(.8f);
+        Check("the false Lovers face resolves to Fool", TarotFace(TarotCard.Fool, false, ally, copy));
+        Room.Retry();
+        yield return Delay(.5f);
+        TarotProbe.Clear();
+        // 无搭档会触发重抽。单独回放这份兼容显示样本，不能当作一局真实配对。
+        var single = new TarotResult
+        {
+            Caster = caster.NetworkObjectId,
+            Target = ally.NetworkObjectId,
+            Partner = ally.NetworkObjectId,
+            Card = TarotCard.Lovers,
+            Reveal = TarotCard.Lovers,
+            Until = caster.NetworkManager.ServerTime.Time + Tarot.RevealSeconds
+        };
+        Session.SendTarot(caster.OwnerClientId, single);
+        yield return Delay(.85f);
+        Check("the no-partner display sample keeps the plain title and names the unpaired rat",
+            TarotProbe.Draws == 0 && TarotProbe.Results == 1 && TarotProbe.Result.Equals(single) &&
+            TarotFace(TarotCard.Lovers, false, ally, copy));
+        TarotPicture("lovers-none");
+        Room.Retry();
+        yield return Delay(.5f);
         TarotProbe.Clear();
     }
 
@@ -694,7 +761,7 @@ internal static partial class RoomChecks
                 var result = TarotProbe.Result;
                 string a = missing ? Words.JobName(Job.Tarot) : SwapRules.DisplayName(from);
                 string b = missing ? copy["target.rat"] : SwapRules.DisplayName(to);
-                Check("names fit without interpreting tags or dropping signed values in " + locale,
+                Check("names fit without interpreting tags or dropping the transfer amount in " + locale,
                     result.Valid && result.Card == card && result.Caster == caster.NetworkObjectId &&
                     result.Target == target.NetworkObjectId && TarotProbe.Draws == 1 && TarotProbe.Results == 1 &&
                     (missing || result.Partner == caster.NetworkObjectId && result.ShareDelta != 0) &&
@@ -765,6 +832,38 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
             var complete = new HashSet<TarotCard>();
             CheckTarotOrder();
+            if (Room.HasArg("-ratlab-tarot-lovers-only"))
+            {
+                Room.Select(Course.Tarot);
+                yield return Delay(.5f);
+                yield return CheckTarotShare(copy);
+                if (_failed == 0)
+                    yield return CheckTarotNames(copy);
+                foreach (bool ghost in new[] { false, true })
+                {
+                    if (_failed != 0)
+                        yield break;
+                    Room.Retry();
+                    yield return Delay(.5f);
+                    yield return CheckTarotSpectator(TarotCard.Lovers, copy, null, ghost);
+                }
+                Room.Select(Course.Sprint);
+                yield break;
+            }
+            if (Room.HasArg("-ratlab-tarot-last-only"))
+            {
+                Room.Select(Course.Tarot);
+                Exercises.SelectTarot(TarotCard.Death);
+                yield return CheckSelectedTarot(copy, TarotCard.Death, alternate: true);
+                if (_failed == 0)
+                    yield return CheckTarotLast(copy);
+                Room.Select(Course.Sprint);
+                yield return Delay(.45f);
+                Check("leaving final draws restores four live practice rats and no ghost or card",
+                    AfterlifeGhostCount() == 0 && game.RatControllers.Count(r => r && r.IsSpawned) == 4 &&
+                    Exercises.Mice.All(r => r && !r.IsStunnedOrDead()) && !LocalView.Afterlife && !TarotPanel);
+                yield break;
+            }
             if (Room.HasArg("-ratlab-tarot-deck-only"))
             {
                 Room.Trace("Tarot deck-only run covers the eight selected cards");

@@ -18,6 +18,9 @@ public sealed class SokLoc
 
 public static class UiProbe
 {
+    public static readonly List<UnityEngine.Vector3> WarpSmoke = new();
+    public static Func<UnityEngine.Vector3, bool> BowlInBounds;
+    public static Action ClearBowlStage;
     public static bool? TimingResult;
     public static int TimingCalls;
     public static int BreakInput = -1, BreakDirection = -1, BreakIndex = -1;
@@ -241,6 +244,15 @@ namespace UnityEngine
                 throw new NotSupportedException("Only the native rat prefab is available here.");
             return new RatController(0) { IsSpawned = false }.NetworkObject;
         }
+        public static GameObject Instantiate(GameObject prefab, Vector3 position, Quaternion rotation)
+        {
+            if (!prefab || prefab != PrefabManager.instance.SmokeEatParticlesPrefab)
+                throw new NotSupportedException("Expected the native smoke particle prefab.");
+            var smoke = new GameObject();
+            smoke.transform.SetPositionAndRotation(position, rotation);
+            UiProbe.WarpSmoke.Add(smoke.transform.position);
+            return smoke;
+        }
         public static BulletInteractable Instantiate(BulletInteractable prefab, Vector3 position, Quaternion rotation)
         {
             var bullet = new BulletInteractable { IsSpawned = false };
@@ -404,13 +416,23 @@ namespace UnityEngine
         public int layer;
     }
     public struct Color32 { public Color32(byte r, byte g, byte b, byte a) { } }
+    public struct Color { public float r, g, b, a; }
+    public class Material : Object { public Color color { get; set; } }
+    public class Light : Component { public float intensity; }
     public class LineRenderer : Component
     {
         public object sharedMaterial;
         public Color32 startColor, endColor;
         public float startWidth, endWidth;
-        public int positionCount;
-        public void SetPosition(int index, Vector3 point) { }
+        private Vector3[] _points = Array.Empty<Vector3>();
+        public int positionCount { get => _points.Length; set => Array.Resize(ref _points, value); }
+        public int Writes { get; private set; }
+        public Vector3 GetPosition(int index) => _points[index];
+        public void SetPosition(int index, Vector3 point)
+        {
+            _points[index] = point;
+            Writes++;
+        }
     }
     public class Collider : Component
     {

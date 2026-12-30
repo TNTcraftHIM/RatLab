@@ -243,13 +243,17 @@ def render_roles(card, inputs, roster):
             audience = text(("老鼠、内鬼和幽灵都能看到谁给谁抽牌和实际效果中的名字，厨师看不到。只有配对双方看到恋人的饱食度变化数字。",
                              "Rats, the Mole and ghosts see who drew for whom and the names in the actual effect. "
                              "The chef sees no card. Only the paired rats see the Fullness changes for The Lovers."))
+            example = ("小麦", "Pip")
+            split = text(("恋人只显示你收到或分出的点数。舍入为 0 时只显示平分结果。",
+                          "You see only the amount you gained or gave. A rounded zero shows only that both rats are equally full."))
+            examples = " / ".join(text(deck["lovers." + key], example, 10) for key in ("gain", "give", "equal"))
             odds = text(("活鼠默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%。教皇在笼内外都能开门，只需笼里关着活鼠。",
                          "Default living-rat odds are 2% each for The World, The Hierophant, Death and The Angel, 4% for The Fool, 6% each for The Sun and The Moon, "
                          "12% for Wheel of Fortune upright and 10% reversed, 3% each for The Tower and The Devil, 8% for The Hanged Man, 16% for The Magician and 12% each for The Lovers and The Star. "
                          "The Hierophant opens a cage holding a live rat, even if the recipient is outside."))
-            settings = text(("以房主的「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」为准。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
+            settings = text(("以房主的「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」为准。改过的牌固定，余量按自动牌的默认权重分配。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
                              "The host sets draw chances in Roles & Tasks → Rat Roles → Tarot Reader → Draw chances. "
-                             "At 0% a card cannot be drawn directly. At 100% it is the only draw. If no card is valid, there is no draw or cooldown."))
+                             "Edited chances stay fixed. Automatic cards split the rest by their default weights. At 0% a card cannot be drawn directly. At 100% it is the only draw. If no card is valid, there is no draw or cooldown."))
             fallback = text(("天使无人可救或恋人无搭档时补抽。按剩余牌权重补抽，排除愚者和无效牌。只有首抽的真愚者才从其余 14 张中等概率借一张假面。",
                              "Redraw by remaining weight if a card has no valid target, including unpaired Lovers. Redraws exclude The Fool and failed cards. "
                              "Only The Fool on the first draw borrows one of the other 14 faces with equal odds."))
@@ -259,7 +263,7 @@ def render_roles(card, inputs, roster):
                           "All other results are The Fool. No second draw."), taunt)
             note += f'<p class="tip">{ghost}</p>'
             note += f'<details><summary>{text(("活鼠 15 张牌与幽灵抽一次", "15 cards and one ghost draw"))}</summary>'
-            note += f'<p>{audience}</p><p>{odds}</p><p>{settings}</p><p>{fallback}</p><ul>{cards}</ul></details>'
+            note += f'<p>{audience}</p><p>{split}</p><p>{examples}</p><p>{odds}</p><p>{settings}</p><p>{fallback}</p><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>
 <label for="{short}">{title}</label>

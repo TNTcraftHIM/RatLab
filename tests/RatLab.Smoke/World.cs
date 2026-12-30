@@ -173,7 +173,23 @@ public partial class GameManager : Behaviour
     public List<RatController> RatControllers = new();
     public List<ChefController> ChefControllers = new();
     public List<GhostController> Ghosts = new();
-    public List<PlayerController> AllPlayerControllers => RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts).ToList();
+    // PlayerController.Awake appends to the roster. Despawn precedes OnDestroy by up to a frame.
+    // The fixture's monotonically assigned instance IDs preserve creation order during that overlap.
+    public bool DeferGhostDestroy;
+    private IEnumerable<PlayerController> Players
+    {
+        get
+        {
+            var players = RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts);
+            return DeferGhostDestroy ? players.OrderBy(p => p.GetInstanceID()) : players;
+        }
+    }
+    public List<PlayerController> AllPlayerControllers => Players.ToList();
+    public void FinishGhostDestroy()
+    {
+        Ghosts.RemoveAll(g => !g.IsSpawned);
+        DeferGhostDestroy = false;
+    }
     public TrapRatInteractable RatCage = new();
     public List<float> alerts = new();
     public readonly List<(string Id, Vector3 Point)> NamedAlerts = new();
@@ -190,9 +206,9 @@ public partial class GameManager : Behaviour
             VisibleAlerts.Add(id.ToString());
     }
     public PlayerController GetControlledPlayerControllerForClient(ulong id) =>
-        RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts)
-            .FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
-    public PlayerController GetControlledPlayerController() => GetControlledPlayerControllerForClient(NetworkManager.LocalClientId);
+        Players.FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
+    public PlayerController GetControlledPlayerController() => NetworkManager && NetworkManager.IsConnectedClient
+        ? Players.FirstOrDefault(p => p.IsControlled) : null;
     // Stock server order: release the old controller, spawn a ghost, or spawn a revived rat before retiring the ghost.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void CreateGhostRatServerRpc(ulong ownerClientId, ulong controllingClientId, Vector3 spawnPos)

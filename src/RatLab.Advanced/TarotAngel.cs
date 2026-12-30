@@ -66,6 +66,11 @@ internal static class TarotAngel
     private static bool DeadTeammate(ulong id)
     {
         var game = GameManager.instance;
+#if RATLAB_PRACTICE
+        // 单人课的陪练与玩家共用网络所有者，首死翻牌后松口只需复核本人仍是死亡幽灵。
+        if (game.InTestModeVar.Value)
+            return Round.ControlledPlayer(id) is GhostController ghost && ghost != Projection.Spirit;
+#endif
         bool dead = false;
         foreach (var rat in game.RatControllers)
         {

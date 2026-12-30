@@ -136,8 +136,10 @@ internal static class TarotLanding
             !(position.sqrMagnitude < float.PositiveInfinity) || !Tarot.CanMove(rat) ||
             !RatStatus.DropForMove(rat) || !Plugin.Active || Round.Id != round || !Tarot.CanMove(rat) || rat.HeldObject)
             return false;
+        var origin = rat.CharacterController.transform.position;
         rat.MoveToCageClientRpc(position, rat.FirstPersonCameraPosition.rotation);
         TrapSnare.Swapped(rat, position);
+        WarpFx.Between(origin, position);
         return true;
     }
 }

@@ -23,8 +23,6 @@ internal static partial class RoomChecks
             (int)TarotCard.None == 0 && System.Enum.GetValues(typeof(TarotCard)).Length == TarotDeck.Length + 1 &&
             TarotDeck.Select((card, i) => (int)card == i + 1).All(ok => ok));
         // 检查每个票号，不用小样本频率来判断边界是否偏了一位。
-        var common = new[] { TarotCard.WheelUp, TarotCard.WheelDown, TarotCard.Tower, TarotCard.HangedMan,
-            TarotCard.Lovers, TarotCard.Devil, TarotCard.Magician, TarotCard.Star };
         bool Covers(int ticket)
         {
             var expected = ticket switch
@@ -34,15 +32,22 @@ internal static partial class RoomChecks
                 < 8 => TarotCard.Fool,
                 < 10 => TarotCard.Angel,
                 < 12 => TarotCard.World,
-                < 20 => TarotCard.Sun,
-                < 28 => TarotCard.Moon,
-                _ => common[(ticket - 28) / 9]
+                < 18 => TarotCard.Sun,
+                < 24 => TarotCard.Moon,
+                < 36 => TarotCard.WheelUp,
+                < 46 => TarotCard.WheelDown,
+                < 49 => TarotCard.Tower,
+                < 57 => TarotCard.HangedMan,
+                < 69 => TarotCard.Lovers,
+                < 72 => TarotCard.Devil,
+                < 88 => TarotCard.Magician,
+                _ => TarotCard.Star
             };
             int calls = 0;
             var card = TarotRules.Draw(count => ++calls == 1 && count == 100 ? ticket : 0);
             return calls == 1 && card == expected && TarotRules.CardAt(ticket) == expected;
         }
-        Check("all 100 opening tickets follow the default 2/2/4/2/2/8/8 and eight 9% intervals",
+        Check("all 100 opening tickets map to the fifteen v53 default intervals",
             Enumerable.Range(0, 100).All(Covers));
         var faces = TarotDeck.Where(c => c != TarotCard.Fool).ToArray();
         Check("Fool samples every other face exactly once across fourteen choices",
@@ -73,7 +78,7 @@ internal static partial class RoomChecks
             var dealt = TarotProbe.Result;
             Check($"random {unavailable} gives one usable replacement without a false face",
                 TarotProbe.Draws == 1 && TarotProbe.Results == 1 && dealt.Valid && dealt.Reveal == dealt.Card &&
-                dealt.Card is not (TarotCard.Fool or TarotCard.Hierophant or TarotCard.Angel) &&
+                dealt.Card == TarotCard.Sun &&
                 dealt.Target == target.NetworkObjectId && Jobs.State(caster).Wait > 0);
         }
         // 第一个场景用选牌，重复同牌用 R 和 Y 换场。保留上面七种牌的真实随机入口。
@@ -99,6 +104,8 @@ internal static partial class RoomChecks
                 yield return CheckSelectedTarot(copy, card, alternate: true, emptyCage: true);
             }
         }
+        if (_failed == 0)
+            yield return CheckTarotLast(copy);
         Room.Select(Course.Sprint);
         yield return Delay(.45f);
         Room.Trace($"Tarot deck completed={string.Join(",", TarotDeck.Where(complete.Contains))}");
@@ -292,7 +299,8 @@ internal static partial class RoomChecks
             yield break;
         MoveGhost(ghost, altar.transform.position + Vector3.up * .18f);
         yield return Delay(.25f);
-        Check("the real altar accepts the dead reader's ghost", altar.CanBeInteractedBy(ghost));
+        Check("the real altar accepts the dead reader's ghost before the first-life draw is spent",
+            altar.CanBeInteractedBy(ghost) && LocalView.Afterlife && FirstLife.Skill(ghost) == Job.Tarot);
         if (_failed != 0)
             yield break;
         int uses = altar.UsesLeftVar.Value;
@@ -311,8 +319,11 @@ internal static partial class RoomChecks
         var reader = Exercises.Mice[1];
         var sample = new TarotResult
         {
-            Caster = reader.NetworkObjectId, Target = reader.NetworkObjectId,
-            Card = TarotCard.Angel, Reveal = TarotCard.Angel, Partner = live.NetworkObjectId
+            Caster = reader.NetworkObjectId,
+            Target = reader.NetworkObjectId,
+            Card = TarotCard.Angel,
+            Reveal = TarotCard.Angel,
+            Partner = live.NetworkObjectId
         };
         var originalName = live.UserNameVar.Value;
         int draws = TarotProbe.Draws;
@@ -330,5 +341,7 @@ internal static partial class RoomChecks
                 TarotFace(TarotCard.Angel, false, reader, copy));
         }
         finally { live.UserNameVar.Value = originalName; }
+        if (_failed == 0)
+            yield return CheckSpentTarot(live, altar, "altar");
     }
 }

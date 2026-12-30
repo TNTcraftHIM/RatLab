@@ -18,10 +18,13 @@ hangedman.effect	{0}穿过了笼门	{0} crossed the cage door
 fool.name	愚者	The Fool
 fool.effect	空牌，没有效果	Blank card. No effect.
 lovers.name	恋人	The Lovers
-lovers.effect	{0}和{1}平分了饱食度	{0} and {1} shared Fullness
+lovers.split	恋人 · 平分饱食度	The Lovers · Split Fullness
+lovers.effect	{0}和{1}现在一样饱	{0} and {1} are equally full
 lovers.none	{0}没有搭档，饱食度不变	{0} had no partner. No change.
 lovers.other	另一只鼠	another rat
-lovers.both	饱食度 · {0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%	Fullness · {0} {1:+0;−0;0}% · {2} {3:+0;−0;0}%
+lovers.gain	{0}分给你 {1} 点	{0} gave you {1} Fullness
+lovers.give	你分给{0} {1} 点	You gave {0} {1} Fullness
+lovers.equal	你和{0}现在一样饱	You and {0} are equally full
 death.name	死神	Death
 death.effect	{0}死亡，可以复活	{0} died and can be revived
 devil.name	恶魔	The Devil

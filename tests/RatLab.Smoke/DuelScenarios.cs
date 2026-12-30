@@ -578,6 +578,7 @@ internal static partial class Scenarios
         sensor.gameObject.layer = 8;
         var contacts = Enumerable.Repeat(sensor, 300);
         GunRange.Objects = new[] { target }.Concat(contacts).Concat(new[] { Obstruction(2) }).ToArray();
+        int sounds = AudioProbe.GunShots.Count;
         gun.CompleteInstantInteraction(Chef);
         var remaining = Snapshot(Runner);
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 2 && gun.GetText(Chef) == "Shoot 2" &&
@@ -594,7 +595,8 @@ internal static partial class Scenarios
         var result = Last(Chef).Duel;
         var won = Snapshot(Runner);
         Require(result.Phase == DuelPhase.Won && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 1.25 &&
-            gun.StockShots == 0 && gun.Effects == 3 && gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 1 &&
+            gun.StockShots == 0 && gun.Effects == 3 && AudioProbe.GunShots.Count == sounds + 3 &&
+            gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 1 &&
             Runner.RatStateVar.Value == RatController.RatState.Normal && Last(Runner).Duel.Equals(result),
             "the last round finds a target beyond the initial ray capacity without a lethal shot, loading two bullets once");
         Require(!UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.Teleports == 2 &&
@@ -623,6 +625,12 @@ internal static partial class Scenarios
             Require(UiProbe.DuelRoom && Vector3.Distance(body.transform.position, RatHome) > 30 &&
                 Runner.CanControlCharacter() && Game.GetControlledPlayerController() == Runner,
                 "a guest receiving the active phase first keeps its own body and controls");
+            int effects = gun.Effects, sounds = AudioProbe.GunShots.Count;
+            GameCamera.instance.Screenshake = 0;
+            gun.GunEffectClientRpc(body.bounds.center);
+            Require(gun.Effects == effects + 1 && AudioProbe.GunShots.Count == sounds + 1 &&
+                GameCamera.instance.Screenshake == .3f && gun.GunTrailRenderer.GetPosition(1) == body.bounds.center,
+                "the opposing rat still receives the server's shot at the authoritative impact");
             pending.FixedUpdate();
             Require(pending.Alignments == 0 && pending.FollowSteps == 0 && pending.transform.position == RatHome,
                 "teleport and the next physics step cannot pull a stale item away from its departure point");
@@ -666,10 +674,12 @@ internal static partial class Scenarios
         AsGuest(Scout, messages =>
         {
             var origin = Scout.CharacterController.transform.position;
-            int effects = gun.Effects;
-            gun.GunEffectClientRpc(Vector3.forward);
+            int effects = gun.Effects, sounds = AudioProbe.GunShots.Count;
+            GameCamera.instance.Screenshake = 0;
+            gun.GunEffectClientRpc(UiProbe.DuelRoom.position);
             Require(UiProbe.DuelRoom && UiProbe.DuelGhosts.HasValue && Scout.CanControlCharacter() &&
-                Scout.CharacterController.transform.position == origin && gun.Effects == effects,
+                Scout.CharacterController.transform.position == origin && gun.Effects == effects &&
+                AudioProbe.GunShots.Count == sounds && GameCamera.instance.Screenshake == 0,
                 "a third player builds the room but receives neither transport nor the gun's camera shake");
             NetworkManager.Singleton.Disconnect(0);
             Require(!UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue, "a disconnect clears the observer's scene");
@@ -879,12 +889,20 @@ internal static partial class Scenarios
         Bus.Inject(3, DuelPacket(state.Gun, 2, state.Until));
         Bus.Inject(3, start);
         Require(Bus.Sent.Count == before && gun.Effects == 0, "other shooters, guns, duels and out-of-order shots cost nothing");
+        var facing = Chef.CameraPositionTransform.forward;
+        Chef.CameraPositionTransform.forward = Vector3.back;
+        Bus.Inject(3, first);
+        Chef.CameraPositionTransform.forward = facing;
+        Require(Bus.Sent.Count == before && gun.Effects == 0 && Last(Chef).Duel.Ammo == 3,
+            "a shot arriving before the guest's matching view cannot spend ammunition or broadcast an effect");
         Bus.Inject(3, first);
         var next = Snapshot(Chef);
         Bus.Inject(3, first);
         Require(Last(Chef).Duel.Ammo == 2 && gun.Effects == 1 && gun.BulletCountVar.Value == 2,
             "a duplicated guest shot spends exactly one duel round and no live ammunition");
-        Bus.Inject(3, DuelPacket(state.Gun, 2, state.Until));
+        var second = DuelPacket(state.Gun, 2, state.Until);
+        Bus.Inject(3, second);
+        var oneLeft = Snapshot(Chef);
         var last = DuelPacket(state.Gun, 1, state.Until);
         Bus.Inject(3, last);
         var lost = Snapshot(Chef);
@@ -926,18 +944,64 @@ internal static partial class Scenarios
                 "one authoritative entry lets the guest shoot without spending a real bullet");
             Chef.CharacterController.transform.position = remote;
             AimAt(remote + Vector3.forward * 4);
-            gun.CompleteInstantInteraction(Chef);
-            Require(messages.Sent.Count == 2 && messages.Sent.Last().Bytes.SequenceEqual(first) &&
-                gun.GetText(Chef) == "Shoot 3" && gun.StockShots == 0,
-                "the guest sends gun, remaining rounds and deadline and waits for confirmation before counting down");
+            var eye = Chef.CameraPositionTransform;
+            gun.GunFront.position = eye.position + new Vector3(.25f, -.25f, .5f);
+            // The fixture models the obstruction as a sphere of radius .2. The trail must end at its near surface.
+            GunRange.Objects = new[] { Obstruction(2.5f) };
+            var impact = eye.position + eye.forward * 2.3f;
+            int effects = gun.Effects;
+            void Trigger(byte[] expected, int ammo, bool flash = true)
+            {
+                Tick(Time.time + .015625f);
+                int sent = messages.Sent.Count, sounds = AudioProbe.GunShots.Count, writes = gun.GunTrailRenderer.Writes;
+                GameCamera.instance.Screenshake = 0;
+                gun.Fade();
+                gun.CompleteInstantInteraction(Chef);
+                Require(messages.Sent.Count == sent + 1 && messages.Sent.Last().Bytes.SequenceEqual(expected) &&
+                    gun.GetText(Chef) == $"Shoot {ammo}" && gun.StockShots == 0 && gun.BulletCountVar.Value == 2,
+                    "the guest sends the host-tested ray and authoritative round number without predicting ammunition");
+                Require(gun.Effects == effects && AudioProbe.GunShots.Count == sounds + (flash ? 1 : 0) &&
+                    gun.GunTrailRenderer.Writes == writes + (flash ? 2 : 0) &&
+                    gun.TrailAlpha == (flash ? 1f : 0f) && gun.MuzzleTime == (flash ? .05f : 0f) &&
+                    gun.MuzzleflashTransform.localScale == (flash ? Vector3.one : Vector3.zero) &&
+                    gun.MuzzleflashLight.intensity == (flash ? 30f : 0f) &&
+                    GameCamera.instance.Screenshake == (flash ? .3f : 0f),
+                    flash ? "the guest sees and hears this shot on the trigger frame, before any reply"
+                        : "another click on the same unconfirmed round cannot play a second shot");
+                if (flash)
+                    Require(AudioProbe.GunShots.Last() == gun.GunFront.position &&
+                        gun.GunTrailRenderer.GetPosition(0) == gun.GunFront.position &&
+                        Vector3.Distance(gun.GunTrailRenderer.GetPosition(1), impact) < .001f,
+                        "the immediate sound and trail originate at the muzzle and stop at the first wall");
+            }
+            void Echo()
+            {
+                int sounds = AudioProbe.GunShots.Count, writes = gun.GunTrailRenderer.Writes;
+                GameCamera.instance.Screenshake = 0;
+                gun.GunEffectClientRpc(impact);
+                Require(gun.Effects == effects && AudioProbe.GunShots.Count == sounds &&
+                    gun.GunTrailRenderer.Writes == writes && GameCamera.instance.Screenshake == 0,
+                    "an arena effect returned to its shooter cannot repeat sound, trail or camera shake");
+            }
+
+            Trigger(first, 3);
+            Trigger(first, 3, flash: false);
+            messages.Inject(0, active); // The rejected view left three rounds, so the shooter can retry.
+            Trigger(first, 3);
+            Echo();
             messages.Inject(0, next);
             Require(gun.GetText(Chef) == "Shoot 2" && Chef.Teleports == 1,
                 "the second state updates the shot prompt without a second teleport");
+            Trigger(second, 2);
+            messages.Inject(0, oneLeft);
+            Echo();
+            Trigger(last, 1);
             gun.transform.position = landing;
             int alignments = gun.Pickup.Alignments;
             int follow = gun.Pickup.FollowSteps;
             messages.Inject(0, lost);
             messages.Inject(0, lost);
+            Echo();
             gun.Pickup.FixedUpdate();
             Require(Chef.Teleports == 2 && Chef.CharacterController.transform.position == ChefHome &&
                 !Chef.CanControlCharacter() && !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue &&
@@ -957,6 +1021,9 @@ internal static partial class Scenarios
             gun.Pickup.PickupServerRpc(new(Chef), 3);
             Require(Chef.CanControlCharacter() && gun.Pickup.Sends == 1,
                 "at exactly three seconds the guest can move and request pickup without another snapshot");
+            gun.GunEffectClientRpc(RatHome);
+            Require(gun.Effects == effects + 1 && GameCamera.instance.Screenshake == .3f,
+                "normal restaurant effects on the same gun still play after the duel");
         }, opening);
     }
 
