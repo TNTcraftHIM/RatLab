@@ -16,7 +16,7 @@
 
 ## 本版覆盖
 
-v43 开发版源码共 **15 张联机词表、765 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计包含供独立试验复用的词条，联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。实机还需检查字体和排版。
+v43 源码共 **15 张联机词表、765 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计包含供独立试验复用的词条，联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。实机还需检查字体和排版。
 
 [搬空笼](playtest.md#侦察帧率和搬空笼提示)读条结束却没有合格笼位时，[21 号事件](protocol.md#cast)只给厨师本人，不带译文或地点。厨师端按本机语言读取 `hud.tsv` 的 `cage.no-site`。英文显示 “No open spot. Release and try again.”，简中显示「没有空位，松开再试」。
 
@@ -27,17 +27,17 @@ v43 开发版源码共 **15 张联机词表、765 个键**，每个键都有简�
 | API | 1 | 26 | [模组状态、玩家名单与导航](../src/RatLab.API/Text/api.tsv) |
 | Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | 1 | 13 | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
-| Advanced | 11 | 614 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[独立试验的酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
+| Advanced | 11 | 614 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[旧试验保留的酒头与饮酒词条](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
 | Rooms | 1 | 104 | [对局类型、扩建房间、餐厅重排、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 | MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
 
 ### 练习、离线工具与说明书
 
-- **单人练习的局内提示**提供简体中文和英文。[练习专用的 7 张词表](../extensions/Practice/Text)共 814 个键，覆盖选课、菜单、操作、课程、练习提示、飞鼠和幽影鼠。[练习项目](../extensions/Practice/RatLab.Practice.csproj)还复用 Advanced、QoL 与 Rooms 的词表，排除大厅设置用的 `settings.tsv`。复用的键不重复计数。未提供独立译文的语言按上文规则回退。
-- **场地练习 → 笼门装夹**（Field drills → Trap the cage lock）是本组第六项。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。开锁读条中才提示切换会中断。此时[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
-- **[练习手册](../extensions/Practice/README.md)和课程快捷方式文件名**仍以中文为主。游戏内换语言不会重命名本地文件。
+- **开发版单人练习**有[7 张专用词表](../extensions/Practice/Text)，提供简体中文和英文。[目录](../extensions/Practice/Text/catalog.tsv)维护分组、可展开行和场景说明，[菜单](../extensions/Practice/Text/menu.tsv)维护导航与返回。部分选项名取自[课程](../extensions/Practice/Text/practice.tsv)、[房间](../extensions/Practice/Text/lessons.tsv)和厨师流派名。[练习项目](../extensions/Practice/RatLab.Practice.csproj)复用 Advanced、QoL 和 Rooms 的词表，排除大厅设置用的 `settings.tsv`。
+- **抓捕与救援 → 鼠夹与救援 → 笼门装夹**（Catch & rescue → Traps & rescue → Trap the cage lock）。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。读条中[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键，同时提醒切换会中断开锁。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
+- [练习手册](../extensions/Practice/README.md)附英文快速入门。游戏内换语言不会重命名「进入练习房」快捷方式。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
-- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。v43 计划只提供完整包，覆盖安装时一并更新指南和编辑器。
+- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。v43 使用同一份完整包，覆盖安装时一并更新指南和编辑器。
 - **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页未加入 v40～v42 的联机 ZIP，也不在 v43 的[完整包清单](../eng/package.py)中。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
@@ -179,7 +179,8 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对数字、是否启用、选中房型和任务数均取房主值。让同版客机停在守望者详情页切换中英文，核对当前页、父页名和机器厨师时长。打开“模块详情”，检查版本差异和翻页。关闭后应恢复普通暂停页。
 - 在「原版餐厅」比较「随机」和「随机整厅重排」的候选范围。依次切换 7～13，核对两端选项名和说明，确认隔断行隐藏。检查 13 号选项两种语言下的逗号和末尾文字是否可见。切回传菜间后核对隔断预设。
 - 开启「原版任务增强」和「扩展任务池」，勾选三项后切换「扩展任务优先」，两端仍应显示 3/3。只取消「偷走戒指和预订牌」后应显示 2/3。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
-- [单人练习](maintenance.md#隔离实机与真人联机)另测简中和英文。选「叼戒指回窝」（Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的操作提示。再选「整张餐厅」第二页第四项「叼戒指还是咬电线？」（Ring or wires?），确认任务书只揭晓戒指和电线，没有独立戒指课的拾回提示。切换语言后查看[课程菜单](../extensions/Practice/PracticeHud.cs)、[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体和文字，核对当前课程与进度没有重置。
+- 在[独立练习副本](maintenance.md#隔离实机与真人联机)切换简中和英文，核对[菜单](../extensions/Practice/PracticeMenu.cs)的分组、展开、返回和当前练习。选「餐厅任务 → 叼戒指回窝」（Tasks → Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的提示。
+- 展开「整张餐厅 → 两间房，四张桌」（Full restaurant → Two rooms, four tables），选「整局 · 先偷戒指或咬线」（Full run · Ring or wires first?）。开局只揭晓戒指和电线，没有单项练习的拾回提示。再选「双廊餐厅」（Twin Passages），核对双炉、双厕及揭晓后的组合偷取。切换语言后还要检查[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体、文字和进度。
 - 在[笼门装夹](playtest.md#笼门装夹)分别改绑放置键与使用键。换成救援鼠后检查拆夹和开锁提示能同时辨认，核对两种语言的 25% 显示、中夹后重新开锁的提示，以及按 T 切回厨师后的角色名。
 - 在本机游戏副本确认模组入口、职业与流派详情、厨师通用、首次技能、临时观战、策反与结算。切换当前游戏语言、长按键名和分辨率，检查截断、方框、重复、右下角错误按键。房主和客机用不同语言，比较同一局号和同一事件的收件人。看见译文不等于理解正确。
 - 给欺诈师的分身与冲刺加速设不同秒数。核对追猎的起手、未瞄准、已分析和持物提示。侦察员分别试警觉与主动侦察。敲锅要从两端区分预警时能走、监听时停稳、已暴露和第二声定身。

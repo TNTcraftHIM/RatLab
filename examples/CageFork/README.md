@@ -18,12 +18,12 @@ Jump from the stool left of the sink onto the counter. Turn on the tap and leave
 
 先备份同名旧图。练习和联机各读一份文件。
 
-- **单人**　把图放到练习副本的 `Layouts/Practice.room`。按 **H → 扩建与拼房 → 第二页「自制地图」**。
+- **单人**　把图放到练习副本的 `Layouts/Practice.room`。双击 **进入练习房**，选 **拼房与自制 → 自制地图**。已在练习时，按 **H** 打开菜单。
 - **联机**　2～4 人用同版六插件完整包，选餐厅真人单厨对抗。只需房主把图放到游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。大厅按 **F8 → 地图与房间**，将「对局类型」设为「自定义地图挑战」，「拼房地图」设为「房主自带图」。每局开局读取一次。
 
 ## Load the map
 
 Back up any existing file first. Solo practice and multiplayer use separate copies.
 
-- **Solo** — Save the map as `Layouts/Practice.room` in the practice copy. Press **H → Extra rooms & maps → Your map** on page 2.
+- **Solo** — Save the map as `Layouts/Practice.room` in the practice copy. Open **进入练习房** and choose **Custom maps → Your map**. During a drill, press **H** to open the menu.
 - **Multiplayer** — All 2–4 players need the same six-plugin package. Choose Restaurant Versus with one human chef. Only the host needs the file at `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder. In the lobby, open **F8 → Maps & Rooms**. Set **Match type** to **Custom map challenge** and **Room map** to **Host drawing**. The host reads the file at the start of each round.

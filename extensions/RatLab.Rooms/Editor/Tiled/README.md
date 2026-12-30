@@ -17,7 +17,7 @@
 | 单人试图 | 在独立练习副本里放图，从该副本的 `Rat Game.exe` 所在目录算起 | `Layouts/Practice.room` |
 | 组队带图 | 只有房主把本局要用的一张图放进联机游戏目录。目录不存在时可以新建 | `BepInEx/config/RatLab/Layouts/Practice.room` |
 
-**单人试图**时，双击“进入练习房”，在“扩建与拼房”第二页选“自制地图”。替换图纸后，按 **H** 打开菜单，再选一次“自制地图”读图。按 **R** 重练已载入的地图，按 **G** 换随机图。
+**单人试图**时，双击“进入练习房”，选“拼房与自制 → 自制地图”。替换图纸后，按 **H** 打开菜单，再选一次“自制地图”读图。按 **R** 重练已载入的地图，按 **G** 换随机图。
 
 **组队**时，全员安装同一份完整包。房主选择原版餐厅对抗，在大厅按 **F8 → 模组状态**，逐人核对六个插件的版本。
 
@@ -69,7 +69,7 @@ Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and en
 
 Click **导出 Practice.room** to download the game file. Keep a backup of your current map. **导出 Tiled .tmj** creates an editable template from any valid .room file.
 
-**Solo practice.** Save the map as `Layouts/Practice.room` in the separate practice copy. Start **进入练习房** and choose **Your map** on page two of **Extra rooms & maps**. After replacing the file, press **H** and select **Your map** again. Press **R** to restart the loaded map or **G** for a random layout.
+**Solo practice.** Save the map as `Layouts/Practice.room` in the separate practice copy. Start **进入练习房** and choose **Custom maps → Your map**. After replacing the file, press **H** and select **Your map** again. Press **R** to restart the loaded map or **G** for a random layout.
 
 **Multiplayer.** Everyone installs the same full package. Only the host needs to save the file at `BepInEx/config/RatLab/Layouts/Practice.room` in the multiplayer game folder. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, open **F8 → Mod status** and check all six plugin versions for each player. Under **Maps & Rooms**, set **Match type** to **Custom map challenge** and **Room map** to **Host drawing**. Replacing the file takes effect next round.
 

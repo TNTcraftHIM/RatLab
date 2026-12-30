@@ -111,7 +111,7 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
       <code class="path">Layouts/Practice.room</code>
       <ol>
         <li>找到练习副本内与 <code>Rat Game.exe</code> 同级的 <code>Layouts</code>。替换这里的 <code>Practice.room</code>。本工坊中的同名目录存放样例。</li>
-        <li>双击“进入练习房”，在“扩建与拼房”第二页选<strong>自制地图</strong>。</li>
+        <li>双击“进入练习房”，选<strong>拼房与自制 → 自制地图</strong>。</li>
         <li>改图后重新导出并替换文件，按 <kbd>H</kbd> 打开菜单，再选一次“自制地图”读图。</li>
         <li>按住 <kbd>Tab</kbd> 放大地图，<kbd>R</kbd> 重练，<kbd>V</kbd> 切换鼠厨，<kbd>G</kbd> 回随机图。</li>
       </ol>

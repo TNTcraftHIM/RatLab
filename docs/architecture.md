@@ -38,7 +38,7 @@ flowchart BT
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
 | [Rooms](../extensions/RatLab.Rooms) | 扩建、餐厅重排、桌间隔断、重组、拼房、图纸读取、开局协商、短局固定目标和场景回收 | 职业分配、餐厅的铃位与任务规则、其他模块的配置 |
 
-**进阶联机统一安装。** v43（`0.0.43`）正在开发。新装和升级验收时，按[安装说明](install.txt)使用同一份六插件完整包。[v42 的同包五局](verification.md#v42-同包五局)与[六插件大厅](verification.md#同批六插件大厅)单独留档。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
+**进阶联机统一安装。** v43（`0.0.43`）联机包包含六个正式插件，练习房另行构建。新装和升级验收时，按[安装说明](install.txt)使用同一份完整包。[v42 的同包五局](verification.md#v42-同包五局)与[六插件大厅](verification.md#同批六插件大厅)单独留档。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
@@ -46,7 +46,7 @@ flowchart BT
 
 - 原版餐厅在“原版地图增强”下选单间扩建或重排图。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 Advanced。
 - [餐厅重排](first-night.md#六张餐厅重排图)沿用同样的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。六张均可手选，「随机整厅重排」只抽 `Room = 7～10`。「随机」只含前五种单间扩建。
-- [单人练习](../extensions/Practice/README.md#整张餐厅)的「整张餐厅」有 10 课、9 种布局。布局 5～7 依次为传菜回环、书柜北廊、[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)，仅练习构建可选。布局 8、9 与联机共用桌位和地图绘制。[ReorderLab](../extensions/Practice/ReorderLab.cs)把第九、十课都映射到布局 9，再按课程选定首卡，分别为电脑和戒指。固定牌序只在单人练习生效。
+- [单人练习](../extensions/Practice/README.md#整张餐厅)在[选课目录](../extensions/Practice/PracticeCatalog.cs)中提供 11 个整厅场景、10 种布局。「房间改造 → 餐厅通道」收录传菜回环、书柜北廊和[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)（布局 5～7），其余在「整张餐厅」。布局 8、9 与联机共用桌位和地图绘制。布局 5～7、10 仅在练习构建开放。
 - 原房重组挑战和自定义地图挑战要求真人单厨、2～4 人。原房重组限普通或节日主题。进入任一挑战后，本局自动暂停职业对抗和原版任务增强。自定义地图挑战选[房主自带图](../extensions/RatLab.Rooms/RoomTemplates.cs)时，每局只读一次 `BepInEx/config/RatLab/Layouts/Practice.room`。客机在内存中解析本局布局，单机练习目录与之独立。
 
 [餐厅地形](protocol.md#消息与编号)按实际房型与种子同步。`BranchRound.Begin` 在房主生成场景杂物前放好隔断，各端用相同方向的原生鼠洞墙和木板构成五件可见网格与对应碰撞。只加隔断时不动西侧通风口。扩建另在 `InitLevel` 布置房间。两种改动共用一次建图确认，离场时分别回收。
@@ -57,7 +57,12 @@ flowchart BT
 
 **四桌与长桌分别判断。** 布局 8、9 的 `WithFourTables` 为真，保留长桌、壁炉两侧座椅和 38 号酒瓶点。Tab 图按真实桌面绘制长桌、一张四人桌和三张圆桌。布局 9 叠加布局 1 的后场对调，厨房西门通向储藏室，南门通向办公室，图上补画移位后的通风管。联机的 `BackRoomsSwapped` 只含 1、3、4、9，`LongTableMoved` 只含 2、3、4。
 
-**单人布局 9 的任务。** [ReorderLab](../extensions/Practice/ReorderLab.cs) 在 `InitLevel` 后、`NativeReorder.Place` 成功时才用 [PracticeGoals.Replace](../extensions/Practice/PracticeGoals.cs) 换成电脑、电线、桌烛和预订牌。练习模式允许提前操作机关，任务书只显示已完成的任务和当前两项，其余保留问号。短清单、扣星与胜负沿用原版。[重排专项](../extensions/Practice/ReorderChecks.cs)暂停计分，首次扣星另在[菜单检查](../extensions/Practice/PracticeMapChecks.cs)核对。换到其他整厅布局时返厅开新局，恢复原版抽签。联机手选同名地图仍按原版抽牌和房主星数开局，任务增强另按房规处理。
+**单人固定任务。** [ReorderLab](../extensions/Practice/ReorderLab.cs) 把练习选项 `Choice` 映射到布局。`Room` 是联机选图编号，见[地图协议](protocol.md#消息与编号)。进出整厅场景或重练时，[Room.ChangeMap](../extensions/Practice/Room.cs) 重新加载餐厅。[菜单检查](../extensions/Practice/PracticeMapChecks.cs)核对选项、实物、任务书和换图复原。
+
+- 「两间房，四张桌」的两个开局（`Choice` 为 9 或 10）共用布局 9。`NativeReorder.Place` 成功后，[PracticeGoals.Replace](../extensions/Practice/PracticeGoals.cs) 把首卡设为电脑或戒指，后接电线、桌烛和预订牌。先揭晓两项，四项做完三项就赢。戒指、预订牌分别计分。
+- [双廊餐厅](../extensions/Practice/README.md#双廊餐厅)（`Choice = 11`）在布局 10 同时打开传菜间鼠洞和书柜北廊。角色与实物就绪后，`BeginCircuit` 关闭本局原版测试模式，交给 [ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 处理双炉、双厕和两件同窝。三项都要完成。离场时 `Reset` 先清理任务再复原场景。
+
+其他整厅练习按原版抽牌。联机重排沿用房主星数和任务设置。
 
 [IRestaurantLayout](../src/RatLab.API/IRestaurantLayout.cs) 提供本端实际生效的重排编号、[原房显示名与扩建摆位回调](api.md#跟随原餐厅的布局)及复位通知。[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 用它换算后场坐标和矮柜偏移。客机先收到任务帧时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 在换房前通知 Advanced 撤销静态摆位，后续帧再按新坐标布置。拾取物仍由房主同步。切换语言时，`SwapSlots` 仅刷新后场对调的两处固定路标。搬笼提示经 `CageMove.Name` 查询扩建的原房显示名。返厅时先撤销任务摆位，后还原房间、墙体和路标。重排不接管挑战目标，也不改变房主目标数。
 
@@ -139,7 +144,7 @@ flowchart BT
 
 ### 飞鼠的试飞课
 
-[试飞课](../extensions/Practice/README.md#俯冲拉升) 在 `RATLAB_PRACTICE` 下才可切换两种手感。联机和普通滑翔课仍按 [Movement](../src/RatLab.Advanced/Movement.cs) 的原滑翔规则处理。
+在 `RATLAB_PRACTICE` 构建中，「爬墙与滑翔」和[俯冲拉升](../extensions/Practice/README.md#俯冲拉升)都属于 `Course.Flight`，[Movement](../src/RatLab.Advanced/Movement.cs) 默认使用新手感。只有「俯冲拉升」允许切换 `PracticeClassic`。v43 联机沿用原滑翔规则。
 
 ### 枪手决斗
 

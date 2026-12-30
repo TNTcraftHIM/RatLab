@@ -227,10 +227,13 @@ for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in
   assert.doesNotMatch(copy,/Rat Lab\s+(?:\/\s*)?v\d+|v\d+(?:\.\d+)*\s*(?:六插件包|plugins|原餐厅对抗|Restaurant Versus)|ratlab\.rooms\.\d+/i,
     file+" 不应写死包版本或地图频道");
   assert.doesNotMatch(copy,/双击“自制地图”|按反斜杠键|press backslash/i,file+" 应从练习菜单选自制地图");
+  if (file !== "Workshop/twin.html.in")
+    assert.match(copy,/拼房与自制 → 自制地图/,file+" 应指明自制地图的分类");
+  if (file === "Tiled/README.md")
+    assert.match(copy,/Custom maps → Your map/);
 }
 assert.match(html,/同一份[^。<]*完整包/);
 assert.match(html,/模组状态[^。<]*六个插件/);
-assert.match(html,/扩建与拼房 → 自制地图/);
 for (const term of ["职业与任务","职业对抗","原版任务增强","地图与房间","对局类型","自定义地图挑战","拼房地图","房主自带图"])
   assert.ok(html.includes(term),"房主带图说明缺少菜单项 "+term);
 assert.match(html,/进入挑战后[^。]*暂停[^。]*职业对抗[^。]*原版任务增强/);

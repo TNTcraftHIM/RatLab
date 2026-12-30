@@ -98,8 +98,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "飞鼠", "萨满", "食物不会触发鼠夹",
       "靠近可见脚印", "按交互键（默认 E / 手柄 X）", "原版交互优先",
       "回声者", "敲锅听声", "守望者", "机器厨师巡逻追鼠，不能抓鼠", "拿物或抱鼠时仍在", "两边都有脚步声和近身音乐", "侦察只认真人",
-      "仅限单人。按 H 选课，R 重练。选「整张餐厅 → 书柜北廊（试验）」，按 V 换角色",
-      "长桌居中", "新玩法 → 随机放逐", "按 R 重抽",
+      "仅限单人。按 H 选课，R 重练。选「整张餐厅 → 双廊餐厅」，按 V 换角色",
+      "长桌居中", "躲避与放逐 → 放逐挑战 → 随机放逐", "按 R 重抽",
       "连续看见同一只自由鼠 0.6 秒", "报警前等待", "读条 0.8 秒",
       "落地后可立即手动抓鼠，提前按无效",
       "体验版", "内鬼死亡且尚未复活", "先复活就保留身份", "复活为普通鼠", "新人继承报点剩余冷却",
@@ -129,7 +129,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     assert.doesNotMatch(text, /[全空超时][^。]*晕 1\.25 秒/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
-  for (const phrase of ["在「整张餐厅」按 PgDn 选「厨房南门（试验）」",
+  for (const phrase of ["在「房间改造 → 餐厅通道」选「书柜北廊（试验）」或「厨房南门（试验）」",
     "两个开关分别保存", "没有 <code>Tasks</code>，「原版任务增强」默认关闭", "扩建或加隔断不会搬动服务铃",
     "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建和重排关闭",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
@@ -251,6 +251,11 @@ test("role and task cards follow the independent switches and keep their stock r
     return card;
   };
   assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 22);
+  const practice = ideas.map(card => card.practice).join("\n");
+  for (const path of ["老鼠职业 → 萨满", "老鼠职业 → 魔术师", "抓捕与救援 → 魔术师救援",
+    "抓捕与救援 → 押送与挣扎 → 被抱挣扎", "抓捕与救援 → 鼠夹与救援 → 布夹与治伤",
+    "厨师技能 → 回声者", "躲避与放逐 → 静步躲开回声者", "房间改造 → 摆柜绕路实验"])
+    assert.ok(practice.includes("「" + path + "」"), path);
   const gunslinger = ideas.find(row => row.name === "枪手");
   assert.equal(classify(gunslinger), "职业对抗");
   assert.ok(rows.some(r => r.group === "可拿物品" && r.name === gunslinger.query && r.name === "子弹"));
