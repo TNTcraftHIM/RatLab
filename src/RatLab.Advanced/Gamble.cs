@@ -143,6 +143,7 @@ internal static class Gamble
         return rat == _active.Rat && _active.Rules.CanCatch(_active.Now) && _active.Current && _active.InRoom;
     }
 
+    // 返回值只表示是否需要立即刷新全员状态。选碗、揭碗和追抓只通知当事双方。
     internal static bool Tick(double now)
     {
         var match = _active;
@@ -181,7 +182,7 @@ internal static class Gamble
                 (slot == rules.Answer ? !BowlProps.Revealed(match.Chef, match.Rat, slot) : !match.Covered))
                 return Finish(GambleResult.Cancelled, now);
             match.Send(rules.Phase, rules.Until);
-            return true;
+            return false;
         }
         if (slot != rules.Choice)
             return Finish(GambleResult.Cancelled, now);
@@ -192,7 +193,7 @@ internal static class Gamble
         if (rules.FinishLift(now) == GambleResult.Miss)
             return Finish(GambleResult.Miss, now);
         match.Send(rules.Phase, rules.Until);
-        return true;
+        return false;
     }
 
     private static bool Prepare(Match match, double now)
@@ -213,10 +214,9 @@ internal static class Gamble
                 return Finish(GambleResult.Cancelled, now);
             match.Entered = true;
         }
-        if (!match.InRoom || !match.Rules.Open(now, Tuning.Current.GambleSeconds))
-            return false;
-        match.Send(match.Rules.Phase, match.Rules.Until);
-        return true;
+        if (match.InRoom && match.Rules.Open(now, Tuning.Current.GambleSeconds))
+            match.Send(match.Rules.Phase, match.Rules.Until);
+        return false;
     }
 
     private static bool Finish(GambleResult result, double now)

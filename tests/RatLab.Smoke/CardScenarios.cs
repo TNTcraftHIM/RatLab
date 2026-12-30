@@ -944,12 +944,16 @@ internal static partial class Scenarios
             ActionPacket(new GambleReady { Turn = turn, Actor = actor.NetworkObjectId });
         static (ulong Id, byte[] Bytes, GambleNotice Notice)[] Notices(int start) => Bus.Sent.Skip(start)
             .Where(m => m.Bytes.Length == 54).Select(m => (m.Id, m.Bytes, Decode<GambleNotice>(m.Bytes))).ToArray();
+        static bool NoRefresh(int start) => !Bus.Sent.Skip(start)
+            .Any(m => m.Channel == TestProtocol.Channel && m.Bytes.Length == FrameBytes);
         int cursor = 0;
         uint turn = 0;
         RatEnterable[] bowls = null;
-        (byte[] Chef, byte[] Rat) Pair(GambleResult phase, double? deadline = null)
+        (byte[] Chef, byte[] Rat) Pair(GambleResult phase, double? deadline = null, bool refresh = true)
         {
             var pair = Notices(cursor);
+            Require(refresh ? RefreshedAllPeers(cursor) : NoRefresh(cursor),
+                $"{phase} expects {(refresh ? "one public refresh" : "only private notices")}");
             cursor = Bus.Sent.Count;
             Require(pair.Length == 2 && pair.All(p => p.Notice.Valid && p.Notice.Turn == turn &&
                 p.Notice.Result == phase && (deadline == null || p.Notice.Until == deadline)) &&
@@ -998,7 +1002,8 @@ internal static partial class Scenarios
             Require(Notices(cursor).Length == 0, "premature, duplicate, foreign and outdated readiness cannot open the table");
             Bus.Inject(last.OwnerClientId, Ready(last, turn));
             Tick(Time.time + .125f);
-            return Pair(GambleResult.Pending, Net.ServerTime.Time + 6);
+            // Three 125 ms ticks leave the regular 400 ms refresh just ahead.
+            return Pair(GambleResult.Pending, Net.ServerTime.Time + 6, refresh: false);
         }
         void Face(Vector3 point)
         {
@@ -1006,7 +1011,7 @@ internal static partial class Scenarios
             eye.position = Chef.CharacterController.bounds.center;
             eye.forward = (point - eye.position).normalized;
         }
-        void Lift(int index)
+        void Lift(int index, bool refreshDue = true)
         {
             var item = bowls[index].Pickup;
             Face(item.transform.position);
@@ -1014,7 +1019,7 @@ internal static partial class Scenarios
             item.CompleteInstantInteraction(Chef);
             Fighter.Grab(Chef);
             Tick(Time.time + .0625f);
-            Pair(GambleResult.Lifting, lift + .15);
+            Pair(GambleResult.Lifting, lift + .15, refreshDue);
             item.Drop(Chef);
             Tick(Time.time + .0625f);
             Require(Chef.HeldObject == item && item.HeldBy == Chef && item.Pickups == 1 && item.Drops == 0 &&
@@ -1027,7 +1032,7 @@ internal static partial class Scenarios
         void Chase()
         {
             Lift(1);
-            Pair(GambleResult.Chasing, Net.ServerTime.Time + 2);
+            Pair(GambleResult.Chasing, Net.ServerTime.Time + 2, refresh: false);
             Face(Fighter.CharacterController.bounds.center);
             Require(!Fighter.EnteredObject && !Chef.IsHoldingItem && Fighter.pickup.grabs == 0,
                 "revealing the rat opens the chase without awarding a capture");
@@ -1085,9 +1090,13 @@ internal static partial class Scenarios
         Begin();
         var opening = Arm();
         var pending = Enter(ratFirst: true);
+        Tick(Time.time + .0625f);
+        Require(RefreshedAllPeers(cursor) && Notices(cursor).Length == 0,
+            "opening the choice preserves the next scheduled refresh without replaying either notice");
+        cursor = Bus.Sent.Count;
         Chef.PossibleInteractables.Add(bowls[0].Pickup);
         Fighter.LastInteractedInteractables.Add(bowls[1]);
-        Lift(0);
+        Lift(0, refreshDue: false);
         var miss = Pair(GambleResult.Miss);
         Require(!Chef.IsHoldingItem && !Fighter.EnteredObject && Fighter.pickup.grabs == 0 && bowls.All(b => !b.IsSpawned) &&
             !Chef.PossibleInteractables.Contains(bowls[0].Pickup) && !Fighter.LastInteractedInteractables.Contains(bowls[1]),
@@ -1282,5 +1291,43 @@ internal static partial class Scenarios
                 !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0 && bowls.All(b => !b.IsSpawned),
                 $"replacing the {(chef ? "chef" : "rat")} body cancels only the original turn");
         }
+
+        // The host now owns the rat. Only the remote chef should need a wire notice.
+        Begin();
+        var localHome = Runner.CharacterController.transform.position = new Vector3(6);
+        Fighter.CharacterController.transform.position = new Vector3(7);
+        cursor = Bus.Sent.Count;
+        Request(3, 0);
+        var setup = Notices(cursor).Single();
+        Require(setup.Id == 3 && setup.Notice is { Result: GambleResult.Preparing, Bowl: 0 } && RefreshedAllPeers(cursor),
+            "the local rat gets a direct invitation while everyone receives the opening cooldown");
+        cursor = Bus.Sent.Count;
+        Draw();
+        Tick(Time.time + .0625f);
+        Draw();
+        var cover = Runner.EnteredObject;
+        Require(cover && cover.EnteredBy == Runner, "the local rat enters before acknowledging its bowl");
+        Chef.CharacterController.transform.position = cover.transform.position + new Vector3(0, -1.05f, -1.3f);
+        Bus.Inject(3, Ready(Chef, setup.Notice.Turn));
+        Tick(Time.time + .0625f);
+        Draw();
+        var choice = Notices(cursor).Single();
+        Require(choice.Id == 3 && choice.Notice is { Result: GambleResult.Pending, Bowl: 0 } &&
+            UiProbe.BowlAnswer is >= 1 and <= 3 && NoRefresh(cursor),
+            "the host learns its own slot and the chef gets a blind choice without a public frame");
+        cursor = Bus.Sent.Count;
+        Face(cover.transform.position);
+        cover.Pickup.CompleteInstantInteraction(Chef);
+        Scout.RatStateVar.Value = State.Stunned;
+        Tick(Time.time + .0625f);
+        Require(Notices(cursor).Single().Notice.Result == GambleResult.Lifting && RefreshedAllPeers(cursor) &&
+            Last(Scout).TrapMeters == 12, "a private lift cannot suppress a simultaneous injury refresh");
+        cursor = Bus.Sent.Count;
+        Tick(Time.time + .125f);
+        Require(Notices(cursor).Single().Notice.Result == GambleResult.Chasing && NoRefresh(cursor),
+            "the chase begins privately before the next periodic refresh");
+        Tick(Time.time + 2);
+        Require(Runner.CharacterController.transform.position == localHome && !Runner.EnteredObject,
+            "the host returns the local rat after the chase");
     }
 }
