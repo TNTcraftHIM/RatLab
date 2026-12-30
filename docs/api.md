@@ -79,6 +79,10 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 2 | 前厅长桌横摆 | 18 |
 | 3 | 长桌横摆与后场对调 | 19 |
 | 4 | 长桌居中与后场对调 | 20 |
+| 8 | 四桌换位，长桌和后场保留原位 | 21 |
+| 9 | 两间房，四张桌，长桌不动，后场对调 | 22 |
+
+v43 的联机 Rooms 只在手选 `Room = 12`、`13` 时分别返回 8、9。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7 不占用联机房型。判断后场是否对调时匹配 1、3、4、9，判断长桌是否移动时只匹配 2、3、4。布局 8、9 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。单人第九课的固定任务不随布局传入联机。
 
 [RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。选择「随机整厅重排」时，返回实际抽到的 1～4。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 

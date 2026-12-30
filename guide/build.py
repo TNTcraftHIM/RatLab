@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+from html import escape
 from pathlib import Path
 from xml.etree import ElementTree
 from budget import load_json, render_budget
@@ -9,6 +10,7 @@ from role_cards import ADVANCED, load_roster, render_roles, translations
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
+ROOMS = HERE.parent / "extensions/RatLab.Rooms"
 HOST_MAP = "BepInEx/config/RatLab/Layouts/Practice.room"
 SECTIONS = {
     "actions": "场景交互", "items": "可拿物品", "goals": "任务与规则",
@@ -20,15 +22,15 @@ def load(name):
     return load_json(HERE / "data" / (name + ".json"))
 
 
-def settings_index(roster=None):
+def settings_index(roster=None, rooms=None):
     """Use the game's page assignments and captions, without duplicating a tuning table."""
     src = ADVANCED
 
-    def labels(file, project=src):
-        return {key: pair[0] for key, pair in translations(file, project).items()}
+    def labels(entries):
+        return {key: pair[0] for key, pair in entries.items()}
 
     duties, styles, roles = load_roster() if roster is None else roster
-    text = labels("settings.tsv")
+    text = labels(translations("settings.tsv"))
     host = (src / "Settings/HostOptions.cs").read_text(encoding="utf-8")
     skills = (src / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
     home = "房间规则 → " + text["page.advanced"]
@@ -40,7 +42,7 @@ def settings_index(roster=None):
             raise ValueError(f"Duplicate menu entry {config}")
         index[config] = " → ".join((root, *parts))
 
-    qol = labels("qol.tsv", src.parent / "RatLab.QoL")
+    qol = labels(translations("qol.tsv", src.parent / "RatLab.QoL"))
     rescue = "房间规则 → " + qol["page.qol"]
     add("Room", "Players", qol["room.limit"], root=rescue)
     add("Cage", "Rescue", qol["rescue.title"], root=rescue)
@@ -95,9 +97,8 @@ def settings_index(roster=None):
         add("Skills", key, role_page, text["page.common"], text[label])
 
     # Rooms has its own configuration and sits next to Advanced on the root menu.
-    rooms = HERE.parent / "extensions/RatLab.Rooms"
-    room = labels("rooms.tsv", rooms)
-    plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")
+    room = labels(translations("rooms.tsv", ROOMS) if rooms is None else rooms)
+    plugin = (ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
 
     def choices(name):
         # Mode 0 and 1 share the first page. The configuration numbers are not the menu order.
@@ -133,14 +134,24 @@ def build(out=None):
         if not any(idea["query"] in " ".join(row.values()) for row in rows if row["group"] != "联网预制体"):
             raise ValueError(f"No catalog match for {idea['name']}")
     roster = load_roster()
-    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings_index(roster)}, ensure_ascii=False, separators=(",", ":"))
-    html = (HERE / "template.html").read_text(encoding="utf-8")
+    rooms = translations("rooms.tsv", ROOMS)
+    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings_index(roster, rooms)}, ensure_ascii=False, separators=(",", ":"))
+
+    def player_page(file):
+        page = (HERE / file).read_text(encoding="utf-8")
+        for key in ("tables", "cross"):
+            zh, en = rooms["rooms." + key]
+            page = page.replace(f"__ROOM_{key.upper()}__", f'「{escape(zh)}」（<span lang="en">{escape(en)}</span>）')
+        return page
+
+    html = player_page("template.html")
+    html = html.replace("__ROOM_VARIANTS__", escape(rooms["rooms.variants"][0].replace(" · ", "、")))
     html = html.replace("__SLOTS__", str(len(jobs)))
     html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
     html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))
     balance = render_budget(load("abilities"), ideas)
-    card = (HERE / "card.html").read_text(encoding="utf-8")
+    card = player_page("card.html")
     roles = render_roles(card, catalog["inputs"], roster)
     plugin_version = ElementTree.parse(HERE.parent / "Directory.Build.props").findtext(".//Version")
     version = plugin_version.removeprefix("0.0.")

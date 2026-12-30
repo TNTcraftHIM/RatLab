@@ -16,7 +16,7 @@
 
 ## 本版覆盖
 
-v42 开发版源码共 **15 张联机词表、761 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计包含供独立试验复用的词条，联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。实机还需检查字体和排版。
+v43 开发版源码共 **15 张联机词表、765 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计包含供独立试验复用的词条，联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。实机还需检查字体和排版。
 
 [搬空笼](playtest.md#侦察帧率和搬空笼提示)读条结束却没有合格笼位时，[21 号事件](protocol.md#cast)只给厨师本人，不带译文或地点。厨师端按本机语言读取 `hud.tsv` 的 `cage.no-site`。英文显示 “No open spot. Release and try again.”，简中显示「没有空位，松开再试」。
 
@@ -28,7 +28,7 @@ v42 开发版源码共 **15 张联机词表、761 个键**，每个键都有简�
 | Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | 1 | 13 | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
 | Advanced | 11 | 614 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[独立试验的酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
-| Rooms | 1 | 100 | [对局类型、扩建房间、餐厅重排、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
+| Rooms | 1 | 104 | [对局类型、扩建房间、餐厅重排、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 | MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
 
 ### 练习、离线工具与说明书
@@ -37,8 +37,8 @@ v42 开发版源码共 **15 张联机词表、761 个键**，每个键都有简�
 - **场地练习 → 笼门装夹**（Field drills → Trap the cage lock）是本组第六项。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。开锁读条中才提示切换会中断。此时[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - **[练习手册](../extensions/Practice/README.md)和课程快捷方式文件名**仍以中文为主。游戏内换语言不会重命名本地文件。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
-- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。v42 计划只提供完整包，覆盖安装时一并更新指南和编辑器。
-- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页未加入 v40、v41 的联机 ZIP，也不在 v42 的[完整包清单](../eng/package.py)中。
+- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。v43 计划只提供完整包，覆盖安装时一并更新指南和编辑器。
+- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页未加入 v40～v42 的联机 ZIP，也不在 v43 的[完整包清单](../eng/package.py)中。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
 
@@ -113,7 +113,9 @@ v42 开发版源码共 **15 张联机词表、761 个键**，每个键都有简�
 | 前厅长桌横摆 | Turn the long table | `rooms.dining` 对应 8，说明长桌横摆、双人桌斜排和可绕行的方向 |
 | 长桌横摆与后场对调 | Swap rooms and turn table | `rooms.swap-dining` 对应 9。前厅长桌横摆，办公室与仓库互换位置 |
 | 长桌居中 | Long table in the center | `rooms.central` 对应 10。前厅长桌移到中央，原位摆两张小桌，办公室与仓库互换位置 |
-| 随机整厅重排 | Random restaurant layout | `rooms.random-reorder` 对应 11，每局从 7～10 号图中等概率抽一张。四张指定图和随机选项都用 `rooms.reorder-rules` 和 `rooms.reorder-settings` 说明任务数与开洞预设 |
+| 随机整厅重排 | Random restaurant layout | `rooms.random-reorder` 对应 11，每局从 7～10 号图中等概率抽一张。六张指定图和随机选项都用 `rooms.reorder-rules` 和 `rooms.reorder-settings` 说明任务数与开洞预设 |
+| 四桌换位 | Four-table shuffle | `rooms.tables` 对应 12，仅手选。`rooms.tables-note` 说明四组桌椅换位，长桌和后场不动 |
+| 两间房，四张桌 | Two rooms, four tables | `rooms.cross` 对应 13，仅手选。`rooms.cross-note` 说明四桌换位，厨房西门通储藏室，南门通办公室 |
 | 桌间隔断 | Dining divider | 原版餐厅中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战或餐厅重排时隐藏 |
 | 保留原布局、随机、靠厨房开洞、靠窗开洞 | Original layout, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
@@ -175,7 +177,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在 [Windows 组合测试](maintenance.md#组合测试)中切换已打开的子页。按钮仍操作同一个配置，改语言前的旧点击不能落到另一项。取一次不存在的语言，核对回退。
 - 离线词表和字体检查只能发现静态缺项。简中字体需要运行时补入部分字形，仍要在游戏中检查方框、截断和切换语言后的残留。手柄键名、玩家昵称和原版自带译文另测。
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对数字、是否启用、选中房型和任务数均取房主值。让同版客机停在守望者详情页切换中英文，核对当前页、父页名和机器厨师时长。打开“模块详情”，检查版本差异和翻页。关闭后应恢复普通暂停页。
-- 在「原版餐厅」比较「随机」和「随机整厅重排」的候选范围。依次切换 7～11，核对两端选项名和说明，确认隔断行隐藏。切回传菜间后核对隔断预设。
+- 在「原版餐厅」比较「随机」和「随机整厅重排」的候选范围。依次切换 7～13，核对两端选项名和说明，确认隔断行隐藏。检查 13 号选项两种语言下的逗号和末尾文字是否可见。切回传菜间后核对隔断预设。
 - 开启「原版任务增强」和「扩展任务池」，勾选三项后切换「扩展任务优先」，两端仍应显示 3/3。只取消「偷走戒指和预订牌」后应显示 2/3。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
 - [单人练习](maintenance.md#隔离实机与真人联机)另测简中和英文。选「叼戒指回窝」（Bring the ring home），核对吧台、厨房的任务地点以及叼起前、叼起后和送达时的操作提示。切换语言后查看[课程菜单](../extensions/Practice/PracticeHud.cs)、[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体和文字，核对当前课程与进度没有重置。
 - 在[笼门装夹](playtest.md#笼门装夹)分别改绑放置键与使用键。换成救援鼠后检查拆夹和开锁提示能同时辨认，核对两种语言的 25% 显示、中夹后重新开锁的提示，以及按 T 切回厨师后的角色名。

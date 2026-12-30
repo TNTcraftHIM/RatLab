@@ -12,6 +12,7 @@
 | 响应一次有效嘲讽 | `Round.Taunted` 传入 `RatController` | 原版计时归零后，房主每帧对同一玩家只通知一次。被抱的清醒鼠也能嘲讽。技能能否发动还要另判 |
 | 结束一局 | `Round.Ended` 无参数 | `Round.Active` 已为假，`Round.Id` 仍是旧局号。释放自己的引用，旧对象可能已销毁 |
 | 看已揭晓目标、笼位和机关 | 可选 [MapLoader](../extensions/RatLab.MapLoader/Example/MapNotes.cs) 的 `Map.Changed` | 房主在 `InitLevel` 后合并采样。先订阅再读 `Map.Current`，收到 `null` 时丢弃快照 |
+| 撤回依附餐厅原件的调整 | 各端订阅 [`IRestaurantLayout.Restoring`](api.md#跟随原餐厅的布局) | 客机的任务帧可能早于地图确认。即使当前布局为 0，摆位后也要订阅。收到通知先撤回调整并退订，等后续有效帧再按本端实际布局摆放 |
 
 ### 每局统计嘲讽过的玩家数
 
@@ -53,6 +54,7 @@ private void OnDestroy()
 | --- | --- | --- |
 | 大厅连接 | [LobbySync](../src/RatLab.API/LobbySync.cs) 按连接保留版本报告。房主在开局时锁定所需开关 | 返厅重报。重连即使复用玩家编号也不能沿用旧报告 |
 | 对局 | 房主本机用 `Round.Id`。Advanced 的 [Session](../src/RatLab.Advanced/Network/Session.cs) 用 `Epoch` 识别跨端局次，客机从房主首个有效 `Frame` 取得阶段和开关 | 离局、换实例或直接重开要清旧局。同一连接刚换局时，前一局的迟帧不能成为新局首帧 |
+| 本端餐厅布局 | [BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 按确认的网络房型提供 `ReorderLayout`。[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 依此调整任务坐标。四桌换位的布局 8、9 中，只有 9 还要换算后场 | [SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 在客机重排前和各端复位时通知清理。单次撤回摆位不结束对局，也不重新抽牌 |
 | 玩家与技能 | 房主按 `OwnerClientId` 查职业，[Cooldowns](../src/RatLab.Advanced/Rules/Cooldowns.cs) 按玩家和技能记冷却 | 复活仍用本局身份和剩余冷却。冲刺增益只给发动时的身体 |
 | 当前身体 | 房主用 `Round.ControlledPlayer(sender)` 重查当前身体，再比对起手对象。各端用 [LocalView](../src/RatLab.Advanced/LocalView.cs) 核对 `Frame.Actor` 和本机正在控制的身体编号 | 换身后旧帧不能授权新身体。重生后不继承旧伤 |
 | 一次抱持 | [Jobs.StruggleFor](../src/RatLab.Advanced/Jobs.cs) 订阅被抱鼠的 `HeldByVar.OnValueChanged` | 放下、断线、换身或结束时解除旧监听。同帧放下再抓也重新计数 |

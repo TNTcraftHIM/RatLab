@@ -893,8 +893,9 @@ class CatalogueTests(unittest.TestCase):
         rooms = root / "extensions/RatLab.Rooms"
         plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")
         with (rooms / "Text/rooms.tsv").open(encoding="utf-8-sig") as stream:
-            captions = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
-        for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 13),
+            translations = {row["key"]: row for row in csv.DictReader(stream, delimiter="\t")}
+        captions = {key: row["Chinese (Simplified)"] for key, row in translations.items()}
+        for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 15),
                                             ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
                                             ("Layouts", "Layout", "0", 7)):
             self.assertIn(f'config.Bind("Match", "{field}", {default},', plugin)
@@ -906,10 +907,15 @@ class CatalogueTests(unittest.TestCase):
                 self.assertTrue(path.endswith("原版餐厅 · 原房重组挑战 · 自定义地图挑战 · " + captions["rooms.challenge"]))
             elif name == "Shortcuts":
                 self.assertEqual(choices[7:], ["rooms.pantry", "rooms.swap", "rooms.dining", "rooms.swap-dining",
-                                               "rooms.central", "rooms.random-reorder"])
+                                               "rooms.central", "rooms.random-reorder", "rooms.tables", "rooms.cross"])
                 self.assertTrue(path.endswith("原版餐厅 → 原版地图增强 · " + " · ".join(captions[key] for key in choices)))
-                for number, choice in enumerate(choices[1:]):
-                    self.assertIn(f"{number} {captions[choice]}", captions["rooms.variants"])
+                for language, ranges in (("Chinese (Simplified)", {0: "（1～5）", 11: "（7～10）"}),
+                                         ("English", {0: " (1–5)", 11: " (7–10)"})):
+                    variants = [f"{i} {translations[key][language]}{ranges.get(i, '')}"
+                                for i, key in enumerate(choices[1:])]
+                    self.assertEqual(translations["rooms.variants"][language].split(" · "), variants)
+                    for key in choices[8:]:
+                        self.assertTrue(translations[key + "-note"][language].strip(), (key, language))
             else:
                 for number, choice in enumerate(choices):
                     self.assertIn(f"{number} {captions[choice]}", path)
@@ -920,6 +926,8 @@ class CatalogueTests(unittest.TestCase):
         route = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         self.assertIn("RandomRooms = 5, Pantry = 6", route)
         self.assertIn("FirstReorder = 7, LastReorder = 10, RandomReorder = 11", route)
+        self.assertIn("LastRoom = 13", route)
+        self.assertIn("new AcceptableValueRange<int>(0, ShortcutRoute.LastRoom)", plugin)
         self.assertIn("0 => range(1, RandomRooms + 1)", route)
         self.assertIn("RandomReorder => range(FirstReorder, LastReorder + 1)", route)
         self.assertIn("ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range)", plugin)
