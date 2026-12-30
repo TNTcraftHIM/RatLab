@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace RatLab.Practice;
 
-internal static class BottleCheckHud
+internal static class TimingCheckHud
 {
     private const float Span = 356;
     private static readonly Color Green = new Color32(129, 232, 148, 255);
@@ -17,12 +17,12 @@ internal static class BottleCheckHud
     private static string _language;
     private static bool? _ready;
     private static float _until;
-    private static bool _hit;
+    private static bool _hit, _healing;
 
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_root);
-        // 放在准星上方，留出中下方原版推瓶读条和右下角的长按键。
+        // 推瓶和治疗共用原来的节点。放在准星上方，留出下方的读条和长按键。
         _root = HudArt.Rect(screen.transform, "RatLab Bottle Check", new Vector2(.5f, .7f), 0, 0, 396, 92);
         _prompt = HudArt.Rect(_root, "Prompt", HudArt.Mid, 0, 0, 396, 92);
         HudArt.Ribbon(screen, _prompt, HudArt.Milk);
@@ -36,8 +36,8 @@ internal static class BottleCheckHud
 
         var track = HudArt.Rect(_prompt, "Track", HudArt.Mid, 0, -21, Span + 8, 20);
         HudArt.Paint(track, screen.SprintBar.sprite, HudArt.Ink);
-        const float left = (BottleTiming.GreenStart - .5f) * Span;
-        const float right = (BottleTiming.GreenEnd - .5f) * Span;
+        const float left = (TimingWindow.GreenStart - .5f) * Span;
+        const float right = (TimingWindow.GreenEnd - .5f) * Span;
         var zone = HudArt.Rect(track, "Target", HudArt.Mid, (left + right) / 2, 0, right - left, 14);
         HudArt.Paint(zone, null, Green);
         _cursor = HudArt.Rect(track, "Cursor", HudArt.Mid, 0, 0, 12, 30);
@@ -73,7 +73,7 @@ internal static class BottleCheckHud
             return;
         _cursor.anchoredPosition = new Vector2((Mathf.Clamp01(progress) - .5f) * Span, 0);
         HudArt.Set(_key, key);
-        bool now = progress >= BottleTiming.GreenStart && progress < BottleTiming.GreenEnd;
+        bool now = progress >= TimingWindow.GreenStart && progress < TimingWindow.GreenEnd;
         if (_ready == now)
             return;
         _ready = now;
@@ -82,9 +82,10 @@ internal static class BottleCheckHud
         HudArt.Set(_hint, Room.Lessons[now ? "bottle.tap" : "bottle.wait"]);
     }
 
-    internal static void Result(bool hit)
+    internal static void Result(bool hit, bool healing)
     {
         _hit = hit;
+        _healing = healing;
         _until = Time.unscaledTime + 1.6f;
         DrawResult();
     }
@@ -94,7 +95,8 @@ internal static class BottleCheckHud
         if (!Display(false))
             return;
         _feedback.color = _hit ? Green : Coral;
-        HudArt.Set(_feedback, Room.Lessons[_hit ? "bottle.hit" : "bottle.miss"]);
+        string key = _healing ? (_hit ? "heal.hit" : "heal.miss") : (_hit ? "bottle.hit" : "bottle.miss");
+        HudArt.Set(_feedback, Room.Lessons[key]);
     }
 
     internal static void Tick()

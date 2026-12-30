@@ -449,7 +449,7 @@ internal static partial class NativeHud
         bool injured = rat && state.TrapMeters > 0;
         string injury = !injured ? null :
 #if RATLAB_PRACTICE
-            rat == TrapSnare.PracticeCatch.Rat ? "trap.paused" :
+            RatLab.Practice.Room.Current == RatLab.Practice.Course.Traps ? "trap.injury" :
 #endif
             !RatStatus.Free(rat) || Puppet.IsShell(rat) ? "trap.paused" :
             rat.IsStunnedOrDead() ? "trap.stunned" : inCage ? "trap.caged" : "trap.help";

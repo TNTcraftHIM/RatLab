@@ -31,13 +31,13 @@ internal sealed class BreakFree
 
     internal bool Tick(bool playing, float remaining)
     {
-        var input = InputController.instance;
-        if (!playing || remaining <= 0 || Index == Count || !input || input.GetShowTodo())
+        if (!playing || remaining <= 0 || Index == Count)
         {
             Hide();
             return false;
         }
 
+        var input = InputController.instance;
         if (!_root)
             OrdersInput.Bind(input);
         var (pressed, held) = OrdersInput.ReadMove(input);

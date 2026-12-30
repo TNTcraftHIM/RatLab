@@ -96,6 +96,9 @@ internal static class Movement
         {
             rat.IsSprinting = false;
             StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
+            // 原版自然醒会向上弹，短暂离开救援准星。脚仍在夹中时只拦上行，保留下落和触地判定。
+            if (rat.RatStateVar.Value == RatController.RatState.Normal && rat.Velocity.y > 0f)
+                rat.Velocity.y = 0f;
             return true;
         }
 #endif

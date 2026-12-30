@@ -3,8 +3,6 @@ using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using Object = UnityEngine.Object;
 
 namespace RatLab.Practice;
@@ -12,16 +10,10 @@ namespace RatLab.Practice;
 // 一瓶只抽一次。时间取自原版累计推力，松手、换鼠或切设备都不能延长或重抽。
 internal static class BottleCheck
 {
-    private static readonly System.Random Draw = new();
+    private static readonly TimingCheck Check = new();
     private static PushableBottle _tourBottle;
     private static Action _restore;
     private static bool _used;
-    private static BottleTiming _timing;
-    private static RatController _actor;
-    private static InputActionAsset _actions;
-    private static bool _gamepad, _dirty;
-    private static ButtonControl _button;
-    private static string _key;
 
     internal static void Tick()
     {
@@ -36,7 +28,7 @@ internal static class BottleCheck
             PracticeFocus.Blocked || PracticeHub.Open || !input || !input.PlayerInput || input.GetShowTodo() ||
             (screen.EmoteMenu && screen.EmoteMenu.IsActive) || GoalLock.Remaining > 0)
         {
-            Hide();
+            Check.Pause();
             return;
         }
         if (tour && !_tourBottle)
@@ -45,8 +37,7 @@ internal static class BottleCheck
             if (_tourBottle && _tourBottle.IsSpawned)
                 _restore = SaveTourBottle(_tourBottle);
         }
-        BottleCheckHud.Tick();
-        if (_timing?.Done == true)
+        if (Check.Done)
             return;
 
         var game = GameManager.instance;
@@ -54,122 +45,23 @@ internal static class BottleCheck
             rat.IsHeldByChef || rat.IsStunnedOrDead() || rat.GetCurrentInteractable() is not PushableBottle bottle ||
             !bottle.IsSpawned || bottle.IsCompleted || (!tour && !ServiceTask.Revealed(GameGoal.PushBottle)))
         {
-            if (_button != null)
-                Hide();
+            Check.Pause();
             return;
         }
         _used |= tour && bottle == _tourBottle;
-        if (bottle.FillAmountVar.Value < BottleTiming.Trigger)
-        {
-            if (_button != null)
-                Hide();
+        float duration = bottle.InteractionTime;
+        float pushed = bottle.FillAmountVar.Value * duration;
+        if (Check.Step(rat, pushed, duration, guaranteed: tour, healing: false) is not bool hit)
             return;
-        }
-
-        _timing ??= new BottleTiming();
-        bool changed = Bind(rat, input.PlayerInput.actions, input.CurrentSchemeIsController);
-        int total = Mathf.RoundToInt(bottle.InteractionTime * 1000f);
-        int pushed = Mathf.RoundToInt(bottle.FillAmountVar.Value * total);
-        var result = _timing.Step(pushed, total, tour, Draw, !string.IsNullOrWhiteSpace(_key),
-            changed, _button?.wasPressedThisFrame == true);
-        if (result == BottleTiming.Cue.Show)
-        {
-            BottleCheckHud.Show(_timing.Progress, _key);
-            return;
-        }
-        if (result == BottleTiming.Cue.Skip)
-        {
-            Hide();
-            return;
-        }
-        Unbind();
-        bool hit = result == BottleTiming.Cue.Hit;
-        BottleCheckHud.Result(hit);
         // 由原版筛选听众。单人操控鼠时只看本地反馈，不补发给以后切换的厨师。
         if (!hit)
             game.ShowAlertClientRpc(bottle.transform.position);
-        Room.Trace($"Bottle check hit={hit} elapsedMs={_timing.Elapsed} pushedMs={pushed} point={bottle.transform.position:F3}");
-    }
-
-    // 只在提示存续期间监听改键。常规帧只读已选按钮，不反复解析整张动作表。
-    private static void Rebound(object source, InputActionChange change)
-    {
-        if (change == InputActionChange.BoundControlsChanged)
-            _dirty = true;
-    }
-
-    private static bool Bind(RatController rat, InputActionAsset actions, bool gamepad)
-    {
-        if (!_dirty && _actor == rat && _actions == actions && _gamepad == gamepad)
-            return false;
-        if (_actor is null)
-            InputSystem.onActionChange += Rebound;
-        var action = actions["Prone"];
-        var button = Available(action, gamepad);
-        if (button == null)
-        {
-            action = actions["Crouch"];
-            button = Available(action, gamepad);
-        }
-        bool changed = _actor != rat || _button != button;
-        _actor = rat;
-        _actions = actions;
-        _gamepad = gamepad;
-        _dirty = false;
-        _button = button;
-        int index = button == null ? -1 : action.GetBindingIndexForControl(button);
-        _key = index < 0 ? null : action.GetBindingDisplayString(index);
-        return changed;
-    }
-
-    // 只借厨师的空闲姿势键。按实际解析的控件排除改键冲突，不拦截原版输入。
-    private static ButtonControl Available(InputAction action, bool gamepad)
-    {
-        foreach (var control in action.controls)
-        {
-            if (control is not ButtonControl button || (control.device is Gamepad) != gamepad ||
-                button is KeyControl { keyCode: Key.H or Key.R or Key.G or Key.T or Key.Y or Key.V or
-                    Key.Home or Key.Delete or Key.F1 or Key.F3 or Key.F7 or Key.F12 })
-                continue;
-            if (!Busy(action.actionMap, button))
-                return button;
-        }
-        return null;
-    }
-
-    private static bool Busy(InputActionMap map, ButtonControl button)
-    {
-        foreach (var other in map.actions)
-        {
-            if (other.name is "Prone" or "Crouch")
-                continue;
-            foreach (var used in other.controls)
-                if (used == button)
-                    return true;
-        }
-        return false;
-    }
-
-    private static void Unbind()
-    {
-        if (_actor is not null)
-            InputSystem.onActionChange -= Rebound;
-        _actor = null;
-        _actions = null;
-        _button = null;
-        _key = null;
-    }
-
-    private static void Hide()
-    {
-        Unbind();
-        BottleCheckHud.Hide();
+        Room.Trace($"Bottle check hit={hit} elapsedMs={Check.Elapsed} pushedMs={Mathf.RoundToInt(pushed * 1000f)} point={bottle.transform.position:F3}");
     }
 
     internal static void Reset()
     {
-        Hide();
-        _timing = null;
+        Check.Reset();
         if (_used && _tourBottle && _tourBottle.IsSpawned && Round.Active)
             _restore?.Invoke();
         _used = false;

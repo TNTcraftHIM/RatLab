@@ -16,8 +16,9 @@ internal static class PracticeHud
     private static TextMeshProUGUI _restaurant;
     private static string _restaurantLanguage;
     private static int _restaurantRound;
-    private static string _taunt, _sprint, _jump, _use, _eat, _map;
+    private static string _taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map;
     internal static string UseKey => _use;
+    internal static string SecondaryUseKey => _secondaryUse;
     internal static string SprintKey => _sprint;
     internal static string PlaceKey => _eat;
     internal static string JumpKey => _jump;
@@ -33,7 +34,7 @@ internal static class PracticeHud
         return course == Course.ClosingTime ? Copy.Format(key, ClosingTime.Seconds) : Copy[key];
     }
 
-    // 练习快捷键固定用键盘。切设备、切语言立即重取原版按键名，原设备改键仍按原间隔检查。
+    // 练习快捷键固定用键盘。换课、切设备或切语言立即重取原版按键名，同设备改键按原间隔检查。
     private static bool RefreshBindings(bool force)
     {
         bool pad = InputController.instance.CurrentSchemeIsController;
@@ -42,10 +43,11 @@ internal static class PracticeHud
         _pad = pad;
         _nextBindings = Time.unscaledTime + .2f;
         var keys = (HudArt.Binding("Taunt"), HudArt.Binding("Sprint"), HudArt.Binding("Jump"),
-            HudArt.Binding("Interact_Use"), HudArt.Binding("Interact_RMB"), HudArt.Binding("ShowTodo"));
-        if (keys == (_taunt, _sprint, _jump, _use, _eat, _map))
+            HudArt.Binding("Interact_Use"), Room.Current == Course.Traps ? HudArt.Binding("Interact_Use_2") : null,
+            HudArt.Binding("Interact_RMB"), HudArt.Binding("ShowTodo"));
+        if (keys == (_taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map))
             return false;
-        (_taunt, _sprint, _jump, _use, _eat, _map) = keys;
+        (_taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map) = keys;
         return true;
     }
 
@@ -154,7 +156,7 @@ internal static class PracticeHud
         var language = TextTable.Language;
         bool translated = _language != language;
         bool switched = _previousRound != Round.Id;
-        bool rebound = RefreshBindings(translated || _previousRound == -1);
+        bool rebound = RefreshBindings(translated || switched);
         if (translated)
         {
             _language = language;

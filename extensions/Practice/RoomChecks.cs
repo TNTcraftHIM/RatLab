@@ -31,7 +31,15 @@ internal static partial class RoomChecks
             ui.worldCamera = cam;
             // 第三人称视野较窄。过近的离屏画布会把距离场字体画成矩形。
             ui.planeDistance = Mathf.Max(cam.fieldOfView < 65f ? .34f : .06f, cam.nearClipPlane + .04f);
-            cam.cullingMask |= 1 << 5;
+            // 原生菜单叠在场景之上。离屏改用相机画布时，暂停在镜头前的模型可能遮住菜单。
+            const int uiMask = 1 << 5;
+            if (!measure && PracticeHub.Open && mode == RenderMode.ScreenSpaceOverlay)
+            {
+                cam.cullingMask = uiMask;
+                Room.Trace($"Preview {name} · overlay UI only, no scene background");
+            }
+            else
+                cam.cullingMask |= uiMask;
             if (Room.LegacyChecks)
                 GameCanvas.instance.GetScreen<GameScreen>().TodoText.gameObject.SetActive(false);
             Canvas.ForceUpdateCanvases();

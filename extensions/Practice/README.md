@@ -150,9 +150,10 @@
 
 1. 厨师对准地面，看原版鼠夹的半透明预览，确认夹口和朝向后按右键放下。能补饱食的食物不会触发强化鼠夹，也不挡复位。纸团等杂物仍可压响。按 **G** 让陪练踩上去。鼠夹留在触发处，厨师能看见地上的橙圈。
 2. 按 **T** 接手中夹鼠。先晕 **10 秒**，醒来后脚仍被夹住。按屏幕提示依次输入四个方向，每次抬手或让摇杆回中。输对就能脱夹，不操作也会在醒来 **30 秒**后松开。
-3. 自己脱夹后仍有伤。连续走动 **0.4 秒**会痛叫，两声至少间隔 **2 秒**。停步就安静，走满 **12 米**恢复。触电和摔晕会受伤，醒后无需拆夹。
-4. 按 **R** 重练，放夹后按 **G**。按两次 **T** 切到队友，空手瞄准中夹鼠，按住 **E** 4 秒即可拆夹、治伤。鼠还在眩晕时也能同时叫醒它。
-5. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
+3. **脱夹后仍有伤，走路不会恢复。** 空手停稳，按住副交互键 **Q**（手柄 **Y / △**）8 秒包扎。松开或移动会中断。刚投出物品时要松开再按。
+4. **试队友救援。** 重练放夹，按 **G** 触发，按两次 **T** 切到队友。空手对准伤鼠，按住 **E** 4 秒拆夹，途中自然醒也不用松手。拆完后伤势还在。松开再按住 **E** 4 秒才会治好。普通电晕只需 1 秒叫醒，治疗另算。
+5. 包扎和治疗途中继续按着原键，看到指针进绿区再点一下提示键。失手时伤鼠叫一声，进度保留。按对不会加速。拆夹和叫醒时不用额外按键。
+6. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
 
 </details>
 
@@ -368,7 +369,9 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 **Tasks → Task locations.** Press **Y** for the wine bottle. Keep holding **Use** to push. Tap the displayed key once when the marker enters the green zone. A miss flags the bottle’s location and keeps your progress. Letting go and resuming does not reroll the prompt.
 
-**Catch & rescue → Traps & rescue → Traps & first aid** lets you try a ground trap. Place it, press **G** to spring it, then **T** to take control of the trapped rat. After the 10-second stun, enter the four directions shown, releasing each key or centering the stick between prompts. You get free after 30 seconds awake. You still have to walk 12 metres to heal. A teammate can hold **Use** for 4 seconds to wake, free and heal you in one go.
+**Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
+
+Walking no longer heals you in this drill. Stand still with empty hands and hold **Q** (**Y / △**) for 8 seconds. A teammate holds **E** for 4 seconds to free you, then releases and holds it again for 4 seconds to heal you. For an ordinary stun, waking takes 1 second. While treating an injury, tap the indicated key in the green zone. A miss makes the injured rat squeak once. Neither result changes treatment time.
 
 **Catch & rescue → Traps & rescue → Trap the cage lock** starts you as the chef. Aim at the closed cage door. When the trap preview appears above the lock, right-click to mount the trap. Press **T** to switch to the rescuer and aim at the door.
 
@@ -549,7 +552,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 三种分身切换、暂停清理 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |
 | 被抱挣扎 | `-ratlab-struggle-check` | `STRUGGLE CHECKS COMPLETE failures=0` |
 | 追猎者循迹、交互键分析、隔墙拒绝和关押加耗 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
-| 鼠夹、插座电击、治伤与抱鼠复位 | `-ratlab-traps-check` | `TRAPS CHECKS COMPLETE failures=0` |
+| 拆夹、方向自救、Q 包扎、队友救醒和独立治疗 | `-ratlab-traps-check` | `TRAPS CHECKS COMPLETE failures=0` |
+| 推瓶提示、提前按、绿区命中、超时和松手续推 | `-ratlab-hub-check -ratlab-bottle-check` | `HUB CHECKS COMPLETE failures=0` |
 | 电脑 | `-ratlab-computer-check` | `COMPUTER CHECKS COMPLETE failures=0` |
 | 两厕与原版计分 | `-ratlab-toilets-check` | `TOILETS CHECKS COMPLETE failures=0` |
 | 厨师押送 | `-ratlab-escort-check` | `ESCORT CHECKS COMPLETE failures=0` |

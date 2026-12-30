@@ -1,9 +1,57 @@
 using HarmonyLib;
-using RatLab.Advanced;
+using RatLab.Practice;
 using Unity.Netcode;
 using UnityEngine;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
+
+internal sealed partial class TrapSnare
+{
+    static partial void CheckWalkingRecovery(ref bool walking)
+    {
+        // 本课保留同一份伤势和痛叫，只能通过独立的治疗动作消除。
+        if (Room.Current == Course.Traps)
+            walking = false;
+    }
+
+    internal static bool CanTreatSelf(RatController rat) =>
+        Room.Current == Course.Traps && Room.Ready && Enabled && rat && rat.IsSpawned && rat.IsServer &&
+        rat.IsControlled && rat.RatStateVar.Value == RatController.RatState.Normal && rat != CaughtTrap.Target &&
+        Find(rat)?._walk != null && Target(rat) && RatStatus.Free(rat) &&
+        rat.GetComponentInChildren<RatReviveInteractable>() is { } help && !help.IsTimingVar.Value;
+
+    // 两种治疗共用同一份伤势和结束通知。开始后若队友接手或伤势已消失，旧自疗不能结算。
+    internal static bool TreatSelf(RatController rat)
+    {
+        if (!CanTreatSelf(rat))
+            return false;
+        Find(rat).Release(rat.NetworkManager.ServerTime.Time);
+        return true;
+    }
+
+    partial void CheckRescue(RatController.RatState previous, RatController.RatState current)
+    {
+        if (Room.Current != Course.Traps)
+            return;
+        if (current == RatController.RatState.Stunned && _rat.IsControlled)
+            SelfCare.Cancel();
+        // 普通扶起不能在自然醒后变成治疗。拆夹则跟着同一把夹子继续读满四秒。
+        if (previous == RatController.RatState.Stunned && current == RatController.RatState.Normal &&
+            _rat != CaughtTrap.Target)
+            CancelHelp();
+    }
+
+    partial void ResolveRescue(ref bool treat)
+    {
+        if (Room.Current != Course.Traps)
+            return;
+        bool caught = _rat == CaughtTrap.Target;
+        treat = !caught && _rat.RatStateVar.Value == RatController.RatState.Normal;
+        // 原版救醒会同步写回清醒。先解除夹子和订阅，避免把这次扶起当成自然醒。
+        if (caught)
+            CaughtTrap.Clear(completed: true);
+    }
+}
 
 // 只跟随地夹课的这一只原夹。伤势和队友扶起仍由 TrapSnare 处理。
 [HarmonyPatch]
@@ -11,6 +59,7 @@ internal static class CaughtTrap
 {
     internal const float Duration = 30f;
     internal const float HelpSeconds = 4f;
+    internal const float TreatSeconds = 4f;
     private static RatController _contact;
     private static RatReviveInteractable _rescue;
     private static BreakFree _escape;
@@ -51,11 +100,10 @@ internal static class CaughtTrap
 
     private static void PickedUp(NetworkBehaviourReference _, NetworkBehaviourReference __) => Clear();
 
-    // 队友扶起时会先治伤再叫醒。自然醒才开始计时，切换操作者不重算。
+    // 只有仍在夹中的鼠自然醒来才开始计时，切换操作者不重算。
     private static void StateChanged(RatController.RatState before, RatController.RatState after)
     {
-        if (before != RatController.RatState.Stunned || after != RatController.RatState.Normal ||
-            TrapSnare.Remaining(Target) <= 0)
+        if (before != RatController.RatState.Stunned || after != RatController.RatState.Normal)
         {
             Clear();
             return;
@@ -75,28 +123,22 @@ internal static class CaughtTrap
             Clear();
             return;
         }
-        // 初次晕倒要等下一次 Jobs.Tick 才登记伤势，不能用当帧的零路程判断救援成功。
-        if (!Awake)
-            return;
-        if (TrapSnare.Remaining(rat) <= 0)
+        if (Awake && (SecondsLeft <= 0 || _escape.Tick(playing && rat.IsControlled && rat.CanControlCharacter(), SecondsLeft)))
             Clear();
-        else if (SecondsLeft <= 0 || _escape.Tick(playing && rat.IsControlled && rat.CanControlCharacter(), SecondsLeft))
-        {
-            // 原版每帧读取完成门槛。提前脱夹时先停下这一条拆夹，避免下一帧按一秒治疗直接结算。
-            if (_rescue && _rescue.IsSpawned && _rescue.IsTimingVar.Value && _rescue.InteractingPlayer is RatController helper)
-            {
-                _rescue.StopInteract(helper);
-                helper.LastInteractedInteractables.Remove(_rescue);
-            }
-            Clear();
-        }
     }
 
     internal static void Hide() => _escape?.Hide();
 
-    internal static void Clear()
+    internal static void Clear(bool completed = false)
     {
         _contact = null;
+        // 原版每帧重读所需时长。提前离夹时先停条，防止把拆夹进度带到治疗里。
+        if (!completed && _rescue && _rescue.IsSpawned && _rescue.IsTimingVar.Value &&
+            _rescue.InteractingPlayer is RatController helper)
+        {
+            _rescue.StopInteract(helper);
+            helper.LastInteractedInteractables.Remove(_rescue);
+        }
         _rescue = null;
         if (Target is { } rat)
         {
@@ -109,12 +151,31 @@ internal static class CaughtTrap
         _until = 0;
     }
 
-    // 同一次原生扶起可以跨过自然醒，时长只跟着夹住的身体。松键、离开和读满仍走原版。
+    private static RatController Patient(RatReviveInteractable action)
+    {
+        if (Room.Current != Course.Traps)
+            return null;
+        var rat = action.GetComponentInParent<RatController>();
+        return rat && TrapSnare.Remaining(rat) > 0 ? rat : null;
+    }
+
+    // 拆夹和治伤都用同一条原生进度条，不能只凭时长判断队友正在治疗。
+    internal static RatController TreatmentTarget(RatReviveInteractable action)
+    {
+        if (!action || action == _rescue || !action.IsTimingVar.Value || action.InteractingPlayer is not RatController)
+            return null;
+        var rat = Patient(action);
+        return rat && !rat.IsStunnedOrDead() ? rat : null;
+    }
+
+    // 拆夹跨自然醒仍是一条。普通晕态保留原生时长，醒着的伤鼠才用治疗时长。
     [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.InteractionTime), MethodType.Getter)]
     private static void RescueTime(RatReviveInteractable __instance, ref float __result)
     {
         if (__instance == _rescue)
             __result = HelpSeconds;
+        else if (Patient(__instance) is { } rat && !rat.IsStunnedOrDead())
+            __result = TreatSeconds;
     }
 
     [HarmonyPostfix, HarmonyPriority(Priority.Last)]
@@ -123,6 +184,9 @@ internal static class CaughtTrap
     {
         if (__instance == _rescue)
             __result = Room.Lessons.Format("trap.unclip", HelpSeconds);
+        else if (Patient(__instance) is { } rat)
+            __result = rat.IsStunnedOrDead() ? Room.Lessons["trap.wake-action"] :
+                Room.Lessons.Format("trap.treat-action", TreatSeconds);
     }
 
     [HarmonyPostfix, HarmonyPriority(Priority.Last)]
@@ -131,6 +195,8 @@ internal static class CaughtTrap
     {
         if (__instance == _rescue)
             __result = Room.Lessons["trap.unclipping"];
+        else if (Patient(__instance) is { } rat && rat.IsStunnedOrDead())
+            __result = Room.Lessons["trap.waking"];
     }
 
     // 原版捡起鼠夹就会自动复位。让出交互键给真正的抓鼠与救援。

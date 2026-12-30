@@ -936,7 +936,11 @@ public sealed class Room : BaseUnityPlugin
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();
         if (Current == Course.Traps)
+        {
+            CareCheck.Reset();
+            SelfCare.Cancel();
             CaughtTrap.Clear();
+        }
         if (Movement.PracticeDive)
         {
             Movement.PracticeDive = false;
@@ -994,6 +998,7 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Enabled)
             return;
+        TimingCheckHud.Tick();
         BottleCheck.Tick();
         var canvas = GameCanvas.instance;
         if (_ready && !LegacyChecks)
@@ -1001,6 +1006,11 @@ public sealed class Room : BaseUnityPlugin
             PracticeFocus.LateTick();
             if (PracticeHub.Open)
             {
+                if (Current == Course.Traps)
+                {
+                    CareCheck.Tick(false);
+                    SelfCare.Cancel();
+                }
                 if (TrickLesson.Experimental)
                     TrickLesson.Cancel();
                 BranchMap.Draw(false);
@@ -1013,8 +1023,16 @@ public sealed class Room : BaseUnityPlugin
         bool inGame = _ready && Round.Active && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen &&
             !(TransitionScreen.instance && TransitionScreen.instance.InTransition);
         if (Current == Course.Traps)
-            CaughtTrap.Tick(inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused) &&
-                !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy));
+        {
+            var input = InputController.instance;
+            bool playing = inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused) &&
+                input && input.PlayerInput && !input.GetShowTodo() &&
+                !(canvas.CurrentScreen is GameScreen { EmoteMenu: var menu } && menu && menu.IsActive) &&
+                !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy);
+            CaughtTrap.Tick(playing);
+            SelfCare.Tick(playing);
+            CareCheck.Tick(playing);
+        }
         if (!inGame)
         {
             if (TrickLesson.Experimental)

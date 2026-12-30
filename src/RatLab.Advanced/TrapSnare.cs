@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 
 /// <summary>地上的机关始终由原版管理。每具受伤的身体只记录一段剩余路程。</summary>
 [HarmonyPatch]
-internal sealed class TrapSnare
+internal sealed partial class TrapSnare
 {
     private static readonly TextTable Copy = new(typeof(TrapSnare), "traps");
     private static readonly List<TrapSnare> Attached = new();
@@ -98,9 +98,15 @@ internal sealed class TrapSnare
         return snare.Injure(now);
     }
 
+    // 练习房单独试用受伤规则。正式插件与无场景测试编译时省去这些调用。
+    partial void CheckRescue(RatController.RatState previous, RatController.RatState current);
+    partial void ResolveRescue(ref bool treat);
+    static partial void CheckWalkingRecovery(ref bool walking);
+
     // 醒来和再次眩晕可能在同一帧。直接跟随这具身体的状态变化，避免旧读条治好新伤。
     private void StateChanged(RatController.RatState previous, RatController.RatState current)
     {
+        CheckRescue(previous, current);
         if (previous == RatController.RatState.Normal && current == RatController.RatState.Stunned &&
             Enabled && RatStatus.CurrentBody(_rat) && _rat.NetworkObjectId == _notice.Actor)
             Injure(_rat.NetworkManager.ServerTime.Time);
@@ -157,6 +163,7 @@ internal sealed class TrapSnare
         var point = _rat.CharacterController.transform.position;
         bool walking = _rat.CharacterController.enabled && _rat.IsGroundedOrClimbing && !_rat.IsStunnedOrDead() &&
             _rat != Projection.Body && !Puppet.IsShell(_rat) && RatStatus.Free(_rat);
+        CheckWalkingRecovery(ref walking);
         _walk.Sample(now, walking, point.x, point.z);
         if (_walk.Remaining <= 0)
             return false;
@@ -250,7 +257,10 @@ internal sealed class TrapSnare
         if (po is RatController helper && RatStatus.CurrentBody(helper) && RatStatus.CurrentBody(target) &&
             CanHelp(helper, target))
         {
-            snare.Release(target.NetworkManager.ServerTime.Time);
+            bool treat = true;
+            snare.ResolveRescue(ref treat);
+            if (treat)
+                snare.Release(target.NetworkManager.ServerTime.Time);
             if (target.RatStateVar.Value == RatController.RatState.Stunned)
                 return true;
         }

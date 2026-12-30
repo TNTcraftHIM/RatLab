@@ -133,12 +133,26 @@ internal static partial class Exercises
 
     private static void StopHelping()
     {
-        if (_game.GetControlledPlayerController() is RatController helper &&
-            helper.GetCurrentInteractable() is RatReviveInteractable help)
-        {
+        if (_game.GetControlledPlayerController() is not RatController helper)
+            return;
+        if (helper.GetCurrentInteractable() is RatReviveInteractable help)
             help.StopInteract(helper);
-            helper.LastInteractedInteractables.Remove(help);
-        }
+        // 扶起刚完成就切人，原操作者也收不到下一帧的松键。
+        helper.LastInteractedInteractables.RemoveAll(action => action is RatReviveInteractable);
+    }
+
+    private static bool HoldingRescue(RatController patient)
+    {
+        // 起身弹跳可能短暂离开准星，原版会移除旧交互。重新瞄准时若仍按着，提示先松手。
+        var input = InputController.instance;
+        if (!input || !input.PlayerInput || !input.PlayerInput.actions["Interact_Use"].IsPressed())
+            return false;
+        var helper = Rat.IsControlled ? Rat : Mice[1];
+        foreach (var action in helper.PossibleInteractables)
+            if (action is RatReviveInteractable && action && !action.IsTimingVar.Value &&
+                action.GetComponentInParent<RatController>() == patient)
+                return true;
+        return false;
     }
 
     internal static void TrapT()
@@ -148,6 +162,7 @@ internal static partial class Exercises
         var helper = Mice[1];
         PlayerController next = Chef.IsControlled ? Rat : Rat.IsControlled ? helper : Chef;
         StopHelping();
+        SelfCare.Cancel();
         CaughtTrap.Hide();
         _aimUntil = _helpAimUntil = 0;
         // 单人换角色共用同一张原生画布，避免把厨师刚收到的匿名警报带到鼠的视角。
@@ -200,19 +215,20 @@ internal static partial class Exercises
                 return (Room.Lessons["trap.missing"], Room.Lessons["retry"]);
             var patient = TrapPatient;
             bool trapped = patient == CaughtTrap.Target;
-            float left = TrapSnare.Remaining(patient);
+            bool injured = TrapSnare.Remaining(patient) > 0;
             if (patient.IsControlled)
             {
                 if (patient.IsHeldByChef)
                     return (Room.Lessons["trap.caught"], Room.Lessons[patient == Rat ? "trap.free" : "trap.release"]);
                 if (trapped && CaughtTrap.Awake)
                     return (Room.Lessons["trap.stuck"], Room.Lessons["trap.escape"]);
-                if (trapped || left > 0 && patient.IsStunnedOrDead())
+                if (trapped || injured && patient.IsStunnedOrDead())
                     return (Room.Lessons.Format("trap.stun", Mathf.CeilToInt(patient.StunTimer)),
                         Room.Lessons[trapped ? "trap.wake" : "trap.help"]);
-                if (left <= 0)
+                if (!injured)
                     return (Room.Lessons["trap.unhurt"], Room.Lessons["trap.switch"]);
-                return (Room.Lessons.Format("trap.walk", Mathf.Ceil(left * 10) / 10), Room.Lessons["trap.noise"]);
+                return (Room.Lessons.Prompt("trap.self", PracticeHud.SecondaryUseKey, SelfCare.Seconds),
+                    Room.Lessons["trap.noise"]);
             }
             string name = patient.UserNameVar.Value.ToString();
             if (Mice[1].IsControlled || Rat.IsControlled)
@@ -220,11 +236,16 @@ internal static partial class Exercises
                 if (trapped)
                     return (Room.Lessons.Prompt("trap.assist", name, PracticeHud.UseKey),
                         Room.Lessons.Format("trap.assist-hint", CaughtTrap.HelpSeconds));
-                return left <= 0 ? (Room.Lessons.Format("trap.uninjured", name), Room.Lessons["trap.chef"]) :
-                    patient.IsHeldByChef ? (Room.Lessons.Format("trap.held-rat", name),
-                        Room.Lessons[patient == Rat ? "trap.release" : "trap.free"]) :
-                    (Room.Lessons.Prompt("trap.treat", name, PracticeHud.UseKey), patient.IsStunnedOrDead()
-                        ? Room.Lessons.Format("trap.revive", name) : Room.Lessons["trap.near"]);
+                if (!injured)
+                    return (Room.Lessons.Format("trap.uninjured", name), Room.Lessons["trap.chef"]);
+                if (patient.IsHeldByChef)
+                    return (Room.Lessons.Format("trap.held-rat", name),
+                        Room.Lessons[patient == Rat ? "trap.release" : "trap.free"]);
+                if (patient.IsStunnedOrDead())
+                    return (Room.Lessons.Prompt("trap.revive", name, PracticeHud.UseKey),
+                        Room.Lessons.Format("trap.near", patient.GetComponentInChildren<RatReviveInteractable>().InteractionTime));
+                return (Room.Lessons.Prompt("trap.treat", name, PracticeHud.UseKey),
+                    Room.Lessons.Format(HoldingRescue(patient) ? "trap.again" : "trap.near", CaughtTrap.TreatSeconds));
             }
             if (Chef.HeldRat)
                 return (Room.Lessons.Prompt("trap.drop", PracticeHud.UseKey), !trapped && trap.HasTriggeredVar.Value
@@ -235,7 +256,7 @@ internal static partial class Exercises
                 return (Room.Lessons["hands.empty"], Room.Lessons["trap.retry"]);
             if (!trap.HasTriggeredVar.Value)
                 return (Room.Lessons["trap.trigger"], Room.Lessons["trap.circle"]);
-            if (trapped || left > 0)
+            if (trapped || injured)
                 return (Room.Lessons.Prompt("trap.grab", name, PracticeHud.UseKey), Room.Lessons.Format("trap.rat", name));
             return (Room.Lessons.Prompt("trap.reset", PracticeHud.PlaceKey), Room.Lessons.Format("trap.clear", name));
         }

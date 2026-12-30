@@ -1,6 +1,6 @@
 namespace RatLab.Practice;
 
-internal sealed class BottleTiming
+internal sealed class TimingWindow
 {
     internal enum Cue { Show, Hit, Miss, Skip }
     internal const float Trigger = .4f;
@@ -12,19 +12,19 @@ internal sealed class BottleTiming
     internal float Progress => (float)Elapsed / Scale;
     internal bool Done { get; private set; }
 
-    // 只在当前鼠确实推着瓶子且进度已到触发点时取样。按键以刚刚按下为准。
-    internal Cue Step(int pushed, int total, bool tour, System.Random draw, bool bound, bool changed, bool down)
+    // 时间只来自当前操作的有效进度。只在第一次到达提示点时抽签。
+    internal Cue Step(int elapsed, int total, bool guaranteed, System.Random draw, bool bound, bool changed, bool down)
     {
         if (Done)
             return Cue.Skip;
         if (_start < 0)
         {
-            if (pushed + Close >= total || !tour && draw.Next(100) >= Chance)
+            if (elapsed + Close >= total || !guaranteed && draw.Next(100) >= Chance)
                 return Finish(Cue.Skip);
-            _start = pushed;
+            _start = elapsed;
             changed = true;
         }
-        Elapsed = pushed - _start;
+        Elapsed = elapsed - _start;
         // 接手或改键时先显示新键。剩余时间不足以看清就收起，不让新操作者背上旧失误。
         if (!bound || changed && Close - Elapsed < 300)
             return Finish(Cue.Skip);

@@ -276,23 +276,27 @@ trap.free	再按两次 T，切回厨师放手	Press T twice to play chef and let
 trap.unhurt	你没有受伤	You're unhurt
 trap.switch	按 T 切到队友，再切回厨师	T Play teammate, then T for chef
 trap.stun	你被击晕了，还剩 {0} 秒	Stunned for {0}s more
-trap.help	等醒来再走，或按 T 让队友帮忙	Walk once awake or press T for help
+trap.help	醒后可以包扎，或按 T 换队友	Bandage yourself when awake, or press T for a teammate.
 trap.wake	醒后可以挣脱。按 T 换角色	Escape when awake. Press T to switch roles.
 trap.stuck	你醒了，脚还夹着	You're awake but still trapped
 trap.escape	按提示挣脱，或按 T 换角色	Follow the prompts to escape, or press T to switch roles.
 trap.assist	瞄准{0}，按住 {1} 拆夹	Aim at {0}. Hold {1} to free them.
-trap.unclip	拆夹并治疗队友（{0} 秒）	Free and heal teammate ({0}s)
+trap.unclip	解救队友（{0} 秒）	Free teammate ({0}s)
 trap.unclipping	正在拆夹	Disarming trap
 trap.assist-hint	空手按满 {0} 秒，队友醒了也别松手	Hold for {0}s with empty hands, even if they wake up.
 bottle.wait	进绿区时按一下	Tap in the green zone
 bottle.tap	现在按！	Tap now!
 bottle.hit	稳住了！	Good timing!
+heal.hit	按对了！	Good timing!
+heal.miss	伤鼠叫了一声！	The injured rat squeaked!
 bottle.miss	失手！厨师会看到酒瓶的位置	Missed! The chef can now see the bottle’s location.
-trap.walk	再走 {0:F1} 米就能恢复	Walk {0:F1}m more to heal
+trap.self	站稳，空手按住 {0} 包扎 {1} 秒	Stand still with empty hands. Hold {0} for {1}s to heal.
+trap.self-care	正在包扎	Bandaging
+trap.treat-action	治疗队友（{0} 秒）	Heal teammate ({0}s)
 trap.noise	走动时偶尔会痛叫，停下就安静	Moving can make you squeak. Stop to go quiet
 trap.chef	按 T 切回厨师	T Back to chef
 trap.release	按 T 切回厨师放手	T Play chef to let go
-trap.near	空手靠近，按满 1 秒	Get close with empty hands. Hold for 1s
+trap.near	空手靠近，按满 {0} 秒	Get close with empty hands. Hold for {0}s.
 trap.drop	按 {0} 放下老鼠	Press {0} to put down the rat
 trap.held	放下老鼠时避开夹口	Drop the rat clear of the trap
 trap.place	瞄准地面，按 {0} 布夹	Aim at the floor. Press {0} to set the trap
@@ -304,7 +308,10 @@ trap.reset	瞄准已触发的空夹，按 {0} 复位	Aim at the empty sprung tra
 trap.uninjured	{0}没有受伤	{0} is unhurt
 trap.held-rat	{0}被抓住了	{0} got caught
 trap.treat	瞄准{0}，按住 {1} 治疗	Aim at {0}. Hold {1} to treat the injury
-trap.revive	空手按满 1 秒，还能叫醒{0}	Hold for 1s with empty hands to wake {0} too
+trap.revive	瞄准{0}，按住 {1} 叫醒	Aim at {0}. Hold {1} to wake them.
+trap.wake-action	叫醒队友	Wake teammate
+trap.waking	正在叫醒队友	Waking teammate
+trap.again	松开后再按住 {0} 秒治疗	Release, then hold again for {0}s to heal.
 trap.grab	瞄准{0}，按 {1} 抓鼠	Aim at {0}. Press {1} to grab
 trap.rat	按 T 切换角色，接手{0}或救援	Press T to play as {0} or a rescuer.
 trap.clear	夹口要空着，按 T 让{0}走开	Keep jaws clear    T Move {0} away

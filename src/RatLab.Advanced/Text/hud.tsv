@@ -110,8 +110,9 @@ hunt.notice	笼内有鼠，追猎时饱食消耗、冲刺耗体 +{0}%	Hunt · Ca
 hunt.notice-food	笼内有鼠，追猎时饱食消耗 +{0}%	Hunt · Caged rats raise hunger drain by {0}%
 trap.help	受伤了，走动会痛叫 · 再走 {0:0.#} 米或请队友治疗	Hurt · Moving makes you squeak · Walk {0:0.#}m or get treated
 trap.caged	受伤了 · 再走 {0:0.#} 米或请队友治疗	Hurt · Walk {0:0.#}m or ask a teammate for help
-trap.stunned	队友能叫醒并治好你，自己醒后走 {0:0.#} 米恢复	Get help to wake and heal, or walk {0:0.#}m once awake
+trap.stunned	队友能叫醒你 · 脱身后走 {0:0.#} 米可恢复	A teammate can wake you. Walk {0:0.#}m once free to heal.
 trap.paused	受伤了 · 脱身后再走 {0:0.#} 米恢复	Hurt · Walk {0:0.#}m once free to heal
+trap.injury	受伤 · 走动时会痛叫	Injured · Moving can make you squeak
 action.stop-scout	结束侦察	Stop scouting
 action.scout	侦察	Scout
 action.project	离体	Leave body
