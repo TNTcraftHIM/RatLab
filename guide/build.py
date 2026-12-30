@@ -139,11 +139,12 @@ def build(out=None):
 
     def player_page(file):
         page = (HERE / file).read_text(encoding="utf-8")
-        for key in ("tables", "cross", "dispatch-layout"):
+        for key in ("tables", "cross", "dispatch-layout", "east-layout"):
             zh, en = rooms["rooms." + key]
             token = key.upper().replace("-", "_")
             page = page.replace(f"__ROOM_{token}__", f'「{escape(zh)}」（<span lang="en">{escape(en)}</span>）')
-        return page.replace("__ROOM_DISPATCH_NOTE__", escape(rooms["rooms.dispatch-layout-note"][0]))
+            page = page.replace(f"__ROOM_{token}_NOTE__", escape(rooms["rooms." + key + "-note"][0]))
+        return page
 
     html = player_page("template.html")
     html = html.replace("__ROOM_VARIANTS__", escape(rooms["rooms.variants"][0].replace(" · ", "、")))

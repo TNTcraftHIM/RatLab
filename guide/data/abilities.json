@@ -528,6 +528,57 @@
     ]
   },
   {
+    "id": "tarot",
+    "name": "塔罗师",
+    "kind": "rat",
+    "duty": "支援",
+    "moves": [
+      {
+        "id": "tarot.draw",
+        "name": "抽牌",
+        "intent": "给快饿倒的队友抽一张牌，试着帮他多走一段，承担抽到坏牌的风险。",
+        "mechanisms": ["资源", "控制", "信息与误导"],
+        "trigger": "在笼外空手、清醒、未读条时按 F。对准 0.75 米内无遮挡的合格队友，替对方抽。移开准星给自己抽。八种结果等概率。",
+        "cost": "成功抽牌即开始个人冷却 30 秒。坏牌和空牌也计冷却。目标失效不改给自己抽，不扣冷却。",
+        "resourceKey": "self.tarot.draw",
+        "counter": "饱食充足时可先留牌。叼着任务物的队友可以先放下物品，防止高塔让交付中断。厨师收到警报后再判断要不要改道。",
+        "metric": "记受牌者、实际牌面和前后饱食度，另记被叫醒人数、是否及时到达食物或交付点。八种结果分别记录。",
+        "tags": ["单鼠可用", "随机", "饱食度", "唤醒"],
+        "atoms": [
+          {"op": "aim_card", "effect": "鼠眼先选准星下最近的身体，未指向其他鼠时才选本人", "source": "src/RatLab.Advanced/Tarot.cs#Aim"},
+          {"op": "check_card", "effect": "房主重验双方身体、距离、遮挡和交互状态，拒绝失效目标", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
+          {"op": "draw_card", "effect": "在八种结果里等概率抽取一次，命运之轮正逆位各占一份", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
+          {"op": "sun", "effect": "太阳把受牌者的饱食度补到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
+          {"op": "moon", "effect": "月亮把受牌者的饱食度降到 0，饥饿宽限仍由原版处理", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
+          {"op": "wheel_up", "effect": "正位为全队活鼠各补 25 个百分点，最多到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
+          {"op": "wheel_down", "effect": "逆位使全队活鼠各少 25 个百分点，最低到 0", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
+          {"op": "tower", "effect": "高塔让受牌者放下所叼物品，在当前位置触发一次警报", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
+          {"op": "judgement", "effect": "审判叫醒鼠队昏迷成员，不复活或治伤", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
+          {"op": "fool", "effect": "愚者先演示另一张牌，不执行牌面效果", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Reveal"},
+          {"op": "lovers", "effect": "恋人随机配对另一只活鼠，两鼠平分原有饱食度。没有对象时数值不变", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
+          {"op": "reveal_card", "effect": "施法者与受牌者看结果，团队牌通知全队，恋人也通知配对鼠", "source": "src/RatLab.Advanced/Tarot.cs#Draw"}
+        ],
+        "purpose": "临时救急",
+        "baseline": "同一只鼠继续找食物或等待队友救醒，饱食度和眩晕按原版变化。",
+        "groups": {"gate": ["aim_card", "check_card"], "process": ["draw_card", "fool"], "refill": ["sun", "wheel_up"], "share": ["lovers"], "wake": ["judgement"], "risk": ["moon", "wheel_down", "tower"], "tell": ["reveal_card"]},
+        "cases": [
+          {"name": "太阳补满未满的饱食度", "results": ["refill"], "used": true},
+          {"name": "月亮清空饱食度", "results": [], "used": true},
+          {"name": "命运之轮正位，至少一只鼠得到补充", "results": ["refill"], "used": true},
+          {"name": "命运之轮逆位，全队扣食", "results": [], "used": true},
+          {"name": "高塔报警并放下持物", "results": [], "used": true},
+          {"name": "审判唤醒至少一只昏迷鼠", "results": ["wake"], "used": true},
+          {"name": "愚者只展示牌面", "results": [], "used": true},
+          {"name": "恋人使饱食度较低的一方得到补充", "results": ["share"], "used": true},
+          {"name": "已满、无人昏迷或无可分配的差额", "results": [], "used": true},
+          {"name": "起手不符或队友已离开范围", "results": [], "used": false}
+        ],
+        "reason": "只结算实际抽中的一张。补充、均分和唤醒互斥，不按人数累加。坏牌记风险，零分不表示没有损失。上限不按概率加权。",
+        "budget": {"A": 2, "F": 1, "R": 2, "C": 1}
+      }
+    ]
+  },
+  {
     "id": "listen",
     "name": "回声者",
     "kind": "style",
@@ -1000,6 +1051,47 @@
         ],
         "reason": "只计一次短暂封门，双方看得见门帘，也能提前改道。厨师可能封住自己的回路。后续绕路和抓捕不另加点。",
         "budget": {"A": 1, "F": 1, "R": 0, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "gambler",
+    "name": "赌徒",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "gambler.guess",
+        "name": "猜碗",
+        "intent": "追不上正在送货的鼠时，赌一次能否在它进管前抓住它。",
+        "mechanisms": ["控制", "强制脱手"],
+        "trigger": "空手按左 Shift 或手柄 RT，随机选中 6 米内无遮挡的一只合格鼠。只有鼠知道真碗，可说真话或撒谎。厨师在 5 秒内按 1、2、3 选一只碗。",
+        "cost": "开始猜碗后个人冷却 30 秒。没有合格鼠不消耗。猜错或超时仍计冷却，猜碗时厨师也不能追别人。",
+        "resourceKey": "self.gambler.guess",
+        "counter": "先走到遮挡后。被选中后试着报真号、说假话或保持沉默。队友趁这段时间接走掉下的物品。",
+        "metric": "记录候选鼠、实际目标、真碗、报号和厨师选择。分开统计猜中、实际抓到、送入笼子和队友接货。",
+        "tags": ["随机选鼠", "语音", "三选一"],
+        "atoms": [
+          {"op": "check_range", "effect": "按水平距离和遮挡检查目标，不能穿墙选中", "source": "src/RatLab.Advanced/Gamble.cs#InReach"},
+          {"op": "pick_rat", "effect": "房主从范围内可用的活鼠中等概率选一只，排除内鬼、被抱、读条和藏碗中的鼠", "source": "src/RatLab.Advanced/Gamble.cs#Draw"},
+          {"op": "drop_item", "effect": "选中的鼠放下原来的持物，物品留在餐厅", "source": "src/RatLab.Advanced/Gamble.cs#Start"},
+          {"op": "send_secret", "effect": "揭晓前仅目标鼠收到真碗编号，厨师只有选项", "source": "src/RatLab.Advanced/Gamble.cs#Send"},
+          {"op": "commit_guess", "effect": "厨师只能在本轮时限内选一次，其他玩家继续行动", "source": "src/RatLab.Advanced/Gamble.cs#Choose"},
+          {"op": "grab_rat", "effect": "猜中后经原版抓取核实厨师和目标的双向持有关系", "source": "src/RatLab.Advanced/Gamble.cs#Catch"},
+          {"op": "finish_round", "effect": "猜错、超时或取消后恢复正常操作，不额外抓鼠", "source": "src/RatLab.Advanced/Gamble.cs#Finish"}
+        ],
+        "purpose": "截住送货鼠",
+        "baseline": "厨师需追到原版抓取距离，鼠可继续叼物撤离。",
+        "groups": {"gate": ["check_range", "pick_rat"], "drop": ["drop_item"], "tell": ["send_secret"], "risk": ["commit_guess"], "catch": ["grab_rat"], "process": ["finish_round"]},
+        "cases": [
+          {"name": "叼物鼠先松口，猜中并抓住", "results": ["drop", "catch"], "used": true},
+          {"name": "空嘴鼠被猜中并抓住", "results": ["catch"], "used": true},
+          {"name": "叼物鼠松口，厨师未抓到它", "results": ["drop"], "used": true},
+          {"name": "空嘴鼠遇到猜错、超时或取消", "results": [], "used": true},
+          {"name": "范围内没有合格鼠", "results": [], "used": false}
+        ],
+        "reason": "起手松口和猜中后抓住是两个不同事实。双方都要等揭晓，等待不单计收益。抓住不等于已送笼。",
+        "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]
   },

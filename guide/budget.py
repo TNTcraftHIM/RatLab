@@ -139,6 +139,8 @@ def check_cases(move, positive):
         if not results <= positive:
             raise ValueError(f"Unknown or non-scoring results {results - positive} in {name} / {label}")
         # One grab has one outcome, just as one movement step uses one locomotion mode.
+        if name == "tarot.draw" and len(results) > 1:
+            raise ValueError(f"One draw can resolve only one card: {label}")
         if (len(results & {"free", "drop", "redirect", "shield", "recruit"}) > 1 or
                 len(results & {"glide", "climb", "kick"}) > 1):
             raise ValueError(f"Mutually exclusive results in {name} / {label}")
@@ -235,7 +237,7 @@ def validate(roles, ideas, effects=None):
     if labels != {r["id"]: r["name"] for r in roles if r["kind"] in {"rat", "style"}}:
         raise ValueError("A roster ID does not match its game label in JobDraw")
     supports = {r["id"] for r in roles if r["duty"] == "支援"}
-    if supports != {"shaman", "medium", "magician"}:
+    if supports != {"shaman", "medium", "magician", "tarot"}:
         raise ValueError("Unexpected support roles in the comparison")
     seen = set()
     referenced = set()

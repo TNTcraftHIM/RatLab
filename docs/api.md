@@ -82,14 +82,17 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 8 | 四桌换位，长桌和后场保留原位 | 21 |
 | 9 | 两间房，四张桌，长桌不动，后场对调 | 22 |
 | 11 | 三门配货间，保留长桌和原版任务抽签 | 23 |
+| 12 | 洗杯后廊，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
 
-手选 `Room = 12`、`13`、`14` 时分别返回 8、9、11。`Room = 11` 是随机整厅重排，只抽布局 1～4。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7、10 不占用联机房型。判断后场对调时匹配 1、3、4、9，判断长桌移动时只匹配 2、3、4。布局 8、9、11 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。
+手选 `Room = 12`、`13`、`14`、`15` 时分别返回 8、9、11、12。`Room = 11` 是随机整厅重排，只抽布局 1～4。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7、10 不占用联机房型。判断后场对调时匹配 1、3、4、9，判断长桌移动时只匹配 2、3、4。布局 8、9、11、12 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。
 
 [RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 
 **v44 新增 `string AlternateStation(GameGoal goal, Location room, out Vector3 point)`。** 实现 `IRestaurantLayout` 的扩展需按本版 API 更新并重新编译。调用方传入任务与本局抽到的候选房间。提供替代点时，返回该地点的本机显示名，把世界坐标写到 `point`。无替代点时写 `point = default` 并返回 `null`，调用方沿用原坐标和房名。查询可能随摆位和文字刷新重复执行，请勿在查询中抽签、移动原件或发消息。
 
 [三门配货间](../extensions/RatLab.Rooms/NativeDispatch.cs)只为 `GameGoal.RingBell` 与 `Location.BackOffice` 的组合提供北货架落点和「配货间」房名。抽到其他铃位或未开随机任务点时，布局 11 不会把铃搬上货架。[任务摆位](../src/RatLab.Advanced/Restaurant.cs)按原候选朝向移动服务铃、保存原姿态并负责复位。[任务文字](../src/RatLab.Advanced/Restaurant.Hints.cs)用同一查询取显示名。电话和戒指也能抽到办公室，此时仍按原候选摆放。其他任务若要接入，应同时核对实际摆放和地点行。
+
+[洗杯后廊](../extensions/RatLab.Rooms/NativeEastLoop.cs)使用已有接口，`ReorderLayout` 返回 12。该布局不替换任务落点，`AlternateStation` 返回 `null`。厨师出生点和原水槽的位移由 Rooms 处理，无需让依赖 API 的扩展自行补搬。
 
 v32 为该接口增加 `string RoomName(Location location)`。实现接口的插件须提供这个方法。它只在本端已建好的扩建房间与原房相似时返回原房的本机名称，其他地点返回 `null`，由调用方沿用原版译名。扩建时 `ReorderLayout` 仍为 0，任务点也可以不换位。查房名无需先判断这两项。
 
@@ -136,7 +139,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
-例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报或版本不符时，跳过打包鼠、门童、枪手、放逐者、随机电话号码和扩展任务，其他职业仍可分配。全员同版后，这四个职业仍要求真人单厨和至少一只鼠，打包鼠至少要两只鼠。详见[对局生命周期](protocol.md#对局生命周期)。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。只开任务且保留餐厅目标时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报或版本不符时，跳过塔罗师、打包鼠、赌徒、门童、枪手、放逐者、随机电话号码和扩展任务，其他职业仍可分配。这六个职业还要求一名真人厨师及至少一只鼠，打包鼠至少要两只鼠。详见[对局生命周期](protocol.md#对局生命周期)。
 
 餐厅扩建、桌间隔断和重排由 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在房主提议和确认地图时各检查一次。房主未安装 Advanced 时可独立改图。若已登记 `ratlab.advanced`，须有同版有效实例并实现 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs)，否则保留原图。Advanced 通过 `AllowsLayoutChanges` 读取自己的预设，两项都关时无需客机上报，任一项开启时要求全员上报同版 Advanced。客机无权批准改图。两种独立挑战跳过此检查，仍按地图协议确认。
 
@@ -190,11 +193,13 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。核对原文时只读指定语言列，显示嵌套职业名时沿用本机词表的缺字回退。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
-以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 [68 项参数](protocol.md#身份与技能参数)同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
+以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 [72 项参数](protocol.md#身份与技能参数)同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
 v42 的「厨师通用」用 `panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独读取重置按钮，沿用 `[Skills]` 下的 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。改页面层级无需改配置键或 `Tuning` 布局。
 
-`[Rats] Packer` 和 `[Chef] Doorman` 默认开启。打包鼠的详情页读写 `[Skills]` 下的 `PackSeconds` 和 `PackCooldown`，门童的详情页读写 `CurtainWindow`、`CurtainSeconds` 和 `CurtainCooldown`。门童的冷却独立于三档基础冷却。大厅只读页显示配置值，对局中的剩余时间按[服务器截止时刻](protocol.md#打包与门帘)计算。
+`[Rats] Tarot` 和 `[Chef] Gambler` 默认勾选，详情页读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。[抽牌结果和猜碗通知](protocol.md#抽牌与猜碗)由 Advanced 按收件人单发，API 不发布这些事件。
+
+试验职业 `[Rats] Packer` 和 `[Chef] Doorman` 默认关闭。打包鼠详情页读写 `[Skills] PackSeconds` 和 `PackCooldown`，门童详情页读写 `CurtainWindow`、`CurtainSeconds` 和 `CurtainCooldown`。门童也用独立冷却。对局中的剩余时间按[服务器截止时刻](protocol.md#打包与门帘)计算。
 
 **设置键与显示名分开维护。** v38 牧羊人的「报点后传送时限（秒）」继续读写 `[Skills] MoleSwapTenths`，原预设按十分之一秒保留，默认 30（3 秒）。[房间设置](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仍用原词条键 `skill.mole-swap`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
 

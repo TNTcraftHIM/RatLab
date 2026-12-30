@@ -174,6 +174,23 @@
     "source": "RatLab.Advanced / Swap.Try · SwapRules.CanTrade · Swap.Exchange · RatStatus.DropForMove · FieldEffects.Play"
   },
   {
+    "name": "塔罗师",
+    "title": "塔罗师 · 抽牌",
+    "job": {
+      "group": "支援",
+      "enabledByDefault": true,
+      "position": "抽牌救急",
+      "action": "空手按 F 自抽，或对准 0.75 米内无遮挡的队友替他抽牌",
+      "effect": "八种结果等概率，可能满腹、挨饿、暴露位置或唤醒全队。冷却 30 秒"
+    },
+    "query": "眩晕和救醒",
+    "status": "进阶",
+    "play": "默认开启。全员上报同版 Advanced 时，真人单厨、一只鼠也能抽。笼外清醒、空手且没有读条时，移开准星按 F 或手柄方向键右给自己抽牌。对准 0.75 米内无遮挡的活队友，看到替对方抽牌的提示再按。若队友在结算前离开范围，不会改给自己抽，也不扣冷却。",
+    "counter": "太阳补满，月亮清零。命运之轮正位或逆位让整队活鼠各增减 25 个百分点。高塔让受牌者掉下所叼物品并报警。审判唤醒昏迷鼠，不复活、不治伤。愚者先演示另一张牌，没有实际效果。恋人与另一只随机活鼠平分饱食度。没配对时数值不变。八种结果等概率，抽到空牌也要等 30 秒。",
+    "practice": "单人按 H 选「老鼠职业 → 塔罗师」，F 替身旁队友抽。按 R 重练，再按 G 把队友移远，自抽一次。联机试一厨两鼠，名额 1，只勾塔罗师，记录实际掉物、饱食度和谁收到通知。",
+    "source": "RatLab.Advanced / Tarot.Aim · Tarot.Draw · TarotRules.Draw · TarotRules.Fullness · TarotRules.Reveal · Tarot.Receive"
+  },
+  {
     "name": "回声者",
     "title": "回声者 · 敲锅听声",
     "chefStyle": true,
@@ -279,6 +296,19 @@
     "counter": "双方都能看到门帘和倒计时。门中还有人时帘子会收起，不会等人离开再落下。也可走另一扇门或等挂帘超时。超时和收帘都不退冷却。",
     "practice": "厨师流派只勾门童。先让一只鼠独自过东门，再让两只鼠紧跟着过。对比第一只刚出门时，第二只是否已进门框。换厨师先走，试试被自己的帘子挡住回程。",
     "source": "RatLab.Advanced / DoorCurtain.Select · DoorCurtain.Start · DoorCurtain.Crossed · DoorCurtain.Occupied · DoorCurtain.Tick · CurtainView.Tick"
+  },
+  {
+    "name": "赌徒",
+    "title": "赌徒 · 猜碗（抽鬼牌）",
+    "chefStyle": true,
+    "enabledByDefault": true,
+    "gambleCooldown": 30,
+    "query": "抓鼠与放鼠",
+    "status": "进阶",
+    "play": "默认开启，需全员上报同版 Advanced、真人单厨。空手按左 Shift 或手柄 RT，随机挑一只水平 6 米内、无遮挡的合格鼠。鼠先在原地放下叼着的物品。只有它知道真碗，可以用语音说真话或骗你。5 秒内按键盘 1、2、3 或 A、S、D 选左、中、右的碗。只能选一次。猜中就抓住它，猜错或超时双方原地恢复行动。",
+    "counter": "先躲到墙后。被挑中后可以报号，也可以保持沉默。其他鼠仍能行动，趁机接走掉下的物品。没有合格鼠不扣冷却，猜碗开始后冷却 30 秒。",
+    "practice": "单人按 H 选「厨师技能 → 赌徒」，猜碗时按 T 切换双方视角，倒计时继续。联机两人同版，厨师只勾赌徒。第一回鼠报真号，下一回报假号，再试厨师不选。轮换厨鼠，分别核对揭晓前谁能看到真碗、谁拿着物品和回场后是否被抱。",
+    "source": "RatLab.Advanced / Gamble.Start · Gamble.Draw · Gamble.InReach · GambleView.Choose · Gamble.Choose · Gamble.Catch · Gamble.Finish"
   },
   {
     "name": "鼠夹与受伤",

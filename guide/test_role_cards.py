@@ -25,6 +25,14 @@ class RoleCardTests(unittest.TestCase):
         self.assertEqual([c.get("aria-labelledby") for c in cards], ["title-" + r.split(".")[1] for r in roles])
         for role, card in zip(roles, cards):
             self.assertEqual(tuple(s.text for s in card.findall("h2/span")), names[role])
+            if role == "job.tarot":
+                deck = role_cards.translations("tarot.tsv")
+                faces = card.findall("details/ul/li")
+                self.assertEqual(len(faces), 8)
+                self.assertEqual([tuple(t.text for t in face.findall("strong/span")) for face in faces],
+                                 [pair for key, pair in deck.items() if key.endswith(".name")])
+                self.assertEqual([tuple(t.text for t in face.findall("span")) for face in faces],
+                                 [pair for key, pair in deck.items() if key.endswith(".effect")])
             for lang in ("zh", "en"):
                 with self.subTest(role=role, language=lang):
                     en = lang == "en"
@@ -65,6 +73,10 @@ class RoleCardTests(unittest.TestCase):
                 data = re.sub(r"CurtainWindow = \d+", "CurtainWindow = 13", data)
                 data = re.sub(r"CurtainSeconds = \d+", "CurtainSeconds = 4", data)
                 data = re.sub(r"CurtainCooldown = \d+", "CurtainCooldown = 47", data)
+                data = re.sub(r"TarotCooldown = \d+", "TarotCooldown = 43", data)
+                data = re.sub(r"GambleRange = \d+", "GambleRange = 7", data)
+                data = re.sub(r"GambleSeconds = \d+", "GambleSeconds = 9", data)
+                data = re.sub(r"GambleCooldown = \d+", "GambleCooldown = 49", data)
             return data
 
         inputs = build.load("inputs")
@@ -74,6 +86,9 @@ class RoleCardTests(unittest.TestCase):
             page = role_cards.render_roles(card, inputs, role_cards.load_roster())
         self.assertIn("2.3 秒后和 4.6 秒后", page)
         self.assertIn("in 2.3s and in 4.6s", page)
+        for phrase in ("随机拉一只 7 米内的鼠", "random rat within 7 m", "9 秒内三选一", "in 9s",
+                       "冷却 43 秒", "Cooldown lasts 43s", "冷却 49 秒", "Cooldown lasts 49s"):
+            self.assertIn(phrase, page)
         for phrase in ("9 秒内，所有鼠叼的这些物品", "For 9s, the chef sees identical parcels", "冷却 41 秒", "Cooldown lasts 41s",
                        "13 秒内首人通过后，门口空着才封门 4 秒", "First crossing within 13s seals a clear doorway for 4s",
                        "挂上即冷却 47 秒", "Hanging starts a 47s cooldown"):

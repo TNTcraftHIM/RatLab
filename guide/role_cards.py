@@ -98,6 +98,8 @@ def render_roles(card, inputs, roster):
         "job.wisp": (values["WispOpacity"],),
         "job.packer.tip": (values["PackSeconds"],),
         "style.doorman.tip": (values["CurtainWindow"], values["CurtainSeconds"]),
+        "style.gambler": (values["GambleRange"],),
+        "style.gambler.tip": (values["GambleSeconds"],),
         "job.wildcard": (values["RotationSeconds"],),
         "style.listen.tip": (values["ListenFollow"],),
         "style.shepherd.tip": (values["MoleSwapTenths"] / 10,),
@@ -148,6 +150,11 @@ def render_roles(card, inputs, roster):
                 inside = text(("空手靠近并瞄准脚印，等「分析脚印」出现。抓鼠和拾取优先。",
                                "Aim at a nearby track empty-handed. Wait for “Analyze track”. Grabs and pickups take priority."))
                 label = ("分析前", "Tracks")
+            elif role == "style.gambler":
+                label = ("选碗", "Three Bowls")
+                inside = text(("用键盘按 1、2、3 或 A、S、D 选左、中、右。鼠可以用语音骗你。超时空手回场。冷却 {0} 秒。",
+                               "Use keyboard keys 1, 2, 3 or A, S, D for left, middle or right. The rat can bluff in voice chat. "
+                               "Time out and you return empty-handed. Cooldown lasts {0}s."), values["GambleCooldown"])
             elif role == "style.doorman":
                 label = ("挂帘后", "Curtain")
                 inside = text(("你也能触发。门中有人就收帘，挂上即冷却 {0} 秒。",
@@ -193,6 +200,10 @@ def render_roles(card, inputs, roster):
                 tip = text(("发动时饱食度须高于 {0}%。队友或鼠尸能替你挡一次抓捕。没有伪装提示时，按键只会挑衅。",
                             "You need over {0}% Fullness to start. An ally or corpse can block a grab. Without the disguise prompt, you’ll just taunt."),
                            values["PuppetCost"])
+            elif role == "job.tarot":
+                tip += text(("。对准 {0} 米内无遮挡的队友，等提示再抽。八种结果等概率，冷却 {1} 秒。",
+                             " Aim at an ally within {0} m with a clear path and wait for the prompt. "
+                             "All eight outcomes are equally likely. Cooldown lasts {1}s."), reach, values["TarotCooldown"])
             elif role == "job.packer":
                 tip += text(("。至少两只鼠才入池。进食时先松手。放下就露出原物，毒效不变。冷却 {0} 秒。",
                              " Requires at least two rats. Stop eating before packing. Dropped items look normal. Poison still works. Cooldown lasts {0}s."),
@@ -206,6 +217,11 @@ def render_roles(card, inputs, roster):
             return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
 
         note = f'<p class="tip">{tip}</p>' if tip else ""
+        if role == "job.tarot":
+            deck = translations("tarot.tsv")
+            cards = "".join(f"<li><strong>{text(title)}</strong> · {text(deck[key.removesuffix('.name') + '.effect'])}</li>"
+                            for key, title in deck.items() if key.endswith(".name"))
+            note += f'<details><summary>{text(("八种牌面", "Eight outcomes"))}</summary><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>
 <label for="{short}">{title}</label>

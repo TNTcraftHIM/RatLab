@@ -97,6 +97,15 @@
             <p><strong>Rat Lab v__VERSION__ 朋友局体验版</strong>　全员退出游戏，把同一份安装包解压到 <b>Rat Game.exe</b> 所在目录。玩扩建、重排、桌间隔断或短局，首次安装用 <b>RatLab-v__VERSION__-WithMaps.zip</b>。已有旧版请先备份插件和配置，使用同一完整包全部替换。</p>
             <p>完整包包含 API、Config、QoL、Advanced、MapLoader 和 Rooms。安装前备份插件、配置和自制图。开局前按 F8，在「模组状态」核对全员所用插件都是 <b>__PLUGIN_VERSION__</b>。</p>
             <p><b>开局职业教学</b>　职业对抗生效时自动显示 8 秒，无需确认。以下技能数值按默认设置说明，实际以本局房规为准。看屏幕上方的职业、按键和提示就能直接行动。厨师选定流派后再看教学，按住 Tab 看任务书时教学暂时隐藏。</p>
+            <p><b>塔罗师 · Tarot Reader</b>　空手按 F 自抽，或对准 0.75 米内的队友替他抽。八种结果等概率。看清受牌人再按，队友离开范围不会改成自抽。</p>
+            <details>
+              <summary>八种牌面各有 1/8 的机会</summary>
+              <p><b>太阳与月亮</b>　太阳把饱食度补满，月亮清零，饥饿宽限照常。命运之轮正位和逆位各占一张，全队活鼠分别增加或减少 25 个百分点，最多到 100%，最低到 0。</p>
+              <p><b>高塔与审判</b>　高塔让受牌者掉下所叼物品并在原地报警。审判唤醒全队昏迷鼠，不能复活或治伤。</p>
+              <p><b>恋人与愚者</b>　恋人与另一只随机活鼠平分饱食度，没人配对时不变。愚者先演示另一张牌，实际没有效果。空牌也要等 30 秒。</p>
+            </details>
+            <p><b>赌徒 · Gambler</b>　空手按左 Shift 或 RT，随机选一只 6 米内无遮挡的鼠。猜碗时只有鼠知道真碗，它可以用语音撒谎。鼠叼的东西留在原地，别人照常行动。</p>
+            <p>5 秒内按 1、2、3 或 A、S、D 选碗。两组键都按左、中、右排列。猜中抓鼠，猜错或超时空手回场。没有合格鼠时不进冷却。塔罗师和赌徒默认开启，都要求全员上报同版 Advanced、真人单厨。</p>
             <p><b>打包鼠 · Packer</b>　至少两只鼠。叼着食物、戒指或预订牌按 F 或手柄方向键右打包。进食时先松手。6 秒内，鼠队叼的这些物品在厨师眼里都是同款米袋。松口露出原物，毒效不变。</p>
             <p><b>门童 · Doorman</b>　空手对准 3 米内的厨房东门或北门，按左 Shift 或 RT 挂帘。8 秒内首人通过后，门口空着才封门 2 秒。门童也能触发，也会被挡。门中有人就收帘，落空不退冷却。</p>
             <p>打包鼠和门童默认关闭。房主在「职业对抗」的「老鼠职业」或「厨师流派」中分别勾选。两者都要求全员上报同版 Advanced，开真人单厨局。打包或挂帘成功即开始个人冷却，默认都为 30 秒。</p>
@@ -111,7 +120,7 @@
             <p>命中、全空或超时，两人都活着回原地。最后一发命中也算赢。命中赢得 2 发普通子弹，优先装进枪里。空手时手里拿 1 发，另 1 发落在脚边。拿着别的东西时，两发都落在脚边。三发全空或超时，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。</p>
             <details lang="en">
               <summary>Gunslinger · Recall your pistol and duel a friend</summary>
-              <p>Use the same version and play the restaurant with one human chef. The host opens F8 → Roles &amp; Tasks, and enables Versus Roles. Seven of the eight chef styles are enabled by default. The host can enable Doorman separately. Leave only Gunslinger on under Chef Styles to guarantee the pick.</p>
+              <p>Use the same version and play the restaurant with one human chef. The host opens F8 → Roles &amp; Tasks, and enables Versus Roles. Eight of the nine chef styles are enabled by default. The host can enable Doorman separately. Leave only Gunslinger on under Chef Styles to guarantee the pick.</p>
               <p>Keep your hands free when you pick Gunslinger. You get the restaurant’s pistol once, unless someone else holds it. It starts empty. Any rounds already loaded stay in the gun. To reload in the restaurant, aim the pistol at a loose bullet and press Use (E) when prompted. With empty hands, press Left Shift or RT to recall the pistol if nobody is holding it. Loaded rounds stay in the gun. A successful recall starts its own 90-second cooldown. The duel cooldown stays the same.</p>
               <p>You must hold the pistol to start a duel. An empty pistol works too. Aim at a free, living rat controlled by another player and tap Left Shift or RT. The duel starts instantly. Both duel and exile selection favor a direct hit. When ready to target, the thin ring shows the maximum allowance at close range. Aim closer to the center for distant rats. A visible rat within 2° of your aim and at most 0.22 m from the center ray may also qualify. Walls block selection. Actual shots still follow the exact crosshair. If no target is selected, there’s no cooldown. The rat drops any item where they stood. Two silhouettes stay behind while the others keep playing.</p>
               <p><b>Exiler</b>　After three mistakes end a trial in failure or the timer runs out, only the original Exiler sees the return point for 3 seconds. The marker stays put. The rat can move immediately. Success and cancellation give no marker.</p>
@@ -137,17 +146,17 @@
             <p><b>职业对抗</b>　这里调「全员职业」「技能鼠上限」「鼠夹与受伤」和「毒饵警报」。名额默认 3，可调 0–__SLOTS__。全员职业开启时隐藏上限，关闭后恢复原值。点「老鼠职业」或「厨师流派」里的名字看详情，右侧开关管抽签。大厅至少 2 人时，房主可在职业对抗和老鼠职业两页看名额预告。选短局后，这里会提示本局暂停职业和任务增强。</p>
             <p><b>鼠夹与受伤</b>　默认开。厨师抱鼠时也能按放置键复位空夹。老鼠眩晕后会受伤，队友能在叫醒时一并治好。关闭后鼠夹和救醒都按原版处理。</p>
             <p><b>毒饵警报</b>　默认关。老鼠首次拿起一份毒饵时，只有厨师听到警报、看到拿取处的固定标记。每份只报一次。</p>
-            <p><label for="settingQuery"><b>查设置路径</b>　共 120 条房规。输入设置名、职业或配置键</label></p>
+            <p><label for="settingQuery"><b>查设置路径</b>　共 126 条房规。输入设置名、职业或配置键</label></p>
             <input id="settingQuery" type="search" placeholder="例如  报警前等待、格斗家、FighterTugs" />
             <output id="settingPaths" for="settingQuery" class="fine"></output>
             <dl class="settings">
               <div>
                 <dt>老鼠职业</dt>
-                <dd>十一职共 29 项参数。十一种鼠职，默认开启十种。打包鼠默认关闭。幽影鼠可调站定时可见度和完全显形的速度门槛。默认每职限 1 只。开启「全员职业」时，发齐各职后只重复侦察员、欺诈师和飞鼠。单鼠排除魔术师、傀儡师和打包鼠。内鬼鼠只在被牧羊人策反后出现。复活不重抽。</dd>
+                <dd>十二职共 30 项参数。十二种鼠职，默认开启十一种。打包鼠默认关闭。幽影鼠可调站定时可见度和完全显形的速度门槛。默认每职限 1 只。开启「全员职业」时，发齐各职后只重复侦察员、欺诈师和飞鼠。单鼠排除魔术师、傀儡师和打包鼠。内鬼鼠只在被牧羊人策反后出现。复活不重抽。</dd>
               </div>
               <div>
                 <dt>厨师流派</dt>
-                <dd>八种流派，默认开启七种，共 34 项参数。门童默认关闭。内鬼鼠相关设置在「牧羊人」页。回声者的第二声有独立子页。开局最多三选一，8 秒内未选或先用主技能就保留第一项。只有一种时直接使用，全关则为普通厨师。单鼠局排除牧羊人。</dd>
+                <dd>九种流派，默认开启八种，共 37 项参数。门童默认关闭。内鬼鼠相关设置在「牧羊人」页。回声者的第二声有独立子页。开局最多三选一，8 秒内未选或先用主技能就保留第一项。只有一种时直接使用，全关则为普通厨师。单鼠局排除牧羊人。</dd>
               </div>
               <div>
                 <dt>厨师通用</dt>
@@ -170,10 +179,11 @@
               <p><b>原版餐厅</b>　扩建、重排和桌间隔断支持 2–16 人，普通或节日主题。职业和任务数按房主设置。启用职业或任务增强时，全员还需上报同版 Advanced。</p>
               <p><b>原版餐厅 → 原版地图增强</b>　默认关闭。六种扩建都在办公室和储藏室之间加一间房，鼠和厨师都能穿过。随机只抽备货间、值班室、分拣间、转向备货间、转向值班室。传菜间需手选，鼠可钻东墙的洞进厨房，厨师从办公室或储藏室包抄。</p>
               <p><b>扩建后按 Tab 认房间。</b> 加值班室或转向值班室时，原房标为「原办公室」。加备货间、转向备货间、分拣间或传菜间时，原房标为「原储藏室」。转向房在图上仍叫「值班室」或「备货间」。</p>
-              <p><b>七种整厅重排</b>　在「原版餐厅 → 原版地图增强」里选，开局照常抽任务。重排时隐藏并停用桌间隔断，保留开洞设置。</p>
+              <p><b>八种整厅重排</b>　在「原版餐厅 → 原版地图增强」里选，开局照常抽任务。重排时隐藏并停用桌间隔断，保留开洞设置。</p>
               <p>7「办公室与仓库对调」让两间房互换位置，家具和任务点随房间移动。8「前厅长桌横摆」让长桌横过来，双人桌斜排，能从两侧绕行。9「长桌横摆与后场对调」同时改变前厅和后场。10「长桌居中」让长桌移到前厅中央，原位摆两张小桌，办公室和仓库对调。11「随机整厅重排」只从 7～10 等概率抽一张。</p>
-              <p><b>12～14 需手选</b>　12__ROOM_TABLES__移动前厅四组桌椅，桌烛和食物跟着走，长桌和后场不动。13__ROOM_CROSS__也移动这四组桌椅，长桌不动，另将办公室和储藏室对调。从厨房往西到储藏室，往南到办公室。</p>
-              <p>14__ROOM_DISPATCH_LAYOUT__　__ROOM_DISPATCH_NOTE__</p>
+              <p><b>12～15 需手选</b>　12__ROOM_TABLES__移动前厅四组桌椅，桌烛和食物跟着走，长桌和后场不动。13__ROOM_CROSS__也移动这四组桌椅，长桌不动，另将办公室和储藏室对调。从厨房往西到储藏室，往南到办公室。</p>
+              <p>14__ROOM_DISPATCH_LAYOUT__　__ROOM_DISPATCH_LAYOUT_NOTE__</p>
+              <p>15__ROOM_EAST_LAYOUT__　__ROOM_EAST_LAYOUT_NOTE__</p>
               <p><b>原版餐厅 → 桌间隔断</b>　默认「保留原布局」。隔断可单开，也能叠加任一种扩建。可指定「靠厨房开洞」或「靠窗开洞」，选「随机」则从两种洞口中抽一种。老鼠钻洞，厨师从两侧绕行。靠窗的洞在圆桌后方。</p>
               <p>扩建房不再复制微波炉和电脑。电脑仍在原办公室。扩建或加隔断不会搬动服务铃，想让铃换位置，请开启「原版任务增强 → 随机任务点」。</p>
               <p><b>储藏室微波炉</b>　选择备货间、分拣间、转向备货间或传菜间，同时开启「原版任务增强 → 随机任务点 → 咖啡机、电视、酒瓶和微波炉」时，储藏室的真炉有一半机会移入扩建房。固定设备时不搬。值班室和转向值班室不参与。厨房一台固定，全场仍只有两台。双炉任务揭晓后按 Tab 查本局房名。</p>
@@ -191,12 +201,13 @@
               <p><code>Room</code> 只在 <code>Mode</code> 为 1 时生效。__ROOM_VARIANTS__。</p>
               <p><code>Drawing</code> 填 0 随机生成、1 码头、2 双闸回廊、3 折返廊、4 房主自带图。<code>Layout</code> 填 0 随机或 1–6 对应 A–F。</p>
             </details>
-            <p><b>共 69 项参数</b>　联机同步 68 项技能参数，房主另有 1 项设置，可调守望者的报警前等待。19 个职业页都能调参数。点「老鼠职业」或「厨师流派」中的名字进入，右侧开关只管是否参加抽签。</p>
+            <p><b>共 73 项参数</b>　联机同步 72 项技能参数，房主另有 1 项设置，可调守望者的报警前等待。21 个职业页都能调参数。点「老鼠职业」或「厨师流派」中的名字进入，右侧开关只管是否参加抽签。</p>
             <p><b>恢复本页默认</b>　「职业与任务」页只关闭两个主开关。「职业对抗」页关闭全员职业和毒饵警报、名额恢复到 3、打开「鼠夹与受伤」。职业列表只恢复抽签开关，角色详情只恢复该角色参数。「原版任务增强」页会恢复锁定时长，保留「随机任务点」和「扩展任务池」两个子页的选择。</p>
             <details class="fine settings-keys">
               <summary>核对房主配置键、默认值和范围</summary>
               <p>房主在开局前修改，开局时锁定。<code>ratlab.advanced.cfg</code> 中的 <code>[Match]</code>、<code>[Rats]</code> 等为分组。开关的默认值以下方说明为准。</p>
               <p><code>[Match]</code>　<code>Enabled</code> 职业对抗和 <code>Tasks</code> 原版任务增强新装默认关。<code>SkillSlots</code> 名额 3（0–__SLOTS__），<code>FillRoles</code> 全员职业默认关。<code>[Rats] Wisp</code> 幽影鼠、<code>[Chef] Gunslinger</code> 枪手、<code>[Chef] Exile</code> 放逐者、<code>[Rats] Fighter</code> 和 <code>[Chef] Hunter</code> 默认开。</p>
+              <p><code>[Rats] Tarot</code> 塔罗师和 <code>[Chef] Gambler</code> 赌徒默认开。在 <code>[Skills]</code> 中，<code>TarotCooldown</code> 抽牌冷却默认 30 秒（10–120），<code>GambleRange</code> 选鼠范围默认 6 米（2–12），<code>GambleSeconds</code> 猜碗时限默认 5 秒（2–10），<code>GambleCooldown</code> 猜碗冷却默认 30 秒（15–120）。</p>
               <p><code>[Rats] Packer</code> 打包鼠和 <code>[Chef] Doorman</code> 门童默认关。以下五项都在 <code>[Skills]</code>，单位为秒。</p>
               <p>打包鼠的 <code>PackSeconds</code> 打包时长默认 6（1–15），<code>PackCooldown</code> 打包冷却默认 30（5–120）。门童的 <code>CurtainWindow</code> 挂帘后触发时限默认 8（2–20），<code>CurtainSeconds</code> 封门时长默认 2（1–5），<code>CurtainCooldown</code> 挂帘冷却默认 30（5–120）。</p>
               <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤和 <code>CageHunger</code> 笼内饥饿加速默认开，<code>PoisonAlarm</code> 毒饵警报默认关。原版任务增强中的 <code>ShuffleGoals</code> 随机任务点、<code>ShuffleRitual</code> 随机复活法阵、<code>RandomPhone</code> 随机电话号码、<code>ExpandedGoals</code> 扩展任务池默认开。<code>GoalLock</code> 任务锁定默认关，<code>GoalLockSeconds</code> 30 秒（1–60）。</p>
@@ -218,7 +229,7 @@
             <p><b>牧羊人</b>　抱住清醒鼠，另有笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。视野内无遮挡的内鬼常有描边。报点命中后，默认 3 秒内可隔墙看见内鬼。空手按左 Shift 或 RT 传送到固定报点附近，落地时面向报点。先试离自己最近的报点，不能落脚就试下一个。全部受阻可在原时限内重试。每次报点只能成功传送一次，成功后透视结束。内鬼不动，也不掉物。标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。空手朝固定报点前进可加速 25%。内鬼死亡且尚未复活时可换人。旧内鬼先复活就保留身份。换人后旧内鬼复活为普通鼠，新人继承报点剩余冷却。</p>
             <p><b>回声者 · 敲锅听声</b>　首声预警 0.5 秒，鼠要趁这段时间停稳。随后监听 2.5 秒，每只自由鼠首次在地面移动就被标记，再停步也算命中。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声预警 0.4 秒，只复查先前听见且仍能探测的鼠。命中后定身 1.2 秒，停步躲不开。两次标记各在原地保留 1.5 秒。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
             <p><b>守望者 · 巡逻与折返</b>　房主在「厨师流派 → 守望者」调整「报警前等待」，默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒。这项设置独立于折返读条，后者默认 0.8 秒。空手按左 Shift 或 RT 派机器厨师巡逻追鼠，不能抓鼠。默认持续 10 秒，拿物或抱鼠时仍在。两边都有脚步声和近身音乐。侦察只认真人。机器厨师沿自己的朝向观察前方 10 米，沿用原版垂直视角 75° 和 16∶9 画幅。每次只向守望者报一次机器厨师的位置。空手再按主技能，折返到它停步的位置。</p>
-            <p><b>冷却</b>　打包鼠和门童各自默认冷却 30 秒，不随人数分档。隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者、枪手决斗、放逐者和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。枪手的决斗从成功入场起算。召回手枪另计。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>
+            <p><b>冷却</b>　塔罗师、赌徒、打包鼠和门童各自默认冷却 30 秒，不随人数分档。隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者、枪手决斗、放逐者和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。枪手的决斗从成功入场起算。召回手枪另计。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>
             <p><b>鼠队</b>　所有鼠都能做任务、开笼。主动技能按 F 或手柄方向键右。飞鼠空手朝墙走攀爬，按一次跳跃蹬开，下落时按住跳跃滑翔。平视起飞沿用普通滑翔。低头俯冲，抬头或后拉升高。速度太低会失速，低头俯冲恢复，松开跳跃收翼。</p>
             <p><b>通灵师 · 连续离体</b>　空手按 F 离体。离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸。靠近到 0.75 米内且无遮挡时按 F，优先回到未被抱住的原身，否则借用最近的合格鼠尸。借尸后原身死亡。默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒。若只剩 3 秒，等 3 秒就能再开。从空储备补到 4 秒需要 12 秒。</p>
             <p><b>怎么看回充提示</b>　「现在可用」表示储备已够。还没开始补充时会显示「几秒后回充」，开始后显示「回充中」。储备不足时另看「还需几秒可用」，这个时间已包含回充前的等待。例如侦察还剩 1 秒，收起时显示「6 秒后回充 · 还需 9 秒可用」。等到开始回充，提示变成「回充中 · 还需 3 秒可用」。</p>
@@ -229,7 +240,7 @@
             <p class="fine">独立练习房仅限单人。按 H 选课，R 重练。选「整张餐厅 → 双廊餐厅」，按 V 换角色。想单练一条路，在「房间改造 → 餐厅通道」选「书柜北廊（试验）」或「厨房南门（试验）」。从储藏室穿过南门就能到水槽。</p>
             <p class="fine">选「躲避与放逐 → 放逐挑战 → 随机放逐」，按 R 重抽。联机时由放逐者发起挑战。各课按键见下方卡片。距离均为游戏单位。</p>
             <p class="fine"><b>预订牌</b>　QoL 修正了旧持有关系可能与当前状态不一致的问题。实际卡死的原因尚未确认。</p>
-            <button class="reset" id="tryTeams">查看十一职定位与技能，试算名额 →</button>
+            <button class="reset" id="tryTeams">查看十二职定位与技能，试算名额 →</button>
           </div>
         </div>
         <div class="options" id="modes"></div>
@@ -242,7 +253,7 @@
             <h1>这局怎么分职业？</h1>
             <a href="RatLab-Balance.html">查看各招的单次预算和对照试算 ↗</a>
             <p><b>8 人单厨，默认 3 个职业名额。</b>7 只鼠里，先锋、游侠、支援各 1 只，另有 4 只普通鼠。开局前在大厅按 F8，进入「职业与任务 → 职业对抗」，关闭「全员职业」后调整「技能鼠上限」。</p>
-            <p>试算默认开启十种鼠职和七种厨师流派。单鼠局排除牧羊人，厨师仍最多三选一。选 11 人并打开「全员职业」，十职各出场一次。勾选「打包鼠」后改成 12 人，十一职各出场一次。勾选「门童」后，候选流派增加到八种。关掉「打包鼠」和「幽影鼠」再选 10 人，可对照九职各出场一次的阵容。内鬼鼠只由牧羊人策反产生，替换被抓鼠的原职业，不占额外名额，也不进百变鼠轮换池。内鬼被替换后回归普通鼠队。搭配扩建、重排或桌间隔断时照常分配职业。两种短局不使用职业。</p>
+            <p>默认勾选十一种鼠职和八种流派。选 12 人再开「全员职业」，十一职各出场一次。再勾「打包鼠」并改成 13 人，十二职各出场一次。厨师最多三选一，单鼠局排除牧羊人。至少两只鼠并勾选门童时，九种流派都能入池。内鬼鼠只由牧羊人策反产生，不进开局池或百变鼠轮换池。两种短局不使用职业。</p>
           </div>
         </div>
         <div class="bench">
@@ -257,9 +268,11 @@
             </div>
             <label class="toggle" for="wisp">幽影鼠 <input id="wisp" type="checkbox" role="switch" checked /></label>
             <label class="toggle" for="packer">打包鼠 <input id="packer" type="checkbox" role="switch" /></label>
+            <label class="toggle" for="tarot">塔罗师 <input id="tarot" type="checkbox" role="switch" checked /></label>
             <label class="toggle" for="gunslinger">枪手 <input id="gunslinger" type="checkbox" role="switch" checked /></label>
             <label class="toggle" for="exile">放逐者 <input id="exile" type="checkbox" role="switch" checked /></label>
             <label class="toggle" for="doorman">门童 <input id="doorman" type="checkbox" role="switch" /></label>
+            <label class="toggle" for="gambler">赌徒 <input id="gambler" type="checkbox" role="switch" checked /></label>
             <label class="toggle" for="allJobs">全员职业 <input id="allJobs" type="checkbox" role="switch" /></label>
             <div class="quota">
               <label for="slots">技能鼠上限（0–__SLOTS__）<output id="slotsN">3</output></label>
@@ -306,7 +319,7 @@
           </div>
         </div>
         <div class="roster">
-          <h2>十一职名额与分工</h2>
+          <h2>十二职名额与分工</h2>
           <div class="duties">
             <p><span data-duty="先锋">先锋</span> 用假身、冲刺或伪装牵制厨师。</p>
             <p><span data-duty="游侠">游侠</span> 独立转点跑任务，残局赶去救人。</p>
@@ -327,9 +340,9 @@
             <tbody id="jobs"></tbody>
           </table>
           <p class="fine">按名额分配时，<b>实际发出 0 个</b>时全是普通鼠。<b>只发 1 个</b>时，若实际只有 1 只鼠，排除魔术师、傀儡师和打包鼠，优先游侠。没有游侠时先等概率选有职业的组，再从组内抽一职。若有多只鼠，所有可用职业等概率抽取。</p>
-          <p class="fine"><b>发 2 个</b>时优先一名游侠搭配一名先锋或支援。<b>发 3–__SLOTS__ 个</b>时每轮打乱三组顺序，从仍有职业可选的每组各抽一职，分够就停。发满 9 个名额，三组各有 3 只。十一职全开，第 10 个名额从先锋和游侠中抽一组，第 11 个给另一组。每职限 1 只，其余为普通鼠。</p>
+          <p class="fine"><b>发 2 个</b>时优先一名游侠搭配一名先锋或支援。<b>发 3–__SLOTS__ 个</b>时每轮打乱三组顺序，从仍有职业可选的每组各抽一职，分够就停。发满 9 个名额，三组各有 3 只。默认十一职的最后两个名额从游侠和支援各抽一职。十二职全开时每组 4 只。每职限 1 只，其余为普通鼠。</p>
           <p class="fine"><b>百变鼠最多 1 只。</b>有合格技能时首抽不空，之后可抽到空档，相邻两轮不重复。离体时延后轮换，换招会解除伪装。已禁用的技能不参与。打包鼠默认关闭，勾选后有队友且没人抽到才可借用。队友已有的技能中，只有侦察员、欺诈师、飞鼠仍能抽到。单鼠排除魔术师、傀儡师和打包鼠。没有可用技能时全程空档。</p>
-          <p class="fine"><b>全员职业默认关闭。</b>开启后忽略名额。鼠数少于可用职业数时，从所有可用职业中等概率、不放回抽取，单鼠排除魔术师、傀儡师和打包鼠。人数足够时先发齐可用职业，再从已启用的侦察员、欺诈师和飞鼠中逐轮抽取，每轮每职最多一次。例如 16 人单厨、关掉打包鼠和幽影鼠时，这三职各 3 只，其余六职各 1 只。只开回幽影鼠，前三职中的两职各 3 只，另一职 2 只，幽影鼠和其余六职各 1 只。两职都开时，三个可重复职业中有一职 3 只，另两职各 2 只，其余八职各 1 只。三个可重复职业全关时，剩余玩家当普通鼠。</p>
+          <p class="fine"><b>全员职业默认关闭。</b>开启后忽略名额。鼠数少于可用职业数时，从所有可用职业中等概率、不放回抽取，单鼠排除魔术师、傀儡师和打包鼠。人数足够时先发齐可用职业，再从已启用的侦察员、欺诈师和飞鼠中逐轮抽取，每轮每职最多一次。例如 16 人单厨，默认十一职时，三个可重复职业中有一职 3 只，另两职各 2 只，其余八职各 1 只。十二职全开时，三个可重复职业各 2 只，其余九职各 1 只。三个可重复职业全关时，剩余玩家当普通鼠。</p>
         </div>
       </section>
     </main>
