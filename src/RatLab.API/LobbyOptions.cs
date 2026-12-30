@@ -14,6 +14,8 @@ public sealed partial class Panel
     private int _memberOffset;
     private float _nextCapture;
     private int _detail = -1;
+    private (string Host, string Peer, string Language) _detailSource;
+    private readonly List<string> _detailLines = new();
     private float _nextNames;
     private readonly SortedDictionary<ulong, string> _players = new();
     private Listing _recording;
@@ -400,26 +402,50 @@ public sealed partial class Panel
         return text.ToString().Trim();
     }
 
+    private void ReadModuleDetails(string host, string peer)
+    {
+        // 报告已按模块 ID 排序并校验。只保留当前详情的文字，姓名和页码另取。
+        var source = (host, peer, TextTable.Language);
+        if (_detailSource == source)
+            return;
+        var modules = new SortedDictionary<string, (string Expected, string Own)>(StringComparer.Ordinal);
+        void Read(string manifest, bool fromHost)
+        {
+            foreach (string item in manifest.Split('|'))
+            {
+                int split = item.IndexOf('=');
+                string id = item.Substring(0, split);
+                string version = item.Substring(split + 1);
+                modules.TryGetValue(id, out var row);
+                modules[id] = fromHost ? (version, null) : (row.Expected, version);
+            }
+        }
+        bool compare = host != null && host != peer;
+        if (compare)
+            Read(host, true);
+        Read(peer, false);
+        _detailLines.Clear();
+        foreach (var module in modules)
+        {
+            var (expected, own) = module.Value;
+            string status = own == null ? Text["lobby.missing"] : !compare || expected == own ? own :
+                expected == null ? $"{own} · {Text["lobby.extra"]}" : $"{own} · {Text["lobby.mismatch"]} ({expected})";
+            _detailLines.Add(module.Key.Substring("ratlab.".Length) + "    " + status);
+        }
+        _detailSource = source;
+    }
+
     private void MemberModules(string name, string host, string peer)
     {
         _drawing.Title(Text.Format("lobby.single", _detail + 1, _players.Count, name));
-        var names = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (string manifest in new[] { host, peer })
-            if (manifest != null)
-                foreach (var pair in manifest.Split('|'))
-                    names.Add(pair.Split('=')[0]);
         if (peer == null)
             _drawing.Note(Text["lobby.unknown"]);
         else
-            foreach (var module in names)
-            {
-                var own = LobbySync.VersionOf(peer, module);
-                var expected = LobbySync.VersionOf(host, module);
-                string status = own == null ? Text["lobby.missing"] : expected == null
-                    ? (host == null ? own : $"{own} · {Text["lobby.extra"]}") :
-                    expected == own ? own : $"{own} · {Text["lobby.mismatch"]} ({expected})";
-                _drawing.Note(module.Substring("ratlab.".Length) + "    " + status);
-            }
+        {
+            ReadModuleDetails(host, peer);
+            foreach (string line in _detailLines)
+                _drawing.Note(line);
+        }
         _detail = DrawPageButtons(_detail, _players.Count, step: 1);
     }
 

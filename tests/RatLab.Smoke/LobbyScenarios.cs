@@ -243,7 +243,8 @@ internal static partial class Scenarios
             host.CustomMessagingManager.Inject(id, packet, TestProtocol.Lobby);
         }
 
-        Report(2, manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.16"));
+        string older = manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.16");
+        Report(2, older);
         Report(3, string.Join("|", manifest.Split('|').Where(item => !item.StartsWith("ratlab.config="))));
         Report(4, manifest + "|ratlab.ztest=" + Panel.Version);
         for (ulong id = 5; id <= 9; id++)
@@ -263,6 +264,27 @@ internal static partial class Scenarios
         Require(UiProbe.Notes.Any(note => note.Contains("第 3/10 人")) &&
             UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.16") && note.Contains(Panel.Version)),
             "a version mismatch shows the reported and expected versions on the selected member");
+        string ApiLine() => UiProbe.Notes.Single(line => line.StartsWith("api    ", StringComparison.Ordinal));
+        string mismatch = ApiLine();
+        Draw();
+        Require(ReferenceEquals(mismatch, ApiLine()), "an unchanged detail reuses the formatted module line");
+        try
+        {
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            Require(ApiLine() == $"api    0.0.16 · Version mismatch ({Panel.Version})",
+                "a language change updates the selected module without another report");
+            Report(2, manifest);
+            Draw();
+            Require(ApiLine() == "api    " + Panel.Version, "a new report refreshes the open detail immediately");
+        }
+        finally
+        {
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            Report(2, older);
+        }
+        Draw();
+        Require(ApiLine() == mismatch, "restoring the report and language restores the original mismatch");
         Draw("下一页");
         Draw();
         Require(UiProbe.Notes.Any(note => note.StartsWith("config") && note.Contains("未上报")),
