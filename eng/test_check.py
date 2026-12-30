@@ -90,6 +90,21 @@ class ProjectGraph(unittest.TestCase):
                 api.write_text(f"<Project>{local}{item}</Project>", encoding="utf-8")
                 self.assertIn(api.name, "\n".join(self.errors()))
 
+    def test_assembly_hint_paths_follow_the_same_module_boundaries_as_include(self):
+        original = self.qol.read_text(encoding="utf-8")
+        for name, allowed in (("UnityEngine.UI", True), ("RatLab.API", True),
+                              ("RatLab.Rooms", False), ("RatLab.Practice", False)):
+            hint = rf"$(Libs)\{name}.dll"
+            for ref in (f'<Reference Include="$(Lib)" HintPath="{hint}" />',
+                        f'<Reference Include="$(Lib)"><HintPath>{hint}</HintPath></Reference>'):
+                with self.subTest(reference=ref):
+                    item = f"<PropertyGroup><Lib>{name}</Lib></PropertyGroup><ItemGroup>{ref}</ItemGroup>"
+                    self.qol.write_text(original.replace("</Project>", item + "</Project>"), encoding="utf-8")
+                    if allowed:
+                        self.assertEqual([], self.errors())
+                    else:
+                        self.assertIn(hint, "\n".join(self.errors()))
+
     def test_solution_and_projects_must_be_in_the_source_inventory(self):
         for name in ("RatLab.slnx", "RatLab.Config.csproj", "RatLab.ContractCheck.csproj"):
             with self.subTest(name=name):

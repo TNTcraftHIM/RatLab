@@ -150,9 +150,13 @@ def check_graph(files):
             parent, path = "", path.removeprefix("$(RatLabRoot)").lstrip("/\\")
         return posixpath.normpath(posixpath.join(parent, path.replace("\\", "/")))
 
-    def includes(tree, tag):
+    def item_paths(tree, tag):
         for node in tree.iter(tag):
-            for item in node.get("Include", "").split(";"):
+            paths = node.get("Include", "").split(";")
+            if tag == "Reference":
+                paths.append(node.get("HintPath", ""))
+                paths.extend(hint.text or "" for hint in node.findall("HintPath"))
+            for item in paths:
                 if item.strip():
                     yield item.strip()
 
@@ -191,7 +195,7 @@ def check_graph(files):
         project = ROOT / name
         tree = ElementTree.parse(project)
         parent = posixpath.dirname(name)
-        refs = [project_path(ref, parent) for ref in includes(tree, "ProjectReference")]
+        refs = [project_path(ref, parent) for ref in item_paths(tree, "ProjectReference")]
         if sorted(refs) != sorted(dependencies[name]):
             yield f"Unexpected module dependencies for {project.name}: {refs}, expected {dependencies[name]}"
         for missing in sorted(set(refs) - projects):
@@ -199,11 +203,11 @@ def check_graph(files):
 
         peers = plugins - {name}
         directories = tuple(posixpath.dirname(peer).casefold() + "/" for peer in peers)
-        for source in includes(tree, "Compile"):
+        for source in item_paths(tree, "Compile"):
             if project_path(source, parent).casefold().startswith(directories):
                 yield f"{project.name} links another plugin's source: {source}"
         forbidden = {PurePosixPath(peer).stem.casefold() for peer in peers.difference(dependencies[name])}
-        for ref in includes(tree, "Reference"):
+        for ref in item_paths(tree, "Reference"):
             assembly = posixpath.basename(ref.replace("\\", "/")).partition(",")[0].strip().casefold()
             if assembly.removesuffix(".dll") in forbidden:
                 yield f"{project.name} references another plugin's assembly: {ref}"
