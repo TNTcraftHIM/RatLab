@@ -83,6 +83,7 @@ goal.traps	布夹让陪练踩中，换成队友帮它治伤	Trap a rat. Switch t
 goal.prepcounter	绕过备餐柜，比较两侧路线	Compare routes around both ends of the counter.
 goal.tubes	从鼠窝钻进管道，掉头钻回去	Enter a tube. Turn around and return to the nest.
 goal.branch	随机生成一家分店，连续按铃并让水槽溢水	Ring the bell repeatedly and overflow the sink on a random map.
+goal.lock-trap	给笼门装夹，换成老鼠拆夹、开锁救队友	Trap the lock. Switch to a rat, disarm it and open the cage.
 goal.annex-stock	跳上货架底层，按响服务铃	Hop onto the low shelf and ring the bell.
 goal.annex-office	跳上茶几，按响服务铃	Jump onto the coffee table and ring the bell.
 goal.sorting	钻过两排货架底下，沿侧道返回	Slip under both rows of shelves. Take the side aisle back.

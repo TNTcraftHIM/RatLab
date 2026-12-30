@@ -187,6 +187,9 @@ namespace RatLab.Practice
                         !Exercises.PracticeTrap.HasTriggeredVar.Value && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.EnteredObject)
                         row.G("trap");
                     break;
+                case Course.LockTrap:
+                    row.T(Side);
+                    break;
                 case Course.Computer when Exercises.PracticeComputer && mobile:
                     row.T("keyboard");
                     break;

@@ -49,7 +49,8 @@ public sealed class Room : BaseUnityPlugin
     internal static bool SeparateSeats => Current == Course.Listening && Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter;
     internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
         !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
-        Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix or Course.Ring);
+        Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or
+            Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix or Course.Ring or Course.LockTrap);
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
 
     private void Awake()
@@ -524,6 +525,12 @@ public sealed class Room : BaseUnityPlugin
                 Exercises.TrapT();
             return;
         }
+        if (Current == Course.LockTrap)
+        {
+            if (key == Key.T)
+                Exercises.LockTrapT();
+            return;
+        }
         if (Current == Course.Computer)
         {
             if (key == Key.T)
@@ -747,7 +754,7 @@ public sealed class Room : BaseUnityPlugin
         _tauntFrame = -1;
         // 每次从快捷方式直达的课次相同。电话练习单独抽种子，避免重开游戏总是同一串号码。
         Session.Epoch = phoneRelay ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : (uint)Round.Id;
-        bool special = course == Course.Ring || phoneRelay || trial != ChefTrial.None || Lesson != TaskLesson.None ||
+        bool special = course is Course.Ring or Course.LockTrap || phoneRelay || trial != ChefTrial.None || Lesson != TaskLesson.None ||
             variant != TaskFeatures.None || trick != TrickMode.Original;
         var job = special ? Job.None : course switch
         {
@@ -934,6 +941,8 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Wisp)
             WispLesson.End();
+        if (Current == Course.LockTrap)
+            Exercises.EndLockTrap();
         if (Dive)
         {
             Movement.PracticeDive = false;
@@ -1030,6 +1039,9 @@ public sealed class Room : BaseUnityPlugin
             PracticeHud.Draw(Current, false);
         if (Current == Course.Branch)
             BranchMap.Draw(BranchLab.ShowMap, InputController.instance.GetShowTodo());
+        // 本课保留鼠夹预览和伤势反馈，不显示职业技能栏。
+        if (Current == Course.LockTrap && LocalView.TryGetActorFrame(GameManager.instance.GetControlledPlayerController(), out var frame))
+            TrapView.Draw(frame);
         if (ShowSkills && !(Lesson != TaskLesson.None && InputController.instance.GetShowTodo()))
             LocalView.Draw();
         else

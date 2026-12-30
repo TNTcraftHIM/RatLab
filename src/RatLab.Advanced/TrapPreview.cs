@@ -27,7 +27,11 @@ internal static class TrapPreview
             !chef.CanControlCharacter() || chef.HeldObject is not { } item || !item ||
             !item.TryGetComponent<Mousetrap>(out var trap) || !trap.Placeable ||
             item.HeldBy != chef || !chef.PossibleInteractables.Contains(trap.Placeable) ||
+#if RATLAB_PRACTICE
+            RatLab.Practice.LockTrapAnchor.Preview(chef, trap, FreePosition, out var rotation) is not Vector3 point)
+#else
             FreePosition?.Invoke(trap.Placeable) is not Vector3 point)
+#endif
         {
             if (_preview && _preview.gameObject.activeSelf)
                 _preview.gameObject.SetActive(false);
@@ -62,6 +66,9 @@ internal static class TrapPreview
         var forward = GameCamera.instance.transform.forward;
         forward.y = 0;
         var facing = forward.sqrMagnitude > .00000001f ? Quaternion.LookRotation(forward) : Quaternion.identity;
+#if RATLAB_PRACTICE
+        facing = rotation ?? facing;
+#endif
         _preview.SetPositionAndRotation(point, facing);
         if (!_preview.gameObject.activeSelf)
             _preview.gameObject.SetActive(true);

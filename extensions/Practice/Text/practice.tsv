@@ -36,6 +36,7 @@ course.escort	厨师押送	Carry a rat
 course.remix	原房重组	Room remix
 course.wisp	幽影鼠 · 开笼显形	Wisp · Cage rescue
 course.ring	叼戒指回窝	Bring the ring home
+course.locktrap	笼门装夹	Trap the cage lock
 key.semicolon	分号	Semicolon
 key.quote	引号	Quote
 key.comma	逗号	Comma
@@ -97,6 +98,8 @@ controls.show-map	Y  打开地图      {0}  大地图	Y  Show map      {0}  Full
 controls.chef	V  试厨师视角	V  Play as chef
 controls.rat	V  试老鼠视角	V  Play as rat
 controls.role	T  切换角色	T  Switch role
+controls.locktrap-rat	T 换成开锁的老鼠	T Play as the rescuer
+controls.locktrap-chef	T 换回厨师	T Back to chef
 controls.toilet	T  去另一厕	T  Other toilet
 controls.keyboard	T  回键盘	T  Back to keyboard
 controls.first	T  第一人称	T  First person

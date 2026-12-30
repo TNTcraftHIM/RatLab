@@ -6,7 +6,7 @@ internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
     Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak,
-    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring
+    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring, LockTrap
 }
 
 internal enum TaskLesson { None, Candles, CoffeeReturn, LastCall }
@@ -104,7 +104,7 @@ internal static class TrainingRules
     public static bool HunterCourse(Course course, ChefStyle style) =>
         course == Course.Listening && style is ChefStyle.Shepherd or ChefStyle.Hunter;
     public static bool ChefCourse(Course course) =>
-        course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter or Course.Traps;
+        course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter or Course.Traps or Course.LockTrap;
     public static ChefStyle NextStyle(ChefStyle style) => style switch
     {
         ChefStyle.Listen => ChefStyle.Scarecrow,
@@ -116,6 +116,7 @@ internal static class TrainingRules
 
     public static bool InCage(Course course, int mouse)
         => (course is Course.Rescue or Course.Wisp && (mouse == 1 || mouse == 2)) ||
+           (course == Course.LockTrap && mouse > 0) ||
            (course == Course.RescueRelay && mouse < 3) ||
            (course is Course.Sudoku or Course.Swap && mouse == 0);
 }

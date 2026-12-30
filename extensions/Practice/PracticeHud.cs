@@ -372,6 +372,7 @@ internal static class PracticeHud
         Course.Struggle => Exercises.StruggleLesson(_taunt),
         Course.Escort => Exercises.EscortLesson,
         Course.Traps => Exercises.TrapLesson,
+        Course.LockTrap => LockTrapLesson(),
         Course.Computer => ComputerLesson(),
         Course.Toilets => Exercises.ToiletLesson,
         Course.Branch => BranchLab.Lesson,
@@ -404,6 +405,7 @@ internal static class PracticeHud
         Course.Struggle => Copy["controls.chef"],
         Course.Escort => Copy["controls.rat"],
         Course.Traps => Copy["controls.role"],
+        Course.LockTrap => Copy[Exercises.Chef.IsControlled ? "controls.locktrap-rat" : "controls.locktrap-chef"],
         Course.Toilets when BonusOvens.CanDrop => Copy["controls.toilet"],
         Course.Computer => Copy["controls.keyboard"],
         _ when TrainingRules.PuppetCourse(course) => PuppetPracticeView.ThirdPerson ?
@@ -411,6 +413,32 @@ internal static class PracticeHud
         _ when TrainingRules.KitchenCourse(course) => Copy["controls.counter"],
         _ => null
     };
+
+    private static (string Goal, string Hint) LockTrapLesson()
+    {
+        var text = Room.Lessons;
+        if (Exercises.Door.IsOpenVar.Value)
+            return (text["locktrap.open"], Copy["relay.clear"]);
+        var trap = Exercises.PracticeTrap;
+        if (!trap)
+            return (text["trap.missing"], text["retry"]);
+        var chef = Exercises.Chef;
+        if (chef.IsControlled)
+        {
+            if (LockTrap.Mounted)
+                return LockTrap.Armed
+                    ? (text["locktrap.armed"], text["locktrap.choice"])
+                    : (text["locktrap.spent"], text["locktrap.rescue"]);
+            if (chef.HeldObject != trap.Pickup)
+                return (text["locktrap.hold"], text["trap.retry"]);
+            return (text.Prompt("locktrap.place", PlaceKey), text["locktrap.preview"]);
+        }
+        if (LockTrap.Armed)
+            return (text.Prompt("locktrap.remove", PlaceKey), text.Prompt("locktrap.risk", UseKey, LockTrap.TripPoint));
+        if (LockTrap.Mounted && Exercises.Mice[0].RatStateVar.Value == RatController.RatState.Stunned)
+            return (text["locktrap.hit"], text.Prompt("locktrap.awake", UseKey));
+        return (text.Prompt("locktrap.unlock", UseKey), text[LockTrap.Mounted ? "locktrap.spent" : "locktrap.empty"]);
+    }
 
     private static (string Goal, string Hint) ComputerLesson()
     {

@@ -122,6 +122,10 @@ internal static partial class Exercises
         return collider ? collider.bounds.center : Door.transform.position;
     }
 
+    // 前两只各走一侧，第三只从中间出笼。
+    private static Vector3 CageOffset(int mouse, float spacing) =>
+        Cage.transform.forward * (mouse == 1 ? spacing : mouse == 2 ? -spacing : 0f);
+
     private static Vector3 Outside(float distance)
     {
         Vector3 door = DoorPoint();
@@ -309,7 +313,7 @@ internal static partial class Exercises
                 continue;
             if (TrainingRules.InCage(course, i))
             {
-                var dest = Cage.RatTargetTransform.position + Cage.transform.forward * (i == 0 ? 0 : (i == 1 ? .085f : -.085f));
+                var dest = Cage.RatTargetTransform.position + CageOffset(i, course == Course.LockTrap ? .2f : .085f);
                 if (course == Course.Sudoku && Board)
                     dest = Vector3.MoveTowards(dest, Board.transform.position, .16f);
                 FaceRat(r, dest, Board ? Board.transform.position : DoorPoint());
@@ -422,6 +426,13 @@ internal static partial class Exercises
             PrepareEscort();
         if (course == Course.Traps)
             PrepareTraps();
+        if (course == Course.LockTrap)
+        {
+            var door = DoorPoint();
+            FaceRat(Rat, Outside(.19f), door);
+            FaceChef(Outside(.85f), door);
+            GiveTrap();
+        }
         if (course == Course.Toilets)
             PrepareToilets();
         if (course == Course.Computer)
@@ -760,14 +771,15 @@ internal static partial class Exercises
         _wasOpen = open;
         if (Relay != null && playing)
             ObserveRelay(open);
-        if (Room.Current is Course.Rescue or Course.Wisp && open)
+        if (open && Room.Current is Course.Rescue or Course.Wisp or Course.LockTrap)
         {
-            for (int i = 1; i <= 2; i++)
+            for (int i = 1; i < Mice.Length; i++)
             {
                 var mouse = Mice[i];
-                if (mouse.IsControlled || mouse.IsHeldByChef || Time.time - _openedAt < .30f + .28f * i)
+                if (!TrainingRules.InCage(Room.Current, i) || mouse.IsControlled || mouse.IsHeldByChef ||
+                    Time.time - _openedAt < .30f + .28f * i)
                     continue;
-                var goal = _exit + Cage.transform.forward * (i == 1 ? .2f : -.2f);
+                var goal = _exit + CageOffset(i, .2f);
                 MoveOnFloor(mouse.CharacterController, goal, 1.6f);
             }
         }
