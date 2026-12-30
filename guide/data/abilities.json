@@ -74,7 +74,7 @@
         "tags": ["被抱", "连按", "禁抓", "同职业限一人"],
         "atoms": [
           {"op": "check_escape", "effect": "被抱时检查格斗家的共用冷却和厨师免疫期。两者都结束后才累计挣脱次数", "source": "src/RatLab.Advanced/Jobs.cs#TugFree"},
-          {"op": "shake", "effect": "每组第二次按键须能让厨师摇晃，间隔不足 0.2 秒时保留第一下。清醒的普通鼠会收到「连按两次 F 挣扎，无法挣脱」提示，改键后显示实际按键", "source": "src/RatLab.Advanced/Tug.cs#Try"},
+          {"op": "shake", "effect": "每组第二次按键须能让厨师摇晃，间隔不足 0.2 秒时保留第一下。清醒的普通鼠会收到「连按两次 F 挣扎」提示，改键后显示实际按键", "source": "src/RatLab.Advanced/Tug.cs#Try"},
           {"op": "count_press", "effect": "默认同一次被抱时累计 10 次有效按键。冷却或免疫期间的按键不计入挣脱进度", "source": "src/RatLab.Advanced/Rules/Struggle.cs#RecordPress"},
           {"op": "reset_progress", "effect": "松手或换位后清空进度，再被抓时重新计数", "source": "src/RatLab.Advanced/Jobs.cs#EndStruggle"},
           {"op": "release_rat", "effect": "达到房主设置的次数后，让持有者放下本人", "source": "src/RatLab.API/Capture.cs#TryEscape"},
