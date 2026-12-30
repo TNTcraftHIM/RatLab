@@ -129,7 +129,10 @@ internal static class Swap
             grip.CanDropVar.Value = false;
         }
         else
+        {
             rat.MoveToCageClientRpc(position, rat.FirstPersonCameraPosition.rotation);
+            TrapSnare.Swapped(rat, position);
+        }
     }
 
     private static bool Available(RatController rat) =>

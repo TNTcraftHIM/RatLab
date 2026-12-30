@@ -65,6 +65,24 @@ public class SnareTests
     }
 
     [Fact]
+    public void SwappingPreservesTheWalkAndCountsTheFirstStepFromTheLanding()
+    {
+        var snare = new SnareRules();
+        snare.Sample(0, true, 0, 0);
+        snare.Sample(.1, true, .5f, 0);
+        snare.Swapped(.5f, .25f, local: true);
+        snare.Sample(.2, true, .5f, 0); // Already walked back to the original position.
+        Assert.Equal(11.25f, snare.Remaining);
+
+        snare.Swapped(.25f, 0, local: false);
+        snare.Sample(.3, true, .5f, .125f); // Old side still moving before the network update.
+        snare.Sample(.4, true, .25f, .125f); // The first new sample includes an actual step.
+        Assert.Equal(11f, snare.Remaining);
+        snare.Sample(.5, true, .25f, 0);
+        Assert.Equal(10.875f, snare.Remaining);
+    }
+
+    [Fact]
     public void StaleSameFrameAndInvalidSamplesNeverContributeDistance()
     {
         var snare = new SnareRules();

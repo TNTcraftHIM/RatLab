@@ -9,6 +9,7 @@ internal static partial class Scenarios
     {
         CheckStunRescue();
         CheckStunRecovery();
+        CheckSwapRecovery();
         CheckGuestInjuryBeforeStun();
         CheckInjuryCleanup();
     }
@@ -179,6 +180,51 @@ internal static partial class Scenarios
         Draw();
         Require(Last(Runner).TrapMeters == 0 && AudioProbe.Cries.Count == 3 && UiProbe.TrapMarks.Count == 0,
             "exactly twelve meters heal a non-trap injury and stop further cries without a chef marker");
+    }
+
+    private static void CheckSwapRecovery()
+    {
+        foreach (float frame in new[] { 1f / 60, 1f / 120 })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(2, 2);
+            StartRound(Time.time + 1, new[] { Job.Magician, Job.None }, ChefStyle.Listen);
+            var host = Runner.CharacterController.transform;
+            var guest = Fighter.CharacterController.transform;
+            guest.position = new Vector3(.3f);
+            Runner.RatStateVar.Value = Fighter.RatStateVar.Value = State.Stunned;
+            Tick(Time.time + .5f);
+            Runner.RatStateVar.Value = Fighter.RatStateVar.Value = State.Normal;
+            Tick(Time.time + .5f);
+            for (int i = 0; i < 23; i++)
+            {
+                host.position.z += .5f;
+                guest.position.z += .5f;
+                Tick(Time.time + .125f);
+            }
+            host.position.z += .25f;
+            guest.position.z += .25f;
+            Tick(Time.time + .125f);
+            var source = guest.position;
+            var destination = host.position;
+            Runner.TauntServerRpc();
+            Require(host.position.x == source.x && guest.position.x == destination.x,
+                "both injured rats really swap across a short gap");
+            // The fixture delivers the RPC immediately. Replay old guest coordinates before the owner's teleport arrives.
+            guest.position = source;
+            Tick(Time.time + frame);
+            Tick(Time.time + frame);
+            guest.position = destination;
+            Tick(Time.time + frame);
+            Tick(Time.time + .5f);
+            Require(Almost(Last(Runner).TrapMeters, .25f) && Almost(Last(Fighter).TrapMeters, .25f),
+                "neither a local swap nor a delayed remote landing can finish the last quarter meter");
+            host.position.z += .25f;
+            guest.position.z += .25f;
+            Tick(Time.time + .125f);
+            Require(Last(Runner).TrapMeters == 0 && Last(Fighter).TrapMeters == 0,
+                "the first real step after a swap finishes both injuries");
+        }
     }
 
     private static void CheckGuestInjuryBeforeStun()

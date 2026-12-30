@@ -52,6 +52,9 @@ internal sealed class TrapSnare
         return player is RatController rat ? Find(rat)?._walk?.Remaining ?? 0 : 0;
     }
 
+    internal static void Swapped(RatController rat, Vector3 landing) =>
+        Find(rat)?._walk?.Swapped(landing.x, landing.z, rat.IsOwner);
+
     private static bool Target(RatController rat) => RatStatus.CurrentBody(rat) && rat != Projection.Body &&
         rat.RatStateVar.Value != RatController.RatState.Dead && !rat.IsHeldByChef &&
         !rat.EnteredObject && !Puppet.IsShell(rat);
