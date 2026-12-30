@@ -133,7 +133,7 @@ public partial class SessionTests : IDisposable
             8, 25, 30, 25, 45, 5, 10, 20, 20, 25, 15,
             8, 15, 15, 65, 30, 10, 3, 30, 30, 20, 10, 15,
             30, 10, 25, 25, 6, 4, 12, 5, 30, 15, 16, 28, 90,
-            30, 6, 8, 30
+            30, 6, 6, 30
         };
         Assert.Equal(0ul, BitConverter.ToUInt64(sent.Bytes, 120));
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 128));

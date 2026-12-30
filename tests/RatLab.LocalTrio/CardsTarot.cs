@@ -22,6 +22,11 @@ public sealed partial class TrioProbe
     private static int _seenDelta;
     private static object _dealtResult, _emptyTarotResult;
     private static Random.State? _beforeControlledDraw;
+    private static int _drawTicket;
+    private const byte Fool = 7, Lovers = 8, Death = 9;
+    private static bool ExpectedTarot(byte card, byte reveal) => _cardsRound == 1
+        ? card == Fool && reveal == Death
+        : card == Lovers && reveal == Lovers;
     private static double _readingUntil;
     private static float _casterBefore, _targetBefore;
 
@@ -60,20 +65,20 @@ public sealed partial class TrioProbe
         }
         _casterBefore = _actor.HungerAmountVar.Value;
         _targetBefore = _shell.HungerAmountVar.Value;
-        if (_cardsRound != 2)
-            return;
-        // The second round alone controls the random input. The game still draws, selects a partner,
-        // applies the real hunger change and sends its own event. Leave unrelated gameplay RNG intact.
+        // Choose only the input state. The real server still draws, settles and sends both hands.
+        // Tickets 4..7 draw Fool. Skipping Fool in the uniform 14-face deck maps index 7 to Death.
         _beforeControlledDraw = Random.state;
-        for (int i = 0; i < 256; i++)
+        for (int i = 0; i < 8192; i++)
         {
             var before = Random.state;
-            if (Random.Range(0, 8) != 7)
+            int ticket = Random.Range(0, 100);
+            if (_cardsRound == 1 ? ticket is < 4 or > 7 || Random.Range(0, 14) != 7 : ticket is < 64 or > 72)
                 continue;
+            _drawTicket = ticket;
             Random.state = before;
             return;
         }
-        throw new InvalidOperationException("No Lovers draw in 256 trials.");
+        throw new InvalidOperationException($"No matching tarot input for round {_cardsRound}.");
     }
 
     private static void RestoreDrawState()
@@ -113,23 +118,16 @@ public sealed partial class TrioProbe
         float caster = _actor.HungerAmountVar.Value, target = _shell.HungerAmountVar.Value;
         string F(float value) => value.ToString("F6", CultureInfo.InvariantCulture);
         Log($"cards-effect r={_cardsRound} epoch={Epoch} casterBefore={F(_casterBefore)} targetBefore={F(_targetBefore)} " +
-            $"casterAfter={F(caster)} targetAfter={F(target)} draw={(_cardsRound == 1 ? "natural" : "lovers")}");
+            $"casterAfter={F(caster)} targetAfter={F(target)} draw={(_cardsRound == 1 ? "fool-death" : "lovers")} ticket={_drawTicket}");
         // Fool's temporary face never determines the real effect. Lovers has exactly one other live rat.
-        float Expected(float initial, bool recipient) => _dealtCard switch
-        {
-            1 when recipient => 1f,
-            2 when recipient => 0f,
-            3 => Mathf.Min(1, initial + .25f),
-            4 => Mathf.Max(0, initial - .25f),
-            8 => (_casterBefore + _targetBefore) / 2,
-            _ => initial
-        };
-        int delta = _dealtCard == 8 ? (int)Math.Round((target - _targetBefore) * 100f) : 0;
-        _badPacket |= (_cardsRound == 2 && (_dealtCard != 8 || delta >= 0)) ||
-            (sbyte)Read(_dealtResult, "ShareDelta") != delta ||
-            (ulong)Read(_dealtResult, "Partner") != (_dealtCard == 8 ? _actor.NetworkObjectId : 0) ||
-            _dealtCard is < 1 or > 8 || Math.Abs(caster - Expected(_casterBefore, false)) > .00001f ||
-            Math.Abs(target - Expected(_targetBefore, true)) > .00001f;
+        bool shared = _cardsRound == 2;
+        float average = (_casterBefore + _targetBefore) / 2;
+        int delta = shared ? (int)Math.Round((average - _targetBefore) * 100f) : 0;
+        _badPacket |= !ExpectedTarot(_dealtCard, Convert.ToByte(Read(_dealtResult, "Reveal"))) ||
+            (shared && delta >= 0) || (sbyte)Read(_dealtResult, "ShareDelta") != delta ||
+            (ulong)Read(_dealtResult, "Partner") != (shared ? _actor.NetworkObjectId : 0) ||
+            Math.Abs(caster - (shared ? average : _casterBefore)) > .00001f ||
+            Math.Abs(target - (shared ? average : _targetBefore)) > .00001f;
     }
 
     // The host still settles the draw when it is chef. Local delivery is reserved for a mouse.
@@ -150,9 +148,8 @@ public sealed partial class TrioProbe
         _badPacket |= (ulong)Read(result, "Caster") != _actor.NetworkObjectId ||
             (ulong)Read(result, "Target") != _shell.NetworkObjectId ||
             _readingUntil <= ServerNow || _readingUntil > ServerNow + 4.1 ||
-            _seenCard is < 1 or > 8 || _seenReveal is < 1 or > 8 ||
-            (_seenCard == 7 ? _seenReveal == 7 : _seenReveal != _seenCard) ||
-            (_seenCard == 8 ? _seenPartner != _actor.NetworkObjectId || _seenDelta is < -50 or > 50 :
+            !ExpectedTarot(_seenCard, _seenReveal) ||
+            (_seenCard == Lovers ? _seenPartner != _actor.NetworkObjectId || _seenDelta is < -50 or > 50 :
                 _seenPartner != 0 || _seenDelta != 0);
         if (!Host)
             _badPacket |= _tarotBytes == null || BitConverter.ToDouble(_tarotBytes, 20) != _readingUntil ||
@@ -176,6 +173,7 @@ public sealed partial class TrioProbe
         _seenPartner = 0;
         _seenDelta = 0;
         _dealtResult = null;
+        _drawTicket = -1;
         _readingUntil = 0;
         int stars = Game.RestaurantRatingVar.Value;
         var stock = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
@@ -261,7 +259,13 @@ public sealed partial class TrioProbe
             if (_readerCount != 1)
                 return false;
             byte face = Face();
-            flashed |= _seenCard == 7 && face == _seenReveal;
+            if (_seenCard == Fool && face == Death)
+            {
+                var panel = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Tarot");
+                var name = panel.Find("Reading/Name")?.GetComponent<TextMeshProUGUI>();
+                var effect = panel.Find("Reading/Effect")?.GetComponent<TextMeshProUGUI>();
+                flashed |= Visible(name) && name.text == "死神" && effect && string.IsNullOrEmpty(effect.text);
+            }
             return face == _seenCard && (!Pilot || (float)Read(State, "Wait") > 0);
         }, 6);
         yield return CardsGate("tarot-shown");
@@ -309,22 +313,12 @@ public sealed partial class TrioProbe
             var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
             string caster = _actor.UserNameVar.Value.ToString(), target = _shell.UserNameVar.Value.ToString();
             string expected = Pilot ? $"替{target}抽的牌" : $"{caster}替你抽的牌";
-            string[] names = { "", "太阳", "月亮", "命运之轮 · 正位", "命运之轮 · 逆位", "高塔", "审判", "愚者", "恋人" };
-            string details = _seenCard switch
-            {
-                1 => "饱食度回满",
-                2 => "饱食度清零",
-                3 => "鼠队饱食度 +25%",
-                4 => "鼠队饱食度 −25%",
-                5 => "暴露位置，手里的东西掉落",
-                6 => "唤醒所有昏迷的鼠",
-                7 => "空牌，没有效果",
-                _ => ""
-            };
+            string expectedTitle = _seenCard == Fool ? "愚者" : "恋人";
+            string details = "空牌，没有效果";
             bool legible = new[] { who, title, effect }.All(t => Visible(t) && !t.isTextTruncated && !t.isTextOverflowing);
             Log($"tarot canvas r={_cardsRound} target={who?.text} title={title?.text} effect={effect?.text} " +
                 $"vertices={mesh?.vertexCount} culled={seal && seal.canvasRenderer.cull} legible={legible}");
-            if (_seenCard == 8 && !Cook)
+            if (_seenCard == Lovers && !Cook)
             {
                 string prefix = $"与{(Pilot ? target : caster)}平分 · 你的饱食度 ";
                 if (!effect || !effect.text.StartsWith(prefix, StringComparison.Ordinal) ||
@@ -337,7 +331,7 @@ public sealed partial class TrioProbe
             }
             return legible && seal && seal.isActiveAndEnabled && !seal.canvasRenderer.cull && mesh &&
                 mesh.vertexCount >= 4 && Convert.ToByte(Read(seal, "Card")) == _seenCard &&
-                who.text == expected && title.text == names[_seenCard] && effect.text == details;
+                who.text == expected && title.text == expectedTitle && effect.text == details;
         }
 
         Func<bool> Sample(string stage)
@@ -349,16 +343,17 @@ public sealed partial class TrioProbe
             float wait = (float)Read(State, "Wait");
             var screen = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Tarot");
             bool full = FullCard(screen, out int change);
+            bool LiveAndFree(RatController rat) => rat && rat.IsSpawned && !rat.IsStunnedOrDead() &&
+                !rat.IsHeldByChef && !rat.IsInCage() && Game.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat;
+            bool free = LiveAndFree(_shell) && LiveAndFree(_actor);
             Log($"cards-tarot stage={stage} r={_cardsRound} epoch={Epoch} food={triangle.NetworkObjectId} " +
                 $"held={(held ? 1 : 0)} owner={triangle.OwnerClientId} seen={_readerCount} card={_seenCard} reveal={_seenReveal} " +
                 $"until={_readingUntil.ToString("F6", CultureInfo.InvariantCulture)} face={face} alerts={_tarotAlerts} " +
                 $"wait={wait.ToString("F3", CultureInfo.InvariantCulture)} taunts={_taunts} " +
-                $"partner={_seenPartner} delta={_seenDelta} shown={change} full={full}");
-            // A Tower still produces the original location alert. The chef never needs the card event.
-            bool tower = cast && (Cook ? _tarotAlerts == 1 : _seenCard == 5);
+                $"partner={_seenPartner} delta={_seenDelta} shown={change} full={full} free={free} flashed={flashed}");
             Require("tarot original custody and alarm " + stage, !_chef.IsHoldingItem && !_actor.HeldObject &&
-                (tower ? !triangle.HeldBy && !_shell.HeldObject && triangle.OwnerClientId == 0 : held) &&
-                _tarotAlerts == (Cook && tower ? 1 : 0) && Game.RestaurantRatingVar.Value == stars);
+                free && held && _tarotAlerts == 0 && Game.RestaurantRatingVar.Value == stars &&
+                flashed == (cast && !Cook && _cardsRound == 1));
             Require("tarot one real draw and mouse recipients " + stage, Fresh && Epoch == _epoch && !_badPacket &&
                 _taunts == expected && _drawCount == (Host && cast ? 1 : 0) && _sentHands == (Host && cast ? 3 : 0) &&
                 _readerCount == (!Cook && cast ? 1 : 0) && _shownHands == _readerCount &&
@@ -371,7 +366,7 @@ public sealed partial class TrioProbe
             var hud = Advanced("TarotHud");
             var shown = Read(hud, "_result");
             Require("tarot actual mouse card window " + stage, active && !Cook ?
-                visible && full && face == _seenCard && (_seenCard != 7 || flashed) && ServerNow < _readingUntil &&
+                visible && full && face == _seenCard && (_seenCard != Fool || flashed) && ServerNow < _readingUntil &&
                 (ulong)Read(hud, "_viewer") == Id("Actor") && (double)Read(shown, "Until") == _readingUntil &&
                 (ulong)Read(shown, "Caster") == _actor.NetworkObjectId && (ulong)Read(shown, "Target") == _shell.NetworkObjectId &&
                 (ulong)Read(shown, "Partner") == _seenPartner && (sbyte)Read(shown, "ShareDelta") == _seenDelta &&

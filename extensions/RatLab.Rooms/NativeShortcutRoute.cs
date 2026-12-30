@@ -4,7 +4,8 @@ namespace RatLab.Rooms;
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
-    // 配置 11 只抽 7～10。配置 12～17 仅手选，对应布局 8、9、11、12、13、15。
+    // 连号的 7～10 沿用原编码。随机整厅按配置号抽签，房主复核同一份名单。
+    private static readonly int[] ReorderPool = { 7, 8, 9, 10, 16, 17 };
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 17;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
@@ -31,7 +32,7 @@ internal static class ShortcutRoute
         Encode(room switch
         {
             0 => range(1, RandomRooms + 1),
-            RandomReorder => range(FirstReorder, LastReorder + 1),
+            RandomReorder => ReorderPool[range(0, ReorderPool.Length)],
             _ => room
         }, screen);
 
@@ -75,7 +76,7 @@ internal static class ShortcutRoute
         {
             0 => room == 0,
             1 => room is >= 1 and <= RandomRooms,
-            RandomReorder + 1 => room is >= FirstReorder and <= LastReorder,
+            RandomReorder + 1 => System.Array.IndexOf(ReorderPool, room) >= 0,
             _ => expansion == room + 1
         };
         if (!match || HasScreen(code) != (screen != 0))

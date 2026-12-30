@@ -446,6 +446,8 @@ internal static partial class RoomChecks
             Room.Refresh();
             yield return Delay(.15f);
             var viewer = game.GetControlledPlayerController();
+            Check($"{card} changing observers preserves the living reader and all four lesson seats",
+                Exercises.Mice[0] == caster && Exercises.Mice[1] == target && Exercises.Mice.Distinct().Count() == 4);
             bool watching = viewer && viewer.IsControlled && viewer.OwnerClientId == message.To && Tarot.CanView(viewer) &&
                 LocalView.TryGetActorFrame(viewer, out var view) && Tarot.CanView(viewer, view) &&
                 (ghost ? viewer is GhostController spirit && !Projection.BodyOf(spirit) && view.Job == Job.Ghost :
@@ -630,10 +632,19 @@ internal static partial class RoomChecks
         try
         {
             DrillInput.Move = Vector2.zero;
+            var complete = new HashSet<TarotCard>();
+            CheckTarotOrder();
+            if (Room.HasArg("-ratlab-tarot-deck-only"))
+            {
+                Room.Trace("Tarot deck-only run covers the eight selected cards");
+                yield return CheckTarotDeck(copy, complete, deckOnly: true);
+                yield break;
+            }
             Room.Select(Course.Tarot);
             yield return Delay(.65f);
             TarotProbe.Clear();
-            bool start = Ready() && Exercises.TarotPartnerNear && Tarot.Aim(caster) == ally;
+            bool start = Ready() && Exercises.SelectedTarot == TarotCard.None &&
+                Exercises.TarotPartnerNear && Tarot.Aim(caster) == ally;
             Room.Trace($"Tarot initial eye={caster.FirstPersonCameraPosition.position:F3} " +
                 $"forward={caster.FirstPersonCameraPosition.forward:F3} aim={Tarot.Aim(caster)?.NetworkObjectId} " +
                 $"self={caster.NetworkObjectId} ally={ally.NetworkObjectId}");
@@ -667,16 +678,15 @@ internal static partial class RoomChecks
             yield return Delay(.25f);
             Check("G restores the real partner and the crosshair", Exercises.TarotPartnerNear && Tarot.Aim(caster) == ally);
 
-            int complete = 0;
             foreach (var card in new[] { TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown,
-                TarotCard.Judgement, TarotCard.Fool, TarotCard.Lovers, TarotCard.Tower })
+                TarotCard.Fool, TarotCard.Lovers, TarotCard.Tower })
             {
                 // 验一次完整自然冷却，第二次仍用同一局。余下各次从课程的重练入口重新开始。
                 if (card != TarotCard.Moon)
                     Room.Retry();
                 yield return Delay(.45f);
                 TarotProbe.Clear();
-                bool self = card is TarotCard.Sun or TarotCard.WheelDown or TarotCard.Judgement or TarotCard.Fool;
+                bool self = card is TarotCard.Sun or TarotCard.WheelDown or TarotCard.Fool;
                 var target = self ? caster : ally;
                 if (Exercises.TarotPartnerNear == self)
                     Room.Assist(Key.G);
@@ -700,7 +710,7 @@ internal static partial class RoomChecks
                     mice[i].ChangeHungerAmountServerRpc(food[i] - mice[i].HungerAmountVar.Value);
                 if (card == TarotCard.Tower)
                     item.StartInteract(ally);
-                if (card == TarotCard.Judgement)
+                if (card == TarotCard.Fool)
                 {
                     mice[2].StunClientRpc(8);
                     mice[3].StunClientRpc(8);
@@ -708,7 +718,7 @@ internal static partial class RoomChecks
                 yield return Delay(.25f);
                 bool staged = Tarot.Aim(caster) == target && mice.Select(r => r.HungerAmountVar.Value).SequenceEqual(food) &&
                     (card != TarotCard.Tower || ally.HeldObject == item && item.HeldBy == ally) &&
-                    (card != TarotCard.Judgement || mice.Skip(2).All(r =>
+                    (card != TarotCard.Fool || mice.Skip(2).All(r =>
                         r.RatStateVar.Value == RatController.RatState.Stunned && r.StunTimer > 6));
                 Check($"{card} native preconditions and live aim", staged);
                 if (!staged)
@@ -769,10 +779,10 @@ internal static partial class RoomChecks
                 }
                 else
                     Check($"{card} has no Lovers pairing", outcome.Partner == 0 && outcome.ShareDelta == 0);
-                Check($"{card} only the two stunned rats revive on Judgement", mice.All(r =>
-                    r.RatStateVar.Value == RatController.RatState.Normal && r.StunTimer == 0) &&
-                    (card == TarotCard.Judgement ? TarotProbe.Woken.SetEquals(mice.Skip(2).Select(r => r.NetworkObjectId)) :
-                        TarotProbe.Woken.Count == 0));
+                Check($"{card} does not revive or stun any body", TarotProbe.Woken.Count == 0 &&
+                    mice.Select((r, i) => card == TarotCard.Fool && i >= 2 ?
+                        r.RatStateVar.Value == RatController.RatState.Stunned && r.StunTimer > 0 :
+                        r.RatStateVar.Value == RatController.RatState.Normal && r.StunTimer == 0).All(ok => ok));
                 Check($"{card} only Tower alerts at the recipient and drops the original item", card == TarotCard.Tower ?
                     TarotProbe.Alerts == 1 && Vector3.Distance(TarotProbe.AlertPoint, point) < .05f &&
                     item && item.IsSpawned && !ally.HeldObject && !item.HeldBy : TarotProbe.Alerts == 0);
@@ -822,12 +832,12 @@ internal static partial class RoomChecks
                     yield return Until(dealt + 30.2);
                     Check("the same reader becomes ready again without retrying", Session.Epoch == epoch && Ready());
                 }
-                complete++;
+                complete.Add(card);
             }
             Room.Select(Course.Sprint);
             yield return Delay(.35f);
-            Check("all eight draws finish and leaving clears the last reading",
-                complete == 8 && Room.Current == Course.Sprint && !TarotPanel && Exercises.CurrentJob != Job.Tarot);
+            Check("leaving clears the random reading and returns to sprint",
+                Room.Current == Course.Sprint && !TarotPanel && Exercises.CurrentJob != Job.Tarot);
             if (_failed == 0)
                 yield return CheckTarotCage(copy);
             if (_failed == 0)
@@ -848,6 +858,8 @@ internal static partial class RoomChecks
                 if (_failed == 0)
                     yield return CheckTarotMole(copy);
             }
+            if (_failed == 0)
+                yield return CheckTarotDeck(copy, complete);
         }
         finally
         {

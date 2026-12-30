@@ -4,7 +4,7 @@ namespace RatLab.Advanced;
 internal sealed class GambleRules
 {
     // 三碗到齐并传送、房主确认位置并入碗、拥有端确认占用，各留出约一段 1.6 秒的同步等待。
-    internal const double PrepareSeconds = 5, LiftSeconds = .15, ChaseSeconds = 1.4;
+    internal const double PrepareSeconds = 5, LiftSeconds = .15, ChaseSeconds = 2;
     private double _since;
     private bool _chefReady, _ratReady;
     internal uint Turn { get; }

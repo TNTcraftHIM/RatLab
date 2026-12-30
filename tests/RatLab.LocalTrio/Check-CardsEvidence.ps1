@@ -20,14 +20,8 @@ function Test-CardsEffect($Effect, [int]$Card, [int]$Delta) {
     $b = Read-SeatNumber $Effect.targetAfter
     if ($caster -gt 1 -or $target -gt 1 -or $a -gt 1 -or $b -gt 1) { throw 'Invalid hunger range' }
     $before = $target
-    # Only the original card takes effect. The Fool's borrowed face is never applied.
-    switch ($Card) {
-        1 { $target = 1 }
-        2 { $target = 0 }
-        3 { $caster = [Math]::Min(1.0,$caster+.25); $target = [Math]::Min(1.0,$target+.25) }
-        4 { $caster = [Math]::Max(0.0,$caster-.25); $target = [Math]::Max(0.0,$target-.25) }
-        8 { $caster = $target = ($caster + $target) * .5 }
-    }
+    # The first draw only borrows Death's face. Only Lovers changes either hunger value.
+    if ($Card -eq 8) { $caster = $target = ($caster + $target) * .5 }
     if ([Math]::Abs($a-$caster) -gt .00001 -or [Math]::Abs($b-$target) -gt .00001) {
         throw "Wrong hunger change for card $Card round $round"
     }
@@ -39,25 +33,26 @@ function Test-CardsEffect($Effect, [int]$Card, [int]$Delta) {
 }
 
 function Test-TarotCanvas($Peer, $Panel, [int]$Card, [int]$Change) {
-    $titles = '','太阳','月亮','命运之轮 · 正位','命运之轮 · 逆位','高塔','审判','愚者','恋人'
-    $effects = '','饱食度回满','饱食度清零','鼠队饱食度 +25%','鼠队饱食度 −25%','暴露位置，手里的东西掉落',
-        '唤醒所有昏迷的鼠','空牌，没有效果'
+    $title = if ($Card -eq 7) { '愚者' } else { '恋人' }
     $other = if ($Peer.job -ceq 'Tarot') { $jobs.None.role } else { $jobs.Tarot.role }
     $target = if ($Peer.job -ceq 'Tarot') { "替${other}抽的牌" } else { "${other}替你抽的牌" }
     $amount = $Change.ToString('+0;−0;0',[Globalization.CultureInfo]::InvariantCulture)
-    $effects += "与${other}平分 · 你的饱食度 $amount%"
-    if ($Panel.target -cne $target -or $Panel.title -cne $titles[$Card] -or
-        $Panel.effect -cne $effects[$Card] -or [int]$Panel.vertices -lt 4) {
+    $effect = if ($Card -eq 7) { '空牌，没有效果' } else { "与${other}平分 · 你的饱食度 $amount%" }
+    if ($Panel.target -cne $target -or $Panel.title -cne $title -or
+        $Panel.effect -cne $effect -or [int]$Panel.vertices -lt 4) {
         throw "$($Peer.role) wrong tarot canvas $round-$stage"
     }
 }
 
 function Test-CardsDraw {
     $item = "food=(?<food>$id) held=(?<held>[01]) owner=(?<owner>$id)"
-    $receipt = "seen=(?<seen>[01]) card=(?<card>[0-8]) reveal=(?<reveal>[0-8]) until=(?<until>$number)"
-    $view = "face=(?<face>[0-8]) alerts=(?<alerts>[01]) wait=(?<wait>$number) taunts=(?<taunts>[0-2]) " +
-        "partner=(?<partner>$id) delta=(?<delta>-?\d+) shown=(?<shown>-?\d+) full=(?<full>True|False)"
-    $draw = if ($round -eq 1) { 'natural' } else { 'lovers' }
+    $cardId = '(?:[0-9]|1[0-5])'
+    $receipt = "seen=(?<seen>[01]) card=(?<card>$cardId) reveal=(?<reveal>$cardId) until=(?<until>$number)"
+    $view = "face=(?<face>$cardId) alerts=(?<alerts>[01]) wait=(?<wait>$number) taunts=(?<taunts>[0-2]) " +
+        "partner=(?<partner>$id) delta=(?<delta>-?\d+) shown=(?<shown>-?\d+) full=(?<full>True|False) " +
+        'free=(?<free>True|False) flashed=(?<flashed>True|False)'
+    $draw = if ($round -eq 1) { 'fool-death ticket=[4-7]' } else { 'lovers ticket=(?:6[4-9]|7[0-2])' }
+    $expectedCard,$expectedReveal = if ($round -eq 1) { '7','9' } else { '8','8' }
     $food = $deal = $null
     $remaining = 30
     foreach ($peer in $peers) {
@@ -96,8 +91,8 @@ function Test-CardsDraw {
             if ($sample.food -cne $food -or [uint64]$food -in $actors) { throw "Wrong tarot item $round-$stage" }
             if ($recipient -and $stage -cne 'setup') {
                 if (!$deal) { $deal = $sample }
-                if ($sample.seen -cne '1' -or $sample.card -ceq '0' -or $sample.reveal -ceq '0' -or
-                    ($sample.card -ceq '7') -ne ($sample.card -cne $sample.reveal) -or (Read-SeatNumber $sample.until) -le 0 -or
+                if ($sample.seen -cne '1' -or $sample.card -cne $expectedCard -or
+                    $sample.reveal -cne $expectedReveal -or (Read-SeatNumber $sample.until) -le 0 -or
                     $sample.card -cne $deal.card -or $sample.reveal -cne $deal.reveal -or $sample.until -cne $deal.until -or
                     $sample.delta -cne $deal.delta -or $sample.partner -cne $deal.partner) {
                     throw "Wrong mouse draw $round-$stage"
@@ -117,11 +112,10 @@ function Test-CardsDraw {
             }
             if ($active) { Test-TarotCanvas $peer $panel $sample.card $change }
             $face = if ($active) { $deal.card } else { '0' }
-            # The chef sees the original alarm only on Tower. Check it against the rats' true card.
-            $tower = $stage -cne 'setup' -and $deal.card -ceq '5'
-            $owner = if ($tower) { '0' } else { $jobs.None.client }
-            if ($sample.face -cne $face -or [int]$sample.alerts -ne [int]($tower -and $peer.job -ceq 'Chef') -or
-                [int]$sample.held -ne [int](!$tower) -or $sample.owner -cne $owner) { throw "Wrong tarot display or possession $round-$stage" }
+            $flashed = $recipient -and $round -eq 1 -and $stage -cne 'setup'
+            if ($sample.free -cne 'True' -or $sample.flashed -cne [string]$flashed) { throw "Invalid body or borrowed face $round-$stage" }
+            if ($sample.face -cne $face -or $sample.alerts -cne '0' -or $sample.held -cne '1' -or
+                $sample.owner -cne $jobs.None.client) { throw "Wrong tarot display or possession $round-$stage" }
             $wait = Read-SeatNumber $sample.wait
             $count = if ($peer.job -ceq 'Tarot') { $calls } else { 0 }
             if ([int]$sample.taunts -ne $count -or ($wait -gt 0) -ne ($count -gt 0) -or $wait -gt $remaining) {
@@ -158,7 +152,7 @@ function Test-CardsHand($Peer, [int]$Answer) {
     }
     $flow += 'result'
     $wireCount = 0
-    $duration = @{ Preparing=5; Pending=8; Lifting=.15; Chasing=1.4; Miss=1.25; Hit=1.25 }
+    $duration = @{ Preparing=5; Pending=6; Lifting=.15; Chasing=2; Miss=1.25; Hit=1.25 }
     foreach ($step in $flow) {
         if ($step -cin 'ready','blind','result','lift','grab') {
             $marker = if ($step -cin 'lift','grab') { 'table' } else { 'bowls' }
@@ -213,7 +207,7 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
         }
         $null = Read-SeatRecord $Peer 'OK native E reaches the chosen bowl before timeout' "lift control $round"
         $lift = Read-SeatRecord $Peer ($prefix + "lift $target $picked contactMm=(?<distance>\d+) key=E leftMs=(?<left>\d+)") "native lift $round"
-        if ([int]$lift.distance -le 0 -or [int]$lift.distance -gt 2250 -or [int]$lift.left -le 0 -or [int]$lift.left -gt 8000) { throw "Invalid lift reach or time $round" }
+        if ([int]$lift.distance -le 0 -or [int]$lift.distance -gt 2250 -or [int]$lift.left -le 0 -or [int]$lift.left -gt 6000) { throw "Invalid lift reach or time $round" }
     }
 
     $null = Read-SeatRecord $Peer 'OK chef owns the lifted bowl without a catch' "lift ownership $round"
@@ -222,7 +216,7 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
         $null = Read-SeatRecord $Peer 'OK separate E reaches the exposed rat before timeout' 'grab control'
         $grab = Read-SeatRecord $Peer ($prefix + "grab $target item=$item " +
             'contactMm=(?<distance>\d+) key=E leftMs=(?<left>\d+)') 'native grab'
-        if ([int]$grab.distance -le 0 -or [int]$grab.distance -gt 2250 -or [int]$grab.left -le 0 -or [int]$grab.left -gt 1400) { throw 'Invalid grab reach or time' }
+        if ([int]$grab.distance -le 0 -or [int]$grab.distance -gt 2250 -or [int]$grab.left -le 0 -or [int]$grab.left -gt 2000) { throw 'Invalid grab reach or time' }
     }
 }
 

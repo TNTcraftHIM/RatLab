@@ -74,7 +74,7 @@ public sealed partial class TrioProbe
         VerifyManualRooms();
         // The remix must not start an Advanced session. Check its assembly contract without sending frames.
         int Size(string name) => System.Runtime.InteropServices.Marshal.SizeOf(Advanced(name));
-        Require("v50 Advanced protocol idle", (string)Read(_session, "Channel") == "ratlab.advanced.v50" &&
+        Require("v51 Advanced protocol idle", (string)Read(_session, "Channel") == "ratlab.advanced.v51" &&
             (int)Read(_session, "FrameBytes") == 383 && Size("Frame") == 379 && Size("Tuning") == 67 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Size("TaskFrame") == 29 && !Fresh && Epoch == 0);
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
@@ -116,11 +116,26 @@ public sealed partial class TrioProbe
         bool Manual(int room, int code, int plan) =>
             Choose(room, (_, _) => throw new InvalidOperationException("Unexpected random draw.")) == code &&
             (int)layout.Invoke(null, new object[] { code }) == plan && Accepts(room + 1, code) &&
-            !Accepts(1, code) && !Accepts(12, code);
+            !Accepts(1, code) && Accepts(12, code);
         Require("manual rooms 16 and 17 use codes 25 and 26", Manual(16, 25, 13) && Manual(17, 26, 15));
-        Require("random rooms stay in 1 to 5 and 7 to 10",
+        // Enumerate all six equally likely draws, then check the host independently rejects every other layout.
+        var pool = new[] { 17, 18, 19, 20, 25, 26 };
+        bool Draw(int index)
+        {
+            int calls = 0;
+            bool bounds = true;
+            int code = Choose(11, (min, max) =>
+            {
+                calls++;
+                bounds &= min == 0 && max == pool.Length;
+                return index;
+            });
+            return calls == 1 && bounds && code == pool[index];
+        }
+        Require("random rooms stay in 1 to 5 and six restaurant layouts 7 to 10, 16 and 17",
             Enumerable.Range(1, 5).All(i => Choose(0, (min, max) => min == 1 && max == 6 ? i : -1) == i + 3) &&
-            Enumerable.Range(7, 4).All(i => Choose(11, (min, max) => min == 7 && max == 11 ? i : -1) == i + 10));
+            Enumerable.Range(0, pool.Length).All(Draw) &&
+            Enumerable.Range(17, 10).All(code => Accepts(12, code) == pool.Contains(code)));
     }
 
     private static IEnumerable<Func<bool>> StartRound()

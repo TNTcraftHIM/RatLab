@@ -14,7 +14,7 @@ function New-PairLog([string]$Role) {
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
     "$prefix round=0 t=1 OK MoveEmptyCage defaults on and respects the host opt-out"
     "$prefix round=0 t=1 OK cage timing defaults on but follows the local role switch before play"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v50 payload=383 frame=379 report=32 tuning=67 sight=29 tasks=33 rats=11 chefs=8 tarot=14 gambler=8 tarotPackets=28/39 gamblePackets=16/54 puppetAim=52 bowl=23 actionBytes=5 afterlife=5 care=30 snare=17 cageReport=21 trapEffects=13/24/25/26 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v51 payload=383 frame=379 report=32 tuning=67 sight=29 tasks=33 rats=11 chefs=8 tarot=14 gambler=8 tarotPackets=28/39 gamblePackets=16/54 puppetAim=52 bowl=23 actionBytes=5 afterlife=5 care=30 snare=17 cageReport=21 trapEffects=13/24/25/26 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -110,11 +110,11 @@ try {
     $completed = 'CHECKS count=148 errors=0 exit=completed'
     $failed = '[Pair17] role=one round=3 t=5 CHECKS count=149 errors=1 exit=aborted'
     Test-Rejection $logs.GuestLog $completed "$completed`n$failed" 'one missing unique successful completion'
-    foreach ($old in 14..16 + 42 + 44 + 45 + 46 + 47 + 48 + 49) {
-        Test-Rejection $logs.HostLog 'ratlab.advanced.v50' "ratlab.advanced.v$old" 'host wrong wire version'
+    foreach ($old in 14..16 + 42 + 44 + 45 + 46 + 47 + 48 + 49 + 50) {
+        Test-Rejection $logs.HostLog 'ratlab.advanced.v51' "ratlab.advanced.v$old" 'host wrong wire version'
     }
-    foreach ($old in 23..49) {
-        Test-Rejection $logs.GuestLog 'ratlab.advanced.v50' "ratlab.advanced.v$old" 'one wrong wire version'
+    foreach ($old in 23..50) {
+        Test-Rejection $logs.GuestLog 'ratlab.advanced.v51' "ratlab.advanced.v$old" 'one wrong wire version'
     }
     Test-Rejection $logs.GuestLog 'payload=383 frame=379 report=32' 'payload=185 frame=181' 'one wrong wire version'
     foreach ($size in 218,236,234,300,345,369,378,379,382,384,400,401,402,404,405,406) {
@@ -266,7 +266,7 @@ try {
     # Matching each other is insufficient when both logs came from a different release.
     $logs.Remove('PluginVersion')
     & $checker @logs | Out-Null
-    foreach ($other in '0.0.38','0.0.39','0.0.43','0.0.44','0.0.45','0.0.46','0.0.47','0.0.48','0.0.49','0.0.0','0.0.999','1.2.39','0x0x39') {
+    foreach ($other in '0.0.38','0.0.39','0.0.43','0.0.44','0.0.45','0.0.46','0.0.47','0.0.48','0.0.49','0.0.50','0.0.0','0.0.999','1.2.39','0x0x39') {
         if ($other -ceq $version) { continue }
         foreach ($role in 'host','one') {
             $path = if ($role -ceq 'host') { $logs.HostLog } else { $logs.GuestLog }

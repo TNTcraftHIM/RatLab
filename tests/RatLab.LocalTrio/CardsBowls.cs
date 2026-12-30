@@ -156,8 +156,8 @@ public sealed partial class TrioProbe
             secret == target.IsOwner && bowl == _answer && _notices == (playing ? 2 : 0) && _wire == (playing && !Host ? 2 : 0) &&
             active.Count == 3 && SameGrips() && !_chef.IsHoldingItem && !_actor.IsLocallyMuted && !_shell.IsLocallyMuted &&
             (playing ? hand.Equals(_lastNotice) && BowlPrompt(false) && (byte)Read(hand, "Bowl") == 0 &&
-                (uint)Read(hand, "Turn") == 1 && deadline > ServerNow && deadline <= ServerNow + 8.2 &&
-                deadline >= HandUntil("Preparing") + 3 && HandUntil("Preparing") >= start + 4.8 &&
+                (uint)Read(hand, "Turn") == 1 && deadline > ServerNow && deadline <= ServerNow + 6.2 &&
+                deadline >= HandUntil("Preparing") + 1 && HandUntil("Preparing") >= start + 4.8 &&
                 _bowlIds != null && active.SetEquals(_bowlIds) &&
                 (!secret || target.EnteredObject.NetworkObjectId == _bowlIds[bowl - 1]) :
                 CardTablesClear && _bowlIds == null && deadline == 0 && me.CanControlCharacter() &&

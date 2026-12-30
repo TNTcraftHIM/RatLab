@@ -1,0 +1,63 @@
+using System.Collections.Generic;
+using RatLab.API;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+internal static class TarotAngel
+{
+    internal static bool Revive(RatController recipient)
+    {
+        if (!Plugin.Active || !recipient || !recipient.IsServer || !recipient.IsSpawned ||
+            recipient.RatStateVar.Value == RatController.RatState.Dead || !RatStatus.CurrentBody(recipient, true))
+            return false;
+
+        var game = GameManager.instance;
+        var candidates = new List<GhostController>();
+        foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
+            if (id != recipient.OwnerClientId && Round.ControlledPlayer(id) is GhostController ghost &&
+                ghost && ghost.IsSpawned && ghost != Projection.Spirit && ghost.ControllingClientIdVar.Value == id &&
+                DeadTeammate(id))
+                candidates.Add(ghost);
+        if (candidates.Count == 0)
+            return false;
+
+        var target = candidates[Random.Range(0, candidates.Count)];
+        ulong owner = target.OwnerClientId;
+        int round = Round.Id;
+        var item = target.HeldObject;
+        if (item && item.HeldBy == target)
+        {
+            item.Drop(target);
+            if (!Plugin.Active || round != Round.Id || !target || Round.ControlledPlayer(owner) != target ||
+                target.HeldObject || !DeadTeammate(owner))
+                return false;
+        }
+
+        // 原版在幽灵位置生成新鼠，再销毁该幽灵。这里只调用复活本身，不操作法阵或旧尸体。
+        game.ReviveGhostRatServerRpc(new NetworkBehaviourReference(target));
+        if (!Plugin.Active || round != Round.Id || (target && target.IsSpawned))
+            return false;
+        foreach (var rat in game.RatControllers)
+            if (rat && rat.IsSpawned && rat.OwnerClientId == owner && rat.ControllingClientIdVar.Value == owner &&
+                rat.RatStateVar.Value != RatController.RatState.Dead)
+                return true;
+        return false;
+
+        // 中途加入的旁观幽灵没有遗体。通灵师旧尸尚在时，也要排除同一玩家仍存活的原身。
+        bool DeadTeammate(ulong id)
+        {
+            bool dead = false;
+            foreach (var rat in game.RatControllers)
+            {
+                if (!rat || !rat.IsSpawned || rat.OwnerClientId != id)
+                    continue;
+                if (rat.RatStateVar.Value != RatController.RatState.Dead)
+                    return false;
+                dead |= rat.ControllingClientIdVar.Value == RatStatus.Parked;
+            }
+            return dead;
+        }
+    }
+}

@@ -59,8 +59,18 @@ gambler.rat	T 看鼠底牌	T Rat's view
 gambler.chef	T 切回厨师	T Back to chef
 gambler.stage	G 重摆陪练    V 换流派	G Reset targets    V Next style
 gambler.drop	G 放手    V 换流派	G Let go    V Next style
+tarot.random	塔罗师 · 随机抽牌	Tarot · Random
+tarot.pick	T 选牌	T Choose card
 tarot.away	G 移远队友	G Move ally away
 tarot.near	G 叫回队友	G Bring ally back
+tarot.in	Y 进笼	Y Cage
+tarot.out	Y 出笼	Y Free
+tarot.dead	你已死亡，可在法阵复活	You died. Use the ritual circle to revive.
+tarot.reset	按 R 重练这张牌，或按 T 换牌	Press R to retry this card or T to choose another.
+tarot.cage	笼里的鼠会出来，笼外的鼠会进去	A caged rat escapes. A free rat goes into the cage.
+tarot.open	受牌鼠在关着的笼子里，才能开门	The chosen rat must be inside the closed cage.
+tarot.angel	单人练习没有队友幽灵，天使会翻成愚者	No ally ghost in solo practice. Angel turns into the Fool.
+tarot.tasks	按住 {0} 看世界牌完成了哪项任务	Hold {0} to see which task The World completed.
 hub.controls	H 换课    R 重练	H Lessons    R Retry
 hub.tour	T 下一站    Y 去推酒瓶    G 重抽点位	T Next stop    Y Go to bottle    G Shuffle
 phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar, aim and press {0} for each of the 10 digits.

@@ -120,10 +120,10 @@ $first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
 $pilot = if ($first -cmatch ' props r=1 .* job=Puppeteer ') { 'one' } else { 'two' }
 $partner = if ($pilot -eq 'one') { 'two' } else { 'one' }
 Test-SeatWire
-Test-SeatRejection host 'advanced\.v50' 'advanced.v47' 'v50 wire layout'
-Test-SeatRejection one 'advanced\.v50' 'advanced.v46' 'v50 wire layout'
-Test-SeatRejection two 'payload=383 frame=379' 'payload=405 frame=401' 'v50 wire layout'
-Test-SeatRejection two 'tuning=67' 'tuning=72' 'v50 wire layout'
+Test-SeatRejection host 'advanced\.v51' 'advanced.v47' 'v51 wire layout'
+Test-SeatRejection one 'advanced\.v51' 'advanced.v46' 'v51 wire layout'
+Test-SeatRejection two 'payload=383 frame=379' 'payload=405 frame=401' 'v51 wire layout'
+Test-SeatRejection two 'tuning=67' 'tuning=72' 'v51 wire layout'
 Test-SeatRejection host 'OK props request=52' 'OK props request=48' 'props protocol'
 Test-SeatRejection one 'request=52 bowl=23' 'request=52 bowl=22' 'props protocol'
 Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'

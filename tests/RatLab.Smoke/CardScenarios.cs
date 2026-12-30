@@ -7,6 +7,27 @@ using State = RatController.RatState;
 
 internal static partial class Scenarios
 {
+    private static readonly TarotCard[] Tickets = new[]
+    {
+        (TarotCard.Hierophant, 1), (TarotCard.World, 1), (TarotCard.Death, 2), (TarotCard.Fool, 4), (TarotCard.Angel, 2),
+        (TarotCard.Sun, 9), (TarotCard.Moon, 9), (TarotCard.WheelUp, 9), (TarotCard.WheelDown, 9),
+        (TarotCard.Tower, 9), (TarotCard.HangedMan, 9), (TarotCard.Lovers, 9), (TarotCard.Devil, 9),
+        (TarotCard.Magician, 9), (TarotCard.Star, 9)
+    }.SelectMany(pair => Enumerable.Repeat(pair.Item1, pair.Item2)).ToArray();
+
+    private static int TarotTicket(TarotCard card) => Array.IndexOf(Tickets, card);
+
+    private static void CheckTarotWeights()
+    {
+        var draw = Enumerable.Range(0, 100).Select(ticket =>
+            TarotRules.Draw(limit => limit == 100 ? ticket : throw new InvalidOperationException("Expected 100 tickets.")));
+        Require(draw.SequenceEqual(Tickets), "all hundred tickets select the intended cards in order");
+        var faces = Enumerable.Range(0, 14).Select(index =>
+            TarotRules.Reveal(TarotCard.Fool, limit => limit == 14 ? index : throw new InvalidOperationException("Expected 14 faces.")));
+        Require(faces.SequenceEqual(Enum.GetValues(typeof(TarotCard)).Cast<TarotCard>()
+            .Where(card => card is not (TarotCard.None or TarotCard.Fool))), "each non-Fool face appears once as a decoy");
+    }
+
     private static void CheckCards()
     {
         var jobs = JobDraw.Roles.ToDictionary(job => job, job => JobSwitch(job).Value);
@@ -39,7 +60,7 @@ internal static partial class Scenarios
                 StyleOption(style).Value = style == ChefStyle.Gambler;
             slots.Value = 3;
             SeatPlayers(4, 4);
-            ReportTaskVersions("0.0.45");
+            ReportTaskVersions("0.0.50");
             StartRound(Time.time + 1);
             Require(Last(Chef).Style == ChefStyle.None && Game.RatControllers.All(r => Last(r).Job == Job.None),
                 "an older peer excludes both card actions");
@@ -48,7 +69,9 @@ internal static partial class Scenarios
             Require(Last(Chef).Style == ChefStyle.Gambler && Last(Runner).Job == Job.Tarot &&
                 Game.RatControllers.Skip(1).All(r => Last(r).Job == Job.None),
                 "a matched lobby draws Gambler and exactly one Tarot Reader");
+            CheckTarotWeights();
             CheckTarotDraws();
+            CheckTarotEffects();
             CheckMoleTarot();
             CheckCagedTarot(slots);
             CheckRemoteTarot();
@@ -87,10 +110,10 @@ internal static partial class Scenarios
         var card = TarotCard.Sun;
         UnityEngine.Random.Pick = (low, high) =>
         {
-            if (low != 0 || high != 8)
+            if (low != 0 || high != 100)
                 return high == 2 ? 1 : 0;
             picks++;
-            return (int)card - 1;
+            return TarotTicket(card);
         };
         void Read()
         {
@@ -107,7 +130,7 @@ internal static partial class Scenarios
         Require(picks == 0 && Last(Runner).Wait == 0 && !UiProbe.Tarot.HasValue,
             "the native taunt, a dead front rat and a wall cannot roll a card or spend the cooldown");
 
-        for (int number = 1; number <= 8; number++)
+        for (int number = 1; number <= (int)TarotCard.Lovers; number++)
         {
             card = (TarotCard)number;
             Tick(Time.time + 30);
@@ -116,7 +139,8 @@ internal static partial class Scenarios
             Scout.HungerAmountVar.Value = .875f;
             Other.HungerAmountVar.Value = .5f;
             Fighter.StarvedFor = 2;
-            Fighter.RatStateVar.Value = card == TarotCard.Judgement ? State.Stunned : State.Normal;
+            Fighter.CharacterController.transform.position = new Vector3(.5f);
+            Fighter.RatStateVar.Value = State.Normal;
             var item = card == TarotCard.Tower ? CarryForMove(Fighter, 9330, sign: true) : null;
             int sent = Bus.Sent.Count, alerts = Game.alerts.Count, shows = UiProbe.TarotShows;
             Read();
@@ -143,7 +167,9 @@ internal static partial class Scenarios
                 TarotCard.WheelUp => self == .5f && target == .875f && third == 1,
                 TarotCard.WheelDown => self == 0 && target == .375f && third == .625f,
                 TarotCard.Tower => !Fighter.HeldObject && !item.HeldBy && item.Drops == 1 && Game.alerts.Last() == .5f,
-                TarotCard.Judgement => Fighter.ReviveRequests == 1 && Runner.ReviveRequests == 0 && Scout.ReviveRequests == 0,
+                TarotCard.HangedMan => Fighter.Teleports == 1 &&
+                    Fighter.CharacterController.transform.position == Game.RatCage.RatTargetTransform.position &&
+                    Fighter.pickup.boxes == 0 && Fighter.ReviveRequests == 0,
                 TarotCard.Fool => result.Value.Reveal == (byte)TarotCard.Sun && target == .625f && self == .25f,
                 TarotCard.Lovers => target == .75f && third == .75f && self == .25f,
                 _ => false
@@ -186,6 +212,217 @@ internal static partial class Scenarios
         }
     }
 
+    private static void CheckTarotEffects()
+    {
+        var saved = (Game.RatCage, UiProbe.AllowSceneEffect, Physics.LandingZones, Time.deltaTime);
+        var goalLock = MatchOption("GoalLock");
+        bool previousLock = goalLock.Value;
+        void Begin()
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 3);
+            Game.RatCage = new TrapRatInteractable();
+            Game.RatCage.transform.position = new Vector3(12);
+            Game.RatCage.RatTargetTransform.position = new Vector3(12, .1f);
+            StartRound(Time.time + 1, new[] { Job.Tarot, Job.None, Job.None }, ChefStyle.Listen);
+            Runner.FirstPersonCameraPosition.position = Runner.CharacterController.bounds.center;
+            Runner.FirstPersonCameraPosition.forward = new Vector3(1);
+            Fighter.CharacterController.transform.position = new Vector3(.5f);
+            Fighter.HungerAmountVar.Value = .375f;
+            Scout.CharacterController.transform.position = new Vector3(-6);
+            Scout.FirstPersonCameraPosition.position = Scout.CharacterController.bounds.center;
+            Chef.CharacterController.WorldExtents = new Vector3(.35f, .9f, .35f);
+            Chef.CharacterController.transform.position = new Vector3(6);
+            Chef.CameraPositionTransform.position = new Vector3(6, 1.5f);
+            GunRange.Objects = new[] { GunTarget(Fighter) };
+            UiProbe.AllowSceneEffect = true;
+            Physics.LandingZones = Array.Empty<Collider>();
+        }
+        void Deal(TarotCard card, bool fallback = false)
+        {
+            int rolls = 0, sent = Bus.Sent.Count, shows = UiProbe.TarotShows;
+            UnityEngine.Random.Pick = (low, high) =>
+            {
+                if (low == 0 && high == 100)
+                {
+                    rolls++;
+                    return TarotTicket(card);
+                }
+                // When testing a natural Fool, deliberately reveal Death as its false face.
+                return card == TarotCard.Fool && high == 14 ? 7 : low;
+            };
+            InputController.instance.taunt = true;
+            Draw();
+            UnityEngine.Random.Pick = null;
+            var results = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).ToArray();
+            Require(rolls == 1 && Last(Runner).Wait == 30 && UiProbe.TarotShows == shows + 1 &&
+                results.Select(m => m.Id).OrderBy(id => id).SequenceEqual(new ulong[] { 1, 2 }) &&
+                results[0].Bytes.SequenceEqual(results[1].Bytes),
+                $"{card} uses one draw and sends one result per rat");
+            var wire = Decode<TarotResult>(results[0].Bytes);
+            Require(wire.Valid && wire.Caster == Runner.NetworkObjectId && wire.Target == Fighter.NetworkObjectId &&
+                wire.Card == (fallback ? TarotCard.Fool : card) &&
+                wire.Reveal == (card == TarotCard.Fool ? TarotCard.Death : card) &&
+                UiProbe.Tarot?.Card == (byte)wire.Card && UiProbe.Tarot?.Reveal == (byte)wire.Reveal,
+                $"{card} has the same face and outcome at both ends (fallback={fallback})");
+        }
+
+        try
+        {
+            Begin();
+            var cargo = CarryForMove(Fighter, 9350);
+            Deal(TarotCard.Death);
+            Require(Fighter.RatStateVar.Value == State.Dead && Runner.RatStateVar.Value == State.Normal &&
+                cargo.Drops == 1 && !Fighter.HeldObject && !cargo.HeldBy && Fighter.IsSpawned,
+                "Death kills only the chosen rat and leaves its original body and dropped cargo");
+            var victim = Fighter;
+            Game.CreateGhostRatServerRpc(victim.OwnerClientId, victim.OwnerClientId, victim.CharacterController.transform.position);
+            var ghost = Game.Ghosts.Single();
+            Game.ReviveGhostRatServerRpc(new(ghost));
+            Require(!ghost.IsSpawned && Game.GetControlledPlayerControllerForClient(victim.OwnerClientId) is RatController revived &&
+                revived != victim && !revived.IsStunnedOrDead(), "Death still allows the native circle to revive the original seat");
+
+            Begin();
+            var teammate = Scout;
+            var spirit = DieAndSpawn(teammate);
+            Deal(TarotCard.Angel);
+            Require(!spirit.IsSpawned && Game.GetControlledPlayerControllerForClient(teammate.OwnerClientId) is RatController living &&
+                living != teammate && !living.IsStunnedOrDead() && living.OwnerClientId == teammate.OwnerClientId &&
+                Game.RatControllers.Count(r => r.ControllingClientIdVar.Value == teammate.OwnerClientId) == 1,
+                "Angel uses native revival to restore one dead teammate to their own seat");
+
+            Begin();
+            Deal(TarotCard.Devil);
+            Require(Fighter.Teleports == 1 && Vector3.Distance(Fighter.CharacterController.bounds.center,
+                Chef.CameraPositionTransform.position) <= Chef.MaxGrabDistance && !Chef.HeldRat,
+                "Devil lands within the chef's reach without making a grab");
+
+            Begin();
+            Game.SetGoals(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape, GameGoal.TriggerAlarm);
+            Game.InitGoals();
+            var choices = Game.GetCurrentGoals().ToArray();
+            int stars = Game.RestaurantRatingVar.Value;
+            Deal(TarotCard.World);
+            Game.SettleGoals();
+            Require(choices.Count(Game.GoalCompleted) == 1 && Game.RestaurantRatingVar.Value == stars - 1 &&
+                Game.GoalCredits.Single() == (choices.Single(Game.GoalCompleted), Fighter.OwnerClientId) &&
+                !Game.GoalCompleted(GameGoal.PlayTape) && !Game.GoalCompleted(GameGoal.TriggerAlarm),
+                "World credits the recipient for exactly one revealed goal and the next tick cannot count it twice");
+            Begin();
+            Game.SetGoals(GameGoal.RingBell, GameGoal.OpenSafe);
+            Game.InitGoals();
+            Deal(TarotCard.World);
+            Require(Game.RestaurantRatingVar.Value == 0 && Game.GoalCredits.Single().Owner == Fighter.OwnerClientId,
+                "World can settle the last star without also clearing the spare goal");
+            Begin();
+            Game.SetGoals(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape);
+            Game.InitGoals();
+            Game.MarkReady(GameGoal.OpenSafe);
+            Deal(TarotCard.World, fallback: true);
+            Require(Game.RestaurantRatingVar.Value == 2, "an already completed device keeps its pending native settlement");
+            Game.SettleGoals();
+            Require(Game.RestaurantRatingVar.Value == 1 && Game.GoalCompleted(GameGoal.OpenSafe) && Game.GoalCredits.Count == 0,
+                "the pending native goal settles once and the card recipient receives no extra credit");
+            goalLock.Value = true;
+            Begin();
+            Game.SetGoals(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape);
+            Game.InitGoals();
+            Game.SettleGoals(GameGoal.RingBell);
+            Tick(Time.time + .5f);
+            Require(Last(Runner).GoalLockUntil > Net.ServerTime.Time, "the first task starts a real lock");
+            Deal(TarotCard.World, fallback: true);
+            Require(Game.RestaurantRatingVar.Value == 1 && Game.GoalCredits.Count == 0,
+                "the locked pair cannot be completed by World");
+            goalLock.Value = previousLock;
+            Game.SetGoals();
+
+            Begin();
+            var origin = Fighter.CharacterController.transform.position;
+            var before = new[] { Runner, Scout }.ToDictionary(actor => actor, actor => actor.CharacterController.transform.position);
+            Deal(TarotCard.Magician);
+            Require(before.Count(pair => pair.Key.CharacterController.transform.position == origin &&
+                Fighter.CharacterController.transform.position == pair.Value) == 1 && Fighter.HungerAmountVar.Value == .375f,
+                "Magician swaps the recipient with exactly one living teammate without charging that teammate's skill");
+
+            Begin();
+            Deal(TarotCard.Star);
+            Require(Fighter.Teleports == 1 && new[] { Runner, Scout }.Any(r =>
+                Vector3.Distance(Fighter.CharacterController.bounds.center, r.FirstPersonCameraPosition.position) <= r.MaxInteractDistance &&
+                Vector3.Distance(Fighter.CharacterController.transform.position, r.CharacterController.transform.position) > .2f),
+                "Star places the recipient next to a teammate with room for both bodies");
+
+            Begin();
+            Fighter.caged = true;
+            Deal(TarotCard.HangedMan);
+            Require(Fighter.Teleports == 1 && Almost(Fighter.CharacterController.transform.position.x, 10.7f) &&
+                !Game.RatCage.CageDoorInteractable.IsOpenVar.Value,
+                "Hanged Man moves a prisoner through the door side without opening the cage");
+
+            Begin();
+            var door = Game.RatCage.CageDoorInteractable;
+            Fighter.caged = true;
+            door.StartInteract(Scout);
+            door.Advance(.5f);
+            Deal(TarotCard.Hierophant);
+            Require(door.IsOpenVar.Value && door.opens == 1 && !door.IsTimingVar.Value && door.FillAmountVar.Value == 0 &&
+                Fighter.Teleports == 0, "Hierophant opens the real door once and stops a pending manual opening");
+            Time.deltaTime = .5f;
+            for (int i = 0; i < 9; i++)
+                door.Update();
+            Require(door.IsOpenVar.Value, "the cage is still open at four and a half seconds");
+            door.Update();
+            Require(!door.IsOpenVar.Value && door.opens == 1, "the original five-second timer closes the door");
+            Time.deltaTime = saved.deltaTime;
+            Begin();
+            Fighter.caged = true;
+            door = Game.RatCage.CageDoorInteractable;
+            door.IsOpenVar.Value = true;
+            Deal(TarotCard.Hierophant, fallback: true);
+            Require(door.opens == 0 && door.IsOpenVar.Value, "a previously opened door cannot be reopened or extended by the card");
+
+            foreach (var card in new[] { TarotCard.Fool, TarotCard.HangedMan, TarotCard.Death, TarotCard.Devil, TarotCard.World,
+                TarotCard.Magician, TarotCard.Star, TarotCard.Hierophant, TarotCard.Angel })
+            {
+                Begin();
+                if (card == TarotCard.HangedMan)
+                    Fighter.caged = true;
+                if (card == TarotCard.Magician)
+                    Runner.caged = Fighter.caged = Scout.caged = true;
+                if (card == TarotCard.Hierophant)
+                {
+                    Scout.caged = true; // The recipient is outside, even though another rat is imprisoned.
+                    door = Game.RatCage.CageDoorInteractable;
+                    door.IsTimingVar.Value = true;
+                    door.FillAmountVar.Value = .25f;
+                }
+                if (card == TarotCard.World)
+                {
+                    Game.SetGoals();
+                    Game.InitGoals();
+                }
+                UiProbe.AllowSceneEffect = false;
+                cargo = CarryForMove(Fighter, 9351);
+                var original = Fighter.RatStateVar.Value = card == TarotCard.Death ? State.Stunned : State.Normal;
+                int alerts = Game.alerts.Count;
+                Deal(card, fallback: card != TarotCard.Fool);
+                if (card == TarotCard.Hierophant)
+                    Require(door.opens == 0 && door.IsTimingVar.Value && door.FillAmountVar.Value == .25f,
+                        "an outside recipient cannot open the door or cancel a manual rescue for a different prisoner");
+                Require(Fighter.RatStateVar.Value == original && Fighter.Teleports == 0 &&
+                    Fighter.HeldObject == cargo && cargo.Drops == 0 && !Game.RatCage.CageDoorInteractable.IsOpenVar.Value &&
+                    Fighter.HungerAmountVar.Value == .375f && Game.alerts.Count == alerts,
+                    $"the Fool reveal for {card} cannot kill the rat, move it, drop its item or open a door");
+            }
+        }
+        finally
+        {
+            (Game.RatCage, UiProbe.AllowSceneEffect, Physics.LandingZones, Time.deltaTime) = saved;
+            goalLock.Value = previousLock;
+            GunRange.Objects = null;
+            UnityEngine.Random.Pick = null;
+        }
+    }
+
     private static void CheckMoleTarot()
     {
         foreach (bool dead in new[] { false, true })
@@ -212,7 +449,7 @@ internal static partial class Scenarios
             Fighter.HungerAmountVar.Value = .25f;
             Scout.HungerAmountVar.Value = .5f;
             // The first living partner in scene order is the mole until its owner becomes a ghost.
-            UnityEngine.Random.Pick = (low, high) => high == 8 ? (int)TarotCard.Lovers - 1 : 0;
+            UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Lovers) : 0;
             Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
             UnityEngine.Random.Pick = null;
             var notices = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).ToArray();
@@ -247,7 +484,7 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { GunTarget(Fighter) };
         void DrawForMole(TarotCard card)
         {
-            UnityEngine.Random.Pick = (low, high) => high == 8 ? (int)card - 1 : null;
+            UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(card) : null;
             int sent = Bus.Sent.Count;
             InputController.instance.taunt = true;
             Draw();
@@ -265,8 +502,9 @@ internal static partial class Scenarios
             "the mole drops cargo and the original Tower alarm still fires once at its location");
         Tick(Time.time + 30);
         Fighter.RatStateVar.Value = State.Stunned;
-        DrawForMole(TarotCard.Judgement);
-        Require(Fighter.ReviveRequests == 1, "Judgement requests a native wake-up for the stunned mole");
+        DrawForMole(TarotCard.Sun);
+        Require(Fighter.HungerAmountVar.Value == 1 && Fighter.RatStateVar.Value == State.Stunned && Fighter.ReviveRequests == 0,
+            "a stunned mole receives the card without an unrelated wake-up");
         Fighter.RatStateVar.Value = State.Normal;
         Tick(Time.time + 30);
         Fighter.HungerAmountVar.Value = .875f;
@@ -313,8 +551,10 @@ internal static partial class Scenarios
                 "a wall, held object or stun prevents the caged draw without redirecting it");
             if (self)
                 GunRange.Objects = null;
+            UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Sun) : null;
             Press();
             Press();
+            UnityEngine.Random.Pick = null;
             Require(UiProbe.TarotShows == shows + 1 && Last(Runner).Wait == 30 &&
                 UiProbe.Tarot?.Target == (self ? Runner : Fighter).NetworkObjectId &&
                 Runner.HungerAmountVar.Value == (self ? 1 : .25f) && Fighter.HungerAmountVar.Value == (self ? .25f : 1),
@@ -357,17 +597,17 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0,
             "the same valid bodies cannot spend an out-of-date reading");
         request.At = Net.ServerTime.Time;
-        UnityEngine.Random.Pick = (low, high) => high == 8 ? (int)TarotCard.Judgement - 1 : null;
+        UnityEngine.Random.Pick = (low, high) => high == 100 ? TarotTicket(TarotCard.Sun) : null;
         Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
         UnityEngine.Random.Pick = null;
-        Require(Runner.ReviveRequests == 1 && Runner.RatStateVar.Value == State.Normal && Runner.HungerAmountVar.Value == .375f &&
-            Last(Fighter).Wait == 30 && UiProbe.Tarot?.Card == (byte)TarotCard.Judgement,
-            "a valid remote reading wakes the local owner without healing or feeding it");
+        Require(Runner.ReviveRequests == 0 && Runner.RatStateVar.Value == State.Stunned && Runner.HungerAmountVar.Value == 1 &&
+            Last(Fighter).Wait == 30 && UiProbe.Tarot?.Card == (byte)TarotCard.Sun,
+            "a valid remote reading feeds the local owner without clearing a stun");
         Tick(Time.time + 30);
         request.At = Net.ServerTime.Time - .125;
         sent = Bus.Sent.Count;
         Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
-        Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0 && Runner.ReviveRequests == 1,
+        Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0 && Runner.ReviveRequests == 0,
             "an input sampled during cooldown cannot be spent after the deadline");
         AsGuest(Fighter, messages =>
         {
@@ -457,7 +697,7 @@ internal static partial class Scenarios
             Require(Notices(cursor).Length == 0, "premature, duplicate, foreign and outdated readiness cannot open the table");
             Bus.Inject(last.OwnerClientId, Ready(last, turn));
             Tick(Time.time + .125f);
-            return Pair(GambleResult.Pending, Net.ServerTime.Time + Tuning.Current.GambleSeconds);
+            return Pair(GambleResult.Pending, Net.ServerTime.Time + 6);
         }
         void Face(Vector3 point)
         {
@@ -486,7 +726,7 @@ internal static partial class Scenarios
         void Chase()
         {
             Lift(1);
-            Pair(GambleResult.Chasing, Net.ServerTime.Time + 1.4);
+            Pair(GambleResult.Chasing, Net.ServerTime.Time + 2);
             Face(Fighter.CharacterController.bounds.center);
             Require(!Fighter.EnteredObject && !Chef.IsHoldingItem && Fighter.pickup.grabs == 0,
                 "revealing the rat opens the chase without awarding a capture");
@@ -533,6 +773,7 @@ internal static partial class Scenarios
         Physics.Wall = false;
         Require(!Chef.IsHoldingItem && Fighter.pickup.grabs == 0 && Scout.pickup.grabs == 0,
             "the chase rejects bystanders and grabs through walls");
+        Time.time += 1.9375f;
         Fighter.Grab(Chef);
         Fighter.Grab(Chef);
         Tick(Time.time + .125f);
@@ -590,7 +831,7 @@ internal static partial class Scenarios
                 messages.Inject(0, cook ? pending.Chef : pending.Rat);
                 Draw();
                 Require(local.CanControlCharacter() && UiProbe.BowlAnswer == (cook ? 0 : 2),
-                    "the eight-second choice opens normal control while only the rat sees its slot");
+                    "the six-second choice opens normal control while only the rat sees its slot");
                 if (cook)
                 {
                     Chef.PossibleInteractables.AddRange(new Interactable[] { replicas[0].Pickup, Fighter.pickup, sign });
@@ -625,7 +866,7 @@ internal static partial class Scenarios
         Tick(Time.time);
         Pair(GambleResult.Timeout);
         Require(!Chef.HeldRat && bowls[1].Pickup.Pickups == 0 && !Fighter.EnteredObject,
-            "a lift at the eight-second deadline is rejected and the timeout leaves no occupant");
+            "a lift at the six-second deadline is rejected and the timeout leaves no occupant");
         Fighter.Grab(Chef);
         Chef.CharacterController.transform.position = Vector3.zero;
         Fighter.Grab(Chef);
@@ -644,7 +885,7 @@ internal static partial class Scenarios
         Chase();
         RatLab.API.Capture.BlockGrabs(Chef, .25f);
         Fighter.Grab(Chef);
-        Time.time += 1.41f;
+        Time.time += 2;
         Fighter.Grab(Chef);
         Tick(Time.time);
         Pair(GambleResult.Escaped);

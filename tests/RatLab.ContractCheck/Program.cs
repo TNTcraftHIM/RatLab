@@ -18,8 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
-// This verifier knows the v50 wire layout. A package patch number cannot select another layout.
-const string AdvancedChannel = "ratlab.advanced.v50";
+// This verifier knows the v51 wire layout. A package patch number cannot select another layout.
+const string AdvancedChannel = "ratlab.advanced.v51";
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -2235,7 +2235,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
         ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
         ("DuelSeconds", 10), ("DuelShots", 3), ("GunRecallCd", 90),
-        ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 8), ("GambleCooldown", 30)
+        ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 6), ("GambleCooldown", 30)
     })
     {
         var load = defaults.Single(i => i.OpCode.Code == Code.Stfld &&
@@ -2488,7 +2488,7 @@ static void CheckTuning(ModuleDefinition plugin)
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
         Bytes(tuning) == 67 && Bytes(frame) == 379 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        "Recheck the v50 channel, 379-byte role frame body and 18-byte exile report.");
+        "Recheck the v51 channel, 379-byte role frame body and 18-byte exile report.");
     // 偏移从包含四字节局号的 383 字节消息开头算。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
@@ -2506,7 +2506,7 @@ static void CheckTuning(ModuleDefinition plugin)
         int position = Array.FindIndex(body, f => f.Name == name);
         Require(position >= 0 && body[position].FieldType.FullName == type &&
             sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
-            $"Expected {type} Frame.{name} at v50 wire offset {offset} including the epoch.");
+            $"Expected {type} Frame.{name} at v51 wire offset {offset} including the epoch.");
     }
     // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
     var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
@@ -2774,13 +2774,39 @@ static void CheckTarotDraw(ModuleDefinition plugin)
             $"Keep the self-draw path available inside the cage in {gate.FullName}.");
 
     var cards = plugin.GetType("RatLab.Advanced.TarotCard").Fields.Where(f => f.IsLiteral).OrderBy(f => f.Constant);
-    var names = new[] { "None", "Sun", "Moon", "WheelUp", "WheelDown", "Tower", "Judgement", "Fool", "Lovers" };
+    string[] names =
+    [
+        "None", "Sun", "Moon", "WheelUp", "WheelDown", "Tower", "HangedMan", "Fool", "Lovers",
+        "Death", "Devil", "World", "Magician", "Star", "Hierophant", "Angel"
+    ];
     Require(cards.Select(f => (f.Name, Convert.ToInt32(f.Constant))).SequenceEqual(names.Select((name, code) => (name, code))),
-        "Preserve all eight card identities, including the Fool's separate reveal.");
+        "Preserve the fifteen v51 card identities, including the Fool's separate reveal.");
+    const string pick = "!1 System.Func`2<System.Int32,System.Int32>::Invoke(!0)";
+    var roll = Method("TarotRules", "Draw");
+    var ticket = Calls(roll, pick)[0];
+    Require(ticket.Previous.Operand is (sbyte)100 && ticket.Next == Call(roll, "TarotRules", "CardAt") &&
+        Calls(Method("TarotRules", "Reveal"), pick)[0].Previous.Operand is (sbyte)14,
+        "Use one of 100 tickets for the actual card and one of 14 equally likely faces for the Fool.");
     Require(Call(draw, "TarotRules", "Draw").Offset < Call(draw, "TarotRules", "Reveal").Offset &&
         Call(draw, "RatStatus", "DropForMove").Offset < Calls(draw, "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)")[0].Offset,
         "Resolve the drawn card before revealing its face and drop the Tower target's item before the alert.");
-    Calls(draw, "System.Void RatController::ReviveClientRpc()");
+    Calls(draw, "System.Void RatController::ReviveClientRpc()", 0);
+    Call(draw, "TarotAngel", "Revive");
+    Calls(Method("TarotAngel", "Revive"), "System.Void GameManager::ReviveGhostRatServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+    Call(draw, "Tarot", "Kill");
+    var kill = Method("Tarot", "Kill");
+    Require(Call(kill, "RatStatus", "DropForMove").Offset < Calls(kill, "System.Void RatController::KillMeServerRpc()")[0].Offset,
+        "Death must release the recipient's item before invoking the native death path.");
+    Call(draw, "TarotCage", "Move");
+    Call(draw, "TarotCage", "Open");
+    Call(draw, "Tarot", "Travel");
+    var travel = Method("Tarot", "Travel");
+    Call(travel, "TarotLanding", "NearChef");
+    Call(travel, "TarotLanding", "NearRat");
+    Call(travel, "Swap", "Exchange");
+    Call(draw, "TarotGoal", "Complete");
+    Call(Method("GoalLock", "CheckGoal"), "TarotGoal", "For");
+    Call(Method("ServiceTask", "GetObjectForGoal"), "TarotGoal", "For");
     var pair = Call(draw, "Tarot", "Partner");
     var change = Call(draw, "TarotRules", "ShareDelta");
     Require(draw.Body.Instructions.Any(i => i.Offset > pair.Offset && i.Offset < change.Offset &&
@@ -2848,6 +2874,9 @@ static void CheckPrivateBowls(ModuleDefinition plugin)
 {
     // 协议测试覆盖各阶段的字段取值。交付件只在准备阶段写入三只真碗，只有鼠本人能收到藏身槽号。
     var rules = plugin.GetType("RatLab.Advanced.GambleRules");
+    Require(rules.Fields.Single(f => f.Name == "PrepareSeconds").Constant is 5d &&
+        rules.Fields.Single(f => f.Name == "ChaseSeconds").Constant is 2d,
+        "Keep the five-second preparation window and a fresh two-second chase after lifting the correct bowl.");
     var secret = rules.Methods.Single(m => m.Name == "Secret");
     var phases = new[] { "Pending", "Hit", "Miss", "Timeout", "Cancelled", "Preparing", "Lifting", "Chasing", "Escaped" };
     var results = plugin.GetType("RatLab.Advanced.GambleResult").Fields.Where(f => f.IsLiteral).OrderBy(f => f.Constant);

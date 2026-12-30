@@ -69,22 +69,60 @@ internal static class Tarot
         return null;
     }
 
-    // 沿用原来的活鼠顺序和一次等概率抽取，不为恋人临时建立候选表。
-    private static RatController Partner(RatController recipient)
+    // 普通受牌仍包括笼内和昏迷的鼠。只有改变身体位置时才要求它能离开当前位置。
+    internal static bool CanMove(RatController rat) =>
+        Live(rat) && rat.CharacterController && rat.FirstPersonCameraPosition && Swap.Free(rat) &&
+        !rat.IsHeldByChef && !Exile.Contains(rat) && !Puppet.IsActor(rat) && !Puppet.IsShell(rat) &&
+        RatStatus.CanDropForMove(rat);
+
+    // 先计数再按同一顺序取一只，所有牌只抽一次搭档。
+    private static RatController Partner(RatController recipient, TarotCard card = TarotCard.Lovers)
     {
+        bool Eligible(RatController other)
+        {
+            if (other == recipient)
+                return false;
+            if (card == TarotCard.Lovers)
+                return Live(other);
+            if (!CanMove(other))
+                return false;
+            if (card == TarotCard.Star)
+                return !other.IsInCage();
+            var distance = other.CharacterController.transform.position - recipient.CharacterController.transform.position;
+            return SwapRules.CanTrade(recipient.IsInCage(), other.IsInCage(), distance.sqrMagnitude);
+        }
+
         var rats = GameManager.instance.RatControllers;
         int count = 0;
         foreach (var other in rats)
-            if (other != recipient && Live(other))
+            if (Eligible(other))
                 count++;
         if (count == 0)
             return null;
-
         int index = Pick(count);
         foreach (var other in rats)
-            if (other != recipient && Live(other) && index-- == 0)
+            if (Eligible(other) && index-- == 0)
                 return other;
         return null;
+    }
+
+    private static bool Travel(RatController rat, TarotCard card)
+    {
+        if (!CanMove(rat))
+            return false;
+        if (card == TarotCard.Devil)
+            return TarotLanding.NearChef(rat);
+        var friend = Partner(rat, card);
+        return friend && (card == TarotCard.Star ? TarotLanding.NearRat(rat, friend) : Swap.Exchange(rat, friend));
+    }
+
+    private static bool Kill(RatController rat)
+    {
+        int round = Round.Id;
+        if (!CanMove(rat) || !RatStatus.DropForMove(rat) || !Plugin.Active || Round.Id != round || !CanMove(rat))
+            return false;
+        rat.KillMeServerRpc();
+        return true;
     }
 
     internal static bool Draw(RatController rat, ulong target)
@@ -97,6 +135,11 @@ internal static class Tarot
 
         var game = GameManager.instance;
         var card = TarotRules.Draw(Pick);
+#if RATLAB_PRACTICE
+        if (RatLab.Practice.Exercises.SelectedTarot is { } selected && selected != TarotCard.None)
+            card = selected;
+#endif
+        bool applied = true;
         var result = new TarotResult
         {
             Caster = rat.NetworkObjectId,
@@ -113,17 +156,29 @@ internal static class Tarot
                 break;
             case TarotCard.WheelUp:
             case TarotCard.WheelDown:
-            case TarotCard.Judgement:
                 foreach (var other in game.RatControllers)
-                {
-                    if (!Live(other))
-                        continue;
-                    if (card != TarotCard.Judgement)
+                    if (Live(other))
                         other.HungerAmountVar.Value = TarotRules.Fullness(card, other.HungerAmountVar.Value);
-                    else if (other.RatStateVar.Value == RatController.RatState.Stunned)
-                        // 原版只在拥有端仍昏迷时唤醒，不结算救援交互或治伤。
-                        other.ReviveClientRpc();
-                }
+                break;
+            case TarotCard.HangedMan:
+                applied = TarotCage.Move(recipient);
+                break;
+            case TarotCard.Hierophant:
+                applied = TarotCage.Open(recipient);
+                break;
+            case TarotCard.Magician:
+            case TarotCard.Star:
+            case TarotCard.Devil:
+                applied = Travel(recipient, card);
+                break;
+            case TarotCard.Death:
+                applied = Kill(recipient);
+                break;
+            case TarotCard.Angel:
+                applied = TarotAngel.Revive(recipient);
+                break;
+            case TarotCard.World:
+                applied = TarotGoal.Complete(recipient);
                 break;
             case TarotCard.Tower:
                 if (!RatStatus.DropForMove(recipient))
@@ -142,7 +197,13 @@ internal static class Tarot
                 break;
         }
 
-        // 牌面跟随当前鼠身或幽灵。厨师只会收到高塔的原版地点警报。
+        // 没有可用目标时保留抽到的正面，再翻成愚者。不重抽，也不伪报成功。
+        if (!applied)
+            result.Card = TarotCard.Fool;
+        if (!Plugin.Active || !game || !rat || !rat.IsSpawned)
+            return true;
+
+        // 牌面跟随当前鼠身或幽灵，厨师只接收原版事件。
         result.Until = rat.NetworkManager.ServerTime.Time + RevealSeconds;
         var viewers = rat.NetworkManager.ConnectedClientsIds;
         for (int i = 0; i < viewers.Count; i++)

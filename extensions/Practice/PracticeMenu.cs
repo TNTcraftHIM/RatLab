@@ -25,12 +25,13 @@ internal static class PracticeMenu
     private static string _language, _heading;
     private static int _group, _parent, _page;
     private static float _refreshAt;
-    private static bool _focused;
+    private static bool _focused, _tarot;
     private static TextMeshProUGUI _instruction, _number, _current, _navigation;
     private static Control _pressed, _resume, _back, _previous, _next;
     private static Control[] _groups, _rows, _tools;
     private static bool PageChanged =>
-        _group != PracticeHub.Group || _parent != PracticeHub.Parent || _page != PracticeHub.Page;
+        _group != PracticeHub.Group || _parent != PracticeHub.Parent || _page != PracticeHub.Page ||
+        _tarot != PracticeHub.PickingTarot;
 
     // 原版按钮松开时派发 Clicked，切屏和选课留到 Draw 统一消费。
     private sealed class Control
@@ -181,18 +182,38 @@ internal static class PracticeMenu
         _group = PracticeHub.Group;
         _parent = PracticeHub.Parent;
         _page = PracticeHub.Page;
+        _tarot = PracticeHub.PickingTarot;
         bool paged = PracticeHub.Pages > 1;
         bool expanded = _parent >= 0;
         _heading = expanded ? PracticeCatalog.RowTitle(_group, _parent) : Copy["start"];
-        HudArt.Visible(_back.Root, expanded);
+        HudArt.Visible(_back.Root, expanded || _tarot);
         HudArt.Visible(_pager, paged);
-        _instruction.rectTransform.sizeDelta = new Vector2(paged || expanded ? 415 : 635, 74);
+        _instruction.rectTransform.sizeDelta = new Vector2(paged || expanded || _tarot ? 415 : 635, 74);
         HudArt.Set(_number, Copy.Format("page", _page + 1, PracticeHub.Pages));
         HudArt.Set(_navigation, paged ? Copy["navigation"] + "     " + Copy["pages"] : Copy["navigation"]);
 
         // 换层或翻页时更换整组命中对象，按下后再切换不会在松开时选到新行。
         HudArt.DestroyOwned(_list);
         _list = Rect(_sheet, "Lessons", ListX, ListY, ListWidth, ListHeight);
+        if (_tarot)
+        {
+            _heading = Copy["tarot.pick"];
+            HudArt.Set(_navigation, Copy["tarot.navigation"]);
+            _rows = new Control[PracticeHub.Count];
+            const int columns = PracticeHub.TarotColumns;
+            const float column = (ListWidth + 8) / columns, line = ListHeight / 4;
+            for (int i = 0; i < _rows.Length; i++)
+            {
+                int index = i;
+                var card = _rows[i] = new Control(_list, "Card" + i, i % columns * column, i / columns * line,
+                    column - 8, line - 8, () => PracticeHub.Enter(index));
+                Label(card.Root, "Title", PracticeHud.CardName((TarotCard)i), 10, 15, column - 28, 52, 27, Ink,
+                    TextAlignmentOptions.Center).fontSizeMin = 12;
+                Label(card.Root, "Goal", Copy["card." + ((TarotCard)i).ToString().ToLowerInvariant()],
+                    10, 68, column - 28, 42, 21, Brown, TextAlignmentOptions.Center).fontSizeMin = 13;
+            }
+            return;
+        }
         if (PracticeHub.Home)
         {
             _heading = Copy["home.start"];
@@ -202,7 +223,7 @@ internal static class PracticeMenu
             {
                 int index = i;
                 var entry = PracticeCatalog.Featured[i];
-                float width = i == _rows.Length - 1 ? ListWidth : half;
+                float width = half;
                 var card = _rows[i] = new Control(_list, "Lesson" + i, i % 2 * (half + 12), i / 2 * 139, width, 131,
                     () => PracticeHub.Enter(index));
                 Label(card.Root, "Title", Copy["title." + entry.Id], 21, 15, width - 161, 49, 32, Ink);
@@ -327,7 +348,8 @@ internal static class PracticeMenu
         {
             bool selected = _page * PracticeHub.PageSize + i == PracticeHub.Index;
             _rows[i].Draw(selected ? Gold : Ivory, selected ? Ink : Wheat, Highlight);
-            HudArt.Visible(_rows[i].Enter, selected);
+            if (!_tarot)
+                HudArt.Visible(_rows[i].Enter, selected);
         }
         for (int i = 0; i < _tools.Length; i++)
             _tools[i].Draw(i == 0 ? Gold : Wheat, Ink, Ivory);

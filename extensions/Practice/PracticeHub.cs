@@ -1,3 +1,4 @@
+using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine.InputSystem;
 
@@ -6,6 +7,7 @@ namespace RatLab.Practice;
 internal static class PracticeHub
 {
     internal const int PageSize = 6;
+    internal const int TarotColumns = 4;
     internal static bool Open { get; private set; }
     internal static bool MapFailed { get; private set; }
     internal static int Group { get; private set; }
@@ -14,10 +16,25 @@ internal static class PracticeHub
     internal static int Index { get; private set; }
     private static bool _welcomed;
     internal static bool Home => Group == PracticeCatalog.GroupCount;
-    internal static int Count => Home ? PracticeCatalog.Featured.Length :
+    internal static bool PickingTarot { get; private set; }
+    internal static int Count => PickingTarot ? (int)TarotRules.Last + 1 : Home ? PracticeCatalog.Featured.Length :
         Parent < 0 ? PracticeCatalog.Count(Group) : PracticeCatalog.OptionCount(Group, Parent);
-    internal static int Page => Home ? 0 : Index / PageSize;
-    internal static int Pages => Home ? 1 : (Count + PageSize - 1) / PageSize;
+    internal static int Page => Home || PickingTarot ? 0 : Index / PageSize;
+    internal static int Pages => Home || PickingTarot ? 1 : (Count + PageSize - 1) / PageSize;
+
+    internal static void PickTarot()
+    {
+        if (Room.Current != Course.Tarot || !Room.Ready)
+            return;
+        if (!Open)
+            Show();
+        if (!Open)
+            return;
+        PracticeCatalog.Locate(PracticeCatalog.Current, out int group, out _, out _);
+        ChooseGroup(group);
+        PickingTarot = true;
+        Index = (int)Exercises.SelectedTarot;
+    }
 
     internal static void Show(bool mapFailed = false)
     {
@@ -43,6 +60,7 @@ internal static class PracticeHub
         if (!Open)
             return;
         Open = false;
+        PickingTarot = false;
         MapFailed = false;
         try
         {
@@ -59,6 +77,7 @@ internal static class PracticeHub
         if (!Open || (uint)group > PracticeCatalog.GroupCount)
             return;
         Group = group;
+        PickingTarot = false;
         Parent = -1;
         Index = 0;
         MapFailed = false;
@@ -66,6 +85,13 @@ internal static class PracticeHub
 
     internal static void Back()
     {
+        if (PickingTarot)
+        {
+            PickingTarot = false;
+            PracticeCatalog.Locate(PracticeCatalog.Current, out _, out int row, out _);
+            Index = row;
+            return;
+        }
         if (Parent < 0)
         {
             Close();
@@ -93,6 +119,12 @@ internal static class PracticeHub
     {
         if (!Open || !Room.Ready || (uint)index >= Count)
             return;
+        if (PickingTarot)
+        {
+            Close();
+            Exercises.SelectTarot((TarotCard)index);
+            return;
+        }
         if (!Home && Parent < 0 && PracticeCatalog.OptionCount(Group, index) > 1)
         {
             Parent = index;
@@ -112,6 +144,11 @@ internal static class PracticeHub
     {
         if (!Open || !Room.Ready || (uint)index >= PracticeTools.Count)
             return;
+        if (PracticeTools.IsTarotPicker(index))
+        {
+            PickTarot();
+            return;
+        }
         // 归还原版控制权时可能结束长按，位置相同的按钮此时未必还是原来的动作。
         string label = PracticeTools.Label(index);
         Close();
@@ -145,16 +182,22 @@ internal static class PracticeHub
                 Back();
                 break;
             case Key.UpArrow:
-                Move(-1);
+                Move(PickingTarot ? -TarotColumns : -1);
                 break;
             case Key.DownArrow:
-                Move(1);
+                Move(PickingTarot ? TarotColumns : 1);
                 break;
             case Key.LeftArrow:
-                ChooseGroup(Wrap(Group - 1, PracticeCatalog.GroupCount + 1));
+                if (PickingTarot)
+                    Move(-1);
+                else
+                    ChooseGroup(Wrap(Group - 1, PracticeCatalog.GroupCount + 1));
                 break;
             case Key.RightArrow:
-                ChooseGroup(Wrap(Group + 1, PracticeCatalog.GroupCount + 1));
+                if (PickingTarot)
+                    Move(1);
+                else
+                    ChooseGroup(Wrap(Group + 1, PracticeCatalog.GroupCount + 1));
                 break;
             case Key.PageUp:
                 Turn(-1);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RatLab.Advanced;
 using Unity.Netcode;
 using Xunit;
@@ -263,6 +264,31 @@ public partial class SessionTests
     }
 
     [Fact]
+    public void EveryFaceRoundTripsAsItselfAndAsAFoolReveal()
+    {
+        uint epoch = StartHostRound();
+        var results = new List<TarotResult>();
+        foreach (var face in Enum.GetValues<TarotCard>())
+        {
+            if (face is TarotCard.None or TarotCard.Fool)
+                continue;
+            results.Add(Drawn with { Card = face, Reveal = face });
+            results.Add(Drawn with { Reveal = face });
+        }
+        foreach (var result in results)
+            Session.SendTarot(7, result);
+        Assert.Equal(28, Bus.Sent.Count);
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        foreach (var packet in Bus.Sent)
+        {
+            Assert.Equal(39, packet.Bytes.Length);
+            Bus.Inject(0, packet.Bytes);
+        }
+        Assert.Equal(results, Tarot.Received);
+    }
+
+    [Fact]
     public void OnlyActualLoversMayCarryPartnerDataAndOnlyDistinctBodiesMayShare()
     {
         uint epoch = StartHostRound();
@@ -345,6 +371,31 @@ public partial class SessionTests
     }
 
     [Fact]
+    public void GambleNoticesKeepTheHostsSeparatePreparationSelectionAndChaseDeadlines()
+    {
+        uint epoch = StartHostRound();
+        const double start = 40.625, opened = 41, dropped = 46.75;
+        var rules = new GambleRules(Ready.Turn, 2, start);
+        Session.SendGamble(7, Preparing with { Until = rules.Until });
+        Assert.True(rules.Ready(GambleSide.Chef, rules.Turn, opened));
+        Assert.True(rules.Ready(GambleSide.Rat, rules.Turn, opened));
+        Assert.True(rules.Open(opened, Match.Tuning.GambleSeconds));
+        Session.SendGamble(7, Pending with { Until = rules.Until });
+        Assert.True(rules.Lift(2, 46.5));
+        Assert.Equal(GambleResult.Chasing, rules.FinishLift(dropped));
+        Session.SendGamble(7, Pending with { Result = rules.Phase, Until = rules.Until });
+
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        foreach (var packet in Bus.Sent)
+            Bus.Inject(0, packet.Bytes);
+        Assert.Collection(GambleView.Received,
+            notice => Assert.Equal(Preparing with { Until = start + 5 }, notice),
+            notice => Assert.Equal(Pending with { Until = opened + 6 }, notice),
+            notice => Assert.Equal(Pending with { Result = GambleResult.Chasing, Until = dropped + 2 }, notice));
+    }
+
+    [Fact]
     public void OnlyThePreparingRatReceivesAHiddenSlotAndOnlyPreparationNamesTheBowls()
     {
         foreach (var side in new[] { GambleSide.Chef, GambleSide.Rat })
@@ -392,7 +443,8 @@ public partial class SessionTests
         TarotResult[] invalid =
         [
             Drawn with { Card = TarotCard.None }, Drawn with { Reveal = TarotCard.Fool },
-            Drawn with { Card = TarotCard.Moon }, Drawn with { Reveal = (TarotCard)9 },
+            Drawn with { Card = TarotCard.Moon }, Drawn with { Reveal = (TarotCard)16 },
+            Drawn with { Card = (TarotCard)16, Reveal = (TarotCard)16 },
             Drawn with { Until = 0 }, Drawn with { Until = double.NaN }, Drawn with { Until = double.PositiveInfinity }
         ];
         foreach (var notice in bad)

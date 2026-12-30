@@ -77,7 +77,7 @@ public class ChefCooldownTests
             var defaults = new ChefCooldown(rats);
             defaults.Spend(now, ChefStyle.Gambler);
             Assert.Equal(30f, defaults.Remaining(now));
-            Assert.Equal(22f, defaults.Remaining(now + Tuning.Current.GambleSeconds));
+            Assert.Equal(24f, defaults.Remaining(now + Tuning.Current.GambleSeconds));
 
             Tuning.Current.GambleCooldown = 47;
             Tuning.Current.GambleSeconds = 5;

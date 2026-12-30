@@ -4,7 +4,7 @@ param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit')][string]$Scen
 . "$PSScriptRoot/TrioPaths.ps1"
 $checker = "$PSScriptRoot/Check-$($Scenario)Evidence.ps1"
 $tag = $Scenario.ToLowerInvariant()
-$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence50/$tag"
+$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence51/$tag"
 $dir = Join-Path $work ([guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $dir -Force
 $version = Get-RatLabVersion
@@ -26,9 +26,9 @@ if ($synthetic) {
 }
 function New-SeatHeader {
     "boot token=$Token batch=True loopback=127.0.0.1:27841"
-    'OK exact plugin set and version','OK role cage check defaults on and follows the host fixture','OK v50 wire sizes'
+    'OK exact plugin set and version','OK role cage check defaults on and follows the host fixture','OK v51 wire sizes'
     if ($Scenario -ceq 'Props') { 'OK props request=52 bowl=23' }
-    'channel=ratlab.advanced.v50 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
+    'channel=ratlab.advanced.v51 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
     "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)"
     'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated'
     'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
@@ -69,12 +69,14 @@ function Test-SeatRejection([string[]]$Role, [string]$Pattern, [string]$Replacem
 }
 function Test-SeatWire {
     Test-SeatRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-    Test-SeatRejection two 'advanced\.v50' 'advanced.v49' 'v50 wire layout'
-    Test-SeatRejection host 'advanced\.v50' 'advanced.v48' 'v50 wire layout'
-    Test-SeatRejection one 'OK v50 wire sizes' 'OK v49 wire sizes' 'v50 wire sizes'
-    Test-SeatRejection one 'OK v50 wire sizes' 'OK v48 wire sizes' 'v50 wire sizes'
+    Test-SeatRejection two 'advanced\.v51' 'advanced.v49' 'v51 wire layout'
+    Test-SeatRejection two 'advanced\.v51' 'advanced.v50' 'v51 wire layout'
+    Test-SeatRejection host 'advanced\.v51' 'advanced.v48' 'v51 wire layout'
+    Test-SeatRejection one 'OK v51 wire sizes' 'OK v49 wire sizes' 'v51 wire sizes'
+    Test-SeatRejection one 'OK v51 wire sizes' 'OK v50 wire sizes' 'v51 wire sizes'
+    Test-SeatRejection one 'OK v51 wire sizes' 'OK v48 wire sizes' 'v51 wire sizes'
     Test-SeatRejection host 'OK role cage check defaults on and follows the host fixture' 'OK skipped' 'cage timing preset'
-    Test-SeatRejection two ' action=5 ' ' action=6 ' 'v50 wire layout'
+    Test-SeatRejection two ' action=5 ' ' action=6 ' 'v51 wire layout'
     Test-SeatRejection one 'PASS checks=\d+' 'PASS checks=0' 'completion'
     Test-SeatRejection two 'PASS checks=' 'FAIL checks=' 'failed'
 }

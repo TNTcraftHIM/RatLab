@@ -46,7 +46,7 @@ try {
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
         if ($PracticeFlight -and $mod -eq 'Advanced') {
             # Both runs use the multiplayer Session. Keep the separate solo lessons out of the flight fixture.
-            foreach ($name in 'CageCheck','CaughtTrap','LocalView') {
+            foreach ($name in 'CageCheck','CaughtTrap','LocalView','Tarot') {
                 $source = [IO.Path]::GetFullPath("$root/src/RatLab.Advanced/$name.cs")
                 $paths = @($paths | Where-Object { $_ -ne $source })
                 Set-Content -LiteralPath "$name.g.cs" -Encoding utf8 -Value @('#undef RATLAB_PRACTICE', (Get-Content -Raw -LiteralPath $source))

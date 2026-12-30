@@ -27,7 +27,7 @@ function Read-SeatNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = 'channel=ratlab\.advanced\.v50 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
+$wire = 'channel=ratlab\.advanced\.v51 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $roles = 'host','one','two'
@@ -55,9 +55,9 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
         }
         $null = Read-SeatRecord $peer "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
         $null = Read-SeatRecord $peer 'OK role cage check defaults on and follows the host fixture' 'cage timing preset'
-        $null = Read-SeatRecord $peer 'OK v50 wire sizes' 'v50 wire sizes'
+        $null = Read-SeatRecord $peer 'OK v51 wire sizes' 'v51 wire sizes'
         if ($Scenario -ceq 'Props') { $null = Read-SeatRecord $peer 'OK props request=52 bowl=23' 'props protocol' }
-        $null = Read-SeatRecord $peer $wire 'v50 wire layout'
+        $null = Read-SeatRecord $peer $wire 'v51 wire layout'
         $plugins = Read-SeatRecord $peer "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
         if ($peer.hostSide) { $modules = $plugins.ids }
         if ($plugins.ids -cne $modules -or ($modules.Split(',') | Select-Object -Unique).Count -ne 4) { throw "$role inconsistent module IDs" }

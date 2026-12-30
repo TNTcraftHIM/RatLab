@@ -25,9 +25,8 @@ internal partial struct TarotResult
     public sbyte ShareDelta;
 
     public readonly bool Valid => Until is > 0 and < double.PositiveInfinity &&
-        Card is >= TarotCard.Sun and <= TarotCard.Lovers &&
-        (Card == TarotCard.Fool ? Reveal is >= TarotCard.Sun and <= TarotCard.Lovers and not TarotCard.Fool :
-            Reveal == Card) &&
+        Reveal is >= TarotCard.Sun and <= TarotRules.Last and not TarotCard.Fool &&
+        (Card == Reveal || Card == TarotCard.Fool) &&
         (Card == TarotCard.Lovers
             ? ShareDelta is >= -50 and <= 50 && (Partner != Target || ShareDelta == 0)
             : Partner == 0 && ShareDelta == 0);

@@ -87,7 +87,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Skills/ScoutRest'] -ne "$scanRest" -or $settings['Skills/SpiritRest'] -ne "$spiritRest" -or
         $settings['Skills/TarotCooldown'] -ne $(if ($isHost) { '30' } else { '45' }) -or
         $settings['Skills/GambleRange'] -ne $(if ($isHost) { '6' } else { '9' }) -or
-        $settings['Skills/GambleSeconds'] -ne $(if ($isHost) { '8' } else { '7' }) -or
+        $settings['Skills/GambleSeconds'] -ne $(if ($isHost) { '6' } else { '7' }) -or
         $settings['Skills/GambleCooldown'] -ne $(if ($isHost) { '30' } else { '75' }) -or
         $room['Room/Players'] -ne "$seats") {
         throw "Unexpected settings in $Subdir. Prepare a fresh label if a previous run stopped during a switch."

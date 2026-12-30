@@ -189,7 +189,7 @@ internal static class TarotHud
         _root.localScale = Vector3.one * Mathf.Min(scale, room);
         HudArt.Visible(_root, true);
 
-        // 一次翻面中途才换图案。愚者只闪过假牌名，第二次翻到空牌才显示真实结果。
+        // 效果无法成立时也会翻成愚者。第一面只显示原牌的图案和名字。
         float elapsed = Mathf.Max(0, Tarot.RevealSeconds - left);
         bool second = _result.Card == TarotCard.Fool && elapsed >= .76f;
         float turn = Mathf.SmoothStep(0, 1, (elapsed - (second ? .76f : .12f)) / .44f);
@@ -228,7 +228,7 @@ internal static class TarotHud
         _result = default;
     }
 
-    // 牌背和八种牌面共用一张小网格，旋转时只动原生 RectTransform。
+    // 牌背和牌面共用一张小网格，旋转时只动原生 RectTransform。
     private sealed class Face : Graphic
     {
         internal TarotCard Card;
@@ -238,6 +238,20 @@ internal static class TarotHud
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
+            void Triangle(Vector2 a, Vector2 b, Vector2 c, Color ink)
+            {
+                // 镜像两侧仍与牌框的三角形保持同向。
+                var ab = b - a;
+                var ac = c - a;
+                if (ab.x * ac.y > ab.y * ac.x)
+                    (b, c) = (c, b);
+                int start = mesh.currentVertCount;
+                mesh.AddVert(a, ink, Vector2.zero);
+                mesh.AddVert(b, ink, Vector2.zero);
+                mesh.AddVert(c, ink, Vector2.zero);
+                mesh.AddTriangle(start, start + 1, start + 2);
+            }
+
             void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color ink)
             {
                 int start = mesh.currentVertCount;
@@ -258,10 +272,11 @@ internal static class TarotHud
             void Disc(Vector2 at, float radius, Color ink)
             {
                 int start = mesh.currentVertCount;
+                int count = radius < 5 ? 12 : 32;
                 mesh.AddVert(at, ink, Vector2.zero);
-                for (int i = 0; i <= 32; i++)
+                for (int i = 0; i <= count; i++)
                 {
-                    mesh.AddVert(at + Ray(i, 32) * radius, ink, Vector2.zero);
+                    mesh.AddVert(at + Ray(i, count) * radius, ink, Vector2.zero);
                     if (i > 0)
                         mesh.AddTriangle(start, start + i + 1, start + i);
                 }
@@ -318,11 +333,25 @@ internal static class TarotHud
                     Stroke(new(-7, 4), new(7, 4), 5, gold);
                     Stroke(new(6, 4), new(-7, -14), 5, gold);
                     break;
-                case TarotCard.Judgement:
-                    Quad(new(-17, -4), new(-17, 4), new(9, 15), new(9, -15), Plum);
-                    Stroke(new(-12, -4), new(-9, -17), 6, Plum);
-                    for (int y = -1; y <= 1; y++)
-                        Stroke(new(13, y * 7), new(21, y * 11), 3, Red);
+                case TarotCard.HangedMan:
+                    Stroke(new(-14, 24), new(14, 24), 4, Plum);
+                    Stroke(new(4, 24), new(4, 7), 4, Red);
+                    Stroke(new(4, 15), new(-10, 12), 4, Plum);
+                    Stroke(new(-10, 13), new(-3, 4), 4, Plum);
+                    Quad(new(-8, -6), new(-5, 7), new(6, 7), new(8, -6), Red);
+                    Disc(new(0, -10), 6, Plum);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Stroke(new(5 * side, -2), new(16 * side, 6), 4, Red);
+                        Disc(new(8 * side, -9), 6, Plum);
+                        Disc(new(8 * side, -9), 3, gold);
+                    }
+                    Triangle(new(-9, -11), new(9, -11), new(0, -26), Plum);
+                    Disc(new(-3, -15), 1.7f, paper);
+                    Disc(new(3, -15), 1.7f, paper);
+                    Disc(new(0, -25), 2.3f, Red);
+                    break;
+                case TarotCard.Fool:
                     break;
                 case TarotCard.Lovers:
                     Disc(new(-8, 4), 13, Plum);
@@ -331,7 +360,107 @@ internal static class TarotHud
                     Disc(new(8, -4), 9, paper);
                     Diamond(0, 0, 4, gold);
                     break;
-                case TarotCard.Fool:
+                case TarotCard.Death:
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Stroke(new(-16, 13 * side), new(16, -13 * side), 4, Red);
+                        Disc(new(17 * side, 14), 3, Red);
+                        Disc(new(17 * side, -14), 3, Red);
+                    }
+                    Disc(new(0, 4), 15, Plum);
+                    Quad(new(-9, -16), new(-9, -5), new(9, -5), new(9, -16), Plum);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Disc(new(6 * side, 5), 4, paper);
+                        Stroke(new(3 * side, -12), new(3 * side, -16), 2, paper);
+                    }
+                    Triangle(new(-3, -7), new(0, -1), new(3, -7), paper);
+                    break;
+                case TarotCard.Devil:
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Triangle(new(7 * side, 9), new(20 * side, 24), new(17 * side, 2), Plum);
+                        Triangle(new(12 * side, 2), new(23 * side, 6), new(13 * side, -8), Red);
+                    }
+                    Disc(Vector2.zero, 15, Red);
+                    Triangle(new(-11, -9), new(11, -9), new(0, -22), Red);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Triangle(new(2 * side, 0), new(12 * side, 6), new(9 * side, -2), gold);
+                        Triangle(new(3 * side, -8), new(8 * side, -7), new(5 * side, -14), paper);
+                    }
+                    break;
+                case TarotCard.World:
+                    Disc(Vector2.zero, 20, Plum);
+                    Disc(Vector2.zero, 17, paper);
+                    for (int i = 0; i < 24; i++)
+                    {
+                        var a = Ray(i, 24);
+                        var b = Ray(i + 1, 24);
+                        Stroke(new(a.x * 9, a.y * 18), new(b.x * 9, b.y * 18), 2, Plum);
+                    }
+                    for (int y = -8; y <= 8; y += 8)
+                        Stroke(new(-17, y), new(17, y), 2, Plum);
+                    Disc(new(10, -11), 12, paper);
+                    Disc(new(10, -11), 10, Red);
+                    Stroke(new(4, -10), new(9, -15), 3, paper);
+                    Stroke(new(7, -15), new(16, -6), 3, paper);
+                    break;
+                case TarotCard.Magician:
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        int y = 10 * side;
+                        Stroke(new(-19 * side, y), new(12 * side, y), 5, side > 0 ? Red : Plum);
+                        Triangle(new(10 * side, y + 8), new(21 * side, y), new(10 * side, y - 8),
+                            side > 0 ? Red : Plum);
+                    }
+                    Stroke(new(-11, -22), new(8, 15), 8, paper);
+                    Stroke(new(-11, -22), new(8, 15), 4, Plum);
+                    Diamond(8, 16, 5, gold);
+                    break;
+                case TarotCard.Star:
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var axis = Ray(i, 8);
+                        var wing = new Vector2(-axis.y, axis.x);
+                        Triangle(wing * 6, axis * (i % 2 == 0 ? 22 : 18), wing * -6, Plum);
+                    }
+                    Diamond(0, 0, 8, gold);
+                    Disc(Vector2.zero, 3, Red);
+                    Diamond(17, 19, 3, Red);
+                    Diamond(-17, -19, 3, Red);
+                    break;
+                case TarotCard.Hierophant:
+                    Disc(new(-9, 15), 8, Plum);
+                    Disc(new(-9, 15), 5, gold);
+                    Disc(new(-9, 15), 2, Plum);
+                    Stroke(new(-2, 15), new(18, 15), 4, Plum);
+                    Stroke(new(8, 15), new(8, 9), 4, Plum);
+                    Stroke(new(16, 15), new(16, 9), 4, Plum);
+                    Stroke(new(-19, 1), new(19, 1), 4, Plum);
+                    Stroke(new(-19, -19), new(19, -19), 4, Plum);
+                    for (int x = -17; x <= -5; x += 6)
+                        Stroke(new(x, 1), new(x, -19), 3, Plum);
+                    Quad(new(10, -23), new(10, 6), new(19, 2), new(19, -20), Red);
+                    Disc(new(13, -8), 1.5f, gold);
+                    break;
+                case TarotCard.Angel:
+                    for (int i = 0; i < 20; i++)
+                    {
+                        var a = Ray(i, 20);
+                        var b = Ray(i + 1, 20);
+                        Quad(new(a.x * 8, 19 + a.y * 2.5f), new(b.x * 8, 19 + b.y * 2.5f),
+                            new(b.x * 12, 19 + b.y * 5.5f), new(a.x * 12, 19 + a.y * 5.5f), gold);
+                    }
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Triangle(new(7 * side, 4), new(23 * side, 14), new(10 * side, -9), Plum);
+                        Triangle(new(8 * side, -3), new(21 * side, 2), new(9 * side, -14), Plum);
+                        Triangle(new(6 * side, -9), new(17 * side, -7), new(5 * side, -18), Plum);
+                        Disc(new(3 * side, 3), 4, Red);
+                    }
+                    Triangle(new(-7, 3), new(7, 3), new(0, -8), Red);
+                    Diamond(0, -18, 2, gold);
                     break;
             }
         }

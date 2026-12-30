@@ -299,10 +299,10 @@ internal static partial class Scenarios
             intro["job.mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
             "the chef can retry a blocked landing while the mole keeps the carried item");
         var entry = intro.Format("style.gambler", "[Skill]", "[Use]", 7);
-        var lifting = intro.Format("style.gambler.tip", "[Skill]", "[Use]", 5, 1.4);
+        var lifting = intro.Format("style.gambler.tip", "[Skill]", "[Use]", 6, 2);
         Require(entry.Contains("[Skill]") && entry.Contains("7") &&
             lifting.Split(new[] { "[Use]" }, System.StringSplitOptions.None).Length == 3 &&
-            lifting.Contains("5") && lifting.Contains("1.4"),
+            lifting.Contains("6") && lifting.Contains("2"),
             "the Gambler lesson shows the range and two separate uses with their deadlines");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);

@@ -53,7 +53,7 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v50");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v51");
         if (_maps)
         {
             CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7." + ProbeBuild.Version);
@@ -73,7 +73,7 @@ public sealed partial class TrioProbe
         {
             Require((byte)encode.Invoke(null, new object[] { room, false }) == code &&
                 (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == expected &&
-                Accepts(room + 1, code) && !Accepts(12, code),
+                Accepts(room + 1, code) && Accepts(12, code) == (room is 16 or 17),
                 $"manual room {room} code {code} layout {expected}");
         }
     }
@@ -179,7 +179,7 @@ public sealed partial class TrioProbe
             Setting<int>("advanced", "Skills", "SpiritRest") == (Host ? 0 : 10) &&
             Setting<int>("advanced", "Skills", "TarotCooldown") == (Host ? 30 : 45) &&
             Setting<int>("advanced", "Skills", "GambleRange") == (Host ? 6 : 9) &&
-            Setting<int>("advanced", "Skills", "GambleSeconds") == (Host ? 8 : 7) &&
+            Setting<int>("advanced", "Skills", "GambleSeconds") == (Host ? 6 : 7) &&
             Setting<int>("advanced", "Skills", "GambleCooldown") == (Host ? 30 : 75) &&
             Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
             (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3, Host ? 0 : 3));
@@ -266,7 +266,7 @@ public sealed partial class TrioProbe
                 Convert.ToInt32(Enum.Parse(AdvancedType("ChefStyle"), "Gambler")) == 8, "tarot is support 14 and gambler is style 8");
             foreach (var (key, initial, min, max) in new[]
             {
-                ("TarotCooldown", 30, 10, 120), ("GambleRange", 6, 2, 12), ("GambleSeconds", 8, 2, 10),
+                ("TarotCooldown", 30, 10, 120), ("GambleRange", 6, 2, 12), ("GambleSeconds", 6, 2, 10),
                 ("GambleCooldown", 30, 15, 120)
             })
                 Require(config.TryGetEntry<int>("Skills", key, out var value) && (int)value.DefaultValue == initial &&
@@ -648,8 +648,8 @@ public sealed partial class TrioProbe
         Dump("exile");
         Picture("exile");
         yield return Back("厨师流派", () => Chefs(false));
-        bool GamblePage() => SkillSteps(("skill.gamble-range", 6, 1), ("skill.gamble-time", 8, 1), ("skill.gamble-cd", 30, 1)) &&
-            NoteFromCatalog("chef.gambler", 6, 8);
+        bool GamblePage() => SkillSteps(("skill.gamble-range", 6, 1), ("skill.gamble-time", 6, 1), ("skill.gamble-cd", 30, 1)) &&
+            NoteFromCatalog("chef.gambler", 6, 6);
         yield return OpenDetails(Gambler, "厨师流派", GamblePage);
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "gambler details keep the preset");

@@ -17,6 +17,7 @@ namespace RatLab.Practice
             _ => ""
         };
         internal static void Run(int index) => Current(index).Press?.Invoke();
+        internal static bool IsTarotPicker(int index) => Current(index).Id == "tarot.pick";
 
         // 只取当前课的一项，不缓存旧身体或上一课的委托。菜单和课内按键共用动作。
         private struct Row
@@ -125,8 +126,12 @@ namespace RatLab.Practice
                 case Course.Listening:
                     ChefButtons(ref row, chef.IsControlled);
                     break;
-                case Course.Tarot when Exercises.CanStageTarot:
-                    row.G(Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near");
+                case Course.Tarot:
+                    if (Exercises.CanStageTarot)
+                        row.G(Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near");
+                    row.T("tarot.pick");
+                    if (Exercises.CanStageTarotCage && row.Count < 5)
+                        row.Y(Exercises.TarotCaged ? "tarot.out" : "tarot.in");
                     break;
                 case Course.Flight when empty:
                     row.G("air");

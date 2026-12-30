@@ -16,7 +16,7 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
     "$p channel=ratlab.rooms.7.$version"
-    "$p advancedChannel=ratlab.advanced.v50"
+    "$p advancedChannel=ratlab.advanced.v51"
     "$p OK fresh room allows moving an empty cage"
     "$p OK 39-byte tarot result"
     "$p OK puppet request 52 and bowl effect 23"
@@ -58,9 +58,9 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
         $cards = if ($withSinkGoal -and $active -and $r -eq 2) { '8,12,3,7,1' } else { '3,12,7,1,4' }
         $extra = ''
         if ($tasks) {
-            $extra = ' epoch=2 placement=265 storage=False altar=-1186,45,33 wine=-78,115,-222 ring=-1084,89,-651 items=45,46 signs=1278,0,-799/1023,0,156'
+            $extra = ' epoch=2 placement=9 storage=False altar=-1186,45,33 wine=280,222,-795 ring=-1084,89,-651 items=45,46 signs=1278,0,-799/1023,0,156'
             "$p REORDER_PICKUP id=45 at=-1084,89,-651"
-            "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { 200 } else { 201 })/None/None/265"
+            "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { 200 } else { 201 })/None/None/9"
         }
         $giftFlag = [int]($theme -eq 2)
         $gItems = if ($active) {
@@ -131,7 +131,8 @@ $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
 
 $rejected = 0
 $sharedMutations = @(
-    @('advanced.v50','advanced.v49'),
+    @('advanced.v51','advanced.v49'),
+    @('advanced.v51','advanced.v50'),
     @('cage check default 16','cage check default 8'),
     @('cage report 21','cage report 17'),
     @('care 30','care 29'),

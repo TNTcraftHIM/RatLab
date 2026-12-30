@@ -24,6 +24,7 @@ public sealed partial class TrioProbe
         DispatchCase ? 14 : FourTablesCase ? (_scenario == "reorder-12" ? 12 : 13) :
         ReorderTasks ? 6 + _round :
         _round == 1 || _scenario == "reorder" ? 7 : _round == 2 ? 9 : 8;
+    private static bool RandomReorderCode(int code) => code is >= 17 and <= 20 or 25 or 26;
     private static bool BackMoved => ActualRoom is 17 or 19 or 20 or 22;
     private static bool LongTableMoved => ActualRoom is 18 or 19 or 20;
     // Preserve natural map, task and placement draws throughout ReorderTasks.
@@ -80,10 +81,11 @@ public sealed partial class TrioProbe
         int code = ReorderRoom == 11 ? ActualRoom : ComboCode;
         int layout = code switch { 0 => 0, >= 17 and <= 20 => code - 16, 21 => 8, 22 => 9, 23 => 11, 24 => 12, 25 => 13, 26 => 15, _ => -1 };
         var sync = Rooms("RoomsPlugin", "_sync");
-        Require((ReorderRoom == 0 ? code == 0 : ReorderRoom == 11 ? code is >= 17 and <= 20 : layout > 0) &&
+        Require((ReorderRoom == 0 ? code == 0 : ReorderRoom == 11 ? RandomReorderCode(code) : layout > 0) &&
             Active == (layout != 0) && ActualRoom == code && (int)Rooms("NativeReorder", "Layout") == layout &&
             (bool)Rooms("NativeReorder", "LongTableMoved") == LongTableMoved &&
             (bool)Advanced("RestaurantMap", "LongTableMoved") == LongTableMoved &&
+            (bool)Advanced("RestaurantMap", "IslandMoved") == (layout == 13) &&
             (bool)Rooms("NativeReorder", "Active") == Active && !(bool)Rooms("BranchRound", "Passage") &&
             !(bool)Rooms("BranchRound", "OwnsStations") && !GameObject.Find(DividerName) &&
             (bool)GameObject.Find("RatLab · West pipe") == BackMoved && Rooms("RoomStations", "Bell") == null &&
@@ -247,8 +249,9 @@ public sealed partial class TrioProbe
         var second = roots.Single(o => o.name == "ReservedSignSpawn (4)").transform;
         bool storage = Game.RatCage.LocationVar.Value == Location.StorageRoom;
         Require(RolesOn == (DispatchCase && _round == 4) && (Placement >> 3) is >= 1 and <= 384 && (Placement & 7) is >= 1 and <= 6 &&
-            !(storage && (Placement & 7) == 3) && (!LongTableMoved || ComboSite(12) != 38),
-            "task draw avoids the storage cage and the moved long table");
+            !(storage && (Placement & 7) == 3) && (!LongTableMoved || ComboSite(12) != 38) &&
+            (ActualRoom != 25 || ComboSite(12) != 37),
+            "task draw avoids the storage cage, moved long table and turned kitchen island");
         Require(ring.name == "RingInteractable" && ring.isActiveAndEnabled && ring.HoldableByRat &&
             ring.IsSpawned && bottle.IsSpawned && !ring.HeldBy && ring.IsOwner == Host &&
             Vector3.Distance(ring.transform.position, box.position) <= .12f,

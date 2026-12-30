@@ -116,6 +116,11 @@ internal sealed class ServiceTask : IGameGoalObject
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "GetObjectForGoal")]
     private static bool GetObjectForGoal(GameGoal goal, ref IGameGoalObject __result)
     {
+        if (TarotGoal.For(goal) is IGameGoalObject credit && GameManager.instance.GoalCompleted(goal))
+        {
+            __result = credit;
+            return false;
+        }
         if (!IsCustom(goal))
             return true;
         var card = Card(goal);

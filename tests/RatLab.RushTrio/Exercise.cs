@@ -478,9 +478,9 @@ public sealed partial class TrioProbe
         bool HostValue(string key, int expected, int guest) =>
             config.TryGetEntry<int>("Skills", key, out var entry) && entry.Value == (Host ? expected : guest) && Tuned(key) == expected;
         Require("card settings follow the host", HostValue("TarotCooldown", 30, 19) && HostValue("GambleRange", 6, 3) &&
-            HostValue("GambleSeconds", 8, 2) && HostValue("GambleCooldown", 30, 17));
+            HostValue("GambleSeconds", 6, 2) && HostValue("GambleCooldown", 30, 17));
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v50 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v51 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&

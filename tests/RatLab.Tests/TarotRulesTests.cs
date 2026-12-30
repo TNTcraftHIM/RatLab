@@ -10,36 +10,59 @@ public class TarotRulesTests
     private static readonly TarotCard[] Cards =
     [
         TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown,
-        TarotCard.Tower, TarotCard.Judgement, TarotCard.Fool, TarotCard.Lovers
+        TarotCard.Tower, TarotCard.HangedMan, TarotCard.Fool, TarotCard.Lovers,
+        TarotCard.Death, TarotCard.Devil, TarotCard.World, TarotCard.Magician, TarotCard.Star, TarotCard.Hierophant,
+        TarotCard.Angel
     ];
+
+    [Fact]
+    public void ADrawUsesExactlyOneOfTheHundredTickets()
+    {
+        var common = Cards.Except([TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Fool, TarotCard.Angel]);
+        TarotCard[] tickets =
+        [
+            TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Death,
+            .. Enumerable.Repeat(TarotCard.Fool, 4), TarotCard.Angel, TarotCard.Angel,
+            .. common.SelectMany(card => Enumerable.Repeat(card, 9))
+        ];
+        Assert.Equal(100, tickets.Length);
+        for (int ticket = 0; ticket < tickets.Length; ticket++)
+        {
+            int calls = 0;
+            var drawn = TarotRules.Draw(count =>
+            {
+                calls++;
+                Assert.Equal(100, count);
+                return ticket;
+            });
+            Assert.Equal(1, calls);
+            Assert.Equal(tickets[ticket], TarotRules.CardAt(ticket));
+            Assert.Equal(tickets[ticket], drawn);
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => TarotRules.CardAt(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TarotRules.CardAt(100));
+    }
 
     [Fact]
     public void EveryCardHasAnOutcomeAndOnlyTheFoolCanShowADifferentFace()
     {
         Assert.Equal(0, (int)TarotCard.None);
-        var draws = new TarotCard[Cards.Length];
+        Assert.Equal(Cards, Enum.GetValues<TarotCard>().Skip(1));
         for (int i = 0; i < Cards.Length; i++)
         {
             Assert.Equal(i + 1, (int)Cards[i]);
-            draws[i] = TarotRules.Draw(count =>
-            {
-                Assert.Equal(8, count);
-                return i;
-            });
             if (Cards[i] != TarotCard.Fool)
                 Assert.Equal(Cards[i], TarotRules.Reveal(Cards[i], _ => throw new InvalidOperationException()));
         }
-        Assert.Equal(Cards, draws.OrderBy(card => card));
-        var faces = new TarotCard[Cards.Length - 1];
+        var faces = Cards.Where(card => card != TarotCard.Fool).ToArray();
         for (int i = 0; i < faces.Length; i++)
         {
-            faces[i] = TarotRules.Reveal(TarotCard.Fool, count =>
+            Assert.Equal(faces[i], TarotRules.Reveal(TarotCard.Fool, count =>
             {
-                Assert.Equal(7, count);
+                Assert.Equal(faces.Length, count);
                 return i;
-            });
+            }));
         }
-        Assert.Equal(Cards.Where(card => card != TarotCard.Fool), faces.OrderBy(card => card));
     }
 
     [Fact]
@@ -58,7 +81,7 @@ public class TarotRulesTests
                 Assert.Equal(first, second);
                 Assert.Equal(start + other, first + second);
             }
-            foreach (var card in new[] { TarotCard.Tower, TarotCard.Judgement, TarotCard.Fool })
+            foreach (var card in Cards.Where(card => card >= TarotCard.Tower && card != TarotCard.Lovers))
                 Assert.Equal(start, TarotRules.Fullness(card, start, 1));
         }
     }
@@ -90,7 +113,7 @@ public class TarotRulesTests
             {
                 result.Card = (TarotCard)real;
                 result.Reveal = (TarotCard)shown;
-                bool possible = real is >= 1 and <= 8 && shown is >= 1 and <= 8 &&
+                bool possible = real > 0 && real <= Cards.Length && shown > 0 && shown <= Cards.Length &&
                     (real == 7 ? shown != 7 : real == shown);
                 Assert.Equal(possible, result.Valid);
             }

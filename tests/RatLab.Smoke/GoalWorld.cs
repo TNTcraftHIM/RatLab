@@ -234,6 +234,9 @@ public partial class GameManager
             EndGame(GameResult.RatsCaught);
     }
 
+    // A native device can already be complete before the server's next settlement pass.
+    public void MarkReady(GameGoal goal) => _ready.Add(goal);
+
     public void SettleGoals(params GameGoal[] ready)
     {
         _ready.UnionWith(ready);

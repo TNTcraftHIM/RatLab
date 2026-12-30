@@ -44,7 +44,7 @@ public sealed partial class TrioProbe
         var care = Advanced("CareRequest");
         var snare = Advanced("SnareRequest");
         var cage = Advanced("CageReport");
-        Require("v50 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v50" &&
+        Require("v51 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v51" &&
             (byte)Read(_session, "Afterlife") == 5 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Marshal.SizeOf(Advanced("TaskFrame")) == 29 &&
@@ -112,7 +112,7 @@ public sealed partial class TrioProbe
     }
 
     private static bool DefaultCards(byte[] data, int p) =>
-        data[p + 212] == 30 && data[p + 213] == 6 && data[p + 214] == 8 && data[p + 215] == 30;
+        data[p + 212] == 30 && data[p + 213] == 6 && data[p + 214] == 6 && data[p + 215] == 30;
 
     private static Func<bool> WaitForReports()
     {

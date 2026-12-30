@@ -236,6 +236,8 @@ public sealed class Room : BaseUnityPlugin
         }
         if (_ready && Current == Course.Spirit && !Projection.Active && !Exercises.Mice[0].IsControlled)
             Exercises.FollowControlledRat();
+        if (_ready && Current == Course.Tarot)
+            Exercises.FollowTarotRat();
         if (_ready && !TrainingRules.KitchenCourse(Current) && Jobs.Tick())
             Refresh();
         if (BowlRound.Active)
@@ -437,6 +439,10 @@ public sealed class Room : BaseUnityPlugin
         {
             if (key == Key.G)
                 Exercises.ToggleTarotPartner();
+            else if (key == Key.T)
+                PracticeHub.PickTarot();
+            else if (key == Key.Y)
+                Exercises.ToggleTarotCage();
             return;
         }
         if (Dive)
@@ -795,7 +801,7 @@ public sealed class Room : BaseUnityPlugin
             return;
         // 只有在同一节俯冲练习中重开才保留手感。离课再选时从新手感开始。
         bool classic = dive && Dive && Movement.PracticeClassic;
-        EndMap();
+        EndMap(keepTarot: course == Course.Tarot);
         if (!LegacyChecks)
         {
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -990,8 +996,10 @@ public sealed class Room : BaseUnityPlugin
         return true;
     }
 
-    private static void EndMap()
+    private static void EndMap(bool keepTarot = false)
     {
+        if (Current == Course.Tarot)
+            Exercises.EndTarot(keepTarot);
         if (BowlRound.Active || Current == Course.Listening)
             BowlRound.Reset();
         BottleCheck.Reset();

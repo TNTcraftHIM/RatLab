@@ -270,6 +270,12 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<TarotResult>(nameof(TarotResult.Partner)).ToInt32() == 26 &&
                 Marshal.OffsetOf<TarotResult>(nameof(TarotResult.ShareDelta)).ToInt32() == 34,
                 "the Tarot request and shared result preserve the partner and fullness delta");
+            Require(Enum.GetValues(typeof(TarotCard)).Cast<TarotCard>().SequenceEqual(new[]
+            {
+                TarotCard.None, TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown,
+                TarotCard.Tower, TarotCard.HangedMan, TarotCard.Fool, TarotCard.Lovers, TarotCard.Death,
+                TarotCard.Devil, TarotCard.World, TarotCard.Magician, TarotCard.Star, TarotCard.Hierophant, TarotCard.Angel
+            }) && (byte)TarotRules.Last == 15, "all fifteen card codes preserve their wire order");
             Require(sizeof(uint) + Marshal.SizeOf<GambleReady>() == 16 &&
                 Marshal.OffsetOf<GambleReady>(nameof(GambleReady.Actor)).ToInt32() == 4 &&
                 sizeof(uint) + Marshal.SizeOf<GambleNotice>() == 54 &&
@@ -937,8 +943,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v50" && TestProtocol.PreviousChannel == "ratlab.advanced.v49" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v50 session without a v49 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v51" && TestProtocol.PreviousChannel == "ratlab.advanced.v50" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v51 session without a v50 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

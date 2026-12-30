@@ -210,7 +210,7 @@ internal static partial class Scenarios
         options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));
         options.Add(new Preset(nameof(Job.Tarot), nameof(Tuning.TarotCooldown), "skill.tarot-cd", 30, 10, 120));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleRange), "skill.gamble-range", 6, 2, 12));
-        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 8, 2, 10));
+        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 6, 2, 10));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleCooldown), "skill.gamble-cd", 30, 15, 120));
         return options.ToArray();
     }

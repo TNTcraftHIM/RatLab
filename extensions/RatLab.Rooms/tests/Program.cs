@@ -205,19 +205,21 @@ internal static class Program
         Check(ShortcutRoute.RandomRooms == 5 && ShortcutRoute.Pantry == 6, "pantry stays out of random draws");
         Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
             ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 17,
-            "four random layouts followed by the draw option and six manual layouts");
-        foreach (int pick in new[] { 7, 10, 8, 9, 10, 10, 7 })
+            "stable restaurant configuration numbers");
+        int[] pool = { 7, 8, 9, 10, 16, 17 };
+        for (int slot = 0; slot < pool.Length; slot++)
         {
             int calls = 0;
             byte wire = ShortcutRoute.Choose(11, false, (min, limit) =>
             {
-                Check(min == 7 && limit == 11, "random restaurant draw covers exactly rooms 7–10");
+                Check(min == 0 && limit == pool.Length, "one equally likely index per restaurant layout");
                 calls++;
-                return pick;
+                return slot;
             });
-            Check(calls == 1 && wire == reordered[pick - 7].Code && ShortcutRoute.Room(wire) == pick &&
-                ShortcutRoute.ReorderLayout(wire) == pick - 6 && ShortcutRoute.Selected(12, 0, wire, 0),
-                $"each round draws once and publishes the same layout as manual room {pick}");
+            var pick = reordered.Single(r => r.Room == pool[slot]);
+            Check(calls == 1 && wire == pick.Code && ShortcutRoute.Room(wire) == pick.Room &&
+                ShortcutRoute.ReorderLayout(wire) == pick.Layout && ShortcutRoute.Selected(12, 0, wire, 0),
+                $"each round draws once and publishes the same layout as manual room {pick.Room}");
         }
         static int NoDraw(int min, int limit) => throw new InvalidOperationException("Manual map selection drew a room.");
         for (int room = 0; room <= byte.MaxValue; room++)
@@ -260,7 +262,7 @@ internal static class Program
                     for (int seed = 0; seed < 4; seed++)
                     {
                         bool roomMatch = room == 0 ? expansion == 0 : expansion == room + 1 ||
-                            (room <= 5 && expansion == 1) || (code is >= 17 and <= 20 && expansion == 12);
+                            (room <= 5 && expansion == 1) || (pool.Contains(room) && expansion == 12);
                         bool holeMatch = screen ? choice == 1 || choice == (seed < 2 ? 2 : 3) : choice == 0;
                         Check(ShortcutRoute.Selected(expansion, choice, code, seed) == (full && roomMatch && holeMatch),
                             $"expansion {expansion}, screen {choice}, route {code}, seed {seed}");

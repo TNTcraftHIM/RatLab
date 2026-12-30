@@ -211,9 +211,9 @@ def render_roles(card, inputs, roster):
             elif role == "job.tarot":
                 inside = text(("空手时仍可抽牌。先松开交互键，移开准星就能给自己抽。",
                                "You can still draw empty-handed. Release Use and look away from allies to draw for yourself."))
-                tip += text(("。对准 {0} 米内无遮挡的队友，等提示再抽。八种结果等概率，冷却 {1} 秒。",
+                tip += text(("。对准 {0} 米内无遮挡的队友，等提示再抽。15 张牌，冷却 {1} 秒。",
                              " Aim at an ally within {0} m with a clear path and wait for the prompt. "
-                             "All eight outcomes are equally likely. Cooldown lasts {1}s."), reach, values["TarotCooldown"])
+                             "Draw from 15 cards. Cooldown lasts {1}s."), reach, values["TarotCooldown"])
             elif role == "job.wisp":
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
             elif role == "job.shaman":
@@ -234,7 +234,14 @@ def render_roles(card, inputs, roster):
             deck = translations("tarot.tsv")
             cards = "".join(f"<li><strong>{text(title)}</strong> · {text(deck[key.removesuffix('.name') + '.effect'])}</li>"
                             for key, title in deck.items() if key.endswith(".name"))
-            note += f'<details><summary>{text(("八种牌面", "Eight outcomes"))}</summary><ul>{cards}</ul></details>'
+            odds = text(("教皇和世界各 1%，死神和天使各 2%，愚者 4%，其余 10 张各 9%。教皇仅在受牌鼠位于笼内且门关着时开门。",
+                         "The Hierophant and The World have 1% each, Death and Angel 2% each, The Fool 4% and each other card 9%. "
+                         "The Hierophant only opens a closed cage if the recipient is inside."))
+            fallback = text(("八张新增牌无法生效时翻成愚者，不重抽。天使无人可救时也一样。直接抽到愚者时，从其余 14 张中等概率借一张假面。恋人无搭档时仍是恋人，饱食度不变。",
+                             "Any of the eight new cards can turn into The Fool if it cannot resolve. Angel does so if no teammate can be revived. The Fool borrows one of the other 14 faces with equal odds. "
+                             "Unpaired Lovers stays The Lovers and leaves Fullness unchanged."))
+            note += f'<details><summary>{text(("15 张牌和初抽概率", "15 cards and draw odds"))}</summary>'
+            note += f'<p>{odds}</p><p>{fallback}</p><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>
 <label for="{short}">{title}</label>

@@ -81,7 +81,7 @@ foreach ($role in 'host','one') {
         '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses","GunRecallCd = $recall",
         "ScoutRest = $scanRest","SpiritRest = $spiritRest",
         "TarotCooldown = $(if ($isHost) { 30 } else { 45 })","GambleRange = $(if ($isHost) { 6 } else { 9 })",
-        "GambleSeconds = $(if ($isHost) { 8 } else { 7 })","GambleCooldown = $(if ($isHost) { 30 } else { 75 })",
+        "GambleSeconds = $(if ($isHost) { 6 } else { 7 })","GambleCooldown = $(if ($isHost) { 30 } else { 75 })",
         '[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)","Tarot = $isHost")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }

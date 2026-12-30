@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Without arguments, exercise the eight card effects and both chefs. With a token, mutate copies of the three real logs.
+# Exercise both controlled hands across seat assignments and bowl locations, or replay copies of the real logs.
 [CmdletBinding(DefaultParameterSetName='Synthetic')]
 param(
     [Parameter(ParameterSetName='Replay', Mandatory)][string]$Destination,
@@ -11,9 +11,6 @@ $ErrorActionPreference = 'Stop'
 function New-CardsLog([string]$Role, [int]$Case) {
     $clients = @{ host=0; one=8; two=5 }
     $lines = @(New-SeatHeader)
-    # Caster starts at 1/8 and the better-fed partner at 7/8. Both wheel directions must clamp appropriately.
-    $effects = @('0.125000 1.000000','0.125000 0.000000','0.375000 1.000000','0.000000 0.625000',
-        '0.125000 0.875000','0.125000 0.875000','0.125000 0.875000','0.500000 0.500000')
     foreach ($r in 1,2) {
         $chef = if ($r -eq 1) { 'host' } else { 'one' }
         $caster = if ($Case % 2) { 'two' } elseif ($r -eq 1) { 'one' } else { 'host' }
@@ -34,10 +31,10 @@ function New-CardsLog([string]$Role, [int]$Case) {
             $lines += "tarot eye r=$r selected=$($body[$partner]) expected=$($body[$partner])",'OK tarot original eye selected partner'
         }
         $lines += 'OK tarot pair in reach and empty caster'
-        $card = if ($r -eq 1) { $Case } else { 8 }
-        $mode = if ($r -eq 1) { 'natural' } else { 'lovers' }
+        $card = if ($r -eq 1) { 7 } else { 8 }
+        $mode = if ($r -eq 1) { "fool-death ticket=$(4+($Case-1)%4)" } else { "lovers ticket=$(64+($Case-1)%9)" }
         $beforeA,$beforeB = '0.125000','0.875000'
-        $afterA,$afterB = $effects[$card-1].Split(' ')
+        $afterA,$afterB = $beforeA,$beforeB
         if ($r -eq 2) {
             $beforeA,$beforeB = '0.843750','0.968750'
             $afterA = $afterB = '0.906250'
@@ -58,8 +55,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
             if (!$cook -and $drawn) {
                 $seen = 1
                 $result = $card
-                # The Fool pretends to be the Tower. Neither the food nor the alarm should change.
-                $reveal = if ($card -eq 7) {5} else {$card}
+                $reveal = if ($card -eq 7) {9} else {$card}
                 $until = '68.123456'
                 if ($stage -ne 'expired') { $face = $card }
             }
@@ -67,27 +63,24 @@ function New-CardsLog([string]$Role, [int]$Case) {
             $mate = $delta = $shown = 0
             if (!$cook -and $drawn -and $card -eq 8) {
                 $mate = $body[$caster]
-                $delta = if ($r -eq 1) { -38 } else { -6 }
+                $delta = -6
                 if ($full) { $shown = if ($pilot) { -$delta } else { $delta } }
             }
             if ($full) {
-                $captions = '','太阳','月亮','命运之轮 · 正位','命运之轮 · 逆位','高塔','审判','愚者','恋人'
-                $text = '','饱食度回满','饱食度清零','鼠队饱食度 +25%','鼠队饱食度 −25%',
-                    '暴露位置，手里的东西掉落','唤醒所有昏迷的鼠','空牌，没有效果'
+                $title = if ($card -eq 7) { '愚者' } else { '恋人' }
+                $text = '空牌，没有效果'
                 $who = if ($pilot) { "替${partner}抽的牌" } else { "${caster}替你抽的牌" }
                 if ($card -eq 8) {
                     $name = if ($pilot) { $partner } else { $caster }
                     $sign = if ($pilot) { '+' } else { '−' }
-                    $text += "与${name}平分 · 你的饱食度 $sign$([Math]::Abs($shown))%"
+                    $text = "与${name}平分 · 你的饱食度 $sign$([Math]::Abs($shown))%"
                 }
-                $lines += "tarot canvas r=$r target=$who title=$($captions[$card]) effect=$($text[$card]) vertices=32 culled=False legible=True"
+                $lines += "tarot canvas r=$r target=$who title=$title effect=$text vertices=32 culled=False legible=True"
             }
-            $held = [int](!$drawn -or $card -ne 5)
-            $owner = if ($held) { $clients[$partner] } else { 0 }
-            $alerts = [int]($cook -and !$held)
-            $lines += "cards-tarot stage=$stage r=$r epoch=$epoch food=404 held=$held owner=$owner seen=$seen " +
-                "card=$result reveal=$reveal until=$until face=$face alerts=$alerts wait=$wait.000 taunts=$calls " +
-                "partner=$mate delta=$delta shown=$shown full=$full"
+            $flashed = !$cook -and $r -eq 1 -and $drawn
+            $lines += "cards-tarot stage=$stage r=$r epoch=$epoch food=404 held=1 owner=$($clients[$partner]) seen=$seen " +
+                "card=$result reveal=$reveal until=$until face=$face alerts=0 wait=$wait.000 taunts=$calls " +
+                "partner=$mate delta=$delta shown=$shown full=$full free=True flashed=$flashed"
             $lines += "OK tarot original custody and alarm $stage","OK tarot one real draw and mouse recipients $stage",
                 "OK tarot original deadline and cooldown $stage","OK tarot actual mouse card window $stage"
         }
@@ -109,7 +102,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
         if ($playing) {
             $lines += "kitchenNotice phase=Preparing side=$side actor=$local bowl=$pending wire=$wire left=4.935 valid=True"
             $lines += "kitchenReady actor=$local turn=1 direct=$($Role -eq 'host') valid=True"
-            $lines += "kitchenNotice phase=Pending side=$side actor=$local bowl=0 wire=$(2*$wire) left=7.940 valid=True"
+            $lines += "kitchenNotice phase=Pending side=$side actor=$local bowl=0 wire=$(2*$wire) left=5.940 valid=True"
         }
         $lines += 'OK both endpoints and witness saw the same native drop','OK only occupied seats report ready once',
             'OK only the drawn rat sees the secret before the guess'
@@ -133,7 +126,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
             $lines += 'OK chef walked to the chosen bowl without a placement'
             $lines += "table r=$r stage=walk target=$target choice=$choice steps=45 travelMm=2500 errorMm=35 peakMm=93"
             $lines += 'OK native E reaches the chosen bowl before timeout'
-            $lines += "table r=$r stage=lift target=$target choice=$choice item=$item contactMm=1495 key=E leftMs=5976"
+            $lines += "table r=$r stage=lift target=$target choice=$choice item=$item contactMm=1495 key=E leftMs=3976"
         }
         $left = if ($wire -and $Case % 2) { '-0.020' } else { '0.120' }
         $lift = "kitchenNotice phase=Lifting side=$side actor=$local bowl=0 wire=$(3*$wire) left=$left valid=True"
@@ -144,11 +137,11 @@ function New-CardsLog([string]$Role, [int]$Case) {
         }
         if ($playing -and $left -ne '0.120') { $lines += $lift }
         if ($playing -and $r -eq 2) {
-            $lines += "kitchenNotice phase=Chasing side=$side actor=$local bowl=0 wire=$(4*$wire) left=1.365 valid=True"
+            $lines += "kitchenNotice phase=Chasing side=$side actor=$local bowl=0 wire=$(4*$wire) left=1.965 valid=True"
         }
         if ($cook -and $r -eq 2) {
             $lines += 'OK separate E reaches the exposed rat before timeout'
-            $lines += "table r=$r stage=grab target=$target item=$item contactMm=1600 key=E leftMs=1050"
+            $lines += "table r=$r stage=grab target=$target item=$item contactMm=1600 key=E leftMs=1650"
         }
         $held = if ($r -eq 1) { '-' } else { $target }
         $outcome = if (!$playing) { 'None' } elseif ($r -eq 1) { 'Miss' } else { 'Hit' }
@@ -181,7 +174,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
 }
 
 if ($synthetic) {
-    foreach ($case in 1..8) {
+    foreach ($case in 1..12) {
         foreach ($role in $roles) {
             New-CardsLog $role $case | Set-Content -LiteralPath "$dir/$Token-$role.log" -Encoding utf8
         }
@@ -201,15 +194,6 @@ if ($synthetic) {
             Test-SeatRejection host '(cards-tarot stage=draw r=2 .*?shown=)6' '${1}-6' 'wrong personalized card'
             Test-SeatRejection two '(cards-tarot stage=draw r=2 .*?shown=)-6' '${1}6' 'wrong personalized card'
         }
-        if ($case -eq 5) {
-            Test-SeatRejection host '(cards-tarot stage=draw r=1 .+?alerts=)1' '${1}0' 'Wrong tarot display or possession'
-            Test-SeatRejection one '(cards-tarot stage=draw r=1 .+?held=)0' '${1}1' 'Wrong tarot display or possession'
-        }
-        if ($case -eq 7) {
-            Test-SeatRejection two 'card=7 reveal=5' 'card=7 reveal=7' 'Wrong mouse draw'
-            Test-SeatRejection one 'card=7 reveal=5' 'card=7 reveal=4' 'Wrong mouse draw'
-            Test-SeatRejection host '(cards-tarot stage=draw r=1 .+?alerts=)0' '${1}1' 'Wrong tarot display or possession'
-        }
     }
 }
 
@@ -218,14 +202,35 @@ $pilot = if ($first -cmatch ' cards r=1 .* job=Tarot ') { 'one' } else { 'two' }
 $observer = if ($first -cmatch ' bowls r=1 stage=blind side=Observer ') { 'one' } else { 'two' }
 $mouse = if ($observer -eq 'one') { 'two' } else { 'one' }
 Test-SeatWire
-Test-SeatRejection host 'advanced\.v50' 'advanced.v47' 'v50 wire layout'
-Test-SeatRejection one 'advanced\.v50' 'advanced.v44' 'v50 wire layout'
-Test-SeatRejection two 'advanced\.v50' 'advanced.v45' 'v50 wire layout'
-Test-SeatRejection host 'advanced\.v50' 'advanced.v46' 'v50 wire layout'
-Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v50 wire layout'
-Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v50 wire layout'
-Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v50 wire layout'
-Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v50 wire layout'
+Test-SeatRejection host 'draw=fool-death ticket=\d+' 'draw=fool-death ticket=3' 'hunger sample 1'
+# Tickets 8 and 9 now draw Angel. They must never count as a successful Fool selection.
+foreach ($ticket in 8,9,10) {
+    Test-SeatRejection host 'draw=fool-death ticket=\d+' "draw=fool-death ticket=$ticket" 'hunger sample 1'
+}
+Test-SeatRejection host 'draw=lovers ticket=\d+' 'draw=lovers ticket=63' 'hunger sample 2'
+Test-SeatRejection host 'draw=lovers ticket=\d+' 'draw=lovers ticket=73' 'hunger sample 2'
+Test-SeatRejection one 'card=7 reveal=9' 'card=7 reveal=7' 'Wrong mouse draw'
+Test-SeatRejection two 'card=7 reveal=9' 'card=9 reveal=9' 'Wrong mouse draw'
+Test-SeatRejection one 'card=7 reveal=9' 'card=7 reveal=14' 'Wrong mouse draw'
+Test-SeatRejection two 'card=7 reveal=9' 'card=7 reveal=15' 'Wrong mouse draw'
+Test-SeatRejection $roles '(cards-tarot stage=draw r=1 .*?free=)True' '$1False' 'Invalid body or borrowed face'
+Test-SeatRejection one '(cards-tarot stage=draw r=1 .*?flashed=)True' '$1False' 'Invalid body or borrowed face'
+Test-SeatRejection host '(cards-tarot stage=draw r=1 .*?flashed=)False' '$1True' 'Invalid body or borrowed face'
+Test-SeatRejection two '(cards-tarot stage=retry r=2 .*?flashed=)False' '$1True' 'Invalid body or borrowed face'
+Test-SeatRejection one '(cards-tarot stage=draw r=1 .*?held=)1' '${1}0' 'Wrong tarot display or possession'
+Test-SeatRejection host '(cards-tarot stage=draw r=1 .*?alerts=)0' '${1}1' 'Wrong tarot display or possession'
+Test-SeatRejection one '(tarot canvas r=1 .*?title=)愚者' '$1死神' 'wrong tarot canvas'
+Test-SeatRejection host '(kitchenNotice phase=Preparing .*?left=)\S+' '${1}6.000' 'Wrong notice window 1-Preparing'
+Test-SeatRejection host '(kitchenNotice phase=Pending .*?left=)\S+' '${1}7.940' 'Wrong notice window 1-Pending'
+Test-SeatRejection one '(kitchenNotice phase=Chasing side=Chef .*?left=)\S+' '${1}2.201' 'Wrong notice window 2-Chasing'
+Test-SeatRejection host 'advanced\.v51' 'advanced.v47' 'v51 wire layout'
+Test-SeatRejection one 'advanced\.v51' 'advanced.v44' 'v51 wire layout'
+Test-SeatRejection two 'advanced\.v51' 'advanced.v45' 'v51 wire layout'
+Test-SeatRejection host 'advanced\.v51' 'advanced.v46' 'v51 wire layout'
+Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v51 wire layout'
+Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v51 wire layout'
+Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v51 wire layout'
+Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v51 wire layout'
 Test-SeatRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
 Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-SeatRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
@@ -354,7 +359,7 @@ Test-SeatRejection one '(table r=2 stage=lift .*?item=)\d+' '${1}4999999' 'nativ
 Test-SeatRejection host '(table r=1 stage=lift .*?choice=)\d' '${1}0' 'native lift 1'
 Test-SeatRejection host '(table r=1 stage=lift .*?contactMm=)\d+' '${1}2251' 'Invalid lift reach or time 1'
 Test-SeatRejection host '(table r=1 stage=lift .*?leftMs=)\d+' '${1}0' 'Invalid lift reach or time 1'
-Test-SeatRejection one '(table r=2 stage=lift .*?leftMs=)\d+' '${1}8001' 'Invalid lift reach or time 2'
+Test-SeatRejection one '(table r=2 stage=lift .*?leftMs=)\d+' '${1}6001' 'Invalid lift reach or time 2'
 Test-SeatRejection $mouse '(table r=1 stage=held .*?by=)\d+' '${1}4999999' 'lifted bowl 1'
 Test-SeatRejection $mouse '(table r=1 stage=held .*?item=)\d+' '${1}4999999' 'lifted bowl 1'
 Test-SeatRejection one '(table r=2 stage=held .*?owner=)\d+' '${1}0' 'lifted bowl 2'
@@ -366,7 +371,7 @@ Test-SeatRejection one '(table r=2 stage=grab .*?target=)\d+' '${1}4999999' 'nat
 Test-SeatRejection one '(table r=2 stage=grab .*?item=)\d+' '${1}4999999' 'native grab'
 Test-SeatRejection one '(table r=2 stage=grab .*?key=)E' '${1}A' 'native grab'
 Test-SeatRejection one '(table r=2 stage=grab .*?contactMm=)\d+' '${1}0' 'Invalid grab reach or time'
-Test-SeatRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}1401' 'Invalid grab reach or time'
+Test-SeatRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}2001' 'Invalid grab reach or time'
 Test-SeatRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}0' 'Invalid grab reach or time'
 Test-SeatRejection host 'result=Miss notices=4' 'result=Hit notices=4' 'bowl result 1'
 Test-SeatRejection $mouse 'result=Miss notices=4' 'result=Miss notices=3' 'bowl result 1'

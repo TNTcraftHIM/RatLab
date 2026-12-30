@@ -8,6 +8,11 @@ namespace RatLab.Practice;
 internal static class PracticeHud
 {
     internal static readonly TextTable Copy = new(typeof(PracticeHud), "practice");
+    private static readonly TextTable Cards = new(typeof(TarotHud), "tarot");
+    private static readonly string[] CardKeys = System.Array.ConvertAll(System.Enum.GetNames(typeof(TarotCard)),
+        name => name.ToLowerInvariant() + ".name");
+
+    internal static string CardName(TarotCard card) => card == TarotCard.None ? Copy["tarot.random"] : Cards[CardKeys[(int)card]];
     private static readonly string[] Titles = System.Array.ConvertAll(System.Enum.GetNames(typeof(Course)),
         name => "course." + name.ToLowerInvariant());
     private static RectTransform _root, _banner;
@@ -184,6 +189,7 @@ internal static class PracticeHud
 
     private static string Title(Course course) => course switch
     {
+        Course.Tarot => CardName(Exercises.SelectedTarot),
         Course.Branch when BranchLab.Plan.LayoutName.Length == 0 => Copy.Format("branch.generated", BranchLab.Plan.Seed),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled => Copy["hub.warden-rat"],
         Course.Listening when Session.Style == ChefStyle.Hunter && !Exercises.Chef.IsControlled => Copy["hunter.rat-view"],
@@ -254,7 +260,7 @@ internal static class PracticeHud
         Course.Capture => Exercises.Chef.HeldRat ? (Copy.Prompt("capture.cage", _use), Copy["capture.assist-cage"]) :
             (_goal, Copy["capture.assist-grab"]),
         Course.Sudoku => (_goal, Copy["sudoku.finish"]),
-        Course.Tarot => (TarotAction(Exercises.Mice[0]), Room.Lessons["tarot.aim"]),
+        Course.Tarot => TarotLesson(),
         Course.Listening when Room.GamblerLesson => GamblerLesson(),
         Course.Listening when hunters => HunterLesson(),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
@@ -313,7 +319,9 @@ internal static class PracticeHud
 
     private static string Controls(Course course, bool hunters) => course switch
     {
-        Course.Tarot when Exercises.CanStageTarot => Copy[Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near"],
+        Course.Tarot => Copy["tarot.pick"] +
+            (Exercises.CanStageTarot ? "    " + Copy[Exercises.TarotPartnerNear ? "tarot.away" : "tarot.near"] : "") +
+            (Exercises.CanStageTarotCage ? "    " + Copy[Exercises.TarotCaged ? "tarot.out" : "tarot.in"] : ""),
         Course.Listening when Room.GamblerLesson => !Exercises.CanStageGamble ? Copy["controls.style"] :
             Copy[Exercises.Chef.IsHoldingItem ? "gambler.drop" : "gambler.stage"],
         Course.Listening => hunters || !Exercises.Chef.IsControlled ? Copy["controls.style"] : Copy["controls.cage"],
@@ -479,6 +487,22 @@ internal static class PracticeHud
         if (!Gamble.CanUse(chef))
             return (NativeHud.Text[chef.GetCurrentInteractable() ? "blocked.busy" : "blocked.unavailable"], "");
         return (_goal, Room.Lessons["gambler.peek"]);
+    }
+
+    private static (string Goal, string Hint) TarotLesson()
+    {
+        var rat = Exercises.Mice[0];
+        if (rat.RatStateVar.Value == RatController.RatState.Dead)
+            return (Copy["tarot.dead"], Copy["tarot.reset"]);
+        string hint = Exercises.SelectedTarot switch
+        {
+            TarotCard.HangedMan => Copy["tarot.cage"],
+            TarotCard.Hierophant => Copy["tarot.open"],
+            TarotCard.Angel => Copy["tarot.angel"],
+            TarotCard.World => Copy.Prompt("tarot.tasks", _map),
+            _ => Room.Lessons["tarot.aim"]
+        };
+        return (TarotAction(rat), hint);
     }
 
     private static string TarotAction(RatController rat)

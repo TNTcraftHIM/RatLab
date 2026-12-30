@@ -39,8 +39,8 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    foreach ($old in 23..49) {
-        Test-RushRejection host 'channel=ratlab\.advanced\.v50' "channel=ratlab.advanced.v$old" 'channel='
+    foreach ($old in 23..50) {
+        Test-RushRejection host 'channel=ratlab\.advanced\.v51' "channel=ratlab.advanced.v$old" 'channel='
     }
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.39 ' 'plugins='
@@ -51,6 +51,7 @@ try {
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.47 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.48 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.49 ' 'plugins='
+    Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.50 ' 'plugins='
     foreach ($size in 5,9,12,16,17,21,28,30,31,33,39,52,54,233,234,300,345,369,378,379,382,384,400,401,404,405,406) {
         Test-RushRejection host 'payload=383 frame=379' "payload=$size frame=$($size - 4)" 'channel='
     }
@@ -63,12 +64,12 @@ try {
     Test-RushRejection host 'sight=29' 'sight=28' 'channel='
     Test-RushRejection host ' action=5 aimed=' ' action=6 aimed=' 'channel='
     Test-RushRejection $seats.None ' cast=40 ' ' cast=36 ' 'channel='
-    Test-RushRejection $seats.Fighter ' OK v50 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK v50 wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK v50 wire sizes' ' unexpected packet bytes=16 sender=1' 'unexpected errors'
-    Test-RushRejection one ' OK v50 wire sizes' ' unexpected packet bytes=54 sender=0' 'unexpected errors'
+    Test-RushRejection $seats.Fighter ' OK v51 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection host ' OK v51 wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
+    Test-RushRejection host ' OK v51 wire sizes' ' unexpected packet bytes=16 sender=1' 'unexpected errors'
+    Test-RushRejection one ' OK v51 wire sizes' ' unexpected packet bytes=54 sender=0' 'unexpected errors'
     foreach ($size in 12,17,21,30) {
-        Test-RushRejection one ' OK v50 wire sizes' " unexpected packet bytes=$size sender=0" 'unexpected errors'
+        Test-RushRejection one ' OK v51 wire sizes' " unexpected packet bytes=$size sender=0" 'unexpected errors'
     }
     Test-RushRejection host 'host disables cage timing and traps' 'host enables traps' 'host disables cage timing and traps'
     foreach ($kind in 13,24,25,26) {

@@ -15,16 +15,26 @@ internal static class GoalLock
     private static bool Locked => Clock.Until > 0 && Plugin.Active && Now < Clock.Until;
     internal static double Until => Locked ? Clock.Until : 0;
     internal static bool Tick() => Clock.Tick(Now);
-    internal static void Reset() => Clock.Reset();
+    internal static bool Checking { get; private set; }
+
+    internal static void Reset()
+    {
+        Checking = false;
+        Clock.Reset();
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "CheckWinConditions")]
-    private static void BeforeCheck(GameManager __instance, out int __state) =>
+    private static void BeforeCheck(GameManager __instance, out int __state)
+    {
+        Checking = true;
         __state = Plugin.GoalLockSeconds > 0 && Plugin.Active && __instance == GameManager.instance
             ? __instance.RestaurantRatingVar.Value : 0;
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), "CheckWinConditions")]
     private static void AfterCheck(GameManager __instance, int __state)
     {
+        Checking = false;
         if (__state <= 0 || !Plugin.Active)
             return;
         Clock.Settled(__state, __instance.RestaurantRatingVar.Value, Plugin.GoalLockSeconds, Now);
@@ -36,7 +46,15 @@ internal static class GoalLock
     // 只挡扣星入口。已发出的交付 RPC 仍与原版销毁配对，解锁后原版读取结果。
     // 这里不能重查 GoalIsActive，它会清空并重填 CheckWinConditions 正在遍历的列表。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.GoalIsCompleteNow))]
-    private static bool CheckGoal() => !Locked;
+    private static bool CheckGoal(GameGoal goal, ref bool __result)
+    {
+        if (Locked)
+            return false;
+        if (!TarotGoal.Settling)
+            return true;
+        __result = TarotGoal.For(goal) != null;
+        return false;
+    }
 
     // 本机房主的锁可能先于下一份广播生效。客机沿用服务器给出的绝对截止时间。
     internal static double Remaining

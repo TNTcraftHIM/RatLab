@@ -16,6 +16,9 @@ play.chef	切到厨师	Play as chef
 play.rat	切到老鼠	Play as rat
 tarot.away	移远队友	Move ally away
 tarot.near	叫回队友	Bring ally back
+tarot.pick	选牌	Choose card
+tarot.in	放进笼子	Move into cage
+tarot.out	移出笼子	Move out
 pace	换难度重练	Change pace
 gap	改练跳缝	Try Gap Jump
 rope	改练跳绳	Try Jump Rope

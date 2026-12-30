@@ -32,7 +32,16 @@ class RoleCardTests(unittest.TestCase):
             if role == "job.tarot":
                 deck = role_cards.translations("tarot.tsv")
                 faces = card.findall("details/ul/li")
-                self.assertEqual(len(faces), 8)
+                self.assertEqual(len(faces), 15)
+                self.assertIn("天使无人可救", "".join(card.find("details").itertext()))
+                names_in_game = re.findall(r"\b[A-Za-z]+\b", role_cards.source_value(
+                    "Rules/TarotRules.cs", r"enum TarotCard : byte\s*\{([^}]+)\}"))
+                self.assertEqual([key.split(".")[0] for key in deck if key.endswith(".name")],
+                                 [name.lower() for name in names_in_game if name != "None"])
+                details = "".join(card.find("details").itertext())
+                self.assertIn("教皇和世界各 1%，死神和天使各 2%，愚者 4%，其余 10 张各 9%", details)
+                self.assertIn("恋人无搭档时仍是恋人", details)
+                self.assertIn("other 14 faces with equal odds", details)
                 self.assertEqual([tuple(t.text for t in face.findall("strong/span")) for face in faces],
                                  [pair for key, pair in deck.items() if key.endswith(".name")])
                 self.assertEqual([tuple(t.text for t in face.findall("span")) for face in faces],
@@ -101,7 +110,8 @@ class RoleCardTests(unittest.TestCase):
                     if role == "style.gambler":
                         self.assertEqual(keys("tip"), [use, use])
                         tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
-                        self.assertIn("1.4s" if en else "1.4 秒", tip)
+                        self.assertIn("within 2s" if en else "2 秒内再按", tip)
+                        self.assertIn("within 6s" if en else "6 秒内走近", tip)
                         self.assertNotIn("A, S, D" if en else "A、S、D", tip)
                     if role == "style.exile":
                         notice = card.find(f"dl/dd/span[@class='{lang}']").text

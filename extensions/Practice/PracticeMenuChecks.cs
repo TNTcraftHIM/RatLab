@@ -268,7 +268,7 @@ internal static partial class RoomChecks
 
     private static bool HubHome()
     {
-        string[] ids = { "reorder-openkitchen", "reorder-anomaly", "warden", "hunter", "spirit", "traps", "rescue" };
+        string[] ids = { "reorder-openkitchen", "reorder-anomaly", "warden", "hunter", "spirit", "traps", "rescue", "tarot" };
         var copy = new TextTable(typeof(PracticeMenu), "menu");
         Canvas.ForceUpdateCanvases();
         if (!HubCursor(PracticeCatalog.GroupCount, -1, 0) || !PracticeHub.Home || PracticeHub.Pages != 1 ||
@@ -283,7 +283,7 @@ internal static partial class RoomChecks
                 !HubRow("Lesson" + i, copy["title." + ids[i]], copy["hint." + ids[i]]))
                 return false;
         }
-        return !HubButton("Lesson7");
+        return !HubButton("Lesson8");
     }
 
     private static IEnumerator HubBrowse(string language, string preview)
@@ -293,7 +293,7 @@ internal static partial class RoomChecks
             SokLoc.instance.SetLanguage(language);
         yield return null;
         yield return null;
-        Check($"{language} · seven single-click v50 shortcuts use original entries", HubHome());
+        Check($"{language} · eight single-click shortcuts use original entries", HubHome());
         HubSnapshot(preview);
         int round = Round.Id;
         int rows = 0, expanded = 0, lessons = 0;
@@ -799,7 +799,9 @@ internal static partial class RoomChecks
     private static IEnumerator HubTarotAndGambler()
     {
         var tools = new TextTable(typeof(PracticeTools), "tools");
-        yield return HubSelect("tarot");
+        yield return HubOpen();
+        yield return HubClick("Group" + PracticeCatalog.GroupCount);
+        yield return HubClick("Lesson7");
         int round = Round.Id;
         var partner = Exercises.Mice[1];
         var rat = Exercises.Mice[0];
@@ -810,9 +812,19 @@ internal static partial class RoomChecks
         Check("Tarot is the last direct lesson on rat page two with the partner nearby",
             HubFocused("tarot") && PracticeHub.Group == HubFind("sprint").Group && PracticeHub.Page == 1 &&
             PracticeHub.Parent == -1 && PracticeHub.Index == PracticeHub.Count - 1 && !HubButton("Lesson5") &&
-            PracticeTools.Count == 4 && HubRow("Tool1", tools["refill"]) && HubRow("Tool2", tools["tarot.away"]));
+            PracticeTools.Count == 5 && HubRow("Tool1", tools["refill"]) && HubRow("Tool2", tools["tarot.away"]) &&
+            HubRow("Tool3", tools["tarot.pick"]) && Exercises.SelectedTarot == TarotCard.None);
         yield return HubTool(2);
         yield return HubKey(Key.T);
+        Canvas.ForceUpdateCanvases();
+        Check("T offers random plus fifteen cards without resetting the aim or starting a draw",
+            HubPaused && PracticeHub.PickingTarot && PracticeHub.Count == 16 && !HubButton("Card16") &&
+            Enumerable.Range(0, 16).All(i => HubRow("Card" + i, PracticeHud.CardName((TarotCard)i))) &&
+            Round.Id == round && !Exercises.TarotPartnerNear);
+        HubSnapshot("tarot-picker");
+        yield return HubKey(Key.Escape);
+        Check("leaving the picker restores the current course row", HubFocused("tarot"));
+        yield return HubClick("Resume");
         yield return HubKey(Key.V);
         Check("Tarot moves the partner away without enabling cage or style shortcuts",
             HubPlaying && Round.Id == round && Room.Current == Course.Tarot && Room.Quick == quick &&
@@ -831,7 +843,29 @@ internal static partial class RoomChecks
         Check("R restores the nearby Tarot partner", Round.Id == round + 1 && HubRoleMatches("tarot") &&
             LayoutDrills.Flat(partner.CharacterController.transform.position - start).magnitude < .1f);
 
+        yield return HubOpen();
+        yield return HubClick("Tool3");
+        yield return HubClick("Card1");
+        Check("choosing Sun starts the same course with a ready skill", HubPlaying && HubRoleMatches("tarot") &&
+            Round.Id == round + 2 && Exercises.SelectedTarot == TarotCard.Sun && Jobs.State(rat).Wait == 0);
+        yield return Delay(.45f);
+        yield return HubKey(Key.F);
+        Check("selected Sun still requires a real F cast", Jobs.State(rat).Wait > 0 && partner.HungerAmountVar.Value == 1f);
+        yield return HubKey(Key.T);
+        yield return HubKey(Key.RightArrow);
+        yield return HubKey(Key.Enter);
+        Check("keyboard selects Moon and starts a fresh drill", HubPlaying && Exercises.SelectedTarot == TarotCard.Moon &&
+            Round.Id == round + 3 && Jobs.State(rat).Wait == 0);
+        yield return HubKey(Key.R);
+        Check("R retains the selected card", Exercises.SelectedTarot == TarotCard.Moon && Round.Id == round + 4);
+        yield return HubKey(Key.T);
+        yield return HubClick("Card15");
+        Check("bottom-right card starts Angel with no fabricated ghost", HubPlaying &&
+            Exercises.SelectedTarot == TarotCard.Angel && Round.Id == round + 5 && HubRoleMatches("tarot") &&
+            Exercises.Mice.All(mouse => !mouse.IsStunnedOrDead()));
+
         yield return HubSelect("hunter");
+        Check("leaving Tarot returns the draw to random", Exercises.SelectedTarot == TarotCard.None);
         round = Round.Id;
         yield return HubKey(Key.V);
         Check("V from Hunter starts Gambler without an active guess", Round.Id == round + 1 && HubRoleMatches("gambler"));
@@ -898,7 +932,7 @@ internal static partial class RoomChecks
 
     private static IEnumerator HubRoutine()
     {
-        Check("hub opens on v50 shortcuts with the solo range still paused", HubHome() &&
+        Check("hub opens on the featured drills with the solo range still paused", HubHome() &&
             PracticeCatalog.Current?.Id == "duel" && HubButton("Resume") && DuelLab.Gun);
         if (!HubPaused)
             yield break;

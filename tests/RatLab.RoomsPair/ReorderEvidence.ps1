@@ -37,6 +37,7 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
     $wall = ($plan -shr 3) -band 3
     $set = $plan -shr 5
     $wine = @(36,37,36,38,38,37,37,38,38,36,37,36)[$set]
+    if ($Room -eq 16 -and $wine -eq 37) { throw 'Turned kitchen island cannot support site 37.' }
     if ($Room -in 8,9,10 -and $wine -eq 38) { throw 'Moved long table cannot support site 38.' }
     $wire = if ($wall -lt 2) { 18 } elseif ($wall -eq 2) { @(16,31,32)[$set % 3] } else { @(16,31)[$set % 2] }
     $sites = @{
@@ -236,8 +237,9 @@ function Assert-ReorderRound {
     $room = $request
     if ($request -eq 11) {
         $offer = Read-ComboLine host $round 'COMBO_OFFER code=\d+'
-        $room = [int]($offer -split '=')[1] - 10
-        if ($room -notin (7..10)) { throw 'Random restaurant offer was outside rooms 7–10.' }
+        $randomRooms = @{ 17=7; 18=8; 19=9; 20=10; 25=16; 26=17 }
+        $room = $randomRooms[[int]($offer -split '=')[1]]
+        if (!$room) { throw 'Random restaurant offer outside rooms 7–10, 16 and 17.' }
     }
     $layout = if ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 } elseif ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
     $code = if ($room -in 12..17) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }

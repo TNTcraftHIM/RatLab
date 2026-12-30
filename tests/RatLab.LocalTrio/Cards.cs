@@ -169,9 +169,8 @@ public sealed partial class TrioProbe
                 _badPacket |= Host || Cook || !_watchDraw || _tarotResults != 1 || sender != NetworkManager.ServerClientId ||
                     epoch != Epoch || !_actor || !_shell ||
                     U(4) != _actor.NetworkObjectId || U(12) != _shell.NetworkObjectId ||
-                    data[p + 28] is < 1 or > 8 || data[p + 29] is < 1 or > 8 ||
-                    (data[p + 28] == 7 ? data[p + 29] == 7 : data[p + 29] != data[p + 28]) ||
-                    (data[p + 28] == 8 ? U(30) != _actor.NetworkObjectId || delta is < -50 or > 50 :
+                    !ExpectedTarot(data[p + 28], data[p + 29]) ||
+                    (data[p + 28] == Lovers ? U(30) != _actor.NetworkObjectId || delta is < -50 or > 50 :
                         U(30) != 0 || delta != 0);
                 break;
             case 54:

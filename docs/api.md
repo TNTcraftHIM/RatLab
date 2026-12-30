@@ -86,7 +86,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 13 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)，北、东拱门和南巷 | 25 |
 | 15 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)，翻桌掩体、斜坡和跳台 | 26 |
 
-手选 `Room = 12～17` 时依次返回 8、9、11、12、13、15。布局 14 未分配。`Room = 11` 是随机整厅重排，只抽布局 1～4。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7、10 不占用联机房型。判断后场对调时匹配 1、3、4、9，判断长桌移动时只匹配 2、3、4。布局 8、9、11、12、13、15 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。
+手选 `Room = 12～17` 时依次返回 8、9、11、12、13、15。布局 14 未分配。`Room = 11` 从 7～10、16、17 号图中等概率抽一张，`ReorderLayout` 对应 1～4、13、15。12～15 号图仅手选。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7、10 不占用联机房型。判断后场对调时匹配 1、3、4、9，判断长桌移动时只匹配 2、3、4。布局 8、9、11、12、13、15 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。
 
 [RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 
@@ -135,7 +135,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **机器厨师扣住鼠时不会建立真人抓持。** [Sentry](../src/RatLab.Advanced/Sentry.Hold.cs) 只跟踪本轮被扣的身体。真人空手接手仍走原版抓取与 `Capture` 检查，双方持有一致后才撤回机器厨师。机器扣留和地夹扣留均不计送笼。
 
-**送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。按玩家的本条命累计，内鬼也适用。法阵复活或[借尸还魂](protocol.md#通灵师归位与还魂)成功后清除本人记录。主动归位、生前借尸、离笼和普通救醒均保留次数。倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
+**送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。按玩家的本条命累计，内鬼也适用。法阵复活、天使复活或[借尸还魂](protocol.md#通灵师归位与还魂)成功后清除本人记录。主动归位、生前借尸、离笼和普通救醒均保留次数。倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
 
 通灵师死后控制原版幽灵。房主用 `Round.ControlledPlayer(clientId)` 查询当前身体。还魂由 Advanced 处理，幽灵按键不触发鼠身的 `Round.Taunted`，复活也不会重新触发 `Round.Started`。
 
@@ -211,9 +211,9 @@ private void OnDisable()
 
 「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 
-[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限。揭对后的追抓固定 1.4 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
+[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限，默认 6 秒。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
 
-对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。收件人收到同一份数据，姓名和个人饱食度变化只在当事人的界面出现。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。
+对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。收件人收到同一份数据，姓名和个人饱食度变化只在当事人的界面出现。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。天使牌使用原版幽灵复活流程。世界牌完成任务仍走[原版胜负检查](../src/RatLab.Advanced/TarotGoal.cs)。
 
 **设置键与显示名分开维护。** v38 牧羊人的「报点后传送时限（秒）」继续读写 `[Skills] MoleSwapTenths`，原预设按十分之一秒保留，默认 30（3 秒）。[房间设置](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仍用原词条键 `skill.mole-swap`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
 

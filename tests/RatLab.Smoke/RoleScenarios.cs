@@ -1282,6 +1282,7 @@ internal static partial class Scenarios
             messages.Inject(0, chef, "ratlab.advanced.v46");
             messages.Inject(0, chef, "ratlab.advanced.v47");
             messages.Inject(0, chef, "ratlab.advanced.v48");
+            messages.Inject(0, chef, "ratlab.advanced.v49");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");
@@ -1741,7 +1742,7 @@ internal static partial class Scenarios
             "the scarecrow keeps its standard return windup and a fighter escapes after ten presses");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
         Require(fields.Length == 67 && defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
-            defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 8 && defaults.GambleCooldown == 30 &&
+            defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
             defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&

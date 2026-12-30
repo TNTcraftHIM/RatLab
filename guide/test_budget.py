@@ -434,11 +434,32 @@ class CatalogueTests(unittest.TestCase):
 
     def test_one_tarot_draw_has_only_one_positive_effect(self):
         draw = self.moves["tarot.draw"]
-        self.assertEqual(set(draw["groups"]) - budget.ZERO, {"refill", "share", "wake"})
+        self.assertEqual(set(draw["groups"]) - budget.ZERO, {"refill", "share"})
         self.assertEqual(draw["groups"]["refill"], ["sun", "wheel_up"])
         self.assertEqual(draw["groups"]["risk"], ["moon", "wheel_down", "tower"])
-        self.reject(draw["cases"][0], "results", ["refill", "share"], ["refill", "wake"], ["share", "wake"])
-        self.assertIn("八种结果等概率", draw["trigger"])
+        self.reject(draw["cases"][0], "results", ["refill", "share"])
+        self.assertIn("教皇和世界各 1%，死神和天使各 2%，愚者 4%，其余 10 张各 9%", draw["trigger"])
+        effects = {atom["op"]: atom["effect"] for atom in draw["atoms"]}
+        self.assertIn("受牌鼠已在笼内", effects["hierophant"])
+        self.assertIn("没有对象时数值不变", effects["lovers"])
+        self.assertIn("其余 14 张中等概率", effects["fool"])
+        self.assertIn("无人可救时翻成愚者", effects["angel"])
+        self.assertTrue({"death", "devil", "world", "hanged_man", "magician", "star", "hierophant", "angel"}
+                        <= set(draw["groups"]["process"]))
+
+    def test_tarot_draw_weights_are_distinct_from_the_fools_disguise(self):
+        rules = (build.ADVANCED / "Rules/TarotRules.cs").read_text(encoding="utf-8")
+        self.assertIn("CardAt(pick(100))", rules)
+        common = re.findall(r"TarotCard\.(\w+)", re.search(r"Common\s*=\s*\{([^}]+)\}", rules)[1])
+        self.assertEqual(len(common), 10)
+        self.assertEqual({name.lower() for name in common},
+                         {key.split(".")[0] for key in build.translations("tarot.tsv") if key.endswith(".name")}
+                         - {"hierophant", "world", "death", "fool", "angel"})
+        for branch in ("0 => TarotCard.Hierophant", "1 => TarotCard.World", "2 or 3 => TarotCard.Death",
+                       ">= 4 and <= 7 => TarotCard.Fool", "8 or 9 => TarotCard.Angel",
+                       ">= 10 and < 100 => Common[(ticket - 10) / 9]"):
+            self.assertIn(branch, rules)
+        self.assertIn("pick((int)Last - 1)", rules)
 
     def test_lifting_a_bowl_and_actually_grabbing_the_rat_are_separate(self):
         action = self.moves["gambler.guess"]
@@ -1027,8 +1048,8 @@ class CatalogueTests(unittest.TestCase):
                 self.assertTrue(path.endswith("原版餐厅 → 原版地图增强 · " + " · ".join(captions[key] for key in choices)))
                 note_keys = [key + "-note" for key in choices[8:]]
                 note_keys.extend(("rooms.reorder-rules", "rooms.reorder-settings"))
-                for language, ranges in (("Chinese (Simplified)", {0: "（1～5）", 11: "（7～10）"}),
-                                         ("English", {0: " (1–5)", 11: " (7–10)"})):
+                for language, ranges in (("Chinese (Simplified)", {0: "（1～5）", 11: "（7～10、16、17）"}),
+                                         ("English", {0: " (1–5)", 11: " (7–10, 16, 17)"})):
                     variants = [f"{i} {translations[key][language]}{ranges.get(i, '')}"
                                 for i, key in enumerate(choices[1:])]
                     self.assertEqual(translations["rooms.variants"][language].split(" · "), variants)
@@ -1058,7 +1079,10 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("GravityAnomalyLayout = 15", route)
         self.assertIn("new AcceptableValueRange<int>(0, ShortcutRoute.LastRoom)", plugin)
         self.assertIn("0 => range(1, RandomRooms + 1)", route)
-        self.assertIn("RandomReorder => range(FirstReorder, LastReorder + 1)", route)
+        entries = re.search(r"ReorderPool\s*=\s*\{([^}]+)\}", route)[1]
+        self.assertEqual([int(n) for n in entries.split(",")], [7, 8, 9, 10, 16, 17])
+        self.assertIn("RandomReorder => ReorderPool[range(0, ReorderPool.Length)]", route)
+        self.assertIn("RandomReorder + 1 => System.Array.IndexOf(ReorderPool, room) >= 0", route)
         self.assertIn("ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range)", plugin)
         self.assertIn("ScreenChoice => ReorderSelected ? 0 : _screen.Value", plugin)
         self.assertIn('Select(panel, _screen, "rooms.screen", Screens)', plugin)

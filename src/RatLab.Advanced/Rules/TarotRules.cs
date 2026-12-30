@@ -2,13 +2,35 @@ using System;
 
 namespace RatLab.Advanced;
 
-internal enum TarotCard : byte { None, Sun, Moon, WheelUp, WheelDown, Tower, Judgement, Fool, Lovers }
+internal enum TarotCard : byte
+{
+    None, Sun, Moon, WheelUp, WheelDown, Tower, HangedMan, Fool, Lovers,
+    Death, Devil, World, Magician, Star, Hierophant, Angel
+}
 
 internal static class TarotRules
 {
-    private const int Count = (int)TarotCard.Lovers;
+    internal const TarotCard Last = TarotCard.Angel;
 
-    internal static TarotCard Draw(Func<int, int> pick) => (TarotCard)(1 + pick(Count));
+    private static readonly TarotCard[] Common =
+    {
+        TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown, TarotCard.Tower,
+        TarotCard.HangedMan, TarotCard.Lovers, TarotCard.Devil, TarotCard.Magician, TarotCard.Star
+    };
+
+    internal static TarotCard Draw(Func<int, int> pick) => CardAt(pick(100));
+
+    // 前十票给五种特殊牌，余下按牌号顺序每种九票。愚者的假面单独等概率抽取。
+    internal static TarotCard CardAt(int ticket) => ticket switch
+    {
+        0 => TarotCard.Hierophant,
+        1 => TarotCard.World,
+        2 or 3 => TarotCard.Death,
+        >= 4 and <= 7 => TarotCard.Fool,
+        8 or 9 => TarotCard.Angel,
+        >= 10 and < 100 => Common[(ticket - 10) / 9],
+        _ => throw new ArgumentOutOfRangeException(nameof(ticket))
+    };
 
     // 先平分原值，再换算给两人看的整百分点。搭档取反，避免两边独立取整。
     internal static sbyte ShareDelta(float before, float shared) => (sbyte)Math.Round((shared - before) * 100f);
@@ -18,7 +40,7 @@ internal static class TarotRules
     {
         if (card != TarotCard.Fool)
             return card;
-        int face = 1 + pick(Count - 1);
+        int face = 1 + pick((int)Last - 1);
         return (TarotCard)(face < (int)TarotCard.Fool ? face : face + 1);
     }
 

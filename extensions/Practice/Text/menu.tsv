@@ -1,6 +1,6 @@
 key	Chinese (Simplified)	English
 title	餐厅练习房	Practice Room
-home	v50 新玩法	New in v50
+home	新玩法	New drills
 home.start	选一项，马上开练	Pick a new drill
 title.reorder-openkitchen	开放厨房	Open kitchen
 hint.reorder-openkitchen	穿过双拱门，钻进备餐岛下方	Try the arches and the island tunnel
@@ -15,7 +15,27 @@ hint.spirit	按 G 体验死亡，再按 Y 找队友遗体	G Die in practice    Y
 title.traps	布夹与治伤	Traps & first aid
 hint.traps	练习脱夹、自疗和接力包扎	Escape a trap and share treatment
 title.rescue	开笼判定	Cage timing
-hint.rescue	按 T 到笼前，长按交互键开锁，看到提示再按	T Go to the cage. Hold Use and tap the prompted key.
+hint.rescue	按 T 到笼前，长按开锁，按提示点按	T Go to cage. Hold Use and follow cue
+title.tarot	塔罗师 · 选牌	Tarot · Choose a card
+hint.tarot	按 T 选牌，给自己或队友试牌	T Pick a card for yourself or an ally
+tarot.pick	选一张牌重练	Pick a card to restart
+tarot.navigation	方向键选牌    回车重练    Esc 返回	Arrows  Choose    Enter  Restart    Esc  Back
+card.none	按实战概率抽牌	Use match odds
+card.sun	饱食度回满	Restore Fullness
+card.moon	饱食度清零	Empty Fullness
+card.wheelup	全队增加饱食度	Feed the team
+card.wheeldown	全队减少饱食度	Drain team Fullness
+card.tower	掉落物品，暴露位置	Drop item and alert chef
+card.hangedman	笼内外互换	Enter or escape the cage
+card.fool	翻出一张假牌	Reveal a false card
+card.lovers	两只鼠平分饱食度	Split Fullness
+card.death	受牌的鼠死亡	The chosen rat dies
+card.devil	传送到厨师身旁	Move to the chef
+card.world	完成一项已揭晓任务	Finish a revealed task
+card.magician	随机换位	Swap at random
+card.star	传送到队友身旁	Move next to an ally
+card.hierophant	在笼内开门救全队	Open cage from inside
+card.angel	复活一名已故队友	Revive a fallen ally
 start	点击或按回车选课	Click or press Enter to choose
 lessons	{0} 项练习	{0} lessons
 back	返回	Back
