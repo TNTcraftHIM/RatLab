@@ -270,8 +270,8 @@ static void CheckLobbySync(ModuleDefinition module)
     var close = sync.Methods.Single(m => m.Name == "Close");
     var broadcast = sync.Methods.Single(m => m.Name == "Broadcast");
     var receive = sync.Methods.Single(m => m.Name == "Receive");
-    Calls(panel.Methods.Single(m => m.Name == "AllHave"),
-        "System.Boolean RatLab.API.LobbySync::AllHave(System.String,System.String)", hasThis: false);
+    Calls(panel.Methods.Single(m => m.Name == "AllClientsReportModule"),
+        "System.Boolean RatLab.API.LobbySync::AllClientsReportModule(System.String,System.String)", hasThis: false);
     Calls(module.GetType("RatLab.API.Round").Methods.Single(m => m.Name == "Begin"),
         "System.Void RatLab.API.LobbySync::FinishLoading()", hasThis: false);
     Calls(panel.Methods.Single(m => m.Name == "LateUpdate"), poll.FullName, hasThis: false);
@@ -1284,7 +1284,8 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
 {
     var cards = plugin.GetType("RatLab.Advanced.ServiceTask");
     var start = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "StartMatch");
-    var checkVersions = Calls(start, "System.Boolean RatLab.API.Panel::AllHave(System.String,System.String)", hasThis: false)[0];
+    var checkVersions = Calls(start,
+        "System.Boolean RatLab.API.Panel::AllClientsReportModule(System.String,System.String)", hasThis: false)[0];
     // PrepareTasks 和厨师候选筛选共用闭包。按实际调用找到唯一抽签入口，再核对两处调用。
     const string draw = "System.Void RatLab.Advanced.ServiceTask::Draw(GameManager,RatLab.Advanced.GoalPool)";
     var localMethods = start.DeclaringType.Methods.Concat(start.DeclaringType.NestedTypes.SelectMany(t => t.Methods));
@@ -2108,8 +2109,14 @@ static void CheckShepherdJump(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
     Instruction Jump(MethodDefinition from, string name) =>
-        Calls(from, Method("ShepherdJump", name).FullName, hasThis: false)[0];
+        Call(from, "ShepherdJump", name);
+    static bool IfFalse(Instruction test, Instruction target) =>
+        test.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && test.Next.Operand == target;
+    const string heldRat = "RatController ChefController::get_HeldRat()";
+    const string heldObject = "PickUpInteractable PlayerController::get_HeldObject()";
     var kinds = plugin.GetType("RatLab.Advanced.EffectKind").Fields;
     Require(kinds.Single(f => f.HasConstant && f.Constant is 16).Name == "ShepherdJump" &&
         plugin.GetType("RatLab.Advanced.ShepherdSwap") == null,
@@ -2122,7 +2129,30 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         report.Body.Instructions.Any(i => i.Offset > seen.Offset && i.Offset < mark.Offset &&
             i.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Transform::get_position()" }),
         "Replace the previous window with visible body snapshots taken at report time.");
-    Jump(Method("Shepherd", "Begin"), "Try");
+    // 抱鼠只走策反。空手和双向持有的道具均可申请跳转，房主与接收端共用这条判定。
+    var begin = Method("Shepherd", "Begin");
+    var request = Jump(begin, "Try");
+    var recruit = Call(begin, "Shepherd", "CanRecruitHeld");
+    Require(Calls(begin, heldRat)[0].Offset < request.Offset && request.Next?.OpCode.Code == Code.Ret &&
+        request.Previous.Previous.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        request.Previous.Previous.Operand == recruit.Previous,
+        "Route a held rat to recruitment and never fall through to a jump.");
+    var carry = Method("ShepherdJump", "CanCarry");
+    var rat = Calls(carry, heldRat)[0];
+    var held = Call(carry, "PropPickup", "Held");
+    Require(Calls(carry, heldObject)[0].Offset < held.Offset &&
+        rat.Next.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        rat.Next.Next.Operand is Instruction { OpCode.Code: Code.Ldc_I4_0 } &&
+        carry.Body.Instructions.Any(i => i.Offset > rat.Offset && i.Offset < held.Offset &&
+            i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand is Instruction { OpCode.Code: Code.Ldc_I4_1 }) &&
+        held.Next.OpCode.Code == Code.Ret,
+        "Reject a held rat, allow empty hands and require confirmed ownership for a carried item.");
+    var ready = Method("ShepherdJump", "Ready");
+    var eligible = Jump(ready, "CanCarry");
+    Require(eligible.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        eligible.Next.Next is { OpCode.Code: Code.Ldc_I4_0, Next.OpCode.Code: Code.Ret } &&
+        eligible.Offset < Jump(ready, "Until").Offset && eligible.Offset < Jump(ready, "Revealing").Offset,
+        "Require the same carrying rules before both host and owner readiness checks.");
     Jump(Method("Shepherd", "Receive"), "Observe");
     Jump(Method("FieldEffects", "Play"), "Apply");
     var attempt = Method("ShepherdJump", "Try");
@@ -2132,11 +2162,16 @@ static void CheckShepherdJump(ModuleDefinition plugin)
     var compare = ((MethodReference)attempt.Body.Instructions.Single(i => i.OpCode.Code == Code.Ldftn).Operand).Resolve();
     Calls(compare, "System.Single UnityEngine.Vector3::get_sqrMagnitude()", 2);
     Calls(compare, "System.Int32 System.UInt64::CompareTo(System.UInt64)");
-    Require(Jump(attempt, "Ready").Offset < order.Offset && order.Offset < choose.Offset &&
+    var checkReady = Jump(attempt, "Ready");
+    var busy = Call(attempt, "RatStatus", "Interacting");
+    Require(checkReady.Offset < busy.Offset && busy.Offset < order.Offset && IfFalse(checkReady, busy.Next.Next) &&
+        busy.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        busy.Next.Next is { OpCode.Code: Code.Ldc_I4_0, Next.OpCode.Code: Code.Ret },
+        "Reject an unavailable jump or active interaction before selecting a landing.");
+    Require(order.Offset < choose.Offset &&
         Calls(attempt, "UnityEngine.Vector3 UnityEngine.Transform::get_position()")[0].Offset < order.Offset &&
         choose.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
         "Order saved marks by current chef distance, break ties by body ID and skip unsafe landings.");
-    Calls(Method("ShepherdJump", "Ready"), "System.Boolean ChefController::get_IsHoldingItem()");
     Calls(landing, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
         "UnityEngine.RaycastHit&,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
     var fits = Method("ShepherdLanding", "Fits");
@@ -2182,19 +2217,57 @@ static void CheckShepherdJump(ModuleDefinition plugin)
     var apply = Method("ShepherdJump", "Apply");
     var land = Method("ShepherdJump", "Land");
     Jump(attempt, "Land");
-    Calls(apply, "System.Boolean ChefController::get_IsHoldingItem()");
-    Calls(land, Method("NativeHud", "ShepherdJumped").FullName, hasThis: false);
-    Require(Calls(apply, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0].Offset < Jump(apply, "Land").Offset &&
+    var approved = Jump(apply, "Close");
+    var recheck = Jump(apply, "CanCarry");
+    var interacting = Call(apply, "RatStatus", "Interacting");
+    var reveal = Jump(apply, "Revealing");
+    Require(Calls(apply, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0].Offset < approved.Offset &&
+        approved.Offset < recheck.Offset && recheck.Offset < interacting.Offset &&
+        IfFalse(recheck, interacting.Next.Next) &&
+        interacting.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && interacting.Next.Next.OpCode.Code == Code.Ret &&
         new[] { "Actor", "Start", "Yaw" }.All(field => apply.Body.Instructions.Any(i =>
             i.Operand is FieldReference { DeclaringType.Name: "Cast" } f && f.Name == field)),
-        "Check the jump recipient and original window before applying a result.");
+        "Consume an approved jump, but stop before movement and feedback if carrying or interaction changed.");
+    Require(apply.Body.Instructions.Any(i => i.Offset < approved.Offset && i.OpCode.Code is Code.Blt_Un or Code.Blt_Un_S &&
+            i.Previous.Operand is 0f && i.Operand == interacting.Next.Next.Next) &&
+        interacting.Offset < reveal.Offset && reveal.Offset < Jump(apply, "Land").Offset &&
+        reveal.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && reveal.Next.Next.OpCode.Code == Code.Ret,
+        "A blocked response must skip closing the window and only reach feedback for a current report.");
     var move = Method("DuelView", "MoveChef");
     var teleport = Calls(land, move.FullName, hasThis: false)[0];
+    var item = Calls(land, heldObject)[0];
+    var confirm = Call(land, "PropPickup", "Held");
+    var align = Calls(land, "System.Void PickUpInteractable::HardSetPosition()")[0];
+    var feedback = Call(land, "NativeHud", "ShepherdJumped");
     Require(new[] { "X", "Y", "Z", "Yaw" }.All(field => land.Body.Instructions.Any(i => i.Offset < teleport.Offset &&
         i.Operand is FieldReference { DeclaringType.Name: "Cast" } f && f.Name == field)) &&
-        land.Body.Instructions.Any(i => i.Offset < teleport.Offset && i.OpCode.FlowControl == FlowControl.Cond_Branch &&
-            i.Operand is Instruction skip && skip.Offset > teleport.Offset),
-        "Move the chef to the approved position and facing only for a successful jump.");
+        land.Body.Instructions.Any(i => i.Offset < item.Offset && i.OpCode.Code is Code.Blt_Un or Code.Blt_Un_S &&
+            i.Previous.Operand is 0f && i.Operand == align.Next) &&
+        item.Offset < teleport.Offset && teleport.Offset < confirm.Offset && confirm.Offset < align.Offset &&
+        IfFalse(confirm, align.Next) && align.Offset < feedback.Offset &&
+        land.Body.Instructions.Any(i => i.Offset > align.Offset && i.Offset < feedback.Offset &&
+            i.Operand is FieldReference { Name: "Yaw" } && i.Next.Operand is 0f),
+        "On success realign only the still-held item after moving. A blocked jump gives feedback only.");
+
+    var target = Method("NativeHud", "TickShepherdTarget");
+    var panel = Method("NativeHud", "DrawShepherd");
+    var draw = Method("NativeHud", "Draw");
+    Jump(Method("Shepherd", "CanJump"), "Ready");
+    var hands = Calls(target, heldRat)[0];
+    var canJump = Call(target, "Shepherd", "CanJump");
+    Require(Calls(draw, heldRat)[0].Offset < Call(draw, "Shepherd", "CanRecruitHeld").Offset &&
+        target.Body.Instructions.Any(i => i.Offset < canJump.Offset && i.Operand is ParameterDefinition { Name: "interacting" } &&
+            i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction { OpCode.Code: Code.Ldc_I4_0 }) &&
+        canJump.Offset < hands.Offset && hands.Offset < Call(target, "HudCueRules", "ShepherdCalloutKey").Offset &&
+        panel.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: heldRat } &&
+            i.Next.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+            i.Next.Next.Operand is Instruction { Operand: "shepherd.jump-hands" } &&
+            i.Next.Next.Next.Operand is "shepherd.jump-busy") &&
+        !new[] { begin, carry, ready, attempt, apply, target, panel }.SelectMany(m => m.Body.Instructions)
+            .Any(i => i.Operand is MethodReference { Name: "get_IsHoldingItem" }) &&
+        !new[] { begin, ready, attempt, apply }.SelectMany(m => m.Body.Instructions)
+            .Any(i => i.Operand is MethodReference { FullName: heldObject }),
+        "Shepherd prompts and jump guards must distinguish a held rat from a legitimate pickup.");
     var methods = attempt.DeclaringType.Methods.Concat(landing.DeclaringType.Methods).Where(m => m.HasBody);
     Require(!methods.SelectMany(m => m.Body.Instructions).Any(i => i.Operand is MethodReference m && m.Name is
         "DropForMove" or "Drop" or "DropServerRpc" or "MoveRat" or "MoveToCageClientRpc" or "TeleportTo" or "set_position"),

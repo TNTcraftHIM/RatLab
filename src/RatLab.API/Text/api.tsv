@@ -17,11 +17,17 @@ lobby.next	下一页	Next
 lobby.previous	上一页	Previous
 lobby.wait	等待房主同步设置	Waiting for host settings
 lobby.none	房主没有开启其他房规	No additional host rules
-lobby.version	房主 API 版本 {0}	Host API version {0}
+lobby.version	房主核心接口版本 {0}	Host Core API version {0}
 lobby.host-unknown	未检测到房主的版本报告	Host version not detected
-lobby.your-version	本机 API 版本 {0}	Your API version {0}
+lobby.your-version	本机核心接口版本 {0}	Your Core API version {0}
 lobby.details	只比较已上报的模组和版本。有人未上报仍可开局，部分玩法可能停用。	Only reported mods are compared. Missing reports can limit features but won't block a match.
 lobby.header	{0} 人 · {1} 人已上报	{1} of {0} players reported
 lobby.modules	模块详情	Module details
 lobby.back	返回模组状态	Back to mod status
 lobby.single	第 {0}/{1} 人 · {2}	Player {0}/{1} · {2}
+lobby.mod-api	核心接口	Core API
+lobby.mod-config	模组设置	Settings
+lobby.mod-qol	房间与救援	Room & Rescue
+lobby.mod-advanced	职业与任务	Roles & Tasks
+lobby.mod-maploader	地图接口	Map API
+lobby.mod-rooms	地图与房间	Maps & Rooms

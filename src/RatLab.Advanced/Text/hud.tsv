@@ -106,7 +106,7 @@ duel.empty	决斗弹用完了  ·  枪已掉落，实弹不变  ·  眩晕 {0:0.
 duel.timeout	时间到  ·  枪已掉落，实弹不变  ·  眩晕 {0:0.##} 秒	Time's up  ·  Gun dropped, ammo unchanged  ·  Stunned for {0:0.##}s
 duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
 duel.cancelled	决斗取消	Duel cancelled
-hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. Follow them to speed up.
+hunt.ready	追猎 {0} 秒，空手循迹加速	Hunt for {0}s. Follow tracks empty-handed to speed up.
 hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
 hunt.near	靠近脚印，按提示分析	Move near a track and follow the prompt.
 hunt.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
@@ -156,14 +156,14 @@ puppet.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
 shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可传送一次	Chase pings faster empty-handed. Teleport once within {0:0.#}s.
-shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可空手传送一次	Teleport once empty-handed within {0:0.#}s of a successful ping.
+shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可传送一次	Teleport once within {0:0.#}s of a successful ping.
 action.shepherd-jump	传送到报点	Teleport to ping
-shepherd.ping	内鬼报点了！空手可传送	Mole ping! Free your hands to teleport.
+shepherd.ping	内鬼报点了！现在可以传送	Mole ping! Teleport now.
 shepherd.jump	传送 {0:F1} 秒	Teleport {0:F1}s
-shepherd.jump-hands	先空手 · {0:F1} 秒	Hands full · {0:F1}s
+shepherd.jump-hands	先放下鼠 · {0:F1} 秒	Release rat · {0:F1}s
 shepherd.jump-busy	操作中 · {0:F1} 秒	Busy · {0:F1}s
 shepherd.callout-ready	按 {1} 传送到最近的可用报点附近 · {0:F1} 秒	Press {1} to teleport near the closest safe ping · {0:F1}s
-shepherd.callout-hands	先放下，再按 {1} 传送 · {0:F1} 秒	Free your hands, then press {1} to teleport · {0:F1}s
+shepherd.callout-hands	先放下鼠，再按 {1} 传送 · {0:F1} 秒	Release the rat, then press {1} to teleport · {0:F1}s
 shepherd.callout-busy	结束当前操作后可传送 · {0:F1} 秒	Finish your action to teleport · {0:F1}s
 shepherd.callout-unbound	冲刺键未绑定，无法传送 · {0:F1} 秒	Bind Sprint to teleport · {0:F1}s
 shepherd.callout-blocked	暂无安全落点 · 剩 {0:F1} 秒	No safe landing · {0:F1}s left

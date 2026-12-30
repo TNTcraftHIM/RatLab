@@ -56,7 +56,7 @@ internal static partial class NativeHud
             bool found = ChefMovement.NearestReport(chef, server, out _nearestReport);
             string binding = HudArt.Binding("Sprint");
             bool ready = !interacting && chef.CanControlCharacter() && Shepherd.CanJump(chef);
-            var (key, urgent) = HudCueRules.ShepherdCalloutKey(ready, chef.IsHoldingItem, binding != Unbound, found);
+            var (key, urgent) = HudCueRules.ShepherdCalloutKey(ready, chef.HeldRat, binding != Unbound, found);
             string message = Text.Format(key, Mathf.CeilToInt(left * 10f) / 10f, binding);
             _shepherdCue = (key, binding, message, urgent);
         }

@@ -63,11 +63,13 @@ internal static partial class Scenarios
         NetworkManager.Singleton = host;
         var enabled = (ConfigEntry<bool>)_advanced?.Config.Items[("Match", "Enabled")];
         // Exercise the actual Choice wire format without loading a map or running Rooms callbacks on the guest.
-        int expansion = 2;
+        int expansion = 1;
         using var maps = menu && enabled != null ? Panel.RegisterOptions("ratlab.rooms", "地图与房间", panel =>
         {
-            panel.Choice("对局类型", 0, new[] { "原版餐厅", "原房重组挑战", "自定义地图挑战" });
-            panel.Choice("原版地图增强", expansion, new[] { "关闭", "随机", "备货间", "值班室" });
+            panel.Choice("地图来源", 0, new[] { "原版餐厅", "自制地图" });
+            panel.Choice("餐厅布局", 3, new[] { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" });
+            panel.Choice("扩建房间", expansion, new[] { "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" });
+            panel.Choice("桌间隔断", 0, new[] { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" });
         }) : null;
         if (enabled != null)
         {
@@ -116,7 +118,7 @@ internal static partial class Scenarios
             Chance(TarotCard.Death).Value = 0;
             foreach (var p in Presets)
                 p.Entry.Value = p.Edited;
-            expansion = 3;
+            expansion = 2;
             Time.time = 2.375f;
             Draw();
             Time.time = 2.875f;
@@ -124,6 +126,12 @@ internal static partial class Scenarios
             changed = replies.Last().Bytes;
             string body = Encoding.UTF8.GetString(changed, 5, changed.Length - 5);
             string rules = body.Substring(body.IndexOf("\n\n", StringComparison.Ordinal) + 2);
+            const string taskPath = "F\tratlab.advanced/host.tasks";
+            int taskPage = rules.IndexOf(taskPath + "\t任务异化\t1", StringComparison.Ordinal);
+            int extra = rules.IndexOf(taskPath + "/host.expanded-goals\t", StringComparison.Ordinal);
+            int sites = rules.IndexOf(taskPath + "/host.goals\t", StringComparison.Ordinal);
+            Require(taskPage >= 0 && taskPage < extra && extra < sites,
+                "the lobby preserves the task path and publishes the extra pool before the shuffled sites");
             Require(Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 && Presets.All(p =>
                 rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
@@ -258,15 +266,17 @@ internal static partial class Scenarios
         string older = manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.16");
         Report(2, older);
         Report(3, string.Join("|", manifest.Split('|').Where(item => !item.StartsWith("ratlab.config="))));
-        Report(4, manifest + "|ratlab.ztest=" + Panel.Version);
+        string[] all = { "ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.maploader",
+            "ratlab.qol", "ratlab.rooms", "ratlab.rooms.extra" };
+        Report(4, string.Join("|", all.Select(id => id + "=" + Panel.Version)));
         for (ulong id = 5; id <= 9; id++)
             host.ConnectedClients.Add(id, new object());
         var originalName = Scout.UserNameVar.Value;
         Scout.UserNameVar.Value = new("Luna\n\u202e星");
         PressF8();
         OpenPage("模组状态");
-        Require(UiProbe.Notes.Contains("10 人 · 5 人已上报") && UiProbe.Notes.Any(note => note.Contains("版本不同 api 0.0.16")) &&
-            UiProbe.Notes.Any(note => note.Contains("未上报 config")) && UiProbe.Notes.Any(note => note.Contains("额外上报")) &&
+        Require(UiProbe.Notes.Contains("10 人 · 5 人已上报") && UiProbe.Notes.Any(note => note.Contains("版本不同 核心接口 0.0.16")) &&
+            UiProbe.Notes.Any(note => note.Contains("未上报 模组设置")) && UiProbe.Notes.Any(note => note.Contains("额外上报")) &&
             UiProbe.Notes.Any(note => note.Contains("未检测到")) && UiProbe.Notes.Any(note => note.Contains("已报项一致")),
             "the host can distinguish matching, mismatched, missing, additional and unreported modules");
         Require(UiProbe.Notes.Any(note => note.Contains("Luna星")), "member names cannot inject another line or reverse status text");
@@ -274,9 +284,9 @@ internal static partial class Scenarios
         Require(Draw("模块详情") && Draw("下一页") && Draw("下一页"), "module details let the host step through players");
         Draw();
         Require(UiProbe.Notes.Any(note => note.Contains("第 3/10 人")) &&
-            UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.16") && note.Contains(Panel.Version)),
+            UiProbe.Notes.Contains($"核心接口 (api)    0.0.16 · 版本不同 ({Panel.Version})"),
             "a version mismatch shows the reported and expected versions on the selected member");
-        string ApiLine() => UiProbe.Notes.Single(line => line.StartsWith("api    ", StringComparison.Ordinal));
+        string ApiLine() => UiProbe.Notes.Single(line => line.Contains(" (api)    "));
         string mismatch = ApiLine();
         Draw();
         Require(ReferenceEquals(mismatch, ApiLine()), "an unchanged detail reuses the formatted module line");
@@ -284,11 +294,11 @@ internal static partial class Scenarios
         {
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(ApiLine() == $"api    0.0.16 · Version mismatch ({Panel.Version})",
+            Require(ApiLine() == $"Core API (api)    0.0.16 · Version mismatch ({Panel.Version})",
                 "a language change updates the selected module without another report");
             Report(2, manifest);
             Draw();
-            Require(ApiLine() == "api    " + Panel.Version, "a new report refreshes the open detail immediately");
+            Require(ApiLine() == "Core API (api)    " + Panel.Version, "a new report refreshes the open detail immediately");
         }
         finally
         {
@@ -299,11 +309,14 @@ internal static partial class Scenarios
         Require(ApiLine() == mismatch, "restoring the report and language restores the original mismatch");
         Draw("下一页");
         Draw();
-        Require(UiProbe.Notes.Any(note => note.StartsWith("config") && note.Contains("未上报")),
+        Require(UiProbe.Notes.Contains("模组设置 (config)    未上报"),
             "the detail page identifies an unreported module by name");
         Draw("下一页");
         Draw();
-        Require(UiProbe.Notes.Any(note => note.StartsWith("ztest") && note.Contains("额外上报")),
+        Require(UiProbe.Notes.Contains($"ratlab.rooms.extra    {Panel.Version} · 额外上报") &&
+            new[] { "核心接口 (api)", "模组设置 (config)", "房间与救援 (qol)", "职业与任务 (advanced)",
+                "地图接口 (maploader)", "地图与房间 (rooms)" }.All(label =>
+                    UiProbe.Notes.Any(line => line.StartsWith(label + "    " + Panel.Version, StringComparison.Ordinal))),
             "the detail page also includes peer-only modules");
         Require(Draw("返回模组状态"), "the detail back button returns to the overview");
         Require(Draw("下一页"), "a large lobby exposes the remaining members");
@@ -442,12 +455,17 @@ internal static partial class Scenarios
             Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0 && UiProbe.Buttons.Contains("职业与任务"),
                 "guest home has only module entrances");
             OpenPage("地图与房间");
-            Require(UiProbe.Steps.Count == 2 && UiProbe.Notes.Contains("原版餐厅") && UiProbe.Notes.Contains("备货间") &&
-                !Draw("对局类型+") && !Draw("原版地图增强+"), "guests see the host's map choices but cannot change them");
+            Require(UiProbe.PageRows.Where(UiProbe.Steps.ContainsKey)
+                    .SequenceEqual(new[] { "地图来源", "餐厅布局", "扩建房间", "桌间隔断" }) &&
+                UiProbe.Notes.Contains("原版餐厅") && UiProbe.Notes.Contains("单间扩建") &&
+                UiProbe.Notes.Contains("备货间") && UiProbe.Notes.Contains("保留原布局") &&
+                !Draw("地图来源+") && !Draw("餐厅布局-") && !Draw("扩建房间+") && !Draw("桌间隔断+"),
+                "guests see the four selected room values in order but cannot change them");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Notes.Contains("值班室") && !UiProbe.Notes.Contains("备货间") &&
-                !Draw("原版地图增强-"), "a map choice refreshes by name even though the read-only index is still zero");
+                UiProbe.Notes.Contains("单间扩建") && !Draw("扩建房间-"),
+                "a room refreshes by name even though the read-only index is still zero");
             messages.Inject(0, current, TestProtocol.Lobby);
             BackToRules();
             OpenPage("职业与任务");
@@ -466,8 +484,8 @@ internal static partial class Scenarios
                 "a customized host preset cannot expose a write action or overwrite any guest value");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["原版任务增强"] &&
-                !Draw("职业对抗") && !Draw("原版任务增强") && !Draw("恢复本页默认") && !enabled.Value && !tasks.Value,
+            Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
+                !Draw("职业对抗") && !Draw("任务异化") && !Draw("恢复本页默认") && !enabled.Value && !tasks.Value,
                 "neither guest feature switch nor a reset writes the local defaults");
             OpenFeature("职业对抗");
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
@@ -494,7 +512,7 @@ internal static partial class Scenarios
                 UiProbe.Buttons.Contains("返回职业与任务") && !UiProbe.Steps.ContainsKey("Skilled rat cap"),
                 "switching languages on the same snapshot keeps the active page, preview and cap");
             BackToPage("职业与任务");
-            OpenFeature("原版任务增强");
+            OpenFeature("任务异化");
             Require(!UiProbe.Toggles["随机电话号码"] && !Draw("随机电话号码") && MatchOption("RandomPhone").Value,
                 "the host can disable random dialing without changing the guest's local preset");
             Require(!UiProbe.Toggles["扩展任务池"] && !Draw("扩展任务池") && MatchOption("ExpandedGoals").Value,
@@ -522,7 +540,7 @@ internal static partial class Scenarios
                 UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && UiProbe.Toggles[RelightChinese] &&
                 UiProbe.Notes.Any(n => n.Contains("4/4")),
                 "an incoming preset refreshes all four choices and the count on the open task page");
-            BackToPage("原版任务增强");
+            BackToPage("任务异化");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Notes.Contains(copy["map.random-phone"]) &&
@@ -533,7 +551,7 @@ internal static partial class Scenarios
                 !Draw("任务锁定") && !Draw("恢复本页默认") && !MatchOption("GoalLock").Value && !tasks.Value,
                 "the guest sees the host's lock without exposing retired options or writing local settings");
             BackToPage("职业与任务");
-            Require(!UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["原版任务增强"] && !enabled.Value && !tasks.Value,
+            Require(!UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && !enabled.Value && !tasks.Value,
                 "tasks can remain enabled when the host switches off roles");
             OpenFeature("职业对抗");
             Require(UiProbe.Notes.Contains(copy["rats.off"]) && UiProbe.Toggles["开笼时机判定"] && UiProbe.Steps["技能鼠上限"] == 5,

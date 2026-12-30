@@ -239,10 +239,20 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
         $rows += "[Rooms17] $role r=$($matrix.Count+1) PASS checks=$checks token=$token"
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $rows
     }
+    # These four layouts still pass as manual rounds 1–4. Even matching worlds
+    # and a consistent task plan cannot make them a valid room 11 draw in round 5.
+    if ($scenario -in 7,8,9,10) {
+        try { & $checker -Destination $dir -Token $token -PluginVersion $version }
+        catch {
+            if ($_.Exception.Message -cne 'Random overhaul must offer room 16 or 17.') { throw }
+            $rejected++
+            continue
+        }
+        throw "Accepted former random room $scenario."
+    }
     & $checker -Destination $dir -Token $token -PluginVersion $version
     $original = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
     if ($fourTables -or $dispatch -or $eastLoop -or $mode -ceq 'reorder-tasks') {
-        if (!$fourTables -and !$dispatch -and !$eastLoop -and $scenario -notin 10,16,17) { continue }
         $hostLog = Get-Content -LiteralPath "$dir/$token-host.log" -Raw
         # Alter both worlds together. Equality between peers must not rescue an impossible placement.
         $mutations = @(
@@ -250,11 +260,6 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             @('cage=-1019,0,-337','cage=-181,0,-1664'),
             @('epoch=5 ','epoch=4 '),
             @('request=11','request=10'),
-            @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=16'),
-            @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=21'),
-            @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=22'),
-            @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=23'),
-            @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=24'),
             @('1041,63,71','1481,63,-787'),
             @('839,0,120','1278,0,-799'),
             @('altar=-850,0,-60','altar=-350,0,-1940'),
@@ -375,7 +380,11 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             )
         }
         if ($scenario -eq 16) {
-            $mutations = @(
+            $mutations += @(
+                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=16'),
+                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=21'),
+                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=22'),
+                @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=23'),
                 @('r=5 COMBO_OFFER code=25','r=5 COMBO_OFFER code=24'),
                 @('code=25 layout=13','code=25 layout=12'),
                 @('code=25 layout=13','code=26 layout=15'),
@@ -383,7 +392,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('epoch=5 placement=9','epoch=5 placement=265')
             )
         } elseif ($scenario -eq 17) {
-            $mutations = @(
+            $mutations += @(
                 @('r=5 COMBO_OFFER code=26','r=5 COMBO_OFFER code=27'),
                 @('code=26 layout=15','code=26 layout=14'),
                 @('code=26 layout=15','code=25 layout=13'),
@@ -401,7 +410,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             catch { $rejected++; continue }
             throw "Accepted invalid shared placement $($mutation[1])"
         }
-        if ($fourTables -or $dispatch -or $eastLoop -or $scenario -eq 17) {
+        if ($fourTables -or $dispatch -or $eastLoop) {
             Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
             Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
             continue
@@ -414,7 +423,9 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 $log.Replace('epoch=5 placement=9 storage=False altar=-1186,45,33 wine=280,222,-795',
                     'epoch=5 placement=265 storage=False altar=-1186,45,33 wine=-78,115,-222').Replace('/None/None/9','/None/None/265')
             } else {
-                $log.Replace('placement=157 ','placement=925 ').Replace('/None/None/157','/None/None/925')
+                $log.Replace('placement=157 ','placement=925 ').Replace('/None/None/157','/None/None/925').
+                    Replace('tape=65,61,-2191 bell=280,140,-663','tape=1043,61,-990 bell=280,140,-663').
+                    Replace('altar=1180,0,240 wine=280,222,-795','altar=1180,0,240 wine=1352,113,-667')
             }
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $badWine
         }

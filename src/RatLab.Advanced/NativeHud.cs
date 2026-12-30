@@ -851,6 +851,7 @@ internal static partial class NativeHud
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
         bool busy = gunslinger ? gunBlocked :
             exiler ? !Exile.Ready(exiler) :
+            shepherd ? shepherd.HeldRat :
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject ||
                 (localRat.EnteredObject && (state.Job != Job.Trickster || !RatStatus.CanDecoy(localRat))));
@@ -1574,7 +1575,7 @@ internal static partial class NativeHud
                     hint = Text["shepherd.blocked"];
                 else
                 {
-                    value = Text.Format(chef.IsHoldingItem ? "shepherd.jump-hands" : "shepherd.jump-busy", left);
+                    value = Text.Format(chef.HeldRat ? "shepherd.jump-hands" : "shepherd.jump-busy", left);
                     hint = "";
                 }
             }

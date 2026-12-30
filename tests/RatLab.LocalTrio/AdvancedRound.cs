@@ -120,9 +120,9 @@ public sealed partial class TrioProbe
     private static Func<bool> WaitForReports()
     {
         var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType();
-        var all = AccessTools.Method(api, "AllHave");
+        var allClientsReportModule = AccessTools.Method(api, "AllClientsReportModule");
         return Until("three matching Advanced reports", () =>
-            (bool)all.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }), 20);
+            (bool)allClientsReportModule.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }), 20);
     }
 
     private static IEnumerable<Func<bool>> StartRound()

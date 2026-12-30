@@ -28,7 +28,7 @@ internal sealed class NativePanel : IPanelView
     private TMP_FontAsset _font;
     private string _language;
     private Key _tab, _close, _pressed;
-    private int _index;
+    private int _index, _visibleRows;
     private float _height;
     public bool Expanded { get; private set; }
 
@@ -124,34 +124,56 @@ internal sealed class NativePanel : IPanelView
     public void End()
     {
         _pressed = null;
-        for (int i = _index; i < _rows.Count; i++)
+        // 只收回本次翻页多出来的行。折叠后不再每帧重走最长页面。
+        for (int i = _index; i < _visibleRows; i++)
             _rows[i].Root.gameObject.SetActive(false);
+        _visibleRows = _index;
 
-        _body.sizeDelta = new Vector2(Width, _height + 14f);
+        var size = new Vector2(Width, _height + 14f);
+        if (_body.sizeDelta != size)
+            _body.sizeDelta = size;
         var area = ((RectTransform)_root.parent).rect;
+        // 展开时下方还有 66 高的页签和 12 的间隔。沿用贴纸的倾角，给上沿留出抬高的左角。
+        float height = Expanded ? size.y + 78f : 66f;
+        const float tilt = .018f; // 1° 的正弦向上取整
+        float top = height + Width * tilt;
         if (_pauseMenu)
         {
-            // 客机面板包含底部关闭键和折叠栏。翻页后按实际内容高度重新居中。
-            float height = Expanded ? _body.sizeDelta.y + 78f : 66f;
-            float zoom = Mathf.Clamp(Mathf.Min((area.width - 80f) / Width, (area.height - 80f) / height), .35f, 1.12f);
-            _root.localScale = Vector3.one * zoom;
-            _root.anchoredPosition = new Vector2((Width * zoom - area.width) / 2, (area.height - height * zoom) / 2);
+            float zoom = Mathf.Clamp(Mathf.Min((area.width - 80f) / (Width + height * tilt),
+                (area.height - 80f) / top), .05f, 1.12f);
+            Place(zoom, ((Width - height * tilt) * zoom - area.width) / 2, (area.height - top * zoom) / 2);
             return;
         }
-        float room = GameCanvas.instance.CurrentScreen switch
+        var screen = GameCanvas.instance.CurrentScreen;
+        float room = screen switch
         {
             LobbySettingsScreen => (area.width - 750f) / 2f,
             PauseScreen => (area.width - 420f) / 2f - 20f,
             _ => area.width - 778f
         };
-        // 窄画布先收两侧留白，展开后也不得越过原版设置的边缘。
+        // 大厅设置只有居中的原版面板。主菜单右上有邀请栏，需要更多留白。
+        const float bottom = 86f;
         float inset = Mathf.Clamp(room * .08f, 4f, 24f);
-        _root.anchoredPosition = new Vector2(-inset, 86f);
         float width = Expanded ? Width : 325f;
         float scale = Mathf.Min(1.12f, (room - 2f * inset) / width);
         if (Expanded)
-            scale = Mathf.Min(scale, (area.height - 228f) / (_height + 94f));
-        _root.localScale = Vector3.one * Mathf.Max(.05f, scale);
+        {
+            float headroom = screen is LobbySettingsScreen ? 40f : 142f;
+            scale = Mathf.Min(scale, (area.height - bottom - headroom) / top);
+        }
+        // 小界面倍率下画布更高，贴纸右上角可能伸出原来的 24 单位留白。
+        inset = Mathf.Max(inset, height * scale * tilt + 4f);
+        Place(Mathf.Max(.05f, scale), -inset, bottom);
+    }
+
+    private void Place(float scale, float x, float y)
+    {
+        var zoom = Vector3.one * scale;
+        var position = new Vector2(x, y);
+        if (_root.localScale != zoom)
+            _root.localScale = zoom;
+        if (_root.anchoredPosition != position)
+            _root.anchoredPosition = position;
     }
 
     public void Note(string text) => Next(text, Kind.Note);
@@ -234,6 +256,7 @@ internal sealed class NativePanel : IPanelView
         _sprite = GameCanvas.instance.GetScreen<StartScreen>().HostButton.GetComponent<Image>().sprite;
         _font = FontManager.instance.GetFont(FontType.Regular, _language);
         _rows.Clear();
+        _visibleRows = 0;
         _root = Rect(parent, "RatLab", -24, -86, Width, 66);
         _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(1, 0);
         _root.localRotation = Quaternion.Euler(0, 0, -1f);
@@ -288,15 +311,25 @@ internal sealed class NativePanel : IPanelView
             row.Title.text = title;
             if (kind == Kind.Note)
             {
-                // 用实际字体为中英文说明留出换行空间，文字不变时复用测量结果。
-                row.Height = Mathf.Clamp(row.Title.GetPreferredValues(title, 366, Mathf.Infinity).y + 6, 38, 160);
+                // 普通说明保持原高度。长段落只在最小字号也放不下时撑高，避免把整页一起缩小。
+                float height = row.Title.GetPreferredValues(title, 366, Mathf.Infinity).y + 6;
+                if (height > 160f)
+                {
+                    float size = row.Title.fontSizeMax;
+                    row.Title.fontSizeMax = row.Title.fontSizeMin;
+                    height = Mathf.Max(160f, row.Title.GetPreferredValues(title, 366, Mathf.Infinity).y + 6);
+                    row.Title.fontSizeMax = size;
+                }
+                // 限制异常长的外部房规占用的空间。
+                row.Height = Mathf.Clamp(height, 38, 240);
                 row.Root.sizeDelta = new Vector2(Width, row.Height);
                 row.Title.rectTransform.sizeDelta = new Vector2(366, row.Height);
             }
         }
         if (!row.Root.gameObject.activeSelf)
             row.Root.gameObject.SetActive(true);
-        row.Root.anchoredPosition = new Vector2(0, -_height);
+        if (row.Root.anchoredPosition.y != -_height)
+            row.Root.anchoredPosition = new Vector2(0, -_height);
         _height += row.Height;
         return row;
     }

@@ -716,11 +716,11 @@ internal static partial class Scenarios
             Require(!Draw("老鼠职业") && !Draw("职业对抗") && !MatchOption("Enabled").Value && !MatchOption("Tasks").Value,
                 "the root cannot toggle Advanced or enter its nested pages");
             OpenPage("职业与任务");
-            Require(!UiProbe.Toggles["职业对抗"] && !UiProbe.Toggles["原版任务增强"] &&
+            Require(!UiProbe.Toggles["职业对抗"] && !UiProbe.Toggles["任务异化"] &&
                 UiProbe.Toggles.Count == 2 && UiProbe.Steps.Count == 0 &&
-                UiProbe.Buttons.SetEquals(new[] { "返回房间规则", "恢复本页默认", "职业对抗 ›", "老鼠职业", "厨师流派", "原版任务增强 ›" }) &&
+                UiProbe.Buttons.SetEquals(new[] { "返回房间规则", "恢复本页默认", "职业对抗 ›", "老鼠职业", "厨师流派", "任务异化 ›" }) &&
                 UiProbe.Navigation.Where(button => button is not ("返回房间规则" or "恢复本页默认"))
-                    .SequenceEqual(new[] { "职业对抗 ›", "老鼠职业", "厨师流派", "原版任务增强 ›" }),
+                    .SequenceEqual(new[] { "职业对抗 ›", "老鼠职业", "厨师流派", "任务异化 ›" }),
                 "the module home places the two roster pages between the independent feature switches");
             OpenPage("老鼠职业");
             Require(Draw("傀儡师") && !JobSwitch(Job.Puppeteer).Value && !MatchOption("Enabled").Value,
@@ -747,9 +747,9 @@ internal static partial class Scenarios
             OpenPage("老鼠职业");
             Require(Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "restore the prepared role");
             BackToPage("职业与任务");
-            Require(Draw("原版任务增强") && MatchOption("Tasks").Value && MatchOption("Enabled").Value,
+            Require(Draw("任务异化") && MatchOption("Tasks").Value && MatchOption("Enabled").Value,
                 "enabling tasks keeps roles on");
-            OpenFeature("原版任务增强");
+            OpenFeature("任务异化");
             Require(UiProbe.Toggles.Count == 5 && UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] &&
                 UiProbe.Toggles["随机电话号码"] && UiProbe.Toggles["扩展任务池"] && !UiProbe.Toggles["任务锁定"] &&
                 !UiProbe.Buttons.Contains("任务内容"), "the task page includes the phone with its own switch");
@@ -766,7 +766,7 @@ internal static partial class Scenarios
             Require(!UiProbe.Toggles.ContainsKey("保险箱和密码纸") && MatchOption("ShuffleSafe").Value, "the saved safe preference survives hiding it");
             Require(Draw("恢复本页默认") && MatchOption("ShuffleWalls").Value && MatchOption("ShuffleEquipment").Value &&
                 MatchOption("ShuffleSafe").Value, "the range page resets only its three groups");
-            BackToPage("原版任务增强");
+            BackToPage("任务异化");
             Require(!Draw("任务内容") && !Draw("咬线换位") && !Draw("酒瓶重量变化") &&
                 !Draw("保险箱缺位提示") && !Draw("电脑题型混排"), "retired controls cannot edit the preset");
             const string lockTime = "任务锁定（秒）";
@@ -786,7 +786,7 @@ internal static partial class Scenarios
             Draw("panel");
             CheckModuleRoot(lobby: true);
             OpenPage("职业与任务");
-            Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["原版任务增强"] &&
+            Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
                 !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits all nested pages");
             OpenPage("厨师流派");
             Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["赌徒"] && UiProbe.Steps.Count == 0 &&
@@ -883,7 +883,7 @@ internal static partial class Scenarios
     {
         bool english = SokLoc.instance.CurrentLanguage == "English";
         OpenPage(english ? "Roles & Tasks" : "职业与任务");
-        OpenFeature(english ? "Vanilla Task Enhancements" : "原版任务增强");
+        OpenFeature(english ? "Task variants" : "任务异化");
     }
 
     private static void OpenPage(string title)
@@ -902,6 +902,8 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Notes.Contains(title) && !UiProbe.Buttons.Contains(title + " ›") &&
             !UiProbe.Toggles.ContainsKey(title), $"{title} details occupy a separate page");
+        if (title is "任务异化" or "Task variants")
+            CheckTaskOrder();
     }
 
     private static void BackToPage(string title)
@@ -986,7 +988,7 @@ internal static partial class Scenarios
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartRound(Time.time + 1);
             Require(Last(Runner).Features == TaskFeatures.CageCheck && enabled.DefaultValue,
-                "a matched role room starts cage timing independently of task enhancements");
+                "a matched role room starts cage timing independently of task variants");
             cage.transform.position = new Vector3(50, 0, 2);
             door.NetworkObjectId = 5010;
             door.IsOpenVar.Value = false;

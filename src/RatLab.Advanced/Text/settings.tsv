@@ -1,7 +1,7 @@
 key	Chinese (Simplified)	English
 page.advanced	职业与任务	Roles & Tasks
 host.enabled	职业对抗	Versus Roles
-host.tasks	原版任务增强	Vanilla Task Enhancements
+host.tasks	任务异化	Task variants
 host.fill	全员职业	Roles for all
 rats.slots	技能鼠上限	Skilled rat cap
 host.slot-description	技能鼠名额，0 至 {0}。其余老鼠保留普通身份。	Give skills to 0–{0} rats. The rest play as ordinary rats.
@@ -14,7 +14,7 @@ host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
 host.cage-check	开笼时机判定	Cage timing check
 host.ritual-uses	法阵次数随鼠数调整	Scale ritual uses
-map.ritual-uses	开局每满两只鼠，全队可用法阵一次。关闭时 3 次。天使和通灵师还魂另算。	One shared use per two starting rats. Off gives 3. Angel and Medium revivals are free.
+map.ritual-uses	开局每两只鼠可用一次。关闭时固定 3 次。	One use per two starting rats. Turn off for 3 uses.
 host.poison-alarm	毒饵警报	Poisoned bait alert
 host.cage	厨师可搬空笼	Move empty cage
 host.cage-hunger	笼内饥饿加速	Cage hunger multiplier
@@ -37,12 +37,12 @@ odds.free	初抽概率（%） · 自动分配 {0}%	Draw chance (%) · {0}% left 
 odds.fixed	最后一张补足 100%。先调其他牌或恢复自动。	The last card brings the total to 100%. Adjust another or reset.
 odds.cfg	{0}初抽概率（%）。−1 自动分配，0 禁用直抽。	{0} draw chance (%). -1 = automatic, 0 = no direct draw.
 page.reset	恢复本页默认	Reset this page
-home.challenge	短局暂停职业和任务增强。切回餐厅后沿用这里的设置。	Roles and task enhancements pause during challenges. Your settings are saved.
+home.challenge	短局暂停职业和任务异化。切回餐厅后沿用这里的设置。	Challenges pause roles and task variants. Your settings are saved.
 home.notice	点名称看详情，右侧开关下局生效。大厅里只有房主能改。	Select a name for details. Switches apply next round. Only the host can edit in the lobby.
 home.roles	职业名额、厨师通用、地夹与受伤、开笼判定、法阵次数和毒饵警报。	Role slots, chef tools, injuries, cage timing, ritual uses and bait alerts.
-home.tasks	任务点、复活法阵、电话号码、扩展任务和任务锁定。可单独开启。	Goal sites, revive circle, phone number, extra tasks and goal lock. Works without roles.
-tasks.off	原版任务增强已关。可以先设置，开启后生效。	Task enhancements are off. Your settings are saved for later.
-tasks.solo	只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。	With roles off, everyone must report the same Advanced version or tasks stay vanilla.
+home.tasks	新增和组合任务、换位置、改号码。点名称细调。	New and combined tasks, shuffled sites and numbers. Select the name to adjust.
+tasks.off	任务异化已关。可先设置，开启后生效。	Task variants are off. Turn them on to use your settings.
+tasks.solo	只开任务异化时，需全员上报同版 Advanced，否则仍用原版任务。	With roles off, everyone must report the same Advanced version or tasks stay vanilla.
 rats.repeat	仅{0}、{1}和{2}可重复。	Only {0}, {1} and {2} can repeat.
 rats.pool	只抽已开启的职业，剩余玩家为普通鼠。	Only enabled roles are drawn. Other players stay ordinary.
 rats.off	职业对抗已关，开局不抽鼠职。	Versus Roles is off. No rat roles will be drawn.
@@ -77,9 +77,9 @@ chef.scarecrow	空手派机器厨师巡逻。持续盯住同一只鼠，贴身�
 chef.return	空手走近瞄准鼠，按交互键接手。也可空手按冲刺键折返，落地时自动抱住机器仍扣着的鼠。	With hands free, aim at the rat up close and press Use to take it. Or press Sprint to return and grab it on landing if still held.
 chef.cloak	空手按技能，{1:0.#} 秒后隐身。再按技能或交互键，{2:0.#} 秒后显形。完全显形才可抓鼠，冷却 {0} 秒。	Cloak empty-handed in {1:0.#}s. Press Skill or Use to reappear in {2:0.#}s. Once visible, you can grab and cooldown starts for {0}s.
 chef.cloak-move	渐隐不减速。显形后加速 {0:0.#} 秒，峰值 {1}%。	No slowdown on fade-out. Once visible, gain a {0:0.#}s boost peaking at {1}%.
-chef.shepherd	抱清醒鼠按冲刺键策反，交互键放手。须另有笼外自由鼠。换人后旧内鬼复职，旧报点作废。报点命中后 {0:0.#} 秒内空手按冲刺键，传送一次到最近可用报点旁。	Hold an awake rat. Press Sprint to recruit, Use to release. Another rat must be free. Switching restores the old Mole's role and clears pings. Within {0:0.#}s of a hit, press Sprint empty-handed to warp once near the closest safe ping.
+chef.shepherd	抱住清醒的鼠按冲刺键策反，交互键放手。须另有笼外自由鼠。换人后旧内鬼复职，旧报点作废。报点后 {0:0.#} 秒内按冲刺键，传送一次到最近的可用报点旁。可带物品，不能带鼠。	Hold an awake rat. Press Sprint to recruit, Use to release. Another rat must be free. Switching restores the old Mole's role and clears pings. Press Sprint within {0:0.#}s of a ping to teleport once to the nearest safe spot. Items travel with you. Rats stay behind.
 chef.mole-food	内鬼照常挨饿。进食每补 {0}% 饱食度，报点冷却减 1 秒。换人继承冷却，死亡清零。	Moles get hungry. Each {0}% Fullness eaten cuts ping cooldown by 1s. Replacements inherit it. Death resets it.
-chef.hunter	空手追猎。靠近脚印按交互键分析，每次追猎限一只鼠。立刻报点，此后每 {0:0.#} 秒一次，最多三次。每只笼鼠都增加笼外鼠饱食消耗和冲刺耗体。	Hunt empty-handed. Press Use by a track to ping one rat now and every {0:0.#}s, up to 3 times per hunt. Caged rats raise hunger and sprint costs outside.
+chef.hunter	空手追猎。靠近脚印按交互键分析，每次追猎限一只鼠。立即报点，此后每 {0:0.#} 秒一次，最多三次。笼外鼠饱食和冲刺加耗可设为 0，最多按 3 只笼鼠计。	Hunt empty-handed. Press Use by a track to ping one rat now and every {0:0.#}s, up to 3 times per hunt. Extra hunger and sprint costs for free rats can be 0. Up to 3 caged rats count.
 chef.gunslinger	空手召回枪，失败不冷却。持枪时准星靠近真人鼠可决斗，空枪也行。{0} 秒内有 {1} 发决斗弹。命中奖 2 发普通子弹，落败掉枪并眩晕 {2} 秒，保留余弹。	Recall your gun empty-handed. No cooldown on failure. Aim near a rat player to duel even with an empty gun. Shots · {1} in {0}s. Hit for +2 bullets. Lose and drop the gun with its ammo, stunned for {2}s.
 chef.exile	空手时准星靠近自由行动的真人鼠，按冲刺键放逐。跳缝、方向挑战（记单或跟按）各半，限 {0} 秒。碰绳、按错、漏拍各算一次失误，方向挑战超时再加一次。	Aim near a free rat player. Press Sprint empty-handed to exile. Gap Jump or Direction Challenge (Memory or Tempo), 50/50, {0}s. Rope hits, wrong keys and missed beats each count once. Direction timeout adds one.
 chef.exile-return	回场每错一次扣 {0}% 饱食度，通关也扣。通关只通知你。错 3 次或超时，放逐剩余冷却减半，仅你可见回场点标记，持续 3 秒。	Each miss costs {0}% Fullness on return, even on a win. Wins notify only you. After 3 misses or timeout, remaining cooldown halves and only you see the return point for 3s.
@@ -98,16 +98,16 @@ map.pairs	安眠药和录像带随设备抽取。	The pill and tape move with eq
 map.safe	保险箱和密码纸	Safe and code notes
 map.safe-fixed	固定设备也会固定保险箱和密码纸。	Fixed equipment keeps the safe and code notes in place.
 map.random-phone	全员同版时每局重抽号码。照电话旁便签拨号。	Same version required. Dial each round's new number from the note by the phone.
-map.traps	厨师抱鼠也能复位空夹。醒后按箭头挣脱或等 30 秒。队友空手按住交互键，4 秒拆夹，1 秒叫醒未中夹的鼠。	Chefs can reset traps while carrying rats. On waking, follow arrows or wait 30s. Allies hold Use empty-handed for 4s to free you, 1s to wake an untrapped rat.
-map.heal	晕倒受伤，笼外走动痛叫，冲刺多耗 15% 体力，叠加追猎。空手站稳，按住副交互键 8 秒自疗，或让空手队友按住交互键 4 秒。错过 0.4 秒绿区只痛叫，保留进度。	Stuns injure you. Outside cages, moving makes you squeak. Sprint costs 15% extra plus Hunt. Stand still, hands free. Hold Secondary Use for 8s or have an ally hold Use for 4s. Miss the 0.4s green zone and squeak but keep progress.
-map.cage-check	全员同版时，按住交互键开笼，在 0.3 秒绿区点按提示键。失手报警，保留进度。	Same version required. Hold Use to open. Tap the shown key in the 0.3s green zone. A miss alerts the chef but keeps progress.
-map.poison-alarm	笼外自由鼠拿起毒饵时，厨师听到警报并看到位置。每份只报一次。	When a free rat takes bait, the chef hears an alert and sees the location. Once per piece.
+map.traps	踩夹醒后按箭头挣脱，或等 30 秒。队友 4 秒拆夹。厨师抱鼠也能复位空夹。	After waking, follow the arrows or wait 30s. Allies can free you in 4s. Chefs can reset traps while carrying a rat.
+map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队友治疗 4 秒。	Injured rats squeak when moving and spend 15% more stamina sprinting. Heal in 8s alone or 4s with help.
+map.cage-check	开笼时在 0.3 秒绿区内按提示键。失误会报警，保留进度。	Tap in the 0.3s green zone. A miss alerts the chef but keeps progress.
+map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.
 map.lock-time	任务锁定（秒）	Lock time (s)
 map.lock-trigger	完成主线后其余主线暂锁。最后一项照常结算。	Finish a goal to pause the rest. The last still counts.
 map.goals	已选 {0}/4 项。抽中替换原版任务，总数不变。	Selected {0}/4. Each draw replaces one original task.
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
-pool.draw	全员使用同版插件时，勾选的任务才有机会被抽中。	Selected tasks may appear when everyone uses the same mod version.
+pool.draw	全员上报同版 Advanced 后，勾选的新增和组合任务才可能抽中。	Selected new and combined tasks can appear once everyone reports the same Advanced version.
 pool.priority	扩展任务优先	Prioritize extra tasks
 pool.priority-note	开局两项均非扩展任务时，若能替换就随机补一项已选可用任务。	If no extra opens the round, swap in one random eligible selection if possible.
 pool.ovens	两台微波炉同时运转	Both microwaves

@@ -210,7 +210,9 @@ public class CooldownsTests
         Assert.Contains("换人没有独立冷却", recruit);
         Assert.Contains("新人继承报点剩余冷却", recruit);
         string trigger = moves[1].GetProperty("trigger").GetString();
-        Assert.Contains(FormattableString.Invariant($"{Tuning.Defaults.MoleSwapTenths / 10f} 秒空手"), trigger);
+        Assert.Contains(FormattableString.Invariant($"{Tuning.Defaults.MoleSwapTenths / 10f} 秒"), trigger);
+        Assert.Contains("持枪或拿普通物品也能传送", trigger);
+        Assert.Contains("抱鼠时不能传送", trigger);
         string cost = moves[1].GetProperty("cost").GetString();
         Assert.Contains("没有独立冷却", cost);
         Assert.Contains("内鬼不移动", cost);

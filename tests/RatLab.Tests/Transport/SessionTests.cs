@@ -2204,6 +2204,7 @@ public partial class SessionTests : IDisposable
         var sent = Assert.Single(Bus.Sent);
         Assert.Equal(TestProtocol.Channel, sent.Channel);
         Assert.Equal(NetworkManager.ServerClientId, sent.Id);
+        Assert.Equal(NetworkDelivery.ReliableSequenced, sent.Delivery);
         Assert.Equal(32, sent.Bytes.Length);
         Assert.Equal(81u, BitConverter.ToUInt32(sent.Bytes, 0));
         Assert.Equal(view.Actor, BitConverter.ToUInt64(sent.Bytes, 4));
@@ -2456,23 +2457,60 @@ public partial class SessionTests : IDisposable
         Assert.Equal(default(Frame), LocalView.Received[^1]);
     }
 
-    [Fact]
-    public void HostSendsPrivateEffectsOnlyToTheConnectedRecipient()
+    [Theory]
+    [InlineData((int)EffectKind.Swapped)]
+    [InlineData((int)EffectKind.Swapping)]
+    [InlineData((int)EffectKind.NoSwap)]
+    [InlineData((int)EffectKind.ThunderDrop)]
+    [InlineData((int)EffectKind.Echo)]
+    [InlineData((int)EffectKind.ChefChoice)]
+    public void HostSendsPrivateEffectsOnlyToTheConnectedRecipient(int kind)
     {
         uint epoch = StartHostRound();
-        Bus.Sent.Clear();
-        var shot = new Cast { Kind = EffectKind.Swapped, Actor = 9 };
+        _net.ConnectedClients.Add(9, new object());
+        var shot = new Cast { Kind = (EffectKind)kind, Actor = 9 };
+        if (shot.Kind == EffectKind.Echo)
+            shot = shot with { Start = 40, X = 1, Y = 2, Z = 3 };
+        if (shot.Kind == EffectKind.ChefChoice)
+            shot = shot with { Start = 40, X = 1, Y = 2, Z = 5 };
+
+        Session.Emit(shot);
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
         Session.Emit(shot, 7);
         var packet = Assert.Single(Bus.Sent);
         Assert.Equal(7ul, packet.Id);
         Assert.Equal(Session.Channel, packet.Channel);
+        Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
         Assert.Equal(Encode(epoch, shot), packet.Bytes);
         Assert.Empty(FieldEffects.Events);
         Session.Emit(shot, 0);
         Assert.Equal(shot, Assert.Single(FieldEffects.Events));
 
+        _net.Disconnect(9);
         Session.Emit(shot, 9);
         Assert.Single(Bus.Sent);
+        Assert.Single(FieldEffects.Events);
+    }
+
+    [Fact]
+    public void TrapCanBroadcastAnInjuryAndSendProgressOnlyToTheTwoParticipants()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var injury = new Cast { Kind = EffectKind.Trap, Actor = 33, Start = 7, Yaw = TrapSignal.Injury };
+        var progress = injury with { X = .25f };
+        Session.Emit(injury);
+        Session.Emit(progress, 0);
+        Session.Emit(progress, 7);
+
+        Assert.Equal(new[] { injury, progress }, FieldEffects.Events);
+        Assert.Equal(3, Bus.Sent.Count);
+        var participant = Bus.Sent.FindAll(p => p.Id == 7);
+        Assert.Equal(2, participant.Count);
+        Assert.Equal(Encode(epoch, injury), participant[0].Bytes);
+        Assert.Equal(Encode(epoch, progress), participant[1].Bytes);
+        Assert.Equal(participant[0].Bytes, Assert.Single(Bus.Sent, p => p.Id == 9).Bytes);
     }
 
     [Theory]
@@ -2576,6 +2614,7 @@ public partial class SessionTests : IDisposable
         var pose = placed with { Kind = EffectKind.Patrol, X = 6, Y = .125f, Z = -2, Yaw = 235 };
         var stop = pose with { Kind = EffectKind.RecallStart, Start = 9.125 };
         Session.Emit(placed);
+        Session.Emit(pose, 0);
         Session.Emit(pose);
         Session.Emit(stop);
         Assert.Equal(new[] { placed, stop }, FieldEffects.Events);

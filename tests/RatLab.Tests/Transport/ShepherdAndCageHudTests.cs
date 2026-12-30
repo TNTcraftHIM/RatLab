@@ -133,7 +133,8 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             foreach (string suffix in new[] { "jump", "jump-hands", "jump-busy", "callout-ready", "callout-hands",
                 "callout-busy", "callout-unbound", "callout-blocked" })
                 Assert.Contains(seconds, hud.Format("shepherd." + suffix, 2.5f, "RT"));
-            Assert.Contains(chinese ? "空手" : "Free your hands", hud["shepherd.ping"]);
+            Assert.Contains(chinese ? "现在可以传送" : "Teleport now", hud["shepherd.ping"]);
+            Assert.Contains(chinese ? "先放下鼠" : "Release the rat", hud["shepherd.callout-hands"]);
             Assert.Contains(chinese ? "第 1 次入笼" : "Caged #1", hud.Format("cage.hunger-notice", 1, 2));
             Assert.Contains(chinese ? "至少 3 次" : "3+ times", hud.Format("cage.hunger-cap-notice", 3, 6));
             foreach (string suffix in new[] { "", "-notice" })

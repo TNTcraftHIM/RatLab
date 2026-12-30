@@ -217,9 +217,9 @@
     "minRats": 2,
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手。单鼠局抽不到牧羊人。内鬼在视野内且无遮挡时始终有描边。报点命中后，默认 3 秒内可隔墙看见内鬼。空手按左 Shift 或 RT 传送到固定报点附近，落地时面向报点。先试离自己最近的报点，不能落脚就试下一个。全部受阻可在原时限内重试。每次报点只能成功传送一次，成功后透视结束。只有牧羊人移动，内鬼不动，也不掉物。空手着地朝固定报点前进，标记有效时加速 25%，多个标记不叠加。",
+    "play": "抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手。单鼠局抽不到牧羊人。内鬼在视野内且无遮挡时始终有描边。报点命中后，默认 3 秒内可隔墙看见内鬼。按左 Shift 或 RT 传送到固定报点附近，落地时面向报点。持枪或拿普通物品也能传送，抱鼠时不能传送。先试离自己最近的报点，不能落脚就试下一个。全部受阻可在原时限内重试。每次报点只能成功传送一次，成功后透视结束。只有牧羊人移动，内鬼不动，也不掉物。只有空手在地面朝固定报点前进才加速 25%，多个标记不叠加。",
     "counter": "同时只有一只内鬼。抱住另一只清醒鼠按左 Shift 或 RT，可直接换人，按 E 才放下新内鬼。原内鬼能在笼外自由行动时也算一名对手。前内鬼恢复原身份，旧报点失效。新人继承报点剩余冷却。内鬼死亡时，牧羊人收到提示，报点冷却清零。换人前复活仍是内鬼。",
-    "practice": "按 H 选「厨师技能 → 牧羊人」，按左 Shift 策反手中鼠，再按 E 松手。切到内鬼后按 Y 拿三角奶酪，面向陪练按 F 报点。命中后切回厨师，空手按左 Shift 传送到报点附近。按 G 查看内鬼仍叼着奶酪，按 T 重摆目标。联机时双方各自操控自己的角色。",
+    "practice": "按 H 选「厨师技能 → 牧羊人」，按左 Shift 策反手中鼠，再按 E 松手。切到内鬼后按 Y 拿三角奶酪，面向陪练按 F 报点。命中后切回厨师，按左 Shift 传送到报点附近。按 G 查看内鬼仍叼着奶酪，按 T 重摆目标。联机时双方各自操控自己的角色。",
     "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.CanChangeOwner · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor · ScoutVision.ShowMole · MoleVision.VisibleMole · ShepherdJump.Mark · ShepherdJump.Open · ShepherdJump.Try · ShepherdLanding.Try · ShepherdJump.Land"
   },
   {
@@ -298,7 +298,7 @@
     "query": "开笼和再关笼",
     "status": "进阶",
     "play": "在「职业对抗」单独开关，默认开。全员同版时，长按开笼到 40% 前约 350 毫秒，只有当前操作者能听到提示音。借用感叹号音效，不会向厨师报点。别松开交互键，进绿区点按提示键。绿区持续 0.3 秒（300 毫秒）。按早或超时会报出笼子的位置，开笼进度保留。读条太短时跳过。",
-    "counter": "只在职业对抗开启且全员同版时生效，不依赖「鼠夹与受伤」或「原版任务增强」。不会加快或拖慢读条，也不会替你开门。没有可用按键或来不及显示完整绿区时跳过。",
+    "counter": "只在职业对抗开启且全员同版时生效，不依赖「鼠夹与受伤」或「任务异化」。不会加快或拖慢读条，也不会替你开门。没有可用按键或来不及显示完整绿区时跳过。",
     "source": "RatLab.Advanced / HostOptions.CageCheck · Plugin.StartMatch · CageCheck.Tick · CageCheck.Report · TimingWindow.CageFits · TimingWindow.Step"
   },
   {
@@ -337,23 +337,6 @@
     "counter": "有人开锁、厨师抱鼠或隐行者尚未完全显形时不能搬。成功后个人冷却 60 秒，数独进度保留。没有合格笼位时不进冷却。",
     "practice": "按 H 在「厨师技能」选回声者、守望者或隐行者。空手按 T 到笼边，搬好后再按 T 跟过去。",
     "source": "RatLab.Advanced / CageMove.AimAtCage · CageMove.OfferBody · CageMove.TryMove · Seating.Uses · NativeHud.CageMoved"
-  },
-  {
-    "name": "随机任务点",
-    "query": "任务",
-    "status": "进阶",
-    "play": "在「原版任务增强」点「随机任务点」选换位范围。F8 显示基础摆位数。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。开启随机任务点时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。打开「咖啡机、电视、酒瓶和微波炉」时，安眠药和录像带跟随设备抽取。备货间、分拣间、转向备货间或传菜间可成为储藏室微波炉的新位置，独立抽签。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
-    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。长桌未横摆且全开时，酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
-    "practice": "按 H 选「餐厅任务 → 任务点巡览」，G 换方案，T 看下一站。绕柜实验在「房间改造 → 摆柜绕路实验」。",
-    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · RestaurantMap.SupportsAnnexOven · Seating.AnnexOven · Restaurant.MoveAnnexOven · WineStations.Move"
-  },
-  {
-    "name": "随机电话号码",
-    "query": "拨打恶作剧电话",
-    "status": "进阶",
-    "play": "在「原版任务增强」单独开关，默认开启。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。接到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。",
-    "counter": "本项只改变拨号目标，不额外增加电话任务。号码与摆位分开设置。关闭「随机任务点」仍可换号。打开「随机任务点」时，号码纸随电话换位。拨号停顿 4 秒会清空输入，拨错会报警。",
-    "source": "RatLab.Advanced / HostOptions.RandomPhone · Plugin.StartMatch · LocalView.ApplyPhone · PhoneNumber.Draw · PhoneDial.Apply · PhoneClue.ShowNumber · PhoneClue.Move"
   },
   {
     "name": "让两台微波炉同时运转",
@@ -395,20 +378,37 @@
     "source": "RatLab.Advanced / HostOptions.AllowedGoals · ServiceTask.Draw · Relight.TryPrepare · Relight.CanUse · Relight.Receive · ServiceAlerts.Report"
   },
   {
-    "name": "任务锁定",
+    "name": "随机任务点",
     "query": "任务",
     "status": "进阶",
-    "play": "房主可在「原版任务增强」开启「任务锁定」，默认关闭。每完成一项主线，新目标照常揭晓，主线暂停推进。锁定开始时收到通知，左下角和被暂停的任务交互行显示剩余时间。默认锁定 30 秒，可调 1–60 秒。最后一项完成后立即结算。",
-    "counter": "扩展任务池里的主线也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
-    "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLock.Tick · GoalLock.Hint · NativeHud.DrawGoalLock"
+    "play": "在「任务异化」点「随机任务点」选换位范围。F8 显示基础摆位数。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。开启随机任务点时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。打开「咖啡机、电视、酒瓶和微波炉」时，安眠药和录像带跟随设备抽取。备货间、分拣间、转向备货间或传菜间可成为储藏室微波炉的新位置，独立抽签。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
+    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。长桌未横摆且全开时，酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
+    "practice": "按 H 选「餐厅任务 → 任务点巡览」，G 换方案，T 看下一站。绕柜实验在「房间改造 → 摆柜绕路实验」。",
+    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · RestaurantMap.SupportsAnnexOven · Seating.AnnexOven · Restaurant.MoveAnnexOven · WineStations.Move"
   },
   {
     "name": "随机复活法阵",
     "query": "复活",
     "status": "进阶",
-    "play": "启用「原版任务增强」后默认随机，房主可单独关闭。法阵和五支蜡烛一起移动，落点包括原来的茶几和 5 块地面。笼子在储藏室时，法阵会避开储藏室。",
+    "play": "启用「任务异化」后默认随机，房主可单独关闭。法阵和五支蜡烛一起移动，落点包括原来的茶几和 5 块地面。笼子在储藏室时，法阵会避开储藏室。",
     "counter": "活鼠用打火机点亮五支蜡烛，幽灵再到法阵复活。本项只调位置。次数另看「职业对抗 → 法阵次数随鼠数调整」。",
     "source": "RatLab.Advanced / Restaurant.Draw · Seating.Draw"
+  },
+  {
+    "name": "随机电话号码",
+    "query": "拨打恶作剧电话",
+    "status": "进阶",
+    "play": "在「任务异化」单独开关，默认开启。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。接到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。",
+    "counter": "本项只改变拨号目标，不额外增加电话任务。号码与摆位分开设置。关闭「随机任务点」仍可换号。打开「随机任务点」时，号码纸随电话换位。拨号停顿 4 秒会清空输入，拨错会报警。",
+    "source": "RatLab.Advanced / HostOptions.RandomPhone · Plugin.StartMatch · LocalView.ApplyPhone · PhoneNumber.Draw · PhoneDial.Apply · PhoneClue.ShowNumber · PhoneClue.Move"
+  },
+  {
+    "name": "任务锁定",
+    "query": "任务",
+    "status": "进阶",
+    "play": "房主可在「任务异化」开启「任务锁定」，默认关闭。每完成一项主线，新目标照常揭晓，主线暂停推进。锁定开始时收到通知，左下角和被暂停的任务交互行显示剩余时间。默认锁定 30 秒，可调 1–60 秒。最后一项完成后立即结算。",
+    "counter": "扩展任务池里的主线也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
+    "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLock.Tick · GoalLock.Hint · NativeHud.DrawGoalLock"
   },
   {
     "name": "逆风开笼",

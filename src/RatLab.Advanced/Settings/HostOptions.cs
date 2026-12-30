@@ -178,11 +178,11 @@ internal sealed class HostOptions
     {
         if (Round.GoalsReplaced(preview: true))
             return Text.Label("home.challenge");
-        if (!panel.Hosting || panel.Present < 2)
+        if (!panel.Hosting || panel.ConnectedClientCount < 2)
             return null;
         if (!Requested)
             return Text.Label("rats.off");
-        int rats = panel.Present - 1;
+        int rats = panel.ConnectedClientCount - 1;
         int enabled = 0, pool = 0, repeat = 0;
         Job repeatJob = Job.None;
         foreach (var pair in _rats)
@@ -285,15 +285,15 @@ internal sealed class HostOptions
             panel.Note(Text.Label("tasks.off"));
         else if (!Requested)
             panel.Note(Text.Label("tasks.solo"));
+        _expandedGoals.Draw(panel, reset);
+        if (Tasks)
+            panel.Note(GoalSummary);
         _shuffle.Draw(panel, reset);
         if (Tasks)
             panel.Note(ScopeSummary);
         _ritual.Draw(panel, reset);
         _randomPhone.Draw(panel, reset);
         panel.Note(Text.Label("map.random-phone"));
-        _expandedGoals.Draw(panel, reset);
-        if (Tasks)
-            panel.Note(GoalSummary);
         _goalLock.Draw(panel, reset);
         if (reset && _goalLockSeconds.Value != DefaultGoalLockSeconds)
             _goalLockSeconds.Value = DefaultGoalLockSeconds;

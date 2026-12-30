@@ -8,16 +8,16 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const string RulesTitle = "职业与任务", RoleTitle = "职业对抗", TaskTitle = "原版任务增强";
+    private const string RulesTitle = "职业与任务", RoleTitle = "职业对抗", TaskTitle = "任务异化";
     private const string RolePath = "ratlab.advanced/host.enabled", TaskPath = "ratlab.advanced/host.tasks";
     private const string RatsPath = "ratlab.advanced/page.rats", ChefsPath = "ratlab.advanced/page.chefs";
     private const string Preview = "按当前人数，抽到职业 1 只，普通鼠 0 只。";
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
-    private const string TasksOff = "原版任务增强已关。可以先设置，开启后生效。";
-    private const string TasksSolo = "只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。";
+    private const string TasksOff = "任务异化已关。可先设置，开启后生效。";
+    private const string TasksSolo = "只开任务异化时，需全员上报同版 Advanced，否则仍用原版任务。";
     private static string TasksHome => Catalog["home.tasks"].Chinese;
     private const string RulesNotice = "点名称看详情，右侧开关下局生效。大厅里只有房主能改。";
-    private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
+    private const string Paused = "短局暂停职业和任务异化。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
@@ -27,9 +27,10 @@ public sealed partial class TrioProbe
     private const string Relight = "回头点灯", CageTiming = "开笼时机判定", RitualUses = "法阵次数随鼠数调整";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
-        ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true), ("ExpandedGoals", Pool, true),
+        ("ExpandedGoals", Pool, true),
         ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true),
-        ("GoalHeist", Heist, true), ("GoalRelight", Relight, true)
+        ("GoalHeist", Heist, true), ("GoalRelight", Relight, true),
+        ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true)
     };
     // Walk the four combinations one switch at a time, ending on the original settings.
     private static readonly (string Stage, string Key, bool Roles, bool Tasks)[] RuleModes =
@@ -45,6 +46,8 @@ public sealed partial class TrioProbe
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
         rows.Contains($"P\t{RatsPath}\t老鼠职业") && rows.Contains($"P\t{ChefsPath}\t厨师流派") &&
         rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}") &&
+        rows.Where(row => row.StartsWith($"F\t{TaskPath}/", StringComparison.Ordinal))
+            .Select(row => row.Split('\t')[1]).SequenceEqual(new[] { TaskPath + "/host.expanded-goals", TaskPath + "/host.goals" }) &&
         rows.Count(r => r == "D\t" + RulesNotice) == (challenge ? 0 : 1) &&
         rows.Count(r => r == "D\t" + Paused) == (challenge ? 4 : 0) &&
         rows.Count(r => r == "D\t" + Preview) == (!challenge && roles ? 2 : 0) &&
@@ -92,8 +95,16 @@ public sealed partial class TrioProbe
         Value("屏息", ToggleText(true)) && Value(MoveCage, ToggleText(move)) &&
         Value(CageHunger, ToggleText(hunger)) && NoteFromCatalog("chef.cage-hunger");
 
+    private static bool TaskRowsInOrder()
+    {
+        var titles = new[] { Pool, Sites, "随机复活法阵", Phone, "任务锁定" }.Select(Displayed).ToArray();
+        return VisibleRows.Where(r => r.name == FeatureKind || r.name == (Host ? "Toggle" : "Value"))
+            .SelectMany(Texts).Where(titles.Contains).SequenceEqual(titles);
+    }
+
     private static bool TaskPage(bool sites = true, bool phone = true, bool pool = true) =>
-        Page(TaskTitle, RulesTitle) && Feature(Sites, sites) && Feature(Pool, pool) && !FindRow("Button", Content) &&
+        Page(TaskTitle, RulesTitle) && Feature(Pool, pool) && Feature(Sites, sites) && !FindRow("Button", Content) &&
+        TaskRowsInOrder() &&
         Value("随机复活法阵", ToggleText(true)) && Value(Phone, ToggleText(phone)) &&
         NoteFromCatalog("map.random-phone") && Value("任务锁定", ToggleText(false)) &&
         !FindRow(Host ? "Toggle" : "Value", Traps) && !FindRow(Host ? "Toggle" : "Value", Poison) &&
@@ -173,14 +184,6 @@ public sealed partial class TrioProbe
         Require(TaskPage(), "two independent task feature rows");
         Dump("tasks");
         Picture("tasks");
-        yield return OpenDetails(Sites, TaskTitle, SitePage);
-        NavigationOnly(true);
-        int plans = ShuffledPlans();
-        Require(_writes == 0 && plans > 0, "three shuffle choices and complete table");
-        Log($"shuffle plans={plans}");
-        Dump("sites");
-        Picture("sites");
-        yield return Back(TaskTitle, () => TaskPage());
         yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "four tasks selected and priority off");
@@ -189,6 +192,14 @@ public sealed partial class TrioProbe
         if (EnglishRules)
             foreach (var wait in CheckLanguageSwitch("pool", () => PoolPage()))
                 yield return wait;
+        yield return Back(TaskTitle, () => TaskPage());
+        yield return OpenDetails(Sites, TaskTitle, SitePage);
+        NavigationOnly(true);
+        int plans = ShuffledPlans();
+        Require(_writes == 0 && plans > 0, "three shuffle choices and complete table");
+        Log($"shuffle plans={plans}");
+        Dump("sites");
+        Picture("sites");
         yield return Back(TaskTitle, () => TaskPage());
     }
 
@@ -225,6 +236,8 @@ public sealed partial class TrioProbe
         {
             if (key == "GoalPriority")
                 yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
+            if (key == "ShuffleGoals")
+                yield return Back(TaskTitle, () => TaskPage());
             string path = key switch
             {
                 "ShuffleGoals" => TaskPath + "/host.goals",
@@ -241,7 +254,6 @@ public sealed partial class TrioProbe
             foreach (var wait in ToggleSwitch(key, title, initial, Visible, path))
                 yield return wait;
         }
-        yield return Back(TaskTitle, () => TaskPage());
         yield return Back(RulesTitle, Combined);
     }
 

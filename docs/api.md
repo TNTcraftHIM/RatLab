@@ -1,4 +1,21 @@
-# Base API 扩展手册
+# Rat Lab Core API 扩展手册
+
+大厅翻译的是用途。扩展引用程序集时使用 DLL 文件名，声明 BepInEx 依赖时使用 GUID。第三方插件只需要引用自己调用的接口。
+
+| 大厅用途 | BepInEx 名称 | 依赖标识 | 程序集 |
+| --- | --- | --- | --- |
+| 核心接口 | Rat Lab Core API | `ratlab.api` | `RatLab.API.dll` |
+| 模组设置 | Rat Lab Settings | `ratlab.config` | `RatLab.Config.dll` |
+| 房间与救援 | Rat Lab Room & Rescue | `ratlab.qol` | `RatLab.QoL.dll` |
+| 职业与任务 | Rat Lab Roles & Tasks | `ratlab.advanced` | `RatLab.Advanced.dll` |
+| 地图接口 | Rat Lab Map API | `ratlab.maploader` | `RatLab.MapLoader.dll` |
+| 地图与房间 | Rat Lab Maps & Rooms | `ratlab.rooms` | `RatLab.Rooms.dll` |
+
+独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`。替换设置界面才用 `RegisterView` 和 `UnregisterView`。读取房主场景用 [地图快照](../extensions/RatLab.MapLoader/README.md)，它不会替你的模块生成关卡。现有接口不提供第三方职业注册。
+
+v55 首次公开前调整了四个成员。内测插件需在新版 API 上重新编译。`Present` 改为 `ConnectedClientCount`，指已连接的客户端数。`AllHave` 改为 `AllClientsReportModule`，核对已收到的版本报告。`Register` 和 `Unregister` 明确限定为视图注册与解除。以上改名不改变房规配置键或消息格式。
+
+命名约定参考 [BepInEx 插件身份](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html)、[.NET 程序集命名](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/names-of-assemblies-and-dlls)和 [SkyUI 的设置注册](https://github.com/schlangster/skyui/wiki/MCM-Quickstart)。[SKSE](https://skse.silverlock.org/) 与 [F4SE](https://f4se.silverlock.org/) 将工具名称和支持的运行时分别列出。[LethalLib](https://github.com/EvaisaDev/LethalLib) 与 [LethalConfig](https://github.com/AinaVT/LethalConfig) 分开提供模组工具和设置界面。Rat Lab 据此将稳定标识、可读名称和界面职责分开。
 
 给现有模块加房规，按[玩家要做的操作](controls.md#按需求选控件)选控件。响应对局动作，查[事件与状态](events.md)中的公开订阅示例和模块内部处理路径。
 
@@ -49,7 +66,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 为让同版客机按自己的语言读房规，使用 [`TextTable.Label`](../src/RatLab.API/Caption.cs) 保留词条键。可直接把返回的 `Caption` 传给 `Note`、`Toggle` 和 `Step`。`Page` 与 `Feature` 使用带词表的重载。`panel.Choice(table, key, index, keys)` 同时保留标签与当前选项的键。固定字符串仍按房主原文显示。
 
-跨词表引用时，在 `Panel.RegisterOptions(id, words, titleKey, draw, extraTables, versusOnly)` 的 `extraTables` 传入附表数组。主词表用 `words`，附表各用唯一表名。例见 [Advanced 注册](../src/RatLab.Advanced/Plugin.cs)的设置主表和职业名称附表。[名额预告](../src/RatLab.Advanced/Settings/HostOptions.cs)用数字和无参数的职业名词条组成一句可翻译说明。标签的参数与长度限制见[大厅协议](protocol.md#房规翻译标签)。
+跨词表引用时，在 `Panel.RegisterOptions(id, words, title, draw, extraTables, versusOnly)` 的 `extraTables` 传入附表数组。主词表用 `words`，附表各用唯一表名。例见 [Advanced 注册](../src/RatLab.Advanced/Plugin.cs)的设置主表和职业名称附表。[名额预告](../src/RatLab.Advanced/Settings/HostOptions.cs)用数字和无参数的职业名词条组成一句可翻译说明。标签的参数与长度限制见[大厅协议](protocol.md#房规翻译标签)。
 
 ## 场景扩展
 
@@ -147,7 +164,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ## 查询开局模块
 
-`Panel.AllHave(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对房主仍在运行的插件实例，以及房主和每条当前连接在本次大厅上报的指定模块及版本。该项未上报、版本不符或重连接管旧编号均返回 `false`。其他模块缺报不影响这一项。报告是玩家自报，不能证明 DLL 内容。
+`Panel.AllClientsReportModule(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对房主仍在运行的插件实例，以及房主和每条当前连接在本次大厅上报的指定模块及版本。该项未上报、版本不符或重连接管旧编号均返回 `false`。其他模块缺报不影响这一项。报告是玩家自报，不能证明 DLL 内容。
+
+在 `Round.Started` 回调内可用 `bool sameVersion = Panel.AllClientsReportModule("ratlab.advanced", Panel.Version);` 核对进阶模块。要检查自己的插件，请传入该插件的 GUID 和版本字符串。
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
@@ -180,7 +199,7 @@ private void OnDisable()
 | 接口 | 使用方式 |
 | --- | --- |
 | `Panel.RegisterOptions(id, words, titleKey, draw, versusOnly)` | 每个模组用自己的稳定 ID 注册一次，返回的句柄只注销这一份入口。默认只用于对抗。传 `versusOnly: false` 可用于合作大厅。省略词表时使用固定标题 |
-| `panel.Hosting`、`panel.Present`、`panel.Versus` | 房主绘制与采集时可读当前连接人数。标题页可以预设，人数为 0。通用页面可按对抗模式显示专属项 |
+| `panel.Hosting`、`panel.ConnectedClientCount`、`panel.Versus` | 房主绘制或采集大厅房规时，`ConnectedClientCount` 是含房主本人的 NGO 连接数，Steam 大厅人数另查。标题页可预设，连接数为 0。通用页面可按对抗模式显示专属项 |
 | `panel.Page(words, key, draw)` | 普通子页，支持继续嵌套。返回按钮由 API 画，逐级返回。语言变化时按 key 重取标题 |
 | `panel.Feature(words, key, value, detail)` | 同一行左侧名称进入详情，右侧返回新的开关值。即使关着，也能预设参数。仅在返回值变化时写回 |
 | `panel.Toggle(title, value)`、`panel.Step(title, value, min, max, scale)` | 布尔值和有界整数。时间、点数和百分比写清单位。`scale=10` 将 15 显示为 1.5 |
@@ -191,7 +210,7 @@ private void OnDisable()
 
 **命名和层级。** 一个 ID 对应一个首页入口。第一层选模组，第二层选玩法，具体参数跟随功能详情。跨职业共享的数值在公共页登记一次。标题和详情均可用 `TextTable`。同级键不能重名、含路径分隔符或制表符。固定标题重载直接以标题作为子页键，需要翻译时应使用词表重载。根页每次显示 8 个模块。
 
-[Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.Register(view)`，销毁时调用 `Panel.Unregister(view)`。注册拒绝 `null`。迟到的旧实例注销不影响新界面。
+[Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.RegisterView(view)`，销毁时调用 `Panel.UnregisterView(view)`。注册视图时拒绝 `null`。普通模组只需 `RegisterOptions` 注册自己的设置页。迟到的旧实例注销不影响新界面。
 
 从 v41 起，房主端的 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 在大厅先调用 [PublishOptions](../src/RatLab.API/LobbyOptions.cs)。需要采集房规时，它会执行已登记的回调，例如 [Advanced 的 HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs)。采集返回后才读取当前登记的视图。若回调首次注册或替换了视图，当帧使用新实例。若注销后没有接替者，当帧跳过绘制。已释放的旧实例不会再收到 `Begin` 或第二次 `Dispose`。
 
@@ -223,7 +242,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 ### 模块报告与界面
 
-[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本，登记键须与插件元数据 GUID 一致。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllHave` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
+[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本，登记键须与插件元数据 GUID 一致。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllClientsReportModule` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 

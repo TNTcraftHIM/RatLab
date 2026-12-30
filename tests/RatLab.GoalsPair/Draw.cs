@@ -154,7 +154,7 @@ public sealed partial class TrioProbe
         return nearby;
     }
 
-    // Never invoke Draw or its availability checks ourselves. A skipped AllHave gate must fail the test.
+    // Never invoke Draw or its availability checks ourselves. A skipped AllClientsReportModule gate must fail the test.
     private static void SelectSeed(GameManager game, object[] __args, out Random.State __state)
     {
         __state = Random.state;

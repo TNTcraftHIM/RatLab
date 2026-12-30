@@ -310,7 +310,9 @@ internal static partial class Scenarios
             hud.Format("mole.meal", 19).Contains("19%"),
             "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
         Require(hud["action.shepherd-jump"] == (chinese ? "传送到报点" : "Teleport to ping") &&
-            hud["shepherd.ping"].Contains(chinese ? "空手" : "Free your hands") &&
+            hud["shepherd.ping"].Contains(chinese ? "现在可以传送" : "Teleport now") &&
+            teleport.Contains(chinese ? "可带枪" : "gun or item") &&
+            teleport.Contains(chinese ? "不能带鼠" : "leave the rat") &&
             hud["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
             hud["shepherd.blocked"].Contains(chinese ? "重试" : "Try again") &&
             intro["job.mole.tip"].Contains(chinese ? "更快报点" : "ping sooner") &&
@@ -403,8 +405,9 @@ internal static partial class Scenarios
             "the module root switches languages without reopening settings");
         OpenPage("Roles & Tasks");
         Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles.TryGetValue("Versus Roles", out bool roles) && roles &&
-            UiProbe.Toggles.TryGetValue("Vanilla Task Enhancements", out bool tasks) && tasks &&
-            UiProbe.Buttons.Contains("Back to room rules") && !Draw("Enable Advanced Versus") && !Draw("职业对抗"),
+            UiProbe.Toggles.TryGetValue("Task variants", out bool tasks) && tasks &&
+            UiProbe.Notes.Contains(settings["home.tasks"]) && UiProbe.Buttons.Contains("Back to room rules") &&
+            !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化"),
             "only the two current English feature switches are actionable on the module home");
         OpenFeature("Versus Roles");
         Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
@@ -580,16 +583,16 @@ internal static partial class Scenarios
         Draw();
         BackToPage("Versus Roles");
         BackToPage("Roles & Tasks");
-        OpenFeature("Vanilla Task Enhancements");
+        OpenFeature("Task variants");
         Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
             !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 5 &&
             !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)") &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
             "the task page keeps sites and timers separate from roles");
-        Require(!UiProbe.Buttons.Contains("Task Variants") && !Draw("Task Variants"),
-            "the English page cannot open experimental settings");
+        Require(UiProbe.Buttons.SetEquals(new[] { "Back to Roles & Tasks", "Reset this page", "More tasks ›", "Shuffle goal sites ›" }) &&
+            !Draw("Task Variants"), "the English page exposes only the two supported detail links");
         OpenFeature("More tasks");
-        Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Prioritize extra tasks"] &&
+        Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(settings["pool.draw"]) &&
             UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] &&
             UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] &&
             UiProbe.Toggles[RelightEnglish] && UiProbe.Notes.Contains(settings["pool.relight-note"]) &&
@@ -598,14 +601,15 @@ internal static partial class Scenarios
             "the English task page lists all four tasks and priority");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Notes.Contains("扩展任务池") && !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
+        Require(UiProbe.Notes.Contains("扩展任务池") && UiProbe.Notes.Contains(settings["pool.draw"]) &&
+            !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
             UiProbe.Notes.Any(note => note.Contains("3/4")) && !Draw(RelightEnglish) &&
-            !Draw("Both toilets") && !Draw("Back to Vanilla Task Enhancements") &&
+            !Draw("Both toilets") && !Draw("Back to Task variants") &&
             Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
             "the translated task page preserves its selection and rejects stale English input");
         locale.CurrentLanguage = "English";
         Draw();
-        BackToPage("Vanilla Task Enhancements");
+        BackToPage("Task variants");
         BackToPage("Roles & Tasks");
         OpenPage("Rat Roles");
         OpenFeature("Brawler");

@@ -118,16 +118,31 @@ def settings_index(roster=None, rooms=None):
     plugin = (ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
 
     def choices(name):
-        # Mode 0 and 1 share the first page. The configuration numbers are not the menu order.
         body = plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0]
-        return " · ".join(room[key] for key in re.findall(r'"(rooms\.[^"]+)"', body))
+        return [room[key] for key in re.findall(r'"(rooms\.[^"]+)"', body)]
 
     root = "房间规则 → " + room["rooms.menu"] + " → " + room["rooms.select"]
-    add("Match", "Mode", choices("Modes") + " · " + room["rooms.challenge"], root=root)
-    add("Match", "Room", room["rooms.original"], room["rooms.choose"] + " · " + choices("Shortcuts"), root=root)
-    add("Match", "Screen", room["rooms.original"], room["rooms.screen"] + " · " + room["rooms.screens"], root=root)
+    original, custom = choices("Modes")
+    keep, random, manual, annex, remix = choices("Variants")
+    restaurant = " → ".join((root, original, room["rooms.choose"]))
+    add("Match", "Mode", f"{original} · {custom} · {original}默认{keep}。{room['rooms.challenge']}", root=root)
+    # One saved room number has three distinct menu routes. Keep each route searchable on its own.
+    names = choices("Shortcuts")[1:]
+    route = (ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
+
+    def listed(source, group):
+        numbers = re.search(rf"\b{group}\s*=\s*\{{([^}}]+)\}}", source)[1]
+        return " · ".join(names[int(n)] for n in numbers.split(","))
+
+    pantry = int(re.search(r"\bPantry = (\d+)", route)[1])
+    index["[Match] Room"] = "\n".join((
+        f"{restaurant} → {random} · {listed(route, 'ReorderPool')}",
+        f"{restaurant} → {manual} → {room['rooms.map']} · {listed(plugin, 'ManualRooms')}",
+        f"{restaurant} → {annex} → {room['rooms.annex']} · {' · '.join(names[:pantry + 1])}",
+    ))
+    add("Match", "Screen", original, room["rooms.screen"] + " · " + room["rooms.screens"], root=root)
     add("Match", "Drawing", room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)), root=root)
-    add("Match", "Layout", room["rooms.remix"], room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"], root=root)
+    add("Match", "Layout", remix, room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"], root=restaurant)
     return index
 
 
@@ -153,7 +168,14 @@ def build(out=None):
     roster = load_roster()
     rooms = translations("rooms.tsv", ROOMS)
     settings = settings_index(roster, rooms)
-    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings}, ensure_ascii=False, separators=(",", ":"))
+    # English menu labels resolve to the same paths as their Chinese counterparts.
+    search_names = {}
+    for table in (translations("settings.tsv"), rooms):
+        for zh, en in table.values():
+            if zh and en and any(zh in route for route in settings.values()):
+                search_names[en.lower()] = zh
+    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings, "searchNames": search_names},
+                      ensure_ascii=False, separators=(",", ":"))
 
     def player_page(file):
         page = (HERE / file).read_text(encoding="utf-8")

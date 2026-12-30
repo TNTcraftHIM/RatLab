@@ -307,6 +307,10 @@ internal static partial class RoomChecks
             }));
         Snapshot("mole-report");
         yield return CheckMoleRole();
+        if (_failed == 0)
+            yield return CheckShepherdCarry(gun: true);
+        if (_failed == 0)
+            yield return CheckShepherdCarry(gun: false);
     }
 
     private static IEnumerator CheckMoleRole()
@@ -403,6 +407,126 @@ internal static partial class RoomChecks
                 game.InTestModeVar.Value = true;
             TestingHunger = false;
         }
+    }
+
+    private static Vector3 ReportPoint(Cast mark) => new(mark.X, mark.Y, mark.Z);
+
+    // 第一个安全落点即停止。FirstOrDefault 的谓词可能被继续调用，覆盖已算好的坐标。
+    private static (Cast Mark, Vector3 Point) ShepherdDestination(ChefController chef)
+    {
+        var origin = chef.CharacterController.transform.position;
+        var ordered = Session.LastReport.OrderBy(mark => (ReportPoint(mark) - origin).sqrMagnitude).ThenBy(mark => mark.Actor);
+        foreach (var mark in ordered)
+            if (ShepherdLanding.Try(chef, ReportPoint(mark), out var landing))
+                return (mark, landing);
+        return default;
+    }
+
+    // 持枪进窗口和开窗后捡物各跑一遍。借餐厅原物，不用试射室的临时装弹和持枪保护。
+    private static IEnumerator CheckShepherdCarry(bool gun)
+    {
+        string scene = gun ? "shepherd-gun" : "shepherd-cheese";
+        Room.StartHunters(ChefStyle.Shepherd);
+        var chef = Exercises.Chef;
+        var mole = Exercises.Mice[0];
+        var cook = chef.CharacterController.transform;
+        double Now() => chef.NetworkManager.ServerTime.Time;
+        yield return Delay(.7f);
+        Check($"{scene} starts with a legal recruitment", chef.HeldRat == mole && HunterShift() &&
+            Shepherd.Recruit == mole && !Shepherd.CanJump(chef));
+        if (_failed != 0)
+            yield break;
+        yield return ReleaseRecruit(mole);
+        if (_failed != 0)
+            yield break;
+        yield return Delay(.45f);
+        var item = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+            .Where(p => p.IsSpawned && p.isActiveAndEnabled && p.IsOwner && p.HoldableByChef && !p.HeldBy &&
+                p.LastHeldBy is null && p.TryGetComponent<Rigidbody>(out _) &&
+                p.TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var sync) && sync.CanCommitToTransform &&
+                (gun ? p.TryGetComponent<GunInteractable>(out var weapon) && weapon.IsSpawned : p.ItemId == "cheese"))
+            .OrderBy(p => p.HoldRadius).FirstOrDefault();
+        Check($"{scene} has an unused original item and a ready mole", item && mole.IsControlled &&
+            Session.LastReport.Count == 0 && Jobs.State(mole).Wait == 0);
+        if (_failed != 0)
+            yield break;
+        var home = new Pose(item.transform.position, item.transform.rotation);
+        ulong id = item.NetworkObjectId;
+        var originalGun = item.GetComponent<GunInteractable>();
+        int rounds = gun ? originalGun.BulletCountVar.Value : 0;
+        bool SameItem() => item && item.IsSpawned && item.NetworkObjectId == id &&
+            (!gun || originalGun && originalGun.IsSpawned && originalGun.BulletCountVar.Value == rounds);
+        bool Carried() => SameItem() && !chef.HeldRat && PropPickup.Held(chef, item);
+        Vector3 GripOffset() => item.holdOffset -
+            (item.HoldPosition ? item.transform.TransformVector(item.HoldPosition.localPosition) : Vector3.zero);
+        bool AtHand() => Carried() &&
+            Vector3.Distance(item.transform.position, chef.GetItemPosition() + GripOffset()) < .08f;
+        try
+        {
+            if (gun)
+            {
+                Room.HunterG();
+                if (item.CanBeInteractedBy(chef))
+                    item.StartInteract(chef);
+                yield return Delay(.25f);
+                Check($"{scene} cannot jump before the report", chef.IsControlled && AtHand() &&
+                    !HunterShift() && !Room.TryChefSkill() && !Shepherd.CanJump(chef));
+                if (_failed != 0)
+                    yield break;
+                Room.HunterG();
+                yield return Delay(.25f);
+            }
+            yield return HubKey(Key.F);
+            double until = ShepherdJump.Until(chef);
+            double readyAt = Now() + Jobs.State(mole).Wait;
+            Check($"{scene} one F opens the original report window", chef.IsControlled && !mole.IsControlled &&
+                Session.LastReport.Count == 2 && until > Now() && readyAt > until && (gun ? Carried() : !chef.IsHoldingItem));
+            if (_failed != 0)
+                yield break;
+            if (!gun && item.CanBeInteractedBy(chef))
+                item.StartInteract(chef);
+            yield return Delay(.25f);
+            var (mark, landing) = ShepherdDestination(chef);
+            Check($"{scene} the same window offers Shift with the item in hand", AtHand() && Shepherd.CanJump(chef) &&
+                ShepherdJump.Until(chef) == until && mark.Kind == EffectKind.Echo &&
+                HunterLabel(NativeHud.Text["shepherd.nearest"]) &&
+                HubLabel("Goal") == PracticeHud.Copy.Prompt("mole.jump", PracticeHud.SprintKey));
+            if (_failed != 0)
+                yield break;
+            var start = cook.position;
+            var mouse = mole.CharacterController.transform.position;
+            // HardSetPosition 以转身前的握点偏移定位，随后才写入新朝向。先查同帧，再等原版更新。
+            var offset = GripOffset();
+            bool jumped = HunterShift();
+            float error = Vector3.Distance(item.transform.position, chef.GetItemPosition() + offset);
+            var look = Vector3.ProjectOnPlane(ReportPoint(mark) - landing, Vector3.up);
+            Room.Trace($"{scene} Shift={jumped} origin={start:F3} expected={landing:F3} actual={cook.position:F3} handError={error:F4}");
+            Check($"{scene} Shift lands facing the nearest safe ping with the same item immediately", jumped &&
+                Vector3.Distance(cook.position, start) > .45f && Vector3.Distance(cook.position, landing) < .05f &&
+                Vector3.Angle(cook.forward, look) < 1f && Carried() && error < .04f);
+            yield return Delay(.2f);
+            Check($"{scene} item follows after physics, mole stays put and the window is spent once",
+                AtHand() && Near(mouse, mole.CharacterController.transform.position) && Shepherd.Recruit == mole &&
+                Jobs.State(mole).Job == Job.Mole && System.Math.Abs(readyAt - Now() - Jobs.State(mole).Wait) < .01 &&
+                ShepherdJump.Until(chef) == 0 && Jobs.State(chef).BoostUntil == 0 && !HunterShift() && !Room.TryChefSkill());
+            Snapshot(scene);
+            Room.HunterT();
+            yield return Delay(.3f);
+            Check($"{scene} restaging returns the chef with the same item and no new teleport",
+                AtHand() && Vector3.Distance(cook.position, start) < .06f && !Shepherd.CanJump(chef));
+        }
+        finally
+        {
+            if (item && item.IsSpawned && PropPickup.Held(chef, item))
+                item.Drop(chef);
+            if (item && item.IsSpawned && !item.HeldBy && (!item.LastHeldBy || item.LastHeldBy == chef))
+            {
+                item.LastHeldBy = null;
+                Restaurant.MoveUnused(item, home);
+            }
+        }
+        Check($"{scene} the original item returns home without changing its owner or ammo", SameItem() &&
+            !item.HeldBy && item.IsOwner && !chef.IsHoldingItem && Near(item.GetComponent<Rigidbody>().position, home.position));
     }
 
     private static IEnumerator CheckMoleReport(RatController mole, ChefController chef, GameScreen screen)
@@ -523,21 +647,9 @@ internal static partial class RoomChecks
         Snapshot("shepherd-report");
         var origin = cook.position;
         var molePosition = mole.CharacterController.transform.position;
-        // Unity 的有序 FirstOrDefault 仍会对后续候选执行谓词。找到安全点就退出，避免覆盖已选落点。
-        static Vector3 Point(Cast mark) => new(mark.X, mark.Y, mark.Z);
-        var ordered = reports.OrderBy(mark => (Point(mark) - origin).sqrMagnitude).ThenBy(mark => mark.Actor);
-        Cast firstSafe = default;
-        Vector3 destination = default;
-        foreach (var mark in ordered)
-        {
-            if (!ShepherdLanding.Try(chef, Point(mark), out var landing))
-                continue;
-            firstSafe = mark;
-            destination = landing;
-            break;
-        }
+        var (firstSafe, destination) = ShepherdDestination(chef);
         var candidates = string.Join(" / ", reports.Select(mark =>
-            $"{mark.Actor}@{Point(mark):F3} d2={(Point(mark) - origin).sqrMagnitude:F6}"));
+            $"{mark.Actor}@{ReportPoint(mark):F3} d2={(ReportPoint(mark) - origin).sqrMagnitude:F6}"));
         Room.Trace($"Shepherd before Shift frame={Time.frameCount} origin={origin:F3} grounded={chef.CharacterController.isGrounded} " +
             $"marks={candidates} chosen={firstSafe.Kind}/{firstSafe.Actor} expected={destination:F3}");
         bool jumped = HunterShift(out bool pressed);

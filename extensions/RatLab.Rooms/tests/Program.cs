@@ -206,7 +206,11 @@ internal static class Program
         Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
             ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 17,
             "stable restaurant configuration numbers");
-        int[] pool = { 7, 8, 9, 10, 16, 17 };
+        int[] pool = { 16, 17 };
+        foreach (var map in reordered)
+            Check(ShortcutRoute.Selected(12, 0, map.Code, 42) == (map.Room is 16 or 17) &&
+                ShortcutRoute.Selected(map.Room + 1, 0, map.Code, 42),
+                $"room {map.Room} remains selectable independently of the random overhaul pool");
         for (int slot = 0; slot < pool.Length; slot++)
         {
             int calls = 0;
@@ -306,7 +310,8 @@ internal static class Program
                 }
         foreach (int invalid in new[] { int.MinValue, -1, 999984, 999985, 999999, int.MaxValue })
             Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true) &&
-                !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 20, invalid) &&
+                !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 25, invalid) &&
+                !ShortcutRoute.Selected(12, 0, 26, invalid) && !ShortcutRoute.Selected(11, 0, 20, invalid) &&
                 !ShortcutRoute.Selected(13, 0, 21, invalid) && !ShortcutRoute.Selected(14, 0, 22, invalid) &&
                 !ShortcutRoute.Selected(15, 0, 23, invalid) && !ShortcutRoute.Selected(16, 0, 24, invalid) &&
                 !ShortcutRoute.Selected(17, 0, 25, invalid) && !ShortcutRoute.Selected(18, 0, 26, invalid),

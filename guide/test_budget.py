@@ -213,6 +213,12 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(jump["budget"]["F"], report["budget"]["F"])
         self.assertEqual(jump["groups"]["jump"], ["move_chef"])
         self.assertEqual([c["used"] for c in jump["cases"]], [True, False, False])
+        self.assertIn("持枪或拿普通物品也能传送，抱鼠时不能传送", jump["trigger"])
+        self.assertIn("正抱着鼠", jump["cases"][2]["name"])
+        shepherd = next(idea for idea in self.ideas if idea["name"] == "牧羊人")
+        self.assertIn("持枪或拿普通物品也能传送，抱鼠时不能传送", shepherd["play"])
+        self.assertIn("只有空手在地面朝固定报点前进才加速 25%", shepherd["play"])
+        self.assertNotIn("空手按左 Shift 传送", shepherd["practice"])
         self.assertIn("可在原时限内重试", jump["cost"])
         self.assertIn("内鬼不移动，叼着的物品也不掉落", jump["cost"])
         self.assertIn("内鬼不移动，叼着的物品也不掉落", report["counter"])
@@ -972,7 +978,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn('"Enabled", "host.enabled", detail: Roles, initial: false', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
         self.assertIn('"Tasks", "host.tasks", detail: TaskRules, initial: false', host)
-        self.assertIn("sameVersion = (tasks || roles) && Panel.AllHave(Id, Panel.Version)", plugin)
+        self.assertIn("sameVersion = (tasks || roles) && Panel.AllClientsReportModule(Id, Panel.Version)", plugin)
         self.assertIn("ready = tasks && sameVersion", plugin)
         self.assertIn("ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
         self.assertIn("Session.BeginMatch(roles || ready, roles, features)", plugin)
@@ -990,12 +996,14 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("(sharedScene || job != Job.Tarot) && _settings.Allows(job)", plugin)
         self.assertIn("JobDraw.Rats(rats, Pick, AllowsRat,", plugin)
         index = build.settings_index()
-        home = "房间规则 → 职业与任务 → 原版任务增强"
+        home = "房间规则 → 职业与任务 → 任务异化"
         self.assertEqual(index["[Match] Tasks"], home)
-        for key, title in (("ShuffleGoals", "随机任务点"), ("ShuffleRitual", "随机复活法阵"),
-                           ("RandomPhone", "随机电话号码"),
-                           ("ExpandedGoals", "扩展任务池"), ("GoalLock", "任务锁定")):
+        children = [("ExpandedGoals", "扩展任务池"), ("ShuffleGoals", "随机任务点"),
+                    ("ShuffleRitual", "随机复活法阵"), ("RandomPhone", "随机电话号码"), ("GoalLock", "任务锁定")]
+        for key, title in children:
             self.assertEqual(index["[Match] " + key], home + " → " + title)
+        names = [home + " → " + title for _, title in children]
+        self.assertEqual([path for path in index.values() if path in names], names)
         self.assertTrue(index["[Match] GoalLockSeconds"].startswith(home + " → 任务锁定（秒）"))
         self.assertNotIn("page.content", host)
         for key in ("Puzzles", "ShuffleCables", "BottleWeight", "SafeSum",
@@ -1098,7 +1106,7 @@ class CatalogueTests(unittest.TestCase):
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
                   ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Heist", "Relight")))
         for parent, prefix, label, keys in groups:
-            path = "房间规则 → 职业与任务 → 原版任务增强 → " + parent + " → "
+            path = "房间规则 → 职业与任务 → 任务异化 → " + parent + " → "
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
@@ -1115,28 +1123,41 @@ class CatalogueTests(unittest.TestCase):
             "rooms.swap-dining", "rooms.central", "rooms.random-reorder", "rooms.tables", "rooms.cross",
             "rooms.dispatch-layout", "rooms.east-layout", "rooms.open-kitchen-layout", "rooms.gravity-layout",
         ]
-        for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", len(shortcuts)),
+        root_page = "房间规则 → 地图与房间 → 地图来源 → "
+        restaurant = root_page + "原版餐厅 → 餐厅布局 → "
+        for name, field, default, count in (("Modes", "Mode", "Restaurant", 2), ("Shortcuts", "Room", "0", len(shortcuts)),
                                             ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
                                             ("Layouts", "Layout", "0", 7)):
             self.assertIn(f'config.Bind("Match", "{field}", {default},', plugin)
             choices = re.findall(r'"(rooms\.[^"]+)"', plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0])
             self.assertEqual(len(choices), count)
             path = index[f"[Match] {field}"]
-            self.assertTrue(path.startswith("房间规则 → 地图与房间 → 对局类型 → "))
+            self.assertTrue(path.startswith(root_page))
             if name == "Modes":
-                self.assertTrue(path.endswith("原版餐厅 · 原房重组挑战 · 自定义地图挑战 · " + captions["rooms.challenge"]))
+                self.assertEqual(choices, ["rooms.original", "rooms.title"])
+                self.assertEqual(path, root_page + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + captions["rooms.challenge"])
+                variants = plugin.split("[] Variants = {", 1)[1].split("};", 1)[0]
+                self.assertEqual(re.findall(r'"(rooms\.[^"]+)"', variants), [
+                    "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix"])
             elif name == "Shortcuts":
                 self.assertEqual(choices, shortcuts)
-                self.assertIn("_room.Value = selected - 1;", plugin)
+                manual = [int(n) for n in re.search(r"ManualRooms\s*=\s*\{([^}]+)\}", plugin)[1].split(",")]
+                self.assertEqual(manual, [16, 17, 14, 15, 7, 8, 9, 10, 12, 13])
+                self.assertIn("_room.Value = ManualRooms[map];", plugin)
+                self.assertIn('Select(panel, _room, "rooms.annex", Annexes)', plugin)
                 notes = plugin.split("if (ReorderSelected)", 1)[1].split("return;", 1)[0]
                 self.assertEqual(re.findall(r'panel\.Note\(Words\.Label\((.*?)\)\);', notes), [
-                    'Shortcuts[selected] + "-note"', '"rooms.reorder-rules"', '"rooms.reorder-settings"',
+                    'Shortcuts[ExpansionChoice] + "-note"', '"rooms.reorder-rules"', '"rooms.reorder-settings"',
                 ])
-                self.assertTrue(path.endswith("原版餐厅 → 原版地图增强 · " + " · ".join(captions[key] for key in choices)))
+                self.assertEqual(path.splitlines(), [
+                    restaurant + "随机大改 · 开放厨房 · 失重厅",
+                    restaurant + "手选地图 → 地图 · " + " · ".join(captions[choices[i+1]] for i in manual),
+                    restaurant + "单间扩建 → 扩建房间 · " + " · ".join(captions[key] for key in choices[1:8]),
+                ])
                 note_keys = [key + "-note" for key in choices[8:]]
                 note_keys.extend(("rooms.reorder-rules", "rooms.reorder-settings"))
-                for language, ranges in (("Chinese (Simplified)", {0: "（1～5）", 11: "（7～10、16、17）"}),
-                                         ("English", {0: " (1–5)", 11: " (7–10, 16, 17)"})):
+                for language, ranges in (("Chinese (Simplified)", {0: "（1～5）", 11: "（16、17）"}),
+                                         ("English", {0: " (1–5)", 11: " (16, 17)"})):
                     variants = [f"{i} {translations[key][language]}{ranges.get(i, '')}"
                                 for i, key in enumerate(choices[1:])]
                     self.assertEqual(translations["rooms.variants"][language].split(" · "), variants)
@@ -1146,8 +1167,10 @@ class CatalogueTests(unittest.TestCase):
                 for number, choice in enumerate(choices):
                     self.assertIn(f"{number} {captions[choice]}", path)
         self.assertIn("Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3", plugin)
-        self.assertIn("Remix => 1, Shuffle => 2, _ => 0", plugin)
-        self.assertIn("1 => Remix, 2 => Shuffle, _ => Restaurant", plugin)
+        self.assertIn("_mode.Value = source == 1 ? Shuffle : Restaurant", plugin)
+        self.assertIn("Remix => Variant.Remix", plugin)
+        self.assertIn("Variant.Random => ShortcutRoute.RandomReorder", plugin)
+        self.assertIn("Variant.Manual => ManualRooms[0]", plugin)
         self.assertIn("_mode.Value == Shortcut ? _room.Value + 1 : 0", plugin)
         route = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         self.assertIn("RandomRooms = 5, Pantry = 6", route)
@@ -1167,7 +1190,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("new AcceptableValueRange<int>(0, ShortcutRoute.LastRoom)", plugin)
         self.assertIn("0 => range(1, RandomRooms + 1)", route)
         entries = re.search(r"ReorderPool\s*=\s*\{([^}]+)\}", route)[1]
-        self.assertEqual([int(n) for n in entries.split(",")], [7, 8, 9, 10, 16, 17])
+        self.assertEqual([int(n) for n in entries.split(",")], [16, 17])
         self.assertIn("RandomReorder => ReorderPool[range(0, ReorderPool.Length)]", route)
         self.assertIn("RandomReorder + 1 => System.Array.IndexOf(ReorderPool, room) >= 0", route)
         self.assertIn("ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range)", plugin)
@@ -1177,7 +1200,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true)", plugin)
         self.assertIn('panel.Note(Words.Label("rooms.challenge"))', plugin)
         self.assertIn('Select(panel, _drawing, "rooms.drawing", Drawings)', plugin)
-        self.assertIn("自定义地图挑战 → 拼房地图", index["[Match] Drawing"])
+        self.assertIn("自制地图 → 拼房地图", index["[Match] Drawing"])
+        self.assertTrue(index["[Match] Layout"].startswith(restaurant + "原房重组挑战 → 房间布局"))
         self.assertIn("4 " + captions["rooms.host-drawing"], index["[Match] Drawing"])
         self.assertIn(build.HOST_MAP, index["[Match] Drawing"])
         plan = (rooms / "RemixPlan.cs").read_text(encoding="utf-8")

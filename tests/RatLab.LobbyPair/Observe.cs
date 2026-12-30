@@ -69,12 +69,25 @@ public sealed partial class TrioProbe
         var layout = AccessTools.Method(route, "ReorderLayout");
         var selected = AccessTools.Method(route, "Selected");
         bool Accepts(int option, int code) => (bool)selected.Invoke(null, new object[] { option, 0, code, 0 });
-        foreach (var (room, code, expected) in new[] { (14, 23, 11), (15, 24, 12), (16, 25, 13), (17, 26, 15) })
+        var choose = AccessTools.Method(route, "Choose");
+        foreach (var (room, code, expected) in new[] { (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
+            (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12), (16, 25, 13), (17, 26, 15) })
         {
             Require((byte)encode.Invoke(null, new object[] { room, false }) == code &&
                 (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == expected &&
                 Accepts(room + 1, code) && Accepts(12, code) == (room is 16 or 17),
                 $"manual room {room} code {code} layout {expected}");
+        }
+        foreach (int draw in new[] { 0, 1 })
+        {
+            int calls = 0;
+            int Pick(int min, int max)
+            {
+                calls++;
+                return min == 0 && max == 2 ? draw : -1;
+            }
+            var code = (byte)choose.Invoke(null, new object[] { 11, false, (Func<int, int, int>)Pick });
+            Require(calls == 1 && code == 25 + draw, $"random overhaul draw {draw} code {code}");
         }
     }
 
@@ -134,7 +147,8 @@ public sealed partial class TrioProbe
             lines.Contains("N\t机器厨师时长（秒）\t13\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.goals\t随机任务点\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.expanded-goals\t扩展任务池\t1") &&
-            (!_maps || (lines.Contains("P\tratlab.rooms\t" + MapsTitle) && lines.Contains("C\t对局类型\t原版餐厅")));
+            (!_maps || (lines.Contains("P\tratlab.rooms\t" + MapsTitle) && lines.Contains("C\t地图来源\t原版餐厅") &&
+                lines.Contains("C\t餐厅布局\t保持原图")));
     }
 
     private static T Setting<T>(string plugin, string section, string key)
@@ -460,36 +474,51 @@ public sealed partial class TrioProbe
     }
     private static Func<bool> Back(string parent = null, Func<bool> arrived = null) =>
         Open(BackTitle(parent), arrived ?? Home);
+    // The roster is local API UI. Missing plugins only affect the guest's room-rule translations.
+    private static string LobbyText(string key, params object[] values)
+    {
+        var label = Catalog["api:lobby." + key];
+        return string.Format(CultureInfo.InvariantCulture, Host ? label.Chinese : label.English, values);
+    }
+
+    private static string ModuleCaption(string id, bool details = false)
+    {
+        const string prefix = "ratlab.";
+        if (!id.StartsWith(prefix, StringComparison.Ordinal))
+            return id;
+        string key = id.Substring(prefix.Length);
+        if (!Catalog.TryGetValue("api:lobby.mod-" + key, out var label))
+            return id;
+        string name = Host ? label.Chinese : label.English;
+        return details ? $"{name} ({key})" : name;
+    }
+
     private static bool HasRoster()
     {
-        var labels = Rows.SelectMany(Texts).ToList();
-        string match = Host ? "已报项一致" : "Reports match";
-        string peer = !_missing ? match : Host ? "未上报" : "Not reported";
-        bool Member(string name, string status) => labels.Any(s => s.Contains(name) && s.Contains(status));
-        string self = Host ? "你" : "You";
+        string self = " · " + LobbyText("you");
+        string peer = _missing ? LobbyText("missing") + " " + ModuleCaption("ratlab.advanced") : LobbyText("match");
         // Returning from module details repaints the body one frame before the back button.
         return FindRow("Button", Host ? "返回房间规则" : "Back to room rules") &&
-            Member("host", match) && Member("one", peer) && Member(Role, self) &&
-            labels.Count(s => s.Contains(ProbeBuild.Version)) >= 2 &&
-            (!_missing || labels.Any(s => s.Contains("one") && s.Contains("advanced", StringComparison.OrdinalIgnoreCase)));
+            FindRow("Button", LobbyText("modules")) && ReadableNote(LobbyText("header", 2, 2)) &&
+            ReadableNote(LobbyText("version", ProbeBuild.Version)) && ReadableNote(LobbyText("your-version", ProbeBuild.Version)) &&
+            ReadableNote("host · " + LobbyText("host") + (Host ? self : "") + "    " + LobbyText("match")) &&
+            ReadableNote("one" + (Host ? "" : self) + "    " + peer);
     }
 
     private static bool Details(bool host)
     {
-        int page = host ? 1 : 2;
-        string name = host ? "host" : "one";
-        string title = Host ? $"第 {page}/2 人 · {name}" : $"Player {page}/2 · {name}";
-        var notes = Rows.Where(r => r.name == "Note").SelectMany(Texts).ToArray();
-        if (!FindRow("Title", title))
+        string title = LobbyText("single", host ? 1 : 2, 2, host ? "host" : "one");
+        if (!FindRow("Title", title) || !FindRow("Button", LobbyText(host ? "next" : "previous")))
             return false;
-        foreach (string module in _maps ? MapModules : CoreModules)
+        var notes = VisibleRows.Where(r => r.name == "Note").SelectMany(Texts);
+        string Line(string module)
         {
-            bool absent = _missing && !host && (module == "advanced" || module == "qol");
-            string value = absent ? Host ? "未上报" : "Not reported" : ProbeBuild.Version;
-            if (!notes.Any(line => line.StartsWith(module + " ", StringComparison.Ordinal) && line.Substring(module.Length).Trim() == value))
-                return false;
+            bool absent = _missing && !host && module is "advanced" or "qol";
+            string value = absent ? LobbyText("missing") : ProbeBuild.Version;
+            return ModuleCaption("ratlab." + module, details: true) + "    " + value;
         }
-        return true;
+        var expected = (_maps ? MapModules : CoreModules).Select(Line).ToArray();
+        return notes.SequenceEqual(expected) && expected.All(ReadableNote);
     }
 
     private static IEnumerable<Func<bool>> ExerciseView()
@@ -508,17 +537,17 @@ public sealed partial class TrioProbe
         Dump("roster");
         Log($"roster host=match one={(_missing ? "missing" : "match")} names=host,one version={ProbeBuild.Version}");
         Picture("roster");
-        yield return Open(Host ? "模块详情" : "Module details", () => Details(true));
+        yield return Open(LobbyText("modules"), () => Details(true));
         NavigationOnly(false);
         Dump("modules-host");
         Require(Details(true), "host module details");
-        yield return Open(Host ? "下一页" : "Next", () => Details(false));
+        yield return Open(LobbyText("next"), () => Details(false));
         NavigationOnly(false);
         Dump("modules-one");
         Require(Details(false), "guest module details");
         Picture("modules");
-        yield return Open(Host ? "上一页" : "Previous", () => Details(true));
-        yield return Open(Host ? "返回模组状态" : "Back to mod status", HasRoster);
+        yield return Open(LobbyText("previous"), () => Details(true));
+        yield return Open(LobbyText("back"), HasRoster);
         yield return Back();
         yield return Open("房间与救援", () => Page("房间与救援") && Value("总人数", "12", true) && FindRow("Note", "已连入 2 人") &&
             Value("逆风开笼", ToggleText(false)) && Value("数独开笼", ToggleText(false)));

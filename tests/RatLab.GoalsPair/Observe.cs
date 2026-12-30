@@ -130,8 +130,27 @@ public sealed partial class TrioProbe
         return rows;
     }
 
+    // Compare the published controls in display order. Child pages can add their own rows
+    // between the two features, so the parent controls do not have to be adjacent.
+    private static bool TaskMenu(string[] rows, bool enabled, bool locked)
+    {
+        const string page = "ratlab.advanced/host.tasks";
+        var expected = new[]
+        {
+            $"F\t{page}\t任务异化\t{(enabled ? 1 : 0)}",
+            $"F\t{page}/host.expanded-goals\t扩展任务池\t1",
+            $"F\t{page}/host.goals\t随机任务点\t0",
+            "B\t随机复活法阵\t0", "B\t随机电话号码\t0", $"B\t任务锁定\t{(locked ? 1 : 0)}"
+        };
+        return rows.Where(row => row.StartsWith("F\t" + page + "\t", StringComparison.Ordinal) ||
+            row.StartsWith("F\t" + page + "/", StringComparison.Ordinal) ||
+            row.StartsWith("B\t随机复活法阵\t", StringComparison.Ordinal) ||
+            row.StartsWith("B\t随机电话号码\t", StringComparison.Ordinal) ||
+            row.StartsWith("B\t任务锁定\t", StringComparison.Ordinal)).SequenceEqual(expected);
+    }
+
     // Keep the business logic untouched. Set only the same public configuration entries as the
-    // native lobby, verify the published per-task flags, then let AllHave and StartMatch decide.
+    // native lobby, verify the published per-task flags, then let AllClientsReportModule and StartMatch decide.
     private static IEnumerable<Func<bool>> CheckPool()
     {
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
@@ -169,10 +188,9 @@ public sealed partial class TrioProbe
             {
                 var data = TaskRuleRows();
                 return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
-                    data.Contains("F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t1") &&
-                    data.Contains("B\t随机电话号码\t0") &&
+                    TaskMenu(data, enabled: true, locked: true) &&
                     data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}") &&
-                    data.Contains("B\t任务锁定\t1") && data.Contains("N\t任务锁定（秒）\t3\t1") &&
+                    data.Contains("N\t任务锁定（秒）\t3\t1") &&
                     titles.Select((name, i) => data.Contains($"B\t{name}\t{((mask & bits[i]) != 0 ? 1 : 0)}")).All(ok => ok);
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);

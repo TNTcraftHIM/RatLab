@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace RatLab.Rooms;
 
-[BepInPlugin(Id, "Rat Lab Rooms", Version)]
+[BepInPlugin(Id, "Rat Lab Maps & Rooms", Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
 [BepInDependency(Map.Id, Map.Version)]
 [HarmonyPatch]
@@ -19,17 +19,23 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
 {
     public const string Id = "ratlab.rooms";
     public const string Version = Panel.Version;
-    private const string LateJoin = "Rat Lab Rooms: Match in progress. Please join in the lobby.";
+    private const string LateJoin = "Rat Lab Maps & Rooms · Match in progress. Please join in the lobby.";
     internal static readonly TextTable Words = new(typeof(RoomsPlugin), "rooms");
-    // 保留原有配置编号。面板把 0 和 1 合并为原版餐厅，扩建房间与桌间隔断各选一行。
+    // 地图来源和餐厅布局都从原有配置反推。客机浏览、后台采集和旧预设载入都不改配置。
     private const int Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3;
     private const string AdvancedId = "ratlab.advanced";
-    private static readonly string[] Modes = { "rooms.original", "rooms.remix", "rooms.title" };
+    private enum Variant { Original, Random, Manual, Annex, Remix }
+    private static readonly string[] Modes = { "rooms.original", "rooms.title" };
+    private static readonly string[] Variants = { "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix" };
+    // Shortcuts 按配置号 + 1 排列，同时供开局提示和两个手选列表查名。
     private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
         "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry",
         "rooms.swap", "rooms.dining", "rooms.swap-dining", "rooms.central", "rooms.random-reorder",
         "rooms.tables", "rooms.cross", "rooms.dispatch-layout", "rooms.east-layout",
         "rooms.open-kitchen-layout", "rooms.gravity-layout" };
+    private static readonly int[] ManualRooms = { 16, 17, 14, 15, 7, 8, 9, 10, 12, 13 };
+    private static readonly string[] Maps = Array.ConvertAll(ManualRooms, room => Shortcuts[room + 1]);
+    private static readonly string[] Annexes = Shortcuts[1..(ShortcutRoute.Pantry + 2)];
     private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
@@ -145,64 +151,95 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         return selected;
     }
 
-    private static void Options(Panel panel)
+    private static Variant CurrentVariant => _mode.Value switch
     {
-        int current = _mode.Value switch { Remix => 1, Shuffle => 2, _ => 0 };
-        int selected = Choice(panel, current, "rooms.select", Modes);
-        if (selected != current)
-            _mode.Value = selected switch { 1 => Remix, 2 => Shuffle, _ => Restaurant };
-        if (selected == 0)
+        Remix => Variant.Remix,
+        Shortcut when _room.Value == ShortcutRoute.RandomReorder => Variant.Random,
+        Shortcut when ReorderSelected => Variant.Manual,
+        Shortcut => Variant.Annex,
+        _ => Variant.Original
+    };
+
+    private static void ChangeVariant(Variant selected)
+    {
+        if (selected is Variant.Original or Variant.Remix)
         {
-            Expansion(panel);
+            _mode.Value = selected == Variant.Original ? Restaurant : Remix;
             return;
         }
-        panel.Note(Words.Label("rooms.challenge"));
-        if (_mode.Value == Remix)
+        int room = selected switch
         {
-            int layout = Select(panel, _layout, "rooms.remix-layout", Layouts);
-            panel.Note(Words.Label(layout == 0 ? "rooms.random-note" : "rooms.route-" + layout));
-            panel.Note(Words.Label("rooms.remix-note"));
-        }
-        else
+            Variant.Random => ShortcutRoute.RandomReorder,
+            Variant.Manual => ManualRooms[0],
+            _ => 0
+        };
+        if (_room.Value != room)
+            _room.Value = room;
+        if (_mode.Value != Shortcut)
+            _mode.Value = Shortcut;
+    }
+
+    private static void Options(Panel panel)
+    {
+        int current = _mode.Value == Shuffle ? 1 : 0;
+        int source = Choice(panel, current, "rooms.select", Modes);
+        if (source != current)
+            _mode.Value = source == 1 ? Shuffle : Restaurant;
+        if (source == 1)
         {
+            panel.Note(Words.Label("rooms.challenge"));
             int drawing = Select(panel, _drawing, "rooms.drawing", Drawings);
             panel.Note(Words.Label("rooms.drawing-" + drawing));
             if (drawing == RoomCatalog.HostDrawing)
                 panel.Note(Words.Label("rooms.host-folder"));
             panel.Note(Words.Label("rooms.note"));
+            return;
         }
-    }
 
-    private static void Expansion(Panel panel)
-    {
-        int current = ExpansionChoice;
-        int selected = Choice(panel, current, "rooms.choose", Shortcuts);
-        if (selected != current)
+        var variant = CurrentVariant;
+        var selected = (Variant)Choice(panel, (int)variant, "rooms.choose", Variants);
+        if (selected != variant)
+            ChangeVariant(selected);
+        if (selected == Variant.Remix)
         {
-            if (selected > 0 && _room.Value != selected - 1)
-                _room.Value = selected - 1;
-            if (selected == 0 || current == 0)
-                _mode.Value = selected == 0 ? Restaurant : Shortcut;
+            panel.Note(Words.Label("rooms.challenge"));
+            int layout = Select(panel, _layout, "rooms.remix-layout", Layouts);
+            panel.Note(Words.Label(layout == 0 ? "rooms.random-note" : "rooms.route-" + layout));
+            panel.Note(Words.Label("rooms.remix-note"));
+            return;
+        }
+        if (selected == Variant.Manual)
+        {
+            int index = Array.IndexOf(ManualRooms, _room.Value);
+            int map = Choice(panel, index, "rooms.map", Maps);
+            if (map != index)
+                _room.Value = ManualRooms[map];
         }
         if (ReorderSelected)
         {
-            panel.Note(Words.Label(Shortcuts[selected] + "-note"));
+            panel.Note(Words.Label(Shortcuts[ExpansionChoice] + "-note"));
             panel.Note(Words.Label("rooms.reorder-rules"));
             panel.Note(Words.Label("rooms.reorder-settings"));
             return;
         }
+        Expansion(panel, selected == Variant.Annex);
+    }
+
+    private static void Expansion(Panel panel, bool annex)
+    {
+        int room = annex ? Select(panel, _room, "rooms.annex", Annexes) : 0;
         int screen = Select(panel, _screen, "rooms.screen", Screens);
-        if (selected > 0)
-            panel.Note(Words.Label(selected switch
+        if (annex)
+            panel.Note(Words.Label(room switch
             {
-                1 => "rooms.passage-random",
-                ShortcutRoute.Pantry + 1 => "rooms.pantry-note",
+                0 => "rooms.passage-random",
+                ShortcutRoute.Pantry => "rooms.pantry-note",
                 _ => "rooms.passage"
             }));
         if (screen > 0)
             panel.Note(Words.Label("rooms.screen-note"));
         panel.Note(Words.Label(screen > 0 ? "rooms.screen-requirements" :
-            selected > 0 ? "rooms.passage-requirements" : "rooms.default"));
+            annex ? "rooms.passage-requirements" : "rooms.default"));
     }
 
     private static bool Eligible(GameManager game) => WantsMap &&

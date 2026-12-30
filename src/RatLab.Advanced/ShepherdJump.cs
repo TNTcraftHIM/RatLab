@@ -66,9 +66,15 @@ internal static class ShepherdJump
         chef && deadline > 0 && deadline == _until && chef.NetworkObjectId == _chefId &&
         chef.NetworkManager.ServerTime.Time < deadline && (!chef.IsServer || (_chef == chef && Current));
 
+    private static bool CanCarry(ChefController chef)
+    {
+        var item = chef.HeldObject;
+        return !chef.HeldRat && (!item || PropPickup.Held(chef, item));
+    }
+
     internal static bool Ready(ChefController chef)
     {
-        if (!chef || !chef.IsSpawned || chef.IsHoldingItem)
+        if (!chef || !chef.IsSpawned || !CanCarry(chef))
             return false;
         if (chef.IsServer)
             return Until(chef) > 0;
@@ -130,8 +136,8 @@ internal static class ShepherdJump
         {
             _closedUntil = _until;
             Close();
-            // 发出请求后可能刚好抓到东西。即使落点获准，也不能把新拿的物品或鼠一起带走。
-            if (chef.IsHoldingItem || RatStatus.Interacting(chef))
+            // 回包前可能刚好抓到鼠，或原物已脱手。按本机此刻的持有关系复核。
+            if (!CanCarry(chef) || RatStatus.Interacting(chef))
                 return;
         }
         else if (!Revealing(chef, cast.Start))
@@ -142,7 +148,13 @@ internal static class ShepherdJump
     private static void Land(ChefController chef, in Cast cast)
     {
         if (cast.Yaw >= 0)
+        {
+            var item = chef.HeldObject;
             DuelView.MoveChef(chef, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw, chef.CameraPositionTransform.localRotation);
+            // 原版传送先对齐物品，再由 MoveChef 移动右手。只把仍在手里的原物贴到新握点。
+            if (item && PropPickup.Held(chef, item))
+                item.HardSetPosition();
+        }
         NativeHud.ShepherdJumped(cast.Yaw >= 0);
     }
 }

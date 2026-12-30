@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 namespace RatLab.MapLoader;
 
 /// <summary>房主普通对抗的地图观察入口。只在 Unity 主线程使用。</summary>
-[BepInPlugin(Id, "Rat Lab Map Loader", Version)]
+[BepInPlugin(Id, "Rat Lab Map API", Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
 [HarmonyPatch]
 public sealed class Map : BaseUnityPlugin

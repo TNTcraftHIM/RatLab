@@ -28,7 +28,7 @@ internal static class LobbySync
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
     private static ulong _localId;
-    private static uint _token;
+    private static Registration _registration;
     private static bool _host, _dirty, _loading;
     private static object _hostClient;
     private static float _nextSend, _retry;
@@ -49,7 +49,7 @@ internal static class LobbySync
     private static bool Starting => _loading && Attached &&
         _game.CurrentGameState.Value is GameState.InitializingGame or GameState.InGame;
 
-    internal static bool AllHave(string id, string version)
+    internal static bool AllClientsReportModule(string id, string version)
     {
         if (!_host || (!Current && !Starting) || string.IsNullOrEmpty(id) || !ValidId(id) || string.IsNullOrEmpty(version) ||
             VersionOf(Local, id) != version || !Chainloader.PluginInfos.TryGetValue(id, out var plugin) || plugin?.Instance == null ||
@@ -81,21 +81,19 @@ internal static class LobbySync
             _messages = _network.CustomMessagingManager;
             _host = _network.IsHost;
             _localId = _network.LocalClientId;
+            _registration = new Registration();
             if (_host)
             {
                 _network.ConnectedClients.TryGetValue(_localId, out var host);
                 _hostClient = host;
-                _network.OnServerStopped += Stopped;
+                _network.OnServerStopped += _registration.Stopped;
             }
             Local = Manifest();
             if (Local.Length != 0)
                 Members.Add(_localId, Local);
-            // 同一个客户端、同一条连接返厅，也不能复用上次大厅的下发包或回调。
-            uint token = unchecked((uint)Guid.NewGuid().GetHashCode()) | 1u;
-            _token = token;
-            _game.CurrentGameState.OnValueChanged += StateChanged;
-            _network.OnClientDisconnectCallback += Disconnected;
-            _messages.RegisterNamedMessageHandler(Channel, (sender, reader) => Receive(token, sender, reader));
+            _game.CurrentGameState.OnValueChanged += _registration.StateChanged;
+            _network.OnClientDisconnectCallback += _registration.Disconnected;
+            _messages.RegisterNamedMessageHandler(Channel, _registration.Message);
             _nextSend = 0;
             _retry = 2;
         }
@@ -125,38 +123,56 @@ internal static class LobbySync
             byte[] data = Utf8.GetBytes(Local);
             using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
             packet.WriteByteSafe(Report);
-            packet.WriteValueSafe(_token);
+            packet.WriteValueSafe(_registration.Token);
             packet.WriteBytesSafe(data, data.Length);
             _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
         }
     }
 
-    private static void StateChanged(GameState previous, GameState current)
+    // 退订不影响正在分发的事件。即使复用同一条连接，旧回调也不能清理后一次登记。
+    private sealed class Registration
     {
-        if (_loading && previous == GameState.InitializingGame && current == GameState.InGame)
-            return;
-        Close(_host && Attached && previous == GameState.InLobby && current is GameState.InitializingGame or GameState.InGame);
-    }
+        public readonly uint Token = unchecked((uint)Guid.NewGuid().GetHashCode()) | 1u;
 
-    private static void Stopped(bool _) => Close();
+        public void Message(ulong sender, FastBufferReader reader)
+        {
+            if (this == _registration)
+                Receive(sender, reader);
+        }
+
+        public void StateChanged(GameState previous, GameState current)
+        {
+            if (this != _registration || (_loading && previous == GameState.InitializingGame && current == GameState.InGame))
+                return;
+            Close(_host && Attached && previous == GameState.InLobby && current is GameState.InitializingGame or GameState.InGame);
+        }
+
+        public void Stopped(bool _)
+        {
+            if (this == _registration)
+                Close();
+        }
+
+        public void Disconnected(ulong id)
+        {
+            if (this != _registration || _loading)
+                return;
+            if (id == _localId || id == NetworkManager.ServerClientId)
+                Close();
+            else if (Members.Remove(id))
+            {
+                Recipients.Remove(id);
+                PendingReplies.Remove(id);
+                _sentSnapshot = null;
+                _dirty = _host;
+            }
+        }
+    }
 
     internal static void FinishLoading()
     {
         if (_loading)
             Close();
-    }
-
-    private static void Disconnected(ulong id)
-    {
-        if (id == _localId || id == NetworkManager.ServerClientId)
-            Close();
-        else if (Members.Remove(id))
-        {
-            Recipients.Remove(id);
-            PendingReplies.Remove(id);
-            _sentSnapshot = null;
-            _dirty = _host;
-        }
     }
 
     public static void Close(bool starting = false)
@@ -165,9 +181,8 @@ internal static class LobbySync
             return;
         if (!_loading)
         {
-            _network.OnClientDisconnectCallback -= Disconnected;
+            _network.OnClientDisconnectCallback -= _registration.Disconnected;
             _messages.UnregisterNamedMessageHandler(Channel);
-            _token = 0;
             _dirty = false;
             PendingReplies.Clear();
             _sentSnapshot = null;
@@ -180,9 +195,10 @@ internal static class LobbySync
         if (starting)
             return;
         Local = "";
-        _game.CurrentGameState.OnValueChanged -= StateChanged;
+        _game.CurrentGameState.OnValueChanged -= _registration.StateChanged;
         if (_host)
-            _network.OnServerStopped -= Stopped;
+            _network.OnServerStopped -= _registration.Stopped;
+        _registration = null;
         _messages = null;
         _network = null;
         _game = null;
@@ -220,10 +236,10 @@ internal static class LobbySync
         }
     }
 
-    private static void Receive(uint registration, ulong sender, FastBufferReader reader)
+    private static void Receive(ulong sender, FastBufferReader reader)
     {
         int size = reader.Length - reader.Position - Header;
-        if (registration != _token || !Current || size <= 0)
+        if (!Current || size <= 0)
             return;
         object client = null;
         if (_host)
@@ -238,7 +254,7 @@ internal static class LobbySync
 
         reader.ReadByteSafe(out byte kind);
         reader.ReadValueSafe(out uint token);
-        if (token == 0 || (_host ? kind != Report : kind != State || token != _token))
+        if (token == 0 || (_host ? kind != Report : kind != State || token != _registration.Token))
             return;
         var data = new byte[size];
         reader.ReadBytesSafe(ref data, size);

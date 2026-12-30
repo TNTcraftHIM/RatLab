@@ -86,7 +86,8 @@ foreach($role in 'host','one','two'){
         @($lines -cmatch " stageBody owner=$client ").Count -ne $placements){throw "$role unexpected test placement"}
     foreach($test in 'Steam disabled','v53 Advanced protocol idle','eleven rat roles and eight chef styles available',
         'cage timing is inactive without roles',
-        'manual rooms 16 and 17 use codes 25 and 26','random rooms stay in 1 to 5 and six restaurant layouts 7 to 10, 16 and 17',
+        'manual rooms 16 and 17 use codes 25 and 26','manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24',
+        'random rooms stay in 1 to 5 and random overhaul only draws 16 and 17',
         'eleven rat roles enabled by default','eight chef styles enabled by default','Tarot and Gambler enabled by default',
         'Wisp enabled by default',
         'correct lobby role','all clients built before release','layout D matches the server seed',

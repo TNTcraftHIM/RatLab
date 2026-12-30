@@ -8,7 +8,7 @@
 
 | 要做什么 | 从哪里接入 | 容易漏掉的条件 |
 | --- | --- | --- |
-| 读本局开关、登记角色 | `Round.Started` 传入 `GameManager` | 此时厨师已选出，鼠笼可能还没就绪。全员同版用 [Panel.AllHave](api.md#查询开局模块) 查本次连接，目标是否被接管用 [Round.GoalsReplaced(false)](api.md#谁接管本局任务) |
+| 读本局开关、登记角色 | `Round.Started` 传入 `GameManager` | 此时厨师已选出，鼠笼可能还没就绪。全员同版用 [Panel.AllClientsReportModule](api.md#查询开局模块) 查本次连接，目标是否被接管用 [Round.GoalsReplaced(false)](api.md#谁接管本局任务) |
 | 响应一次有效嘲讽 | `Round.Taunted` 传入 `RatController` | 原版计时归零后，房主每帧对同一玩家只通知一次。被抱的清醒鼠也能嘲讽。技能能否发动还要另判 |
 | 结束一局 | `Round.Ended` 无参数 | `Round.Active` 已为假，`Round.Id` 仍是旧局号。释放自己的引用，旧对象可能已销毁 |
 | 看已揭晓目标、笼位和机关 | 可选 [MapLoader](../extensions/RatLab.MapLoader/Example/MapNotes.cs) 的 `Map.Changed` | 房主在 `InitLevel` 后合并采样。先订阅再读 `Map.Current`，收到 `null` 时丢弃快照 |

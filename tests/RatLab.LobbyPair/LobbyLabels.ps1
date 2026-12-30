@@ -12,13 +12,13 @@ function Read-ProbeTables([string]$Path, [string]$Digest) {
             foreach ($handle in $metadata.ManifestResources) {
                 $resource = $metadata.GetManifestResource($handle)
                 $name = $metadata.GetString($resource.Name)
-                if ($name -cnotmatch '^LobbyPair\.(settings|roles|tarot|qol|rooms)\.tsv$') { continue }
+                if ($name -cnotmatch '^LobbyPair\.(api|settings|roles|tarot|qol|rooms)\.tsv$') { continue }
                 if (!$resource.Implementation.IsNil) { throw "External lobby table $name" }
                 $reader = $block.GetReader([int]$resource.Offset, $dir.Size - [int]$resource.Offset)
                 $size = $reader.ReadInt32()
                 $tables.Add($Matches[1],$reader.ReadUTF8($size) -split '\r?\n')
             }
-            if ($tables.Count -ne 5) { throw 'Incomplete lobby probe translation tables.' }
+            if ($tables.Count -ne 6) { throw 'Incomplete lobby probe translation tables.' }
             return $tables
         } finally { $pe.Dispose() }
     } finally { $stream.Dispose() }
@@ -26,6 +26,7 @@ function Read-ProbeTables([string]$Path, [string]$Digest) {
 
 function Import-LobbyLabels([string]$EvidencePath) {
     $tables = @{
+        'api' = '../../src/RatLab.API/Text/api.tsv'
         'settings' = '../../src/RatLab.Advanced/Text/settings.tsv'
         'roles' = '../../src/RatLab.Advanced/Text/roles.tsv'
         'tarot' = '../../src/RatLab.Advanced/Text/tarot.tsv'
@@ -41,7 +42,7 @@ function Import-LobbyLabels([string]$EvidencePath) {
     }
     $labels = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach ($table in $tables.Keys) {
-        $prefix = if ($table -cin 'roles','tarot') { "$($table):" } else { '' }
+        $prefix = if ($table -cin 'api','roles','tarot') { "$($table):" } else { '' }
         $entries = if ($saved) { $saved[$table] } else { [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $tables[$table])) }
         foreach ($entry in $entries) {
             $fields = $entry.Split([char]9)
@@ -50,6 +51,23 @@ function Import-LobbyLabels([string]$EvidencePath) {
         }
     }
     return $labels
+}
+
+# The API renders these locally, even on a guest without the named plugin.
+function Get-LobbyApiText([string]$Key, [bool]$InEnglish, [object[]]$Values = @()) {
+    $pair = $catalog["api:lobby.$Key"]
+    if (!$pair) { throw "Unknown API label $Key" }
+    return [string]::Format([Globalization.CultureInfo]::InvariantCulture,$pair[[int]$InEnglish],$Values)
+}
+
+function Get-LobbyModuleName([string]$Id, [bool]$InEnglish, [switch]$Details) {
+    if (!$Id.StartsWith('ratlab.', [StringComparison]::Ordinal)) { return $Id }
+    $short = $Id.Substring('ratlab.'.Length)
+    $label = $catalog["api:lobby.mod-$short"]
+    if (!$label) { return $Id }
+    $name = $label[[int]$InEnglish]
+    if ($Details) { return "$name ($short)" }
+    return $name
 }
 
 function Get-LobbyLabel([string]$TokenText, [bool]$English = $false) {

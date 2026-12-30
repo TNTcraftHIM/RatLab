@@ -112,7 +112,7 @@ internal static class Shepherd
 
     public static bool Begin(ChefController chef)
     {
-        if (_report == null || !Plugin.Active || !chef || chef.HeldObject ||
+        if (_report == null || !Plugin.Active || !chef ||
             Round.ControlledPlayer(Plugin.Seat(chef)) != chef)
             return false;
 

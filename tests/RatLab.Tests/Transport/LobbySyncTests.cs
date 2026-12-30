@@ -119,16 +119,16 @@ public sealed class LobbySyncTests : IDisposable
         var state = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal($"0\t{expected}\n7\t{expected}\n\nP\t\t\n", Encoding.UTF8.GetString(state, 5, state.Length - 5));
         foreach (var id in bundle.Append(extra[0]))
-            Assert.True(LobbySync.AllHave(id, Version));
+            Assert.True(LobbySync.AllClientsReportModule(id, Version));
         Bus.Inject(7, Packet(1, 9, Manifest(bundle[0], bundle[1], extra[^1])), TestProtocol.Lobby);
-        Assert.False(LobbySync.AllHave(extra[0], Version));
-        Assert.Equal(bytes == 512, LobbySync.AllHave(extra[^1], Version));
+        Assert.False(LobbySync.AllClientsReportModule(extra[0], Version));
+        Assert.Equal(bytes == 512, LobbySync.AllClientsReportModule(extra[^1], Version));
         Game.CurrentGameState.Value = GameState.InitializingGame;
-        Assert.True(LobbySync.AllHave(bundle[0], Version));
-        Assert.Equal(bytes == 512, LobbySync.AllHave(extra[^1], Version));
+        Assert.True(LobbySync.AllClientsReportModule(bundle[0], Version));
+        Assert.Equal(bytes == 512, LobbySync.AllClientsReportModule(extra[^1], Version));
         LobbySync.FinishLoading();
         Assert.Empty(LobbySync.Local);
-        Assert.False(LobbySync.AllHave(bundle[0], Version));
+        Assert.False(LobbySync.AllClientsReportModule(bundle[0], Version));
     }
 
     [Fact]
@@ -147,9 +147,9 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Null(LobbySync.VersionOf(LobbySync.Local, ids[^1]));
         Assert.Equal(Version, LobbySync.VersionOf(LobbySync.Local, small));
         Bus.Inject(7, Packet(1, 1, Local + "|" + small + "=" + Version), TestProtocol.Lobby);
-        Assert.True(LobbySync.AllHave(small, Version));
+        Assert.True(LobbySync.AllClientsReportModule(small, Version));
         Chainloader.PluginInfos[small].Instance = null;
-        Assert.False(LobbySync.AllHave(small, Version));
+        Assert.False(LobbySync.AllClientsReportModule(small, Version));
     }
 
     [Theory]
@@ -162,13 +162,13 @@ public sealed class LobbySyncTests : IDisposable
         Poll(0);
         Chainloader.PluginInfos.Add(id, plugin);
         Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
-        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
         Game.CurrentGameState.Value = GameState.InitializingGame;
-        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
         Game.CurrentGameState.Value = GameState.InLobby;
         Poll(1);
         Bus.Inject(7, Packet(1, 2, Local), TestProtocol.Lobby);
-        Assert.True(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
     }
 
     [Fact]
@@ -427,25 +427,25 @@ public sealed class LobbySyncTests : IDisposable
     {
         const string module = "ratlab.advanced";
         Poll(0);
-        Assert.False(LobbySync.AllHave(module, Version));
+        Assert.False(LobbySync.AllClientsReportModule(module, Version));
         Bus.Inject(7, Packet(1, 1, Api), TestProtocol.Lobby);
-        Assert.False(LobbySync.AllHave(module, Version));
+        Assert.False(LobbySync.AllClientsReportModule(module, Version));
         Bus.Inject(7, Packet(1, 2, "ratlab.advanced=" + previous + "|" + Api), TestProtocol.Lobby);
-        Assert.False(LobbySync.AllHave(module, Version));
+        Assert.False(LobbySync.AllClientsReportModule(module, Version));
         Bus.Inject(7, Packet(1, 3, Local + "|ratlab.config=" + Version), TestProtocol.Lobby);
-        Assert.True(LobbySync.AllHave(module, Version));
-        Assert.False(LobbySync.AllHave("ratlab.disabled", Version));
-        Assert.False(LobbySync.AllHave(module, previous));
+        Assert.True(LobbySync.AllClientsReportModule(module, Version));
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.disabled", Version));
+        Assert.False(LobbySync.AllClientsReportModule(module, previous));
         _net.ConnectedClients.Add(9, new object());
-        Assert.False(LobbySync.AllHave(module, Version));
+        Assert.False(LobbySync.AllClientsReportModule(module, Version));
         Bus.Inject(9, Packet(1, 4, Local), TestProtocol.Lobby);
-        Assert.True(LobbySync.AllHave(module, Version));
+        Assert.True(LobbySync.AllClientsReportModule(module, Version));
         _net.ConnectedClients[9] = new object();
-        Assert.False(LobbySync.AllHave(module, Version));
+        Assert.False(LobbySync.AllClientsReportModule(module, Version));
         Bus.Inject(9, Packet(1, 5, Local), TestProtocol.Lobby);
-        Assert.True(LobbySync.AllHave(module, Version));
+        Assert.True(LobbySync.AllClientsReportModule(module, Version));
         _net.ConnectedClients[0] = new object();
-        Assert.False(LobbySync.AllHave(module, Version));
+        Assert.False(LobbySync.AllClientsReportModule(module, Version));
     }
 
     [Theory]
@@ -459,21 +459,21 @@ public sealed class LobbySyncTests : IDisposable
         {
             Game.CurrentGameState.Value = GameState.InitializingGame;
             Poll(.125f);
-            Assert.True(LobbySync.AllHave("ratlab.advanced", Version));
+            Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
         }
         Game.CurrentGameState.Value = GameState.InGame;
         Poll(.25f);
         Assert.False(Bus.Registered(TestProtocol.Lobby));
         Assert.Empty(LobbySync.Reports);
-        Assert.True(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
         LobbySync.FinishLoading();
         LobbySync.FinishLoading();
-        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
         Assert.Equal(0, Game.CurrentGameState.Subscribers);
         Assert.Equal(0, _net.DisconnectSubscribers);
         Game.CurrentGameState.Value = GameState.InLobby;
         Poll(.5f);
-        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
     }
 
     [Fact]
@@ -482,13 +482,73 @@ public sealed class LobbySyncTests : IDisposable
         Poll(0);
         Bus.Inject(7, Packet(1, 17, Local), TestProtocol.Lobby);
         Game.CurrentGameState.Value = GameState.InitializingGame;
-        Assert.True(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
         _net.ConnectedClients[7] = new object();
         Bus.Inject(7, Packet(1, 18, Local), TestProtocol.Lobby);
-        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
         _net.StopServer();
         Assert.Equal(0, Game.CurrentGameState.Subscribers);
-        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
+    }
+
+    [Fact]
+    public void OldStateChangeCannotCloseAReplacementLobby()
+    {
+        Game.CurrentGameState.OnValueChanged += (_, _) => ReplaceLobby();
+        Poll(0);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        CheckReplacement();
+    }
+
+    [Fact]
+    public void OldDisconnectCannotRetireAReportWithTheSameClientIdInANewLobby()
+    {
+        _net.OnClientDisconnectCallback += Rejoin;
+        void Rejoin(ulong id)
+        {
+            _net.OnClientDisconnectCallback -= Rejoin;
+            _net.ConnectedClients.Add(id, new object());
+            ReplaceLobby();
+        }
+        Poll(0);
+        _net.Disconnect(7);
+        CheckReplacement();
+    }
+
+    [Fact]
+    public void OldStopWhileLoadingCannotCloseAReplacementLobby()
+    {
+        _net.OnServerStopped += Rehost;
+        void Rehost(bool wasHost)
+        {
+            _net.OnServerStopped -= Rehost;
+            _net.IsHost = true;
+            ReplaceLobby();
+        }
+        Poll(0);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        _net.StopServer();
+        CheckReplacement();
+    }
+
+    private void ReplaceLobby()
+    {
+        GameManager.instance = new GameManager();
+        Poll(1);
+        Bus.Inject(7, Packet(1, 77, Local), TestProtocol.Lobby);
+    }
+
+    private void CheckReplacement()
+    {
+        Assert.True(Bus.Registered(TestProtocol.Lobby));
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
+        Assert.Equal(1, _net.DisconnectSubscribers);
+        Assert.Equal(1, Game.CurrentGameState.Subscribers);
+        _net.StopServer();
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Assert.Empty(LobbySync.Reports);
+        Assert.Equal(0, _net.DisconnectSubscribers);
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
     }
 
     [Fact]

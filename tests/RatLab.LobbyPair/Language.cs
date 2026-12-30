@@ -33,7 +33,7 @@ public sealed partial class TrioProbe
     private static void CheckLabel(string original, string token)
     {
         var parts = token.Split(',');
-        if (!Catalog.TryGetValue(parts[0], out var pair))
+        if (parts[0].StartsWith("api:", StringComparison.Ordinal) || !Catalog.TryGetValue(parts[0], out var pair))
             throw new InvalidDataException("unknown label " + token);
         object[] args = parts.Skip(1).Select(n => (object)decimal.Parse(n, CultureInfo.InvariantCulture)).ToArray();
         string source = string.Format(CultureInfo.InvariantCulture, pair.Chinese, args);
@@ -49,6 +49,7 @@ public sealed partial class TrioProbe
     {
         if (Catalog.Count == 0)
         {
+            ReadCatalog("api", "api:");
             ReadCatalog("settings", "");
             ReadCatalog("roles", "roles:");
             ReadCatalog("tarot", "tarot:");

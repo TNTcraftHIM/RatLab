@@ -455,13 +455,16 @@ internal static class PracticeHud
                 return (Copy.Prompt("mole.recruit", _sprint),
                     Exercises.MoleDown ? NativeHud.Text["shepherd.down"] : Copy["mole.play"]);
             }
+            if (Shepherd.CanJump(chef))
+                return (chef.GetCurrentInteractable() ? NativeHud.Text["blocked.busy"] :
+                    Copy.Prompt("mole.jump", _sprint), Copy["mole.chef"]);
             if (chef.IsHoldingItem)
                 return (Copy.Prompt("chef.drop", _use), Copy["mole.awake"]);
             if (!mole)
                 return (Copy["mole.pick"], Copy["mole.awake"]);
             if (Exercises.MoleDown)
                 return (NativeHud.Text["shepherd.down"], Copy["mole.dead"]);
-            return (Copy.Prompt(Shepherd.CanJump(chef) ? "mole.jump" : "mole.follow", _sprint), Copy["mole.chef"]);
+            return (Copy.Prompt("mole.follow", _sprint), Copy["mole.chef"]);
         }
         if (!RatStatus.CanLocate(mole))
             return (Copy["mole.unavailable"], Copy["mole.controls"]);

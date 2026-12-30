@@ -205,14 +205,9 @@ internal static class Session
         if (!Roles || !view.Valid)
             return;
         if (_host)
-        {
             Plugin.RequestReport(_network.LocalClientId, view);
-            return;
-        }
-        using var packet = new FastBufferWriter(ReportBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in view);
-        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+        else
+            SendPacket(NetworkManager.ServerClientId, in view);
     }
 
     public static void ReportSight(ulong chefActor, ulong ratActor, double sampledAt, bool seen)
@@ -255,14 +250,9 @@ internal static class Session
         if (!Roles || !request.Valid)
             return;
         if (_host)
-        {
             Plugin.RequestDuel(_network.LocalClientId, request);
-            return;
-        }
-        using var packet = new FastBufferWriter(DuelBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in request);
-        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet, NetworkDelivery.ReliableSequenced);
+        else
+            SendPacket(NetworkManager.ServerClientId, in request);
     }
 
     public static void RequestExile(ExileReport report)
@@ -270,14 +260,9 @@ internal static class Session
         if (!Roles || !report.Valid)
             return;
         if (_host)
-        {
             Plugin.RequestExile(_network.LocalClientId, report);
-            return;
-        }
-        using var packet = new FastBufferWriter(ExileBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in report);
-        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet, NetworkDelivery.ReliableSequenced);
+        else
+            SendPacket(NetworkManager.ServerClientId, in report);
     }
 
     public static void ReadyGamble(uint turn, ulong actor)
@@ -655,25 +640,33 @@ internal static class Session
         _ => false
     };
 
+    // 只有共享效果允许省略收件人。Trap 的夹口和伤势公开，治疗进度仍可单发。
+    private static bool CanBroadcast(EffectKind kind) => kind is
+        EffectKind.Rat or EffectKind.Scarecrow or EffectKind.Breath or EffectKind.RecallStart or
+        EffectKind.RecallLand or EffectKind.RecallBlocked or EffectKind.Trap or EffectKind.Alert or
+        EffectKind.Patrol or EffectKind.Bowl or EffectKind.WardenEnd or EffectKind.WardenHold;
+
     public static void Emit(Cast cast, ulong? recipient = null)
     {
-        if (!Roles || !_host || !ValidCast(cast) ||
-            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or EffectKind.ShepherdJump or
-                EffectKind.PoisonAlarm or EffectKind.ExileFailed or EffectKind.NoCageSite or EffectKind.ExileReturned or
-                EffectKind.SnarePrompt))
+        if (!Roles || !_host || !ValidCast(cast) || (!recipient.HasValue && !CanBroadcast(cast.Kind)))
             return;
-        // 房主直接驱动机器厨师，姿态只给客机插值。与放置、折返共用有序消息。
-        if (cast.Kind != EffectKind.Patrol && (!recipient.HasValue || recipient == _network.LocalClientId))
+        if (recipient is ulong to && to != _network.LocalClientId)
         {
-            FieldEffects.Play(cast);
-            if (recipient.HasValue)
-                return;
+            if (_network.ConnectedClients.ContainsKey(to))
+                SendPacket(to, in cast);
+            return;
         }
+        // 房主直接驱动机器厨师，姿态只给客机插值。
+        if (cast.Kind != EffectKind.Patrol)
+            FieldEffects.Play(cast);
+        if (recipient.HasValue)
+            return;
+
         using var packet = new FastBufferWriter(CastBytes, Allocator.Temp);
         packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in cast);
         foreach (ulong id in _network.ConnectedClientsIds)
-            if (id != _network.LocalClientId && (!recipient.HasValue || id == recipient))
+            if (id != _network.LocalClientId)
                 _messages.SendNamedMessage(Channel, id, packet, NetworkDelivery.ReliableSequenced);
     }
 

@@ -1,4 +1,4 @@
-const { rows, ideas, settings } = JSON.parse(document.querySelector("#records").textContent);
+const { rows, ideas, settings, searchNames } = JSON.parse(document.querySelector("#records").textContent);
 const $ = (s) => document.getElementById(s),
   unique = (a) => [...new Set(a)];
 const esc = (s) =>
@@ -122,10 +122,10 @@ $("reset").onclick = () => showQuery("");
 document.querySelectorAll(".search button").forEach((b) => (b.onclick = () => showQuery(b.textContent)));
 function ideaGroup(idea) {
   if (idea.status !== "进阶") return idea.status;
-  return idea.job || idea.chefStyle || idea.chefTool || idea.chefAlly || idea.roleRule ? "职业对抗" : "原版任务增强";
+  return idea.job || idea.chefStyle || idea.chefTool || idea.chefAlly || idea.roleRule ? "职业对抗" : "任务异化";
 }
 function recipes(mode) {
-  const modes = ["全部玩法", "职业对抗", "原版任务增强", "QoL", "原版可试"];
+  const modes = ["全部玩法", "职业对抗", "任务异化", "QoL", "原版可试"];
   $("modes").innerHTML = modes
     .map((m) => '<button class="option ' + (mode === m ? "on" : "") + '">' + m + "</button>")
     .join("");
@@ -168,15 +168,18 @@ function recipes(mode) {
 }
 $("tryTeams").onclick = () => page("teams");
 function findSettings() {
-  const query = $("settingQuery").value.trim().toLowerCase()
+  const input = $("settingQuery").value.trim().toLowerCase();
+  const query = (Object.hasOwn(searchNames, input) ? searchNames[input] : input)
     .replace("逆风救援", "逆风开笼").replace("人数上限", "总人数")
-    .replace("进阶对抗", "职业与任务").replace("地图与任务", "原版任务增强")
-    .replace(/餐厅捷径|捷径房间|扩建|(?:原版餐厅|餐厅|地图|(?:随机)?整厅)?重排/, "原版地图增强").replace("拼房挑战", "自定义地图挑战")
-    .replace("地图玩法", "地图与房间").replace("地图模式", "对局类型").replace("挑战局", "挑战")
-    .replace(/(?:房主)?手绘图?/, "drawing").replaceAll("\\", "/");
+    .replace("进阶对抗", "职业与任务").replace(/地图与任务|(?:原版)?任务增强/, "任务异化")
+    .replace(/餐厅捷径|捷径房间/, "单间扩建").replace("随机整厅重排", "随机大改")
+    .replace(/(?:原版餐厅|餐厅|地图|整厅)?重排/, "手选地图").replace("原版地图增强", "餐厅布局")
+    .replace(/拼房挑战|自定义地图挑战/, "自制地图").replace("地图玩法", "地图与房间")
+    .replace(/地图模式|对局类型/, "地图来源").replace("挑战局", "挑战")
+    .replace(/(?:房主)?手绘图?/, "drawing").replaceAll("\\", "/").toLowerCase();
   const terms = query.split(/\s+/);
   const matches = Object.entries(settings)
-    .map(([key, path]) => path + "　·　" + key)
+    .flatMap(([key, paths]) => paths.split("\n").map(path => path + "　·　" + key))
     .filter(line => terms.every(word => line.toLowerCase().includes(word)));
   $("settingPaths").textContent = query ? matches.join("\n") || "没有匹配项。试试职业名、设置名或配置键。" : "";
 }

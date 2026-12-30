@@ -1171,7 +1171,7 @@ internal static partial class Scenarios
         BackToPage("厨师通用");
         BackToPage("职业对抗");
         BackToPage("职业与任务");
-        OpenFeature("原版任务增强");
+        OpenFeature("任务异化");
         Draw("随机任务点");
         Draw("随机复活法阵");
         Draw("扩展任务池");

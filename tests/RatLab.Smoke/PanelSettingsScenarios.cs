@@ -52,6 +52,17 @@ internal static partial class Scenarios
     private static ConfigEntry<int> HostTimer(string key) =>
         (ConfigEntry<int>)_advanced.Config.Items[("Match", key)];
 
+    private static void CheckTaskOrder()
+    {
+        var text = new TextTable(_advanced.GetType(), "settings");
+        var toggles = new[] { "host.expanded-goals", "host.goals", "host.ritual", "host.random-phone", "host.lock" }
+            .Select(key => text[key]).ToArray();
+        Require(UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey).SequenceEqual(toggles) &&
+            UiProbe.Navigation.Where(link => link.EndsWith(" ›", StringComparison.Ordinal))
+                .SequenceEqual(toggles.Take(2).Select(caption => caption + " ›")),
+            "the extra task pool comes first and only it and shuffled sites have detail links");
+    }
+
     // Enter on the module home with both systems enabled. Restore that preset before the gameplay scenarios.
     private static void CheckIndependentTaskPages(TextTable text)
     {
@@ -67,30 +78,35 @@ internal static partial class Scenarios
             Draw("开笼时机判定") && !MatchOption("CageCheck").Value && roles.Value && tasks.Value,
             "the host can turn off cage timing independently of either master");
         BackToPage("职业与任务");
-        Require(Draw("原版任务增强") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
-        OpenFeature("原版任务增强");
+        Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
+        OpenFeature("任务异化");
         Require(Inactive(), "disabled tasks do not advertise active layouts or a selected task count");
         OpenFeature("随机任务点");
         Require(Inactive() && UiProbe.Toggles.Count == 3, "the saved layout range remains editable while tasks are off");
-        BackToPage("原版任务增强");
+        BackToPage("任务异化");
         OpenFeature("扩展任务池");
         Require(Inactive() && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
             Draw("堵住男女厕马桶") && Inactive() && !MatchOption("GoalToilets").Value && !tasks.Value,
             "preparing a task pool does not enable tasks");
-        BackToPage("原版任务增强");
+        BackToPage("任务异化");
         Require(!UiProbe.Buttons.Contains("任务内容"), "disabling tasks does not expose the experimental page");
         BackToPage("职业与任务");
-        Require(Draw("原版任务增强") && roles.Value && tasks.Value,
+        Require(Draw("任务异化") && roles.Value && tasks.Value,
             "start the module reset with both switches on so either missing reset is observable");
         Require(Draw("恢复本页默认") && !roles.Value && !tasks.Value &&
             !MatchOption("CageCheck").Value && MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
             "home reset switches both systems off without rewriting their child settings");
-        Require(Draw("原版任务增强") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
+        Require(Draw("任务异化") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
             "task-only mode shows the participant version requirement on the module home");
-        OpenFeature("原版任务增强");
+        OpenFeature("任务异化");
         Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) && !UiProbe.Toggles.ContainsKey("开笼时机判定") &&
             UiProbe.Notes.Contains(text.Format("map.goals", 3)) && !UiProbe.Notes.Contains(pool),
             "task-only mode uses the three saved tasks and full layout range");
+        int summary = UiProbe.PageRows.IndexOf(text.Format("map.goals", 3));
+        Require(UiProbe.PageRows.IndexOf("扩展任务池") < summary && summary < UiProbe.PageRows.IndexOf("随机任务点") &&
+            UiProbe.PageRows.IndexOf("随机任务点") < UiProbe.PageRows.IndexOf(range) &&
+            UiProbe.PageRows.IndexOf(range) < UiProbe.PageRows.IndexOf("随机复活法阵"),
+            "task count and layout count follow their respective switches");
         OpenFeature("扩展任务池");
         Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
             UiProbe.Notes.Contains(pool) && !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
@@ -100,7 +116,7 @@ internal static partial class Scenarios
             MatchOption("GoalHeist").Value && MatchOption("GoalRelight").Value && !MatchOption("GoalPriority").Value &&
             MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value && !roles.Value && tasks.Value,
             "resetting the pool restores all four cards with priority off");
-        BackToPage("原版任务增强");
+        BackToPage("任务异化");
         Require(Draw("恢复本页默认") && !MatchOption("CageCheck").Value && tasks.Value && !roles.Value,
             "task settings do not reset the saved cage timing preference");
         BackToPage("职业与任务");
@@ -505,7 +521,7 @@ internal static partial class Scenarios
             "all role, style and utility presets retain independent edits after the utility-only reset");
         BackToPage("职业对抗");
         BackToPage("职业与任务");
-        OpenFeature("原版任务增强");
+        OpenFeature("任务异化");
         Require(Draw("任务锁定") && Draw("任务锁定（秒）+") && Draw("任务锁定") &&
             HostTimer("GoalLockSeconds").Value == 31 && !UiProbe.Steps.ContainsKey("任务锁定（秒）") &&
             Draw("恢复本页默认") && HostTimer("GoalLockSeconds").Value == 30 &&

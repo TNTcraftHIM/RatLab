@@ -5,7 +5,7 @@ using RatLab.API;
 
 namespace RatLab.QoL;
 
-[BepInPlugin(Id, "Rat Lab QoL", Panel.Version)]
+[BepInPlugin(Id, "Rat Lab Room & Rescue", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
 public sealed class Plugin : BaseUnityPlugin
 {

@@ -237,9 +237,11 @@ function Assert-ReorderRound {
     $room = $request
     if ($request -eq 11) {
         $offer = Read-ComboLine host $round 'COMBO_OFFER code=\d+'
-        $randomRooms = @{ 17=7; 18=8; 19=9; 20=10; 25=16; 26=17 }
-        $room = $randomRooms[[int]($offer -split '=')[1]]
-        if (!$room) { throw 'Random restaurant offer outside rooms 7–10, 16 and 17.' }
+        $room = switch ($offer) {
+            'COMBO_OFFER code=25' { 16 }
+            'COMBO_OFFER code=26' { 17 }
+            default { throw 'Random overhaul must offer room 16 or 17.' }
+        }
     }
     $layout = if ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 } elseif ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
     $code = if ($room -in 12..17) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }

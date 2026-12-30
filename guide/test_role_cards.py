@@ -122,6 +122,11 @@ class RoleCardTests(unittest.TestCase):
                     if role == "style.shepherd":
                         notice = "".join(s.text or "" for s in card.findall(f"dl/dd/span[@class='{lang}']"))
                         self.assertIn("inherits the ping cooldown" if en else "报点冷却由新人继承", notice)
+                        self.assertIn("empty-handed" if en else "空手", action_text)
+                        self.assertEqual(keys("tip"), [sprint])
+                        tip = "".join(card.find(f"p[@class='tip']/span[@class='{lang}']").itertext())
+                        self.assertRegex(tip, r"gun or item.*leave the rat" if en else r"可带枪和物品.*不能带鼠")
+                        self.assertNotIn("empty-handed" if en else "空手", tip)
                     if role == "style.gunslinger":
                         self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
                     if role == "style.scarecrow":

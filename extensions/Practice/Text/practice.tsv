@@ -186,9 +186,9 @@ mole.awake	目标要清醒，不能是现任内鬼	Choose an awake rat other tha
 mole.dead	按 Y 抱起下一只鼠，策反并放手后就能报点	Press Y to grab a rat. Recruit it, then let go so it can ping.
 mole.replace	按 {0} 换内鬼，另按交互键放手	Press {0} to switch Moles, then press Use to let go.
 mole.inherit	前内鬼恢复原职，新内鬼沿用剩余报点冷却	The old Mole gets their role back. Ping cooldown carries over.
-mole.jump	空手按 {0} 传送到最近的可用报点附近	Press {0} empty-handed to teleport near the closest safe ping.
+mole.jump	按 {0} 传送到最近的可用报点旁，可以带枪	Press {0} to teleport near the closest safe ping. You can take your gun.
 mole.follow	抱起另一只清醒鼠，按 {0} 换内鬼	Pick up another awake rat. Press {0} to switch Moles.
-mole.chef	G 切回内鬼    Y 抱另一只鼠    T 重摆目标	G Play as Mole    Y Grab another rat    T Reset targets
+mole.chef	G 切回内鬼    空手按 Y 抱另一只鼠    T 重摆目标	G Play as Mole    Y Grab a rat with empty hands    T Reset targets
 mole.cooldown	报点冷却中	Ping on cooldown
 mole.unavailable	等能在笼外自由行动时再报点	You can ping when you're free outside the cage.
 mole.report	看着其他鼠，按 {0} 向厨师报点	Face other rats. Press {0} to ping them for the chef.

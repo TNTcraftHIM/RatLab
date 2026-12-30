@@ -102,7 +102,7 @@ internal static partial class Scenarios
                 StyleOption(style).Value = style == ChefStyle.Gambler;
             slots.Value = 3;
             SeatPlayers(4, 4);
-            ReportTaskVersions("0.0.53");
+            ReportTaskVersions("0.0.54");
             StartRound(Time.time + 1);
             Require(Last(Chef).Style == ChefStyle.None && Game.RatControllers.All(r => Last(r).Job == Job.None),
                 "an older peer excludes both card actions");

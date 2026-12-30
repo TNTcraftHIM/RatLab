@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 namespace RatLab.API;
 
 /// <summary>房主设置面板和本地提示。绘制事件中只在值变化时写配置。</summary>
-[BepInPlugin(Id, "Rat Lab Base API", Version)]
+[BepInPlugin(Id, "Rat Lab Core API", Version)]
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
@@ -16,10 +16,12 @@ public sealed partial class Panel : BaseUnityPlugin
 
     public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }
-    public int Present { get; private set; }
+    /// <summary>房主在大厅绘制或采集房规时的 NGO 连接数，含房主本人。其他时候为 0。</summary>
+    public int ConnectedClientCount { get; private set; }
 
     /// <summary>房主在大厅、加载和 Round.Started 中核对本机与每条在线连接的模块版本。未上报时返回 false。</summary>
-    public static bool AllHave(string id, string version) => LobbySync.AllHave(id, version);
+    public static bool AllClientsReportModule(string id, string version) =>
+        LobbySync.AllClientsReportModule(id, version);
 
     /// <summary>注册模组的设置入口。用插件 GUID 作为唯一标识，卸载时释放返回的句柄。</summary>
     public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
@@ -128,7 +130,7 @@ public sealed partial class Panel : BaseUnityPlugin
         _notice = default;
         try
         {
-            Unregister(_registered);
+            UnregisterView(_registered);
         }
         finally
         {
@@ -137,18 +139,18 @@ public sealed partial class Panel : BaseUnityPlugin
     }
 
     /// <summary>接管房间设置界面，替换时释放旧实例。</summary>
-    public static void Register(IPanelView view)
+    public static void RegisterView(IPanelView view)
     {
         if (view == null)
             throw new ArgumentNullException(nameof(view));
         if (ReferenceEquals(view, _registered))
             return;
-        Unregister(_registered);
+        UnregisterView(_registered);
         _registered = view;
     }
 
     /// <summary>只注销当前注册的同一实例，旧插件迟到的卸载不影响新界面。</summary>
-    public static void Unregister(IPanelView view)
+    public static void UnregisterView(IPanelView view)
     {
         if (view == null || !ReferenceEquals(view, _registered))
             return;
@@ -211,7 +213,7 @@ public sealed partial class Panel : BaseUnityPlugin
         ReadOnly = false;
         var canvas = GameCanvas.instance;
         Hosting = false;
-        Present = 0;
+        ConnectedClientCount = 0;
         if (_notice.Text != null && (!ReferenceEquals(game, _notice.Game) || Round.Id != _notice.RoundId ||
             !Round.Connected(game) || !Round.InVersus(game) || Time.unscaledTime >= _notice.Expires ||
             (float.IsPositiveInfinity(_notice.Expires) && !Round.Active)))
@@ -245,7 +247,7 @@ public sealed partial class Panel : BaseUnityPlugin
         bool versus = Versus = !lobby || game.GameModeVar.Value == GameMode.Versus;
         if (lobby && game.IsHost)
         {
-            Present = game.NetworkManager.ConnectedClientsIds.Count;
+            ConnectedClientCount = game.NetworkManager.ConnectedClientsIds.Count;
             PublishOptions(versus);
         }
         // 采集房规时，模组回调可能已经替换或注销了视图。

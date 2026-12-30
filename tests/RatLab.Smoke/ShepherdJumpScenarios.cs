@@ -20,6 +20,7 @@ internal static partial class Scenarios
             Net.ServerTime.Offset = 0;
             CheckJumpSelection();
             CheckJumpWindows();
+            CheckShepherdCarry();
             CheckRemoteShepherdJump();
             CheckJumpExpiry();
         }
@@ -230,6 +231,54 @@ internal static partial class Scenarios
         }
     }
 
+    private static void CheckShepherdCarry()
+    {
+        foreach (bool armed in new[] { false, true })
+        {
+            PrepareJump();
+            var item = armed ? new GunInteractable(4720).Pickup : new PickUpInteractable { NetworkObjectId = 4721 };
+            item.holdOffset = new Vector3(.15f, .24f);
+            item.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+            item.Update();
+            item.FixedUpdate();
+            int aligned = item.Alignments;
+            var old = item.transform.position;
+            var mark = Fighter.CharacterController.transform.position;
+            PingForJump();
+            double until = Last(Chef).BoostUntil;
+            Require(until > Net.ServerTime.Time && item.HeldBy == Chef && Chef.HeldObject == item &&
+                item.OwnerClientId == Chef.OwnerClientId && item.Pickups == 1, "a real held item and a live jump window");
+            Physics.Wall = true;
+            PressShift();
+            Physics.Wall = false;
+            Require(Last(Chef).BoostUntil == until && Chef.Teleports == 0 && item.transform.position == old &&
+                item.Drops == 0, "a blocked landing does not move or release the shepherd's cargo");
+            PressShift();
+            PressShift();
+            var point = mark + Vector3.back * 2.25f;
+            Require(Chef.Teleports == 1 && Last(Chef).BoostUntil == 0 && Last(Runner).Wait > 0 &&
+                Chef.HeldObject == item && item.HeldBy == Chef && item.OwnerClientId == Chef.OwnerClientId &&
+                item.Drops == 0 && item.Alignments == aligned + 2 && item.transform.position == point + item.holdOffset &&
+                (!armed || item.Gun && item.Gun.OwnerClientId == Chef.OwnerClientId),
+                $"the host jumps once with the same {(armed ? "gun" : "item")} and retains ownership");
+            CheckJumpPose(point, mark);
+            item.Drop(Chef);
+            Require(!item.HeldBy && !Chef.HeldObject && item.Drops == 1 && item.DroppedFrom == point,
+                "the carried item can be dropped normally after the jump");
+        }
+
+        PrepareJump();
+        PingForJump();
+        int sent = Bus.Sent.Count;
+        RecruitHeld(Fighter);
+        Require(Chef.Teleports == 0 && Last(Chef).BoostUntil == 0 && Chef.HeldRat == Fighter &&
+            Last(Fighter).Job == Job.Mole && Effects(sent, EffectKind.ShepherdJump).Length == 0,
+            "holding an awake rat gives recruitment priority over the old report");
+        ReleaseMole(Fighter);
+        PressShift();
+        Require(Chef.Teleports == 0, "a new mole cannot reuse the former mole's report");
+    }
+
     private static void CheckRemoteShepherdJump()
     {
         PrepareJump(localChef: false);
@@ -252,9 +301,6 @@ internal static partial class Scenarios
         action.IsActivatedVar.Value = true;
         UiProbe.Interactables = new Interactable[] { action, meal };
         Request(Fighter.OwnerClientId, 0);
-        var cheese = Chef.HoldCheese(4716);
-        Request(Chef.OwnerClientId, 0);
-        cheese.Drop(Chef);
         // A different awake captive now means a deliberate handoff. A stunned captive still blocks both actions.
         Fighter.RatStateVar.Value = RatController.RatState.Stunned;
         Fighter.Grab(Chef);
@@ -263,9 +309,17 @@ internal static partial class Scenarios
         Fighter.RatStateVar.Value = RatController.RatState.Normal;
         action.StartInteract(Chef);
         Request(Chef.OwnerClientId, 0);
-        Require(action.IsTimingVar.Value && Effects(sent, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == until,
-            "other rats, occupied hands and active chef interactions cannot request or consume a jump");
+        var cheese = Chef.HoldCheese(4716);
+        Request(Chef.OwnerClientId, 0);
+        Require(action.IsTimingVar.Value && Chef.HeldObject == cheese && cheese.HeldBy == Chef &&
+            Effects(sent, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == until,
+            "other rats, stunned passengers and timed interactions still block a jump while the report stays open");
         action.StopInteract(Chef);
+        cheese.OwnerClientId = Runner.OwnerClientId;
+        Request(Chef.OwnerClientId, 0);
+        Require(Effects(sent, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == until &&
+            cheese.Alignments == 0, "a guest cannot carry a stale item whose ownership already changed");
+        cheese.OwnerClientId = Chef.OwnerClientId;
 
         byte[] Blocked(string reason)
         {
@@ -312,6 +366,9 @@ internal static partial class Scenarios
             item.HeldBy == Runner && Runner.HeldObject == item && item.Drops == 0 && meal.IsTimingVar.Value &&
             meal.InteractingPlayer == Runner && meal.FillAmountVar.Value == .5f,
             "a jump cannot move, interrupt or disarm the reporting mole during a meal");
+        Require(Chef.HeldObject == cheese && cheese.HeldBy == Chef && cheese.Drops == 0 && cheese.Alignments == 0,
+            "the server authorizes the carrying guest without moving its item locally");
+        cheese.Drop(Chef);
         meal.StopInteract(Runner);
         UiProbe.Interactables = actions;
 
@@ -325,9 +382,9 @@ internal static partial class Scenarios
             messages.Inject(0, open);
             Require(UiProbe.NearestReport(Chef) == mark, "the host's grant enables the guest target at the matching marker");
             var held = Chef.HoldCheese(4717);
-            PressShift();
-            DropAsGuest(held, Chef);
-            Require(messages.Sent.Count == 0, "a guest holding an item cannot request a jump");
+            held.holdOffset = new Vector3(.13f, .07f);
+            held.transform.position = Chef.CharacterController.transform.position + held.holdOffset;
+            var original = held.transform.position;
             PressShift();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
@@ -354,8 +411,11 @@ internal static partial class Scenarios
             Chef.NetworkObjectId--;
             Require(Chef.Teleports == 0 && UiProbe.BlockedJumps == failures + 1 && UiProbe.ShepherdJumps == successes,
                 "a peer, old channel, invalid coordinates, bad yaw, stale window or different body cannot consume the jump");
+            DropAsGuest(held, Chef);
             messages.Inject(0, landing.Bytes);
             CheckJumpPose(point, mark);
+            Require(!Chef.HeldObject && !held.HeldBy && held.transform.position == original && held.Alignments == 0,
+                "dropping the item before the approved landing leaves it at the old location");
             messages.Inject(0, landing.Bytes);
             messages.Inject(0, closed);
             messages.Inject(0, open);
@@ -377,11 +437,86 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             int previous = Chef.Teleports;
-            var held = Chef.HoldCheese(4719);
+            PressShift();
+            Require(messages.Sent.Count == 1, "the guest requested an empty-handed jump before catching the passenger");
+            Fighter.Grab(Chef);
             messages.Inject(0, landing.Bytes);
-            DropAsGuest(held, Chef);
+            Require(Chef.HeldRat == Fighter && Fighter.IsHeldByChef && Chef.Teleports == previous,
+                "the guest cannot transport a rat caught before the reply");
+            Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
             messages.Inject(0, landing.Bytes);
-            Require(Chef.Teleports == previous, "a late pickup prevents transport even if the landing is replayed after dropping it");
+            Require(Chef.Teleports == previous, "dropping the passenger cannot revive the discarded reply");
+        }, open);
+        foreach (bool armed in new[] { false, true })
+        {
+            AsGuest(Chef, messages =>
+            {
+                int previous = Chef.Teleports;
+                Chef.CharacterController.transform.position = new Vector3(-6, 0, 8);
+                // Reproduce native pickup replication. A guest cannot claim ownership by calling the server RPC locally.
+                var gun = armed ? new GunInteractable(4722) : null;
+                var held = armed ? gun.Pickup : Chef.HoldCheese(4719);
+                if (armed)
+                {
+                    gun.SetOwner(Chef.OwnerClientId);
+                    gun.BulletCountVar.Value = 2;
+                    held.HeldByVar.Value = new(Chef);
+                    Chef.HeldObject = held;
+                }
+                held.holdOffset = new Vector3(.13f, .07f);
+                held.transform.position = Chef.CharacterController.transform.position + held.holdOffset;
+                PressShift();
+                var request = messages.Sent.Single();
+                Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
+                    request.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })) &&
+                    Chef.Teleports == previous && held.Alignments == 0, "held cargo still needs a server-approved landing");
+                messages.Inject(0, landing.Bytes);
+                messages.Inject(0, landing.Bytes);
+                CheckJumpPose(point, mark);
+                Require(Chef.Teleports == previous + 1 && Chef.HeldObject == held && held.HeldBy == Chef &&
+                    held.OwnerClientId == Chef.OwnerClientId && held.Alignments == 2 && held.transform.position == point + held.holdOffset &&
+                    held.Sends == 0 && held.Drops == 0 && (!armed || gun.OwnerClientId == Chef.OwnerClientId && gun.BulletCountVar.Value == 2),
+                    $"the guest lands once with the same {(armed ? "gun" : "item")} aligned after the hands move");
+                DropAsGuest(held, Chef);
+            }, open);
+        }
+        AsGuest(Chef, messages =>
+        {
+            int previous = Chef.Teleports;
+            PressShift();
+            var fresh = Chef.HoldCheese(4724);
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.Teleports == previous + 1 && Chef.HeldObject == fresh && fresh.HeldBy == Chef &&
+                fresh.Alignments == 2 && fresh.transform.position == point + fresh.holdOffset && messages.Sent.Count == 1,
+                "a valid pickup while the approval is in flight follows its current owner");
+            DropAsGuest(fresh, Chef);
+        }, open);
+        AsGuest(Chef, messages =>
+        {
+            int previous = Chef.Teleports;
+            PressShift();
+            var stale = Chef.HoldCheese(4723);
+            stale.HeldByVar.Value = default;
+            messages.Inject(0, landing.Bytes);
+            stale.HeldByVar.Value = new(Chef);
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.Teleports == previous && stale.Alignments == 0 && messages.Sent.Count == 1,
+                "a one-sided item link rejects the reply and repairing it cannot replay the landing");
+            DropAsGuest(stale, Chef);
+        }, open);
+        AsGuest(Chef, messages =>
+        {
+            int previous = Chef.Teleports;
+            PressShift();
+            UiProbe.Interactables = new Interactable[] { action };
+            action.StartInteract(Chef);
+            Require(action.IsTimingVar.Value && action.InteractingPlayer == Chef, "a timed action began after the jump request");
+            messages.Inject(0, landing.Bytes);
+            action.StopInteract(Chef);
+            UiProbe.Interactables = actions;
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.Teleports == previous && messages.Sent.Count == 1,
+                "a timed interaction at delivery blocks the jump even if the same reply arrives later");
         }, open);
         AsGuest(Chef, messages =>
         {

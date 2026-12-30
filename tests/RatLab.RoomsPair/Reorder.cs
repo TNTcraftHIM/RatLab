@@ -24,7 +24,7 @@ public sealed partial class TrioProbe
         DispatchCase ? 14 : FourTablesCase ? (_scenario == "reorder-12" ? 12 : 13) :
         ReorderTasks ? 6 + _round :
         _round == 1 || _scenario == "reorder" ? 7 : _round == 2 ? 9 : 8;
-    private static bool RandomReorderCode(int code) => code is >= 17 and <= 20 or 25 or 26;
+    private static bool RandomReorderCode(int code) => code is 25 or 26;
     private static bool BackMoved => ActualRoom is 17 or 19 or 20 or 22;
     private static bool LongTableMoved => ActualRoom is 18 or 19 or 20;
     // Preserve natural map, task and placement draws throughout ReorderTasks.

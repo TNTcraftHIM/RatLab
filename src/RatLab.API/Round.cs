@@ -15,6 +15,7 @@ public static class Round
     private static readonly Dictionary<ulong, int> LastTaunt = new();
     private static GameManager _game;
     private static NetworkManager _host;
+    private static Action<bool> _stopped;
     // 局号只在开局时增加。卸载同样要让调用栈里尚未返回的旧通知失效。
     private static int _revision;
 
@@ -83,9 +84,15 @@ public static class Round
             {
                 _game = __instance;
                 _host = __instance.NetworkManager;
-                _host.OnServerStopped += OnStopped;
                 Id++;
-                _revision++;
+                // 停服通知的前一位订阅者可能已在同一实例上重开，退订无法撤回正在分发的回调。
+                int started = ++_revision;
+                _stopped = _ =>
+                {
+                    if (started == _revision)
+                        Rethrow(End());
+                };
+                _host.OnServerStopped += _stopped;
                 errors = Dispatch(Started, handler => handler(__instance), errors);
             }
             Rethrow(errors);
@@ -95,8 +102,6 @@ public static class Round
             LobbySync.FinishLoading();
         }
     }
-
-    private static void OnStopped(bool wasHost) => Rethrow(End());
 
     internal static void Poll(GameManager game)
     {
@@ -110,7 +115,8 @@ public static class Round
         if (_game is null)
             return null;
 
-        _host.OnServerStopped -= OnStopped;
+        _host.OnServerStopped -= _stopped;
+        _stopped = null;
         _game = null;
         _host = null;
         LastTaunt.Clear();

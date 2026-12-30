@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-[BepInPlugin(Id, "Rat Lab Advanced", Panel.Version)]
+[BepInPlugin(Id, "Rat Lab Roles & Tasks", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
 public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
 {
@@ -25,7 +25,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     private static bool CanUseRoles => Round.Active && Session.Roles;
 
     bool IRestaurantRules.AllowsLayoutChanges => GameManager.instance && GameManager.instance.IsHost &&
-        _settings != null && ((!_settings.Requested && !_settings.Tasks) || Panel.AllHave(Id, Panel.Version));
+        _settings != null && ((!_settings.Requested && !_settings.Tasks) || Panel.AllClientsReportModule(Id, Panel.Version));
 
     // 正式职业局单独同步开笼判定，旧试验仍限于隔离测试。
     internal static TaskFeatures Features => ServiceTask.Experimental
@@ -106,7 +106,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         bool replaced = Round.GoalsReplaced(preview: false);
         bool roles = !replaced && _settings.Requested;
         bool tasks = !replaced && _settings.Tasks;
-        bool sameVersion = (tasks || roles) && Panel.AllHave(Id, Panel.Version);
+        bool sameVersion = (tasks || roles) && Panel.AllClientsReportModule(Id, Panel.Version);
         bool ready = tasks && sameVersion;
         // 纯任务局要求全员同版。职业局缺报仍可按预设启用随机点位、法阵和锁定。
         var features = ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;

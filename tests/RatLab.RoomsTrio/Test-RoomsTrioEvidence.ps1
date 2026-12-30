@@ -84,7 +84,9 @@ try {
     Test-RoomsRejection one 'v53 Advanced protocol idle' 'v52 Advanced protocol idle' 'v53 Advanced protocol idle'
     Test-RoomsRejection host 'cage timing is inactive without roles' 'cage timing active' 'cage timing is inactive'
     Test-RoomsRejection host 'manual rooms 16 and 17 use codes 25 and 26' 'manual rooms swapped' 'manual rooms 16 and 17'
-    Test-RoomsRejection one 'random rooms stay in 1 to 5 and six restaurant layouts 7 to 10, 16 and 17' 'random rooms stay in 1 to 5 and 7 to 10' 'random rooms stay'
+    Test-RoomsRejection two 'manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24' 'manual rooms unavailable' 'manual rooms 7 to 10'
+    Test-RoomsRejection one 'random overhaul only draws 16 and 17' 'six restaurant layouts 7 to 10, 16 and 17' 'random rooms stay'
+    Test-RoomsRejection host 'random overhaul only draws 16 and 17' 'random overhaul only draws 16' 'random rooms stay'
     Test-RoomsRejection host 'mode=3 layout=4' 'mode=1 layout=4' 'unexpected room setting'
     Test-RoomsRejection one 'eleven rat roles and eight chef styles available' 'twelve rat roles and nine chef styles available' 'eleven rat roles'
     foreach ($old in 'nine','ten','twelve') {

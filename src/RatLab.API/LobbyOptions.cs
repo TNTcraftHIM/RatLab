@@ -366,6 +366,24 @@ public sealed partial class Panel
         return true;
     }
 
+    // 上报和比对只用 GUID。内置模块在详情里附短号，第三方保留完整标识。
+    private static string ModuleName(string id, bool details = false)
+    {
+        string name = id switch
+        {
+            Id => Text["lobby.mod-api"],
+            "ratlab.config" => Text["lobby.mod-config"],
+            "ratlab.qol" => Text["lobby.mod-qol"],
+            "ratlab.advanced" => Text["lobby.mod-advanced"],
+            "ratlab.maploader" => Text["lobby.mod-maploader"],
+            "ratlab.rooms" => Text["lobby.mod-rooms"],
+            _ => null
+        };
+        if (name == null)
+            return id;
+        return details ? name + " (" + id.Substring("ratlab.".Length) + ")" : name;
+    }
+
     private static string Summary(string host, string peer)
     {
         if (peer == null || host == null)
@@ -379,11 +397,10 @@ public sealed partial class Panel
                 continue;
             string module = part.Substring(0, stop);
             string version = LobbySync.VersionOf(peer, module);
-            string name = module.Substring("ratlab.".Length);
             if (version == null)
-                return Text["lobby.missing"] + " " + name;
+                return Text["lobby.missing"] + " " + ModuleName(module);
             if (version != part.Substring(stop + 1))
-                return Text["lobby.mismatch"] + " " + name + " " + version;
+                return Text["lobby.mismatch"] + " " + ModuleName(module) + " " + version;
         }
         return Text["lobby.extra"];
     }
@@ -430,7 +447,7 @@ public sealed partial class Panel
             var (expected, own) = module.Value;
             string status = own == null ? Text["lobby.missing"] : !compare || expected == own ? own :
                 expected == null ? $"{own} · {Text["lobby.extra"]}" : $"{own} · {Text["lobby.mismatch"]} ({expected})";
-            _detailLines.Add(module.Key.Substring("ratlab.".Length) + "    " + status);
+            _detailLines.Add(ModuleName(module.Key, details: true) + "    " + status);
         }
         _detailSource = source;
     }

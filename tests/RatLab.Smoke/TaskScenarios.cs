@@ -435,7 +435,7 @@ internal static partial class Scenarios
             "all four tasks default on in the saved pool, with priority off");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
-        BackToPage("原版任务增强");
+        BackToPage("任务异化");
         Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("3/4")),
             "restoring the master preserves the previous choice");
         OpenFeature("扩展任务池");
@@ -447,21 +447,21 @@ internal static partial class Scenarios
         Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value && UiProbe.Notes.Any(n => n.Contains("1/4")) &&
             !Draw("厨房门留缝") && !Draw("两桌吹烛") && !Draw("别让这杯溢了") && !Draw("两边放水"),
             "toilets can be the sole candidate and old labels no longer accept input");
-        BackToPage("原版任务增强");
+        BackToPage("任务异化");
         Require(Draw("扩展任务池") && !master.Value, "turn the master off before restoring the detail page");
         OpenFeature("扩展任务池");
         Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.SequenceEqual(defaults) && !MatchOption("GoalPriority").Value &&
             !master.Value && !walls.Value && !MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
             HostTimer("GoalLockSeconds").Value == 31, "resetting the task choices changes no map, timing or master settings");
         Require(Draw("两台微波炉同时运转") && !MatchOption("GoalOvens").Value, "prepare a non-default selection");
-        BackToPage("原版任务增强");
+        BackToPage("任务异化");
         Require(Draw("恢复本页默认") && master.Value && !MatchOption("GoalOvens").Value && !walls.Value &&
             MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value,
             "the parent reset restores its own controls and leaves both child pages intact");
         OpenFeature("扩展任务池");
         Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value && MatchOption("GoalHeist").Value &&
             MatchOption("GoalRelight").Value, "restore all four approved candidates");
-        BackToPage("原版任务增强");
+        BackToPage("任务异化");
         walls.Value = true;
     }
 

@@ -4,8 +4,8 @@ namespace RatLab.Rooms;
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
-    // 连号的 7～10 沿用原编码。随机整厅按配置号抽签，房主复核同一份名单。
-    private static readonly int[] ReorderPool = { 7, 8, 9, 10, 16, 17 };
+    // 随机大改只抽开放厨房和失重厅。房主复核同一份名单，旧图仍可按原编号手选。
+    private static readonly int[] ReorderPool = { 16, 17 };
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     internal const int LastRoom = 17;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
@@ -66,7 +66,7 @@ internal static class ShortcutRoute
         _ => throw new System.ArgumentOutOfRangeException(nameof(code))
     };
 
-    // 复核房主当前选择。随机单间和随机整厅各自只接受本池内已抽出的实际房型。
+    // 复核房主当前选择。随机单间和随机大改各自只接受本池内已抽出的实际房型。
     internal static bool Selected(int expansion, int screen, int code, int seed)
     {
         if (!Restaurant(code) || seed is < 0 or >= 999984)
