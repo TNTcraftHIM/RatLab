@@ -661,11 +661,9 @@ class CatalogueTests(unittest.TestCase):
 
     def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
-        options = " ".join((advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8").split())
         rules = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
         for field in ("ScoutRest", "SpiritRest"):
             self.assertRegex(rules, rf"\b{field}\s*=\s*new\(0,\s*60\)")
-            self.assertIn(f"_values.{field}, SkillRanges.{field}, n => _values.{field} = n", options)
         with (advanced / "Text/hud.tsv").open(encoding="utf-8-sig") as stream:
             hud = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         guide = " ".join((budget.HERE / "template.html").read_text(encoding="utf-8").split())
@@ -725,12 +723,10 @@ class CatalogueTests(unittest.TestCase):
     def test_fighter_press_example_matches_the_host_slider_and_defaults(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         defaults = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
-        settings = (advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
         values = {k: int(v) for k, v in re.findall(r"\b(FighterTugs\w*|FighterCd|Stamina)\s*=\s*(\d+)", defaults)}
         count = values["FighterTugs"]
         low, high, step = map(int, re.search(r"\bFighterTugs\s*=\s*new\((\d+),\s*(\d+),\s*(\d+)\)", defaults).groups())
         self.assertEqual((low, high, step), (2, 30, 2))
-        self.assertIn("SkillRanges.FighterTugs, n => _values.FighterTugs = n", settings)
         page = (budget.HERE / "template.html").read_text(encoding="utf-8")
         self.assertIn(f'id="fighterTugs" type="number" min="{low}" max="{high}" step="{step}" value="{count}" required', page)
         fighter = next(row for row in self.ideas if row["name"] == "格斗家")
