@@ -39,15 +39,16 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    foreach ($old in 23..45) {
-        Test-RushRejection host 'channel=ratlab\.advanced\.v46' "channel=ratlab.advanced.v$old" 'channel='
+    foreach ($old in 23..46) {
+        Test-RushRejection host 'channel=ratlab\.advanced\.v47' "channel=ratlab.advanced.v$old" 'channel='
     }
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.39 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.43 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.44 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.45 ' 'plugins='
-    foreach ($size in 9,28,30,31,33,39,233,234,300,345,369,378,379,382,384,400,401,404,405,406) {
+    Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.46 ' 'plugins='
+    foreach ($size in 9,28,30,31,33,39,52,233,234,300,345,369,378,379,382,384,400,401,404,405,406) {
         Test-RushRejection host 'payload=383 frame=379' "payload=$size frame=$($size - 4)" 'channel='
     }
     Test-RushRejection host 'payload=383' 'payload=379' 'channel='
@@ -58,7 +59,9 @@ try {
     }
     Test-RushRejection host 'sight=29' 'sight=28' 'channel='
     Test-RushRejection $seats.None ' cast=40 ' ' cast=36 ' 'channel='
-    Test-RushRejection $seats.Fighter ' OK v46 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection $seats.Fighter ' OK v47 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection host ' OK v47 wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
+    Test-RushRejection host 'emit kind=12 count=1 ' 'emit kind=23 count=1 ' 'emit kind=12'
     Test-RushRejection host 'Tarot and Gambler default on but stay out of Rush' 'new roles enabled' 'Tarot and Gambler'
     Test-RushRejection two 'card settings follow the host' 'local card settings' 'card settings follow the host'
     Test-RushRejection $seats.None ' saveHook=True ' ' saveHook=False ' 'saveHook=True'

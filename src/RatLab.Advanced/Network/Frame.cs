@@ -10,6 +10,7 @@ internal partial struct DuelRequest : INetworkSerializeByMemcpy { }
 internal partial struct ExileReport : INetworkSerializeByMemcpy { }
 internal partial struct TarotRequest : INetworkSerializeByMemcpy { }
 internal partial struct TarotResult : INetworkSerializeByMemcpy { }
+internal partial struct PuppetRequest : INetworkSerializeByMemcpy { }
 internal partial struct GambleChoice : INetworkSerializeByMemcpy { }
 internal partial struct GambleNotice : INetworkSerializeByMemcpy { }
 

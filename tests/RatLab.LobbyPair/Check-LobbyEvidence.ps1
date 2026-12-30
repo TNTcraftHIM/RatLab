@@ -38,6 +38,10 @@ $rolePage = 'ratlab.advanced/host.enabled'
 $ratsPage = 'ratlab.advanced/page.rats'
 $chefsPage = 'ratlab.advanced/page.chefs'
 $fighterPage = "$ratsPage/job.fighter"
+$tricksterPage = "$ratsPage/job.trickster"
+$puppetPage = "$ratsPage/job.puppeteer"
+$tricksterNote = Get-LobbyLabel 'job.trickster'
+$puppetNote = Get-LobbyLabel 'job.puppeteer'
 $wispPage = "$ratsPage/job.wisp"
 $tarotPage = "$ratsPage/job.tarot"
 $gamblerPage = "$chefsPage/style.gambler"
@@ -60,6 +64,8 @@ $cooldownPage = "$rolePage/page.common/page.cooldowns"
 $cooldownNote = Get-LobbyLabel 'skill.chef-note'
 # The two peers must agree on each new value, its scale and the page that owns it.
 $tuningPages = @{
+    $tricksterPage = 'decoy-cd=30/1 decoy=30/10 boost=3/1 acceleration=35/1'
+    $puppetPage = 'mask-cost=5/1 mask-drain=10/10 puppet-cd=20/1'
     "$ratsPage/job.scout" = 'scan=4/1 scan-rest=6/1 scan-refill=6/1'
     "$ratsPage/job.medium" = 'spirit=16/1 spirit-rest=0/1 spirit-refill=3/1'
     $wispPage = 'wisp-opacity=10/1 wisp-full=15/10'
@@ -187,6 +193,7 @@ function Assert-SkillView([string]$Name, [string]$Page, [string]$Note, [bool]$In
     $expected = @("Title=$(Get-LobbyLabel "roles:$roleKey" $InEnglish)","Note=$(Get-LobbyLabel $Note $InEnglish)")
     foreach ($step in $tuningPages[$Page].Split(' ')) {
         $key,$amount,$scale = $step -split '[=/]'
+        if ($scale -eq 10) { $amount = ([decimal]$amount / 10).ToString('0.0',[Globalization.CultureInfo]::InvariantCulture) }
         $label = Get-LobbyLabel "skill.$key" $InEnglish
         $expected += if ($role -ceq 'host') { "Step=$label/-/$amount/+" } else { "Value=$label/$amount" }
     }
@@ -256,6 +263,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK eleven mouse jobs and eight chef styles default on, poison and priority default off$'
         $null = Get-LobbyRecord ' OK advanced frame 383 including epoch and tuning 67, task frame 33$'
         $null = Get-LobbyRecord ' OK tarot request 28 result 39, gamble choice 9 notice 31$'
+        $null = Get-LobbyRecord ' OK puppet request 52 and bowl effect 23$'
         $null = Get-LobbyRecord ' OK tarot is support 14 and gambler is style 8$'
         $null = Get-LobbyRecord ' OK TarotCooldown default 30 and range 10 to 120$'
         $null = Get-LobbyRecord ' OK GambleRange default 6 and range 2 to 12$'
@@ -304,7 +312,9 @@ foreach ($role in 'host','one') {
     Assert-CommonView common 1
     Assert-LobbyView cooldowns @("Title=$(Get-LobbyLabel 'page.cooldowns' $english)",
         "Note=$(Get-LobbyLabel 'skill.chef-note' $english)")
-    Assert-LobbyView puppeteer @("Title=$(Get-LobbyLabel 'roles:job.puppeteer' $english)","Note=$(Get-LobbyLabel 'job.puppeteer' $english)")
+    Assert-SkillView puppeteer $puppetPage 'job.puppeteer'
+    Assert-SkillView trickster $tricksterPage 'job.trickster'
+    Assert-LobbyView trickster @("Note=$(Get-LobbyLabel 'job.trickster.boost' $english)")
     Assert-LobbyView wisp @("Title=$(Get-LobbyLabel 'roles:job.wisp' $english)",
         "Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english)","Note=$(Get-LobbyLabel 'job.wisp.note' $english)")
     $null = Get-LobbyRecord ' OK disabled wisp opens without enabling$'
@@ -368,7 +378,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v46$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v47$' }
     if ($maps) { $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$" }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
@@ -534,7 +544,7 @@ foreach ($role in 'host','one') {
             "P\t$ratsPage\t老鼠职业","F\t$ratsPage/job.magician\t魔术师\t0",
             "P\t$followPage\t再次敲锅","D\t$followNote","D\t$cloakNote",
             "D\t$roleNote","D\t$wispHint","D\t$wispNote","B\t毒饵警报\t$poison","D\t$poisonNote","D\t$balanceNote",
-            "D\t$tarotNote","D\t$gamblerNote",
+            "D\t$tarotNote","D\t$gamblerNote","D\t$tricksterNote","D\t$puppetNote",
             "D\t$fighterHint",'N\t爆发与挣脱冷却（秒）\t45\t1','N\t冲刺免耗时长（秒）\t4\t1',"N\t挣脱所需按键（次）\t$presses\t1",
             "P\t$chefsPage\t厨师流派","F\t$chefsPage/style.scarecrow\t守望者\t1",
             'N\t机器厨师时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote","D\t$exileNote","D\t$returnNote",
@@ -624,6 +634,10 @@ foreach ($role in 'host','one') {
                 throw "Misplaced balance scope $role-$stage"
             } elseif (($row -ceq "D`t$wispNote" -or $row -ceq "D`t$wispHint") -and $parent -cne $wispPage) {
                 throw "Misplaced Wisp note $role-$stage"
+            } elseif ($row -ceq "D`t$tricksterNote" -and $parent -cne $tricksterPage) {
+                throw "Misplaced Trickster note $role-$stage"
+            } elseif ($row -ceq "D`t$puppetNote" -and $parent -cne $puppetPage) {
+                throw "Misplaced Puppeteer note $role-$stage"
             } elseif ($row -ceq "D`t$tarotNote" -and $parent -cne $tarotPage) {
                 throw "Misplaced Tarot note $role-$stage"
             } elseif ($row -ceq "D`t$gamblerNote" -and $parent -cne $gamblerPage) {

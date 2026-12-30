@@ -1,0 +1,44 @@
+[Match]
+Enabled = true
+Tasks = false
+SkillSlots = 2
+FillRoles = false
+ExpandedGoals = false
+Traps = false
+Puzzles = false
+GoalLock = false
+CageHunger = false
+RandomPhone = false
+
+[Rats]
+Scout = false
+Glider = false
+Wildcard = false
+Wisp = false
+Trickster = true
+Fighter = false
+Shaman = false
+Medium = false
+Magician = false
+Puppeteer = true
+Tarot = false
+
+[Chef]
+Listen = true
+Scarecrow = false
+Cloak = false
+Shepherd = false
+Hunter = false
+Gunslinger = false
+Exile = false
+Gambler = false
+Breath = false
+QuickCarry = false
+
+[Skills]
+PuppetCost = 5
+PuppetDrainTenths = 10
+PuppetCd = 20
+TricksterCd = 30
+SixDecoyTenths = 30
+SixDecoyBoostSeconds = 3

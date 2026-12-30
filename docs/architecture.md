@@ -38,7 +38,7 @@ flowchart BT
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
 | [Rooms](../extensions/RatLab.Rooms) | 扩建、餐厅重排、桌间隔断、重组、拼房、图纸读取、开局协商、本机替代点与房名、短局固定目标和场景回收 | 职业分配、餐厅任务抽签、移铃与计分、其他模块的配置 |
 
-**进阶联机统一安装。** v46 开发版（`0.0.46`）含六个正式插件，练习房另行构建。联机各端按[安装说明](install.txt)使用同一批文件，房规由本局房主决定。轮流开房时退出原房间，由下一位房主新建。以往实测按版本查[验证记录](verification.md)。
+**进阶联机统一安装。** v47 开发版（`0.0.47`）含六个正式插件，练习房另行构建。联机各端按[安装说明](install.txt)使用同一批文件，房规由本局房主决定。轮流开房时退出原房间，由下一位房主新建。以往实测按版本查[验证记录](verification.md)。
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
@@ -93,9 +93,9 @@ flowchart BT
 4. `InitializeWorld` 返回时，[Round](../src/RatLab.API/Round.cs)先结束旧局。清除当前游戏、主机、嘲讽去重和抓取保护后，按订阅顺序同步通知 `Ended`。只有原实例仍有效、回调未重开或卸载且房主仍处于普通对抗时，才递增 `Round.Id` 并通知 `Started`。同一实例嵌套重开也会中止旧通知。普通异常待适用回调执行完再抛出，[事件规则](api.md#房主对局事件)说明重入与异常处理。此时鼠笼可能尚未就绪，实际交互时再取引用。
 5. [Advanced 的开局回调](../src/RatLab.Advanced/Plugin.cs)先调用 `Round.GoalsReplaced(preview: false)`。已接管目标的挑战局结束旧会话，本局不分配职业或增强任务。其余餐厅局读取两个开关，并为启用的会话分配 `Session.Epoch`。职业局按[分配规则](design.md#怎么分队)抽鼠职与流派，普通身份一起洗牌。单鼠局排除傀儡师、魔术师和牧羊人。全员职业只允许侦察员、欺诈师、飞鼠重复。百变鼠的轮换池取决于[开局阵容与职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)。开局总鼠数决定[分档冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽或刷新冷却。
 
-6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入。塔罗师单独发送目标请求，飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎中靠近可见脚印，按原版交互键由本机处理分析，原版交互优先。枪手持枪决斗、开火和放逐者选人共用 45 字节瞄准请求。枪手空手召回复用操作码 0。被放逐的鼠用 22 字节消息报告进度。其他厨师主技能起手和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)在职业局默认开启，保留已有配置，沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。[CageHint](../src/RatLab.Advanced/CageHint.cs) 读取本帧或上一帧瞄准结果，在左下角提示受阻原因。上一帧的提示不提供交互资格。房主在读条结束时复核条件，搬笼不会开门或结算救援分。其余条件通过但无合格笼位时，只向厨师本人发送 [NoCageSite](protocol.md#cast)，不计冷却。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
+6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入。塔罗师单独发送目标请求。客机傀儡师选中可披物品时改发 [52 字节请求](protocol.md#披物请求)。飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎中靠近可见脚印，按原版交互键由本机处理分析，原版交互优先。枪手持枪决斗、开火和放逐者选人共用 45 字节瞄准请求。枪手空手召回复用操作码 0。被放逐的鼠用 22 字节消息报告进度。其他厨师主技能起手和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)在职业局默认开启，保留已有配置，沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。[CageHint](../src/RatLab.Advanced/CageHint.cs) 读取本帧或上一帧瞄准结果，在左下角提示受阻原因。上一帧的提示不提供交互资格。房主在读条结束时复核条件，搬笼不会开门或结算救援分。其余条件通过但无合格笼位时，只向厨师本人发送 [NoCageSite](protocol.md#cast)，不计冷却。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
-8. [v46 对局](protocol.md#进阶对局)使用 `ratlab.advanced.v46`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。同一连接重开时，上一局的迟帧不能抢先建立新局。
+8. [v47 对局](protocol.md#进阶对局)使用 `ratlab.advanced.v47`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。同一连接重开时，上一局的迟帧不能抢先建立新局。
 
 ### 职业与任务如何组合
 
@@ -138,11 +138,13 @@ flowchart BT
 
 ### 欺诈师的三对假身
 
-[房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、地面和可用位置，至少一条路线可用时发一次 `EffectKind.Rat`。以真鼠外观的水平位置、脚下地面、按键时的相机水平朝向和房主时钟为起点。各端据此计算[队形](../src/RatLab.Advanced/Rules/DecoyFormation.cs)，无需同步六条轨迹。
+[房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、落脚点和可用路线。至少一路可用才发动。普通分身发一次 `EffectKind.Rat`。躲在真碗里的欺诈师改发一次 [`EffectKind.Bowl`](protocol.md#碗下分身)，用真碗的网络编号查找占用者。两种分身共用冷却、冲刺加速和[三对路线](../src/RatLab.Advanced/Rules/DecoyFormation.cs)，各端按起点、按键朝向和房主时钟计算移动。
 
-[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs)让各路线分别探地和扫墙，共用真鼠的离地高度和[动作表情](../src/RatLab.Advanced/StandIn.cs)。碰壁或断路只销毁该假身，真鼠晕倒、死亡、失去自由、身体失效、分身到期或换局时清理整组。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)仅在 `BoostUntil` 前、空手有体力且原版 `IsSprinting` 为真时追加推力。力竭后按住冲刺键不会反复重置体力恢复等待。
+[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs) 逐路探地、扫墙。假鼠跟随真鼠的[动作表情](../src/RatLab.Advanced/StandIn.cs)。假碗只复制真碗的可见网格和材质，最多六只，不能拾取、钻入或挡路。[真碗与鼠的双向占用](../src/RatLab.Advanced/RatStatus.cs)解除、换碗或物权不符就撤回整组。单路碰壁或断路只撤该路。眩晕、死亡、失去身体、到期或换局时清理整组。
 
-`StandIn.Mirrors` 在分身期间让真鼠的 `Animator` 持续更新骨骼，避免第一人称或镜头外的真鼠停留在上一次倒地姿势。同一只鼠的多组分身共享计数，最后一组结束时还原原有裁剪模式。施放时若头部仍低于任一前脚或与其等高，暂时隐藏假身网格，等头部高于两只前脚再显示。移动和到期时间照常推进。
+`StandIn.Mirrors` 在假鼠存在期间让真鼠的 `Animator` 持续更新骨骼，避免第一人称或镜头外的真鼠停留在上一次倒地姿势。同一只鼠的多组分身共享计数，最后一组结束时还原原有裁剪模式。施放时若头部仍低于任一前脚或与其等高，暂时隐藏假身网格，等头部高于两只前脚再显示。移动和到期时间照常推进。
+
+[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)在 `BoostUntil` 前仅为空手、有体力且正在冲刺的欺诈师追加推力。躲在有效的真碗里也能用这次加速。力竭后持续按键不重置体力恢复等待。
 
 [房规](../src/RatLab.Advanced/Settings/SkillOptions.cs)首次绑定 `[Skills] SixDecoyTenths` 和 `SixDecoyBoostSeconds` 时，分别检查 `DecoyTenths`、`Boost`。旧值 22 和 2 各改用新默认 30 和 3，其他旧预设可沿用。已有新键时以新键为准。恢复详情默认使用 [Tuning.Defaults](../src/RatLab.Advanced/Rules/Tuning.cs)。
 
@@ -190,7 +192,7 @@ flowchart BT
 
 ### 换位和伪装前的持物检查
 
-[魔术师换位](../src/RatLab.Advanced/Swap.cs)和[傀儡师套身](../src/RatLab.Advanced/Puppet.cs)共用 [RatStatus](../src/RatLab.Advanced/RatStatus.cs) 的持物检查。挑选候选时只读。确定目标并通过各自的起手检查后，房主用 `DropForMove` 核对所有要移动的鼠，再调用原版放下物品。魔术师检查双方，傀儡师空手发动，只对被选中的队友放物。两种技能都可以选中符合条件的内鬼。
+[魔术师换位](../src/RatLab.Advanced/Swap.cs)和[傀儡师用鼠替身](../src/RatLab.Advanced/Puppet.cs)共用 [RatStatus](../src/RatLab.Advanced/RatStatus.cs) 的持物检查。挑选候选时只读。确定目标并通过各自的起手检查后，房主用 `DropForMove` 核对所有要移动的鼠，再调用原版放下物品。魔术师检查双方，傀儡师空手发动，只对被选中的队友放物。两种技能都可以选中符合条件的内鬼。若要放下的是披在身上的物品，先由 `Puppet.Uncover` 解除伪装，再核对原物已松开、物权已交还房主。
 
 物品留在出发点，落点不再检查物品握点。正常走路、主动钻洞和[牧羊人报点传送](#牧羊人和内鬼鼠)都不经过放物流程。
 
@@ -290,23 +292,27 @@ flowchart BT
 
 ### 傀儡师的控制与显示
 
-房主通过 [Puppet](../src/RatLab.Advanced/Puppet.cs) 选择最近的合格目标。傀儡师须清醒，内鬼和昏迷的活队友都可入选，正在被扶起的目标除外。伪装前登记已有眩晕，伤势与自然醒来时间保留。替身状态下拒绝新的扶起请求。[RatStatus](../src/RatLab.Advanced/RatStatus.cs) 核对距离、遮挡及读条。[NativeHud](../src/RatLab.Advanced/NativeHud.cs) 仅在条件满足且 `Puppet.HasTarget` 为真时提示伪装。无目标时保留原版挑衅，已伪装时优先提示解除。`PuppetActor` 和 `PuppetShell` 分别标识傀儡师和伪装目标，两项都为 0 表示没有伪装。单个 0 可以是有效对象编号。厨师抓走被模仿的队友或鼠尸，伪装随之解除。
+**先看瞄准的物品。** 正式联机与练习共用 [Puppet.TryStart](../src/RatLab.Advanced/Puppet.cs)。[原版拾取候选](../src/RatLab.Advanced/Puppet.Prop.cs)优先，准星选中的物品失效时不改选队友。客机只为披物起手发[带视线的请求](protocol.md#披物请求)。房主本人沿用本机候选。没有物品目标时，房主选 0.75 米内最近且无遮挡的合格队友或鼠尸。内鬼和昏迷队友也可入选，扶起读条中的目标除外。已有伤势与自然醒来时间保留，套身期间拒绝新的扶起请求。
 
-**钻管和藏碗只延续已有伪装。** `Puppet.Available` 要求起手时双方都在管道和碗外。出管以 `GetCurrentTeleport()` 为准，忽略本机画面的渐显进度。配对后允许双方的进出管时刻不同，替身由 `Follow` 跟随本体。碗只登记傀儡师本人。[DuelGuard](../src/RatLab.Advanced/DuelGuard.cs) 在房主收到入碗请求时调用 `Puppet.CanEnter`，拦下替身迟到的请求及重复占碗。碗下两具身体均不提供抓取交互，房主也拒绝直接抓取。厨师拿碗后保留配对，空手再抓时仍转给替身。碗下解除伪装时，房主核对占用者后调用一次原版退碗。
+**披的是同一件原物。** [PropPickup](../src/RatLab.Advanced/PropPickup.cs) 要求物品带刚体、无人持有、物权在房主且厨鼠都能拿。戒指、预订牌、有人藏身的碗和正在进食读条的食物都不能披。通过原版拾取建立双向持有与物权。全员沿用 `PuppetActor`、`PuppetShell` 读取本体和鼠替身或物品的网络编号。客机可先收到配对，再等原版引用与物权一致，[PropLook](../src/RatLab.Advanced/PropLook.cs) 才隐藏鼠身、帽子和名牌，把原物对齐脚底。鼠身继续碰撞，物品自身碰撞暂时关闭。解除时先恢复显示、碰撞和刚体，再处理放下或换手。
 
-[Jobs](../src/RatLab.Advanced/Jobs.cs) 先处理主动解除伪装，再由 [Cooldowns](../src/RatLab.Advanced/Rules/Cooldowns.cs) 判断能否再次发动。成功伪装时开始个人冷却，默认 20 秒，可调 5～120 秒。解除伪装不改变冷却，冷却归零也不强制解除。
+**披物时仍能移动。** [PropInteraction](../src/RatLab.Advanced/PropInteraction.cs) 拦下交互、投掷和装填，嘲讽键保留给放下。主动解除时把原物放回脚边。空手厨师抓到披物的鼠时，房主把原物交给厨师。交接失败也不改抓本体。断线清理只处理本次持有，不动新持有人的物品。
 
-[替身被抓](../src/RatLab.Advanced/Puppet.cs) 由房主监听替身的 `HeldByVar`，再核对厨师的 `HeldRat`、双方身体与控制权。同帧抓走又松手时可从前一次持有关系确认抓取。确认后解除配对，给仍有效的傀儡师本人写入 `BoostUntil`。主动解除、换招或饱食耗尽不会授予加速。[NativeHud](../src/RatLab.Advanced/NativeHud.cs) 按局次、身体和截止时刻只显示一次「替身被抓，快跑！」并显示脱身倒计时。
+**带鼠替身躲碗。** `Puppet.Available` 要求起手时双方都在管道和碗外。出管以 `GetCurrentTeleport()` 为准，忽略本机画面的渐显进度。配对后允许双方的进出管时刻不同，替身由 `Follow` 跟随本体。碗只登记傀儡师本人。[DuelGuard](../src/RatLab.Advanced/DuelGuard.cs) 在房主收到入碗请求时调用 `Puppet.CanEnter`，拦下替身迟到的请求及重复占碗。碗下两具身体均不提供抓取交互，房主也拒绝直接抓取。厨师拿碗后保留配对，空手再抓时仍转给替身。披着物品时不能入碗。碗下解除伪装时，房主核对占用者后调用一次原版退碗。
+
+[Jobs](../src/RatLab.Advanced/Jobs.cs) 先处理主动解除伪装，再由 [Cooldowns](../src/RatLab.Advanced/Rules/Cooldowns.cs) 判断能否再次发动。披物与鼠替身共用发动消耗、持续消耗和个人冷却，成功才扣费，冷却默认 20 秒，可调 5～120 秒。解除伪装不改变冷却，冷却归零也不强制解除。
+
+**三种脱身。** 房主确认厨师抓走鼠替身、拿到所披的原物或揭开傀儡师藏身的普通碗时，向本人写入 `BoostUntil`。抓鼠检查 `HeldByVar` 和厨师的 `HeldRat`，同帧松手也查前一次持有关系。拿物和揭碗都检查厨师实际持有的原物。没有鼠替身也能靠揭碗加速。主动解除、自己出碗或饱食耗尽都不触发。揭碗后主动脱下鼠替身保留剩余加速，再被抓走替身则重新计时。[NativeHud](../src/RatLab.Advanced/NativeHud.cs) 按局次、身体和截止时刻去重「成功脱身，快跑！」。
 
 [Movement](../src/RatLab.Advanced/Movement.cs) 在拥有端按本步的冲刺、地面或空中水平推力补 35%，持续 2 秒。叼物时先乘原版持物系数，无输入不施加额外推力。加成不自动开启冲刺、不免耗，也不修改共享运动参数。时长和比例见 [Balance](../src/RatLab.Advanced/Rules/Balance.cs)。
 
 [PuppetLook](../src/RatLab.Advanced/PuppetLook.cs) 隐藏目标模型，让傀儡师使用对方的皮肤和帽子，动作和表情由原版处理。伪装成鼠尸时，显示的鼠仍会跑跳，鼠尸本身保持死亡。
 
-[PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在被模仿的活队友本机切换镜头并限制角色输入，保留语音。第三人称跟随身体，原版未同步绕身观察的转角。藏碗时两端保留原版碗外镜头。结束后恢复各自视角与显示。
+[PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在被模仿的活队友本机切换镜头并限制角色输入，保留语音。第三人称跟随身体，原版未同步绕身观察的转角。藏碗时两端保留原版碗外镜头。披物时本人使用第三人称，沿用原版绕身操作。两种视角都核对近裁面与墙壁，结束后恢复各自视角。
 
 ### 主线任务锁定
 
-[GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在原版 `CheckWinConditions` 前后比较餐厅星数。房主在整批结算后按[时钟规则](../src/RatLab.Advanced/Rules/GoalLockRules.cs)决定是否开始一次暂停，完成最后一项时不再计时。`GoalLockUntil` 是服务器截止时间，0 表示未锁定。开关和时长来自[原版任务增强设置](../src/RatLab.Advanced/Settings/HostOptions.cs)，独立于技能参数。各端按局次和截止时间去重起始通知，左下角显示倒计时。只有瞄准被暂停的任务交互时，才在对应交互行显示剩余秒数。
+[GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在原版 `CheckWinConditions` 前后比较餐厅星数。房主在整批结算后按[时钟规则](../src/RatLab.Advanced/Rules/GoalLockRules.cs)决定是否开始一次暂停，完成最后一项时不再计时。`GoalLockUntil` 是服务器截止时间，0 表示未锁定。开关和时长来自[原版任务增强设置](../src/RatLab.Advanced/Settings/HostOptions.cs)，独立于技能参数。各端按局次和截止时间去重起始通知，倒计时显示在左上角，紧随可见的原版短清单。打开任务书或没有短清单时独立靠左。只有瞄准被暂停的任务交互时，才在对应交互行显示剩余秒数。
 
 锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。四种扩展任务同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
 

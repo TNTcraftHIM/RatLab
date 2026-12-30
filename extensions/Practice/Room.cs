@@ -228,6 +228,8 @@ public sealed class Room : BaseUnityPlugin
         }
         if (_ready && !TrainingRules.KitchenCourse(Current) && Jobs.Tick())
             Refresh();
+        if (BowlRound.Active)
+            BowlRound.Tick();
         if (!(screen is GameScreen))
             return;
         if (!_ready)
@@ -247,6 +249,8 @@ public sealed class Room : BaseUnityPlugin
                 else if (!entry.Enter())
                     ShowMapFailure();
             }
+            else if (BowlRound.Requested && (HasArg("-ratlab-bowls-check") || HasArg("-ratlab-bowl-room")))
+                StartHunters(ChefStyle.Gambler);
             else if (Hub)
             {
                 PracticeCatalog.At(0, 0).Enter();
@@ -314,7 +318,7 @@ public sealed class Room : BaseUnityPlugin
             return;
         }
         bool playing = _checking || Application.isFocused;
-        if (playing && (!LegacyChecks || EntryTrial != ChefTrial.None && Trial == EntryTrial) &&
+        if (playing && (!LegacyChecks || BowlRound.Enabled || EntryTrial != ChefTrial.None && Trial == EntryTrial) &&
             !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy))
             HandleInput(InputController.instance, net.LocalClientId);
         if (Changing)
@@ -446,6 +450,11 @@ public sealed class Room : BaseUnityPlugin
         }
         if (TrickLesson.Experimental)
             return;
+        if (Current == Course.Sprint && key == Key.Y)
+        {
+            Exercises.TryCoverTrickster();
+            return;
+        }
         if (Current == Course.Remix)
         {
             if (key == Key.G)
@@ -951,6 +960,11 @@ public sealed class Room : BaseUnityPlugin
 
     private static void EndMap()
     {
+        if (BowlRound.Active || Current == Course.Listening && BowlRound.Requested)
+        {
+            BowlRound.Reset();
+            BowlHud.Reset();
+        }
         BottleCheck.Reset();
         if (ReorderLab.Requested)
         {
@@ -1034,6 +1048,8 @@ public sealed class Room : BaseUnityPlugin
             PracticeFocus.LateTick();
             if (PracticeHub.Open)
             {
+                if (BowlRound.Enabled)
+                    BowlHud.Hide();
                 if (Current == Course.Traps)
                 {
                     CareCheck.Tick(false);
@@ -1063,6 +1079,8 @@ public sealed class Room : BaseUnityPlugin
         }
         if (!inGame)
         {
+            if (BowlRound.Enabled)
+                BowlHud.Hide();
             if (TrickLesson.Experimental)
                 TrickLesson.Cancel();
             BranchMap.Draw(false);
@@ -1077,6 +1095,13 @@ public sealed class Room : BaseUnityPlugin
             return;
         }
         LocalView.SendAimed();
+        if (BowlRound.Enabled)
+        {
+            PracticeHud.Hide();
+            NativeHud.Hide();
+            BowlHud.Draw();
+            return;
+        }
         PracticeHud.Draw(Current);
         if (Current == Course.Branch)
             BranchMap.Draw(BranchLab.ShowMap, InputController.instance.GetShowTodo());

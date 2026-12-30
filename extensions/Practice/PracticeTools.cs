@@ -101,6 +101,8 @@ namespace RatLab.Practice
             {
                 case Course.Sprint:
                     row.G("decoy");
+                    if (Exercises.CanCoverTrickster)
+                        row.Y("trick.bowl");
                     break;
                 case Course.Escape:
                     row.G("burst");
@@ -387,7 +389,8 @@ namespace RatLab.Advanced
     {
         internal static bool RestorePracticeSkill(ChefController chef, bool apply)
         {
-            if (_cooldown == null || Gamble.Contains(chef) || Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
+            if (_cooldown == null || Gamble.Contains(chef) || Practice.BowlRound.Active ||
+                Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
                 return false;
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);

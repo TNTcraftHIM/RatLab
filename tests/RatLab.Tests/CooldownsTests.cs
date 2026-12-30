@@ -110,6 +110,8 @@ public class CooldownsTests
         var effects = move.GetProperty("atoms").EnumerateArray()
             .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains($"放出 {DecoyFormation.Count} 只假身", effects["spawn_double"]);
+        Assert.Contains("同款假碗", move.GetProperty("trigger").GetString());
+        Assert.Contains("假碗不能拿，也不能躲进去", effects["copy_bowl"]);
         Assert.Contains(FormattableString.Invariant($"最多 {Balance.DecoySeconds} 秒"), effects["move_double"]);
         Assert.Contains(FormattableString.Invariant($"{Balance.BoostSeconds} 秒内"), effects["accelerate"]);
         Assert.Contains($"提高 {Tuning.Defaults.Acceleration}%", effects["accelerate"]);
@@ -212,6 +214,25 @@ public class CooldownsTests
         Assert.Contains("昏迷的队友", mask);
         Assert.Contains("不会解除眩晕", mask);
         Assert.Contains("不会治伤", mask);
+    }
+
+    [Fact]
+    public void GuideSharesTheDisguiseCostAndSeparatesEscapeFromTheCooldown()
+    {
+        using var guide = OpenGuide();
+        var mask = GuideAction(guide, "puppeteer.mask");
+        var cost = mask.GetProperty("cost").GetString();
+        Assert.Contains($"开始 {Cooldowns.Duration(Job.Puppeteer)} 秒个人冷却", cost);
+        Assert.Contains($"扣 {Tuning.Defaults.PuppetCost} 个百分点饱食度", cost);
+        Assert.Contains(FormattableString.Invariant($"每秒另扣 {Tuning.Defaults.PuppetDrainTenths / 10f} 个百分点"), cost);
+        Assert.Contains("披物与鼠替身共用冷却", cost);
+        var effects = mask.GetProperty("atoms").EnumerateArray()
+            .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
+        Assert.Contains(FormattableString.Invariant($"{Balance.PuppetBoostSeconds} 秒"), effects["confirm_grab"]);
+        Assert.Contains($"{Balance.PuppetBoostPercent}%", effects["escape_boost"]);
+        Assert.Contains("实际拿到原物", effects["transfer_prop"]);
+        Assert.Contains("普通碗也能触发脱身加速", effects["lift_bowl"]);
+        Assert.Contains("自己出碗不加速", effects["lift_bowl"]);
     }
 
     [Theory]

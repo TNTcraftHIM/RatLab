@@ -53,7 +53,7 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v46");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v47");
         if (_maps)
             CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7." + ProbeBuild.Version);
     }
@@ -213,6 +213,9 @@ public sealed partial class TrioProbe
                 Marshal.OffsetOf(AdvancedType("TarotResult"), "ShareDelta").ToInt32() == 34 &&
                 Wire("GambleChoice", 9, "ChoiceBytes") && Wire("GambleNotice", 31),
                 "tarot request 28 result 39, gamble choice 9 notice 31");
+            Require(Wire("PuppetRequest", 52, "PuppetBytes") &&
+                Convert.ToInt32(Enum.Parse(AdvancedType("EffectKind"), "Bowl")) == 23,
+                "puppet request 52 and bowl effect 23");
             var wisp = Enum.Parse(AdvancedType("Job"), "Wisp");
             var duty = AccessTools.Method(assembly.GetType("RatLab.Advanced.JobDraw", true), "Duty");
             Require(Convert.ToInt32(wisp) == 13 && (string)duty.Invoke(null, new[] { wisp }) == "duty.ranger",
@@ -504,9 +507,18 @@ public sealed partial class TrioProbe
             Dump(job);
             yield return Back("老鼠职业", Rats);
         }
-        yield return OpenDetails("傀儡师", "老鼠职业", () => NoteFromCatalog("job.puppeteer"));
+        yield return OpenDetails("欺诈师", "老鼠职业", () => NoteFromCatalog("job.trickster") &&
+            NoteFromCatalog("job.trickster.boost") && SkillSteps(("skill.decoy-cd", 30, 1),
+                ("skill.decoy", 30, 10), ("skill.boost", 3, 1), ("skill.acceleration", 35, 1)));
+        NavigationOnly(true);
+        Dump("trickster");
+        Picture("trickster");
+        yield return Back("老鼠职业", Rats);
+        yield return OpenDetails("傀儡师", "老鼠职业", () => NoteFromCatalog("job.puppeteer") &&
+            SkillSteps(("skill.mask-cost", 5, 1), ("skill.mask-drain", 10, 10), ("skill.puppet-cd", 20, 1)));
         NavigationOnly(true);
         Dump("puppeteer");
+        Picture("puppeteer");
         yield return Back("老鼠职业", Rats);
         yield return OpenDetails(Tarot, "老鼠职业", () => SkillSteps(("skill.tarot-cd", 30, 1)) && NoteFromCatalog("job.tarot"));
         NavigationOnly(true);

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace RatLab.Advanced;
 
-// 披身时仍是同一件原版持物。只把它的持有点从嘴边移到身体，原版负责拿起和放下。
+// 各端只移动本局的同一件原版持物。配对帧、持有引用和物权都到齐后才遮住鼠。
 [HarmonyPatch]
 internal static class PropLook
 {
@@ -19,12 +19,18 @@ internal static class PropLook
     private static Renderer[] _hat;
     private static Vector3 _offset;
     private static Quaternion _rotation;
+    private static (RatController Actor, PickUpInteractable Item, float Until) _released;
 
     internal static void Tick()
     {
+        if (!ReferenceEquals(_released.Item, null) && !AwaitingDrop(_released.Item))
+            _released = default;
         var rat = Puppet.PropActor;
+        if (!rat && ReferenceEquals(_actor, null))
+            return;
         var item = Puppet.Prop;
-        if (!rat || !item || !rat.AllVisuals || !rat.CharacterController || !PropPickup.Held(rat, item))
+        if (!rat || !item || !rat.AllVisuals || !rat.CharacterController || !PropPickup.Held(rat, item) ||
+            !Puppet.IsPropActor(rat))
         {
             Reset();
             return;
@@ -32,6 +38,7 @@ internal static class PropLook
         if (rat != _actor || item != _item)
         {
             Reset();
+            _released = default;
             _actor = rat;
             _item = item;
             _offset = AtFeet(rat.CharacterController, item);
@@ -64,9 +71,9 @@ internal static class PropLook
             if (hat != null)
                 Hide(hat);
         }
-        if (rat.NameText)
+        if (rat.NameText && !string.IsNullOrEmpty(rat.NameText.text))
             rat.NameText.text = string.Empty;
-        if (rat.SpeakingIcon)
+        if (rat.SpeakingIcon && rat.SpeakingIcon.gameObject.activeSelf)
             rat.SpeakingIcon.gameObject.SetActive(false);
         item.HardSetPosition();
     }
@@ -104,16 +111,24 @@ internal static class PropLook
             feet + Vector3.up * item.HoldRadius;
     }
 
+    // 客机可能先收解除帧，后收原版放手。只拦旧持有者的对齐，不让物品又跳到嘴边。
+    private static bool AwaitingDrop(PickUpInteractable item) =>
+        ReferenceEquals(item, _released.Item) && Time.unscaledTime < _released.Until &&
+        LocalView.HasRoles && PropPickup.Held(_released.Actor, item) && item.IsOwner;
+
+    [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.HardSetPosition))]
+    private static bool Align(PickUpInteractable __instance) => !AwaitingDrop(__instance);
+
     // 原生鼠持物使用弹簧追嘴，不应对这一个跟随身体的运动学刚体继续施力。
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.FixedUpdate))]
     private static bool Spring(PickUpInteractable __instance) =>
-        !ReferenceEquals(__instance, _item) || !PropPickup.Held(_actor, _item);
+        !AwaitingDrop(__instance) && (!ReferenceEquals(__instance, _item) || __instance.HeldBy != _actor);
 
     // HardSetPosition 在传送后也会调用。与真碗共用原生平滑后的 AllVisuals 锚点。
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), "UpdateTargetPosAndRot")]
     private static bool Target(PickUpInteractable __instance, ref Vector3 ___targetPos, ref Quaternion ___targetRot)
     {
-        if (!ReferenceEquals(__instance, _item) || !PropPickup.Held(_actor, _item))
+        if (!ReferenceEquals(__instance, _item) || !PropPickup.Held(_actor, _item) || !_actor.AllVisuals)
             return true;
         ___targetPos = _actor.AllVisuals.position + _offset;
         ___targetRot = _rotation;
@@ -129,13 +144,18 @@ internal static class PropLook
 
     internal static void Reset()
     {
+        if (!ReferenceEquals(_released.Item, null) && !LocalView.HasRoles)
+            _released = default;
         if (ReferenceEquals(_actor, null))
             return;
+        if (LocalView.HasRoles && _actor && !_actor.IsServer && _actor.IsOwner && PropPickup.Held(_actor, _item))
+            _released = (_actor, _item, Time.unscaledTime + .25f);
         if (_body)
         {
             _body.interpolation = _interpolation;
-            if (!_item || !_item.IsSpawned || _item.HeldBy == _actor)
-                _body.isKinematic = _kinematic;
+            // 持有关系也可能先变：厨师手里保持运动学，落地和换手后按原版当前持有人恢复。
+            var holder = _item && _item.IsSpawned ? _item.HeldBy : null;
+            _body.isKinematic = !_item || !_item.IsSpawned || holder == _actor ? _kinematic : holder is ChefController;
         }
         foreach (var part in Disabled)
             if (part)

@@ -94,14 +94,52 @@ internal sealed class FieldEffects : MonoBehaviour
         if (!Floor(rat.CharacterController.transform.position, out var floor) || !rat.IsGroundedOrClimbing)
             return false;
         // 只锁定按键瞬间的水平朝向。原版模型旋转有平滑延迟，不能拿它当镜面。
-        var direction = Quaternion.Euler(0, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y, 0) * Vector3.forward;
+        float heading = yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y;
+        var direction = Quaternion.Euler(0, heading, 0) * Vector3.forward;
         var origin = rat.AllVisuals.position;
         origin.y = floor.point.y;
         var cast = Begin(rat, EffectKind.Rat, origin, direction);
+        if (rat.EnteredObject is RatEnterable bowl && bowl)
+        {
+            if (!bowl.GetComponentInChildren<MeshFilter>())
+                return false;
+            cast.Kind = EffectKind.Bowl;
+            cast.Actor = bowl.NetworkObjectId;
+            cast.Yaw = heading;
+        }
         if (!DecoyGroup.CanStart(rat, cast))
             return false;
         Session.Emit(cast);
         return true;
+    }
+
+    // 只挂真碗的可见网格。不能克隆带拾取、钻入、碰撞和网络组件的原物。
+    internal static bool CopyBowls(Transform[] anchors, RatEnterable bowl)
+    {
+        var root = bowl.transform;
+        var inverse = Quaternion.Inverse(root.rotation);
+        bool copied = false;
+        foreach (var renderer in bowl.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!renderer.enabled || !renderer.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh)
+                continue;
+            var part = renderer.transform;
+            var position = inverse * (part.position - root.position);
+            var rotation = inverse * part.rotation;
+            var scale = part.lossyScale;
+            var materials = renderer.sharedMaterials;
+            foreach (var anchor in anchors)
+            {
+                var copy = new GameObject(part.name);
+                copy.transform.SetParent(anchor, false);
+                copy.transform.SetLocalPositionAndRotation(position, rotation);
+                copy.transform.localScale = scale;
+                copy.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                copy.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            }
+            copied = true;
+        }
+        return copied;
     }
 
     public static bool SafeReturn(ChefController chef, Vector3 target)
@@ -139,10 +177,18 @@ internal sealed class FieldEffects : MonoBehaviour
             chef.CharacterController.transform.forward));
 
     // 在 Play 中用 Find 捕获 cast 会让提前返回的巡逻姿态也分配闭包。
-    private static PlayerController FindActor(GameManager game, ulong id)
+    private static PlayerController FindActor(GameManager game, in Cast cast)
     {
+        if (cast.Kind == EffectKind.Bowl)
+        {
+            foreach (var rat in game.RatControllers)
+                if (rat && rat.IsSpawned && rat.EnteredObject is RatEnterable bowl && bowl && bowl.IsSpawned &&
+                    bowl.NetworkObjectId == cast.Actor && bowl.EnteredBy == rat)
+                    return rat;
+            return null;
+        }
         foreach (var player in game.AllPlayerControllers)
-            if (player && player.IsSpawned && player.NetworkObjectId == id)
+            if (player && player.IsSpawned && player.NetworkObjectId == cast.Actor)
                 return player;
         return null;
     }
@@ -246,7 +292,7 @@ internal sealed class FieldEffects : MonoBehaviour
             return;
         }
         var game = GameManager.instance;
-        var actor = FindActor(game, cast.Actor);
+        var actor = FindActor(game, cast);
         if (cast.Kind == EffectKind.ThunderDrop)
         {
             NativeHud.Say(Words.Events[actor && actor.IsControlled ? "thunder.chef" : "thunder.team"]);
@@ -273,7 +319,8 @@ internal sealed class FieldEffects : MonoBehaviour
             if (now >= cast.Start + Balance.ScarecrowSeconds)
                 return;
         }
-        else if (cast.Kind != EffectKind.Rat || actor is not RatController || !MirrorMotion.Active(cast.Start, now))
+        else if (cast.Kind is not (EffectKind.Rat or EffectKind.Bowl) || actor is not RatController ||
+            !MirrorMotion.Active(cast.Start, now))
             return;
         if (!_root)
             _root = new GameObject("RatLab · 场景技能");
@@ -282,9 +329,9 @@ internal sealed class FieldEffects : MonoBehaviour
         anchor.SetParent(_root.transform, false);
         anchor.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z), Quaternion.Euler(0, cast.Yaw, 0));
         effect._cast = cast;
-        if (cast.Kind == EffectKind.Rat)
+        if (cast.Kind is EffectKind.Rat or EffectKind.Bowl)
         {
-            anchor.position -= anchor.forward * DecoyFormation.Radius;
+            anchor.position -= anchor.forward * DecoyFormation.RadiusFor(cast.Kind == EffectKind.Bowl);
             effect._decoys = new DecoyGroup((RatController)actor, cast);
             if (!effect._decoys.Follow(anchor))
                 Destroy(effect.gameObject);
@@ -325,7 +372,7 @@ internal sealed class FieldEffects : MonoBehaviour
             return;
         }
         double now = game.NetworkManager.ServerTime.Time;
-        if (_cast.Kind == EffectKind.Rat)
+        if (_cast.Kind is EffectKind.Rat or EffectKind.Bowl)
         {
             if (!MirrorMotion.Active(_cast.Start, now) || !_decoys.Follow())
                 Destroy(gameObject);

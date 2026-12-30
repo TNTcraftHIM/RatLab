@@ -19,6 +19,7 @@ internal static class LocalView
     private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
     private static float FrameAge => Time.unscaledTime - _receivedAt;
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
+    internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
     private static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&
@@ -64,6 +65,7 @@ internal static class LocalView
             WispVisual.Reset();
             Puppet.Release();
             PuppetLook.Reset();
+            PropLook.Reset();
             NativeHud.Reset();
             FieldEffects.Clear();
             WireShuffle.Reset();
@@ -306,6 +308,7 @@ internal static class LocalView
             if (!Plugin.Active)
                 Puppet.Release();
             PuppetLook.Reset();
+            PropLook.Reset();
             Hunt.ClearView();
             TrapView.Clear();
             NativeHud.Hide();
@@ -335,6 +338,7 @@ internal static class LocalView
         {
             // 套住完全隐身的幽影鼠时，先让幽影鼠交回网格，再由傀儡师接管。
             PuppetLook.Tick();
+            PropLook.Tick();
             Hunt.Draw(actor as ChefController, _state);
             TrapView.Draw(_state);
             GambleView.Tick();

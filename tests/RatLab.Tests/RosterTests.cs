@@ -33,11 +33,11 @@ public class RosterTests
     }
 
     [Fact]
-    public void V46UsesTheSameFrameLayoutForRolesAndRoundEnd()
+    public void V47UsesTheSameFrameLayoutForRolesAndRoundEnd()
     {
-        Assert.Equal("ratlab.advanced.v46", Session.Channel);
+        Assert.Equal("ratlab.advanced.v47", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
-        Assert.Equal("ratlab.advanced.v45", TestProtocol.PreviousChannel);
+        Assert.Equal("ratlab.advanced.v46", TestProtocol.PreviousChannel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
@@ -120,7 +120,7 @@ public class RosterTests
     }
 
     [Fact]
-    public void CardMessagesUseFourDistinctPackedLayouts()
+    public void CardMessagesAndPuppetRequestUseDistinctPackedLayouts()
     {
         static void Layout<T>(int bytes, params (string Name, int Offset)[] fields) where T : unmanaged
         {
@@ -129,6 +129,10 @@ public class RosterTests
             foreach (var field in fields)
                 Assert.Equal(field.Offset, Marshal.OffsetOf<T>(field.Name).ToInt32());
         }
+        Layout<PuppetRequest>(52, (nameof(PuppetRequest.Actor), 0), (nameof(PuppetRequest.Target), 8),
+            (nameof(PuppetRequest.At), 16), (nameof(PuppetRequest.X), 24), (nameof(PuppetRequest.Y), 28),
+            (nameof(PuppetRequest.Z), 32), (nameof(PuppetRequest.Dx), 36), (nameof(PuppetRequest.Dy), 40),
+            (nameof(PuppetRequest.Dz), 44));
         Layout<TarotRequest>(28, (nameof(TarotRequest.Caster), 0), (nameof(TarotRequest.Target), 8),
             (nameof(TarotRequest.At), 16));
         Layout<TarotResult>(39, (nameof(TarotResult.Caster), 0), (nameof(TarotResult.Target), 8),
@@ -339,7 +343,7 @@ public class RosterTests
             EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
             EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Tug, EffectKind.Trap,
             EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdJump, EffectKind.MoleMark, EffectKind.PoisonAlarm,
-            EffectKind.Patrol, EffectKind.ExileFailed, EffectKind.NoCageSite, EffectKind.ExileReturned };
+            EffectKind.Patrol, EffectKind.ExileFailed, EffectKind.NoCageSite, EffectKind.ExileReturned, EffectKind.Bowl };
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);

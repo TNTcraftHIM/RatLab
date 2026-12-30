@@ -221,7 +221,8 @@ internal static class Movement
         if (!Flight.Active(remaining, duration))
             return true;
 
-        if (rat.IsStunnedOrDead() || rat.IsHeldByChef || (trick && (!Free(rat) || rat.HeldObject)))
+        if (rat.IsStunnedOrDead() || rat.IsHeldByChef ||
+            (trick && (rat.HeldObject || !rat.CanControlCharacter() || !RatStatus.CanDecoy(rat))))
             return true;
         if (trick)
         {

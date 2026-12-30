@@ -10,6 +10,8 @@ namespace RatLab.Advanced;
 internal static class PropPickup
 {
     private static (PickUpInteractable Item, PlayerController Holder, bool Drop) _request;
+    private static (PickUpInteractable Item, NetworkBehaviourReference Holder, ulong Owner, bool Keep) _worn;
+    private static readonly System.WeakReference<PickUpInteractable> Delivered = new(null);
     private static uint _lifts;
 
     // 戒指和偷窃任务物即使设置了 HoldableByChef，也会在各自的拾取判定中排除厨师。
@@ -21,14 +23,23 @@ internal static class PropPickup
         item && item.IsSpawned && item.isActiveAndEnabled && item.NetworkManager == actor.NetworkManager &&
         item.OwnerClientId == NetworkManager.ServerClientId && !item.HeldBy && CanWear(item) &&
         (!item.TryGetComponent<RatEnterable>(out var bowl) || !bowl.EnteredBy) &&
+        (!item.TryGetComponent<RatEatable>(out var food) || !food.IsTimingVar.Value) &&
         item.TryGetComponent<Rigidbody>(out _) && item.CanBeInteractedBy(actor);
 
     internal static bool Held(PlayerController holder, PickUpInteractable item) =>
         holder && holder.IsSpawned && item && item.IsSpawned && holder.NetworkManager == item.NetworkManager &&
         holder.HeldObject == item && item.HeldBy == holder && item.OwnerClientId == holder.OwnerClientId;
 
-    internal static bool TryEquip(RatController actor, PickUpInteractable item) =>
-        Eligible(actor, item) && actor.IsServer && PickUp(actor, item);
+    internal static bool TryEquip(RatController actor, PickUpInteractable item)
+    {
+        if (!Eligible(actor, item) || !actor.IsServer || !RatStatus.CurrentBody(actor) || !PickUp(actor, item))
+            return false;
+
+        // NGO 先回收断线者的物件，再发断线回调。只在披身期间保留原物和这一次的持有人引用。
+        _worn = (item, item.HeldByVar.Value, actor.OwnerClientId, item.NetworkObject.DontDestroyWithOwner);
+        item.NetworkObject.DontDestroyWithOwner = true;
+        return true;
+    }
 
     private static bool PickUp(PlayerController holder, PickUpInteractable item)
     {
@@ -46,15 +57,20 @@ internal static class PropPickup
         }
     }
 
-    private static bool Release(RatController actor, PickUpInteractable item)
+    private static bool Release(RatController actor, PickUpInteractable item, bool force = false)
     {
-        if (_request.Item || !Held(actor, item) || !actor.IsServer)
+        if (_request.Item)
             return false;
-        _request = (item, actor, true);
         try
         {
-            // 原版 Drop 清线速度并收回物权。另清旋转，避免脱下的物件带着原来的角速度弹走。
-            if (!RatStatus.DropForMove(actor) || !item || !item.IsSpawned)
+            if (!Held(actor, item) || !actor.IsServer || !item.NetworkManager.IsListening ||
+                item.NetworkManager.ShutdownInProgress)
+                return false;
+            // 换位、高塔也会要求解除伪装，不能再进入 RatStatus.DropForMove。
+            _request = (item, actor, true);
+            item.Drop(actor);
+            if (!item || !item.IsSpawned || item.HeldBy || actor.HeldObject ||
+                item.OwnerClientId != NetworkManager.ServerClientId)
                 return false;
             if (item.TryGetComponent<Rigidbody>(out var body) && !body.isKinematic)
                 body.linearVelocity = body.angularVelocity = Vector3.zero;
@@ -63,26 +79,68 @@ internal static class PropPickup
         finally
         {
             _request = default;
+            if (force || !Held(actor, item))
+                Finish(actor, item);
         }
+    }
+
+    private static void Finish(RatController actor, PickUpInteractable item)
+    {
+        if (!ReferenceEquals(item, _worn.Item))
+            return;
+        var worn = _worn;
+        _worn = default;
+        if (!item || !item.NetworkObject)
+            return;
+        item.NetworkObject.DontDestroyWithOwner = worn.Keep;
+        if (!item.IsSpawned || !item.IsServer || !item.NetworkManager.IsListening ||
+            item.NetworkManager.ShutdownInProgress || Held(actor, item))
+            return;
+
+        // 断线后原鼠可能已不可解析，或者物权已先退回房主。只清掉本次残留的引用，不能放开新主人的手。
+        if (actor && actor.IsSpawned && actor.HeldObject == item)
+            actor.HeldObject = null;
+        if (item.HeldBy && item.HeldBy != actor)
+            return;
+        if (item.HeldByVar.Value.Equals(worn.Holder))
+            item.HeldByVar.Value = default;
+        if (item.OwnerClientId == worn.Owner && item.OwnerClientId != NetworkManager.ServerClientId &&
+            item.HeldByVar.Value.Equals(default))
+            item.NetworkObject.RemoveOwnership();
     }
 
     // 原版 RPC 会直接覆盖双方引用。披身期间只放行本次换手，不能用普通拾取或放下顶掉它。
     internal static bool AllowsPickup(PickUpInteractable item, NetworkBehaviourReference player, ulong clientId) =>
-        !Reserved(item, player) || (_request.Item == item && !_request.Drop && _request.Holder &&
+        !Reserved(item, player, drop: false) || (_request.Item == item && !_request.Drop && _request.Holder &&
             _request.Holder.OwnerClientId == clientId && player.Equals(new NetworkBehaviourReference(_request.Holder)) &&
             !_request.Holder.HeldObject && !item.HeldBy);
 
     internal static bool AllowsDrop(PickUpInteractable item, NetworkBehaviourReference player) =>
-        !Reserved(item, player) || (_request.Item == item && _request.Drop && Held(_request.Holder, item) &&
+        !Reserved(item, player, drop: true) || (_request.Item == item && _request.Drop && Held(_request.Holder, item) &&
             player.Equals(new NetworkBehaviourReference(_request.Holder)));
 
-    private static bool Reserved(PickUpInteractable item, NetworkBehaviourReference player) =>
-        Puppet.Prop && (item == Puppet.Prop ||
-            (player.TryGet(out RatController rat) && rat && rat == Puppet.PropActor));
-
-    internal static bool Drop(RatController actor, PickUpInteractable item)
+    private static bool Reserved(PickUpInteractable item, NetworkBehaviourReference player, bool drop)
     {
-        if (!Release(actor, item))
+        if (Puppet.Prop && (item == Puppet.Prop ||
+            (player.TryGet(out RatController rat) && rat && rat == Puppet.PropActor)))
+            return true;
+
+        // 交接后旧鼠的放下仍可能迟到，厨师先前发出的其他拾取也会覆盖手中引用。
+        // 只保护仍由厨师拿着的原物，允许他照常放下、投掷或交付。
+        if (!item.IsServer || !Delivered.TryGetTarget(out var cargo))
+            return false;
+        if (!cargo || cargo.HeldBy is not ChefController chef || chef.HeldObject != cargo)
+        {
+            Delivered.SetTarget(null);
+            return false;
+        }
+        bool hand = cargo.HeldByVar.Value.Equals(player);
+        return drop ? hand != (item == cargo) : hand || item == cargo;
+    }
+
+    internal static bool Drop(RatController actor, PickUpInteractable item, bool force = false)
+    {
+        if (!Release(actor, item, force))
             return false;
         SetDown(actor, item);
         return true;
@@ -95,18 +153,22 @@ internal static class PropPickup
 
     internal static bool TryTransfer(RatController actor, PickUpInteractable item, ChefController chef)
     {
+        int round = Round.Id;
         if (!item || !EmptyHand(chef, item) || !Release(actor, item))
             return false;
-        if (EmptyHand(chef, item) && item.CanBeInteractedBy(chef) && PickUp(chef, item) &&
+        if (round == Round.Id && Plugin.Active && RatStatus.CurrentBody(actor) &&
+            EmptyHand(chef, item) && item.CanBeInteractedBy(chef) && PickUp(chef, item) &&
             !chef.HeldRat && !actor.HeldObject && !actor.IsHeldByChef)
         {
             if (item.TryGetComponent<Rigidbody>(out var body))
                 body.isKinematic = true;
+            Delivered.SetTarget(item);
             item.HardSetPosition();
             return true;
         }
         // 其他补丁可能在放下后拒绝厨师拾取。只安置仍无人持有的原物，不能搬走新主人的物品。
-        if (item && item.IsSpawned && !item.HeldBy && item.OwnerClientId == NetworkManager.ServerClientId)
+        if (round == Round.Id && item && item.IsSpawned && !item.HeldBy &&
+            item.OwnerClientId == NetworkManager.ServerClientId)
             SetDown(actor, item);
         return false;
     }

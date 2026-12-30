@@ -11,6 +11,7 @@ public sealed class TeleportTube : UnityEngine.Component
 
 public sealed class SokLoc
 {
+    public static bool TermExists(string term) => S.Terms.ContainsKey(term);
     public static SokLoc instance = new();
     public string CurrentLanguage { get; set; } = "Chinese (Simplified)";
 }
@@ -198,6 +199,9 @@ namespace UnityEngine
     public enum FindObjectsInactive { Exclude, Include }
     public class Object
     {
+        private static int _nextId;
+        private readonly int _id = ++_nextId;
+        public int GetInstanceID() => _id;
         public static void Destroy(Object target, float delay = 0)
         {
             if (target is GameObject obj && UiProbe.DuelRoom == obj.transform)
@@ -331,6 +335,13 @@ namespace UnityEngine
     public struct Bounds
     {
         public Vector3 center, extents;
+        public Bounds(Vector3 center, Vector3 size) { this.center = center; extents = size * .5f; }
+        public void Encapsulate(Bounds other)
+        {
+            var lo = new Vector3(Math.Min(min.x, other.min.x), Math.Min(min.y, other.min.y), Math.Min(min.z, other.min.z));
+            var hi = new Vector3(Math.Max(max.x, other.max.x), Math.Max(max.y, other.max.y), Math.Max(max.z, other.max.z));
+            this = new Bounds((lo + hi) * .5f, hi - lo);
+        }
         public Vector3 size => extents * 2;
         public Vector3 min => center - extents;
         public Vector3 max => center + extents;
@@ -417,6 +428,7 @@ namespace UnityEngine
     }
     public struct Vector3
     {
+        public static Vector3 one => new(1, 1, 1);
         public static Vector3 zero => default;
         public static Vector3 forward => new(0, 0, 1);
         public static Vector3 up => new(0, 1);
@@ -459,6 +471,8 @@ namespace UnityEngine
         public static Collider[] Pressure = Array.Empty<Collider>();
         public static Collider[] LandingZones = Array.Empty<Collider>();
         public static Bounds? LandingObstacle;
+        public static bool CheckBox(Vector3 point, Vector3 extents, Quaternion rotation, int mask,
+            QueryTriggerInteraction triggers) => Wall || Math.Abs(point.x - CameraWallX) <= extents.x;
         public static int OverlapBoxNonAlloc(Vector3 center, Vector3 extents, Collider[] contacts, Quaternion rotation,
             int mask, QueryTriggerInteraction triggers)
         {

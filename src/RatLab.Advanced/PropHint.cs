@@ -1,8 +1,7 @@
 using System;
 using HarmonyLib;
-using RatLab.Advanced;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 [HarmonyPatch]
 internal static class PropHint
@@ -30,7 +29,8 @@ internal static class PropHint
     [HarmonyPostfix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.GetText))]
     private static void Pickup(RatPickupInteractable __instance, PlayerController po, ref string __result)
     {
-        if (po is not ChefController || !Puppet.IsPropActor(__instance.Rat))
+        if (po is not ChefController || !Puppet.IsPropActor(__instance.Rat) ||
+            !PropPickup.Held(__instance.Rat, Puppet.Prop))
             return;
 
         // 实物仍在鼠手里，直接调用 GetText 会得到“放下”。沿用原版空手拿起时的词条和缺省文案。

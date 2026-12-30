@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
 $checker = "$PSScriptRoot/Check-CardsEvidence.ps1"
-$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/cards46"
+$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence47/cards"
 $dir = Join-Path $work ([guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $dir -Force
 $version = Get-RatLabVersion
@@ -18,8 +18,8 @@ function New-CardsLog([string]$Role, [int]$Case) {
     $clients = @{ host=0; one=8; two=5 }
     $lines = @(
         "boot token=$Token batch=True loopback=127.0.0.1:27841",
-        'OK exact plugin set and version','OK v46 wire sizes',
-        'channel=ratlab.advanced.v46 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
+        'OK exact plugin set and version','OK v47 wire sizes',
+        'channel=ratlab.advanced.v47 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
         "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)",
         'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated',
         'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False',
@@ -226,12 +226,13 @@ $pilot = if ($first -cmatch ' cards r=1 .* job=Tarot ') { 'one' } else { 'two' }
 $observer = if ($first -cmatch ' bowls r=1 stage=blind side=Observer ') { 'one' } else { 'two' }
 $mouse = if ($observer -eq 'one') { 'two' } else { 'one' }
 Test-CardsRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-Test-CardsRejection one 'advanced\.v46' 'advanced.v44' 'v46 wire layout'
-Test-CardsRejection two 'advanced\.v46' 'advanced.v45' 'v46 wire layout'
-Test-CardsRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v46 wire layout'
-Test-CardsRejection host ' tuning=67 ' ' tuning=68 ' 'v46 wire layout'
-Test-CardsRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v46 wire layout'
-Test-CardsRejection one ' tuning=67 ' ' tuning=72 ' 'v46 wire layout'
+Test-CardsRejection one 'advanced\.v47' 'advanced.v44' 'v47 wire layout'
+Test-CardsRejection two 'advanced\.v47' 'advanced.v45' 'v47 wire layout'
+Test-CardsRejection host 'advanced\.v47' 'advanced.v46' 'v47 wire layout'
+Test-CardsRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v47 wire layout'
+Test-CardsRejection host ' tuning=67 ' ' tuning=68 ' 'v47 wire layout'
+Test-CardsRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v47 wire layout'
+Test-CardsRejection one ' tuning=67 ' ' tuning=72 ' 'v47 wire layout'
 Test-CardsRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
 Test-CardsRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-CardsRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'

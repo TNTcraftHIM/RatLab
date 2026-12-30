@@ -144,14 +144,15 @@ try {
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.43 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.44 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.45 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.46 modules=' 'expected exactly one ^version='
     Test-GoalRejection host 'Tarot and Gambler default on' 'Tarot and Gambler default off' 'Tarot and Gambler default on'
-    foreach ($old in 39,42,43,44,45) {
-        Test-GoalRejection host 'channel=ratlab\.advanced\.v46' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
+    foreach ($old in 39,42,43,44,45,46) {
+        Test-GoalRejection host 'channel=ratlab\.advanced\.v47' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
     }
-    foreach ($size in 33,379,382,384,397,400,401,404,405,406) {
+    foreach ($size in 33,52,379,382,384,397,400,401,404,405,406) {
         Test-GoalRejection host 'payload=383 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='
     }
-    foreach ($size in 9,28,29,30,31,32,34,39,379,383,401,405) {
+    foreach ($size in 9,28,29,30,31,32,34,39,52,379,383,401,405) {
         Test-GoalRejection one 'payload=383 tasks=33' "payload=383 tasks=$size" 'expected exactly one ^channel='
     }
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Relight$' -Quiet) {

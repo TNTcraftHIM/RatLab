@@ -1,8 +1,8 @@
 key	Chinese (Simplified)	English
 job.none	按住 {0} 查看任务，按 {1} 和物品互动	Hold {0} for tasks. Press {1} to interact.
 job.none.tip	开笼救队友。被抱住时连按两次 {0} 挣扎	Open the cage to free teammates. When held, tap {0} twice to struggle.
-job.trickster	站在地上，空手按 {0} 放出最多 6 只分身	Press {0} on the ground with empty hands to send out up to 6 decoys.
-job.trickster.tip	按住 {1} 加速冲刺。分身跟着你跑跳，撞墙的会消失	Hold {1} to sprint faster. Decoys run and jump with you until they hit a wall.
+job.trickster	空手在地上按 {0} 放出最多 6 只分身。躲在碗下就放出同款假碗	Press {0} empty-handed on the ground for up to 6 decoys. Hide under a bowl to copy it.
+job.trickster.tip	按住 {1} 加速冲刺。离开真碗，假碗消失	Hold {1} to sprint faster. Leave the bowl and the copies vanish.
 job.fighter	按 {0} 爆发，{2} 秒内冲刺不耗体力	Press {0} for Burst. Sprinting costs no stamina for {2}s.
 job.fighter.tip	被抱时连按 {0}。技能就绪后，按满 {2} 次就能挣脱并爆发	Tap {0} while held. If Burst is ready, {2} taps trigger it and free you.
 job.glider	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升。按住 {1} 加速	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb. Hold {1} to boost.
@@ -19,12 +19,12 @@ job.medium	空手按 {0} 离体，在紫色原身旁再按归位。储备还剩 
 job.medium.tip	隔墙也能看见可借的青绿色鼠尸。靠近后按 {0} 借尸。借尸或超时，原身都会死	See teal corpses through walls. Tap {0} nearby to possess. Possession or timeout kills your body.
 job.magician	按 {0} 和随机队友换位，成功后扣 {2}% 饱食度	Press {0} to swap with a random ally for {2}% Fullness.
 job.magician.tip	进笼也能换位。被抱时优先换位，换不了就挣扎	You can swap in a cage. When held, you swap if possible. Otherwise, you struggle.
-job.puppeteer	空手靠近队友或鼠尸，按 {0} 伪装，再按解除。昏迷的队友也能带走	Tap {0} empty-handed near an ally or corpse to disguise. Stunned allies work too. Tap again to stop.
-job.puppeteer.tip	伪装消耗饱食度。队友照常醒来，伤势不变。替身被抓后，你加速 2 秒	Disguises drain Fullness. Allies wake as usual without healing. You speed up for 2s if your stand-in is caught.
-job.tarot	空手按 {0} 给自己抽牌，对准身边队友可替对方抽。笼里也能抽	Press {0} empty-handed to draw for yourself, even in the cage. Aim at a nearby ally to draw for them.
-job.tarot.tip	老鼠、内鬼和幽灵都能看牌。厨师看不到牌，但高塔仍会报警	Rats, the Mole and ghosts see the card. The chef only gets an alert for the Tower.
-job.mole	你和厨师一起赢。按 {0} 标记眼前的鼠，你和厨师都能看到	Win with the chef. Press {0} to mark rats in sight for both of you.
-job.mole.tip	你照常会饿。吃完食物能缩短报点冷却。厨师传送时你不动，也不掉物	You still get hungry. Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
+job.puppeteer	空手按 {0} 披上瞄准的物品，或用队友、鼠尸伪装。昏迷队友也行	Press {0} empty-handed to wear an item or mimic an ally or corpse. Stunned allies work too.
+job.puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或掀碗时，你加速 2 秒	Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
+job.tarot	空手按 {0} 自抽。对准队友就替他抽	Press {0} empty-handed to draw for yourself. Aim at an ally to draw for them.
+job.tarot.tip	笼里也能抽。高塔会暴露位置，手里的东西会掉	You can draw in a cage. The Tower reveals the target and makes them drop their item.
+job.mole	你和厨师一起赢。按 {0} 给厨师标记眼前的鼠	Win with the chef. Press {0} to ping rats in sight for the chef.
+job.mole.tip	吃完食物能更快报点。厨师传送时你不动，也不掉物	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 job.wildcard	每 {2} 秒重抽技能，可能抽空。每招保留自己的冷却和储备	Draw every {2}s. You may draw a blank. Each skill keeps its cooldown and charge.
 job.gap	现在没有技能，先做任务或救队友。没有可借的技能时，整局都抽空	No skill now. Do tasks or free teammates. If no skills are available, every draw is blank.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.

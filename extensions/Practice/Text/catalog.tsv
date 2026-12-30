@@ -81,7 +81,7 @@ goal.dive	按住跳跃，低头加速，抬头升高。按 Y 回起点换手感	
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
 goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
 goal.tarot	对准队友替它抽牌，移开准星给自己抽	Aim at an ally to draw for them. Look away to draw for yourself.
-goal.sprint	第一人称放出三对分身，冲刺加速 3 秒	Spawn three pairs in first person. Sprint boost lasts 3s.
+goal.sprint	放出三对分身。按 Y 躲进碗里，就能分出六只碗	Make three pairs of decoys. Press Y to try it under a bowl.
 goal.mirror-swap	放出假鼠，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
 goal.decoy-burst	第三人称观察六只假鼠向反方向转身	Watch six decoys turn opposite you in third person.
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
@@ -98,7 +98,7 @@ goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot 
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
 goal.shepherd	策反老鼠，练习报点传送，再抱另一只鼠换内鬼	Recruit a Mole, teleport to a ping, then recruit a different rat.
 goal.hunter	空手追猎，靠近脚印按交互键找出留印的鼠	Hunt empty-handed. Press Use near a track to find the rat.
-goal.gambler	三只碗猜一只，猜中就抓鼠。按 T 看鼠的视角	Pick one of three bowls to catch the rat. Press T for the rat's view.
+goal.gambler	揭碗抓鼠，按 T 换边	Lift a bowl and catch the rat. Press T to switch sides.
 goal.cloak	从鼠的视角观察厨师隐身和显形	Play a rat and watch the chef vanish and reappear.
 goal.swap	和队友换位，试试被抓或入笼时发动	Swap places with an ally while held or caged.
 goal.rescuerelay	换位出笼，10 秒内回头救出队友	Swap out of the cage and free your ally within 10s.

@@ -194,9 +194,9 @@ def render_roles(card, inputs, roster):
             elif role == "job.scout":
                 tip += text(("。厨师完全隐身时不会亮。", " No glow when the chef is fully cloaked."))
             elif role == "job.puppeteer":
-                tip = text(("发动时饱食度须高于 {0}%。队友或鼠尸能替你挡一次抓捕。没有伪装提示时，按键只会挑衅。",
-                            "You need over {0}% Fullness to start. An ally or corpse can block a grab. Without the disguise prompt, you’ll just taunt."),
-                           values["PuppetCost"])
+                tip += text(("。饱食度须高于 {0}%。用队友或鼠尸伪装时仍能互动。披物时再按技能键，原物落在脚边。被抓时原物交给厨师。",
+                             " Start with over {0}% Fullness. You can still interact when mimicking a rat. "
+                             "Press again to drop the item at your feet. If grabbed, the chef gets that item."), values["PuppetCost"])
             elif role == "job.tarot":
                 inside = text(("空手时仍可抽牌。先松开交互键，移开准星就能给自己抽。",
                                "You can still draw empty-handed. Release Use and look away from allies to draw for yourself."))

@@ -54,6 +54,6 @@ internal static class TrioIsolation
     [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetLook))]
     private static void Look(ref Vector2 __result) => __result = TrioProbe.Look;
 
-    [HarmonyPrefix, HarmonyPatch(typeof(RatController), nameof(RatController.TauntServerRpc))]
+    [HarmonyPrefix, HarmonyPriority(Priority.First), HarmonyPatch(typeof(RatController), nameof(RatController.TauntServerRpc))]
     private static void SawTaunt(RatController __instance) => TrioProbe.ObserveTaunt(__instance);
 }

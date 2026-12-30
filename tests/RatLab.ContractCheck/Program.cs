@@ -18,8 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
-// This verifier knows the v46 wire layout. A package patch number cannot select another layout.
-const string AdvancedChannel = "ratlab.advanced.v46";
+// This verifier knows the v47 wire layout. A package patch number cannot select another layout.
+const string AdvancedChannel = "ratlab.advanced.v47";
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -29,7 +29,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 114)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 129)
 };
 
 foreach (var item in expected)
@@ -134,6 +134,9 @@ foreach (var item in expected)
         CheckCloakSound(module);
         CheckRatPickup(patches);
         CheckPuppetCover(game.MainModule, module, patches);
+        CheckPropRequest(module, patches);
+        CheckPropTransfer(module, patches);
+        CheckBowlDecoys(module);
         CheckDecoyAnimation(module);
         CheckPuppetEscape(game.MainModule, module);
         CheckReserves(module);
@@ -541,6 +544,189 @@ static void CheckPuppetCover(ModuleDefinition game, ModuleDefinition plugin, Lis
             "Block revives of an active shell both at the prompt and on the host.");
 }
 
+static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    // 只有客机的物品伪装另发目标请求。房主本机沿用原版嘲讽，不能同时触发两次。
+    var taunt = RequireHook(patches, "System.Void RatController::TauntServerRpc()", "HarmonyPrefix", "Puppet").Handler;
+    var send = Method("Session", "RequestPuppet");
+    var submit = Calls(taunt, send.FullName, hasThis: false)[0];
+    Require(taunt.ReturnType.MetadataType == MetadataType.Boolean && taunt.Body.Instructions.Any(i =>
+        i.Offset < submit.Offset && i.Operand is MethodReference { Name: "get_IsServer" or "get_IsHost" }),
+        "Check the acting peer before replacing the native taunt with a prop request.");
+    var select = Method("Puppet", "FindProp");
+    var selected = Calls(taunt, select.FullName, hasThis: false)[0];
+    Require(Call(taunt, "LocalView", "get_PuppetReady").Offset < selected.Offset &&
+        Call(taunt, "Puppet", "CanPay").Offset < selected.Offset && selected.Offset < submit.Offset &&
+        Call(select, "PropPickup", "Eligible").Offset < Call(select, "Puppet", "StillInReach").Offset &&
+        select.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "PossibleInteractables" }),
+        "Recheck the native pickup candidate before sending a prop request.");
+    var valid = Method("PuppetRequest", "Valid");
+    var validate = Calls(send, valid.FullName)[0];
+    var wire = send.Body.Instructions.Single(i => i.Operand is GenericInstanceMethod { Name: "SendPacket" } m &&
+        m.GenericArguments.Single().Name == "PuppetRequest");
+    Require(validate.Offset < wire.Offset && send.Body.Instructions.Any(i => i.Offset < validate.Offset &&
+        i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference { Name: "_host" } &&
+        i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction skip && skip.Offset > wire.Offset) &&
+        wire.Previous.Previous.Previous.OpCode.Code == Code.Ldc_I4_0,
+        "Only a client may send a fresh prop request to the host.");
+    var receive = Method("Session", "Receive");
+    var read = Calls(receive, "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<RatLab.Advanced.PuppetRequest>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
+    var checkedRead = Calls(receive, valid.FullName)[0];
+    var request = Method("Plugin", "RequestPuppet");
+    Require(read.Offset < checkedRead.Offset && checkedRead.Offset < Calls(receive, request.FullName, hasThis: false)[0].Offset,
+        "Validate the received peer aim and timestamp before dispatch.");
+    var cast = Method("Jobs", "UsePuppet");
+    var activate = Calls(request, cast.FullName, hasThis: false)[0];
+    Require(Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
+        activate.Offset && request.Body.Instructions.Any(i => i.Offset < activate.Offset &&
+            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Actor" }),
+        "Resolve the sender and check the exact rat body before starting a disguise.");
+    var wait = Calls(cast, Method("Cooldowns", "Wait").FullName)[0];
+    Require(wait.Previous.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "At" } &&
+        wait.Offset < Call(cast, "Jobs", "TryUse").Offset, "Check the cooldown at the requested instant.");
+
+    var start = Method("Puppet", "TryStart");
+    var find = Method("Puppet", "FindTarget");
+    var resolve = Call(find, "Puppet", "ResolveProp");
+    Require(resolve.Next.Next.OpCode.Code == Code.Ldnull && resolve.Next.Next.Next.OpCode.Code == Code.Ret,
+        "Never substitute a nearby rat when the requested prop is unavailable.");
+    var host = Method("Puppet", "ResolveProp");
+    var trace = Call(host, "Puppet", "PickupInSight");
+    var view = Method("DuelAim", "ValidView");
+    var checkedView = Calls(host, view.FullName, hasThis: false)[0];
+    Require(Calls(host, valid.FullName)[0].Offset < checkedView.Offset && checkedView.Offset < trace.Offset &&
+        trace.Offset < Call(host, "PropPickup", "Eligible").Offset &&
+        host.Body.Instructions.Any(i => i.Offset > trace.Offset &&
+            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Target" } &&
+            i.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S),
+        "Check sight and the exact item ID on the host before equipping a prop.");
+    Calls(Method("DuelAim", "Ray"), view.FullName, hasThis: false);
+    Calls(view, "System.Boolean UnityEngine.Physics::CheckSphere(UnityEngine.Vector3,System.Single," +
+        "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    Calls(view, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "System.Int32,UnityEngine.QueryTriggerInteraction)", 2, hasThis: false);
+    Call(Method("Puppet", "StillInReach"), "Puppet", "PickupInSight");
+    Call(Method("Puppet", "PickupInSight"), "HitQuery", "Cast");
+    var wear = Call(start, "Puppet", "WearProp");
+    var pay = Calls(start, Method("Puppet", "Pay").FullName, 2, hasThis: false);
+    Require(Calls(start, find.FullName, hasThis: false)[0].Offset < wear.Offset && wear.Offset < pay[0].Offset &&
+        wear.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && wear.Next.Next.OpCode.Code == Code.Ldc_I4_0 &&
+        wear.Next.Next.Next.OpCode.Code == Code.Ret, "Only charge fullness after a successful disguise.");
+    var write = Method("Puppet", "Write");
+    Calls(Method("Jobs", "State"), write.FullName, hasThis: false);
+    var held = Call(write, "PropPickup", "Held");
+    foreach (string field in new[] { "PuppetActor", "PuppetShell" })
+        Require(write.Body.Instructions.Any(i => i.Offset > held.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "Frame" } f && f.Name == field),
+            $"Write the confirmed wearer and actual item via Frame.{field}.");
+    Call(Method("Puppet", "Receive"), "Puppet", "ReceiveProp");
+}
+
+static void CheckPropTransfer(ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    const string pickup = "System.Void PickUpInteractable::PickupServerRpc(Unity.Netcode.NetworkBehaviourReference,System.UInt64)";
+    var take = Method("PropPickup", "PickUp");
+    var wear = Method("Puppet", "WearProp");
+    var transfer = Method("PropPickup", "TryTransfer");
+    Require(Call(wear, "PropPickup", "TryEquip").Offset < Call(wear, "Puppet", "ShowProp").Offset &&
+        Calls(take, pickup)[0].Offset < Call(take, "PropPickup", "Held").Offset &&
+        Call(transfer, "PropPickup", "Release").Offset < Calls(transfer, take.FullName, hasThis: false)[0].Offset,
+        "Equip the actual pickup, confirm ownership and release it before the chef takes it.");
+    var held = Method("PropPickup", "Held");
+    Calls(held, "PickUpInteractable PlayerController::get_HeldObject()");
+    Calls(held, "PlayerController PickUpInteractable::get_HeldBy()");
+    var release = Method("PropPickup", "Release");
+    Require(Calls(release, "System.Void PickUpInteractable::Drop(PlayerController)")[0].Offset <
+        Call(release, "PropPickup", "Finish").Offset, "Release the pickup before restoring its ownership policy.");
+    foreach (string method in new[] { "TryEquip", "Finish" })
+        Require(Method("PropPickup", method).Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "NetworkObject", Name: "DontDestroyWithOwner" }),
+            $"Protect the original item only for the duration of the disguise in PropPickup.{method}.");
+    var remove = Method("Puppet", "RemoveProp");
+    Call(Method("Puppet", "TryCatch"), "Puppet", "RemoveProp");
+    Require(Call(remove, "PropLook", "Reset").Offset < Calls(remove, transfer.FullName, hasThis: false)[0].Offset &&
+        Call(remove, "PropPickup", "Drop").Offset < Call(remove, "Puppet", "GrantEscape").Offset,
+        "Restore item physics before the original handoff and resolve the escape only after removal.");
+    var lift = RequireHook(patches, pickup, "HarmonyPostfix", "PropPickup").Handler;
+    Require(Call(lift, "PropPickup", "Held").Offset < Call(lift, "Puppet", "BowlLifted").Offset,
+        "Confirm that the chef picked up the exposed bowl before granting the escape.");
+
+    // 物品态挡住原版输入和已发出的请求。解除和换手仍使用原版拾取及放下。
+    Call(Method("PropInteraction", "Blocked"), "Puppet", "IsPropActor");
+    Call(Method("Puppet", "ShowProp"), "PropInteraction", "Changed");
+    Call(remove, "PropInteraction", "Changed");
+    foreach (var (type, method) in new[] { ("CloakGuard", "PrepareInteractions"), ("CloakGuard", "Allowed"),
+        ("PropInteraction", "Start"), ("PropInteraction", "Emote") })
+        Call(Method(type, method), "PropInteraction", "Blocked");
+    Call(RequireHook(patches, pickup, "HarmonyPrefix", "PropInteraction").Handler, "PropPickup", "AllowsPickup");
+    var drop = RequireHook(patches, "System.Void PickUpInteractable::DropServerRpc(Unity.Netcode.NetworkBehaviourReference)",
+        "HarmonyPrefix", "PropInteraction");
+    Call(drop.Handler, "PropPickup", "AllowsDrop");
+    foreach (string rpc in new[] { "Throwable::ThrowObjectServerRpc(UnityEngine.Vector3)",
+        "ReloadGunInteractable::LoadGunServerRpc(Unity.Netcode.NetworkBehaviourReference)" })
+        Require(RequireHook(patches, "System.Void " + rpc, "HarmonyPrefix", "PropInteraction").Handler.ReturnType.MetadataType ==
+            MetadataType.Boolean, $"Block a late interaction with the worn object in {rpc}.");
+    var hint = RequireHook(patches, "System.String RatPickupInteractable::GetText(PlayerController)", "HarmonyPostfix", "PropHint");
+    Call(hint.Handler, "Puppet", "IsPropActor");
+    foreach (string method in new[] { "HardSetPosition", "FixedUpdate" })
+    {
+        var guard = RequireHook(patches, $"System.Void PickUpInteractable::{method}()", "HarmonyPrefix", "PropLook");
+        Call(guard.Handler, "PropLook", "AwaitingDrop");
+    }
+    var target = RequireHook(patches, "System.Void PickUpInteractable::UpdateTargetPosAndRot()", "HarmonyPrefix", "PropLook");
+    Require(target.Handler.Parameters.Count(p => p.ParameterType.IsByReference && p.Name is "___targetPos" or "___targetRot") == 2,
+        "The prop pose must replace both native hold targets.");
+}
+
+static void CheckBowlDecoys(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    var source = Method("RatStatus", "DecoySource");
+    Call(Method("RatStatus", "Free"), "RatStatus", "OnFoot");
+    Call(source, "RatStatus", "OnFoot");
+    Call(Method("RatStatus", "CanDecoy"), "RatStatus", "DecoySource");
+    Call(Method("Movement", "Before"), "RatStatus", "CanDecoy");
+    Calls(source, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()", 2);
+    Calls(source, "RatController RatEnterable::get_EnteredBy()");
+    Calls(source, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)");
+    var start = Method("FieldEffects", "TryDecoy");
+    Require(plugin.GetType("RatLab.Advanced.EffectKind").Fields.Single(f => f.Name == "Bowl").Constant is 23 &&
+        start.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference
+        { DeclaringType.Name: "Cast", Name: "Actor" } && i.Previous.Operand is MethodReference { Name: "get_NetworkObjectId" }) &&
+        start.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference
+        { DeclaringType.Name: "Cast", Name: "Kind" } && i.Previous.Operand is (sbyte)23),
+        "Use event 23 and the real bowl identity for a covered decoy.");
+    Call(Method("FieldEffects", "Play"), "FieldEffects", "FindActor");
+    Calls(Method("FieldEffects", "FindActor"), "RatController RatEnterable::get_EnteredBy()");
+    Call(Method("DecoyGroup/Source", "Read"), "RatStatus", "DecoySource");
+    var follow = Method("DecoyGroup", "Follow");
+    var copy = Method("FieldEffects", "CopyBowls");
+    var bowls = Calls(follow, copy.FullName, hasThis: false)[0];
+    var mirror = Calls(follow, Method("DecoyFormation", "get_IsMirror").FullName, 2)[0];
+    Require(mirror.Offset < bowls.Offset && follow.Body.Instructions.Any(i => i.Offset > mirror.Offset && i.Offset < bowls.Offset &&
+        i.Operand is MethodReference { Name: "set_localScale" }), "Apply mirror pairing before fitting a bowl to each valid route.");
+    var components = copy.Body.Instructions.Select(i => i.Operand).OfType<GenericInstanceMethod>()
+        .Where(m => m.Name == "AddComponent").Select(m => m.GenericArguments.Single().Name).ToHashSet();
+    Require(components.SetEquals(new[] { "MeshFilter", "MeshRenderer" }) &&
+        !copy.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "Instantiate" or "Spawn" }),
+        "Copy only bowl meshes onto the mirrored routes, without cloning pickup, entry or physics components.");
+}
+
 static void CheckDecoyAnimation(ModuleDefinition plugin)
 {
     MethodDefinition Pose(string name) => plugin.GetType("RatLab.Advanced.StandIn").Methods.Single(m => m.Name == name);
@@ -859,17 +1045,24 @@ static void CheckPuppetView(List<Hook> patches)
         camera.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldflda &&
             i.Operand is FieldReference { FullName: "UnityEngine.Vector3 GameCamera::camVelo" }),
         "The spectator guard must be able to reset the camera smoothing velocity.");
-    Calls(guard.Handler, "System.Boolean UnityEngine.Physics::CheckSphere(UnityEngine.Vector3,System.Single," +
+    var position = guard.Handler.DeclaringType.Methods.Single(m => m.Name == "GuardPosition");
+    Calls(guard.Handler, position.FullName, 2, hasThis: false);
+    Calls(position, "System.Boolean UnityEngine.Physics::CheckSphere(UnityEngine.Vector3,System.Single," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
-    Calls(guard.Handler, "System.Boolean UnityEngine.Physics::SphereCast(UnityEngine.Vector3,System.Single," +
+    Calls(position, "System.Boolean UnityEngine.Physics::SphereCast(UnityEngine.Vector3,System.Single," +
         "UnityEngine.Vector3,UnityEngine.RaycastHit&,System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    var prop = RequireHook(patches, "System.Void RatController::Update()", "HarmonyTranspiler", "PuppetView");
+    Calls(prop.Original, "System.Boolean RatController::get_IsEmoting()");
+    var third = prop.Handler.DeclaringType.Methods.Single(m => m.Name == "UseThirdPerson");
+    Calls(third, "System.Boolean RatController::get_IsEmoting()");
+    Calls(third, "System.Boolean RatLab.Advanced.Puppet::IsPropActor(RatController)", hasThis: false);
     foreach (var signature in new[] { control, "System.Boolean RatController::InFirstPerson()" })
     {
         var hook = RequireHook(patches, signature, "HarmonyPostfix", signature == control ? "Movement" : "PuppetView");
         Require(hook.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
             $"{signature}: the spectator postfix must be able to change the result.");
     }
-    var emote = RequireHook(patches, "System.Void GameScreen::UpdateEmoteMenu(PlayerController)", "HarmonyPrefix");
+    var emote = RequireHook(patches, "System.Void GameScreen::UpdateEmoteMenu(PlayerController)", "HarmonyPrefix", "PuppetView");
     Require(emote.Handler.Parameters.Any(p => p.Name == "localPlayer" && p.ParameterType.IsByReference),
         "The emote gate must be able to clear the local player for this call.");
 
@@ -2235,7 +2428,7 @@ static void CheckTuning(ModuleDefinition plugin)
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
         Bytes(tuning) == 67 && Bytes(frame) == 379 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        "Recheck the v46 channel, 379-byte role frame body and 18-byte exile report.");
+        "Recheck the v47 channel, 379-byte role frame body and 18-byte exile report.");
     // 偏移从包含四字节局号的 383 字节消息开头算。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
@@ -2253,7 +2446,7 @@ static void CheckTuning(ModuleDefinition plugin)
         int position = Array.FindIndex(body, f => f.Name == name);
         Require(position >= 0 && body[position].FieldType.FullName == type &&
             sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
-            $"Expected {type} Frame.{name} at v46 wire offset {offset} including the epoch.");
+            $"Expected {type} Frame.{name} at v47 wire offset {offset} including the epoch.");
     }
     // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
     var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
@@ -2273,6 +2466,7 @@ static void CheckTuning(ModuleDefinition plugin)
     foreach (var (type, wireBytes, fieldOrder) in new[]
     {
         ("GambleChoice", 9, "UInt32 Turn,Byte Bowl"),
+        ("PuppetRequest", 52, "UInt64 Actor,UInt64 Target,Double At,Single X,Single Y,Single Z,Single Dx,Single Dy,Single Dz"),
         ("TarotRequest", 28, "UInt64 Caster,UInt64 Target,Double At"),
         ("TarotResult", 39, "UInt64 Caster,UInt64 Target,Double Until,TarotCard Card,TarotCard Reveal,UInt64 Partner,SByte ShareDelta"),
         ("GambleNotice", 31, "UInt32 Turn,Double Until,UInt64 Actor,GambleSide Side,Byte Bowl,Byte Choice,GambleResult Result")
@@ -2287,6 +2481,7 @@ static void CheckTuning(ModuleDefinition plugin)
     foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("TaskFrame", "TaskFrameBytes"),
         ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"), ("ScoutSignal", "SightBytes"),
         ("GambleChoice", "ChoiceBytes"), ("GambleNotice", "GambleNoticeBytes"),
+        ("PuppetRequest", "PuppetBytes"),
         ("TarotRequest", "TarotRequestBytes"), ("TarotResult", "TarotResultBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
@@ -2421,14 +2616,20 @@ static void CheckCardActions(ModuleDefinition plugin)
     Require(jobs.Single(f => f.Name == "Wildcard").Constant is 12 && jobs.Single(f => f.Name == "Wisp").Constant is 13 &&
         jobs.Single(f => f.Name == "Tarot").Constant is 14 && jobs.Count(f => f.IsLiteral) == 15,
         "Keep the existing job codes and assign 14 to Tarot.");
-    // 追到实际传给冷却判定的塔罗委托，避免把瞄准预览当成发动。
+    // 追到实际传给冷却判定的委托，避免把瞄准预览当成发动。
     var callbacks = Calls(Method("Jobs", "TryUse"), Method("Cooldowns", "TryUse").FullName, 2)
         .Select(i => i.Previous.Previous).ToArray();
-    var draw = Method("Tarot", "Draw");
-    Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference) &&
-        callbacks.Count(i => ((MethodReference)i.Operand).Resolve().Body.Instructions.Any(op =>
-            op.OpCode.Code == Code.Call && op.Operand is MethodReference call && call.FullName == draw.FullName)) == 1,
-        "Run the Tarot draw from one cooldown-protected activation.");
+    Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
+        "Each rat skill must provide an activation callback.");
+    var acts = callbacks.Select(i => ((MethodReference)i.Operand).Resolve()).ToArray();
+    foreach (var target in new[] { Method("Tarot", "Draw"), Method("Puppet", "TryStart"), Method("FieldEffects", "TryDecoy") })
+    {
+        var action = acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName));
+        var invoke = Calls(action, target.FullName, hasThis: false)[0];
+        if (target.Name == "TryDecoy")
+            Require(Call(action, "RatStatus", "CanDecoy").Offset < invoke.Offset,
+                "Check the real rat or occupied bowl before committing the decoy activation.");
+    }
     var tarot = Method("Jobs", "UseTarot");
     var wait = Calls(tarot, Method("Cooldowns", "Wait").FullName)[0];
     Require(wait.Previous.OpCode.Code == Code.Ldarg_2 && wait.Offset < Call(tarot, "Jobs", "TryUse").Offset,
@@ -2479,7 +2680,7 @@ static void CheckCardActions(ModuleDefinition plugin)
         ("Movement", "Control"), ("Movement", "Before"), ("Movement", "AfterInput"), ("ChefMovement", "Before"),
         ("PuppetView", "Emote"), ("PuppetView", "Look"), ("CloakGuard", "PrepareInteractions"),
         ("CloakGuard", "Grab"), ("CloakGuard", "Allowed"), ("DuelGun", "Drop"), ("DuelGuard", "Enter"),
-        ("RatStatus", "Free"), ("Swap", "Free"), ("Jobs", "TryUse"), ("ChefSkills", "Begin")
+        ("RatStatus", "OnFoot"), ("Swap", "Free"), ("Jobs", "TryUse"), ("ChefSkills", "Begin")
     })
         Calls(Method(type, name), "System.Boolean RatLab.Advanced.Gamble::Contains(PlayerController)", hasThis: false);
 
@@ -2875,7 +3076,7 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     foreach (string route in new[] { "RequestDuel", "Receive" })
         Calls(Method("Session", route), request.FullName, hasThis: false);
     foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send", "SendTasks",
-        "RequestGamble", "RequestTarot", "SendGamble", "SendTarot" })
+        "RequestGamble", "RequestTarot", "RequestPuppet", "SendGamble", "SendTarot" })
     {
         var entry = Method("Session", route);
         string operation = route == "Poll" ? "RegisterNamedMessageHandler" : "SendNamedMessage";

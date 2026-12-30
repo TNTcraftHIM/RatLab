@@ -41,10 +41,10 @@ rats.single	当前 {0} 只鼠都有职业，其中{1}共 {2} 只。	All {0} rats
 rats.repeat-pool	当前 {0} 只鼠都有职业。最后 {1} 个名额从 {2} 种职业中轮抽。	All {0} rats get roles. The last {1} slots rotate among {2} roles.
 chef.draw	开局最多三选一，超时选第一种。全关则无主技能。	Pick from up to 3 styles. The first is the default. All off means no skill.
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
-job.trickster	空手在地面放出最多 6 只分身。分身跟着你跑跳，撞墙或无路可走的会消失。	Send out up to 6 decoys on the ground with empty hands. Each runs and jumps with you until its path is blocked.
+job.trickster	空手在地面放出最多 6 只分身。躲在碗下时放出同款假碗。分身遇阻消失，离开真碗后假碗全消失。	Send out up to 6 decoys on the ground with empty hands. Under a bowl, they look like your bowl. Blocked decoys vanish. Leave the bowl and all decoy bowls vanish.
 job.trickster.boost	放出分身后，冲刺加速，体力照常消耗。	Sprint faster after sending out decoys. Stamina costs stay the same.
 job.fighter	爆发时冲刺不耗体力。被抱时连按技能键可挣脱并爆发，两招共用冷却。冷却中或厨师免疫时只能挣扎。	Burst lets you sprint for free. Tap your skill while held to escape and burst. During the shared cooldown or chef immunity, you can only struggle.
-job.puppeteer	空手时可用附近的队友、内鬼或鼠尸当替身。队友叼的东西留在原地。带走昏迷的队友不会解除眩晕。替身被抓后，你加速 35%，持续 2 秒。主动解除不加速。	With empty hands, use a nearby ally, Mole or corpse as a stand-in. Allies drop their items. Carrying a stunned ally won't wake them. Gain 35% speed for 2s only if your stand-in is caught.
+job.puppeteer	空手对准物品可披上，披着不能互动。用队友、内鬼或鼠尸伪装时仍能互动。厨师拿走原物、抓住替身或掀碗时，你加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item. Only item disguises block interactions. You can also mimic an ally, Mole or corpse. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl. No boost for ending it yourself.
 job.scout	隔墙看厨师真身和最近的已揭晓任务。每次至少扣 1.5 秒。收起后还剩 1.5 秒就能再开。等待设为 0 秒，收起即回充。	See the real chef and nearest active goal through walls. Each scan costs at least 1.5s. Scan again with 1.5s left. At 0s delay, refill starts when you stop.
 job.scout.alert	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会亮起。厨师完全隐身时，只有主动侦察能看见他。	Vigilance · The screen edge toward the real chef glows when they see you. Only an active scan reveals a fully cloaked chef.
 job.glider	空手下落时按住跳跃展翼，松开收翼。平视滑翔，冲刺加速。低头俯冲，抬头或后拉升高。失速时低头恢复。	Hold Jump while falling empty-handed to glide. Release to fold your wings. Sprint to speed up. Look up or pull back to climb. Dive to recover from a stall.

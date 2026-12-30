@@ -133,14 +133,21 @@ internal static class DuelAim
         var facing = chef.IsOwner ? body.transform.forward : eye.forward;
         facing.y = 0;
         var flat = new Vector3(direction.x, 0, direction.z);
-        if (!((origin - eye.position).sqrMagnitude <= 1f && Vector3.Dot(eye.forward, direction) >= MinFacing &&
-            Vector3.Dot(facing.normalized, flat.normalized) >= MinFacing))
+        return Vector3.Dot(facing.normalized, flat.normalized) >= MinFacing &&
+            ValidView(body, eye, origin, direction, 1f);
+    }
+
+    // 传来的视线必须接近当前同步的眼位和朝向。鼠的拾物距离比厨师的镜头容差更短。
+    internal static bool ValidView(CharacterController body, Transform eye, Vector3 origin, Vector3 direction, float tolerance)
+    {
+        if (!((origin - eye.position).sqrMagnitude <= tolerance * tolerance &&
+            Vector3.Dot(eye.forward, direction) >= MinFacing))
             return false;
 
         // 收包可能在下一次物理步之前。同步视觉层的鼠身胶囊，也拒绝角色传送后尚未跟上的旧视点。
         Physics.SyncTransforms();
         var bounds = body.bounds;
-        return Vector3.Distance(bounds.center, origin) <= bounds.extents.y + 1f &&
+        return Vector3.Distance(bounds.center, origin) <= bounds.extents.y + tolerance &&
             !Physics.CheckSphere(origin, .01f, Walls, QueryTriggerInteraction.Ignore) &&
             !Physics.Linecast(bounds.center, origin, Walls, QueryTriggerInteraction.Ignore) &&
             !Physics.Linecast(eye.position, origin, Walls, QueryTriggerInteraction.Ignore);

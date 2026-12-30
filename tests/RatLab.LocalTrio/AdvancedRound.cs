@@ -29,7 +29,7 @@ public sealed partial class TrioProbe
         var frame = Advanced("Frame");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         var tuning = Advanced("Tuning");
-        Require("v46 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v46" &&
+        Require("v47 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v47" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Marshal.SizeOf(Advanced("TaskFrame")) == 29 &&
             (int)Read(_session, "SightBytes") == SightPacket.Bytes && SightPacket.Layout(Advanced("ScoutSignal")) &&
@@ -64,6 +64,13 @@ public sealed partial class TrioProbe
             Offset("GoalLockUntil") == 229 && Offset("MoleOwnerPlusOne") == 237 && Offset("HuntUntil") == 245 &&
             Offset("HuntTier") == 253 && Offset("TrapMeters") == 254 && Offset("Features") == 258 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte));
+#if TRIO_PROPS
+        var request = Advanced("PuppetRequest");
+        Require("props request=52 bowl=23", (int)Read(_session, "PuppetBytes") == 52 && Marshal.SizeOf(request) == 48 &&
+            Marshal.OffsetOf(request, "Actor").ToInt32() == 0 && Marshal.OffsetOf(request, "Target").ToInt32() == 8 &&
+            Marshal.OffsetOf(request, "At").ToInt32() == 16 && Marshal.OffsetOf(request, "X").ToInt32() == 24 &&
+            Marshal.OffsetOf(request, "Dx").ToInt32() == 36 && (int)Enum.Parse(Advanced("EffectKind"), "Bowl") == 23);
+#endif
         Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} cast={Read(_session, "CastBytes")} " +
             $"action={Read(_session, "ActionBytes")} aimed={Read(_session, "AimedBytes")} tuning={Marshal.SizeOf(tuning)} sight={Read(_session, "SightBytes")}");
@@ -74,7 +81,7 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> StartRound()
     {
-#if TRIO_CARDS
+#if TRIO_TWO_ROUNDS
         foreach (var step in StartSeatRound())
             yield return step;
 #else
@@ -96,7 +103,7 @@ public sealed partial class TrioProbe
         Require("lobby retires match", Epoch == 0 && !Fresh && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (double)Read(State, "GunRecallUntil") == 0 && (byte)Read(State, "CageMultiplier") == 0 &&
             Read(_puppet, "Actor") == null && Read(_puppet, "Shell") == null);
-#if TRIO_CARDS
+#if TRIO_TWO_ROUNDS
         CheckSeatLobby();
 #endif
         yield break;

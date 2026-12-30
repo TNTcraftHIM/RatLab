@@ -247,6 +247,7 @@ internal static class PracticeHud
     private static (string Goal, string Hint) Lesson(Course course, bool hunters) => course switch
     {
         Course.Sprint when TrickLesson.Experimental => TrickLesson.Lesson(_taunt),
+        Course.Sprint when Exercises.Mice[0].EnteredObject => BowlLesson(),
         Course.Sprint => (_goal, Copy.Prompt("sprint.speed", _sprint)),
         Course.Escape => FighterLesson(),
         Course.Rescue => (_goal, Copy.Prompt("rescue.cage", _use)),
@@ -335,6 +336,16 @@ internal static class PracticeHud
         _ when TrainingRules.KitchenCourse(course) => Copy["controls.counter"],
         _ => null
     };
+
+    private static (string Goal, string Hint) BowlLesson()
+    {
+        var rat = Exercises.Mice[0];
+        string goal = Copy.Prompt("sprint.bowl", _taunt);
+        if (LocalView.TryGetState(rat, out var state) && state.Wait > 0)
+            goal = state.BoostUntil > rat.NetworkManager.ServerTime.Time ? Copy["sprint.move"] :
+                NativeHud.Text.Format("meter.cooldown", Mathf.CeilToInt(state.Wait));
+        return (goal, Copy.Prompt("sprint.leave", _use));
+    }
 
     private static (string Goal, string Hint) LockTrapLesson()
     {

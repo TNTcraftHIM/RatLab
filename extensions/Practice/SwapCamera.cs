@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using HarmonyLib;
+using RatLab.Advanced;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -10,8 +11,6 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class SwapCamera
 {
-    private static readonly int Obstacles = LayerMask.GetMask("Default", "DontPush", "Cage",
-        "SmellovisionHighlight", "Item", "ItemNoHighlight");
     private static RatController _actor;
     private static GameCamera _view;
 
@@ -143,26 +142,6 @@ internal static class SwapCamera
             camera.transform.position += camera.transform.forward * (__instance.FollowDistance - 2.25f);
             camera.fieldOfView = Mathf.Max(camera.fieldOfView, 62f);
         }
-        GuardPosition(origin, camera);
-    }
-
-    // 原版 BlocksCamera 恒为 false。分身和披物共用近裁面球扫，在震动之后检查最终位置。
-    internal static bool GuardPosition(Vector3 origin, Camera camera)
-    {
-        float near = camera.nearClipPlane;
-        float halfHeight = near * Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
-        float radius = Mathf.Sqrt(near * near + halfHeight * halfHeight * (1f + camera.aspect * camera.aspect)) + .002f;
-        if (Physics.CheckSphere(origin, radius, Obstacles, QueryTriggerInteraction.Ignore))
-        {
-            camera.transform.position = origin;
-            camera.cullingMask = 0;
-            return true;
-        }
-        var path = camera.transform.position - origin;
-        if (path.sqrMagnitude <= 0f || !Physics.SphereCast(origin, radius, path.normalized, out var hit,
-            path.magnitude, Obstacles, QueryTriggerInteraction.Ignore))
-            return false;
-        camera.transform.position = origin + path.normalized * Mathf.Max(0f, hit.distance - .002f);
-        return true;
+        PuppetView.GuardPosition(origin, camera);
     }
 }

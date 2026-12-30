@@ -1,3 +1,4 @@
+using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ internal static class TrickLesson
     {
         TrickMode.MirrorSwap => Room.Lessons["trick.try-burst"],
         TrickMode.DecoyBurst => Room.Lessons["trick.back"],
+        _ when Exercises.CanCoverTrickster => Room.Lessons["trick.try-bowl"],
         _ => Room.Lessons["trick.try-swap"]
     };
 
@@ -77,6 +79,40 @@ internal static class TrickLesson
 
 internal static partial class Exercises
 {
+    internal static bool CanCoverTrickster => Room.Ready && Room.Current == Course.Sprint &&
+        Room.Trial == ChefTrial.None && !TrickLesson.Experimental && Rat.IsControlled &&
+        !Rat.HeldObject && !Rat.GetCurrentInteractable() && RatStatus.CanLocate(Rat) &&
+        (!LocalView.TryGetState(Rat, out var state) || state.BoostUntil <= Rat.NetworkManager.ServerTime.Time);
+
+    internal static void TryCoverTrickster()
+    {
+        if (!CanCoverTrickster)
+            return;
+        // 只借原生空碗。离课或重练时沿用 RestorePracticeProp 归还原位置、朝向和最后持有人。
+        if (!PracticeProp)
+        {
+            foreach (var bowl in Object.FindObjectsByType<RatEnterable>(FindObjectsSortMode.None))
+            {
+                if (!bowl.IsSpawned || !bowl.IsOwner || !bowl.isActiveAndEnabled || bowl.EnteredBy ||
+                    !bowl.TryGetComponent<PickUpInteractable>(out var item) || item.ItemId != "bowl" ||
+                    !bowl.TryGetComponent<Rigidbody>(out var body) || !bowl.CanBeInteractedBy(Rat))
+                    continue;
+                PracticeProp = item;
+                _propHome = (new Pose(body.position, body.rotation), item.LastHeldBy);
+                break;
+            }
+        }
+        if (!PracticeProp || !PracticeProp.IsSpawned || !PracticeProp.TryGetComponent<RatEnterable>(out var cover) ||
+            cover.EnteredBy || !cover.CanBeInteractedBy(Rat))
+        {
+            Room.Toast(Room.Lessons["trick.no-bowl"]);
+            return;
+        }
+        cover.StartInteract(Rat);
+        if (Rat.EnteredObject == cover && cover.EnteredBy == Rat)
+            PlaceDecoyTrial(Rat);
+    }
+
     // 三只陪练不要夹在跟拍镜头和真鼠之间。正式分身保留原来的位置与第一人称视角。
     internal static void ClearTrickView()
     {

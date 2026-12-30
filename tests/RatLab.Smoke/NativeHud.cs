@@ -5,6 +5,7 @@ namespace RatLab.Advanced;
 
 internal static class HudArt
 {
+    public static void Visible(InteractElement row, bool visible) => row.gameObject.SetActive(visible);
     public static void DestroyOwned(AlertMessageElement marker)
     {
         if (marker && UiProbe.HuntMarker == marker.gameObject)

@@ -21,6 +21,13 @@ public sealed partial class TrioProbe
     private static bool Partner => _shell && _shell.IsOwner;
     private static bool Cook => _chef && _chef.IsOwner;
     private static double ServerNow => Net.ServerTime.Time;
+#if TRIO_PROPS
+    private const string PartnerJob = "Trickster", PartnerLabel = PartnerJob;
+    private static int _use = -1;
+    private static void UseNext() => _use = Time.frameCount + 1;
+#else
+    private const string PartnerJob = "None", PartnerLabel = "ordinary partner";
+#endif
 
     private static Func<bool> SeatGate(string key, string value = "ok") => Gate($"c{_seatRound}-{key}", value);
     private static string SeatData(string role, string key) => Data(role, $"c{_seatRound}-{key}");
@@ -29,6 +36,10 @@ public sealed partial class TrioProbe
     private static void Taunt() => _f = Time.frameCount + 1;
     internal static bool Pressed(bool use)
     {
+#if TRIO_PROPS
+        if (use)
+            return !_stopped && Time.frameCount == _use;
+#endif
         if (use || _stopped || Time.frameCount != _shift)
             return false;
         if (_shiftSeen != Time.frameCount)
@@ -47,7 +58,7 @@ public sealed partial class TrioProbe
         _tauntSeen = Time.frameCount;
         bool control = rat.CanControlCharacter();
         Log($"{Tag}F r={_seatRound} actor={rat.NetworkObjectId} count={++_taunts} control={control}");
-        _badPacket |= !PressF || !control || rat != _actor;
+        _badPacket |= !PressF || !control || rat != (Partner && PartnerJob != "None" ? _shell : _actor);
     }
 
     private static Vector3 Floor(Vector3 at, float lift = .035f)
@@ -113,10 +124,10 @@ public sealed partial class TrioProbe
         }
         _chef = (ChefController)Find("Chef");
         _actor = (RatController)Find(PilotJob);
-        _shell = (RatController)Find("None");
-        Require($"assigned a real {ChefJob}, {PilotJob} and ordinary partner", !_chef.IsBotVar.Value &&
+        _shell = (RatController)Find(PartnerJob);
+        Require($"assigned a real {ChefJob}, {PilotJob} and {PartnerLabel}", !_chef.IsBotVar.Value &&
             _chef.OwnerClientId == Game.ChefClientIdVar.Value && Cook == (_seatRound == 1 ? Host : Role == "one") &&
-            (Cook ? Read(State, "Style").ToString() == ChefJob : Job == (Pilot ? PilotJob : "None")));
+            (Cook ? Read(State, "Style").ToString() == ChefJob : Job == (Pilot ? PilotJob : PartnerJob)));
         string identity = $"chef={_chef.NetworkObjectId}/{_chef.OwnerClientId} {PilotJob.ToLowerInvariant()}={_actor.NetworkObjectId}/{_actor.OwnerClientId} " +
             $"partner={_shell.NetworkObjectId}/{_shell.OwnerClientId}";
         Log($"{Tag} r={_seatRound} epoch={_epoch} local={Net.LocalClientId} job={Job} actor={me.NetworkObjectId} {identity}");

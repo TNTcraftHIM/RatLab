@@ -892,6 +892,23 @@ internal static partial class RoomChecks
             yield return GoalLockChecks();
             yield break;
         }
+        if (Room.HasArg("-ratlab-bowls-check"))
+        {
+            Check("bowls check needs the isolated practice room", Isolation.LocalProfile);
+            if (_failed == 0)
+                yield return CheckBowlRound();
+            Room.Trace($"BOWLS CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
+        if (Room.HasArg("-ratlab-bowl-decoy-check"))
+        {
+            if (_failed == 0)
+                yield return CheckBowlDecoys(rat, chef);
+            Room.Trace($"BOWL DECOY CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
         if (Room.HasArg("-ratlab-gamble-check") || Room.HasArg("-ratlab-tarot-check"))
         {
             bool gamble = Room.HasArg("-ratlab-gamble-check");

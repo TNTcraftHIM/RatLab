@@ -7,6 +7,7 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using RatLab.Advanced;
 using Steamworks.Data;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -194,7 +195,11 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 107 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 118 : 0);
+#if RATLAB_PRACTICE
+        if (_advanced != null)
+            expected--; // The remote F prefix is only present in multiplayer.
+#endif
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -250,6 +255,12 @@ internal static partial class Scenarios
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
                 "the 383-byte role frame ends with the recall deadline and cage multiplier");
+            Require(sizeof(uint) + Marshal.SizeOf<PuppetRequest>() == 52 &&
+                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.Target)).ToInt32() == 8 &&
+                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.At)).ToInt32() == 16 &&
+                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.X)).ToInt32() == 24 &&
+                Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.Dx)).ToInt32() == 36,
+                "the 52-byte prop request carries both objects, a timestamp, origin and aim including the epoch");
             Require(sizeof(uint) + Marshal.SizeOf<TarotRequest>() == 28 && sizeof(uint) + Marshal.SizeOf<TarotResult>() == 39 &&
                 Marshal.OffsetOf<TarotResult>(nameof(TarotResult.Partner)).ToInt32() == 26 &&
                 Marshal.OffsetOf<TarotResult>(nameof(TarotResult.ShareDelta)).ToInt32() == 34 &&
@@ -322,8 +333,8 @@ internal static partial class Scenarios
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdJump == 16 && (int)EffectKind.MoleMark == 17 &&
                 (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
-                Enum.GetValues(typeof(EffectKind)).Length == 22,
-                "ExileReturned adds a distinct outcome without changing the 36-byte cast");
+                (int)EffectKind.Bowl == 23 && Enum.GetValues(typeof(EffectKind)).Length == 23,
+                "bowl mirrors add a distinct effect without changing the 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -428,6 +439,14 @@ internal static partial class Scenarios
 
     private static byte[] AimedRequest(float yaw) =>
         BitConverter.GetBytes(_epoch).Concat(BitConverter.GetBytes(yaw)).ToArray();
+
+    private static byte[] ActionPacket<T>(T payload) where T : unmanaged, INetworkSerializeByMemcpy
+    {
+        using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<T>(), Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteValueSafe(in payload);
+        return packet.Data;
+    }
 
     private static T Decode<T>(byte[] bytes) where T : unmanaged, INetworkSerializeByMemcpy
     {
@@ -903,8 +922,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v46" && TestProtocol.PreviousChannel == "ratlab.advanced.v45" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v46 session without a v45 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v47" && TestProtocol.PreviousChannel == "ratlab.advanced.v46" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v47 session without a v46 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

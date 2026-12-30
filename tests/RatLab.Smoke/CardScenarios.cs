@@ -2,8 +2,6 @@ using System;
 using System.Linq;
 using BepInEx.Configuration;
 using RatLab.Advanced;
-using Unity.Collections;
-using Unity.Netcode;
 using UnityEngine;
 using State = RatController.RatState;
 
@@ -65,14 +63,6 @@ internal static partial class Scenarios
                 StyleOption(pair.Key).Value = pair.Value;
             EnterLobby(Time.time + 1);
         }
-    }
-
-    private static byte[] CardPacket<T>(T payload) where T : unmanaged, INetworkSerializeByMemcpy
-    {
-        using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<T>(), Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in payload);
-        return packet.Data;
     }
 
     private static void CheckTarotDraws()
@@ -223,7 +213,7 @@ internal static partial class Scenarios
             Scout.HungerAmountVar.Value = .5f;
             // The first living partner in scene order is the mole until its owner becomes a ghost.
             UnityEngine.Random.Pick = (low, high) => high == 8 ? (int)TarotCard.Lovers - 1 : 0;
-            Bus.Inject(Fighter.OwnerClientId, CardPacket(request));
+            Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
             UnityEngine.Random.Pick = null;
             var notices = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 39).ToArray();
             Require(notices.Select(m => m.Id).OrderBy(id => id).SequenceEqual(new[] { mole.OwnerClientId, Fighter.OwnerClientId, Scout.OwnerClientId }) &&
@@ -345,7 +335,7 @@ internal static partial class Scenarios
         Runner.RatStateVar.Value = State.Stunned;
         Runner.HungerAmountVar.Value = .375f;
         int sent = Bus.Sent.Count;
-        var packet = CardPacket(request);
+        var packet = ActionPacket(request);
         Bus.Inject(Scout.OwnerClientId, packet);
         Bus.Inject(Fighter.OwnerClientId, packet, TestProtocol.PreviousChannel);
         Runner.NetworkObjectId += 1000;
@@ -368,7 +358,7 @@ internal static partial class Scenarios
             "the same valid bodies cannot spend an out-of-date reading");
         request.At = Net.ServerTime.Time;
         UnityEngine.Random.Pick = (low, high) => high == 8 ? (int)TarotCard.Judgement - 1 : null;
-        Bus.Inject(Fighter.OwnerClientId, CardPacket(request));
+        Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
         UnityEngine.Random.Pick = null;
         Require(Runner.ReviveRequests == 1 && Runner.RatStateVar.Value == State.Normal && Runner.HungerAmountVar.Value == .375f &&
             Last(Fighter).Wait == 30 && UiProbe.Tarot?.Card == (byte)TarotCard.Judgement,
@@ -376,7 +366,7 @@ internal static partial class Scenarios
         Tick(Time.time + 30);
         request.At = Net.ServerTime.Time - .125;
         sent = Bus.Sent.Count;
-        Bus.Inject(Fighter.OwnerClientId, CardPacket(request));
+        Bus.Inject(Fighter.OwnerClientId, ActionPacket(request));
         Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0 && Runner.ReviveRequests == 1,
             "an input sampled during cooldown cannot be spent after the deadline");
         AsGuest(Fighter, messages =>
@@ -389,7 +379,7 @@ internal static partial class Scenarios
             GunRange.Objects = null;
             request.At = Fighter.NetworkManager.ServerTime.Time;
             var sent = messages.Sent.Single();
-            Require(sent.Id == 0 && sent.Channel == TestProtocol.Channel && sent.Bytes.SequenceEqual(CardPacket(request)) &&
+            Require(sent.Id == 0 && sent.Channel == TestProtocol.Channel && sent.Bytes.SequenceEqual(ActionPacket(request)) &&
                 !UiProbe.Tarot.HasValue, "the guest sends only the chosen identities and sample time before any result");
         });
     }
@@ -407,7 +397,7 @@ internal static partial class Scenarios
             Scout.CharacterController.transform.position = new Vector3(7);
             Chef.CharacterController.transform.position = Vector3.zero;
         }
-        static byte[] Choose(byte bowl, uint turn = 1) => CardPacket(new GambleChoice { Turn = turn, Bowl = bowl });
+        static byte[] Choose(byte bowl, uint turn = 1) => ActionPacket(new GambleChoice { Turn = turn, Bowl = bowl });
         (ulong Id, byte[] Bytes, GambleNotice Notice)[] Notices(int sent) => Bus.Sent.Skip(sent)
             .Where(m => m.Bytes.Length == 31).Select(m => (m.Id, m.Bytes, Decode<GambleNotice>(m.Bytes))).ToArray();
         void Arm(uint turn = 1)

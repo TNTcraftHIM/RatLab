@@ -81,6 +81,7 @@ public partial class SessionTests : IDisposable
         Plugin.ExileRequests.Clear();
         Plugin.GambleRequests.Clear();
         Plugin.TarotRequests.Clear();
+        Plugin.PuppetRequests.Clear();
         GambleView.Received.Clear();
         Tarot.Received.Clear();
         Jobs.EndedStruggles.Clear();
@@ -2397,7 +2398,7 @@ public partial class SessionTests : IDisposable
 
         void InjectRetiredChannels(byte[] bytes)
         {
-            for (int version = 27; version <= 45; version++)
+            for (int version = 27; version <= 46; version++)
                 Bus.Inject(0, bytes, $"ratlab.advanced.v{version}");
             Bus.Inject(0, bytes, "ratlab.advanced.v330");
         }
@@ -2679,7 +2680,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = EffectKind.ExileReturned + 1, X = 0, Yaw = 0 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = EffectKind.Bowl + 1, X = 0, Yaw = 0 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

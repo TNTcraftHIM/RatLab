@@ -22,6 +22,7 @@ internal static partial class Scenarios
         CheckObserverSwitch();
         CheckCloakSettings();
         CheckPuppet();
+        CheckProps();
         CheckHeldDisconnect();
         CheckSpiritThreshold();
         CheckScoutRefill();

@@ -125,6 +125,25 @@ namespace Unity.Netcode
         }
     }
 
+    public sealed partial class NetworkManager
+    {
+        public readonly NetworkSpawnManager SpawnManager = new();
+    }
+    public sealed class NetworkSpawnManager
+    {
+        public readonly Dictionary<ulong, NetworkObject> SpawnedObjects = new();
+    }
+    public sealed class NetworkObject : UnityEngine.Object
+    {
+        public bool DontDestroyWithOwner;
+        public NetworkBehaviour Child;
+        public void RemoveOwnership()
+        {
+            Child.OwnerClientId = NetworkManager.ServerClientId;
+            Child.IsOwner = Child.NetworkManager.IsHost;
+        }
+        public T GetComponentInChildren<T>() where T : class => Child as T;
+    }
     public sealed class NetworkList<T> : List<T> { }
     public class NetworkBehaviour : Component
     {

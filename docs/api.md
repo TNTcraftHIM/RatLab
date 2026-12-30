@@ -30,7 +30,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Round.Id` | 每次有效开局先加一再通知。局号只在本机有意义，跨端同步另用会话标识 |
 | `Round.Active` | 本局已开始，仍是原来的房主、游戏和网络实例，且普通对抗仍在进行。客机始终为 `false` |
 | `Round.ControlledPlayer(clientId)` | 在进行中的对局里，房主可查询在线玩家本人拥有且正在控制的已生成角色。客机、离线玩家或没有匹配角色时返回 `null`。合作与派对也可查询，限定普通对抗的动作需另查 `Round.Active` |
-| `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认在线玩家当前控制、未昏迷或死亡的鼠。被抱时仍可嘲讽。每名玩家每帧最多一次 |
+| `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认在线玩家当前控制、未昏迷或死亡的鼠。被抱时仍可嘲讽。每名玩家每帧最多一次。客机[披物起手](protocol.md#披物请求)不触发此事件 |
 | `Round.Ended` · `Action` | 清理旧局后开始通知。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重和抓取保护均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
 
 结算、离场、断线、切换模式或替换实例时，`Panel.LateUpdate` 在绘制前调用 `Round.Poll`，即使没有安装 Config 也会检查。停服、卸载 API 或直接重开会立即结清旧局。仅恢复游戏状态不会触发开局。
@@ -133,7 +133,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **策反复用原版放手。** [牧羊人](../src/RatLab.Advanced/Shepherd.cs) 抱另一只清醒鼠时可直接换人。`Capture.TryEscape(rat, 0f, 0f)` 只负责核对并解绑，不负责换职业。Advanced 再次检查本局、控制权和笼外对手后，才更新内鬼身份。[职业恢复、报点冷却和死亡](protocol.md#重新策反)沿用现有状态帧，API 不新增事件。
 
-**傀儡师的挡抓由 Advanced 处理。** 已伪装的傀儡师躲在碗下时，[Puppet](../src/RatLab.Advanced/Puppet.cs) 排除两具身体的抓取交互，厨师仍可按原版操作拿起碗。揭碗后伪装仍在。厨师空手再抓仍须通过原版抓取和 `Capture` 检查。确认抓住替身后，厨师仍抱着替身，只有傀儡师本人收到脱身加速。此过程不调用 `Capture.TryEscape`。
+**傀儡师的挡抓由 Advanced 处理。** [Puppet.TryCatch](../src/RatLab.Advanced/Puppet.cs) 在 `Capture` 等前缀放行后处理。厨师抓到鼠替身就抱走替身，抓到披物的鼠则由 [PropPickup](../src/RatLab.Advanced/PropPickup.cs) 把同一件原物交给厨师。转抓或交接失败都不改抓本体。躲在普通碗下时只能先拿碗。若带着鼠替身，揭碗后配对仍在，厨师须空手才能再抓。
+
+以上三种动作成功后仅傀儡师获得脱身加速，均不调用 `Capture.TryEscape`。各端根据同一条 40 字节事件绘制欺诈师的[假碗](protocol.md#碗下分身)，不产生可交互的物品或新的 API 事件。
 
 ## 查询开局模块
 

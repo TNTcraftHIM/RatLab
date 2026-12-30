@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v46";
+    internal const string Channel = "ratlab.advanced.v47";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -20,6 +20,7 @@ internal static class Session
     private static readonly int GambleNoticeBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleNotice>();
     private static readonly int TarotRequestBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotRequest>();
     private static readonly int TarotResultBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotResult>();
+    private static readonly int PuppetBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<PuppetRequest>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int AimedBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
@@ -296,6 +297,13 @@ internal static class Session
             SendPacket(NetworkManager.ServerClientId, in request);
     }
 
+    // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
+    public static void RequestPuppet(PuppetRequest request)
+    {
+        if (Roles && !_host && request.Valid(_network.ServerTime.Time))
+            SendPacket(NetworkManager.ServerClientId, in request);
+    }
+
     // 猜碗由房主为双方分别生成通知，旁观者不能收到答案。
     public static void SendGamble(ulong to, GambleNotice notice)
     {
@@ -328,7 +336,8 @@ internal static class Session
         {
             if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
                 (size != ActionBytes && size != AimedBytes && size != ReportBytes && size != SightBytes &&
-                    size != DuelBytes && size != ExileBytes && size != ChoiceBytes && size != TarotRequestBytes))
+                    size != DuelBytes && size != ExileBytes && size != ChoiceBytes && size != TarotRequestBytes &&
+                    size != PuppetBytes))
                 return;
         }
         else if (sender != NetworkManager.ServerClientId ||
@@ -365,6 +374,12 @@ internal static class Session
                 reader.ReadValueSafe(out TarotRequest tarot);
                 if (tarot.Valid(_network.ServerTime.Time))
                     Plugin.RequestTarot(sender, tarot.Caster, tarot.Target, tarot.At);
+            }
+            else if (size == PuppetBytes)
+            {
+                reader.ReadValueSafe(out PuppetRequest puppet);
+                if (puppet.Valid(_network.ServerTime.Time))
+                    Plugin.RequestPuppet(sender, puppet);
             }
             else if (size == ExileBytes)
             {
@@ -535,6 +550,7 @@ internal static class Session
     private static bool ValidCast(in Cast cast) => cast.Kind switch
     {
         EffectKind.Tug => cast.ValidTug,
+        EffectKind.Bowl => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= 0 and < 360,
         EffectKind.MoleMark => ValidMoleMark(cast),
         EffectKind.ShepherdJump => cast.Start > 0 && ValidTime(cast.Start) &&
             (cast.Yaw == -1 ? cast.X == 0 && cast.Y == 0 && cast.Z == 0 :

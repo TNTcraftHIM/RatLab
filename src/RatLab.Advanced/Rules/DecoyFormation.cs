@@ -7,6 +7,9 @@ internal readonly struct DecoyFormation
 {
     internal const int Count = 6;
     internal const float Radius = .30f;
+    // 原碗网格与盒体的外径均为 0.215118 米。相邻中心隔两个碗径，给 0.9 米跟拍镜头留出一碗宽。
+    private static readonly float BowlRadius = .21511815f / (float)Math.Sin(Math.PI / (Count + 1));
+    internal static float RadiusFor(bool bowl) => bowl ? BowlRadius : Radius;
     private readonly float _centerX, _centerZ, _sin, _cos;
     internal bool IsMirror { get; }
 
@@ -16,11 +19,12 @@ internal readonly struct DecoyFormation
     internal static bool Mirrored(int index, double start) =>
         index is 0 or 5 || index == 2 + ((long)(start * 1000) & 1);
 
-    internal DecoyFormation(float x, float z, float yaw, double start, int index)
+    internal DecoyFormation(float x, float z, float yaw, double start, int index, bool bowl = false)
     {
         double heading = yaw * Math.PI / 180;
-        _centerX = x - (float)Math.Sin(heading) * Radius;
-        _centerZ = z - (float)Math.Cos(heading) * Radius;
+        float radius = RadiusFor(bowl);
+        _centerX = x - (float)Math.Sin(heading) * radius;
+        _centerZ = z - (float)Math.Cos(heading) * radius;
         IsMirror = Mirrored(index, start);
         // 关于起手轴反射等同于先翻转世界 X，再绕竖轴转两倍起手角。
         double turn = Turn(index) * Math.PI / 180 + (IsMirror ? 2 * heading : 0);

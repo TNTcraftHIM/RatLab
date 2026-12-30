@@ -122,7 +122,11 @@ internal static partial class Jobs
         rat && rat.IsServer && rat.IsSpawned && _cooldowns != null &&
         _cooldowns.Wait(Job.Tarot, Plugin.Seat(rat), at) <= 0 && TryUse(rat, null, target);
 
-    private static bool TryUse(RatController rat, float? yaw, ulong? tarotTarget)
+    internal static bool UsePuppet(RatController rat, PuppetRequest request) =>
+        rat && rat.IsServer && rat.IsSpawned && rat.NetworkObjectId == request.Actor && _cooldowns != null &&
+        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, null, null, request);
+
+    private static bool TryUse(RatController rat, float? yaw, ulong? tarotTarget, PuppetRequest? prop = null)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
             Duel.Contains(rat) || Gamble.Contains(rat))
@@ -138,8 +142,11 @@ internal static partial class Jobs
             return false;
         // 被抱时只认原版嘲讽。瞄准和抽牌请求不能再算一次挣扎。
         if (rat.IsHeldByChef)
-            return !yaw.HasValue && !tarotTarget.HasValue && TugFree(rat, job, now);
+            return !yaw.HasValue && !tarotTarget.HasValue && !prop.HasValue && TugFree(rat, job, now);
         if (job is Job.None or Job.Mole || RatStatus.CageBlocks(rat, job))
+            return false;
+        // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
+        if (prop.HasValue && job != Job.Puppeteer)
             return false;
         // 房主和客机都明确选定抽牌对象。原版嘲讽不能再给自己抽一张。
         if (tarotTarget is ulong target)
@@ -168,18 +175,13 @@ internal static partial class Jobs
             }
             return energy.Begin(Time.time);
         }
-#if RATLAB_PRACTICE
         if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
-            return Puppet.Uncover();
-#else
-        if (job == Job.Puppeteer && Puppet.IsActor(rat))
-            return Puppet.Release();
-#endif
+            return !prop.HasValue && Puppet.Uncover();
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
-            Job.Puppeteer => Puppet.TryStart(rat),
+            Job.Puppeteer => Puppet.TryStart(rat, prop),
             Job.Fighter => RatStatus.Free(rat),
-            Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
+            Job.Trickster => RatStatus.CanDecoy(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
             Job.Shaman => RatStatus.Free(rat) && Powers.TryThunder(rat),
             _ => false
@@ -344,11 +346,7 @@ internal static partial class Jobs
         var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout, Tuning = Tuning.Current };
         result.GoalLockUntil = GoalLock.Until;
         result.TrapMeters = TrapSnare.Remaining(player);
-        if (Puppet.Active)
-        {
-            result.PuppetActor = Puppet.Actor.NetworkObjectId;
-            result.PuppetShell = Puppet.Shell.NetworkObjectId;
-        }
+        Puppet.Write(ref result);
         result.MoveWait = CageMove.Remaining(id);
         result.TaskProgress = ServiceTask.Progress;
         result.CageSite = CageMove.LastSite;

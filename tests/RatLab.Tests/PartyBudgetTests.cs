@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using RatLab.Advanced;
 using RatLab.QoL;
 using Xunit;
@@ -12,6 +13,39 @@ namespace RatLab.Tests;
 public class PartyBudgetTests
 {
     private static ulong[] Seats(int rats) => Enumerable.Range(0, rats).Select(id => (ulong)id).ToArray();
+
+    [Fact]
+    public void BowlAndPropVariantsReuseTheOriginalActionAndEffects()
+    {
+        using var stream = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("abilities.json");
+        using var guide = JsonDocument.Parse(stream);
+
+        JsonElement OnlyMove(Job job, string expected)
+        {
+            Assert.Single(JobDraw.Roles, role => role == job);
+            var role = guide.RootElement.EnumerateArray().Single(row =>
+                row.GetProperty("id").GetString() == job.ToString().ToLowerInvariant());
+            var move = Assert.Single(role.GetProperty("moves").EnumerateArray());
+            Assert.Equal(expected, move.GetProperty("id").GetString());
+            return move;
+        }
+
+        static void Shared(JsonElement move, string effect, string original, string variant)
+        {
+            var ops = move.GetProperty("groups").GetProperty(effect).EnumerateArray().Select(op => op.GetString());
+            Assert.Contains(original, ops);
+            Assert.Contains(variant, ops);
+            Assert.All(move.GetProperty("cases").EnumerateArray(), branch =>
+                Assert.InRange(branch.GetProperty("results").EnumerateArray().Count(r => r.GetString() == effect), 0, 1));
+        }
+
+        var decoy = OnlyMove(Job.Trickster, "trickster.decoy");
+        Shared(decoy, "decoy", "spawn_double", "copy_bowl");
+        var mask = OnlyMove(Job.Puppeteer, "puppeteer.mask");
+        Shared(mask, "pose", "wear_shell", "wear_prop");
+        Shared(mask, "shield", "catch_corpse", "transfer_prop");
+        Shared(mask, "push", "escape_boost", "lift_bowl");
+    }
 
     [Fact]
     public void EachV25RoomExampleUsesItsOriginalNineRolePool()

@@ -219,7 +219,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_new_actions_link_to_their_trigger_and_effect(self):
         for key, file, methods in (
-            ("trickster", "FieldEffects", {"TryDecoy", "Play"}),
+            ("trickster", "FieldEffects", {"TryDecoy", "Play", "CopyBowls"}),
             ("trickster", "DecoyGroup", {"Follow"}),
             ("scout.alert", "ScoutAlert", {"Visible", "Draw"}),
             ("puppeteer", "Puppet", {"CanPay", "Available", "ControlMatches", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Release"}),
@@ -230,6 +230,10 @@ class CatalogueTests(unittest.TestCase):
             ("medium", "ScoutVision", {"Show", "DrawVessels"}),
             ("medium", "Projection.Target", {"CanInhabit", "Destination"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
+            ("puppeteer", "PropPickup", {"Eligible", "TryTransfer", "Drop"}),
+            ("puppeteer", "PropLook", {"Tick"}),
+            ("puppeteer", "PropInteraction", {"Blocked"}),
+            ("puppeteer", "Puppet.Prop", {"BowlLifted"}),
             ("shepherd.recruit", "Shepherd", {"Begin", "HasTeammate", "CanChangeOwner", "Tick"}),
             ("shepherd.recruit", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
             ("shepherd.jump", "ShepherdJump", {"Mark", "Open", "Try", "Land"}),
@@ -442,23 +446,27 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(move["budget"]["F"], 1)
         self.assertGreater(move["budget"]["C"], 0)
         self.assertEqual(move["groups"]["pay"], ["pay_hunger", "start_cooldown", "drain_hunger"])
-        self.assertEqual(move["groups"]["pose"], ["wear_shell", "borrow_hat", "hide_shell"])
+        self.assertEqual(move["groups"]["pose"], ["wear_shell", "borrow_hat", "hide_shell", "wear_prop"])
         sources = {a["op"]: a["source"] for a in move["atoms"]}
         self.assertEqual(sources["start_cooldown"], "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse")
         self.assertEqual(sources["release_early"], "src/RatLab.Advanced/Jobs.cs#Use")
         self.assertIn("release_early", move["groups"]["process"])
-        self.assertEqual(move["groups"]["risk"], ["drop_item", "block_control", "block_emote"])
+        self.assertEqual(move["groups"]["risk"], ["drop_item", "block_control", "block_emote", "block_prop"])
+        self.assertIn("choose_prop", move["groups"]["gate"])
+        self.assertIn("drop_prop", move["groups"]["process"])
         self.assertEqual(move["groups"]["redirect"], ["catch_teammate"])
         self.assertIn("check_shell", move["groups"]["gate"])
         self.assertIn("可以带走昏迷的队友，不会解除眩晕，也不会治伤", move["trigger"])
-        self.assertEqual(move["groups"]["shield"], ["catch_corpse"])
-        self.assertEqual(move["groups"]["push"], ["escape_boost"])
+        self.assertEqual(move["groups"]["shield"], ["catch_corpse", "transfer_prop"])
+        self.assertEqual(move["groups"]["push"], ["escape_boost", "lift_bowl"])
         self.assertIn("confirm_grab", move["groups"]["gate"])
         self.assertIn("show_escape", move["groups"]["tell"])
         self.assertNotIn("free", move["groups"])
         self.assertCountEqual([(c["used"], c["results"]) for c in move["cases"]], [
             (True, ["pose", "redirect", "push"]), (True, ["pose", "shield", "push"]),
-            (True, ["pose", "redirect"]), (True, ["pose", "shield"]), (True, ["pose"]), (False, [])])
+            (True, ["pose", "redirect"]), (True, ["pose", "shield"]),
+            (True, ["pose", "shield", "push"]), (True, ["pose", "shield"]),
+            (True, ["pose"]), (False, [])])
         unmask = {"name": "主动解除就加速", "used": True, "results": ["pose", "push"]}
         self.reject(move, "cases", move["cases"] + [unmask])
         balance = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Balance.cs").read_text(encoding="utf-8")

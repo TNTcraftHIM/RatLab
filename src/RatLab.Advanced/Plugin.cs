@@ -226,6 +226,17 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
             Broadcast(GameManager.instance);
     }
 
+    internal static void RequestPuppet(ulong sender, PuppetRequest request)
+    {
+        if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
+            rat.IsOwner || rat.OwnerClientId != sender || rat.NetworkObjectId != request.Actor ||
+            rat.IsHeldByChef || Jobs.Assigned(sender) != Job.Puppeteer || !request.Valid(rat.NetworkManager.ServerTime.Time))
+            return;
+        uint epoch = Session.Epoch;
+        if (Jobs.UsePuppet(rat, request) && CanUseRoles && Session.Epoch == epoch)
+            Broadcast(GameManager.instance);
+    }
+
     internal static void RequestAimed(ulong sender, float yaw)
     {
         if (!CanUseRoles)

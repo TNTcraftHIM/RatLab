@@ -14,10 +14,25 @@ internal static class PuppetView
     private static readonly AccessTools.FieldRef<NetworkTransform, Vector3> TargetAngles =
         AccessTools.Field(typeof(NetworkTransform), "m_TargetRotation") is { IsStatic: false } field &&
         field.FieldType == typeof(Vector3) ? AccessTools.FieldRefAccess<NetworkTransform, Vector3>(field) : null;
-    private static RatController _viewer;
+    private static RatController _viewer, _propViewer;
 
     internal static bool Watching(RatController rat) =>
         Puppet.IsShell(rat) && rat.IsOwner && rat.IsControlled && !rat.IsStunnedOrDead();
+
+    // 原版只在决定视角时读取一次 IsEmoting。沿用躲碗的绕身和恢复方向，不写表情或网络视角。
+    [HarmonyTranspiler, HarmonyPatch(typeof(RatController), nameof(RatController.Update))]
+    private static IEnumerable<CodeInstruction> PropCamera(IEnumerable<CodeInstruction> instructions) =>
+        Transpilers.MethodReplacer(instructions, AccessTools.PropertyGetter(typeof(RatController), nameof(RatController.IsEmoting)),
+            AccessTools.Method(typeof(PuppetView), nameof(UseThirdPerson)));
+
+    private static bool UseThirdPerson(RatController rat)
+    {
+#if RATLAB_PRACTICE
+        if (RatLab.Practice.PuppetPracticeView.Preview(rat))
+            return true;
+#endif
+        return rat.IsEmoting || (rat.IsControlled && Puppet.IsPropActor(rat));
+    }
 
     // 表情轮盘单独读按键。让它走原版无角色分支，也会收起套上前已打开的轮盘。
     [HarmonyPrefix, HarmonyPatch(typeof(GameScreen), "UpdateEmoteMenu")]
@@ -79,6 +94,32 @@ internal static class PuppetView
         var previous = _viewer;
         _viewer = Watching(Puppet.Shell) ? Puppet.Shell : null;
         var owner = _viewer ? _viewer : previous;
+        var previousProp = _propViewer;
+        _propViewer = null;
+        if (!owner && (Puppet.PropActor || previousProp))
+        {
+            var wearer = Puppet.PropActor;
+            bool wearing = wearer && wearer.IsSpawned && wearer.IsOwner && wearer.IsControlled && Puppet.IsPropActor(wearer);
+            var local = wearing ? wearer : previousProp;
+            if (local && local.IsSpawned && local.IsOwner && local.IsControlled && local.CharacterController &&
+                !__instance.InFreeModeOrEndOfGame && GameCanvas.instance.CurrentScreen is not CustomizationScreen &&
+                GameManager.instance.GetControlledPlayerController() == local)
+            {
+                // 解除可能晚于鼠本帧的 Update。原版接回水平朝向后才跳到眼位，避免从紧贴的墙后插值回来。
+                if (!wearing && (local.IsStunnedOrDead() || local.IsHeldByChef || local.EnteredObject || UseThirdPerson(local)))
+                    return;
+                if (!wearing && local.InFirstPersonVar.Value)
+                {
+                    __instance.HardsetPosition();
+                    ___camVelo = Vector3.zero;
+                }
+                else
+                    _propViewer = local;
+                if (GuardPosition(local.CharacterController.transform.position, __instance.Cam))
+                    ___camVelo = Vector3.zero;
+                return;
+            }
+        }
         if (!owner)
         {
             // 傀儡师本人只在原版第三人称下收短镜距。保留绕身转角，WASD 仍以原版镜头为准。
@@ -96,19 +137,6 @@ internal static class PuppetView
             return;
         var origin = rat.CharacterController.transform.position;
         var camera = __instance.Cam;
-        // 用包住近裁面四角的球扫过视线。宽屏和冲刺会增大所需净空。
-        float halfHeight = camera.nearClipPlane * Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
-        float radius = Mathf.Sqrt(camera.nearClipPlane * camera.nearClipPlane +
-            halfHeight * halfHeight * (1f + camera.aspect * camera.aspect)) + .002f;
-        if (Physics.CheckSphere(origin, radius, Obstacles, QueryTriggerInteraction.Ignore))
-        {
-            // 球扫无法识别起点已经重叠的墙。原版每帧重新设置角色遮罩，保留菜单和语音。
-            camera.transform.position = origin;
-            camera.cullingMask = 0;
-            ___camVelo = Vector3.zero;
-            return;
-        }
-
         var position = camera.transform.position;
         if (rat.InFirstPersonVar.Value)
         {
@@ -124,14 +152,30 @@ internal static class PuppetView
                 ___camVelo = Vector3.zero;
             }
             position = origin + Vector3.ClampMagnitude(position - origin, reach);
+            camera.transform.position = position;
         }
-        var path = position - origin;
-        if (path.sqrMagnitude > 0f &&
-            Physics.SphereCast(origin, radius, path.normalized, out var hit, path.magnitude, Obstacles, QueryTriggerInteraction.Ignore))
-        {
-            position = origin + path.normalized * Mathf.Max(0f, hit.distance - .002f);
+        if (GuardPosition(origin, camera))
             ___camVelo = Vector3.zero;
+    }
+
+    // 用包住近裁面四角的球扫过视线。旁观、披物和练习分身都在原生震动后检查最终镜位。
+    internal static bool GuardPosition(Vector3 origin, UnityEngine.Camera camera)
+    {
+        float near = camera.nearClipPlane;
+        float halfHeight = near * Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
+        float radius = Mathf.Sqrt(near * near + halfHeight * halfHeight * (1f + camera.aspect * camera.aspect)) + .002f;
+        if (Physics.CheckSphere(origin, radius, Obstacles, QueryTriggerInteraction.Ignore))
+        {
+            // 球扫无法识别起点已经重叠的墙。原版每帧重新设置角色遮罩，保留菜单和语音。
+            camera.transform.position = origin;
+            camera.cullingMask = 0;
+            return true;
         }
-        camera.transform.position = position;
+        var path = camera.transform.position - origin;
+        if (path.sqrMagnitude <= 0f || !Physics.SphereCast(origin, radius, path.normalized, out var hit,
+            path.magnitude, Obstacles, QueryTriggerInteraction.Ignore))
+            return false;
+        camera.transform.position = origin + path.normalized * Mathf.Max(0f, hit.distance - .002f);
+        return true;
     }
 }

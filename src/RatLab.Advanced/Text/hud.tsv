@@ -49,11 +49,12 @@ wisp.reading	读条中，完全显形	Fully visible during this action.
 action.report	向厨师报点	Ping for chef
 action.tarot	抽牌	Draw a card
 action.tarot-ally	替队友抽牌	Draw for ally
-tarot.self	给自己抽牌 · 对准身边的队友可替对方抽	Draw for yourself, or aim at a nearby ally to draw for them.
-tarot.ally	替{0}抽牌 · 内鬼也能看牌	Draw for {0} · The Mole sees the card too.
+tarot.self	对准身边的队友可替他抽	Aim at a nearby ally to draw for them.
+tarot.ally	替{0}抽牌	Draw for {0}
 action.gamble	猜碗	Guess the bowl
-gamble.ready	随机选一只 {0} 米内的鼠，{1} 秒内猜中藏鼠的碗就能抓住它	Random rat within {0} m · Pick the right bowl in {1}s to catch it.
+gamble.ready	随机选 {0} 米内的鼠 · 限时 {1} 秒	Random rat within {0} m · {1}s to guess
 action.decoy	放出分身	Send decoys
+action.bowl-decoy	放出假碗	Send out decoy bowls
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle
@@ -130,17 +131,17 @@ action.swap	换位	Swap
 action.drop-disguise	解除伪装	Drop disguise
 action.wear-item	披上物品	Wear item
 action.drop-item	放下物品	Drop item
-puppet.aim	对准身边的食物或小物件，也能靠近队友或鼠尸伪装	Aim at food or a small item, or stand near an ally or corpse.
-puppet.item-ready	披上后不能互动，再按一次放下物品	Wearing the item blocks interactions. Press again to drop it.
-puppet.item-active	无法互动。厨师拿走物品才会加速，自己放下不加速	No interactions. You only speed up if the chef takes the item.
-puppet.bowl	厨师掀碗时加速 {0} 秒，自己出来不加速	If the chef lifts the bowl, you speed up for {0}s. Leaving gives no boost.
+puppet.aim	对准物品，或靠近队友、鼠尸	Aim at an item or approach an ally or corpse.
+puppet.item-ready	披上后不能互动	No interactions while wearing it.
+puppet.item-active	被抓时厨师拿走原物	If grabbed, the chef gets the item.
+puppet.bowl	厨师掀碗时加速 {0} 秒	Get a {0}s boost if the chef lifts the bowl.
 puppet.drain	饱食 -{0:0.#}%/秒	Fullness -{0:0.#}%/s
-puppet.corpse	厨师抓到鼠尸时，你会自动加速	You speed up when the chef grabs the corpse.
-puppet.ally	厨师抓走队友时，你会自动加速	You speed up when the chef grabs your teammate.
+puppet.corpse	厨师抓到鼠尸时加速	You speed up if the chef grabs the corpse.
+puppet.ally	厨师抓走队友时加速	You speed up if the chef grabs your ally.
 puppet.stunned	队友会照常醒来，伪装不会治疗伤势	Your ally wakes up as usual. Disguise doesn't heal injuries.
 action.disguise	伪装	Disguise
 puppet.cost	饱食 -{0}%	Fullness -{0}%
-puppet.ready	靠近队友或鼠尸伪装，挡一次抓捕。昏迷队友也行	Disguise near an ally or corpse to block one grab. Stunned allies count.
+puppet.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
@@ -256,7 +257,7 @@ mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping coo
 mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}
-mole.report	标记眼前的鼠，你和厨师都能看见	Mark rats in sight for yourself and the chef.
+mole.report	标记眼前的鼠	Mark rats in sight.
 scout.active	每次至少扣 1.5 秒，收起后剩 1.5 秒就能再开	Each scan costs at least 1.5s. Scan again if 1.5s remains after you stop.
 trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
@@ -268,7 +269,8 @@ meter.wait	回充中  ·  还需 {0} 秒可用	Recharging  ·  Ready in {0}s
 wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
 fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后连按可挣脱	Sprint at no cost for {0}s. Tap repeatedly to break free if caught.
-trickster.ready	在地面放出最多 6 只分身，冲刺加速 {0} 秒	Send out up to 6 decoys on the ground. Sprint faster for {0}s.
+trickster.ready	最多 6 只分身 · 冲刺加速 {0} 秒	Up to 6 decoys · Sprint boost for {0}s
+trickster.bowl	最多 6 只同款假碗 · 冲刺加速 {0} 秒	Up to 6 matching decoy bowls · Sprint boost for {0}s
 scout.ready	隔墙看厨师真身和最近的任务，隐身也能看见	See the real chef, even cloaked, and the nearest goal.
 shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
 swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press {0} to swap a teammate into the chef's grip · {1}% Fullness

@@ -32,7 +32,7 @@ try {
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
         $sceneFiles = 'TextTable.Font.cs','NativePanel.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs','NativeHud.cs','MoleMarks.cs','ShepherdCageHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
-            'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','DuelHud.cs','DuelStageRoom.cs','DuelGhost.cs',
+            'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelStageRoom.cs','DuelGhost.cs',
             'ExileGhost.cs','ExileHud.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'Projection.cs','StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
             'TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
@@ -58,7 +58,7 @@ try {
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CardMessages.cs",
         "$advanced/Rules/TarotRules.cs")
     Compile-Fixture /out:Run.exe /target:exe RatLabVersion.g.cs "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
-        "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
+        "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `

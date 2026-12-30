@@ -28,7 +28,7 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
         $lines=@(
             "$prefix r=0 boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 channel=ratlab.rooms.7.$version"
-            "$prefix r=0 advancedChannel=ratlab.advanced.v46"
+            "$prefix r=0 advancedChannel=ratlab.advanced.v47"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
             "$prefix r=0 OK silent, local transport, isolated profile"
             "$prefix r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True"
@@ -63,11 +63,12 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             $before.Replace('sync=False','sync=True')
             $before.Replace('control=True','control=False')
             $before.Replace('rooms.7.','rooms.6.')
-            $before.Replace('advanced.v46','advanced.v0')
-            $before.Replace('advanced.v46','advanced.v39')
-            $before.Replace('advanced.v46','advanced.v42')
-            $before.Replace('advanced.v46','advanced.v44')
-            $before.Replace('advanced.v46','advanced.v45')
+            $before.Replace('advanced.v47','advanced.v0')
+            $before.Replace('advanced.v47','advanced.v39')
+            $before.Replace('advanced.v47','advanced.v42')
+            $before.Replace('advanced.v47','advanced.v44')
+            $before.Replace('advanced.v47','advanced.v45')
+            $before.Replace('advanced.v47','advanced.v46')
             $before.Replace("version=$version",'version=0.0.0')
             $before.Replace('PASS checks=','FAIL checks=')
             $before.Replace("sameConnection=$same","sameConnection=$(!$same)")

@@ -118,6 +118,7 @@ public sealed class GunInteractable : Interactable
 
 public sealed class ReloadGunInteractable : Interactable
 {
+    public GameObject gameObject => Gun.Pickup.gameObject;
     public GunInteractable Gun;
     public int Loads;
     public void PlayLoadGunSoundClientRpc() => Loads++;
@@ -153,6 +154,8 @@ public sealed class BulletInteractable : Interactable
 public sealed class RatEnterable : Interactable
 {
     public readonly PickUpInteractable Pickup = new();
+    public RatEnterable() => Pickup.Bowl = this;
+    public Vector3 HoldOffset;
     public RatController EnteredBy { get; set; }
     public int LeaveCalls;
 
@@ -168,6 +171,7 @@ public sealed class RatEnterable : Interactable
         rat.EnteredObject = this;
         EnteredBy = rat;
         OwnerClientId = rat.OwnerClientId;
+        Pickup.OwnerClientId = OwnerClientId;
         IsOwner = OwnerClientId == NetworkManager.LocalClientId;
     }
 
@@ -180,6 +184,7 @@ public sealed class RatEnterable : Interactable
         EnteredBy.EnteredObject = null;
         EnteredBy = null;
         OwnerClientId = NetworkManager.ServerClientId;
+        Pickup.OwnerClientId = OwnerClientId;
         IsOwner = OwnerClientId == NetworkManager.LocalClientId;
     }
 }

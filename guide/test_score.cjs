@@ -88,6 +88,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "饱食度归零后仍有 30 秒宽限", "内鬼也按同一规则消耗", "离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸",
       "可以带走昏迷的队友，不会解除眩晕，也不会治伤", "空手时手里拿 1 发，另 1 发落在脚边", "两发都落在脚边",
       "带着替身钻鼠洞、躲进碗里", "在碗里按 F 会自动出碗并解除伪装",
+      "同款假碗", "假碗不能拿，离开真碗就消失", "披物时不能互动", "再按 F 把原物放在脚边", "被抓时厨师拿走原物",
       "第一人称下假身也会直立", "真身被抱、晕倒或死亡时，剩余假身一起消失",
       "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "命中赢得 2 发普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
@@ -616,8 +617,10 @@ test("active hunt and trap estimates and CSV use the edited prices", () => {
 });
 
 test("six decoys count once and scout vigilance is independent of active scan", () => {
-  assert.deepEqual(points("trickster.decoy"), [7, 5, 0]);
+  assert.deepEqual(points("trickster.decoy"), [7, 5, 5, 0]);
   const decoy = find("trickster.decoy");
+  assert.ok(decoy.groups.decoy.includes("copy_bowl"));
+  assert.deepEqual(decoy.cases[2].results, ["decoy"]);
   assert.deepEqual(Budget.score(model, decoy, decoy.cases[0]), {direct:5, primary:3, extra:2, value:7});
   const scout = structuredClone(actor("scout"));
   const [scan, alert] = scout.moves;
@@ -628,12 +631,14 @@ test("six decoys count once and scout vigilance is independent of active scan", 
   assert.equal(Budget.peak(model, scout), 10);
 });
 
-test("a teammate takes the grab, only a corpse prevents a live capture", () => {
+test("a teammate takes the grab while a corpse or a real item prevents a live capture", () => {
   const id = "puppeteer.mask", move = find(id);
-  const [liveRun, deadRun, live, dead, released, rejected] = move.cases;
-  assert.deepEqual(points(id), [8, 9, 7, 8, 3, 0]);
+  const [liveRun, deadRun, live, dead, itemRun, item, released, rejected] = move.cases;
+  assert.deepEqual(points(id), [8, 9, 7, 8, 9, 8, 3, 0]);
+  assert.ok(move.groups.shield.includes("transfer_prop"));
+  assert.ok(move.groups.push.includes("lift_bowl") && !move.groups.shield.includes("lift_bowl"));
   assert.equal(Budget.peak(model, actor("puppeteer")), 9);
-  for (const [run, still] of [[liveRun, live], [deadRun, dead]]) {
+  for (const [run, still] of [[liveRun, live], [deadRun, dead], [itemRun, item]]) {
     assert.deepEqual(Budget.score(model, move, run, "push"), Budget.score(model, move, still));
     assert.equal(Budget.score(model, move, run).extra, 2);
   }
@@ -642,7 +647,7 @@ test("a teammate takes the grab, only a corpse prevents a live capture", () => {
   assert.equal(Budget.score(model, move, live, "redirect").value, 3);
   assert.equal(Budget.score(model, move, dead, "shield").value, 3);
   assert.deepEqual(Budget.score(model, move, released), {direct:1, primary:1, extra:0, value:3});
-  for (const c of [liveRun, deadRun, live, dead, released]) {
+  for (const c of [liveRun, deadRun, live, dead, itemRun, item, released]) {
     const groups = Budget.breakdown(model, move, c);
     for (const key of ["risk", "pay", "process"]) {
       const row = groups.find(g => g.key === key);
@@ -654,7 +659,7 @@ test("a teammate takes the grab, only a corpse prevents a live capture", () => {
   rules.types.free.points = 1;
   assert.deepEqual(points(id, rules), points(id));
   rules.types.shield.points = 1;
-  assert.deepEqual(points(id, rules), [8, 6, 7, 4, 3, 0]);
+  assert.deepEqual(points(id, rules), [8, 6, 7, 4, 6, 4, 3, 0]);
 });
 
 test("recall is independent from duels and does not create ammunition", () => {

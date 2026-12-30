@@ -329,6 +329,13 @@ internal static class FieldEffects
     public static bool TryDecoy(RatController rat, float? yaw = null) =>
         rat.IsGroundedOrClimbing && Emit(rat, EffectKind.Rat, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y);
 
+    internal static bool CopyBowls(Transform[] anchors, RatEnterable bowl)
+    {
+        UiProbe.Decoys += anchors.Length;
+        UiProbe.DecoyAnchors = anchors;
+        return true;
+    }
+
     private static bool Emit(PlayerController owner, EffectKind kind, float yaw)
     {
         // On this flat floor the trickster's cast starts below its visuals, without a lateral offset.
@@ -343,8 +350,17 @@ internal static class FieldEffects
             Z = point.z,
             Yaw = yaw
         };
-        if (kind == EffectKind.Rat && !DecoyGroup.CanStart((RatController)owner, cast))
-            return false;
+        if (kind == EffectKind.Rat)
+        {
+            var caster = (RatController)owner;
+            if (caster.EnteredObject is RatEnterable bowl)
+            {
+                cast.Kind = EffectKind.Bowl;
+                cast.Actor = bowl.NetworkObjectId;
+            }
+            if (!DecoyGroup.CanStart(caster, cast))
+                return false;
+        }
         Session.Emit(cast);
         return true;
     }
@@ -407,10 +423,12 @@ internal static class FieldEffects
             UiProbe.EchoX = cast.X;
             UiProbe.EchoUntil = cast.Start;
         }
-        if (cast.Kind == EffectKind.Rat)
+        if (cast.Kind is EffectKind.Rat or EffectKind.Bowl)
         {
             var game = GameManager.instance;
-            var rat = game.RatControllers.Find(r => r.IsSpawned && r.NetworkObjectId == cast.Actor);
+            var rat = game.RatControllers.Find(r => r.IsSpawned && (cast.Kind == EffectKind.Bowl
+                ? r.EnteredObject is RatEnterable bowl && bowl.NetworkObjectId == cast.Actor && bowl.EnteredBy == r
+                : r.NetworkObjectId == cast.Actor));
             if (!rat || !MirrorMotion.Active(cast.Start, game.NetworkManager.ServerTime.Time))
                 return;
             var group = new DecoyGroup(rat, cast);
@@ -513,6 +531,12 @@ internal static partial class Projection
 
 // Camera and controls still run through PuppetView. Rendering needs the Unity scene.
 internal static class PuppetLook
+{
+    public static void Tick() { }
+    public static void Reset() { }
+}
+
+internal static class PropLook
 {
     public static void Tick() { }
     public static void Reset() { }

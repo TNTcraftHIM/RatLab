@@ -453,7 +453,7 @@ internal static partial class Scenarios
         Require(!Chef.HeldRat && Runner.pickup.grabs == 0 && Fighter.pickup.grabs == 0,
             "direct server requests against either body cannot grab through the bowl");
 
-        // Native PickupServerRpc first makes the occupant leave, then gives the bowl to the chef.
+        // Voluntary exit before a pickup of the now empty bowl cannot grant a boost.
         bowl.LetRatLeaveServerRpc();
         bowl.Pickup.PickupServerRpc(new(Chef), Chef.OwnerClientId);
         bowl.LetRatEnterServerRpc(new(Runner));
@@ -471,6 +471,19 @@ internal static partial class Scenarios
         Require(Chef.HeldRat == Fighter && Last(Chef).PuppetActor == 0 && Last(Runner).BoostUntil == until &&
             !Fighter.EnteredObject && !bowl.EnteredBy && bowl.LeaveCalls == 1,
             "after uncovering, capture redirects once and a late entry cannot hide the captured passenger");
+
+        Pair();
+        bowl = new RatEnterable();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        until = Net.ServerTime.Time + 2;
+        bowl.Pickup.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+        Tick(Time.time + .125f);
+        Require(bowl.LeaveCalls == 1 && !bowl.EnteredBy && Chef.HeldObject == bowl.Pickup &&
+            Last(Runner).PuppetShell == Fighter.NetworkObjectId && Last(Runner).BoostUntil == until,
+            "a chef lifting an occupied bowl grants escape while the original passenger stays attached");
+        Runner.TauntServerRpc();
+        Require(Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == until,
+            "voluntary release preserves the remaining boost without restarting it");
 
         Pair();
         bowl = new RatEnterable();

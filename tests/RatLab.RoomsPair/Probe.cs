@@ -269,6 +269,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require((int)Advanced("Session", "TarotResultBytes") == 39 && Marshal.SizeOf(tarot) == 35 &&
             Marshal.OffsetOf(tarot, "Partner").ToInt32() == 26 && Marshal.OffsetOf(tarot, "ShareDelta").ToInt32() == 34 &&
             tarot.GetField("ShareDelta")?.FieldType == typeof(sbyte), "39-byte tarot result");
+        Require((int)Advanced("Session", "PuppetBytes") == 52 && Marshal.SizeOf(AdvancedType("PuppetRequest")) == 48 &&
+            Code("EffectKind", "Bowl") == 23, "puppet request 52 and bowl effect 23");
         Require(bytes == 383 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 67 &&
             tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 67 &&
             Marshal.OffsetOf(frame, "Tuning").ToInt32() == 145 && Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 &&
@@ -305,7 +307,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (!MapsOnly)
         {
             var advancedChannel = (string)Advanced("Session", "Channel");
-            Require(advancedChannel == "ratlab.advanced.v46", "compatible advanced channel");
+            Require(advancedChannel == "ratlab.advanced.v47", "compatible advanced channel");
             Log("advancedChannel=" + advancedChannel);
             CheckAdvancedBuild();
         }

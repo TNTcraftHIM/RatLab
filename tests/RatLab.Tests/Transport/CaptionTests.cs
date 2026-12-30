@@ -82,12 +82,15 @@ public sealed class CaptionTests : IDisposable
         foreach (string key in new[] { "duel.win", "duel.hit" })
             Assert.Contains("2 发普通子弹", hud.Format(key, 2));
         Assert.Contains("可借", hud["spirit.ready"]);
-        Assert.Contains("昏迷", hud["puppet.ready"]);
+        var intro = new TextTable(typeof(CaptionTests), "intro");
+        Assert.Contains("昏迷", intro["job.puppeteer"]);
+        Assert.Contains("一次抓捕", hud["puppet.ready"]);
         SokLoc.instance.CurrentLanguage = "English";
         foreach (string key in new[] { "duel.win", "duel.hit" })
             Assert.Contains("2 bullets", hud.Format(key, 2));
         Assert.Contains("possessed", hud["spirit.ready"]);
-        Assert.Contains("Stunned", hud["puppet.ready"]);
+        Assert.Contains("Stunned", intro["job.puppeteer"]);
+        Assert.Contains("one grab", hud["puppet.ready"]);
     }
 
     [Fact]

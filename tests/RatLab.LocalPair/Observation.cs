@@ -14,6 +14,7 @@ public sealed partial class PairProbe
 {
     private const int FrameBytes = 383;
     private const int ReportBytes = 32;
+    private const int BowlKind = 23;
     private const byte PhoneFeature = 8;
     private static ChefController _chef;
     private static RatController _rat;
@@ -88,7 +89,8 @@ public sealed partial class PairProbe
             $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} sight={Read(_session, "SightBytes")} " +
             $"tasks={Read(_session, "TaskFrameBytes")} rats={rats.Length} chefs={chefs.Length} " +
             $"tarot={tarot} gambler={gambler} tarotPackets={Read(_session, "TarotRequestBytes")}/{Read(_session, "TarotResultBytes")} " +
-            $"gamblePackets={Read(_session, "ChoiceBytes")}/{Read(_session, "GambleNoticeBytes")} plugins={ProbeBuild.Version}");
+            $"gamblePackets={Read(_session, "ChoiceBytes")}/{Read(_session, "GambleNoticeBytes")} " +
+            $"puppetAim={Read(_session, "PuppetBytes")} bowl={(int)Enum.Parse(Advanced("EffectKind"), "Bowl")} plugins={ProbeBuild.Version}");
         Require("eleven rat jobs and eight chef styles, host only enables Scout and Cloak",
             rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
                 "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician", "Tarot" }) &&
@@ -99,7 +101,7 @@ public sealed partial class PairProbe
         Require("MoveEmptyCage defaults on and respects the host opt-out",
             config.TryGetEntry<bool>("Match", "MoveEmptyCage", out var move) && (bool)move.DefaultValue && move.Value == !Host);
         var result = Advanced("TarotResult");
-        Require("v46 tarot and gamble packets include the four-byte epoch",
+        Require("v47 tarot and gamble packets include the four-byte epoch",
             (int)Read(_session, "TarotRequestBytes") == 28 && Marshal.SizeOf(Advanced("TarotRequest")) == 24 &&
             (int)Read(_session, "TarotResultBytes") == 39 && Marshal.SizeOf(result) == 35 &&
             Marshal.OffsetOf(result, "Partner").ToInt32() == 26 && result.GetField("Partner")?.FieldType == typeof(ulong) &&
@@ -110,7 +112,7 @@ public sealed partial class PairProbe
             Marshal.SizeOf(Advanced("TaskFrame")) == 29);
         Require("private scout sight packet", (int)Read(_session, "SightBytes") == SightPacket.Bytes &&
             SightPacket.Layout(Advanced("ScoutSignal")));
-        Require("v46 frame 379 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v46" &&
+        Require("v47 frame 379 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v47" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 379 && Marshal.SizeOf(tuning) == 67 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
@@ -129,17 +131,35 @@ public sealed partial class PairProbe
             Offset("GunRecallUntil") == 370 && Offset("CageMultiplier") == 378 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte) &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature);
-        Require("v46 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
+        Require("v47 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
             Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("v46 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
+        Require("v47 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
             Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
-        Require("v46 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v47 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
             (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19 &&
             (int)Enum.Parse(Advanced("EffectKind"), "ShepherdJump") == 16);
+        // Offsets below are in the body, after the four-byte epoch.
+        var puppet = Advanced("PuppetRequest");
+        var cast = Advanced("Cast");
+        static bool Field(Type body, string name, int offset, Type type) =>
+            Marshal.OffsetOf(body, name).ToInt32() == offset && body.GetField(name)?.FieldType == type;
+        Require("v47 targeted prop request 48 + epoch 4",
+            (int)Read(_session, "PuppetBytes") == 52 && Marshal.SizeOf(puppet) == 48 &&
+            Field(puppet, "Actor", 0, typeof(ulong)) && Field(puppet, "Target", 8, typeof(ulong)) &&
+            Field(puppet, "At", 16, typeof(double)) && Field(puppet, "X", 24, typeof(float)) &&
+            Field(puppet, "Y", 28, typeof(float)) && Field(puppet, "Z", 32, typeof(float)) &&
+            Field(puppet, "Dx", 36, typeof(float)) && Field(puppet, "Dy", 40, typeof(float)) &&
+            Field(puppet, "Dz", 44, typeof(float)));
+        Require("v47 bowl effect uses the original cast layout",
+            (int)Enum.Parse(Advanced("EffectKind"), "Bowl") == BowlKind && Marshal.SizeOf(cast) == 36 &&
+            Field(cast, "Kind", 0, Advanced("EffectKind")) && Field(cast, "Actor", 4, typeof(ulong)) &&
+            Field(cast, "Start", 12, typeof(double)) && Field(cast, "X", 20, typeof(float)) &&
+            Field(cast, "Y", 24, typeof(float)) && Field(cast, "Z", 28, typeof(float)) &&
+            Field(cast, "Yaw", 32, typeof(float)));
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v46 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v47 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -153,7 +173,8 @@ public sealed partial class PairProbe
         int remaining = reader.Length - reader.Position;
         if (remaining is not (5 or 8 or ReportBytes or FrameBytes or SightPacket.Bytes))
         {
-            if (remaining != 40)
+            // Scout versus Cloak cannot produce a prop request or a bowl effect.
+            if (remaining != 40 || BitConverter.ToInt32(reader.ToArray(), reader.Position + sizeof(uint)) == BowlKind)
                 _wireErrors++;
             return;
         }

@@ -4,12 +4,6 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-internal static partial class CloakGuard
-{
-    static partial void CheckProp(PlayerController player, ref bool blocked) =>
-        blocked = PropInteraction.Blocked(player);
-}
-
 [HarmonyPatch]
 internal static class PropInteraction
 {
@@ -44,6 +38,12 @@ internal static class PropInteraction
     // 原版投掷在放下之后单独给刚体写速度，即使放下已被拒绝也会继续。
     [HarmonyPrefix, HarmonyPatch(typeof(Throwable), nameof(Throwable.ThrowObjectServerRpc))]
     private static bool Throw(Throwable __instance) => !Puppet.Prop || __instance.gameObject != Puppet.Prop.gameObject;
+
+    // 装填会在放下子弹后直接销毁它。披着枪或子弹时都不能完成先前发出的装填。
+    [HarmonyPrefix, HarmonyPatch(typeof(ReloadGunInteractable), nameof(ReloadGunInteractable.LoadGunServerRpc))]
+    private static bool Reload(ReloadGunInteractable __instance, NetworkBehaviourReference bulletReference) =>
+        !Puppet.Prop || (__instance.gameObject != Puppet.Prop.gameObject &&
+            (!bulletReference.TryGet(out PickUpInteractable bullet) || bullet != Puppet.Prop));
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameScreen), "UpdateEmoteMenu")]
     private static void Emote(ref PlayerController localPlayer)

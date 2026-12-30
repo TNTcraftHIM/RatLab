@@ -307,7 +307,8 @@ public partial class SessionTests
         Bus.Inject(0, draw);
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
-        // v45 只到 Reveal 为止。即使旧牌面误送到 v46 频道，也不能显示。
+        // v45 只到 Reveal 为止。即使旧牌面误送到当前频道，也不能显示。
+        Bus.Inject(0, draw[..30], "ratlab.advanced.v45");
         Bus.Inject(0, draw[..30], PreviousChannel);
         Bus.Inject(0, draw[..30]);
         foreach (var wire in new[] { notice, draw })

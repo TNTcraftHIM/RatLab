@@ -44,6 +44,10 @@ internal static class RatStatus
             var item = holder.HeldObject;
             if (!item)
                 return true;
+            // 披身物品只接受由傀儡师发起的放下。先归还外观和碰撞，再核实原物已松开。
+            if (Puppet.IsPropActor(holder))
+                return Puppet.Uncover() && item && item.IsSpawned && !holder.HeldObject && !item.HeldBy &&
+                    item.OwnerClientId == NetworkManager.ServerClientId;
             item.Drop(holder);
             if (holder.HeldObject || item.HeldBy || item.OwnerClientId != NetworkManager.ServerClientId)
                 return false;
@@ -87,8 +91,22 @@ internal static class RatStatus
 
     // 穿管只认当前碰撞。原版的渐显进度只在拥有端更新，其他玩家看不到。
     // 挑战者仍是餐厅里的活鼠。只在技能、治疗和定位时排除，胜负判定继续查 CurrentBody。
-    public static bool Free(RatController rat) =>
-        !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();
+    private static bool OnFoot(RatController rat) =>
+        !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsHeldByChef && !rat.GetCurrentTeleport();
+
+    public static bool Free(RatController rat) => !rat.EnteredObject && OnFoot(rat);
+
+    // 只有欺诈师可以在碗下发动。原版进碗会同时登记双方并把碗交给鼠的拥有者。
+    internal static bool CanDecoy(RatController rat) => DecoySource(rat, out _);
+
+    internal static bool DecoySource(RatController rat, out RatEnterable bowl)
+    {
+        var cover = rat.EnteredObject;
+        bowl = cover as RatEnterable;
+        return OnFoot(rat) && (!cover || (bowl && bowl.IsSpawned && bowl.isActiveAndEnabled &&
+            bowl.NetworkManager == rat.NetworkManager && bowl.OwnerClientId == rat.OwnerClientId &&
+            bowl.EnteredBy == rat && bowl.CanBeInteractedBy(rat)));
+    }
 
     // 原版 IsInCage 已排除被抱住的鼠，格斗者在厨师手上仍能挣脱。
     public static bool CageBlocks(RatController rat, Job job) =>

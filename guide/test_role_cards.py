@@ -11,6 +11,10 @@ import role_cards
 
 
 class RoleCardTests(unittest.TestCase):
+    def test_tarot_target_is_just_the_action_and_player_name(self):
+        hud = role_cards.translations("hud.tsv")
+        self.assertEqual(hud["tarot.ally"], ("替{0}抽牌", "Draw for {0}"))
+
     def test_built_cards_cover_both_languages_and_devices(self):
         with TemporaryDirectory() as out:
             build.build(out)
@@ -52,6 +56,16 @@ class RoleCardTests(unittest.TestCase):
                     self.assertEqual(keys("action"), action)
                     action_text = "".join(card.find(f"p[@class='action']/span[@class='{lang}']").itertext())
                     self.assertNotIn("Off by default" if en else "默认关闭", action_text)
+                    if role in ("job.trickster", "job.puppeteer"):
+                        tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
+                        if role == "job.trickster":
+                            self.assertIn("under a bowl" if en else "同款假碗", action_text)
+                            self.assertIn("copies vanish" if en else "假碗消失", tip)
+                        else:
+                            self.assertIn("wear an item" if en else "披上瞄准的物品", action_text)
+                            for part in (("blocks interactions", "still interact", "your feet", "chef gets that item", "2s boost")
+                                         if en else ("披物时不能互动", "仍能互动", "脚边", "原物交给厨师", "加速 2 秒")):
+                                self.assertIn(part, tip)
                     if role.startswith("job."):
                         headings = [s.text for s in card.findall(f"dl/dt/span[@class='{lang}']")]
                         self.assertEqual(headings, ["Caged", "Held"] if en else ["进笼后", "被抱时"])
@@ -59,9 +73,8 @@ class RoleCardTests(unittest.TestCase):
                         if role == "job.tarot":
                             self.assertIn("still draw" if en else "仍可抽牌", caged)
                             tip = card.find(f"p[@class='tip']/span[@class='{lang}']").text
-                            self.assertIn("the Mole and ghosts" if en else "内鬼和幽灵", tip)
-                            self.assertIn("chef" if en else "厨师", tip)
-                            self.assertIn("Tower" if en else "高塔仍会报警", tip)
+                            self.assertIn("Tower reveals" if en else "高塔会暴露位置", tip)
+                            self.assertNotIn("the Mole" if en else "内鬼", tip)
                         if role == "job.wildcard":
                             self.assertIn(names["job.tarot"][int(en)], caged)
                         if role == "job.mole":

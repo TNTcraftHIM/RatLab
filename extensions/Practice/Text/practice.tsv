@@ -107,6 +107,9 @@ controls.prop	Y  换物重练 · 食物、道具、碗	Y  Next drill · Food, it
 controls.counter	G  换个摆法重练	G  Rotate counter & retry
 branch.generated	随机拼房  #{0}	Random layout  #{0}
 sprint.speed	按住 {0} 冲刺    加速和分身持续 3 秒	Hold {0} to sprint. Boost and decoys last 3s.
+sprint.bowl	藏在碗下按 {0}，最多放出六只假碗	Press {0} under the bowl for up to six decoy bowls.
+sprint.move	左右移动，看看假碗怎么跟着动	Move left and right to see how the bowls follow.
+sprint.leave	按 {0} 钻出真碗	Press {0} to leave the real bowl.
 rescue.cage	G 躲到书柜后    T 到笼前，长按 {0} 救人	G Hide behind shelf    T Cage    Hold {0} to free rats
 capture.cage	T 到笼边，按 {0} 送进去	T Go to cage    Press {0} to put the rat in.
 capture.assist-cage	G 辅助送笼	G Cage the rat for me

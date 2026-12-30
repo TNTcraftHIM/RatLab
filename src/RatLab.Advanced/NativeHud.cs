@@ -215,11 +215,7 @@ internal static partial class NativeHud
 {
     internal static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     private const string UseControl = "Interact_Use";
-#if RATLAB_PRACTICE
     private const string PuppetEscape = "puppet.escaped";
-#else
-    private const string PuppetEscape = "puppet.caught";
-#endif
     internal static string Unbound => Text["binding.unbound"];
     internal static string MissingBinding => Text["binding.missing"];
 
@@ -528,7 +524,7 @@ internal static partial class NativeHud
                 ShortNotice(ref _puppetNotice, Text[PuppetEscape], left);
             }
         }
-        else if (boosted && state.Job == Job.Trickster && !rat.HeldObject && RatStatus.Free(rat))
+        else if (boosted && state.Job == Job.Trickster && !rat.HeldObject && RatStatus.CanDecoy(rat))
             _boost.Draw(ref bottom, "trickster.active", Tuning.Current.Acceleration);
         else
             _boost.Draw(ref bottom, null);
@@ -789,21 +785,20 @@ internal static partial class NativeHud
                 AudioManager.instance.Checkbox_Check.Play();
         }
         bool carrying = puppet && Puppet.IsActor(puppet);
-#if RATLAB_PRACTICE
         if (puppet && Puppet.IsPropActor(puppet))
         {
             if (!_carrying)
-                RatLab.Practice.PropHint.ClearPrevious(screen);
+                PropHint.ClearPrevious(screen);
             carrying = true;
         }
-#endif
         if (puppet && _carrying && !carrying && puppet.HungerAmountVar.Value <= 0 && !winding && now >= _until)
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
         bool busy = gunslinger ? gunBlocked :
             exiler ? !Exile.Ready(exiler) :
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
-            localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
+            localRat && (localRat.IsHeldByChef || localRat.HeldObject ||
+                (localRat.EnteredObject && (state.Job != Job.Trickster || !RatStatus.CanDecoy(localRat))));
         ChallengeRing.Draw(screen, !busy && !cooling && !gunRecall ? gunslinger ?? exiler : null);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
         bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
@@ -1051,7 +1046,7 @@ internal static partial class NativeHud
                 string action = state.Job switch
                 {
                     Job.Mole => Text["action.report"],
-                    Job.Trickster => Text["action.decoy"],
+                    Job.Trickster => Text[localRat.EnteredObject ? "action.bowl-decoy" : "action.decoy"],
                     Job.Fighter => Text["action.burst"],
                     Job.Scout when active > 0f => Text["action.stop-scout"],
                     Job.Scout => Text["action.scout"],
@@ -1074,10 +1069,7 @@ internal static partial class NativeHud
         if (!__instance.Enable || string.IsNullOrEmpty(__instance.ControlName))
             return true;
         bool social = IsControl(__instance, "Taunt") || IsControl(__instance, "Emote");
-        bool hide = social && PuppetView.Watching(Puppet.Shell);
-#if RATLAB_PRACTICE
-        hide |= RatLab.Practice.PropHint.HideControl(__instance.ControlName);
-#endif
+        bool hide = (social && PuppetView.Watching(Puppet.Shell)) || PropHint.HideControl(__instance.ControlName);
         if (hide)
         {
             __instance.Enable = false;
@@ -1321,15 +1313,11 @@ internal static partial class NativeHud
                 if (prop)
                     hint = Text["puppet.item-ready"];
             }
-#if RATLAB_PRACTICE
             else if (blocked.Status == null)
                 hint = Text["puppet.aim"];
-#endif
         }
-#if RATLAB_PRACTICE
         if (rat.EnteredObject is RatEnterable bowl && bowl && bowl.EnteredBy == rat)
             hint = Text.Format("puppet.bowl", Balance.PuppetBoostSeconds);
-#endif
         string key = ActionPrompt("Taunt", action);
         string name = carrying ? Text["puppet.active"] : Words.JobName(Job.Puppeteer);
         _primary.Label(key != null ? action : name, value, key);
@@ -1789,7 +1777,7 @@ internal static partial class NativeHud
                 return (Text["blocked.hungry"], Text.Format("blocked.swap-cost", Tuning.Current.SwapCost));
             return default;
         }
-        if (rat.GetCurrentTeleport() || rat.EnteredObject)
+        if (rat.GetCurrentTeleport() || (rat.EnteredObject && (job != Job.Trickster || !RatStatus.CanDecoy(rat))))
             return (Text["blocked.unavailable"], Text["blocked.hidden"]);
         if (rat.HeldObject && job is Job.Medium or Job.Trickster or Job.Glider or Job.Puppeteer)
             return (Text["blocked.hands"], Text["blocked.hands-hint"]);
@@ -1906,7 +1894,7 @@ internal static partial class NativeHud
             Job.None when s.RotationAt > 0 => Text["wildcard.idle"],
             Job.Fighter when s.EscapeLock > 0 => Text["fighter.immune"],
             Job.Fighter => Text.Format("fighter.ready", Balance.StaminaSeconds),
-            Job.Trickster => Text.Format("trickster.ready", Balance.BoostSeconds),
+            Job.Trickster => Text.Format(mouse.EnteredObject ? "trickster.bowl" : "trickster.ready", Balance.BoostSeconds),
             Job.Scout => Text["scout.ready"],
             Job.Shaman => Text["shaman.ready"],
             Job.Medium => Text["spirit.ready"],

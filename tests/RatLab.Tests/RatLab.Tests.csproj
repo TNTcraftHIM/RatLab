@@ -25,6 +25,6 @@
     <EmbeddedResource Include="../../docs/research/party-v25/rooms.csv" LogicalName="party-v25.csv" />
     <EmbeddedResource Include="../../guide/data/abilities.json" LogicalName="abilities.json" />
     <EmbeddedResource Include="../../src/RatLab.Advanced/Text/settings.tsv;../../src/RatLab.Advanced/Text/roles.tsv;../../src/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.%(Filename).tsv" />
-    <EmbeddedResource Include="../../src/RatLab.Advanced/Text/hud.tsv;../../extensions/RatLab.Rooms/Text/rooms.tsv" LogicalName="RatLab.%(Filename).tsv" />
+    <EmbeddedResource Include="../../src/RatLab.Advanced/Text/hud.tsv;../../src/RatLab.Advanced/Text/intro.tsv;../../extensions/RatLab.Rooms/Text/rooms.tsv" LogicalName="RatLab.%(Filename).tsv" />
   </ItemGroup>
 </Project>

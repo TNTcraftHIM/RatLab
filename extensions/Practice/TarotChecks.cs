@@ -248,11 +248,11 @@ internal static partial class RoomChecks
                 {
                     yield return HubKey(Key.F);
                     Check("held F starts an ordinary struggle without drawing", Held() && Jobs.State(caster) is
-                        { Struggle: 1, Wait: 0 } && TarotProbe.Draws == 0 && TarotProbe.Results == 0 && !TarotPanel);
+                    { Struggle: 1, Wait: 0 } && TarotProbe.Draws == 0 && TarotProbe.Results == 0 && !TarotPanel);
                     yield return Delay(.15f);
                     yield return HubKey(Key.F);
                     Check("second held F completes a pull without escaping or drawing", Held() && Jobs.State(caster) is
-                        { Struggle: 0, Wait: 0 } && TarotProbe.Draws == 0 && TarotProbe.Results == 0 && !TarotPanel);
+                    { Struggle: 0, Wait: 0 } && TarotProbe.Draws == 0 && TarotProbe.Results == 0 && !TarotPanel);
                 }
                 cage.StartInteract(chef);
                 yield return Delay(.5f);

@@ -20,15 +20,15 @@
       "repeatable": true,
       "group": "先锋",
       "position": "诱敌脱身",
-      "action": "空手在地面按 F 放出 6 只假身",
+      "action": "空手在地面按 F 放分身，躲在碗下就放出同款假碗",
       "effect": "三对假身随你跑跳。分身和加速默认各 3 秒，空手冲刺加速度 +35%，照常耗体"
     },
     "query": "冲刺",
     "status": "进阶",
-    "play": "空手站在开阔地面，按 F 放出 6 只假身，连同真身共 7 只。按下时的镜头水平朝向决定队形。第一人称下，假身也会直立跟着跑跳。试着横移，让三对假身交错穿过。每对一只跟你同向转弯，一只反向。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
+    "play": "空手站在开阔地面，按 F 放出 6 只假身，连同真身共 7 只。躲在碗下也能按 F，同时放出最多 6 只同款假碗。假碗不能拿，也不能躲进去。离开真碗后假碗消失。按下时的镜头水平朝向决定队形。第一人称下，假身也会直立跟着跑跳。试着横移，让三对假身交错穿过。每对一只跟你同向转弯，一只反向。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
     "counter": "听脚步辨认真身。哪只假身撞墙或失去落脚处，哪只消失，其余继续跑。真身被抱、晕倒或死亡时，剩余假身一起消失。至少一处能放下假身才能发动。成功后个人冷却 30 秒。",
     "practice": "按 H 选「老鼠职业 → 欺诈师 → 欺诈师 · 六鼠分身」。按 G 切换到练习专用的镜像换身、镜像围圈，再切回正式分身。联机放分身不切换视角，不能与假身换位。",
-    "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · DecoyFormation.Mirrored · DecoyGroup.Follow · StandIn.AnimateCaster · StandIn.Follow · Movement.Accelerate"
+    "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · FieldEffects.CopyBowls · DecoyFormation.Mirrored · DecoyGroup.Follow · StandIn.AnimateCaster · StandIn.Follow · Movement.Accelerate"
   },
   {
     "name": "格斗家",
@@ -51,15 +51,15 @@
       "group": "先锋",
       "needsTeammate": true,
       "position": "伪装脱身",
-      "action": "空手按 F 伪装成 0.75 米内的队友或鼠尸，昏迷的队友也能带走。没有合格目标时保留原版挑衅。再按 F 解除伪装",
-      "effect": "伪装成功即冷却 20 秒，扣 5 个百分点饱食度，每秒另扣 1 个百分点。队友叼着的东西留在原地。替身被抓后自动加速 2 秒，主动解除不加速"
+      "action": "空手按 F 披上瞄准的物品，或用身旁的队友、鼠尸伪装。再按 F 解除",
+      "effect": "伪装成功即冷却 20 秒，扣 5 个百分点饱食度，每秒另扣 1 个百分点。队友叼着的东西留在原地。厨师抓替身、拿走原物或掀碗时加速 2 秒，主动解除不加速"
     },
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "饱食度高于 5% 时，空手按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。傀儡师本人须清醒。可以带走昏迷的队友，不会解除眩晕，也不会治伤。发动时双方须在笼外、未读条、没进碗或管道，之间不能有遮挡。伪装成功后可以带着替身钻鼠洞、躲进碗里。厨师要先拿走碗才能抓鼠，揭碗后伪装仍在。活队友可以叼着东西，伪装成功才会把东西留在原地。内鬼也能当替身。还叼着东西的鼠尸不能选。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
-    "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。再按 F 解除伪装。在碗里按 F 会自动出碗并解除伪装，不用另按交互键。饱食耗尽也会解除。冷却期间不能再次伪装。厨师抓住替身时，你会看到「替身被抓，快跑！」。无需再按键，2 秒内当前水平推力提高 35%。不用冲刺也能加速，冲刺照常耗体。主动解除不加速。你会在当前位置现身，不会隐身或传送回起点。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
-    "practice": "按 H 进「老鼠职业 → 傀儡师」，选「傀儡师·队友」或「傀儡师·鼠尸」。按 F 伪装，G 让厨师抓住替身，继续移动看加速倒计时。重练后再按 F 主动解除，对比两次移动。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
-    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · Puppet.CanEnter · Puppet.ControlMatches · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
+    "play": "饱食度高于 5% 时，空手对准近处的物品，看到「披上物品」按 F。优先选中厨师和鼠都能拿的原物。戒指、预订牌和已有鼠的碗不能披。披物时不能互动，再按 F 把原物放在脚边。被抓时厨师拿走原物。移开准星，按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。傀儡师本人须清醒。可以带走昏迷的队友，不会解除眩晕，也不会治伤。发动时双方须在笼外、未读条、没进碗或管道，之间不能有遮挡。用队友或鼠尸伪装成功后仍能互动，可以带着替身钻鼠洞、躲进碗里。厨师要先拿走碗才能抓鼠，揭碗后伪装仍在。活队友可以叼着东西，伪装成功才会把东西留在原地。内鬼也能当替身。还叼着东西的鼠尸不能选。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
+    "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。再按 F 解除伪装。在碗里按 F 会自动出碗并解除伪装，不用另按交互键。饱食耗尽也会解除。冷却期间不能再次伪装。厨师抓住替身、拿走你披的原物或掀开你躲的普通碗时，你自动加速。2 秒内当前水平推力提高 35%。不用冲刺也能加速，冲刺照常耗体。主动解除不加速。自己出碗也不加速。你会在当前位置现身，不会隐身或传送回起点。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
+    "practice": "按 H 进「老鼠职业 → 傀儡师」，选「傀儡师 · 物品伪装」。按 F 披上食物，G 让厨师拿走。按 R 重练，试着自己按 F 放下。按两次 Y 换到碗，躲进碗里再让厨师掀碗。另选「傀儡师·队友」或「傀儡师·鼠尸」试带着替身互动。",
+    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · PropPickup.Eligible · PropInteraction.Blocked · PropPickup.TryTransfer · PropPickup.Drop · Puppet.BowlLifted · Puppet.CanEnter · Puppet.ControlMatches · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
     "name": "飞鼠",

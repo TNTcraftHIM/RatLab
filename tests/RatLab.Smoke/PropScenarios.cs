@@ -1,0 +1,283 @@
+using System.Linq;
+using RatLab.Advanced;
+using Unity.Netcode;
+using UnityEngine;
+
+internal static partial class Scenarios
+{
+    private static void CheckProps()
+    {
+        var saved = (GunRange.Objects, Physics.Wall, UiProbe.AllowSceneEffect, Time.deltaTime);
+        try
+        {
+            UiProbe.AllowSceneEffect = true;
+            Time.deltaTime = 0;
+            CheckLocalProp();
+            CheckRemoteProp();
+            CheckForcedUncover();
+            CheckBowlMirrors();
+        }
+        finally
+        {
+            (GunRange.Objects, Physics.Wall, UiProbe.AllowSceneEffect, Time.deltaTime) = saved;
+        }
+    }
+
+    private static PickUpInteractable AimAtProp(RatController rat)
+    {
+        rat.InFirstPersonVar.Value = true;
+        var eye = rat.FirstPersonCameraPosition;
+        eye.position = rat.CharacterController.bounds.center;
+        var point = eye.position + eye.forward * .45f;
+        var item = new PickUpInteractable { NetworkObjectId = 4701, Body = new Rigidbody { position = point } };
+        item.transform.position = point;
+        item.Parts = new[] { new Collider { Parent = item, attachedRigidbody = item.Body, bounds = new Bounds(point, Vector3.one * .1f) } };
+        GunRange.Objects = item.Parts;
+        return item;
+    }
+
+    private static void CheckLocalProp()
+    {
+        SeatPlayers(4, 4);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, PuppetDrill, ChefStyle.Listen);
+        var camera = GameCamera.instance;
+        camera.LateUpdate();
+        var item = AimAtProp(Runner);
+        Runner.PossibleInteractables.Add(item);
+        Runner.FirstPersonCameraPosition.forward = new Vector3(1);
+        Runner.TauntServerRpc();
+        Require(!Runner.HeldObject && Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1,
+            "turning away from a selected item cannot redirect F to a nearby teammate");
+        Runner.FirstPersonCameraPosition.forward = Vector3.forward;
+        Tick(Time.time + .125f);
+        Runner.EmoteIndexVar.Value = 1;
+        Runner.TauntServerRpc();
+        Require(item.HeldBy == Runner && Runner.HeldObject == item && item.Pickups == 1 && item.NetworkObject.DontDestroyWithOwner &&
+            Last(Chef).PuppetActor == Runner.NetworkObjectId && Last(Chef).PuppetShell == item.NetworkObjectId &&
+            Last(Runner).Wait == 20 && Almost(Runner.HungerAmountVar.Value, .95f),
+            "F pairs the real pickup with the puppeteer and charges once");
+        Runner.Update();
+        int hardsets = camera.Hardsets;
+        camera.LateUpdate();
+        Require(Runner.EmoteCamera && !Runner.IsEmoting && Runner.PossibleInteractables.Count == 0 && Runner.CanControlCharacter(),
+            "the wearer keeps movement and gains an orbit camera without starting an emote");
+        S.Terms["interact_pick_up"] = "Pick up";
+        S.Terms["interact_pick_up_item"] = "Pick up [name]";
+        S.Terms["item_bullet_name"] = "bullet";
+        Require(Runner.pickup.GetText(Chef) == "Pick up", "an unnamed prop still offers pickup to the chef");
+        item.ItemId = "bullet";
+        Require(Runner.pickup.GetText(Chef) == "Pick up bullet" && Fighter.pickup.GetText(Chef) == "Grab rat",
+            "the pickup prompt names the worn object and leaves a nearby rat's prompt alone");
+
+        Tick(Time.time + 1);
+        camera.LateUpdate();
+        var door = new CageDoorInteractable();
+        door.StartInteract(Runner);
+        door.StartTimedInteractionServerRpc(new(Runner));
+        door.PerformTapServerRpc(new(Runner));
+        var screen = (GameScreen)GameCanvas.instance.CurrentScreen;
+        screen.UpdateEmoteMenu(Runner);
+        var throwable = new Throwable { gameObject = item.gameObject };
+        throwable.ThrowObjectServerRpc();
+        var gun = new GunInteractable(4702);
+        gun.Reload.LoadGunServerRpc(new(item));
+        item.Drop(Runner);
+        item.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
+        gun.Pickup.PickupServerRpc(new(Runner), Runner.OwnerClientId);
+        Require(!screen.EmoteTarget && door.Starts == 0 && !door.IsTimingVar.Value && door.Taps == 0 &&
+            throwable.Throws == 0 && gun.Reload.Loads == 0 && !gun.Pickup.HeldBy && item.IsSpawned &&
+            item.Drops == 0 && item.Pickups == 1 && item.HeldBy == Runner && Runner.HeldObject == item,
+            "interaction, throw, reload and late pickup or drop calls cannot consume or replace a worn object");
+        item.Body.angularVelocity = item.Body.linearVelocity = Vector3.up;
+        Runner.TauntServerRpc();
+        item.StartInteract(Runner);
+        Runner.Update();
+        camera.LateUpdate();
+        Require(!Runner.HeldObject && !item.HeldBy && !item.NetworkObject.DontDestroyWithOwner &&
+            item.Drops == 1 && item.Starts == 0 && Last(Chef).PuppetShell == 0,
+            "F releases once and suppresses same-frame pickup");
+        Require(item.Body.angularVelocity == Vector3.zero && item.Body.linearVelocity == Vector3.zero &&
+            item.Body.position == item.transform.position && item.Body.position.z > 0 && item.Body.position.z < .45f,
+            "the prop comes to rest at the wearer's feet");
+        Require(Last(Runner).Wait == 19 && Last(Runner).BoostUntil == 0 && !Runner.EmoteCamera && camera.Hardsets == hardsets + 1,
+            "voluntary release keeps cooldown and restores the camera");
+        Tick(Time.time + .125f);
+        item.StartInteract(Runner);
+        Require(item.HeldBy == Runner && item.Pickups == 2, "native pickup is available again on the next frame");
+        item.Drop(Runner);
+    }
+
+    private static PuppetRequest PropRequest(PickUpInteractable item) => new()
+    {
+        Actor = Fighter.NetworkObjectId,
+        Target = item.NetworkObjectId,
+        At = Net.ServerTime.Time,
+        Y = Fighter.FirstPersonCameraPosition.position.y,
+        Dz = 1
+    };
+
+    private static void CheckRemoteProp()
+    {
+        SeatPlayers(3, 3);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.None, Job.Puppeteer, Job.Trickster }, ChefStyle.Listen);
+        var item = AimAtProp(Fighter);
+        var opening = Snapshot(Fighter);
+        var request = PropRequest(item);
+        var packet = ActionPacket(request);
+        int sent = Bus.Sent.Count;
+        ulong id = Fighter.OwnerClientId;
+        Bus.Inject(Scout.OwnerClientId, packet);
+        var invalid = request;
+        invalid.Target++;
+        Bus.Inject(id, ActionPacket(invalid));
+        invalid = request;
+        invalid.Dz = -1;
+        Bus.Inject(id, ActionPacket(invalid));
+        Physics.Wall = true;
+        Bus.Inject(id, packet);
+        Physics.Wall = false;
+        item.OwnerClientId = Scout.OwnerClientId;
+        Bus.Inject(id, packet);
+        item.OwnerClientId = NetworkManager.ServerClientId;
+        Require(Bus.Sent.Count == sent && !Fighter.HeldObject && Last(Fighter).Wait == 0 && Fighter.HungerAmountVar.Value == 1,
+            "a wrong sender, stale target, reversed aim, wall or transferred object cannot start either disguise");
+        Bus.Inject(id, packet);
+        Bus.Inject(id, packet);
+        var wearing = Snapshot(Fighter);
+        Require(Last(Fighter).PuppetShell == item.NetworkObjectId && item.OwnerClientId == id && item.Pickups == 1 &&
+            item.Drops == 0 && Almost(Fighter.HungerAmountVar.Value, .95f) && Last(Fighter).Wait == 20,
+            "a replayed request neither uncovers the remote wearer nor charges twice");
+        double until = Net.ServerTime.Time + 2;
+        Fighter.Grab(Chef);
+        Tick(Time.time + .125f);
+        Require(!Chef.HeldRat && !Fighter.IsHeldByChef && !Fighter.HeldObject && item.HeldBy == Chef &&
+            Chef.HeldObject == item && item.OwnerClientId == Chef.OwnerClientId && item.Pickups == 2 && item.Drops == 1 &&
+            !item.NetworkObject.DontDestroyWithOwner && Last(Fighter).PuppetShell == 0 && Last(Fighter).BoostUntil == until,
+            "a chef takes the original prop and grants two seconds of escape without taking the wearer");
+        var released = Snapshot(Fighter);
+        item.DropServerRpc(new(Fighter));
+        item.PickupServerRpc(new(Fighter), id);
+        Require(item.Drops == 1 && item.Pickups == 2 && item.HeldBy == Chef && Chef.HeldObject == item && !Fighter.HeldObject,
+            "late pickup and drop calls from the previous wearer cannot steal the delivered prop");
+        item.Drop(Chef);
+        item.PickupServerRpc(new(Fighter), id);
+        Require(item.Pickups == 3 && item.HeldBy == Fighter && !Chef.HeldObject,
+            "a real chef drop makes the delivered prop available for native pickup again");
+        item.Drop(Fighter);
+        AsGuest(Fighter, messages =>
+        {
+#if !RATLAB_PRACTICE
+            int calls = Fighter.TauntCalls;
+            Fighter.PossibleInteractables.Add(item);
+            Fighter.TauntServerRpc();
+            request.At = Fighter.NetworkManager.ServerTime.Time;
+            var outbound = messages.Sent.Single();
+            Require(outbound.Channel == TestProtocol.Channel && outbound.Id == NetworkManager.ServerClientId &&
+                outbound.Bytes.SequenceEqual(ActionPacket(request)) && Fighter.TauntCalls == calls && !Fighter.HeldObject,
+                "guest F sends only one 52-byte confirmation with the selected object and current eye ray");
+#endif
+            Fighter.NetworkManager.SpawnManager.SpawnedObjects[item.NetworkObjectId] = item.NetworkObject;
+            messages.Inject(0, wearing);
+            Tick(Time.time + .125f);
+            Fighter.Update();
+            Require(!Fighter.HeldObject && Fighter.EmoteCamera, "the pairing frame can arrive before native possession");
+            int before = Fighter.TauntCalls, count = messages.Sent.Count;
+            Fighter.TauntServerRpc();
+            Require(Fighter.TauntCalls == before + 1 && messages.Sent.Count == count, "guest F releases via the stock taunt");
+            messages.Inject(0, released);
+            Fighter.Update();
+            Require(!Fighter.EmoteCamera, "the unpaired frame ends the guest's orbit camera");
+            Fighter.PossibleInteractables.Add(item);
+            Fighter.TauntServerRpc();
+            Require(Fighter.TauntCalls == before + 2 && messages.Sent.Count == count,
+                "a selected prop during cooldown still permits a stock taunt without an item request");
+        }, opening);
+    }
+
+    private static void CheckForcedUncover()
+    {
+        PickUpInteractable Equip()
+        {
+            SeatPlayers(2, 2);
+            EnterLobby(Time.time + 1);
+            StartRound(Time.time + 1, new[] { Job.Magician, Job.Puppeteer }, ChefStyle.Listen);
+            var prop = AimAtProp(Fighter);
+            Bus.Inject(Fighter.OwnerClientId, ActionPacket(PropRequest(prop)));
+            Require(prop.HeldBy == Fighter && prop.NetworkObject.DontDestroyWithOwner,
+                "the server protects the remote wearer's original pickup");
+            return prop;
+        }
+
+        var item = Equip();
+        Runner.CharacterController.transform.position = new Vector3(3);
+        Runner.TauntServerRpc();
+        Require(Fighter.CharacterController.transform.position.x == 3 && item.Drops == 1 && item.DroppedFrom == Vector3.zero &&
+            !item.HeldBy && !Fighter.HeldObject && !item.NetworkObject.DontDestroyWithOwner && Last(Chef).PuppetShell == 0,
+            "a swap uncovers and releases the prop at departure before moving its wearer");
+
+        item = Equip();
+        Fighter.IsSpawned = false;
+        Net.Disconnect(Fighter.OwnerClientId);
+        Tick(Time.time + .25f);
+        Require(item.IsSpawned && !item.NetworkObject.DontDestroyWithOwner && item.HeldByVar.Value.Equals(default) &&
+            item.OwnerClientId == NetworkManager.ServerClientId && Last(Chef).PuppetShell == 0,
+            "disconnect after body removal returns the original object to the host without a stale holder");
+    }
+
+    private static void CheckBowlMirrors()
+    {
+        SeatPlayers(3, 3);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.None, Job.Trickster, Job.Fighter }, ChefStyle.Listen);
+        var bowl = new RatEnterable { NetworkObjectId = 4710, HoldOffset = new Vector3(0, .04f) };
+        bowl.LetRatEnterServerRpc(new(Fighter));
+        Fighter.AllVisuals.position = new Vector3(1, .11f, 2);
+        Fighter.AllVisuals.gameObject.SetActive(false);
+        var opening = Snapshot(Fighter);
+        int sent = Bus.Sent.Count, copies = UiProbe.Decoys, alerts = Game.alerts.Count;
+        var request = AimedRequest(90);
+        bowl.OwnerClientId = Scout.OwnerClientId;
+        Bus.Inject(Fighter.OwnerClientId, request);
+        bowl.OwnerClientId = Fighter.OwnerClientId;
+        bowl.EnteredBy = null;
+        Bus.Inject(Fighter.OwnerClientId, request);
+        bowl.EnteredBy = Fighter;
+        Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0 && UiProbe.Decoys == copies,
+            "a foreign or one-sided bowl link cannot create mirrors or spend cooldown");
+        Bus.Inject(Fighter.OwnerClientId, request);
+        Bus.Inject(Fighter.OwnerClientId, request);
+        var casts = Effects(sent, EffectKind.Bowl);
+        Require(casts.Select(c => c.Id).OrderBy(id => id).SequenceEqual(new ulong[] { 1, 2, 3 }) &&
+            casts.All(c => c.Bytes.Length == 40 && c.Cast.Actor == bowl.NetworkObjectId && c.Cast.Yaw == 90 &&
+                c.Cast.X == 1 && c.Cast.Y == 0 && c.Cast.Z == 2 && c.Cast.Start == Net.ServerTime.Time) &&
+            Effects(sent, EffectKind.Rat).Length == 0 && Last(Fighter).Wait == 30 && Game.alerts.Count == alerts,
+            "a hidden Trickster broadcasts one bowl cast per peer with the real bowl ID, floor and requested yaw");
+        var anchors = UiProbe.DecoyAnchors;
+        Require(UiProbe.Decoys == copies + 6 && anchors.Length == 6 && anchors.All(a => Almost(a.position.y, .15f)) &&
+            anchors.Count(a => a.localScale.x < 0) == 3, "the six routes copy the bowl offset and mirror one of every pair");
+        var real = Fighter.AllVisuals.position + bowl.HoldOffset;
+        Require(anchors.All(a => Vector3.Distance(a.position, real) >= .43f &&
+            anchors.All(b => a == b || Vector3.Distance(a.position, b.position) >= .43f)),
+            "every pair of bowls starts at least one bowl diameter apart");
+        Fighter.IsGroundedOrClimbing = false;
+        Fighter.AllVisuals.position += Vector3.up * .3f;
+        Require(UiProbe.DecoyActive(Time.time + .25) && anchors.All(a => Almost(a.position.y, .45f)),
+            "all six bowls rise with the hidden body");
+        AsGuest(Fighter, messages =>
+        {
+            Fighter.FirstPersonCameraPosition.eulerAngles = new Vector3(0, 90);
+            InputController.instance.taunt = true;
+            Draw();
+            Require(messages.Sent.Single().Bytes.SequenceEqual(request), "the guest still sends the eight-byte yaw request in a bowl");
+            messages.Inject(0, casts[0].Bytes);
+            Require(UiProbe.DecoyActive(Time.time + .25), "the guest resolves the bowl by its current occupant");
+            Fighter.EnteredObject = new RatEnterable { EnteredBy = Fighter, OwnerClientId = Fighter.OwnerClientId, NetworkObjectId = 4711 };
+            Require(!UiProbe.DecoyActive(Time.time + .5), "changing bowls stops the previous formation");
+            int count = UiProbe.Decoys;
+            messages.Inject(0, casts[0].Bytes);
+            Require(UiProbe.Decoys == count, "a delayed cast cannot attach to a replacement bowl");
+        }, opening);
+    }
+}

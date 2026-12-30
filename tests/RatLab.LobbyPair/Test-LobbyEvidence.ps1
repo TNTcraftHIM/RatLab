@@ -55,7 +55,7 @@ $ratSliders = [ordered]@{
 }
 $ratRows = @(foreach ($job in $ratSliders.Keys) {
     "F\tratlab.advanced/page.rats/job.$job\t$(Get-LobbyLabel "roles:job.$job")\t$([int]($job -notin 'magician','wisp'))"
-    if ($job -ceq 'fighter') { "D\t$(Get-LobbyLabel 'job.fighter')" }
+    if ($job -cin 'trickster','puppeteer','fighter') { "D\t$(Get-LobbyLabel "job.$job")" }
     if ($job -ceq 'tarot') { "D\t$(Get-LobbyLabel 'job.tarot')" }
     Get-FixtureSliders $ratSliders[$job]
     if ($job -ceq 'wisp') { "D\t$(Get-LobbyLabel 'job.wisp,10,1.5')\nD\t$(Get-LobbyLabel 'job.wisp.note')" }
@@ -270,8 +270,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $installed = $role -ceq 'host' -or $Mode -cne 'missing'
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
-            $rows += 'OK channel ratlab.advanced.v46','OK fighter default 10 and range 2 to 30',
+            $rows += 'OK channel ratlab.advanced.v47','OK fighter default 10 and range 2 to 30',
                 'OK advanced frame 383 including epoch and tuning 67, task frame 33',
+                'OK puppet request 52 and bowl effect 23',
                 'OK tarot request 28 result 39, gamble choice 9 notice 31','OK tarot is support 14 and gambler is style 8',
                 'OK TarotCooldown default 30 and range 10 to 120','OK GambleRange default 6 and range 2 to 12',
                 'OK GambleSeconds default 5 and range 2 to 10','OK GambleCooldown default 30 and range 15 to 120',
@@ -319,7 +320,17 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $spiritRow = if ($role -eq 'host') { "Step=$spirit/-/0/+" } else { "Value=$spirit/0" }
         $rows += "view=scout active=[Title=$(Get-LobbyLabel 'roles:job.scout' $english) | $scanRow | Note=$(Get-LobbyLabel 'job.scout' $english)]"
         $rows += "view=medium active=[Title=$(Get-LobbyLabel 'roles:job.medium' $english) | $spiritRow | Note=$(Get-LobbyLabel 'job.medium' $english)]"
-        $rows += "view=puppeteer active=[Title=$(Get-LobbyLabel 'roles:job.puppeteer' $english) | Note=$(Get-LobbyLabel 'job.puppeteer' $english)]"
+        foreach ($job in 'trickster','puppeteer') {
+            $visible = "Title=$(Get-LobbyLabel "roles:job.$job" $english) | Note=$(Get-LobbyLabel "job.$job" $english)"
+            foreach ($stat in $ratSliders[$job].Split(' ')) {
+                $name,$amount = $stat.Split('=')
+                if ($name -ceq 'boost') { $visible += " | Note=$(Get-LobbyLabel 'job.trickster.boost' $english)" }
+                if ($amount -match '^(\d+)0/10$') { $amount = $Matches[1] + '.0' }
+                $title = Get-LobbyLabel "skill.$name" $english
+                $visible += if ($role -ceq 'host') { " | Step=$title/-/$amount/+" } else { " | Value=$title/$amount" }
+            }
+            $rows += "view=$job active=[$visible]"
+        }
         $tarotLabel = Get-LobbyLabel 'roles:job.tarot' $english
         $gamblerLabel = Get-LobbyLabel 'roles:style.gambler' $english
         $label = Get-LobbyLabel 'skill.tarot-cd' $english
@@ -799,6 +810,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldConfig' { $rows = $rows -replace 'keys=119 advanced=111','keys=112 advanced=104' -replace 'keys=114 advanced=111','keys=107 advanced=104' }
                 'v44Config' { $rows = $rows -replace 'keys=119 advanced=111','keys=120 advanced=112' -replace 'keys=114 advanced=111','keys=115 advanced=112' }
                 'oldAward' { $rows = $rows.Replace('Hit for +2 bullets.', 'Hit for +1 bullet.') }
+                'missingBowlNote' { $rows = $rows -notmatch '^view=trickster ' }
                 'missingPuppetNote' { $rows = $rows -notmatch '^view=puppeteer ' }
                 'oldCageDefault' { $rows = $rows -replace 'move empty cage defaults on','move empty cage defaults off' }
                 'localCageMove' { $rows = $rows.Replace('Move empty cage/On','Move empty cage/Off') }
@@ -882,16 +894,19 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localValue' { $rows = $rows -replace 'Robot chef duration \(s\)/13','Robot chef duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v46','ratlab.advanced.v38' }
-                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v46','ratlab.advanced.v39' }
-                'v42Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v46','ratlab.advanced.v42' }
-                'v44Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v46','ratlab.advanced.v44' }
-                'v45Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v46','ratlab.advanced.v45' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v47','ratlab.advanced.v38' }
+                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v47','ratlab.advanced.v39' }
+                'v42Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v47','ratlab.advanced.v42' }
+                'v44Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v47','ratlab.advanced.v44' }
+                'v45Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v47','ratlab.advanced.v45' }
+                'v46Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v47','ratlab.advanced.v46' }
+                'shortPuppetRequest' { $rows = $rows -replace 'puppet request 52','puppet request 48' }
+                'wrongBowlKind' { $rows = $rows -replace 'bowl effect 23','bowl effect 22' }
                 'v45TarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 28 result 30' }
                 'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
                 'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.39') }
                 'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.39') }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v46' }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v47' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -951,9 +966,9 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'extraGoal','extraToggle','extraPage','legacyView','writableOvens','oldDuelStun','oldCloakExit','wrongPatrolScale','misplacedFollow',
     'wrongRecallScale','localRecall','wrongRecallRange',
     'oldSwapWindow','renamedMoleKey',
-    'v45Advanced','v45TarotBytes','oldCageDefault','localCageMove','staleMoveCage','writableMoveCage','linkedCageHunger','cageMoveNotRestored',
+    'v46Advanced','shortPuppetRequest','wrongBowlKind','v45Advanced','v45TarotBytes','oldCageDefault','localCageMove','staleMoveCage','writableMoveCage','linkedCageHunger','cageMoveNotRestored',
     'oldRatsPath','oldChefPath','liftedUtilities','missingRatsLink','missingChefsLink','oldRatsBack','oldChefsBack','duplicateRoleLinks',
-    'oldAward','missingPuppetNote','linkedCageMove','missingCageHunger','localCageHunger','writableCageHunger',
+    'oldAward','missingPuppetNote','missingBowlNote','linkedCageMove','missingCageHunger','localCageHunger','writableCageHunger',
     'misplacedCooldown','misplacedCooldownNote','writableCooldown',
     'oldScoutRest','oldSpiritRest','oldBalance','guestBalance','wrongRestRange',
     'unexpectedWisp','wrongWispTag','wrongWispRole','staleWispView','writableWisp','wrongDefaults',

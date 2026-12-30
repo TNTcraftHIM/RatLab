@@ -31,7 +31,7 @@ function Read-CardsNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = 'channel=ratlab\.advanced\.v46 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
+$wire = 'channel=ratlab\.advanced\.v47 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $seat = "local=(?<client>$id) job=(?<job>Chef|Tarot|None) actor=(?<actor>$id) " +
@@ -45,7 +45,7 @@ $peers = foreach ($role in $roles) {
         if ($line -cnotmatch "\[Trio17\] $role t=$number (.+)$") { throw "$role invalid log prefix $line" }
         $Matches[1]
     })
-    foreach ($check in 'exact plugin set and version','v46 wire sizes','baseline native profile isolated',
+    foreach ($check in 'exact plugin set and version','v47 wire sizes','baseline native profile isolated',
         'Steam disabled','NGO loopback start','correct lobby role','no NGO bindings after disconnect','exit native profile isolated') {
         if (@($lines -ceq "OK $check").Count -ne 1) { throw "$role expected one $check" }
     }
@@ -56,7 +56,7 @@ $peers = foreach ($role in $roles) {
     $peer = @{ role=$role; hostSide=($role -ceq 'host'); checks=@($lines -cmatch '^OK ').Count
         queue=[Collections.Generic.Queue[string]]::new([string[]]$events) }
     $null = Read-CardsRecord $peer "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
-    $null = Read-CardsRecord $peer $wire 'v46 wire layout'
+    $null = Read-CardsRecord $peer $wire 'v47 wire layout'
     $plugins = Read-CardsRecord $peer "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
     if ($peer.hostSide) { $modules = $plugins.ids }
     if ($plugins.ids -cne $modules -or ($modules.Split(',') | Select-Object -Unique).Count -ne 4) { throw "$role inconsistent module IDs" }

@@ -49,6 +49,8 @@ relay.unavailable	报尾号未能开始，已回到任务点巡览	Last Four Dig
 trick.try-burst	G  试镜像围圈	G  Try Mirror Ring
 trick.back	G  回六鼠分身	G  Back to Six Decoys
 trick.try-swap	G  试镜像换身	G  Try Mirror Swap
+trick.try-bowl	Y 躲进碗里    G 试镜像换身	Y Hide under a bowl    G Try Mirror Swap
+trick.no-bowl	没找到空碗	No empty bowl available.
 burst.left	还剩 {0} 只假鼠    {1:F1} 秒	Decoys left  {0}    {1:F1}s
 burst.turn	向左或向右挪一小步，穿过假鼠。再试试停步和跳跃	Sidestep through a decoy. Try stopping and jumping.
 burst.send	空手站稳按 {0}，和假鼠围成一圈	Stand empty-handed. Press {0} to form a ring with the decoys.
@@ -64,6 +66,20 @@ gambler.start	空手按 {0}，和附近的鼠玩抽鬼牌	Press {0} empty-handed
 gambler.peek	先试着猜一次。下次按 T 看鼠藏在哪只碗下	Try a guess. Next time, press T to see the rat's bowl.
 gambler.restage	放手后再按 G，把陪练摆回面前	Once your hands are free, press G to reset the rat.
 gambler.reset	重摆陪练保留冷却，按 R 立即重练	Resetting targets keeps the cooldown. Press R to retry.
+bowl.start	空手按 {0} 进厨房猜碗	Press {0} empty-handed to play in the kitchen
+bowl.peek	开局后按 T 切到鼠，移动会带着碗走 · R 重练	Press T to take over the rat. Moving shifts the bowl. R to retry
+bowl.clock	{0:F1} 秒	{0:F1}s
+bowl.choose	走近碗，对准后按 {0} 揭开	Move close, aim and press {0} to lift a bowl
+bowl.rat	你在 {0} 号碗下	You're under bowl {0}
+bowl.move	移动会让厨师看见碗动 · T 切回厨师	The chef can see your bowl move. T to switch back
+bowl.lifting	正在揭碗	Lifting the bowl
+bowl.chase	对准鼠再按 {0} 抓住它	Aim at the rat and press {0} again to catch it
+bowl.run	快跑，别让厨师抓住！	Run! Don't let the chef catch you!
+bowl.caught	厨师抓住了鼠	The chef caught the rat
+bowl.wrong	空碗，鼠跑了！	Empty bowl! The rat escaped.
+bowl.timeout	没来得及揭碗，鼠跑了！	Time's up! The rat escaped.
+bowl.escaped	揭对了，鼠还是跑了！	Right bowl, but the rat got away!
+bowl.cancelled	本轮已取消	Round cancelled
 tarot.self	按 {0} 给自己抽牌	Press {0} to draw for yourself.
 tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your ally.
 tarot.aim	对准近处队友替它抽，移开准星给自己抽	Aim at an ally nearby or look away to draw for yourself.

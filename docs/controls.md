@@ -28,7 +28,7 @@
 
 ## 对局里先看哪里
 
-**v46 开发版按玩家下一步的动作安排提示。** 先问谁能据此行动、还能行动多久。把相关的数字放到动作旁边，颜色只作辅助。实测范围见[验证记录](verification.md)。
+**v47 开发版按玩家下一步的动作安排提示。** 先问谁能据此行动、还能行动多久。把相关的数字放到动作旁边，颜色只作辅助。实测范围见[验证记录](verification.md)。
 
 | 玩家此刻的问题 | 放在哪里 | 何时变化 |
 | --- | --- | --- |
@@ -51,12 +51,12 @@
 
 | 动作 | 默认键鼠 | 手柄 | 谁优先 |
 | --- | --- | --- | --- |
-| 主交互 `Interact_Use` | E | X / □ | 鼠持物时，准星下能带物操作的目标优先。移开再放下。联机职业局开启「鼠夹与受伤」时，空手对准受伤队友[长按 1 秒治疗](design.md#队友救助与自行恢复) |
-| 厨师用同一主交互 | E | X / □ | [先选原版目标](../src/RatLab.Advanced/CloakGuard.cs)，抓鼠、关鼠等优先。职业局[默认允许搬空笼](../src/RatLab.Advanced/Settings/HostOptions.cs)。空手瞄准关好的空笼，[长按 0.8 秒搬笼](../src/RatLab.Advanced/CageMove.cs)。追猎时空手、无读条且没有其他使用键目标，看到提示后才能[点按分析脚印](../src/RatLab.Advanced/Hunt.cs) |
+| 主交互 `Interact_Use` | E | X / □ | 傀儡师披物时不能互动，按嘲讽键放下。鼠正常叼物时，准星下能带物操作的目标优先。移开再放下。联机职业局开启「鼠夹与受伤」时，空手对准受伤队友[长按 1 秒治疗](design.md#队友救助与自行恢复) |
+| 厨师用同一主交互 | E | X / □ | [先选原版目标](../src/RatLab.Advanced/CloakGuard.cs)，抓鼠、关鼠等优先。瞄准披物的鼠时显示[原物拾取提示](../src/RatLab.Advanced/PropHint.cs)。职业局[默认允许搬空笼](../src/RatLab.Advanced/Settings/HostOptions.cs)。空手瞄准关好的空笼，[长按 0.8 秒搬笼](../src/RatLab.Advanced/CageMove.cs)。追猎时空手、无读条且没有其他使用键目标，看到提示后才能[点按分析脚印](../src/RatLab.Advanced/Hunt.cs) |
 | 副交互 `Interact_Use_2` | Q | Y / △ | 鼠叼打火机，对准法阵未点亮的小蜡烛点火。与下一行共用手柄键 |
 | 投掷、开火 `Interact_LMB` | 鼠标左键 | Y / △ | 拿着可投物时投出，厨师持枪时开火。检查两种动作是否可用，不能只看手柄键名 |
 | 进食、放置 `Interact_RMB` | 鼠标右键 | B / ○ | 鼠持食物进食，厨师按提示放置物品或复位鼠夹。抱鼠复夹时，放鼠仍用主交互 |
-| 鼠嘲讽 `Taunt`、厨师手电 `ToggleFlashlight` | F | 鼠按十字键右，厨师按上 | 塔罗师空手且未读条时可抽牌，笼内也可抽。内鬼在笼外自由行动时用同一嘲讽键报点。被抱时走挣扎，魔术师能换位就先换位，该次[不计挣扎](design.md#被抱时怎么挣扎)。厨师只切手电 |
+| 鼠嘲讽 `Taunt`、厨师手电 `ToggleFlashlight` | F | 鼠按十字键右，厨师按上 | [傀儡师和欺诈师](#披物与藏碗)随目标和藏身状态切换动作。塔罗师空手且未读条时可抽牌，笼内也可抽。内鬼在笼外自由行动时用同一嘲讽键报点。被抱时走挣扎，魔术师能换位就先换位，该次[不计挣扎](design.md#被抱时怎么挣扎)。厨师只切手电 |
 | 冲刺 `Sprint` | 左 Shift | RT / R2 | 鼠按住冲刺，幽影鼠站稳时隐去。厨师点按发动流派主技能。回声者[听见脚步就能空手再敲](../src/RatLab.Advanced/Rules/Listen.cs)，默认到原定监听结束后 6 秒截止 |
 | 跳跃 `Jump` | 空格 | A / × | 飞鼠空手爬墙时点按蹬开，空手下落时按住滑翔 |
 | 厨师姿势 `Crouch`、`Prone` | Ctrl、C | R3、L3 | 前者轮换站、蹲、趴，后者直接趴下或起身。满足[屏息条件](design.md#厨师通用工具)后按趴姿计时 |
@@ -65,11 +65,24 @@
 
 **绑定与固定键。** Build 27255890 的原版设置页可调镜头灵敏度和反转，未见改键入口。读动作时用当前绑定，键帽用 [`HudArt.Binding`](../src/RatLab.Advanced/NativeHud.cs)。[自检改绑](../extensions/Practice/PracticeMenuChecks.cs)只在测试时临时覆盖。大厅 [F8](../src/RatLab.API/Panel.cs) 是固定键。
 
-**仅练习房。** [H 开目录、R 重练](../extensions/Practice/PracticeFocus.cs)，[G、T、Y、V](../extensions/Practice/Room.cs) 随课程变化，均是固定键盘键。巡览按键盘 Y 去酒瓶旁。
+**仅练习房。** [H 开目录、R 重练](../extensions/Practice/PracticeFocus.cs)，[G、T、Y、V](../extensions/Practice/Room.cs) 随课程变化，均是固定键盘键。巡览按 Y 去酒瓶旁。六鼠分身课按 Y 躲碗，物品伪装课按 Y 换练习物品。联机躲碗用主交互。
 
 **「布夹与治伤」练习单独处理。** 脱夹且清醒后，空手停稳，[按住 Q 或手柄 Y / △ 包扎 8 秒](../extensions/Practice/SelfCare.cs)。投出物品后必须松开再按。队友按住 E 或手柄 X / □，普通救醒需 1 秒，[拆夹需 4 秒](../extensions/Practice/CaughtTrap.cs)。两种救援都留下伤势，松开再按住 4 秒才会治好。
 
 **练习中的单键判定。** [推瓶](../extensions/Practice/BottleCheck.cs)和[治疗](../extensions/Practice/CareCheck.cs)出题时继续按住原键，进绿区时点按提示键。按早或超时算失手。[按键选择](../extensions/Practice/TimingCheck.cs)优先借用空闲的 C / L3，冲突时改用 Ctrl / R3，都占用就跳过。救醒和拆夹不出题。失手保留进度，推瓶会报地点，治疗只让患者原地痛叫一声。
+
+### 披物与藏碗
+
+[动作名](../src/RatLab.Advanced/NativeHud.cs)跟随当前的嘲讽键。以下用默认键 F 和 E。
+
+| 当前状态 | 玩家看到的动作 | 按下之后 |
+| --- | --- | --- |
+| 傀儡师空手瞄准可用物品 | F「披上物品」 | 切到第三人称。可移动，收起交互和表情提示，保留语音和任务书 |
+| 已披物 | F「放下物品」 | 原物落在脚边，恢复交互。当帧按 E 不会又捡起来 |
+| 准星移开物品，靠近合格队友或鼠尸 | F「伪装」，成功后改为「解除伪装」 | 带着鼠替身仍能互动。用 E 躲进普通碗后按 F，会同时解除和出碗 |
+| 欺诈师空手站稳 | F「放出分身」。用 E 躲进真碗后改为「放出假碗」 | 最多六只假鼠或同款假碗。假碗没有拾取或钻入提示，离开真碗后一起消失 |
+
+厨师抓走鼠替身、拿走披物或揭开傀儡师藏身的普通碗时，傀儡师看到「成功脱身，快跑！」和 2 秒加速倒计时。自己出碗不触发。揭碗后若鼠替身还在，仍可再挡一次抓捕。
 
 ## 警报、位置与可见性
 
@@ -98,5 +111,6 @@
 | 房规与回收 | 试上下限和本页重置。按下后切语言再松开，旧点击不能落到新行。卸载当前页回首页，卸载旁页仍留原处 | [数值](../tests/RatLab.Smoke/PanelSettingsScenarios.cs)、[语言](../tests/RatLab.Smoke/LanguageScenarios.cs)与[回收](../tests/RatLab.Smoke/LifecycleScenarios.cs) |
 | 大厅与翻译 | 中文房主调格斗家挣脱次数 10 → 12 → 10，只写两次。英文客机同步显示，本机预设保持 6。缺模块时看房主原文。用 F8 和便签各进一次，关闭后检查普通暂停菜单 | [只读场景](../tests/RatLab.Smoke/LobbyScenarios.cs)与[双端大厅](../tests/RatLab.LobbyPair/README.md) |
 | 交互与 HUD | 试改绑、手柄、未绑定和长键名。窄画面能看清动作、数值和单位。挣扎一次进度过半，放下重抓归零。检查暂停、换身和原版拿放 | [绑定显示](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html#displaying-bindings)、[挣扎练习](../extensions/Practice/StruggleChecks.cs)与[三端对照](../tests/RatLab.RushTrio/README.md) |
+| 披物与藏碗 | 对照披物前后鼠与厨师的按键行。试贴墙转镜头、转身失去目标、自己出碗和厨师揭碗。查假碗消失时机 | [物品伪装](../extensions/Practice/PropChecks.cs)、[碗下分身](../extensions/Practice/BowlDecoyChecks.cs)和[三端脚本](../tests/RatLab.LocalTrio/README.md#披物和碗分身) |
 | 任务锁与翻牌 | 把短清单换成两行长任务，按住再松开 Tab，换到厨师，检查倒计时紧跟文字或独立靠左。同帧翻牌、出职业介绍和警告，核对首帧遮挡、剩余时长和退场 | [任务锁检查](../extensions/Practice/GoalLockChecks.cs)与[塔罗检查](../extensions/Practice/TarotChecks.cs)。分别核对当事鼠、旁观鼠、内鬼和幽灵的画面。厨师无牌，另查高塔警报 |
 | 任务、地图或练习 | 揭晓前不泄题。双厕投纸后核对任务书和短清单里的两组进度。挑战返厅再开餐厅，核对地点。练习中换语言保进度，换课无旧图 | [任务双端](../tests/RatLab.GoalsPair/README.md)、[地图双端](../tests/RatLab.RoomsPair/README.md)与[练习复核](maintenance.md#隔离实机与真人联机) |

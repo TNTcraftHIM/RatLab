@@ -6,6 +6,16 @@ using System.Runtime.CompilerServices;
 using UnityEngine;
 using Unity.Netcode;
 
+#if RATLAB_PRACTICE
+namespace RatLab.Practice
+{
+    public static class PuppetPracticeView
+    {
+        public static bool Preview(RatController rat) => false;
+    }
+}
+#endif
+
 public sealed class V<T>
 {
     public event Action<T, T> OnValueChanged;
@@ -41,6 +51,7 @@ public class GameMessageElement
 }
 public class InteractElement : Component
 {
+    public readonly GameObject gameObject = new();
     public bool Enable;
     public string ControlName;
     public GameMessageElement.Label ControlText = new(), InteractText = new();
@@ -91,6 +102,8 @@ public partial class GameCamera : Component
     private float camYaw;
     public float Yaw { get => camYaw; set => camYaw = value; }
     public int Thunders;
+    public int Hardsets;
+    public void HardsetPosition() => Hardsets++;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void DoThunder() => Thunders++;
 
@@ -282,12 +295,27 @@ public partial class ChefController : PlayerController
         return HeldObject;
     }
 }
+public sealed class Throwable : Component
+{
+    public GameObject gameObject;
+    public int Throws;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ThrowObjectServerRpc() => Throws++;
+}
 public class PickUpInteractable : Interactable
 {
+    public readonly GameObject gameObject = new();
+    public readonly NetworkObject NetworkObject;
+    public PickUpInteractable() => NetworkObject = new() { Child = this };
+    public Rigidbody Body;
+    public RatEnterable Bowl;
+    public Collider[] Parts = Array.Empty<Collider>();
+    public T[] GetComponentsInChildren<T>() where T : Component => Parts as T[];
     public RatEatable Food;
     public GunInteractable Gun;
     public bool TryGetComponent<T>(out T value) where T : class =>
-        (value = Food as T ?? Gun as T ?? Gun?.Reload as T ?? Gun?.Body as T ?? Gun?.Sync as T) != null;
+        (value = Food as T ?? Gun as T ?? Gun?.Reload as T ?? Gun?.Body as T ?? Gun?.Sync as T ??
+            Bowl as T ?? Body as T ?? transform.Sync as T) != null;
     public bool HoldableByRat = true, HoldableByChef = true;
     public override bool CanBeInteractedBy(PlayerController po) =>
         po && !po.HeldObject && (po is RatController ? HoldableByRat : po is ChefController && HoldableByChef);
@@ -336,6 +364,8 @@ public class PickUpInteractable : Interactable
             return;
         }
         player.TryGet(out PlayerController actor);
+        if (Bowl && Bowl.EnteredBy)
+            Bowl.LetRatLeaveServerRpc();
         HeldByVar.Value = player;
         actor.HeldObject = this;
         OwnerClientId = clientId;
@@ -504,6 +534,9 @@ public class RatController : PlayerController
     public Component GetCurrentTeleport() => Teleport;
     public bool IsStunnedOrDead() => RatStateVar.Value != RatState.Normal;
     public V<bool> InFirstPersonVar = new();
+    public V<int> EmoteIndexVar = new(-1);
+    public bool IsEmoting => EmoteIndexVar.Value >= 0;
+    public bool EmoteCamera;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public bool InFirstPerson() => GameManager.instance.GetControlledPlayerController() == this &&
         InFirstPersonVar.Value && GameCanvas.instance.CurrentScreen is not CustomizationScreen &&
@@ -570,6 +603,7 @@ public class RatController : PlayerController
         }
         if (IsOwner)
         {
+            EmoteCamera = IsEmoting;
             if (HungerAmountVar.Value > 0f)
                 StarvedFor = 0;
             else
@@ -657,6 +691,8 @@ public class RatController : PlayerController
 }
 public class RatPickupInteractable : Interactable
 {
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => "Grab rat";
     [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeInteractedBy(PlayerController po) => po is ChefController chef &&
         (chef.HeldRat == Rat ? CanDropVar.Value : !chef.IsHoldingItem && !Rat.IsHeldByChef);

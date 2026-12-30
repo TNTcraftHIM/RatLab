@@ -13,7 +13,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int TugKind = 12, FighterPresses = 10;
+    private const int TugKind = 12, BowlKind = 23, FighterPresses = 10;
     private static int OpeningPulls => GuestCooks ? 2 : 3;
     private static int EscapePull => OpeningPulls + 10;
     private static int TotalPulls => EscapePull + 1;
@@ -126,8 +126,12 @@ public sealed partial class TrioProbe
             }
             return;
         }
+        // This scenario has neither a prop wearer nor a bowl decoy.
         if (I(4) != TugKind)
+        {
+            _badPacket |= I(4) == BowlKind;
             return;
+        }
         if (!GuestCooks || !Cook)
         {
             _badPacket = true;
@@ -470,7 +474,7 @@ public sealed partial class TrioProbe
         Require("card settings follow the host", HostValue("TarotCooldown", 30, 19) && HostValue("GambleRange", 6, 3) &&
             HostValue("GambleSeconds", 5, 2) && HostValue("GambleCooldown", 30, 17));
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v46 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v47 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&

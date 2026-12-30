@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 
 public static class TestProtocol
 {
-    public const string Channel = "ratlab.advanced.v46";
-    public const string PreviousChannel = "ratlab.advanced.v45";
+    public const string Channel = "ratlab.advanced.v47";
+    public const string PreviousChannel = "ratlab.advanced.v46";
     public const string Lobby = "ratlab.lobby.3";
 }
 
@@ -163,7 +163,7 @@ namespace Unity.Netcode
         }
     }
 
-    public sealed class NetworkManager : UnityEngine.TestObject
+    public sealed partial class NetworkManager : UnityEngine.TestObject
     {
         public sealed class Clock
         {

@@ -54,7 +54,7 @@ internal partial struct Frame
     public double RotationAt;
     public Tuning Tuning;
     public byte CarryBoost;
-    // 两个身体编号同时为 0 表示未套身。单个编号为 0 仍是有效网络对象。
+    // 本体和替身的网络编号。替身可为鼠或实际持有的物品。仅两个编号同时为 0 表示未套身。
     public ulong PuppetActor, PuppetShell;
     public double GoalLockUntil;
     // 内鬼身份跟随玩家。0 表示没有内鬼，1 表示房主本人。
@@ -76,11 +76,25 @@ internal partial struct Frame
     public byte CageMultiplier;
 }
 
+// 客机只为准星选中的真物品发此请求。房主复核原身体、眼位和射线，不改选附近的鼠。
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct PuppetRequest
+{
+    public ulong Actor, Target;
+    public double At;
+    public float X, Y, Z, Dx, Dy, Dz;
+
+    public readonly bool Valid(double now) => Actor != Target &&
+        At is >= 0 and < double.PositiveInfinity && now is >= 0 and < double.PositiveInfinity &&
+        At <= now + .1d && now < At + .35d &&
+        DuelState.Finite(X, Y, Z) && DuelState.Finite(Dx, Dy, Dz) && (Dx != 0 || Dy != 0 || Dz != 0);
+}
+
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed, NoCageSite, ExileReturned
+    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
@@ -91,6 +105,7 @@ internal enum EffectKind
 // 放逐结果只发给原厨师。Actor 是原厨师身体，Start 为结算时刻。
 // ExileFailed 带原回场点，ExileReturned 表示通关，XYZ 和 Yaw 全为零。
 // NoCageSite 只发给搬笼的厨师。Actor 是厨师身体，Start 为房主判定无空位的时刻，不含位置。
+// Bowl 的 Actor 是真碗的网络编号。Start 为施放时刻，XYZ 与 Yaw 给出分身起点及朝向。
 // Patrol 的 Actor 和 Start 沿用放置事件，只同步机器厨师的位置和朝向。RecallStart 带停步姿态和读条截止时间。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast
