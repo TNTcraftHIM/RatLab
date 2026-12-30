@@ -21,7 +21,11 @@ internal static partial class Exercises
         FaceRat(Rat, Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f), goal);
         for (int i = 1; i < Mice.Length; i++)
             FaceRat(Mice[i], Floor(cook + Vector3.forward * (i == 1 ? -.95f : .45f * i)), goal);
+        GiveTrap();
+    }
 
+    private static void GiveTrap()
+    {
         // ShockTrapPrefab 是另一种机关。优先生成已注册的原版 Mousetrap，只有场景物件时借一只空夹。
         var prefab = _game.NetworkManager.NetworkConfig.Prefabs.Prefabs.FirstOrDefault(
             entry => entry.Prefab && entry.Prefab.GetComponent<Mousetrap>());
@@ -82,6 +86,29 @@ internal static partial class Exercises
         }
         TrapRack = null;
         _lastHolder = _lastPlacer = null;
+    }
+
+    // 切回厨师后，原来的鼠收不到松键，不能让它继续读条。
+    private static void StopOpening()
+    {
+        if (!RatLab.API.Round.Active || !Cage || !Door || !Door.IsSpawned || !Rat || !Rat.IsSpawned)
+            return;
+        if (Door.IsTimingVar.Value && Door.InteractingPlayer == Rat)
+            Door.StopInteract(Rat);
+        Rat.LastInteractedInteractables.Remove(Door);
+    }
+
+    internal static void LockTrapT()
+    {
+        StopOpening();
+        SwitchSide();
+        Room.Refresh();
+    }
+
+    internal static void EndLockTrap()
+    {
+        StopOpening();
+        LockTrap.Clear();
     }
 
     internal static void TrapG()

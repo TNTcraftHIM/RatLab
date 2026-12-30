@@ -110,7 +110,8 @@ internal static class PracticeCatalog
             Basic("prepcounter", Course.PrepCounter),
             Basic("tubes", Course.Tubes),
             Drill("branch", () => Copy["title.branch"],
-                () => Room.Current == Course.Branch && string.IsNullOrEmpty(BranchLab.Plan?.LayoutName), BranchLab.Next)
+                () => Room.Current == Course.Branch && string.IsNullOrEmpty(BranchLab.Plan?.LayoutName), BranchLab.Next),
+            Basic("lock-trap", Course.LockTrap)
         }),
         ("group.restaurant", new[]
         {

@@ -41,12 +41,14 @@ internal static partial class RoomChecks
     }
 
     // 只向隔离进程的 Input System 排队。保留按键沿、原版动作绑定、Update 和 LateUpdate 的相对次序。
-    private static IEnumerator HubKey(Key key)
+    private static IEnumerator HubKey(Key key, float hold = 0f)
     {
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key));
         yield return null;
         if (!Keyboard.current[key].wasPressedThisFrame)
             Check($"keyboard received {key}", false);
+        if (hold > 0)
+            yield return Delay(hold);
         InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
         yield return null;
         yield return null;
@@ -639,6 +641,8 @@ internal static partial class RoomChecks
                 yield return PracticeMapChecks();
             else if (Room.HasArg("-ratlab-hub-ring"))
                 yield return PracticeRingChecks();
+            else if (Room.HasArg("-ratlab-hub-lock-trap"))
+                yield return CheckHubLockTrap();
             else
             {
                 yield return HubBrowse("English", "en");

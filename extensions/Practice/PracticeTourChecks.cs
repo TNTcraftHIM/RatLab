@@ -18,7 +18,8 @@ internal static partial class RoomChecks
         "wisp", "sprint", "mirror-swap", "decoy-burst", "flight", "escape", "rescue", "spirit", "thunder",
         "wildcard", "puppetally", "puppetcorpse", "listen", "warden", "cloak-chef", "shepherd", "hunter", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",
-        "twinovens", "toilets", "computer", "layout", "phone-relay", "dodge", "traps", "prepcounter", "tubes", "branch",
+        "twinovens", "toilets", "computer", "layout", "phone-relay",
+        "dodge", "traps", "prepcounter", "tubes", "branch", "lock-trap",
         "annex-stock", "annex-office", "sorting", "storage-turn", "office-turn",
         "quayside", "twinlocks", "switchback", "screenedhatch", "splitdining", "practice",
         "staggered", "parallel", "opposite", "remix-stock", "doubleloop", "mousepassage", "northsouth"
@@ -62,6 +63,8 @@ internal static partial class RoomChecks
             "puppetally" or "puppetcorpse" => Skill(Job.Puppeteer),
             "swap" or "rescuerelay" => Skill(Job.Magician),
             "duel" => chef.IsControlled && DuelLab.Running && DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3,
+            "lock-trap" => chef.IsControlled && Exercises.PracticeTrap && !LockTrap.Mounted &&
+                chef.HeldObject == Exercises.PracticeTrap.Pickup && Exercises.PracticeTrap.Pickup.HeldBy == chef,
             _ => true
         };
     }

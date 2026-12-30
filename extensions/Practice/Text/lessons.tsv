@@ -307,6 +307,22 @@ trap.revive	空手按满 1 秒，还能叫醒{0}	Hold for 1s with empty hands to
 trap.grab	瞄准{0}，按 {1} 抓鼠	Aim at {0}. Press {1} to grab
 trap.rat	按 T 接手{0}，再按一次换队友	T Play {0}, then T for teammate
 trap.clear	夹口要空着，按 T 让{0}走开	Keep jaws clear    T Move {0} away
+locktrap.mount	装夹到门锁	Trap the lock
+locktrap.disarm	解除鼠夹	Disarm trap
+locktrap.hold	先拿起鼠夹，才能装到门锁上	Pick up the trap before fitting it to the lock
+locktrap.place	对准笼门，按 {0} 把鼠夹装到锁上	Aim at the cage door. Press {0} to trap the lock
+locktrap.preview	半透明鼠夹显示安装位置	The see-through trap shows where it fits
+locktrap.armed	笼门锁上已装好鼠夹	The trap is set on the cage lock
+locktrap.choice	换成老鼠，试试先拆夹或直接开锁	As a rat, disarm it or try unlocking right away
+locktrap.remove	对准笼门，按 {0} 拆夹	Aim at the cage door. Press {0} to disarm the trap
+locktrap.risk	直接按住 {0} 开锁，进度到 {1:0%} 就会中夹	Hold {0} to unlock now. The trap snaps at {1:0%}
+locktrap.hit	中夹了！鼠夹已经失效	You set off the trap! It can't snap again
+locktrap.awake	醒来后按住 {0} 重新开锁	Once awake, hold {0} to unlock again
+locktrap.unlock	对准笼门，按住 {0} 开锁	Aim at the cage door. Hold {0} to unlock
+locktrap.empty	锁上还没装夹，换回厨师就能装	No trap on the lock yet. Switch to chef to set one
+locktrap.spent	鼠夹已失效	The trap is disarmed
+locktrap.rescue	老鼠现在能安全开锁救出队友	The rat can now unlock the cage safely
+locktrap.open	笼门开了，笼里的老鼠都能跑了！	Cage open! All the rats can escape
 ovens.missing	找不到两台微波炉    R 重试	Two microwaves required    R Retry
 ovens.blocked	炉前没有落脚点    R 重试	No room in front of the microwave    R Retry
 ovens.done	2 / 2    两台同时运转！    R 重练	2 / 2    Both running!    R Retry
