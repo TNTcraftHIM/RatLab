@@ -84,9 +84,11 @@ internal static partial class Scenarios
         Runner.IsSprinting = true;
         Runner.SprintAmountVar.Value = .32f;
         InputController.instance.sprintHeld = true;
+        int sent = Bus.Sent.Count;
         Runner.TauntServerRpc();
         Runner.PhysicsTick();
         Draw();
+        Require(Bus.Sent.Count == sent, "opening a local scan does not refresh other players");
         Require(UiProbe.BoostUntil == 55 && UiProbe.Energy == 4 && Last(Fighter).BoostUntil == 0,
             "a released scout receives its own four-second vision window");
         Require(Almost(Runner.SprintAmountVar.Value, .316f), "scanning costs normal sprint stamina");
@@ -94,8 +96,10 @@ internal static partial class Scenarios
         Runner.PhysicsTick();
         Require(!Runner.IsSprinting, "scanning does not allow an exhausted sprint");
         Tick(52.5f);
+        sent = Bus.Sent.Count;
         Runner.TauntServerRpc();
         Draw();
+        Require(Bus.Sent.Count == sent, "closing a local scan keeps the refill delay private");
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
             "the local HUD gets both a ready 2.5 seconds and the delay before refilling");
         Tick(53);
@@ -114,6 +118,23 @@ internal static partial class Scenarios
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 1, Wait: 8.25f, Cooldown: 5.25f },
             "a denied press restarts neither timer");
         InputController.instance.sprintHeld = false;
+
+        EnterLobby(54.25f);
+        StartRound(54.5f, OpeningDrill, ChefStyle.Listen);
+        Tick(54.625f);
+        sent = Bus.Sent.Count;
+        Scout.TauntServerRpc();
+        Require(Bus.Sent.Count == sent + 1 && Last(Scout).BoostUntil == 58.625,
+            "opening a remote scan immediately updates just the scout");
+        Tick(54.75f);
+        Scout.TauntServerRpc();
+        Require(Bus.Sent.Count == sent + 2 && Bus.Sent[sent + 1].Id == Scout.OwnerClientId &&
+            Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 },
+            "closing a remote scan only sends the remaining reserve to its owner");
+        Tick(55);
+        var players = Bus.Sent.Skip(sent + 2).Where(m => m.Bytes.Length == FrameBytes).Select(m => m.Id);
+        Require(players.SequenceEqual(Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId)),
+            "neither private update postpones the scheduled refresh for the other players");
     }
 
     private static void CheckFlight()
@@ -138,14 +159,16 @@ internal static partial class Scenarios
         Fall();
         Require(!UiProbe.Gliding, "no glide while carrying");
         Runner.HeldObject = null;
-        Runner.TeleporterFadeProgress = .1f;
+        Runner.Teleport = new TeleportTube();
         Fall();
-        Require(!UiProbe.Gliding, "no glide during transit");
-        Runner.TeleporterFadeProgress = 0;
+        Require(!UiProbe.Gliding, "no glide while physically inside a tube");
+        Runner.Teleport = null;
+        Runner.TeleporterFadeProgress = .1f;
         Runner.CharacterController.transform.position.y = 9;
         Fall();
+        Runner.TeleporterFadeProgress = 0;
         Require(UiProbe.Gliding && Almost(Runner.Velocity.y, -.6f * Time.fixedDeltaTime),
-            "glider caps falling after gravity");
+            "the glider caps falling after gravity as soon as it leaves the tube, even during the screen fade");
         Require(Almost(Runner.SprintAmountVar.Value, .4964f), "gliding costs eighteen percent per second and replaces regeneration");
         Runner.IsSprinting = true;
         Fall();
