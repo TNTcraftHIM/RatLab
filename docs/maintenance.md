@@ -170,7 +170,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 - 「双廊餐厅」用 `-ratlab-reorder 11` 检查[通路与地图](../extensions/Practice/CircuitMapChecks.cs)。再加 `-ratlab-circuit-goals` 检查[三项任务与结算](../extensions/Practice/CircuitGoalChecks.cs)。
 - 「三门配货间」用 `-ratlab-reorder 12` 查[三门通路与复原](../extensions/Practice/DispatchChecks.cs)。单人启动参数 12 和联机房主的 `Room = 14` 都对应布局 11。
 - 「洗杯后廊」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机手选 `Room = 15`，两者都用布局 12。
-- 「开放厨房」用 `-ratlab-reorder 16` 查[拱门、中岛、服务铃与南巷](../extensions/Practice/OpenKitchenChecks.cs)，对应布局 13。
+- 「开放厨房」用 `-ratlab-reorder 16` 查[拱门、中岛、服务铃与南巷](../extensions/Practice/OpenKitchenChecks.cs)，对应布局 13。加 `-ratlab-preview` 留下靠近、后退和转头三张画面，按[门口复核](slot-review.md#新门外能否看见室内)检查原位货架。
 - 「失重厅」用 `-ratlab-reorder 17` 查[倒悬桌椅、掩体、斜坡与跳台](../extensions/Practice/GravityAnomalyChecks.cs)，对应布局 15。
 
 **通灵师与地夹分开检查。** 在静音隔离练习副本保留 `-ratlab-practice -ratlab-verify`，去掉 `-ratlab-hub-check`，每次只加一项。下表是预期结果，实测记录见[验证记录](verification.md)。

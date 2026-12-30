@@ -4,7 +4,9 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-v53 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 9 次，Advanced 143 次。下表把同一项的「前、后」合列，计数时分别算一次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
+v54 的四个核心插件共注册 **158 次**，涉及 **116 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 9 次，Advanced 144 次。按补丁类型分为 83 个前缀、63 个后缀、11 个转译器和 1 个终结器。下表合列的「前、后」和「前、终结器」各算两次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
+
+v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。
 
 **正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。标有「隔离试验」的路径仍需核对原版签名，正式房规没有启用入口。
 
@@ -39,15 +41,16 @@ v53 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏
 | Advanced | RatController.Update | 指令插入 | [笼内饥饿](../src/RatLab.Advanced/CageHunger.cs)只乘原版自然消耗的减数，不改变写入次数、空腹宽限、进食恢复和技能扣费。原版算式不匹配时保留原消耗并记告警 |
 | Advanced | RatController.Update | 指令替换 | [PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在原版检查 `IsEmoting` 选择镜头时让披物者用第三人称，保留原版绕身和恢复朝向 |
 | Advanced | RatController.TauntServerRpc | 前 | [客机傀儡师](../src/RatLab.Advanced/Puppet.Prop.cs)瞄准可用原物时改发一次[披物请求](protocol.md#披物请求)。套鼠、解除和被抱挣扎照常 |
-| Advanced | RatPickupInteractable.DropRatAndTeleportServerRpc | 前、后 | 在 API 双向持有校验后辨认真实送笼。放手后最多等 2 秒，只有落在笼区才累计本条命的次数 |
-| Advanced | RatController.MoveToCageClientRpc | 前 | 魔术师换位、倒吊人等传送结束旧关押。倒吊人传入笼内也不增加送笼次数 |
+| Advanced | RatPickupInteractable.DropRatAndTeleportServerRpc | 前、后 | API 验完双向持有后，房主核对真人厨师和送笼落点。新关押在放手后最多等 2 秒，确认鼠身入笼才计次。原地抓放沿用同一鼠身已确认的关押，无需重等落地 |
+| Advanced | RatController.MoveToCageClientRpc | 前 | 房主的 [CageHunger.Moving](../src/RatLab.Advanced/CageHunger.cs) 清除该鼠身旧的等待或关押。原版送笼由外层抓放前后缀传递已计次标记。魔术师换位、倒吊人传入笼内都不增加送笼次数 |
+| Advanced | RatController.MoveToCageClientRpc | 后 | [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 只在启用职业的客机为已生成的鼠播放落点烟声。缺少笼子或目标点时跳过。落点距 `RatTargetTransform` 不超过 0.1 米时也跳过，普通送笼与同点入笼的倒吊人都不播 |
 | Advanced | GameCamera.LateUpdate | 后 | [视野确认](../src/RatLab.Advanced/Network/ScoutSight.cs)每秒至多采样 15 次，按真人厨师最终相机的视口、渲染层、实体遮挡和可见点判定。房主按当前身份转发，信号不含位置 |
 | Advanced | PickUpInteractable.CompleteInstantInteraction | 前 | 记录本机厨师主动拾取的那把枪。房主自动配枪会直接调用 `PickupServerRpc`，不经过这里 |
 | Advanced | GunInteractable.Update | 前 | [开局发枪和主动召回](../src/RatLab.Advanced/DuelSupply.cs)时对齐 `lastHeldBy`，避免自动装备触发原版拿枪成就和帽子。平时手动拾取照常 |
 | Advanced | GunInteractable.GetText | 前 | 决斗用枪的射击行显示本场剩余弹数。普通枪沿用原版 `BulletCountVar` |
-| Advanced | GunInteractable.CompleteInstantInteraction | 前 | [开火](../src/RatLab.Advanced/DuelGun.cs)沿用原枪按键，决斗中改送枪编号、余弹、截止时刻和准星射线。普通弹数为零也可开火 |
+| Advanced | GunInteractable.CompleteInstantInteraction | 前 | [DuelGun.Shoot](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键，决斗中改送枪编号、余弹、截止时刻和准星射线。普通弹数为零也可开火。客机枪手发出请求后当帧调用 [DuelFlash.Play](../src/RatLab.Advanced/DuelFlash.cs)，命中与扣弹仍由房主裁决 |
 | Advanced | GunInteractable.ShootServerRpc | 前 | 决斗中及失败短晕期间截住该枪的原版开火请求，防止扣普通弹药、击杀、解锁和记分 |
-| Advanced | GunInteractable.GunEffectClientRpc | 前 | 非参赛客机跳过本次效果。房主即使没参赛也要执行发送分支，随后复原本机 `GameCamera.Screenshake` |
+| Advanced | GunInteractable.GunEffectClientRpc | 前 | 决斗中该枪的回传效果只在对手鼠的客机播放，客机枪手不重复播放。结果帧先到时，仍拦截同一把枪落在决斗房内的迟到效果，餐厅射击照常。房主始终执行发送分支，未参赛时随后复原本机 `GameCamera.Screenshake` |
 | Advanced | ReloadGunInteractable.LoadGunServerRpc | 前 | 拦住决斗中到达的原枪装弹请求，保留餐厅普通弹数 |
 | Advanced | PickUpInteractable.PickupServerRpc | 前 | 决斗期间保护厨师手里的原枪。枪手局由房主核对原枪无人持有、物权、操作者和原版拾取条件，防止召回和手动拾取互相覆盖 |
 | Advanced | PickUpInteractable.DropServerRpc | 前 | 猜碗用的三只碗只接受本轮授权的放下。目标鼠入场前仍走原版放物。决斗中拦截迟到的放下请求。枪手局放枪须核对当前操作者与枪的双向持有关系 |
@@ -192,6 +195,7 @@ v53 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏
 - [赌徒](../src/RatLab.Advanced/Gamble.cs)用原身体和原版语音。房主与当事客机按同一[场地](../src/RatLab.Advanced/BowlStage.cs)定位。[三个碗](../src/RatLab.Advanced/BowlProps.Scene.cs)由房主从已登记的 `bowl` 网络预制体生成。复核揭对后先放下碗，再次按交互键才可抓鼠。只有 `HeldRat` 和 `HeldByVar` 一致才算抓住。
 
 - [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。手动拿起、放下及餐厅射击仍走原版。
+- 客机枪手持有本场原枪、请求有效且未超时、射线起点在决斗房内时，本地播放枪口闪光、弹线、震屏和枪声。两份[决斗状态](../src/RatLab.Advanced/DuelView.cs)之间只播一次。即使房主拒绝这枪，下份状态余弹未变，仍可重试。核对连续点击、末枪回传晚于结果，以及回餐厅后的第一枪。
 - [准星判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。放逐和发起决斗共用 `Select`，先查中心，未命中时才查近旁的 `GunHitbox`。偏角上限 2°，到鼠身边缘的偏移上限 0.22 米。每个备选再沿视线核对实际遮挡。房主只接受原目标，失效时不改选。决斗射击用 `Hit`，仍须直接打中。
 - [放逐结算](../src/RatLab.Advanced/Exile.cs)只在第三次失误正式结算或有效挑战超时时发出一次 `ExileFailed`。核对原厨师看到的三秒标记在出发点，鼠移开时不跟随。正常通关、取消、未入场和掉线不发提示，不额外击晕。
 - 决斗只消耗 [DuelState](../src/RatLab.Advanced/Rules/DuelState.cs) 的 3 发弹药。房主核对同一把枪、同一场的截止时刻与开枪前余量。10 秒内末发命中仍算赢，结算时按原版 `LoadGunServerRpc` 的加弹方式给手中原枪补两发普通子弹，只响一次。未能装入的部分才在原回场点生成。胜利和取消提示保留 1.25 秒，取消不奖励。核对原版击杀数、成就、帽子、餐厅其他玩家的镜头与胜负结算。
@@ -230,6 +234,7 @@ v53 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏
 - [锁机](../src/RatLab.Advanced/GoalLock.cs)按当前已揭晓主线暂停结算与装置推进，各端按[同步截止时间](protocol.md#frame)拦截新交互。已发出的交付、按键等 RPC 仍可到达。不要在 `GoalIsCompleteNow` 的前缀中调用 `GoalIsActive`，后者会重填原版正在遍历的任务列表。
 - [内鬼结算](../src/RatLab.Advanced/MoleResult.cs)需要跨过停局时刻。原版 `EndGame` 先写 `CurrentGameState`，再写 `CurrentGameResult`。保存内鬼玩家编号到记分榜结束，换场立即清理。复核时同时看内鬼的得分、名字与动作，以及其他玩家和下一局的正常奖励。
 - 原版 `TrapRatInteractable` 将送入笼、关门、提示与计分分开发送。拦截迟到送笼无法撤销已独立发出的其他消息。实测需对照角色位置和计分。
+- [笼内饥饿](../src/RatLab.Advanced/CageHunger.cs)按玩家本条命实际关押次数升到 ×2、×4、×6。抱起或鼠身暂在笼外时用普通消耗。门关着时，松手后短暂同步到笼外的旧手位仍属同一次关押。正常出笼须同时满足门已开、已松手、鼠身在笼外，再送回才升档。[回放检查](../tests/RatLab.Smoke/CageHungerScenarios.cs)同时核对实际饱食消耗和本人提示。
 - 实图只有一个厨师出生点和一个结算替身展示位。QoL 只调整大厅容量，保留原版单厨名额。
 - [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。[LocalView.Receive](../src/RatLab.Advanced/LocalView.cs) 处理后续状态时，若笼体坐标迟到，调用 `MinimapCamera.ScheduleMinimapUpdate` 补刷地图，不重复发地点提示。实际操作只认本帧目标，[不能搬的原因](../src/RatLab.Advanced/CageHint.cs)允许读取上一帧的瞄准结果，适应原版界面和准星检测顺序。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
 - 房间列表使用 Steam 大厅成员数。部分邀请走原版直连，连接数与大厅成员数可能不一致。容量设置没有额外的踢人功能。
@@ -242,6 +247,7 @@ v53 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏
 - [世界牌](../src/RatLab.Advanced/TarotGoal.cs)只在没有待结算的自然完成项时调用一次原版 `CheckWinConditions`。检查扣星、署名、任务锁定和末星结束，随后常规机关查询应恢复。另查[恶魔和星星的落点](../src/RatLab.Advanced/TarotLanding.cs)受阻、两鼠都在笼内时换位不成立。
 - [决斗房](../src/RatLab.Advanced/DuelStage.cs)由每端在本机构建，复用餐厅网格和材质。[原地留影](../src/RatLab.Advanced/DuelGhost.cs)只取角色外观，不给虚影挂控制器、碰撞体或网络身份。角色仍由本人控制。
 - [双方传送](../src/RatLab.Advanced/DuelView.cs)由各自的拥有端调用原版 `TeleportTo`。厨师还要同步模型和双臂刚体，重设 `leftArmTarget`、`rightArmTarget`。鼠要重设 `startJumpY` 和两项跳跃缓存。另查相机的 `camVelo` 与 `camYaw`。连接关闭时只在本机收回仍存在的身体。核对结果帧、掉线、原局先结束及直接重开时的地点、持物与首帧视角。
+- [传送烟声](../src/RatLab.Advanced/WarpFx.cs)不另发广播。鼠换位或塔罗移动成功后，房主在起点、终点各播放一次。个人传送由拥有端在角色实际到位后播放。猜碗房内不播传送效果，只在餐厅一端播放。起终点相同则跳过。同帧两点相距不足 1 米时保留两团烟，传送音效只响一次。
 
 - [牧羊人](../src/RatLab.Advanced/Shepherd.cs)策反时检查双方持有关系，复用 `Capture.TryEscape` 放手。内鬼沿用本人的鼠身体和控制权。内鬼照常挨饿，送笼按实际次数加耗。内鬼存活时换人保留报点剩余冷却，确认死亡才重置报点冷却。换人和死亡都关闭旧传送机会，复活后核对玩家编号与新身体。
 - [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主还原镜头，检查镜头路径、画幅、可见点与遮挡。套身中的鼠只按实际行动的本体判定。有效请求先计冷却，每个命中位置分别向牧羊人单发 `Echo`，向内鬼本人单发 `MoleMark`。报空仅给内鬼发提示。
