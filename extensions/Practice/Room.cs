@@ -309,6 +309,8 @@ public sealed class Room : BaseUnityPlugin
                 StartHunters(ChefStyle.Gambler);
             else if (HasArg("-ratlab-tarot"))
                 Select(Course.Tarot);
+            else if (PoisonDrill.Requested)
+                Select(Course.Capture);
             else
                 Select(HasArg("-ratlab-puppet") ? Course.PuppetAlly :
                     HasArg("-ratlab-spirit") ? Course.Spirit :
@@ -419,6 +421,8 @@ public sealed class Room : BaseUnityPlugin
     internal static void Assist(Key key)
     {
         if (!Ready || PracticeHub.Open || Current == Course.Doors || VariantLesson.Active || PhoneRelay.Active)
+            return;
+        if (key == Key.G && Plugin.FastPoison && Exercises.Chef.HeldObject)
             return;
         if (ReorderLab.Requested)
         {
@@ -869,6 +873,8 @@ public sealed class Room : BaseUnityPlugin
         else
             PrepCounter.Clear();
         Exercises.Reset(course, variant: variant, phoneRelay: phoneRelay);
+        if (Plugin.FastPoison)
+            PoisonDrill.Stage();
         if (course == Course.Wisp)
             WispLesson.Start();
         if (course == Course.Sprint && trick != TrickMode.Original)
@@ -1004,6 +1010,8 @@ public sealed class Room : BaseUnityPlugin
 
     private static void EndMap(bool keepTarot = false)
     {
+        if (Current == Course.Capture)
+            PoisonDrill.Clear();
         if (Current == Course.Tarot)
             Exercises.EndTarot(keepTarot);
         if (BowlRound.Active || Current == Course.Listening)

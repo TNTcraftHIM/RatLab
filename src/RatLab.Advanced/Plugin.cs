@@ -22,6 +22,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     internal static int WatchTenths { get; private set; } = Sentry.DefaultWatchTenths;
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
+    internal static bool FastPoison => Session.Roles;
     private static bool CanUseRoles => Round.Active && Session.Roles;
 
     bool IRestaurantRules.AllowsLayoutChanges => GameManager.instance && GameManager.instance.IsHost &&

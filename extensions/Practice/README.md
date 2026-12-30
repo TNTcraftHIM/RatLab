@@ -203,6 +203,8 @@
 - **魔术师救援**　等陪练跑到门口，按 **F** 换位出笼，回头按住 **E** 开门。10 秒内两只鼠都要在笼外。**G** 换另一侧重开。
 - **打烊前 60 秒**　把三只鼠关进笼子。这里不能用 **T** 或 **G**。
 
+仅在隔离练习副本加 `-ratlab-practice -ratlab-poison` 可直达抓鼠课试下药。保留 `-ratlab-hub` 时，从「抓捕与救援」选「抓鼠送笼」。瞄准左侧药瓶按 **E**，对准右侧三角奶酪按住**鼠标左键 0.8 秒**。途中松开或移开准星会取消，用完按 **E** 放下空瓶再抓鼠。**R** 换一对新物件。练习瓶只给这块奶酪用，切课会收走这对物件和它们留下的药迹。
+
 ### 开笼判定
 
 从首页「新玩法」选「开笼判定」。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时出题。出题前最多 **350 毫秒**，只有开锁者本机会播放原版感叹号音，厨师听不到这声预告。保持长按，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，改键后看屏幕提示。失手不打断开锁。按 **R** 重练。
@@ -819,6 +821,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 敲锅预警、监听与追加、机器厨师、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
 | 拼房、走跳与交互 | `-ratlab-branch-check` | `BRANCH CHECKS COMPLETE failures=0` |
 | 六种流派切换、牧羊人策反、报点与传送 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
+| [抓鼠课下药](PoisonChecks.cs)，核对拾取、取消、实际读满 0.8 秒、重复投药、重练与切课。综合验收另加 `-ratlab-poison` 可一起运行 | `-ratlab-poison-check` | `POISON CHECKS COMPLETE failures=0` |
 | 任务锁与最后一星结算，核对左上角倒计时随课程说明或短清单下移 | `-ratlab-goal-lock-check` | `GOAL LOCK CHECKS COMPLETE failures=0` |
 | 隐行者、飞鼠普通与冲刺滑翔、笼内百变鼠与通灵师 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |
 | 抱鼠移动与放手后恢复 | `-ratlab-skills-check` | `KITCHEN SKILLS COMPLETE failures=0` |

@@ -62,6 +62,7 @@ namespace RatLab.Advanced
         public static bool Active => API.Round.Active;
         public static bool MovingCage => Room.Current == Course.Listening;
         public static bool BreathEnabled => true;
+        internal static bool FastPoison => Room.Ready && Room.Current == Course.Capture && PoisonDrill.Requested;
         public static bool TrapsEnabled { get; set; } = true;
         public static bool PuzzleVariants { get; set; }
         internal static TaskFeatures Features { get; set; }

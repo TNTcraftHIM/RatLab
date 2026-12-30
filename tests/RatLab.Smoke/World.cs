@@ -511,7 +511,54 @@ public class RingInteractable : PickUpInteractable, IGameGoalObject
         HeldBy || GameManager.instance.GoalIsActive(GameGoal.StealRing) && po is not ChefController && po is not GhostController &&
         base.CanBeInteractedBy(po);
 }
-public class RatPoison : PickUpInteractable { }
+public class RatPoison : PickUpInteractable
+{
+    public readonly V<int> UsesLeftVar = new(1);
+}
+
+// Stock 27255890. The host doses the food before the base completion clears the active timer.
+public sealed class Poisonable : Interactable
+{
+    public RatEatable Food;
+    public int Decals;
+    public Vector3 LastDecal;
+    public Action<NetworkBehaviourReference> Delivery;
+    public bool TryGetComponent<T>(out T component) where T : class => (component = Food as T) != null;
+    public override InteractionKey InteractionKey => InteractionKey.LeftMouseButton;
+    public override InteractionType InteractionType => InteractionType.Status_RequireInteraction;
+    public override float InteractionTime { [MethodImpl(MethodImplOptions.NoInlining)] get => 3f; }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) =>
+        po is ChefController && po.HeldObject is RatPoison bottle && bottle.UsesLeftVar.Value > 0;
+
+    public override void CompleteStatusInteraction(PlayerController po)
+    {
+        if (po.HeldObject is not RatPoison bottle)
+            return;
+        PoisonFoodServerRpc(new(bottle));
+        base.CompleteStatusInteraction(po);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void PoisonFoodServerRpc(NetworkBehaviourReference poisonReference)
+    {
+        // The host send can synchronously enter the receive path on the same instance.
+        if (Delivery is { } deliver)
+        {
+            Delivery = null;
+            deliver(poisonReference);
+            return;
+        }
+        if (!IsServer)
+            return;
+        poisonReference.TryGet(out RatPoison bottle);
+        bottle.UsesLeftVar.Value--;
+        LastDecal = transform.position;
+        Decals++;
+        Food.IsPoisonedVar.Value = true;
+    }
+}
 
 // Both native completions increment the meal counter before restoring hunger and dropping the food.
 public class RatEatable : Interactable

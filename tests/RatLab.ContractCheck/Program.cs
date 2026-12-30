@@ -29,7 +29,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 144)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 147)
 };
 
 foreach (var item in expected)
@@ -178,6 +178,7 @@ foreach (var item in expected)
         CheckHuntPressure(module);
         CheckMoleFood(patches);
         CheckMoleTransfer(module);
+        CheckPoisonGuard(patches);
         CheckPoisonAlarm(patches);
         CheckSentry(game.MainModule, module);
         CheckWardenHold(module, patches);
@@ -4144,6 +4145,80 @@ static void CheckMoleTransfer(ModuleDefinition plugin)
 
     foreach (string type in new[] { "Swap", "Puppet" })
         Calls(Method(type, "Available"), Method("Shepherd", "IsMole").FullName, 0, hasThis: false);
+}
+
+static void CheckPoisonGuard(List<Hook> patches)
+{
+    var offer = RequireHook(patches, "System.Boolean Poisonable::CanBeInteractedBy(PlayerController)",
+        "HarmonyPostfix", "PoisonGuard", handler: "Offer");
+    var duration = RequireHook(patches, "System.Single Poisonable::get_InteractionTime()",
+        "HarmonyPostfix", "PoisonGuard", handler: "Duration");
+    var dose = RequireHook(patches, "System.Void Poisonable::PoisonFoodServerRpc(Unity.Netcode.NetworkBehaviourReference)",
+        "HarmonyPrefix", "PoisonGuard", handler: "Dose");
+    Require(offer.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "System.Boolean&") &&
+        duration.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "System.Single&") &&
+        dose.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        dose.Handler.Parameters.Any(p => p.Name == "poisonReference"),
+        "PoisonGuard must refine both native results and gate the original dose with its bottle reference.");
+    const string uses = "Unity.Netcode.NetworkVariable`1<System.Int32> RatPoison::UsesLeftVar";
+    const string held = "PickUpInteractable PlayerController::get_HeldObject()";
+    Require(offer.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Isinst &&
+            i.Operand is TypeReference { Name: "ChefController" }) &&
+        Calls(offer.Original, held)[0].Next.Operand is TypeReference { Name: "RatPoison" } &&
+        offer.Original.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: uses } &&
+            i.Next.Next.OpCode.Code == Code.Ldc_I4_0 && i.Next.Next.Next.OpCode.Code is Code.Ble or Code.Ble_S) &&
+        duration.Original.Body.Instructions.First().Operand is 3f &&
+        duration.Handler.Body.Instructions.Any(i => i.Operand is .8f && i.Next.OpCode.Code == Code.Stind_R4),
+        "Keep the native chef and usable bottle checks when shortening the interaction from 3 to 0.8 seconds.");
+
+    // 房主读满后，原版先请求下药，再由基类清计时。前缀此时仍能核对读条与操作者。
+    var poison = dose.Original.DeclaringType;
+    var timer = poison.Module.GetType("Interactable");
+    var tick = timer.Methods.Single(m => m.Name == "LateUpdate");
+    var finish = timer.Methods.Single(m => m.Name == "CompleteStatusInteraction");
+    var complete = poison.Methods.Single(m => m.Name == "CompleteStatusInteraction");
+    const string fill = "Unity.Netcode.NetworkVariable`1<System.Single> Interactable::FillAmountVar";
+    const string timing = "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar";
+    const string setFlag = "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)";
+    var progress = Calls(tick, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)")[0];
+    var done = Calls(tick, finish.FullName)[0];
+    var request = Calls(complete, dose.Original.FullName)[0];
+    var stop = Calls(finish, setFlag)[0];
+    Require(tick.Body.Instructions.Any(i => i.Offset < progress.Offset && LoadsField(i, fill)) &&
+        progress.Previous.OpCode.Code == Code.Div && tick.Body.Instructions.Any(i => i.Offset > progress.Offset &&
+            i.Offset < done.Offset && i.OpCode.Code is Code.Blt_Un or Code.Blt_Un_S &&
+            i.Previous.Operand is MethodReference { Name: "get_InteractionTime" } &&
+            i.Operand is Instruction skip && skip.Offset > done.Offset) &&
+        Calls(complete, held)[0].Offset < request.Offset && request.Offset < Calls(complete, finish.FullName)[0].Offset &&
+        LoadsField(stop.Previous.Previous, timing) && stop.Previous.OpCode.Code == Code.Ldc_I4_0 &&
+        finish.Body.Instructions.Any(i => i.Offset > stop.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { Name: "interactionTimer" } && i.Previous.Operand is 0f),
+        "Publish full progress before dosing the held bottle, then clear the native timing flag and timer.");
+
+    // 补丁只裁决是否放行。扣一剂、生成联网贴花、置毒都由同一次原版 RPC 完成。
+    var rpc = dose.Original;
+    var spend = Calls(rpc, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
+    var decal = Calls(rpc, "!!0 UnityEngine.Object::Instantiate<UnityEngine.GameObject>(!!0)", hasThis: false)[0];
+    var spawn = Calls(rpc, "System.Void Unity.Netcode.NetworkObject::Spawn(System.Boolean)")[0];
+    var mark = Calls(rpc, setFlag)[0];
+    Require(rpc.Body.Instructions.Any(i => i.Offset < spend.Offset && i.Operand is FieldReference { FullName: uses }) &&
+        spend.Previous.OpCode.Code == Code.Sub && spend.Previous.Previous.OpCode.Code == Code.Ldc_I4_1 &&
+        spend.Offset < decal.Offset && decal.Previous.Operand is FieldReference { Name: "PoisonDecalPrefab" } &&
+        decal.Offset < spawn.Offset && spawn.Offset < mark.Offset && mark.Previous.OpCode.Code == Code.Ldc_I4_1 &&
+        mark.Previous.Previous.Operand is FieldReference { DeclaringType.Name: "RatEatable", Name: "IsPoisonedVar" },
+        "Keep one native charge deduction, decal spawn and poisoned food update in order.");
+    var guard = dose.Handler.DeclaringType;
+    foreach (var hook in new[] { offer, duration, dose })
+        Calls(hook.Handler, "System.Boolean RatLab.Advanced.Plugin::get_FastPoison()", hasThis: false);
+    Calls(dose.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
+    Calls(dose.Handler, "PlayerController Interactable::get_InteractingPlayer()");
+    Calls(dose.Handler, "RatController ChefController::get_HeldRat()");
+    Calls(dose.Handler, "System.Boolean RatLab.Advanced.PropPickup::Held(PlayerController,PickUpInteractable)", hasThis: false);
+    Require(new[] { timing, fill, uses }.All(field => dose.Handler.Body.Instructions.Any(i =>
+            i.Operand is FieldReference f && f.FullName == field)) &&
+        !guard.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions).Any(i =>
+            i.Operand is MethodReference m && (m.Name is "set_Value" or "Spawn" || m.Name.EndsWith("Rpc", StringComparison.Ordinal))),
+        "Verify the live timer, bottle and remaining dose without replaying any native writes or RPCs.");
 }
 
 static void CheckPoisonAlarm(List<Hook> patches)

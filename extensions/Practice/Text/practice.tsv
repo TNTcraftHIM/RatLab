@@ -41,6 +41,10 @@ course.tarot	塔罗师	Tarot Reader
 goal.sprint	按 {0} 放出三对分身，左右变向试试	Press {0} for three pairs of decoys. Try turning.
 goal.rescue	被看见时屏幕边缘会亮    按 {0} 侦察	Screen edges glow when spotted. Press {0} to scout.
 goal.capture	瞄准老鼠，按 {0} 抓住它	Aim at a rat and press {0} to grab it.
+poison.pick	瞄准左边的药瓶，按 {0} 拿起	Aim at the bottle on the left and press {0} to pick it up.
+poison.hold	瞄准三角奶酪，按住 {0} 下药 {1:0.#} 秒	Aim at the cheese wedge and hold {0} for {1:0.#}s.
+poison.cancel	松开或移开准星就会中断	Release or look away to cancel.
+poison.done	奶酪已下药，按 {0} 放下空瓶	Cheese poisoned. Press {0} to drop the empty bottle.
 goal.sudoku	对准中间空格，按 {0} 填 1	Aim at the center. Press {0} to enter 1.
 goal.listening	按 {0} 发动主技能    V 换流派	{0} Use skill    V Switch style
 goal.echo	按 {0} 敲锅，监听后再敲，定住听见的鼠 1.2 秒	Press {0} to listen. Strike again to root heard rats for 1.2s.

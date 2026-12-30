@@ -879,6 +879,14 @@ internal static partial class RoomChecks
             Application.Quit();
             yield break;
         }
+        if (Room.HasArg("-ratlab-poison-check"))
+        {
+            if (_failed == 0)
+                yield return CheckPoison();
+            Room.Trace($"POISON CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
         if (Room.HasArg("-ratlab-hunters-check"))
         {
             if (_failed == 0)
@@ -1119,6 +1127,8 @@ internal static partial class RoomChecks
         yield return Delay(2.1f);
         Room.Trace($"Evacuation count={Exercises.Trapped} positions={Exercises.Mice[1].CharacterController.transform.position} / {Exercises.Mice[2].CharacterController.transform.position}");
         Check("escapees exited", Exercises.Trapped == 0);
+        if (PoisonDrill.Requested && _failed == 0)
+            yield return CheckPoison();
         Room.Select(Course.Capture);
         yield return Delay(.7f);
         Exercises.Assist(Course.Sudoku);

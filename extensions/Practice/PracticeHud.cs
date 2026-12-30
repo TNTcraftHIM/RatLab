@@ -20,7 +20,7 @@ internal static class PracticeHud
     internal static RectTransform RestaurantKeys => _restaurant ? _restaurant.rectTransform : null;
     private static string _restaurantLanguage;
     private static int _restaurantRound;
-    private static string _taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map;
+    private static string _taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map, _poison;
     internal static string UseKey => _use;
     internal static string SecondaryUseKey => _secondaryUse;
     internal static string SprintKey => _sprint;
@@ -46,6 +46,7 @@ internal static class PracticeHud
             return false;
         _pad = pad;
         _nextBindings = Time.unscaledTime + .2f;
+        _poison = Plugin.FastPoison ? HudArt.Binding("Interact_LMB") : null;
         var keys = (HudArt.Binding("Taunt"), HudArt.Binding("Sprint"), HudArt.Binding("Jump"),
             HudArt.Binding("Interact_Use"), Room.Current == Course.Traps ? HudArt.Binding("Interact_Use_2") : null,
             HudArt.Binding("Interact_RMB"), HudArt.Binding("ShowTodo"));
@@ -255,6 +256,12 @@ internal static class PracticeHud
         Course.Sprint => (_goal, Copy.Prompt("sprint.speed", _sprint)),
         Course.Escape => FighterLesson(),
         Course.Rescue => (_goal, Copy.Prompt("rescue.cage", _use)),
+        Course.Capture when PoisonDrill.Bottle && Exercises.Chef.HeldObject == PoisonDrill.Bottle =>
+            PoisonDrill.Bottle.UsesLeftVar.Value > 0
+                ? (Copy.Prompt("poison.hold", _poison, PoisonGuard.Seconds), Copy["poison.cancel"])
+                : (Copy.Prompt("poison.done", _use), Room.Lessons["retry"]),
+        Course.Capture when PoisonDrill.Bottle && !Exercises.Chef.IsHoldingItem && PoisonDrill.Bottle.UsesLeftVar.Value > 0 =>
+            (Copy.Prompt("poison.pick", _use), _goal),
         Course.Capture => Exercises.Chef.HeldRat ? (Copy.Prompt("capture.cage", _use), Copy["capture.assist-cage"]) :
             (_goal, Copy["capture.assist-grab"]),
         Course.Sudoku => (_goal, Copy["sudoku.finish"]),

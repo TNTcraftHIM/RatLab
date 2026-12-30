@@ -117,7 +117,7 @@ namespace RatLab.Practice
                     break;
                 case Course.Capture:
                     row.T("cage");
-                    if (chef.HeldRat || Exercises.CageCount < Exercises.Mice.Length)
+                    if (chef.HeldRat || Exercises.CageCount < Exercises.Mice.Length && !(Plugin.FastPoison && chef.HeldObject))
                         row.G(chef.HeldRat ? "deliver" : "catch");
                     break;
                 case Course.Sudoku when Exercises.Board && !Exercises.Board.IsCompletedVar.Value:
