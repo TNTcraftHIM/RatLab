@@ -289,7 +289,7 @@ internal sealed class NativePanel : IPanelView
             if (kind == Kind.Note)
             {
                 // 用实际字体为中英文说明留出换行空间，文字不变时复用测量结果。
-                row.Height = Mathf.Clamp(row.Title.GetPreferredValues(title, 366, Mathf.Infinity).y + 8, 38, 108);
+                row.Height = Mathf.Clamp(row.Title.GetPreferredValues(title, 366, Mathf.Infinity).y + 6, 38, 160);
                 row.Root.sizeDelta = new Vector2(Width, row.Height);
                 row.Title.rectTransform.sizeDelta = new Vector2(366, row.Height);
             }

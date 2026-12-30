@@ -53,7 +53,7 @@ job.wildcard	定期换一项技能，也可能抽到空档。换招保留各自�
 job.wisp	减速变淡，站定可见度 {0}%，达到 {1} 米/秒时恢复到 100%。站定按住冲刺键消耗体力，可见度降至 0%，松开或体力耗尽后恢复。	Visibility drops to {0}% at rest and reaches 100% at {1} m/s. Hold Sprint while still to reach 0% until you release it or run out of stamina.
 job.wisp.still	站定后完全隐身，移动越快越明显。达到 {0:0.#} 米/秒时完全显形。	Stand still to turn invisible. Moving faster reveals you. You become fully visible at {0:0.#} m/s.
 job.wisp.note	开笼、治疗时随进度显形。其他读条、被抱或入笼立即显形。叼物仍可见，手电不会让你显形，脚步声和探测照旧。	Rescues and healing reveal you gradually. Other timed actions, capture or caging reveal you at once. Items stay visible. Flashlights have no effect. Sound and scans still work.
-job.medium	空手离体，隔墙看可借的鼠尸。每次至少扣 3 秒。归位后剩 4 秒就能再开。等待设为 0 秒，归位即回充。借尸或超时，原身都会死。	Leave your body empty-handed to see usable corpses through walls. Each trip costs at least 3s. Reuse with 4s left. At 0s delay, refill starts on return. Possession or timeout kills your body.
+job.medium	空手离体，隔墙看可借的鼠尸。借尸或超时，原身死亡。每次至少扣 3 秒，剩 4 秒可再开。等待为 0 秒时，归位或借尸即回充。	Leave your body empty-handed to see usable corpses through walls. Possession or timeout kills your body. Costs at least 3s. Reuse with 4s left. At 0s delay, refill starts on return or possession.
 job.shaman	在笼外落雷让厨师松手。厨师空手时也会进入冷却。	Call lightning outside the cage to force a drop. Cooldown applies even if the chef holds nothing.
 job.magician	叼着东西或进笼后也能和随机队友换位。换位成功才扣饱食度，双方叼的东西各留原地。被抱时优先换位，换不了就挣扎。	Swap with a random ally, even in a cage. A swap costs Fullness and leaves both items behind. When held, you swap if possible or struggle otherwise.
 chef.listen	空手敲锅。预警时鼠可以走，随后监听 {0:0.#} 秒。听见脚步就标记，监听结束后可再敲一次定身。	Strike the pot empty-handed. Rats can move during the warning. Listen for {0:0.#}s and mark any rats you hear. Strike again to root them.
@@ -83,7 +83,7 @@ map.safe	保险箱和密码纸	Safe and code notes
 map.safe-fixed	设备固定时，保险箱和密码纸也留在原位。	With fixed equipment, the safe and code notes also stay put.
 map.random-phone	全员使用同版插件时，每局重抽号码。照电话旁的便签拨号。	If everyone uses the same mod version, a number is drawn each round. Dial the number on the note by the phone.
 map.traps	厨师抱鼠时也能按放置键复位空夹。老鼠一晕倒就会受伤，笼外走动会痛叫。走满 {0} 米恢复。	Use Place to reset traps, even while carrying a rat. Stuns injure rats. They squeak when moving outside the cage. Walk {0} m to heal.
-map.heal	空手对准受伤的队友，按住使用键 1 秒治疗。如果队友还晕着，也会被叫醒。	With empty hands, aim at a hurt teammate. Hold Use for 1s to heal them and wake them if stunned.
+map.heal	空手对准受伤队友，按住交互键 1 秒治疗。还晕着就一并叫醒。	With empty hands, aim at a hurt ally. Hold Use for 1s to heal and wake them if stunned.
 map.poison-alarm	笼外自由行动的鼠首次拿起一份毒饵时，厨师听到警报并看到拿取处。每份只报一次。	The chef hears an alert and sees where a free rat picked up poisoned food. Each piece triggers one alert.
 map.lock-time	任务锁定（秒）	Lock time (s)
 map.lock-trigger	完成一项主线后，其他主线暂时锁定。最后一项照常结算。	Finishing a goal pauses the rest. The last goal still counts.
@@ -120,7 +120,7 @@ skill.scan-rest	侦察回充等待（秒）	Scan refill delay (s)
 skill.scan-refill	每补回 1 秒需时（秒）	Refill 1s of scan (s)
 skill.spirit	离体储备（秒）	Spirit reserve (s)
 skill.spirit-rest	离体回充等待（秒）	Spirit refill delay (s)
-skill.spirit-refill	每补回 1 秒需时（秒）	Refill 1s of spirit (s)
+skill.spirit-refill	补 1 秒需时（秒）	Refill time per 1s (s)
 skill.thunder-cd	落雷冷却（秒）	Lightning cooldown (s)
 skill.swap-cd	换位冷却（秒）	Swap cooldown (s)
 skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
@@ -157,7 +157,7 @@ skill.exile-time	放逐时限（秒）	Exile time limit (s)
 skill.exile-cost	每次失误扣饱食度（%）	Fullness per mistake (%)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
-skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
+skill.cage-cd	搬笼冷却（秒）	Cooldown per cage move (s)
 skill.hunt-note	每关一只鼠，循迹再快 5%，最多算 {0} 只。其余笼外鼠冲刺和饱食消耗增加，内鬼除外。	Each caged rat adds 5% trail speed, up to {0} rats. Free rats except the mole lose more stamina and Fullness.
 skill.hunt-time	追猎时长（秒）	Hunt duration (s)
 skill.hunt-speed	循迹加速（%）	Trail speed (%)
@@ -166,4 +166,4 @@ skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
 skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
 skill.chef-note	敲锅、机器厨师、追猎、决斗、放逐和内鬼报点按开局鼠数定基础冷却。	Starting rat count sets base cooldowns for Echo, Warden, Hunter, duels, exile and mole pings.
 skill.rebalance	应用本版平衡（11 项）	Apply balance (11 values)
-skill.rebalance-scope	「应用本版平衡」只恢复侦察回充等待、飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Apply balance resets only scan refill delay, glide drain and descent, the 3 Medium values, Echo warning, listening, mark and root times, and robot chef duration.
+skill.rebalance-scope	「应用本版平衡」只恢复侦察回充等待、滑翔耗体与下降速度、通灵师 3 项、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Apply balance resets only scan refill delay, glide drain and descent, the 3 Medium values, Echo warning, listening, mark and root times, and robot chef duration.
