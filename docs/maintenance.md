@@ -13,6 +13,18 @@
 | BepInEx 5.4.23.5 Windows x64 | 加载器与 HarmonyX。准备脚本固定原始压缩包的 SHA-256 |
 | UnityDoorstop 4.5.0 的原始源码 ZIP | v40 起随朋友局完整包提供。随附的[六份上游声明](../notices/sources.json)和归档都按 SHA-256 核对。源码不参与模组编译 |
 
+### 日常改动只查源码
+
+只查文档、链接和代码边界时用第一行。需要核对 C# 类型和跨项目调用时用第二行或第三行。先准备好本机游戏程序集与 `.deps`，从 PowerShell 7.4 或更高版本进入仓库根目录。
+
+~~~powershell
+python -B eng/check.py
+./eng/check-managed.ps1
+./eng/check-managed.ps1 -Project src/RatLab.Advanced/RatLab.Advanced.csproj
+~~~
+
+[源码检查](../eng/check-managed.ps1)只向 MSBuild 查询求值后的文件、引用和条件符号。它用 Roslyn 在内存中检查引用关系，默认覆盖六个正式插件和独立练习。不执行构建目标，不生成 DLL、归档或游戏副本。指定项目时连同它依赖的项目一起检查。这个入口需要 .NET SDK 的 .NET Standard 2.1 引用包。它不运行分析器、织入补丁或测试游戏行为。更新框架、语言版本和版本生成目标后，须重新核对该入口。
+
 ### 只核对现有完整包
 
 保留原件。只查文件时无需编译、解压、启动游戏或重新打包。在仓库根目录用 PowerShell 7 读取[项目版本](../Directory.Build.props)，按[探针共用的包名函数](../tests/RatLab.LocalPair/Release.ps1)定位本次 ZIP。若归档在别处，只改目录。手头只有原包时，可直接将 `$package` 设为其实际路径，运行最后两行。
