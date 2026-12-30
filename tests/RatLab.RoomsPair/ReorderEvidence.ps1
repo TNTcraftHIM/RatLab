@@ -1,3 +1,6 @@
+﻿. "$PSScriptRoot/OpenKitchenEvidence.ps1"
+. "$PSScriptRoot/GravityAnomalyEvidence.ps1"
+
 # Check-ComboEvidence has already verified both endpoint builds, isolation, exit status and check counts.
 function Assert-ReorderAnchor([string]$Observed, [string]$Expected, [int]$Tolerance = 3) {
     if ($Observed -cnotmatch '^-?\d+,-?\d+,-?\d+$') { throw "Invalid anchor $Observed." }
@@ -71,7 +74,7 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
         Assert-ReorderAnchor $signs[1] '860,0,137'
     } else {
         Assert-ReorderAnchor $signs[0] '1278,0,-799'
-        Assert-ReorderAnchor $signs[1] $(if ($Room -in 12,13) { '408,0,630' } else { '1023,0,156' })
+        Assert-ReorderAnchor $signs[1] $(if ($Room -in 12,13) { '408,0,630' } elseif ($Room -eq 17) { '1256,0,740' } else { '1023,0,156' })
     }
 }
 
@@ -223,10 +226,11 @@ function Assert-EastLoop([hashtable]$World, [string]$Side, [string]$Actor) {
 }
 
 function Assert-ReorderRound {
+    $script:gravityCandleId = $null
     $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
     $roles = $dispatch -and $round -in 3,4
-    $tasks = ($eastLoop -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
-    $request = if ($round -eq $rounds) { 0 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
+    $tasks = (($eastLoop -or $openKitchen -or $gravityAnomaly) -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
+    $request = if ($round -eq $rounds) { 0 } elseif ($gravityAnomaly) { 17 } elseif ($openKitchen) { 16 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
         elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
         elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
     $room = $request
@@ -235,14 +239,15 @@ function Assert-ReorderRound {
         $room = [int]($offer -split '=')[1] - 10
         if ($room -notin (7..10)) { throw 'Random restaurant offer was outside rooms 7–10.' }
     }
-    $layout = if ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
-    $code = if ($room -in 12,13,14,15) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
+    $layout = if ($room -eq 17) { 15 } elseif ($room -eq 16) { 13 } elseif ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
+    $code = if ($room -in 12..17) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $chefId = [int]($chef -ceq 'one')
     $mouseId = 1 - $chefId
     $theme = if ($room -and ($round -eq 2 -or $room -eq 13)) { 2 } else { 1 }
-    $draw = if ($eastLoop -and $room) { 'OverflowSinkToilet' }
-        elseif ($eastLoop -or $taskCase -or ($dispatch -and $round -ne 4)) { 'natural' }
+    $draw = if ($gravityAnomaly -and $room) { 'ExtinguishCandles' }
+        elseif ($eastLoop -and $room) { 'OverflowSinkToilet' }
+        elseif ($gravityAnomaly -or $openKitchen -or $eastLoop -or $taskCase -or ($dispatch -and $round -ne 4)) { 'natural' }
         elseif ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
     $goalNames = 'ClogToiletMale','ChewCables','OpenSafe','HackComputer','OverflowSinkKitchen','StealRing','SetOffTraps',
         'PushBottle','OverflowSinkToilet','ClogToiletFemale','StealReservedSign','EmptyBeerTaps','RingBell','PlayTape',
@@ -257,7 +262,7 @@ function Assert-ReorderRound {
         $built = if (!$room) { 0 } elseif ($hostEndpoint) { 2 } else { 1 }
         $null = Read-ComboLine $role $round "COMBO_CONFIG case=$mode roles=$($hostEndpoint -and $roles) tasks=$($hostEndpoint -and $tasks) mode=$localMode request=$request"
         $null = Read-ComboLine $role $round "REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
-        $action = if ($eastLoop) { 'east inspection' } elseif ($dispatch) { 'dispatch inspection' } elseif ($taskCase) { 'task placement' } else { 'movement' }
+        $action = if ($gravityAnomaly) { 'gravity inspection' } elseif ($openKitchen) { 'open kitchen inspection' } elseif ($eastLoop) { 'east inspection' } elseif ($dispatch) { 'dispatch inspection' } elseif ($taskCase) { 'task placement' } else { 'movement' }
         $null = Read-ComboLine $role $round "OK $action leaves native goals and score intact"
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'
         if ($room) {
@@ -269,10 +274,12 @@ function Assert-ReorderRound {
         if (@($rows -cmatch ' OK reorder state and extra geometry released in lobby$').Count -ne 2) {
             throw "$role r=$round expected pre-match and post-match cleanup."
         }
-        $bell = if ($tasks) { '\S+' } else { '-143,130,290' }
+        $bell = if ($tasks) { '\S+' } elseif ($openKitchen -and $room -eq 16) { '-252,114,-242' } else { '-143,130,290' }
         $extra = if ($tasks) { ' epoch=\d+ placement=\d+ storage=(True|False) altar=\S+ wine=\S+ ring=\S+ items=\d+,\d+ signs=\S+' } else { '' }
         if ($fourTables) { $extra += ' roundTables=\S+ markers=\S+ tab=\d+' }
         if ($eastLoop) { $extra += ' spawn=\S+ shelf=\S+ food=\S+ basin=\S+ stool=\S+ water=\S+ book=\S+ tapIds=\d+,\d+ tab=\d+' }
+        if ($openKitchen) { $extra += ' switch=\S+ basin=\S+ water=\S+ gifts=\d+/\d+ tab=\d+' }
+        if ($gravityAnomaly) { $extra += ' table6=\S+ high1=\S+ candle=\S+ gift=\S+ giftOn=(True|False) float1=\S+ float2=\S+ tab=\d+' }
         if ($dispatch) {
             $extra += ' racks=\S+ supply=\S+ boxes=\S+ notice=\S+ tab=\d+'
             if ($tasks) { $extra += ' phone=\S+' }
@@ -305,11 +312,13 @@ function Assert-ReorderRound {
             Assert-ReorderAnchor $tables[1] '1052,113,563'
         } else {
             Assert-ReorderAnchor $tables[0] '1326,63,-597'
-            Assert-ReorderAnchor $tables[1] $(if ($room -in 12,13) { '1165,113,489' } else { '781,113,740' })
+            Assert-ReorderAnchor $tables[1] $(if ($room -in 12,13) { '1165,113,489' } elseif ($room -eq 17) { '1440,113,500' } else { '781,113,740' })
         }
         if ($fourTables) { Assert-FourTables $fields $role }
         if ($dispatch) { Assert-Dispatch $fields $role }
         if ($eastLoop) { Assert-EastLoop $fields $role $actor }
+        if ($openKitchen) { Assert-OpenKitchen $fields $role $actor }
+        if ($gravityAnomaly) { Assert-GravityAnomaly $fields $role $actor }
         if ($tasks) {
             Assert-ReorderTasks $fields $room $role ([int]($actor -ceq 'mouse'))
         } elseif ($room -in 7,9) {
@@ -351,8 +360,12 @@ function Assert-ReorderRound {
             if (@($rows -cmatch ' REORDER_(POINT|NOTICE|ANSWER) ').Count) { throw 'Controlled point in a natural draw.' }
             continue
         }
-        $drawId = if ($eastLoop) { '8' } elseif ($draw -ceq 'HackComputer') { '3' } else { '12' }
+        $drawId = if ($gravityAnomaly) { '16' } elseif ($eastLoop) { '8' } elseif ($draw -ceq 'HackComputer') { '3' } else { '12' }
         if ($cards[0..1] -cnotcontains $drawId) { throw "Missing revealed card $draw." }
+        if ($gravityAnomaly) {
+            $null = Read-ComboLine $role $round 'REORDER_REVEALED goal=ExtinguishCandles points=0 stars=4'
+            continue
+        }
         if ($eastLoop) {
             $null = Read-ComboLine $role $round 'REORDER_REVEALED goal=OverflowSinkToilet points=0 stars=4'
             continue

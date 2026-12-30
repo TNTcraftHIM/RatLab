@@ -16,16 +16,20 @@ public sealed partial class TrioProbe
     private static bool FourTablesCase => _scenario is "reorder-12" or "reorder-13";
     private static bool DispatchCase => _scenario == "reorder-14";
     private static bool EastLoopCase => _scenario == "reorder-15";
+    private static bool OpenKitchenCase => _scenario == "reorder-16";
+    private static bool GravityAnomalyCase => _scenario == "reorder-17";
     private static bool ReorderTasks => FourTablesCase || _scenario == "reorder-tasks";
-    private static bool ReorderCase => EastLoopCase || DispatchCase || ReorderTasks || _scenario is "reorder" or "reorder-all";
-    private static int ReorderRoom => _round == ComboRounds ? 0 : EastLoopCase ? 15 :
+    private static bool ReorderCase => GravityAnomalyCase || OpenKitchenCase || EastLoopCase || DispatchCase || ReorderTasks || _scenario is "reorder" or "reorder-all";
+    private static int ReorderRoom => _round == ComboRounds ? 0 : GravityAnomalyCase ? 17 : OpenKitchenCase ? 16 : EastLoopCase ? 15 :
         DispatchCase ? 14 : FourTablesCase ? (_scenario == "reorder-12" ? 12 : 13) :
         ReorderTasks ? 6 + _round :
         _round == 1 || _scenario == "reorder" ? 7 : _round == 2 ? 9 : 8;
     private static bool BackMoved => ActualRoom is 17 or 19 or 20 or 22;
     private static bool LongTableMoved => ActualRoom is 18 or 19 or 20;
     // Preserve natural map, task and placement draws throughout ReorderTasks.
-    private static GameGoal? ReorderGoal => EastLoopCase ? (ReorderRoom == 15 ? GameGoal.OverflowSinkToilet : null) :
+    private static GameGoal? ReorderGoal => GravityAnomalyCase ? (ReorderRoom == 17 ? GameGoal.ExtinguishCandles : null) :
+        OpenKitchenCase ? null :
+        EastLoopCase ? (ReorderRoom == 15 ? GameGoal.OverflowSinkToilet : null) :
         DispatchCase ? (_round == 4 ? GameGoal.RingBell : null) : ReorderTasks ? null :
         _round switch { 1 => GameGoal.HackComputer, 2 => null, _ => GameGoal.RingBell };
     private static readonly Vector3 WestHinge = new(-5.983f, 1.45f, -4.6f);
@@ -35,12 +39,18 @@ public sealed partial class TrioProbe
     {
         CheckReorderReset();
         var supports = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeReorder", true), "Supports");
-        Require(Enumerable.Range(0, 14).All(i => (bool)supports.Invoke(null, new object[] { i }) ==
-            (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12)),
-            "only layouts 1 to 4, 8, 9, 11 and 12 are available in the multiplayer plugin");
+        Require(Enumerable.Range(0, 17).All(i => (bool)supports.Invoke(null, new object[] { i }) ==
+            (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12 or 13 or 15)),
+            "only layouts 1 to 4, 8, 9, 11, 12, 13 and 15 are available in the multiplayer plugin");
         if (EastLoopCase && Host)
             Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 15 ? 16 : 0),
                 "manual east layout uses the correct menu index");
+        if (OpenKitchenCase && Host)
+            Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 16 ? 17 : 0),
+                "manual open kitchen layout uses the correct menu index");
+        if (GravityAnomalyCase && Host)
+            Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 17 ? 18 : 0),
+                "manual gravity anomaly layout uses the correct menu index");
         var config = Chainloader.PluginInfos["ratlab.rooms"].Instance.Config;
         if (!config.TryGetEntry<int>("Match", "Screen", out var screen))
             throw new InvalidOperationException("Missing screen preference.");
@@ -58,14 +68,17 @@ public sealed partial class TrioProbe
             !GameObject.Find("RatLab · Dispatch") && Rooms("NativeAnnex", "_root") == null &&
             Rooms("NativeDoorways", "_trim") == null && !(bool)Rooms("NativeReorder", "WithDispatch") &&
             !(bool)Rooms("NativeReorder", "WithEastLoop") && !(bool)Rooms("NativeNorth", "Active") &&
-            !GameObject.Find("RatLab · East loop") && !GameObject.Find("RatLab · North passage"),
+            !(bool)Rooms("NativeReorder", "WithOpenKitchen") && !(bool)Rooms("NativeReorder", "WithGravityAnomaly") &&
+            !(bool)Rooms("NativeOpenKitchen", "Active") && !(bool)Rooms("NativeGravityAnomaly", "Active") &&
+            !GameObject.Find("RatLab · East loop") && !GameObject.Find("RatLab · North passage") &&
+            !GameObject.Find(OpenKitchenRootName) && !GameObject.Find(GravityRootName),
             "reorder state and extra geometry released in lobby");
     }
 
     private static string CheckReorderWorld()
     {
         int code = ReorderRoom == 11 ? ActualRoom : ComboCode;
-        int layout = code switch { 0 => 0, >= 17 and <= 20 => code - 16, 21 => 8, 22 => 9, 23 => 11, 24 => 12, _ => -1 };
+        int layout = code switch { 0 => 0, >= 17 and <= 20 => code - 16, 21 => 8, 22 => 9, 23 => 11, 24 => 12, 25 => 13, 26 => 15, _ => -1 };
         var sync = Rooms("RoomsPlugin", "_sync");
         Require((ReorderRoom == 0 ? code == 0 : ReorderRoom == 11 ? code is >= 17 and <= 20 : layout > 0) &&
             Active == (layout != 0) && ActualRoom == code && (int)Rooms("NativeReorder", "Layout") == layout &&
@@ -77,6 +90,10 @@ public sealed partial class TrioProbe
             Rooms("RoomStations", "Sink") == null && Rooms("RoomsGeometry", "Root") == null &&
             (bool)Rooms("NativeReorder", "WithDispatch") == (layout == 11) &&
             (bool)Rooms("NativeReorder", "WithEastLoop") == (layout == 12) &&
+            (bool)Rooms("NativeReorder", "WithOpenKitchen") == (layout == 13) &&
+            (bool)Rooms("NativeReorder", "WithGravityAnomaly") == (layout == 15) &&
+            (bool)Rooms("NativeOpenKitchen", "Active") == (layout == 13) &&
+            (bool)Rooms("NativeGravityAnomaly", "Active") == (layout == 15) &&
             (Rooms("NativeAnnex", "_root") != null) == (layout is 11 or 12),
             "selected restaurant layout with no challenge stations and only the expected room shell");
         int seed = -1, built = 0;
@@ -124,16 +141,18 @@ public sealed partial class TrioProbe
         At(longTable, layout == 4 ? new(10.411f, .629f, .714f) :
             LongTableMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
         At(table, layout == 4 ? new(12.60f, 1.13f, -6.205f) :
+            layout == 15 ? new(14.40f, 1.13f, 5.00f) :
             layout is 8 or 9 ? new(11.65f, 1.13f, 4.895f) :
             LongTableMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));
         if (!FourTablesCase)
-            At(roots.Single(o => o.name == "ReadyTable_2p (2)").transform, new(4.45f, 1.051f, 4.137f));
+            At(roots.Single(o => o.name == "ReadyTable_2p (2)").transform,
+                layout == 15 ? new(6.05f, 1.051f, 7.90f) : new(4.45f, 1.051f, 4.137f));
         At(pc.transform, BackMoved ? new(-5.215f, 1.104f, -20.85f) : new(-6.785f, 1.104f, .85f));
         if (!TasksOn)
         {
             At(box.transform, BackMoved ? new(-7.051f, 1.747f, -5.901f) : new(-4.949f, 1.747f, -14.099f));
             At(tape.transform, BackMoved ? new(.651f, .611f, -21.906f) : new(-12.651f, .611f, 1.906f));
-            At(_bell.transform, NativeBell);
+            At(_bell.transform, layout == 13 ? OpenKitchenBellTarget : NativeBell);
         }
         At(sink.transform, NativeSink);
         var west = roots.Single(o => o.name == "DirectionPostit (2)").GetComponent<DirectionPostit>();
@@ -161,7 +180,9 @@ public sealed partial class TrioProbe
             (TasksOn ? ReorderTaskPositions(roots) : "") +
             (FourTablesCase ? CheckFourTables(roots, longTable, table) : "") +
             (DispatchCase ? CheckDispatch(roots, plans) : "") +
-            (EastLoopCase ? CheckEastLoop(roots, objects) : "");
+            (EastLoopCase ? CheckEastLoop(roots, objects) : "") +
+            (OpenKitchenCase ? CheckOpenKitchen(roots, objects) : "") +
+            (GravityAnomalyCase ? CheckGravityAnomaly(roots, objects) : "");
     }
 
     // Check the original markers against the first solid surface below each. Pickups can spawn elsewhere.
@@ -254,11 +275,23 @@ public sealed partial class TrioProbe
         if (EastLoopCase && ReorderRoom == 15)
             foreach (var step in UseEastSink())
                 yield return step;
+        if (OpenKitchenCase && ReorderRoom == 16)
+            foreach (var step in WalkOpenKitchenEastGate())
+                yield return step;
+        if (GravityAnomalyCase && ReorderRoom == 17)
+        {
+            foreach (var step in RunGravityParkour())
+                yield return step;
+            foreach (var step in ExtinguishMovedCandle())
+                yield return step;
+        }
         Require(LocalControl() && Points() == 0 && Game.RestaurantRatingVar.Value == 4 && NativeDeck() == original,
+            GravityAnomalyCase ? "gravity inspection leaves native goals and score intact" :
+            OpenKitchenCase ? "open kitchen inspection leaves native goals and score intact" :
             EastLoopCase ? "east inspection leaves native goals and score intact" :
             DispatchCase ? "dispatch inspection leaves native goals and score intact" :
             ReorderTasks ? "task placement leaves native goals and score intact" : "movement leaves native goals and score intact");
-        if ((DispatchCase || EastLoopCase) && ReorderGoal.HasValue)
+        if ((DispatchCase || EastLoopCase || GravityAnomalyCase) && ReorderGoal.HasValue)
         {
             Log($"REORDER_REVEALED goal={ReorderGoal.Value} points=0 stars=4");
             yield break;

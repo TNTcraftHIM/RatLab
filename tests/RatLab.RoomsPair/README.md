@@ -29,6 +29,10 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 & "$pair/run.ps1" -Destination $target -Scenario Reorder14 -Run
 & "$pair/run.ps1" -Destination $target -Scenario Reorder15 -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario Reorder15 -Run
+& "$pair/run.ps1" -Destination $target -Scenario Reorder16 -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Reorder16 -Run
+& "$pair/run.ps1" -Destination $target -Scenario Reorder17 -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Reorder17 -Run
 & "$pair/run.ps1" -Destination $target -Scenario MissingScreen6 -Run
 & "$pair/run.ps1" -Destination $target -Scenario Terrain -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario Terrain -Run
@@ -57,7 +61,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，默认需保留三份独立副本的空间。`-CheckPackage` 校验完整包摘要、六插件清单和加载器文件，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从同一完整包取 Rooms 和 MapLoader，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
 
-只验手选图 Reorder12 至 Reorder15 时，可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面对应的命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
+只验手选图 Reorder12 至 Reorder17 时，可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面对应的命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
 
 另建五插件对照时，使用一个新目录。准备脚本核对六件包后，将两端的 Advanced.dll 留在各自的插件目录之外。该目录只允许跑 MapsOnly。通常只准备完整副本即可。
 
@@ -97,6 +101,8 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 | Reorder13 | 第一局节日主题手选 13「两间房，四张桌」，西储藏室、南办公室。第二局同样交换厨鼠，复查普通主题原图。 |
 | Reorder14 | 手选 14「三门配货间」，依次全关、只开任务增强（节日）、只开职业、两项全开。第五局回普通主题原图，关闭两项。 |
 | Reorder15 | 手选 15「洗杯后廊」。首局普通主题关任务增强，第二局改节日、换客机厨师、开任务增强。第三局关闭地图与任务增强，复查普通主题原图。 |
+| Reorder16 | 手选 16「开放厨房」。首局普通主题关任务增强，第二局改节日、换客机厨师、开任务增强。第三局关闭地图与任务增强，复查普通主题原图。 |
+| Reorder17 | 手选 17「失重厅」。首局普通主题关任务增强，第二局改节日、换客机厨师、开任务增强，两局均揭晓灭烛。第三局关闭地图与任务增强，复查普通主题原图。 |
 | ScreenMatrix | 将 Screen 第二局的扩建依次设为 1 到 6 号。每种独立启动两个进程，共六组二十四局。已包含 Screen 和 Screen6。另一个入口 Matrix 只测原房重组。 |
 | MissingScreen、MissingScreen6 | 客机缺少 Rooms，依次请求仅隔断、隔断加指定扩建，最后关闭两项。两组第二局分别选分拣间和传菜间。三局都应保留原版餐厅、原厨房墙、原通风墙、原刷物点和通畅的桌间主路。 |
 | MapsOnly | 两端实际只装 API、Config、QoL、MapLoader 和 Rooms，分拣间两种主题各一局，再回原版餐厅。 |
@@ -135,6 +141,10 @@ Tab 检查读取小地图网格。四桌换位应在同一层画出五张桌子�
 **手选洗杯后廊。** [Reorder15](EastLoop.cs) 在房主端核对菜单下标 16，两端应收到房型 24、布局 12。检查厨房东门内的厨师出生点、北廊两处开口和活动书柜、后廊两端门洞与路牌、货架和季节货物、原西管和东管的启停。Tab 核对底纸留白、储藏室与后廊标签。第三局原图应恢复出生点、墙面、东管、柜子、货架、水槽、圆凳和地图图层。
 
 前两局由探针让「洗手间水槽溢水」进入首批明牌。鼠端定位到移动后的原水槽边，准星选中原龙头后按使用键，双端核对水位变化和关水后未得分。第二局沿用自然抽取的任务摆位和法阵。此项未测全程步行、跳凳或水槽溢出计分。
+
+**手选开放厨房。** [Reorder16](OpenKitchen.cs) 在房主端核对菜单下标 17，两端应收到房型 25、布局 13。保留自然抽题。检查静态根无网络对象、原门扇与东侧管道网罩的启停、电话/厨房水槽/燃气与开关位置、`bathroom_sink_2` 南北位移与水位锚点、北/东拱门与实墩、台面 L 形屏风视线（吧台与北拱阻断、西侧放行）、鼠胶囊穿备餐岛底与货架底、`EastGate` 与 `doorway (11)` 门套及瓷砖踢脚线修补、可选节日礼物件数双端一致及 Tab 平面图双语标签与跨端一致的顶点数（首次实机后可再固化）。前两局由鼠端用移动轴实走穿过 `EastGate`；若自然抽到洗手间水槽溢水则顺带验证原龙头交互。第三局原图复核全量复原。
+
+**手选失重厅。** [Reorder17](GravityAnomaly.cs) 在房主端核对菜单下标 18，两端应收到房型 26、布局 15。检查静态根无网络对象、顶棚倒悬宴会无碰撞且净高 >= 2.85 米、餐厅 1.25–2.85 米净空网格、双色无阴影点光、纯原版材质、`floor_hole (3)` 完好、移位五桌与 `FoodSpawn (24)`/全餐厅食物点及刷物点/菜单/调味瓶无埋入或碰柱、腾空旧桌面、`BigWindow (9)` 东椅与节日礼 `gift1 (4)` `max.x <= 15.78`、桌面不重叠与四向通道 >= 1.60 米、浮空跳板仅两个 `BoxCollider`、厨师直视跳板 1 无遮挡及 Tab 平面图跨端一致的顶点数（首次实机后可再固化）。前两局鼠端无中途传送完成 `Ramp 1.00m -> Float1 1.48m -> Float2 1.10m -> floor` 连跳，并验证 `ExtinguishCandleCount >= 2` 后用原版镜头与使用键熄灭移位后的 `GameObject (4)/Candle (1)`（双端确认 `!IsOnVar.Value` 且零分；原版蜡烛无打火机与 `Relight` 时仅能熄灭）。第三局原图复核蜡烛与礼物回到原位。
 
 **桌间隔断。** 在「地图与房间 → 对局类型 → 原版餐厅」下，「原版地图增强」选择扩建，「桌间隔断」独立选择洞口。[探针](Dining.cs)读取 `[Match] Screen`，0 保留原布局、1 随机、2 靠厨房开洞、3 靠窗开洞。仅开隔断使用 Mode=0，叠加扩建使用 Mode=1。线上房型 4～8 表示单开前五间扩建，9 为仅隔断，10～14 为隔断加 1～5 号扩建。15 为单开传菜间，16 为传菜间加隔断。种子最低位表示节日，次低位在有隔断时表示靠窗。双端核对同一提议和建图回执，先禁用控制，撤罩后恢复。关闭两项时房主应不发提议，客机保留不同预设也不能开出隔断。
 
@@ -203,6 +213,8 @@ Combo 固定侦察员和回声者，关闭扩展任务池。第一局沿用任�
 ./tests/RatLab.RoomsPair/Test-InterruptEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-ComboEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1 -Destination <临时目录>
+./tests/RatLab.RoomsPair/Test-OpenKitchenEvidence.ps1 -Destination <临时目录>
+./tests/RatLab.RoomsPair/Test-GravityAnomalyEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-DrawingsEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-RemixEvidence.ps1 -Destination <临时目录>
 ~~~

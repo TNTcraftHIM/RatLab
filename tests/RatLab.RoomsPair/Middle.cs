@@ -19,6 +19,10 @@ public sealed partial class TrioProbe
     {
         if (_route != null && !_stopped)
             DriveCapture();
+        if (!_stopped && TickOpenKitchenWalk())
+            return;
+        if (!_stopped && TickGravityParkour())
+            return;
         if (!_driving || _stopped)
             return;
         try

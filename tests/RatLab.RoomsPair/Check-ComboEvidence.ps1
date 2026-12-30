@@ -21,11 +21,13 @@ $nativeBell = $mode -ceq 'native-bell'
 $fourTables = $mode -cin 'reorder-12','reorder-13'
 $dispatch = $mode -ceq 'reorder-14'
 $eastLoop = $mode -ceq 'reorder-15'
-$reorder = $fourTables -or $dispatch -or $eastLoop -or $mode -cin 'reorder','reorder-all','reorder-tasks'
+$openKitchen = $mode -ceq 'reorder-16'
+$gravityAnomaly = $mode -ceq 'reorder-17'
+$reorder = $fourTables -or $dispatch -or $eastLoop -or $openKitchen -or $gravityAnomaly -or $mode -cin 'reorder','reorder-all','reorder-tasks'
 $preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
 if (!$terrain -and !$screen -and !$preset -and !$reorder -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
 $missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6' -or $missingChallenge
-$rounds = if ($eastLoop) { 3 } elseif ($dispatch) { 5 } elseif ($fourTables) { 2 } elseif ($mode -ceq 'reorder-tasks') { 6 }
+$rounds = if ($eastLoop -or $openKitchen -or $gravityAnomaly) { 3 } elseif ($dispatch) { 5 } elseif ($fourTables) { 2 } elseif ($mode -ceq 'reorder-tasks') { 6 }
     elseif ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
     elseif ($screen) { if ($missing) { 3 } else { 4 } }
     elseif ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } elseif ($mix -or $conflict) { 5 } else { 4 }
