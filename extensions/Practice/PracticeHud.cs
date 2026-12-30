@@ -405,7 +405,8 @@ internal static class PracticeHud
         Course.Struggle => Copy["controls.chef"],
         Course.Escort => Copy["controls.rat"],
         Course.Traps => Copy["controls.role"],
-        Course.LockTrap => Copy[Exercises.Chef.IsControlled ? "controls.locktrap-rat" : "controls.locktrap-chef"],
+        Course.LockTrap when Exercises.Chef.IsControlled => Copy["controls.locktrap-rat"],
+        Course.LockTrap => Copy[Exercises.Door.IsTimingVar.Value ? "controls.locktrap-stop" : "controls.locktrap-chef"],
         Course.Toilets when BonusOvens.CanDrop => Copy["controls.toilet"],
         Course.Computer => Copy["controls.keyboard"],
         _ when TrainingRules.PuppetCourse(course) => PuppetPracticeView.ThirdPerson ?
@@ -434,7 +435,12 @@ internal static class PracticeHud
             return (text.Prompt("locktrap.place", PlaceKey), text["locktrap.preview"]);
         }
         if (LockTrap.Armed)
-            return (text.Prompt("locktrap.remove", PlaceKey), text.Prompt("locktrap.risk", UseKey, LockTrap.TripPoint));
+        {
+            var action = Exercises.Door.IsTimingVar.Value
+                ? text.Prompt("locktrap.cancel", UseKey, PlaceKey)
+                : text.Prompt("locktrap.remove", PlaceKey);
+            return (action, text.Prompt("locktrap.risk", UseKey, LockTrap.TripPoint));
+        }
         if (LockTrap.Mounted && Exercises.Mice[0].RatStateVar.Value == RatController.RatState.Stunned)
             return (text["locktrap.hit"], text.Prompt("locktrap.awake", UseKey));
         return (text.Prompt("locktrap.unlock", UseKey), text[LockTrap.Mounted ? "locktrap.spent" : "locktrap.empty"]);

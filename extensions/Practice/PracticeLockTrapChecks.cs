@@ -66,9 +66,18 @@ internal static partial class RoomChecks
                 if (disarm)
                 {
                     HubSnapshot("lock-trap-rat");
-                    yield return HubKey(Key.E, .25f);
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E));
+                    yield return Delay(.25f);
+                    Check("disarming while unlocking explains the required release and role switch",
+                        door.IsTimingVar.Value && HubLabel("Goal") == Room.Lessons.Prompt("locktrap.cancel",
+                            PracticeHud.UseKey, PracticeHud.PlaceKey) &&
+                        HubLabel("Controls").Contains(PracticeHud.Copy["controls.locktrap-stop"]));
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+                    yield return Delay(.18f);
                     Check("releasing early leaves the trap armed", peak is > 0 and < .25f &&
-                        !door.IsTimingVar.Value && LockTrap.Armed && stuns == 0);
+                        !door.IsTimingVar.Value && LockTrap.Armed && stuns == 0 &&
+                        HubLabel("Goal") == Room.Lessons.Prompt("locktrap.remove", PracticeHud.PlaceKey) &&
+                        HubLabel("Controls").Contains(PracticeHud.Copy["controls.locktrap-chef"]));
                     yield return Place();
                     Check("disarming leaves the rat unharmed and the door closed", stuns == 0 &&
                         !rat.IsStunnedOrDead() && !door.IsOpenVar.Value && trap.HasTriggeredVar.Value && !LockTrap.Armed);

@@ -100,6 +100,7 @@ controls.rat	V  试老鼠视角	V  Play as rat
 controls.role	T  切换角色	T  Switch role
 controls.locktrap-rat	T 换成开锁的老鼠	T Play as the rescuer
 controls.locktrap-chef	T 换回厨师	T Back to chef
+controls.locktrap-stop	T 中断开锁，换回厨师	T Stop unlocking and switch to chef
 controls.toilet	T  去另一厕	T  Other toilet
 controls.keyboard	T  回键盘	T  Back to keyboard
 controls.first	T  第一人称	T  First person

@@ -199,7 +199,7 @@ branch.done	两项完成！按 G 随机换一张图	Both done! Press G for a ran
 branch.fill	打开水龙头，等水漫出来	Turn on the tap. Let the sink overflow
 branch.ring	跳上小桌，连续按响服务铃	Hop onto the table and ring the bell repeatedly
 branch.both	连续按响服务铃，让水槽溢水	Ring the bell repeatedly and overflow the sink
-branch.missing	地图文件不可用，保留当前布局	Map file unavailable. Keeping this layout
+branch.missing	地图加载失败。请检查地图文件再试	Map load failed. Check the map file and try again.
 branch.controls	G 随机换图    T 到{0}    V 切到{1}	G Random map    T {0}    V Play as {1}
 branch.bell	铃旁	Bell
 map.nest	起点	Nest
@@ -307,22 +307,23 @@ trap.revive	空手按满 1 秒，还能叫醒{0}	Hold for 1s with empty hands to
 trap.grab	瞄准{0}，按 {1} 抓鼠	Aim at {0}. Press {1} to grab
 trap.rat	按 T 接手{0}，再按一次换队友	T Play {0}, then T for teammate
 trap.clear	夹口要空着，按 T 让{0}走开	Keep jaws clear    T Move {0} away
-locktrap.mount	装夹到门锁	Trap the lock
+locktrap.mount	在锁上装夹	Trap the lock
 locktrap.disarm	解除鼠夹	Disarm trap
 locktrap.hold	先拿起鼠夹，才能装到门锁上	Pick up the trap before fitting it to the lock
-locktrap.place	对准笼门，按 {0} 把鼠夹装到锁上	Aim at the cage door. Press {0} to trap the lock
-locktrap.preview	半透明鼠夹显示安装位置	The see-through trap shows where it fits
-locktrap.armed	笼门锁上已装好鼠夹	The trap is set on the cage lock
-locktrap.choice	换成老鼠，试试先拆夹或直接开锁	As a rat, disarm it or try unlocking right away
+locktrap.place	瞄准笼门，按 {0} 装夹	Aim at the cage door and press {0} to set the trap
+locktrap.preview	门锁上方出现半透明鼠夹再按	Press when the trap preview appears above the lock
+locktrap.armed	笼门已装夹	Cage door trapped
+locktrap.choice	老鼠先拆夹再开锁，就不会被夹晕	As a rat, disarm the trap before unlocking to avoid a stun
 locktrap.remove	对准笼门，按 {0} 拆夹	Aim at the cage door. Press {0} to disarm the trap
-locktrap.risk	直接按住 {0} 开锁，进度到 {1:0%} 就会中夹	Hold {0} to unlock now. The trap snaps at {1:0%}
-locktrap.hit	中夹了！鼠夹已经失效	You set off the trap! It can't snap again
-locktrap.awake	醒来后按住 {0} 重新开锁	Once awake, hold {0} to unlock again
+locktrap.cancel	松开 {0} 停止开锁，再按 {1} 拆夹	Release {0} to stop, then press {1} to disarm
+locktrap.risk	按住 {0} 硬开，到 {1:0%} 会被夹晕，进度归零	Hold {0} to force the lock. At {1:0%}, the trap stuns you and resets progress
+locktrap.hit	中夹了！开锁中断	Caught! Unlocking stopped
+locktrap.awake	鼠夹已失效，醒来后再按住 {0} 开锁	Trap spent. Hold {0} to unlock when you wake up
 locktrap.unlock	对准笼门，按住 {0} 开锁	Aim at the cage door. Hold {0} to unlock
 locktrap.empty	锁上还没装夹，换回厨师就能装	No trap on the lock yet. Switch to chef to set one
 locktrap.spent	鼠夹已失效	The trap is disarmed
 locktrap.rescue	老鼠现在能安全开锁救出队友	The rat can now unlock the cage safely
-locktrap.open	笼门开了，笼里的老鼠都能跑了！	Cage open! All the rats can escape
+locktrap.open	笼门已开，所有鼠都能逃出	Cage open! All the rats can escape
 ovens.missing	找不到两台微波炉    R 重试	Two microwaves required    R Retry
 ovens.blocked	炉前没有落脚点    R 重试	No room in front of the microwave    R Retry
 ovens.done	2 / 2    两台同时运转！    R 重练	2 / 2    Both running!    R Retry
