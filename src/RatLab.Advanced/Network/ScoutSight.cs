@@ -78,10 +78,13 @@ internal static class ScoutSight
     private static bool Visible(RatController rat, Camera camera, Vector3 eye, int mask,
         ref (int Mask, bool Blocked) check)
     {
-        int count = 0;
+        int needed = 2;
         bool checkedBody = false;
-        foreach (var point in rat.VisibilityCheckPoints)
+        var points = rat.VisibilityCheckPoints;
+        // 此前一个点都没看见时，剩下的最后一点即使无遮挡也不够。
+        for (int i = 0; points.Count - i >= needed; i++)
         {
+            var point = points[i];
             if (!point)
                 continue;
             var position = point.position;
@@ -100,7 +103,7 @@ internal static class ScoutSight
                     return false;
                 checkedBody = true;
             }
-            if (!Physics.Linecast(eye, position, out _, mask, QueryTriggerInteraction.Ignore) && ++count == 2)
+            if (!Physics.Linecast(eye, position, out _, mask, QueryTriggerInteraction.Ignore) && --needed == 0)
                 return true;
         }
         return false;
