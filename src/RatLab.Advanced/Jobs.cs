@@ -269,7 +269,7 @@ internal static partial class Jobs
 
     private static bool TugFree(RatController rat, Job job, double now)
     {
-        if (!Tug.TryHolder(rat, out var chef))
+        if (now is not (>= 0 and < double.PositiveInfinity) || !Tug.TryHolder(rat, out var chef))
             return false;
         ulong id = Plugin.Seat(rat);
         if (job == Job.Magician && _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Swap.Try(rat)))
@@ -286,7 +286,11 @@ internal static partial class Jobs
                 return false;
         }
         if (grip.NeedsPull(holder) && !Tug.Try(rat))
-            return false;
+        {
+            // 同一抱持的挣脱按键照计，过早的拉力不补发。普通半组仍须等实际施力。
+            if (!grip.CountsForEscape(holder, canEscape) || !Tug.TryHolder(rat, out var current) || current != chef)
+                return false;
+        }
         // 原版放手回调可能同步结束本局。此时不得再广播旧局的个人帧。
         return !grip.RecordPress(holder, canEscape) || Escape(rat, now);
     }

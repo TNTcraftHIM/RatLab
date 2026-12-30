@@ -19,7 +19,7 @@ public class StruggleTests
     }
 
     [Fact]
-    public void EveryFighterSettingEndsOnAFullPullAndClearsTheCompletedCount()
+    public void EveryFighterSettingEndsOnAFullPairAndClearsTheCompletedCount()
     {
         Assert.Equal(10, Struggle.Required);
         var previous = Tuning.Current;
@@ -32,6 +32,8 @@ public class StruggleTests
                 for (int press = 1; press <= required; press++)
                 {
                     Assert.Equal(press % 2 == 0, bar.NeedsPull(8));
+                    Assert.True(bar.CountsForEscape(8, true));
+                    Assert.False(bar.CountsForEscape(8, false));
                     Assert.Equal(press == required, bar.WillEscape(8, true));
                     Assert.False(bar.WillEscape(8, false));
                     Assert.False(bar.WillEscape(9, true));
@@ -62,9 +64,11 @@ public class StruggleTests
             var bar = new Struggle();
             Assert.False(bar.RecordPress(8, false));
             Assert.True(bar.NeedsPull(8));
+            Assert.False(bar.CountsForEscape(8, true));
             Assert.False(bar.WillEscape(8, true));
             Assert.False(bar.RecordPress(8, true));
             Assert.Equal(0, bar.Count(8));
+            Assert.True(bar.CountsForEscape(8, true));
             for (int press = 1; press <= required; press++)
                 Assert.Equal(press == required, bar.RecordPress(8, true));
         }

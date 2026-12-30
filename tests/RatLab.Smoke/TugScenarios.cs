@@ -70,6 +70,7 @@ internal static partial class Scenarios
         CheckTugBalance();
         CheckTugCarryOver();
         CheckFighterProgress();
+        CheckFastFighter();
         CheckHeldSkills();
     }
 
@@ -415,6 +416,31 @@ internal static partial class Scenarios
             Draw();
             CheckHalf(false, "completing the ordinary pair and starting an eligible one can also share a draw");
         }, cooling);
+    }
+
+    private static void CheckFastFighter()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
+        Fighter.Grab(Chef);
+        int before = Bus.Sent.Count;
+        // At 3/64 seconds per press only pairs ending at 2 and 8 can apply a physical tug.
+        for (int press = 1; press <= 10; press++)
+        {
+            Tick(Time.time + .046875f);
+            Fighter.TauntServerRpc();
+            int sent = Bus.Sent.Count;
+            Fighter.TauntClientRpc();
+            Require(Bus.Sent.Count == sent && Last(Fighter).Struggle == press % 10 &&
+                Fighter.IsHeldByChef == (press < 10), $"fast press {press} counts once despite the native echo");
+        }
+        var tugs = Effects(before, EffectKind.Tug);
+        Require(tugs.Length == 2 && tugs.All(tug => tug.Id == Chef.OwnerClientId) &&
+            tugs[1].Cast.Start - tugs[0].Cast.Start >= .20 &&
+            Fighter.pickup.drops == 1 && !Chef.HeldRat && Last(Fighter).Wait == 45 &&
+            Last(Fighter).BoostUntil == Net.ServerTime.Time + 4 && Last(Chef).GripLock == 1.25f && Almost(Last(Chef).EscapeLock, 10),
+            "the tenth press frees the fighter even between pulls, with one burst and the original cooldowns");
     }
 
     private static void CheckFighterProgress()
