@@ -111,10 +111,15 @@ public sealed partial class TrioProbe
             _bowls.All(b => b.IsSpawned && b.ClogAmountVar.Value == 0) && _bell.IsSpawned && _bell.RingTimesVar.Value == 0 &&
             _bottle.IsSpawned && !_bottle.WasPushedVar.Value && !_bottle.IsTimingVar.Value,
             "stock devices, all idle");
+        // The registry includes every supported card even when it is excluded from this draw.
+        const GameGoal heist = (GameGoal)1007;
+        var registered = Targets.Where(pair => pair.Value?.GetType() == _task).ToArray();
+        var ids = registered.Select(pair => pair.Key).OrderBy(id => id).ToArray();
+        Log($"REGISTRY service={string.Join(",", ids)} draws={_draws} stock={_stockDraws} points={Points()}");
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && Deck().SequenceEqual(Expected) &&
-            new[] { Ovens, Toilets }.All(g => Targets.TryGetValue(g, out var t) &&
-                t?.GetType() == _task && t.GameGoal == g) &&
-            !Targets.Keys.Any(g => (int)g >= 1003) && Convert.ToInt32(Read(_session, "Features")) == 0 &&
+            ids.SequenceEqual(new[] { Ovens, Toilets, heist }) && registered.All(pair => pair.Value.GameGoal == pair.Key) &&
+            !new[] { Doors, Candles, Pour, Sinks }.Any(Targets.ContainsKey) &&
+            Convert.ToInt32(Read(_session, "Features")) == 0 &&
             Convert.ToInt32(Read(Frame, "Phase")) == 2 && !(bool)Read(_session, "Roles") &&
             Rat.UserNameVar.Value.ToString() == RatName && Score(0), "production draw and native goal registry");
         var devices = _doors.Cast<NetworkBehaviour>().Concat(_ovens).Concat(_bowls).Append(_bell).Append(_bottle);
