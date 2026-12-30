@@ -50,6 +50,10 @@ def main():
             run(*python, "-X", "utf8", f"{reviews}/check.py")
             run(*python, "-X", "utf8", f"{reviews}/build.py", "--edition", "v39", "--out", generated)
             run("node", f"{reviews}/check-reviews.cjs", generated)
+            run(*python, "-X", "utf8", f"{reviews}/picks/build.py", "--out", generated)
+            run("node", f"{reviews}/compare/build.cjs", generated)
+            for page in ("picks", "compare"):
+                run("node", f"{reviews}/{page}/check.cjs", generated)
         for folder in ("src", "tests", "examples", "extensions/Practice", "extensions/RatLab.Rooms"):
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
         flags = ["-p:NuGetAudit=false"] if args.offline else []

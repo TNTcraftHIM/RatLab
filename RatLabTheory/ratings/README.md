@@ -1,4 +1,10 @@
-# 职业评分 · v39
+# 先比较人选，再查原评分
+
+打开 **今晚选谁.html**，从同一个名额里分别选一个想赢时用的职业、一个想再玩一局的职业。两套选择分开记录，刷新即清空。页面按一厨七鼠、熟手开麦、三席分组和 30 秒任务暂停来判断。它不改游戏抽签。请承担代价的队友单独回答，尤其是被带走和被换进笼的人。
+
+**原评分对照.html** 可查 18 个身份、56 项技能与单次预算的变化。v39 的 72 个职业分项里，65 项挤在 3 和 4 分。选人时先看能否用别的办法做到，再比较熟手反击后的结果。评分不能单独决定削弱还是加强。
+
+## 职业评分 · v39
 
 用浏览器打开 **`v39职业评分.html`**。单独复制这一页就能离线查看、打分和导出。18 个身份，56 项技能与被动。**全表是纸面估分，未经同版真人整局校准，不能推算胜率。**
 
@@ -163,6 +169,19 @@ v25 r9 初评时 15 个身份中有 13 个「关键一手」得 4 分。复核�
 切换样例时，已有草稿会先请你确认。取消可保留原稿。点子只留在本页，离开前可用「分享这个点子」复制文字。
 
 ## 单独构建
+
+需要同时生成读本、两张对照页和原评分工具时，在仓库根目录执行下列命令。读本依赖见[研究项目说明](../README.md#复算与构建)，附表从仓内的效果目录复算，不单独复制到仓库外构建。文件都放进同一目录，才能从选人页跳到读本或原表。
+
+~~~sh
+python -B -X utf8 RatLabTheory/build.py
+python -B -X utf8 RatLabTheory/ratings/build.py --out RatLabTheory/.artifacts
+python -B -X utf8 RatLabTheory/ratings/picks/build.py --out RatLabTheory/.artifacts
+node RatLabTheory/ratings/compare/build.cjs RatLabTheory/.artifacts
+node RatLabTheory/ratings/picks/check.cjs RatLabTheory/.artifacts
+node RatLabTheory/ratings/compare/check.cjs RatLabTheory/.artifacts
+~~~
+
+### 只生成四个版本的原评分页
 
 复制整个 `ratings` 目录即可。用 Python 3.11 标准库在本目录运行。第一条在 `.artifacts` 生成四个版本的 HTML 和 JSON，第二条逐字节核对已有成品，第三条在内存核对历史成品、改分箭头、时机和消耗算例。可加 `--out 目录` 指定构建或核对位置。只生成 v39 用 `--edition v39`，只核对旧版用 `--edition v31 --check` 等。
 
