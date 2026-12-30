@@ -61,7 +61,7 @@ private void OnDestroy()
 
 ## 模块内的事件
 
-下表用于维护各自模块，第三方扩展请从[公共入口](#公共入口)接入。Advanced 的 [Frame](protocol.md#frame) 传当前状态，[Cast](protocol.md#cast) 传职业局效果。纯任务局只用前者。重复帧不能再次结算，客机首帧之前的效果会被丢弃。需要补发的效果由各自模块处理。
+下表用于维护各自模块，第三方扩展请从[公共入口](#公共入口)接入。Advanced 用 [Frame](protocol.md#frame) 传职业局状态和两种对局的结束帧，用 [TaskFrame](protocol.md#taskframe) 传纯任务局状态。[Cast](protocol.md#cast) 只传职业局效果。重复帧不能再次结算，客机首帧之前的效果会被丢弃。需要补发的效果由各自模块处理。
 
 | 从哪里观察 | 由谁确认 | 用什么反例自查 |
 | --- | --- | --- |

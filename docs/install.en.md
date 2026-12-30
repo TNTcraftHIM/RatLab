@@ -123,7 +123,9 @@ The following settings apply in the original restaurant, including single-room e
 
 **Missing a style?** Gunslinger and Exiler require matching Advanced reports from every player before the round starts. If those are the only styles enabled and a report is missing or out of date, the chef gets no main skill.
 
-The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**. Gameplay still uses `ratlab.advanced.v39`. Everyone needs the same **0.0.42** build.
+The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**.
+
+**Use the same build on every PC.** Roles & Tasks now uses `ratlab.advanced.v42`. Earlier builds are incompatible, even if they also report **0.0.42**. Multiplayer testing of this protocol is still pending.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -243,7 +245,7 @@ With **Roles for all**, the game draws from eligible roles without repeats until
 
 **Apply balance (11 values)** on **Versus Roles** restores the Scout refill delay, four Echo values (first warning, listening time, mark time and root duration), Glider drain and descent, all three Medium values and Warden’s robot chef duration. The other 52 synced values, including all three base cooldowns, stay unchanged. The button appears only when at least one of those eleven values differs from its default.
 
-Of the 112 room rules, 104 are in Roles & Tasks, 3 in Room & Rescue and 5 in Maps & Rooms. Of the 64 skill settings, 63 sync at the start of each round. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
+Of the 112 room rules, 104 are in Roles & Tasks, 3 in Room & Rescue and 5 in Maps & Rooms. Of the 64 skill settings, 63 sync when a round with **Versus Roles** starts. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
 
 The host also sets **Chef Styles → Warden → Time to alert (s)**. It defaults to 0.6 seconds. Adjust it in 0.1-second steps between 0.2 and 2.0 seconds for the next round.
 

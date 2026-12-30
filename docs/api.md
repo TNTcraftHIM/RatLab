@@ -80,7 +80,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 3 | 长桌横摆与后场对调 | 19 |
 | 4 | 长桌居中与后场对调 | 20 |
 
-[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。选择「随机整厅重排」时，返回实际抽到的 1～4。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和进阶帧的 `Frame.Layout` 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
+[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。选择「随机整厅重排」时，返回实际抽到的 1～4。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 
 v32 为该接口增加 `string RoomName(Location location)`。实现接口的插件须提供这个方法。它只在本端已建好的扩建房间与原房相似时返回原房的本机名称，其他地点返回 `null`，由调用方沿用原版译名。扩建时 `ReorderLayout` 仍为 0，任务点也可以不换位。查房名无需先判断这两项。
 
