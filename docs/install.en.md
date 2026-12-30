@@ -125,7 +125,7 @@ The following settings apply in the original restaurant, including single-room e
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**.
 
-**Use the same build on every PC.** Roles & Tasks now uses `ratlab.advanced.v42`. Earlier builds are incompatible, even if they also report **0.0.42**. Multiplayer testing of this protocol is still pending.
+**Use the same build on every PC.** Roles & Tasks now uses `ratlab.advanced.v42`. Earlier builds are incompatible, even if they also report **0.0.42**. Steam play across separate PCs still needs testing.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 

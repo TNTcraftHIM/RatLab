@@ -309,7 +309,7 @@
 
 ## 回归方法
 
-按[协议](protocol.md)核对大厅 `ratlab.lobby.3`、地图 `ratlab.rooms.7.0.0.42` 和对局 `ratlab.advanced.v42`。新对局协议待联机验收。保留同批文件摘要，早期 v42 记录单列。
+按[协议](protocol.md)核对大厅 `ratlab.lobby.3`、地图 `ratlab.rooms.7.0.0.42` 和对局 `ratlab.advanced.v42`。保留同批文件摘要，早期 v42 记录单列。
 
 **只开任务。** 在[双端](../tests/RatLab.GoalsPair/README.md)核对 [TaskFrame](protocol.md#taskframe) 含局次 33 字节，对照客机收到的身体编号、布局、任务进度、锁定截止与任务标志。用[模拟会话](../tests/RatLab.Tests/Transport/TaskFrameSessionTests.cs)确认旧频道、379 字节 `Tasks`、33 字节 `Match` 或 `Off` 均不能开局或改写本局。有效的 379 字节 `Off` 只能结束对应局次。
 
