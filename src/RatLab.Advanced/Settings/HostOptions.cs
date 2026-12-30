@@ -178,7 +178,7 @@ internal sealed class HostOptions
             if (!pair.Value.Enabled)
                 continue;
             enabled++;
-            if (rats == 1 && JobDraw.NeedsTeammate(pair.Key))
+            if (!JobDraw.FitsRatCount(pair.Key, rats))
                 continue;
             pool++;
             if (JobDraw.CanRepeat(pair.Key))

@@ -20,7 +20,9 @@ internal static class JobDraw
     internal static bool EnabledByDefault(Job job) => Roles.Contains(job);
     internal static bool EnabledByDefault(ChefStyle style) => Styles.Contains(style);
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
-    internal static bool NeedsTeammate(Job job) => job is Job.Magician or Job.Puppeteer;
+
+    // 普通鼠也能配合，按总鼠数判断，不看技能名额。
+    internal static bool FitsRatCount(Job job, int rats) => rats > 1 || job is not (Job.Magician or Job.Puppeteer);
 
     public static string Duty(Job job) => Vanguard.Contains(job) ? "duty.vanguard" : Rangers.Contains(job) ? "duty.ranger" :
         Support.Contains(job) ? "duty.support" : "duty.rat";
@@ -34,7 +36,7 @@ internal static class JobDraw
             return Deal(ids, jobs, Job.None, pick);
 
         enabled ??= EnabledByDefault;
-        bool Available(Job job) => enabled(job) && (ids.Count > 1 || !NeedsTeammate(job));
+        bool Available(Job job) => enabled(job) && FitsRatCount(job, ids.Count);
         var vanguard = Vanguard.Where(Available).ToList();
         var rangers = Rangers.Where(Available).ToList();
         var support = Support.Where(Available).ToList();

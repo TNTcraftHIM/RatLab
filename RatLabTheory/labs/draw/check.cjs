@@ -10,7 +10,9 @@ const source = read("src/RatLab.Advanced/Rules/JobDraw.cs");
 const labels = Object.fromEntries(read("src/RatLab.Advanced/Text/roles.tsv").split("\n").map(s => s.split("\t")));
 const names = text => [...text.matchAll(/Job\.(\w+)/g)].map(m => labels["job." + m[1].toLowerCase()]);
 const repeat = names(source.match(/bool CanRepeat.+;/)[0]);
-const needs = names(source.match(/bool NeedsTeammate.+;/)[0]);
+const solo = source.match(/bool FitsRatCount\([^)]*\)\s*=>\s*rats\s*>\s*1\s*\|\|\s*job is not \(([^;]+)\);/);
+assert.ok(solo, "Check JobDraw.FitsRatCount before computing single-rat eligibility");
+const needs = names(solo[1]);
 const order = ["Vanguard", "Rangers", "Support"].flatMap(group => {
   const line = source.split("Job[] " + group + " = {")[1].split("}")[0];
   const duty = labels["duty." + (group === "Rangers" ? "ranger" : group.toLowerCase())];

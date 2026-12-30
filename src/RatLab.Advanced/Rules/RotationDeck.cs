@@ -15,7 +15,7 @@ internal sealed class RotationDeck
         enabled ??= JobDraw.EnabledByDefault;
         var rats = roster.Where(job => job is not (Job.Chef or Job.Ghost)).ToArray();
         _pool = JobDraw.Roles.Where(job => job != Job.Wildcard && enabled(job))
-            .Where(job => rats.Length > 1 || !JobDraw.NeedsTeammate(job))
+            .Where(job => JobDraw.FitsRatCount(job, rats.Length))
             .Where(job => JobDraw.CanRepeat(job) || !rats.Contains(job))
             .ToArray();
         _pick = pick;
