@@ -365,9 +365,8 @@ internal static class PracticeHud
         Course.Layout when VariantLesson.Active => VariantLesson.Lesson(_map, _use),
         Course.Layout => (_goal, Exercises.Station),
         Course.Ring when RingRun.Completed => (Copy["ring.done"], Copy["ring.once"]),
-        Course.Ring when Exercises.Mice[0].HeldObject is IGameGoalObject { GameGoal: GameGoal.StealRing } =>
-            (Copy["ring.home"], Copy["ring.pipe"]),
-        Course.Ring => (Copy[RingRun.Site == 10 ? "ring.bar" : "ring.kitchen"],
+        Course.Ring when RingRun.Carrying => (Copy["ring.home"], Copy["ring.pipe"]),
+        Course.Ring => (Copy[RingRun.Dropped ? "ring.recover" : RingRun.Site == 10 ? "ring.bar" : "ring.kitchen"],
             Exercises.Mice[0].HeldObject ? Copy["ring.drop"] : _goal),
         Course.Struggle => Exercises.StruggleLesson(_taunt),
         Course.Escort => Exercises.EscortLesson,

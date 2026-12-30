@@ -12,7 +12,7 @@ internal sealed class PracticeEntry
     private readonly string _goal;
     internal readonly Func<bool> Matches;
     internal string Id { get; }
-    internal int Layout { get; }
+    internal int ReorderChoice { get; }
     internal string Title => _title();
     internal string MenuTitle => Id == "exile-mix" ? PracticeCatalog.Copy["title.exile-mix"] : Title;
     internal string Goal => PracticeCatalog.Copy[_goal];
@@ -27,10 +27,10 @@ internal sealed class PracticeEntry
         _enter = enter;
     }
 
-    internal PracticeEntry(string id, int layout)
-        : this(id, () => PracticeCatalog.Copy["title." + id], () => NativeReorder.Layout == layout, null)
+    internal PracticeEntry(string id, int choice)
+        : this(id, () => PracticeCatalog.Copy["title." + id], () => NativeReorder.Active && ReorderLab.Choice == choice, null)
     {
-        Layout = layout;
+        ReorderChoice = choice;
     }
 
     // 整张餐厅和戒指课要换场，普通课程仍在本场切换。
@@ -123,7 +123,8 @@ internal static class PracticeCatalog
             new PracticeEntry("reorder-north", 6),
             new PracticeEntry("reorder-south", 7),
             new PracticeEntry("reorder-tables", 8),
-            new PracticeEntry("reorder-cross", 9)
+            new PracticeEntry("reorder-cross", 9),
+            new PracticeEntry("reorder-delivery", ReorderLab.Delivery)
         }),
         ("group.annex", new[]
         {
@@ -163,7 +164,7 @@ internal static class PracticeCatalog
         {
             foreach (var group in Groups)
                 foreach (var item in group.Items)
-                    if ((item.Layout != 0) == ReorderLab.Requested && item.Matches())
+                    if ((item.ReorderChoice != 0) == ReorderLab.Requested && item.Matches())
                         return item;
             // -ratlab-template 仍可传自己的文件名。重练由 Room 保留已载入的图纸。
             return !ReorderLab.Requested && Room.Current == Course.Branch ? CustomMap : null;

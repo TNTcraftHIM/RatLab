@@ -9,23 +9,27 @@ using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
-/// <summary>整厅练习沿用原版出生、笼位、管道和物品抽签。仅第九课指定任务牌序。</summary>
+/// <summary>Choice 是整厅课序。第九、十课共用第九张布局，各自指定牌序，出生、笼位、管道和物品仍由原版抽取。</summary>
 [HarmonyPatch]
 internal static class ReorderLab
 {
-    internal static int Choice { get; set; } = Room.Hub ? 0 : ReadLayout(Environment.GetCommandLineArgs());
+    internal const int Delivery = 10;
+    internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
+    internal static int ActiveLayout => Choice == Delivery ? 9 : Choice;
     internal static bool Requested => Choice != 0;
-    internal static bool Scoring => Requested && !Room.LegacyChecks && NativeReorder.Active;
+    // 前九课的重排专项维持暂停计分。第十课另用实际入窝验证扣星和揭卡。
+    internal static bool Scoring => Requested && NativeReorder.Active && (!Room.LegacyChecks || Choice == Delivery);
     private static bool FixedDeck => NativeReorder.Layout == 9;
 
-    private static int ReadLayout(string[] args)
+    private static int ReadChoice(string[] args)
     {
         int i = Array.IndexOf(args, "-ratlab-reorder");
         if (i == -1)
             return 0;
         if (++i == args.Length || args[i].StartsWith("-", StringComparison.Ordinal))
             return 1;
-        return int.TryParse(args[i], out int number) && NativeReorder.Supports(number) ? number : -1;
+        return int.TryParse(args[i], out int number) &&
+            (number == Delivery || NativeReorder.Supports(number)) ? number : -1;
     }
 
     internal static void Theme(GameManager game)
@@ -44,7 +48,7 @@ internal static class ReorderLab
             return;
         try
         {
-            NativeReorder.Begin(Choice);
+            NativeReorder.Begin(ActiveLayout);
         }
         catch (Exception error)
         {
@@ -62,8 +66,11 @@ internal static class ReorderLab
             NativeReorder.Place();
             // 四个机关已由 InitGoals 初始化。换牌会重建任务书和短清单，换课开新局时重新抽签。
             if (FixedDeck)
-                PracticeGoals.Replace((int)GameGoal.HackComputer, (int)GameGoal.ChewCables,
+            {
+                var first = Choice == Delivery ? GameGoal.StealRing : GameGoal.HackComputer;
+                PracticeGoals.Replace((int)first, (int)GameGoal.ChewCables,
                     (int)GameGoal.ExtinguishCandles, (int)GameGoal.StealReservedSign);
+            }
             else if (NativeReorder.WithPantry && GameCanvas.instance &&
                 GameCanvas.instance.GetScreen<GameScreen>() is GameScreen screen && screen)
             {

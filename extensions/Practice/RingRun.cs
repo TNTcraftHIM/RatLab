@@ -6,10 +6,13 @@ namespace RatLab.Practice;
 internal static class RingRun
 {
     private const GameGoal Goal = GameGoal.StealRing;
+    private static PickUpInteractable _ring;
 
     internal static int Site => TrainingRules.RingSite(Room.Current, Restaurant.Layout);
     internal static bool Completed => Room.Current == Course.Ring && GameManager.instance.GoalCompleted(Goal);
     internal static bool Scoring => Room.Current == Course.Ring && Room.Ready && !Completed;
+    internal static bool Carrying => _ring && Exercises.Mice[0].HeldObject == _ring;
+    internal static bool Dropped => _ring && _ring.LastHeldBy && !_ring.HeldBy;
 
     internal static bool Begin(bool kitchen)
     {
@@ -45,6 +48,7 @@ internal static class RingRun
 
         // 保留原版初始星数。唯一一张卡由 CheckWinConditions 扣星、计分并划掉，送达后仍可重练。
         PracticeGoals.Replace((int)Goal);
+        _ring = ring;
         return true;
     }
 }

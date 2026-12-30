@@ -241,7 +241,7 @@ internal static partial class RoomChecks
                     yield return HubClick(pages > 0 ? "Next" : "Previous");
                 int round = Round.Id;
                 var entry = PracticeCatalog.At(group, index);
-                bool reload = entry.Layout > 0 || NativeReorder.Active || id == "ring" || Room.Current == Course.Ring;
+                bool reload = entry.ReorderChoice > 0 || NativeReorder.Active || id == "ring" || Room.Current == Course.Ring;
                 string target = "Lesson" + index % PracticeHub.PageSize;
                 if (!HubRow(target, entry.MenuTitle, entry.Goal))
                     throw new System.InvalidOperationException($"The lesson row for {id} is not visible");
@@ -264,7 +264,7 @@ internal static partial class RoomChecks
         int slot = index < 0 ? PracticeTools.Count - 1 : index;
         var entry = PracticeCatalog.Current;
         int round = Round.Id;
-        bool reload = slot == 0 && entry.Layout > 0 || entry.Id == "ring" && slot is 0 or 1;
+        bool reload = slot == 0 && entry.ReorderChoice > 0 || entry.Id == "ring" && slot is 0 or 1;
         yield return HubClick("Tool" + slot);
         if (reload)
             yield return HubAwaitLoad(entry.Id, round);
