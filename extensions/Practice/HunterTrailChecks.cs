@@ -73,6 +73,8 @@ internal static partial class RoomChecks
         while (runner.CharacterController.transform.position.x < start.x + 1.05f && Time.time < limit)
             yield return null;
         Exercises.Assist(Course.Listening);
+        Room.Trace($"Hunter runner stopped frame={Time.frameCount} t={Time.unscaledTimeAsDouble:F3} " +
+            $"from={start:F3} to={runner.CharacterController.transform.position:F3}");
         yield return Delay(.18f);
         Check("the grounded runner moves but its prints stay hidden before Shift",
             runner.CharacterController.transform.position.x > start.x + .9f && runner.IsGroundedVar.Value &&
@@ -136,7 +138,8 @@ internal static partial class RoomChecks
             }
             Check("the hunter sees zero prisoners without a drain penalty", ShowsHunt(0, 0, asChef: true));
             var mesh = TrackMesh();
-            Room.Trace($"Hunter prints on the chef camera: {(mesh ? mesh.vertexCount / 4 : 0)}");
+            Room.Trace($"Hunter prints on the chef camera: {(mesh ? mesh.vertexCount / 4 : 0)} " +
+                $"frame={Time.frameCount} t={Time.unscaledTimeAsDouble:F3} dt={Time.unscaledDeltaTime:F3}");
             Check("fresh forward paw prints appear on the visible floor while the chef stands still",
                 !Hunt.OnTrail && ForwardPrint(mesh));
             CaptureTrail("hunter-prints");
@@ -162,6 +165,7 @@ internal static partial class RoomChecks
                 !Hunt.Analyzed && !HubReport() && Jobs.State(chef).HuntUntil == until);
 
             // 同一局换到鼠方的本机身体。原版控制器扣体力，服务器扣饱食；笼内活鼠提供同期对照。
+            int switched = Time.frameCount;
             chef.ControllingClientIdVar.Value = RatStatus.Parked;
             runner.ControllingClientIdVar.Value = game.NetworkManagerReal.LocalClientId;
             GameCamera.instance.HardsetPosition();
@@ -169,6 +173,9 @@ internal static partial class RoomChecks
             Check("the free runner receives tier three without the chef's track mesh", runner.IsControlled &&
                 !chef.IsControlled && !TrackMesh() && !Hunt.OnTrail && LocalView.TryGetState(runner, out var pressure) &&
                 pressure.HuntTier == 3 && pressure.HuntUntil == until && Now() < until);
+            Room.Trace($"Hunter rat HUD frames={switched}..{Time.frameCount} dt={Time.unscaledDeltaTime:F3} " +
+                $"left={until - Now():F3} root={hud && hud.gameObject.activeInHierarchy} cage={runner.IsInCage()} " +
+                $"reason={reason && reason.isActiveAndEnabled} '{reason?.text}' cost={cost && cost.isActiveAndEnabled} '{cost?.text}'");
             Check("the free rat sees three prisoners and both costs", ShowsHunt(3, 45));
             Snapshot("hunter-pressure");
             // 单机只有三只陪练。只替换传给 HUD 的显示帧，核实大房与格斗家免耗的文字。
@@ -254,8 +261,10 @@ internal static partial class RoomChecks
         if (!Room.HasArg("-ratlab-preview"))
             return;
         // 足迹由 RenderMesh 逐帧提交。离屏截取发生在本帧 LateUpdate 前，先提交同一份本机画面。
+        double started = Time.realtimeSinceStartupAsDouble;
         LocalView.Draw();
         Snapshot(name);
+        Room.Trace($"Hunter {name} render={Time.realtimeSinceStartupAsDouble - started:F3}s frame={Time.frameCount}");
     }
 
     private static IEnumerator CheckTrailBarrier(ChefController chef, Mesh mesh)
@@ -301,6 +310,12 @@ internal static partial class RoomChecks
         var body = chef.CharacterController.transform;
         var origin = body.position;
         var heading = body.forward * input.y;
+        int frame = Time.frameCount;
+        double started = Time.unscaledTimeAsDouble;
+        var mesh = TrackMesh();
+        var print = mesh && mesh.vertexCount >= 4 ? HunterPrint(chef, mesh) : Vector3.zero;
+        var view = GameCamera.instance.Cam.WorldToViewportPoint(print);
+        bool aimed = TrailView.Aimed;
         var step = new WaitForFixedUpdate();
         float normal = chef.Acceleration * Time.fixedDeltaTime, peak = 0;
         bool following = false;
@@ -316,7 +331,9 @@ internal static partial class RoomChecks
         }
         DrillInput.Move = Vector2.zero;
         float distance = Vector3.Dot(body.position - origin, heading);
-        Room.Trace($"Hunter pace input={input} distance={distance:F3} peak={peak:F3} following={following} bonus={bonus}");
+        Room.Trace($"Hunter pace input={input} distance={distance:F3} peak={peak:F3} following={following} bonus={bonus} " +
+            $"frames={frame}..{Time.frameCount} t={started:F3}..{Time.unscaledTimeAsDouble:F3} " +
+            $"origin={origin:F3} grounded={chef.CharacterController.isGrounded} cachedPrint={print:F3} view={view:F3} aimed={aimed}");
         Check($"hunter input {input} receives {bonus}% only along visible tracks",
             distance > .1f && following == (bonus > 0) && Mathf.Abs(peak - 1 - bonus * .01f) < .025f);
         if (bonus == 40)

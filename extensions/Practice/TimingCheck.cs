@@ -25,8 +25,9 @@ internal sealed class TimingCheck
         if (Done)
             return null;
         var input = InputController.instance;
-        if (!rat || !rat.CanControlCharacter() || rat.IsHeldByChef || rat.IsStunnedOrDead() ||
-            !input || !input.PlayerInput || input.GetShowTodo() || elapsedSeconds < TimingWindow.Trigger * durationSeconds)
+        if (elapsedSeconds < TimingWindow.Trigger * durationSeconds ||
+            !rat || !rat.CanControlCharacter() || rat.IsHeldByChef || rat.IsStunnedOrDead() ||
+            !input || !input.PlayerInput || input.GetShowTodo())
         {
             Pause();
             return null;

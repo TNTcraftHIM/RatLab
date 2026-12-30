@@ -63,17 +63,33 @@ internal static class NativeDoorways
             Grille(Original("RoosterInteractable (3)", new Vector3(-9.546f, .368f, -6.727f)));
             Grille(Original("RoosterInteractable (2)", new Vector3(-5.743f, .368f, -16.541f)));
 
-            Hide(Original("box_1 (1)", new Vector3(-9.208f, .452f, -6.134f)));
-            Hide(Original("box_flat (1)", new Vector3(-8.0196f, .4606f, -5.69f)));
-            Hide(Original("cardboardbox (16)", new Vector3(-9.037f, -.03f, -6.029f)));
-            Hide(Original("cardboardbox (17)", new Vector3(-8.078f, -.022f, -5.508f)));
-            foreach (var group in roots.Where(item => item.name is "ActiveForHolidays" or "InactiveForHolidays"))
-                foreach (Transform item in group.transform)
-                    if (item.name is "gift_enterable" or "kratje (6)" or "kratje (10)" &&
-                        Mathf.Abs(item.position.x + 5.34f) < .1f && Mathf.Abs(item.position.z + 15.40f) < .12f)
-                        Hide(item);
+#if RATLAB_PRACTICE
+            if (NativeReorder.WithDispatch)
+            {
+                // 原门前的箱子已跟着刷物点搬走。厨房只撤货架后的单格墙，保留水槽背墙。
+                OpenWall(Original("wall (39)", new(-5, 0, -10)), "Plane.021", "Plane.087", Edges);
+                // 原厨房西门两面的门心相同，办公室侧朝东、厨房侧朝西。木门套仍取厨房南门。
+                var west = new Vector3(-6, 0, -4);
+                Entrance(_trim.transform, Office, 180, Original("doorway (10)", new(-7, 0, -4)), frame,
+                    new Pose(west, Quaternion.LookRotation(Vector3.right)));
+                Entrance(_trim.transform, NativeDispatch.Kitchen, 270, Original("doorway (7)", new(-5, 0, -4)), frame,
+                    new Pose(west, Quaternion.LookRotation(Vector3.left)));
+            }
+            else
+#endif
+            {
+                Hide(Original("box_1 (1)", new Vector3(-9.208f, .452f, -6.134f)));
+                Hide(Original("box_flat (1)", new Vector3(-8.0196f, .4606f, -5.69f)));
+                Hide(Original("cardboardbox (16)", new Vector3(-9.037f, -.03f, -6.029f)));
+                Hide(Original("cardboardbox (17)", new Vector3(-8.078f, -.022f, -5.508f)));
+                foreach (var group in roots.Where(item => item.name is "ActiveForHolidays" or "InactiveForHolidays"))
+                    foreach (Transform item in group.transform)
+                        if (item.name is "gift_enterable" or "kratje (6)" or "kratje (10)" &&
+                            Mathf.Abs(item.position.x + 5.34f) < .1f && Mathf.Abs(item.position.z + 15.40f) < .12f)
+                            Hide(item);
 
-            Entrance(_trim.transform, Office, 180, door, frame);
+                Entrance(_trim.transform, Office, 180, door, frame);
+            }
             Entrance(_trim.transform, Store, 270, door, frame);
             foreach (var (item, _) in Hidden)
                 item.SetActive(false);
@@ -159,7 +175,8 @@ internal static class NativeDoorways
         }
     }
 
-    internal static void Entrance(Transform parent, Vector3 center, float yaw, Transform donor, Transform frame)
+    internal static void Entrance(Transform parent, Vector3 center, float yaw, Transform donor, Transform frame,
+        Pose? panelDoor = null)
     {
         var turn = Quaternion.Euler(0, yaw, 0);
         Transform Copy(Transform source)
@@ -168,8 +185,15 @@ internal static class NativeDoorways
                 source.GetComponentsInChildren<Component>(true).Any(c =>
                     c is not (Transform or MeshFilter or MeshRenderer or MeshCollider)))
                 throw new InvalidOperationException($"Unsafe or missing doorway trim: {source?.name}.");
-            var point = center + turn * (source.position - frame.position);
-            var copy = Object.Instantiate(source.gameObject, point, turn * source.rotation, parent);
+            var rotation = turn;
+            var anchor = frame.position;
+            if (source != frame && panelDoor is Pose panel)
+            {
+                anchor = panel.position;
+                rotation *= Quaternion.Inverse(panel.rotation);
+            }
+            var point = center + rotation * (source.position - anchor);
+            var copy = Object.Instantiate(source.gameObject, point, rotation * source.rotation, parent);
             copy.transform.localScale = source.lossyScale;
             foreach (var mesh in copy.GetComponentsInChildren<MeshRenderer>(true))
             {

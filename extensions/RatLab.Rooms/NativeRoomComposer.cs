@@ -35,6 +35,45 @@ internal static class NativeRoomComposer
     internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
         Vector3 destinationDoor, int yaw, Vector3 otherDoor) =>
         Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor }, true, false);
+
+    // 借原储藏室的结构和照明，按六米宽重排两米墙片。室内货物是随刷物点搬来的原件。
+    internal static void DispatchShell(Transform root)
+    {
+        var source = new Bounds(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10));
+        var doors = new List<Vector3> { NativeDoorways.Office, NativeDoorways.Store, NativeDispatch.Kitchen };
+        int visuals = 0, solids = 0;
+        Perimeter(root, source, doors, new List<Bounds>(), false, 0, ref visuals, ref solids, NativeDispatch.Area);
+
+        // 与原补光保持同一偏移，只借吊灯的静态部件，不复制开关、灯控或声音。
+        var offset = NativeDispatch.Area.center - source.center;
+        NativeRoomLights.Build(root, source, Vector3.zero, offset, 0);
+        var original = Array.Find(root.gameObject.scene.GetRootGameObjects(), go => go.name == "Lamp (6)");
+        if (!original || !original.activeInHierarchy || !original.GetComponent<Lamp>())
+            throw new InvalidOperationException("Missing active storage pendant.");
+        var lamp = new GameObject(Prefix + "Pendant").transform;
+        lamp.SetParent(root, false);
+        lamp.SetPositionAndRotation(original.transform.position + offset, original.transform.rotation);
+        lamp.localScale = original.transform.lossyScale;
+        Copy(original.transform.Find("lampje"), lamp);
+        Copy(original.transform.Find("Sphere"), lamp);
+
+        static void Copy(Transform from, Transform parent)
+        {
+            if (!from || !from.TryGetComponent<MeshRenderer>(out var mesh) || mesh.isPartOfStaticBatch ||
+                !from.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh)
+                throw new InvalidOperationException("Missing storage pendant mesh.");
+            var target = new GameObject(Prefix + from.name).transform;
+            target.SetParent(parent, false);
+            target.SetLocalPositionAndRotation(from.localPosition, from.localRotation);
+            target.localScale = from.localScale;
+            Visual(target.gameObject, mesh, filter.sharedMesh);
+            if (from.TryGetComponent<MeshCollider>(out var collider) && collider.enabled && !collider.isTrigger)
+                Solid(target.gameObject, collider);
+            foreach (Transform child in from)
+                if (child.gameObject.activeSelf)
+                    Copy(child, target);
+        }
+    }
 #endif
 
     internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
@@ -358,35 +397,35 @@ internal static class NativeRoomComposer
     }
 
     private static void Perimeter(Transform origin, Bounds source, List<Vector3> doors, List<Bounds> clear,
-        bool mouseOnly, int passageRoom, ref int visuals, ref int solids)
+        bool mouseOnly, int passageRoom, ref int visuals, ref int solids, Bounds? footprint = null)
     {
         bool turned = passageRoom is 4 or 5;
-        var lo = source.min;
-        var hi = source.max;
+        var area = footprint ?? source;
         var originals = origin.gameObject.scene.GetRootGameObjects();
-        var (wall, gate, corner, middle) = (Mathf.RoundToInt(lo.x), Mathf.RoundToInt(lo.z)) switch
+        var (wall, gate, corner, middle) = (Mathf.RoundToInt(source.min.x), Mathf.RoundToInt(source.min.z)) switch
         {
             (-14, -7) => (Find("wall (46)"), Find("doorway (10)"), Find("corner_90_degrees (18)"), Find("floor (9)")),
             (-6, -23) => (Find("wall (60)"), Find("doorway (9)"), Find("corner_90_degrees (16)"), Find("floor_new (1)")),
             (-6, -13) => (Find("wall (29)"), Find("doorway (4)"), Find("corner_90_degrees (10)"), Find("floor (10)")),
-            _ => throw new ArgumentException($"Unknown restaurant room at {lo}.")
+            _ => throw new ArgumentException($"Unknown restaurant room at {source.min}.")
         };
         var core = middle.GetComponent<MeshRenderer>();
         if (!core || !core.enabled || !middle.GetComponent<MeshCollider>() ||
             Mathf.Abs(core.bounds.size.x + 4 - source.size.x) > .01f ||
             Mathf.Abs(core.bounds.size.z + 4 - source.size.z) > .01f)
             throw new InvalidOperationException("Missing native restaurant floor.");
-        int rowCount = Mathf.RoundToInt(source.size.z * .5f);
-        int colCount = Mathf.RoundToInt(source.size.x * .5f);
+        var lo = area.min;
+        int rowCount = Mathf.RoundToInt(area.size.z * .5f);
+        int colCount = Mathf.RoundToInt(area.size.x * .5f);
         int parts = 0, exits = 0;
         // 三个原房的整块地面沿局部 X/Y 铺设，Z 为高度。地板、吊顶与夹层都用世界三平面投射，
         // 扩大水平尺寸不改变木纹密度。整间只留一份原生水平网格和它的碰撞，避免分块接缝。
         var deck = new GameObject(Prefix + middle.name).transform;
         deck.SetParent(origin, false);
-        deck.localPosition = new Vector3(source.center.x, 0, source.center.z);
+        deck.localPosition = new Vector3(area.center.x, 0, area.center.z);
         deck.localRotation = middle.rotation;
         deck.localScale = Vector3.Scale(middle.lossyScale, new Vector3(
-            source.size.x / core.bounds.size.x, source.size.z / core.bounds.size.z, 1));
+            area.size.x / core.bounds.size.x, area.size.z / core.bounds.size.z, 1));
         Copy(middle, deck);
 
         for (int x = 0; x < colCount; x++)

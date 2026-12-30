@@ -26,11 +26,12 @@ internal static class NativeReorder
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
-    // 布局 5～7、10 仅在隔离练习提供。10 让办公室北廊和传菜间连通，前厅保留原桌位。
+    // 布局 5～7、10、11 仅在隔离练习提供。10 合用北廊和传菜间，11 在后场新开三扇常开门。
 #if RATLAB_PRACTICE
     internal static bool WithNorth => Layout is 6 or 10;
     internal static bool WithSouth => Layout == 7;
-    internal static bool Supports(int layout) => layout is >= 1 and <= 10;
+    internal static bool WithDispatch => Layout == NativeDispatch.Layout;
+    internal static bool Supports(int layout) => layout is >= 1 and <= NativeDispatch.Layout;
 #else
     internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 8 or 9;
 #endif
@@ -61,6 +62,8 @@ internal static class NativeReorder
                 NativeNorth.Select(_current);
             if (WithSouth)
                 NativeSouth.Select(_current);
+            if (WithDispatch)
+                NativeDispatch.Select(_current);
 #endif
             if (DiningMoved)
                 SwapDining.Select(_current);
@@ -89,6 +92,8 @@ internal static class NativeReorder
 #if RATLAB_PRACTICE
         if (WithNorth)
             NativeNorth.Build(_current);
+        if (WithDispatch)
+            NativeAnnex.BuildDispatch();
 #endif
         Physics.SyncTransforms();
         if (WithPantry)
@@ -116,6 +121,11 @@ internal static class NativeReorder
         if (WithSouth)
         {
             NativeSouth.Draw(plan);
+            return;
+        }
+        if (WithDispatch)
+        {
+            NativeDispatch.Draw(plan);
             return;
         }
 #endif
@@ -185,6 +195,10 @@ internal static class NativeReorder
             {
                 try
                 {
+#if RATLAB_PRACTICE
+                    if (WithDispatch)
+                        NativeAnnex.Clear();
+#endif
                     if (WithPantry)
                         NativeAnnex.Clear();
                 }

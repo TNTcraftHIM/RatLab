@@ -1417,6 +1417,7 @@ internal static partial class NativeHud
             _markedGoal = selected;
             _objective = Pin("ratlab-goal-" + selected, PlanElement.GetGoalText(selected, preferShort: true),
                 out _objectiveLabel, ServiceTask.IsCustom(selected) ? 380 : 290);
+            Signpost(_objective, _objectiveLabel);
         }
         else if (_markedStatus != status)
             HudArt.Set(_objectiveLabel, PlanElement.GetGoalText(selected, preferShort: true));
@@ -1424,6 +1425,9 @@ internal static partial class NativeHud
         _objective.WorldPos = nearest.transform.position;
         _objective.ResetTime();
     }
+
+    static partial void Signpost(AlertMessageElement marker, TextMeshProUGUI label);
+    static partial void LastPosition(AlertMessageElement marker);
 
     private static AlertMessageElement Pin(string id, string caption, out TextMeshProUGUI label, float width = 290)
     {
@@ -1446,6 +1450,7 @@ internal static partial class NativeHud
         RatLab.API.Panel.Notify(Text.Format("cage.moved", place));
         _cageSite = site;
         var marker = Pin("ratlab-cage", Text.Format("cage.marker", place), out _cageLabel);
+        Signpost(marker, _cageLabel);
         marker.WorldPos = GameManager.instance.RatCage.transform.position;
         // 网络物体的位置可能迟于房主的状态消息。先按原版笼位定位。
         foreach (var spot in Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None))
@@ -1474,7 +1479,7 @@ internal static partial class NativeHud
             return null;
         var point = new Vector3(cast.X, cast.Y, cast.Z);
         if (hunt)
-            return Alert(screen, point, $"ratlab-hunt-{cast.Actor}-{Time.frameCount}", left);
+            return ReportPoint(screen, point, $"ratlab-hunt-{cast.Actor}-{Time.frameCount}", left, sound: HuntSound);
 
         // 监听首个命中可能先于本帧的监听状态到达。一次敲锅只响一次，后续位置与内鬼报点静默。
         bool current = LocalView.TryGetState(chef, out var state);
@@ -1483,15 +1488,27 @@ internal static partial class NativeHud
             state.Cue is Cue.Windup or Cue.Listening && _heardSequence != state.Sequence)
         {
             _heardSequence = state.Sequence;
-            return Alert(screen, point, $"ratlab-echo-{cast.Actor}-{state.Sequence}", left);
+            return ReportPoint(screen, point, $"ratlab-echo-{cast.Actor}-{state.Sequence}", left, sound: true);
         }
-        string id = $"ratlab-echo-{cast.Actor}";
+        var marker = ReportPoint(screen, point, $"ratlab-echo-{cast.Actor}", left, sound: false);
+        ChefMovement.Report(marker, cast);
+        return marker;
+    }
+
+#if !RATLAB_PRACTICE
+    private const bool HuntSound = true;
+
+    private static AlertMessageElement ReportPoint(GameScreen screen, Vector3 point, string id, float seconds, bool sound) =>
+        sound ? Alert(screen, point, id, seconds) : NewPoint(screen, point, id, seconds);
+#endif
+
+    private static AlertMessageElement NewPoint(GameScreen screen, Vector3 point, string id, float seconds)
+    {
         var marker = Object.Instantiate(screen.AlertMessageElementPrefab);
         marker.Id = id;
         marker.transform.SetParentClean(screen.AlertMessageParent);
         marker.WorldPos = point;
-        marker.MaxTime = left;
-        ChefMovement.Report(marker, cast);
+        marker.MaxTime = seconds;
         return marker;
     }
 
@@ -1523,7 +1540,7 @@ internal static partial class NativeHud
     {
         // 第二声首个位置随命中帧到达。原版碰到同名标记只重置计时。
         string id = $"ratlab-{_screen.GetInstanceID()}-{state.Sequence}-{(int)state.Cue}";
-        Alert(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, Listen.MarkerSeconds));
+        ReportPoint(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, Listen.MarkerSeconds), sound: true);
     }
 
     private static void Feedback(in Frame state, bool chef, Cue cue, float signal, float now, bool refresh)

@@ -11,10 +11,11 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    // 按整厅选课编号排列，与菜单位置和实际布局号分开核对。
     private static readonly string[] HubLayouts =
     {
         "reorder-back", "reorder-front", "reorder-both", "reorder-four", "reorder-pantry", "reorder-north",
-        "reorder-south", "reorder-tables", "reorder-cross", "reorder-delivery", "reorder-circuit"
+        "reorder-south", "reorder-tables", "reorder-cross", "reorder-delivery", "reorder-circuit", "reorder-dispatch"
     };
     private static readonly GameGoal[] CircuitGoals = { ServiceTask.Ovens, ServiceTask.Toilets, ServiceTask.Heist };
 
@@ -37,7 +38,13 @@ internal static partial class RoomChecks
     // 分开检查前后两块。即使目录和模式号吻合，场景未换、上张图的管道未拆或办公桌未搬也会失败。
     private static void HubFixtures(int choice, GameObject previous)
     {
-        int layout = choice switch { ReorderLab.Delivery => 9, ReorderLab.Circuit => 10, _ => choice };
+        int layout = choice switch
+        {
+            ReorderLab.Delivery => 9,
+            ReorderLab.Circuit => 10,
+            ReorderLab.Dispatch => 11,
+            _ => choice
+        };
         bool pantry = layout is 5 or 10;
         bool north = layout is 6 or 10;
         var game = GameManager.instance;
@@ -63,6 +70,7 @@ internal static partial class RoomChecks
         Check($"restaurant {layout} has only the requested passages", NativeAnnex.Room == (pantry ? 6 : 0) &&
             NativeNorth.Active == north && NativeReorder.WithPantry == pantry &&
             NativeReorder.WithNorth == north && NativeReorder.WithSouth == (layout == 7) &&
+            NativeReorder.WithDispatch == (layout == NativeDispatch.Layout) &&
             NativeReorder.WithFourTables == (layout is 8 or 9) && NativeReorder.BackRoomsSwapped == back &&
             Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
                 t.name == "RatLab · Pantry hatch") == (pantry ? 1 : 0));
@@ -72,6 +80,8 @@ internal static partial class RoomChecks
             NorthFixtures($"menu round {Round.Id}", layout, Object.FindAnyObjectByType<BookInteractable>(), false);
         if (layout is 0 or 7)
             SouthFixtures($"menu round {Round.Id}", layout);
+        if (layout is 0 or NativeDispatch.Layout)
+            DispatchFixtures($"menu round {Round.Id}", layout);
         Check($"restaurant {layout} is isolated with five bodies and no old lesson props",
             Room.Ready && Isolation.LocalProfile && game.CurrentLevel.Id == LevelId.Restaurant &&
             game.InTestModeVar.Value == (layout != 10) && ReorderLab.CircuitActive == (layout == 10) &&
@@ -156,18 +166,22 @@ internal static partial class RoomChecks
     private static IEnumerator HubMapRows(string id, int choice)
     {
         var (group, row, option) = HubFind(id);
-        string[] options = choice switch
+        (int restaurantRow, string[] options) = choice switch
         {
-            2 or 8 => new[] { "reorder-front", "reorder-tables" },
-            5 or 6 or 7 => new[] { "reorder-pantry", "reorder-north", "reorder-south" },
-            9 or ReorderLab.Delivery => new[] { "reorder-cross", "reorder-delivery" },
-            _ => null
+            ReorderLab.Circuit => (0, null),
+            ReorderLab.Dispatch => (1, null),
+            1 => (2, null),
+            2 or 8 => (3, new[] { "reorder-front", "reorder-tables" }),
+            3 or 4 => (4, new[] { "reorder-both", "reorder-four" }),
+            9 or ReorderLab.Delivery => (5, new[] { "reorder-cross", "reorder-delivery" }),
+            5 or 6 or 7 => (-1, new[] { "reorder-pantry", "reorder-north", "reorder-south" }),
+            _ => throw new System.ArgumentOutOfRangeException(nameof(choice))
         };
         var copy = PracticeCatalog.Copy;
-        string category = choice is 5 or 6 or 7 ? "group.rooms" : "group.restaurant";
+        string category = restaurantRow < 0 ? "group.rooms" : "group.restaurant";
         Check($"{id} reopens on its own row in {category}", HubFocused(id) &&
             PracticeCatalog.GroupTitle(group) == copy[category] && PracticeHub.Parent == (options == null ? -1 : row) &&
-            (choice != ReorderLab.Circuit || row == 0));
+            (restaurantRow < 0 || row == restaurantRow && PracticeCatalog.Count(group) == 6));
         if (options == null)
             yield break;
         bool shown = PracticeHub.Pages == 1 && PracticeHub.Count == options.Length && !HubButton("Lesson" + options.Length);
@@ -235,21 +249,27 @@ internal static partial class RoomChecks
             }
             HubFixtures(choice, previous);
             previous = GameObject.Find("computerTable");
-            if (choice is not (ReorderLab.Delivery or ReorderLab.Circuit))
+            if (choice is ReorderLab.Delivery or ReorderLab.Circuit)
+            {
+                yield return HubSelect("reorder-tables");
+                HubFixtures(8, previous);
+                var screen = GameCanvas.instance.GetScreen<GameScreen>();
+                var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
+                Check($"leaving {id} restores the ordinary practice book and short list",
+                    pages.Select(p => (int)p.MyGoal).SequenceEqual(LayoutGoals()) &&
+                    pages.All(p => !p.GoalText.text.Contains("???") && !p.GoalText.text.Contains("<s>") &&
+                        !CircuitGoals.Contains(p.MyGoal)) && screen.TodoText.text == screen.GetGoalsText());
+                previous = GameObject.Find("computerTable");
+            }
+            // 分别从四桌和配货间回普通课，核对桌位、门洞与货架都已复原。
+            if (choice is not (ReorderLab.Circuit or ReorderLab.Dispatch))
                 continue;
-            yield return HubSelect("reorder-tables");
-            HubFixtures(8, previous);
-            var screen = GameCanvas.instance.GetScreen<GameScreen>();
-            var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
-            Check($"leaving {id} restores the ordinary practice book and short list",
-                pages.Select(p => (int)p.MyGoal).SequenceEqual(LayoutGoals()) &&
-                pages.All(p => !p.GoalText.text.Contains("???") && !p.GoalText.text.Contains("<s>") &&
-                    !CircuitGoals.Contains(p.MyGoal)) && screen.TodoText.text == screen.GetGoalsText());
+            string leaving = PracticeCatalog.Current.Id;
+            yield return HubSelect("sprint");
+            HubFixtures(0, previous);
+            Check($"leaving {leaving} restores the ordinary sprint lesson", TourReady(PracticeCatalog.Current));
             previous = GameObject.Find("computerTable");
         }
-        yield return HubSelect("sprint");
-        HubFixtures(0, previous);
-        Check("leaving the four tables restores the ordinary sprint lesson", TourReady(PracticeCatalog.Current));
         yield return HubSelect("duel");
         Check("after the restaurant tour a fresh range is playable", DuelLab.Running && DuelLab.Gun &&
             DuelLab.Gun.IsSpawned && DuelLab.Gun.BulletCountVar.Value == 3 && Exercises.Chef.CanControlCharacter());

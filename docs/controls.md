@@ -67,6 +67,8 @@
 
 **依据和限度**
 
+**练习中已接入的部分。** [练习图标](../extensions/Practice/MarkerArt.cs)只换绘制层。追猎、敲锅与内鬼报点用空心菱形，追猎采样静默，敲锅每声保留首次命中的反馈音。搬笼与侦察最近任务用金色路标。原版夹响等环境警报照旧。双厕收点仍是[推演](../RatLabTheory/paper.md#减少提示怎么反倒更吵了)，联机包没有改图标。
+
 - [《守望先锋 2》的报点设计](https://overwatch.blizzard.com/en-us/news/23785337/an-inside-look-at-the-ping-system/)明确区分可见中的目标和最后发现处。[《彩虹六号：围攻》Ping 2.0](https://news.ubisoft.com/en-us/article/2r5hr884VuucgwjWXk0Nty/rainbow-six-siege-operation-shadow-legacy-operator-map-and-gameplay-update-guide)用目标类别补充位置。这里借用信息的含义，菱形和路标由本项目试选。
 - [Xbox 无障碍指南 103](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/103)建议组合图形、文字与声音。把两种叹号截图转成灰阶后仍应能区分事件与导航。治疗失手时操作者有文字反馈，仅在伤鼠处播放一次空间音效。若补视觉等价提示，应先匹配可听范围，避免额外暴露精确坐标。
 - [《黎明杀机》的噪声通知](https://deadbydaylight.com/game/)展示了操作失败如何给追击方一条可行动的信息。这里分开处理，瓶身碰响报告固定地点，包扎失误只让伤鼠叫一次。没有额外扣进度，按对也不加速。

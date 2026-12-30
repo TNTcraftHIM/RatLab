@@ -37,15 +37,34 @@ internal static class AnnexSigns
             // 牌框横放，局部 Z 为宽、X 为高。办公室门心到书柜只有 59 cm，左右各留 5 cm。
             var scale = new Vector3(.36f / size.x, .02f / size.y, 1.08f / size.z);
             var labels = group.AddComponent<Captions>();
-            bool office = room is 2 or 5;
             var west = Door(NativeDoorways.Office);
             var south = Door(NativeDoorways.Store);
-            Mount(west, Vector3.forward, true);
-            Mount(south, Vector3.right, true);
-            Mount(office ? west : south, office ? Vector3.back : Vector3.left, false);
-            Mount(Find(office ? "WorkingDoor (7)/doorframe" : "doorframe (1)"),
-                office ? Vector3.right : Vector3.forward, false);
-            labels.Bind(room);
+#if RATLAB_PRACTICE
+            if (NativeReorder.WithDispatch)
+            {
+                // 三间原房保持原名。每扇门在配货间一侧标明出去后到达的房间。
+                var kitchen = Door(NativeDispatch.Kitchen);
+                static string Dispatch() => NativeDispatch.Name;
+                Mount(west, Vector3.forward, Dispatch);
+                Mount(south, Vector3.right, Dispatch);
+                Mount(kitchen, Vector3.right, Dispatch);
+                Mount(west, Vector3.back, static () => Location.BackOffice.TranslateEnum());
+                Mount(south, Vector3.left, static () => Location.StorageRoom.TranslateEnum());
+                Mount(kitchen, Vector3.left, static () => Location.Kitchen.TranslateEnum());
+            }
+            else
+#endif
+            {
+                bool office = room is 2 or 5;
+                string Added() => AnnexNames.Added(room);
+                string Original() => AnnexNames.Original(room);
+                Mount(west, Vector3.forward, Added);
+                Mount(south, Vector3.right, Added);
+                Mount(office ? west : south, office ? Vector3.back : Vector3.left, Original);
+                Mount(Find(office ? "WorkingDoor (7)/doorframe" : "doorframe (1)"),
+                    office ? Vector3.right : Vector3.forward, Original);
+            }
+            labels.Bind();
 
             Transform Door(Vector3 point)
             {
@@ -55,7 +74,7 @@ internal static class AnnexSigns
                 throw new InvalidOperationException($"Missing annex doorframe at {point}.");
             }
 
-            void Mount(Transform frame, Vector3 outside, bool added)
+            void Mount(Transform frame, Vector3 outside, Func<string> text)
             {
                 // 木门套厚度不同。以门楣外表面为准，下沿高于净空，正反两面分别朝向来人。
                 var bounds = frame.GetComponent<MeshRenderer>().bounds;
@@ -88,7 +107,7 @@ internal static class AnnexSigns
                 label.fontSizeMax = 26;
                 label.richText = false;
                 label.GetComponent<MeshRenderer>().allowOcclusionWhenDynamic = false;
-                labels.Items.Add((label, added));
+                labels.Items.Add((label, text));
             }
         }
         catch (Exception error)
@@ -108,13 +127,11 @@ internal static class AnnexSigns
 
     private sealed class Captions : MonoBehaviour
     {
-        internal readonly List<(TextMeshPro Label, bool Added)> Items = new(4);
+        internal readonly List<(TextMeshPro Label, Func<string> Text)> Items = new(6);
         private SokLoc _language;
-        private int _room;
 
-        internal void Bind(int room)
+        internal void Bind()
         {
-            _room = room;
             Translate();
             _language = SokLoc.instance;
             if (_language != null)
@@ -125,12 +142,11 @@ internal static class AnnexSigns
         {
             var fonts = FontManager.instance;
             var font = fonts.GetFont(FontType.World);
-            string original = AnnexNames.Original(_room), added = AnnexNames.Added(_room);
-            foreach (var (label, annex) in Items)
+            foreach (var (label, text) in Items)
             {
                 label.font = font;
                 label.fontSharedMaterial = fonts.WorldFontMaterial;
-                label.text = annex ? added : original;
+                label.text = text();
             }
         }
 
