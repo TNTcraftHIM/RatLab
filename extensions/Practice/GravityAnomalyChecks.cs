@@ -157,6 +157,14 @@ internal static partial class RoomChecks
         Expect($"dual-tone unshadowed lights cool={coolCount} warm={warmCount}",
             coolCount >= 2 && warmCount >= 2 && lights.All(l => l.shadows == LightShadows.None));
 
+        MovedDiningFixtures("anomaly", root, Root);
+        GravityObstacles(root, floatGroup, Root);
+    }
+
+    // 失重厅与打烊搬家使用相同的桌椅、餐具和刷物点，逐项检查它们与各自新障碍的关系。
+    private static void MovedDiningFixtures(string label, Transform root, System.Func<string, Transform> Root)
+    {
+        void Expect(string what, bool ok) => Check($"{label} {what}", ok);
         // 已搬移的圆桌和四人桌附属刷新点必须仍然落在桌面上，且旧中央区域无残余桌面碰撞。
         void CheckMoved(string name, Vector2 target)
         {
@@ -171,10 +179,10 @@ internal static partial class RoomChecks
 
         var bar = Root("Bar");
         Expect("moved FoodSpawn/ItemSpawn/ReservedSignSpawn supported",
-            ReorderSupported("anomaly", Root("FoodSpawn (24)"), Root("ReadyTable (6)")) &&
-            ReorderSupported("anomaly", bar ? bar.Find("ItemSpawn (13)") : null, Root("ReadyTable_2p (2)")) &&
-            ReorderSupported("anomaly", bar ? bar.Find("ItemSpawn (14)") : null, Root("ReadyTable_2p (3)")) &&
-            ReorderSupported("anomaly", Root("ReservedSignSpawn (4)"), Root("ReadyTable_2p (4)")));
+            ReorderSupported(label, Root("FoodSpawn (24)"), Root("ReadyTable (6)")) &&
+            ReorderSupported(label, bar ? bar.Find("ItemSpawn (13)") : null, Root("ReadyTable_2p (2)")) &&
+            ReorderSupported(label, bar ? bar.Find("ItemSpawn (14)") : null, Root("ReadyTable_2p (3)")) &&
+            ReorderSupported(label, Root("ReservedSignSpawn (4)"), Root("ReadyTable_2p (4)")));
 
         // 东窗移入的 ReadyTable (6) 东侧两把椅必须停在 BigWindow (9) 内沿（X=15.8）以内。
         foreach (var chairName in new[] { "stoel_thick (2)", "stoel_thick (9)" })
@@ -195,9 +203,10 @@ internal static partial class RoomChecks
             tableHigh && Mathf.Abs(tableHigh.position.x - NativeGravityAnomaly.MovedTableHigh1.x) < 0.03f &&
             Mathf.Abs(tableHigh.position.z - NativeGravityAnomaly.MovedTableHigh1.y) < 0.03f);
 
-        static Bounds CombinedRendererBounds(Transform t)
+        static Bounds CombinedRendererBounds(Transform t, Transform separate = null)
         {
-            var list = t ? t.GetComponentsInChildren<MeshRenderer>(true).Where(r => r && r.enabled && r.gameObject.activeInHierarchy).ToArray()
+            var list = t ? t.GetComponentsInChildren<MeshRenderer>(true).Where(r => r && r.enabled &&
+                r.gameObject.activeInHierarchy && (!separate || !r.transform.IsChildOf(separate))).ToArray()
                 : System.Array.Empty<MeshRenderer>();
             if (list.Length == 0)
                 return default;
@@ -231,6 +240,28 @@ internal static partial class RoomChecks
             Expect($"{part?.name ?? "missing"} clears table_high (1)", part && !hitHigh);
         }
 
+        // 原版随机把预订牌摆到别桌，却保留 BigTable/ReservedSign 的父子关系。
+        // 牌和长桌之间的通道不是长桌的一部分。分开测牌的实际落点和完整的长桌桌椅。
+        var banquet = Root("BigTable");
+        var sign = Object.FindAnyObjectByType<ReservedSign>();
+        var plate = sign ? sign.transform.Find("reserved_sign") : null;
+        var fixedBanquet = CombinedRendererBounds(banquet, sign?.transform);
+        var fullBanquet = CombinedRendererBounds(banquet);
+        var slot = sign ? Object.FindObjectsByType<ItemSpawn>(FindObjectsSortMode.None)
+            .Where(s => s.MySpawnType == ItemSpawnType.ReservedSign)
+            .OrderBy(s => LayoutDrills.Flat(s.transform.position - sign.transform.position).sqrMagnitude)
+            .FirstOrDefault() : null;
+        Room.Trace($"{label} BigTable bounds={fixedBanquet.min:F3}..{fixedBanquet.max:F3} " +
+            $"with sign={fullBanquet.min:F3}..{fullBanquet.max:F3} sign={sign?.transform.position:F3} " +
+            $"slot={slot?.name} at={slot?.transform.position:F3}");
+        Expect("long table intact and live reserved sign at a legal spawn",
+            banquet && Near(banquet.position, ReorderTables(0).Long) && fixedBanquet.size.x > 0 &&
+            sign && sign.TryGetComponent<StealInteractable>(out var pickup) && pickup.IsSpawned &&
+            pickup.GameGoal == GameGoal.StealReservedSign && plate && plate.gameObject.activeInHierarchy &&
+            plate.TryGetComponent<MeshRenderer>(out var mesh) && mesh.enabled &&
+            plate.TryGetComponent<BoxCollider>(out var hit) && hit.enabled && slot &&
+            LayoutDrills.Flat(slot.transform.position - sign.transform.position).magnitude < .4f);
+
         // 所有被移动桌组之间及与保留餐桌之间不得发生包围盒相交。
         var movedSets = new[] { ("RT6", rt6Top), ("RT2p2", Root("ReadyTable_2p (2)")?.Find("table_round")),
             ("RT2p3", Root("ReadyTable_2p (3)")?.Find("table_round")), ("RT2p4", Root("ReadyTable_2p (4)")?.Find("table_round")),
@@ -239,7 +270,7 @@ internal static partial class RoomChecks
             ("RT5", Root("ReadyTable (5)")?.Find("table_rectangular (3)")),
             ("RT2p", Root("ReadyTable_2p")?.Find("table_round")),
             ("RT2p5", Root("ReadyTable_2p (5)")?.Find("table_round")),
-            ("BigTable", Root("BigTable")) };
+            ("BigTable", banquet) };
         var overlaps = new System.Collections.Generic.List<string>();
         for (int i = 0; i < movedSets.Length; i++)
         {
@@ -254,7 +285,7 @@ internal static partial class RoomChecks
             }
             foreach (var fx in fixedSets)
             {
-                var bf = CombinedRendererBounds(fx.Item2);
+                var bf = fx.Item2 == banquet ? fixedBanquet : CombinedRendererBounds(fx.Item2);
                 if (bf.size.x > 0f && bi.Intersects(bf))
                     overlaps.Add($"{movedSets[i].Item1}x{fx.Item1}");
             }
@@ -274,7 +305,7 @@ internal static partial class RoomChecks
                 .Any(c => c && !c.isTrigger && !c.attachedRigidbody &&
                     ((tableHigh && c.transform.IsChildOf(tableHigh)) || c.transform.IsChildOf(root))))
             .Select(f => f.name).ToArray();
-        Expect($"dining FoodSpawns clear of table_high (1) and anomaly colliders [{string.Join(",", buriedFood)}]", buriedFood.Length == 0);
+        Expect($"dining FoodSpawns clear of table_high (1) and {label} colliders [{string.Join(",", buriedFood)}]", buriedFood.Length == 0);
 
         // 核对 ItemSpawn (13/14)、menu (9) 与调味瓶未穿入北柱 zuil (*)、墙体或北窗短管 TeleportTube_Short (2)。
         static bool HitsPillarWallOrPipe(Vector3 point, float radius, Transform ignoreSelf = null) =>
@@ -317,7 +348,11 @@ internal static partial class RoomChecks
             .Where(s => HitsPillarWallOrPipe(s.transform.position, 0.05f))
             .Select(s => s.name).ToArray();
         Expect($"dining ItemSpawns clear of pillars/walls/pipes [{string.Join(",", badDiningItems)}]", badDiningItems.Length == 0);
+    }
 
+    private static void GravityObstacles(Transform root, Transform floatGroup, System.Func<string, Transform> Root)
+    {
+        void Expect(string what, bool ok) => Check($"anomaly {what}", ok);
         foreach (var vacated in new[] { new Vector3(4.45f, 1.4f, 4.137f), new Vector3(10.735f, 1.4f, 4.940f), new Vector3(10.035f, 1.4f, 1.040f) })
         {
             bool residue = Physics.RaycastAll(vacated, Vector3.down, 0.45f,

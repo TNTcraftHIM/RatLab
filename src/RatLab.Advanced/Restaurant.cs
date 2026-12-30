@@ -35,7 +35,7 @@ internal static partial class Restaurant
         var cage = Object.FindAnyObjectByType<TrapRatInteractable>();
         int plan = Seating.Draw(goals, ritual, _last, max => Random.Range(0, max),
             cage && cage.LocationVar.Value == Location.StorageRoom, keep, RestaurantMap.LongTableMoved,
-            goals && RestaurantMap.SupportsAnnexOven, RestaurantMap.IslandMoved);
+            goals && RestaurantMap.SupportsAnnexOven, RestaurantMap.IslandMoved, RestaurantMap.BlockedAltar);
         _last = plan;
         return plan;
     }
@@ -141,7 +141,7 @@ internal static partial class Restaurant
         WineStations.Restore(host);
         PhoneClue.Restore();
         if (restaurant &&
-            Seating.FitsMap(layout, RestaurantMap.LongTableMoved, RestaurantMap.IslandMoved) &&
+            Seating.FitsMap(layout, RestaurantMap.LongTableMoved, RestaurantMap.IslandMoved, RestaurantMap.BlockedAltar) &&
             RestaurantMap.Prepare(Seating.Plan(layout) != 0) && TryPlace(layout))
         {
             // InitializeWorld 结束时已抽签，复制库可能要等 InitLevel 后才存在。只广播已放好的实物。

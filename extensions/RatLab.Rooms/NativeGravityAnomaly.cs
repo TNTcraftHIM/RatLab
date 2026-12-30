@@ -531,18 +531,7 @@ internal static class NativeGravityAnomaly
         float zStart = RampCenter.z - (RampSlopeRun + RampLandingDepth) * 0.5f;
         float zCrest = zStart + RampSlopeRun;
         float zEnd = zCrest + RampLandingDepth;
-        float slopeRad = Mathf.Atan2(RampHeight, RampSlopeRun);
-        float slopeLength = Mathf.Sqrt(RampSlopeRun * RampSlopeRun + RampHeight * RampHeight);
-        var along = new Vector3(0f, Mathf.Sin(slopeRad), Mathf.Cos(slopeRad));
-        var normal = new Vector3(0f, Mathf.Cos(slopeRad), -Mathf.Sin(slopeRad));
-
-        // 下端沿斜面延伸 18cm 埋入地板下方，保证 z=0.90 处无凸起门槛。
-        const float toeEmbed = 0.18f;
-        var crestTop = new Vector3(RampCenter.x, RampHeight, zCrest);
-        var toeTop = crestTop - along * (slopeLength + toeEmbed);
-        var slopeCenter = (crestTop + toeTop) * 0.5f - normal * (RampThickness * 0.5f);
-        AlignedWoodSlab(group, woodDonor, "Ramp slope", slopeCenter,
-            Quaternion.LookRotation(along, normal), RampWidth, RampThickness, slopeLength + toeEmbed);
+        BuildSlope(group, woodDonor, new Vector3(RampCenter.x, RampHeight, zCrest), RampSlopeRun, RampWidth);
 
         // 顶部平台略向南叠入 5mm 防止裂缝，顶面严格等于 1.00m（小于 FallDamageHeight 2.0m）。
         const float seamTuck = 0.005f;
@@ -552,7 +541,7 @@ internal static class NativeGravityAnomaly
         AlignedWoodSlab(group, woodDonor, "Ramp landing", landingCenter,
             Quaternion.identity, RampWidth, RampThickness, landingDepth);
 
-        // 四角支撑腿与中段托撑，留出高台下方供老鼠绕行避视线。
+        // 四角支撑腿，留出高台下方供老鼠绕行避视线。
         float legHeight = RampHeight - RampThickness;
         float legOffsetX = RampWidth * 0.5f - 0.12f;
         foreach (float sx in new[] { -legOffsetX, legOffsetX })
@@ -561,13 +550,6 @@ internal static class NativeGravityAnomaly
                 AlignedWoodSlab(group, woodDonor, "Ramp leg",
                     new Vector3(RampCenter.x + sx, legHeight * 0.5f, sz),
                     Quaternion.identity, 0.10f, legHeight, 0.10f);
-
-            float midZ = zStart + RampSlopeRun * 0.56f;
-            float midTopY = (midZ - zStart) / RampSlopeRun * RampHeight - RampThickness / Mathf.Cos(slopeRad);
-            if (midTopY > 0.08f)
-                AlignedWoodSlab(group, woodDonor, "Ramp mid leg",
-                    new Vector3(RampCenter.x + sx, midTopY * 0.5f, midZ),
-                    Quaternion.identity, 0.10f, midTopY, 0.10f);
         }
         AlignedWoodSlab(group, woodDonor, "Ramp rear brace",
             new Vector3(RampCenter.x, legHeight - 0.05f, zEnd - 0.12f),
@@ -576,6 +558,26 @@ internal static class NativeGravityAnomaly
         RampBounds = new Bounds(
             new Vector3(RampCenter.x, RampHeight * 0.5f, (zStart + zEnd) * 0.5f),
             new Vector3(RampWidth, RampHeight, zEnd - zStart));
+    }
+
+    // 坡脚向地面下延伸 18 cm，两个中撑直抵板底。坡顶可接平台或原生餐桌。
+    internal static void BuildSlope(Transform group, Transform woodDonor, Vector3 crest, float run, float width)
+    {
+        const float toeEmbed = 0.18f;
+        var slope = new Vector3(0f, crest.y, run);
+        var along = slope.normalized;
+        var normal = new Vector3(0f, along.z, -along.y);
+        float length = slope.magnitude + toeEmbed;
+        var center = crest - (along * length + normal * RampThickness) * 0.5f;
+        AlignedWoodSlab(group, woodDonor, "Ramp slope", center,
+            Quaternion.LookRotation(along, normal), width, RampThickness, length);
+
+        float height = crest.y * 0.56f - RampThickness / normal.y;
+        float offset = width * 0.5f - 0.12f;
+        foreach (float dx in new[] { -offset, offset })
+            AlignedWoodSlab(group, woodDonor, "Ramp mid leg",
+                new Vector3(crest.x + dx, height * 0.5f, crest.z - run * 0.44f),
+                Quaternion.identity, 0.10f, height, 0.10f);
     }
 
     private static void BuildFloatingPlatforms(Transform roundTableDonor, Transform crateDonor)
@@ -756,7 +758,7 @@ internal static class NativeGravityAnomaly
         return built;
     }
 
-    private static bool IsStaticCloneSafe(Transform donor)
+    internal static bool IsStaticCloneSafe(Transform donor)
     {
         if (!donor || donor.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) != null ||
             donor.GetComponentInChildren<Rigidbody>(true) != null)
@@ -792,7 +794,7 @@ internal static class NativeGravityAnomaly
         return copy;
     }
 
-    private static Transform CloneStaticTree(Transform source, Transform parent)
+    internal static Transform CloneStaticTree(Transform source, Transform parent)
     {
         var copy = new GameObject($"RatLab · {source.name}").transform;
         copy.SetParent(parent, false);
@@ -845,7 +847,7 @@ internal static class NativeGravityAnomaly
         return copy;
     }
 
-    private static Bounds MeasureMeshBounds(Transform root)
+    internal static Bounds MeasureMeshBounds(Transform root)
     {
         bool initialized = false;
         var result = default(Bounds);

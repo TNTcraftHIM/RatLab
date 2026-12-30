@@ -14,8 +14,8 @@ namespace RatLab.Practice;
 internal static class ReorderLab
 {
     internal const int Delivery = 10, Circuit = 11, Dispatch = 12, East = 13;
-    // 旧课沿用原编号。新课按大厅房型选取，14 和 15 不再用作练习入口。
-    internal const int OpenKitchen = 16, GravityAnomaly = 17;
+    // 14、15 不作练习入口。18 仅供单练直达。
+    internal const int OpenKitchen = 16, GravityAnomaly = 17, ClosingTime = 18;
     private static GameManager _circuit;
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
     internal static int ActiveLayout => Choice switch
@@ -26,6 +26,7 @@ internal static class ReorderLab
         East => NativeEastLoop.Layout,
         OpenKitchen => NativeOpenKitchen.Layout,
         GravityAnomaly => NativeGravityAnomaly.Layout,
+        ClosingTime => NativeClosingTime.Layout,
         _ => Choice
     };
     internal static bool Requested => Choice != 0;
@@ -43,7 +44,7 @@ internal static class ReorderLab
         if (++i == args.Length || args[i].StartsWith("-", StringComparison.Ordinal))
             return 1;
         return int.TryParse(args[i], out int number) &&
-            number is (>= 1 and <= East) or OpenKitchen or GravityAnomaly ? number : -1;
+            number is (>= 1 and <= East) or OpenKitchen or GravityAnomaly or ClosingTime ? number : -1;
     }
 
     internal static void Theme(GameManager game)

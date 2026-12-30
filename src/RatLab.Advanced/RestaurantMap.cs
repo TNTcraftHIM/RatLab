@@ -20,6 +20,9 @@ internal static class RestaurantMap
         NativeAnnex.MoveAnnexOven(ServiceTask.Ovens, move);
     private static int Layout => NativeReorder.Layout;
     internal static bool LongTableMoved => NativeReorder.LongTableMoved;
+    internal static bool IslandMoved => NativeReorder.WithOpenKitchen;
+    // 打烊搬家的东侧低箱与 5 号祭坛一只灯杯相交，另有两只位于斜坡下。
+    internal static int BlockedAltar => NativeReorder.WithClosingTime ? 5 : 0;
     private static bool BackRoomsSwapped => NativeReorder.BackRoomsSwapped;
 #else
     private static IRestaurantLayout _bound;
@@ -46,8 +49,9 @@ internal static class RestaurantMap
     private static int Layout => Current?.ReorderLayout ?? 0;
     internal static bool LongTableMoved => Layout is 2 or 3 or 4;
     private static bool BackRoomsSwapped => Layout is 1 or 3 or 4 or 9;
-#endif
     internal static bool IslandMoved => Layout == 13;
+    internal static int BlockedAltar => 0;
+#endif
 
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {

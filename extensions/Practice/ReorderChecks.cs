@@ -280,6 +280,7 @@ internal static partial class RoomChecks
                 ReorderLab.East => layout == 12,
                 ReorderLab.OpenKitchen => layout == 13,
                 ReorderLab.GravityAnomaly => layout == 15,
+                ReorderLab.ClosingTime => layout == 16,
                 _ => layout is >= 1 and <= 9 && layout == ReorderLab.Choice
             };
             Check("reorder legal goals and first two reveals", matches && layout == ReorderLab.ActiveLayout &&
@@ -300,11 +301,16 @@ internal static partial class RoomChecks
                 yield return CheckCircuitGoals();
             yield break;
         }
-        if (ReorderLab.Choice is ReorderLab.OpenKitchen or ReorderLab.GravityAnomaly)
+        if (ReorderLab.Choice is ReorderLab.OpenKitchen or ReorderLab.GravityAnomaly or ReorderLab.ClosingTime)
         {
             if (_failed != 0)
                 yield break;
-            yield return ReorderLab.Choice == ReorderLab.OpenKitchen ? CheckOpenKitchen() : CheckGravityAnomaly();
+            yield return ReorderLab.Choice switch
+            {
+                ReorderLab.OpenKitchen => CheckOpenKitchen(),
+                ReorderLab.GravityAnomaly => CheckGravityAnomaly(),
+                _ => CheckClosingTime()
+            };
             Check("reorder routes keep the original draw and score", count == game.RestaurantRatingVar.Value &&
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
             NativeReorder.Reset();
@@ -315,10 +321,12 @@ internal static partial class RoomChecks
                 !NativeOpenKitchen.Active && !NativeGravityAnomaly.Active &&
                 !roots.Any(o => o && o.name is NativeOpenKitchen.RootName or NativeGravityAnomaly.RootName) &&
                 !GameObject.Find("Minimap/RatLab · Floor plan"));
-            if (ReorderLab.Choice == ReorderLab.OpenKitchen)
+            if (ReorderLab.Choice is ReorderLab.OpenKitchen or ReorderLab.ClosingTime)
                 OpenKitchenRestored();
-            else
+            if (ReorderLab.Choice is ReorderLab.GravityAnomaly or ReorderLab.ClosingTime)
                 GravityRestored();
+            if (ReorderLab.Choice == ReorderLab.ClosingTime)
+                ClosingRestored();
             yield break;
         }
         if (delivery)

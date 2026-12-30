@@ -28,16 +28,18 @@ internal static class NativeReorder
 
     internal static bool WithDispatch => Layout == NativeDispatch.Layout;
     internal static bool WithEastLoop => Layout == NativeEastLoop.Layout;
-    internal static bool WithOpenKitchen => Layout == NativeOpenKitchen.Layout;
+    internal static bool WithOpenKitchen => Layout == NativeOpenKitchen.Layout || WithClosingTime;
     internal static bool WithGravityAnomaly => Layout == NativeGravityAnomaly.Layout;
 
     // 联机只开放带洗杯后廊的北廊组合。单北廊和西侧双廊仍只供隔离练习。
 #if RATLAB_PRACTICE
+    internal static bool WithClosingTime => Layout == NativeClosingTime.Layout;
     internal static bool WithNorth => Layout is 6 or 10 || WithEastLoop;
     internal static bool WithSouth => Layout == 7;
     internal static bool Supports(int layout) =>
-        layout is (>= 1 and <= NativeOpenKitchen.Layout) or NativeGravityAnomaly.Layout;
+        layout is (>= 1 and <= NativeOpenKitchen.Layout) or NativeGravityAnomaly.Layout or NativeClosingTime.Layout;
 #else
+    private const bool WithClosingTime = false;
     internal static bool WithNorth => WithEastLoop;
     internal static bool Supports(int layout) =>
         layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
@@ -77,7 +79,8 @@ internal static class NativeReorder
                 NativeEastLoop.Select(_current);
             if (WithOpenKitchen)
                 NativeOpenKitchen.Select(_current);
-            if (WithGravityAnomaly)
+            // 打烊搬家沿用前厅原桌椅及刷物点的迁移，和厨房共用一次 Commit。
+            if (WithGravityAnomaly || WithClosingTime)
                 NativeGravityAnomaly.Select(_current);
             if (DiningMoved)
                 SwapDining.Select(_current);
@@ -109,6 +112,10 @@ internal static class NativeReorder
             NativeAnnex.BuildReorderedRoom(_current);
         if (WithOpenKitchen)
             NativeOpenKitchen.Build(_current);
+#if RATLAB_PRACTICE
+        if (WithClosingTime)
+            NativeClosingTime.Build(_current);
+#endif
         if (WithGravityAnomaly)
             NativeGravityAnomaly.Build(_current);
 #if !RATLAB_PRACTICE
@@ -135,6 +142,10 @@ internal static class NativeReorder
         if (WithOpenKitchen)
         {
             NativeOpenKitchen.Draw(plan);
+#if RATLAB_PRACTICE
+            if (WithClosingTime)
+                NativeClosingTime.Draw(plan);
+#endif
             return;
         }
         if (WithGravityAnomaly)
@@ -229,6 +240,10 @@ internal static class NativeReorder
                 {
                     if (WithPantry || WithDispatch || WithEastLoop)
                         NativeAnnex.Clear();
+#if RATLAB_PRACTICE
+                    if (WithClosingTime)
+                        NativeClosingTime.Reset();
+#endif
                 }
                 finally
                 {
