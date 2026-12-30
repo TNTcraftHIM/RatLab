@@ -1,17 +1,24 @@
 namespace RatLab.Rooms;
 
-// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，17～20 只重排原件。
+// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，17～22 只重排原件。
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
+    // 随机重排仍只抽 7～10。四桌两图手选，沿用练习布局 8、9。
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
+    internal const int LastRoom = 13;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
-    private const byte ReorderStart = 17, ReorderEnd = 20;
-    internal static bool Restaurant(int code) => code is >= First and <= ReorderEnd;
+    private const byte ReorderStart = 17, ReorderEnd = 20, FourTables = 21, SwapFourTables = 22;
+    internal static bool Restaurant(int code) => code is >= First and <= SwapFourTables;
     internal static bool HasScreen(int code) => code is >= Divider and < PantryOnly or PantryWithScreen;
     internal static bool Passage(int code) => code is >= First and <= PantryWithScreen && code != Divider;
-    internal static int ReorderLayout(int code) =>
-        code is >= ReorderStart and <= ReorderEnd ? code - ReorderStart + 1 : 0;
+    internal static int ReorderLayout(int code) => code switch
+    {
+        >= ReorderStart and <= ReorderEnd => code - ReorderStart + 1,
+        FourTables => 8,
+        SwapFourTables => 9,
+        _ => 0
+    };
 
     // 房主在本局提议前抽一次。配置里的随机选项不占用线上房型编号。
     internal static byte Choose(int room, bool screen, System.Func<int, int, int> range) =>
@@ -28,6 +35,8 @@ internal static class ShortcutRoute
         >= 1 and <= RandomRooms => (byte)((screen ? Divider : First - 1) + room),
         Pantry => screen ? PantryWithScreen : PantryOnly,
         >= FirstReorder and <= LastReorder when !screen => (byte)(ReorderStart + room - FirstReorder),
+        12 when !screen => FourTables,
+        13 when !screen => SwapFourTables,
         _ => throw new System.ArgumentOutOfRangeException(nameof(room))
     };
 
@@ -37,6 +46,8 @@ internal static class ShortcutRoute
         >= Divider and < PantryOnly => code - Divider,
         PantryOnly or PantryWithScreen => Pantry,
         >= ReorderStart and <= ReorderEnd => FirstReorder + code - ReorderStart,
+        FourTables => 12,
+        SwapFourTables => 13,
         _ => throw new System.ArgumentOutOfRangeException(nameof(code))
     };
 

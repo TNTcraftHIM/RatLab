@@ -195,11 +195,16 @@ internal static class Program
         // 独立列出约定的线上编号，不能把移铃的旧 1、2 或重组的 3 当成扩建。
         byte[] routes = { 4, 5, 6, 7, 8, 15 };
         byte[] screened = { 9, 10, 11, 12, 13, 14, 16 };
-        byte[] reordered = { 17, 18, 19, 20 };
+        (int Room, byte Code, int Layout)[] reordered =
+        {
+            (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
+            (12, 21, 8), (13, 22, 9)
+        };
         Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
         Check(ShortcutRoute.RandomRooms == 5 && ShortcutRoute.Pantry == 6, "pantry stays out of random draws");
-        Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 && ShortcutRoute.RandomReorder == 11,
-            "four layouts and a separate random selection after the pantry");
+        Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
+            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 13,
+            "four random layouts followed by the draw option and two manual layouts");
         foreach (int pick in new[] { 7, 10, 8, 9, 10, 10, 7 })
         {
             int calls = 0;
@@ -209,16 +214,24 @@ internal static class Program
                 calls++;
                 return pick;
             });
-            Check(calls == 1 && wire == reordered[pick - 7] && ShortcutRoute.Room(wire) == pick &&
-                ShortcutRoute.ReorderLayout(wire) == pick - 6 && ShortcutRoute.Selected(12, 0, wire, 0) &&
-                ShortcutRoute.Choose(pick, false, (_, _) => throw new InvalidOperationException()) == wire,
+            Check(calls == 1 && wire == reordered[pick - 7].Code && ShortcutRoute.Room(wire) == pick &&
+                ShortcutRoute.ReorderLayout(wire) == pick - 6 && ShortcutRoute.Selected(12, 0, wire, 0),
                 $"each round draws once and publishes the same layout as manual room {pick}");
         }
-        for (int room = 1; room <= routes.Length; room++)
+        static int NoDraw(int min, int limit) => throw new InvalidOperationException("Manual map selection drew a room.");
+        for (int room = 0; room <= byte.MaxValue; room++)
         {
-            int wire = routes[room - 1];
-            Check(ShortcutRoute.Encode(room) == wire && ShortcutRoute.Room(wire) == room, $"room {room}");
-            if (room <= 5)
+            int wire = room is >= 1 and <= 6 ? routes[room - 1] : reordered.SingleOrDefault(r => r.Room == room).Code;
+            if (wire == 0)
+                Invalid(() => ShortcutRoute.Encode(room));
+            else
+                Check(ShortcutRoute.Encode(room) == wire && ShortcutRoute.Choose(room, false, NoDraw) == wire &&
+                    ShortcutRoute.Selected(room + 1, 0, wire, 999983), $"manual room {room}");
+            if (room < screened.Length)
+                Check(ShortcutRoute.Encode(room, true) == screened[room], $"screened room {room}");
+            else
+                Invalid(() => ShortcutRoute.Encode(room, true));
+            if (room is >= 1 and <= 5)
                 foreach (bool divider in new[] { false, true })
                     Check(ShortcutRoute.Choose(0, divider, (min, limit) =>
                     {
@@ -230,21 +243,23 @@ internal static class Program
         {
             int plainRoom = Array.IndexOf(routes, (byte)code) + 1;
             int screenRoom = Array.IndexOf(screened, (byte)code);
-            int layout = Array.IndexOf(reordered, (byte)code) + 1;
+            var reorder = reordered.SingleOrDefault(r => r.Code == code);
             bool screen = screenRoom >= 0, annex = plainRoom > 0 || screenRoom > 0;
-            bool full = screen || annex || layout != 0, known = code is 0 or 3 || full;
-            int room = layout != 0 ? 6 + layout : screen ? screenRoom : plainRoom;
+            bool full = screen || annex || reorder.Layout != 0, known = code is 0 or 3 || full;
+            int room = reorder.Layout != 0 ? reorder.Room : screen ? screenRoom : plainRoom;
             Check(ShortcutRoute.Restaurant(code) == full && ShortcutRoute.Known(code) == known &&
                 ShortcutRoute.Passage(code) == annex && ShortcutRoute.HasScreen(code) == screen &&
-                ShortcutRoute.ReorderLayout(code) == layout, $"route {code}");
+                ShortcutRoute.ReorderLayout(code) == reorder.Layout, $"route {code}");
             if (full)
                 Check(ShortcutRoute.Encode(room, screen) == code && ShortcutRoute.Room(code) == room, $"room {code}");
-            for (int expansion = -1; expansion <= 13; expansion++)
+            else
+                Invalid(() => ShortcutRoute.Room(code));
+            for (int expansion = -1; expansion <= 15; expansion++)
                 for (int choice = -1; choice <= 4; choice++)
                     for (int seed = 0; seed < 4; seed++)
                     {
                         bool roomMatch = room == 0 ? expansion == 0 : expansion == room + 1 ||
-                            (room <= 5 && expansion == 1) || (layout != 0 && expansion == 12);
+                            (room <= 5 && expansion == 1) || (code is >= 17 and <= 20 && expansion == 12);
                         bool holeMatch = screen ? choice == 1 || choice == (seed < 2 ? 2 : 3) : choice == 0;
                         Check(ShortcutRoute.Selected(expansion, choice, code, seed) == (full && roomMatch && holeMatch),
                             $"expansion {expansion}, screen {choice}, route {code}, seed {seed}");
@@ -265,16 +280,14 @@ internal static class Program
             }
             throw new InvalidOperationException("Invalid restaurant choice accepted.");
         }
-        foreach (int invalid in new[] { int.MinValue, -1, 11, 12, 255, int.MaxValue })
+        foreach (int invalid in new[] { int.MinValue, -1, 256, int.MaxValue })
         {
             Invalid(() => ShortcutRoute.Encode(invalid));
             Invalid(() => ShortcutRoute.Encode(invalid, true));
-        }
-        Invalid(() => ShortcutRoute.Encode(0));
-        foreach (int room in new[] { 7, 8, 9, 10 })
-            Invalid(() => ShortcutRoute.Encode(room, true));
-        foreach (int invalid in new[] { int.MinValue, -1, 0, 1, 2, 3, 21, 255, int.MaxValue })
             Invalid(() => ShortcutRoute.Room(invalid));
+            Check(!ShortcutRoute.Known(invalid) && ShortcutRoute.ReorderLayout(invalid) == 0,
+                $"out-of-range route {invalid}");
+        }
         foreach (int invalid in new[] { -1, 4, int.MaxValue })
             Invalid(() => ShortcutRoute.Seed(1, true, invalid));
         for (int choice = 0; choice < 4; choice++)
@@ -290,7 +303,8 @@ internal static class Program
                 }
         foreach (int invalid in new[] { int.MinValue, -1, 999984, 999985, 999999, int.MaxValue })
             Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true) &&
-                !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 20, invalid),
+                !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 20, invalid) &&
+                !ShortcutRoute.Selected(13, 0, 21, invalid) && !ShortcutRoute.Selected(14, 0, 22, invalid),
                 "invalid restaurant seed");
         foreach (string device in new[] { "Microwave", "Microwave (1)", "PlugWithCord (3)", "Outlet (13)",
             "ComputerInteractable", "ThickPlugWithCord (5)", "postit (1)", "table_small", "Tv (1)",
@@ -304,7 +318,7 @@ internal static class Program
             Check(ShortcutRoute.SkipAnnexCopy(gift, "ActiveForHolidays") &&
                 !ShortcutRoute.SkipAnnexCopy(gift, null), $"exclude only the holiday prop above a device {gift}");
         Check(!ShortcutRoute.SkipAnnexCopy("gift2", "ActiveForHolidays"), "keep shelf decorations");
-        Console.WriteLine("Checked 256 route bytes, six expansions with or without a divider, four layouts, both random pools, 0-17 players, both themes and both sides.");
+        Console.WriteLine("Checked 256 room values and route bytes, six expansions with or without a divider, six layouts, both random pools, 0-17 players, both themes and both sides.");
     }
 
     private static void Main()

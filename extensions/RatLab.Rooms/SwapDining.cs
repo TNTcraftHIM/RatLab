@@ -36,7 +36,6 @@ internal static class SwapDining
             plan.Move(t, Point(t.position), Yaw);
         }
 
-#if RATLAB_PRACTICE
         if (NativeReorder.WithFourTables)
         {
             Window(11.65f, 4.70f);
@@ -52,7 +51,6 @@ internal static class SwapDining
                 ("MenuTable/Pepermolen (4)", 4.518f, 4.4733f));
             return;
         }
-#endif
 
         Banquet("BigTable", 13.264f, -5.970f);
         Banquet("stoel_thick (13)", 11.677f, -7.269f);

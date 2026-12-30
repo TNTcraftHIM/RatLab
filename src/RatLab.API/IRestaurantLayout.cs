@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace RatLab.API;
 
-/// <summary>当前端实际使用的餐厅布局。0 为原场景，1 换后场，2 排前厅，3 两处都换，4 换后场并将长桌居中。随机时返回抽中的布局。</summary>
+/// <summary>当前端实际使用的餐厅布局。0 为原场景，1 换后场，2 排前厅，3 两处都换，4 换后场并将长桌居中。
+/// 8 只移动前厅四桌，9 同时对调后场，两者保留长桌。随机时返回实际布局，不返回菜单序号。</summary>
 public interface IRestaurantLayout
 {
     int ReorderLayout { get; }

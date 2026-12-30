@@ -45,7 +45,7 @@ internal static class RestaurantMap
         Current?.MoveAnnexOven(ServiceTask.Ovens, move) == true;
     private static int Layout => Current?.ReorderLayout ?? 0;
     internal static bool LongTableMoved => Layout is 2 or 3 or 4;
-    private static bool BackRoomsSwapped => Layout is 1 or 3 or 4;
+    private static bool BackRoomsSwapped => Layout is 1 or 3 or 4 or 9;
 #endif
     private static bool _back;
     private static Vector3 _cabinet;
