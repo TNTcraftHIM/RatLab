@@ -7,6 +7,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
 
 namespace RatLab.Practice;
 
@@ -166,7 +167,9 @@ internal static partial class RoomChecks
             yield return CheckPlacement(trap, chef);
             if (trap.Pickup.HeldBy)
                 yield break;
+            int alerts = SignalAlerts.Count;
             yield return TripTrap(trap, rat);
+            string trapLabel = CheckTrapSource(trap, alerts, "mouse");
             if (!TrapView.Attached(rat))
                 yield break;
             yield return WaitForWake(rat, waitOut: true);
@@ -207,7 +210,7 @@ internal static partial class RoomChecks
             Exercises.TrapT();
             yield return Delay(.5f);
             yield return CheckInjuryHelp(helper, rat, help, RescueTiming.Stunned, caught: true);
-            yield return CheckTrapBait(chef);
+            yield return CheckTrapBait(chef, trapLabel);
             yield return CheckOutletInjuries(rat, helper, help);
             yield return CheckCareHandoffs(rat, helper, help);
 
@@ -282,7 +285,7 @@ internal static partial class RoomChecks
     }
 
     // 单独开一次练习，把原版物件固定在夹口，先验证确实重叠，再等原版 Update 裁决。
-    private static IEnumerator CheckTrapBait(ChefController chef)
+    private static IEnumerator CheckTrapBait(ChefController chef, string trapLabel)
     {
         Room.Select(Course.Traps);
         yield return Delay(.85f);
@@ -320,12 +323,17 @@ internal static partial class RoomChecks
             Check("a loose cheese cube overlaps the pressure box without spending the trap",
                 Touches(cheese) && !trap.HasTriggeredVar.Value && !GameObject.Find(MarkRoot) &&
                 !TrapAlert(trap) && TrapScore() == score);
+            int alerts = SignalAlerts.Count;
             bottle = Spawn(PrefabManager.instance.PoisonBottlePrefab);
             yield return Delay(.35f);
             Check("a loose bottle alongside the cheese trips the trap without scoring or injuring a rat",
                 Touches(cheese) && Touches(bottle) && trap.HasTriggeredVar.Value && GameObject.Find(MarkRoot) && HoldCleared() &&
                 TrapAlert(trap) && TrapScore() == score && !trap.Placeable.CanBeInteractedBy(chef) &&
                 Exercises.Mice.All(r => !r.IsStunnedOrDead() && !TrapView.Attached(r)));
+            string baitLabel = CheckTrapSource(trap, alerts, "bottle");
+            Check("the bottle and mouse give the chef the same trap source", !string.IsNullOrEmpty(trapLabel) &&
+                trapLabel == baitLabel);
+            Snapshot("trap-bait");
             bottle.NetworkObject.Despawn();
             yield return Delay(.2f);
             Check("removing just the bottle enables reset even with cheese in the pressure box",
@@ -459,6 +467,35 @@ internal static partial class RoomChecks
     }
 
     private static bool TrapAlert(Mousetrap trap) => AlertNear(trap.transform.position);
+
+    // 读实际画布与原版空间音效。夹形必须附在本次叹号下，不能多创建一个点或再响一次。
+    private static string CheckTrapSource(Mousetrap trap, int alerts, string cause)
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var pins = screen.AlertMessageElements.Where(p => p && p.isActiveAndEnabled &&
+            Vector3.Distance(p.WorldPos, trap.transform.position) < .12f).ToArray();
+        var marker = pins.Length == 1 ? pins[0] : null;
+        var badge = marker ? marker.transform.Find(TrapSource.Badge) as RectTransform : null;
+        var label = badge ? badge.GetComponentInChildren<TextMeshProUGUI>() : null;
+        Room.Trace($"Trap source {cause} pins={pins.Length} alerts={SignalAlerts.Count - alerts} label={label?.text}");
+        Check($"{cause} keeps one native alert, sound and lifetime", marker && string.IsNullOrEmpty(marker.Id) &&
+            marker.MaxTime == screen.AlertMessageElementPrefab.MaxTime && SignalAlerts.Count == alerts + 1 &&
+            Vector3.Distance(SignalAlerts.Last, marker.WorldPos) < .01f && badge &&
+            marker.GetComponentsInChildren<Image>().Any(i => i.isActiveAndEnabled && !i.transform.IsChildOf(badge)));
+        if (!badge || !label)
+            return null;
+        var view = (RectTransform)screen.transform;
+        var corners = new Vector3[4];
+        badge.GetWorldCorners(corners);
+        bool Jaw(string name) => badge.Find(name) is { } part && part.TryGetComponent<Image>(out var bar) &&
+            bar.isActiveAndEnabled && bar.color == HudArt.Gold;
+        Check($"{cause} shows one readable trap symbol and label on the canvas",
+            marker.GetComponentsInChildren<TrapSourcePosition>().Length == 1 && Jaw("Left jaw") && Jaw("Right jaw") &&
+            label.isActiveAndEnabled && !label.isTextTruncated && !string.IsNullOrWhiteSpace(label.text) &&
+            corners.All(c => view.rect.Contains(view.InverseTransformPoint(c))) &&
+            badge.GetComponentsInChildren<Graphic>().All(g => !g.raycastTarget));
+        return label.text;
+    }
 
     private static bool AlertNear(Vector3 point) => GameCanvas.instance.GetScreen<GameScreen>().AlertMessageElements
         .Any(pin => pin && pin.isActiveAndEnabled && string.IsNullOrEmpty(pin.Id) &&
@@ -871,6 +908,9 @@ internal static partial class RoomChecks
                 overlap && rat.RatStateVar.Value == RatController.RatState.Stunned && rat.StunTimer is > 4 and <= 5 &&
                 AlertNear(contact) && Exercises.Chef.IsControlled && trap && trap.Pickup.HeldBy == Exercises.Chef &&
                 !trap.HasTriggeredVar.Value && TrapScore() == score && !GameObject.Find(MarkRoot));
+            if (i == 0)
+                Check("an ordinary outlet alert never receives a trap badge", AlertNear(contact) &&
+                    !GameCanvas.instance.GetScreen<GameScreen>().AlertMessageParent.GetComponentInChildren<TrapSourcePosition>());
             // 回到同一片空地，避免救助者也碰到插座。
             rat.TeleportTo(home.position, home.rotation);
             yield return Delay(.35f);
