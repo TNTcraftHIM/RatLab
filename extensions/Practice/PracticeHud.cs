@@ -301,7 +301,7 @@ internal static class PracticeHud
         Course.Remix => RemixLab.Lesson,
         Course.ClosingTime => (_goal, Exercises.ChallengeText),
         Course.Flight => (_goal, Movement.Climbing ? Copy.Prompt("flight.climb", _jump) : Copy.Prompt("flight.glide", _jump)),
-        Course.Spirit => (Projection.Active ? Copy.Prompt("spirit.item", _use) : _goal, SpiritHint()),
+        Course.Spirit => SpiritLesson(),
         Course.PuppetAlly or Course.PuppetCorpse or Course.PuppetProp => PuppetLesson(course),
         Course.Wildcard => WildcardLesson(),
         Course.Wisp => WispLesson.Lesson,
@@ -317,6 +317,7 @@ internal static class PracticeHud
             Copy[Exercises.Chef.IsHoldingItem ? "gambler.drop" : "gambler.stage"],
         Course.Listening => hunters || !Exercises.Chef.IsControlled ? Copy["controls.style"] : Copy["controls.cage"],
         Course.Wisp => Copy[WispLesson.Preview ? "hub.wisp-play" : "hub.wisp-view"],
+        Course.Spirit when Exercises.CanPracticeDeath => Copy["spirit.die"],
         Course.Sprint => TrickLesson.Controls,
         Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
         Course.Layout when !VariantLesson.Active => Copy["hub.tour"],
@@ -545,6 +546,24 @@ internal static class PracticeHud
         CloakPhase.Leaving => Copy["cloak.leave"],
         _ => Copy["hub.cloak"]
     };
+
+    private static (string Goal, string Hint) SpiritLesson()
+    {
+        if (Projection.Active)
+            return (Copy.Prompt("spirit.item", _use), SpiritHint());
+        if (GameManager.instance.GetControlledPlayerController() is GhostController ghost)
+        {
+            if (!LocalView.TryGetActorFrame(ghost, out _))
+                return (Copy["spirit.wait"], "");
+            if (!Projection.CanReturnAfterDeath(ghost))
+                return (Copy["spirit.spent"], Room.Lessons["retry"]);
+            return (Projection.VesselFor(ghost) ? Copy.Prompt("spirit.revive", _taunt) : Copy["spirit.find"],
+                Copy["spirit.other"]);
+        }
+        if (Exercises.Mice[0].RatStateVar.Value == RatController.RatState.Dead)
+            return (Copy["spirit.wait"], "");
+        return (_goal, SpiritHint());
+    }
 
     private static string SpiritHint() => Projection.Active
         ? Projection.VesselFor(Projection.Spirit) ? Copy.Prompt("spirit.claim", _taunt) : Copy.Prompt("spirit.return", _taunt)

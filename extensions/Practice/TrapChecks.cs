@@ -200,6 +200,7 @@ internal static partial class RoomChecks
             yield return CheckInjuryHelp(helper, rat, help, RescueTiming.Stunned, caught: true);
             yield return CheckTrapBait(chef);
             yield return CheckOutletInjuries(rat, helper, help);
+            yield return CheckCareHandoffs(rat, helper, help);
 
             // 用刚踩夹的陪练再试一次。保留前面醒后抱放、空手复位与治疗的对照。
             Room.Select(Course.Traps);
@@ -221,7 +222,8 @@ internal static partial class RoomChecks
                 trap = Exercises.PracticeTrap;
                 rack = Exercises.TrapRack;
                 Check("retry restores a held native trap without old markers", trap && trap.Pickup.HeldBy == chef &&
-                    !trap.HasTriggeredVar.Value && TrapSnare.Remaining(rat) == 0 && !GameObject.Find(MarkRoot) && HoldCleared());
+                    !trap.HasTriggeredVar.Value && TrapSnare.Remaining(rat) == 0 && !GameObject.Find(MarkRoot) && HoldCleared() &&
+                    CareCleared(rat));
                 if (!trap)
                     yield break;
                 yield return TrapButton(InteractionKey.RightMouseButton);
@@ -264,7 +266,7 @@ internal static partial class RoomChecks
         Check("leaving the drill removes the snare, timer and all local visuals", !Exercises.PracticeTrap &&
             rat.IsControlled && !rat.IsHeldByChef && !rat.IsStunnedOrDead() && !chef.IsHoldingItem &&
             !help.IsTimingVar.Value && help.InteractionTime == 1f && !TrapView.Attached(rat) && TrapSnare.Remaining(rat) <= 0 &&
-            !GameObject.Find(PreviewRoot) && !GameObject.Find(MarkRoot) && HoldCleared());
+            !GameObject.Find(PreviewRoot) && !GameObject.Find(MarkRoot) && HoldCleared() && CareCleared(rat));
         Check("native stock restored after retries", Object.FindObjectsByType<Mousetrap>(FindObjectsSortMode.None).Length == original &&
             (rack is Pose pose ? trap && trap.IsSpawned && !trap.Pickup.HeldBy &&
                 Vector3.Distance(trap.transform.position, pose.position) < .1f : !trap));
@@ -491,7 +493,8 @@ internal static partial class RoomChecks
             timer == 10f && rat.IsStunnedOrDead() && TrapSnare.Remaining(rat) == 12f && TrapView.Attached(rat) &&
             Exercises.Mice.Skip(1).All(r => !r.IsStunnedOrDead() && !TrapView.Attached(r)));
         Check("the ground trap catches only its victim and offers no directions during stun",
-            CaughtTrap.Target == rat && !CaughtTrap.Awake && CaughtTrap.Progress == 0 && !GameObject.Find(EscapeRoot));
+            CaughtTrap.Target == rat && !CaughtTrap.Awake && CaughtTrap.Progress == 0 && !GameObject.Find(EscapeRoot) &&
+            CareCleared(rat));
         Check("one chef marker sits at the original trap", line && line.loop && line.enabled &&
             ring.transform.childCount == 1 && Vector3.Distance(line.transform.position, trap.transform.position) < .12f);
         Check("native alert and exactly one successful-trap point survive", TrapAlert(trap) && TrapScore() == score + 1);
@@ -761,29 +764,42 @@ internal static partial class RoomChecks
         var feet = rat.CharacterController.transform;
         // 这一段使用动作表的真实 Q、W 和 C，撤下折返路线的方向替身。
         DrillInput.Move = null;
+        yield return new WaitForFixedUpdate();
+        Check("a free injured mouse sees one native Q action and the injury hint", CareHud(0) && !SelfCare.Active);
+        Snapshot("trap-care-ready");
         yield return TrapKeys(Key.Q);
         yield return Delay(.45f);
         // 原版 Update 清空条中文字，在下一次物理步读上一帧 LateUpdate 留下的实际画布。
         yield return new WaitForFixedUpdate();
         Check("Q starts bandaging on the native status bar", SelfCare.Active &&
             screen.StatusBarText.text == Room.Lessons["trap.self-care"] && screen.StatusBar.transform.parent.localScale == Vector3.one &&
-            screen.StatusBar.fillAmount is > .02f and < .12f);
+            screen.StatusBar.fillAmount is > .02f and < .12f && CareHud(SelfCare.Progress) &&
+            Mathf.Abs(screen.StatusBar.fillAmount - SelfCare.Progress) < .02f);
+        float partial = SelfCare.Progress;
         yield return TrapKeys();
         yield return Delay(.2f);
-        Check("releasing Q cancels bandaging and leaves the injury", !SelfCare.Active && SelfCare.Progress == 0 &&
+        yield return new WaitForFixedUpdate();
+        float saved = TrapSnare.CareProgress(rat);
+        Check("releasing Q stops the bar without erasing bandaging", !SelfCare.Active && saved > .02f &&
+            Mathf.Abs(saved - partial) < .02f && Mathf.Abs(SelfCare.Progress - saved) < .001f && CareHud(saved) &&
             TrapView.Attached(rat) && screen.StatusBarText.text != Room.Lessons["trap.self-care"]);
 
         yield return TrapKeys(Key.Q);
         yield return Delay(.35f);
-        Check("pressing Q again restarts bandaging", SelfCare.Active && SelfCare.Progress is > 0 and < .1f);
+        Check("pressing Q again resumes the saved wound", SelfCare.Active && SelfCare.Progress - saved is > .02f and < .08f);
+        partial = SelfCare.Progress;
         var start = feet.position;
         yield return TrapKeys(Key.Q, Key.W);
         yield return Delay(.18f);
+        yield return new WaitForFixedUpdate();
+        float paused = TrapSnare.CareProgress(rat);
+        Check("moving replaces the native bandage prompt with the stop hint", !SelfCare.Active &&
+            Mathf.Abs(paused - partial) < .02f && !CareAction() && CareMeter() == Room.Lessons["trap.care-stop"]);
         yield return TrapKeys(Key.Q);
         yield return Delay(.55f);
         Check("walking cancels bandaging and stopping with Q held does not restart it",
             LayoutDrills.Flat(feet.position - start).magnitude > .05f && Keyboard.current.qKey.isPressed &&
-            !SelfCare.Active && TrapView.Attached(rat));
+            !SelfCare.Active && TrapView.Attached(rat) && Mathf.Abs(TrapSnare.CareProgress(rat) - paused) < .001f);
         yield return TrapKeys();
         yield return Delay(.2f);
 
@@ -800,15 +816,16 @@ internal static partial class RoomChecks
         yield return Delay(.15f);
         Check("a green hit keeps the original bandaging pace without crying", SelfCare.Active &&
             CareLabel("Result") == Room.Lessons["heal.hit"] && TrapProbe.Calls == calls &&
-            Mathf.Abs(SelfCare.Progress - (Time.time - began) / 8f) < .03f && TrapView.Attached(rat));
+            CareCheck.Done(rat) && Mathf.Abs(SelfCare.Progress - paused - (Time.time - began) / 8f) < .03f &&
+            TrapView.Attached(rat));
         while (SelfCare.Active && Time.time - began < 8.5f)
             yield return null;
         float elapsed = Time.time - began;
         yield return TrapKeys();
         yield return Delay(.2f);
-        Check($"standing still with Q heals after {elapsed:F3}s", Mathf.Abs(elapsed - 8f) < .2f &&
+        Check($"Q heals in eight active seconds, last hold {elapsed:F3}s", Mathf.Abs(elapsed - 8f * (1 - paused)) < .2f &&
             !SelfCare.Active && !TrapView.Attached(rat) && TrapSnare.Remaining(rat) == 0 &&
-            Jobs.State(rat).TrapMeters == 0 && TrapProbe.Calls == calls && CareLabel("Result") == "");
+            Jobs.State(rat).TrapMeters == 0 && TrapProbe.Calls == calls && CareCleared(rat));
         DrillInput.Move = Vector2.up;
         yield return Delay(.8f);
         DrillInput.Move = Vector2.zero;
@@ -890,14 +907,18 @@ internal static partial class RoomChecks
         {
             yield return TrapKeys(Key.E);
             yield return Delay(caught ? .1f : .25f);
+            float beforeRelease = help.FillAmountVar.Value;
             Check("native help timer starts without instant release", help.IsTimingVar.Value &&
-                help.InteractingPlayer == helper && help.FillAmountVar.Value is > 0 and < 1 && Unchanged());
+                help.InteractingPlayer == helper && beforeRelease is > 0 and < 1 && Unchanged());
             if (!stunned)
                 Snapshot(source + "-help");
             yield return TrapKeys();
             yield return Delay(1f);
             Check("releasing Use cancels a partial rescue", !help.IsTimingVar.Value && Unchanged() &&
                 TrapSnare.Remaining(rat) > 0);
+            float saved = TrapSnare.CareProgress(rat);
+            Check("only partial treatment contributes to the wound", caught ? saved == 0 :
+                saved is > 0 and < .4f && Mathf.Abs(saved - beforeRelease) < .035f);
         }
 
         IEnumerator Hold(bool treatment)
@@ -905,10 +926,11 @@ internal static partial class RoomChecks
             bool crossWake = across && !treatment;
             bool interrupted = crossWake && !caught;
             float duration = treatment ? treatmentSeconds : seconds;
+            float carried = treatment ? TrapSnare.CareProgress(rat) : 0;
             string phase = treatment ? "treatment" : caught ? "trap removal" : "revival";
             string progress = treatment ? copy["releasing"] : Room.Lessons[caught ? "trap.unclipping" : "trap.waking"];
             // 让自然醒落在读条中点。醒后检查拆夹是否继续，普通救醒则应在醒来那一帧结束。
-            float sample = duration * .5f;
+            float sample = duration * (.5f - carried);
             if (crossWake)
                 yield return Delay(rat.StunTimer - sample);
             int cries = TrapProbe.CareCries;
@@ -921,8 +943,8 @@ internal static partial class RoomChecks
                 sample += caught ? .3f : -.3f;
             }
             else if (treatment)
-                Check("a fresh Use press starts treatment from zero", help.IsTimingVar.Value &&
-                    help.InteractingPlayer == helper && help.FillAmountVar.Value < .15f && HoldCleared());
+                Check("a fresh Use press resumes only saved treatment", help.IsTimingVar.Value &&
+                    help.InteractingPlayer == helper && Mathf.Abs(help.FillAmountVar.Value - carried) < .04f && HoldCleared());
             else if (stunned)
                 Check($"{source} can finish before natural wake", remaining > duration);
             if (crossWake && caught)
@@ -954,7 +976,7 @@ internal static partial class RoomChecks
             bool stillStunned = !treatment && (timing == RescueTiming.Stunned || interrupted);
             Check($"{source} {mode} {phase} continues at the expected rate", help.IsTimingVar.Value &&
                 help.InteractingPlayer == helper && help.InteractionTime == duration && TrapView.Attached(rat) &&
-                Mathf.Abs(help.FillAmountVar.Value - (Time.time - started) / duration) < .15f &&
+                Mathf.Abs(help.FillAmountVar.Value - carried - (Time.time - started) / duration) < .15f &&
                 help.GetStatusBarText() == progress && CaughtTrap.Target == (caught && !treatment ? rat : null) &&
                 rat.IsStunnedOrDead() == stillStunned);
             if (treatment)
@@ -966,13 +988,17 @@ internal static partial class RoomChecks
                 Check("missing the cue plays one pain cry at the patient and keeps treatment progress",
                     CareLabel("Result") == Room.Lessons["heal.miss"] && TrapProbe.CareCries == cries + 1 &&
                     TrapProbe.Played == TrapProbe.Calls && !TrapProbe.InvalidCry && help.IsTimingVar.Value &&
-                    Mathf.Abs(help.FillAmountVar.Value - (Time.time - started) / duration) < .03f && TrapView.Attached(rat));
+                    CareCheck.Done(rat) && Mathf.Abs(help.FillAmountVar.Value - carried - (Time.time - started) / duration) < .03f &&
+                    TrapView.Attached(rat));
             }
+            else
+                Check($"{phase} has no care progress or timing check", TrapSnare.CareProgress(rat) == 0 &&
+                    !CareCheck.Done(rat) && CareLabel("Prompt/Action") == "" && CareLabel("Result") == "");
             while (help.IsTimingVar.Value && Time.time - started < duration + .5f)
                 yield return null;
             float elapsed = Time.time - started;
             Check($"{source} {mode} {phase} ends after {elapsed:F3}s", !help.IsTimingVar.Value &&
-                !rat.IsStunnedOrDead() && Mathf.Abs(elapsed - (interrupted ? remaining : duration)) < .2f &&
+                !rat.IsStunnedOrDead() && Mathf.Abs(elapsed - (interrupted ? remaining : duration * (1 - carried))) < .2f &&
                 TrapProbe.CareCries == cries + (treatment ? 1 : 0));
         }
 
@@ -983,7 +1009,7 @@ internal static partial class RoomChecks
             yield return Delay(treatmentSeconds + .25f);
             Check($"{source} {mode} rescue leaves the injury and never starts treatment on its own",
                 Keyboard.current.eKey.isPressed && HoldCleared() && !rat.IsStunnedOrDead() &&
-                rat.StunTimer <= 0 && !help.IsTimingVar.Value &&
+                rat.StunTimer <= 0 && !help.IsTimingVar.Value && CareCleared(rat) &&
                 TrapView.Attached(rat) && TrapSnare.Remaining(rat) > 11.95f && Jobs.State(rat).TrapMeters > 11.95f &&
                 help.CanBeInteractedBy(helper) && helper.PossibleInteractables.Contains(help) &&
                 help.InteractionTime == treatmentSeconds && help.GetText(helper) == treatmentAction &&
@@ -1000,7 +1026,7 @@ internal static partial class RoomChecks
         Check($"{source} full Use hold frees the {mode} mouse after independent treatment",
             !help.IsTimingVar.Value && help.InteractionTime == 1f &&
             !rat.IsStunnedOrDead() && rat.StunTimer <= 0 && !TrapView.Attached(rat) && TrapSnare.Remaining(rat) == 0 &&
-            !help.CanBeInteractedBy(helper) && !helper.PossibleInteractables.Contains(help) && HoldCleared());
+            !help.CanBeInteractedBy(helper) && !helper.PossibleInteractables.Contains(help) && HoldCleared() && CareCleared(rat));
     }
 
     private static IEnumerator ResetInPlace(Mousetrap trap, ChefController chef)

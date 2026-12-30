@@ -8,7 +8,9 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v48";
+    internal const string Channel = "ratlab.advanced.v49";
+    // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
+    internal const byte Afterlife = 5;
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -166,15 +168,15 @@ internal static class Session
         }
     }
 
-    // 0 沿用原主技能。1～3 选择本局候选，4 表示厨师本人已能操作。
+    // 0 为厨师主技能或离体归位，1～3 选流派，4 请求候选，5 为死后借尸。
     public static void RequestAction(byte action = 0)
     {
-        if (!Roles || action > 4)
+        if (!Roles || action > Afterlife)
             return;
         if (_host)
         {
-            if (action == 0)
-                Plugin.RequestAction(_network.LocalClientId);
+            if (action is 0 or Afterlife)
+                Plugin.RequestAction(_network.LocalClientId, action == Afterlife);
             else
                 Plugin.RequestChoice(_network.LocalClientId, action);
             return;
@@ -408,8 +410,8 @@ internal static class Session
             else
             {
                 reader.ReadByteSafe(out byte action);
-                if (action == 0)
-                    Plugin.RequestAction(sender);
+                if (action is 0 or Afterlife)
+                    Plugin.RequestAction(sender, action == Afterlife);
                 else if (action <= 4)
                     Plugin.RequestChoice(sender, action);
             }

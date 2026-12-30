@@ -193,6 +193,31 @@ public partial class GameManager : Behaviour
         RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts)
             .FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
     public PlayerController GetControlledPlayerController() => GetControlledPlayerControllerForClient(NetworkManager.LocalClientId);
+    // Stock server order: release the old controller, spawn a ghost, or spawn a revived rat before retiring the ghost.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void CreateGhostRatServerRpc(ulong ownerClientId, ulong controllingClientId, Vector3 spawnPos)
+    {
+        UiProbe.Projections++;
+        if (!IsServer || !UiProbe.AllowSceneEffect)
+            return;
+        if (GetControlledPlayerControllerForClient(controllingClientId) is RatController rat)
+            rat.ControllingClientIdVar.Value = 999;
+        var ghost = new GhostController { ControllingClientIdVar = new(controllingClientId) };
+        ghost.transform.position = spawnPos;
+        ghost.NetworkObject.SpawnWithOwnership(ownerClientId, true);
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ReviveGhostRatServerRpc(NetworkBehaviourReference reference)
+    {
+        if (!IsServer || !reference.TryGet(out GhostController ghost))
+            return;
+        var next = UnityEngine.Object.Instantiate(PrefabManager.instance.RatObject);
+        next.transform.position = ghost.CharacterController.transform.position;
+        ulong owner = ghost.ControllingClientIdVar.Value;
+        next.GetComponent<PlayerController>().ControllingClientIdVar.Value = owner;
+        next.SpawnWithOwnership(owner, true);
+        ghost.NetworkObject.Despawn();
+    }
     public const ulong CHEF_RANDOM = 999;
     public V<ulong> ChefClientIdVar = new(CHEF_RANDOM);
     // A deterministic native draw lets tests distinguish a random pick from a manual one.
@@ -204,6 +229,8 @@ public partial class GameManager : Behaviour
 }
 public class PlayerController : Behaviour
 {
+    public readonly NetworkObject NetworkObject;
+    public PlayerController() => NetworkObject = new() { Child = this };
     public V<Unity.Collections.FixedString64Bytes> UserNameVar = new(new("Player"));
     public V<float> DrunkAmountVar = new();
     public float TimeSinceLastDrink;
@@ -243,6 +270,18 @@ public class PlayerController : Behaviour
     public float TeleporterFadeProgress;
 }
 public class GhostController : PlayerController { }
+public sealed class Pentagram : Interactable
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) => po is GhostController;
+}
+public sealed class RatAnimation
+{
+    public RatController Rat;
+    public bool Prone;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void LateUpdate() => Prone = Rat.IsStunnedOrDead();
+}
 public class ChefBot : Behaviour
 {
     // Constants from the game's ChefBot. ContractCheck verifies their values against the installed assembly.
@@ -473,6 +512,13 @@ public class RatController : PlayerController
     public HideInObjectHelper HideInObjectHelper = new();
     public enum RatState { Normal, Stunned, Dead }
     public V<RatState> RatStateVar = new();
+    // The native owner writes the death state. One scenario defers that replication to a later tick.
+    public bool DeferDeath;
+    public void KillMeServerRpc()
+    {
+        if (IsServer && !DeferDeath)
+            RatStateVar.Value = RatState.Dead;
+    }
     public int ReviveRequests;
     public void ReviveClientRpc()
     {

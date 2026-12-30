@@ -85,6 +85,7 @@ internal static partial class Scenarios
             CheckDeliveryCancellation(target.position);
             CheckCageStarvation(target.position);
             CheckMoleHunger(target.position);
+            CheckNewLife(target.position);
         }
         finally
         {
@@ -93,6 +94,117 @@ internal static partial class Scenarios
             Game.HungerTimeVar.Value = hungerTime;
             target.position = home;
         }
+    }
+
+    private static void CheckNewLife(Vector3 target)
+    {
+        // A real opening draw preserves the cage rule for the new body as well as the original rat.
+        var jobs = JobDraw.Roles.ToDictionary(job => job, job => JobSwitch(job).Value);
+        var saved = (UiProbe.AllowSceneEffect, UnityEngine.Random.PickLast);
+        void Start(ulong chef)
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(4, chef);
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartRound(Time.time + 1);
+            Require(Last(Runner).Job == Job.Medium && Last(Fighter).Job == Job.None,
+                "the first seat owns the Medium role and the next rat has no skill");
+        }
+        void Capture(RatController rat, int tier)
+        {
+            Deliver(rat, target);
+            rat.caged = true;
+            CageStep(rat, tier, $"seat {rat.OwnerClientId} receives the expected tier for this life");
+            rat.caged = false;
+            CageStep(rat, 0, "leaving stops the rate without consuming a revival");
+        }
+        try
+        {
+            UiProbe.AllowSceneEffect = true;
+            UnityEngine.Random.PickLast = false;
+            foreach (var job in jobs.Keys)
+                JobSwitch(job).Value = job == Job.Medium;
+            Start(4);
+            Capture(Runner, 2);
+            Capture(Fighter, 2);
+            Runner.RatStateVar.Value = State.Stunned;
+            Runner.ReviveClientRpc();
+            Runner.TauntServerRpc();
+            InputController.instance.taunt = true;
+            Tick(Time.time + .5f);
+            Require(Runner.IsControlled && !Runner.IsStunnedOrDead() && Game.Ghosts.Count == 0,
+                "a wake-up followed by a living projection returns the same body");
+            Capture(Runner, 4);
+
+            var medium = Runner;
+            var first = Scout;
+            var second = Other;
+            var partner = Fighter;
+            first.RatStateVar.Value = State.Dead;
+            first.ControllingClientIdVar.Value = 999;
+            first.CharacterController.transform.position = target + new Vector3(3);
+            medium.TauntServerRpc();
+            Game.Ghosts.Single().CharacterController.transform.position = first.CharacterController.transform.position;
+            InputController.instance.taunt = true;
+            Tick(Time.time + .5f);
+            var borrowed = (RatController)Game.GetControlledPlayerController();
+            Require(borrowed != medium && !first.IsSpawned && medium.RatStateVar.Value == State.Dead &&
+                borrowed.HungerAmountVar.Value == medium.HungerAmountVar.Value && Last(borrowed).Job == Job.Medium,
+                "living possession preserves hunger and spends the chosen corpse without using the first-death return");
+            Capture(borrowed, 6);
+            var spirit = DieAndSpawn(borrowed);
+            Require(Last(spirit) is { Job: Job.Medium, BoostUntil: 0, CageMultiplier: 0 },
+                "the Medium's first actual death after voluntary possession enables the passive return");
+            second.RatStateVar.Value = State.Dead;
+            second.ControllingClientIdVar.Value = 999;
+            second.CharacterController.transform.position = spirit.CharacterController.transform.position;
+            InputController.instance.taunt = true;
+            Tick(Time.time + .125f);
+            var revived = (RatController)Game.GetControlledPlayerController();
+            Require(!spirit.IsSpawned && !second.IsSpawned && revived != borrowed && revived.OwnerClientId == 0 &&
+                revived.HungerAmountVar.Value == new RatController(0).HungerAmountVar.Value &&
+                Last(revived) is { Job: Job.Medium, CageMultiplier: 0 },
+                "a host's first-death return creates one fresh rat with the original seat and native starting fullness");
+            Capture(revived, 2);
+            Capture(partner, 4);
+            Require(Last(DieAndSpawn(revived)).Job == Job.Ghost, "a second genuine death grants no second corpse return");
+            var ordinary = DieAndSpawn(partner);
+            Require(Last(ordinary).Job == Job.Ghost, "an ordinary ghost receives no Medium privilege");
+            Game.ReviveGhostRatServerRpc(new(ordinary));
+            Tick(Time.time + .5f);
+            var teammate = (RatController)Game.GetControlledPlayerControllerForClient(partner.OwnerClientId);
+            Require(teammate != partner && Last(teammate).Job == Job.None, "native revival preserves the unskilled seat");
+            Capture(teammate, 2);
+
+            Start(0);
+            Capture(Runner, 2);
+            Deliver(Runner, target);
+            var ghost = DieAndSpawn(Runner);
+            Game.ReviveGhostRatServerRpc(new(ghost));
+            Tick(Time.time + .5f);
+            revived = (RatController)Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId);
+            Require(!ghost.IsSpawned && revived != Runner && Last(revived).Job == Job.Medium,
+                "the native circle revives the remote seat before an earlier delivery can be confirmed");
+            Capture(revived, 2);
+            Require(Last(DieAndSpawn(revived)).Job == Job.Ghost,
+                "choosing native revival on the first death also consumes the one chance");
+        }
+        finally
+        {
+            (UiProbe.AllowSceneEffect, UnityEngine.Random.PickLast) = saved;
+            foreach (var job in jobs)
+                JobSwitch(job.Key).Value = job.Value;
+        }
+    }
+
+    // Replay the owner's native request after its three-second death delay.
+    private static GhostController DieAndSpawn(RatController rat)
+    {
+        rat.KillMeServerRpc();
+        Tick(Time.time + 3);
+        Game.CreateGhostRatServerRpc(rat.OwnerClientId, rat.ControllingClientIdVar.Value, rat.CharacterController.transform.position);
+        Tick(Time.time + .5f);
+        return (GhostController)Game.GetControlledPlayerControllerForClient(rat.OwnerClientId);
     }
 
     private static void CheckMoleHunger(Vector3 target)

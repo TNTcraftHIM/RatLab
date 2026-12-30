@@ -1,0 +1,115 @@
+using RatLab.Advanced;
+using RatLab.API;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+// 只显示 SelfCare 已裁定的操作。原生交互候选、投掷键和中间的长按进度条仍归各自的写入者。
+internal static class CareHint
+{
+    private static InteractElement _row;
+    private static (string Language, string Path, string Hold, string Action) _prompt;
+    private static (string Language, int Percent, string Text) _progress;
+
+    internal static string Injury { get; private set; }
+
+    internal static void Tick(bool playing)
+    {
+        if (!playing || Room.Current != Course.Traps || !Room.Ready ||
+            GameCanvas.instance.CurrentScreen is not GameScreen screen ||
+            GameManager.instance.GetControlledPlayerController() is not RatController rat)
+        {
+            Hide();
+            return;
+        }
+
+        var state = SelfCare.State(rat);
+        if (state is not (CareState.Ready or CareState.Healing))
+        {
+            Release();
+            Injury = state switch
+            {
+                CareState.Hands => Room.Lessons["trap.care-drop"],
+                CareState.Moving => Room.Lessons["trap.care-stop"],
+                CareState.Busy => Room.Lessons["trap.care-busy"],
+                _ => null
+            };
+            return;
+        }
+
+        string path = HudArt.Binding("Interact_Use_2", pathOnly: true);
+        if (path == NativeHud.Unbound)
+        {
+            Release();
+            Injury = NativeHud.MissingBinding;
+            return;
+        }
+        string language = TextTable.Language;
+        if (_prompt.Language != language || _prompt.Path != path)
+        {
+            Release();
+            string binding = HudArt.Binding("Interact_Use_2");
+            _prompt = (language, path, Room.Lessons.Format("trap.care-hold", binding), Room.Lessons["trap.care-action"]);
+        }
+        Show(screen);
+
+        // 未治好时不能提前写成 100%。松键后只要伤势仍在，显示已保留的进度。
+        int percent = Mathf.Clamp(Mathf.FloorToInt(SelfCare.Progress * 100f), 0, 99);
+        if (percent == 0 && state == CareState.Ready)
+            Injury = Room.Lessons["trap.care-ready"];
+        else
+        {
+            if (_progress.Language != language || _progress.Percent != percent)
+                _progress = (language, percent, Room.Lessons.Format("trap.care-progress", percent));
+            Injury = _progress.Text;
+        }
+    }
+
+    // GameScreen.Update 已排完本帧所有原版动作。只借末尾的空行，表格已满时让原版全部保留。
+    private static void Show(GameScreen screen)
+    {
+        for (int i = screen.InteractElements.Count - 1; i >= 0; i--)
+        {
+            var row = screen.InteractElements[i];
+            if (!row || !row.ControlText || !row.InteractText || !string.IsNullOrEmpty(row.ControlName) ||
+                (row.Enable && !Ours(row)))
+                continue;
+            if (_row != row)
+                Release();
+            _row = row;
+            HudArt.Set(row.ControlText, _prompt.Hold);
+            HudArt.Set(row.InteractText, _prompt.Action);
+            row.Enable = true;
+            HudArt.Visible(row, true);
+            return;
+        }
+        Release();
+    }
+
+    private static bool Ours(InteractElement row) => row && row == _row && string.IsNullOrEmpty(row.ControlName) &&
+        row.ControlText && row.ControlText.text == _prompt.Hold && row.InteractText && row.InteractText.text == _prompt.Action;
+
+    private static void Release()
+    {
+        // 切换角色或拿起物品时，这一行可能已被原版接管。
+        if (Ours(_row))
+        {
+            _row.Enable = false;
+            HudArt.Visible(_row, false);
+        }
+        _row = null;
+    }
+
+    internal static void Hide()
+    {
+        Release();
+        Injury = null;
+    }
+
+    internal static void Reset()
+    {
+        Hide();
+        _progress = default;
+        _prompt = default;
+    }
+}

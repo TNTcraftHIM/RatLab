@@ -171,6 +171,24 @@ internal static partial class Scenarios
         Require(Runner.IsControlled && Game.Ghosts.Count == 0 &&
             Last(Runner) is { Job: Job.None, RotationAt: 840.5, Wait: 0, Cooldown: 0, Energy: 0 },
             "returning to the body ends the expired skill and clears the visible reserve on rotation");
+        foreach (bool borrowed in new[] { true, false })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(1, 1);
+            StartRound(Time.time + 1);
+            if (!borrowed)
+                Tick(Time.time + 10);
+            var card = Last(Runner);
+            Require(card.Job == (borrowed ? Job.Medium : Job.None), "the expected skill is active at death");
+            Tick((float)card.RotationAt - 1);
+            Runner.KillMeServerRpc();
+            Tick(Time.time + .125f);
+            Tick((float)card.RotationAt + 2);
+            Game.CreateGhostRatServerRpc(0, 0, Vector3.zero);
+            Tick(Time.time + .5f);
+            Require(Last(Game.Ghosts.Single()).Job == (borrowed ? Job.Medium : Job.Ghost),
+                "the first-death privilege follows the card at death even when the deck rotates before the ghost spawns");
+        }
     }
 
     private static void CheckPuppetRotation()

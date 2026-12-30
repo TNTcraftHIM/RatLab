@@ -140,6 +140,12 @@ namespace RatLab.Practice
                     row.T("body.swap");
                     row.Y("body.find");
                     break;
+                case Course.Spirit when Exercises.AfterlifeGhost:
+                    row.Y("body.find");
+                    break;
+                case Course.Spirit when Exercises.CanPracticeDeath:
+                    row.G("body.die");
+                    break;
                 case Course.Wildcard:
                     WildcardButtons(ref row, Jobs.PracticeJob(player), mobile);
                     break;

@@ -103,13 +103,22 @@ public partial class SessionTests
     {
         uint epoch = StartHostRound();
         var medium = Match with { Job = Job.Medium, Actor = 101, CageMultiplier = 4 };
-        // Jobs.State keeps the current skill on the controlled spirit. A true death uses Job.Ghost.
+        // 主动离体时仍传本体的倍率。可借尸的首死幽灵保留身份，普通幽灵用 Job.Ghost。
         var spirit = medium with { Actor = 102, BoostUntil = 116, Energy = 16 };
-        var dead = Match with { Actor = 103, Job = Job.Ghost };
         var released = medium with { CageMultiplier = 0 };
+        var switched = released with { Actor = 103 };
+        var afterlife = released with { Actor = 104 };
+        var revived = released with { Actor = 105 };
+        var ghost = Match with { Actor = 106, Job = Job.Ghost };
+        // 重放房主判定的两种后续送笼。换身继续升档，复活则重新从第一档开始。
+        Frame[] changes =
+        [
+            medium, spirit, medium, released, switched, switched with { CageMultiplier = 6 },
+            afterlife, revived, revived with { CageMultiplier = 2 }, ghost
+        ];
         var states = JobDraw.Roles.Where(job => job != Job.Wildcard)
             .Select(job => Match with { Job = job, CageMultiplier = 2 })
-            .Concat(new[] { medium, spirit, dead, released, medium }).ToArray();
+            .Concat(changes).ToArray();
         foreach (var state in states)
             Session.Send(7, state);
         Assert.Equal(states.Length, Bus.Sent.Count);
@@ -117,7 +126,8 @@ public partial class SessionTests
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
         Assert.Equal(states, LocalView.Received);
-        var previous = Bus.Sent[^1].Bytes;
+        var previous = Bus.Sent[^2].Bytes;
+        Assert.Equal(2, previous[382]);
         Bus.Inject(0, Encode(epoch, default(Frame)));
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(default(Frame), LocalView.Received[^1]);

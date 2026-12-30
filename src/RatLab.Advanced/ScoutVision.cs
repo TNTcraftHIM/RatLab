@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
-/// <summary>侦察、离体和报点换位共用本机剪影。牧羊人平时只看见无遮挡的内鬼。</summary>
+/// <summary>侦察、通灵和报点换位共用本机剪影。牧羊人平时只看见无遮挡的内鬼。</summary>
 internal static class ScoutVision
 {
     private static readonly Dictionary<Animator, SkinnedMeshRenderer[]> Bodies = new();
@@ -98,8 +98,8 @@ internal static class ScoutVision
         var game = GameManager.instance;
         var view = GameCamera.instance;
         if (!game || !view || !view.Cam || !view.Cam.isActiveAndEnabled || view.InFreeModeOrEndOfGame ||
-            (spirit && !Projection.CanSeeVessels(spirit, quarry)) ||
-            (!quarry && !LocalView.Scouting(game.GetControlledPlayerController() as RatController, inCage)))
+            (spirit ? !Projection.CanSeeVessels(spirit, quarry) :
+                !quarry && !LocalView.Scouting(game.GetControlledPlayerController() as RatController, inCage)))
         {
             Hide();
             return false;
@@ -122,13 +122,13 @@ internal static class ScoutVision
         _draw.SetRenderTarget(_mask);
         _draw.ClearRenderTarget(false, true, Color.clear);
         _draw.SetViewProjectionMatrices(camera.worldToCameraMatrix, camera.projectionMatrix);
-        if (quarry)
+        if (spirit || quarry)
         {
-            _image.color = spirit ? new Color32(212, 157, 255, 230) : new Color32(160, 245, 212, 212);
-            // 同一张遮罩先画可借鼠尸，再画原身。重叠时保留原身的紫色。
+            // 真死后没有原身，只画可借鼠尸。主动离体时原身最后画，重叠处保留紫色。
+            _image.color = spirit && quarry ? new Color32(212, 157, 255, 230) : new Color32(160, 245, 212, 212);
             if (spirit)
-                DrawVessels(game, camera, quarry);
-            if (quarry.IsSpawned && !quarry.EnteredObject)
+                DrawVessels(game, camera, quarry ? (PlayerController)quarry : spirit);
+            if (quarry && quarry.IsSpawned && !quarry.EnteredObject)
                 Draw(quarry.RatAnimation.Animator);
         }
         else
@@ -142,7 +142,7 @@ internal static class ScoutVision
         return true;
     }
 
-    private static void DrawVessels(GameManager game, Camera camera, RatController body)
+    private static void DrawVessels(GameManager game, Camera camera, PlayerController source)
     {
         // 低频查找新鼠尸。拿走、套身或复活后，绘制前的复核会马上撤掉剪影。
         float now = Time.unscaledTime;
@@ -156,19 +156,22 @@ internal static class ScoutVision
         }
         if (Vessels.Count == 0)
             return;
+        // 主动离体时抵消紫色底色。真死后改用青绿底色，不改变世界材质。
+        Color tint = source is GhostController ? new Color32(58, 243, 227, 255) : new Color32(42, 255, 108, 255);
+        if (!_vesselInk)
+            _vesselInk = new Material(_ink);
+        if (_vesselInk.color != tint)
+            _vesselInk.color = tint;
         GeometryUtility.CalculateFrustumPlanes(camera, Frustum);
         for (int i = Vessels.Count - 1; i >= 0; i--)
         {
             var (rat, cleared) = Vessels[i];
-            if (!Projection.CanInhabit(rat, body, cleared))
+            if (!Projection.CanInhabit(rat, source, cleared))
             {
                 Vessels.RemoveAt(i);
                 continue;
             }
             Vessels[i] = (rat, rat.CharacterController.bounds);
-            // 和画布的紫色相乘后呈青绿色，不改世界中的鼠身材质。
-            if (!_vesselInk)
-                _vesselInk = new Material(_ink) { color = new Color32(42, 255, 108, 255) };
             Draw(rat.RatAnimation.Animator, vessel: true);
         }
     }

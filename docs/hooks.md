@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-v48 的四个核心插件共注册 **147 次**，涉及 **112 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 134 次。下表把同一项的「前、后」合列，计数时分别算一次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
+v49 的四个核心插件共注册 **148 次**，涉及 **112 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 135 次。下表把同一项的「前、后」合列，计数时分别算一次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
 
 **正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。标有「隔离试验」的路径仍需核对原版签名，正式房规没有启用入口。
 
@@ -38,7 +38,7 @@ v48 的四个核心插件共注册 **147 次**，涉及 **112 个不同的游戏
 | Advanced | RatController.Update | 指令插入 | [笼内饥饿](../src/RatLab.Advanced/CageHunger.cs)只乘原版自然消耗的减数，不改变写入次数、空腹宽限、进食恢复和技能扣费。原版算式不匹配时保留原消耗并记告警 |
 | Advanced | RatController.Update | 指令替换 | [PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在原版检查 `IsEmoting` 选择镜头时让披物者用第三人称，保留原版绕身和恢复朝向 |
 | Advanced | RatController.TauntServerRpc | 前 | [客机傀儡师](../src/RatLab.Advanced/Puppet.Prop.cs)瞄准可用原物时改发一次[披物请求](protocol.md#披物请求)。套鼠、解除和被抱挣扎照常 |
-| Advanced | RatPickupInteractable.DropRatAndTeleportServerRpc | 前、后 | 在 API 双向持有校验后辨认真实送笼。放手后最多等 2 秒，只有落在笼区才累计本局次数 |
+| Advanced | RatPickupInteractable.DropRatAndTeleportServerRpc | 前、后 | 在 API 双向持有校验后辨认真实送笼。放手后最多等 2 秒，只有落在笼区才累计本条命的次数 |
 | Advanced | RatController.MoveToCageClientRpc | 前 | 换位等后来的传送结束旧关押，不会自己增加进笼次数 |
 | Advanced | GameCamera.LateUpdate | 后 | [视野确认](../src/RatLab.Advanced/Network/ScoutSight.cs)每秒至多采样 15 次，按真人厨师最终相机的视口、渲染层、实体遮挡和可见点判定。房主按当前身份转发，信号不含位置 |
 | Advanced | PickUpInteractable.CompleteInstantInteraction | 前 | 记录本机厨师主动拾取的那把枪。房主自动配枪会直接调用 `PickupServerRpc`，不经过这里 |
@@ -113,9 +113,9 @@ v48 的四个核心插件共注册 **147 次**，涉及 **112 个不同的游戏
 | Advanced | PlanElement.Update | 前 | 扩展任务进度变化时刷新任务卡和短清单。密码合计只在隔离试验中更新 |
 | Advanced | GoalExtensions.GetGoalLocation | 后 | TaskBook 返回扩展主线对应的房间 |
 | Advanced | PlanElement.GetGoalText | 前 | TaskBook 生成已揭晓任务的完整说明、短清单和地点提示 |
-| Advanced | Pentagram.CanBeInteractedBy | 后 | 身体尚在时不显示法阵复活。其他交互完全沿用原版 |
-| Advanced | GameManager.CreateGhostRatServerRpc | 前 | 身体已交出控制权时忽略死后三秒的重复生成请求 |
-| Advanced | GameManager.ReviveGhostRatServerRpc | 前 | 房主拒绝用临时幽灵创建第二个活鼠 |
+| Advanced | Pentagram.CanBeInteractedBy | 后 | 主动离体且原身仍存活时不显示法阵复活。死后按原版条件使用法阵 |
+| Advanced | GameManager.CreateGhostRatServerRpc | 前 | 在原版生成死亡幽灵前复核首死资格。离体已有幽灵时阻止重复生成 |
+| Advanced | GameManager.ReviveGhostRatServerRpc | 前、后 | [前缀](../src/RatLab.Advanced/Projection.cs)拒绝离体幽灵重复造鼠，记录有效死亡幽灵和玩家号。[后缀](../src/RatLab.Advanced/Projection.Death.cs)确认旧幽灵退场且同一玩家已控制活鼠，再清还魂资格和送笼次数 |
 | Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制准备入场的猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗失败时只在短晕期间限制厨师控制。敲锅定身时只在 `Time.inFixedTimeStep` 阻止本人移动输入，仍可转头、交互 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | 表情轮盘单独读按键。鼠在猜碗准备阶段或临时观战时让本次调用走无角色分支，收起已开的轮盘 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | `PropInteraction` 在披物或穿脱当帧阻止表情轮盘打开 |
@@ -211,7 +211,8 @@ v48 的四个核心插件共注册 **147 次**，涉及 **112 个不同的游戏
 - [伪装提示](../src/RatLab.Advanced/NativeHud.cs)先看原版拾取候选。按键时复核鼠眼视线，选中的物品失效就停止。没有物品目标时，房主选 0.75 米内最近的合格鼠替身。对照隔墙、转身、物品被人拿走和队友靠近的时刻，确认没有误抓或重复扣费。
 - [套身抓取](../src/RatLab.Advanced/Puppet.cs)在 `Priority.Last` 读取 `__runOriginal`，先前的前缀已拒绝时不再转抓。直接选中外层仍走原版。命中内层时，外层抓取失败也不能改抓内层。房主交叉核对鼠的 `HeldByVar` 和厨师的 `HeldRatVar` 后，才向傀儡师同步加速截止时间。[披物交接](../src/RatLab.Advanced/PropPickup.cs)另核对 `HeldObject`、`HeldBy` 和 `OwnerClientId`。复查同帧放手、主动解除、断线和换局时的提示、物权和移动效果。
 - 同一位昏迷队友不能同时被扶起和带走。先开始救援时跳过该目标，先成为替身时挡住迟到的救援。原版眩晕计时不停，醒来后仍受替身控制限制。放下后仍可治疗。
-- [借尸资格](../src/RatLab.Advanced/Projection.Target.cs)由原身与目标的当前状态决定。离体时青绿色剪影列出候选，紫色优先标出原身。按键时重查距离、阻挡和控制权，不能直接用显示列表完成借尸。
+- [通灵师选人](../src/RatLab.Advanced/Projection.Target.cs)在按键时重查鼠尸、距离、遮挡与控制权。离体时优先回原身。死后还魂只允许借另一玩家的尸体。[生成新身](../src/RatLab.Advanced/Projection.cs)前先释放仍由幽灵或目标尸体持有的物品，再复核局次、操作者和目标。尸体原主保留自己的幽灵。
+- [还魂](../src/RatLab.Advanced/Projection.Death.cs)与法阵复活共用 `CageHunger.Revived` 清除该玩家送笼记录。原版 `RatReviveInteractable` 叫醒昏迷鼠不会清零。单人地夹课另用[练习后缀](../extensions/Practice/CaughtTrap.cs)在 `Interactable.StartTimedInteractionServerRpc` 恢复治疗条，在 `Interactable.LateUpdate` 保存已治比例，不计入上表的联机插件注册数。
 - [套身外观](../src/RatLab.Advanced/PuppetLook.cs)只借外层鼠的皮肤和帽子。傀儡师本体照常行动，保留自己的动作、表情和眼睛。外层鼠的模型和后到的帽子暂时隐藏，解除后恢复。原版 `PlayerController.Update` 每帧重新读取本人的 `HatIndexVar`。
 - [临时观战](../src/RatLab.Advanced/PuppetView.cs)只借用镜头。原版第一人称眼位由 `ClientNetworkTransform` 同步，第三人称跟随角色，傀儡师的本地绕身角没有同步。按键说话由 `GameManager.Update` 读取，语音追踪仍看 `IsControlled` 和 `ControllingClientIdVar`。实测需分别核对两端视角、语音归属和脱离后的输入。
 - 本版原生 `GameCamera.BlocksCamera` 恒为假。观战后缀按视场角、画幅和近裁面计算扫球半径。如果起点已和障碍重叠，本帧清空相机剔除遮罩，下一帧由原版重设。实测需分别核对贴墙、冲刺和解除套身后的首帧。
@@ -276,7 +277,7 @@ v48 的四个核心插件共注册 **147 次**，涉及 **112 个不同的游戏
 
 `CheckCardMessages`、`CheckCardActions`、`CheckPrivateBowls` 与 `CheckBowlRoom` 核对[消息布局](../src/RatLab.Advanced/Rules/CardMessages.cs)、抽牌、猜碗收件人及原版进出碗和抓取入口。另查[塔罗收发](../tests/RatLab.Tests/Transport/CardSessionTests.cs)、[猜碗收发](../tests/RatLab.Tests/Transport/GambleSessionTests.cs)和[阶段边界](../tests/RatLab.Tests/GambleRulesTests.cs)。实际时序和操作见[三端检查](maintenance.md#三端检查)。
 
-核对嘲讽清零顺序、接近音乐的距离来源和离体动画的倒地判断。套身另查抓取关系、换肤与戴帽、相机取景和遮挡、语音输入的调用位置。`CheckPropRequest`、`CheckPropTransfer`、`CheckBowlDecoys` 分别核对披物起手、原物交接和假碗生成。锁机另查扣星分支、交互读条与各装置写入完成状态的位置。
+核对嘲讽清零顺序、接近音乐的距离来源和离体动画的倒地判断。`CheckRevival` 另查幽灵归位与还魂操作、法阵复活前后缀及送笼记录清理。套身另查抓取关系、换肤与戴帽、相机取景和遮挡、语音输入的调用位置。`CheckPropRequest`、`CheckPropTransfer`、`CheckBowlDecoys` 分别核对披物起手、原物交接和假碗生成。锁机另查扣星分支、交互读条与各装置写入完成状态的位置。
 
 牧羊人另查报点取景与收件人、关笼判定和结算顺序。另查内鬼进食、追猎自然饱食消耗、被抱时的嘲讽以及厨鼠各自的物理步。鼠夹与受伤另查命中返回值、原版眩晕状态、治疗读条、短痛叫、抱鼠时两键与复位时机。毒饵复核所有权转移和本地警报，隔离试验的接酒另查两条原生请求的读取顺序与醉意写入。放置预览、电脑题面和警报按钮依赖按名称访问的私有成员，更新后也要检查。
 

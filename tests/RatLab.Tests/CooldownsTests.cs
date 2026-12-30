@@ -234,6 +234,24 @@ public class CooldownsTests
     }
 
     [Fact]
+    public void GuideSeparatesFirstDeathFromProjectionRechargeAndCageHistory()
+    {
+        using var guide = OpenGuide();
+        var move = GuideAction(guide, "medium.project");
+        string cost = move.GetProperty("cost").GetString();
+        string counter = move.GetProperty("counter").GetString();
+        Assert.Contains("首次死亡后", counter);
+        Assert.Contains("还魂一次", counter);
+        Assert.Contains("先在法阵复活就失去这次机会", counter);
+        Assert.Contains("归位或生前借尸保留送笼次数", cost);
+        Assert.Contains("死后复活才清零", cost);
+
+        var recovery = WaitAfterDepletion(Reservoir.Spirit());
+        Assert.Contains(FormattableString.Invariant($"默认满储备 {Balance.SpiritSeconds} 秒"), cost);
+        Assert.Contains(FormattableString.Invariant($"= {recovery} 秒，仍须活着"), move.GetProperty("reason").GetString());
+    }
+
+    [Fact]
     public void GuideDistinguishesPossessableCorpsesFromStunnedTeammates()
     {
         using var guide = OpenGuide();

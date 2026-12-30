@@ -271,6 +271,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             tarot.GetField("ShareDelta")?.FieldType == typeof(sbyte), "39-byte tarot result");
         Require((int)Advanced("Session", "PuppetBytes") == 52 && Marshal.SizeOf(AdvancedType("PuppetRequest")) == 48 &&
             Code("EffectKind", "Bowl") == 23, "puppet request 52 and bowl effect 23");
+        Require((int)Advanced("Session", "ActionBytes") == 5 && (byte)Advanced("Session", "Afterlife") == 5,
+            "action packet 5 bytes, medium afterlife command 5");
         var ready = AdvancedType("GambleReady");
         var notice = AdvancedType("GambleNotice");
         Require((int)Advanced("Session", "ReadyBytes") == 16 && Marshal.SizeOf(ready) == 12 &&
@@ -315,7 +317,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (!MapsOnly)
         {
             var advancedChannel = (string)Advanced("Session", "Channel");
-            Require(advancedChannel == "ratlab.advanced.v48", "compatible advanced channel");
+            Require(advancedChannel == "ratlab.advanced.v49", "compatible advanced channel");
             Log("advancedChannel=" + advancedChannel);
             CheckAdvancedBuild();
         }

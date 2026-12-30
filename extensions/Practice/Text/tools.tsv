@@ -37,6 +37,7 @@ body.drop	放下本体	Drop body
 body.hold	抱起本体	Grab body
 body.swap	移动本体	Move body
 body.find	准备鼠尸	Set up corpse
+body.die	死亡后练借尸	Die to try revival
 chef.rat	让厨师抱鼠	Chef grabs rat
 chef.cheese	厨师拿奶酪	Give cheese
 layout	随机重排	Reshuffle

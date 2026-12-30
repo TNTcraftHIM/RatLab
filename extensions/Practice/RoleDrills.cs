@@ -1,4 +1,5 @@
 using System.Linq;
+using HarmonyLib;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -11,6 +12,23 @@ internal static partial class Exercises
     private static readonly System.Collections.Generic.List<RatController> OldBodies = new();
 
     internal static Job CurrentJob => Jobs.State(Rat).Job;
+
+    internal static bool CanPracticeDeath => Room.Current == Course.Spirit && Room.Ready && !Projection.Active &&
+        _game.InTestModeVar.Value && Rat && Rat.IsSpawned && Rat.IsControlled && !Rat.IsStunnedOrDead() &&
+        !Rat.HeldObject && !Rat.GetCurrentInteractable() && RatStatus.Free(Rat);
+
+    internal static GhostController AfterlifeGhost => Room.Current == Course.Spirit && !Projection.Active &&
+        _game.GetControlledPlayerController() is GhostController ghost && Projection.CanReturnAfterDeath(ghost)
+            ? ghost : null;
+
+    internal static void ResetPracticeDeath()
+    {
+        if (!Rat || !Rat.IsSpawned || Rat.RatStateVar.Value != RatController.RatState.Dead)
+            return;
+        // 原版新命会创建新鼠。练习重开复用原身体，须让它下次死亡时重新等待三秒并交出控制。
+        AccessTools.FieldRefAccess<RatController, float>(Rat, "deadTime") = 0f;
+        AccessTools.FieldRefAccess<RatController, bool>(Rat, "createdGhost") = false;
+    }
 
     internal static void FollowControlledRat()
     {
@@ -35,10 +53,10 @@ internal static partial class Exercises
 
     internal static void PrepareVessel()
     {
-        var ghost = Projection.Spirit;
+        var ghost = Projection.Active ? Projection.Spirit : AfterlifeGhost;
         if (!ghost || !ghost.IsControlled)
             return;
-        // 在两块开阔地中选远离活本体的一块，避免按 F 时优先回到自己的身体。
+        // 让队友遗体与原身体分开，方便核对当前借尸目标。
         var side = Vector3.Cross(Vector3.up, _forward);
         var spot = Floor(_center - _forward * 1.5f - side * .55f);
         if (Vector3.Distance(spot, Rat.CharacterController.transform.position) < 1.5f)

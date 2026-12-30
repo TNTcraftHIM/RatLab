@@ -12,7 +12,8 @@ public sealed partial class TrioProbe
 {
     private static bool ValidPermit(string mode) => mode == "plain";
     private static string Progress => $"{Tag}={_seatRound} epoch={Epoch} job={Job} fresh={Fresh} frames={_frames}";
-    private static string Outcome => $"{Tag}=2";
+    private static int Rounds => Scenario == "Spirit" ? 1 : 2;
+    private static string Outcome => $"{Tag}={Rounds}";
     private static int _seatRound = 1;
     private static int _taunts, _shifts, _requests;
     private static int _f = -1, _shift = -1, _tauntSeen = -1, _shiftSeen = -1;
@@ -166,7 +167,7 @@ public sealed partial class TrioProbe
             var row = seats.Single(s => s[1] == job);
             ulong owner = ulong.Parse(row[0], CultureInfo.InvariantCulture);
             var body = Game.GetControlledPlayerControllerForClient(owner);
-            Require("two-round body controlled by original owner " + job, body && body.IsSpawned &&
+            Require("starting body controlled by original owner " + job, body && body.IsSpawned &&
                 body.NetworkObjectId == ulong.Parse(row[2], CultureInfo.InvariantCulture) &&
                 body.OwnerClientId == owner && body.ControllingClientIdVar.Value == owner &&
                 body.IsOwner == body.IsControlled && body.IsOwner == (owner == Net.LocalClientId));
@@ -203,7 +204,7 @@ public sealed partial class TrioProbe
                 yield return step;
             foreach (var step in CheckSeatRound())
                 yield return step;
-            if (_seatRound == 2)
+            if (_seatRound == Rounds)
                 yield break;
             yield return SeatGate("done");
             if (Host)

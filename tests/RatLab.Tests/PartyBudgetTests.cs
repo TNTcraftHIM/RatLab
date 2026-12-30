@@ -15,6 +15,26 @@ public class PartyBudgetTests
     private static ulong[] Seats(int rats) => Enumerable.Range(0, rats).Select(id => (ulong)id).ToArray();
 
     [Fact]
+    public void TheMediumBudgetDoesNotCreditRevivalAfterDeathAsAnActiveCast()
+    {
+        using var stream = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("abilities.json");
+        using var guide = JsonDocument.Parse(stream);
+        var medium = guide.RootElement.EnumerateArray().Single(role => role.GetProperty("id").GetString() == "medium");
+        var move = Assert.Single(medium.GetProperty("moves").EnumerateArray());
+        Assert.Equal("medium.project", move.GetProperty("id").GetString());
+        Assert.Contains("死后还魂不计入这次发动", move.GetProperty("reason").GetString());
+
+        var cases = move.GetProperty("cases").EnumerateArray().ToArray();
+        var borrowed = Assert.Single(cases, branch => branch.GetProperty("results").EnumerateArray()
+            .Any(result => result.GetString() == "inhabit"));
+        Assert.Equal("离体后永久借尸", borrowed.GetProperty("name").GetString());
+        var expired = Assert.Single(cases, branch => branch.GetProperty("name").GetString().StartsWith("超时"));
+        Assert.True(expired.GetProperty("used").GetBoolean());
+        Assert.Equal(new[] { "home", "pose", "remote" },
+            expired.GetProperty("results").EnumerateArray().Select(result => result.GetString()).Order().ToArray());
+    }
+
+    [Fact]
     public void OnlyTheManualGrabEarnsCatchCreditForTheGambler()
     {
         using var stream = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("abilities.json");

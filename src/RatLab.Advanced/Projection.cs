@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -59,10 +60,9 @@ internal static partial class Projection
         if (!target)
             return false;
 
-        if (target == Body)
-            End(false);
-        else
-            Inhabit(ghost, target);
+        if (target != Body)
+            return Inhabit(ghost, target, Body);
+        End(false);
         return true;
     }
 
@@ -73,33 +73,47 @@ internal static partial class Projection
         return target != body ? target : null;
     }
 
-    private static void Inhabit(GhostController ghost, RatController vessel)
+    private static bool Inhabit(GhostController ghost, RatController vessel, RatController previous)
     {
-        var previous = Body;
-        ulong owner = previous.OwnerClientId;
+        ulong owner = ghost.OwnerClientId;
+        int round = Round.Id;
+        // 只有放下物品会进入原版回调。确认松开且仍是同一对目标，再交出控制。
+        if (ghost.HeldObject || vessel.HeldObject)
+        {
+            if (!ReleaseItem(ghost) || !vessel || !vessel.IsSpawned || !ReleaseItem(vessel))
+                return false;
+            if (!Plugin.Active || round != Round.Id || !ghost || !vessel || Round.ControlledPlayer(owner) != ghost ||
+                (previous is not null && previous != Body) || Destination(ghost, previous) != vessel)
+                return false;
+        }
+
         var next = Object.Instantiate(PrefabManager.instance.RatObject);
         next.transform.position = vessel.CharacterController.transform.position;
         var rat = next.GetComponent<RatController>();
-        rat.HungerAmountVar.Value = previous.HungerAmountVar.Value;
-
-        // 先交出控制再创建新鼠。旧身体的死亡状态由拥有者通过原版 RPC 写入，保持停放。
-        Body = null;
-        _spirit = null;
-        ReleaseItem(ghost);
-        ReleaseItem(vessel);
+        // 主动借尸沿用这一条命的饱食度。死后还魂和法阵一样，使用新鼠的原版初值。
         ghost.ControllingClientIdVar.Value = RatStatus.Parked;
-        previous.KillMeServerRpc();
+        if (previous)
+        {
+            rat.HungerAmountVar.Value = previous.HungerAmountVar.Value;
+            Body = null;
+            _spirit = null;
+            previous.KillMeServerRpc();
+        }
         vessel.NetworkObject.Despawn();
         ghost.NetworkObject.Despawn();
         rat.ControllingClientIdVar.Value = owner;
         next.SpawnWithOwnership(owner, destroyWithScene: true);
+        return Plugin.Active && round == Round.Id && rat && rat.IsSpawned && rat.OwnerClientId == owner &&
+            rat.ControllingClientIdVar.Value == owner;
     }
 
-    private static void ReleaseItem(PlayerController player)
+    private static bool ReleaseItem(PlayerController player)
     {
         var item = player.HeldObject;
-        if (item && item.HeldBy == player)
-            item.Drop(player);
+        if (!item || item.HeldBy != player)
+            return true;
+        item.Drop(player);
+        return !item || item.HeldBy != player;
     }
 
     public static void End(bool expired)
@@ -108,13 +122,21 @@ internal static partial class Projection
         var ghost = Spirit;
         Body = null;
         _spirit = null;
-        if (!ghost || !rat.IsServer || rat.RatStateVar.Value == RatController.RatState.Dead)
+        if (!ghost || !rat.IsServer)
             return;
 
-        // 玩家已经在幽灵里。时间耗尽只杀死身体，留下原幽灵和它拿着的物品。
-        if (expired)
+        // 玩家已经在幽灵里。远端拥有者写回原身死亡前，不能提前给这具幽灵还魂资格。
+        bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;
+        if (dead || expired)
         {
-            rat.KillMeServerRpc();
+            if (_life != null && _life.Owner == rat.OwnerClientId && !_life.Dead)
+            {
+                _life.Dying = rat;
+                _life.Ghost = ghost;
+                _life.GhostId = ghost.NetworkObjectId;
+            }
+            if (!dead)
+                rat.KillMeServerRpc();
             return;
         }
 
@@ -168,12 +190,23 @@ internal static partial class Projection
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReviveGhostRatServerRpc))]
-    private static bool Revive(NetworkBehaviourReference reference) =>
-        reference.TryGet(out GhostController ghost) && ghost && ghost.IsSpawned &&
-        ghost.ControllingClientIdVar.Value != RatStatus.Parked && ghost != Spirit;
+    private static bool Revive(NetworkBehaviourReference reference, out (GhostController Ghost, ulong Owner, int Round) __state)
+    {
+        __state = default;
+        if (!reference.TryGet(out GhostController ghost) || !ghost || !ghost.IsSpawned ||
+            ghost.ControllingClientIdVar.Value == RatStatus.Parked || ghost == Spirit)
+            return false;
+        if (ghost.IsServer && Plugin.Active && Round.ControlledPlayer(ghost.OwnerClientId) == ghost)
+            __state = (ghost, ghost.OwnerClientId, Round.Id);
+        return true;
+    }
 
     // 身体死亡三秒后会再请求幽灵。期间名单可能变化，按实际控制关系判断。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CreateGhostRatServerRpc))]
-    private static bool Spawn(GameManager __instance, ulong ownerClientId, ulong controllingClientId) =>
-        controllingClientId != RatStatus.Parked || !__instance.GetControlledPlayerControllerForClient(ownerClientId);
+    private static bool Spawn(GameManager __instance, ulong ownerClientId, ulong controllingClientId)
+    {
+        if (ownerClientId == controllingClientId && _life?.Owner == ownerClientId && __instance.IsServer)
+            CheckDeath();
+        return controllingClientId != RatStatus.Parked || !__instance.GetControlledPlayerControllerForClient(ownerClientId);
+    }
 }

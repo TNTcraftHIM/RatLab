@@ -70,6 +70,12 @@ class RoleCardTests(unittest.TestCase):
                         headings = [s.text for s in card.findall(f"dl/dt/span[@class='{lang}']")]
                         self.assertEqual(headings, ["Caged", "Held"] if en else ["进笼后", "被抱时"])
                         caged = card.find(f"dl/dd/span[@class='{lang}']").text
+                        if role == "job.medium":
+                            self.assertEqual(keys("tip"), [taunt, taunt])
+                            tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
+                            for phrase in (("first death", "another rat’s corpse", "circle revival", "second death", "resets your cage count")
+                                           if en else ("首次死亡", "另一只鼠的尸体", "法阵复活", "第二次死亡", "送笼次数清零")):
+                                self.assertIn(phrase, tip)
                         if role == "job.tarot":
                             self.assertIn("still draw" if en else "仍可抽牌", caged)
                             tip = card.find(f"p[@class='tip']/span[@class='{lang}']").text
@@ -126,6 +132,9 @@ class RoleCardTests(unittest.TestCase):
             self.assertIn(phrase, page)
         self.assertIn('<span class="key">G</span>', page)
         self.assertNotIn('<span class="key">F</span>', page)
+        medium = page.split('<article aria-labelledby="title-medium">')[1].split("</article>")[0]
+        revival = medium.rsplit('<p class="tip">', 1)[1]
+        self.assertEqual(revival.count('<span class="key">G</span>'), 2)
         gambler = page.split('<article aria-labelledby="title-gambler">')[1].split("</article>")[0]
         self.assertEqual(gambler.count('<span class="key">J</span>'), 4)
         self.assertNotIn('<span class="key">E</span>', gambler)

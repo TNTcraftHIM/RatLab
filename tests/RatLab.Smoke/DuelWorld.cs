@@ -44,6 +44,7 @@ public sealed class PrefabManager : Component
     public static readonly PrefabManager instance = new();
     public readonly GunInteractable GunPrefab = new();
     public readonly BulletInteractable BulletPrefab = new();
+    public readonly NetworkObject RatObject = new();
 }
 
 // The pickup, shooting and reload scripts share one native network object. Mirror the calls

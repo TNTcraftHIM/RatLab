@@ -316,6 +316,13 @@ heal.miss	伤鼠叫了一声！	The injured rat squeaked!
 bottle.miss	失手！已报出酒瓶的位置	Missed! Bottle location revealed.
 trap.self	站稳，空手按住 {0} 包扎 {1} 秒	Stand still with empty hands. Hold {0} for {1}s to heal.
 trap.self-care	正在包扎	Bandaging
+trap.care-action	包扎	Bandage
+trap.care-hold	长按 {0}	Hold {0}
+trap.care-progress	受伤 · 已包扎 {0}%	Injured · Bandaged {0}%
+trap.care-stop	受伤 · 先站稳	Injured · Stand still
+trap.care-drop	受伤 · 先放下物品	Injured · Drop the item
+trap.care-busy	受伤 · 先结束交互	Injured · Finish interacting
+trap.care-ready	受伤 · 可包扎	Injured · Ready to bandage
 trap.treat-action	治疗队友（{0} 秒）	Heal teammate ({0}s)
 trap.noise	走动或包扎失手时会痛叫	Moving or missing a timing check can make you squeak.
 trap.chef	按 T 切回厨师	T Back to chef

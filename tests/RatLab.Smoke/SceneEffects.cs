@@ -538,62 +538,6 @@ internal static class ScoutAlert
         UiProbe.ScoutSight.Add((chefActor, ratActor, sampledAt, seen));
 }
 
-// Replace prefab and scene operations only. Eligibility remains in Projection.Target.cs.
-internal static partial class Projection
-{
-    public static RatController Body { get; private set; }
-    public static GhostController Spirit { get; private set; }
-    public static bool Active => Body;
-    public static ulong Owner => Body ? Body.OwnerClientId : 0;
-    public static float Distance => Active ? Vector3.Distance(Body.CharacterController.transform.position,
-        Spirit.CharacterController.transform.position) : float.PositiveInfinity;
-    public static bool CanReturn => Active && !Body.IsHeldByChef && Distance <= .75f;
-    internal static bool IsBody(RatController rat) => Body == rat;
-    public static bool Borrowed(GhostController ghost) => Active && Spirit == ghost;
-
-    public static bool TryLeave(RatController rat)
-    {
-        UiProbe.Projections++;
-        if (Active || !UiProbe.AllowSceneEffect)
-            return false;
-        Body = rat;
-        Body.ControllingClientIdVar.Value = 999;
-        Spirit = new GhostController
-        {
-            OwnerClientId = Owner,
-            NetworkObjectId = Body.NetworkObjectId + 5000,
-            ControllingClientIdVar = new(Owner),
-            IsOwner = Body.IsOwner
-        };
-        Spirit.CharacterController.transform.position = Body.CharacterController.transform.position;
-        GameManager.instance.Ghosts.Add(Spirit);
-        return true;
-    }
-
-    public static bool TryReturn(ulong id)
-    {
-        if (!CanReturn || Owner != id)
-            return false;
-        End(false);
-        return true;
-    }
-
-    public static void End(bool lethal)
-    {
-        if (!Active)
-            return;
-        if (lethal)
-            Body.RatStateVar.Value = RatController.RatState.Dead;
-        else
-        {
-            GameManager.instance.Ghosts.Remove(Spirit);
-            Body.ControllingClientIdVar.Value = Owner;
-        }
-        Body = null;
-        Spirit = null;
-    }
-}
-
 // Camera and controls still run through PuppetView. Rendering needs the Unity scene.
 internal static class PuppetLook
 {

@@ -33,11 +33,11 @@ public class RosterTests
     }
 
     [Fact]
-    public void V48UsesTheSameFrameLayoutForRolesAndRoundEnd()
+    public void V49UsesTheSameFrameLayoutForRolesAndRoundEnd()
     {
-        Assert.Equal("ratlab.advanced.v48", Session.Channel);
+        Assert.Equal("ratlab.advanced.v49", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
-        Assert.Equal("ratlab.advanced.v47", TestProtocol.PreviousChannel);
+        Assert.Equal("ratlab.advanced.v48", TestProtocol.PreviousChannel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);

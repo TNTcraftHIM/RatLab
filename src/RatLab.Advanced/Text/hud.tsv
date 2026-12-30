@@ -38,6 +38,7 @@ meter.decoy	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
 meter.spirit	灵魂出窍	Spirit form
+meter.afterlife	借尸还魂	Second life
 wisp.visibility	可见度 {0}%	Visibility {0}%
 wisp.passive	减速会变淡	Slow down to fade.
 wisp.passive-hidden	站定后自动隐身，移动时逐渐显形	Stand still to vanish. Moving reveals you gradually.
@@ -235,6 +236,8 @@ glide.fast	冲刺更费体力  ·  低头俯冲，抬头或后拉升高	Sprintin
 glide.wall	低头俯冲，抬头或后拉升高  ·  失速时低头加速	Look up or pull back to climb. Dive to recover from a stall.
 glide.sprint	低头俯冲，抬头或后拉升高  ·  按住 {0} 冲刺	Look down to dive, up to climb. Hold {0} to sprint.
 spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your old body dies.
+spirit.seek	靠近另一只鼠的尸体	Move near another rat's corpse.
+spirit.rise	按 {0} 还魂	Press {0} to return to life.
 spirit.lost	身体已失去联系	You've lost contact with your body.
 spirit.held	原身被抱走，暂不能归位  ·  相距 {0:F1} 米	The chef has your body. You can't return  ·  {0:F1}m away
 spirit.far	靠近紫色原身归位（{0:F1} 米），或靠近青绿色鼠尸借尸  ·  超时死亡	Reach your purple body ({0:F1}m) or a teal corpse in time to live.

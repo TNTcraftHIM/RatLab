@@ -206,7 +206,7 @@ internal static partial class Scenarios
         Request(id, 5);
         Request(id, 6);
         Require(Bus.Sent.Count == before && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 0,
-            "neither a delayed angle nor a separate command can advance a captive trickster's input");
+            "a delayed angle, afterlife request or unknown command cannot advance a captive trickster's input");
 
         void Rejected()
         {

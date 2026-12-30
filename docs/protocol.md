@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v48
+# Rat Lab 联机协议 v49
 
-**v48 开发版（`0.0.48`）。** 大厅沿用 `ratlab.lobby.3`，进阶对局使用 `ratlab.advanced.v48`，地图使用 `ratlab.rooms.7.0.0.48`。全员须用同一批六插件。版本清单不能识别同号的不同构建。
+**v49 开发版（`0.0.49`）。** 大厅沿用 `ratlab.lobby.3`，进阶对局使用 `ratlab.advanced.v49`，地图使用 `ratlab.rooms.7.0.0.49`。全员须用同一批六插件。版本清单不能识别同号的不同构建。
 
 含 4 字节局次标识，职业局（含职业与任务同开）与 `Off` 结束帧使用 383 字节的 [Frame](#frame)，纯任务局使用 33 字节的 [TaskFrame](#taskframe)。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
@@ -86,7 +86,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.48`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含版本号，v47 使用 `ratlab.rooms.7.0.0.47`，不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.49`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含版本号，v48 使用 `ratlab.rooms.7.0.0.48`，不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -132,7 +132,7 @@
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v48` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v49` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -164,7 +164,7 @@
 
 | 方向 | 字节 | 内容 |
 | --- | ---: | --- |
-| 客机到房主 · 对局 | 5 | 局次标识和 1 字节操作。0 表示枪手空手召回、其他无需瞄准的厨师主技能或通灵师归位、借尸。1～3 选择本局厨师流派，4 请求本局候选 |
+| 客机到房主 · 对局 | 5 | 局次标识和 1 字节操作。0 为无需瞄准的厨师主技能、枪手空手召回或通灵师生前归位与借尸。1～3 选流派，4 请求候选，5 请求[死后还魂](#通灵师归位与还魂) |
 | 客机到房主 · 欺诈师 | 8 | 局次标识和 4 字节 `float yaw`，放出假鼠与[假碗](#碗下分身)共用按键时的相机水平朝向 |
 | 客机到房主 · 内鬼 | 32 | 局次标识和 28 字节 `MoleView`。内鬼请求报点时提交本人的身体编号和镜头参数 |
 | 客机到房主 · 枪手或放逐者 | 45 | 局次标识和 41 字节 `DuelRequest`。传送准星射线与挑战目标或开火前的枪、余弹和本场截止时间 |
@@ -181,7 +181,7 @@
 
 表中的操作请求、[抽牌与猜碗通知](#抽牌与猜碗)、`ScoutSignal` 和 Cast 只用于 `Match`。两种状态帧均按 `ReliableSequenced` 单包下发，刷新时机不变。原版交互和警报仍走游戏自己的 RPC。
 
-身份与流派由房主下发。身份编码为普通鼠 0（`Job.None`）、侦察员 1、欺诈师 2、格斗家 3、厨师 4、死亡幽灵 5、飞鼠 6、萨满 7、通灵师 8、魔术师 9、傀儡师 10、内鬼鼠 11（`Job.Mole`）、幽影鼠 13（`Job.Wisp`）、塔罗师 14（`Job.Tarot`）。内鬼只由牧羊人策反产生。百变鼠 12（`Job.Wildcard`）只用于房主抽签。帧内 `Job` 发当前能力，空档发 `Job.None`。房主和客机只接受 0～11、13～14 的帧内身份，`RotationAt` 必须是非负的有限值。
+身份与流派由房主下发。身份编码为普通鼠 0（`Job.None`）、侦察员 1、欺诈师 2、格斗家 3、厨师 4、普通死亡幽灵 5、飞鼠 6、萨满 7、[通灵师](#通灵师归位与还魂) 8、魔术师 9、傀儡师 10、内鬼鼠 11（`Job.Mole`）、幽影鼠 13（`Job.Wisp`）、塔罗师 14（`Job.Tarot`）。内鬼只由牧羊人策反产生。百变鼠 12（`Job.Wildcard`）只用于房主抽签。帧内 `Job` 发当前能力，空档发 `Job.None`。房主和客机只接受 0～11、13～14 的帧内身份，`RotationAt` 必须是非负的有限值。
 
 [`ChefStyle`](../src/RatLab.Advanced/Rules/Roster.cs) 按下表编码。`None` 表示未分配主技能，不参与流派抽签。策反、开启追猎、发起猜碗、派出机器厨师和折返都用操作码 0。房主读取厨师当前抱鼠或持物关系决定是否发动。
 
@@ -197,13 +197,25 @@
 | 7 | Exile | 放逐者 |
 | 8 | Gambler | 赌徒，仅厨师帧有效 |
 
-客机只接受房主发出的当前局次消息。普通操作和朝向请求不指定目标、坐标或冷却。房主核对当前连接及控制权，忽略大于 4 的操作码。瞄准笼门或笼身搬空笼都沿用原生笼门交互请求，结果和冷却继续通过 `CageSite` 与 `MoveWait` 同步。
+客机只接受房主发出的当前局次消息。普通操作和朝向请求不指定目标、坐标或冷却。房主核对当前连接及控制权，忽略大于 5 的操作码。瞄准笼门或笼身搬空笼都沿用原生笼门交互请求，结果和冷却继续通过 `CageSite` 与 `MoveWait` 同步。
 
 [厨师选择](../src/RatLab.Advanced/ChefChoice.cs)沿用开局随机流派作为第一项，立即生效。房主从同一可用池中再抽至多两个不同流派。真人厨师收到个人帧且能操作时请求一次。只有两项或三项时，房主才向开局的同一连接和厨师身体单发候选。选择时间从房主收到请求起最多 8 秒，最迟在开局后 20 秒截止。使用主技能、首次有效选择或超时后不能改选。房主按序号查本局候选，更新厨师个人帧。未收到候选时仍可照常使用随机流派，旧局、换人和换身体均不能沿用候选。
 
 未被抱的远端欺诈师按 F 后发 `Session.RequestAimed(yaw)`。两端均要求 `0 ≤ yaw < 360`。房主核对发送者控制的鼠和实际职业。房主本人直接使用本机视角。客机傀儡师只在按键时选中可用物品才发[披物请求](#披物请求)。内鬼报点发送[视角请求](#moleview)。塔罗师本人发送[抽牌请求](#塔罗师抽牌)。飞鼠复用跳跃，幽影鼠的被动不发按键请求，厨师屏息由房主观察同步趴姿。其余活鼠的主动技能沿用原版嘲讽。
 
 **被抱时只处理原版嘲讽。** 房主通过 `Round.Taunted` 接收按键，先核对双方当前身体与双向持有关系。魔术师成功换位就结束本次处理。否则按[被抱挣扎](#被抱挣扎)计数。同次输入不会通过朝向、报点、抽牌或披物请求再计一次。
+
+## 通灵师归位与还魂
+
+[本机](../src/RatLab.Advanced/LocalView.cs)核对本人当前受控的 `GhostController` 与职业帧的 `Actor`。客机沿用 5 字节操作包，整包偏移 0 为 `uint epoch`，偏移 4 为 `byte action`。房主本人直接调用同一处理入口。
+
+| 幽灵本人帧 | 操作值 | 房主如何判定 |
+| --- | ---: | --- |
+| `Job.Medium` 且 `BoostUntil > 0` | 0 | 仍在主动离体且储备未过期才可归位或借尸。过期帧不会自动变为还魂请求 |
+| `Job.Medium` 且 `BoostUntil = 0` | 5 | [首次死亡时是通灵师](architecture.md#通灵师的两种借尸)，限当时的连接和死亡幽灵。只可借另一只鼠的遗体还魂 |
+| `Job.Ghost` | 无 | 没有通灵师操作。法阵仍走原版复活请求 |
+
+[房主](../src/RatLab.Advanced/Plugin.cs)按发送连接查当前身体。操作 5 不能发动厨师技能，迟到的操作 0 不能消耗还魂机会。请求不带目标编号。房主按距离、遮挡和鼠尸状态重新选取，失败可重试。成功后沿用原版身体与控制权同步，再发当前职业帧。还魂和法阵复活都会结束本次资格并重置本人的送笼次数。
 
 ## 披物请求
 
@@ -435,7 +447,7 @@
 | 偏移 | 字段 | 含义 |
 | ---: | --- | --- |
 | 0 | Actor, BoostUntil | 控制对象编号、鼠的技能结束时间（含傀儡师脱身加速）或牧羊人报点传送截止时间（服务器时钟） |
-| 16 | Phase, Job | 阶段（0 结束、1 职业）和本人当前身份或百变鼠当前能力 |
+| 16 | Phase, Job | 阶段（0 结束、1 职业）和本人当前身份或百变鼠当前能力。可还魂幽灵收到 `Job.Medium` |
 | 24 | EscapeLock, Wait, GripLock, Cooldown | 厨师免疫、下次可用前的等待、禁抓、普通技能总冷却或[储备技能的回充等待](#储备与回充)，单位均为秒 |
 | 40 | Cue, Sequence | [听声、警戒或内鬼死亡提示](#敲锅的两次判定)、序号 |
 | 48 | X, Y, Z, CueUntil | 敲锅第二声首个命中位置仅随厨师帧下发，另有反馈截止时间。首声每个位置单发 `Echo` |
@@ -467,11 +479,11 @@
 
 两种对局中，客机只用匹配当前局次的 `Phase.Off = 0` 帧结束会话。`Features`、`WispActorPlusOne`、`GunRecallUntil`、`CageMultiplier` 及 `Duel`、`Exile` 必须全零。正常离局也会直接清理本地状态，无需等待该帧。
 
-[笼内饥饿加速](architecture.md#送笼与饥饿) 由房主在开局按 `[Match] CageHunger` 锁定，不占 `Tuning` 字节。0 表示按原版自然速率，2、4、6 分别表示本局第一次、第二次、第三次及以后确认送笼的倍率。只发送本次有效倍率，不发送历史次数。活着的内鬼按相同的送笼规则取值。厨师、死亡幽灵和结束帧必须为 0。纯任务帧不传该字段。离体通灵师仍以活着的原身为准。倍率由房主结算，本人端只显示。
+[笼内饥饿加速](architecture.md#送笼与饥饿) 由房主在开局按 `[Match] CageHunger` 锁定，不占 `Tuning` 字节。0 表示按原版自然速率，2、4、6 分别表示本条命第一次、第二次、第三次及以后确认送笼的倍率。只发送本次有效倍率，不发送历史次数。活着的内鬼按相同的送笼规则取值。厨师、普通死亡幽灵和结束帧必须为 0。可还魂的幽灵没有存活原身，房主也发 0。纯任务帧不传该字段。离体通灵师仍以活着的原身为准。主动归位、生前借尸和普通救醒保留次数。法阵复活或还魂成功后清零，倍率由房主结算，本人端只显示。
 
 ### 储备与回充
 
-[侦察和离体](../src/RatLab.Advanced/Rules/Reservoir.cs) 用 `Energy` 表示当前储备秒数。激活时 `BoostUntil` 为本次储备耗尽的服务器时刻。未激活时，[Jobs.State](../src/RatLab.Advanced/Jobs.cs) 在正文偏移 36 的 `Cooldown` 写入距离开始回充的剩余秒数，在偏移 28 的 `Wait` 写入储备再次够用前的剩余秒数。普通技能的 `Cooldown` 仍表示总冷却时长。
+[主动侦察和离体](../src/RatLab.Advanced/Rules/Reservoir.cs)用 `Energy` 表示当前储备秒数。激活时 `BoostUntil` 为本次储备耗尽的服务器时刻。未激活时，[Jobs.State](../src/RatLab.Advanced/Jobs.cs) 在正文偏移 36 的 `Cooldown` 写入距离开始回充的剩余秒数，在偏移 28 的 `Wait` 写入储备再次够用前的剩余秒数。普通技能的 `Cooldown` 仍表示总冷却时长。
 
 全员刷新尚未到期时，[房主](../src/RatLab.Advanced/Plugin.cs)在侦察员主动开启或收回侦察后只更新本人帧，不推迟下次全员刷新。[被抱挣扎](#被抱挣扎)的个人进度也按此处理。
 
@@ -761,6 +773,8 @@
 ## 更新与排查
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[纯任务收发](../tests/RatLab.Tests/Transport/TaskFrameSessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[任务双端探针](../tests/RatLab.GoalsPair/README.md)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
+
+v49 使用 `ratlab.advanced.v49`。5 字节操作包增加值 5，职业帧仍为 383 字节，沿用 `Job`、`Actor` 和 `BoostUntil` 判断[还魂资格](#通灵师归位与还魂)。旧频道不接收新操作。
 
 v48 使用 `ratlab.advanced.v48`。猜碗改用 16 字节就绪回执和 54 字节阶段通知，拒收 v47 的 9 字节选碗包和 31 字节通知。职业帧仍为 383 字节，`Tuning` 仍为 67 字节。[欺诈师的碗分身](#碗下分身)仍用 40 字节事件。
 

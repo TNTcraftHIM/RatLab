@@ -32,7 +32,8 @@ public sealed partial class TrioProbe
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         int NoticeOffset(string name) => Marshal.OffsetOf(notice, name).ToInt32();
         var tuning = Advanced("Tuning");
-        Require("v48 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v48" &&
+        Require("v49 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v49" &&
+            (byte)Read(_session, "Afterlife") == 5 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Marshal.SizeOf(Advanced("TaskFrame")) == 29 &&
             (int)Read(_session, "SightBytes") == SightPacket.Bytes && SightPacket.Layout(Advanced("ScoutSignal")) &&
@@ -88,7 +89,7 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> StartRound()
     {
-#if TRIO_TWO_ROUNDS
+#if TRIO_SEATS
         foreach (var step in StartSeatRound())
             yield return step;
 #else
@@ -110,7 +111,7 @@ public sealed partial class TrioProbe
         Require("lobby retires match", Epoch == 0 && !Fresh && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (double)Read(State, "GunRecallUntil") == 0 && (byte)Read(State, "CageMultiplier") == 0 &&
             Read(_puppet, "Actor") == null && Read(_puppet, "Shell") == null);
-#if TRIO_TWO_ROUNDS
+#if TRIO_SEATS
         CheckSeatLobby();
 #endif
         yield break;

@@ -135,8 +135,32 @@ namespace Unity.Netcode
     }
     public sealed class NetworkObject : UnityEngine.Object
     {
+        private static ulong _nextActor = 5000;
         public bool DontDestroyWithOwner;
         public NetworkBehaviour Child;
+        public Transform transform => Child.transform;
+        public T GetComponent<T>() where T : class => Child as T;
+        public void SpawnWithOwnership(ulong owner, bool destroyWithScene)
+        {
+            var actor = (PlayerController)Child;
+            actor.NetworkObjectId = ++_nextActor;
+            actor.OwnerClientId = owner;
+            actor.IsOwner = owner == actor.NetworkManager.LocalClientId;
+            actor.IsSpawned = true;
+            actor.CharacterController.transform.position = transform.position;
+            if (actor is RatController rat)
+                GameManager.instance.RatControllers.Add(rat);
+            else
+                GameManager.instance.Ghosts.Add((GhostController)actor);
+        }
+        public void Despawn(bool destroy = true)
+        {
+            Child.IsSpawned = false;
+            if (Child is RatController rat)
+                GameManager.instance.RatControllers.Remove(rat);
+            else
+                GameManager.instance.Ghosts.Remove((GhostController)Child);
+        }
         public void RemoveOwnership()
         {
             Child.OwnerClientId = NetworkManager.ServerClientId;

@@ -332,8 +332,8 @@
     "id": "RatController.HungerAmountVar",
     "kind": "生存",
     "roles": "老鼠",
-    "detail": "原版按本局饥饿时长线性消耗饱食度。开启「笼内饥饿加速」后，厨师把同一玩家送笼的第 1、2、3 次及以后，笼内自然消耗依次为 2、4、6 倍，出笼后恢复正常。归零后连续挨饿 30 秒才死亡，中途进食回升会重置倒计时。测试模式不扣饱食度。",
-    "source": "RatController.Update / sharedassets1.assets · RatController #4407 · StarveTime / RatLab.Advanced · CageHunger.Spend"
+    "detail": "原版按本局饥饿时长线性消耗饱食度。开启「笼内饥饿加速」后，厨师把同一玩家送笼的第 1、2、3 次及以后，笼内自然消耗依次为 2、4、6 倍，出笼后恢复正常。死后复活，送笼次数清零。归位或生前借尸不清零。饱食度归零后连续挨饿 30 秒才死亡，中途进食回升会重置倒计时。测试模式不扣饱食度。",
+    "source": "RatController.Update / sharedassets1.assets · RatController #4407 · StarveTime / RatLab.Advanced · CageHunger.Spend · CageHunger.Revived"
   },
   {
     "name": "眩晕和救醒",
@@ -364,7 +364,7 @@
     "id": "GameManager.ReviveGhostRatServerRpc",
     "kind": "生存",
     "roles": "老鼠、幽灵",
-    "detail": "餐厅里活鼠拿打火机点亮法阵周围 5 盏小茶蜡。全部点亮后，幽灵能在法阵处恢复为活鼠。每座法阵共享 3 次机会，最后一只活鼠死亡后通常来不及再用。",
+    "detail": "餐厅里活鼠拿打火机点亮法阵周围 5 盏小茶蜡。全部点亮后，幽灵能在法阵处恢复为活鼠。通灵师首次死亡后若先在法阵复活，本局不再有借尸还魂的机会。每座法阵共享 3 次机会，最后一只活鼠死亡后通常来不及再用。",
     "source": "level4 · Pentagram #26223 / WaxineInteractable / GameManager.ReviveGhostRatServerRpc"
   },
   {

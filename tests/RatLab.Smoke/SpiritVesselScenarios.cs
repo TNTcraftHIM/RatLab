@@ -8,7 +8,7 @@ internal static partial class Scenarios
 {
     private static void CheckSpiritVessels()
     {
-        // Invoke the real target rules in the loaded Advanced assembly. Mesh coloring and spawning need Unity.
+        // The Advanced assembly owns the action and the target rules. Only the native body prefabs are simulated.
         var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Projection", throwOnError: true);
         const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
         var allowed = type.GetMethod("CanInhabit", flags);
@@ -26,6 +26,13 @@ internal static partial class Scenarios
             Physics.Path = System.Array.Empty<Collider>();
             Runner.TauntServerRpc();
             var ghost = Game.Ghosts.Single();
+            var circle = new Pentagram();
+            var pose = new RatAnimation { Rat = Runner };
+            pose.LateUpdate();
+            Game.ReviveGhostRatServerRpc(new(ghost));
+            Require(pose.Prone && !Runner.IsStunnedOrDead() && !circle.CanBeInteractedBy(ghost) &&
+                Game.GetControlledPlayerController() == ghost && Game.RatControllers.Count == 4,
+                "the body looks prone during a living projection and the native altar cannot duplicate its owner");
             bool CanSee() => (bool)visible.Invoke(null, new object[] { ghost, Runner });
             bool Eligible(RatController rat) => (bool)allowed.Invoke(null, new object[] { rat, Runner, null });
             RatController Target() => (RatController)destination.Invoke(null, new object[] { ghost, Runner });
@@ -84,8 +91,14 @@ internal static partial class Scenarios
             Require(!CanSee(), "the last active packet cannot keep guides past the server deadline");
             Net.ServerTime.Offset = offset;
             Tick(Time.time + 16);
-            Require(!CanSee() && Target() == null && Runner.RatStateVar.Value == State.Dead,
-                "timing out leaves an ordinary ghost with no guided destination");
+            Require(!CanSee() && Target() == null && Runner.RatStateVar.Value == State.Dead &&
+                Last(ghost) is { Job: Job.Medium, BoostUntil: 0 } && circle.CanBeInteractedBy(ghost),
+                "the first timeout ends the original projection and opens both native and corpse revival");
+            Require((bool)visible.Invoke(null, new object[] { ghost, null }) &&
+                (RatController)destination.Invoke(null, new object[] { ghost, null }) == Scout,
+                "a dead Medium sees eligible vessels and cannot select the original dead body");
+            CheckAfterlifeRequest();
+            CheckDeferredMediumDeath();
         }
         finally
         {
@@ -94,5 +107,108 @@ internal static partial class Scenarios
             Physics.Path = path;
             Physics.Wall = false;
         }
+    }
+
+    private static void CheckDeferredMediumDeath()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 0);
+        StartRound(Time.time + 1, new[] { Job.Medium, Job.None, Job.None }, ChefStyle.Listen);
+        Runner.DeferDeath = true;
+        Runner.TauntServerRpc();
+        var ghost = Game.Ghosts.Single();
+        Fighter.RatStateVar.Value = State.Dead;
+        Fighter.ControllingClientIdVar.Value = 999;
+        Tick(Time.time + 16);
+        Request(ghost.OwnerClientId, 5);
+        Require(Last(ghost).Job == Job.Ghost && !Runner.IsStunnedOrDead() && Fighter.IsSpawned,
+            "expiry cannot grant the passive action before the remote owner reports the death");
+        Runner.RatStateVar.Value = State.Dead;
+        Tick(Time.time + .5f);
+        Require(Last(ghost) is { Job: Job.Medium, BoostUntil: 0 },
+            "the same ghost becomes eligible when its original body is confirmed dead");
+        ghost.NetworkObjectId++;
+        Request(ghost.OwnerClientId, 5);
+        Tick(Time.time + .5f);
+        Require(Last(ghost).Job == Job.Ghost && Fighter.IsSpawned,
+            "a replacement ghost cannot inherit the old body's unused return");
+    }
+
+    private static void CheckAfterlifeRequest()
+    {
+        GhostController Start()
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 0);
+            StartRound(Time.time + 1, new[] { Job.Medium, Job.None, Job.None }, ChefStyle.Listen);
+            var spirit = DieAndSpawn(Runner);
+            Require(Last(spirit) is { Job: Job.Medium, BoostUntil: 0 } && Runner.ControllingClientIdVar.Value == 999,
+                "the dead remote Medium receives a personal untimed frame after native control passes to the ghost");
+            return spirit;
+        }
+
+        var ghost = Start();
+        var id = ghost.OwnerClientId;
+        int sent = Bus.Sent.Count;
+        Request(id, 5);
+        var vessel = Fighter;
+        vessel.RatStateVar.Value = State.Dead;
+        vessel.ControllingClientIdVar.Value = 999;
+        vessel.CharacterController.transform.position = ghost.CharacterController.transform.position + new Vector3(.75f);
+        Request(id, 0);
+        Request(Scout.OwnerClientId, 5);
+        Physics.Wall = true;
+        Request(id, 5);
+        Physics.Wall = false;
+        Require(Bus.Sent.Count == sent && ghost.IsSpawned && vessel.IsSpawned && Last(ghost).Job == Job.Medium,
+            "a self corpse, late normal return, another seat or a wall cannot spend the dead Medium's chance");
+        Request(id, 5);
+        var revived = (RatController)Game.GetControlledPlayerControllerForClient(id);
+        Require(!ghost.IsSpawned && !vessel.IsSpawned && revived.CharacterController.transform.position ==
+            vessel.CharacterController.transform.position && Last(revived).Actor == revived.NetworkObjectId,
+            "the host assigns the new body to the remote ghost at the reachable foreign corpse");
+        sent = Bus.Sent.Count;
+        Request(id, 5);
+        Game.ReviveGhostRatServerRpc(new(ghost));
+        Require(Bus.Sent.Count == sent && Game.GetControlledPlayerControllerForClient(id) == revived &&
+            Game.RatControllers.Count(r => r.ControllingClientIdVar.Value == id) == 1,
+            "a replay or late altar action cannot duplicate the new body");
+
+        Tick(Time.time + .5f);
+        revived.TauntServerRpc();
+        var projection = Game.Ghosts.Single();
+        AsGuest(projection, messages =>
+        {
+            InputController.instance.taunt = true;
+            Tick(Time.time + .5f);
+            Require(messages.Sent.Single().Bytes.SequenceEqual(System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })),
+                "a new living projection after revival still sends command zero for a voluntary return");
+        });
+
+        ghost = Start();
+        Fighter.RatStateVar.Value = State.Dead;
+        Fighter.ControllingClientIdVar.Value = 999;
+        AsGuest(ghost, messages =>
+        {
+            void Press()
+            {
+                InputController.instance.taunt = true;
+                Tick(Time.time + .125f);
+            }
+            ghost.CurrentInteractable = new Pentagram();
+            InputController.instance.use = true;
+            Press();
+            InputController.instance.use = false;
+            ghost.CurrentInteractable = null;
+            Physics.Wall = true;
+            Press();
+            Physics.Wall = false;
+            Require(messages.Sent.Count == 0, "the guest skips F during altar use or when the vessel is behind a wall");
+            Press();
+            var request = messages.Sent.Single();
+            Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(
+                System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 5 })),
+                "the guest sends only this round's epoch and command 5 for an eligible corpse");
+        });
     }
 }

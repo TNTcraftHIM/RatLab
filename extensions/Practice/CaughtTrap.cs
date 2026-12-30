@@ -7,6 +7,20 @@ namespace RatLab.Advanced;
 
 internal sealed partial class TrapSnare
 {
+    // 这堂课的进度随伤势保留。再次眩晕会重建行走计数，但不会丢掉已经包扎的部分。
+    private CareCheck _care;
+
+    internal static CareCheck CareFor(RatController rat)
+    {
+        if (Room.Current != Course.Traps || !Room.Ready || !Enabled || !rat || !rat.IsSpawned ||
+            rat.RatStateVar.Value == RatController.RatState.Dead)
+            return null;
+        var snare = Find(rat);
+        return snare?._walk != null ? snare._care ??= new CareCheck() : null;
+    }
+
+    internal static float CareProgress(RatController rat) => CareFor(rat)?.Progress ?? 0f;
+
     static partial void CheckWalkingRecovery(ref bool walking)
     {
         // 本课保留同一份伤势和痛叫，只能通过独立的治疗动作消除。
@@ -25,7 +39,9 @@ internal sealed partial class TrapSnare
     {
         if (!CanTreatSelf(rat))
             return false;
-        Find(rat).Release(rat.NetworkManager.ServerTime.Time);
+        var snare = Find(rat);
+        snare._care = null;
+        snare.Release(rat.NetworkManager.ServerTime.Time);
         return true;
     }
 
@@ -33,6 +49,8 @@ internal sealed partial class TrapSnare
     {
         if (Room.Current != Course.Traps)
             return;
+        if (current == RatController.RatState.Dead)
+            _care = null;
         if (current == RatController.RatState.Stunned && _rat.IsControlled)
             SelfCare.Cancel();
         // 普通扶起不能在自然醒后变成治疗。拆夹则跟着同一把夹子继续读满四秒。
@@ -47,6 +65,8 @@ internal sealed partial class TrapSnare
             return;
         bool caught = _rat == CaughtTrap.Target;
         treat = !caught && _rat.RatStateVar.Value == RatController.RatState.Normal;
+        if (treat)
+            _care = null;
         // 原版救醒会同步写回清醒。先解除夹子和订阅，避免把这次扶起当成自然醒。
         if (caught)
             CaughtTrap.Clear(completed: true);
@@ -166,6 +186,26 @@ internal static class CaughtTrap
             return null;
         var rat = Patient(action);
         return rat && !rat.IsStunnedOrDead() ? rat : null;
+    }
+
+    // 原生 E 起手会同时清空秒表与进度。只为清醒伤鼠回填，随后仍由原版推进和结算。
+    [HarmonyPostfix, HarmonyPatch(typeof(Interactable), nameof(Interactable.StartTimedInteractionServerRpc))]
+    private static void ResumeCare(Interactable __instance, ref float ___interactionTimer)
+    {
+        if (__instance is not RatReviveInteractable action || ___interactionTimer != 0f ||
+            TreatmentTarget(action) is not { } rat)
+            return;
+        float progress = TrapSnare.CareProgress(rat);
+        ___interactionTimer = progress * TreatSeconds;
+        action.FillAmountVar.Value = progress;
+    }
+
+    // 原版停止读条可能先于练习房的下一帧。每次推进后就记到伤鼠身上。
+    [HarmonyPostfix, HarmonyPatch(typeof(Interactable), nameof(Interactable.LateUpdate))]
+    private static void SaveCare(Interactable __instance)
+    {
+        if (__instance is RatReviveInteractable action && TreatmentTarget(action) is { } rat)
+            TrapSnare.CareFor(rat)?.Advance(action.FillAmountVar.Value, TreatSeconds);
     }
 
     // 拆夹跨自然醒仍是一条。普通晕态保留原生时长，醒着的伤鼠才用治疗时长。

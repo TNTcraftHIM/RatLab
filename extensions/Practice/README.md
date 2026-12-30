@@ -6,7 +6,7 @@
 
 **H** 随时打开或收起菜单。打开时会定位到正在玩的项目，有子菜单就直接展开。在子菜单按 **Esc** 回到原来那一行，再按一次回到游戏。**R** 总是重练当前项目，浏览别的分类时，底部「当前练习」的按钮也只对正在玩的项目生效。
 
-本页按 v48 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
+本页按 v49 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
 ## 选课
 
@@ -74,7 +74,7 @@
 | 欺诈师 | 选[六鼠分身、镜像换身或镜像围圈](#比较三种分身)。空手站稳后按 F，G 换玩法。六鼠分身里按 Y 躲碗，再按 F 放假碗 |
 | 格斗家 | 被抱时连按 F。同一次被抱累计 10 次有效按键就能挣脱并爆发。按 G 让厨师放手，自由时按 F 主动爆发 |
 | [傀儡师](#傀儡师) | 选队友、鼠尸或物品伪装。空手按 F 伪装，按 G 让厨师来抓。想练揭碗脱身，在物品伪装里按两次 Y 换到碗 |
-| 通灵师 | 空手按 F 离体，回到紫色原身旁按 F 归位。按 Y 准备青绿色鼠尸，飞到 0.75 米内、无遮挡处按 F 借尸。原身也在身旁时优先归位 |
+| [通灵师](#死后借尸) | 空手按 F 离体，回到紫色原身旁按 F 归位。离体后按 Y 准备鼠尸。想练死后借尸，活着时先按 G |
 | 萨满 | 按 F 落雷让厨师松手。按 G 换成拿奶酪，再试一次 |
 | 魔术师 | 按 F 和队友换位。G 轮换笼里与手中、手中与笼里、普通换位。双方的物品留在各自原地，笼门仍要手动打开 |
 | 侦察员 | 厨师看见你时屏幕边缘会亮。按 G 躲到书柜后，观察亮边熄灭。按 F 隔墙找厨师和最近的任务，再按一次收回 |
@@ -84,6 +84,15 @@
 | [塔罗师](#塔罗师) | 空手对准身边的队友按 F 替它抽牌。想给自己抽，先把准星移开 |
 
 笼内能用通灵师离体、魔术师换位和塔罗师抽牌，百变鼠看当前抽到的能力。入笼会停止侦察和滑翔。原有冷却和储备会保留。被厨师抱住时连按两次 F 挣扎。魔术师换位可用时，按 F 优先换位。
+
+### 死后借尸
+
+按 **H → 老鼠职业 → 通灵师 · 离体与借尸**，分两次试。
+
+1. **先练死亡。** 鼠清醒、空手、没有读条时按 **G**。等死亡动画结束，能控制幽灵后按 **Y** 飞到另一只鼠的遗体旁。找青绿色轮廓，距离不超过 **0.75 米**且无遮挡时按 **F** 还魂。自己的尸体不能借。再按 **G** 死一次，这次不能再借尸还魂。
+2. **按 R 重练，改为生前离体。** 空手按 **F**，飞回紫色原身旁按 **F** 归位。也可以在离体期间按 **Y** 准备鼠尸，靠近后按 **F** 换身。两者都够近时优先归位。离体中的 **G** 控制抱起或放下原身。
+
+本局首次死亡后只有一次还魂机会。先用法阵复活也会用掉它。生前离体、归位或主动借尸都保留这次机会。联机时，死后经法阵复活或借尸还魂会清掉本人的送笼次数。普通练习课不启用笼内饥饿加速。送笼倍率的对照见[还魂专项](AfterlifeChecks.cs)。
 
 ### 塔罗师
 
@@ -132,7 +141,7 @@
 
 **看到「成功脱身，快跑！」就起跑。** 厨师抓走鼠替身、拿走你披的物品，或揭开你藏身的碗时，水平推力提高 **35%**，持续 **2 秒**。主动解除、饱食耗尽、自己被抓、自己出碗、幽灵拿碗或厨师拿空碗都不会触发。
 
-**v48 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
+**v49 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
 
 <details>
 <summary>技能储备和普通滑翔</summary>
@@ -141,7 +150,7 @@
 
 空手朝竖直墙面走，飞鼠每秒爬升 1.2 个游戏单位。松开方向停爬，按跳跃蹬开，消耗 25% 体力。滑翔中松开跳跃收翼，体力耗尽后要等落地才能再次展翼。落差大时仍可能摔晕。
 
-通灵师有 **16 秒**储备，每次离体至少消耗 **3 秒**。归位或借尸后**立即开始回充**，每 3 秒补回 1 秒。储备够 4 秒，松开再按 **F** 就能再次离体。比如还剩 3 秒时，只要再等 3 秒就能用。身体装死时仍会被抓。距身体不超过 0.75 米、身体未被抱且无墙阻隔才能归位，手里物品会放下。储备耗尽时还没回来，身体会死亡，你会留在当前幽灵里。
+通灵师有 **16 秒**储备，每次离体至少消耗 **3 秒**。归位或生前借尸后**立即开始回充**，每 3 秒补回 1 秒。储备够 4 秒，松开再按 **F** 就能再次离体。比如还剩 3 秒时，只要再等 3 秒就能用。身体装死时仍会被抓。距身体不超过 0.75 米、身体未被抱且无墙阻隔才能归位，手里物品会放下。储备耗尽时还没回来，身体会死亡，你会留在当前幽灵里。
 
 被关进笼子后也能按 F 离体。留在笼里的身体仍计入被关人数，回到本体时仍在笼内，也可以在外面借尸。正式对局中，全员被抓时会照常结算。
 
@@ -196,10 +205,13 @@
 
 1. 厨师对准地面，看原版鼠夹的半透明预览，确认夹口和朝向后按右键放下。能补饱食的食物不会触发强化鼠夹，也不挡复位。纸团等杂物仍可压响。按 **G** 让陪练踩上去。鼠夹留在触发处，厨师能看见地上的橙圈。
 2. 按 **T** 接手中夹鼠。先晕 **10 秒**，醒来后脚仍被夹住。按屏幕提示依次输入四个方向，每次抬手或让摇杆回中。输对就能脱夹，不操作也会在醒来 **30 秒**后松开。
-3. **脱夹后仍有伤，走路不会恢复。** 空手停稳，按住副交互键 **Q**（手柄 **Y / △**）8 秒包扎。松开或移动会中断。刚投出物品时要松开再按。
-4. **试队友救援。** 重练放夹，按 **G** 触发，按两次 **T** 切到队友。空手对准伤鼠，按住 **E** 4 秒拆夹，途中自然醒也不用松手。拆完后伤势还在。松开再按住 **E** 4 秒才会治好。普通电晕只需 1 秒叫醒，治疗另算。
-5. 包扎和治疗途中继续按着原键，看到指针进绿区再点一下提示键。失手时伤鼠叫一声，进度保留。按对不会加速。拆夹和叫醒时不用额外按键。
-6. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
+3. **本课脱夹后仍有伤，走路不会恢复。** 清醒后空手站稳，右下角看包扎按键，左下角看进度。按住副交互键 **Q**（手柄 **Y / △**），从头包扎需 8 秒。松开或走动会暂停，站稳再按可继续。刚投出物品时要松开再按。
+4. **试队友救援。** 重练放夹，按 **G** 触发，按两次 **T** 切到队友。空手对准伤鼠，按住 **E** 4 秒拆夹，途中自然醒也不用松手。普通眩晕按住 **E** 1 秒叫醒。两种救援都不会治伤，松开再按住 **E** 才开始治疗，全程 4 秒。
+5. **接着包扎。** 进度跟着伤鼠走。自己按 **Q** 到一半，松开后换队友按 **E**，还需约 2 秒。队友先治一半，换伤鼠自己包扎，还需约 4 秒。
+6. **同一处伤只判定一次。** 保持长按，指针进绿区时点一下提示键。按对不加速，失手只触发伤鼠痛叫，进度保留。停手、换人或同一处伤没好又晕倒，都不会重抽。拆夹和叫醒不用按判定键。
+7. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
+
+**v49 联机沿用原规则。** 伤鼠累计走满 12 米恢复，队友空手对准伤鼠长按 **E** 1 秒能叫醒并治伤。以上包扎和接力只在「布夹与治伤」专项练习中使用。
 
 </details>
 
@@ -226,7 +238,7 @@
 
 **记单和跟按**都要松开全部移动键或让摇杆回中，随后就能立即输入下一个方向。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
-**练习中的扣费时机与联机不同。** v48 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
+**练习中的扣费时机与联机不同。** v49 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
 
 两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
 
@@ -471,7 +483,11 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 **Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
 
-Walking no longer heals you in this drill. Stand still with empty hands and hold **Q** (**Y / △**) for 8 seconds. A teammate holds **E** for 4 seconds to free you, then releases and holds it again for 4 seconds to heal you. For an ordinary stun, waking takes 1 second. While treating an injury, tap the indicated key in the green zone. A miss makes the injured rat squeak once. Neither result changes treatment time.
+**In this drill only**, walking does not heal you. A teammate holds **E** for 4 seconds to release the trap or 1 second to wake a rat from an ordinary stun. Release the key before starting treatment.
+
+Check the lower right for the bandage key and the lower left for saved progress. Stand still with empty hands and hold **Q** (**Y / △**) for 8 seconds to treat yourself. A teammate can hold **E** to treat you in 4 seconds. Both use the same progress. If you stop halfway, your teammate needs about 2 seconds to finish. In the other direction, you need about 4 seconds.
+
+Each injury gets one timing check. Keep holding the treatment key and tap the indicated button in the green zone. A miss triggers a squeak without costing progress. Success does not speed up treatment. Pausing, changing hands or being stunned again before recovery does not give you a new check. In v49 multiplayer, walking 12 m still heals you, and a teammate can wake and treat you in 1 second.
 
 **Catch & rescue → Traps & rescue → Trap the cage lock** starts you as the chef. Aim at the closed cage door. When the trap preview appears above the lock, right-click to mount the trap. Press **T** to switch to the rescuer and aim at the door.
 
@@ -509,15 +525,17 @@ Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Ally**, **Puppete
 
 Press **G** to have the chef catch your stand-in, take the item you are wearing or lift your bowl. Press **G** again to have the chef let go. When you see **“You're free. Run!”**, your horizontal thrust increases by **35% for 2 seconds**. Removing a disguise or leaving a bowl yourself gives no boost. A ghost lifting your bowl or a chef picking up an empty bowl gives none either.
 
-In v48 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
+In v49 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
 
 For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and run one check at a time. Add `-ratlab-prop-check` for items, bowls and eating in rat disguise, or `-ratlab-puppet-check` for the full set including both rat stand-ins. The item tests send **F**, **E** and right-click through the game input system and call the **G**, **Y** and **R** actions directly.
 
 ### Roles and exile
 
+**Medium · Second life.** After your first death, move within **0.75 m** of another rat’s unoccupied teal corpse. Press **F** with a clear path to return to life once. You cannot use your own corpse. A revive circle uses up that chance if you revive there first. Returning to your living body or changing bodies while alive keeps the chance. In multiplayer, a revival after death resets your cage count. Ordinary solo lessons leave the cage multiplier off.
+
 In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
 
-Solo drills charge Fullness as mistakes happen. In v48 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
+Solo drills charge Fullness as mistakes happen. In v49 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
 **Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
@@ -540,7 +558,7 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 | Rat roles → Magician | Press F to swap places with an ally. G changes the starting positions. Choose Catch & rescue → Magician rescue to swap out of the cage and free your ally in 10 seconds |
 | Rat roles → Trickster | Press F on the ground with empty hands. In Six Decoys, press Y to hide under a bowl, then F to create up to six matching decoy bowls for 3 seconds. Only the real bowl can be picked up. Use E to leave. In multiplayer, use E to enter the bowl as well. G cycles through Six Decoys, Mirror Swap and Mirror Ring. In Mirror Swap, press F again within 4 seconds to swap once |
 | Rat roles → Scout · Vigilance | The screen edge toward the chef glows. Press G to hide behind the shelf, F to scan through walls or R to return to the open floor |
-| Rat roles → Medium · Possession | Press F with empty hands to leave your body. Y prepares a corpse. Approach within 0.75 m with a clear path and press F to return to your purple body or possess a teal corpse |
+| Rat roles → Medium · Possession | Press G while alive and empty-handed to practice dying. Once you control the ghost, press Y to reach another rat’s corpse and F to come back. Press R to retry. For ordinary projection, start with F and return to your purple body or possess a teal corpse within 0.75 m |
 | Rat roles → Puppeteer | Compare [rat and item disguises](#puppeteer). Try eating while wearing each one, then use G to have the chef take it |
 | Chef skills → Echo | Press Left Shift to listen for 2.5 seconds after a 0.5-second warning. Strike again as soon as you hear a rat to stop listening, or wait up to 6 seconds past the scheduled end. Only rats heard before the second strike can be rooted. Try Dodge & exile → Dodge Echo as a rat |
 | Chef skills → Warden | Press Left Shift to send the robot out and again to return to it. Press Y to dodge the alarm as a rat |
@@ -703,7 +721,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 三种分身切换、暂停清理 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |
 | 被抱挣扎 | `-ratlab-struggle-check` | `STRUGGLE CHECKS COMPLETE failures=0` |
 | 追猎者循迹、交互键分析、隔墙拒绝和关押加耗 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
-| 拆夹、方向自救、Q 包扎、队友救醒和独立治疗 | `-ratlab-traps-check` | `TRAPS CHECKS COMPLETE failures=0` |
+| [通灵师死后借尸](AfterlifeChecks.cs)与法阵复活。分别先送笼两次，复活后再送笼核对倍率从 2 倍重计，再查第二次死亡拒绝借尸 | `-ratlab-afterlife-check` | `AFTERLIFE CHECKS COMPLETE failures=0` |
+| 拆夹、方向自救、Q 包扎、队友救醒和[治疗接力](CareChecks.cs)。核对两种接手顺序、进度保留与同一次伤势只判一次 | `-ratlab-traps-check` | `TRAPS CHECKS COMPLETE failures=0` |
 | 推瓶提示、提前按、绿区命中、超时和松手续推 | `-ratlab-hub-check -ratlab-bottle-check` | `HUB CHECKS COMPLETE failures=0` |
 | 电脑 | `-ratlab-computer-check` | `COMPUTER CHECKS COMPLETE failures=0` |
 | 两厕与原版计分 | `-ratlab-toilets-check` | `TOILETS CHECKS COMPLETE failures=0` |

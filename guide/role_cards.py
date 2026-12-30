@@ -174,7 +174,9 @@ def render_roles(card, inputs, roster):
             elif role == "job.medium":
                 inside = text(("能离体。", "You can leave your body. ")) + text(hud["spirit.caged"])
                 held += text(("，不能离体。", ". You can’t leave your body."))
-                tip += text(("。归位和借尸都须在 {0} 米内且无遮挡。", " Get within {0} m with a clear path to return or possess."), reach)
+                tip = text(("靠近青绿色鼠尸按 {0} 借尸。归位和借尸都须在 {1} 米内且无遮挡。借尸或超时，原身死亡。",
+                            "Press {0} near a teal corpse to possess it. Return or possess within {1} m with a clear path. "
+                            "Possession or timeout kills your original body."), taunt, reach)
             elif role == "job.fighter":
                 held = text(("爆发就绪且厨师不免疫时，连按 {0}。同一次被抱累计 {1} 次有效按键就能挣脱并爆发。",
                              "Tap {0} {1} times in one grab to escape and trigger Burst. Taps only count when Burst is ready and the chef isn’t immune."),
@@ -216,6 +218,13 @@ def render_roles(card, inputs, roster):
             return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
 
         note = f'<p class="tip">{tip}</p>' if tip else ""
+        if role == "job.medium":
+            afterlife = text(("首次死亡后，靠近另一只鼠的尸体，按 {0} 还魂。不能借自己的尸体。先用法阵复活就失去这次机会。第二次死亡不能还魂。",
+                              "After your first death, press {0} near another rat’s corpse to revive. You can’t use your own. "
+                              "A circle revival spends this chance. You can’t do this after a second death."), taunt)
+            count = text(("死后复活，送笼次数清零。归位或生前借尸不清零。",
+                          "Reviving after death resets your cage count. Returning or possessing while alive keeps it."))
+            note += f'<p class="tip"><strong>{text(hud["meter.afterlife"])}</strong> {afterlife} {count}</p>'
         if role == "job.tarot":
             deck = translations("tarot.tsv")
             cards = "".join(f"<li><strong>{text(title)}</strong> · {text(deck[key.removesuffix('.name') + '.effect'])}</li>"

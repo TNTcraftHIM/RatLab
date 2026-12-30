@@ -20,7 +20,8 @@ internal sealed class TimingCheck
     internal int Elapsed => _window?.Elapsed ?? 0;
 
     // 只在判定结束的这一帧返回 true 或 false，跳过、等待和重复调用都不产生效果。
-    internal bool? Step(RatController rat, float elapsedSeconds, float durationSeconds, bool guaranteed, bool healing)
+    internal bool? Step(RatController rat, float elapsedSeconds, float durationSeconds, bool guaranteed, bool healing,
+        float? activeSeconds = null)
     {
         if (Done)
             return null;
@@ -35,7 +36,10 @@ internal sealed class TimingCheck
 
         _window ??= new TimingWindow();
         bool changed = Bind(rat, input.PlayerInput.actions, input.CurrentSchemeIsController);
-        var result = _window.Step(Mathf.RoundToInt(elapsedSeconds * 1000f), Mathf.RoundToInt(durationSeconds * 1000f),
+        // 治疗速度可以中途更换。提示点看总进度，指针只按实际操作时间走。
+        float clock = activeSeconds ?? elapsedSeconds;
+        float end = activeSeconds.HasValue ? clock + (durationSeconds - elapsedSeconds) : durationSeconds;
+        var result = _window.Step(Mathf.RoundToInt(clock * 1000f), Mathf.RoundToInt(end * 1000f),
             guaranteed, Draw, !string.IsNullOrWhiteSpace(_key), changed, _button?.wasPressedThisFrame == true);
         if (result == TimingWindow.Cue.Skip)
         {

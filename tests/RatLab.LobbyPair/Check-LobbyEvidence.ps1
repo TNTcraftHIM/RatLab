@@ -263,6 +263,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK eleven mouse jobs and eight chef styles default on, poison and priority default off$'
         $null = Get-LobbyRecord ' OK advanced frame 383 including epoch and tuning 67, task frame 33$'
         $null = Get-LobbyRecord ' OK tarot request 28 result 39, gamble ready 16 notice 54$'
+        $null = Get-LobbyRecord ' OK action packet 5 bytes, medium afterlife command 5$'
         $null = Get-LobbyRecord ' OK puppet request 52 and bowl effect 23$'
         $null = Get-LobbyRecord ' OK tarot is support 14 and gambler is style 8$'
         $null = Get-LobbyRecord ' OK TarotCooldown default 30 and range 10 to 120$'
@@ -378,7 +379,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v48$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v49$' }
     if ($maps) { $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$" }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'

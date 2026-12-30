@@ -34,6 +34,7 @@ public sealed class Room : BaseUnityPlugin
     internal static Course Current { get; private set; } = Course.Sprint;
     internal static readonly bool Hub = TrainingRules.SelectHub(Environment.GetCommandLineArgs());
     internal static bool LegacyChecks => _checking && !Hub;
+    private static readonly bool AfterlifeCheck = HasArg("-ratlab-afterlife-check");
     internal static readonly ChefTrial EntryTrial = Hub ? ChefTrial.None : TrainingRules.SelectTrial(Environment.GetCommandLineArgs());
     internal static readonly bool NorthSouth = !Hub && TrainingRules.SelectNorthSouth(Environment.GetCommandLineArgs());
     internal static readonly bool EntryDive = !Hub && TrainingRules.SelectDive(Environment.GetCommandLineArgs());
@@ -226,6 +227,8 @@ public sealed class Room : BaseUnityPlugin
             Exercises.ControlMole(false);
             Refresh();
         }
+        if (_ready && Current == Course.Spirit && !Projection.Active && !Exercises.Mice[0].IsControlled)
+            Exercises.FollowControlledRat();
         if (_ready && !TrainingRules.KitchenCourse(Current) && Jobs.Tick())
             Refresh();
         if (BowlRound.Active)
@@ -318,7 +321,8 @@ public sealed class Room : BaseUnityPlugin
             return;
         }
         bool playing = _checking || Application.isFocused;
-        if (playing && (!LegacyChecks || BowlRound.Enabled || EntryTrial != ChefTrial.None && Trial == EntryTrial) &&
+        if (playing && (!LegacyChecks || BowlRound.Enabled || AfterlifeCheck && Current == Course.Spirit ||
+            EntryTrial != ChefTrial.None && Trial == EntryTrial) &&
             !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy))
             HandleInput(InputController.instance, net.LocalClientId);
         if (Changing)
@@ -363,7 +367,8 @@ public sealed class Room : BaseUnityPlugin
         if (Trial == ChefTrial.Duel && DuelLab.Finished && !DuelLab.Won && !DuelLab.Stunned &&
             DuelLab.Gun && LocalView.CanRecallGun(Exercises.Chef) && LocalView.ActionPressed())
             TryChefSkill();
-        if (Trial == ChefTrial.None && (Current == Course.Listening || Projection.Active) &&
+        if (Trial == ChefTrial.None && (Current == Course.Listening || Projection.Active ||
+            Current == Course.Spirit && LocalView.Afterlife) &&
             LocalView.ActionPressed())
         {
             if (Current == Course.Listening)
@@ -621,6 +626,16 @@ public sealed class Room : BaseUnityPlugin
                 Exercises.Assist(Course.Spirit);
             return;
         }
+        if (Current == Course.Spirit)
+        {
+            if (key == Key.G && Exercises.CanPracticeDeath)
+                Exercises.Mice[0].KillMeServerRpc();
+            else if (key == Key.Y && Exercises.AfterlifeGhost)
+                Exercises.PrepareVessel();
+            else if (key == Key.T && Exercises.Mice[0].IsControlled && !Exercises.Mice[0].IsStunnedOrDead())
+                Exercises.ToCage();
+            return;
+        }
         if (Current == Course.Wildcard)
         {
             if (key == Key.G)
@@ -736,7 +751,7 @@ public sealed class Room : BaseUnityPlugin
 
     internal static bool ReturnSpirit(ulong owner)
     {
-        if (!Jobs.Return(owner))
+        if (!Jobs.Return(owner, LocalView.Afterlife))
             return false;
         Exercises.FollowControlledRat();
         return true;
@@ -818,7 +833,8 @@ public sealed class Room : BaseUnityPlugin
             special ? ChefStyle.None : course is Course.Listening or Course.Cloak ? Session.Style :
             course is Course.Traps or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Struggle or Course.Escort or Course.Remix ? ChefStyle.None : ChefStyle.Listen;
         Jobs.Start(roster, new Dictionary<ulong, ChefStyle> { [player] = style },
-            course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled, cageHunger: false);
+            course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled,
+            cageHunger: LegacyChecks && AfterlifeCheck && course == Course.Spirit);
         NativeHud.Reset();
         if (TrainingRules.KitchenCourse(course))
             PrepCounter.Place(Exercises.AlternateCounter);
@@ -970,10 +986,13 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Wisp)
             WispLesson.End();
+        if (Current == Course.Spirit && Ready)
+            Exercises.ResetPracticeDeath();
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();
         if (Current == Course.Traps)
         {
+            CareHint.Reset();
             CareCheck.Reset();
             SelfCare.Cancel();
             CaughtTrap.Clear();
@@ -1047,6 +1066,7 @@ public sealed class Room : BaseUnityPlugin
                     BowlHud.Hide();
                 if (Current == Course.Traps)
                 {
+                    CareHint.Hide();
                     CareCheck.Tick(false);
                     SelfCare.Cancel();
                 }
@@ -1070,10 +1090,12 @@ public sealed class Room : BaseUnityPlugin
                 !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy);
             CaughtTrap.Tick(playing);
             SelfCare.Tick(playing);
+            CareHint.Tick(playing);
             CareCheck.Tick(playing);
         }
         if (!inGame)
         {
+            CareHint.Hide();
             if (BowlRound.Enabled)
                 BowlHud.Hide();
             if (TrickLesson.Experimental)

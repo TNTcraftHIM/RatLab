@@ -1,43 +1,48 @@
 using RatLab.Advanced;
+using UnityEngine;
 
 namespace RatLab.Practice;
 
-internal static class CareCheck
+// 每只伤鼠一份进度和一次判定。交接或者暂时停手只收起正在显示的提示。
+internal sealed class CareCheck
 {
-    private static readonly TimingCheck Check = new();
-    private static (RatController Helper, RatController Patient, float Progress) _care;
+    private static CareCheck _shown;
+    private readonly TimingCheck _check = new();
+    private float _elapsed;
+    internal float Progress { get; private set; }
+
+    internal static bool Done(RatController patient) => TrapSnare.CareFor(patient)?._check.Done == true;
+
+    internal void Advance(float progress, float seconds)
+    {
+        progress = Mathf.Clamp01(progress);
+        if (progress <= Progress)
+            return;
+        _elapsed += (progress - Progress) * seconds;
+        Progress = progress;
+    }
 
     internal static void Tick(bool playing)
     {
-        if (!Room.Ready || Room.Current != Course.Traps ||
+        if (!playing || !Room.Ready || Room.Current != Course.Traps ||
             GameManager.instance.GetControlledPlayerController() is not RatController helper)
         {
             Reset();
             return;
         }
-        if (SelfCare.Active)
-            Step(helper, helper, SelfCare.Progress, SelfCare.Seconds, playing);
-        else if (helper.GetCurrentInteractable() is RatReviveInteractable help &&
-            CaughtTrap.TreatmentTarget(help) is { } patient)
-            Step(helper, patient, help.FillAmountVar.Value, CaughtTrap.TreatSeconds, playing);
-        else
+        var patient = SelfCare.Active ? helper :
+            helper.GetCurrentInteractable() is RatReviveInteractable help ? CaughtTrap.TreatmentTarget(help) : null;
+        var care = TrapSnare.CareFor(patient);
+        if (_shown != care)
             Reset();
-    }
-
-    private static void Step(RatController helper, RatController patient, float progress, float seconds, bool playing)
-    {
-        // 切人或重新起手时不能沿用上一次的判定。暂停后仍以治疗条的实际进度为准。
-        if (_care.Helper != helper || _care.Patient != patient || progress < _care.Progress)
-            Check.Reset();
-        _care = (helper, patient, progress);
-        if (!playing)
-        {
-            Check.Pause();
+        if (care == null)
             return;
-        }
+        _shown = care;
+        float seconds = helper == patient ? SelfCare.Seconds : CaughtTrap.TreatSeconds;
 
         // 只借用伤鼠的原版空间音效，距离和遮挡与走动时的痛叫相同。
-        if (Check.Step(helper, progress * seconds, seconds, guaranteed: true, healing: true) == false &&
+        if (care._check.Step(helper, care.Progress * seconds, seconds, guaranteed: true, healing: true,
+                activeSeconds: care._elapsed) == false &&
             patient.CharacterController && patient.CharacterController.enabled && GameCamera.instance &&
             !patient.FallDamageSound.IsNull)
             patient.FallDamageSound.Play(patient.CharacterController.transform.position);
@@ -45,9 +50,7 @@ internal static class CareCheck
 
     internal static void Reset()
     {
-        if (_care.Helper is null)
-            return;
-        Check.Reset();
-        _care = default;
+        _shown?._check.Pause();
+        _shown = null;
     }
 }

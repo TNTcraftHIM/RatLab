@@ -6,7 +6,7 @@ param(
     [Parameter(ParameterSetName='Prepare')][string]$LoaderArchive,
     [Parameter(Mandatory,ParameterSetName='Build')][switch]$BuildOnly,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
-    [ValidateSet('Local','Rush','Rooms','Cards','Props',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit',IgnoreCase=$false)][string]$Scenario = 'Local',
     [switch]$Maps,
     [switch]$GuestChef
 )

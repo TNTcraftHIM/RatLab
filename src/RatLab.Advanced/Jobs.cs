@@ -29,8 +29,11 @@ internal static partial class Jobs
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
+        ulong? medium = null;
         foreach (var pair in _assigned)
         {
+            if (pair.Value == Job.Medium)
+                medium = pair.Key;
             if (pair.Value == Job.Wildcard)
             {
                 _wildcard = pair.Key;
@@ -39,6 +42,8 @@ internal static partial class Jobs
             else
                 PrepareEnergy(pair.Key, pair.Value);
         }
+        // 通灵师不重复发放，有固定通灵师时百变鼠抽不到该职业。
+        Projection.TrackLife(medium ?? (_deck != null ? _wildcard : (ulong?)null));
         _cooldowns = new Cooldowns();
         Rotate();
     }
@@ -56,6 +61,7 @@ internal static partial class Jobs
         foreach (var grip in Grips.Values)
             grip.Unsubscribe();
         Grips.Clear();
+        Projection.TrackLife(null);
         Projection.End(false);
         ChefSkills.End();
         Stealth.Reset();
@@ -105,7 +111,11 @@ internal static partial class Jobs
     {
         // 席位只覆盖当前职业。收起已发动的技能，保留原来的储备、冷却和百变牌组。
         if (former is ulong previous)
+        {
+            // 同帧死去又被换掉的内鬼，死亡时还没有恢复原职业。
+            Projection.CheckDeath();
             EndStruggle(previous);
+        }
         EndStruggle(id);
         if (Energy.TryGetValue((id, Assigned(id)), out var energy))
             energy.End(Time.time);
@@ -188,15 +198,19 @@ internal static partial class Jobs
         });
     }
 
-    public static bool Return(ulong id)
+    public static bool Return(ulong id, bool afterlife = false)
     {
-        if (Time.time < _recallAfter ||
-            !Energy.TryGetValue((id, Job.Medium), out var energy) || !energy.Active || energy.Expired(Time.time))
-            return false;
-        if (!Projection.TryReturn(id))
+        Reservoir energy = null;
+        if (afterlife)
+        {
+            if (!Projection.TryRevive(id))
+                return false;
+        }
+        else if (Time.time < _recallAfter || !Energy.TryGetValue((id, Job.Medium), out energy) ||
+            !energy.Active || energy.Expired(Time.time) || !Projection.TryReturn(id))
             return false;
         _spiritReturn = (id, Time.frameCount);
-        return energy.End(Time.time);
+        return afterlife || energy.End(Time.time);
     }
 
     public static bool Tick()
@@ -230,6 +244,7 @@ internal static partial class Jobs
             }
             changed |= energy.End(Time.time);
         }
+        changed |= Projection.CheckDeath();
         changed |= Rotate();
         return changed;
     }
@@ -357,6 +372,8 @@ internal static partial class Jobs
             result.GripLock = Mathf.Max(Capture.BlockSecondsLeft(id), Recall.Left(result.Actor, now));
             result.EscapeLock = EscapeLock;
         }
+        else if (player is GhostController ghost && Projection.CanReturnAfterDeath(ghost))
+            result.Job = Job.Medium;
         else if (player is RatController || player == Projection.Spirit)
         {
             // 开局名单以外的鼠没有职业，仍须收到敲锅预警与厨师隐身状态。

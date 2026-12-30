@@ -28,7 +28,8 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
         $lines=@(
             "$prefix r=0 boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 channel=ratlab.rooms.7.$version"
-            "$prefix r=0 advancedChannel=ratlab.advanced.v48"
+            "$prefix r=0 advancedChannel=ratlab.advanced.v49"
+            "$prefix r=0 OK action packet 5 bytes, medium afterlife command 5"
             "$prefix r=0 OK gamble ready 16 and notice 54"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
             "$prefix r=0 OK silent, local transport, isolated profile"
@@ -44,7 +45,7 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             "$prefix r=2 OK both peers agree on map, stations, players, cards"
             "$prefix r=2 RETURN count=4 enabled=False shortcut=0"
             "$prefix r=3 OK clean exit"
-            "$prefix r=3 PASS checks=34 token=$token"
+            "$prefix r=3 PASS checks=35 token=$token"
         )
         Set-Content -LiteralPath "$folder/$token-$role.log" -Encoding utf8 -Value $lines
     }
@@ -64,13 +65,16 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             $before.Replace('sync=False','sync=True')
             $before.Replace('control=True','control=False')
             $before.Replace('rooms.7.','rooms.6.')
-            $before.Replace('advanced.v48','advanced.v0')
-            $before.Replace('advanced.v48','advanced.v39')
-            $before.Replace('advanced.v48','advanced.v42')
-            $before.Replace('advanced.v48','advanced.v44')
-            $before.Replace('advanced.v48','advanced.v45')
-            $before.Replace('advanced.v48','advanced.v46')
-            $before.Replace('advanced.v48','advanced.v47')
+            $before.Replace('advanced.v49','advanced.v0')
+            $before.Replace('advanced.v49','advanced.v39')
+            $before.Replace('advanced.v49','advanced.v42')
+            $before.Replace('advanced.v49','advanced.v44')
+            $before.Replace('advanced.v49','advanced.v45')
+            $before.Replace('advanced.v49','advanced.v46')
+            $before.Replace('advanced.v49','advanced.v47')
+            $before.Replace('advanced.v49','advanced.v48')
+            $before.Replace('action packet 5 bytes','action packet 6 bytes')
+            $before.Replace('afterlife command 5','afterlife command 0')
             $before.Replace('gamble ready 16','gamble ready 9')
             $before.Replace('notice 54','notice 31')
             $before.Replace("version=$version",'version=0.0.0')

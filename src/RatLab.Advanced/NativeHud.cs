@@ -320,14 +320,30 @@ internal static partial class NativeHud
                 size, 16, color, outlined: true);
         }
 
-        public bool Draw(ref float bottom, string key, float value = 0, int extra = 0, bool negative = false)
+        private bool Place(ref float bottom, bool show)
         {
-            HudArt.Visible(_label, key != null);
-            if (key == null)
+            HudArt.Visible(_label, show);
+            if (!show)
                 return false;
             if (_label.rectTransform.anchoredPosition.y != bottom)
                 _label.rectTransform.anchoredPosition = new Vector2(6, bottom);
             bottom += _label.rectTransform.sizeDelta.y;
+            return true;
+        }
+
+#if RATLAB_PRACTICE
+        public void ShowText(ref float bottom, string text)
+        {
+            _last = default;
+            if (Place(ref bottom, text != null))
+                HudArt.Set(_label, text);
+        }
+#endif
+
+        public bool Draw(ref float bottom, string key, float value = 0, int extra = 0, bool negative = false)
+        {
+            if (!Place(ref bottom, key != null))
+                return false;
             var current = (key, _language, value, extra);
             if (current == _last)
                 return false;
@@ -529,15 +545,18 @@ internal static partial class NativeHud
         else
             _boost.Draw(ref bottom, null);
 
-        // 笼内仍能走动恢复，但不会触发痛叫。
-        bool injured = rat && state.TrapMeters > 0;
-        string injury = !injured ? null :
 #if RATLAB_PRACTICE
-            RatLab.Practice.Room.Current == RatLab.Practice.Course.Traps ? "trap.injury" :
+        if (RatLab.Practice.Room.Current == RatLab.Practice.Course.Traps)
+            _injury.ShowText(ref bottom, rat ? RatLab.Practice.CareHint.Injury : null);
+        else
 #endif
-            !RatStatus.Free(rat) || Puppet.IsShell(rat) ? "trap.paused" :
-            rat.IsStunnedOrDead() ? "trap.stunned" : inCage ? "trap.caged" : "trap.help";
-        _injury.Draw(ref bottom, injury, Mathf.CeilToInt(state.TrapMeters * 10) / 10f);
+        {
+            // 正式房按距离恢复，练习中的包扎和队友接手另由同一条伤势栏显示。
+            string injury = !rat || state.TrapMeters <= 0 ? null :
+                !RatStatus.Free(rat) || Puppet.IsShell(rat) ? "trap.paused" :
+                rat.IsStunnedOrDead() ? "trap.stunned" : inCage ? "trap.caged" : "trap.help";
+            _injury.Draw(ref bottom, injury, Mathf.CeilToInt(state.TrapMeters * 10) / 10f);
+        }
 
         int pressure = HuntRules.Pressure(state.HuntTier);
         int seconds = rat ? Mathf.CeilToInt(hunt) : 0;
@@ -747,9 +766,8 @@ internal static partial class NativeHud
             if (ScoutVision.Show(inCage: inCage))
                 scout = localRat;
         }
-        else if (state.Job == Job.Medium && actor is GhostController spirit &&
-            Projection.BodyOf(spirit) is RatController body && body)
-            ScoutVision.Show(body, spirit);
+        else if (state.Job == Job.Medium && actor is GhostController spirit)
+            ScoutVision.Show(state.BoostUntil > 0 ? Projection.BodyOf(spirit) : null, spirit);
         else if (recruited)
             ScoutVision.ShowMole(shepherd, state);
         else
@@ -895,6 +913,20 @@ internal static partial class NativeHud
         _primary.Root.anchoredPosition = new Vector2(deny * 9 * Mathf.Sin(deny * 17f), 0f);
         _hint.color = Color.Lerp(Color.white, Coral, deny);
 
+        // 只有真正死亡的首次幽灵有还魂资格。主动离体的临界帧仍携带原截止时间。
+        if (ghost && state.Job == Job.Medium && state.BoostUntil == 0)
+        {
+            if (refresh)
+            {
+                var target = Projection.VesselFor((GhostController)actor);
+                string key = target ? HudArt.Binding("Taunt") : null;
+                _primary.Set(target ? 1f : 0f, Lilac);
+                _primary.Label(Words.JobName(Job.Medium), Text["meter.afterlife"], key);
+                HudArt.Set(_hint, !target ? Text["spirit.seek"] : key == Unbound ? MissingBinding :
+                    Text.Format("spirit.rise", key));
+            }
+            return;
+        }
         if (cageBlocked)
         {
             ActionPrompt(null, null);

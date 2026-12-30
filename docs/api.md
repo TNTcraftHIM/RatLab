@@ -131,7 +131,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **猜碗保留原版抓取。** [揭碗](../src/RatLab.Advanced/BowlProps.cs)走物品拾取。揭对并放下碗后，厨师须重新对准原鼠抓取，仍受 `Capture` 保护。房主确认 `HeldRat` 与 `HeldByVar` 后，厨师抱着鼠回场。角色的控制人不变。
 
-**送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。内鬼同样按实际送笼次数计算，倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
+**送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。按玩家的本条命累计，内鬼也适用。法阵复活或[借尸还魂](protocol.md#通灵师归位与还魂)成功后清除本人记录。主动归位、生前借尸、离笼和普通救醒均保留次数。倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
+
+通灵师死后控制原版幽灵。房主用 `Round.ControlledPlayer(clientId)` 查询当前身体。还魂由 Advanced 处理，幽灵按键不触发鼠身的 `Round.Taunted`，复活也不会重新触发 `Round.Started`。
 
 **策反复用原版放手。** [牧羊人](../src/RatLab.Advanced/Shepherd.cs) 抱另一只清醒鼠时可直接换人。`Capture.TryEscape(rat, 0f, 0f)` 只负责核对并解绑，不负责换职业。Advanced 再次检查本局、控制权和笼外对手后，才更新内鬼身份。[职业恢复、报点冷却和死亡](protocol.md#重新策反)沿用现有状态帧，API 不新增事件。
 

@@ -200,6 +200,12 @@ spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this c
 spirit.return	按 {0} 回紫色本体    Y 准备鼠尸    T 移走本体    G 抱放	{0} Return to purple body    Y Set up corpse    T Move    G Grab or drop
 spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage and you'll return there.
 spirit.body	剩余储备够 4 秒就能再开    离体后按 Y 找青绿色鼠尸	Reuse with 4s left. In spirit form, press Y to find a teal corpse.
+spirit.die	G 练死后借尸    主动离体不算死亡	G Try revival after death    Projection doesn't count as death
+spirit.wait	等待变成幽灵	Waiting to become a ghost
+spirit.find	首次死亡，按 Y 飞到队友遗体旁	First death. Press Y to fly to a teammate's body.
+spirit.revive	按 {0} 借尸复活，送笼次数清零	Press {0} to revive in this body and reset your cage count.
+spirit.other	只能借其他鼠的遗体，不能借自己的	You can only claim another rat's body.
+spirit.spent	这次死亡不能再借尸	You can't claim another body this time.
 wildcard.projecting	通灵师    离体结束后轮换	Medium    Skill changes when you return
 wildcard.skill	本轮能力    {0}	Current skill    {0}
 wildcard.gap	空档	No skill

@@ -7,7 +7,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TrioScenario Condition="'$(TrioScenario)' == ''">Local</TrioScenario>
     <DefineConstants Condition="'$(TrioScenario)' == 'Rush' and '$(GuestChef)' == 'true'">$(DefineConstants);TRIO_GUEST_CHEF</DefineConstants>
-    <DefineConstants Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props'">$(DefineConstants);TRIO_TWO_ROUNDS</DefineConstants>
+    <TrioSeats Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props' or '$(TrioScenario)' == 'Spirit'">true</TrioSeats>
+    <DefineConstants Condition="'$(TrioSeats)' == 'true'">$(DefineConstants);TRIO_SEATS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'Props'">$(DefineConstants);TRIO_PROPS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'Cards'">$(DefineConstants);TRIO_CARDS</DefineConstants>
   </PropertyGroup>
@@ -16,7 +17,8 @@
     <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="../RatLab.LocalPair/SightPacket.cs" Link="Shared/SightPacket.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
-    <Compile Include="TwoRounds.cs" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props'" />
+    <Compile Include="TwoRounds.cs" Condition="'$(TrioSeats)' == 'true'" />
+    <Compile Include="Spirit.cs;SpiritRitual.cs" Condition="'$(TrioScenario)' == 'Spirit'" />
     <Compile Include="Cards.cs;CardsTarot.cs;CardsBowls.cs;CardsPhysical.cs" Condition="'$(TrioScenario)' == 'Cards'" />
     <Compile Include="Props.cs;PropsBowls.cs" Condition="'$(TrioScenario)' == 'Props'" />
     <Compile Include="../RatLab.$(TrioScenario)Trio/*.cs" Link="Scenario/%(Filename)%(Extension)"

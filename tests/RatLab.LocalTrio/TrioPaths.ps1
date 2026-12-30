@@ -36,7 +36,7 @@ function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
     if ($Maps -and $Scenario -cnotin 'Local','Rooms') { throw 'Only Local and Rooms support maps.' }
     $rooms = $Scenario -ceq 'Rooms'
     if ($rooms -and !$Maps) { throw 'Rooms requires the map loader.' }
-    $paired = $Scenario -cin 'Cards','Props'
+    $paired = $Scenario -cin 'Cards','Props','Spirit'
     $root = if ($paired) { $PSScriptRoot } else { "$PSScriptRoot/../RatLab.${Scenario}Trio" }
     $extensions = @()
     if ($rooms) { $extensions = 'RatLab.MapLoader','RatLab.Rooms' }

@@ -710,6 +710,20 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"每次至少扣 {spend} 秒。归位后剩余至少 {minimum} 秒就能立即再开", text)
             self.assertIn(f"回充等待默认 {rest} 秒，归位后立即开始回充，每 {rate} 秒补 1 秒", text)
 
+    def test_medium_revival_is_separate_from_active_projection(self):
+        hud = build.translations("hud.tsv")
+        self.assertEqual(hud["meter.afterlife"][0], "借尸还魂")
+        self.assertEqual(hud["spirit.seek"][0], "靠近另一只鼠的尸体")
+        self.assertEqual(hud["spirit.rise"][0].format("G"), "按 G 还魂")
+        for key in ("meter.afterlife", "spirit.seek", "spirit.rise"):
+            zh, en = hud[key]
+            self.assertTrue(zh and en)
+            for label in (zh, en):
+                self.assertEqual(label.count("{0}"), int(key == "spirit.rise"))
+        self.assertIn("死后还魂不计入这次发动", self.moves["medium.project"]["reason"])
+        self.assertIn("先用法阵复活", build.translations("settings.tsv")["job.medium"][0])
+        self.assertIn("归位或生前借尸不清零", build.translations("settings.tsv")["chef.cage-hunger"][0])
+
     def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         rules = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")

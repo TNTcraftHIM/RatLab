@@ -6,24 +6,11 @@ param(
     [Parameter(ParameterSetName='Replay', Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
 )
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot/TrioPaths.ps1"
-$checker = "$PSScriptRoot/Check-CardsEvidence.ps1"
-$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence48/cards"
-$dir = Join-Path $work ([guid]::NewGuid().ToString('N'))
-$null = New-Item -ItemType Directory -Path $dir -Force
-$version = Get-RatLabVersion
-$roles = 'host','one','two'
+. "$PSScriptRoot/SeatSamples.ps1" -Scenario Cards
 
 function New-CardsLog([string]$Role, [int]$Case) {
     $clients = @{ host=0; one=8; two=5 }
-    $lines = @(
-        "boot token=$Token batch=True loopback=127.0.0.1:27841",
-        'OK exact plugin set and version','OK v48 wire sizes',
-        'channel=ratlab.advanced.v48 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
-        "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)",
-        'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated',
-        'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False',
-        'OK Steam disabled','OK NGO loopback start','OK correct lobby role')
+    $lines = @(New-SeatHeader)
     # Caster starts at 1/8 and the better-fed partner at 7/8. Both wheel directions must clamp appropriately.
     $effects = @('0.125000 1.000000','0.125000 0.000000','0.375000 1.000000','0.000000 0.625000',
         '0.125000 0.875000','0.125000 0.875000','0.125000 0.875000','0.500000 0.500000')
@@ -190,75 +177,38 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $lines += 'OK lobby retires match','OK private card views retired in lobby',
             'OK trailing packets match retired round',"cardsLobby r=$r epoch=0 clear=True"
     }
-    $lines += 'OK no NGO bindings after disconnect','profile stage=exit saveHook=True isolated=True lookups=3/2 blocked=1',
-        'OK exit native profile isolated'
-    $lines += "PASS checks=$(@($lines -cmatch '^OK ').Count) cards=2 voice=Disabled"
-    $time = 0
-    foreach ($line in $lines) { "[Trio17] $Role t=$((++$time)).000 $line" }
+    Complete-SeatSample $Role $lines 2
 }
 
-function Invoke-CardsCheck {
-    & $checker -Destination $dir -Token $Token | Out-Null
-}
-
-$count = 0
-function Test-CardsRejection([string]$Role, [string]$Pattern, [string]$Replacement, [string]$Reason) {
-    $file = "$dir/$Token-$Role.log"
-    $original = [IO.File]::ReadAllText($file)
-    $changed = [regex]::new($Pattern).Replace($original,$Replacement,1)
-    if ($changed -ceq $original) { throw "No change for $Role $Pattern" }
-    [IO.File]::WriteAllText($file,$changed)
-    try {
-        Invoke-CardsCheck
-    } catch {
-        if (!$_.Exception.Message.Contains($Reason)) { throw }
-        $script:count++
-        return
-    } finally {
-        [IO.File]::WriteAllText($file,$original)
-    }
-    throw "Accepted altered Cards evidence for $Role $Pattern"
-}
-
-if ($PSCmdlet.ParameterSetName -eq 'Replay') {
-    $source = Resolve-TrioDestination $Destination
-    & $checker -Destination $source -Token $Token | Out-Null
-    foreach ($file in 'trio.json',"$Token-permit","$Token-host.log","$Token-one.log","$Token-two.log") {
-        Copy-Item -LiteralPath "$source/$file" -Destination $dir
-    }
-} else {
-    $Token = 'trio17_' + [guid]::NewGuid().ToString('N')
-    @{ scope='RatLab.LocalTrio'; scenario='Cards'; pluginVersion=$version; package=(Get-RatLabReleaseName $version)
-        sha256=('A'*64); guestChef=$false; maps=$false } | ConvertTo-Json | Set-Content -LiteralPath "$dir/trio.json" -Encoding utf8
-    Set-Content -LiteralPath "$dir/$Token-permit" -Value 'plain' -Encoding ascii
+if ($synthetic) {
     foreach ($case in 1..8) {
         foreach ($role in $roles) {
             New-CardsLog $role $case | Set-Content -LiteralPath "$dir/$Token-$role.log" -Encoding utf8
         }
-        Invoke-CardsCheck
+        Invoke-SeatCheck
         foreach ($r in 1,2) {
-            Test-CardsRejection host "(cards-effect r=$r .+?targetAfter=)\S+" '${1}0.123456' 'Wrong hunger change'
-            Test-CardsRejection host "(cards-effect r=$r .+?casterAfter=)\S+" '${1}0.123456' 'Wrong hunger change'
+            Test-SeatRejection host "(cards-effect r=$r .+?targetAfter=)\S+" '${1}0.123456' 'Wrong hunger change'
+            Test-SeatRejection host "(cards-effect r=$r .+?casterAfter=)\S+" '${1}0.123456' 'Wrong hunger change'
         }
         if ($case -eq 2) {
             # Same final average, different change. Agreement between peers alone is insufficient.
-            Test-CardsRejection host 'casterBefore=0.843750 targetBefore=0.968750' 'casterBefore=0.873750 targetBefore=0.938750' 'Wrong Lovers share round 2'
-            Test-CardsRejection host '(retired sight epoch=)82' '${1}81' 'retired sight'
-            Test-CardsRejection host '(retired sight .*?sender=)8' '${1}5' 'retired sight'
-            Test-CardsRejection host '(retired sight .*?rat=)\d+' '${1}201' 'retired sight'
-            Test-CardsRejection host '(retired sight .*?valid=)True' '${1}False' 'retired sight'
-            Test-CardsRejection two '(cards-tarot stage=draw r=1 .*?partner=)0' '${1}102' 'Wrong mouse draw'
-            Test-CardsRejection host '(cards-tarot stage=draw r=2 .*?shown=)6' '${1}-6' 'wrong personalized card'
-            Test-CardsRejection two '(cards-tarot stage=draw r=2 .*?shown=)-6' '${1}6' 'wrong personalized card'
+            Test-SeatRejection host 'casterBefore=0.843750 targetBefore=0.968750' 'casterBefore=0.873750 targetBefore=0.938750' 'Wrong Lovers share round 2'
+            Test-SeatRejection host '(retired sight epoch=)82' '${1}81' 'retired sight'
+            Test-SeatRejection host '(retired sight .*?sender=)8' '${1}5' 'retired sight'
+            Test-SeatRejection host '(retired sight .*?rat=)\d+' '${1}201' 'retired sight'
+            Test-SeatRejection host '(retired sight .*?valid=)True' '${1}False' 'retired sight'
+            Test-SeatRejection two '(cards-tarot stage=draw r=1 .*?partner=)0' '${1}102' 'Wrong mouse draw'
+            Test-SeatRejection host '(cards-tarot stage=draw r=2 .*?shown=)6' '${1}-6' 'wrong personalized card'
+            Test-SeatRejection two '(cards-tarot stage=draw r=2 .*?shown=)-6' '${1}6' 'wrong personalized card'
         }
         if ($case -eq 5) {
-            Test-CardsRejection host '(cards-tarot stage=draw r=1 .+?alerts=)1' '${1}0' 'Wrong tarot display or possession'
-            Test-CardsRejection one '(cards-tarot stage=draw r=1 .+?held=)0' '${1}1' 'Wrong tarot display or possession'
+            Test-SeatRejection host '(cards-tarot stage=draw r=1 .+?alerts=)1' '${1}0' 'Wrong tarot display or possession'
+            Test-SeatRejection one '(cards-tarot stage=draw r=1 .+?held=)0' '${1}1' 'Wrong tarot display or possession'
         }
         if ($case -eq 7) {
-            Test-CardsRejection two 'card=7 reveal=5' 'card=7 reveal=7' 'Wrong mouse draw'
-            Test-CardsRejection one 'card=7 reveal=5' 'card=7 reveal=4' 'Wrong mouse draw'
-            Test-CardsRejection host '(cards-tarot stage=draw r=1 .+?alerts=)0' '${1}1' 'Wrong tarot display or possession'
+            Test-SeatRejection two 'card=7 reveal=5' 'card=7 reveal=7' 'Wrong mouse draw'
+            Test-SeatRejection one 'card=7 reveal=5' 'card=7 reveal=4' 'Wrong mouse draw'
+            Test-SeatRejection host '(cards-tarot stage=draw r=1 .+?alerts=)0' '${1}1' 'Wrong tarot display or possession'
         }
     }
 }
@@ -267,175 +217,173 @@ $first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
 $pilot = if ($first -cmatch ' cards r=1 .* job=Tarot ') { 'one' } else { 'two' }
 $observer = if ($first -cmatch ' bowls r=1 stage=blind side=Observer ') { 'one' } else { 'two' }
 $mouse = if ($observer -eq 'one') { 'two' } else { 'one' }
-Test-CardsRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-Test-CardsRejection host 'advanced\.v48' 'advanced.v47' 'v48 wire layout'
-Test-CardsRejection one 'advanced\.v48' 'advanced.v44' 'v48 wire layout'
-Test-CardsRejection two 'advanced\.v48' 'advanced.v45' 'v48 wire layout'
-Test-CardsRejection host 'advanced\.v48' 'advanced.v46' 'v48 wire layout'
-Test-CardsRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v48 wire layout'
-Test-CardsRejection host ' tuning=67 ' ' tuning=68 ' 'v48 wire layout'
-Test-CardsRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v48 wire layout'
-Test-CardsRejection one ' tuning=67 ' ' tuning=72 ' 'v48 wire layout'
-Test-CardsRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
-Test-CardsRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
-Test-CardsRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
-Test-CardsRejection two ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'final isolation'
-Test-CardsRejection one ' voice stage=cards2 mode=Disabled' ' voice stage=cards2 mode=Open' 'silent round 2'
-Test-CardsRejection one '( cards r=2 .+?job=)Chef' '$1None' 'wrong roster 2'
-Test-CardsRejection two '( cards r=1 .+?chef=)\d+/' '${1}4999999/' 'wrong roster 1'
-Test-CardsRejection host '( cards r=1 epoch=)\d+' '${1}4294967296' 'Invalid epoch'
-Test-CardsRejection $pilot '(tarot eye r=1 selected=)\d+' '${1}4999999' 'tarot aim'
-Test-CardsRejection host 'tarot meal r=1 caster=\S+ target=\S+' 'tarot meal r=1 caster=0.5 target=0.5' 'No hunger difference'
-Test-CardsRejection $pilot '(cardsF r=1 actor=\d+ count=)1' '${1}2' 'native F 1-draw'
-Test-CardsRejection $pilot '(cardsF r=1 .+?count=2 control=)True' '$1False' 'native F 1-retry'
-Test-CardsRejection one 'cards-tarot stage=draw r=1' 'cards-tarot stage=retry r=1' 'draw 1-draw'
-Test-CardsRejection host 'cards-effect r=1' 'cards-effect r=2' 'hunger sample 1'
-Test-CardsRejection host '(cards-effect r=2 .*?casterAfter=)\S+' '${1}1.500000' 'Invalid hunger range'
-Test-CardsRejection host '(cards-tarot stage=setup r=1 .*?seen=)0' '${1}1' 'Leaked tarot result'
-Test-CardsRejection one '(cards-tarot stage=setup r=2 .*?card=)0' '${1}3' 'Leaked tarot result'
+Test-SeatWire
+Test-SeatRejection host 'advanced\.v49' 'advanced.v47' 'v49 wire layout'
+Test-SeatRejection one 'advanced\.v49' 'advanced.v44' 'v49 wire layout'
+Test-SeatRejection two 'advanced\.v49' 'advanced.v45' 'v49 wire layout'
+Test-SeatRejection host 'advanced\.v49' 'advanced.v46' 'v49 wire layout'
+Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v49 wire layout'
+Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v49 wire layout'
+Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v49 wire layout'
+Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v49 wire layout'
+Test-SeatRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
+Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
+Test-SeatRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
+Test-SeatRejection two ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'final isolation'
+Test-SeatRejection one ' voice stage=cards2 mode=Disabled' ' voice stage=cards2 mode=Open' 'silent round 2'
+Test-SeatRejection one '( cards r=2 .+?job=)Chef' '$1None' 'wrong roster 2'
+Test-SeatRejection two '( cards r=1 .+?chef=)\d+/' '${1}4999999/' 'wrong roster 1'
+Test-SeatRejection host '( cards r=1 epoch=)\d+' '${1}4294967296' 'Invalid epoch'
+Test-SeatRejection $pilot '(tarot eye r=1 selected=)\d+' '${1}4999999' 'tarot aim'
+Test-SeatRejection host 'tarot meal r=1 caster=\S+ target=\S+' 'tarot meal r=1 caster=0.5 target=0.5' 'No hunger difference'
+Test-SeatRejection $pilot '(cardsF r=1 actor=\d+ count=)1' '${1}2' 'native F 1-draw'
+Test-SeatRejection $pilot '(cardsF r=1 .+?count=2 control=)True' '$1False' 'native F 1-retry'
+Test-SeatRejection one 'cards-tarot stage=draw r=1' 'cards-tarot stage=retry r=1' 'draw 1-draw'
+Test-SeatRejection host 'cards-effect r=1' 'cards-effect r=2' 'hunger sample 1'
+Test-SeatRejection host '(cards-effect r=2 .*?casterAfter=)\S+' '${1}1.500000' 'Invalid hunger range'
+Test-SeatRejection host '(cards-tarot stage=setup r=1 .*?seen=)0' '${1}1' 'Leaked tarot result'
+Test-SeatRejection one '(cards-tarot stage=setup r=2 .*?card=)0' '${1}3' 'Leaked tarot result'
 # Neither the host chef in round one nor the guest chef in round two may receive a card, even an anonymous one.
 foreach ($r in 1,2) {
     $cook = if ($r -eq 1) { 'host' } else { 'one' }
     foreach ($field in 'seen','card','reveal','until','face','partner','delta','shown') {
-        Test-CardsRejection $cook "(cards-tarot stage=draw r=$r .*? $field=)\S+" '${1}1' 'Leaked tarot result'
+        Test-SeatRejection $cook "(cards-tarot stage=draw r=$r .*? $field=)\S+" '${1}1' 'Leaked tarot result'
     }
-    Test-CardsRejection $cook "(cards-tarot stage=retry r=$r .*?full=)False" '${1}True' 'Leaked tarot result'
-    Test-CardsRejection $cook "(cards-tarot stage=expired r=$r .*?seen=)0" '${1}1' 'Leaked tarot result'
-    Test-CardsRejection $cook "(cardsEnd r=$r .*?tarotOut=)0" '${1}1' "round $r counters"
+    Test-SeatRejection $cook "(cards-tarot stage=retry r=$r .*?full=)False" '${1}True' 'Leaked tarot result'
+    Test-SeatRejection $cook "(cards-tarot stage=expired r=$r .*?seen=)0" '${1}1' 'Leaked tarot result'
+    Test-SeatRejection $cook "(cardsEnd r=$r .*?tarotOut=)0" '${1}1' "round $r counters"
     $leakedView = "tarot canvas r=$r target=塔罗师翻牌 title=恋人 effect=两只鼠平分饱食度 vertices=32 culled=False legible=True"
-    Test-CardsRejection $cook "cards-tarot stage=draw r=$r " "$leakedView`n[Trio17] $cook t=1.000 cards-tarot stage=draw r=$r " 'unexpected chef tarot canvas'
-    Test-CardsRejection $cook "(bowls r=$r stage=return .*?clear=True)" ('${1}' + "`n[Trio17] $cook t=1.000 $leakedView") "late tarot guard $r"
+    Test-SeatRejection $cook "cards-tarot stage=draw r=$r " "$leakedView`n[Trio17] $cook t=1.000 cards-tarot stage=draw r=$r " 'unexpected chef tarot canvas'
+    Test-SeatRejection $cook "(bowls r=$r stage=return .*?clear=True)" ('${1}' + "`n[Trio17] $cook t=1.000 $leakedView") "late tarot guard $r"
 }
-Test-CardsRejection two 'OK no late tarot events or views' 'OK skipped' 'late tarot guard'
-Test-CardsRejection two '(cards-tarot stage=draw r=2 .*?card=)8' '${1}3' 'Wrong mouse draw'
-Test-CardsRejection host '(cards-tarot stage=retry r=2 .*?shown=)-?\d+' '${1}0' 'wrong personalized card'
-Test-CardsRejection two '(cards-tarot stage=expired r=2 .*?shown=)0' '${1}2' 'wrong personalized card'
-Test-CardsRejection two '(cards-tarot stage=expired r=2 .*?partner=)\d+' '${1}4999999' 'Wrong mouse draw'
-Test-CardsRejection two '(cards-tarot stage=retry r=2 .*?delta=)-?\d+' '${1}0' 'Wrong mouse draw'
-Test-CardsRejection one '(cards-tarot stage=draw r=1 .*?full=)True' '${1}False' 'wrong personalized card'
-Test-CardsRejection host '(tarot canvas r=2 target=).+? title=' '${1}塔罗师翻牌 title=' 'wrong tarot canvas'
-Test-CardsRejection two '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 +6% vertices=' 'wrong tarot canvas'
-Test-CardsRejection host '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 0% vertices=' 'wrong tarot canvas'
-Test-CardsRejection two '(tarot canvas r=2 .*?title=)恋人' '${1}太阳' 'wrong tarot canvas'
-Test-CardsRejection one '(tarot canvas r=1 .*?vertices=)\d+' '${1}0' 'wrong tarot canvas'
-Test-CardsRejection two 'culled=False legible=True' 'culled=True legible=True' 'readable tarot'
-Test-CardsRejection host 'culled=False legible=True' 'culled=False legible=False' 'readable tarot'
-Test-CardsRejection host ' draw=lovers' ' draw=natural' 'hunger sample 2'
-Test-CardsRejection one 'OK new Cards preset keeps empty cage movement enabled' 'OK missing' 'cage default'
-Test-CardsRejection two '(cards-tarot stage=draw r=1 .*?seen=)1' '${1}0' 'Wrong mouse draw'
-Test-CardsRejection one '(cards-tarot stage=retry r=1 .*?until=)\S+' '${1}0.000001' 'Wrong mouse draw'
-Test-CardsRejection two '(cards-tarot stage=retry r=2 .*?food=)\d+' '${1}4999999' 'Wrong tarot item'
-Test-CardsRejection $pilot '(cards-tarot stage=draw r=1 .*?wait=)\S+' '${1}0.000' 'Wrong tarot cooldown'
-Test-CardsRejection $pilot '(cards-tarot stage=retry r=1 .*?taunts=)2' '${1}1' 'Wrong tarot cooldown'
-Test-CardsRejection $pilot '(cards-tarot stage=expired r=1 .*?face=)0' '${1}1' 'Wrong tarot display'
-Test-CardsRejection host '(cards-tarot stage=setup r=1 .*?owner=)\d+' '${1}0' 'Wrong tarot display'
-Test-CardsRejection one 'OK tarot actual mouse card window draw' 'OK skipped' 'tarot actual mouse card window 1-draw'
-Test-CardsRejection host 'bowls r=1 stage=ready first=\d+ second=\d+' 'bowls r=1 stage=ready first=5 second=5' 'Wrong bowl items'
-Test-CardsRejection one '(bowls r=1 stage=blind .*?target=)\d+' '${1}4999999' 'Wrong target'
-Test-CardsRejection two '(bowls r=1 stage=blind .*?dropped=)\d+' '${1}4999999' 'Wrong dropped or retained item'
-Test-CardsRejection host '(bowls r=1 stage=blind .*?bowl=)0' '${1}1' 'bad private bowl state'
-Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?secret=)True' '$1False' 'bad private bowl state'
-Test-CardsRejection $observer '(bowls r=1 stage=blind .*?wire=)0' '${1}1' 'bad private bowl state'
-Test-CardsRejection $observer '(bowls r=1 stage=blind .*?ready=)0' '${1}1' 'bad private bowl state'
-Test-CardsRejection $observer '(bowls r=1 stage=blind .*?ids=)-' '${1}0/1/2' 'bad private bowl state'
-Test-CardsRejection $observer '(bowls r=1 stage=blind .*?notices=)0' '${1}2' 'bad private bowl state'
-Test-CardsRejection $observer '(bowls r=1 stage=result .*?bowl=)0' '${1}1' 'bowl result'
-Test-CardsRejection $observer '(bowls r=1 stage=result .*?notices=)0' '${1}4' 'bowl result'
-Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?ready=)1' '${1}2' 'bad private bowl state'
-Test-CardsRejection host '(bowls r=1 stage=blind .*?ready=)1' '${1}0' 'bad private bowl state'
-Test-CardsRejection host '(bowls r=1 stage=blind .*?notices=)2' '${1}1' 'bad private bowl state'
-Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?wire=)2' '${1}1' 'bad private bowl state'
-Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?until=)\S+' '${1}0.000001' 'Different decision deadlines'
-Test-CardsRejection $mouse '(bowls r=1 stage=result .*?until=)\S+' '${1}0.000001' 'Different result deadlines'
-Test-CardsRejection host '(bowls r=1 stage=blind .*?ids=)\S+' '${1}1/2/1' 'Invalid native bowl IDs'
-Test-CardsRejection host '(bowls r=1 stage=blind .*?actor=(\d+) .*?ids=)\d+/' '${1}${2}/' 'Invalid native bowl IDs'
-Test-CardsRejection host '(bowls r=1 stage=blind .*?ids=)\d+(/\d+/\d+ dropped=(\d+))' '${1}${3}${2}' 'Invalid native bowl IDs'
-Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?ids=)(\d+)/(\d+)/' '${1}${3}/${2}/' 'Different native bowl IDs'
+Test-SeatRejection two 'OK no late tarot events or views' 'OK skipped' 'late tarot guard'
+Test-SeatRejection two '(cards-tarot stage=draw r=2 .*?card=)8' '${1}3' 'Wrong mouse draw'
+Test-SeatRejection host '(cards-tarot stage=retry r=2 .*?shown=)-?\d+' '${1}0' 'wrong personalized card'
+Test-SeatRejection two '(cards-tarot stage=expired r=2 .*?shown=)0' '${1}2' 'wrong personalized card'
+Test-SeatRejection two '(cards-tarot stage=expired r=2 .*?partner=)\d+' '${1}4999999' 'Wrong mouse draw'
+Test-SeatRejection two '(cards-tarot stage=retry r=2 .*?delta=)-?\d+' '${1}0' 'Wrong mouse draw'
+Test-SeatRejection one '(cards-tarot stage=draw r=1 .*?full=)True' '${1}False' 'wrong personalized card'
+Test-SeatRejection host '(tarot canvas r=2 target=).+? title=' '${1}塔罗师翻牌 title=' 'wrong tarot canvas'
+Test-SeatRejection two '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 +6% vertices=' 'wrong tarot canvas'
+Test-SeatRejection host '(tarot canvas r=2 .*?effect=).+? vertices=' '${1}饱食度 0% vertices=' 'wrong tarot canvas'
+Test-SeatRejection two '(tarot canvas r=2 .*?title=)恋人' '${1}太阳' 'wrong tarot canvas'
+Test-SeatRejection one '(tarot canvas r=1 .*?vertices=)\d+' '${1}0' 'wrong tarot canvas'
+Test-SeatRejection two 'culled=False legible=True' 'culled=True legible=True' 'readable tarot'
+Test-SeatRejection host 'culled=False legible=True' 'culled=False legible=False' 'readable tarot'
+Test-SeatRejection host ' draw=lovers' ' draw=natural' 'hunger sample 2'
+Test-SeatRejection one 'OK new Cards preset keeps empty cage movement enabled' 'OK missing' 'cage default'
+Test-SeatRejection two '(cards-tarot stage=draw r=1 .*?seen=)1' '${1}0' 'Wrong mouse draw'
+Test-SeatRejection one '(cards-tarot stage=retry r=1 .*?until=)\S+' '${1}0.000001' 'Wrong mouse draw'
+Test-SeatRejection two '(cards-tarot stage=retry r=2 .*?food=)\d+' '${1}4999999' 'Wrong tarot item'
+Test-SeatRejection $pilot '(cards-tarot stage=draw r=1 .*?wait=)\S+' '${1}0.000' 'Wrong tarot cooldown'
+Test-SeatRejection $pilot '(cards-tarot stage=retry r=1 .*?taunts=)2' '${1}1' 'Wrong tarot cooldown'
+Test-SeatRejection $pilot '(cards-tarot stage=expired r=1 .*?face=)0' '${1}1' 'Wrong tarot display'
+Test-SeatRejection host '(cards-tarot stage=setup r=1 .*?owner=)\d+' '${1}0' 'Wrong tarot display'
+Test-SeatRejection one 'OK tarot actual mouse card window draw' 'OK skipped' 'tarot actual mouse card window 1-draw'
+Test-SeatRejection host 'bowls r=1 stage=ready first=\d+ second=\d+' 'bowls r=1 stage=ready first=5 second=5' 'Wrong bowl items'
+Test-SeatRejection one '(bowls r=1 stage=blind .*?target=)\d+' '${1}4999999' 'Wrong target'
+Test-SeatRejection two '(bowls r=1 stage=blind .*?dropped=)\d+' '${1}4999999' 'Wrong dropped or retained item'
+Test-SeatRejection host '(bowls r=1 stage=blind .*?bowl=)0' '${1}1' 'bad private bowl state'
+Test-SeatRejection $mouse '(bowls r=1 stage=blind .*?secret=)True' '$1False' 'bad private bowl state'
+Test-SeatRejection $observer '(bowls r=1 stage=blind .*?wire=)0' '${1}1' 'bad private bowl state'
+Test-SeatRejection $observer '(bowls r=1 stage=blind .*?ready=)0' '${1}1' 'bad private bowl state'
+Test-SeatRejection $observer '(bowls r=1 stage=blind .*?ids=)-' '${1}0/1/2' 'bad private bowl state'
+Test-SeatRejection $observer '(bowls r=1 stage=blind .*?notices=)0' '${1}2' 'bad private bowl state'
+Test-SeatRejection $observer '(bowls r=1 stage=result .*?bowl=)0' '${1}1' 'bowl result'
+Test-SeatRejection $observer '(bowls r=1 stage=result .*?notices=)0' '${1}4' 'bowl result'
+Test-SeatRejection $mouse '(bowls r=1 stage=blind .*?ready=)1' '${1}2' 'bad private bowl state'
+Test-SeatRejection host '(bowls r=1 stage=blind .*?ready=)1' '${1}0' 'bad private bowl state'
+Test-SeatRejection host '(bowls r=1 stage=blind .*?notices=)2' '${1}1' 'bad private bowl state'
+Test-SeatRejection $mouse '(bowls r=1 stage=blind .*?wire=)2' '${1}1' 'bad private bowl state'
+Test-SeatRejection $mouse '(bowls r=1 stage=blind .*?until=)\S+' '${1}0.000001' 'Different decision deadlines'
+Test-SeatRejection $mouse '(bowls r=1 stage=result .*?until=)\S+' '${1}0.000001' 'Different result deadlines'
+Test-SeatRejection host '(bowls r=1 stage=blind .*?ids=)\S+' '${1}1/2/1' 'Invalid native bowl IDs'
+Test-SeatRejection host '(bowls r=1 stage=blind .*?actor=(\d+) .*?ids=)\d+/' '${1}${2}/' 'Invalid native bowl IDs'
+Test-SeatRejection host '(bowls r=1 stage=blind .*?ids=)\d+(/\d+/\d+ dropped=(\d+))' '${1}${3}${2}' 'Invalid native bowl IDs'
+Test-SeatRejection $mouse '(bowls r=1 stage=blind .*?ids=)(\d+)/(\d+)/' '${1}${3}/${2}/' 'Different native bowl IDs'
 # Wire observations are independent of the cached HUD. Only the target's preparation notice carries the answer.
 foreach ($seat in 'host','one') {
     $r = if ($seat -eq 'host') { 1 } else { 2 }
-    Test-CardsRejection $seat '(kitchenNotice phase=Preparing side=Chef .*?bowl=)0' '${1}2' "private notice $r-Preparing"
-    Test-CardsRejection $seat '(kitchenNotice phase=Lifting side=Chef .*?bowl=)0' '${1}3' "private notice $r-Lifting"
+    Test-SeatRejection $seat '(kitchenNotice phase=Preparing side=Chef .*?bowl=)0' '${1}2' "private notice $r-Preparing"
+    Test-SeatRejection $seat '(kitchenNotice phase=Lifting side=Chef .*?bowl=)0' '${1}3' "private notice $r-Lifting"
 }
-Test-CardsRejection $mouse '(kitchenNotice phase=Preparing .*?bowl=)[1-3]' '${1}0' 'private notice 1-Preparing'
-Test-CardsRejection $mouse '(kitchenNotice phase=Pending .*?bowl=)0' '${1}1' 'private notice 1-Pending'
-Test-CardsRejection $mouse '(kitchenNotice phase=Pending .*?wire=)2' '${1}1' 'private notice 1-Pending'
-Test-CardsRejection host '(kitchenNotice phase=Pending .*?wire=)0' '${1}1' 'private notice 1-Pending'
-Test-CardsRejection host '(kitchenReady .*?direct=)True' '${1}False' 'seat acknowledgement 1'
-Test-CardsRejection $mouse '(kitchenReady actor=)\d+' '${1}4999999' 'seat acknowledgement 1'
-Test-CardsRejection $mouse '(kitchenReady .*?turn=)1' '${1}2' 'seat acknowledgement 1'
-Test-CardsRejection $mouse '(kitchenReady .*?valid=)True' '${1}False' 'seat acknowledgement 1'
-Test-CardsRejection $mouse '(kitchenReady .*?valid=True)' ('${1}' + [Environment]::NewLine + "[Trio17] $mouse t=9.000 " + '${1}') 'private notice 1-Pending'
-Test-CardsRejection $observer '(bowls r=1 stage=ready .*?held=2)' ('${1}' + [Environment]::NewLine +
+Test-SeatRejection $mouse '(kitchenNotice phase=Preparing .*?bowl=)[1-3]' '${1}0' 'private notice 1-Preparing'
+Test-SeatRejection $mouse '(kitchenNotice phase=Pending .*?bowl=)0' '${1}1' 'private notice 1-Pending'
+Test-SeatRejection $mouse '(kitchenNotice phase=Pending .*?wire=)2' '${1}1' 'private notice 1-Pending'
+Test-SeatRejection host '(kitchenNotice phase=Pending .*?wire=)0' '${1}1' 'private notice 1-Pending'
+Test-SeatRejection host '(kitchenReady .*?direct=)True' '${1}False' 'seat acknowledgement 1'
+Test-SeatRejection $mouse '(kitchenReady actor=)\d+' '${1}4999999' 'seat acknowledgement 1'
+Test-SeatRejection $mouse '(kitchenReady .*?turn=)1' '${1}2' 'seat acknowledgement 1'
+Test-SeatRejection $mouse '(kitchenReady .*?valid=)True' '${1}False' 'seat acknowledgement 1'
+Test-SeatRejection $mouse '(kitchenReady .*?valid=True)' ('${1}' + [Environment]::NewLine + "[Trio17] $mouse t=9.000 " + '${1}') 'private notice 1-Pending'
+Test-SeatRejection $observer '(bowls r=1 stage=ready .*?held=2)' ('${1}' + [Environment]::NewLine +
     "[Trio17] $observer t=9.000 kitchenNotice phase=Preparing side=Rat actor=5 bowl=2 wire=1 left=4.950 valid=True") 'private boundary 1-blind'
-Test-CardsRejection $mouse '(kitchenNotice phase=Lifting .*?left=)\S+' '${1}-1.001' 'Wrong notice window 1-Lifting'
-Test-CardsRejection host '(kitchenNotice phase=Miss .*?valid=)True' '${1}False' 'private notice 1-Miss'
-Test-CardsRejection one 'kitchenNotice phase=Chasing side=Chef' 'kitchenNotice phase=Hit side=Chef' 'private notice 2-Chasing'
-Test-CardsRejection one '(kitchenNotice phase=Chasing side=Chef .*?left=)\S+' '${1}5.000' 'Wrong notice window 2-Chasing'
-Test-CardsRejection one '(kitchenNotice phase=Hit .*?bowl=)0' '${1}1' 'private notice 2-Hit'
-Test-CardsRejection one '(kitchenNotice phase=Hit .*?actor=)\d+' '${1}4999999' 'private notice 2-Hit'
-Test-CardsRejection one '(kitchenNotice phase=Hit .*?wire=)5' '${1}4' 'private notice 2-Hit'
-Test-CardsRejection host 'OK only occupied seats report ready once' 'OK skipped' 'table ready 1'
-Test-CardsRejection host 'OK only the drawn rat sees the secret before the guess' 'OK skipped' 'blind panel 1'
-Test-CardsRejection one "OK blind chef uses only the selected rat's observed hand" 'OK skipped' 'choice source 2'
-Test-CardsRejection two "OK original body back under its owner's control" 'OK skipped' 'body ownership 1'
-Test-CardsRejection $observer 'OK same three original network bowls and no observer answer' 'OK skipped' 'shared table 1'
-Test-CardsRejection $observer 'OK native rat movement takes only its occupied bowl' 'table r=1 stage=push' 'witness movement 1'
-Test-CardsRejection $observer 'OK chef owns the lifted bowl without a catch' 'OK skipped' 'witness ownership 1'
-Test-CardsRejection host 'OK three native bowls share one level table without a marked answer' 'OK skipped' 'level table 1'
-Test-CardsRejection $mouse '(table r=1 stage=seats .*?ids=)(\d+)/(\d+)/' '${1}${3}/${2}/' 'native bowls 1'
-Test-CardsRejection host '(table r=1 stage=seats .*?owner=)\d+' '${1}0' 'native bowls 1'
-Test-CardsRejection one '(table r=2 stage=seats .*?ghosts=)0' '${1}1' 'native bowls 2'
-Test-CardsRejection $mouse 'OK real D moves the same hidden mouse' 'OK skipped' 'rat input 1'
-Test-CardsRejection $mouse '(table r=1 stage=push .*?key=)D' '${1}-' 'moving bowl 1'
-Test-CardsRejection host '(table r=1 stage=push .*?key=)-' '${1}D' 'moving bowl 1'
+Test-SeatRejection $mouse '(kitchenNotice phase=Lifting .*?left=)\S+' '${1}-1.001' 'Wrong notice window 1-Lifting'
+Test-SeatRejection host '(kitchenNotice phase=Miss .*?valid=)True' '${1}False' 'private notice 1-Miss'
+Test-SeatRejection one 'kitchenNotice phase=Chasing side=Chef' 'kitchenNotice phase=Hit side=Chef' 'private notice 2-Chasing'
+Test-SeatRejection one '(kitchenNotice phase=Chasing side=Chef .*?left=)\S+' '${1}5.000' 'Wrong notice window 2-Chasing'
+Test-SeatRejection one '(kitchenNotice phase=Hit .*?bowl=)0' '${1}1' 'private notice 2-Hit'
+Test-SeatRejection one '(kitchenNotice phase=Hit .*?actor=)\d+' '${1}4999999' 'private notice 2-Hit'
+Test-SeatRejection one '(kitchenNotice phase=Hit .*?wire=)5' '${1}4' 'private notice 2-Hit'
+Test-SeatRejection host 'OK only occupied seats report ready once' 'OK skipped' 'table ready 1'
+Test-SeatRejection host 'OK only the drawn rat sees the secret before the guess' 'OK skipped' 'blind panel 1'
+Test-SeatRejection one "OK blind chef uses only the selected rat's observed hand" 'OK skipped' 'choice source 2'
+Test-SeatRejection two "OK original body back under its owner's control" 'OK skipped' 'body ownership 1'
+Test-SeatRejection $observer 'OK same three original network bowls and no observer answer' 'OK skipped' 'shared table 1'
+Test-SeatRejection $observer 'OK native rat movement takes only its occupied bowl' 'table r=1 stage=push' 'witness movement 1'
+Test-SeatRejection $observer 'OK chef owns the lifted bowl without a catch' 'OK skipped' 'witness ownership 1'
+Test-SeatRejection host 'OK three native bowls share one level table without a marked answer' 'OK skipped' 'level table 1'
+Test-SeatRejection $mouse '(table r=1 stage=seats .*?ids=)(\d+)/(\d+)/' '${1}${3}/${2}/' 'native bowls 1'
+Test-SeatRejection host '(table r=1 stage=seats .*?owner=)\d+' '${1}0' 'native bowls 1'
+Test-SeatRejection one '(table r=2 stage=seats .*?ghosts=)0' '${1}1' 'native bowls 2'
+Test-SeatRejection $mouse 'OK real D moves the same hidden mouse' 'OK skipped' 'rat input 1'
+Test-SeatRejection $mouse '(table r=1 stage=push .*?key=)D' '${1}-' 'moving bowl 1'
+Test-SeatRejection host '(table r=1 stage=push .*?key=)-' '${1}D' 'moving bowl 1'
 foreach ($fault in 'ratMm=120','bowlMm=120','errorMm=41','emptyMm=11','bowlMm=1000000') {
     $field = $fault.Split('=')[0]
-    Test-CardsRejection $mouse "(table r=1 stage=push .*?)$field=\d+" ('${1}' + $fault) 'wrong occupied or empty bowl movement'
+    Test-SeatRejection $mouse "(table r=1 stage=push .*?)$field=\d+" ('${1}' + $fault) 'wrong occupied or empty bowl movement'
 }
-Test-CardsRejection host '(table r=1 stage=walk .*?choice=)\d' '${1}0' 'chef approach 1'
+Test-SeatRejection host '(table r=1 stage=walk .*?choice=)\d' '${1}0' 'chef approach 1'
 foreach ($fault in 'steps=0','steps=121','travelMm=1000','errorMm=151','peakMm=171') {
     $field = $fault.Split('=')[0]
-    Test-CardsRejection host "(table r=1 stage=walk .*?)$field=\d+" ('${1}' + $fault) 'Wrong chef approach 1'
+    Test-SeatRejection host "(table r=1 stage=walk .*?)$field=\d+" ('${1}' + $fault) 'Wrong chef approach 1'
 }
-Test-CardsRejection host 'OK native E reaches the chosen bowl before timeout' 'bowls r=1 stage=pick key=Digit1' 'lift control 1'
-Test-CardsRejection host '(table r=1 stage=lift .*?key=)E' '${1}Digit2' 'native lift 1'
-Test-CardsRejection one '(table r=2 stage=lift .*?item=)\d+' '${1}4999999' 'native lift 2'
-Test-CardsRejection host '(table r=1 stage=lift .*?choice=)\d' '${1}0' 'native lift 1'
-Test-CardsRejection host '(table r=1 stage=lift .*?contactMm=)\d+' '${1}2251' 'Invalid lift reach or time 1'
-Test-CardsRejection host '(table r=1 stage=lift .*?leftMs=)\d+' '${1}0' 'Invalid lift reach or time 1'
-Test-CardsRejection one '(table r=2 stage=lift .*?leftMs=)\d+' '${1}5001' 'Invalid lift reach or time 2'
-Test-CardsRejection $mouse '(table r=1 stage=held .*?by=)\d+' '${1}4999999' 'lifted bowl 1'
-Test-CardsRejection $mouse '(table r=1 stage=held .*?item=)\d+' '${1}4999999' 'lifted bowl 1'
-Test-CardsRejection one '(table r=2 stage=held .*?owner=)\d+' '${1}0' 'lifted bowl 2'
-Test-CardsRejection host '(table r=1 stage=held .*?covered=)True' '${1}False' 'lifted bowl 1'
-Test-CardsRejection one '(table r=2 stage=held .*?covered=)False' '${1}True' 'lifted bowl 2'
-Test-CardsRejection host 'OK physical choice resolved once and original bodies returned' 'table r=1 stage=grab' 'single resolution 1'
-Test-CardsRejection one 'OK separate E reaches the exposed rat before timeout' 'OK skipped' 'grab control'
-Test-CardsRejection one '(table r=2 stage=grab .*?target=)\d+' '${1}4999999' 'native grab'
-Test-CardsRejection one '(table r=2 stage=grab .*?item=)\d+' '${1}4999999' 'native grab'
-Test-CardsRejection one '(table r=2 stage=grab .*?key=)E' '${1}A' 'native grab'
-Test-CardsRejection one '(table r=2 stage=grab .*?contactMm=)\d+' '${1}0' 'Invalid grab reach or time'
-Test-CardsRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}1401' 'Invalid grab reach or time'
-Test-CardsRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}0' 'Invalid grab reach or time'
-Test-CardsRejection host 'result=Miss notices=4' 'result=Hit notices=4' 'bowl result 1'
-Test-CardsRejection $mouse 'result=Miss notices=4' 'result=Miss notices=3' 'bowl result 1'
-Test-CardsRejection $mouse '(bowls r=1 stage=result .+?bowl=)0' '${1}1' 'bowl result 1'
-Test-CardsRejection one 'result=Hit notices=5 wire=5' 'result=Hit notices=5 wire=4' 'bowl result 2'
-Test-CardsRejection one '(bowls r=2 stage=result .+?held=)\d+' '$1-' 'bowl result 2'
-Test-CardsRejection two 'stage=return target=\d+ moved=True' 'stage=return target=0 moved=False' 'return to play'
-Test-CardsRejection host '(cardsEnd r=2 .*?readyIn=)[12]' '${1}0' 'round 2 counters'
-Test-CardsRejection host '(cardsEnd r=1 .*?readyIn=)1' '${1}2' 'round 1 counters'
-Test-CardsRejection one '(cardsEnd r=2 .*?readyIn=)0' '${1}1' 'round 2 counters'
-Test-CardsRejection one '(cardsEnd r=2 .*?shifts=)1' '${1}0' 'round 2 counters'
-Test-CardsRejection host '(cardsEnd r=1 .*?tarotIn=)1' '${1}0' 'round 1 counters'
-Test-CardsRejection two '(cardsEnd r=2 .*?tarotOut=)1' '${1}0' 'round 2 counters'
-Test-CardsRejection two '(cardsEnd r=1 .*?frames=)\d+' '${1}0' 'round 1 counters'
-Test-CardsRejection host 'OK trailing packets match retired round' 'OK missing' 'retired packets'
-Test-CardsRejection two 'cardsLobby r=2 epoch=0' 'cardsLobby r=2 epoch=2' 'round 2 lobby cleanup'
-Test-CardsRejection one 'OK cards messages and private renderers complete' 'OK skipped' 'private renderers 1'
-Test-CardsRejection two 'OK private card views retired in lobby' 'OK skipped' 'round 1 view cleanup'
-Test-CardsRejection one 'PASS checks=\d+' 'PASS checks=0' 'completion'
-Test-CardsRejection two 'PASS checks=' 'FAIL checks=' 'failed'
-Invoke-CardsCheck
+Test-SeatRejection host 'OK native E reaches the chosen bowl before timeout' 'bowls r=1 stage=pick key=Digit1' 'lift control 1'
+Test-SeatRejection host '(table r=1 stage=lift .*?key=)E' '${1}Digit2' 'native lift 1'
+Test-SeatRejection one '(table r=2 stage=lift .*?item=)\d+' '${1}4999999' 'native lift 2'
+Test-SeatRejection host '(table r=1 stage=lift .*?choice=)\d' '${1}0' 'native lift 1'
+Test-SeatRejection host '(table r=1 stage=lift .*?contactMm=)\d+' '${1}2251' 'Invalid lift reach or time 1'
+Test-SeatRejection host '(table r=1 stage=lift .*?leftMs=)\d+' '${1}0' 'Invalid lift reach or time 1'
+Test-SeatRejection one '(table r=2 stage=lift .*?leftMs=)\d+' '${1}5001' 'Invalid lift reach or time 2'
+Test-SeatRejection $mouse '(table r=1 stage=held .*?by=)\d+' '${1}4999999' 'lifted bowl 1'
+Test-SeatRejection $mouse '(table r=1 stage=held .*?item=)\d+' '${1}4999999' 'lifted bowl 1'
+Test-SeatRejection one '(table r=2 stage=held .*?owner=)\d+' '${1}0' 'lifted bowl 2'
+Test-SeatRejection host '(table r=1 stage=held .*?covered=)True' '${1}False' 'lifted bowl 1'
+Test-SeatRejection one '(table r=2 stage=held .*?covered=)False' '${1}True' 'lifted bowl 2'
+Test-SeatRejection host 'OK physical choice resolved once and original bodies returned' 'table r=1 stage=grab' 'single resolution 1'
+Test-SeatRejection one 'OK separate E reaches the exposed rat before timeout' 'OK skipped' 'grab control'
+Test-SeatRejection one '(table r=2 stage=grab .*?target=)\d+' '${1}4999999' 'native grab'
+Test-SeatRejection one '(table r=2 stage=grab .*?item=)\d+' '${1}4999999' 'native grab'
+Test-SeatRejection one '(table r=2 stage=grab .*?key=)E' '${1}A' 'native grab'
+Test-SeatRejection one '(table r=2 stage=grab .*?contactMm=)\d+' '${1}0' 'Invalid grab reach or time'
+Test-SeatRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}1401' 'Invalid grab reach or time'
+Test-SeatRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}0' 'Invalid grab reach or time'
+Test-SeatRejection host 'result=Miss notices=4' 'result=Hit notices=4' 'bowl result 1'
+Test-SeatRejection $mouse 'result=Miss notices=4' 'result=Miss notices=3' 'bowl result 1'
+Test-SeatRejection $mouse '(bowls r=1 stage=result .+?bowl=)0' '${1}1' 'bowl result 1'
+Test-SeatRejection one 'result=Hit notices=5 wire=5' 'result=Hit notices=5 wire=4' 'bowl result 2'
+Test-SeatRejection one '(bowls r=2 stage=result .+?held=)\d+' '$1-' 'bowl result 2'
+Test-SeatRejection two 'stage=return target=\d+ moved=True' 'stage=return target=0 moved=False' 'return to play'
+Test-SeatRejection host '(cardsEnd r=2 .*?readyIn=)[12]' '${1}0' 'round 2 counters'
+Test-SeatRejection host '(cardsEnd r=1 .*?readyIn=)1' '${1}2' 'round 1 counters'
+Test-SeatRejection one '(cardsEnd r=2 .*?readyIn=)0' '${1}1' 'round 2 counters'
+Test-SeatRejection one '(cardsEnd r=2 .*?shifts=)1' '${1}0' 'round 2 counters'
+Test-SeatRejection host '(cardsEnd r=1 .*?tarotIn=)1' '${1}0' 'round 1 counters'
+Test-SeatRejection two '(cardsEnd r=2 .*?tarotOut=)1' '${1}0' 'round 2 counters'
+Test-SeatRejection two '(cardsEnd r=1 .*?frames=)\d+' '${1}0' 'round 1 counters'
+Test-SeatRejection host 'OK trailing packets match retired round' 'OK missing' 'retired packets'
+Test-SeatRejection two 'cardsLobby r=2 epoch=0' 'cardsLobby r=2 epoch=2' 'round 2 lobby cleanup'
+Test-SeatRejection one 'OK cards messages and private renderers complete' 'OK skipped' 'private renderers 1'
+Test-SeatRejection two 'OK private card views retired in lobby' 'OK skipped' 'round 1 view cleanup'
+Invoke-SeatCheck
 Write-Output "Cards evidence regression passed. Rejected $count altered samples. Evidence in $dir"

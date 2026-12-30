@@ -1010,6 +1010,8 @@ internal static partial class Scenarios
             Require(UiProbe.Hud == null && UiProbe.CloakPhase == (int)CloakPhase.Entering && AudioProbe.Beats(1),
                 "relinquishing a body hides only the personal HUD");
             ghost.IsOwner = true;
+            ghost.IsSpawned = true;
+            ghost.ControllingClientIdVar.Value = Fighter.OwnerClientId;
             Game.Ghosts.Add(ghost);
             InputController.instance.taunt = true;
             Tick(1031.75f);

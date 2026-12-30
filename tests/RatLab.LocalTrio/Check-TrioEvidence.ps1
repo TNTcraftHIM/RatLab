@@ -42,9 +42,9 @@ foreach ($role in 'host','one','two') {
     $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v48 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$' 'v48 wire layout'
-    Require-TrioRecord ' OK v48 wire sizes$' 'v48 wire sizes'
-    Require-TrioRecord ' OK shuffled v48 layout and no hunt or trap$' 'v48 round settings'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v49 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$' 'v49 wire layout'
+    Require-TrioRecord ' OK v49 wire sizes$' 'v49 wire sizes'
+    Require-TrioRecord ' OK shuffled v49 layout and no hunt or trap$' 'v49 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or

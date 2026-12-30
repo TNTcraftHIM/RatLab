@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>房主按玩家累计送笼次数。只有本次实际送进笼里的身体加速消耗。</summary>
+/// <summary>房主按玩家累计本条命的送笼次数。只有本次实际送进笼里的身体加速消耗。</summary>
 [HarmonyPatch]
 internal static class CageHunger
 {
@@ -27,6 +27,9 @@ internal static class CageHunger
         Stays.Clear();
         _enabled = enabled;
     }
+
+    // 只在死后复活成功时清掉本人档位和待确认的送笼。活着离体换身仍沿用原次数。
+    internal static void Revived(ulong seat) => Stays.Remove(seat);
 
     private static bool Eligible(RatController rat) =>
         RatStatus.CurrentBody(rat, includeProjection: true) && rat.RatStateVar.Value != RatController.RatState.Dead;

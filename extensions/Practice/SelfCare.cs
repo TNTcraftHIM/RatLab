@@ -3,16 +3,17 @@ using UnityEngine;
 
 namespace RatLab.Practice;
 
+internal enum CareState { Hidden, Ready, Busy, Moving, Hands, Healing }
+
 internal static class SelfCare
 {
     internal const float Seconds = 8f;
     private static RatController _rat;
     private static GameScreen _screen;
     private static Vector3 _origin;
-    private static float _started;
-
     internal static bool Active => _rat;
-    internal static float Progress => Active ? Mathf.Clamp01((Time.time - _started) / Seconds) : 0f;
+    internal static float Progress => GameManager.instance ?
+        TrapSnare.CareProgress(GameManager.instance.GetControlledPlayerController() as RatController) : 0f;
 
     internal static void Tick(bool playing)
     {
@@ -26,21 +27,22 @@ internal static class SelfCare
 
         var screen = GameCanvas.instance.CurrentScreen as GameScreen;
         var rat = GameManager.instance.GetControlledPlayerController() as RatController;
-        if (!Ready(rat, input) || !Available(screen, rat) || (Active && _screen != screen))
+        if (State(rat) is not (CareState.Ready or CareState.Healing))
         {
             Cancel();
             return;
         }
 
+        var care = TrapSnare.CareFor(rat);
         if (!Active)
         {
             _rat = rat;
             _screen = screen;
             _origin = rat.CharacterController.transform.position;
-            _started = Time.time;
         }
-        float progress = Progress;
-        if (progress >= 1f)
+        else
+            care.Advance(care.Progress + Time.deltaTime / Seconds, Seconds);
+        if (care.Progress >= 1f)
         {
             Cancel();
             if (TrapSnare.TreatSelf(rat))
@@ -50,24 +52,34 @@ internal static class SelfCare
 
         // GameScreen.Update 每帧先清空文字并绘制原版交互。只在 LateUpdate 借用空闲的进度条。
         screen.StatusBarText.text = Room.Lessons["trap.self-care"];
-        screen.StatusBar.fillAmount = progress;
+        screen.StatusBar.fillAmount = care.Progress;
         screen.StatusBar.transform.parent.localScale = Vector3.one;
     }
 
-    private static bool Ready(RatController rat, InputController input)
+    internal static CareState State(RatController rat)
     {
+        if (!rat || !rat.IsSpawned || !rat.IsControlled || rat.IsStunnedOrDead() || rat == CaughtTrap.Target ||
+            TrapSnare.CareFor(rat) == null)
+            return CareState.Hidden;
+        if (rat.HeldObject)
+            return CareState.Hands;
+        var input = InputController.instance;
+        var screen = GameCanvas.instance ? GameCanvas.instance.CurrentScreen as GameScreen : null;
+        var body = rat.CharacterController;
         // 手柄投出物品后已空手，PerformInteractions 仍会登记这次动作。
-        if (!rat || !rat.IsSpawned || !rat.CanControlCharacter() || rat.HeldObject || rat.LastInteractedInteractables.Count != 0)
-            return false;
+        if (!body || !body.enabled || !input || !input.PlayerInput || !rat.CanControlCharacter() ||
+            !TrapSnare.CanTreatSelf(rat) || rat.LastInteractedInteractables.Count != 0 || !Available(screen, rat) ||
+            Active && (_rat != rat || _screen != screen))
+            return CareState.Busy;
+        if (!body.isGrounded || !rat.IsGroundedVar.Value || rat.moveTimer != 0f ||
+            input.GetMove() != Vector2.zero || input.GetJumpStarted() ||
+            Active && (body.transform.position - _origin).sqrMagnitude > .0001f)
+            return CareState.Moving;
         // 同帧点按再松开的原版动作已从登记表移除，候选列表仍能看出这一按用在了哪里。
         foreach (var action in rat.PossibleInteractables)
             if (action && (action.InteractionKey == InteractionKey.Use2 || input.GetInteractionStartTriggered(action.InteractionKey)))
-                return false;
-        var body = rat.CharacterController;
-        return body && body.enabled && body.isGrounded && rat.IsGroundedVar.Value && rat.moveTimer == 0f &&
-            input.GetMove() == Vector2.zero && !input.GetJumpStarted() &&
-            (!Active || (_rat == rat && (body.transform.position - _origin).sqrMagnitude <= .0001f)) &&
-            TrapSnare.CanTreatSelf(rat);
+                return CareState.Busy;
+        return Active ? CareState.Healing : CareState.Ready;
     }
 
     private static bool Available(GameScreen screen, PlayerController player) =>

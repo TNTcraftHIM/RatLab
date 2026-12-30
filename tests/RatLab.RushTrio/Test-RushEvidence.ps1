@@ -39,8 +39,8 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    foreach ($old in 23..47) {
-        Test-RushRejection host 'channel=ratlab\.advanced\.v48' "channel=ratlab.advanced.v$old" 'channel='
+    foreach ($old in 23..48) {
+        Test-RushRejection host 'channel=ratlab\.advanced\.v49' "channel=ratlab.advanced.v$old" 'channel='
     }
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.39 ' 'plugins='
@@ -49,7 +49,8 @@ try {
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.45 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.46 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.47 ' 'plugins='
-    foreach ($size in 9,16,28,30,31,33,39,52,54,233,234,300,345,369,378,379,382,384,400,401,404,405,406) {
+    Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.48 ' 'plugins='
+    foreach ($size in 5,9,16,28,30,31,33,39,52,54,233,234,300,345,369,378,379,382,384,400,401,404,405,406) {
         Test-RushRejection host 'payload=383 frame=379' "payload=$size frame=$($size - 4)" 'channel='
     }
     Test-RushRejection host 'payload=383' 'payload=379' 'channel='
@@ -59,11 +60,12 @@ try {
         Test-RushRejection host 'tuning=67' "tuning=$size" 'channel='
     }
     Test-RushRejection host 'sight=29' 'sight=28' 'channel='
+    Test-RushRejection host ' action=5 aimed=' ' action=6 aimed=' 'channel='
     Test-RushRejection $seats.None ' cast=40 ' ' cast=36 ' 'channel='
-    Test-RushRejection $seats.Fighter ' OK v48 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK v48 wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
-    Test-RushRejection host ' OK v48 wire sizes' ' unexpected packet bytes=16 sender=1' 'unexpected errors'
-    Test-RushRejection one ' OK v48 wire sizes' ' unexpected packet bytes=54 sender=0' 'unexpected errors'
+    Test-RushRejection $seats.Fighter ' OK v49 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection host ' OK v49 wire sizes' ' unexpected packet bytes=52 sender=1' 'unexpected errors'
+    Test-RushRejection host ' OK v49 wire sizes' ' unexpected packet bytes=16 sender=1' 'unexpected errors'
+    Test-RushRejection one ' OK v49 wire sizes' ' unexpected packet bytes=54 sender=0' 'unexpected errors'
     Test-RushRejection host 'emit kind=12 count=1 ' 'emit kind=23 count=1 ' 'emit kind=12'
     Test-RushRejection host 'Tarot and Gambler default on but stay out of Rush' 'new roles enabled' 'Tarot and Gambler'
     Test-RushRejection two 'card settings follow the host' 'local card settings' 'card settings follow the host'
@@ -105,6 +107,7 @@ try {
     if ($guest) {
         Test-RushRejection host 'chefReady bytes=5 sender=\d+' 'chefReady bytes=5 sender=0' 'chefReady bytes=5'
         Test-RushRejection host ' action=4 epoch=' ' action=0 epoch=' 'chefReady bytes=5'
+        Test-RushRejection host ' action=4 epoch=' ' action=5 epoch=' 'chefReady bytes=5'
         Test-RushRejection $seats.Chef 'wire bytes=40' 'wire bytes=39' 'wire bytes=40'
         Test-RushRejection $seats.Chef 'wire bytes=40 kind=12 ' 'wire bytes=40 kind=14 ' 'wire bytes=40'
         Test-RushRejection $seats.Chef ' yaw=0 start=' ' yaw=4 start=' 'wire bytes=40'

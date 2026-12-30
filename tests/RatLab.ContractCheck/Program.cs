@@ -18,8 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
-// This verifier knows the v48 wire layout. A package patch number cannot select another layout.
-const string AdvancedChannel = "ratlab.advanced.v48";
+// This verifier knows the v49 wire layout. A package patch number cannot select another layout.
+const string AdvancedChannel = "ratlab.advanced.v49";
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -29,7 +29,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 134)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 135)
 };
 
 foreach (var item in expected)
@@ -167,6 +167,7 @@ foreach (var item in expected)
         CheckScoutSight(module, patches);
         CheckMovement(game.MainModule, patches);
         CheckCageHunger(game.MainModule, module, patches);
+        CheckRevival(game.MainModule, module, patches);
         CheckTraps(patches, module);
         CheckComputer(patches);
         CheckAlarm(game.MainModule, module);
@@ -1978,7 +1979,7 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         show.Next.Next?.Next is { Operand: VariableDefinition viewer } store &&
         store.OpCode.Code is Code.Stloc or Code.Stloc_S && skip.Operand == viewer,
         "Only a successful scout silhouette may supply a viewer to the objective marker.");
-    // 可借鼠尸只显示给当前离体者，实际借尸仍须在原版身体附近、且路径无遮挡。
+    // 只有主动离体或具备死后还魂资格的幽灵可看见候选。按键时房主仍须复核距离和遮挡。
     MethodDefinition Projection(string name) => plugin.GetType("RatLab.Advanced.Projection").Methods.Single(m => m.Name == name);
     var access = Projection("CanSeeVessels");
     var available = Projection("CanInhabit");
@@ -1986,13 +1987,15 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     Require(Calls(scan, access.FullName, hasThis: false)[0].Offset < Calls(scan, vessels.FullName, hasThis: false)[0].Offset &&
         Calls(vessels, available.FullName, hasThis: false)[0].Offset < Calls(vessels, draw.FullName, hasThis: false)[0].Offset,
         "Check projection ownership and recheck each vessel before drawing its silhouette.");
-    Calls(access, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()");
+    Calls(access, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()", 2);
+    Calls(access, Projection("CanReturnAfterDeath").FullName, hasThis: false);
     Calls(access, "System.Double Unity.Netcode.NetworkTime::get_Time()");
     Calls(available, "System.Boolean RatLab.Advanced.Puppet::IsShell(RatController)", hasThis: false);
     Calls(available, "System.Boolean RatController::get_IsHeldByChef()");
     Calls(available, "RatEnterable RatController::get_EnteredObject()");
     var destination = Projection("Destination");
     Calls(Projection("TryReturn"), destination.FullName, hasThis: false);
+    Calls(destination, Projection("CanReturnAfterDeath").FullName, hasThis: false);
     var paths = Calls(destination, "System.Boolean RatLab.Advanced.RatStatus::ClearPath(PlayerController,RatController)", 2,
         hasThis: false);
     var candidate = Calls(destination, available.FullName, hasThis: false)[0];
@@ -2429,7 +2432,7 @@ static void CheckTuning(ModuleDefinition plugin)
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
         Bytes(tuning) == 67 && Bytes(frame) == 379 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        "Recheck the v48 channel, 379-byte role frame body and 18-byte exile report.");
+        "Recheck the v49 channel, 379-byte role frame body and 18-byte exile report.");
     // 偏移从包含四字节局号的 383 字节消息开头算。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
@@ -2447,7 +2450,7 @@ static void CheckTuning(ModuleDefinition plugin)
         int position = Array.FindIndex(body, f => f.Name == name);
         Require(position >= 0 && body[position].FieldType.FullName == type &&
             sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
-            $"Expected {type} Frame.{name} at v48 wire offset {offset} including the epoch.");
+            $"Expected {type} Frame.{name} at v49 wire offset {offset} including the epoch.");
     }
     // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
     var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
@@ -4010,6 +4013,115 @@ static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List
             i.Next?.OpCode.Code == Code.Ldc_I4_2 && i.Next.Next?.OpCode.Code == Code.Add) &&
         !spend.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "set_Value" }),
         "Increase the multiplier by two only after arrival, cap at six and leave the actual write to the game.");
+}
+
+static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    // 死后还魂和主动归位不能互相代用。两端仍发送局号和一个动作字节。
+    var request = Method("Session", "RequestAction");
+    var wire = request.DeclaringType.Fields;
+    var epoch = Calls(request, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<System.UInt32>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
+    Require(wire.Any(f => f.Name == "ActionBytes" && f.Constant is 5) &&
+        wire.Any(f => f.Name == "Afterlife" && f.Constant is (byte)5) &&
+        epoch.Offset < Calls(request, "System.Void Unity.Netcode.FastBufferWriter::WriteByteSafe(System.Byte)")[0].Offset,
+        "Send action 5 for a dead medium using the existing five-byte action packet.");
+    var afterlife = Method("LocalView", "get_Afterlife");
+    Require(new[] { "Job", "BoostUntil" }.All(name => afterlife.Body.Instructions.Any(i =>
+        i.Operand is FieldReference { DeclaringType.Name: "Frame" } field && field.Name == name)) &&
+        afterlife.Body.Instructions.Any(i => i.OpCode.Code == Code.Isinst && i.Operand is TypeReference { Name: "GhostController" }),
+        "Identify a dead medium from the current ghost's role and projection clock.");
+    var input = Method("LocalView", "ActionPressed");
+    Require(Calls(input, afterlife.FullName, hasThis: false)[0].Offset < Call(input, "Projection", "VesselFor").Offset,
+        "Check the target of a passive return before sending the request.");
+    Calls(Method("Plugin", "Update"), afterlife.FullName, hasThis: false);
+    var host = Method("Plugin", "RequestAction");
+    foreach (var route in new[] { request, Method("Session", "Receive") })
+    {
+        var dispatch = Calls(route, host.FullName, hasThis: false)[0];
+        Require(dispatch.Previous.OpCode.Code == Code.Ceq && dispatch.Previous.Previous.OpCode.Code == Code.Ldc_I4_5,
+            $"Distinguish the afterlife request from ordinary action zero in {route.Name}.");
+    }
+    var recall = Method("Jobs", "Return");
+    var use = Calls(host, recall.FullName, hasThis: false)[0];
+    Require(Calls(host, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset < use.Offset &&
+        host.Body.Instructions.Any(i => i.Offset < use.Offset && i.OpCode.Code == Code.Isinst &&
+            i.Operand is TypeReference { Name: "GhostController" }),
+        "Resolve the requesting ghost from the sender's current body before either return path.");
+    var passive = Method("Projection", "TryRevive");
+    var revive = Calls(recall, passive.FullName, hasThis: false)[0];
+    var active = Call(recall, "Projection", "TryReturn");
+    Require(revive.Offset < active.Offset && recall.Body.Instructions.Any(i => i.Offset < revive.Offset &&
+        i.OpCode.Code == Code.Ldarg_1 && i.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        i.Next.Operand is Instruction skip && skip.Offset > revive.Offset && skip.Offset < active.Offset),
+        "A request to return to the living body cannot consume the first-death revival.");
+    foreach (string phase in new[] { "Start", "End" })
+        Call(Method("Jobs", phase), "Projection", "TrackLife");
+    var death = Method("Projection", "CheckDeath");
+    var tick = Method("Jobs", "Tick");
+    Require(Calls(tick, death.FullName, hasThis: false)[0].Offset < Call(tick, "Jobs", "Rotate").Offset,
+        "Determine the job at death before the wildcard rotates.");
+    Calls(Method("Projection", "Spawn"), death.FullName, hasThis: false);
+    var qualify = Method("Projection", "CanReturnAfterDeath");
+    Require(death.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "RatStateVar" }) &&
+        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "get_Connected" }) &&
+        qualify.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "GhostId" }) &&
+        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "ControlledPlayer" }),
+        "Bind the first-death opportunity to the original connection and its current ghost.");
+    var state = Method("Jobs", "State");
+    var eligible = Call(state, "Projection", "CanReturnAfterDeath");
+    Require(state.Body.Instructions.Any(i => i.Offset > eligible.Offset && i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Job" } && i.Previous.OpCode.Code == Code.Ldc_I4_8),
+        "Use the existing medium identity only for a ghost with a real opportunity to return.");
+
+    // 真实法阵复活先创建新鼠再回收幽灵。原版 ReviveClientRpc 只唤醒活鼠，不会开始新的一条命。
+    const string ritual = "System.Void GameManager::ReviveGhostRatServerRpc(Unity.Netcode.NetworkBehaviourReference)";
+    var before = RequireHook(patches, ritual, "HarmonyPrefix", "Projection");
+    var after = RequireHook(patches, ritual, "HarmonyPostfix", "Projection");
+    var action = game.GetType("Pentagram").Methods.Single(m => m.Name == "CompleteInstantInteraction");
+    Calls(action, ritual);
+    const string spawn = "System.Void Unity.Netcode.NetworkObject::SpawnWithOwnership(System.UInt64,System.Boolean)";
+    const string despawn = "System.Void Unity.Netcode.NetworkObject::Despawn(System.Boolean)";
+    var created = Calls(before.Original, spawn)[0];
+    var saved = before.Handler.Parameters.Single(p => p.Name == "__state");
+    Require(Calls(before.Original, "System.Void Unity.Netcode.NetworkVariable`1<System.UInt64>::set_Value(!0)")[0].Offset <
+        created.Offset && created.Offset < Calls(before.Original, despawn)[0].Offset &&
+        before.Handler.ReturnType.MetadataType == MetadataType.Boolean && after.Handler.Parameters.Any(p => p.Name == "__runOriginal") &&
+        saved.IsOut && saved.ParameterType is ByReferenceType capture &&
+        after.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == capture.ElementType.FullName),
+        "Confirm the native ritual assigned and spawned a new rat before despawning the ghost and resetting its stay.");
+    var revived = Method("CageHunger", "Revived");
+    Require(revived.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "Remove" } &&
+        i.Previous.OpCode.Code == Code.Ldarg_0) && !revived.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "Clear" }),
+        "Reset the revived seat's cage history without changing other players.");
+    var ritualReset = Calls(after.Handler, revived.FullName, hasThis: false)[0];
+    Require(after.Handler.Body.Instructions.Any(i => i.Offset < ritualReset.Offset &&
+        i.Operand is FieldReference { Name: "ControllingClientIdVar" }) &&
+        after.Handler.Body.Instructions.Any(i => i.Offset < ritualReset.Offset &&
+            i.Operand is MethodReference { Name: "get_OwnerClientId" }),
+        "Check ownership and control of the new rat before resetting a ritual revival.");
+
+    // 主动借尸和死后还魂共用造鼠动作，只有后者成功才消耗资格、清掉本人的送笼次数。
+    var inhabit = Method("Projection", "Inhabit");
+    Calls(inhabit, spawn);
+    Calls(Method("Projection", "TryReturn"), inhabit.FullName, hasThis: false);
+    var replace = Calls(passive, inhabit.FullName, hasThis: false)[0];
+    var reset = Calls(passive, revived.FullName, hasThis: false)[0];
+    Require(Call(passive, "Projection", "Destination").Offset < replace.Offset && replace.Offset < reset.Offset &&
+        replace.Next.OpCode.FlowControl == FlowControl.Cond_Branch &&
+        passive.Body.Instructions.Any(i => i.Offset > replace.Offset && i.Offset < reset.Offset &&
+            i.OpCode.Code == Code.Stsfld && i.Previous.OpCode.Code == Code.Ldnull &&
+            i.Operand is FieldReference { Name: "_life" }),
+        "Consume the first-death revival and reset hunger only after successful possession.");
+    var resets = plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody &&
+        m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == revived.FullName));
+    Require(resets.ToHashSet().SetEquals(new[] { after.Handler, passive }),
+        "An ordinary wake-up, projection return or living possession must keep the previous delivery count.");
 }
 
 static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)

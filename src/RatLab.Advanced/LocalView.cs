@@ -19,6 +19,8 @@ internal static class LocalView
     private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
     private static float FrameAge => Time.unscaledTime - _receivedAt;
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
+    internal static bool Afterlife => HasRoles && _state.Job == Job.Medium && _state.BoostUntil == 0 &&
+        GameManager.instance.GetControlledPlayerController() is GhostController ghost && Matches(ghost);
     internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
@@ -250,7 +252,15 @@ internal static class LocalView
         if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
         {
             var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
-            return Matches(ghost) && ghost.CanControlCharacter();
+            if (!Matches(ghost) || !ghost.CanControlCharacter())
+                return false;
+            if (!Afterlife)
+                return true;
+            // 正在点原生法阵时不再提交另一份复活请求。
+            if (InputController.instance.GetInteractionStartTriggered(InteractionKey.Use) &&
+                ghost.GetCurrentInteractable() is Pentagram)
+                return false;
+            return Projection.VesselFor(ghost);
         }
 
         if (_state.Job != Job.Chef || _state.Style == ChefStyle.None)

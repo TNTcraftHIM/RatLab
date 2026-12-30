@@ -530,7 +530,8 @@ internal static partial class Scenarios
         Require(Game.Ghosts.Count == 1, "initial trigger cannot immediately recall a spirit");
         Tick(58.875f);
         Request(2, 0);
-        Require(Game.Ghosts.Count == 1, "another player cannot return the spirit");
+        Request(3, 5);
+        Require(Game.Ghosts.Count == 1, "a different player or a delayed afterlife request cannot return the active spirit");
         Request(3, 0);
         Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 13, Wait: 0 },
             "the remote owner returns to the original body with its remaining reserve ready");
@@ -1000,8 +1001,8 @@ internal static partial class Scenarios
             "the medium remains alive until the sixteen-second deadline");
         Tick(228.75f);
         Require(Game.Ghosts.Count == 1 && medium.RatStateVar.Value == RatController.RatState.Dead &&
-            Last(medium).Energy == 0 && Last(medium).Job == Job.Ghost && Last(medium).Actor == Game.Ghosts[0].NetworkObjectId,
-            "expired projection leaves control with the same ghost");
+            Last(medium) is { Energy: 0, Job: Job.Medium, BoostUntil: 0 } && Last(medium).Actor == Game.Ghosts[0].NetworkObjectId,
+            "expiry leaves the original ghost eligible for a first-death return without an active timer");
     }
 
     private static void CheckFillRoles()
@@ -1279,6 +1280,7 @@ internal static partial class Scenarios
             messages.Inject(0, chef, "ratlab.advanced.v44");
             messages.Inject(0, chef, "ratlab.advanced.v45");
             messages.Inject(0, chef, "ratlab.advanced.v46");
+            messages.Inject(0, chef, "ratlab.advanced.v47");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");

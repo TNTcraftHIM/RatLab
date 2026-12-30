@@ -53,7 +53,7 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v48");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v49");
         if (_maps)
             CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7." + ProbeBuild.Version);
     }
@@ -217,6 +217,9 @@ public sealed partial class TrioProbe
                 Marshal.OffsetOf(AdvancedType("GambleNotice"), "Middle").ToInt32() == 34 &&
                 Marshal.OffsetOf(AdvancedType("GambleNotice"), "Right").ToInt32() == 42,
                 "tarot request 28 result 39, gamble ready 16 notice 54");
+            Require((int)AccessTools.Field(AdvancedType("Session"), "ActionBytes").GetRawConstantValue() == 5 &&
+                (byte)AccessTools.Field(AdvancedType("Session"), "Afterlife").GetRawConstantValue() == 5,
+                "action packet 5 bytes, medium afterlife command 5");
             Require(Wire("PuppetRequest", 52, "PuppetBytes") &&
                 Convert.ToInt32(Enum.Parse(AdvancedType("EffectKind"), "Bowl")) == 23,
                 "puppet request 52 and bowl effect 23");

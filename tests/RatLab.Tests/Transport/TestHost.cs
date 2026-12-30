@@ -53,6 +53,7 @@ namespace RatLab.Advanced
     {
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
         public static readonly List<ulong> ActionRequests = new();
+        public static readonly List<ulong> AfterlifeRequests = new();
         public static readonly List<(ulong Sender, byte Action)> ChoiceRequests = new();
         public static readonly List<(ulong Sender, float Yaw)> AimedRequests = new();
         public static readonly List<(ulong Sender, MoleView View)> ReportRequests = new();
@@ -72,7 +73,8 @@ namespace RatLab.Advanced
             GambleReadyRequests.Add((sender, turn, actor));
         public static void RequestTarot(ulong sender, ulong caster, ulong target, double at) =>
             TarotRequests.Add((sender, caster, target, at));
-        public static void RequestAction(ulong sender) => ActionRequests.Add(sender);
+        public static void RequestAction(ulong sender, bool afterlife = false) =>
+            (afterlife ? AfterlifeRequests : ActionRequests).Add(sender);
         public static void RequestChoice(ulong sender, byte action) => ChoiceRequests.Add((sender, action));
     }
 

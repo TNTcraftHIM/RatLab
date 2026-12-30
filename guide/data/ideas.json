@@ -130,14 +130,14 @@
       "group": "支援",
       "position": "离体借尸",
       "action": "空手按 F 离体，笼内也能用。靠近紫色原身按 F 归位或靠近青绿色鼠尸按 F 借尸",
-      "effect": "每次至少扣 3 秒，默认立即开始回充。归位后剩余至少 4 秒就能立即再开。借尸后原身死亡，保留本人职业、饱食度和剩余储备"
+      "effect": "每次至少扣 3 秒，默认立即开始回充。归位后剩余至少 4 秒就能立即再开。生前借尸保留职业、饱食度和剩余储备。首次死亡后可借另一只鼠的尸体还魂一次"
     },
     "query": "幽灵",
     "status": "进阶",
-    "play": "自由行动、空手且未读条时按 F 离体，笼内也可用。幽灵按 E 拿放。离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸。离体满 0.3 秒后，原身还活着时可按 F 返回。只选 0.75 米内无遮挡的目标，优先回未被抱的原身，否则借用最近的合格队友尸体。被厨师抱住或正被傀儡师模仿的鼠尸暂时不能借。成功返回时放下持物。回到笼中原身仍在笼里。",
-    "counter": "永久借尸后原身死亡，保留本人的职业、饱食度和剩余储备。原主的幽灵不受影响。离体超时原身死亡，保留幽灵及其持物。默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒。只剩 3 秒时，等 3 秒就能再开。空储备补到 4 秒需 12 秒，角色仍须能行动。",
-    "source": "RatLab.Advanced / Projection.TryLeave · Projection.CanSeeVessels · ScoutVision.DrawVessels · Projection.CanInhabit · Projection.Destination · Projection.End · Projection.Inhabit · Jobs.Return · Reservoir.Spirit · Reservoir.End · Reservoir.Wait",
-    "practice": "按 H 选「老鼠职业 → 通灵师 · 离体与借尸」。按 F 离体，短暂离体后靠近原身按 F 归位，试着马上再开。找到青绿色剪影，按 Y 到队友尸体旁，再按 F 借尸。"
+    "play": "自由行动、空手且未读条时按 F 离体，笼内也可用。幽灵按 E 拿放。离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸。离体满 0.3 秒后，原身还活着时可按 F 返回。只选 0.75 米内无遮挡的目标，优先回未被抱的原身，否则借用最近的合格队友尸体。被厨师抱住或正被傀儡师模仿的鼠尸暂时不能借。成功返回时放下持物。回到笼中原身仍在笼里。首次死亡后，靠近另一只鼠的尸体按 F 还魂。不能借自己的尸体。先用法阵复活就失去这次机会。第二次死亡不能还魂。",
+    "counter": "生前主动借尸后原身死亡，保留本人的职业、饱食度和剩余储备。归位或生前借尸不重置送笼次数。死后还魂或在法阵复活，送笼次数清零。原主的幽灵不受影响。离体超时原身死亡，保留幽灵及其持物。默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒。只剩 3 秒时，等 3 秒就能再开。空储备补到 4 秒需 12 秒，角色仍须能行动。",
+    "source": "RatLab.Advanced / Projection.TryLeave · Projection.CanSeeVessels · ScoutVision.DrawVessels · Projection.CanInhabit · Projection.Destination · Projection.End · Projection.Inhabit · Projection.TryRevive · CageHunger.Revived · Jobs.Return · Reservoir.Spirit · Reservoir.End · Reservoir.Wait",
+    "practice": "按 H 选「老鼠职业 → 通灵师 · 离体与借尸」。按 F 离体，靠近原身再按 F 归位。试试离体后按 Y 准备鼠尸，再按 F 主动借尸。按 R 重练，空手按 G 体验死亡。变成幽灵后按 Y 准备另一只鼠的尸体，看到提示按 F 还魂。"
   },
   {
     "name": "魔术师",

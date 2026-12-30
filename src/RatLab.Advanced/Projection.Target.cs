@@ -11,8 +11,9 @@ internal static partial class Projection
     private static bool Projecting(GhostController ghost, RatController body) =>
         ghost && ghost.IsSpawned && IsBodyOf(ghost, body) && ghost.ControllingClientIdVar.Value == body.OwnerClientId;
 
-    // 原版控制权和个人帧可能先后抵达。死亡幽灵和离体已到期的旧帧都不能看见鼠尸。
+    // 离体看尚未到期的时钟。真死必须另有本人资格，不能把过期的离体帧当作还魂。
     internal static bool CanSeeVessels(GhostController ghost, RatController body) =>
+        body is null ? ghost && ghost.IsOwner && CanReturnAfterDeath(ghost) :
         Projecting(ghost, body) && ghost.IsOwner && LocalView.TryGetActorFrame(ghost, out var state) &&
         state.Job == Job.Medium && state.BoostUntil > ghost.NetworkManager.ServerTime.Time;
 
@@ -20,14 +21,15 @@ internal static partial class Projection
         rat && rat.IsSpawned && rat.RatStateVar.Value == RatController.RatState.Dead && rat.CharacterController;
 
     // 剪影和房主共用鼠尸资格。距离和墙只限制按键，灵魂可以先看见目的地再飞过去。
-    internal static bool CanInhabit(RatController rat, RatController body, Bounds? cleared = null)
+    internal static bool CanInhabit(RatController rat, PlayerController source, Bounds? cleared = null)
     {
-        if (!IsCorpse(rat) || rat == body || Puppet.IsShell(rat) || rat.IsHeldByChef || rat.EnteredObject)
+        if (!source || !IsCorpse(rat) || rat == source || rat.NetworkManager != source.NetworkManager ||
+            Puppet.IsShell(rat) || rat.IsHeldByChef || rat.EnteredObject)
             return false;
         // 正式局须等原主交出控制。单机练习的无人陪练沿用原版初始控制码。
         ulong control = rat.ControllingClientIdVar.Value;
         if (!(GameManager.instance.InTestModeVar.Value && control == 1200) &&
-            (control != RatStatus.Parked || rat.OwnerClientId == body.OwnerClientId))
+            (control != RatStatus.Parked || rat.OwnerClientId == source.OwnerClientId))
             return false;
         // 两个原版方法都查碰撞盒。只有剪影可复用本次采样中位置和大小没变的通过结果。
         return (cleared.HasValue && cleared.Value.Equals(rat.CharacterController.bounds)) ||
@@ -36,11 +38,11 @@ internal static partial class Projection
 
     private static RatController Destination(GhostController ghost, RatController body)
     {
-        if (!Projecting(ghost, body))
+        if (body is null ? !CanReturnAfterDeath(ghost) : !Projecting(ghost, body))
             return null;
 
         var point = ghost.CharacterController.transform.position;
-        if (!body.IsHeldByChef && Vector3.Distance(point, body.CharacterController.transform.position) <= RatStatus.Reach &&
+        if (body && !body.IsHeldByChef && Vector3.Distance(point, body.CharacterController.transform.position) <= RatStatus.Reach &&
             RatStatus.ClearPath(ghost, body))
             return body;
 
@@ -53,7 +55,7 @@ internal static partial class Projection
                 continue;
             float distance = (rat.CharacterController.transform.position - point).sqrMagnitude;
             if (!(distance <= best) || (nearest && distance == best && rat.NetworkObjectId > nearest.NetworkObjectId) ||
-                !CanInhabit(rat, body) || !RatStatus.ClearPath(ghost, rat))
+                !CanInhabit(rat, ghost) || !RatStatus.ClearPath(ghost, rat))
                 continue;
             nearest = rat;
             best = distance;

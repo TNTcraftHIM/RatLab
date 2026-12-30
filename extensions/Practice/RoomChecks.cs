@@ -892,6 +892,14 @@ internal static partial class RoomChecks
             yield return GoalLockChecks();
             yield break;
         }
+        if (Room.HasArg("-ratlab-afterlife-check"))
+        {
+            if (_failed == 0)
+                yield return CheckAfterlife();
+            Room.Trace($"AFTERLIFE CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
         if (Room.HasArg("-ratlab-bowls-check"))
         {
             Check("bowls check needs the isolated practice room", Isolation.LocalProfile);

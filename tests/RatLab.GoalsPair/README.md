@@ -37,9 +37,9 @@ Keep the six-plugin release ZIP with `SHA256SUMS.txt`. Preparation creates and c
 
 默认运行 `Expanded`。`All` 保留为它的同义参数。两端关闭职业，房主打开原版任务增强和扩展任务池，关闭随机任务点、复活法阵和随机电话号码，状态帧 `Features` 保持 0。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端预设都显式关闭 `GoalRelight`，只在点灯专项内临时打开。
 
-两端核对四个插件版本均与 [Directory.Build.props](../../Directory.Build.props) 一致，频道为 `ratlab.advanced.v48`。纯任务包为 33 字节（4 字节局次与 29 字节 `TaskFrame`）。职业局和 `Off` 使用 383 字节完整包（4 字节局次与 379 字节 `Frame`）。本场客机逐包检查纯任务布局，再对照还原的 `Frame` 检查任务进度、锁定和职业默认值。塔罗师和赌徒默认勾选，房主预设另行取消勾选。职业总开关关闭时，本地还原的 67 项技能参数全部取默认值。塔罗冷却为 30 秒，赌徒选人距离、猜碗时限和赌徒冷却依次为 6 米、5 秒和 30 秒。房主不应收到客机的进阶消息。
+两端核对四个插件版本均与 [Directory.Build.props](../../Directory.Build.props) 一致，频道为 `ratlab.advanced.v49`。纯任务包为 33 字节（4 字节局次与 29 字节 `TaskFrame`）。职业局和 `Off` 使用 383 字节完整包（4 字节局次与 379 字节 `Frame`）。本场客机逐包检查纯任务布局，再对照还原的 `Frame` 检查任务进度、锁定和职业默认值。塔罗师和赌徒默认勾选，房主预设另行取消勾选。职业总开关关闭时，本地还原的 67 项技能参数全部取默认值。塔罗冷却为 30 秒，赌徒选人距离、猜碗时限和赌徒冷却依次为 6 米、5 秒和 30 秒。房主不应收到客机的进阶消息。
 
-`Expanded` runs by default. `All` remains an alias for it. Both peers disable roles and random phone numbers. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules and the release binaries. On `ratlab.advanced.v48`, task-only packets use 33 bytes. Role matches and `Off` use a 383-byte packet. Both sizes include the four-byte epoch. The guest compares task progress, locks and role defaults with the restored `Frame`. The Tarot Reader and Gambler are enabled by default. The host preset disables both. All 67 settings must revert to their defaults, including the 30-second tarot cooldown, 6-metre range, 5-second choice window and 30-second gamble cooldown. The host should receive no Advanced messages from the guest.
+`Expanded` runs by default. `All` remains an alias for it. Both peers disable roles and random phone numbers. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules and the release binaries. On `ratlab.advanced.v49`, task-only packets use 33 bytes. Role matches and `Off` use a 383-byte packet. Both sizes include the four-byte epoch. The guest compares task progress, locks and role defaults with the restored `Frame`. The Tarot Reader and Gambler are enabled by default. The host preset disables both. All 67 settings must revert to their defaults, including the 30-second tarot cooldown, 6-metre range, 5-second choice window and 30-second gamble cooldown. The host should receive no Advanced messages from the guest.
 
 | 局次 / Round | 老鼠 / Rat | 三次计分 / Three native scores | 备用 / Reserve |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ Stock doors must give no credit after eight seconds. The probe exercises two thr
 
 1. 推瓶前长桌不可用。推瓶揭晓后，三秒锁内从原版交互行和延迟请求两处复查火焰没有变化。
 2. 解锁后空手吹灭同张长桌的两支真烛。只在第二支灭时向厨师报告该烛位置。空手重亮、重复操作不改进度。
-3. 瞄准场景里的原版打火机，拾取后两端确认同一物件、持有人和所有权。按吹灭的逆序点回同两支。两局互换起手的烛。原版吹烛计数、其他桌烛和五支法阵烛均须保持原样。
+3. 瞄准场景里的原版打火机，拾取后两端确认同一物件、持有人和所有权。按吹灭的逆序点回同两支。两局互换起手的烛。原版吹烛计数、其他桌烛和五支法阵烛均须保持原样。本场只检查法阵烛没有被误改，不触发幽灵复活。
 4. 点回第二支时只扣一星，长桌任务占第二次计分。客机须依次收到 `TaskProgress` 的 0、16、32、48、64，最低字节高四位对应 0～4，低四位双炉进度为 0。锁内试敲铃，解锁后才用铃完成第三星，再查原生计分板和换局清理。
 
 见[场景探针](RelightRound.cs)和[专项读证](Check-RelightEvidence.ps1)。探针预摆角色，瞄准后检查原生候选、提示和按键名，调用 `StartInteract` 执行动作。直接发送的五次蜡烛请求只测拒绝路径。不覆盖真人寻路、实际按键输入和跨机延迟。

@@ -53,7 +53,7 @@ job.wildcard	定期换一项技能，也可能抽到空档。换招保留各自�
 job.wisp	减速变淡，站定可见度 {0}%，达到 {1} 米/秒时恢复到 100%。站定按住冲刺键消耗体力，可见度降至 0%，松开或体力耗尽后恢复。	Visibility drops to {0}% at rest and reaches 100% at {1} m/s. Hold Sprint while still to reach 0% until you release it or run out of stamina.
 job.wisp.still	站定后完全隐身，移动越快越明显。达到 {0:0.#} 米/秒时完全显形。	Stand still to turn invisible. Moving faster reveals you. You become fully visible at {0:0.#} m/s.
 job.wisp.note	开笼、治疗时随进度显形。其他读条、被抱或入笼立即显形。叼物仍可见，手电不会让你显形，脚步声和探测照旧。	Rescues and healing reveal you gradually. Other timed actions, capture or caging reveal you at once. Items stay visible. Flashlights have no effect. Sound and scans still work.
-job.medium	空手离体，隔墙看可借的鼠尸。借尸或超时，原身死亡。每次至少扣 3 秒，剩 4 秒可再开。等待为 0 秒时，归位或借尸即回充。	Leave your body empty-handed to see usable corpses through walls. Possession or timeout kills your body. Costs at least 3s. Reuse with 4s left. At 0s delay, refill starts on return or possession.
+job.medium	空手离体。借尸或超时，原身死亡。每次至少扣 3 秒，剩 4 秒可再开。等待 0 秒时，归位或借尸即回充。首次死亡后可借另一只鼠的尸体还魂一次。先用法阵复活就失去这次机会。	Leave your body empty-handed. Possession or timeout kills it. Spend at least 3s. Reuse with 4s left. At 0s delay, refill starts on return or possession. After your first death, revive once in another rat's corpse. A circle revival uses up this chance.
 job.shaman	在笼外落雷让厨师松手。厨师空手时也会进入冷却。	Call lightning outside the cage to force a drop. Cooldown applies even if the chef holds nothing.
 job.magician	叼物或进笼后也能和随机队友换位，可能换到内鬼。换位成功才扣饱食度，双方叼的东西各留原地。被抱时优先换位，换不了就挣扎。	Swap with a random ally, possibly the Mole, even in a cage. A swap costs Fullness and leaves both items behind. When held, you swap if possible or struggle otherwise.
 job.tarot	空手自抽，或对准队友替他抽。笼内可用，读条时不能抽。内鬼也能看牌，牌对它同样生效。厨师看不到牌，高塔仍会报警。姓名和「恋人」的饱食度变化只给当事人看。	Draw empty-handed for yourself or a nearby ally, even in a cage. Finish timed actions first. The Mole can see and receive cards. The chef only gets an alert for the Tower. Names and Lovers’ Fullness changes stay private.
@@ -73,7 +73,7 @@ chef.gambler	空手按冲刺键，随机带一只 {0} 米内的鼠进厨房。{1
 chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
 chef.breath	空手趴下 {0:0.#} 秒后隐藏心跳。	Go prone with empty hands for {0:0.#}s to hide your heartbeat.
 chef.cage	职业对抗中，所有厨师默认都能搬笼。空手对准关好的空笼，长按交互键。	In Versus Roles, all chefs can move the cage by default. With hands free, aim at a closed empty cage and hold Use.
-chef.cage-hunger	厨师每次送你进笼，饱食度自然消耗依次为 2、4、6 倍，第三次封顶。出笼恢复原速，空腹宽限不变。	When the chef cages you, Fullness drains at 2x, 4x, then 6x max. Normal outside. Same grace period at zero.
+chef.cage-hunger	厨师送你进笼时，饱食度消耗依次为 2、4、6 倍，第三次封顶。出笼恢复原速。死后复活，送笼次数清零。归位或生前借尸不清零。	When the chef cages you, Fullness drains at 2x, 4x, then 6x max. Normal outside. Revival after death resets the count. Returning to your body or possessing one while alive keeps it.
 chef.watch	报警前等待（秒）	Time to alert (s)
 map.sites	{0} 套基础摆位。	{0} base combinations.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.

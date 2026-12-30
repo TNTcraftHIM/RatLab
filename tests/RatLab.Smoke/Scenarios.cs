@@ -195,7 +195,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 121 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 126 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
@@ -930,8 +930,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v48" && TestProtocol.PreviousChannel == "ratlab.advanced.v47" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v48 session without a v47 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v49" && TestProtocol.PreviousChannel == "ratlab.advanced.v48" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v49 session without a v48 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

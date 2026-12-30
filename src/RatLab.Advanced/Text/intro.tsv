@@ -15,8 +15,8 @@ job.scout	按 {0} 隔墙看厨师和最近的任务，厨师隐身也能看见�
 job.scout.tip	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会亮。厨师完全隐身时不亮	Vigilance · The edge toward the real chef glows when they see you, unless they’re fully cloaked.
 job.shaman	在笼外按 {0} 落雷，让厨师松手。距离不限	Outside the cage, press {0} for lightning. The chef drops whatever they hold, anywhere.
 job.shaman.tip	厨师能马上再抓。即使厨师空手，落雷也会进入冷却	The chef can grab again at once. Cooldown applies even if they hold nothing.
-job.medium	空手按 {0} 离体，在紫色原身旁再按归位。储备还剩 4 秒就能再开	Tap {0} empty-handed for spirit form. Tap by your purple body to return. Go again with 4s left.
-job.medium.tip	隔墙也能看见可借的青绿色鼠尸。靠近后按 {0} 借尸。借尸或超时，原身都会死	See teal corpses through walls. Tap {0} nearby to possess. Possession or timeout kills your body.
+job.medium	空手按 {0} 离体。靠近紫色原身再按归位，剩 4 秒可再开	Tap {0} empty-handed for spirit form. Tap by your purple body to return. Go again with 4s left.
+job.medium.tip	靠近青绿色鼠尸按 {0} 借尸。首次死亡后，可借另一只鼠的尸体还魂一次	Press {0} by a teal corpse to possess it. After your first death, revive once in another rat's corpse.
 job.magician	按 {0} 和随机队友换位，成功后扣 {2}% 饱食度	Press {0} to swap with a random ally for {2}% Fullness.
 job.magician.tip	进笼也能换位。被抱时优先换位，换不了就挣扎	You can swap in a cage. When held, you swap if possible. Otherwise, you struggle.
 job.puppeteer	空手按 {0} 披上瞄准的物品，或用队友、鼠尸伪装。昏迷队友也行	Press {0} empty-handed to wear an item or mimic an ally or corpse. Stunned allies work too.

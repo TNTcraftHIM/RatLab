@@ -224,6 +224,12 @@ namespace UnityEngine
             UiProbe.PreviousToast = UiProbe.Toast;
             return UiProbe.Toast = new GameMessageElement();
         }
+        public static Unity.Netcode.NetworkObject Instantiate(Unity.Netcode.NetworkObject prefab)
+        {
+            if (prefab != PrefabManager.instance.RatObject)
+                throw new NotSupportedException("Only the native rat prefab is available here.");
+            return new RatController(0) { IsSpawned = false }.NetworkObject;
+        }
         public static BulletInteractable Instantiate(BulletInteractable prefab, Vector3 position, Quaternion rotation)
         {
             var bullet = new BulletInteractable { IsSpawned = false };

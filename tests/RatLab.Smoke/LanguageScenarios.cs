@@ -214,6 +214,11 @@ internal static partial class Scenarios
             intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "青绿" : "teal") &&
             hud.Format("spirit.far", 5).Contains(chinese ? "青绿" : "teal"),
             "the Medium can distinguish their purple body from eligible teal corpses");
+        Require(hud["meter.afterlife"] == (chinese ? "借尸还魂" : "Second life") &&
+            hud["spirit.seek"].Contains(chinese ? "另一只鼠" : "another rat") &&
+            hud.Format("spirit.rise", "[Taunt]").Contains("[Taunt]") &&
+            intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "首次死亡" : "first death"),
+            "the first-death prompt names the other rat's corpse and the configured return key");
         Require(intro.Format("job.puppeteer", "[Taunt]").Contains(chinese ? "昏迷" : "Stunned") &&
             hud["puppet.stunned"].Contains(chinese ? "不会治疗" : "doesn't heal") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
