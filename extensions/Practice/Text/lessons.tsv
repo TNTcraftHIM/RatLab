@@ -45,7 +45,8 @@ rescue.enabled	逆风开笼 · 开启	Faster rescue · On
 rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
 relay.clue	前六位 {0}    后四位见{1}台灯旁的便签	First six {0}    Last four on the note by the lamp in {1}
-relay.unavailable	报尾号未能开始，已回到任务点巡览	Last Four Digits unavailable. Back to Task locations.
+relay.clue-two	前八位 {0}    后两位见{1}台灯旁的便签	First eight {0}    Last two by the lamp in {1}
+relay.unavailable	报尾号未能开始，已回到任务点巡览	Phone Relay unavailable. Back to Task locations.
 trick.try-burst	G  试镜像围圈	G  Try Mirror Ring
 trick.back	G  回六鼠分身	G  Back to Six Decoys
 trick.try-swap	G  试镜像换身	G  Try Mirror Swap

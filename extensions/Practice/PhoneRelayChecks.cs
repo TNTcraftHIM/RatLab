@@ -6,6 +6,7 @@ using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
@@ -48,7 +49,7 @@ internal static partial class RoomChecks
     }
 
     // 从本局电话读完整号码。任务卡和短清单各自核对，不能用新生成的提示代替屏幕上的旧字。
-    private static IEnumerator CheckRelayClues(string stage, bool snapshot = false)
+    private static IEnumerator CheckRelayClues(string stage, bool snapshot = false, int tail = 4)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         var phone = Object.FindAnyObjectByType<PhoneInteractable>();
@@ -58,8 +59,8 @@ internal static partial class RoomChecks
             Check($"{stage} has a ten-digit phone number and a note", false);
             yield break;
         }
-        string prefix = phone.WantedNumber.Substring(0, 6);
-        string clue = Room.Lessons.Format("relay.clue", prefix, Location.BackOffice.TranslateEnum());
+        string prefix = phone.WantedNumber.Substring(0, 10 - tail);
+        string clue = Room.Lessons.Format(tail == 2 ? "relay.clue-two" : "relay.clue", prefix, Location.BackOffice.TranslateEnum());
         string bar = Location.Bar.TranslateEnum();
         bool Matched(string text) => RelayDigits(text) == prefix && text.Contains(clue) && text.Contains(bar);
         bool previous = LayoutInput.Book;
@@ -69,14 +70,14 @@ internal static partial class RoomChecks
             string card = RelayCardText(screen);
             string list = screen.TodoText.text;
             string suffix = PaperDigits(paper);
-            Check($"{stage} shows the first six digits and both locations on Tab and the short list, last four on paper",
+            Check($"{stage} shows {10 - tail} digits and both locations on Tab and the short list, last {tail} on paper",
                 PhoneRelay.Hint == clue && Matched(card) && Matched(list) && list == screen.GetGoalsText() &&
-                suffix.Length == 4 && prefix + suffix == phone.WantedNumber &&
+                suffix.Length == tail && prefix + suffix == phone.WantedNumber &&
                 !PlanElement.GetGoalText(GameGoal.PrankCall, preferShort: true).Contains(clue));
             if (_failed != 0)
                 Room.Trace($"Phone relay {stage} card={card} list={list} clue={clue} paper={suffix} scale={screen.TodoList.localScale.x}");
             if (snapshot)
-                Snapshot("relay-book");
+                Snapshot(tail == 2 ? "relay-book-two" : "relay-book");
         }
         finally { LayoutInput.Book = previous; }
     }
@@ -96,10 +97,11 @@ internal static partial class RoomChecks
         }
         var keys = phone.GetComponentsInChildren<PhoneButtonInteractable>();
         var stars = game.RestaurantRatingVar.Value;
-        bool Fresh() => Round.Active && PhoneRelay.Active && !PhoneRelay.Completed && !Room.ShowSkills &&
+        bool Fresh(int tail = 4) => Round.Active && PhoneRelay.Active && !PhoneRelay.Completed && !Room.ShowSkills &&
             !phone.IsCompleted && !phone.CompletedBy && phone.InputtedCode == "" && !game.GoalCompleted(GameGoal.PrankCall) &&
             mesh.sharedMaterial && mesh.sharedMaterial.name == "postitempty" && phone.WantedNumber.Length == 10 &&
-            PaperDigits(paper) == phone.WantedNumber.Substring(6) && RelayDigits(PhoneRelay.Hint) == phone.WantedNumber.Substring(0, 6) &&
+            PhoneRelay.TwoDigits == (tail == 2) && PaperDigits(paper) == phone.WantedNumber.Substring(10 - tail) &&
+            RelayDigits(PhoneRelay.Hint) == phone.WantedNumber.Substring(0, 10 - tail) &&
             LayoutGoals().SequenceEqual(new[] { (int)GameGoal.PrankCall });
 
         Check("phone relay opens with one fresh task and ten native digits", Fresh() &&
@@ -107,6 +109,15 @@ internal static partial class RoomChecks
         yield return CheckRelayClues("first entry");
         if (_failed != 0)
             yield break;
+        yield return null;
+        var number = phone.WantedNumber;
+        var firstEpoch = Session.Epoch;
+        Room.Assist(Key.G);
+        yield return null;
+        Check("G at the note splits the same ten digits eight plus two",
+            Fresh(2) && phone.WantedNumber == number && Session.Epoch == firstEpoch && InFrame(mesh));
+        Snapshot("relay-paper-two");
+        yield return CheckRelayClues("two-digit note", snapshot: true, tail: 2);
         Room.Select(Course.Sprint);
         yield return Delay(.25f);
         var home = new Pose(paper.transform.position, paper.transform.rotation);
@@ -114,7 +125,7 @@ internal static partial class RoomChecks
         var material = mesh.sharedMaterial;
         var goals = LayoutGoals();
         var position = phone.transform.position;
-        Check("phone relay returns the printed paper and phone to the hearth", !PhoneRelay.Active &&
+        Check("phone relay returns the printed paper and phone to the hearth", !PhoneRelay.Active && !PhoneRelay.TwoDigits &&
             material.name.StartsWith("postit_mom", System.StringComparison.Ordinal) && PaperDigits(paper) == "" &&
             GameGoal.PrankCall.GetGoalLocation() == Location.Hearth);
         Room.StartPhoneRelay();
@@ -136,10 +147,14 @@ internal static partial class RoomChecks
             yield return CanReach(2, 2, key, Restaurant.Place(10));
             if (!rat.PossibleInteractables.Contains(key))
                 yield break;
+            Room.Assist(Key.G);
+            Check("G at the telephone cannot reveal extra digits", Fresh());
             RelayAlert.Point = null;
             key.StartInteract(rat);
             yield return Delay(3.4f);
-            Check("a short pause keeps the first digit", phone.InputtedCode == key.Number && !PhoneRelay.Completed);
+            Room.Assist(Key.G);
+            Check("a short pause and G keep the first digit", phone.InputtedCode == key.Number &&
+                !PhoneRelay.Completed && !PhoneRelay.TwoDigits);
             yield return Delay(1f);
             Check("a four-second pause clears input without a full wrong-number alert",
                 phone.InputtedCode == "" && !PhoneRelay.Completed && !RelayAlert.Point.HasValue);
@@ -159,8 +174,10 @@ internal static partial class RoomChecks
                 yield return null;
             }
             yield return Dial("0000000000");
+            Room.Assist(Key.G);
             Check("a wrong number alerts at the bar and permits another attempt",
-                phone.InputtedCode == "" && !PhoneRelay.Completed && RelayAlert.Point is Vector3 point &&
+                phone.InputtedCode == "" && !PhoneRelay.Completed && !PhoneRelay.TwoDigits &&
+                phone.PhoneStateVar.Value == PhoneInteractable.PhoneState.NumberWrong && RelayAlert.Point is Vector3 point &&
                 Near(point, phone.transform.position));
             yield return Dial("01");
             uint epoch = Session.Epoch;
@@ -177,21 +194,34 @@ internal static partial class RoomChecks
                 RelayDigits(screen.TodoText.text) == prefix && screen.TodoText.text.Contains(PhoneRelay.Hint));
             if (_failed != 0)
                 yield break;
-            string currentClue = PhoneRelay.Hint;
-            Exercises.FocusStation(2);
-            yield return Delay(.35f);
-            yield return Dial(prefix + suffix);
-            yield return OpenRelayCard(screen);
-            Check("ten native digits complete and mark only the practice card without scoring",
-                PhoneRelay.Completed && phone.CompletedBy == rat && game.GoalCompleted(GameGoal.PrankCall) &&
-                game.RestaurantRatingVar.Value == stars && !keys.Any(k => k.CanBeInteractedBy(rat)) &&
-                screen.TodoText.text == screen.GetGoalsText() && !screen.TodoText.text.Contains(currentClue) &&
-                screen.PlanParent.GetComponentsInChildren<PlanElement>().Any(p => p.MyGoal == GameGoal.PrankCall &&
-                    p.GoalText.text.Contains("<s>") && !p.GoalText.text.Contains(currentClue)));
-            LayoutInput.Book = false;
+            IEnumerator Complete(string digits)
+            {
+                string currentClue = PhoneRelay.Hint;
+                Exercises.FocusStation(2);
+                yield return Delay(.35f);
+                yield return Dial(digits.Substring(0, 9));
+                Check("nine digits never connect the call", !PhoneRelay.Completed && phone.InputtedCode == digits.Substring(0, 9));
+                yield return Dial(digits.Substring(9));
+                yield return OpenRelayCard(screen);
+                Check("ten native digits complete and mark only the practice card without scoring",
+                    PhoneRelay.Completed && phone.CompletedBy == rat && game.GoalCompleted(GameGoal.PrankCall) &&
+                    game.RestaurantRatingVar.Value == stars && !keys.Any(k => k.CanBeInteractedBy(rat)) &&
+                    screen.TodoText.text == screen.GetGoalsText() && !screen.TodoText.text.Contains(currentClue) &&
+                    screen.PlanParent.GetComponentsInChildren<PlanElement>().Any(p => p.MyGoal == GameGoal.PrankCall &&
+                        p.GoalText.text.Contains("<s>") && !p.GoalText.text.Contains(currentClue)));
+                LayoutInput.Book = false;
+            }
+            yield return Complete(prefix + suffix);
             Room.Retry();
             yield return Delay(.45f);
             Check("R after success reopens the same native telephone", Fresh() && keys.All(k => k.CanBeInteractedBy(rat)));
+            Room.Assist(Key.G);
+            Room.Retry();
+            yield return Delay(.45f);
+            Check("R keeps the two-digit setting", Fresh(2));
+            yield return CheckRelayClues("two-digit retry", tail: 2);
+            if (_failed == 0)
+                yield return Complete(RelayDigits(RelayCardText(screen)) + PaperDigits(paper));
         }
         finally
         {
@@ -200,7 +230,7 @@ internal static partial class RoomChecks
         }
         yield return Delay(.35f);
         Check("leaving restores the previous goals, phone, material, number and physical note",
-            !PhoneRelay.Active && Restaurant.Layout == 0 && LayoutGoals().SequenceEqual(goals) &&
+            !PhoneRelay.Active && !PhoneRelay.TwoDigits && Restaurant.Layout == 0 && LayoutGoals().SequenceEqual(goals) &&
             !game.GoalCompleted(GameGoal.PrankCall) && !phone.IsCompleted && phone.WantedNumber == original &&
             phone.InputtedCode == "" && Near(phone.transform.position, position) &&
             Near(paper.transform.position, home.position) && Quaternion.Angle(paper.transform.rotation, home.rotation) < .1f &&

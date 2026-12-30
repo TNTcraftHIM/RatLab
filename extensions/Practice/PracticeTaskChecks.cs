@@ -39,13 +39,17 @@ internal static partial class RoomChecks
         int[] relayCards = { (int)GameGoal.PrankCall };
         bool RelayReady() => PhoneRelay.Active && !PhoneRelay.Completed && !Room.ShowSkills &&
             PracticeCatalog.Current?.Id == "phone-relay" && relayCards.SequenceEqual(LayoutGoals());
-        Check("phone relay opens with only the revealed phone card", RelayReady() && rat.CanControlCharacter());
+        Check("phone relay opens with only the revealed phone card", RelayReady() && !PhoneRelay.TwoDigits && rat.CanControlCharacter());
+        uint relayEpoch = Session.Epoch;
         yield return HubKey(Key.G);
         yield return HubKey(Key.T);
-        Check("phone relay blocks the tour's shuffle and next stop", RelayReady() && Round.Id == relayRound &&
+        Check("G changes only the tail length and T cannot jump to a tour station",
+            RelayReady() && PhoneRelay.TwoDigits && Session.Epoch == relayEpoch && Round.Id == relayRound &&
             Vector3.ProjectOnPlane(rat.CharacterController.transform.position - start, Vector3.up).magnitude < .2f);
         yield return HubKey(Key.R);
-        Check("R restarts phone relay without returning to the tour", RelayReady() && Round.Id == relayRound + 1);
+        Check("R restarts phone relay without returning to the tour", RelayReady() && PhoneRelay.TwoDigits && Round.Id == relayRound + 1);
+        yield return HubKey(Key.G);
+        Check("G switches back to four digits in the same call", RelayReady() && !PhoneRelay.TwoDigits && Round.Id == relayRound + 1);
         yield return HubSelect("computer");
         Check("switching lessons restores the restaurant task cards", Closed() && cards.SequenceEqual(LayoutGoals()));
         var pc = Exercises.PracticeComputer;

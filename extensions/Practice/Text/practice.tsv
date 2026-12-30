@@ -82,8 +82,8 @@ tarot.angel	单人练习没有队友幽灵，按 T 换牌	No ally ghost in solo 
 tarot.tasks	按住 {0} 看世界牌完成了哪项任务	Hold {0} to see which task The World completed.
 hub.controls	H 换课    R 重练	H Lessons    R Retry
 hub.tour	T 下一站    Y 去推酒瓶    G 重抽点位	T Next stop    Y Go to bottle    G Shuffle
-phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar, aim and press {0} for each of the 10 digits.
-phone.controls	按住 {0} 看任务书    停 4 秒清空已拨数字	Hold {0} for tasks    4s idle clears input
+phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位。停 4 秒清空	Dial all 10 digits at the bar with {0}. A 4s pause clears input.
+phone.controls	便签旁按 G 换难度    按住 {0} 看任务书	G Change difficulty at the note    Hold {0} for tasks
 phone.done	电话拨通了！	Call connected!
 phone.retry	R 换新号码    H 换课	R New number    H Change lesson
 ring.bar	吧台起点 · 跳上啤酒箱，再冲刺跳上背柜	Bar · Jump onto the beer crate, then sprint-jump to the back counter.

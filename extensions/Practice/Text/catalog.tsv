@@ -111,8 +111,8 @@ goal.escort	抱鼠走向笼子，往拉扯的反方向修正	Carry a rat to the 
 goal.struggle	被抱后连按两次嘲讽键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
 goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closing time.
 goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revival circle.
-title.phone-relay	报尾号	Last Four Digits
-goal.phone-relay	记住办公室便签上的后四位。拨错号码会报警	Read the office note. A wrong number sets off the alarm.
+title.phone-relay	报尾号	Phone Relay
+goal.phone-relay	记住或报出办公室便签上的尾号。拨错会报警	Read or relay the digits. Wrong numbers raise an alarm.
 goal.ring	从吧台或厨房叼起戒指，钻管回鼠窝	Carry the ring from the bar or kitchen home through a tube.
 goal.computer	瞄准电脑上的数字键，唤醒电脑后答题	Aim at a digit on the PC to wake it. Solve each sum.
 goal.toilets	向男厕和女厕各投 4 个纸团，让两边同时堵住	Use four paper balls per toilet to clog both at once.

@@ -420,8 +420,14 @@ public sealed class Room : BaseUnityPlugin
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
-        if (!Ready || PracticeHub.Open || Current == Course.Doors || VariantLesson.Active || PhoneRelay.Active)
+        if (!Ready || PracticeHub.Open || Current == Course.Doors || VariantLesson.Active)
             return;
+        if (PhoneRelay.Active)
+        {
+            if (key == Key.G)
+                PhoneRelay.ToggleDifficulty();
+            return;
+        }
         if (key == Key.G && Plugin.FastPoison && Exercises.Chef.HeldObject)
             return;
         if (ReorderLab.Requested)
@@ -808,6 +814,7 @@ public sealed class Room : BaseUnityPlugin
             return;
         // 只有在同一节俯冲练习中重开才保留手感。离课再选时从新手感开始。
         bool classic = dive && Dive && Movement.PracticeClassic;
+        bool twoDigits = phoneRelay && PhoneRelay.TwoDigits;
         EndMap(keepTarot: course == Course.Tarot);
         if (!LegacyChecks)
         {
@@ -894,7 +901,7 @@ public sealed class Room : BaseUnityPlugin
                 }
                 else if (phoneRelay)
                 {
-                    if (!PhoneRelay.Begin())
+                    if (!PhoneRelay.Begin(twoDigits))
                         throw new InvalidOperationException("Phone relay is unavailable in this restaurant.");
                 }
                 else if (dive)

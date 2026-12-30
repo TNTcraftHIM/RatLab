@@ -11,13 +11,14 @@ namespace RatLab.Practice;
 internal static class PhoneRelay
 {
     internal const int PaperSite = 9;
-    private const int PrefixLength = 6;
     private static PhoneInteractable _phone;
+    private static TextMeshPro _ink;
     private static System.Action _restore;
     private static string _prefix, _language, _hint;
 
     internal static bool Active => _restore != null;
     internal static bool Completed => Active && _phone && _phone.IsCompleted;
+    internal static bool TwoDigits => _prefix?.Length == 8;
     internal static string Hint
     {
         get
@@ -27,13 +28,14 @@ internal static class PhoneRelay
             if (_hint == null || _language != TextTable.Language)
             {
                 _language = TextTable.Language;
-                _hint = Room.Lessons.Format("relay.clue", _prefix, Restaurant.SiteName(PaperSite));
+                _hint = Room.Lessons.Format(TwoDigits ? "relay.clue-two" : "relay.clue",
+                    _prefix, Restaurant.SiteName(PaperSite));
             }
             return _hint;
         }
     }
 
-    internal static bool Begin()
+    internal static bool Begin(bool twoDigits)
     {
         var game = GameManager.instance;
         int layout = Seating.Compose(0, 2);
@@ -50,9 +52,9 @@ internal static class PhoneRelay
         try
         {
             _phone = phone;
-            if (!ShowSuffix(paper, phone.WantedNumber))
+            _ink = System.Array.Find(paper.GetComponentsInChildren<TextMeshPro>(), t => t.text == phone.WantedNumber);
+            if (!SetClue(twoDigits))
                 return false;
-            _prefix = phone.WantedNumber.Substring(0, PrefixLength);
             _restore = Save(game, phone);
             phone.InputtedCode = LastInput(phone) = string.Empty;
             ResetTimer(phone) = WrongTimer(phone) = 0;
@@ -81,21 +83,44 @@ internal static class PhoneRelay
         }
     }
 
-    // 在本帧绘制前缩短 PhoneDial 创建的临时文字。电话仍核对十位，离课由 PhoneDial 一并撤下。
-    private static bool ShowSuffix(GameObject paper, string number)
+    // 只在办公室便签旁换记忆难度。不能在吧台多看两位，也不能借此清空拨号或取消错号警报。
+    internal static void ToggleDifficulty()
     {
-        var ink = System.Array.Find(paper.GetComponentsInChildren<TextMeshPro>(), text => text.text == number);
-        if (!ink)
+        if (!Active || !_phone || !_phone.IsSpawned || Completed || !_ink ||
+            !string.IsNullOrEmpty(_phone.InputtedCode) || _phone.PhoneStateVar.Value != PhoneInteractable.PhoneState.None)
+            return;
+        var rat = Exercises.Mice[0];
+        if (!rat || !rat.IsControlled || !rat.CanControlCharacter() ||
+            Vector3.Distance(rat.FirstPersonCameraPosition.position, _ink.transform.position) > RatStatus.Reach)
+            return;
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        if (screen && SetClue(!TwoDigits))
+            screen.InitializePlanElements();
+    }
+
+    // 先核对实际排出的字形，再把号码的另一段交给任务书。离课由 PhoneDial 一并撤下墨迹。
+    private static bool SetClue(bool twoDigits)
+    {
+        string number = _phone.WantedNumber;
+        if (!_ink || number?.Length != 10)
             return false;
-        string suffix = number.Substring(PrefixLength);
-        ink.text = suffix;
-        ink.ForceMeshUpdate();
-        var info = ink.textInfo;
-        if (info.characterCount != 4 || info.lineCount != 1 || ink.isTextOverflowing)
+        int split = twoDigits ? 8 : 6;
+        string suffix = number.Substring(split);
+        string before = _ink.text;
+        _ink.text = suffix;
+        _ink.ForceMeshUpdate();
+        var info = _ink.textInfo;
+        bool readable = info.characterCount == suffix.Length && info.lineCount == 1 && !_ink.isTextOverflowing;
+        for (int i = 0; readable && i < suffix.Length; i++)
+            readable = info.characterInfo[i].isVisible && info.characterInfo[i].character == suffix[i];
+        if (!readable)
+        {
+            _ink.text = before;
+            _ink.ForceMeshUpdate();
             return false;
-        for (int i = 0; i < info.characterCount; i++)
-            if (!info.characterInfo[i].isVisible || info.characterInfo[i].character != suffix[i])
-                return false;
+        }
+        _prefix = number.Substring(0, split);
+        _hint = null;
         return true;
     }
 
@@ -151,6 +176,7 @@ internal static class PhoneRelay
         var restore = _restore;
         _restore = null;
         _phone = null;
+        _ink = null;
         _prefix = _language = _hint = null;
         PhoneDial.Reset();
         restore?.Invoke();
