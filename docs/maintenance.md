@@ -374,6 +374,7 @@ $trio = "./.artifacts/v$version-$(Get-Date -Format 'yyyyMMdd-HHmmss')-trio"
 3. 检查锁文件、测试、契约、打包结果和安装说明。标识游戏 Build、Git 提交、完整包摘要与未验证事项。按场景记录实际加载的插件，将模拟、单人练习、同机多端和跨机结果分开。
 4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。六个插件的版本以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
 5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。联机不混装版本。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
+   从 v43 退回 v41 或 v42 前，将 `BepInEx/config/ratlab.rooms.cfg` 移到游戏目录外，按版本分别保存。无论 `Mode` 取何值，旧版启动时都会把 `[Match] Room` 的 12、13 改存为 11（随机整厅重排）。启动旧版前放回对应备份（如有），再次启动 v43 前换回 v43 的备份。
 
 ## 维护例程
 

@@ -434,6 +434,7 @@ To test a drawing, save the export as `Layouts/Practice.room` in the practice co
 - **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.43 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
 - **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears for options 7–13. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
+- **Returning to v41 or v42?** Close the game. Move the v43 copy of `BepInEx/config/ratlab.rooms.cfg` outside the game folder and restore the older copy if you have one. At startup, v41 and v42 overwrite `[Match] Room` values 12 and 13 with 11 (**Random restaurant layout**), even if you changed **Match type**. Restore the v43 copy before launching v43 again.
 - **Disable or roll back.** Close the game. Move all six Rat Lab plugins out of the game folder. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

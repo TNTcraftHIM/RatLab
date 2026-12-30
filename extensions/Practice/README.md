@@ -92,6 +92,10 @@ v43 联机房主按 **F8 → 地图与房间 → 对局类型 → 原版餐厅 �
 1. 按住 **Tab**，开局只揭晓**偷走戒指**和**咬断电线**。走厨房南门去办公室，在矮柜上按 **E** 叼起戒指，穿管回窝。也可以先走西门去储藏室，按便签上的颜色顺序咬线。
 2. 完成一项后揭晓**熄灭餐桌蜡烛**，完成两项后揭晓**偷走预订牌**。戒指和预订牌是两项原版任务，送进窝各扣一颗星，无需同时在窝里。
 
+**够不到戒指时**，从柜子靠门的一端绕到纸箱旁，沿矮柜和纸箱之间的窄缝走到戒指盒前。面向柜子，原地按住跳跃，脚高过柜沿再往前推。站稳后向左看，出现拾取提示再按交互键。回窝时平视管道，正对管口一直向前走。
+
+**想跳过戒指**，先咬线，再从东门去吹桌烛。从北窗前靠过道的圆桌能跳到旁边那桌，再落地踩椅子上入口桌。熄灭三支后找本局的预订牌，叼进窝就能赢。
+
 联机抽到「偷走戒指和预订牌」时，仍要两件同时在窝里，合计一颗星。
 
 ## 俯冲拉升
@@ -445,6 +449,8 @@ The fourth item is **Ring or wires?** Lesson 10 uses the same layout as lesson 9
 1. Hold **Tab**. Only the ring and wires are visible at first. Take the south kitchen door to the office. Press **E** to pick up the ring on the low cabinet and carry it through a tube to the nest. Or go west to storage and chew the wires in the order shown on the note.
 2. The first task you finish reveals the candles. The second reveals the reserved sign. The ring and sign are separate tasks. Each delivery costs the restaurant one star, even if the other item is outside the nest.
 
+**Can't reach the ring?** Approach from the end of the cabinet near the door. Follow the gap between the boxes and the cabinet to the ring case. Face the cabinet, hold jump in place, then move forward as your feet clear the edge. Land, look left and use the pickup prompt. To get home, look straight down the tube at eye level and walk forward.
+
 The restaurant reloads when you enter, switch or leave these lessons. Press **V** to switch between rat and chef and **R** to restart the lesson. The first eight lessons draw fresh tasks. Lessons 9 and 10 each keep their own task order. The cage, tubes and sign can change each round.
 
 In multiplayer v43, hosts can select rooms 12 and 13 in **F8 → Maps & Rooms** to play layouts 8 and 9 respectively. Both keep the usual task draw and the host’s star count. The fixed task lists are exclusive to solo practice. The multiplayer task **Steal the ring and reserved sign** still requires both items in the nest at once for one star.
@@ -592,7 +598,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 - 加 `-ratlab-hub-maps`，检查[整张餐厅的 10 课、9 种布局](PracticeMapChecks.cs)的翻页、换图、桌位、电脑位置、切换角色及返回普通课程。第九课查破解电脑后的扣星、个人得分和桌烛揭晓。切到第十课再重练，核对同一布局下的首卡改为戒指，切回第八课时恢复普通任务书和短清单。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
 - 加 `-ratlab-hub-ring`，单独检查[叼戒指回窝](PracticeRingChecks.cs)的起点与盒位、重练与换点、入窝扣星和松口后不重复计分。把厨房的戒指带到吧台松口，核对拾回提示和任务卡保留的厨房起点。另查切回报尾号与 13 站巡览。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
 
-**第十课的[送戒指专项](DeliveryChecks.cs)** 单独传入 `-ratlab-practice -ratlab-verify -ratlab-reorder 10`，去掉 `-ratlab-hub-check`。核对四张卡中戒指和预订牌各占一张，排除同窝任务 `1007`。自检把鼠分别放到办公室矮柜和本局连通的外管口。拿起时仍有三星，叼着穿管入窝后应剩两星，个人完成数从 0 到 1，戒指划掉，电线和桌烛可见，预订牌仍隐藏。窝内松口不得再计分。[从出生点找路、咬线起手、交牌和三星获胜](../../docs/playtest.md#叼戒指还是咬电线)需另验。
+**第十课的[送戒指专项](DeliveryChecks.cs)** 单独传入 `-ratlab-practice -ratlab-verify -ratlab-reorder 10`，去掉 `-ratlab-hub-check`。核对四张卡中戒指和预订牌各占一张，排除同窝任务 `1007`。自检把鼠分别放到办公室矮柜和本局连通的外管口。拿起时仍有三星，叼着穿管入窝后应剩两星，个人完成数从 0 到 1，戒指划掉，电线和桌烛可见，预订牌仍隐藏。窝内松口不得再计分。另见[从出生点完成两种三星路线的记录](../../docs/verification.md#第十课从出生到结算)。
 
 <details>
 <summary>其他专项和完成标记</summary>
