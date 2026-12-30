@@ -166,7 +166,7 @@ public sealed class Room : BaseUnityPlugin
                 return;
             _loading = true;
             if (Changing)
-                ReorderLab.Choice = _pending.Entry.Layout;
+                ReorderLab.Choice = _pending.Entry.ReorderChoice;
             Phase("载入餐厅 · 1 名厨师与 4 只老鼠");
             game.GameModeVar.Value = GameMode.Versus;
             game.InTestModeVar.Value = true;
@@ -899,7 +899,7 @@ public sealed class Room : BaseUnityPlugin
 
     // 已经拿过的戒指不会跟着盒子换位。进出、换点和重练都用原版新局重建实物与计分。
     internal static bool NeedsReload(PracticeEntry entry) =>
-        entry.Layout != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring || Current == Course.Ring;
+        entry.ReorderChoice != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring || Current == Course.Ring;
 
     private static void ShowMapFailure()
     {
@@ -924,7 +924,7 @@ public sealed class Room : BaseUnityPlugin
             Capture.Reset();
             Current = Course.Sprint;
         }
-        Trace($"Changing restaurant to {entry.Id} layout={entry.Layout}");
+        Trace($"Changing restaurant to {entry.Id} choice={entry.ReorderChoice}");
         _pending = (entry, kitchenRing);
         _ready = false;
         game.ReturnToLobbyServerRpc();

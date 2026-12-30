@@ -50,6 +50,11 @@ internal static partial class RoomChecks
         GameGoal.HackComputer, GameGoal.ChewCables, GameGoal.ExtinguishCandles, GameGoal.StealReservedSign
     };
 
+    private static readonly GameGoal[] DeliveryGoals =
+    {
+        GameGoal.StealRing, GameGoal.ChewCables, GameGoal.ExtinguishCandles, GameGoal.StealReservedSign
+    };
+
     private static bool ReorderBack(int layout) => layout is 1 or 3 or 4 or 9;
 
     // 绝对坐标来自原餐厅的实物锚点。检查不调用搬桌代码求目标位置。
@@ -242,6 +247,7 @@ internal static partial class RoomChecks
         var rat = Exercises.Mice[0];
         var chef = Exercises.Chef;
         int layout = NativeReorder.Layout;
+        bool delivery = ReorderLab.Choice == ReorderLab.Delivery;
         bool back = ReorderBack(layout);
         var goals = LayoutGoals().Select(g => (GameGoal)g).ToArray();
         var available = game.GetPickableGoals();
@@ -250,7 +256,8 @@ internal static partial class RoomChecks
         Room.Trace($"Reorder layout={layout} cage={game.RatCage.LocationVar.Value} " +
             $"at={game.RatCage.transform.position:F3} required={count} goals={string.Join(",", goals)} " +
             $"rat={rat.CharacterController.bounds.center:F3} chef={chef.CharacterController.bounds.center:F3}");
-        Check("reorder legal goals and first two reveals", layout is >= 1 and <= 9 && layout == ReorderLab.Choice &&
+        Check("reorder legal goals and first two reveals", layout is >= 1 and <= 9 && layout == ReorderLab.ActiveLayout &&
+            layout == (delivery ? 9 : ReorderLab.Choice) &&
             count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
             goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
             game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
@@ -260,8 +267,12 @@ internal static partial class RoomChecks
             (game.RatCage.LocationVar.Value != Location.MainRestaurant || AtMostOne(GameGoal.PrankCall, GameGoal.TriggerAlarm)) &&
             (game.RatCage.LocationVar.Value != Location.Kitchen ||
                 AtMostOne(GameGoal.SleepingPill, GameGoal.GasLeak, GameGoal.OverflowSinkKitchen)));
+        if (delivery)
+            Check("delivery uses the ninth layout without adding a map", ReorderLab.Choice == 10 &&
+                layout == 9 && !NativeReorder.Supports(10) && Restaurant.Layout == 0);
         if (layout == 9)
-            Check("cross starts with three stars and four original goals", count == 3 && goals.SequenceEqual(CrossGoals) &&
+            Check(delivery ? "delivery starts with the ring" : "cross starts with three stars and four original goals",
+                count == 3 && goals.SequenceEqual(delivery ? DeliveryGoals : CrossGoals) &&
                 game.GetGoalAmount(GameGoal.ExtinguishCandles) == GameDifficultySettings.Current.ExtinguishCandleCount);
         var computer = Object.FindAnyObjectByType<Computer>();
         var desk = GameObject.Find("computerTable");
@@ -275,6 +286,7 @@ internal static partial class RoomChecks
         if (!computer || !desk || !shelf || !box || !table || !small)
             yield break;
         ulong computerId = computer.NetworkObjectId, boxId = box.NetworkObjectId;
+        var ring = delivery ? Ring() : null;
         var book = layout == 6 ? Object.FindAnyObjectByType<BookInteractable>() : null;
         bool opened = false;
         var shell = computer.transform.Find("computer_new").GetComponent<MeshRenderer>();
@@ -297,6 +309,8 @@ internal static partial class RoomChecks
             Position(desk.transform, Rear(-6.964f, 1.086f, .668f));
             Position(shelf.transform, Rear(-1.77f, .353f, -20.224f));
             Position(box.transform, Rear(-4.949f, 1.747f, -14.099f));
+            if (delivery)
+                DeliveryFixtures(phase, moved, ring);
             if (layout == 6)
                 NorthFixtures(phase, variant, book, opened);
             if (layout == 7)
@@ -414,6 +428,8 @@ internal static partial class RoomChecks
             yield return ReorderWalk("dining-gap", rat, gap, null);
         }
         yield return ReorderComputer(rat, computer);
+        if (delivery)
+            yield return ReorderDelivery(rat, ring);
         ReorderPosition(rat, layout == 7 ? P(-3, -11.95f) : south[0], Vector3.back);
         yield return ReorderStations(back);
         NativeReorder.Reset();

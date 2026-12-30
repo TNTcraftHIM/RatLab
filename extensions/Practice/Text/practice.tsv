@@ -70,6 +70,7 @@ phone.done	电话拨通了！	Call connected!
 phone.retry	R 换新号码    H 换课	R New number    H Change lesson
 ring.bar	吧台起点 · 跳上啤酒箱，再冲刺跳上背柜	Bar · Jump onto the beer crate, then sprint-jump to the back counter.
 ring.kitchen	厨房起点 · 跳上垃圾袋，踩桶沿跳上南柜	Kitchen · Jump onto the trash bag, then the bin rim and counter.
+ring.recover	找回掉落的戒指，再叼回鼠窝	Find the ring you dropped and bring it home.
 ring.pick	靠近戒指，瞄准后按 {0} 叼起	Aim at the ring up close. Press {0} to pick it up.
 ring.drop	先放下嘴里的东西，再叼戒指	Drop what you're carrying before picking up the ring.
 ring.home	叼着戒指，找这局开通的管口	Find an open tube back to the nest.

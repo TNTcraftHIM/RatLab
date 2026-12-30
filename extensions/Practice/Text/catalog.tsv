@@ -18,6 +18,7 @@ title.reorder-north	书柜北廊（试验）	North passage (test)
 title.reorder-south	厨房南门（试验）	Kitchen south door (test)
 title.reorder-tables	四桌换位（试验）	Four-table shuffle (test)
 title.reorder-cross	两间房，四张桌（试验）	Two rooms, four tables (test)
+title.reorder-delivery	叼戒指还是咬电线？	Ring or wires?
 goal.reorder-back	重开餐厅，办公室和储藏室互换位置	Reload the restaurant with the office and storage swapped.
 goal.reorder-front	重开餐厅，穿过重新摆放的餐桌和座位	Reload and weave between the rearranged tables and seats.
 goal.reorder-both	重开餐厅，前厅换桌位，后场换房间	Reload with new table positions and swapped back rooms.
@@ -27,6 +28,7 @@ goal.reorder-north	从办公室北门绕到前厅书柜旁，换厨师试试回�
 goal.reorder-south	从储藏室穿过南门到水槽，换厨师再走一次	Walk from storage to the sink. Try again as chef.
 goal.reorder-tables	踩着椅子跳上桌，换厨师试走桌间过道	Hop from a chair onto a table. Try the aisles as chef.
 goal.reorder-cross	办公室和储藏室对调，前厅四桌换位。先破解电脑或咬线	Office and storage swap. Four tables move. PC or wires first?
+goal.reorder-delivery	走南门偷戒指，或走西门咬线。完成三项就赢	Take the south door for the ring or go west for wires. Finish three to win.
 title.mirror-swap	欺诈师 · 镜像换身	Trickster · Mirror Swap
 title.decoy-burst	欺诈师 · 镜像围圈	Trickster · Mirror Ring
 title.branch	随机拼房	Random map

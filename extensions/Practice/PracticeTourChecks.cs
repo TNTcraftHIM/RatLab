@@ -98,7 +98,7 @@ internal static partial class RoomChecks
             {
                 var entry = PracticeCatalog.At(group, index);
                 // 整厅和戒指课会重新加载餐厅，各自验收换场、重练和离开。
-                if (entry.Layout > 0 || entry.Id == "ring")
+                if (entry.ReorderChoice > 0 || entry.Id == "ring")
                     continue;
                 yield return HubSelect(entry.Id);
                 bool entered = TourReady(entry);
