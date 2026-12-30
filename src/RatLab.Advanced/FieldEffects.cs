@@ -138,6 +138,15 @@ internal sealed class FieldEffects : MonoBehaviour
         Session.Emit(Begin(chef, EffectKind.Scarecrow, chef.CharacterController.transform.position,
             chef.CharacterController.transform.forward));
 
+    // 在 Play 中用 Find 捕获 cast 会让提前返回的巡逻姿态也分配闭包。
+    private static PlayerController FindActor(GameManager game, ulong id)
+    {
+        foreach (var player in game.AllPlayerControllers)
+            if (player && player.IsSpawned && player.NetworkObjectId == id)
+                return player;
+        return null;
+    }
+
     public static void Play(Cast cast)
     {
         if (cast.Kind == EffectKind.ChefChoice)
@@ -237,7 +246,7 @@ internal sealed class FieldEffects : MonoBehaviour
             return;
         }
         var game = GameManager.instance;
-        var actor = game.AllPlayerControllers.Find(p => p && p.IsSpawned && p.NetworkObjectId == cast.Actor);
+        var actor = FindActor(game, cast.Actor);
         if (cast.Kind == EffectKind.ThunderDrop)
         {
             NativeHud.Say(Words.Events[actor && actor.IsControlled ? "thunder.chef" : "thunder.team"]);
