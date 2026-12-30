@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using Koenigz.PerfectCulling;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
@@ -49,7 +48,6 @@ internal static class NativeOpenKitchen
     private static readonly List<(Renderer Item, bool Enabled)> _hiddenRenderers = new();
     private static readonly List<(Collider Item, bool Enabled)> _hiddenColliders = new();
     private static readonly List<(Behaviour Item, bool Enabled)> _hiddenBehaviours = new();
-    private static readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> _detached = new();
 
     internal static bool Active => _root && _root.activeSelf;
 
@@ -266,7 +264,7 @@ internal static class NativeOpenKitchen
                 rooster0, rooster1
             })
                 Collect(t);
-            PrepareCulling(plan, cullTargets);
+            RoomStations.RevealOpenings(plan, cullTargets);
 
             // 2. 先借用 WorkingDoor (6) 的平角直角原木门板 Cube.320（24 顶点无倒角，LightWood 世界三平面贴图），
             //    与 wall (23)/Plane.021/Cube.332（8 顶点直角 Plint 压顶），构建两座拱门及台面 L 形视线屏风。
@@ -414,10 +412,6 @@ internal static class NativeOpenKitchen
                 if (item)
                     item.enabled = enabled;
 
-            foreach (var (group, mesh) in _detached)
-                if (mesh)
-                    group.PushRuntimeRenderer(mesh);
-
             UpdateBellAlert();
         }
         finally
@@ -432,7 +426,6 @@ internal static class NativeOpenKitchen
             _hiddenRenderers.Clear();
             _hiddenColliders.Clear();
             _hiddenBehaviours.Clear();
-            _detached.Clear();
             _bell = null;
             Physics.SyncTransforms();
         }
@@ -720,45 +713,6 @@ internal static class NativeOpenKitchen
             return;
         _hiddenColliders.Add((collider, collider.enabled));
         collider.enabled = false;
-    }
-
-    private static void PrepareCulling(NativeReorder.Plan plan, HashSet<Renderer> hidden)
-    {
-        // 原版把南巷烘成不通的管道。跨过 x=4 的格界会整排剔掉另一侧的货架、吊灯甚至后墙。
-        // 用两个房间的内界（墙轴各内收 1 cm），按网格包围盒纳入地板、顶棚和朝内的墙饰。
-        var storage = new Bounds(new(-2f, 2.2f, -18f), new(7.98f, 4.4f, 9.98f));
-        var restroom = new Bounds(new(9f, 2.2f, -15f), new(5.98f, 4.4f, 7.98f));
-        var visible = new HashSet<Renderer>();
-        foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
-        {
-            foreach (var group in area.bakeGroups)
-            {
-                foreach (var mesh in group.renderers)
-                {
-                    if (!mesh || mesh.gameObject.scene != plan.Scene)
-                        continue;
-                    if (hidden.Contains(mesh))
-                    {
-                        group.Init();
-                        if (group.PopRuntimeRenderer(mesh))
-                            _detached.Add((group, mesh));
-                        continue;
-                    }
-                    if (mesh is not MeshRenderer || !mesh.enabled || !mesh.gameObject.activeInHierarchy)
-                        continue;
-                    var bounds = mesh.bounds;
-                    if (!storage.Intersects(bounds) && !restroom.Intersects(bounds))
-                        continue;
-                    // Init 早于原版 Start 也安全。已由 Plan.Commit 接管的移位物件不能重复记录恢复值。
-                    group.Init();
-                    if (group.ContainsRuntimeRenderer(mesh))
-                        visible.Add(mesh);
-                }
-            }
-        }
-        // 主题选定后只处理一次，退出布局由 Plan.Restore 连同移位物件交还原烘焙组。
-        if (visible.Count != 0)
-            RoomStations.Reveal(visible);
     }
 
     private static ref Vector3 WaterStart(SinkOverflow sink) =>

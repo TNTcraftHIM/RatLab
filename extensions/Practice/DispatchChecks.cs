@@ -117,6 +117,20 @@ internal static partial class RoomChecks
     private static IEnumerator DispatchWalk(PlayerController actor)
     {
         static Vector3 P(float x, float z) => new(x, 0, z);
+        // 先从配货间朝东看穿厨房门。原图的矮柜在 x=-8 两侧跨格时消失，
+        // 厨师测南排 220→219，鼠测北排 256→255，均对同一件未挪动的原件做画面差分。
+        var cabinet = GameObject.Find("/Kastje (9)");
+        if (cabinet)
+        {
+            string id = actor is ChefController ? "dispatch-chef-kitchen" : "dispatch-rat-kitchen";
+            float z = actor is ChefController ? -10.30f : -9.70f;
+            var target = new Vector3(1.18f, .78f, -9.46f);
+            yield return ReorderSight(id + "-near", actor, P(-7.70f, z), target, cabinet.transform);
+            yield return ReorderSight(id + "-far", actor, P(-8.30f, z), target, cabinet.transform);
+        }
+        else
+            Check("dispatch kitchen original cabinet Kastje (9) present", false);
+
         // 各自只在办公室内定位一次。厨师绕架去储藏室再进厨房，鼠在架底中心停步后去厨房和储藏室。
         // 到达第三间原房后沿整条路线折返，所有过门、钻架与转弯都交给原控制器。
         if (actor is ChefController chef)

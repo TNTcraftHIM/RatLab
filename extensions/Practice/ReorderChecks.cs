@@ -384,11 +384,15 @@ internal static partial class RoomChecks
                 ReorderFourTables(phase, variant, table);
             Check($"reorder {phase} single west pipe", Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None)
                 .Count(c => c.name == "RatLab · West pipe") == (moved ? 1 : 0));
+            // 后场互换会搬走两室家具。洗杯后廊只让原位货架从新开的门外可见，办公室仍按原版剔除。
+            bool Detached(Renderer mesh) => moved ||
+                variant == NativeEastLoop.Layout && mesh.transform.IsChildOf(shelf.transform);
             int linked = baked.Count(entry => entry.Group.ContainsRuntimeRenderer(entry.Mesh));
             Room.Trace($"Reorder {phase} original culling={linked}/{baked.Length} " +
                 $"forcedOff={furnishings.Count(m => m.forceRenderingOff)}");
             Check($"reorder {phase} office and shelves follow current room visibility", baked.Length > 0 &&
-                (moved ? linked == 0 && furnishings.All(m => m.enabled && !m.forceRenderingOff) : linked == baked.Length));
+                baked.All(e => e.Group.ContainsRuntimeRenderer(e.Mesh) != Detached(e.Mesh)) &&
+                furnishings.Where(Detached).All(m => m.enabled && !m.forceRenderingOff));
             Check($"reorder {phase} original network objects and goals", computer.IsSpawned && box.IsSpawned &&
                 computer.NetworkObjectId == computerId && box.NetworkObjectId == boxId &&
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
@@ -903,22 +907,42 @@ internal static partial class RoomChecks
 
     private static IEnumerator ReorderComputer(RatController rat, Computer computer)
     {
-        var keys = computer.GetComponentsInChildren<NumpadInteractable>();
+        var key = computer.GetComponentInChildren<NumpadInteractable>();
         var point = computer.transform.position;
-        foreach (var side in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+        var center = key.GetComponentInChildren<Collider>().bounds.center;
+        var body = rat.CharacterController;
+        var eye = rat.FirstPersonCameraPosition;
+        bool stable = false;
+
+        // 相邻键共用 E。落稳后锁定同一枚键，原生球形检测与准星射线须连续三帧一致。
+        // 暂时关闭测试模式时保持瞄准，未揭晓只能让交互消失，不能靠移开镜头通过。
+        IEnumerator WaitForKey(bool available, bool aim = false)
         {
-            var key = keys[0];
-            var center = key.GetComponentInChildren<Collider>().bounds.center;
+            int frames = 0;
+            float deadline = Time.unscaledTime + 1.5f;
+            do
+            {
+                if (aim && frames == 0 && body.isGrounded)
+                    eye.LookAt(center);
+                yield return null;
+                bool matches = body.isGrounded && (available ? LayoutDrills.Selected(rat, key) :
+                    LayoutDrills.FirstHit(rat, eye.forward)?.GetComponentInParent<Interactable>() == key &&
+                    !key.CanBeInteractedBy(rat) && !rat.PossibleInteractables.OfType<NumpadInteractable>().Any());
+                frames = matches ? frames + 1 : 0;
+            } while (frames < 3 && Time.unscaledTime < deadline);
+            stable = frames >= 3;
+            Room.Trace($"Reorder keyboard target={key.name} available={available} stable={stable} " +
+                $"native={rat.PossibleInteractables.OfType<NumpadInteractable>().FirstOrDefault()?.name}");
+        }
+
+        foreach (var side in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
+        {
             var feet = center + side * .17f;
             feet.y = point.y;
             ReorderPosition(rat, feet, -side);
-            yield return Delay(.22f);
-            rat.FirstPersonCameraPosition.LookAt(center);
-            yield return Delay(.14f);
-            var selected = keys.FirstOrDefault(k => LayoutDrills.Selected(rat, k));
-            Room.Trace($"Reorder desk at={rat.CharacterController.bounds.center:F3} target={center:F3} " +
-                $"grounded={rat.CharacterController.isGrounded} key={selected?.name}");
-            if (!selected || !rat.CharacterController.isGrounded)
+            yield return WaitForKey(true, aim: true);
+            Room.Trace($"Reorder desk at={body.bounds.center:F3} target={center:F3} grounded={body.isGrounded} key={key.name}");
+            if (!stable)
                 continue;
             var game = GameManager.instance;
             bool revealed = game.GetCurrentGoals().Contains(GameGoal.HackComputer);
@@ -927,9 +951,9 @@ internal static partial class RoomChecks
             {
                 // 沿用本局真实抽签，短暂关闭练习房全任务开放，核对未揭晓的电脑不能被准星选中。
                 game.InTestModeVar.Value = false;
-                yield return Delay(.14f);
+                yield return WaitForKey(revealed);
                 Check($"reorder native keyboard available only when revealed ({revealed})",
-                    selected.CanBeInteractedBy(rat) == revealed && rat.PossibleInteractables.Contains(selected) == revealed &&
+                    stable && key.CanBeInteractedBy(rat) == revealed && rat.PossibleInteractables.Contains(key) == revealed &&
                     !computer.IsBeingHackedVar.Value);
             }
             finally
@@ -937,12 +961,14 @@ internal static partial class RoomChecks
                 game.InTestModeVar.Value = true;
                 TestingLayouts = false;
             }
-            yield return Delay(.14f);
-            Check("reorder keyboard selected from the desk", !computer.IsBeingHackedVar.Value &&
-                GameManager.instance.GoalIsActive(GameGoal.HackComputer) && rat.InFirstPerson() &&
-                Mathf.Abs(rat.CharacterController.bounds.min.y - point.y) < .1f);
+            yield return WaitForKey(true);
             yield return ReorderView("desk", rat);
-            yield return ReorderPress(rat, selected, "computer");
+            bool ready = stable && body.isGrounded && LayoutDrills.Selected(rat, key) && !computer.IsBeingHackedVar.Value &&
+                game.GoalIsActive(GameGoal.HackComputer) && rat.InFirstPerson() && Mathf.Abs(body.bounds.min.y - point.y) < .1f;
+            Check("reorder keyboard selected from the desk", ready);
+            if (!ready)
+                yield break;
+            yield return ReorderPress(rat, key, "computer");
             Check("reorder first native press wakes the computer", computer.IsBeingHackedVar.Value &&
                 computer.CurrentInputVar.Value.Length == 0 && computer.CurrentPuzzleIndexVar.Value == 0);
             yield break;

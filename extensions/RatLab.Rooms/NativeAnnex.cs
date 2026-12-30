@@ -119,6 +119,8 @@ internal static class NativeAnnex
                 NativeDoorways.Open(pantry: false);
                 AnnexSigns.Place(_root.transform, Room);
             }
+            // 旧墙、管道与格栅已经隐藏。只接管新门洞能望见的原场景网格。
+            RoomStations.RevealOpenings(plan);
         }
         catch
         {

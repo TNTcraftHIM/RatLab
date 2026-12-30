@@ -132,9 +132,57 @@ internal static class RoomStations
         foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
             foreach (var group in area.bakeGroups)
                 foreach (var mesh in group.renderers)
-                    if (mesh && moved.Contains(mesh) && group.PopRuntimeRenderer(mesh))
-                        Detached.Add((group, mesh));
-        foreach (var mesh in moved)
+                    if (mesh && moved.Contains(mesh))
+                        Detach(group, mesh);
+        Show(moved);
+    }
+
+    // 旧烘焙表把后廊当作封闭管道。选定主题、移完家具后只补一次，退图统一由 Plan.Restore 交还。
+    internal static void RevealOpenings(NativeReorder.Plan plan, HashSet<Renderer> hidden = null)
+    {
+        // 配货间从 x=-8 向厨房看，保护门正对的一排地板、吊灯和对面三格柜台。
+        // 洗杯后廊与开放厨房共用储藏室和洗手间两扇门。墙轴各内收 1 cm，避开相邻房间。
+        var (first, second) = NativeReorder.WithDispatch
+            ? (new Bounds(new(-2f, 2.2f, -10f), new(7.98f, 4.4f, 1.98f)),
+               new Bounds(new(1f, 2.2f, -10f), new(1.98f, 4.4f, 5.98f)))
+            : (new Bounds(new(-2f, 2.2f, -18f), new(7.98f, 4.4f, 9.98f)),
+               new Bounds(new(9f, 2.2f, -15f), new(5.98f, 4.4f, 7.98f)));
+
+        var visible = new HashSet<Renderer>();
+        foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
+        foreach (var group in area.bakeGroups)
+        foreach (var mesh in group.renderers)
+        {
+            if (!mesh || mesh.gameObject.scene != plan.Scene)
+                continue;
+            bool remove = hidden?.Contains(mesh) == true;
+            if (!remove)
+            {
+                if (mesh is not MeshRenderer || !mesh.enabled || !mesh.gameObject.activeInHierarchy)
+                    continue;
+                var bounds = mesh.bounds;
+                if (!first.Intersects(bounds) && !second.Intersects(bounds))
+                    continue;
+            }
+            // Init 可早于原版 Start。已摘除的移位件不能重复记录，待拆墙门只摘除、不显示。
+            group.Init();
+            if (Detach(group, mesh) && !remove)
+                visible.Add(mesh);
+        }
+        Show(visible);
+    }
+
+    private static bool Detach(PerfectCullingBakeGroup group, Renderer mesh)
+    {
+        if (!group.PopRuntimeRenderer(mesh))
+            return false;
+        Detached.Add((group, mesh));
+        return true;
+    }
+
+    private static void Show(HashSet<Renderer> meshes)
+    {
+        foreach (var mesh in meshes)
         {
             Visibility.Add((mesh, mesh.forceRenderingOff, mesh.allowOcclusionWhenDynamic));
             RoomFurnishings.Show(mesh);

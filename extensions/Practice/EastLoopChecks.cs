@@ -101,6 +101,7 @@ internal static partial class RoomChecks
             yield return step;
         yield return ReorderPress(rat, tap, "east close tap");
         Check("east washroom tap closes without a false completion", !sink.IsOpenVar.Value && !sink.IsCompleted);
+        yield return AlleySight(rat);
     }
 
     private static IEnumerator EastPreview(PlayerController actor)
