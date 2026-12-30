@@ -10,22 +10,43 @@ internal static class ShortcutRoute
     internal const int LastRoom = 17;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
-    private const byte ReorderStart = 17, ReorderEnd = 20, FourTables = 21, SwapFourTables = 22, Dispatch = 23,
-        EastLoop = 24, OpenKitchen = 25, GravityAnomaly = 26;
-    internal static bool Restaurant(int code) => code is >= First and <= GravityAnomaly;
+
+    // 行序只决定手选顺序。旧配置、线上字节和场景布局各用自己的编号。
+    internal static readonly (int Room, byte Code, int Layout, string Title)[] ManualMaps =
+    {
+        (16, 25, OpenKitchenLayout, "rooms.open-kitchen-layout"),
+        (17, 26, GravityAnomalyLayout, "rooms.gravity-layout"),
+        (14, 23, DispatchLayout, "rooms.dispatch-layout"),
+        (15, 24, EastLayout, "rooms.east-layout"),
+        (7, 17, 1, "rooms.swap"),
+        (8, 18, 2, "rooms.dining"),
+        (9, 19, 3, "rooms.swap-dining"),
+        (10, 20, 4, "rooms.central"),
+        (12, 21, 8, "rooms.tables"),
+        (13, 22, 9, "rooms.cross")
+    };
+
+    internal static int ManualIndex(int room)
+    {
+        for (int i = 0; i < ManualMaps.Length; i++)
+            if (ManualMaps[i].Room == room)
+                return i;
+        throw new System.ArgumentOutOfRangeException(nameof(room));
+    }
+
+    private static (int Room, int Layout) Reorder(int code)
+    {
+        if (code > PantryWithScreen)
+            foreach (var map in ManualMaps)
+                if (map.Code == code)
+                    return (map.Room, map.Layout);
+        return default;
+    }
+
+    internal static bool Restaurant(int code) => code is >= First and <= PantryWithScreen || ReorderLayout(code) != 0;
     internal static bool HasScreen(int code) => code is >= Divider and < PantryOnly or PantryWithScreen;
     internal static bool Passage(int code) => code is >= First and <= PantryWithScreen && code != Divider;
-    internal static int ReorderLayout(int code) => code switch
-    {
-        >= ReorderStart and <= ReorderEnd => code - ReorderStart + 1,
-        FourTables => 8,
-        SwapFourTables => 9,
-        Dispatch => DispatchLayout,
-        EastLoop => EastLayout,
-        OpenKitchen => OpenKitchenLayout,
-        GravityAnomaly => GravityAnomalyLayout,
-        _ => 0
-    };
+    internal static int ReorderLayout(int code) => Reorder(code).Layout;
 
     // 房主在本局提议前抽一次。配置里的随机选项不占用线上房型编号。
     internal static byte Choose(int room, bool screen, System.Func<int, int, int> range) =>
@@ -41,30 +62,21 @@ internal static class ShortcutRoute
         0 when screen => Divider,
         >= 1 and <= RandomRooms => (byte)((screen ? Divider : First - 1) + room),
         Pantry => screen ? PantryWithScreen : PantryOnly,
-        >= FirstReorder and <= LastReorder when !screen => (byte)(ReorderStart + room - FirstReorder),
-        12 when !screen => FourTables,
-        13 when !screen => SwapFourTables,
-        14 when !screen => Dispatch,
-        15 when !screen => EastLoop,
-        16 when !screen => OpenKitchen,
-        17 when !screen => GravityAnomaly,
+        _ when !screen => ManualMaps[ManualIndex(room)].Code,
         _ => throw new System.ArgumentOutOfRangeException(nameof(room))
     };
 
-    internal static int Room(int code) => code switch
+    internal static int Room(int code)
     {
-        >= First and < Divider => code - First + 1,
-        >= Divider and < PantryOnly => code - Divider,
-        PantryOnly or PantryWithScreen => Pantry,
-        >= ReorderStart and <= ReorderEnd => FirstReorder + code - ReorderStart,
-        FourTables => 12,
-        SwapFourTables => 13,
-        Dispatch => 14,
-        EastLoop => 15,
-        OpenKitchen => 16,
-        GravityAnomaly => 17,
-        _ => throw new System.ArgumentOutOfRangeException(nameof(code))
-    };
+        if (code is >= First and < Divider)
+            return code - First + 1;
+        if (code is >= Divider and < PantryOnly)
+            return code - Divider;
+        if (code is PantryOnly or PantryWithScreen)
+            return Pantry;
+        int room = Reorder(code).Room;
+        return room != 0 ? room : throw new System.ArgumentOutOfRangeException(nameof(code));
+    }
 
     // 复核房主当前选择。随机单间和随机大改各自只接受本池内已抽出的实际房型。
     internal static bool Selected(int expansion, int screen, int code, int seed)

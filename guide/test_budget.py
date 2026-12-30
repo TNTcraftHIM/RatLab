@@ -1098,7 +1098,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"默认 {limits['Default']}，可调至 {limits['Min']}–{limits['Max']} 人",
                       (budget.HERE / "template.html").read_text(encoding="utf-8"))
 
-    def test_map_groups_and_optional_rooms_have_distinct_paths_and_defaults(self):
+    def test_task_groups_have_distinct_paths_and_defaults(self):
         root = budget.HERE.parent
         host = (root / "src/RatLab.Advanced/Settings/HostOptions.cs").read_text(encoding="utf-8")
         index = build.settings_index()
@@ -1112,100 +1112,83 @@ class CatalogueTests(unittest.TestCase):
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
                 initial = ", false" if item == "Priority" else ""
                 self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}"{initial});', host)
-        rooms = root / "extensions/RatLab.Rooms"
-        plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")
-        with (rooms / "Text/rooms.tsv").open(encoding="utf-8-sig") as stream:
-            translations = {row["key"]: row for row in csv.DictReader(stream, delimiter="\t")}
-        captions = {key: row["Chinese (Simplified)"] for key, row in translations.items()}
-        shortcuts = [
-            "rooms.off", "rooms.random", "rooms.store", "rooms.office", "rooms.sorting",
-            "rooms.turned-store", "rooms.turned-office", "rooms.pantry", "rooms.swap", "rooms.dining",
-            "rooms.swap-dining", "rooms.central", "rooms.random-reorder", "rooms.tables", "rooms.cross",
-            "rooms.dispatch-layout", "rooms.east-layout", "rooms.open-kitchen-layout", "rooms.gravity-layout",
-        ]
-        root_page = "房间规则 → 地图与房间 → 地图来源 → "
-        restaurant = root_page + "原版餐厅 → 餐厅布局 → "
-        for name, field, default, count in (("Modes", "Mode", "Restaurant", 2), ("Shortcuts", "Room", "0", len(shortcuts)),
-                                            ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
-                                            ("Layouts", "Layout", "0", 7)):
+
+    def test_room_menu_has_five_settings_and_three_routes_to_room(self):
+        plugin = (build.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
+        table = build.translations("rooms.tsv", build.ROOMS)
+        index = build.settings_index(rooms=table)
+        aliases = build.setting_search_names(index, table)
+        fields = ["Mode", "Room", "Screen", "Drawing", "Layout"]
+        self.assertEqual(len(index), 136)
+        self.assertEqual(list(index)[-5:], ["[Match] " + key for key in fields])
+        for field in fields:
+            default = "Restaurant" if field == "Mode" else "0"
             self.assertIn(f'config.Bind("Match", "{field}", {default},', plugin)
-            choices = re.findall(r'"(rooms\.[^"]+)"', plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0])
+        self.assertEqual(build.room_labels(plugin, "Modes"), ["rooms.original", "rooms.title"])
+        self.assertEqual(build.room_labels(plugin, "Variants"), [
+            "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix"])
+        root = "房间规则 → 地图与房间 → 地图来源 → "
+        restaurant = root + "原版餐厅 → 餐厅布局 → "
+        self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
+        self.assertEqual(index["[Match] Room"].splitlines(), [
+            restaurant + "随机大改 · 开放厨房 · 失重厅",
+            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与仓库对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌",
+            restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
+        ])
+        self.assertEqual(index["[Match] Screen"], root + "原版餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
+        self.assertEqual(index["[Match] Layout"], restaurant + "原房重组挑战 → 房间布局 · " + table["rooms.remix-layouts"][0])
+        self.assertEqual(index["[Match] Drawing"], root + "自制地图 → 拼房地图 · " + table["rooms.drawings"][0] + " · " + build.HOST_MAP)
+        for array, key, count in (("Screens", "rooms.screens", 4), ("Drawings", "rooms.drawings", 5),
+                                  ("Layouts", "rooms.remix-layouts", 7)):
+            choices = build.room_labels(plugin, array)
             self.assertEqual(len(choices), count)
-            path = index[f"[Match] {field}"]
-            self.assertTrue(path.startswith(root_page))
-            if name == "Modes":
-                self.assertEqual(choices, ["rooms.original", "rooms.title"])
-                self.assertEqual(path, root_page + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + captions["rooms.challenge"])
-                variants = plugin.split("[] Variants = {", 1)[1].split("};", 1)[0]
-                self.assertEqual(re.findall(r'"(rooms\.[^"]+)"', variants), [
-                    "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix"])
-            elif name == "Shortcuts":
-                self.assertEqual(choices, shortcuts)
-                manual = [int(n) for n in re.search(r"ManualRooms\s*=\s*\{([^}]+)\}", plugin)[1].split(",")]
-                self.assertEqual(manual, [16, 17, 14, 15, 7, 8, 9, 10, 12, 13])
-                self.assertIn("_room.Value = ManualRooms[map];", plugin)
-                self.assertIn('Select(panel, _room, "rooms.annex", Annexes)', plugin)
-                notes = plugin.split("if (ReorderSelected)", 1)[1].split("return;", 1)[0]
-                self.assertEqual(re.findall(r'panel\.Note\(Words\.Label\((.*?)\)\);', notes), [
-                    'Shortcuts[ExpansionChoice] + "-note"', '"rooms.reorder-rules"', '"rooms.reorder-settings"',
-                ])
-                self.assertEqual(path.splitlines(), [
-                    restaurant + "随机大改 · 开放厨房 · 失重厅",
-                    restaurant + "手选地图 → 地图 · " + " · ".join(captions[choices[i+1]] for i in manual),
-                    restaurant + "单间扩建 → 扩建房间 · " + " · ".join(captions[key] for key in choices[1:8]),
-                ])
-                note_keys = [key + "-note" for key in choices[8:]]
-                note_keys.extend(("rooms.reorder-rules", "rooms.reorder-settings"))
-                for language, ranges in (("Chinese (Simplified)", {0: "（1～5）", 11: "（16、17）"}),
-                                         ("English", {0: " (1–5)", 11: " (16, 17)"})):
-                    variants = [f"{i} {translations[key][language]}{ranges.get(i, '')}"
-                                for i, key in enumerate(choices[1:])]
-                    self.assertEqual(translations["rooms.variants"][language].split(" · "), variants)
-                    for key in note_keys:
-                        self.assertTrue(translations[key][language].strip(), (key, language))
-            else:
-                for number, choice in enumerate(choices):
-                    self.assertIn(f"{number} {captions[choice]}", path)
-        self.assertIn("Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3", plugin)
-        self.assertIn("_mode.Value = source == 1 ? Shuffle : Restaurant", plugin)
-        self.assertIn("Remix => Variant.Remix", plugin)
-        self.assertIn("Variant.Random => ShortcutRoute.RandomReorder", plugin)
-        self.assertIn("Variant.Manual => ManualRooms[0]", plugin)
-        self.assertIn("_mode.Value == Shortcut ? _room.Value + 1 : 0", plugin)
-        route = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
-        self.assertIn("RandomRooms = 5, Pantry = 6", route)
-        self.assertIn("FirstReorder = 7, LastReorder = 10, RandomReorder = 11", route)
-        self.assertIn("LastRoom = 17", route)
-        for name, room, wire, layout in (("Dispatch", 14, 23, "DispatchLayout"), ("EastLoop", 15, 24, "EastLayout"),
-                                         ("OpenKitchen", 16, 25, "OpenKitchenLayout"),
-                                         ("GravityAnomaly", 17, 26, "GravityAnomalyLayout")):
-            self.assertIn(f"{room} when !screen => {name}", route)
-            self.assertIn(f"{name} = {wire}", route)
-            self.assertIn(f"{name} => {room}", route)
-            self.assertIn(f"{name} => {layout}", route)
-        self.assertIn("DispatchLayout = 11", route)
-        self.assertIn("EastLayout = 12", route)
-        self.assertIn("OpenKitchenLayout = 13", route)
-        self.assertIn("GravityAnomalyLayout = 15", route)
-        self.assertIn("new AcceptableValueRange<int>(0, ShortcutRoute.LastRoom)", plugin)
-        self.assertIn("0 => range(1, RandomRooms + 1)", route)
-        entries = re.search(r"ReorderPool\s*=\s*\{([^}]+)\}", route)[1]
-        self.assertEqual([int(n) for n in entries.split(",")], [16, 17])
-        self.assertIn("RandomReorder => ReorderPool[range(0, ReorderPool.Length)]", route)
-        self.assertIn("RandomReorder + 1 => System.Array.IndexOf(ReorderPool, room) >= 0", route)
-        self.assertIn("ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range)", plugin)
-        self.assertIn("ScreenChoice => ReorderSelected ? 0 : _screen.Value", plugin)
-        self.assertIn('Select(panel, _screen, "rooms.screen", Screens)', plugin)
-        self.assertIn("原版餐厅 → 桌间隔断 · " + captions["rooms.screens"], index["[Match] Screen"])
-        self.assertIn("Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true)", plugin)
-        self.assertIn('panel.Note(Words.Label("rooms.challenge"))', plugin)
-        self.assertIn('Select(panel, _drawing, "rooms.drawing", Drawings)', plugin)
-        self.assertIn("自制地图 → 拼房地图", index["[Match] Drawing"])
-        self.assertTrue(index["[Match] Layout"].startswith(restaurant + "原房重组挑战 → 房间布局"))
-        self.assertIn("4 " + captions["rooms.host-drawing"], index["[Match] Drawing"])
-        self.assertIn(build.HOST_MAP, index["[Match] Drawing"])
-        plan = (rooms / "RemixPlan.cs").read_text(encoding="utf-8")
-        self.assertIn("choice == 0 ? candidate % (Layouts - 1) : choice - 1", plan)
+            self.assertEqual(table[key][0].split(" · "), [f"{i} {table[title][0]}" for i, title in enumerate(choices)])
+            # The English config legend abbreviates some challenge names. Search uses the actual control label.
+            self.assertEqual([int(item.split()[0]) for item in table[key][1].split(" · ")], list(range(count)))
+            for title in choices:
+                if title != "rooms.no-screen":  # "Original layout" also names the restaurant's default variant.
+                    zh, en = table[title]
+                    self.assertEqual(aliases[en.lower()], zh, title)
+
+    def test_manual_room_order_and_bilingual_config_numbers_match_the_game(self):
+        plugin = (build.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
+        route = (build.ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
+        table = build.translations("rooms.tsv", build.ROOMS)
+        aliases = build.setting_search_names(build.settings_index(rooms=table), table)
+        # The lobby probe checks encoding and decoding. Here the same saved numbers must identify
+        # the right names in the pick list, the random pool and the bilingual config legend.
+        manual, pool = build.reorder_titles(route)
+        self.assertEqual(list(manual.items()), [
+            (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
+            (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
+            (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
+            (12, "rooms.tables"), (13, "rooms.cross"),
+        ])
+        self.assertEqual(pool, [16, 17])
+        annexes = build.room_labels(plugin, "Annexes")
+        self.assertEqual(annexes, ["rooms.random", "rooms.store", "rooms.office", "rooms.sorting",
+                                   "rooms.turned-store", "rooms.turned-office", "rooms.pantry"])
+        by_number = dict(enumerate(annexes)) | manual | {11: "rooms.random-reorder"}
+        self.assertEqual(sorted(by_number), list(range(18)))
+        for key in by_number.values():
+            zh, en = table[key]
+            self.assertEqual(aliases[en.lower()], zh, key)
+        for lang, ranges in ((0, {0: "（1～5）", 11: "（16、17）"}), (1, {0: " (1–5)", 11: " (16, 17)"})):
+            expected = [f"{i} {table[by_number[i]][lang]}{ranges.get(i, '')}" for i in range(18)]
+            self.assertEqual(table["rooms.variants"][lang].split(" · "), expected)
+            for key in (*manual.values(), "rooms.random-reorder"):
+                self.assertTrue(table[key + "-note"][lang].strip(), key)
+            for key in ("rooms.reorder-rules", "rooms.reorder-settings"):
+                self.assertTrue(table[key][lang].strip(), key)
+
+    def test_reorder_titles_reject_ambiguous_or_unreachable_choices(self):
+        source = ('ManualMaps = { (16, 25, Example, "rooms.first"), (17, 26, 15, "rooms.second"), }; '
+                  'ReorderPool = { 17, 16 };')
+        self.assertEqual(build.reorder_titles(source), ({16: "rooms.first", 17: "rooms.second"}, [17, 16]))
+        for old, replacement in (("(17,", "(16,"), ("rooms.second", "rooms.first"),
+                                 ("17, 16", "17, 17"), ("17, 16", "17, 11"), ("rooms.second", "not-a-label")):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                build.reorder_titles(source.replace(old, replacement))
 
     def test_map_location_names_follow_the_simplified_chinese_room_labels(self):
         path = budget.HERE.parent / "extensions/RatLab.Rooms/Text/rooms.tsv"

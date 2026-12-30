@@ -22,6 +22,34 @@ def load(name):
     return load_json(HERE / "data" / (name + ".json"))
 
 
+def room_array(source, name):
+    """Read a literal data array without depending on the surrounding C# declaration."""
+    match = re.search(rf"\b{name}\s*=\s*\{{([^{{}}]*)\}}", re.sub(r"//[^\n]*", "", source))
+    if not match:
+        raise ValueError(f"Missing room data: {name}")
+    return match[1]
+
+
+def room_labels(source, name):
+    return re.findall(r'"(rooms\.[\w-]+)"', room_array(source, name))
+
+
+def reorder_titles(route):
+    """Use room numbers and title keys in menu order. Network codes and layouts belong to the game."""
+    data = room_array(route, "ManualMaps")
+    row = re.compile(r'\(\s*(\d+)\s*,[^()"]*,\s*"(rooms\.[\w-]+)"\s*\)')
+    entries = [(int(number), key) for number, key in row.findall(data)]
+    if not entries or row.sub("", data).strip(" ,\r\n\t"):
+        raise ValueError("Invalid ManualMaps entry")
+    manual = dict(entries)
+    if len(manual) != len(entries) or len(set(manual.values())) != len(entries):
+        raise ValueError("Duplicate room or title in ManualMaps")
+    pool = [int(n) for n in room_array(route, "ReorderPool").strip().removesuffix(",").split(",")]
+    if len(set(pool)) != len(pool) or not set(pool) <= manual.keys():
+        raise ValueError("Duplicate or unknown room in ReorderPool")
+    return manual, pool
+
+
 def settings_index(roster=None, rooms=None):
     """Use the game's page assignments and captions, without duplicating a tuning table."""
     src = ADVANCED
@@ -118,8 +146,7 @@ def settings_index(roster=None, rooms=None):
     plugin = (ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
 
     def choices(name):
-        body = plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0]
-        return [room[key] for key in re.findall(r'"(rooms\.[^"]+)"', body)]
+        return [room[key] for key in room_labels(plugin, name)]
 
     root = "房间规则 → " + room["rooms.menu"] + " → " + room["rooms.select"]
     original, custom = choices("Modes")
@@ -127,23 +154,23 @@ def settings_index(roster=None, rooms=None):
     restaurant = " → ".join((root, original, room["rooms.choose"]))
     add("Match", "Mode", f"{original} · {custom} · {original}默认{keep}。{room['rooms.challenge']}", root=root)
     # One saved room number has three distinct menu routes. Keep each route searchable on its own.
-    names = choices("Shortcuts")[1:]
-    route = (ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
-
-    def listed(source, group):
-        numbers = re.search(rf"\b{group}\s*=\s*\{{([^}}]+)\}}", source)[1]
-        return " · ".join(names[int(n)] for n in numbers.split(","))
-
-    pantry = int(re.search(r"\bPantry = (\d+)", route)[1])
+    titles, pool = reorder_titles((ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8"))
+    names = {number: room[key] for number, key in titles.items()}
     index["[Match] Room"] = "\n".join((
-        f"{restaurant} → {random} · {listed(route, 'ReorderPool')}",
-        f"{restaurant} → {manual} → {room['rooms.map']} · {listed(plugin, 'ManualRooms')}",
-        f"{restaurant} → {annex} → {room['rooms.annex']} · {' · '.join(names[:pantry + 1])}",
+        f"{restaurant} → {random} · {' · '.join(names[n] for n in pool)}",
+        f"{restaurant} → {manual} → {room['rooms.map']} · {' · '.join(names.values())}",
+        f"{restaurant} → {annex} → {room['rooms.annex']} · {' · '.join(choices('Annexes'))}",
     ))
     add("Match", "Screen", original, room["rooms.screen"] + " · " + room["rooms.screens"], root=root)
     add("Match", "Drawing", room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)), root=root)
     add("Match", "Layout", remix, room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"], root=restaurant)
     return index
+
+
+def setting_search_names(settings, rooms):
+    """English menu labels resolve to the same paths as their Chinese counterparts."""
+    return {en.lower(): zh for table in (translations("settings.tsv"), rooms)
+            for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
 
 
 def build(out=None):
@@ -168,12 +195,7 @@ def build(out=None):
     roster = load_roster()
     rooms = translations("rooms.tsv", ROOMS)
     settings = settings_index(roster, rooms)
-    # English menu labels resolve to the same paths as their Chinese counterparts.
-    search_names = {}
-    for table in (translations("settings.tsv"), rooms):
-        for zh, en in table.values():
-            if zh and en and any(zh in route for route in settings.values()):
-                search_names[en.lower()] = zh
+    search_names = setting_search_names(settings, rooms)
     data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings, "searchNames": search_names},
                       ensure_ascii=False, separators=(",", ":"))
 

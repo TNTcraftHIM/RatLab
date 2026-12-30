@@ -206,6 +206,26 @@ internal static class Program
         Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
             ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 17,
             "stable restaurant configuration numbers");
+        // 手选顺序与配置号不同。独立核对每一行的标题、保存值和读档后的选中位置。
+        (int Room, string Title)[] manual =
+        {
+            (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
+            (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
+            (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
+            (12, "rooms.tables"), (13, "rooms.cross")
+        };
+        Check(ShortcutRoute.ManualMaps.Length == manual.Length && manual.Length == reordered.Length,
+            "manual map list covers exactly the ten restaurant layouts");
+        for (int index = 0; index < manual.Length; index++)
+        {
+            var expected = reordered.Single(r => r.Room == manual[index].Room);
+            var actual = ShortcutRoute.ManualMaps[index];
+            Check((actual.Room, actual.Code, actual.Layout) == expected && actual.Title == manual[index].Title &&
+                ShortcutRoute.ManualIndex(expected.Room) == index, $"manual map {index} returns to room {expected.Room}");
+        }
+        foreach (int other in new[] { -1, 0, 1, 6, 11, 18, 256, int.MaxValue })
+            Invalid(() => ShortcutRoute.ManualIndex(other));
+
         int[] pool = { 16, 17 };
         foreach (var map in reordered)
             Check(ShortcutRoute.Selected(12, 0, map.Code, 42) == (map.Room is 16 or 17) &&

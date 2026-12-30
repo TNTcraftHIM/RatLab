@@ -27,15 +27,10 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private enum Variant { Original, Random, Manual, Annex, Remix }
     private static readonly string[] Modes = { "rooms.original", "rooms.title" };
     private static readonly string[] Variants = { "rooms.off", "rooms.random-reorder", "rooms.manual", "rooms.expansion", "rooms.remix" };
-    // Shortcuts 按配置号 + 1 排列，同时供开局提示和两个手选列表查名。
-    private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
-        "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry",
-        "rooms.swap", "rooms.dining", "rooms.swap-dining", "rooms.central", "rooms.random-reorder",
-        "rooms.tables", "rooms.cross", "rooms.dispatch-layout", "rooms.east-layout",
-        "rooms.open-kitchen-layout", "rooms.gravity-layout" };
-    private static readonly int[] ManualRooms = { 16, 17, 14, 15, 7, 8, 9, 10, 12, 13 };
-    private static readonly string[] Maps = Array.ConvertAll(ManualRooms, room => Shortcuts[room + 1]);
-    private static readonly string[] Annexes = Shortcuts[1..(ShortcutRoute.Pantry + 2)];
+    private static readonly string[] Annexes = { "rooms.random", "rooms.store", "rooms.office",
+        "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry" };
+    private static readonly string[] Maps = Array.ConvertAll(ShortcutRoute.ManualMaps, map => map.Title);
+    private static readonly string[] MapNotes = Array.ConvertAll(Maps, key => key + "-note");
     private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
@@ -56,7 +51,9 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     internal static string ShortcutName(int mode)
     {
         int room = ShortcutRoute.Room(mode);
-        string annex = room == 0 ? "" : Words[Shortcuts[room + 1]];
+        if (room >= ShortcutRoute.FirstReorder)
+            return Words[Maps[ShortcutRoute.ManualIndex(room)]];
+        string annex = room == 0 ? "" : Words[Annexes[room]];
         if (!ShortcutRoute.HasScreen(mode))
             return annex;
         string divider = Words["rooms.screen"] + " · " + Words[Screens[ShortcutRoute.East(_sync.Seed) ? 3 : 2]];
@@ -170,7 +167,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         int room = selected switch
         {
             Variant.Random => ShortcutRoute.RandomReorder,
-            Variant.Manual => ManualRooms[0],
+            Variant.Manual => ShortcutRoute.ManualMaps[0].Room,
             _ => 0
         };
         if (_room.Value != room)
@@ -208,16 +205,18 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             panel.Note(Words.Label("rooms.remix-note"));
             return;
         }
+        string note = "rooms.random-reorder-note";
         if (selected == Variant.Manual)
         {
-            int index = Array.IndexOf(ManualRooms, _room.Value);
+            int index = ShortcutRoute.ManualIndex(_room.Value);
             int map = Choice(panel, index, "rooms.map", Maps);
             if (map != index)
-                _room.Value = ManualRooms[map];
+                _room.Value = ShortcutRoute.ManualMaps[map].Room;
+            note = MapNotes[map];
         }
         if (ReorderSelected)
         {
-            panel.Note(Words.Label(Shortcuts[ExpansionChoice] + "-note"));
+            panel.Note(Words.Label(note));
             panel.Note(Words.Label("rooms.reorder-rules"));
             panel.Note(Words.Label("rooms.reorder-settings"));
             return;
