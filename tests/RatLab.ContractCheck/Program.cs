@@ -18,8 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
-// This verifier knows the v52 wire layout. A package patch number cannot select another layout.
-const string AdvancedChannel = "ratlab.advanced.v52";
+// This verifier knows the v53 wire layout. A package patch number cannot select another layout.
+const string AdvancedChannel = "ratlab.advanced.v53";
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -2544,7 +2544,7 @@ static void CheckTuning(ModuleDefinition plugin)
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
         Bytes(tuning) == 67 && Bytes(frame) == 379 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        "Recheck the v52 channel, 379-byte role frame body and 18-byte exile report.");
+        "Recheck the v53 channel, 379-byte role frame body and 18-byte exile report.");
     // 偏移从包含四字节局号的 383 字节消息开头算。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
@@ -2562,7 +2562,7 @@ static void CheckTuning(ModuleDefinition plugin)
         int position = Array.FindIndex(body, f => f.Name == name);
         Require(position >= 0 && body[position].FieldType.FullName == type &&
             sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
-            $"Expected {type} Frame.{name} at v52 wire offset {offset} including the epoch.");
+            $"Expected {type} Frame.{name} at v53 wire offset {offset} including the epoch.");
     }
     // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
     var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
@@ -2843,7 +2843,7 @@ static void CheckTarotDraw(ModuleDefinition plugin)
         "Death", "Devil", "World", "Magician", "Star", "Hierophant", "Angel"
     ];
     Require(cards.Select(f => (f.Name, Convert.ToInt32(f.Constant))).SequenceEqual(names.Select((name, code) => (name, code))),
-        "Preserve the fifteen v52 card identities, including the Fool's separate reveal.");
+        "Preserve the fifteen v53 card identities, including the Fool's separate reveal.");
     const string pick = "!1 System.Func`2<System.Int32,System.Int32>::Invoke(!0)";
     var roll = Method("TarotRules", "Draw");
     var ticket = Calls(roll, pick)[0];
@@ -2859,18 +2859,55 @@ static void CheckTarotDraw(ModuleDefinition plugin)
         !face.Body.Instructions.Any(i => i.Operand is MemberReference m && m.DeclaringType?.Name == "TarotOdds"),
         "Use one ticket from the locked hundred-point distribution and a separate uniform Fool face.");
     Call(Method("TarotOdds", ".cctor"), "TarotRules", "CardAt");
-    // 只查发行件中的票表、分界和返回牌号。逐票运行由 TarotRulesTests 负责。
+    // 只沿发行件的整数范围分支查表，不载入插件。编译器可调整判断次序。
     var table = Method("TarotRules", "CardAt").Body.Instructions;
-    var common = Method("TarotRules", ".cctor").Body.Instructions.Single(i => i.OpCode.Code == Code.Ldtoken);
-    Require(common.Operand is FieldDefinition bytes &&
-        bytes.InitialValue.SequenceEqual(new byte[] { 3, 4, 5, 6, 8, 10, 12, 13 }) &&
-        table.Where(i => i.Next?.OpCode.Code == Code.Stloc_0 && i.OpCode.Code != Code.Ldelem_U1)
-            .Select(LoadInt).SequenceEqual(new[] { 14, 9, 7, 15, 11, 1, 2 }) &&
-        table.Where(i => i.Previous?.OpCode.Code == Code.Ldarg_0 && LoadInt(i) >= 0)
-            .Select(LoadInt).Order().SequenceEqual(new[] { 1, 2, 4, 7, 8, 10, 19, 27, 28, 100 }) &&
-        table.Any(i => LoadInt(i) == 28 && i.Next.OpCode.Code == Code.Sub && LoadInt(i.Next.Next) == 9 &&
-            i.Next.Next.Next.OpCode.Code == Code.Div && i.Next.Next.Next.Next.OpCode.Code == Code.Ldelem_U1),
-        "Keep the special ticket intervals, eight Sun and Moon tickets each and the eight nine-ticket cards.");
+    int FaceAt(int value)
+    {
+        var cursor = table[0];
+        for (int steps = 0; steps < table.Count; steps++)
+        {
+            if (cursor.OpCode.Code is Code.Br or Code.Br_S)
+            {
+                cursor = (Instruction)cursor.Operand;
+                continue;
+            }
+            if (cursor.Next.OpCode.Code is Code.Stloc_0 or Code.Ret)
+                return LoadInt(cursor);
+            Require(cursor.OpCode.Code == Code.Ldarg_0, $"Unexpected Tarot ticket test at {cursor}.");
+            int left = value;
+            cursor = cursor.Next;
+            if (cursor.Next.OpCode.Code == Code.Sub)
+            {
+                left -= LoadInt(cursor);
+                cursor = cursor.Next.Next;
+            }
+            int right = LoadInt(cursor);
+            var test = cursor.Next;
+            bool jump = test.OpCode.Code switch
+            {
+                Code.Bgt or Code.Bgt_S => left > right,
+                Code.Blt or Code.Blt_S => left < right,
+                Code.Ble or Code.Ble_S => left <= right,
+                Code.Ble_Un or Code.Ble_Un_S => (uint)left <= (uint)right,
+                _ => throw new InvalidDataException($"Unexpected Tarot ticket branch {test}.")
+            };
+            cursor = jump ? (Instruction)test.Operand : test.Next;
+        }
+        throw new InvalidDataException("Cyclic Tarot ticket test.");
+    }
+    int[] order = [14, 9, 7, 15, 11, 1, 2, 3, 4, 5, 6, 8, 10, 12, 13];
+    int[] weights = [2, 2, 4, 2, 2, 6, 6, 12, 10, 3, 8, 12, 3, 16, 12];
+    Require(Enumerable.Range(0, 100).Select(FaceAt).SequenceEqual(order.SelectMany((n, i) => Enumerable.Repeat(n, weights[i]))),
+        "Recheck all one hundred default Tarot tickets.");
+    var lastRule = Method("TarotRules", "LastDraw");
+    var lastTicket = Calls(lastRule, pick)[0];
+    var angelOdds = Calls(lastRule, Method("TarotOdds", "get_Item").FullName)[0];
+    Require(LoadInt(lastTicket.Previous) == 100 && lastTicket.Next.OpCode.Code == Code.Ldarg_1 &&
+        lastTicket.Next.Next == angelOdds.Previous && LoadInt(angelOdds.Previous) == 15 &&
+        angelOdds.Next.OpCode.Code is Code.Blt or Code.Blt_S && angelOdds.Next.Operand is Instruction win &&
+        LoadInt(win) == 15 && win.Next.OpCode.Code == Code.Ret &&
+        LoadInt(angelOdds.Next.Next) == 7 && angelOdds.Next.Next.Next.OpCode.Code == Code.Ret,
+        "Only this match's Angel percentage may revive the dead reader. Every other ticket is a Fool.");
     Calls(Method("TarotOdds", "TryCreate"), "System.Object System.Array::Clone()");
     var readOdds = Method("HostOptions", "get_CardOdds");
     var snapshot = Method("TarotOptions", "Snapshot");
@@ -2926,7 +2963,9 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     const string bodyId = "System.UInt64 Unity.Netcode.NetworkBehaviour::get_NetworkObjectId()";
     var revive = Method("TarotAngel", "Revive");
     var revived = Call(apply, "TarotAngel", "Revive");
-    Calls(revive, "System.Void GameManager::ReviveGhostRatServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+    var shared = Method("TarotAngel", "ReviveGhost");
+    Calls(revive, shared.FullName, hasThis: false);
+    Calls(shared, "System.Void GameManager::ReviveGhostRatServerRpc(Unity.Netcode.NetworkBehaviourReference)");
     Require(revive.ReturnType.FullName == "RatController" && revived.Next.OpCode.Code == Code.Stind_Ref &&
         apply.Body.Instructions.Any(i => i.Offset > revived.Offset && i.Operand is MethodReference { FullName: bodyId } &&
         i.Previous.OpCode.Code == Code.Ldind_Ref && i.Previous.Previous.OpCode.Code == Code.Ldarg_2 &&
@@ -2981,24 +3020,47 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     Call(apply, "Tarot", "Live");
     Call(Method("Tarot", "InReach"), "Tarot", "Live");
     Call(Method("Tarot", "Live"), "RatStatus", "CurrentBody");
-    var send = Call(draw, "Session", "SendTarot");
-    var peers = draw.Body.Instructions.Single(i => i.Operand is MethodReference
+    var publish = Method("Tarot", "Publish");
+    var publishDraw = Calls(draw, publish.FullName, hasThis: false)[0];
+    var last = Method("Tarot", "LastDraw");
+    var final = Calls(last, lastRule.FullName, hasThis: false)[0];
+    var rescue = Calls(last, shared.FullName, hasThis: false)[0];
+    var lastIds = Calls(last, bodyId, 2);
+    var controlled = Calls(last, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    Require(last.Parameters.Single().ParameterType.Name == "GhostController" &&
+        controlled.Offset < final.Offset && controlled.Previous.Operand is MethodReference { Name: "get_OwnerClientId" } &&
+        Call(last, "Projection", "get_Spirit").Offset < final.Offset &&
+        ReadsSaved(Call(last, "Plugin", "get_CardOdds").Next, final.Previous) &&
+        final.Previous.Previous.Operand is FieldReference { DeclaringType.Name: "Tarot", Name: "Pick" } &&
+        LoadInt(final.Next) == 15 && final.Next.Next.OpCode.Code is Code.Beq or Code.Beq_S &&
+        final.Next.Next.Operand == rescue.Previous && rescue.Previous.OpCode.Code == Code.Ldarg_0 &&
+        rescue.Offset < Calls(last, publish.FullName, hasThis: false)[0].Offset &&
+        !last.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "Redraw" or "Apply" }),
+        "The dead reader uses locked Angel odds and publishes once without trying ordinary card effects.");
+    Require(lastIds[0].Previous.OpCode.Code == Code.Ldarg_0 &&
+        new[] { "Caster", "Target" }.All(name => last.Body.Instructions.Any(i =>
+            ResultField(i, name) && ReadsSaved(lastIds[0].Next, i.Previous))) &&
+        last.Body.Instructions.Any(i => ResultField(i, "Reveal") && LoadInt(i.Previous) == 15) &&
+        ReadsSaved(rescue.Next, lastIds[1].Previous) && ResultField(lastIds[1].Next, "Partner"),
+        "The original ghost draws for itself. Only the new body may be the Angel partner.");
+    var send = Call(publish, "Session", "SendTarot");
+    var peers = publish.Body.Instructions.Single(i => i.Operand is MethodReference
     { DeclaringType.Name: "NetworkManager", Name: "get_ConnectedClientsIds" });
-    var body = Calls(draw, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
-    var filter = Calls(draw, audience.FullName, hasThis: false)[0];
+    var body = Calls(publish, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    var filter = Calls(publish, audience.FullName, hasThis: false)[0];
     var recipient = send.Previous.Previous;
-    var owner = Calls(draw, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()")[0];
-    bool NewBody(Instruction load) => attempt.Previous.Operand is VariableDefinition slot &&
-        (load.Operand == slot || (int)load.OpCode.Code - (int)Code.Ldloc_0 == slot.Index && slot.Index < 4);
-    Require(NewBody(owner.Previous) && owner.Next.OpCode.Code == recipient.OpCode.Code &&
+    var owner = Calls(publish, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()")[0];
+    Require(attempt.Previous.Operand is VariableDefinition slot && publishDraw.Previous.Previous.Operand == slot &&
+        publish.Parameters[0].ParameterType.Name == "RatController" && owner.Previous.OpCode.Code == Code.Ldarg_0 &&
+        owner.Next.OpCode.Code == recipient.OpCode.Code &&
         owner.Next.Operand == recipient.Operand && owner.Next.Next.OpCode.Code is Code.Beq or Code.Beq_S &&
-        owner.Next.Next.Operand is Instruction fresh && NewBody(fresh) && fresh.Next == filter,
+        owner.Next.Next.Operand is Instruction fresh && fresh.OpCode.Code == Code.Ldarg_0 && fresh.Next == filter,
         "Only the revived rat's owner may use its new body in the Tarot audience check.");
-    Require(reveal.Offset < peers.Offset && peers.Offset < body.Offset && body.Offset < filter.Offset &&
+    Require(reveal.Offset < publishDraw.Offset && peers.Offset < body.Offset && body.Offset < filter.Offset &&
         body.Previous.OpCode.Code == recipient.OpCode.Code && body.Previous.Operand == recipient.Operand &&
         filter.Offset < send.Offset && filter.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
         filter.Next.Operand is Instruction skip && skip.Offset > send.Offset &&
-        draw.Body.Instructions.Any(i => i.Offset > send.Offset &&
+        publish.Body.Instructions.Any(i => i.Offset > send.Offset &&
             i.OpCode.FlowControl == FlowControl.Cond_Branch && i.Operand is Instruction loop &&
             loop.Offset > peers.Offset && loop.Offset <= body.Offset),
         "Filter each connection on the host before sending a card to its rat or ghost.");
@@ -3020,19 +3082,20 @@ static void CheckTarotDraw(ModuleDefinition plugin)
             i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Job" } && i.Next.OpCode.Code == Code.Ldc_I4_4).Offset,
         "Use the matching personal frame first and reject a chef even if the result names that body.");
 
-    // 普通幽灵和首死待还魂的通灵师都可被天使复活，主动离体的通灵师仍有正数截止时间。
+    // 个人帧可能仍指向普通幽灵、通灵师或塔罗师。主动离体的通灵师仍有正数截止时间。
     var previous = viewer.Body.Instructions.Where(i => i.Offset > ordinary.Offset && i.Offset < active.Offset).ToArray();
     var jobs = previous.Where(i => i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Job" }).ToArray();
     var until = previous.Single(i => i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "BoostUntil" });
-    Require(jobs.Length == 2 &&
-        jobs[0].Next.OpCode.Code == Code.Ldc_I4_5 && jobs[0].Next.Next.OpCode.Code is Code.Beq or Code.Beq_S &&
-        jobs[0].Next.Next.Operand is Instruction ghost && ghost.OpCode.Code == Code.Ldc_I4_1 &&
-        jobs[1].Next.OpCode.Code == Code.Ldc_I4_8 && jobs[1].Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
-        jobs[1].Next.Next.Operand is Instruction otherJob && otherJob.OpCode.Code == Code.Ldc_I4_0 &&
-        jobs[1].Offset < until.Offset && until.Offset < otherJob.Offset &&
+    var medium = previous.Single(i => LoadInt(i) == 8);
+    var reader = previous.Single(i => LoadInt(i) == 14);
+    Require(jobs.Length == 2 && LoadInt(jobs[0].Next) == 5 && jobs[0].Next.Next.OpCode.Code == Code.Ceq &&
+        ReadsSaved(jobs[1].Next, medium.Previous) && ReadsSaved(jobs[1].Next, reader.Previous) &&
+        medium.Next.OpCode.Code is Code.Beq or Code.Beq_S && medium.Next.Operand is Instruction match && LoadInt(match) == 1 &&
+        reader.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S && reader.Next.Operand is Instruction otherJob && LoadInt(otherJob) == 0 &&
+        reader.Offset < until.Offset && otherJob.Offset < until.Offset &&
         until.Next.Operand is 0d && until.Next.Next.OpCode.Code == Code.Ceq &&
         ReadsSaved(active.Previous, active.Next) && active.Next.Next.OpCode.Code == Code.And,
-        "Require a previous Ghost or a Medium with a zero projection deadline in a role match.");
+        "Require a ghost or a first-death Medium or Tarot reader with a zero projection deadline.");
 
     // 换身先于新帧时，只接受指向本人刚接管鼠身的天使结果。
     static bool Rejects(Instruction branch) => branch.Operand is Instruction target &&
@@ -3183,6 +3246,33 @@ static void CheckBowlRoom(ModuleDefinition plugin, List<Hook> patches)
         ("Movement", "AfterInput"), ("ChefMovement", "Before"), ("PuppetView", "Look") })
         Require(Call(Method(type, name), "Gamble", "get_Phase").Next.OpCode.Code == Code.Ldc_I4_5,
             $"Restrict the input freeze to preparation in {type}.{name}.");
+    var wait = Method("GambleView", "WaitForRelease");
+    var sample = Method("GambleView", "SampleMove");
+    var latch = Method("GambleView", "AwaitMove");
+    var control = Method("Movement", "Control");
+    var moveInput = Calls(sample, "UnityEngine.Vector2 InputController::GetMove()")[0];
+    static bool ClearLatch(Instruction i) => i.OpCode.Code == Code.Stsfld &&
+        i.Operand is FieldReference { Name: "_waiting" } && i.Previous.OpCode.Code == Code.Ldnull;
+    Require(Call(Method("GambleView/Viewer", "Apply"), "GambleView", "AwaitMove").Previous.OpCode.Code != Code.Ldnull &&
+        latch.Body.Instructions.Any(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { Name: "_waiting" } &&
+            i.Previous.OpCode.Code == Code.Ldarg_0 && i.Offset < Calls(latch, sample.FullName, hasThis: false)[0].Offset) &&
+        Calls(sample, "System.Boolean PlayerController::get_IsControlled()")[0].Offset < moveInput.Offset &&
+        sample.Body.Instructions.Any(i => i.Offset > moveInput.Offset && i.Operand is 0f) &&
+        sample.Body.Instructions.Any(ClearLatch) && Method("GambleView/Viewer", "Leave").Body.Instructions.Any(ClearLatch),
+        "Sample the controlled rat's real input on entry and clear the latch on neutral input or exit.");
+    var pending = Call(wait, "Gamble", "get_Phase").Next;
+    Require(pending.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        pending.Operand is Instruction other && other.OpCode.Code == Code.Ldc_I4_0 &&
+        Calls(wait, entered)[0].Offset < Calls(wait, occupant)[0].Offset &&
+        Calls(control, "System.Boolean UnityEngine.Time::get_inFixedTimeStep()", hasThis: false)[0].Offset <
+            Calls(control, wait.FullName, hasThis: false)[0].Offset,
+        "Only latch movement in the physics step while the rat is under its actual bowl.");
+    foreach (string method in new[] { "Before", "AfterInput" })
+    {
+        var input = Method("Movement", method);
+        Require(Calls(input, sample.FullName, hasThis: false)[0].Offset < Calls(input, wait.FullName, hasThis: false)[0].Offset,
+            $"Check for released input before blocking carried-over movement in {method}.");
+    }
     var actions = Method("CloakGuard", "PrepareInteractions");
     Call(actions, "Gamble", "CanLift");
     Call(actions, "Gamble", "CanCatch");
@@ -4466,10 +4556,11 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         epoch.Offset < Calls(request, "System.Void Unity.Netcode.FastBufferWriter::WriteByteSafe(System.Byte)")[0].Offset,
         "Send action 5 for a dead medium using the existing five-byte action packet.");
     var afterlife = Method("LocalView", "get_Afterlife");
-    Require(new[] { "Job", "BoostUntil" }.All(name => afterlife.Body.Instructions.Any(i =>
+    Require(new[] { 8, 14 }.All(job => afterlife.Body.Instructions.Any(i => LoadInt(i) == job)) &&
+        new[] { "Job", "BoostUntil" }.All(name => afterlife.Body.Instructions.Any(i =>
         i.Operand is FieldReference { DeclaringType.Name: "Frame" } field && field.Name == name)) &&
         afterlife.Body.Instructions.Any(i => i.OpCode.Code == Code.Isinst && i.Operand is TypeReference { Name: "GhostController" }),
-        "Identify a dead medium from the current ghost's role and projection clock.");
+        "Recognize a dead Medium or Tarot reader from the controlled ghost's job and inactive projection clock.");
     var input = Method("LocalView", "ActionPressed");
     var altarInput = Calls(input, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
     Require(Calls(input, afterlife.FullName, hasThis: false)[0].Offset < altarInput.Offset &&
@@ -4500,24 +4591,37 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         i.OpCode.Code == Code.Ldarg_1 && i.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
         i.Next.Operand is Instruction skip && skip.Offset > revive.Offset && skip.Offset < active.Offset),
         "A request to return to the living body cannot consume the first-death revival.");
-    foreach (string phase in new[] { "Start", "End" })
-        Call(Method("Jobs", phase), "Projection", "TrackLife");
-    var death = Method("Projection", "CheckDeath");
+    var track = Call(Method("Jobs", "Start"), "FirstLife", "Track");
+    Require(track.Previous.Operand is MethodReference { Name: "get_Key" } &&
+        new[] { 8, 12, 14 }.All(job => Method("Jobs", "Start").Body.Instructions.Any(i =>
+            i.Offset < track.Offset && LoadInt(i) == job)), "Register Medium, Wildcard and Tarot by original seat.");
+    Call(Method("Jobs", "End"), "FirstLife", "Reset");
+    Call(Method("Projection", "End"), "FirstLife", "Dying");
+    var death = Method("FirstLife", "CheckDeath");
     var tick = Method("Jobs", "Tick");
     Require(Calls(tick, death.FullName, hasThis: false)[0].Offset < Call(tick, "Jobs", "Rotate").Offset,
         "Determine the job at death before the wildcard rotates.");
     Calls(Method("Projection", "Spawn"), death.FullName, hasThis: false);
-    var qualify = Method("Projection", "CanReturnAfterDeath");
+    var qualify = Method("FirstLife", "Skill");
     Require(death.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "RatStateVar" }) &&
         qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "get_Connected" }) &&
-        qualify.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "GhostId" }) &&
-        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "ControlledPlayer" }),
+        qualify.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_ghostId" }) &&
+        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "ControlledPlayer" }) &&
+        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "IsMole" }),
         "Bind the first-death opportunity to the original connection and its current ghost.");
     var state = Method("Jobs", "State");
-    var eligible = Call(state, "Projection", "CanReturnAfterDeath");
-    Require(state.Body.Instructions.Any(i => i.Offset > eligible.Offset && i.OpCode.Code == Code.Stfld &&
-        i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Job" } && i.Previous.OpCode.Code == Code.Ldc_I4_8),
-        "Use the existing medium identity only for a ghost with a real opportunity to return.");
+    var eligible = Calls(state, qualify.FullName, hasThis: false)[0];
+    var choice = Calls(recall, qualify.FullName, hasThis: false)[0];
+    var spendLife = Call(recall, "FirstLife", "Consume");
+    var last = Call(recall, "Tarot", "LastDraw");
+    var removeLife = Call(Method("FirstLife", "Consume"), "FirstLife", "Find");
+    Require(eligible.Next.OpCode.Code == Code.Stfld && eligible.Next.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Job" } &&
+        LoadInt(choice.Next) == 14 && choice.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
+        choice.Next.Next.Operand == revive.Previous && choice.Offset < spendLife.Offset && spendLife.Offset < last.Offset &&
+        removeLife.Previous.OpCode.Code == Code.Ldarg_0 && removeLife.Next.Operand is MethodReference { Name: "Remove" } &&
+        spendLife.Previous.OpCode.Code == Code.Ldarg_0 && last.Offset < revive.Offset &&
+        Call(Method("Projection", "CanReturnAfterDeath"), "FirstLife", "Skill").Next.OpCode.Code == Code.Ldc_I4_8,
+        "Consume the current reader's first life before the draw, keeping Medium possession separate.");
 
     // 真实法阵复活先创建新鼠再回收幽灵。原版 ReviveClientRpc 只唤醒活鼠，不会开始新的一条命。
     const string ritual = "System.Void GameManager::ReviveGhostRatServerRpc(Unity.Netcode.NetworkBehaviourReference)";
@@ -4589,7 +4693,7 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
             deny.OpCode.Code == Code.Ldc_I4_0 && deny.Next.OpCode.Code == Code.Ret) &&
         usable.Previous.OpCode.Code == Code.Ldarg_0 && usable.Previous.Previous.Operand is FieldReference { Name: "_altar" },
         "Check the current ghost of its original owner against the registered altar before reviving.");
-    var angel = Method("TarotAngel", "Revive");
+    var angel = Method("TarotAngel", "ReviveGhost");
     var exemption = Calls(angel, Method("TarotAngel", "set_Reviving").FullName, 2, hasThis: false);
     var cast = Calls(angel, ritual)[0];
     var exempt = Call(gate, "TarotAngel", "get_Reviving");
@@ -4618,9 +4722,9 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     var reset = Calls(passive, revived.FullName, hasThis: false)[0];
     Require(Call(passive, "Projection", "Destination").Offset < replace.Offset && replace.Offset < reset.Offset &&
         replace.Next.OpCode.FlowControl == FlowControl.Cond_Branch &&
-        passive.Body.Instructions.Any(i => i.Offset > replace.Offset && i.Offset < reset.Offset &&
-            i.OpCode.Code == Code.Stsfld && i.Previous.OpCode.Code == Code.Ldnull &&
-            i.Operand is FieldReference { Name: "_life" }),
+        Call(passive, "FirstLife", "Consume").Offset > replace.Offset &&
+        Call(passive, "FirstLife", "Consume").Offset < reset.Offset &&
+        Call(after.Handler, "FirstLife", "Consume").Offset < ritualReset.Offset,
         "Consume the first-death revival and reset hunger only after successful possession.");
     var resets = plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody &&
         m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == revived.FullName));

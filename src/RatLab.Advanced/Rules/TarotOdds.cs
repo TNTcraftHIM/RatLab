@@ -81,7 +81,7 @@ internal sealed class TarotOdds
 
     internal TarotCard CardAt(int ticket) => Select(ticket, 0);
 
-    // 只有初抽能抽到愚者。重抽保留其余牌原有的票数，不再按百分比取整。
+    // 无效牌重抽不再抽取愚者。保留其余牌原有的票数，不再按百分比取整。
     internal TarotCard Redraw(Func<int, int> pick, int excluded)
     {
         excluded |= 1 << (int)TarotCard.Fool;

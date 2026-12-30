@@ -16,7 +16,7 @@ function New-ReorderLog([string]$role) {
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
     "$p channel=ratlab.rooms.7.$version"
-    "$p advancedChannel=ratlab.advanced.v52"
+    "$p advancedChannel=ratlab.advanced.v53"
     "$p OK fresh room allows moving an empty cage"
     "$p OK 39-byte tarot result"
     "$p OK puppet request 52 and bowl effect 23"

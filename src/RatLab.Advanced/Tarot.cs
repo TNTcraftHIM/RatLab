@@ -170,9 +170,42 @@ internal static class Tarot
         if (!Plugin.Active || !game || !rat || !rat.IsSpawned)
             return true;
         result.Reveal = TarotRules.Reveal(card, Pick);
-        // 牌面跟随当前鼠身或幽灵，厨师只接收原版事件。
-        result.Until = rat.NetworkManager.ServerTime.Time + RevealSeconds;
-        var viewers = rat.NetworkManager.ConnectedClientsIds;
+        Publish(revived, result);
+        return true;
+    }
+
+    // Jobs.Return 已核对并消耗其第一具死亡幽灵的机会。只抽一次，不进入正常补抽。
+    internal static bool LastDraw(GhostController ghost)
+    {
+        if (!Plugin.Active || !ghost || !ghost.IsServer || !ghost.IsSpawned || ghost == Projection.Spirit ||
+            Round.ControlledPlayer(ghost.OwnerClientId) != ghost)
+            return false;
+
+        ulong id = ghost.NetworkObjectId;
+#if RATLAB_PRACTICE
+        var odds = TarotOdds.Default;
+#else
+        var odds = Plugin.CardOdds;
+#endif
+        var card = TarotRules.LastDraw(Pick, odds);
+        var revived = card == TarotCard.Angel ? TarotAngel.ReviveGhost(ghost) : null;
+        Publish(revived, new TarotResult
+        {
+            Caster = id,
+            Target = id,
+            Card = revived ? TarotCard.Angel : TarotCard.Fool,
+            Reveal = TarotCard.Angel,
+            Partner = revived ? revived.NetworkObjectId : 0
+        });
+        return true;
+    }
+
+    // 牌面跟随当前鼠身或幽灵，厨师只接收原版事件。
+    private static void Publish(RatController revived, TarotResult result)
+    {
+        var network = GameManager.instance.NetworkManager;
+        result.Until = network.ServerTime.Time + RevealSeconds;
+        var viewers = network.ConnectedClientsIds;
         for (int i = 0; i < viewers.Count; i++)
         {
             ulong id = viewers[i];
@@ -180,7 +213,6 @@ internal static class Tarot
             if (CanView(revived && revived.OwnerClientId == id ? revived : Round.ControlledPlayer(id)))
                 Session.SendTarot(id, result);
         }
-        return true;
     }
 
     // 只有成功的牌才填写结果或触发对应的原版操作。愚者只展示假面。
@@ -250,7 +282,7 @@ internal static class Tarot
     {
         if (LocalView.TryGetActorFrame(actor, out frame))
             return CanView(actor, frame);
-        bool afterDeath = frame.Job == Job.Ghost || (frame.Job == Job.Medium && frame.BoostUntil == 0);
+        bool afterDeath = frame.Job == Job.Ghost || (frame.Job is Job.Medium or Job.Tarot && frame.BoostUntil == 0);
         return LocalView.HasRoles && afterDeath && result.Card == TarotCard.Angel &&
             actor is RatController && actor && actor.IsSpawned && actor.IsControlled && actor.IsOwner &&
             actor.NetworkObjectId == result.Partner;

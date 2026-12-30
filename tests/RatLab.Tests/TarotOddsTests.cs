@@ -42,22 +42,56 @@ public class TarotOddsTests
     }
 
     [Fact]
+    public void DefaultPoolHasBalancedPositiveAndNegativeGroups()
+    {
+        static int Sum(params TarotCard[] group) => group.Sum(card => TarotOdds.Default[card]);
+        Assert.Equal(24, Sum(TarotCard.Sun, TarotCard.WheelUp, TarotCard.World, TarotCard.Hierophant, TarotCard.Angel));
+        Assert.Equal(24, Sum(TarotCard.Moon, TarotCard.WheelDown, TarotCard.Tower, TarotCard.Death, TarotCard.Devil));
+        Assert.Equal(48, Sum(TarotCard.HangedMan, TarotCard.Lovers, TarotCard.Magician, TarotCard.Star));
+        Assert.Equal(4, TarotOdds.Default[TarotCard.Fool]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(100)]
+    public void LastDrawKeepsTheAngelChanceAndGivesEveryOtherTicketToTheFool(int chance)
+    {
+        var values = Automatic();
+        values[(int)TarotCard.Angel - 1] = chance;
+        var odds = Create(values);
+        for (int ticket = 0; ticket < 100; ticket++)
+        {
+            int calls = 0;
+            var result = TarotRules.LastDraw(count =>
+            {
+                Assert.Equal(100, count);
+                calls++;
+                return ticket;
+            }, odds);
+            Assert.Equal(1, calls);
+            Assert.Equal(ticket < chance ? TarotCard.Angel : TarotCard.Fool, result);
+        }
+    }
+
+    [Fact]
     public void AngelAtFiveAndDeathAtZeroRedistributeOnlyTheRemainingTickets()
     {
         var values = Automatic();
         values[(int)TarotCard.Angel - 1] = 5;
         var angel = Create(values);
         Assert.Equal(5, angel[TarotCard.Angel]);
-        Assert.Equal(9, angel[TarotCard.Lovers]);
-        Assert.Equal(8, angel[TarotCard.Devil]);
-        Assert.Equal(8, angel[TarotCard.Magician]);
-        Assert.Equal(8, angel[TarotCard.Star]);
+        Assert.Equal(12, angel[TarotCard.WheelUp]);
+        Assert.Equal(11, angel[TarotCard.Lovers]);
+        Assert.Equal(15, angel[TarotCard.Magician]);
+        Assert.Equal(11, angel[TarotCard.Star]);
 
         values[(int)TarotCard.Death - 1] = 0;
         var both = Create(values);
-        foreach (var card in Cards.Except([TarotCard.Angel, TarotCard.Death, TarotCard.Star]))
+        foreach (var card in Cards.Except([TarotCard.Angel, TarotCard.Death, TarotCard.Magician]))
             Assert.Equal(TarotOdds.Default[card], both[card]);
-        Assert.Equal(8, both[TarotCard.Star]);
+        Assert.Equal(15, both[TarotCard.Magician]);
         Assert.Equal(2, angel[TarotCard.Death]);
         Assert.Equal(2, TarotOdds.Default[TarotCard.Angel]);
     }
@@ -68,11 +102,10 @@ public class TarotOddsTests
         var values = Automatic();
         values[(int)TarotCard.Death - 1] = 0;
         var odds = Create(values);
-        Assert.Equal(8, odds[TarotCard.Sun]);
-        Assert.Equal(8, odds[TarotCard.Moon]);
-        Assert.Equal(10, odds[TarotCard.WheelUp]);
-        Assert.Equal(10, odds[TarotCard.WheelDown]);
-        Assert.Equal(9, odds[TarotCard.Tower]);
+        Assert.Equal(17, odds[TarotCard.Magician]);
+        Assert.Equal(13, odds[TarotCard.WheelUp]);
+        Assert.Equal(12, odds[TarotCard.Lovers]);
+        Assert.Equal(12, odds[TarotCard.Star]);
 
         // 世界的牌号较小，教皇的原始票位较早。两者只剩一票可分。
         Array.Clear(values);
@@ -104,35 +137,37 @@ public class TarotOddsTests
         }
     }
 
-    [Fact]
-    public void EveryExclusionSetKeepsTheSurvivingTicketsInOrderAndNeverRedrawsTheFool()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(100)]
+    public void EveryExclusionSetKeepsTheSurvivingTicketsInOrderAndNeverRedrawsTheFool(int angel)
     {
         var values = Automatic();
-        values[(int)TarotCard.Angel - 1] = 5;
-        values[(int)TarotCard.Death - 1] = 0;
-        var custom = Create(values);
-        foreach (var odds in new[] { TarotOdds.Default, custom })
+        values[(int)TarotCard.Angel - 1] = angel;
+        if (angel == 5)
+            values[(int)TarotCard.Death - 1] = 0;
+        var odds = Create(values);
+        var tickets = Enumerable.Range(0, 100).Select(odds.CardAt).ToArray();
+        for (int subset = 0; subset < 1 << Cards.Length; subset++)
         {
-            var tickets = Enumerable.Range(0, 100).Select(odds.CardAt).ToArray();
-            for (int subset = 0; subset < 1 << Cards.Length; subset++)
+            int excluded = subset << 1;
+            var remaining = tickets.Where(card => card != TarotCard.Fool && (excluded & (1 << (int)card)) == 0).ToArray();
+            if (remaining.Length == 0)
             {
-                int excluded = subset << 1;
-                var remaining = tickets.Where(card => card != TarotCard.Fool && (excluded & (1 << (int)card)) == 0).ToArray();
-                if (remaining.Length == 0)
-                {
-                    Assert.Equal(TarotCard.None, odds.Redraw(_ => throw new InvalidOperationException(), excluded));
-                    continue;
-                }
-                int calls = 0;
-                int Pick(int count)
-                {
-                    Assert.Equal(remaining.Length, count);
-                    return calls++;
-                }
-                foreach (var expected in remaining)
-                    Assert.Equal(expected, odds.Redraw(Pick, excluded));
-                Assert.Equal(remaining.Length, calls);
+                Assert.Equal(TarotCard.None, odds.Redraw(_ => throw new InvalidOperationException(), excluded));
+                continue;
             }
+            int calls = 0;
+            int Pick(int count)
+            {
+                Assert.Equal(remaining.Length, count);
+                return calls++;
+            }
+            foreach (var expected in remaining)
+                Assert.Equal(expected, odds.Redraw(Pick, excluded));
+            Assert.Equal(remaining.Length, calls);
         }
     }
 

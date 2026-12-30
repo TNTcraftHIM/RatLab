@@ -10,21 +10,21 @@ internal static partial class Scenarios
     private static readonly TarotCard[] Tickets = new[]
     {
         (TarotCard.Hierophant, 2), (TarotCard.Death, 2), (TarotCard.Fool, 4), (TarotCard.Angel, 2), (TarotCard.World, 2),
-        (TarotCard.Sun, 8), (TarotCard.Moon, 8), (TarotCard.WheelUp, 9), (TarotCard.WheelDown, 9),
-        (TarotCard.Tower, 9), (TarotCard.HangedMan, 9), (TarotCard.Lovers, 9), (TarotCard.Devil, 9),
-        (TarotCard.Magician, 9), (TarotCard.Star, 9)
+        (TarotCard.Sun, 6), (TarotCard.Moon, 6), (TarotCard.WheelUp, 12), (TarotCard.WheelDown, 10),
+        (TarotCard.Tower, 3), (TarotCard.HangedMan, 8), (TarotCard.Lovers, 12), (TarotCard.Devil, 3),
+        (TarotCard.Magician, 16), (TarotCard.Star, 12)
     }.SelectMany(pair => Enumerable.Repeat(pair.Item1, pair.Item2)).ToArray();
 
     private static int TarotTicket(TarotCard card) => Array.IndexOf(Tickets, card);
     private static readonly TarotCard[] Cards = Tickets.Distinct().ToArray();
     private static ConfigEntry<int> Chance(TarotCard card) => (ConfigEntry<int>)_advanced.Config.Items[("Tarot", card.ToString())];
 
-    // With 5% Angel and 0% Death, the final tied automatic card gives up one ticket.
+    // At 5% Angel and 0% Death, Magician has the smallest remainder of the automatic cards.
     private static int CustomChance(TarotCard card) => card switch
     {
         TarotCard.Angel => 5,
         TarotCard.Death => 0,
-        TarotCard.Star => 8,
+        TarotCard.Magician => 15,
         _ => Tickets.Count(t => t == card)
     };
 
@@ -35,13 +35,25 @@ internal static partial class Scenarios
             TarotRules.Draw(limit => limit == 100 ? ticket : throw new InvalidOperationException("Expected 100 tickets.")));
         Require(draw.SequenceEqual(Tickets) &&
             tickets.Select(TarotOdds.Default.CardAt).SequenceEqual(Tickets),
-            "the automatic deck preserves every original ticket in order");
+            "the default deck maps all 100 tickets to the v53 weights in order");
         var custom = Enumerable.Repeat(-1, 15).ToArray();
         custom[(int)TarotCard.Angel - 1] = 5;
         custom[(int)TarotCard.Death - 1] = 0;
         Require(TarotOdds.TryCreate(custom, out var odds) && Cards.All(card => odds[card] == CustomChance(card)) &&
             tickets.Select(odds.CardAt).SequenceEqual(Cards.SelectMany(card => Enumerable.Repeat(card, CustomChance(card)))),
             "the fixed five and zero leave 95 tickets to the original weights with a deterministic remainder");
+        foreach (var (deck, angels) in new[] { (TarotOdds.Default, 2), (odds, 5) })
+        {
+            int rolls = 0;
+            var final = tickets.Select(ticket => TarotRules.LastDraw(limit =>
+            {
+                rolls++;
+                return limit == 100 ? ticket : throw new InvalidOperationException("Expected 100 first-death tickets.");
+            }, deck)).ToArray();
+            Require(rolls == 100 && final.Count(c => c == TarotCard.Angel) == angels &&
+                final.Count(c => c == TarotCard.Fool) == 100 - angels,
+                $"first death keeps exactly {angels} Angel tickets and converts every other draw to Fool");
+        }
         var faces = Enumerable.Range(0, 14).Select(index =>
             TarotRules.Reveal(TarotCard.Fool, limit => limit == 14 ? index : throw new InvalidOperationException("Expected 14 faces.")));
         Require(faces.SequenceEqual(Enum.GetValues(typeof(TarotCard)).Cast<TarotCard>()
@@ -90,7 +102,7 @@ internal static partial class Scenarios
                 StyleOption(style).Value = style == ChefStyle.Gambler;
             slots.Value = 3;
             SeatPlayers(4, 4);
-            ReportTaskVersions("0.0.51");
+            ReportTaskVersions("0.0.52");
             StartRound(Time.time + 1);
             Require(Last(Chef).Style == ChefStyle.None && Game.RatControllers.All(r => Last(r).Job == Job.None),
                 "an older peer excludes both card actions");
@@ -931,7 +943,7 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
             Request(Chef.OwnerClientId, 0);
             UnityEngine.Random.Pick = null;
-            var pair = Pair(GambleResult.Preparing);
+            var pair = Pair(GambleResult.Preparing, Net.ServerTime.Time + 5);
             var notice = Decode<GambleNotice>(pair.Chef);
             bowls = new[] { notice.Left, notice.Middle, notice.Right }
                 .Select(id => (RatEnterable)Net.SpawnManager.SpawnedObjects[id].Child).ToArray();
@@ -1058,8 +1070,13 @@ internal static partial class Scenarios
         var points = bowls.Select(b => b.transform.position).ToArray();
         var chefFrame = Snapshot(Chef);
         var ratFrame = Snapshot(Fighter);
-        foreach (bool cook in new[] { false, true })
+        var previousMove = InputController.instance.Move;
+        foreach (string input in new[] { "held", "stick", "neutral", "lift", "cancel", "chef" })
         {
+            bool cook = input == "chef";
+            int jumps = Fighter.NativeJumps;
+            var direction = input == "stick" ? new Vector3(.3f, 0, -.4f) : Vector3.forward;
+            InputController.instance.Move = direction;
             PlayerController local = cook ? Chef : Fighter;
             var home = local.CharacterController.transform.position = new Vector3(cook ? 0 : 6);
             Chef.CameraPositionTransform.position = Chef.CharacterController.bounds.center;
@@ -1080,7 +1097,7 @@ internal static partial class Scenarios
                     Fighter.TapJump();
                     Fighter.PhysicsTick();
                     Require(Fighter.Velocity == new Vector3(0, -.125f) && !Fighter.IsSprinting &&
-                        Fighter.NativeJumps == 0, "preparation stops horizontal movement and buffered jumping");
+                        Fighter.NativeJumps == jumps, "preparation stops horizontal movement and buffered jumping");
                 }
                 Fighter.CharacterController.transform.position = points[1] + Vector3.up * .01f;
                 Fighter.EnteredObject = replicas[1];
@@ -1092,6 +1109,8 @@ internal static partial class Scenarios
                 Draw();
                 Require(messages.Sent.Single().Bytes.SequenceEqual(Ready(local)),
                     "the guest sends only one 16-byte ready packet with the original turn and actor");
+                if (input == "neutral")
+                    InputController.instance.Move = Vector3.zero;
                 messages.Inject(0, cook ? pending.Chef : pending.Rat);
                 Draw();
                 Require(local.CanControlCharacter() && UiProbe.BowlAnswer == (cook ? 0 : 2),
@@ -1105,11 +1124,44 @@ internal static partial class Scenarios
                 }
                 else
                 {
+                    if (input != "neutral")
+                    {
+                        Fighter.TapJump();
+                        Fighter.IsSprinting = true;
+                        Fighter.PhysicsTick();
+                        Require(Fighter.MoveDuringStep == Vector3.zero && Fighter.NativeJumps == jumps &&
+                            !Fighter.IsSprinting && Fighter.CanControlCharacter(),
+                            "holding movement through entry leaves the camera free but the bowl still");
+                        if (input == "cancel")
+                        {
+                            var cancelled = Decode<GambleNotice>(miss.Rat);
+                            cancelled.Result = GambleResult.Cancelled;
+                            messages.Inject(0, ActionPacket(cancelled));
+                            Fighter.EnteredObject = null;
+                            replicas[1].EnteredBy = null;
+                            Fighter.PhysicsTick();
+                            Require(Fighter.CharacterController.transform.position == home && Fighter.CanControlCharacter() &&
+                                Fighter.MoveDuringStep == direction && messages.Sent.Count == 1,
+                                "cancellation restores held movement at home even without a neutral frame");
+                            return;
+                        }
+                        if (input == "lift")
+                        {
+                            Fighter.EnteredObject = null;
+                            replicas[1].EnteredBy = null;
+                        }
+                        else
+                        {
+                            InputController.instance.Move = Vector3.zero;
+                            Fighter.PhysicsTick();
+                        }
+                    }
+                    InputController.instance.Move = direction;
                     Fighter.TapJump();
                     Fighter.IsSprinting = true;
                     Fighter.PhysicsTick();
-                    Require(Fighter.NativeJumps == 1 && Fighter.IsSprinting && Fighter.MoveDuringStep == InputController.instance.Move,
-                        "after preparation the rat retains native movement, jumping and sprinting");
+                    Require(Fighter.NativeJumps == jumps + 1 && Fighter.IsSprinting && Fighter.MoveDuringStep == direction,
+                        $"normal movement, jumping and sprinting resume after neutral input or uncovering ({input})");
                 }
                 Fighter.EnteredObject = null;
                 replicas[1].EnteredBy = null;
@@ -1120,6 +1172,7 @@ internal static partial class Scenarios
                     messages.Sent.Count == 1, "a miss returns the owner once and ignores delayed preparation");
             }, cook ? chefFrame : ratFrame);
         }
+        InputController.instance.Move = previousMove;
 
         Begin();
         Arm();

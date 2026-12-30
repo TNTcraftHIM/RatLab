@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-v52 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 9 次，Advanced 143 次。下表把同一项的「前、后」合列，计数时分别算一次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
+v53 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 9 次，Advanced 143 次。下表把同一项的「前、后」合列，计数时分别算一次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
 
 **正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。标有「隔离试验」的路径仍需核对原版签名，正式房规没有启用入口。
 
@@ -34,7 +34,7 @@ v52 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏
 | Advanced | CageDoorInteractable.GetStatusBarText | 后 | 厨师读条期间显示“正在搬笼” |
 | Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时按在线玩家当前控制的厨师复核。筛完没有合格笼位时，仅向操作者发送 `NoCageSite`。取消和失败不计冷却，搬笼不触发开门、计分或成就 |
 | Advanced | ChefController.FixedUpdate | 前、后 | 猜碗仅在准备阶段清除水平惯性，开场后恢复原版移动。[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 与技能提示共用 [CloakRules.SpeedPercent](../src/RatLab.Advanced/Rules/CloakRules.cs) 和服务器时间。渐隐保留原加速度，完全隐身时加速，渐显时先减速再恢复，显形后有 1 秒短冲。隐行修正为零时再看抱鼠、报点或循迹。前缀调整行走和蹲走加速度并施加拉扯，后缀恢复原值并扣除本步临时侧移分量 |
-| Advanced | RatController.FixedUpdate | 前、后 | 套身外层鼠跟随傀儡师。受困鼠保留重力与地面碰撞，被机器厨师扣住的鼠跟随其手部。猜碗准备阶段或定身时清除水平惯性与缓存跳跃，保留重力与落地。决斗鼠在本人物理步加速。其余鼠按原规则处理缓降、攀墙和冲刺。后缀按实际冲刺消耗追加追猎与伤势的体力开销 |
+| Advanced | RatController.FixedUpdate | 前、后 | 套身外层鼠跟随傀儡师。受困鼠保留重力与地面碰撞，被机器厨师扣住的鼠跟随其手部。猜碗准备、等方向回中或定身时清除水平惯性与缓存跳跃，保留重力与落地。决斗鼠在本人物理步加速。其余鼠按原规则处理缓降、攀墙和冲刺。后缀按实际冲刺消耗追加追猎与伤势的体力开销 |
 | Advanced | RatController.Update | 后 | [Movement.AfterInput](../src/RatLab.Advanced/Movement.cs) 在猜碗准备阶段、被定身或遭扣留时清除 `inputJumpStart` 和 `inputJumpEnd`，避免解禁后自动起跳 |
 | Advanced | RatController.Update | 指令插入 | [笼内饥饿](../src/RatLab.Advanced/CageHunger.cs)只乘原版自然消耗的减数，不改变写入次数、空腹宽限、进食恢复和技能扣费。原版算式不匹配时保留原消耗并记告警 |
 | Advanced | RatController.Update | 指令替换 | [PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在原版检查 `IsEmoting` 选择镜头时让披物者用第三人称，保留原版绕身和恢复朝向 |
@@ -123,9 +123,9 @@ v52 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏
 | Advanced | PlanElement.GetGoalText | 前 | TaskBook 生成已揭晓任务的完整说明、短清单和地点提示 |
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 主动离体且原身仍存活时不显示法阵复活。死后按原版条件使用法阵 |
 | Advanced | Pentagram.MarkAsUsedServerRpc | 前 | [按鼠数分配法阵次数](../src/RatLab.Advanced/RitualUses.cs)时，房主拦下该法阵的无参扣次请求，改在复活成功后结算 |
-| Advanced | GameManager.CreateGhostRatServerRpc | 前 | 在原版生成死亡幽灵前复核首死资格。离体已有幽灵时阻止重复生成 |
-| Advanced | GameManager.ReviveGhostRatServerRpc | 前、后 | [前缀](../src/RatLab.Advanced/Projection.cs)拒绝离体幽灵重复造鼠，记录有效死亡幽灵和玩家号。按鼠数分配法阵次数时另查交互条件和余量，天使复活豁免。[后缀](../src/RatLab.Advanced/Projection.Death.cs)确认旧幽灵退场且同一玩家已控制活鼠，清还魂资格和送笼次数。符合条件的法阵复活只扣一次 |
-| Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制准备入场的猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗失败时只在短晕期间限制厨师控制。敲锅定身、地夹和机器扣留在物理步拦截移动。读方向自救和转头另走本机输入 |
+| Advanced | GameManager.CreateGhostRatServerRpc | 前 | 在原版生成死亡幽灵前由 [FirstLife](../src/RatLab.Advanced/FirstLife.cs) 复核通灵师和塔罗师的首死资格。离体已有幽灵时阻止重复生成 |
+| Advanced | GameManager.ReviveGhostRatServerRpc | 前、后 | [前缀](../src/RatLab.Advanced/Projection.cs)拒绝离体幽灵重复造鼠，记录有效死亡幽灵和玩家号。按鼠数分配法阵次数时另查交互条件和余量，天使复活豁免。[后缀](../src/RatLab.Advanced/Projection.Death.cs)确认旧幽灵退场且同一玩家已控制活鼠，清该玩家的首死资格和送笼次数。符合条件的法阵复活只扣一次 |
+| Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制准备入场的猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗失败时只在短晕期间限制厨师控制。等入碗鼠松开方向时只在物理步拦移动，仍可转头。敲锅定身、地夹和机器扣留也在物理步拦截移动。读方向自救和转头另走本机输入 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | 表情轮盘单独读按键。鼠在猜碗准备阶段或临时观战时让本次调用走无角色分支，收起已开的轮盘 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | `PropInteraction` 在披物或穿脱当帧阻止表情轮盘打开 |
 | Advanced | HatHolder.SetIndex | 前 | 只将傀儡师本次戴帽的编号换成外层鼠的编号，两人的帽子网络变量保持原值 |
@@ -236,8 +236,8 @@ v52 的四个核心插件共注册 **157 次**，涉及 **116 个不同的游戏
 
 ## 不另打补丁的路径
 
-- [塔罗师](../src/RatLab.Advanced/Tarot.cs)用 `Session.RequestTarot` 发送身体号和按键时刻。准星目标失效时取消。高塔确认放物成功后才用 `ShowAlertClientRpc` 报点，放物失败则取消抽牌。死神先放物并复核身体，随后调用原版 `KillMeServerRpc`。
-- [天使](../src/RatLab.Advanced/TarotAngel.cs)复用 `GameManager.ReviveGhostRatServerRpc`。核对物品松开、原幽灵退场、同一玩家在幽灵位置控制一只新鼠，法阵次数不变。无人死亡、只有主动离体或无遗体的旁观幽灵时应补抽。
+- [塔罗师](../src/RatLab.Advanced/Tarot.cs)生前用 `Session.RequestTarot` 发送身体号和按键时刻。准星目标失效时取消。高塔确认放物成功后才用 `ShowAlertClientRpc` 报点，放物失败且抽牌双方仍有效时按剩余牌率补抽。死神先放物并复核身体，随后调用原版 `KillMeServerRpc`。
+- [天使](../src/RatLab.Advanced/TarotAngel.cs)复用 `GameManager.ReviveGhostRatServerRpc`。核对物品松开、原幽灵退场、同一玩家在幽灵位置控制一只新鼠，法阵次数不变。普通抽牌无合格队友时补抽。首死翻牌的天使只复活该幽灵本人，不找队友，不补抽。
 - [倒吊人和教皇](../src/RatLab.Advanced/TarotCage.cs)分别核对移动和开门。前者走 `MoveToCageClientRpc`，后者要求笼内有鼠且门关闭，受牌鼠可以在笼外。开门时结束旧读条、清除 `FillAmountVar`，设置 `openTimer`、`IsOpenVar` 并调用 `PlayCageOpenSoundClientRpc`，不发手动救援分。
 - [世界牌](../src/RatLab.Advanced/TarotGoal.cs)只在没有待结算的自然完成项时调用一次原版 `CheckWinConditions`。检查扣星、署名、任务锁定和末星结束，随后常规机关查询应恢复。另查[恶魔和星星的落点](../src/RatLab.Advanced/TarotLanding.cs)受阻、两鼠都在笼内时换位不成立。
 - [决斗房](../src/RatLab.Advanced/DuelStage.cs)由每端在本机构建，复用餐厅网格和材质。[原地留影](../src/RatLab.Advanced/DuelGhost.cs)只取角色外观，不给虚影挂控制器、碰撞体或网络身份。角色仍由本人控制。

@@ -211,8 +211,8 @@ def render_roles(card, inputs, roster):
             elif role == "job.tarot":
                 inside = text(("空手时仍可抽牌。先松开交互键，移开准星就能给自己抽。",
                                "You can still draw empty-handed. Release Use and look away from allies to draw for yourself."))
-                tip += text(("。对准 {0} 米内无遮挡的队友，等提示再抽。15 张牌，冷却 {1} 秒。",
-                             " Aim at an ally within {0} m with a clear path and wait for the prompt. "
+                tip = text(("高塔会暴露位置并掉落持物。对准 {0} 米内无遮挡的队友，等提示再抽。活鼠抽牌冷却 {1} 秒。",
+                             "The Tower reveals the rat and drops held items. Aim at a visible ally within {0} m and wait for the prompt. "
                              "Draw from 15 cards. Cooldown lasts {1}s."), reach, values["TarotCooldown"])
             elif role == "job.wisp":
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
@@ -243,8 +243,9 @@ def render_roles(card, inputs, roster):
             audience = text(("老鼠、内鬼和幽灵都能看到谁给谁抽牌和实际效果中的名字，厨师看不到。只有配对双方看到恋人的饱食度变化数字。",
                              "Rats, the Mole and ghosts see who drew for whom and the names in the actual effect. "
                              "The chef sees no card. Only the paired rats see the Fullness changes for The Lovers."))
-            odds = text(("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%。教皇在笼内外都能开门，只需笼里关着活鼠。",
-                         "By default, The World, The Hierophant, Death and The Angel each have 2%, The Fool 4%, The Sun and The Moon 8% each, and the other eight cards 9% each. "
+            odds = text(("活鼠默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%。教皇在笼内外都能开门，只需笼里关着活鼠。",
+                         "Default living-rat odds are 2% each for The World, The Hierophant, Death and The Angel, 4% for The Fool, 6% each for The Sun and The Moon, "
+                         "12% for Wheel of Fortune upright and 10% reversed, 3% each for The Tower and The Devil, 8% for The Hanged Man, 16% for The Magician and 12% each for The Lovers and The Star. "
                          "The Hierophant opens a cage holding a live rat, even if the recipient is outside."))
             settings = text(("以房主的「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」为准。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
                              "The host sets draw chances in Roles & Tasks → Rat Roles → Tarot Reader → Draw chances. "
@@ -252,7 +253,12 @@ def render_roles(card, inputs, roster):
             fallback = text(("天使无人可救或恋人无搭档时补抽。按剩余牌权重补抽，排除愚者和无效牌。只有首抽的真愚者才从其余 14 张中等概率借一张假面。",
                              "Redraw by remaining weight if a card has no valid target, including unpaired Lovers. Redraws exclude The Fool and failed cards. "
                              "Only The Fool on the first draw borrows one of the other 14 faces with equal odds."))
-            note += f'<details><summary>{text(("15 张牌和默认初抽概率", "15 cards and default draw odds"))}</summary>'
+            ghost = text(("首次死亡后，仍有复活资格时，操控幽灵按 {0} 可另抽一次。天使让自己复活，概率随房主设置，默认 2%，不扣法阵次数。其余都是愚者，不能再抽。",
+                          "After your first death, press {0} as a ghost for one draw if still eligible to revive. "
+                          "The Angel revives you with no ritual use. Its chance follows the host setting (2% by default). "
+                          "All other results are The Fool. No second draw."), taunt)
+            note += f'<p class="tip">{ghost}</p>'
+            note += f'<details><summary>{text(("活鼠 15 张牌与幽灵抽一次", "15 cards and one ghost draw"))}</summary>'
             note += f'<p>{audience}</p><p>{odds}</p><p>{settings}</p><p>{fallback}</p><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>

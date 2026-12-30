@@ -39,7 +39,7 @@ class RoleCardTests(unittest.TestCase):
                 self.assertEqual([key.split(".")[0] for key in deck if key.endswith(".name")],
                                  [name.lower() for name in names_in_game if name != "None"])
                 details = "".join(card.find("details").itertext())
-                self.assertIn("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%", details)
+                self.assertIn("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%", details)
                 self.assertIn("职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率", details)
                 self.assertIn("Roles & Tasks → Rat Roles → Tarot Reader → Draw chances", details)
                 self.assertIn("0% 只禁直抽，100% 只抽该牌", details)
@@ -48,6 +48,11 @@ class RoleCardTests(unittest.TestCase):
                 self.assertEqual([tuple(t.text for t in face.findall("strong/span")) for face in faces],
                                  [pair for key, pair in deck.items() if key.endswith(".name")])
                 self.assertIn("谁给谁抽牌", details)
+                self.assertIn("幽灵抽一次", details)
+                ghost = "".join(card.findall("p[@class='tip']")[-1].itertext())
+                self.assertIn("默认 2%", ghost)
+                self.assertIn("All other results are The Fool", ghost)
+                self.assertIn("no ritual use", ghost)
                 self.assertIn("Only the paired rats", details)
                 effects = []
                 for key, pair in deck.items():

@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v52
+# Rat Lab 联机协议 v53
 
-**v52 开发版（`0.0.52`）。** 大厅沿用 `ratlab.lobby.3`，进阶对局使用 `ratlab.advanced.v52`，地图使用 `ratlab.rooms.7.0.0.52`。全员须用同一批六插件。版本清单不能识别同号的不同构建。
+**v53 内测版（`0.0.53`）。** 大厅沿用 `ratlab.lobby.3`，进阶对局使用 `ratlab.advanced.v53`，地图使用 `ratlab.rooms.7.0.0.53`。全员须用同一批六插件。版本清单不能识别同号的不同构建。
 
 含 4 字节局次标识，职业局（含职业与任务同开）与 `Off` 结束帧使用 383 字节的 [Frame](#frame)，纯任务局使用 33 字节的 [TaskFrame](#taskframe)。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
@@ -86,7 +86,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.52`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含版本号，v51 使用 `ratlab.rooms.7.0.0.51`，不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.53`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含版本号，v52 使用 `ratlab.rooms.7.0.0.52`，不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -134,7 +134,7 @@
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v52` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v53` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -166,13 +166,13 @@
 
 | 方向 | 字节 | 内容 |
 | --- | ---: | --- |
-| 客机到房主 · 对局 | 5 | 局次标识和 1 字节操作。0 为无需瞄准的厨师主技能、枪手空手召回或通灵师生前归位与借尸。1～3 选流派，4 请求候选，5 请求[死后还魂](#通灵师归位与还魂) |
+| 客机到房主 · 对局 | 5 | 局次标识和 1 字节操作。0 为无需瞄准的厨师主技能、枪手空手召回或通灵师生前归位与借尸。1～3 选流派，4 请求候选，5 请求[死后还魂或最后一次翻牌](#通灵师归位与还魂) |
 | 客机到房主 · 欺诈师 | 8 | 局次标识和 4 字节 `float yaw`，放出假鼠与[假碗](#碗下分身)共用按键时的相机水平朝向 |
 | 客机到房主 · 内鬼 | 32 | 局次标识和 28 字节 `MoleView`。内鬼请求报点时提交本人的身体编号和镜头参数 |
 | 客机到房主 · 枪手或放逐者 | 45 | 局次标识和 41 字节 `DuelRequest`。传送准星射线与挑战目标或开火前的枪、余弹和本场截止时间 |
 | 客机到房主 · 被放逐的鼠 | 22 | 局次标识和 18 字节 `ExileReport`，含身体、截止时间、事件和累计失误 |
 | 客机到房主 · [猜碗就绪](#赌徒猜碗) | 16 | `GambleReady`，回合号和本人的身体编号 |
-| 客机到房主 · [塔罗师抽牌](#塔罗师抽牌) | 28 | `TarotRequest`，两个身体号和按键时刻 |
+| 客机到房主 · [塔罗师抽牌](#塔罗师抽牌) | 28 | 活鼠的 `TarotRequest`，两个身体号和按键时刻 |
 | 客机到房主 · [傀儡师披物](#披物请求) | 52 | `PuppetRequest`，身体与物品编号、按键时刻、眼位和视线 |
 | 客机到房主 · [包扎、拆夹和治疗](#鼠夹与其他事件) | 30 | `CareRequest`，操作者、伤鼠、伤势起点与动作。仅 `Match` |
 | 客机到房主 · [挣脱地夹](#鼠夹与其他事件) | 17 | `SnareRequest`，鼠身、题号和方向。仅 `Match` |
@@ -218,9 +218,10 @@
 | --- | ---: | --- |
 | `Job.Medium` 且 `BoostUntil > 0` | 0 | 仍在主动离体且储备未过期才可归位或借尸。过期帧不会自动变为还魂请求 |
 | `Job.Medium` 且 `BoostUntil = 0` | 5 | [首次死亡时是通灵师](architecture.md#通灵师的两种借尸)，限当时的连接和死亡幽灵。只可借另一只鼠的遗体还魂 |
-| `Job.Ghost` | 无 | 没有通灵师操作。法阵仍走原版复活请求 |
+| `Job.Tarot` 且 `BoostUntil = 0` | 5 | [首次死亡时是塔罗师](#塔罗师抽牌)，限原连接控制的同一具死亡幽灵。消耗一次机会尝试自救 |
+| `Job.Ghost` | 无 | 没有首死技能。法阵仍走原版复活请求 |
 
-[房主](../src/RatLab.Advanced/Plugin.cs)按发送连接查当前身体。操作 5 不能发动厨师技能，迟到的操作 0 不能消耗还魂机会。请求不带目标编号。房主按距离、遮挡和鼠尸状态重新选取，失败可重试。成功后沿用原版身体与控制权同步，再发当前职业帧。还魂、法阵复活和天使复活都会结束本次资格并重置本人的送笼次数。
+[房主](../src/RatLab.Advanced/Plugin.cs)按发送连接查当前身体，再由 [FirstLife](../src/RatLab.Advanced/FirstLife.cs) 核对首次死亡时的技能和当前幽灵。操作 5 不带目标编号，不能发动厨师技能。迟到的操作 0 不能消耗首死机会。通灵师还魂时房主重查距离、遮挡和鼠尸状态，失败可重试。塔罗师翻牌前先消耗机会，失败不重抽。还魂、法阵复活和天使复活都会结束本次资格并重置本人的送笼次数。
 
 **法阵余量。** `[Match] ScaleRitualUses` 开启时，职业局房主把开局鼠数除以二向下取整，写入原版 `Pentagram.UsesLeftVar`，全队共用。房主拦下该法阵独立的 `MarkAsUsedServerRpc`，只在[原版复活成功](architecture.md#法阵次数)后扣一次。天使和还魂不扣。关闭时沿用原版 3 次。此项不占职业帧、`Tuning` 或任务标志位。
 
@@ -246,7 +247,7 @@
 
 | 消息 | 发送方向 | 字段与起始字节 |
 | --- | --- | --- |
-| `TarotRequest` | 塔罗师 → 房主 | 4、12 两个 `ulong` 身体号 `Caster`、`Target`，20 为 `double At` |
+| `TarotRequest` | 活鼠塔罗师 → 房主 | 4、12 两个 `ulong` 身体号 `Caster`、`Target`，20 为 `double At` |
 | `TarotResult` | 房主 → 老鼠、内鬼和幽灵 | 4、12 为 `ulong Caster`、`ulong Target`，20 为 `double Until`，28、29 为单字节 `Card`、`Reveal`，30 为 `ulong Partner`，38 为 `sbyte ShareDelta` |
 | `GambleReady` | 当事厨师、当事鼠 → 房主 | 4 为 `uint Turn`，8 为 `ulong Actor` |
 | `GambleNotice` | 房主 → 当事厨师、当事鼠各一份 | 4 为 `uint Turn`，8 为 `double Until`，16 为 `ulong Actor`，24、25 为单字节 `Side`、`Bowl`，26 为 4 字节 `Result`，30、38、46 为 `ulong Left`、`Middle`、`Right` |
@@ -255,26 +256,28 @@
 
 ### 塔罗师抽牌
 
-[本机选人](../src/RatLab.Advanced/Tarot.cs)沿用嘲讽键。塔罗师在笼内、笼外均可空手抽牌，正在交互读条时不能抽牌。先取准星下最近的其他鼠身，没有瞄到才显式指定 `Target = Caster`。目标失效时不改抽自己。房主本人也走目标请求，普通嘲讽不会再抽一次。
+[本机选人](../src/RatLab.Advanced/Tarot.cs)沿用嘲讽键。活着的塔罗师在笼内、笼外均可空手抽牌，正在交互读条时不能抽牌。先取准星下最近的其他鼠身，没有瞄到才显式指定 `Target = Caster`。目标失效时不改抽自己。房主本人也走目标请求，普通嘲讽不会再抽一次。
 
 - `At` 是按键时的服务器时间。发送和接收时都要求 `At` 与 `now` 非负有限，`At ≤ now + 0.1` 且 `now < At + 0.35`。[房主](../src/RatLab.Advanced/Plugin.cs)按真实发送连接核对当前身体和所有权，[Jobs.UseTarot](../src/RatLab.Advanced/Jobs.cs)检查按键时和处理时的冷却、职业、换招期限与行动资格。给另一只鼠抽牌还须复核目标、0.75 米距离和通路。内鬼也可成为目标。
-- **按当前控制的身体筛选收件人。** `Tarot.Draw` 对天使刚复活的玩家优先取新鼠，避免沿用尚未移除的幽灵名单。其余连接用 `Round.ControlledPlayer`，`Tarot.CanView` 只接受已生成的 `RatController` 或 `GhostController`。内鬼也收牌，死亡后控制幽灵时仍能看。厨师不收牌，房主本人当厨师时也不向自己的界面投递。饱食度、死亡、传送、笼门、任务完成和放物仍由原版对象同步，翻牌通知只触发显示。
+- **按当前控制的身体筛选收件人。** `Tarot.Publish` 对天使刚复活的玩家优先取新鼠，避免沿用尚未移除的幽灵名单。其余连接用 `Round.ControlledPlayer`，`Tarot.CanView` 只接受已生成的 `RatController` 或 `GhostController`。内鬼也收牌，死亡后控制幽灵时仍能看。厨师不收牌，房主本人当厨师时也不向自己的界面投递。饱食度、死亡、传送、笼门、任务完成和放物仍由原版对象同步，翻牌通知只触发显示。
 - **所有合格收件人收到同一份 39 字节结果。** `Caster`、`Target`、`Partner` 和 `ShareDelta` 对这些收件人都可读。消息不带姓名，谁能在游戏里看见个人明细由本机界面决定。
 - **高塔的地点警报单独发送。** `Tarot.Draw` 按受牌鼠当时的位置调用原版 `ShowAlertClientRpc`。厨师仍能看到事发地点，警报不附带塔罗牌面或配对信息。
-- **[默认初抽](../src/RatLab.Advanced/Rules/TarotRules.cs)。** 牌号 1～15 依次为太阳、月亮、命运之轮正位、逆位、高塔、倒吊人、愚者、恋人、死神、恶魔、世界、魔术师、星星、教皇、天使。世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余八张各 9%。房主可在「抽牌概率」调整，未固定的牌按原比例分余量。
-- **[亮牌与结算](../src/RatLab.Advanced/Tarot.cs)。** 只有首抽可以抽中愚者，此时 `Reveal` 从其他 14 张中等概率抽取，假面不执行效果。牌效无法执行时，本次排除该牌，按余下非愚者牌的权重补抽。没有可用牌时不发结果、不扣冷却。成功仅发一次，除愚者外 `Card = Reveal`。
+- **[活鼠默认初抽](../src/RatLab.Advanced/Rules/TarotRules.cs)。** 牌号 1～15 依次为太阳、月亮、命运之轮正位、逆位、高塔、倒吊人、愚者、恋人、死神、恶魔、世界、魔术师、星星、教皇、天使。对应的默认百分比依次为 `6, 6, 12, 10, 3, 8, 4, 12, 2, 3, 2, 16, 12, 2, 2`。房主可在「抽牌概率」调整，未固定的牌按原比例分余量。
+- **[活鼠亮牌与结算](../src/RatLab.Advanced/Tarot.cs)。** 只有首抽可以抽中愚者，此时 `Reveal` 从其他 14 张中等概率抽取，假面不执行效果。牌效无法执行时，本次排除该牌，按余下非愚者牌的权重补抽。没有可用牌时不发结果、不扣冷却。成功仅发一次，除愚者外 `Card = Reveal`。
 - **[受牌效果](design.md#塔罗师)。** 内鬼按普通鼠条件受牌。命运之轮影响所有存活鼠，含内鬼、昏迷鼠、被抱鼠、笼内鼠和离体原身。高塔的警报沿用原版。死神要求受牌鼠能行动，放物后走原版死亡流程。
 - **[笼内外](../src/RatLab.Advanced/TarotCage.cs)。** 倒吊人只移动受牌鼠，进笼走原版落点，不触发厨师交付。出笼在门外找可站位置。教皇要求门关闭且笼内有鼠，受牌鼠可在笼外，成功时停止旧开锁读条、清除进度并开门，自动关门计时为 5 秒，不记手动救援分。
 - **[移动](../src/RatLab.Advanced/TarotLanding.cs)。** 恶魔与星星分别找真人厨师或随机笼外队友身旁的可站位置。魔术师使用 [`Swap.Exchange`](../src/RatLab.Advanced/Swap.cs) 交换受牌鼠与随机合格队友的位置，不使用魔术师职业的技能冷却或费用。受牌者和交换搭档都须满足移动条件。
 - **[世界](../src/RatLab.Advanced/TarotGoal.cs)。** 房主从当前已揭晓的任务中选一项。任务锁定、没有候选或已有任务待原版结算时，补抽。成功时仅在这次原版胜负检查中提供选定目标与完成者，完成者为受牌鼠。
-- **[天使](../src/RatLab.Advanced/TarotAngel.cs)。** 房主在受牌者以外的在线玩家中，筛选已经真正死亡且当前由本人控制的幽灵，排除主动离体和旁观者。随机选一名，放下幽灵持物后按原版 `ReviveGhostRatServerRpc` 在幽灵位置创建活鼠。复活不要求点亮法阵，不扣使用次数。没有合格对象时补抽。复活归属走原版同步，`Partner` 记录新鼠身体号。
+- **[活鼠抽到天使](../src/RatLab.Advanced/TarotAngel.cs)。** 房主在受牌者以外的在线玩家中，筛选已经真正死亡且当前由本人控制的幽灵，排除主动离体和旁观者。随机选一名，放下幽灵持物后按原版 `ReviveGhostRatServerRpc` 在幽灵位置创建活鼠。复活不要求点亮法阵，不扣使用次数。没有合格对象时补抽。复活归属走原版同步，`Partner` 记录新鼠身体号。
+
+**首次死亡后的最后一次翻牌。** 幽灵使用[操作 5](#通灵师归位与还魂)，无需 28 字节的目标请求。房主只按本局 `Angel` 的初抽概率判一次，默认 2%，不补抽。结果仍为 39 字节，`Caster = Target` 取当次幽灵的身体号，`Reveal = Angel`，`ShareDelta = 0`。本人成功复活才发 `Card = Angel` 并把 `Partner` 设为本人新鼠身体号。其余情况发 `Card = Fool`、`Partner = 0`，继续当幽灵。
 
 **恋人。** 房主从受牌者以外的存活鼠中等概率选搭档，内鬼也可入选。没有搭档时改为补抽。两只鼠按原饱食值平分。[ShareDelta](../src/RatLab.Advanced/Rules/TarotRules.cs) 是受牌者的变化量，以整百分点表示，取值 −50～50。用 `Math.Round((shared - before) * 100f)` 取整，恰在中点取偶数，搭档显示相反数。这个整数不写回饱食值。
 
 - [按最终牌面校验](../src/RatLab.Advanced/Rules/CardMessages.cs) `Partner`。恋人有搭档时填搭档身体号，解码仍兼容 `Partner = Target` 且 `ShareDelta = 0` 的无搭档表示。两具不同身体的变化量同为 0 也算配对。身体号 0 有效。
 - `Magician`、`Star`、`Angel` 分别填换位对象、落点旁的队友、复活后的新鼠。三者均须 `Partner != Target` 且 `ShareDelta = 0`。其余牌一律两字段清零，包括首抽愚者。字段非法即拒收。
 
-**本机复核。** `Tarot.Receive` 要求 `now < Until ≤ now + 4.1`。通常由 `Tarot.TryViewer` 核对当前受控鼠或幽灵的职业帧。厨师不收牌，内鬼照常。新鼠先于职业帧到达时，仅放行本次天使牌。须仍在本局，旧帧为 `Job.Ghost` 或死后通灵师（`Job.Medium` 且 `BoostUntil = 0`），本人拥有并控制的新鼠已生成且身体号等于 `Partner`。不补发，不续时。
+**本机复核。** `Tarot.Receive` 要求 `now < Until ≤ now + 4.1`。通常由 `Tarot.TryViewer` 核对当前受控鼠或幽灵的职业帧。厨师不收牌，内鬼照常。新鼠先于职业帧到达时，仅放行本次天使牌。须仍在本局，旧帧为 `Job.Ghost` 或拥有首死技能的幽灵（`Job.Medium` 或 `Job.Tarot`，且 `BoostUntil = 0`），本人拥有并控制的新鼠已生成且身体号等于 `Partner`。不补发，不续时。
 
 [本机面板](../src/RatLab.Advanced/TarotHud.cs)按身体号查抽牌者、受牌鼠和相关搭档姓名，所有收件人可见。只有恋人配对双方看见两人的增减值。代抽的第三人也只看到谁与谁平分。这个区别只在显示层。展示期为房主结算后 4 秒。换局、帧失效和画面回收见[模块说明](architecture.md#抽牌与猜碗)。
 
@@ -295,6 +298,8 @@
 | 4 Cancelled | 准备超时、身体或控制权失效等情况。只向仍控制原身体的当事人通知收场 |
 
 **就绪只作确认。** [拥有端](../src/RatLab.Advanced/GambleView.cs)等三只碗到齐、自己入场且原版占用关系同步，再调用 `Session.ReadyGamble`。房主核对当前连接、`Turn` 和身体编号，准备期每人只登记一次。房主本人走本机调用。下一次更新再由[阶段规则](../src/RatLab.Advanced/Rules/GambleRules.cs)判定是否开局，准备时间不占揭碗时限。
+
+**开场提示与松键。** `Preparing` 时双方按身份显示入场提示。切到 `Pending` 时，入局鼠本机检查 `GetMove()`，已有方向输入则等回中再移动。此时揭碗倒计时已经开始。无需额外就绪包、位置警报或延时。
 
 **碗下视野。** 揭碗阶段（`Pending`），[`GambleView.WidenBowlView`](../src/RatLab.Advanced/GambleView.cs) 仅在本机控制入局鼠、当前鼠与赌局实物碗相互登记时，把第三人称环绕镜头的视场角设为 `FirstPersonRatFov`，与原版鼠静止时的第一人称相同。离碗后由原版镜头继续设置。视场角无需网络同步。
 
@@ -462,7 +467,7 @@
 | 偏移 | 字段 | 含义 |
 | ---: | --- | --- |
 | 0 | Actor, BoostUntil | 控制对象编号、鼠的技能结束时间（含傀儡师脱身加速）或牧羊人报点传送截止时间（服务器时钟） |
-| 16 | Phase, Job | 阶段（0 结束、1 职业）和本人当前身份或百变鼠当前能力。可还魂幽灵收到 `Job.Medium` |
+| 16 | Phase, Job | 阶段（0 结束、1 职业）和本人当前身份或百变鼠当前能力。有首死技能的幽灵收到 `Job.Medium` 或 `Job.Tarot` |
 | 24 | EscapeLock, Wait, GripLock, Cooldown | 厨师免疫、下次可用前的等待、禁抓、普通技能总冷却或[储备技能的回充等待](#储备与回充)，单位均为秒 |
 | 40 | Cue, Sequence | [听声、警戒或内鬼死亡提示](#敲锅的两次判定)、序号 |
 | 48 | X, Y, Z, CueUntil | 敲锅第二声首个命中位置仅随厨师帧下发，另有反馈截止时间。首声每个位置单发 `Echo` |
@@ -494,7 +499,7 @@
 
 两种对局中，客机只用匹配当前局次的 `Phase.Off = 0` 帧结束会话。`Features`、`WispActorPlusOne`、`GunRecallUntil`、`CageMultiplier` 及 `Duel`、`Exile` 必须全零。正常离局也会直接清理本地状态，无需等待该帧。
 
-[笼内饥饿加速](architecture.md#送笼与饥饿) 由房主在开局按 `[Match] CageHunger` 锁定，不占 `Tuning` 字节。0 表示按原版自然速率，2、4、6 分别表示本条命第一次、第二次、第三次及以后确认送笼的倍率。只发送本次有效倍率，不发送历史次数。活着的内鬼按相同的送笼规则取值。厨师、普通死亡幽灵和结束帧必须为 0。可还魂的幽灵没有存活原身，房主也发 0。纯任务帧不传该字段。离体通灵师仍以活着的原身为准。主动归位、生前借尸和普通救醒保留次数。法阵复活、天使复活或还魂成功后清零，倍率由房主结算，本人端只显示。
+[笼内饥饿加速](architecture.md#送笼与饥饿) 由房主在开局按 `[Match] CageHunger` 锁定，不占 `Tuning` 字节。0 表示按原版自然速率，2、4、6 分别表示本条命第一次、第二次、第三次及以后确认送笼的倍率。只发送本次有效倍率，不发送历史次数。活着的内鬼按相同的送笼规则取值。厨师、普通死亡幽灵和结束帧必须为 0。可还魂或翻牌的幽灵没有存活原身，房主也发 0。纯任务帧不传该字段。离体通灵师仍以活着的原身为准。主动归位、生前借尸和普通救醒保留次数。法阵复活、天使复活或还魂成功后清零，倍率由房主结算，本人端只显示。
 
 ### 储备与回充
 
@@ -563,7 +568,7 @@
 | 205 | PatrolSpeedTenths | 5～30 | 传 16，巡逻 1.6 米/秒 |
 | 206 | PatrolChaseTenths | 10～50 | 传 28，追鼠 2.8 米/秒 |
 | 207 | GunRecallCd | 30～180 | 传 90，召回冷却 90 秒。计入局次后偏移为 211 |
-| 208 | TarotCooldown | 10～120 | 抽牌成功后冷却 30 秒 |
+| 208 | TarotCooldown | 10～120 | 活鼠抽牌成功后默认冷却 30 秒，首死翻牌另算 |
 | 209 | GambleRange | 2～12 | 水平选鼠范围 6 米 |
 | 210 | GambleSeconds | 2～10 | 双方就绪后默认有 6 秒揭碗，不含准备和追抓时间 |
 | 211 | GambleCooldown | 15～120 | 发起猜碗后冷却 30 秒，不随鼠数变化 |
@@ -832,6 +837,8 @@
 ## 更新与排查
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[纯任务收发](../tests/RatLab.Tests/Transport/TaskFrameSessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[任务双端探针](../tests/RatLab.GoalsPair/README.md)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
+
+v53 使用 `ratlab.advanced.v53`。首次死亡后的塔罗师复用 5 字节操作包和 39 字节翻牌结果。赌徒开场和松键提示按原有阶段在本机显示。消息长度不变。
 
 v52 使用 `ratlab.advanced.v52`。39 字节翻牌结果扩展 `Partner` 的适用牌面，追猎者的职业帧在发动前也能带关押数。包长保持不变，旧版按频道隔离。
 

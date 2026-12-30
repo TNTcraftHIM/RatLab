@@ -12,16 +12,13 @@ internal static class TarotRules
 {
     internal const TarotCard Last = TarotCard.Angel;
 
-    private static readonly TarotCard[] Common =
-    {
-        TarotCard.WheelUp, TarotCard.WheelDown, TarotCard.Tower, TarotCard.HangedMan,
-        TarotCard.Lovers, TarotCard.Devil, TarotCard.Magician, TarotCard.Star
-    };
-
     internal static TarotCard Draw(Func<int, int> pick, TarotOdds odds = null) =>
         (odds ?? TarotOdds.Default).CardAt(pick(100));
 
-    // 前十二票给五种特殊牌，太阳和月亮各八票，余下八种牌各九票。
+    // 首死时只保留本局天使的原概率，其余票全部落到愚者。
+    internal static TarotCard LastDraw(Func<int, int> pick, TarotOdds odds) =>
+        pick(100) < odds[TarotCard.Angel] ? TarotCard.Angel : TarotCard.Fool;
+
     internal static TarotCard CardAt(int ticket) => ticket switch
     {
         0 or 1 => TarotCard.Hierophant,
@@ -29,9 +26,16 @@ internal static class TarotRules
         >= 4 and <= 7 => TarotCard.Fool,
         8 or 9 => TarotCard.Angel,
         10 or 11 => TarotCard.World,
-        >= 12 and <= 19 => TarotCard.Sun,
-        >= 20 and <= 27 => TarotCard.Moon,
-        >= 28 and < 100 => Common[(ticket - 28) / 9],
+        >= 12 and <= 17 => TarotCard.Sun,
+        >= 18 and <= 23 => TarotCard.Moon,
+        >= 24 and <= 35 => TarotCard.WheelUp,
+        >= 36 and <= 45 => TarotCard.WheelDown,
+        >= 46 and <= 48 => TarotCard.Tower,
+        >= 49 and <= 56 => TarotCard.HangedMan,
+        >= 57 and <= 68 => TarotCard.Lovers,
+        >= 69 and <= 71 => TarotCard.Devil,
+        >= 72 and <= 87 => TarotCard.Magician,
+        >= 88 and <= 99 => TarotCard.Star,
         _ => throw new ArgumentOutOfRangeException(nameof(ticket))
     };
 

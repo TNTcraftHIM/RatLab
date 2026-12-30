@@ -438,7 +438,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(draw["groups"]["refill"], ["sun", "wheel_up"])
         self.assertEqual(draw["groups"]["risk"], ["moon", "wheel_down", "tower"])
         self.reject(draw["cases"][0], "results", ["refill", "share"])
-        self.assertIn("世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%", draw["trigger"])
+        self.assertIn("世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%", draw["trigger"])
         effects = {atom["op"]: atom["effect"] for atom in draw["atoms"]}
         self.assertIn("在笼内外都能开门", effects["hierophant"])
         self.assertIn("没有搭档时补抽", effects["lovers"])
@@ -450,21 +450,26 @@ class CatalogueTests(unittest.TestCase):
     def test_tarot_draw_weights_are_distinct_from_the_fools_disguise(self):
         rules = (build.ADVANCED / "Rules/TarotRules.cs").read_text(encoding="utf-8")
         self.assertIn("CardAt(pick(100))", rules)
-        common = re.findall(r"TarotCard\.(\w+)", re.search(r"Common\s*=\s*\{([^}]+)\}", rules)[1])
-        self.assertEqual(len(common), 8)
-        self.assertEqual({name.lower() for name in common},
-                         {key.split(".")[0] for key in build.translations("tarot.tsv") if key.endswith(".name")}
-                         - {"hierophant", "world", "death", "fool", "angel", "sun", "moon"})
-        for branch in ("0 or 1 => TarotCard.Hierophant", "10 or 11 => TarotCard.World", "2 or 3 => TarotCard.Death",
-                       ">= 4 and <= 7 => TarotCard.Fool", "8 or 9 => TarotCard.Angel",
-                       ">= 12 and <= 19 => TarotCard.Sun", ">= 20 and <= 27 => TarotCard.Moon",
-                       ">= 28 and < 100 => Common[(ticket - 28) / 9]"):
-            self.assertIn(branch, rules)
+        tickets = {}
+        for first, last, name in re.findall(
+                r"(?:>= )?(\d+)(?: or | and <= )(\d+) => TarotCard\.(\w+),", rules):
+            for number in range(int(first), int(last) + 1):
+                self.assertNotIn(number, tickets)
+                tickets[number] = name
+        self.assertEqual(set(tickets), set(range(100)))
+        weights = Counter(tickets.values())
+        self.assertEqual(weights, {"Hierophant": 2, "World": 2, "Death": 2, "Angel": 2, "Fool": 4,
+                                   "Sun": 6, "Moon": 6, "WheelUp": 12, "WheelDown": 10, "Tower": 3,
+                                   "Devil": 3, "HangedMan": 8, "Magician": 16, "Lovers": 12, "Star": 12})
+        self.assertEqual({name.lower() for name in weights},
+                         {key.split(".")[0] for key in build.translations("tarot.tsv") if key.endswith(".name")})
+        self.assertIn("pick(100) < odds[TarotCard.Angel] ? TarotCard.Angel : TarotCard.Fool", rules)
         self.assertIn("pick((int)Last - 1)", rules)
         odds = (build.ADVANCED / "Rules/TarotOdds.cs").read_text(encoding="utf-8")
         self.assertIn("excluded |= 1 << (int)TarotCard.Fool", odds)
         self.assertIn("remaining == 0 ? TarotCard.None", odds)
         self.assertIn("没有有效牌时不出牌，不扣冷却", self.moves["tarot.draw"]["cost"])
+        self.assertIn("操控幽灵按 F 抽一次", self.moves["tarot.draw"]["reason"])
 
     def test_lifting_a_bowl_and_actually_grabbing_the_rat_are_separate(self):
         action = self.moves["gambler.guess"]

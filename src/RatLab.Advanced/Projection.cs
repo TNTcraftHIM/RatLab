@@ -129,12 +129,7 @@ internal static partial class Projection
         bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;
         if (dead || expired)
         {
-            if (_life != null && _life.Owner == rat.OwnerClientId && !_life.Dead)
-            {
-                _life.Dying = rat;
-                _life.Ghost = ghost;
-                _life.GhostId = ghost.NetworkObjectId;
-            }
+            FirstLife.Dying(rat, ghost);
             if (!dead)
                 rat.KillMeServerRpc();
             return;
@@ -212,8 +207,8 @@ internal static partial class Projection
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CreateGhostRatServerRpc))]
     private static bool Spawn(GameManager __instance, ulong ownerClientId, ulong controllingClientId)
     {
-        if (ownerClientId == controllingClientId && _life?.Owner == ownerClientId && __instance.IsServer)
-            CheckDeath();
+        if (ownerClientId == controllingClientId && __instance.IsServer)
+            FirstLife.CheckDeath();
         return controllingClientId != RatStatus.Parked || !__instance.GetControlledPlayerControllerForClient(ownerClientId);
     }
 }

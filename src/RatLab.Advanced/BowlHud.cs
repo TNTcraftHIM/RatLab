@@ -14,7 +14,7 @@ internal static partial class BowlHud
     private static float _nextBinding;
     private static bool _pad;
     private static int _tenths;
-    private static (GambleResult? Phase, bool Rat, int Answer, string Use, string Practice) _shown;
+    private static (GambleResult? Phase, bool Rat, int Answer, string Use, string Practice, string Release) _shown;
 
     internal static bool Visible => _root && _root.gameObject.activeInHierarchy &&
         _shown.Phase is GambleResult.Preparing or GambleResult.Pending or GambleResult.Lifting or GambleResult.Chasing;
@@ -66,10 +66,10 @@ internal static partial class BowlHud
         }
         // 选碗阶段只有鼠的本地副本带有开场时收到的编号。换手、结算都清空。
         int answer = rat && state.Result == GambleResult.Pending ? state.Bowl : 0;
-        Present(state.Result, rat, answer, state.Until - game.NetworkManager.ServerTime.Time);
+        Present(state.Result, actor as RatController, answer, state.Until - game.NetworkManager.ServerTime.Time);
     }
 
-    private static void Present(GambleResult? phase, bool rat, int answer, double left,
+    private static void Present(GambleResult? phase, RatController mouse, int answer, double left,
         string practice = null, string note = "")
     {
         bool preparing = phase == GambleResult.Preparing;
@@ -82,6 +82,7 @@ internal static partial class BowlHud
         }
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
+        bool rat = mouse;
         Cover(screen, preparing);
         if (!preparing && (_use == null || _pad != input.CurrentSchemeIsController || Time.unscaledTime >= _nextBinding))
         {
@@ -90,13 +91,21 @@ internal static partial class BowlHud
             _use = HudArt.Binding("Interact_Use");
         }
         bool timed = phase is GambleResult.Pending or GambleResult.Chasing;
-        var current = (phase, rat, answer, _use, practice);
+        bool release = rat && phase == GambleResult.Pending && GambleView.WaitForRelease(mouse);
+        string releaseKey = !release ? null : input && input.CurrentSchemeIsController
+            ? "bowl.release-stick" : "bowl.release-keys";
+        var current = (phase, rat, answer, _use, practice, releaseKey);
         if (_shown != current)
         {
             _shown = current;
             string action = practice ?? Instruction(phase.Value, rat, answer);
-            string hint = phase == GambleResult.Pending && rat ? Copy["bowl.move"] : "";
-            if (note.Length > 0)
+            string hint = release ? Copy[releaseKey] : rat && preparing ? Copy["bowl.secret"] :
+                rat && phase == GambleResult.Pending ? Copy["bowl.move"] : "";
+            _action.fontSizeMax = preparing ? 34 : 28;
+            _action.color = preparing ? HudArt.Gold : Color.white;
+            _hint.fontSizeMax = release ? 27 : 22;
+            _hint.color = release ? Color.white : HudArt.Milk;
+            if (!release && note.Length > 0)
                 hint = hint.Length == 0 ? note : hint + " · " + note;
             HudArt.Set(_action, action);
             HudArt.Set(_hint, hint);
@@ -130,7 +139,7 @@ internal static partial class BowlHud
         string Use(string key) => _use == NativeHud.Unbound ? NativeHud.MissingBinding : Copy.Format(key, _use);
         return phase switch
         {
-            GambleResult.Preparing => Copy["bowl.enter"],
+            GambleResult.Preparing => Copy[rat ? "bowl.warn-rat" : "bowl.warn-chef"],
             GambleResult.Pending when !rat => Use("bowl.choose"),
             GambleResult.Pending => Copy[answer switch
             {

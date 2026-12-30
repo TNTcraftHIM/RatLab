@@ -6,6 +6,7 @@ namespace RatLab.Advanced;
 internal static class GambleView
 {
     private static Viewer _viewer;
+    private static RatController _waiting;
     private static uint _epoch, _turn;
     internal static GambleNotice State => _viewer?.Notice ?? default;
     internal static bool Active => _viewer != null && _viewer.Playing;
@@ -24,6 +25,25 @@ internal static class GambleView
         if (BowlProps.Contains(bowl) && bowl.IsSpawned && bowl.EnteredBy == rat)
             rig.Cam.fieldOfView = rig.FirstPersonRatFov;
     }
+
+    // 只在揭开遮挡时取一次当前方向。已经松开的玩家无需额外再按一次。
+    internal static void AwaitMove(RatController rat)
+    {
+        _waiting = rat;
+        SampleMove(rat);
+    }
+
+    internal static void SampleMove(RatController rat)
+    {
+        // GetMove 和原版移动读同一动作，含键盘合成方向和手柄死区。
+        if (ReferenceEquals(_waiting, rat) && rat && rat.IsControlled && InputController.instance &&
+            InputController.instance.GetMove().sqrMagnitude == 0f)
+            _waiting = null;
+    }
+
+    internal static bool WaitForRelease(RatController rat) =>
+        ReferenceEquals(_waiting, rat) && rat && rat.IsControlled && Gamble.Phase == GambleResult.Pending &&
+        rat.EnteredObject is RatEnterable bowl && BowlProps.Contains(bowl) && bowl.EnteredBy == rat;
 
     internal static void Receive(GambleNotice notice)
     {
@@ -130,6 +150,13 @@ internal static class GambleView
             })
                 return;
             Notice = next;
+            if (Body is RatController rat)
+            {
+                if (next.Result == GambleResult.Pending)
+                    AwaitMove(rat);
+                else if (ReferenceEquals(_waiting, rat))
+                    _waiting = null;
+            }
             // 结果消息可能比原生抓取变量早一帧。持有人到齐之前不要在鼠脚下撤掉房间。
             if (!Playing && !WaitingForGrip)
                 Leave();
@@ -225,6 +252,8 @@ internal static class GambleView
 
         internal void Leave()
         {
+            if (ReferenceEquals(_waiting, Body))
+                _waiting = null;
             try
             {
                 if (!_moved)

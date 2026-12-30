@@ -23,17 +23,21 @@ public sealed partial class TrioProbe
             ? card == "Death" ? death : card == "Angel" ? angel : -1
             : card == "Sun" ? 100 : -1));
 
-    // Fixed examples independent of the allocator. At equal remainders, Sun and Moon gain first, Star loses first.
+    // Magician gains the first spare ticket. WheelUp wins the tie for the second.
     private static int Chance(string card, int death, int angel) => card switch
     {
-        "Hierophant" or "World" => 1,
+        "Hierophant" or "World" => 2,
         "Death" => death < 0 ? 2 : death,
         "Angel" => angel < 0 ? 2 : angel,
         "Fool" => 4,
-        "Sun" when death is 0 or 1 => 10,
-        "Moon" when death == 0 && angel < 0 => 10,
-        "Star" when angel == 3 && death < 0 => 8,
-        _ => 9
+        "Sun" or "Moon" => 6,
+        "WheelUp" => death == 0 && angel < 0 ? 13 : 12,
+        "WheelDown" => 10,
+        "Lovers" or "Star" => 12,
+        "HangedMan" => 8,
+        "Magician" => death is 0 or 1 ? 17 : angel == 3 ? 15 : 16,
+        "Devil" or "Tower" => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(card))
     };
     private static int Unassigned(int death, int angel) => 100 - Math.Max(death, 0) - Math.Max(angel, 0);
     private static bool OddsSnapshot(int death, int angel)

@@ -18,16 +18,14 @@ public class TarotRulesTests
     [Fact]
     public void ADrawUsesExactlyOneOfTheHundredTickets()
     {
-        var common = Cards.Except([TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Fool,
-            TarotCard.Angel, TarotCard.Sun, TarotCard.Moon]);
-        TarotCard[] tickets =
+        (TarotCard Card, int Count)[] groups =
         [
-            TarotCard.Hierophant, TarotCard.Hierophant, TarotCard.Death, TarotCard.Death,
-            .. Enumerable.Repeat(TarotCard.Fool, 4), TarotCard.Angel, TarotCard.Angel,
-            TarotCard.World, TarotCard.World,
-            .. Enumerable.Repeat(TarotCard.Sun, 8), .. Enumerable.Repeat(TarotCard.Moon, 8),
-            .. common.SelectMany(card => Enumerable.Repeat(card, 9))
+            (TarotCard.Hierophant, 2), (TarotCard.Death, 2), (TarotCard.Fool, 4), (TarotCard.Angel, 2),
+            (TarotCard.World, 2), (TarotCard.Sun, 6), (TarotCard.Moon, 6), (TarotCard.WheelUp, 12),
+            (TarotCard.WheelDown, 10), (TarotCard.Tower, 3), (TarotCard.HangedMan, 8), (TarotCard.Lovers, 12),
+            (TarotCard.Devil, 3), (TarotCard.Magician, 16), (TarotCard.Star, 12)
         ];
+        var tickets = groups.SelectMany(group => Enumerable.Repeat(group.Card, group.Count)).ToArray();
         Assert.Equal(100, tickets.Length);
         for (int ticket = 0; ticket < tickets.Length; ticket++)
         {

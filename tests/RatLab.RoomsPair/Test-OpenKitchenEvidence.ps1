@@ -16,7 +16,7 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
     "$p channel=ratlab.rooms.7.$version"
-    "$p advancedChannel=ratlab.advanced.v52"
+    "$p advancedChannel=ratlab.advanced.v53"
     "$p OK fresh room allows moving an empty cage"
     "$p OK 39-byte tarot result"
     "$p OK puppet request 52 and bowl effect 23"
@@ -131,9 +131,10 @@ $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
 
 $rejected = 0
 $sharedMutations = @(
-    @('advanced.v52','advanced.v49'),
-    @('advanced.v52','advanced.v50'),
-    @('advanced.v52','advanced.v51'),
+    @('advanced.v53','advanced.v49'),
+    @('advanced.v53','advanced.v50'),
+    @('advanced.v53','advanced.v51'),
+    @('advanced.v53','advanced.v52'),
     @('cage check default 16','cage check default 8'),
     @('cage report 21','cage report 17'),
     @('care 30','care 29'),

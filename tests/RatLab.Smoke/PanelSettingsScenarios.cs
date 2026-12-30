@@ -279,7 +279,8 @@ internal static partial class Scenarios
             "the host can set Angel to five and exclude Death without crossing zero");
         BackToPage(title);
         OpenPage(text["page.odds-move"]);
-        Require(UiProbe.Steps[Name(TarotCard.Star)] == 8, "the last tied automatic card gives up one percentage point");
+        Require(UiProbe.Steps[Name(TarotCard.Magician)] == 15 && UiProbe.Steps[Name(TarotCard.Star)] == 12,
+            "Magician gives up one point while Star keeps its twelve automatic tickets");
         BackToPage(title);
         BackToPage(parent);
         Require(Draw(text["page.reset"]) && Chance(TarotCard.Angel).Value == 5 && Chance(TarotCard.Death).Value == 0,

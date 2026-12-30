@@ -47,12 +47,15 @@ $chanceGroups = [ordered]@{
     move = 'hangedman magician star devil tower'
 }
 function Get-FixtureTickets([string]$Stage) {
-    $values = @{hierophant=1;world=1;death=2;angel=2;fool=4;free=100}
-    foreach ($card in ($chanceGroups.food + ' ' + $chanceGroups.move).Split(' ')) { $values[$card] = 9 }
-    if ($Stage -in 'odds-zero','odds-pair') { $values.death = 0; $values.sun = 10 }
-    if ($Stage -eq 'odds-zero') { $values.moon = 10 }
+    $values = @{
+        hierophant=2; world=2; death=2; angel=2; fool=4; free=100
+        sun=6; moon=6; wheelup=12; wheeldown=10; lovers=12
+        hangedman=8; magician=16; star=12; devil=3; tower=3
+    }
+    if ($Stage -in 'odds-zero','odds-pair') { $values.death = 0; $values.magician = 17 }
+    if ($Stage -eq 'odds-zero') { $values.wheelup = 13 }
     if ($Stage -in 'odds-pair','odds-release') { $values.angel = 3; $values.free = 97 }
-    if ($Stage -eq 'odds-release') { $values.star = 8 }
+    if ($Stage -eq 'odds-release') { $values.magician = 15 }
     return $values
 }
 $fixtureOdds = @{}
@@ -137,6 +140,7 @@ $expectedErrors = @{
     misplacedChance = 'Missing or incorrect draw chances host-before'
     wrongChanceTag = 'Missing or incorrect draw chances host-before'
     rawAutoChance = 'Missing or incorrect draw chances host-before'
+    oldTarotOdds = 'Missing or incorrect draw chances host-before'
     staleChance = 'Unexpected tarot snapshot host-odds-zero'
     lostAngel = 'Unexpected tarot snapshot host-odds-release'
     unrestoredChance = 'Unexpected tarot snapshot host-odds-restored'
@@ -390,7 +394,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $installed = $role -ceq 'host' -or $Mode -cne 'missing'
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
-            $rows += 'OK channel ratlab.advanced.v52','OK fighter default 10 and range 2 to 30',
+            $rows += 'OK channel ratlab.advanced.v53','OK fighter default 10 and range 2 to 30',
                 'OK advanced frame 383 including epoch and tuning 67, task frame 33',
                 'OK action packet 5 bytes, medium afterlife command 5',
                 'OK puppet request 52 and bowl effect 23',
@@ -899,8 +903,14 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rules = Add-FixtureLabels $rules
             if ($Fault -eq 'wrongChanceTag') { $rules = $rules.Replace('@tarot:magician.name','@roles:job.magician') }
             if ($Fault -eq 'misplacedChance') { $rules = $rules.Replace('/job.tarot/page.odds','/job.magician/page.odds') }
-            if ($Fault -eq 'rawAutoChance') { $rules = $rules.Replace("`t9`t1`t@tarot:moon.name","`t-1`t1`t@tarot:moon.name") }
-            if ($Fault -eq 'staleChance' -and $stage -eq 'odds-zero') { $rules = $rules.Replace("`t10`t1`t@tarot:sun.name","`t9`t1`t@tarot:sun.name") }
+            if ($Fault -eq 'rawAutoChance') { $rules = $rules.Replace("`t6`t1`t@tarot:moon.name","`t-1`t1`t@tarot:moon.name") }
+            if ($Fault -eq 'oldTarotOdds' -and $stage -eq 'before') {
+                foreach ($card in 'hierophant','world') {
+                    $rules = $rules.Replace("`t2`t1`t@tarot:$card.name","`t1`t1`t@tarot:$card.name")
+                }
+                $rules = $rules -creplace '\t\d+\t1\t@tarot:(sun|moon|wheelup|wheeldown|tower|hangedman|lovers|devil|magician|star)\.name',"`t9`t1`t@tarot:`$1.name"
+            }
+            if ($Fault -eq 'staleChance' -and $stage -eq 'odds-zero') { $rules = $rules.Replace("`t13`t1`t@tarot:wheelup.name","`t12`t1`t@tarot:wheelup.name") }
             if ($Fault -eq 'lostAngel' -and $stage -eq 'odds-release') { $rules = $rules.Replace("`t3`t1`t@tarot:angel.name","`t2`t1`t@tarot:angel.name") }
             if ($Fault -eq 'unrestoredChance' -and $stage -eq 'odds-restored') { $rules = $rules.Replace("`t2`t1`t@tarot:death.name","`t0`t1`t@tarot:death.name") }
             if ($Fault -eq 'nestedBalance' -and $stage -eq 'before') {
@@ -1073,10 +1083,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'wrongChanceRange' { $rows = $rows.Replace('auto and range -1 to 100','auto and range 0 to 100') }
                 'guestReleaseButton' { $rows = $rows.Replace('view=odds-pair active=[','view=odds-pair active=[Button=Set Death to auto | ') }
                 'guestResetChances' { $rows = $rows.Replace('view=odds active=[','view=odds active=[Button=Reset all chances | ') }
-                'writableChance' { $rows = $rows.Replace('Value=The Sun/9','Step=The Sun/-/9/+') }
-                'wrongChanceLanguage' { $rows = $rows.Replace('Value=The Magician/9','Value=Magician/9') }
-                'wrongChanceFallback' { $rows = $rows.Replace('Value=太阳/9','Value=The Sun/9') }
-                'staleAutoValue' { $rows = $rows.Replace('Value=The Moon/10','Value=The Moon/9') }
+                'writableChance' { $rows = $rows.Replace('Value=The Sun/6','Step=The Sun/-/6/+') }
+                'wrongChanceLanguage' { $rows = $rows.Replace('Value=The Magician/16','Value=Magician/16') }
+                'wrongChanceFallback' { $rows = $rows.Replace('Value=太阳/6','Value=The Sun/6') }
+                'staleAutoValue' { $rows = $rows.Replace('Value=Wheel of Fortune · Upright/13','Value=Wheel of Fortune · Upright/12') }
                 'staleRitualView' { $rows = $rows.Replace('Scale ritual uses/On','Scale ritual uses/Off') }
                 'writableRitual' { $rows = $rows.Replace('Value=Scale ritual uses','Toggle=Scale ritual uses') }
                 'wrongRitualFallback' { $rows = $rows.Replace('Value=法阵次数随鼠数调整','Value=Scale ritual uses') }
@@ -1152,27 +1162,27 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localValue' { $rows = $rows -replace 'Robot chef duration \(s\)/13','Robot chef duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v38' }
-                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v51' }
-                'v42Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v42' }
-                'v44Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v44' }
-                'v45Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v45' }
-                'v49Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v49' }
-                'v50Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v50' }
-                'v48Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v48' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v38' }
+                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v52' }
+                'v42Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v42' }
+                'v44Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v44' }
+                'v45Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v45' }
+                'v49Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v49' }
+                'v50Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v50' }
+                'v48Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v48' }
                 'wrongAfterlifeBytes' { $rows = $rows -replace 'action packet 5 bytes','action packet 6 bytes' }
                 'wrongAfterlifeCommand' { $rows = $rows -replace 'medium afterlife command 5','medium afterlife command 0' }
                 'missingMediumNote' { $rows = $rows -notmatch '^view=medium ' }
-                'v47Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v47' }
+                'v47Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v47' }
                 'v47GambleBytes' { $rows = $rows -replace 'gamble ready 16 notice 54','gamble choice 9 notice 31' }
-                'v46Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v52','ratlab.advanced.v46' }
+                'v46Advanced' { $rows = $rows -replace 'ratlab\.advanced\.v53','ratlab.advanced.v46' }
                 'shortPuppetRequest' { $rows = $rows -replace 'puppet request 52','puppet request 48' }
                 'wrongBowlKind' { $rows = $rows -replace 'bowl effect 23','bowl effect 22' }
                 'v45TarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 28 result 30' }
                 'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
-                'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.51') }
-                'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.39') }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v52' }
+                'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.52') }
+                'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.52') }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v53' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -1261,7 +1271,7 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'cageOffDefault','oldCageTimingFlag','wrongCageTimingReport','obsoleteDone','wrongCare','wrongSnare','wrongSnarePrompt','swappedWarden',
     'linkedCageTimingPhone','linkedCageTimingPool','missingCageTiming','misplacedCageTimingNote','staleCageTimingView','writableCageTiming','unrestoredCageTiming',
     'unscaledConfig','ritualDefaultOn','linkedRitual','misplacedRitualNote','staleRitualView','writableRitual','unrestoredRitual',
-    'wrongChanceRange','misplacedChance','wrongChanceTag','rawAutoChance','staleChance','lostAngel','unrestoredChance',
+    'wrongChanceRange','misplacedChance','wrongChanceTag','rawAutoChance','oldTarotOdds','staleChance','lostAngel','unrestoredChance',
     'noReleaseButton','guestReleaseButton','guestResetChances','writableChance','wrongChanceLanguage','staleAutoValue',
     'misplacedWarden','misplacedHunt','oldWardenView',
     'linkedPhone','missingPhone','misplacedPhoneNote','stalePhoneView','writablePhone','oldWarning','oldWarningView',

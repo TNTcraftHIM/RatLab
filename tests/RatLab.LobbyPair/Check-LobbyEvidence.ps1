@@ -52,10 +52,10 @@ $cardGroups = [ordered]@{
 }
 # Each row holds the three groups in menu order. These are effective tickets, never the -1 config sentinel.
 $tickets = @{
-    'odds-restored' = @(1,1,2,2,4, 9,9,9,9,9, 9,9,9,9,9)
-    'odds-zero'     = @(1,1,0,2,4, 10,10,9,9,9, 9,9,9,9,9)
-    'odds-pair'     = @(1,1,0,3,4, 10,9,9,9,9, 9,9,9,9,9)
-    'odds-release'  = @(1,1,2,3,4, 9,9,9,9,9, 9,9,8,9,9)
+    'odds-restored' = @(2,2,2,2,4, 6,6,12,10,12, 8,16,12,3,3)
+    'odds-zero'     = @(2,2,0,2,4, 6,6,13,10,12, 8,17,12,3,3)
+    'odds-pair'     = @(2,2,0,3,4, 6,6,12,10,12, 8,17,12,3,3)
+    'odds-release'  = @(2,2,2,3,4, 6,6,12,10,12, 8,15,12,3,3)
 }
 $chanceRows = @{}
 foreach ($sample in $tickets.Keys) {
@@ -527,7 +527,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v52$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v53$' }
     if ($maps) {
         $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
         foreach ($route in '14 code 23 layout 11','15 code 24 layout 12','16 code 25 layout 13','17 code 26 layout 15') {

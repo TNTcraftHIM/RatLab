@@ -19,7 +19,7 @@ internal static class LocalView
     private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
     private static float FrameAge => Time.unscaledTime - _receivedAt;
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
-    internal static bool Afterlife => HasRoles && _state.Job == Job.Medium && _state.BoostUntil == 0 &&
+    internal static bool Afterlife => HasRoles && _state.Job is Job.Medium or Job.Tarot && _state.BoostUntil == 0 &&
         GameManager.instance.GetControlledPlayerController() is GhostController ghost && Matches(ghost);
     internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
@@ -273,19 +273,19 @@ internal static class LocalView
         if (!AcceptInput)
             return false;
 
-        if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
+        if (_state.Job is Job.Medium or Job.Tarot && InputController.instance.GetTauntTriggered())
         {
             var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
             if (!Matches(ghost) || !ghost.CanControlCharacter())
                 return false;
             if (!Afterlife)
-                return true;
+                return _state.Job == Job.Medium; // 只有主动离体的通灵师能发普通归位请求。
             // 法阵是即时交互，GetCurrentInteractable 只返回读条中的对象。
             if (InputController.instance.GetInteractionStartTriggered(InteractionKey.Use))
                 foreach (var action in ghost.PossibleInteractables)
                     if (action is Pentagram altar && altar && altar.CanBeInteractedBy(ghost))
                         return false;
-            return Projection.VesselFor(ghost);
+            return _state.Job == Job.Tarot || Projection.VesselFor(ghost);
         }
 
         if (_state.Job != Job.Chef || _state.Style == ChefStyle.None)

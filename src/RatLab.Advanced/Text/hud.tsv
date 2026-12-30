@@ -52,6 +52,8 @@ action.tarot	抽牌	Draw a card
 action.tarot-ally	替队友抽牌	Draw for ally
 tarot.self	对准身边的队友可替他抽	Aim at a nearby ally to draw for them.
 tarot.ally	替{0}抽牌	Draw for {0}
+action.tarot-last	最后一次翻牌	Final draw
+tarot.last	抽到天使就复活，否则仍是幽灵	Draw the Angel to revive. Otherwise you stay a ghost.
 action.gamble	进厨房猜碗	Play Three Bowls
 gamble.ready	随机选 {0} 米内的鼠 · {1} 秒内揭碗	Random rat within {0} m · {1}s to lift a bowl
 action.decoy	放出分身	Send decoys

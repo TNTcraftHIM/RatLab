@@ -663,7 +663,8 @@ internal static partial class NativeHud
         bool roles = state.Phase == Phase.Match;
         bool chef = roles ? state.Job == Job.Chef : actor is ChefController;
         bool ghost = actor is GhostController;
-        bool dead = state.Job == Job.Ghost || (ghost && state.Job != Job.Medium) ||
+        bool lastDraw = ghost && state.Job == Job.Tarot && state.BoostUntil == 0;
+        bool dead = state.Job == Job.Ghost || (ghost && state.Job != Job.Medium && !lastDraw) ||
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool watching = roles && !dead && actor is RatController shell && PuppetView.Watching(shell);
         bool playing = roles && !dead && !watching;
@@ -949,6 +950,17 @@ internal static partial class NativeHud
         _primary.Root.anchoredPosition = new Vector2(deny * 9 * Mathf.Sin(deny * 17f), 0f);
         _hint.color = Color.Lerp(Color.white, Coral, deny);
 
+        if (lastDraw)
+        {
+            if (refresh)
+            {
+                string key = HudArt.Binding("Taunt");
+                _primary.Set(1f, Lilac);
+                _primary.Label(Words.JobName(Job.Tarot), Text["action.tarot-last"], key);
+                HudArt.Set(_hint, key == Unbound ? MissingBinding : Text["tarot.last"]);
+            }
+            return;
+        }
         // 只有真正死亡的首次幽灵有还魂资格。主动离体的临界帧仍携带原截止时间。
         if (ghost && state.Job == Job.Medium && state.BoostUntil == 0)
         {

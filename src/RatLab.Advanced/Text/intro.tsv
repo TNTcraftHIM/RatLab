@@ -21,8 +21,8 @@ job.magician	按 {0} 和随机队友换位，成功后扣 {2}% 饱食度	Press {
 job.magician.tip	进笼也能换位。被抱时优先换位，换不了就挣扎	You can swap in a cage. When held, you swap if possible. Otherwise, you struggle.
 job.puppeteer	空手按 {0} 披上瞄准的物品，或用队友、鼠尸伪装。昏迷队友也行	Press {0} empty-handed to wear an item or mimic an ally or corpse. Stunned allies work too.
 job.puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或掀碗时，你加速 2 秒	Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
-job.tarot	空手按 {0} 自抽。对准队友就替他抽	Press {0} empty-handed to draw for yourself. Aim at an ally to draw for them.
-job.tarot.tip	笼里也能抽。高塔会暴露位置，手里的东西会掉	You can draw in a cage. The Tower reveals the target and makes them drop their item.
+job.tarot	空手按 {0} 自抽，对准队友替他抽。笼里也能抽	Press {0} empty-handed to draw, even in a cage. Aim at an ally to draw for them.
+job.tarot.tip	首次死亡后，按 {0} 最后翻一次牌。抽到天使就复活	After your first death, press {0} for one last draw. The Angel revives you.
 job.mole	你和厨师一起赢。厨师放手后，按 {0} 标记眼前的鼠	Win with the chef. Once released, press {0} to ping rats in sight.
 job.mole.tip	吃完食物能更快报点。厨师传送时你不动，也不掉物	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 job.wildcard	每 {2} 秒重抽技能，可能抽空。每招保留自己的冷却和储备	Draw every {2}s. You may draw a blank. Each skill keeps its cooldown and charge.

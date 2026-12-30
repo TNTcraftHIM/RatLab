@@ -510,16 +510,16 @@
         "name": "抽牌",
         "intent": "给自己或队友抽一张牌，争取补饱、脱困或推进任务，也可能失去位置优势甚至死亡。",
         "mechanisms": ["资源", "机动与位置", "交互与任务", "信息与误导"],
-        "trigger": "清醒、空手且未读条时按 F，笼内也能抽牌。对准 0.75 米内无遮挡的合格队友，替对方抽。牌对内鬼同样生效。移开准星给自己抽。共 15 张牌。默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 8%，其余 8 张各 9%。",
-        "cost": "成功抽牌即开始个人冷却 30 秒。坏牌和首抽的真愚者也计冷却。没有有效牌时不出牌，不扣冷却。目标失效不改给自己抽，不扣冷却。",
+        "trigger": "清醒、空手且未读条时按 F，笼内也能抽牌。对准 0.75 米内无遮挡的合格队友，替对方抽。牌对内鬼同样生效。移开准星给自己抽。共 15 张牌。默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%。",
+        "cost": "活鼠成功抽牌即开始个人冷却 30 秒。坏牌和首抽的真愚者也计冷却。没有有效牌时不出牌，不扣冷却。目标失效不改给自己抽，不扣冷却。",
         "resourceKey": "self.tarot.draw",
         "counter": "饱食充足时可先留牌。叼着任务物的队友可以先放下物品，防止高塔让交付中断。厨师收到警报后再判断要不要改道。",
-        "metric": "分别记录本局概率设置、受牌者、初抽牌、结算牌、饱食变化、死亡、进出笼、位移和实际完成的任务。单列补抽和没有可用牌的次数。",
+        "metric": "分别记录本局概率设置、受牌者、初抽牌、结算牌、饱食变化、死亡、进出笼、位移和实际完成的任务。单列补抽和没有可用牌的次数。幽灵首死自救的资格、发动与结果另记。",
         "tags": ["单鼠可用", "随机", "饱食度", "位移", "开笼", "任务"],
         "atoms": [
           {"op": "aim_card", "effect": "鼠眼先选准星下最近的身体，未指向其他鼠时才选本人", "source": "src/RatLab.Advanced/Tarot.cs#Aim"},
           {"op": "check_card", "effect": "房主重验双方身体、距离、遮挡和交互状态，拒绝失效目标", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
-          {"op": "draw_card", "effect": "房主在「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」设定初抽分布。命运之轮正逆位默认各占 9%。0% 只禁直抽，100% 只抽该牌。条件不满足时剔除失效牌，按剩余非愚者牌的权重补抽", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
+          {"op": "draw_card", "effect": "房主在「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」设定初抽分布。命运之轮默认正位 12%、逆位 10%。0% 只禁直抽，100% 只抽该牌。条件不满足时剔除失效牌，按剩余非愚者牌的权重补抽", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
           {"op": "sun", "effect": "太阳把受牌者的饱食度补到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "moon", "effect": "月亮把受牌者的饱食度降到 0，饥饿宽限仍由原版处理", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "wheel_up", "effect": "正位为全队活鼠各补 25 个百分点，最多到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
@@ -533,7 +533,7 @@
           {"op": "star", "effect": "星星把受牌鼠送到合格的笼外队友身旁，队友不动", "source": "src/RatLab.Advanced/TarotLanding.cs#NearRat"},
           {"op": "hierophant", "effect": "教皇在笼内外都能开门，只需笼里关着活鼠，笼里所有鼠都可出去，不计手动救援分", "source": "src/RatLab.Advanced/TarotCage.cs#Open"},
           {"op": "angel", "effect": "天使随机复活一名已死队友，无人可救时补抽。复活不扣法阵次数", "source": "src/RatLab.Advanced/Tarot.cs#Apply"},
-          {"op": "fool", "effect": "直接抽到愚者时从其余 14 张中等概率借一张假面，初抽概率为 0% 的牌也可出现。补抽不出愚者，只有首抽的真愚者会展示假面", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Reveal"},
+          {"op": "fool", "effect": "直接抽到愚者时从其余 14 张中等概率借一张假面，初抽概率为 0% 的牌也可出现。活鼠补抽不出愚者，只有首抽的真愚者会展示假面", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Reveal"},
           {"op": "lovers", "effect": "恋人随机配对另一只活鼠，两鼠平分原有饱食度。没有搭档时补抽", "source": "src/RatLab.Advanced/Tarot.cs#Apply"},
           {"op": "reveal_card", "effect": "鼠队、内鬼和普通幽灵都能看牌。厨师看不到牌。大家都能看到谁给谁抽牌和实际生效的对象姓名。恋人显示两人的名字，只有配对双方能看到饱食度变化的具体数字", "source": "src/RatLab.Advanced/Tarot.cs#Draw"}
         ],
@@ -551,7 +551,7 @@
           {"name": "已满或恋人双方没有可分配的差额", "results": [], "used": true},
           {"name": "起手不符、队友已离开范围或没有有效牌", "results": [], "used": false}
         ],
-        "reason": "只结算一张。沿用补充和均分的原有计价，不按人数累加。新增八张牌的效果尚未估分，未列入局面上限。坏牌记风险，零分不表示没有损失。",
+        "reason": "只算活鼠抽牌。塔罗师首次死亡后，仍有复活资格时，可操控幽灵按 F 抽一次。天使按房主设置的概率让自己复活，默认 2%，不扣法阵次数。其余结果都是愚者，不补抽，不能再抽。没有复活资格时不开放。幽灵自救单列，不计入本次预算。沿用补充和均分的原有计价，不按人数累加。新增八张牌的效果尚未估分，未列入局面上限。坏牌记风险，零分不表示没有损失。",
         "budget": {"A": 2, "F": 1, "R": 2, "C": 1}
       }
     ]

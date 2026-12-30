@@ -59,7 +59,7 @@ internal static class Movement
         rat.Velocity.x = rat.Velocity.z = 0f;
     }
 
-    // 猜碗只在双方入场时锁住操作。开始后走跑、跳跃、转头和语音沿用原版。
+    // 入场后若方向还没松开，只在原版物理步拦住移动，仍能转头观察和说话。
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
     private static void Control(PlayerController __instance, ref bool __result)
     {
@@ -69,7 +69,8 @@ internal static class Movement
             (__instance is ChefController chef && Duel.Stunned(chef)))
             __result = false;
         else if (__instance is RatController rat &&
-            (ExileStage.BlocksControl(rat) || PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
+            (ExileStage.BlocksControl(rat) || PuppetView.Watching(rat) ||
+                (Time.inFixedTimeStep && (Rooted(rat) || GambleView.WaitForRelease(rat)))))
             __result = false;
     }
 
@@ -78,8 +79,11 @@ internal static class Movement
     private static void AfterInput(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
     {
         ExileStage.KeepView(__instance);
+        // 两个物理步之间也可能已经松开又按下。
+        GambleView.SampleMove(__instance);
         if ((___inputJumpStart || ___inputJumpEnd) &&
-            ((Gamble.Contains(__instance) && Gamble.Phase == GambleResult.Preparing) || Rooted(__instance)))
+            ((Gamble.Contains(__instance) && Gamble.Phase == GambleResult.Preparing) ||
+                GambleView.WaitForRelease(__instance) || Rooted(__instance)))
             ___inputJumpStart = ___inputJumpEnd = false;
     }
 
@@ -139,7 +143,8 @@ internal static class Movement
         if (Gamble.Contains(rat))
         {
             // 准备时消除带进来的冲刺、跳跃和水平惯性。整场都不叠加职业推力。
-            if (Gamble.Phase == GambleResult.Preparing)
+            GambleView.SampleMove(rat);
+            if (Gamble.Phase == GambleResult.Preparing || GambleView.WaitForRelease(rat))
             {
                 rat.IsSprinting = false;
                 StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);

@@ -26,7 +26,7 @@ internal static class TarotHud
 
     internal static string Name(RatController rat) => PlayerName(rat) ?? Words.Events["swap.name"];
 
-    private static string PlayerName(RatController rat)
+    private static string PlayerName(PlayerController rat)
     {
         string name = rat ? SwapRules.DisplayName(rat.UserNameVar.Value.ToString()) : null;
         if (name != null)
@@ -57,7 +57,7 @@ internal static class TarotHud
     private static bool ReadNames(GameManager game, double now)
     {
         var before = (_caster, _target, _partner);
-        foreach (var other in game.RatControllers)
+        foreach (var other in game.AllPlayerControllers)
         {
             if (!other || !other.IsSpawned || other.UserNameVar.Value.Length == 0)
                 continue;
@@ -69,6 +69,10 @@ internal static class TarotHud
             if (HasPartner && _partner == null && id == _result.Partner)
                 _partner = id == _result.Caster ? _caster : id == _result.Target ? _target : PlayerName(other);
         }
+        // 首死抽中天使时，原幽灵已被新身体替换。这个人也是自己的施牌人和受牌人。
+        if (_caster == null && _result.Card == TarotCard.Angel && _result.Caster == _result.Target && _partner != null &&
+            !game.AllPlayerControllers.Exists(p => p && p.IsSpawned && p.NetworkObjectId == _result.Caster))
+            _caster = _target = _partner;
         _nextNames = _caster == null || _target == null || (HasPartner && _partner == null)
             ? now + .2d : double.PositiveInfinity;
         return before != (_caster, _target, _partner);

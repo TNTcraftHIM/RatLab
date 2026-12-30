@@ -25,7 +25,13 @@ internal static class TarotAngel
         if (candidates.Count == 0)
             return null;
 
-        var target = candidates[Random.Range(0, candidates.Count)];
+        return ReviveGhost(candidates[Random.Range(0, candidates.Count)]);
+    }
+
+    // 普通天使救队友，首死天使只救自己。两条路径共用原版复活与免费标记。
+    internal static RatController ReviveGhost(GhostController target)
+    {
+        var game = GameManager.instance;
         ulong owner = target.OwnerClientId;
         int round = Round.Id;
         var item = target.HeldObject;
@@ -54,20 +60,21 @@ internal static class TarotAngel
                 rat.RatStateVar.Value != RatController.RatState.Dead)
                 return rat;
         return null;
+    }
 
-        // 中途加入的旁观幽灵没有遗体。通灵师旧尸尚在时，也要排除同一玩家仍存活的原身。
-        bool DeadTeammate(ulong id)
+    // 中途加入的旁观幽灵没有遗体。通灵师旧尸尚在时，也要排除同一玩家仍存活的原身。
+    private static bool DeadTeammate(ulong id)
+    {
+        var game = GameManager.instance;
+        bool dead = false;
+        foreach (var rat in game.RatControllers)
         {
-            bool dead = false;
-            foreach (var rat in game.RatControllers)
-            {
-                if (!rat || !rat.IsSpawned || rat.OwnerClientId != id)
-                    continue;
-                if (rat.RatStateVar.Value != RatController.RatState.Dead)
-                    return false;
-                dead |= rat.ControllingClientIdVar.Value == RatStatus.Parked;
-            }
-            return dead;
+            if (!rat || !rat.IsSpawned || rat.OwnerClientId != id)
+                continue;
+            if (rat.RatStateVar.Value != RatController.RatState.Dead)
+                return false;
+            dead |= rat.ControllingClientIdVar.Value == RatStatus.Parked;
         }
+        return dead;
     }
 }

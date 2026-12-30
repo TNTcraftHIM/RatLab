@@ -952,8 +952,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v52" && TestProtocol.PreviousChannel == "ratlab.advanced.v51" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v52 session without a v51 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v53" && TestProtocol.PreviousChannel == "ratlab.advanced.v52" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v53 session without a v52 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
