@@ -44,7 +44,7 @@ public sealed partial class TrioProbe
         GameCamera.instance.HardsetPosition();
     }
 
-    private static bool BowlPrompt(bool result, bool hit = false)
+    private static bool BowlPrompt(bool result, bool hit = false, bool heldMove = false)
     {
         var screen = Canvas.GetScreen<GameScreen>().transform;
         var root = screen.Find("RatLab Bowl");
@@ -62,7 +62,8 @@ public sealed partial class TrioProbe
             (Cook ? action.text == "走近碗，对准后按 E 揭开" && !Visible(hint) :
                 action.text == (_answer switch { 1 => "厨师左侧 · 1 号碗", 2 => "厨师正中 · 2 号碗", 3 => "厨师右侧 · 3 号碗", _ => null }) &&
                 Mathf.Abs(GameCamera.instance.Cam.fieldOfView - GameCamera.instance.FirstPersonRatFov) < .2f &&
-                Visible(hint) && hint.text == "移动会让厨师看见碗动");
+                Visible(hint) && !hint.isTextTruncated && !hint.isTextOverflowing &&
+                hint.text == (heldMove ? "松开方向键，别让碗动" : "你被赌徒选中了，别暴露你在哪个碗下。"));
     }
 
     private static IEnumerable<Func<bool>> CheckBowls()
@@ -120,6 +121,7 @@ public sealed partial class TrioProbe
         var dropped = tarotPicked ? first : second;
         var kept = tarotPicked ? second : first;
         bool playing = Cook || target.IsOwner;
+        bool heldMove = target.IsOwner && round == 1;
         string side = Cook ? "Chef" : playing ? "Rat" : "Observer";
         // A third player keeps the ordinary restaurant view and the other meal. Never read the host's referee.
         bool AtTable(PlayerController player) => Vector3.Distance(player.CharacterController.transform.position, KitchenCenter) < 5;
@@ -128,7 +130,7 @@ public sealed partial class TrioProbe
         {
             bool arrived = AtTable(_chef) && AtTable(target) && !AtTable(witness) && target.EnteredObject &&
                 target.EnteredObject.EnteredBy == target && target.EnteredObject.OwnerClientId == target.OwnerClientId &&
-                (!playing || SeenHand("Pending") && BowlPrompt(false));
+                (!playing || SeenHand("Pending") && BowlPrompt(false, heldMove: heldMove));
             if (!arrived && Now >= trace)
             {
                 trace = Now + 1;
@@ -155,7 +157,7 @@ public sealed partial class TrioProbe
         Require("only the drawn rat sees the secret before the guess", Fresh && Epoch == _epoch && !_badPacket &&
             secret == target.IsOwner && bowl == _answer && _notices == (playing ? 2 : 0) && _wire == (playing && !Host ? 2 : 0) &&
             active.Count == 3 && SameGrips() && !_chef.IsHoldingItem && !_actor.IsLocallyMuted && !_shell.IsLocallyMuted &&
-            (playing ? hand.Equals(_lastNotice) && BowlPrompt(false) && (byte)Read(hand, "Bowl") == 0 &&
+            (playing ? hand.Equals(_lastNotice) && BowlPrompt(false, heldMove: heldMove) && (byte)Read(hand, "Bowl") == 0 &&
                 (uint)Read(hand, "Turn") == 1 && deadline > ServerNow && deadline <= ServerNow + 6.2 &&
                 deadline >= HandUntil("Preparing") + 1 && HandUntil("Preparing") >= start + 4.8 &&
                 _bowlIds != null && active.SetEquals(_bowlIds) &&
@@ -168,6 +170,25 @@ public sealed partial class TrioProbe
             $"turn={Read(hand, "Turn")} until={deadline.ToString("R", CultureInfo.InvariantCulture)} bowl={bowl} " +
             $"notices={_notices} wire={_wire} ready={_ready} secret={secret} ids={list} dropped={dropped.NetworkObjectId} kept={kept.NetworkObjectId}");
 
+        if (heldMove)
+        {
+            var occupied = target.EnteredObject;
+            var at = target.CharacterController.bounds.center;
+            var spot = occupied.transform.position;
+            float startPhysics = Time.fixedTime;
+            yield return Delay(.20f);
+            int stillMs = Millimeters(Time.fixedTime - startPhysics);
+            int ratMm = Millimeters(GroundPlane(target.CharacterController.bounds.center - at).magnitude);
+            int bowlMm = Millimeters(GroundPlane(occupied.transform.position - spot).magnitude);
+            Require("entry direction is held while mouse and bowl stay still",
+                InputController.instance.GetMove().x > .5f && CoveredBy(target, occupied) &&
+                BowlPrompt(false, heldMove: true) && stillMs >= 100 && ratMm <= 10 && bowlMm <= 10);
+            Move = Vector2.zero;
+            yield return Until("neutral input restores the movement hint", () =>
+                InputController.instance.GetMove() == Vector2.zero && CoveredBy(target, occupied) && BowlPrompt(false), 1);
+            Log($"table r={round} stage=release target={target.NetworkObjectId} axis=right stillMs={stillMs} " +
+                $"ratMm={ratMm} bowlMm={bowlMm} neutral=True");
+        }
         // Only after the three blind observations does the test driver read the mouse's own answer.
         yield return CardsGate("bowl-blind");
         yield return CardsGate("bowl-secret", secret ? $"{target.NetworkObjectId}|{bowl}" : "-");

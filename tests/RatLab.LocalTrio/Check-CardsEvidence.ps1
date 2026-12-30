@@ -56,7 +56,7 @@ function Test-CardsDraw {
     $view = "face=(?<face>$cardId) alerts=(?<alerts>[01]) wait=(?<wait>$number) taunts=(?<taunts>[0-2]) " +
         "partner=(?<partner>$id) delta=(?<delta>-?\d+) shown=(?<shown>-?\d+) full=(?<full>True|False) " +
         'free=(?<free>True|False) flashed=(?<flashed>True|False)'
-    $draw = if ($round -eq 1) { 'fool-death ticket=[4-7]' } else { 'lovers ticket=(?:6[4-9]|7[0-2])' }
+    $draw = if ($round -eq 1) { 'fool-death ticket=[4-7]' } else { 'lovers ticket=(?:5[7-9]|6[0-8])' }
     $expectedCard,$expectedReveal = if ($round -eq 1) { '7','9' } else { '8','8' }
     $food = $deal = $null
     $remaining = 30
@@ -186,6 +186,13 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
     $item = $Ids.Split('/')[$Choice-1]
     $picked = "choice=$Choice item=$item"
 
+    if ($round -eq 1 -and $Peer.side -ceq 'Rat') {
+        $release = Read-SeatRecord $Peer ($prefix + "release $target axis=right stillMs=(?<duration>\d+) " +
+            'ratMm=(?<rat>\d+) bowlMm=(?<bowl>\d+) neutral=True') 'entry direction released'
+        if ([int]$release.duration -lt 100 -or [int]$release.rat -gt 10 -or [int]$release.bowl -gt 10) {
+            throw 'Motion during held entry direction'
+        }
+    }
     $null = Read-SeatRecord $Peer 'OK same three original network bowls and no observer answer' "shared table $round"
     if ($Peer.side -ceq 'Observer') {
         $null = Read-SeatRecord $Peer 'OK native rat movement takes only its occupied bowl' "witness movement $round"

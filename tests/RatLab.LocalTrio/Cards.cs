@@ -94,6 +94,9 @@ public sealed partial class TrioProbe
         {
             _bowlIds = ids;
             _answer = bowl;
+            // Carry an already-held direction into the first deal. The other deal enters neutral.
+            if (!Cook && _cardsRound == 1)
+                Move = Vector2.right;
             _badPacket |= (Cook ? bowl != 0 : bowl is < 1 or > 3) || ids.Distinct().Count() != 3 ||
                 ids.Any(i => i == _chef.NetworkObjectId || i == _actor.NetworkObjectId || i == _shell.NetworkObjectId);
         }

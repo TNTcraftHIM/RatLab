@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Ordered records shared by the loopback probes using TwoRounds.
-param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care','LastDraw')][string]$Scenario)
 . "$PSScriptRoot/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
 $version = Get-RatLabVersion
@@ -27,7 +27,7 @@ function Read-SeatNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = 'channel=ratlab\.advanced\.v52 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
+$wire = 'channel=ratlab\.advanced\.v53 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $roles = 'host','one','two'
@@ -38,7 +38,7 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
     foreach ($role in $roles) {
         $all = Get-Content -LiteralPath "$dest/$Token-$role.log" -Encoding utf8
         $errors = @($all -match ('Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|' +
-            'Failed to load plugin|\[Trio17\].* FAIL |unexpected (props packet|prop effect|cards packet|spirit packet|angel packet|care packet)'))
+            'Failed to load plugin|\[Trio17\].* FAIL |unexpected (props packet|prop effect|cards packet|spirit packet|angel packet|care packet|lastdraw packet)'))
         if ($errors.Count) { throw "$role failed $($errors[0])" }
         $lines = @(foreach ($line in $all -cmatch '\[Trio17\]') {
             if ($line -cnotmatch "\[Trio17\] $role t=$number (.+)$") { throw "$role invalid log prefix $line" }
@@ -55,9 +55,9 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
         }
         $null = Read-SeatRecord $peer "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
         $null = Read-SeatRecord $peer 'OK role cage check defaults on and follows the host fixture' 'cage timing preset'
-        $null = Read-SeatRecord $peer 'OK v52 wire sizes' 'v52 wire sizes'
+        $null = Read-SeatRecord $peer 'OK v53 wire sizes' 'v53 wire sizes'
         if ($Scenario -ceq 'Props') { $null = Read-SeatRecord $peer 'OK props request=52 bowl=23' 'props protocol' }
-        $null = Read-SeatRecord $peer $wire 'v52 wire layout'
+        $null = Read-SeatRecord $peer $wire 'v53 wire layout'
         $plugins = Read-SeatRecord $peer "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
         if ($peer.hostSide) { $modules = $plugins.ids }
         if ($plugins.ids -cne $modules -or ($modules.Split(',') | Select-Object -Unique).Count -ne 4) { throw "$role inconsistent module IDs" }

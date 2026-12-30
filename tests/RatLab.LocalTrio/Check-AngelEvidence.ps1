@@ -51,7 +51,7 @@ foreach ($round in 1,2) {
     }
 
     # Both opening tickets must select Angel. In the first round only, 94 tickets remain
-    # after excluding the failed Angel and Fool. Sun occupies indices 6 through 13.
+    # after excluding the failed Angel and Fool. Sun occupies indices 6 through 11.
     $self = "actor=$($caster.actor)"
     $null = Read-SeatRecord $caster "angelAim r=$round $self target=$($caster.actor) empty=True" "self aim $round"
     foreach ($peer in $peers) {
@@ -59,7 +59,7 @@ foreach ($round in 1,2) {
     }
     $null = Read-SeatRecord $caster "angelF r=$round $self count=1 control=True" "caster F $round"
     if (!$revive) {
-        $retry = Read-SeatRecord $peers[0] ('angelRedraw r=1 ticket=(?:[6-9]|1[0-3]) excluded=32896 ' +
+        $retry = Read-SeatRecord $peers[0] ('angelRedraw r=1 ticket=(?:[6-9]|1[01]) excluded=32896 ' +
             "before=(?<before>$number) after=(?<after>$number) mateBefore=(?<mateBefore>$number) mateAfter=(?<mateAfter>$number)") 'weighted Sun redraw'
         $before = Read-SeatNumber $retry.before
         $mate = Read-SeatNumber $retry.mateBefore

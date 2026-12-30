@@ -32,7 +32,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
         }
         $lines += 'OK tarot pair in reach and empty caster'
         $card = if ($r -eq 1) { 7 } else { 8 }
-        $mode = if ($r -eq 1) { "fool-death ticket=$(4+($Case-1)%4)" } else { "lovers ticket=$(64+($Case-1)%9)" }
+        $mode = if ($r -eq 1) { "fool-death ticket=$(4+($Case-1)%4)" } else { "lovers ticket=$(57+($Case-1)%12)" }
         $beforeA,$beforeB = '0.125000','0.875000'
         $afterA,$afterB = $beforeA,$beforeB
         if ($r -eq 2) {
@@ -109,6 +109,9 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $choice = if ($r -eq 1) { @(2,3,1)[$answer-1] } else { $answer }
         $item = @(0,712,703)[$choice-1]
         if ($cook) { $lines += "OK blind chef uses only the selected rat's observed hand" }
+        if ($secret -and $r -eq 1) {
+            $lines += "table r=1 stage=release target=$target axis=right stillMs=200 ratMm=1 bowlMm=0 neutral=True"
+        }
         $lines += 'OK same three original network bowls and no observer answer'
         if ($playing) {
             $lines += 'OK three native bowls share one level table without a marked answer'
@@ -205,8 +208,8 @@ Test-SeatRejection host 'draw=fool-death ticket=\d+' 'draw=fool-death ticket=3' 
 foreach ($ticket in 8,9,10) {
     Test-SeatRejection host 'draw=fool-death ticket=\d+' "draw=fool-death ticket=$ticket" 'hunger sample 1'
 }
-Test-SeatRejection host 'draw=lovers ticket=\d+' 'draw=lovers ticket=63' 'hunger sample 2'
-Test-SeatRejection host 'draw=lovers ticket=\d+' 'draw=lovers ticket=73' 'hunger sample 2'
+Test-SeatRejection host 'draw=lovers ticket=\d+' 'draw=lovers ticket=56' 'hunger sample 2'
+Test-SeatRejection host 'draw=lovers ticket=\d+' 'draw=lovers ticket=69' 'hunger sample 2'
 Test-SeatRejection one 'card=7 reveal=9' 'card=7 reveal=7' 'Wrong mouse draw'
 Test-SeatRejection two 'card=7 reveal=9' 'card=9 reveal=9' 'Wrong mouse draw'
 Test-SeatRejection one 'card=7 reveal=9' 'card=7 reveal=14' 'Wrong mouse draw'
@@ -221,14 +224,14 @@ Test-SeatRejection one '(tarot canvas r=1 .*?title=)愚者' '$1死神' 'wrong ta
 Test-SeatRejection host '(kitchenNotice phase=Preparing .*?left=)\S+' '${1}6.000' 'Wrong notice window 1-Preparing'
 Test-SeatRejection host '(kitchenNotice phase=Pending .*?left=)\S+' '${1}7.940' 'Wrong notice window 1-Pending'
 Test-SeatRejection one '(kitchenNotice phase=Chasing side=Chef .*?left=)\S+' '${1}2.201' 'Wrong notice window 2-Chasing'
-Test-SeatRejection host 'advanced\.v52' 'advanced.v47' 'v52 wire layout'
-Test-SeatRejection one 'advanced\.v52' 'advanced.v44' 'v52 wire layout'
-Test-SeatRejection two 'advanced\.v52' 'advanced.v45' 'v52 wire layout'
-Test-SeatRejection host 'advanced\.v52' 'advanced.v46' 'v52 wire layout'
-Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v52 wire layout'
-Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v52 wire layout'
-Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v52 wire layout'
-Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v52 wire layout'
+Test-SeatRejection host 'advanced\.v53' 'advanced.v47' 'v53 wire layout'
+Test-SeatRejection one 'advanced\.v53' 'advanced.v44' 'v53 wire layout'
+Test-SeatRejection two 'advanced\.v53' 'advanced.v45' 'v53 wire layout'
+Test-SeatRejection host 'advanced\.v53' 'advanced.v46' 'v53 wire layout'
+Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v53 wire layout'
+Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v53 wire layout'
+Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v53 wire layout'
+Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v53 wire layout'
 Test-SeatRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
 Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-SeatRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
@@ -344,6 +347,11 @@ Test-SeatRejection host 'OK three native bowls share one level table without a m
 Test-SeatRejection $mouse '(table r=1 stage=seats .*?ids=)(\d+)/(\d+)/' '${1}${3}/${2}/' 'native bowls 1'
 Test-SeatRejection host '(table r=1 stage=seats .*?owner=)\d+' '${1}0' 'native bowls 1'
 Test-SeatRejection one '(table r=2 stage=seats .*?ghosts=)0' '${1}1' 'native bowls 2'
+Test-SeatRejection $mouse 'stage=release target=' 'stage=skipped target=' 'entry direction released'
+Test-SeatRejection $mouse 'neutral=True' 'neutral=False' 'entry direction released'
+Test-SeatRejection $mouse 'stillMs=\d+' 'stillMs=99' 'Motion during held entry direction'
+Test-SeatRejection $mouse '(stage=release .*?ratMm=)\d+' '${1}11' 'Motion during held entry direction'
+Test-SeatRejection $mouse '(stage=release .*?bowlMm=)\d+' '${1}11' 'Motion during held entry direction'
 Test-SeatRejection $mouse 'OK real D moves the same hidden mouse' 'OK skipped' 'rat input 1'
 Test-SeatRejection $mouse '(table r=1 stage=push .*?key=)D' '${1}-' 'moving bowl 1'
 Test-SeatRejection host '(table r=1 stage=push .*?key=)-' '${1}D' 'moving bowl 1'

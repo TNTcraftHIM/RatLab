@@ -41,7 +41,7 @@ function New-AngelLog([string]$Role, [string]$First, [string]$Second, [string]$N
         if ($Role -eq $pilot) { $lines += "angelF r=$r actor=$caster count=1 control=True" }
         if ($Role -eq 'host') {
             if (!$secondRound) {
-                $retry = if ($First -eq 'one') { 6 } else { 13 }
+                $retry = if ($First -eq 'one') { 6 } else { 11 }
                 $lines += "angelRedraw r=1 ticket=$retry excluded=32896 before=0.980000 after=1.000000 mateBefore=0.976500 mateAfter=0.976500"
             }
             $lines += "angelDraw r=$r ticket=$(7+$r) caster=$caster target=$caster card=$card reveal=$card sent=2 revived=$([int]$secondRound) partner=$linked picks=$(3-$r)"
@@ -101,7 +101,7 @@ $revived = Get-AngelSeat 2 None
 $reader = Get-AngelSeat 2 Tarot
 Test-SeatRejection host 'angelRedraw r=1 ' 'missingRedraw r=1 ' 'weighted Sun redraw'
 Test-SeatRejection host 'angelRedraw r=1 ticket=\d+' 'angelRedraw r=1 ticket=5' 'weighted Sun redraw'
-Test-SeatRejection host 'angelRedraw r=1 ticket=\d+' 'angelRedraw r=1 ticket=14' 'weighted Sun redraw'
+Test-SeatRejection host 'angelRedraw r=1 ticket=\d+' 'angelRedraw r=1 ticket=12' 'weighted Sun redraw'
 Test-SeatRejection host 'excluded=32896' 'excluded=32768' 'weighted Sun redraw'
 Test-SeatRejection host 'excluded=32896' 'excluded=128' 'weighted Sun redraw'
 Test-SeatRejection host '(angelRedraw r=1 .*?before=)\S+' '${1}1.000000' 'Wrong Sun fullness change'

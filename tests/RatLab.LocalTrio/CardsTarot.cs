@@ -72,7 +72,7 @@ public sealed partial class TrioProbe
         {
             var before = Random.state;
             int ticket = Random.Range(0, 100);
-            if (_cardsRound == 1 ? ticket is < 4 or > 7 || Random.Range(0, 14) != 7 : ticket is < 64 or > 72)
+            if (_cardsRound == 1 ? ticket is < 4 or > 7 || Random.Range(0, 14) != 7 : ticket is < 57 or > 68)
                 continue;
             _drawTicket = ticket;
             Random.state = before;

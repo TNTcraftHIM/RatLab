@@ -82,7 +82,7 @@ public sealed partial class TrioProbe
     }
 
     // Only choose the RNG state. Removing Angel (2 tickets) and Fool (4) leaves 94;
-    // Hierophant, Death and World precede the eight Sun tickets in that reduced pool.
+    // Hierophant, Death and World precede the six Sun tickets in that reduced pool.
     private static void BeforeDraw(RatController rat, ulong target)
     {
         _badPacket |= !Host || !_watch || ++_draws != 1 || rat != _actor || target != _actor.NetworkObjectId;
@@ -100,7 +100,7 @@ public sealed partial class TrioProbe
             if (ticket is not (8 or 9))
                 continue;
             int next = Second ? -1 : Random.Range(0, 94);
-            if (!Second && next is < 6 or > 13)
+            if (!Second && next is < 6 or > 11)
                 continue;
             _retryTicket = next;
             _ticket = ticket;

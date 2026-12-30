@@ -2,7 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [ValidateSet('Local','Rush','Rooms','Cards','Props','Spirit','Angel','Care','LastDraw',IgnoreCase=$false)][string]$Scenario = 'Local',
     [switch]$Marks,
     [switch]$Miss,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,

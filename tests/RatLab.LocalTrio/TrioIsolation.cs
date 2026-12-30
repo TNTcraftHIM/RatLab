@@ -45,8 +45,10 @@ internal static class TrioIsolation
         settings.VoiceChatVolume = 0;
     }
 
+#if !TRIO_LAST_DRAW
     [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetTauntTriggered))]
     private static void Taunt(ref bool __result) => __result = TrioProbe.PressF;
+#endif
 
     [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetMove))]
     private static void Move(ref Vector2 __result)

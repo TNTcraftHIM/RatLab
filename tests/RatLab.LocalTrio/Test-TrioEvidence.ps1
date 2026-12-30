@@ -36,28 +36,28 @@ try {
     $shell = if (Select-String -LiteralPath "$temp/$Token-one.log" -CaseSensitive -Pattern ' match epoch=.* job=None ' -Quiet) { 'one' } else { 'two' }
     $pilot = if ($shell -ceq 'one') { 'two' } else { 'one' }
     Test-TrioRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-    foreach ($old in @(15) + (23..51)) {
-        Test-TrioRejection host ' channel=ratlab\.advanced\.v52' " channel=ratlab.advanced.v$old" 'v52 wire layout'
+    foreach ($old in @(15) + (23..52)) {
+        Test-TrioRejection host ' channel=ratlab\.advanced\.v53' " channel=ratlab.advanced.v$old" 'v53 wire layout'
     }
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.39 ' 'unexpected plugin set'
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.43 ' 'unexpected plugin set'
     foreach ($size in 33,218,234,236,300,345,369,378,379,382,384,400,401,404,405) {
-        Test-TrioRejection $pilot ' payload=383 frame=379' " payload=$size frame=$($size - 4)" 'v52 wire layout'
+        Test-TrioRejection $pilot ' payload=383 frame=379' " payload=$size frame=$($size - 4)" 'v53 wire layout'
     }
-    Test-TrioRejection $pilot ' payload=383' ' payload=379' 'v52 wire layout'
-    Test-TrioRejection $pilot ' frame=379' ' frame=375' 'v52 wire layout'
+    Test-TrioRejection $pilot ' payload=383' ' payload=379' 'v53 wire layout'
+    Test-TrioRejection $pilot ' frame=379' ' frame=375' 'v53 wire layout'
     foreach ($size in 62,63,66,68,71,72) {
-        Test-TrioRejection $pilot ' tuning=67' " tuning=$size" 'v52 wire layout'
+        Test-TrioRejection $pilot ' tuning=67' " tuning=$size" 'v53 wire layout'
     }
-    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'v52 wire layout'
-    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v52 wire layout'
-    Test-TrioRejection host ' action=5' ' action=4' 'v52 wire layout'
-    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v52 wire layout'
+    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'v53 wire layout'
+    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v53 wire layout'
+    Test-TrioRejection host ' action=5' ' action=4' 'v53 wire layout'
+    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v53 wire layout'
     Test-TrioRejection host ' OK ritual scaling defaults off' ' missing altar preset' 'ordinary altar preset'
     Test-TrioRejection host ' OK role cage check defaults on and follows the host fixture' ' missing cage preset' 'cage timing preset'
-    Test-TrioRejection $pilot ' OK v52 wire sizes' ' missing layout check' 'v52 wire sizes'
+    Test-TrioRejection $pilot ' OK v53 wire sizes' ' missing layout check' 'v53 wire sizes'
     Test-TrioRejection $shell ' PASS checks=' ' FAIL unexpected packet checks=' 'failed'
-    Test-TrioRejection $pilot ' OK shuffled v52 layout and no hunt or trap' ' missing settings' 'v52 round settings'
+    Test-TrioRejection $pilot ' OK shuffled v53 layout and no hunt or trap' ' missing settings' 'v53 round settings'
     Test-TrioRejection host ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'profile guard'
     Test-TrioRejection host ' report bytes=32' ' report bytes=31' 'Wrong report sender'
     Test-TrioRejection host ' sender=\d+ actor=' ' sender=0 actor=' 'Wrong report sender'
