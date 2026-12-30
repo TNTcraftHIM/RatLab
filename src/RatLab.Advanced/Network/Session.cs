@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v44";
+    internal const string Channel = "ratlab.advanced.v45";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -16,6 +16,10 @@ internal static class Session
     private static readonly int SightBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ScoutSignal>();
     private static readonly int DuelBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<DuelRequest>();
     private static readonly int ExileBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ExileReport>();
+    private static readonly int ChoiceBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleChoice>();
+    private static readonly int GambleNoticeBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleNotice>();
+    private static readonly int TarotRequestBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotRequest>();
+    private static readonly int TarotResultBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotResult>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int AimedBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
@@ -270,6 +274,49 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet, NetworkDelivery.ReliableSequenced);
     }
 
+    public static void RequestGamble(uint turn, byte bowl)
+    {
+        var choice = new GambleChoice { Turn = turn, Bowl = bowl };
+        if (!Roles || !choice.Valid)
+            return;
+        if (_host)
+            Plugin.RequestGamble(_network.LocalClientId, turn, bowl);
+        else
+            SendPacket(NetworkManager.ServerClientId, in choice);
+    }
+
+    public static void RequestTarot(ulong caster, ulong target, double at)
+    {
+        var request = new TarotRequest { Caster = caster, Target = target, At = at };
+        if (!Roles || !request.Valid(_network.ServerTime.Time))
+            return;
+        if (_host)
+            Plugin.RequestTarot(_network.LocalClientId, caster, target, at);
+        else
+            SendPacket(NetworkManager.ServerClientId, in request);
+    }
+
+    // 由各自的房主裁决逻辑选定收件人。这两种通知只单发，不进入全员状态帧。
+    public static void SendGamble(ulong to, GambleNotice notice)
+    {
+        if (!CanSend(to) || _phase != Phase.Match || !notice.Valid)
+            return;
+        if (to == _network.LocalClientId)
+            GambleView.Receive(notice);
+        else
+            SendPacket(to, in notice);
+    }
+
+    public static void SendTarot(ulong to, TarotResult result)
+    {
+        if (!CanSend(to) || _phase != Phase.Match || !result.Valid)
+            return;
+        if (to == _network.LocalClientId)
+            Tarot.Receive(result);
+        else
+            SendPacket(to, in result);
+    }
+
     private static void Receive(ulong sender, FastBufferReader reader)
     {
         if (!Playing)
@@ -280,11 +327,12 @@ internal static class Session
         {
             if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
                 (size != ActionBytes && size != AimedBytes && size != ReportBytes && size != SightBytes &&
-                    size != DuelBytes && size != ExileBytes))
+                    size != DuelBytes && size != ExileBytes && size != ChoiceBytes && size != TarotRequestBytes))
                 return;
         }
         else if (sender != NetworkManager.ServerClientId ||
-            (!isFrame && (_phase != Phase.Match || (size != CastBytes && size != SightBytes))))
+            (!isFrame && (_phase != Phase.Match || (size != CastBytes && size != SightBytes &&
+                size != GambleNoticeBytes && size != TarotResultBytes))))
             return;
 
         reader.ReadValueSafe(out uint epoch);
@@ -305,7 +353,19 @@ internal static class Session
 
         if (_network.IsHost)
         {
-            if (size == ExileBytes)
+            if (size == ChoiceBytes)
+            {
+                reader.ReadValueSafe(out GambleChoice choice);
+                if (choice.Valid)
+                    Plugin.RequestGamble(sender, choice.Turn, choice.Bowl);
+            }
+            else if (size == TarotRequestBytes)
+            {
+                reader.ReadValueSafe(out TarotRequest tarot);
+                if (tarot.Valid(_network.ServerTime.Time))
+                    Plugin.RequestTarot(sender, tarot.Caster, tarot.Target, tarot.At);
+            }
+            else if (size == ExileBytes)
             {
                 reader.ReadValueSafe(out ExileReport report);
                 if (report.Valid)
@@ -337,6 +397,22 @@ internal static class Session
                 else if (action <= 4)
                     Plugin.RequestChoice(sender, action);
             }
+            return;
+        }
+
+        if (size == GambleNoticeBytes)
+        {
+            reader.ReadValueSafe(out GambleNotice notice);
+            if (notice.Valid)
+                GambleView.Receive(notice);
+            return;
+        }
+
+        if (size == TarotResultBytes)
+        {
+            reader.ReadValueSafe(out TarotResult result);
+            if (result.Valid)
+                Tarot.Receive(result);
             return;
         }
 
@@ -389,7 +465,7 @@ internal static class Session
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
         frame.Phase == Phase.Match && ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features) &&
-        frame.Job is >= Job.None and <= Job.Mole or Job.Wisp or Job.Packer &&
+        frame.Job is >= Job.None and <= Job.Mole or Job.Wisp or Job.Packer or Job.Tarot &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
             frame.Job is not (Job.Chef or Job.Ghost or Job.Mole))) &&
         // 全员看到同一只幽影鼠。有目标时，仅本人帧会指向自己的身体。
@@ -398,7 +474,8 @@ internal static class Session
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
         ValidTime(frame.Wait) && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
-        frame.Style is >= ChefStyle.Listen and <= ChefStyle.Doorman && ValidDuel(frame) && ValidExile(frame) &&
+        frame.Style is >= ChefStyle.Listen and <= ChefStyle.Gambler &&
+        (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame) && ValidExile(frame) &&
         ValidTime(frame.PackUntil) && ValidCurtain(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
@@ -526,7 +603,7 @@ internal static class Session
         if (to == _network.LocalClientId)
             LocalView.Receive(value.Expand());
         else
-            SendFrame(to, in value);
+            SendPacket(to, in value);
     }
 
     public static void Send(ulong to, Frame value)
@@ -539,10 +616,10 @@ internal static class Session
         if (to == _network.LocalClientId)
             LocalView.Receive(value);
         else
-            SendFrame(to, in value);
+            SendPacket(to, in value);
     }
 
-    private static void SendFrame<T>(ulong to, in T value) where T : unmanaged, INetworkSerializeByMemcpy
+    private static void SendPacket<T>(ulong to, in T value) where T : unmanaged, INetworkSerializeByMemcpy
     {
         using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<T>(), Allocator.Temp);
         packet.WriteValueSafe(_epoch);

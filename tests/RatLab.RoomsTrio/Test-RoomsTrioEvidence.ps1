@@ -52,11 +52,20 @@ try {
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.38' 'roomChannel='
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.39' 'roomChannel='
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.43' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.44' 'roomChannel='
     Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.39 ' 'plugins='
     Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.43 ' 'plugins='
+    Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.44 ' 'plugins='
     Test-RoomsRejection two 'Wisp enabled by default' 'Wisp disabled by default' 'Wisp enabled by default'
-    Test-RoomsRejection host 'ten rat roles enabled by default' 'nine rat roles enabled by default' 'ten rat roles enabled by default'
-    Test-RoomsRejection two 'seven chef styles enabled by default' 'six chef styles enabled by default' 'seven chef styles enabled by default'
+    Test-RoomsRejection host 'v45 Advanced protocol idle' 'v44 Advanced protocol idle' 'v45 Advanced protocol idle'
+    Test-RoomsRejection one 'twelve rat roles and nine chef styles available' 'eleven rat roles and eight chef styles available' 'twelve rat roles'
+    foreach ($old in 'nine','ten','twelve') {
+        Test-RoomsRejection host 'eleven rat roles enabled by default' "$old rat roles enabled by default" 'eleven rat roles enabled by default'
+    }
+    foreach ($old in 'six','seven','nine') {
+        Test-RoomsRejection two 'eight chef styles enabled by default' "$old chef styles enabled by default" 'eight chef styles enabled by default'
+    }
+    Test-RoomsRejection one 'Tarot and Gambler enabled by default' 'Tarot and Gambler disabled by default' 'Tarot and Gambler enabled by default'
     Test-RoomsRejection one 'Packer disabled by default' 'Packer enabled by default' 'Packer disabled by default'
     Test-RoomsRejection host 'Doorman disabled by default' 'Doorman enabled by default' 'Doorman disabled by default'
     Test-RoomsRejection host 'sender=\d+ kind=2' 'sender=0 kind=2' 'wire index='

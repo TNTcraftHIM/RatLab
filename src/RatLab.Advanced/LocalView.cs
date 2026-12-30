@@ -21,7 +21,7 @@ internal static class LocalView
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
-    private static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) &&
+    private static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
         GameCanvas.instance.CurrentScreen is GameScreen && InputController.instance;
 
@@ -37,6 +37,12 @@ internal static class LocalView
         CurtainView.Reset();
     }
 
+    private static void ResetCards()
+    {
+        GambleView.Clear();
+        TarotHud.Reset();
+    }
+
     internal static bool ApplyWires() => Plugin.TaskEnabled(TaskFeatures.Cables) &&
         WireShuffle.Apply((byte)(1 + Session.Epoch % 23));
 
@@ -50,6 +56,7 @@ internal static class LocalView
         if (frame.Phase == Phase.Off)
         {
             InteractionTimer.Reset();
+            ResetCards();
             DuelView.Clear();
             Exile.Clear();
             ChefChoice.Dismiss();
@@ -87,6 +94,9 @@ internal static class LocalView
         bool newRound = _epoch != epoch;
         if (newRound)
         {
+            // 本机房主的私信可能先于首份个人帧。只在仍有上一局状态时清理。
+            if (_epoch != 0)
+                ResetCards();
             ResetPackAndCurtain();
             InteractionTimer.Reset();
             DuelView.Clear();
@@ -162,10 +172,10 @@ internal static class LocalView
     }
 
     public static bool TryGetState(RatController rat, out Frame state) =>
-        TryGetActorFrame(rat, out state) && !Duel.Contains(rat) && !SkillExpired(rat);
+        TryGetActorFrame(rat, out state) && !Duel.Contains(rat) && !Gamble.Contains(rat) && !SkillExpired(rat);
 
     public static bool TryGetState(ChefController chef, out Frame state) =>
-        TryGetActorFrame(chef, out state) && state.Job == Job.Chef;
+        TryGetActorFrame(chef, out state) && state.Job == Job.Chef && !Gamble.Contains(chef);
 
     // 侦察只向正在使用这项技能的本人开放。百变鼠轮换到期时即使旧帧尚未更新也要撤掉。
     internal static bool Scouting(RatController rat, bool? inCage = null) =>
@@ -205,7 +215,7 @@ internal static class LocalView
         return true;
     }
 
-    // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
+    // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取朝向或目标。
     public static void SendAimed()
     {
         if (_state.Job == Job.Mole && AcceptInput)
@@ -213,13 +223,21 @@ internal static class LocalView
             Shepherd.SendReport();
             return;
         }
-        if (_state.Job != Job.Trickster || !AcceptInput || GameManager.instance.IsHost ||
+        if (_state.Job is not (Job.Trickster or Job.Tarot) || !AcceptInput ||
+            (_state.Job == Job.Trickster && GameManager.instance.IsHost) ||
             !InputController.instance.GetTauntTriggered())
             return;
-        // 被抱时只走原版嘲讽。方向请求即使迟到也不能把一次输入再算成技能。
-        if (GameManager.instance.GetControlledPlayerController() is RatController rat && rat.IsOwner && !rat.IsHeldByChef &&
-            TryGetState(rat, out var state) && !RatStatus.CageBlocks(rat, state.Job) &&
-            rat.CanControlCharacter() && rat.FirstPersonCameraPosition)
+        // 被抱时只走原版嘲讽。塔罗师本人也用同一条目标请求，避免转身时改抽到旁边的鼠。
+        if (GameManager.instance.GetControlledPlayerController() is not RatController rat || !rat || !rat.IsOwner ||
+            rat.IsHeldByChef || !TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job) ||
+            !rat.CanControlCharacter())
+            return;
+        if (state.Job == Job.Tarot)
+        {
+            if (!rat.HeldObject && !rat.IsStunnedOrDead() && !Puppet.IsShell(rat) && state.Wait <= FrameAge)
+                Tarot.Request(rat);
+        }
+        else if (rat.FirstPersonCameraPosition)
             Session.RequestAimed(rat.FirstPersonCameraPosition.eulerAngles.y);
     }
 
@@ -259,6 +277,7 @@ internal static class LocalView
         bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
         bool ready = _state.Style switch
         {
+            ChefStyle.Gambler => Gamble.CanUse(chef),
             ChefStyle.Doorman => _state.CurtainUntil <= chef.NetworkManager.ServerTime.Time && DoorCurtain.CanUse(chef),
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
             ChefStyle.Exile => Exile.Ready(chef),
@@ -286,6 +305,8 @@ internal static class LocalView
         Exile.Draw(CurrentRound);
         if (!InMatch)
         {
+            if (_epoch != 0)
+                ResetCards();
             ResetPackAndCurtain();
             ResetCloak();
             WispVisual.Reset();
@@ -326,6 +347,7 @@ internal static class LocalView
             PackLook.Tick(actor is ChefController && _state.Job == Job.Chef && Matches(actor) ? _state.PackUntil : 0);
             Hunt.Draw(actor as ChefController, _state);
             TrapView.Draw(_state);
+            GambleView.Tick();
         }
         var canvas = GameCanvas.instance;
         if (!Matches(actor) || !canvas || canvas.ShowLoadingScreen || !(canvas.CurrentScreen is GameScreen))
@@ -349,6 +371,8 @@ internal static class LocalView
                     state.BoostUntil = 0;
             }
         }
+        if (state.Phase == Phase.Match)
+            TarotHud.Tick();
         NativeHud.Draw(actor, state, FrameAge, inCage);
     }
 }

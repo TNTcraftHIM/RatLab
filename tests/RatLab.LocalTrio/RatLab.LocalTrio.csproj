@@ -7,13 +7,15 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TrioScenario Condition="'$(TrioScenario)' == ''">Local</TrioScenario>
     <DefineConstants Condition="'$(TrioScenario)' == 'Rush' and '$(GuestChef)' == 'true'">$(DefineConstants);TRIO_GUEST_CHEF</DefineConstants>
-    <DefineConstants Condition="'$(TrioScenario)' == 'Cargo'">$(DefineConstants);TRIO_CARGO</DefineConstants>
+    <DefineConstants Condition="'$(TrioScenario)' == 'Cargo' or '$(TrioScenario)' == 'Cards'">$(DefineConstants);TRIO_TWO_ROUNDS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="TrioProbe.cs;TrioIsolation.cs;Diagnostics.cs" />
     <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="../RatLab.LocalPair/SightPacket.cs" Link="Shared/SightPacket.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
+    <Compile Include="TwoRounds.cs" Condition="'$(TrioScenario)' == 'Cargo' or '$(TrioScenario)' == 'Cards'" />
+    <Compile Include="Cards.cs;CardsTarot.cs;CardsBowls.cs" Condition="'$(TrioScenario)' == 'Cards'" />
     <Compile Include="Cargo.cs;CargoPack.cs;CargoCurtain.cs" Condition="'$(TrioScenario)' == 'Cargo'" />
     <Compile Include="../RatLab.$(TrioScenario)Trio/*.cs" Link="Scenario/%(Filename)%(Extension)"
              Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Rooms'" />
@@ -21,6 +23,7 @@
     <Compile Include="../RatLab.LocalPair/LoopbackTransport.cs" Link="Shared/LoopbackTransport.cs" />
     <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll" Private="false" />
+    <Reference Include="$(Managed)/Unity.InputSystem.dll" Private="false" Condition="'$(TrioScenario)' == 'Cards'" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.AudioModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />

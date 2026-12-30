@@ -24,6 +24,8 @@ public static class UiProbe
     public static byte[] LocalFrame;
     public static double PackUntil, CurtainUntil;
     public static byte CurtainDoor;
+    public static (ulong Caster, ulong Target, byte Card, byte Reveal, double Until)? Tarot;
+    public static Action<uint, byte> ChooseBowl;
     public static byte ChefSlot;
     public static GameMessageElement Toast, PreviousToast;
     public static int ToastCount;
@@ -448,6 +450,7 @@ namespace UnityEngine
     public enum QueryTriggerInteraction { Ignore, Collide }
     public static class Physics
     {
+        public const int DefaultRaycastLayers = -5;
         private static readonly Collider Floor = new();
         public static void SyncTransforms() { }
         public static bool Wall;

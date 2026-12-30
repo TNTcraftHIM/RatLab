@@ -124,10 +124,17 @@ internal static partial class Jobs
     internal static Job Assigned(ulong id) =>
         _assigned != null && _assigned.TryGetValue(id, out var job) ? job : Job.None;
 
-    public static bool Use(RatController rat, float? yaw = null)
+    public static bool Use(RatController rat, float? yaw = null) => TryUse(rat, yaw, null);
+
+    // 延迟到达的请求不能等冷却结束后才生效。实际施放仍以房主收到请求的时间起算。
+    internal static bool UseTarot(RatController rat, ulong target, double at) =>
+        rat && rat.IsServer && rat.IsSpawned && _cooldowns != null &&
+        _cooldowns.Wait(Job.Tarot, rat.OwnerClientId, at) <= 0 && TryUse(rat, null, target);
+
+    private static bool TryUse(RatController rat, float? yaw, ulong? tarotTarget)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
-            Duel.Contains(rat))
+            Duel.Contains(rat) || Gamble.Contains(rat))
             return false;
         ulong id = rat.OwnerClientId;
         // 归位或借尸交还控制后，鼠身的 Update 可能又读到同一次嘲讽。
@@ -138,10 +145,16 @@ internal static partial class Jobs
         double now = rat.NetworkManager.ServerTime.Time;
         if (_deck != null && id == _wildcard && now >= _rotationAt)
             return false;
-        // 被抱时只认原版嘲讽。客机发来的朝向包不能再算一次挣扎。
+        // 被抱时只认原版嘲讽。瞄准和抽牌请求不能再算一次挣扎。
         if (rat.IsHeldByChef)
-            return !yaw.HasValue && TugFree(rat, job, now);
+            return !yaw.HasValue && !tarotTarget.HasValue && TugFree(rat, job, now);
         if (job is Job.None or Job.Mole || RatStatus.CageBlocks(rat, job))
+            return false;
+        // 房主和客机都明确选定抽牌对象。原版嘲讽不能再给自己抽一张。
+        if (tarotTarget is ulong target)
+            return job == Job.Tarot && !rat.HeldObject &&
+                _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Tarot.Draw(rat, target));
+        if (job == Job.Tarot)
             return false;
         // 需要朝向的客机技能只走带角度的请求，同一次原版嘲讽不能再发动。
         bool aimed = job == Job.Trickster;

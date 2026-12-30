@@ -23,17 +23,21 @@ internal static class NativeReorder
     internal static bool LongTableMoved => Layout is 2 or 3 or 4 or 5;
     private static bool DiningMoved => LongTableMoved || WithFourTables;
     internal static bool WithPantry => Layout is 5 or 10;
-    internal static bool WithDispatch => Layout == NativeDispatch.Layout;
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
-    // 布局 5～7、10 仅在隔离练习提供。联机可单选三门配货间，沿用原版任务抽签。
+    internal static bool WithDispatch => Layout == NativeDispatch.Layout;
+    internal static bool WithEastLoop => Layout == NativeEastLoop.Layout;
+
+    // 联机只开放带洗杯后廊的北廊组合。单北廊和西侧双廊仍只供隔离练习。
 #if RATLAB_PRACTICE
-    internal static bool WithNorth => Layout is 6 or 10;
+    internal static bool WithNorth => Layout is 6 or 10 || WithEastLoop;
     internal static bool WithSouth => Layout == 7;
-    internal static bool Supports(int layout) => layout is >= 1 and <= NativeDispatch.Layout;
+    internal static bool Supports(int layout) => layout is >= 1 and <= NativeEastLoop.Layout;
 #else
-    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout;
+    internal static bool WithNorth => WithEastLoop;
+    internal static bool Supports(int layout) =>
+        layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout;
 #endif
 
     internal static void Begin(int layout = 1)
@@ -57,14 +61,16 @@ internal static class NativeReorder
             if (WithPantry)
                 NativeAnnex.ReserveSupply();
             SwapSlots.Select(_current);
-#if RATLAB_PRACTICE
             if (WithNorth)
                 NativeNorth.Select(_current);
+#if RATLAB_PRACTICE
             if (WithSouth)
                 NativeSouth.Select(_current);
 #endif
             if (WithDispatch)
                 NativeDispatch.Select(_current);
+            if (WithEastLoop)
+                NativeEastLoop.Select(_current);
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -89,12 +95,14 @@ internal static class NativeReorder
             return;
         // 原版此时才按主题启用节日组，并把笼子与任务引用绑定到本局。
         SwapSlots.Place();
-#if RATLAB_PRACTICE
         if (WithNorth)
             NativeNorth.Build(_current);
+        if (WithDispatch || WithEastLoop)
+            NativeAnnex.BuildReorderedRoom(_current);
+#if !RATLAB_PRACTICE
+        if (WithEastLoop)
+            NativeEastLoop.AlignOwnerSpawn(_current);
 #endif
-        if (WithDispatch)
-            NativeAnnex.BuildDispatch();
         Physics.SyncTransforms();
         if (WithPantry)
             NativeAnnex.BuildPassage(ShortcutRoute.Pantry, Draw);
@@ -112,12 +120,14 @@ internal static class NativeReorder
     {
         Transform Root(string name) => _current.Roots.Single(root => root && root.name == name).transform;
 
-#if RATLAB_PRACTICE
         if (WithNorth)
         {
             NativeNorthMap.Draw(plan);
+            if (WithEastLoop)
+                NativeEastMap.Draw(plan);
             return;
         }
+#if RATLAB_PRACTICE
         if (WithSouth)
         {
             NativeSouth.Draw(plan);
@@ -195,7 +205,7 @@ internal static class NativeReorder
             {
                 try
                 {
-                    if (WithPantry || WithDispatch)
+                    if (WithPantry || WithDispatch || WithEastLoop)
                         NativeAnnex.Clear();
                 }
                 finally
@@ -209,16 +219,12 @@ internal static class NativeReorder
         finally
         {
             bool back = BackRoomsSwapped;
-#if RATLAB_PRACTICE
             bool north = WithNorth;
-#endif
             _current = null;
             Layout = 0;
             _placed = false;
-#if RATLAB_PRACTICE
             if (north)
                 NativeNorth.Reset();
-#endif
             _map?.Clear();
             _map = null;
             if (back)
@@ -350,6 +356,8 @@ internal static class NativeReorder
                 item.SetLocalPositionAndRotation(pose.position, pose.rotation);
             else
                 item.SetPositionAndRotation(pose.position, pose.rotation);
+            if (WithEastLoop && item.TryGetComponent<SinkOverflow>(out var basin))
+                NativeEastLoop.AlignWater(basin);
             if (sign)
                 sign.transform.SetPositionAndRotation(signPose.position, signPose.rotation);
             if (item.TryGetComponent<Rigidbody>(out var body))

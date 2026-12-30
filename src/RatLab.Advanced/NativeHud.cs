@@ -327,6 +327,7 @@ internal static partial class NativeHud
         HideStruggleBar();
         ChallengeRing.Hide();
         ChefChoiceHud.Hide();
+        TarotHud.Hide();
         RoleIntro.Hide(dismiss: false);
         ClearMoleMarks();
         ClearShepherdCageHud();
@@ -515,7 +516,8 @@ internal static partial class NativeHud
             Build(screen);
         double server = actor.NetworkManager.ServerTime.Time;
         var duel = DrawDuel(state, server);
-        if (Exile.Contains(state.Actor) || duel == DuelPhase.Active || (duel == DuelPhase.Lost && state.Job == Job.Chef))
+        if (GambleView.Active || Exile.Contains(state.Actor) || duel == DuelPhase.Active ||
+            (duel == DuelPhase.Lost && state.Job == Job.Chef))
         {
             // 只收起进场者的技能。放逐者留在餐厅，仍能看到自己的冷却和屏息。
             if (_root.gameObject.activeSelf)
@@ -544,6 +546,7 @@ internal static partial class NativeHud
         var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
         var exiler = playing && chef && state.Style == ChefStyle.Exile ? actor as ChefController : null;
         var doorman = playing && chef && state.Style == ChefStyle.Doorman ? actor as ChefController : null;
+        var gambler = playing && chef && state.Style == ChefStyle.Gambler ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
@@ -552,7 +555,7 @@ internal static partial class NativeHud
         bool hunting = hunter && state.HuntUntil > server;
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         string control = taunt ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger || exiler || doorman ? "Sprint" : null;
+            shepherd || hunter || gunslinger || exiler || doorman || gambler ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -747,7 +750,7 @@ internal static partial class NativeHud
                 AudioManager.instance.Checkbox_Check.Play();
         }
         bool interacting = state.Job == Job.Wisp ? Wisp.Reading(localRat) :
-            (state.Job == Job.Medium || jumpUntil > 0) && actor.GetCurrentInteractable();
+            (state.Job is Job.Medium or Job.Tarot || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
@@ -923,6 +926,11 @@ internal static partial class NativeHud
             if (localRat && state.Job == Job.Packer)
             {
                 DrawPacker(localRat, state, cooling, pack > 0f, value);
+                return;
+            }
+            if (gambler || (localRat && state.Job == Job.Tarot))
+            {
+                DrawChance(localRat, gambler, state, cooling, interacting, value);
                 return;
             }
             if (hunter)
@@ -1305,6 +1313,56 @@ internal static partial class NativeHud
         }
         string key = ActionPrompt("Taunt", action);
         _primary.Label(Words.JobName(Job.Packer), key == null ? value : action, key);
+        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
+    }
+
+    private static void DrawChance(RatController rat, ChefController gambler, in Frame state,
+        bool cooling, bool interacting, string value)
+    {
+        string action = null, hint = "";
+        if (!cooling)
+        {
+            if (gambler ? gambler.IsHoldingItem : rat.HeldObject)
+            {
+                value = Text["blocked.hands"];
+                hint = Text["blocked.hands-hint"];
+            }
+            else if (interacting)
+                value = Text["blocked.busy"];
+            else if (gambler)
+            {
+                // 只检查本人。范围里是否有鼠由房主在按下时判定。
+                if (Gamble.CanUse(gambler))
+                {
+                    action = Text["action.gamble"];
+                    hint = Text.Format("gamble.ready", state.Tuning.GambleRange, state.Tuning.GambleSeconds);
+                }
+                else
+                    value = Text["blocked.unavailable"];
+            }
+            else
+            {
+                var target = Tarot.Aim(rat);
+                if (!target)
+                {
+                    var blocked = Blocked(rat, Job.Tarot);
+                    value = blocked.Status ?? Text["blocked.unavailable"];
+                    hint = blocked.Hint ?? "";
+                }
+                else if (target == rat)
+                {
+                    action = Text["action.tarot"];
+                    hint = Text["tarot.self"];
+                }
+                else
+                {
+                    action = Text["action.tarot-ally"];
+                    hint = Text.Format("tarot.ally", TarotHud.Name(target));
+                }
+            }
+        }
+        string key = ActionPrompt(gambler ? "Sprint" : "Taunt", action);
+        _primary.Label(gambler ? StyleName(ChefStyle.Gambler) : Words.JobName(Job.Tarot), key == null ? value : action, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 

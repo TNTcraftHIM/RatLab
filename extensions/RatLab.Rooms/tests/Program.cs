@@ -198,13 +198,13 @@ internal static class Program
         (int Room, byte Code, int Layout)[] reordered =
         {
             (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
-            (12, 21, 8), (13, 22, 9), (14, 23, 11)
+            (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12)
         };
         Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
         Check(ShortcutRoute.RandomRooms == 5 && ShortcutRoute.Pantry == 6, "pantry stays out of random draws");
         Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
-            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 14,
-            "four random layouts followed by the draw option and three manual layouts");
+            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 15,
+            "four random layouts followed by the draw option and four manual layouts");
         foreach (int pick in new[] { 7, 10, 8, 9, 10, 10, 7 })
         {
             int calls = 0;
@@ -254,7 +254,7 @@ internal static class Program
                 Check(ShortcutRoute.Encode(room, screen) == code && ShortcutRoute.Room(code) == room, $"room {code}");
             else
                 Invalid(() => ShortcutRoute.Room(code));
-            for (int expansion = -1; expansion <= 16; expansion++)
+            for (int expansion = -1; expansion <= 17; expansion++)
                 for (int choice = -1; choice <= 4; choice++)
                     for (int seed = 0; seed < 4; seed++)
                     {
@@ -305,7 +305,7 @@ internal static class Program
             Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true) &&
                 !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 20, invalid) &&
                 !ShortcutRoute.Selected(13, 0, 21, invalid) && !ShortcutRoute.Selected(14, 0, 22, invalid) &&
-                !ShortcutRoute.Selected(15, 0, 23, invalid),
+                !ShortcutRoute.Selected(15, 0, 23, invalid) && !ShortcutRoute.Selected(16, 0, 24, invalid),
                 "invalid restaurant seed");
         foreach (string device in new[] { "Microwave", "Microwave (1)", "PlugWithCord (3)", "Outlet (13)",
             "ComputerInteractable", "ThickPlugWithCord (5)", "postit (1)", "table_small", "Tv (1)",
@@ -319,7 +319,7 @@ internal static class Program
             Check(ShortcutRoute.SkipAnnexCopy(gift, "ActiveForHolidays") &&
                 !ShortcutRoute.SkipAnnexCopy(gift, null), $"exclude only the holiday prop above a device {gift}");
         Check(!ShortcutRoute.SkipAnnexCopy("gift2", "ActiveForHolidays"), "keep shelf decorations");
-        Console.WriteLine("Checked 256 room values and route bytes, six expansions with or without a divider, six layouts, both random pools, 0-17 players, both themes and both sides.");
+        Console.WriteLine($"Checked 256 room values and route bytes, six expansions with or without a divider, {reordered.Length} layouts, both random pools, 0-17 players, both themes and both sides.");
     }
 
     private static void Main()

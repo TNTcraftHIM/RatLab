@@ -37,16 +37,18 @@ internal static class NativeRoomComposer
         Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor }, true, false);
 #endif
 
-    // 借原储藏室的结构和照明，按六米宽重排两米墙片。室内货物是随刷物点搬来的原件。
-    internal static void DispatchShell(Transform root)
+    // 借原储藏室的结构和照明。室内货物是随刷物点搬来的原件。
+    internal static void ReorderedShell(Transform root, bool east)
     {
         var source = new Bounds(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10));
-        var doors = new List<Vector3> { NativeDoorways.Office, NativeDoorways.Store, NativeDispatch.Kitchen };
+        var area = east ? NativeEastLoop.Area : NativeDispatch.Area;
+        var doors = east ? new List<Vector3> { NativeEastLoop.Storage, NativeEastLoop.Wash }
+            : new List<Vector3> { NativeDoorways.Office, NativeDoorways.Store, NativeDispatch.Kitchen };
         int visuals = 0, solids = 0;
-        Perimeter(root, source, doors, new List<Bounds>(), false, 0, ref visuals, ref solids, NativeDispatch.Area);
+        Perimeter(root, source, doors, new List<Bounds>(), false, 0, ref visuals, ref solids, area);
 
         // 与原补光保持同一偏移，只借吊灯的静态部件，不复制开关、灯控或声音。
-        var offset = NativeDispatch.Area.center - source.center;
+        var offset = east ? new Vector3(5.859f, 0, .974f) : area.center - source.center;
         NativeRoomLights.Build(root, source, Vector3.zero, offset, 0);
         var original = Array.Find(root.gameObject.scene.GetRootGameObjects(), go => go.name == "Lamp (6)");
         if (!original || !original.activeInHierarchy || !original.GetComponent<Lamp>())
@@ -437,6 +439,19 @@ internal static class NativeRoomComposer
                 if (dx == Vector3.zero && dz == Vector3.zero)
                     continue;
                 var center = new Vector3(lo.x + 1 + 2 * x, 0, lo.z + 1 + 2 * z);
+                // 洗杯后廊的北门排前移 55 厘米，只有正中的两块直墙加长。门洞、转角保持原比例。
+                if (footprint.HasValue && NativeReorder.WithEastLoop)
+                {
+                    float extra = area.size.z - 2 * rowCount;
+                    if (z == rowCount - 1)
+                        center.z += extra;
+                    else if (z == 1)
+                    {
+                        center.z += extra * .5f;
+                        Tile(wall, center, dx, Vector3.zero, span: 2 + extra);
+                        continue;
+                    }
+                }
                 bool doorX = dx != Vector3.zero && Open(center, dx);
                 bool doorZ = dz != Vector3.zero && Open(center, dz);
                 if (passageRoom == ShortcutRoute.Pantry && x == colCount - 1 && z >= rowCount - 2)

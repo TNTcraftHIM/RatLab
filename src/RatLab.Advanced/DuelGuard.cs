@@ -41,7 +41,7 @@ internal static class DuelGuard
     [HarmonyPrefix, HarmonyPatch(typeof(RatEnterable), nameof(RatEnterable.LetRatEnterServerRpc))]
     private static bool Enter(RatEnterable __instance, NetworkBehaviourReference ratReference) =>
         !ratReference.TryGet(out RatController rat) ||
-        (!Duel.Contains(rat) && (!__instance.IsServer || Puppet.CanEnter(rat, __instance)));
+        (!Duel.Contains(rat) && !Gamble.Contains(rat) && (!__instance.IsServer || Puppet.CanEnter(rat, __instance)));
 
     // 只拦参与者本机的闪光和震屏，其余人的天气和落雷照常。
     [HarmonyPrefix, HarmonyPatch(typeof(GameCamera), nameof(GameCamera.DoThunder))]

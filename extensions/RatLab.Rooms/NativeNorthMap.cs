@@ -1,4 +1,3 @@
-#if RATLAB_PRACTICE
 using UnityEngine;
 
 namespace RatLab.Rooms;
@@ -29,4 +28,3 @@ internal static class NativeNorthMap
         plan.RatHole(inner, Vector3.right, hole);
     }
 }
-#endif

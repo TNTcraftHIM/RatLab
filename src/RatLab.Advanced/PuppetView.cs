@@ -23,7 +23,7 @@ internal static class PuppetView
     [HarmonyPrefix, HarmonyPatch(typeof(GameScreen), "UpdateEmoteMenu")]
     private static void Emote(ref PlayerController localPlayer)
     {
-        if (localPlayer is RatController rat && Watching(rat))
+        if (localPlayer is RatController rat && (Watching(rat) || Gamble.Contains(rat)))
             localPlayer = null;
     }
 
@@ -54,8 +54,10 @@ internal static class PuppetView
         return player is RatController rat && Watching(rat) ? Puppet.Actor : player;
     }
 
+    // 原版第三人称绕身单独读取视角，不经过 CanControlCharacter。
     private static Vector2 Look(InputController input) =>
-        Watching(Puppet.Shell) ? Vector2.zero : input.GetLook();
+        Watching(Puppet.Shell) || (!Gamble.Idle && Gamble.Contains(GameManager.instance.GetControlledPlayerController()))
+            ? Vector2.zero : input.GetLook();
 
     // 原版 Lerp 把两次转向之间的静止时间也算进插值。只让远端观战相机读取已收到的世界角度。
     private static void FollowAim(RatController rat, Transform view)

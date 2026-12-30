@@ -60,13 +60,13 @@ internal static class Movement
         rat.Velocity.x = rat.Velocity.z = 0f;
     }
 
-    // 套身接管全部角色输入。敲锅只挡物理步的移动方向，保留 Update 中的镜头和交互。
+    // 牌局和套身接管角色输入，保留原生语音和菜单。敲锅只挡物理步的移动方向。
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
     private static void Control(PlayerController __instance, ref bool __result)
     {
         if (!__result)
             return;
-        if (__instance is ChefController chef && Duel.Stunned(chef))
+        if (Gamble.Contains(__instance) || (__instance is ChefController chef && Duel.Stunned(chef)))
             __result = false;
         else if (__instance is RatController rat &&
             (ExileStage.BlocksControl(rat) || PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
@@ -78,7 +78,7 @@ internal static class Movement
     private static void AfterInput(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
     {
         ExileStage.KeepView(__instance);
-        if ((___inputJumpStart || ___inputJumpEnd) && Rooted(__instance))
+        if ((___inputJumpStart || ___inputJumpEnd) && (Gamble.Contains(__instance) || Rooted(__instance)))
             ___inputJumpStart = ___inputJumpEnd = false;
     }
 
@@ -131,6 +131,13 @@ internal static class Movement
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
+        if (Gamble.Contains(rat))
+        {
+            // 保留原版重力、落地和体力恢复，跳过本步的职业推力和飞行动作。
+            rat.IsSprinting = false;
+            StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
+            return true;
+        }
         if (ExileStage.Move(rat, ref ___inputJumpStart, ref ___inputJumpEnd))
             return true;
         if (Duel.Contains(rat))

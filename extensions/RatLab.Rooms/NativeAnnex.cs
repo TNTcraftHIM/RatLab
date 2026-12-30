@@ -98,19 +98,27 @@ internal static class NativeAnnex
         _supply = null;
     }
 
-    // 西侧外壳、门套和声音沿用扩建的生命周期。三门配货间不接管原房名称、炉位或服务铃。
-    internal static void BuildDispatch()
+    // 两种重排共用扩建的外壳、门套和声音回收。都保留原房名称、炉位与服务铃。
+    internal static void BuildReorderedRoom(NativeReorder.Plan plan)
     {
         Clear();
         Spot = -1;
-        _root = new GameObject(NativeDispatch.RootName);
+        bool east = NativeReorder.WithEastLoop;
+        _root = new GameObject(east ? NativeEastLoop.RootName : NativeDispatch.RootName);
         _root.SetActive(false);
         try
         {
-            NativeRoomComposer.DispatchShell(_root.transform);
+            NativeRoomComposer.ReorderedShell(_root.transform, east);
+            if (east)
+                NativeDoorways.OpenEast(plan, _root.transform);
             _root.SetActive(true);
-            NativeDoorways.Open(pantry: false);
-            AnnexSigns.Place(_root.transform, Room);
+            if (east)
+                NativeEastMap.Signs(_root.transform);
+            else
+            {
+                NativeDoorways.Open(pantry: false);
+                AnnexSigns.Place(_root.transform, Room);
+            }
         }
         catch
         {
@@ -245,6 +253,8 @@ internal static class NativeAnnex
     // 旧声音网格只认识原来的通风管。新增房间的声音改查实际隔墙，其他房间继续走原烘焙。
     private static bool Inside(Vector3 p)
     {
+        if (NativeReorder.WithEastLoop)
+            return NativeEastLoop.Area.Contains(p) && p.y is >= 0 and <= 4.4f;
         if (NativeReorder.WithDispatch && p.x <= NativeDispatch.Area.min.x)
             return false;
         return p.x is > -14 and < -6 && p.z is < -7 and > -17 && p.y is >= 0 and <= 4.4f;

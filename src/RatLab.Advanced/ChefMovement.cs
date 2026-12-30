@@ -122,6 +122,12 @@ internal static class ChefMovement
         var chef = __instance;
         if (!chef.IsOwner || !chef.IsSpawned)
             return;
+        if (Gamble.Contains(chef))
+        {
+            // 原版禁操作后仍会按上一物理步的惯性移动。只清水平分量，继续结算重力和碰撞。
+            chef.Velocity.x = chef.Velocity.z = 0f;
+            return;
+        }
         bool current = LocalView.TryGetState(chef, out var state);
         if (Reports.Count > 0 && current && state.Style == ChefStyle.Shepherd)
             TickReports(chef);

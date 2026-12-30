@@ -8,12 +8,12 @@ internal static class JobDraw
 {
     private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Puppeteer, Job.Packer };
     private static readonly Job[] Rangers = { Job.Scout, Job.Glider, Job.Wildcard, Job.Wisp };
-    private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
+    private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician, Job.Tarot };
 
     internal static IReadOnlyList<ChefStyle> Styles { get; } = new[]
     {
         ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter,
-        ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Doorman
+        ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Doorman, ChefStyle.Gambler
     };
 
     internal static IReadOnlyList<Job> Roles { get; } = Vanguard.Concat(Rangers).Concat(Support).ToArray();

@@ -32,6 +32,7 @@ internal static partial class ChefSkills
         _pendingGun = null;
         Duel.Reset();
         Exile.Reset();
+        Gamble.Reset();
         _styles = null;
         _carryBoost = 0;
         _cooldown = null;
@@ -106,7 +107,8 @@ internal static partial class ChefSkills
 
     public static bool Begin(ChefController chef)
     {
-        if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef))
+        if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef) ||
+            Gamble.Contains(chef))
             return false;
         var style = Style(chef.OwnerClientId);
         if (style == ChefStyle.Gunslinger)
@@ -144,6 +146,10 @@ internal static partial class ChefSkills
             return false;
         switch (style)
         {
+            case ChefStyle.Gambler:
+                if (!Gamble.Start(chef, now))
+                    return false;
+                break;
             case ChefStyle.Doorman:
                 if (!DoorCurtain.Start(chef, now))
                     return false;
@@ -177,6 +183,8 @@ internal static partial class ChefSkills
         changed |= Hunt.Tick();
         if (DoorCurtain.Door != 0)
             changed |= DoorCurtain.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
+        if (!Gamble.Idle)
+            changed |= Gamble.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Duel.Tick();
         changed |= Exile.Tick();
         return changed;

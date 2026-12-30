@@ -16,6 +16,7 @@ public class CageSkillTests
     [InlineData((int)Job.Magician, true)]
     [InlineData((int)Job.Puppeteer, false)]
     [InlineData((int)Job.Packer, false)]
+    [InlineData((int)Job.Tarot, false)]
     [InlineData((int)Job.Fighter, false)]
     public void WildcardFollowsTheCurrentSkillAcrossEmptyTurns(int code, bool allowed)
     {

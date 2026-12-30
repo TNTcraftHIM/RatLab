@@ -188,7 +188,7 @@ internal static partial class Scenarios
                 messages.Inject(0, invalid);
             }
             var unknown = (byte[])offer.Clone();
-            BitConverter.GetBytes((float)ChefStyle.Doorman + 1).CopyTo(unknown, 32);
+            BitConverter.GetBytes((float)ChefStyle.Gambler + 1).CopyTo(unknown, 32);
             messages.Inject(0, unknown);
             SendSlot(2);
             Require(messages.Sent.Count == 0, "a peer, wrong body, invalid deadline or unknown style cannot enable the guest's number keys");

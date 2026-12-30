@@ -9,7 +9,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int FrameBytes = 401;
+    private const int FrameBytes = 405;
     private const int TaskFrameBytes = 33;
     private static double Server => Net.ServerTime.Time;
     private static double LockUntil => (double)Read(Frame, "GoalLockUntil");
@@ -50,8 +50,8 @@ public sealed partial class TrioProbe
         var data = reader.ToArray();
         if (size == FrameBytes)
         {
-            // Off still uses the full frame. The old full-size Tasks packet must fail.
-            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 384).Any(b => b != 0))
+            // Off uses the full frame. From GunRecallUntil through CurtainDoor all role state is idle.
+            if (BitConverter.ToInt32(data, pos + 20) != 0 || data.Skip(pos + 379).Any(b => b != 0))
                 _wireBad++;
             return;
         }
@@ -100,6 +100,8 @@ public sealed partial class TrioProbe
             (byte)Read(tuning, "PackSeconds") == 6 && (byte)Read(tuning, "PackCooldown") == 30 &&
             (byte)Read(tuning, "CurtainWindow") == 8 && (byte)Read(tuning, "CurtainSeconds") == 2 &&
             (byte)Read(tuning, "CurtainCooldown") == 30 &&
+            (byte)Read(tuning, "TarotCooldown") == 30 && (byte)Read(tuning, "GambleRange") == 6 &&
+            (byte)Read(tuning, "GambleSeconds") == 5 && (byte)Read(tuning, "GambleCooldown") == 30 &&
             tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
             (bool)Read(Read(frame, "Duel"), "Empty") && (bool)Read(Read(frame, "Exile"), "Empty") &&
             (double)Read(frame, "GunRecallUntil") == 0 && (byte)Read(frame, "CageMultiplier") == 0 &&

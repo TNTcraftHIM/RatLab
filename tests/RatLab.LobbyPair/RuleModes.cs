@@ -20,6 +20,7 @@ public sealed partial class TrioProbe
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
     private const string Packer = "打包鼠", Doorman = "门童";
+    private const string Tarot = "塔罗师", Gambler = "赌徒";
     private const string CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
@@ -36,8 +37,8 @@ public sealed partial class TrioProbe
         ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
-    // Cloak, fighter presses, poison, cage hunger, Wisp, Packer and Doorman each change once and are restored.
-    private static int RuleWrites => 2 * (7 + TaskSwitches.Length) + RuleModes.Length;
+    // Nine role switches or steps and each task setting change once, then return to their original values.
+    private static int RuleWrites => 2 * (9 + TaskSwitches.Length) + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
@@ -194,10 +195,16 @@ public sealed partial class TrioProbe
         foreach (var wait in ToggleSwitch("Packer", Packer, false, enabled => RatPage(false, enabled),
             RolePath + "/page.rats/job.packer", "Rats"))
             yield return wait;
+        foreach (var wait in ToggleSwitch("Tarot", Tarot, true, enabled => RatPage(false, tarot: enabled),
+            RolePath + "/page.rats/job.tarot", "Rats"))
+            yield return wait;
         yield return Back(RoleTitle, RolesEnabled);
         yield return Open("厨师流派", () => Chefs(false));
         foreach (var wait in ToggleSwitch("Doorman", Doorman, false, enabled => Chefs(false, enabled),
             RolePath + "/page.chefs/style.doorman", "Chef"))
+            yield return wait;
+        foreach (var wait in ToggleSwitch("Gambler", Gambler, true, enabled => Chefs(false, gambler: enabled),
+            RolePath + "/page.chefs/style.gambler", "Chef"))
             yield return wait;
         yield return Back(RoleTitle, RolesEnabled);
         yield return Back(RulesTitle, Combined);
@@ -245,7 +252,7 @@ public sealed partial class TrioProbe
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "CageHunger" or "Wisp" or "Packer" or "Doorman" or "RandomPhone")
+            if (poolSwitch || key is "PoisonAlarm" or "CageHunger" or "Wisp" or "Packer" or "Doorman" or "Tarot" or "Gambler" or "RandomPhone")
             {
                 Dump(stage);
                 if (!restore)

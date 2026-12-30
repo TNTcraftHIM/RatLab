@@ -139,8 +139,8 @@ internal static class DuelGun
         if ((state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId) || RestaurantGun(__instance))
             return player.TryGet(out PlayerController actor) && actor && __instance.HeldBy == actor &&
                 actor.HeldObject == __instance;
-        return (state.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None) ||
-            !player.TryGet(out PlayerController holder) || !Duel.Contains(holder);
+        return (state.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None && Gamble.Idle) ||
+            !player.TryGet(out PlayerController holder) || (!Duel.Contains(holder) && !Gamble.Contains(holder));
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]

@@ -98,6 +98,37 @@ public class ChefCooldownTests
     }
 
     [Theory]
+    [InlineData(7, 30f)]
+    [InlineData(8, 26f)]
+    [InlineData(12, 22f)]
+    public void GuessingTimeCountsTowardTheGamblersPersonalCooldown(int rats, float primary)
+    {
+        const double now = 86400.125;
+        var previous = Tuning.Current;
+        try
+        {
+            var defaults = new ChefCooldown(rats);
+            defaults.Spend(now, ChefStyle.Gambler);
+            Assert.Equal(30f, defaults.Remaining(now));
+            Assert.Equal(25f, defaults.Remaining(now + Tuning.Current.GambleSeconds));
+
+            Tuning.Current.GambleCooldown = 47;
+            Tuning.Current.GambleSeconds = 8;
+            var clock = new ChefCooldown(rats);
+            Assert.Equal(primary, clock.DurationFor(ChefStyle.Gunslinger));
+            Assert.Equal(30f, clock.DurationFor(ChefStyle.Doorman));
+            clock.Spend(now, ChefStyle.Gambler);
+            Assert.Equal(39f, clock.Remaining(now + Tuning.Current.GambleSeconds));
+            Assert.False(clock.Ready(now + 46.999, true));
+            Assert.True(clock.Ready(now + 47, true));
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
+
+    [Theory]
     [InlineData(1, 0)]
     [InlineData(5, 0)]
     [InlineData(6, 15)]

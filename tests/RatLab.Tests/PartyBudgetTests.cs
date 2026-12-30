@@ -73,22 +73,23 @@ public class PartyBudgetTests
     }
 
     [Theory]
-    [InlineData(false, 24)]
-    [InlineData(true, 23)]
+    [InlineData(false, 23)]
+    [InlineData(true, 22)]
     public void OptingInToPackerUsesOneSeatFromTheRepeatablePool(bool allRoles, int repeatableSeats)
     {
         Func<Job, bool> enabled = allRoles ? _ => true : null;
         var roles = JobDraw.Rats(Seats(31), new Random(42).Next, enabled, fill: true).Values;
         Assert.DoesNotContain(Job.None, roles);
         Assert.Equal(allRoles ? 1 : 0, roles.Count(job => job == Job.Packer));
+        Assert.Single(roles, job => job == Job.Tarot);
         Assert.Equal(repeatableSeats, roles.Count(JobDraw.CanRepeat));
     }
 
     [Theory]
-    [InlineData(false, false, 25)]
-    [InlineData(true, false, 24)]
-    [InlineData(false, true, 24)]
-    [InlineData(true, true, 23)]
+    [InlineData(false, false, 24)]
+    [InlineData(true, false, 23)]
+    [InlineData(false, true, 23)]
+    [InlineData(true, true, 22)]
     public void AllRolesCanStillLeaveTheWildcardWithoutASkill(bool wisp, bool packer, int extraSeats)
     {
         bool Unique(Job job) => !JobDraw.CanRepeat(job) && (wisp || job != Job.Wisp) && (packer || job != Job.Packer);

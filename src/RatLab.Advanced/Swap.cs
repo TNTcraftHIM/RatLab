@@ -141,6 +141,6 @@ internal static class Swap
         (!rat.HeldByVar.Value.TryGet(out ChefController chef) || (chef && chef.IsSpawned && chef.HeldRat == rat));
 
     public static bool Free(RatController rat) =>
-        !Duel.Contains(rat) && !rat.IsStunnedOrDead() &&
+        !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsStunnedOrDead() &&
         !rat.EnteredObject && !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone();
 }

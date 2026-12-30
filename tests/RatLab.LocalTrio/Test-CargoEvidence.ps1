@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
 $checker = "$PSScriptRoot/Check-CargoEvidence.ps1"
-$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/cargo44"
+$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/cargo45"
 $dir = Join-Path $work ([guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $dir -Force
 $version = Get-RatLabVersion
@@ -19,8 +19,8 @@ function New-CargoLog([string]$Role, [bool]$Swap) {
     $clients = @{ host=0; one=8; two=5 }
     $records = @(
         "boot token=$Token batch=True loopback=127.0.0.1:27841",
-        'OK exact plugin set and version','OK v44 wire sizes',
-        'channel=ratlab.advanced.v44 payload=401 frame=397 report=32 cast=40 action=5 aimed=8 tuning=68 sight=29',
+        'OK exact plugin set and version','OK v45 wire sizes',
+        'channel=ratlab.advanced.v45 payload=405 frame=401 report=32 cast=40 action=5 aimed=8 tuning=72 sight=29',
         "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)",
         'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated',
         'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False',
@@ -133,9 +133,12 @@ function Test-CargoRejection([string]$Role, [string]$Pattern, [string]$Replaceme
 }
 $pilot = if (Select-String -LiteralPath "$dir/$Token-one.log" -Pattern ' cargo r=1 .* job=Packer ' -Quiet) { 'one' } else { 'two' }
 Test-CargoRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-Test-CargoRejection one 'advanced\.v44' 'advanced.v42' 'v44 wire layout'
-Test-CargoRejection two ' payload=401 frame=397' ' payload=379 frame=375' 'v44 wire layout'
-Test-CargoRejection host ' tuning=68 ' ' tuning=63 ' 'v44 wire layout'
+Test-CargoRejection one 'advanced\.v45' 'advanced.v42' 'v45 wire layout'
+Test-CargoRejection one 'advanced\.v45' 'advanced.v44' 'v45 wire layout'
+Test-CargoRejection two ' payload=405 frame=401' ' payload=401 frame=397' 'v45 wire layout'
+Test-CargoRejection host ' tuning=72 ' ' tuning=68 ' 'v45 wire layout'
+Test-CargoRejection two ' payload=405 frame=401' ' payload=379 frame=375' 'v45 wire layout'
+Test-CargoRejection host ' tuning=72 ' ' tuning=63 ' 'v45 wire layout'
 Test-CargoRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-CargoRejection one 'MVID=[a-f0-9]' 'MVID=Z' 'four modules'
 Test-CargoRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e' * 32)) 'disagrees on module IDs'

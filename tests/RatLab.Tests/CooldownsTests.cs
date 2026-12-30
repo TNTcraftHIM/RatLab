@@ -73,6 +73,22 @@ public class CooldownsTests
     }
 
     [Fact]
+    public void GuideUsesThePersonalCooldownsForDrawingCardsAndGuessingBowls()
+    {
+        using var guide = OpenGuide();
+        var tarot = GuideAction(guide, "tarot.draw");
+        Assert.Equal("抽牌", tarot.GetProperty("name").GetString());
+        Assert.Contains($"冷却 {Cooldowns.Duration(Job.Tarot)} 秒", tarot.GetProperty("cost").GetString());
+
+        var gamble = GuideAction(guide, "gambler.guess");
+        Assert.Equal("猜碗", gamble.GetProperty("name").GetString());
+        string trigger = gamble.GetProperty("trigger").GetString();
+        Assert.Contains($"{Tuning.Defaults.GambleRange} 米内", trigger);
+        Assert.Contains($"{Tuning.Defaults.GambleSeconds} 秒内", trigger);
+        Assert.Contains($"冷却 {Tuning.Defaults.GambleCooldown} 秒", gamble.GetProperty("cost").GetString());
+    }
+
+    [Fact]
     public void GuideSeparatesPackingAndCurtainLifetimesFromTheirCooldowns()
     {
         using var guide = OpenGuide();
@@ -183,6 +199,7 @@ public class CooldownsTests
     [InlineData((int)Job.Magician, 20)]
     [InlineData((int)Job.Puppeteer, 20)]
     [InlineData((int)Job.Packer, 30)]
+    [InlineData((int)Job.Tarot, 30)]
     [InlineData((int)Job.Fighter, 45)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
@@ -221,19 +238,23 @@ public class CooldownsTests
         {
             Tuning.Current.PuppetCd = 37;
             Tuning.Current.PackCooldown = 51;
+            Tuning.Current.TarotCooldown = 43;
             var timers = new Cooldowns();
             Assert.True(timers.TryUse(Job.Fighter, 7, 17, 1, () => true));
             Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
             Assert.True(timers.TryUse(Job.Magician, 7, 17, 3, () => true));
             Assert.True(timers.TryUse(Job.Packer, 7, 17, 4, () => true));
+            Assert.True(timers.TryUse(Job.Tarot, 7, 17, 4, () => true));
             Assert.Equal(5d, timers.BoostUntil(Job.Fighter, 7, 17));
             Assert.Equal(0d, timers.BoostUntil(Job.Puppeteer, 7, 17));
             Assert.Equal(0d, timers.BoostUntil(Job.Packer, 7, 17));
+            Assert.Equal(0d, timers.BoostUntil(Job.Tarot, 7, 17));
             Assert.Equal(0d, timers.BoostUntil(Job.Magician, 7, 17));
             Assert.Equal(42f, timers.Wait(Job.Fighter, 7, 4));
             Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
             Assert.Equal(19f, timers.Wait(Job.Magician, 7, 4));
             Assert.Equal(51f, timers.Wait(Job.Packer, 7, 4));
+            Assert.Equal(43f, timers.Wait(Job.Tarot, 7, 4));
         }
         finally
         {

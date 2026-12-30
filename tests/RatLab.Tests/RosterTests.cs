@@ -9,26 +9,37 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobAndChefCodesAppendPackerAndDoormanAndKeepTheHostOnlyWildcard()
+    public void JobAndChefCodesAppendTarotAndGamblerAndKeepTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
-            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard, Job.Wisp, Job.Packer };
+            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard, Job.Wisp,
+            Job.Packer, Job.Tarot };
         Assert.Equal(jobs, Enum.GetValues<Job>());
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
         ChefStyle[] styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak,
-            ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.None, ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Doorman };
+            ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.None, ChefStyle.Gunslinger, ChefStyle.Exile, ChefStyle.Doorman,
+            ChefStyle.Gambler };
         Assert.Equal(styles, Enum.GetValues<ChefStyle>());
         for (int code = 0; code < styles.Length; code++)
             Assert.Equal(code, (int)styles[code]);
     }
 
     [Fact]
-    public void V44SharesTheFullFrameLayoutForRolesAndRoundEnd()
+    public void CardRolesAreEnabledByDefaultWhileParcelAndCurtainRemainOptIn()
     {
-        Assert.Equal("ratlab.advanced.v44", Session.Channel);
+        Assert.True(JobDraw.EnabledByDefault(Job.Tarot));
+        Assert.True(JobDraw.EnabledByDefault(ChefStyle.Gambler));
+        Assert.False(JobDraw.EnabledByDefault(Job.Packer));
+        Assert.False(JobDraw.EnabledByDefault(ChefStyle.Doorman));
+    }
+
+    [Fact]
+    public void V45SharesTheFullFrameLayoutForRolesAndRoundEnd()
+    {
+        Assert.Equal("ratlab.advanced.v45", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
-        Assert.Equal("ratlab.advanced.v42", TestProtocol.PreviousChannel);
+        Assert.Equal("ratlab.advanced.v44", TestProtocol.PreviousChannel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
@@ -47,8 +58,8 @@ public class RosterTests
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(397, Marshal.SizeOf<Frame>());
-        Assert.Equal(401, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(401, Marshal.SizeOf<Frame>());
+        Assert.Equal(405, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -84,24 +95,24 @@ public class RosterTests
         Assert.Equal(typeof(int), typeof(Frame).GetField(nameof(Frame.TaskProgress))?.FieldType);
         Offset(137, nameof(Frame.RotationAt));
         Offset(145, nameof(Frame.Tuning));
-        Offset(213, nameof(Frame.CarryBoost));
-        Offset(214, nameof(Frame.PuppetActor));
-        Offset(222, nameof(Frame.PuppetShell));
-        Offset(230, nameof(Frame.GoalLockUntil));
-        Offset(238, nameof(Frame.MoleOwnerPlusOne));
-        Offset(246, nameof(Frame.HuntUntil));
-        Offset(254, nameof(Frame.HuntTier));
-        Offset(255, nameof(Frame.TrapMeters));
-        Offset(259, nameof(Frame.Features));
-        Offset(260, nameof(Frame.Duel));
-        Offset(326, nameof(Frame.Exile));
-        Offset(371, nameof(Frame.GunRecallUntil));
+        Offset(217, nameof(Frame.CarryBoost));
+        Offset(218, nameof(Frame.PuppetActor));
+        Offset(226, nameof(Frame.PuppetShell));
+        Offset(234, nameof(Frame.GoalLockUntil));
+        Offset(242, nameof(Frame.MoleOwnerPlusOne));
+        Offset(250, nameof(Frame.HuntUntil));
+        Offset(258, nameof(Frame.HuntTier));
+        Offset(259, nameof(Frame.TrapMeters));
+        Offset(263, nameof(Frame.Features));
+        Offset(264, nameof(Frame.Duel));
+        Offset(330, nameof(Frame.Exile));
+        Offset(375, nameof(Frame.GunRecallUntil));
         Assert.Equal(typeof(double), typeof(Frame).GetField(nameof(Frame.GunRecallUntil))?.FieldType);
-        Offset(379, nameof(Frame.CageMultiplier));
+        Offset(383, nameof(Frame.CageMultiplier));
         Assert.Equal(typeof(byte), typeof(Frame).GetField(nameof(Frame.CageMultiplier))?.FieldType);
-        Offset(380, nameof(Frame.PackUntil));
-        Offset(388, nameof(Frame.CurtainUntil));
-        Offset(396, nameof(Frame.CurtainDoor));
+        Offset(384, nameof(Frame.PackUntil));
+        Offset(392, nameof(Frame.CurtainUntil));
+        Offset(400, nameof(Frame.CurtainDoor));
         Assert.Equal(typeof(double), typeof(Frame).GetField(nameof(Frame.PackUntil))?.FieldType);
         Assert.Equal(typeof(double), typeof(Frame).GetField(nameof(Frame.CurtainUntil))?.FieldType);
         Assert.Equal(typeof(byte), typeof(Frame).GetField(nameof(Frame.CurtainDoor))?.FieldType);
@@ -114,6 +125,36 @@ public class RosterTests
 
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
         Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
+    }
+
+    [Fact]
+    public void CardMessagesUseFourDistinctPackedLayouts()
+    {
+        static void Layout<T>(int bytes, params (string Name, int Offset)[] fields) where T : unmanaged
+        {
+            Assert.Equal(bytes, sizeof(uint) + Unsafe.SizeOf<T>());
+            Assert.Equal(bytes, sizeof(uint) + Marshal.SizeOf<T>());
+            foreach (var field in fields)
+                Assert.Equal(field.Offset, Marshal.OffsetOf<T>(field.Name).ToInt32());
+        }
+        Layout<TarotRequest>(28, (nameof(TarotRequest.Caster), 0), (nameof(TarotRequest.Target), 8),
+            (nameof(TarotRequest.At), 16));
+        Layout<TarotResult>(30, (nameof(TarotResult.Caster), 0), (nameof(TarotResult.Target), 8),
+            (nameof(TarotResult.Until), 16), (nameof(TarotResult.Card), 24), (nameof(TarotResult.Reveal), 25));
+        Layout<GambleChoice>(9, (nameof(GambleChoice.Turn), 0), (nameof(GambleChoice.Bowl), 4));
+        Layout<GambleNotice>(31, (nameof(GambleNotice.Turn), 0), (nameof(GambleNotice.Until), 4),
+            (nameof(GambleNotice.Actor), 12), (nameof(GambleNotice.Side), 20), (nameof(GambleNotice.Bowl), 21),
+            (nameof(GambleNotice.Choice), 22), (nameof(GambleNotice.Result), 23));
+        Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(TarotCard)));
+        Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(GambleSide)));
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(GambleResult)));
+        Assert.Equal(1, (int)GambleSide.Chef);
+        Assert.Equal(2, (int)GambleSide.Rat);
+        GambleResult[] results = [GambleResult.Pending, GambleResult.Hit, GambleResult.Miss,
+            GambleResult.Timeout, GambleResult.Cancelled];
+        Assert.Equal(results, Enum.GetValues<GambleResult>());
+        for (int i = 0; i < results.Length; i++)
+            Assert.Equal(i, (int)results[i]);
     }
 
     [Fact]
@@ -230,8 +271,8 @@ public class RosterTests
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(68, Marshal.SizeOf<Tuning>());
-        Assert.Equal(68, Unsafe.SizeOf<Tuning>());
+        Assert.Equal(72, Marshal.SizeOf<Tuning>());
+        Assert.Equal(72, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
@@ -255,7 +296,8 @@ public class RosterTests
             nameof(Tuning.ListenRootTenths), nameof(Tuning.ListenExtraCd), nameof(Tuning.HuntIntervalTenths),
             nameof(Tuning.HuntMarkerTenths), nameof(Tuning.PatrolSpeedTenths), nameof(Tuning.PatrolChaseTenths),
             nameof(Tuning.GunRecallCd), nameof(Tuning.PackSeconds), nameof(Tuning.PackCooldown),
-            nameof(Tuning.CurtainWindow), nameof(Tuning.CurtainSeconds), nameof(Tuning.CurtainCooldown)
+            nameof(Tuning.CurtainWindow), nameof(Tuning.CurtainSeconds), nameof(Tuning.CurtainCooldown),
+            nameof(Tuning.TarotCooldown), nameof(Tuning.GambleRange), nameof(Tuning.GambleSeconds), nameof(Tuning.GambleCooldown)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         Assert.Equal(10, Tuning.Defaults.FighterTugs);

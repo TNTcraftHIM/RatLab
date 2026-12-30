@@ -79,6 +79,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Chef/Exile'] -ne "$(!$isHost)" -or
         $settings['Chef/Gunslinger'] -ne "$(!$isHost)" -or
         $settings['Rats/Packer'] -ne "$(!$isHost)" -or $settings['Chef/Doorman'] -ne "$(!$isHost)" -or
+        $settings['Rats/Tarot'] -ne "$isHost" -or $settings['Chef/Gambler'] -ne "$isHost" -or
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or
         $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
@@ -90,6 +91,10 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Skills/CurtainWindow'] -ne $(if ($isHost) { '8' } else { '15' }) -or
         $settings['Skills/CurtainSeconds'] -ne $(if ($isHost) { '2' } else { '4' }) -or
         $settings['Skills/CurtainCooldown'] -ne $(if ($isHost) { '30' } else { '60' }) -or
+        $settings['Skills/TarotCooldown'] -ne $(if ($isHost) { '30' } else { '45' }) -or
+        $settings['Skills/GambleRange'] -ne $(if ($isHost) { '6' } else { '9' }) -or
+        $settings['Skills/GambleSeconds'] -ne $(if ($isHost) { '5' } else { '7' }) -or
+        $settings['Skills/GambleCooldown'] -ne $(if ($isHost) { '30' } else { '75' }) -or
         $room['Room/Players'] -ne "$seats") {
         throw "Unexpected settings in $Subdir. Prepare a fresh label if a previous run stopped during a switch."
     }

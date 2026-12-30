@@ -47,6 +47,12 @@ wisp.item	叼着的东西仍可见	Carried items stay visible.
 wisp.rescue	救援中，随进度显形	Rescuing reveals you gradually.
 wisp.reading	读条中，完全显形	Fully visible during this action.
 action.report	向厨师报点	Ping for chef
+action.tarot	抽牌	Draw a card
+action.tarot-ally	替队友抽牌	Draw for ally
+tarot.self	给自己抽牌 · 对准身边的队友可替对方抽	Draw for yourself, or aim at a nearby ally to draw for them.
+tarot.ally	替{0}抽牌 · 好坏随机	Draw for {0} · The card may help or hurt.
+action.gamble	猜碗	Guess the bowl
+gamble.ready	随机选一只 {0} 米内的鼠，{1} 秒内猜中藏鼠的碗就能抓住它	Random rat within {0} m · Pick the right bowl in {1}s to catch it.
 action.pack	打包	Pack
 pack.cargo	先叼起食物、戒指或预订牌	Pick up food, the ring or the reserved sign.
 pack.eating	先停止进食，再打包	Stop eating to pack the food.

@@ -3,6 +3,26 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// Observe the private handoff after the actual host draw and network dispatch.
+internal static class TarotHud
+{
+    internal static void Show(TarotResult result) =>
+        UiProbe.Tarot = (result.Caster, result.Target, (byte)result.Card, (byte)result.Reveal, result.Until);
+    internal static void Reset() => UiProbe.Tarot = null;
+    internal static void Tick() { }
+}
+
+// The solo CLR has no table or input device. Retain only the last notice needed by the movement guards.
+internal static class GambleView
+{
+    internal static GambleNotice State { get; private set; }
+    internal static bool Active => State.Turn != 0 && State.Result == GambleResult.Pending &&
+        GameManager.instance.NetworkManager.ServerTime.Time < State.Until;
+    internal static void Receive(GambleNotice notice) => State = notice;
+    internal static void Clear() => State = default;
+    internal static void Tick() { }
+}
+
 // The real cargo and door checks run on the host. Only rendering and the physical curtain are unavailable here.
 internal static class PackLook
 {
@@ -261,6 +281,7 @@ internal static class FieldEffects
             return Session.BeginMatch(true, roles, (TaskFeatures)features);
         };
         UiProbe.Hidden = Stealth.Hidden;
+        UiProbe.ChooseBowl = Session.RequestGamble;
         UiProbe.ChefDouble = () => ChefDouble;
         UiProbe.SentryTarget = () => Sentry.Target;
         UiProbe.NearestReport = chef => ChefMovement.NearestReport(chef, chef.NetworkManager.ServerTime.Time, out var marker)

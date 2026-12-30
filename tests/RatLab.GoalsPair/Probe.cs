@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
@@ -231,10 +232,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(SokLoc.instance.CurrentLanguage == chinese && GameSettings.Current.LanguageName == priorLanguage, "in-memory Chinese labels");
         var plugins = Chainloader.PluginInfos;
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
+        int Size(string name) => Marshal.SizeOf(_session.Assembly.GetType("RatLab.Advanced." + name, true));
         Require(typeof(TrioProbe).Assembly.GetName().Version == new Version(ProbeBuild.Version + ".0") &&
             string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v44" &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v45" &&
+            Size("Frame") == 401 && Size("Tuning") == 72 && Size("TaskFrame") == 29 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "TaskFrameBytes") == TaskFrameBytes,
             "runtime plugin set and protocol");
         Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} tasks={Read(_session, "TaskFrameBytes")}");
@@ -251,6 +254,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(config.TryGetEntry<bool>("Rats", "Packer", out var packer) && !(bool)packer.DefaultValue && !packer.Value &&
             config.TryGetEntry<bool>("Chef", "Doorman", out var doorman) && !(bool)doorman.DefaultValue && !doorman.Value,
             "Packer and Doorman default off in task fixtures");
+        Require(config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && tarot.Value == !Host &&
+            config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && gambler.Value == !Host,
+            "Tarot and Gambler default on, disabled in the host preset");
         string[] retired = { "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks" };
         var preset = File.ReadAllLines(config.ConfigFilePath);
         Require(retired.All(key => !config.TryGetEntry<bool>("Match", key, out _) &&

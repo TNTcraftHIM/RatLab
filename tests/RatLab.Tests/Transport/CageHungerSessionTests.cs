@@ -25,9 +25,9 @@ public partial class SessionTests
         {
             byte[] packet = Bus.Sent[i].Bytes;
             Assert.Equal(FrameBytes, packet.Length);
-            Assert.Equal(Bus.Sent[0].Bytes[..383], packet[..383]);
-            Assert.Equal(valid[i].CageMultiplier, packet[383]);
-            Assert.Equal(new byte[17], packet[384..]);
+            Assert.Equal(Bus.Sent[0].Bytes[..387], packet[..387]);
+            Assert.Equal(valid[i].CageMultiplier, packet[387]);
+            Assert.Equal(new byte[17], packet[388..]);
         }
 
         LocalView.Received.Clear();
@@ -39,7 +39,7 @@ public partial class SessionTests
             {
                 if (value is 2 or 4 or 6)
                     continue;
-                packet[383] = (byte)value;
+                packet[387] = (byte)value;
                 Bus.Inject(0, packet);
             }
         }

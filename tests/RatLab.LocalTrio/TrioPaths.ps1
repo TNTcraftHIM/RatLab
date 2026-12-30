@@ -36,8 +36,8 @@ function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
     if ($Maps -and $Scenario -cnotin 'Local','Rooms') { throw 'Only Local and Rooms support maps.' }
     $rooms = $Scenario -ceq 'Rooms'
     if ($rooms -and !$Maps) { throw 'Rooms requires the map loader.' }
-    $cargo = $Scenario -ceq 'Cargo'
-    $root = if ($cargo) { $PSScriptRoot } else { "$PSScriptRoot/../RatLab.${Scenario}Trio" }
+    $paired = $Scenario -cin 'Cargo','Cards'
+    $root = if ($paired) { $PSScriptRoot } else { "$PSScriptRoot/../RatLab.${Scenario}Trio" }
     $extensions = @()
     if ($rooms) { $extensions = 'RatLab.MapLoader','RatLab.Rooms' }
     elseif ($Maps) { $extensions = 'RatLab.MapLoader','RatLab.MapNotes' }
@@ -47,9 +47,9 @@ function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
         extensions = $extensions
         scope = if ($rooms) { 'RatLab.RoomTrio' } else { 'RatLab.LocalTrio' }
         permit = if ($rooms) { 'room-cage' } elseif ($Maps) { 'maps' } else { 'plain' }
-        hostTemplate = if ($cargo) { "$root/cargo.ini.example" } else { "$root/host.ini.example" }
+        hostTemplate = if ($paired) { "$root/$($Scenario.ToLowerInvariant()).ini.example" } else { "$root/host.ini.example" }
         guestTemplate = if ($Scenario -ceq 'Rush') { "$root/one.ini.example" } else { "$PSScriptRoot/../RatLab.LocalPair/one.ini.example" }
-        checker = if ($cargo) { "$root/Check-CargoEvidence.ps1" }
+        checker = if ($paired) { "$root/Check-${Scenario}Evidence.ps1" }
             elseif ($GuestChef) { "$root/Check-GuestEvidence.ps1" } else { "$root/Check-TrioEvidence.ps1" }
     }
 }

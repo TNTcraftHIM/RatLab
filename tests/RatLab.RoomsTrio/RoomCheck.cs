@@ -71,20 +71,35 @@ public sealed partial class TrioProbe
         string channel = (string)Rooms("RoomSync", "Channel");
         Require("six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
             Convert.ToInt32(Rooms("RoomSync", "Size")) == 6);
+        // The remix must not start an Advanced session. Check its assembly contract without sending frames.
+        int Size(string name) => System.Runtime.InteropServices.Marshal.SizeOf(Advanced(name));
+        Require("v45 Advanced protocol idle", (string)Read(_session, "Channel") == "ratlab.advanced.v45" &&
+            (int)Read(_session, "FrameBytes") == 405 && Size("Frame") == 401 && Size("Tuning") == 72 &&
+            (int)Read(_session, "TaskFrameBytes") == 33 && Size("TaskFrame") == 29 && !Fresh && Epoch == 0);
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         // Guests have their own cloak preset. Check the declared defaults on all three peers and the fresh host values.
         bool Standard(string section, string key) => advanced.TryGetEntry<bool>(section, key, out var entry) &&
             (bool)entry.DefaultValue && (!Host || entry.Value);
-        string[] rats = { "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician" };
-        string[] chefs = { "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile" };
-        Require("ten rat roles enabled by default", rats.All(key => Standard("Rats", key)));
-        Require("seven chef styles enabled by default", chefs.All(key => Standard("Chef", key)));
+        string[] rats = { "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician", "Tarot" };
+        string[] chefs = { "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Gambler" };
+        static bool Pool(string name, string[] defaults, string optional)
+        {
+            var entries = ((System.Collections.IEnumerable)Read(Advanced("JobDraw"), name)).Cast<object>()
+                .Select(item => item.ToString()).ToArray();
+            return entries.Length == defaults.Length + 1 && new HashSet<string>(entries).SetEquals(defaults.Append(optional));
+        }
+        Require("twelve rat roles and nine chef styles available", Pool("Roles", rats, "Packer") && Pool("Styles", chefs, "Doorman"));
+        Require("eleven rat roles enabled by default", rats.Length == 11 && rats.All(key => Standard("Rats", key)));
+        Require("eight chef styles enabled by default", chefs.Length == 8 && chefs.All(key => Standard("Chef", key)));
         Require("Wisp enabled by default", advanced.TryGetEntry<bool>("Rats", "Wisp", out var wisp) &&
             (bool)wisp.DefaultValue && wisp.Value);
         Require("Packer disabled by default", advanced.TryGetEntry<bool>("Rats", "Packer", out var packer) &&
             !(bool)packer.DefaultValue && !packer.Value);
         Require("Doorman disabled by default", advanced.TryGetEntry<bool>("Chef", "Doorman", out var doorman) &&
             !(bool)doorman.DefaultValue && !doorman.Value);
+        Require("Tarot and Gambler enabled by default", advanced.TryGetEntry<bool>("Rats", "Tarot", out var tarot) &&
+            (bool)tarot.DefaultValue && tarot.Value && advanced.TryGetEntry<bool>("Chef", "Gambler", out var gambler) &&
+            (bool)gambler.DefaultValue && gambler.Value);
         Log($"roomChannel={channel} bytes=6");
     }
 

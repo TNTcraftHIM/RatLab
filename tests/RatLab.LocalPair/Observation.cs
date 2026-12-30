@@ -12,7 +12,7 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const int FrameBytes = 401;
+    private const int FrameBytes = 405;
     private const int ReportBytes = 32;
     private const byte PhoneFeature = 8;
     private static ChefController _chef;
@@ -79,55 +79,67 @@ public sealed partial class PairProbe
         var chefs = Pool("Styles");
         int packer = (int)Enum.Parse(Advanced("Job"), "Packer");
         int doorman = (int)Enum.Parse(Advanced("ChefStyle"), "Doorman");
+        int tarot = (int)Enum.Parse(Advanced("Job"), "Tarot");
+        int gambler = (int)Enum.Parse(Advanced("ChefStyle"), "Gambler");
         var config = plugins["ratlab.advanced"].Instance.Config;
         bool Selected(string section, string key, string only) =>
-            config.TryGetEntry<bool>(section, key, out var flag) && (!Host || flag.Value == (key == only));
+            config.TryGetEntry<bool>(section, key, out var flag) && (bool)flag.DefaultValue == (key is not ("Packer" or "Doorman")) &&
+            (!Host || flag.Value == (key == only));
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} sight={Read(_session, "SightBytes")} " +
-            $"tasks={Read(_session, "TaskFrameBytes")} rats={rats.Length} chefs={chefs.Length} packer={packer} doorman={doorman} plugins={ProbeBuild.Version}");
-        Require("eleven rat jobs and eight chef styles, host only enables Scout and Cloak",
-            rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
-                "Trickster", "Fighter", "Puppeteer", "Packer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician" }) &&
-            chefs.Length == 8 && new HashSet<string>(chefs).SetEquals(new[] {
-                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Doorman" }) &&
-            packer == 14 && doorman == 8 && rats.All(job => Selected("Rats", job, "Scout")) &&
-            chefs.All(style => Selected("Chef", style, "Cloak")));
+            $"tasks={Read(_session, "TaskFrameBytes")} rats={rats.Length} chefs={chefs.Length} packer={packer} doorman={doorman} " +
+            $"tarot={tarot} gambler={gambler} tarotPackets={Read(_session, "TarotRequestBytes")}/{Read(_session, "TarotResultBytes")} " +
+            $"gamblePackets={Read(_session, "ChoiceBytes")}/{Read(_session, "GambleNoticeBytes")} plugins={ProbeBuild.Version}");
+        Require("twelve rat jobs and nine chef styles, host only enables Scout and Cloak",
+            rats.Length == 12 && new HashSet<string>(rats).SetEquals(new[] {
+                "Trickster", "Fighter", "Puppeteer", "Packer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician", "Tarot" }) &&
+            chefs.Length == 9 && new HashSet<string>(chefs).SetEquals(new[] {
+                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Doorman", "Gambler" }) &&
+            packer == 14 && doorman == 8 && tarot == 15 && gambler == 9 &&
+            rats.All(job => Selected("Rats", job, "Scout")) && chefs.All(style => Selected("Chef", style, "Cloak")));
+        Require("v45 tarot and gamble packets include the four-byte epoch",
+            (int)Read(_session, "TarotRequestBytes") == 28 && Marshal.SizeOf(Advanced("TarotRequest")) == 24 &&
+            (int)Read(_session, "TarotResultBytes") == 30 && Marshal.SizeOf(Advanced("TarotResult")) == 26 &&
+            (int)Read(_session, "ChoiceBytes") == 9 && Marshal.SizeOf(Advanced("GambleChoice")) == 5 &&
+            (int)Read(_session, "GambleNoticeBytes") == 31 && Marshal.SizeOf(Advanced("GambleNotice")) == 27);
         Require("task frame 29 + epoch 4", (int)Read(_session, "TaskFrameBytes") == 33 &&
             Marshal.SizeOf(Advanced("TaskFrame")) == 29);
         Require("private scout sight packet", (int)Read(_session, "SightBytes") == SightPacket.Bytes &&
             SightPacket.Layout(Advanced("ScoutSignal")));
-        Require("v44 frame 397 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v44" &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 397 && Marshal.SizeOf(tuning) == 68 &&
+        Require("v45 frame 401 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v45" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 401 && Marshal.SizeOf(tuning) == 72 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
-            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 213 &&
-            Offset("PuppetActor") == 214 && Offset("PuppetShell") == 222 && Offset("GoalLockUntil") == 230 &&
-            Offset("MoleOwnerPlusOne") == 238 && Offset("HuntUntil") == 246 && Offset("HuntTier") == 254 &&
-            Offset("TrapMeters") == 255 && Offset("Features") == 259 && Offset("Duel") == 260 &&
-            Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 326 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
+            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 217 &&
+            Offset("PuppetActor") == 218 && Offset("PuppetShell") == 226 && Offset("GoalLockUntil") == 234 &&
+            Offset("MoleOwnerPlusOne") == 242 && Offset("HuntUntil") == 250 && Offset("HuntTier") == 258 &&
+            Offset("TrapMeters") == 259 && Offset("Features") == 263 && Offset("Duel") == 264 &&
+            Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 330 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
             SkillOffset("FighterTugs") == 6 && SkillOffset("WarningTenths") == 22 &&
             SkillOffset("ScoutRest") == 10 && SkillOffset("SpiritRest") == 13 &&
             SkillOffset("CloakCd") == 38 && SkillOffset("CloakExitTenths") == 40 &&
             SkillOffset("PatrolChaseTenths") == 61 && SkillOffset("GunRecallCd") == 62 &&
             SkillOffset("PackSeconds") == 63 && SkillOffset("PackCooldown") == 64 &&
             SkillOffset("CurtainWindow") == 65 && SkillOffset("CurtainSeconds") == 66 && SkillOffset("CurtainCooldown") == 67 &&
-            Offset("GunRecallUntil") == 371 && Offset("CageMultiplier") == 379 &&
-            Offset("PackUntil") == 380 && Offset("CurtainUntil") == 388 && Offset("CurtainDoor") == 396 &&
+            SkillOffset("TarotCooldown") == 68 && SkillOffset("GambleRange") == 69 &&
+            SkillOffset("GambleSeconds") == 70 && SkillOffset("GambleCooldown") == 71 &&
+            Offset("GunRecallUntil") == 375 && Offset("CageMultiplier") == 383 &&
+            Offset("PackUntil") == 384 && Offset("CurtainUntil") == 392 && Offset("CurtainDoor") == 400 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte) &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature);
-        Require("v44 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
+        Require("v45 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
             Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("v44 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
+        Require("v45 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
             Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
-        Require("v44 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v45 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
             (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19 &&
             (int)Enum.Parse(Advanced("EffectKind"), "ShepherdJump") == 16);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v44 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v45 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -188,7 +200,7 @@ public sealed partial class PairProbe
         }
         var f = State;
         ulong actor = BitConverter.ToUInt64(wire, 4);
-        ulong mole = BitConverter.ToUInt64(wire, 242);
+        ulong mole = BitConverter.ToUInt64(wire, 246);
         byte phase = wire[136];
         int Int(int n) => BitConverter.ToInt32(wire, n);
         bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
@@ -199,14 +211,14 @@ public sealed partial class PairProbe
             BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
             BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
             Int(137) == 0 && Int(137) == (int)Read(f, "TaskProgress") && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
-            wire[217] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 218) == (ulong)Read(f, "PuppetActor") &&
-            BitConverter.ToUInt64(wire, 226) == (ulong)Read(f, "PuppetShell") &&
-            BitConverter.ToDouble(wire, 234) == (double)Read(f, "GoalLockUntil") &&
+            wire[221] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 222) == (ulong)Read(f, "PuppetActor") &&
+            BitConverter.ToUInt64(wire, 230) == (ulong)Read(f, "PuppetShell") &&
+            BitConverter.ToDouble(wire, 238) == (double)Read(f, "GoalLockUntil") &&
             mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne") &&
-            BitConverter.ToDouble(wire, 250) == (double)Read(f, "HuntUntil") && wire[258] == (byte)Read(f, "HuntTier") &&
-            BitConverter.ToSingle(wire, 259) == (float)Read(f, "TrapMeters") &&
-            wire[263] == PhoneFeature && wire[263] == Convert.ToByte(Read(f, "Features")) &&
-            wire.Skip(264).All(b => b == 0) && (double)Read(f, "GunRecallUntil") == 0 && (byte)Read(f, "CageMultiplier") == 0 &&
+            BitConverter.ToDouble(wire, 254) == (double)Read(f, "HuntUntil") && wire[262] == (byte)Read(f, "HuntTier") &&
+            BitConverter.ToSingle(wire, 263) == (float)Read(f, "TrapMeters") &&
+            wire[267] == PhoneFeature && wire[267] == Convert.ToByte(Read(f, "Features")) &&
+            wire.Skip(268).All(b => b == 0) && (double)Read(f, "GunRecallUntil") == 0 && (byte)Read(f, "CageMultiplier") == 0 &&
             PackAndCurtainIdle(f);
         if (!matches)
             _wireErrors++;
@@ -217,7 +229,7 @@ public sealed partial class PairProbe
             _firstActor = actor;
             var tuning = Read(f, "Tuning");
             var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            Check("first frame all 68 tuning bytes", fields.Length == 68 && fields.All(field =>
+            Check("first frame all 72 tuning bytes", fields.Length == 72 && fields.All(field =>
                 wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
             Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} " +
                 $"fighterTugs={wire[155]} refillDelay={wire[159]}/{wire[162]} glide={wire[179]}/{wire[180]} puppet={wire[181]}/{wire[182]}/{wire[183]} " +
@@ -226,8 +238,9 @@ public sealed partial class PairProbe
                 $"mole={wire[199]}/{wire[200]}/{wire[201]} warning={wire[171]} listen={wire[202]}/{wire[203]}/{wire[204]}/{wire[205]}/{wire[206]} " +
                 $"huntTiming={wire[207]}/{wire[208]} patrol={wire[209]}/{wire[210]} gunRecallCd={wire[211]} " +
                 $"pack={wire[212]}/{wire[213]} curtain={wire[214]}/{wire[215]}/{wire[216]} " +
-                $"gunRecallUntil={BitConverter.ToDouble(wire, 375)} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 259)} features={wire[263]} cageMultiplier={wire[383]} " +
-                $"packUntil={BitConverter.ToDouble(wire, 384)} curtainUntil={BitConverter.ToDouble(wire, 392)} curtainDoor={wire[400]}");
+                $"tarotCd={wire[217]} gamble={wire[218]}/{wire[219]}/{wire[220]} " +
+                $"gunRecallUntil={BitConverter.ToDouble(wire, 379)} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 263)} features={wire[267]} cageMultiplier={wire[387]} " +
+                $"packUntil={BitConverter.ToDouble(wire, 388)} curtainUntil={BitConverter.ToDouble(wire, 396)} curtainDoor={wire[404]}");
         }
         _wireFrames++;
         _wireBits |= 1 << phase;
@@ -325,6 +338,8 @@ public sealed partial class PairProbe
         Check("pack and curtain use host settings without activating either role", PackAndCurtainIdle(f) &&
             Synced("PackSeconds", 9, 4) && Synced("PackCooldown", 41, 23) &&
             Synced("CurtainWindow", 13, 6) && Synced("CurtainSeconds", 4, 1) && Synced("CurtainCooldown", 47, 19));
+        Check("tarot and gamble use host settings", Synced("TarotCooldown", 43, 19) &&
+            Synced("GambleRange", 9, 3) && Synced("GambleSeconds", 7, 2) && Synced("GambleCooldown", 53, 17));
         Check("hunt idle and host trap changes disabled", (double)Read(f, "HuntUntil") == 0 &&
             (byte)Read(f, "HuntTier") == 0 && (float)Read(f, "TrapMeters") == -1 && (byte)Read(f, "CageMultiplier") == 0);
         Check("no puppet, goal lock or mole on round start", (ulong)Read(f, "PuppetActor") == 0 &&

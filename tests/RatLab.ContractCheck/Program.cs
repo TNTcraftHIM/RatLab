@@ -18,8 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
-// This verifier knows the v44 wire layout. A package patch number cannot select another layout.
-const string AdvancedChannel = "ratlab.advanced.v44";
+// This verifier knows the v45 wire layout. A package patch number cannot select another layout.
+const string AdvancedChannel = "ratlab.advanced.v45";
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -125,6 +125,9 @@ foreach (var item in expected)
         CheckChefChoice(module);
         CheckTuning(module);
         CheckPackAndCurtain(module);
+        CheckCardMessages(module);
+        CheckCardActions(module);
+        CheckPrivateBowls(module);
         CheckExile(module);
         CheckDuel(game.MainModule, module, patches);
         CheckGunRecall(module);
@@ -640,7 +643,8 @@ static void CheckReserves(ModuleDefinition plugin)
             i.Next?.OpCode.Code == Code.Conv_R8 && i.Next.Next?.Operand is MethodReference { Name: "ValidTime" }),
             $"Check the incoming {field} timer before using it for a reserve.");
     CheckReserveHud(plugin);
-    var use = Method("Jobs", "Use");
+    var use = Method("Jobs", "TryUse");
+    Calls(Method("Jobs", "Use"), use.FullName, hasThis: false);
     var recall = Method("Jobs", "Return");
     const string frame = "System.Int32 UnityEngine.Time::get_frameCount()";
     var leave = Calls(use, Method("Projection", "TryLeave").FullName, hasThis: false)[0];
@@ -2019,7 +2023,8 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
         ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
         ("DuelSeconds", 10), ("DuelShots", 3), ("GunRecallCd", 90),
-        ("PackSeconds", 6), ("PackCooldown", 30), ("CurtainWindow", 8), ("CurtainSeconds", 2), ("CurtainCooldown", 30)
+        ("PackSeconds", 6), ("PackCooldown", 30), ("CurtainWindow", 8), ("CurtainSeconds", 2), ("CurtainCooldown", 30),
+        ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 5), ("GambleCooldown", 30)
     })
     {
         var load = defaults.Single(i => i.OpCode.Code == Code.Stfld &&
@@ -2031,13 +2036,26 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     {
         ("ScoutRest", 0, 60, 1), ("SpiritRest", 0, 60, 1), ("GunRecallCd", 30, 180, 1), ("FighterTugs", 2, 30, 2),
         ("PackSeconds", 1, 15, 1), ("PackCooldown", 5, 120, 1), ("CurtainWindow", 2, 20, 1),
-        ("CurtainSeconds", 1, 5, 1), ("CurtainCooldown", 5, 120, 1)
+        ("CurtainSeconds", 1, 5, 1), ("CurtainCooldown", 5, 120, 1),
+        ("TarotCooldown", 10, 120, 1), ("GambleRange", 2, 12, 1),
+        ("GambleSeconds", 2, 10, 1), ("GambleCooldown", 15, 120, 1)
     })
     {
         var ctor = ranges.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference f && f.Name == key).Previous;
         Require(ctor.OpCode.Code == Code.Newobj && Number(ctor.Previous) == step &&
             Number(ctor.Previous.Previous) == max && Number(ctor.Previous.Previous.Previous) == min,
             $"Check the range and step for {key} in the delivered settings.");
+    }
+    // 新职业跟随已登记的抽签池，仍只有打包鼠和门童需要手动勾选。
+    var jobDraw = plugin.GetType("RatLab.Advanced.JobDraw");
+    foreach (var (kind, pool, excluded) in new[] { ("Job", "get_Roles", 14), ("ChefStyle", "get_Styles", 8) })
+    {
+        var enabled = jobDraw.Methods.Single(m => m.Name == "EnabledByDefault" && m.Parameters[0].ParameterType.Name == kind);
+        var list = Calls(enabled, Method("JobDraw", pool).FullName, hasThis: false)[0];
+        Require(Number(list.Previous.Previous) == excluded && list.Previous.OpCode.Code is Code.Beq or Code.Beq_S &&
+            list.Previous.Operand is Instruction { OpCode.Code: Code.Ldc_I4_0 } &&
+            list.Next.Next.Operand is MethodReference { Name: "Contains" },
+            $"Recheck default eligibility in the {kind} draw.");
     }
     var begin = Method("Listen", "TryBegin");
     var advance = Method("Listen", "Advance");
@@ -2157,9 +2175,9 @@ static void CheckChefChoice(ModuleDefinition plugin)
     var styles = plugin.GetType("RatLab.Advanced.ChefStyle").Fields;
     Require(styles.Single(f => f.Name == "Hunter").Constant is 4 && styles.Single(f => f.Name == "None").Constant is 5 &&
         styles.Single(f => f.Name == "Gunslinger").Constant is 6 && styles.Single(f => f.Name == "Exile").Constant is 7 &&
-        styles.Single(f => f.Name == "Doorman").Constant is 8 &&
+        styles.Single(f => f.Name == "Doorman").Constant is 8 && styles.Single(f => f.Name == "Gambler").Constant is 9 &&
         plugin.GetType("RatLab.Advanced.EffectKind").Fields.Single(f => f.Name == "ChefChoice").Constant is 15,
-        "Opening offers use event 15, with 4 for Hunter, 5 for an empty third slot, 6 for Gunslinger, 7 for Exile and 8 for Doorman.");
+        "Opening offers use event 15. Keep the existing style codes and use 9 for Gambler.");
     var entry = plugin.GetType("RatLab.Advanced.Plugin");
     var request = entry.Methods.Single(m => m.Name == "RequestChoice");
     var session = plugin.GetType("RatLab.Advanced.Session");
@@ -2210,28 +2228,28 @@ static void CheckTuning(ModuleDefinition plugin)
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
     Require(plugin.GetType("RatLab.Advanced.Session").Fields.Any(f => f.Name == "Channel" && f.Constant is AdvancedChannel) &&
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
-        Bytes(tuning) == 68 && Bytes(frame) == 397 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
+        Bytes(tuning) == 72 && Bytes(frame) == 401 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        "Recheck the v44 channel, 397-byte role frame body and 18-byte exile report.");
-    // 偏移从包含四字节局号的 401 字节消息开头算。调参区增长后，后半帧的每个字段都要按新位置读。
+        "Recheck the v45 channel, 401-byte role frame body and 18-byte exile report.");
+    // 偏移从包含四字节局号的 405 字节消息开头算。调参区增长后，后半帧的每个字段都要按新位置读。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
     {
         ("Job", "RatLab.Advanced.Job", 24), ("Style", "RatLab.Advanced.ChefStyle", 100),
-        ("Tuning", "RatLab.Advanced.Tuning", 149), ("CarryBoost", "System.Byte", 217),
-        ("PuppetActor", "System.UInt64", 218), ("PuppetShell", "System.UInt64", 226),
-        ("GoalLockUntil", "System.Double", 234), ("MoleOwnerPlusOne", "System.UInt64", 242),
-        ("HuntUntil", "System.Double", 250), ("HuntTier", "System.Byte", 258),
-        ("TrapMeters", "System.Single", 259), ("Features", "RatLab.Advanced.TaskFeatures", 263),
-        ("Duel", "RatLab.Advanced.DuelState", 264), ("Exile", "RatLab.Advanced.ExileState", 330),
-        ("GunRecallUntil", "System.Double", 375), ("CageMultiplier", "System.Byte", 383),
-        ("PackUntil", "System.Double", 384), ("CurtainUntil", "System.Double", 392), ("CurtainDoor", "System.Byte", 400)
+        ("Tuning", "RatLab.Advanced.Tuning", 149), ("CarryBoost", "System.Byte", 221),
+        ("PuppetActor", "System.UInt64", 222), ("PuppetShell", "System.UInt64", 230),
+        ("GoalLockUntil", "System.Double", 238), ("MoleOwnerPlusOne", "System.UInt64", 246),
+        ("HuntUntil", "System.Double", 254), ("HuntTier", "System.Byte", 262),
+        ("TrapMeters", "System.Single", 263), ("Features", "RatLab.Advanced.TaskFeatures", 267),
+        ("Duel", "RatLab.Advanced.DuelState", 268), ("Exile", "RatLab.Advanced.ExileState", 334),
+        ("GunRecallUntil", "System.Double", 379), ("CageMultiplier", "System.Byte", 387),
+        ("PackUntil", "System.Double", 388), ("CurtainUntil", "System.Double", 396), ("CurtainDoor", "System.Byte", 404)
     })
     {
         int position = Array.FindIndex(body, f => f.Name == name);
         Require(position >= 0 && body[position].FieldType.FullName == type &&
             sizeof(uint) + body.Take(position).Sum(f => Bytes(f.FieldType)) == offset,
-            $"Expected {type} Frame.{name} at v44 wire offset {offset} including the epoch.");
+            $"Expected {type} Frame.{name} at v45 wire offset {offset} including the epoch.");
     }
     // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
     var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
@@ -2247,8 +2265,25 @@ static void CheckTuning(ModuleDefinition plugin)
         sight.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(
             new[] { "UInt64 Chef", "UInt64 Rat", "Double SampledAt", "Byte Seen" }),
         "Keep the scout signal at 25 bytes plus its four-byte epoch, without adding it to the role frame.");
+    // 只比总长会漏掉等宽字段互换，尤其是两种身体编号和玩家选择与真碗的位置。
+    foreach (var (type, wireBytes, fieldOrder) in new[]
+    {
+        ("GambleChoice", 9, "UInt32 Turn,Byte Bowl"),
+        ("TarotRequest", 28, "UInt64 Caster,UInt64 Target,Double At"),
+        ("TarotResult", 30, "UInt64 Caster,UInt64 Target,Double Until,TarotCard Card,TarotCard Reveal"),
+        ("GambleNotice", 31, "UInt32 Turn,Double Until,UInt64 Actor,GambleSide Side,Byte Bowl,Byte Choice,GambleResult Result")
+    })
+    {
+        var packet = plugin.GetType("RatLab.Advanced." + type);
+        Require(packet.IsNotPublic && Bytes(packet) + sizeof(uint) == wireBytes &&
+            packet.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
+            packet.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(fieldOrder.Split(',')),
+            $"Recheck {type} fields and the {wireBytes}-byte private packet including the epoch.");
+    }
     foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("TaskFrame", "TaskFrameBytes"),
-        ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"), ("ScoutSignal", "SightBytes") })
+        ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"), ("ScoutSignal", "SightBytes"),
+        ("GambleChoice", "ChoiceBytes"), ("GambleNotice", "GambleNoticeBytes"),
+        ("TarotRequest", "TarotRequestBytes"), ("TarotResult", "TarotResultBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
             $"System.Int32 Unity.Netcode.FastBufferWriter::GetWriteSize<RatLab.Advanced.{type}>()", hasThis: false)[0];
@@ -2288,12 +2323,16 @@ static void CheckTuning(ModuleDefinition plugin)
         ("PackCooldown", "Cooldowns", "Duration"),
         ("CurtainWindow", "DoorCurtain", "Start"),
         ("CurtainSeconds", "DoorCurtain", "Tick"),
-        ("CurtainCooldown", "ChefCooldown", "DurationFor")
+        ("CurtainCooldown", "ChefCooldown", "DurationFor"),
+        ("TarotCooldown", "Cooldowns", "Duration"),
+        ("GambleRange", "Gamble", "InReach"),
+        ("GambleSeconds", "Gamble/Match", ".ctor"),
+        ("GambleCooldown", "ChefCooldown", "DurationFor")
     };
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Skip(38).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
-        "The 30 additional tuning bytes must follow the original 38 bytes in wire order.");
+        "The 34 additional tuning bytes must follow the original 38 bytes in wire order.");
     var valid = Method("SkillRanges", "Valid");
     Calls(Method("Session", "ValidRoles"), valid.FullName, hasThis: false);
     foreach (var field in fields)
@@ -2337,13 +2376,18 @@ static void CheckPackAndCurtain(ModuleDefinition plugin)
 
     var jobs = plugin.GetType("RatLab.Advanced.Job").Fields;
     Require(jobs.Single(f => f.Name == "Wildcard").Constant is 12 && jobs.Single(f => f.Name == "Wisp").Constant is 13 &&
-        jobs.Single(f => f.Name == "Packer").Constant is 14, "Keep the existing job codes and assign 14 to Packer.");
-    // 打包沿用嘲讽和个人冷却。只查实际传给 TryUse 的委托，避免把预览当成发动。
-    var use = Method("Jobs", "Use");
-    var activate = Calls(use, Method("Cooldowns", "TryUse").FullName)[0].Previous.Previous;
-    Require(activate.OpCode.Code == Code.Ldftn && activate.Operand is MethodReference,
-        "Jobs.Use must supply its activation callback to the cooldown check.");
-    Call(((MethodReference)activate.Operand).Resolve(), "Pack", "Start");
+        jobs.Single(f => f.Name == "Packer").Constant is 14 && jobs.Single(f => f.Name == "Tarot").Constant is 15,
+        "Keep the existing job codes and assign 15 to Tarot.");
+    // 分别追到两个真正交给冷却判定的委托，不依赖它们在源码中的先后次序。
+    var use = Method("Jobs", "TryUse");
+    var callbacks = Calls(use, Method("Cooldowns", "TryUse").FullName, 2)
+        .Select(i => i.Previous.Previous).ToArray();
+    Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
+        "Jobs.TryUse must supply each activation callback to the cooldown check.");
+    foreach (var target in new[] { Method("Pack", "Start"), Method("Tarot", "Draw") })
+        Require(callbacks.Count(i => ((MethodReference)i.Operand).Resolve().Body.Instructions.Any(op =>
+            op.OpCode.Code == Code.Call && op.Operand is MethodReference call && call.FullName == target.FullName)) == 1,
+            $"Run {target.FullName} from one cooldown-protected activation.");
     var pack = Method("Pack", "Start");
     Require(Call(pack, "Pack", "CanUse").Offset < Call(pack, "Pack", "set_Until").Offset,
         "Check the carried item before starting the team packing window.");
@@ -2398,6 +2442,159 @@ static void CheckPackAndCurtain(ModuleDefinition plugin)
             Require(path.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
                 i.Operand is FieldReference { DeclaringType.Name: "Frame" } f && f.Name == name),
                 $"Read Frame.{name} in {path.FullName}.");
+    }
+}
+
+static void CheckCardMessages(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    var receive = Method("Session", "Receive");
+    foreach (var (packet, route, handler) in new[]
+    {
+        ("GambleChoice", "RequestGamble", Method("Plugin", "RequestGamble")),
+        ("TarotRequest", "RequestTarot", Method("Plugin", "RequestTarot")),
+        ("GambleNotice", "SendGamble", Method("GambleView", "Receive")),
+        ("TarotResult", "SendTarot", Method("Tarot", "Receive"))
+    })
+    {
+        var send = Method("Session", route);
+        var valid = Method(packet, packet == "TarotRequest" ? "Valid" : "get_Valid");
+        var read = Calls(receive, $"System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<RatLab.Advanced.{packet}>" +
+            "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
+        var checkedRead = Calls(receive, valid.FullName)[0];
+        var checkedSend = Calls(send, valid.FullName)[0];
+        var remote = send.Body.Instructions.Single(i => i.Operand is GenericInstanceMethod { Name: "SendPacket" } m &&
+            m.GenericArguments.Single().Name == packet);
+        Require(read.Offset < checkedRead.Offset && checkedRead.Offset < Calls(receive, handler.FullName, hasThis: false)[0].Offset &&
+            checkedSend.Offset < Calls(send, handler.FullName, hasThis: false)[0].Offset && checkedSend.Offset < remote.Offset,
+            $"Validate {packet} before sending, local delivery and remote handling.");
+        if (handler.DeclaringType.Name != "Plugin")
+            Require(Calls(send, Method("Session", "CanSend").FullName, hasThis: false)[0].Offset < checkedSend.Offset &&
+                remote.Previous.Previous.OpCode.Code == Code.Ldarg_0,
+                $"Deliver {packet} only to the selected recipient.");
+    }
+
+    var writer = Method("Session", "SendPacket");
+    var epoch = Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<System.UInt32>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
+    var payload = Calls(writer, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<T>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
+    var deliver = Calls(writer, "System.Void Unity.Netcode.CustomMessagingManager::SendNamedMessage(System.String," +
+        "System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)")[0];
+    Require(epoch.Offset < payload.Offset && payload.Offset < deliver.Offset && deliver.Previous.OpCode.Code == Code.Ldc_I4_3 &&
+        deliver.Previous.Previous.Previous.OpCode.Code == Code.Ldarg_0,
+        "Write the epoch first and unicast the private message to its intended recipient.");
+}
+
+static void CheckCardActions(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    const string clock = "System.Double Unity.Netcode.NetworkTime::get_Time()";
+    var tarot = Method("Jobs", "UseTarot");
+    var wait = Calls(tarot, Method("Cooldowns", "Wait").FullName)[0];
+    Require(wait.Previous.OpCode.Code == Code.Ldarg_2 && wait.Offset < Call(tarot, "Jobs", "TryUse").Offset,
+        "Recheck the cooldown at the reported cast time before using the shared rat activation path.");
+    Call(Method("LocalView", "SendAimed"), "Tarot", "Request");
+    Require(Call(Method("Tarot", "Request"), "Session", "RequestTarot").Previous.Operand is MethodReference { FullName: clock },
+        "Timestamp the selected Tarot target with server time.");
+    var request = Method("Plugin", "RequestTarot");
+    Require(Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
+        Calls(request, tarot.FullName, hasThis: false)[0].Offset, "Resolve the caster from the requesting connection.");
+    var draw = Method("Tarot", "Draw");
+    Require(Call(draw, "TarotRules", "Draw").Offset < Call(draw, "TarotRules", "Reveal").Offset &&
+        Call(draw, "RatStatus", "DropForMove").Offset < Calls(draw, "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)")[0].Offset,
+        "Resolve the drawn card before revealing its face and drop the Tower target's item before the alert.");
+    Calls(draw, "System.Void RatController::ReviveClientRpc()");
+    Call(draw, "Session", "SendTarot");
+
+    var begin = Method("ChefSkills", "Begin");
+    var start = Call(begin, "Gamble", "Start");
+    Require(Calls(begin, Method("ChefCooldown", "Ready").FullName)[0].Offset < start.Offset &&
+        start.Offset < Calls(begin, ChefSpend)[0].Offset && start.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        start.Next.Next.OpCode.Code == Code.Ldc_I4_0 && start.Next.Next.Next.OpCode.Code == Code.Ret,
+        "Charge the gambler only after the host has started a round.");
+    Require(Call(Method("ChefSkills", "Tick"), "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
+        "Expire the wager on the server clock.");
+    Call(Method("ChefSkills", "End"), "Gamble", "Reset");
+    Call(Method("GambleView", "Choose"), "Session", "RequestGamble");
+    Call(Method("Plugin", "RequestGamble"), "Gamble", "Choose");
+    var choose = Method("Gamble", "Choose");
+    var checkedChoice = Calls(choose, Method("GambleRules", "CanChoose").FullName)[0];
+    Require(Calls(choose, clock)[0].Offset < checkedChoice.Offset &&
+        checkedChoice.Offset < Calls(choose, Method("GambleRules", "Resolve").FullName)[0].Offset &&
+        Calls(choose, Method("Gamble/Match", "get_Current").FullName)[0].Offset < Call(choose, "Gamble", "Finish").Offset,
+        "Check the chooser, turn, deadline and current bodies before resolving a bowl.");
+    Calls(Method("Gamble", "Tick"), Method("GambleRules", "Expired").FullName);
+
+    var finish = Method("Gamble", "Finish");
+    var grab = Call(finish, "Gamble", "Catch");
+    Require(finish.Body.Instructions.Any(i => i.Offset < grab.Offset && i.OpCode.Code == Code.Stsfld &&
+        i.Operand is FieldReference { Name: "_active" } && i.Previous.OpCode.Code == Code.Ldnull),
+        "Release both players before the native grab goes through the interaction guards.");
+    var capture = Method("Gamble", "Catch");
+    var pickup = Calls(capture, "System.Void RatPickupInteractable::PickUpRatServerRpc(" +
+        "Unity.Netcode.NetworkBehaviourReference,Unity.Netcode.NetworkBehaviourReference)")[0];
+    Require(Calls(capture, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0].Offset < pickup.Offset &&
+        pickup.Offset < Calls(capture, "RatController ChefController::get_HeldRat()")[0].Offset &&
+        capture.Body.Instructions.Any(i => i.Offset > pickup.Offset && i.Operand is FieldReference { Name: "HeldByVar" }),
+        "Check eligibility and confirm both sides after one native pickup.");
+    foreach (var (type, name) in new[]
+    {
+        ("Movement", "Control"), ("Movement", "Before"), ("Movement", "AfterInput"), ("ChefMovement", "Before"),
+        ("PuppetView", "Emote"), ("PuppetView", "Look"), ("CloakGuard", "PrepareInteractions"),
+        ("CloakGuard", "Grab"), ("CloakGuard", "Allowed"), ("DuelGun", "Drop"), ("DuelGuard", "Enter"),
+        ("RatStatus", "Free"), ("Swap", "Free"), ("Jobs", "TryUse"), ("ChefSkills", "Begin")
+    })
+        Calls(Method(type, name), "System.Boolean RatLab.Advanced.Gamble::Contains(PlayerController)", hasThis: false);
+
+    var reset = Method("LocalView", "ResetCards");
+    Call(reset, "GambleView", "Clear");
+    Call(reset, "TarotHud", "Reset");
+    Calls(Method("LocalView", "Receive"), reset.FullName, 2, hasThis: false);
+    foreach (var (view, display) in new[] { ("GambleView", Method("GambleView", "set_State")), ("Tarot", Method("TarotHud", "Show")) })
+    {
+        var receive = Method(view, "Receive");
+        Require(Calls(receive, clock)[0].Offset < Calls(receive, display.FullName, hasThis: false)[0].Offset,
+            $"Reject expired notices before updating {view}.");
+    }
+}
+
+static void CheckPrivateBowls(ModuleDefinition plugin)
+{
+    // 规则测试覆盖所有揭晓结果。检查交付件里发送的碗号确实来自这条规则，且厨鼠不会拿到对方的通知。
+    var rules = plugin.GetType("RatLab.Advanced.GambleRules");
+    var answer = rules.Fields.Single(f => f.Name == "_answer");
+    var secret = rules.Methods.Single(m => m.Name == "Secret");
+    Require(answer.IsPrivate && answer.IsInitOnly && !rules.Interfaces.Any(i => i.InterfaceType.Name == "INetworkSerializeByMemcpy") &&
+        secret.Body.Instructions.Any(i => i.OpCode.Code == Code.Ceq && i.Previous.OpCode.Code == Code.Ldc_I4_2 &&
+            i.Previous.Previous.OpCode.Code == Code.Ldarg_1) &&
+        secret.Body.Instructions.Any(i => LoadsField(i, answer.FullName)),
+        "Keep the answer private and test the rat side before revealing it during a pending turn.");
+
+    var match = plugin.GetType("RatLab.Advanced.Gamble/Match");
+    var send = match.Methods.Single(m => m.Name == "Send");
+    var notify = plugin.GetTypes().SelectMany(t => t.Methods).Single(m => m.HasBody && m.Body.Instructions.Any(i =>
+        i.Operand is MethodReference { DeclaringType.Name: "Session", Name: "SendGamble" }));
+    var reveal = Calls(notify, secret.FullName)[0];
+    Require(notify.DeclaringType == match && reveal.Previous.Previous.Previous.OpCode.Code == Code.Ldarg_3 &&
+        reveal.Next.OpCode.Code == Code.Stfld && reveal.Next.Operand is FieldReference { DeclaringType.Name: "GambleNotice", Name: "Bowl" },
+        "Write the recipient-specific secret directly to the private notice.");
+    var owners = Calls(send, match.Methods.Single(m => m.Name == "Owns").FullName, 2);
+    var notices = Calls(send, notify.FullName, 2, notify.HasThis);
+    foreach (var (index, seat, actor, side) in new[] { (0, "_cook", "ChefId", Code.Ldc_I4_1), (1, "_mouse", "RatId", Code.Ldc_I4_2) })
+    {
+        var role = notices[index].Previous.Previous;
+        Require(owners[index].Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+            owners[index].Next.Operand is Instruction skip && skip.Offset > notices[index].Offset &&
+            role.OpCode.Code == side && role.Previous.Operand is FieldReference id && id.Name == actor &&
+            role.Previous.Previous.Previous.Operand is FieldReference to && to.Name == seat,
+            $"Send {actor} only to the matching seat with its own bowl visibility.");
     }
 }
 
@@ -2603,7 +2800,8 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var request = Method("Plugin", "RequestDuel");
     foreach (string route in new[] { "RequestDuel", "Receive" })
         Calls(Method("Session", route), request.FullName, hasThis: false);
-    foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send", "SendTasks" })
+    foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send", "SendTasks",
+        "RequestGamble", "RequestTarot", "SendGamble", "SendTarot" })
     {
         var entry = Method("Session", route);
         string operation = route == "Poll" ? "RegisterNamedMessageHandler" : "SendNamedMessage";
@@ -2752,7 +2950,7 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         thunder.Handler.ReturnType.MetadataType == MetadataType.Boolean,
         "Block late container requests and thunder only for duelists.");
     Calls(enter.Original, "System.Void RatEnterable::set_EnteredBy(RatController)");
-    foreach (var gate in new[] { align.Handler, enter.Handler, thunder.Handler, Method("Jobs", "Use"),
+    foreach (var gate in new[] { align.Handler, enter.Handler, thunder.Handler, Method("Jobs", "TryUse"),
         Method("Swap", "Free"), Method("CloakGuard", "PrepareInteractions") })
         Calls(gate, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
     Call(Method("Movement", "Control"), "Duel", "Stunned");

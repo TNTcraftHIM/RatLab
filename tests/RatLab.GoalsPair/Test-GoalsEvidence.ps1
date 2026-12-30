@@ -142,15 +142,17 @@ try {
         return
     }
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.43 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.44 modules=' 'expected exactly one ^version='
     Test-GoalRejection one 'Packer and Doorman default off in task fixtures' 'experimental roles active' 'Packer and Doorman default off'
-    foreach ($old in 39,42,43) {
-        Test-GoalRejection host 'channel=ratlab\.advanced\.v44' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
+    Test-GoalRejection host 'Tarot and Gambler default on' 'Tarot and Gambler default off' 'Tarot and Gambler default on'
+    foreach ($old in 39,42,43,44) {
+        Test-GoalRejection host 'channel=ratlab\.advanced\.v45' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
     }
-    foreach ($size in 33,379,384,397,400) {
-        Test-GoalRejection host 'payload=401 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='
+    foreach ($size in 33,379,384,397,400,401,404,406) {
+        Test-GoalRejection host 'payload=405 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='
     }
-    foreach ($size in 29,32,34,379,401) {
-        Test-GoalRejection one 'payload=401 tasks=33' "payload=401 tasks=$size" 'expected exactly one ^channel='
+    foreach ($size in 9,28,29,30,31,32,34,379,401,405) {
+        Test-GoalRejection one 'payload=405 tasks=33' "payload=405 tasks=$size" 'expected exactly one ^channel='
     }
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Relight$' -Quiet) {
         . "$PSScriptRoot/Test-RelightEvidence.ps1"

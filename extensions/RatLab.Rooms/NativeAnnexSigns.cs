@@ -11,7 +11,47 @@ internal static class AnnexSigns
 {
     private const string Group = "RatLab · Annex signs";
 
-    internal static void Place(Transform parent, int room)
+    internal delegate void MountSign(Transform frame, Vector3 outside, Func<string> text);
+
+    internal static void Place(Transform parent, int room) => Install(parent, mount =>
+    {
+        var trim = Find("RatLab · Native doorways");
+        var west = Door(NativeDoorways.Office);
+        var south = Door(NativeDoorways.Store);
+        if (NativeReorder.WithDispatch)
+        {
+            // 三间原房保持原名。每扇门在配货间一侧标明出去后到达的房间。
+            var kitchen = Door(NativeDispatch.Kitchen);
+            static string Dispatch() => NativeDispatch.Name;
+            mount(west, Vector3.forward, Dispatch);
+            mount(south, Vector3.right, Dispatch);
+            mount(kitchen, Vector3.right, Dispatch);
+            mount(west, Vector3.back, static () => Location.BackOffice.TranslateEnum());
+            mount(south, Vector3.left, static () => Location.StorageRoom.TranslateEnum());
+            mount(kitchen, Vector3.left, static () => Location.Kitchen.TranslateEnum());
+        }
+        else
+        {
+            bool office = room is 2 or 5;
+            string Added() => AnnexNames.Added(room);
+            string Original() => AnnexNames.Original(room);
+            mount(west, Vector3.forward, Added);
+            mount(south, Vector3.right, Added);
+            mount(office ? west : south, office ? Vector3.back : Vector3.left, Original);
+            mount(Find(office ? "WorkingDoor (7)/doorframe" : "doorframe (1)"),
+                office ? Vector3.right : Vector3.forward, Original);
+        }
+
+        Transform Door(Vector3 point)
+        {
+            foreach (Transform item in trim)
+                if ((item.position - point).sqrMagnitude < .0001f && item.Find("Cube.330"))
+                    return item;
+            throw new InvalidOperationException($"Missing annex doorframe at {point}.");
+        }
+    });
+
+    internal static void Install(Transform parent, Action<MountSign> arrange)
     {
         if (parent.Find(Group))
             return;
@@ -19,7 +59,6 @@ internal static class AnnexSigns
         group.transform.SetParent(parent, false);
         try
         {
-            var trim = Find("RatLab · Native doorways");
             var board = Find("special_sign (1)");
             var paper = Find("Prikbord/postit (2)");
             var mesh = board.GetComponent<MeshFilter>().sharedMesh;
@@ -37,40 +76,8 @@ internal static class AnnexSigns
             // 牌框横放，局部 Z 为宽、X 为高。办公室门心到书柜只有 59 cm，左右各留 5 cm。
             var scale = new Vector3(.36f / size.x, .02f / size.y, 1.08f / size.z);
             var labels = group.AddComponent<Captions>();
-            var west = Door(NativeDoorways.Office);
-            var south = Door(NativeDoorways.Store);
-            if (NativeReorder.WithDispatch)
-            {
-                // 三间原房保持原名。每扇门在配货间一侧标明出去后到达的房间。
-                var kitchen = Door(NativeDispatch.Kitchen);
-                static string Dispatch() => NativeDispatch.Name;
-                Mount(west, Vector3.forward, Dispatch);
-                Mount(south, Vector3.right, Dispatch);
-                Mount(kitchen, Vector3.right, Dispatch);
-                Mount(west, Vector3.back, static () => Location.BackOffice.TranslateEnum());
-                Mount(south, Vector3.left, static () => Location.StorageRoom.TranslateEnum());
-                Mount(kitchen, Vector3.left, static () => Location.Kitchen.TranslateEnum());
-            }
-            else
-            {
-                bool office = room is 2 or 5;
-                string Added() => AnnexNames.Added(room);
-                string Original() => AnnexNames.Original(room);
-                Mount(west, Vector3.forward, Added);
-                Mount(south, Vector3.right, Added);
-                Mount(office ? west : south, office ? Vector3.back : Vector3.left, Original);
-                Mount(Find(office ? "WorkingDoor (7)/doorframe" : "doorframe (1)"),
-                    office ? Vector3.right : Vector3.forward, Original);
-            }
+            arrange(Mount);
             labels.Bind();
-
-            Transform Door(Vector3 point)
-            {
-                foreach (Transform item in trim)
-                    if ((item.position - point).sqrMagnitude < .0001f && item.Find("Cube.330"))
-                        return item;
-                throw new InvalidOperationException($"Missing annex doorframe at {point}.");
-            }
 
             void Mount(Transform frame, Vector3 outside, Func<string> text)
             {

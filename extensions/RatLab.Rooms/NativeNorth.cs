@@ -1,4 +1,3 @@
-#if RATLAB_PRACTICE
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +8,7 @@ using static RatLab.Rooms.NativeRoomComposer;
 
 namespace RatLab.Rooms;
 
-/// <summary>隔离练习的办公室北廊。原书本机关仍控制同一座书柜，拉书后向北收进夹层。</summary>
+/// <summary>办公室北廊。原书本机关仍控制同一座书柜，拉书后向北收进夹层。</summary>
 internal static class NativeNorth
 {
     internal const string RootName = "RatLab · North passage";
@@ -242,4 +241,3 @@ internal static class NativeNorth
         }
     }
 }
-#endif

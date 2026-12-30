@@ -10,11 +10,13 @@ RandomPhone = false
 
 [Rats]
 Packer = true
+Tarot = false
 
 [Chef]
 Cloak = false
 Listen = true
 Doorman = true
+Gambler = false
 
 [Skills]
 FighterTugs = 6
@@ -31,3 +33,7 @@ PackCooldown = 12
 CurtainWindow = 5
 CurtainSeconds = 1
 CurtainCooldown = 15
+TarotCooldown = 19
+GambleRange = 3
+GambleSeconds = 2
+GambleCooldown = 17

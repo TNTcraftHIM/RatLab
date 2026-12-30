@@ -86,9 +86,9 @@ internal static class RatStatus
     }
 
     // 穿管只认当前碰撞。原版的渐显进度只在拥有端更新，其他玩家看不到。
-    // 决斗者仍是餐厅里的活鼠。只在技能、治疗和定位时排除，胜负判定继续查 CurrentBody。
+    // 挑战者仍是餐厅里的活鼠。只在技能、治疗和定位时排除，胜负判定继续查 CurrentBody。
     public static bool Free(RatController rat) =>
-        !Duel.Contains(rat) && !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();
+        !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();
 
     // 原版 IsInCage 已排除被抱住的鼠，格斗者在厨师手上仍能挣脱。
     public static bool CageBlocks(RatController rat, Job job) =>

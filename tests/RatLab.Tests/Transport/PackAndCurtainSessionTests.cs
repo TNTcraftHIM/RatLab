@@ -36,9 +36,9 @@ public partial class SessionTests
             Assert.Equal(epoch, BitConverter.ToUInt32(packet.Bytes, 0));
             Assert.Equal((int)states[i].Job, BitConverter.ToInt32(packet.Bytes, 24));
             Assert.Equal((int)states[i].Style, BitConverter.ToInt32(packet.Bytes, 100));
-            Assert.Equal(states[i].PackUntil, BitConverter.ToDouble(packet.Bytes, 384));
-            Assert.Equal(states[i].CurtainUntil, BitConverter.ToDouble(packet.Bytes, 392));
-            Assert.Equal(states[i].CurtainDoor, packet.Bytes[400]);
+            Assert.Equal(states[i].PackUntil, BitConverter.ToDouble(packet.Bytes, 388));
+            Assert.Equal(states[i].CurtainUntil, BitConverter.ToDouble(packet.Bytes, 396));
+            Assert.Equal(states[i].CurtainDoor, packet.Bytes[404]);
         }
 
         LocalView.Received.Clear();

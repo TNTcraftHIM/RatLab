@@ -36,7 +36,7 @@ function Read-CargoNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = 'channel=ratlab\.advanced\.v44 payload=401 frame=397 report=32 cast=40 action=5 aimed=8 tuning=68 sight=29'
+$wire = 'channel=ratlab\.advanced\.v45 payload=405 frame=401 report=32 cast=40 action=5 aimed=8 tuning=72 sight=29'
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $seat = "local=(?<client>$id) job=(?<job>Chef|Packer|None) actor=(?<actor>$id) " +
@@ -133,7 +133,7 @@ foreach ($role in $roles) {
         $Matches[1]
     })
     $checks = @($lines -cmatch '^OK ').Count
-    foreach ($check in 'exact plugin set and version','v44 wire sizes','baseline native profile isolated',
+    foreach ($check in 'exact plugin set and version','v45 wire sizes','baseline native profile isolated',
         'Steam disabled','NGO loopback start','correct lobby role','no NGO bindings after disconnect','exit native profile isolated') {
         if (@($lines -ceq "OK $check").Count -ne 1) { throw "$role expected one $check" }
     }
@@ -141,7 +141,7 @@ foreach ($role in $roles) {
         '^(boot |channel=|plugins=|profile stage=(baseline|exit)|voice |cargo|curtain |hud stage=pack-|' +
         'OK pack |OK turning back |OK cargo input |OK no cargo models |OK no NGO bindings|PASS )')))
     $null = Read-CargoRecord "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
-    $null = Read-CargoRecord $wire 'v44 wire layout'
+    $null = Read-CargoRecord $wire 'v45 wire layout'
     $plugins = Read-CargoRecord "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
     if (($plugins.ids.Split(',') | Select-Object -Unique).Count -ne 4) { throw "$role duplicate module IDs" }
     Compare-CargoRecord 'module IDs' $plugins.ids

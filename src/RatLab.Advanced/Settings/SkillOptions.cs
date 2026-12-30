@@ -174,6 +174,11 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.SwapCost), "skill.swap-cost",
                 _values.SwapCost, SkillRanges.SwapCost, n => _values.SwapCost = n)
         };
+        _rats[Job.Tarot] = new[]
+        {
+            Bind(nameof(Tuning.TarotCooldown), "skill.tarot-cd",
+                _values.TarotCooldown, SkillRanges.TarotCooldown, n => _values.TarotCooldown = n)
+        };
 
         _chefs[ChefStyle.Listen] = new[]
         {
@@ -269,6 +274,15 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.CurtainCooldown), "skill.curtain-cd",
                 _values.CurtainCooldown, SkillRanges.CurtainCooldown, n => _values.CurtainCooldown = n)
         };
+        _chefs[ChefStyle.Gambler] = new[]
+        {
+            Bind(nameof(Tuning.GambleRange), "skill.gamble-range",
+                _values.GambleRange, SkillRanges.GambleRange, n => _values.GambleRange = n),
+            Bind(nameof(Tuning.GambleSeconds), "skill.gamble-time",
+                _values.GambleSeconds, SkillRanges.GambleSeconds, n => _values.GambleSeconds = n),
+            Bind(nameof(Tuning.GambleCooldown), "skill.gamble-cd",
+                _values.GambleCooldown, SkillRanges.GambleCooldown, n => _values.GambleCooldown = n)
+        };
 
         _cooldowns = new[]
         {
@@ -360,6 +374,9 @@ internal sealed class SkillOptions
                 break;
             case ChefStyle.Doorman:
                 panel.Note(Text.Label(key, _values.CurtainWindow, _values.CurtainSeconds));
+                break;
+            case ChefStyle.Gambler:
+                panel.Note(Text.Label(key, _values.GambleRange, _values.GambleSeconds));
                 break;
         }
     }

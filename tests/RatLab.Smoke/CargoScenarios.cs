@@ -22,9 +22,11 @@ internal static partial class Scenarios
                 StyleOption(style).Value = StyleOption(style).DefaultValue;
             foreach (var job in JobDraw.Roles)
                 JobSwitch(job).Value = JobSwitch(job).DefaultValue;
-            Require(JobDraw.Roles.Count(job => JobSwitch(job).Value) == 10 && !JobSwitch(Job.Packer).Value &&
-                JobDraw.Styles.Count(style => StyleOption(style).Value) == 7 && !StyleOption(ChefStyle.Doorman).Value,
-                "new settings retain ten rat roles and seven chef styles even with both optional entries installed");
+            Require(JobDraw.Roles.Count(job => JobSwitch(job).Value) == 11 && !JobSwitch(Job.Packer).Value &&
+                JobDraw.Styles.Count(style => StyleOption(style).Value) == 8 && !StyleOption(ChefStyle.Doorman).Value &&
+                JobSwitch(Job.Tarot).Value && StyleOption(ChefStyle.Gambler).Value,
+                "Tarot and Gambler join the default roster while Packer and Doorman remain opt-in");
+            JobSwitch(Job.Tarot).Value = StyleOption(ChefStyle.Gambler).Value = false;
             // Use every eligible rat slot and draw the last chef style so both opt-ins are observable.
             slots.Value = 11;
             SeatPlayers(12, 12);
@@ -112,7 +114,7 @@ internal static partial class Scenarios
         var chef = Snapshot(Chef);
         Require(Last(Runner) is { Wait: 30, Cooldown: 30, BoostUntil: 0 } && Last(Runner).PackUntil == start + 6 &&
             Last(Fighter).PackUntil == start + 6 && Last(Fighter).Wait == 0 && Last(Chef).PackUntil == start + 6 &&
-            BitConverter.ToDouble(chef, 384) == start + 6 && UiProbe.PackUntil == 0 &&
+            BitConverter.ToDouble(chef, 388) == start + 6 && UiProbe.PackUntil == 0 &&
             meal.PickupInteractable.HeldBy == Runner && meal.IsPoisonedVar.Value && meal.Meals == 0,
             "a positive meal opens a shared six-second window without consuming food or drawing a parcel for the rat");
         Tick(start + 1);
@@ -168,7 +170,7 @@ internal static partial class Scenarios
         Request(3, 0);
         var raised = Snapshot(Chef);
         Require(Last(Chef) is { CurtainDoor: 1, Wait: 30, Cooldown: 30 } && Last(Runner).CurtainUntil == start + 8 &&
-            UiProbe.CurtainDoor == 1 && BitConverter.ToDouble(raised, 392) == start + 8 && raised[400] == 1,
+            UiProbe.CurtainDoor == 1 && BitConverter.ToDouble(raised, 396) == start + 8 && raised[404] == 1,
             "the host validates a remote chef's east door and sends an eight-second window to both sides");
         runner.position = new Vector3(2, 0, -4);
         Tick(start + .5f);
@@ -203,7 +205,7 @@ internal static partial class Scenarios
             foreach (double until in new[] { 0, -1, double.NaN, double.PositiveInfinity })
             {
                 var bad = (byte[])raised.Clone();
-                BitConverter.GetBytes(until).CopyTo(bad, 392);
+                BitConverter.GetBytes(until).CopyTo(bad, 396);
                 messages.Inject(0, bad);
                 Draw();
                 Require(UiProbe.LocalFrame == null, "an active curtain requires a finite positive deadline");
@@ -211,7 +213,7 @@ internal static partial class Scenarios
             foreach (byte door in new byte[] { 0, 5 })
             {
                 var bad = (byte[])raised.Clone();
-                bad[400] = door;
+                bad[404] = door;
                 messages.Inject(0, bad);
                 Draw();
                 Require(UiProbe.LocalFrame == null, "a curtain deadline requires one of the four active states");

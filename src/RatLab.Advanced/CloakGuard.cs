@@ -29,6 +29,11 @@ internal static partial class CloakGuard
             return;
         }
 #endif
+        if (Gamble.Contains(__instance))
+        {
+            __instance.PossibleInteractables.Clear();
+            return;
+        }
         if (Duel.Contains(__instance))
         {
             // 不跳过原版收尾。厨师只保留这把枪的开火键，不能放下、补弹或另捡物品。
@@ -55,7 +60,7 @@ internal static partial class CloakGuard
     // 客机可能在收到隐身帧之前就按下交互。真正的抓取与物权变化仍由房主拒绝。
     [HarmonyPrefix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.PickUpRatServerRpc))]
     private static bool Grab(RatPickupInteractable __instance, NetworkBehaviourReference chef) =>
-        !Duel.Contains(__instance.Rat) && Allowed(chef, grab: true);
+        !Duel.Contains(__instance.Rat) && !Gamble.Contains(__instance.Rat) && Allowed(chef, grab: true);
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
     private static bool PickUp(NetworkBehaviourReference player) => Allowed(player, pickUp: true);
@@ -77,6 +82,7 @@ internal static partial class CloakGuard
     private static bool Allowed(NetworkBehaviourReference actor, bool grab = false, bool pickUp = false) =>
         !actor.TryGet(out PlayerController player) || player switch
         {
+            _ when Gamble.Contains(player) => false,
             // 折返可能提前取消，也可能到时还没落地。只在本次折返仍待裁决时挡住抓鼠。
             ChefController chef => !Duel.Contains(chef) && !Duel.Stunned(chef) &&
                 !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)) &&

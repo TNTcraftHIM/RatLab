@@ -1,0 +1,19 @@
+key	Chinese (Simplified)	English
+game	抽鬼牌	Three Bowls
+clock	{0} 秒	{0}s
+chef	老鼠藏在哪只碗下？	Which bowl hides the rat?
+rat	你在 {0} 号碗下	You're under bowl {0}
+pick	只能掀一只碗，猜中就抓住它！	Pick one bowl. Guess right to catch the rat!
+bluff	你可以说真话，也可以骗厨师去掀别的碗。	Tell the truth or bluff your way out.
+quiet	厨师猜错或没来得及选，你就能脱身。	You escape if the chef guesses wrong or runs out of time.
+or	或	or
+here	你在这里	You're here
+sent	选了 {0} 号碗	You picked bowl {0}
+wait	等房主揭晓结果	Waiting for the reveal
+chef.hit	猜中了！你从 {0} 号碗下抓到了老鼠	Caught the rat under bowl {0}!
+rat.hit	厨师猜中了！你在 {0} 号碗下被抓了	The chef found you under bowl {0}!
+chef.miss	{0} 号碗是空的！老鼠藏在 {1} 号碗下	Empty bowl {0}! The rat was under bowl {1}.
+rat.miss	厨师掀了 {0} 号碗，你从 {1} 号碗下跑了	The chef picked bowl {0}. You escaped from bowl {1}!
+chef.timeout	时间到！老鼠藏在 {0} 号碗下	Time's up! The rat was under bowl {0}.
+rat.timeout	时间到！厨师没选，你脱身了	Time's up! The chef didn't pick. You escaped!
+cancel	抽鬼牌已取消	Three Bowls cancelled

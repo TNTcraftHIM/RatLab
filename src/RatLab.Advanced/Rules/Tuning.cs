@@ -77,6 +77,10 @@ internal struct Tuning
     public byte CurtainWindow;
     public byte CurtainSeconds;
     public byte CurtainCooldown;
+    public byte TarotCooldown;
+    public byte GambleRange;
+    public byte GambleSeconds;
+    public byte GambleCooldown;
 
     public static Tuning Defaults => new()
     {
@@ -147,7 +151,11 @@ internal struct Tuning
         PackCooldown = 30,
         CurtainWindow = 8,
         CurtainSeconds = 2,
-        CurtainCooldown = 30
+        CurtainCooldown = 30,
+        TarotCooldown = 30,
+        GambleRange = 6,
+        GambleSeconds = 5,
+        GambleCooldown = 30
     };
 
     public static Tuning Current = Defaults;
@@ -219,6 +227,10 @@ internal static class SkillRanges
         PackSeconds = new(1, 15), PackCooldown = new(5, 120),
         CurtainWindow = new(2, 20), CurtainSeconds = new(1, 5), CurtainCooldown = new(5, 120);
 
+    internal static readonly SkillRange
+        TarotCooldown = new(10, 120), GambleRange = new(2, 12),
+        GambleSeconds = new(2, 10), GambleCooldown = new(15, 120);
+
     // 收包只检查，不把越界的房规改成另一套参数。
     internal static bool Valid(in Tuning t) =>
         TricksterCd.Contains(t.TricksterCd) && SixDecoyBoostSeconds.Contains(t.SixDecoyBoostSeconds) &&
@@ -254,5 +266,7 @@ internal static class SkillRanges
         PatrolChaseTenths.Contains(t.PatrolChaseTenths) && GunRecallCd.Contains(t.GunRecallCd) &&
         PackSeconds.Contains(t.PackSeconds) && PackCooldown.Contains(t.PackCooldown) &&
         CurtainWindow.Contains(t.CurtainWindow) && CurtainSeconds.Contains(t.CurtainSeconds) &&
-        CurtainCooldown.Contains(t.CurtainCooldown);
+        CurtainCooldown.Contains(t.CurtainCooldown) && TarotCooldown.Contains(t.TarotCooldown) &&
+        GambleRange.Contains(t.GambleRange) && GambleSeconds.Contains(t.GambleSeconds) &&
+        GambleCooldown.Contains(t.GambleCooldown);
 }

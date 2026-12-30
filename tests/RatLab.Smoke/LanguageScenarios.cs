@@ -374,7 +374,7 @@ internal static partial class Scenarios
         OpenPage("Rat Roles");
         Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
             UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Wisp"] &&
-            !UiProbe.Toggles["Packer"] && UiProbe.Toggles.Count == 11 &&
+            !UiProbe.Toggles["Packer"] && UiProbe.Toggles["Tarot Reader"] && UiProbe.Toggles.Count == 12 &&
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
@@ -415,11 +415,11 @@ internal static partial class Scenarios
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 8 && UiProbe.Steps.Count == 0 &&
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 9 && UiProbe.Steps.Count == 0 &&
             UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
             UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] &&
-            UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"] && !UiProbe.Toggles["Doorman"],
-            "the English style list keeps Doorman off alongside the seven original defaults");
+            UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"] && !UiProbe.Toggles["Doorman"] && UiProbe.Toggles["Gambler"],
+            "the English style list enables Gambler and keeps Doorman off");
         OpenFeature("Exiler");
         Require(UiProbe.Notes.Contains(settings.Format("chef.exile", 30)) &&
             UiProbe.Notes.Contains(settings.Format("chef.exile-return", 20)) && UiProbe.Steps["Exile time limit (s)"] == 30 &&

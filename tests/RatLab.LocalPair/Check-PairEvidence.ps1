@@ -111,8 +111,9 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
-        'channel=ratlab\.advanced\.v44 payload=401 frame=397 report=32 tuning=68 sight=29 tasks=33 ' +
-        'rats=11 chefs=8 packer=14 doorman=8 plugins=' + [regex]::Escape($PluginVersion) + '$'
+        'channel=ratlab\.advanced\.v45 payload=405 frame=401 report=32 tuning=72 sight=29 tasks=33 ' +
+        'rats=12 chefs=9 packer=14 doorman=8 tarot=15 gambler=9 tarotPackets=28/30 gamblePackets=9/31 plugins=' +
+        [regex]::Escape($PluginVersion) + '$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     if ($build.Count -eq 1) { $modules[$role] = ($build[0] -split ' MVID=')[1] }
@@ -183,10 +184,11 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
-            $header = " first accepted bytes=401 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
+            $header = " first accepted bytes=405 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
                 "fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 " +
                 "duel=10/3/30 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 " +
-                "gunRecallCd=137 pack=9/41 curtain=13/4/47 gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=8 " +
+                "gunRecallCd=137 pack=9/41 curtain=13/4/47 tarotCd=43 gamble=9/7/53 " +
+                "gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=8 " +
                 "cageMultiplier=0 packUntil=0 curtainUntil=0 curtainDoor=0"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"
         }

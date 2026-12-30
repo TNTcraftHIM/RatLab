@@ -9,7 +9,7 @@ public class RotationDeckTests
 {
     private static readonly Job[] Unique =
     {
-        Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wisp, Job.Packer
+        Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wisp, Job.Packer, Job.Tarot
     };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly Job[] Skills = Unique.Concat(Repeatable).ToArray();
@@ -54,6 +54,7 @@ public class RotationDeckTests
     [InlineData((int)Job.Fighter)]
     [InlineData((int)Job.Trickster)]
     [InlineData((int)Job.Wisp)]
+    [InlineData((int)Job.Tarot)]
     public void SoloWildcardCanRollIndependentSkillsButNotTeamSkills(int number)
     {
         var skill = (Job)number;
@@ -65,8 +66,8 @@ public class RotationDeckTests
     }
 
     [Theory]
-    [InlineData(false, 9)]
-    [InlineData(true, 10)]
+    [InlineData(false, 10)]
+    [InlineData(true, 11)]
     public void WildcardCanBorrowPackerOnlyWhenEnabled(bool allSkills, int count)
     {
         var roster = new[] { Job.Wildcard, Job.None };
@@ -83,17 +84,21 @@ public class RotationDeckTests
 
     [Theory]
     [InlineData(1, (int)Job.Wisp)]
-    [InlineData(2, (int)Job.None)]
-    public void WildcardCanOnlyBorrowAnUnassignedWisp(int slots, int opening)
+    [InlineData(2, (int)Job.Wisp)]
+    [InlineData(1, (int)Job.Tarot)]
+    [InlineData(2, (int)Job.Tarot)]
+    public void WildcardCannotBorrowAUniqueSkillAlreadyAssignedToATeammate(int slots, int number)
     {
-        static bool Enabled(Job job) => job is Job.Wisp or Job.Wildcard;
+        var skill = (Job)number;
+        bool Enabled(Job job) => job == skill || job == Job.Wildcard;
         var jobs = JobDraw.Rats(new ulong[] { 0, 1 }, _ => 0, Enabled, slots);
         Assert.Single(jobs.Values, job => job == Job.Wildcard);
-        Assert.Equal(slots - 1, jobs.Values.Count(job => job == Job.Wisp));
+        Assert.Equal(slots - 1, jobs.Values.Count(job => job == skill));
         var deck = new RotationDeck(jobs.Values, Enabled, _ => 0);
-        Assert.Equal((Job)opening, deck.Next());
+        var opening = slots == 1 ? skill : Job.None;
+        Assert.Equal(opening, deck.Next());
         Assert.Equal(Job.None, deck.Next());
-        Assert.Equal((Job)opening, deck.Next());
+        Assert.Equal(opening, deck.Next());
     }
 
     [Fact]

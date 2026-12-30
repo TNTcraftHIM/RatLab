@@ -89,12 +89,7 @@ internal static class NativeDoorways
                 Entrance(_trim.transform, Office, 180, door, frame);
             }
             Entrance(_trim.transform, Store, 270, door, frame);
-            foreach (var (item, _) in Hidden)
-                item.SetActive(false);
-            foreach (var (item, _) in Colliders)
-                item.enabled = false;
-            foreach (var (item, _) in Meshes)
-                item.enabled = false;
+            HideOriginals();
             _trim.SetActive(true);
             Physics.SyncTransforms();
         }
@@ -103,6 +98,75 @@ internal static class NativeDoorways
             Restore();
             throw;
         }
+    }
+
+    private static void HideOriginals()
+    {
+        foreach (var (item, _) in Hidden)
+            item.SetActive(false);
+        foreach (var (item, _) in Colliders)
+            item.enabled = false;
+        foreach (var (item, _) in Meshes)
+            item.enabled = false;
+    }
+
+    // 两种后廊互斥。东廊的门套挂在东廊根下，原件、格栅与地下封边使用同一份回收记录。
+    internal static void OpenEast(NativeReorder.Plan plan, Transform parent)
+    {
+        Restore();
+        Transform Find(string name, Vector3 home) => NativeEastLoop.Original(plan, name, home);
+        var store = Find("wall (60)", new(1, 0, -18));
+        var wash = Find("wall (66)", new(7, 0, -14));
+        var corner = Find("corner_90_degrees_ventilation_hole", new(7, 0, -12));
+        var frame = Find("doorframe (1)", new(-1, 0, -13));
+        Entrance(parent, NativeEastLoop.Storage, 90, Find("doorway (9)", new(-1, 0, -14)), frame);
+        Entrance(parent, NativeEastLoop.Wash, 270, Find("doorway (2)", new(9, 0, -12)), frame,
+            new Pose(new Vector3(9, 0, -11), Quaternion.identity));
+
+        // 两个旧管口换成同房的实墙。瓷砖角墙只缩短本地 Y，使北边贴回 Z = -11。
+        void Panel(Transform part, Vector3 position, float span, float yaw = 0)
+        {
+            if (!part)
+                throw new InvalidOperationException("Missing east passage wall trim.");
+            var copy = CopyStatic(parent, part, position, Quaternion.Euler(0, yaw, 0) * part.rotation);
+            copy.localScale = Vector3.Scale(copy.localScale, new Vector3(1, span * .5f, 1));
+        }
+        Panel(store.Find("Plane.021"), new(1, 0, -16), 2);
+        Panel(Find("corner_90_degrees (21)", new(11, 0, -12)).Find("Plane.043"), new(7, 0, -11.725f), 1.45f, -90);
+
+        // 新门南端与第一间隔间之间留 35 厘米。只裁两条相交的装饰面，不裁原门墙或门扇。
+        var end = wash.Find("Plane.021");
+        if (!end)
+            throw new InvalidOperationException("Missing washroom tile wall.");
+        var shortWall = CopyStatic(parent, end, new Vector3(7, 0, -14.625f), end.rotation);
+        shortWall.localScale = Vector3.Scale(shortWall.localScale, new Vector3(1, .175f, 1));
+        shortWall.Find("Plane.042").position += Vector3.right * .002f;
+        var stall = Find("doorway (11)", new(7, 0, -14));
+        void Trim(string path, float cut)
+        {
+            var piece = stall.Find(path);
+            Hide(piece);
+            Panel(piece, piece.position + Vector3.right * (cut * .5f), 2 - cut);
+        }
+        Trim("Plane.036/Plane.050", .212f);
+        Trim("Cube.102", .25f);
+
+        OpenWall(store, "Plane.021", "Plane.087", Edges);
+        OpenWall(wash, "Plane.021", "Plane.087", Edges);
+        OpenWall(corner, "Plane.083", "Plane.171", Edges);
+        Hide(corner.Find("Plane.067"));
+        Hide(Find("wall_ventilation_hole", new(1, 0, -16)).Find("Plane.058"));
+        Hide(Find("pipe_90_degrees", new(3, .37f, -18)));
+        Hide(Find("pipe_90_degrees (1)", new(5, .37f, -18)));
+        Hide(Find("pipe_straight", new(5, .37f, -16)));
+        Hide(Find("pipe_straight (1)", new(5, .37f, -14)));
+        Grille(Find("RoosterInteractable", new(6.327f, .37f, -11.599f)));
+        Grille(Find("RoosterInteractable (1)", new(1.7404f, .37f, -15.468f)));
+        var pipe = Find("InPipeRegion", new(3.99f, .36f, -16.08f));
+        if (!pipe.TryGetComponent<BoxCollider>(out var region) || !region.isTrigger || !pipe.GetComponent<TriggerRegion>())
+            throw new InvalidOperationException("Unexpected eastern pipe region.");
+        Colliders.Add((region, region.enabled));
+        HideOriginals();
     }
 
     private static void Hide(Transform item)
@@ -173,16 +237,27 @@ internal static class NativeDoorways
         }
     }
 
+    private static Transform CopyStatic(Transform parent, Transform source, Vector3 point, Quaternion rotation)
+    {
+        if (!source || !source.GetComponent<MeshRenderer>() || !source.GetComponent<MeshCollider>() ||
+            source.GetComponentsInChildren<Component>(true).Any(c =>
+                c is not (Transform or MeshFilter or MeshRenderer or MeshCollider)))
+            throw new InvalidOperationException($"Unsafe or missing doorway trim: {source?.name}.");
+        var copy = Object.Instantiate(source.gameObject, point, rotation, parent);
+        copy.transform.localScale = source.lossyScale;
+        foreach (var mesh in copy.GetComponentsInChildren<MeshRenderer>(true))
+            RoomFurnishings.Show(mesh);
+        return copy.transform;
+    }
+
     internal static void Entrance(Transform parent, Vector3 center, float yaw, Transform donor, Transform frame,
         Pose? panelDoor = null)
     {
         var turn = Quaternion.Euler(0, yaw, 0);
         Transform Copy(Transform source)
         {
-            if (!source || !source.GetComponent<MeshRenderer>() || !source.GetComponent<MeshCollider>() ||
-                source.GetComponentsInChildren<Component>(true).Any(c =>
-                    c is not (Transform or MeshFilter or MeshRenderer or MeshCollider)))
-                throw new InvalidOperationException($"Unsafe or missing doorway trim: {source?.name}.");
+            if (!source)
+                throw new InvalidOperationException("Missing restaurant door trim.");
             var rotation = turn;
             var anchor = frame.position;
             if (source != frame && panelDoor is Pose panel)
@@ -191,21 +266,21 @@ internal static class NativeDoorways
                 rotation *= Quaternion.Inverse(panel.rotation);
             }
             var point = center + rotation * (source.position - anchor);
-            var copy = Object.Instantiate(source.gameObject, point, rotation * source.rotation, parent);
-            copy.transform.localScale = source.lossyScale;
-            foreach (var mesh in copy.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                mesh.forceRenderingOff = false;
-                mesh.allowOcclusionWhenDynamic = false;
-            }
-            return copy.transform;
+            return CopyStatic(parent, source, point, rotation * source.rotation);
         }
 
         Copy(donor.Find("Plane.036"));
         Copy(donor.Find("Cube.102"));
         var jamb = Copy(frame);
         bool shallow = center == Office;
-#if RATLAB_PRACTICE
+        const float originalWidth = 1.20f;
+        float width = originalWidth;
+        if (center == NativeEastLoop.Storage || center == NativeEastLoop.Wash)
+        {
+            // 抱鼠直行时鼠心偏向厨师右侧约 54 厘米。木套沿本地 Y 加宽，仍压住 1.40 米的原墙开口。
+            shallow = true;
+            width = NativeEastLoop.Width;
+        }
         if (center == NativeNorth.Office)
         {
             // 北廊的两侧都是新墙面。反面也要补木墙和踢脚线，门套与门槛只放一套。
@@ -216,11 +291,10 @@ internal static class NativeDoorways
             turn = original;
             shallow = true;
         }
-#endif
         // 办公室的拱洞属于书架底座。门套局部 X 为进深，原来伸出 45.5 cm 会穿进洞口。
         // 收到 20.5 cm，仍包住厚 20 cm 的两侧墙片。门洞净宽和书架本身保持原样。
         if (shallow)
-            jamb.localScale = Vector3.Scale(jamb.localScale, new Vector3(.45f, 1, 1));
+            jamb.localScale = Vector3.Scale(jamb.localScale, new Vector3(.45f, width / originalWidth, 1));
         var sill = jamb.Find("Cube.330");
         if (!sill || !sill.GetComponent<MeshCollider>())
             throw new InvalidOperationException("Missing wooden threshold.");
@@ -230,7 +304,7 @@ internal static class NativeDoorways
         var bridge = new GameObject("Flush threshold");
         bridge.transform.SetParent(parent, false);
         bridge.transform.SetPositionAndRotation(center - Vector3.up * .05f, turn);
-        bridge.AddComponent<BoxCollider>().size = new Vector3(1.2f, .1f, .18f);
+        bridge.AddComponent<BoxCollider>().size = new Vector3(width, .1f, .18f);
     }
 
     public static void Restore()

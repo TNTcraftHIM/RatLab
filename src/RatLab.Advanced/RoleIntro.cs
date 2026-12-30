@@ -105,6 +105,8 @@ internal static class RoleIntro
                 "style.exile" => Copy.Format(id, button, second, tuning.ExileSeconds),
                 "style.exile.tip" => Copy.Format(id, button, second, tuning.ExileMissCost),
                 "style.doorman.tip" => Copy.Format(id, button, second, tuning.CurtainWindow, tuning.CurtainSeconds),
+                "style.gambler" => Copy.Format(id, button, second, tuning.GambleRange),
+                "style.gambler.tip" => Copy.Format(id, button, second, tuning.GambleSeconds),
                 _ => Copy.Format(id, button, second)
             };
         }

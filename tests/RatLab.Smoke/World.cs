@@ -442,6 +442,14 @@ public class RatController : PlayerController
     public HideInObjectHelper HideInObjectHelper = new();
     public enum RatState { Normal, Stunned, Dead }
     public V<RatState> RatStateVar = new();
+    public int ReviveRequests;
+    public void ReviveClientRpc()
+    {
+        ReviveRequests++;
+        // A remote owner applies its own state change. No owner-to-host replication is simulated here.
+        if (IsOwner && RatStateVar.Value == RatState.Stunned)
+            RatStateVar.Value = RatState.Normal;
+    }
     public V<NetworkBehaviourReference> HeldByVar = new();
     public V<float> SprintAmountVar = new(1f);
     public V<float> HungerAmountVar = new(1f);

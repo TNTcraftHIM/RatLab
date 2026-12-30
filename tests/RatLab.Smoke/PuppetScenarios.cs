@@ -684,7 +684,8 @@ internal static partial class Scenarios
         SeatPlayers(2, 0);
         EnterLobby(Time.time + .125f);
         var pool = JobDraw.Roles.Where(job => job != Job.Wildcard && JobDraw.EnabledByDefault(job)).ToList();
-        Require(pool.Count == 9 && !pool.Contains(Job.Packer), "a default wildcard drill excludes the optional Packer");
+        Require(pool.Count == 10 && pool.Contains(Job.Tarot) && !pool.Contains(Job.Packer),
+            "a default wildcard drill includes Tarot and excludes the optional Packer");
         var pick = UnityEngine.Random.Pick;
         UnityEngine.Random.Pick = (low, high) => low == 0 && high == pool.Count ? pool.IndexOf(Job.Puppeteer) : null;
         StartRound(Time.time + .125f, new[] { Job.Wildcard, Job.None }, ChefStyle.Listen);

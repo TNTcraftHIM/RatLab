@@ -39,23 +39,27 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    foreach ($old in 23..43) {
-        Test-RushRejection host 'channel=ratlab\.advanced\.v44' "channel=ratlab.advanced.v$old" 'channel='
+    foreach ($old in 23..44) {
+        Test-RushRejection host 'channel=ratlab\.advanced\.v45' "channel=ratlab.advanced.v$old" 'channel='
     }
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.39 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.43 ' 'plugins='
-    foreach ($size in 33,233,234,300,345,369,378,379,384,400) {
-        Test-RushRejection host 'payload=401 frame=397' "payload=$size frame=$($size - 4)" 'channel='
+    Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.44 ' 'plugins='
+    foreach ($size in 9,28,30,31,33,233,234,300,345,369,378,379,384,400,401,404,406) {
+        Test-RushRejection host 'payload=405 frame=401' "payload=$size frame=$($size - 4)" 'channel='
     }
-    Test-RushRejection host 'payload=401' 'payload=379' 'channel='
-    Test-RushRejection host ' frame=397' ' frame=375' 'channel='
-    foreach ($size in 62,63,67) {
-        Test-RushRejection host 'tuning=68' "tuning=$size" 'channel='
+    Test-RushRejection host 'payload=405' 'payload=379' 'channel='
+    Test-RushRejection host ' frame=401' ' frame=375' 'channel='
+    Test-RushRejection host ' frame=401' ' frame=397' 'channel='
+    foreach ($size in 62,63,67,68,71,73) {
+        Test-RushRejection host 'tuning=72' "tuning=$size" 'channel='
     }
     Test-RushRejection host 'sight=29' 'sight=28' 'channel='
     Test-RushRejection $seats.None ' cast=40 ' ' cast=36 ' 'channel='
-    Test-RushRejection $seats.Fighter ' OK v44 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection $seats.Fighter ' OK v45 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection host 'Tarot and Gambler default on but stay out of Rush' 'new roles enabled' 'Tarot and Gambler'
+    Test-RushRejection two 'card settings follow the host' 'local card settings' 'card settings follow the host'
     Test-RushRejection host 'only guests opt into Packer and Doorman locally' 'host opted in' 'only guests opt into Packer and Doorman locally'
     Test-RushRejection one 'only guests opt into Packer and Doorman locally' 'guest opted out' 'only guests opt into Packer and Doorman locally'
     Test-RushRejection $seats.None ' saveHook=True ' ' saveHook=False ' 'saveHook=True'

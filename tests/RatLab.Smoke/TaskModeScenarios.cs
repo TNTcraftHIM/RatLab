@@ -153,7 +153,7 @@ internal static partial class Scenarios
                 snapshot.Length == TaskFrameBytes && Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
                 "the guest restores the host's task state and neutral role defaults from 33 bytes");
             var legacy = (byte[])UiProbe.LocalFrame.Clone();
-            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 230);
+            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 234);
             messages.Inject(0, legacy);
             messages.Inject(0, roleFrame);
             Draw();
@@ -325,9 +325,11 @@ internal static partial class Scenarios
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
                     config.Saved[("Rats", "Wisp")] = saved.Value;
                     config.Saved[("Rats", "Packer")] = saved.Value;
+                    config.Saved[("Rats", "Tarot")] = saved.Value;
                     config.Saved[("Chef", "Gunslinger")] = saved.Value;
                     config.Saved[("Chef", "Exile")] = saved.Value;
                     config.Saved[("Chef", "Doorman")] = saved.Value;
+                    config.Saved[("Chef", "Gambler")] = saved.Value;
                 }
                 config.BindOptions(file => Activator.CreateInstance(type, file));
                 Require(RetiredTasks.All(key => !config.Items.ContainsKey(("Match", key)) &&
@@ -351,6 +353,9 @@ internal static partial class Scenarios
                 Require(((ConfigEntry<bool>)config.Items[("Rats", "Packer")]).Value == (saved ?? false) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Doorman")]).Value == (saved ?? false),
                     "missing Packer and Doorman options stay off while explicit choices survive upgrades");
+                Require(((ConfigEntry<bool>)config.Items[("Rats", "Tarot")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Chef", "Gambler")]).Value == (saved ?? true),
+                    "Tarot and Gambler default on while preserving both saved choices");
                 Require(((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),

@@ -23,6 +23,8 @@ job.puppeteer	空手靠近队友或鼠尸，按 {0} 伪装，再按解除。昏�
 job.puppeteer.tip	伪装消耗饱食度。队友照常醒来，伤势不变。替身被抓后，你加速 2 秒	Disguises drain Fullness. Allies wake as usual without healing. You speed up for 2s if your stand-in is caught.
 job.packer	叼着食物、戒指或预订牌时，按 {0} 帮全队打包	Carry food, the ring or the reserved sign. Press {0} to pack for the team.
 job.packer.tip	{2} 秒内，所有鼠叼的这些物品在厨师眼里都是同款包裹	For {2}s, the chef sees identical parcels when rats carry any of these items.
+job.tarot	空手按 {0} 给自己抽牌。对准身边的队友，就替对方抽	Press {0} empty-handed to draw for yourself. Aim at a nearby ally to draw for them.
+job.tarot.tip	好坏随机，可能回满饱食度，也可能清零。有些牌会影响全队	A card can fill or empty your stomach. Some cards affect the whole team.
 job.mole	你和厨师一起赢。按 {0} 标记眼前的鼠，你和厨师都能看到	Win with the chef. Press {0} to mark rats in sight for both of you.
 job.mole.tip	吃完食物能缩短报点冷却。厨师传送到报点附近时，你留在原地，叼的东西不掉	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 job.wildcard	每 {2} 秒重抽技能，可能抽空。每招保留自己的冷却和储备	Draw every {2}s. You may draw a blank. Each skill keeps its cooldown and charge.
@@ -46,3 +48,5 @@ style.exile	空手时准星靠近能自由行动的真人鼠，按 {0} 放逐最
 style.exile.tip	跳缝和方向挑战各半。回场时每次失误扣 {2}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. −{2}% Fullness per miss. 3 misses or a timeout mark the return spot for 3s.
 style.doorman	空手对准厨房东门或北门，按 {0} 挂帘	With empty hands, aim at the east or north kitchen door. Press {0} to hang a curtain.
 style.doorman.tip	{2} 秒内首人通过后，门口空着才封门 {3} 秒。你也会被挡	First crossing within {2}s seals a clear doorway for {3}s. It blocks you too.
+style.gambler	空手按 {0}，随机拉一只 {2} 米内的鼠来猜碗	Press {0} empty-handed to challenge a random rat within {2} m.
+style.gambler.tip	只有鼠知道藏在哪只碗下。{2} 秒内三选一，猜中抓鼠，猜错各自回场	Only the rat knows the bowl. Pick one of three in {2}s. Catch it or both return.

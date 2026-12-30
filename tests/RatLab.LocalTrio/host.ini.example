@@ -27,6 +27,7 @@ Medium = false
 Magician = false
 Puppeteer = true
 Packer = false
+Tarot = false
 
 [Chef]
 Listen = false
@@ -37,6 +38,7 @@ Hunter = false
 Gunslinger = false
 Exile = false
 Doorman = false
+Gambler = false
 Breath = true
 QuickCarry = true
 

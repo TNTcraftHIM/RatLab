@@ -202,6 +202,10 @@ internal static partial class Scenarios
         options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainWindow), "skill.curtain-window", 8, 2, 20));
         options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainSeconds), "skill.curtain-time", 2, 1, 5));
         options.Add(new Preset(nameof(ChefStyle.Doorman), nameof(Tuning.CurtainCooldown), "skill.curtain-cd", 30, 5, 120));
+        options.Add(new Preset(nameof(Job.Tarot), nameof(Tuning.TarotCooldown), "skill.tarot-cd", 30, 10, 120));
+        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleRange), "skill.gamble-range", 6, 2, 12));
+        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 5, 2, 10));
+        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleCooldown), "skill.gamble-cd", 30, 15, 120));
         return options.ToArray();
     }
 
@@ -416,9 +420,10 @@ internal static partial class Scenarios
         OpenFeature("职业对抗");
         OpenPage("老鼠职业");
         Require(Draw("欺诈师") && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value && Draw("打包鼠") && JobSwitch(Job.Packer).Value &&
-            Draw("恢复本页默认") && UiProbe.Toggles.Count == 11 && UiProbe.Toggles.All(p => p.Value == (p.Key != "打包鼠")) &&
+            Draw("塔罗师") && !JobSwitch(Job.Tarot).Value && Draw("恢复本页默认") && UiProbe.Toggles.Count == 12 &&
+            UiProbe.Toggles.All(p => p.Value == (p.Key != "打包鼠")) &&
             JobSwitch(Job.Wisp).Value && !JobSwitch(Job.Packer).Value && Presets.All(p => p.Entry.Value == p.Edited),
-            "the role list reset restores ten active roles and leaves all details alone");
+            "the role list reset restores eleven active roles and leaves all details alone");
         Require(Draw("百变鼠") && !JobSwitch(Job.Wildcard).Value, "restore the earlier wildcard exclusion");
         BackToPage("职业对抗");
         BackToPage("职业与任务");

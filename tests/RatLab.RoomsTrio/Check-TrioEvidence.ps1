@@ -84,7 +84,8 @@ foreach($role in 'host','one','two'){
     $placements=if($chef){2}elseif($seat -eq 'helper'){3}else{1}
     if(@($lines -cmatch ' stageBody owner=').Count -ne $placements -or
         @($lines -cmatch " stageBody owner=$client ").Count -ne $placements){throw "$role unexpected test placement"}
-    foreach($test in 'Steam disabled','ten rat roles enabled by default','seven chef styles enabled by default',
+    foreach($test in 'Steam disabled','v45 Advanced protocol idle','twelve rat roles and nine chef styles available',
+        'eleven rat roles enabled by default','eight chef styles enabled by default','Tarot and Gambler enabled by default',
         'Wisp enabled by default','Packer disabled by default','Doorman disabled by default',
         'correct lobby role','all clients built before release','layout D matches the server seed',
         'real room geometry, bell, alarm and closed east cage','original cards and untouched two-star draw','three native bodies at remix spawns',

@@ -170,11 +170,63 @@ function Assert-Dispatch([hashtable]$World, [string]$Side) {
     }
 }
 
+function Assert-EastLoop([hashtable]$World, [string]$Side, [string]$Actor) {
+    $active = $room -eq 15
+    if ($Side -ceq 'host') {
+        $null = Read-ComboLine host $round 'OK manual east layout uses the correct menu index'
+    }
+    if ($active) {
+        $null = Read-ComboLine $Side $round 'EAST_SHAPE menu=16 north=True east=True west=True openings=4 signs=4 label=洗杯后廊'
+        $expected = '25,142,-375','400,35,-1600','377,72,-1632','656,127,-1190','735,106,-1222','658,122,-1188','-562,140,738'
+    } else {
+        $null = Read-ComboLine $Side $round 'EAST_SHAPE menu=0 north=False east=False west=True openings=0 signs=0 label=-'
+        $expected = '-989,142,-392','131,35,-1798','108,72,-1830','656,127,-1255','740,106,-1042','658,122,-1253','-562,145,452'
+    }
+    $anchors = 'spawn','shelf','food','basin','stool','water','book'
+    foreach ($i in 0..6) { Assert-ReorderAnchor $World[$anchors[$i]] $expected[$i] 2 }
+    $ids = $World.ids -split ','
+    $sink,$tap = $World.tapIds -split ','
+    # The faucet can share the basin's network identity. Both are separate from the kitchen fixtures.
+    if ($sink -in $ids -or $tap -in $ids -or [int]$World.tab -ne (60 * [int]$active)) {
+        throw "Invalid glasswash fixtures on $Side round $round."
+    }
+    if (@($rows -cmatch ' (?:COMBO_ROSTER|COMBO_ROW|REORDER_WALK|REORDER_EXIT|REORDER_DOOR|REORDER_POINT|REORDER_NOTICE|REORDER_ANSWER) ').Count -or
+        @($rows -cmatch ' COMBO_ACTOR ').Count -ne [int]$tasks -or @($rows -cmatch ' REORDER_PICKUP ').Count -ne [int]$tasks) {
+        throw "Unexpected glasswash roles, task placement or score on $Side round $round."
+    }
+    $order = @('EAST_SHAPE','COMBO_WORLD'
+        if ($active) {
+            foreach ($stage in 'open','close') {
+                if ($Actor -ceq 'mouse') { "EAST_USE $stage" }
+                "EAST_TAP $stage"
+            }
+            'REORDER_REVEALED'
+        } else { 'REORDER_NATURAL' }
+        'COMBO_RETURN'
+    )
+    $events = @(foreach ($line in $rows) {
+        if ($line -cmatch ' r=\d+ (EAST_\w+|COMBO_WORLD|REORDER_REVEALED|REORDER_NATURAL|COMBO_RETURN)(?: stage=(\w+))? ') {
+            if ($Matches[2]) { "$($Matches[1]) $($Matches[2])" } else { $Matches[1] }
+        }
+    })
+    if (($events -join ',') -cne ($order -join ',')) { throw "Wrong glasswash action order on $Side round $round." }
+    if (!$active) { return }
+    $fill = 0
+    foreach ($stage in 'open','close') {
+        if ($Actor -ceq 'mouse') { $null = Read-ComboLine $Side $round "EAST_USE stage=$stage actor=$($ids[1])" }
+        $sample = Read-ComboLine $Side $round "EAST_TAP stage=$stage sink=$sink tap=$tap mouse=$($ids[1]) fill=\d+(?:[.,]\d+)? completed=False"
+        $value = ($sample -split ' fill=')[1].Split(' ')[0].Replace(',','.')
+        $next = [double]::Parse($value, [Globalization.CultureInfo]::InvariantCulture)
+        if ($next -le 0 -or $next -lt $fill -or $next -ge 1) { throw "Invalid glasswash fill on $Side round $round." }
+        $fill = $next
+    }
+}
+
 function Assert-ReorderRound {
     $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
     $roles = $dispatch -and $round -in 3,4
-    $tasks = ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
-    $request = if ($round -eq $rounds) { 0 } elseif ($dispatch) { 14 }
+    $tasks = ($eastLoop -and $round -eq 2) -or ($dispatch -and $round -in 2,4) -or ($taskCase -and $round -lt $rounds)
+    $request = if ($round -eq $rounds) { 0 } elseif ($eastLoop) { 15 } elseif ($dispatch) { 14 }
         elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
         elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
     $room = $request
@@ -183,13 +235,14 @@ function Assert-ReorderRound {
         $room = [int]($offer -split '=')[1] - 10
         if ($room -notin (7..10)) { throw 'Random restaurant offer was outside rooms 7–10.' }
     }
-    $layout = if ($room -eq 14) { 11 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
-    $code = if ($room -in 12,13,14) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
+    $layout = if ($room -in 14,15) { $room - 3 } elseif ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
+    $code = if ($room -in 12,13,14,15) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $chefId = [int]($chef -ceq 'one')
     $mouseId = 1 - $chefId
     $theme = if ($room -and ($round -eq 2 -or $room -eq 13)) { 2 } else { 1 }
-    $draw = if ($taskCase -or ($dispatch -and $round -ne 4)) { 'natural' }
+    $draw = if ($eastLoop -and $room) { 'OverflowSinkToilet' }
+        elseif ($eastLoop -or $taskCase -or ($dispatch -and $round -ne 4)) { 'natural' }
         elseif ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
     $goalNames = 'ClogToiletMale','ChewCables','OpenSafe','HackComputer','OverflowSinkKitchen','StealRing','SetOffTraps',
         'PushBottle','OverflowSinkToilet','ClogToiletFemale','StealReservedSign','EmptyBeerTaps','RingBell','PlayTape',
@@ -204,7 +257,7 @@ function Assert-ReorderRound {
         $built = if (!$room) { 0 } elseif ($hostEndpoint) { 2 } else { 1 }
         $null = Read-ComboLine $role $round "COMBO_CONFIG case=$mode roles=$($hostEndpoint -and $roles) tasks=$($hostEndpoint -and $tasks) mode=$localMode request=$request"
         $null = Read-ComboLine $role $round "REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
-        $action = if ($dispatch) { 'dispatch inspection' } elseif ($taskCase) { 'task placement' } else { 'movement' }
+        $action = if ($eastLoop) { 'east inspection' } elseif ($dispatch) { 'dispatch inspection' } elseif ($taskCase) { 'task placement' } else { 'movement' }
         $null = Read-ComboLine $role $round "OK $action leaves native goals and score intact"
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'
         if ($room) {
@@ -219,6 +272,7 @@ function Assert-ReorderRound {
         $bell = if ($tasks) { '\S+' } else { '-143,130,290' }
         $extra = if ($tasks) { ' epoch=\d+ placement=\d+ storage=(True|False) altar=\S+ wine=\S+ ring=\S+ items=\d+,\d+ signs=\S+' } else { '' }
         if ($fourTables) { $extra += ' roundTables=\S+ markers=\S+ tab=\d+' }
+        if ($eastLoop) { $extra += ' spawn=\S+ shelf=\S+ food=\S+ basin=\S+ stool=\S+ water=\S+ book=\S+ tapIds=\d+,\d+ tab=\d+' }
         if ($dispatch) {
             $extra += ' racks=\S+ supply=\S+ boxes=\S+ notice=\S+ tab=\d+'
             if ($tasks) { $extra += ' phone=\S+' }
@@ -255,6 +309,7 @@ function Assert-ReorderRound {
         }
         if ($fourTables) { Assert-FourTables $fields $role }
         if ($dispatch) { Assert-Dispatch $fields $role }
+        if ($eastLoop) { Assert-EastLoop $fields $role $actor }
         if ($tasks) {
             Assert-ReorderTasks $fields $room $role ([int]($actor -ceq 'mouse'))
         } elseif ($room -in 7,9) {
@@ -296,8 +351,12 @@ function Assert-ReorderRound {
             if (@($rows -cmatch ' REORDER_(POINT|NOTICE|ANSWER) ').Count) { throw 'Controlled point in a natural draw.' }
             continue
         }
-        $drawId = if ($draw -ceq 'HackComputer') { '3' } else { '12' }
+        $drawId = if ($eastLoop) { '8' } elseif ($draw -ceq 'HackComputer') { '3' } else { '12' }
         if ($cards[0..1] -cnotcontains $drawId) { throw "Missing revealed card $draw." }
+        if ($eastLoop) {
+            $null = Read-ComboLine $role $round 'REORDER_REVEALED goal=OverflowSinkToilet points=0 stars=4'
+            continue
+        }
         if ($dispatch) {
             # Stock PickGoals moves a tape or sleeping-pill card ahead of the controlled first pick.
             if ($cards[0] -cne '12' -and $cards[0] -cnotin '13','15') { throw 'Unexpected card before the controlled bell.' }

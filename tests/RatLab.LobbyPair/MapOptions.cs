@@ -13,9 +13,10 @@ public sealed partial class TrioProbe
     private static readonly string[] Modes = { "原版餐厅", "原房重组挑战", "自定义地图挑战" };
     private static readonly string[] Rooms = { "关闭", "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室",
         "传菜间", "办公室与仓库对调", "前厅长桌横摆", "长桌横摆与后场对调", "长桌居中", "随机整厅重排", "四桌换位", "两间房，四张桌",
-        "三门配货间" };
+        "三门配货间", "洗杯后廊" };
     private static readonly string[] ReorderHints = { "rooms.swap-note", "rooms.dining-note", "rooms.swap-dining-note",
-        "rooms.central-note", "rooms.random-reorder-note", "rooms.tables-note", "rooms.cross-note", "rooms.dispatch-layout-note" };
+        "rooms.central-note", "rooms.random-reorder-note", "rooms.tables-note", "rooms.cross-note", "rooms.dispatch-layout-note",
+        "rooms.east-layout-note" };
     private static readonly string[] Dividers = { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" };
     private static readonly string[] Layouts = { "随机", "交错厨房", "并排厨房", "双厨换向", "交错库房", "双环厨房", "鼠道厨房" };
     private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
@@ -33,7 +34,7 @@ public sealed partial class TrioProbe
     {
         "00001", "00002", "00003", "10003", "10002", "10001", "10000", "10001", "10002",
         "11002", "12002", "13002", "14002", "15002", "16002", "17002", "18002", "19002", "1A002", "1B002",
-        "1C002", "1D002", "1E002", "1D002", "1C002", "1B002", "1A002", "19002",
+        "1C002", "1D002", "1E002", "1F002", "1E002", "1D002", "1C002", "1B002", "1A002", "19002",
         "18002", "17002", "16002", "15002", "14002", "13002", "12002", "11002", "10002",
         "30002", "20002", "30002", "00002", "00001", "00000"
     };
@@ -116,6 +117,10 @@ public sealed partial class TrioProbe
         if (!Page(MapsTitle) || !Choice(MatchType, Modes[type], type, Modes.Length - 1) ||
             !Choice(title, list[index], index, list.Length - 1))
             return false;
+        // The room sign and the layout choice have the same caption but different localization keys.
+        if (mode == 1 && room == 15 && !Snapshot.Replace("\r", "").Split('\n')
+            .Contains($"C\t{Expansion}\t{list[index]}\t@rooms.choose|rooms.east-layout"))
+            return false;
         var records = SnapshotRows.SkipWhile(s => s != "P\tratlab.rooms\t" + MapsTitle)
             .Skip(1).TakeWhile(s => s != "E").ToArray();
         var expected = new List<string> { $"C\t{MatchType}\t{Modes[type]}", $"C\t{title}\t{list[index]}" };
@@ -179,7 +184,7 @@ public sealed partial class TrioProbe
             previous = code;
             yield return Until(stage, () => Selected(mode, room, layout, drawing, screen), 5);
             NavigationOnly(true);
-            if (Host && mode == 1 && room == 14)
+            if (Host && mode == 1 && room == 15)
             {
                 int writes = _writes;
                 string snapshot = Snapshot;
@@ -228,7 +233,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 1 or 2 or 4 or 5 or 6 or 7 or 21 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 2) || (roles && tasks && next is 3 or 5 or 6 or 7 or 8 or 9 or 12 or >= 21 and <= 31 or 36 or 43 or 44 or 46))
+                (active && next == 2) || (roles && tasks && next is 3 or 5 or 6 or 7 or 8 or 9 or 12 or >= 21 and <= 33 or 38 or 45 or 46 or 48))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

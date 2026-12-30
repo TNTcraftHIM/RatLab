@@ -1,16 +1,16 @@
 namespace RatLab.Rooms;
 
-// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，17～23 是整厅重排。
+// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，17～24 是整厅重排。
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
-    // 随机重排只抽 7～10。配置 11 是随机选项，布局 11 则由手选 14 进入。
+    // 配置 11 只抽 7～10。配置 12～15 仅手选，对应布局 8、9、11、12。
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
-    internal const int LastRoom = 14;
-    internal const int DispatchLayout = 11;
+    internal const int LastRoom = 15;
+    internal const int DispatchLayout = 11, EastLayout = 12;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
-    private const byte ReorderStart = 17, ReorderEnd = 20, FourTables = 21, SwapFourTables = 22, Dispatch = 23;
-    internal static bool Restaurant(int code) => code is >= First and <= Dispatch;
+    private const byte ReorderStart = 17, ReorderEnd = 20, FourTables = 21, SwapFourTables = 22, Dispatch = 23, EastLoop = 24;
+    internal static bool Restaurant(int code) => code is >= First and <= EastLoop;
     internal static bool HasScreen(int code) => code is >= Divider and < PantryOnly or PantryWithScreen;
     internal static bool Passage(int code) => code is >= First and <= PantryWithScreen && code != Divider;
     internal static int ReorderLayout(int code) => code switch
@@ -19,6 +19,7 @@ internal static class ShortcutRoute
         FourTables => 8,
         SwapFourTables => 9,
         Dispatch => DispatchLayout,
+        EastLoop => EastLayout,
         _ => 0
     };
 
@@ -40,6 +41,7 @@ internal static class ShortcutRoute
         12 when !screen => FourTables,
         13 when !screen => SwapFourTables,
         14 when !screen => Dispatch,
+        15 when !screen => EastLoop,
         _ => throw new System.ArgumentOutOfRangeException(nameof(room))
     };
 
@@ -52,6 +54,7 @@ internal static class ShortcutRoute
         FourTables => 12,
         SwapFourTables => 13,
         Dispatch => 14,
+        EastLoop => 15,
         _ => throw new System.ArgumentOutOfRangeException(nameof(code))
     };
 

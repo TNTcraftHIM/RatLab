@@ -75,7 +75,7 @@ public sealed partial class TrioProbe
         uint e = BitConverter.ToUInt32(data, p);
         if (n == FrameBytes)
         {
-            _badPacket |= I(20) is not (0 or 1) || data[p + 263] != 0 || data.Skip(p + 264).Any(b => b != 0);
+            _badPacket |= I(20) is not (0 or 1) || data[p + 267] != 0 || data.Skip(p + 268).Any(b => b != 0);
             if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
             {
                 _dropped++;
@@ -85,12 +85,12 @@ public sealed partial class TrioProbe
             _badPacket |= Host || sender != NetworkManager.ServerClientId || e == 0 || (_epoch != 0 && e != _epoch);
             if (I(20) == 1)
                 _badPacket |= I(137) != 0 || data[p + 211] != 90 || !DefaultPackAndCurtain(data, p) ||
-                    BitConverter.ToDouble(data, p + 250) != 0 || data[p + 258] != 0 || F(259) != -1;
+                    BitConverter.ToDouble(data, p + 254) != 0 || data[p + 262] != 0 || F(263) != -1;
             if (_actor && _shell && I(20) == 1)
             {
-                if (U(218) == _actor.NetworkObjectId && U(226) == _shell.NetworkObjectId)
+                if (U(222) == _actor.NetworkObjectId && U(230) == _shell.NetworkObjectId)
                     _wornFrames++;
-                if (U(242) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
+                if (U(246) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
                     _moleFrames++;
             }
         }
@@ -226,7 +226,7 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v44 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+        Require("shuffled v45 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
             Convert.ToByte(Read(State, "Features")) == 0 && (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 && (double)Read(State, "GunRecallUntil") == 0 &&
             (byte)Read(State, "CageMultiplier") == 0 && NoPackOrCurtain &&

@@ -145,12 +145,12 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
             else if (player is ChefController)
                 chefs.Add(id);
         }
-        // 决斗、放逐和门帘需要每台机器都能搭建同一场景。初抽和备选使用相同条件。
+        // 依赖双方演出或选择的技能只在全员同版、真人单厨时入池。初抽、备选和轮换条件一致。
         var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
         bool sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
-        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) && style != ChefStyle.Doorman)) &&
-            _settings.Allows(style);
-        bool AllowsRat(Job job) => (job != Job.Packer || sharedScene) && _settings.Allows(job);
+        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) &&
+            style is not (ChefStyle.Doorman or ChefStyle.Gambler))) && _settings.Allows(style);
+        bool AllowsRat(Job job) => (sharedScene || job is not (Job.Packer or Job.Tarot)) && _settings.Allows(job);
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
             JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,
@@ -208,6 +208,21 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         if (!CanUseRoles || !report.Valid)
             return;
         if (Exile.Report(sender, report) && CanUseRoles)
+            Broadcast(GameManager.instance);
+    }
+
+    internal static void RequestGamble(ulong sender, uint turn, byte bowl)
+    {
+        if (CanUseRoles && Gamble.Choose(sender, turn, bowl) && CanUseRoles)
+            Broadcast(GameManager.instance);
+    }
+
+    internal static void RequestTarot(ulong sender, ulong caster, ulong target, double at)
+    {
+        if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
+            rat.OwnerClientId != sender || rat.NetworkObjectId != caster)
+            return;
+        if (Jobs.UseTarot(rat, target, at) && CanUseRoles)
             Broadcast(GameManager.instance);
     }
 

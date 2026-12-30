@@ -27,6 +27,7 @@ Medium = false
 Magician = false
 Puppeteer = false
 Packer = false
+Tarot = false
 
 [Chef]
 Listen = false
@@ -37,6 +38,7 @@ Hunter = false
 Gunslinger = false
 Exile = false
 Doorman = false
+Gambler = false
 Breath = true
 QuickCarry = true
 
@@ -47,6 +49,10 @@ PackCooldown = 41
 CurtainWindow = 13
 CurtainSeconds = 4
 CurtainCooldown = 47
+TarotCooldown = 43
+GambleRange = 9
+GambleSeconds = 7
+GambleCooldown = 53
 GlideSpeed = 25
 GlideSprint = 45
 PuppetCost = 7

@@ -1,0 +1,62 @@
+using System.Runtime.InteropServices;
+
+namespace RatLab.Advanced;
+
+// 打牌按下时的两个身体编号。允许选自己，网络对象编号 0 也有效。
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct TarotRequest
+{
+    public ulong Caster, Target;
+    public double At;
+
+    public readonly bool Valid(double now) => At is >= 0 and < double.PositiveInfinity &&
+        now is >= 0 and < double.PositiveInfinity && At <= now + .1d && now < At + .35d;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct TarotResult
+{
+    public ulong Caster, Target;
+    public double Until;
+    public TarotCard Card, Reveal;
+
+    public readonly bool Valid => Until is > 0 and < double.PositiveInfinity &&
+        Card is >= TarotCard.Sun and <= TarotCard.Lovers &&
+        (Card == TarotCard.Fool ? Reveal is >= TarotCard.Sun and <= TarotCard.Lovers and not TarotCard.Fool :
+            Reveal == Card);
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct GambleChoice
+{
+    public uint Turn;
+    public byte Bowl;
+
+    public readonly bool Valid => Turn != 0 && Bowl is >= 1 and <= 3;
+}
+
+internal enum GambleSide : byte { Chef = 1, Rat = 2 }
+internal enum GambleResult { Pending, Hit, Miss, Timeout, Cancelled }
+
+// 每一方只收到自己的身体编号。选碗前，厨师的消息中不能有真碗编号。
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct GambleNotice
+{
+    public uint Turn;
+    public double Until;
+    public ulong Actor;
+    public GambleSide Side;
+    public byte Bowl, Choice;
+    public GambleResult Result;
+
+    public readonly bool Valid => Turn != 0 && Until is > 0 and < double.PositiveInfinity &&
+        Side is GambleSide.Chef or GambleSide.Rat && Result switch
+        {
+            GambleResult.Pending => Choice == 0 && (Side == GambleSide.Chef ? Bowl == 0 : Bowl is >= 1 and <= 3),
+            GambleResult.Hit or GambleResult.Miss => Bowl is >= 1 and <= 3 && Choice is >= 1 and <= 3 &&
+                (Bowl == Choice) == (Result == GambleResult.Hit),
+            GambleResult.Timeout => Bowl is >= 1 and <= 3 && Choice == 0,
+            GambleResult.Cancelled => Bowl == 0 && Choice == 0,
+            _ => false
+        };
+}

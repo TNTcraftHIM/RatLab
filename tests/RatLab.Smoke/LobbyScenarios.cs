@@ -511,8 +511,8 @@ internal static partial class Scenarios
             Draw();
             OpenPage("老鼠职业");
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "restoring the snapshot restores the host roster and cap");
-            Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles["幽影鼠"] && !UiProbe.Toggles["打包鼠"] &&
-                UiProbe.Toggles.Values.Count(on => on) == 10 &&
+            Require(UiProbe.Toggles.Count == 12 && UiProbe.Toggles["幽影鼠"] && !UiProbe.Toggles["打包鼠"] &&
+                UiProbe.Toggles["塔罗师"] && !Draw("塔罗师") && UiProbe.Toggles.Values.Count(on => on) == 11 &&
                 !Draw("打包鼠") && !Draw("格斗家"), "guest quick toggles are inert");
             OpenFeature("格斗家");
             Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["挣脱所需按键（次）"] == 10 &&
@@ -521,10 +521,10 @@ internal static partial class Scenarios
             BackToPage("老鼠职业");
             BackToPage("职业对抗");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 8 &&
+            Require(UiProbe.Toggles.Count == 9 &&
                 RolePages(rats: false).All(style => UiProbe.Toggles[style.Page] == (style.Key != nameof(ChefStyle.Doorman))) &&
-                !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者") && !Draw("门童"),
-                "the guest sees all eight read-only host switches");
+                !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者") && !Draw("门童") && !Draw("赌徒"),
+                "the guest sees all nine read-only host switches");
             OpenFeature("隐行者");
             Require(UiProbe.Notes.Contains(copy.Format("chef.cloak", 8, 1.5f, 1.5f)) &&
                 UiProbe.Notes.Contains(copy.Format("chef.cloak-move", 1, 50)) &&
