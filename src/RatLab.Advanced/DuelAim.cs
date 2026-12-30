@@ -11,8 +11,9 @@ internal static class DuelAim
     private const float AssistRadius = .22f;
     internal static readonly float AssistSlope = Mathf.Tan(2f * Mathf.Deg2Rad);
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage", "SmellovisionHighlight");
-    private static readonly RaycastHit[] Hits = new RaycastHit[128];
-    private static readonly RaycastHit[] Candidates = new RaycastHit[Hits.Length];
+    // 遍历候选时还会发射线复核遮挡，两次查询不能共用同一块缓冲。
+    private static RaycastHit[] _hits = new RaycastHit[128];
+    private static RaycastHit[] _candidates = new RaycastHit[_hits.Length];
 
     internal static bool TryView(ChefController chef, out DuelRequest request)
     {
@@ -65,16 +66,14 @@ internal static class DuelAim
             return Eligible(direct, chef) ? direct : null;
 
         direction = direction.normalized;
-        int count = Physics.SphereCastNonAlloc(origin, AssistRadius, direction, Candidates, Range,
-            PrefabManager.instance.GunPrefab.ShootMask, QueryTriggerInteraction.Collide);
-        if (count == Candidates.Length)
-            return null;
+        int count = HitQuery.Cast(origin, direction, ref _candidates, Range,
+            PrefabManager.instance.GunPrefab.ShootMask, QueryTriggerInteraction.Collide, radius: AssistRadius);
 
         RatController selected = null;
         (int Angle, int Depth, ulong Id) best = default;
         for (int i = 0; i < count; i++)
         {
-            var collider = Candidates[i].collider;
+            var collider = _candidates[i].collider;
             if (!collider.CompareTag("GunHitbox"))
                 continue;
             var rat = collider.GetComponentInParent<RatController>();
@@ -159,16 +158,14 @@ internal static class DuelAim
         if (!gun)
             return null;
         // GunHitbox 是鼠身上的触发胶囊。抓取球、角色移动碰撞和交互触发器都不算命中。
-        int count = Physics.RaycastNonAlloc(origin, direction, Hits, Range, gun.ShootMask | Walls,
+        int count = HitQuery.Cast(origin, direction, ref _hits, Range, gun.ShootMask | Walls,
             QueryTriggerInteraction.Collide);
-        if (count == Hits.Length)
-            return null;
         complete = true;
         RatController target = null;
         float nearest = float.PositiveInfinity;
         for (int i = 0; i < count; i++)
         {
-            var hit = Hits[i];
+            var hit = _hits[i];
             if (hit.distance > nearest)
                 continue;
             var collider = hit.collider;

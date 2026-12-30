@@ -2379,14 +2379,18 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
             "Reject an incomplete direct or edge trace before checking the target.");
     }
     var eligible = Calls(select, Method("DuelAim", "Eligible").FullName, 2, hasThis: false);
-    var sweep = Calls(select, "System.Int32 UnityEngine.Physics::SphereCastNonAlloc(UnityEngine.Vector3,System.Single," +
-        "UnityEngine.Vector3,UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false)[0];
+    var query = Method("HitQuery", "Cast");
+    var sweep = Calls(select, query.FullName, hasThis: false)[0];
+    Calls(trace, query.FullName, hasThis: false);
     var edge = Calls(select, "UnityEngine.Vector3 UnityEngine.Collider::ClosestPoint(UnityEngine.Vector3)")[0];
     Require(rays[0].Offset < eligible[0].Offset && eligible[0].Offset < sweep.Offset && sweep.Offset < eligible[1].Offset &&
         eligible[1].Offset < edge.Offset && edge.Offset < rays[1].Offset && !trace.Body.Instructions.Any(i =>
             i.Operand is MethodReference { Name: "SphereCastNonAlloc" }),
         "Check both target paths and trace the candidate edge for cover without widening shots.");
-    Calls(trace, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
+    // 在共享查询处核对 Unity 签名。满缓冲、遮挡和同样偏差下的选人与开枪由 DuelScenarios 对照。
+    Calls(query, "System.Int32 UnityEngine.Physics::SphereCastNonAlloc(UnityEngine.Vector3,System.Single," +
+        "UnityEngine.Vector3,UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    Calls(query, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
         "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
     Calls(trace, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);

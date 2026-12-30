@@ -443,8 +443,17 @@ internal static partial class Scenarios
             var wall = Obstruction(2);
             wall.bounds = new Bounds { center = eye + new Vector3(.06f, 0, 2), extents = new Vector3(.035f, .035f, .035f) };
             Aim(null, "a thin wall off the center line blocks the chosen edge", wall, At(Runner, .2f, 4));
-            Aim(null, "a full candidate buffer cannot choose from an incomplete result",
-                Enumerable.Repeat(At(Runner, .2f, 4), 160).ToArray());
+            // Only the sphere sweep touches these unrelated triggers. Its last candidate still needs a clear ray.
+            var trigger = Obstruction(2);
+            trigger.gameObject.layer = 8;
+            trigger.isTrigger = true;
+            trigger.bounds = new Bounds { center = eye + new Vector3(-.2f, 0, 2), extents = new Vector3(.05f, .05f, .05f) };
+            var crowded = Enumerable.Repeat(trigger, 300);
+            var target = At(Runner, .2f, 4);
+            Aim(null, "the edge ray still checks the thin wall after a crowded sweep",
+                new[] { target }.Concat(crowded).Concat(new[] { wall }).ToArray());
+            Aim(Runner, "a target beyond the initial sweep capacity remains selectable",
+                crowded.Concat(new[] { target }).ToArray());
         });
     }
 
@@ -494,6 +503,9 @@ internal static partial class Scenarios
         Runner.caged = true;
         Miss("a caged rat cannot enter");
         Runner.caged = false;
+        Runner.Teleport = new TeleportTube();
+        Miss("a rat in a tube cannot enter even without a screen fade");
+        Runner.Teleport = null;
         Runner.RatStateVar.Value = RatController.RatState.Dead;
         Miss("a dead body cannot be selected");
         Runner.RatStateVar.Value = RatController.RatState.Normal;
@@ -509,7 +521,9 @@ internal static partial class Scenarios
         trigger.isTrigger = true;
         GunRange.Objects = new[] { trigger, Obstruction(7), target };
         int drops = gun.Pickup.Drops;
+        Runner.TeleporterFadeProgress = .25f;
         PressShift();
+        Runner.TeleporterFadeProgress = 0;
         var state = Last(Chef).Duel;
         var entered = Snapshot(Runner);
         var spectator = Snapshot(Scout);
@@ -517,7 +531,7 @@ internal static partial class Scenarios
             state.Gun == 0 && state.Ammo == 3 && state.Until == Net.ServerTime.Time + 10 &&
             Last(Chef).Wait == Last(Chef).Cooldown && Last(Chef).Wait > 0 &&
             Game.RatControllers.All(rat => Last(rat).Duel.Equals(state)),
-            "one Shift commits ten seconds and three rounds immediately, with the same endpoints on all recipients");
+            "outside the tube the local fade cannot block the same ten seconds and three rounds on all recipients");
         RequireLeftBehind(item, Runner, RatHome);
         Require(UiProbe.DuelRoom && UiProbe.DuelGhosts == (state.Chef, state.Rat) &&
             Vector3.Distance(Chef.CharacterController.transform.position, ChefHome) > 30 &&
@@ -559,24 +573,30 @@ internal static partial class Scenarios
         Runner.CharacterController.transform.position = Chef.CharacterController.transform.position + Vector3.forward * 4;
         target = GunTarget(Runner);
         AimAt(target.bounds.center);
-        GunRange.Objects = new[] { target, Obstruction(2) };
+        var sensor = Obstruction(1);
+        sensor.isTrigger = true;
+        sensor.gameObject.layer = 8;
+        var contacts = Enumerable.Repeat(sensor, 300);
+        GunRange.Objects = new[] { target }.Concat(contacts).Concat(new[] { Obstruction(2) }).ToArray();
         gun.CompleteInstantInteraction(Chef);
         var remaining = Snapshot(Runner);
-        Require(Last(Chef).Duel.Ammo == 2 && gun.GetText(Chef) == "Shoot 2" && gun.BulletCountVar.Value == 0 &&
-            Chef.Teleports == 1, "shooting cover spends one duel round without moving the owner again");
+        Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 2 && gun.GetText(Chef) == "Shoot 2" &&
+            gun.BulletCountVar.Value == 0 && Chef.Teleports == 1 && Runner.RatStateVar.Value == RatController.RatState.Normal,
+            "cover returned after hundreds of triggers still stops the shot and costs exactly one duel round");
         GunRange.Objects = new[] { target };
         AimAt(target.bounds.center + new Vector3(.20f));
         gun.CompleteInstantInteraction(Chef);
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 1 && gun.BulletCountVar.Value == 0,
             "the same near miss that qualified for a challenge still misses the actual duel shot");
         AimAt(target.bounds.center);
+        GunRange.Objects = contacts.Concat(new[] { target }).ToArray();
         gun.CompleteInstantInteraction(Chef);
         var result = Last(Chef).Duel;
         var won = Snapshot(Runner);
         Require(result.Phase == DuelPhase.Won && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 1.25 &&
             gun.StockShots == 0 && gun.Effects == 3 && gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 1 &&
             Runner.RatStateVar.Value == RatController.RatState.Normal && Last(Runner).Duel.Equals(result),
-            "a last-round hit wins once without a lethal shot and loads two ordinary bullets with one sound");
+            "the last round finds a target beyond the initial ray capacity without a lethal shot, loading two bullets once");
         Require(!UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.Teleports == 2 &&
             Chef.CharacterController.transform.position == ChefHome && Chef.CanControlCharacter() &&
             gun.GetText(Chef) == "Shoot 2" && Chef.HeldObject == gun.Pickup && gun.Pickup.Drops == drops && gun.Sync.Teleports == 0,
