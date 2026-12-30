@@ -72,9 +72,10 @@ def check_content(name, data):
         text = data.decode("utf-8-sig")
         if not text.strip() or "\0" in text:
             raise ValueError(f"Expected nonempty UTF-8 text in {name}")
-        if name.startswith("RatLab-Docs/README") and (package.BUNDLE not in text
-                or not re.search(r"(?<![\d.])" + re.escape(package.VERSION) + r"(?![\d.])", text)):
-            raise ValueError(f"Wrong release in {name}")
+        if name in ("RatLab-Docs/README.txt", "RatLab-Docs/README.en.md", "RatLab-Docs/Maps.txt"):
+            if not package.has_current_bundle(text) or not re.search(
+                    r"(?<![\d.])" + re.escape(package.VERSION) + r"(?![\d.])", text):
+                raise ValueError(f"Wrong release in {name}")
 
 
 def inspect_bundle(path, digest, loader):

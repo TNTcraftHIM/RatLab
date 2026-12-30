@@ -41,6 +41,10 @@ NOTICE_MEMBER = "RatLab-Docs/THIRD-PARTY-NOTICES.txt"
 SOURCE_MEMBER = f"RatLab-Docs/UnityDoorstop-{SOURCES['UnityDoorstop']['version']}-source.zip"
 
 
+def has_current_bundle(text):
+    return set(re.findall(r"(?<![\w.-])RatLab-[\w.-]+\.zip(?![\w.-])", text, re.ASCII | re.I)) == {BUNDLE}
+
+
 def install_notes():
     def constant(file, name, expression=r'"([^"]+)"'):
         source = (ROOT / file).read_text(encoding="utf-8-sig")
@@ -61,7 +65,7 @@ def install_notes():
     rooms = constant(plugin, "Id") + revision + VERSION
     notes = (ROOT / "docs/install.txt").read_text(encoding="utf-8-sig")
     header = notes.partition("\n")[0]
-    if set(re.findall(r"(?<![\w.-])RatLab-[\w.-]+\.zip(?![\w.-])", notes, re.ASCII | re.I)) != {BUNDLE}:
+    if not has_current_bundle(notes):
         raise ValueError(f"docs/install.txt: expected only {BUNDLE}")
     for value in (RELEASE, VERSION, lobby, advanced, rooms):
         text = header if value in (RELEASE, VERSION) else notes

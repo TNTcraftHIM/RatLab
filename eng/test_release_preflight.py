@@ -155,6 +155,16 @@ class Preflight(unittest.TestCase):
                 self.assertIn("Unlisted", error)
                 self.assertNotIn("PrivateName", error)
 
+    def test_all_three_player_guides_identify_exactly_one_current_release(self):
+        for guide in ("README.txt", "README.en.md", "Maps.txt"):
+            for text in (f"RatLab-v0-WithMaps.zip {package.VERSION}",
+                         f"{package.BUNDLE} 0.0.0",
+                         f"{package.BUNDLE} {package.VERSION}0",
+                         f"{package.BUNDLE} {package.VERSION} and RatLab-v0-WithMaps.zip"):
+                with self.subTest(guide=guide, text=text):
+                    self.write(self.files | {f"RatLab-Docs/{guide}": text.encode("utf-8-sig")})
+                    self.assertIn("Wrong release", self.run_check())
+
     def test_missing_mislabelled_or_empty_files_fail(self):
         api = "BepInEx/plugins/RatLab.API.dll"
         self.write({k: v for k, v in self.files.items() if k != api})
