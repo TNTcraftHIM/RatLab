@@ -31,9 +31,10 @@ internal static class Movement
     public static bool NeedsLanding => _flight.Exhausted;
 
 #if RATLAB_PRACTICE
-    // 俯冲课从第一次展翼就开始模拟，方便练习惯性转向。
+    // 试飞课的两套手感都从第一次展翼开始接管。
     internal static bool PracticeDive { get; set; }
     internal static bool PracticeClassic { get; set; }
+    private static bool PracticeWingsuit => PracticeDive && !PracticeClassic;
     internal static GliderAero Wing => _wing;
 
     internal static void ResetWing()
@@ -101,6 +102,11 @@ internal static class Movement
         bool onWall = _owner == rat && Climbing;
         bool soaring = _owner == rat && Soaring(_active);
         _active = Step.None;
+#if RATLAB_PRACTICE
+        // 拉升余量跟随本次腾空，空中收翼再展开不会重给。
+        if (PracticeWingsuit && (_owner != rat || rat.IsGroundedOrClimbing))
+            _wing = default;
+#endif
         if (_owner != rat)
         {
             _owner = rat;
@@ -151,6 +157,12 @@ internal static class Movement
             }
             else if (!___inputJumpStart && _flight.CanClimb(energy) && Climb(rat, direction))
                 __state = (Step.Climb, energy, position.y);
+#if RATLAB_PRACTICE
+            // 收翼或耗尽就结束拉升，防止每次点按都再借一次向上的惯性。
+            else if (PracticeWingsuit && soaring && rat.Velocity.y > 0f &&
+                (!JumpHeld() || !_flight.CanOpen(___timeSinceGrounded, energy)))
+                rat.Velocity.y = 0f;
+#endif
             else if (!rat.IsGroundedOrClimbing && (soaring || rat.Velocity.y < 0f) && JumpHeld())
             {
                 // 平视起飞沿用房主的推力和限降。俯仰后直到收翼都保留惯性，避免改平时瞬间刹停。
@@ -163,7 +175,11 @@ internal static class Movement
                 {
                     if (!_flight.CanOpen(___timeSinceGrounded, energy))
                         return true;
+#if RATLAB_PRACTICE
+                    if (!soaring && !PracticeWingsuit)
+#else
                     if (!soaring)
+#endif
                         _wing = default;
                     __state = (Soar(rat, direction, pitch), energy, position.y);
                 }
@@ -270,15 +286,15 @@ internal static class Movement
         bool sprint = rat.IsSprinting && input.GetSprint();
         float dt = Time.fixedDeltaTime;
 #if RATLAB_PRACTICE
-        if (PracticeDive && !PracticeClassic)
+        if (PracticeWingsuit)
         {
-            // 试飞课把推力加成折算为减阻，保留原生冲刺门槛和扣费。
+            // 推力加成影响巡航速度，冲刺门槛和扣费仍由原版决定。
             var tuning = Tuning.Current;
             float efficiency = 1f + (tuning.GlideSpeed + (sprint ? tuning.GlideSprint : 0)) * .01f;
             if (sprint)
                 efficiency *= movement.SprintAcceleration / movement.AirAcceleration;
             _wing.StepWingsuit(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, look.y,
-                movement.Gravity, dt, tuning.GlideDescentTenths * .1f, efficiency);
+                dt, tuning.GlideDescentTenths * .1f, efficiency);
         }
         else
 #endif

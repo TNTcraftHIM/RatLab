@@ -7,12 +7,14 @@ again	按 T 再试厨房，按 R 回到试飞场	T for another kitchen run. R fo
 keys	新手感    Y 换原手感    G 空投    T 高柜	New flight    Y Prior    G Air drop    T Shelf
 keys.classic	原手感    Y 换新手感    G 空投    T 高柜	Prior flight    Y New    G Air drop    T Shelf
 missing	厨房高柜没有可站的地方	No safe spot on the kitchen shelf.
-glide	滑翔中。向前跟随视线，松开方向保持航向	Gliding. Move forward to steer, release to coast.
-bank	正在转弯。松开方向回正机翼	Banking. Release direction to level the wings.
-dive	俯冲中。抬头或后拉，用速度换高度	Diving. Look up or pull back to climb.
-rise	拉升中。及时看平，避免失速	Climbing. Level out before you stall.
+glide	按住前进跟着视线飞，松开方向直飞	Hold forward to follow your view. Release to coast.
+pitch	平视滑翔，低头加速，抬头升高	Look ahead to glide, down for speed, up to climb.
+bank	正在转弯。松开方向就能直飞	Turning. Release the steering controls to fly straight.
+dive	俯冲中。抬头或后拉升高	Diving. Look up or pull back to climb.
+rise	升高一段，接着缓缓下滑	A short climb, then a gentle glide down.
+rise.classic	拉升中。及时看平，避免失速	Climbing. Level out before you stall.
 stall	失速。松开后拉，低头加速	Stalled. Ease off and look down to regain speed.
-speed	空速 {0:F1} m/s    升降 {1:+0.0;-0.0;0.0} m/s    拉升 {2:F1} m	Speed {0:F1} m/s    Climb {1:+0.0;-0.0;0.0} m/s    Gain {2:F1} m
-score	空速 {0:F1} m/s    升降 {1:+0.0;-0.0;0.0} m/s    穿门 {3}/2	Speed {0:F1} m/s    Climb {1:+0.0;-0.0;0.0} m/s    Gates {3}/2
+speed	速度 {0:F1} m/s    升降 {1:+0.0;-0.0;0.0} m/s    拉升 {2:F1} m	Speed {0:F1} m/s    Climb {1:+0.0;-0.0;0.0} m/s    Gain {2:F1} m
+score	速度 {0:F1} m/s    升降 {1:+0.0;-0.0;0.0} m/s    穿门 {3}/2	Speed {0:F1} m/s    Climb {1:+0.0;-0.0;0.0} m/s    Gates {3}/2
 land	已着陆。最大拉升 {0:F2} 米	Landed. Best climb {0:F2} m
 gates	穿门 {0}/2。黄台近，青台远	Gates {0}/2. Yellow is nearer, teal is farther.

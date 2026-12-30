@@ -11,7 +11,7 @@ namespace RatLab.Practice;
 internal static class FlightPitchCourse
 {
     private const int Gold = 0xffb732, Teal = 0x31e5d0, White = 0xffefd6, Ink = 0x212e3c;
-    private const float GoldHeight = 4.75f, TealHeight = 2.80f;
+    private const float GoldHeight = 5.75f, TealHeight = 3.50f;
     private static readonly TextTable Copy = new(typeof(FlightPitchCourse), "glider");
     private static readonly Vector3 Floor = new(40, 1, 44);
     internal static readonly Vector3 Start = Floor + Vector3.up * 6.50f;
@@ -25,6 +25,7 @@ internal static class FlightPitchCourse
     private static int _attempted, _passed;
     internal static int Passed => _passed;
     internal static float Rise => _rise;
+    internal static string SteeringHint => Copy["glide"];
 
     internal static void Enter()
     {
@@ -99,7 +100,8 @@ internal static class FlightPitchCourse
                     _paint.Box(y % 2 == 0 ? White : 0x6a8d9c, x, y, s * 5.90f, .16f, .036f, .026f);
             }
             for (int y = 1; y <= 8; y++)
-                _paint.Box(y == 3 ? Teal : 0x40596a, 9, y, s * 5.96f, 23.90f, .035f, .036f);
+                _paint.Box(0x40596a, 9, y, s * 5.96f, 23.90f, .035f, .036f);
+            _paint.Box(Teal, 9, TealHeight, s * 5.96f, 23.90f, .035f, .036f);
         }
         Gate(4.50f, GoldHeight, Gold, -1);
         Gate(8.20f, TealHeight, Teal, 1);
@@ -221,12 +223,19 @@ internal static class FlightPitchCourse
     internal static (string Goal, string Hint, string Extra) Lesson(string jump)
     {
         var rat = Exercises.Mice[0];
+        bool classic = Movement.PracticeClassic;
         string goal, hint;
         if (Movement.Gliding)
         {
             var wing = Movement.Wing;
-            goal = Copy[wing.Stalled ? "stall" : _vertical > .40f ? "rise" :
-                _vertical < -2f ? "dive" : Mathf.Abs(wing.Bank) > 14f ? "bank" : "glide"];
+            goal = _vertical switch
+            {
+                _ when classic && wing.Stalled => Copy["stall"],
+                > .40f => Copy[classic ? "rise.classic" : "rise"],
+                < -2f => Copy["dive"],
+                _ when Mathf.Abs(wing.Bank) > 14f => Copy["bank"],
+                _ => classic ? SteeringHint : Copy["pitch"]
+            };
             hint = Copy.Format(_kitchen ? "speed" : "score", _speed, _vertical, _rise, _passed);
         }
         else if (_started && rat.IsGroundedOrClimbing)
@@ -239,7 +248,7 @@ internal static class FlightPitchCourse
             goal = Copy.Prompt(_started ? "folded" : "launch", jump);
             hint = Copy[_kitchen ? "shelf" : "aim"];
         }
-        return (goal, hint, Copy[Movement.PracticeClassic ? "keys.classic" : "keys"]);
+        return (goal, hint, Copy[classic ? "keys.classic" : "keys"]);
     }
 
     internal static void Clear()

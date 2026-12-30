@@ -72,6 +72,82 @@ public class FlightTests
         Assert.True(x * turn > 1f && wing.Bank * turn > 20f);
     }
 
+    [Theory]
+    [InlineData(30, 1f)]
+    [InlineData(60, 1f)]
+    [InlineData(60, .25f)]
+    [InlineData(100, 1f)]
+    public void PracticePullAtLowSpeedClimbsOnceThenGlidesEvenWithRepeatedInput(int hz, float pull)
+    {
+        const float start = 7.2f;
+        var wing = new GliderAero();
+        float dt = 1f / hz;
+        float x = .1f, y = -.6f, z = 0, height = start, origin = start;
+        void Fly(float pitch, int steps)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                wing.StepWingsuit(ref x, ref y, ref z, 1, 0, pitch, 0, dt, .6f, 1.25f);
+                height += y * dt;
+                // 轻拉最后一步的残余升高可能被世界坐标舍入，不能因此误判收翼。
+                Assert.True(Flight.RecordGlide(false, y * dt, height, ref origin, height > origin));
+                Assert.False(wing.Stalled);
+                Assert.True(y >= -.65f && height <= start + 1.05f);
+            }
+        }
+        Fly(pull, hz / 5);
+        Assert.True(height > start + .4f * pull);
+        Fly(pull, 2 * hz);
+        Assert.True(x > 2f && y < 0);
+        for (int i = 0; i < 8; i++)
+        {
+            Fly(0, hz / 10);
+            Fly(1, hz / 5);
+        }
+    }
+
+    [Theory]
+    [InlineData(5f, -.61f, -.55f)]
+    [InlineData(10f, .2f, 1f)]
+    public void PracticeLookingSlightlyUpEasesTheDescentBeforeClimbing(float degrees, float low, float high)
+    {
+        var wing = new GliderAero();
+        float x = 4.25f, y = -.6f, z = 0;
+        float lookY = System.MathF.Sin(degrees * System.MathF.PI / 180);
+        wing.StepWingsuit(ref x, ref y, ref z, 1, 0, GliderAero.Pitch(lookY, 1), lookY, 1f / 60, .6f, 1.25f);
+        Assert.InRange(y, low, high);
+    }
+
+    [Fact]
+    public void PracticeLookingAtTheLandingSpotBuildsSpeedWithoutDivingIntoTheFloor()
+    {
+        var wing = new GliderAero();
+        const float dt = 1f / 60, lookY = -.7071068f;
+        float x = 1.5f, y = -.6f, z = 0, drop = 0;
+        for (int step = 0; step < 21; step++)
+        {
+            wing.StepWingsuit(ref x, ref y, ref z, 1, 0, GliderAero.Pitch(lookY, 1), lookY, dt, .6f, 1.25f);
+            drop -= y * dt;
+        }
+        Assert.InRange(drop, .35f, .40f);
+        Assert.True(x > 5f);
+    }
+
+    [Theory]
+    [InlineData(-1f)]
+    [InlineData(1f)]
+    public void PracticePullAndCountersteeringChangeTheFlightPathImmediately(float turn)
+    {
+        var wing = new GliderAero();
+        float x = 0, y = -2.8f, z = 5.6f;
+        wing.StepWingsuit(ref x, ref y, ref z, turn, 1, GliderAero.Pitch(-.866f, -1), -.866f, 1f / 60, .6f, 1.25f);
+        Assert.True(y > 0 && x * turn > 0 && z > 0);
+        float heading = x / z;
+        wing.StepWingsuit(ref x, ref y, ref z, -turn, 1, 0, 0, 1f / 60, .6f, 1.25f);
+        Assert.True(z > 0 && (x / z - heading) * turn < 0);
+        Assert.InRange(y, -.65f, -.55f);
+    }
+
     [Fact]
     public void WingUsesTheSameGraceAndExhaustionAsOrdinaryGliding()
     {

@@ -1591,10 +1591,17 @@ internal static partial class NativeHud
         var tuning = Tuning.Current;
         if (Movement.FastGlide)
             return Text["glide.fast"];
-        if (tuning.GlideSprint == 0)
-            return Text["glide.wall"];
-        string sprint = HudArt.Binding("Sprint");
-        return sprint == Unbound ? Text["glide.wall"] : Text.Format("glide.sprint", sprint);
+        if (tuning.GlideSprint != 0)
+        {
+            string sprint = HudArt.Binding("Sprint");
+            if (sprint != Unbound)
+                return Text.Format("glide.sprint", sprint);
+        }
+#if RATLAB_PRACTICE
+        if (Movement.PracticeDive && !Movement.PracticeClassic)
+            return RatLab.Practice.FlightPitchCourse.SteeringHint;
+#endif
+        return Text["glide.wall"];
     }
 
     private static string Hint(PlayerController actor, Frame s, float active, float wait, float grip)
