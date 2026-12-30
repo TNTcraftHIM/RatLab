@@ -16,7 +16,8 @@ internal static class LocalView
         GameManager.instance.GameModeVar.Value == GameMode.Versus &&
         GameManager.instance.CurrentGameResult.Value == GameResult.None;
     private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
-    internal static bool InMatch => CurrentRound && Time.unscaledTime - _receivedAt < 1.6f;
+    private static float FrameAge => Time.unscaledTime - _receivedAt;
+    internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
     private static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) &&
@@ -251,8 +252,9 @@ internal static class LocalView
         };
         bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&
             _state.CueUntil > chef.NetworkManager.ServerTime.Time;
+        // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。
         bool cooling = gunRecall ? _state.GunRecallUntil > chef.NetworkManager.ServerTime.Time :
-            _state.Wait != 0 && !recall && !follow;
+            _state.Wait > FrameAge && !recall && !follow;
         if (!ready || cooling)
         {
             NativeHud.Denied();
@@ -322,6 +324,6 @@ internal static class LocalView
             if (state.BoostUntil > 0 && RatStatus.CageBlocks(rat, state.Job))
                 state.BoostUntil = 0;
         }
-        NativeHud.Draw(actor, state, Time.unscaledTime - _receivedAt);
+        NativeHud.Draw(actor, state, FrameAge);
     }
 }

@@ -89,6 +89,18 @@ internal static partial class Scenarios
         Game.HungerTimeVar.Value = oldHunger;
         UiProbe.Following = false;
 
+        // The 26-second cooldown ends between two snapshots. Exercise the actual Shift edge.
+        Tick(start + 25.875f);
+        Require(Last(Chef).Wait == .125f, "the last snapshot still has a fraction of cooldown left");
+        int denied = UiProbe.Denials;
+        InputController.instance.sprint = true;
+        Tick(start + 25.9375f);
+        Require(UiProbe.Denials == denied + 1 && Last(Runner).HuntUntil == 0, "an early press stays blocked");
+        InputController.instance.sprint = true;
+        Tick(start + 26);
+        Require(Last(Runner).HuntUntil == start + 46 && Last(Chef).Wait == 26,
+            "Shift at the cooldown deadline starts a new hunt without waiting for a ready snapshot");
+
         Time.time = start;
         AsGuest(free, messages =>
         {

@@ -669,8 +669,8 @@ internal static partial class NativeHud
         else if (charged)
             state.Cooldown = Mathf.Max(0f, state.Cooldown - age);
         float grip = Mathf.Max(0f, state.GripLock - age);
-        // 被抱的魔术师冷却一到，嘲讽键就优先换位。动作名和冷却文字共用本帧的剩余时间。
-        if (tug && state.Job == Job.Magician)
+        // 厨师主技能和被抱换位的动作提示与按键共用本帧剩余时间。召枪另计。
+        if ((chef && !gunRecall) || (tug && state.Job == Job.Magician))
             state.Wait = wait;
         bool cooling = primary && !recruited && !gunBlocked && (gunRecall ? wait > 0f : state.Wait > 0f);
         if (cooling != _cooling)
