@@ -65,6 +65,7 @@ internal static class NativeHud
     }
     public static void Draw(PlayerController actor, Frame state, float age)
     {
+        UiProbe.OrdinaryHalf = LocalView.OrdinaryHalf;
         GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), Text);
         using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>(), Allocator.Temp);
         packet.WriteValueSafe(Session.Epoch);

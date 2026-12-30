@@ -11,6 +11,7 @@ internal static class LocalView
     private static uint _epoch;
     private static float _receivedAt;
     private static (bool Notified, Vector3? MapPosition) _cage;
+    internal static bool OrdinaryHalf { get; private set; }
     private static bool Playing => GameManager.instance &&
         GameManager.instance.CurrentGameState?.Value == GameState.InGame &&
         GameManager.instance.GameModeVar.Value == GameMode.Versus &&
@@ -47,6 +48,7 @@ internal static class LocalView
             Exile.Clear();
             ChefChoice.Dismiss();
             _state = default;
+            OrdinaryHalf = false;
             _cage = default;
             _epoch = 0;
             _receivedAt = 0;
@@ -84,6 +86,9 @@ internal static class LocalView
         if (frame.Phase == Phase.Match)
             ChefChoice.Observe(frame, newRound);
         bool newActor = _state.Actor != frame.Actor;
+        // 一次绘制前可能收到多份个人帧。冷却或免疫时按下的第一键只计入普通拉扯。
+        OrdinaryHalf = frame.Job == Job.Fighter && frame.Struggle == 1 &&
+            (frame.Wait > 0 || frame.EscapeLock > 0 || (!newRound && !newActor && OrdinaryHalf));
         if (newRound || newActor)
             NativeHud.Reset();
         // 百变鼠换成欺诈师后，同帧的分身可能在 Draw 前复制鼠身材质。
@@ -135,6 +140,7 @@ internal static class LocalView
         if (!Matches(rat) || !rat.IsOwner || GameManager.instance.GetControlledPlayerController() != rat)
             return;
         _state.Struggle = 0;
+        OrdinaryHalf = false;
         // 普通鼠刚拉完一组时计数已经归零，满条仍可能亮着。
         NativeHud.HideStruggleBar();
     }

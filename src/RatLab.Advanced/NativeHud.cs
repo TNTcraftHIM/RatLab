@@ -160,14 +160,14 @@ internal static partial class NativeHud
     private static InteractElement _prompt;
     private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock, _cageMove;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
-    private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool Immune,
+    private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting,
         bool GunRecall, double JumpUntil, string Taunt) _lastSkill;
     private static SlicedFilledImage _struggleBar;
     private static Image _struggleTrack;
     private static Color _trackColor;
     private static float _fullUntil;
-    private static bool _heldSwap, _ordinaryHalf;
+    private static bool _heldSwap;
     private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
     private static int _wispPercent;
@@ -701,8 +701,8 @@ internal static partial class NativeHud
             state.Job == Job.Medium && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
-        var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, state.EscapeLock > 0,
-            hunting, following, canAnalyze, state.HuntTier, cue, stunned, interacting, gunRecall, jumpUntil,
+        var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
+            state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, stunned, interacting, gunRecall, jumpUntil,
             tug ? HudArt.Binding("Taunt", pathOnly: true) : null);
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak || carrying != _carrying;
         // 和房主采用相同的换位优先级。只在提示刷新时查找候选，不能让一次按键出现两个动作。
@@ -1056,7 +1056,6 @@ internal static partial class NativeHud
 
     internal static void HideStruggleBar()
     {
-        _ordinaryHalf = false;
         var bar = _struggleBar;
         SetStruggleBar(null);
         if (!bar)
@@ -1099,13 +1098,11 @@ internal static partial class NativeHud
         string key = ActionPrompt("Taunt", action);
         bool fighter = state.Job == Job.Fighter;
         bool escape = fighter && state.Wait == 0 && state.EscapeLock == 0;
-        // 冷却或免疫结束前已按了第一下，仍可凑成一组拉扯，但房主不把这组算进挣脱。
-        _ordinaryHalf = fighter && state.Struggle == 1 && (!escape || _ordinaryHalf);
-        int count = _ordinaryHalf ? 0 : state.Struggle;
+        int count = _lastSkill.OrdinaryHalf ? 0 : state.Struggle;
         if (refresh)
         {
             _hint.color = Color.white;
-            string id = _heldSwap ? "swap.held" : escape ? _ordinaryHalf ? "struggle.finish" : "struggle.escape" :
+            string id = _heldSwap ? "swap.held" : escape ? _lastSkill.OrdinaryHalf ? "struggle.finish" : "struggle.escape" :
                 fighter ? "struggle.wait" : "struggle.tug";
             int amount = _heldSwap ? state.Tuning.SwapCost : state.Tuning.FighterTugs - count;
             HudArt.Set(_hint, HeldHint(id, key, amount));

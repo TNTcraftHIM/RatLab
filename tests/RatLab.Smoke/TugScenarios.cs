@@ -329,6 +329,7 @@ internal static partial class Scenarios
         Fighter.TauntServerRpc();
         Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 1 && Last(Fighter).Tuning.FighterTugs == 2,
             "the first press in a new grip cannot inherit progress or a new lobby preset");
+        var eligible = Snapshot(Fighter);
         Tick(Time.time + 2f);
         Fighter.pickup.IsSpawned = false;
         int before = Bus.Sent.Count;
@@ -354,11 +355,48 @@ internal static partial class Scenarios
             "a cooling fighter still pulls once per pair without renewing the sprint or escaping");
         Tick(escaped + 44.875f);
         Fighter.TauntServerRpc();
+        var cooling = Snapshot(Fighter);
         Tick(escaped + 45f);
+        Runner.TauntServerRpc(); // Broadcast the ready state before the fighter finishes the pair.
+        var ready = Snapshot(Fighter);
+        Require(Decode<Frame>(cooling) is { Struggle: 1, Wait: .125f, EscapeLock: 0 } &&
+            Decode<Frame>(ready) is { Struggle: 1, Wait: 0, EscapeLock: 0 },
+            "the host reports the same pending press on both sides of the cooldown");
         Fighter.TauntServerRpc();
+        var pulled = Snapshot(Fighter);
         Require(Fighter.IsHeldByChef && Last(Fighter).Wait == 0 && Last(Fighter).Struggle == 0 &&
             Effects(before, EffectKind.Tug).Length == 2, "a pair started on cooldown cannot count toward a fresh escape");
         EscapeAfterPresses(Fighter, escaped + 45.25f, required: 2);
+
+        // Restore the held posture for replaying the captive's snapshots on a fresh guest.
+        Tick(escaped + 46.5f);
+        Fighter.Grab(Chef);
+        void CheckHalf(bool ordinary, string reason) => Require(UiProbe.LocalFrame != null &&
+            Decode<Frame>(UiProbe.LocalFrame) is { Struggle: 1, Wait: 0, EscapeLock: 0 } &&
+            UiProbe.OrdinaryHalf == ordinary, reason);
+        AsGuest(Fighter, messages =>
+        {
+            CheckHalf(true, "both packets before the first draw leave a half tug and zero escape presses");
+            Fighter.pickup.PickupClientRpc();
+            messages.Inject(0, eligible);
+            Draw();
+            CheckHalf(false, "a ready first press after a new pickup counts immediately");
+        }, ready, messages => messages.Inject(0, cooling));
+        AsGuest(Fighter, messages =>
+        {
+            messages.Inject(0, ready);
+            Draw();
+            CheckHalf(true, "drawing between receives preserves the same ordinary half");
+            GameCanvas.instance.ShowLoadingScreen = true;
+            Draw();
+            GameCanvas.instance.ShowLoadingScreen = false;
+            Draw();
+            CheckHalf(true, "temporarily hiding the HUD does not end a grip");
+            messages.Inject(0, pulled);
+            messages.Inject(0, eligible);
+            Draw();
+            CheckHalf(false, "completing the ordinary pair and starting an eligible one can also share a draw");
+        }, cooling);
     }
 
     private static void CheckFighterProgress()
