@@ -909,12 +909,11 @@ internal static partial class RoomChecks
             Application.Quit(_failed == 0 ? 0 : 1);
             yield break;
         }
-        if (Room.HasArg("-ratlab-gamble-check") || Room.HasArg("-ratlab-tarot-check"))
+        if (Room.HasArg("-ratlab-tarot-check"))
         {
-            bool gamble = Room.HasArg("-ratlab-gamble-check");
             if (_failed == 0)
-                yield return gamble ? CheckGamble() : CheckTarot();
-            Room.Trace($"{(gamble ? "GAMBLE" : "TAROT")} CHECKS COMPLETE failures={_failed}");
+                yield return CheckTarot();
+            Room.Trace($"TAROT CHECKS COMPLETE failures={_failed}");
             Application.Quit(_failed == 0 ? 0 : 1);
             yield break;
         }

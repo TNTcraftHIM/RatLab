@@ -211,10 +211,11 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
             Broadcast(GameManager.instance);
     }
 
-    internal static void RequestGamble(ulong sender, uint turn, byte bowl)
+    internal static void ReadyGamble(ulong sender, uint turn, ulong actor)
     {
-        if (CanUseRoles && Gamble.Choose(sender, turn, bowl) && CanUseRoles)
-            Broadcast(GameManager.instance);
+        // 本机收通知时可能同步回执。这里只登记，等房主下一次 Tick 核对入场和入碗。
+        if (CanUseRoles)
+            Gamble.Ready(sender, turn, actor);
     }
 
     internal static void RequestTarot(ulong sender, ulong caster, ulong target, double at)

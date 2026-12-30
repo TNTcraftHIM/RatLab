@@ -60,13 +60,14 @@ internal static class Movement
         rat.Velocity.x = rat.Velocity.z = 0f;
     }
 
-    // 牌局和套身接管角色输入，保留原生语音和菜单。敲锅只挡物理步的移动方向。
+    // 猜碗只在双方入场时锁住操作。开始后走跑、跳跃、转头和语音沿用原版。
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
     private static void Control(PlayerController __instance, ref bool __result)
     {
         if (!__result)
             return;
-        if (Gamble.Contains(__instance) || (__instance is ChefController chef && Duel.Stunned(chef)))
+        if ((Gamble.Contains(__instance) && Gamble.Phase == GambleResult.Preparing) ||
+            (__instance is ChefController chef && Duel.Stunned(chef)))
             __result = false;
         else if (__instance is RatController rat &&
             (ExileStage.BlocksControl(rat) || PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
@@ -78,7 +79,8 @@ internal static class Movement
     private static void AfterInput(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
     {
         ExileStage.KeepView(__instance);
-        if ((___inputJumpStart || ___inputJumpEnd) && (Gamble.Contains(__instance) || Rooted(__instance)))
+        if ((___inputJumpStart || ___inputJumpEnd) &&
+            ((Gamble.Contains(__instance) && Gamble.Phase == GambleResult.Preparing) || Rooted(__instance)))
             ___inputJumpStart = ___inputJumpEnd = false;
     }
 
@@ -133,9 +135,12 @@ internal static class Movement
             _flight.Land();
         if (Gamble.Contains(rat))
         {
-            // 保留原版重力、落地和体力恢复，跳过本步的职业推力和飞行动作。
-            rat.IsSprinting = false;
-            StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
+            // 准备时消除带进来的冲刺、跳跃和水平惯性。整场都不叠加职业推力。
+            if (Gamble.Phase == GambleResult.Preparing)
+            {
+                rat.IsSprinting = false;
+                StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
+            }
             return true;
         }
         if (ExileStage.Move(rat, ref ___inputJumpStart, ref ___inputJumpEnd))

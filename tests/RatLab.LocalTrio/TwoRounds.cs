@@ -23,11 +23,11 @@ public sealed partial class TrioProbe
     private static double ServerNow => Net.ServerTime.Time;
 #if TRIO_PROPS
     private const string PartnerJob = "Trickster", PartnerLabel = PartnerJob;
-    private static int _use = -1;
-    private static void UseNext() => _use = Time.frameCount + 1;
 #else
     private const string PartnerJob = "None", PartnerLabel = "ordinary partner";
 #endif
+    private static int _use = -1;
+    private static void UseNext() => _use = Time.frameCount + 1;
 
     private static Func<bool> SeatGate(string key, string value = "ok") => Gate($"c{_seatRound}-{key}", value);
     private static string SeatData(string role, string key) => Data(role, $"c{_seatRound}-{key}");
@@ -36,11 +36,9 @@ public sealed partial class TrioProbe
     private static void Taunt() => _f = Time.frameCount + 1;
     internal static bool Pressed(bool use)
     {
-#if TRIO_PROPS
         if (use)
             return !_stopped && Time.frameCount == _use;
-#endif
-        if (use || _stopped || Time.frameCount != _shift)
+        if (_stopped || Time.frameCount != _shift)
             return false;
         if (_shiftSeen != Time.frameCount)
         {
@@ -73,6 +71,58 @@ public sealed partial class TrioProbe
     {
         var cc = _chef.CharacterController;
         return Floor(at, cc.height * .5f - cc.center.y + cc.skinWidth);
+    }
+
+    private static bool CanHold(PlayerController holder, PickUpInteractable item) => holder && holder.IsSpawned &&
+        item && item.IsSpawned && holder.HeldObject == item && item.HeldBy == holder && item.OwnerClientId == holder.OwnerClientId;
+    private static bool StockHold(RatController holder, PickUpInteractable item) => CanHold(holder, item);
+
+    private static void AimChef(Vector3 point)
+    {
+        var eye = _chef.CameraPositionTransform;
+        var delta = point - eye.position;
+        _chef.CharacterController.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(delta, Vector3.up));
+        eye.localEulerAngles = new Vector3(Quaternion.LookRotation(point - eye.position).eulerAngles.x, 0, 0);
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+    }
+
+    private static bool Offered(PlayerController player, Interactable action) => action && action.isActiveAndEnabled &&
+        action.InteractionKey == InteractionKey.Use && player.PossibleInteractables.Contains(action) &&
+        action.CanBeInteractedBy(player) && player.CanControlCharacter();
+
+    // The native chef updates the eye from the head in LateUpdate. Follow the actual collider while
+    // the owner changes and require two consecutive native selections before scheduling any input.
+    private static Func<bool> AimBowlAction(string stage, Interactable action, Collider target)
+    {
+        int stable = 0;
+        float next = Now;
+        AimChef(target.bounds.center);
+        return Until(stage, () =>
+        {
+            var eye = _chef.CameraPositionTransform;
+            var point = target.bounds.center;
+            bool selected = Offered(_chef, action);
+            stable = selected ? stable + 1 : 0;
+            if (Now >= next || stable == 2)
+            {
+                next = Now + .5f;
+                float reach = _chef.MaxGrabDistance;
+                var ray = new Ray(eye.position, eye.forward);
+                float contact = target.Raycast(ray, out var hit, reach + 1) ? hit.distance : -1;
+                var hits = Physics.RaycastAll(ray, reach).OrderBy(h => h.distance)
+                    .Select(h => $"{h.collider.name}@{h.distance:F3}");
+                string choices = string.Join(",", _chef.PossibleInteractables.Select(x => x.GetType().Name));
+                Log($"bowlAim r={_seatRound} action={action.GetType().Name} id={action.NetworkObjectId} " +
+                    $"eye={eye.position:F3} aim={eye.forward:F3} pitch={eye.localEulerAngles.x:F2}/{GameCamera.instance.ChefAngleMax:F2} " +
+                    $"target={point:F3} distance={Vector3.Distance(eye.position, point):F3} contact={contact:F3} reach={reach:F3} " +
+                    $"eligible={action.CanBeInteractedBy(_chef)} hits={string.Join(",", hits)} options={choices} stable={stable}");
+            }
+            if (stable == 2)
+                return true;
+            AimChef(point);
+            return false;
+        }, 3);
     }
 
     private static IEnumerable<Func<bool>> StartSeatRound()

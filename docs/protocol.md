@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v47
+# Rat Lab 联机协议 v48
 
-**v47 开发版（`0.0.47`）。** 大厅沿用 `ratlab.lobby.3`，进阶对局使用 `ratlab.advanced.v47`，地图使用 `ratlab.rooms.7.0.0.47`。全员须用同一批六插件。版本清单不能识别同号的不同构建。
+**v48 开发版（`0.0.48`）。** 大厅沿用 `ratlab.lobby.3`，进阶对局使用 `ratlab.advanced.v48`，地图使用 `ratlab.rooms.7.0.0.48`。全员须用同一批六插件。版本清单不能识别同号的不同构建。
 
 含 4 字节局次标识，职业局（含职业与任务同开）与 `Off` 结束帧使用 383 字节的 [Frame](#frame)，纯任务局使用 33 字节的 [TaskFrame](#taskframe)。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
@@ -86,7 +86,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.47`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含版本号，v46 使用 `ratlab.rooms.7.0.0.46`，不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.48`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含版本号，v47 使用 `ratlab.rooms.7.0.0.47`，不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -132,7 +132,7 @@
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v47` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v48` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与披物请求](../src/RatLab.Advanced/Rules/Frame.cs)、[TaskFrame](../src/RatLab.Advanced/Network/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -169,11 +169,11 @@
 | 客机到房主 · 内鬼 | 32 | 局次标识和 28 字节 `MoleView`。内鬼请求报点时提交本人的身体编号和镜头参数 |
 | 客机到房主 · 枪手或放逐者 | 45 | 局次标识和 41 字节 `DuelRequest`。传送准星射线与挑战目标或开火前的枪、余弹和本场截止时间 |
 | 客机到房主 · 被放逐的鼠 | 22 | 局次标识和 18 字节 `ExileReport`，含身体、截止时间、事件和累计失误 |
-| 客机到房主 · [赌徒选碗](#赌徒猜碗) | 9 | `GambleChoice`，回合号和所选碗号 |
+| 客机到房主 · [猜碗就绪](#赌徒猜碗) | 16 | `GambleReady`，回合号和本人的身体编号 |
 | 客机到房主 · [塔罗师抽牌](#塔罗师抽牌) | 28 | `TarotRequest`，两个身体号和按键时刻 |
 | 客机到房主 · [傀儡师披物](#披物请求) | 52 | `PuppetRequest`，身体与物品编号、按键时刻、眼位和视线 |
 | 房主到老鼠、内鬼和幽灵 · [翻牌](#塔罗师抽牌) | 39 | `TarotResult`，牌面、相关身体编号、恋人饱食度变化和显示期限 |
-| 房主到猜碗双方 · [开场或结果](#赌徒猜碗) | 31 | `GambleNotice`，按收件人分别下发 |
+| 房主到猜碗双方 · [阶段通知](#赌徒猜碗) | 54 | `GambleNotice`，按收件人分别下发 |
 | 厨师到房主、房主到侦察员 | 29 | 局次标识和 25 字节 [ScoutSignal](#scoutsignal)。仅职业局使用 |
 | 房主到客机 · [TaskFrame](#taskframe) | 33 | 局次标识和 29 字节纯任务状态。仅 `Tasks` |
 | 房主到客机 · [Frame](#frame) | 383 | 局次标识和 379 字节职业或结束状态。仅 `Match`、`Off` |
@@ -229,10 +229,10 @@
 | --- | --- | --- |
 | `TarotRequest` | 塔罗师 → 房主 | 4、12 两个 `ulong` 身体号 `Caster`、`Target`，20 为 `double At` |
 | `TarotResult` | 房主 → 老鼠、内鬼和幽灵 | 4、12 为 `ulong Caster`、`ulong Target`，20 为 `double Until`，28、29 为单字节 `Card`、`Reveal`，30 为 `ulong Partner`，38 为 `sbyte ShareDelta` |
-| `GambleChoice` | 赌徒 → 房主 | 4 为 `uint Turn`，8 为单字节 `Bowl` |
-| `GambleNotice` | 房主 → 当事厨师、当事鼠各一份 | 4 为 `uint Turn`，8 为 `double Until`，16 为 `ulong Actor`，24、25、26 为单字节 `Side`、`Bowl`、`Choice`，27 为 4 字节 `Result` |
+| `GambleReady` | 当事厨师、当事鼠 → 房主 | 4 为 `uint Turn`，8 为 `ulong Actor` |
+| `GambleNotice` | 房主 → 当事厨师、当事鼠各一份 | 4 为 `uint Turn`，8 为 `double Until`，16 为 `ulong Actor`，24、25 为单字节 `Side`、`Bowl`，26 为 4 字节 `Result`，30、38、46 为 `ulong Left`、`Middle`、`Right` |
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 按方向、正文剩余长度和局号分派。房主只处理当前连接的请求，客机只收服务器通知。消息内的身体号允许为 0，不能代替连接身份。两个 `Until` 都须为正且有限，取服务器时刻。[传输测试](../tests/RatLab.Tests/Transport/CardSessionTests.cs)核对收件人、字段组合、旧局和纯任务局。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 按方向、正文剩余长度和局号分派。房主只处理当前连接的请求，客机只收服务器通知。消息内的身体号允许为 0，不能代替连接身份。两个 `Until` 都须为正且有限，取服务器时刻。[抽牌测试](../tests/RatLab.Tests/Transport/CardSessionTests.cs)与[猜碗测试](../tests/RatLab.Tests/Transport/GambleSessionTests.cs)核对收件人、字段组合、旧包和纯任务局。
 
 ### 塔罗师抽牌
 
@@ -255,18 +255,23 @@
 
 ### 赌徒猜碗
 
-厨师空手用操作码 0 起手。[房主](../src/RatLab.Advanced/Gamble.cs)在范围内等概率选一只合格鼠，复核遮挡、读条及放物后的身体归属。每局从 1 递增 `Turn`，同一时间只开一场。每份通知的 `Actor` 只指收件人的身体。`Side = 1` 给厨师，`2` 给鼠。**开场只把真碗发给这只鼠。** 厨师即使是房主，画面也只读取本人的通知。第三人不收通知。公共帧不含答案或选择。
+厨师空手用操作码 0 起手。[房主](../src/RatLab.Advanced/Gamble.cs)在范围内等概率选一只合格鼠。每局 `Turn` 从 1 递增，同一时间只开一场。通知中的 `Actor` 为收件人自己的身体编号，`Side = 1` 给厨师，`2` 给鼠。每次通知的 `Until` 表示当前阶段的服务器截止时间。
 
-| `Result` | `Bowl` 真碗 | `Choice` 厨师选择 |
-| --- | --- | --- |
-| 0 Pending | 厨师收 0，鼠收 1～3 | 0 |
-| 1 Hit / 2 Miss | 1～3 | 1～3，命中须相同，猜错须不同 |
-| 3 Timeout | 1～3 | 0 |
-| 4 Cancelled | 0 | 0 |
+**仅准备阶段发送三个碗的编号。** `Left`、`Middle`、`Right` 按厨师起始视角从左到右排列，三者互异且都不同于 `Actor`。网络编号 0 有效。只有入局鼠的准备通知用 `Bowl = 1～3` 指定藏身位置，厨师始终收到 0。其他阶段四个字段全部归零。鼠端为揭碗前的提示保留自己的编号。旁观者不收通知，但原版仍同步三只碗、物权和占用关系。
 
-[厨师端](../src/RatLab.Advanced/GambleView.cs)每轮只提交一次选择，`GambleChoice.Bowl` 表示选中的 1～3 号碗。[房主](../src/RatLab.Advanced/Rules/GambleRules.cs)只接受原厨师连接、当前非零回合号且尚未到期的请求。先解锁，再尝试原版抓取。猜中但未确认双方持有关系时取消。超时、猜错或取消均不抓鼠。换身或离场后只向仍拥有原身体的一方送达取消通知。
+| `Result` | 房主如何推进 |
+| --- | --- |
+| 5 Preparing | 最多等 5 秒。双方移动各自的原身体，房主使目标鼠进入指定碗。双方就绪且房主确认都在厨房、鼠和碗相互登记后才开始计时 |
+| 0 Pending | 以 `GambleSeconds` 为限，默认 5 秒。厨师用原版拾取揭一只碗。以房主确认的实际拾取和记录的时刻为准 |
+| 6 Lifting | 持碗 0.15 秒后自动放下并回收这只碗。空碗转 `Miss`，揭对转 `Chasing` |
+| 7 Chasing | 从实际放下碗时起给 1.4 秒。厨师须再次交互，房主复核原版抓取目标、距离、朝向和遮挡 |
+| 1 Hit | 房主确认厨师的 `HeldRat` 和目标鼠的 `HeldByVar` 相互指向，厨师抱鼠回场 |
+| 2 Miss、3 Timeout、8 Escaped | 分别表示揭错、未及时揭碗、揭对后未抓住。双方各回原位 |
+| 4 Cancelled | 准备超时、身体或控制权失效等情况。只向仍控制原身体的当事人通知收场 |
 
-开场的 `Until` 是选择期限，结算时改为结果显示截止时间，默认保留 1.25 秒。各端复核本地受控身体、流派或鼠身份，拒绝旧开场及已结算回合的重复结果。选择超时后仍可接收同一回合未过显示期限的结果。
+**就绪只作确认。** [拥有端](../src/RatLab.Advanced/GambleView.cs)等三只碗到齐、自己入场且原版占用关系同步，再调用 `Session.ReadyGamble`。房主核对当前连接、`Turn` 和身体编号，准备期每人只登记一次。房主本人走本机调用。下一次更新再由[阶段规则](../src/RatLab.Advanced/Rules/GambleRules.cs)判定是否开局，准备时间不占揭碗时限。
+
+揭碗和抓鼠都走[原版交互](hooks.md#核心插件的补丁注册)，没有单独的选碗消息。收场时清理本轮的碗和场地，结果保留 1.25 秒。若抓获通知先到，鼠端等原版抓持同步或结果到期再撤场。各端核对局次、回合号、身体和身份，过期通知不重开厨房。
 
 ## ScoutSignal
 
@@ -533,7 +538,7 @@
 | 207 | GunRecallCd | 30～180 | 传 90，召回冷却 90 秒。计入局次后偏移为 211 |
 | 208 | TarotCooldown | 10～120 | 抽牌成功后冷却 30 秒 |
 | 209 | GambleRange | 2～12 | 水平选鼠范围 6 米 |
-| 210 | GambleSeconds | 2～10 | 猜碗时限 5 秒 |
+| 210 | GambleSeconds | 2～10 | 双方就绪后有 5 秒揭碗，不含准备和追抓时间 |
 | 211 | GambleCooldown | 15～120 | 发起猜碗后冷却 30 秒，不随鼠数变化 |
 
 追猎者空手发动后，全员收到相同的 `HuntUntil` 和 `HuntTier`，含局次时分别位于字节 249 和 257。默认持续 20 秒。服务器时间达到截止时间后效果结束。只同步截止时间和实际关押数，不广播足迹或目标列表。
@@ -756,6 +761,8 @@
 ## 更新与排查
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[纯任务收发](../tests/RatLab.Tests/Transport/TaskFrameSessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[任务双端探针](../tests/RatLab.GoalsPair/README.md)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
+
+v48 使用 `ratlab.advanced.v48`。猜碗改用 16 字节就绪回执和 54 字节阶段通知，拒收 v47 的 9 字节选碗包和 31 字节通知。职业帧仍为 383 字节，`Tuning` 仍为 67 字节。[欺诈师的碗分身](#碗下分身)仍用 40 字节事件。
 
 v47 使用 `ratlab.advanced.v47`。新增[披物请求](#披物请求)和[碗下分身](#碗下分身)事件，职业帧仍为 383 字节，`Tuning` 仍为 67 字节。按频道和字段语义核对版本，不能只看包长。
 

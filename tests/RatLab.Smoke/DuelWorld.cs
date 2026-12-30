@@ -159,6 +159,17 @@ public sealed class RatEnterable : Interactable
     public RatController EnteredBy { get; set; }
     public int LeaveCalls;
 
+    public static RatEnterable Spawn(ulong id, Vector3 point)
+    {
+        var bowl = new RatEnterable { NetworkObjectId = id };
+        bowl.transform.position = point;
+        bowl.Pickup.transform = bowl.transform;
+        bowl.Pickup.ItemId = "bowl";
+        bowl.Pickup.NetworkObjectId = id;
+        bowl.NetworkManager.SpawnManager.SpawnedObjects.Add(id, new NetworkObject { Child = bowl });
+        return bowl;
+    }
+
     public override bool CanBeInteractedBy(PlayerController po) => po is RatController rat &&
         !Pickup.HeldBy && (!EnteredBy || EnteredBy == rat) && !rat.HeldObject;
 

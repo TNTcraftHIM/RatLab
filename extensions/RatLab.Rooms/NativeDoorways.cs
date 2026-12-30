@@ -134,22 +134,22 @@ internal static class NativeDoorways
         Panel(store.Find("Plane.021"), new(1, 0, -16), 2);
         Panel(Find("corner_90_degrees (21)", new(11, 0, -12)).Find("Plane.043"), new(7, 0, -11.725f), 1.45f, -90);
 
-        // 新门南端与第一间隔间之间留 35 厘米。只裁两条相交的装饰面，不裁原门墙或门扇。
+        // 新门南端与第一间隔间之间留 35 厘米，不裁原门墙或门扇。
         var end = wash.Find("Plane.021");
         if (!end)
             throw new InvalidOperationException("Missing washroom tile wall.");
         var shortWall = CopyStatic(parent, end, new Vector3(7, 0, -14.625f), end.rotation);
         shortWall.localScale = Vector3.Scale(shortWall.localScale, new Vector3(1, .175f, 1));
         shortWall.Find("Plane.042").position += Vector3.right * .002f;
+        // 隔间门两侧的贴面共用网格。整件缩短会把西侧瓷砖和踢脚线推进门洞。
+        // 西端已由短墙和原门框盖住。只补东柱至相邻隔间的 20 厘米，碰撞沿用同一块直板。
         var stall = Find("doorway (11)", new(7, 0, -14));
-        void Trim(string path, float cut)
-        {
-            var piece = stall.Find(path);
-            Hide(piece);
-            Panel(piece, piece.position + Vector3.right * (cut * .5f), 2 - cut);
-        }
-        Trim("Plane.036/Plane.050", .212f);
-        Trim("Cube.102", .25f);
+        Hide(stall.Find("Plane.036/Plane.050"));
+        Hide(stall.Find("Cube.102"));
+        NativeRoomComposer.Panel(parent, end.Find("Plane.042"), Quaternion.LookRotation(Vector3.forward, Vector3.left),
+            new(7.90f, .8908f, -14.795f), new(.20f, 1.6184f, .01f));
+        NativeRoomComposer.Panel(parent, end.Find("Cube.332"), Quaternion.LookRotation(Vector3.up, Vector3.left),
+            new(7.90f, .0458f, -14.776f), new(.20f, .0916f, .052f));
 
         OpenWall(store, "Plane.021", "Plane.087", Edges);
         OpenWall(wash, "Plane.021", "Plane.087", Edges);
@@ -294,7 +294,11 @@ internal static class NativeDoorways
         // 办公室的拱洞属于书架底座。门套局部 X 为进深，原来伸出 45.5 cm 会穿进洞口。
         // 收到 20.5 cm，仍包住厚 20 cm 的两侧墙片。门洞净宽和书架本身保持原样。
         if (shallow)
-            jamb.localScale = Vector3.Scale(jamb.localScale, new Vector3(.45f, width / originalWidth, 1));
+        {
+            // 洗手间瓷砖和踢脚线分别伸出 21 和 25 厘米，门柱需包住两层，门洞净宽不变。
+            float depth = center == NativeEastLoop.Wash ? .57f : .45f;
+            jamb.localScale = Vector3.Scale(jamb.localScale, new Vector3(depth, width / originalWidth, 1));
+        }
         var sill = jamb.Find("Cube.330");
         if (!sill || !sill.GetComponent<MeshCollider>())
             throw new InvalidOperationException("Missing wooden threshold.");

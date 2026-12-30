@@ -1,14 +1,13 @@
 using System;
 using System.Linq;
-using RatLab.Advanced;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 using Object = UnityEngine.Object;
 using static RatLab.Advanced.DuelStageRoom;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
-/// <summary>封闭备餐间。只持有静态布景，角色和可揭起的原碗由课程分别管理。</summary>
+/// <summary>封闭备餐间。各端只搭建相同的静态布景，不复制玩家或可揭起的碗。</summary>
 internal static class BowlStage
 {
     internal static readonly Vector3 Center = new(128, 1, 112);
@@ -25,10 +24,13 @@ internal static class BowlStage
     internal static Vector3 Point(int index) => Center + new Vector3(Slot(index), Height, Row);
     internal static Vector3 Approach(int index) => Center + new Vector3(Slot(index), 0, -.83f);
 
-    internal static bool Contains(Vector3 world)
+    internal static bool Contains(Vector3 world) => Root && InBounds(world);
+
+    // 回场时布景可能已拆，远端身体的位置还没同步回来。
+    internal static bool InBounds(Vector3 point)
     {
-        var local = world - Center;
-        return Root && Mathf.Abs(local.x) <= 4 && Mathf.Abs(local.z) <= 5 && local.y is >= -.10f and <= 4.4f;
+        var local = point - Center;
+        return Mathf.Abs(local.x) <= 4 && Mathf.Abs(local.z) <= 5 && local.y is >= -.10f and <= 4.4f;
     }
 
     internal static bool Ensure()

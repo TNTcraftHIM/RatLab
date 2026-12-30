@@ -129,6 +129,8 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。魔术师换位优先。其余情况每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。
 
+**猜碗保留原版抓取。** [揭碗](../src/RatLab.Advanced/BowlProps.cs)走物品拾取。揭对并放下碗后，厨师须重新对准原鼠抓取，仍受 `Capture` 保护。房主确认 `HeldRat` 与 `HeldByVar` 后，厨师抱着鼠回场。角色的控制人不变。
+
 **送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。内鬼同样按实际送笼次数计算，倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
 
 **策反复用原版放手。** [牧羊人](../src/RatLab.Advanced/Shepherd.cs) 抱另一只清醒鼠时可直接换人。`Capture.TryEscape(rat, 0f, 0f)` 只负责核对并解绑，不负责换职业。Advanced 再次检查本局、控制权和笼外对手后，才更新内鬼身份。[职业恢复、报点冷却和死亡](protocol.md#重新策反)沿用现有状态帧，API 不新增事件。
@@ -201,9 +203,9 @@ private void OnDisable()
 
 「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 
-[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
+[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限。揭对后的追抓固定 1.4 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
 
-对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。收件人收到同一份数据，姓名和个人饱食度变化只在当事人的界面出现。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗通知](protocol.md#赌徒猜碗)只送双方。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。
+对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。收件人收到同一份数据，姓名和个人饱食度变化只在当事人的界面出现。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。
 
 **设置键与显示名分开维护。** v38 牧羊人的「报点后传送时限（秒）」继续读写 `[Skills] MoleSwapTenths`，原预设按十分之一秒保留，默认 30（3 秒）。[房间设置](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仍用原词条键 `skill.mole-swap`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
 

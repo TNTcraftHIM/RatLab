@@ -439,7 +439,18 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(draw["groups"]["risk"], ["moon", "wheel_down", "tower"])
         self.reject(draw["cases"][0], "results", ["refill", "share"], ["refill", "wake"], ["share", "wake"])
         self.assertIn("八种结果等概率", draw["trigger"])
-        self.assertEqual(self.moves["gambler.guess"]["groups"]["catch"], ["grab_rat"])
+
+    def test_lifting_a_bowl_and_actually_grabbing_the_rat_are_separate(self):
+        action = self.moves["gambler.guess"]
+        self.assertEqual(action["groups"]["catch"], ["grab_rat"])
+        self.assertEqual(action["groups"]["risk"], ["commit_guess"])
+        self.assertIn("只揭对碗不计抓持", action["reason"])
+        self.assertIn("逃脱", action["cases"][3]["name"])
+        self.assertEqual(action["cases"][3]["results"], [])
+        chase = source_value("Rules/GambleRules.cs", r"\bChaseSeconds\s*=\s*([.\d]+)")
+        self.assertIn(f"{chase} 秒内再按 E 抓鼠", action["trigger"])
+        for label in build.translations("settings.tsv")["chef.gambler"]:
+            self.assertIn(chase, label)
 
     def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
         move = self.moves["puppeteer.mask"]

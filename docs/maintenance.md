@@ -73,7 +73,7 @@ python -B eng/release_preflight.py
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对 v47 地图频道 `ratlab.rooms.7.0.0.47`。全员使用同一份完整包，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对 v48 地图频道 `ratlab.rooms.7.0.0.48`。全员使用同一份完整包，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -148,7 +148,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 | 菜单 | 现场复核 |
 | --- | --- |
-| 厨师技能 | 枪手试射。守望者试巡逻、警报与折返。追猎者分析脚印，对照即时、3 秒和 6 秒的标记。牧羊人试抱另一只清醒鼠直接换人，再试内鬼吃食物和叼着奶酪报点。传送后只有厨师移动，奶酪仍在内鬼嘴里。翻页选赌徒，猜碗时按 T 对照双方画面 |
+| 厨师技能 | 枪手试射。守望者试巡逻、警报与折返。追猎者分析脚印，对照即时、3 秒和 6 秒的标记。牧羊人试抱另一只清醒鼠直接换人，再试内鬼吃食物和叼着奶酪报点。传送后只有厨师移动，奶酪仍在内鬼嘴里。翻页选[赌徒](../extensions/Practice/README.md#赌徒)，空手按 Shift 进厨房。按 T 切鼠，用 D 推碗。切回厨师，走近按 E 揭碗，放下后再按 E 抓鼠 |
 | 老鼠职业 | 欺诈师试六鼠分身的三对转向、跑跳和撞墙，按 Y 躲碗，再按 F 放出假碗。按 G 切换两个镜像试验。傀儡师对比队友、鼠尸和[物品伪装](../extensions/Practice/README.md#物品伪装)的视角与互动。翻页试飞鼠和幽影鼠。塔罗师按 F 替队友抽，按 G 移远队友再试自抽 |
 | 抓捕与救援 | 在「押送与挣扎」选被抱挣扎，按 G 换普通鼠和格斗家、Y 抱起或放下、V 换厨鼠。对照拉扯、反向修正和放手恢复。「鼠夹与救援」分别试布夹与治伤、[笼门装夹](playtest.md#笼门装夹)，离开后查鼠夹和笼门复原 |
 | 躲避与放逐 | 从鼠视角试静步和隐行者观摩。「放逐挑战」选随机放逐，按 R 重抽。再分别指定跳绳、记单与跟按，跳绳时按 Y 练跳缝。联机另查房主裁决、回场与结算 |
@@ -171,7 +171,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 - 「三门配货间」用 `-ratlab-reorder 12` 查[三门通路与复原](../extensions/Practice/DispatchChecks.cs)。单人启动参数 12 和联机房主的 `Room = 14` 都对应布局 11。
 - 「洗杯后廊」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机手选 `Room = 15`，两者都用布局 12。
 
-[塔罗师和赌徒](../extensions/Practice/README.md#赌徒和塔罗师自检)分别加 `-ratlab-tarot-check`、`-ratlab-gamble-check`，查八种牌面和猜碗双方视角。两项均去掉 `-ratlab-hub-check`，不受联机抽签开关影响。
+[塔罗师自检](../extensions/Practice/README.md#赌徒和塔罗师自检)用 `-ratlab-tarot-check`。另开进程用 `-ratlab-bowls-check` 查[赌徒](../extensions/Practice/BowlRoundChecks.cs)，核对 `BOWLS CHECKS COMPLETE failures=0`。两项均去掉 `-ratlab-hub-check`。猜碗分别试超时、揭错、揭对后逃脱和实际抓住，检查回场后恢复控制、三只碗和小厨房已清理。
 
 [披物与挡抓](../extensions/Practice/README.md#傀儡师自检)用 `-ratlab-prop-check`，加查队友与鼠尸用 `-ratlab-puppet-check`。另跑 `-ratlab-bowl-decoy-check` 核对[碗下分身](../extensions/Practice/BowlDecoyChecks.cs)。三项分别运行，去掉 `-ratlab-hub-check`。单机可查视角和物件状态，客机上行和物权交接另做三端检查。
 
@@ -183,7 +183,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
-在 Windows 上从仓库根目录运行。给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。v47 沿用大厅频道 `ratlab.lobby.3`，对局频道改用 `ratlab.advanced.v47`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
+在 Windows 上从仓库根目录运行。给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。v48 沿用大厅频道 `ratlab.lobby.3`，对局频道改用 `ratlab.advanced.v48`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
 
 **预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、六个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
 
@@ -296,7 +296,11 @@ $cards = "${trio}-cards"
 ./tests/RatLab.LocalTrio/run.ps1 -Scenario Cards -Destination $cards -Run
 ~~~
 
-塔罗师对准队友抽牌，两只鼠见结果，厨师不见。只登记实际抽到的牌。赌徒局不覆盖牧羊人，另开牧羊人局核对内鬼看牌、受牌和死亡后以幽灵看牌。抽到高塔时检查厨师只收到地点警报。猜碗时先验厨师未收到真碗编号，再用数字键猜错、次局用字母键猜中。查原物落点、实际抓持和松手。探针预摆起点，真人报号与跨机延迟按[试玩方案](playtest.md#塔罗师和赌徒)另验。
+塔罗师对准队友抽牌，两只鼠见结果，厨师不见。只登记实际抽到的牌。赌徒局不覆盖牧羊人，另开牧羊人局核对内鬼看牌、受牌和死亡后以幽灵看牌。抽到高塔时检查厨师只收到地点警报。
+
+[猜碗](../tests/RatLab.LocalTrio/CardsBowls.cs)前两鼠各叼一件食物。核对入局鼠松口、旁观鼠留在餐厅且仍持物。逐端区分原版占用同步和[定向通知](protocol.md#赌徒猜碗)。只有入局鼠看到自己的碗号。三端都记录完各自画面状态后，探针才读取鼠端答案来安排两种结果。
+
+[实物操作](../tests/RatLab.LocalTrio/CardsPhysical.cs)让鼠按 D 带动真碗，另外两碗应静止。厨师首局揭错，第二局揭对，放下碗后在 1.4 秒内再按 E 抓鼠。查原身体回场、双向抓持、放手和物件回收。探针预摆起点、提供输入，原版语音、真人判断与跨机延迟按[试玩方案](playtest.md#塔罗师和赌徒)另验。
 
 [挣扎和押送](../tests/RatLab.RushTrio/README.md)另开两组。默认由房主操作厨师，准备时加 `-GuestChef` 改用客机厨师。两组各用新目录。这里核对房主的默认 10 次，另查格斗家第 10 键挣脱、普通鼠拉扯后仍被抱、冷却中普通挣扎、放手后旧拉扯停止。房主厨师还测送笼和救援时的追猎加耗。客机厨师另测换抱后延迟到达的旧消息。两组判据和回放命令见专项说明，不能代替跨电脑真人对照。
 
@@ -406,6 +410,7 @@ $cards = "${trio}-cards"
 | 换场后部分机关留在上局地点 | 按[布局编码](protocol.md#餐厅摆位与微波炉)拆出任务方案和法阵点，再核对 [ReorderLayout](api.md#跟随原餐厅的布局) | 电脑始终在办公室，随办公室对调。连续两套方案可能共用个别位置。检查 9、23、34 号点随矮柜偏移，35 号保险箱让开新仓库的地板洞 |
 | 换场后看到按钮却没有机身 | 记录布局编号、地点、任务名、视角以及主客端 | 对照 [NativeReorder](../extensions/RatLab.Rooms/NativeReorder.cs) 的 `early culling groups` 与 `ready` 日志，检查遮挡组初始化、家具表面和原版物品刷新点。先关闭对应开关，再用独立副本复现 |
 | 解题后不能再次开门 | 检查本局是否已完成过盘面，包括空笼时解完 | 已完成盘面不重开。换新局重新解题，手动开锁始终可用 |
+| 揭对碗却没抓住 | 检查是否已进入 `Chasing`，厨师是否空手、在交互距离内且瞄准原鼠 | 松开揭碗键，等自动放下后再按一次。追抓时限从放下时起算，固定 1.4 秒。`GambleSeconds` 只调揭碗时间。分别查[两次交互](hooks.md#核心插件的补丁注册)与双方持有关系 |
 | 主技能冷却与预期不符 | 抽牌和猜碗默认各 30 秒，独立于人数档位。隐行者完全显形后默认冷却 8 秒，同一时间只有一名内鬼。敲锅、机器厨师、追猎、决斗、放逐和内鬼报点按开局总鼠数核对，包含普通鼠 | 1～7 只为 30 秒，8～11 只为 26 秒，12 只起为 22 秒。中途阵亡、离开、复活不换档。发出第二声敲锅时延长 5 秒，内鬼吃完食物按每 10% 饱食度缩短 1 秒报点等待 |
 | 敲锅首声没有预警 | 须抽到回声者、空手且主技能已就绪。检查起手时老鼠是否能自由行动 | 点按左 Shift 或手柄 RT。F 只切换手电。笼边也可发动，默认全图预警 0.5 秒，未命中也会冷却 |
 | 敲锅首声有预警却没标记 | 预警期可以移动。核对预警名单中的鼠在随后的监听期内（默认 2.5 秒）是否自由、着地并移动，房主收到的水平速度须大于 0.05 米/秒 | 每只首次触发时单发一条 [Echo 事件](protocol.md#cast)，留一个固定位置，默认 1.5 秒。停步不撤回，再走不重复 |

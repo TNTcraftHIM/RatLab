@@ -87,7 +87,36 @@ public class CooldownsTests
         string trigger = gamble.GetProperty("trigger").GetString();
         Assert.Contains($"{Tuning.Defaults.GambleRange} 米内", trigger);
         Assert.Contains($"{Tuning.Defaults.GambleSeconds} 秒内", trigger);
+        Assert.Contains("按 E 揭碗", trigger);
+        Assert.Contains(FormattableString.Invariant($"{GambleRules.ChaseSeconds} 秒内再按 E 抓鼠"), trigger);
+        var effects = gamble.GetProperty("atoms").EnumerateArray()
+            .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
+        Assert.Contains("双方就位后才开始揭碗倒计时", effects["send_secret"]);
+        Assert.Contains("自动放下后，揭对才开始追抓计时", effects["commit_guess"]);
         Assert.Contains($"冷却 {Tuning.Defaults.GambleCooldown} 秒", gamble.GetProperty("cost").GetString());
+    }
+
+    [Fact]
+    public void GamblerCooldownRunsThroughSetupAndDoesNotRestartAfterTheLift()
+    {
+        const double start = 10;
+        var clock = new ChefCooldown(12);
+        var round = new GambleRules(1, 2, start);
+        clock.Spend(start, ChefStyle.Gambler);
+        double ready = start + 2;
+        Assert.True(round.Ready(GambleSide.Chef, round.Turn, start));
+        Assert.True(round.Ready(GambleSide.Rat, round.Turn, ready));
+        Assert.True(round.Open(ready, Tuning.Defaults.GambleSeconds));
+        Assert.Equal(ready + Tuning.Defaults.GambleSeconds, round.Until);
+        Assert.Equal(Tuning.Defaults.GambleCooldown - 2f, clock.Remaining(ready));
+
+        Assert.True(round.Lift(round.Answer, round.Until - 1));
+        double dropped = round.Until;
+        Assert.Equal(GambleResult.Chasing, round.FinishLift(dropped));
+        Assert.Equal(dropped + GambleRules.ChaseSeconds, round.Until);
+        double nextUse = start + Tuning.Defaults.GambleCooldown;
+        Assert.Equal((float)(nextUse - round.Until), clock.Remaining(round.Until), 4);
+        Assert.True(clock.Ready(nextUse, emptyHands: true));
     }
 
     [Fact]

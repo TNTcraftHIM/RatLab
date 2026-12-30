@@ -124,8 +124,9 @@ internal static class ChefMovement
             return;
         if (Gamble.Contains(chef))
         {
-            // 原版禁操作后仍会按上一物理步的惯性移动。只清水平分量，继续结算重力和碰撞。
-            chef.Velocity.x = chef.Velocity.z = 0f;
+            // 入场时清除水平惯性，开局后靠原版移动接近碗和追鼠。
+            if (Gamble.Phase == GambleResult.Preparing)
+                chef.Velocity.x = chef.Velocity.z = 0f;
             return;
         }
         bool current = LocalView.TryGetState(chef, out var state);

@@ -1,19 +1,19 @@
 key	Chinese (Simplified)	English
-game	抽鬼牌	Three Bowls
-clock	{0} 秒	{0}s
-chef	老鼠藏在哪只碗下？	Which bowl hides the rat?
-rat	你在 {0} 号碗下	You're under bowl {0}
-pick	只能掀一只碗，猜中就抓住它！	Pick one bowl. Guess right to catch the rat!
-bluff	你可以说真话，也可以骗厨师去掀别的碗。	Tell the truth or bluff your way out.
-quiet	厨师猜错或没来得及选，你就能脱身。	You escape if the chef guesses wrong or runs out of time.
-or	或	or
-here	你在这里	You're here
-sent	选了 {0} 号碗	You picked bowl {0}
-wait	等房主揭晓结果	Waiting for the reveal
-chef.hit	猜中了！你从 {0} 号碗下抓到了老鼠	Caught the rat under bowl {0}!
-rat.hit	厨师猜中了！你在 {0} 号碗下被抓了	The chef found you under bowl {0}!
-chef.miss	{0} 号碗是空的！老鼠藏在 {1} 号碗下	Empty bowl {0}! The rat was under bowl {1}.
-rat.miss	厨师掀了 {0} 号碗，你从 {1} 号碗下跑了	The chef picked bowl {0}. You escaped from bowl {1}!
-chef.timeout	时间到！老鼠藏在 {0} 号碗下	Time's up! The rat was under bowl {0}.
-rat.timeout	时间到！厨师没选，你脱身了	Time's up! The chef didn't pick. You escaped!
-cancel	抽鬼牌已取消	Three Bowls cancelled
+bowl.enter	进入厨房	Entering the kitchen
+bowl.clock	{0:F1} 秒	{0:F1}s
+bowl.choose	走近碗，对准后按 {0} 揭开	Move close, aim and press {0} to lift a bowl
+bowl.rat	你在 {0} 号碗下	You're under bowl {0}
+bowl.hidden	你藏在碗下	You're under a bowl
+bowl.move	移动会让厨师看见碗动	The chef can see your bowl move
+bowl.lifting	正在揭碗	Lifting the bowl
+bowl.chase	对准鼠再按 {0} 抓住它	Aim at the rat and press {0} again to catch it
+bowl.run	快跑，别让厨师抓住！	Run! Don't let the chef catch you!
+chef.hit	抓住了！	Caught the rat!
+rat.hit	厨师抓住了你	The chef caught you
+chef.miss	空碗，鼠跑了！	Empty bowl! The rat escaped.
+rat.miss	厨师揭错了，你逃掉了！	Wrong bowl! You escaped.
+chef.timeout	没来得及揭碗，鼠跑了！	Time's up! The rat escaped.
+rat.timeout	厨师没来得及揭碗，你逃掉了！	Time's up! You escaped.
+chef.escaped	揭对了，鼠还是跑了！	Right bowl, but the rat got away!
+rat.escaped	你从厨师手边逃掉了！	You got away!
+cancel	本轮已取消	Round cancelled

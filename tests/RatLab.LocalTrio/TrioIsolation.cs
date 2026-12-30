@@ -49,7 +49,14 @@ internal static class TrioIsolation
     private static void Taunt(ref bool __result) => __result = TrioProbe.PressF;
 
     [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetMove))]
-    private static void Move(ref Vector2 __result) => __result = TrioProbe.Move;
+    private static void Move(ref Vector2 __result)
+    {
+#if TRIO_CARDS
+        if (TrioProbe.PhysicalMouseInput)
+            return;
+#endif
+        __result = TrioProbe.Move;
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetLook))]
     private static void Look(ref Vector2 __result) => __result = TrioProbe.Look;

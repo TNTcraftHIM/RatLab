@@ -28,7 +28,7 @@
 
 ## 对局里先看哪里
 
-**v47 开发版按玩家下一步的动作安排提示。** 先问谁能据此行动、还能行动多久。把相关的数字放到动作旁边，颜色只作辅助。实测范围见[验证记录](verification.md)。
+**v48 开发版按玩家下一步的动作安排提示。** 先问谁能据此行动、还能行动多久。把相关的数字放到动作旁边，颜色只作辅助。实测范围见[验证记录](verification.md)。
 
 | 玩家此刻的问题 | 放在哪里 | 何时变化 |
 | --- | --- | --- |
@@ -37,7 +37,8 @@
 | 瞄准这里能按什么 | 右下原版交互行，长按进度沿用原生读条 | 键帽跟随当前绑定。只把被锁住的主线动作改成暂停提示，放下物品、开笼救援仍按各自条件判断 |
 | 刚刚发生了什么 | 右上原生消息区 | 例如任务刚暂停时短报一次。相同局次和截止时间的重复帧不重播，持续倒计时留在左上 |
 | 抽到哪张牌，谁受影响 | 上方居中的[塔罗牌](../src/RatLab.Advanced/TarotHud.cs) | 与职业介绍、流派选择、任务区或通知横向相交时向下避让。空间不足、打开任务书或出现紧急预警时暂时收起，原截止时间照走 |
-| 现在要躲、停还是选 | 准星附近优先留给必须马上响应的提示 | 例如机器厨师即将报警、回声者正在监听、本人限时猜碗。已有部分普通结果仍经 `NativeHud.Say` 借用中央横幅，新增普通结果优先用右上通知 |
+| 现在要躲、停还是选 | 准星附近优先留给必须马上响应的提示 | 例如机器厨师即将报警、回声者正在监听。已有部分普通结果仍经 `NativeHud.Say` 借用中央横幅，新增普通结果优先用右上通知 |
+| 在小厨房里该做什么 | 上方居中的[猜碗提示](../src/RatLab.Advanced/BowlHud.cs) | 准备时遮住入场过程。揭碗和追抓时，倒计时紧跟动作。只有入局鼠在揭碗前看见自己的碗号 |
 
 [任务锁](../src/RatLab.Advanced/GoalLock.cs)默认关闭。开启后以房主的截止时间为准，最后一星结束对局，不再开新锁。[`HudArt.TaskBottom` 和 `DrawGoalLock`](../src/RatLab.Advanced/NativeHud.cs)按最后一行可见文字的下缘摆放倒计时。长任务换行时跟着下移，忽略末尾空行，保留原版的清单内容与任务划线。
 
@@ -52,7 +53,7 @@
 | 动作 | 默认键鼠 | 手柄 | 谁优先 |
 | --- | --- | --- | --- |
 | 主交互 `Interact_Use` | E | X / □ | 傀儡师披物时不能互动，按嘲讽键放下。鼠正常叼物时，准星下能带物操作的目标优先。移开再放下。联机职业局开启「鼠夹与受伤」时，空手对准受伤队友[长按 1 秒治疗](design.md#队友救助与自行恢复) |
-| 厨师用同一主交互 | E | X / □ | [先选原版目标](../src/RatLab.Advanced/CloakGuard.cs)，抓鼠、关鼠等优先。瞄准披物的鼠时显示[原物拾取提示](../src/RatLab.Advanced/PropHint.cs)。职业局[默认允许搬空笼](../src/RatLab.Advanced/Settings/HostOptions.cs)。空手瞄准关好的空笼，[长按 0.8 秒搬笼](../src/RatLab.Advanced/CageMove.cs)。追猎时空手、无读条且没有其他使用键目标，看到提示后才能[点按分析脚印](../src/RatLab.Advanced/Hunt.cs) |
+| 厨师用同一主交互 | E | X / □ | [先选原版目标](../src/RatLab.Advanced/CloakGuard.cs)，抓鼠、关鼠等优先。赌徒进厨房后[先揭碗，再抓鼠](#进厨房猜碗)。瞄准披物的鼠时显示[原物拾取提示](../src/RatLab.Advanced/PropHint.cs)。职业局[默认允许搬空笼](../src/RatLab.Advanced/Settings/HostOptions.cs)。空手瞄准关好的空笼，[长按 0.8 秒搬笼](../src/RatLab.Advanced/CageMove.cs)。追猎时空手、无读条且没有其他使用键目标，看到提示后才能[点按分析脚印](../src/RatLab.Advanced/Hunt.cs) |
 | 副交互 `Interact_Use_2` | Q | Y / △ | 鼠叼打火机，对准法阵未点亮的小蜡烛点火。与下一行共用手柄键 |
 | 投掷、开火 `Interact_LMB` | 鼠标左键 | Y / △ | 拿着可投物时投出，厨师持枪时开火。检查两种动作是否可用，不能只看手柄键名 |
 | 进食、放置 `Interact_RMB` | 鼠标右键 | B / ○ | 鼠持食物进食，厨师按提示放置物品或复位鼠夹。抱鼠复夹时，放鼠仍用主交互 |
@@ -70,6 +71,14 @@
 **「布夹与治伤」练习单独处理。** 脱夹且清醒后，空手停稳，[按住 Q 或手柄 Y / △ 包扎 8 秒](../extensions/Practice/SelfCare.cs)。投出物品后必须松开再按。队友按住 E 或手柄 X / □，普通救醒需 1 秒，[拆夹需 4 秒](../extensions/Practice/CaughtTrap.cs)。两种救援都留下伤势，松开再按住 4 秒才会治好。
 
 **练习中的单键判定。** [推瓶](../extensions/Practice/BottleCheck.cs)和[治疗](../extensions/Practice/CareCheck.cs)出题时继续按住原键，进绿区时点按提示键。按早或超时算失手。[按键选择](../extensions/Practice/TimingCheck.cs)优先借用空闲的 C / L3，冲突时改用 Ctrl / R3，都占用就跳过。救醒和拆夹不出题。失手保留进度，推瓶会报地点，治疗只让患者原地痛叫一声。
+
+### 进厨房猜碗
+
+**厨师**空手点按冲刺键（默认左 Shift）。双方就绪后默认有 5 秒。走近三只倒扣的碗，对准一只按主交互键（默认 E，手柄 X / □）。揭对后松开按键。等碗自动放下，对准露出的鼠，**在 1.4 秒内再按一次主交互键**。两次提示都读 `Interact_Use` 的当前绑定。
+
+**入局鼠**可以不动，也能用 WASD 或移动摇杆带动真碗，厨师能看见碗动。不能主动出碗，被揭开后可以逃跑。双方沿用原版语音。开任务书会暂时收起操作提示，倒计时继续。
+
+仅在[单人练习](../extensions/Practice/BowlRound.cs)中按 T 切换厨鼠，原有时限不变。联机时旁观者没有切换入口。
 
 ### 披物与藏碗
 
@@ -112,5 +121,6 @@
 | 大厅与翻译 | 中文房主调格斗家挣脱次数 10 → 12 → 10，只写两次。英文客机同步显示，本机预设保持 6。缺模块时看房主原文。用 F8 和便签各进一次，关闭后检查普通暂停菜单 | [只读场景](../tests/RatLab.Smoke/LobbyScenarios.cs)与[双端大厅](../tests/RatLab.LobbyPair/README.md) |
 | 交互与 HUD | 试改绑、手柄、未绑定和长键名。窄画面能看清动作、数值和单位。挣扎一次进度过半，放下重抓归零。检查暂停、换身和原版拿放 | [绑定显示](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html#displaying-bindings)、[挣扎练习](../extensions/Practice/StruggleChecks.cs)与[三端对照](../tests/RatLab.RushTrio/README.md) |
 | 披物与藏碗 | 对照披物前后鼠与厨师的按键行。试贴墙转镜头、转身失去目标、自己出碗和厨师揭碗。查假碗消失时机 | [物品伪装](../extensions/Practice/PropChecks.cs)、[碗下分身](../extensions/Practice/BowlDecoyChecks.cs)和[三端脚本](../tests/RatLab.LocalTrio/README.md#披物和碗分身) |
+| 赌徒 | 查入场遮挡、鼠端碗号和移动、厨师两次交互与两段计时。分别试揭错、揭对但鼠逃掉、实际抓住 | [练习自检](../extensions/Practice/BowlRoundChecks.cs)与[三端操作](../tests/RatLab.LocalTrio/CardsPhysical.cs) |
 | 任务锁与翻牌 | 把短清单换成两行长任务，按住再松开 Tab，换到厨师，检查倒计时紧跟文字或独立靠左。同帧翻牌、出职业介绍和警告，核对首帧遮挡、剩余时长和退场 | [任务锁检查](../extensions/Practice/GoalLockChecks.cs)与[塔罗检查](../extensions/Practice/TarotChecks.cs)。分别核对当事鼠、旁观鼠、内鬼和幽灵的画面。厨师无牌，另查高塔警报 |
 | 任务、地图或练习 | 揭晓前不泄题。双厕投纸后核对任务书和短清单里的两组进度。挑战返厅再开餐厅，核对地点。练习中换语言保进度，换课无旧图 | [任务双端](../tests/RatLab.GoalsPair/README.md)、[地图双端](../tests/RatLab.RoomsPair/README.md)与[练习复核](maintenance.md#隔离实机与真人联机) |

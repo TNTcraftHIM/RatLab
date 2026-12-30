@@ -224,7 +224,7 @@ internal static class PropPickup
     {
         __state = default;
         if (!__runOriginal || !__instance.IsServer || !__instance.IsSpawned || !Plugin.Active || __instance.HeldBy ||
-            !__instance.TryGetComponent<RatEnterable>(out var bowl) || !bowl.IsSpawned ||
+            BowlProps.Contains(__instance) || !__instance.TryGetComponent<RatEnterable>(out var bowl) || !bowl.IsSpawned ||
             bowl.EnteredBy is not RatController rat || !rat || !rat.IsSpawned || rat.EnteredObject != bowl ||
             rat.OwnerClientId != __instance.OwnerClientId || !player.TryGet(out ChefController chef) ||
             !EmptyHand(chef, __instance) || chef.OwnerClientId != clientId || !__instance.CanBeInteractedBy(chef))

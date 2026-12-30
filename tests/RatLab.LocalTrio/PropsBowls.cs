@@ -61,44 +61,6 @@ public sealed partial class TrioProbe
         _shell.IsSpawned && _shell.OwnerClientId == _shell.ControllingClientIdVar.Value &&
         Game.GetControlledPlayerControllerForClient(_shell.OwnerClientId) == _shell && Game.RatControllers.Count == 2;
 
-    private static bool Offered(PlayerController player, Interactable action) => action && action.isActiveAndEnabled &&
-        action.InteractionKey == InteractionKey.Use && player.PossibleInteractables.Contains(action) &&
-        action.CanBeInteractedBy(player) && player.CanControlCharacter();
-
-    // The native chef updates the eye from the head in LateUpdate. Follow the actual collider while
-    // the owner changes and require two consecutive native selections before scheduling any input.
-    private static Func<bool> AimBowlAction(string stage, Interactable action, Collider target)
-    {
-        int stable = 0;
-        float next = Now;
-        AimChef(target.bounds.center);
-        return Until(stage, () =>
-        {
-            var eye = _chef.CameraPositionTransform;
-            var point = target.bounds.center;
-            bool selected = Offered(_chef, action);
-            stable = selected ? stable + 1 : 0;
-            if (Now >= next || stable == 2)
-            {
-                next = Now + .5f;
-                float reach = _chef.MaxGrabDistance;
-                var ray = new Ray(eye.position, eye.forward);
-                float contact = target.Raycast(ray, out var hit, reach + 1) ? hit.distance : -1;
-                var hits = Physics.RaycastAll(ray, reach).OrderBy(h => h.distance)
-                    .Select(h => $"{h.collider.name}@{h.distance:F3}");
-                string choices = string.Join(",", _chef.PossibleInteractables.Select(x => x.GetType().Name));
-                Log($"bowlAim r={_seatRound} action={action.GetType().Name} id={action.NetworkObjectId} " +
-                    $"eye={eye.position:F3} aim={eye.forward:F3} pitch={eye.localEulerAngles.x:F2}/{GameCamera.instance.ChefAngleMax:F2} " +
-                    $"target={point:F3} distance={Vector3.Distance(eye.position, point):F3} contact={contact:F3} reach={reach:F3} " +
-                    $"eligible={action.CanBeInteractedBy(_chef)} hits={string.Join(",", hits)} options={choices} stable={stable}");
-            }
-            if (stable == 2)
-                return true;
-            AimChef(point);
-            return false;
-        }, 3);
-    }
-
     private static bool VisibleBowl(MeshRenderer part) => part && part.enabled && !part.forceRenderingOff &&
         part.gameObject.activeInHierarchy && part.shadowCastingMode != ShadowCastingMode.ShadowsOnly &&
         part.sharedMaterial && part.bounds.size.sqrMagnitude > .001f;

@@ -6,7 +6,7 @@
 
 **H** 随时打开或收起菜单。打开时会定位到正在玩的项目，有子菜单就直接展开。在子菜单按 **Esc** 回到原来那一行，再按一次回到游戏。**R** 总是重练当前项目，浏览别的分类时，底部「当前练习」的按钮也只对正在玩的项目生效。
 
-本页按 v47 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
+本页按 v48 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
 ## 选课
 
@@ -56,14 +56,14 @@
 
 ### 赌徒
 
-按 **H → 厨师技能 → PgDn → 赌徒**。也可以在追猎者练习里按 **V** 切到赌徒。**单人练习用三只实物碗。**
+按 **H → 厨师技能 → PgDn → 赌徒**。也可以在追猎者练习里按 **V** 切到赌徒。**单人练习和联机都用三只实物碗。**
 
 1. **进厨房。** 厨师空手按 **左 Shift**。台面上有三只倒扣的碗，鼠随机藏在一只下面。只有鼠能看到自己藏身的碗号。厨师默认有 **5 秒**揭碗。
 2. **试着推碗。** 按 **T** 换成鼠，用 **WASD** 挪动藏身的碗，再按 **T** 切回厨师。碗会留在挪过的位置，倒计时照走。也可以先不动，比较两次画面。
 3. **先揭碗，再抓鼠。** 走近一只碗，对准它按 **E**。揭对后厨师会自动放下碗。松开 **E**，对准露出来的鼠，在 **1.4 秒**内再按一次 **E**。按住不放不会自动抓鼠。
 4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到回声者。
 
-**v47 联机仍用[桌面猜碗](../../docs/first-night.md#两个人试塔罗师和赌徒)。** 厨师按 **1 / 2 / 3** 或 **A / S / D** 选一只，猜中直接按原版规则抓鼠。
+[联机时](../../docs/first-night.md#两个人试塔罗师和赌徒)两人各自操作，按 **T** 换边只在单人练习生效。双方准备好后才开始揭碗倒计时。原版语音设置不变。
 
 ## 老鼠职业
 
@@ -132,7 +132,7 @@
 
 **看到「成功脱身，快跑！」就起跑。** 厨师抓走鼠替身、拿走你披的物品，或揭开你藏身的碗时，水平推力提高 **35%**，持续 **2 秒**。主动解除、饱食耗尽、自己被抓、自己出碗、幽灵拿碗或厨师拿空碗都不会触发。
 
-**v47 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
+**v48 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
 
 <details>
 <summary>技能储备和普通滑翔</summary>
@@ -226,7 +226,7 @@
 
 **记单和跟按**都要松开全部移动键或让摇杆回中，随后就能立即输入下一个方向。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
-**练习中的扣费时机与联机不同。** v47 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
+**练习中的扣费时机与联机不同。** v48 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
 
 两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
 
@@ -415,7 +415,7 @@ Open **Chef skills** and press **Page Down**. Choose **Gambler**, the only entry
 3. Walk up to a bowl, aim and tap **E** to lift it. If you find the rat, the chef automatically puts the bowl down. Release **E**, aim at the rat and press **E** again within **1.4 seconds** to catch it.
 4. Pick an empty bowl, run out of time or miss the catch and the rat escapes. Catch the rat and you return carrying it. Press **R** to retry immediately. **G** resets the positions without clearing the cooldown. If you're holding a rat or an item, the first **G** lets go. **V** switches to Echo.
 
-**v47 multiplayer still uses the tabletop version of Three Bowls.** Pick once with **1 / 2 / 3** or **A / S / D**. A correct guess triggers a normal catch without a second input.
+**Multiplayer uses the same three physical bowls.** Each player controls their own character. Only solo practice lets you switch sides with **T**. The timer starts when both players are ready. Voice settings are unchanged.
 
 ### Tarot Reader
 
@@ -509,7 +509,7 @@ Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Ally**, **Puppete
 
 Press **G** to have the chef catch your stand-in, take the item you are wearing or lift your bowl. Press **G** again to have the chef let go. When you see **“You're free. Run!”**, your horizontal thrust increases by **35% for 2 seconds**. Removing a disguise or leaving a bowl yourself gives no boost. A ghost lifting your bowl or a chef picking up an empty bowl gives none either.
 
-In v47 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
+In v48 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
 
 For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and run one check at a time. Add `-ratlab-prop-check` for items, bowls and eating in rat disguise, or `-ratlab-puppet-check` for the full set including both rat stand-ins. The item tests send **F**, **E** and right-click through the game input system and call the **G**, **Y** and **R** actions directly.
 
@@ -517,7 +517,7 @@ For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and 
 
 In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
 
-Solo drills charge Fullness as mistakes happen. In v47 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
+Solo drills charge Fullness as mistakes happen. In v48 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
 **Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
@@ -656,12 +656,11 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 追加参数 | 检查范围 | 完成标记 |
 | --- | --- | --- |
 | `-ratlab-bowls-check` | [单人实物三碗](BowlRoundChecks.cs)核对换边、鼠推碗、厨师走近揭碗和再次抓鼠。分别试揭碗超时、揭空、揭对后鼠逃走、实际抓住，查回场与清理 | `BOWLS CHECKS COMPLETE failures=0` |
-| `-ratlab-gamble-check` | [联机桌面玩法对照](GambleChecks.cs)在单人副本切换视角，核对鼠松口、只有鼠看到真号和两边的倒计时。分别试超时、猜中、猜错，查抓取、回场、冷却和换课清理 | `GAMBLE CHECKS COMPLETE failures=0` |
 | `-ratlab-tarot-check` | [塔罗师](TarotChecks.cs)检查笼内外自抽与替队友抽、被抱挣扎、持物与超距拒绝，再核对八种结果、牌面可见范围、恋人分摊、4 秒牌面、30 秒冷却和换课清理。愚者翻出假牌时也要核对假效果没有生效 | `TAROT CHECKS COMPLETE failures=0` |
 
 要看「恋人」翻牌前后的本机开销，可在塔罗师检查上加 `-ratlab-tarot-perf`。对照 [TarotPerf](TarotPerf.cs) 的各阶段采样，`LateUpdate` 计时不含后续画布渲染。
 
-两个猜碗专项要分开运行。`-ratlab-gambler` 直达实物练习，`-ratlab-gamble-check` 才切到桌面对照。练习副本静音，推碗只核对画面和位置。能否靠声音判断藏身处、真人能否看清倒计时和跨机显示仍待另验。
+`-ratlab-gambler` 直达单人练习，`-ratlab-bowls-check` 运行实物三碗专项。练习副本静音，推碗只核对画面和位置。语音、实际听感与跨机时序仍待联机核对。
 
 ### 傀儡师自检
 

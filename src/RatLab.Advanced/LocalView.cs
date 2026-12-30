@@ -299,6 +299,7 @@ internal static class LocalView
         if (DuelView.State.Phase != DuelPhase.None)
             DuelView.Tick(CurrentRound);
         Exile.Draw(CurrentRound);
+        GambleView.Tick();
         if (!InMatch)
         {
             if (_epoch != 0)
@@ -330,7 +331,7 @@ internal static class LocalView
         }
 
         var actor = game.GetControlledPlayerController();
-        if (Duel.Contains(actor))
+        if (Duel.Contains(actor) || Gamble.Contains(actor))
             WispVisual.Reset();
         else
             WispVisual.Apply(_state);
@@ -341,7 +342,6 @@ internal static class LocalView
             PropLook.Tick();
             Hunt.Draw(actor as ChefController, _state);
             TrapView.Draw(_state);
-            GambleView.Tick();
         }
         var canvas = GameCanvas.instance;
         if (!Matches(actor) || !canvas || canvas.ShowLoadingScreen || !(canvas.CurrentScreen is GameScreen))

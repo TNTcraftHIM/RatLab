@@ -92,7 +92,8 @@ internal static class NativeNorth
         // 楼板和顶棚共用一件。北面保留奶酪室整面墙，西侧借墙挂暖气。
         Panel(root, floor, Quaternion.LookRotation(Vector3.up, Vector3.back), new(-9, 2.15f, 4), new(6, 4.5f, 2));
         Panel(root, wall, Quaternion.LookRotation(Vector3.up, Vector3.forward), new(-11.9f, 2.2f, 4), new(.2f, 4.4f, 2));
-        Panel(root, wall, north, new(-8.9f, 2.2f, 4.9f), new(5.8f, 4.4f, .2f));
+        // 西墙内沿 x=-11.8，书柜收边柱从 x=-6.2 开始。只填两者之间，避免墙纸与木柱共面闪烁。
+        Panel(root, wall, north, new(-9, 2.2f, 4.9f), new(5.6f, 4.4f, .2f));
         Panel(root, wall, south, new(-10.9f, 2.2f, 3.1f), new(1.8f, 4.4f, .2f));
         Panel(root, wall, south, new(-7.39f, 2.2f, 3.1f), new(1.22f, 4.4f, .2f));
         Panel(root, wall, south, new(-5, 2.2f, 3.1f), new(2, 4.4f, .2f));

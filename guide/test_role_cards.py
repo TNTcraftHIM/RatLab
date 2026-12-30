@@ -88,6 +88,11 @@ class RoleCardTests(unittest.TestCase):
                         self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
                     if role == "style.hunter":
                         self.assertEqual(keys("tip"), [use])
+                    if role == "style.gambler":
+                        self.assertEqual(keys("tip"), [use, use])
+                        tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
+                        self.assertIn("1.4s" if en else "1.4 秒", tip)
+                        self.assertNotIn("A, S, D" if en else "A、S、D", tip)
                     if role == "style.exile":
                         notice = card.find(f"dl/dd/span[@class='{lang}']").text
                         self.assertIn("return notice" if en else "回场提示", notice)
@@ -103,17 +108,24 @@ class RoleCardTests(unittest.TestCase):
                 data = re.sub(r"GambleRange = \d+", "GambleRange = 7", data)
                 data = re.sub(r"GambleSeconds = \d+", "GambleSeconds = 9", data)
                 data = re.sub(r"GambleCooldown = \d+", "GambleCooldown = 49", data)
+            if path == role_cards.ADVANCED / "Rules/GambleRules.cs":
+                data = re.sub(r"ChaseSeconds = [.\d]+", "ChaseSeconds = 1.7", data)
             return data
 
         inputs = build.load("inputs")
         next(row for row in inputs if row["id"] == "Taunt")["detail"] = "G 或手柄方向键右。"
+        next(row for row in inputs if row["id"] == "Interact_Use")["detail"] = "J 或手柄 X／□。"
         card = (build.HERE / "card.html").read_text(encoding="utf-8")
         with patch.object(Path, "read_text", changed):
             page = role_cards.render_roles(card, inputs, role_cards.load_roster())
         self.assertIn("2.3 秒后和 4.6 秒后", page)
         self.assertIn("in 2.3s and in 4.6s", page)
-        for phrase in ("随机拉一只 7 米内的鼠", "random rat within 7 m", "9 秒内三选一", "in 9s",
+        for phrase in ("随机拉一只 7 米内的鼠", "random rat within 7 m", "9 秒内走近", "within 9s",
+                       "1.7 秒内再按", "again within 1.7s",
                        "冷却 43 秒", "Cooldown lasts 43s", "冷却 49 秒", "Cooldown lasts 49s"):
             self.assertIn(phrase, page)
         self.assertIn('<span class="key">G</span>', page)
         self.assertNotIn('<span class="key">F</span>', page)
+        gambler = page.split('<article aria-labelledby="title-gambler">')[1].split("</article>")[0]
+        self.assertEqual(gambler.count('<span class="key">J</span>'), 4)
+        self.assertNotIn('<span class="key">E</span>', gambler)

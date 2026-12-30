@@ -493,7 +493,7 @@ internal static partial class Scenarios
         Require(Last(1).Job == Job.Shaman && Last(2).Job == Job.Glider && Last(3).Job == Job.Medium,
             "new roles reach their own actors");
         UiProbe.AllowSceneEffect = false;
-        Fighter.EnteredObject = new Component();
+        Fighter.EnteredObject = new RatEnterable();
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
@@ -1278,6 +1278,7 @@ internal static partial class Scenarios
             messages.Inject(0, chef, "ratlab.advanced.v42");
             messages.Inject(0, chef, "ratlab.advanced.v44");
             messages.Inject(0, chef, "ratlab.advanced.v45");
+            messages.Inject(0, chef, "ratlab.advanced.v46");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");

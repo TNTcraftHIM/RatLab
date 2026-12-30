@@ -59,7 +59,7 @@ namespace RatLab.Advanced
         public static readonly List<(ulong Sender, DuelRequest Request)> DuelRequests = new();
         public static readonly List<(ulong Sender, ExileReport Report)> ExileRequests = new();
         public static readonly List<(ulong Sender, PuppetRequest Request)> PuppetRequests = new();
-        public static readonly List<(ulong Sender, uint Turn, byte Bowl)> GambleRequests = new();
+        public static readonly List<(ulong Sender, uint Turn, ulong Actor)> GambleReadyRequests = new();
         public static readonly List<(ulong Sender, ulong Caster, ulong Target, double At)> TarotRequests = new();
         public static int Exits;
         public static void Exit() => Exits++;
@@ -68,7 +68,8 @@ namespace RatLab.Advanced
         public static void RequestDuel(ulong sender, DuelRequest request) => DuelRequests.Add((sender, request));
         public static void RequestExile(ulong sender, ExileReport report) => ExileRequests.Add((sender, report));
         public static void RequestPuppet(ulong sender, PuppetRequest request) => PuppetRequests.Add((sender, request));
-        public static void RequestGamble(ulong sender, uint turn, byte bowl) => GambleRequests.Add((sender, turn, bowl));
+        public static void ReadyGamble(ulong sender, uint turn, ulong actor) =>
+            GambleReadyRequests.Add((sender, turn, actor));
         public static void RequestTarot(ulong sender, ulong caster, ulong target, double at) =>
             TarotRequests.Add((sender, caster, target, at));
         public static void RequestAction(ulong sender) => ActionRequests.Add(sender);

@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
 $checker = "$PSScriptRoot/Check-PropsEvidence.ps1"
-$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence47/props"
+$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence48/props"
 $dir = Join-Path $work ([guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $dir -Force
 $version = Get-RatLabVersion
@@ -19,8 +19,8 @@ function New-PropsLog([string]$Role, [bool]$Swap) {
     $clients = @{ host=0; one=8; two=5 }
     $lines = @(
         "boot token=$Token batch=True loopback=127.0.0.1:27841",
-        'OK exact plugin set and version','OK v47 wire sizes','OK props request=52 bowl=23',
-        'channel=ratlab.advanced.v47 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
+        'OK exact plugin set and version','OK v48 wire sizes','OK props request=52 bowl=23',
+        'channel=ratlab.advanced.v48 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
         "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)",
         'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated',
         'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False',
@@ -170,9 +170,10 @@ $first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
 $pilot = if ($first -cmatch ' props r=1 .* job=Puppeteer ') { 'one' } else { 'two' }
 $partner = if ($pilot -eq 'one') { 'two' } else { 'one' }
 Test-PropsRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-Test-PropsRejection one 'advanced\.v47' 'advanced.v46' 'v47 wire layout'
-Test-PropsRejection two 'payload=383 frame=379' 'payload=405 frame=401' 'v47 wire layout'
-Test-PropsRejection two 'tuning=67' 'tuning=72' 'v47 wire layout'
+Test-PropsRejection host 'advanced\.v48' 'advanced.v47' 'v48 wire layout'
+Test-PropsRejection one 'advanced\.v48' 'advanced.v46' 'v48 wire layout'
+Test-PropsRejection two 'payload=383 frame=379' 'payload=405 frame=401' 'v48 wire layout'
+Test-PropsRejection two 'tuning=67' 'tuning=72' 'v48 wire layout'
 Test-PropsRejection host 'OK props request=52' 'OK props request=48' 'props protocol'
 Test-PropsRejection one 'request=52 bowl=23' 'request=52 bowl=22' 'props protocol'
 Test-PropsRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'

@@ -74,7 +74,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
       "任务锁定", "30 秒", "鼠夹与受伤", "67 项技能参数", "共 68 项参数", "厨师通用", "短局", "八种流派，默认全选", "十一种鼠职，默认全选",
       "塔罗师", "Tarot Reader", "空手按 F 自抽", "笼内也能抽牌", "老鼠、内鬼和幽灵都能看牌，厨师看不到", "厨师仍会收到现场警报", "0.75 米内的队友", "太阳", "月亮", "命运之轮", "高塔", "审判", "恋人", "愚者",
-      "赌徒", "Gambler", "随机选一只 6 米内无遮挡的鼠", "5 秒内按 1、2、3 或 A、S、D 选碗", "猜中抓鼠，猜错或超时空手回场",
+      "赌徒", "Gambler", "随机选一只 6 米内无遮挡的鼠", "只有你和鼠进厨房", "按 WASD 移动会带着碗动",
+      "5 秒内走近按 E 揭碗", "揭对后自动放下碗", "松开 E，对准鼠，1.4 秒内再按 E 抓鼠", "抓住才能抱回餐厅，揭错或超时各自回原处",
       "准星细圈表示近处最大选人范围", "半角 2° 内且偏离准星射线不超过 0.22 米", "不能隔墙选人", "开枪仍需精确瞄准",
       "三次失误判负或超时，只有原放逐者能看到回场点", "标记固定 3 秒，不跟踪鼠，也不造成眩晕", "本次剩余冷却减半", "通关时原放逐者只收到回场提示，取消不提示",
       "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
@@ -414,6 +415,9 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(hunter);
   const gambler = allStyles.find(s => s.name === "赌徒");
   assert.equal(gambler.enabledByDefault, true);
+  assert.match(gambler.play, /三只倒扣的碗.*按 E 揭碗.*自动放下碗.*1\.4 秒内再按 E 抓鼠/);
+  assert.doesNotMatch(gambler.play, /A、S、D|1、2、3|猜中就抓/);
+  assert.match(gambler.counter, /WASD.*碗.*动/);
   assert.ok(stylePool(1).includes(gambler));
   assert.deepEqual(styleOffer(1, [gambler]), [gambler]);
   for (const n of [1, 2, 10]) {

@@ -270,16 +270,16 @@
   },
   {
     "name": "赌徒",
-    "title": "赌徒 · 猜碗（抽鬼牌）",
+    "title": "赌徒 · 揭碗抓鼠",
     "chefStyle": true,
     "enabledByDefault": true,
     "gambleCooldown": 30,
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "默认开启，需全员上报同版 Advanced、真人单厨。空手按左 Shift 或手柄 RT，随机挑一只水平 6 米内、无遮挡的合格鼠。鼠先在原地放下叼着的物品。只有它知道真碗，可以用语音说真话或骗你。5 秒内按键盘 1、2、3 或 A、S、D 选左、中、右的碗。只能选一次。猜中就抓住它，猜错或超时双方原地恢复行动。",
-    "counter": "先躲到墙后。被挑中后可以报号，也可以保持沉默。其他鼠仍能行动，趁机接走掉下的物品。没有合格鼠不扣冷却，猜碗开始后冷却 30 秒。",
-    "practice": "单人按 H 选「厨师技能 → 赌徒」，猜碗时按 T 切换双方视角，倒计时继续。联机两人同版，厨师只勾赌徒。第一回鼠报真号，下一回报假号，再试厨师不选。轮换厨鼠，分别核对揭晓前谁能看到真碗、谁拿着物品和回场后是否被抱。",
-    "source": "RatLab.Advanced / Gamble.Start · Gamble.Draw · Gamble.InReach · GambleView.Choose · Gamble.Choose · Gamble.Catch · Gamble.Finish"
+    "play": "默认开启，需全员上报同版 Advanced、真人单厨。空手按左 Shift 或手柄 RT，随机选一只水平 6 米内无遮挡的合格鼠。鼠叼的东西留在餐厅。只有双方进厨房，台上有三只倒扣的碗。5 秒内走近一只，对准后按 E 揭碗。揭对后自动放下碗。松开 E，对准鼠，1.4 秒内再按 E 抓鼠。手柄两次都按 X / □。抓住才能抱回餐厅，揭错、超时或没抓住就各自回原处。",
+    "counter": "鼠知道自己藏在哪只碗下。可以说话，也可以保持安静。按 WASD 移动会带着碗动，小心暴露。碗一掀开就快跑。其他鼠可以趁机接走掉下的物品。未抽到鼠不扣冷却，发动后冷却 30 秒。",
+    "practice": "单人按 H 进「厨师技能」，按 PgDn 选赌徒。按 T 换边，倒计时继续。联机时让鼠先静止，再挪碗。厨师先试揭对后按住 E 不放，再试松开后重新瞄准按 E。对比哪一次能抱着鼠回来。",
+    "source": "RatLab.Advanced / Gamble.Start · Gamble.Draw · Gamble.InReach · Gamble.Prepare · GambleRules.Lift · GambleRules.FinishLift · Gamble.CanCatch · Gamble.Tick · Gamble.Finish"
   },
   {
     "name": "鼠夹与受伤",

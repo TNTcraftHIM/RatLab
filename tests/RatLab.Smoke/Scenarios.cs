@@ -195,7 +195,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 118 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 121 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
@@ -203,7 +203,7 @@ internal static partial class Scenarios
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
-            .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count);
+            .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count + p.Finalizers.Count);
         Require(registrations == expected, $"patch count {registrations}, expected {expected}");
         if (_advanced != null)
         {
@@ -263,9 +263,17 @@ internal static partial class Scenarios
                 "the 52-byte prop request carries both objects, a timestamp, origin and aim including the epoch");
             Require(sizeof(uint) + Marshal.SizeOf<TarotRequest>() == 28 && sizeof(uint) + Marshal.SizeOf<TarotResult>() == 39 &&
                 Marshal.OffsetOf<TarotResult>(nameof(TarotResult.Partner)).ToInt32() == 26 &&
-                Marshal.OffsetOf<TarotResult>(nameof(TarotResult.ShareDelta)).ToInt32() == 34 &&
-                sizeof(uint) + Marshal.SizeOf<GambleChoice>() == 9 && sizeof(uint) + Marshal.SizeOf<GambleNotice>() == 31,
-                "the card actions, shared Tarot result and private bowl notice have distinct lengths including the epoch");
+                Marshal.OffsetOf<TarotResult>(nameof(TarotResult.ShareDelta)).ToInt32() == 34,
+                "the Tarot request and shared result preserve the partner and fullness delta");
+            Require(sizeof(uint) + Marshal.SizeOf<GambleReady>() == 16 &&
+                Marshal.OffsetOf<GambleReady>(nameof(GambleReady.Actor)).ToInt32() == 4 &&
+                sizeof(uint) + Marshal.SizeOf<GambleNotice>() == 54 &&
+                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Bowl)).ToInt32() == 21 &&
+                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Result)).ToInt32() == 22 &&
+                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Left)).ToInt32() == 26 &&
+                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Middle)).ToInt32() == 34 &&
+                Marshal.OffsetOf<GambleNotice>(nameof(GambleNotice.Right)).ToInt32() == 42,
+                "the ready message names the turn and actor, and the private preparation notice carries three bowl IDs");
             Require(sizeof(uint) + Marshal.SizeOf<TaskFrame>() == TaskFrameBytes &&
                 Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Phase)).ToInt32() == 0 &&
                 Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Actor)).ToInt32() == 4 &&
@@ -922,8 +930,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v47" && TestProtocol.PreviousChannel == "ratlab.advanced.v46" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v47 session without a v46 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v48" && TestProtocol.PreviousChannel == "ratlab.advanced.v47" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v48 session without a v47 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -1056,7 +1064,7 @@ internal static partial class Scenarios
         first.RatStateVar.Value = RatController.RatState.Stunned;
         sign.PickupServerRpc(new(first), 1);
         first.RatStateVar.Value = RatController.RatState.Normal;
-        first.EnteredObject = new Component();
+        first.EnteredObject = new RatEnterable();
         sign.PickupServerRpc(new(first), 1);
         first.EnteredObject = null;
         Require(!sign.HeldBy && !first.HeldObject && sign.Pickups == 1,
@@ -1654,7 +1662,7 @@ internal static partial class Scenarios
         near.CharacterController.transform.position = new Vector3(36);
         near.SyncedVelocity.Value = new Vector3(0, 9);
         hidden.CharacterController.transform.position = captive.CharacterController.transform.position = new Vector3(31);
-        hidden.EnteredObject = new Component();
+        hidden.EnteredObject = new RatEnterable();
         captive.caged = true;
         InputController.instance.sprint = true;
         Tick(61.2f);

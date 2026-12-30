@@ -127,8 +127,9 @@ internal static partial class RoomChecks
         // 两个门洞均测中心和两侧挡墙。回收后旧墙应再次挡住两处中心。
         Expect("office opening and jambs", Block(-9, 3, .54f, .40f) != active &&
             Block(-9.80f, 3, .04f, .20f) && Block(-8.20f, 3, .04f, .20f));
+        // 非凸网格只检测相交的三角面。北柱的前表面在 4.80，4.91 处的测试盒完全埋在柱内。
         Expect("front opening and posts", Block(-6, 4.21f, .40f, .54f) != active &&
-            Block(-6, 3.51f, .20f, .04f) && Block(-6, 4.91f, .20f, .04f));
+            Block(-6, 3.51f, .20f, .04f) && Block(-6, active ? 4.80f : 4.91f, .20f, .04f));
         var map = Find("Minimap");
         var paper = map.Find("Quad").GetComponent<MeshFilter>().sharedMesh;
         Expect("one minimap and original paper on exit", map.GetComponentsInChildren<Transform>()
@@ -136,6 +137,23 @@ internal static partial class RoomChecks
             (paper.name == "RatLab · Floor plan") == active);
         if (!active || !hall)
             return;
+        var finish = Find("wall (46)").Find("Plane.021").GetComponent<MeshRenderer>().sharedMaterial;
+        var timber = Find("plankje (4)").GetComponent<MeshRenderer>().sharedMaterial;
+        bool Face(float x, float y, Material material, float distance)
+        {
+            var hits = Physics.RaycastAll(new Vector3(x, y, 4.21f), Vector3.forward, .74f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .Where(h => !h.rigidbody && !h.collider.GetComponentInParent<PlayerController>()).ToArray();
+            return hits.Length == 1 && Mathf.Abs(hits[0].distance - distance) < .002f &&
+                hits[0].collider is MeshCollider solid && solid.transform.IsChildOf(hall.transform) &&
+                solid.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh == solid.sharedMesh &&
+                solid.TryGetComponent<MeshRenderer>(out var mesh) && mesh.enabled && !mesh.forceRenderingOff &&
+                mesh.sharedMaterial == material;
+        }
+        // 跨接缝两侧各 3 毫米，保留倒角的真实深度。原来墙纸与木板共面的区域只应命中木柱。
+        foreach (float y in new[] { .14f, 1.48f, 2.55f })
+            Expect($"north post and wallpaper seam y={y:F2}", Face(-6.203f, y, finish, .59f) &&
+                Face(-6.197f, y, timber, .61248f) && Face(-6.10f, y, timber, .59f) && Face(-6, y, timber, .59f));
         Expect("no dining or rear changes", !NativeReorder.LongTableMoved && !NativeReorder.BackRoomsSwapped);
         Expect("single threshold and two lights", hall.GetComponentsInChildren<MeshRenderer>().Length == 24 &&
             hall.GetComponentsInChildren<Light>().Length == 2 &&

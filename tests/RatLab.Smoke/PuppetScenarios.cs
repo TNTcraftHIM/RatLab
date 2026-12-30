@@ -38,7 +38,7 @@ internal static partial class Scenarios
             "a rejected actor retains their own item");
         own.Drop(Runner);
         Fighter.caged = true;
-        Scout.EnteredObject = new Component();
+        Scout.EnteredObject = new RatEnterable();
         Reject("neither a caged nor a hidden rat can serve as a puppet");
         Fighter.caged = false;
         Scout.EnteredObject = null;

@@ -627,7 +627,7 @@ internal static partial class Scenarios
         rats[3].CharacterController.transform.position = new Vector3(0, 0, -6);
         rats[4].CharacterController.transform.position = new Vector3(0, 7, 6);
         rats[5].caged = true;
-        rats[6].EnteredObject = new Component();
+        rats[6].EnteredObject = new RatEnterable();
         rats[7].RatStateVar.Value = RatController.RatState.Dead;
         Fighter.VisibilityCheckPoints.Add(Fighter.CharacterController.transform);
         int before = Bus.Sent.Count;

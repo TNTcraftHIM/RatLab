@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace RatLab.LocalTrio;
 
@@ -16,13 +14,16 @@ public sealed partial class TrioProbe
     private static int _cardsRound => _seatRound;
     private static Func<bool> CardsGate(string key, string value = "ok") => SeatGate(key, value);
     private static string CardsData(string role, string key) => SeatData(role, key);
-    private static int _tarotRequests, _tarotResults, _notices, _wire, _choices, _picks;
-    private static int _keyFrame;
-    private static Key _key;
-    private static byte _picked;
+    private static int _tarotRequests, _tarotResults, _wire, _ready;
+    private static readonly Dictionary<string, double> HandTimes = new();
+    private static readonly HashSet<ulong> ReadyActors = new();
+    private static int _notices => HandTimes.Count;
+    private static bool SeenHand(string phase) => HandTimes.ContainsKey(phase);
+    private static double HandUntil(string phase) => HandTimes.TryGetValue(phase, out double until) ? until : 0;
+    private static byte _answer;
+    private static ulong[] _bowlIds;
     private static object _lastNotice;
     private static byte[] _noticeBytes, _tarotBytes;
-    private static bool _choosing;
     private static (ulong Owner, ulong Chef, ulong Tarot, ulong Partner)? _finished;
     internal static Vector2 Move { get; private set; }
     static partial void WatchTarot(Harmony harmony);
@@ -33,72 +34,87 @@ public sealed partial class TrioProbe
         WatchTarot(harmony);
         harmony.Patch(AccessTools.Method(Advanced("GambleView"), "Receive"),
             prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveHand)));
-        harmony.Patch(AccessTools.Method(_session, "RequestGamble"),
-            prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveChoice)));
-        harmony.Patch(AccessTools.Method(typeof(InputController), nameof(InputController.GetKeyDown), new[] { typeof(Key) }),
-            postfix: new HarmonyMethod(typeof(TrioProbe), nameof(PressBowl)));
+        harmony.Patch(AccessTools.Method(_session, "ReadyGamble"),
+            prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveReady)));
     }
 
     private static void ResetMeasurements()
     {
-        _tarotRequests = _tarotResults = _notices = _wire = _choices = _picks = 0;
-        _keyFrame = -1;
-        _picked = 0;
+        _tarotRequests = _tarotResults = _wire = _ready = 0;
+        HandTimes.Clear();
+        ReadyActors.Clear();
+        _answer = 0;
+        _bowlIds = null;
         _lastNotice = null;
         _noticeBytes = _tarotBytes = null;
-        _choosing = false;
         _finished = null;
         Move = Vector2.zero;
     }
 
     private static void TickScenario()
     {
-        // Watch the full hand and both sides of the role swap, including the previous rat becoming chef.
-        if (_epoch != 0 && (!_watchDraw || Cook) && !TarotCleared())
-            _badPacket = true;
+        // Keep watching across role swaps, including the previous rat becoming chef.
+        if (_epoch == 0)
+            return;
+        _badPacket |= (!_watchDraw || Cook) && !TarotCleared() ||
+            (_answer == 0 || SeenHand("Lifting")) && ViewAnswer != 0 ||
+            _notices == 0 && (HandVisible || InHand);
     }
 
-    private static void PressBowl(Key key, ref bool __result)
+    private static void ObserveReady(uint turn, ulong actor)
     {
-        if (Time.frameCount == _keyFrame && key == _key)
-            __result = true;
+        _ready++;
+        _badPacket |= _ready != 1 || !Fresh || Epoch != _epoch || turn != 1 || actor != Id("Actor") ||
+            _notices != 1 || !SeenHand("Preparing");
+        Log($"kitchenReady actor={actor} turn={turn} direct={Host} valid={!_badPacket}");
     }
 
-    private static void ObserveChoice(uint turn, byte bowl)
-    {
-        _badPacket |= !_choosing || !Cook || ++_picks != 1 || turn != 1 || bowl != _picked;
-    }
-
-    // Inspect every delivery, including direct local dispatch. Never use the host's private Match object.
+    // Inspect every delivery, including local dispatch. Only the rat's first packet has an answer.
     private static void ObserveHand(object[] __args)
     {
         _lastNotice = __args[0];
-        _notices++;
-        var side = Read(_lastNotice, "Side").ToString();
-        var result = Read(_lastNotice, "Result").ToString();
-        byte bowl = (byte)Read(_lastNotice, "Bowl"), choice = (byte)Read(_lastNotice, "Choice");
-        _badPacket |= !Fresh || Epoch != _epoch || (uint)Read(_lastNotice, "Turn") != 1 ||
-            (ulong)Read(_lastNotice, "Actor") != Id("Actor") || side != (Cook ? "Chef" : "Rat") ||
-            (double)Read(_lastNotice, "Until") <= ServerNow;
-        if (_notices == 1)
-            _badPacket |= result != "Pending" || choice != 0 || (Cook ? bowl != 0 : bowl is < 1 or > 3);
+        object Field(string key) => Read(_lastNotice, key);
+        string result = Field("Result").ToString();
+        byte bowl = (byte)Field("Bowl");
+        ulong[] ids = { (ulong)Field("Left"), (ulong)Field("Middle"), (ulong)Field("Right") };
+        double until = (double)Field("Until");
+        string expected = _notices switch
+        {
+            0 => "Preparing",
+            1 => "Pending",
+            2 => "Lifting",
+            3 => _cardsRound == 1 ? "Miss" : "Chasing",
+            4 when _cardsRound == 2 => "Hit",
+            _ => null
+        };
+        _badPacket |= !Fresh || Epoch != _epoch || (uint)Field("Turn") != 1 || result != expected ||
+            (ulong)Field("Actor") != Id("Actor") || Field("Side").ToString() != (Cook ? "Chef" : "Rat") ||
+            until is not (> 0 and < double.PositiveInfinity) || !HandTimes.TryAdd(result, until);
+        if (result == "Preparing")
+        {
+            _bowlIds = ids;
+            _answer = bowl;
+            _badPacket |= (Cook ? bowl != 0 : bowl is < 1 or > 3) || ids.Distinct().Count() != 3 ||
+                ids.Any(i => i == _chef.NetworkObjectId || i == _actor.NetworkObjectId || i == _shell.NetworkObjectId);
+        }
         else
-            _badPacket |= _notices != 2 || !_choosing || result != (_cardsRound == 1 ? "Miss" : "Hit") ||
-                bowl is < 1 or > 3 || choice is < 1 or > 3 || (choice == bowl) != (_cardsRound == 2);
+            _badPacket |= bowl != 0 || ids.Any(i => i != 0) || _ready != 1;
         if (!Host)
             _badPacket |= _wire != _notices || _noticeBytes == null ||
-                BitConverter.ToUInt32(_noticeBytes, 4) != (uint)Read(_lastNotice, "Turn") ||
-                BitConverter.ToDouble(_noticeBytes, 8) != (double)Read(_lastNotice, "Until") ||
-                BitConverter.ToUInt64(_noticeBytes, 16) != Id("Actor") ||
-                _noticeBytes[24] != (Cook ? 1 : 2) || _noticeBytes[25] != bowl || _noticeBytes[26] != choice ||
-                BitConverter.ToInt32(_noticeBytes, 27) != (int)Read(_lastNotice, "Result");
+                BitConverter.ToUInt32(_noticeBytes, 4) != (uint)Field("Turn") ||
+                BitConverter.ToDouble(_noticeBytes, 8) != until || BitConverter.ToUInt64(_noticeBytes, 16) != Id("Actor") ||
+                _noticeBytes[24] != (Cook ? 1 : 2) || _noticeBytes[25] != bowl ||
+                BitConverter.ToInt32(_noticeBytes, 26) != (int)Field("Result") ||
+                ids.Where((id, i) => BitConverter.ToUInt64(_noticeBytes, 30 + 8 * i) != id).Any();
+        Log($"kitchenNotice phase={result} side={Field("Side")} actor={Field("Actor")} bowl={bowl} " +
+            $"wire={_wire} left={until - ServerNow:F3} valid={!_badPacket}");
     }
 
     // No general Cast or task messages belong to this preset. Inspect private bytes before Session reads them.
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
         int p = reader.Position, n = reader.Length - p;
-        if (n is not (FrameBytes or 5 or 9 or 28 or 39 or 31 or SightPacket.Bytes))
+        if (n is not (FrameBytes or 5 or 16 or 28 or 39 or 54 or SightPacket.Bytes))
         {
             Log($"unexpected cards packet size={n} sender={sender}");
             _badPacket = true;
@@ -158,28 +174,29 @@ public sealed partial class TrioProbe
                     (data[p + 28] == 8 ? U(30) != _actor.NetworkObjectId || delta is < -50 or > 50 :
                         U(30) != 0 || delta != 0);
                 break;
-            case 31:
+            case 54:
                 _wire++;
-                _badPacket |= Host || sender != NetworkManager.ServerClientId || U(16) != Id("Actor") ||
-                    data[p + 24] != (Cook ? 1 : 2) || (_wire == 1 && Cook && data[p + 25] != 0);
+                _badPacket |= Host || sender != NetworkManager.ServerClientId || epoch != Epoch ||
+                    I(4) != 1 || U(16) != Id("Actor") || data[p + 24] != (Cook ? 1 : 2) ||
+                    (data[p + 25] != 0 && (Cook || _wire != 1 || I(26) != 5));
                 _noticeBytes = data.Skip(p).Take(n).ToArray();
                 break;
-            case 9:
-                _choices++;
-                _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value ||
-                    !_choosing || I(4) != 1 || data[p + 8] is < 1 or > 3;
+            case 16:
+                ulong body = U(8);
+                _badPacket |= !Host || sender == Net.LocalClientId || epoch != Epoch || I(4) != 1 ||
+                    !Net.SpawnManager.SpawnedObjects.TryGetValue(body, out var owner) ||
+                    owner.OwnerClientId != sender || !ReadyActors.Add(body);
                 break;
         }
     }
 
-    private static bool CardTablesClear => !(bool)Read(Advanced("GambleView"), "Active") &&
-        !(bool)Read(Advanced("GambleView"), "Visible") && (uint)Read(Read(Advanced("GambleView"), "State"), "Turn") == 0 &&
-        !GameObject.Find("RatLab Gamble") && !GameObject.Find("RatLab Gamble Result") && !GameObject.Find("RatLab Tarot");
+    private static bool CardTablesClear => !InHand && !HandVisible && (uint)Read(Hand, "Turn") == 0 && ViewAnswer == 0 &&
+        !GameObject.Find("RatLab Bowl") && !GameObject.Find("RatLab Bowl Cover") && !GameObject.Find("RatLab Tarot");
 
     private static void VerifyTeardown()
     {
-        Require("private card views retired in lobby", CardTablesClear && Read(Advanced("GambleView"), "_root") == null &&
-            Read(Advanced("GambleView"), "_result") == null && Read(Advanced("TarotHud"), "_root") == null);
+        Require("private card views retired in lobby", CardTablesClear && Read(Advanced("BowlHud"), "_root") == null &&
+            Read(Advanced("BowlHud"), "_cover") == null && Read(Advanced("TarotHud"), "_root") == null);
         Require("trailing packets match retired round", !_badPacket && TarotCleared());
     }
 
@@ -196,11 +213,11 @@ public sealed partial class TrioProbe
             _readerCount == (Cook ? 0 : 1) && _shownHands == _readerCount && _tarotResults == (!Host && !Cook ? 1 : 0));
         Require("cards messages and private renderers complete", !_badPacket && Fresh && Epoch == _epoch &&
             _taunts == (Pilot ? 2 : 0) && _shifts == (Cook ? 1 : 0) && _requests == (Host && _cardsRound == 2 ? 1 : 0) &&
-            _choices == _requests && _picks == (Cook ? 1 : 0) && _tarotRequests == (Host && !Pilot ? 1 : 0) &&
+            _wire == (Host ? 0 : _notices) && _tarotRequests == (Host && !Pilot ? 1 : 0) &&
             _tarotResults == (!Host && !Cook ? 1 : 0) && (Host ? _frames == 0 : _frames > 0) &&
             CardTablesClear);
         _finished = (_chef.OwnerClientId, _chef.NetworkObjectId, _actor.NetworkObjectId, _shell.NetworkObjectId);
         Log($"cardsEnd r={_cardsRound} epoch={_epoch} frames={_frames} taunts={_taunts} shifts={_shifts} " +
-            $"requests={_requests} choices={_choices} tarotIn={_tarotRequests} tarotOut={_tarotResults} clear=True");
+            $"requests={_requests} readyIn={ReadyActors.Count} tarotIn={_tarotRequests} tarotOut={_tarotResults} clear=True");
     }
 }

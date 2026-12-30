@@ -16,15 +16,81 @@ internal static class TarotHud
     internal static void Tick() { }
 }
 
-// The solo CLR has no table or input device. Retain only the last notice needed by the movement guards.
-internal static class GambleView
+// Preserve the stage coordinates for DuelView's real owner movement. Omit the room mesh and HUD.
+internal static class BowlStage
 {
-    internal static GambleNotice State { get; private set; }
-    internal static bool Active => State.Turn != 0 && State.Result == GambleResult.Pending &&
-        GameManager.instance.NetworkManager.ServerTime.Time < State.Until;
-    internal static void Receive(GambleNotice notice) => State = notice;
-    internal static void Clear() => State = default;
-    internal static void Tick() { }
+    internal static readonly Vector3 Center = new(128, 1, 112);
+    internal static GameObject Root { get; private set; }
+    internal static Vector3 ChefSpawn => Center - Vector3.forward * 3.35f;
+    internal const float ChefYaw = 0;
+    internal static Vector3 Point(int slot) => Center + new Vector3((slot - 2) * 1.16f, 1.05f, .5f);
+    internal static bool Contains(Vector3 point) => Root && InBounds(point);
+    internal static bool InBounds(Vector3 point)
+    {
+        var local = point - Center;
+        return Mathf.Abs(local.x) <= 4 && Mathf.Abs(local.z) <= 5 && local.y is >= -.10f and <= 4.4f;
+    }
+    internal static bool Ensure() => Root ??= new GameObject();
+    internal static void Clear() => Root = null;
+}
+
+internal static class BowlHud
+{
+    internal static bool Visible { get; private set; }
+    internal static void Draw(in GambleNotice state)
+    {
+        Visible = state.Result is GambleResult.Preparing or GambleResult.Pending or GambleResult.Lifting or GambleResult.Chasing;
+        UiProbe.BowlAnswer = state.Bowl;
+    }
+    internal static void Hide()
+    {
+        Visible = false;
+        UiProbe.BowlAnswer = 0;
+    }
+    internal static void Reset() => Hide();
+}
+
+// Supply only spawned objects and their geometry. BowlProps keeps its real authority and RPC hooks.
+internal static partial class BowlProps
+{
+    private static ulong _nextId = 4800;
+    internal static bool Build(ChefController chef, RatController rat)
+    {
+        Clear();
+        _chef = chef;
+        _rat = rat;
+        for (int i = 0; i < Slots.Length; i++)
+        {
+            var bowl = RatEnterable.Spawn(++_nextId, BowlStage.Point(i + 1));
+            Slots[i] = (bowl, bowl.Pickup);
+        }
+        return true;
+    }
+
+    internal static bool Sync(ulong first, ulong second, ulong third)
+    {
+        var spawns = GameManager.instance.NetworkManager.SpawnManager.SpawnedObjects;
+        for (int i = 0; i < Slots.Length; i++)
+        {
+            ulong id = i == 0 ? first : i == 1 ? second : third;
+            if (!spawns.TryGetValue(id, out var obj) || obj.Child is not RatEnterable bowl || !bowl.IsSpawned)
+                return false;
+            Slots[i] = (bowl, bowl.Pickup);
+        }
+        return true;
+    }
+    internal static Vector3 RatFoot(RatController rat, int slot) => DuelView.Spawn(rat, BowlStage.Point(slot));
+    private static void Align(RatController rat, int slot) =>
+        At(slot).HoldOffset = At(slot).transform.position - RatFoot(rat, slot);
+    private static bool InReach(ChefController chef, PickUpInteractable item) =>
+        CloakGuard.InReach(chef, item.transform.position, .25f);
+    private static void Despawn(RatEnterable bowl)
+    {
+        if (!bowl.IsServer)
+            return;
+        bowl.NetworkManager.SpawnManager.SpawnedObjects.Remove(bowl.NetworkObjectId);
+        bowl.Pickup.IsSpawned = bowl.IsSpawned = false;
+    }
 }
 
 // Preserve the real stage's spawn points, bounds and lifetime. Only the mesh and renderer calls are replaced.
@@ -272,7 +338,6 @@ internal static class FieldEffects
             return Session.BeginMatch(true, roles, (TaskFeatures)features);
         };
         UiProbe.Hidden = Stealth.Hidden;
-        UiProbe.ChooseBowl = Session.RequestGamble;
         UiProbe.ChefDouble = () => ChefDouble;
         UiProbe.SentryTarget = () => Sentry.Target;
         UiProbe.NearestReport = chef => ChefMovement.NearestReport(chef, chef.NetworkManager.ServerTime.Time, out var marker)

@@ -386,7 +386,7 @@ internal static partial class Scenarios
 
     private static void CheckGamble()
     {
-        // The host watches from outside the circle. Only the two remote seats should get a private table.
+        // The host watches from outside the circle. Only the two remote seats should get a preparation notice.
         void Begin()
         {
             SeatPlayers(3, 3);
@@ -395,23 +395,101 @@ internal static partial class Scenarios
             Runner.CharacterController.transform.position = new Vector3(-7);
             Fighter.CharacterController.transform.position = new Vector3(6);
             Scout.CharacterController.transform.position = new Vector3(7);
+            Chef.CharacterController.WorldExtents = new Vector3(.3f, .9f, .3f);
             Chef.CharacterController.transform.position = Vector3.zero;
         }
-        static byte[] Choose(byte bowl, uint turn = 1) => ActionPacket(new GambleChoice { Turn = turn, Bowl = bowl });
-        (ulong Id, byte[] Bytes, GambleNotice Notice)[] Notices(int sent) => Bus.Sent.Skip(sent)
-            .Where(m => m.Bytes.Length == 31).Select(m => (m.Id, m.Bytes, Decode<GambleNotice>(m.Bytes))).ToArray();
-        void Arm(uint turn = 1)
+
+        static byte[] Ready(PlayerController actor, uint turn = 1) =>
+            ActionPacket(new GambleReady { Turn = turn, Actor = actor.NetworkObjectId });
+        static (ulong Id, byte[] Bytes, GambleNotice Notice)[] Notices(int start) => Bus.Sent.Skip(start)
+            .Where(m => m.Bytes.Length == 54).Select(m => (m.Id, m.Bytes, Decode<GambleNotice>(m.Bytes))).ToArray();
+        int cursor = 0;
+        uint turn = 0;
+        RatEnterable[] bowls = null;
+        (byte[] Chef, byte[] Rat) Pair(GambleResult phase, double? deadline = null)
         {
-            int sent = Bus.Sent.Count;
+            var pair = Notices(cursor);
+            cursor = Bus.Sent.Count;
+            Require(pair.Length == 2 && pair.All(p => p.Notice.Valid && p.Notice.Turn == turn &&
+                p.Notice.Result == phase && (deadline == null || p.Notice.Until == deadline)) &&
+                pair.Single(p => p.Id == 3).Notice is { Side: GambleSide.Chef, Bowl: 0 } chef && chef.Actor == Chef.NetworkObjectId &&
+                pair.Single(p => p.Id == 1).Notice is { Side: GambleSide.Rat } rat && rat.Actor == Fighter.NetworkObjectId &&
+                (phase == GambleResult.Preparing ? rat.Bowl == 2 && rat.Left == chef.Left && rat.Middle == chef.Middle &&
+                    rat.Right == chef.Right : pair.All(p => p.Notice.Bowl == 0 && p.Notice.Left == 0 &&
+                        p.Notice.Middle == 0 && p.Notice.Right == 0)),
+                $"only both original participants get {phase}, with the answer only for the rat during preparation");
+            return (pair.Single(p => p.Id == 3).Bytes, pair.Single(p => p.Id == 1).Bytes);
+        }
+        (byte[] Chef, byte[] Rat) Arm(uint number = 1)
+        {
+            turn = number;
+            cursor = Bus.Sent.Count;
             UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
             Request(Chef.OwnerClientId, 0);
             UnityEngine.Random.Pick = null;
-            var pair = Notices(sent);
-            Require(pair.Length == 2 && pair.All(p => p.Notice.Result == GambleResult.Pending && p.Notice.Turn == turn &&
-                p.Notice.Until == Net.ServerTime.Time + 5 && p.Notice.Choice == 0) &&
-                pair.Single(p => p.Id == 3).Notice is { Side: GambleSide.Chef, Bowl: 0 } chef && chef.Actor == Chef.NetworkObjectId &&
-                pair.Single(p => p.Id == 1).Notice is { Side: GambleSide.Rat, Bowl: 2 } rat && rat.Actor == Fighter.NetworkObjectId &&
-                Last(Chef).Wait == 30 && Runner.CanControlCharacter(), "only the chosen rat learns the secret before the guess");
+            var pair = Pair(GambleResult.Preparing);
+            var notice = Decode<GambleNotice>(pair.Chef);
+            bowls = new[] { notice.Left, notice.Middle, notice.Right }
+                .Select(id => (RatEnterable)Net.SpawnManager.SpawnedObjects[id].Child).ToArray();
+            Require(bowls.All(b => b.IsSpawned && b.NetworkObjectId == b.Pickup.NetworkObjectId) &&
+                Last(Chef).Wait == 30 && Runner.CanControlCharacter(), "three distinct native bowls spawn while the host keeps playing");
+            return pair;
+        }
+        (byte[] Chef, byte[] Rat) Enter(bool ratFirst = false)
+        {
+            // Simulate the two owner transforms reaching the host, then the full native enter RPC.
+            var table = bowls[1].transform.position;
+            Chef.CharacterController.transform.position = table + new Vector3(0, -1.05f, -1.3f);
+            Fighter.CharacterController.transform.position = table + Vector3.up * .01f;
+            Bus.Inject(1, Ready(Fighter, turn));
+            Bus.Inject(3, Ready(Chef, turn));
+            Tick(Time.time + .125f);
+            Require(Fighter.EnteredObject == bowls[1] && bowls[1].EnteredBy == Fighter && bowls[1].OwnerClientId == 1,
+                "the host enters the matched body only after arrival at its own bowl");
+            PlayerController first = ratFirst ? Fighter : Chef;
+            PlayerController last = ratFirst ? Chef : Fighter;
+            Bus.Inject(first.OwnerClientId, Ready(first, turn));
+            Bus.Inject(first.OwnerClientId, Ready(first, turn));
+            Bus.Inject(2, Ready(last, turn));
+            Bus.Inject(last.OwnerClientId, Ready(last, turn + 1));
+            Bus.Inject(last.OwnerClientId, Ready(last, turn), TestProtocol.PreviousChannel);
+            Tick(Time.time + .125f);
+            Require(Notices(cursor).Length == 0, "premature, duplicate, foreign and outdated readiness cannot open the table");
+            Bus.Inject(last.OwnerClientId, Ready(last, turn));
+            Tick(Time.time + .125f);
+            return Pair(GambleResult.Pending, Net.ServerTime.Time + 5);
+        }
+        void Face(Vector3 point)
+        {
+            var eye = Chef.CameraPositionTransform;
+            eye.position = Chef.CharacterController.bounds.center;
+            eye.forward = (point - eye.position).normalized;
+        }
+        void Lift(int index)
+        {
+            var item = bowls[index].Pickup;
+            Face(item.transform.position);
+            double lift = Net.ServerTime.Time;
+            item.CompleteInstantInteraction(Chef);
+            Fighter.Grab(Chef);
+            Tick(Time.time + .0625f);
+            Pair(GambleResult.Lifting, lift + .15);
+            item.Drop(Chef);
+            Tick(Time.time + .0625f);
+            Require(Chef.HeldObject == item && item.HeldBy == Chef && item.Pickups == 1 && item.Drops == 0 &&
+                !Chef.HeldRat && Fighter.pickup.grabs == 0 && Notices(cursor).Length == 0,
+                "a native lift cannot be rushed by dropping the bowl or grabbing the rat early");
+            Tick(Time.time + .03125f);
+            Require(!Chef.HeldObject && !item.HeldBy && !item.IsSpawned && item.Drops == 1,
+                "the server releases and removes the lifted bowl after 150 ms");
+        }
+        void Chase()
+        {
+            Lift(1);
+            Pair(GambleResult.Chasing, Net.ServerTime.Time + 1.4);
+            Face(Fighter.CharacterController.bounds.center);
+            Require(!Fighter.EnteredObject && !Chef.IsHoldingItem && Fighter.pickup.grabs == 0,
+                "revealing the rat opens the chase without awarding a capture");
         }
 
         Begin();
@@ -431,103 +509,168 @@ internal static partial class Scenarios
         Request(3, 0);
         timer.StopInteract(Fighter);
         UiProbe.Interactables = Array.Empty<Interactable>();
-        Require(Bus.Sent.Count == sent && Last(Chef).Wait == 0, "range, a wall, held cargo and an active timer each prevent a table");
+        Require(Bus.Sent.Count == sent && Last(Chef).Wait == 0, "range, a wall, held cargo and an active timer each prevent a wager");
         var sign = CarryForMove(Fighter, 9361, sign: true);
         Arm();
-        sent = Bus.Sent.Count;
         Fighter.Grab(Chef);
         sign.StartInteract(Fighter);
         timer.StartInteract(Chef);
-        Bus.Inject(Fighter.OwnerClientId, Choose(2));
-        Bus.Inject(3, Choose(0));
-        Bus.Inject(3, Choose(2, 2));
-        Bus.Inject(3, Choose(2), TestProtocol.PreviousChannel);
-        Require(Bus.Sent.Count == sent && !Chef.HeldRat && Fighter.pickup.grabs == 0 && !Fighter.HeldObject &&
-            !timer.IsTimingVar.Value && sign.Drops == 1 && sign.Pickups == 1,
-            "a pending game drops cargo once and rejects stale pickups, grabs, timers and unrelated choices");
-        Bus.Inject(3, Choose(2));
-        var result = Notices(sent);
-        Require(result.Length == 2 && result.All(p => p.Notice is { Result: GambleResult.Hit, Choice: 2, Bowl: 2 }) &&
-            Chef.HeldRat == Fighter && Fighter.IsHeldByChef && Fighter.pickup.grabs == 1,
-            "a correct guess makes one native two-way grab");
-        sent = Bus.Sent.Count;
-        Bus.Inject(3, Choose(2));
-        Bus.Inject(3, Choose(1));
-        Require(Bus.Sent.Count == sent && Fighter.pickup.grabs == 1, "a resolved turn cannot be guessed again");
+        bowls[0].LetRatEnterServerRpc(new(Scout));
+        Require(!Chef.HeldRat && Fighter.pickup.grabs == 0 && !Fighter.HeldObject &&
+            !timer.IsTimingVar.Value && sign.Drops == 1 && sign.Pickups == 1 && !Scout.EnteredObject,
+            "preparation drops cargo once and blocks stale grabs, timers and an outsider entering a stage bowl");
+        Enter();
+        bowls[1].LetRatLeaveServerRpc();
+        Face(bowls[1].transform.position);
+        Physics.Wall = true;
+        bowls[1].Pickup.CompleteInstantInteraction(Chef);
+        Physics.Wall = false;
+        Require(!Chef.HeldObject && Fighter.EnteredObject == bowls[1], "cover survives a manual exit and a lift through a wall");
+        Chase();
+        Scout.Grab(Chef);
+        Physics.Wall = true;
+        Fighter.Grab(Chef);
+        Physics.Wall = false;
+        Require(!Chef.IsHoldingItem && Fighter.pickup.grabs == 0 && Scout.pickup.grabs == 0,
+            "the chase rejects bystanders and grabs through walls");
+        Fighter.Grab(Chef);
+        Fighter.Grab(Chef);
+        Tick(Time.time + .125f);
+        Pair(GambleResult.Hit);
+        Require(Chef.HeldRat == Fighter && Fighter.IsHeldByChef && Fighter.pickup.grabs == 1 &&
+            bowls.All(b => !b.IsSpawned), "one legal second interaction preserves both native grip links through cleanup");
 
         Begin();
-        sent = Bus.Sent.Count;
-        Arm();
-        var pending = Notices(sent);
-        sent = Bus.Sent.Count;
-        Bus.Inject(3, Choose(1));
-        var miss = Notices(sent);
-        Bus.Inject(3, Choose(2));
-        Require(miss.Length == 2 && miss.All(p => p.Notice is { Result: GambleResult.Miss, Choice: 1, Bowl: 2 }) &&
-            Notices(sent).Length == 2 && !Chef.HeldRat && !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0,
-            "a wrong guess cannot be replaced with the revealed answer");
+        var opening = Arm();
+        var pending = Enter(ratFirst: true);
+        Chef.PossibleInteractables.Add(bowls[0].Pickup);
+        Fighter.LastInteractedInteractables.Add(bowls[1]);
+        Lift(0);
+        var miss = Pair(GambleResult.Miss);
+        Require(!Chef.IsHoldingItem && !Fighter.EnteredObject && Fighter.pickup.grabs == 0 && bowls.All(b => !b.IsSpawned) &&
+            !Chef.PossibleInteractables.Contains(bowls[0].Pickup) && !Fighter.LastInteractedInteractables.Contains(bowls[1]),
+            "a wrong lift releases the rat, removes every bowl and clears pending and previous interaction references");
+        var points = bowls.Select(b => b.transform.position).ToArray();
         var chefFrame = Snapshot(Chef);
-        AsGuest(Fighter, messages =>
+        var ratFrame = Snapshot(Fighter);
+        foreach (bool cook in new[] { false, true })
         {
-            messages.Inject(0, pending.Single(p => p.Id == 1).Bytes);
-            Fighter.Velocity = new Vector3(1, -.125f, 1);
-            Fighter.TapJump();
-            Fighter.PhysicsTick();
-            Require(!Fighter.CanControlCharacter() && Fighter.Velocity == new Vector3(0, -.125f) && !Fighter.IsSprinting &&
-                Fighter.NativeJumps == 0, "the chosen guest cannot sprint or jump and keeps vertical velocity");
-            messages.Inject(0, miss.Single(p => p.Id == 1).Bytes);
-            Fighter.PhysicsTick();
-            Require(Fighter.CanControlCharacter() && Fighter.NativeJumps == 0, "settlement releases the rat without replaying jump");
-        });
-        AsGuest(Chef, messages =>
-        {
-            messages.Inject(0, pending.Single(p => p.Id == 3).Bytes);
-            Chef.Velocity = new Vector3(1, -.125f, 1);
-            Chef.PhysicsTick();
-            UiProbe.ChooseBowl(1, 1);
-            Require(!Chef.CanControlCharacter() && Chef.Velocity == new Vector3(0, -.125f) &&
-                messages.Sent.Single().Bytes.SequenceEqual(Choose(1)), "the chef sends a turn and bowl without a target or answer");
-            messages.Inject(0, miss.Single(p => p.Id == 3).Bytes);
-            Require(Chef.CanControlCharacter(), "the guest chef regains control on a miss");
-        }, chefFrame);
+            PlayerController local = cook ? Chef : Fighter;
+            var home = local.CharacterController.transform.position = new Vector3(cook ? 0 : 6);
+            Chef.CameraPositionTransform.position = Chef.CharacterController.bounds.center;
+            AsGuest(local, messages =>
+            {
+                var preparation = cook ? opening.Chef : opening.Rat;
+                messages.Inject(0, preparation);
+                Draw();
+                Require(!local.CanControlCharacter() && local.CharacterController.transform.position == home &&
+                    messages.Sent.Count == 0, "a delayed bowl spawn keeps the guest at home without a ready packet");
+                var replicas = bowls.Select((b, i) => RatEnterable.Spawn(b.NetworkObjectId, points[i])).ToArray();
+                Draw();
+                Require(local.CharacterController.transform.position != home && messages.Sent.Count == 0,
+                    "arrival alone cannot acknowledge a table before both occupation links arrive");
+                if (!cook)
+                {
+                    Fighter.Velocity = new Vector3(1, -.125f, 1);
+                    Fighter.TapJump();
+                    Fighter.PhysicsTick();
+                    Require(Fighter.Velocity == new Vector3(0, -.125f) && !Fighter.IsSprinting &&
+                        Fighter.NativeJumps == 0, "preparation stops horizontal movement and buffered jumping");
+                }
+                Fighter.CharacterController.transform.position = points[1] + Vector3.up * .01f;
+                Fighter.EnteredObject = replicas[1];
+                Draw();
+                Require(messages.Sent.Count == 0, "a one-sided occupancy update cannot release the preparation screen");
+                replicas[1].EnteredBy = Fighter;
+                replicas[1].OwnerClientId = Fighter.OwnerClientId;
+                Draw();
+                Draw();
+                Require(messages.Sent.Single().Bytes.SequenceEqual(Ready(local)),
+                    "the guest sends only one 16-byte ready packet with the original turn and actor");
+                messages.Inject(0, cook ? pending.Chef : pending.Rat);
+                Draw();
+                Require(local.CanControlCharacter() && UiProbe.BowlAnswer == (cook ? 0 : 2),
+                    "the five-second choice opens normal control while only the rat sees its slot");
+                if (cook)
+                {
+                    Chef.PossibleInteractables.AddRange(new Interactable[] { replicas[0].Pickup, Fighter.pickup, sign });
+                    Chef.Interact();
+                    Require(Chef.PossibleInteractables.SequenceEqual(new[] { replicas[0].Pickup }),
+                        "the chef can interact only with a real bowl already under the crosshair");
+                }
+                else
+                {
+                    Fighter.TapJump();
+                    Fighter.IsSprinting = true;
+                    Fighter.PhysicsTick();
+                    Require(Fighter.NativeJumps == 1 && Fighter.IsSprinting && Fighter.MoveDuringStep == InputController.instance.Move,
+                        "after preparation the rat retains native movement, jumping and sprinting");
+                }
+                Fighter.EnteredObject = null;
+                replicas[1].EnteredBy = null;
+                messages.Inject(0, cook ? miss.Chef : miss.Rat);
+                messages.Inject(0, preparation);
+                Draw();
+                Require(local.CanControlCharacter() && local.CharacterController.transform.position == home &&
+                    messages.Sent.Count == 1, "a miss returns the owner once and ignores delayed preparation");
+            }, cook ? chefFrame : ratFrame);
+        }
 
         Begin();
         Arm();
-        sent = Bus.Sent.Count;
+        Enter();
         Time.time += 5;
-        Bus.Inject(3, Choose(2));
+        Face(bowls[1].transform.position);
+        bowls[1].Pickup.CompleteInstantInteraction(Chef);
         Tick(Time.time);
-        Bus.Inject(3, Choose(2));
-        result = Notices(sent);
-        Require(result.Length == 2 && result.All(p => p.Notice is { Result: GambleResult.Timeout, Choice: 0, Bowl: 2 }) &&
-            Fighter.pickup.grabs == 0 && Last(Chef).Wait == 25, "a guess at or after the deadline cannot grab the rat");
+        Pair(GambleResult.Timeout);
+        Require(!Chef.HeldRat && bowls[1].Pickup.Pickups == 0 && !Fighter.EnteredObject,
+            "a lift at the five-second deadline is rejected and the timeout leaves no occupant");
+        Fighter.Grab(Chef);
+        Chef.CharacterController.transform.position = Vector3.zero;
+        Fighter.Grab(Chef);
+        Require(Fighter.pickup.grabs == 0 && !Chef.HeldRat, "the old grab stays blocked while either body is still on stage");
+        Fighter.CharacterController.transform.position = new Vector3(6);
         Tick(Time.time + 25);
         Arm(2);
-        sent = Bus.Sent.Count;
-        Bus.Inject(3, Choose(2));
-        Require(Bus.Sent.Count == sent && !Chef.HeldRat, "a late first guess cannot settle the next turn");
+        Bus.Inject(3, Ready(Chef));
+        Bus.Inject(1, Ready(Fighter));
+        Tick(Time.time + 5);
+        Pair(GambleResult.Cancelled);
+
+        Begin();
+        Arm();
+        Enter();
+        Chase();
         RatLab.API.Capture.BlockGrabs(Chef, .25f);
-        Bus.Inject(3, Choose(2, 2));
-        result = Notices(sent);
-        Require(result.Length == 2 && result.All(p => p.Notice.Result == GambleResult.Cancelled) &&
-            !Chef.HeldRat && !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0,
-            "a correct answer cannot bypass the live grab ban or announce a successful grab");
+        Fighter.Grab(Chef);
+        Time.time += 1.41f;
+        Fighter.Grab(Chef);
+        Tick(Time.time);
+        Pair(GambleResult.Escaped);
+        Require(!Chef.HeldRat && !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0,
+            "neither a live grab ban nor a grab after the chase deadline can award a catch");
+        Fighter.CharacterController.transform.position = Vector3.zero;
+        Fighter.Grab(Chef);
+        Require(Fighter.pickup.grabs == 0, "a chef still on stage cannot grab a rat already back in the restaurant");
+        Chef.CharacterController.transform.position = Vector3.zero;
+        Fighter.Grab(Chef);
+        Require(Chef.HeldRat == Fighter && Fighter.IsHeldByChef, "ordinary captures resume once both players return");
 
         foreach (bool chef in new[] { true, false })
         {
             Begin();
             Arm();
-            sent = Bus.Sent.Count;
+            Enter();
             PlayerController replaced = chef ? Chef : Fighter;
             replaced.NetworkObjectId += 1000;
-            Bus.Inject(3, Choose(2));
             Tick(Time.time + .5f);
             replaced.NetworkObjectId -= 1000;
-            Bus.Inject(3, Choose(2));
-            result = Notices(sent);
+            var result = Notices(cursor);
             Require(result.Length == 1 && result[0].Id != replaced.OwnerClientId &&
-                result[0].Notice is { Result: GambleResult.Cancelled, Choice: 0, Bowl: 0 } && !Chef.HeldRat &&
-                !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0, $"replacing the {(chef ? "chef" : "rat")} body retires the old choice");
+                result[0].Notice.Result == GambleResult.Cancelled && !Chef.HeldRat &&
+                !Fighter.IsHeldByChef && Fighter.pickup.grabs == 0 && bowls.All(b => !b.IsSpawned),
+                $"replacing the {(chef ? "chef" : "rat")} body cancels only the original turn");
         }
     }
 }

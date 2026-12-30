@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v47";
+    internal const string Channel = "ratlab.advanced.v48";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -16,7 +16,7 @@ internal static class Session
     private static readonly int SightBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ScoutSignal>();
     private static readonly int DuelBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<DuelRequest>();
     private static readonly int ExileBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ExileReport>();
-    private static readonly int ChoiceBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleChoice>();
+    private static readonly int ReadyBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleReady>();
     private static readonly int GambleNoticeBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleNotice>();
     private static readonly int TarotRequestBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotRequest>();
     private static readonly int TarotResultBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotResult>();
@@ -275,15 +275,15 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet, NetworkDelivery.ReliableSequenced);
     }
 
-    public static void RequestGamble(uint turn, byte bowl)
+    public static void ReadyGamble(uint turn, ulong actor)
     {
-        var choice = new GambleChoice { Turn = turn, Bowl = bowl };
-        if (!Roles || !choice.Valid)
+        var ready = new GambleReady { Turn = turn, Actor = actor };
+        if (!Roles || !ready.Valid)
             return;
         if (_host)
-            Plugin.RequestGamble(_network.LocalClientId, turn, bowl);
+            Plugin.ReadyGamble(_network.LocalClientId, turn, actor);
         else
-            SendPacket(NetworkManager.ServerClientId, in choice);
+            SendPacket(NetworkManager.ServerClientId, in ready);
     }
 
     public static void RequestTarot(ulong caster, ulong target, double at)
@@ -304,7 +304,7 @@ internal static class Session
             SendPacket(NetworkManager.ServerClientId, in request);
     }
 
-    // 猜碗由房主为双方分别生成通知，旁观者不能收到答案。
+    // 房主只给当事人单发本轮阶段。真碗的物权与占用仍由原版同步。
     public static void SendGamble(ulong to, GambleNotice notice)
     {
         if (!CanSend(to) || _phase != Phase.Match || !notice.Valid)
@@ -336,7 +336,7 @@ internal static class Session
         {
             if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
                 (size != ActionBytes && size != AimedBytes && size != ReportBytes && size != SightBytes &&
-                    size != DuelBytes && size != ExileBytes && size != ChoiceBytes && size != TarotRequestBytes &&
+                    size != DuelBytes && size != ExileBytes && size != ReadyBytes && size != TarotRequestBytes &&
                     size != PuppetBytes))
                 return;
         }
@@ -363,11 +363,11 @@ internal static class Session
 
         if (_network.IsHost)
         {
-            if (size == ChoiceBytes)
+            if (size == ReadyBytes)
             {
-                reader.ReadValueSafe(out GambleChoice choice);
-                if (choice.Valid)
-                    Plugin.RequestGamble(sender, choice.Turn, choice.Bowl);
+                reader.ReadValueSafe(out GambleReady ready);
+                if (ready.Valid)
+                    Plugin.ReadyGamble(sender, ready.Turn, ready.Actor);
             }
             else if (size == TarotRequestBytes)
             {

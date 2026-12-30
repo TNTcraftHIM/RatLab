@@ -81,6 +81,7 @@ def render_roles(card, inputs, roster):
     defaults = source_value("Rules/Tuning.cs", r"Tuning Defaults => new\(\)\s*\{([^}]+)\}")
     values = {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", defaults)}
     reward = int(source_value("DuelSupply.cs", r"RewardRounds\s*=\s*(\d+);"))
+    chase = float(source_value("Rules/GambleRules.cs", r"\bChaseSeconds\s*=\s*([.\d]+)"))
     reach = float(source_value("RatStatus.cs", r"const float Reach\s*=\s*([.\d]+)f;"))
     if not (values["GlideSprint"] and values["WispOpacity"] and values["MoleBoost"]):
         raise ValueError("Default actions changed. Check the alternate prompts in RoleIntro.UpdateText")
@@ -97,7 +98,7 @@ def render_roles(card, inputs, roster):
         "job.magician": (values["SwapCost"],),
         "job.wisp": (values["WispOpacity"],),
         "style.gambler": (values["GambleRange"],),
-        "style.gambler.tip": (values["GambleSeconds"],),
+        "style.gambler.tip": (values["GambleSeconds"], chase),
         "job.wildcard": (values["RotationSeconds"],),
         "style.listen.tip": (values["ListenFollow"],),
         "style.shepherd.tip": (values["MoleSwapTenths"] / 10,),
@@ -120,6 +121,7 @@ def render_roles(card, inputs, roster):
             "style.hunter": (sprint, use),
             "style.cloak": (sprint, use),
             "style.gunslinger": (sprint, keys["Interact_LMB"]),
+            "style.gambler": (sprint, use),
         }.get(role, (sprint if chef else taunt, None))
 
         def line(key):
@@ -152,10 +154,12 @@ def render_roles(card, inputs, roster):
                 inside = text(("鼠通关时，只有你收到回场提示。取消不提示。",
                                "If the rat wins, only you get a return notice. A cancelled trial gives no notice."))
             elif role == "style.gambler":
-                label = ("选碗", "Three Bowls")
-                inside = text(("用键盘按 1、2、3 或 A、S、D 选左、中、右。鼠可以用语音骗你。超时空手回场。冷却 {0} 秒。",
-                               "Use keyboard keys 1, 2, 3 or A, S, D for left, middle or right. The rat can bluff in voice chat. "
-                               "Time out and you return empty-handed. Cooldown lasts {0}s."), values["GambleCooldown"])
+                label = ("猜碗", "Three Bowls")
+                inside = text(("鼠知道自己藏在哪只碗下。可以用语音骗厨师，移动会让碗跟着动。",
+                               "The rat knows which bowl hides it and can bluff in voice chat. Moving shifts the bowl."))
+                tip += text(("。揭对后自动放下碗。松开交互键，对准鼠再抓。抓住才能抱回餐厅。冷却 {0} 秒。",
+                             " The bowl drops automatically. Release Use and aim at the rat. "
+                             "Catch it to carry it back. Cooldown lasts {0}s."), values["GambleCooldown"])
             elif role == "style.cloak":
                 inside = text(("显形不会自动抓鼠。完全显形后再按 {0} 抓。", "Once fully visible, press {0} again to grab."), use)
                 label = ("抓鼠时", "Grab")

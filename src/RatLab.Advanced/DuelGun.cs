@@ -132,6 +132,8 @@ internal static class DuelGun
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.DropServerRpc))]
     private static bool Drop(PickUpInteractable __instance, NetworkBehaviourReference player)
     {
+        if (BowlProps.Contains(__instance))
+            return BowlProps.Dropping(__instance);
         // 鼠已在进场前松口。迟到的原版放下请求会直接清掉新持有人或厨师刚拿到的枪。
         var state = Duel.State;
         if (state.Phase == DuelPhase.Active && __instance.NetworkObjectId == state.Gun)

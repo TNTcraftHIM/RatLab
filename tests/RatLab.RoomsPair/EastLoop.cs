@@ -12,6 +12,81 @@ public sealed partial class TrioProbe
     private const string EastRoomName = "洗杯后廊";
     private static readonly Vector3 EastEdge = new(6.56f, 1.22514f, -11.74f);
 
+    // The existing 1.705 m clearance rays pass above the tile. Check the actual trim at foot
+    // and eye height, independently of the minimap, and compare against the original materials.
+    private static void CheckPassageTrim(Func<string, Transform> root, GameObject east, GameObject north)
+    {
+        Physics.SyncTransforms();
+        var stall = root("doorway (11)");
+        var tile = stall.Find("Plane.036/Plane.050");
+        var skirt = stall.Find("Cube.102");
+        var nativeDoor = root("WorkingDoor (2)");
+        var leaf = nativeDoor.Find("door_inside/Cube.320").GetComponent<BigRotatingDoorInteractable>();
+        Require(leaf && leaf.IsSpawned && leaf.GetComponent<MeshCollider>().enabled &&
+            nativeDoor.Find("doorframe").GetComponent<MeshCollider>().enabled &&
+            tile.gameObject.activeInHierarchy == !east && skirt.gameObject.activeInHierarchy == !east &&
+            tile.GetComponent<MeshCollider>().enabled && skirt.GetComponent<MeshCollider>().enabled,
+            "wash stall keeps its original door and restores both trim pieces on the stock map");
+        if (!east)
+            return;
+
+        static RaycastHit[] Trace(Vector3 start, Vector3 direction, float distance) =>
+            Physics.RaycastAll(start, direction, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .Where(hit => !hit.rigidbody && !hit.collider.GetComponentInParent<PlayerController>())
+                .OrderBy(hit => hit.distance).ToArray();
+
+        static bool Surface(RaycastHit hit, GameObject room, Transform original) =>
+            hit.collider is MeshCollider solid && solid.transform.IsChildOf(room.transform) &&
+            solid.TryGetComponent<MeshFilter>(out var mesh) && mesh.sharedMesh && solid.sharedMesh == mesh.sharedMesh &&
+            solid.TryGetComponent<MeshRenderer>(out var renderer) && renderer.enabled && !renderer.forceRenderingOff &&
+            renderer.sharedMaterial && renderer.sharedMaterial == original.GetComponent<MeshRenderer>().sharedMaterial;
+
+        var jamb = root("doorframe (1)");
+        foreach (float y in new[] { .046f, 1.43f })
+        {
+            // Both wood posts must be in front of the ceramic and baseboard, not just beside them.
+            foreach (float z in new[] { -14.20f, -12.70f })
+            {
+                var hits = Trace(new Vector3(6.6f, y, z), Vector3.left, .7f);
+                Require(hits.Length > 0 && Surface(hits[0], east, jamb) &&
+                    hits[0].collider.GetComponent<MeshFilter>().sharedMesh == jamb.GetComponent<MeshFilter>().sharedMesh &&
+                    hits[0].point.x > 6.25f, $"wash entrance wood covers trim y={y:F3} z={z:F2}");
+            }
+
+            // The old resize pushed the left strip to x=6.4802 or 6.5125. A real door may be
+            // open or closed; only its moving leaf and hardware are allowed inside the opening.
+            var mouth = Trace(new Vector3(y < .1f ? 6.49f : 6.45f, y, -14.45f), Vector3.back, .68f);
+            var finish = Trace(new Vector3(7.90f, y, -14.45f), Vector3.back, .46f);
+            Require(mouth.All(hit => hit.collider.transform.IsChildOf(leaf.transform)) &&
+                (leaf.IsOpenVar.Value || mouth.Any(hit => hit.collider.transform == leaf.transform)) &&
+                finish.Length > 0 && Surface(finish[0], east, y < .1f ? skirt : tile),
+                $"wash stall has a clear opening and finished east edge y={y:F3}");
+        }
+
+        var wallpaper = root("wall (46)").Find("Plane.021");
+        var wood = root("plankje (4)");
+        foreach (float y in new[] { .14f, 1.48f, 2.55f })
+        {
+            var wall = Trace(new Vector3(-6.32f, y, 4.55f), Vector3.forward, .36f);
+            var cap = Trace(new Vector3(-6.10f, y, 4.55f), Vector3.forward, .36f);
+            // Approach the actual post from the middle of the doorway. The two seam samples
+            // straddle its western edge by 3 mm. One crosses the wood bevel, not the flat face.
+            var post = Trace(new Vector3(-6, y, 4.21f), Vector3.forward, .74f);
+            var end = Trace(new Vector3(-6.203f, y, 4.21f), Vector3.forward, .74f);
+            var bevel = Trace(new Vector3(-6.197f, y, 4.21f), Vector3.forward, .74f);
+            // Keep every hit. A nearest-hit test cannot distinguish two coplanar faces.
+            Require(wall.Length == 1 && cap.Length == 1 && Surface(wall[0], north, wallpaper) &&
+                Surface(cap[0], north, wood) && Mathf.Abs(wall[0].point.z - 4.8f) < .002f &&
+                Mathf.Abs(cap[0].point.z - 4.8f) < .002f &&
+                post.Length == 1 && post[0].collider == cap[0].collider && Mathf.Abs(post[0].distance - .59f) < .002f &&
+                end.Length == 1 && end[0].collider == wall[0].collider && Mathf.Abs(end[0].distance - .59f) < .002f &&
+                bevel.Length == 1 && bevel[0].collider == cap[0].collider &&
+                Mathf.Abs(bevel[0].distance - .61248f) < .002f &&
+                Mathf.Abs(wall[0].collider.bounds.max.x - cap[0].collider.bounds.min.x) < .002f,
+                $"north wallpaper meets one wood panel without overlap y={y:F2}");
+        }
+    }
+
     // Reuse the independent landmarks from NorthChecks and EastLoopChecks on each network peer.
     private static string CheckEastLoop(GameObject[] roots, NetworkBehaviour[] native)
     {
@@ -25,6 +100,7 @@ public sealed partial class TrioProbe
             ReferenceEquals(east, Rooms("NativeAnnex", "_root")) &&
             (active ? north && north.activeInHierarchy && east && east.activeInHierarchy : !north && !east),
             "east and north passages share the original restaurant");
+        CheckPassageTrim(Root, east, north);
         var spawn = Root("ChefSpawn");
         var point = active ? new Vector3(.25f, 1.416f, -3.75f) : new Vector3(-9.887f, 1.416f, -3.924f);
         Require(spawn.GetComponent<ChefSpawn>() && Vector3.Distance(spawn.position, point) < .01f &&
@@ -58,8 +134,13 @@ public sealed partial class TrioProbe
             Physics.OverlapBox(new(x, 1.24f, z), new(dx, 1.18f, dz), Quaternion.identity,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                 .Any(c => !c.attachedRigidbody && !c.GetComponentInParent<PlayerController>());
-        Require(Block(-9, 3, .54f, .40f) != active && Block(-9.8f, 3, .04f, .20f) && Block(-8.2f, 3, .04f, .20f) &&
-            Block(-6, 4.21f, .40f, .54f) != active && Block(-6, 3.51f, .20f, .04f) && Block(-6, 4.91f, .20f, .04f),
+        // A nonconvex MeshCollider reports surface intersections. At z=4.91 the test box sat
+        // inside the post and only detected the old wallpaper cutting through its middle.
+        bool office = Block(-9, 3, .54f, .40f), front = Block(-6, 4.21f, .40f, .54f);
+        bool westPost = Block(-9.8f, 3, .04f, .20f), eastPost = Block(-8.2f, 3, .04f, .20f);
+        bool south = Block(-6, 3.51f, .20f, .04f), northPost = Block(-6, active ? 4.80f : 4.91f, .20f, .04f);
+        Log($"passage blocked office={office} front={front} west={westPost} east={eastPost} south={south} north={northPost}");
+        Require(office != active && front != active && westPost && eastPost && south && northPost,
             "north gates open and close between solid posts");
 
         var shelf = Root("stellingkast (8)");

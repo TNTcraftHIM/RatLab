@@ -31,7 +31,7 @@ function Read-PropsNumber([string]$Text) {
 }
 $number = '[0-9]+(?:[.,][0-9]+)?'
 $id = '(?:0|[1-9][0-9]{0,19})'
-$wire = 'channel=ratlab\.advanced\.v47 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
+$wire = 'channel=ratlab\.advanced\.v48 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
 $voice = 'mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
 $profile = 'saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* blocked=\d+'
 $seat = "local=(?<client>$id) job=(?<job>Chef|Puppeteer|Trickster) actor=(?<actor>$id) " +
@@ -58,9 +58,9 @@ $peers = foreach ($role in $roles) {
     $peer = @{ role=$role; hostSide=($role -ceq 'host'); checks=@($lines -cmatch '^OK ').Count
         queue=[Collections.Generic.Queue[string]]::new([string[]]$events) }
     $null = Read-PropsRecord $peer "boot token=$Token batch=True loopback=127\.0\.0\.1:27841" 'loopback boot'
-    $null = Read-PropsRecord $peer 'OK v47 wire sizes' 'v47 wire sizes'
+    $null = Read-PropsRecord $peer 'OK v48 wire sizes' 'v48 wire sizes'
     $null = Read-PropsRecord $peer 'OK props request=52 bowl=23' 'props protocol'
-    $null = Read-PropsRecord $peer $wire 'v47 wire layout'
+    $null = Read-PropsRecord $peer $wire 'v48 wire layout'
     $plugins = Read-PropsRecord $peer "plugins=$([regex]::Escape($version)) maps=False MVID=(?<ids>[a-f0-9]{32}(?:,[a-f0-9]{32}){3})" 'four modules'
     if ($peer.hostSide) { $modules = $plugins.ids }
     if ($plugins.ids -cne $modules -or ($modules.Split(',') | Select-Object -Unique).Count -ne 4) { throw "$role inconsistent module IDs" }

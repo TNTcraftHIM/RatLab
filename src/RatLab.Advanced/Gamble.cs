@@ -3,21 +3,23 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-// 房主只保留一对原身体。餐厅照常运行，不生成可交互的碗，也不改变角色、位置或语音归属。
+// 房主只管理这一对原身体。双方各自移动自己，揭碗与抓鼠都要经过原版交互。
 internal static class Gamble
 {
     private static Match _active;
     private static uint _epoch, _lastTurn;
 
-    // 房主先解锁再调用原版抓取。此时本机可能还没收到结算，不能回读尚未收起的个人画面。
     private static bool Host => GameManager.instance && GameManager.instance.IsHost;
-    internal static bool Idle => Host ? _active == null : !GambleView.Active;
-    internal static bool Contains(PlayerController actor) => actor && actor.IsSpawned && (Host
+    internal static bool Idle => _active == null && !GambleView.Active;
+    internal static GambleResult Phase => Host ? _active?.Rules.Phase ?? GambleResult.Cancelled :
+        GambleView.Active ? GambleView.State.Result : GambleResult.Cancelled;
+
+    internal static bool Contains(PlayerController actor) => !Idle && actor && actor.IsSpawned && (Host
         ? _active != null && (actor == _active.Chef || actor == _active.Rat)
         : GambleView.Active && GambleView.State.Actor == actor.NetworkObjectId);
-    internal static bool Contains(ulong actor) => Host
+    internal static bool Contains(ulong actor) => !Idle && (Host
         ? _active != null && (actor == _active.ChefId || actor == _active.RatId)
-        : GambleView.Active && GambleView.State.Actor == actor;
+        : GambleView.Active && GambleView.State.Actor == actor);
 
     // 本机只预判厨师自己的条件，不能用技能栏隔墙探测附近有几只鼠。
     internal static bool CanUse(ChefController chef) => Idle && chef && chef.IsSpawned && !chef.IsBotVar.Value &&
@@ -28,8 +30,7 @@ internal static class Gamble
     {
         uint epoch = Session.Epoch;
         if (!Plugin.Active || epoch == 0 || !(now is >= 0 and < double.PositiveInfinity) ||
-            !CanUse(chef) || !chef.IsServer ||
-            Round.ControlledPlayer(Plugin.Seat(chef)) != chef)
+            !CanUse(chef) || !chef.IsServer || Round.ControlledPlayer(Plugin.Seat(chef)) != chef)
             return false;
 
         Physics.SyncTransforms();
@@ -37,14 +38,30 @@ internal static class Gamble
         if (!rat)
             return false;
         var match = new Match(chef, rat, epoch, epoch == _epoch ? _lastTurn + 1 : 1, now);
-        // 松口会同步触发持物回调。只在选定目标后放一次，期间换局、换身均不再发牌。
-        if (!match.Rules.Valid || !DuelGuard.Release(rat) || !match.Current || _active != null)
-            return false;
-        _epoch = epoch;
-        _lastTurn = match.Rules.Turn;
-        _active = match;
-        match.Send(GambleResult.Pending, 0, match.Rules.Until);
-        return true;
+        bool started = false;
+        try
+        {
+            // 桌和三只真碗都准备好后才放物。原生松口会同步回调，返回时再核对双方。
+            if (!match.Rules.Valid || !BowlStage.Ensure() || !BowlProps.Build(chef, rat) ||
+                !DuelGuard.Release(rat) || !match.Current || chef.IsHoldingItem || !Available(rat) || _active != null)
+                return false;
+            _epoch = epoch;
+            _lastTurn = match.Rules.Turn;
+            _active = match;
+            match.Send(GambleResult.Preparing, match.Rules.Until);
+            started = _active == match && match.SameBodies;
+            return started;
+        }
+        finally
+        {
+            if (!started)
+            {
+                if (_active == match)
+                    Finish(GambleResult.Cancelled, now);
+                else if (_active == null)
+                    ClearStage();
+            }
+        }
     }
 
     private static RatController Draw(ChefController chef)
@@ -94,62 +111,166 @@ internal static class Gamble
         !Shepherd.IsMole(Plugin.Seat(rat)) && !Puppet.IsActor(rat) && !Puppet.IsShell(rat) &&
         !Puppet.IsPropActor(rat) && rat != Projection.Body;
 
-    internal static bool Choose(ulong sender, uint turn, byte bowl)
+    // Ready 可能在本机发出准备通知的调用栈内同步返回，只登记，不在消息处理中切阶段。
+    internal static bool Ready(ulong sender, uint turn, ulong actor)
     {
-        if (_active == null || !Host)
+        var match = _active;
+        if (match == null || !Host || !match.SameBodies || !match.Covered)
             return false;
-        double now = GameManager.instance.NetworkManager.ServerTime.Time;
-        if (!_active.Rules.CanChoose(sender, turn, bowl, now))
+        double now = match.Now;
+        if (actor == match.ChefId && sender == match.Cook)
+            return match.Rules.Ready(GambleSide.Chef, turn, now);
+        return actor == match.RatId && sender == match.Mouse &&
+            match.Rules.Ready(GambleSide.Rat, turn, now);
+    }
+
+    internal static bool CanLift(ChefController chef, PickUpInteractable item)
+    {
+        if (!Contains(chef) || chef.IsHoldingItem || !BowlProps.Contains(item))
             return false;
-        Finish(_active.Current ? _active.Rules.Resolve(bowl, now) : GambleResult.Cancelled, bowl, now);
-        return true;
+        if (!Host)
+            return Phase == GambleResult.Pending && chef.NetworkManager.ServerTime.Time < GambleView.State.Until;
+        return _active.Rules.CanLift(_active.Now) && _active.Current && _active.InRoom && _active.Covered;
+    }
+
+    internal static bool CanCatch(ChefController chef, RatController rat)
+    {
+        if (!Contains(chef) || chef.IsHoldingItem || !rat || !rat.IsSpawned || rat.IsHeldByChef || rat.EnteredObject)
+            return false;
+        if (!Host)
+            return Phase == GambleResult.Chasing && chef.NetworkManager.ServerTime.Time < GambleView.State.Until &&
+                rat.CharacterController && BowlStage.Contains(rat.CharacterController.transform.position);
+        return rat == _active.Rat && _active.Rules.CanCatch(_active.Now) && _active.Current && _active.InRoom;
     }
 
     internal static bool Tick(double now)
     {
-        if (_active == null)
+        var match = _active;
+        if (match == null)
             return false;
-        if (!_active.Current)
-            Finish(GambleResult.Cancelled, 0, now);
-        else if (_active.Rules.Expired(now))
-            Finish(GambleResult.Timeout, 0, now);
-        else
+        if (!match.Current)
+            return Finish(GambleResult.Cancelled, now);
+        var rules = match.Rules;
+        if (rules.Phase == GambleResult.Preparing)
+            return Prepare(match, now);
+
+        // 原生抓取入口已按服务器截止时间放行。跨帧才看到的真实持有也要先结算。
+        if (rules.Phase == GambleResult.Chasing && match.Chef.HeldRat == match.Rat &&
+            match.Rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == match.Chef)
+            return Finish(GambleResult.Hit, now);
+        if (!match.InRoom || match.Rat.IsHeldByChef || match.Chef.HeldRat)
+            return Finish(GambleResult.Cancelled, now);
+        if (rules.Phase == GambleResult.Chasing)
+        {
+            if (match.Chef.HeldObject || match.Rat.EnteredObject)
+                return Finish(GambleResult.Cancelled, now);
+            return rules.Expired(now) && Finish(GambleResult.Escaped, now);
+        }
+
+        int slot = BowlProps.HeldBy(match.Chef);
+        if (rules.Phase == GambleResult.Pending && slot == 0)
+        {
+            if (!match.Covered || match.Chef.HeldObject)
+                return Finish(GambleResult.Cancelled, now);
+            return rules.Expired(now) && Finish(GambleResult.Timeout, now);
+        }
+        if (rules.Phase == GambleResult.Pending)
+        {
+            // 以房主拾取回调的时刻判定，不能让下一帧的检查把最后一刻揭碗算作超时。
+            if (!rules.Lift(slot, BowlProps.LiftedAt) ||
+                (slot == rules.Answer ? !BowlProps.Revealed(match.Chef, match.Rat, slot) : !match.Covered))
+                return Finish(GambleResult.Cancelled, now);
+            match.Send(rules.Phase, rules.Until);
+            return true;
+        }
+        if (slot != rules.Choice)
+            return Finish(GambleResult.Cancelled, now);
+        if (!rules.Expired(now))
             return false;
+        if (!BowlProps.Drop(match.Chef))
+            return Finish(GambleResult.Cancelled, now);
+        if (rules.FinishLift(now) == GambleResult.Miss)
+            return Finish(GambleResult.Miss, now);
+        match.Send(rules.Phase, rules.Until);
         return true;
     }
 
-    private static void Finish(GambleResult result, byte choice, double now)
+    private static bool Prepare(Match match, double now)
+    {
+        if (match.Rules.Expired(now) || match.Chef.IsHoldingItem || match.Rat.IsHeldByChef)
+            return Finish(GambleResult.Cancelled, now);
+        var rat = match.Rat;
+        if (!match.Covered)
+        {
+            if (match.Entered || rat.EnteredObject)
+                return Finish(GambleResult.Cancelled, now);
+            // 鼠先由拥有端送到指定碗位。房主看到原身体落在半米宽的碗下才入碗，鼠端随后回执。
+            int slot = match.Rules.Answer;
+            if (!BowlStage.Contains(rat.CharacterController.transform.position) ||
+                Vector3.Distance(rat.CharacterController.transform.position, BowlProps.RatFoot(rat, slot)) > .25f)
+                return false;
+            if (!BowlProps.Enter(rat, slot) || !match.Covered)
+                return Finish(GambleResult.Cancelled, now);
+            match.Entered = true;
+        }
+        if (!match.InRoom || !match.Rules.Open(now, Tuning.Current.GambleSeconds))
+            return false;
+        match.Send(match.Rules.Phase, match.Rules.Until);
+        return true;
+    }
+
+    private static bool Finish(GambleResult result, double now)
     {
         var match = _active;
-        _active = null;
-        if (result == GambleResult.Hit && !Catch(match))
-            result = GambleResult.Cancelled;
-        match.Send(result, result == GambleResult.Cancelled ? (byte)0 : choice, now + DuelState.ResultSeconds);
-    }
-
-    private static bool Catch(Match match)
-    {
-        var rat = match.Rat;
-        var chef = match.Chef;
-        var pickup = rat.GetComponentInChildren<RatPickupInteractable>();
-        if (!pickup || !pickup.IsSpawned || !pickup.isActiveAndEnabled || pickup.Rat != rat ||
-            !pickup.CanBeInteractedBy(chef))
+        if (match == null)
             return false;
-        // 保留原版禁放手计时和已有禁抓保护。只有同局双方都确认原身体才算真正命中。
-        pickup.PickUpRatServerRpc(new(rat), new(chef));
-        return match.SameBodies && chef.HeldRat == rat && rat.HeldByVar.Value.TryGet(out ChefController holder) &&
-            holder == chef;
+        _active = null;
+        // 先解除本局入碗与持碗，再通知各端回场。抓住的鼠始终由厨师带回，不能替它放手。
+        try
+        {
+            BowlProps.Clear();
+        }
+        finally
+        {
+            try
+            {
+                match.Send(result, now + DuelState.ResultSeconds);
+            }
+            finally
+            {
+                BowlStage.Clear();
+            }
+        }
+        return true;
     }
 
-    internal static void Reset() => _active = null;
+    private static void ClearStage()
+    {
+        try
+        {
+            BowlProps.Clear();
+        }
+        finally
+        {
+            BowlStage.Clear();
+        }
+    }
+
+    internal static void Reset()
+    {
+        if (_active == null)
+            return;
+        _active = null;
+        ClearStage();
+    }
 
     private sealed class Match
     {
         internal readonly ChefController Chef;
         internal readonly RatController Rat;
-        internal readonly ulong ChefId, RatId;
+        internal readonly ulong ChefId, RatId, Cook, Mouse;
         internal readonly GambleRules Rules;
-        private readonly ulong _cook, _mouse;
+        internal bool Entered;
         private readonly uint _round;
 
         internal Match(ChefController chef, RatController rat, uint epoch, uint turn, double now)
@@ -158,38 +279,58 @@ internal static class Gamble
             Rat = rat;
             ChefId = chef.NetworkObjectId;
             RatId = rat.NetworkObjectId;
-            _cook = Plugin.Seat(chef);
-            _mouse = Plugin.Seat(rat);
+            Cook = Plugin.Seat(chef);
+            Mouse = Plugin.Seat(rat);
             _round = epoch;
-            Rules = new GambleRules(_cook, turn, (byte)Random.Range(1, 4), now + Tuning.Current.GambleSeconds);
+            Rules = new GambleRules(turn, (byte)Random.Range(1, 4), now);
         }
 
         private bool Owns(PlayerController actor, ulong seat, ulong id) =>
             _round == Session.Epoch && Plugin.Active && actor && actor.IsSpawned && actor.NetworkObjectId == id &&
             Plugin.Seat(actor) == seat && Round.ControlledPlayer(seat) == actor;
 
-        internal bool SameBodies => Owns(Chef, _cook, ChefId) && Owns(Rat, _mouse, RatId);
+        internal double Now => Chef.NetworkManager.ServerTime.Time;
+        internal bool SameBodies => Owns(Chef, Cook, ChefId) && Owns(Rat, Mouse, RatId);
         internal bool Current => SameBodies && Chef.CharacterController && Chef.CharacterController.enabled &&
-            Rat.CharacterController && Rat.CharacterController.enabled && !Chef.IsBotVar.Value &&
-            !Chef.IsHoldingItem && !Rat.HeldObject && Available(Rat);
+            Rat.CharacterController && !Chef.IsBotVar.Value && !Rat.IsStunnedOrDead() && !Rat.HeldObject;
+        internal bool InRoom => Rat.CharacterController.enabled && BowlStage.Contains(Chef.CharacterController.transform.position) &&
+            BowlStage.Contains(Rat.CharacterController.transform.position);
 
-        internal void Send(GambleResult result, byte choice, double until)
+        internal bool Covered
         {
-            if (Owns(Chef, _cook, ChefId))
-                Notify(_cook, ChefId, GambleSide.Chef);
-            if (Owns(Rat, _mouse, RatId))
-                Notify(_mouse, RatId, GambleSide.Rat);
-
-            void Notify(ulong to, ulong id, GambleSide side) => Session.SendGamble(to, new GambleNotice
+            get
             {
-                Actor = id,
-                Side = side,
-                Turn = Rules.Turn,
-                Until = until,
-                Result = result,
-                Bowl = Rules.Secret(side, result),
-                Choice = choice
-            });
+                var bowl = BowlProps.At(Rules.Answer);
+                return bowl && bowl.IsSpawned && Rat.EnteredObject == bowl && bowl.EnteredBy == Rat;
+            }
+        }
+
+        internal void Send(GambleResult result, double until)
+        {
+            if (Owns(Chef, Cook, ChefId))
+                Notify(Cook, ChefId, GambleSide.Chef);
+            if (Owns(Rat, Mouse, RatId))
+                Notify(Mouse, RatId, GambleSide.Rat);
+
+            void Notify(ulong to, ulong id, GambleSide side)
+            {
+                var notice = new GambleNotice
+                {
+                    Actor = id,
+                    Side = side,
+                    Turn = Rules.Turn,
+                    Until = until,
+                    Result = result
+                };
+                if (result == GambleResult.Preparing)
+                {
+                    notice.Bowl = Rules.Secret(side);
+                    notice.Left = BowlProps.Item(1).NetworkObjectId;
+                    notice.Middle = BowlProps.Item(2).NetworkObjectId;
+                    notice.Right = BowlProps.Item(3).NetworkObjectId;
+                }
+                Session.SendGamble(to, notice);
+            }
         }
     }
 }

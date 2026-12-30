@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -10,7 +11,27 @@ internal static class CloakGuard
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerController), "PerformInteractions")]
     private static void PrepareInteractions(PlayerController __instance)
     {
-        if (Gamble.Contains(__instance) || PropInteraction.Blocked(__instance))
+        if (Gamble.Contains(__instance))
+        {
+            // 只从原版射线已选中的候选里筛选。放碗后须再次按下交互键才能抓鼠。
+            var actions = __instance.PossibleInteractables;
+            if (__instance is not ChefController cook || !cook.IsControlled || cook.IsHoldingItem)
+            {
+                actions.Clear();
+                return;
+            }
+            for (int i = actions.Count - 1; i >= 0; i--)
+            {
+                var action = actions[i];
+                if (action && action.InteractionKey == InteractionKey.Use &&
+                    ((action is PickUpInteractable item && Gamble.CanLift(cook, item)) ||
+                     (action is RatPickupInteractable grip && Gamble.CanCatch(cook, grip.Rat))))
+                    continue;
+                actions.RemoveAt(i);
+            }
+            return;
+        }
+        if (PropInteraction.Blocked(__instance))
         {
             __instance.PossibleInteractables.Clear();
             return;
@@ -40,11 +61,47 @@ internal static class CloakGuard
 
     // 客机可能在收到隐身帧之前就按下交互。真正的抓取与物权变化仍由房主拒绝。
     [HarmonyPrefix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.PickUpRatServerRpc))]
-    private static bool Grab(RatPickupInteractable __instance, NetworkBehaviourReference chef) =>
-        !Duel.Contains(__instance.Rat) && !Gamble.Contains(__instance.Rat) && Allowed(chef, grab: true);
+    private static bool Grab(RatPickupInteractable __instance, NetworkBehaviourReference rat, NetworkBehaviourReference chef)
+    {
+        var target = __instance.Rat;
+        if (Duel.Contains(target))
+            return false;
+        if (chef.TryGet(out ChefController cook) && Gamble.Contains(cook))
+        {
+            if (!target || !rat.TryGet(out RatController body) || body != target || !__instance.IsSpawned ||
+                !__instance.isActiveAndEnabled || !Gamble.CanCatch(cook, target) || !__instance.CanBeInteractedBy(cook))
+                return false;
+            if (!__instance.IsServer)
+                return true;
+            var bounds = target.CharacterController.bounds;
+            return InReach(cook, bounds.center, bounds.extents.magnitude);
+        }
+        // 清场通知和两个拥有端的回场位置会先后到达。仍在备餐间的身体不能按餐厅规则抓取。
+        if (__instance.IsServer && (InKitchen(cook) || InKitchen(target)))
+            return false;
+        return !Gamble.Contains(target) && Allowed(chef, grab: true);
+
+        static bool InKitchen(PlayerController actor) =>
+            actor && actor.CharacterController && BowlStage.InBounds(actor.CharacterController.transform.position);
+    }
+
+    // 原版拾取 RPC 不含射线。房主用同步眼位复核距离、朝向和遮挡，给移动和插值留出 20 厘米。
+    internal static bool InReach(ChefController chef, Vector3 point, float radius)
+    {
+        var eye = chef.CameraPositionTransform;
+        var body = chef.CharacterController;
+        if (!eye || !body || !body.enabled)
+            return false;
+        var delta = point - eye.position;
+        const float tolerance = .20f;
+        return delta.magnitude <= chef.MaxGrabDistance + radius + tolerance &&
+            DuelAim.ValidView(body, eye, eye.position, delta.normalized, tolerance) &&
+            !Physics.Linecast(eye.position, point, FieldEffects.Walls, QueryTriggerInteraction.Ignore);
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
-    private static bool PickUp(NetworkBehaviourReference player) => Allowed(player, pickUp: true);
+    private static bool PickUp(PickUpInteractable __instance, NetworkBehaviourReference player) =>
+        BowlProps.Contains(__instance) || Allowed(player, pickUp: true);
 
     // 原版收到读条请求时不重查候选，先套走队友就不能再开始扶起。
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "StartTimedInteractionServerRpc")]

@@ -25,7 +25,7 @@ public static class UiProbe
     public static byte[] LocalFrame;
     public static (ulong Caster, ulong Target, byte Card, byte Reveal, double Until, ulong Partner, sbyte ShareDelta)? Tarot;
     public static int TarotShows;
-    public static Action<uint, byte> ChooseBowl;
+    public static byte BowlAnswer;
     public static byte ChefSlot;
     public static GameMessageElement Toast, PreviousToast;
     public static int ToastCount;
@@ -431,6 +431,7 @@ namespace UnityEngine
         public static Vector3 one => new(1, 1, 1);
         public static Vector3 zero => default;
         public static Vector3 forward => new(0, 0, 1);
+        public static Vector3 back => new(0, 0, -1);
         public static Vector3 up => new(0, 1);
         public static Vector3 down => new(0, -1);
         public static Vector3 ClampMagnitude(Vector3 value, float max) =>

@@ -15,6 +15,24 @@ public class PartyBudgetTests
     private static ulong[] Seats(int rats) => Enumerable.Range(0, rats).Select(id => (ulong)id).ToArray();
 
     [Fact]
+    public void OnlyTheManualGrabEarnsCatchCreditForTheGambler()
+    {
+        using var stream = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("abilities.json");
+        using var guide = JsonDocument.Parse(stream);
+        var move = guide.RootElement.EnumerateArray().SelectMany(r => r.GetProperty("moves").EnumerateArray())
+            .Single(m => m.GetProperty("id").GetString() == "gambler.guess");
+        var groups = move.GetProperty("groups");
+        Assert.Equal("grab_rat", Assert.Single(groups.GetProperty("catch").EnumerateArray()).GetString());
+        Assert.Equal("commit_guess", Assert.Single(groups.GetProperty("risk").EnumerateArray()).GetString());
+        var cases = move.GetProperty("cases").EnumerateArray().ToArray();
+        Assert.All(cases, branch => Assert.All(branch.GetProperty("results").EnumerateArray(),
+            result => Assert.True(result.GetString() is "drop" or "catch")));
+        var escaped = Assert.Single(cases, branch => branch.GetProperty("name").GetString().Contains("逃脱"));
+        Assert.True(escaped.GetProperty("used").GetBoolean());
+        Assert.Empty(escaped.GetProperty("results").EnumerateArray());
+    }
+
+    [Fact]
     public void BowlAndPropVariantsReuseTheOriginalActionAndEffects()
     {
         using var stream = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("abilities.json");

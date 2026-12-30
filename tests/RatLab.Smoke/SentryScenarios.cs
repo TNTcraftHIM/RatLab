@@ -365,7 +365,7 @@ internal static partial class Scenarios
         Fighter.RatStateVar.Value = RatController.RatState.Normal;
         Tick(Time.time + .125f);
         Require(Last(Fighter).Cue == Cue.Watched, "recovery begins a new exposure");
-        Fighter.EnteredObject = new Component();
+        Fighter.EnteredObject = new RatEnterable();
         Tick(Time.time + .125f);
         Require(Last(Fighter).Cue == Cue.None, "a hidden rat is removed from the watch list");
         Fighter.EnteredObject = null;

@@ -59,7 +59,7 @@ internal static partial class Scenarios
             !actor.InFirstPersonVar.Value && SameAim(actor.FirstPersonCameraPosition.rotation, pilotAim) &&
             SameAim(shell.FirstPersonCameraPosition.rotation, savedShellAim),
             "the puppeteer's own orbit stops at a wall without rotating either rat");
-        actor.EnteredObject = new Component();
+        actor.EnteredObject = new RatEnterable();
         camera.Cam.transform.position = new Vector3(1);
         CheckOriginalView(actor);
         Require(camera.Cam.transform.position.x == 1, "entering a real bowl leaves its native camera alone");

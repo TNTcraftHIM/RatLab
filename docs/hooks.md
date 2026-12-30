@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 129 次。下表把同一项的「前、后」合列，计数时分别算一次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
+v48 的四个核心插件共注册 **147 次**，涉及 **112 个不同的游戏方法**。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 134 次。下表把同一项的「前、后」合列，计数时分别算一次。同一原版入口也可以由多个模块接入。可选地图插件另见[地图扩展接入点](#地图扩展接入点)。
 
 **正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。标有「隔离试验」的路径仍需核对原版签名，正式房规没有启用入口。
 
@@ -32,9 +32,9 @@ v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏
 | Advanced | CageDoorInteractable.InteractionTime | 属性读取后 | 厨师搬空笼使用 0.8 秒，保留老鼠救援时长 |
 | Advanced | CageDoorInteractable.GetStatusBarText | 后 | 厨师读条期间显示“正在搬笼” |
 | Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时按在线玩家当前控制的厨师复核。筛完没有合格笼位时，仅向操作者发送 `NoCageSite`。取消和失败不计冷却，搬笼不触发开门、计分或成就 |
-| Advanced | ChefController.FixedUpdate | 前、后 | 猜碗时清除厨师的水平惯性，保留重力和碰撞。[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 与技能提示共用 [CloakRules.SpeedPercent](../src/RatLab.Advanced/Rules/CloakRules.cs) 和服务器时间。渐隐保留原加速度，完全隐身时加速，渐显时先减速再恢复，显形后有 1 秒短冲。隐行修正为零时再看抱鼠、报点或循迹。前缀调整行走和蹲走加速度并施加拉扯，后缀恢复原值并扣除本步临时侧移分量 |
-| Advanced | RatController.FixedUpdate | 前、后 | 套身外层鼠跟随傀儡师。猜碗或定身时清除水平惯性与缓存跳跃，保留重力与落地。决斗鼠在本人物理步加速。其余鼠按原规则处理缓降、攀墙和冲刺。追猎期间在后缀按实际冲刺消耗追加体力开销 |
-| Advanced | RatController.Update | 后 | [Movement.AfterInput](../src/RatLab.Advanced/Movement.cs) 在本人猜碗或被定身时清除 `inputJumpStart` 和 `inputJumpEnd`，避免解禁后自动起跳 |
+| Advanced | ChefController.FixedUpdate | 前、后 | 猜碗仅在准备阶段清除水平惯性，开场后恢复原版移动。[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 与技能提示共用 [CloakRules.SpeedPercent](../src/RatLab.Advanced/Rules/CloakRules.cs) 和服务器时间。渐隐保留原加速度，完全隐身时加速，渐显时先减速再恢复，显形后有 1 秒短冲。隐行修正为零时再看抱鼠、报点或循迹。前缀调整行走和蹲走加速度并施加拉扯，后缀恢复原值并扣除本步临时侧移分量 |
+| Advanced | RatController.FixedUpdate | 前、后 | 套身外层鼠跟随傀儡师。猜碗准备阶段或定身时清除水平惯性与缓存跳跃，保留重力与落地。决斗鼠在本人物理步加速。其余鼠按原规则处理缓降、攀墙和冲刺。追猎期间在后缀按实际冲刺消耗追加体力开销 |
+| Advanced | RatController.Update | 后 | [Movement.AfterInput](../src/RatLab.Advanced/Movement.cs) 在猜碗准备阶段或被定身时清除 `inputJumpStart` 和 `inputJumpEnd`，避免解禁后自动起跳 |
 | Advanced | RatController.Update | 指令插入 | [笼内饥饿](../src/RatLab.Advanced/CageHunger.cs)只乘原版自然消耗的减数，不改变写入次数、空腹宽限、进食恢复和技能扣费。原版算式不匹配时保留原消耗并记告警 |
 | Advanced | RatController.Update | 指令替换 | [PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在原版检查 `IsEmoting` 选择镜头时让披物者用第三人称，保留原版绕身和恢复朝向 |
 | Advanced | RatController.TauntServerRpc | 前 | [客机傀儡师](../src/RatLab.Advanced/Puppet.Prop.cs)瞄准可用原物时改发一次[披物请求](protocol.md#披物请求)。套鼠、解除和被抱挣扎照常 |
@@ -49,9 +49,12 @@ v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏
 | Advanced | GunInteractable.GunEffectClientRpc | 前 | 非参赛客机跳过本次效果。房主即使没参赛也要执行发送分支，随后复原本机 `GameCamera.Screenshake` |
 | Advanced | ReloadGunInteractable.LoadGunServerRpc | 前 | 拦住决斗中到达的原枪装弹请求，保留餐厅普通弹数 |
 | Advanced | PickUpInteractable.PickupServerRpc | 前 | 决斗期间保护厨师手里的原枪。枪手局由房主核对原枪无人持有、物权、操作者和原版拾取条件，防止召回和手动拾取互相覆盖 |
-| Advanced | PickUpInteractable.DropServerRpc | 前 | 目标鼠入场前仍走原版放物。决斗中拦截迟到的放下请求。枪手局放枪须核对当前操作者与枪的双向持有关系 |
-| Advanced | PickUpInteractable.FixedUpdate | 前 | [决斗隔离](../src/RatLab.Advanced/DuelGuard.cs)拦截旧持有引用，避免物品随鼠进场或已掉落的枪在物理步被拉回手中 |
-| Advanced | RatEnterable.LetRatEnterServerRpc | 前 | 拒绝被选中猜碗的鼠、决斗鼠和替身迟到的入碗请求。鼠替身不占碗。披物的本体不能入碗，已经披着的物品也不能让其他鼠钻入 |
+| Advanced | PickUpInteractable.DropServerRpc | 前 | 猜碗用的三只碗只接受本轮授权的放下。目标鼠入场前仍走原版放物。决斗中拦截迟到的放下请求。枪手局放枪须核对当前操作者与枪的双向持有关系 |
+| Advanced | PickUpInteractable.FixedUpdate | 前 | [决斗隔离](../src/RatLab.Advanced/DuelGuard.cs)拦截旧持有引用，避免物品随鼠进入决斗或猜碗场地或已掉落的枪在物理步被拉回手中 |
+| Advanced | RatEnterable.LetRatEnterServerRpc | 前 | [DuelGuard](../src/RatLab.Advanced/DuelGuard.cs) 只允许房主把本轮指定鼠放进指定碗。普通碗拒绝挑战者和替身迟到的入碗请求，披着的物品也不能让其他鼠钻入 |
+| Advanced | RatEnterable.LetRatLeaveServerRpc | 前 | [BowlProps](../src/RatLab.Advanced/BowlProps.cs) 只在原版揭碗或房主收场时允许退出本轮的碗 |
+| Advanced | RatEnterable.OnNetworkSpawn | 后 | [BowlProps.Scene](../src/RatLab.Advanced/BowlProps.Scene.cs) 在客机固定小厨房内的碗，旁观者也要能解析原生占用和持有引用 |
+| Advanced | RatEnterable.LateUpdate | 前 | 拥有端核对占用、物权和位置后让真碗按原版方式跟随鼠，避免把碗带回餐厅 |
 | Advanced | GameCamera.DoThunder | 前 | 决斗双方不受餐厅落雷的闪光、音效和震屏影响 |
 | Advanced | RatEatable.IncrementFoodEatenServerRpc | 前 | 即食与读条吃完后都走此处。房主在放手前核对持有人，按食物编号去重。内鬼按食物每 10% 饱食度减 1 秒报点剩余冷却，满腹也算，保留原版计分 |
 | Advanced | Mousetrap.IsHittingAnything | 前 | 开启「鼠夹与受伤」且原夹已归房主管理时，用原版夹口和图层查询，写回命中结果与 `out RatController rc`。优先命中当前受控的鼠，忽略手持物和补饱食的食物。其它散落物能触发警报。关闭时走原版 |
@@ -62,17 +65,18 @@ v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏
 | Advanced | Placeable.CanBeInteractedBy | 后 | 原夹已触发且夹口无阻时，空手厨师可直接复位。抱鼠时只记下本帧准星扫到的第一只可复位鼠夹，让原版继续找交互目标 |
 | Advanced | Placeable.GetText | 后 | 瞄准可复位的原夹时替换放置提示 |
 | Advanced | Placeable.CompleteInstantInteraction | 前 | 复位借用原版计时交互请求，跳过放手和传送。抱鼠时仍抱着原鼠，手持鼠夹时仍按原版放置 |
-| Advanced | PlayerController.PerformInteractions | 前 | 猜碗双方和披物的鼠清空候选，仍由原版收尾。决斗双方仅保留厨师的这把枪的射击交互。厨师隐身或短晕时清空候选，保留原生取消流程。瞄准笼身且无原版候选时，`CageMove.OfferBody` 尝试补入笼门。抱鼠时仅在无候选或只有本人放鼠时追加复位，送笼等操作优先。最后由 `Hunt.Interact` 读取交互键，已有交互或使用键候选时不分析脚印，不改候选 |
-| Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | `CloakGuard` 拒绝涉及猜碗双方、决斗者、短晕厨师或未完全显形、`Recall.Pending` 时的抓取请求。折返中止或落地后不另留禁抓时间，需手动抓取 |
+| Advanced | PlayerController.PerformInteractions | 前 | 猜碗期间从厨师原版候选中只保留本阶段可揭的碗或可抓的目标鼠。入局鼠和披物的鼠清空候选，仍由原版收尾。决斗双方仅保留厨师的这把枪的射击交互。厨师隐身或短晕时清空候选，保留原生取消流程。瞄准笼身且无原版候选时，`CageMove.OfferBody` 尝试补入笼门。抱鼠时仅在无候选或只有本人放鼠时追加复位，送笼等操作优先。最后由 `Hunt.Interact` 读取交互键，已有交互或使用键候选时不分析脚印，不改候选 |
+| Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | [CloakGuard](../src/RatLab.Advanced/CloakGuard.cs) 在追抓阶段只允许当事厨师按原版条件抓目标鼠，房主复核距离、朝向和遮挡。拒绝决斗中、短晕、未完全显形或召回读条中的抓取。折返中止或落地后不另留禁抓时间，需手动抓取 |
 | Advanced | RatPickupInteractable.CanBeInteractedBy | 后 | 躲碗期间两只鼠都不占用厨师的交互键，保留拿起碗的操作 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | 房主拦截隔碗抓取。命中傀儡师时按伪装类型转抓鼠替身或拿走原物。先通过禁抓与隐身检查，交接失败不抓本体 |
 | Advanced | RatPickupInteractable.GetText | 后 | [PropHint](../src/RatLab.Advanced/PropHint.cs) 确认双向持有后，让厨师看到拿起原物的提示 |
 | Advanced | RatPickupInteractable.PickupClientRpc | 后 | 同帧放下再抓时，客机可能看不到中间的放手。[LocalView](../src/RatLab.Advanced/LocalView.cs) 收到原版抓取通知后，只为本机当前控制的那只鼠清零本地挣扎进度，归还借用的读条。捡鼠尸和魔术师换位均不发这条通知 |
-| Advanced | PickUpInteractable.PickupServerRpc | 前 | 房主拒绝猜碗双方、决斗者、短晕或隐身厨师和套身外层鼠迟到的拾取请求 |
+| Advanced | PickUpInteractable.PickupServerRpc | 前 | 本轮三只碗交给专门的拾取检查。房主拒绝猜碗双方、决斗者、短晕或隐身厨师和鼠替身迟到的普通拾取请求 |
+| Advanced | PickUpInteractable.PickupServerRpc | 前、终结器 | `BowlProps.BeforeLift` 在房主检查阶段、厨师、距离和原物。`AfterLift` 复核真实退碗与双向持有，只记一次成功拾取，异常时也撤销退碗授权 |
 | Advanced | PickUpInteractable.PickupServerRpc | 后 | [毒饵警报](../src/RatLab.Advanced/PoisonAlarm.cs)开启时，房主核对已下药的食物与笼外自由鼠的持有关系和所有权。每份只在首次有效拾取时向真人厨师单发拿取位置 |
 | Advanced | PickUpInteractable.HardSetPosition | 前 | [Swap.AlignItem](../src/RatLab.Advanced/Swap.cs) 只检查职业局客机当前控制且归本机所有的鼠。若鼠仍指向这件物品，但物品已不归本机或 `HeldBy` 不再指向该鼠，跳过本次持物对齐 |
 | Advanced | PickUpInteractable.PickupServerRpc | 前 | [PropInteraction](../src/RatLab.Advanced/PropInteraction.cs) 在披物和转交期间只放行本次合法拾取，拦下会覆盖持有关系的旧请求 |
-| Advanced | PickUpInteractable.PickupServerRpc | 前、后 | [PropPickup](../src/RatLab.Advanced/PropPickup.cs) 先记下原碗和占用鼠，再核对鼠已出碗且厨师确实拿到同一只碗。仅向合格的傀儡师发放一次加速 |
+| Advanced | PickUpInteractable.PickupServerRpc | 前、后 | [PropPickup](../src/RatLab.Advanced/PropPickup.cs) 只检查普通藏身碗。先记下原碗和占用鼠，再核对鼠已出碗且厨师确实拿到同一只碗。仅向合格的傀儡师发放一次加速 |
 | Advanced | PickUpInteractable.DropServerRpc | 前 | 拦截披物期间的普通放下和换手后旧持有人的迟到请求 |
 | Advanced | Throwable.ThrowObjectServerRpc | 前 | 阻止旧投掷请求给所披物品写入速度 |
 | Advanced | ReloadGunInteractable.LoadGunServerRpc | 前 | 枪或子弹正在被披着时不装填 |
@@ -112,12 +116,12 @@ v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 身体尚在时不显示法阵复活。其他交互完全沿用原版 |
 | Advanced | GameManager.CreateGhostRatServerRpc | 前 | 身体已交出控制权时忽略死后三秒的重复生成请求 |
 | Advanced | GameManager.ReviveGhostRatServerRpc | 前 | 房主拒绝用临时幽灵创建第二个活鼠 |
-| Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗失败时只在短晕期间限制厨师控制。敲锅定身时只在 `Time.inFixedTimeStep` 阻止本人移动输入，仍可转头、交互 |
-| Advanced | GameScreen.UpdateEmoteMenu | 前 | 表情轮盘单独读按键。鼠在猜碗或临时观战时让本次调用走无角色分支，收起已开的轮盘 |
+| Advanced | PlayerController.CanControlCharacter | 后 | `Movement.Control` 限制准备入场的猜碗双方、放逐中的鼠和套身观战者的角色操作。枪手决斗失败时只在短晕期间限制厨师控制。敲锅定身时只在 `Time.inFixedTimeStep` 阻止本人移动输入，仍可转头、交互 |
+| Advanced | GameScreen.UpdateEmoteMenu | 前 | 表情轮盘单独读按键。鼠在猜碗准备阶段或临时观战时让本次调用走无角色分支，收起已开的轮盘 |
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | `PropInteraction` 在披物或穿脱当帧阻止表情轮盘打开 |
 | Advanced | HatHolder.SetIndex | 前 | 只将傀儡师本次戴帽的编号换成外层鼠的编号，两人的帽子网络变量保持原值 |
 | Advanced | RatController.InFirstPerson | 后 | 临时观战时两只鼠都按傀儡师的第一人称开关处理显隐。自由镜头、结算和装扮界面沿用原版 |
-| Advanced | GameCamera.LateUpdate | 指令替换 | 套身时改换跟随对象。屏蔽被套者与猜碗当事人的转向输入，保留本人的语音和菜单 |
+| Advanced | GameCamera.LateUpdate | 指令替换 | 套身时改换跟随对象。屏蔽被套者与猜碗准备阶段双方的转向输入，保留本人的语音和菜单 |
 | Advanced | GameCamera.LateUpdate | 后 | 观战、披物及交还镜头时，检查身体到最终镜位的障碍。遇阻时收回镜头并清零 `camVelo` |
 | Advanced | GameManager.CheckWinConditions | 前、后 | 前缀记下餐厅星数，后缀比较原版结算结果。同一批完成两项只起一次锁，星数归零时不再上锁 |
 | Advanced | GameManager.GoalIsCompleteNow | 前 | 锁内返回未完成，跳过任务扣星。原版仍检查存活、入笼等其他胜负条件 |
@@ -174,6 +178,8 @@ v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏
 
 ## 核对权限与场景
 
+- [赌徒](../src/RatLab.Advanced/Gamble.cs)用原身体和原版语音。房主与当事客机按同一[场地](../src/RatLab.Advanced/BowlStage.cs)定位。[三个碗](../src/RatLab.Advanced/BowlProps.Scene.cs)由房主从已登记的 `bowl` 网络预制体生成。复核揭对后先放下碗，再次按交互键才可抓鼠。只有 `HeldRat` 和 `HeldByVar` 一致才算抓住。
+
 - [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。手动拿起、放下及餐厅射击仍走原版。
 - [准星判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。放逐和发起决斗共用 `Select`，先查中心，未命中时才查近旁的 `GunHitbox`。偏角上限 2°，到鼠身边缘的偏移上限 0.22 米。每个备选再沿视线核对实际遮挡。房主只接受原目标，失效时不改选。决斗射击用 `Hit`，仍须直接打中。
 - [放逐结算](../src/RatLab.Advanced/Exile.cs)只在第三次失误正式结算或有效挑战超时时发出一次 `ExileFailed`。核对原厨师看到的三秒标记在出发点，鼠移开时不跟随。正常通关、取消、未入场和掉线不发提示，不额外击晕。
@@ -219,7 +225,6 @@ v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏
 ## 不另打补丁的路径
 
 - [塔罗师](../src/RatLab.Advanced/Tarot.cs)从 `LocalView.SendAimed` 读嘲讽键，`Session.RequestTarot` 发送两具身体和按键时刻。对照自抽、给内鬼抽、换身、冷却刚结束和已被抱几种输入。核对普通鼠、内鬼和幽灵都看见同一张牌，厨师不收牌。确认普通嘲讽不会再抽一张。房主写 `HungerAmountVar`，审判调用 `ReviveClientRpc` 唤醒昏迷鼠，不代做治疗。高塔放物成功后才用 `ShowAlertClientRpc` 报点。
-- [赌徒](../src/RatLab.Advanced/Gamble.cs)与被选中的鼠保留原身体。核对房主是厨师、是鼠或仅旁观时，[开场通知](protocol.md#赌徒猜碗)是否只发双方，厨师的 `Bowl` 必须为 0。命中时先解除猜碗限制，再用 `RatPickupInteractable.PickUpRatServerRpc`。复核厨师的 `HeldRat` 与鼠的 `HeldByVar`，抓取保护仍生效。另查猜错、超时和断线不触发抓取。
 - [决斗房](../src/RatLab.Advanced/DuelStage.cs)由每端在本机构建，复用餐厅网格和材质。[原地留影](../src/RatLab.Advanced/DuelGhost.cs)只取角色外观，不给虚影挂控制器、碰撞体或网络身份。角色仍由本人控制。
 - [双方传送](../src/RatLab.Advanced/DuelView.cs)由各自的拥有端调用原版 `TeleportTo`。厨师还要同步模型和双臂刚体，重设 `leftArmTarget`、`rightArmTarget`。鼠要重设 `startJumpY` 和两项跳跃缓存。另查相机的 `camVelo` 与 `camYaw`。连接关闭时只在本机收回仍存在的身体。核对结果帧、掉线、原局先结束及直接重开时的地点、持物与首帧视角。
 
@@ -269,7 +274,7 @@ v47 的四个核心插件共注册 **142 次**，涉及 **109 个不同的游戏
 
 先运行[本机验证](maintenance.md)。[契约检查器](../tests/RatLab.ContractCheck/Program.cs)核对补丁参数、转译目标、调用顺序和部分分支。另查 `AlternateStation` 的签名与摆位、地点行调用，桌烛三个接入点、火焰写入与完成者记录，以及[状态帧](protocol.md#frame)的偏移和参数读取。
 
-在 `CheckCardMessages`、`CheckCardActions` 中检查[四种定向消息](../src/RatLab.Advanced/Rules/CardMessages.cs)的收发与校验、抽牌目标和时钟、猜碗结果及原版抓取顺序。用[传输测试](../tests/RatLab.Tests/Transport/CardSessionTests.cs)核对非法字段与收件范围，用[组合场景](../tests/RatLab.Smoke/CardScenarios.cs)对照实际规则。延迟下的输入、现场画面与角色控制另做联机复核。
+`CheckCardMessages`、`CheckCardActions`、`CheckPrivateBowls` 与 `CheckBowlRoom` 核对[消息布局](../src/RatLab.Advanced/Rules/CardMessages.cs)、抽牌、猜碗收件人及原版进出碗和抓取入口。另查[塔罗收发](../tests/RatLab.Tests/Transport/CardSessionTests.cs)、[猜碗收发](../tests/RatLab.Tests/Transport/GambleSessionTests.cs)和[阶段边界](../tests/RatLab.Tests/GambleRulesTests.cs)。实际时序和操作见[三端检查](maintenance.md#三端检查)。
 
 核对嘲讽清零顺序、接近音乐的距离来源和离体动画的倒地判断。套身另查抓取关系、换肤与戴帽、相机取景和遮挡、语音输入的调用位置。`CheckPropRequest`、`CheckPropTransfer`、`CheckBowlDecoys` 分别核对披物起手、原物交接和假碗生成。锁机另查扣星分支、交互读条与各装置写入完成状态的位置。
 

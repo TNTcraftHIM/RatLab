@@ -156,9 +156,7 @@ namespace RatLab.Advanced
                 Tarot.Receive(result);
         }
 
-        // 两边收到的原通知分开保存。切换视角只重放当前身体的题面，绝不从鼠的消息构造厨师题面。
-        private static GambleNotice _chefTurn, _ratTurn;
-
+        // 两具身体共用真实连接，通知和就绪回执仍按对应的练习席位派发。
         public static void SendGamble(ulong to, GambleNotice notice)
         {
             if (!Room.GamblerLesson || !Room.Ready || !notice.Valid)
@@ -166,36 +164,17 @@ namespace RatLab.Advanced
             var actor = API.Round.ControlledPlayer(to);
             if (!actor || actor.NetworkObjectId != notice.Actor)
                 return;
-            if (actor is ChefController && notice.Side == GambleSide.Chef)
-                _chefTurn = notice.Result == GambleResult.Pending ? notice : default;
-            else if (actor is RatController && notice.Side == GambleSide.Rat)
-                _ratTurn = notice.Result == GambleResult.Pending ? notice : default;
-            else
+            if (notice.Side == GambleSide.Chef ? actor is ChefController : actor is RatController)
+                BowlRound.Receive(actor, notice);
+        }
+
+        public static void ReadyGamble(uint turn, ulong actor)
+        {
+            if (!Room.GamblerLesson || !Room.Ready || !BowlRound.Active)
                 return;
-            if (actor.IsControlled)
-                GambleView.Receive(notice);
-        }
-
-        internal static void ShowGambleHand()
-        {
-            var actor = GameManager.instance.GetControlledPlayerController();
-            var notice = actor is ChefController ? _chefTurn : _ratTurn;
-            if (actor && Gamble.Contains(actor) && notice.Valid && notice.Actor == actor.NetworkObjectId)
-                GambleView.Receive(notice);
-        }
-
-        internal static void ClearGamble()
-        {
-            _chefTurn = _ratTurn = default;
-            GambleView.Clear();
-        }
-
-        public static void RequestGamble(uint turn, byte bowl)
-        {
-            var choice = new GambleChoice { Turn = turn, Bowl = bowl };
-            if (Room.GamblerLesson && Room.Ready && !PracticeHub.Open && !PracticeFocus.Blocked && choice.Valid &&
-                Exercises.Chef.IsControlled && Gamble.Choose(Exercises.Chef.OwnerClientId, turn, bowl))
-                Room.Refresh();
+            PlayerController player = Exercises.Chef.NetworkObjectId == actor ? Exercises.Chef : BowlRound.Rat;
+            if (player && player.IsSpawned && player.NetworkObjectId == actor)
+                Gamble.Ready(Plugin.Seat(player), turn, actor);
         }
 
         // 练习房本人就是房主，分身直接走原版嘲讽事件。

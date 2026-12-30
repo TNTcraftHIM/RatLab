@@ -19,6 +19,8 @@
 
 - [原版玩法核对清单](research/stock-coverage.md)整理模式、任务、交互、物品、场景、输入与合作 AI 的静态证据。隔离实测和待检验的变体见[餐厅研究](research/restaurant.md)与[离线交互图](research/restaurant-lab.html)。
 
+- [餐厅里的信息与响应时间](research/restaurant-response.md)记录翻牌、真碗、推酒协作与灯控的依据和反例。
+
 - [战局影响](research/decision-impact.md)与[公开模型](research/public-balance.md)用于判断是否值得改变规则。[追猎与笼中饥饿](research/hunter-pressure.md)、[脚印分析](research/track-design.md)和[放逐](research/banishment.md)保留早期设计对照。联机规则见[追猎者](design.md#追猎者)和[放逐者](design.md#放逐者)，核对时机见[技能时序](ability-timing.md#持续时间里哪些值会变)。
 
 - [职业与大房复盘](research/party-v25/README.md)附可重算的组队上界及单变量对照。[关卡路线](research/routes-v23.md)说明两种中门、模板图和任务池为何要分开验。[吧台尾酒](research/last-call.md)记录在原任务中增加另一种做法的代价和反例。独立三维几何的试验在[后续关卡研究](research/routes-v23.md#外部几何的下一步)中说明。

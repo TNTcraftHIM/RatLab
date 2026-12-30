@@ -44,5 +44,5 @@ style.gunslinger	空手按 {0} 召回枪，持枪时准星靠近真人鼠按 {0}
 style.gunslinger.tip	决斗中按 {1} 开枪。命中赢 {3} 发实弹，全空或超时掉枪并眩晕 {2:0.#} 秒	Fire with {1}. Hit for +{3} bullets. Miss all or time out and drop the gun, stunned for {2:0.#}s.
 style.exile	空手时准星靠近自由行动的真人鼠，按 {0} 放逐最多 {2} 秒。鼠闯关失败或超时，你的剩余冷却减半	Aim near a free rat empty-handed. Press {0} to banish for up to {2}s. Failure or timeout halves your remaining cooldown.
 style.exile.tip	跳缝和方向挑战各半。回场时每次失误扣 {2}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. −{2}% Fullness per miss. 3 misses or a timeout mark the return spot for 3s.
-style.gambler	空手按 {0}，随机拉一只 {2} 米内的鼠来猜碗	Press {0} empty-handed to challenge a random rat within {2} m.
-style.gambler.tip	只有鼠知道藏在哪只碗下。{2} 秒内三选一，猜中抓鼠，猜错各自回场	Only the rat knows the bowl. Pick one of three in {2}s. Catch it or both return.
+style.gambler	空手按 {0}，随机拉一只 {2} 米内的鼠进厨房	Press {0} empty-handed to take a random rat within {2} m to the kitchen.
+style.gambler.tip	{2} 秒内走近按 {1} 揭碗。自动放下后，{3:0.#} 秒内再按 {1} 抓鼠	Move close. Press {1} to lift a bowl within {2}s. Once it drops, press {1} again within {3:0.#}s to grab.

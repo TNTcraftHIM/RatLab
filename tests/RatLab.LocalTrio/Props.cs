@@ -148,20 +148,6 @@ public sealed partial class TrioProbe
         }
     }
 
-    private static bool CanHold(PlayerController holder, PickUpInteractable item) => holder && holder.IsSpawned &&
-        item && item.IsSpawned && holder.HeldObject == item && item.HeldBy == holder && item.OwnerClientId == holder.OwnerClientId;
-    private static bool StockHold(RatController holder, PickUpInteractable item) => CanHold(holder, item);
-
-    private static void AimChef(Vector3 point)
-    {
-        var eye = _chef.CameraPositionTransform;
-        var delta = point - eye.position;
-        _chef.CharacterController.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(delta, Vector3.up));
-        eye.localEulerAngles = new Vector3(Quaternion.LookRotation(point - eye.position).eulerAngles.x, 0, 0);
-        Physics.SyncTransforms();
-        GameCamera.instance.HardsetPosition();
-    }
-
     private static bool Unpaired => !Paired && Id("PuppetActor") == 0 && Id("PuppetShell") == 0 &&
         Read(_puppet, "PropActor") == null && Read(_puppet, "Prop") == null;
     private static bool Masked => _actor.RatAnimation.RatRenderers.Count > 0 &&

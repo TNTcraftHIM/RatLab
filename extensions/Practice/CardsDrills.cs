@@ -7,20 +7,8 @@ internal static partial class Exercises
 {
     internal static bool CanStageGamble => Room.GamblerLesson && Room.Ready && Chef.IsControlled &&
         Gamble.Idle && !BowlRound.Active;
-    internal static bool CanSwitchGambleView => GambleParticipant();
-
-    private static RatController GambleParticipant()
-    {
-        if (!Room.GamblerLesson || !Room.Ready || !_game.InTestModeVar.Value)
-            return null;
-        if (BowlRound.Enabled)
-            return BowlRound.Active ? BowlRound.Rat : null;
-        // 在鼠视角等到超时后仍能切回厨师。厨师只能切到本轮抽中的鼠。
-        foreach (var mouse in Mice)
-            if (mouse && mouse.IsSpawned && (Chef.IsControlled ? Gamble.Contains(mouse) : mouse.IsControlled))
-                return mouse;
-        return null;
-    }
+    internal static bool CanSwitchGambleView => BowlRound.Enabled && Room.Ready && _game.InTestModeVar.Value &&
+        BowlRound.Active && BowlRound.Rat && BowlRound.Rat.IsSpawned;
 
     private static void PrepareGambler()
     {
@@ -55,26 +43,17 @@ internal static partial class Exercises
 
     internal static void SwitchGambleView()
     {
-        var mouse = GambleParticipant();
-        if (!mouse)
+        if (!CanSwitchGambleView)
             return;
-        if (BowlRound.Active)
-        {
-            SwitchSide(mouse);
-            Room.Refresh();
-            return;
-        }
-        GambleView.Clear();
-        SwitchSide(mouse);
+        SwitchSide(BowlRound.Rat);
         Room.Refresh();
-        Session.ShowGambleHand();
     }
 
     internal static void BowlChefView()
     {
         _aimUntil = 0;
-        if (Rat.IsControlled)
-            SwitchSide(Rat);
+        if (BowlRound.Rat && BowlRound.Rat.IsControlled)
+            SwitchSide(BowlRound.Rat);
     }
 
     internal static bool TarotPartnerNear { get; private set; }

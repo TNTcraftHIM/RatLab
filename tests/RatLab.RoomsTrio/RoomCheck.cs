@@ -73,7 +73,7 @@ public sealed partial class TrioProbe
             Convert.ToInt32(Rooms("RoomSync", "Size")) == 6);
         // The remix must not start an Advanced session. Check its assembly contract without sending frames.
         int Size(string name) => System.Runtime.InteropServices.Marshal.SizeOf(Advanced(name));
-        Require("v47 Advanced protocol idle", (string)Read(_session, "Channel") == "ratlab.advanced.v47" &&
+        Require("v48 Advanced protocol idle", (string)Read(_session, "Channel") == "ratlab.advanced.v48" &&
             (int)Read(_session, "FrameBytes") == 383 && Size("Frame") == 379 && Size("Tuning") == 67 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Size("TaskFrame") == 29 && !Fresh && Epoch == 0);
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;

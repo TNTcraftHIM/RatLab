@@ -6,76 +6,120 @@ namespace RatLab.Tests;
 
 public class GambleRulesTests
 {
+    private const uint Turn = 0x80000031;
+    private const double Start = 42.125;
+
     [Theory]
-    [InlineData(0ul)]
-    [InlineData((1ul << 48) + 7)]
-    public void OnlyTheOwnerMayPickOneOfThreeBowlsForTheCurrentTurnBeforeTheDeadline(ulong owner)
+    [InlineData((byte)GambleSide.Chef)]
+    [InlineData((byte)GambleSide.Rat)]
+    public void BothOwnersMustBeReadyBeforeTheFullFiveSecondsBegin(byte first)
     {
-        const uint turn = 0x80000031;
-        const double until = 42.125;
-        var game = new GambleRules(owner, turn, 2, until);
-        Assert.Equal(turn, game.Turn);
-        Assert.Equal(until, game.Until);
-        double last = Math.BitDecrement(until);
-        Assert.False(game.Expired(last));
-        Assert.True(game.Expired(until));
-        Assert.False(game.CanChoose(owner ^ 1, turn, 2, last));
-        Assert.False(game.CanChoose(owner, turn - 1, 2, last));
-        Assert.False(game.CanChoose(owner, turn + 1, 2, last));
-        for (int i = 0; i <= byte.MaxValue; i++)
-        {
-            byte pick = (byte)i;
-            Assert.Equal(i is >= 1 and <= 3, game.CanChoose(owner, turn, pick, last));
-            Assert.False(game.CanChoose(owner, turn, pick, until));
-            Assert.Equal(GambleResult.Timeout, game.Resolve(pick, until));
-            Assert.Equal(i switch
-            {
-                2 => GambleResult.Hit,
-                1 or 3 => GambleResult.Miss,
-                _ => GambleResult.Cancelled
-            }, game.Resolve(pick, last));
-        }
-        foreach (double now in new[] { -.01, double.NaN, double.PositiveInfinity, double.NegativeInfinity })
-        {
-            Assert.False(game.CanChoose(owner, turn, 2, now));
-            Assert.Equal(GambleResult.Cancelled, game.Resolve(2, now));
-        }
+        var game = new GambleRules(Turn, 2, Start);
+        var side = (GambleSide)first;
+        var other = side == GambleSide.Chef ? GambleSide.Rat : GambleSide.Chef;
+        double deadline = Start + GambleRules.PrepareSeconds;
+        Assert.True(game.Valid);
+        Assert.Equal(GambleResult.Preparing, game.Phase);
+        Assert.Equal(deadline, game.Until);
+        Assert.False(game.Ready(side, Turn + 1, Start));
+        Assert.False(game.Ready((GambleSide)0, Turn, Start));
+        Assert.False(game.Open(Start, 5));
+        Assert.True(game.Ready(side, Turn, Start));
+        Assert.False(game.Ready(side, Turn, Start));
+        Assert.False(game.Open(Start, 5));
+        Assert.False(game.CanLift(Start));
+        Assert.False(game.CanCatch(Start));
+        double last = Math.BitDecrement(deadline);
+        Assert.True(game.Ready(other, Turn, last));
+        Assert.True(game.Open(last, 5));
+        Assert.Equal(last + 5, game.Until);
+        Assert.Equal(GambleResult.Pending, game.Phase);
+        Assert.False(game.Open(last + 1, 5));
+        Assert.False(game.Ready(other, Turn, last + 1));
+        Assert.Equal(last + 5, game.Until);
     }
 
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void OnlyTheRatLearnsTheAnswerUntilTheGuessOrTimeout(byte answer)
+    public void OnlyThePreparingRatLearnsTheSlotAndLiftingTheCorrectBowlIsNotACatch(byte answer)
     {
-        var game = new GambleRules(0, 23, answer, 12.5);
-        Assert.True(game.CanChoose(0, 23, answer, 0));
-        Assert.Equal(0, game.Secret(GambleSide.Chef, GambleResult.Pending));
-        Assert.Equal(answer, game.Secret(GambleSide.Rat, GambleResult.Pending));
-        foreach (var side in new[] { GambleSide.Chef, GambleSide.Rat })
-        {
-            Assert.Equal(0, game.Secret(side, GambleResult.Cancelled));
-            Assert.Equal(0, game.Secret(side, (GambleResult)5));
-            foreach (var result in new[] { GambleResult.Hit, GambleResult.Miss, GambleResult.Timeout })
-                Assert.Equal(answer, game.Secret(side, result));
-        }
-        Assert.Equal(0, game.Secret((GambleSide)3, GambleResult.Hit));
+        var game = new GambleRules(Turn, answer, Start);
+        Assert.Equal((byte)0, game.Secret(GambleSide.Chef));
+        Assert.Equal((byte)0, game.Secret((GambleSide)3));
+        Assert.Equal(answer, game.Secret(GambleSide.Rat));
+        Assert.True(game.Ready(GambleSide.Rat, Turn, Start));
+        Assert.True(game.Ready(GambleSide.Chef, Turn, Start));
+        Assert.True(game.Open(Start, 5));
+        Assert.Equal((byte)0, game.Secret(GambleSide.Rat));
+        Assert.False(game.Lift(answer, Math.BitDecrement(Start)));
+        Assert.False(game.Lift(answer, game.Until));
+        Assert.False(game.Lift(0, Start));
+        Assert.False(game.Lift(4, Start));
+        double lifted = Math.BitDecrement(game.Until);
+        Assert.True(game.Lift(answer, lifted));
+        Assert.Equal(GambleResult.Lifting, game.Phase);
+        Assert.False(game.Lift(answer, lifted));
+        Assert.False(game.CanCatch(lifted));
+        Assert.Equal(lifted + .15, game.Until);
+        Assert.Equal(GambleResult.Lifting, game.FinishLift(Math.BitDecrement(game.Until)));
+        double dropped = game.Until + .04;
+        Assert.Equal(GambleResult.Chasing, game.FinishLift(dropped));
+        Assert.Equal(dropped + 1.4, game.Until);
+        Assert.Equal((byte)0, game.Secret(GambleSide.Chef));
+        Assert.False(game.CanLift(dropped));
+        Assert.False(game.CanCatch(Math.BitDecrement(dropped)));
+        Assert.True(game.CanCatch(dropped));
+        Assert.True(game.CanCatch(Math.BitDecrement(game.Until)));
+        Assert.False(game.CanCatch(game.Until));
+        Assert.True(game.Expired(game.Until));
+        Assert.Equal(GambleResult.Chasing, game.FinishLift(dropped + 1));
+        Assert.Equal(dropped + 1.4, game.Until);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(10)]
+    public void AWrongBowlEndsTheTurnWithoutAChase(byte seconds)
+    {
+        for (byte answer = 1; answer <= 3; answer++)
+            for (int slot = 1; slot <= 3; slot++)
+            {
+                if (slot == answer)
+                    continue;
+                var game = new GambleRules(Turn, answer, Start);
+                Assert.True(game.Ready(GambleSide.Chef, Turn, Start));
+                Assert.True(game.Ready(GambleSide.Rat, Turn, Start));
+                Assert.True(game.Open(Start, seconds));
+                Assert.Equal(Start + seconds, game.Until);
+                Assert.True(game.Lift(slot, Start));
+                Assert.Equal(slot, game.Choice);
+                Assert.False(game.Lift(answer, Start + .01));
+                Assert.Equal(GambleResult.Miss, game.FinishLift(game.Until));
+                Assert.False(game.CanCatch(game.Until));
+                Assert.False(game.CanLift(game.Until));
+            }
     }
 
     [Fact]
-    public void InvalidRoundsCannotAcceptAPickOrRevealAnAnswer()
+    public void PreparingCannotResumeAfterItsDeadlineOrWithAnInvalidClock()
     {
-        GambleRules[] rounds =
+        var game = new GambleRules(Turn, 1, Start);
+        Assert.True(game.Ready(GambleSide.Chef, Turn, Start));
+        foreach (double now in new[] { Start - .01, game.Until, double.NaN, double.PositiveInfinity, double.NegativeInfinity })
+            Assert.False(game.Ready(GambleSide.Rat, Turn, now));
+        Assert.False(game.Open(game.Until, 5));
+        GambleRules[] invalid =
         [
-            default, new(7, 0, 1, 10), new(7, 2, 0, 10), new(7, 2, 4, 10),
-            new(7, 2, 1, 0), new(7, 2, 1, double.NaN), new(7, 2, 1, double.PositiveInfinity)
+            new(0, 1, Start), new(Turn, 0, Start), new(Turn, 4, Start),
+            new(Turn, 1, -.01), new(Turn, 1, double.NaN), new(Turn, 1, double.PositiveInfinity)
         ];
-        foreach (var game in rounds)
+        foreach (var round in invalid)
         {
-            Assert.False(game.CanChoose(7, game.Turn, 1, 0));
-            Assert.Equal(GambleResult.Cancelled, game.Resolve(1, 0));
-            Assert.Equal(0, game.Secret(GambleSide.Rat, GambleResult.Pending));
-            Assert.Equal(0, game.Secret(GambleSide.Chef, GambleResult.Hit));
+            Assert.False(round.Valid);
+            Assert.False(round.Ready(GambleSide.Rat, Turn, Start));
+            Assert.Equal((byte)0, round.Secret(GambleSide.Rat));
         }
     }
 

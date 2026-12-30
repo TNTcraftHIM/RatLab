@@ -5,14 +5,13 @@ using System.Linq;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
+    private static byte ViewAnswer => (byte)Read(Advanced("GambleView"), "Answer");
     private static object Hand => Read(Advanced("GambleView"), "State");
     private static bool HandVisible => (bool)Read(Advanced("GambleView"), "Visible");
     private static bool InHand => (bool)Read(Advanced("GambleView"), "Active");
@@ -27,10 +26,6 @@ public sealed partial class TrioProbe
         Require("two unclaimed native meals before the bowl game", items.Length == 2);
         return string.Join("|", items.Select(p => p.NetworkObjectId));
     }
-
-    private static bool StockHold(RatController rat, PickUpInteractable item) =>
-        rat && rat.IsSpawned && item && item.IsSpawned && item.HeldBy == rat && rat.HeldObject == item &&
-        item.OwnerClientId == rat.OwnerClientId;
 
     private static void StageBowls()
     {
@@ -49,36 +44,23 @@ public sealed partial class TrioProbe
         GameCamera.instance.HardsetPosition();
     }
 
-    // Compare the actual local UI to the private notice. Only the rat gets a different keycap and marker.
-    private static bool BlindPanel(byte bowl)
+    private static bool BowlPrompt(bool result, bool hit = false)
     {
-        var panel = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Gamble/Panel");
-        if (!panel || !panel.gameObject.activeInHierarchy || !InHand || !HandVisible)
+        var screen = Canvas.GetScreen<GameScreen>().transform;
+        var root = screen.Find("RatLab Bowl");
+        if (!root || !root.gameObject.activeInHierarchy || GameObject.Find("RatLab Bowl Cover"))
             return false;
-        var title = panel.Find("Title")?.GetComponent<TextMeshProUGUI>();
-        var table = panel.Find("Table")?.GetComponent<RawImage>();
-        if (!Visible(title) || title.isTextTruncated || !table ||
-            (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null &&
-                (!table.isActiveAndEnabled || !table.texture)))
+        var action = root.Find("Action")?.GetComponent<TextMeshProUGUI>();
+        var clock = root.Find("Clock")?.GetComponent<TextMeshProUGUI>();
+        var hint = root.Find("Hint")?.GetComponent<TextMeshProUGUI>();
+        if (!Visible(action) || action.isTextTruncated || action.isTextOverflowing || !clock || !hint)
             return false;
-        var caps = Enumerable.Range(1, 3).Select(i => panel.Find($"Bowl {i}/Keycap/Paper")?.GetComponent<Image>()).ToArray();
-        if (caps.Any(c => !c || !c.isActiveAndEnabled))
-            return false;
-        var secret = panel.Find("Secret");
-        if (Cook)
-            return !secret && bowl == 0 && title.text == "老鼠藏在哪只碗下？" && caps.All(c => c.color == caps[0].color);
-        return bowl is >= 1 and <= 3 && title.text == $"你在 {bowl} 号碗下" && secret && secret.gameObject.activeInHierarchy &&
-            Mathf.Abs(secret.localPosition.x - panel.Find("Bowl " + bowl).localPosition.x) < .1f &&
-            caps.Count(c => c.color == caps[bowl - 1].color) == 1;
-    }
-
-    private static bool BowlResult(byte answer, byte choice, bool hit)
-    {
-        var line = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Gamble Result/Message")?.GetComponent<TextMeshProUGUI>();
-        string expected = hit
-            ? Cook ? $"猜中了！你从 {answer} 号碗下抓到了老鼠" : $"厨师猜中了！你在 {answer} 号碗下被抓了"
-            : Cook ? $"{choice} 号碗是空的！老鼠藏在 {answer} 号碗下" : $"厨师掀了 {choice} 号碗，你从 {answer} 号碗下跑了";
-        return !InHand && !HandVisible && Visible(line) && !line.isTextTruncated && line.text == expected;
+        if (result)
+            return !InHand && !HandVisible && !Visible(clock) && !Visible(hint) && action.text ==
+                (hit ? Cook ? "抓住了！" : "厨师抓住了你" : Cook ? "空碗，鼠跑了！" : "厨师揭错了，你逃掉了！");
+        return InHand && HandVisible && Visible(clock) && !clock.isTextTruncated && clock.text.EndsWith(" 秒") &&
+            (Cook ? action.text == "走近碗，对准后按 E 揭开" && !Visible(hint) :
+                action.text == $"你在 {_answer} 号碗下" && Visible(hint) && hint.text == "移动会让厨师看见碗动");
     }
 
     private static IEnumerable<Func<bool>> CheckBowls()
@@ -90,11 +72,13 @@ public sealed partial class TrioProbe
         var ids = CardsData("host", "bowl-items").Split('|').Select(s => ulong.Parse(s, CultureInfo.InvariantCulture)).ToArray();
         var spawned = Net.SpawnManager.SpawnedObjects;
         yield return Until("native bowl items", () => ids.All(spawned.ContainsKey));
+        HashSet<ulong> Containers() => new(spawned.Values.Where(o => o && o.GetComponent<RatEnterable>()).Select(o => o.NetworkObjectId));
+        var native = Containers();
         var first = spawned[ids[0]].GetComponent<PickUpInteractable>();
         var second = spawned[ids[1]].GetComponent<PickUpInteractable>();
         Require("bowl game starts empty and no earlier notices", CardTablesClear && first && second &&
             first != second && !first.HeldBy && !second.HeldBy && !_actor.HeldObject && !_shell.HeldObject &&
-            !_chef.IsHoldingItem && _notices == 0 && _wire == 0 && _picks == 0);
+            !_chef.IsHoldingItem && _notices == 0 && _wire == 0 && _ready == 0 && ReadyActors.Count == 0);
         yield return CardsGate("bowl-empty");
         if (!Cook)
         {
@@ -114,7 +98,9 @@ public sealed partial class TrioProbe
         Require("both meals settled in the original grips", StockHold(_actor, first) && StockHold(_shell, second) &&
             first.LastHeldBy == _actor && second.LastHeldBy == _shell && !me.GetCurrentInteractable());
         static Vector3 Flat(PlayerController who) => Vector3.ProjectOnPlane(who.CharacterController.bounds.center, Vector3.up);
-        var origin = Flat(me);
+        var origin = me.CharacterController.transform.position;
+        var eye = Cook ? _chef.CameraPositionTransform : ((RatController)me).FirstPersonCameraPosition;
+        var facing = eye.rotation;
         var start = ServerNow;
         Log($"bowls r={round} stage=ready first={first.NetworkObjectId} second={second.NetworkObjectId} held=2");
         yield return CardsGate("bowl-ready");
@@ -133,80 +119,94 @@ public sealed partial class TrioProbe
         var kept = tarotPicked ? second : first;
         bool playing = Cook || target.IsOwner;
         string side = Cook ? "Chef" : playing ? "Rat" : "Observer";
-        if (playing)
-            yield return Until("own private table", () => _notices == 1 && HandVisible && InHand, 3);
+        // A third player keeps the ordinary restaurant view and the other meal. Never read the host's referee.
+        bool AtTable(PlayerController player) => Vector3.Distance(player.CharacterController.transform.position, KitchenCenter) < 5;
+        float trace = Now + .5f;
+        bool InKitchen()
+        {
+            bool arrived = AtTable(_chef) && AtTable(target) && !AtTable(witness) && target.EnteredObject &&
+                target.EnteredObject.EnteredBy == target && target.EnteredObject.OwnerClientId == target.OwnerClientId &&
+                (!playing || SeenHand("Pending") && BowlPrompt(false));
+            if (!arrived && Now >= trace)
+            {
+                trace = Now + 1;
+                Log($"kitchenEntry side={side} notices={_notices} ready={_ready} body={target.CharacterController.transform.position:F3} " +
+                    $"chef={_chef.CharacterController.transform.position:F3} entered={target.EnteredObject?.NetworkObjectId} " +
+                    $"action={Canvas.GetScreen<GameScreen>().transform.Find("RatLab Bowl/Action")?.GetComponent<TextMeshProUGUI>()?.text}");
+            }
+            return arrived;
+        }
+        yield return Until("native bodies in the kitchen and real two-way bowl occupancy", InKitchen, 6);
         yield return CardsGate("bowl-drawn", target.NetworkObjectId.ToString(CultureInfo.InvariantCulture));
         Require("both endpoints and witness saw the same native drop", Roles.All(r =>
             CardsData(r, "bowl-drawn") == target.NetworkObjectId.ToString(CultureInfo.InvariantCulture)));
-        if (playing)
-        {
-            Move = Vector2.right;
-            // A stale interaction must not restore the dropped object to either locked hand.
-            dropped.StartInteract(me);
-        }
-        yield return Delay(.22f);
-        Move = Vector2.zero;
+        var entrants = new PlayerController[] { _chef, target };
+        Require("only occupied seats report ready once", ReadyActors.SetEquals(entrants
+            .Where(p => Host && !p.IsOwner).Select(p => p.NetworkObjectId)) && _ready == (playing ? 1 : 0));
+        var active = Containers();
+        active.ExceptWith(native);
         var hand = Hand;
-        byte bowl = (byte)Read(hand, "Bowl");
-        double deadline = (double)Read(hand, "Until");
-        bool locked = !me.CanControlCharacter();
-        bool marker = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Gamble/Panel/Secret");
+        byte bowl = ViewAnswer;
+        double deadline = HandUntil("Pending");
+        bool secret = bowl != 0;
+        bool SameGrips() => Loose(target, dropped) && StockHold(witness, kept) && !witness.IsHeldByChef;
         Require("only the drawn rat sees the secret before the guess", Fresh && Epoch == _epoch && !_badPacket &&
-            locked == playing && marker == target.IsOwner && _notices == (playing ? 1 : 0) && _wire == (playing && !Host ? 1 : 0) &&
-            (playing ? hand.Equals(_lastNotice) && BlindPanel(bowl) && (byte)Read(hand, "Choice") == 0 &&
-                (uint)Read(hand, "Turn") == 1 && deadline > ServerNow && me.PossibleInteractables.Count == 0 &&
-                !me.GetCurrentInteractable() && Vector3.Distance(Flat(me), origin) < .08f :
-                CardTablesClear && bowl == 0 && deadline == 0) &&
-            Loose(target, dropped) && StockHold(witness, kept) && !_chef.IsHoldingItem &&
-            (!Cook || (float)Read(State, "Cooldown") == 30 && (float)Read(State, "Wait") > 0 &&
-                deadline >= start + 4.8 && deadline <= ServerNow + 5.2));
+            secret == target.IsOwner && bowl == _answer && _notices == (playing ? 2 : 0) && _wire == (playing && !Host ? 2 : 0) &&
+            active.Count == 3 && SameGrips() && !_chef.IsHoldingItem && !_actor.IsLocallyMuted && !_shell.IsLocallyMuted &&
+            (playing ? hand.Equals(_lastNotice) && BowlPrompt(false) && (byte)Read(hand, "Bowl") == 0 &&
+                (uint)Read(hand, "Turn") == 1 && deadline > ServerNow && deadline <= ServerNow + 5.2 &&
+                deadline >= HandUntil("Preparing") && HandUntil("Preparing") >= start + 4.8 &&
+                _bowlIds != null && active.SetEquals(_bowlIds) &&
+                (!secret || target.EnteredObject.NetworkObjectId == _bowlIds[bowl - 1]) :
+                CardTablesClear && _bowlIds == null && deadline == 0 && me.CanControlCharacter() &&
+                Vector3.Distance(origin, me.CharacterController.transform.position) < .10f) &&
+            (!Cook || (float)Read(State, "Cooldown") == 30 && (float)Read(State, "Wait") > 0));
+        string list = playing ? string.Join("/", _bowlIds) : "-";
         Log($"bowls r={round} stage=blind side={side} actor={me.NetworkObjectId} target={target.NetworkObjectId} " +
-            $"turn={Read(hand, "Turn")} until={deadline.ToString("R", CultureInfo.InvariantCulture)} bowl={bowl} choice=0 " +
-            $"notices={_notices} wire={_wire} locked={locked} secret={marker} dropped={dropped.NetworkObjectId} kept={kept.NetworkObjectId}");
+            $"turn={Read(hand, "Turn")} until={deadline.ToString("R", CultureInfo.InvariantCulture)} bowl={bowl} " +
+            $"notices={_notices} wire={_wire} ready={_ready} secret={secret} ids={list} dropped={dropped.NetworkObjectId} kept={kept.NetworkObjectId}");
 
-        // No chef reads a test answer until all three peers have committed their blind observations.
+        // Only after the three blind observations does the test driver read the mouse's own answer.
         yield return CardsGate("bowl-blind");
-        yield return CardsGate("bowl-secret", target.IsOwner ? $"{target.NetworkObjectId}|{bowl}" : "-");
-        bool hit = round == 2;
-        _choosing = true;
-        yield return CardsGate("bowl-choosing");
+        yield return CardsGate("bowl-secret", secret ? $"{target.NetworkObjectId}|{bowl}" : "-");
+        int answer = bowl;
         if (Cook)
         {
             string owner = Roles.Single(r => CardsData(r, "seat").Split('|')[2] ==
                 target.NetworkObjectId.ToString(CultureInfo.InvariantCulture));
             var observation = CardsData(owner, "bowl-secret").Split('|');
-            byte answer = byte.Parse(observation[1], CultureInfo.InvariantCulture);
+            answer = int.Parse(observation[1], CultureInfo.InvariantCulture);
             Require("blind chef uses only the selected rat's observed hand", bowl == 0 && answer is >= 1 and <= 3 &&
-                observation[0] == target.NetworkObjectId.ToString(CultureInfo.InvariantCulture) && _picks == 0 &&
+                observation[0] == target.NetworkObjectId.ToString(CultureInfo.InvariantCulture) &&
                 Roles.Where(r => r != owner).All(r => CardsData(r, "bowl-secret") == "-"));
-            _picked = hit ? answer : (byte)(answer % 3 + 1);
-            _key = (hit ? new[] { Key.A, Key.S, Key.D } : new[] { Key.Digit1, Key.Digit2, Key.Digit3 })[_picked - 1];
-            Log($"bowls r={round} stage=pick target={target.NetworkObjectId} turn=1 key={_key} choice={_picked}");
-            _keyFrame = Time.frameCount + 1;
         }
+        bool hit = round == 2;
+        foreach (var step in PlayPhysicalBowls(target, answer, hit))
+            yield return step;
+
+        string outcome = hit ? "Hit" : "Miss";
         bool Captured() => _chef.HeldRat == target && target.IsHeldByChef &&
             target.HeldByVar.Value.TryGet(out ChefController cook) && cook == _chef;
-        if (playing)
-            yield return Until("private result arrives", () => _notices == 2 && !InHand &&
-                GameObject.Find("RatLab Gamble Result"), 4);
-        if (hit)
-            yield return Until("original bidirectional chef grip", Captured, 3);
-        yield return CardsGate("bowl-resolved");
-        string outcome = hit ? "Hit" : "Miss";
+        bool Home() => hit && target.IsOwner ?
+            Captured() && Vector3.Distance(target.CharacterController.transform.position, _chef.RatHoldTransform.position) < .15f :
+            Vector3.Distance(me.CharacterController.transform.position, origin) < .10f && Quaternion.Angle(eye.rotation, facing) < 5;
+        yield return Until("native grip, camera and kitchen cleanup on return", () =>
+            (playing ? SeenHand(outcome) && BowlPrompt(true, hit) : CardTablesClear) && !target.EnteredObject &&
+            (hit ? Captured() : !_chef.IsHoldingItem && !target.IsHeldByChef) && Home() &&
+            active.All(i => !spawned.ContainsKey(i)) && Read(Advanced("BowlStage"), "Root") == null, 4);
         var end = Hand;
-        byte revealed = (byte)Read(end, "Bowl"), choice = (byte)Read(end, "Choice");
-        Require("choice resolved once without moving a free body", !_badPacket && Epoch == _epoch &&
-            _notices == (playing ? 2 : 0) && _wire == (playing && !Host ? 2 : 0) &&
+        int expected = playing ? hit ? 5 : 4 : 0;
+        Require("physical choice resolved once and original bodies returned", !_badPacket && Fresh && Epoch == _epoch &&
+            _notices == expected && _wire == (Host ? 0 : expected) && ViewAnswer == 0 && (byte)Read(end, "Bowl") == 0 &&
             (playing ? end.Equals(_lastNotice) && Read(end, "Result").ToString() == outcome &&
-                (Cook ? choice == _picked : revealed == bowl) && BowlResult(revealed, choice, hit) :
-                CardTablesClear && choice == 0 && revealed == 0) && me.CanControlCharacter() &&
-            (hit && target.IsOwner || Vector3.Distance(Flat(me), origin) < .10f) &&
-            (hit ? Captured() : !_chef.IsHoldingItem && !target.IsHeldByChef) && !witness.IsHeldByChef &&
-            Loose(target, dropped) && StockHold(witness, kept) && Game.RestaurantRatingVar.Value == stars);
+                SeenHand("Lifting") && SeenHand("Chasing") == hit && HandUntil("Lifting") < deadline + .15 &&
+                HandUntil(outcome) > ServerNow && (!hit || HandUntil(outcome) - 1.25 <= HandUntil("Chasing") + .1) :
+                CardTablesClear && _ready == 0) && me.CanControlCharacter() && SameGrips() &&
+            Containers().SetEquals(native) && Game.RestaurantRatingVar.Value == stars);
         string grip = _chef.HeldRat ? _chef.HeldRat.NetworkObjectId.ToString(CultureInfo.InvariantCulture) : "-";
         Log($"bowls r={round} stage=result side={side} actor={me.NetworkObjectId} target={target.NetworkObjectId} " +
             $"turn={Read(end, "Turn")} until={((double)Read(end, "Until")).ToString("R", CultureInfo.InvariantCulture)} " +
-            $"bowl={revealed} choice={choice} result={(playing ? outcome : "None")} notices={_notices} wire={_wire} held={grip} free=True");
+            $"bowl={Read(end, "Bowl")} result={(playing ? outcome : "None")} notices={_notices} wire={_wire} held={grip} free=True");
         yield return CardsGate("bowl-grip");
         if (Cook && hit)
         {

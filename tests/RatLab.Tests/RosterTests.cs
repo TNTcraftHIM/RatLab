@@ -33,11 +33,11 @@ public class RosterTests
     }
 
     [Fact]
-    public void V47UsesTheSameFrameLayoutForRolesAndRoundEnd()
+    public void V48UsesTheSameFrameLayoutForRolesAndRoundEnd()
     {
-        Assert.Equal("ratlab.advanced.v47", Session.Channel);
+        Assert.Equal("ratlab.advanced.v48", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
-        Assert.Equal("ratlab.advanced.v46", TestProtocol.PreviousChannel);
+        Assert.Equal("ratlab.advanced.v47", TestProtocol.PreviousChannel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
@@ -140,17 +140,19 @@ public class RosterTests
             (nameof(TarotResult.Partner), 26), (nameof(TarotResult.ShareDelta), 34));
         Assert.Equal(typeof(ulong), typeof(TarotResult).GetField(nameof(TarotResult.Partner))?.FieldType);
         Assert.Equal(typeof(sbyte), typeof(TarotResult).GetField(nameof(TarotResult.ShareDelta))?.FieldType);
-        Layout<GambleChoice>(9, (nameof(GambleChoice.Turn), 0), (nameof(GambleChoice.Bowl), 4));
-        Layout<GambleNotice>(31, (nameof(GambleNotice.Turn), 0), (nameof(GambleNotice.Until), 4),
+        Layout<GambleReady>(16, (nameof(GambleReady.Turn), 0), (nameof(GambleReady.Actor), 4));
+        Layout<GambleNotice>(54, (nameof(GambleNotice.Turn), 0), (nameof(GambleNotice.Until), 4),
             (nameof(GambleNotice.Actor), 12), (nameof(GambleNotice.Side), 20), (nameof(GambleNotice.Bowl), 21),
-            (nameof(GambleNotice.Choice), 22), (nameof(GambleNotice.Result), 23));
+            (nameof(GambleNotice.Result), 22), (nameof(GambleNotice.Left), 26), (nameof(GambleNotice.Middle), 34),
+            (nameof(GambleNotice.Right), 42));
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(TarotCard)));
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(GambleSide)));
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(GambleResult)));
         Assert.Equal(1, (int)GambleSide.Chef);
         Assert.Equal(2, (int)GambleSide.Rat);
         GambleResult[] results = [GambleResult.Pending, GambleResult.Hit, GambleResult.Miss,
-            GambleResult.Timeout, GambleResult.Cancelled];
+            GambleResult.Timeout, GambleResult.Cancelled, GambleResult.Preparing, GambleResult.Lifting,
+            GambleResult.Chasing, GambleResult.Escaped];
         Assert.Equal(results, Enum.GetValues<GambleResult>());
         for (int i = 0; i < results.Length; i++)
             Assert.Equal(i, (int)results[i]);

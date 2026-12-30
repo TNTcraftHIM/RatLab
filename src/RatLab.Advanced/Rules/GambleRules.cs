@@ -1,44 +1,89 @@
 namespace RatLab.Advanced;
 
-// 单次猜碗的底牌只留在房主，不能把本结构放进全员职业帧。
-internal readonly struct GambleRules
+// 选碗和抓鼠分别以房主确认的原生交互为准。准备握手不消耗玩家的选择时间。
+internal sealed class GambleRules
 {
-    private readonly ulong _owner;
-    private readonly byte _answer;
+    // 三碗到齐并传送、房主确认位置并入碗、拥有端确认占用，各留出约一段 1.6 秒的同步等待。
+    internal const double PrepareSeconds = 5, LiftSeconds = .15, ChaseSeconds = 1.4;
+    private double _since;
+    private bool _chefReady, _ratReady;
     internal uint Turn { get; }
-    internal double Until { get; }
+    internal byte Answer { get; }
+    internal int Choice { get; private set; }
+    internal GambleResult Phase { get; private set; }
+    internal double Until { get; private set; }
 
-    internal GambleRules(ulong owner, uint turn, byte bowl, double until)
+    internal GambleRules(uint turn, byte answer, double now)
     {
-        _owner = owner;
         Turn = turn;
-        _answer = bowl;
-        Until = until;
+        Answer = answer;
+        Phase = GambleResult.Preparing;
+        _since = now;
+        Until = now + PrepareSeconds;
     }
 
     internal static bool InRange(float dx, float dz, byte range) =>
         range > 0 && dx * dx + dz * dz <= range * range;
 
-    internal bool Valid => Turn != 0 && _answer is >= 1 and <= 3 && Until is > 0 and < double.PositiveInfinity;
+    internal bool Valid => Turn != 0 && Answer is >= 1 and <= 3 && _since >= 0 &&
+        Until > _since && Until < double.PositiveInfinity;
 
     internal bool Expired(double now) => now >= Until;
 
-    internal bool CanChoose(ulong sender, uint turn, byte bowl, double now) =>
-        Valid && sender == _owner && turn == Turn && bowl is >= 1 and <= 3 && now >= 0 && now < Until;
+    private bool In(GambleResult phase, double now) =>
+        Valid && Phase == phase && _since <= now && now < Until;
 
-    internal GambleResult Resolve(byte choice, double now)
+    internal bool Ready(GambleSide side, uint turn, double now)
     {
-        if (!Valid || !(now is >= 0 and < double.PositiveInfinity))
-            return GambleResult.Cancelled;
-        if (Expired(now))
-            return GambleResult.Timeout;
-        if (choice is < 1 or > 3)
-            return GambleResult.Cancelled;
-        return choice == _answer ? GambleResult.Hit : GambleResult.Miss;
+        if (turn != Turn || !In(GambleResult.Preparing, now))
+            return false;
+        if (side == GambleSide.Chef && !_chefReady)
+            _chefReady = true;
+        else if (side == GambleSide.Rat && !_ratReady)
+            _ratReady = true;
+        else
+            return false;
+        return true;
     }
 
-    internal byte Secret(GambleSide side, GambleResult result) =>
-        Valid && side is GambleSide.Chef or GambleSide.Rat &&
-        (result is GambleResult.Hit or GambleResult.Miss or GambleResult.Timeout ||
-            result == GambleResult.Pending && side == GambleSide.Rat) ? _answer : (byte)0;
+    internal bool Open(double now, byte seconds)
+    {
+        if (!_chefReady || !_ratReady || seconds == 0 || !In(GambleResult.Preparing, now))
+            return false;
+        Phase = GambleResult.Pending;
+        _since = now;
+        Until = now + seconds;
+        return true;
+    }
+
+    internal bool CanLift(double now) => In(GambleResult.Pending, now);
+    internal bool CanCatch(double now) => In(GambleResult.Chasing, now);
+
+    internal bool Lift(int slot, double at)
+    {
+        if (slot is < 1 or > 3 || !CanLift(at))
+            return false;
+        Choice = slot;
+        Phase = GambleResult.Lifting;
+        _since = at;
+        Until = at + LiftSeconds;
+        return true;
+    }
+
+    // 按实际放下碗的时刻起算追抓时间。揭对碗本身不构成抓获。
+    internal GambleResult FinishLift(double now)
+    {
+        if (Phase == GambleResult.Lifting && Expired(now) && now < double.PositiveInfinity)
+        {
+            if (Choice != Answer)
+                return Phase = GambleResult.Miss;
+            Phase = GambleResult.Chasing;
+            _since = now;
+            Until = now + ChaseSeconds;
+        }
+        return Phase;
+    }
+
+    internal byte Secret(GambleSide side) =>
+        Valid && Phase == GambleResult.Preparing && side == GambleSide.Rat ? Answer : (byte)0;
 }

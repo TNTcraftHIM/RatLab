@@ -249,7 +249,7 @@ public sealed class Room : BaseUnityPlugin
                 else if (!entry.Enter())
                     ShowMapFailure();
             }
-            else if (BowlRound.Requested && (HasArg("-ratlab-bowls-check") || HasArg("-ratlab-bowl-room")))
+            else if (HasArg("-ratlab-bowls-check") || HasArg("-ratlab-bowl-room"))
                 StartHunters(ChefStyle.Gambler);
             else if (Hub)
             {
@@ -960,11 +960,8 @@ public sealed class Room : BaseUnityPlugin
 
     private static void EndMap()
     {
-        if (BowlRound.Active || Current == Course.Listening && BowlRound.Requested)
-        {
+        if (BowlRound.Active || Current == Course.Listening)
             BowlRound.Reset();
-            BowlHud.Reset();
-        }
         BottleCheck.Reset();
         if (ReorderLab.Requested)
         {
@@ -973,8 +970,6 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Wisp)
             WispLesson.End();
-        if (Current == Course.Listening)
-            Session.ClearGamble();
         if (Current == Course.LockTrap)
             Exercises.EndLockTrap();
         if (Current == Course.Traps)

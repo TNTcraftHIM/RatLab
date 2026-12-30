@@ -27,8 +27,11 @@ internal static class DuelGuard
     private static bool Follow(PickUpInteractable __instance)
     {
         // 每件物品每个物理步都会来。裁决和本机画面都没有挑战时，省去两次主客机判断。
-        if (Duel.Idle && Exile.Idle)
+        bool guessing = !Gamble.Idle;
+        if (Duel.Idle && Exile.Idle && !guessing)
             return true;
+        if (guessing && __instance.IsOwner && __instance.HeldBy is RatController holder && Gamble.Contains(holder))
+            return false;
         var state = Duel.State;
         if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId &&
             __instance.HeldBy is ChefController chef)
@@ -39,9 +42,13 @@ internal static class DuelGuard
 
     // 钻容器是独立的瞬时请求，可能在鼠本人收到入场通知前已经发出。
     [HarmonyPrefix, HarmonyPatch(typeof(RatEnterable), nameof(RatEnterable.LetRatEnterServerRpc))]
-    private static bool Enter(RatEnterable __instance, NetworkBehaviourReference ratReference) =>
-        !ratReference.TryGet(out RatController rat) ||
-        (!Duel.Contains(rat) && !Gamble.Contains(rat) && (!__instance.IsServer || Puppet.CanEnter(rat, __instance)));
+    private static bool Enter(RatEnterable __instance, NetworkBehaviourReference ratReference)
+    {
+        if (BowlProps.Contains(__instance))
+            return ratReference.TryGet(out RatController player) && BowlProps.Entering(__instance, player);
+        return !ratReference.TryGet(out RatController rat) ||
+            (!Duel.Contains(rat) && !Gamble.Contains(rat) && (!__instance.IsServer || Puppet.CanEnter(rat, __instance)));
+    }
 
     // 只拦参与者本机的闪光和震屏，其余人的天气和落雷照常。
     [HarmonyPrefix, HarmonyPatch(typeof(GameCamera), nameof(GameCamera.DoThunder))]

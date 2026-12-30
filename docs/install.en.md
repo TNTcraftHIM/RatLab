@@ -1,12 +1,12 @@
-# Rat Lab v47 · Internal development build
+# Rat Lab v48 · Internal development build
 
-Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.47
+Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.48
 
 ## Start a round with friends
 
-1. Close the game on every PC. Use the same full package, `RatLab-v47-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
+1. Close the game on every PC. Use the same full package, `RatLab-v48-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
 2. Start through Steam. The host creates a Versus lobby in the original restaurant with one human chef and invites everyone. Player counts include the host and chef.
-3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.47**. Guests can leave their own presets alone.
+3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.48**. Guests can leave their own presets alone.
 4. From **Module details**, select **Back to mod status**, then **Back to room rules**. For a short round with 2–4 players, go straight to **Maps & Rooms → Match type**. Choose **Remix challenge** or **Custom map challenge**, pick a layout or map and skip to step 6.
 5. For the original restaurant, open **Roles & Tasks**. Select a name on the left to see its settings. Use the switches on the right to enable **Versus Roles**, **Vanilla Task Enhancements**, or both. Both start off. Choose **Maps & Rooms → Match type → Original restaurant**. The defaults are **Restaurant expansion → Off** and **Dining divider → Original layout**.
 6. Press **F8** to leave settings. Start the round as usual and press **Tab** for revealed goals.
@@ -39,7 +39,9 @@ Select **Don't show again** on the opening tutorial to skip it next time. Clear 
 
 In the original restaurant, enable **Versus Roles** and allow at least one skilled rat. Select only **Tarot Reader** under **Rat Roles** and only **Gambler** under **Chef Styles**. Wait for matching Advanced reports from everyone.
 
-As the rat, press **F** with empty hands to draw for yourself, even in the cage. The chef cannot see your card. **The Tower** still alerts the chef to your location. As the chef, get close and tap **Left Shift** with empty hands. Only the rat knows which bowl hides it. The rat can tell the truth or bluff. The chef has 5 seconds to pick a bowl with **1**, **2** or **3**.
+As the rat, press **F** with empty hands to draw for yourself, even in the cage. The chef cannot see your card. **The Tower** still alerts the chef to your location.
+
+As the chef, get close and tap **Left Shift** with empty hands. In the small kitchen, one of three upside-down bowls hides the rat. Watch for a bowl moving as the rat uses **WASD**. You have **5 seconds** to approach a bowl and press **E** to lift it. If you find the rat, wait for the bowl to go down automatically. Aim at the rat and press **E** again within **1.4 seconds** to catch it.
 
 ### Try an item disguise with three players
 
@@ -114,7 +116,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted. Wait for everyone to report the same Advanced version before starting.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
-The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v47 package.
+The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v48 package.
 
 ### Room & Rescue
 
@@ -137,7 +139,7 @@ The following settings apply in the original restaurant, including single-room e
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**.
 
-**Use plugins from the same ZIP on every PC.** Roles & Tasks now uses `ratlab.advanced.v47`. Each role update is 379 bytes, or 383 bytes including the round ID. A guest Puppeteer sends a separate 52-byte request, including the round ID, when trying to wear an item. Matching version numbers alone cannot confirm identical files. Steam play across separate PCs still needs testing.
+**Use plugins from the same ZIP on every PC.** Roles & Tasks now uses `ratlab.advanced.v48`. Each role update is 379 bytes, or 383 bytes including the round ID. A guest Puppeteer sends a 52-byte request to wear an item. In Three Bowls, each setup or phase notice from the host is 54 bytes. Each guest’s ready confirmation is 16 bytes. These sizes include the round ID. Matching version numbers alone cannot confirm identical files. Steam play across separate PCs still needs testing.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -184,7 +186,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps & Rooms · Six plugins
 
-Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.47`.
+Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.48`.
 
 ### Original restaurant
 
@@ -279,7 +281,7 @@ The host can adjust these defaults for the next round. Installing the full packa
 | Role or style | Defaults |
 | --- | --- |
 | Tarot Reader | Card draw cooldown is 30 s (range 10–120). |
-| Gambler | Rat selection range is 6 m (range 2–12). Guess time limit is 5 s (range 2–10). Guess cooldown is 30 s (range 15–120). |
+| Gambler | Rat selection range is 6 m (range 2–12). Guess time limit is 5 s (range 2–10), followed by 1.4 s to catch the rat if you lift the right bowl. Guess cooldown is 30 s (range 15–120). |
 | Wisp | Visibility at rest is 10%. Full visibility starts at 1.5 m/s. |
 | Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
 | Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets. Losing stuns the chef for 3 s. Gun recall has a separate 90 s cooldown. |
@@ -345,8 +347,10 @@ With **Versus Roles** on, any conscious living rat you control can struggle when
 
 All eight chef styles start on. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. A one-rat round excludes Shepherd. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger recalls the gun empty-handed and starts a duel with the gun in hand. Shepherd needs a rat to recruit or empty hands to teleport after a successful ping. The other six styles start empty-handed. **Use** defaults to E. F controls the flashlight.
 
-- **Gambler** — With empty hands and no timed action in progress, tap **Sprint** (Left Shift or RT). You challenge one random rat in **Three Bowls**. The rat must be free, outside the cage and within 6 m horizontally, with a clear path to you. Rats in timed actions and the Mole are excluded. You do not need to aim. The rat drops its item in place. Both players stop moving and interacting while the rest of the restaurant keeps playing.
-  - Only the rat sees the correct number. The chef gets one guess in 5 seconds. Press **1**, **2** or **3** on the keyboard for left, middle or right. **A**, **S** and **D** work in the same order. Guess right to grab the rat under the normal capture rules. Miss or time out and the rat is free to run. The 30-second cooldown starts when Three Bowls begins, regardless of rat count. If no rat qualifies, the skill stays ready.
+- **Gambler** — With empty hands and no timed action in progress, tap **Sprint** (Left Shift or RT). You challenge one random rat in **Three Bowls**. The rat must be free, outside the cage and within 6 m horizontally, with a clear path to you. Rats in timed actions and the Mole are excluded. You do not need to aim. The rat drops its item in place. The two of you enter a small kitchen while everyone else keeps playing. The game’s voice settings stay the same. The 30-second cooldown starts when Three Bowls begins, regardless of rat count. If no rat qualifies, the skill stays ready.
+  - **Rat.** You start under one of three upside-down bowls on the counter. Only you see your bowl number. Stay still to hide or move with **WASD**. The chef can see your bowl move. Run if the chef lifts it.
+  - **Chef.** Once both players are ready, you have 5 seconds by default to walk up to one bowl, aim and tap **Use** (E). You can lift only one bowl. If the rat is underneath, you put the bowl down automatically. Release **Use**, aim at the rat and tap **Use** again within **1.4 seconds** of putting the bowl down.
+  - Catch the rat to return to the restaurant carrying it. Lift an empty bowl, run out of time or miss the catch and you both return to your starting positions with empty hands.
 - **Echo** — Tap **Sprint** to warn all free rats for 0.5 seconds by default. Then listen for 2.5 seconds. You get one marker for each warned rat you hear moving on the ground. It shows where you first heard that rat.
   - As soon as you hear the first rat, you can tap **Sprint** again with empty hands. Striking early stops listening. You can also keep listening and strike up to 6 seconds after the original listening period ends. Only rats heard before the second strike get the warning. After 0.4 seconds, those still detectable are rooted for 1.2 seconds and you see their new positions. Each marker stays in place for 1.5 seconds by default.
   - **As a rat**, you can move during the first warning. Stop before listening starts and stay still until it ends. If the chef has already heard you, stopping won’t save you from the second strike. Hide in a container before it lands. A new body after a revive is safe. While rooted you can still turn, fall and use nearby objects, but you can’t walk or jump.
@@ -434,7 +438,7 @@ Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuri
 
 ## Separate practice room
 
-The v47 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The v47 solo build targets 76 lessons in 49 rows across 8 categories. Choose **H → Full restaurant → Page Down → Glasswash passage** to practice the new route. Press **V** to switch sides. Choose **H → Rat roles → Page Down** for Tarot Reader, or **H → Chef skills → Page Down** for Gambler. Press **G** in the Tarot Reader drill to move the teammate away or call them back. Press **T** during Three Bowls to switch views. The multiplayer draw settings do not affect these lessons. For **Puppeteer · Item disguise**, press **G** to have the chef take the item. In **Trickster · Six Decoys**, press **Y** to hide under a bowl, then **F** to send out decoy bowls.
+The v48 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The v48 solo build targets 76 lessons in 49 rows across 8 categories. Choose **H → Full restaurant → Page Down → Glasswash passage** to practice the new route. Press **V** to switch sides. Choose **H → Rat roles → Page Down** for Tarot Reader, or **H → Chef skills → Page Down** for Gambler. Press **G** in the Tarot Reader drill to move the teammate away or call them back. During solo Three Bowls, press **T** to control the rat, use **WASD** to move the bowl and press **T** again to control the chef. In multiplayer each player controls their own character. The multiplayer draw settings do not affect these lessons. For **Puppeteer · Item disguise**, press **G** to have the chef take the item. In **Trickster · Six Decoys**, press **Y** to hide under a bowl, then **F** to send out decoy bowls.
 
 The menu paths and drills below apply to the original v43 practice copy, with **70 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
 
@@ -453,7 +457,7 @@ The menu paths and drills below apply to the original v43 practice copy, with **
 | **Restaurant tasks → Bring the ring home** | Pick the sixth lesson. You start at the bar as a rat with no role skills. Jump onto the beer crate and sprint-jump to the back counter. Aim at the ring and press **Use** (**E** by default). Walk straight into an open tube to the nest. The connections can change each round. Keep holding the ring. When it enters the nest, the restaurant loses one star. Only one delivery counts. **R** restarts at the same spot. **G** switches to the other spot and restarts. In the kitchen, jump onto the trash bag, then the bin rim and the south counter. Only this lesson uses these two ring locations and reminds you to pick the ring back up if you drop it outside the nest. |
 | **Field drills → Traps & first aid** | Right-click to place a trap. **G** triggers it and **T** switches roles. As a teammate, hold **Use** for 1 second with empty hands. |
 | **Field drills → Trap the cage lock** | Choose the sixth drill. As the chef, aim at the closed cage door and right-click when the trap preview appears. Press **T** to switch to the rescuer. Aim at the door, right-click to disarm the trap, then hold **Use** (**E** by default) to free all three rats. If you skip disarming, the trap stuns you at **25%** and resets the bar. Hold **Use** again when you wake up. This drill is solo only. |
-| **Full restaurant** | Press **H** to choose from **10 lessons across 9 layouts**. Wait for the restaurant to reload, then press **V** to switch roles. These individual routes use the v43 solo menu. In v47 multiplayer, layouts 12–15 keep the usual task draw. Layout 15 includes both the north office passage and Glasswash passage. Only solo practice uses the fixed task lists below. |
+| **Full restaurant** | Press **H** to choose from **10 lessons across 9 layouts**. Wait for the restaurant to reload, then press **V** to switch roles. These individual routes use the v43 solo menu. In v48 multiplayer, layouts 12–15 keep the usual task draw. Layout 15 includes both the north office passage and Glasswash passage. Only solo practice uses the fixed task lists below. |
 | **Pantry loop (test)** | The rat can slip under the kitchen shelf into the service pantry. The chef goes around through the office or main storage. |
 | **North passage (test)** | Leave through the north door beside the office computer and turn right toward the dining room bookcase. Both sides can take this route. |
 | **Kitchen south door (test)** | Press **Page Down** in **Full restaurant** and choose the first item. Walk from storage to the sink through the doorway, now 2 m farther west. Look for the hiding box by the serving hatch. |
@@ -466,10 +470,10 @@ To test a drawing, save the export as `Layouts/Practice.room` in the practice co
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.47 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.48 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
 - **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears for options 7–15. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
-- **Rolling back to v41–v44?** Close the game. Move the v47 copy of `BepInEx/config/ratlab.rooms.cfg` outside the game folder and restore the matching older backup if you have one. The maximum `[Match] Room` value is 14 in v44, 13 in v43 and 11 in v41 and v42. At startup, those versions save larger values at their own maximum even if you changed **Match type**. Restore your v47 copy before launching v47 again.
+- **Rolling back to v41–v44?** Close the game. Move the v48 copy of `BepInEx/config/ratlab.rooms.cfg` outside the game folder and restore the matching older backup if you have one. The maximum `[Match] Room` value is 14 in v44, 13 in v43 and 11 in v41 and v42. At startup, those versions save larger values at their own maximum even if you changed **Match type**. Restore your v48 copy before launching v48 again.
 - **Disable or roll back.** Close the game. Move all six Rat Lab plugins out of the game folder. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

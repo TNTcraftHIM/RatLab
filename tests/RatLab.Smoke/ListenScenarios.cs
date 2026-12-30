@@ -27,7 +27,7 @@ internal static partial class Scenarios
 
         Runner.CharacterController.transform.position = new Vector3(20, 3, 4);
         Fighter.IsGroundedVar.Value = false;
-        Scout.EnteredObject = new Component();
+        Scout.EnteredObject = new RatEnterable();
         rats[10].SyncedVelocity.Value = default;
         Tick(1800.5f);
         var firstHit = Snapshot(Chef);
@@ -66,7 +66,7 @@ internal static partial class Scenarios
             marks.Length == 10 && marks.All(e => e.Id == 11) &&
             rats.Take(10).All(rat => marks.Any(e => e.Cast.Actor == rat.NetworkObjectId)),
             "stopping preserves one hit per rat, movement at the cutoff is too late and the chef gets six seconds");
-        Scout.EnteredObject = new Component();
+        Scout.EnteredObject = new RatEnterable();
         Tick(1808.875f);
         var available = Snapshot(Chef);
         before = Bus.Sent.Count;
@@ -95,7 +95,7 @@ internal static partial class Scenarios
         Scout.EnteredObject = null;
         rats[3].caged = true;
         rats[4].Grab(Chef);
-        rats[5].EnteredObject = new Component();
+        rats[5].EnteredObject = new RatEnterable();
         rats[6].Teleport = new Component();
         rats[7].RatStateVar.Value = RatController.RatState.Dead;
         rats[8].RatStateVar.Value = RatController.RatState.Stunned;
@@ -377,7 +377,7 @@ internal static partial class Scenarios
         Request(4, 0);
         Runner.caged = false;
         Runner.SyncedVelocity.Value = Fighter.SyncedVelocity.Value = Scout.SyncedVelocity.Value = new Vector3(2);
-        Fighter.EnteredObject = new Component();
+        Fighter.EnteredObject = new RatEnterable();
         Scout.IsGroundedVar.Value = false;
         Other.SyncedVelocity.Value = new Vector3(0, 5);
         Tick(1851.5f);
@@ -412,7 +412,7 @@ internal static partial class Scenarios
         Tick(1864.125f);
         Tick(1864.625f);
         Tick(1867.125f);
-        Runner.EnteredObject = new Component();
+        Runner.EnteredObject = new RatEnterable();
         InputController.instance.sprint = true;
         Tick(1867.25f);
         Require(Last(Chef).Cue == Cue.FollowWindup && Last(Chef).Wait == 31.875f,

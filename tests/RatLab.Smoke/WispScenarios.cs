@@ -80,7 +80,7 @@ internal static partial class Scenarios
         Runner.Teleport = new Component();
         Visible(1, "a Wisp in a pipe is visible");
         Runner.Teleport = null;
-        Runner.EnteredObject = new Component();
+        Runner.EnteredObject = new RatEnterable();
         Visible(1, "inside an object the original appearance takes over");
         Runner.EnteredObject = null;
         Runner.RatStateVar.Value = RatController.RatState.Stunned;

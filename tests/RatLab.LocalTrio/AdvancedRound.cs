@@ -27,17 +27,24 @@ public sealed partial class TrioProbe
     {
         var tarot = Advanced("TarotResult");
         var frame = Advanced("Frame");
+        var ready = Advanced("GambleReady");
+        var notice = Advanced("GambleNotice");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
+        int NoticeOffset(string name) => Marshal.OffsetOf(notice, name).ToInt32();
         var tuning = Advanced("Tuning");
-        Require("v47 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v47" &&
+        Require("v48 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v48" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Marshal.SizeOf(Advanced("TaskFrame")) == 29 &&
             (int)Read(_session, "SightBytes") == SightPacket.Bytes && SightPacket.Layout(Advanced("ScoutSignal")) &&
             (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
             (int)Read(_session, "DuelBytes") == 45 && Marshal.SizeOf(Advanced("DuelRequest")) == 41 &&
             (int)Read(_session, "ExileBytes") == 22 && Marshal.SizeOf(Advanced("ExileReport")) == 18 &&
-            (int)Read(_session, "ChoiceBytes") == 9 && Marshal.SizeOf(Advanced("GambleChoice")) == 5 &&
-            (int)Read(_session, "GambleNoticeBytes") == 31 && Marshal.SizeOf(Advanced("GambleNotice")) == 27 &&
+            (int)Read(_session, "ReadyBytes") == 16 && Marshal.SizeOf(ready) == 12 &&
+            Marshal.OffsetOf(ready, "Turn").ToInt32() == 0 && Marshal.OffsetOf(ready, "Actor").ToInt32() == 4 &&
+            (int)Read(_session, "GambleNoticeBytes") == 54 && Marshal.SizeOf(notice) == 50 &&
+            NoticeOffset("Turn") == 0 && NoticeOffset("Until") == 4 && NoticeOffset("Actor") == 12 &&
+            NoticeOffset("Side") == 20 && NoticeOffset("Bowl") == 21 && NoticeOffset("Result") == 22 &&
+            NoticeOffset("Left") == 26 && NoticeOffset("Middle") == 34 && NoticeOffset("Right") == 42 &&
             (int)Read(_session, "TarotRequestBytes") == 28 && Marshal.SizeOf(Advanced("TarotRequest")) == 24 &&
             (int)Read(_session, "TarotResultBytes") == 39 && Marshal.SizeOf(tarot) == 35 &&
             Marshal.OffsetOf(tarot, "Caster").ToInt32() == 0 && Marshal.OffsetOf(tarot, "Target").ToInt32() == 8 &&

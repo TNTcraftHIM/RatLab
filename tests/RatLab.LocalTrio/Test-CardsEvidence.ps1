@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
 $checker = "$PSScriptRoot/Check-CardsEvidence.ps1"
-$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence47/cards"
+$work = Resolve-TrioDestination "$PSScriptRoot/../../.artifacts/evidence48/cards"
 $dir = Join-Path $work ([guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $dir -Force
 $version = Get-RatLabVersion
@@ -18,8 +18,8 @@ function New-CardsLog([string]$Role, [int]$Case) {
     $clients = @{ host=0; one=8; two=5 }
     $lines = @(
         "boot token=$Token batch=True loopback=127.0.0.1:27841",
-        'OK exact plugin set and version','OK v47 wire sizes',
-        'channel=ratlab.advanced.v47 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
+        'OK exact plugin set and version','OK v48 wire sizes',
+        'channel=ratlab.advanced.v48 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29',
         "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)",
         'profile stage=baseline saveHook=True isolated=True lookups=1/1 blocked=0','OK baseline native profile isolated',
         'voice stage=boot mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False',
@@ -105,7 +105,8 @@ function New-CardsLog([string]$Role, [int]$Case) {
                 "OK tarot original deadline and cooldown $stage","OK tarot actual mouse card window $stage"
         }
 
-        $victim = if (($Case + $r) % 2) { $caster } else { $partner }
+        # Include a spectator-host in round two as well as an occupied host. Network ID zero is legal.
+        $victim = if (($Case + $r) % 4 -in 1,2) { $caster } else { $partner }
         $target = $body[$victim]
         $drop,$keep = if ($victim -eq $caster) { 601,602 } else { 602,601 }
         $secret = $Role -eq $victim
@@ -116,30 +117,71 @@ function New-CardsLog([string]$Role, [int]$Case) {
         $turn = [int]$playing
         $wire = [int]($playing -and $Role -ne 'host')
         $end = if ($playing) { '75.625' } else { '0' }
+        $ids = if ($playing) { '0/712/703' } else { '-' }
         $lines += 'OK both meals settled in the original grips',"bowls r=$r stage=ready first=601 second=602 held=2"
-        $lines += 'OK both endpoints and witness saw the same native drop','OK only the drawn rat sees the secret before the guess'
+        if ($playing) {
+            $lines += "kitchenNotice phase=Preparing side=$side actor=$local bowl=$pending wire=$wire left=4.935 valid=True"
+            $lines += "kitchenReady actor=$local turn=1 direct=$($Role -eq 'host') valid=True"
+            $lines += "kitchenNotice phase=Pending side=$side actor=$local bowl=0 wire=$(2*$wire) left=4.940 valid=True"
+        }
+        $lines += 'OK both endpoints and witness saw the same native drop','OK only occupied seats report ready once',
+            'OK only the drawn rat sees the secret before the guess'
         $lines += "bowls r=$r stage=blind side=$side actor=$local target=$target turn=$turn until=$end bowl=$pending " +
-            "choice=0 notices=$turn wire=$wire locked=$playing secret=$secret dropped=$drop kept=$keep"
+            "notices=$(2*$turn) wire=$(2*$wire) ready=$turn secret=$secret ids=$ids dropped=$drop kept=$keep"
         $choice = if ($r -eq 1) { @(2,3,1)[$answer-1] } else { $answer }
+        $item = @(0,712,703)[$choice-1]
+        if ($cook) { $lines += "OK blind chef uses only the selected rat's observed hand" }
+        $lines += 'OK same three original network bowls and no observer answer'
+        if ($playing) {
+            $lines += 'OK three native bowls share one level table without a marked answer'
+            $lines += "table r=$r stage=seats target=$target ids=$ids owner=$($clients[$victim]) ghosts=0"
+        }
+        if ($secret) { $lines += 'OK real D moves the same hidden mouse' }
+        $lines += 'OK native rat movement takes only its occupied bowl'
+        if ($playing) {
+            $key = if ($cook) { '-' } else { 'D' }
+            $lines += "table r=$r stage=push target=$target ratMm=180 bowlMm=178 errorMm=3 emptyMm=0 key=$key"
+        }
         if ($cook) {
-            $key = if ($r -eq 1) { @('Digit2','Digit3','Digit1')[$answer-1] } else { @('A','S','D')[$answer-1] }
-            $lines += "OK blind chef uses only the selected rat's observed hand"
-            $lines += "bowls r=$r stage=pick target=$target turn=1 key=$key choice=$choice"
+            $lines += 'OK chef walked to the chosen bowl without a placement'
+            $lines += "table r=$r stage=walk target=$target choice=$choice steps=45 travelMm=2500 errorMm=35 peakMm=93"
+            $lines += 'OK native E reaches the chosen bowl before timeout'
+            $lines += "table r=$r stage=lift target=$target choice=$choice item=$item contactMm=1495 key=E leftMs=1976"
+        }
+        $left = if ($wire -and $Case % 2) { '-0.020' } else { '0.120' }
+        $lift = "kitchenNotice phase=Lifting side=$side actor=$local bowl=0 wire=$(3*$wire) left=$left valid=True"
+        if ($playing -and $left -eq '0.120') { $lines += $lift }
+        $lines += 'OK chef owns the lifted bowl without a catch'
+        if ($playing) {
+            $lines += "table r=$r stage=held target=$target choice=$choice item=$item by=$($body[$chef]) owner=$($clients[$chef]) covered=$($r -eq 1)"
+        }
+        if ($playing -and $left -ne '0.120') { $lines += $lift }
+        if ($playing -and $r -eq 2) {
+            $lines += "kitchenNotice phase=Chasing side=$side actor=$local bowl=0 wire=$(4*$wire) left=1.365 valid=True"
+        }
+        if ($cook -and $r -eq 2) {
+            $lines += 'OK separate E reaches the exposed rat before timeout'
+            $lines += "table r=$r stage=grab target=$target item=$item contactMm=1600 key=E leftMs=1050"
         }
         $held = if ($r -eq 1) { '-' } else { $target }
         $outcome = if (!$playing) { 'None' } elseif ($r -eq 1) { 'Miss' } else { 'Hit' }
-        $until = if ($playing) { '72.500' } else { '0' }
-        $lines += 'OK choice resolved once without moving a free body'
-        $lines += "bowls r=$r stage=result side=$side actor=$local target=$target turn=$turn until=$until bowl=$($answer*$turn) " +
-            "choice=$($choice*$turn) result=$outcome notices=$(2*$turn) wire=$(2*$wire) held=$held free=True"
+        $notices = if ($r -eq 1) { 4 } else { 5 }
+        $until = if ($playing) { '73.500' } else { '0' }
+        if ($playing) {
+            $lines += "kitchenNotice phase=$outcome side=$side actor=$local bowl=0 wire=$($notices*$wire) left=1.214 valid=True"
+        }
+        $lines += 'OK physical choice resolved once and original bodies returned'
+        $lines += "bowls r=$r stage=result side=$side actor=$local target=$target turn=$turn until=$until bowl=0 " +
+            "result=$outcome notices=$($notices*$turn) wire=$($notices*$wire) held=$held free=True"
         $lines += "OK original body back under its owner's control","bowls r=$r stage=return target=$target moved=True released=True clear=True"
         $frames = if ($Role -eq 'host') { 0 } else { 244 }
         $hostInput = [int]($r -eq 2 -and $Role -eq 'host')
+        $readyIn = if ($Role -eq 'host') { [int]($chef -ne 'host') + [int]($victim -ne 'host') } else { 0 }
         $request = [int]($Role -eq 'host' -and !$pilot)
         $message = [int]($Role -ne 'host' -and !$cook)
         $lines += 'OK no late tarot events or views','OK cards messages and private renderers complete'
         $lines += "cardsEnd r=$r epoch=$epoch frames=$frames taunts=$calls shifts=$([int]$cook) requests=$hostInput " +
-            "choices=$hostInput tarotIn=$request tarotOut=$message clear=True"
+            "readyIn=$readyIn tarotIn=$request tarotOut=$message clear=True"
         if ($Role -eq 'host' -and $r -eq 2 -and $Case % 2 -eq 0) {
             foreach ($rat in $caster,$partner) {
                 $lines += "retired sight epoch=$epoch sender=$($clients[$chef]) chef=$($body[$chef]) rat=$($body[$rat]) valid=True"
@@ -226,13 +268,14 @@ $pilot = if ($first -cmatch ' cards r=1 .* job=Tarot ') { 'one' } else { 'two' }
 $observer = if ($first -cmatch ' bowls r=1 stage=blind side=Observer ') { 'one' } else { 'two' }
 $mouse = if ($observer -eq 'one') { 'two' } else { 'one' }
 Test-CardsRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-Test-CardsRejection one 'advanced\.v47' 'advanced.v44' 'v47 wire layout'
-Test-CardsRejection two 'advanced\.v47' 'advanced.v45' 'v47 wire layout'
-Test-CardsRejection host 'advanced\.v47' 'advanced.v46' 'v47 wire layout'
-Test-CardsRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v47 wire layout'
-Test-CardsRejection host ' tuning=67 ' ' tuning=68 ' 'v47 wire layout'
-Test-CardsRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v47 wire layout'
-Test-CardsRejection one ' tuning=67 ' ' tuning=72 ' 'v47 wire layout'
+Test-CardsRejection host 'advanced\.v48' 'advanced.v47' 'v48 wire layout'
+Test-CardsRejection one 'advanced\.v48' 'advanced.v44' 'v48 wire layout'
+Test-CardsRejection two 'advanced\.v48' 'advanced.v45' 'v48 wire layout'
+Test-CardsRejection host 'advanced\.v48' 'advanced.v46' 'v48 wire layout'
+Test-CardsRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v48 wire layout'
+Test-CardsRejection host ' tuning=67 ' ' tuning=68 ' 'v48 wire layout'
+Test-CardsRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v48 wire layout'
+Test-CardsRejection one ' tuning=67 ' ' tuning=72 ' 'v48 wire layout'
 Test-CardsRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
 Test-CardsRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-CardsRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
@@ -293,19 +336,97 @@ Test-CardsRejection two '(bowls r=1 stage=blind .*?dropped=)\d+' '${1}4999999' '
 Test-CardsRejection host '(bowls r=1 stage=blind .*?bowl=)0' '${1}1' 'bad private bowl state'
 Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?secret=)True' '$1False' 'bad private bowl state'
 Test-CardsRejection $observer '(bowls r=1 stage=blind .*?wire=)0' '${1}1' 'bad private bowl state'
-Test-CardsRejection $observer '(bowls r=1 stage=blind .*?locked=)False' '$1True' 'bad private bowl state'
+Test-CardsRejection $observer '(bowls r=1 stage=blind .*?ready=)0' '${1}1' 'bad private bowl state'
+Test-CardsRejection $observer '(bowls r=1 stage=blind .*?ids=)-' '${1}0/1/2' 'bad private bowl state'
+Test-CardsRejection $observer '(bowls r=1 stage=blind .*?notices=)0' '${1}2' 'bad private bowl state'
 Test-CardsRejection $observer '(bowls r=1 stage=result .*?bowl=)0' '${1}1' 'bowl result'
+Test-CardsRejection $observer '(bowls r=1 stage=result .*?notices=)0' '${1}4' 'bowl result'
+Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?ready=)1' '${1}2' 'bad private bowl state'
+Test-CardsRejection host '(bowls r=1 stage=blind .*?ready=)1' '${1}0' 'bad private bowl state'
+Test-CardsRejection host '(bowls r=1 stage=blind .*?notices=)2' '${1}1' 'bad private bowl state'
+Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?wire=)2' '${1}1' 'bad private bowl state'
 Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?until=)\S+' '${1}0.000001' 'Different decision deadlines'
 Test-CardsRejection $mouse '(bowls r=1 stage=result .*?until=)\S+' '${1}0.000001' 'Different result deadlines'
-Test-CardsRejection host 'key=Digit[123]' 'key=A' 'chef choice 1'
+Test-CardsRejection host '(bowls r=1 stage=blind .*?ids=)\S+' '${1}1/2/1' 'Invalid native bowl IDs'
+Test-CardsRejection host '(bowls r=1 stage=blind .*?actor=(\d+) .*?ids=)\d+/' '${1}${2}/' 'Invalid native bowl IDs'
+Test-CardsRejection host '(bowls r=1 stage=blind .*?ids=)\d+(/\d+/\d+ dropped=(\d+))' '${1}${3}${2}' 'Invalid native bowl IDs'
+Test-CardsRejection $mouse '(bowls r=1 stage=blind .*?ids=)(\d+)/(\d+)/' '${1}${3}/${2}/' 'Different native bowl IDs'
+# Wire observations are independent of the cached HUD. Only the target's preparation notice carries the answer.
+foreach ($seat in 'host','one') {
+    $r = if ($seat -eq 'host') { 1 } else { 2 }
+    Test-CardsRejection $seat '(kitchenNotice phase=Preparing side=Chef .*?bowl=)0' '${1}2' "private notice $r-Preparing"
+    Test-CardsRejection $seat '(kitchenNotice phase=Lifting side=Chef .*?bowl=)0' '${1}3' "private notice $r-Lifting"
+}
+Test-CardsRejection $mouse '(kitchenNotice phase=Preparing .*?bowl=)[1-3]' '${1}0' 'private notice 1-Preparing'
+Test-CardsRejection $mouse '(kitchenNotice phase=Pending .*?bowl=)0' '${1}1' 'private notice 1-Pending'
+Test-CardsRejection $mouse '(kitchenNotice phase=Pending .*?wire=)2' '${1}1' 'private notice 1-Pending'
+Test-CardsRejection host '(kitchenNotice phase=Pending .*?wire=)0' '${1}1' 'private notice 1-Pending'
+Test-CardsRejection host '(kitchenReady .*?direct=)True' '${1}False' 'seat acknowledgement 1'
+Test-CardsRejection $mouse '(kitchenReady actor=)\d+' '${1}4999999' 'seat acknowledgement 1'
+Test-CardsRejection $mouse '(kitchenReady .*?turn=)1' '${1}2' 'seat acknowledgement 1'
+Test-CardsRejection $mouse '(kitchenReady .*?valid=)True' '${1}False' 'seat acknowledgement 1'
+Test-CardsRejection $mouse '(kitchenReady .*?valid=True)' ('${1}' + [Environment]::NewLine + "[Trio17] $mouse t=9.000 " + '${1}') 'private notice 1-Pending'
+Test-CardsRejection $observer '(bowls r=1 stage=ready .*?held=2)' ('${1}' + [Environment]::NewLine +
+    "[Trio17] $observer t=9.000 kitchenNotice phase=Preparing side=Rat actor=5 bowl=2 wire=1 left=4.950 valid=True") 'private boundary 1-blind'
+Test-CardsRejection $mouse '(kitchenNotice phase=Lifting .*?left=)\S+' '${1}-1.001' 'Wrong notice window 1-Lifting'
+Test-CardsRejection host '(kitchenNotice phase=Miss .*?valid=)True' '${1}False' 'private notice 1-Miss'
+Test-CardsRejection one 'kitchenNotice phase=Chasing side=Chef' 'kitchenNotice phase=Hit side=Chef' 'private notice 2-Chasing'
+Test-CardsRejection one '(kitchenNotice phase=Chasing side=Chef .*?left=)\S+' '${1}5.000' 'Wrong notice window 2-Chasing'
+Test-CardsRejection one '(kitchenNotice phase=Hit .*?bowl=)0' '${1}1' 'private notice 2-Hit'
+Test-CardsRejection one '(kitchenNotice phase=Hit .*?actor=)\d+' '${1}4999999' 'private notice 2-Hit'
+Test-CardsRejection one '(kitchenNotice phase=Hit .*?wire=)5' '${1}4' 'private notice 2-Hit'
+Test-CardsRejection host 'OK only occupied seats report ready once' 'OK skipped' 'table ready 1'
 Test-CardsRejection host 'OK only the drawn rat sees the secret before the guess' 'OK skipped' 'blind panel 1'
 Test-CardsRejection one "OK blind chef uses only the selected rat's observed hand" 'OK skipped' 'choice source 2'
 Test-CardsRejection two "OK original body back under its owner's control" 'OK skipped' 'body ownership 1'
-Test-CardsRejection one 'key=[ASD] choice=' 'key=Digit1 choice=' 'chef choice 2'
-Test-CardsRejection host 'result=Miss notices=2' 'result=Hit notices=2' 'bowl result 1'
+Test-CardsRejection $observer 'OK same three original network bowls and no observer answer' 'OK skipped' 'shared table 1'
+Test-CardsRejection $observer 'OK native rat movement takes only its occupied bowl' 'table r=1 stage=push' 'witness movement 1'
+Test-CardsRejection $observer 'OK chef owns the lifted bowl without a catch' 'OK skipped' 'witness ownership 1'
+Test-CardsRejection host 'OK three native bowls share one level table without a marked answer' 'OK skipped' 'level table 1'
+Test-CardsRejection $mouse '(table r=1 stage=seats .*?ids=)(\d+)/(\d+)/' '${1}${3}/${2}/' 'native bowls 1'
+Test-CardsRejection host '(table r=1 stage=seats .*?owner=)\d+' '${1}0' 'native bowls 1'
+Test-CardsRejection one '(table r=2 stage=seats .*?ghosts=)0' '${1}1' 'native bowls 2'
+Test-CardsRejection $mouse 'OK real D moves the same hidden mouse' 'OK skipped' 'rat input 1'
+Test-CardsRejection $mouse '(table r=1 stage=push .*?key=)D' '${1}-' 'moving bowl 1'
+Test-CardsRejection host '(table r=1 stage=push .*?key=)-' '${1}D' 'moving bowl 1'
+foreach ($fault in 'ratMm=120','bowlMm=120','errorMm=41','emptyMm=11','bowlMm=1000000') {
+    $field = $fault.Split('=')[0]
+    Test-CardsRejection $mouse "(table r=1 stage=push .*?)$field=\d+" ('${1}' + $fault) 'wrong occupied or empty bowl movement'
+}
+Test-CardsRejection host '(table r=1 stage=walk .*?choice=)\d' '${1}0' 'chef approach 1'
+foreach ($fault in 'steps=0','steps=121','travelMm=1000','errorMm=151','peakMm=171') {
+    $field = $fault.Split('=')[0]
+    Test-CardsRejection host "(table r=1 stage=walk .*?)$field=\d+" ('${1}' + $fault) 'Wrong chef approach 1'
+}
+Test-CardsRejection host 'OK native E reaches the chosen bowl before timeout' 'bowls r=1 stage=pick key=Digit1' 'lift control 1'
+Test-CardsRejection host '(table r=1 stage=lift .*?key=)E' '${1}Digit2' 'native lift 1'
+Test-CardsRejection one '(table r=2 stage=lift .*?item=)\d+' '${1}4999999' 'native lift 2'
+Test-CardsRejection host '(table r=1 stage=lift .*?choice=)\d' '${1}0' 'native lift 1'
+Test-CardsRejection host '(table r=1 stage=lift .*?contactMm=)\d+' '${1}2251' 'Invalid lift reach or time 1'
+Test-CardsRejection host '(table r=1 stage=lift .*?leftMs=)\d+' '${1}0' 'Invalid lift reach or time 1'
+Test-CardsRejection one '(table r=2 stage=lift .*?leftMs=)\d+' '${1}5001' 'Invalid lift reach or time 2'
+Test-CardsRejection $mouse '(table r=1 stage=held .*?by=)\d+' '${1}4999999' 'lifted bowl 1'
+Test-CardsRejection $mouse '(table r=1 stage=held .*?item=)\d+' '${1}4999999' 'lifted bowl 1'
+Test-CardsRejection one '(table r=2 stage=held .*?owner=)\d+' '${1}0' 'lifted bowl 2'
+Test-CardsRejection host '(table r=1 stage=held .*?covered=)True' '${1}False' 'lifted bowl 1'
+Test-CardsRejection one '(table r=2 stage=held .*?covered=)False' '${1}True' 'lifted bowl 2'
+Test-CardsRejection host 'OK physical choice resolved once and original bodies returned' 'table r=1 stage=grab' 'single resolution 1'
+Test-CardsRejection one 'OK separate E reaches the exposed rat before timeout' 'OK skipped' 'grab control'
+Test-CardsRejection one '(table r=2 stage=grab .*?target=)\d+' '${1}4999999' 'native grab'
+Test-CardsRejection one '(table r=2 stage=grab .*?item=)\d+' '${1}4999999' 'native grab'
+Test-CardsRejection one '(table r=2 stage=grab .*?key=)E' '${1}A' 'native grab'
+Test-CardsRejection one '(table r=2 stage=grab .*?contactMm=)\d+' '${1}0' 'Invalid grab reach or time'
+Test-CardsRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}1401' 'Invalid grab reach or time'
+Test-CardsRejection one '(table r=2 stage=grab .*?leftMs=)\d+' '${1}0' 'Invalid grab reach or time'
+Test-CardsRejection host 'result=Miss notices=4' 'result=Hit notices=4' 'bowl result 1'
+Test-CardsRejection $mouse 'result=Miss notices=4' 'result=Miss notices=3' 'bowl result 1'
+Test-CardsRejection $mouse '(bowls r=1 stage=result .+?bowl=)0' '${1}1' 'bowl result 1'
+Test-CardsRejection one 'result=Hit notices=5 wire=5' 'result=Hit notices=5 wire=4' 'bowl result 2'
 Test-CardsRejection one '(bowls r=2 stage=result .+?held=)\d+' '$1-' 'bowl result 2'
 Test-CardsRejection two 'stage=return target=\d+ moved=True' 'stage=return target=0 moved=False' 'return to play'
-Test-CardsRejection host '(cardsEnd r=2 .*?choices=)1' '${1}0' 'round 2 counters'
+Test-CardsRejection host '(cardsEnd r=2 .*?readyIn=)[12]' '${1}0' 'round 2 counters'
+Test-CardsRejection host '(cardsEnd r=1 .*?readyIn=)1' '${1}2' 'round 1 counters'
+Test-CardsRejection one '(cardsEnd r=2 .*?readyIn=)0' '${1}1' 'round 2 counters'
 Test-CardsRejection one '(cardsEnd r=2 .*?shifts=)1' '${1}0' 'round 2 counters'
 Test-CardsRejection host '(cardsEnd r=1 .*?tarotIn=)1' '${1}0' 'round 1 counters'
 Test-CardsRejection two '(cardsEnd r=2 .*?tarotOut=)1' '${1}0' 'round 2 counters'

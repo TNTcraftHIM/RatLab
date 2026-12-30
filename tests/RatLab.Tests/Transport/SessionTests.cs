@@ -79,7 +79,7 @@ public partial class SessionTests : IDisposable
         Plugin.ReportRequests.Clear();
         Plugin.DuelRequests.Clear();
         Plugin.ExileRequests.Clear();
-        Plugin.GambleRequests.Clear();
+        Plugin.GambleReadyRequests.Clear();
         Plugin.TarotRequests.Clear();
         Plugin.PuppetRequests.Clear();
         GambleView.Received.Clear();
@@ -2398,7 +2398,7 @@ public partial class SessionTests : IDisposable
 
         void InjectRetiredChannels(byte[] bytes)
         {
-            for (int version = 27; version <= 46; version++)
+            for (int version = 27; version <= 47; version++)
                 Bus.Inject(0, bytes, $"ratlab.advanced.v{version}");
             Bus.Inject(0, bytes, "ratlab.advanced.v330");
         }

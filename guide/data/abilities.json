@@ -998,20 +998,20 @@
         "name": "猜碗",
         "intent": "追不上正在送货的鼠时，赌一次能否在它进管前抓住它。",
         "mechanisms": ["控制", "强制脱手"],
-        "trigger": "空手按左 Shift 或手柄 RT，随机选中 6 米内无遮挡的一只合格鼠。只有鼠知道真碗，可说真话或撒谎。厨师在 5 秒内按 1、2、3 选一只碗。",
+        "trigger": "空手按左 Shift 或手柄 RT，随机选中 6 米内无遮挡的一只合格鼠。双方进厨房，鼠藏在三只倒扣的碗之一。厨师在 5 秒内走近按 E 揭碗。揭对后自动放下碗。松开 E，对准鼠，1.4 秒内再按 E 抓鼠。",
         "cost": "开始猜碗后个人冷却 30 秒。没有合格鼠不消耗。猜错或超时仍计冷却，猜碗时厨师也不能追别人。",
         "resourceKey": "self.gambler.guess",
-        "counter": "先走到遮挡后。被选中后试着报真号、说假话或保持沉默。队友趁这段时间接走掉下的物品。",
-        "metric": "记录候选鼠、实际目标、真碗、报号和厨师选择。分开统计猜中、实际抓到、送入笼子和队友接货。",
-        "tags": ["随机选鼠", "语音", "三选一"],
+        "counter": "先躲到墙后。被选中后可以用语音误导厨师。按 WASD 会带着碗动，可能暴露位置。揭碗后仍能逃跑，队友可在餐厅接货。",
+        "metric": "记录鼠有没有移动、厨师揭了哪只碗和放碗后多久抓住。分开统计揭对、实际抓到、送入笼子和队友接货。",
+        "tags": ["随机选鼠", "语音", "揭碗", "手动抓鼠"],
         "atoms": [
           {"op": "check_range", "effect": "按水平距离和遮挡检查目标，不能穿墙选中", "source": "src/RatLab.Advanced/Gamble.cs#InReach"},
           {"op": "pick_rat", "effect": "房主从范围内可用的活鼠中等概率选一只，排除内鬼、被抱、读条和藏碗中的鼠", "source": "src/RatLab.Advanced/Gamble.cs#Draw"},
           {"op": "drop_item", "effect": "选中的鼠放下原来的持物，物品留在餐厅", "source": "src/RatLab.Advanced/Gamble.cs#Start"},
-          {"op": "send_secret", "effect": "揭晓前仅目标鼠收到真碗编号，厨师只有选项", "source": "src/RatLab.Advanced/Gamble.cs#Send"},
-          {"op": "commit_guess", "effect": "厨师只能在本轮时限内选一次，其他玩家继续行动", "source": "src/RatLab.Advanced/Gamble.cs#Choose"},
-          {"op": "grab_rat", "effect": "猜中后经原版抓取核实厨师和目标的双向持有关系", "source": "src/RatLab.Advanced/Gamble.cs#Catch"},
-          {"op": "finish_round", "effect": "猜错、超时或取消后恢复正常操作，不额外抓鼠", "source": "src/RatLab.Advanced/Gamble.cs#Finish"}
+          {"op": "send_secret", "effect": "仅目标鼠收到藏身的碗号。双方就位后才开始揭碗倒计时", "source": "src/RatLab.Advanced/Gamble.cs#Prepare"},
+          {"op": "commit_guess", "effect": "只认厨师实际拿起的第一只碗。自动放下后，揭对才开始追抓计时", "source": "src/RatLab.Advanced/Rules/GambleRules.cs#FinishLift"},
+          {"op": "grab_rat", "effect": "厨师再次按交互键，限时内原版确认厨师和鼠互相处于抓持关系才算抓到", "source": "src/RatLab.Advanced/Gamble.cs#Tick"},
+          {"op": "finish_round", "effect": "抓住就抱回餐厅。揭错、来不及揭或没抓住，各自回原处", "source": "src/RatLab.Advanced/Gamble.cs#Finish"}
         ],
         "purpose": "截住送货鼠",
         "baseline": "厨师需追到原版抓取距离，鼠可继续叼物撤离。",
@@ -1020,10 +1020,10 @@
           {"name": "叼物鼠先松口，猜中并抓住", "results": ["drop", "catch"], "used": true},
           {"name": "空嘴鼠被猜中并抓住", "results": ["catch"], "used": true},
           {"name": "叼物鼠松口，厨师未抓到它", "results": ["drop"], "used": true},
-          {"name": "空嘴鼠遇到猜错、超时或取消", "results": [], "used": true},
+          {"name": "空嘴鼠遇到揭错、超时、逃脱或取消", "results": [], "used": true},
           {"name": "范围内没有合格鼠", "results": [], "used": false}
         ],
-        "reason": "起手松口和猜中后抓住是两个不同事实。双方都要等揭晓，等待不单计收益。抓住不等于已送笼。",
+        "reason": "鼠实际放下物品才计脱手。只揭对碗不计抓持，厨师亲手抓住才计。双方离开餐厅的时间另记，送笼也另记。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]

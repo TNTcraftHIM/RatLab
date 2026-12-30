@@ -290,9 +290,15 @@ internal static partial class Scenarios
             hud["shepherd.ping"].Contains(chinese ? "空手" : "Free your hands") &&
             hud["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
             hud["shepherd.blocked"].Contains(chinese ? "重试" : "Try again") &&
-            intro["job.mole.tip"].Contains(chinese ? "照常会饿" : "still get hungry") &&
+            intro["job.mole.tip"].Contains(chinese ? "更快报点" : "ping sooner") &&
             intro["job.mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
             "the chef can retry a blocked landing while the mole keeps the carried item");
+        var entry = intro.Format("style.gambler", "[Skill]", "[Use]", 7);
+        var lifting = intro.Format("style.gambler.tip", "[Skill]", "[Use]", 5, 1.4);
+        Require(entry.Contains("[Skill]") && entry.Contains("7") &&
+            lifting.Split(new[] { "[Use]" }, System.StringSplitOptions.None).Length == 3 &&
+            lifting.Contains("5") && lifting.Contains("1.4"),
+            "the Gambler lesson shows the range and two separate uses with their deadlines");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
         Require(hunt.Contains("[Skill]") && hunt.Contains("17") && !hunt.Contains("[Use]") &&

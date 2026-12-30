@@ -271,6 +271,14 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             tarot.GetField("ShareDelta")?.FieldType == typeof(sbyte), "39-byte tarot result");
         Require((int)Advanced("Session", "PuppetBytes") == 52 && Marshal.SizeOf(AdvancedType("PuppetRequest")) == 48 &&
             Code("EffectKind", "Bowl") == 23, "puppet request 52 and bowl effect 23");
+        var ready = AdvancedType("GambleReady");
+        var notice = AdvancedType("GambleNotice");
+        Require((int)Advanced("Session", "ReadyBytes") == 16 && Marshal.SizeOf(ready) == 12 &&
+            Marshal.OffsetOf(ready, "Turn").ToInt32() == 0 && Marshal.OffsetOf(ready, "Actor").ToInt32() == 4 &&
+            (int)Advanced("Session", "GambleNoticeBytes") == 54 && Marshal.SizeOf(notice) == 50 &&
+            Marshal.OffsetOf(notice, "Bowl").ToInt32() == 21 && Marshal.OffsetOf(notice, "Result").ToInt32() == 22 &&
+            Marshal.OffsetOf(notice, "Left").ToInt32() == 26 && Marshal.OffsetOf(notice, "Middle").ToInt32() == 34 &&
+            Marshal.OffsetOf(notice, "Right").ToInt32() == 42, "gamble ready 16 and notice 54");
         Require(bytes == 383 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 67 &&
             tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 67 &&
             Marshal.OffsetOf(frame, "Tuning").ToInt32() == 145 && Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 &&
@@ -307,7 +315,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (!MapsOnly)
         {
             var advancedChannel = (string)Advanced("Session", "Channel");
-            Require(advancedChannel == "ratlab.advanced.v47", "compatible advanced channel");
+            Require(advancedChannel == "ratlab.advanced.v48", "compatible advanced channel");
             Log("advancedChannel=" + advancedChannel);
             CheckAdvancedBuild();
         }

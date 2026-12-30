@@ -51,7 +51,7 @@ internal static class RoleIntro
         {
             (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
             (Job.Chef, ChefStyle.Gunslinger) => ("Sprint", "Interact_LMB"),
-            (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak) => ("Sprint", "Interact_Use"),
+            (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak or ChefStyle.Gambler) => ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
             (Job.Glider, _) => ("Jump", "Sprint"),
             (Job.Trickster, _) => ("Taunt", "Sprint"),
@@ -104,7 +104,7 @@ internal static class RoleIntro
                 "style.exile" => Copy.Format(id, button, second, tuning.ExileSeconds),
                 "style.exile.tip" => Copy.Format(id, button, second, tuning.ExileMissCost),
                 "style.gambler" => Copy.Format(id, button, second, tuning.GambleRange),
-                "style.gambler.tip" => Copy.Format(id, button, second, tuning.GambleSeconds),
+                "style.gambler.tip" => Copy.Format(id, button, second, tuning.GambleSeconds, GambleRules.ChaseSeconds),
                 _ => Copy.Format(id, button, second)
             };
         }

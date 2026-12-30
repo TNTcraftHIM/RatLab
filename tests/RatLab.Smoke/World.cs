@@ -209,6 +209,7 @@ public class PlayerController : Behaviour
     public float TimeSinceLastDrink;
     public FakePlayer MyFakePlayer = new();
     public List<Interactable> PossibleInteractables = new();
+    public List<Interactable> LastInteractedInteractables = new();
     public Interactable CurrentInteractable;
     public Interactable GetCurrentInteractable() => CurrentInteractable;
     public int ProcessedTargets;
@@ -499,7 +500,7 @@ public class RatController : PlayerController
     public void ReleaseJump() => inputJumpEnd = true;
     private bool wasGrounded = true;
     public int HardLandings;
-    public Component EnteredObject;
+    public RatEnterable EnteredObject;
     public DeathZone DeathZone;
     public DeathZone GetCurrentDeathZone() => DeathZone;
     public Transform TargetFirstPersonCameraPosition => FirstPersonCameraPosition;
