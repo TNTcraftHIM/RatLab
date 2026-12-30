@@ -80,11 +80,10 @@ internal struct GliderAero
     }
 
 #if RATLAB_PRACTICE
-    // 试飞课只记用掉的拉升高度。起步可升一米，俯冲还能多攒半米。
-    private float _climbSpent;
-
+    // 室内试飞。标定来自低台看落点、两条穿门路线和持续满拉对照，见 docs/verification.md。
+    // 用上一步 Move 的实速算这一帧，碰到墙损失的速度不会凭空回来。
     public void StepWingsuit(ref float vx, ref float vy, ref float vz, float aimX, float aimZ,
-        float pitch, float lookY, float dt, float descent, float efficiency)
+        float pitch, float lookY, float dt, float descent, float efficiency, float gravity)
     {
         float horizontal = (float)Math.Sqrt(vx * vx + vz * vz);
         float aim = (float)Math.Sqrt(aimX * aimX + aimZ * aimZ);
@@ -97,22 +96,32 @@ internal struct GliderAero
         float yaw = Clamp(delta, -limit, limit);
         Bank = 45f * yaw / limit;
 
-        // 看落点时轻压，低头 60° 到底。只用额外掉的高度补回部分拉升余量。
+        // 从看落点到深俯冲（15°～60°）。45° 时保留低台约 0.37 米的下沉距离。
         float dive = pitch < 0f ? Clamp((-lookY - .259f) * 1.65f, 0f, 1f) : 0f;
-        // 低头看落点就能加速，明显压低视角才大幅掉高。
         float square = dive * dive;
-        float sink = Math.Max(0f, 2.8f - descent) * square * square * dive;
-        // 轻抬 5° 到 11° 逐渐抵消缓降。忽略不足以改变世界坐标的尾差，
-        // 避免原地悬停被 RecordGlide 当成收翼。
-        float remaining = 1f - _climbSpent;
-        float pull = remaining > .00001f ? Math.Max(0f, pitch) : 0f;
-        float climb = 4f * pull - descent * Math.Max(0f, 1f - 4f * pull);
-        vy = climb > .01f ? Math.Min(climb, remaining / dt) : Math.Min(climb, -.01f) - sink;
-        _climbSpent = Math.Max(-.5f, _climbSpent + (Math.Max(0f, vy) - .65f * sink) * dt);
+        const float diveExtra = 2.2f; // 试飞场深俯冲比平视多下降 2.2 米/秒，房规只改基线
+        float sink = descent + diveExtra * square * square * dive;
+        float pull = Math.Max(0f, pitch);
 
+        // 平视时收敛到缓降。抬头时，升力随水平速度平方减小，越过顶点后重力占上风。
+        const float glideResponse = 40f, pullResponse = 9f; // 每秒
+        const float liftPerSpeedSquared = 2.6f; // 默认重力下，满拉在水平约 2.4 米/秒时托住自重
+        float g = gravity / dt;
+        float horizontalSquared = horizontal * horizontal;
+        float speedSquared = horizontalSquared + vy * vy;
+        float damping = (1f - pull) * glideResponse + pull * pullResponse;
+        float acceleration = pull * (liftPerSpeedSquared * horizontalSquared - g) - (1f - pull) * glideResponse * sink;
+        float nextY = (vy + acceleration * dt) / (1f + damping * dt);
+
+        // 先把现有速度分给竖直和水平两个方向，升力只转向。再扣阻力与原生每步重力。
+        float speed = (float)Math.Sqrt(speedSquared);
+        float vertical = Clamp(nextY + gravity, -speed, speed);
+        vy = vertical - gravity;
         float cruise = 3f + efficiency;
-        float target = cruise + 1.4f * dive - pull;
-        float forward = Approach(horizontal, target, 12f * dt);
+        float cruiseSquared = cruise * cruise;
+        const float pullDrag = 1.1f; // 满拉时增加的阻力，单位为每秒
+        float drag = 2f * g * descent * horizontalSquared / (cruiseSquared * cruiseSquared) + pullDrag * pull;
+        float forward = (float)Math.Sqrt(Math.Max(0f, speedSquared - vertical * vertical) / (1f + drag * dt));
         float cos = (float)Math.Cos(yaw);
         float sin = (float)Math.Sin(yaw);
         vx = (x * cos + z * sin) * forward;

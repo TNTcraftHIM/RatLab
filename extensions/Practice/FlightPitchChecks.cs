@@ -58,11 +58,22 @@ internal static partial class RoomChecks
             DrillInput.HoldJump = DrillInput.HoldSprint = false;
             DrillInput.Move = Vector2.zero;
         }
-        IEnumerator Begin(float down, float yaw)
+        IEnumerator Begin(float down, float yaw, bool board = false)
         {
-            Exhaust();
-            Room.Assist(Key.G);
-            Check("air drop clears the native one-second exhaustion lock immediately", FullyRested());
+            if (board)
+            {
+                Room.Retry();
+                yield return Delay(.32f);
+                Check("retry restores the launch board for a running jump", On(FlightPitchCourse.Start, .08f) &&
+                    !Movement.PracticeClassic && FullyRested());
+                AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+            }
+            else
+            {
+                Exhaust();
+                Room.Assist(Key.G);
+                Check("air drop clears the native one-second exhaustion lock immediately", FullyRested());
+            }
             DrillInput.HoldJump = true;
             DrillInput.Move = Vector2.up;
             int steps = 0;
@@ -71,54 +82,230 @@ internal static partial class RoomChecks
                 Aim(down, yaw);
                 yield return step;
                 steps++;
-            } while (!Movement.Gliding && steps < 30);
-            Trace("deploy");
-            Check("air start respects original jump grace", Movement.Gliding &&
-                (steps - 1) * Time.fixedDeltaTime >= .199f && steps * Time.fixedDeltaTime < .26f);
+            } while (!Movement.Gliding && steps < 45);
+            Trace(board ? "board deploy" : "deploy");
+            if (board)
+                Check("native jump reaches its apex before deploying", Movement.Gliding && Local().y > 7f);
+            else
+                Check("air start respects original jump grace", Movement.Gliding &&
+                    (steps - 1) * Time.fixedDeltaTime >= .199f && steps * Time.fixedDeltaTime < .26f);
         }
-        IEnumerator HoldPull(bool classic)
+        IEnumerator ExhaustInFlight()
+        {
+            float before = body.velocity.y;
+            rat.SprintAmountVar.Value = .0001f;
+            Aim(-38);
+            yield return step;
+            bool spent = Movement.Gliding && Movement.NeedsLanding;
+            float last = body.velocity.y;
+            Aim(-38);
+            yield return step;
+            Check("stamina exhaustion locks out the wing", spent && Movement.NeedsLanding && !Movement.Gliding);
+            if (!Movement.PracticeClassic)
+            {
+                // 升力消失时保留原有竖速。原版每个物理步扣一次 Gravity，越过最高点仍不可展翼。
+                bool ballistic = before > 0 && last > 0 && body.velocity.y > 0;
+                for (int i = 0; i < 18; i++)
+                {
+                    ballistic &= Movement.NeedsLanding && !Movement.Gliding &&
+                        Mathf.Abs(last - body.velocity.y - rat.Movement.Gravity) < .03f;
+                    last = body.velocity.y;
+                    if (last < -.5f)
+                        break;
+                    Aim(-38);
+                    yield return step;
+                }
+                Trace("exhausted");
+                Check("exhaustion preserves momentum and gravity carries the rat over the crest", ballistic && last < 0);
+            }
+        }
+        IEnumerator SlowPull(bool classic)
         {
             yield return Begin(-38, 90);
-            bool stalled = false, controlled = true, hints = true, sawRise = false;
-            float openedAt = Local().y;
+            bool stalled = false, controlled = true, hints = true;
+            float openedAt = Local().y, initialY = body.velocity.y;
             for (int i = 0; i < 64; i++)
             {
                 Aim(-38);
                 yield return step;
                 stalled |= Movement.Wing.Stalled && body.velocity.y < -1;
-                controlled &= Movement.Gliding && !Movement.Wing.Stalled && body.velocity.y >= -.65f;
+                controlled &= Movement.Gliding && !Movement.Wing.Stalled;
                 string goal = FlightPitchCourse.Lesson(PracticeHud.JumpKey).Goal;
-                sawRise |= goal == words["rise"];
                 hints &= classic ? (goal == words["stall"]) == (Movement.Gliding && Movement.Wing.Stalled) :
                     goal != words["stall"] && goal != words["rise.classic"];
             }
-            Trace(classic ? "stall" : "held pull");
+            Trace(classic ? "stall" : "slow pull");
             if (classic)
+            {
                 Check("air drop momentum permits only a brief rise before stalling", stalled &&
                     FlightPitchCourse.Rise < .50f && Local().y < openedAt - .5f);
+                yield return ExhaustInFlight();
+            }
             else
             {
-                Check("a held low-speed pull climbs once then glides forward", controlled &&
-                    FlightPitchCourse.Rise is > .50f and < 1.10f && body.velocity.x > 2f && body.velocity.y < 0);
+                // G 的离地宽限已带来下落速度。先让这股动量耗尽，再从低速改平、重新抬头。
+                Check("pulling on deployment carries downward momentum and settles into a forward glide",
+                    controlled && initialY < 0 && Local().y < openedAt && body.velocity.x > 0 && body.velocity.y < 0);
+                Aim(0);
+                yield return step;
+                float slow = body.velocity.magnitude, fastestRise = body.velocity.y;
+                for (int i = 0; i < 16; i++)
+                {
+                    Aim(-38);
+                    yield return step;
+                    fastestRise = Mathf.Max(fastestRise, body.velocity.y);
+                    controlled &= Movement.Gliding && !Movement.Wing.Stalled;
+                }
+                Check($"a slow pull cannot climb (entry {slow:F2}, max vertical {fastestRise:F2} m/s)",
+                    controlled && slow < 3f && fastestRise < .02f);
                 DrillInput.HoldJump = false;
                 yield return step;
                 bool folded = !Movement.Gliding;
                 DrillInput.HoldJump = true;
+                bool reopened = true;
+                for (int i = 0; i < 12; i++)
+                {
+                    Aim(-38);
+                    yield return step;
+                    reopened &= Movement.Gliding && body.velocity.y < .02f;
+                }
+                Check("reopening at low speed cannot launch the glider upward", folded && reopened);
+            }
+            Check("a slow pull only warns about a stall with prior handling", hints);
+            Release();
+        }
+        IEnumerator Fly(float down, int steps, float yaw = 90f)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                Aim(down, yaw);
+                yield return step;
+            }
+        }
+        IEnumerator PullThroughCrest(Vector3 level, float levelY)
+        {
+            // 同一空投点、方向和展翼时长，只换视角。看水平速度，避免把下坠本身当作加速。
+            yield return Begin(60, 90);
+            yield return Fly(60, 35);
+            var dive = body.velocity;
+            Trace("accelerated");
+            Check("looking down builds more forward speed than level flight",
+                Movement.Gliding && dive.x > level.x + .5f && dive.y < level.y && Local().y < levelY);
+
+            // 保持抬头直到越过最高点。逐步取控制器实际速度，检查过顶时没有瞬落或自动收翼。
+            float bottom = Local().y, peak = bottom, fastestRise = 0, maxDrop = 0;
+            float entrySpeed = 0, crestSpeed = 0;
+            bool continuous = true, sawRise = false;
+            int descending = 0;
+            for (int i = 0; i < 90 && descending < 12; i++)
+            {
+                float previous = body.velocity.y;
+                float energy = rat.SprintAmountVar.Value;
                 Aim(-38);
                 yield return step;
-                Check("reopening midair does not grant another climb", folded && Movement.Gliding && body.velocity.y < 0);
-                yield return Begin(-38, 90);
-                Aim(-38);
+                var v = body.velocity;
+                continuous &= Movement.Gliding && !Movement.Wing.Stalled && v.x > 0 &&
+                    rat.SprintAmountVar.Value < energy;
+                sawRise |= FlightPitchCourse.Lesson(PracticeHud.JumpKey).Goal == words["rise"];
+                if (v.y > 0)
+                {
+                    continuous &= descending == 0;
+                    if (entrySpeed == 0)
+                        entrySpeed = v.x;
+                    peak = Local().y;
+                    fastestRise = Mathf.Max(fastestRise, v.y);
+                }
+                else if (entrySpeed == 0)
+                    bottom = Local().y;
+                else
+                {
+                    if (descending == 0)
+                    {
+                        crestSpeed = v.x;
+                        Trace("crest");
+                    }
+                    descending++;
+                }
+                if (entrySpeed > 0)
+                    maxDrop = Mathf.Max(maxDrop, previous - v.y);
             }
-            Check("only prior handling warns about a stall", hints && (classic || sawRise));
-            rat.SprintAmountVar.Value = .0001f;
-            yield return step;
-            bool rising = Movement.Gliding && body.velocity.y > 0;
-            yield return step;
-            Check("stamina exhaustion locks out the wing", Movement.NeedsLanding && !Movement.Gliding);
-            if (!classic)
-                Check("exhaustion immediately ends the climb", rising && body.velocity.y < 0);
+            Trace("over crest");
+            Check($"climbing trades forward speed for height ({entrySpeed:F2} to {crestSpeed:F2} m/s)",
+                fastestRise > .5f && peak - bottom > .15f && crestSpeed > 0 && crestSpeed < entrySpeed - .25f && sawRise);
+            Check($"holding pull rounds the crest without dropping out of glide (max vertical step {maxDrop:F2})",
+                continuous && descending == 12 && body.velocity.y < 0 && Local().y < peak &&
+                maxDrop < 24f * Time.fixedDeltaTime);
+
+            // 不重开、不落地。在同一次飞行里重新俯冲攒速，再拉起时耗尽体力。
+            yield return Fly(60, 36);
+            float regained = body.velocity.x;
+            for (int i = 0; i < 36 && body.velocity.y < .5f; i++)
+            {
+                Aim(-38);
+                yield return step;
+            }
+            Check("a second dive and pull works without landing or folding",
+                regained > crestSpeed + .5f && Movement.Gliding && body.velocity.y >= .5f);
+            yield return ExhaustInFlight();
             Release();
+        }
+        IEnumerator FarBoard(bool board)
+        {
+            // 各自瞄准远台中央。计步从第一次实际展翼开始，跳跃到顶和空投下落不算俯冲。
+            string start = board ? "board" : "air drop";
+            float yaw = board ? 97.33f : 97.71f;
+            int diveSteps = board ? 84 : 62;
+            yield return Begin(60, yaw, board);
+            yield return Fly(60, diveSteps - 1, yaw);
+            var dive = body.velocity;
+            Trace($"{start} full dive");
+            Check($"{start} dive clears the first gate", Movement.Gliding && FlightPitchCourse.Passed == 1 &&
+                dive.magnitude > 6f && dive.y is >= -2.85f and < -2.5f);
+            if (!board)
+                Snapshot("dive-low");
+
+            float bottom = Local().y;
+            bool continuous = true;
+            DrillInput.Move = Vector2.down;
+            for (int i = 0; i < 22; i++)
+            {
+                Aim(0, yaw);
+                float energy = rat.SprintAmountVar.Value;
+                yield return step;
+                if (i == 0)
+                    Check($"{start} pull first slows the descent", body.velocity.y > dive.y && body.velocity.y < 0);
+                bottom = Mathf.Min(bottom, Local().y);
+                continuous &= Movement.Gliding && rat.InFirstPersonVar.Value && rat.SprintAmountVar.Value < energy;
+                if (i == 12 && !board)
+                    Snapshot("dive-pull");
+            }
+            Trace($"{start} pull");
+            Check($"{start} pulling back trades speed for height", Local().y - bottom > .60f &&
+                body.velocity.y > 0 && body.velocity.x > 0 && body.velocity.magnitude < dive.magnitude);
+
+            DrillInput.Move = Vector2.zero;
+            for (int i = 0; i < 180 && Local().x < 13.65f && !rat.IsGroundedOrClimbing; i++)
+            {
+                Aim(0, yaw);
+                yield return step;
+                continuous &= Movement.Gliding && rat.InFirstPersonVar.Value;
+                if (i == 18)
+                {
+                    Check($"{start} looking level settles into glide", Mathf.Abs(body.velocity.y + .6f) < .05f);
+                    if (!board)
+                        Snapshot("dive-level");
+                }
+            }
+            Trace($"{start} approach");
+            Check($"{start} crosses below gold and over teal", continuous && FlightPitchCourse.Passed == 2 &&
+                FlightPitchCourse.Rise > .60f && Local().x >= 13.65f);
+            Release();
+            yield return Delay(.48f);
+            Trace($"{start} land");
+            Check($"{start} lands on the far board", On(FlightPitchCourse.Far, 1.06f) &&
+                !Movement.Gliding && rat.InFirstPersonVar.Value);
+            if (!board)
+                Snapshot("dive-land");
         }
         try
         {
@@ -137,11 +324,7 @@ internal static partial class RoomChecks
             Check("jump held on the ground cannot dive", !Movement.Gliding && rat.IsGroundedOrClimbing);
 
             yield return Begin(0, 90);
-            for (int i = 1; i < 36; i++)
-            {
-                Aim(0);
-                yield return step;
-            }
+            yield return Fly(0, 35);
             var level = body.velocity;
             float levelY = Local().y;
             Trace("cruise");
@@ -154,11 +337,7 @@ internal static partial class RoomChecks
             Check("releasing move coasts instead of braking", Movement.Gliding && body.velocity.x > level.x * .80f);
             Snapshot("dive-cruise");
             DrillInput.Move = Vector2.right;
-            for (int i = 0; i < 12; i++)
-            {
-                Aim(0);
-                yield return step;
-            }
+            yield return Fly(0, 12);
             Trace("bank");
             Check("bank changes heading without rolling the first-person camera", Movement.Gliding &&
                 Movement.Wing.Bank > 10 && body.velocity.z < -.3f && rat.InFirstPersonVar.Value &&
@@ -170,70 +349,12 @@ internal static partial class RoomChecks
             Trace("folded");
             Check("releasing jump folds the wings and restores stock gravity", !Movement.Gliding &&
                 Local().y < end - .30f && body.velocity.y < -2.8f);
-            yield return HoldPull(classic: false);
+            yield return SlowPull(classic: false);
+            yield return PullThroughCrest(level, levelY);
 
-            // 从同一个空投点瞄准青台。先低头，后拉时把视线拉平，滑过第二道门再收翼。
-            const float yaw = 97.71f;
-            yield return Begin(60, yaw);
-            for (int i = 1; i < 62; i++)
-            {
-                Aim(60, yaw);
-                yield return step;
-                if (i == 35)
-                    Check("a steep dive is faster and lower than level flight",
-                        Movement.Gliding && body.velocity.magnitude > level.magnitude + 1f &&
-                        body.velocity.y is >= -2.85f and < -1.8f && Local().y < levelY);
-            }
-            var dive = body.velocity;
-            Trace("full dive");
-            Check("deep dive clears the first gate without exceeding the descent cap", Movement.Gliding &&
-                FlightPitchCourse.Passed == 1 && dive.magnitude > 6f && dive.y is >= -2.85f and < -2.5f);
-            Snapshot("dive-low");
-            float bottom = Local().y, peak = bottom;
-            bool paid = true, first = true;
-            int rising = 0;
-            DrillInput.Move = Vector2.down;
-            for (int i = 0; i < 15; i++)
-            {
-                Aim(0, yaw);
-                float energy = rat.SprintAmountVar.Value;
-                yield return step;
-                if (i == 0)
-                    Check("pulling back climbs on the first step", body.velocity.y > 0 && Movement.Gliding);
-                bottom = Mathf.Min(bottom, Local().y);
-                if (body.velocity.y > 0)
-                {
-                    peak = Mathf.Max(peak, Local().y);
-                    rising++;
-                    paid &= Movement.Gliding && rat.SprintAmountVar.Value < energy;
-                }
-                first &= rat.InFirstPersonVar.Value;
-                if (i == 12)
-                    Snapshot("dive-pull");
-            }
-            Trace("pull");
-            Check("pull gains height while moving forward and costs stamina through ascent",
-                rising > 10 && peak - bottom > .5f && body.velocity.x > 2f && paid && first);
-            DrillInput.Move = Vector2.zero;
-            for (int i = 0; i < 180 && Local().x < 13.65f && !rat.IsGroundedOrClimbing; i++)
-            {
-                Aim(0, yaw);
-                yield return step;
-                if (i == 0)
-                    Check("looking level immediately resumes gliding", Movement.Gliding &&
-                        Mathf.Abs(body.velocity.y + .6f) < .05f);
-                if (i == 18)
-                    Snapshot("dive-level");
-            }
-            Trace("approach");
-            Check("actual body crosses below gold and over teal", FlightPitchCourse.Passed == 2 &&
-                FlightPitchCourse.Rise > .80f && Movement.Gliding);
-            Release();
-            yield return Delay(.48f);
-            Trace("land");
-            Check("a single uninterrupted flight lands on the far board", On(FlightPitchCourse.Far, 1.06f) &&
-                !Movement.Gliding && rat.InFirstPersonVar.Value);
-            Snapshot("dive-land");
+            yield return FarBoard(board: true);
+            yield return FarBoard(board: false);
+            old = FlightPitchCourse.Root;
 
             Exhaust();
             Room.Assist(Key.Y);
@@ -248,7 +369,7 @@ internal static partial class RoomChecks
             Check("retry restores the board and keeps prior handling", !old && FlightPitchCourse.Root && Room.Dive &&
                 Movement.PracticeClassic &&
                 On(FlightPitchCourse.Start, .08f) && FlightPitchCourse.Passed == 0 && FlightPitchCourse.Rise == 0);
-            yield return HoldPull(classic: true);
+            yield return SlowPull(classic: true);
 
             // 从半空切回厨房，验证不会拿试飞场的高度判摔伤。再从原生高柜起跳。
             Exhaust();

@@ -88,14 +88,14 @@
 从「新玩法 → 飞鼠 · 俯冲拉升」进入试飞场。默认选中**新手感**。按 **Y** 或在 **H** 菜单点「换原手感」，回到同一起点试另一种手感。再按一次可切回来。
 
 1. 空手从高台向前起跳，按住跳跃键展翼。向前时跟着视线飞，松开方向能靠惯性滑行。
-2. 低头从黄线下方钻过，抬头或后拉越过青线。新手感下，低速也能抬头拉升。一直拉住，升高一段后会缓缓下滑。
+2. 低头俯冲，从黄线下穿过。速度起来后抬头或后拉，越过青线。拉升会减速，速度不够就会自然下落。
 3. 松开跳跃键收翼。飞行中看空速、升降和穿门数，落地后看最大拉升高度。黄台近，青台远。
 
 点「空中起步」或按 **G** 直接试飞。点「到厨房高柜」或按 **T**，试着从柜顶朝水槽跳。这两处也能按 **Y** 切换手感，回到上次空投点或柜顶，恢复体力和起始朝向。按 **R** 保留手感回试飞场高台。离开再进会重新使用新手感。想练普通滑翔和爬墙，选「老鼠 → 飞鼠」。
 
-**想试出区别，按 G 空投，刚展翼就抬头转弯。** 新手感能直接拐向目标，转弯不会加快下坠。按 Y 对照联机手感。原手感下拉得太急会失速，低头加速后再拉。
+**按 G 试两次。** 第一次展翼就抬头。第二次低头加速，钻过黄线再抬头，看看速度和拉升高度。按 **Y** 试联机手感，原手感下拉得太急会失速。
 
-**拉升能分几次用。** [试飞课](../../src/RatLab.Advanced/Rules/GliderAero.cs)每次起跳可拉升 1 米。俯冲能换回部分拉升高度，最多攒到 1.5 米。空中反复收翼展翼不会补满。两道门只看路线，想看拉升效果，落地后看最大拉升高度。
+**用速度换高度。** [试飞课](../../src/RatLab.Advanced/Rules/GliderAero.cs)按鼠当前的速度和游戏重力计算轨迹。俯冲越快，拉起时能升得越高。还在上升时看平，能多留一点速度。穿门数只看路线，落地时另显示最大拉升高度。
 
 ## 其他新玩法
 
@@ -429,7 +429,7 @@ Candles blown out early count toward the total. If you have already blown out en
 
 The restaurant reloads automatically when you enter, switch or leave these layouts. Press **V** to switch between rat and chef. Press **R** to restart the same layout. The first eight layouts draw fresh tasks. Only **Two rooms, four tables** keeps the task order. The cage, tubes and sign can change each round.
 
-**New modes → Glider · Dive and Climb.** Hold jump to glide. Dive under gold, then look up or pull back to clear teal. You can climb even at low speed. Keep pulling and you'll glide gently down once you've used up the climb. Diving earns some height back. Folding and reopening your wings does not. Release the direction keys to coast or release jump to fold your wings.
+**New modes → Glider · Dive and Climb.** Hold jump to glide. Dive under gold to build speed, then look up or pull back to clear teal. Climbing costs speed. The faster you dive, the higher you can pull up. Level out early to keep some speed. Release the direction keys to coast or release jump to fold your wings.
 
 Press **G** to start in midair or **T** to try the kitchen shelf. Turn as you pull up, then press **Y** to compare regular flight from the same spot. Only regular flight can stall. **R** keeps your selection and returns you to the launch platform. Reentering the lesson restores new handling. Choose **Rats → Glider** for regular flight.
 
