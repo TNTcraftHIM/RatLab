@@ -214,6 +214,63 @@ public sealed class LobbySyncTests : IDisposable
     }
 
     [Fact]
+    public void RevertingBeforeTheNextBroadcastDoesNotSendOrDelayAnotherChange()
+    {
+        Poll(0);
+        Bus.Inject(7, Packet(1, 42, Api), TestProtocol.Lobby);
+        LobbySync.Publish("A");
+        Poll(.125f);
+        Assert.Single(Bus.Sent);
+        Bus.Sent.Clear();
+
+        LobbySync.Publish("B");
+        Poll(.375f);
+        LobbySync.Publish(new string('A', 1));
+        Poll(.625f);
+        Assert.Empty(Bus.Sent);
+
+        LobbySync.Publish("C");
+        Poll(.75f);
+        Assert.Equal(Packet(2, 42, $"0\t{Local}\n7\t{Api}\n\nC"), Assert.Single(Bus.Sent).Bytes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ANewTokenOrConnectionNeedsItsOwnReplyWhileTheRosterIsUnchanged(bool replaceConnection)
+    {
+        _net.ConnectedClients.Add(12, new object());
+        Poll(0);
+        Bus.Inject(7, Packet(1, 42, Api), TestProtocol.Lobby);
+        Bus.Inject(12, Packet(1, 91, Local), TestProtocol.Lobby);
+        LobbySync.Publish("A");
+        Poll(1);
+        Assert.Equal(2, Bus.Sent.Count);
+        Bus.Sent.Clear();
+
+        if (replaceConnection)
+            _net.ConnectedClients[7] = new object();
+        uint token = replaceConnection ? 42u : 43u;
+        LobbySync.Publish("B");
+        Bus.Inject(7, Packet(1, token, Api), TestProtocol.Lobby);
+        Poll(1.25f);
+        Assert.Empty(Bus.Sent);
+        LobbySync.Publish("A");
+        Poll(1.5f);
+        var reply = Assert.Single(Bus.Sent);
+        Assert.Equal(7ul, reply.Id);
+        Assert.Equal(Packet(2, token, $"0\t{Local}\n7\t{Api}\n12\t{Local}\n\nA"), reply.Bytes);
+        Bus.Sent.Clear();
+
+        Bus.Inject(12, Packet(1, 92, Local), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, token, Local), TestProtocol.Lobby);
+        Poll(2);
+        string roster = $"0\t{Local}\n7\t{Local}\n12\t{Local}\n\nA";
+        Assert.Equal(Packet(2, token, roster), Assert.Single(Bus.Sent, p => p.Id == 7).Bytes);
+        Assert.Equal(Packet(2, 92, roster), Assert.Single(Bus.Sent, p => p.Id == 12).Bytes);
+    }
+
+    [Fact]
     public void TheNewLobbyChannelKeepsHostTextAndOptionalTagsIntact()
     {
         uint token = Guest();
