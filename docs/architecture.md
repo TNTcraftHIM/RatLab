@@ -46,7 +46,7 @@ flowchart BT
 
 - 原版餐厅在“原版地图增强”下选单间扩建或重排图。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 Advanced。
 - [餐厅重排](first-night.md#六张餐厅重排图)沿用同样的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。六张均可手选，「随机整厅重排」只抽 `Room = 7～10`。「随机」只含前五种单间扩建。
-- [单人练习](../extensions/Practice/README.md#整张餐厅)在[选课目录](../extensions/Practice/PracticeCatalog.cs)中提供 11 个整厅场景、10 种布局。「房间改造 → 餐厅通道」收录传菜回环、书柜北廊和[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)（布局 5～7），其余在「整张餐厅」。布局 8、9 与联机共用桌位和地图绘制。布局 5～7、10 仅在练习构建开放。
+- [单人练习](../extensions/Practice/README.md#整张餐厅)在[选课目录](../extensions/Practice/PracticeCatalog.cs)中提供 12 个整厅场景、11 种布局。「房间改造 → 餐厅通道」收录传菜回环、书柜北廊和[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)（布局 5～7），其余在「整张餐厅」。布局 8、9 与联机共用桌位和地图绘制。布局 5～7、10、11 仅在练习构建开放。配货间（布局 11）复用原件迁移与扩建的门套、房牌和 Tab 绘制。布局号与菜单编号分别由场景和课程拥有。
 - 原房重组挑战和自定义地图挑战要求真人单厨、2～4 人。原房重组限普通或节日主题。进入任一挑战后，本局自动暂停职业对抗和原版任务增强。自定义地图挑战选[房主自带图](../extensions/RatLab.Rooms/RoomTemplates.cs)时，每局只读一次 `BepInEx/config/RatLab/Layouts/Practice.room`。客机在内存中解析本局布局，单机练习目录与之独立。
 
 [餐厅地形](protocol.md#消息与编号)按实际房型与种子同步。`BranchRound.Begin` 在房主生成场景杂物前放好隔断，各端用相同方向的原生鼠洞墙和木板构成五件可见网格与对应碰撞。只加隔断时不动西侧通风口。扩建另在 `InitLevel` 布置房间。两种改动共用一次建图确认，离场时分别回收。
