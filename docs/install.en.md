@@ -1,12 +1,12 @@
-# Rat Lab v41 · Internal candidate quick start
+# Rat Lab v42 · Internal candidate quick start
 
-Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.41
+Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.42
 
 ## Start a round with friends
 
-1. Close the game on every PC. Use the same full package, `RatLab-v41-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
+1. Close the game on every PC. Use the same full package, `RatLab-v42-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
 2. Start through Steam. The host creates a Versus lobby in the original restaurant with one human chef and invites everyone. Player counts include the host and chef.
-3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.41**. Guests can leave their own presets alone.
+3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.42**. Guests can leave their own presets alone.
 4. From **Module details**, select **Back to mod status**, then **Back to room rules**. For a short round with 2–4 players, go straight to **Maps & Rooms → Match type**. Choose **Remix challenge** or **Custom map challenge**, pick a layout or map and skip to step 6.
 5. For the original restaurant, open **Roles & Tasks**. Select a name on the left to see its settings. Use the switches on the right to enable **Versus Roles**, **Vanilla Task Enhancements**, or both. Both start off. Choose **Maps & Rooms → Match type → Original restaurant**. The defaults are **Restaurant expansion → Off** and **Dining divider → Original layout**.
 6. Press **F8** to leave settings. Start the round as usual and press **Tab** for revealed goals.
@@ -102,7 +102,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted. Wait for everyone to report the same Advanced version before starting.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
-The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v41 package.
+The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v42 package.
 
 ### Room & Rescue
 
@@ -123,7 +123,7 @@ The following settings apply in the original restaurant, including single-room e
 
 **Missing a style?** Gunslinger and Exiler require matching Advanced reports from every player before the round starts. If those are the only styles enabled and a report is missing or out of date, the chef gets no main skill.
 
-The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**. Gameplay still uses `ratlab.advanced.v39`, including the new cage move prompt. Everyone needs the same **0.0.41** build.
+The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**. Gameplay still uses `ratlab.advanced.v39`. Everyone needs the same **0.0.42** build.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -169,7 +169,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps & Rooms · Six plugins
 
-Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.41`.
+Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.42`.
 
 ### Original restaurant
 
@@ -227,7 +227,9 @@ Rounds with an expansion, an experimental layout, a divider or a challenge lock 
 
 ## Versus Roles
 
-Open **Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**. Select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on a list resets the switches. Open an individual role to reset its numbers. **Chef Utilities** covers shared cooldowns, carrying speed, cage hunger, holding your breath and moving the empty cage.
+Open **Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**. Select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on a list resets the switches. Open an individual role to reset its numbers. **Chef Utilities** covers carrying speed, cage hunger, holding your breath and moving the empty cage.
+
+Open **Chef Utilities → Base cooldowns** to set a cooldown for each range of starting rat counts. Upgrading keeps your saved values. **Reset this page** restores seven settings on **Chef Utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
 
 An 8-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you change bindings or devices and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
@@ -235,7 +237,7 @@ Up to three rats receive a special role by default. On **Versus Roles**, set **S
 
 With **Roles for all**, the game draws from eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-**Apply balance (11 values)** on **Versus Roles** restores the Scout refill delay, four Echo values (first warning, listening time, mark time and root duration), Glider drain and descent, all three Medium values and Warden’s robot chef duration. The other 52 synced values stay unchanged. The button appears only when at least one of those eleven values differs from its default.
+**Apply balance (11 values)** on **Versus Roles** restores the Scout refill delay, four Echo values (first warning, listening time, mark time and root duration), Glider drain and descent, all three Medium values and Warden’s robot chef duration. The other 52 synced values, including all three base cooldowns, stay unchanged. The button appears only when at least one of those eleven values differs from its default.
 
 Of the 112 room rules, 104 are in Roles & Tasks, 3 in Room & Rescue and 5 in Maps & Rooms. Of the 64 skill settings, 63 sync at the start of each round. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
 
@@ -325,7 +327,7 @@ All seven chef styles start on in a fresh configuration. At the start, the chef 
   - Only the chef sees the prints and markers. The first marker shows where the rat that left the print is **now**, even if it has rounded a corner. You get two more readings 3 and 6 seconds later. Each marker stays in place for about 1.5 seconds as the rat moves on. All readings stop when Hunt ends.
   - As the rat, you can avoid an individual reading by hiding in a container or entering a pipe. A stun also skips that reading. The readings stop if you get caught, enter the cage, switch bodies, die or leave. The Hunter cannot analyze a second rat during that Hunt.
 
-Hunt starts its cooldown when activated. Echo, Warden, Hunter, Exiler, the Gunslinger’s duel and the Mole’s ping use the opening rat count. The base cooldown is 30 seconds for 1–7 rats, 26 for 8–11 and 22 for 12 or more. Using Echo’s second strike extends the original cooldown by 5 seconds even if it misses. Skipping it costs nothing extra.
+Hunt starts its cooldown when activated. Echo, Warden, Hunter, Exiler, the Gunslinger’s duel and the Mole’s ping use the opening rat count. The default base cooldown is 30 seconds for 1–7 rats, 26 for 8–11 and 22 for 12 or more. Using Echo’s second strike extends the original cooldown by 5 seconds even if it misses. Skipping it costs nothing extra.
 
 During Hunt the lower-left display shows the actual number of live rats in the cage. Only the first three count toward bonuses. Each adds 0.5 seconds to the 4-second pawprint history and 5 percentage points to the 25% trail acceleration boost. By default, each also raises normal Fullness drain and sprint cost for rats outside the cage by 15%, up to 45%. The Mole is exempt. Rat speed stays the same.
 
@@ -369,7 +371,7 @@ If you make three mistakes or time runs out after you enter, only the chef sees 
 - **Hold breath** starts on. Go prone with empty hands (C or L3) for 0.6 seconds to hide your heartbeat for up to 5 seconds. Standing up, picking something up or using your main skill ends the effect. The default cooldown is 20 seconds. Go prone again to restart it.
 - **Move empty cage** starts off. The host can enable it under **F8 → Roles & Tasks → Versus Roles → Chef Utilities**. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt follows your current binding. Other regular interactions take priority. Releasing the key or looking away cancels the move.
   - If the bar fills and no spot is available, keep aiming at the cage. Only the chef sees “No open spot. Release and try again.” in the lower left. There’s no cooldown for this attempt. Release **Use**, then hold it again for 0.8 seconds to retry.
-  - A successful move marks the new cage location and starts a 60-second cooldown.
+  - A successful move marks the new cage location and starts a 60-second cooldown by default. If a guest sees the notice before the cage moves on their screen, the minimap updates when the new position arrives. The notice appears only once.
 
 ## Traps & injuries
 
@@ -391,7 +393,7 @@ Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuri
 
 ## Separate practice room
 
-The v41 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The current source build offers **68 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
+The v42 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The current source build offers **68 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
 
 | Choose from the menu | What to try |
 | --- | --- |
@@ -419,7 +421,7 @@ To test a drawing, save the export as `Layouts/Practice.room` in the practice co
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.41 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.42 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
 - **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears on layouts 7–10 and the random layout option. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
 - **Disable or roll back.** Close the game. Move all six Rat Lab plugins out of the game folder. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.

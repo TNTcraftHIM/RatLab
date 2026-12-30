@@ -16,7 +16,7 @@
 
 ## 本版覆盖
 
-v41 内部候选的源码共 **15 张联机词表、760 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计包含供独立试验复用的词条，联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。实机还需检查字体和排版。
+v42 开发版源码共 **15 张联机词表、761 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计包含供独立试验复用的词条，联机房规以[实际设置](../src/RatLab.Advanced/Settings/HostOptions.cs)为准。实机还需检查字体和排版。
 
 [搬空笼](playtest.md#侦察帧率和搬空笼提示)读条结束却没有合格笼位时，[21 号事件](protocol.md#cast)只给厨师本人，不带译文或地点。厨师端按本机语言读取 `hud.tsv` 的 `cage.no-site`。英文显示 “No open spot. Release and try again.”，简中显示「没有空位，松开再试」。
 
@@ -27,17 +27,17 @@ v41 内部候选的源码共 **15 张联机词表、760 个键**，每个键都�
 | API | 1 | 26 | [模组状态、玩家名单与导航](../src/RatLab.API/Text/api.tsv) |
 | Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | 1 | 13 | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
-| Advanced | 11 | 613 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[独立试验的酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
+| Advanced | 11 | 614 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[独立试验的酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
 | Rooms | 1 | 100 | [对局类型、扩建房间、餐厅重排、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 | MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
 
 ### 练习、离线工具与说明书
 
-- **单人练习的局内提示**提供简体中文和英文。[练习专用的 7 张词表](../extensions/Practice/Text)共 786 个键，分别覆盖选课、菜单、操作、课程、练习提示、飞鼠和幽影鼠。[练习项目](../extensions/Practice/RatLab.Practice.csproj)还会打包 Advanced、QoL 与 Rooms 的词表，复用的键不重复计数。未提供独立译文的语言按上文规则回退。
+- **单人练习的局内提示**提供简体中文和英文。[练习专用的 7 张词表](../extensions/Practice/Text)共 786 个键，分别覆盖选课、菜单、操作、课程、练习提示、飞鼠和幽影鼠。[练习项目](../extensions/Practice/RatLab.Practice.csproj)还会复用 Advanced、QoL 与 Rooms 的词表，排除大厅设置用的 `settings.tsv`。复用的键不重复计数。未提供独立译文的语言按上文规则回退。
 - **[练习手册](../extensions/Practice/README.md)和课程快捷方式文件名**仍以中文为主。游戏内换语言不会重命名本地文件。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
-- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。v41 计划只提供完整包，覆盖安装时一并更新指南和编辑器。
-- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页未加入 v40 联机 ZIP，也不在 v41 的[完整包清单](../eng/package.py)中。
+- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。v42 计划只提供完整包，覆盖安装时一并更新指南和编辑器。
+- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页未加入 v40、v41 的联机 ZIP，也不在 v42 的[完整包清单](../eng/package.py)中。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
 
@@ -97,7 +97,7 @@ v41 内部候选的源码共 **15 张联机词表、760 个键**，每个键都�
 | 原版任务增强 | Vanilla Task Enhancements | 随机任务点、随机复活法阵、随机电话号码、扩展任务池和任务锁定。只开任务时，全员上报同版 Advanced 才生效 |
 | 老鼠职业、厨师流派 | Rat Roles, Chef Styles | 左侧名称打开详情，右侧开关决定是否入池。挣脱所需按键看格斗家，追猎看追猎者 |
 | 厨师通用 | Chef Utilities | 按开局鼠数分档的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
-| 基础冷却 | Base cooldowns | 开发候选在「厨师通用」下新增的子页。只调整和恢复按开局鼠数分档的三项冷却 |
+| 基础冷却 | Base cooldowns | v42 在「厨师通用」下新增的 `page.cooldowns` 子页。只调整和恢复按开局鼠数分档的三项冷却 |
 | 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家入笼次数和饥饿倍率。第 3 次起用 `cage.hunger-cap` 提示至少 3 次，倍率为 6 |
 | 应用本版平衡（11 项） | Apply balance (11 values) | `skill.rebalance-scope` 列出会恢复的 11 项，含侦察回充等待。至少一项偏离默认值时才显示按钮 |
 | 鼠夹与受伤 | Traps & injuries | [房规](design.md#鼠夹与受伤)沿用 `[Match] Traps`。启用后被击晕会受伤。受伤鼠看恢复还需走的米数，在笼内走动能恢复，提示省去痛叫提醒 |

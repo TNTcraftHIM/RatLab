@@ -192,7 +192,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 - [内鬼结算](../src/RatLab.Advanced/MoleResult.cs)需要跨过停局时刻。原版 `EndGame` 先写 `CurrentGameState`，再写 `CurrentGameResult`。保存内鬼玩家编号到记分榜结束，换场立即清理。复核时同时看内鬼的得分、名字与动作，以及其他玩家和下一局的正常奖励。
 - 原版 `TrapRatInteractable` 将送入笼、关门、提示与计分分开发送。拦截迟到送笼无法撤销已独立发出的其他消息。实测需对照角色位置和计分。
 - 实图只有一个厨师出生点和一个结算替身展示位。QoL 只调整大厅容量，保留原版单厨名额。
-- [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。实际操作只认本帧目标，[不能搬的原因](../src/RatLab.Advanced/CageHint.cs)允许读取上一帧的瞄准结果，适应原版界面和准星检测顺序。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
+- [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。[LocalView.Receive](../src/RatLab.Advanced/LocalView.cs) 处理后续状态时，若笼体坐标迟到，调用 `MinimapCamera.ScheduleMinimapUpdate` 补刷地图，不重复发地点提示。实际操作只认本帧目标，[不能搬的原因](../src/RatLab.Advanced/CageHint.cs)允许读取上一帧的瞄准结果，适应原版界面和准星检测顺序。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
 - 房间列表使用 Steam 大厅成员数。部分邀请走原版直连，连接数与大厅成员数可能不一致。容量设置没有额外的踢人功能。
 
 ## 不另打补丁的路径

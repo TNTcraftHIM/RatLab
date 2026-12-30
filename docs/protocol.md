@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v41
+# Rat Lab 联机协议 v42
 
-本页描述 v41 内部候选（`0.0.41`），已在本机打包，未公开发布。进阶对局沿用 `ratlab.advanced.v39`。仅追加定向的 [Cast 事件 21](#cast)，消息字段、长度和上行请求不变。联机复测时全员使用同一份 v41 完整包，频道相同不保证混版可用。[Frame](#frame) 正文 375 字节，含局次标识共 379 字节。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
+本页描述 v42 开发版（`0.0.42`）。大厅沿用 `ratlab.lobby.3`，进阶对局沿用 `ratlab.advanced.v39`，保留 v41 的定向 [Cast 事件 21](#cast)。三个频道的消息格式均未改变，地图频道名随插件版本更新。联机验收时全员使用同批六插件，频道相同不保证混版可用。[Frame](#frame) 正文 375 字节，含局次标识共 379 字节。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
 
@@ -17,7 +17,7 @@
 | 客机到房主 | 1 · Report | 本机模块清单，最多 512 字节 | `ReliableSequenced` |
 | 房主到客机 | 2 · State | 成员清单、一个空行、房主设置快照。正文最多 33,473 字节 | `ReliableFragmentedSequenced`，按收件人单发 |
 
-**上报。** API 从 `Chainloader.PluginInfos` 读取已有实例和版本号的 Rat Lab 插件，登记键须与插件元数据的 GUID 完全一致。每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `ratlab.api=0.0.29|ratlab.config=0.0.29`。ID 以小写 `ratlab.` 开头，长 8～64 个字符，只允许英文字母、数字、点、连字符和下划线。版本须能由 `System.Version` 解析并按原样转回字符串。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。两批候选即使都显示 `0.0.29`，也可能有不同规则。联机前按[维护手册](maintenance.md)核对当批摘要和四个共用插件，玩扩展地图时全员使用同批六插件。
+**上报。** API 从 `Chainloader.PluginInfos` 读取已有实例和版本号的 Rat Lab 插件，登记键须与插件元数据的 GUID 完全一致。每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `ratlab.api=0.0.29|ratlab.config=0.0.29`。ID 以小写 `ratlab.` 开头，长 8～64 个字符，只允许英文字母、数字、点、连字符和下划线。版本须能由 `System.Version` 解析并按原样转回字符串。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。即便显示「已报项一致」，也要按[维护手册](maintenance.md#只核对现有完整包)核对当批摘要和六个插件。
 
 **清单超限时**，[发送端](../src/RatLab.API/LobbySync.cs)先为实际加载的 API、Config、QoL、Advanced、MapLoader 和 Rooms 保留位置。剩余扩展按 ID 顺序逐项尝试，放不下的整项略过，继续检查后面较短的条目。最终清单仍按 ID 排序，最多 512 字节。本机显示略去的数量，线上只发入选条目。`Panel.AllHave` 要求指定 ID 和版本出现在房主及所有当前连接的清单中，略去的条目按未上报处理。接收端仍拒绝超长包。
 
@@ -36,6 +36,8 @@
 | `N` | 标签、整数值、显示除数 | 实际显示值为整数值除以 1～1000 的除数 |
 
 路径由模块 ID 和各级页面键用 `/` 连接，例如 `ratlab.advanced/host.enabled/page.rats/job.fighter`。每段非空，最多 128 个字符，不能含斜杠、制表符或换行。根页以下最多 8 层，路径必须唯一。房主按整个模组检查容量，空间不足时略过该模组并在首页提示。客机遇到错层、重复路径、字段错误或未结束的页面时，停止显示这份房规并提示核对版本。
+
+v42 的「基础冷却」沿用 `P`、`E` 行，在 `ratlab.advanced/host.enabled/page.common/page.cooldowns` 下发送一行说明和三行 `N`。父页保留四个开关和三项数值。[开局参数](#身份与技能参数)的顺序和取值范围不变。
 
 `ratlab.advanced/host.tasks` 只包含两个功能子页 `host.goals` 和 `host.expanded-goals`，另有随机复活法阵、[随机电话号码](#随机电话号码)和任务锁定开关。「随机电话号码」用 `host.random-phone` 的 `B` 行，默认开启，顺序在法阵和扩展任务池之间。扩展任务池按顺序发送优先、双炉、双厕、偷走戒指和预订牌四个 `B` 行。后三项默认开启，优先默认关闭。启用后，任务页和任务池页均显示已选 3/3。单独关闭一项后显示 2/3，三项都关时提示只抽原版任务。旧 `page.content` 与八项试验开关均不进入本批快照。
 
@@ -76,7 +78,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.41`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v41 六插件包。频道含版本号，v40 的 `ratlab.rooms.7.0.0.40` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.42`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。频道含版本号，已交付的 v41 使用 `ratlab.rooms.7.0.0.41`，不能参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -382,6 +384,9 @@
 | 156 | ScoutRecharge | 1～20 | 传 6，每 6 秒补 1 秒侦察储备 |
 | 158 | SpiritRest | 0～60 | 传 0，归位或借尸后立即开始回充 |
 | 159 | SpiritRecharge | 1～20 | 传 3，每 3 秒补 1 秒离体储备 |
+| 163 | ChefCd | 5～120 | 开局 1～7 只鼠，基础冷却 30 秒 |
+| 164 | ChefMidCd | 5～120 | 开局 8～11 只鼠，基础冷却 26 秒 |
+| 165 | ChefLargeCd | 5～120 | 开局 12 只鼠起，基础冷却 22 秒 |
 | 175 | GlideSpeed | 0～100 | 滑翔水平推力加成 25% |
 | 176 | GlideSprint | 0～100 | 冲刺时额外加成 45 个百分点 |
 | 177 | PuppetCost | 1～30 | 套身消耗 5 个百分点的饱食度 |
@@ -472,7 +477,9 @@
 2. 房主按预设抽取摆位和法阵。全员上报同版 Advanced 且任务和扩展池均开启时，[正式抽签](../src/RatLab.Advanced/ServiceTask.cs)只接受双炉、双厕、偷走戒指和预订牌与优先标志。原版录像带、安眠药、保险箱保留原位。抽签只替换已有槽位，主线星数与备用位数不变。双方只额外登记 1001、1002 和 1007。
 3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。[Session](../src/RatLab.Advanced/Network/Session.cs) 识别 `Features` 低四位，拒绝其余位和局中变更。正式局的 `Plugin.Features` 只采用 `Phone = 8`，忽略原先的 `Cables = 1`、`Bottle = 2` 和 `Notes = 4`。`Features = 0` 不能用来判断任务总开关。
 
-桌面 8 套、墙面 4 种、配套 12 组，使用 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的 `Tables`、`Walls` 和 `Sets` 查表。法阵另抽。`Layout = 20` 表示任务方案 2、法阵点 4。同一方案搬炉后为 `4116`。方案 384、法阵点 6 在原房时为 `3078`，搬炉后为最大合法值 `7174`。负数、法阵点 7、方案号大于 384、零方案带搬炉标志（如 `0x1000`）或更高位非零均拒收。法阵与笼位互斥由房主另验。读到新的非零 `CageSite` 时刷新小地图和笼位提示。
+桌面 8 套、墙面 4 种、配套 12 组，使用 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的 `Tables`、`Walls` 和 `Sets` 查表。法阵另抽。`Layout = 20` 表示任务方案 2、法阵点 4。同一方案搬炉后为 `4116`。方案 384、法阵点 6 在原房时为 `3078`，搬炉后为最大合法值 `7174`。负数、法阵点 7、方案号大于 384、零方案带搬炉标志（如 `0x1000`）或更高位非零均拒收。法阵与笼位互斥由房主另验。
+
+`CageSite` 表示地点，笼体坐标由原版同步。[LocalView.Receive](../src/RatLab.Advanced/LocalView.cs) 读到非零笼位后，在笼体和游戏界面就绪时提示一次。小地图按笼体实际位置请求刷新。若坐标晚到，后续有效状态会触发补刷，不重复提示。无需额外消息。
 
 ### 随机电话号码
 
@@ -612,6 +619,6 @@ v41 保持 `Kind` 0～20 的处理不变。0 仍为无效值，1～20 的编号�
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
 
-v41 在原有 Cast 布局中追加 21 号事件。v40 沿用 v39 的进阶对局协议。地图频道随插件版本更新，大厅仍用 `ratlab.lobby.3`。
+v42 调整大厅房规的页面层级，搬笼补图由各端本地处理。v41 在原有 Cast 布局中追加 21 号事件。v40 沿用 v39 的进阶对局协议。地图频道随插件版本更新，大厅仍用 `ratlab.lobby.3`。
 
 v39 只收 `ratlab.advanced.v39`，新增 29 字节警觉消息。Frame 尾部增加 1 字节，含局次共 379 字节。旧版 378 字节状态包长度不符。v38 将 16 号事件改为 `ShepherdJump`，Cast 仍为 40 字节。v37 未激活的储备技能复用 `Cooldown` 表示回充等待。v37 RC2 新增 `ExileFailed = 20`，保留 `Patrol = 19` 和 40 字节 Cast。v36 在 `Tuning` 末尾新增 1 字节，后续字段后移 1 字节。帧尾再加 8 字节召回截止时间，状态包从 v35 的 369 字节增至 378 字节，Cast 仍为 40 字节。v34 调整监听与定身默认值。v33 在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。

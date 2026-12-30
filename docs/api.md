@@ -169,7 +169,7 @@ private void OnDisable()
 
 [Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.Register(view)`，销毁时调用 `Panel.Unregister(view)`。注册拒绝 `null`。迟到的旧实例注销不影响新界面。
 
-v41 候选中，房主端的 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 在大厅先调用 [PublishOptions](../src/RatLab.API/LobbyOptions.cs)。需要采集房规时，它会执行已登记的回调，例如 [Advanced 的 HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs)。采集返回后才读取当前登记的视图。若回调首次注册或替换了视图，当帧使用新实例。若注销后没有接替者，当帧跳过绘制。已释放的旧实例不会再收到 `Begin` 或第二次 `Dispose`。
+从 v41 起，房主端的 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 在大厅先调用 [PublishOptions](../src/RatLab.API/LobbyOptions.cs)。需要采集房规时，它会执行已登记的回调，例如 [Advanced 的 HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs)。采集返回后才读取当前登记的视图。若回调首次注册或替换了视图，当帧使用新实例。若注销后没有接替者，当帧跳过绘制。已释放的旧实例不会再收到 `Begin` 或第二次 `Dispose`。
 
 每帧 `Begin(visible, expand, lobbyNote)` 更新可见性、展开请求和大厅便签。可见帧的 `Begin` 成功后，即使绘制抛错也会调用一次 `End()`。Panel 负责在替换或注销时调用旧视图的 `Dispose()`。若在绘制回调中替换，旧视图会先完成本帧的 `End()`。
 
@@ -183,11 +183,13 @@ v41 候选中，房主端的 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 在�
 
 以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 63 项参数同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
+v42 的「厨师通用」用 `panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独读取重置按钮，沿用 `[Skills]` 下的 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。改页面层级无需改配置键或 `Tuning` 布局。
+
 **设置键与显示名分开维护。** v38 牧羊人的「报点后传送时限（秒）」继续读写 `[Skills] MoleSwapTenths`，原预设按十分之一秒保留，默认 30（3 秒）。[房间设置](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仍用原词条键 `skill.mole-swap`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
 
 ### 模块报告与界面
 
-[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本，登记键须与插件元数据 GUID 一致。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllHave` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。
+[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本，登记键须与插件元数据 GUID 一致。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllHave` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 

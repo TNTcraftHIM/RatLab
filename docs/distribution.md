@@ -33,7 +33,7 @@ python -B eng/release_preflight.py $package --manifest $manifest --loader $loade
 
 ## 已查的朋友局文件
 
-当前内部候选 `RatLab-v41-WithMaps.zip`，六插件 0.0.41，1,326,930 字节。[v41 构建记录](verification.md#v41-内部候选)列出本批摘要与验收范围。上一份 [v40](verification.md#v40-朋友局候选) 仍单独存档，1,323,967 字节。各批的 38 项包括加载器的 22 个文件、六个插件、八份文档、第三方声明和固定版本 UnityDoorstop 源码包。两种公开渠道仍需各自复核，具体见下文。
+已交付的内部测试包 `RatLab-v41-WithMaps.zip`，六插件 0.0.41，1,326,930 字节。[v41 构建记录](verification.md#v41-内部候选)列出本批摘要与验收范围。上一份 [v40](verification.md#v40-朋友局候选) 仍单独存档，1,323,967 字节。各批的 38 项包括加载器的 22 个文件、六个插件、八份文档、第三方声明和固定版本 UnityDoorstop 源码包。两种公开渠道仍需各自复核，具体见下文。
 
 ### v39 旧样本
 

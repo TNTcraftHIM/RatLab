@@ -25,7 +25,7 @@ flowchart BT
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
 | [Rooms](../extensions/RatLab.Rooms) | 扩建、餐厅重排、桌间隔断、重组、拼房、图纸读取、开局协商、短局固定目标和场景回收 | 职业分配、餐厅的铃位与任务规则、其他模块的配置 |
 
-**进阶联机统一安装。** v41 内部候选已在本机打包，未公开发布。新装和升级复测均按[安装说明](install.txt)使用同一份 v41 六插件完整包。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
+**进阶联机统一安装。** v42（`0.0.42`）正在开发。新装和升级验收时，按[安装说明](install.txt)使用同一份六插件完整包。已交付的 [v41](verification.md#v41-内部候选) 单独留档。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
@@ -52,6 +52,7 @@ flowchart BT
 
 - [NativeAnnex](../extensions/RatLab.Rooms/NativeAnnex.cs) 按房间边界和门框画扩建，传菜间另画通向厨房的鼠洞。[DiningScreen](../extensions/RatLab.Rooms/NativeDiningScreen.cs) 读取实际隔断和拱孔的位置，可与扩建同场。
 - [NativeReorder](../extensions/RatLab.Rooms/NativeReorder.cs) 按搬动后的管口、弯头和桌面绘制后场通风管与前厅桌位，不采集桌上的物品或任务点。[BranchMap](../extensions/RatLab.Rooms/BranchMap.cs) 按重组后的房间和门洞或自定义图的格子与通路绘制独立挑战，标出房名或房区字母及鼠笼。
+- 搬笼后，[LocalView.Receive](../src/RatLab.Advanced/LocalView.cs) 分开记住地点提示是否已发和上次请求刷新地图时的笼体位置。位置晚到时按后续状态补刷小地图，同一笼位不重复提示。换局、结束或 `CageSite` 改变时清除两项记录。
 - [AnnexNames](../extensions/RatLab.Rooms/NativeAnnexNames.cs) 用 `NativeAnnex.Room` 为门牌、地图和任务提供本机房名。2、5 号房区分原办公室与值班室，1、3、4、6 号房区分原储藏室与备货间、分拣间或传菜间。[门牌](../extensions/RatLab.Rooms/NativeAnnexSigns.cs) 按过门方向标出目的地。[RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 更新任务地点行与短清单。若客机先完成原版初始化再收到地图确认，布置完成后重建对应卡片，仍由原版判断何时揭晓和划线。
 
 **预设和开局分开判断。** [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 实现 API 的 [`IGoalOverride`](api.md#谁接管本局任务)。`Selected` 供大厅预告，选中任一挑战就提醒房主预设仍保留。`Active` 取 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs)，只在重组或拼房实际接管目标时成立。两个模块都依赖 API，Advanced 无需引用 Rooms，Rooms 也无需改写 Advanced 配置。
@@ -70,7 +71,7 @@ flowchart BT
 
 6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎中靠近可见脚印，按原版交互键由本机处理分析，原版交互优先。枪手持枪决斗、开火和放逐者选人共用 45 字节瞄准请求。枪手空手召回复用操作码 0。被放逐的鼠用 22 字节消息报告进度。其他厨师主技能起手和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。[CageHint](../src/RatLab.Advanced/CageHint.cs) 读取本帧或上一帧瞄准结果，在左下角提示受阻原因。上一帧的提示不提供交互资格。房主在读条结束时复核条件，搬笼不会开门或结算救援分。其余条件通过但无合格笼位时，只向厨师本人发送 [NoCageSite](protocol.md#cast)，不计冷却。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
-8. [v41 的进阶对局](protocol.md)沿用 `ratlab.advanced.v39` 的频道和消息布局。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
+8. [v42 的进阶对局](protocol.md)沿用 `ratlab.advanced.v39` 的频道和消息布局。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
 
 ### 职业与任务如何组合
 
