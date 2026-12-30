@@ -15,10 +15,10 @@
 | 在原版介绍页勾选跳过 | [IntroReminder](../src/RatLab.QoL/IntroReminder.cs) 复用原版勾选行，只在建行时绑定监听 | 用 [SetIsOnWithoutNotify](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Toggle.html#UnityEngine_UI_Toggle_SetIsOnWithoutNotify_System_Boolean_) 回填。玩家改动才保存本机设置 |
 | 看来向或固定位置 | [ScoutAlert](../src/RatLab.Advanced/ScoutAlert.cs)在原画布的屏幕边缘显示方向。[追猎分析](../src/RatLab.Advanced/Hunt.cs)用 `NativeHud.HuntMarker` 标出固定位置 | 亮边不拦截点击，收到断视通知立即熄灭，迟到的旧采样不能再次点亮。分析逐次取样，标记到期或追猎结束时清除 |
 | 看结果、冷却或伤势 | 本机短消息用 `Panel.Notify`。持续状态由 [LocalView.Draw](../src/RatLab.Advanced/LocalView.cs) 交给 [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 的 `Meter` 或 `StatusLine` | 原版收起消息。个人 HUD 只认本局当前身体。暂停、帧过期时 `Hide`，换身、换局时 `Reset` |
-| 看教学纸条、选流派 | [RoleIntro](../src/RatLab.Advanced/RoleIntro.cs) 和 [ChefChoiceHud](../src/RatLab.Advanced/ChefChoiceHud.cs) 共用 `HudArt.Ribbon`、`Label` 和 `Binding` | 教学按当前设备显示键名或缺键提示，候选键避开原版绑定。[静态文字关闭射线检测](https://unity.com/how-to/unity-ui-optimization-tips) |
+| 看教学纸条、选流派 | [RoleIntro](../src/RatLab.Advanced/RoleIntro.cs) 和 [ChefChoiceHud](../src/RatLab.Advanced/ChefChoiceHud.cs) 共用 [HudArt](../src/RatLab.Advanced/HudArt.cs) 的 `Ribbon`、`Label` 和 `Binding` | 教学按当前设备显示键名或缺键提示，候选键避开原版绑定。[静态文字关闭射线检测](https://unity.com/how-to/unity-ui-optimization-tips) |
 | 看动作名和挣扎进度 | `NativeHud.ActionPrompt` 按动作和 `GetActionDisplayString` 的键名匹配右下交互行。`DrawStruggleBar` 只借空闲救援条 | 退出时恢复原文字和底色。若原版已接手，保留它的新值 |
 | 查任务和线索 | [TaskBook](../src/RatLab.Advanced/TaskBook.cs) 沿用原版任务卡和短清单。[RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 按同一套房名处理扩建和挑战 | 对照 [Tab 图层](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 与门牌，核对原房和复制房。先确认[号码纸](../src/RatLab.Advanced/PhoneClue.cs)能显示十位数字，才换拨号目标。退厅还原材质与原号 |
-| 看练习课程和小地图 | [PracticeHud](../extensions/Practice/PracticeHud.cs) 复用 `HudArt`。练习版 `Panel.Notify` 由 [LocalBindings](../extensions/Practice/LocalBindings.cs) 转给本机 | [Room](../extensions/Practice/Room.cs) 管显示。退出拼房时 [BranchMap.Clear](../extensions/Practice/BranchMap.cs) 删除地图，恢复原版任务书 |
+| 看练习课程和小地图 | [PracticeHud](../extensions/Practice/PracticeHud.cs) 复用 [HudArt](../src/RatLab.Advanced/HudArt.cs)。练习版 `Panel.Notify` 由 [LocalBindings](../extensions/Practice/LocalBindings.cs) 转给本机 | [Room](../extensions/Practice/Room.cs) 管显示。退出拼房时 [BranchMap.Clear](../extensions/Practice/BranchMap.cs) 删除地图，恢复原版任务书 |
 
 **后台也会读取房规。** 房主没装 Config 时，[Listing.Capture](../src/RatLab.API/LobbyOptions.cs) 仍会遍历子页，`panel.Hosting` 也为真。绘制时别无条件重置、抽签或发消息。[API.Capture](../src/RatLab.API/Capture.cs) 管的是厨师抓取。
 
@@ -42,7 +42,7 @@
 | 现在要躲、停还是选 | 准星附近留给紧急预警和短时输入 | 例如机器厨师即将能抓鼠、回声者正在监听。部分普通结果仍经 `NativeHud.Say` 借用中央横幅，新增普通结果优先用右上通知 |
 | 在小厨房里该做什么 | 上方居中的[猜碗提示](../src/RatLab.Advanced/BowlHud.cs) | 准备时遮住入场过程。揭碗和追抓时，倒计时紧跟动作。只有入局鼠在揭碗前看见自己的碗号 |
 
-[任务锁](../src/RatLab.Advanced/GoalLock.cs)默认关闭。开启后以房主的截止时间为准，最后一星结束对局，不再开新锁。[`HudArt.TaskBottom` 和 `DrawGoalLock`](../src/RatLab.Advanced/NativeHud.cs)按最后一行可见文字的下缘摆放倒计时。长任务换行时跟着下移，忽略末尾空行，保留原版的清单内容与任务划线。
+[任务锁](../src/RatLab.Advanced/GoalLock.cs)默认关闭。开启后以房主的截止时间为准，最后一星结束对局，不再开新锁。[`HudArt.TaskBottom`](../src/RatLab.Advanced/HudArt.cs) 和 [`DrawGoalLock`](../src/RatLab.Advanced/NativeHud.cs)按最后一行可见文字的下缘摆放倒计时。长任务换行时跟着下移，忽略末尾空行，保留原版的清单内容与任务划线。
 
 [翻牌](../src/RatLab.Advanced/Tarot.cs)由房主结算一次，展示期 4 秒。切语言、开关 Tab 或恢复显示都不续时。猜碗、决斗、放逐的当事人先看自己的操作界面。恋人配对双方按本人视角看分给谁或收到多少点，其他收件人只见姓名和结果。示例见[同一张牌给谁看](game-copy.md#同一张牌给谁看)。
 
@@ -70,7 +70,7 @@
 
 **牧羊人按冲刺键时看手里抱着谁。** 抱住合格的清醒鼠，首次显示「策反」。现任内鬼还活着时，抱另一只合格鼠可「换内鬼」。两种情况都要另按主交互键放手。空手且本次报点仍有效时，冲刺键改为传送。换人或内鬼死亡会使旧报点失效。按[换人、死亡和复活](protocol.md#重新策反)分开核对。
 
-**绑定与固定键。** Build 27255890 的原版设置页可调镜头灵敏度和反转，未见改键入口。读动作时用当前绑定，键帽用 [`HudArt.Binding`](../src/RatLab.Advanced/NativeHud.cs)。[自检改绑](../extensions/Practice/PracticeMenuChecks.cs)只在测试时临时覆盖。大厅 [F8](../src/RatLab.API/Panel.cs) 是固定键。
+**绑定与固定键。** Build 27255890 的原版设置页可调镜头灵敏度和反转，未见改键入口。读动作时用当前绑定，键帽用 [`HudArt.Binding`](../src/RatLab.Advanced/HudArt.cs)。[自检改绑](../extensions/Practice/PracticeMenuChecks.cs)只在测试时临时覆盖。大厅 [F8](../src/RatLab.API/Panel.cs) 是固定键。
 
 **仅练习房。** [H 开目录、R 重练](../extensions/Practice/PracticeFocus.cs)，[G、T、Y、V](../extensions/Practice/Room.cs) 随课程变化，均是固定键盘键。巡览按 Y 去酒瓶旁。塔罗师课按 T 选牌，倒吊人和教皇可按 Y 对照笼内外。六鼠分身课按 Y 躲碗，物品伪装课按 Y 换练习物品。联机躲碗用主交互。
 
