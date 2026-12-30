@@ -16,7 +16,7 @@ internal static class NativeDoorways
     private static readonly List<(GameObject Item, bool Active)> Hidden = new();
     private static readonly List<(Collider Item, bool Enabled)> Colliders = new();
     private static readonly List<(Renderer Item, bool Enabled)> Meshes = new();
-    private static readonly List<(Transform Item, Vector3 Position, Vector3 Scale)> Edges = new();
+    private static readonly List<Action> Edges = new();
     private static GameObject _trim;
 
     public static void Open(bool pantry)
@@ -43,13 +43,13 @@ internal static class NativeDoorways
             _trim.SetActive(false);
 
             // Plane.058 连同墙裙和管道接头一起移开，根网格保留地板、天花和地下封边。
-            OpenWall(Original("wall_ventilation_hole (2)", new Vector3(-9, 0, -6)), "Plane.058", "Plane.169");
-            OpenWall(Original("wall_ventilation_hole (3)", new Vector3(-5, 0, -16)), "Plane.058", "Plane.169");
+            OpenWall(Original("wall_ventilation_hole (2)", new Vector3(-9, 0, -6)), "Plane.058", "Plane.169", Edges);
+            OpenWall(Original("wall_ventilation_hole (3)", new Vector3(-5, 0, -16)), "Plane.058", "Plane.169", Edges);
             if (pantry)
             {
                 // 原厨房西墙只撤下两片墙面，保留原有天花板、承重地板和架上食物。
-                OpenWall(Original("wall (38)", new Vector3(-5, 0, -8)), "Plane.021", "Plane.087");
-                OpenWall(Original("wall (39)", new Vector3(-5, 0, -10)), "Plane.021", "Plane.087");
+                OpenWall(Original("wall (38)", new Vector3(-5, 0, -8)), "Plane.021", "Plane.087", Edges);
+                OpenWall(Original("wall (39)", new Vector3(-5, 0, -10)), "Plane.021", "Plane.087", Edges);
             }
             Hide(Original("pipe_90_degrees (2)", new Vector3(-7, .37f, -8)));
             for (int i = 2; i <= 4; i++)
@@ -73,8 +73,8 @@ internal static class NativeDoorways
                         Mathf.Abs(item.position.x + 5.34f) < .1f && Mathf.Abs(item.position.z + 15.40f) < .12f)
                         Hide(item);
 
-            Entrance(Office, 180, door, frame);
-            Entrance(Store, 270, door, frame);
+            Entrance(_trim.transform, Office, 180, door, frame);
+            Entrance(_trim.transform, Store, 270, door, frame);
             foreach (var (item, _) in Hidden)
                 item.SetActive(false);
             foreach (var (item, _) in Colliders)
@@ -91,36 +91,26 @@ internal static class NativeDoorways
         }
     }
 
-#if RATLAB_PRACTICE
-    // 北廊和西侧扩建互斥。共用同一套静态墙片、地下封边及门套回收记录。
-    internal static GameObject OpenNorth(Transform office, Transform front, Transform door, Transform frame)
-    {
-        Restore();
-        _trim = new GameObject(NativeNorth.RootName);
-        _trim.SetActive(false);
-        OpenWall(office, "Plane.021", "Plane.087");
-        OpenWall(front, "Plane.052", "Plane.163");
-        Entrance(NativeNorth.Office, 0, door, frame);
-        foreach (var (item, _) in Hidden)
-            item.SetActive(false);
-        return _trim;
-    }
-#endif
-
     private static void Hide(Transform item)
+    {
+        var piece = StaticPiece(item);
+        Hidden.Add((piece, piece.activeSelf));
+    }
+
+    private static GameObject StaticPiece(Transform item)
     {
         if (!item || !item.GetComponent<Collider>() || !item.GetComponent<MeshRenderer>() ||
             item.GetComponentsInChildren<Component>(true).Any(c =>
                 c is not (Transform or MeshFilter or MeshRenderer or MeshCollider or BoxCollider or SurfaceData or HideInObject)))
             throw new InvalidOperationException($"Unexpected static corridor piece: {item?.name}.");
-        Hidden.Add((item.gameObject, item.gameObject.activeSelf));
+        return item.gameObject;
     }
 
     // 原墙底下还有一块地下挡板。撤墙后原本被压住的灰色顶面与木地板重合。
     // 本模型局部 Z 朝上，只收短上沿 2 cm，底端保持在原位置，地下鼠道不变。
-    private static void OpenWall(Transform wall, string panel, string edgeName)
+    internal static void OpenWall(Transform wall, string panel, string edgeName, List<Action> restore)
     {
-        Hide(wall.Find(panel));
+        var face = StaticPiece(wall.Find(panel));
         var edge = wall.Find(edgeName);
         if (!edge || !edge.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
             !edge.TryGetComponent<MeshCollider>(out var collider) || collider.sharedMesh != filter.sharedMesh ||
@@ -132,8 +122,22 @@ internal static class NativeDoorways
         var size = edge.TransformVector(Vector3.forward * bounds.size.z);
         if (size.y is < .58f or > .65f || Mathf.Abs(size.x) + Mathf.Abs(size.z) > .005f)
             throw new InvalidOperationException($"Unexpected crawlspace orientation on {wall.name}.");
-        var scale = edge.localScale;
-        Edges.Add((edge, edge.localPosition, scale));
+        // 北廊和西侧扩建分别回收自己的墙面与封边，建造中断也能逐片还原。
+        bool active = face.activeSelf;
+        var position = edge.localPosition;
+        var original = edge.localScale;
+        restore.Add(() =>
+        {
+            if (edge)
+            {
+                edge.localScale = original;
+                edge.localPosition = position;
+            }
+            if (face)
+                face.SetActive(active);
+        });
+        face.SetActive(false);
+        var scale = original;
         scale.z *= (size.y - .02f) / size.y;
         edge.localScale = scale;
         edge.position += anchor - edge.TransformPoint(bottom);
@@ -155,7 +159,7 @@ internal static class NativeDoorways
         }
     }
 
-    private static void Entrance(Vector3 center, float yaw, Transform donor, Transform frame)
+    internal static void Entrance(Transform parent, Vector3 center, float yaw, Transform donor, Transform frame)
     {
         var turn = Quaternion.Euler(0, yaw, 0);
         Transform Copy(Transform source)
@@ -165,7 +169,7 @@ internal static class NativeDoorways
                     c is not (Transform or MeshFilter or MeshRenderer or MeshCollider)))
                 throw new InvalidOperationException($"Unsafe or missing doorway trim: {source?.name}.");
             var point = center + turn * (source.position - frame.position);
-            var copy = Object.Instantiate(source.gameObject, point, turn * source.rotation, _trim.transform);
+            var copy = Object.Instantiate(source.gameObject, point, turn * source.rotation, parent);
             copy.transform.localScale = source.lossyScale;
             foreach (var mesh in copy.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -202,7 +206,7 @@ internal static class NativeDoorways
         sill.position -= Vector3.up * .029f;
         sill.GetComponent<MeshCollider>().enabled = false;
         var bridge = new GameObject("Flush threshold");
-        bridge.transform.SetParent(_trim.transform, false);
+        bridge.transform.SetParent(parent, false);
         bridge.transform.SetPositionAndRotation(center - Vector3.up * .05f, turn);
         bridge.AddComponent<BoxCollider>().size = new Vector3(1.2f, .1f, .18f);
     }
@@ -226,12 +230,8 @@ internal static class NativeDoorways
         foreach (var (item, enabled) in Meshes)
             if (item)
                 item.enabled = enabled;
-        foreach (var (item, position, scale) in Edges)
-            if (item)
-            {
-                item.localScale = scale;
-                item.localPosition = position;
-            }
+        foreach (var restore in Edges)
+            restore();
         Hidden.Clear();
         Colliders.Clear();
         Meshes.Clear();

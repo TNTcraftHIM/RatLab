@@ -26,6 +26,7 @@ internal static class NativeNorth
     private static Transform _fixed;
     private static readonly List<GameObject> Hidden = new();
     private static readonly List<GameObject> Models = new();
+    private static readonly List<Action> Walls = new();
 
     internal static bool Active => _root && _root.activeSelf;
     internal static BoxCollider Guard { get; private set; }
@@ -68,9 +69,12 @@ internal static class NativeNorth
         var wood = Original(plan, "plankje (4)", new(1.49f, 1.866f, -13.85f));
         var light = Original(plan, "OfficePoint", new(-12.203f, 2.145f, -4.595f));
         Original(plan, "minitunnel", new(-7, .0018f, 2));
-        _root = NativeDoorways.OpenNorth(
-            Original(plan, "wall (50)", new(-9, 0, 2)),
-            Original(plan, "corner_90_degrees_with_rathole (4)", new(-5, 0, 4)),
+        _root = new GameObject(RootName);
+        _root.SetActive(false);
+        NativeDoorways.OpenWall(Original(plan, "wall (50)", new(-9, 0, 2)), "Plane.021", "Plane.087", Walls);
+        NativeDoorways.OpenWall(Original(plan, "corner_90_degrees_with_rathole (4)", new(-5, 0, 4)),
+            "Plane.052", "Plane.163", Walls);
+        NativeDoorways.Entrance(_root.transform, Office, 0,
             Original(plan, "doorway (9)", new(-1, 0, -14)),
             Original(plan, "doorframe (1)", new(-1, 0, -13)));
 
@@ -226,8 +230,15 @@ internal static class NativeNorth
             Hidden.Clear();
             _fixed = null;
             _book = null;
+            if (_root)
+            {
+                _root.SetActive(false);
+                Object.Destroy(_root);
+            }
             _root = null;
-            NativeDoorways.Restore();
+            foreach (var restore in Walls)
+                restore();
+            Walls.Clear();
         }
     }
 }

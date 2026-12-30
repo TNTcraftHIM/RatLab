@@ -20,17 +20,17 @@ internal static class NativeReorder
     // 布局 9 在同一份计划里叠加 1 的后场和 8 的四桌，长桌保持原位。
     internal static bool BackRoomsSwapped => Layout is 1 or 3 or 4 or 9;
     internal static bool WithFourTables => Layout is 8 or 9;
-    internal static bool LongTableMoved => Layout is 2 or 3 or 4 || WithPantry;
+    internal static bool LongTableMoved => Layout is 2 or 3 or 4 or 5;
     private static bool DiningMoved => LongTableMoved || WithFourTables;
-    internal static bool WithPantry => Layout == 5;
+    internal static bool WithPantry => Layout is 5 or 10;
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
-    // 布局 5～7 仅在隔离练习提供。
+    // 布局 5～7、10 仅在隔离练习提供。10 让办公室北廊和传菜间连通，前厅保留原桌位。
 #if RATLAB_PRACTICE
-    internal static bool WithNorth => Layout == 6;
+    internal static bool WithNorth => Layout is 6 or 10;
     internal static bool WithSouth => Layout == 7;
-    internal static bool Supports(int layout) => layout is >= 1 and <= 9;
+    internal static bool Supports(int layout) => layout is >= 1 and <= 10;
 #else
     internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 8 or 9;
 #endif
