@@ -189,6 +189,18 @@ class Preflight(unittest.TestCase):
                 self.assertIn("local path", error)
                 self.assertNotIn("PrivateName", error)
 
+    def test_binary_indices_and_embedded_drive_paths_are_distinct(self):
+        plugin = "BepInEx/plugins/RatLab.Advanced.dll"
+        # Little-endian indices from the metadata of a real build.
+        indices = bytes.fromhex("373a 573a 5c3a 683a 723a 853a")
+        data = self.files[plugin] + indices
+        preflight.check_content(plugin, data)
+        for suffix in ("W:\\", "W:\\build\\PrivateName", "D:/私有/文件", "C:\\OneDrive\\PrivateName"):
+            for encoding in ("utf-8", "utf-16le"):
+                with self.subTest(encoding=encoding, suffix=suffix):
+                    with self.assertRaisesRegex(ValueError, "Embedded local path"):
+                        preflight.check_content(plugin, data + b"\x00 " + suffix.encode(encoding))
+
     def test_duplicate_or_link_with_allowed_name_is_rejected(self):
         for link in (False, True):
             with self.subTest(link=link), ZipFile(self.zip, "w") as archive:

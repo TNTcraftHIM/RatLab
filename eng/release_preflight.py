@@ -23,7 +23,9 @@ DOCUMENTS = {"RatLab-Docs/" + name for name in (
     "RatLab-Balance.html", "room-editor.html", "remix-paths.html",
 )}
 THUNDERSTORE = {"icon.png", "README.md", "manifest.json"}
-LOCAL_PATH = re.compile(rb"(?i)(?<![a-z])[a-z]:[\\/]|[\\/](?:users|home|documents and settings)[\\/]|file://")
+# A path component cannot start with a colon. Adjacent CLR metadata indices
+# can look like a drive prefix followed by another colon, even in a clean DLL.
+LOCAL_PATH = re.compile(rb"(?i)(?<![a-z])[a-z]:[\\/](?!:)|[\\/](?:users|home|documents and settings)[\\/]|file://")
 VERSION_MARKER = re.compile(rb"(?<![\d.])" + re.escape(package.VERSION.encode()) + rb"\0")
 # The v39 archive contains about 3 MiB expanded. Bound memory before reading untrusted members.
 LIMIT = 64 * 1024 * 1024
