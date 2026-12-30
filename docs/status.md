@@ -51,7 +51,7 @@ v42 在「厨师通用」下新增[基础冷却](design.md#厨师通用6-项)子
 | 扩展任务池 | 开启原版任务增强后，任务池默认开，初始已选 3/3 项。两台微波炉同时运转、男女厕各投 4 团纸、偷走戒指和预订牌。最后一项要求两件同时在鼠窝，合计一星。全员上报同版 Advanced 后，合格候选有机会替换原任务，照常扣星计分。两厕按全场存量补差额。任务锁定默认关，开启后默认 30 秒。目标交互行和左下角显示剩余秒数，末项直接结算 | [任务锁定](design.md#任务锁定)、[扩展任务池](design.md#扩展任务池)、[抽签](../src/RatLab.Advanced/ServiceTask.cs) |
 | 扩展任务优先 | `[Match] GoalPriority` 默认关闭。开启后，若开局两项没有扩展任务且有可替换的位置，就随机安排一项勾选且本局可用的扩展任务。录像带、安眠药和保险箱保留原位 | [抽签规则](design.md#扩展任务池)、[房规](../src/RatLab.Advanced/Settings/HostOptions.cs) |
 | 练习 | 独立副本有 9 类 70 项。按 H 选课、R 重练。「场地练习」第六项[笼门装夹](../extensions/Practice/README.md#笼门装夹)由厨师右键装夹，按 T 换成鼠，右键拆夹后按住 E 开锁。直接开锁到 25% 时中夹，醒来可重试。「餐厅任务」第五项是报尾号，第六项是[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)。戒指课从吧台开始，按 G 换起点重开，叼着戒指进窝扣一颗星 | [练习房](../extensions/Practice/README.md)、[分层验证](maintenance.md#分层验证) |
-| 整张餐厅 | 单人有 10 课、9 种布局，按 V 换角色。第九课[两间房，四张桌](../extensions/Practice/README.md#两间房四张桌)和第十课[叼戒指还是咬电线？](../extensions/Practice/README.md#叼戒指还是咬电线)共用布局 9。首张卡分别是破解电脑、偷戒指，后面都是咬线、桌烛和预订牌。四项完成三项就赢。第十课已从出生点[连续拿到三颗星](verification.md#第十课从出生到结算)。第九课仍待全程验证。联机手选 12、13 号图照常抽任务 | [整张餐厅](../extensions/Practice/README.md#整张餐厅)、[第九课试玩](playtest.md#两间房四张桌)、[第十课试玩](playtest.md#叼戒指还是咬电线) |
+| 整张餐厅 | 单人有 10 课、9 种布局，按 V 换角色。第九课[两间房，四张桌](../extensions/Practice/README.md#两间房四张桌)和第十课[叼戒指还是咬电线？](../extensions/Practice/README.md#叼戒指还是咬电线)共用布局 9。首张卡分别是破解电脑、偷戒指，后面都是咬线、桌烛和预订牌。四项完成三项就赢。[第九课](verification.md#第九课从出生到结算)和[第十课](verification.md#第十课从出生到结算)均已从出生点连续拿到三星。联机手选 12、13 号图照常抽任务 | [整张餐厅](../extensions/Practice/README.md#整张餐厅)、[第九课试玩](playtest.md#两间房四张桌)、[第十课试玩](playtest.md#叼戒指还是咬电线) |
 
 [安装核对页](maintenance.md#只核对现有完整包)和[中英职业速查](localization.md#练习离线工具与说明书)是包外离线工具。核对页只对应生成它的那批文件，职业速查按默认键位说明操作。
 
