@@ -22,6 +22,8 @@ internal static class LobbySync
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private static readonly SortedDictionary<ulong, string> Members = new();
     private static readonly Dictionary<ulong, (uint Token, object Client, string Manifest)> Recipients = new();
+    private static readonly HashSet<ulong> PendingReplies = new();
+    private static string _sentSnapshot;
     private static GameManager _game;
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
@@ -106,8 +108,14 @@ internal static class LobbySync
             if (!_dirty || Recipients.Count == 0)
                 return;
             _dirty = false;
+            // 限频期间可能改回原值。名单变化时已将上次下发的快照置空。
+            bool all = _sentSnapshot != Snapshot;
+            if (!all && PendingReplies.Count == 0)
+                return;
             _nextSend = now + 0.5f;
-            Broadcast();
+            Broadcast(all);
+            _sentSnapshot = Snapshot;
+            PendingReplies.Clear();
         }
         else
         {
@@ -145,6 +153,8 @@ internal static class LobbySync
         else if (Members.Remove(id))
         {
             Recipients.Remove(id);
+            PendingReplies.Remove(id);
+            _sentSnapshot = null;
             _dirty = _host;
         }
     }
@@ -159,6 +169,8 @@ internal static class LobbySync
             _messages.UnregisterNamedMessageHandler(Channel);
             _token = 0;
             _dirty = false;
+            PendingReplies.Clear();
+            _sentSnapshot = null;
             Members.Clear();
             Snapshot = "";
             Omitted = 0;
@@ -187,7 +199,7 @@ internal static class LobbySync
         _dirty = true;
     }
 
-    private static void Broadcast()
+    private static void Broadcast(bool all)
     {
         // 成员按网络编号排序。空行之后是原样保留换行和制表符的房主参数。
         var text = new StringBuilder();
@@ -196,6 +208,8 @@ internal static class LobbySync
         byte[] data = Utf8.GetBytes(text.Append('\n').Append(Snapshot).ToString());
         foreach (var pair in Recipients)
         {
+            if (!all && !PendingReplies.Contains(pair.Key))
+                continue;
             if (!_network.ConnectedClients.TryGetValue(pair.Key, out var client) || !ReferenceEquals(client, pair.Value.Client))
                 continue;
             using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
@@ -248,7 +262,14 @@ internal static class LobbySync
             !ValidManifest(text))
             return;
         Recipients[sender] = (token, client, text);
-        Members[sender] = text;
+        // 只有令牌或连接换了，其他成员看到的名单不变。
+        if (previous.Manifest == text)
+            PendingReplies.Add(sender);
+        else
+        {
+            Members[sender] = text;
+            _sentSnapshot = null;
+        }
         _dirty = true;
     }
 

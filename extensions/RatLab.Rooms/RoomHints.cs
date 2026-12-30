@@ -35,11 +35,6 @@ internal static class RoomHints
         return RoomsPlugin.Words.Format("rooms.zone", (char)('A' + BranchRound.RoomNumber(goal)));
     }
 
-    // 两台炉子的任务仍使用原版地点枚举。仅剩库房炉时，以实际搬到的房间标注这一行。
-    private static string AnnexLocation(GameGoal goal, Location room) =>
-        room == Location.StorageRoom && NativeAnnex.IsAnnexOven(goal)
-            ? NativeAnnex.AnnexOvenRoomName : AnnexNames.Resolve(NativeAnnex.Room, room);
-
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
     private static void Describe(GameGoal goal, bool addLocation, ref string __result)
     {
@@ -49,7 +44,7 @@ internal static class RoomHints
             if (addLocation && NativeAnnex.Room != 0)
             {
                 var room = goal.GetGoalLocation();
-                if (AnnexLocation(goal, room) is string name)
+                if (NativeAnnex.AnnexLocation(goal, room) is string name)
                     __result = __result.Replace($" <size=70%>({room.TranslateEnum()})</size>", $" <size=70%>({name})</size>");
             }
             return;
@@ -95,7 +90,7 @@ internal static class RoomHints
         var goal = __instance.MyGoal;
         string place = LocationFor(goal);
         if (place == null && NativeAnnex.Room != 0)
-            place = AnnexLocation(goal, goal.GetGoalLocation());
+            place = NativeAnnex.AnnexLocation(goal, goal.GetGoalLocation());
         if (place == null)
             return;
         __instance.GoalText.text = PlanElement.GetGoalText(goal) + "\n<i>" +

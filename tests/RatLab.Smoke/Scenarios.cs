@@ -1283,7 +1283,8 @@ internal static partial class Scenarios
         CheckCast(before, EffectKind.Rat, Runner);
         Require(UiProbe.Decoys == 6 && UiProbe.LastActor == Runner.NetworkObjectId && Game.alerts.Count == 0,
             "two rapid taunts create one six-rat formation without a public alert");
-        InputController.instance.sprintHeld = true;
+        // The fixture skips the native Update that sets IsSprinting on a fresh press.
+        InputController.instance.sprintHeld = Runner.IsSprinting = true;
         Runner.SprintAmountVar.Value = .3f;
         Runner.PhysicsTick();
         Require(Math.Abs(Runner.Velocity.x - .42f * .35f * .02f) < .00001, "extra acceleration");
@@ -1295,12 +1296,20 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Hud == null, "old actor does not inherit HUD");
         Runner.NetworkObjectId -= 1000;
+        // The fixture skips the one-second exhaustion delay. Keep the key down into recovery.
+        float old = Runner.Velocity.x;
+        Runner.SprintAmountVar.Value = 0;
+        Runner.PhysicsTick();
+        float recovered = Runner.SprintAmountVar.Value;
+        Runner.PhysicsTick();
+        Require(!Runner.IsSprinting && Runner.SprintAmountVar.Value > recovered && Runner.Velocity.x == old,
+            "holding sprint through exhaustion cannot restart a trickster's sprint or add thrust");
         Tick(15.4f);
         InputController.instance.sprintHeld = false;
         Runner.IsSprinting = false;
         Runner.PhysicsTick();
-        InputController.instance.sprintHeld = true;
-        float old = Runner.Velocity.x;
+        InputController.instance.sprintHeld = Runner.IsSprinting = true;
+        old = Runner.Velocity.x;
         Tick(16.6f);
         Runner.PhysicsTick();
         Require(Runner.IsSprinting && Runner.Velocity.x > old, "sprint can resume inside the boost window");

@@ -43,6 +43,12 @@ internal static partial class Scenarios
             Require(Eligible(Fighter) && Target() == null, "a wall permits the guide but blocks the action");
             Physics.Wall = false;
             Require(Target() == Fighter, "the same body is reachable at exactly 0.75 meters with clear sight");
+            Physics.Path = Enumerable.Range(0, 32).Select(_ => new Collider { Parent = Scout }).ToArray();
+            Physics.Wall = true;
+            Require(Target() == null, "a wall behind a full set of player contacts still blocks the vessel");
+            Physics.Wall = false;
+            Require(Target() == Fighter, "player contacts alone cannot block an otherwise reachable vessel");
+            Physics.Path = System.Array.Empty<Collider>();
             Fighter.EnteredObject = new RatEnterable();
             Require(!Eligible(Fighter) && Target() == null, "a hidden corpse is neither highlighted nor selected");
             Fighter.EnteredObject = null;
@@ -50,7 +56,8 @@ internal static partial class Scenarios
             Require(!Eligible(Fighter), "a corpse in a tube is ineligible");
             Fighter.Teleport = null;
             Fighter.TeleporterFadeProgress = .25f;
-            Require(!Eligible(Fighter), "the tube's lingering fade also blocks the target");
+            Require(Eligible(Fighter) && Target() == Fighter,
+                "outside the tube the local screen fade changes neither the guide nor the selected vessel");
             Fighter.TeleporterFadeProgress = 0;
             Fighter.DeathZone = new DeathZone();
             Require(!Eligible(Fighter), "a corpse in a death zone cannot be borrowed");

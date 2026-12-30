@@ -171,7 +171,7 @@ internal static partial class NativeHud
     private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
     private static int _wispPercent;
-    private static string _wispLabel;
+    private static string _wispLabel, _watchingHint;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
     private static float _pop, _denied, _until, _nextText;
@@ -351,7 +351,7 @@ internal static partial class NativeHud
         if (_language == language)
             return;
         _language = language;
-        _wispLabel = null;
+        _wispLabel = _watchingHint = null;
         _nextText = _until = 0;
         _pending = null;
         ActionPrompt(null, null);
@@ -631,7 +631,8 @@ internal static partial class NativeHud
             if (watching)
             {
                 _hint.color = HudArt.Gold;
-                HudArt.Set(_hint, Text.Format("puppet.watching", Words.JobName(Job.Puppeteer)));
+                _watchingHint ??= Text.Format("puppet.watching", Words.JobName(Job.Puppeteer));
+                HudArt.Set(_hint, _watchingHint);
                 _nextText = 0;
             }
             return;

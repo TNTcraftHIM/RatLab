@@ -84,17 +84,18 @@ internal sealed class ScoutAlert : Graphic
             return;
         }
         var game = GameManager.instance;
-        var chef = Stealth.CurrentChef(game);
+        bool practice = game.InTestModeVar.Value;
+        // 联机由 Receive 确认可见后才需要复核厨师。练习房仍要主动观察。
+        var chef = practice || _visible ? Stealth.CurrentChef(game) : null;
         if (!chef || !chef.CameraPositionTransform || chef.IsBotVar.Value || Duel.Contains(chef) ||
-            (!game.InTestModeVar.Value && chef.ControllingClientIdVar.Value != chef.OwnerClientId) ||
+            (!practice && chef.ControllingClientIdVar.Value != chef.OwnerClientId) ||
             LocalView.FullyHidden(chef))
         {
             Hide();
             return;
         }
 
-        bool practice = game.InTestModeVar.Value;
-        if (!practice && (!_visible || _rat != rat || _chef != chef || _latest.Epoch != Session.Epoch ||
+        if (!practice && (_rat != rat || _chef != chef || _latest.Epoch != Session.Epoch ||
             !Fresh(game.NetworkManager.ServerTime.Time, _latest.At)))
         {
             Hide();

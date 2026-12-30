@@ -9,7 +9,7 @@ internal static class RatStatus
 {
     public const ulong Parked = 999; // 原版交出身体控制权后的标记
     public const float Reach = .75f;
-    private static readonly RaycastHit[] PathHits = new RaycastHit[16];
+    private static RaycastHit[] _pathHits = new RaycastHit[16];
 
     // 房主按玩家当前控制的身体排除断线、换身后尚未销毁的旧鼠。
     // 练习陪练共用网络所有者。临时关闭测试标志时由练习房的席位适配器解析。
@@ -70,21 +70,22 @@ internal static class RatStatus
 
     internal static bool ClearPath(PlayerController source, RatController body)
     {
-        // 跳过玩家时仍要核对后面的墙。缓冲区满时无法确认路径畅通。
+        // 跳过玩家时仍要核对后面的墙。
         var start = source.CharacterController.transform.position;
         var path = body.CharacterController.transform.position - start;
-        int count = Physics.RaycastNonAlloc(start, path, PathHits, path.magnitude,
+        int count = HitQuery.Cast(start, path, ref _pathHits, path.magnitude,
             body.VisibilityCheckMask, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
-            var hit = PathHits[i].collider;
+            var hit = _pathHits[i].collider;
             if (!hit.GetComponentInParent<PlayerController>() &&
                 !(hit.GetComponentInParent<TrapRatInteractable>() && body.IsInCage()))
                 return false;
         }
-        return count < PathHits.Length;
+        return true;
     }
 
+    // 穿管只认当前碰撞。原版的渐显进度只在拥有端更新，其他玩家看不到。
     // 决斗者仍是餐厅里的活鼠。只在技能、治疗和定位时排除，胜负判定继续查 CurrentBody。
     public static bool Free(RatController rat) =>
         !Duel.Contains(rat) && !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();

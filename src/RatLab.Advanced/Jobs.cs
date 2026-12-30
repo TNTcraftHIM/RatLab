@@ -120,6 +120,9 @@ internal static partial class Jobs
         _assigned[id] = Job.Mole;
     }
 
+    internal static Job Assigned(ulong id) =>
+        _assigned != null && _assigned.TryGetValue(id, out var job) ? job : Job.None;
+
     public static bool Use(RatController rat, float? yaw = null)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
@@ -129,7 +132,7 @@ internal static partial class Jobs
         // 归位或借尸交还控制后，鼠身的 Update 可能又读到同一次嘲讽。
         if (rat.ControllingClientIdVar.Value != id || _spiritReturn == (id, Time.frameCount))
             return false;
-        _assigned.TryGetValue(id, out var job);
+        var job = Assigned(id);
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
         double now = rat.NetworkManager.ServerTime.Time;
         if (_deck != null && id == _wildcard && now >= _rotationAt)
@@ -299,7 +302,7 @@ internal static partial class Jobs
             if (!rat || !rat.IsSpawned || rat.NetworkObjectId != ratActor)
                 continue;
             ulong id = rat.OwnerClientId;
-            if (!_assigned.TryGetValue(id, out var job) || job != Job.Scout || Shepherd.IsMole(id) ||
+            if (Assigned(id) != Job.Scout || Shepherd.IsMole(id) ||
                 (_deck != null && id == _wildcard && rat.NetworkManager.ServerTime.Time >= _rotationAt) ||
                 Round.ControlledPlayer(id) != rat)
                 return null;
@@ -347,7 +350,7 @@ internal static partial class Jobs
         else if (player is RatController || player == Projection.Spirit)
         {
             // 开局名单以外的鼠没有职业，仍须收到敲锅预警与厨师隐身状态。
-            _assigned.TryGetValue(id, out result.Job);
+            result.Job = Assigned(id);
             if (_deck != null && id == _wildcard)
                 result.RotationAt = _rotationAt;
             if (Energy.TryGetValue((id, result.Job), out var energy))

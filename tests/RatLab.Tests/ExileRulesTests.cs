@@ -61,11 +61,11 @@ public class ExileRulesTests
                 Assert.False(entry.Matches(challenge, false, 0, Rope.Until));
             }
             var miss = Report(ExileEvent.Miss, 1);
-            Assert.False(miss.Matches(follow, true, 0, start + .099));
-            Assert.True(miss.Matches(follow, true, 0, start + .1));
+            Assert.False(miss.Matches(follow, true, 0, start));
+            Assert.True(miss.Matches(follow, true, 0, start + .02));
             var won = Report(ExileEvent.Won);
-            Assert.False(won.Matches(Order, true, 0, start + 6.999));
-            Assert.True(won.Matches(Order, true, 0, start + 7));
+            Assert.False(won.Matches(Order, true, 0, start + 6.349));
+            Assert.True(won.Matches(Order, true, 0, start + 6.35));
             Assert.False(won.Matches(Rope, true, 0, start + 20.999));
             Assert.True(won.Matches(Rope, true, 0, start + 21));
         }
@@ -137,8 +137,8 @@ public class ExileRulesTests
         Assert.False(won.Matches(Rope, true, 1, 121));
         Assert.True(Report(ExileEvent.Won, 2).Matches(Rope, true, 2, 125));
         Assert.False(Report(ExileEvent.Won, 3).Matches(Rope, true, 3, 125));
-        Assert.False(won.Matches(Order, true, 0, 106.999));
-        Assert.True(won.Matches(Order, true, 0, 107));
+        Assert.False(won.Matches(Order, true, 0, 106.349));
+        Assert.True(won.Matches(Order, true, 0, 106.35));
         Assert.False(Report(ExileEvent.Won, 1).Matches(Order, true, 0, 125));
         Assert.False(won.Matches(Order, true, 0, 130));
     }
@@ -151,7 +151,7 @@ public class ExileRulesTests
         {
             byte previous = (byte)(misses - 1);
             var report = Report(misses == 3 ? ExileEvent.Fell : ExileEvent.Miss, misses);
-            double earliest = misses switch { 1 => 102, 2 => 104, _ => 107 };
+            double earliest = misses switch { 1 => 102, 2 => 104.8, _ => 107.6 };
             Assert.False(report.Matches(Order, false, previous, earliest));
             Assert.False(report.Matches(Order, true, previous, earliest - .001));
             Assert.True(report.Matches(Order, true, previous, earliest));
@@ -165,10 +165,10 @@ public class ExileRulesTests
     }
 
     [Theory]
-    [InlineData(0, 7, 0f, .20f)]
-    [InlineData(1, 10, .20f, .40f)]
-    [InlineData(2, 13, .40f, .60f)]
-    public void MemoryChargesRecordedMistakesAndOneMoreOnTimeout(byte errors, int minimum, float normal, float expired)
+    [InlineData(0, 6.35, 0f, .20f)]
+    [InlineData(1, 9.15, .20f, .40f)]
+    [InlineData(2, 11.95, .40f, .60f)]
+    public void MemoryChargesRecordedMistakesAndOneMoreOnTimeout(byte errors, double minimum, float normal, float expired)
     {
         var won = Report(ExileEvent.Won, errors);
         Assert.False(won.Matches(Order, true, errors, 100 + minimum - .001));
@@ -188,15 +188,20 @@ public class ExileRulesTests
         for (byte n = 1; n <= 3; n++)
         {
             byte previous = (byte)(n - 1);
-            double first = n switch { 1 => 100.1, 2 => 101, _ => 102 };
+            var (early, ready) = n switch
+            {
+                1 => (100d, 100.02),
+                2 => (100.949, 100.95),
+                _ => (101.899, 101.9)
+            };
             var hit = Report(n == 3 ? ExileEvent.Fell : ExileEvent.Miss, n);
-            Assert.False(hit.Matches(follow, true, previous, first - .001));
-            Assert.True(hit.Matches(follow, true, previous, first));
-            Assert.False(hit.Matches(Order, true, previous, first));
             var won = Report(ExileEvent.Won, previous);
-            Assert.False(won.Matches(follow, true, previous, 102 + previous - .001));
-            Assert.True(won.Matches(follow, true, previous, 102 + previous));
-            Assert.False(won.Matches(Order, true, previous, 102 + previous));
+            foreach (var report in new[] { hit, won })
+            {
+                Assert.False(report.Matches(follow, true, previous, early));
+                Assert.True(report.Matches(follow, true, previous, ready));
+                Assert.False(report.Matches(Order, true, previous, ready));
+            }
         }
     }
 
@@ -285,6 +290,24 @@ public class ExileRulesTests
         orders.Timeout();
         Assert.True(orders.Won);
         Assert.False(orders.TimedOut);
+        Assert.Equal(1, orders.Errors);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EachReleasedTapCountsEvenWhenTheNextAnswerIsFastAndWrong(bool memory)
+    {
+        var orders = new OrdersRound(memory, 19, 0);
+        float start = memory ? orders.Deadline : 0f;
+        orders.Tick(start, -1, false);
+        orders.Tick(start + .02f, orders.Sequence[0], true);
+        orders.Tick(start + .04f, -1, false);
+        orders.Tick(start + .06f, orders.Sequence[1], true);
+        Assert.Equal(2, orders.Index);
+        orders.Tick(start + .08f, -1, false);
+        orders.Tick(start + .10f, (orders.Sequence[2] + 1) % 4, true);
+        Assert.True(orders.Retrying);
         Assert.Equal(1, orders.Errors);
     }
 

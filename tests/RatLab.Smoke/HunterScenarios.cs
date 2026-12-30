@@ -268,16 +268,18 @@ internal static partial class Scenarios
         PressShift();
         found = Time.time;
         AnalyzePrint(Runner);
-        Runner.TeleporterFadeProgress = 1;
+        Runner.Teleport = new TeleportTube();
         At(3);
-        Runner.TeleporterFadeProgress = 0;
+        Runner.Teleport = null;
         At(3.125f);
         Require(UiProbe.AnalysisUsed && !UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 5,
-            "temporary concealment skips that sample even when visibility returns inside its window");
+            "being inside a tube skips that sample even if the rat leaves inside its window");
+        Runner.TeleporterFadeProgress = 1;
         At(6);
+        Runner.TeleporterFadeProgress = 0;
         Require(UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 6 &&
             UiProbe.HuntMarks.Last().Actor == Runner.NetworkObjectId && UiProbe.HuntMarks.Last().Until == found + 7.5,
-            "the last report still tracks the original body on the original deadline");
+            "the last report tracks the same body outside the tube regardless of its local screen fade");
     }
 
     private static void CheckHuntReportSettings()
@@ -310,9 +312,9 @@ internal static partial class Scenarios
                 var replacement = UiProbe.HuntMarker;
                 Require(replacement && replacement != first && UiProbe.HuntMarks.Last().Point == second &&
                     UiProbe.HuntMarks.Last().Until == start + 4, "the next hit replaces a marker that still has time left");
-                Runner.TeleporterFadeProgress = 1;
+                Runner.EnteredObject = new RatEnterable();
                 At(2);
-                Runner.TeleporterFadeProgress = 0;
+                Runner.EnteredObject = null;
                 At(3.9375f);
                 Require(UiProbe.HuntMarker == replacement && UiProbe.HuntMarks.Count == reports + 2,
                     "a missed third sample leaves the previous hit visible for its original duration");

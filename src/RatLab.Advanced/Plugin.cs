@@ -228,7 +228,13 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
 
     private static void OnTaunt(RatController rat)
     {
-        if (CanUseRoles && Jobs.Use(rat))
+        if (!CanUseRoles || !Jobs.Use(rat))
+            return;
+        // 开关侦察只改变本人储备。被抱时的挣扎和已经到期的全员刷新仍走原路径。
+        if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && !rat.IsHeldByChef &&
+            Jobs.Assigned(rat.OwnerClientId) == Job.Scout)
+            Session.Send(rat.OwnerClientId, Jobs.State(rat));
+        else
             Broadcast(GameManager.instance);
     }
 

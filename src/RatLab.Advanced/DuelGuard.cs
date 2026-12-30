@@ -14,8 +14,7 @@ internal static class DuelGuard
     internal static bool CanLeave(ChefController chef, RatController rat)
     {
         if (Duel.Stunned(chef) || !RatStatus.CanLocate(rat) ||
-            Puppet.IsActor(rat) || rat == Projection.Body || rat.TeleporterFadeProgress > .05f ||
-            rat.GetCurrentDeathZone() || !RatStatus.CanDropForMove(rat))
+            Puppet.IsActor(rat) || rat == Projection.Body || rat.GetCurrentDeathZone() || !RatStatus.CanDropForMove(rat))
             return false;
         var actions = Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
         return !RatStatus.Interacting(chef, actions) && !RatStatus.Interacting(rat, actions);

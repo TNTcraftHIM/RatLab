@@ -302,7 +302,7 @@ internal static partial class Scenarios
             RejectStart("either rat entering a tube prevents starting a disguise");
             busy.Teleport = null;
             busy.TeleporterFadeProgress = .25f;
-            RejectStart("a lingering tube fade on either rat still prevents starting a disguise");
+            Require(Available(), "the local screen fade on either rat does not hide a target outside the tube");
             busy.TeleporterFadeProgress = 0;
             var bowl = new RatEnterable();
             bowl.LetRatEnterServerRpc(new(busy));
@@ -328,9 +328,11 @@ internal static partial class Scenarios
             "a held puppeteer struggles without attempting a disguise");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Tick(Time.time + .125f);
+        Runner.TeleporterFadeProgress = .25f;
         Runner.TauntServerRpc();
-        Require(!Available() && Last(Runner).PuppetShell == Fighter.NetworkObjectId,
-            "a paired puppeteer has only the release action");
+        Runner.TeleporterFadeProgress = 0;
+        Require(!Available() && Last(Runner).PuppetShell == Fighter.NetworkObjectId && Last(Runner).Wait == 20,
+            "the host accepts a disguise during the local screen fade and only release remains available");
         Tick(Time.time + .125f);
         Runner.TauntServerRpc();
         Require(Available() && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 19.875f,
@@ -387,9 +389,11 @@ internal static partial class Scenarios
         Tick(Time.time + .125f);
         Require(Chef.HeldRat == Fighter && !Runner.IsHeldByChef && Last(Fighter).PuppetActor == 0 &&
             Last(Runner).BoostUntil == until, "a real grab during the exit fade still catches the passenger and starts escape");
+        Runner.Teleport = entrance;
         CheckPuppetStep(1f);
-        Runner.TeleporterFadeProgress = 0;
+        Runner.Teleport = null;
         CheckPuppetStep(1.35f);
+        Runner.TeleporterFadeProgress = 0;
         var released = Snapshot(Fighter);
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         Runner.CharacterController.transform.position = exit.position;

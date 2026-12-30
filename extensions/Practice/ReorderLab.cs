@@ -79,17 +79,13 @@ internal static class ReorderLab
     }
 
     // 练习房未编入联机 RoomHints。仅改本图上原版已经写出的地点，不提前揭晓目标。
-    private static string AnnexLocation(GameGoal goal, Location room) =>
-        room == Location.StorageRoom && NativeAnnex.IsAnnexOven(goal)
-            ? NativeAnnex.AnnexOvenRoomName : AnnexNames.Resolve(NativeAnnex.Room, room);
-
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
     private static void Describe(GameGoal goal, bool addLocation, ref string __result)
     {
         if (!NativeReorder.WithPantry || !addLocation)
             return;
         var room = goal.GetGoalLocation();
-        if (AnnexLocation(goal, room) is string name)
+        if (NativeAnnex.AnnexLocation(goal, room) is string name)
             __result = __result.Replace($" <size=70%>({room.TranslateEnum()})</size>", $" <size=70%>({name})</size>");
     }
 
@@ -108,7 +104,7 @@ internal static class ReorderLab
         if (!NativeReorder.WithPantry || !__state || !___textCreated)
             return;
         var goal = __instance.MyGoal;
-        string place = AnnexLocation(goal, goal.GetGoalLocation());
+        string place = NativeAnnex.AnnexLocation(goal, goal.GetGoalLocation());
         if (place == null)
             return;
         __instance.GoalText.text = PlanElement.GetGoalText(goal) + "\n<i>" +

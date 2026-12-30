@@ -30,7 +30,7 @@ internal static class Puppet
         if (!rat || !rat.IsSpawned || Shepherd.IsMole(Plugin.Seat(rat)) ||
             rat.IsInCage() || rat.GetCurrentDeathZone())
             return false;
-        // 两具身体碰到管口的时刻可能不同，出管后还会渐显。只有起手需要避开这段时间。
+        // 两具身体碰到管口的时刻可能不同。只有起手时要求双方都在管外。
         if (paired)
         {
             var cover = rat.EnteredObject;
@@ -38,7 +38,7 @@ internal static class Puppet
                 (cover && (shell || cover is not RatEnterable bowl || bowl.EnteredBy != rat)))
                 return false;
         }
-        else if (!RatStatus.Free(rat) || rat.TeleporterFadeProgress > .05f)
+        else if (!RatStatus.Free(rat))
             return false;
         return ControlMatches(rat, shell);
     }
