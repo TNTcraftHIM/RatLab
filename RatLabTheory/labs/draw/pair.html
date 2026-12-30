@@ -39,7 +39,7 @@ section,.fields>*,.dual>*{min-width:0}
 .check{min-height:44px}
 .check:has(input:checked){color:var(--green)}
 .options{border-top:1px dashed #bfcebf;margin:10px 0 0;padding-top:15px}
-.pools{display:grid;grid-template-columns:.75fr 1.2fr 1fr;gap:6px;margin:10px 0 2px}
+.pools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 2px}
 .pools button{padding-inline:2px}
 summary{font-size:14px;font-weight:600;color:var(--green);padding:10px 0;min-height:44px}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -127,8 +127,8 @@ footer{font-size:13px;color:var(--soft);padding:16px 0 28px;flex-wrap:wrap}
     <div class="row">
       <h2 id="setup">房主设置</h2>
       <div>
-        <button data-room="8" title="8 人，十职全勾，技能鼠上限 3，关闭全员职业">8 人示例</button>
-        <button data-room="3" title="3 人，十职全勾，技能鼠上限 3，关闭全员职业">3 人对照</button>
+        <button data-room="8" title="8 人，默认 11 职，技能鼠上限 3，关闭全员职业">8 人示例</button>
+        <button data-room="3" title="3 人，默认 11 职，技能鼠上限 3，关闭全员职业">3 人对照</button>
       </div>
     </div>
     <div class="fields">
@@ -144,10 +144,12 @@ footer{font-size:13px;color:var(--soft);padding:16px 0 28px;flex-wrap:wrap}
     <div class="options">
       <div class="row"><h3>老鼠职业</h3><span id="enabled" class="muted"></span></div>
       <div class="pools">
-        <button data-pool="all">十职全勾</button>
+        <button data-pool="default">默认 11 职</button>
+        <button data-pool="all">全勾 12 职</button>
         <button data-pool="test">两职＋百变鼠</button>
         <button data-pool="pair">只勾这两职</button>
       </div>
+      <p class="muted">默认包含塔罗师。打包鼠要另勾，至少两只鼠才能抽到或借招。</p>
       <details>
         <summary>逐个勾选</summary>
         <div class="choices" id="choices"></div>
@@ -190,20 +192,22 @@ footer{font-size:13px;color:var(--soft);padding:16px 0 28px;flex-wrap:wrap}
     </details>
   </section>
 </main>
-<footer class="wrap"><span>按餐厅单厨规则试算，页面不会改动游戏。</span><span>分数为精确值，百分比已四舍五入。</span></footer>
+<footer class="wrap"><span>按同版真人单厨餐厅试算，页面不会改动游戏。</span><span>分数为精确值，百分比已四舍五入。</span></footer>
 <script id="guide">
 // 来自 guide/data/ideas.json 与 guide/app.js，按 JobDraw 排序。用 node check.cjs --sync 更新。
 const ideas = [
   {"name":"欺诈师","job":{"group":"先锋","position":"诱敌脱身","repeatable":true}},
   {"name":"格斗家","job":{"group":"先锋","position":"冲刺脱身"}},
   {"name":"傀儡师","job":{"group":"先锋","position":"伪装脱身","needsTeammate":true}},
+  {"name":"打包鼠","job":{"group":"先锋","position":"掩护送货","needsTeammate":true,"enabledByDefault":false}},
   {"name":"侦察员","job":{"group":"游侠","position":"任务定位","repeatable":true}},
   {"name":"飞鼠","job":{"group":"游侠","position":"高处转点","repeatable":true}},
   {"name":"百变鼠","job":{"group":"游侠","position":"轮换应变"}},
   {"name":"幽影鼠","job":{"group":"游侠","position":"静止藏身","enabledByDefault":true}},
   {"name":"通灵师","job":{"group":"支援","position":"离体借尸"}},
   {"name":"萨满","job":{"group":"支援","position":"全图解围"}},
-  {"name":"魔术师","job":{"group":"支援","position":"换位变招","needsTeammate":true}}
+  {"name":"魔术师","job":{"group":"支援","position":"换位变招","needsTeammate":true}},
+  {"name":"塔罗师","job":{"group":"支援","position":"抽牌救急","enabledByDefault":true}}
 ];
 const jobs = ideas.filter((idea) => idea.job);
 const defaultJobs = jobs.filter((r) => r.job.enabledByDefault !== false);
@@ -289,10 +293,14 @@ function ratio(a, b) {
   return [a / d, b / d];
 }
 
+// 百变鼠可借其余各职。取所有可能池大小的最小公倍数，保证均分首招后仍是整数。
+const deckUnit = Array.from({length: jobs.length - 1}, (_, i) => i + 1)
+  .reduce((m, n) => m / gcd(m, n) * n, 1);
+
 function odds(rats, slots, fill, enabled, a, b) {
   const {groups, reason} = bags(rats, slots, fill, enabled);
-  // 每个分组权重相同。2520 是 1～9 的公倍数，可整除首抽的任何池大小。
-  const unit = 2520 * groups.length * groups.reduce((m, g) => m * g.length, 1);
+  // 先等分分组方案，再均分方案内的名单。
+  const unit = deckUnit * groups.length * groups.reduce((m, g) => m * g.length, 1);
   let fixed = 0, extra = 0, ordered = 0, bonus = 0, wild = 0, empty = 0;
   for (const group of groups) {
     const weight = unit / groups.length / group.length;
@@ -343,7 +351,7 @@ for (const id of ["a", "b"]) {
 $("a").value = "通灵师";
 $("b").value = "傀儡师";
 for (let i = 2; i <= 32; i++) $("joined").add(new Option(i + " 人", i));
-for (let i = 0; i <= 10; i++) $("slots").add(new Option(i, i));
+for (let i = 0; i <= jobs.length; i++) $("slots").add(new Option(i, i));
 for (const team of teams) {
   const col = document.createElement("div");
   const title = document.createElement("h3");
@@ -363,8 +371,9 @@ for (const team of teams) {
 
 function setPool(preset) {
   for (const [r, box] of checks)
-    box.checked = preset === "all" || r === target("a") || r === target("b") ||
-      (preset === "test" && r === wildcard);
+    box.checked = preset === "default" ? defaultJobs.includes(r)
+      : preset === "all" || r === target("a") || r === target("b") ||
+        (preset === "test" && r === wildcard);
   update();
 }
 
@@ -372,7 +381,7 @@ function setRoom(n) {
   $("joined").value = n;
   $("slots").value = 3;
   $("fill").checked = false;
-  setPool("all");
+  setPool("default");
 }
 
 function percent([n, d]) {
@@ -384,7 +393,7 @@ function fraction([n, d]) {
 }
 
 function explain(p, rats, fill, slots, enabled, a, b) {
-  if (rats === 1) return "只有一只鼠，凑不齐两招。单鼠局不发魔术师和傀儡师。";
+  if (rats === 1) return "只有一只鼠，凑不齐两招。单鼠局不发魔术师、傀儡师和打包鼠。";
   const missing = [a, b].filter(r => !enabled.includes(r));
   if (missing.length) return missing.map(r => r.name).join("、") + "没勾选，百变鼠也借不到。";
   if (!fill && slots < 2) return "技能鼠上限为 " + slots + "。两招同场至少要两个名额。";
@@ -397,8 +406,9 @@ function explain(p, rats, fill, slots, enabled, a, b) {
   if (fill && p.drawn > enabled.length) return p.reason;
   if (fill && p.drawn < rats) return "每职发了一份。没勾选能重复的职业，多出来的鼠保留普通身份。";
   if (p.fixed[0] === p.fixed[1]) return "每局都会发齐这两职。谁拿哪招仍要抽签。";
-  if (!fill && Math.min(slots, rats) === 3 && enabled.length === 10) {
-    const counts = [a, b].map(r => jobs.filter(s => s.job.group === r.job.group).length);
+  if (!fill && Math.min(slots, rats) === 3 &&
+      duties.every(d => enabled.some(r => r.job.group === d))) {
+    const counts = [a, b].map(r => enabled.filter(s => s.job.group === r.job.group).length);
     return p.reason + "固定同场的机会是 1/" + counts[0] + " × 1/" + counts[1] + "。";
   }
   return p.reason;
@@ -418,11 +428,13 @@ function update() {
   $("capInfo").textContent = fill ? "忽略上限，先发不同职业" : "每种职业最多发一份";
   $("enabled").textContent = "已选 " + enabled.length + "/" + jobs.length;
   const hasPair = enabled.includes(a) && enabled.includes(b);
-  const preset = enabled.length === jobs.length ? "all" : hasPair && enabled.length === 2 ? "pair"
+  const preset = enabled.length === jobs.length ? "all"
+    : enabled.length === defaultJobs.length && enabled.every(r => defaultJobs.includes(r)) ? "default"
+    : hasPair && enabled.length === 2 ? "pair"
     : hasPair && enabled.length === 3 && enabled.includes(wildcard) ? "test" : null;
   for (const button of pools) button.setAttribute("aria-pressed", button.dataset.pool === preset);
   for (const button of rooms) button.setAttribute("aria-pressed",
-    +button.dataset.room === rats + 1 && !fill && slots === 3 && preset === "all");
+    +button.dataset.room === rats + 1 && !fill && slots === 3 && preset === "default");
 
   $("pair").textContent = a.name + " ＋ " + b.name;
   $("headcount").textContent = "1 厨 · " + rats + " 鼠";
