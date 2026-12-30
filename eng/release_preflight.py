@@ -196,7 +196,7 @@ def inspect_bytes(data, digest, loader):
     expected = PLUGINS | DOCUMENTS | loader.keys()
     attachments = {}
     if package.INCLUDE_NOTICES:
-        expected.update((package.NOTICE_MEMBER, package.SOURCE_MEMBER))
+        expected.update((package.LICENSE_MEMBER, package.NOTICE_MEMBER, package.SOURCE_MEMBER))
     with ZipFile(BytesIO(data)) as archive:
         entries = archive.infolist()
         # The packager emits ordinary ZIPs with no preamble, comment or data after the 22-byte end record.
@@ -218,6 +218,9 @@ def inspect_bytes(data, digest, loader):
             if name in loader:
                 if content != loader[name]:
                     raise ValueError(f"Changed BepInEx file {name}")
+            elif name == package.LICENSE_MEMBER:
+                if content != package.project_license():
+                    raise ValueError("Different Rat Lab LICENSE in friends ZIP")
             elif name in (package.NOTICE_MEMBER, package.SOURCE_MEMBER):
                 attachments[name] = content
             else:
@@ -231,8 +234,8 @@ def inspect_bytes(data, digest, loader):
 
 def public_review(names):
     print("Public release NOT assessed. No upload, platform validation or game test.")
-    if not any(p.is_file() for p in package.ROOT.glob("LICENSE*")):
-        print("- No top-level project LICENSE found. Confirm contributor rights and permissions.")
+    if package.LICENSE_MEMBER in names:
+        print("- Rat Lab LICENSE verified. Confirm rights for all contributed content and platform uploads.")
     if not any(re.search(r"(?i)(licen[cs]e|notice|copying)", name) for name in names):
         print("- No separate license or notice file in the ZIP.")
     if package.SOURCE_MEMBER in names:

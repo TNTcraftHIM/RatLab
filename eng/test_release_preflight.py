@@ -82,6 +82,7 @@ class Preflight(unittest.TestCase):
         self.addCleanup(paths.stop)
         self.files = package.loader_files()
         self.files.update(package.notice_files(self.files))
+        self.files[package.LICENSE_MEMBER] = package.project_license()
         for name in preflight.PLUGINS:
             self.files[name] = b"MZBSJB\0" + Path(name).name.encode() + b"\0" + package.VERSION.encode() + b"\0"
         for name in preflight.DOCUMENTS:
@@ -155,7 +156,7 @@ class Preflight(unittest.TestCase):
     def test_notice_and_source_verified_from_bundle_without_cached_source(self):
         self.source.rename(self.root / "saved.zip")
         self.assertIn("UnityDoorstop", self.run_check(result=0))
-        for name in (SOURCE_MEMBER, NOTICE_MEMBER):
+        for name in (SOURCE_MEMBER, NOTICE_MEMBER, package.LICENSE_MEMBER):
             with self.subTest(name=name):
                 self.write(self.files | {name: b"replacement"})
                 self.run_check()
@@ -165,7 +166,7 @@ class Preflight(unittest.TestCase):
     def test_original_v39_inventory_remains_distinct(self):
         with patch.object(package, "INCLUDE_NOTICES", False):
             self.assertIn("Unlisted", self.run_check())
-            self.write({k: v for k, v in self.files.items() if k not in (SOURCE_MEMBER, NOTICE_MEMBER)})
+            self.write({k: v for k, v in self.files.items() if k not in (SOURCE_MEMBER, NOTICE_MEMBER, package.LICENSE_MEMBER)})
             self.assertIn("No separate license", self.run_check(result=0))
 
     def test_manifest_cannot_select_another_file_or_more_than_one_file(self):

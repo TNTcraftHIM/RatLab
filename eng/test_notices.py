@@ -37,6 +37,7 @@ def sample_source(prefix="UnityDoorstop-4.5.0/", license_text=None):
 
 def fixture_notices(test):
     shutil.copytree(ROOT / "notices", test.root / "notices")
+    (test.root / "LICENSE").write_bytes((ROOT / "LICENSE").read_bytes())
     records = deepcopy(RECORDS)
     test.source = test.root / ".deps" / SOURCE_NAME
     test.source.parent.mkdir(exist_ok=True)

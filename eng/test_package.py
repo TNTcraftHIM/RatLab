@@ -126,6 +126,7 @@ class CompletePackage(unittest.TestCase):
             SOURCE_MEMBER: self.source.read_bytes(),
             "winhttp.dll": b"loader",
             "RatLab-Docs/BepInEx-changelog.txt": b"loader notes",
+            package.LICENSE_MEMBER: package.project_license(),
             "RatLab-Docs/README.txt": self.notes.read_text(encoding="utf-8").encode("utf-8-sig"),
             "RatLab-Docs/README.en.md": b"English quick start",
             "RatLab-Docs/RatLab-Guide.html": b"guide",

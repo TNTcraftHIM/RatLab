@@ -1,0 +1,153 @@
+"""Platform builds use a verified, inert friends ZIP and no platform service."""
+import json
+import struct
+import unittest
+import zlib
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile, is_zipfile
+
+if __package__:
+    from . import package, platform_packages as platforms, test_release_preflight
+else:
+    import package
+    import platform_packages as platforms
+    import test_release_preflight
+
+
+def fixture_icon(size=256, pixels=None):
+    def chunk(tag, payload):
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload))
+    header = struct.pack(">IIBBBBB", size, size, 8, 0, 0, 0, 0)
+    data = bytes(size * (size + 1)) if pixels is None else pixels
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(data)) + chunk(b"IEND", b"")
+
+
+class PlatformPackages(unittest.TestCase):
+    def setUp(self):
+        # Reuse the preflight fixture's fake loader, pinned notices and release files.
+        self.friends = test_release_preflight.Preflight()
+        self.addCleanup(self.friends.doCleanups)
+        self.friends.setUp()
+        artifacts = self.friends.dist.parent
+        paths = patch.object(package, "ARTIFACTS", artifacts)
+        paths.start()
+        self.addCleanup(paths.stop)
+        self.out = artifacts / "platform-packages"
+        self.license = self.friends.root / "LICENSE"
+        self.assets = self.friends.root / "release"
+        self.assets.mkdir()
+        for name in ("README.md", "NEXUS.md"):
+            (self.assets / name).write_text(
+                f"{name} · Rat Lab {package.VERSION}. Install BepInEx 5.4.23.5 x64 first. Use BepInEx/plugins.",
+                encoding="utf-8")
+        (self.assets / "icon.png").write_bytes(fixture_icon())
+
+    def test_reproducible_plugin_only_packages_and_independent_checksums(self):
+        original = {f.name: f.read_bytes() for f in self.friends.dist.iterdir()}
+        digest = sha256(original[package.BUNDLE]).hexdigest()
+        self.assertEqual(platforms.build()[0], digest)
+        names = [f"RatLab-{package.RELEASE}-{suffix}.zip" for suffix in ("Nexus", "Thunderstore")]
+        first = {f.name: f.read_bytes() for f in self.out.iterdir()}
+        self.assertEqual(set(first), set(names + [package.MANIFEST]))
+        expected = "".join(f"{sha256(first[name]).hexdigest()}  {name}\n" for name in names)
+        self.assertEqual(first[package.MANIFEST].decode(), expected)
+        for name, readme, prefix in zip(names, ("NEXUS.md", "README.md"), ("BepInEx/plugins/", "plugins/")):
+            with ZipFile(self.out / name) as archive:
+                dlls = {f"{prefix}RatLab.{mod}.dll" for mod in package.PLUGINS}
+                self.assertEqual(len(dlls), 6)
+                extra = {"manifest.json", "icon.png"} if name == names[1] else set()
+                self.assertEqual(archive.namelist(), sorted(dlls | extra | {"README.md", "LICENSE"}))
+                self.assertEqual(archive.read("LICENSE"), self.license.read_bytes())
+                self.assertEqual(archive.read("LICENSE"), self.friends.files[package.LICENSE_MEMBER])
+                self.assertEqual(archive.read("README.md"), (self.assets / readme).read_bytes())
+                for filename in dlls:
+                    self.assertEqual(archive.read(filename), self.friends.files["BepInEx/plugins/" + Path(filename).name])
+                for item in archive.infolist():
+                    self.assertFalse(is_zipfile(BytesIO(archive.read(item))))
+                    self.assertEqual(item.date_time, package.ZIP_TIME)
+                if extra:
+                    self.assertEqual(archive.read("icon.png"), fixture_icon())
+                    manifest = json.loads(archive.read("manifest.json"))
+                    self.assertEqual(set(manifest), {"name", "version_number", "website_url", "description", "dependencies"})
+                    self.assertEqual(manifest["name"], "RatLab")
+                    self.assertEqual(manifest["version_number"], package.VERSION)
+                    self.assertEqual(manifest["dependencies"], ["BepInEx-BepInExPack-5.4.2305"])
+                    self.assertTrue(0 < len(manifest["description"]) <= 250)
+        platforms.build(expected=digest)
+        platforms.build(check=True)
+        self.assertEqual(first, {f.name: f.read_bytes() for f in self.out.iterdir()})
+        self.assertEqual(original, {f.name: f.read_bytes() for f in self.friends.dist.iterdir()})
+
+    def test_bad_digest_or_repacked_release_fails_before_output(self):
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            platforms.build(expected="0" * 64)
+        files = self.friends.files
+        api = "BepInEx/plugins/RatLab.API.dll"
+        for changed in ({api: files[api].replace(package.VERSION.encode(), b"9.9.9")},
+                        {"BepInEx/plugins/RatLab.Practice.dll": b"not for upload"},
+                        {"Rat Game_Data/Managed/Assembly-CSharp.dll": b"not for upload"},
+                        {"winhttp.dll": b"changed"}, {"extra.zip": b"not for upload"}):
+            with self.subTest(entry=next(iter(changed))):
+                self.friends.write(files | changed)
+                with self.assertRaises(ValueError):
+                    platforms.build()
+        self.assertFalse(self.out.exists())
+
+    def test_invalid_platform_assets_do_not_replace_an_existing_candidate(self):
+        platforms.build()
+        original = {f.name: f.read_bytes() for f in self.out.iterdir()}
+        for name, bad in (("NEXUS.md", b"old instructions"), ("README.md", b"/home/private/game"),
+                          ("README.md", b"\xff"), ("icon.png", fixture_icon(128)), ("icon.png", fixture_icon(pixels=b"")),
+                          ("icon.png", fixture_icon()[:-1]), ("icon.png", fixture_icon() + b"extra")):
+            with self.subTest(name=name):
+                path = self.assets / name
+                good = path.read_bytes()
+                path.write_bytes(bad)
+                with self.assertRaises(ValueError):
+                    platforms.build()
+                path.write_bytes(good)
+        self.assertEqual(original, {f.name: f.read_bytes() for f in self.out.iterdir()})
+
+    def test_plugin_with_an_appended_archive_is_not_repackaged(self):
+        files = self.friends.files
+        api = "BepInEx/plugins/RatLab.API.dll"
+        embedded = BytesIO()
+        with ZipFile(embedded, "w") as archive:
+            archive.writestr("extra.txt", b"not a plugin")
+        self.friends.write(files | {api: files[api] + embedded.getvalue()})
+        with self.assertRaisesRegex(ValueError, "Nested ZIP"):
+            platforms.build()
+        self.assertFalse(self.out.exists())
+
+    def test_invalid_or_missing_license_stops_packaging(self):
+        self.license.write_bytes(b"Not the project's license")
+        with self.assertRaises(ValueError):
+            platforms.build()
+        self.license.unlink()
+        with self.assertRaises(ValueError):
+            platforms.build()
+        self.assertFalse(self.out.exists())
+
+    def test_check_rejects_modified_outputs_without_repairing_them(self):
+        platforms.build()
+        for name in (platforms.THUNDERSTORE, platforms.NEXUS, package.MANIFEST):
+            target = self.out / name
+            saved = target.read_bytes()
+            target.write_bytes(b"edited")
+            with self.assertRaisesRegex(ValueError, "Candidate mismatch"):
+                platforms.build(check=True)
+            self.assertEqual(target.read_bytes(), b"edited")
+            target.write_bytes(saved)
+
+    def test_unknown_loader_must_be_verified_before_generating_a_manifest(self):
+        with patch.dict(platforms.LOADERS, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "loader dependency"):
+                platforms.build()
+        self.assertFalse(self.out.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -39,7 +39,7 @@ def check_tree(files):
         name = PurePosixPath(relative.as_posix())
         targets.add(name)
         targets.update(name.parents)
-        if path.suffix == ".png":
+        if path.suffix.lower() in {".png", ".jpg"}:
             continue
         try:
             text = path.read_text(encoding="utf-8-sig")

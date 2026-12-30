@@ -37,12 +37,23 @@ RELEASE, BUNDLE = release_identity(VERSION)
 MANIFEST = "SHA256SUMS.txt"
 INCLUDE_NOTICES = includes_notices(VERSION)
 SOURCES = json.loads((ROOT / "notices/sources.json").read_text(encoding="utf-8"))
+LICENSE_MEMBER = "RatLab-Docs/LICENSE.txt"
 NOTICE_MEMBER = "RatLab-Docs/THIRD-PARTY-NOTICES.txt"
 SOURCE_MEMBER = f"RatLab-Docs/UnityDoorstop-{SOURCES['UnityDoorstop']['version']}-source.zip"
 
 
 def has_current_bundle(text):
     return set(re.findall(r"(?<![\w.-])RatLab-[\w.-]+\.zip(?![\w.-])", text, re.ASCII | re.I)) == {BUNDLE}
+
+
+def project_license():
+    try:
+        text = (ROOT / "LICENSE").read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        raise ValueError("Missing Rat Lab LICENSE") from exc
+    if not text.startswith("MIT License\n") or "Permission is hereby granted" not in text or "TNTcraft" not in text:
+        raise ValueError("Expected Rat Lab's MIT LICENSE")
+    return text.encode("utf-8")
 
 
 def install_notes():
@@ -212,6 +223,7 @@ def build():
         entries["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
     rooms = ROOT / "extensions/RatLab.Rooms"
     instructions = (rooms / "安装说明.txt").read_text(encoding="utf-8-sig")
+    entries[LICENSE_MEMBER] = project_license()
     entries["RatLab-Docs/README.txt"] = notes
     entries["RatLab-Docs/README.en.md"] = (ROOT / "docs/install.en.md").read_bytes()
     entries["RatLab-Docs/Maps.txt"] = instructions.encode("utf-8-sig")
