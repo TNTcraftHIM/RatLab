@@ -214,6 +214,7 @@ internal sealed class NativeFloorPlan
         center.y = sample.transform.position.y;
         rect.SetPositionAndRotation(center, sample.transform.rotation);
         label.alignment = TextAlignmentOptions.Center;
+        label.fontStyle = sample.fontStyle;
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.enableAutoSizing = true;
         label.fontSizeMin = 6;

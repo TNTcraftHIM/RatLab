@@ -77,7 +77,8 @@ internal static class NativeDispatch
         NativeAnnex.DrawOutline(plan, Area);
         plan.Cut(Kitchen, 1.30f, 1.20f);
         plan.Outline(new Vector3(-9, 0, -12.50f), 1, 3.54f);
-        plan.Label(new Vector3(-9, 0, -9.20f), () => Name, 4.7f, 1.14f);
+        // 原办公室和厨房的字框高 5 × 0.4 米。右沿距厨房门洞留白 0.15 米，长译名沿用原图自动缩字。
+        plan.Label(new Vector3(-9, 0, -9.20f), () => Name, 4.4f, 2f);
     }
 }
 #endif
