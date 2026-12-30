@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TrioScenario Condition="'$(TrioScenario)' == ''">Local</TrioScenario>
     <DefineConstants Condition="'$(TrioScenario)' == 'Rush' and '$(GuestChef)' == 'true'">$(DefineConstants);TRIO_GUEST_CHEF</DefineConstants>
-    <TrioSeats Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props' or '$(TrioScenario)' == 'Spirit'">true</TrioSeats>
+    <TrioSeats Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Props' or '$(TrioScenario)' == 'Spirit' or '$(TrioScenario)' == 'Angel' or '$(TrioScenario)' == 'Care'">true</TrioSeats>
     <DefineConstants Condition="'$(TrioSeats)' == 'true'">$(DefineConstants);TRIO_SEATS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'Props'">$(DefineConstants);TRIO_PROPS</DefineConstants>
     <DefineConstants Condition="'$(TrioScenario)' == 'Cards'">$(DefineConstants);TRIO_CARDS</DefineConstants>
@@ -20,6 +20,8 @@
     <Compile Include="TwoRounds.cs" Condition="'$(TrioSeats)' == 'true'" />
     <Compile Include="Spirit.cs;SpiritRitual.cs" Condition="'$(TrioScenario)' == 'Spirit'" />
     <Compile Include="Cards.cs;CardsTarot.cs;CardsBowls.cs;CardsPhysical.cs" Condition="'$(TrioScenario)' == 'Cards'" />
+    <Compile Include="Angel.cs" Condition="'$(TrioScenario)' == 'Angel'" />
+    <Compile Include="Care*.cs" Condition="'$(TrioScenario)' == 'Care'" />
     <Compile Include="Props.cs;PropsBowls.cs" Condition="'$(TrioScenario)' == 'Props'" />
     <Compile Include="../RatLab.$(TrioScenario)Trio/*.cs" Link="Scenario/%(Filename)%(Extension)"
              Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Rooms'" />
@@ -27,7 +29,7 @@
     <Compile Include="../RatLab.LocalPair/LoopbackTransport.cs" Link="Shared/LoopbackTransport.cs" />
     <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll" Private="false" />
-    <Reference Include="$(Managed)/Unity.InputSystem.dll" Private="false" Condition="'$(TrioScenario)' == 'Cards'" />
+    <Reference Include="$(Managed)/Unity.InputSystem.dll" Private="false" Condition="'$(TrioScenario)' == 'Cards' or '$(TrioScenario)' == 'Care'" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.AudioModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />

@@ -1,0 +1,72 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Destination,
+    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
+)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/SeatEvidence.ps1" -Scenario Care
+$peers = Read-SeatPeers 'care( |[A-Z])|OK only the chef saw|OK the disarm is|OK two distinct cues|OK care state retired'
+$seats = Read-SeatRoster 1 Listen Tarot
+$patient = $seats.jobs.Tarot
+$helper = $seats.jobs.None
+
+function Test-CareKey([string]$Stage) {
+    $key = Read-SeatRecord $helper ("careKey stage=$Stage held=E tap=(?<key>\w+) ms=(?<ms>\d+) " +
+        "before=(?<a>$number) after=(?<b>$number)") "input $Stage"
+    $a = Read-SeatNumber $key.a
+    $b = Read-SeatNumber $key.b
+    if ($key.key -in 'E','Q','None' -or [int]$key.ms -ge 750 -or $a -lt .4 -or $a -ge $b -or $b -ge 1) {
+        throw "Invalid early tap or lost progress $Stage"
+    }
+}
+
+Test-CareKey cage
+foreach ($peer in $peers) {
+    $null = Read-SeatRecord $peer 'OK only the chef saw the cage alert' 'chef-only alert'
+    $door = Read-SeatRecord $peer ("careCage door=(?<door>$id) helper=$($helper.actor) " +
+        "reports=$([int]$peer.hostSide) alert=$($peer.hostSide) saved=1") 'scored rescue'
+    $hit = Read-SeatRecord $peer ("careTrap trap=(?<trap>$id) target=$($patient.actor) " +
+        "injury=(?<start>$number) stunned=True caught=True") 'native contact'
+    if ($peer.hostSide) {
+        $doorId = $door.door
+        $trapId = $hit.trap
+        $stamp = $hit.start
+        if (!$seats.actors.Add($doorId) -or !$seats.actors.Add($trapId)) { throw 'Reused care object' }
+    }
+    if ($door.door -cne $doorId -or $hit.trap -cne $trapId -or $hit.start -cne $stamp) {
+        throw "Inconsistent rescue or injury at $($peer.role)"
+    }
+}
+Test-CareKey untrap
+foreach ($peer in $peers) {
+    $null = Read-SeatRecord $peer 'OK the disarm is independent of healing' 'disarm confirmation'
+    $null = Read-SeatRecord $peer ("careFree target=$($patient.actor) injury=$([regex]::Escape($stamp)) " +
+        'caught=False cries=1 progress=0') 'disarm without care'
+}
+$self = Read-SeatRecord $patient "careSelf actor=$($patient.actor) held=Q progress=(?<p>$number)" 'self treatment'
+$selfProgress = Read-SeatNumber $self.p
+foreach ($peer in $peers[0],$patient) {
+    $pause = Read-SeatRecord $peer "carePause target=$($patient.actor) progress=(?<p>$number)" 'saved treatment'
+    if ($peer.hostSide) { $saved = Read-SeatNumber $pause.p }
+    if ($selfProgress -lt .4 -or $saved -lt $selfProgress -or $saved -ge .5 -or (Read-SeatNumber $pause.p) -ne $saved) {
+        throw 'Unconfirmed Q progress'
+    }
+}
+$resume = Read-SeatRecord $helper ("careResume helper=$($helper.actor) progress=(?<p>$number) " +
+    "delay=(?<delay>$number)") 'E handoff'
+if ((Read-SeatNumber $resume.p) -lt $saved -or (Read-SeatNumber $resume.p) -ge .75 -or
+    (Read-SeatNumber $resume.delay) -gt 1) { throw 'E did not inherit Q progress' }
+Test-CareKey treat
+foreach ($peer in $peers) {
+    $null = Read-SeatRecord $peer 'OK two distinct cues, one wound, no extra cry or retained input' 'treatment completion'
+    $frames = if ($peer.hostSide) { '0' } else { '[1-9]\d*' }
+    $pulse = if ($peer.hostSide) { '1/[1-9]\d*/1' } else { '0/0/0' }
+    $count = [int]$peer.hostSide
+    $null = Read-SeatRecord $peer ("careEnd epoch=$($seats.epoch) frames=$frames q=$pulse untrap=$count treat=$count " +
+        "cries=2 received=$([int](!$peer.hostSide)*2) healed=True free=True") 'care counters'
+    $null = Read-SeatRecord $peer 'OK lobby retires match' 'round retirement'
+    $null = Read-SeatRecord $peer 'OK care state retired in lobby' 'care cleanup'
+    $null = Read-SeatRecord $peer 'careLobby r=1 epoch=0 clear=True' 'lobby cleanup'
+}
+Complete-SeatEvidence 1

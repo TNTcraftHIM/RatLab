@@ -30,12 +30,13 @@ function Get-TrioSettings([string]$Path) {
     return $values
 }
 
-# Cage timing follows roles. Local also enables tasks. Cards and Props leave them off.
+# Cage timing follows roles. Local also enables tasks. The seat scenarios leave them off.
 function Assert-TrioHostRules([string]$Scenario, [hashtable]$Settings) {
-    if ($Scenario -cnotin 'Local','Cards','Props','Spirit') { return }
+    if ($Scenario -cnotin 'Local','Cards','Props','Spirit','Angel','Care') { return }
     $check = if ($Settings.ContainsKey('Match/CageCheck')) { $Settings['Match/CageCheck'] } else { 'true' }
     if ($Settings['Match/Enabled'] -cne 'true' -or $Settings['Match/RandomPhone'] -cne 'false' -or
         $Settings['Match/Tasks'] -cne ($Scenario -ceq 'Local').ToString().ToLowerInvariant() -or
+        ($Scenario -ceq 'Care' -and $Settings['Match/Traps'] -cne 'true') -or
         $check -cne ($Scenario -cne 'Spirit').ToString().ToLowerInvariant()) {
         throw "Unexpected $Scenario role, task or cage timing settings."
     }
@@ -47,7 +48,7 @@ function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
     if ($Maps -and $Scenario -cnotin 'Local','Rooms') { throw 'Only Local and Rooms support maps.' }
     $rooms = $Scenario -ceq 'Rooms'
     if ($rooms -and !$Maps) { throw 'Rooms requires the map loader.' }
-    $paired = $Scenario -cin 'Cards','Props','Spirit'
+    $paired = $Scenario -cin 'Cards','Props','Spirit','Angel','Care'
     $root = if ($paired) { $PSScriptRoot } else { "$PSScriptRoot/../RatLab.${Scenario}Trio" }
     $extensions = @()
     if ($rooms) { $extensions = 'RatLab.MapLoader','RatLab.Rooms' }

@@ -1,0 +1,68 @@
+#Requires -Version 7.0
+[CmdletBinding(DefaultParameterSetName='Synthetic')]
+param(
+    [Parameter(ParameterSetName='Replay', Mandatory)][string]$Destination,
+    [Parameter(ParameterSetName='Replay', Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
+)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/SeatSamples.ps1" -Scenario Care
+
+function New-CareLog([string]$Role, [bool]$Swap) {
+    $clients = @{ host=0; one=8; two=5 }
+    $pilot,$partner = if ($Swap) { 'one','two' } else { 'two','one' }
+    $actors = @{ host=101; one=102; two=103 }
+    $cook = $Role -eq 'host'
+    $job = if ($cook) { 'Chef' } elseif ($Role -eq $pilot) { 'Tarot' } else { 'None' }
+    $patient = $actors[$pilot]
+    $helper = $actors[$partner]
+    $lines = @(New-SeatHeader)
+    $lines += 'OK assigned a real Listen, Tarot and ordinary partner'
+    $lines += "care r=1 epoch=51 local=$($clients[$Role]) job=$job actor=$($actors[$Role]) chef=101/0 tarot=$patient/$($clients[$pilot]) partner=$helper/$($clients[$partner])"
+    $lines += 'voice stage=care1 mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False'
+    $lines += 'OK three peers agree on assignments and builds'
+    if ($Role -eq $partner) { $lines += 'careKey stage=cage held=E tap=C ms=52 before=0.4120 after=0.4360' }
+    $lines += 'OK only the chef saw the cage alert'
+    $lines += "careCage door=200 helper=$helper reports=$([int]$cook) alert=$cook saved=1"
+    $lines += "careTrap trap=333 target=$patient injury=10.5625 stunned=True caught=True"
+    if ($Role -eq $partner) { $lines += 'careKey stage=untrap held=E tap=C ms=45 before=0.4100 after=0.4200' }
+    $lines += 'OK the disarm is independent of healing'
+    $lines += "careFree target=$patient injury=10.5625 caught=False cries=1 progress=0"
+    if ($Role -eq $pilot) { $lines += "careSelf actor=$patient held=Q progress=0.4125" }
+    if ($Role -eq $partner) {
+        $lines += "careResume helper=$helper progress=0.4470 delay=0.142"
+        $lines += 'careKey stage=treat held=E tap=C ms=275 before=0.4560 after=0.4900'
+    } else {
+        $lines += "carePause target=$patient progress=0.4250"
+    }
+    $lines += 'OK two distinct cues, one wound, no extra cry or retained input'
+    $pulse = if ($cook) { '1/19/1' } else { '0/0/0' }
+    $lines += "careEnd epoch=51 frames=$([int](!$cook)*128) q=$pulse untrap=$([int]$cook) treat=$([int]$cook) cries=2 received=$([int](!$cook)*2) healed=True free=True"
+    $lines += 'OK lobby retires match','OK care state retired in lobby','careLobby r=1 epoch=0 clear=True'
+    Complete-SeatSample $Role $lines 1
+}
+
+if ($synthetic) {
+    foreach ($swap in $true,$false) {
+        foreach ($role in $roles) {
+            New-CareLog $role $swap | Set-Content -LiteralPath "$dir/$Token-$role.log" -Encoding utf8
+        }
+        Invoke-SeatCheck
+    }
+}
+$first = Get-Content -LiteralPath "$dir/$Token-one.log" -Encoding utf8
+$pilot,$partner = if ($first -cmatch ' care r=1 .* job=Tarot ') { 'one','two' } else { 'two','one' }
+Test-SeatWire
+Test-SeatRejection host 'reports=1 alert=True' 'reports=0 alert=True' 'scored rescue'
+Test-SeatRejection $partner 'alert=False saved=1' 'alert=True saved=1' 'scored rescue'
+Test-SeatRejection $partner 'stage=cage held=E' 'stage=cage held=Q' 'input cage'
+Test-SeatRejection $partner 'stage=untrap held=E tap=\w+' 'stage=untrap held=E tap=E' 'Invalid early tap'
+Test-SeatRejection $partner 'stage=treat held=E tap=\w+ ms=\d+' 'stage=treat held=E tap=C ms=800' 'Invalid early tap'
+Test-SeatRejection two 'careTrap trap=\d+' 'careTrap trap=9000099' 'Inconsistent rescue'
+Test-SeatRejection $roles 'caught=False cries=1 progress=0' 'caught=False cries=1 progress=0.4' 'disarm without care'
+Test-SeatRejection $pilot 'held=Q progress=' 'held=E progress=' 'self treatment'
+Test-SeatRejection $pilot 'carePause target=\d+ progress=[\d.,]+' 'carePause target=0 progress=0' 'saved treatment'
+Test-SeatRejection $partner 'delay=[\d.,]+' 'delay=1.4' 'E did not inherit'
+Test-SeatRejection host 'untrap=1 treat=1' 'untrap=2 treat=0' 'care counters'
+Test-SeatRejection one 'received=2 healed=True' 'received=1 healed=True' 'care counters'
+Test-SeatRejection $roles 'careLobby r=1 epoch=0 clear=True' 'careLobby r=1 epoch=51 clear=False' 'lobby cleanup'
+Write-Output "Care evidence tests passed, $count altered samples rejected. Scratch logs in $dir"

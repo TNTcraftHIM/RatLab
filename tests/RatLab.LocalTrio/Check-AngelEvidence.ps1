@@ -1,0 +1,119 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Destination,
+    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
+)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/SeatEvidence.ps1" -Scenario Angel
+$peers = Read-SeatPeers ('angel|ritual |retired sight |unexpected angel |OK angel score |OK angel state retired |' +
+    'OK same pre-draw original scores |OK (ghost|mouse) (has native owner controls|retains native ownership)')
+
+# A shared identity cannot be invented independently by the observer or borrowed from a live object.
+function Add-AngelObject([string]$Value, [string]$Stage) {
+    if (!$actors.Add([uint64]$Value)) { throw "Reused $Stage object in round $round" }
+}
+
+$previous = $null
+foreach ($round in 1,2) {
+    $seats = Read-SeatRoster $round Listen Tarot
+    $epoch,$actors,$jobs = $seats.epoch,$seats.actors,$seats.jobs
+    $caster,$partner,$chef = $jobs.Tarot,$jobs.None,$jobs.Chef
+    $old,$owner = $partner.actor,$partner.client
+    $altar = $ghost = $body = $deadline = $null
+    $revive = $round -eq 2
+    $card = if ($revive) { 15 } else { 7 }
+    foreach ($peer in $peers) {
+        $start = Read-SeatRecord $peer "angelStart r=$round altar=(?<altar>$id) uses=3 stars=(?<stars>[1-9]\d*) clean=True" "initial snapshot $round"
+        if ($peer.hostSide) {
+            $altar = $start.altar
+            $stars = [int]$start.stars
+            Add-AngelObject $altar 'altar'
+        }
+        if ($start.altar -cne $altar) { throw "Different altar $round" }
+        if ($start.stars -cne [string]$stars) { throw "Different initial rating $round" }
+        if ($revive) {
+            if ($peer.job -ceq 'None') {
+                $null = Read-SeatRecord $peer 'OK ghost has native owner controls' 'ghost owner controls'
+            }
+            $null = Read-SeatRecord $peer 'OK ghost retains native ownership' 'replicated ghost movement'
+            $death = Read-SeatRecord $peer ("angelGhost r=2 old=$old ghost=(?<ghost>$id) owner=$owner parked=999 " +
+                'splitMm=(?<split>\d+) altarMm=(?<gap>\d+) movedMm=(?<move>\d+) control=True') 'controlled death ghost'
+            if ($peer.hostSide) {
+                $ghost = $death.ghost
+                Add-AngelObject $ghost 'ghost'
+            }
+            if ($death.ghost -cne $ghost -or [int]$death.split -lt 1000 -or [int]$death.gap -lt 1000 -or
+                [int]$death.move -lt 80) { throw "$($peer.role) wrong ghost or position" }
+        } else {
+            $ghost = '-'
+        }
+    }
+
+    # Both a natural Fool and an unavailable Angel can show 7/15. Only tickets 8 and 9 test Angel.
+    $self = "actor=$($caster.actor)"
+    $null = Read-SeatRecord $caster "angelAim r=$round $self target=$($caster.actor) empty=True" "self aim $round"
+    foreach ($peer in $peers) {
+        $null = Read-SeatRecord $peer 'OK same pre-draw original scores on all peers' "pre-draw snapshot $round"
+    }
+    $null = Read-SeatRecord $caster "angelF r=$round $self count=1 control=True" "caster F $round"
+    $null = Read-SeatRecord $peers[0] ("angelDraw r=$round ticket=[89] caster=$($caster.actor) target=$($caster.actor) " +
+        "card=$card reveal=15 sent=2 revived=$([int]$revive)") "Angel draw $round"
+
+    foreach ($peer in $peers) {
+        $life = Read-SeatRecord $peer ("angelLife r=$round owner=$owner old=$old ghost=$ghost body=(?<body>$id) " +
+            "actor=$owner live=1 corpse=$revive gone=True errorMm=(?<error>\d+)") "control and custody $round"
+        if ($peer.hostSide) {
+            $body = $life.body
+            if ($revive) { Add-AngelObject $body 'new rat' }
+        }
+        if ($life.body -cne $body -or (!$revive -and ($body -cne $old -or [int]$life.error -ne 0)) -or
+            [int]$life.error -gt 300) { throw "$($peer.role) wrong body or landing $round" }
+
+        # The target on the wire is the caster. The new owner, current actor and viewer are different facts.
+        $newMouse = $revive -and $peer.job -ceq 'None'
+        $actor = if ($newMouse) { $body } else { $peer.actor }
+        $prefix = "angelCard r=$round actor=$actor "
+        if ($peer.job -ceq 'Chef') {
+            $null = Read-SeatRecord $peer ($prefix + 'seen=0 wire=0 card=0 reveal=0 until=0 face=0 flashed=False view=none') "chef privacy $round"
+        } else {
+            $receipt = Read-SeatRecord $peer ($prefix + "seen=1 wire=$([int](!$peer.hostSide)) card=$card reveal=15 " +
+                "until=(?<until>$number) face=(?<face>0|$card) flashed=$(!$revive) view=(?<view>rat|ghost|none)") "mouse result $round"
+            if ($null -eq $deadline) { $deadline = $receipt.until }
+            if ((Read-SeatNumber $receipt.until) -le 0 -or $receipt.until -cne $deadline) { throw "Wrong card deadline $round" }
+            if ((!$newMouse -and $receipt.view -cne 'rat') -or ($receipt.view -ceq 'none') -ne ($receipt.face -ceq '0')) {
+                throw "$($peer.role) inconsistent Angel display $round"
+            }
+            if ($newMouse) { $revivedView = $receipt.view }
+        }
+        if ($peer.job -ceq 'None') {
+            $null = Read-SeatRecord $peer 'OK mouse has native owner controls' "mouse owner controls $round"
+        }
+        $null = Read-SeatRecord $peer 'OK mouse retains native ownership' "replicated mouse movement $round"
+        $move = Read-SeatRecord $peer ("angelMove r=$round body=$body owner=$owner movedMm=(?<move>\d+) " +
+            "input=$($peer.job -ceq 'None')") "owner input $round"
+        if ([int]$move.move -lt 80) { throw "$($peer.role) unconfirmed movement $round" }
+        $frames = if ($peer.hostSide) { '0' } else { '[1-9]\d*' }
+        $requests = [int]($peer.hostSide -and !$caster.hostSide)
+        $null = Read-SeatRecord $peer 'OK angel score and altar unchanged' "score check $round"
+        $null = Read-SeatRecord $peer ("angelEnd r=$round epoch=$epoch frames=$frames taunts=$([int]($peer.job -ceq 'Tarot')) " +
+            "requests=$requests altar=$altar uses=3 stars=$stars scores=True clear=True") "final snapshot $round"
+        if ($peer.hostSide -and $revive) {
+            while ($peer.queue.Count -and $peer.queue.Peek().StartsWith('retired sight ')) {
+                $null = Read-SeatRecord $peer ("retired sight epoch=$epoch sender=$($chef.client) " +
+                    "chef=$($chef.actor) rat=($($caster.actor)|$body) valid=True") 'retired sight'
+            }
+        }
+        $null = Read-SeatRecord $peer 'OK lobby retires match' "lobby $round"
+        $null = Read-SeatRecord $peer 'OK angel state retired in lobby' "view teardown $round"
+        $null = Read-SeatRecord $peer "angelLobby r=$round epoch=0 clear=True" "clean lobby $round"
+    }
+    $previous = $epoch
+}
+
+$complete = Complete-SeatEvidence 2
+if ($revivedView -ceq 'rat') {
+    Write-Output $complete
+} else {
+    Write-Warning "Angel settlement verified for $Token. Revived mouse view=$revivedView. Card display on the new body needs investigation."
+}

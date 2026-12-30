@@ -10,7 +10,7 @@ public sealed partial class TrioProbe
 {
     private static bool ValidPermit(string mode) => mode == "plain";
     private static string Progress => $"{Tag}={_seatRound} epoch={Epoch} job={Job} fresh={Fresh} frames={_frames}";
-    private static int Rounds => Scenario == "Spirit" ? 1 : 2;
+    private static int Rounds => Scenario is "Spirit" or "Care" ? 1 : 2;
     private static string Outcome => $"{Tag}={Rounds}";
     private static int _seatRound = 1;
     private static int _taunts, _shifts, _requests;

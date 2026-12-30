@@ -26,7 +26,7 @@ public sealed partial class TrioProbe
 
     private static void VerifyProtocol()
     {
-        if (Scenario is "Local" or "Cards" or "Props" or "Spirit")
+        if (Scenario is "Local" or "Cards" or "Props" or "Spirit" or "Angel" or "Care")
         {
             var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
             Require("role cage check defaults on and follows the host fixture",

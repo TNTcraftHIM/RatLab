@@ -1,6 +1,6 @@
 #Requires -Version 7.0
-# Ordered records shared by the Cards, Props and Spirit loopback probes.
-param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit')][string]$Scenario)
+# Ordered records shared by the loopback probes using TwoRounds.
+param([Parameter(Mandatory)][ValidateSet('Cards','Props','Spirit','Angel','Care')][string]$Scenario)
 . "$PSScriptRoot/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
 $version = Get-RatLabVersion
@@ -38,7 +38,7 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
     foreach ($role in $roles) {
         $all = Get-Content -LiteralPath "$dest/$Token-$role.log" -Encoding utf8
         $errors = @($all -match ('Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|' +
-            'Failed to load plugin|\[Trio17\].* FAIL |unexpected (props packet|prop effect|cards packet|spirit packet)'))
+            'Failed to load plugin|\[Trio17\].* FAIL |unexpected (props packet|prop effect|cards packet|spirit packet|angel packet|care packet)'))
         if ($errors.Count) { throw "$role failed $($errors[0])" }
         $lines = @(foreach ($line in $all -cmatch '\[Trio17\]') {
             if ($line -cnotmatch "\[Trio17\] $role t=$number (.+)$") { throw "$role invalid log prefix $line" }

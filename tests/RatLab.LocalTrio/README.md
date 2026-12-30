@@ -12,6 +12,8 @@
 |---|---|---|---|
 | Local | 可加 `-Maps` | 可加 `-Marks` 或 `-Marks -Miss` | 傀儡、内鬼报点和可选的地图快照 |
 | [Cards](#塔罗与猜碗) | 单独准备三份副本 | 无 | 房主和客机轮流当赌徒，核对鼠方翻牌、三只真碗、走近揭碗与追抓 |
+| [Angel](#天使与复活) | 单独准备三份副本 | 无 | 无目标翻愚者、真实幽灵复活、位置与控制权、法阵和分数 |
+| [Care](#开笼与治疗) | 单独准备三份副本 | 无 | 开笼、拆夹、接力治疗的早按判定与隐私 |
 | [Spirit](#通灵师还魂与送笼) | 单独准备三份副本 | 无 | 真人法阵复活、通灵师首死借尸、二死限制和两种复活后的送笼档位 |
 | [Props](#披物和碗分身) | 单独准备三份副本 | 无 | 房主、客机轮流当厨师，核对披物、交接、碗分身和抓鼠 |
 | [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 普通鼠和格斗家的拉扯、挣脱与追猎 |
@@ -68,6 +70,37 @@ $cards = './.artifacts/trio-cards'
 - [猜碗](CardsBowls.cs)从两只鼠各叼一件食物开始。厨师按冲刺键，三端根据谁实际松口识别对手。只有厨师和入局鼠进入备餐间。两人各自报告入场完成，房主收到的[远端确认](Cards.cs)含局次共 16 字节。每次通知含局次共 54 字节，仅入局鼠的准备通知带答案。核对鼠端按厨师视角显示左、中、右位置和碗号，碗下第三人称使用普通鼠静止时的第一人称视野角。旁观者继续在餐厅持物，不收通知。原版会同步真碗的占用与物权，验收分别检查游戏画面提示、专用消息和原生状态。
 - 三端都记录盲选状态后，厨师侧的测试代码才读取入局鼠记录的碗号，安排首局揭错、第二局揭对。[实物操作](CardsPhysical.cs)让鼠端通过游戏输入系统按 D，在三端核对其带动原碗且另外两碗静止。两端的准备时限仍为 5 秒，准备完成后才开始揭碗计时。厨师走近后用原生准星瞄准，在默认 6 秒内按 E 揭碗。第二局还须等厨师放下碗，再在 2 秒内按 E 抓住原鼠。逐端确认未被抓的人回到原位、抓持双方保持原版关系、三碗与布景回收、松手后玩家能走动。
 - [日志核对](Check-CardsEvidence.ps1)自动比对本轮三份记录。另用 [Test-CardsEvidence.ps1](Test-CardsEvidence.ps1) 跑合成正反例。探针提供输入信号并摆放起点，未验证实体按键、玩家猜测、最终像素或跨机延迟。
+
+## 天使与复活
+
+按下文设好 `$package` 和游戏目录。本场使用 [Angel 探针](Angel.cs) 与[独立预设](angel.ini.example)，只加载完整包里的四个正式插件。房主先当回声者，保留连接后由客机 one 当厨师。每局另两人抽到一名塔罗师和一名普通鼠。
+
+~~~powershell
+$angel = './.artifacts/trio-angel'
+./tests/RatLab.LocalTrio/prepare.ps1 -Scenario Angel -Package $package -Destination $angel
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Angel -Destination $angel -CheckOnly
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Angel -Destination $angel -Run
+~~~
+
+- 每局塔罗师空手自抽。探针只选取能抽到天使的随机状态（8 或 9 号票），由原有输入路径提供一次 F，抽牌、结算、发包和显示由正式插件执行。抽牌后恢复随机状态。
+- 第一局没有死亡队友。两只鼠都须先看到天使，随后翻为愚者，原有身体保持不变。第二局普通鼠经原生死亡流程生成幽灵。两端及房主观察原尸停控、幽灵由原主人控制并移动，停在与原尸、法阵相隔至少一米的地面上。
+- 第二局核对原生复活调用一次，旧幽灵消失，旧尸仍在。新鼠在幽灵位置水平 30 厘米内出现，由原连接独自控制，三个端点都要看到它在本人输入下移动。独立核对三人的原版计分、餐厅星数、五盏未点亮的灯和三次法阵余量。点亮法阵复活的对照见 [Spirit](#通灵师还魂与送笼)。
+- [核验器](Check-AngelEvidence.ps1)区分房主发送、各端接收和实际显示。两鼠各收一份 39 字节结果，厨师不收。复活方若只在旧幽灵上看到牌或没有显示，日志会记录 `view=ghost` 或 `view=none` 并单独警告，不能据此认定新鼠牌面已通过。换局和断开后清理身份与牌面。另用 [Test-AngelEvidence.ps1](Test-AngelEvidence.ps1) 做离线反例检查。
+
+## 开笼与治疗
+
+[Care 预设](care.ini.example)开启职业、鼠夹与开笼时机判定，关闭任务增强。只打一局，由房主当回声者，客机塔罗师作为伤鼠，普通鼠作为助手。
+
+~~~powershell
+$care = './.artifacts/trio-care'
+./tests/RatLab.LocalTrio/prepare.ps1 -Scenario Care -Package $package -Destination $care
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Care -Destination $care -CheckOnly
+./tests/RatLab.LocalTrio/run.ps1 -Scenario Care -Destination $care -Run
+~~~
+
+- [开笼](Care.cs)先经原生抓持和送笼。助手按住 E 并提前按提示键，核对只有厨师收到笼门警报、进度继续、成功救援得一分。
+- [拆夹与治疗](CareTraps.cs)让原版鼠夹碰撞触发眩晕。助手拆夹时早按。伤鼠长按 Q 自救到 40% 后松手，助手在一秒内按住 E 接力并早按。检查 21 字节开笼上报、30 字节护理请求、两次痛叫事件及清场。静音检查只观测游戏里的痛叫触发，未测试真人听感。
+- 实机日志交给 [Check-CareEvidence.ps1](Check-CareEvidence.ps1)，离线合成与反例见 [Test-CareEvidence.ps1](Test-CareEvidence.ps1)。两项新增场景的脚本检查均不能替代实际三端运行。
 
 ## 准备和运行
 
