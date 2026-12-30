@@ -122,7 +122,7 @@ $("reset").onclick = () => showQuery("");
 document.querySelectorAll(".search button").forEach((b) => (b.onclick = () => showQuery(b.textContent)));
 function ideaGroup(idea) {
   if (idea.status !== "进阶") return idea.status;
-  return idea.job || idea.chefStyle || idea.chefTool || idea.chefAlly ? "职业对抗" : "原版任务增强";
+  return idea.job || idea.chefStyle || idea.chefTool || idea.chefAlly || idea.roleRule ? "职业对抗" : "原版任务增强";
 }
 function recipes(mode) {
   const modes = ["全部玩法", "职业对抗", "原版任务增强", "QoL", "原版可试"];
@@ -213,6 +213,10 @@ function styleTiming(chef, rats) {
   if (chef.revealCooldown) return "渐隐不减速，隐身加速 30%，显形中段降至 35%，短冲 1 秒峰值加速 50%，完全显形后冷却 " + chef.revealCooldown + " 秒";
   if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒";
   if (chef.recallCooldown) return "召回手枪冷却 " + chef.recallCooldown + " 秒，决斗冷却 " + seconds + " 秒，两招各自计时";
+  if (chef.huntSeconds) {
+    const reduced = Math.min(seconds, Math.max(seconds * .75, chef.huntSeconds + 4));
+    return "基础冷却 " + seconds + " 秒，发动时已关至少 2 只鼠则为 " + reduced + " 秒";
+  }
   if (chef.followCost) return "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds + chef.followCost) + " 秒";
   return "默认个人冷却 " + seconds + " 秒";
 }

@@ -119,11 +119,15 @@ chef.reveal	完全隐身后按 {0} 显形，再按一次抓鼠	Once hidden, pres
 chef.moved	T 跟到新笼位    G 切换陪练跑动	T Go to new cage    G Start or stop the rat
 chef.move	空手对准关好的空笼，长按 {0} 0.8 秒搬笼	Aim at a closed, empty cage. Hold {0} for 0.8s.
 chef.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
-warden.dodge	躲开机器厨师的视线，别让它报警	Stay out of the robot chef's sight to avoid the alarm.
+warden.dodge	躲开机器厨师，别让它靠近抓住你	Break line of sight before the robot chef grabs you.
+warden.held	机器厨师扣住了你，守望者折返会直接抱住你	The robot caught you. The Warden can return and take you automatically.
 warden.return	Y 切回守望者	Y Play as Warden
-warden.send	空手按 {0} 放出机器厨师，它会追鼠但不能抓	Press {0} empty-handed. The robot chef chases but can't grab.
+warden.send	空手按 {0} 放出机器厨师，它能扣住一只鼠	Press {0} empty-handed. The robot chef can hold one rat.
+warden.take	走近机器厨师，瞄准它手里的鼠按 {0} 接手	Move closer, aim at the rat in the robot's hand and press {0}.
+warden.release	也可空手折返，落地自动接手。超时后机器厨师会松手	Or return empty-handed to take over automatically before time runs out.
+warden.peek	空手折返可自动接手 · Y 看被抓鼠的视角	Return empty-handed to take over automatically · Y Rat's view
 warden.recall	空手再按 {0}，折返到机器厨师身边	Press {0} again empty-handed to return to the robot chef.
-warden.returning	折返中，落地就能抓鼠	Returning. Grab a rat as soon as you land.
+warden.returning	折返中，落地自动接手仍被扣住的鼠	Returning. You take the rat automatically if it's still held.
 warden.wait	机器厨师冷却中，试试从鼠的视角躲警报	Robot chef on cooldown. Try dodging its alarm as a rat.
 warden.controls	G 陪练跑动或停步    Y 试躲警报    V 换流派	G Start or stop the rat    Y Dodge the alarm    V Next style
 echo.stop	预警 0.5 秒后监听 2.5 秒    G 让陪练停步	0.5s warning, then 2.5s of listening    G Stop the rat
@@ -161,11 +165,11 @@ hunter.wait	再等 {0} 秒就能追踪	Hunt ready in {0}s
 hunter.start	空手按 {0} 查看脚印	Press {0} empty-handed to see tracks.
 hunter.targets	笼内 {0} 只    G 改数量    T 重摆陪练	Caged {0}    G Change count    T Reset targets
 mole.recruit	按 {0} 策反手里的鼠	Press {0} to recruit the rat you're holding.
-mole.play	接下来你扮演内鬼，胜负跟厨师走	You'll play as the Mole and win or lose with the chef.
+mole.play	策反后另按交互键放手，内鬼和厨师一起赢	After recruiting, press Use to let go. The Mole wins with the chef.
 mole.pick	G 重练并抱起一只鼠	G Restart with a rat in hand
 mole.awake	目标要清醒，不能是现任内鬼	Choose an awake rat other than your current Mole.
-mole.dead	按 Y 抱起下一只鼠，策反后就能报点	Press Y to grab a rat. Recruit it to ping right away.
-mole.replace	按 {0} 换内鬼，放走手里的鼠	Press {0} to switch Moles and release this rat.
+mole.dead	按 Y 抱起下一只鼠，策反并放手后就能报点	Press Y to grab a rat. Recruit it, then let go so it can ping.
+mole.replace	按 {0} 换内鬼，另按交互键放手	Press {0} to switch Moles, then press Use to let go.
 mole.inherit	前内鬼恢复原职，新内鬼沿用剩余报点冷却	The old Mole gets their role back. Ping cooldown carries over.
 mole.jump	空手按 {0} 传送到最近的可用报点附近	Press {0} empty-handed to teleport near the closest safe ping.
 mole.follow	抱起另一只清醒鼠，按 {0} 换内鬼	Pick up another awake rat. Press {0} to switch Moles.

@@ -6,28 +6,30 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>地上的机关始终由原版管理。每具受伤的身体只记录一段剩余路程。</summary>
+/// <summary>地夹沿用原版触发。房主按伤鼠保存治疗进度，拆夹和治疗各有一次按键判定。</summary>
 [HarmonyPatch]
 internal sealed partial class TrapSnare
 {
     private static readonly TextTable Copy = new(typeof(TrapSnare), "traps");
     private static readonly List<TrapSnare> Attached = new();
     private static (ChefController Chef, Placeable Place, int Frame) _carryAim;
-#if RATLAB_PRACTICE
-    // 练习房登记原夹和被夹身体。即使起身时短暂腾空，原夹仍不可复位。
-    internal static (Mousetrap Trap, RatController Rat) PracticeCatch { get; set; }
-#endif
+    internal const float SelfSeconds = 8f, TreatSeconds = 4f, HelpSeconds = 4f;
+    internal const float RepeatSeconds = 8f;
+    private const double PulseLifetime = .35;
+    private const float CuePoint = TimingWindow.Trigger;
     private static Collider[] Pressure = new Collider[32];
     private static readonly int Walls = LayerMask.GetMask("Default", "Cage", "DontPush");
     private readonly RatController _rat;
     private Cast _notice;
-    private SnareRules _walk;
-    private double _repeatAt;
+    private bool _injured, _answered, _untrapAnswered, _bandaging;
+    private float _progress, _elapsed;
+    private double _repeatAt, _lastPulse, _advancedAt, _nextProgress;
+    private Vector3 _origin;
 
     private TrapSnare(RatController rat)
     {
         _rat = rat;
-        _notice = new Cast { Kind = EffectKind.Trap, Actor = rat.NetworkObjectId, Yaw = SnareRules.Distance };
+        _notice = new Cast { Kind = EffectKind.Trap, Actor = rat.NetworkObjectId, Yaw = TrapSignal.Injury };
         rat.RatStateVar.OnValueChanged += StateChanged;
     }
 
@@ -36,6 +38,7 @@ internal sealed partial class TrapSnare
     public static void Reset()
     {
         _carryAim = default;
+        CaughtTrap.Reset();
         foreach (var snare in Attached)
             snare.Detach();
         Attached.Clear();
@@ -53,11 +56,24 @@ internal sealed partial class TrapSnare
     {
         if (!Enabled)
             return -1;
-        return player is RatController rat ? Find(rat)?._walk?.Remaining ?? 0 : 0;
+        return player is RatController rat && Find(rat)?._injured == true ? TrapSignal.Injury : 0;
     }
 
-    internal static void Swapped(RatController rat, Vector3 landing) =>
-        Find(rat)?._walk?.Swapped(landing.x, landing.z, rat.IsOwner);
+    internal static void Swapped(RatController rat, Vector3 landing)
+    {
+        if (Find(rat) is { } snare)
+            snare._bandaging = false;
+    }
+
+    internal static bool Caught(RatController rat) => rat && CaughtTrap.Held(rat);
+    internal static float CareProgress(RatController rat) =>
+        rat && rat.IsServer ? Find(rat)?._progress ?? 0 : TrapView.CareProgress(rat);
+    internal static float CareElapsed(RatController rat) =>
+        rat && rat.IsServer ? Find(rat)?._elapsed ?? 0 : TrapView.CareElapsed(rat);
+    internal static bool CueDone(RatController rat) =>
+        rat && rat.IsServer ? Find(rat)?._answered == true : TrapView.CueDone(rat);
+    internal static bool UntrapDone(RatController rat) =>
+        rat && rat.IsServer ? Find(rat)?._untrapAnswered == true : TrapView.UntrapDone(rat);
 
     private static bool Target(RatController rat) => RatStatus.CurrentBody(rat) && rat != Projection.Body &&
         rat.RatStateVar.Value != RatController.RatState.Dead && !rat.IsHeldByChef &&
@@ -73,6 +89,8 @@ internal sealed partial class TrapSnare
         __result = Pressed(__instance, out rc);
         if (!__result)
             return false;
+        if (rc && rc.RatStateVar.Value == RatController.RatState.Normal && Target(rc))
+            CaughtTrap.Contact(__instance, rc);
         var point = __instance.transform.position;
         Session.Emit(new Cast
         {
@@ -82,7 +100,7 @@ internal sealed partial class TrapSnare
             X = point.x,
             Y = point.y,
             Z = point.z,
-            Yaw = -1
+            Yaw = TrapSignal.Mark
         });
         return false;
     }
@@ -98,44 +116,93 @@ internal sealed partial class TrapSnare
         return snare.Injure(now);
     }
 
-    // 练习房单独试用受伤规则。正式插件与无场景测试编译时省去这些调用。
-    partial void CheckRescue(RatController.RatState previous, RatController.RatState current);
-    partial void ResolveRescue(ref bool treat);
-    static partial void CheckWalkingRecovery(ref bool walking);
-
-    // 醒来和再次眩晕可能在同一帧。直接跟随这具身体的状态变化，避免旧读条治好新伤。
+    // 扣留由夹口接触和实际眩晕共同确认。普通眩晕只附伤，不会把队友的唤醒条变成治疗。
     private void StateChanged(RatController.RatState previous, RatController.RatState current)
     {
-        CheckRescue(previous, current);
-        if (previous == RatController.RatState.Normal && current == RatController.RatState.Stunned &&
-            Enabled && RatStatus.CurrentBody(_rat) && _rat.NetworkObjectId == _notice.Actor)
-            Injure(_rat.NetworkManager.ServerTime.Time);
+        if (!Enabled || !_rat || !_rat.IsSpawned || _rat.NetworkObjectId != _notice.Actor)
+            return;
+        double now = _rat.NetworkManager.ServerTime.Time;
+        if (current == RatController.RatState.Dead)
+        {
+            CancelHelp();
+            Release(now);
+        }
+        else if (previous == RatController.RatState.Normal && current == RatController.RatState.Stunned &&
+            RatStatus.CurrentBody(_rat))
+            Injure(now);
+        else if (previous == RatController.RatState.Stunned && current == RatController.RatState.Normal && _injured)
+        {
+            if (Caught(_rat))
+            {
+                CaughtTrap.Awakened(_rat, now);
+                Publish(now);
+            }
+            else
+                CancelHelp();
+        }
     }
 
     private bool Injure(double now)
     {
         if (_rat == Projection.Body || Puppet.IsShell(_rat))
             return false;
-        if (_walk != null)
+        _bandaging = false;
+        if (_injured)
             CancelHelp();
-        _walk = new SnareRules();
-        _notice.Start = now;
-        _repeatAt = now + 1;
-        Session.Emit(_notice);
+        else
+        {
+            _injured = true;
+            _notice.Start = now;
+        }
+        CaughtTrap.Stunned(_rat, now);
+        Publish(now);
         return true;
+    }
+
+    internal static void Changed(RatController rat)
+    {
+        if (rat && rat.IsSpawned && Find(rat) is { _injured: true } snare)
+        {
+            if (!Caught(rat))
+                snare._untrapAnswered = false;
+            snare.Publish(rat.NetworkManager.ServerTime.Time);
+        }
+    }
+
+    // 受伤、脱夹和治愈通知所有人。治疗条只同步给当事者，其余人偶尔补一次，供迟到的身体绑定。
+    private void Publish(double now, RatController operatorRat = null)
+    {
+        var state = _notice;
+        bool caught = Caught(_rat);
+        state.X = _progress;
+        int hold = !caught ? 0 : _rat.IsStunnedOrDead() ? TrapSignal.Stunned : TrapSignal.Awake;
+        // 同一只鼠能先拆夹再治疗。只下发当前动作的判定结果，不覆盖另一份记录。
+        bool done = caught ? _untrapAnswered : _answered;
+        state.Y = hold | (done ? TrapSignal.Done : 0);
+        state.Z = caught ? CaughtTrap.Remaining(_rat, now) : _elapsed;
+        _nextProgress = now + .10;
+        if (!operatorRat)
+        {
+            _repeatAt = now + RepeatSeconds;
+            Session.Emit(state);
+            return;
+        }
+        Session.Emit(state, _rat.OwnerClientId);
+        if (operatorRat.OwnerClientId != _rat.OwnerClientId)
+            Session.Emit(state, operatorRat.OwnerClientId);
     }
 
     public static bool Tick()
     {
         if (!Enabled)
         {
-            if (Attached.Count == 0)
-                return false;
+            bool hadInjuries = Attached.Count > 0;
             Reset();
-            return true;
+            return hadInjuries;
         }
 
         double now = GameManager.instance.NetworkManager.ServerTime.Time;
+        CaughtTrap.Tick(now);
         bool changed = false;
         for (int i = Attached.Count - 1; i >= 0; i--)
         {
@@ -157,30 +224,28 @@ internal sealed partial class TrapSnare
         if (!RatStatus.CurrentBody(_rat, includeProjection: true) || _rat.NetworkObjectId != _notice.Actor ||
             _rat.RatStateVar.Value == RatController.RatState.Dead || !_rat.CharacterController)
             return false;
-        // 客机救醒后尚未回写清醒，或离体时受晕。等这一段晕态结束，不能重复附伤。
-        if (_walk == null)
+        if (!_injured)
             return _rat.RatStateVar.Value == RatController.RatState.Stunned;
-        var point = _rat.CharacterController.transform.position;
-        bool walking = _rat.CharacterController.enabled && _rat.IsGroundedOrClimbing && !_rat.IsStunnedOrDead() &&
-            _rat != Projection.Body && !Puppet.IsShell(_rat) && RatStatus.Free(_rat);
-        CheckWalkingRecovery(ref walking);
-        _walk.Sample(now, walking, point.x, point.z);
-        if (_walk.Remaining <= 0)
+        if (_bandaging)
+            Bandage(now);
+        if (!_injured)
             return false;
-        // 中途加入或错过首帧时也能看到队友的伤势。复用原时间戳，不重置痛叫间隔。
         if (now >= _repeatAt)
-        {
-            _repeatAt = now + 1;
-            Session.Emit(_notice);
-        }
+            Publish(now);
         return true;
     }
 
     private void Detach()
     {
         _rat.RatStateVar.OnValueChanged -= StateChanged;
-        if (_walk != null)
+        if (_injured)
             CancelHelp();
+    }
+
+    internal static void CancelHelp(RatController rat)
+    {
+        if (rat)
+            Find(rat)?.CancelHelp();
     }
 
     private void CancelHelp()
@@ -193,25 +258,137 @@ internal sealed partial class TrapSnare
             return;
         var help = _rat.GetComponentInChildren<RatReviveInteractable>();
         if (help && help.IsTimingVar.Value)
+        {
             help.IsTimingVar.Value = false;
+            help.FillAmountVar.Value = 0;
+        }
     }
 
     private void Release(double now)
     {
-        if (_walk == null)
+        if (!_injured)
             return;
-        _walk = null;
+        _injured = _answered = _untrapAnswered = _bandaging = false;
+        _progress = _elapsed = 0;
         var notice = _notice;
         notice.Yaw = 0;
         notice.Start = now;
         Session.Emit(notice);
     }
 
-    // 原生候选负责准星、按键、持续一秒和松手取消。房主在读满时重新核对两具身体。
+    // 本地只判断是否能起手。房主在每次有效推进前再查身体、互斥的 E 读条和水平移动。
+    internal static bool CanTreatSelf(RatController rat) => rat && rat.IsSpawned && rat.CharacterController &&
+        rat.CharacterController.enabled && rat.RatStateVar.Value == RatController.RatState.Normal &&
+        !rat.HeldObject && !Caught(rat) && RatStatus.Free(rat) && !Puppet.IsShell(rat) && !Projection.IsBody(rat) &&
+        (rat.IsServer ? Enabled && Find(rat)?._injured == true : TrapView.Attached(rat)) &&
+        rat.GetComponentInChildren<RatReviveInteractable>() is { } help && !help.IsTimingVar.Value;
+
+    private bool Still() => CanTreatSelf(_rat) && _rat.IsGroundedVar.Value && _rat.moveTimer == 0f &&
+        !_rat.GetCurrentInteractable();
+
+    private void Bandage(double now)
+    {
+        if (now - _lastPulse > PulseLifetime || !Still() ||
+            (_rat.CharacterController.transform.position - _origin).sqrMagnitude > .0001f)
+        {
+            _bandaging = false;
+            Publish(now, _rat);
+            return;
+        }
+        if (now <= _advancedAt)
+            return;
+        float amount = (float)(now - _advancedAt) / SelfSeconds;
+        _advancedAt = now;
+        Credit(_progress + amount, SelfSeconds, now, _rat);
+        if (_progress >= 1)
+            Release(now);
+    }
+
+    private void Credit(float progress, float seconds, double now, RatController operatorRat)
+    {
+        if (!(progress > _progress))
+            return;
+        float next = Mathf.Min(1f, progress);
+        float cueStart = Mathf.Max(CuePoint, _progress);
+        if (next > cueStart)
+            _elapsed += (next - cueStart) * seconds;
+        _progress = next;
+        if (now >= _nextProgress && _progress < 1)
+            Publish(now, operatorRat);
+    }
+
+    internal static bool Receive(ulong sender, CareRequest request)
+    {
+        if (!Enabled || !request.Valid || Round.ControlledPlayer(sender) is not RatController actor || !actor || !actor.IsServer ||
+            !actor.IsSpawned || actor.NetworkObjectId != request.Actor || Plugin.Seat(actor) != sender)
+            return false;
+        var snare = Attached.Find(s => s._notice.Actor == request.Target);
+        if (snare == null || !snare._injured || snare._notice.Start != request.Start || !snare._rat ||
+            !snare._rat.IsSpawned || snare._rat.NetworkObjectId != request.Target)
+            return false;
+        double now = actor.NetworkManager.ServerTime.Time;
+        if (request.Action is CareRequest.Cue or CareRequest.UntrapCue)
+            return snare.Answer(actor, request.Action == CareRequest.UntrapCue, request.Detail != 0, now);
+        if (actor != snare._rat)
+            return false;
+        if (request.Action == CareRequest.Stop)
+        {
+            if (!snare._bandaging)
+                return false;
+            snare._bandaging = false;
+            snare.Publish(now, actor);
+            return true;
+        }
+        if (!snare.Still())
+            return false;
+        if (request.Action == CareRequest.StartAction)
+        {
+            if (snare._bandaging)
+                return false;
+            snare._origin = actor.CharacterController.transform.position;
+            snare._bandaging = true;
+            snare._advancedAt = now;
+        }
+        else if (!snare._bandaging || now - snare._lastPulse > PulseLifetime)
+            return false;
+        snare._lastPulse = now;
+        return true;
+    }
+
+    private bool Answer(RatController actor, bool untrap, bool hit, double now)
+    {
+        if (untrap != Caught(_rat) || (untrap ? _untrapAnswered : _answered))
+            return false;
+        if (!untrap && (_progress < CuePoint || _rat.IsStunnedOrDead()))
+            return false;
+        if (actor == _rat)
+        {
+            if (untrap || !_bandaging || now - _lastPulse > PulseLifetime || !Still())
+                return false;
+        }
+        else
+        {
+            var help = _rat.GetComponentInChildren<RatReviveInteractable>();
+            if (!help || !help.IsTimingVar.Value || help.InteractingPlayer != actor || !CanHelp(actor, _rat) ||
+                (untrap && !(help.FillAmountVar.Value >= CuePoint && help.FillAmountVar.Value < 1f)))
+                return false;
+        }
+        // 拆夹本身仍由原生 E 读满。中途松手、换人或伤鼠醒来均不重开本次扣留的题面。
+        if (untrap)
+            _untrapAnswered = true;
+        else
+            _answered = true;
+        Publish(now, untrap ? null : actor);
+        if (!hit)
+            Session.Emit(new Cast { Kind = EffectKind.Trap, Actor = _notice.Actor, Start = _notice.Start, Yaw = TrapSignal.Cry });
+        return true;
+    }
+
+    // 原生候选负责准星和松手取消。房主在起手和读满时重新核对两具身体。
     private static bool CanHelp(RatController helper, RatController target) =>
         helper && target && helper != target && helper.IsSpawned && target.IsSpawned && !helper.HeldObject &&
         !helper.IsStunnedOrDead() && target.RatStateVar.Value != RatController.RatState.Dead && !Projection.IsBody(target) &&
-        !Puppet.IsShell(helper) && !Puppet.IsShell(target) && RatStatus.Free(helper) && RatStatus.Free(target) &&
+        !Puppet.IsShell(helper) && !Puppet.IsShell(target) && RatStatus.Free(helper) && RatStatus.Helpable(target) &&
         Vector3.Distance(helper.CharacterController.transform.position, target.CharacterController.transform.position) <=
             Mathf.Max(RatStatus.Reach, helper.MaxInteractDistance + helper.InteractRadius) && RatStatus.ClearPath(helper, target);
 
@@ -227,40 +404,107 @@ internal sealed partial class TrapSnare
             __result = (!__instance.IsTimingVar.Value || __instance.InteractingPlayer == helper) && CanHelp(helper, target);
     }
 
+    private static RatController Patient(RatReviveInteractable action)
+    {
+        var rat = action.GetComponentInParent<RatController>();
+        return rat && (rat.IsServer ? Find(rat)?._injured == true : TrapView.Attached(rat)) ? rat : null;
+    }
+
+    internal static RatController TreatmentTarget(RatReviveInteractable action)
+    {
+        if (!action || !action.IsTimingVar.Value || action.InteractingPlayer is not RatController)
+            return null;
+        var rat = Patient(action);
+        return rat && !Caught(rat) && !rat.IsStunnedOrDead() ? rat : null;
+    }
+
+    internal static RatController UntrapTarget(RatReviveInteractable action)
+    {
+        if (!action || !action.IsTimingVar.Value || action.InteractingPlayer is not RatController)
+            return null;
+        var rat = Patient(action);
+        return rat && Caught(rat) ? rat : null;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.InteractionTime), MethodType.Getter)]
+    private static void Duration(RatReviveInteractable __instance, ref float __result)
+    {
+        if (Patient(__instance) is not { } rat)
+            return;
+        if (Caught(rat))
+            __result = HelpSeconds;
+        else if (!rat.IsStunnedOrDead())
+            __result = TreatSeconds;
+    }
+
     [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.GetText))]
     private static void HelpCaption(RatReviveInteractable __instance, ref string __result)
     {
-        var target = __instance.GetComponentInParent<RatController>();
-        if (TrapView.Attached(target))
-            __result = Copy[target.IsStunnedOrDead() ? "revive" : "release"];
+        if (Patient(__instance) is { } rat)
+            __result = Caught(rat) ? Copy.Format("trap.unclip", HelpSeconds) :
+                rat.IsStunnedOrDead() ? Copy["trap.wake-action"] : Copy.Format("trap.treat-action", TreatSeconds);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.GetStatusBarText))]
     private static void HelpProgress(RatReviveInteractable __instance, ref string __result)
     {
-        var target = __instance.GetComponentInParent<RatController>();
-        if (TrapView.Attached(target))
-            __result = Copy[target.IsStunnedOrDead() ? "reviving" : "releasing"];
+        if (Patient(__instance) is { } rat)
+            __result = Copy[Caught(rat) ? "trap.unclipping" : rat.IsStunnedOrDead() ? "trap.waking" : "releasing"];
+    }
+
+    // 原生 E 起手同时清空秒表与显示值。中断只停止读条，下一位从同一份进度接手。
+    [HarmonyPostfix, HarmonyPatch(typeof(Interactable), nameof(Interactable.StartTimedInteractionServerRpc))]
+    private static void ResumeCare(Interactable __instance, ref float ___interactionTimer)
+    {
+        if (__instance is not RatReviveInteractable action || !action.IsServer || !Enabled ||
+            !action.IsTimingVar.Value || ___interactionTimer != 0f || Patient(action) is not { } rat)
+            return;
+        var snare = Find(rat);
+        if (action.InteractingPlayer is not RatController helper || !RatStatus.CurrentBody(helper) ||
+            !RatStatus.CurrentBody(rat) || !CanHelp(helper, rat))
+        {
+            snare.CancelHelp();
+            return;
+        }
+        snare._bandaging = false;
+        if (Caught(rat) || rat.IsStunnedOrDead())
+            return;
+        ___interactionTimer = snare._progress * TreatSeconds;
+        action.FillAmountVar.Value = snare._progress;
+        if (snare._progress > 0)
+            snare.Publish(rat.NetworkManager.ServerTime.Time, helper);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Interactable), nameof(Interactable.LateUpdate))]
+    private static void SaveCare(Interactable __instance)
+    {
+        if (__instance is not RatReviveInteractable action || !action.IsServer || !Enabled ||
+            TreatmentTarget(action) is not { } rat || action.InteractingPlayer is not RatController helper)
+            return;
+        var snare = Find(rat);
+        if (!RatStatus.CurrentBody(helper) || !RatStatus.CurrentBody(rat) || !CanHelp(helper, rat))
+        {
+            snare.CancelHelp();
+            return;
+        }
+        snare.Credit(action.FillAmountVar.Value, TreatSeconds, rat.NetworkManager.ServerTime.Time, helper);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.CompleteStatusInteraction))]
     private static bool FinishHelp(RatReviveInteractable __instance, PlayerController po)
     {
-        if (!Enabled || !__instance.IsServer)
-            return true;
-        var target = __instance.GetComponentInParent<RatController>();
-        var snare = Find(target);
-        if (snare?._walk == null)
+        if (!Enabled || !__instance.IsServer || Patient(__instance) is not { } target)
             return true;
         if (!__instance.IsTimingVar.Value || __instance.InteractingPlayer != po)
             return false;
         if (po is RatController helper && RatStatus.CurrentBody(helper) && RatStatus.CurrentBody(target) &&
             CanHelp(helper, target))
         {
-            bool treat = true;
-            snare.ResolveRescue(ref treat);
-            if (treat)
-                snare.Release(target.NetworkManager.ServerTime.Time);
+            // 拆夹可跨自然醒。拆完仍晕就交还原版叫醒，清醒时也不能把拆夹结算当成治疗。
+            if (Caught(target))
+                CaughtTrap.Free(target);
+            else if (target.RatStateVar.Value == RatController.RatState.Normal)
+                Find(target).Release(target.NetworkManager.ServerTime.Time);
             if (target.RatStateVar.Value == RatController.RatState.Stunned)
                 return true;
         }
@@ -290,8 +534,8 @@ internal sealed partial class TrapSnare
             var rat = hit.GetComponentInParent<RatController>();
             if (rat)
             {
-                // 进场帧和原版位置同步可能相隔几个物理步。不能用离场前的旧碰撞体压夹。
-                if (Duel.Contains(rat))
+                // 进场或被机器厨师抱起后，旧碰撞体可能尚未移开，不能再触发原生眩晕或重复计分。
+                if (Duel.Contains(rat) || Sentry.Held(rat))
                     continue;
                 // 保留原版对其它鼠身体的判断，同时优先让真正能受伤的鼠中夹。
                 target = rat;
@@ -311,9 +555,7 @@ internal sealed partial class TrapSnare
 
     private static bool Ready(ChefController chef, Mousetrap trap) =>
         trap && trap.IsSpawned && trap.HasTriggeredVar.Value && !trap.Pickup.HeldBy &&
-#if RATLAB_PRACTICE
-        trap != PracticeCatch.Trap &&
-#endif
+        !CaughtTrap.Locked(trap) &&
         chef && !chef.HeldObject && (chef.HeldRat is not { } rat ||
             rat && rat.IsSpawned && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef);
 

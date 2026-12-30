@@ -3,6 +3,61 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// Device input and scene graphics are isolated. The host still validates all requests.
+internal static class SelfCare
+{
+    internal static bool Active => false;
+    internal static float Seconds => TrapSnare.SelfSeconds;
+    internal static void Draw(bool playing)
+    {
+        CaughtTrap.HandleInput(playing);
+        CareCheck.Tick(playing);
+    }
+    internal static void Reset() => CareCheck.Reset();
+}
+
+internal sealed class BreakFree
+{
+    internal const int Count = 4;
+    internal void Hide() => UiProbe.BreakDirection = -1;
+    internal void Clear() => UiProbe.BreakIndex = UiProbe.BreakDirection = -1;
+    internal int Tick(bool playing, float secondsLeft, int index, int direction)
+    {
+        UiProbe.BreakIndex = index;
+        UiProbe.BreakDirection = direction;
+        int input = UiProbe.BreakInput;
+        UiProbe.BreakInput = -1;
+        return playing && secondsLeft > 0 ? input : -1;
+    }
+}
+
+internal sealed class TimingCheck
+{
+    internal static bool Ready => GameCanvas.instance.CurrentScreen is GameScreen;
+    internal bool Done { get; private set; }
+    internal int Elapsed { get; private set; }
+    internal void Pause() { }
+    internal void Reset() { Done = false; Elapsed = 0; }
+    internal bool? Step(RatController rat, float elapsedSeconds, float durationSeconds, bool guaranteed,
+        bool healing, float? activeSeconds = null, float? startSeconds = null)
+    {
+        if (Done || elapsedSeconds < TimingWindow.Trigger * durationSeconds)
+            return null;
+        UiProbe.TimingCalls++;
+        Elapsed = (int)((activeSeconds ?? elapsedSeconds) * 1000);
+        var result = UiProbe.TimingResult;
+        UiProbe.TimingResult = null;
+        Done = result.HasValue;
+        return result;
+    }
+}
+
+internal static class TimingCheckHud
+{
+    internal static void Tick() { }
+    internal static void Hide() { }
+}
+
 // Observe each delivered result after the actual host draw and network dispatch.
 internal static class TarotHud
 {
@@ -312,6 +367,9 @@ internal static class FieldEffects
     internal const int Walls = 1;
     internal const float BodyHeight = .11f;
     private static Transform _decoy;
+    private static ChefController _cook;
+    private static double _placed;
+    private static bool _alerted;
     private static ulong _actor;
     private static double _expires;
 
@@ -338,6 +396,16 @@ internal static class FieldEffects
             return Session.BeginMatch(true, roles, (TaskFeatures)features);
         };
         UiProbe.Hidden = Stealth.Hidden;
+        UiProbe.CareProgress = TrapSnare.CareProgress;
+        UiProbe.CareElapsed = TrapSnare.CareElapsed;
+        UiProbe.TrapRemaining = TrapSnare.Remaining;
+        UiProbe.InjuryStart = TrapView.InjuryStart;
+        UiProbe.CanTreatSelf = TrapSnare.CanTreatSelf;
+        UiProbe.CueDone = TrapSnare.CueDone;
+        UiProbe.UntrapDone = TrapSnare.UntrapDone;
+        UiProbe.Held = CaughtTrap.Held;
+        UiProbe.Locked = CaughtTrap.Locked;
+        UiProbe.RequestCare = Session.RequestCare;
         UiProbe.ChefDouble = () => ChefDouble;
         UiProbe.SentryTarget = () => Sentry.Target;
         UiProbe.NearestReport = chef => ChefMovement.NearestReport(chef, chef.NetworkManager.ServerTime.Time, out var marker)
@@ -373,6 +441,15 @@ internal static class FieldEffects
     public static Transform DecoyFor(ulong actor) =>
         actor == _actor && (Time.time < _expires || Recall.Pending(actor)) ? _decoy : null;
     internal static Transform ChefDouble => DecoyFor(_actor);
+    internal static Transform WardenHand(ulong actor) => DecoyFor(actor)
+        ? new Transform { position = _decoy.position + Vector3.up + _decoy.forward * .4f } : null;
+    internal static void DismissWarden(ulong actor)
+    {
+        if (Recall.Pending(actor))
+            Recall.Interrupt(actor);
+        else if (DecoyFor(actor) && _cook && _cook.IsServer)
+            Session.Emit(new Cast { Kind = EffectKind.WardenEnd, Actor = actor, Start = _placed });
+    }
     public static float ScarecrowLeft(ulong actor, double now) =>
         DecoyFor(actor) ? Mathf.Max(0, (float)(_expires - now)) : 0;
     public static void RemoveDecoy(ulong actor)
@@ -382,6 +459,7 @@ internal static class FieldEffects
             Sentry.Reset();
             BreathAudio.ClearWarden();
             UiProbe.Patrol = null;
+            _cook = null;
             _decoy = null;
         }
     }
@@ -432,6 +510,24 @@ internal static class FieldEffects
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.SnarePrompt)
+        {
+            CaughtTrap.Prompt(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.WardenEnd)
+        {
+            if (cast.Start == _placed && !Recall.Pending(cast.Actor))
+                RemoveDecoy(cast.Actor);
+            return;
+        }
+        if (cast.Kind == EffectKind.WardenHold)
+        {
+            if (_alerted && _cook && _cook.IsSpawned && _cook.NetworkObjectId == _actor &&
+                cast.Start == _placed && !Recall.Pending(_actor) && DecoyFor(_actor))
+                Sentry.Hold(_cook, cast);
+            return;
+        }
         if (cast.Kind == EffectKind.ChefChoice)
         {
             ChefChoice.Receive(cast);
@@ -466,8 +562,14 @@ internal static class FieldEffects
         if (cast.Kind == EffectKind.Tug)
             Tug.Apply(cast);
         // Count network delivery only. ContractCheck checks the owner gate on the actual HUD call.
-        if (cast.Kind == EffectKind.Alert)
+        if (cast.Kind == EffectKind.Alert && !_alerted && cast.Actor == _actor && cast.Start == _placed &&
+            DecoyFor(_actor) && !Recall.Pending(_actor))
+        {
+            _alerted = true;
+            _decoy.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z), Quaternion.Euler(0, cast.Yaw, 0));
+            UiProbe.Patrol = null;
             UiProbe.SentrySignals++;
+        }
         if (cast.Kind == EffectKind.Trap)
             TrapView.Apply(cast);
         if (cast.Kind == EffectKind.Breath)
@@ -506,6 +608,9 @@ internal static class FieldEffects
             if (!chef)
                 return;
             _actor = cast.Actor;
+            _placed = cast.Start;
+            _alerted = false;
+            _cook = chef;
             _expires = cast.Start + Balance.ScarecrowSeconds;
             _decoy = new Transform { eulerAngles = new Vector3(0, cast.Yaw) };
             _decoy.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z), Quaternion.Euler(0, cast.Yaw, 0));

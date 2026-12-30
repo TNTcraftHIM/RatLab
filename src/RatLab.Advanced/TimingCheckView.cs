@@ -1,17 +1,17 @@
-using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 internal static class TimingCheckHud
 {
     private const float Span = 356;
+    private static readonly TextTable Text = new(typeof(TimingCheckHud), "timing");
     private static readonly Color Green = new Color32(129, 232, 148, 255);
     private static readonly Color Coral = new Color32(255, 155, 88, 255);
-    private static RectTransform _root, _prompt, _cursor;
+    private static RectTransform _root, _prompt, _cursor, _zone;
     private static TextMeshProUGUI _key, _hint, _feedback;
     private static Image _cap;
     private static string _language;
@@ -22,7 +22,7 @@ internal static class TimingCheckHud
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_root);
-        // 推瓶和治疗共用原来的节点。放在准星上方，留出下方的读条和长按键。
+        // 判定条放在准星上方，留出下方的读条和长按键。
         _root = HudArt.Rect(screen.transform, "RatLab Bottle Check", new Vector2(.5f, .7f), 0, 0, 396, 92);
         _prompt = HudArt.Rect(_root, "Prompt", HudArt.Mid, 0, 0, 396, 92);
         HudArt.Ribbon(screen, _prompt, HudArt.Milk);
@@ -36,10 +36,8 @@ internal static class TimingCheckHud
 
         var track = HudArt.Rect(_prompt, "Track", HudArt.Mid, 0, -21, Span + 8, 20);
         HudArt.Paint(track, screen.SprintBar.sprite, HudArt.Ink);
-        const float left = (TimingWindow.GreenStart - .5f) * Span;
-        const float right = (TimingWindow.GreenEnd - .5f) * Span;
-        var zone = HudArt.Rect(track, "Target", HudArt.Mid, (left + right) / 2, 0, right - left, 14);
-        HudArt.Paint(zone, null, Green);
+        _zone = HudArt.Rect(track, "Target", HudArt.Mid, 0, 0, 0, 14);
+        HudArt.Paint(_zone, null, Green);
         _cursor = HudArt.Rect(track, "Cursor", HudArt.Mid, 0, 0, 12, 30);
         HudArt.Paint(_cursor, null, HudArt.Ink);
         HudArt.Paint(HudArt.Rect(_cursor, "Needle", HudArt.Mid, 0, 0, 6, 24), null, HudArt.Gold);
@@ -66,20 +64,23 @@ internal static class TimingCheckHud
         return true;
     }
 
-    internal static void Show(float progress, string key)
+    internal static void Show(TimingWindow window, string key)
     {
         _until = 0;
         if (!Display(true))
             return;
+        float progress = window.Progress;
+        _zone.anchoredPosition = new Vector2(((window.GreenStart + window.GreenEnd) * .5f - .5f) * Span, 0);
+        _zone.sizeDelta = new Vector2((window.GreenEnd - window.GreenStart) * Span, 14);
         _cursor.anchoredPosition = new Vector2((Mathf.Clamp01(progress) - .5f) * Span, 0);
         HudArt.Set(_key, key);
-        bool now = progress >= TimingWindow.GreenStart && progress < TimingWindow.GreenEnd;
+        bool now = progress >= window.GreenStart && progress < window.GreenEnd;
         if (_ready == now)
             return;
         _ready = now;
         _cap.color = now ? Green : HudArt.Ink;
         _key.color = now ? HudArt.Ink : Color.white;
-        HudArt.Set(_hint, Room.Lessons[now ? "bottle.tap" : "bottle.wait"]);
+        HudArt.Set(_hint, Text[now ? "bottle.tap" : "bottle.wait"]);
     }
 
     internal static void Result(bool hit, bool healing)
@@ -95,8 +96,12 @@ internal static class TimingCheckHud
         if (!Display(false))
             return;
         _feedback.color = _hit ? Green : Coral;
-        string key = _healing ? (_hit ? "heal.hit" : "heal.miss") : (_hit ? "bottle.hit" : "bottle.miss");
-        HudArt.Set(_feedback, Room.Lessons[key]);
+        string key = _healing ? (_hit ? "heal.hit" : "heal.miss") : (_hit ? "cage.hit" : "cage.miss");
+#if RATLAB_PRACTICE
+        if (!_healing && RatLab.Practice.Room.Current != RatLab.Practice.Course.Rescue)
+            key = _hit ? "bottle.hit" : "bottle.miss";
+#endif
+        HudArt.Set(_feedback, Text[key]);
     }
 
     internal static void Tick()

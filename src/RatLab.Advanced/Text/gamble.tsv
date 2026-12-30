@@ -2,7 +2,9 @@ key	Chinese (Simplified)	English
 bowl.enter	进入厨房	Entering the kitchen
 bowl.clock	{0:F1} 秒	{0:F1}s
 bowl.choose	走近碗，对准后按 {0} 揭开	Move close, aim and press {0} to lift a bowl
-bowl.rat	你在 {0} 号碗下	You're under bowl {0}
+bowl.rat-left	厨师左侧 · 1 号碗	Chef’s left · Bowl 1
+bowl.rat-middle	厨师正中 · 2 号碗	Chef’s center · Bowl 2
+bowl.rat-right	厨师右侧 · 3 号碗	Chef’s right · Bowl 3
 bowl.hidden	你藏在碗下	You're under a bowl
 bowl.move	移动会让厨师看见碗动	The chef can see your bowl move
 bowl.lifting	正在揭碗	Lifting the bowl

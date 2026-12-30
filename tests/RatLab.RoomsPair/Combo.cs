@@ -244,6 +244,8 @@ public sealed partial class TrioProbe
         Require((int)Read(frame, "Layout") == Placement && (ulong)Read(frame, "Actor") ==
             (IsChef ? Chef.NetworkObjectId : Rat.NetworkObjectId) && (bool)Advanced("Session", "Roles") == RolesOn &&
             Read(frame, "Phase").ToString() == (RolesOn ? "Match" : "Tasks") &&
+            Convert.ToByte(Read(frame, "Features")) == (RolesOn ? 16 : 0) &&
+            Convert.ToByte(Advanced("Session", "Features")) == (RolesOn ? 16 : 0) &&
             (RolesOn ? assigned : job == "None" && style == "None"),
             "local Advanced frame contains the assigned job, body, style and layout");
         Log("COMBO_ACTOR " + local);

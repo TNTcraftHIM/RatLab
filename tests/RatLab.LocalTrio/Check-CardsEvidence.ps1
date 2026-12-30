@@ -158,7 +158,7 @@ function Test-CardsHand($Peer, [int]$Answer) {
     }
     $flow += 'result'
     $wireCount = 0
-    $duration = @{ Preparing=5; Pending=5; Lifting=.15; Chasing=1.4; Miss=1.25; Hit=1.25 }
+    $duration = @{ Preparing=5; Pending=8; Lifting=.15; Chasing=1.4; Miss=1.25; Hit=1.25 }
     foreach ($step in $flow) {
         if ($step -cin 'ready','blind','result','lift','grab') {
             $marker = if ($step -cin 'lift','grab') { 'table' } else { 'bowls' }
@@ -213,7 +213,7 @@ function Test-CardsTable($Peer, $Rat, [string]$Ids, [int]$Choice) {
         }
         $null = Read-SeatRecord $Peer 'OK native E reaches the chosen bowl before timeout' "lift control $round"
         $lift = Read-SeatRecord $Peer ($prefix + "lift $target $picked contactMm=(?<distance>\d+) key=E leftMs=(?<left>\d+)") "native lift $round"
-        if ([int]$lift.distance -le 0 -or [int]$lift.distance -gt 2250 -or [int]$lift.left -le 0 -or [int]$lift.left -gt 5000) { throw "Invalid lift reach or time $round" }
+        if ([int]$lift.distance -le 0 -or [int]$lift.distance -gt 2250 -or [int]$lift.left -le 0 -or [int]$lift.left -gt 8000) { throw "Invalid lift reach or time $round" }
     }
 
     $null = Read-SeatRecord $Peer 'OK chef owns the lifted bowl without a catch' "lift ownership $round"

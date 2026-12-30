@@ -278,6 +278,8 @@ internal static partial class RoomChecks
                 ReorderLab.Delivery => layout == 9,
                 ReorderLab.Dispatch => layout == 11,
                 ReorderLab.East => layout == 12,
+                ReorderLab.OpenKitchen => layout == 13,
+                ReorderLab.GravityAnomaly => layout == 15,
                 _ => layout is >= 1 and <= 9 && layout == ReorderLab.Choice
             };
             Check("reorder legal goals and first two reveals", matches && layout == ReorderLab.ActiveLayout &&
@@ -296,6 +298,27 @@ internal static partial class RoomChecks
             Check("circuit goals require the circuit lesson", circuit);
             if (_failed == 0)
                 yield return CheckCircuitGoals();
+            yield break;
+        }
+        if (ReorderLab.Choice is ReorderLab.OpenKitchen or ReorderLab.GravityAnomaly)
+        {
+            if (_failed != 0)
+                yield break;
+            yield return ReorderLab.Choice == ReorderLab.OpenKitchen ? CheckOpenKitchen() : CheckGravityAnomaly();
+            Check("reorder routes keep the original draw and score", count == game.RestaurantRatingVar.Value &&
+                LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
+            NativeReorder.Reset();
+            NativeReorder.Reset();
+            yield return Delay(.3f);
+            var roots = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects();
+            Check("reorder restores the dining room and removes both map roots", !NativeReorder.Active &&
+                !NativeOpenKitchen.Active && !NativeGravityAnomaly.Active &&
+                !roots.Any(o => o && o.name is NativeOpenKitchen.RootName or NativeGravityAnomaly.RootName) &&
+                !GameObject.Find("Minimap/RatLab · Floor plan"));
+            if (ReorderLab.Choice == ReorderLab.OpenKitchen)
+                OpenKitchenRestored();
+            else
+                GravityRestored();
             yield break;
         }
         if (delivery)
@@ -638,9 +661,28 @@ internal static partial class RoomChecks
         Physics.SyncTransforms();
     }
 
+    private static IEnumerator ReorderBookView(string name)
+    {
+        bool old = LayoutInput.Book;
+        try
+        {
+            LayoutInput.Book = true;
+            yield return Delay(.5f);
+            var book = GameCanvas.instance.GetScreen<GameScreen>().TodoList;
+            var map = book.Find("GameObject/Map");
+            Check($"{name} task book map visible", InputController.instance.GetShowTodo() &&
+                book.localScale.x > .5f && map && map.gameObject.activeInHierarchy);
+            if (Room.HasArg("-ratlab-preview"))
+                Snapshot(name + "-tab-map", width: 1600, height: 900);
+        }
+        finally { LayoutInput.Book = old; }
+        yield return Delay(.4f);
+    }
+
     // 每段只在起点定位，往返都只给移动输入和朝向。取实际碰撞体排除爬墙、掉落、传送穿门。
     private static IEnumerator ReorderWalk(string id, PlayerController actor, Vector3[] path, Transform focus,
-        bool open = false, Vector3? lookAt = null, bool oneWay = false, System.Func<bool> carrying = null)
+        bool open = false, Vector3? lookAt = null, bool oneWay = false, System.Func<bool> carrying = null,
+        bool ramp = false)
     {
         var chef = actor as ChefController;
         var rat = actor as RatController;
@@ -648,7 +690,7 @@ internal static partial class RoomChecks
         bool Free() => actor.IsControlled && actor.CanControlCharacter() && !actor.IsStuck &&
             !actor.HeldObject && (chef ? (carrying?.Invoke() ?? !chef.HeldRat) :
                 rat.InFirstPerson() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.GetCurrentTeleport());
-        bool At(Vector3 p) => Free() && body.isGrounded && Mathf.Abs(body.bounds.min.y) < .12f &&
+        bool At(Vector3 p) => Free() && body.isGrounded && Mathf.Abs(body.bounds.min.y - (ramp ? p.y : 0)) < .12f &&
             LayoutDrills.Flat(body.bounds.center - p).magnitude < .15f;
         // 折返后原地抓鼠。抱鼠时重新定位会掩盖过门失败。
         if (carrying == null)
@@ -703,7 +745,7 @@ internal static partial class RoomChecks
                     max = Mathf.Max(max, body.bounds.min.y);
                     air = body.isGrounded ? 0 : air + 1;
                     longestAir = Mathf.Max(longestAir, air);
-                    if (!Free() || min < -.06f || max > .18f || peak > .17f || air > 9)
+                    if (!Free() || min < -.06f || max > (ramp ? 1.25f : .18f) || peak > .17f || air > 9)
                         break;
                     delta = LayoutDrills.Flat(target - current);
                     var speed = LayoutDrills.Flat(chef ? chef.Velocity : rat.Velocity);

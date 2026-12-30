@@ -14,7 +14,23 @@ public sealed partial class TrioProbe
     private static bool ValidPermit(string mode) => mode is "plain" or "maps";
     private static string Progress => $"epoch={Epoch} job={Job} fresh={Fresh} frames={_frames} paired={Paired} dropped={_dropped}";
     private static string Outcome => $"epoch={_epoch} frames={_frames} dropped={_dropped} reports={_reports} echoes={_echoes}";
-    internal static bool Pressed(bool use) => !use && PressSprint;
+    private static int _releaseAt = -1;
+    private static bool _watchGrip, _recruitPressed, _releasePressed;
+    private static bool HoldingShell => _chef.HeldRat == _shell && _shell.IsHeldByChef &&
+        _shell.HeldByVar.Value.TryGet(out ChefController holder) && holder == _chef;
+    internal static bool Pressed(bool use)
+    {
+        bool pressed = use ? !_stopped && Time.frameCount == _releaseAt : PressSprint;
+        if (pressed && Host && _watchGrip && !(use ? _releasePressed : _recruitPressed))
+        {
+            if (use)
+                _releasePressed = true;
+            else
+                _recruitPressed = true;
+            Log($"recruitInput key={(use ? "E" : "Shift")} held={HoldingShell}");
+        }
+        return pressed;
+    }
 
     private static void InstallScenario(Harmony harmony, string[] args)
     {
@@ -27,6 +43,8 @@ public sealed partial class TrioProbe
     {
         if (!Host && _language == Chinese && Fresh && Job == "None")
             SelectLanguage(true);
+        if (_watchGrip && !_releasePressed && !HoldingShell)
+            throw new InvalidOperationException("Shepherd lost the rat before manual release.");
         TrackTurn();
         WatchPrivacy();
     }
@@ -75,7 +93,8 @@ public sealed partial class TrioProbe
         uint e = BitConverter.ToUInt32(data, p);
         if (n == FrameBytes)
         {
-            _badPacket |= I(20) is not (0 or 1) || data[p + 262] != 0 || data.Skip(p + 263).Any(b => b != 0);
+            _badPacket |= I(20) is not (0 or 1) || data[p + 262] != (I(20) == 1 ? 16 : 0) ||
+                data.Skip(p + 263).Any(b => b != 0);
             if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
             {
                 _dropped++;
@@ -103,7 +122,7 @@ public sealed partial class TrioProbe
             _badPacket |= !ok;
             Log($"report bytes=32 epoch={e} sender={sender} actor={U(4)} yaw={F(12):F3} pitch={F(16):F3} distance={F(20):F3} fov={F(24):F3} aspect={F(28):F3} valid={ok}");
         }
-        else if (I(4) is EchoKind or JumpKind)
+        else if (I(4) is EchoKind or JumpKind or 24 or 25 or 26)
         {
             _echoes++;
             _badPacket = true;
@@ -226,8 +245,9 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v49 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
-            Convert.ToByte(Read(State, "Features")) == 0 && (int)Read(State, "TaskProgress") == 0 &&
+        Require("shuffled v50 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+            Convert.ToByte(Read(State, "Features")) == 16 && Convert.ToByte(Read(_session, "Features")) == 16 &&
+            (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 && (double)Read(State, "GunRecallUntil") == 0 &&
             (byte)Read(State, "CageMultiplier") == 0 &&
             (byte)Read(Read(State, "Tuning"), "GunRecallCd") == 90 && (byte)Read(Read(State, "Tuning"), "MoleSwapTenths") == 30 &&
@@ -357,17 +377,44 @@ public sealed partial class TrioProbe
                 camera.cullingMask != 0 && offset.magnitude > .08f && error < 8f &&
                 Mathf.Abs(camera.fieldOfView - GameCamera.instance.RatFov) < .5f);
         }
+        _watchGrip = true;
         yield return Gate("caught");
         if (Host)
             Sprint();
-        yield return Until("recruited", () => _chef.HeldRat == null && !_shell.IsHeldByChef && Fresh &&
-            Id("MoleOwnerPlusOne") == _shell.OwnerClientId + 1 && (!Shell || Job == "Mole"));
+        bool Recruited() => Fresh && PairOff && Epoch == _epoch && Id("MoleOwnerPlusOne") == _shell.OwnerClientId + 1 &&
+            (Host ? Job == "Chef" : _moleFrames > 0 && Job == (Shell ? "Mole" : "Puppeteer"));
+        yield return Until("recruited while held", () => HoldingShell && Recruited());
         yield return Delay(.65f);
         Ownership("recruited");
-        Require("shepherd released shell and preserved other jobs", PairOff && _shell.InFirstPersonVar.Value &&
-            (Host ? Job == "Chef" : _moleFrames > 0 && Job == (Shell ? "Mole" : "Puppeteer")) &&
-            _shell.CanControlCharacter() == Shell && _actor.CanControlCharacter() == Pilot);
+        Require("shepherd kept the same rat through recruitment", HoldingShell && Recruited() &&
+            !_actor.IsHeldByChef && !_shell.InFirstPersonVar.Value && !_shell.IsInCage() &&
+            _shell.CanControlCharacter() == Shell && _actor.CanControlCharacter() == Pilot &&
+            _recruitPressed == Host && !_releasePressed);
+        string identity = $"epoch={_epoch} chef={_chef.NetworkObjectId} rat={_shell.NetworkObjectId} owner={_shell.OwnerClientId}";
+        Log($"recruit stage=held {identity} job={Job} held={HoldingShell}");
         Hud("recruited");
+        // The host remains under continuous observation until the use-key query. Guests can receive
+        // the release RPC as soon as all three have recorded the held mole.
+        if (!Host)
+            _watchGrip = false;
+        yield return Gate("recruited-held");
+        if (Host)
+        {
+            var grip = _shell.GetComponentInChildren<RatPickupInteractable>();
+            yield return Until("held mole is the native use target", () => HoldingShell && Recruited() &&
+                grip && grip.IsSpawned && grip.Rat == _shell && grip.CanDropVar.Value && grip.CanBeInteractedBy(_chef) &&
+                _chef.CanControlCharacter() && _chef.PossibleInteractables.Contains(grip) &&
+                _chef.PossibleInteractables.Count(i => i && i.InteractionKey == InteractionKey.Use) == 1);
+            _releaseAt = Time.frameCount + 1;
+        }
+        yield return Until("manual release of the recruited mole", () => _releasePressed == Host &&
+            !_chef.HeldRat && !_chef.IsHoldingItem && !_shell.IsHeldByChef && _shell.InFirstPersonVar.Value && Recruited());
+        _watchGrip = false;
+        Ownership("released");
+        Require("manual release preserved the mole and other jobs", Recruited() && !_actor.IsHeldByChef &&
+            !_shell.IsInCage() && _shell.CanControlCharacter() == Shell && _actor.CanControlCharacter() == Pilot);
+        Log($"recruit stage=free {identity} job={Job} held={HoldingShell}");
+        yield return Gate("recruited-free");
         Place(true);
         yield return Gate("report-position");
         yield return Delay(1.2f);

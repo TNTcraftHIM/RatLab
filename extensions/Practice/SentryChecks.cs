@@ -11,18 +11,22 @@ internal static partial class RoomChecks
 {
     private static IEnumerator CheckSentry()
     {
+        var keyboard = Keyboard.current == null ? InputSystem.AddDevice<Keyboard>() : null;
         var previous = Session.Style;
         var move = DrillInput.Move;
         try
         {
             DrillInput.Move = Vector2.zero;
             yield return CheckSentryAlarm();
+            yield return CheckSentryReturn();
             yield return CheckSentryTurn();
             yield return CheckSentryHands();
             yield return CheckSentryPreview();
         }
         finally
         {
+            if (keyboard != null)
+                InputSystem.RemoveDevice(keyboard);
             DrillInput.Move = move;
             Session.Style = previous;
             Room.Select(Course.Sprint);
@@ -68,12 +72,13 @@ internal static partial class RoomChecks
 
         // 用窄围栏限制绕行，隔墙和拆墙时保持同一只鼠、同一位置、同一朝向。
         var wall = new GameObject("Practice sentry wall");
+        double due = 0;
         try
         {
             var position = robot.position;
             var forward = robot.forward;
-            // 复现旧视锥在脚前 2.04 米丢鼠的情况。拆墙前后都保持这个距离。
-            front = position + forward * 2.04f;
+            // 先挡住视线，再把围栏降到脚踝。鼠仍在原地，能看见但够不着。
+            front = position + forward * (chef.Bot.InteractDistance + .62f);
             front.y = rat.CharacterController.transform.position.y;
             wall.transform.SetPositionAndRotation(position + Vector3.up * .6f, robot.rotation);
             float width = chef.CharacterController.bounds.extents.x + .22f;
@@ -104,6 +109,45 @@ internal static partial class RoomChecks
             Check("solid wall blocks the full exposure including the previous deadline",
                 blocked && !warned && Now() >= end && Now() > flash.CueUntil && Pins() == 0 &&
                 robot && Vector3.Distance(position, robot.position) < .05f && Vector3.Angle(forward, robot.forward) < 1);
+            float foot = chef.CharacterController.bounds.min.y;
+            foreach (var fence in wall.GetComponents<BoxCollider>())
+            {
+                var center = fence.center;
+                center.y = foot + .18f - wall.transform.position.y;
+                fence.center = center;
+                var size = fence.size;
+                size.y = .36f;
+                fence.size = size;
+            }
+            Physics.SyncTransforms();
+            double clear = Now();
+            Exercises.SwitchSide();
+            yield return Delay(glimpse);
+            var warning = Jobs.State(rat);
+            float gap = LayoutDrills.Flat(robot.position - rat.CharacterController.transform.position).magnitude;
+            Room.Trace($"Sentry clear gap={gap:F3} reach={chef.Bot.InteractDistance:F3} cue={warning.Cue} target={Sentry.Target} eye={eye:F3}");
+            Check("only the exposed mouse receives a fresh full warning", rat.IsControlled && chef.OwnerClientId == owner &&
+                gap > chef.Bot.InteractDistance && warning.Cue == Cue.Watched &&
+                warning.CueUntil >= clear + Sentry.Seconds - .001 && warning.CueUntil <= clear + Sentry.Seconds + .2 &&
+                warning.CueUntil > Now() && Jobs.State(chef).Cue == Cue.None &&
+                Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue == Cue.None));
+            Check("the exposed mouse sees its countdown before the alarm", LocalView.TryGetActorFrame(rat, out var local) &&
+                local.Cue == Cue.Watched && Feedback().StartsWith(text["sentry.watched"].Split('{')[0],
+                    System.StringComparison.Ordinal) && Pins() == 0);
+            Snapshot("sentry-warning");
+            Exercises.SwitchSide();
+            // 离屏截图可能跨过连续采样间隔，以最后一次房主下发的截止时间为准。
+            limit = Time.unscaledTime + (float)Sentry.Seconds + 2;
+            due = warning.CueUntil;
+            do
+            {
+                yield return null;
+                if (Watching())
+                    due = Jobs.State(rat).CueUntil;
+            } while (Watching() && Now() < due + .12 && Time.unscaledTime < limit);
+            Check("a finished warning outside arm's reach is still a chase, with no alarm", robot && Watching() &&
+                Now() >= due && Sentry.Target.HasValue && !Sentry.Holding && Pins() == 0 &&
+                LayoutDrills.Flat(robot.position - rat.CharacterController.transform.position).magnitude > chef.Bot.InteractDistance);
         }
         finally
         {
@@ -111,53 +155,115 @@ internal static partial class RoomChecks
             Object.Destroy(wall);
             Physics.SyncTransforms();
         }
-
-        double clear = Now();
-        Exercises.SwitchSide();
-        yield return Delay(glimpse);
-        var warning = Jobs.State(rat);
-        float gap = LayoutDrills.Flat(robot.position - rat.CharacterController.transform.position).magnitude;
-        Room.Trace($"Sentry clear gap={gap:F3} cue={warning.Cue} target={Sentry.Target} forward={robot.forward:F2}");
-        Check("only the exposed mouse receives a fresh full warning", rat.IsControlled && chef.OwnerClientId == owner &&
-            Mathf.Abs(gap - 2.04f) < .05f && warning.Cue == Cue.Watched && warning.CueUntil >= clear + Sentry.Seconds - .001 &&
-            warning.CueUntil <= clear + Sentry.Seconds + .2 &&
-            warning.CueUntil > Now() && Jobs.State(chef).Cue == Cue.None &&
-            Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue == Cue.None));
-        Check("the exposed mouse sees its countdown before the alarm", LocalView.TryGetActorFrame(rat, out var local) &&
-            local.Cue == Cue.Watched && Feedback().StartsWith(text["sentry.watched"].Split('{')[0],
-                System.StringComparison.Ordinal) && Pins() == 0);
-        Snapshot("sentry-warning");
-        Exercises.SwitchSide();
-        float timeout = Time.unscaledTime + (float)Sentry.Seconds + 1.5f;
-        // 离屏渲染可能耗掉几个采样周期。若房主重启了计时，按实际下发的最后一个截止点验收。
-        double due = warning.CueUntil;
-        while (Watching() && Time.unscaledTime < timeout)
-        {
-            due = Jobs.State(rat).CueUntil;
-            yield return null;
-        }
-        double alarm = Now();
+        yield return WaitForSentry(chef, rat, robot);
+        if (!robot || !Sentry.Held(rat))
+            yield break;
         var point = robot.position;
+        var hand = FieldEffects.WardenHand(chef.NetworkObjectId);
         yield return Delay(.15f);
-        Room.Trace($"Sentry home={home:F2} front={front:F2} robot={point:F2} clear={clear:F3} due={due:F3} alarm={alarm:F3}");
-        Check("alarm clears the watched mouse and marks only the robot's current position for the chef", chef.IsControlled &&
-            chef.OwnerClientId == owner && alarm >= due - .001 && alarm <= due + .2 && !Watching() &&
-            Vector3.Distance(point, home) > .15f && Vector3.Distance(point, front) > 1f &&
-            Pins() == 1 && SentryPins(screen, point) == 1 && Feedback() == text["sentry.alert"] && Jobs.State(chef).Cue == Cue.None);
+        string take = text.Format("sentry.take", HudArt.Binding("Interact_Use"));
+        Check("one alarm is sent only after the robot reaches the mouse", chef.IsControlled &&
+            chef.OwnerClientId == owner && Now() >= due && !Watching() && !Sentry.Target.HasValue &&
+            Vector3.Distance(point, home) > .15f && LayoutDrills.Flat(point - front).magnitude <= chef.Bot.InteractDistance &&
+            Pins() == 1 && SentryPins(screen, point) == 1 && Feedback() == text["sentry.alert"] &&
+            Jobs.State(chef).Cue == Cue.None && HunterLabel(take));
         CheckAlertEyes(chef);
         Snapshot("sentry-alert");
-        // 红眼只结束报警，追逐仍要追上离开原地的鼠，不能锁死上次标记的位置。
-        var farther = front + Vector3.right * 1.2f;
-        rat.TeleportTo(farther, gaze);
-        yield return Delay(.8f);
-        Check("the alerted robot closes on a moving target without moving the original alarm", robot &&
-            Vector3.Distance(robot.position, point) > .5f && Sentry.Target.HasValue && !Watching() &&
-            LayoutDrills.Flat(farther - robot.position).magnitude is > 2f and < 2.55f &&
-            SentryPins(screen, point) == 1 && !chef.HeldRat && !rat.IsHeldByChef);
-        yield return Delay(1.35f);
-        Check("the same sentry stays silent while the mouse remains in sight", robot && Sentry.Target.HasValue &&
-            !Watching() && Pins() == 0 && Feedback() != text["sentry.alert"]);
-        CheckAlertEyes(chef);
+
+        var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+        // 真人仍在机器人身后，过远或未对准时，迟到的抓取请求不能接手。
+        grip.PickUpRatServerRpc(new(rat), new(chef));
+        Check("the chef cannot take the mouse from across the lane", Sentry.Held(rat) && !chef.IsHoldingItem &&
+            !rat.IsHeldByChef && Exercises.Mice.Skip(1).All(other => !Sentry.Held(other)));
+        Room.Assist(Key.Y);
+        DrillInput.Move = Vector2.up;
+        yield return Delay(.35f);
+        DrillInput.Move = Vector2.zero;
+        var animator = robot.GetComponentInChildren<Animator>();
+        Check("the robot stops and holds one live mouse at the wrist while movement is pressed", rat.IsControlled &&
+            Sentry.Held(rat) && !rat.IsStunnedOrDead() && hand && Vector3.Distance(point, robot.position) < .01f &&
+            Vector3.Distance(rat.CharacterController.transform.position, hand.position) < .025f &&
+            Vector3.Distance(rat.AllVisuals.position, hand.position) < .025f &&
+            animator && animator.GetFloat("Speed") == 0 && animator.GetFloat("ForwardSpeed") == 0 &&
+            rat.Velocity == Vector3.zero && !Jobs.Use(rat) && HunterLabel(text["sentry.held"]));
+        Snapshot("sentry-held");
+        Room.Assist(Key.Y);
+        yield return Delay(.2f);
+
+        // 用真实 E 和原版准星。只移动真人与视线，不改候选、被扣鼠坐标或任一端的持有关系。
+        var target = rat.CharacterController.bounds.center;
+        var near = target + robot.forward * 1.10f;
+        near.y = home.y;
+        Exercises.PlaceChef(near, target - near, 35f);
+        yield return Delay(.32f);
+        float timeout = Time.unscaledTime + 1.5f;
+        while (robot && !chef.PossibleInteractables.Contains(grip) && Time.unscaledTime < timeout)
+        {
+            Exercises.AimAtPrint(rat.CharacterController.bounds.center);
+            yield return null;
+        }
+        Room.Trace($"Sentry E candidate={chef.PossibleInteractables.Contains(grip)} owner={chef.IsControlled} " +
+            $"eye={chef.CameraPositionTransform.position:F3} forward={chef.CameraPositionTransform.forward:F3} " +
+            $"reach={chef.MaxGrabDistance:F2} target={target:F3} hand={(hand ? hand.position : Vector3.zero):F3}");
+        Check("only the near chef sees a native pickup for the waiting mouse", chef.IsControlled && !chef.IsHoldingItem &&
+            Sentry.Held(rat) && chef.PossibleInteractables.Contains(grip) && HunterLabel(take));
+        Snapshot("sentry-take");
+        yield return HubKey(Key.E);
+        yield return Delay(.18f);
+        Check("a fresh E delivers the same live mouse through both native hand references", chef.HeldRat == rat &&
+            rat.IsHeldByChef && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef &&
+            !Sentry.Holding && !FieldEffects.ChefDouble && !robot && !HunterLabel(take) &&
+            !Recall.Pending(chef.NetworkObjectId) && Jobs.State(chef).Wait > 0);
+        Snapshot("sentry-taken");
+    }
+
+    private static IEnumerator CheckSentryReturn()
+    {
+        Room.StartHunters(ChefStyle.Scarecrow);
+        Exercises.PrepareSentryLane();
+        yield return Delay(.55f);
+        var chef = Exercises.Chef;
+        var rat = Exercises.Mice[0];
+        var other = Exercises.Mice[1];
+        var home = chef.CharacterController.transform.position;
+        var side = new Vector3(home.x, rat.CharacterController.transform.position.y, home.z + .85f);
+        Check("the chef sends a fresh robot down the lane", chef.IsControlled && !chef.IsHoldingItem &&
+            HunterShift() && FieldEffects.ChefDouble);
+        var robot = FieldEffects.ChefDouble;
+        if (!robot)
+            yield break;
+        yield return WaitForSentry(chef, rat, robot);
+        if (!robot || !Sentry.Held(rat))
+            yield break;
+        var anchor = robot.position;
+        // 放出另一只陪练，真人背对机器。只按折返，不对准鼠也不按 E。
+        other.TeleportTo(side, Quaternion.identity);
+        Exercises.PlaceChef(home, home - anchor, 0);
+        yield return Delay(.2f);
+        Check("return starts facing away with the same captive and a second free mouse", RatStatus.CanLocate(other) &&
+            Sentry.Held(rat) && !Sentry.Held(other) && !chef.HeldRat && HunterShift() && Recall.Pending(chef.NetworkObjectId));
+        yield return Delay(Recall.Windup + .2f);
+        Check("landing directly transfers the captive to both native hand references without E", !robot &&
+            !FieldEffects.ChefDouble && !Sentry.Holding && !Recall.Pending(chef.NetworkObjectId) &&
+            Vector3.Distance(chef.CharacterController.transform.position, anchor) < .12f &&
+            chef.HeldRat == rat && rat.IsHeldByChef && rat.HeldByVar.Value.TryGet(out ChefController holder) &&
+            holder == chef && Exercises.Mice.Skip(1).All(mouse => !mouse.IsHeldByChef) &&
+            Jobs.State(chef).GripLock == 0 && Jobs.State(chef).Wait > 0);
+        Snapshot("sentry-return-taken");
+    }
+
+    private static IEnumerator WaitForSentry(ChefController chef, RatController rat, Transform robot)
+    {
+        float limit = Time.unscaledTime + 3.5f;
+        while (robot && !Sentry.Holding && Time.unscaledTime < limit)
+            yield return null;
+        var hand = FieldEffects.WardenHand(chef.NetworkObjectId);
+        Room.Trace($"Sentry hold={Sentry.Held(rat)} reach={chef.Bot.InteractDistance:F3} " +
+            $"eyeHeight={chef.HeadTransform.position.y - chef.CharacterController.transform.position.y:F3} " +
+            $"robot={(robot ? robot.position : Vector3.zero):F3} hand={(hand ? hand.position : Vector3.zero):F3} mouse={rat.CharacterController.transform.position:F3} " +
+            $"cue={Jobs.State(rat).Cue} target={Sentry.Target} time={chef.NetworkManager.ServerTime.Time:F3}");
+        Check("the robot reaches and holds the intended mouse without giving it to the chef", robot && hand &&
+            Sentry.Held(rat) && !rat.IsHeldByChef && chef.HeldRat != rat && !Sentry.Target.HasValue);
     }
 
     private static int SentryPins(GameScreen screen, Vector3? point = null) =>
@@ -285,8 +391,11 @@ internal static partial class RoomChecks
         Check("holding another mouse preserves the warning but denies recall", chef.HeldRat == other &&
             RatStatus.CanLocate(rat) && FieldEffects.ChefDouble == robot && Jobs.State(rat).Cue == Cue.Watched &&
             Jobs.State(rat).CueUntil == warning.CueUntil && !HunterShift() && !Room.TryChefSkill());
-        yield return Delay((float)Sentry.Seconds);
-        Check("the occupied chef receives one alarm while the runner stays free", robot && chef.HeldRat == other &&
+        yield return WaitForSentry(chef, rat, robot);
+        if (!robot || !Sentry.Holding)
+            yield break;
+        yield return Delay(.12f);
+        Check("one robot hold can coexist with another mouse in the chef's hand", Sentry.Held(rat) && chef.HeldRat == other &&
             Jobs.State(rat).Cue == Cue.None && !rat.IsHeldByChef && SentryPins(screen, robot.position) == 1 &&
             SentryFeedback(screen) == text["sentry.alert"]);
         CheckAlertEyes(chef);
@@ -294,14 +403,16 @@ internal static partial class RoomChecks
             grip.DropRatServerRpc(new(other), new(chef));
         yield return Delay(2.15f);
         Check("dropping the passenger never repeats the alarm and makes recall available", robot &&
-            !chef.HeldRat && !other.IsHeldByChef && Jobs.State(rat).Cue == Cue.None && SentryPins(screen) == 0 &&
-            SentryFeedback(screen) != text["sentry.alert"] && HunterShift() && Recall.Pending(chef.NetworkObjectId));
+            Sentry.Held(rat) && !chef.HeldRat && !other.IsHeldByChef && Jobs.State(rat).Cue == Cue.None && SentryPins(screen) == 0 &&
+            SentryFeedback(screen) != text["sentry.alert"] && HunterShift() && Recall.Pending(chef.NetworkObjectId) && Sentry.Held(rat));
         var before = chef.CharacterController.transform.position;
         Exercises.GiveCheese();
         yield return Delay(Recall.Windup + .2f);
         Check("picking up an item during recall cancels landing and retires the robot", chef.HeldObject &&
             !robot && !FieldEffects.ChefDouble && !Recall.Pending(chef.NetworkObjectId) && !Sentry.Target.HasValue &&
-            Vector3.Distance(chef.CharacterController.transform.position, before) < .12f && Jobs.State(chef).Wait > 0);
+            !Sentry.Holding && !chef.HeldRat && !rat.IsHeldByChef && !other.IsHeldByChef &&
+            Vector3.Distance(chef.CharacterController.transform.position, before) < .12f &&
+            Jobs.State(chef).Wait > 0);
     }
 
     private static IEnumerator CheckSentryPreview()
@@ -320,7 +431,7 @@ internal static partial class RoomChecks
         double placed = Now();
         Room.Assist(Key.Y);
         var robot = FieldEffects.ChefDouble;
-        yield return Delay(.22f);
+        yield return Delay(.15f);
         Room.Trace($"Sentry preview target={Sentry.Target} cue={Jobs.State(rat).Cue} glow={Glowing()} trapped={Exercises.Trapped}");
         Check("one Y press starts a live preview with only the scout exposed", robot && rat.IsControlled &&
             !chef.IsControlled && Jobs.State(rat) is { Job: Job.Scout, Cue: Cue.Watched } && !Glowing() &&
@@ -328,7 +439,7 @@ internal static partial class RoomChecks
         if (!robot)
             yield break;
         rat.TauntServerRpc();
-        yield return Delay(.48f);
+        yield return Delay(.2f);
         bool marked = OutlineCovers(chef, robot);
         Room.Trace($"Sentry scouting target={Sentry.Target} active={LocalView.Scouting(rat)} glow={Glowing()} marked={marked} pins={SentryPins(screen)}");
         Check("scouting marks the real chef alone while the robot still sees the mouse", Sentry.Target.HasValue &&
@@ -345,44 +456,43 @@ internal static partial class RoomChecks
         Check("a closer robot contributes to the heartbeat", Real() > Fake() &&
             Mathf.Abs(Heard(Real()) - Fake()) < .01f);
         var home = chef.CharacterController.transform.position;
-        var near = Vector3.Lerp(home, body.position, .45f);
+        // 在机器伸手前靠近真人，比较相同位置的心跳和侦察高亮。
+        var near = Vector3.Lerp(home, body.position, .65f);
         near.y = home.y;
         Exercises.PlaceChef(near, body.position - near, 40f);
-        yield return Delay(.38f);
+        Exercises.AimAtPrint(rat.CharacterController.bounds.center);
+        yield return Delay(.18f);
         Room.Trace($"Sentry proximity real={Real():F2} robot={Fake():F2} heard={Heard(Real()):F2} glow={Glowing()} eye={chef.CameraPositionTransform.forward:F2}");
         Check("a closer real chef still drives the heartbeat and the scout edge", !ScoutVision.Image && Glowing() &&
             Real() < Fake() && Mathf.Abs(Heard(Real()) - Real()) < .01f);
         Exercises.PlaceChef(home, home - body.position, 0);
 
-        // 按住前进键穿过机器人，逐个物理帧检查是否被抓，不能只看终点的持物状态。
-        var forward = LayoutDrills.Flat(robot.position - body.position).normalized;
-        float closest = float.PositiveInfinity;
-        bool grabbed = false, passed = false;
-        float end = Time.unscaledTime + 3f;
-        var step = new WaitForFixedUpdate();
-        DrillInput.Move = Vector2.up;
-        while (robot && !passed && Time.unscaledTime < end)
-        {
-            yield return step;
-            if (!robot)
-                break;
-            var delta = LayoutDrills.Flat(body.position - robot.position);
-            grabbed |= rat.IsHeldByChef || chef.HeldRat;
-            closest = Mathf.Min(closest, delta.magnitude);
-            passed = Vector3.Dot(delta, forward) > .45f;
-        }
-        DrillInput.Move = Vector2.zero;
-        Room.Trace($"Sentry pass closest={closest:F3} grabbed={grabbed} passed={passed}");
-        Check("the controlled mouse walks right through the robot without a grab", passed && closest < .2f &&
-            !grabbed && rat.IsControlled && rat.CanControlCharacter() && !rat.IsStunnedOrDead());
-        end = Time.unscaledTime + Balance.ScarecrowSeconds + 1f;
+        yield return WaitForSentry(chef, rat, robot);
+        if (!robot || !Sentry.Held(rat))
+            yield break;
+        var stopped = robot.position;
+        bool stayed = true;
+        float end = Time.unscaledTime + Balance.ScarecrowSeconds + 1f;
         while (robot && Now() < placed + Balance.ScarecrowSeconds - .18 && Time.unscaledTime < end)
+        {
+            stayed &= Sentry.Held(rat) && !rat.IsHeldByChef && !chef.HeldRat &&
+                (robot.position - stopped).sqrMagnitude < .0001f;
             yield return null;
-        Check("the robot survives until its original ten-second deadline", robot && !rat.IsHeldByChef &&
-            FieldEffects.ChefDouble == robot && Now() >= placed + 9.8);
+        }
+        Check("the robot waits in place with its one mouse until the original deadline", stayed && robot &&
+            FieldEffects.ChefDouble == robot && Now() >= placed + Balance.ScarecrowSeconds - .2);
         yield return Delay(.45f);
-        Check("expiry clears the model, target, warning and heartbeat contribution", !robot && !FieldEffects.ChefDouble &&
-            !Sentry.Target.HasValue && Jobs.State(rat).Cue == Cue.None && Heard(50f) == 50f && !Recall.Pending(chef.NetworkObjectId));
+        Check("expiry releases the live mouse and clears the alarm, robot and heartbeat", !robot && !FieldEffects.ChefDouble &&
+            !Sentry.Holding && RatStatus.CanLocate(rat) && !rat.IsHeldByChef && !chef.HeldRat &&
+            !Sentry.Target.HasValue && Jobs.State(rat).Cue == Cue.None && Heard(50f) == 50f &&
+            !Recall.Pending(chef.NetworkObjectId) && !HunterLabel(NativeHud.Text["sentry.held"]));
+        var start = body.position;
+        DrillInput.Move = Vector2.up;
+        yield return Delay(.42f);
+        DrillInput.Move = Vector2.zero;
+        Check("the same mouse can move again without chef intervention", rat.IsControlled && rat.CanControlCharacter() &&
+            LayoutDrills.Flat(start - body.position).magnitude > .12f && !rat.IsHeldByChef);
+        Snapshot("sentry-release");
         Room.Assist(Key.Y);
         yield return Delay(.2f);
         Check("Y returns control without reviving an expired robot", chef.IsControlled && !rat.IsControlled &&

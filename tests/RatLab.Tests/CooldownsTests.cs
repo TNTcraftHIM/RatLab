@@ -176,7 +176,19 @@ public class CooldownsTests
     public void GuideReportsTheHunterScheduleRelativeToAnalysis()
     {
         using var guide = OpenGuide();
-        string timing = GuideAction(guide, "hunter.hunt").GetProperty("atoms").EnumerateArray()
+        var move = GuideAction(guide, "hunter.hunt");
+        var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).DurationFor(ChefStyle.Hunter)).ToArray();
+        var shortened = waits.Select(wait => wait - HuntRules.CooldownReduction(wait, 2));
+        string cost = move.GetProperty("cost").GetString();
+        Assert.Contains(string.Join("、", waits) + " 秒", cost);
+        Assert.Contains(string.Join("、", shortened) + " 秒", cost);
+        Assert.Contains("发动时已关至少 2 只鼠", cost);
+        var atoms = move.GetProperty("atoms").EnumerateArray();
+        var tracks = atoms.Single(a => a.GetProperty("op").GetString() == "show_trail").GetProperty("effect").GetString();
+        var timesByTier = Enumerable.Range(0, HuntRules.MaxTier + 1)
+            .Select(i => FormattableString.Invariant($"{HuntRules.TrackSeconds(i):0.#}"));
+        Assert.Contains(string.Join("、", timesByTier) + " 秒", tracks);
+        string timing = move.GetProperty("atoms").EnumerateArray()
             .Single(a => a.GetProperty("op").GetString() == "time_reports").GetProperty("effect").GetString();
         var times = Enumerable.Range(1, TrailRules.ReportCount - 1).Select(i => $"{i * TrailRules.ReportInterval} 秒后");
         Assert.Contains("立即、" + string.Join("、", times), timing);

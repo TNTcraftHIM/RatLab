@@ -45,43 +45,80 @@ internal static partial class Scenarios
             .Where(id => id != Net.LocalClientId).OrderBy(id => id)) && hit.All(m => m.Cast.Yaw == -1 &&
                 m.Cast.Actor == trap.NetworkObjectId && new Vector3(m.Cast.X, m.Cast.Y, m.Cast.Z) == trap.transform.position) &&
             UiProbe.TrapMarks.Count == marks + 1 && UiProbe.TrapMarks.Last() == (trap.NetworkObjectId, trap.transform.position) &&
-            trap.HasTriggeredVar.Value && Last(Fighter).TrapMeters == 0 && !help.CanBeInteractedBy(Runner),
+            trap.HasTriggeredVar.Value && UiProbe.Locked(trap) && !UiProbe.Held(Fighter) &&
+            Last(Fighter).TrapMeters == 0 && !help.CanBeInteractedBy(Runner),
             "a trigger marks only the trap until its target's owner confirms the stun");
         before = Bus.Sent.Count;
         trap.ConfirmStun();
         Tick(Time.time + .5f);
         var notice = KitchenCast(before, EffectKind.Trap, Fighter);
-        Require(Decode<Cast>(notice).Yaw == 12 && help.GetText(Runner) == "叫醒并治疗队友" &&
+        Require(Decode<Cast>(notice) is { Yaw: 12, Y: TrapSignal.Stunned, Z: 0 } &&
+            help.GetText(Runner) == "解救队友（4 秒）" && help.InteractionTime == 4 && UiProbe.Held(Fighter) &&
             help.CanBeInteractedBy(Runner) && !help.CanBeInteractedBy(Fighter),
-            "one native hit stuns the rat and offers revive plus release only to a teammate");
+            "one confirmed hit offers four-second disarming only to a teammate");
         before = Bus.Sent.Count;
         Require(Last(Fighter).TrapMeters == 12 && Last(Runner).TrapMeters == 0 && Last(Chef).TrapMeters == 0,
-            "only the trapped body receives its walking distance");
+            "only the injured rat receives its own injury state");
         var snapshot = Snapshot(Runner);
-        CheckResetTrap(trap, crumb);
-
-        Fighter.CharacterController.transform.position = new Vector3(3);
+        trap.Pickup.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+        trap.Placeable.StartTimedInteractionServerRpc(new(Chef));
+        Require(UiProbe.Locked(trap) && !trap.Pickup.CanBeInteractedBy(Chef) && trap.Pickup.Pickups == 0 &&
+            !trap.Pickup.HeldBy && !trap.Placeable.CanBeInteractedBy(Chef) && trap.Resets == 0,
+            "the occupied trap rejects stale pickup and reset requests even without live pressure");
         Tick(Time.time + 1);
+        Require(!Effects(before, EffectKind.Trap).Any(), "an unchanged injury stays quiet between refreshes");
+        Tick(Time.time + 7);
         var repeated = KitchenCast(before, EffectKind.Trap, Fighter);
         Require(notice.SequenceEqual(repeated) && UiProbe.TrapMarks.Count == marks + 1,
             "the owner's stun and the repeated injury packet neither restart the injury nor mark the trap again");
-        Fighter.RatStateVar.Value = RatController.RatState.Normal;
-        Fighter.CharacterController.transform.position = new Vector3(5);
-        Tick(Time.time + .125f);
-        Require(Decode<Frame>(Snapshot(Fighter)).TrapMeters == 12, "movement while stunned never counts toward release");
         before = Bus.Sent.Count;
-        for (int step = 0; step < 23; step++)
+        Fighter.RatStateVar.Value = RatController.RatState.Normal;
+        double expires = Time.time + 30d;
+        Tick(Time.time + .125f);
+        Require(Decode<Frame>(Snapshot(Fighter)).TrapMeters == 12 && UiProbe.Held(Fighter) && !UiProbe.CanTreatSelf(Fighter),
+            "natural wake starts the escape challenge without freeing or treating the rat");
+        var seen = new bool[5];
+        for (int step = 0; step < 4; step++)
+        {
+            var prompt = Effects(before, EffectKind.SnarePrompt).Single();
+            var q = prompt.Cast;
+            Require(prompt.Id == Fighter.OwnerClientId && q.Actor == Fighter.NetworkObjectId && q.Start == expires &&
+                q.X > 0 && q.Z == step && q.Y is >= 1 and <= 4 && !seen[(int)q.Y],
+                $"only the captive receives a distinct direction for step {step}");
+            seen[(int)q.Y] = true;
+            var answer = new SnareRequest { Actor = q.Actor, Turn = (uint)q.X, Direction = (byte)q.Y };
+            before = Bus.Sent.Count;
+            Bus.Inject(Runner.OwnerClientId, ActionPacket(answer));
+            var wrong = answer;
+            wrong.Direction = (byte)(1 + answer.Direction % 4);
+            Bus.Inject(Fighter.OwnerClientId, ActionPacket(wrong));
+            Require(UiProbe.Held(Fighter) && !Effects(before, EffectKind.SnarePrompt).Any(),
+                "another seat and a wrong direction cannot advance the challenge");
+            Bus.Inject(Fighter.OwnerClientId, ActionPacket(answer));
+            Bus.Inject(Fighter.OwnerClientId, ActionPacket(answer));
+        }
+        var closed = Effects(before, EffectKind.SnarePrompt).Single();
+        Require(closed.Id == Fighter.OwnerClientId && closed.Cast.Start == expires &&
+            closed.Cast is { X: 0, Y: 0, Z: 0 } && !UiProbe.Held(Fighter) && !UiProbe.Locked(trap) &&
+            UiProbe.CanTreatSelf(Fighter) && UiProbe.TrapRemaining(Fighter) == 12,
+            "four different answers clear only the hold and its private prompt");
+        var freed = Effects(before, EffectKind.Trap).Single(m => m.Id == Runner.OwnerClientId && m.Cast.Yaw == 12);
+        CheckResetTrap(trap, crumb);
+        before = Bus.Sent.Count;
+        for (int step = 0; step < 24; step++)
         {
             Fighter.CharacterController.transform.position.x += .5f;
             Tick(Time.time + .125f);
         }
-        Require(Decode<Frame>(Snapshot(Fighter)).TrapMeters is > 0 and < 3 &&
-            !Effects(before, EffectKind.Trap).Any(m => m.Cast.Yaw == 0), "walking eleven and a half units cannot release a trap");
-        Fighter.CharacterController.transform.position.x += .5f;
-        Tick(Time.time + .125f);
+        Require(Decode<Frame>(Snapshot(Fighter)).TrapMeters == 12 &&
+            !Effects(before, EffectKind.Trap).Any(m => m.Cast.Yaw == 0), "walking twelve meters cannot replace treatment");
+        Runner.CharacterController.transform.position = Fighter.CharacterController.transform.position;
+        help.StartInteract(Runner);
+        CareStep(help, 4);
+        Tick(Time.time + .5f);
         var released = Effects(before, EffectKind.Trap).Single(m => m.Id == Runner.OwnerClientId && m.Cast.Yaw == 0);
         Require(Last(Fighter).TrapMeters == 0 && released.Cast.Actor == Fighter.NetworkObjectId &&
-            !help.CanBeInteractedBy(Runner), "twelve units release the drag and retire the help prompt");
+            !help.CanBeInteractedBy(Runner), "four-second treatment retires the help prompt");
 
         Runner.CharacterController.transform.position = Fighter.CharacterController.transform.position;
         AsGuest(Runner, messages =>
@@ -90,14 +127,19 @@ internal static partial class Scenarios
             messages.Inject(Fighter.OwnerClientId, repeated);
             Require(!help.CanBeInteractedBy(Runner), "a peer cannot invent a trap to enable a help interaction");
             messages.Inject(0, repeated);
-            Require(help.CanBeInteractedBy(Runner) && help.GetText(Runner) == "治疗队友" && UiProbe.TrapMarks.Count == 0,
+            Require(help.CanBeInteractedBy(Runner) && help.GetText(Runner) == "解救队友（4 秒）" && UiProbe.TrapMarks.Count == 0,
                 "a guest who missed the first alert can help after the repeated notice");
+            messages.Inject(0, freed.Bytes);
+            Require(help.GetText(Runner) == "治疗队友（4 秒）" && help.CanBeInteractedBy(Runner),
+                "escape changes the guest action to treatment without removing the injury");
             messages.Inject(0, released.Bytes);
             Require(!help.CanBeInteractedBy(Runner) && help.GetText(Runner) == "Revive",
                 "a host release restores the original awake interaction");
         }, snapshot);
         CheckCarryReset();
         CheckTrapHelp();
+        CheckTrapTimeout();
+        CheckDisarmTiming();
         CheckNativeInjuries();
     }
 
@@ -226,38 +268,241 @@ internal static partial class Scenarios
             Effects(before, EffectKind.Trap).Length == 0, "stock revival neither creates nor clears a mod injury");
     }
 
+    private static void CheckTrapTimeout()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+        var stale = new Mousetrap { NetworkObjectId = 4708, DelayOwnerUpdate = true };
+        stale.Hit(Fighter);
+        Require(UiProbe.Locked(stale) && !UiProbe.Held(Fighter), "an unconfirmed contact reserves only its trap");
+        Tick(Time.time + 2);
+        stale.ConfirmStun();
+        Tick(Time.time + .25f);
+        Require(!UiProbe.Locked(stale) && !UiProbe.Held(Fighter) && Fighter.Revive.InteractionTime == 1 &&
+            Last(Fighter).TrapMeters == 12, "a late stun after two seconds is an ordinary injury");
+        var trap = new Mousetrap { NetworkObjectId = 4709 };
+        trap.Hit(Runner);
+        Tick(Time.time + .5f);
+        Require(UiProbe.Locked(trap) && UiProbe.Held(Runner) && Runner.Revive.InteractionTime == 4,
+            "the local captive cannot leave the original trap while stunned");
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        float start = Time.time;
+        Tick(start + 29.5f);
+        var help = Runner.Revive;
+        help.StartInteract(Scout);
+        CareStep(help, .25f);
+        Require(UiProbe.Held(Runner) && help.IsTimingVar.Value && Almost(help.FillAmountVar.Value, .0625f),
+            "a rescue can start late without spending its time on treatment");
+        Tick(start + 30);
+        Require(!UiProbe.Locked(trap) && !UiProbe.Held(Runner) && !help.IsTimingVar.Value &&
+            UiProbe.CareProgress(Runner) == 0 && Last(Runner).TrapMeters == 12,
+            "thirty seconds after waking release cancels the native rescue without healing");
+        trap = new Mousetrap { NetworkObjectId = 4710 };
+        trap.Hit(Runner);
+        Tick(Time.time + .25f);
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        Require(UiProbe.Held(Runner), "a fresh hit can hold the same injured body again");
+        for (int i = 0; i < 4; i++)
+        {
+            Draw();
+            Require(UiProbe.BreakIndex == i && UiProbe.BreakDirection is >= 0 and < 4,
+                "the local escape view exposes only the current step");
+            UiProbe.BreakInput = UiProbe.BreakDirection;
+            Draw();
+        }
+        Require(!UiProbe.Held(Runner) && !UiProbe.Locked(trap) && UiProbe.TrapRemaining(Runner) == 12,
+            "a local four-direction escape also leaves the injury for treatment");
+    }
+
+    private static void CheckDisarmTiming()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+        var trap = new Mousetrap { NetworkObjectId = 4713 };
+        var help = Fighter.Revive;
+        Fighter.CharacterController.transform.position = new Vector3(.25f, 0, .125f);
+        trap.Hit(Fighter);
+        Tick(Time.time + .5f);
+        double injury = UiProbe.InjuryStart(Fighter);
+        AudioProbe.Clear();
+        int calls = UiProbe.TimingCalls;
+        int before = Bus.Sent.Count;
+        void Submit(byte action, byte detail = 0) =>
+            UiProbe.RequestCare(Runner.NetworkObjectId, Fighter.NetworkObjectId, injury, action, detail);
+        bool OnlyPatient(int count) => AudioProbe.Cries.Count == count &&
+            AudioProbe.Cries.All(c => c.Rat == Fighter && c.Point == Fighter.CharacterController.transform.position);
+        void Release()
+        {
+            Runner.CurrentInteractable = null;
+            Draw();
+        }
+
+        // Only replace the physical timing button. The actual CareCheck selects the action and submits its request.
+        Runner.CurrentInteractable = help;
+        help.StartInteract(Runner);
+        CareStep(help, 1.5f);
+        Draw();
+        Submit(CareRequest.UntrapCue);
+        Require(help.InteractionTime == 4 && Almost(help.FillAmountVar.Value, .375f) &&
+            UiProbe.TimingCalls == calls && !UiProbe.UntrapDone(Fighter) && !UiProbe.CueDone(Fighter) && OnlyPatient(0),
+            "neither the local cue nor a premature disarm packet can resolve before forty percent");
+        CareStep(help, .5f);
+        Submit(CareRequest.Cue);
+        UiProbe.RequestCare(Scout.NetworkObjectId, Fighter.NetworkObjectId, injury, CareRequest.UntrapCue, 0);
+        Require(OnlyPatient(0) && !UiProbe.UntrapDone(Fighter) && !UiProbe.CueDone(Fighter),
+            "wrong action and wrong disarmer cannot answer");
+        UiProbe.TimingResult = false;
+        Draw();
+        Require(UiProbe.TimingCalls == calls + 1 && UiProbe.TimingResult == null && OnlyPatient(1) &&
+            UiProbe.UntrapDone(Fighter) && !UiProbe.CueDone(Fighter) && UiProbe.CareProgress(Fighter) == 0 && help.IsTimingVar.Value &&
+            help.InteractingPlayer == Runner && Almost(help.FillAmountVar.Value, .5f) &&
+            UiProbe.Held(Fighter) && Fighter.IsStunnedOrDead() && help.Revives == 0,
+            "a missed disarm cue makes only the trapped rat cry and keeps the unfinished four-second hold");
+        Submit(CareRequest.UntrapCue);
+        Fighter.RatStateVar.Value = RatController.RatState.Normal;
+        CareStep(help, .25f);
+        Draw();
+        Require(help.IsTimingVar.Value && Almost(help.FillAmountVar.Value, .5625f) &&
+            UiProbe.TimingCalls == calls + 1 && OnlyPatient(1), "waking and duplicate answers do not repeat a disarm cue");
+        CareStep(help, 1.75f);
+        Release();
+        Require(!UiProbe.Held(Fighter) && !UiProbe.Locked(trap) && !help.IsTimingVar.Value && help.Revives == 0 &&
+            !UiProbe.UntrapDone(Fighter) && UiProbe.TrapRemaining(Fighter) == 12 && UiProbe.CareProgress(Fighter) == 0 && OnlyPatient(1),
+            "the original hold finishes on time and leaves all four treatment seconds unpaid");
+
+        Runner.CurrentInteractable = help;
+        help.StartInteract(Runner);
+        CareStep(help, 2);
+        Submit(CareRequest.UntrapCue);
+        Require(!UiProbe.CueDone(Fighter) && OnlyPatient(1), "late disarm results cannot consume the treatment check");
+        UiProbe.TimingResult = false;
+        Draw();
+        Submit(CareRequest.Cue);
+        Require(UiProbe.TimingCalls == calls + 2 && UiProbe.CueDone(Fighter) && OnlyPatient(2) &&
+            help.IsTimingVar.Value && Almost(help.FillAmountVar.Value, .5f) && Almost(UiProbe.CareProgress(Fighter), .5f),
+            "a later treatment has its own cue and a second single cry on the same injury");
+        CareStep(help, 2);
+        Release();
+        var cries = Effects(before, EffectKind.Trap).Where(m => m.Cast.Yaw == TrapSignal.Cry).ToArray();
+        Require(cries.Length == 6 && cries.GroupBy(m => m.Id).Count(g => g.Count() == 2) == 3 &&
+            cries.All(m => m.Cast.Actor == Fighter.NetworkObjectId && m.Cast.Start == injury) &&
+            UiProbe.TrapRemaining(Fighter) == 0 && !help.IsTimingVar.Value && OnlyPatient(2),
+            "each peer gets one injury sound per failed stage and the second hold still heals");
+
+        // Keep an armed response through two unrelated native actions so a spurious prompt cannot pass unnoticed.
+        Tick(Time.time + .5f);
+        Fighter.RatStateVar.Value = RatController.RatState.Stunned;
+        Tick(Time.time + .5f);
+        injury = UiProbe.InjuryStart(Fighter);
+        UiProbe.TimingResult = false;
+        Runner.CurrentInteractable = help;
+        help.StartInteract(Runner);
+        CareStep(help, .5f);
+        Draw();
+        Submit(CareRequest.UntrapCue);
+        Submit(CareRequest.Cue);
+        Require(help.InteractionTime == 1 && help.IsTimingVar.Value && UiProbe.TimingCalls == calls + 2 &&
+            UiProbe.TimingResult == false && OnlyPatient(2), "a plain one-second wake offers no timing check");
+        CareStep(help, .5f);
+        Release();
+        var meal = new RatEatable { FoodAmount = .25f };
+        meal.PickupInteractable.Food = meal;
+        meal.PickupInteractable.StartInteract(Runner);
+        Runner.CurrentInteractable = meal;
+        meal.StartInteract(Runner);
+        float dt = Time.deltaTime;
+        try
+        {
+            Time.deltaTime = .75f;
+            meal.LateUpdate();
+            Draw();
+            Require(meal.IsTimingVar.Value && meal.InteractingPlayer == Runner && Almost(meal.FillAmountVar.Value, .5f) &&
+                UiProbe.TimingCalls == calls + 2 && UiProbe.TimingResult == false && OnlyPatient(2),
+                "a real held meal at half progress offers no care or disarm check");
+            meal.LateUpdate();
+        }
+        finally
+        {
+            UiProbe.TimingResult = null;
+            Time.deltaTime = dt;
+            Release();
+        }
+        Require(meal.Meals == 1 && !Runner.HeldObject && !meal.IsTimingVar.Value && help.Revives == 1 &&
+            UiProbe.TrapRemaining(Fighter) == 12 && OnlyPatient(2), "eating and waking finish without extra cries or healing");
+
+        var fresh = new Mousetrap { NetworkObjectId = 4714 };
+        fresh.Hit(Fighter);
+        Tick(Time.time + .25f);
+        Runner.CurrentInteractable = help;
+        help.StartInteract(Runner);
+        CareStep(help, 2);
+        UiProbe.TimingResult = true;
+        Draw();
+        Require(UiProbe.UntrapDone(Fighter) && UiProbe.TimingCalls == calls + 3 && OnlyPatient(2) &&
+            help.IsTimingVar.Value && Almost(help.FillAmountVar.Value, .5f), "a hit neither accelerates disarming nor causes a cry");
+        help.StopInteract(Runner);
+        Release();
+        help.StartInteract(Scout);
+        CareStep(help, 2);
+        Bus.Inject(Scout.OwnerClientId, ActionPacket(new CareRequest
+        {
+            Actor = Scout.NetworkObjectId,
+            Target = Fighter.NetworkObjectId,
+            Action = CareRequest.UntrapCue,
+            Start = injury
+        }));
+        Require(UiProbe.UntrapDone(Fighter) && OnlyPatient(2) && UiProbe.Locked(fresh) &&
+            help.IsTimingVar.Value && Almost(help.FillAmountVar.Value, .5f), "changing helpers cannot replay the same trap's cue");
+        CareStep(help, 2);
+        Require(!UiProbe.Locked(fresh) && help.Revives == 2 && !Fighter.IsStunnedOrDead() && OnlyPatient(2) &&
+            UiProbe.TrapRemaining(Fighter) == 12, "the next helper finishes a new four-second hold without a second check");
+    }
+
     private static void CheckTrapHelp()
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(3, 3);
         StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
         var help = Fighter.Revive;
-        new Mousetrap().Hit(Fighter);
+        var trap = new Mousetrap { NetworkObjectId = 4711 };
+        trap.Hit(Fighter);
         Tick(Time.time + .5f);
         SokLoc.instance.CurrentLanguage = "English";
-        Require(help.GetText(Runner) == "Wake and treat teammate" && help.GetStatusBarText() == "Waking and treating teammate",
-            "the stunned target offers both actions in English");
+        Require(help.GetText(Runner) == "Free teammate (4s)" && help.GetStatusBarText() == "Disarming trap" &&
+            help.InteractionTime == 4 && UiProbe.Held(Fighter), "the stunned captive offers disarming in English");
+        help.StartInteract(Runner);
+        CareStep(help, 1);
         Fighter.RatStateVar.Value = RatController.RatState.Normal;
-        Require(help.GetText(Runner) == "Treat injury" && help.GetStatusBarText() == "Treating injury",
-            "the native help action translates without reopening the round");
+        Require(help.GetText(Runner) == "Free teammate (4s)" && help.IsTimingVar.Value &&
+            Almost(help.FillAmountVar.Value, .25f) && !help.CanBeInteractedBy(Scout),
+            "the same disarming hold crosses natural wake and stays exclusive");
+        CareStep(help, 3);
+        Require(!UiProbe.Held(Fighter) && !UiProbe.Locked(trap) && !help.IsTimingVar.Value && help.Revives == 0 &&
+            help.GetText(Runner) == "Heal teammate (4s)" && help.GetStatusBarText() == "Treating injury" &&
+            UiProbe.CareProgress(Fighter) == 0 && UiProbe.TrapRemaining(Fighter) == 12,
+            "freeing an awake rat leaves a separate treatment with no rescue credit");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         help.StartInteract(Runner);
-        help.Advance(.5f);
+        CareStep(help, .5f);
         Require(!help.CanBeInteractedBy(Scout) && help.IsTimingVar.Value, "a second helper cannot take an active timer");
         Physics.Wall = true;
-        help.Advance(.5f);
+        CareStep(help, 3.5f);
         Physics.Wall = false;
         Require(!help.IsTimingVar.Value && help.CanBeInteractedBy(Runner) && help.Revives == 0,
             "a blocked finish costs no trap and never revives an awake teammate");
         help.StartInteract(Runner);
-        help.Advance(1);
+        Require(Almost(help.FillAmountVar.Value, .125f), "the blocked portion of a treatment is not credited");
+        CareStep(help, 3.5f);
         Tick(Time.time + .5f);
         Require(help.Revives == 0 && !help.IsTimingVar.Value && Last(Fighter).TrapMeters == 0,
             "a successful awake release never invokes the native revive");
-        new Mousetrap().Hit(Fighter);
+        trap = new Mousetrap { NetworkObjectId = 4712 };
+        trap.Hit(Fighter);
         Tick(Time.time + .5f);
         help.StartInteract(Runner);
-        help.Advance(.5f);
+        CareStep(help, 2);
         int before = Bus.Sent.Count;
         new Mousetrap { NetworkObjectId = 4706 }.Hit(Fighter);
         Tick(Time.time + .5f);
@@ -265,10 +510,11 @@ internal static partial class Scenarios
         Require(second.Length != 0 && second.All(m => m.Cast.Yaw == -1 && m.Cast.Actor == 4706) &&
             help.IsTimingVar.Value && help.FillAmountVar.Value == .5f,
             "triggering another trap while still stunned marks that trap but keeps the existing rescue");
-        help.Advance(.5f);
+        CareStep(help, 2);
         Tick(Time.time + .5f);
-        Require(help.Revives == 1 && !Fighter.IsStunnedOrDead() && Last(Fighter).TrapMeters == 0,
-            "one hold heals and revives the stunned teammate exactly once");
+        Require(help.Revives == 1 && !Fighter.IsStunnedOrDead() && Last(Fighter).TrapMeters == 12 &&
+            !UiProbe.Held(Fighter) && !UiProbe.Locked(trap) && UiProbe.CareProgress(Fighter) == 0,
+            "finishing the disarm wakes the stunned teammate once and preserves the injury");
         new Mousetrap().Hit(Fighter);
         Tick(Time.time + .5f);
         Fighter.RatStateVar.Value = RatController.RatState.Normal;

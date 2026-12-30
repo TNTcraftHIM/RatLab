@@ -12,6 +12,19 @@ internal static class GambleView
     internal static bool Visible => BowlHud.Visible;
     internal static byte Answer => _viewer?.Answer ?? 0;
 
+    // 碗下仍由原版第三人称绕身。只在本机选碗时借用静止鼠眼的视野，离碗后原版照常设定。
+    internal static void WidenBowlView(GameCamera rig)
+    {
+        if (Gamble.Idle || Gamble.Phase != GambleResult.Pending || rig.InFreeModeOrEndOfGame || !rig.Cam ||
+            !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen ||
+            !GameManager.instance || GameManager.instance.GetControlledPlayerController() is not RatController rat ||
+            !rat || !rat.IsOwner || !rat.IsControlled || !Gamble.Contains(rat) || rat.InFirstPersonVar.Value)
+            return;
+        var bowl = rat.EnteredObject;
+        if (BowlProps.Contains(bowl) && bowl.IsSpawned && bowl.EnteredBy == rat)
+            rig.Cam.fieldOfView = rig.FirstPersonRatFov;
+    }
+
     internal static void Receive(GambleNotice notice)
     {
         uint epoch = Session.Epoch;

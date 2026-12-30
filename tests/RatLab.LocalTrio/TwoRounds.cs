@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using BepInEx.Bootstrap;
-using HarmonyLib;
 using UnityEngine;
 
 namespace RatLab.LocalTrio;
@@ -135,10 +133,7 @@ public sealed partial class TrioProbe
         ulong cook = ulong.Parse(SeatData(_seatRound == 1 ? "host" : "one", "lobby"), CultureInfo.InvariantCulture);
         if (Host)
         {
-            var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType();
-            var all = AccessTools.Method(api, "AllHave");
-            yield return Until("three matching Advanced reports", () =>
-                (bool)all.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }), 20);
+            yield return WaitForReports();
             Game.GameModeVar.Value = GameMode.Versus;
             Game.InTestModeVar.Value = false;
             Game.ChefClientIdVar.Value = cook;
@@ -154,10 +149,12 @@ public sealed partial class TrioProbe
     {
         _epoch = Epoch;
         var me = Game.GetControlledPlayerController();
+        int features = Scenario == "Spirit" ? 0 : 16;
         Require("new live role round", Fresh && _epoch != 0 && _epoch != _lastEpoch &&
             Game.GameModeVar.Value == GameMode.Versus && !Game.InTestModeVar.Value &&
             Game.CurrentLevel.Id == LevelId.Restaurant && me && me.IsOwner && me.IsControlled &&
             me.NetworkObjectId == Id("Actor") && me.CanControlCharacter() &&
+            Convert.ToByte(Read(State, "Features")) == features && Convert.ToByte(Read(_session, "Features")) == features &&
             (int)Read(State, "Layout") == 0 && (float)Read(State, "Wait") == 0 && !_badPacket);
         _lastEpoch = _epoch;
         yield return SeatGate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");

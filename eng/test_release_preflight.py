@@ -1,5 +1,6 @@
 """Offline tests for the friends ZIP inspector. No game, loader download or installed copy."""
 import io
+import struct
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
@@ -17,6 +18,42 @@ else:
     import package
     import release_preflight as preflight
     from test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
+
+
+def indexed_plugin(stub, *, plus=False):
+    """Small PE with a real v50 MethodDef row and separately addressable heaps."""
+    # Name, Signature and ParamList are 0x3a63, 0x6b2f, 0x0108. Their raw bytes
+    # appear to spell c:/k, even after the NUL-stripping pass.
+    method = bytes.fromhex("20940000 0000 9300 633a 2f6b 0801")
+    tables = (struct.pack("<IBBBBQQIII", 0, 2, 0, 0, 1, 0x141, 0, 1, 1, 263)
+              + bytes(10) + method + bytes(263 * 6) + bytes(2))
+    streams = [(b"#~", tables), (b"#Strings", bytes(0x3a63) + b"method\0\0\0"),
+               (b"#US", bytes(128)), (b"#GUID", bytes(16)), (b"#Blob", bytes(0x6c00))]
+    root = bytearray(struct.pack("<4sHHII12sHH", b"BSJB", 1, 1, 0, 12, b"v4.0.30319", 0, len(streams)))
+    stream_headers = {}
+    for name, _ in streams:
+        stream_headers[name] = len(root)
+        root.extend(bytes(8) + name + bytes(4 - len(name) % 4))
+    offsets = {}
+    for name, payload in streams:
+        offsets[name] = len(root)
+        struct.pack_into("<II", root, stream_headers[name], len(root), len(payload))
+        root.extend(payload)
+
+    pe, section, rva = 0x80, 0x200, 0x2000
+    optional = pe + 24
+    directory = 112 if plus else 96
+    size = directory + 16 * 8
+    data = bytearray(section + 128)
+    data[:2] = b"MZ"
+    struct.pack_into("<I", data, 0x3c, pe)
+    struct.pack_into("<4sHH12xH", data, pe, b"PE\0\0", 0x8664 if plus else 0x14c, 1, size)
+    struct.pack_into("<H", data, optional, 0x20b if plus else 0x10b)
+    struct.pack_into("<I", data, optional + directory - 4, 16)
+    struct.pack_into("<II", data, optional + directory + 14 * 8, rva, 72)
+    struct.pack_into("<8s4I", data, optional + size, b".text", 128 + len(root), rva, 128 + len(root), section)
+    struct.pack_into("<IHHII", data, section, 72, 2, 5, rva + 128, len(root))
+    return bytes(data + root + stub), len(data), offsets, stream_headers
 
 
 class Preflight(unittest.TestCase):
@@ -200,6 +237,44 @@ class Preflight(unittest.TestCase):
                 with self.subTest(encoding=encoding, suffix=suffix):
                     with self.assertRaisesRegex(ValueError, "Embedded local path"):
                         preflight.check_content(plugin, data + b"\x00 " + suffix.encode(encoding))
+
+    def test_only_verified_cli_rows_are_excluded_from_the_path_scan(self):
+        plugin = "BepInEx/plugins/RatLab.Advanced.dll"
+        for plus in (False, True):
+            data, root, offsets, _ = indexed_plugin(self.files[plugin], plus=plus)
+            self.assertRegex(data, preflight.LOCAL_PATH)
+            self.assertRegex(data.replace(b"\0", b""), preflight.LOCAL_PATH)
+            preflight.check_content(plugin, data)
+            # The same bytes in text, an unrelated image, the program, a heap
+            # or an appended payload must still be rejected, including short paths.
+            with self.assertRaisesRegex(ValueError, "Embedded local path"):
+                preflight.check_content("RatLab-Docs/README.txt", data)
+            for at in (0x250, root + offsets[b"#Strings"], root + offsets[b"#US"],
+                       root + offsets[b"#Blob"], len(data)):
+                for encoding in ("utf-8", "utf-16le"):
+                    with self.subTest(plus=plus, at=at, encoding=encoding):
+                        path = b" " + "c:/k".encode(encoding) + b"\0\0"
+                        altered = data[:at] + path + data[at + len(path):]
+                        with self.assertRaisesRegex(ValueError, "Embedded local path"):
+                            preflight.check_content(plugin, altered)
+        for text in (b"c:/k", b"c:/k\x08\x01", b"C:\\", b"/home/me", b"file://x"):
+            with self.assertRaisesRegex(ValueError, "Embedded local path"):
+                preflight.check_content("RatLab-Docs/room-editor.html", text)
+
+    def test_inconsistent_cli_directories_fall_back_to_scanning_all_bytes(self):
+        plugin = "BepInEx/plugins/RatLab.Advanced.dll"
+        data, root, offsets, headers = indexed_plugin(self.files[plugin])
+        for at, value in ((0x3c, len(data) + 1), (root + 12, 0xffffffff),
+                          (root + headers[b"#~"], 0),
+                          (root + headers[b"#~"] + 4, 0xffffffff),
+                          (root + headers[b"#Strings"], offsets[b"#~"]),
+                          (root + offsets[b"#~"] + 24, 2),
+                          (root + offsets[b"#~"] + 28, 200)):
+            with self.subTest(at=at):
+                altered = bytearray(data)
+                struct.pack_into("<I", altered, at, value)
+                with self.assertRaisesRegex(ValueError, "Embedded local path"):
+                    preflight.check_content(plugin, bytes(altered))
 
     def test_duplicate_or_link_with_allowed_name_is_rejected(self):
         for link in (False, True):

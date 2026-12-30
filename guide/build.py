@@ -140,11 +140,12 @@ def build(out=None):
             raise ValueError(f"No catalog match for {idea['name']}")
     roster = load_roster()
     rooms = translations("rooms.tsv", ROOMS)
-    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings_index(roster, rooms)}, ensure_ascii=False, separators=(",", ":"))
+    settings = settings_index(roster, rooms)
+    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings}, ensure_ascii=False, separators=(",", ":"))
 
     def player_page(file):
         page = (HERE / file).read_text(encoding="utf-8")
-        for key in ("tables", "cross", "dispatch-layout", "east-layout"):
+        for key in ("tables", "cross", "dispatch-layout", "east-layout", "open-kitchen-layout", "gravity-layout"):
             zh, en = rooms["rooms." + key]
             token = key.upper().replace("-", "_")
             page = page.replace(f"__ROOM_{token}__", f'「{escape(zh)}」（<span lang="en">{escape(en)}</span>）')
@@ -154,6 +155,7 @@ def build(out=None):
     html = player_page("template.html")
     html = html.replace("__ROOM_VARIANTS__", escape(rooms["rooms.variants"][0].replace(" · ", "、")))
     html = html.replace("__SLOTS__", str(len(jobs)))
+    html = html.replace("__SETTING_COUNT__", str(len(settings)))
     html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
     html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))

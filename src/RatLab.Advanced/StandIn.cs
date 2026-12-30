@@ -14,6 +14,10 @@ internal sealed class StandIn
     private Animator _walker, _caster;
     private RatController _rising;
     private MeshRenderer[] _hidden;
+    private Transform _palm, _grip;
+    private AnimationClip _holdClip;
+    private bool _grabbing;
+    internal Transform HoldPoint { get; private set; }
 
     public static StandIn Mirror(Transform target, RatController rat) =>
         Dress(new[] { target }, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
@@ -67,6 +71,7 @@ internal sealed class StandIn
 
         Attach(chef.LeftChefHand);
         Attach(chef.RightChefHand);
+        pose.PrepareGrip(target, chef);
         // 只复用原版动画资源。位移由房主决定，脚步由假人自己的播放逻辑处理。
         var source = chef.Animator;
         if (source && source.runtimeAnimatorController && pose._bones.TryGetValue(source.transform, out var rig))
@@ -83,8 +88,71 @@ internal sealed class StandIn
         return pose;
     }
 
+    // 真人手由 IK 驱动，机器没有控制器。用同一只右掌的抓鼠角度和子节点偏移确定交接点，
+    // 不从真人此刻的手势或不同端的行走动画取位置。房主可在伸手前先检查落点。
+    private void PrepareGrip(Transform target, ChefController chef)
+    {
+        var hand = chef.RightChefHand;
+        var source = chef.RatHoldTransform;
+        if (!hand || !hand.AttachedTo || !source || source.parent != hand.transform || !hand.MyHandData || !hand.MyAnimation ||
+            !_bones.TryGetValue(hand.transform, out var palms) || !_bones.ContainsKey(hand.AttachedTo))
+            return;
+        foreach (var gesture in hand.MyHandData.HandAnimations)
+        {
+            if (gesture.HandState != HandState.RatHold)
+                continue;
+            _palm = palms[0];
+            _holdClip = hand.MyAnimation.GetClip(gesture.AnimationName);
+            _grip = new GameObject("RatLab · Warden wrist").transform;
+            _grip.SetParent(target, false);
+            _grip.SetLocalPositionAndRotation(new Vector3(.50f, .10f, .30f),
+                Quaternion.Euler(chef.RightArmRot) * Quaternion.Euler(gesture.Rotation));
+            _grip.localScale = hand.transform.localScale;
+            HoldPoint = new GameObject(source.name).transform;
+            HoldPoint.SetParent(_grip, false);
+            HoldPoint.SetLocalPositionAndRotation(source.localPosition, source.localRotation);
+            break;
+        }
+    }
+
+    internal void Grab()
+    {
+        if (!_grip || !_palm || _grabbing)
+            return;
+        _grabbing = true;
+        // 只采样一次原版捏鼠手势，不复制 ChefHand 脚本或派发动画事件。
+        if (_holdClip)
+            _holdClip.SampleAnimation(_palm.gameObject, _holdClip.length);
+        Walk(0);
+    }
+
+    // 根骨继续播原版站姿。只让右臂沿当前肘弯向前伸，手心保持在各端相同的交接点。
+    private void Hold()
+    {
+        var wrist = _palm.parent;
+        var elbow = wrist.parent;
+        var arm = elbow.parent;
+        var reach = _grip.position - arm.position;
+        float upper = Vector3.Distance(arm.position, elbow.position);
+        float lower = Vector3.Distance(elbow.position, wrist.position);
+        float distance = reach.magnitude;
+        if (distance > .001f && upper > .001f && lower > .001f)
+        {
+            var axis = reach / distance;
+            float along = Mathf.Clamp((upper * upper - lower * lower + distance * distance) / (2 * distance), 0, upper);
+            var bend = Vector3.ProjectOnPlane(_grip.parent.right - Vector3.up, axis).normalized;
+            var direction = axis * along + bend * Mathf.Sqrt(Mathf.Max(0, upper * upper - along * along));
+            arm.rotation = Quaternion.FromToRotation(elbow.position - arm.position, direction) * arm.rotation;
+            elbow.rotation = Quaternion.FromToRotation(wrist.position - elbow.position, _grip.position - elbow.position) *
+                elbow.rotation;
+        }
+        _palm.SetPositionAndRotation(_grip.position, _grip.rotation);
+    }
+
     public void Walk(float speed)
     {
+        if (_grabbing)
+            Hold();
         if (!_walker)
             return;
         // 原版 Speed 只切换站立与行走，步频要另按假人的实际水平速度调整。

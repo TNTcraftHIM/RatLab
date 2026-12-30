@@ -45,6 +45,17 @@ internal static class LocalView
 
     internal static bool ApplyPhone() => Plugin.TaskEnabled(TaskFeatures.Phone) && PhoneDial.Apply(Session.Epoch);
 
+    private static void ResetEffects(in Frame frame)
+    {
+        HuntSound.Reset(frame);
+#if !RATLAB_PRACTICE
+        SelfCare.Reset();
+        CaughtTrap.Clear();
+        CageCheck.Reset();
+        TimingCheckHud.Hide();
+#endif
+    }
+
     public static void Receive(Frame frame)
     {
         if (frame.Phase != Phase.Tasks)
@@ -52,6 +63,7 @@ internal static class LocalView
         ServiceTask.Receive(frame.Phase == Phase.Off ? 0 : frame.TaskProgress);
         if (frame.Phase == Phase.Off)
         {
+            ResetEffects(frame);
             InteractionTimer.Reset();
             ResetCards();
             DuelView.Clear();
@@ -91,6 +103,7 @@ internal static class LocalView
         bool newRound = _epoch != epoch;
         if (newRound)
         {
+            ResetEffects(frame);
             // 本机房主的私信可能先于首份个人帧。只在仍有上一局状态时清理。
             if (_epoch != 0)
                 ResetCards();
@@ -193,6 +206,17 @@ internal static class LocalView
             CloakRules.Active(_state.Cloak, net.ServerTime.Time - _state.CloakAt);
     }
 
+    internal static bool HunterSilenced(ChefController chef)
+    {
+        if (!HuntRules.Silent(_state.HuntTier) || _state.HuntUntil <= 0 || !HasRoles || !chef || !chef.IsSpawned)
+            return false;
+        var game = GameManager.instance;
+        var net = chef.NetworkManager;
+        return net && net == game.NetworkManager && _state.HuntUntil > net.ServerTime.Time &&
+            (_state.Job != Job.Chef || (_state.Style == ChefStyle.Hunter && _state.Actor == chef.NetworkObjectId)) &&
+            ReferenceEquals(chef, Stealth.CurrentChef(game));
+    }
+
     // 渐隐和渐显仍保留脚步、震动及近身音乐。音效只在完全隐身期间静默。
     internal static bool FullyHidden(ChefController chef) => Cloaked(chef) &&
         CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt) == CloakPhase.Hidden;
@@ -229,7 +253,7 @@ internal static class LocalView
             return;
         // 被抱时只走原版嘲讽。塔罗师本人也用同一条目标请求，避免转身时改抽到旁边的鼠。
         if (GameManager.instance.GetControlledPlayerController() is not RatController rat || !rat || !rat.IsOwner ||
-            rat.IsHeldByChef || !TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job) ||
+            rat.IsHeldByChef || RatStatus.Restrained(rat) || !TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job) ||
             !rat.CanControlCharacter())
             return;
         if (state.Job == Job.Tarot)
@@ -310,10 +334,20 @@ internal static class LocalView
             DuelView.Tick(CurrentRound);
         Exile.Draw(CurrentRound);
         GambleView.Tick();
+#if !RATLAB_PRACTICE
+        TimingCheckHud.Tick();
+        CageCheck.Tick();
+#endif
         if (!InMatch)
         {
             if (_epoch != 0)
+            {
                 ResetCards();
+                HuntSound.Reset();
+#if !RATLAB_PRACTICE
+                SelfCare.Draw(false);
+#endif
+            }
             ResetCloak();
             WispVisual.Reset();
             if (!Plugin.Active)
@@ -330,6 +364,8 @@ internal static class LocalView
         if (_state.Phase == Phase.Match)
         {
             Puppet.Follow();
+            if (HuntRules.Silent(_state.HuntTier) || HuntSound.Playing)
+                HuntSound.Tick(game);
             // 离体和复活时，控制权与个人帧可能先后抵达。隐身和提示铃只随厨师变化。
             if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))
             {
@@ -354,7 +390,11 @@ internal static class LocalView
             TrapView.Draw(_state);
         }
         var canvas = GameCanvas.instance;
-        if (!Matches(actor) || !canvas || canvas.ShowLoadingScreen || !(canvas.CurrentScreen is GameScreen))
+        bool playing = Matches(actor) && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen;
+#if !RATLAB_PRACTICE
+        SelfCare.Draw(playing && _state.Phase == Phase.Match);
+#endif
+        if (!playing)
         {
             NativeHud.Hide();
             return;

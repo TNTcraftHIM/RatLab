@@ -144,7 +144,7 @@ internal struct Tuning
         GunRecallCd = 90,
         TarotCooldown = 30,
         GambleRange = 6,
-        GambleSeconds = 5,
+        GambleSeconds = 8,
         GambleCooldown = 30
     };
 

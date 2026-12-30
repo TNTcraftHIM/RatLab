@@ -7,7 +7,7 @@ public class RatReviveInteractable : Interactable
     public int Revives;
     public bool DelayOwnerUpdate;
     public override InteractionType InteractionType => InteractionType.Status_RequireInteraction;
-    public override float InteractionTime => 1;
+    public override float InteractionTime { [MethodImpl(MethodImplOptions.NoInlining)] get => 1; }
     [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeInteractedBy(PlayerController po) =>
         po is RatController && po != Target && Target.RatStateVar.Value == RatController.RatState.Stunned;
@@ -55,7 +55,11 @@ public class Mousetrap : Behaviour
     public bool DelayOwnerUpdate;
     public RatController StunTarget;
     public PlayerController PlacedBy;
-    public Mousetrap() => Placeable = new Placeable { Trap = this };
+    public Mousetrap()
+    {
+        Placeable = new Placeable { Trap = this };
+        Pickup.Trap = this;
+    }
 
     // In stock play the first rigidbody ends the search, even when it is food or a held item.
     [MethodImpl(MethodImplOptions.NoInlining)]

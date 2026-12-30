@@ -14,6 +14,13 @@ internal static class Recall
 
     public static void Reset() => _until = 0;
 
+    // 萨满在读条中让机器松手时，同一次折返也必须结束。
+    internal static void Interrupt(ulong actor)
+    {
+        if (Pending(actor))
+            Session.Emit(new Cast { Kind = EffectKind.RecallBlocked, Actor = actor, Start = _until });
+    }
+
     public static bool Begin(ChefController chef)
     {
         double now = chef.NetworkManager.ServerTime.Time;
@@ -23,7 +30,6 @@ internal static class Recall
 
         var anchor = FieldEffects.DecoyFor(chef.NetworkObjectId);
         var point = anchor.position;
-        Sentry.Reset();
         Session.Emit(new Cast
         {
             Kind = EffectKind.RecallStart,
@@ -66,6 +72,9 @@ internal static class Recall
     {
         if (cast.Kind == EffectKind.RecallStart)
         {
+            // 读条期间不再搜鼠。已扣住的鼠保留到成功交接或原期限结束。
+            if (!Sentry.Holding)
+                Sentry.Reset();
             _actor = cast.Actor;
             _until = cast.Start;
             return;
@@ -74,11 +83,13 @@ internal static class Recall
             return;
 
         Reset();
+        // 先解除读条锁。撤走机器人会清空扣留记录，须先由房主把同一只鼠交给真人。
+        bool taken = cast.Kind == EffectKind.RecallLand && Sentry.TakeOnReturn(cast.Actor);
         FieldEffects.RemoveDecoy(cast.Actor);
         if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
             !chef.IsOwner || !chef.IsSpawned || chef.NetworkObjectId != cast.Actor)
             return;
-        if (cast.Kind == EffectKind.RecallBlocked || chef.IsHoldingItem)
+        if (cast.Kind == EffectKind.RecallBlocked || (chef.IsHoldingItem && !taken))
         {
             NativeHud.Say(Words.Events["recall.cancel"]);
             return;

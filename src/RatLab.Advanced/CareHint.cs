@@ -1,22 +1,21 @@
-using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 // 只显示 SelfCare 已裁定的操作。原生交互候选、投掷键和中间的长按进度条仍归各自的写入者。
 internal static class CareHint
 {
+    internal static readonly TextTable Copy = new(typeof(CareHint), "traps");
     private static InteractElement _row;
-    private static (string Language, string Path, string Hold, string Action) _prompt;
+    private static (string Language, string Path, string Hold, string Action, string Release) _prompt;
     private static (string Language, int Percent, string Text) _progress;
 
     internal static string Injury { get; private set; }
 
     internal static void Tick(bool playing)
     {
-        if (!playing || Room.Current != Course.Traps || !Room.Ready ||
-            GameCanvas.instance.CurrentScreen is not GameScreen screen ||
+        if (!playing || GameCanvas.instance.CurrentScreen is not GameScreen screen ||
             GameManager.instance.GetControlledPlayerController() is not RatController rat)
         {
             Hide();
@@ -29,9 +28,9 @@ internal static class CareHint
             Release();
             Injury = state switch
             {
-                CareState.Hands => Room.Lessons["trap.care-drop"],
-                CareState.Moving => Room.Lessons["trap.care-stop"],
-                CareState.Busy => Room.Lessons["trap.care-busy"],
+                CareState.Hands => Copy["trap.care-drop"],
+                CareState.Moving => Copy["trap.care-stop"],
+                CareState.Busy => Copy["trap.care-busy"],
                 _ => null
             };
             return;
@@ -49,18 +48,25 @@ internal static class CareHint
         {
             Release();
             string binding = HudArt.Binding("Interact_Use_2");
-            _prompt = (language, path, Room.Lessons.Format("trap.care-hold", binding), Room.Lessons["trap.care-action"]);
+            _prompt = (language, path, Copy.Format("trap.care-hold", binding), Copy["trap.care-action"],
+                Copy.Format("trap.care-release", binding));
+        }
+        if (state == CareState.Ready && InputController.instance.PlayerInput.actions["Interact_Use_2"].IsPressed())
+        {
+            Release();
+            Injury = _prompt.Release;
+            return;
         }
         Show(screen);
 
         // 未治好时不能提前写成 100%。松键后只要伤势仍在，显示已保留的进度。
         int percent = Mathf.Clamp(Mathf.FloorToInt(SelfCare.Progress * 100f), 0, 99);
         if (percent == 0 && state == CareState.Ready)
-            Injury = Room.Lessons["trap.care-ready"];
+            Injury = Copy["trap.care-ready"];
         else
         {
             if (_progress.Language != language || _progress.Percent != percent)
-                _progress = (language, percent, Room.Lessons.Format("trap.care-progress", percent));
+                _progress = (language, percent, Copy.Format("trap.care-progress", percent));
             Injury = _progress.Text;
         }
     }

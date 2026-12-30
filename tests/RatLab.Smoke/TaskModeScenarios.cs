@@ -28,7 +28,7 @@ internal static partial class Scenarios
         priority.Value = true;
         roles.Value = false;
         foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32",
-            "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38", "0.0.39", "0.0.40", "0.0.41" })
+            "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38", "0.0.39", "0.0.40", "0.0.41", "0.0.49" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);
@@ -56,10 +56,22 @@ internal static partial class Scenarios
 
         tasks.Value = false;
         BeginServiceRound(original);
-        Require(Last(Runner).Features == TaskFeatures.None && Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef &&
+        Require(Last(Runner).Features == TaskFeatures.CageCheck && Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef &&
             StockPhone(phone) && TaskScene.PhoneShows == shows &&
             Last(Chef).TrapMeters == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
-            "turning off tasks preserves roles and their trap setting while disabling all task overrides");
+            "turning off tasks preserves roles, cage timing and the trap setting while disabling all task overrides");
+        var cage = MatchOption("CageCheck");
+        cage.Value = false;
+        Require(Last(Runner).Features == TaskFeatures.CageCheck, "mid-round edits do not remove a live cage check");
+        BeginServiceRound(original);
+        Require(Last(Chef).Features == TaskFeatures.None && Last(Runner).Features == TaskFeatures.None,
+            "the next same-version role match honors the disabled cage check");
+        cage.Value = true;
+        MatchOption("Traps").Value = false;
+        BeginServiceRound(original);
+        Require(Last(Chef).Features == TaskFeatures.CageCheck && Last(Runner).TrapMeters == -1,
+            "turning traps off does not suppress the role-only cage timing check");
+        MatchOption("Traps").Value = true;
         var roleFrame = (byte[])Snapshot(Chef).Clone();
         CheckOriginalQuestions();
         CheckBottle(false);
@@ -74,10 +86,11 @@ internal static partial class Scenarios
             BeginServiceRound(original);
             Tick(Time.time + 1);
             var packets = StatePackets(start, withRoles);
-            Require(packets.All(packet => DecodeSnapshot(packet).Features == TaskFeatures.Phone) &&
-                Last(Runner).Features == TaskFeatures.Phone && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
+            var active = withRoles ? TaskFeatures.Phone | TaskFeatures.CageCheck : TaskFeatures.Phone;
+            Require(packets.All(packet => DecodeSnapshot(packet).Features == active) &&
+                Last(Runner).Features == active && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
                 Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
-                "all live frames enable only the random phone and the only replacement is an approved card");
+                "random dialing is independent of roles, while cage timing requires a same-version role match");
             CheckOriginalQuestions();
             CheckBottle(false);
             CheckPhoneReplay(phone, late: !withRoles);
@@ -210,8 +223,8 @@ internal static partial class Scenarios
         Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
         roles.Value = true;
         BeginServiceRound(original);
-        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.None &&
-            Last(Chef).GoalLockUntil == 0 && UiProbe.CableOrder == 0, "a later role match inherits no task flags or lock");
+        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck &&
+            Last(Chef).GoalLockUntil == 0 && UiProbe.CableOrder == 0, "a later role match keeps the cage check without inheriting archived flags or locks");
         var taskFrame = (byte[])snapshot.Clone();
         BitConverter.GetBytes(_epoch).CopyTo(taskFrame, 0);
         AsGuest(Chef, messages =>
@@ -321,6 +334,7 @@ internal static partial class Scenarios
                     config.Saved[("Match", "Tasks")] = saved.Value;
                     config.Saved[("Match", "MoveEmptyCage")] = saved.Value;
                     config.Saved[("Match", "RandomPhone")] = saved.Value;
+                    config.Saved[("Match", "CageCheck")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
                     config.Saved[("Rats", "Wisp")] = saved.Value;
@@ -341,6 +355,9 @@ internal static partial class Scenarios
                     $"task default stays off for roles={roles} and saved tasks={saved}, preserving explicit values");
                 Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
                     "the phone defaults on and keeps an explicit saved choice");
+                var cage = (ConfigEntry<bool>)config.Items[("Match", "CageCheck")];
+                Require(cage.DefaultValue && cage.Value == (saved ?? true),
+                    "cage timing defaults on and preserves either explicit setting independently of the role switch");
                 var moveCage = (ConfigEntry<bool>)config.Items[("Match", "MoveEmptyCage")];
                 Require(moveCage.DefaultValue && moveCage.Value == (saved ?? true),
                     "cage movement defaults on and preserves an explicit saved choice");

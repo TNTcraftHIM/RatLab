@@ -46,10 +46,9 @@ internal static class Movement
 #endif
 
     // 定身跟随被命中的身体。百变鼠在这期间换招也不能提前解除。
-    private static bool Rooted(RatController rat) =>
-#if RATLAB_PRACTICE
-        rat == TrapSnare.PracticeCatch.Rat ||
-#endif
+    private static bool Rooted(RatController rat) => RatStatus.Restrained(rat) || EchoRooted(rat);
+
+    private static bool EchoRooted(RatController rat) =>
         rat.IsOwner && LocalView.TryGetActorFrame(rat, out var state) && state.Cue == Cue.Rooted &&
         state.CueUntil > rat.NetworkManager.ServerTime.Time && RatStatus.CanLocate(rat);
 
@@ -92,10 +91,11 @@ internal static class Movement
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
             return true;
-#if RATLAB_PRACTICE
-        // 练习鼠共用所有者，切到厨师或救援者后，中夹的身体仍会执行原版物理步。
-        if (rat == TrapSnare.PracticeCatch.Rat)
+        // 判定跟随身体，切换练习视角后仍然有效。夹住的鼠继续受重力和地面碰撞约束。
+        if (CaughtTrap.Held(rat))
         {
+            if (_owner == rat)
+                _active = Step.None;
             rat.IsSprinting = false;
             StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
             // 原版自然醒会向上弹，短暂离开救援准星。脚仍在夹中时只拦上行，保留下落和触地判定。
@@ -103,14 +103,17 @@ internal static class Movement
                 rat.Velocity.y = 0f;
             return true;
         }
-#endif
-        if (Puppet.IsShell(rat))
+        bool shell = Puppet.IsShell(rat);
+        if (shell || Sentry.Held(rat))
         {
-            // 外层只跟随内部角色。不能在同一物理步又按自己原来的输入跳跃或执行摔落。
+            // 套身或被机器厨师扣住时只跟随持有者。保留 Update 的转头与饥饿。
+            if (_owner == rat)
+                _active = Step.None;
             ___inputJumpStart = ___inputJumpEnd = false;
             rat.IsSprinting = false;
             rat.Velocity = Vector3.zero;
-            Puppet.Follow();
+            if (shell)
+                Puppet.Follow();
             return false;
         }
         if (!rat.IsControlled)
@@ -152,21 +155,22 @@ internal static class Movement
                 RunDuel(rat);
             return true;
         }
-        if (Rooted(rat))
+        if (EchoRooted(rat))
             StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
         if (!LocalView.TryGetState(rat, out var state))
             return true;
 
-        // 查笼位要做物理检测。飞鼠、移动增益和追猎追加消耗才需要在这一步判断。
+        // 受伤只影响冲刺支出。没有职业移动效果时不在这一步查笼位。
         double remaining = state.Job is Job.Trickster or Job.Fighter or Job.Puppeteer
             ? state.BoostUntil - rat.NetworkManager.ServerTime.Time : 0;
-        if (state.Job != Job.Glider && remaining <= 0 && state.HuntTier == 0)
-            return true;
-        if (RatStatus.CageBlocks(rat, state.Job))
+        bool skill = state.Job == Job.Glider || remaining > 0;
+        if (!skill && state.HuntTier == 0 && state.TrapMeters <= 0)
             return true;
 
         float energy = Math.Max(0f, rat.SprintAmountVar.Value);
         __state = (Step.None, energy, 0f);
+        if (!skill || RatStatus.CageBlocks(rat, state.Job))
+            return true;
         if (state.Job == Job.Glider)
         {
             if (rat.HeldObject || !Free(rat))

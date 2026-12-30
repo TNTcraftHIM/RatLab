@@ -1,13 +1,5 @@
 ﻿# Dot-sourced by ReorderEvidence.ps1. Validates GravityAnomaly (reorder-17, wire 26, layout 15).
 # Note: vanilla CandleInteractable is extinguish-only here without a lighter and Relight.
-function Assert-FlatAnchor([string]$Observed, [int]$ExpX, [int]$ExpZ, [int]$Tolerance = 4) {
-    if ($Observed -cnotmatch '^-?\d+,-?\d+,-?\d+$') { throw "Invalid anchor $Observed." }
-    $parts = $Observed -split ','
-    if ([math]::Abs([int]$parts[0] - $ExpX) -gt $Tolerance -or [math]::Abs([int]$parts[2] - $ExpZ) -gt $Tolerance) {
-        throw "Wrong flat anchor $Observed, expected ($ExpX, *, $ExpZ)."
-    }
-}
-
 function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor) {
     $active = $room -eq 17
     $holidays = $theme -eq 2
@@ -31,9 +23,9 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
         throw "Invalid GRAVITY_SHAPE invariant on $Side round $round."
     }
 
-    # Exact vertex count is intentionally unpinned; pin after the first live GPU run.
+    # Each of the 45 strokes in GravityAnomaly.cs has four vertices.
     $tab = [int]$World.tab
-    if ([int]$sf.tab -ne $tab -or ($active -and $tab -le 0) -or (!$active -and $tab -ne 0)) {
+    if ([int]$sf.tab -ne $tab -or $tab -ne (180 * [int]$active)) {
         throw "Invalid gravity Tab vertex count ($tab) on $Side round $round."
     }
 
@@ -65,17 +57,17 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
             throw "Invalid active gravity geometry, lighting, clearance or label on $Side round $round."
         }
         Assert-ReorderAnchor $World.table6 '1440,113,500' 4
-        Assert-FlatAnchor $World.high1 685 -285 4
-        Assert-FlatAnchor $World.candle 689 -289 4
-        Assert-FlatAnchor $World.gift 1460 592 4
+        Assert-ReorderAnchor $World.high1 '685,145,-285' 4
+        Assert-ReorderAnchor $World.candle '689,154,-289' 4
+        Assert-ReorderAnchor $World.gift '1460,123,592' 4
         Assert-ReorderAnchor $World.float1 '1090,148,546' 2
         Assert-ReorderAnchor $World.float2 '962,110,580' 2
     } else {
         if ($sf.label -cne '-') { throw "Unexpected gravity label after reset on $Side round $round." }
         Assert-ReorderAnchor $World.table6 '781,113,740' 4
-        Assert-FlatAnchor $World.high1 1432 503 4
-        Assert-FlatAnchor $World.candle 1436 499 4
-        Assert-FlatAnchor $World.gift 801 832 4
+        Assert-ReorderAnchor $World.high1 '1432,145,503' 4
+        Assert-ReorderAnchor $World.candle '1436,154,499' 4
+        Assert-ReorderAnchor $World.gift '801,123,832' 4
     }
 
     if (@($rows -cmatch ' (?:COMBO_ROSTER|COMBO_ROW|REORDER_WALK|REORDER_EXIT|REORDER_DOOR|REORDER_POINT|REORDER_NOTICE|REORDER_ANSWER) ').Count -or

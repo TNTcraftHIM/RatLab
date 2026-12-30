@@ -86,6 +86,30 @@ public class PartyBudgetTests
     }
 
     [Fact]
+    public void TheGuideDoesNotAddCaptureCreditForTheRobotOrChargeTheSameInjuryTwice()
+    {
+        using var stream = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("abilities.json");
+        using var guide = JsonDocument.Parse(stream);
+        var moves = guide.RootElement.EnumerateArray().SelectMany(r => r.GetProperty("moves").EnumerateArray())
+            .ToDictionary(m => m.GetProperty("id").GetString());
+        var warden = moves["scarecrow.double"];
+        Assert.Contains("追到身边扣住才报警", warden.GetProperty("trigger").GetString());
+        Assert.Contains("按交互键接手", warden.GetProperty("trigger").GetString());
+        Assert.All(warden.GetProperty("cases").EnumerateArray(), branch =>
+            Assert.All(branch.GetProperty("results").EnumerateArray(), result =>
+                Assert.Contains(result.GetString(), new[] { "decoy", "alarm", "return" })));
+
+        var trap = moves["trap.set"];
+        var cue = trap.GetProperty("atoms").EnumerateArray()
+            .Single(atom => atom.GetProperty("op").GetString() == "play_cry").GetProperty("effect").GetString();
+        Assert.Contains("拆夹和治疗分别在 40% 判定一次", cue);
+        Assert.Contains("走路不能治伤", trap.GetProperty("counter").GetString());
+        Assert.Contains($"增加 {HuntRules.InjuryPressure}%", trap.GetProperty("counter").GetString());
+        Assert.All(trap.GetProperty("cases").EnumerateArray(), branch =>
+            Assert.InRange(branch.GetProperty("results").EnumerateArray().Count(r => r.GetString() == "cry"), 0, 1));
+    }
+
+    [Fact]
     public void EachV25RoomExampleUsesItsOriginalNineRolePool()
     {
         var source = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("party-v25.csv");

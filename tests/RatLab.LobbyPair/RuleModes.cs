@@ -15,7 +15,7 @@ public sealed partial class TrioProbe
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
     private const string TasksOff = "原版任务增强已关。可以先设置，开启后生效。";
     private const string TasksSolo = "只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。";
-    private const string TasksHome = "任务点、复活法阵、电话号码、扩展任务和任务锁定。可单独开启。";
+    private static string TasksHome => Catalog["home.tasks"].Chinese;
     private const string RulesNotice = "点名称看详情，右侧开关下局生效。大厅里只有房主能改。";
     private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
@@ -24,7 +24,7 @@ public sealed partial class TrioProbe
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
-    private const string Relight = "回头点灯";
+    private const string Relight = "回头点灯", CageTiming = "开笼时机判定";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
         ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true), ("ExpandedGoals", Pool, true),
@@ -37,8 +37,8 @@ public sealed partial class TrioProbe
         ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
-    // Eight role switches or steps and each task setting change once, then return to their original values.
-    private static int RuleWrites => 2 * (8 + TaskSwitches.Length) + RuleModes.Length;
+    // Nine role switches or steps and each task setting change once, then return to their original values.
+    private static int RuleWrites => 2 * (9 + TaskSwitches.Length) + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
@@ -70,9 +70,10 @@ public sealed partial class TrioProbe
     private static bool RolePreview(bool on, bool challenge) =>
         PauseNotice(challenge) && (bool)FindRow("Note", Preview) == (!challenge && on) &&
         (bool)FindRow("Note", RolesOff) == (!challenge && !on);
-    private static bool RolePage(bool on, bool challenge = false, bool poison = false) => Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
+    private static bool RolePage(bool on, bool challenge = false, bool poison = false, bool timing = true) => Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
         Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) && Value(Traps, ToggleText(false)) &&
-        NoteFromCatalog("map.traps", 12) && NoteFromCatalog("map.heal") &&
+        NoteFromCatalog("map.traps") && NoteFromCatalog("map.heal") &&
+        Value(CageTiming, ToggleText(timing)) && NoteFromCatalog("map.cage-check") &&
         Value(Poison, ToggleText(poison)) && NoteFromCatalog("map.poison-alarm") &&
         !FindRow("Button", "老鼠职业") && !FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
@@ -186,6 +187,8 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> ExerciseSwitches()
     {
         yield return OpenDetails(RoleTitle, RulesTitle, RolesEnabled);
+        foreach (var wait in ToggleSwitch("CageCheck", CageTiming, true, enabled => RolePage(true, timing: enabled)))
+            yield return wait;
         foreach (var wait in ToggleSwitch("PoisonAlarm", Poison, false, enabled => RolePage(true, poison: enabled)))
             yield return wait;
         yield return Open("厨师通用", () => CommonPage(true));
@@ -251,7 +254,7 @@ public sealed partial class TrioProbe
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "MoveEmptyCage" or "CageHunger" or "Wisp" or "Tarot" or "Gambler" or "RandomPhone")
+            if (poolSwitch || key is "PoisonAlarm" or "MoveEmptyCage" or "CageHunger" or "Wisp" or "Tarot" or "Gambler" or "RandomPhone" or "CageCheck")
             {
                 Dump(stage);
                 if (!restore)

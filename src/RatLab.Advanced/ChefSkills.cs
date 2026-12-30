@@ -168,6 +168,8 @@ internal static partial class ChefSkills
         }
         Stealth.Break(chef);
         _cooldown.Spend(now, style);
+        if (style == ChefStyle.Hunter)
+            _cooldown.Reduce(now, HuntRules.CooldownReduction(_cooldown.DurationFor(style), Hunt.Tier));
         return true;
     }
 

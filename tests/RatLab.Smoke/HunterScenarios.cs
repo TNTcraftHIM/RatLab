@@ -39,8 +39,8 @@ internal static partial class Scenarios
         Tick(start);
         Draw();
         var active = Snapshot(free);
-        Require(Last(Chef).Wait == 26 && Last(Chef).HuntUntil == start + 20 && Last(Chef).HuntTier == 4 &&
-            UiProbe.TrailSeconds == 5.5f && active[257] == 4 &&
+        Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 26 && Last(Chef).HuntUntil == start + 20 && Last(Chef).HuntTier == 4 &&
+            UiProbe.TrailSeconds == 8 && active[257] == 4 &&
             rats.All(rat => Last(rat).HuntTier == 4 && Last(rat).HuntUntil == start + 20),
             "the twenty-second hunt reports four actual prisoners to both sides with the capped trail window");
         // No native Update ran here. Only the extra fraction of the normal .25 / 10 hunger expense is present.
@@ -65,43 +65,54 @@ internal static partial class Scenarios
         Chef.PhysicsTick();
         Require(Last(Chef).HuntTier == 3 && Last(free).HuntTier == 3 && Last(free).HuntUntil == start + 20 &&
             Almost(beforeRescue - free.HungerAmountVar.Value, .01125f) && Almost(Chef.WalkDuringStep, 1.4f) &&
-            UiProbe.TrailSeconds == 5.5f, "a four-to-three rescue updates the live count without reducing capped bonuses");
+            UiProbe.TrailSeconds == 8, "a four-to-three rescue updates the live count without reducing capped bonuses");
+        var three = Snapshot(free);
         Fighter.caged = false;
+        Tick(start + .1875f);
+        Draw();
+        Chef.PhysicsTick();
+        Require(Last(free).HuntTier == 2 && UiProbe.TrailSeconds == 7.5f && Almost(Chef.WalkDuringStep, 1.4f),
+            "two prisoners add half a second of tracking without another speed increase");
+        var two = Snapshot(free);
         Scout.RatStateVar.Value = RatController.RatState.Dead;
         Tick(start + .25f);
         Draw();
         Chef.PhysicsTick();
-        Require(Last(free).HuntTier == 1 && UiProbe.TrailSeconds == 4.5f && Almost(Chef.WalkDuringStep, 1.3f),
-            "rescue and death immediately reduce both the trail window and the speed tier");
+        Require(Last(free).HuntTier == 1 && UiProbe.TrailSeconds == 7 && Almost(Chef.WalkDuringStep, 1.4f),
+            "one prisoner still grants the full fifteen additional points while following");
         Other.caged = false;
         float hunger = free.HungerAmountVar.Value;
         Tick(start + .5f);
-        Require(Last(free).HuntTier == 0 && free.HungerAmountVar.Value == hunger && Last(Chef).HuntUntil == start + 20,
+        Draw();
+        Chef.PhysicsTick();
+        Require(Last(free).HuntTier == 0 && free.HungerAmountVar.Value == hunger && Last(Chef).HuntUntil == start + 20 &&
+            UiProbe.TrailSeconds == 4 && Almost(Chef.WalkDuringStep, 1.25f),
             "no remaining live prisoners means no pressure while the hunt itself continues");
         Tick(start + 19.875f);
         Require(Last(free).HuntUntil == start + 20, "the original hunt is still live just before its deadline");
         Tick(start + 20);
         Draw();
         Chef.PhysicsTick();
-        Require(Last(free).HuntUntil == 0 && Last(Chef).Wait == 6 && UiProbe.TrailSeconds == 0 && Chef.WalkDuringStep == 1,
+        Require(Last(free).HuntUntil == 0 && Last(Chef).Wait == 4 && UiProbe.TrailSeconds == 0 && Chef.WalkDuringStep == 1,
             "the exact deadline clears trails and acceleration without refunding cooldown");
         Time.deltaTime = oldDelta;
         Game.HungerTimeVar.Value = oldHunger;
         UiProbe.Following = false;
 
-        // The 26-second cooldown ends between two snapshots. Exercise the actual Shift edge.
-        Tick(start + 25.875f);
+        // The discounted cooldown ends between snapshots. Exercise the actual Shift edge.
+        Tick(start + 23.875f);
         Require(Last(Chef).Wait == .125f, "the last snapshot still has a fraction of cooldown left");
         int denied = UiProbe.Denials;
         InputController.instance.sprint = true;
-        Tick(start + 25.9375f);
+        Tick(start + 23.9375f);
         Require(UiProbe.Denials == denied + 1 && Last(Runner).HuntUntil == 0, "an early press stays blocked");
         InputController.instance.sprint = true;
-        Tick(start + 26);
-        Require(Last(Runner).HuntUntil == start + 46 && Last(Chef).Wait == 26,
+        Tick(start + 24);
+        Require(Last(Runner).HuntUntil == start + 44 && Last(Chef).Wait == 26,
             "Shift at the cooldown deadline starts a new hunt without waiting for a ready snapshot");
 
         Time.time = start;
+        AudioProbe.Clear();
         AsGuest(free, messages =>
         {
             float Step(bool sprint = true)
@@ -113,17 +124,32 @@ internal static partial class Scenarios
             }
             Require(Almost(Step(), .4942f) && Almost(Step(false), .504f),
                 "the guest receives four prisoners but pays at most forty-five percent extra on actual spend");
+            Require(AudioProbe.Matches(true) && AudioProbe.Chimes.Count == 0,
+                "joining during a silent hunt suppresses footsteps and proximity without replaying an old bell");
+            messages.Inject(0, two);
+            Draw();
+            Require(AudioProbe.Matches(false) && AudioProbe.Chimes.Count == 1,
+                "dropping below three prisoners restores sound and plays one bell");
+            messages.Inject(0, three);
+            Draw();
+            messages.Inject(0, active);
+            Draw();
+            Require(AudioProbe.Matches(true) && AudioProbe.Chimes.Count == 2,
+                "entering tier three plays one bell and a fourth prisoner does not replay it");
             free.caged = true;
             Require(Almost(Step(), .496f), "a caged owner stops paying extra before the next server frame");
             free.caged = false;
             Tick(start + 2);
-            Require(Almost(Step(), .496f), "lost snapshots cannot leave a stale pressure effect active");
+            Draw();
+            Require(Almost(Step(), .496f) && AudioProbe.Matches(false) && AudioProbe.Chimes.Count == 2,
+                "lost snapshots clear pressure and sound suppression without replaying old cues");
             messages.Inject(0, active);
             Require(Almost(Step(), .4942f), "a fresh host frame restores pressure during the original window");
             Tick(start + 20);
             messages.Inject(0, active);
             Require(Almost(Step(), .496f), "a late frame cannot extend pressure past its server deadline");
         }, active);
+        AudioProbe.Clear();
         CheckRemoteHunt();
         CheckHuntExceptions();
         CheckHuntReports();
@@ -396,6 +422,8 @@ internal static partial class Scenarios
         Scout.caged = Other.caged = true;
         Runner.TauntServerRpc();
         Request(4, 0);
+        Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 30,
+            "two prisoners discount the opening hunt while preserving the four-second gap");
         float delta = Time.deltaTime;
         float hungerTime = Game.HungerTimeVar.Value;
         Time.deltaTime = .25f;
@@ -452,7 +480,7 @@ internal static partial class Scenarios
             UiProbe.Following = true;
             Draw();
             Chef.PhysicsTick();
-            Require(Almost(Chef.WalkDuringStep, 1.65f), "the remote hunter receives the configured speed plus one prisoner");
+            Require(Almost(Chef.WalkDuringStep, 1.75f), "the remote hunter receives the configured speed plus one prisoner");
             Tick(start + 1);
             AnalyzePrint(Runner);
             Require(UiProbe.HuntMarker && UiProbe.HuntMarks.Last().Until == start + 2 && messages.Sent.Count == 0,
@@ -482,7 +510,8 @@ internal static partial class Scenarios
         Runner.SprintAmountVar.Value = .5f;
         Runner.IsSprinting = true;
         Runner.PhysicsTick();
-        Require(Last(Chef).HuntTier == 30 && Last(Runner).HuntTier == 30 && Almost(Runner.SprintAmountVar.Value, .4942f),
+        Require(Last(Chef).HuntTier == 30 && Last(Chef).Wait == 22 && Last(Runner).HuntTier == 30 &&
+            Almost(Runner.SprintAmountVar.Value, .4942f),
             "thirty prisoners reach both peers while the remaining free rat pays the same forty-five percent");
         Runner.caged = true;
         Tick(Time.time + .125f);

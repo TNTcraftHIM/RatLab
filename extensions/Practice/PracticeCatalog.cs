@@ -138,7 +138,9 @@ internal static class PracticeCatalog
             new("two-rooms",
                 new PracticeEntry("reorder-cross", 9),
                 new PracticeEntry("reorder-delivery", ReorderLab.Delivery)),
-            new(new PracticeEntry("reorder-east-loop", ReorderLab.East))
+            new(new PracticeEntry("reorder-east-loop", ReorderLab.East)),
+            new(new PracticeEntry("reorder-openkitchen", ReorderLab.OpenKitchen)),
+            new(new PracticeEntry("reorder-anomaly", ReorderLab.GravityAnomaly))
         }),
         ("group.rooms", new Row[]
         {
@@ -176,6 +178,20 @@ internal static class PracticeCatalog
             new(CustomMap)
         })
     };
+
+    // 首页只保存已有课程的引用，选课、跨图和重练都沿用原入口。
+    internal static readonly PracticeEntry[] Featured = Array.ConvertAll(new[]
+    {
+        "reorder-openkitchen", "reorder-anomaly", "warden", "hunter", "spirit", "traps", "rescue"
+    }, id =>
+    {
+        foreach (var group in Groups)
+            foreach (var row in group.Rows)
+                foreach (var entry in row.Options)
+                    if (entry.Id == id)
+                        return entry;
+        throw new InvalidOperationException(id);
+    });
 
     internal static int GroupCount => Groups.Length;
     internal static string GroupTitle(int group) => Copy[Groups[group].Name];

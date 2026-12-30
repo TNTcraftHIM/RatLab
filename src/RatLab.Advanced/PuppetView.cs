@@ -93,6 +93,7 @@ internal static class PuppetView
     [HarmonyPostfix, HarmonyPatch(typeof(GameCamera), "LateUpdate")]
     private static void Guard(GameCamera __instance, ref Vector3 ___camVelo)
     {
+        GambleView.WidenBowlView(__instance);
         var previous = _viewer;
         _viewer = Watching(Puppet.Shell) ? Puppet.Shell : null;
         var owner = _viewer ? _viewer : previous;

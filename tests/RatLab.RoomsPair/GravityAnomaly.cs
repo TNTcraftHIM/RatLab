@@ -368,21 +368,34 @@ public sealed partial class TrioProbe
                 "four-way dining aisles around bunkers and ramp stay >= 1.60m");
         }
 
-        // Minimap floor plan overlay + bilingual label + peer-matched vertex count (unpinned magic number).
+        // Only layouts that cut new openings replace Quad. This map draws on a separate layer.
         var map = Root("Minimap");
         var quad = map.Find("Quad");
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
         var ink = map.Find("RatLab · Floor plan");
         Require(map.GetComponentsInChildren<Transform>().Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
-            (paper.name == "RatLab · Floor plan") == active && (bool)ink == active,
+            paper && paper.name != "RatLab · Floor plan" && (bool)ink == active,
             "gravity anomaly Tab floor plan matches selected layout");
-        int tabVerts = ink ? ink.GetComponent<MeshFilter>().sharedMesh.vertexCount : 0;
+        var overlay = ink ? ink.GetComponent<MeshFilter>().sharedMesh : null;
+        int tabVerts = overlay ? overlay.vertexCount : 0;
         bool chinese = SokLoc.instance.CurrentLanguage is "Chinese (Simplified)" or "Chinese (Traditional)";
         string label = chinese ? GravityLabelZh : GravityLabelEn;
         if (active)
         {
+            // Each stroke is a quad. Count the two covers, ramp, treads, arrow, decks and jump links.
+            const int strokes = 2 * 4 + 4 + 3 + 2 + 2 * 4 * 3 + 2 * 2;
+            Require(tabVerts == strokes * 4 && overlay.name == "RatLab · Floor plan" &&
+                ink.GetComponent<MeshRenderer>().enabled,
+                "gravity anomaly Tab overlay contains all 45 strokes");
+            var marks = overlay.vertices;
+            Require(marks.Count(v => FlatDistance(v, new(5.12f, 0, 4.75f)) < 1f) == 16 &&
+                marks.Count(v => FlatDistance(v, new(8.12f, 0, 1.16f)) < 1f) == 16 &&
+                marks.Any(v => FlatDistance(v, GravityRampToe) < 1f) &&
+                marks.Count(v => FlatDistance(v, GravityFloat1Top) < .75f) >= 48 &&
+                marks.Count(v => FlatDistance(v, GravityFloat2Top) < .6f) >= 48,
+                "gravity anomaly Tab covers, ramp and two floating platforms match the room");
             var labels = ink.GetComponentsInChildren<TextMeshPro>().Where(t => t.isActiveAndEnabled).ToArray();
-            Require(tabVerts > 0 &&
+            Require(
                 labels.Any(t => t.text == label && FlatDistance(t.transform.position, new(8.50f, 0f, 2.55f)) < .02f),
                 "gravity anomaly Tab floor plan carries the localized room label");
         }

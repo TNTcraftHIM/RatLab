@@ -5,8 +5,8 @@ namespace RatLab.Advanced;
 /// <summary>房主只移动替身。原版 ChefBot 的 NavAgent 属于真身，导航网格也未反映餐厅重排。</summary>
 internal sealed class Patrol
 {
-    // 站立视锥下缘看不到紧贴脚下的鼠，留出观察距离。
-    private const float StopDistance = 2.25f;
+    // 停在原版机器人的交互半径以内，给下一次视线采样留出余量。
+    private readonly float _stopDistance;
     private const float StepSeconds = .05f;
     private readonly Transform _anchor;
     private readonly Vector3 _lift, _bottom, _top;
@@ -19,6 +19,7 @@ internal sealed class Patrol
     {
         _anchor = anchor;
         _heading = anchor.forward;
+        _stopDistance = chef.Bot.InteractDistance * .9f;
         var body = chef.CharacterController;
         var bounds = body.bounds;
         _lift = Vector3.up * (body.transform.position.y - bounds.min.y);
@@ -56,7 +57,7 @@ internal sealed class Patrol
                 return;
             desired = delta / distance;
             speed = Tuning.Current.PatrolChaseTenths / 10f;
-            room = distance - StopDistance;
+            room = distance - _stopDistance;
         }
 
         _steerIn -= dt;

@@ -21,7 +21,7 @@ internal static partial class RoomChecks
     private static class TrapProbe
     {
         internal static InteractionKey? Down, Up;
-        internal static int Calls, Played, CareCries, PlacePresses;
+        internal static int Calls, Played, CareCries, UntrapCries, PlacePresses;
         internal static int TurnFrame = -1;
         internal static bool InvalidCry, SprintCry;
         internal static float LastCry;
@@ -64,10 +64,19 @@ internal static partial class RoomChecks
             if (eventReference.Guid != rat.FallDamageSound.Guid)
                 return;
             float interval = Time.time - LastCry;
-            bool treating = SelfCare.Active || (!CaughtTrap.Target && rat.GetComponentInChildren<RatReviveInteractable>().IsTimingVar.Value);
-            InvalidCry |= !rat.IsGroundedVar.Value || rat.IsStunnedOrDead() || rat.IsHeldByChef ||
+            var help = rat.GetComponentInChildren<RatReviveInteractable>();
+            bool untrapping = CaughtTrap.Target == rat && help.IsTimingVar.Value && help.InteractingPlayer == Exercises.Mice[1];
+            bool treating = SelfCare.Active || (!CaughtTrap.Target && help.IsTimingVar.Value && !rat.IsStunnedOrDead());
+            // 拆夹判定可以发生在眩晕中。其余痛叫仍须来自清醒的伤鼠。
+            InvalidCry |= !rat.IsGroundedVar.Value || (rat.IsStunnedOrDead() && !untrapping) || rat.IsHeldByChef ||
                 !TrapView.Attached(rat) || Vector3.Distance(pos, rat.CharacterController.transform.position) > .005f;
-            if (treating)
+            if (untrapping)
+            {
+                UntrapCries++;
+                InvalidCry |= rat.RatStateVar.Value == RatController.RatState.Dead ||
+                    !TrapSnare.UntrapDone(rat) || rat.moveTimer >= .35f || rat.IsSprinting;
+            }
+            else if (treating)
             {
                 CareCries++;
                 InvalidCry |= rat.moveTimer >= .35f || rat.IsSprinting;
@@ -90,7 +99,7 @@ internal static partial class RoomChecks
                 Mathf.Abs(value - SoundOcclusionManager.GetOcclusion(pos).Occlusion) < .02f);
             if (playing)
                 Played++;
-            Room.Trace($"Injury cry move={rat.moveTimer:F3} interval={interval:F3} sprint={rat.IsSprinting} treating={treating} pos={pos:F3} live={playing}");
+            Room.Trace($"Injury cry move={rat.moveTimer:F3} interval={interval:F3} sprint={rat.IsSprinting} treating={treating} untrapping={untrapping} pos={pos:F3} live={playing}");
         }
     }
 
@@ -120,7 +129,7 @@ internal static partial class RoomChecks
         Room.Select(Course.Traps);
         var trap = Exercises.PracticeTrap;
         var rack = Exercises.TrapRack;
-        TrapProbe.Calls = TrapProbe.Played = TrapProbe.CareCries = 0;
+        TrapProbe.Calls = TrapProbe.Played = TrapProbe.CareCries = TrapProbe.UntrapCries = 0;
         TrapProbe.InvalidCry = false;
         DrillInput.Move = Vector2.zero;
         // 与菜单实测一样，批处理无设备时只为本进程提供键鼠。Q、E、C 走原版动作表。
@@ -919,7 +928,13 @@ internal static partial class RoomChecks
             float saved = TrapSnare.CareProgress(rat);
             Check("only partial treatment contributes to the wound", caught ? saved == 0 :
                 saved is > 0 and < .4f && Mathf.Abs(saved - beforeRelease) < .035f);
+            Check("stopping before the prompt spends neither timing check", !TrapSnare.UntrapDone(rat) &&
+                !CareCheck.Done(rat) && CareLabel("Prompt/Action") == "" && CareLabel("Result") == "");
         }
+
+        // 清醒后拆夹，先按中一次再松手。下一次拆夹应从头读条，但同一把夹子不再出题。
+        if (caught && !stunned)
+            yield return CheckInterruptedUntrap(helper, rat, help);
 
         IEnumerator Hold(bool treatment)
         {
@@ -934,6 +949,9 @@ internal static partial class RoomChecks
             if (crossWake)
                 yield return Delay(rat.StunTimer - sample);
             int cries = TrapProbe.CareCries;
+            int untrapCries = TrapProbe.UntrapCries;
+            bool disarming = caught && !treatment;
+            bool missUntrap = disarming && timing == RescueTiming.Stunned;
             yield return TrapKeys(Key.E);
             float started = Time.time, remaining = rat.StunTimer;
             if (crossWake)
@@ -982,7 +1000,8 @@ internal static partial class RoomChecks
             if (treatment)
             {
                 Check("teammate treatment shows the timing cue while E stays held", Keyboard.current.eKey.isPressed &&
-                    CareLabel("Prompt/Keycap/Key") == "C" && CareLabel("Prompt/Action") == Room.Lessons["bottle.wait"]);
+                    CareLabel("Prompt/Keycap/Key") == "C" && CareLabel("Prompt/Action") == Room.Lessons["bottle.wait"] &&
+                    !TrapSnare.UntrapDone(rat) && !CareCheck.Done(rat));
                 while (help.IsTimingVar.Value && Time.time - started < 3.5f && CareLabel("Result") == "")
                     yield return null;
                 Check("missing the cue plays one pain cry at the patient and keeps treatment progress",
@@ -991,15 +1010,24 @@ internal static partial class RoomChecks
                     CareCheck.Done(rat) && Mathf.Abs(help.FillAmountVar.Value - carried - (Time.time - started) / duration) < .03f &&
                     TrapView.Attached(rat));
             }
+            else if (disarming && stunned)
+                yield return CheckUntrapCue(helper, rat, help, missUntrap);
             else
-                Check($"{phase} has no care progress or timing check", TrapSnare.CareProgress(rat) == 0 &&
-                    !CareCheck.Done(rat) && CareLabel("Prompt/Action") == "" && CareLabel("Result") == "");
+                Check($"{phase} has no treatment progress or new timing check", TrapSnare.CareProgress(rat) == 0 &&
+                    TrapSnare.UntrapDone(rat) == disarming && !CareCheck.Done(rat) &&
+                    CareLabel("Prompt/Action") == "" && CareLabel("Result") == "");
+            bool unexpected = false;
             while (help.IsTimingVar.Value && Time.time - started < duration + .5f)
+            {
+                unexpected |= CareLabel("Prompt/Action") != "" || (!treatment &&
+                    (CareCheck.Done(rat) || TrapSnare.CareProgress(rat) != 0 || TrapSnare.UntrapDone(rat) != disarming));
                 yield return null;
+            }
             float elapsed = Time.time - started;
             Check($"{source} {mode} {phase} ends after {elapsed:F3}s", !help.IsTimingVar.Value &&
                 !rat.IsStunnedOrDead() && Mathf.Abs(elapsed - (interrupted ? remaining : duration * (1 - carried))) < .2f &&
-                TrapProbe.CareCries == cries + (treatment ? 1 : 0));
+                !unexpected && !TrapSnare.UntrapDone(rat) &&
+                TrapProbe.UntrapCries == untrapCries + (missUntrap ? 1 : 0) && TrapProbe.CareCries == cries + (treatment ? 1 : 0));
         }
 
         if (caught || stunned)

@@ -11,36 +11,61 @@ internal sealed class TrapView
     private readonly ulong _actor;
     private readonly double _start;
     private float _received, _nextCry;
+    private float _progress, _clock;
+    private int _flags;
+    private bool _cried, _untrapCried;
     private RatController _rat;
 
     private TrapView(Cast cast)
     {
         _actor = cast.Actor;
         _start = cast.Start;
-        _received = Time.unscaledTime;
+        Update(cast);
         // 伤势可能比原版晕态先到。首帧不能沿用受伤前的跑动立即叫出声。
         _nextCry = Time.time + CryDelay;
         Bind();
     }
 
-    internal static bool Attached(RatController rat)
+    private void Update(Cast cast)
     {
-        if (!rat || !rat.IsSpawned || !LocalView.InMatch)
-            return false;
-        foreach (var trap in AttachedRats)
-            if (trap._actor == rat.NetworkObjectId && trap._rat == rat)
-                return true;
-        return false;
+        _received = Time.unscaledTime;
+        _progress = cast.X;
+        _flags = (int)cast.Y;
+        _clock = cast.Z;
+        if (Hold == 0)
+            _untrapCried = false;
     }
+
+    private int Hold => _flags & ~TrapSignal.Done;
+
+    private static TrapView Find(RatController rat)
+    {
+        if (rat && rat.IsSpawned && LocalView.InMatch)
+            foreach (var trap in AttachedRats)
+                if (trap._actor == rat.NetworkObjectId && trap._rat == rat)
+                    return trap;
+        return null;
+    }
+
+    internal static bool Attached(RatController rat) => Find(rat) != null;
+    internal static bool Caught(RatController rat) => Find(rat)?.Hold is TrapSignal.Stunned or TrapSignal.Awake;
+    internal static bool Awake(RatController rat) => Find(rat)?.Hold == TrapSignal.Awake;
+    internal static float SecondsLeft(RatController rat) => Find(rat) is { Hold: TrapSignal.Awake } view
+        ? Mathf.Max(0, view._clock - (Time.unscaledTime - view._received)) : 0;
+    internal static double InjuryStart(RatController rat) => Find(rat)?._start ?? -1;
+    internal static float CareProgress(RatController rat) => Find(rat)?._progress ?? 0f;
+    internal static float CareElapsed(RatController rat) => Find(rat) is { Hold: 0 } view ? view._clock : 0f;
+    internal static bool CueDone(RatController rat) => Find(rat) is { Hold: 0 } view && (view._flags & TrapSignal.Done) != 0;
+    internal static bool UntrapDone(RatController rat) => Find(rat) is { Hold: not 0 } view && (view._flags & TrapSignal.Done) != 0;
 
     internal static void Apply(Cast cast)
     {
         static bool Finite(float value) => value is > float.NegativeInfinity and < float.PositiveInfinity;
         var game = GameManager.instance;
-        if (!game || !game.NetworkManager || cast.Yaw is not (-1 or 0 or SnareRules.Distance) ||
+        if (!game || !game.NetworkManager || cast.Yaw is not (TrapSignal.Mark or TrapSignal.Cry or 0 or TrapSignal.Injury) ||
             !(cast.Start >= 0 && cast.Start < double.PositiveInfinity) || !Finite(cast.X) || !Finite(cast.Y) || !Finite(cast.Z))
             return;
-        if (cast.Yaw == -1)
+        if (cast.Yaw == TrapSignal.Mark)
         {
             TrapPreview.Mark(cast, game.NetworkManager.ServerTime.Time);
             return;
@@ -52,10 +77,21 @@ internal sealed class TrapView
                 continue;
             if (trap._start > cast.Start)
                 return;
-            // 每秒补发的是同一次受伤。只续期，不重置痛叫间隔。
+            if (cast.Yaw == TrapSignal.Cry)
+            {
+                // 房主先按顺序同步当前动作，再发痛叫。同次伤势下的拆夹和治疗各自只响一次。
+                ref bool cried = ref (trap.Hold != 0 ? ref trap._untrapCried : ref trap._cried);
+                if (trap._start == cast.Start && !cried)
+                {
+                    cried = true;
+                    trap.Cry();
+                }
+                return;
+            }
+            // 同一次受伤只更新进度、扣留和有效期，不重置痛叫间隔。
             if (cast.Yaw > 0 && trap._start == cast.Start)
             {
-                trap._received = Time.unscaledTime;
+                trap.Update(cast);
                 return;
             }
             AttachedRats.RemoveAt(i);
@@ -92,7 +128,7 @@ internal sealed class TrapView
 
     private bool Follow()
     {
-        if (Time.unscaledTime - _received > 2.5f)
+        if (Time.unscaledTime - _received > TrapSnare.RepeatSeconds + 2f)
             return false;
         // 补发可能早于对应网络对象生成。绑定后只跟随这个身体，不转移给复用编号的新鼠。
         if (ReferenceEquals(_rat, null))
@@ -112,9 +148,16 @@ internal sealed class TrapView
         {
             _nextCry = Time.time + 2f;
             // 只借原版受伤短音。Play 处理三维距离和遮挡，不触发摔伤、眩晕或嘲讽。
-            _rat.FallDamageSound.Play(_rat.CharacterController.transform.position);
+            Cry();
         }
         return true;
+    }
+
+    private void Cry()
+    {
+        if (_rat && _rat.IsSpawned && _rat.NetworkObjectId == _actor && _rat.CharacterController &&
+            _rat.CharacterController.enabled && GameCamera.instance && !_rat.FallDamageSound.IsNull)
+            _rat.FallDamageSound.Play(_rat.CharacterController.transform.position);
     }
 
     internal static void Clear()

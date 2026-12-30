@@ -94,7 +94,12 @@ internal static class RatStatus
     private static bool OnFoot(RatController rat) =>
         !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsHeldByChef && !rat.GetCurrentTeleport();
 
-    public static bool Free(RatController rat) => !rat.EnteredObject && OnFoot(rat);
+    internal static bool Restrained(RatController rat) => Sentry.Held(rat) || CaughtTrap.Held(rat);
+
+    // 夹在机关中的队友仍能被救。机器厨师手中的鼠须等释放后再处理。
+    internal static bool Helpable(RatController rat) => !rat.EnteredObject && !Sentry.Held(rat) && OnFoot(rat);
+
+    public static bool Free(RatController rat) => !CaughtTrap.Held(rat) && Helpable(rat);
 
     // 只有欺诈师可以在碗下发动。原版进碗会同时登记双方并把碗交给鼠的拥有者。
     internal static bool CanDecoy(RatController rat) => DecoySource(rat, out _);
@@ -103,7 +108,7 @@ internal static class RatStatus
     {
         var cover = rat.EnteredObject;
         bowl = cover as RatEnterable;
-        return OnFoot(rat) && (!cover || (bowl && bowl.IsSpawned && bowl.isActiveAndEnabled &&
+        return !Restrained(rat) && OnFoot(rat) && (!cover || (bowl && bowl.IsSpawned && bowl.isActiveAndEnabled &&
             bowl.NetworkManager == rat.NetworkManager && bowl.OwnerClientId == rat.OwnerClientId &&
             bowl.EnteredBy == rat && bowl.CanBeInteractedBy(rat)));
     }

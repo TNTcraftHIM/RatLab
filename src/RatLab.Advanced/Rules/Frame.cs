@@ -8,8 +8,8 @@ internal enum Phase { Off, Match, Tasks }
 [System.Flags]
 internal enum TaskFeatures : byte
 {
-    None = 0, Cables = 1, Bottle = 2, Notes = 4, Phone = 8,
-    All = Cables | Bottle | Notes | Phone
+    None = 0, Cables = 1, Bottle = 2, Notes = 4, Phone = 8, CageCheck = 16,
+    All = Cables | Bottle | Notes | Phone | CageCheck
 }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
@@ -62,7 +62,7 @@ internal partial struct Frame
     public double HuntUntil;
     // 界面显示实际在笼鼠数，效果在 HuntRules 内统一封顶。
     public byte HuntTier;
-    // −1 禁用鼠夹改动，0 无夹伤，正值是本人恢复前还要走的距离。
+    // 保留旧字段位置。−1 关闭，0 健康，12 受伤。治疗进度另由 Trap 事件更新。
     public float TrapMeters;
     // 本局锁定的任务内容。
     public TaskFeatures Features;
@@ -90,11 +90,55 @@ internal partial struct PuppetRequest
         DuelState.Finite(X, Y, Z) && DuelState.Finite(Dx, Dy, Dz) && (Dx != 0 || Dy != 0 || Dz != 0);
 }
 
+// 同次伤势沿用开始时刻。自疗的按下、保持和松开只作用于本人，时机判定也可指向队友。
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct CareRequest
+{
+    public const byte StartAction = 1, Hold = 2, Stop = 3, Cue = 4, UntrapCue = 5;
+    public ulong Actor, Target;
+    public double Start;
+    public byte Action, Detail;
+
+    public readonly bool Valid => Start is >= 0 and < double.PositiveInfinity && Action switch
+    {
+        StartAction or Hold or Stop => Actor == Target && Detail == 0,
+        Cue or UntrapCue => Detail <= 1,
+        _ => false
+    };
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct SnareRequest
+{
+    // 题号随 Cast.X 下发，取可由单精度精确表示的正整数。
+    public const uint MaxTurn = 16777215;
+    public ulong Actor;
+    public uint Turn;
+    public byte Direction;
+
+    public readonly bool Valid => Turn is >= 1 and <= MaxTurn && Direction is >= 1 and <= 4;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct CageReport
+{
+    public ulong Actor, Door;
+    public byte Result;
+
+    public readonly bool Valid => Actor != Door && Result is >= 1 and <= 3;
+}
+
+internal static class TrapSignal
+{
+    internal const float Injury = 12f, Mark = -1f, Cry = -2f;
+    internal const int Stunned = 1, Awake = 2, Done = 4;
+}
+
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl
+    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
@@ -106,6 +150,9 @@ internal enum EffectKind
 // ExileFailed 带原回场点，ExileReturned 表示通关，XYZ 和 Yaw 全为零。
 // NoCageSite 只发给搬笼的厨师。Actor 是厨师身体，Start 为房主判定无空位的时刻，不含位置。
 // Bowl 的 Actor 是真碗的网络编号。Start 为施放时刻，XYZ 与 Yaw 给出分身起点及朝向。
+// Trap 以 Yaw 区分夹口、受伤、痛叫和解除。受伤时 XYZ 依次为治疗比例、状态和秒数。
+// SnarePrompt 只发给受困鼠。Start 为脱夹截止时间，XYZ 为题号、方向和进度，全零清题。
+// WardenEnd 指原厨师，WardenHold 指被扣鼠身，Start 都沿用本次机器厨师的放置时刻。
 // Patrol 的 Actor 和 Start 沿用放置事件，只同步机器厨师的位置和朝向。RecallStart 带停步姿态和读条截止时间。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast

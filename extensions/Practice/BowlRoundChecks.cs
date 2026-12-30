@@ -135,7 +135,7 @@ internal static partial class RoomChecks
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
         var bowl = bowls[occupied];
-        var secret = BowlHud.Copy.Format("bowl.rat", occupied + 1);
+        var secret = BowlHud.Copy[occupied switch { 0 => "bowl.rat-left", 1 => "bowl.rat-middle", _ => "bowl.rat-right" }];
         var rest = bowls.Select(b => b.transform.position).ToArray();
         bool Covered() => BowlRound.Phase == BowlPhase.Choosing && BowlRound.Until == until && bowl && bowl.IsSpawned &&
             rat.EnteredObject == bowl && bowl.EnteredBy == rat && bowl.OwnerClientId == rat.OwnerClientId;
@@ -156,7 +156,8 @@ internal static partial class RoomChecks
         yield return HubKey(Key.T);
         yield return Delay(.15f);
         Check("bowls T shows the rat its actual hiding place without moving the bowl", rat.IsControlled &&
-            Covered() && BowlLabel(secret) && Drift(occupied) < .01f);
+            Covered() && BowlLabel(secret) && Drift(occupied) < .01f &&
+            Mathf.Abs(GameCamera.instance.Cam.fieldOfView - GameCamera.instance.FirstPersonRatFov) < .2f);
         if (_failed != 0)
             yield break;
         Snapshot("bowls-inside");

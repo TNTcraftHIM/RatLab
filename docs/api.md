@@ -83,8 +83,10 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 9 | 两间房，四张桌，长桌不动，后场对调 | 22 |
 | 11 | 三门配货间，保留长桌和原版任务抽签 | 23 |
 | 12 | 洗杯后廊，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
+| 13 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)，北、东拱门和南巷 | 25 |
+| 15 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)，翻桌掩体、斜坡和跳台 | 26 |
 
-手选 `Room = 12`、`13`、`14`、`15` 时分别返回 8、9、11、12。`Room = 11` 是随机整厅重排，只抽布局 1～4。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7、10 不占用联机房型。判断后场对调时匹配 1、3、4、9，判断长桌移动时只匹配 2、3、4。布局 8、9、11、12 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。
+手选 `Room = 12～17` 时依次返回 8、9、11、12、13、15。布局 14 未分配。`Room = 11` 是随机整厅重排，只抽布局 1～4。[单人练习](../extensions/Practice/README.md#整张餐厅)独有的 5～7、10 不占用联机房型。判断后场对调时匹配 1、3、4、9，判断长桌移动时只匹配 2、3、4。布局 8、9、11、12、13、15 均保留[长桌酒瓶点](slot-review.md#餐厅长桌的酒瓶)。
 
 [RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 
@@ -131,6 +133,8 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 **猜碗保留原版抓取。** [揭碗](../src/RatLab.Advanced/BowlProps.cs)走物品拾取。揭对并放下碗后，厨师须重新对准原鼠抓取，仍受 `Capture` 保护。房主确认 `HeldRat` 与 `HeldByVar` 后，厨师抱着鼠回场。角色的控制人不变。
 
+**机器厨师扣住鼠时不会建立真人抓持。** [Sentry](../src/RatLab.Advanced/Sentry.Hold.cs) 只跟踪本轮被扣的身体。真人空手接手仍走原版抓取与 `Capture` 检查，双方持有一致后才撤回机器厨师。机器扣留和地夹扣留均不计送笼。
+
 **送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。按玩家的本条命累计，内鬼也适用。法阵复活或[借尸还魂](protocol.md#通灵师归位与还魂)成功后清除本人记录。主动归位、生前借尸、离笼和普通救醒均保留次数。倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
 
 通灵师死后控制原版幽灵。房主用 `Round.ControlledPlayer(clientId)` 查询当前身体。还魂由 Advanced 处理，幽灵按键不触发鼠身的 `Round.Taunted`，复活也不会重新触发 `Round.Started`。
@@ -147,7 +151,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
-例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。只开任务且保留餐厅目标时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报或版本不符时，跳过塔罗师、赌徒、枪手、放逐者、随机电话号码和扩展任务，其他职业仍可分配。这四个职业还要求恰有一名真人厨师及至少一只鼠。详见[对局生命周期](protocol.md#对局生命周期)。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。只开任务且保留餐厅目标时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报或版本不符时，跳过塔罗师、赌徒、守望者、枪手、放逐者、随机电话号码、开笼判定和扩展任务，其他职业仍可分配。这五个职业还要求恰有一名真人厨师及至少一只鼠。详见[对局生命周期](protocol.md#对局生命周期)。
 
 餐厅扩建、桌间隔断和重排由 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在房主提议和确认地图时各检查一次。房主未安装 Advanced 时可独立改图。若已登记 `ratlab.advanced`，须有同版有效实例并实现 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs)，否则保留原图。Advanced 通过 `AllowsLayoutChanges` 读取自己的预设，两项都关时无需客机上报，任一项开启时要求全员上报同版 Advanced。客机无权批准改图。两种独立挑战跳过此检查，仍按地图协议确认。
 
@@ -202,6 +206,8 @@ private void OnDisable()
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。核对原文时只读指定语言列，显示嵌套职业名时沿用本机词表的缺字回退。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
 以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 [67 项参数](protocol.md#身份与技能参数)同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
+
+`[Match] CageCheck` 在「职业对抗」页，默认开启。全员同版时职业局可启用[开笼时机判定](protocol.md#开笼时机判定)，与原版任务增强独立。地夹、拆夹和治疗仍由 `[Match] Traps` 控制。这些判定由 Advanced 处理，不新增公开 API 事件。
 
 「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 

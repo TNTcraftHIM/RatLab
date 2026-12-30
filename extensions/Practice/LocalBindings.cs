@@ -134,6 +134,38 @@ namespace RatLab.Advanced
             Room.Toast(Reports.Count == 0 ? Room.Lessons["mole.missed"] : Room.Lessons.Format("mole.found", Reports.Count));
         }
 
+        // 多只陪练共用房主连接，只有当前操作的鼠可以上报自己的输入。
+        private static RatController TrapOperator(ulong actor) =>
+            Room.Ready && Room.Current == Course.Traps && Plugin.TrapsEnabled &&
+            GameManager.instance.GetControlledPlayerController() is RatController rat && rat &&
+            rat.IsSpawned && rat.IsControlled && rat.NetworkObjectId == actor ? rat : null;
+
+        public static void RequestCare(ulong actor, ulong target, double start, byte action, byte detail)
+        {
+            var rat = TrapOperator(actor);
+            // 开菜单的第一帧要允许松手，防止暂停后再结算一段自疗。
+            if (!rat || (action != CareRequest.Stop && (PracticeHub.Open || PracticeFocus.Blocked)))
+                return;
+            var request = new CareRequest
+            {
+                Actor = actor,
+                Target = target,
+                Start = start,
+                Action = action,
+                Detail = detail
+            };
+            if (request.Valid && TrapSnare.Receive(Plugin.Seat(rat), request))
+                Room.Refresh();
+        }
+
+        public static void RequestSnare(ulong actor, uint turn, byte direction)
+        {
+            var rat = TrapOperator(actor);
+            var request = new SnareRequest { Actor = actor, Turn = turn, Direction = direction };
+            if (rat && request.Valid && !PracticeHub.Open && !PracticeFocus.Blocked)
+                CaughtTrap.Answer(Plugin.Seat(rat), actor, turn, direction);
+        }
+
         public static void RequestTarot(ulong caster, ulong target, double at)
         {
             if (!Room.Ready || PracticeHub.Open || PracticeFocus.Blocked ||

@@ -2,5 +2,20 @@ key	Chinese (Simplified)	English
 reset	原地复位鼠夹	Reset trap in place
 release	治疗队友	Treat injury
 releasing	正在治疗队友	Treating injury
-revive	叫醒并治疗队友	Wake and treat teammate
-reviving	正在叫醒并治疗	Waking and treating teammate
+trap.unclip	解救队友（{0} 秒）	Free teammate ({0}s)
+trap.unclipping	正在拆夹	Disarming trap
+trap.self-care	正在包扎	Bandaging
+trap.care-action	包扎	Bandage
+trap.care-hold	长按 {0}	Hold {0}
+trap.care-progress	受伤 · 已包扎 {0}%	Injured · Bandaged {0}%
+trap.care-stop	受伤 · 先站稳	Injured · Stand still
+trap.care-drop	受伤 · 先放下物品	Injured · Drop the item
+trap.care-busy	受伤 · 先结束交互	Injured · Finish interacting
+trap.care-ready	受伤 · 可包扎	Injured · Ready to bandage
+trap.care-release	受伤 · 松开再按住 {0}	Injured · Release {0}, then hold again
+trap.treat-action	治疗队友（{0} 秒）	Heal teammate ({0}s)
+trap.wake-action	叫醒队友	Wake teammate
+trap.waking	正在叫醒队友	Waking teammate
+breakfree.press	按方向挣脱 {0}/{1}	Break free {0}/{1}
+breakfree.release	松开再按 {0}/{1}	Let go first {0}/{1}
+breakfree.time	{0} 秒后自动松开	Free in {0}s

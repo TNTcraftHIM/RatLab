@@ -4,6 +4,7 @@ using RatLab.Advanced;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace RatLab.Practice;
 
@@ -40,7 +41,102 @@ internal static partial class RoomChecks
     }
 
     private static bool CareCleared(RatController rat) => !SelfCare.Active && TrapSnare.CareProgress(rat) == 0 &&
-        !CareCheck.Done(rat) && CareLabel("Prompt/Action") == "" && CareLabel("Result") == "" && !CareAction();
+        !CareCheck.Done(rat) && !TrapSnare.UntrapDone(rat) && CareLabel("Prompt/Action") == "" &&
+        CareLabel("Result") == "" && !CareAction();
+
+    private static IEnumerator CheckUntrapCue(RatController helper, RatController rat, RatReviveInteractable help, bool miss)
+    {
+        int calls = TrapProbe.Calls, cries = TrapProbe.UntrapCries, care = TrapProbe.CareCries, score = TrapScore();
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var alerts = screen.AlertMessageElements.Where(p => p && p.isActiveAndEnabled).ToArray();
+        bool Disarming() => help.IsTimingVar.Value && help.InteractingPlayer == helper && help.InteractionTime == 4 &&
+            CaughtTrap.Target == rat && TrapSnare.UntrapTarget(help) == rat && !TrapSnare.TreatmentTarget(help) &&
+            TrapView.Attached(rat) && TrapSnare.CareProgress(rat) == 0 && !CareCheck.Done(rat);
+        string cue = CareLabel("Prompt/Action");
+        Check("four-second disarming gets its own C prompt, separate from treatment", Disarming() &&
+            Keyboard.current.eKey.isPressed && !TrapSnare.UntrapDone(rat) && help.FillAmountVar.Value >= .4f &&
+            CareLabel("Prompt/Keycap/Key") == "C" && (cue == Room.Lessons["bottle.wait"] || cue == Room.Lessons["bottle.tap"]));
+        float before = help.FillAmountVar.Value, start = Time.time;
+        if (!miss)
+        {
+            while (Disarming() && Time.time - start < .8f && CareLabel("Prompt/Action") != Room.Lessons["bottle.tap"])
+                yield return null;
+            Check("the helper presses C in the green zone while holding E", Disarming() &&
+                CareLabel("Prompt/Action") == Room.Lessons["bottle.tap"] && Keyboard.current.eKey.isPressed);
+            yield return TrapKeys(Key.E, Key.C);
+            yield return TrapKeys(Key.E);
+        }
+        while (Disarming() && Time.time - start < 1.25f && CareLabel("Result") == "")
+            yield return null;
+        yield return Delay(.08f);
+        int extra = miss ? 1 : 0;
+        Room.Trace($"Disarm miss={miss} stunned={rat.IsStunnedOrDead()} fill={before:F3}->{help.FillAmountVar.Value:F3} " +
+            $"untrap={TrapSnare.UntrapDone(rat)} care={CareCheck.Done(rat)} cries={TrapProbe.UntrapCries - cries}");
+        Check("the disarm outcome neither stops the native timer nor spends treatment", Disarming() &&
+            TrapSnare.UntrapDone(rat) && TrapView.UntrapDone(rat) && !TrapView.CueDone(rat) &&
+            Keyboard.current.eKey.isPressed && CareLabel("Result") == Room.Lessons[miss ? "heal.miss" : "heal.hit"] &&
+            Mathf.Abs(help.FillAmountVar.Value - before - (Time.time - start) / 4) < .035f &&
+            TrapProbe.Calls == calls + extra && TrapProbe.UntrapCries == cries + extra && TrapProbe.CareCries == care &&
+            TrapProbe.Played == TrapProbe.Calls && !TrapProbe.InvalidCry && TrapScore() == score &&
+            !screen.AlertMessageElements.Any(p => p && p.isActiveAndEnabled && !alerts.Contains(p)));
+    }
+
+    private static IEnumerator CheckInterruptedUntrap(RatController helper, RatController rat, RatReviveInteractable help)
+    {
+        yield return TrapKeys(Key.E);
+        yield return Delay(2);
+        yield return CheckUntrapCue(helper, rat, help, miss: false);
+        yield return TrapKeys();
+        yield return Delay(.25f);
+        Check("letting go after the disarm cue leaves the trap and only its own answer", !help.IsTimingVar.Value &&
+            CaughtTrap.Target == rat && TrapSnare.UntrapDone(rat) && !CareCheck.Done(rat) &&
+            TrapSnare.CareProgress(rat) == 0 && CareLabel("Prompt/Action") == "" && CareLabel("Result") == "");
+    }
+
+    private static IEnumerator CheckNoCareOnBite(RatController rat)
+    {
+        var item = Object.Instantiate(PrefabManager.instance.CheeseTrianglePrefab, rat.GetItemPosition(), Quaternion.identity);
+        item.NetworkObject.Spawn(destroyWithScene: true);
+        int calls = TrapProbe.Calls;
+        try
+        {
+            item.StartInteract(rat);
+            yield return Delay(.2f);
+            var food = item.GetComponent<RatEatable>();
+            Check("injured rat can eat an original triangle and has no bandage action while carrying it",
+                item.HeldBy == rat && rat.HeldObject == item && food && !food.InstantlyEat &&
+                rat.PossibleInteractables.Contains(food) && !CareAction() && CareMeter() == Room.Lessons["trap.care-drop"]);
+            if (!food)
+                yield break;
+            var mouse = new MouseState { position = Mouse.current.position.ReadValue() };
+            InputSystem.QueueStateEvent(Mouse.current, mouse.WithButton(MouseButton.Right));
+            float began = Time.time, peak = 0;
+            bool prompt = false;
+            while (Time.time - began < 1.2f)
+            {
+                yield return null;
+                if (food && food.IsTimingVar.Value && food.InteractingPlayer == rat)
+                    peak = Mathf.Max(peak, food.FillAmountVar.Value);
+                prompt |= CareLabel("Prompt/Action") != "" || CareLabel("Result") != "" ||
+                    SelfCare.Active || CareCheck.Done(rat) || TrapSnare.UntrapDone(rat);
+            }
+            InputSystem.QueueStateEvent(Mouse.current, mouse.WithButton(MouseButton.Right, false));
+            yield return Delay(.15f);
+            Check($"eating past the trigger point ({peak:P1}) never starts a timing check", peak is > .5f and < 1f &&
+                !prompt && food && !food.IsTimingVar.Value && TrapSnare.CareProgress(rat) == 0 &&
+                TrapView.Attached(rat) && TrapProbe.Calls == calls);
+        }
+        finally
+        {
+            if (item && item.IsSpawned)
+            {
+                if (item.HeldBy == rat)
+                    item.Drop(rat);
+                item.NetworkObject.Despawn();
+            }
+        }
+        yield return Delay(.25f);
+    }
 
     // No new trap or timing check is injected here. A short native stun starts each independent wound.
     private static IEnumerator CheckCareHandoffs(RatController rat, RatController helper, RatReviveInteractable help)
@@ -48,6 +144,9 @@ internal static partial class RoomChecks
         float Progress() => TrapSnare.CareProgress(rat);
         bool Saved(float value) => Mathf.Abs(Progress() - value) < .001f && TrapView.Attached(rat) &&
             TrapSnare.CareProgress(helper) == 0 && !CareCheck.Done(helper);
+        // 房主在 Update 治愈时就会清除这次判定，画布和 SelfCare 到 LateUpdate 才收起。
+        // 治愈帧仍要查旧题是否重新出现，只有伤势尚在时才要求保留已作答标记。
+        bool Repeated() => CareLabel("Prompt/Action") != "" || (TrapView.Attached(rat) && !CareCheck.Done(rat));
         IEnumerator StartWound()
         {
             Room.Select(Course.Traps);
@@ -94,7 +193,7 @@ internal static partial class RoomChecks
         bool repeated = false;
         while (help.IsTimingVar.Value && Time.time - began < 4.5f)
         {
-            repeated |= CareLabel("Prompt/Action") != "" || !CareCheck.Done(rat);
+            repeated |= Repeated();
             yield return null;
         }
         float elapsed = Time.time - began;
@@ -157,20 +256,28 @@ internal static partial class RoomChecks
         began = Time.time;
         yield return Delay(.2f);
         repeated = false;
+        int healedFrame = -1;
         while (SelfCare.Active && Time.time - began < 5)
         {
-            repeated |= CareLabel("Prompt/Action") != "" || !CareCheck.Done(rat);
+            repeated |= Repeated();
+            if (!TrapView.Attached(rat) && healedFrame < 0)
+                healedFrame = Time.frameCount;
             yield return null;
         }
         elapsed = Time.time - began;
+        int stoppedFrame = Time.frameCount;
         yield return TrapKeys();
         yield return Delay(.2f);
+        Room.Trace($"Care resume saved={kept:F4} elapsed={elapsed:F3} expected={8 * (1 - kept):F3} " +
+            $"healedFrame={healedFrame} stoppedFrame={stoppedFrame} repeated={repeated} " +
+            $"pain={TrapProbe.CareCries - cries}/{TrapProbe.Calls - calls} cleared={CareCleared(rat)}");
         Check($"the patient completes only the remaining {elapsed:F3}s of Q", !repeated &&
             Mathf.Abs(elapsed - 8 * (1 - kept)) < .18f && TrapProbe.Calls == calls + 1 &&
-            TrapProbe.CareCries == cries + 1 && !TrapView.Attached(rat) && CareCleared(rat));
+            TrapProbe.CareCries == cries + 1 && !TrapView.Attached(rat) && TrapSnare.Remaining(rat) == 0 && CareCleared(rat));
 
         // Retry with a live Q timer. The new drill must not retain an old input, meter or timing window.
         yield return StartWound();
+        yield return CheckNoCareOnBite(rat);
         yield return TrapKeys(Key.Q);
         yield return Delay(.5f);
         yield return new WaitForFixedUpdate();

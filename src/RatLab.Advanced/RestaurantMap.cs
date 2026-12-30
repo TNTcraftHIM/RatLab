@@ -47,6 +47,8 @@ internal static class RestaurantMap
     internal static bool LongTableMoved => Layout is 2 or 3 or 4;
     private static bool BackRoomsSwapped => Layout is 1 or 3 or 4 or 9;
 #endif
+    internal static bool IslandMoved => Layout == 13;
+
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {
 #if RATLAB_PRACTICE

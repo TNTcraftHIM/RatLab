@@ -258,7 +258,8 @@ internal static class PracticeHud
         Course.Listening when Room.GamblerLesson => GamblerLesson(),
         Course.Listening when hunters => HunterLesson(),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
-            (Copy["warden.dodge"], Copy["warden.return"]),
+            (Copy[Sentry.Held(Exercises.Mice[0]) ? "warden.held" : "warden.dodge"], Copy["warden.return"]),
+        Course.Listening when Session.Style == ChefStyle.Scarecrow && Sentry.Holding => WardenLesson(),
         Course.Listening when LocalView.Cloaked(Exercises.Chef) => (_goal, Copy.Prompt("chef.reveal", _use)),
         Course.Listening when CageMove.Remaining(Exercises.Chef.OwnerClientId) > 0 => (_goal, Copy["chef.moved"]),
         Course.Listening when Exercises.Chef.PossibleInteractables.Exists(action => action is CageDoorInteractable) &&
@@ -411,6 +412,9 @@ internal static class PracticeHud
     private static (string Goal, string Hint) WardenLesson()
     {
         var chef = Exercises.Chef;
+        if (Sentry.Holding && !Recall.Pending(chef.NetworkObjectId))
+            return (chef.IsHoldingItem ? Copy.Prompt("chef.drop", _use) : Copy.Prompt("warden.take", _use),
+                Copy[Sentry.Held(Exercises.Mice[0]) ? "warden.peek" : "warden.release"]);
         string goal = Recall.Pending(chef.NetworkObjectId) ? Copy["warden.returning"] :
             chef.IsHoldingItem ? Copy.Prompt("chef.drop", _use) :
             FieldEffects.DecoyFor(chef.NetworkObjectId) ? Copy.Prompt("warden.recall", _sprint) :

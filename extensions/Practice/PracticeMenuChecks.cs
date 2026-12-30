@@ -266,12 +266,34 @@ internal static partial class RoomChecks
         return shown;
     }
 
+    private static bool HubHome()
+    {
+        string[] ids = { "reorder-openkitchen", "reorder-anomaly", "warden", "hunter", "spirit", "traps", "rescue" };
+        var copy = new TextTable(typeof(PracticeMenu), "menu");
+        Canvas.ForceUpdateCanvases();
+        if (!HubCursor(PracticeCatalog.GroupCount, -1, 0) || !PracticeHub.Home || PracticeHub.Pages != 1 ||
+            PracticeHub.Count != ids.Length || HubButton("Next") || HubButton("Previous") ||
+            !HubRow("Group" + PracticeCatalog.GroupCount, copy["home"], count: ids.Length.ToString()) ||
+            !HubCaption("Start", copy["home.start"]))
+            return false;
+        for (int i = 0; i < ids.Length; i++)
+        {
+            var (group, row, option) = HubFind(ids[i]);
+            if (PracticeCatalog.Featured[i] != PracticeCatalog.At(group, row, option) ||
+                !HubRow("Lesson" + i, copy["title." + ids[i]], copy["hint." + ids[i]]))
+                return false;
+        }
+        return !HubButton("Lesson7");
+    }
+
     private static IEnumerator HubBrowse(string language, string preview)
     {
+        yield return HubRayClick("Group" + PracticeCatalog.GroupCount);
         if (TextTable.Language != language)
             SokLoc.instance.SetLanguage(language);
         yield return null;
         yield return null;
+        Check($"{language} · seven single-click v50 shortcuts use original entries", HubHome());
         HubSnapshot(preview);
         int round = Round.Id;
         int rows = 0, expanded = 0, lessons = 0;
@@ -312,7 +334,7 @@ internal static partial class RoomChecks
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one " +
             $"({rows - expanded} direct, {expanded} expandable)", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 49 && expanded == 13 && ids.Count == lessons &&
+            PracticeCatalog.GroupCount == 8 && rows == 51 && expanded == 13 && ids.Count == lessons &&
             current.IsCurrent && HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }
@@ -876,8 +898,8 @@ internal static partial class RoomChecks
 
     private static IEnumerator HubRoutine()
     {
-        Check("hub initially owns the pause page on the solo range", HubFocused("duel") &&
-            HubButton("Resume") && DuelLab.Gun);
+        Check("hub opens on v50 shortcuts with the solo range still paused", HubHome() &&
+            PracticeCatalog.Current?.Id == "duel" && HubButton("Resume") && DuelLab.Gun);
         if (!HubPaused)
             yield break;
         string language = TextTable.Language;
@@ -900,6 +922,8 @@ internal static partial class RoomChecks
             }
             Room.Trace($"Hub devices keyboard={Keyboard.current} mouse={Mouse.current} move={actions["Move"].controls.Count} " +
                 $"module={EventSystem.current.currentInputModule} ray-only={Room.HasArg("-ratlab-hub-ray")}");
+            yield return HubRayClick("Group" + HubFind("duel").Group);
+            Check("the original categories still open at the solo range", HubFocused("duel"));
             if (Room.HasArg("-ratlab-hub-maps"))
                 yield return PracticeMapChecks();
             else if (Room.HasArg("-ratlab-hub-ring"))

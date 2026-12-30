@@ -63,9 +63,9 @@ internal static class BreathAudio
         }
     }
 
-    // 左右脚共用这个原生回调。仅完全隐身时阻止脚步和它自带的震动。
+    // 左右脚共用这个原生回调。只拦真身的脚步和它自带的震动。
     [HarmonyPrefix, HarmonyPatch(typeof(FootstepPlayer), "PlaySound")]
-    private static bool PlayFootstep(ChefController ___chefController) => !LocalView.FullyHidden(___chefController);
+    private static bool PlayFootstep(ChefController ___chefController) => !AudioSilenced(___chefController);
 
     internal static void UpdateWarden(ChefController chef, Transform robot, float speed)
     {
@@ -101,19 +101,22 @@ internal static class BreathAudio
         _stepSource = null;
     }
 
-    private static bool FullyHidden()
+    // 追猎者只消除声音线索。模型、手电和侦察仍按原来的显隐状态处理。
+    private static bool AudioSilenced(ChefController chef) => LocalView.FullyHidden(chef) || LocalView.HunterSilenced(chef);
+
+    private static bool CurrentSilenced()
     {
         var game = GameManager.instance;
-        return game && LocalView.FullyHidden(Stealth.CurrentChef(game));
+        return game && AudioSilenced(Stealth.CurrentChef(game));
     }
 
-    private static float ScareDistance(float original) => FullyHidden() ? float.MaxValue : original;
+    private static float ScareDistance(float original) => CurrentSilenced() ? float.MaxValue : original;
 
     private static void SetThreat(StudioEventEmitter music, string name, float value, bool ignoreSeekSpeed)
     {
-        // 隐身时沿用原版幽灵的远距离和不可见参数，立即清掉上一帧的近身提示。侦察只影响轮廓。
+        // 沿用原版幽灵的远距离和不可见参数，立即清掉上一帧的近身提示。
         bool distance = name == "ChefDistance";
-        if (FullyHidden())
+        if (CurrentSilenced())
             music.SetParameter(name, distance ? 1000f : 0f, true);
         else
             music.SetParameter(name, distance ? Distance(value) : value, ignoreSeekSpeed);

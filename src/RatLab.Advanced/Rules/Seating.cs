@@ -68,9 +68,24 @@ internal static class Seating
     private static readonly int[] AllSets = Enumerable.Range(1, Sets.GetLength(0)).ToArray();
     private static readonly int[] OriginalSafe = AllSets.Where(id => Sets[id - 1, 6] == 33).ToArray();
 
-    private static int[] EligibleSets(FixedSites keep) =>
-        (keep & FixedSites.Equipment) != 0 ? Original :
-        (keep & FixedSites.Safe) != 0 ? OriginalSafe : AllSets;
+    private static int[] EligibleSets(FixedSites keep, bool longTableMoved = false, bool islandMoved = false)
+    {
+        var sets = (keep & FixedSites.Equipment) != 0 ? Original :
+            (keep & FixedSites.Safe) != 0 ? OriginalSafe : AllSets;
+        // 横摆长桌后 38 号的摔落方向不对，厨房岛台转向后 37 号的瓶底悬空。剔除整组，保留原编号。
+        if (longTableMoved)
+            sets = sets.Where(id => Sets[id - 1, 7] != 38).ToArray();
+        if (islandMoved)
+            sets = sets.Where(id => Sets[id - 1, 7] != 37).ToArray();
+        return sets;
+    }
+
+    internal static bool FitsMap(int layout, bool longTableMoved, bool islandMoved)
+    {
+        int plan = Plan(layout);
+        return plan == 0 || Array.IndexOf(EligibleSets(FixedSites.None, longTableMoved, islandMoved),
+            (plan - 1) / MainPlans + 1) >= 0;
+    }
 
     private static int WallCount(FixedSites keep) => (keep & FixedSites.Walls) != 0 ? 1 : Walls.GetLength(0);
 
@@ -118,7 +133,7 @@ internal static class Seating
 
     public static int Draw(bool goals, bool ritual, int previous, Func<int, int> pick,
         bool storageCage = false, FixedSites keep = FixedSites.None, bool longTableMoved = false,
-        bool annexOven = false)
+        bool annexOven = false, bool islandMoved = false)
     {
         int Choose(int count, int last, int blocked = 0)
         {
@@ -142,10 +157,7 @@ internal static class Seating
         int lastPlan = Plan(previous);
         int lastTable = lastPlan == 0 ? 0 : (lastPlan - 1) % TableCount + 1;
         int lastSet = lastPlan == 0 ? 0 : (lastPlan - 1) / MainPlans + 1;
-        var sets = EligibleSets(keep);
-        // 横摆长桌后，38 号酒瓶原版摔落轨迹不再朝向桌外。只剔除含它的配套组，编号不变。
-        if (longTableMoved)
-            sets = sets.Where(id => Sets[id - 1, 7] != 38).ToArray();
+        var sets = EligibleSets(keep, longTableMoved, islandMoved);
         int table = Choose(TableCount, lastTable);
         int walls = WallCount(keep);
         int wall = walls == 1 ? 0 : pick(walls);

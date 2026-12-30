@@ -28,12 +28,22 @@ public class SiteRangeTests
     [InlineData(5, 32)]
     [InlineData(6, 32)]
     [InlineData(7, 8)]
-    public void EveryPlanCanEnterEveryScopeWithoutRepeatsOrRerolls(int mask, int count)
+    [InlineData(0, 256, true)]
+    [InlineData(1, 64, true)]
+    [InlineData(2, 32, true)]
+    [InlineData(3, 8, true)]
+    [InlineData(4, 96, true)]
+    [InlineData(5, 24, true)]
+    [InlineData(6, 32, true)]
+    [InlineData(7, 8, true)]
+    public void EveryPlanCanEnterEveryScopeWithoutRepeatsOrRerolls(int mask, int count, bool islandMoved = false)
     {
         var keep = (FixedSites)mask;
-        var plans = Enumerable.Range(1, 384).Where(plan => Allowed(keep, plan)).ToArray();
+        var plans = Enumerable.Range(1, 384).Where(plan => Allowed(keep, plan) &&
+            (!islandMoved || Seating.Site(Seating.Compose(0, plan), 12) != 37)).ToArray();
         Assert.Equal(count, plans.Length);
-        Assert.Equal(count, Seating.Count(keep));
+        if (!islandMoved)
+            Assert.Equal(count, Seating.Count(keep));
         bool multipleSets = plans.Select(plan => (plan - 1) / 32).Distinct().Skip(1).Any();
         foreach (int last in Enumerable.Range(0, 385))
         {
@@ -53,7 +63,7 @@ public class SiteRangeTests
                     return index;
                 }
                 int previous = Seating.Compose(6, last);
-                int layout = Seating.Draw(true, false, previous, Pick, keep: keep);
+                int layout = Seating.Draw(true, false, previous, Pick, keep: keep, islandMoved: islandMoved);
                 Assert.Equal(paths, branches);
                 Assert.Equal(0, layout & 7);
                 Assert.True(Seating.Valid(layout));
@@ -62,12 +72,29 @@ public class SiteRangeTests
                 {
                     cursor = path;
                     branches = 1;
-                    Assert.Equal(layout, Seating.Draw(true, false, previous | 0x1000, Pick, keep: keep));
+                    Assert.Equal(layout, Seating.Draw(true, false, previous | 0x1000, Pick, keep: keep, islandMoved: islandMoved));
                     Assert.Equal(paths, branches);
                 }
             }
             Assert.Empty(remaining);
         }
+    }
+
+    [Fact]
+    public void EachMapAcceptsOnlyBottleSitesWithTheirOriginalSurface()
+    {
+        for (int plan = 0; plan <= 384; plan++)
+            for (int altar = 0; altar <= 6; altar++)
+                foreach (bool oven in new[] { true, false })
+                {
+                    int layout = Seating.SetOven(Seating.Compose(altar, plan), oven);
+                    if (!Seating.Valid(layout))
+                        continue;
+                    int bottle = Seating.Site(layout, 12);
+                    Assert.True(Seating.FitsMap(layout, false, false));
+                    Assert.Equal(bottle != 38, Seating.FitsMap(layout, true, false));
+                    Assert.Equal(bottle != 37, Seating.FitsMap(layout, false, true));
+                }
     }
 
     [Theory]

@@ -224,7 +224,7 @@ internal static partial class NativeHud
     private static int _lockSeconds;
     internal static RectTransform LockPanel => _goalLock ? _goalLock.rectTransform : null;
     private static InteractElement _prompt;
-    private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _cageMove;
+    private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _cageMove, _silent, _warden;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting,
@@ -331,14 +331,12 @@ internal static partial class NativeHud
             return true;
         }
 
-#if RATLAB_PRACTICE
         public void ShowText(ref float bottom, string text)
         {
             _last = default;
             if (Place(ref bottom, text != null))
                 HudArt.Set(_label, text);
         }
-#endif
 
         public bool Draw(ref float bottom, string key, float value = 0, int extra = 0, bool negative = false)
         {
@@ -369,6 +367,8 @@ internal static partial class NativeHud
         _boost = new StatusLine("Boost", Speed);
         _immunity = new StatusLine("Immunity", Speed);
         _injury = new StatusLine("Injury", Coral);
+        _warden = new StatusLine("Warden", Amber);
+        _silent = new StatusLine("Silent", Amber);
         _hunt = new StatusLine("Hunt", HudArt.Gold);
         _huntCost = new StatusLine("HuntCost", HudArt.Gold);
         _echo = new StatusLine("Echo", Coral);
@@ -545,19 +545,30 @@ internal static partial class NativeHud
         else
             _boost.Draw(ref bottom, null);
 
-#if RATLAB_PRACTICE
-        if (RatLab.Practice.Room.Current == RatLab.Practice.Course.Traps)
-            _injury.ShowText(ref bottom, rat ? RatLab.Practice.CareHint.Injury : null);
-        else
-#endif
-        {
-            // 正式房按距离恢复，练习中的包扎和队友接手另由同一条伤势栏显示。
-            string injury = !rat || state.TrapMeters <= 0 ? null :
-                !RatStatus.Free(rat) || Puppet.IsShell(rat) ? "trap.paused" :
-                rat.IsStunnedOrDead() ? "trap.stunned" : inCage ? "trap.caged" : "trap.help";
-            _injury.Draw(ref bottom, injury, Mathf.CeilToInt(state.TrapMeters * 10) / 10f);
-        }
+        _injury.ShowText(ref bottom, rat && state.TrapMeters > 0 ? CareHint.Injury : null);
+        bool waiting = chef && state.Style == ChefStyle.Scarecrow && RatLab.Advanced.Sentry.Holding &&
+            !Recall.Pending(state.Actor);
+        _warden.ShowText(ref bottom, waiting ? Text.Format("sentry.take", HudArt.Binding(UseControl)) :
+            rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
 
+        // 平时 HuntTier 为零，原版也只在看见笼子时刷新面板。预览取当前笼数，追猎中只用房主档位。
+        int caged = 0;
+        if (chef && state.Style == ChefStyle.Hunter && !hunting && GameManager.instance.RatCage is { } cage && cage)
+            caged = cage.IsVisible ? _screen.LatestRatReport.CaughtCount : cage.GetRatReport().CaughtCount;
+        if (caged > 0)
+        {
+            int costBonus = HuntRules.Pressure(caged);
+            float reduction = HuntRules.CooldownReduction(state.Cooldown, caged);
+            bool silent = HuntRules.Silent(caged);
+            _hunt.Draw(ref bottom, costBonus > 0 ? "hunt.preview" : "hunt.preview-count", caged, costBonus);
+            _huntCost.Draw(ref bottom, "hunt.preview-tracks", HuntRules.TrackSeconds(caged), HuntRules.Speed(caged));
+            string extra = silent ? reduction > 0 ? "hunt.preview-both" : "hunt.preview-silent" :
+                reduction > 0 ? "hunt.preview-cooldown" : null;
+            _silent.Draw(ref bottom, extra, reduction);
+            HuntNotice(0, 0, false, false);
+            return;
+        }
+        _silent.Draw(ref bottom, hunt > 0f && HuntRules.Silent(state.HuntTier) ? "hunt.silent" : null);
         int pressure = HuntRules.Pressure(state.HuntTier);
         int seconds = rat ? Mathf.CeilToInt(hunt) : 0;
         bool hungerOnly = seconds > 0 && (freeSprint || rat.IsHeldByChef);
@@ -1465,7 +1476,12 @@ internal static partial class NativeHud
         else if (recruited)
         {
             value = Text["shepherd.used"];
-            if (jump > 0f)
+            if (chef.HeldRat && Shepherd.IsMole(Plugin.Seat(chef.HeldRat)))
+            {
+                string use = HudArt.Binding(UseControl);
+                hint = use == Unbound ? MissingBinding : Text.Format("shepherd.release", use);
+            }
+            else if (jump > 0f)
             {
                 float left = Mathf.CeilToInt(jump * 10f) / 10f;
                 value = Text.Format("shepherd.jump", left);
@@ -1872,7 +1888,7 @@ internal static partial class NativeHud
             bool primary = s.Style != ChefStyle.None;
             bool breath = s.BreathWait >= 0;
             if (Recall.Pending(s.Actor))
-                return Text["chef.recalling"];
+                return Text[RatLab.Advanced.Sentry.Holding ? "chef.recalling-held" : "chef.recalling"];
             if (grip > 0)
                 return Text["chef.no-grab"];
             if (chef.IsHoldingItem && s.Style == ChefStyle.Hunter)
@@ -1883,7 +1899,12 @@ internal static partial class NativeHud
             if (breath && s.HiddenActor == s.Actor && s.HiddenUntil > actor.NetworkManager.ServerTime.Time)
                 return primary ? Text["chef.breath-skill"] : Text["chef.breath"];
             if (s.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(s.Actor))
-                return Text["chef.recall"];
+            {
+                if (!RatLab.Advanced.Sentry.Holding)
+                    return Text["chef.recall"];
+                string sprint = HudArt.Binding("Sprint");
+                return sprint == Unbound ? MissingBinding : Text.Format("chef.recall-held", sprint);
+            }
 
             if (!primary || wait > 0)
                 return "";

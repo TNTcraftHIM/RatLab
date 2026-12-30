@@ -60,7 +60,9 @@ public sealed partial class TrioProbe
                 (hit ? Cook ? "抓住了！" : "厨师抓住了你" : Cook ? "空碗，鼠跑了！" : "厨师揭错了，你逃掉了！");
         return InHand && HandVisible && Visible(clock) && !clock.isTextTruncated && clock.text.EndsWith(" 秒") &&
             (Cook ? action.text == "走近碗，对准后按 E 揭开" && !Visible(hint) :
-                action.text == $"你在 {_answer} 号碗下" && Visible(hint) && hint.text == "移动会让厨师看见碗动");
+                action.text == (_answer switch { 1 => "厨师左侧 · 1 号碗", 2 => "厨师正中 · 2 号碗", 3 => "厨师右侧 · 3 号碗", _ => null }) &&
+                Mathf.Abs(GameCamera.instance.Cam.fieldOfView - GameCamera.instance.FirstPersonRatFov) < .2f &&
+                Visible(hint) && hint.text == "移动会让厨师看见碗动");
     }
 
     private static IEnumerable<Func<bool>> CheckBowls()
@@ -154,8 +156,8 @@ public sealed partial class TrioProbe
             secret == target.IsOwner && bowl == _answer && _notices == (playing ? 2 : 0) && _wire == (playing && !Host ? 2 : 0) &&
             active.Count == 3 && SameGrips() && !_chef.IsHoldingItem && !_actor.IsLocallyMuted && !_shell.IsLocallyMuted &&
             (playing ? hand.Equals(_lastNotice) && BowlPrompt(false) && (byte)Read(hand, "Bowl") == 0 &&
-                (uint)Read(hand, "Turn") == 1 && deadline > ServerNow && deadline <= ServerNow + 5.2 &&
-                deadline >= HandUntil("Preparing") && HandUntil("Preparing") >= start + 4.8 &&
+                (uint)Read(hand, "Turn") == 1 && deadline > ServerNow && deadline <= ServerNow + 8.2 &&
+                deadline >= HandUntil("Preparing") + 3 && HandUntil("Preparing") >= start + 4.8 &&
                 _bowlIds != null && active.SetEquals(_bowlIds) &&
                 (!secret || target.EnteredObject.NetworkObjectId == _bowlIds[bowl - 1]) :
                 CardTablesClear && _bowlIds == null && deadline == 0 && me.CanControlCharacter() &&

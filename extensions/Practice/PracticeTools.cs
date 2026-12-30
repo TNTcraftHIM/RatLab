@@ -282,8 +282,8 @@ namespace RatLab.Practice
             }
             else
             {
-                if (Session.Style == ChefStyle.Scarecrow)
-                    row.Y(chef ? "warden" : "play.chef");
+                if (Session.Style == ChefStyle.Scarecrow && (!chef || !Sentry.Holding || Sentry.Held(Exercises.Mice[0])))
+                    row.Y(chef ? Sentry.Holding ? "play.rat" : "warden" : "play.chef");
                 if (chef)
                 {
                     row.G(Exercises.Moving ? "stop" : "run");

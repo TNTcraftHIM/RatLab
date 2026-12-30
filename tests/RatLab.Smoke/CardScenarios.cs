@@ -457,7 +457,7 @@ internal static partial class Scenarios
             Require(Notices(cursor).Length == 0, "premature, duplicate, foreign and outdated readiness cannot open the table");
             Bus.Inject(last.OwnerClientId, Ready(last, turn));
             Tick(Time.time + .125f);
-            return Pair(GambleResult.Pending, Net.ServerTime.Time + 5);
+            return Pair(GambleResult.Pending, Net.ServerTime.Time + Tuning.Current.GambleSeconds);
         }
         void Face(Vector3 point)
         {
@@ -590,7 +590,7 @@ internal static partial class Scenarios
                 messages.Inject(0, cook ? pending.Chef : pending.Rat);
                 Draw();
                 Require(local.CanControlCharacter() && UiProbe.BowlAnswer == (cook ? 0 : 2),
-                    "the five-second choice opens normal control while only the rat sees its slot");
+                    "the eight-second choice opens normal control while only the rat sees its slot");
                 if (cook)
                 {
                     Chef.PossibleInteractables.AddRange(new Interactable[] { replicas[0].Pickup, Fighter.pickup, sign });
@@ -619,19 +619,19 @@ internal static partial class Scenarios
         Begin();
         Arm();
         Enter();
-        Time.time += 5;
+        Time.time += Tuning.Current.GambleSeconds;
         Face(bowls[1].transform.position);
         bowls[1].Pickup.CompleteInstantInteraction(Chef);
         Tick(Time.time);
         Pair(GambleResult.Timeout);
         Require(!Chef.HeldRat && bowls[1].Pickup.Pickups == 0 && !Fighter.EnteredObject,
-            "a lift at the five-second deadline is rejected and the timeout leaves no occupant");
+            "a lift at the eight-second deadline is rejected and the timeout leaves no occupant");
         Fighter.Grab(Chef);
         Chef.CharacterController.transform.position = Vector3.zero;
         Fighter.Grab(Chef);
         Require(Fighter.pickup.grabs == 0 && !Chef.HeldRat, "the old grab stays blocked while either body is still on stage");
         Fighter.CharacterController.transform.position = new Vector3(6);
-        Tick(Time.time + 25);
+        Tick(Time.time + Tuning.Current.GambleCooldown - Tuning.Current.GambleSeconds);
         Arm(2);
         Bus.Inject(3, Ready(Chef));
         Bus.Inject(1, Ready(Fighter));

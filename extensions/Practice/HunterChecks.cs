@@ -5,6 +5,7 @@ using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
@@ -14,6 +15,7 @@ internal static partial class RoomChecks
 
     private static IEnumerator CheckHunters()
     {
+        var keyboard = Keyboard.current == null ? InputSystem.AddDevice<Keyboard>() : null;
         var previous = Session.Style;
         DrillInput.Move = Vector2.zero;
         try
@@ -34,6 +36,8 @@ internal static partial class RoomChecks
         }
         finally
         {
+            if (keyboard != null)
+                InputSystem.RemoveDevice(keyboard);
             DrillInput.Move = null;
             DrillInput.PressUse = false;
             DrillInput.PressSprint = DrillInput.HoldSprint = DrillInput.ReleaseSprint = DrillInput.PressTaunt = false;
@@ -62,6 +66,32 @@ internal static partial class RoomChecks
         return root && root.GetComponentsInChildren<TextMeshProUGUI>().Any(label => label.isActiveAndEnabled && label.text == text);
     }
 
+    private static IEnumerator ReleaseRecruit(RatController rat, bool preview = false)
+    {
+        var chef = Exercises.Chef;
+        var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+        bool Held() => chef.IsControlled && !rat.IsControlled && chef.HeldRat == rat && rat.IsHeldByChef &&
+            rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef && Shepherd.Recruit == rat &&
+            Exercises.Mole != rat && Jobs.State(rat).Job == Job.Mole;
+        Check("Shift changes the passenger's role and keeps the chef in control of both native grip references", Held());
+        if (!Held())
+            yield break;
+        Room.HunterG();
+        float limit = Time.unscaledTime + 1.5f;
+        while (Held() && !grip.CanBeInteractedBy(chef) && Time.unscaledTime < limit)
+            yield return null;
+        Check("G cannot take over the passenger before the native release becomes available", Held() && grip.CanBeInteractedBy(chef));
+        if (!Held() || !grip.CanBeInteractedBy(chef))
+            yield break;
+        if (preview)
+            Snapshot("shepherd-recruited-held");
+        yield return HubKey(Key.E);
+        Check("one E releases the same mole and hands over control only after both grip references clear",
+            !chef.HeldRat && !rat.IsHeldByChef && !rat.IsInCage() && !chef.IsControlled &&
+            rat.IsControlled && Exercises.Mole == rat && Shepherd.Recruit == rat &&
+            GameManager.instance.GetControlledPlayerController() == rat);
+    }
+
     private static IEnumerator CheckShepherd()
     {
         var game = GameManager.instance;
@@ -72,7 +102,7 @@ internal static partial class RoomChecks
         Room.StartHunters(ChefStyle.Shepherd);
         yield return Delay(.65f);
         Check("shepherd begins with a live passenger", chef.IsControlled && chef.HeldRat == mole &&
-            !Shepherd.Recruited && HunterLabel("牧羊人") && HunterLabel("策反并放走"));
+            !Shepherd.Recruited && HunterLabel("牧羊人") && HunterLabel(NativeHud.Text["action.recruit"]));
         mole.StunClientRpc(1f);
         Check("stunned passenger is not recruited", !HunterShift() && !Room.TryChefSkill() &&
             !Shepherd.Recruited && chef.HeldRat == mole);
@@ -96,10 +126,17 @@ internal static partial class RoomChecks
         int caught = CaughtScore();
         mole.HungerAmountVar.Value = .48f;
         bool recruited = HunterShift();
-        Check("Shift recruits and releases both grip references without feeding or cage points", recruited &&
-            !chef.HeldRat && !mole.IsHeldByChef && !mole.IsInCage() && CaughtScore() == caught &&
+        Check("Shift recruits without dropping, feeding or cage points", recruited &&
+            chef.HeldRat == mole && mole.IsHeldByChef && !mole.IsInCage() && CaughtScore() == caught &&
             mole.HungerAmountVar.Value == .48f && Shepherd.IsMole(owner));
         if (!recruited)
+            yield break;
+        yield return Delay(.2f);
+        Check("the held mole cannot report and a repeated Shift leaves the grip untouched",
+            !HunterShift() && !Room.TryChefSkill() && !Shepherd.CanJump(chef) && Jobs.State(mole).Wait == 0 &&
+            !Shepherd.Report(mole, new MoleView { Actor = mole.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+        yield return ReleaseRecruit(mole, preview: true);
+        if (_failed != 0)
             yield break;
         yield return Delay(.75f);
         var state = Jobs.State(mole);
@@ -157,9 +194,9 @@ internal static partial class RoomChecks
         float hunger = mole.HungerAmountVar.Value;
         float nextHunger = second.HungerAmountVar.Value;
         bool replaced = HunterShift();
-        Check("Shift exchanges the live mole and releases the new one without moving or feeding the old one",
-            replaced && Exercises.Mole == second && Shepherd.IsMole(next) && !Shepherd.IsMole(owner) &&
-            !chef.HeldRat && !second.IsHeldByChef && second.IsControlled && !chef.IsControlled && !mole.IsControlled &&
+        Check("Shift exchanges the live mole without moving or feeding the old one or dropping the new one",
+            replaced && Shepherd.Recruit == second && Shepherd.IsMole(next) && !Shepherd.IsMole(owner) &&
+            chef.HeldRat == second && second.IsHeldByChef && !second.IsControlled && chef.IsControlled && !mole.IsControlled &&
             Jobs.State(second).Job == Job.Mole && Jobs.State(mole).Job == Job.None && !mole.IsStunnedOrDead() &&
             Near(mole.CharacterController.transform.position, before) && mole.HungerAmountVar.Value == hunger &&
             second.HungerAmountVar.Value == nextHunger &&
@@ -167,6 +204,7 @@ internal static partial class RoomChecks
             Jobs.State(chef).Cue != Cue.MoleDown && Round.Id == round && CaughtScore() == caught);
         if (!replaced || _failed != 0)
             yield break;
+        yield return ReleaseRecruit(second);
         yield return Delay(.3f);
         var inherited = Jobs.State(second);
         Room.Trace($"Mole replacement {owner}->{next} deadline={deadline:F4}->{Deadline(second):F4} wait={inherited.Wait:F3}");
@@ -215,7 +253,7 @@ internal static partial class RoomChecks
         Room.HunterT();
         Check("neither direct control nor G or T follows the dead mole", stayed && chef.IsControlled &&
             game.GetControlledPlayerController() == chef && !second.IsControlled && chef.HeldRat == mole &&
-            Round.Id == round && Exercises.MoleDown && HunterLabel("策反并放走"));
+            Round.Id == round && Exercises.MoleDown && HunterLabel(NativeHud.Text["action.recruit"]));
 
         // Recheck eligibility at Shift time, even after Y prepared a valid passenger.
         foreach (var other in mice.Skip(2))
@@ -224,14 +262,15 @@ internal static partial class RoomChecks
             chef.HeldRat == mole && Shepherd.IsMole(next) && !Shepherd.IsMole(owner) && Jobs.State(second).Wait == 0);
         yield return Delay(1.3f);
         bool fresh = HunterShift();
-        Check("Shift fills the vacancy with an immediate report after death", fresh && Exercises.Mole == mole &&
-            Shepherd.IsMole(owner) && !Shepherd.IsMole(next) && !Shepherd.CanRecruit && !chef.HeldRat &&
-            !mole.IsHeldByChef && mole.IsControlled && !chef.IsControlled && !second.IsControlled &&
+        Check("Shift fills the vacancy with a ready report while the new mole is held", fresh && Shepherd.Recruit == mole &&
+            Shepherd.IsMole(owner) && !Shepherd.IsMole(next) && !Shepherd.CanRecruit && chef.HeldRat == mole &&
+            mole.IsHeldByChef && !mole.IsControlled && chef.IsControlled && !second.IsControlled &&
             second.RatStateVar.Value == RatController.RatState.Dead && Jobs.State(second).Job == Job.None &&
             Jobs.State(mole) is { Job: Job.Mole, Wait: 0 } && Jobs.State(chef).MoleOwnerPlusOne == owner + 1 &&
             Jobs.State(chef).Cue != Cue.MoleDown && Round.Id == round && CaughtScore() == caught);
         if (!fresh)
             yield break;
+        yield return ReleaseRecruit(mole);
         yield return Delay(1.45f);
         Check("no practice ghost steals control and the new report can actually be used",
             game.GetControlledPlayerController() == mole && mole.CanControlCharacter() && !second.IsControlled &&
@@ -246,8 +285,9 @@ internal static partial class RoomChecks
             chef.IsControlled && chef.HeldRat == mole && !Exercises.MoleDown && Jobs.State(chef).Cue != Cue.MoleDown &&
             Session.LastReport.Count == 0 && mice.All(r => !r.IsStunnedOrDead() && Jobs.State(r).Job == Job.None &&
                 Jobs.State(r).MoleOwnerPlusOne == 0 && Round.ControlledPlayer(Plugin.Seat(r)) == r));
-        Check("a fresh shepherd run starts with a ready report", HunterShift() && Exercises.Mole == mole &&
+        Check("a fresh shepherd run starts with a ready report", HunterShift() && Shepherd.Recruit == mole &&
             Jobs.State(mole).Wait == 0);
+        yield return ReleaseRecruit(mole);
 
         // F 的练习适配器在同帧切回厨师。复练时直接走房主判定，保留内鬼视角检查自己的回显。
         yield return Delay(.75f);
@@ -298,8 +338,9 @@ internal static partial class RoomChecks
             yield break;
         grip.StartInteract(chef);
         yield return Delay(.2f);
-        Check("the same fighter is caught, released and recruited", chef.HeldRat == first && HunterShift() &&
-            first.IsControlled && Jobs.State(first) is { Job: Job.Mole, Wait: 0 } && !first.IsHeldByChef);
+        Check("the same fighter is recruited while held", chef.HeldRat == first && HunterShift() &&
+            chef.IsControlled && Jobs.State(first) is { Job: Job.Mole, Wait: 0 } && first.IsHeldByChef);
+        yield return ReleaseRecruit(first);
         if (_failed != 0)
             yield break;
         yield return Delay(.45f);
@@ -320,10 +361,11 @@ internal static partial class RoomChecks
             !Shepherd.IsMole(owner) && restored.Job == Job.Fighter && restored.Wait > 0 &&
             System.Math.Abs(skill - Now() - restored.Wait) < .01 && !first.IsStunnedOrDead());
         Check("recruitment takes priority over the old jump and transfers only the report timer", swapped &&
-            !chef.IsHoldingItem && !second.IsHeldByChef && Jobs.State(second).Job == Job.Mole &&
+            chef.HeldRat == second && second.IsHeldByChef && Jobs.State(second).Job == Job.Mole &&
             System.Math.Abs(report - Now() - Jobs.State(second).Wait) < .01 && Now() < jump &&
             Near(start, chef.CharacterController.transform.position) && ShepherdJump.Until(chef) == 0 &&
             Jobs.State(chef).BoostUntil == 0 && !Shepherd.CanJump(chef));
+        yield return ReleaseRecruit(second);
         Room.HunterG();
         Check("the chef cannot use the previous mole's landing after switching", chef.IsControlled &&
             !HunterShift() && !Room.TryChefSkill() && Near(start, chef.CharacterController.transform.position));

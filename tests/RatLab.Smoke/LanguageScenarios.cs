@@ -310,11 +310,16 @@ internal static partial class Scenarios
             analysis.Contains("[Use]") && !analysis.Contains("[Skill]") &&
             analysis.Contains(chinese ? "2.3 秒" : "2.3s") && analysis.Contains(chinese ? "4.6 秒" : "4.6s"),
             "the Hunter starts with the skill binding, then uses a nearby track with the interact binding");
-        var warden = intro.Format("style.scarecrow", "[Skill]") + intro["style.scarecrow.tip"];
+        var warden = intro.Format("style.scarecrow", "[Skill]", "[Use]");
+        var handoff = intro.Format("style.scarecrow.tip", "[Skill]", "[Use]");
         Require(warden.Contains("[Skill]") && warden.Contains(chinese ? "机器厨师" : "robot chef") &&
-            warden.Contains(chinese ? "脚步" : "footsteps") && warden.Contains(chinese ? "心跳" : "heartbeat") &&
-            warden.Contains(chinese ? "折返" : "return") && !warden.Contains(chinese ? "稻草人" : "scarecrow"),
-            "the Warden sends a robot chef, shares its sound cues and can return to it");
+            handoff.Contains("[Use]") && handoff.Contains(chinese ? "接手" : "take over") &&
+            handoff.Contains("[Skill]") && handoff.Contains(chinese ? "折返" : "return") &&
+            hud.Format("sentry.take", "[Use]").Contains("[Use]") &&
+            hud["sentry.held"].Contains(chinese ? "抓住" : "caught") &&
+            hud.Format("sentry.watched", .6).Contains(chinese ? "0.6 秒" : "0.6s") &&
+            hud["hunt.silent"].Contains(chinese ? "静音" : "Silent"),
+            "the Warden can take the rat by hand or return to the robot, and a silent hunt is explicit");
         Require(intro.Format("job.wildcard", null, null, 41).Contains("41") &&
             intro.Format("job.fighter.tip", "[Taunt]", null, 24).Contains("24"),
             "Wildcards and Brawlers use the current rules");
@@ -384,8 +389,19 @@ internal static partial class Scenarios
         OpenFeature("Versus Roles");
         Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
             UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
+            UiProbe.Toggles["Cage timing check"] && UiProbe.Notes.Contains(settings["map.cage-check"]) &&
+            settings["map.cage-check"].Contains("0.3") &&
+            UiProbe.Notes.Contains(settings["map.traps"]) && UiProbe.Notes.Contains(settings["map.heal"]) &&
             UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
             !UiProbe.Toggles.ContainsKey("Mixed math puzzles"), "the role page retains its cap and trap settings");
+        locale.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles.ContainsKey("Cage timing check") &&
+            UiProbe.Notes.Contains(settings["map.cage-check"]) && settings["map.cage-check"].Contains("0.3") &&
+            !Draw("Cage timing check"),
+            "the cage timing label and note switch language without changing the saved preset");
+        locale.CurrentLanguage = "English";
+        Draw();
         BackToPage("Roles & Tasks");
         OpenPage("Rat Roles");
         Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
@@ -482,7 +498,8 @@ internal static partial class Scenarios
         BackToPage("Echo");
         BackToPage("Chef Styles");
         OpenFeature("Warden");
-        Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Steps["Time to alert (s)"] == 6 &&
+        Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Notes.Contains(settings["chef.return"]) &&
+            UiProbe.Steps["Time to alert (s)"] == 6 &&
             UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 10 &&
             UiProbe.Steps["Patrol speed (m/s)"] == 16 && UiProbe.Scales["Patrol speed (m/s)"] == 10 &&
             UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
@@ -543,6 +560,7 @@ internal static partial class Scenarios
         BackToPage("Roles & Tasks");
         OpenFeature("Vanilla Task Enhancements");
         Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
+            !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 5 &&
             !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)") &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
             "the task page keeps sites and timers separate from roles");

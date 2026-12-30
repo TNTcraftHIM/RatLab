@@ -1281,6 +1281,7 @@ internal static partial class Scenarios
             messages.Inject(0, chef, "ratlab.advanced.v45");
             messages.Inject(0, chef, "ratlab.advanced.v46");
             messages.Inject(0, chef, "ratlab.advanced.v47");
+            messages.Inject(0, chef, "ratlab.advanced.v48");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");
@@ -1340,8 +1341,8 @@ internal static partial class Scenarios
             var body = BitConverter.GetBytes(Runner.NetworkObjectId);
             Reject(213, body.Concat(body).ToArray(), "a puppet cannot wear itself");
             Reject(253, new byte[] { 32 }, "a room with one chef cannot hold more than 31 caged rats");
-            foreach (float distance in new[] { -2, -.1f, 12.1f, float.NaN, float.PositiveInfinity })
-                Reject(254, BitConverter.GetBytes(distance), "trap distance must be the disabled sentinel or between zero and twelve");
+            foreach (float injury in new[] { -2, -.1f, 1, 11.9f, 12.1f, float.NaN, float.PositiveInfinity })
+                Reject(254, BitConverter.GetBytes(injury), "only the disabled, healthy and injured flags can open a session");
             foreach (double time in new[] { -1d, double.NaN, double.PositiveInfinity })
             {
                 Reject(60, BitConverter.GetBytes(time), "invalid listen deadlines cannot start a guest session");
@@ -1740,7 +1741,7 @@ internal static partial class Scenarios
             "the scarecrow keeps its standard return windup and a fighter escapes after ten presses");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
         Require(fields.Length == 67 && defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
-            defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 5 && defaults.GambleCooldown == 30 &&
+            defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 8 && defaults.GambleCooldown == 30 &&
             defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&

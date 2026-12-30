@@ -37,6 +37,26 @@ namespace RatLab.Advanced
             Received.Add((chefActor, ratActor, sampledAt, seen));
     }
 
+    internal static class TrapSnare
+    {
+        public static readonly List<(ulong Sender, CareRequest Request)> Requests = new();
+        public static void Receive(ulong sender, CareRequest request) => Requests.Add((sender, request));
+    }
+
+    internal static class CaughtTrap
+    {
+        public static readonly List<(ulong Sender, ulong Actor, uint Turn, byte Direction)> Answers = new();
+        public static void Answer(ulong sender, ulong actor, uint turn, byte direction) =>
+            Answers.Add((sender, actor, turn, direction));
+    }
+
+    internal static class CageCheck
+    {
+        public static readonly List<(ulong Sender, ulong Actor, ulong Door, byte Result)> Reports = new();
+        public static void Report(ulong sender, ulong actor, ulong door, byte result) =>
+            Reports.Add((sender, actor, door, result));
+    }
+
     internal static class GambleView
     {
         public static readonly List<GambleNotice> Received = new();

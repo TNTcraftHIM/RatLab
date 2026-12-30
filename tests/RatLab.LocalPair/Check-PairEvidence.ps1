@@ -111,12 +111,13 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
-        'channel=ratlab\.advanced\.v49 payload=383 frame=379 report=32 tuning=67 sight=29 tasks=33 ' +
-        'rats=11 chefs=8 tarot=14 gambler=8 tarotPackets=28/39 gamblePackets=16/54 puppetAim=52 bowl=23 actionBytes=5 afterlife=5 plugins=' +
+        'channel=ratlab\.advanced\.v50 payload=383 frame=379 report=32 tuning=67 sight=29 tasks=33 ' +
+        'rats=11 chefs=8 tarot=14 gambler=8 tarotPackets=28/39 gamblePackets=16/54 puppetAim=52 bowl=23 actionBytes=5 afterlife=5 care=30 snare=17 cageReport=21 trapEffects=13/24/25/26 plugins=' +
         [regex]::Escape($PluginVersion) + '$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK MoveEmptyCage defaults on and respects the host opt-out$').Count -eq 1) "$role incorrect empty cage preset"
+    Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK cage timing defaults on but follows the local role switch before play$').Count -eq 1) "$role incorrect cage timing preset"
     if ($build.Count -eq 1) { $modules[$role] = ($build[0] -split ' MVID=')[1] }
     $epochs = [Collections.Generic.HashSet[uint32]]::new()
     foreach ($round in 1..3) {
@@ -150,6 +151,7 @@ foreach ($role in 'host','one') {
         $record = $Matches
         $epoch = $record.epoch
         $phones = @($roundLines -cmatch ' phone target=')
+        Test-PairCondition (@($roundLines -cmatch ' OK both peers use host phone and cage timing$').Count -eq 1) "$label wrong active feature flags"
         if ($phones.Count -ne 1 -or $phones[0] -cnotmatch ' phone target=(?<digits>[0-9]{10}) note=\k<digits>$') {
             $bad.Add("$label phone number and note mismatch")
         } elseif ($isHost) {
@@ -189,7 +191,7 @@ foreach ($role in 'host','one') {
                 "fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 " +
                 "duel=10/3/30 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 " +
                 "gunRecallCd=137 tarotCd=43 gamble=9/7/53 " +
-                "gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=8 " +
+                "gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 " +
                 "cageMultiplier=0"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"
         }

@@ -27,8 +27,22 @@ internal sealed class FieldEffects : MonoBehaviour
 
     internal static Transform ChefDouble => _chef ? _chef.transform : null;
     internal static Transform DecoyFor(ulong actor) => _chef && _chef._cast.Actor == actor ? _chef.transform : null;
+    internal static Transform WardenHand(ulong actor) => DecoyFor(actor) ? _chef._pose?.HoldPoint : null;
     internal static float ScarecrowLeft(ulong actor, double now) =>
         DecoyFor(actor) ? Mathf.Max(0, (float)(_chef._cast.Start + Balance.ScarecrowSeconds - now)) : 0;
+
+    // 房主确认真人接手或技能中断时提前收回。与自然到期一样不改技能冷却。
+    internal static void DismissWarden(ulong actor)
+    {
+        if (!DecoyFor(actor) || !_chef._cook || !_chef._cook.IsServer)
+            return;
+        if (Recall.Pending(actor))
+        {
+            Recall.Interrupt(actor);
+            return;
+        }
+        Session.Emit(new Cast { Kind = EffectKind.WardenEnd, Actor = actor, Start = _chef._cast.Start });
+    }
 
     internal static void Clear()
     {
@@ -195,6 +209,11 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.SnarePrompt)
+        {
+            CaughtTrap.Prompt(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.ChefChoice)
         {
             ChefChoice.Receive(cast);
@@ -225,9 +244,28 @@ internal sealed class FieldEffects : MonoBehaviour
             CageHint.NoSite(cast);
             return;
         }
+        if (cast.Kind == EffectKind.WardenEnd)
+        {
+            if (DecoyFor(cast.Actor) && _chef._cast.Start == cast.Start && !Recall.Pending(cast.Actor))
+            {
+                _recallable = null;
+                RemoveDecoy(cast.Actor);
+            }
+            return;
+        }
+        if (cast.Kind == EffectKind.WardenHold)
+        {
+            // Actor 是被扣住的鼠。必须先收到同一台机器厨师的停步姿态。
+            if (_chef && _chef._alerted && _chef._cast.Start == cast.Start && _chef._cook &&
+                _chef._cook.IsSpawned && _chef._cook.NetworkObjectId == _chef._cast.Actor &&
+                !Recall.Pending(_chef._cast.Actor) &&
+                ScarecrowLeft(_chef._cast.Actor, _chef._cook.NetworkManager.ServerTime.Time) > 0)
+                Sentry.Hold(_chef._cook, cast);
+            return;
+        }
         if (cast.Kind is EffectKind.Patrol or EffectKind.Alert)
         {
-            if (!_chef || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||
+            if (!_chef || _chef._alerted || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||
                 !_chef._cook || !_chef._cook.IsSpawned || _chef._cook.NetworkObjectId != cast.Actor || Recall.Pending(cast.Actor) ||
                 ScarecrowLeft(cast.Actor, _chef._cook.NetworkManager.ServerTime.Time) <= 0)
                 return;
@@ -239,9 +277,13 @@ internal sealed class FieldEffects : MonoBehaviour
                 _chef._blend = PoseInterval + .025f;
                 return;
             }
-            if (_chef._alerted)
-                return;
+            // 房主报警时的站位就是交接点。不能让前一包的巡逻插值继续推走手中的鼠。
             _chef._alerted = true;
+            _chef._blend = 0;
+            _chef._point = new Vector3(cast.X, cast.Y, cast.Z);
+            _chef._yaw = cast.Yaw;
+            _chef.transform.SetPositionAndRotation(_chef._point, Quaternion.Euler(0, cast.Yaw, 0));
+            _chef._pose?.Grab();
             StandIn.Alert(_chef.transform, _chef._cook);
             if (_chef._cook.IsControlled)
                 NativeHud.Sentry(_chef.transform.position);
@@ -386,14 +428,16 @@ internal sealed class FieldEffects : MonoBehaviour
             return;
         }
         float speed = 0;
-        if (returning)
+        if (returning && !_alerted)
         {
             float phase = 1 - Mathf.Clamp01(Recall.Left(_cast.Actor, now) / Recall.Windup);
             transform.rotation = Quaternion.Euler(0, _yaw, 10 * Mathf.Sin(phase * Mathf.PI * 6));
         }
-        else if (Time.deltaTime > 0)
+        else if (!returning && !_alerted && Time.deltaTime > 0)
             speed = Move(now, Time.deltaTime);
         _pose?.Walk(speed);
+        if (_alerted)
+            Sentry.Follow();
         BreathAudio.UpdateWarden(_cook, transform, speed);
     }
 

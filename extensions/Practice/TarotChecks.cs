@@ -529,6 +529,8 @@ internal static partial class RoomChecks
             Room.Refresh();
             yield return Delay(.75f);
             bool recruited = chef.HeldRat == mole && HunterShift();
+            if (recruited)
+                yield return ReleaseRecruit(mole);
             yield return Delay(.35f);
             bool watching = recruited && Exercises.Mole == mole && mole.IsControlled &&
                 game.GetControlledPlayerController() == mole && Shepherd.IsMole(Plugin.Seat(mole)) &&

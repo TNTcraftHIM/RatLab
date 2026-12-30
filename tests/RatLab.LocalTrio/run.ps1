@@ -56,6 +56,7 @@ foreach ($role in $roles) {
     $template = if ($role -ceq 'host') { $case.hostTemplate } else { $case.guestTemplate }
     $expected = Get-TrioSettings $template
     $actual = Get-TrioSettings "$dir/BepInEx/config/ratlab.advanced.cfg"
+    if ($role -ceq 'host') { Assert-TrioHostRules $Scenario $actual }
     foreach ($name in $expected.Keys) {
         if ($actual[$name] -cne $expected[$name]) { throw "Unexpected $role setting: $name" }
     }

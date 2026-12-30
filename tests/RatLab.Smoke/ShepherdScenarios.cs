@@ -86,11 +86,27 @@ internal static partial class Scenarios
 
     private static void Recruit(RatController rat)
     {
+        RecruitHeld(rat);
+        ReleaseMole(rat);
+    }
+
+    private static void ReleaseMole(RatController rat)
+    {
+        int drops = rat.pickup.drops;
+        Require(Chef.HeldRat == rat && rat.pickup.CanBeInteractedBy(Chef), "native release is available to the actual holder");
+        rat.pickup.DropRatServerRpc(new(rat), new(Chef));
+        Require(!rat.IsHeldByChef && !Chef.HeldRat && rat.pickup.drops == drops + 1 && rat.pickup.boxes == 0,
+            "the separate native release drops the mole once without a cage delivery");
+    }
+
+    private static void RecruitHeld(RatController rat)
+    {
         float hunger = rat.HungerAmountVar.Value;
         var position = rat.CharacterController.transform.position;
         if (!rat.IsHeldByChef)
             rat.Grab(Chef);
         int drops = rat.pickup.drops;
+        bool canDrop = rat.pickup.CanDropVar.Value;
         if (Chef.IsOwner)
         {
             InputController.instance.sprint = true;
@@ -99,8 +115,9 @@ internal static partial class Scenarios
         else
             Request(Chef.OwnerClientId, 0);
         var state = Last(rat);
-        Require(!rat.IsHeldByChef && !Chef.HeldRat && rat.pickup.drops == drops + 1 && rat.pickup.boxes == 0,
-            "conversion uses one native drop without a cage delivery");
+        Require(rat.IsHeldByChef && Chef.HeldRat == rat && rat.HeldByVar.Value.TryGet(out ChefController holder) &&
+            holder == Chef && rat.pickup.drops == drops && rat.pickup.boxes == 0 && rat.pickup.CanDropVar.Value == canDrop,
+            "Shift preserves the original two-way grip and native release timer without a drop or cage delivery");
         Require(rat.HungerAmountVar.Value == hunger && rat.CharacterController.transform.position == position &&
             state.Job == Job.Mole && state.MoleOwnerPlusOne == rat.OwnerClientId + 1 &&
             Last(Chef).MoleOwnerPlusOne == state.MoleOwnerPlusOne && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0,
@@ -250,7 +267,11 @@ internal static partial class Scenarios
         Reject("a one-sided grip cannot consume the conversion");
         Runner.HeldByVar.Value = new(Chef);
         Runner.HungerAmountVar.Value = .05f;
-        Recruit(Runner);
+        Runner.pickup.CanDropVar.Value = false;
+        RecruitHeld(Runner);
+        Require(!Runner.pickup.CanBeInteractedBy(Chef), "recruitment cannot bypass the native release delay");
+        Runner.pickup.CanDropVar.Value = true;
+        ReleaseMole(Runner);
         Runner.Grab(Chef);
         Request(Chef.OwnerClientId, 0);
         Require(Chef.HeldRat == Runner && Runner.pickup.drops == 1 && Last(Chef).MoleOwnerPlusOne == 1,
@@ -282,11 +303,13 @@ internal static partial class Scenarios
                 Game.CurrentGameState.Value = GameState.InLobby;
         }
         former.HeldByVar.OnValueChanged += EndDuringDrop;
+        RecruitHeld(former);
+        Require(RatLab.API.Round.Active, "recruitment does not invoke any native drop callbacks");
         int sent = Bus.Sent.Count;
-        Request(Chef.OwnerClientId, 0);
+        ReleaseMole(former);
         former.HeldByVar.OnValueChanged -= EndDuringDrop;
         Require(Bus.Sent.Count == sent && !RatLab.API.Round.Active && former.pickup.drops == 1,
-            "a synchronous exit during the drop cannot publish a new identity");
+            "a synchronous exit on manual release never republishes an old identity");
         ShepherdRound(3);
         Fighter.Grab(Chef);
         var old = BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 }).ToArray();
@@ -303,10 +326,15 @@ internal static partial class Scenarios
         float cast = Time.time;
         Runner.TauntServerRpc();
         Require(Last(Runner).Wait == 45, "the original fighter spends its own ability before recruitment");
-        Recruit(Runner);
+        RecruitHeld(Runner);
         Fighter.CharacterController.transform.position = new Vector3(0, 0, 3);
         Scout.CharacterController.transform.position = new Vector3(0, 0, -3);
         var report = ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Fov = 60, Aspect = 1.5f });
+        int held = Bus.Sent.Count;
+        Bus.Inject(Runner.OwnerClientId, report);
+        Require(Bus.Sent.Count == held && Last(Runner).Wait == 0 && Last(Chef).BoostUntil == 0 && Chef.HeldRat == Runner,
+            "the held mole cannot spend a valid report or open a jump before release");
+        ReleaseMole(Runner);
         float reported = Time.time;
         Bus.Inject(Runner.OwnerClientId, report);
         Require(Last(Runner).Wait == 30 && Last(Chef).BoostUntil == reported + 3,
@@ -392,7 +420,7 @@ internal static partial class Scenarios
         Reject("a teammate in a tube cannot authorize a replacement");
         Scout.Teleport = null;
         Fighter.pickup.IsSpawned = false;
-        Reject("a failed native release preserves the old mole and the open replacement opportunity");
+        Reject("a missing native pickup preserves the old mole and the open replacement opportunity");
         Fighter.pickup.IsSpawned = true;
 
         Game.Ghosts.Remove(ghost);
@@ -500,12 +528,15 @@ internal static partial class Scenarios
                 Runner.RatStateVar.Value = RatController.RatState.Normal;
         }
         Fighter.HeldByVar.OnValueChanged += ReviveOnDrop;
-        Request(Chef.OwnerClientId, 0);
+        RecruitHeld(Fighter);
+        Require(Runner.RatStateVar.Value == RatController.RatState.Dead && Last(Fighter).Job == Job.Mole,
+            "the new mole is recruited before the original passenger is released");
+        ReleaseMole(Fighter);
         Fighter.HeldByVar.OnValueChanged -= ReviveOnDrop;
         Tick(Time.time + .5f);
         Require(!Chef.HeldRat && Fighter.pickup.drops == 1 && Last(Chef).Cue == Cue.None &&
             Last(Chef).MoleOwnerPlusOne == Fighter.OwnerClientId + 1 && Last(Runner).Job == Job.Fighter && Last(Fighter).Job == Job.Mole,
-            "revival inside the native release callback still permits a valid live handoff");
+            "revival inside the separate native release callback cannot undo the completed handoff");
         Fighter.RatStateVar.Value = RatController.RatState.Dead;
         Recruit(Scout);
         Runner.RatStateVar.Value = Fighter.RatStateVar.Value = RatController.RatState.Normal;
@@ -611,8 +642,8 @@ internal static partial class Scenarios
         Fighter.Revive.StartInteract(Runner);
         Fighter.Revive.Advance(1);
         Tick(Time.time + .5f);
-        Require(Fighter.Revive.Revives == 1 && !Fighter.IsStunnedOrDead() && Last(Fighter) is { Job: Job.Mole, TrapMeters: 0 },
-            "one normal rescue wakes and heals the mole without changing sides");
+        Require(Fighter.Revive.Revives == 1 && !Fighter.IsStunnedOrDead() && Last(Fighter) is { Job: Job.Mole, TrapMeters: 12 },
+            "one normal rescue wakes the mole while preserving the injury and side");
     }
 
     private static void CheckMoleReports()

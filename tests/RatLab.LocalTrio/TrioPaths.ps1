@@ -30,6 +30,17 @@ function Get-TrioSettings([string]$Path) {
     return $values
 }
 
+# Cage timing follows roles. Local also enables tasks. Cards and Props leave them off.
+function Assert-TrioHostRules([string]$Scenario, [hashtable]$Settings) {
+    if ($Scenario -cnotin 'Local','Cards','Props','Spirit') { return }
+    $check = if ($Settings.ContainsKey('Match/CageCheck')) { $Settings['Match/CageCheck'] } else { 'true' }
+    if ($Settings['Match/Enabled'] -cne 'true' -or $Settings['Match/RandomPhone'] -cne 'false' -or
+        $Settings['Match/Tasks'] -cne ($Scenario -ceq 'Local').ToString().ToLowerInvariant() -or
+        $check -cne ($Scenario -cne 'Spirit').ToString().ToLowerInvariant()) {
+        throw "Unexpected $Scenario role, task or cage timing settings."
+    }
+}
+
 # Called only with a validated scenario name. Neither code nor script paths come from trio.json.
 function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
     if ($GuestChef -and $Scenario -cne 'Rush') { throw 'Only Rush supports -GuestChef.' }

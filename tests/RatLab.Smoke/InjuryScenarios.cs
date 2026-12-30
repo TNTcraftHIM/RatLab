@@ -8,10 +8,130 @@ internal static partial class Scenarios
     private static void CheckNativeInjuries()
     {
         CheckStunRescue();
+        CheckBandageHandoff();
         CheckStunRecovery();
         CheckSwapRecovery();
         CheckGuestInjuryBeforeStun();
         CheckInjuryCleanup();
+    }
+
+    // Run the stock timer through its real LateUpdate patch so E progress survives a handoff.
+    private static void CareStep(RatReviveInteractable help, float seconds)
+    {
+        float old = Time.deltaTime;
+        try
+        {
+            Time.deltaTime = seconds;
+            Tick(Time.time + seconds);
+            help.LateUpdate();
+        }
+        finally { Time.deltaTime = old; }
+    }
+
+    private static void CheckBandageHandoff()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+        var help = Fighter.Revive;
+        Fighter.RatStateVar.Value = State.Stunned;
+        Tick(Time.time + .5f);
+        Fighter.RatStateVar.Value = State.Normal;
+        Tick(Time.time + .5f);
+        double injury = UiProbe.InjuryStart(Fighter);
+        void Self(byte action, double? at = null, ulong? sender = null, byte detail = 0) =>
+            Bus.Inject(sender ?? Fighter.OwnerClientId, ActionPacket(new CareRequest
+            {
+                Actor = Fighter.NetworkObjectId,
+                Target = Fighter.NetworkObjectId,
+                Start = at ?? injury,
+                Action = action,
+                Detail = detail
+            }));
+        void Pulse(int steps)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                Self(CareRequest.Hold);
+                Tick(Time.time + .125f);
+            }
+        }
+
+        Require(injury > 0 && UiProbe.CanTreatSelf(Fighter), "a free awake injury allows Q");
+        Self(CareRequest.StartAction, sender: Scout.OwnerClientId);
+        Self(CareRequest.StartAction, injury - .25);
+        Pulse(2);
+        Require(UiProbe.CareProgress(Fighter) == 0, "a peer, stale injury or lone heartbeat cannot start Q");
+        Self(CareRequest.StartAction);
+        Pulse(16);
+        Require(Almost(UiProbe.CareProgress(Fighter), .25f), "two seconds of Q pay one quarter of eight seconds");
+        Self(CareRequest.Cue);
+        Require(!UiProbe.CueDone(Fighter), "an early care result cannot consume the timing check");
+        help.StartInteract(Runner);
+        Require(help.IsTimingVar.Value && help.InteractingPlayer == Runner && Almost(help.FillAmountVar.Value, .25f) &&
+            !UiProbe.CanTreatSelf(Fighter), "E takes over Q at the original fraction without two timers");
+        Self(CareRequest.Hold);
+        CareStep(help, 1f);
+        Require(Almost(UiProbe.CareProgress(Fighter), .5f) && Almost(help.FillAmountVar.Value, .5f) &&
+            Almost(UiProbe.CareElapsed(Fighter), .4f), "one second of E adds one quarter and only post-threshold time");
+        AudioProbe.Clear();
+        int before = Bus.Sent.Count;
+        Self(CareRequest.Cue);
+        UiProbe.RequestCare(Scout.NetworkObjectId, Fighter.NetworkObjectId, injury, CareRequest.Cue, 0);
+        Require(!UiProbe.CueDone(Fighter), "a displaced self-healer and a forged sender cannot answer the helper's cue");
+        UiProbe.RequestCare(Runner.NetworkObjectId, Fighter.NetworkObjectId, injury, CareRequest.Cue, 0);
+        UiProbe.RequestCare(Runner.NetworkObjectId, Fighter.NetworkObjectId, injury, CareRequest.Cue, 0);
+        var cries = Effects(before, EffectKind.Trap).Where(m => m.Cast.Yaw == TrapSignal.Cry).ToArray();
+        Require(UiProbe.CueDone(Fighter) && Almost(UiProbe.CareProgress(Fighter), .5f) &&
+            cries.Length == 3 && cries.Select(m => m.Id).Distinct().Count() == 3 &&
+            cries.All(m => m.Cast.Start == injury && m.Cast.Actor == Fighter.NetworkObjectId) &&
+            AudioProbe.Cries.Count == 1 && AudioProbe.Cries[0].Rat == Fighter,
+            "one missed check cries from the injured body exactly once without resetting care");
+        help.StopInteract(Runner);
+        Self(CareRequest.StartAction);
+        Pulse(8);
+        Self(CareRequest.Stop);
+        Require(Almost(UiProbe.CareProgress(Fighter), .625f) && UiProbe.CueDone(Fighter),
+            "Q takes back the same E progress and answered cue");
+        help.StartInteract(Scout);
+        CareStep(help, 1.375f);
+        Require(help.IsTimingVar.Value && Almost(UiProbe.CareProgress(Fighter), .96875f) &&
+            DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 && UiProbe.TrapRemaining(Fighter) == 12,
+            "the second helper must pay every remaining fraction");
+        CareStep(help, .125f);
+        Tick(Time.time + .5f);
+        Require(DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 0 && !help.IsTimingVar.Value && !help.CanBeInteractedBy(Runner) &&
+            AudioProbe.Cries.Count == 1, "the final E step completes the one shared treatment");
+
+        Fighter.RatStateVar.Value = State.Stunned;
+        Tick(Time.time + .5f);
+        Fighter.RatStateVar.Value = State.Normal;
+        Tick(Time.time + .5f);
+        Self(CareRequest.StartAction);
+        Pulse(2);
+        Require(UiProbe.CareProgress(Fighter) == 0, "a previous injury cannot start a fresh Q");
+        injury = UiProbe.InjuryStart(Fighter);
+        Self(CareRequest.StartAction);
+        Pulse(8);
+        Tick(Time.time + .5f);
+        Pulse(1);
+        Require(Almost(UiProbe.CareProgress(Fighter), .125f), "a missing heartbeat stops Q without charging inactive time");
+        Self(CareRequest.StartAction);
+        Fighter.CharacterController.transform.position.x += .1f;
+        Pulse(1);
+        Require(Almost(UiProbe.CareProgress(Fighter), .125f), "moving interrupts Q and keeps earned progress");
+        Self(CareRequest.StartAction);
+        Pulse(24);
+        Self(CareRequest.Cue, detail: 1);
+        Require(UiProbe.CueDone(Fighter) && Almost(UiProbe.CareProgress(Fighter), .5f) &&
+            AudioProbe.Cries.Count == 1, "a successful new check makes no cry and awards no bonus");
+        Pulse(31);
+        Require(Almost(UiProbe.CareProgress(Fighter), 63f / 64) && UiProbe.TrapRemaining(Fighter) == 12,
+            "Q cannot finish one heartbeat early");
+        Pulse(1);
+        Tick(Time.time + .5f);
+        Require(DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 0 && !UiProbe.CanTreatSelf(Fighter) && !help.CanBeInteractedBy(Runner),
+            "the eighth effective second of Q clears the injury");
     }
 
     private static void CheckStunRescue()
@@ -25,10 +145,10 @@ internal static partial class Scenarios
         Fighter.RatStateVar.Value = State.Stunned;
         Tick(Time.time + .5f);
         var injury = KitchenCast(before, EffectKind.Trap, Fighter);
-        Require(Decode<Cast>(injury).Yaw == 12 && Last(Fighter).TrapMeters == 12 && Last(Scout).TrapMeters == 0 &&
+        Require(Decode<Cast>(injury).Yaw == 12 && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 && Last(Scout).TrapMeters == 0 &&
             help.CanBeInteractedBy(Runner) && !help.CanBeInteractedBy(Fighter) && help.InteractionTime == 1 &&
-            help.InteractionKey == InteractionKey.Use && help.GetText(Runner) == "叫醒并治疗队友" &&
-            help.GetStatusBarText() == "正在叫醒并治疗", "a synchronized stun offers one native hold to revive and treat");
+            help.InteractionKey == InteractionKey.Use && help.GetText(Runner) == "叫醒队友" &&
+            help.GetStatusBarText() == "正在叫醒队友", "a synchronized stun offers a one-second wake only");
         Runner.HeldObject = new PickUpInteractable();
         Require(!help.CanBeInteractedBy(Runner), "the rescuer needs empty hands");
         Runner.HeldObject = null;
@@ -50,19 +170,23 @@ internal static partial class Scenarios
             "the same stun survives another host tick without cancelling or inheriting progress");
         before = Bus.Sent.Count;
         help.Advance(.5f);
-        var release = KitchenCast(before, EffectKind.Trap, Fighter);
-        before = Bus.Sent.Count;
         Tick(Time.time + .5f);
         Tick(Time.time + 1);
-        Require(Decode<Cast>(release).Yaw == 0 && help.Revives == 1 && !help.IsTimingVar.Value &&
-            Fighter.RatStateVar.Value == State.Stunned && Last(Fighter).TrapMeters == 0 &&
-            Effects(before, EffectKind.Trap).Length == 0,
-            "one rescue heals immediately and the owner's delayed wake cannot create another injury");
+        Require(help.Revives == 1 && !help.IsTimingVar.Value &&
+            Fighter.RatStateVar.Value == State.Stunned && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 &&
+            Effects(before, EffectKind.Trap).All(m => m.Cast.Start == Decode<Cast>(injury).Start && m.Cast.Yaw == 12),
+            "a delayed owner wake retains the original injury without crediting treatment");
         Fighter.RatStateVar.Value = State.Normal;
         help.DelayOwnerUpdate = false;
         Tick(Time.time + .5f);
-        Require(!help.CanBeInteractedBy(Runner) && Last(Fighter).TrapMeters == 0,
-            "the first awake frame after rescue needs no second treatment");
+        Require(help.CanBeInteractedBy(Runner) && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 && help.InteractionTime == 4 &&
+            UiProbe.CareProgress(Fighter) == 0, "the first awake frame offers a separate four-second treatment");
+        help.StartInteract(Runner);
+        before = Bus.Sent.Count;
+        CareStep(help, 4f);
+        var release = Effects(before, EffectKind.Trap).Single(m => m.Id == Scout.OwnerClientId && m.Cast.Yaw == 0).Bytes;
+        Tick(Time.time + .5f);
+        Require(!help.CanBeInteractedBy(Runner) && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 0, "only treatment removes the first injury");
 
         // A new stun after a true wake is a new injury. Walking before it cannot count towards it.
         Fighter.RatStateVar.Value = State.Stunned;
@@ -73,26 +197,27 @@ internal static partial class Scenarios
         Fighter.CharacterController.transform.position.x += .5f;
         Tick(Time.time + .125f);
         Tick(Time.time + .375f);
-        Require(Last(Fighter).TrapMeters == 11.5f && help.GetText(Runner) == "治疗队友" &&
+        Require(DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 && help.GetText(Runner) == "治疗队友（4 秒）" &&
             help.GetStatusBarText() == "正在治疗队友", "a natural wake keeps the injury and allows treatment");
         help.StartInteract(Runner);
-        help.Advance(.5f);
+        CareStep(help, .5f);
         before = Bus.Sent.Count;
         Fighter.RatStateVar.Value = State.Stunned;
         help.Advance(.5f); // new stun between the host's Update and native LateUpdate
         Tick(Time.time + .5f);
         var fresh = KitchenCast(before, EffectKind.Trap, Fighter);
         Require(Decode<Cast>(fresh).Yaw == 12 && !help.IsTimingVar.Value && help.Revives == 1 &&
-            Fighter.RatStateVar.Value == State.Stunned && Last(Fighter).TrapMeters == 12,
-            "a new stun resets distance and invalidates a treatment finishing in the same frame");
+            Fighter.RatStateVar.Value == State.Stunned && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12,
+            "a repeat stun invalidates the active treatment without removing the injury");
         Fighter.RatStateVar.Value = State.Normal;
         Tick(Time.time + .5f);
         before = Bus.Sent.Count;
         help.StartInteract(Runner);
-        help.Advance(1);
-        var treated = KitchenCast(before, EffectKind.Trap, Fighter);
+        Require(Almost(help.FillAmountVar.Value, .125f), "the interrupted treatment keeps its earned fraction");
+        CareStep(help, 3.5f);
+        var treated = Effects(before, EffectKind.Trap).Single(m => m.Id == Scout.OwnerClientId && m.Cast.Yaw == 0).Bytes;
         Tick(Time.time + .5f);
-        Require(Decode<Cast>(treated).Yaw == 0 && help.Revives == 1 && Last(Fighter).TrapMeters == 0 &&
+        Require(Decode<Cast>(treated).Yaw == 0 && help.Revives == 1 && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 0 &&
             !help.CanBeInteractedBy(Scout), "treating the awake rat does not send a second native revive");
         AsGuest(Scout, messages =>
         {
@@ -126,6 +251,9 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         body.position = new Vector3(3, 1, 2);
         Tick(Time.time + 1);
+        Draw();
+        Require(Effects(before, EffectKind.Trap).Length == 0, "an idle injury does not repeat every second");
+        Tick(Time.time + 7);
         Draw();
         Require(injury.SequenceEqual(KitchenCast(before, EffectKind.Trap, Runner)) && Last(Runner).TrapMeters == 12 &&
             UiProbe.TrapMarks.Count == 0 && AudioProbe.Cries.Count == 0,
@@ -168,8 +296,8 @@ internal static partial class Scenarios
         Runner.SyncedVelocity.Value = default;
         Tick(Time.time + 2.125f);
         Draw();
-        Require(AudioProbe.Cries.Count == 2 && Last(Runner).TrapMeters == 3.5f,
-            "stopping stays silent past the next deadline and preserves walking progress");
+        Require(AudioProbe.Cries.Count == 2 && Last(Runner).TrapMeters == 12 && UiProbe.CareProgress(Runner) == 0,
+            "stopping stays silent past the next deadline without awarding care progress");
         Runner.SyncedVelocity.Value = new Vector3(4);
         Runner.moveTimer = .4f;
         for (int i = 0; i < 6; i++)
@@ -178,8 +306,19 @@ internal static partial class Scenarios
         Step();
         Tick(Time.time + 2.125f);
         Draw();
-        Require(Last(Runner).TrapMeters == 0 && AudioProbe.Cries.Count == 3 && UiProbe.TrapMarks.Count == 0,
-            "exactly twelve meters heal a non-trap injury and stop further cries without a chef marker");
+        Require(Last(Runner).TrapMeters == 12 && AudioProbe.Cries.Count == 4 && UiProbe.TrapMarks.Count == 0 &&
+            UiProbe.CareProgress(Runner) == 0, "even twelve meters leave the injury and movement cries intact");
+        Runner.SyncedVelocity.Value = default;
+        Runner.moveTimer = 0;
+        Fighter.CharacterController.transform.position = body.position;
+        Runner.Revive.StartInteract(Fighter);
+        CareStep(Runner.Revive, 4);
+        Runner.SyncedVelocity.Value = new Vector3(4);
+        Runner.moveTimer = .4f;
+        Tick(Time.time + 2.125f);
+        Draw();
+        Require(Last(Runner).TrapMeters == 0 && AudioProbe.Cries.Count == 4 && UiProbe.TrapMarks.Count == 0,
+            "completed care stops movement cries without a chef marker");
     }
 
     private static void CheckSwapRecovery()
@@ -217,13 +356,14 @@ internal static partial class Scenarios
             guest.position = destination;
             Tick(Time.time + frame);
             Tick(Time.time + .5f);
-            Require(Almost(Last(Runner).TrapMeters, .25f) && Almost(Last(Fighter).TrapMeters, .25f),
-                "neither a local swap nor a delayed remote landing can finish the last quarter meter");
+            Require(Last(Runner).TrapMeters == 12 && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12,
+                "neither a local swap nor a delayed remote landing can clear an injury");
             host.position.z += .25f;
             guest.position.z += .25f;
             Tick(Time.time + .125f);
-            Require(Last(Runner).TrapMeters == 0 && Last(Fighter).TrapMeters == 0,
-                "the first real step after a swap finishes both injuries");
+            Require(Last(Runner).TrapMeters == 12 && DecodeSnapshot(Snapshot(Fighter)).TrapMeters == 12 &&
+                UiProbe.CareProgress(Runner) == 0 && UiProbe.CareProgress(Fighter) == 0,
+                "the first real step after a swap cannot substitute for care");
         }
     }
 
@@ -306,11 +446,14 @@ internal static partial class Scenarios
         help.Advance(.5f);
         Runner.RatStateVar.Value = State.Normal;
         Tick(Time.time + .5f);
-        Require(help.IsTimingVar.Value && help.FillAmountVar.Value == .5f && help.GetStatusBarText() == "正在治疗队友",
-            "a natural wake mid-rescue keeps the same teammate's treatment progress");
+        Require(!help.IsTimingVar.Value && help.FillAmountVar.Value == 0 && help.GetStatusBarText() == "正在治疗队友" &&
+            UiProbe.CareProgress(Runner) == 0, "a natural wake cancels the old rescue without crediting treatment");
         help.Advance(.5f);
+        Require(Last(Runner).TrapMeters == 12 && help.Revives == 0, "a late rescue cannot finish the new treatment");
+        help.StartInteract(Scout);
+        CareStep(help, 4);
         Tick(Time.time + .5f);
         Require(!help.IsTimingVar.Value && help.Revives == 0 && Last(Runner).TrapMeters == 0,
-            "completing the original hold after a natural wake heals without a redundant revive");
+            "only a separate treatment after a natural wake heals without a redundant revive");
     }
 }

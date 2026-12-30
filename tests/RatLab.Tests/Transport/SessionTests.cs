@@ -14,6 +14,7 @@ public partial class SessionTests : IDisposable
 {
     private const string PreviousChannel = TestProtocol.PreviousChannel;
     private const int FrameBytes = 383;
+    private const TaskFeatures TaskOnlyFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes | TaskFeatures.Phone;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician, Tuning = Tuning.Defaults };
@@ -73,6 +74,9 @@ public partial class SessionTests : IDisposable
         GameManager.instance = new GameManager();
         _net.ConnectedClients.Add(0, new object());
         _net.ConnectedClients.Add(7, new object());
+        TrapSnare.Requests.Clear();
+        CaughtTrap.Answers.Clear();
+        CageCheck.Reports.Clear();
         Plugin.ActionRequests.Clear();
         Plugin.AfterlifeRequests.Clear();
         Plugin.ChoiceRequests.Clear();
@@ -129,7 +133,7 @@ public partial class SessionTests : IDisposable
             8, 25, 30, 25, 45, 5, 10, 20, 20, 25, 15,
             8, 15, 15, 65, 30, 10, 3, 30, 30, 20, 10, 15,
             30, 10, 25, 25, 6, 4, 12, 5, 30, 15, 16, 28, 90,
-            30, 6, 5, 30
+            30, 6, 8, 30
         };
         Assert.Equal(0ul, BitConverter.ToUInt64(sent.Bytes, 120));
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 128));
@@ -177,10 +181,11 @@ public partial class SessionTests : IDisposable
         Assert.Equal(2, (byte)TaskFeatures.Bottle);
         Assert.Equal(4, (byte)TaskFeatures.Notes);
         Assert.Equal(8, (byte)TaskFeatures.Phone);
-        Assert.Equal(15, (byte)TaskFeatures.All);
+        Assert.Equal(16, (byte)TaskFeatures.CageCheck);
+        Assert.Equal(31, (byte)TaskFeatures.All);
         foreach (bool roles in new[] { false, true })
         {
-            for (byte mask = 0; mask <= (byte)TaskFeatures.All; mask++)
+            for (byte mask = 0; mask <= (byte)(roles ? TaskFeatures.All : TaskOnlyFeatures); mask++)
             {
                 var features = (TaskFeatures)mask;
                 Assert.True(Session.BeginMatch(true, roles, features));
@@ -218,7 +223,7 @@ public partial class SessionTests : IDisposable
         uint token = 100;
         foreach (bool roles in new[] { false, true })
         {
-            for (byte mask = 0; mask <= (byte)TaskFeatures.All; mask++)
+            for (byte mask = 0; mask <= (byte)(roles ? TaskFeatures.All : TaskOnlyFeatures); mask++)
             {
                 token++;
                 var state = (roles ? Match : Tasks) with { Features = (TaskFeatures)mask };
@@ -230,6 +235,7 @@ public partial class SessionTests : IDisposable
                 Bus.Inject(0, Snapshot(token, (roles ? Tasks : Match) with { Features = state.Features }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Bottle }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Phone }));
+                Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.CageCheck }));
                 Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.Cables }));
                 Assert.Equal(token, Session.Epoch);
                 Assert.Equal(roles, Session.Roles);
@@ -256,9 +262,10 @@ public partial class SessionTests : IDisposable
     {
         ChangeState(GameState.InGame);
         LocalView.PhoneReady = false;
-        Assert.True(Session.BeginMatch(true, roles, TaskFeatures.All));
+        var enabled = roles ? TaskFeatures.All : TaskOnlyFeatures;
+        Assert.True(Session.BeginMatch(true, roles, enabled));
         var state = roles ? Match : Tasks;
-        const TaskFeatures retained = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
+        var retained = enabled & ~TaskFeatures.Phone;
         Assert.Equal(retained, Session.Features);
         LocalView.PhoneReady = true;
         SendToBothPlayers(roles);
@@ -274,7 +281,11 @@ public partial class SessionTests : IDisposable
     {
         ChangeState(GameState.InGame);
         for (int mask = 16; mask <= 255; mask++)
+        {
             Assert.False(Session.BeginMatch(true, false, (TaskFeatures)mask));
+            if (mask >= 32)
+                Assert.False(Session.BeginMatch(true, true, (TaskFeatures)mask));
+        }
         Assert.Equal(0u, Session.Epoch);
         Assert.True(Session.BeginMatch(true, false));
         var invalidTaskFields = new[]
@@ -284,7 +295,7 @@ public partial class SessionTests : IDisposable
             Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 26 << 8 },
             Tasks with { TaskProgress = 4 << 16 }, Tasks with { TaskProgress = 91 << 16 },
             Tasks with { TaskProgress = 118 << 24 }, Tasks with { TaskProgress = int.MinValue },
-            Tasks with { Features = (TaskFeatures)16 }, Tasks with { Features = (TaskFeatures)255 }
+            Tasks with { Features = (TaskFeatures)32 }, Tasks with { Features = (TaskFeatures)255 }
         };
         foreach (var frame in invalidTaskFields)
         {
@@ -341,7 +352,8 @@ public partial class SessionTests : IDisposable
         ReconnectAsClient();
         for (int mask = 16; mask <= 255; mask++)
         {
-            Bus.Inject(0, Encode(81, Match with { Features = (TaskFeatures)mask }));
+            if (mask >= 32)
+                Bus.Inject(0, Encode(81, Match with { Features = (TaskFeatures)mask }));
             Bus.Inject(0, EncodeTasks(81, Tasks with { Features = (TaskFeatures)mask }));
         }
         void InjectInvalid()
@@ -373,7 +385,7 @@ public partial class SessionTests : IDisposable
             Session.RequestExile(Entered);
         }
         ChangeState(GameState.InGame);
-        Assert.True(Session.BeginMatch(true, false, TaskFeatures.All));
+        Assert.True(Session.BeginMatch(true, false, TaskOnlyFeatures));
         uint epoch = Session.Epoch;
         Press();
         for (byte command = 0; command <= 5; command++)
@@ -496,7 +508,7 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void RetiredTwentyOneByteRequestsCannotTriggerAnActionOrChangeSessions()
+    public void RetiredTwentyOneByteRequestsStayInertWhenCageChecksAreDisabled()
     {
         uint epoch = StartHostRound();
         foreach (byte status in new byte[] { 0, 1 })
@@ -512,6 +524,7 @@ public partial class SessionTests : IDisposable
         Assert.Empty(Plugin.ReportRequests);
         Assert.Empty(Plugin.AimedRequests);
         Assert.Empty(Plugin.ExileRequests);
+        Assert.Empty(CageCheck.Reports);
         Assert.Empty(Bus.Sent);
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(7, Command(epoch, 0));
@@ -899,7 +912,7 @@ public partial class SessionTests : IDisposable
             PuppetShell = (1ul << 48) + 108,
             GoalLockUntil = 141.125,
             MoleOwnerPlusOne = (1ul << 48) + 10,
-            TrapMeters = 6.25f
+            TrapMeters = 12
         };
         var chef = frame with { Actor = frame.CloakActor, Job = Job.Chef, Style = ChefStyle.Cloak, RotationAt = 0 };
         Session.Send(0, chef);
@@ -959,7 +972,7 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void HunterAndScoutShareTheHuntButKeepPersonalEnergyAndSnareDistance()
+    public void HunterAndScoutShareTheHuntButKeepPersonalEnergyAndSnareState()
     {
         StartHostRound();
         var tuning = Tuning.Defaults with { HuntSeconds = 2, HuntSpeed = 60, HuntPressure = 20 };
@@ -989,7 +1002,7 @@ public partial class SessionTests : IDisposable
         Session.Send(0, hunter);
         Assert.Equal(hunter, Assert.Single(LocalView.Received));
         LocalView.Received.Clear();
-        var afterRescue = scout with { HuntTier = 2, Energy = 0, Struggle = 0, TrapMeters = .125f };
+        var afterRescue = scout with { HuntTier = 2, Energy = 0, Struggle = 0, TrapMeters = 0 };
         var over = afterRescue with { HuntUntil = 0, HuntTier = 0, TrapMeters = 0 };
         var states = new[] { scout, afterRescue, over, over with { TrapMeters = -1 } };
         foreach (var state in states)
@@ -1275,6 +1288,7 @@ public partial class SessionTests : IDisposable
             Match with { Job = Job.Chef, HiddenUntil = double.NaN },
             Match with { Job = Job.Chef, HiddenUntil = double.PositiveInfinity },
             Match with { TrapMeters = -.5f }, Match with { TrapMeters = 12.01f },
+            Match with { TrapMeters = .125f }, Match with { TrapMeters = 6.25f },
             Match with { TrapMeters = float.NaN }, Match with { TrapMeters = float.PositiveInfinity },
             Match with { HuntTier = 32 }, Match with { HuntUntil = double.NaN },
             Match with { Cue = (Cue)11 }, Match with { Cue = (Cue)(-1) },
@@ -1294,7 +1308,7 @@ public partial class SessionTests : IDisposable
             Match with { TaskProgress = 4 << 16 }, Match with { TaskProgress = 7 << 16 },
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
             Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
-            Match with { Features = (TaskFeatures)16 },
+            Match with { Features = (TaskFeatures)32 },
             Match with { Style = ChefStyle.Exile }, Match with { Job = Job.Chef, Style = (ChefStyle)9 },
             Match with { Tuning = Tuning.Defaults with { FighterTugs = 9 } }
         };
@@ -2487,7 +2501,7 @@ public partial class SessionTests : IDisposable
 
         void InjectRetiredChannels(byte[] bytes)
         {
-            for (int version = 27; version <= 48; version++)
+            for (int version = 27; version <= 49; version++)
                 Bus.Inject(0, bytes, $"ratlab.advanced.v{version}");
             Bus.Inject(0, bytes, "ratlab.advanced.v330");
         }
@@ -2622,7 +2636,7 @@ public partial class SessionTests : IDisposable
         _net.ConnectedClients.Add(9, new object());
         var left = new Cast { Kind = EffectKind.Tug, Actor = (1ul << 48) + 33, Start = 0, X = -1 };
         var right = left with { Start = .2, X = 1 };
-        var trap = new Cast { Kind = EffectKind.Trap, Actor = 51, Start = 2.125, X = 4, Y = .25f, Z = -3, Yaw = 12 };
+        var trap = new Cast { Kind = EffectKind.Trap, Actor = 51, Start = 2.125, X = 4, Y = .25f, Z = -3, Yaw = -1 };
         Session.Emit(left);
         Session.Emit(left, 8);
         Assert.Empty(Bus.Sent);
@@ -2769,7 +2783,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = EffectKind.Bowl + 1, X = 0, Yaw = 0 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = EffectKind.WardenHold + 1, X = 0, Yaw = 0 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

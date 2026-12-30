@@ -28,7 +28,8 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
         $lines=@(
             "$prefix r=0 boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 channel=ratlab.rooms.7.$version"
-            "$prefix r=0 advancedChannel=ratlab.advanced.v49"
+            "$prefix r=0 advancedChannel=ratlab.advanced.v50"
+            "$prefix r=0 OK cage check default 16, cage report 21, care 30, snare 17"
             "$prefix r=0 OK action packet 5 bytes, medium afterlife command 5"
             "$prefix r=0 OK gamble ready 16 and notice 54"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
@@ -65,14 +66,15 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             $before.Replace('sync=False','sync=True')
             $before.Replace('control=True','control=False')
             $before.Replace('rooms.7.','rooms.6.')
-            $before.Replace('advanced.v49','advanced.v0')
-            $before.Replace('advanced.v49','advanced.v39')
-            $before.Replace('advanced.v49','advanced.v42')
-            $before.Replace('advanced.v49','advanced.v44')
-            $before.Replace('advanced.v49','advanced.v45')
-            $before.Replace('advanced.v49','advanced.v46')
-            $before.Replace('advanced.v49','advanced.v47')
-            $before.Replace('advanced.v49','advanced.v48')
+            $before.Replace('advanced.v50','advanced.v0')
+            $before.Replace('advanced.v50','advanced.v39')
+            $before.Replace('advanced.v50','advanced.v42')
+            $before.Replace('advanced.v50','advanced.v44')
+            $before.Replace('advanced.v50','advanced.v45')
+            $before.Replace('advanced.v50','advanced.v46')
+            $before.Replace('advanced.v50','advanced.v47')
+            $before.Replace('advanced.v50','advanced.v48')
+            $before.Replace('advanced.v50','advanced.v49')
             $before.Replace('action packet 5 bytes','action packet 6 bytes')
             $before.Replace('afterlife command 5','afterlife command 0')
             $before.Replace('gamble ready 16','gamble ready 9')

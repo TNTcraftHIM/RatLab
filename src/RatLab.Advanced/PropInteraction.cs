@@ -21,7 +21,8 @@ internal static class PropInteraction
     }
 
     internal static bool Blocked(PlayerController player) => player is RatController rat &&
-        (Puppet.IsPropActor(rat) || (_changed.Frame == Time.frameCount && _changed.Actor == rat.GetInstanceID()));
+        (RatStatus.Restrained(rat) || Puppet.IsPropActor(rat) ||
+        (_changed.Frame == Time.frameCount && _changed.Actor == rat.GetInstanceID()));
 
     // 直接启动也得遵守同一限制。StopInteract 始终交给原版收尾。
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), nameof(Interactable.StartInteract))]

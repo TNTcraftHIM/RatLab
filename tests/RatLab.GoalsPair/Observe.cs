@@ -98,7 +98,7 @@ public sealed partial class TrioProbe
             (float)Read(frame, "TrapMeters") == -1 && (float)Read(frame, "BreathWait") == -1 &&
             (ulong)Read(frame, "WispActorPlusOne") == 0 && (byte)Read(tuning, "GunRecallCd") == 90 &&
             (byte)Read(tuning, "TarotCooldown") == 30 && (byte)Read(tuning, "GambleRange") == 6 &&
-            (byte)Read(tuning, "GambleSeconds") == 5 && (byte)Read(tuning, "GambleCooldown") == 30 &&
+            (byte)Read(tuning, "GambleSeconds") == 8 && (byte)Read(tuning, "GambleCooldown") == 30 &&
             tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
             (bool)Read(Read(frame, "Duel"), "Empty") && (bool)Read(Read(frame, "Exile"), "Empty") &&
             (double)Read(frame, "GunRecallUntil") == 0 && (byte)Read(frame, "CageMultiplier") == 0 &&

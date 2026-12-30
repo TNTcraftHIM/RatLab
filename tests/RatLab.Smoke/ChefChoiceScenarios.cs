@@ -17,13 +17,19 @@ internal static partial class Scenarios
             foreach (var pair in options)
                 pair.Value.Value = enabled.Contains(pair.Key);
         }
-        void Begin(ulong id = 4, ulong rats = 4, bool bot = false)
+        void Begin(ulong id = 4, ulong rats = 4, bool bot = false, string version = null)
         {
-            EnterLobby(Time.time + 1);
             SeatPlayers(rats, id);
+            ReportTaskVersions(version ?? RatLab.API.Panel.Version);
             Chef.IsBotVar.Value = bot;
             StartRound(Time.time);
         }
+        Pool(ChefStyle.Scarecrow, ChefStyle.Gambler);
+        Begin(version: "0.0.49");
+        Require(Last(Chef).Style == ChefStyle.None && (Last(Chef).Features & TaskFeatures.CageCheck) == 0,
+            "an older client excludes Warden, Gambler and the shared cage check");
+        Begin(bot: true);
+        Require(Last(Chef).Style == ChefStyle.None, "a bot cannot receive either shared-scene chef style");
         // Use the normal opening draw, never the drill override. The fixture picks the first available entry.
         Pool(ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter);
         Begin();

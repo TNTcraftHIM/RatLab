@@ -3,6 +3,7 @@ Enabled = true
 Tasks = true
 ShuffleCables = false
 BottleWeight = false
+CageCheck = false
 SafeSum = false
 SkillSlots = 1
 FillRoles = false

@@ -77,16 +77,16 @@ public class ChefCooldownTests
             var defaults = new ChefCooldown(rats);
             defaults.Spend(now, ChefStyle.Gambler);
             Assert.Equal(30f, defaults.Remaining(now));
-            Assert.Equal(25f, defaults.Remaining(now + Tuning.Current.GambleSeconds));
+            Assert.Equal(22f, defaults.Remaining(now + Tuning.Current.GambleSeconds));
 
             Tuning.Current.GambleCooldown = 47;
-            Tuning.Current.GambleSeconds = 8;
+            Tuning.Current.GambleSeconds = 5;
             var clock = new ChefCooldown(rats);
             Assert.Equal(primary, clock.DurationFor(ChefStyle.Gunslinger));
             Assert.Equal(primary, clock.DurationFor(ChefStyle.Exile));
             Assert.Equal(47f, clock.DurationFor(ChefStyle.Gambler));
             clock.Spend(now, ChefStyle.Gambler);
-            Assert.Equal(39f, clock.Remaining(now + Tuning.Current.GambleSeconds));
+            Assert.Equal(42f, clock.Remaining(now + Tuning.Current.GambleSeconds));
             Assert.False(clock.Ready(now + 46.999, true));
             Assert.False(clock.Ready(now + 47, false));
             Assert.True(clock.Ready(now + 47, true));

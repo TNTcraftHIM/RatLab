@@ -105,22 +105,49 @@ internal static partial class Scenarios
             Effects(before, EffectKind.Alert).Length == 0 && UiProbe.SentrySignals == signals,
             "concurrent exposure is tracked independently without an early alarm");
         Tick(first + .6015625f);
+        Require(Effects(before, EffectKind.Alert).Length == 0 && UiProbe.SentryTarget() == Runner.CharacterController.transform.position,
+            "completing exposure beyond the bot's reach keeps the chase active without an alarm");
+        SentryTarget(Runner, 11.8f);
+        Tick(Time.time + .125f);
         var alarms = Effects(before, EffectKind.Alert);
+        var holds = Effects(before, EffectKind.WardenHold);
         Require(alarms.Length == 7 && alarms.Select(m => m.Id).Distinct().Count() == 7 &&
             alarms.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Start == placement &&
-                m.Cast.X == 0 && m.Cast.Y == 0 && m.Cast.Z == 0) &&
+                m.Cast.X == 10 && m.Cast.Y == 0 && m.Cast.Z == 0 && m.Cast.Yaw == 90) &&
+            holds.Length == 7 && holds.All(m => m.Cast.Actor == Runner.NetworkObjectId && m.Cast.Start == placement) &&
             UiProbe.SentrySignals == signals + 1 && rats.All(r => Last(r).Cue == Cue.None) &&
             Last(Chef).Wait == placement + 30 - Time.time,
-            "one alarm names only the placed decoy, clears all warnings and leaves the original cooldown intact");
+            "the alarm freezes the placement pose and one hold names the captured rat without altering cooldown");
+        var hand = Runner.CharacterController.transform.position;
+        Runner.Velocity = new Vector3(1, -.3f);
+        Runner.TapJump();
+        Runner.PhysicsTick();
+        Runner.Grab(Chef);
+        Require(hand == Runner.AllVisuals.position && hand == Runner.CharacterController.transform.position &&
+            !Runner.IsHeldByChef && !Chef.HeldRat && Runner.pickup.grabs == 0 && Runner.CanControlCharacter() &&
+            Runner.Velocity == Vector3.zero && Runner.NativeJumps == 0 && !Runner.IsSprinting,
+            "a distant chef cannot claim a suspended rat and the robot owns no real grip");
         for (int i = 0; i < 12; i++)
             Tick(Time.time + .125f);
         Require(Effects(before, EffectKind.Alert).Length == 7 && UiProbe.SentrySignals == signals + 1 &&
-            Last(Runner).Cue == Cue.None && UiProbe.SentryTarget() == Runner.CharacterController.transform.position,
-            "a triggered scarecrow keeps tracking the closest visible rat without repeating its warning or alarm");
-        SentryTarget(Runner, 9);
-        Tick(Time.time + .125f);
-        Require(UiProbe.SentryTarget() == Scout.CharacterController.transform.position && Last(Scout).Cue == Cue.None,
-            "after an alarm the patrol can switch to another visible rat without restarting its warning");
+            UiProbe.Patrol == null && UiProbe.SentryTarget() == null && Effects(before, EffectKind.WardenHold).Length == 7,
+            "the stopped robot cannot switch targets or repeat the warning while holding a rat");
+        Chef.CharacterController.WorldExtents = new Vector3(.3f, .9f, .3f);
+        Chef.CharacterController.transform.position = new Vector3(11.5f);
+        var eye = Chef.CameraPositionTransform;
+        eye.position = Chef.CharacterController.bounds.center;
+        eye.forward = (Runner.CharacterController.bounds.center - eye.position).normalized;
+        Physics.Wall = true;
+        Runner.Grab(Chef);
+        Physics.Wall = false;
+        Require(!Chef.HeldRat && Runner.pickup.grabs == 0, "a wall blocks the handoff at close range");
+        Runner.Grab(Chef);
+        var dismissed = Effects(before, EffectKind.WardenEnd);
+        Require(Chef.HeldRat == Runner && Runner.IsHeldByChef && Runner.pickup.grabs == 1 &&
+            !UiProbe.ChefDouble() && dismissed.Length == 7 &&
+            dismissed.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Start == placement),
+            "one native grab transfers the original rat and retires the correct robot for every peer");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Fighter.NetworkObjectId -= 4000;
         Time.time = placement + .125f;
         AsGuest(Fighter, messages =>
@@ -132,6 +159,11 @@ internal static partial class Scenarios
             Require(UiProbe.SentrySignals == signals + 1, "a peer cannot announce a scarecrow alarm");
             messages.Inject(0, alarms.Single(m => m.Id == Fighter.OwnerClientId).Bytes);
             Require(UiProbe.SentrySignals == signals + 2, "the guest receives the server event used to switch on the red eyes");
+            Runner.CharacterController.transform.position = Vector3.zero;
+            messages.Inject(0, holds.Single(m => m.Id == Fighter.OwnerClientId).Bytes);
+            Require(Runner.CharacterController.transform.position == hand, "the guest uses the stopped hand position");
+            messages.Inject(0, dismissed.Single(m => m.Id == Fighter.OwnerClientId).Bytes);
+            Require(!UiProbe.ChefDouble(), "the guest retires the robot after the real chef's pickup");
         }, warning);
         CheckSentryPatrol();
         CheckPatrolSpeeds();
@@ -139,6 +171,7 @@ internal static partial class Scenarios
         CheckWardenAudio();
         CheckSentryIntervals(watch);
         CheckSentryRelease(watch);
+        CheckSentryInterruptedHandoff();
     }
 
     private static void CheckSentryPatrol()
@@ -172,8 +205,8 @@ internal static partial class Scenarios
         Require(UiProbe.SentryTarget() == Scout.CharacterController.transform.position,
             "a closer visible rat takes priority over the first rat in the roster");
         Walk(28);
-        Require(Almost(robot.position.x, 3.75f) && Chef.CharacterController.transform.position == Vector3.zero,
-            "the patrol stops 2.25 metres short of its target without moving the real chef");
+        Require(Almost(robot.position.x, 6 - .9f * Chef.Bot.InteractDistance) && Chef.CharacterController.transform.position == Vector3.zero,
+            "the patrol stops just inside its configured reach without moving the real chef");
         SentryTarget(Scout, 9, 0);
         Tick(Time.time + .125f);
         Walk(1);
@@ -235,7 +268,7 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
         Chef.CharacterController.transform.forward = new Vector3(1);
         Chef.HeadTransform.position = new Vector3(0, 2.1f);
-        SentryTarget(Fighter, 2.25f, .1f);
+        SentryTarget(Fighter, .9f * Chef.Bot.InteractDistance, .1f);
         int before = Bus.Sent.Count;
         Request(4, 0);
         Tick(Time.time + .125f);
@@ -247,7 +280,7 @@ internal static partial class Scenarios
         }
         Require(Last(Fighter).Cue == Cue.Watched && Last(Fighter).CueUntil == first + .6d &&
             UiProbe.ChefDouble().position == Vector3.zero && Effects(before, EffectKind.Alert).Length == 0,
-            "at a 2.1 m eye height the stopped robot keeps sight of both low rat points 2.25 m ahead");
+            "at a 2.1 m eye height the stopped robot keeps sight of both low rat points within reach");
         Tick(first + .625f);
         Require(Last(Fighter).Cue == Cue.None && Effects(before, EffectKind.Alert).Length == 4,
             "a rat at the stopping distance remains visible through the whole alert delay");
@@ -323,7 +356,7 @@ internal static partial class Scenarios
             StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
             watch.Value = 6;
             Chef.CharacterController.transform.forward = new Vector3(1);
-            SentryTarget(Fighter, 4, 0);
+            SentryTarget(Fighter, 1.8f, 0);
             int before = Bus.Sent.Count;
             int signals = UiProbe.SentrySignals;
             Request(4, 0);
@@ -351,7 +384,8 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
         Chef.CharacterController.transform.forward = new Vector3(1);
-        SentryTarget(Fighter, 4, 0);
+        SentryTarget(Fighter, 1.8f, 0);
+        int placed = Bus.Sent.Count;
         Request(4, 0);
         Tick(Time.time + .125f);
         Require(Last(Fighter).Cue == Cue.Watched, "a fresh decoy starts watching without another action");
@@ -391,7 +425,7 @@ internal static partial class Scenarios
             "carrying food rejects recall without interrupting sight");
         Tick(Time.time + .125f);
         Require(Last(Fighter).Cue == Cue.None && Effects(before, EffectKind.Alert).Length == 4 &&
-            UiProbe.SentryTarget() == Fighter.CharacterController.transform.position && food.HeldBy == Chef,
+            UiProbe.SentryTarget() == null && Effects(before, EffectKind.WardenHold).Length == 4 && food.HeldBy == Chef,
             "the same exposure reaches its original deadline while the chef still holds food");
         food.Drop(Chef);
         Runner.Grab(Chef);
@@ -400,12 +434,28 @@ internal static partial class Scenarios
         Require(Runner.IsHeldByChef && UiProbe.ChefDouble() == robot && Effects(before, EffectKind.RecallStart).Length == 0,
             "a carried rat also blocks recall and leaves the patrol active");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        // Place a different mouse at the landing point, with the real chef still looking away.
+        SentryTarget(Runner, robot.position.x, 0, robot.position.z);
+        Chef.CharacterController.transform.position = new Vector3(20);
+        Chef.CameraPositionTransform.position = new Vector3(20, 1);
+        Chef.CameraPositionTransform.forward = new Vector3(1);
+        int grabs = Fighter.pickup.grabs;
+        int otherGrabs = Runner.pickup.grabs;
         Request(4, 0);
-        Require(Last(Chef).GripLock > 0 && UiProbe.SentryTarget() == null && Effects(before, EffectKind.RecallStart).Length == 4,
-            "empty hands can recall the same robot and immediately stop tracking");
-        Tick(Time.time + .8125f);
-        Require(!UiProbe.ChefDouble() && Effects(before, EffectKind.RecallLand).Length == 4,
-            "the successful return removes the patrol");
+        Require(Last(Chef).GripLock > 0 && UiProbe.SentryTarget() == null && Effects(before, EffectKind.RecallStart).Length == 4 &&
+            Effects(before, EffectKind.WardenHold).All(m => m.Cast.Actor == Fighter.NetworkObjectId),
+            "empty hands recall the robot still holding the original fighter");
+        Tick(Time.time + .75f);
+        Require(UiProbe.ChefDouble() == robot && !Chef.HeldRat && !Fighter.IsHeldByChef && Fighter.pickup.grabs == grabs,
+            "the robot keeps the fighter until the return finishes");
+        Tick(Time.time + .0625f);
+        Require(!UiProbe.ChefDouble() && Effects(before, EffectKind.RecallLand).Length == 4 &&
+            Effects(before, EffectKind.WardenEnd).Length == 0 && Chef.HeldRat == Fighter && Fighter.IsHeldByChef &&
+            Fighter.HeldByVar.Value.TryGet(out ChefController holder) && holder == Chef && Fighter.pickup.grabs == grabs + 1 &&
+            Runner.pickup.grabs == otherGrabs && !Runner.IsHeldByChef && Last(Chef).GripLock == 0,
+            "landing transfers just the original fighter through one native pickup without another E or dismissal");
+        CheckSentryOwnerReturn(placed, robot.position);
+        Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
 
         EnterLobby(Time.time + 1);
         Skill(nameof(Tuning.Scarecrow)).Value = 1;
@@ -434,7 +484,89 @@ internal static partial class Scenarios
         for (int i = 0; i < 11; i++)
             Tick(Time.time + .125f);
         Require(Last(Chef).GripLock == 0 && Effects(before, EffectKind.Alert).Length == 0 &&
-            Effects(before, EffectKind.RecallLand).Length == 4,
-            "returning stops all monitoring and removes the windup lock");
+            Effects(before, EffectKind.RecallLand).Length == 4 && !Chef.HeldRat && !Fighter.IsHeldByChef,
+            "returning during a warning never picks up the watched mouse");
+    }
+
+    private static void CheckSentryOwnerReturn(int placed, Vector3 destination)
+    {
+        byte[] Packet(EffectKind kind) => Effects(placed, kind).Single(m => m.Id == Chef.OwnerClientId).Bytes;
+        var stand = Packet(EffectKind.Scarecrow);
+        var alert = Packet(EffectKind.Alert);
+        var hold = Packet(EffectKind.WardenHold);
+        var start = Packet(EffectKind.RecallStart);
+        var land = Packet(EffectKind.RecallLand);
+        // Replay the native ownership changes made by the host between the two return messages.
+        var mouse = Chef.HeldRat;
+        var holder = Fighter.HeldByVar.Value;
+        int grabs = Fighter.pickup.grabs;
+        Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, stand);
+            messages.Inject(0, alert);
+            messages.Inject(0, hold);
+            messages.Inject(0, start);
+            Chef.HeldRat = mouse;
+            Fighter.HeldByVar.Value = holder;
+            messages.Inject(0, land);
+            messages.Inject(0, land);
+            Require(Chef.Teleports == 1 && Chef.CharacterController.transform.position == destination && !UiProbe.ChefDouble() &&
+                Chef.HeldRat == Fighter && Fighter.IsHeldByChef && Fighter.pickup.grabs == grabs && !Runner.IsHeldByChef,
+                "a remote chef still lands once if native ownership arrives first and never replays the pickup");
+        });
+    }
+
+    private static void CheckSentryInterruptedHandoff()
+    {
+        int Begin(int lifetime = 10)
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(4, 4);
+            Skill(nameof(Tuning.Scarecrow)).Value = lifetime;
+            StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
+            Skill(nameof(Tuning.Scarecrow)).Value = 10;
+            Chef.CharacterController.transform.forward = new Vector3(1);
+            SentryTarget(Fighter, 1.8f, 0);
+            int before = Bus.Sent.Count;
+            Request(4, 0);
+            for (int i = 0; i < 6; i++)
+                Tick(Time.time + .125f);
+            var holds = Effects(before, EffectKind.WardenHold);
+            SentryTarget(Runner, .15f, 0);
+            Request(4, 0);
+            Require(holds.Length == 4 && holds.All(m => m.Cast.Actor == Fighter.NetworkObjectId) &&
+                Effects(before, EffectKind.RecallStart).Length == 4 && !Chef.HeldRat,
+                "a return starts with the fighter suspended and a second free rat beside the robot");
+            return before;
+        }
+
+        void CheckReleased(int before, string reason)
+        {
+            Tick(Time.time + .8125f);
+            Require(!UiProbe.ChefDouble() && !Chef.HeldRat && Game.RatControllers.All(r => !r.IsHeldByChef && r.pickup.grabs == 0) &&
+                Effects(before, EffectKind.RecallLand).Length == 0 && Effects(before, EffectKind.RecallBlocked).Length == 4, reason);
+        }
+
+        int before = Begin();
+        var food = Chef.HoldCheese(4411);
+        CheckReleased(before, "full hands interrupt return without replacing the food with either mouse");
+        Require(Chef.HeldObject == food && food.HeldBy == Chef, "the chef keeps the item acquired during return");
+        food.Drop(Chef);
+
+        before = Begin();
+        Fighter.NetworkObjectId += 4000;
+        CheckReleased(before, "neither a replacement body nor a nearer mouse inherits an interrupted handoff");
+
+        before = Begin();
+        int thunder = UiProbe.Thunder;
+        Other.TauntServerRpc();
+        Require(UiProbe.Thunder == thunder + 1, "the shaman casts thunder while a return is pending");
+        CheckReleased(before, "thunder frees the captive and the old landing cannot pick up either mouse");
+
+        Begin(1);
+        Tick(Time.time + .8125f);
+        Require(!UiProbe.ChefDouble() && !Chef.HeldRat && Game.RatControllers.All(r => !r.IsHeldByChef && r.pickup.grabs == 0),
+            "a one-second robot cannot hand over an expired hold when the windup outlasts it");
     }
 }

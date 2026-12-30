@@ -286,6 +286,7 @@ public class ChefBot : Behaviour
 {
     // Constants from the game's ChefBot. ContractCheck verifies their values against the installed assembly.
     public const float BotFov = 75f, BotAspect = 1.7778f;
+    public float InteractDistance = 1.9f;
     public LayerMask VisibilityMask = new() { value = 1 };
 }
 public partial class ChefController : PlayerController
@@ -349,14 +350,16 @@ public class PickUpInteractable : Interactable
     public PickUpInteractable() => NetworkObject = new() { Child = this };
     public Rigidbody Body;
     public RatEnterable Bowl;
+    public Mousetrap Trap;
     public Collider[] Parts = Array.Empty<Collider>();
     public T[] GetComponentsInChildren<T>() where T : Component => Parts as T[];
     public RatEatable Food;
     public GunInteractable Gun;
     public bool TryGetComponent<T>(out T value) where T : class =>
         (value = Food as T ?? Gun as T ?? Gun?.Reload as T ?? Gun?.Body as T ?? Gun?.Sync as T ??
-            Bowl as T ?? Body as T ?? transform.Sync as T) != null;
+            Bowl as T ?? Trap as T ?? Body as T ?? transform.Sync as T) != null;
     public bool HoldableByRat = true, HoldableByChef = true;
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeInteractedBy(PlayerController po) =>
         po && !po.HeldObject && (po is RatController ? HoldableByRat : po is ChefController && HoldableByChef);
     public string ItemId;

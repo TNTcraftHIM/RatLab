@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>房主从机器厨师的当前眼位采样。追逐用最近看见的鼠身位置，警报只带机器厨师的身份。</summary>
-internal static class Sentry
+/// <summary>房主从机器厨师的当前眼位采样。持续看见且已追到身边，才扣住一只鼠并报警。</summary>
+internal static partial class Sentry
 {
     public const int DefaultWatchTenths = 6;
     public static double Seconds => Plugin.WatchTenths / 10d;
@@ -25,7 +25,7 @@ internal static class Sentry
     private static Quaternion _inverse;
     private static int _walls;
     private static double _start, _last;
-    private static bool _alerted, _cleared;
+    private static bool _cleared;
 
     public static void Watch(ChefController chef, Transform anchor, double start)
     {
@@ -45,13 +45,13 @@ internal static class Sentry
 
     public static void Reset()
     {
-        _cleared |= _seen.Count != 0;
+        _cleared |= _seen.Count != 0 || _held is not null;
         _seen.Clear();
         _scan.Clear();
+        _held = null;
         _chef = null;
         _anchor = null;
         Target = null;
-        _alerted = false;
     }
 
     public static bool Tick()
@@ -63,6 +63,8 @@ internal static class Sentry
         _cleared = false;
         if (!_chef)
             return changed;
+        if (_held is not null)
+            return !Holding || !RatStatus.CurrentBody(_held) || _held.EnteredObject ? Release() : changed;
 
         double now = _chef.NetworkManager.ServerTime.Time;
         if (now + Epsilon < _last + Interval)
@@ -74,12 +76,14 @@ internal static class Sentry
         _inverse = Quaternion.Inverse(_anchor.rotation);
         Target = null;
         float nearest = float.PositiveInfinity;
-        bool alert = false;
+        RatController catchable = null;
+        float closest = float.PositiveInfinity;
         _scan.Clear();
         foreach (var rat in GameManager.instance.RatControllers)
         {
             if (!rat || !rat.IsSpawned || rat == Projection.Body || !rat.CharacterController ||
-                !WithinRange(rat) || !RatStatus.CanLocate(rat) || !RatStatus.CurrentBody(rat) || !Visible(rat))
+                !WithinRange(rat) || !RatStatus.CanLocate(rat) || !RatStatus.CurrentBody(rat) ||
+                Puppet.IsActor(rat) || Puppet.IsPropActor(rat) || !Visible(rat))
                 continue;
             var point = rat.CharacterController.transform.position;
             float distance = (point - _eye).sqrMagnitude;
@@ -88,25 +92,21 @@ internal static class Sentry
                 nearest = distance;
                 Target = point;
             }
-            if (_alerted)
-                continue;
             ulong actor = rat.NetworkObjectId;
             if (gap || !_seen.TryGetValue(actor, out double until))
             {
                 until = now + Seconds;
                 changed = true;
             }
-            alert |= now + Epsilon >= until;
+            if (now + Epsilon >= until && distance < closest && InReach(rat))
+            {
+                catchable = rat;
+                closest = distance;
+            }
             _scan[actor] = until;
         }
-        if (alert)
-        {
-            _alerted = true;
-            _seen.Clear();
-            _scan.Clear();
-            Session.Emit(new Cast { Kind = EffectKind.Alert, Actor = _chef.NetworkObjectId, Start = _start });
+        if (catchable && TryHold(catchable))
             return true;
-        }
         changed |= _scan.Count != _seen.Count;
         (_seen, _scan) = (_scan, _seen);
         return changed;

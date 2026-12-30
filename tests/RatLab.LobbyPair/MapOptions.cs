@@ -13,10 +13,10 @@ public sealed partial class TrioProbe
     private static readonly string[] Modes = { "原版餐厅", "原房重组挑战", "自定义地图挑战" };
     private static readonly string[] Rooms = { "关闭", "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室",
         "传菜间", "办公室与仓库对调", "前厅长桌横摆", "长桌横摆与后场对调", "长桌居中", "随机整厅重排", "四桌换位", "两间房，四张桌",
-        "三门配货间", "洗杯后廊" };
+        "三门配货间", "洗杯后廊", "开放厨房", "失重厅" };
     private static readonly string[] ReorderHints = { "rooms.swap-note", "rooms.dining-note", "rooms.swap-dining-note",
         "rooms.central-note", "rooms.random-reorder-note", "rooms.tables-note", "rooms.cross-note", "rooms.dispatch-layout-note",
-        "rooms.east-layout-note" };
+        "rooms.east-layout-note", "rooms.open-kitchen-layout-note", "rooms.gravity-layout-note" };
     private static readonly string[] Dividers = { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" };
     private static readonly string[] Layouts = { "随机", "交错厨房", "并排厨房", "双厨换向", "交错库房", "双环厨房", "鼠道厨房" };
     private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
@@ -29,15 +29,18 @@ public sealed partial class TrioProbe
         "2000", "2001", "2002", "2003", "2004", "2003", "2002", "2001", "2000", "3000", "0000"
     };
     // Keep the kitchen opening saved through fixed and random layouts, then both challenges.
-    // Room is one hexadecimal digit so each step still changes exactly one column.
+    // Mode is the first digit. Room uses as many decimal digits as needed before layout, drawing and screen.
     private static readonly string[] DividerSteps =
     {
         "00001", "00002", "00003", "10003", "10002", "10001", "10000", "10001", "10002",
-        "11002", "12002", "13002", "14002", "15002", "16002", "17002", "18002", "19002", "1A002", "1B002",
-        "1C002", "1D002", "1E002", "1F002", "1E002", "1D002", "1C002", "1B002", "1A002", "19002",
-        "18002", "17002", "16002", "15002", "14002", "13002", "12002", "11002", "10002",
+        "11002", "12002", "13002", "14002", "15002", "16002", "17002", "18002", "19002",
+        "110002", "111002", "112002", "113002", "114002", "115002", "116002", "117002",
+        "116002", "115002", "114002", "113002", "112002", "111002", "110002",
+        "19002", "18002", "17002", "16002", "15002", "14002", "13002", "12002", "11002", "10002",
         "30002", "20002", "30002", "00002", "00001", "00000"
     };
+    private static int[] MapValues(string code) => new[] { code[0] - '0', Convert.ToInt32(code.Substring(1, code.Length - 4), 10),
+        code[code.Length - 3] - '0', code[code.Length - 2] - '0', code[code.Length - 1] - '0' };
     private static int MapWrites => MapSteps.Length + (RuleModes.Length - 1) * ChallengeChecks.Length + DividerSteps.Length;
     private static int TypeIndex(int mode) => mode is 0 or 1 ? 0 : mode == 3 ? 1 : 2;
 
@@ -117,10 +120,13 @@ public sealed partial class TrioProbe
         if (!Page(MapsTitle) || !Choice(MatchType, Modes[type], type, Modes.Length - 1) ||
             !Choice(title, list[index], index, list.Length - 1))
             return false;
-        // The room sign and the layout choice have the same caption but different localization keys.
-        if (mode == 1 && room == 15 && !Snapshot.Replace("\r", "").Split('\n')
-            .Contains($"C\t{Expansion}\t{list[index]}\t@rooms.choose|rooms.east-layout"))
-            return false;
+        // A room sign and an option can have the same caption but different localization keys.
+        if (mode == 1 && room >= 7)
+        {
+            string key = ReorderHints[room - 7].Replace("-note", "");
+            if (!Snapshot.Replace("\r", "").Split('\n').Contains($"C\t{Expansion}\t{list[index]}\t@rooms.choose|{key}"))
+                return false;
+        }
         var records = SnapshotRows.SkipWhile(s => s != "P\tratlab.rooms\t" + MapsTitle)
             .Skip(1).TakeWhile(s => s != "E").ToArray();
         var expected = new List<string> { $"C\t{MatchType}\t{Modes[type]}", $"C\t{title}\t{list[index]}" };
@@ -160,7 +166,7 @@ public sealed partial class TrioProbe
         yield return Open(MapsTitle, () => Selected(0, 0, 0, 0));
         NavigationOnly(true);
         Require(_writes == before && (Host || _writes == 0), "initial named map selection " + rules);
-        string previous = "00000";
+        var previous = MapValues("00000");
         int next = 0;
         var steps = (active ? ChallengeChecks : MapSteps).Select(code => code + "0");
         if (roles && tasks)
@@ -168,23 +174,23 @@ public sealed partial class TrioProbe
         foreach (string code in steps)
         {
             string stage = $"choice-{rules}-{++next}";
-            int mode = code[0] - '0', room = Convert.ToInt32(code.Substring(1, 1), 16), layout = code[2] - '0', drawing = code[3] - '0';
-            int screen = code[4] - '0';
-            int index = Enumerable.Range(0, 5).Single(i => code[i] != previous[i]);
+            var values = MapValues(code);
+            int mode = values[0], room = values[1], layout = values[2], drawing = values[3], screen = values[4];
+            int index = Enumerable.Range(0, values.Length).Single(i => values[i] != previous[i]);
             string key = new[] { "Mode", "Room", "Layout", "Drawing", "Screen" }[index];
             yield return Gate("ready-" + stage);
             if (Host)
             {
-                int fromType = TypeIndex(previous[0] - '0'), toType = TypeIndex(mode);
+                int fromType = TypeIndex(previous[0]), toType = TypeIndex(mode);
                 string title = index == 4 ? Divider : fromType != toType ? MatchType :
                     mode switch { 2 => "拼房地图", 3 => "房间布局", _ => Expansion };
-                bool increase = fromType == toType ? code[index] > previous[index] : toType > fromType;
+                bool increase = fromType == toType ? values[index] > previous[index] : toType > fromType;
                 Click(Arrow(FindRow("Choice", title), increase ? ">" : "<").transform);
             }
-            previous = code;
+            previous = values;
             yield return Until(stage, () => Selected(mode, room, layout, drawing, screen), 5);
             NavigationOnly(true);
-            if (Host && mode == 1 && room == 15)
+            if (Host && mode == 1 && room + 1 == Rooms.Length - 1)
             {
                 int writes = _writes;
                 string snapshot = Snapshot;
@@ -233,7 +239,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 1 or 2 or 4 or 5 or 6 or 7 or 21 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 2) || (roles && tasks && next is 3 or 5 or 6 or 7 or 8 or 9 or 12 or >= 21 and <= 33 or 38 or 45 or 46 or 48))
+                (active && next == 2) || (roles && tasks && next is 3 or 5 or 6 or 7 or 8 or 9 or 12 or >= 21 and <= 37 or 42 or 49 or 50 or 52))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

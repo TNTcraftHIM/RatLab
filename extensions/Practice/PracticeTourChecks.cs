@@ -29,7 +29,7 @@ internal static partial class RoomChecks
     private static bool HubRecordLesson(HashSet<string> shown, PracticeEntry entry)
     {
         // 普通课与戒指课不带整厅编号。另核对每项的编号，防止两张图互换后总数仍相同。
-        int choice = System.Array.IndexOf(HubLayouts, entry.Id) + 1;
+        int choice = HubLayouts.FirstOrDefault(item => item.Id == entry.Id).Choice;
         bool unique = shown.Add(entry.Id);
         if (choice == ReorderLab.East && entry.MenuTitle != NativeEastLoop.Name)
         {
@@ -43,7 +43,7 @@ internal static partial class RoomChecks
 
     private static bool HubCatalogMatches(HashSet<string> shown)
     {
-        var expected = HubLessons.Concat(HubLayouts).Append("ring").ToArray();
+        var expected = HubLessons.Concat(HubLayouts.Select(item => item.Id)).Append("ring").ToArray();
         bool same = shown.Count == expected.Length && shown.SetEquals(expected);
         if (!same)
             Room.Trace($"Hub shown={shown.Count}/{expected.Length} missing={string.Join(",", expected.Except(shown))} unexpected={string.Join(",", shown.Except(expected))}");

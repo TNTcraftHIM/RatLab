@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 // 每个动作只保留一次判定。调用方决定何时在推进、何时重置，以及失手的后果。
 internal sealed class TimingCheck
@@ -19,9 +19,22 @@ internal sealed class TimingCheck
     internal bool Done => _window?.Done == true;
     internal int Elapsed => _window?.Elapsed ?? 0;
 
+    internal static bool Ready
+    {
+        get
+        {
+            var canvas = GameCanvas.instance;
+            var input = InputController.instance;
+            return canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen screen &&
+                !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy) &&
+                !(TransitionScreen.instance && TransitionScreen.instance.InTransition) &&
+                input && input.PlayerInput && !input.GetShowTodo() && !(screen.EmoteMenu && screen.EmoteMenu.IsActive);
+        }
+    }
+
     // 只在判定结束的这一帧返回 true 或 false，跳过、等待和重复调用都不产生效果。
     internal bool? Step(RatController rat, float elapsedSeconds, float durationSeconds, bool guaranteed, bool healing,
-        float? activeSeconds = null)
+        float? activeSeconds = null, float? startSeconds = null)
     {
         if (Done)
             return null;
@@ -34,13 +47,14 @@ internal sealed class TimingCheck
             return null;
         }
 
-        _window ??= new TimingWindow();
+        _window ??= new TimingWindow(healing);
         bool changed = Bind(rat, input.PlayerInput.actions, input.CurrentSchemeIsController);
         // 治疗速度可以中途更换。提示点看总进度，指针只按实际操作时间走。
         float clock = activeSeconds ?? elapsedSeconds;
         float end = activeSeconds.HasValue ? clock + (durationSeconds - elapsedSeconds) : durationSeconds;
         var result = _window.Step(Mathf.RoundToInt(clock * 1000f), Mathf.RoundToInt(end * 1000f),
-            guaranteed, Draw, !string.IsNullOrWhiteSpace(_key), changed, _button?.wasPressedThisFrame == true);
+            guaranteed, Draw, !string.IsNullOrWhiteSpace(_key), changed, _button?.wasPressedThisFrame == true,
+            startSeconds.HasValue ? Mathf.RoundToInt(startSeconds.Value * 1000f) : null);
         if (result == TimingWindow.Cue.Skip)
         {
             Pause();
@@ -49,7 +63,7 @@ internal sealed class TimingCheck
         if (result == TimingWindow.Cue.Show)
         {
             _visible = this;
-            TimingCheckHud.Show(_window.Progress, _key);
+            TimingCheckHud.Show(_window, _key);
             return null;
         }
         Unbind();

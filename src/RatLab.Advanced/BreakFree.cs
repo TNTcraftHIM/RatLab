@@ -1,54 +1,38 @@
-using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
-// 每次中夹只出一组。换人暂时收起键帽，进度由这次中夹保留。
+// 只将一次独立按下交给房主。绘制沿用当前设备的方向键和放逐方向题的箭头。
 internal sealed class BreakFree
 {
     internal const int Count = 4;
-    private readonly int[] _directions = { 0, 1, 2, 3 };
+    private static readonly TextTable Copy = new(typeof(BreakFree), "traps");
     private bool _released;
     private RectTransform _root, _arrow;
     private TextMeshProUGUI _key, _progress, _time;
     private string _language;
-    private (int Index, bool Released) _shown;
+    private (int Index, int Direction, bool Released) _shown;
     private int _seconds;
 
-    internal int Index { get; private set; }
-
-    internal BreakFree()
+    internal int Tick(bool playing, float remaining, int index, int direction)
     {
-        var random = new System.Random();
-        for (int i = Count - 1; i > 0; i--)
-        {
-            int j = random.Next(i + 1);
-            (_directions[i], _directions[j]) = (_directions[j], _directions[i]);
-        }
-    }
-
-    internal bool Tick(bool playing, float remaining)
-    {
-        if (!playing || remaining <= 0 || Index == Count)
+        var input = InputController.instance;
+        if (!playing || remaining <= 0 || !input || !input.PlayerInput ||
+            !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen)
         {
             Hide();
-            return false;
+            return -1;
         }
-
-        var input = InputController.instance;
         if (!_root)
             OrdersInput.Bind(input);
         var (pressed, held) = OrdersInput.ReadMove(input);
         // 进场和切回时先等全松。错键、叠按、斜推和摇杆直接转向都不跳过当前题。
-        bool correct = _released && pressed == _directions[Index];
+        int answer = _released ? pressed : -1;
         _released = !held;
-        if (correct && ++Index == Count)
-            return true;
-
-        Draw(GameCanvas.instance.GetScreen<GameScreen>(), Mathf.CeilToInt(remaining));
-        return false;
+        Draw(screen, Mathf.CeilToInt(remaining), index, direction);
+        return answer;
     }
 
     private void Build(GameScreen screen)
@@ -68,31 +52,35 @@ internal sealed class BreakFree
             20, 14, HudArt.Ink, TextAlignmentOptions.Center);
 
         _language = TextTable.Language;
-        _shown = (-1, false);
+        _shown = (-1, -1, false);
         _seconds = -1;
     }
 
-    private void Draw(GameScreen screen, int seconds)
+    private void Draw(GameScreen screen, int seconds, int index, int direction)
     {
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
         HudArt.Visible(_root, true);
         // 接在左上练习快捷键下方，让出准星和下方的原版救援条。
-        var position = new Vector2(24, PracticeHud.Hidden ? -116 : -184);
+        float top = -116;
+#if RATLAB_PRACTICE
+        if (!RatLab.Practice.PracticeHud.Hidden)
+            top = -184;
+#endif
+        var position = new Vector2(24, top);
         if (_root.anchoredPosition != position)
             _root.anchoredPosition = position;
-        int direction = _directions[Index];
         HudArt.Set(_key, OrdersInput.Labels[direction]);
-        if (_shown != (Index, _released))
+        if (_shown != (index, direction, _released))
         {
-            _shown = (Index, _released);
+            _shown = (index, direction, _released);
             OrdersView.PointArrow(_arrow, direction);
-            HudArt.Set(_progress, PracticeHud.Copy.Format(_released ? "breakfree.press" : "breakfree.release", Index, Count));
+            HudArt.Set(_progress, Copy.Format(_released ? "breakfree.press" : "breakfree.release", index, Count));
         }
         if (_seconds != seconds)
         {
             _seconds = seconds;
-            HudArt.Set(_time, PracticeHud.Copy.Format("breakfree.time", seconds));
+            HudArt.Set(_time, Copy.Format("breakfree.time", seconds));
         }
     }
 

@@ -12,6 +12,7 @@ host.lock	任务锁定	Goal lock
 host.lock-description	任务锁定时长（秒）	Goal lock time in seconds
 host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
+host.cage-check	开笼时机判定	Cage timing check
 host.poison-alarm	毒饵警报	Poisoned bait alert
 host.cage	厨师可搬空笼	Move empty cage
 host.cage-hunger	笼内饥饿加速	Cage hunger multiplier
@@ -25,7 +26,7 @@ page.cooldowns	基础冷却	Base cooldowns
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务增强。切回餐厅后沿用这里的设置。	Roles and task enhancements pause during challenges. Your settings are saved.
 home.notice	点名称看详情，右侧开关下局生效。大厅里只有房主能改。	Select a name for details. Switches apply next round. Only the host can edit in the lobby.
-home.roles	全员职业、技能鼠上限、厨师通用、鼠夹与受伤、毒饵警报。	Roles for all, skilled rat cap, chef utilities, traps and injuries, and poisoned bait alerts.
+home.roles	全员职业、技能鼠上限、厨师通用、鼠夹与受伤、开笼判定、毒饵警报。	Roles for all, skilled rat cap, chef utilities, traps and injuries, cage timing and poisoned bait alerts.
 home.tasks	任务点、复活法阵、电话号码、扩展任务和任务锁定。可单独开启。	Goal sites, revive circle, phone number, extra tasks and goal lock. Works without roles.
 tasks.off	原版任务增强已关。可以先设置，开启后生效。	Task enhancements are off. Your settings are saved for later.
 tasks.solo	只开任务增强时，需全员上报同版 Advanced，否则仍用原版任务。	With roles off, everyone must report the same Advanced version or tasks stay vanilla.
@@ -59,13 +60,13 @@ job.magician	叼物或进笼后也能和随机队友换位，可能换到内鬼�
 job.tarot	空手自抽，或对准队友替他抽。笼内可用，读条时不能抽。内鬼也能看牌，牌对它同样生效。厨师看不到牌，高塔仍会报警。姓名和「恋人」的饱食度变化只给当事人看。	Draw empty-handed for yourself or a nearby ally, even in a cage. Finish timed actions first. The Mole can see and receive cards. The chef only gets an alert for the Tower. Names and Lovers’ Fullness changes stay private.
 chef.listen	空手敲锅。预警时鼠可以走，随后监听 {0:0.#} 秒。听见脚步就标记，可立刻再敲定身，也可继续听。	Strike the pot empty-handed. Rats can move during the warning. Listen for {0:0.#}s. Footsteps mark rats. Strike again right away to root them, or keep listening.
 chef.listen-follow	听见脚步就能空手再敲，最迟到监听结束后 {0} 秒。第二声预警结束时，只定住按下时已听见的鼠。	Strike again empty-handed from the first footstep until {0}s after listening. When the second warning ends, only rats heard before that strike can be rooted.
-chef.scarecrow	空手放出机器厨师。它会巡逻、追鼠，不能抓鼠。持续看见同一只鼠就报警一次。	Deploy a robot chef empty-handed. It patrols and chases but can't grab. It alerts you once if the same rat stays in sight.
-chef.return	你和它都有脚步声和心跳声。空手再按技能折返到它身边，读条结束就能抓鼠。	Rats hear both sets of footsteps and heartbeats up close. Use your skill again empty-handed to return. Grab when you land.
+chef.scarecrow	空手派机器厨师巡逻。它持续看见同一只鼠，贴身扣住才报警。一次只扣一只，到时松手，不送笼。	Deploy a robot chef empty-handed. It must keep a rat in sight and catch it to sound the alarm. It holds one rat, lets go on timeout and never cages it.
+chef.return	空手走近，对准鼠按交互键接手。也可空手按冲刺键折返，落地时若机器厨师还扣着鼠，你会自动抱住它。	With empty hands, aim at the rat up close and press Use to take over. Or press Sprint to return. If the robot still holds the rat when you land, you take it automatically.
 chef.cloak	空手按技能，{1:0.#} 秒后隐身。再按技能或交互键，{2:0.#} 秒后显形。完全显形后才能抓鼠，冷却 {0} 秒。	Fade out empty-handed in {1:0.#}s. Use the skill or interact to fade in over {2:0.#}s. Once visible, you can grab again and the {0}s cooldown begins.
 chef.cloak-move	渐隐不减速。完全显形后加速 {0:0.#} 秒，峰值 {1}%。	Fading out never slows you. Once visible, gain a {0:0.#}s speed boost that peaks at {1}%.
-chef.shepherd	抱住清醒鼠按冲刺键策反并放走。还须有另一只笼外自由鼠。换人后，前内鬼恢复原身份，旧报点失效。报点命中后 {0:0.#} 秒内，空手按冲刺键可传送一次，落在最近的可用报点附近。	Hold an awake rat and tap Sprint to recruit and release it. Another rat must be free. Replacing your Mole restores their former role and clears old pings. Within {0:0.#}s of a hit, tap Sprint empty-handed to teleport once near the closest safe ping.
+chef.shepherd	抱住清醒鼠按冲刺键策反，另按交互键放手。还须有另一只笼外自由鼠。换人后，前内鬼恢复原身份，旧报点失效。报点命中后 {0:0.#} 秒内，空手按冲刺键可传送一次，落在最近的可用报点附近。	Hold an awake rat and press Sprint to recruit it. Press Use to let go. Another rat must be free. Replacing your Mole restores their former role and clears old pings. Within {0:0.#}s of a hit, tap Sprint empty-handed to teleport once near the closest safe ping.
 chef.mole-food	内鬼照常会饿。吃完食物每补 {0}% 饱食度，报点冷却减 1 秒。换人继承剩余冷却，内鬼死亡立即清零。	The Mole still gets hungry. Every {0}% Fullness from food cuts ping cooldown by 1s. A new Mole inherits the time left. Death clears it.
-chef.hunter	空手追猎，循迹加速。靠近脚印按交互键，每次追猎只分析一只鼠。立即报点，之后每隔 {0:0.#} 秒再报一次，共至多三次。标记不移动，追猎结束就停止报点。	Hunt empty-handed. Tracks boost speed. Press Use by a track to ping one rat per hunt, now and every {0:0.#}s. Up to 3 fixed pings before the hunt ends.
+chef.hunter	空手追猎。靠近脚印按交互键，每次追猎只分析一只鼠。立即报点，之后每隔 {0:0.#} 秒再报一次，共至多三次。每只笼鼠都会增加笼外鼠的饱食消耗和冲刺耗体。	Hunt empty-handed. Press Use by a track to ping one rat per hunt, now and every {0:0.#}s, up to 3 times. Each caged rat raises hunger and sprint costs for free rats.
 chef.gunslinger	空手召回枪，失败不进冷却。持枪时准星靠近真人鼠就能发起决斗，空枪也行。{0} 秒内有 {1} 发决斗弹，命中得 2 发普通子弹。落败掉枪并眩晕 {2} 秒，余弹保留。	Recall the gun empty-handed. No cooldown on failure. Aim near a rat player to duel, even with an empty gun. Shots · {1} in {0}s. Hit for +2 bullets. Lose and drop the gun with its ammo, stunned for {2}s.
 chef.exile	空手时准星靠近自由行动的真人鼠，按冲刺键放逐。跳缝和方向挑战（记单或跟按）各半，限时 {0} 秒。碰绳、按错或漏拍各算一次失误，方向挑战超时再计一次。	Aim near a free rat player and tap Sprint empty-handed. Gap Jump or Direction Challenge (Memory or Tempo), 50/50, up to {0}s. Rope hits, wrong keys and missed beats count as mistakes. A Direction Challenge timeout adds one.
 chef.exile-return	回场时每次失误扣 {0}% 饱食度，通关也扣。你放逐的鼠通关时，只有你收到回场提示。失误 3 次或超时，本次放逐的剩余冷却减半，只有你能看到回场点标记，持续 3 秒。	Each mistake costs {0}% Fullness on return, even on a win. If the rat you banished wins, only you get a return notice. After 3 mistakes or timeout, your remaining exile cooldown is halved and only you see the return point for 3s.
@@ -84,8 +85,9 @@ map.pairs	安眠药和录像带随设备一起抽取。	The pill and tape move w
 map.safe	保险箱和密码纸	Safe and code notes
 map.safe-fixed	设备固定时，保险箱和密码纸也留在原位。	With fixed equipment, the safe and code notes also stay put.
 map.random-phone	全员使用同版插件时，每局重抽号码。照电话旁的便签拨号。	If everyone uses the same mod version, a number is drawn each round. Dial the number on the note by the phone.
-map.traps	厨师抱鼠时也能按放置键复位空夹。老鼠一晕倒就会受伤，笼外走动会痛叫。走满 {0} 米恢复。	Use Place to reset traps, even while carrying a rat. Stuns injure rats. They squeak when moving outside the cage. Walk {0} m to heal.
-map.heal	空手对准受伤队友，按住交互键 1 秒治疗。还晕着就一并叫醒。	With empty hands, aim at a hurt ally. Hold Use for 1s to heal and wake them if stunned.
+map.traps	厨师抱鼠也能复位空夹。中夹醒后按箭头挣脱，或等 30 秒自动松开。队友空手按住交互键，拆夹 4 秒，叫醒未中夹的鼠 1 秒。	Chefs can reset traps while carrying a rat. Once awake, follow the arrows to escape or wait 30s. Allies hold Use empty-handed for 4s to disarm a trap or 1s to wake an untrapped rat.
+map.heal	晕倒会受伤，笼外走动会痛叫。冲刺多耗 15% 体力，与追猎加耗相加。空手站稳按住副交互键 8 秒包扎，队友空手按住交互键治疗需 4 秒。绿区 0.4 秒，失手只痛叫，进度保留。	Stuns hurt. Moving outside cages makes you squeak. Sprint costs rise 15% on top of hunt penalties. Stand still empty-handed and hold Secondary Use for 8s, or have an ally hold Use for 4s. Miss the 0.4s green zone and you squeak but keep progress.
+map.cage-check	全员同版时，长按开笼别松手，进绿区点按提示键。绿区 0.3 秒，失手会报警，进度保留。	Requires matching versions. Keep holding Use to open the cage. Tap the shown key in the 0.3s green zone. A miss triggers an alarm without losing progress.
 map.poison-alarm	笼外自由行动的鼠首次拿起一份毒饵时，厨师听到警报并看到拿取处。每份只报一次。	The chef hears an alert and sees where a free rat picked up poisoned food. Each piece triggers one alert.
 map.lock-time	任务锁定（秒）	Lock time (s)
 map.lock-trigger	完成一项主线后，其他主线暂时锁定。最后一项照常结算。	Finishing a goal pauses the rest. The last goal still counts.
@@ -166,7 +168,7 @@ skill.gamble-cd	猜碗冷却（秒）	Guess cooldown (s)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cooldown per cage move (s)
-skill.hunt-note	每关一只鼠，循迹再快 5%，最多算 {0} 只。其余笼外鼠冲刺和饱食消耗增加，内鬼除外。	Each caged rat adds 5% trail speed, up to {0} rats. Free rats except the mole lose more stamina and Fullness.
+skill.hunt-note	笼内有鼠，循迹加速再加 15 个百分点，脚印留得更久。发动时至少 2 只，冷却最多减 25%。追猎中达到 {0} 只，脚步和近身心跳静音，厨师仍可见。	One caged rat extends tracks and adds 15 percentage points to the speed bonus. Start with 2 or more to cut cooldown by up to 25%. At {0} or more, footsteps and heartbeat go silent. The chef stays visible.
 skill.hunt-time	追猎时长（秒）	Hunt duration (s)
 skill.hunt-speed	循迹加速（%）	Trail speed (%)
 skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)

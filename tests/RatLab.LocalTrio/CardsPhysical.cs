@@ -197,7 +197,7 @@ public sealed partial class TrioProbe
             Fresh && Epoch == _epoch && !_badPacket && Cook && !_chef.IsHoldingItem && Offered(_chef, action) &&
             _chef.PossibleInteractables.Count(a => a && a.InteractionKey == InteractionKey.Use) == 1 &&
             hits.Length > 0 && hits[0].distance is > 0 and <= 2.25f && hits[0].distance <= _chef.MaxGrabDistance &&
-            left > 0 && left <= (grab ? 1400 : 5000) && !rat.IsHeldByChef &&
+            left > 0 && left <= (grab ? 1400 : 8000) && !rat.IsHeldByChef &&
             (grab ? !rat.EnteredObject && action is RatPickupInteractable grip && grip.Rat == rat &&
                 SeenHand("Chasing") && HandUntil("Chasing") - HandUntil("Lifting") >= 1.4 - .001 &&
                 !Net.SpawnManager.SpawnedObjects.ContainsKey(item) :
@@ -216,7 +216,7 @@ public sealed partial class TrioProbe
             .Where(b => b.IsSpawned && Vector3.Distance(b.transform.position, Station(2)) < 2f)
             .OrderBy(b => b.transform.position.x).ToArray();
         Require("same three original network bowls and no observer answer", all.Length == 3 && all.Contains(occupied) &&
-            (byte)Read(Read(State, "Tuning"), "GambleSeconds") == 5 &&
+            (byte)Read(Read(State, "Tuning"), "GambleSeconds") == 8 &&
             CoveredBy(target, occupied) && (playing ? answer is >= 1 and <= 3 && SeenHand("Pending") &&
                 _bowlIds != null && _bowlIds.SequenceEqual(all.Select(b => b.NetworkObjectId)) && all[answer - 1] == occupied :
                 answer == 0 && _bowlIds == null && !SeenHand("Pending") &&

@@ -71,12 +71,17 @@ public sealed partial class TrioProbe
         string channel = (string)Rooms("RoomSync", "Channel");
         Require("six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
             Convert.ToInt32(Rooms("RoomSync", "Size")) == 6);
+        VerifyManualRooms();
         // The remix must not start an Advanced session. Check its assembly contract without sending frames.
         int Size(string name) => System.Runtime.InteropServices.Marshal.SizeOf(Advanced(name));
-        Require("v49 Advanced protocol idle", (string)Read(_session, "Channel") == "ratlab.advanced.v49" &&
+        Require("v50 Advanced protocol idle", (string)Read(_session, "Channel") == "ratlab.advanced.v50" &&
             (int)Read(_session, "FrameBytes") == 383 && Size("Frame") == 379 && Size("Tuning") == 67 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Size("TaskFrame") == 29 && !Fresh && Epoch == 0);
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        Require("cage timing is inactive without roles",
+            advanced.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
+            !(bool)Read(Read(Chainloader.PluginInfos["ratlab.advanced"].Instance, "_settings"), "CageCheck") &&
+            Convert.ToByte(Read(_session, "Features")) == 0);
         // Guests have their own cloak preset. Check the declared defaults on all three peers and the fresh host values.
         bool Standard(string section, string key) => advanced.TryGetEntry<bool>(section, key, out var entry) &&
             (bool)entry.DefaultValue && (!Host || entry.Value);
@@ -97,6 +102,25 @@ public sealed partial class TrioProbe
             (bool)tarot.DefaultValue && tarot.Value && advanced.TryGetEntry<bool>("Chef", "Gambler", out var gambler) &&
             (bool)gambler.DefaultValue && gambler.Value);
         Log($"roomChannel={channel} bytes=6");
+    }
+
+    // Exercise the shipped route table without changing the live selection or consuming a random draw.
+    private static void VerifyManualRooms()
+    {
+        var route = _rooms.GetType("RatLab.Rooms.ShortcutRoute", true);
+        var choose = AccessTools.Method(route, "Choose");
+        var layout = AccessTools.Method(route, "ReorderLayout");
+        var selected = AccessTools.Method(route, "Selected");
+        int Choose(int room, Func<int, int, int> pick) => (byte)choose.Invoke(null, new object[] { room, false, pick });
+        bool Accepts(int menu, int code) => (bool)selected.Invoke(null, new object[] { menu, 0, code, 0 });
+        bool Manual(int room, int code, int plan) =>
+            Choose(room, (_, _) => throw new InvalidOperationException("Unexpected random draw.")) == code &&
+            (int)layout.Invoke(null, new object[] { code }) == plan && Accepts(room + 1, code) &&
+            !Accepts(1, code) && !Accepts(12, code);
+        Require("manual rooms 16 and 17 use codes 25 and 26", Manual(16, 25, 13) && Manual(17, 26, 15));
+        Require("random rooms stay in 1 to 5 and 7 to 10",
+            Enumerable.Range(1, 5).All(i => Choose(0, (min, max) => min == 1 && max == 6 ? i : -1) == i + 3) &&
+            Enumerable.Range(7, 4).All(i => Choose(11, (min, max) => min == 7 && max == 11 ? i : -1) == i + 10));
     }
 
     private static IEnumerable<Func<bool>> StartRound()

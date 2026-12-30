@@ -12,9 +12,12 @@ internal static class PracticeHub
     // Index 只指向眼前的列表。展开一行时记住它，返回时连同原页一起恢复。
     internal static int Parent { get; private set; } = -1;
     internal static int Index { get; private set; }
-    internal static int Count => Parent < 0 ? PracticeCatalog.Count(Group) : PracticeCatalog.OptionCount(Group, Parent);
-    internal static int Page => Index / PageSize;
-    internal static int Pages => (Count + PageSize - 1) / PageSize;
+    private static bool _welcomed;
+    internal static bool Home => Group == PracticeCatalog.GroupCount;
+    internal static int Count => Home ? PracticeCatalog.Featured.Length :
+        Parent < 0 ? PracticeCatalog.Count(Group) : PracticeCatalog.OptionCount(Group, Parent);
+    internal static int Page => Home ? 0 : Index / PageSize;
+    internal static int Pages => Home ? 1 : (Count + PageSize - 1) / PageSize;
 
     internal static void Show(bool mapFailed = false)
     {
@@ -22,6 +25,12 @@ internal static class PracticeHub
             return;
         Open = true;
         MapFailed = mapFailed;
+        if (!_welcomed && Room.Hub && !mapFailed)
+        {
+            _welcomed = true;
+            ChooseGroup(PracticeCatalog.GroupCount);
+            return;
+        }
         // 辅助动作也能换变体。每次展开时都以实际正在玩的课为准。
         PracticeCatalog.Locate(PracticeCatalog.Current, out int group, out int row, out int option);
         Group = group;
@@ -47,7 +56,7 @@ internal static class PracticeHub
 
     internal static void ChooseGroup(int group)
     {
-        if (!Open || (uint)group >= PracticeCatalog.GroupCount)
+        if (!Open || (uint)group > PracticeCatalog.GroupCount)
             return;
         Group = group;
         Parent = -1;
@@ -84,14 +93,15 @@ internal static class PracticeHub
     {
         if (!Open || !Room.Ready || (uint)index >= Count)
             return;
-        if (Parent < 0 && PracticeCatalog.OptionCount(Group, index) > 1)
+        if (!Home && Parent < 0 && PracticeCatalog.OptionCount(Group, index) > 1)
         {
             Parent = index;
             Index = 0;
             MapFailed = false;
             return;
         }
-        var entry = Parent < 0 ? PracticeCatalog.At(Group, index) : PracticeCatalog.At(Group, Parent, index);
+        var entry = Home ? PracticeCatalog.Featured[index] :
+            Parent < 0 ? PracticeCatalog.At(Group, index) : PracticeCatalog.At(Group, Parent, index);
         // 传送和持物会检查原版角色控制权，先恢复游戏画面。
         Close();
         if (Round.Active && !entry.Enter())
@@ -141,10 +151,10 @@ internal static class PracticeHub
                 Move(1);
                 break;
             case Key.LeftArrow:
-                ChooseGroup(Wrap(Group - 1, PracticeCatalog.GroupCount));
+                ChooseGroup(Wrap(Group - 1, PracticeCatalog.GroupCount + 1));
                 break;
             case Key.RightArrow:
-                ChooseGroup(Wrap(Group + 1, PracticeCatalog.GroupCount));
+                ChooseGroup(Wrap(Group + 1, PracticeCatalog.GroupCount + 1));
                 break;
             case Key.PageUp:
                 Turn(-1);

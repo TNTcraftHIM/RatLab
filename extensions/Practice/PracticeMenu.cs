@@ -151,15 +151,17 @@ internal static class PracticeMenu
         Arrow(_next.Root, 28, 27, 1);
         _number = Label(_pager, "Page", "", 54, 0, 92, 54, 25, Ink, TextAlignmentOptions.Center);
 
-        _groups = new Control[PracticeCatalog.GroupCount];
+        _groups = new Control[PracticeCatalog.GroupCount + 1];
         float pitch = ListHeight / _groups.Length;
         for (int i = 0; i < _groups.Length; i++)
         {
             int group = i;
-            var tab = _groups[i] = new Control(_sheet, "Group" + i, Margin, ListY + i * pitch,
+            bool home = i == PracticeCatalog.GroupCount;
+            var tab = _groups[i] = new Control(_sheet, "Group" + i, Margin, ListY + (home ? 0 : i + 1) * pitch,
                 280, pitch - 8, () => PracticeHub.ChooseGroup(group));
-            tab.Title = Label(tab.Root, "Title", PracticeCatalog.GroupTitle(i), 20, 0, 196, pitch - 8, 27, Ink);
-            tab.Count = Label(tab.Root, "Count", PracticeCatalog.Count(i).ToString(), 226, 0, 35, pitch - 8,
+            tab.Title = Label(tab.Root, "Title", home ? Copy["home"] : PracticeCatalog.GroupTitle(i), 20, 0, 196, pitch - 8, 27, Ink);
+            int count = home ? PracticeCatalog.Featured.Length : PracticeCatalog.Count(i);
+            tab.Count = Label(tab.Root, "Count", count.ToString(), 226, 0, 35, pitch - 8,
                 22, Brown, TextAlignmentOptions.Right);
         }
         HudArt.Paint(Rect(_sheet, "Rule", Margin, 684, Width - Margin * 2, 3), null, Wheat);
@@ -191,6 +193,26 @@ internal static class PracticeMenu
         // 换层或翻页时更换整组命中对象，按下后再切换不会在松开时选到新行。
         HudArt.DestroyOwned(_list);
         _list = Rect(_sheet, "Lessons", ListX, ListY, ListWidth, ListHeight);
+        if (PracticeHub.Home)
+        {
+            _heading = Copy["home.start"];
+            _rows = new Control[PracticeCatalog.Featured.Length];
+            const float half = (ListWidth - 12) / 2;
+            for (int i = 0; i < _rows.Length; i++)
+            {
+                int index = i;
+                var entry = PracticeCatalog.Featured[i];
+                float width = i == _rows.Length - 1 ? ListWidth : half;
+                var card = _rows[i] = new Control(_list, "Lesson" + i, i % 2 * (half + 12), i / 2 * 139, width, 131,
+                    () => PracticeHub.Enter(index));
+                Label(card.Root, "Title", Copy["title." + entry.Id], 21, 15, width - 161, 49, 32, Ink);
+                Label(card.Root, "Goal", Copy["hint." + entry.Id], 21, 68, width - 43, 43, 22, Brown);
+                card.Enter = Keycap(card.Root, "Enter", width - 129, 81);
+                card.Enter.anchoredPosition += Vector2.up * 26f;
+                Arrow(card.Root, width - 25, 65, 1);
+            }
+            return;
+        }
         int start = _page * PracticeHub.PageSize;
         _rows = new Control[Math.Min(PracticeHub.PageSize, PracticeHub.Count - start)];
         float pitch = ListHeight / Mathf.Max(4, _rows.Length);

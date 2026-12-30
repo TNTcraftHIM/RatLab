@@ -37,12 +37,13 @@ internal static class Shepherd
     }
 
     public static bool Recruited => _owner.HasValue;
+    internal static RatController Recruit => _body;
     public static bool IsMole(ulong owner) => _owner == owner;
     internal static bool CanJump(ChefController chef) => ShepherdJump.Ready(chef);
     public static bool CanRecruit => _owner is not ulong owner || (GameManager.instance &&
         (GameManager.instance.IsHost ? Down(owner, Round.ControlledPlayer(owner)) : _reportedDown));
 
-    // 本机只看手里的鼠。是否还有能行动的对手，由房主在放手前后复核。
+    // 本机只看手里的鼠。是否还有能行动的对手，由房主在策反时复核。
     internal static bool CanRecruitHeld(ChefController chef) =>
         chef && !chef.HeldObject && chef.HeldRat is RatController rat && rat && rat.IsSpawned &&
         !rat.IsStunnedOrDead() && !IsMole(Plugin.Seat(rat));
@@ -123,18 +124,15 @@ internal static class Shepherd
             holder != chef || !HasTeammate(rat))
             return false;
 
-        // API 复核双向抱持，原版解绑成功且局次未变才替换职业。放走不送笼、不记抓获分。
-        ulong id = Plugin.Seat(rat);
-        ulong chefId = Plugin.Seat(chef);
-        var previous = _owner;
-        if (!Capture.TryEscape(rat, 0f, 0f) || !Plugin.Active || _owner != previous || !CanChangeOwner() ||
-            Round.ControlledPlayer(chefId) != chef || Round.ControlledPlayer(id) != rat ||
-            rat.IsStunnedOrDead() || !HasTeammate(rat))
+        // 策反只换身份。保留原版双向抱持和放手计时，厨师可走到空处再按交互键放下。
+        var pickup = rat.GetComponentInChildren<RatPickupInteractable>();
+        if (!pickup || !pickup.IsSpawned || pickup.Rat != rat)
             return false;
-        Jobs.BecomeMole(id, previous);
+        ulong id = Plugin.Seat(rat);
+        Jobs.BecomeMole(id, _owner);
         ShepherdJump.Close();
         _owner = id;
-        _chef = chefId;
+        _chef = Plugin.Seat(chef);
         _reportedDown = false;
         Watch(rat);
         return true;

@@ -22,6 +22,7 @@ if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith("$game\", [StringCompari
 $rooms = $Scenario -ceq 'Rooms'
 $mapsEnabled = $rooms -or $Maps
 $case = Get-TrioCase $Scenario $mapsEnabled $GuestChef
+Assert-TrioHostRules $Scenario (Get-TrioSettings $case.hostTemplate)
 $version = Get-RatLabVersion
 
 if ($BuildOnly) {

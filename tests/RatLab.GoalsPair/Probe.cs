@@ -236,7 +236,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(typeof(TrioProbe).Assembly.GetName().Version == new Version(ProbeBuild.Version + ".0") &&
             string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v49" &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v50" &&
             Size("Frame") == 379 && Size("Tuning") == 67 && Size("TaskFrame") == 29 &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "TaskFrameBytes") == TaskFrameBytes,
             "runtime plugin set and protocol");
@@ -251,6 +251,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             new[] { "Tasks", "ExpandedGoals" }
                 .All(key => config.TryGetEntry<bool>("Match", key, out var option) && option.Value == Host),
             "host task settings only, roles disabled on both peers");
+        Require(config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue &&
+            timing.Value && !(bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck"),
+            "cage timing defaults on but remains inactive in tasks-only rounds");
         Require(config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && tarot.Value == !Host &&
             config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && gambler.Value == !Host,
             "Tarot and Gambler default on, disabled in the host preset");

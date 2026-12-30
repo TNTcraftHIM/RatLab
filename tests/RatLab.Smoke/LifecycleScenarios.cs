@@ -291,7 +291,7 @@ internal static partial class Scenarios
                 "a selected goal override is only a preview in the lobby");
             // A missing acknowledgement keeps the ordinary role roster and task settings.
             StartRound(Time.time + 1);
-            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.None &&
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck &&
                 (Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "unconfirmed goals cannot suppress restaurant settings");
 
@@ -308,7 +308,7 @@ internal static partial class Scenarios
             goals.Active = goals.Selected = false;
             ReportTaskVersions(Panel.Version);
             StartRound(Time.time + 1);
-            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.None &&
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck &&
                 (Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "returning to ordinary goals restores both presets");
         }
@@ -339,8 +339,12 @@ internal static partial class Scenarios
             Tick(Time.time + .5f);
             Scout.RatStateVar.Value = RatController.RatState.Normal;
             Scout.Revive.StartInteract(Runner);
-            Scout.Revive.Advance(.5f);
-            Require(Scout.Revive.IsTimingVar.Value && Scout.Revive.GetText(Runner) == "治疗队友",
+            CareStep(Scout.Revive, 4);
+            Require(!UiProbe.Held(Scout) && UiProbe.TrapRemaining(Scout) == 12,
+                "disarming the trap preserves the injury before the next interaction");
+            Scout.Revive.StartInteract(Runner);
+            CareStep(Scout.Revive, .5f);
+            Require(Scout.Revive.IsTimingVar.Value && Scout.Revive.GetText(Runner) == "治疗队友（4 秒）",
                 "unload while a teammate is helping an awake rat");
         }
         Invoke(_advanced, "OnDestroy");

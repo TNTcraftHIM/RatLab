@@ -119,6 +119,7 @@ def render_roles(card, inputs, roster):
             "job.wisp": (sprint, None),
             "job.trickster": (taunt, sprint),
             "style.hunter": (sprint, use),
+            "style.scarecrow": (sprint, use),
             "style.cloak": (sprint, use),
             "style.gunslinger": (sprint, keys["Interact_LMB"]),
             "style.gambler": (sprint, use),
@@ -145,6 +146,10 @@ def render_roles(card, inputs, roster):
                 inside = text(("空手按 {0}。", "Tap {0} empty-handed. "), sprint) + text(hud["duel.recall"], values["GunRecallCd"])
                 label = ("召回时", "Recall")
                 tip = text(("用准星正中瞄准鼠身。", "Center the crosshair on the rat. ")) + tip
+            elif role == "style.scarecrow":
+                label = ("接手时", "Taking over")
+                inside = text(("走近接手时瞄准被扣的鼠。折返成功时，只有仍被扣留的鼠会直接交到你手里。",
+                               "Aim at the rat to take over up close. A successful return puts the rat in your arms only if the robot still holds it."))
             elif role == "style.hunter":
                 inside = text(("空手靠近并瞄准脚印，等「分析脚印」出现。抓鼠和拾取优先。",
                                "Aim at a nearby track empty-handed. Wait for “Analyze track”. Grabs and pickups take priority."))
@@ -155,8 +160,8 @@ def render_roles(card, inputs, roster):
                                "If the rat wins, only you get a return notice. A cancelled trial gives no notice."))
             elif role == "style.gambler":
                 label = ("猜碗", "Three Bowls")
-                inside = text(("鼠知道自己藏在哪只碗下。可以用语音骗厨师，移动会让碗跟着动。",
-                               "The rat knows which bowl hides it and can bluff in voice chat. Moving shifts the bowl."))
+                inside = text(("鼠的视野更宽，左、中、右按厨师视角标注。可用语音骗厨师，移动会带动碗。",
+                               "The rat gets a wider view. Left, middle and right are shown from the chef’s perspective. Rats can bluff, but moving shifts the bowl."))
                 tip += text(("。揭对后自动放下碗。松开交互键，对准鼠再抓。抓住才能抱回餐厅。冷却 {0} 秒。",
                              " The bowl drops automatically. Release Use and aim at the rat. "
                              "Catch it to carry it back. Cooldown lasts {0}s."), values["GambleCooldown"])
@@ -212,7 +217,7 @@ def render_roles(card, inputs, roster):
             elif role == "job.wisp":
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
             elif role == "job.shaman":
-                tip += text(("。决斗中的厨师不受影响。", " Lightning doesn’t affect a chef in a duel."))
+                tip += text(("。机器厨师也会松手。决斗中的厨师不受影响。", " The robot lets go too. Lightning doesn’t affect a chef in a duel."))
 
         def row(heading, value):
             return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""

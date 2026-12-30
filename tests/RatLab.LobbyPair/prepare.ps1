@@ -71,7 +71,7 @@ foreach ($role in 'host','one') {
     $seats = if ($isHost) { 12 } else { 9 }
     $cfg = "$dest/$role/BepInEx/config"
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
-        '[Match]',"Enabled = $isHost","Tasks = $isHost","RandomPhone = $isHost","Traps = $(!$isHost)",
+        '[Match]',"Enabled = $isHost","Tasks = $isHost","RandomPhone = $isHost","CageCheck = $isHost","Traps = $(!$isHost)",
         "CageHunger = $isHost","MoveEmptyCage = $isHost",
         "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost","GoalRelight = $isHost",
         # Old presets must survive a save without registering any of these controls.
@@ -81,7 +81,7 @@ foreach ($role in 'host','one') {
         '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses","GunRecallCd = $recall",
         "ScoutRest = $scanRest","SpiritRest = $spiritRest",
         "TarotCooldown = $(if ($isHost) { 30 } else { 45 })","GambleRange = $(if ($isHost) { 6 } else { 9 })",
-        "GambleSeconds = $(if ($isHost) { 5 } else { 7 })","GambleCooldown = $(if ($isHost) { 30 } else { 75 })",
+        "GambleSeconds = $(if ($isHost) { 8 } else { 7 })","GambleCooldown = $(if ($isHost) { 30 } else { 75 })",
         '[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)","Tarot = $isHost")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }

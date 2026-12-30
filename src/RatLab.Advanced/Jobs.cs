@@ -153,7 +153,7 @@ internal static partial class Jobs
         // 被抱时只认原版嘲讽。瞄准和抽牌请求不能再算一次挣扎。
         if (rat.IsHeldByChef)
             return !yaw.HasValue && !tarotTarget.HasValue && !prop.HasValue && TugFree(rat, job, now);
-        if (job is Job.None or Job.Mole || RatStatus.CageBlocks(rat, job))
+        if (job is Job.None or Job.Mole || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
             return false;
         // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
         if (prop.HasValue && job != Job.Puppeteer)

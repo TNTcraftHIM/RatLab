@@ -9,6 +9,8 @@ internal static class Powers
         uint epoch = Session.Epoch;
         var game = GameManager.instance;
         game.ThunderClientRpc(); // 各玩家自己的雷电设置决定是否播放。
+        if (Sentry.Release() && (!Plugin.Active || Session.Epoch != epoch))
+            return false;
         foreach (var chef in game.ChefControllers)
         {
             if (!chef || !chef.IsSpawned || Duel.Contains(chef))

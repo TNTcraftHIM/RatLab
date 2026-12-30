@@ -2,6 +2,7 @@
 import argparse
 import re
 import stat
+import struct
 import sys
 import zlib
 from hashlib import sha256
@@ -60,9 +61,111 @@ def loader_entries(path):
     return files
 
 
+def table_rows(data, begin, end):
+    # ECMA-335 II.22 and II.24.2.6. Only recognise small heaps and tables where
+    # all indices except the five-bit HasCustomAttribute fit in two bytes.
+    if end - begin < 24 or data[begin:begin + 8] != b"\0\0\0\0\x02\0\0\x01":
+        return None
+    mask = struct.unpack_from("<Q", data, begin + 8)[0]
+    rows = begin + 24 + mask.bit_count() * 4
+    if mask >> 45 or rows >= end:
+        return None
+    counts = iter(struct.unpack_from(f"<{mask.bit_count()}I", data, begin + 24))
+    sizes = [next(counts) if mask & (1 << i) else 0 for i in range(45)]
+    if sizes[0] != 1 or max(sizes) >= 1 << 13:
+        return None
+    parents = (6, 4, 1, 2, 8, 9, 10, 0, 14, 23, 20, 17, 26, 27, 32, 35, 38, 39, 40, 42, 44, 43)
+    attribute = 8 if any(sizes[i] >= 1 << 11 for i in parents) else 6
+    # Row widths in table ID order (hex), including optional pointer tables.
+    widths = (
+        10, 6, 14, 2, 6, 2, 14, 2, 6, 4, 6, 6, attribute, 4, 6, 8,  # 00–0f
+        6, 2, 4, 2, 6, 4, 2, 6, 6, 6, 2, 2, 8, 6, 8, 4,            # 10–1f
+        22, 4, 12, 20, 6, 14, 8, 14, 12, 4, 8, 4, 4,               # 20–2c
+    )
+    stop = rows + sum(n * width for n, width in zip(sizes, widths))
+    if not 0 <= end - stop <= 4 or any(data[stop:end]):
+        return None
+    return rows, stop
+
+
+def metadata_rows(data):
+    """Locate numeric CLI table rows, never the string/blob heaps (ECMA-335 II.24)."""
+    def u32(at):
+        return struct.unpack_from("<I", data, at)[0]
+
+    # Follow the PE directory rather than trusting a BSJB sequence in a resource.
+    pe = u32(0x3c)
+    if pe < 64 or data[pe:pe + 4] != b"PE\0\0":
+        return None
+    count, size, magic = struct.unpack_from("<H12xH2xH", data, pe + 6)
+    directory = {0x10b: 96, 0x20b: 112}.get(magic)
+    optional = pe + 24
+    sections = optional + size
+    if (not directory or not 1 <= count <= 96 or size < directory + 15 * 8
+            or u32(optional + directory - 4) < 15 or sections + 40 * count > len(data)):
+        return None
+
+    def locate(rva, length):
+        for i in range(count):
+            virtual, base, raw, offset = struct.unpack_from("<4I", data, sections + i * 40 + 8)
+            if (offset >= sections + count * 40 and offset + raw <= len(data)
+                    and base <= rva and rva + length <= base + min(virtual, raw)):
+                return offset + rva - base
+        raise ValueError("Unmapped CLI directory")
+
+    address, length = struct.unpack_from("<II", data, optional + directory + 14 * 8)
+    cli = locate(address, length)
+    if length < 72 or not 72 <= u32(cli) <= length:
+        return None
+    cli_end = cli + length
+    address, length = struct.unpack_from("<II", data, cli + 8)
+    root = locate(address, length)
+    if length < 20 or data[root:root + 4] != b"BSJB" or (root < cli_end and cli < root + length):
+        return None
+    cursor = 16 + u32(root + 12)
+    if cursor < 20 or cursor % 4 or cursor + 4 > length:
+        return None
+    flags, streams = struct.unpack_from("<HH", data, root + cursor)
+    if flags or not 1 <= streams <= 64:
+        return None
+    cursor += 4
+    spans = {}
+    for _ in range(streams):
+        offset, size = struct.unpack_from("<II", data, root + cursor)
+        start = root + cursor + 8
+        end = data.index(b"\0", start, min(start + 32, root + length))
+        name = data[start:end]
+        cursor = (end - root + 4) & ~3
+        if not name or name in spans or offset % 4 or offset + size > length:
+            return None
+        spans[name] = (offset, offset + size)
+    for start, end in sorted(spans.values()):
+        if start < cursor:
+            return None
+        cursor = end
+    tables = [spans[key] for key in (b"#~", b"#-") if key in spans]
+    if len(tables) != 1 or not {b"#Strings", b"#Blob", b"#GUID"} <= spans.keys():
+        return None
+    return table_rows(data, root + tables[0][0], root + tables[0][1])
+
+
+def path_scan_data(name, data):
+    if name in PLUGINS and data.startswith(b"MZ"):
+        try:
+            span = metadata_rows(data)
+        except (ValueError, struct.error):
+            span = None
+        if span:
+            # Keep a boundary even in the second pass, which strips NULs.
+            start, end = span
+            return data[:start] + b"\n" + data[end:]
+    return data
+
+
 def check_content(name, data):
     # The trusted loader has its own upstream build paths. Scan only Rat Lab additions.
-    if LOCAL_PATH.search(data) or LOCAL_PATH.search(data.replace(b"\0", b"")):
+    scanned = path_scan_data(name, data)
+    if LOCAL_PATH.search(scanned) or LOCAL_PATH.search(scanned.replace(b"\0", b"")):
         raise ValueError(f"Embedded local path in {name}")
     if name in PLUGINS:
         # Basic markers catch swapped plugins. This does not replace the managed assembly tests.

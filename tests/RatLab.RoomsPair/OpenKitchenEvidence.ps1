@@ -45,9 +45,9 @@ function Assert-OpenKitchen([hashtable]$World, [string]$Side, [string]$Actor) {
     Assert-ReorderAnchor $sf.basin $World.basin 0
     Assert-ReorderAnchor $sf.water $World.water 0
 
-    # Exact vertex count is intentionally unpinned; pin after the first live GPU run.
+    # Both themes draw sixteen four-vertex strokes in addition to the cut paper.
     $tab = [int]$World.tab
-    if ([int]$sf.tab -ne $tab -or ($active -and $tab -le 0) -or (!$active -and $tab -ne 0)) {
+    if ([int]$sf.tab -ne $tab -or $tab -ne (64 * [int]$active)) {
         throw "Invalid open-kitchen Tab vertex count ($tab) on $Side round $round."
     }
 

@@ -94,6 +94,7 @@ internal static partial class Scenarios
                 CheckPoisonAlarm();
                 CheckWisp();
                 CheckCageHunger();
+                CheckCageTiming();
                 CheckSpiritVessels();
                 CheckScoutSignals();
                 CheckDuel();
@@ -166,7 +167,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 111, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => 112, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -187,7 +188,7 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 111 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 112 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -195,7 +196,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 126 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 133 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
@@ -253,8 +254,12 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.CageMultiplier)).ToInt32() == 378 &&
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
-                (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
+                (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
+                (byte)TaskFeatures.All == 31 && (int)Phase.Tasks == 2,
                 "the 383-byte role frame ends with the recall deadline and cage multiplier");
+            Require(sizeof(uint) + Marshal.SizeOf<CareRequest>() == 30 && sizeof(uint) + Marshal.SizeOf<SnareRequest>() == 17 &&
+                sizeof(uint) + Marshal.SizeOf<CageReport>() == 21,
+                "care, escape and cage timing requests retain distinct lengths including the epoch");
             Require(sizeof(uint) + Marshal.SizeOf<PuppetRequest>() == 52 &&
                 Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.Target)).ToInt32() == 8 &&
                 Marshal.OffsetOf<PuppetRequest>(nameof(PuppetRequest.At)).ToInt32() == 16 &&
@@ -341,8 +346,9 @@ internal static partial class Scenarios
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdJump == 16 && (int)EffectKind.MoleMark == 17 &&
                 (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
-                (int)EffectKind.Bowl == 23 && Enum.GetValues(typeof(EffectKind)).Length == 23,
-                "bowl mirrors add a distinct effect without changing the 36-byte cast");
+                (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
+                (int)EffectKind.WardenHold == 26 && Enum.GetValues(typeof(EffectKind)).Length == 26,
+                "trap prompts and Warden actions retain the 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -712,13 +718,14 @@ internal static partial class Scenarios
             BackToPage("职业与任务");
             OpenFeature("职业对抗");
             Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] &&
-                !UiProbe.Toggles["毒饵警报"] && UiProbe.Toggles.Count == 3 &&
+                UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && UiProbe.Toggles.Count == 4 &&
                 UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "厨师通用" }),
                 "the versus detail keeps the cap and utilities without duplicating either roster");
             Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
-                Draw("恢复本页默认") && MatchOption("Traps").Value && !MatchOption("PoisonAlarm").Value,
-                "resetting the role page restores traps and disables bait alerts without touching individual job switches");
+                Draw("开笼时机判定") && !MatchOption("CageCheck").Value && Draw("恢复本页默认") &&
+                MatchOption("Traps").Value && MatchOption("CageCheck").Value && !MatchOption("PoisonAlarm").Value,
+                "resetting the role page restores traps and cage timing without touching individual job switches");
             BackToPage("职业与任务");
             Require(Draw("职业对抗") && MatchOption("Enabled").Value && !MatchOption("Tasks").Value && !Draw("厨师可搬空笼") &&
                 !JobSwitch(Job.Puppeteer).Value, "enabling roles keeps prepared switches intact and leaves tasks off");
@@ -930,8 +937,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = StatePackets(sent, phase == Phase.Match);
-        Require(TestProtocol.Channel == "ratlab.advanced.v49" && TestProtocol.PreviousChannel == "ratlab.advanced.v48" &&
-            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v49 session without a v48 handler");
+        Require(TestProtocol.Channel == "ratlab.advanced.v50" && TestProtocol.PreviousChannel == "ratlab.advanced.v49" &&
+            !Bus.Registered(TestProtocol.PreviousChannel), "the host opens a v50 session without a v49 handler");
         _epoch = BitConverter.ToUInt32(packets[0], 0);
         Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -947,6 +954,92 @@ internal static partial class Scenarios
         Draw("总人数-");
         Require(Lobby.SeatLimit == 5, "do not go below attendance");
         BackToRules();
+    }
+
+    private static void CheckCageTiming()
+    {
+        var enabled = MatchOption("CageCheck");
+        var tasks = MatchOption("Tasks");
+        var cage = Game.RatCage;
+        var door = cage.CageDoorInteractable;
+        var saved = (enabled.Value, tasks.Value, cage.transform.position, door.NetworkObjectId, door.IsOpenVar.Value);
+        try
+        {
+            SeatPlayers(3, 3);
+            tasks.Value = false;
+            enabled.Value = true;
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartRound(Time.time + 1);
+            Require(Last(Runner).Features == TaskFeatures.CageCheck && enabled.DefaultValue,
+                "a matched role room starts cage timing independently of task enhancements");
+            cage.transform.position = new Vector3(50, 0, 2);
+            door.NetworkObjectId = 5010;
+            door.IsOpenVar.Value = false;
+            Scout.caged = true;
+            Runner.CurrentInteractable = door;
+            door.StartInteract(Runner);
+            int calls = UiProbe.TimingCalls, alerts = Game.alerts.Count;
+            float duration = door.InteractionTime;
+            door.Advance(duration * .3f);
+            Draw();
+            Require(UiProbe.TimingCalls == calls, "the cage cue cannot open before forty percent");
+            door.Advance(duration * .1f + .2f);
+            Draw();
+            UiProbe.TimingResult = false;
+            float fill = door.FillAmountVar.Value;
+            Draw();
+            Draw();
+            Require(UiProbe.TimingResult == null && Game.alerts.Count == alerts + 1 && Game.alerts.Last() == 50 &&
+                door.IsTimingVar.Value && !door.IsOpenVar.Value && door.FillAmountVar.Value == fill,
+                "a missed opening alerts once at the cage without advancing or cancelling the native timer");
+            door.StopInteract(Runner);
+            door.StartInteract(Runner);
+            door.Advance(duration * .4f + 1);
+            UiProbe.TimingResult = true;
+            Draw();
+            Require(UiProbe.TimingResult == null && Game.alerts.Count == alerts + 1 && !door.IsOpenVar.Value,
+                "release and re-press in one frame allows a new successful cue without opening the door");
+            door.StopInteract(Runner);
+            Runner.CurrentInteractable = null;
+
+            Fighter.CurrentInteractable = door;
+            door.StartInteract(Fighter);
+            var report = new CageReport
+            {
+                Actor = Fighter.NetworkObjectId,
+                Door = door.NetworkObjectId,
+                Result = (byte)TimingWindow.Cue.Miss
+            };
+            var message = ActionPacket(report);
+            Bus.Inject(Fighter.OwnerClientId, message);
+            door.Advance(door.InteractionTime * .4f + .2f);
+            Bus.Inject(Scout.OwnerClientId, message);
+            Bus.Inject(Fighter.OwnerClientId, message, TestProtocol.PreviousChannel);
+            Require(Game.alerts.Count == alerts + 1, "early, foreign and old-channel cage reports cannot alert");
+            Bus.Inject(Fighter.OwnerClientId, message);
+            Bus.Inject(Fighter.OwnerClientId, message);
+            Require(Game.alerts.Count == alerts + 2 && door.IsTimingVar.Value && door.InteractingPlayer == Fighter,
+                "the host accepts a matching guest's failed check only once per native attempt");
+            AsGuest(Fighter, messages =>
+            {
+                UiProbe.TimingResult = false;
+                Draw();
+                var outgoing = messages.Sent.Single();
+                Require(outgoing.Id == 0 && outgoing.Bytes.SequenceEqual(message) && Game.alerts.Count == alerts + 2,
+                    "the guest submits a 21-byte cage report without triggering a local alarm");
+            });
+            door.StopInteract(Fighter);
+            Fighter.CurrentInteractable = null;
+            enabled.Value = false;
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartRound(Time.time + 1);
+            Require(Last(Runner).Features == TaskFeatures.None, "an explicit opt-out keeps native opening unchanged");
+        }
+        finally
+        {
+            UiProbe.TimingResult = null;
+            (enabled.Value, tasks.Value, cage.transform.position, door.NetworkObjectId, door.IsOpenVar.Value) = saved;
+        }
     }
 
     private static void CheckCage()

@@ -21,6 +21,7 @@ if ($manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
 }
 $logs = @{}
 $seats = @{}
+$recruitment = @{}
 $markLines = @{}
 $requested = if ($Miss) { 'hit-miss' } elseif ($Marks) { 'hit' } else { '' }
 $profile = ''
@@ -42,9 +43,10 @@ foreach ($role in 'host','one','two') {
     $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v49 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$' 'v49 wire layout'
-    Require-TrioRecord ' OK v49 wire sizes$' 'v49 wire sizes'
-    Require-TrioRecord ' OK shuffled v49 layout and no hunt or trap$' 'v49 round settings'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v50 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29$' 'v50 wire layout'
+    Require-TrioRecord ' OK role cage check defaults on and follows the host fixture$' 'cage timing preset'
+    Require-TrioRecord ' OK v50 wire sizes$' 'v50 wire sizes'
+    Require-TrioRecord ' OK shuffled v50 layout and no hunt or trap$' 'v50 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or
@@ -76,7 +78,8 @@ foreach ($role in 'host','one','two') {
         Require-TrioRecord " voice stage=$phase mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$" "silent voice at $phase"
     }
     foreach ($rule in 'remote pilot moved and turned','shell cannot sprint turn or taunt','grab hit outer shell and restored controls',
-        'shepherd released shell and preserved other jobs','one private camera report no leaked echo','lobby retires match',
+        'shepherd kept the same rat through recruitment','manual release preserved the mole and other jobs',
+        'recruited owners preserved','released owners preserved','one private camera report no leaked echo','lobby retires match',
         'no NGO bindings after disconnect','received pilot heading converged with actual pilot camera') {
         Require-TrioRecord " OK $rule$" $rule
     }
@@ -85,6 +88,13 @@ foreach ($role in 'host','one','two') {
     foreach ($stage in 'before','worn','moving','resumed','caught','recruited','free','cooldown') {
         Require-TrioRecord " hud stage=$stage lang=$locale .* overflow=0 " "HUD at $stage"
         Require-TrioRecord " buttons stage=$stage lang=$locale " "controls at $stage"
+    }
+    $recruitment[$role] = @(foreach ($line in $lines) {
+        if ($line -cmatch ' (recruit(?:Input)? .+)$') { $Matches[1] }
+        elseif ($line -cmatch ' hud stage=(caught|recruited|free) ') { $Matches[1] }
+    })
+    if ($hostSide) {
+        Require-TrioRecord ' hud stage=recruited .*job=Chef .*放下内鬼' 'manual release prompt'
     }
     if (!$hostSide) {
         if (@($lines -cmatch ' (report bytes=|Echo id=|unexpected guest effect)').Count) { throw "$role received a private report" }
@@ -118,6 +128,7 @@ foreach ($role in 'host','one','two') {
         Require-TrioRecord ' hud stage=free lang=English job=Mole .*cjk=0 .*chef' 'mole hint'
         Require-TrioRecord ' hud stage=cooldown lang=English job=Mole .*cjk=0 .*Cooldown' 'mole cooldown'
         Require-TrioRecord ' buttons stage=caught lang=English native=.*taunt\[.+?\]=Struggle(?: \| |\] notices=)' 'struggle prompt while held'
+        Require-TrioRecord ' buttons stage=recruited lang=English native=.*taunt\[.+?\]=Struggle(?: \| |\] notices=)' 'struggle after recruitment'
         Require-TrioRecord ' buttons stage=free lang=English native=.*taunt\[.+?\]=Ping for chef' 'English ping prompt'
         Require-TrioRecord ' buttons stage=cooldown lang=English native=.*taunt\[.+?\]=Taunt' 'restored native taunt'
     } else {
@@ -138,6 +149,19 @@ $prefix = "$($chef.epoch)|$($chef.actor)/0|$($pilot.actor)/$($pilot.local)|$($ou
 if (!$chef.identity.StartsWith($prefix) -or $chef.identity -cne $pilot.identity -or $chef.identity -cne $outer.identity -or
     @($seats.Values.epoch | Select-Object -Unique).Count -ne 1 -or @($seats.Values.local | Select-Object -Unique).Count -ne 3 -or
     @($seats.Values.actor | Select-Object -Unique).Count -ne 3) { throw 'Different epochs, actors, owners, layouts or module IDs.' }
+# Shift changes allegiance in the original grip. Only a later E may release that same body.
+$grip = "epoch=$($chef.epoch) chef=$($chef.actor) rat=$($outer.actor) owner=$($outer.local)"
+foreach ($role in 'host','one','two') {
+    $job = if ($seats[$role].job -ceq 'None') { 'Mole' } else { $seats[$role].job }
+    $order = @('caught')
+    if ($role -ceq 'host') { $order += 'recruitInput key=Shift held=True' }
+    $order += "recruit stage=held $grip job=$job held=True",'recruited'
+    if ($role -ceq 'host') { $order += 'recruitInput key=E held=True' }
+    $order += "recruit stage=free $grip job=$job held=False",'free'
+    if (($recruitment[$role] -join '|') -cne ($order -join '|')) {
+        throw "$role wrong recruitment, grip or manual release sequence."
+    }
+}
 if (@($hostLines -cmatch " report bytes=32 epoch=$($chef.epoch) sender=$($outer.local) actor=$($outer.actor) .* valid=True$").Count -ne $reportCount -or
     @($hostLines -cmatch " Echo id=ratlab-echo-$($pilot.actor) ").Count -ne 1) { throw 'Wrong report sender, body or target.' }
 foreach ($stage in 'worn','moving','stale','resumed','free') {

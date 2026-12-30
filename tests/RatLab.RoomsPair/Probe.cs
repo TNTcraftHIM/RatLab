@@ -265,6 +265,23 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         int taskBytes = (int)Advanced("Session", "TaskFrameBytes");
         Require(taskBytes == 33 && Marshal.SizeOf(AdvancedType("TaskFrame")) == taskBytes - sizeof(uint),
             "33-byte Advanced task state");
+        var care = AdvancedType("CareRequest");
+        var snare = AdvancedType("SnareRequest");
+        var report = AdvancedType("CageReport");
+        Require(settings.TryGetEntry<bool>("Match", "CageCheck", out var cageCheck) &&
+            (bool)cageCheck.DefaultValue && cageCheck.Value && Code("TaskFeatures", "CageCheck") == 16 &&
+            Code("TaskFeatures", "All") == 31 && Marshal.OffsetOf(AdvancedType("TaskFrame"), "Features").ToInt32() == 28 &&
+            (int)Advanced("Session", "CageReportBytes") == 21 && Marshal.SizeOf(report) == 17 &&
+            Marshal.OffsetOf(report, "Actor").ToInt32() == 0 && Marshal.OffsetOf(report, "Door").ToInt32() == 8 &&
+            Marshal.OffsetOf(report, "Result").ToInt32() == 16 &&
+            (int)Advanced("Session", "CareBytes") == 30 && Marshal.SizeOf(care) == 26 &&
+            Marshal.OffsetOf(care, "Actor").ToInt32() == 0 && Marshal.OffsetOf(care, "Target").ToInt32() == 8 &&
+            Marshal.OffsetOf(care, "Start").ToInt32() == 16 && Marshal.OffsetOf(care, "Action").ToInt32() == 24 &&
+            Marshal.OffsetOf(care, "Detail").ToInt32() == 25 &&
+            (int)Advanced("Session", "SnareBytes") == 17 && Marshal.SizeOf(snare) == 13 &&
+            Marshal.OffsetOf(snare, "Actor").ToInt32() == 0 && Marshal.OffsetOf(snare, "Turn").ToInt32() == 8 &&
+            Marshal.OffsetOf(snare, "Direction").ToInt32() == 12,
+            "cage check default 16, cage report 21, care 30, snare 17");
         var tarot = AdvancedType("TarotResult");
         Require((int)Advanced("Session", "TarotResultBytes") == 39 && Marshal.SizeOf(tarot) == 35 &&
             Marshal.OffsetOf(tarot, "Partner").ToInt32() == 26 && Marshal.OffsetOf(tarot, "ShareDelta").ToInt32() == 34 &&
@@ -317,7 +334,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (!MapsOnly)
         {
             var advancedChannel = (string)Advanced("Session", "Channel");
-            Require(advancedChannel == "ratlab.advanced.v49", "compatible advanced channel");
+            Require(advancedChannel == "ratlab.advanced.v50", "compatible advanced channel");
             Log("advancedChannel=" + advancedChannel);
             CheckAdvancedBuild();
         }

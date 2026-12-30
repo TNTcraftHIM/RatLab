@@ -13,7 +13,8 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const int TugKind = 12, BowlKind = 23, FighterPresses = 10;
+    private const int TugKind = 12, TrapKind = 13, BowlKind = 23, SnarePrompt = 24, WardenEnd = 25, WardenHold = 26;
+    private const int FighterPresses = 10;
     private static int OpeningPulls => GuestCooks ? 2 : 3;
     private static int EscapePull => OpeningPulls + 10;
     private static int TotalPulls => EscapePull + 1;
@@ -126,10 +127,10 @@ public sealed partial class TrioProbe
             }
             return;
         }
-        // This scenario has neither a prop wearer nor a bowl decoy.
+        // Only a genuine grab can drive a tug. A floor snare or warden hold cannot substitute for it.
         if (I(4) != TugKind)
         {
-            _badPacket |= I(4) == BowlKind;
+            _badPacket |= I(4) is TrapKind or BowlKind or SnarePrompt or WardenEnd or WardenHold;
             return;
         }
         if (!GuestCooks || !Cook)
@@ -466,15 +467,20 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        Require("host disables cage timing and traps without changing guest presets",
+            config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value == !Host &&
+            config.TryGetEntry<bool>("Match", "Traps", out var traps) && traps.Value == !Host &&
+            Convert.ToByte(Read(State, "Features")) == 0 && Convert.ToByte(Read(_session, "Features")) == 0 &&
+            (float)Read(State, "TrapMeters") == -1);
         Require("Tarot and Gambler default on but stay out of Rush",
             config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && !tarot.Value &&
             config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && !gambler.Value);
         bool HostValue(string key, int expected, int guest) =>
             config.TryGetEntry<int>("Skills", key, out var entry) && entry.Value == (Host ? expected : guest) && Tuned(key) == expected;
         Require("card settings follow the host", HostValue("TarotCooldown", 30, 19) && HostValue("GambleRange", 6, 3) &&
-            HostValue("GambleSeconds", 5, 2) && HostValue("GambleCooldown", 30, 17));
+            HostValue("GambleSeconds", 8, 2) && HostValue("GambleCooldown", 30, 17));
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v49 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v50 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&

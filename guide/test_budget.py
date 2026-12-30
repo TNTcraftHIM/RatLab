@@ -203,7 +203,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn("报点传送单独计算", move["reason"])
         self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit"})
         self.assertNotIn("fed", self.types)
-        self.assertIn("放走手中鼠", recruit["cost"])
+        self.assertIn("策反后仍抱着鼠，按 E 才放下", recruit["cost"])
         self.assertIn("换人不重置，内鬼死亡立即清零", report["cost"])
         self.assertEqual(set(report["groups"]) - budget.ZERO, {"point"})
         self.assertEqual(report["groups"]["pay"], ["spend_report", "reduce_report", "reset_report"])
@@ -271,7 +271,7 @@ class CatalogueTests(unittest.TestCase):
             ("trap", "TrapSnare", {"Trigger", "Pressed", "FinishReset", "FinishHelp", "OfferCarryReset", "ObserveStun", "Injure"}),
             ("trap", "TrapPreview", {"Draw", "Mark"}),
             ("trap", "TrapView", {"Apply", "Follow"}),
-            ("trap", "Rules/SnareRules", {"Sample"}),
+            ("trap", "CaughtTrap", {"Answer"}),
             ("poison", "PoisonAlarm", {"PickedUp", "Show"}),
             ("wisp", "Rules/WispRules", {"Opacity", "WithProgress", "Step"}),
             ("wisp", "InteractionTimer", {"Observe"}),
@@ -822,7 +822,7 @@ class CatalogueTests(unittest.TestCase):
                 pages[key] = advanced + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
         self.assertEqual(len(pages), 20)
-        self.assertEqual(len(index), 119)
+        self.assertEqual(len(index), 120)
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -853,10 +853,13 @@ class CatalogueTests(unittest.TestCase):
                                  if path.startswith(pages["page.common"] + " → ")),
                          {pages["page.common"]: 7, pages["page.cooldowns"]: 3})
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 111, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 112, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
+        self.assertEqual(index["[Match] CageCheck"], home + "开笼时机判定")
+        self.assertEqual(sum(value.startswith(home.removesuffix(" → ")) for value in index.values()), 16)
+        self.assertNotIn("[Match] BottleCheck", index)
         self.assertEqual(index["[Match] PoisonAlarm"], home + "毒饵警报")
         self.assertEqual(index["[Match] FillRoles"], home + "全员职业")
         self.assertEqual(index["[Chef] Breath"], home + "厨师通用 → 屏息")
@@ -887,20 +890,25 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("ready = tasks && sameVersion", plugin)
         self.assertIn("ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
         self.assertIn("Session.BeginMatch(roles || ready, roles, features)", plugin)
-        self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & TaskFeatures.Phone", plugin)
+        self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck)", plugin)
+        self.assertIn("if (roles && sameVersion && _settings.CageCheck) features |= TaskFeatures.CageCheck", plugin)
+        self.assertIn('_cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check")', host)
+        self.assertIn("CageCheck => Requested && _cageCheck.Enabled", host)
+        self.assertIn("CageCheck = 16", (advanced / "Rules/Frame.cs").read_text(encoding="utf-8"))
         self.assertIn('_randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone")', host)
         self.assertIn("RandomPhone => Tasks && _randomPhone.Enabled", host)
         self.assertNotIn("_settings.PuzzleVariants", plugin)
         self.assertNotIn("ServiceTask.DrawExperimental", plugin)
         self.assertIn("sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
-        self.assertIn("(sharedScene || (!ChefSkills.RequiresAim(style) && style != ChefStyle.Gambler)) && _settings.Allows(style)", plugin)
+        self.assertIn("(sharedScene || (!ChefSkills.RequiresAim(style) && style is not (ChefStyle.Gambler or ChefStyle.Scarecrow))) && _settings.Allows(style)", plugin)
         self.assertIn("(sharedScene || job != Job.Tarot) && _settings.Allows(job)", plugin)
         self.assertIn("JobDraw.Rats(rats, Pick, AllowsRat,", plugin)
         index = build.settings_index()
         home = "房间规则 → 职业与任务 → 原版任务增强"
         self.assertEqual(index["[Match] Tasks"], home)
         for key, title in (("ShuffleGoals", "随机任务点"), ("ShuffleRitual", "随机复活法阵"),
-                           ("RandomPhone", "随机电话号码"), ("ExpandedGoals", "扩展任务池"), ("GoalLock", "任务锁定")):
+                           ("RandomPhone", "随机电话号码"),
+                           ("ExpandedGoals", "扩展任务池"), ("GoalLock", "任务锁定")):
             self.assertEqual(index["[Match] " + key], home + " → " + title)
         self.assertTrue(index["[Match] GoalLockSeconds"].startswith(home + " → 任务锁定（秒）"))
         self.assertNotIn("page.content", host)
@@ -909,6 +917,23 @@ class CatalogueTests(unittest.TestCase):
             self.assertNotIn("[Match] " + key, index)
             self.assertNotIn(f'"Match", "{key}"', host)
         self.assertEqual(sum(value.startswith(home) for value in index.values()), 15)
+
+    def test_cage_and_care_prompts_use_their_own_windows(self):
+        advanced = budget.HERE.parent / "src/RatLab.Advanced"
+        rules = (advanced / "Rules/TimingWindow.cs").read_text(encoding="utf-8")
+        opening = (advanced / "CageCheck.cs").read_text(encoding="utf-8")
+        care = (advanced / "CareCheck.cs").read_text(encoding="utf-8")
+        start, end = map(int, re.search(r"CageOpen = (\d+), CageClose = (\d+)", rules).groups())
+        self.assertEqual(end - start, 300)
+        self.assertIn("TimingWindow.CageFits", opening)
+        self.assertIn("TaskFeatures.CageCheck", opening)
+        self.assertIn("CareRequest.UntrapCue", care)
+        self.assertIn("CareRequest.Cue", care)
+        self.assertIn("TrapSnare.CareProgress", care)
+        card = next(row for row in self.ideas if row["name"] == "开笼时机判定")
+        self.assertIn(f"{end - start} 毫秒", card["play"])
+        self.assertIn("拆夹和治疗分别", next(a["effect"] for a in self.moves["trap.set"]["atoms"]
+                                               if a["op"] == "play_cry"))
 
     def test_three_bottle_sites_share_the_existing_384_layouts(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -980,7 +1005,7 @@ class CatalogueTests(unittest.TestCase):
             "rooms.off", "rooms.random", "rooms.store", "rooms.office", "rooms.sorting",
             "rooms.turned-store", "rooms.turned-office", "rooms.pantry", "rooms.swap", "rooms.dining",
             "rooms.swap-dining", "rooms.central", "rooms.random-reorder", "rooms.tables", "rooms.cross",
-            "rooms.dispatch-layout", "rooms.east-layout",
+            "rooms.dispatch-layout", "rooms.east-layout", "rooms.open-kitchen-layout", "rooms.gravity-layout",
         ]
         for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", len(shortcuts)),
                                             ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
@@ -1019,14 +1044,18 @@ class CatalogueTests(unittest.TestCase):
         route = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         self.assertIn("RandomRooms = 5, Pantry = 6", route)
         self.assertIn("FirstReorder = 7, LastReorder = 10, RandomReorder = 11", route)
-        self.assertIn("LastRoom = 15", route)
-        for name, room, wire, layout in (("Dispatch", 14, 23, "DispatchLayout"), ("EastLoop", 15, 24, "EastLayout")):
+        self.assertIn("LastRoom = 17", route)
+        for name, room, wire, layout in (("Dispatch", 14, 23, "DispatchLayout"), ("EastLoop", 15, 24, "EastLayout"),
+                                         ("OpenKitchen", 16, 25, "OpenKitchenLayout"),
+                                         ("GravityAnomaly", 17, 26, "GravityAnomalyLayout")):
             self.assertIn(f"{room} when !screen => {name}", route)
             self.assertIn(f"{name} = {wire}", route)
             self.assertIn(f"{name} => {room}", route)
             self.assertIn(f"{name} => {layout}", route)
         self.assertIn("DispatchLayout = 11", route)
         self.assertIn("EastLayout = 12", route)
+        self.assertIn("OpenKitchenLayout = 13", route)
+        self.assertIn("GravityAnomalyLayout = 15", route)
         self.assertIn("new AcceptableValueRange<int>(0, ShortcutRoute.LastRoom)", plugin)
         self.assertIn("0 => range(1, RandomRooms + 1)", route)
         self.assertIn("RandomReorder => range(FirstReorder, LastReorder + 1)", route)
@@ -1085,6 +1114,9 @@ class CatalogueTests(unittest.TestCase):
         cap = int(re.search(r"\bMaxTier\s*=\s*(\d+)", hunt)[1])
         action = self.moves["hunter.hunt"]
         self.assertIn(f"默认追猎 {seconds} 秒", action["trigger"])
+        self.assertEqual(next(row for row in self.ideas if row["name"] == "追猎者")["huntSeconds"], seconds)
+        self.assertIn("冷却最多缩短 25%", action["cost"])
+        self.assertIn("脚步和心跳静音", action["counter"])
         for atom in action["atoms"]:
             if atom["op"] in {"drain_food", "drain_sprint"}:
                 self.assertIn(f"每档追加 {pressure}%，最多 {cap * pressure}%", atom["effect"])

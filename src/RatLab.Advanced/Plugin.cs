@@ -26,9 +26,9 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     bool IRestaurantRules.AllowsLayoutChanges => GameManager.instance && GameManager.instance.IsHost &&
         _settings != null && ((!_settings.Requested && !_settings.Tasks) || Panel.AllHave(Id, Panel.Version));
 
-    // 正式局只使用电话标志，旧试验仍限于隔离测试。
+    // 正式职业局单独同步开笼判定，旧试验仍限于隔离测试。
     internal static TaskFeatures Features => ServiceTask.Experimental
-        ? Session.Features : Session.Features & TaskFeatures.Phone;
+        ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck);
     internal static bool TaskEnabled(TaskFeatures feature) =>
         feature != TaskFeatures.None && (Features & feature) == feature;
 
@@ -109,6 +109,8 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         bool ready = tasks && sameVersion;
         // 纯任务局要求全员同版。职业局缺报仍可按预设启用随机点位、法阵和锁定。
         var features = ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;
+        if (roles && sameVersion && _settings.CageCheck)
+            features |= TaskFeatures.CageCheck;
         if (!Session.BeginMatch(roles || ready, roles, features))
             return;
 
@@ -148,8 +150,8 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         // 依赖双方演出或选择的技能只在全员同版、真人单厨时入池。初抽、备选和轮换条件一致。
         var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
         bool sharedScene = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
-        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) && style != ChefStyle.Gambler)) &&
-            _settings.Allows(style);
+        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) &&
+            style is not (ChefStyle.Gambler or ChefStyle.Scarecrow))) && _settings.Allows(style);
         bool AllowsRat(Job job) => (sharedScene || job != Job.Tarot) && _settings.Allows(job);
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),

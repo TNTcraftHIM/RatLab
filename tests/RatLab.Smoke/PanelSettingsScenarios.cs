@@ -62,6 +62,11 @@ internal static partial class Scenarios
         bool Inactive() => UiProbe.Notes.Contains(text["tasks.off"]) && !UiProbe.Notes.Contains(text["tasks.solo"]) &&
             !UiProbe.Notes.Contains(range) && !UiProbe.Notes.Any(note => note.Contains("/4"));
 
+        OpenFeature("职业对抗");
+        Require(UiProbe.Toggles["开笼时机判定"] && UiProbe.Notes.Contains(text["map.cage-check"]) &&
+            Draw("开笼时机判定") && !MatchOption("CageCheck").Value && roles.Value && tasks.Value,
+            "the host can turn off cage timing independently of either master");
+        BackToPage("职业与任务");
         Require(Draw("原版任务增强") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         OpenFeature("原版任务增强");
         Require(Inactive(), "disabled tasks do not advertise active layouts or a selected task count");
@@ -78,12 +83,12 @@ internal static partial class Scenarios
         Require(Draw("原版任务增强") && roles.Value && tasks.Value,
             "start the module reset with both switches on so either missing reset is observable");
         Require(Draw("恢复本页默认") && !roles.Value && !tasks.Value &&
-            MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
+            !MatchOption("CageCheck").Value && MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
             "home reset switches both systems off without rewriting their child settings");
         Require(Draw("原版任务增强") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
             "task-only mode shows the participant version requirement on the module home");
         OpenFeature("原版任务增强");
-        Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) &&
+        Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) && !UiProbe.Toggles.ContainsKey("开笼时机判定") &&
             UiProbe.Notes.Contains(text.Format("map.goals", 3)) && !UiProbe.Notes.Contains(pool),
             "task-only mode uses the three saved tasks and full layout range");
         OpenFeature("扩展任务池");
@@ -96,6 +101,12 @@ internal static partial class Scenarios
             MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value && !roles.Value && tasks.Value,
             "resetting the pool restores all four cards with priority off");
         BackToPage("原版任务增强");
+        Require(Draw("恢复本页默认") && !MatchOption("CageCheck").Value && tasks.Value && !roles.Value,
+            "task settings do not reset the saved cage timing preference");
+        BackToPage("职业与任务");
+        OpenFeature("职业对抗");
+        Require(!UiProbe.Toggles["开笼时机判定"] && Draw("恢复本页默认") && MatchOption("CageCheck").Value &&
+            tasks.Value && !roles.Value, "the role detail reset restores cage timing without enabling roles");
         BackToPage("职业与任务");
         Require(Draw("职业对抗") && roles.Value && tasks.Value && !UiProbe.Notes.Contains(text["tasks.solo"]),
             "enabling roles again preserves tasks and removes the task-only notice");
@@ -199,7 +210,7 @@ internal static partial class Scenarios
         options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));
         options.Add(new Preset(nameof(Job.Tarot), nameof(Tuning.TarotCooldown), "skill.tarot-cd", 30, 10, 120));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleRange), "skill.gamble-range", 6, 2, 12));
-        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 5, 2, 10));
+        options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleSeconds), "skill.gamble-time", 8, 2, 10));
         options.Add(new Preset(nameof(ChefStyle.Gambler), nameof(Tuning.GambleCooldown), "skill.gamble-cd", 30, 15, 120));
         return options.ToArray();
     }

@@ -129,7 +129,7 @@ public sealed partial class TrioProbe
         {
             case FrameBytes:
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-                    data.Skip(p + 262).Any(b => b != 0);
+                    data[p + 262] != (I(20) == 1 ? 16 : 0) || data.Skip(p + 263).Any(b => b != 0);
                 if (I(20) != 1)
                     return;
                 _frames++;

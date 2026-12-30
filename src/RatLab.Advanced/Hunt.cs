@@ -202,13 +202,16 @@ internal static class Hunt
 
     public static void SpendSprint(RatController rat, float before)
     {
-        if (!rat.IsOwner || !rat.IsControlled || !LocalView.TryGetState(rat, out var frame) ||
-            frame.HuntTier == 0 || frame.HuntUntil <= rat.NetworkManager.ServerTime.Time ||
-            frame.Job == Job.Mole || rat.IsInCage() || rat.IsHeldByChef)
-            return;
         float left = rat.SprintAmountVar.Value;
-        if (left < before)
-            rat.SprintAmountVar.Value = HuntRules.Spend(left, before - left, frame.HuntTier);
+        if (left >= before || !rat.IsOwner || !rat.IsControlled || !LocalView.TryGetState(rat, out var frame) ||
+            rat.IsHeldByChef)
+            return;
+        // 追猎只加耗笼外目标，伤势跟随本人。两者共用原版这一步的实际支出。
+        bool injured = frame.TrapMeters > 0;
+        int tier = frame.HuntTier > 0 && frame.HuntUntil > rat.NetworkManager.ServerTime.Time &&
+            frame.Job != Job.Mole && !rat.IsInCage() ? frame.HuntTier : 0;
+        if (injured || tier > 0)
+            rat.SprintAmountVar.Value = HuntRules.Spend(left, before - left, tier, injured);
     }
 
     public static void ClearView()

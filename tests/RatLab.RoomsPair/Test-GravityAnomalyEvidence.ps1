@@ -10,16 +10,17 @@ $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 $ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
-function New-GravityLog([string]$role, [int]$tabVerts = 112, [string]$candleId = '71') {
+function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 180, [string]$candleId = '71') {
     $id = [int]($role -ceq 'one')
     $p = "[Rooms17] $role r=0"
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
     "$p channel=ratlab.rooms.7.$version"
-    "$p advancedChannel=ratlab.advanced.v49"
+    "$p advancedChannel=ratlab.advanced.v50"
     "$p OK fresh room allows moving an empty cage"
     "$p OK 39-byte tarot result"
     "$p OK puppet request 52 and bowl effect 23"
+    "$p OK cage check default 16, cage report 21, care 30, snare 17"
     "$p OK action packet 5 bytes, medium afterlife command 5"
     "$p OK gamble ready 16 and notice 54"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
@@ -51,9 +52,9 @@ function New-GravityLog([string]$role, [int]$tabVerts = 112, [string]$candleId =
         "$p REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
 
         $table6 = if ($active) { '1440,113,500' } else { '781,113,740' }
-        $high1 = if ($active) { '685,100,-285' } else { '1432,100,503' }
-        $candle = if ($active) { '689,113,-289' } else { '1436,113,499' }
-        $gift = if ($active) { '1460,113,592' } else { '801,113,832' }
+        $high1 = if ($active) { '685,145,-285' } else { '1432,145,503' }
+        $candle = if ($active) { '689,154,-289' } else { '1436,154,499' }
+        $gift = if ($active) { '1460,123,592' } else { '801,123,832' }
         $giftMaxX = if ($active) { '14.820' } else { '8.220' }
         $bell = if ($tasks) { '120,140,-771' } else { '-143,130,290' }
         $tab = if ($active) { $tabVerts } else { 0 }
@@ -97,7 +98,7 @@ function Write-Pair([string]$tok, [int]$hostTab, [int]$guestTab, [string]$hostCa
     Set-Content -LiteralPath "$dir/$tok-permit" -Value 'reorder-17'
     foreach ($pair in @(@('host', $hostTab, $hostCandle), @('one', $guestTab, $guestCandle))) {
         $role,$tab,$cid = $pair
-        $rows = @(New-GravityLog $role $tab $cid)
+        $rows = @(New-GravityLog $tok $role $tab $cid)
         $checks = @($rows -cmatch ' OK ').Count
         $rows += "[Rooms17] $role r=4 PASS checks=$checks token=$tok"
         Set-Content -LiteralPath "$dir/$tok-$role.log" -Value $rows
@@ -105,12 +106,12 @@ function Write-Pair([string]$tok, [int]$hostTab, [int]$guestTab, [string]$hostCa
 }
 
 $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $token 112 112
+Write-Pair $token 180 180
 & $checker -Destination $dir -Token $token -PluginVersion $version
 
-# Different positive unpinned tab count + English spaced label.
+# Keep the same overlay when the label changes language.
 $token2 = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $token2 240 240
+Write-Pair $token2 180 180
 $enHost = (Get-Content -LiteralPath "$dir/$token2-host.log" -Raw).Replace('label=失重厅','label=Gravity Hall')
 $enOne = (Get-Content -LiteralPath "$dir/$token2-one.log" -Raw).Replace('label=失重厅','label=Gravity Hall')
 Set-Content -LiteralPath "$dir/$token2-host.log" -Value $enHost
@@ -121,6 +122,11 @@ $origHost = Get-Content -LiteralPath "$dir/$token-host.log" -Raw
 $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
 $rejected = 0
 $sharedMutations = @(
+    @('advanced.v50','advanced.v49'),
+    @('cage check default 16','cage check default 8'),
+    @('cage report 21','cage report 17'),
+    @('care 30','care 29'),
+    @('snare 17','snare 18'),
     @('COMBO_OFFER code=26','COMBO_OFFER code=25'),
     @('code=26 layout=15','code=26 layout=13'),
     @('menu=18','menu=17'),
@@ -143,16 +149,20 @@ $sharedMutations = @(
     @('floatCols=2','floatCols=3'),
     @('chefSightClear=True','chefSightClear=False'),
     @('label=失重厅','label=开放厨房'),
-    @('tab=112','tab=0'),
+    @('tab=180','tab=0'),
+    @('tab=180','tab=176'),
+    @('685,145,-285','685,100,-285'),
+    @('689,154,-289','689,113,-289'),
+    @('1460,123,592','1460,113,592'),
     @('r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0','r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=40'),
-    @('giftActive=False at=1460,113,592','giftActive=True at=1460,113,592'),
-    @('giftActive=True at=1460,113,592','giftActive=False at=1460,113,592'),
-    @('gift=1460,113,592','gift=801,113,832'),
+    @('giftActive=False at=1460,123,592','giftActive=True at=1460,123,592'),
+    @('giftActive=True at=1460,123,592','giftActive=False at=1460,123,592'),
+    @('gift=1460,123,592','gift=801,123,832'),
     @('1256,0,740','1023,0,156'),
-    @('candle=689,113,-289','candle=1436,113,499'),
-    @('candle=1436,113,499','candle=689,113,-289'),
+    @('candle=689,154,-289','candle=1436,154,499'),
+    @('candle=1436,154,499','candle=689,154,-289'),
     @('jumps=2','jumps=1'),
-    @('peak=130 grounded=True','peak=410 grounded=True'),
+    @('peak=130 jumps=2','peak=410 jumps=2'),
     @('distance=6850','distance=2000'),
     @('stage=float1 owner=True at=1090,148,546 grounded=True stunned=False','stage=float1 owner=True at=1090,148,546 grounded=True stunned=True'),
     @('stage=float2 owner=True at=962,110,580 grounded=True stunned=False','stage=float2 owner=True at=962,110,580 grounded=False stunned=False'),
@@ -175,12 +185,12 @@ foreach ($m in $sharedMutations) {
 
 # Peer-mismatch checks: different tab count and different Candle (1) network ID across peers.
 $tokenMismatchTab = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $tokenMismatchTab 112 128
+Write-Pair $tokenMismatchTab 180 176
 try { & $checker -Destination $dir -Token $tokenMismatchTab -PluginVersion $version; throw 'Accepted mismatched gravity tab count.' }
 catch { if ($_.Exception.Message -eq 'Accepted mismatched gravity tab count.') { throw }; $rejected++ }
 
 $tokenMismatchCandle = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $tokenMismatchCandle 112 112 '71' '79'
+Write-Pair $tokenMismatchCandle 180 180 '71' '79'
 try { & $checker -Destination $dir -Token $tokenMismatchCandle -PluginVersion $version; throw 'Accepted mismatched candle ID.' }
 catch { if ($_.Exception.Message -eq 'Accepted mismatched candle ID.') { throw }; $rejected++ }
 

@@ -71,7 +71,7 @@ internal static partial class Scenarios
         }) : null;
         if (enabled != null)
         {
-            Require(!enabled.Value && !MatchOption("Tasks").Value && !MatchOption("GoalPriority").Value &&
+            Require(!enabled.Value && !MatchOption("Tasks").Value && MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
                 MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
                 MatchOption("GoalRelight").Value && !MatchOption("PoisonAlarm").Value && JobSwitch(Job.Wisp).Value,
                 "both systems and priority start off with all four approved cards selected");
@@ -102,6 +102,7 @@ internal static partial class Scenarios
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
             slots.Value = 5;
             MatchOption("RandomPhone").Value = false;
+            MatchOption("CageCheck").Value = false;
             MatchOption("ExpandedGoals").Value = false;
             MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
@@ -126,6 +127,7 @@ internal static partial class Scenarios
             foreach (var p in Presets)
                 p.Entry.Value = p.Initial;
             MatchOption("RandomPhone").Value = true;
+            MatchOption("CageCheck").Value = true;
             MatchOption("ExpandedGoals").Value = true;
             MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
@@ -457,12 +459,15 @@ internal static partial class Scenarios
             Require(UiProbe.Steps["Skilled rat cap"] == 5 && UiProbe.Notes.Contains("Versus Roles") &&
                 UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
                 UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
+                !UiProbe.Toggles["Cage timing check"] && !Draw("Cage timing check") && MatchOption("CageCheck").Value &&
+                UiProbe.Notes.Contains(copy["map.cage-check"]) &&
                 !Draw("Skilled rat cap+") && !Draw("返回职业与任务") && slots.Value == 3 && !enabled.Value && !tasks.Value,
                 "a live update shows the host's preview and cap in the guest's language without changing local settings");
             CheckGuestSkills(copy);
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             Draw();
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Steps["技能鼠上限"] == 5 &&
+                !UiProbe.Toggles["开笼时机判定"] && !Draw("开笼时机判定") && MatchOption("CageCheck").Value &&
                 UiProbe.Buttons.Contains("返回职业与任务") && !UiProbe.Steps.ContainsKey("Skilled rat cap"),
                 "switching languages on the same snapshot keeps the active page, preview and cap");
             BackToPage("职业与任务");
@@ -498,6 +503,7 @@ internal static partial class Scenarios
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Notes.Contains(copy["map.random-phone"]) &&
+                !UiProbe.Toggles.ContainsKey("开笼时机判定") &&
                 UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
                 !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "a task-only host exposes the version requirement on the task page");
             Require(!UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
@@ -507,7 +513,7 @@ internal static partial class Scenarios
             Require(!UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["原版任务增强"] && !enabled.Value && !tasks.Value,
                 "tasks can remain enabled when the host switches off roles");
             OpenFeature("职业对抗");
-            Require(UiProbe.Notes.Contains(copy["rats.off"]) && UiProbe.Steps["技能鼠上限"] == 5,
+            Require(UiProbe.Notes.Contains(copy["rats.off"]) && UiProbe.Toggles["开笼时机判定"] && UiProbe.Steps["技能鼠上限"] == 5,
                 "disabled roles retain their preset without claiming to draw any roles");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();

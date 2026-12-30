@@ -36,26 +36,27 @@ try {
     $shell = if (Select-String -LiteralPath "$temp/$Token-one.log" -CaseSensitive -Pattern ' match epoch=.* job=None ' -Quiet) { 'one' } else { 'two' }
     $pilot = if ($shell -ceq 'one') { 'two' } else { 'one' }
     Test-TrioRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-    foreach ($old in @(15) + (23..48)) {
-        Test-TrioRejection host ' channel=ratlab\.advanced\.v49' " channel=ratlab.advanced.v$old" 'v49 wire layout'
+    foreach ($old in @(15) + (23..49)) {
+        Test-TrioRejection host ' channel=ratlab\.advanced\.v50' " channel=ratlab.advanced.v$old" 'v50 wire layout'
     }
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.39 ' 'unexpected plugin set'
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.43 ' 'unexpected plugin set'
     foreach ($size in 33,218,234,236,300,345,369,378,379,382,384,400,401,404,405) {
-        Test-TrioRejection $pilot ' payload=383 frame=379' " payload=$size frame=$($size - 4)" 'v49 wire layout'
+        Test-TrioRejection $pilot ' payload=383 frame=379' " payload=$size frame=$($size - 4)" 'v50 wire layout'
     }
-    Test-TrioRejection $pilot ' payload=383' ' payload=379' 'v49 wire layout'
-    Test-TrioRejection $pilot ' frame=379' ' frame=375' 'v49 wire layout'
+    Test-TrioRejection $pilot ' payload=383' ' payload=379' 'v50 wire layout'
+    Test-TrioRejection $pilot ' frame=379' ' frame=375' 'v50 wire layout'
     foreach ($size in 62,63,66,68,71,72) {
-        Test-TrioRejection $pilot ' tuning=67' " tuning=$size" 'v49 wire layout'
+        Test-TrioRejection $pilot ' tuning=67' " tuning=$size" 'v50 wire layout'
     }
-    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'v49 wire layout'
-    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v49 wire layout'
-    Test-TrioRejection host ' action=5' ' action=4' 'v49 wire layout'
-    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v49 wire layout'
-    Test-TrioRejection $pilot ' OK v49 wire sizes' ' missing layout check' 'v49 wire sizes'
+    Test-TrioRejection $pilot ' sight=29' ' sight=28' 'v50 wire layout'
+    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v50 wire layout'
+    Test-TrioRejection host ' action=5' ' action=4' 'v50 wire layout'
+    Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v50 wire layout'
+    Test-TrioRejection host ' OK role cage check defaults on and follows the host fixture' ' missing cage preset' 'cage timing preset'
+    Test-TrioRejection $pilot ' OK v50 wire sizes' ' missing layout check' 'v50 wire sizes'
     Test-TrioRejection $shell ' PASS checks=' ' FAIL unexpected packet checks=' 'failed'
-    Test-TrioRejection $pilot ' OK shuffled v49 layout and no hunt or trap' ' missing settings' 'v49 round settings'
+    Test-TrioRejection $pilot ' OK shuffled v50 layout and no hunt or trap' ' missing settings' 'v50 round settings'
     Test-TrioRejection host ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'profile guard'
     Test-TrioRejection host ' report bytes=32' ' report bytes=31' 'Wrong report sender'
     Test-TrioRejection host ' sender=\d+ actor=' ' sender=0 actor=' 'Wrong report sender'
@@ -68,6 +69,17 @@ try {
     Test-TrioRejection $shell ' turn step=2 .*? cameraError=\S+' ' turn step=2 elapsed=0.5 cameraError=12.0' 'camera follow at sample 2'
     Test-TrioRejection $shell ' view stage=stale follows=\d+' ' view stage=stale follows=missing' 'Wrong camera or controls'
     Test-TrioRejection $shell '=Struggle' '=Taunt' 'struggle prompt while held'
+    $gripError = 'wrong recruitment, grip or manual release sequence'
+    Test-TrioRejection host 'recruitInput key=Shift held=True' 'recruitInput key=Shift held=False' $gripError
+    Test-TrioRejection host 'recruitInput key=E held=True' 'automatic drop' $gripError
+    Test-TrioRejection host 'recruitInput key=E held=True' 'recruitInput key=E held=False' $gripError
+    Test-TrioRejection host '放下内鬼' '继续抱住' 'manual release prompt'
+    Test-TrioRejection $shell '(recruit stage=held .+?job=)Mole' '$1None' $gripError
+    Test-TrioRejection $pilot '(recruit stage=held .+?held=)True' '$1False' $gripError
+    Test-TrioRejection $shell '(recruit stage=free .+?rat=)\d+' '${1}4999999' $gripError
+    Test-TrioRejection $pilot '(recruit stage=free .+?owner=)\d+' '${1}0' $gripError
+    Test-TrioRejection $shell '(recruit stage=free .+?held=)False' '$1True' $gripError
+    Test-TrioRejection $shell '(buttons stage=recruited .+?=)Struggle' '$1Taunt' 'struggle after recruitment'
     Test-TrioRejection $shell 'Ping for chef' 'Taunt' 'English ping prompt'
     Test-TrioRejection $shell ' overflow=0 ' ' overflow=1 ' 'HUD at'
     if (Select-String -LiteralPath "$temp/$Token-host.log" -CaseSensitive -Pattern ' mark-profile=' -Quiet) {

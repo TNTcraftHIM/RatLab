@@ -18,6 +18,15 @@ public sealed class SokLoc
 
 public static class UiProbe
 {
+    public static bool? TimingResult;
+    public static int TimingCalls;
+    public static int BreakInput = -1, BreakDirection = -1, BreakIndex = -1;
+    public static Func<RatController, float> CareProgress, CareElapsed;
+    public static Func<PlayerController, float> TrapRemaining;
+    public static Func<RatController, double> InjuryStart;
+    public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held;
+    public static Func<Mousetrap, bool> Locked;
+    public static Action<ulong, ulong, double, byte, byte> RequestCare;
     public static byte CableOrder;
     public static bool RejectNextCableOrder;
     public static int CableAttempts;

@@ -39,6 +39,10 @@ title.reorder-dispatch	三门配货间	Three-door packing room
 goal.reorder-dispatch	从配货间穿过三扇门去厨房、储藏室或办公室	Reach the kitchen, storage or office through the packing room.
 title.reorder-east-loop	洗杯后廊	Glasswash passage
 goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦截	Go from the restroom to storage. Try to intercept as chef.
+title.reorder-openkitchen	开放厨房	Open kitchen
+goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
+title.reorder-anomaly	失重厅	Gravity hall
+goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
 goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.
 title.reorder-back	后场换房	Back rooms swapped
 title.reorder-front	前厅重排	Dining room rearranged
@@ -94,7 +98,7 @@ goal.puppetally	用队友伪装，或按 Y 练习带走昏迷队友	Use an ally 
 goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a dead rat as a stand-in. Get a 2s boost if it is caught.
 goal.puppetprop	扮成食物或道具。厨师拿走它时，趁机加速逃跑	Look like food or an item. Speed away when the chef takes it.
 goal.listen	空手敲锅，监听 2.5 秒后再敲，定住听见的鼠 1.2 秒	Listen for 2.5s. Strike again to root heard rats for 1.2s.
-goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot chef to chase rats. Return empty-handed.
+goal.warden	机器厨师扣住一只鼠后，走近接手	Approach the robot chef and take the rat it caught.
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
 goal.shepherd	策反老鼠，练习报点传送，再抱另一只鼠换内鬼	Recruit a Mole, teleport to a ping, then recruit a different rat.
 goal.hunter	空手追猎，靠近脚印按交互键找出留印的鼠	Hunt empty-handed. Press Use near a track to find the rat.

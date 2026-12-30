@@ -10,16 +10,17 @@ $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 $ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 
-function New-OpenKitchenLog([string]$role, [int]$tabVerts = 84, [bool]$withSinkGoal = $false) {
+function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, [bool]$withSinkGoal = $false) {
     $id = [int]($role -ceq 'one')
     $p = "[Rooms17] $role r=0"
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
     "$p channel=ratlab.rooms.7.$version"
-    "$p advancedChannel=ratlab.advanced.v49"
+    "$p advancedChannel=ratlab.advanced.v50"
     "$p OK fresh room allows moving an empty cage"
     "$p OK 39-byte tarot result"
     "$p OK puppet request 52 and bowl effect 23"
+    "$p OK cage check default 16, cage report 21, care 30, snare 17"
     "$p OK action packet 5 bytes, medium afterlife command 5"
     "$p OK gamble ready 16 and notice 54"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
@@ -97,7 +98,7 @@ function Write-Pair([string]$tok, [int]$hostTab, [int]$guestTab, [bool]$sinkGoal
     Set-Content -LiteralPath "$dir/$tok-permit" -Value 'reorder-16'
     foreach ($pair in @(@('host', $hostTab), @('one', $guestTab))) {
         $role,$tab = $pair
-        $rows = @(New-OpenKitchenLog $role $tab $sinkGoal)
+        $rows = @(New-OpenKitchenLog $tok $role $tab $sinkGoal)
         $checks = @($rows -cmatch ' OK ').Count
         $rows += "[Rooms17] $role r=4 PASS checks=$checks token=$tok"
         Set-Content -LiteralPath "$dir/$tok-$role.log" -Value $rows
@@ -105,13 +106,13 @@ function Write-Pair([string]$tok, [int]$hostTab, [int]$guestTab, [bool]$sinkGoal
 }
 
 $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
-# Valid run with unpinned tab=84 and English/Chinese check.
-Write-Pair $token 84 84 $false
+# Both active layouts draw 64 vertices, with or without the sink task.
+Write-Pair $token 64 64 $false
 & $checker -Destination $dir -Token $token -PluginVersion $version
 
-# Alternate positive unpinned tab count (no magic number) + optional OverflowSinkToilet interaction.
+# The second sample includes the optional OverflowSinkToilet interaction.
 $token2 = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $token2 128 128 $true
+Write-Pair $token2 64 64 $true
 & $checker -Destination $dir -Token $token2 -PluginVersion $version
 
 # English label variant with spaces must also parse cleanly.
@@ -130,6 +131,11 @@ $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
 
 $rejected = 0
 $sharedMutations = @(
+    @('advanced.v50','advanced.v49'),
+    @('cage check default 16','cage check default 8'),
+    @('cage report 21','cage report 17'),
+    @('care 30','care 29'),
+    @('snare 17','snare 18'),
     @('COMBO_OFFER code=25','COMBO_OFFER code=24'),
     @('code=25 layout=13','code=25 layout=12'),
     @('netObjs=0','netObjs=1'),
@@ -155,7 +161,8 @@ $sharedMutations = @(
     @('count=3/0','count=3/1'),
     @('count=3/3','count=3/2'),
     @('gifts=3/3','gifts=2/2'),
-    @('tab=84','tab=0'),
+    @('tab=64','tab=0'),
+    @('tab=64','tab=60'),
     @('r=3 KITCHEN_SHAPE active=False root=False menu=0 netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=180,155,-290 basin=656,127,-1255 water=658,122,-1253 waterAligned=True bell=-143,130,290 screenBarBlocked=False screenNorthBlocked=False screenWestClear=False islandClear=False shelfClear=False archClear=True seamTrim=True tab=0','r=3 KITCHEN_SHAPE active=False root=False menu=0 netObjs=0 doorsOff=True grillesOff=True eastPipeOff=True westOk=True phone=True kitchenSink=True gas=True switch=180,155,-290 basin=656,127,-1255 water=658,122,-1253 waterAligned=True bell=-143,130,290 screenBarBlocked=False screenNorthBlocked=False screenWestClear=False islandClear=False shelfClear=False archClear=True seamTrim=True tab=12'),
     @('labels=开放厨房/南巷','labels=洗杯后廊'),
     @('crossings=1','crossings=0'),
@@ -177,7 +184,7 @@ foreach ($m in $sharedMutations) {
 
 # Peer-mismatch checks: different tab count and different gift count across peers.
 $tokenMismatch = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $tokenMismatch 84 96 $false
+Write-Pair $tokenMismatch 64 60 $false
 try { & $checker -Destination $dir -Token $tokenMismatch -PluginVersion $version; throw 'Accepted mismatched tab count.' }
 catch { if ($_.Exception.Message -eq 'Accepted mismatched tab count.') { throw }; $rejected++ }
 

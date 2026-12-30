@@ -79,6 +79,8 @@ internal static class CloakGuard
         // 清场通知和两个拥有端的回场位置会先后到达。仍在备餐间的身体不能按餐厅规则抓取。
         if (__instance.IsServer && (InKitchen(cook) || InKitchen(target)))
             return false;
+        if (__instance.IsServer && Sentry.Held(target) && !Sentry.CanTake(__instance, rat, cook))
+            return false;
         return !Gamble.Contains(target) && Allowed(chef, grab: true);
 
         static bool InKitchen(PlayerController actor) =>
@@ -128,7 +130,7 @@ internal static class CloakGuard
                 !((grab || pickUp) && chef.IsServer && Plugin.Active && ChefSkills.Gunslinger && DuelGun.Held(chef)),
             // 物品交接另由 PropPickup 核对双方。这里拒绝已发出的读条与点按。
             RatController rat when !pickUp && PropInteraction.Blocked(rat) => false,
-            RatController rat => !Duel.Contains(rat) && !Puppet.IsShell(rat),
+            RatController rat => !Duel.Contains(rat) && !Puppet.IsShell(rat) && !RatStatus.Restrained(rat),
             _ => true
         };
 }

@@ -33,11 +33,11 @@ public class RosterTests
     }
 
     [Fact]
-    public void V49UsesTheSameFrameLayoutForRolesAndRoundEnd()
+    public void V50UsesTheSameFrameLayoutForRolesAndRoundEnd()
     {
-        Assert.Equal("ratlab.advanced.v49", Session.Channel);
+        Assert.Equal("ratlab.advanced.v50", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
-        Assert.Equal("ratlab.advanced.v48", TestProtocol.PreviousChannel);
+        Assert.Equal("ratlab.advanced.v49", TestProtocol.PreviousChannel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
@@ -120,7 +120,7 @@ public class RosterTests
     }
 
     [Fact]
-    public void CardMessagesAndPuppetRequestUseDistinctPackedLayouts()
+    public void RoleAndTaskMessagesUseDistinctPackedLayouts()
     {
         static void Layout<T>(int bytes, params (string Name, int Offset)[] fields) where T : unmanaged
         {
@@ -129,6 +129,12 @@ public class RosterTests
             foreach (var field in fields)
                 Assert.Equal(field.Offset, Marshal.OffsetOf<T>(field.Name).ToInt32());
         }
+        Layout<CareRequest>(30, (nameof(CareRequest.Actor), 0), (nameof(CareRequest.Target), 8),
+            (nameof(CareRequest.Start), 16), (nameof(CareRequest.Action), 24), (nameof(CareRequest.Detail), 25));
+        Layout<SnareRequest>(17, (nameof(SnareRequest.Actor), 0), (nameof(SnareRequest.Turn), 8),
+            (nameof(SnareRequest.Direction), 12));
+        Layout<CageReport>(21, (nameof(CageReport.Actor), 0), (nameof(CageReport.Door), 8),
+            (nameof(CageReport.Result), 16));
         Layout<PuppetRequest>(52, (nameof(PuppetRequest.Actor), 0), (nameof(PuppetRequest.Target), 8),
             (nameof(PuppetRequest.At), 16), (nameof(PuppetRequest.X), 24), (nameof(PuppetRequest.Y), 28),
             (nameof(PuppetRequest.Z), 32), (nameof(PuppetRequest.Dx), 36), (nameof(PuppetRequest.Dy), 40),
@@ -345,7 +351,8 @@ public class RosterTests
             EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
             EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Tug, EffectKind.Trap,
             EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdJump, EffectKind.MoleMark, EffectKind.PoisonAlarm,
-            EffectKind.Patrol, EffectKind.ExileFailed, EffectKind.NoCageSite, EffectKind.ExileReturned, EffectKind.Bowl };
+            EffectKind.Patrol, EffectKind.ExileFailed, EffectKind.NoCageSite, EffectKind.ExileReturned, EffectKind.Bowl,
+            EffectKind.SnarePrompt, EffectKind.WardenEnd, EffectKind.WardenHold };
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);

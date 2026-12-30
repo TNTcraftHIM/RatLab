@@ -147,14 +147,17 @@ try {
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.46 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.47 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.48 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.49 modules=' 'expected exactly one ^version='
+    Test-GoalRejection host 'cage timing defaults on' 'cage timing defaults off' 'cage timing defaults on'
+    Test-GoalRejection one 'remains inactive in tasks-only rounds' 'active in tasks-only rounds' 'remains inactive in tasks-only rounds'
     Test-GoalRejection host 'Tarot and Gambler default on' 'Tarot and Gambler default off' 'Tarot and Gambler default on'
-    foreach ($old in 39,42,43,44,45,46,47,48) {
-        Test-GoalRejection host 'channel=ratlab\.advanced\.v49' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
+    foreach ($old in 39,42,43,44,45,46,47,48,49) {
+        Test-GoalRejection host 'channel=ratlab\.advanced\.v50' "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
     }
-    foreach ($size in 5,16,33,52,54,379,382,384,397,400,401,404,405,406) {
+    foreach ($size in 5,12,16,17,21,30,33,52,54,379,382,384,397,400,401,404,405,406) {
         Test-GoalRejection host 'payload=383 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='
     }
-    foreach ($size in 5,9,16,28,29,30,31,32,34,39,52,54,379,383,401,405) {
+    foreach ($size in 5,9,12,16,17,21,28,29,30,31,32,34,39,52,54,379,383,401,405) {
         Test-GoalRejection one 'payload=383 tasks=33' "payload=383 tasks=$size" 'expected exactly one ^channel='
     }
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Relight$' -Quiet) {
@@ -195,6 +198,7 @@ try {
     Test-GoalRejection host 'durationMs=10000' 'durationMs=12500' 'NATIVE bottle'
     Test-GoalRejection one 'locks=2 features=0' 'locks=1 features=0' 'Invalid guest wire evidence'
     Test-GoalRejection one 'locks=2 features=0' 'locks=2 features=7' 'Invalid guest wire evidence'
+    Test-GoalRejection one 'locks=2 features=0' 'locks=2 features=16' 'Invalid guest wire evidence'
     Test-GoalRejection host 'PushableBottle id=\d+' 'PushableBottle id=999999' 'Unexpected PushableBottle'
     Test-GoalRejection one '10,15,20,25 invalid=0' '10,15,25 invalid=0' 'Invalid guest wire evidence'
     Test-GoalRejection one 'actor=one titleAndCredit' 'actor=host titleAndCredit' 'Bad award'

@@ -20,10 +20,11 @@ function New-ComboLog([string]$role) {
     "$prefix r=0 OK silent, local transport, isolated profile"
     if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.$version"}
     if ($mode -cne 'maps-only') {
-        "$prefix r=0 advancedChannel=ratlab.advanced.v49"
+        "$prefix r=0 advancedChannel=ratlab.advanced.v50"
         "$prefix r=0 OK fresh room allows moving an empty cage"
         "$prefix r=0 OK 39-byte tarot result"
         "$prefix r=0 OK puppet request 52 and bowl effect 23"
+        "$prefix r=0 OK cage check default 16, cage report 21, care 30, snare 17"
         "$prefix r=0 OK action packet 5 bytes, medium afterlife command 5"
         "$prefix r=0 OK gamble ready 16 and notice 54"
         "$prefix r=0 OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
@@ -241,10 +242,13 @@ foreach ($mode in $modes) {
         'puppet request 52'='puppet request 48'; 'bowl effect 23'='bowl effect 22'
         'gamble ready 16'='gamble ready 9'; 'notice 54'='notice 31'
         'action packet 5 bytes'='action packet 6 bytes'; 'afterlife command 5'='afterlife command 0'
-        '=0 advancedChannel=ratlab.advanced.v49'='=0 advancedChannel=ratlab.advanced.v48'
-        '0 advancedChannel=ratlab.advanced.v49'='0 advancedChannel=ratlab.advanced.v47'
-        'r=0 advancedChannel=ratlab.advanced.v49'='r=0 advancedChannel=ratlab.advanced.v46'
-        ' r=0 advancedChannel=ratlab.advanced.v49'=' r=0 advancedChannel=ratlab.advanced.v45'
+        '=0 advancedChannel=ratlab.advanced.v50'='=0 advancedChannel=ratlab.advanced.v48'
+        'advanced.v50'='advanced.v49'
+        'cage check default 16'='cage check default 8'; 'cage report 21'='cage report 22'
+        'care 30'='care 29'; 'snare 17'='snare 16'
+        '0 advancedChannel=ratlab.advanced.v50'='0 advancedChannel=ratlab.advanced.v47'
+        'r=0 advancedChannel=ratlab.advanced.v50'='r=0 advancedChannel=ratlab.advanced.v46'
+        ' r=0 advancedChannel=ratlab.advanced.v50'=' r=0 advancedChannel=ratlab.advanced.v45'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
         'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'
         'PANTRY_CHEF gates=2'='PANTRY_CHEF gates=0'; 'steps=310'='steps=2'; 'span=40'='span=240'
@@ -276,9 +280,9 @@ foreach ($mode in $modes) {
         '201/None/None'='201/Chef/Listen'; '202/None/None'='202/Scout/Listen'; 'seed=200'='seed=201'
         'built=2'='built=1'; 'spot=-1'='spot=0'; ' COMBO_END at=-360'=' COMBO_END at=-470'
         'tasks=True'='tasks=False'; 'roles=True'='roles=False'; 'mode=2 request=0'='mode=1 request=0'
-        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v49'='advanced.v0'
-        'advancedChannel=ratlab.advanced.v49'='advancedChannel=ratlab.advanced.v39'
-        'ratlab.advanced.v49'='ratlab.advanced.v42'; 'Channel=ratlab.advanced.v49'='Channel=ratlab.advanced.v44'
+        'bell=0/100/-143'='bell=0/100/-978'; '.advanced.v50'='.advanced.v0'
+        'advancedChannel=ratlab.advanced.v50'='advancedChannel=ratlab.advanced.v39'
+        'ratlab.advanced.v50'='ratlab.advanced.v42'; 'Channel=ratlab.advanced.v50'='Channel=ratlab.advanced.v44'
         'rooms.7.'='rooms.6.'; 'control blocked'='control enabled'; 'COMBO_ACTOR'='NO_ACTOR'; 'COMBO_RETURN'='NO_RETURN'
         'threshold=0'='threshold=3'; 'COMBO_OFFER'='NO_OFFER'; 'goals=4'='goals=2'; 'tv=26'='tv=25'; 'epoch=0'='epoch=1'
         'rings=10'='rings=11'; 'COMBO_SCORE'='BAD_SCORE'; 'steps=720'='steps=1'; 'peak=0.0200'='peak=0.3700'; 'distance=15.173'='distance=1.000'

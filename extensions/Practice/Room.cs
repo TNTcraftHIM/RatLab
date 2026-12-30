@@ -222,6 +222,13 @@ public sealed class Room : BaseUnityPlugin
         }
         if (_ready && Current == Course.Toilets && RoomChecks.TestingBonus)
             BonusOvens.Tick();
+        // 练习的两个席位共用一套输入。等原版真正放手后才交给新内鬼。
+        if (_ready && MoleLesson && Shepherd.Recruit is RatController recruit && recruit &&
+            recruit.IsSpawned && recruit != Exercises.Mole && !recruit.IsHeldByChef && !Exercises.Chef.HeldRat)
+        {
+            Exercises.EnterMole(recruit);
+            Refresh();
+        }
         if (_ready && MoleLesson && Exercises.MoleDown && Exercises.Mole.IsControlled)
         {
             Exercises.ControlMole(false);
@@ -301,6 +308,8 @@ public sealed class Room : BaseUnityPlugin
                 Select(Course.Tarot);
             else
                 Select(HasArg("-ratlab-puppet") ? Course.PuppetAlly :
+                    HasArg("-ratlab-spirit") ? Course.Spirit :
+                    HasArg("-ratlab-rescue") ? Course.Rescue :
                     HasArg("-ratlab-cloak") ? Course.Cloak :
                     HasArg("-ratlab-remix") ? Course.Remix :
                     HasArg("-ratlab-escort") ? Course.Escort :
@@ -474,7 +483,15 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Listening && Session.Style == ChefStyle.Scarecrow && key == Key.Y)
         {
-            Exercises.SentryY();
+            // 扣鼠后只切换现有双方，避免重新布场时把手中的鼠提前放走。
+            if (Exercises.Chef.IsControlled && Sentry.Holding)
+            {
+                if (!Sentry.Held(Exercises.Mice[0]))
+                    return;
+                Exercises.SwitchSide();
+            }
+            else
+                Exercises.SentryY();
             Refresh();
             return;
         }
@@ -702,6 +719,8 @@ public sealed class Room : BaseUnityPlugin
             Exercises.NextHuntTier();
             return;
         }
+        if (MoleLesson && Shepherd.Recruit && Exercises.Chef.HeldRat == Shepherd.Recruit)
+            return;
         if (MoleLesson && Exercises.Mole && Exercises.Mole.IsSpawned)
         {
             Exercises.ControlMole(!Exercises.Mole.IsControlled);
@@ -899,11 +918,8 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Round.Active || TrainingRules.KitchenCourse(Current) || GamblerLesson && !Exercises.Chef.IsControlled)
             return false;
-        var candidate = Exercises.Chef.HeldRat;
         if (!ChefSkills.Begin(Exercises.Chef))
             return false;
-        if (MoleLesson && candidate && Shepherd.Recruited)
-            Exercises.EnterMole(candidate);
         Refresh();
         return true;
     }
@@ -918,7 +934,7 @@ public sealed class Room : BaseUnityPlugin
     [HarmonyPrefix, HarmonyPatch(typeof(RatController), "FixedUpdate")]
     private static void Advance(RatController __instance)
     {
-        if (Ready && !ReorderLab.Requested)
+        if (Ready && !ReorderLab.Requested && !Sentry.Held(__instance))
             Exercises.MoveDummy(__instance);
     }
 
@@ -979,6 +995,7 @@ public sealed class Room : BaseUnityPlugin
         if (BowlRound.Active || Current == Course.Listening)
             BowlRound.Reset();
         BottleCheck.Reset();
+        CageCheck.Reset();
         if (ReorderLab.Requested)
         {
             ReorderLab.Reset();
@@ -992,9 +1009,7 @@ public sealed class Room : BaseUnityPlugin
             Exercises.EndLockTrap();
         if (Current == Course.Traps)
         {
-            CareHint.Reset();
-            CareCheck.Reset();
-            SelfCare.Cancel();
+            SelfCare.Reset();
             CaughtTrap.Clear();
         }
         if (Movement.PracticeDive)
@@ -1056,6 +1071,7 @@ public sealed class Room : BaseUnityPlugin
             return;
         TimingCheckHud.Tick();
         BottleCheck.Tick();
+        CageCheck.Tick();
         var canvas = GameCanvas.instance;
         if (_ready && !LegacyChecks)
         {
@@ -1065,11 +1081,7 @@ public sealed class Room : BaseUnityPlugin
                 if (BowlRound.Enabled)
                     BowlHud.Hide();
                 if (Current == Course.Traps)
-                {
-                    CareHint.Hide();
-                    CareCheck.Tick(false);
-                    SelfCare.Cancel();
-                }
+                    SelfCare.Draw(false);
                 if (TrickLesson.Experimental)
                     TrickLesson.Cancel();
                 BranchMap.Draw(false);
@@ -1081,21 +1093,11 @@ public sealed class Room : BaseUnityPlugin
         }
         bool inGame = _ready && Round.Active && canvas && !canvas.ShowLoadingScreen && canvas.CurrentScreen is GameScreen &&
             !(TransitionScreen.instance && TransitionScreen.instance.InTransition);
+        // 方向键、包扎和治疗判定共用正式入口。练习只补充焦点与菜单状态。
         if (Current == Course.Traps)
-        {
-            var input = InputController.instance;
-            bool playing = inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused) &&
-                input && input.PlayerInput && !input.GetShowTodo() &&
-                !(canvas.CurrentScreen is GameScreen { EmoteMenu: var menu } && menu && menu.IsActive) &&
-                !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy);
-            CaughtTrap.Tick(playing);
-            SelfCare.Tick(playing);
-            CareHint.Tick(playing);
-            CareCheck.Tick(playing);
-        }
+            SelfCare.Draw(inGame && !PracticeFocus.Blocked && (_checking || Application.isFocused));
         if (!inGame)
         {
-            CareHint.Hide();
             if (BowlRound.Enabled)
                 BowlHud.Hide();
             if (TrickLesson.Experimental)

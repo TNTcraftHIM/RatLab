@@ -2,15 +2,17 @@
 
 [English quick start](#english-quick-start) · [语言和按键](#语言和按键) · [本机重建](#本机重建) · [练习自检](#练习自检)
 
-双击独立副本里的 **进入练习房**，等餐厅加载、菜单打开。左边选分类，右边点想练的项目。标有「2 项练习」等字样的行会展开，再点一个选项就开始。其他行点一下就能玩。首次点 **继续练习** 会进入「厨师技能 → 枪手 · 单人试射」。
+双击独立副本里的 **进入练习房**。餐厅加载后先看「v50 新玩法」。首页七项都能直接开练，分别是[开放厨房](#开放厨房)、[失重厅](#失重厅)、守望者、追猎者、[通灵师 · 死后借尸](#死后借尸)、[布夹与治伤](#布夹与治伤)和[开笼判定](#开笼判定)。这些入口和原目录共用课程。
+
+想找其他练习，左边选分类，右边点项目。标有「2 项练习」等字样的行会展开，再点一个选项就开始。首次点 **继续练习** 会进入「厨师技能 → 枪手 · 单人试射」。
 
 **H** 随时打开或收起菜单。打开时会定位到正在玩的项目，有子菜单就直接展开。在子菜单按 **Esc** 回到原来那一行，再按一次回到游戏。**R** 总是重练当前项目，浏览别的分类时，底部「当前练习」的按钮也只对正在玩的项目生效。
 
-本页按 v49 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
+本页按 v50 开发版说明，新增行为仍待实机核对。练习房默认在副屏静音运行。按 **Alt + F4** 退出，不保存进度和设置。联机包不含练习房。
 
 ## 选课
 
-菜单有 **8 类、49 行，共 76 项练习**。分类旁的数字是行数。36 行点一下就能开始，13 行展开后再选。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
+菜单有 **8 类、51 行，共 78 项练习**。分类旁的数字是行数。38 行点一下就能开始，13 行展开后再选。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
 
 | 分类 | 行数 | 练习数 | 从哪里开始 |
 | --- | ---: | ---: | --- |
@@ -19,7 +21,7 @@
 | [抓捕与救援](#抓捕与救援) | 6 | 8 | 抓鼠送笼、押送与挣扎、地面布夹和[笼门装夹](#笼门装夹)、数独越狱、限时救援或关鼠 |
 | [躲避与放逐](#躲避与放逐) | 3 | 5 | 站稳躲监听、看隐行者显形，或在放逐挑战里选随机、跳绳、记单与跟按 |
 | [餐厅任务](#餐厅任务) | 6 | 6 | 任务点巡览、电脑加法、两台微波炉、两间厕所、[报尾号](#报尾号)、[叼戒指回窝](#叼戒指回窝) |
-| [整张餐厅](#整张餐厅) | 7 | 10 | [双廊餐厅](#双廊餐厅)、[三门配货间](#三门配货间)、后场换房、前厅摆位、前后组合、[两间房，四张桌](#两间房四张桌)，第二页有[洗杯后廊](#洗杯后廊) |
+| [整张餐厅](#整张餐厅) | 9 | 12 | [双廊餐厅](#双廊餐厅)、[三门配货间](#三门配货间)、后场换房、前厅摆位、前后组合、[两间房，四张桌](#两间房四张桌)，第二页有[洗杯后廊](#洗杯后廊)、[开放厨房](#开放厨房)和[失重厅](#失重厅) |
 | [房间改造](#房间改造) | 6 | 17 | 五种扩建、六种原房重组、南北双厨、[餐厅通道](#餐厅通道)、摆柜绕路、鼠道换位 |
 | [拼房与自制](#拼房与自制) | 3 | 7 | 随机拼房、五张样例图，或读入自己的地图 |
 
@@ -44,13 +46,15 @@
 | 流派 | 试一次 |
 | --- | --- |
 | 回声者 | 空手按左 Shift 敲锅。预警 0.5 秒后监听 2.5 秒。听见陪练就能空手再敲，提前敲会停止监听。也可按 G 让陪练停步，等监听结束后再敲，限时 6 秒。第二声预警 0.4 秒后定身 1.2 秒 |
-| 守望者 | 空手按左 Shift 派机器厨师巡逻，空手再按一次折返。按 Y 切到鼠视角，试试在连续暴露 0.6 秒前躲开警报 |
+| 守望者 | 空手按左 Shift 派机器厨师，每次最多扣住一只鼠。空手再按左 Shift 折返，落地时它仍扣着鼠就自动接手。也可直接走近，对准鼠按 E 接手。按 Y 切到鼠视角练躲避 |
 | 隐行者 | 空手按左 Shift 隐身，再按一次或用 E 显形。隐身和显形各用 1.5 秒。完全显形后有 1 秒短冲，再按 E 抓鼠 |
-| 牧羊人 | 按左 Shift 策反手中鼠。接手内鬼后按 Y 拿奶酪，面向陪练按 F 报点。切回厨师后 3 秒内空手按左 Shift 传送。按 G 切换视角。厨师空手按 Y 抱起另一只鼠，再按左 Shift 换内鬼。T 重摆目标 |
-| 追猎者 | 空手按左 Shift，循迹追猎 20 秒。低头靠近同层脚印，看到提示按 E 分析，看即时标记及第 3、6 秒的新位置。按 G 改笼内鼠数，T 重摆陪练 |
+| 牧羊人 | 按左 Shift 策反，按 E 松手后才切到内鬼。按 Y 拿奶酪，面向陪练按 F 报点。切回厨师后 3 秒内空手按左 Shift 传送。按 G 切换视角。厨师空手按 Y 抱起另一只鼠，左 Shift 换内鬼，E 放下。T 重摆目标 |
+| 追猎者 | 空手按左 Shift 追猎 20 秒。靠近脚印，看到提示按 E 分析，看即时标记及第 3、6 秒的新位置。按 G 改笼内鼠数，T 重摆陪练 |
 | [赌徒](#赌徒) | 空手按左 Shift 进小厨房。按 T 换边，厨师先按 E 揭碗，再对准鼠按 E 抓住它 |
 
-**联机换内鬼**　牧羊人抱住另一只清醒鼠按 **左 Shift / RT**，放走新内鬼。还需另一只在线、笼外自由行动的鼠，现任内鬼也算。前内鬼恢复原职业和剩余冷却，新人继承报点剩余冷却。内鬼和厨师同胜负，照常会饿、受伤和被送笼。内鬼死亡时厨师收到提示，报点冷却归零，传送机会取消。换人前先复活，仍是内鬼。
+**联机换内鬼**　牧羊人抱住另一只清醒鼠按 **左 Shift / RT** 换人。新内鬼还在手里，等原版提示出现后按 **E** 松手。还需另一只在线、笼外自由行动的鼠，现任内鬼也算。前内鬼恢复原职业和剩余冷却，新人继承报点剩余冷却。内鬼和厨师同胜负，照常会饿、受伤和被送笼。内鬼死亡时厨师收到提示，报点冷却归零，传送机会取消。换人前先复活，仍是内鬼。
+
+**对比追猎效果**　空手按 **G** 在笼内放 1 只鼠，观察脚印保留时间从 4 秒变为 7 秒，循迹加速从 25% 升到 40%。下次发动前放到 2 只，比较冷却。追猎时放到 3 只，看静音提示。练习副本默认静音，需在有声对局里另听脚步和心跳。
 
 **搬空笼**　用回声者、守望者或隐行者练习。空手按 **T** 到关好的空笼前，对准笼门或笼身。看右下角的「搬空笼」，按住提示的使用键 0.8 秒，默认 **E**。准星移开会中断，重新瞄准后要松开再按。左下角会显示腾手、清空笼子或等待冷却的提示。按 **T** 跟到新位置，再瞄准笼子看剩余冷却，默认 60 秒。**G** 只切换陪练跑动。
 
@@ -58,12 +62,12 @@
 
 按 **H → 厨师技能 → PgDn → 赌徒**。也可以在追猎者练习里按 **V** 切到赌徒。**单人练习和联机都用三只实物碗。**
 
-1. **进厨房。** 厨师空手按 **左 Shift**。台面上有三只倒扣的碗，鼠随机藏在一只下面。只有鼠能看到自己藏身的碗号。厨师默认有 **5 秒**揭碗。
-2. **试着推碗。** 按 **T** 换成鼠，用 **WASD** 挪动藏身的碗，再按 **T** 切回厨师。碗会留在挪过的位置，倒计时照走。也可以先不动，比较两次画面。
+1. **进厨房。** 厨师空手按 **左 Shift**。台面上有三只倒扣的碗，鼠随机藏在一只下面。准备最多等 **5 秒**，双方就绪后默认有 **8 秒**揭碗。
+2. **换边看碗。** 按 **T** 换成鼠。碗下保留第三人称环绕，视野和原版静止鼠的第一人称一样宽。只有鼠能看到藏身提示，按厨师起始方向依次为左侧 1 号、正中 2 号、右侧 3 号。用 **WASD** 推碗，再按 **T** 切回厨师。碗留在挪过的位置，倒计时照走。
 3. **先揭碗，再抓鼠。** 走近一只碗，对准它按 **E**。揭对后厨师会自动放下碗。松开 **E**，对准露出来的鼠，在 **1.4 秒**内再按一次 **E**。按住不放不会自动抓鼠。
 4. 揭空、来不及揭碗，或揭对却没抓住，鼠都能逃走。抓到就抱着原鼠回场。按 **R** 立即重练，**G** 重摆陪练并保留冷却，手里有东西时先按一次 **G** 放手。**V** 切到回声者。
 
-[联机时](../../docs/first-night.md#两个人试塔罗师和赌徒)两人各自操作，按 **T** 换边只在单人练习生效。双方准备好后才开始揭碗倒计时。原版语音设置不变。
+[联机时](../../docs/first-night.md#两个人试塔罗师和赌徒)两人各自操作，按 **T** 换边只在单人练习生效。房主可把猜碗时限调到 **2～10 秒**。原版语音设置不变。
 
 ## 老鼠职业
 
@@ -141,7 +145,7 @@
 
 **看到「成功脱身，快跑！」就起跑。** 厨师抓走鼠替身、拿走你披的物品，或揭开你藏身的碗时，水平推力提高 **35%**，持续 **2 秒**。主动解除、饱食耗尽、自己被抓、自己出碗、幽灵拿碗或厨师拿空碗都不会触发。
 
-**v49 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
+**v50 联机也能披物和揭碗加速。** 披物时，厨师按拾取提示拿走这件原物。用[队友或鼠尸伪装](../../docs/design.md#傀儡师的伪装)时，厨师揭碗后仍要放下碗才能抓替身。跨机交接与实际追逃仍待试玩。
 
 <details>
 <summary>技能储备和普通滑翔</summary>
@@ -183,6 +187,10 @@
 - **魔术师救援**　等陪练跑到门口，按 **F** 换位出笼，回头按住 **E** 开门。10 秒内两只鼠都要在笼外。**G** 换另一侧重开。
 - **打烊前 60 秒**　把三只鼠关进笼子。这里不能用 **T** 或 **G**。
 
+### 开笼判定
+
+从首页「v50 新玩法」选「开笼判定」。按 **T** 到笼前，空手对准笼门按住 **E**。开锁进度到 **40%** 时留意提示，指针进入绿区时点一下 **C**，继续按住 **E** 到开门。绿区持续 **0.3 秒**，改键后看屏幕提示。失手不打断开锁。按 **R** 重练。
+
 ### 笼门装夹
 
 按 **H → 抓捕与救援 → 鼠夹与救援 → 笼门装夹**。厨师开局手持鼠夹，笼里关着三只鼠。瞄准笼门，等门锁上方出现半透明鼠夹和「在锁上装夹」，按放置键（默认**鼠标右键**）。按 **T** 换成笼外的救援鼠。
@@ -205,13 +213,13 @@
 
 1. 厨师对准地面，看原版鼠夹的半透明预览，确认夹口和朝向后按右键放下。能补饱食的食物不会触发强化鼠夹，也不挡复位。纸团等杂物仍可压响。按 **G** 让陪练踩上去。鼠夹留在触发处，厨师能看见地上的橙圈。
 2. 按 **T** 接手中夹鼠。先晕 **10 秒**，醒来后脚仍被夹住。按屏幕提示依次输入四个方向，每次抬手或让摇杆回中。输对就能脱夹，不操作也会在醒来 **30 秒**后松开。
-3. **本课脱夹后仍有伤，走路不会恢复。** 清醒后空手站稳，右下角看包扎按键，左下角看进度。按住副交互键 **Q**（手柄 **Y / △**），从头包扎需 8 秒。松开或走动会暂停，站稳再按可继续。刚投出物品时要松开再按。
+3. **脱夹后仍有伤，走路不会恢复。** 清醒后空手站稳，右下角看包扎按键，左下角看进度。按住副交互键 **Q**（手柄 **Y / △**），从头包扎需 8 秒。松开或走动会暂停，站稳再按可继续。刚投出物品时要松开再按。
 4. **试队友救援。** 重练放夹，按 **G** 触发，按两次 **T** 切到队友。空手对准伤鼠，按住 **E** 4 秒拆夹，途中自然醒也不用松手。普通眩晕按住 **E** 1 秒叫醒。两种救援都不会治伤，松开再按住 **E** 才开始治疗，全程 4 秒。
 5. **接着包扎。** 进度跟着伤鼠走。自己按 **Q** 到一半，松开后换队友按 **E**，还需约 2 秒。队友先治一半，换伤鼠自己包扎，还需约 4 秒。
-6. **同一处伤只判定一次。** 保持长按，指针进绿区时点一下提示键。按对不加速，失手只触发伤鼠痛叫，进度保留。停手、换人或同一处伤没好又晕倒，都不会重抽。拆夹和叫醒不用按判定键。
+6. **拆地夹和治疗各判定一次。** 进度到 40% 时继续按住 **E** 或 **Q**，指针进绿区时点按提示键（默认 **C**）。失手让伤鼠痛叫，进度保留。成功不加速。同一处伤的包扎和队友治疗共用一次判定，中断或交接不重抽。叫醒队友和吃东西不用判定。
 7. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
 
-**v49 联机沿用原规则。** 伤鼠累计走满 12 米恢复，队友空手对准伤鼠长按 **E** 1 秒能叫醒并治伤。以上包扎和接力只在「布夹与治伤」专项练习中使用。
+**v50 联机也能挣脱地面鼠夹和接力包扎。** 带伤在笼外走动会痛叫，冲刺多耗 15% 体力，与追猎加耗相加。笼门装夹另有单人专课。
 
 </details>
 
@@ -238,7 +246,7 @@
 
 **记单和跟按**都要松开全部移动键或让摇杆回中，随后就能立即输入下一个方向。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
-**练习中的扣费时机与联机不同。** v49 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
+**练习中的扣费时机与联机不同。** v50 联机回场才扣饱食度。通关时放逐者收到回场文字，失败或超时才会标回场点并把本次剩余冷却减半。单人课只练鼠的闯关。
 
 两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
 
@@ -260,7 +268,9 @@
 
 ### 推酒瓶时稳住瓶身
 
-从「餐厅任务 → 任务点巡览」按 **Y** 去酒瓶旁。瞄准酒瓶，按住使用键继续推。指针进入绿区时，点一下键帽上的键。按早或错过会暴露酒瓶所在位置，推瓶进度保留。松开再推不会重抽。练习里没有真人厨师，失手时看画面提示。
+从「餐厅任务 → 任务点巡览」按 **Y** 去酒瓶旁。瞄准酒瓶按住 **E** 推。巡览练习会在进度 **40%** 时出一次判定。别松手，指针进绿区时点按提示键（默认 **C**）。失手保留推瓶进度，松开再推不会重抽。这里没有真人厨师，失手时看画面提示。
+
+**联机推酒瓶照常按住 E**，没有时机判定。职业局可单独设置[开笼时机判定](../../docs/first-night.md#开笼时机判定)。开笼时按住 **E**，进绿区点按 **C**。失手会向厨师报出笼位，开锁进度保留。
 
 ### 报尾号
 
@@ -287,7 +297,7 @@
 
 ## 整张餐厅
 
-按 **H → 整张餐厅**，两页共 10 项练习、9 种布局。第一页前三行点一下就进，后三行展开后再选。按 **PgDn** 到第二页，点 **洗杯后廊** 直接进图。传菜回环、书柜北廊和厨房南门在「房间改造 → [餐厅通道](#餐厅通道)」。
+按 **H → 整张餐厅**，两页共 12 项练习、11 种布局。第一页前三行点一下就进，后三行展开后再选。按 **PgDn** 到第二页，依次为 **洗杯后廊**、**开放厨房**、**失重厅**。传菜回环、书柜北廊和厨房南门在「房间改造 → [餐厅通道](#餐厅通道)」。
 
 进入、换图或离开时等餐厅重新加载。按 **V** 切换厨鼠，按 **R** 重开。在老鼠视角按住 **Tab** 看任务书和地图。厨师想看图时，先按 **V** 换回老鼠。「双廊餐厅」和「两间房，四张桌」有固定任务，其他布局照常抽任务。笼位、管口和预订牌位置每局都可能变化。
 
@@ -300,8 +310,18 @@
 | 前后组合 | 办公室和储藏室对调。选「长桌横摆」或「长桌居中」，分别从长桌两端绕去找电脑 |
 | [两间房，四张桌](#两间房四张桌) | 办公室和储藏室对调，前厅沿用「四桌换位」的摆法。选电脑或戒指开局，比较两条三星路线 |
 | [洗杯后廊](#洗杯后廊) | 第二页第一行。鼠从洗手间钻过货架去储藏室，厨师从另一头绕进来拦截 |
+| [开放厨房](#开放厨房) | 鼠钻备餐岛，厨师走北门或东门包抄 |
+| [失重厅](#失重厅) | 鼠跳浮桌，厨师绕翻桌截击 |
 
-联机房主可在 **F8 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强** 手选 12「四桌换位」、13「两间房，四张桌」、14「三门配货间」或 15「洗杯后廊」。联机照常抽任务，星数随房主设置。单人启动时请用下方的[练习编号](#本机重建)。
+联机房主可在 **F8 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强** 手选 12「四桌换位」、13「两间房，四张桌」、14「三门配货间」、15「洗杯后廊」、16「开放厨房」或 17「失重厅」。联机照常抽任务，星数随房主设置。单人启动时请用下方的[练习编号](#本机重建)。
+
+### 开放厨房
+
+按 **H → 整张餐厅 → PgDn → 开放厨房**。鼠从厨房北侧拱门钻进备餐岛下方，绕到西侧屏风后找服务铃。按 **V** 换厨师，试从东侧拱门包抄。也可以从储藏室经南巷走到洗手间。
+
+### 失重厅
+
+按 **H → 整张餐厅 → PgDn → 失重厅**。鼠从前厅东侧的木斜坡上去，沿浮桌和木箱连跳。按 **V** 换厨师，留在地面绕过翻倒的桌子，试着截住落点。按 **R** 重练。
 
 ### 双廊餐厅
 
@@ -360,7 +380,7 @@
 | 4 转向备货间 | 沿货架绕到另一扇门，再从储藏室走回办公室 |
 | 5 转向值班室 | 绕过书桌找出口，换厨师再走一遍 |
 
-前两间在练习中临时借用原生服务铃，后三间保留原来的铃位，**Y** 不传送。联机选择“原版地图增强”只改通路，按铃练习和传送只在单人副本里提供。
+前两间在练习中临时借用原生服务铃，后三间保留原来的铃位，**Y** 不传送。联机选择这五种单间扩建只改通路，按铃练习和传送只在单人副本里提供。
 
 **原房重组**　按 **T** 去下一扇门，**V** 换角色，鼠视角按 **Y** 到铃旁。按 **G** 轮换 A 交错厨房、B 并排厨房、C 双厨换向、D 交错库房、E 双环厨房和 F 鼠道厨房。回到 A 时更换铃位。E 的中门允许双方穿过，F 把同一开口换成低矮鼠洞。用鼠从中间穿过去，再切到厨师，试着从北侧备货间或南侧办公室截住回程。
 
@@ -394,14 +414,16 @@
 
 ## English quick start
 
-Double-click **进入练习房** in the separate practice copy. The menu opens when the restaurant loads. Click a category on the left and a row on the right. A row marked “2 lessons” or more opens a list of options. Other rows start immediately. **Resume** starts you at **Chef skills → Gunslinger · Solo range** on your first visit.
+Double-click **进入练习房** in the separate practice copy. The first menu opens on **New in v50**. Its seven shortcuts lead to [Open kitchen](#open-kitchen), [Gravity hall](#gravity-hall), Warden, Hunter, Medium · Revival, Traps & first aid and Cage timing. All seven use the same drills as the category list.
+
+To find another drill, click a category on the left and a row on the right. A row marked “2 lessons” or more opens a list of options. Other rows start immediately. **Resume** starts you at **Chef skills → Gunslinger · Solo range** on your first visit.
 
 - **H** opens the menu at the current drill, including its selected option. Press **H** again to resume from any menu. **R** retries the drill you were playing, even while you browse other categories.
 - Use **Left / Right** to switch categories, **Up / Down** to select a row and **Enter** to open it. **Back** or **Esc** takes you up one level. At the top level **Esc** resumes play.
 - Press **H** on the keyboard first to use a controller in the menu. Use the D-pad or left stick to move, the bottom face button to confirm and the right face button or Start to go back. Use **LB / RB** or **Page Up / Page Down** to turn pages in **Chef skills**, **Rat roles** and **Full restaurant**.
 - The practice copy runs muted on display 2. Press **Alt + F4** to exit. Progress and settings are discarded on exit.
 
-The menu has **8 categories, 49 rows and 76 drills**. The number beside a category counts rows. Of the 49 rows, 36 start immediately and 13 open a list of options.
+The menu has **8 categories, 51 rows and 78 drills**. The number beside a category counts rows. Of the 51 rows, 38 start immediately and 13 open a list of options.
 
 | Category | What to choose |
 | --- | --- |
@@ -410,7 +432,7 @@ The menu has **8 categories, 49 rows and 76 drills**. The number beside a catego
 | Catch & rescue | Catch & cage, Carry or struggle, Traps & rescue, Sudoku escape, Magician rescue or Closing in 60s |
 | Dodge & exile | Dodge Echo, Watch Phantom or Exile challenges |
 | Tasks | Task locations, PC addition, Two microwaves, Clog both toilets, Last Four Digits or Bring the ring home |
-| Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. [Glasswash passage](#glasswash-passage) is on page two |
+| Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. Page two has [Glasswash passage](#glasswash-passage), [Open kitchen](#open-kitchen) and [Gravity hall](#gravity-hall) |
 | Room layouts | Extra rooms, Room remix, North and South Kitchens, Restaurant passages, Counter detours or Shuffle tunnels |
 | Custom maps | Random map, Sample maps or Your map |
 
@@ -422,12 +444,12 @@ The menu has **8 categories, 49 rows and 76 drills**. The number beside a catego
 
 Open **Chef skills** and press **Page Down**. Choose **Gambler**, the only entry on page two. You can also press **V** during Hunter practice to switch to Gambler, then press it again to switch to Echo.
 
-1. Press **Left Shift** with empty hands to enter a small kitchen. The rat hides under one of three upside-down bowls on the counter. You have **5 seconds** by default to lift a bowl.
-2. Press **T** to control the rat. Use **WASD** to move the bowl with you, then press **T** to switch back to the chef. The bowl stays where you moved it. The clock keeps running.
+1. Press **Left Shift** with empty hands to enter a small kitchen. The rat hides under one of three upside-down bowls on the counter. Setup takes up to **5 seconds**. Once both sides are ready, the chef has **8 seconds** by default to lift a bowl.
+2. Press **T** to control the rat. The camera still orbits the rat under the bowl. Its field of view matches the normal first-person view when the rat is standing still. Only the rat sees the hiding spot, labeled from the chef’s starting position as **left (1), center (2) or right (3)**. Use **WASD** to move the bowl with you, then press **T** to switch back to the chef. The bowl stays where you moved it. The clock keeps running.
 3. Walk up to a bowl, aim and tap **E** to lift it. If you find the rat, the chef automatically puts the bowl down. Release **E**, aim at the rat and press **E** again within **1.4 seconds** to catch it.
 4. Pick an empty bowl, run out of time or miss the catch and the rat escapes. Catch the rat and you return carrying it. Press **R** to retry immediately. **G** resets the positions without clearing the cooldown. If you're holding a rat or an item, the first **G** lets go. **V** switches to Echo.
 
-**Multiplayer uses the same three physical bowls.** Each player controls their own character. Only solo practice lets you switch sides with **T**. The timer starts when both players are ready. Voice settings are unchanged.
+**Multiplayer uses the same three physical bowls.** Each player controls their own character. Only solo practice lets you switch sides with **T**. The host can set the guessing time to **2–10 seconds**. Voice settings are unchanged.
 
 ### Tarot Reader
 
@@ -441,7 +463,7 @@ You can also draw in the cage when awake, empty-handed and between timed actions
 
 ### Full restaurant
 
-Two pages offer ten drills across nine layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash passage**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
+Two pages offer 12 drills across 11 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash passage**, **Open kitchen** or **Gravity hall**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
 **Twin Passages** opens both the north passage and the pantry. **Complete all three tasks to win.** Start with the microwaves or toilets. Finishing either one reveals the delivery task and lets you pick up the ring and reserved sign. Eat along the way to keep up your Fullness.
 
@@ -459,6 +481,14 @@ Press **H → Full restaurant → Page Down** and select **Glasswash passage**. 
 
 1. **Rat.** Hold **Tab** to find the restroom and storage. Enter the passage from the restroom and slip under the shelf. On the way back, sprint-jump onto the round stool, jump onto the sink rim and press Use to turn on the tap.
 2. **Chef.** Press **V** to switch sides. The chef starts just inside the east kitchen door. Go south to storage and around the shelf toward the restroom. Press **R** to restart and try the other end via the dining room.
+
+#### Open kitchen
+
+Start on page two of **Full restaurant**. Take the north arch into the kitchen and slip under the prep island. Go around the screen on the west side to look for the service bell. Press **V** to try intercepting the rat at the east arch. Follow the south alley from storage to the restroom.
+
+#### Gravity hall
+
+On page two, choose **Gravity hall**. Climb the wooden ramp on the east side of the dining room and jump across floating tables and crates. Press **V** to play as chef. Go around the overturned tables to intercept the rat as it lands. Press **R** to restart.
 
 #### Dining layouts and combinations
 
@@ -479,15 +509,19 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 ### Rescue, tasks and custom maps
 
-**Tasks → Task locations.** Press **Y** for the wine bottle. Keep holding **Use** to push. Tap the displayed key once when the marker enters the green zone. A miss flags the bottle’s location and keeps your progress. Letting go and resuming does not reroll the prompt.
+**New in v50 → Cage timing.** Press **T** to face the cage. With empty hands, aim at the door and hold **E**. Watch for the prompt at 40% progress. Tap **C** in the 0.3-second green zone and keep holding **E** until the door opens. If you changed your controls, use the key shown. Missing the cue keeps the lock progress intact. Press **R** to retry.
+
+**Tasks → Task locations.** Press **Y** to go to the wine bottle. Hold **Use** to push. At **40% progress**, keep holding and tap the displayed key (default **C**) when the marker enters the green zone. You get one check in this drill. Watch the prompt for feedback. Letting go and resuming won’t reroll the check.
+
+In multiplayer, hold **E** to push the bottle. There’s no timing check for this task. In role rounds, **Cage timing check** applies to opening the cage. Keep holding **E** and tap **C** in the green zone. A miss alerts the chef to the cage’s location without resetting progress.
 
 **Catch & rescue → Traps & rescue → Traps & first aid.** Place a trap. Press **G** to spring it, then **T** to play as the trapped rat. After the 10-second stun, follow four direction prompts. Release the key or center the stick between prompts. The rat gets free after 30 seconds awake even without input.
 
-**In this drill only**, walking does not heal you. A teammate holds **E** for 4 seconds to release the trap or 1 second to wake a rat from an ordinary stun. Release the key before starting treatment.
+Walking won’t heal you. An empty-handed teammate holds **E** for 4 seconds to release the trap or 1 second to wake a rat from an ordinary stun. Release the key before starting treatment.
 
 Check the lower right for the bandage key and the lower left for saved progress. Stand still with empty hands and hold **Q** (**Y / △**) for 8 seconds to treat yourself. A teammate can hold **E** to treat you in 4 seconds. Both use the same progress. If you stop halfway, your teammate needs about 2 seconds to finish. In the other direction, you need about 4 seconds.
 
-Each injury gets one timing check. Keep holding the treatment key and tap the indicated button in the green zone. A miss triggers a squeak without costing progress. Success does not speed up treatment. Pausing, changing hands or being stunned again before recovery does not give you a new check. In v49 multiplayer, walking 12 m still heals you, and a teammate can wake and treat you in 1 second.
+Releasing a ground trap and treating an injury each get one timing check at 40% progress. Keep holding **E** or **Q** and tap the indicated button (default **C**) in the green zone. A miss makes the injured rat squeak without losing progress. A hit gives no speed boost. Self-care and teammate treatment share one check. Eating and waking a teammate require no timing input. Ground traps and treatment work the same way in v50 multiplayer. Sprinting while injured costs an extra 15% on top of Hunt penalties.
 
 **Catch & rescue → Traps & rescue → Trap the cage lock** starts you as the chef. Aim at the closed cage door. When the trap preview appears above the lock, right-click to mount the trap. Press **T** to switch to the rescuer and aim at the door.
 
@@ -525,7 +559,7 @@ Press **H → Rat roles → Puppeteer**. Choose **Puppeteer · Ally**, **Puppete
 
 Press **G** to have the chef catch your stand-in, take the item you are wearing or lift your bowl. Press **G** again to have the chef let go. When you see **“You're free. Run!”**, your horizontal thrust increases by **35% for 2 seconds**. Removing a disguise or leaving a bowl yourself gives no boost. A ghost lifting your bowl or a chef picking up an empty bowl gives none either.
 
-In v49 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
+In v50 multiplayer, the chef can also take the actual item you are wearing or lift your bowl to trigger the boost. With a rat stand-in, the chef has to put the bowl down before trying to grab the stand-in. Item handoffs and chases across PCs still need testing.
 
 For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and run one check at a time. Add `-ratlab-prop-check` for items, bowls and eating in rat disguise, or `-ratlab-puppet-check` for the full set including both rat stand-ins. The item tests send **F**, **E** and right-click through the game input system and call the **G**, **Y** and **R** actions directly.
 
@@ -533,9 +567,9 @@ For [solo checks](#傀儡师自检), keep `-ratlab-practice -ratlab-verify` and 
 
 **Medium · Second life.** After your first death, move within **0.75 m** of another rat’s unoccupied teal corpse. Press **F** with a clear path to return to life once. You cannot use your own corpse. A revive circle uses up that chance if you revive there first. Returning to your living body or changing bodies while alive keeps the chance. In multiplayer, a revival after death resets your cage count. Ordinary solo lessons leave the cage multiplier off.
 
-In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
+In multiplayer, hold another awake rat and tap **Sprint** to replace your Mole. You still hold the new Mole. Press **E** when prompted to let go. Another free rat must be outside the cage. The current Mole can count. The new Mole inherits the remaining ping cooldown. The former Mole regains their original role and its remaining cooldown. The Mole wins with the chef but can still go hungry, get hurt and be caged. If the Mole dies, the chef gets a notice and the ping cooldown and teleport window both clear. If the Mole revives first, they keep the role.
 
-Solo drills charge Fullness as mistakes happen. In v49 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
+Solo drills charge Fullness as mistakes happen. In v50 multiplayer the cost applies on return. Clearing a trial gives the Exiler a return notice. Failure or timeout also marks the return point and halves the remaining cooldown for that banishment.
 
 **Dodge & exile → Exile challenges → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
@@ -561,13 +595,15 @@ In **Dive and climb**, press **T** to try jumping from the kitchen shelf toward 
 | Rat roles → Medium · Possession | Press G while alive and empty-handed to practice dying. Once you control the ghost, press Y to reach another rat’s corpse and F to come back. Press R to retry. For ordinary projection, start with F and return to your purple body or possess a teal corpse within 0.75 m |
 | Rat roles → Puppeteer | Compare [rat and item disguises](#puppeteer). Try eating while wearing each one, then use G to have the chef take it |
 | Chef skills → Echo | Press Left Shift to listen for 2.5 seconds after a 0.5-second warning. Strike again as soon as you hear a rat to stop listening, or wait up to 6 seconds past the scheduled end. Only rats heard before the second strike can be rooted. Try Dodge & exile → Dodge Echo as a rat |
-| Chef skills → Warden | Press Left Shift to send the robot out and again to return to it. Press Y to dodge the alarm as a rat |
+| Chef skills → Warden | Press Left Shift to deploy a robot chef. It can hold one rat. With empty hands, press Left Shift again to return. If the robot is still holding the rat when you land, you take it automatically. You can also walk up, aim at the rat and press E. Press Y to try escaping as a rat |
 | Chef skills → Phantom | Press Left Shift to disappear and E to reappear. Press E again to grab a rat |
-| Chef skills → Shepherd | Recruit the rat you hold with Left Shift. As the mole, take cheese with Y and ping rats with F. As chef, teleport empty-handed with Left Shift within 3 seconds. Press G to switch sides. As chef, press Y empty-handed to grab another rat, then Left Shift to replace your Mole. Press T to reset the target |
-| Chef skills → Hunter | Press Left Shift to hunt. Follow tracks, look down and press E when prompted to analyze one. Look for a marker immediately and again after 3 and 6 seconds |
+| Chef skills → Shepherd | Press Left Shift to recruit the rat you hold. Press E to release it and switch to the Mole. As the Mole, take cheese with Y and ping rats with F. As chef, teleport empty-handed with Left Shift within 3 seconds. Press G to switch sides. As chef, press Y empty-handed to grab another rat, then Left Shift to replace your Mole and E to let go. Press T to reset the target |
+| Chef skills → Hunter | Press Left Shift to hunt. Follow tracks and press E to analyze one. Look for markers immediately and after 3 and 6 seconds. Press G to change the cage count. Press T to reset targets |
 | Room layouts → North and South Kitchens | Ring the office bell and escape through the other door. G moves the bell, T visits the next door, Y takes the rat to the bell and V switches sides |
 
 Both Exile challenges last up to 30 seconds. Each mistake costs 20 Fullness points. You start at 65%. The third mistake sends you back. In Memory & tempo, a timeout adds one mistake and ends the challenge.
+
+**Hunt bonuses.** With one rat in the cage, tracks last 7 seconds and trail acceleration rises from 25% to 40%. Start the next Hunt with two caged rats to compare cooldowns. With three caged, look for the silent Hunt message. Practice is muted by default. Check footsteps and heartbeat in a game with sound.
 
 As Echo, Warden or Phantom you can also practice moving an empty cage. Free your hands, press **T** to face it, then hold **E** for 0.8 seconds when prompted. Press **T** again to follow the cage.
 
@@ -604,6 +640,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 欺诈师 · 镜像换身 | `-MirrorSwap` | `-ratlab-mirror-swap` |
 | 欺诈师 · 镜像围圈 | `-DecoyBurst` | `-ratlab-decoy-burst` |
 | 守望者 | `-Warden` | `-ratlab-warden` |
+| [通灵师 · 死后借尸](#死后借尸) | 从菜单选课 | `-ratlab-spirit` |
+| [开笼判定](#开笼判定) | 从菜单选课 | `-ratlab-rescue` |
 | 牧羊人和内鬼 | `-Shepherd` | `-ratlab-shepherd` |
 | 厨师押送 | `-Escort` | `-ratlab-escort` |
 | 任务点巡览 | `-Layout` | `-ratlab-layout` |
@@ -640,6 +678,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 双廊餐厅 | `-Reorder 11` | `-ratlab-reorder 11` |
 | 三门配货间 | `-Reorder 12` | `-ratlab-reorder 12` |
 | 洗杯后廊 | `-Reorder 13` | `-ratlab-reorder 13` |
+| 开放厨房 | `-Reorder 16` | `-ratlab-reorder 16` |
+| 失重厅 | `-Reorder 17` | `-ratlab-reorder 17` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 </details>
@@ -648,13 +688,13 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列四个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
-76 项中，62 项按常规练习巡检，13 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
+78 项中，62 项按常规练习巡检，15 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
-- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、49 行、76 项。核对 36 行直达、13 行展开，以及返回、翻页和当前项定位。逐一检查 [62 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对赌徒重摆陪练和换流派、塔罗师移远与叫回队友，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、51 行、78 项。核对 38 行直达、13 行展开，以及返回、翻页和当前项定位。逐一检查 [62 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对赌徒重摆陪练和换流派、塔罗师移远与叫回队友，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-lock-trap`，检查[笼门装夹](PracticeLockTrapChecks.cs)的预览与实物位置、按 T 换人、提前松手、拆夹后开锁和中夹后重试。核对两次都放出三只鼠，换课后鼠夹数量和门锁恢复。改键与中途切回厨师按[手动步骤](../../docs/playtest.md#笼门装夹)另验。
-- 加 `-ratlab-hub-maps`，核对[整张餐厅 10 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 12 种布局。检查三门配货间第二行直达、洗杯后廊第二页直达、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌、配货间和洗杯后廊分别返回常规练习，查桌位、门洞、货架与通风管复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
+- 加 `-ratlab-hub-maps`，核对[整张餐厅 12 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 14 种布局。检查三门配货间第二行直达、洗杯后廊、开放厨房和失重厅第二页直达、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌、配货间和洗杯后廊分别返回常规练习，查桌位、门洞、货架与通风管复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
 - 加 `-ratlab-hub-ring`，单独检查[叼戒指回窝](PracticeRingChecks.cs)的起点与盒位、重练与换点、入窝扣星和松口后不重复计分。把厨房的戒指带到吧台松口，核对拾回提示和任务卡保留的厨房起点。另查切回报尾号与 13 站巡览。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
 
 **餐厅专项**　去掉 `-ratlab-hub-check`，保留 `-ratlab-practice -ratlab-verify`，每次运行下表中的一项。普通和节日主题分别加 `-ratlab-regular`、`-ratlab-holidays`。完成标记均为 `REORDER CHECKS COMPLETE failures=0`。分段放置角色的检查不能证明玩家能从出生点连续跑完。
@@ -663,6 +703,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | --- | --- | --- |
 | [三门配货间的通路](DispatchChecks.cs) | `-ratlab-reorder 12` | 启动参数 12 对应布局 11。查三扇门的双面门牌与 Tab 地图。从办公室出发，鼠钻架底、厨师绕架，各走完三扇门再折返。另用[原版服务铃](DispatchBellChecks.cs)查货架上的按铃、半秒冷却和摆位复原。换图后核对货架与刷物点复原 |
 | [洗杯后廊的通路](EastLoopChecks.cs) | `-ratlab-reorder 13` | 启动参数 13 对应布局 12。查厨师出生点、北廊与 Tab 地图。从储藏室起步，厨师绕架往返、抱鼠过两扇门，鼠钻架底、踩圆凳跳上水槽开关龙头。换图后核对通风管和水槽复原 |
+| 开放厨房 | `-ratlab-reorder 16` | 启动参数 16 对应布局 13。查北门、东门、备餐岛下通路、屏风、服务铃和南巷 |
+| 失重厅 | `-ratlab-reorder 17` | 启动参数 17 对应布局 15。查倒悬桌椅、翻桌掩体、木斜坡和浮空跳板 |
 | [双廊餐厅的通路](CircuitMapChecks.cs) | `-ratlab-reorder 11` | 厨鼠往返北廊、拉书过门、走传菜间两扇门，鼠另钻厨房货架下的鼠洞。核对 Tab 地图、房名、换图和复原 |
 | [双廊餐厅的结算](CircuitGoalChecks.cs) | `-ratlab-reorder 11 -ratlab-circuit-goals` | 第一台停下再开第二台不计分，两台同时运转才揭卡。戒指带出窝后单送预订牌不计分。两件同窝后再向两厕各投 4 团，查计分板个人完成 3 项、餐厅零星 |
 | [办公室送戒指](DeliveryChecks.cs) | `-ratlab-reorder 10` | 叼起仍有三星，穿管进窝后剩两星，个人完成数加一。戒指划掉，电线和桌烛可见，预订牌仍隐藏。松口不重复计分。另见[两条三星路线的实测](../../docs/verification.md#第十课从出生到结算) |

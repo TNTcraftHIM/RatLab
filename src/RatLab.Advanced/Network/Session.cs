@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v49";
+    internal const string Channel = "ratlab.advanced.v50";
     // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
     internal const byte Afterlife = 5;
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
@@ -23,6 +23,9 @@ internal static class Session
     private static readonly int TarotRequestBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotRequest>();
     private static readonly int TarotResultBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotResult>();
     private static readonly int PuppetBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<PuppetRequest>();
+    private static readonly int CareBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<CareRequest>();
+    private static readonly int SnareBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<SnareRequest>();
+    private static readonly int CageReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<CageReport>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int AimedBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
@@ -101,7 +104,7 @@ internal static class Session
             return false;
         // 即便两局之间没有轮询到大厅，关闭进阶也必须结束上一局。
         EndMatch();
-        if (!enabled || (features & ~TaskFeatures.All) != 0)
+        if (!enabled || (features & ~TaskFeatures.All) != 0 || (!roles && (features & TaskFeatures.CageCheck) != 0))
             return false;
         uint epoch;
         do
@@ -328,6 +331,39 @@ internal static class Session
             SendPacket(to, in result);
     }
 
+    public static void RequestCare(ulong actor, ulong target, double start, byte action, byte detail)
+    {
+        var care = new CareRequest { Actor = actor, Target = target, Start = start, Action = action, Detail = detail };
+        if (!Roles || !care.Valid)
+            return;
+        if (_host)
+            TrapSnare.Receive(_network.LocalClientId, care);
+        else
+            SendPacket(NetworkManager.ServerClientId, in care);
+    }
+
+    public static void RequestSnare(ulong actor, uint turn, byte direction)
+    {
+        var answer = new SnareRequest { Actor = actor, Turn = turn, Direction = direction };
+        if (!Roles || !answer.Valid)
+            return;
+        if (_host)
+            CaughtTrap.Answer(_network.LocalClientId, actor, turn, direction);
+        else
+            SendPacket(NetworkManager.ServerClientId, in answer);
+    }
+
+    public static void RequestCage(ulong actor, ulong door, byte result)
+    {
+        var report = new CageReport { Actor = actor, Door = door, Result = result };
+        if (!Roles || (_features & TaskFeatures.CageCheck) == 0 || !report.Valid)
+            return;
+        if (_host)
+            CageCheck.Report(_network.LocalClientId, actor, door, result);
+        else
+            SendPacket(NetworkManager.ServerClientId, in report);
+    }
+
     private static void Receive(ulong sender, FastBufferReader reader)
     {
         if (!Playing)
@@ -336,10 +372,12 @@ internal static class Session
         bool isFrame = size == FrameBytes || size == TaskFrameBytes;
         if (_network.IsHost)
         {
-            if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
-                (size != ActionBytes && size != AimedBytes && size != ReportBytes && size != SightBytes &&
-                    size != DuelBytes && size != ExileBytes && size != ReadyBytes && size != TarotRequestBytes &&
-                    size != PuppetBytes))
+            if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender))
+                return;
+            if (size != ActionBytes && size != AimedBytes &&
+                size != ReportBytes && size != SightBytes && size != DuelBytes && size != ExileBytes &&
+                size != ReadyBytes && size != TarotRequestBytes && size != PuppetBytes &&
+                size != CareBytes && size != SnareBytes && size != CageReportBytes)
                 return;
         }
         else if (sender != NetworkManager.ServerClientId ||
@@ -365,7 +403,25 @@ internal static class Session
 
         if (_network.IsHost)
         {
-            if (size == ReadyBytes)
+            if (size == CareBytes)
+            {
+                reader.ReadValueSafe(out CareRequest care);
+                if (care.Valid)
+                    TrapSnare.Receive(sender, care);
+            }
+            else if (size == SnareBytes)
+            {
+                reader.ReadValueSafe(out SnareRequest answer);
+                if (answer.Valid)
+                    CaughtTrap.Answer(sender, answer.Actor, answer.Turn, answer.Direction);
+            }
+            else if (size == CageReportBytes)
+            {
+                reader.ReadValueSafe(out CageReport report);
+                if ((_features & TaskFeatures.CageCheck) != 0 && report.Valid)
+                    CageCheck.Report(sender, report.Actor, report.Door, report.Result);
+            }
+            else if (size == ReadyBytes)
             {
                 reader.ReadValueSafe(out GambleReady ready);
                 if (ready.Valid)
@@ -478,6 +534,7 @@ internal static class Session
         (features & ~TaskFeatures.All) == 0 && Seating.Valid(layout) && TaskProgress.Valid(progress) && ValidTime(until);
 
     private static bool ValidTasks(in TaskFrame frame) => frame.Phase == Phase.Tasks &&
+        (frame.Features & TaskFeatures.CageCheck) == 0 &&
         ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
@@ -500,7 +557,7 @@ internal static class Session
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
         ValidTime(frame.BoostUntil) && ValidTime(frame.HuntUntil) &&
-        frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or (>= 0 and <= SnareRules.Distance) &&
+        frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or 0 or TrapSignal.Injury &&
         SkillRanges.Valid(frame.Tuning);
 
     private static bool ValidDuel(in Frame frame)
@@ -552,6 +609,8 @@ internal static class Session
     private static bool ValidCast(in Cast cast) => cast.Kind switch
     {
         EffectKind.Tug => cast.ValidTug,
+        EffectKind.Trap => ValidTrap(cast),
+        EffectKind.SnarePrompt => ValidPrompt(cast),
         EffectKind.Bowl => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= 0 and < 360,
         EffectKind.MoleMark => ValidMoleMark(cast),
         EffectKind.ShepherdJump => cast.Start > 0 && ValidTime(cast.Start) &&
@@ -559,12 +618,30 @@ internal static class Session
                 cast.Yaw is >= 0 and < 360 && ValidPosition(cast)),
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
             cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
-        EffectKind.NoCageSite or EffectKind.ExileReturned =>
+        EffectKind.NoCageSite or EffectKind.ExileReturned or EffectKind.WardenEnd or EffectKind.WardenHold =>
             ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
-        EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.RecallStart or EffectKind.RecallLand or
+        EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.Alert or EffectKind.RecallStart or EffectKind.RecallLand or
             EffectKind.RecallBlocked => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= -360 and <= 360,
         _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ChefChoice
     };
+
+    private static bool ValidTrap(in Cast cast) => ValidTime(cast.Start) && cast.Yaw switch
+    {
+        TrapSignal.Mark => ValidPosition(cast),
+        TrapSignal.Cry or 0 => cast.X == 0 && cast.Y == 0 && cast.Z == 0,
+        TrapSignal.Injury => cast.X is >= 0 and <= 1 && cast.Y switch
+        {
+            0 or TrapSignal.Done => cast.Z is >= 0 and <= 8,
+            1 or 2 or 5 or 6 => cast.Z is >= 0 and <= 30,
+            _ => false
+        },
+        _ => false
+    };
+
+    private static bool ValidPrompt(in Cast cast) => cast.Start > 0 && ValidTime(cast.Start) && cast.Yaw == 0 &&
+        (cast.X == 0 ? cast.Y == 0 && cast.Z == 0 :
+            cast.X is >= 1 and <= SnareRequest.MaxTurn && cast.X == (uint)cast.X &&
+            cast.Y is 1 or 2 or 3 or 4 && cast.Z is 0 or 1 or 2 or 3);
 
     private static bool ValidPosition(in Cast cast) =>
         cast.X is > float.NegativeInfinity and < float.PositiveInfinity &&
@@ -582,7 +659,8 @@ internal static class Session
     {
         if (!Roles || !_host || !ValidCast(cast) ||
             (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or EffectKind.ShepherdJump or
-                EffectKind.PoisonAlarm or EffectKind.ExileFailed or EffectKind.NoCageSite or EffectKind.ExileReturned))
+                EffectKind.PoisonAlarm or EffectKind.ExileFailed or EffectKind.NoCageSite or EffectKind.ExileReturned or
+                EffectKind.SnarePrompt))
             return;
         // 房主直接驱动机器厨师，姿态只给客机插值。与放置、折返共用有序消息。
         if (cast.Kind != EffectKind.Patrol && (!recipient.HasValue || recipient == _network.LocalClientId))

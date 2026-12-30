@@ -132,7 +132,13 @@ internal static partial class BowlHud
         {
             GambleResult.Preparing => Copy["bowl.enter"],
             GambleResult.Pending when !rat => Use("bowl.choose"),
-            GambleResult.Pending => answer is >= 1 and <= 3 ? Copy.Format("bowl.rat", answer) : Copy["bowl.hidden"],
+            GambleResult.Pending => Copy[answer switch
+            {
+                1 => "bowl.rat-left",
+                2 => "bowl.rat-middle",
+                3 => "bowl.rat-right",
+                _ => "bowl.hidden"
+            }],
             GambleResult.Lifting => Copy["bowl.lifting"],
             GambleResult.Chasing => rat ? Copy["bowl.run"] : Use("bowl.chase"),
             GambleResult.Hit => Copy[rat ? "rat.hit" : "chef.hit"],

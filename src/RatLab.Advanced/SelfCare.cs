@@ -1,13 +1,17 @@
-using RatLab.Advanced;
 using UnityEngine;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 internal enum CareState { Hidden, Ready, Busy, Moving, Hands, Healing }
 
 internal static class SelfCare
 {
-    internal const float Seconds = 8f;
+    internal static float Seconds => TrapSnare.SelfSeconds;
+    private const double Pulse = .15;
+    private static uint _epoch;
+    private static double _injury, _next;
+    private static float _confirmed;
+    private static double _confirmedAt;
     private static RatController _rat;
     private static GameScreen _screen;
     private static Vector3 _origin;
@@ -15,7 +19,24 @@ internal static class SelfCare
     internal static float Progress => GameManager.instance ?
         TrapSnare.CareProgress(GameManager.instance.GetControlledPlayerController() as RatController) : 0f;
 
-    internal static void Tick(bool playing)
+    // 原生交互先读键并绘制进度。本人自疗只在没有别的动作占用时借用原版进度条。
+    internal static void Draw(bool playing)
+    {
+        playing = playing && LocalView.HasRoles && TimingCheck.Ready && GameManager.instance;
+        CaughtTrap.HandleInput(playing);
+        Tick(playing);
+        CareHint.Tick(playing);
+        CareCheck.Tick(playing);
+    }
+
+    internal static void Reset()
+    {
+        Cancel();
+        CareHint.Reset();
+        CareCheck.Reset();
+    }
+
+    private static void Tick(bool playing)
     {
         var input = InputController.instance;
         if (!playing || (!Active && !input.GetInteractionStartTriggered(InteractionKey.Use2)) ||
@@ -33,33 +54,49 @@ internal static class SelfCare
             return;
         }
 
-        var care = TrapSnare.CareFor(rat);
+        double now = rat.NetworkManager.ServerTime.Time;
         if (!Active)
         {
             _rat = rat;
             _screen = screen;
             _origin = rat.CharacterController.transform.position;
+            _injury = TrapView.InjuryStart(rat);
+            _epoch = Session.Epoch;
+            _confirmed = Progress;
+            _confirmedAt = now;
+            Send(CareRequest.StartAction);
+            _next = now + Pulse;
         }
-        else
-            care.Advance(care.Progress + Time.deltaTime / Seconds, Seconds);
-        if (care.Progress >= 1f)
+        else if (now >= _next)
         {
-            Cancel();
-            if (TrapSnare.TreatSelf(rat))
-                Room.Refresh();
-            return;
+            // 房主拒绝起手或心跳断掉后，不能让没有推进的旧按键一直占住读条。
+            float current = Progress;
+            if (current > _confirmed)
+            {
+                _confirmed = current;
+                _confirmedAt = now;
+            }
+            else if (now - _confirmedAt >= .75)
+            {
+                Cancel();
+                return;
+            }
+            Send(CareRequest.Hold);
+            _next = now + Pulse;
         }
 
-        // GameScreen.Update 每帧先清空文字并绘制原版交互。只在 LateUpdate 借用空闲的进度条。
-        screen.StatusBarText.text = Room.Lessons["trap.self-care"];
-        screen.StatusBar.fillAmount = care.Progress;
+        // 本机房主也走同一个请求。只画房主确认过的进度，不能靠本机时间提前治愈。
+        if (!Active)
+            return;
+        screen.StatusBarText.text = CareHint.Copy["trap.self-care"];
+        screen.StatusBar.fillAmount = Progress;
         screen.StatusBar.transform.parent.localScale = Vector3.one;
     }
 
     internal static CareState State(RatController rat)
     {
-        if (!rat || !rat.IsSpawned || !rat.IsControlled || rat.IsStunnedOrDead() || rat == CaughtTrap.Target ||
-            TrapSnare.CareFor(rat) == null)
+        if (!rat || !rat.IsSpawned || !rat.IsControlled || rat.IsStunnedOrDead() || TrapSnare.Caught(rat) ||
+            !TrapView.Attached(rat) || Duel.Contains(rat) || Gamble.Contains(rat))
             return CareState.Hidden;
         if (rat.HeldObject)
             return CareState.Hands;
@@ -69,7 +106,7 @@ internal static class SelfCare
         // 手柄投出物品后已空手，PerformInteractions 仍会登记这次动作。
         if (!body || !body.enabled || !input || !input.PlayerInput || !rat.CanControlCharacter() ||
             !TrapSnare.CanTreatSelf(rat) || rat.LastInteractedInteractables.Count != 0 || !Available(screen, rat) ||
-            Active && (_rat != rat || _screen != screen))
+            Active && (_rat != rat || _screen != screen || _epoch != Session.Epoch || _injury != TrapView.InjuryStart(rat)))
             return CareState.Busy;
         if (!body.isGrounded || !rat.IsGroundedVar.Value || rat.moveTimer != 0f ||
             input.GetMove() != Vector2.zero || input.GetJumpStarted() ||
@@ -84,13 +121,22 @@ internal static class SelfCare
 
     private static bool Available(GameScreen screen, PlayerController player) =>
         screen && screen.StatusBar && screen.StatusBarText && (!player || !player.GetCurrentInteractable()) &&
-        (string.IsNullOrEmpty(screen.StatusBarText.text) || screen.StatusBarText.text == Room.Lessons["trap.self-care"]);
+        (string.IsNullOrEmpty(screen.StatusBarText.text) || screen.StatusBarText.text == CareHint.Copy["trap.self-care"]);
+
+    private static void Send(byte action)
+    {
+        var actor = _rat.NetworkObjectId;
+        Session.RequestCare(actor, actor, _injury, action, 0);
+    }
 
     internal static void Cancel()
     {
+        var rat = _rat;
         var screen = _screen;
         _screen = null;
         _rat = null;
+        if (rat && rat.IsSpawned && _epoch != 0 && _epoch == Session.Epoch)
+            Session.RequestCare(rat.NetworkObjectId, rat.NetworkObjectId, _injury, CareRequest.Stop, 0);
         if (!screen)
             return;
         var player = GameManager.instance ? GameManager.instance.GetControlledPlayerController() : null;

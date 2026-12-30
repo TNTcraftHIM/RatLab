@@ -92,6 +92,10 @@ class RoleCardTests(unittest.TestCase):
                         self.assertIn("inherits the ping cooldown" if en else "报点冷却由新人继承", notice)
                     if role == "style.gunslinger":
                         self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
+                    if role == "style.scarecrow":
+                        self.assertEqual(keys("tip"), [use, sprint])
+                        note = "".join(s.text or "" for s in card.findall(f"dl/dd/span[@class='{lang}']"))
+                        self.assertIn("only if the robot still holds it" if en else "只有仍被扣留的鼠", note)
                     if role == "style.hunter":
                         self.assertEqual(keys("tip"), [use])
                     if role == "style.gambler":

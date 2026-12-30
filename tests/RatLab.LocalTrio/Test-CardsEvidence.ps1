@@ -109,7 +109,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
         if ($playing) {
             $lines += "kitchenNotice phase=Preparing side=$side actor=$local bowl=$pending wire=$wire left=4.935 valid=True"
             $lines += "kitchenReady actor=$local turn=1 direct=$($Role -eq 'host') valid=True"
-            $lines += "kitchenNotice phase=Pending side=$side actor=$local bowl=0 wire=$(2*$wire) left=4.940 valid=True"
+            $lines += "kitchenNotice phase=Pending side=$side actor=$local bowl=0 wire=$(2*$wire) left=7.940 valid=True"
         }
         $lines += 'OK both endpoints and witness saw the same native drop','OK only occupied seats report ready once',
             'OK only the drawn rat sees the secret before the guess'
@@ -133,7 +133,7 @@ function New-CardsLog([string]$Role, [int]$Case) {
             $lines += 'OK chef walked to the chosen bowl without a placement'
             $lines += "table r=$r stage=walk target=$target choice=$choice steps=45 travelMm=2500 errorMm=35 peakMm=93"
             $lines += 'OK native E reaches the chosen bowl before timeout'
-            $lines += "table r=$r stage=lift target=$target choice=$choice item=$item contactMm=1495 key=E leftMs=1976"
+            $lines += "table r=$r stage=lift target=$target choice=$choice item=$item contactMm=1495 key=E leftMs=5976"
         }
         $left = if ($wire -and $Case % 2) { '-0.020' } else { '0.120' }
         $lift = "kitchenNotice phase=Lifting side=$side actor=$local bowl=0 wire=$(3*$wire) left=$left valid=True"
@@ -218,14 +218,14 @@ $pilot = if ($first -cmatch ' cards r=1 .* job=Tarot ') { 'one' } else { 'two' }
 $observer = if ($first -cmatch ' bowls r=1 stage=blind side=Observer ') { 'one' } else { 'two' }
 $mouse = if ($observer -eq 'one') { 'two' } else { 'one' }
 Test-SeatWire
-Test-SeatRejection host 'advanced\.v49' 'advanced.v47' 'v49 wire layout'
-Test-SeatRejection one 'advanced\.v49' 'advanced.v44' 'v49 wire layout'
-Test-SeatRejection two 'advanced\.v49' 'advanced.v45' 'v49 wire layout'
-Test-SeatRejection host 'advanced\.v49' 'advanced.v46' 'v49 wire layout'
-Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v49 wire layout'
-Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v49 wire layout'
-Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v49 wire layout'
-Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v49 wire layout'
+Test-SeatRejection host 'advanced\.v50' 'advanced.v47' 'v50 wire layout'
+Test-SeatRejection one 'advanced\.v50' 'advanced.v44' 'v50 wire layout'
+Test-SeatRejection two 'advanced\.v50' 'advanced.v45' 'v50 wire layout'
+Test-SeatRejection host 'advanced\.v50' 'advanced.v46' 'v50 wire layout'
+Test-SeatRejection two ' payload=383 frame=379' ' payload=401 frame=397' 'v50 wire layout'
+Test-SeatRejection host ' tuning=67 ' ' tuning=68 ' 'v50 wire layout'
+Test-SeatRejection host ' payload=383 frame=379' ' payload=405 frame=401' 'v50 wire layout'
+Test-SeatRejection one ' tuning=67 ' ' tuning=72 ' 'v50 wire layout'
 Test-SeatRejection $pilot '( cards r=1 .+?job=)Tarot' '${1}Unknown' 'round 1 identity'
 Test-SeatRejection one 'plugins=\d+\.\d+\.\d+ ' 'plugins=0.0.0 ' 'four modules'
 Test-SeatRejection one 'MVID=[a-f0-9]{32}' ('MVID=' + ('e'*32)) 'inconsistent module IDs'
@@ -354,7 +354,7 @@ Test-SeatRejection one '(table r=2 stage=lift .*?item=)\d+' '${1}4999999' 'nativ
 Test-SeatRejection host '(table r=1 stage=lift .*?choice=)\d' '${1}0' 'native lift 1'
 Test-SeatRejection host '(table r=1 stage=lift .*?contactMm=)\d+' '${1}2251' 'Invalid lift reach or time 1'
 Test-SeatRejection host '(table r=1 stage=lift .*?leftMs=)\d+' '${1}0' 'Invalid lift reach or time 1'
-Test-SeatRejection one '(table r=2 stage=lift .*?leftMs=)\d+' '${1}5001' 'Invalid lift reach or time 2'
+Test-SeatRejection one '(table r=2 stage=lift .*?leftMs=)\d+' '${1}8001' 'Invalid lift reach or time 2'
 Test-SeatRejection $mouse '(table r=1 stage=held .*?by=)\d+' '${1}4999999' 'lifted bowl 1'
 Test-SeatRejection $mouse '(table r=1 stage=held .*?item=)\d+' '${1}4999999' 'lifted bowl 1'
 Test-SeatRejection one '(table r=2 stage=held .*?owner=)\d+' '${1}0' 'lifted bowl 2'
