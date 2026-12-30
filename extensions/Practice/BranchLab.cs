@@ -1,4 +1,5 @@
 using System.Linq;
+using RatLab.Advanced;
 using RatLab.Rooms;
 using UnityEngine;
 
@@ -63,7 +64,10 @@ internal static class BranchLab
         if (!RoomTemplates.TryLoad(_seed, name, out var plan, out var error, root))
         {
             Room.Trace("未载入手绘地图 · " + error);
-            Room.Toast(Room.Lessons["branch.missing"]);
+            // 选图失败时还在原课程。拼房等课程会隐藏技能栏，改用原版消息区。
+            var screen = GameCanvas.instance ? GameCanvas.instance.GetScreen<GameScreen>() : null;
+            if (screen)
+                HudArt.Notice(screen, Room.Lessons["branch.missing"], 4f);
             return false;
         }
         _custom = plan;

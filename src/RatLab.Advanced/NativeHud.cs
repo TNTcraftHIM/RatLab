@@ -19,6 +19,15 @@ internal static class HudArt
     public static readonly Vector2 Left = new(0f, 1f);
     public static readonly Vector2 Mid = new(.5f, .5f);
 
+    internal static GameMessageElement Notice(GameScreen screen, string text, float duration)
+    {
+        var notice = Object.Instantiate(screen.GameMessageElementPrefab, screen.GameMessageParent, false);
+        notice.PlaySoundOnDestroy = false;
+        notice.Timer = 10f - duration; // 原版计到 10 秒收起。
+        notice.MessageText.text = text;
+        return notice;
+    }
+
     public static RectTransform Rect(Transform parent, string name, Vector2 anchor, float x, float y, float w, float h)
     {
         var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -381,10 +390,7 @@ internal static partial class NativeHud
     private static void ShortNotice(ref GameMessageElement notice, string text, float duration)
     {
         ClearNotice(ref notice);
-        notice = Object.Instantiate(_screen.GameMessageElementPrefab, _screen.GameMessageParent, false);
-        notice.PlaySoundOnDestroy = false;
-        notice.Timer = 10f - duration; // 原版计到 10 秒收起。
-        notice.MessageText.text = text;
+        notice = HudArt.Notice(_screen, text, duration);
     }
 
     // 用原版消息区，给机器厨师和敲锅留出中央警告。换身体、重复收帧都不重播。
