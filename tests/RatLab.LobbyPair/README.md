@@ -26,7 +26,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 房主临时切为简体中文，客机临时切为英文。检查原生用户名 host 与 one、两端实际加载的插件、网络编号及双方的上报清单。两端都能在大厅看到本地化的模组设置便签。打开面板前已有房主的设置快照。
 
-两端均核对大厅频道 `ratlab.lobby.3`。加载 Advanced 的一端还须报告 `ratlab.advanced.v39`，Maps 两端另核对 `ratlab.rooms.7.` 加上 `$version`。Missing 客机只报告大厅频道。按实际注册的配置项核对 Advanced 104 个键、QoL 3 个键和 Rooms 5 个键。四插件共 107 个，六插件共 112 个，缺件客机为 0。同版本号的早期构建仍可能有不同内容，核对插件时以当批归档和 DLL 摘要为准。
+两端均核对大厅频道 `ratlab.lobby.3`。加载 Advanced 的一端还须报告 `ratlab.advanced.v42`，Maps 两端另核对 `ratlab.rooms.7.` 加上 `$version`。Missing 客机只报告大厅频道。按实际注册的配置项核对 Advanced 104 个键、QoL 3 个键和 Rooms 5 个键。四插件共 107 个，六插件共 112 个，缺件客机为 0。同版本号的早期构建仍可能有不同内容，核对插件时以当批归档和 DLL 摘要为准。
 
 探针通过原生输入查询提供单帧 F8。房主进入 LobbySettingsScreen，客机进入 PauseScreen 并隐藏原生的开始游戏菜单。用原生按钮的鼠标进入、按下、松开及离开事件翻页。检查名单的姓名、自己标记、版本、已报项一致或未上报提示。在模块详情中切换两名玩家，核对每项版本。缺件时需分别显示 advanced 和 qol 未上报。
 

@@ -24,10 +24,11 @@ public class RosterTests
     }
 
     [Fact]
-    public void V39AppendsOneCageMultiplierByteAfterGunRecall()
+    public void V42KeepsTheFullFrameLayoutForRolesAndRoundEnd()
     {
-        Assert.Equal("ratlab.advanced.v39", Session.Channel);
+        Assert.Equal("ratlab.advanced.v42", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
+        Assert.Equal("ratlab.advanced.v39", TestProtocol.PreviousChannel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
@@ -107,6 +108,21 @@ public class RosterTests
 
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
         Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
+    }
+
+    [Fact]
+    public void TaskFrameIsThirtyThreeBytesIncludingTheEpoch()
+    {
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<TaskFrame>());
+        Assert.Equal(29, Marshal.SizeOf<TaskFrame>());
+        Assert.Equal(33, sizeof(uint) + Unsafe.SizeOf<TaskFrame>());
+        static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<TaskFrame>(field).ToInt32());
+        Offset(0, nameof(TaskFrame.Phase));
+        Offset(4, nameof(TaskFrame.Actor));
+        Offset(12, nameof(TaskFrame.Layout));
+        Offset(16, nameof(TaskFrame.TaskProgress));
+        Offset(20, nameof(TaskFrame.GoalLockUntil));
+        Offset(28, nameof(TaskFrame.Features));
     }
 
     [Fact]

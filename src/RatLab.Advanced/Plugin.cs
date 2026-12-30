@@ -244,18 +244,18 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
         {
             var player = Round.ControlledPlayer(id);
-            if (player)
-                Session.Send(id, Session.Roles ? Jobs.State(player) : new Frame
+            if (!player)
+                continue;
+            if (Session.Roles)
+                Session.Send(id, Jobs.State(player));
+            else
+                Session.SendTasks(id, new TaskFrame
                 {
                     Phase = Phase.Tasks,
                     Actor = player.NetworkObjectId,
                     Layout = Restaurant.Layout,
-                    GoalLockUntil = GoalLock.Until,
                     TaskProgress = ServiceTask.Progress,
-                    Tuning = Tuning.Defaults,
-                    Style = ChefStyle.None,
-                    TrapMeters = -1,
-                    BreathWait = -1
+                    GoalLockUntil = GoalLock.Until
                 });
         }
         if (Session.Roles)

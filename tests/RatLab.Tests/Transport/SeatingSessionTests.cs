@@ -15,20 +15,20 @@ public partial class SessionTests
         var moved = Tasks with { Layout = 0x1000 | 3078, TaskProgress = TaskProgress.Pack((int)OvenProgress.Storage, 0, 0) };
         int[] invalid = { 0x1000, 0x1006, 0x1000 | 3079, 0x1000 | 3080, 0x2000 | 8 };
         foreach (int layout in invalid)
-            Session.Send(7, moved with { Layout = layout });
-        Session.Send(7, moved);
+            Session.SendTasks(7, TaskInput(moved with { Layout = layout }));
+        Session.SendTasks(7, TaskInput(moved));
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
-        Assert.Equal(FrameBytes, wire.Length);
-        Assert.Equal(moved.Layout, BitConverter.ToInt32(wire, sizeof(uint) + 100));
-        Assert.Equal(moved.TaskProgress, BitConverter.ToInt32(wire, 137));
+        Assert.Equal(TaskFrameBytes, wire.Length);
+        Assert.Equal(moved.Layout, BitConverter.ToInt32(wire, 16));
+        Assert.Equal(moved.TaskProgress, BitConverter.ToInt32(wire, 20));
 
         ReconnectAsClient();
         foreach (int layout in invalid)
-            Bus.Inject(0, Encode(epoch, moved with { Layout = layout }));
+            Bus.Inject(0, EncodeTasks(epoch, moved with { Layout = layout }));
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, wire);
         foreach (int layout in invalid)
-            Bus.Inject(0, Encode(epoch, moved with { Layout = layout }));
+            Bus.Inject(0, EncodeTasks(epoch, moved with { Layout = layout }));
         Assert.Equal(moved, Assert.Single(LocalView.Received));
 
         ChangeState(GameState.InLobby);
@@ -36,7 +36,7 @@ public partial class SessionTests
         Bus.Inject(0, wire);
         Assert.Equal(0u, Session.Epoch);
         var next = Tasks with { Layout = 8, TaskProgress = (int)OvenProgress.Idle };
-        Bus.Inject(0, Encode(epoch == 1 ? 2u : 1u, next));
+        Bus.Inject(0, EncodeTasks(epoch == 1 ? 2u : 1u, next));
         Bus.Inject(0, wire);
         Assert.Equal(new[] { moved, default, next }, LocalView.Received);
     }

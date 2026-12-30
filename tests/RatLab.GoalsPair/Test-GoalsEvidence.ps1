@@ -141,6 +141,10 @@ try {
         Write-Host "Rejected $count changed observations for $Token. Original logs untouched."
         return
     }
+    Test-GoalRejection host 'channel=ratlab\.advanced\.v42' 'channel=ratlab.advanced.v39' 'expected exactly one ^channel='
+    foreach ($size in 29,32,34,379) {
+        Test-GoalRejection one 'payload=379 tasks=33' "payload=379 tasks=$size" 'expected exactly one ^channel='
+    }
     Test-GoalRejection one 'enabled=64 lock=3' 'enabled=4 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection host 'enabled=67 lock=3' 'enabled=3 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'

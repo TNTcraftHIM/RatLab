@@ -16,7 +16,7 @@ function New-ReorderLog([string]$role) {
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
     "$p channel=ratlab.rooms.7.$version"
-    "$p advancedChannel=ratlab.advanced.v39"
+    "$p advancedChannel=ratlab.advanced.v42"
     "$p OK ten mouse jobs and seven chef styles enabled by default"
     "$p version=$version modules=$ids rooms=$rooms"
     for ($r=1; $r -le $matrix.Count; $r++) {

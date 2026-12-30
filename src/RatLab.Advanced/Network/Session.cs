@@ -5,11 +5,12 @@ using Unity.Netcode;
 
 namespace RatLab.Advanced;
 
-/// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
+/// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v39";
+    internal const string Channel = "ratlab.advanced.v42";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
+    private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
     private static readonly int SightBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ScoutSignal>();
@@ -266,6 +267,7 @@ internal static class Session
         if (!Playing)
             return;
         int size = reader.Length - reader.Position;
+        bool isFrame = size == FrameBytes || size == TaskFrameBytes;
         if (_network.IsHost)
         {
             if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
@@ -274,11 +276,11 @@ internal static class Session
                 return;
         }
         else if (sender != NetworkManager.ServerClientId ||
-            (size != FrameBytes && (_phase != Phase.Match || (size != CastBytes && size != SightBytes))))
+            (!isFrame && (_phase != Phase.Match || (size != CastBytes && size != SightBytes))))
             return;
 
         reader.ReadValueSafe(out uint epoch);
-        if (epoch == 0 || (_epoch != 0 ? epoch != _epoch : epoch == _previous || size != FrameBytes))
+        if (epoch == 0 || (_epoch != 0 ? epoch != _epoch : epoch == _previous || !isFrame))
             return;
 
         if (size == SightBytes)
@@ -338,6 +340,14 @@ internal static class Session
             return;
         }
 
+        if (size == TaskFrameBytes)
+        {
+            reader.ReadValueSafe(out TaskFrame tasks);
+            if (ValidTasks(tasks) && AcceptFrame(epoch, tasks.Phase, tasks.Features))
+                LocalView.Receive(tasks.Expand());
+            return;
+        }
+
         reader.ReadValueSafe(out Frame frame);
         if (frame.Phase == Phase.Off)
         {
@@ -345,37 +355,32 @@ internal static class Session
                 EndMatch();
             return;
         }
-        // 首帧锁定本局模式和任务开关，后续帧不得改变。
-        if ((_epoch != 0 && (frame.Phase != _phase || frame.Features != _features)) ||
-            !ValidMatch(frame, _network.LocalClientId))
-            return;
-        if (_epoch == 0)
-            Open(epoch, frame.Phase, frame.Features);
-        LocalView.Receive(frame);
+        if (ValidRoles(frame, _network.LocalClientId) && AcceptFrame(epoch, frame.Phase, frame.Features))
+            LocalView.Receive(frame);
+    }
+
+    // 首份有效帧锁定本局模式和任务开关。
+    private static bool AcceptFrame(uint epoch, Phase phase, TaskFeatures features)
+    {
+        if (_epoch != 0)
+            return phase == _phase && features == _features;
+        Open(epoch, phase, features);
+        return true;
     }
 
     private static bool ValidOff(in Frame frame) => frame.Features == TaskFeatures.None &&
         frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty && frame.GunRecallUntil == 0 &&
         frame.CageMultiplier == 0;
 
-    private static bool ValidMatch(in Frame frame, ulong recipient) =>
-        (frame.Features & ~TaskFeatures.All) == 0 && Seating.Valid(frame.Layout) &&
-        TaskProgress.Valid(frame.TaskProgress) && ValidTime(frame.GoalLockUntil) &&
-        (frame.Phase == Phase.Tasks ? NoRoles(frame) : frame.Phase == Phase.Match && ValidRoles(frame, recipient));
+    private static bool ValidMatch(int layout, int progress, double until, TaskFeatures features) =>
+        (features & ~TaskFeatures.All) == 0 && Seating.Valid(layout) && TaskProgress.Valid(progress) && ValidTime(until);
 
-    // 纯任务局只发送身体编号、布局、任务进度、暂停时刻和内容开关。
-    private static bool NoRoles(in Frame f) =>
-        f.Job == Job.None && f.Style == ChefStyle.None && f.TrapMeters == -1 && f.BreathWait == -1 &&
-        f.BoostUntil == 0 && f.EscapeLock == 0 && f.Wait == 0 && f.GripLock == 0 && f.Cooldown == 0 &&
-        f.Cue == Cue.None && f.Sequence == 0 && f.X == 0 && f.Y == 0 && f.Z == 0 && f.CueUntil == 0 &&
-        f.WispActorPlusOne == 0 && f.HiddenUntil == 0 && f.BreathCharge == 0 && f.Energy == 0 && f.Struggle == 0 &&
-        f.MoveWait == 0 && f.CageSite == 0 && f.CloakActor == 0 && f.CloakAt == 0 && f.Cloak == CloakPhase.None &&
-        f.RotationAt == 0 && f.CarryBoost == 0 && f.PuppetActor == 0 && f.PuppetShell == 0 &&
-        f.MoleOwnerPlusOne == 0 && f.HuntUntil == 0 && f.HuntTier == 0 && f.Duel.Empty && f.Exile.Empty &&
-        f.GunRecallUntil == 0 && f.CageMultiplier == 0 && f.Tuning.Equals(Tuning.Defaults);
+    private static bool ValidTasks(in TaskFrame frame) => frame.Phase == Phase.Tasks &&
+        ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
+        frame.Phase == Phase.Match && ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features) &&
         frame.Job is >= Job.None and <= Job.Mole or Job.Wisp &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
             frame.Job is not (Job.Chef or Job.Ghost or Job.Mole))) &&
@@ -525,19 +530,36 @@ internal static class Session
                 _messages.SendNamedMessage(Channel, id, packet, NetworkDelivery.ReliableSequenced);
     }
 
+    private static bool CanSend(ulong to) => _host && Epoch != 0 && _network.ConnectedClients.ContainsKey(to);
+
+    public static void SendTasks(ulong to, TaskFrame value)
+    {
+        if (!CanSend(to) || _phase != Phase.Tasks || !ValidTasks(value) ||
+            (value.Features != TaskFeatures.None && value.Features != _features))
+            return;
+        value.Features = _features;
+        if (to == _network.LocalClientId)
+            LocalView.Receive(value.Expand());
+        else
+            SendFrame(to, in value);
+    }
+
     public static void Send(ulong to, Frame value)
     {
-        if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) ||
-            (value.Phase == Phase.Off ? !ValidOff(value) : value.Phase != _phase || !ValidMatch(value, to)))
+        if (!CanSend(to) ||
+            (value.Phase == Phase.Off ? !ValidOff(value) : _phase != Phase.Match || !ValidRoles(value, to)))
             return;
         if (value.Phase != Phase.Off)
             value.Features = _features;
         if (to == _network.LocalClientId)
-        {
             LocalView.Receive(value);
-            return;
-        }
-        using var packet = new FastBufferWriter(FrameBytes, Allocator.Temp);
+        else
+            SendFrame(to, in value);
+    }
+
+    private static void SendFrame<T>(ulong to, in T value) where T : unmanaged, INetworkSerializeByMemcpy
+    {
+        using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<T>(), Allocator.Temp);
         packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in value);
         _messages.SendNamedMessage(Channel, to, packet, NetworkDelivery.ReliableSequenced);

@@ -18,8 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
-// This verifier knows the v39 wire layout. A package patch number cannot select another layout.
-const string AdvancedChannel = "ratlab.advanced.v39";
+// This verifier knows the v42 wire layout. A package patch number cannot select another layout.
+const string AdvancedChannel = "ratlab.advanced.v42";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
     "System.Action`3<UnityEngine.Transform,UnityEngine.Vector3,UnityEngine.Quaternion>)";
 var expected = new Dictionary<string, (string Id, int Patches)>
@@ -1025,7 +1025,7 @@ static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
         !state.Body.Instructions.Any(i => i.Offset < select.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "ChefController" }),
         "Send the same Wisp body to all roles before testing whether the recipient is a chef.");
-    foreach (string gate in new[] { "NoRoles", "ValidOff" })
+    foreach (string gate in new[] { "ValidRoles", "ValidOff" })
         Require(Method("Session", gate).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { FullName: actor }), $"Reject stray Wisp IDs in Session.{gate}.");
     var apply = Method("WispVisual", "Apply");
@@ -2112,6 +2112,12 @@ static void CheckTuning(ModuleDefinition plugin)
             "System.Double RatLab.Advanced.Frame::GunRecallUntil", "System.Byte RatLab.Advanced.Frame::CageMultiplier" }) &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 63 && Bytes(frame) == 375 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the 375-byte frame and 18-byte exile report layouts.");
+    // 纯任务包没有职业字段。幽影鼠、召回和饥饿倍率的还原值由双端探针核对。
+    var tasks = plugin.GetType("RatLab.Advanced.TaskFrame");
+    Require(Bytes(tasks) == 29 && tasks.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
+        tasks.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(
+            new[] { "Phase Phase", "UInt64 Actor", "Int32 Layout", "Int32 TaskProgress", "Double GoalLockUntil", "TaskFeatures Features" }),
+        "Keep the 29-byte task body in wire order, with the four-byte epoch first.");
     var cast = plugin.GetType("RatLab.Advanced.Cast");
     Require(Bytes(cast) == 36 && cast.Fields.Where(f => !f.IsStatic).Select(f => f.Name).SequenceEqual(
         new[] { "Kind", "Actor", "Start", "X", "Y", "Z", "Yaw" }), "Keep the 36-byte cast body in wire order.");
@@ -2120,8 +2126,8 @@ static void CheckTuning(ModuleDefinition plugin)
         sight.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(
             new[] { "UInt64 Chef", "UInt64 Rat", "Double SampledAt", "Byte Seen" }),
         "Keep the scout signal at 25 bytes plus its four-byte epoch, without adding it to the role frame.");
-    foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"),
-        ("ScoutSignal", "SightBytes") })
+    foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("TaskFrame", "TaskFrameBytes"),
+        ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"), ("ScoutSignal", "SightBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
             $"System.Int32 Unity.Netcode.FastBufferWriter::GetWriteSize<RatLab.Advanced.{type}>()", hasThis: false)[0];
@@ -2310,7 +2316,7 @@ static void CheckGunRecall(ModuleDefinition plugin)
         write.Body.Instructions.Any(i => i.Offset < timer.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
             i.Previous?.OpCode.Code == Code.Ldc_I4_6 && i.Operand is Instruction skip && skip.Offset > timer.Next.Offset),
         "Send the recall deadline only to the gunslinger.");
-    foreach (string gate in new[] { "ValidOff", "NoRoles", "ValidDuel" })
+    foreach (string gate in new[] { "ValidOff", "ValidDuel" })
         Require(Method("Session", gate).Body.Instructions.Any(i => i.Operand is FieldReference { FullName: clock } &&
             i.Next?.Operand is 0d), $"Reject misplaced recall deadlines in {gate}.");
     Require(Call(Method("Session", "ValidDuel"), "Session", "ValidTime").Previous?.Operand is FieldReference { FullName: clock },
@@ -2397,10 +2403,21 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var request = Method("Plugin", "RequestDuel");
     foreach (string route in new[] { "RequestDuel", "Receive" })
         Calls(Method("Session", route), request.FullName, hasThis: false);
-    foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send" })
-        Require(Method("Session", route).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr &&
-            i.Operand as string == AdvancedChannel),
+    foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send", "SendTasks" })
+    {
+        var entry = Method("Session", route);
+        string operation = route == "Poll" ? "RegisterNamedMessageHandler" : "SendNamedMessage";
+        // 两种帧可以共用发送函数。沿实际调用核对频道，不依赖辅助函数名。
+        var routes = entry.Body.Instructions.Where(i => i.OpCode.Code == Code.Call).Select(i => i.Operand)
+            .OfType<MethodReference>().Where(m => m.DeclaringType.FullName == entry.DeclaringType.FullName)
+            .Select(m => m.Resolve()).Prepend(entry);
+        Require(routes.Any(m => m.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr && i.Operand as string == AdvancedChannel) &&
+            m.Body.Instructions.Any(i => i.Operand is MethodReference called &&
+                called.DeclaringType.FullName == "Unity.Netcode.CustomMessagingManager" && called.Name == operation)),
             $"Recheck the match channel used by Session.{route}.");
+    }
+    foreach (string route in new[] { "Send", "SendTasks" })
+        Call(Method("Plugin", "Broadcast"), "Session", route);
     var sender = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
     Require(sender.Offset < Call(request, "ChefSkills", "Challenge").Offset &&
         sender.Offset < Call(request, "Duel", "Fire").Offset,
@@ -3099,7 +3116,7 @@ static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List
     Require(send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { FullName: rate } &&
         Local("NativeHud", "Draw").Body.Instructions.Any(i => i.Operand is FieldReference { FullName: rate }),
         "Show the per-player multiplier sent by the host.");
-    foreach (string gate in new[] { "ValidOff", "NoRoles", "ValidRoles" })
+    foreach (string gate in new[] { "ValidOff", "ValidRoles" })
         Require(Local("Session", gate).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { FullName: rate }), $"Validate cage hunger in Session.{gate}.");
     // 零单独通过，其余从 2 起查表，3、5 和越界值均走拒绝分支。

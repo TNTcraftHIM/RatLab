@@ -8,7 +8,7 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
-    private const int FeaturesByte = sizeof(uint) + 254;
+    private const int TaskFeaturesByte = 32;
     private const TaskFeatures RetiredFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
 
     // This path uses real lobby reports, host presets, opening draws and private frames.
@@ -27,7 +27,8 @@ internal static partial class Scenarios
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
         priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32",
+            "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38", "0.0.39", "0.0.40", "0.0.41" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);
@@ -59,6 +60,7 @@ internal static partial class Scenarios
             StockPhone(phone) && TaskScene.PhoneShows == shows &&
             Last(Chef).TrapMeters == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
             "turning off tasks preserves roles and their trap setting while disabling all task overrides");
+        var roleFrame = (byte[])Snapshot(Chef).Clone();
         CheckOriginalQuestions();
         CheckBottle(false);
 
@@ -71,8 +73,8 @@ internal static partial class Scenarios
             int attempts = UiProbe.CableAttempts;
             BeginServiceRound(original);
             Tick(Time.time + 1);
-            var packets = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-            Require(packets.Length > 0 && packets.All(m => Decode<Frame>(m.Bytes).Features == TaskFeatures.Phone) &&
+            var packets = StatePackets(start, withRoles);
+            Require(packets.All(packet => DecodeSnapshot(packet).Features == TaskFeatures.Phone) &&
                 Last(Runner).Features == TaskFeatures.Phone && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
                 Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
                 "all live frames enable only the random phone and the only replacement is an approved card");
@@ -137,30 +139,25 @@ internal static partial class Scenarios
         key.StartInteract(Runner);
         Require(key.Starts == 0, "the goal lock blocks a revealed safe even when roles are off");
         byte[] snapshot = Snapshot(Chef);
-        var expected = Decode<Frame>(snapshot);
+        // Compare against the host's local state, independent of the compact encoder and decoder.
+        var expected = Last(Runner);
+        expected.Actor = Chef.NetworkObjectId;
+        BitConverter.GetBytes(_epoch).CopyTo(roleFrame, 0);
         AsGuest(Chef, messages =>
         {
             CheckBottle(false);
             Require(UiProbe.Hud == $"tasks/{Chef.NetworkObjectId}" && UiProbe.CableOrder == 0 &&
-                Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
-                "a guest adopts the exact live task snapshot without applying any experimental settings");
+                snapshot.Length == TaskFrameBytes && Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
+                "the guest restores the host's task state and neutral role defaults from 33 bytes");
+            var legacy = (byte[])UiProbe.LocalFrame.Clone();
+            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 225);
+            messages.Inject(0, legacy);
+            messages.Inject(0, roleFrame);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
+                "neither a full-size task frame nor a same-epoch chef frame can change a tasks-only round");
             var changed = (byte[])snapshot.Clone();
-            BitConverter.GetBytes(1UL).CopyTo(changed, 72);
-            messages.Inject(0, changed);
-            Draw();
-            Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a task frame cannot introduce a wisp marker");
-            changed = (byte[])snapshot.Clone();
-            BitConverter.GetBytes(Net.ServerTime.Time + 90).CopyTo(changed, sizeof(uint) + 366);
-            messages.Inject(0, changed);
-            Draw();
-            Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a tasks-only frame cannot add a gun recall timer");
-            changed = (byte[])snapshot.Clone();
-            changed[378] = 2;
-            messages.Inject(0, changed);
-            Draw();
-            Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a tasks-only frame cannot charge cage hunger");
-            changed = (byte[])snapshot.Clone();
-            changed[FeaturesByte] = (byte)TaskFeatures.All;
+            changed[TaskFeaturesByte] = (byte)TaskFeatures.All;
             messages.Inject(0, changed);
             InputController.instance.sprint = true;
             Tick(Time.time + .125f);
@@ -169,16 +166,30 @@ internal static partial class Scenarios
             key.StartInteract(Chef);
             Require(messages.Sent.Count == 0 && key.Starts == 0 && Decode<Frame>(UiProbe.LocalFrame).Equals(expected) &&
                 UiProbe.CableOrder == 0, "a changed feature mask cannot unlock tasks or activate chef input");
+            Tick(Time.time + 1.375f);
+            Draw();
+            Require(UiProbe.LocalFrame != null, "a task frame still draws after 1.5 seconds");
+            messages.Inject(0, roleFrame);
+            Tick(Time.time + .125f);
+            Draw();
+            key.StartInteract(Chef);
+            Require(UiProbe.LocalFrame == null && UiProbe.Hud == null && key.Starts == 0,
+                "a rejected role frame cannot refresh the 1.6-second task HUD or shorten the server lock");
+            messages.Inject(0, snapshot);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a fresh task frame restores the original deadline");
             Game.CurrentGameState.Value = GameState.InLobby;
-            Require(UiProbe.CableOrder == 0 && TaskScene.Notes.All(note => note.Texts.All(cell => cell.text != "?")),
-                "returning to the lobby restores the original wires and both papers");
+            Draw();
+            Require(UiProbe.LocalFrame == null && TaskScene.ReceivedProgress() == 0 && UiProbe.CableOrder == 0 &&
+                TaskScene.Notes.All(note => note.Texts.All(cell => cell.text != "?")),
+                "returning to the lobby clears task state and restores the original wires and both papers");
             CheckBottle(false);
         }, snapshot);
         Game.CurrentGameState.Value = GameState.InGame;
         var stale = (byte[])snapshot.Clone();
-        stale[FeaturesByte] = (byte)RetiredFeatures;
+        stale[TaskFeaturesByte] = (byte)RetiredFeatures;
         int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete);
-        BitConverter.GetBytes(packed).CopyTo(stale, sizeof(uint) + 133);
+        BitConverter.GetBytes(packed).CopyTo(stale, 20);
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff),
@@ -199,6 +210,15 @@ internal static partial class Scenarios
         BeginServiceRound(original);
         Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.None &&
             Last(Chef).GoalLockUntil == 0 && UiProbe.CableOrder == 0, "a later role match inherits no task flags or lock");
+        var taskFrame = (byte[])snapshot.Clone();
+        BitConverter.GetBytes(_epoch).CopyTo(taskFrame, 0);
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, taskFrame);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame) is { Phase: Phase.Match, Job: Job.Chef, GoalLockUntil: 0 },
+                "a same-epoch task frame cannot disable a guest chef or restore the old lock");
+        });
     }
 
     private static void CheckNativeSafe()
@@ -236,9 +256,9 @@ internal static partial class Scenarios
             UiProbe.RejectNextCableOrder = true;
             Begin(roles, (byte)RetiredFeatures);
             Tick(Time.time + 1);
-            var packets = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == FrameBytes).ToArray();
+            var packets = StatePackets(start, roles);
             const TaskFeatures remaining = TaskFeatures.Bottle | TaskFeatures.Notes;
-            Require(packets.Length > 0 && packets.All(m => Decode<Frame>(m.Bytes).Features == remaining) &&
+            Require(packets.All(packet => DecodeSnapshot(packet).Features == remaining) &&
                 Last(Runner).Features == remaining && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts + 1,
                 "an isolated failed shuffle suppresses cables for the entire round without retrying");
         }
@@ -252,7 +272,7 @@ internal static partial class Scenarios
         {
             Begin(false, mask);
             bool cables = (mask & (byte)TaskFeatures.Cables) != 0;
-            Require(Last(Runner).Features == (TaskFeatures)mask && Snapshot(Chef)[FeaturesByte] == mask &&
+            Require(Last(Runner).Features == (TaskFeatures)mask && Snapshot(Chef)[TaskFeaturesByte] == mask &&
                 UiProbe.CableOrder == (cables ? 1 + _epoch % 23 : 0),
                 $"isolated feature mask {mask} reaches both teams");
             CheckBottle((mask & (byte)TaskFeatures.Bottle) != 0);
@@ -334,7 +354,7 @@ internal static partial class Scenarios
     private static void CheckGuestBottleGrades(byte[] snapshot)
     {
         var sample = (byte[])snapshot.Clone();
-        sample[FeaturesByte] = (byte)TaskFeatures.Bottle;
+        sample[TaskFeaturesByte] = (byte)TaskFeatures.Bottle;
         for (uint grade = 0; grade < 3; grade++)
         {
             _epoch = 300 + grade;

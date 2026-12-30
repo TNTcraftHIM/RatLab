@@ -38,7 +38,7 @@ internal static partial class Scenarios
             int shows = TaskScene.PhoneShows;
             messages.Inject(0, packet);
             var changed = (byte[])packet.Clone();
-            changed[FeaturesByte] = 0;
+            changed[changed.Length == TaskFrameBytes ? TaskFeaturesByte : sizeof(uint) + 254] = 0;
             messages.Inject(0, changed);
             Draw();
             Require(PhoneMatches(guest, number) && TaskScene.PhoneShows == shows && messages.Sent.Count == 0 &&
@@ -93,7 +93,7 @@ internal static partial class Scenarios
             TaskScene.PhonePaperReady = true;
             Tick(Time.time + 1);
             Require(StockPhone(phone) && TaskScene.PhoneShows == shows + 1 && Last(Runner).Features == TaskFeatures.None &&
-                Bus.Sent.Skip(sent).Where(p => p.Bytes.Length == FrameBytes).All(p => Decode<Frame>(p.Bytes).Features == TaskFeatures.None),
+                StatePackets(sent, MatchOption("Enabled").Value).All(packet => DecodeSnapshot(packet).Features == TaskFeatures.None),
                 "an unavailable host note keeps every recipient on stock dialing from the first frame through recovery");
             TaskScene.Phones = new[] { phone, new PhoneInteractable() };
             BeginServiceRound(goals);

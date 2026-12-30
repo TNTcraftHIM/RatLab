@@ -39,24 +39,12 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v23' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v24' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v25' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v26' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v27' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v28' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v29' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v30' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v31' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v32' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v33' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v34' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v35' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v36' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v37' 'channel='
-    Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v38' 'channel='
+    foreach ($old in 23..39) {
+        Test-RushRejection host 'channel=ratlab\.advanced\.v42' "channel=ratlab.advanced.v$old" 'channel='
+    }
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.39 ' 'plugins='
+    Test-RushRejection host 'payload=379 frame=375' 'payload=33 frame=29' 'channel='
     Test-RushRejection host 'payload=379 frame=375' 'payload=233 frame=229' 'channel='
     Test-RushRejection host 'payload=379 frame=375' 'payload=234 frame=230' 'channel='
     Test-RushRejection host 'payload=379 frame=375' 'payload=300 frame=296' 'channel='
@@ -66,7 +54,7 @@ try {
     Test-RushRejection host 'tuning=63' 'tuning=62' 'channel='
     Test-RushRejection host 'sight=29' 'sight=28' 'channel='
     Test-RushRejection $seats.None ' cast=40 ' ' cast=36 ' 'channel='
-    Test-RushRejection $seats.Fighter ' OK v39 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
+    Test-RushRejection $seats.Fighter ' OK v42 wire sizes' ' unexpected packet bytes=99 sender=1' 'unexpected errors'
     Test-RushRejection $seats.None ' saveHook=True ' ' saveHook=False ' 'saveHook=True'
     Test-RushRejection $seats.Fighter 'tugSettings required=10' 'tugSettings required=6' 'tugSettings required='
     Test-RushRejection $seats.Chef 'huntSettings seconds=20' 'huntSettings seconds=7' 'huntSettings seconds='

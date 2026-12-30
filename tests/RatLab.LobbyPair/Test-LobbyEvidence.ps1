@@ -191,7 +191,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $installed = $role -ceq 'host' -or $Mode -cne 'missing'
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
-            $rows += 'OK channel ratlab.advanced.v39','OK fighter default 10 and range 2 to 30',
+            $rows += 'OK channel ratlab.advanced.v42','OK fighter default 10 and range 2 to 30',
                 'OK gun recall default 90 and range 30 to 180',
                 'OK cage hunger defaults on',
                 'OK MoleSwapTenths default 30 and range 10 to 100',
@@ -683,11 +683,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localValue' { $rows = $rows -replace 'Robot chef duration \(s\)/13','Robot chef duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v39','ratlab.advanced.v38' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v42','ratlab.advanced.v38' }
+                'previousAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v42','ratlab.advanced.v39' }
                 'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
                 'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.39') }
                 'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.39') }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v39' }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v42' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -729,7 +730,7 @@ Test-LobbySample both ''
 Test-LobbySample missing ''
 Test-LobbySample maps ''
 foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','details','writes','disk','wrongModules','stale','snapshot','slow','exception','duplicate',
-    'oldChannel','oldAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','noNoteData','extraChange','duplicateFeature',
+    'oldChannel','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','noNoteData','extraChange','duplicateFeature',
     'extraRat','oddPresses','coupledCooldown','unrestoredPresses','wrongPressRange','localPresses','wrongPressHint',
     'badEnd','wrongRoot','onePlayer','oversize','wrongPreview','wrongGroup','otherSwitch','wrongWrite','wrongPlans','oldPool',
     'oldPoolSize','wrongHeistTotal','staleHeistView','exileOn','wrongOvensTotal','wrongToiletsTotal','staleOvensView','ovensDisablePool','wrongGoalTag','legacyBound','oldConfig',

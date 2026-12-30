@@ -258,6 +258,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var frame = AdvancedType("Frame");
         var tuning = AdvancedType("Tuning");
         int bytes = (int)Advanced("Session", "FrameBytes");
+        int taskBytes = (int)Advanced("Session", "TaskFrameBytes");
+        Require(taskBytes == 33 && Marshal.SizeOf(AdvancedType("TaskFrame")) == taskBytes - sizeof(uint),
+            "33-byte Advanced task state");
         Require(bytes == 379 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 63 &&
             tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 63 &&
             Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 && Marshal.OffsetOf(frame, "GunRecallUntil").ToInt32() == 366 &&
@@ -292,7 +295,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (!MapsOnly)
         {
             var advancedChannel = (string)Advanced("Session", "Channel");
-            Require(advancedChannel == "ratlab.advanced.v39", "compatible advanced channel");
+            Require(advancedChannel == "ratlab.advanced.v42", "compatible advanced channel");
             Log("advancedChannel=" + advancedChannel);
             CheckAdvancedBuild();
         }

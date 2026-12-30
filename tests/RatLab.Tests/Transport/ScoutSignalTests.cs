@@ -121,7 +121,8 @@ public partial class SessionTests
         Assert.Empty(Bus.Sent);
         Assert.Empty(ScoutAlert.Received);
         ReconnectAsClient();
-        Bus.Inject(0, Encode(81, Tasks));
+        Bus.Inject(0, EncodeTasks(81, Tasks));
+        Assert.Equal(Tasks, Assert.Single(LocalView.Received));
         Bus.Inject(0, Encode(81, Sight));
         Session.ReportSight(Sight.Chef, Sight.Rat, Sight.SampledAt, true);
         Assert.Empty(Bus.Sent);

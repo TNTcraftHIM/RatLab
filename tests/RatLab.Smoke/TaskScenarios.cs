@@ -142,7 +142,8 @@ internal static partial class Scenarios
     private static byte[] WithPlan(byte[] snapshot, int plan, bool annexOven = false)
     {
         var frame = (byte[])snapshot.Clone();
-        BitConverter.GetBytes((plan << 3) | (annexOven ? 0x1000 : 0)).CopyTo(frame, sizeof(uint) + 100);
+        int layout = frame.Length == TaskFrameBytes ? 16 : sizeof(uint) + 100;
+        BitConverter.GetBytes((plan << 3) | (annexOven ? 0x1000 : 0)).CopyTo(frame, layout);
         return frame;
     }
 

@@ -9,6 +9,8 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
+    private const int FrameBytes = 379;
+    private const int TaskFrameBytes = 33;
     private static double Server => Net.ServerTime.Time;
     private static double LockUntil => (double)Read(Frame, "GoalLockUntil");
     private static string Stamp(double n) => BitConverter.DoubleToInt64Bits(n).ToString(CultureInfo.InvariantCulture);
@@ -34,28 +36,35 @@ public sealed partial class TrioProbe
     // A reader copied by value shares its cursor with NGO. Never advance the original reader.
     private static void ObserveWire(ulong sender, FastBufferReader reader)
     {
-        if (Host || reader.Length - reader.Position != 379 || _round is not (1 or 2 or 3))
+        if (_round is not (1 or 2 or 3))
             return;
-        var data = reader.ToArray();
         int pos = reader.Position;
-        int phase = BitConverter.ToInt32(data, pos + 20);
-        if (phase == 0)
-            return;
-        if (phase != 2 || data[pos + 211] != 90 || data[pos + 258] != 0 || data.Skip(pos + 259).Any(b => b != 0) ||
-            BitConverter.ToInt32(data, pos + 24) != 0 ||
-            BitConverter.ToUInt64(data, pos + 72) != 0 ||
-            BitConverter.ToInt32(data, pos + 100) != 5 || BitConverter.ToInt32(data, pos + 104) != 0 ||
-            BitConverter.ToSingle(data, pos + 254) != -1 || BitConverter.ToSingle(data, pos + 88) != -1)
+        int size = reader.Length - pos;
+        if (Host || sender != NetworkManager.ServerClientId || size is not (TaskFrameBytes or FrameBytes))
+        {
             _wireBad++;
+            return;
+        }
+        var data = reader.ToArray();
+        if (size == FrameBytes)
+        {
+            // Off still uses the full frame. The old full-size Tasks packet must fail.
+            if (BitConverter.ToInt32(data, pos + 20) != 0)
+                _wireBad++;
+            return;
+        }
         uint epoch = BitConverter.ToUInt32(data, pos);
         if (_observedEpoch == 0)
             _observedEpoch = epoch;
-        _latestActor = BitConverter.ToUInt64(data, pos + 4);
-        _latestPacked = BitConverter.ToInt32(data, pos + 137);
-        _latestLock = BitConverter.ToDouble(data, pos + 229);
+        int phase = BitConverter.ToInt32(data, pos + 4);
+        _latestActor = BitConverter.ToUInt64(data, pos + 8);
+        int layout = BitConverter.ToInt32(data, pos + 16);
+        _latestPacked = BitConverter.ToInt32(data, pos + 20);
+        _latestLock = BitConverter.ToDouble(data, pos + 24);
+        byte features = data[pos + 32];
         int oven = _latestPacked & 255, toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
-        int pour = data[pos + 140];
-        if (sender != NetworkManager.ServerClientId || epoch == 0 || epoch != _observedEpoch ||
+        int pour = data[pos + 23];
+        if (epoch == 0 || epoch != _observedEpoch || phase != 2 || layout != 0 || features != 0 ||
             pour != 0 || door != 0 ||
             !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
             !(_latestLock >= 0 && _latestLock < double.PositiveInfinity))
@@ -69,10 +78,25 @@ public sealed partial class TrioProbe
             PourFrames.Add(pour);
     }
 
-    private static bool CurrentFrame() => Fresh && Progress == (int)Read(Frame, "TaskProgress") &&
-        (double)Read(Frame, "GunRecallUntil") == 0 && (byte)Read(Frame, "CageMultiplier") == 0 &&
-        (Host || (_observedEpoch == Epoch && _latestActor == Game.GetControlledPlayerController().NetworkObjectId &&
-            _latestPacked == Progress && _latestLock == LockUntil));
+    private static bool CurrentFrame()
+    {
+        if (!Fresh)
+            return false;
+        var frame = Frame;
+        var tuning = Read(frame, "Tuning");
+        ulong actor = (ulong)Read(frame, "Actor");
+        // Check the expanded frame on both peers. No role defaults travel in TaskFrame.
+        return Convert.ToInt32(Read(frame, "Phase")) == 2 && (int)Read(frame, "Layout") == 0 &&
+            Convert.ToByte(Read(frame, "Features")) == 0 && Progress == (int)Read(frame, "TaskProgress") &&
+            Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
+            (float)Read(frame, "TrapMeters") == -1 && (float)Read(frame, "BreathWait") == -1 &&
+            (ulong)Read(frame, "WispActorPlusOne") == 0 && (byte)Read(tuning, "GunRecallCd") == 90 &&
+            tuning.Equals(Read(tuning.GetType(), "Defaults")) &&
+            (bool)Read(Read(frame, "Duel"), "Empty") && (bool)Read(Read(frame, "Exile"), "Empty") &&
+            (double)Read(frame, "GunRecallUntil") == 0 && (byte)Read(frame, "CageMultiplier") == 0 &&
+            actor == Game.GetControlledPlayerController().NetworkObjectId &&
+            (Host || (_observedEpoch == Epoch && _latestActor == actor && _latestPacked == Progress && _latestLock == LockUntil));
+    }
 
     private static void VerifyWire()
     {

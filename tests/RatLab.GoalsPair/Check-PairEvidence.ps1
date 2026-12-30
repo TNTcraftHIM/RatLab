@@ -96,6 +96,7 @@ foreach ($role in 'host','one') {
         Test-NativeRecords
         continue
     }
+    $null=Get-ExpandedRecord '^channel=ratlab\.advanced\.v42 payload=379 tasks=33$'
     $null=Get-ExpandedRecord '^OK eight legacy keys preserved and unbound$'
     $retired=if ($role -eq 'host') { 8 } else { 0 }
     $null=Get-ExpandedRecord "^PRESET retired=$retired bound=0$"

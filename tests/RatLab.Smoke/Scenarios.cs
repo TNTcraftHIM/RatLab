@@ -20,6 +20,7 @@ internal static partial class Scenarios
     private static int _checks;
     private static uint _epoch;
     private const int FrameBytes = 379;
+    private const int TaskFrameBytes = 33;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -243,7 +244,15 @@ internal static partial class Scenarios
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
-                "the 379-byte v39 message appends the cage multiplier after the recall deadline");
+                "the 379-byte role frame retains the cage multiplier after the recall deadline");
+            Require(sizeof(uint) + Marshal.SizeOf<TaskFrame>() == TaskFrameBytes &&
+                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Phase)).ToInt32() == 0 &&
+                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Actor)).ToInt32() == 4 &&
+                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Layout)).ToInt32() == 12 &&
+                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.TaskProgress)).ToInt32() == 16 &&
+                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.GoalLockUntil)).ToInt32() == 20 &&
+                Marshal.OffsetOf<TaskFrame>(nameof(TaskFrame.Features)).ToInt32() == 28,
+                "the 33-byte task frame ends with the locked features and carries no role fields");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -416,17 +425,33 @@ internal static partial class Scenarios
         return frame;
     }
 
+    // Only wire snapshots can be compact. The HUD probe records the full state drawn by LocalView.
+    private static Frame DecodeSnapshot(byte[] bytes) =>
+        bytes.Length == TaskFrameBytes ? Decode<TaskFrame>(bytes).Expand() : Decode<Frame>(bytes);
+
+    private static byte[][] StatePackets(int start, bool roles)
+    {
+        var packets = Bus.Sent.Skip(start).Where(m => m.Channel != TestProtocol.Lobby &&
+            (!roles || m.Bytes.Length is FrameBytes or TaskFrameBytes)).ToArray();
+        int size = roles ? FrameBytes : TaskFrameBytes;
+        Require(packets.Length > 0 && packets.All(m => m.Channel == TestProtocol.Channel &&
+            m.Bytes.Length == size && m.Delivery == NetworkDelivery.ReliableSequenced),
+            $"every state packet on the gameplay channel uses the expected {size}-byte layout");
+        return packets.Select(m => m.Bytes).ToArray();
+    }
+
     private static Frame Last(ulong id)
     {
         if (id != Net.LocalClientId)
-            return Decode<Frame>(Bus.Sent.Last(m => m.Id == id).Bytes);
+            return DecodeSnapshot(Bus.Sent.Last(m => m.Id == id).Bytes);
         Draw();
         return Decode<Frame>(UiProbe.LocalFrame ?? throw new InvalidOperationException("No local match frame."));
     }
     private static Frame Last(PlayerController actor) => Last(actor.OwnerClientId);
 
     private static byte[] Snapshot(PlayerController player) =>
-        Bus.Sent.Last(m => m.Id == player.OwnerClientId && m.Bytes.Length == FrameBytes).Bytes;
+        Bus.Sent.Last(m => m.Id == player.OwnerClientId && m.Channel == TestProtocol.Channel &&
+            m.Bytes.Length is FrameBytes or TaskFrameBytes).Bytes;
 
     private static void DropAsGuest(PickUpInteractable item, PlayerController actor)
     {
@@ -484,7 +509,7 @@ internal static partial class Scenarios
             "the first server frame opens one guest session without a reply");
         // Separate the opening request from the unrelated action under test in replay.
         if (player is ChefController chef && !chef.IsBotVar.Value && chef.CanControlCharacter() &&
-            Decode<Frame>(snapshot).Style != ChefStyle.None)
+            DecodeSnapshot(snapshot).Style != ChefStyle.None)
         {
             Tick(Time.time);
             var ready = messages.Sent.Single();
@@ -857,12 +882,11 @@ internal static partial class Scenarios
         Tick(time);
         if (_advanced == null)
             return;
-        var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(TestProtocol.Channel == "ratlab.advanced.v39" && packets.Length > 0 &&
-            packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v39 session on the current channel");
-        _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
-        Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
+        var packets = StatePackets(sent, phase == Phase.Match);
+        Require(TestProtocol.Channel == "ratlab.advanced.v42" && !Bus.Registered(TestProtocol.PreviousChannel),
+            "the host opens a v42 session without a v39 handler");
+        _epoch = BitConverter.ToUInt32(packets[0], 0);
+        Require(_epoch != 0 && packets.All(packet => DecodeSnapshot(packet).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
     }
 

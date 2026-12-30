@@ -161,16 +161,21 @@ public partial class SessionTests : IDisposable
                 uint epoch = Session.Epoch;
                 var state = roles ? Match : Tasks;
                 var expected = state with { Features = features };
-                Session.Send(0, state);
-                Session.Send(7, state);
+                SendToBothPlayers(!roles);
+                Session.Send(0, Tasks);
+                Session.Send(7, Tasks);
+                Bus.Inject(7, Snapshot(epoch, expected));
+                Assert.Empty(Bus.Sent);
+                Assert.Empty(LocalView.Received);
+                SendToBothPlayers(roles);
                 Assert.Equal(roles, Session.Roles);
                 Assert.Equal(features, Session.Features);
                 Assert.Equal((roles, features), LocalView.SettingsAtDelivery);
                 Assert.Equal(expected, Assert.Single(LocalView.Received));
                 var packet = Assert.Single(Bus.Sent);
-                Assert.Equal(FrameBytes, packet.Bytes.Length);
-                Assert.Equal(mask, packet.Bytes[258]);
-                Assert.Equal(Encode(epoch, expected), packet.Bytes);
+                Assert.Equal(roles ? FrameBytes : TaskFrameBytes, packet.Bytes.Length);
+                Assert.Equal(mask, packet.Bytes[roles ? 258 : 32]);
+                Assert.Equal(Snapshot(epoch, expected), packet.Bytes);
                 LocalView.Received.Clear();
                 Bus.Sent.Clear();
                 Session.EndHostMatch();
@@ -191,13 +196,14 @@ public partial class SessionTests : IDisposable
             {
                 token++;
                 var state = (roles ? Match : Tasks) with { Features = (TaskFeatures)mask };
-                Bus.Inject(7, Encode(token, state));
-                Bus.Inject(0, Encode(token, state), PreviousChannel);
+                byte[] first = Snapshot(token, state);
+                Bus.Inject(7, first);
+                Bus.Inject(0, first, PreviousChannel);
                 Assert.Equal(0u, Session.Epoch);
-                Bus.Inject(0, Encode(token, state));
-                Bus.Inject(0, Encode(token, (roles ? Tasks : Match) with { Features = state.Features }));
-                Bus.Inject(0, Encode(token, state with { Features = state.Features ^ TaskFeatures.Bottle }));
-                Bus.Inject(0, Encode(token, state with { Features = state.Features ^ TaskFeatures.Phone }));
+                Bus.Inject(0, first);
+                Bus.Inject(0, Snapshot(token, (roles ? Tasks : Match) with { Features = state.Features }));
+                Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Bottle }));
+                Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Phone }));
                 Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.Cables }));
                 Assert.Equal(token, Session.Epoch);
                 Assert.Equal(roles, Session.Roles);
@@ -205,7 +211,7 @@ public partial class SessionTests : IDisposable
                 Assert.Equal((roles, state.Features), LocalView.SettingsAtDelivery);
                 Assert.Equal(state, Assert.Single(LocalView.Received));
                 var update = state with { Actor = 34, Layout = 0, GoalLockUntil = 0, TaskProgress = 0 };
-                Bus.Inject(0, Encode(token, update));
+                Bus.Inject(0, Snapshot(token, update));
                 Bus.Inject(0, Encode(token, default(Frame)));
                 Assert.Equal(new[] { state, update, default(Frame) }, LocalView.Received);
                 Assert.Equal((false, TaskFeatures.None), LocalView.SettingsAtDelivery);
@@ -229,11 +235,10 @@ public partial class SessionTests : IDisposable
         const TaskFeatures retained = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
         Assert.Equal(retained, Session.Features);
         LocalView.PhoneReady = true;
-        Session.Send(0, state);
-        Session.Send(7, state);
+        SendToBothPlayers(roles);
         var expected = state with { Features = retained };
         Assert.Equal(expected, Assert.Single(LocalView.Received));
-        Assert.Equal(Encode(Session.Epoch, expected), Assert.Single(Bus.Sent).Bytes);
+        Assert.Equal(Snapshot(Session.Epoch, expected), Assert.Single(Bus.Sent).Bytes);
         Assert.True(Session.BeginMatch(true, roles, TaskFeatures.Phone));
         Assert.Equal(TaskFeatures.Phone, Session.Features);
     }
@@ -246,8 +251,34 @@ public partial class SessionTests : IDisposable
             Assert.False(Session.BeginMatch(true, false, (TaskFeatures)mask));
         Assert.Equal(0u, Session.Epoch);
         Assert.True(Session.BeginMatch(true, false));
-        var invalid = new[]
+        var invalidTaskFields = new[]
         {
+            Tasks with { GoalLockUntil = double.NaN }, Tasks with { GoalLockUntil = -1 },
+            Tasks with { GoalLockUntil = double.PositiveInfinity }, Tasks with { GoalLockUntil = double.NegativeInfinity },
+            Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 26 << 8 },
+            Tasks with { TaskProgress = 4 << 16 }, Tasks with { TaskProgress = 91 << 16 },
+            Tasks with { TaskProgress = 118 << 24 }, Tasks with { TaskProgress = int.MinValue },
+            Tasks with { Features = (TaskFeatures)16 }, Tasks with { Features = (TaskFeatures)255 }
+        };
+        foreach (var frame in invalidTaskFields)
+        {
+            Session.SendTasks(7, TaskInput(frame));
+            Session.SendTasks(0, TaskInput(frame));
+        }
+        foreach (var phase in new[] { Phase.Off, Phase.Match, (Phase)258 })
+        {
+            var other = TaskInput(Tasks) with { Phase = phase };
+            Session.SendTasks(7, other);
+            Session.SendTasks(0, other);
+        }
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(LocalView.Received);
+        // 旧接口不再接受纯任务帧，即使所有职业字段都保持禁用值。
+        var empty = Tasks with { Actor = 0, Layout = 0, TaskProgress = 0, GoalLockUntil = 0 };
+        Frame[] invalid =
+        [
+            Tasks, empty,
+            .. invalidTaskFields,
             Tasks with { Job = Job.Fighter }, Tasks with { Style = ChefStyle.Listen }, Tasks with { TrapMeters = 0 },
             Tasks with { Duel = Arena }, Tasks with { Duel = new DuelState { Rat = 33 } },
             Tasks with { Exile = Banishment }, Tasks with { Exile = new ExileState { Rat = 33 } },
@@ -265,11 +296,8 @@ public partial class SessionTests : IDisposable
             Tasks with { HuntUntil = 1 }, Tasks with { HuntTier = 1 }, Tasks with { Tuning = Tuning.Defaults with { FighterTugs = 18 } },
             Tasks with { Tuning = Tuning.Defaults with { DuelShots = 6 } },
             Tasks with { Tuning = Tuning.Defaults with { GunRecallCd = 30 } },
-            Tasks with { GunRecallUntil = 300.125 }, Tasks with { GunRecallUntil = double.NaN },
-            Tasks with { GoalLockUntil = double.NaN }, Tasks with { GoalLockUntil = -1 },
-            Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 118 << 24 },
-            Tasks with { Features = (TaskFeatures)16 }, Tasks with { Features = (TaskFeatures)255 }
-        };
+            Tasks with { GunRecallUntil = 300.125 }, Tasks with { GunRecallUntil = double.NaN }
+        ];
         foreach (var frame in invalid)
         {
             Session.Send(7, frame);
@@ -279,18 +307,29 @@ public partial class SessionTests : IDisposable
         Session.Send(7, new Frame { Features = TaskFeatures.All });
         Assert.Empty(Bus.Sent);
         Assert.Empty(LocalView.Received);
+        Session.SendTasks(0, new TaskFrame { Phase = Phase.Tasks });
+        Session.SendTasks(7, new TaskFrame { Phase = Phase.Tasks });
+        Assert.Equal(empty, Assert.Single(LocalView.Received));
+        Assert.Equal(EncodeTasks(Session.Epoch, empty), Assert.Single(Bus.Sent).Bytes);
+        LocalView.Received.Clear();
         ReconnectAsClient();
         for (int mask = 16; mask <= 255; mask++)
         {
             Bus.Inject(0, Encode(81, Match with { Features = (TaskFeatures)mask }));
-            Bus.Inject(0, Encode(81, Tasks with { Features = (TaskFeatures)mask }));
+            Bus.Inject(0, EncodeTasks(81, Tasks with { Features = (TaskFeatures)mask }));
         }
-        foreach (var frame in invalid)
-            Bus.Inject(0, Encode(81, frame));
+        void InjectInvalid()
+        {
+            foreach (var frame in invalidTaskFields)
+                Bus.Inject(0, EncodeTasks(81, frame));
+            foreach (var frame in invalid)
+                Bus.Inject(0, Encode(81, frame));
+        }
+        InjectInvalid();
         Assert.Equal(0u, Session.Epoch);
-        Bus.Inject(0, Encode(81, Tasks));
-        foreach (var frame in invalid)
-            Bus.Inject(0, Encode(81, frame));
+        Bus.Inject(0, EncodeTasks(81, Tasks));
+        InjectInvalid();
+        Assert.Equal(81u, Session.Epoch);
         Assert.Equal(Tasks, Assert.Single(LocalView.Received));
     }
 
@@ -338,7 +377,8 @@ public partial class SessionTests : IDisposable
         Assert.Equal(7ul, Assert.Single(Plugin.ActionRequests));
         LocalView.Received.Clear();
         ReconnectAsClient();
-        Bus.Inject(0, Encode(81, Tasks));
+        Bus.Inject(0, EncodeTasks(81, Tasks));
+        Assert.Equal(Tasks, Assert.Single(LocalView.Received));
         Press();
         foreach (var kind in Enum.GetValues<EffectKind>())
             Bus.Inject(0, Encode(81, cast with { Kind = kind }));
@@ -700,23 +740,26 @@ public partial class SessionTests : IDisposable
         Assert.Equal(93u, Session.Epoch);
     }
 
-    [Fact]
-    public void OtherModesAndFinishedGamesCannotAcquireAnEpoch()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OtherModesAndFinishedGamesCannotAcquireAnEpoch(bool roles)
     {
         SetClient();
         ChangeState(GameState.InGame);
         var game = GameManager.instance;
+        byte[] packet = Snapshot(81, roles ? Match : Tasks);
         game.IsSpawned = false;
-        Bus.Inject(0, Encode(81, Match));
+        Bus.Inject(0, packet);
         game.IsSpawned = true;
         game.GameModeVar.Value = GameMode.Coop;
-        Bus.Inject(0, Encode(81, Match));
+        Bus.Inject(0, packet);
         game.GameModeVar.Value = GameMode.Versus;
         game.InTestModeVar.Value = true;
-        Bus.Inject(0, Encode(81, Match));
+        Bus.Inject(0, packet);
         game.InTestModeVar.Value = false;
         game.CurrentGameResult.Value = GameResult.Over;
-        Bus.Inject(0, Encode(81, Match));
+        Bus.Inject(0, packet);
         Assert.Equal(0u, Session.Epoch);
         Assert.Empty(LocalView.Received);
     }
@@ -2314,6 +2357,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v35");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v36");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v37");
+        Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v38");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v330");
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
@@ -2332,6 +2376,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v35");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v36");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v37");
+        Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v38");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v330");
         Assert.Equal(81u, Session.Epoch);
         Assert.Equal(Match, Assert.Single(LocalView.Received));

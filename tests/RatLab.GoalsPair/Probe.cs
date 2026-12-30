@@ -152,9 +152,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _lobby = api.GetType("RatLab.API.LobbySync", true);
             if (Host)
                 InstallDraw(harmony);
-            else
-                harmony.Patch(AccessTools.Method(_session, "Receive"),
-                    prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
+            harmony.Patch(AccessTools.Method(_session, "Receive"),
+                prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
             if (Native)
                 ObserveNative(harmony);
             if (CandleScenario)
@@ -234,8 +233,10 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(typeof(TrioProbe).Assembly.GetName().Version == new Version(ProbeBuild.Version + ".0") &&
             string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v39" &&
-            (int)Read(_session, "FrameBytes") == 379, "runtime plugin set and protocol");
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v42" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "TaskFrameBytes") == TaskFrameBytes,
+            "runtime plugin set and protocol");
+        Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} tasks={Read(_session, "TaskFrameBytes")}");
         string ids = string.Join(",", actual.Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids}");
         yield return Gate("modules", ids, 85);
