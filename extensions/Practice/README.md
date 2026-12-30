@@ -73,7 +73,7 @@
 
 前八课按原版抽任务，第九、十课各有固定牌序。十课都按原版抽笼位、管口和预订牌位置。按住 **Tab** 看任务书，按 **V** 或点菜单底部的角色按钮切换厨鼠。按 **R** 或点 **重开餐厅** 重练本课。进出整张餐厅或换课时会自动返厅再加载。
 
-v42 联机没有这两种四桌布局。v43 独立分支计划让房主手选布局 8、9，分别对应联机房间 12、13。下列两课的固定牌序仅供单人练习。
+v43 联机房主按 **F8 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强** 手选 12「四桌换位」或 13「两间房，四张桌」，分别对应练习布局 8、9。联机照常抽任务，星数随房主设置。下列两课的固定牌序仅供单人练习。
 
 ### 两间房，四张桌
 
@@ -447,7 +447,7 @@ The fourth item is **Ring or wires?** Lesson 10 uses the same layout as lesson 9
 
 The restaurant reloads when you enter, switch or leave these lessons. Press **V** to switch between rat and chef and **R** to restart the lesson. The first eight lessons draw fresh tasks. Lessons 9 and 10 each keep their own task order. The cage, tubes and sign can change each round.
 
-In multiplayer, **Steal the ring and reserved sign** still requires both items in the nest at once for one star. Neither four-table layout is available in v42. The separate v43 branch is preparing layouts 8 and 9 for manual selection as rooms 12 and 13. The fixed task lists are exclusive to solo practice.
+In multiplayer v43, hosts can select rooms 12 and 13 in **F8 → Maps & Rooms** to play layouts 8 and 9 respectively. Both keep the usual task draw and the host’s star count. The fixed task lists are exclusive to solo practice. The multiplayer task **Steal the ring and reserved sign** still requires both items in the nest at once for one star.
 
 **New modes → Glider · Dive and Climb.** Hold jump to glide. Dive under gold to build speed, then look up or pull back to clear teal. Climbing costs speed. The faster you dive, the higher you can pull up. Level out early to keep some speed. Release the direction keys to coast or release jump to fold your wings.
 
@@ -592,7 +592,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 - 加 `-ratlab-hub-maps`，检查[整张餐厅的 10 课、9 种布局](PracticeMapChecks.cs)的翻页、换图、桌位、电脑位置、切换角色及返回普通课程。第九课查破解电脑后的扣星、个人得分和桌烛揭晓。切到第十课再重练，核对同一布局下的首卡改为戒指，切回第八课时恢复普通任务书和短清单。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
 - 加 `-ratlab-hub-ring`，单独检查[叼戒指回窝](PracticeRingChecks.cs)的起点与盒位、重练与换点、入窝扣星和松口后不重复计分。把厨房的戒指带到吧台松口，核对拾回提示和任务卡保留的厨房起点。另查切回报尾号与 13 站巡览。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
 
-**第十课的[送戒指专项](DeliveryChecks.cs)** 单独传入 `-ratlab-practice -ratlab-verify -ratlab-reorder 10`，去掉 `-ratlab-hub-check`。核对四张卡中戒指和预订牌各占一张，排除同窝任务 `1007`。自检把鼠分别放到办公室矮柜和本局连通的外管口。拿起时仍有三星，叼着穿管入窝后应剩两星，个人完成数从 0 到 1，戒指划掉，电线和桌烛可见，预订牌仍隐藏。窝内松口不得再计分。从出生点找路、咬线起手、交牌和三星获胜需另验。
+**第十课的[送戒指专项](DeliveryChecks.cs)** 单独传入 `-ratlab-practice -ratlab-verify -ratlab-reorder 10`，去掉 `-ratlab-hub-check`。核对四张卡中戒指和预订牌各占一张，排除同窝任务 `1007`。自检把鼠分别放到办公室矮柜和本局连通的外管口。拿起时仍有三星，叼着穿管入窝后应剩两星，个人完成数从 0 到 1，戒指划掉，电线和桌烛可见，预订牌仍隐藏。窝内松口不得再计分。[从出生点找路、咬线起手、交牌和三星获胜](../../docs/playtest.md#叼戒指还是咬电线)需另验。
 
 <details>
 <summary>其他专项和完成标记</summary>

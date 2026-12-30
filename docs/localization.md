@@ -33,7 +33,7 @@ v43 开发版源码共 **15 张联机词表、765 个键**，每个键都有简�
 
 ### 练习、离线工具与说明书
 
-- **单人练习的局内提示**提供简体中文和英文。[练习专用的 7 张词表](../extensions/Practice/Text)共 809 个键，覆盖选课、菜单、操作、课程、练习提示、飞鼠和幽影鼠。[练习项目](../extensions/Practice/RatLab.Practice.csproj)还复用 Advanced、QoL 与 Rooms 的词表，排除大厅设置用的 `settings.tsv`。复用的键不重复计数。未提供独立译文的语言按上文规则回退。
+- **单人练习的局内提示**提供简体中文和英文。[练习专用的 7 张词表](../extensions/Practice/Text)共 814 个键，覆盖选课、菜单、操作、课程、练习提示、飞鼠和幽影鼠。[练习项目](../extensions/Practice/RatLab.Practice.csproj)还复用 Advanced、QoL 与 Rooms 的词表，排除大厅设置用的 `settings.tsv`。复用的键不重复计数。未提供独立译文的语言按上文规则回退。
 - **场地练习 → 笼门装夹**（Field drills → Trap the cage lock）是本组第六项。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。开锁读条中才提示切换会中断。此时[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - **[练习手册](../extensions/Practice/README.md)和课程快捷方式文件名**仍以中文为主。游戏内换语言不会重命名本地文件。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
@@ -179,7 +179,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对数字、是否启用、选中房型和任务数均取房主值。让同版客机停在守望者详情页切换中英文，核对当前页、父页名和机器厨师时长。打开“模块详情”，检查版本差异和翻页。关闭后应恢复普通暂停页。
 - 在「原版餐厅」比较「随机」和「随机整厅重排」的候选范围。依次切换 7～13，核对两端选项名和说明，确认隔断行隐藏。检查 13 号选项两种语言下的逗号和末尾文字是否可见。切回传菜间后核对隔断预设。
 - 开启「原版任务增强」和「扩展任务池」，勾选三项后切换「扩展任务优先」，两端仍应显示 3/3。只取消「偷走戒指和预订牌」后应显示 2/3。关闭「随机任务点」，开启「随机电话号码」，核对两端房规说明。开局后对照两端电话旁便签上的十位号码。
-- [单人练习](maintenance.md#隔离实机与真人联机)另测简中和英文。选「叼戒指回窝」（Bring the ring home），核对吧台、厨房的任务地点以及叼起前、叼起后和送达时的操作提示。切换语言后查看[课程菜单](../extensions/Practice/PracticeHud.cs)、[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体和文字，核对当前课程与进度没有重置。
+- [单人练习](maintenance.md#隔离实机与真人联机)另测简中和英文。选「叼戒指回窝」（Bring the ring home），核对吧台、厨房的任务地点以及叼起、窝外松口和送达时的操作提示。再选「整张餐厅」第二页第四项「叼戒指还是咬电线？」（Ring or wires?），确认任务书只揭晓戒指和电线，没有独立戒指课的拾回提示。切换语言后查看[课程菜单](../extensions/Practice/PracticeHud.cs)、[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体和文字，核对当前课程与进度没有重置。
 - 在[笼门装夹](playtest.md#笼门装夹)分别改绑放置键与使用键。换成救援鼠后检查拆夹和开锁提示能同时辨认，核对两种语言的 25% 显示、中夹后重新开锁的提示，以及按 T 切回厨师后的角色名。
 - 在本机游戏副本确认模组入口、职业与流派详情、厨师通用、首次技能、临时观战、策反与结算。切换当前游戏语言、长按键名和分辨率，检查截断、方框、重复、右下角错误按键。房主和客机用不同语言，比较同一局号和同一事件的收件人。看见译文不等于理解正确。
 - 给欺诈师的分身与冲刺加速设不同秒数。核对追猎的起手、未瞄准、已分析和持物提示。侦察员分别试警觉与主动侦察。敲锅要从两端区分预警时能走、监听时停稳、已暴露和第二声定身。
