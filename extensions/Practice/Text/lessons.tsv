@@ -289,11 +289,11 @@ bottle.tap	现在按！	Tap now!
 bottle.hit	稳住了！	Good timing!
 heal.hit	按对了！	Good timing!
 heal.miss	伤鼠叫了一声！	The injured rat squeaked!
-bottle.miss	失手！厨师会看到酒瓶的位置	Missed! The chef can now see the bottle’s location.
+bottle.miss	失手！已报出酒瓶的位置	Missed! Bottle location revealed.
 trap.self	站稳，空手按住 {0} 包扎 {1} 秒	Stand still with empty hands. Hold {0} for {1}s to heal.
 trap.self-care	正在包扎	Bandaging
 trap.treat-action	治疗队友（{0} 秒）	Heal teammate ({0}s)
-trap.noise	走动时偶尔会痛叫，停下就安静	Moving can make you squeak. Stop to go quiet
+trap.noise	走动或包扎失手时会痛叫	Moving or missing a timing check can make you squeak.
 trap.chef	按 T 切回厨师	T Back to chef
 trap.release	按 T 切回厨师放手	T Play chef to let go
 trap.near	空手靠近，按满 {0} 秒	Get close with empty hands. Hold for {0}s.
