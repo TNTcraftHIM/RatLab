@@ -2,7 +2,7 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows x64 / Steam 模组。**v43 内部开发版，六插件 0.0.43，目标为 Build 27255890。** 本版待验收，尚未交付。朋友局请继续使用已交付的 [v41](docs/verification.md#v41-内部候选)，请勿混装。
+Rat Game 的非官方 Windows x64 / Steam 模组。**v43 朋友局试验版，六插件 0.0.43，目标为 Build 27255890。** [本机测过双语大厅和两张新图](docs/verification.md#v43-四桌同机复测)。全员使用同一份完整包。跨电脑 Steam 对局和真人平衡还需试玩。
 
 在原版餐厅开真人单厨对抗。房主按 **F8 → 职业与任务**。两个总开关新装时都关，可以单开，也可以一起开。升级保留已保存的选择。旧配置缺少「原版任务增强」时，这一项默认关。点名称改细节，点右侧开关决定本局是否启用。
 
