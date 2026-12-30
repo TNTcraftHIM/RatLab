@@ -39,6 +39,7 @@ def main():
         samples = ("ScreenedHatch", "SplitDining")
         run("node", f"{rooms}/Editor/verify-room-editor.cjs",
             "examples/TwinTurns/Practice.room",
+            "examples/CageFork/Practice.room",
             *(f"{rooms}/Layouts/{name}.room" for name in builtin),
             *(f"{rooms}/Editor/Samples/{name}.room" for name in samples),
             *(f"{rooms}/Editor/Tiled/{name}.tmj" for name in builtin + samples))
