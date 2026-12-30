@@ -1,6 +1,6 @@
 # 项目状态
 
-**v42（`0.0.42`）朋友局开发版，整包待验收。** 目标是 Windows Steam 版 Rat Game Build 27255890。已交付的 [v41](verification.md#v41-内部候选) 保留原包和验证记录。
+**v42（`0.0.42`）朋友局开发版。** 已核对[同机双端大厅](verification.md#v42-双语大厅)和[三端搬笼](verification.md#v42-修订版设置与搬笼)，未完成跨机 Steam 验收。目标是 Windows Steam 版 Rat Game Build 27255890。已交付的 [v41](verification.md#v41-内部候选) 保留原包和验证记录。
 
 「厨师通用」下新增[基础冷却](design.md#厨师通用6-项)子页，三档冷却移到子页，两页分别恢复默认。搬空笼时，若笼体坐标晚于地点通知，后续状态会补刷地图。联机房规、默认值和已有预设不变。[开发阶段的专项检查](verification.md#开发中-厨师通用与笼位)与[整包验收](verification.md#v42-内部验收)分开。
 
