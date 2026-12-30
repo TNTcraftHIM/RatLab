@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using RatLab.Advanced;
 using RatLab.Rooms;
 using TMPro;
 using UnityEngine;
@@ -26,6 +27,10 @@ internal static partial class RoomChecks
         if (!tables || !chairs || !ramp)
             yield break;
 
+        Check("closing keeps the altar out of the ramp and avoids the old island bottle",
+            RestaurantMap.IslandMoved && RestaurantMap.BlockedAltar == 5 &&
+            !Seating.FitsMap(Seating.Compose(5, 0), false, RestaurantMap.IslandMoved, RestaurantMap.BlockedAltar) &&
+            !Seating.FitsMap(Seating.Compose(2, 33), false, RestaurantMap.IslandMoved, RestaurantMap.BlockedAltar));
         OpenKitchenFixtures(NativeClosingTime.Layout);
         MovedDiningFixtures("closing", root, Root);
         Check("closing three solid furniture groups, no extra network objects",
