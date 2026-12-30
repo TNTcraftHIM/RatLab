@@ -177,7 +177,8 @@ internal static partial class RoomChecks
             return;
         var nearest = candidates[0];
         var pin = screen.GetAlertWithId("ratlab-goal-" + nearest.Goal);
-        Check($"scout marks only nearest objective {nearest.Goal}", pin && pin.isActiveAndEnabled &&
+        Check($"scout labels only nearest objective {nearest.Goal} with a gold signpost",
+            SignalPin(pin, PlanElement.GetGoalText(nearest.Goal, preferShort: true)) &&
             Vector3.Distance(pin.WorldPos, nearest.Point) < .01f &&
             screen.AlertMessageElements.Count(IsObjectivePin) == 1);
     }
@@ -325,6 +326,7 @@ internal static partial class RoomChecks
         Exercises.ToCage();
         yield return Delay(.5f);
         Check("targeting the door again restores its hint", Aimed() && HubLabel("Action") == moveLesson);
+        int alerts = SignalAlerts.Count;
         DrillInput.PressDoor = true;
         yield return Delay(.34f);
         DrillInput.PressDoor = false;
@@ -342,14 +344,17 @@ internal static partial class RoomChecks
             Vector3.Distance(Exercises.Board.transform.position, cage.transform.position) < 1.2f &&
             CageMove.Remaining(chef.OwnerClientId) > 59);
         var cagePin = screen.GetAlertWithId("ratlab-cage");
-        Check("native marker points at the moved cage", cagePin && cagePin.isActiveAndEnabled &&
-            Vector3.Distance(cagePin.WorldPos, cage.transform.position) < .01f);
+        var hud = new TextTable(typeof(NativeHud), "hud");
+        string place = CageMove.Name((int)cage.LocationVar.Value);
+        Check("one silent five-second signpost names the moved cage",
+            SignalPin(cagePin, hud.Format("cage.marker", place)) && cagePin.MaxTime == 5 &&
+            Vector3.Distance(cagePin.WorldPos, cage.transform.position) < .01f && SignalAlerts.Count == alerts &&
+            screen.AlertMessageElements.Count(pin => pin && pin.Id == "ratlab-cage") == 1);
         Snapshot("cage-moved");
         Exercises.ToCage();
         yield return Delay(.45f);
-        var hud = new TextTable(typeof(NativeHud), "hud");
         // 练习房把搬笼成功的地点通知放在中央。只等这条消息自行收起，其他横幅仍算失败。
-        string moved = hud.Format("cage.moved", CageMove.Name((int)cage.LocationVar.Value));
+        string moved = hud.Format("cage.moved", place);
         var notice = center ? center.GetComponentInChildren<TMPro.TextMeshProUGUI>(true) : null;
         float until = Time.unscaledTime + 1.8f;
         while (center && center.gameObject.activeInHierarchy && notice && notice.text == moved && Time.unscaledTime < until)

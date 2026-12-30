@@ -150,6 +150,7 @@ internal static partial class RoomChecks
             offCenter && TrailView.Aimed == runner && Hunt.CanAnalyze && HunterPrompt(true) &&
             !Hunt.Analyzed && !HubReport() && !chef.IsHoldingItem);
         CaptureTrail("hunter-use");
+        int alerts = SignalAlerts.Count;
         double start = Now();
         yield return HuntKey(Key.E);
         Check("Use analyzes the offered rat once and removes the prompt", Hunt.Analyzed && !Hunt.CanAnalyze && HunterPrompt(false) &&
@@ -168,6 +169,10 @@ internal static partial class RoomChecks
                 Vector3.Distance(marker.WorldPos, Position()) < .08f);
             if (!marker)
                 yield break;
+            Check($"report {n + 1} uses one silent amber diamond without a native alarm",
+                SignalPin(marker) && SignalAlerts.Count == alerts &&
+                marker.transform.parent.GetComponentsInChildren<AlertMessageElement>().Count(pin =>
+                    pin.Id != null && pin.Id.StartsWith("ratlab-hunt-", System.StringComparison.Ordinal)) == 1);
             if (n == 2)
                 yield break;
             var point = marker.WorldPos;
@@ -181,6 +186,8 @@ internal static partial class RoomChecks
             yield return Delay(.12f);
             Check($"report {n + 1} stays fixed while its rat moves", marker && HubReport() == marker &&
                 marker.WorldPos == point && Vector3.Distance(point, Position()) > .12f && !Hunt.CanAnalyze);
+            if (n == 0)
+                Snapshot("hunter-report");
             yield return Delay((float)(expected + 1.85 - Now()));
             Check($"report {n + 1} clears between samples", !HubReport() && Hunt.Analyzed);
             yield return Delay((float)(expected + 2.85 - Now()));

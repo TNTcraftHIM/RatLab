@@ -64,6 +64,7 @@ internal static partial class NativeHud
         label.parseCtrlCharacters = false;
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.rectTransform.SetParent(screen.transform, false);
+        LastPosition(pin);
         MoleMarks.Add((cast.Actor, pin, label, name));
     }
 

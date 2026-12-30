@@ -21,6 +21,7 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
             Room.StartHunters(ChefStyle.Listen);
             yield return Delay(.75f);
+            int alerts = SignalAlerts.Count;
             double now = chef.NetworkManager.ServerTime.Time;
             Check("first press starts just one half-second warning", HunterShift() && !HunterShift() &&
                 Jobs.State(chef).Cue == Cue.Windup && System.Math.Abs(Jobs.State(chef).CueUntil - now - .5) < .01);
@@ -29,12 +30,33 @@ internal static partial class RoomChecks
                 Jobs.State(chef).Cue == Cue.Listening && System.Math.Abs(Jobs.State(chef).CueUntil - now - 3) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected &&
                 !HunterShift() && !Room.TryChefSkill());
+            var heard = screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}-{Jobs.State(chef).Sequence}");
+            Check("the first runner gets one amber diamond and one sound at the same point",
+                SignalPin(heard) && SignalAlerts.Count == alerts + 1 && Near(heard.WorldPos, SignalAlerts.Last));
+
+            // 第二只陪练稍后起步。只施加与跑鼠相同的加速度，脚步、命中及位置由原版与监听判定。
+            var partner = Exercises.Mice[1];
+            float limit = Time.time + .45f;
+            var step = new WaitForFixedUpdate();
+            while (Jobs.State(partner).Cue == Cue.Listening && Time.time < limit)
+            {
+                partner.Velocity += Vector3.right * (partner.Movement.Acceleration * Time.fixedDeltaTime);
+                yield return step;
+            }
+            yield return Delay(.16f);
+            var extra = screen.GetAlertWithId($"ratlab-echo-{partner.NetworkObjectId}");
+            Check("the second runner adds a silent diamond without moving the first",
+                Jobs.State(partner).Cue == Cue.Detected && SignalPin(extra) && SignalPin(heard) &&
+                Near(heard.WorldPos, SignalAlerts.Last) && SignalAlerts.Count == alerts + 1);
+            Snapshot("echo-pair");
             Exercises.Assist(Course.Listening);
             yield return Delay(Listen.ScanSeconds);
             var first = Jobs.State(chef);
             Check("a hit grants six seconds from the end of the scan", first.Cue == Cue.Heard &&
                 System.Math.Abs(first.CueUntil - now - 9) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected);
+            Check("both scan markers expire before the follow-up without another alarm",
+                !heard && !extra && SignalAlerts.Count == alerts + 1);
             Snapshot("follow-choice");
             yield return Delay(1.85f);
             Check("stopping after the mark keeps the target eligible", !Exercises.Moving &&
@@ -49,10 +71,17 @@ internal static partial class RoomChecks
             var rooted = Jobs.State(rat);
             Check("the 1.5s marker outlasts the 1.2s root by 0.3s", rooted.Cue == Cue.Rooted &&
                 System.Math.Abs(again.CueUntil - rooted.CueUntil - .3) < .01);
-            Check("second echo marks the same body at rest and extends the first deadline", again.Cue == Cue.Rooted &&
+            Check("second echo roots only the two heard bodies and extends the first deadline", again.Cue == Cue.Rooted &&
                 rooted.Cue == Cue.Rooted && again.Cooldown == 35 &&
                 System.Math.Abs(again.Wait + chef.NetworkManager.ServerTime.Time - now - 35) < .08 &&
-                !HunterShift() && Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue != Cue.Rooted));
+                !HunterShift() && Jobs.State(partner).Cue == Cue.Rooted &&
+                Exercises.Mice.Skip(2).All(other => Jobs.State(other).Cue != Cue.Rooted));
+            var follow = screen.GetAlertWithId($"ratlab-{screen.GetInstanceID()}-{again.Sequence}-{(int)again.Cue}");
+            Check("two follow-up diamonds share one new sound at the first rooted position",
+                SignalPin(follow) && SignalAlerts.Count == alerts + 2 &&
+                Near(follow.WorldPos, SignalAlerts.Last) && Near(follow.WorldPos, new Vector3(again.X, again.Y, again.Z)) &&
+                new[] { rat, partner }.All(target => screen.AlertMessageElements.Any(pin => SignalPin(pin) &&
+                    Vector3.Distance(pin.WorldPos, target.CharacterController.transform.position) < .05f)));
             Snapshot("follow-end");
 
             Room.Select(Course.Dodge);
