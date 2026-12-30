@@ -103,7 +103,9 @@ flowchart BT
 
 仅 `Phase.Tasks` 使用 [TaskFrame](protocol.md#taskframe)，含局次 **33 字节**。房主向客机发送阶段、当前身体、任务方案、进度、锁定截止时间和任务标志。两端本地视图使用无职业默认值。仅 `Phase.Match` 处理职业请求、29 字节 `ScoutSignal` 和 40 字节 `Cast` 事件。纯任务局只推进 `GoalLock` 和 `ServiceTask`，不启用职业抽签、厨师选择、抓取保护或技能输入。
 
-[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。职业详情里的文字随加减或「恢复本页默认」更新。回声者的第二声有独立子页。`BalanceUpdate` 只恢复 `rebalanced: true` 的 11 项。包含 `ScoutRest`，不改侦察容量、侦察回充速度或召回冷却。升级保留已存值，恢复默认须手动触发。职业局房主从 `Snapshot()` 取得 [63 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
+[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。职业详情里的文字随加减或「恢复本页默认」更新。回声者的第二声有独立子页。`BalanceUpdate` 只恢复 `rebalanced: true` 的 11 项。包含 `ScoutRest`，不改侦察容量、侦察回充速度或召回冷却。升级保留已存值，恢复默认须手动触发。
+
+职业局房主从 `Snapshot()` 取得 [63 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
 
 ### 大厅里的模块报告和房规
 

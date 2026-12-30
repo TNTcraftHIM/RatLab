@@ -401,7 +401,9 @@ v42 的「基础冷却」沿用 `P`、`E` 行，在 `ratlab.advanced/host.enable
 
 `[Match] WatchTenths` 由房主单独锁定，不占 `Tuning` 的 63 字节。默认 6，范围 2～20，换算成守望者的 0.6 秒和 0.2～2 秒。房主用 `Cue.Watched` 和 `CueUntil` 下发每只鼠的截止时间。
 
-下表列出部分既有字段、v31 追加的 24 项（183～206）和 v36 追加的召回冷却（207）。每项 1 字节。[收发检查](../src/RatLab.Advanced/Network/Session.cs)会拒绝任一新增值越界的职业帧。偏移从局次标识之后开始计算。欺诈师两项改用新键，仍占用原字节。房主从新键读取本局设置。
+[Session.ValidRoles](../src/RatLab.Advanced/Network/Session.cs) 在房主发送前和客机接收时调用 [SkillRanges.Valid](../src/RatLab.Advanced/Rules/Tuning.cs)，校验全部 63 项参数。任一项越界或不符合步进就拒绝整帧。例如，房主在配置中手填 `FighterTugs = 3`，开局快照会向下取整为 2。职业帧中直接传 3 则会被拒绝。
+
+下表列出部分既有字段、v31 追加的 24 项（183～206）和 v36 追加的召回冷却（207）。每项 1 字节，偏移从局次标识之后开始计算。欺诈师两项改用新键，仍占用原字节。房主从新键读取本局设置。
 
 | 偏移 | 字段 | 传输范围 | 默认效果 |
 | ---: | --- | ---: | --- |
