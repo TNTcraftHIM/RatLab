@@ -71,20 +71,14 @@ internal partial struct ExileReport
             return false;
         if (state.Kind == ExileKind.Order)
         {
-            // 记单首轮展示 2 秒，重试至少 2.8 秒，全对至少 7.79 秒。
-            // 跟按首键最早 0.12 秒，重试至少 0.95 秒，18 键至少 2.16 秒。
-            if (Event == ExileEvent.Won)
-                return Misses == previous && elapsed >= (state.Memory ? 7 + 3 * Misses : 2 + Misses);
-            if (Misses != previous + 1)
+            // 起手当帧只能确认入场。按题面时钟的精度复核，不能按假定的键速推算完成时间。
+            bool won = Event == ExileEvent.Won;
+            if (elapsed <= 0 || (float)elapsed < OrdersRound.EarliestAnswer(state.Memory, previous, won))
                 return false;
-            return Event switch
-            {
-                ExileEvent.Miss when Misses < OrdersRound.Limit => state.Memory
-                    ? elapsed >= 2 * Misses
-                    : now >= state.Until - ExileState.Seconds + (Misses == 1 ? .1 : 1),
-                ExileEvent.Fell => Misses == OrdersRound.Limit && elapsed >= (state.Memory ? 7 : 2),
-                _ => false
-            };
+            if (won)
+                return Misses == previous;
+            return Misses == previous + 1 &&
+                Event == (Misses == OrdersRound.Limit ? ExileEvent.Fell : ExileEvent.Miss);
         }
         // 加速档前三根最早 2.00、4.16、6.28 秒，最后一根最早 21.78 秒。跨帧可撞多根。
         return elapsed >= 2 * Misses && Event switch

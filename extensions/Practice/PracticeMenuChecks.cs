@@ -403,11 +403,8 @@ internal static partial class RoomChecks
             if (game.Memory)
                 yield return WaitOrderCard(game);
 
-            // 两次按键各自避开 120 ms 防连按窗口，防止旧键只因过早按下而被忽略。
-            yield return Delay(.17f);
             yield return HubKey(previous);
             Check($"{trial} ignores old key", Playing() && !game.Showing && game.Index == 0);
-            yield return Delay(.17f);
             yield return HubKey(Key.I);
             Check($"{trial} accepts I once", Playing() && game.Index == 1 && ReadOrderBoard(game) != null);
         }

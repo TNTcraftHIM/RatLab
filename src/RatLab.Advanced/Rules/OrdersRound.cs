@@ -5,13 +5,14 @@ namespace RatLab.Advanced;
 internal sealed class OrdersRound
 {
     internal const int Groups = 3, MaxCount = 2 * Groups + 2, Limit = 3;
-    private const float TapGap = .12f;
+    private const float PreviewSeconds = 2f, FinalPreviewSeconds = 2.35f;
+    private const float MemoryRetry = .8f, FollowRetry = .95f;
     private enum Phase { Preview, Answer, Wrong, Late, Won, Timeout }
 
     private readonly Random _random;
     private int _lastGroupEnd = -1;
     private Phase _phase;
-    private float _started, _nextTap;
+    private float _started;
     private bool _released;
 
     internal bool Memory { get; }
@@ -29,18 +30,26 @@ internal sealed class OrdersRound
     internal bool Ended => Won || Failed || TimedOut;
     internal float Window => _phase switch
     {
-        Phase.Preview => Group == 3 ? 2.35f : 2f,
+        Phase.Preview => Group == Groups ? FinalPreviewSeconds : PreviewSeconds,
         Phase.Answer when !Memory => Group switch { 1 => 1.25f, 2 => .9f, _ => .65f },
-        Phase.Wrong or Phase.Late when !Failed => Memory ? .8f : .95f,
+        Phase.Wrong or Phase.Late when !Failed => Memory ? MemoryRetry : FollowRetry,
         _ => 0f
     };
     internal float Deadline => Window > 0f ? _started + Window : 0f;
+
+    // 房主只计必经的展示和重试。记单最快在第一组犯错，每次都要重看这一组。
+    internal static float EarliestAnswer(bool memory, int retries, bool won)
+    {
+        if (!memory)
+            return retries * FollowRetry;
+        float preview = won ? (Groups - 1) * PreviewSeconds + FinalPreviewSeconds : PreviewSeconds;
+        return preview + retries * (MemoryRetry + PreviewSeconds);
+    }
 
     internal OrdersRound(bool memory, int seed, float now)
     {
         Memory = memory;
         _random = new Random(seed);
-        _nextTap = now + TapGap;
         NextGroup(now);
     }
 
@@ -91,11 +100,8 @@ internal sealed class OrdersRound
         if (Ended)
             return;
 
-        // 过快的按键也要重新计间隔，免得持续连按每隔几拍就能蒙中一次。
-        bool down = _released && pressed is >= 0 and < 4;
-        bool tap = down && now >= _nextTap;
-        if (down)
-            _nextTap = now + TapGap;
+        // 松开全部方向键或摇杆回中后再计一次。长按、多键和斜推都不算松开。
+        bool tap = _released && pressed is >= 0 and < 4;
         _released = !held && pressed == -1;
 
         // 先结算玩家按键时看见的题面。切换提示的这一帧不把旧按键带到下一题。

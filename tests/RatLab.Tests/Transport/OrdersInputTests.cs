@@ -46,6 +46,48 @@ namespace RatLab.Tests.Transport
         }
 
         [Fact]
+        public void OverlappingDirectionKeysAreNeitherAnAnswerNorARelease()
+        {
+            var input = new InputController { Held = Key.W, Down = Key.I };
+            input.bindings.Add(("down", "<Keyboard>/I", true));
+            OrdersInput.Bind(input);
+            Assert.Equal((-1, true), OrdersInput.ReadMove(input));
+            input.Held = Key.I;
+            input.Down = null;
+            Assert.Equal((-1, true), OrdersInput.ReadMove(input));
+            input.Held = null;
+            Assert.Equal((-1, false), OrdersInput.ReadMove(input));
+        }
+
+        [Fact]
+        public void HeldStickAndDiagonalTurnsNeedNeutralBeforeAnotherQuickAnswer()
+        {
+            var input = new InputController { CurrentSchemeIsController = true };
+            input.bindings[0] = ("", "<Gamepad>/leftStick", false);
+            HudArt.Stick = "Left Stick";
+            OrdersInput.Bind(input);
+            var orders = new OrdersRound(false, 19, 0);
+            var axes = new (float x, float y)[] { (0, 1), (0, -1), (-1, 0), (1, 0) };
+            void Sample(float now, (float x, float y) move)
+            {
+                input.Move = move;
+                var (pressed, held) = OrdersInput.ReadMove(input);
+                orders.Tick(now, pressed, held);
+            }
+
+            Sample(0, default);
+            Sample(.01f, axes[orders.Sequence[0]]);
+            Sample(.02f, axes[orders.Sequence[0]]);
+            Sample(.03f, (.7f, .7f));
+            Sample(.04f, axes[orders.Sequence[1]]);
+            Assert.Equal(1, orders.Index);
+            Sample(.05f, (.05f, -.05f));
+            Sample(.06f, axes[orders.Sequence[1]]);
+            Assert.Equal(2, orders.Index);
+            Assert.Equal(0, orders.Errors);
+        }
+
+        [Fact]
         public void SwitchingToAControllerAndRebindingTheStickRefreshesAllFourLabels()
         {
             var input = new InputController { Held = Key.W };
@@ -78,7 +120,8 @@ internal sealed class InputController
     public Key? Down, Held;
     public bool GetKeyDown(Key key) => Down == key;
     public bool GetKey(Key key) => Held == key;
-    public (float x, float y) GetMove() => (1, 0);
+    public (float x, float y) Move = (1, 0);
+    public (float x, float y) GetMove() => Move;
     public string GetBindingDisplayString(int index)
     {
         LabelReads++;

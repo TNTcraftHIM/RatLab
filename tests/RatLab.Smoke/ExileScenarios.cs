@@ -374,14 +374,16 @@ internal static partial class Scenarios
                 Answer(now = puzzle.Deadline + .05f, -1);
             }
         }
+        // A clean run alternates press and release each frame at 100 Hz. The host must accept the early finish.
+        float step = errors == 0 ? .01f : .05f;
         for (int group = 0; group < 3 && !puzzle.Failed; group++)
         {
             if (memory)
                 Answer(now = puzzle.Deadline + .05f, -1);
             foreach (int key in puzzle.Sequence)
             {
-                Answer(now += .2f, key);
-                Answer(now += .05f, -1);
+                Answer(now += step, key);
+                Answer(now += step, -1);
             }
         }
         Require(puzzle.Errors == errors && (errors == 3 ? puzzle.Failed : puzzle.Won) &&
