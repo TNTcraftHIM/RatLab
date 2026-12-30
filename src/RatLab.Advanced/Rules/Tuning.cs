@@ -73,39 +73,6 @@ internal struct Tuning
     public byte PatrolChaseTenths;
     public byte GunRecallCd;
 
-    internal const byte FighterTugsMin = 2, FighterTugsMax = 30;
-    internal const byte PuppetCostMin = 1, PuppetCostMax = 30;
-    internal const byte PuppetDrainTenthsMin = 1, PuppetDrainTenthsMax = 50;
-    internal const byte PuppetCdMin = 5, PuppetCdMax = 120;
-    internal const byte HuntSecondsMin = 2, HuntSecondsMax = 20;
-    internal const byte HuntSpeedMin = 5, HuntSpeedMax = 60;
-    internal const byte HuntPressureMin = 0, HuntPressureMax = 20;
-    internal const byte CloakCdMin = 0, CloakCdMax = 90;
-    internal const byte CloakEnterTenthsMin = 4, CloakEnterTenthsMax = 40;
-    internal const byte CloakExitTenthsMin = 6, CloakExitTenthsMax = 50;
-    internal const byte CloakSlowMin = 0, CloakSlowMax = 95;
-    internal const byte CloakSpeedMin = 0, CloakSpeedMax = 100;
-    internal const byte DuelSecondsMin = 5, DuelSecondsMax = 30;
-    internal const byte DuelShotsMin = 1, DuelShotsMax = 6;
-    internal const byte DuelStunTenthsMin = 5, DuelStunTenthsMax = 100;
-    internal const byte ExileSecondsMin = 25, ExileSecondsMax = 60;
-    internal const byte ExileMissCostMin = 0, ExileMissCostMax = 33;
-    internal const byte WispOpacityMin = 0, WispOpacityMax = 60;
-    internal const byte WispFullTenthsMin = 5, WispFullTenthsMax = 40;
-    internal const byte MoleSwapTenthsMin = 10, MoleSwapTenthsMax = 100;
-    internal const byte MoleFoodMin = 1, MoleFoodMax = 50;
-    internal const byte MoleBoostMin = 0, MoleBoostMax = 80;
-    internal const byte ListenScanTenthsMin = 5, ListenScanTenthsMax = 40;
-    internal const byte ListenFollowMin = 1, ListenFollowMax = 15;
-    internal const byte ListenCastTenthsMin = 2, ListenCastTenthsMax = 20;
-    internal const byte ListenRootTenthsMin = 1, ListenRootTenthsMax = 30;
-    internal const byte ListenExtraCdMin = 0, ListenExtraCdMax = 30;
-    internal const byte HuntIntervalTenthsMin = 10, HuntIntervalTenthsMax = 50;
-    internal const byte HuntMarkerTenthsMin = 5, HuntMarkerTenthsMax = 30;
-    internal const byte PatrolSpeedTenthsMin = 5, PatrolSpeedTenthsMax = 30;
-    internal const byte PatrolChaseTenthsMin = 10, PatrolChaseTenthsMax = 50;
-    internal const byte GunRecallCdMin = 30, GunRecallCdMax = 180;
-
     public static Tuning Defaults => new()
     {
         TricksterCd = 30,
@@ -174,4 +141,101 @@ internal struct Tuning
     };
 
     public static Tuning Current = Defaults;
+}
+
+// 按配置文件和线上字节的原始数值计。显示倍率只在设置面板使用。
+internal readonly struct SkillRange
+{
+    internal readonly byte Min, Max, Step;
+
+    internal SkillRange(byte min, byte max, byte step = 1) => (Min, Max, Step) = (min, max, step);
+
+    // 只在读取预设时修正。格斗家每两次按键拉扯一次，手填奇数向下取整。
+    internal byte Normalize(int value)
+    {
+        int clamped = System.Math.Max(Min, System.Math.Min(Max, value));
+        return (byte)(clamped - (clamped - Min) % Step);
+    }
+
+    internal bool Contains(byte value) =>
+        value >= Min && value <= Max && (Step == 1 || (value - Min) % Step == 0);
+}
+
+internal static class SkillRanges
+{
+    internal static readonly SkillRange
+        TricksterCd = new(5, 120), SixDecoyBoostSeconds = new(1, 10),
+        Acceleration = new(5, 100), SixDecoyTenths = new(5, 100),
+        FighterCd = new(5, 120), Stamina = new(1, 15), FighterTugs = new(2, 30, 2),
+        GlideCost = new(5, 100), GlideDescentTenths = new(3, 30);
+
+    internal static readonly SkillRange
+        Scout = new(2, 15), ScoutRest = new(0, 60), ScoutRecharge = new(1, 20),
+        Spirit = new(4, 30), SpiritRest = new(0, 60), SpiritRecharge = new(1, 20),
+        ThunderCd = new(10, 180), SwapCd = new(5, 120), SwapCost = new(0, 60);
+
+    internal static readonly SkillRange
+        ChefCd = new(5, 120), ChefMidCd = new(5, 120), ChefLargeCd = new(5, 120),
+        Scarecrow = new(1, 20), WarningTenths = new(3, 30), EchoTenths = new(5, 100),
+        BreathSeconds = new(1, 15), BreathCd = new(5, 120), CageCd = new(5, 180),
+        RecallWindupTenths = new(3, 30);
+
+    internal static readonly SkillRange
+        WallCost = new(10, 60), RotationSeconds = new(10, 90),
+        GlideSpeed = new(0, 100), GlideSprint = new(0, 100),
+        PuppetCost = new(1, 30), PuppetDrainTenths = new(1, 50), PuppetCd = new(5, 120),
+        HuntSeconds = new(2, 20), HuntSpeed = new(5, 60), HuntPressure = new(0, 20);
+
+    internal static readonly SkillRange
+        CloakCd = new(0, 90), CloakEnterTenths = new(4, 40), CloakExitTenths = new(6, 50),
+        CloakSlow = new(0, 95), CloakSpeed = new(0, 100);
+
+    internal static readonly SkillRange
+        DuelSeconds = new(5, 30), DuelShots = new(1, 6), DuelStunTenths = new(5, 100),
+        ExileSeconds = new(25, 60), ExileMissCost = new(0, 33),
+        WispOpacity = new(0, 60), WispFullTenths = new(5, 40);
+
+    internal static readonly SkillRange
+        MoleSwapTenths = new(10, 100), MoleFood = new(1, 50), MoleBoost = new(0, 80),
+        ListenScanTenths = new(5, 40), ListenFollow = new(1, 15),
+        ListenCastTenths = new(2, 20), ListenRootTenths = new(1, 30), ListenExtraCd = new(0, 30);
+
+    internal static readonly SkillRange
+        HuntIntervalTenths = new(10, 50), HuntMarkerTenths = new(5, 30),
+        PatrolSpeedTenths = new(5, 30), PatrolChaseTenths = new(10, 50),
+        GunRecallCd = new(30, 180);
+
+    // 收包只检查，不把越界的房规改成另一套参数。
+    internal static bool Valid(in Tuning t) =>
+        TricksterCd.Contains(t.TricksterCd) && SixDecoyBoostSeconds.Contains(t.SixDecoyBoostSeconds) &&
+        Acceleration.Contains(t.Acceleration) && SixDecoyTenths.Contains(t.SixDecoyTenths) &&
+        FighterCd.Contains(t.FighterCd) && Stamina.Contains(t.Stamina) &&
+        FighterTugs.Contains(t.FighterTugs) && GlideCost.Contains(t.GlideCost) &&
+        GlideDescentTenths.Contains(t.GlideDescentTenths) && Scout.Contains(t.Scout) &&
+        ScoutRest.Contains(t.ScoutRest) && ScoutRecharge.Contains(t.ScoutRecharge) &&
+        Spirit.Contains(t.Spirit) && SpiritRest.Contains(t.SpiritRest) &&
+        SpiritRecharge.Contains(t.SpiritRecharge) && ThunderCd.Contains(t.ThunderCd) &&
+        SwapCd.Contains(t.SwapCd) && SwapCost.Contains(t.SwapCost) && ChefCd.Contains(t.ChefCd) &&
+        ChefMidCd.Contains(t.ChefMidCd) && ChefLargeCd.Contains(t.ChefLargeCd) &&
+        Scarecrow.Contains(t.Scarecrow) && WarningTenths.Contains(t.WarningTenths) &&
+        EchoTenths.Contains(t.EchoTenths) && BreathSeconds.Contains(t.BreathSeconds) &&
+        BreathCd.Contains(t.BreathCd) && CageCd.Contains(t.CageCd) &&
+        RecallWindupTenths.Contains(t.RecallWindupTenths) && WallCost.Contains(t.WallCost) &&
+        RotationSeconds.Contains(t.RotationSeconds) && GlideSpeed.Contains(t.GlideSpeed) &&
+        GlideSprint.Contains(t.GlideSprint) && PuppetCost.Contains(t.PuppetCost) &&
+        PuppetDrainTenths.Contains(t.PuppetDrainTenths) && PuppetCd.Contains(t.PuppetCd) &&
+        HuntSeconds.Contains(t.HuntSeconds) && HuntSpeed.Contains(t.HuntSpeed) &&
+        HuntPressure.Contains(t.HuntPressure) && CloakCd.Contains(t.CloakCd) &&
+        CloakEnterTenths.Contains(t.CloakEnterTenths) && CloakExitTenths.Contains(t.CloakExitTenths) &&
+        CloakSlow.Contains(t.CloakSlow) && CloakSpeed.Contains(t.CloakSpeed) &&
+        DuelSeconds.Contains(t.DuelSeconds) && DuelShots.Contains(t.DuelShots) &&
+        DuelStunTenths.Contains(t.DuelStunTenths) && ExileSeconds.Contains(t.ExileSeconds) &&
+        ExileMissCost.Contains(t.ExileMissCost) && WispOpacity.Contains(t.WispOpacity) &&
+        WispFullTenths.Contains(t.WispFullTenths) && MoleSwapTenths.Contains(t.MoleSwapTenths) &&
+        MoleFood.Contains(t.MoleFood) && MoleBoost.Contains(t.MoleBoost) &&
+        ListenScanTenths.Contains(t.ListenScanTenths) && ListenFollow.Contains(t.ListenFollow) &&
+        ListenCastTenths.Contains(t.ListenCastTenths) && ListenRootTenths.Contains(t.ListenRootTenths) &&
+        ListenExtraCd.Contains(t.ListenExtraCd) && HuntIntervalTenths.Contains(t.HuntIntervalTenths) &&
+        HuntMarkerTenths.Contains(t.HuntMarkerTenths) && PatrolSpeedTenths.Contains(t.PatrolSpeedTenths) &&
+        PatrolChaseTenths.Contains(t.PatrolChaseTenths) && GunRecallCd.Contains(t.GunRecallCd);
 }

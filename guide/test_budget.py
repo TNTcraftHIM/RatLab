@@ -152,7 +152,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(recall["budget"]["F"], 0)
         tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
         values = {key: int(n) for key, n in re.findall(r"\b(GunRecallCd\w*)\s*=\s*(\d+)", tuning)}
-        self.assertEqual(values, {"GunRecallCd": 90, "GunRecallCdMin": 30, "GunRecallCdMax": 180})
+        self.assertEqual(values, {"GunRecallCd": 90})
+        self.assertRegex(tuning, r"\bGunRecallCd\s*=\s*new\(30,\s*180\)")
         gun = next(item for item in self.ideas if item["name"] == "枪手")
         self.assertEqual(gun["recallCooldown"], values["GunRecallCd"])
         self.assertIn(f"默认 {gun['recallCooldown']} 秒", recall["cost"])
@@ -661,8 +662,10 @@ class CatalogueTests(unittest.TestCase):
     def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         options = " ".join((advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8").split())
+        rules = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
         for field in ("ScoutRest", "SpiritRest"):
-            self.assertIn(f"_values.{field}, 0, 60, n => _values.{field} = n", options)
+            self.assertRegex(rules, rf"\b{field}\s*=\s*new\(0,\s*60\)")
+            self.assertIn(f"_values.{field}, SkillRanges.{field}, n => _values.{field} = n", options)
         with (advanced / "Text/hud.tsv").open(encoding="utf-8-sig") as stream:
             hud = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         guide = " ".join((budget.HERE / "template.html").read_text(encoding="utf-8").split())
@@ -724,10 +727,12 @@ class CatalogueTests(unittest.TestCase):
         defaults = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
         settings = (advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
         values = {k: int(v) for k, v in re.findall(r"\b(FighterTugs\w*|FighterCd|Stamina)\s*=\s*(\d+)", defaults)}
-        low, high, count = (values[k] for k in ("FighterTugsMin", "FighterTugsMax", "FighterTugs"))
-        self.assertIn("Tuning.FighterTugsMin, Tuning.FighterTugsMax, n => _values.FighterTugs = n, step: 2", settings)
+        count = values["FighterTugs"]
+        low, high, step = map(int, re.search(r"\bFighterTugs\s*=\s*new\((\d+),\s*(\d+),\s*(\d+)\)", defaults).groups())
+        self.assertEqual((low, high, step), (2, 30, 2))
+        self.assertIn("SkillRanges.FighterTugs, n => _values.FighterTugs = n", settings)
         page = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        self.assertIn(f'id="fighterTugs" type="number" min="{low}" max="{high}" step="2" value="{count}" required', page)
+        self.assertIn(f'id="fighterTugs" type="number" min="{low}" max="{high}" step="{step}" value="{count}" required', page)
         fighter = next(row for row in self.ideas if row["name"] == "格斗家")
         for text in (page, fighter["play"], self.moves["fighter.escape"]["trigger"]):
             self.assertIn(f"同一次被抱按满 {count} 次（{count // 2} 组）", text)

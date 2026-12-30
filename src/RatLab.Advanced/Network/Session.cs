@@ -398,7 +398,7 @@ internal static class Session
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
         ValidTime(frame.BoostUntil) && ValidTime(frame.HuntUntil) &&
         frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or (>= 0 and <= SnareRules.Distance) &&
-        ValidTuning(frame.Tuning);
+        SkillRanges.Valid(frame.Tuning);
 
     private static bool ValidDuel(in Frame frame)
     {
@@ -443,42 +443,6 @@ internal static class Session
     private static bool ShepherdFrame(in Frame frame, ulong recipient) =>
         frame.Job == Job.Chef && frame.Style == ChefStyle.Shepherd &&
         frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 != recipient;
-
-    private static bool ValidTuning(in Tuning tuning) => tuning.GlideSpeed <= 100 && tuning.GlideSprint <= 100 &&
-        tuning.ScoutRest <= 60 && tuning.SpiritRest <= 60 &&
-        tuning.ScoutRecharge is >= 1 and <= 20 && tuning.SpiritRecharge is >= 1 and <= 20 &&
-        tuning.PuppetCost is >= Tuning.PuppetCostMin and <= Tuning.PuppetCostMax &&
-        tuning.PuppetDrainTenths is >= Tuning.PuppetDrainTenthsMin and <= Tuning.PuppetDrainTenthsMax &&
-        tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax &&
-        tuning.FighterTugs is >= Tuning.FighterTugsMin and <= Tuning.FighterTugsMax && tuning.FighterTugs % 2 == 0 &&
-        tuning.HuntSeconds is >= Tuning.HuntSecondsMin and <= Tuning.HuntSecondsMax &&
-        tuning.HuntSpeed is >= Tuning.HuntSpeedMin and <= Tuning.HuntSpeedMax &&
-        tuning.HuntPressure is >= Tuning.HuntPressureMin and <= Tuning.HuntPressureMax &&
-        tuning.CloakCd is >= Tuning.CloakCdMin and <= Tuning.CloakCdMax &&
-        tuning.CloakEnterTenths is >= Tuning.CloakEnterTenthsMin and <= Tuning.CloakEnterTenthsMax &&
-        tuning.CloakExitTenths is >= Tuning.CloakExitTenthsMin and <= Tuning.CloakExitTenthsMax &&
-        tuning.CloakSlow is >= Tuning.CloakSlowMin and <= Tuning.CloakSlowMax &&
-        tuning.CloakSpeed is >= Tuning.CloakSpeedMin and <= Tuning.CloakSpeedMax &&
-        tuning.DuelSeconds is >= Tuning.DuelSecondsMin and <= Tuning.DuelSecondsMax &&
-        tuning.DuelShots is >= Tuning.DuelShotsMin and <= Tuning.DuelShotsMax &&
-        tuning.DuelStunTenths is >= Tuning.DuelStunTenthsMin and <= Tuning.DuelStunTenthsMax &&
-        tuning.GunRecallCd is >= Tuning.GunRecallCdMin and <= Tuning.GunRecallCdMax &&
-        tuning.ExileSeconds is >= Tuning.ExileSecondsMin and <= Tuning.ExileSecondsMax &&
-        tuning.ExileMissCost is >= Tuning.ExileMissCostMin and <= Tuning.ExileMissCostMax &&
-        tuning.WispOpacity is >= Tuning.WispOpacityMin and <= Tuning.WispOpacityMax &&
-        tuning.WispFullTenths is >= Tuning.WispFullTenthsMin and <= Tuning.WispFullTenthsMax &&
-        tuning.MoleSwapTenths is >= Tuning.MoleSwapTenthsMin and <= Tuning.MoleSwapTenthsMax &&
-        tuning.MoleFood is >= Tuning.MoleFoodMin and <= Tuning.MoleFoodMax &&
-        tuning.MoleBoost is >= Tuning.MoleBoostMin and <= Tuning.MoleBoostMax &&
-        tuning.ListenScanTenths is >= Tuning.ListenScanTenthsMin and <= Tuning.ListenScanTenthsMax &&
-        tuning.ListenFollow is >= Tuning.ListenFollowMin and <= Tuning.ListenFollowMax &&
-        tuning.ListenCastTenths is >= Tuning.ListenCastTenthsMin and <= Tuning.ListenCastTenthsMax &&
-        tuning.ListenRootTenths is >= Tuning.ListenRootTenthsMin and <= Tuning.ListenRootTenthsMax &&
-        tuning.ListenExtraCd is >= Tuning.ListenExtraCdMin and <= Tuning.ListenExtraCdMax &&
-        tuning.HuntIntervalTenths is >= Tuning.HuntIntervalTenthsMin and <= Tuning.HuntIntervalTenthsMax &&
-        tuning.HuntMarkerTenths is >= Tuning.HuntMarkerTenthsMin and <= Tuning.HuntMarkerTenthsMax &&
-        tuning.PatrolSpeedTenths is >= Tuning.PatrolSpeedTenthsMin and <= Tuning.PatrolSpeedTenthsMax &&
-        tuning.PatrolChaseTenths is >= Tuning.PatrolChaseTenthsMin and <= Tuning.PatrolChaseTenthsMax;
 
     private static bool ValidTime(double time) => time >= 0 && time < double.PositiveInfinity;
 

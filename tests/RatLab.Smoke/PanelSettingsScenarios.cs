@@ -180,10 +180,10 @@ internal static partial class Scenarios
             foreach (string caption in captions)
             {
                 var field = byOffset[offset++];
-                int Limit(string suffix) => (byte)typeof(Tuning).GetField(field.Name + suffix,
-                    BindingFlags.NonPublic | BindingFlags.Static).GetRawConstantValue();
+                var range = (SkillRange)typeof(SkillRanges).GetField(field.Name,
+                    BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
                 options.Add(new Preset(owner, field.Name, "skill." + caption, (byte)field.GetValue(Tuning.Defaults),
-                    Limit("Min"), Limit("Max"), field.Name.EndsWith("Tenths", StringComparison.Ordinal) ? 10 : 1));
+                    range.Min, range.Max, field.Name.EndsWith("Tenths", StringComparison.Ordinal) ? 10 : 1));
             }
         }
         Page(nameof(ChefStyle.Cloak), "cloak-cd", "cloak-enter", "cloak-exit", "cloak-slow", "cloak-speed");

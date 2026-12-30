@@ -619,7 +619,7 @@ static void CheckReserves(ModuleDefinition plugin)
         inactive.Previous?.OpCode.FlowControl == FlowControl.Branch &&
         inactive.Previous.Operand is Instruction after && after.Offset > charge.Offset,
         "Publish a recharge delay only while the reserve is inactive. Active frames carry the skill deadline.");
-    var valid = Method("Session", "ValidTuning");
+    var valid = Method("SkillRanges", "Valid");
     foreach (var (factory, prefix) in new[] { (scout, "Scout"), (spirit, "Spirit") })
         foreach (string suffix in new[] { "Rest", "Recharge" })
         {
@@ -1918,6 +1918,12 @@ static void CheckSkillBalance(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    static int Number(Instruction load)
+    {
+        int compact = (int)load.OpCode.Code - (int)Code.Ldc_I4_0;
+        return load.OpCode.Code is Code.Ldc_I4 or Code.Ldc_I4_S ? Convert.ToInt32(load.Operand) :
+            compact is >= 0 and <= 8 ? compact : -1;
+    }
     // 取编译后的原始默认值。回充等待与回充速率分别设置。
     var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
     foreach (var (field, value) in new[]
@@ -1930,10 +1936,18 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     {
         var load = defaults.Single(i => i.OpCode.Code == Code.Stfld &&
             i.Operand is FieldReference f && f.Name == field).Previous;
-        int compact = (int)load.OpCode.Code - (int)Code.Ldc_I4_0;
-        int number = load.OpCode.Code is Code.Ldc_I4 or Code.Ldc_I4_S ? Convert.ToInt32(load.Operand) :
-            compact is >= 0 and <= 8 ? compact : -1;
-        Require(number == value, $"Expected {field} = {value} in the delivered role defaults.");
+        Require(Number(load) == value, $"Expected {field} = {value} in the delivered role defaults.");
+    }
+    var ranges = Method("SkillRanges", ".cctor").Body.Instructions;
+    foreach (var (key, min, max, step) in new[]
+    {
+        ("ScoutRest", 0, 60, 1), ("SpiritRest", 0, 60, 1), ("GunRecallCd", 30, 180, 1), ("FighterTugs", 2, 30, 2)
+    })
+    {
+        var ctor = ranges.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference f && f.Name == key).Previous;
+        Require(ctor.OpCode.Code == Code.Newobj && Number(ctor.Previous) == step &&
+            Number(ctor.Previous.Previous) == max && Number(ctor.Previous.Previous.Previous) == min,
+            $"Check the range and step for {key} in the delivered settings.");
     }
     var begin = Method("Listen", "TryBegin");
     var advance = Method("Listen", "Advance");
@@ -1959,14 +1973,10 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         var write = setter.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
             i.Operand is FieldReference { DeclaringType.FullName: "RatLab.Advanced.Tuning" });
         string key = ((FieldReference)write.Operand).Name;
-        if (key is "ScoutRest" or "SpiritRest")
-        {
-            var limit = ctor.Previous.Previous.Previous;
-            Require(limit.OpCode.Code == Code.Ldc_I4_S && limit.Operand is (sbyte)60 &&
-                limit.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
-                limit.Previous.Previous?.Operand is FieldReference initial && initial.Name == key,
-                $"Bind {key} to its saved value in the 0–60 second range.");
-        }
+        var limit = ctor.Previous.Previous.Previous;
+        Require(limit.Operand is FieldReference { DeclaringType.Name: "SkillRanges" } range && range.Name == key &&
+            limit.Previous?.Operand is FieldReference { DeclaringType.Name: "Tuning" } initial && initial.Name == key,
+            $"Bind {key} to the matching default and range.");
         Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
             $"Unexpected balance reset membership for {key}.");
     }
@@ -2168,21 +2178,22 @@ static void CheckTuning(ModuleDefinition plugin)
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Skip(38).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
         "The 25 additional tuning bytes must follow the original 38 bytes in wire order.");
-    Require(tuning.Fields.Single(f => f.Name == "GunRecallCdMin").Constant is (byte)30 &&
-        tuning.Fields.Single(f => f.Name == "GunRecallCdMax").Constant is (byte)180,
-        "Gun recall must accept cooldown settings from 30 to 180 seconds.");
-    var valid = Method("Session", "ValidTuning");
+    var valid = Method("SkillRanges", "Valid");
     Calls(Method("Session", "ValidRoles"), valid.FullName, hasThis: false);
+    foreach (var field in fields)
+        Require(valid.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference item &&
+            item.FullName == field.FullName && i.Previous.Previous?.Operand is FieldReference { DeclaringType.Name: "SkillRanges" } range &&
+            range.Name == field.Name && i.Next?.Operand is MethodReference { DeclaringType.Name: "SkillRange", Name: "Contains" }),
+            $"Validate {field.Name} against its matching setting range.");
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
     const string snapshot = "RatLab.Advanced.Tuning RatLab.Advanced.Frame::Tuning";
     foreach (var (field, type, reader) in added)
     {
         bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { DeclaringType.Name: "Tuning" } f && f.Name == field;
-        Require(valid.Body.Instructions.Any(Reads) &&
-            Method(type, reader).Body.Instructions.Any(i => Reads(i) && i.Previous?.OpCode.Code == Code.Ldsflda &&
+        Require(Method(type, reader).Body.Instructions.Any(i => Reads(i) && i.Previous?.OpCode.Code == Code.Ldsflda &&
                 i.Previous.Operand is FieldReference { FullName: current }),
-            $"Validate {field} on receipt and use this round's value in {type}.{reader}.");
+            $"Use this round's {field} in {type}.{reader}.");
     }
     var host = Calls(Method("Plugin", "StartMatch"), Method("HostOptions", "get_Skills").FullName)[0];
     Require(host.Next?.OpCode.Code == Code.Stsfld && host.Next.Operand is FieldReference { FullName: current } &&

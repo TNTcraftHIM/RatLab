@@ -9,10 +9,44 @@ public partial class SessionTests
 {
     // 含局次的偏移，依协议独立列出两个闭区间端点。
     [Theory]
+    [InlineData(149, 5, 120)]
+    [InlineData(150, 1, 10)]
+    [InlineData(151, 5, 100)]
+    [InlineData(152, 5, 100)]
+    [InlineData(153, 5, 120)]
+    [InlineData(154, 1, 15)]
+    [InlineData(155, 2, 30)]
+    [InlineData(156, 5, 100)]
+    [InlineData(157, 3, 30)]
+    [InlineData(158, 2, 15)]
     [InlineData(159, 0, 60)]
     [InlineData(160, 1, 20)]
+    [InlineData(161, 4, 30)]
     [InlineData(162, 0, 60)]
     [InlineData(163, 1, 20)]
+    [InlineData(164, 10, 180)]
+    [InlineData(165, 5, 120)]
+    [InlineData(166, 0, 60)]
+    [InlineData(167, 5, 120)]
+    [InlineData(168, 5, 120)]
+    [InlineData(169, 5, 120)]
+    [InlineData(170, 1, 20)]
+    [InlineData(171, 3, 30)]
+    [InlineData(172, 5, 100)]
+    [InlineData(173, 1, 15)]
+    [InlineData(174, 5, 120)]
+    [InlineData(175, 5, 180)]
+    [InlineData(176, 3, 30)]
+    [InlineData(177, 10, 60)]
+    [InlineData(178, 10, 90)]
+    [InlineData(179, 0, 100)]
+    [InlineData(180, 0, 100)]
+    [InlineData(181, 1, 30)]
+    [InlineData(182, 1, 50)]
+    [InlineData(183, 5, 120)]
+    [InlineData(184, 2, 20)]
+    [InlineData(185, 5, 60)]
+    [InlineData(186, 0, 20)]
     [InlineData(187, 0, 90)]
     [InlineData(188, 4, 40)]
     [InlineData(189, 6, 50)]
@@ -46,6 +80,11 @@ public partial class SessionTests
         {
             wire[offset] = checked((byte)value);
             return MemoryMarshal.Read<Frame>(wire.AsSpan(sizeof(uint)));
+        }
+        for (int raw = 0; raw <= byte.MaxValue; raw++)
+        {
+            bool allowed = raw >= min && raw <= max && (offset != 155 || raw % 2 == 0);
+            Assert.Equal(allowed, SkillRanges.Valid(At(raw).Tuning));
         }
         Frame[] invalid = [At(min == 0 ? byte.MaxValue : min - 1), At(max + 1)];
         Frame[] valid = [At(min), At(max)];

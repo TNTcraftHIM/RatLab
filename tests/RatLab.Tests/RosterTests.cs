@@ -252,18 +252,19 @@ public class RosterTests
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         Assert.Equal(10, Tuning.Defaults.FighterTugs);
-        Assert.Equal(2, Tuning.FighterTugsMin);
-        Assert.Equal(30, Tuning.FighterTugsMax);
+        Assert.Equal(2, SkillRanges.FighterTugs.Min);
+        Assert.Equal(30, SkillRanges.FighterTugs.Max);
+        Assert.Equal(2, SkillRanges.FighterTugs.Step);
         Assert.Equal(6, Tuning.Defaults.ScoutRest);
         Assert.Equal(6, Tuning.Defaults.ScoutRecharge);
         Assert.Equal(0, Tuning.Defaults.SpiritRest);
         Assert.Equal(3, Tuning.Defaults.SpiritRecharge);
         Assert.Equal(30, Tuning.Defaults.MoleSwapTenths);
-        Assert.Equal(10, Tuning.MoleSwapTenthsMin);
-        Assert.Equal(100, Tuning.MoleSwapTenthsMax);
+        Assert.Equal(10, SkillRanges.MoleSwapTenths.Min);
+        Assert.Equal(100, SkillRanges.MoleSwapTenths.Max);
         Assert.Equal(90, Tuning.Defaults.GunRecallCd);
-        Assert.Equal(30, Tuning.GunRecallCdMin);
-        Assert.Equal(180, Tuning.GunRecallCdMax);
+        Assert.Equal(30, SkillRanges.GunRecallCd.Min);
+        Assert.Equal(180, SkillRanges.GunRecallCd.Max);
         for (int i = 0; i < fields.Length; i++)
         {
             Assert.Equal(typeof(byte), typeof(Tuning).GetField(fields[i])?.FieldType);
