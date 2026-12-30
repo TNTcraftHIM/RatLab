@@ -147,10 +147,18 @@ internal static class Session
         _phase = Phase.Off;
         _features = TaskFeatures.None;
         LastSight.Clear();
-        LocalView.Receive(default);
-        if (_host)
-            Plugin.Exit();
+        // 回调可能重入。先撤销本局身份，即使本地复位失败也要结束房主的职业与任务。
+        bool wasHost = _host;
         _host = false;
+        try
+        {
+            LocalView.Receive(default);
+        }
+        finally
+        {
+            if (wasHost)
+                Plugin.Exit();
+        }
     }
 
     // 0 沿用原主技能。1～3 选择本局候选，4 表示厨师本人已能操作。

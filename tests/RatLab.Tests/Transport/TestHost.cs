@@ -62,6 +62,7 @@ namespace RatLab.Advanced
         public static bool PhoneReady;
         public static bool ApplyPhone() => PhoneReady;
         public static readonly List<Frame> Received = new();
+        public static Exception OffFailure;
         public static (bool Roles, TaskFeatures Features) SettingsAtDelivery;
         public static void Receive(Frame state)
         {
@@ -70,6 +71,8 @@ namespace RatLab.Advanced
             // 与 LocalView.Receive 一致，后续开火请求读取已通过校验的本局上限。
             Tuning.Current = state.Phase == Phase.Off ? Tuning.Defaults : state.Tuning;
             Received.Add(state);
+            if (state.Phase == Phase.Off && OffFailure != null)
+                throw OffFailure;
         }
     }
 }

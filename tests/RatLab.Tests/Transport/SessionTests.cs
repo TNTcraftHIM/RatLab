@@ -410,6 +410,33 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
+    public void HostCleanupRunsOnceWhenTheLocalViewFailsToReset()
+    {
+        uint first = StartHostRound();
+        var failure = new InvalidOperationException("view reset");
+        LocalView.OffFailure = failure;
+        try
+        {
+            Assert.Same(failure, Assert.Throws<InvalidOperationException>(Session.EndHostMatch));
+        }
+        finally
+        {
+            LocalView.OffFailure = null;
+        }
+
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
+        Assert.Equal(1, Plugin.Exits);
+        Session.EndHostMatch();
+        Assert.Equal(1, Plugin.Exits);
+        Assert.Equal(Phase.Off, Assert.Single(LocalView.Received).Phase);
+
+        Assert.NotEqual(first, StartHostRound());
+        Session.EndHostMatch();
+        Assert.Equal(2, Plugin.Exits);
+    }
+
+    [Fact]
     public void EndAndUnloadReleaseExactlyOneHostRoundAndAllHandlers()
     {
         uint first = StartHostRound();
