@@ -170,6 +170,7 @@ internal static partial class RoomChecks
             TourReady(PracticeCatalog.Current) && Restaurant.Layout == Seating.Compose(0, 2) &&
             !game.GoalCompleted(goal) && LayoutGoals().SequenceEqual(new[] { (int)GameGoal.PrankCall }) &&
             game.GetCurrentGoals().Single().GetGoalLocation() == Location.Bar && RingScore(0));
+        yield return CheckRelayClues("entry after ring delivery");
         yield return HubSelect("layout");
         int layout = Restaurant.Layout;
         var original = Ring();

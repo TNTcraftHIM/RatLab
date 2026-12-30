@@ -86,16 +86,24 @@ internal static partial class Restaurant
         _ => Location.None
     };
 
+    // 课程可改物件和纸条的位置。联机和无场景测试编译时会省去未实现的调用。
+    static partial void AdjustGoalSite(int layout, int station, ref int site);
+    static partial void AdjustPhonePaper(ref int site);
+    static partial void ExtraClue(GameGoal goal, ref string clue);
+
+    private static int GoalSite(int layout, int station)
+    {
+        int site = Seating.Site(layout, station);
+        AdjustGoalSite(layout, station, ref site);
+        return site;
+    }
+
     private static int RevealedSite(GameGoal goal, bool includeCompleted = false)
     {
         int index = Station(goal);
         if (index == 0 || goal == GameGoal.HackComputer)
             return 0;
-#if RATLAB_PRACTICE
-        int site = index == 3 ? RatLab.Practice.RingRun.Site : Seating.Site(Layout, index);
-#else
-        int site = Seating.Site(Layout, index);
-#endif
+        int site = GoalSite(Layout, index);
         var game = GameManager.instance;
         if (site == 0 || !game || game.CurrentGameState.Value != GameState.InGame)
             return 0;
@@ -145,12 +153,12 @@ internal static partial class Restaurant
 
     internal static string ClueText(GameGoal goal)
     {
-#if RATLAB_PRACTICE
-        if (goal == GameGoal.PrankCall && RatLab.Practice.PhoneRelay.Active && RevealedSite(goal) > 0)
-            return RatLab.Practice.PhoneRelay.Hint;
-#endif
         if (goal is not (GameGoal.SleepingPill or GameGoal.PlayTape or GameGoal.OpenSafe))
-            return string.Empty;
+        {
+            string clue = string.Empty;
+            ExtraClue(goal, ref clue);
+            return clue;
+        }
         int site = RevealedSite(goal);
         if (site == 0)
             return string.Empty;

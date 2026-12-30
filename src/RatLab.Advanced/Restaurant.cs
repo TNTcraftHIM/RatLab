@@ -157,13 +157,8 @@ internal static partial class Restaurant
         int bellSite = Seating.Site(layout, 1);
         int phoneSite = Seating.Site(layout, 2);
         int paperSite = phoneSite;
-#if RATLAB_PRACTICE
-        if (RatLab.Practice.PhoneRelay.Active)
-            paperSite = RatLab.Practice.PhoneRelay.PaperSite;
-        int boxSite = RatLab.Practice.TrainingRules.RingSite(RatLab.Practice.Room.Current, layout);
-#else
-        int boxSite = Seating.Site(layout, 3);
-#endif
+        AdjustPhonePaper(ref paperSite);
+        int boxSite = GoalSite(layout, 3);
         int alarmSite = Seating.Site(layout, 5);
         int cableSite = Seating.Site(layout, 6);
         var altar = altarSite == 0 ? null : Object.FindAnyObjectByType<Pentagram>();
