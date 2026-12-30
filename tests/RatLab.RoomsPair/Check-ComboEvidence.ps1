@@ -18,11 +18,12 @@ $mix = $mode -ceq 'mix'
 $conflict = $mode -ceq 'advanced-conflict'
 $missingChallenge = $mode -ceq 'missing-challenge'
 $nativeBell = $mode -ceq 'native-bell'
-$reorder = $mode -cin 'reorder','reorder-all','reorder-tasks'
+$fourTables = $mode -cin 'reorder-12','reorder-13'
+$reorder = $fourTables -or $mode -cin 'reorder','reorder-all','reorder-tasks'
 $preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
 if (!$terrain -and !$screen -and !$preset -and !$reorder -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
 $missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6' -or $missingChallenge
-$rounds = if ($mode -ceq 'reorder-tasks') { 6 } elseif ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
+$rounds = if ($fourTables) { 2 } elseif ($mode -ceq 'reorder-tasks') { 6 } elseif ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
     elseif ($screen) { if ($missing) { 3 } else { 4 } }
     elseif ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } elseif ($mix -or $conflict) { 5 } else { 4 }
 if ($preset) { . "$PSScriptRoot/ChallengeEvidence.ps1" }

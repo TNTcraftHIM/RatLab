@@ -26,7 +26,7 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
     $items = $World.items -split ','
     if ((($ids + $items) | Sort-Object -Unique).Count -ne 10) { throw 'Network identity reused for a task item.' }
     $null = Read-ComboLine $Role $round "COMBO_ACTOR $($ids[$ActorIndex])/None/None/$slot"
-    $back = $Room -in 7,9,10
+    $back = $Room -in 7,9,10,13
     if ($World.storage -ceq 'True') {
         Assert-ReorderAnchor $World.cage $(if ($back) { '-1019,0,-337' } else { '-181,0,-1664' }) 5
     }
@@ -34,7 +34,7 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
     $wall = ($plan -shr 3) -band 3
     $set = $plan -shr 5
     $wine = @(36,37,36,38,38,37,37,38,38,36,37,36)[$set]
-    if ($Room -ne 7 -and $wine -eq 38) { throw 'Moved long table cannot support site 38.' }
+    if ($Room -in 8,9,10 -and $wine -eq 38) { throw 'Moved long table cannot support site 38.' }
     $wire = if ($wall -lt 2) { 18 } elseif ($wall -eq 2) { @(16,31,32)[$set % 3] } else { @(16,31)[$set % 2] }
     $sites = @{
         1='-1186,45,33'; 2='-150,0,-1050'; 3='-350,0,-1940'; 4='960,0,-765'; 5='1180,0,240'; 6='685,0,-365'
@@ -70,14 +70,36 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
         Assert-ReorderAnchor $signs[1] '860,0,137'
     } else {
         Assert-ReorderAnchor $signs[0] '1278,0,-799'
-        Assert-ReorderAnchor $signs[1] '1023,0,156'
+        Assert-ReorderAnchor $signs[1] $(if ($Room -in 12,13) { '408,0,630' } else { '1023,0,156' })
     }
 }
 
+function Assert-FourTables([hashtable]$World, [string]$Side) {
+    $annex = $false
+    Assert-PantryRound $Side
+    $null = Read-ComboLine $Side $round 'OK single Tab overlay on reorder, none after reset'
+    $expectedTab = switch ($room) { 12 { 272 } 13 { 288 } 0 { 0 } }
+    if ([int]$World.tab -ne $expectedTab) { throw 'Unexpected Tab table or pipe geometry.' }
+    if ($room) {
+        $null = Read-ComboLine $Side $round 'OK Tab outlines real tables and connects the moved vents'
+        $null = Read-ComboLine $Side $round 'OK east altar site 5 has floor and two metres of mouse clearance'
+        $tables = '798,105,743','415,105,575','1040,105,90'
+        $markers = '1201,0,446','787,0,793','408,0,630','1019,0,147'
+    } else {
+        $tables = '1074,105,494','1004,105,104','445,105,414'
+        $markers = '824,0,776','1030,0,522','1023,0,156','424,0,470'
+    }
+    $actual = $World.roundTables -split '/'
+    $points = $World.markers -split '/'
+    if ($actual.Count -ne 3 -or $points.Count -ne 4) { throw 'Expected three round tables and four independent spawns.' }
+    foreach ($i in 0..2) { Assert-ReorderAnchor $actual[$i] $tables[$i] }
+    foreach ($i in 0..3) { Assert-ReorderAnchor $points[$i] $markers[$i] }
+}
+
 function Assert-ReorderRound {
-    $taskCase = $mode -ceq 'reorder-tasks'
+    $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
     $tasks = $taskCase -and $round -lt $rounds
-    $request = if ($round -eq $rounds) { 0 } elseif ($tasks) { 6 + $round }
+    $request = if ($round -eq $rounds) { 0 } elseif ($fourTables) { [int]($mode -split '-')[1] } elseif ($tasks) { 6 + $round }
         elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
     $room = $request
     if ($request -eq 11) {
@@ -85,12 +107,12 @@ function Assert-ReorderRound {
         $room = [int]($offer -split '=')[1] - 10
         if ($room -notin (7..10)) { throw 'Random restaurant offer was outside rooms 7–10.' }
     }
-    $layout = if ($room) { $room - 6 } else { 0 }
-    $code = if ($room) { $room + 10 } else { 0 }
+    $layout = if ($room -in 12,13) { $room - 4 } elseif ($room) { $room - 6 } else { 0 }
+    $code = if ($room -in 12,13) { $room + 9 } elseif ($room) { $room + 10 } else { 0 }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $chefId = [int]($chef -ceq 'one')
     $mouseId = 1 - $chefId
-    $theme = if ($round -eq 2) { 2 } else { 1 }
+    $theme = if ($room -and ($round -eq 2 -or $room -eq 13)) { 2 } else { 1 }
     $draw = if ($taskCase) { 'natural' } elseif ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
     $goalNames = 'ClogToiletMale','ChewCables','OpenSafe','HackComputer','OverflowSinkKitchen','StealRing','SetOffTraps',
         'PushBottle','OverflowSinkToilet','ClogToiletFemale','StealReservedSign','EmptyBeerTaps','RingBell','PlayTape',
@@ -118,6 +140,7 @@ function Assert-ReorderRound {
         }
         $bell = if ($tasks) { '\S+' } else { '-143,130,290' }
         $extra = if ($tasks) { ' epoch=\d+ placement=\d+ storage=(True|False) altar=\S+ wine=\S+ ring=\S+ items=\d+,\d+ signs=\S+' } else { '' }
+        if ($fourTables) { $extra += ' roundTables=\S+ markers=\S+ tab=\d+' }
         $line = Read-ComboLine $role $round "COMBO_WORLD code=$code layout=$layout theme=$theme seed=-?\d+ goals=4 stars=4 points=0 draw=$draw cards=\d+(,\d+){4} owners=$chefId,$mouseId ids=\d+(,\d+){7} cage=\S+ pc=\S+ box=\S+ tape=\S+ bell=$bell sink=-535,23,-769 tables=\S+$extra"
         if ($identity -and $identity -cne $line) { throw "Worlds differ in round $round." }
         $identity = $line
@@ -145,8 +168,9 @@ function Assert-ReorderRound {
             Assert-ReorderAnchor $tables[1] '1052,113,563'
         } else {
             Assert-ReorderAnchor $tables[0] '1326,63,-597'
-            Assert-ReorderAnchor $tables[1] '781,113,740'
+            Assert-ReorderAnchor $tables[1] $(if ($room -in 12,13) { '1165,113,489' } else { '781,113,740' })
         }
+        if ($fourTables) { Assert-FourTables $fields $role }
         if ($tasks) {
             Assert-ReorderTasks $fields $room $role ([int]($actor -ceq 'mouse'))
         } elseif ($room -in 7,9) {

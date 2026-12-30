@@ -19,7 +19,7 @@ public sealed partial class TrioProbe
         _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5" or "terrain-6";
     private static bool Mix => _scenario == "mix";
     private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
-    private static int ComboRounds => ReorderTasks ? 6 : ReorderCase ? (_scenario == "reorder" ? 3 : 4) :
+    private static int ComboRounds => FourTablesCase ? 2 : ReorderTasks ? 6 : ReorderCase ? (_scenario == "reorder" ? 3 : 4) :
         ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
         Terrain || NativeBellCase ? 3 : Mix || AdvancedConflict ? 5 : 4;
     private static bool RolesOn => !Challenge && PresetRoles;
@@ -28,7 +28,8 @@ public sealed partial class TrioProbe
         AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
         Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
     // 传菜间追加两个编号，不能挤占旧房型 9（仅隔断）或 15（传菜间单开）。
-    private static int PassageCode(int room, bool screen) => room is >= 7 and <= 10 ? room + 10 : room == 6 ? (screen ? 16 : 15) :
+    private static int PassageCode(int room, bool screen) => room is 12 or 13 ? room + 9 :
+        room is >= 7 and <= 10 ? room + 10 : room == 6 ? (screen ? 16 : 15) :
         screen ? 9 + room : room == 0 ? 0 : room + 3;
     private static int ComboCode => PassageCode(Annex, ScreenActive);
     private static int ComboPlan => _round switch { 2 => 68, 3 => 5, _ => 0 };
@@ -113,7 +114,7 @@ public sealed partial class TrioProbe
                 if (Host)
                     WriteGuestFixture("RatLab.Rooms/1\nBAD\n");
             }
-            var theme = _round == 2 && ComboRoom != 0 ? LevelTheme.Holidays : LevelTheme.Regular;
+            var theme = ComboRoom != 0 && (_round == 2 || ComboRoom == 13) ? LevelTheme.Holidays : LevelTheme.Regular;
             if (Host)
             {
                 Game.GameModeVar.Value = GameMode.Versus;

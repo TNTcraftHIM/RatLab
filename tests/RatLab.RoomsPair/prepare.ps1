@@ -6,6 +6,7 @@ param(
     [Parameter(ParameterSetName='Prepare')][string]$GameDir = $env:RATLAB_GAME_DIR,
     [Parameter(ParameterSetName='Prepare')][string]$LoaderArchive,
     [Parameter(ParameterSetName='Prepare')][switch]$WithoutAdvanced,
+    [Parameter(ParameterSetName='Prepare')][switch]$SkipMissing,
     [Parameter(Mandatory,ParameterSetName='Check')][switch]$CheckPackage
 )
 $ErrorActionPreference = 'Stop'
@@ -76,7 +77,7 @@ $hashes.Remove($old)
 Move-Item -LiteralPath "$dest/pair.json" -Destination "$inputs/pair.json"
 if ($WithoutAdvanced) {
     $hashes.Remove('BepInEx/plugins/RatLab.Advanced.dll')
-} else {
+} elseif (!$SkipMissing) {
     Copy-Item -LiteralPath "$dest/one" -Destination "$dest/missing" -Recurse
     Move-Item -LiteralPath "$dest/missing/BepInEx/plugins/RatLab.Rooms.dll" -Destination $inputs
 }
@@ -87,5 +88,5 @@ foreach ($role in 'host','one') {
 $manifest.scope = 'RatLab.RoomsPair'
 $manifest.withoutAdvanced = $WithoutAdvanced.IsPresent
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$dest/rooms-pair.json" -Encoding utf8
-$check = if ($WithoutAdvanced) { 'MapsOnly' } else { 'All' }
+$check = if ($WithoutAdvanced) { 'MapsOnly' } elseif ($SkipMissing) { 'Both' } else { 'All' }
 & "$PSScriptRoot/run.ps1" -Destination $dest -Scenario $check -CheckOnly

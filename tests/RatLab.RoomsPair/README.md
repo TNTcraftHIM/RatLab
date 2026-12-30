@@ -21,6 +21,10 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 & "$pair/run.ps1" -Destination $target -Scenario ReorderAll -Run
 & "$pair/run.ps1" -Destination $target -Scenario ReorderTasks -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario ReorderTasks -Run
+& "$pair/run.ps1" -Destination $target -Scenario Reorder12 -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Reorder12 -Run
+& "$pair/run.ps1" -Destination $target -Scenario Reorder13 -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Reorder13 -Run
 & "$pair/run.ps1" -Destination $target -Scenario MissingScreen6 -Run
 & "$pair/run.ps1" -Destination $target -Scenario Terrain -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario Terrain -Run
@@ -47,7 +51,9 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 & "$pair/run.ps1" -Destination $target -Scenario CaptureD -Run
 ~~~
 
-准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，需保留三份独立副本的空间。`-CheckPackage` 校验完整包摘要、六插件清单和加载器文件，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从同一完整包取 Rooms 和 MapLoader，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
+准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，默认需保留三份独立副本的空间。`-CheckPackage` 校验完整包摘要、六插件清单和加载器文件，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从同一完整包取 Rooms 和 MapLoader，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
+
+只验手选图 Reorder12 和 Reorder13 时，可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面两组命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
 
 另建五插件对照时，使用一个新目录。准备脚本核对六件包后，将两端的 Advanced.dll 留在各自的插件目录之外。该目录只允许跑 MapsOnly。通常只准备完整副本即可。
 
@@ -83,6 +89,8 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 | Reorder | 办公室和仓库互换两局，再关地图打一局。第一局普通主题完成电脑，第二局节日主题自然抽题，第三局在原版厨房按铃。每局厨鼠交换。 |
 | ReorderAll | 第一局后场互换，第二局节日主题前后场同时重排，第三局只改前厅，第四局恢复原图。后两局都按铃计分。 |
 | ReorderTasks | 依次指定 7、8、9、10 号图，第五局选 11 随机整厅，第六局恢复原图。前五局开启随机任务点和随机复活法阵。 |
+| Reorder12 | 第一局普通主题手选 12「四桌换位」，西办公室、南储藏室。第二局交换厨鼠，关地图和任务增强，复查原图。 |
+| Reorder13 | 第一局节日主题手选 13「两间房，四张桌」，西储藏室、南办公室。第二局同样交换厨鼠，复查普通主题原图。 |
 | ScreenMatrix | 将 Screen 第二局的扩建依次设为 1 到 6 号。每种独立启动两个进程，共六组二十四局。已包含 Screen 和 Screen6。另一个入口 Matrix 只测原房重组。 |
 | MissingScreen、MissingScreen6 | 客机缺少 Rooms，依次请求仅隔断、隔断加指定扩建，最后关闭两项。两组第二局分别选分拣间和传菜间。三局都应保留原版餐厅、原厨房墙、原通风墙、原刷物点和通畅的桌间主路。 |
 | MapsOnly | 两端实际只装 API、Config、QoL、MapLoader 和 Rooms，分拣间两种主题各一局，再回原版餐厅。 |
@@ -109,6 +117,10 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 第二局完全保留原生抽题。其余局只调整原生候选顺序，让电脑或铃进入首两张明牌。电脑和铃另行定位，调用原版 `StartInteract`。鼠端按屏幕上的加法题输入，双端对照题面、键入数字、提交次数、完成消息、得分和下一张揭晓的牌。得 1 分后核对比赛仍在继续，再主动返厅。没有测打满四星或 Steam 跨机网络。用 [Test-ReorderEvidence.ps1](Test-ReorderEvidence.ps1) 离线复核日志检查器的正反例。
 
 **重排叠加任务。** ReorderTasks 保留自然抽题和摆位，关闭职业、扩展任务池和随机电话号码。第五局从房主实际提议读取网络码 17～20，核对两端落地的房型和桌子。每次实机复跑只抽一次随机整厅。[日志检查器](ReorderEvidence.ps1)独立解码任务方案，核对服务铃、接线盒、录像机、酒瓶、复活法阵、戒指盒和两处预订牌出生点。另查戒指实物与盒子的距离、储藏室鼠笼避开 3 号法阵、横桌避开 38 号酒瓶。第六局关闭地图和任务增强，复核原版位置与回收。此场景只查开局和返厅，不操作机关或结算扩展任务。离线合成记录分别模拟四种随机结果。
+
+**手选四桌。** Reorder12 和 Reorder13 各自保留自然抽题与随机摆位。12 号图应在两端收到房型 21、落在布局 8，13 号图应收到房型 22、落在布局 9。首局预设靠厨房开洞，场上应无隔断，传菜间对应的两块厨房墙仍封闭。对照长桌、窗边桌和三张圆桌的实际位置，向下测食物、预订牌和两个吧台拾取点是否落在对应桌面。长桌保留 38 号酒瓶点，合成回放覆盖两图都抽到此点的情况。另查东厅 5 号法阵处地面和东西向两米的鼠身净空。
+
+Tab 检查读取小地图网格。四桌换位应在同一层画出五张桌子的轮廓，共 272 个顶点。后场对调时同层多 16 个顶点，管线须连到两个实际管口和弯头。恢复原图后复查桌位、投点、厨房墙与图层回收。这两组没有模拟按 Tab、检查渲染画面或让角色沿全程走动。
 
 **桌间隔断。** 在「地图与房间 → 对局类型 → 原版餐厅」下，「原版地图增强」选择扩建，「桌间隔断」独立选择洞口。[探针](Dining.cs)读取 `[Match] Screen`，0 保留原布局、1 随机、2 靠厨房开洞、3 靠窗开洞。仅开隔断使用 Mode=0，叠加扩建使用 Mode=1。线上房型 4～8 表示单开前五间扩建，9 为仅隔断，10～14 为隔断加 1～5 号扩建。15 为单开传菜间，16 为传菜间加隔断。种子最低位表示节日，次低位在有隔断时表示靠窗。双端核对同一提议和建图回执，先禁用控制，撤罩后恢复。关闭两项时房主应不发提议，客机保留不同预设也不能开出隔断。
 

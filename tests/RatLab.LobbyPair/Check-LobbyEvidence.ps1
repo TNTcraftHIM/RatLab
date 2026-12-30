@@ -94,16 +94,18 @@ $challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿�
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
 $checks = '1000','3000','2000','3000','0000'
 $dividerSteps = '00001','00002','00003','10003','10002','10001','10000','10001','10002',
-    '11002','12002','13002','14002','15002','16002','17002','18002','19002','1A002','1B002','1A002','19002',
+    '11002','12002','13002','14002','15002','16002','17002','18002','19002','1A002','1B002',
+    '1C002','1D002','1C002','1B002','1A002','19002',
     '18002','17002','16002','15002','14002','13002','12002','11002','10002',
     '30002','20002','30002','00002','00001','00000'
 $dividerLabels = '保留原布局','随机','靠厨房开洞','靠窗开洞'
 $reorders = @{'1700'='rooms.swap'; '1800'='rooms.dining'; '1900'='rooms.swap-dining'
-    '1A00'='rooms.central'; '1B00'='rooms.random-reorder'}
+    '1A00'='rooms.central'; '1B00'='rooms.random-reorder'; '1C00'='rooms.tables'; '1D00'='rooms.cross'}
 $allMaps = '1000','1100','1200','1300','1400','1500','1600','1500','1400','1300','1200','1100','1000','0000',
     '3000','3010','3020','3030','3040','3050','3060','3050','3040','3030','3020','3010','3000',
     '2000','2001','2002','2003','2004','2003','2002','2001','2000','3000','0000'
 $selections = @{}
+$dividerStages = @()
 $parentStage = @{}
 foreach ($state in $states.Keys) {
     $stages += $state
@@ -121,6 +123,7 @@ foreach ($state in $states.Keys) {
         $previous = $code
         $next++
         $stage = "choice-$state-$next"
+        if ($state -ceq 'combined' -and $next -gt $checks.Count) { $dividerStages += $stage }
         $selections[$stage] = $code
         $parentStage[$stage] = $state
         $stages += $stage
@@ -340,9 +343,9 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK host drawing navigation preserves selections$'
         if ($role -ceq 'host') {
             $null = Get-LobbyRecord ' OK host drawing stops at upper bound$'
-            $null = Get-LobbyRecord ' OK random layout stops at upper bound$'
-            foreach ($index in 8,42) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
-        } elseif ($lines -cmatch ' OK random layout stops at upper bound$') {
+            $null = Get-LobbyRecord ' OK layout stops at upper bound choice-combined-27$'
+            foreach ($index in 8,46) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
+        } elseif ($lines -cmatch ' OK layout stops at upper bound ') {
             throw 'Guest cannot operate the expansion arrows.'
         } elseif ($lines -cmatch ' OK divider stops at boundary ') {
             throw 'Guest cannot operate the divider arrows.'
@@ -414,7 +417,7 @@ foreach ($role in 'host','one') {
                 $caption = if ($english) { "ChoiceValue=Restaurant expansion/$label" } else { "Choice=原版地图增强/$label/</>" }
                 Assert-LobbyView $stage @($caption,"Note=$(Get-LobbyLabel $hint $english)")
             }
-            if ($stage -cmatch '^choice-combined-(?:[6-9]|[1-3]\d|4[0-2])$') {
+            if ($stage -cin $dividerStages) {
                 $view = Get-LobbyRecord " view=$stage active="
                 if ($reorders.ContainsKey($selection)) {
                     $option = $reorders[$selection]
@@ -711,7 +714,7 @@ foreach ($role in 'host','one') {
             $value = [regex]::Unescape($record)
             if (@($records -ceq $value).Count -ne 1) { throw "Missing or duplicate rule $role-$stage $value" }
         }
-        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v42 tuning settings $role-$stage" }
+        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing tuning settings $role-$stage" }
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/host\.enabled/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace

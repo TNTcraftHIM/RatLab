@@ -13,12 +13,14 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private static bool ReorderTasks => _scenario == "reorder-tasks";
+    private static bool FourTablesCase => _scenario is "reorder-12" or "reorder-13";
+    private static bool ReorderTasks => FourTablesCase || _scenario == "reorder-tasks";
     private static bool ReorderCase => ReorderTasks || _scenario is "reorder" or "reorder-all";
-    private static int ReorderRoom => _round == ComboRounds ? 0 : ReorderTasks ? 6 + _round :
+    private static int ReorderRoom => _round == ComboRounds ? 0 : FourTablesCase ? (_scenario == "reorder-12" ? 12 : 13) :
+        ReorderTasks ? 6 + _round :
         _round == 1 || _scenario == "reorder" ? 7 : _round == 2 ? 9 : 8;
-    private static bool BackMoved => ActualRoom is 17 or 19 or 20;
-    private static bool FrontMoved => ActualRoom is 18 or 19 or 20;
+    private static bool BackMoved => ActualRoom is 17 or 19 or 20 or 22;
+    private static bool LongTableMoved => ActualRoom is 18 or 19 or 20;
     // Preserve natural map, task and placement draws throughout ReorderTasks.
     private static GameGoal? ReorderGoal => ReorderTasks ? null :
         _round switch { 1 => GameGoal.HackComputer, 2 => null, _ => GameGoal.RingBell };
@@ -29,8 +31,8 @@ public sealed partial class TrioProbe
     {
         CheckReorderReset();
         var supports = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeReorder", true), "Supports");
-        Require(Enumerable.Range(1, 8).All(i => (bool)supports.Invoke(null, new object[] { i }) == (i <= 4)),
-            "only layouts 1 to 4 are available in the multiplayer plugin");
+        Require(Enumerable.Range(0, 11).All(i => (bool)supports.Invoke(null, new object[] { i }) == (i is 1 or 2 or 3 or 4 or 8 or 9)),
+            "only layouts 1 to 4, 8 and 9 are available in the multiplayer plugin");
         var config = Chainloader.PluginInfos["ratlab.rooms"].Instance.Config;
         if (!config.TryGetEntry<int>("Match", "Screen", out var screen))
             throw new InvalidOperationException("Missing screen preference.");
@@ -43,6 +45,7 @@ public sealed partial class TrioProbe
     {
         Require(!Active && ActualRoom == 0 && !(bool)Rooms("NativeReorder", "Active") &&
             (int)Rooms("NativeReorder", "Layout") == 0 && Rooms("RoomsPlugin", "_sync") == null &&
+            Rooms("NativeReorder", "_map") == null && !GameObject.Find("RatLab · Floor plan") &&
             !GameObject.Find("RatLab · West pipe") && !GameObject.Find(DividerName),
             "reorder state and extra geometry released in lobby");
     }
@@ -50,10 +53,12 @@ public sealed partial class TrioProbe
     private static string CheckReorderWorld()
     {
         int code = ReorderRoom == 11 ? ActualRoom : ComboCode;
-        int layout = code == 0 ? 0 : code - 16;
+        int layout = code switch { 0 => 0, >= 17 and <= 20 => code - 16, 21 => 8, 22 => 9, _ => -1 };
         var sync = Rooms("RoomsPlugin", "_sync");
-        Require((ReorderRoom == 0 ? code == 0 : code is >= 17 and <= 20) &&
+        Require((ReorderRoom == 0 ? code == 0 : ReorderRoom == 11 ? code is >= 17 and <= 20 : layout > 0) &&
             Active == (layout != 0) && ActualRoom == code && (int)Rooms("NativeReorder", "Layout") == layout &&
+            (bool)Rooms("NativeReorder", "LongTableMoved") == LongTableMoved &&
+            (bool)Advanced("RestaurantMap", "LongTableMoved") == LongTableMoved &&
             (bool)Rooms("NativeReorder", "Active") == Active && !(bool)Rooms("BranchRound", "Passage") &&
             !(bool)Rooms("BranchRound", "OwnsStations") && !GameObject.Find(DividerName) &&
             (bool)GameObject.Find("RatLab · West pipe") == BackMoved && Rooms("RoomStations", "Bell") == null &&
@@ -102,11 +107,12 @@ public sealed partial class TrioProbe
                 throw new InvalidOperationException($"{t.name} at {t.position:F3}, expected {target:F3}.");
         }
         At(longTable, layout == 4 ? new(10.411f, .629f, .714f) :
-            FrontMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
+            LongTableMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
         At(table, layout == 4 ? new(12.60f, 1.13f, -6.205f) :
-            FrontMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));
-        // Online Room 8 is still layout 2. The practice-only condiment table move never applies here.
-        At(roots.Single(o => o.name == "ReadyTable_2p (2)").transform, new(4.45f, 1.051f, 4.137f));
+            layout is 8 or 9 ? new(11.65f, 1.13f, 4.895f) :
+            LongTableMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));
+        if (!FourTablesCase)
+            At(roots.Single(o => o.name == "ReadyTable_2p (2)").transform, new(4.45f, 1.051f, 4.137f));
         At(pc.transform, BackMoved ? new(-5.215f, 1.104f, -20.85f) : new(-6.785f, 1.104f, .85f));
         if (!TasksOn)
         {
@@ -137,7 +143,57 @@ public sealed partial class TrioProbe
             $"cage={Position(Game.RatCage.transform.position)} pc={Position(pc.transform.position)} box={Position(box.transform.position)} " +
             $"tape={Position(tape.transform.position)} bell={Position(_bell.transform.position)} sink={Position(sink.transform.position)} " +
             $"tables={Position(longTable.position)}/{Position(table.position)}" +
-            (TasksOn ? ReorderTaskPositions(roots) : "");
+            (TasksOn ? ReorderTaskPositions(roots) : "") +
+            (FourTablesCase ? CheckFourTables(roots, longTable, table) : "");
+    }
+
+    // Check the original markers against the first solid surface below each. Pickups can spawn elsewhere.
+    private static string CheckFourTables(GameObject[] roots, Transform banquet, Transform four)
+    {
+        CheckPantry(null);
+        Transform Root(string name) => roots.Single(o => o.name == name).transform;
+        var entrance = Root("ReadyTable_2p (3)");
+        var reserved = Root("ReadyTable_2p (4)");
+        var spice = Root("ReadyTable_2p (2)");
+        var bar = Root("Bar");
+        var sign = Root("ReservedSignSpawn (4)");
+        Require(sign.GetComponent<ItemSpawn>().MySpawnType == ItemSpawnType.ReservedSign &&
+            (bool)Rooms("NativeReorder", "WithFourTables") == Active && !(bool)Rooms("NativeReorder", "WithPantry"),
+            "original sign marker and no pantry extension");
+        string MarkerOn(Transform marker, Transform table)
+        {
+            var hit = Physics.RaycastAll(marker.position, Vector3.down, .4f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore).Where(h => !h.rigidbody).OrderBy(h => h.distance).FirstOrDefault();
+            Require(hit.collider && hit.collider.transform.IsChildOf(table) && hit.point.y is > 1.11f and < 1.20f,
+                $"{marker.name} supported by {table.name}");
+            return Position(Flat(marker.position));
+        }
+        string markers = string.Join("/", MarkerOn(Root("FoodSpawn (24)"), four), MarkerOn(bar.Find("ItemSpawn (14)"), entrance),
+            MarkerOn(sign, reserved), MarkerOn(bar.Find("ItemSpawn (13)"), spice));
+        var layers = Root("Minimap").GetComponentsInChildren<MeshFilter>().Where(m => m.name == "RatLab · Floor plan").ToArray();
+        Require(layers.Length == (Active ? 1 : 0), "single Tab overlay on reorder, none after reset");
+        var vertices = Active ? layers.Single().sharedMesh.vertices : Array.Empty<Vector3>();
+        if (Active)
+        {
+            int Around(Transform t, float radius = 2) => vertices.Count(v => Flat(v - t.position).sqrMagnitude < radius * radius);
+            Require(Around(banquet, 5) == 16 && Around(four) == 16 && Around(entrance) == 80 &&
+                Around(reserved) == 80 && Around(spice) == 80 && vertices.Count(v => v.x < 0) == (BackMoved ? 16 : 0) &&
+                (!BackMoved || Around(Root("wall_ventilation_hole (2)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
+                    Around(Root("wall_ventilation_hole (3)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
+                    Around(Root("pipe_90_degrees (2)"), .1f) >= 4), "Tab outlines real tables and connects the moved vents");
+
+            // Site 5 lies between the moved tables. Check the floor and a short mouse passage even if another altar won.
+            var site = (Vector3)Call("Restaurant", "Place", 5);
+            var center = site + Vector3.up * .15f;
+            Require(Vector3.Distance(site, new Vector3(11.8f, .003f, 2.4f)) < .01f &&
+                Physics.RaycastAll(center, Vector3.down, .20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    .Any(h => !h.rigidbody && Mathf.Abs(h.point.y) < .01f) &&
+                !Physics.OverlapCapsule(center - Vector3.right, center + Vector3.right, .11f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore).Any(c => !c.attachedRigidbody && !c.GetComponentInParent<Pentagram>() &&
+                    !c.GetComponentInParent<PlayerController>()), "east altar site 5 has floor and two metres of mouse clearance");
+        }
+        return $" roundTables={Position(entrance.position)}/{Position(reserved.position)}/{Position(spice.position)}" +
+            $" markers={markers} tab={vertices.Length}";
     }
 
     // Record real scene coordinates. The offline checker decodes the frame independently of Restaurant.Place.
@@ -153,7 +209,7 @@ public sealed partial class TrioProbe
         var second = roots.Single(o => o.name == "ReservedSignSpawn (4)").transform;
         bool storage = Game.RatCage.LocationVar.Value == Location.StorageRoom;
         Require(!RolesOn && (Placement >> 3) is >= 1 and <= 384 && (Placement & 7) is >= 1 and <= 6 &&
-            !(storage && (Placement & 7) == 3) && (!FrontMoved || ComboSite(12) != 38),
+            !(storage && (Placement & 7) == 3) && (!LongTableMoved || ComboSite(12) != 38),
             "task draw avoids the storage cage and the moved long table");
         Require(ring.name == "RingInteractable" && ring.isActiveAndEnabled && ring.HoldableByRat &&
             ring.IsSpawned && bottle.IsSpawned && !ring.HeldBy && ring.IsOwner == Host &&

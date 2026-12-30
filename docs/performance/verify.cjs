@@ -6,8 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const source = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const {readLog, fraction, decimal, beforeUse} = vm.runInNewContext(
-  source + '\n({readLog, fraction, decimal, beforeUse})', {TextDecoder});
+const {readLog, fraction, decimal, beforeUse, maps} = vm.runInNewContext(
+  source + '\n({readLog, fraction, decimal, beforeUse, maps})', {TextDecoder});
 
 const meta = '[RatLab.Perf] v=0.0.40 host=False map=restaurant role=Scout s=10.00 n/avgMs/maxMs/ge33 ';
 const first = '[Info   :Rat Lab Advanced] ' + meta + 'all=500/20.00/20.00/0 off=50/20.00/20.00/0 ' +
@@ -91,6 +91,21 @@ async function verify() {
   assert.equal([...b.groups.values()][0].bins.off, undefined);
   assert.equal([...b.groups.values()][0].bins.after.n, 250);
   assert.equal(after.n, 400);
+
+  // PerfMeter 记录实际布局号。5～7 仅供练习，12、13 是联机菜单编号。
+  const reorder = (version,id) => next.replace('0.0.40',version).replace('restaurant','reorder' + id);
+  const layouts = await readLog(new Blob([[
+    ...[1,2,3,4].map(id => reorder('0.0.42',id)),
+    ...[4,5,6,7,8,9,10,12,13].map(id => reorder('0.0.43',id))
+  ].join('\n')]));
+  assert.deepEqual([...layouts.groups.keys()], [
+    ...[1,2,3,4].map(id => '0.0.42|False|reorder' + id + '|Scout'),
+    ...[4,8,9].map(id => '0.0.43|False|reorder' + id + '|Scout')
+  ]);
+  assert.equal(layouts.windows,7);
+  assert.equal(layouts.invalid,6);
+  assert.equal(maps.reorder8,'四桌换位');
+  assert.equal(maps.reorder9,'两间房，四张桌');
   await verifyBeforeUse();
   console.log('合成样本复算通过。收起后未亮边共 400 帧，均值 32.50 ms，最慢 40.00 ms，≥33 ms 共 250 帧，占 62.50%。');
   console.log('开启前整段对照通过。已核对混合段、亮边、峰值、补采门槛和日志分组。');

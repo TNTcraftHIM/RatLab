@@ -22,12 +22,14 @@ function New-ReorderLog([string]$role) {
     for ($r=1; $r -le $matrix.Count; $r++) {
         $p = "[Rooms17] $role r=$r"
         $room = $matrix[$r-1]
-        $taskCase = $mode -ceq 'reorder-tasks'
+        $taskCase = $fourTables -or $mode -ceq 'reorder-tasks'
         $tasks = $taskCase -and $room
         $request = if ($tasks -and $r -eq 5) { 11 } else { $room }
         $code = if ($room) { 10+$room } else { 0 }
         $layout = if ($room) { $room-6 } else { 0 }
-        $theme = if ($r -eq 2) { 2 } else { 1 }
+        if ($room -eq 12) { $code = 21; $layout = 8 }
+        if ($room -eq 13) { $code = 22; $layout = 9 }
+        $theme = if ($room -and ($r -eq 2 -or $room -eq 13)) { 2 } else { 1 }
         $seed = if ($room) { 101+$theme } else { -1 }
         $draw = if ($taskCase) { 'natural' } elseif ($r -eq 1) { 'HackComputer' } elseif ($r -eq 2) { 'natural' } else { 'RingBell' }
         $owner = 1-($r%2)
@@ -47,8 +49,8 @@ function New-ReorderLog([string]$role) {
         $cage = '0,0,0'
         if ($tasks) {
             # Five valid frames exercise both ring sites, all wine sites and both TV locations.
-            $pc = if ($room -eq 8) { '-679,110,85' } else { '-522,110,-2085' }
-            $box = if ($room -eq 8) { '-1084,89,-651' } else { '-396,89,-1349' }
+            $pc = if ($room -in 8,12) { '-679,110,85' } else { '-522,110,-2085' }
+            $box = if ($room -in 8,12) { '-1084,89,-651' } else { '-396,89,-1349' }
             $slot,$wire,$tv,$bell,$altar,$wine,$ring = switch ($r) {
                 1 { 779,'-705,175,-590','1043,61,-990','120,140,-771','-850,0,-60','1352,113,-667',$box }
                 2 { 273,'-495,175,-1410','-1265,61,191','289,175,-118','-1186,45,33','-78,115,-222','0,119,723' }
@@ -56,14 +58,31 @@ function New-ReorderLog([string]$role) {
                 4 { 157,'-1295,231,-565','65,61,-2191','280,140,-663','1180,0,240','280,222,-795',$box }
                 5 { 1462,'-416,265,795','1043,61,-990','0,115,723','685,0,-365','-78,115,-222',$box }
             }
+            if ($room -eq 12) { $slot,$wire,$altar = 781,'-495,175,-1410','1180,0,240' }
             $back = "pc=$pc box=$wire tape=$tv"
             if ($room -eq 10) { $front = '1041,63,71/1260,113,-621' }
             $spawns = if ($room -eq 10) { '839,0,120/1270,0,-938' } elseif ($room -eq 7) { '1278,0,-799/1023,0,156' }
-                else { '1279,0,-738/860,0,137' }
+                elseif ($fourTables) { '1278,0,-799/408,0,630' } else { '1279,0,-738/860,0,137' }
             if ($r -eq 4) { $cage = '-1019,0,-337' }
             $extra = " epoch=$r placement=$slot storage=$($r -eq 4) altar=$altar wine=$wine ring=$ring items=45,46 signs=$spawns"
             "$p REORDER_PICKUP id=45 at=$ring"
             "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { 200 } else { 201 })/None/None/$slot"
+        }
+        if ($fourTables) {
+            "$p OK kitchen wall 38 and crawlspace edge match this round"
+            "$p OK kitchen wall 39 and crawlspace edge match this round"
+            "$p OK original kitchen rack above the pantry route"
+            "$p PANTRY_SHAPE original=2 panels=0 clear=0 walls=10 chefBlocks=0"
+            "$p OK single Tab overlay on reorder, none after reset"
+            if ($room) {
+                "$p OK Tab outlines real tables and connects the moved vents"
+                "$p OK east altar site 5 has floor and two metres of mouse clearance"
+                $front = '1326,63,-597/1165,113,489'
+                $tab = if ($room -eq 12) { 272 } else { 288 }
+                $extra += " roundTables=798,105,743/415,105,575/1040,105,90 markers=1201,0,446/787,0,793/408,0,630/1019,0,147 tab=$tab"
+            } else {
+                $extra += ' roundTables=1074,105,494/1004,105,104/445,105,414 markers=824,0,776/1030,0,522/1023,0,156/424,0,470 tab=0'
+            }
         }
         "$p COMBO_WORLD code=$code layout=$layout theme=$theme seed=$seed goals=4 stars=4 points=0 draw=$draw cards=3,12,8,7,1 owners=$owner,$(1-$owner) ids=200,201,44,37,12,68,47,89 cage=$cage $back bell=$bell sink=-535,23,-769 tables=$front$extra"
         if (!$tasks -and $room -in 7,9) {
@@ -103,9 +122,11 @@ function New-ReorderLog([string]$role) {
 }
 
 $rejected = 0
-foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
+foreach ($scenario in 'reorder','reorder-all',7,8,9,10,'reorder-12','reorder-13') {
     $mode = if ($scenario -is [int]) { 'reorder-tasks' } else { $scenario }
-    $matrix = if ($mode -ceq 'reorder-tasks') { 7,8,9,10,$scenario,0 } elseif ($mode -ceq 'reorder') { 7,7,0 } else { 7,9,8,0 }
+    $fourTables = $mode -cin 'reorder-12','reorder-13'
+    $matrix = if ($mode -ceq 'reorder-12') { 12,0 } elseif ($mode -ceq 'reorder-13') { 13,0 }
+        elseif ($mode -ceq 'reorder-tasks') { 7,8,9,10,$scenario,0 } elseif ($mode -ceq 'reorder') { 7,7,0 } else { 7,9,8,0 }
     $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$dir/$token-permit" -Value $mode
     foreach ($role in 'host','one') {
@@ -116,16 +137,18 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
     }
     & $checker -Destination $dir -Token $token -PluginVersion $version
     $original = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
-    if ($mode -ceq 'reorder-tasks') {
-        if ($scenario -ne 10) { continue }
+    if ($fourTables -or $mode -ceq 'reorder-tasks') {
+        if (!$fourTables -and $scenario -ne 10) { continue }
         $hostLog = Get-Content -LiteralPath "$dir/$token-host.log" -Raw
         # Alter both worlds together. Equality between peers must not rescue an impossible placement.
-        foreach ($mutation in @(
+        $mutations = @(
             @('placement=779 storage=False','placement=779 storage=True'),
             @('cage=-1019,0,-337','cage=-181,0,-1664'),
             @('epoch=5 ','epoch=4 '),
             @('request=11','request=10'),
             @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=16'),
+            @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=21'),
+            @('r=5 COMBO_OFFER code=20','r=5 COMBO_OFFER code=22'),
             @('1041,63,71','1481,63,-787'),
             @('839,0,120','1278,0,-799'),
             @('altar=-850,0,-60','altar=-350,0,-1940'),
@@ -137,7 +160,28 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
             @('items=45,46','items=45,44'),
             @('at=0,119,723','at=-396,89,-1349'),
             @('/None/None/157','/None/None/158')
-        )) {
+        )
+        if ($fourTables) {
+            $tab = if ($matrix[0] -eq 12) { 272 } else { 288 }
+            $pc = if ($matrix[0] -eq 12) { '-679,110,85' } else { '-522,110,-2085' }
+            $mutations = @(
+                @("request=$($matrix[0])",'request=11'),
+                @("layout=$($matrix[0]-4)",'layout=5'),
+                @('1165,113,489','781,113,740'),
+                @('415,105,575','1004,105,104'),
+                @('445,105,414','1040,105,90'),
+                @('1201,0,446','824,0,776'),
+                @('408,0,630','1023,0,156'),
+                @('1019,0,147','424,0,470'),
+                @('original=2 panels=0 clear=0 walls=10','original=0 panels=10 clear=4 walls=6'),
+                @("tab=$tab",'tab=192'),
+                @('tab=0','tab=272'),
+                @('east altar site 5','east altar site 4'),
+                @('wine=1352,113,-667','wine=280,222,-795'),
+                @("pc=$pc",'pc=0,110,0')
+            )
+        }
+        foreach ($mutation in $mutations) {
             $brokenHost = $hostLog.Replace($mutation[0],$mutation[1])
             if ($brokenHost -ceq $hostLog) { throw "No mutation for $($mutation[0])." }
             Set-Content -LiteralPath "$dir/$token-host.log" -Value $brokenHost
@@ -145,6 +189,11 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
             try { & $checker -Destination $dir -Token $token -PluginVersion $version }
             catch { $rejected++; continue }
             throw "Accepted invalid shared placement $($mutation[1])"
+        }
+        if ($fourTables) {
+            Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
+            Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
+            continue
         }
         # Keep the frame consistent with both actors, but use a real site-38 plan on the central table.
         foreach ($role in 'host','one') {
