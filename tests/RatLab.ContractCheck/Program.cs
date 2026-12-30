@@ -1688,11 +1688,23 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
 
     var outline = plugin.GetType("RatLab.Advanced.ScoutVision").Methods.Single(m => m.Name == "ShowMole");
-    Calls(plugin.GetType("RatLab.Advanced.NativeHud").Methods.Single(m => m.Name == "Draw"), outline.FullName, hasThis: false);
+    var hud = plugin.GetType("RatLab.Advanced.NativeHud").Methods.Single(m => m.Name == "Draw");
+    Calls(hud, outline.FullName, hasThis: false);
     Calls(outline, mole.FullName, hasThis: false);
     var scan = outline.DeclaringType.Methods.Single(m => m.Name == "Show");
     var draw = outline.DeclaringType.Methods.Single(m => m.Name == "Draw");
-    Calls(scan, "System.Boolean RatLab.Advanced.LocalView::Scouting(RatController)", hasThis: false);
+    var scouting = plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "Scouting");
+    Calls(scan, scouting.FullName, hasThis: false);
+    // 侦察和离体共用遮罩。只有剪影通过复核，才能把鼠身交给任务标记。
+    var show = Calls(hud, scan.FullName, 2, hasThis: false)[0];
+    var objectives = hud.DeclaringType.Methods.Single(m => m.Name == "ShowObjectives");
+    var pins = Calls(hud, objectives.FullName, 2, hasThis: false);
+    Require(pins[0].Previous?.OpCode.Code == Code.Ldnull &&
+        show.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        show.Next.Operand is Instruction skip && skip == pins[1].Previous &&
+        show.Next.Next?.Next is { Operand: VariableDefinition viewer } store &&
+        store.OpCode.Code is Code.Stloc or Code.Stloc_S && skip.Operand == viewer,
+        "Only a successful scout silhouette may supply a viewer to the objective marker.");
     // 可借鼠尸只显示给当前离体者，实际借尸仍须在原版身体附近、且路径无遮挡。
     MethodDefinition Projection(string name) => plugin.GetType("RatLab.Advanced.Projection").Methods.Single(m => m.Name == name);
     var access = Projection("CanSeeVessels");

@@ -159,10 +159,10 @@ internal static class LocalView
         TryGetActorFrame(chef, out state) && state.Job == Job.Chef;
 
     // 侦察只向正在使用这项技能的本人开放。百变鼠轮换到期时即使旧帧尚未更新也要撤掉。
-    internal static bool Scouting(RatController rat) =>
+    internal static bool Scouting(RatController rat, bool? inCage = null) =>
         TryGetState(rat, out var state) && state.Job == Job.Scout &&
         state.BoostUntil > rat.NetworkManager.ServerTime.Time &&
-        !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.IsInCage();
+        !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !(inCage ?? rat.IsInCage());
 
     // 每个人收到的是自己的个人帧，隐身的厨师由另一个对象编号指定。
     public static bool Cloaked(ChefController chef)
@@ -322,14 +322,19 @@ internal static class LocalView
         var state = _state;
         state.Duel = DuelView.State;
         state.Exile = Exile.State;
+        bool? inCage = null;
         if (actor is RatController rat)
         {
             if (SkillExpired(rat))
                 state.Job = Job.None;
-            // 入笼到下一份房主状态之间也不能继续显示侦察轮廓和增益。
-            if (state.BoostUntil > 0 && RatStatus.CageBlocks(rat, state.Job))
-                state.BoostUntil = 0;
+            // 入笼时先收起增益。同一次绘制共用这次碰撞查询，不跨帧保存。
+            if (state.BoostUntil > 0 && !SkillRules.CanUseInCage(state.Job))
+            {
+                inCage = rat.IsInCage();
+                if (inCage.Value)
+                    state.BoostUntil = 0;
+            }
         }
-        NativeHud.Draw(actor, state, FrameAge);
+        NativeHud.Draw(actor, state, FrameAge, inCage);
     }
 }

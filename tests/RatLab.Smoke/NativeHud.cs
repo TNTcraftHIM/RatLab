@@ -32,6 +32,7 @@ internal static class NativeHud
     public static void Hide()
     {
         UiProbe.Hud = null;
+        UiProbe.ScoutVision = false;
         UiProbe.WispMeter = -1f;
     }
     public static void Off() => UiProbe.Hud = "off";
@@ -63,9 +64,10 @@ internal static class NativeHud
         UiProbe.LastCageSite = site;
         RatLab.API.Panel.Notify(Text.Format("cage.moved", CageMove.Name(site)));
     }
-    public static void Draw(PlayerController actor, Frame state, float age)
+    public static void Draw(PlayerController actor, Frame state, float age, bool? knownInCage = null)
     {
         UiProbe.OrdinaryHalf = LocalView.OrdinaryHalf;
+        UiProbe.ScoutVision = actor is RatController viewer && LocalView.Scouting(viewer, knownInCage);
         GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), Text);
         using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>(), Allocator.Temp);
         packet.WriteValueSafe(Session.Epoch);

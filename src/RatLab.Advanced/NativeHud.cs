@@ -327,7 +327,7 @@ internal static partial class NativeHud
         _nextText = 0;
         ScoutVision.Hide();
         ScoutAlert.Hide();
-        ShowObjectives(false);
+        ShowObjectives(null);
         HudArt.Visible(_root, false);
         HudArt.Visible(_callout, false);
     }
@@ -355,7 +355,7 @@ internal static partial class NativeHud
         _nextText = _until = 0;
         _pending = null;
         ActionPrompt(null, null);
-        ShowObjectives(false);
+        ShowObjectives(null);
         // 切语言时，原版会换字库。旧材质只能配原来的字库。
         var source = _screen && _screen.SprintBar ? _screen.SprintBar.GetComponentInChildren<TextMeshProUGUI>(true) : null;
         if (_root)
@@ -493,7 +493,7 @@ internal static partial class NativeHud
             _pending = text;
     }
 
-    public static void Draw(PlayerController actor, Frame state, float age)
+    public static void Draw(PlayerController actor, Frame state, float age, bool? knownInCage = null)
     {
         RefreshLanguage();
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -594,7 +594,8 @@ internal static partial class NativeHud
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
         bool targeted = localRat && cue is Cue.Windup or Cue.Listening or Cue.Detected or Cue.FollowWindup or Cue.Rooted or Cue.Watched;
-        bool inCage = localRat && (checkCage || hunt > 0 || targeted || state.TrapMeters > 0) && localRat.IsInCage();
+        bool inCage = localRat && (checkCage || hunt > 0 || targeted || state.TrapMeters > 0) &&
+            (knownInCage ?? localRat.IsInCage());
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
         if (cue != Cue.Detected && _lastCue == Cue.Detected && _pending == Text["listen.detected"])
@@ -620,9 +621,9 @@ internal static partial class NativeHud
             _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null,
                 Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
-        ShowObjectives(playing && state.Job == Job.Scout && state.BoostUntil > server);
         if (!playing)
         {
+            ShowObjectives(null);
             HideStruggleBar();
             ChallengeRing.Hide();
             ClearMoleMarks();
@@ -643,8 +644,13 @@ internal static partial class NativeHud
         bool followUp = chef && state.Style == ChefStyle.Listen && cue == Cue.Heard;
         float decoy = chef && state.Style == ChefStyle.Scarecrow ? FieldEffects.ScarecrowLeft(state.Actor, server) : 0;
         float recall = chef ? Recall.Left(state.Actor, server) : 0;
+        // 被抱或眩晕可能先于房主的收招帧。剪影通过本机复核后，才给同一只鼠标任务。
+        RatController scout = null;
         if (state.Job == Job.Scout && active > 0f)
-            ScoutVision.Show();
+        {
+            if (ScoutVision.Show(inCage: inCage))
+                scout = localRat;
+        }
         else if (state.Job == Job.Medium && actor is GhostController spirit &&
             Projection.BodyOf(spirit) is RatController body && body)
             ScoutVision.Show(body, spirit);
@@ -652,6 +658,7 @@ internal static partial class NativeHud
             ScoutVision.ShowMole(shepherd, state);
         else
             ScoutVision.Hide();
+        ShowObjectives(scout);
 
         // 拾取关系和冷却帧可能先后到达。按当前双手选计时，决斗的 Wait 和 Cooldown 不随拿放枪改写。
         bool gunRecall = gunslinger && LocalView.CanRecallGun(gunslinger);
@@ -1334,15 +1341,15 @@ internal static partial class NativeHud
     private static TextMeshProUGUI _cageLabel;
     private static int _cageSite;
 
-    private static void ShowObjectives(bool active)
+    private static void ShowObjectives(RatController rat)
     {
-        if (!active && !_objective)
+        if (!rat && !_objective)
             return;
-        var game = GameManager.instance;
         Component nearest = null;
         GameGoal selected = default;
-        if (active && game.GetControlledPlayerController() is RatController rat)
+        if (rat)
         {
+            var game = GameManager.instance;
             Vector3 origin = rat.CharacterController.transform.position;
             float shortest = float.PositiveInfinity;
             var items = Targets(game);

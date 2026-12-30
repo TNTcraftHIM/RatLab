@@ -36,7 +36,7 @@ internal static partial class Scenarios
         var scan = assembly.GetType("RatLab.Advanced.LocalView")
             .GetMethod("Scouting", BindingFlags.Static | BindingFlags.NonPublic);
         bool Locatable() => (bool)locate.Invoke(null, new object[] { Runner });
-        bool Scanning() => (bool)scan.Invoke(null, new object[] { Runner });
+        bool Scanning() => (bool)scan.Invoke(null, new object[] { Runner, null });
         void SetCover(Component cover)
         {
             Runner.EnteredObject = cover as RatEnterable;
@@ -365,9 +365,14 @@ internal static partial class Scenarios
     {
         StartAs(923, Job.Scout);
         Runner.TauntServerRpc();
-        Require(Last(Runner).BoostUntil == 927, "scouting is active before cage entry");
+        Require(Last(Runner).BoostUntil == 927 && UiProbe.ScoutVision, "scouting is active before cage entry");
+        Runner.Grab(Chef);
+        Require(Runner.IsHeldByChef && Last(Runner).BoostUntil == 927 && !UiProbe.ScoutVision,
+            "pickup interrupts local scout sight while the previous active frame is still current");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Runner.caged = true;
-        Require(Last(Runner).BoostUntil == 0, "local vision stops before the first server update in the cage");
+        Require(Last(Runner).BoostUntil == 0 && !UiProbe.ScoutVision,
+            "local vision stops before the first server update in the cage");
         Tick(923.25f);
         var stopped = Last(Runner);
         Require(stopped.BoostUntil <= Time.time && stopped.Energy == 2.5f && stopped.Wait == 0 && stopped.Cooldown == 6,
@@ -378,9 +383,11 @@ internal static partial class Scenarios
         Runner.caged = false;
         Tick(923.5f);
         Runner.TauntServerRpc();
-        Require(Last(Runner).BoostUntil == 926 && Last(Runner).Energy == 2.5f,
+        Require(Last(Runner).BoostUntil == 926 && Last(Runner).Energy == 2.5f && UiProbe.ScoutVision,
             "release permits reusing the remainder without refreshing to a full reserve");
         Runner.RatStateVar.Value = RatController.RatState.Stunned;
+        Require(Last(Runner).BoostUntil == 926 && !UiProbe.ScoutVision,
+            "stun interrupts local scout sight before the host settles the second glance");
         Tick(923.75f);
         Runner.RatStateVar.Value = RatController.RatState.Normal;
         Require(Last(Runner) is { BoostUntil: 0, Energy: 1, Wait: 9, Cooldown: 6 },
@@ -398,7 +405,7 @@ internal static partial class Scenarios
     {
         var gate = _advanced.GetType().Assembly.GetType("RatLab.Advanced.LocalView")
             .GetMethod("Scouting", BindingFlags.Static | BindingFlags.NonPublic);
-        bool Active(RatController rat) => (bool)gate.Invoke(null, new object[] { rat });
+        bool Active(RatController rat) => (bool)gate.Invoke(null, new object[] { rat, null });
         SeatPlayers(4, 4);
         EnterLobby(925);
         StartRound(926, new[] { Job.Scout, Job.None, Job.None, Job.None }, ChefStyle.Cloak);

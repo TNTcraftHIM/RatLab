@@ -91,7 +91,7 @@ internal static class ScoutVision
         }
     }
 
-    public static void Show(RatController quarry = null, GhostController spirit = null)
+    public static bool Show(RatController quarry = null, GhostController spirit = null, bool? inCage = null)
     {
         if (_rim)
             Hide();
@@ -99,17 +99,17 @@ internal static class ScoutVision
         var view = GameCamera.instance;
         if (!game || !view || !view.Cam || !view.Cam.isActiveAndEnabled || view.InFreeModeOrEndOfGame ||
             (spirit && !Projection.CanSeeVessels(spirit, quarry)) ||
-            (!quarry && !LocalView.Scouting(game.GetControlledPlayerController() as RatController)))
+            (!quarry && !LocalView.Scouting(game.GetControlledPlayerController() as RatController, inCage)))
         {
             Hide();
-            return;
+            return false;
         }
         var camera = view.Cam;
         int width = camera.pixelWidth / 2, height = camera.pixelHeight / 2;
         if (width < 1 || height < 1)
         {
             Hide();
-            return;
+            return false;
         }
         // 分辨率或图形设备变化时，画布、临时纹理和命令缓冲不一定一起失效。
         if (!_image || !_mask || !_mask.IsCreated() || _mask.width != width || _mask.height != height)
@@ -139,6 +139,7 @@ internal static class ScoutVision
                     Draw(chef.Animator, LocalView.Cloaked(chef) ? camera : null);
         }
         Graphics.ExecuteCommandBuffer(_draw);
+        return true;
     }
 
     private static void DrawVessels(GameManager game, Camera camera, RatController body)
