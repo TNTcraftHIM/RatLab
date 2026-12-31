@@ -154,7 +154,8 @@ internal static class ChefChoiceHud
             string key = Words.StyleKey(style);
             RoleIcons.Set(option.Icon, key);
             HudArt.Set(option.Name, Words.StyleName(style));
-            HudArt.Set(option.Detail, Copy[key]);
+            HudArt.Set(option.Detail, RoleRuntime.Of(style) is { } role
+                ? RoleRuntime.SheetFor(role).Fill(role.Words[role.Name + ".use"], HudArt.Binding("Sprint")) : Copy[key]);
             if (i == 0)
             {
                 string skill = HudArt.Binding("Sprint");

@@ -149,11 +149,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.SpiritRecharge), "skill.spirit-refill",
                 _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n, rebalanced: true)
         };
-        _rats[Job.Shaman] = new[]
-        {
-            Bind(nameof(Tuning.ThunderCd), "skill.thunder-cd",
-                _values.ThunderCd, SkillRanges.ThunderCd, n => _values.ThunderCd = n)
-        };
         _rats[Job.Magician] = new[]
         {
             Bind(nameof(Tuning.SwapCd), "skill.swap-cd",

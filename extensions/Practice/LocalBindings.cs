@@ -5,9 +5,12 @@ using UnityEngine;
 // This assembly is compiled separately. The four normal plugins do not reference these adapters.
 namespace RatLab.API
 {
-    internal static class Round
+    public static partial class Round
     {
         internal static int Id { get; set; }
+
+        // 练习房没有对局收尾，换课时各职业自己还回去。
+        static partial void ClearOccupied();
 
         public static PlayerController ControlledPlayer(ulong clientId)
         {
@@ -52,6 +55,8 @@ namespace RatLab.API
     internal static class Panel
     {
         public static void Notify(string message) => Room.Toast(message);
+        // 只有本机一个人，不用核对别人装了什么。
+        public static string MatchVersionIssue(string id, string version) => null;
     }
 }
 
@@ -85,12 +90,42 @@ namespace RatLab.Advanced
             }
             return player.OwnerClientId;
         }
+
+        // 陪练的席位没有对应的连接。
+        internal static bool Online(ulong seat) => true;
+        internal static void Refresh() => Room.Refresh();
     }
     internal static class Session
     {
         public static uint Epoch { get; set; }
         // 练习房没有联机职业会话，自动发枪只在真人对抗启用。
         public static bool Roles => false;
+        internal static readonly IRoleWire Wire = new LocalWire();
+        internal static IRoleInbox Inbox { get; set; }
+
+        // 房主和本人是同一台电脑，每条都当场送到。
+        private sealed class LocalWire : IRoleWire
+        {
+            private static ulong Me => Plugin.Seat(GameManager.instance.GetControlledPlayerController());
+            public void Press(in RolePress press) => Inbox.OnPress(Me, press);
+            public void Send(ulong role, byte code, byte[] data) => Inbox.OnSend(Me, role, code, data);
+            public void SignalAll(ulong role, ulong owner, byte code, byte[] data) => Inbox.OnSignal(role, owner, code, data);
+            public void Numbers(IReadOnlyList<RoleValues> roles) => Inbox.OnNumbers(roles);
+            public void Away(ulong body, bool away) { }
+
+            // 陪练没有自己的屏幕，只给当前操作的这一个。
+            public void Signal(ulong to, ulong role, ulong owner, byte code, byte[] data)
+            {
+                if (to == Me)
+                    Inbox.OnSignal(role, owner, code, data);
+            }
+
+            public void Say(ulong to, ulong role, string key)
+            {
+                if (to == Me)
+                    Inbox.OnSay(role, key);
+            }
+        }
         public static ChefStyle Style { get; set; }
         private static readonly List<Cast> Reports = new();
         internal static IReadOnlyList<Cast> LastReport => Reports;

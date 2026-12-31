@@ -171,6 +171,10 @@ internal static class Movement
             Accelerate(rat, thrust, WispRules.QuietPace - 1f);
         }
 
+        // 登记过的职业在画面里写推力加成。被抱住和不能自己动的时候不给。
+        if (RoleRuntime.Boost != 0f && rat.CanControlCharacter() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef)
+            Accelerate(rat, Thrust(rat), RoleRuntime.Boost);
+
         // 受伤只影响冲刺支出。没有职业移动效果时不在这一步查笼位。
         double remaining = state.Job is Job.Trickster or Job.Fighter or Job.Puppeteer
             ? state.BoostUntil - rat.NetworkManager.ServerTime.Time : 0;
@@ -222,15 +226,7 @@ internal static class Movement
         if (state.Job == Job.Puppeteer)
         {
             if (Flight.Active(remaining, Balance.PuppetBoostSeconds) && Free(rat))
-            {
-                // 按原版本步实际水平推力补差，保留叼物减速，不开启冲刺或改写共享移动设置。
-                var movement = rat.Movement;
-                float thrust = rat.IsSprinting && energy > 0f ? movement.SprintAcceleration :
-                    rat.IsGroundedOrClimbing ? movement.Acceleration : movement.AirAcceleration;
-                if (rat.HeldObject)
-                    thrust *= movement.HoldingObjectAccelerationRatio;
-                Accelerate(rat, thrust, Balance.PuppetBoostPercent * .01f);
-            }
+                Accelerate(rat, Thrust(rat), Balance.PuppetBoostPercent * .01f);
             return true;
         }
 
@@ -403,6 +399,15 @@ internal static class Movement
         rat.Velocity = away * (rat.Movement.JumpStrength * .8f);
         rat.Velocity.y = rat.Movement.JumpStrength * .85f;
         return true;
+    }
+
+    // 原版本步实际的水平推力。按它补差，保留叼物减速，不开启冲刺或改写共享移动设置。
+    private static float Thrust(RatController rat)
+    {
+        var movement = rat.Movement;
+        float thrust = rat.IsSprinting && rat.SprintAmountVar.Value > 0f ? movement.SprintAcceleration :
+            rat.IsGroundedOrClimbing ? movement.Acceleration : movement.AirAcceleration;
+        return rat.HeldObject ? thrust * movement.HoldingObjectAccelerationRatio : thrust;
     }
 
     private static bool Free(RatController rat) =>

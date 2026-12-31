@@ -11,7 +11,10 @@ internal static partial class ChefSkills
     private static Dictionary<ulong, ChefStyle> _styles;
     private static ChefController _pendingGun;
 
-    private static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) ? style : ChefStyle.None;
+    private static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) &&
+        !RoleRuntime.Off(id, RoleRuntime.Of(style)) ? style : ChefStyle.None;
+
+    internal static ChefStyle Assigned(ulong id) => _styles == null ? ChefStyle.None : Style(id);
 
     internal static bool RequiresAim(ChefStyle style) => style is ChefStyle.Gunslinger or ChefStyle.Exile;
 

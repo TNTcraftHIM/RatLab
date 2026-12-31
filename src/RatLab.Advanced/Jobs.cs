@@ -27,6 +27,7 @@ internal static partial class Jobs
             End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
+        RoleRuntime.Begin(assigned.Keys, styles.Keys);
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
@@ -75,6 +76,7 @@ internal static partial class Jobs
         Tug.Reset();
 
         // 清完本地记录后逐项归还场景对象。某项失败仍要让其他模块完成回收。
+        cleanup.Run(RoleRuntime.End);
         cleanup.Run(() => Projection.End(false));
         cleanup.Run(ChefSkills.End);
         cleanup.Run(ServiceTask.Reset);
@@ -131,7 +133,11 @@ internal static partial class Jobs
 
     internal static Job Assigned(ulong id) =>
         Shepherd.IsMole(id) ? Job.Mole :
-        _assigned != null && _assigned.TryGetValue(id, out var job) ? job : Job.None;
+        _assigned != null && _assigned.TryGetValue(id, out var job) && !RoleRuntime.Off(id, RoleRuntime.Of(job)) ? job : Job.None;
+
+    // 到点还没换招的这一刻，上一招已经不能再放。
+    internal static bool RotationDue(ulong id) => _deck != null && id == _wildcard && !Shepherd.IsMole(id) &&
+        GameManager.instance.NetworkManager.ServerTime.Time >= _rotationAt;
 
     internal static bool OpeningRat(ulong id) => _openingRats != null && _openingRats.Contains(id);
 
@@ -158,12 +164,15 @@ internal static partial class Jobs
         var job = Assigned(id);
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
         double now = rat.NetworkManager.ServerTime.Time;
-        if (job != Job.Mole && _deck != null && id == _wildcard && now >= _rotationAt)
+        if (RotationDue(id))
             return false;
+        var role = RoleRuntime.Of(job);
         // 被抱时只认原版嘲讽。瞄准和抽牌请求不能再算一次挣扎。
         if (rat.IsHeldByChef)
-            return !yaw.HasValue && !tarotTarget.HasValue && !prop.HasValue && TugFree(rat, job, now);
-        if (job is Job.None or Job.Mole || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
+            return !yaw.HasValue && !tarotTarget.HasValue && !prop.HasValue &&
+                (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
+        // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
+        if (role != null || job is Job.None or Job.Mole || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
             return false;
         // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
         if (prop.HasValue && job != Job.Puppeteer)
@@ -203,7 +212,6 @@ internal static partial class Jobs
             Job.Fighter => RatStatus.Free(rat),
             Job.Trickster => RatStatus.CanDecoy(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
-            Job.Shaman => RatStatus.Free(rat) && Powers.TryThunder(rat),
             _ => false
         });
     }
@@ -265,6 +273,8 @@ internal static partial class Jobs
         }
         changed |= FirstLife.CheckDeath();
         changed |= Rotate();
+        // 排在换招和策反后面，换走的职业当帧就收尾。
+        changed |= RoleRuntime.Tick();
         return changed;
     }
 
@@ -279,6 +289,9 @@ internal static partial class Jobs
         _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
         return true;
     }
+
+    internal static bool Pull(RatController rat) =>
+        TugFree(rat, Assigned(Plugin.Seat(rat)), rat.NetworkManager.ServerTime.Time);
 
     private static bool TugFree(RatController rat, Job job, double now)
     {
@@ -392,7 +405,7 @@ internal static partial class Jobs
             result.EscapeLock = EscapeLock;
         }
         else if (player is GhostController ghost && ghost != Projection.Spirit)
-            result.Job = FirstLife.Skill(ghost);
+            result.Job = RoleRuntime.AsGhost(id) ?? FirstLife.Skill(ghost);
         else if (player is RatController || player == Projection.Spirit)
         {
             // 开局名单以外的鼠没有职业，仍须收到敲锅预警与厨师隐身状态。
@@ -438,6 +451,7 @@ internal static partial class Jobs
         else
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
+        RoleRuntime.Write(id, ref result);
         if (result.Job is not (Job.Chef or Job.Ghost))
             result.CageMultiplier = CageHunger.Multiplier(id);
         return result;
