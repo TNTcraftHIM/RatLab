@@ -62,7 +62,7 @@ internal static partial class Scenarios
         }, emptyTurn);
 
         EnterLobby(670);
-        Skill(nameof(Tuning.RotationSeconds)).Value = 10;
+        Skill("wildcard.rotation").Value = 10;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
         OpenWithSkills(() => StartRound(670), ("scout.rest", 12));
         wildcard = rats.Single(rat => Last(rat).RotationAt > 0);
@@ -95,7 +95,7 @@ internal static partial class Scenarios
         SeatPlayers(10, 0);
         EnterLobby(710);
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = true;
-        Skill(nameof(Tuning.RotationSeconds)).Value = 20;
+        Skill("wildcard.rotation").Value = 20;
         StartRound(710);
         wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         var first = Last(wildcard);
@@ -108,7 +108,7 @@ internal static partial class Scenarios
         EnterLobby(750);
         foreach (var job in RatJobs)
             JobSwitch(job).Value = false;
-        Skill(nameof(Tuning.RotationSeconds)).Value = 30;
+        Skill("wildcard.rotation").Value = 30;
         StartRound(750);
         wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         Require(Last(wildcard).RotationAt == 780 && Game.RatControllers.All(rat => Last(rat).Job == Job.None),
@@ -155,7 +155,7 @@ internal static partial class Scenarios
         EnterLobby(820);
         JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Medium).Value = true;
         JobSwitch(Job.Glider).Value = false;
-        Skill(nameof(Tuning.RotationSeconds)).Value = 10;
+        Skill("wildcard.rotation").Value = 10;
         UiProbe.AllowSceneEffect = true;
         StartRound(820);
         Tick(829.5f);
@@ -239,7 +239,7 @@ internal static partial class Scenarios
         SeatPlayers(2, 0);
         EnterLobby(785);
         JobSwitch(Job.Glider).Value = true;
-        Skill(nameof(Tuning.RotationSeconds)).Value = 10;
+        Skill("wildcard.rotation").Value = 10;
         var otherStyles = JobDraw.Styles.Where(style => style != ChefStyle.Cloak)
             .Select(style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())])
             .Where(option => option.Value).ToArray();
@@ -274,6 +274,6 @@ internal static partial class Scenarios
 
             jump.Held = false;
         });
-        Skill(nameof(Tuning.RotationSeconds)).Value = 30;
+        Skill("wildcard.rotation").Value = 30;
     }
 }
