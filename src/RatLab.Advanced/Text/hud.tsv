@@ -26,7 +26,6 @@ meter.cooldown	冷却 {0} 秒	Cooldown {0}s
 meter.gun-wait	召回冷却 {0} 秒	Recall in {0}s
 meter.duel-wait	决斗冷却 {0} 秒	Duel in {0}s
 meter.ready	就绪	Ready
-meter.active	生效中	Active
 meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
 meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
@@ -158,7 +157,6 @@ shepherd.used	已策反	Recruited
 shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可传送一次	Chase pings faster empty-handed. Teleport once within {0:0.#}s.
 shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可传送一次	Teleport once within {0:0.#}s of a successful ping.
 action.shepherd-jump	传送到报点	Teleport to ping
-shepherd.ping	内鬼报点了！现在可以传送	Mole ping! Teleport now.
 shepherd.jump	传送 {0:F1} 秒	Teleport {0:F1}s
 shepherd.jump-hands	先放下鼠 · {0:F1} 秒	Release rat · {0:F1}s
 shepherd.jump-busy	操作中 · {0:F1} 秒	Busy · {0:F1}s

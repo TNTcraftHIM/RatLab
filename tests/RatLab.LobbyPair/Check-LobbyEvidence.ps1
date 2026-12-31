@@ -95,6 +95,7 @@ if ($balanceAction -cne '应用本版平衡（14 项）' -or (Get-LobbyLabel 'sk
 $wispHint = Get-LobbyLabel 'job.wisp,10,1.5'
 $wispNote = Get-LobbyLabel 'job.wisp.note'
 $duelNote = Get-LobbyLabel 'chef.gunslinger,10,3,3'
+$chefDraw = Get-LobbyLabel 'chef.draw'
 $jumpNote = Get-LobbyLabel 'chef.shepherd,3'
 $mealNote = Get-LobbyLabel 'chef.mole-food,10'
 $exileNote = Get-LobbyLabel 'chef.exile,30'
@@ -687,7 +688,7 @@ foreach ($role in 'host','one') {
     if ($lists.Where({ $advancedView.Contains($_) }).Count) { throw "Job list still nested on $role" }
     $parent = if ($role -ceq 'host') { '返回职业与任务' } else { 'Back to ' + (Get-LobbyLabel 'page.advanced' $english) }
     Assert-LobbyView rats @("Button=$parent")
-    Assert-LobbyView chef @("Button=$parent")
+    Assert-LobbyView chef @("Button=$parent","Title=$(Get-LobbyLabel 'page.chefs' $english) | Note=$(Get-LobbyLabel 'chef.draw' $english)")
     Assert-LobbyView advanced @("$toggleKind=$(Get-LobbyLabel 'host.traps' $english)/$($toggle[0])",
         "Note=$(Get-LobbyLabel 'map.traps' $english)","Note=$(Get-LobbyLabel 'map.heal' $english)",
         "$toggleKind=$(Get-LobbyLabel 'host.cage-check' $english)/$($toggle[1])","Note=$(Get-LobbyLabel 'map.cage-check' $english)",
@@ -979,7 +980,7 @@ foreach ($role in 'host','one') {
             "B\t快速下药\t$fast","D\t$fastNote","D\t$balanceNote",
             "D\t$tarotNote","D\t$gamblerNote","D\t$tricksterNote","D\t$puppetNote",
             "D\t$fighterHint",'N\t爆发与挣脱冷却（秒）\t45\t1','N\t冲刺免耗时长（秒）\t4\t1',"N\t挣脱所需按键（次）\t$presses\t1",
-            "P\t$chefsPage\t厨师流派","F\t$chefsPage/style.scarecrow\t守望者\t1",
+            "P\t$chefsPage\t厨师流派","D\t$chefDraw","F\t$chefsPage/style.scarecrow\t守望者\t1",
             'N\t机器厨师时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote","D\t$exileNote","D\t$returnNote",
             "P\t$cooldownPage\t基础冷却","D\t$cooldownNote",
             "B\t$cageTitle\t$cageHunger","D\t$cageNote","B\t厨师可搬空笼\t$moveCage",
@@ -1127,6 +1128,10 @@ foreach ($role in 'host','one') {
                 throw "Misplaced fighter note $role-$stage"
             } elseif ($row -ceq "D`t$duelNote" -and $parent -cne "$chefsPage/style.gunslinger") {
                 throw "Misplaced gunslinger note $role-$stage"
+            } elseif ($row -ceq "D`t$chefDraw" -and ($parent -cne $chefsPage -or
+                $records[$index-1] -cne "P`t$chefsPage`t厨师流派" -or
+                !$tagged[$index].TrimEnd([char]13).EndsWith("`t@chef.draw"))) {
+                throw "Misplaced chef draw note $role-$stage"
             } elseif ($row -cin "D`t$jumpNote","D`t$mealNote" -and $parent -cne "$chefsPage/style.shepherd") {
                 throw "Misplaced shepherd note $role-$stage"
             } elseif ($row -cin "D`t$exileNote","D`t$returnNote" -and $parent -cne "$chefsPage/style.exile") {

@@ -1,0 +1,12 @@
+key	Chinese (Simplified)	English
+title	茶歇示例	Tea Break
+reminder	茶歇提醒	Break reminder
+note	仅演示设置同步和开局版本核对，不实际计时。	This example shares settings and checks versions at round start. No timer runs.
+sound	结束提示音	Play sound at the end
+details	提醒参数	Reminder settings
+interval	间隔（秒）	Interval (s)
+position	提示位置	Reminder position
+position.top	屏幕上方	Top of screen
+position.bottom	屏幕下方	Bottom of screen
+version.match	全员上报的版本一致，{0} {1} 和 {2} {3}。	All players reported {0} {1} and {2} {3}.
+version.issue	版本核对未通过 · {0}	Version check failed · {0}
