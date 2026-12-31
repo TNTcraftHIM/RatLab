@@ -42,7 +42,8 @@ internal static partial class Scenarios
         SeatPlayers(7, 7);
         var watch = (ConfigEntry<int>)_advanced.Config.Items[("Match", "WatchTenths")];
         Require(watch.Value == 6, "the host defaults to six tenths of continuous sight");
-        StartRound(Time.time + 1, new Job[7], ChefStyle.Scarecrow);
+        StartRound(Time.time + 1, new Job[7] { Job.Fighter, Job.None, Job.None, Job.None, Job.None, Job.None, Job.None },
+            ChefStyle.Scarecrow);
         var rats = Game.RatControllers;
         Chef.CharacterController.transform.position = new Vector3(10);
         Chef.CharacterController.transform.forward = new Vector3(1);
@@ -119,6 +120,9 @@ internal static partial class Scenarios
             Last(Chef).Wait == placement + 30 - Time.time,
             "the alarm freezes the placement pose and one hold names the captured rat without altering cooldown");
         var hand = Runner.CharacterController.transform.position;
+        Runner.TauntServerRpc();
+        Require(Last(Runner) is { Job: Job.Fighter, BoostUntil: 0, Wait: 0, Struggle: 0 },
+            "the suspended Brawler cannot trigger a burst or struggle against the robot");
         Runner.Velocity = new Vector3(1, -.3f);
         Runner.TapJump();
         Runner.PhysicsTick();
@@ -147,6 +151,9 @@ internal static partial class Scenarios
             !UiProbe.ChefDouble() && dismissed.Length == 7 &&
             dismissed.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Start == placement),
             "one native grab transfers the original rat and retires the correct robot for every peer");
+        Runner.TauntServerRpc();
+        Require(Last(Runner).Struggle == 1 && Chef.HeldRat == Runner,
+            "the first real struggle press works immediately after the human takes over");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Fighter.NetworkObjectId -= 4000;
         Time.time = placement + .125f;

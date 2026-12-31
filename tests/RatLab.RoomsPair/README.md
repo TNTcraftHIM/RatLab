@@ -63,7 +63,20 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，默认需保留三份独立副本的空间。`-CheckPackage` 校验完整包摘要、六插件清单和加载器文件，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从同一完整包取 Rooms 和 MapLoader，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
 
-只验手选图 Reorder12 至 Reorder22 或 ReorderNew 时，可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面对应的命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
+只验 Reorder、Reorder12 至 Reorder22 或 ReorderNew 时，可在 `prepare.ps1 -Package $package -Destination $target` 后加 `-SkipMissing`，只准备 host 和 one。沿用这两份副本，按上面对应的命令分别执行 `-CheckOnly` 和 `-Run`。默认 All 和缺件用例仍需 missing 副本。
+
+**对照两版的灯光与便签。** 两个包各准备一组隔离副本，用同一份探针。分别在 `Reorder`、`Reorder16`、`Reorder22` 的 `-Run` 命令后加 `-InspectFixtures`。该开关只记录首局的[现场数据](FixtureInspection.cs)，旧包有缺陷也能保留对照图。原有 `PASS` 只覆盖原场景判据。
+
+**验收修复包。** 对三个场景各执行一次下列只读检查，`$target` 指向修复包副本，`$token` 取当次输出的 `Rooms pair token=` 后面的运行代号。三个场景都出现 `PASS fixtures` 才算通过。
+
+~~~powershell
+& "$pair/Check-FixtureEvidence.ps1" -Destination $target -Token $token
+~~~
+
+[检查脚本](Check-FixtureEvidence.ps1)先复核原场景，再要求房主和客机各有一条相同的首局记录，双方均报 `peerMatch=True`。
+
+- 7 号图调用正式建房和清理逻辑。普通主题下两盏光源须启用且位于决斗间内，四件灯具网格均在房内。另核对光源位置、朝向和房主固定机位的 `<运行代号>-host-duel.png` 文件大小。
+- 16、22 号图沿用原抽签。检查保险柜点位 34 第一张便签随中岛转向，落点下方和读纸脚位的五个采样点均由中岛支撑。该检查使用正式落点计算，实际决斗、拾取与读码另测。
 
 另建五插件对照时，使用一个新目录。准备脚本核对六件包后，将两端的 Advanced.dll 留在各自的插件目录之外。该目录只允许跑 MapsOnly。通常只准备完整副本即可。
 

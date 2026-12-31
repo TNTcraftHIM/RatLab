@@ -9,6 +9,7 @@ param(
                  'Interrupt','Return','Drop','Bad','BadDrop',
                  'Remix','MissingRemix','AdvancedConflict','Reconnect','Trial','Matrix','A0','A1','B0','B1','C0','C1','D0','D1','E0','E1','F0','F1',
                  'Capture','CaptureD','CaptureE','CaptureF','CaptureOpen','CaptureDrop')][string]$Scenario = 'All',
+    [switch]$InspectFixtures,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(ParameterSetName='Launch',Mandatory)][switch]$Run
 )
@@ -16,6 +17,9 @@ $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Windows is required.' }
 . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
 $target = Resolve-TrioDestination $Destination
+if ($InspectFixtures -and ($Scenario -notin 'Reorder','Reorder16','Reorder22' -or ($target -split '[\\/]') -contains 'steamapps')) {
+    throw 'InspectFixtures requires Reorder, Reorder16 or Reorder22 in an isolated directory outside Steam.'
+}
 if (@(Get-ChildItem -LiteralPath $target -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Linked fixture path.' }
 $manifest = Get-Content -LiteralPath "$target/rooms-pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $version = Get-RatLabVersion
@@ -94,6 +98,7 @@ function Invoke-RoomsCase([string]$Mode) {
     if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is open and was left untouched.' }
     $token = 'rooms17_' + [guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$target/$token-permit" -Encoding ascii -Value $Mode
+    if ($InspectFixtures) { Set-Content -LiteralPath "$target/$token-inspect" -Encoding ascii -Value $Mode }
     $peers = @{}
     Write-Host "Rooms pair token=$token"
     try {
@@ -131,6 +136,9 @@ function Invoke-RoomsCase([string]$Mode) {
     }
     if ($peers.Count -ne 2 -or $peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Rooms pair failed. Check $token-*.log" }
     & "$PSScriptRoot/Check-RoomsEvidence.ps1" -Destination $target -Token $token -PluginVersion $version
+    if ($InspectFixtures) {
+        Write-Host "Fixtures recorded only. To verify the fix, run Check-FixtureEvidence.ps1 -Destination `"$target`" -Token $token"
+    }
 }
 foreach ($case in 'Bad','BadDrop','Return','Drop') {
     if ($Scenario -in 'Interrupt',$case) { Invoke-RoomsCase ('interrupt-' + $case.ToLowerInvariant()) }

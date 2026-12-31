@@ -1,12 +1,21 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Destination, [switch]$CheckOnly, [switch]$RunGoals)
+param([Parameter(Mandatory)][string]$Destination, [switch]$CheckOnly, [switch]$RunGoals, [switch]$Pictures)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This test requires Windows.' }
 $local = (Resolve-Path -LiteralPath $Destination).Path
 $pair = Get-Content -LiteralPath "$local/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 . "$PSScriptRoot/Release.ps1"
 $goals = $pair.scope -ceq 'Expanded39'
+if ($Pictures) {
+    . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
+    $local = Resolve-TrioDestination $local
+    if ($goals -and $env:RATLAB_GOALS_SCENARIO -cne 'Expanded') { throw 'Alert pictures require Expanded.' }
+    if (($local -split '[\\/]') -contains 'steamapps' -or
+        @(Get-ChildItem -LiteralPath $local -Recurse -Force -Attributes ReparsePoint).Count) {
+        throw 'Pictures require an isolated pair outside Steam and without linked directories.'
+    }
+}
 if ($goals) {
     . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
     . "$PSScriptRoot/../RatLab.GoalsPair/Fixture.ps1"
@@ -28,6 +37,7 @@ if ('BepInEx/core/BepInEx.Preloader.dll' -cnotin $expected) { throw 'Missing loa
 foreach ($role in $roles) {
     $dir = Join-Path $local $role
     if ((Get-Content -LiteralPath "$dir/.probe" -Raw).Trim() -cne $role -or
+        ($Pictures -and (Test-Path -LiteralPath "$dir/.trio-no-profile")) -or
         (Test-Path -LiteralPath "$dir/.ratlab-solo") -or
         ((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
         !(Test-Path -LiteralPath "$dir/BepInEx/config/ratlab.advanced.cfg") -or
@@ -42,6 +52,10 @@ Write-Host "Verified pair files for $($pair.package) plugins=$version SHA256=$($
 if ($CheckOnly -or ($goals -and !$RunGoals)) { return }
 Write-Host "Pair token=$token"
 if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is open. Its process was left untouched.' }
+if ($Pictures) {
+    $gallery = (New-Item -ItemType Directory -Path (Join-Path $local $token)).FullName
+    Write-Host "HUD pictures: $gallery"
+}
 if ($goals) { Set-Content -LiteralPath "$local/$token-permit" -Encoding ascii -Value 'Expanded39' }
 $timeout = if ($goals) { 328 } else { 276 }
 $peers = @{}
@@ -50,6 +64,7 @@ try {
         $dir = Join-Path $local $role
         $options = @('-batchmode','--no-intro','-monitor','2','-ratlab-silent','-noaudio','-screen-fullscreen','0',
             '-screen-width','640','-screen-height','360','-local-probe',$token,'-logFile',('"{0}"' -f "$local/$token-$role.log"))
+        if ($Pictures) { $options += '-pair-pictures' }
         $proc = Start-Process -FilePath "$dir/Rat Game.exe" -WorkingDirectory $dir -ArgumentList $options -WindowStyle Hidden -PassThru
         $peers[$role] = $proc
         $proc.PriorityClass = 'BelowNormal'
@@ -78,3 +93,10 @@ try {
 if ($peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Pair failed. Inspect $token-*.log." }
 $checker = if ($goals) { "$PSScriptRoot/../RatLab.GoalsPair" } else { $PSScriptRoot }
 & "$checker/Check-PairEvidence.ps1" -HostLog "$local/$token-host.log" -GuestLog "$local/$token-one.log" -Token $token -PluginVersion $version
+if ($Pictures) {
+    $picturesExpected = if ($goals) { 'host-ovens','one-ovens','one-toilets' }
+        else { 'host-intro','host-book','host-skill','one-choice','one-intro','one-skill' }
+    foreach ($name in $picturesExpected) {
+        if (!(Get-Item -LiteralPath "$gallery/$name.png").Length) { throw "Missing picture: $name" }
+    }
+}

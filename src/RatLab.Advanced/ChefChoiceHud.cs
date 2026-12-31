@@ -155,8 +155,8 @@ internal static class ChefChoiceHud
             {
                 string skill = HudArt.Binding("Sprint");
                 string name = Words.StyleName(style);
-                // 枪手尚未领枪，放逐者也未必有目标。不要把冲刺键当成无条件确认。
-                HudArt.Set(_hint, skill == NativeHud.Unbound || ChefSkills.RequiresAim(style)
+                // 开局可能还没有枪、目标或能策反的鼠，冲刺键不能直接确认这些流派。
+                HudArt.Set(_hint, skill == NativeHud.Unbound || ChefSkills.RequiresAim(style) || style == ChefStyle.Shepherd
                     ? Copy.Format("timeout", name) : Copy.Format("keep", skill, name));
             }
         }

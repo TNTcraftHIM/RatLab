@@ -18,7 +18,7 @@ internal static class SafeStations
     // 按网络编号固定两张纸的落点。先后半段由原版 SetTextClientRpc 决定，与这里的次序无关。
     internal static Pose Clue(int site, int index) => (site, index) switch
     {
-        (34, 0) => new(new Vector3(-2.90f, 1.16f, -2.75f), Quaternion.identity),   // 中岛餐盘旁
+        (34, 0) => IslandClue(),
         (34, 1) => new(new Vector3(.58f, 1.16f, 1.28f), Quaternion.identity),      // 微波炉前角
         (35, 0) => new(RestaurantMap.Point(1, new Vector3(-11.90f, .707f, -1.22f)),
             RestaurantMap.Turn(1) * Quaternion.Euler(0, 180, 0)), // 办公室沙发左垫
@@ -26,6 +26,18 @@ internal static class SafeStations
             RestaurantMap.Turn(34) * Quaternion.Euler(0, 180, 0)), // 矮柜旁地板
         _ => throw new ArgumentOutOfRangeException()
     };
+
+    private static Pose IslandClue()
+    {
+        var point = new Vector3(-2.90f, 1.16f, -2.75f);
+        if (!RestaurantMap.IslandMoved)
+            return new(point, Quaternion.identity);
+
+        // 与 NativeOpenKitchen 的餐盘同转，保留纸和读纸站位相对岛台的位置。
+        var offset = point - new Vector3(-2.009f, 1.12f, -2.392f);
+        var turn = Quaternion.Euler(0, 90, 0);
+        return new(new Vector3(-2f, 1.12f, -2.5f) + turn * offset, turn);
+    }
 
     internal static bool Prepare(int site)
     {
