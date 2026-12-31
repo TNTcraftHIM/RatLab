@@ -117,7 +117,6 @@ internal static partial class ChefSkills
             return RecallGun(chef);
         if (RequiresAim(style))
             return false;
-        ChefChoice.Lock();
         if (style == ChefStyle.Shepherd)
         {
             if (!Shepherd.Begin(chef))
