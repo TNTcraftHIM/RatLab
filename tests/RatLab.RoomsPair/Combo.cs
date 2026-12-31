@@ -62,6 +62,42 @@ public sealed partial class TrioProbe
         return true;
     }
 
+    // Round three only: skip the guest's first registration. Let the real loading
+    // callback reopen the same session, then observe the original network sends.
+    private static object _retrySync;
+    private static int _openAttempts, _retrySends, _retrySeed;
+    private static bool _badRetry;
+
+    private static bool DelayFirstOpen(object __instance)
+    {
+        if (_round != 3)
+            return true;
+        _retrySync ??= __instance;
+        _badRetry |= !ReferenceEquals(_retrySync, __instance) || (bool)Read(__instance, "_opened");
+        return ++_openAttempts > 1;
+    }
+
+    private static void ObserveMapSend(object __instance, byte kind, ulong recipient, byte[] drawing)
+    {
+        if (_round != 3 || kind != (Host ? 1 : 2))
+            return;
+        int seed = (int)Read(__instance, "Seed");
+        if (++_retrySends == 1)
+            _retrySeed = seed;
+        _retrySync ??= __instance;
+        _badRetry |= !ReferenceEquals(_retrySync, __instance) || seed != _retrySeed || drawing != null ||
+            (byte)Read(__instance, "_shortcut") != 29 || (int)Read(__instance, "OfferBytes") != 6;
+        if (Host)
+        {
+            var load = Game.WaitingForClientsEvent;
+            _badRetry |= load == null || !ReferenceEquals(load, Read(__instance, "_load")) ||
+                recipient == Net.LocalClientId || !Net.ConnectedClients.ContainsKey(recipient) ||
+                (_retrySends == 1 ? !load.LoadingClients.Contains(recipient) : load.LoadingClients.Count != 0);
+        }
+        else
+            _badRetry |= recipient != NetworkManager.ServerClientId || _openAttempts != 2 || !Canvas.ShowLoadingScreen;
+    }
+
     private static void ConfigureCombo()
     {
         _remix = AdvancedConflict && _round == 2;
@@ -154,6 +190,17 @@ public sealed partial class TrioProbe
                 (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef &&
                 Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM && Game.GoalCountVar.Value == 4);
             bool lateReport = _scenario == "reorder-new" && _round == 2;
+            bool missedOffer = _scenario == "reorder-new" && _round == 3;
+            if (missedOffer)
+            {
+                var sync = _rooms.GetType("RatLab.Rooms.RoomSync", true);
+                var harmony = new Harmony("test.rooms17.offline");
+                if (!Host)
+                    harmony.Patch(AccessTools.Method(sync, "Open"),
+                        prefix: new HarmonyMethod(typeof(TrioProbe), nameof(DelayFirstOpen)));
+                harmony.Patch(AccessTools.Method(sync, "Send"),
+                    postfix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveMapSend)));
+            }
             if (Host && (PresetRoles || PresetTasks) && !lateReport)
                 yield return Until("lobby API and Advanced reports", () =>
                     Net.ConnectedClientsIds.Count == 2 && Reported(), 15);
@@ -171,6 +218,15 @@ public sealed partial class TrioProbe
             yield return WaitForPlay(Annex != 0 || Challenge || ScreenActive);
             if (lateReport && !Host)
                 Require(_heldReports > 0 && _loadReports == 1, "late report sent once on leaving the lobby");
+            if (missedOffer)
+            {
+                var sync = Rooms("RoomsPlugin", "_sync");
+                Require(!_badRetry && sync != null && ReferenceEquals(sync, _retrySync) && _retrySeed == (int)Read(sync, "Seed") &&
+                    _retrySends == (Host ? 2 : 1) && _openAttempts == (Host ? 0 : 2), "one retry after the native mask");
+                Log($"MAP_RETRY code={ActualRoom} seed={_retrySeed} offers={(Host ? _retrySends : 0)} " +
+                    $"ready={(Host ? 0 : _retrySends)} opens={_openAttempts}");
+                _retrySync = null;
+            }
             if (enable)
                 yield return Until("combo advanced frame", () => AdvancedEpoch != 0 && AdvancedEpoch != previousEpoch &&
                     (TasksOn ? Placement > 7 : Placement == 0) && (bool)Advanced("LocalView", "InMatch"), 16);

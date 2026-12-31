@@ -42,7 +42,7 @@ flowchart BT
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
-[MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理「地图与房间 → 地图来源」，可选原版餐厅或自制地图。地图扩展随完整包安装。房主提议和确认餐厅地形时，通过 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs) 查询 Advanced，由后者核对自己的预设与同版报告。游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
+[MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理「地图与房间 → 地图来源」，可选原版餐厅或自制地图。地图扩展随完整包安装。房主确认餐厅地形前，通过 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs) 查询 Advanced，由后者核对自己的预设与同版报告。游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
 
 - 原版餐厅在「餐厅布局」行选择保持原图、随机大改、手选地图、单间扩建或原房重组挑战。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。单间扩建的随机项只抽前五种，传菜间须指定。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 API 和 Advanced。
 - [餐厅重排](protocol.md#消息与编号)沿用扩建的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。「手选地图」按 `ShortcutRoute.ManualMaps` 提供 15 张重排图，每行分别保存配置号、网络房型、场景布局与标题键。[随机大改](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)（`Room = 11`）只从开放厨房和失重厅等概率抽一张。房主发送实际网络房型 25 或 26，确认时按同一名单复核。
@@ -395,7 +395,7 @@ flowchart BT
 
 ## 已采纳的决策
 
-**D01 · 基础接口和功能分开。** 人数与救援都由房主决定，合并在 QoL。Config 只提供界面，由 API 调度，功能模块各自保存配置。移出 Config 后没有面板或便签，房主的已有配置、API 大厅上报与进阶对局仍可工作。 无补丁的 Config 也要通过 `PluginPatches.Register` 核对 API 依赖，失效时不挂载界面。 [PluginPatches.Install](../src/RatLab.API/PluginPatches.cs) 先装补丁再登记入口。失败时禁用当前插件，撤回自己的补丁和已开始的登记。大厅只上报有效且已启用的实例。
+**D01 · 基础接口和功能分开。** 人数与救援都由房主决定，合并在 QoL。Config 只提供界面，由 API 调度，功能模块各自保存配置。移出 Config 后没有面板或便签，房主的已有配置、API 大厅上报与进阶对局仍可工作。无补丁的 Config 也要通过 `PluginPatches.Register` 核对 API 依赖，失效时不挂载界面。 [PluginPatches.Install](../src/RatLab.API/PluginPatches.cs) 先装补丁再登记入口。失败时禁用当前插件，撤回自己的补丁和已开始的登记。大厅只上报有效且已启用的实例。
 
 **D02 · 先核对版本，再启用房规。** 进入大厅自动上报。缺报不阻止原版开局。职业对抗和任务异化都受[同一开局检查](#职业与任务如何组合)约束。Advanced 会话或地图实际生效时，通过 [IOpeningRoster](api.md#锁定开局名单) 拒绝中途新增连接。登记在册但仍在加载的玩家可以继续入场。
 

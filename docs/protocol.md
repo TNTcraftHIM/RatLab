@@ -86,7 +86,7 @@
 
 **短局**允许保留任意职业与任务预设。选择原房重组挑战或自制地图时，大厅通过 [`IGoalOverride.Selected`](api.md#谁接管本局任务) 预告本局将暂停两项。实际接管整组目标后，Advanced 才跳过本局职业和任务。切回原版餐厅或确认前回退时，沿用原预设。挑战期间不显示也不应用 `Screen`。从自制地图切回原版餐厅时，布局回到「保持原图」，隔断沿用原预设。
 
-**餐厅变更**保留餐厅目标。扩建和桌间隔断可单开或同开。重排与这两项互斥。房主选择重排时，`RoomsPlugin.ScreenChoice` 返回 0。切回可用隔断的餐厅，原来的开洞选择重新生效。房主的 Rooms 在提议和确认时分别查询 [`IRestaurantRules.AllowsLayoutChanges`](api.md#查询开局模块)。未安装 Advanced 时可独立改图。已登记的 Advanced 须有同版有效实例和该接口，否则保留原图。职业或任务任一项开启时，Advanced 还须通过 `Panel.MatchVersionIssue("ratlab.advanced", Panel.Version)` 确认各端 API 和 Advanced 同版。两项均关时不要求这份报告。客机以房主提议为准。
+**餐厅变更**保留餐厅目标。扩建和桌间隔断可单开或同开。重排与这两项互斥。房主选择重排时，`RoomsPlugin.ScreenChoice` 返回 0。切回可用隔断的餐厅，原来的开洞选择重新生效。房主的 Rooms 在确认地图前查询 [`IRestaurantRules.AllowsLayoutChanges`](api.md#查询开局模块)。未安装 Advanced 时可独立改图。已登记的 Advanced 须有同版有效实例和该接口，否则保留原图。职业或任务任一项开启时，Advanced 还须通过 `Panel.MatchVersionIssue("ratlab.advanced", Panel.Version)` 确认各端 API 和 Advanced 同版。两项均关时不要求这份报告。客机以房主提议为准。
 
 **升级。** `Mode = 1` 沿用旧编号，`Room = 1` 和 `2` 仍为备货间、值班室。旧配置缺少 `Screen` 时默认为 0。联机的餐厅变更不接管抽题，[BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 保留原生目标。旧的两种移铃消息已停用。
 
@@ -139,7 +139,7 @@
 
 ### 确认与回退
 
-1. 房主发 `Offer = 1`。客机只接受服务端提议，核对房型、编号、适用主题和布局后自动回 `Ready = 2`。房主按本次提议时的实际连接登记，复用编号的新连接不能沿用原回执。
+1. 房主发 `Offer = 1`。客机只接受服务端提议，核对房型、编号、适用主题和布局后自动回 `Ready = 2`。房主按本次提议时的实际连接登记，复用编号的新连接不能沿用原回执。若客机初次加载还没登记就收到了提议，可在原版过场打开遮罩时补登记。原版准备名单清空后，房主只对仍缺地图回执的原连接再发一次相同的提议。房型、种子和自带图字节不变，加载等待时间不延长。
 2. 房主在 `InitializeWorld` 前缀复核开局条件、已加载成员、连接、房型和选择。允许职业和任务的餐厅在这里核对所需模块版本，给加载期的原连接留出补报时间。地图提议本身不会移动物件。自带图缺失或无效时不发提议。未收齐回执、加载不齐、条件变化或房主本地 `BranchRound.Begin` 未成功时，保留原版餐厅，照常判断职业与任务开关。房主在本地启动成功后发 `Start = 3`，客机只按已确认的房型和编号启动。
 3. [桌间隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)在 `BranchRound.Begin` 搭建。只有扩建才预留入口处的刷物点，并在 `InitLevel` 放置新增房间。房型 17～31 在 `Begin` 调用 [NativeReorder.Begin](../extensions/RatLab.Rooms/NativeReorder.cs)，需要搬动原件的布局在房主抽签、生成角色与物件前先完成移位。客机收到 `Start` 后按相同房型处理。已有网络写入端的物件沿用原生同步。
 4. 房型 4～31、原房重组、三张内置图和房主自带图都等到 `InitLevel` 完成。重排在主题和鼠笼绑定后刷新门牌与小地图。若客机收到确认时本场鼠笼已生成，`BranchRound.Begin` 补做本端放置。房主登记本机完成，客机回 `Built = 4`。房主等齐后才放行。已发出启动消息后建图失败、等待期间换人或超时 15 秒会请求整房返厅。随机生成的拼房沿用原加载流程，不等 `Built`。

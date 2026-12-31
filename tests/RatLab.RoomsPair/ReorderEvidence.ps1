@@ -237,9 +237,15 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
         $null = Read-ComboLine $Side $round "OK late report $step"
     }
     if ($Side -ceq 'host') { $sequence += 'COMBO_OFFER' }
+    if ($mode -ceq 'reorder-new' -and $round -eq 3) {
+        $sequence += 'MAP_RETRY'
+        $counts = if ($Side -ceq 'host') { 'offers=2 ready=0 opens=0' } else { 'offers=0 ready=1 opens=2' }
+        $null = Read-ComboLine $Side $round 'OK one retry after the native mask'
+        $null = Read-ComboLine $Side $round "MAP_RETRY code=29 seed=$($World.seed) $counts"
+    }
     $sequence += 'REORDER_CONTROL','COMBO_WORLD','REORDER_NATURAL','COMBO_RETURN'
     $events = foreach ($row in $rows) {
-        if ($row -cmatch ' r=\d+ (COMBO_CONFIG|OK late report|COMBO_OFFER|REORDER_CONTROL|COMBO_WORLD|REORDER_NATURAL|COMBO_RETURN) ') {
+        if ($row -cmatch ' r=\d+ (COMBO_CONFIG|OK late report|COMBO_OFFER|MAP_RETRY|REORDER_CONTROL|COMBO_WORLD|REORDER_NATURAL|COMBO_RETURN) ') {
             $Matches[1]
         }
     }

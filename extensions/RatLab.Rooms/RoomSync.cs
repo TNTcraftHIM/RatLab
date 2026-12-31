@@ -22,11 +22,12 @@ internal sealed class RoomSync : IDisposable
     private readonly HashSet<ulong> _ready;
     private int? _seed;
     private RoomPlan _plan;
+    private byte[] _drawing;
     private byte _shortcut;
     private HashSet<ulong> _built;
     private float _deadline;
     private bool _deferred;
-    private bool _opened, _disposed;
+    private bool _opened, _disposed, _retried;
     internal bool InvalidHostMap { get; private set; }
     internal int OfferBytes { get; private set; }
     internal bool Released { get; private set; }
@@ -53,10 +54,16 @@ internal sealed class RoomSync : IDisposable
         }
     }
 
-    internal bool Current(GameManager game) =>
+    private bool Attached(GameManager game) =>
         !_disposed && game && ReferenceEquals(game, _game) && game.IsSpawned && ReferenceEquals(game.NetworkManager, _net) &&
-        _net && ReferenceEquals(_net, NetworkManager.Singleton) && _net.IsConnectedClient && !_net.ShutdownInProgress &&
+        _net && ReferenceEquals(_net, NetworkManager.Singleton) && !_net.ShutdownInProgress &&
         _net.IsHost == _host && _messages != null && ReferenceEquals(_net.CustomMessagingManager, _messages);
+
+    internal bool Current(GameManager game) => Attached(game) && _net.IsConnectedClient;
+
+    // 初次同步可能先回放过场 RPC，随后才标记连入。只保留这次登记机会，不提前收包。
+    internal bool AwaitingConnection(GameManager game) => !_host && !_opened && Attached(game) &&
+        _net.IsClient && _net.IsListening && game.CurrentGameState.Value is GameState.InLobby or GameState.InitializingGame;
 
     internal bool SameLoad(GameManager game) => Current(game) && ReferenceEquals(game.WaitingForClientsEvent, _load);
 
@@ -87,7 +94,6 @@ internal sealed class RoomSync : IDisposable
         _messages.RegisterNamedMessageHandler(Channel, Receive);
         if (_host)
         {
-            byte[] drawing = null;
             int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % 999_984;
             _shortcut = RoomsPlugin.NextRoom();
             if (!ShortcutRoute.Supports(_shortcut, _players.Count))
@@ -96,7 +102,7 @@ internal sealed class RoomSync : IDisposable
             {
                 if (RoomsPlugin.DrawingChoice == RoomCatalog.HostDrawing)
                 {
-                    if (!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), BepInEx.Paths.ConfigPath, out _plan, out drawing))
+                    if (!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), BepInEx.Paths.ConfigPath, out _plan, out _drawing))
                     {
                         InvalidHostMap = true;
                         return;
@@ -112,8 +118,8 @@ internal sealed class RoomSync : IDisposable
                 _seed = ShortcutRoute.Seed(candidate, _game.LevelThemeVar.Value == LevelTheme.Holidays, RoomsPlugin.ScreenChoice);
             else
                 _seed = RemixPlan.Select(candidate, _game.LevelThemeVar.Value, RoomsPlugin.LayoutChoice);
-            OfferBytes = Size + (drawing?.Length ?? 0);
-            Broadcast(Offer, drawing);
+            OfferBytes = Size + (_drawing?.Length ?? 0);
+            Broadcast(Offer, _drawing);
         }
     }
 
@@ -206,6 +212,16 @@ internal sealed class RoomSync : IDisposable
 
     internal void PollBuild()
     {
+        // 只在原生等待名单清空后补一轮。仍由地图 Ready 确认身份和种子，复用原图纸字节。
+        if (_host && !_retried && Offered && _built == null && !BranchRound.Enabled &&
+            _load != null && _load.LoadingClients.Count == 0 && SameLoad(GameManager.instance) &&
+            _game.CurrentGameState.Value == GameState.InitializingGame)
+        {
+            _retried = true;
+            foreach (ulong id in _players.Keys)
+                if (id != _net.LocalClientId && !_ready.Contains(id) && CurrentPlayer(id))
+                    Send(Offer, id, _drawing);
+        }
         if (!Building)
             return;
         if (Time.unscaledTime >= _deadline || (_host && !SamePlayers()))
