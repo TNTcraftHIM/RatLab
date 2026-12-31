@@ -117,7 +117,7 @@ Everyone needs the same version of all six Rat Lab plugins. Your plugin is diffe
 | Only a guest | The `Round` events never fire. It is as if the plugin weren't there |
 | Everyone | Your code is now on the guests' PCs, but it doesn't know what happened on the host until you send a message |
 
-**What `[LobbyModule]` does.** Put it on your plugin class. Each player who has the plugin then reports its GUID and version to the host on entering the lobby, and everyone can see it under **F8 → Mod status → Module details**. It doesn't install anything for anyone and doesn't keep anyone out. Leave it off if your plugin only matters on the host, only adds a settings page or only changes your own screen. Each player's list holds 512 bytes, shared by all mods. Entries that don't fit are dropped and count as missing.
+**What `[LobbyModule]` does.** Put it on your plugin class. Each player who has the plugin then reports its GUID and version to the host on entering the lobby, and everyone can see it under **F8 → Mod status → Module details**. It doesn't install anything for anyone and doesn't keep anyone out. Leave it off if your plugin only matters on the host, only adds a settings page or only changes your own screen. Each player's list holds 2 KiB, shared by all mods. Entries that don't fit are dropped and count as missing.
 
 **How to check versions.** If your mod only works when everyone has it, add `[LobbyModule]` to the class, check once in `OnStarted` and keep the answer.
 
