@@ -1,10 +1,10 @@
-# Rat Lab
+# Rat Lab · Nexus Mods
 
 **One chef, one last task and your teammates in a cage.** Pick the lock or race across the floating tables to finish the job.
 
 **Everyone in the lobby needs the same version of all six Rat Lab plugins.** One host cannot install it for the group.
 
-**Source version 0.0.56 is in development. No v56 package has been built or published.** These instructions describe the planned Nexus Mods package. Local checks on the v55 candidate covered archive contents and manual installation in isolated folders. Cross-PC Steam play, full lobbies and mod manager installation remain unverified.
+**Rat Lab v56 · Plugins 0.0.56 · `RatLab-v56-Nexus.zip`**
 
 Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x64 and game build 27255890. The mod’s text is in English and Simplified Chinese and follows your game language.
 
@@ -24,7 +24,7 @@ Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x6
 
 ## Installation
 
-**Manual install.** Close the game. In Steam, open Rat Game → Manage → Browse local files. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first (`BepInEx_win_x64_5.4.23.5.zip`). Merge the ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. Check that `BepInEx/plugins/RatLab.API.dll` is present. Vortex installation remains untested.
+**Manual install.** Close the game. In Steam, open Rat Game → Manage → Browse local files. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first (`BepInEx_win_x64_5.4.23.5.zip`). Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. Check that `BepInEx/plugins/RatLab.API.dll` is present. Vortex installation remains untested.
 
 Before upgrading, back up your plugins and settings outside the game folder. Settings are in `BepInEx/config/`, in files that start with `ratlab.`. Replace matching files and move any duplicate Rat Lab DLLs, including backups in subfolders, outside the game directory. Keep one copy of each file below.
 
@@ -42,7 +42,7 @@ To uninstall, close the game and remove only those six files or uninstall Rat La
 2. Wait until everyone is in the lobby, then start. **Versus Roles** and **Task variants** are on by default, and nobody has to confirm anything.
 3. Check your opening tip. As a rat, hold **Tab** to see your tasks.
 
-Rat Lab compares versions by itself at the start. If a player has no mod or a different version, the whole round uses the original rules and the host sees who it is. To change the rules, press **F8** in the lobby. Guests can read the host’s rules.
+Rat Lab compares versions by itself at the start. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To change the rules, press **F8** in the lobby. Guests can read the host’s rules.
 
 Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. Follow the on-screen prompts if you change the bindings. **F8** opens the rules only in the lobby.
 
@@ -50,7 +50,9 @@ To change the route, open **Maps & Rooms → Map source → Original restaurant*
 
 ## Your own maps
 
-The package does not include the map editor. To draw a map, download the raw [room-editor.html](https://github.com/TNTcraftHIM/RatLab/blob/main/extensions/RatLab.Rooms/Editor/room-editor.html) from the GitHub repository and open it in a browser. The editor is in Chinese. Select **导出 Practice.room** to export. Only the host needs the file, saved as `BepInEx/config/RatLab/Layouts/Practice.room`.
+The plugin package has no map editor. To play without a map file, choose **Maps & Rooms → Map source → Custom maps**, then choose **Generated**, **Quayside**, **Twin Locks** or **Switchback** under **Room map**.
+
+Already have a compatible `Practice.room`? Only the host needs it. Back up any previous file and put it in `RatLab/Layouts/` under your active BepInEx configuration folder. For a manual install, the full path is `BepInEx/config/RatLab/Layouts/Practice.room`. Select **Room map → Host drawing**.
 
 ## Known limits
 
@@ -64,26 +66,28 @@ The package does not include the map editor. To draw a map, download the raw [ro
 
 ## Multiplayer
 
-Play with people who agree to the rules. Even with roles and task variants off, Rat Lab reports plugin IDs and versions to the host. Reporting players receive lobby network IDs, plugin lists and the host’s settings. The game connection carries round state, actions and any host-supplied map layout. If the host sees **Original rules this round** with a player’s name, compare that player’s six files before the next round.
+Play with people who agree to the rules. Even with roles and task variants off, Rat Lab reports plugin IDs and versions to the host. Reporting players receive lobby network IDs, plugin lists and the host’s settings. The game connection carries round state, actions and any host-supplied map layout. If the host sees **Original roles and tasks this round** with a player’s name, compare that player’s six files before the next round.
 
 ## 中文快速开始
 
 **全员都要装同一版的六个插件，只有房主装不行。**
 
-**0.0.56 仍在开发，尚未打包或上架。** 下面是 Nexus Mods 插件包的安装与开房说明。手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。
+**Nexus Mods 插件包 0.0.56**　手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `BepInEx/` 合并到 `Rat Game.exe` 所在目录。检查 `BepInEx/plugins/` 下六个 Rat Lab DLL 各一份。
 
 1. 全员使用同一批六插件。创建真人单厨的餐厅对抗房，等人到齐就开局。「职业对抗」和「任务异化」默认都开，谁都不用手动确认。
-2. 鼠队按住 **Tab** 看任务。有人没装或版本不同时，这一局整局用原版规则，房主会看到是谁。
+2. 鼠队按住 **Tab** 看任务。API 或 Advanced 版本核对未通过时，本局沿用原版角色和任务，房主会看到玩家和原因。
 3. 想换地图，在大厅按 **F8**，到 **地图与房间 → 地图来源 → 原版餐厅**，把 **餐厅布局** 切到「随机大改」，开放厨房和失重厅各占一半。恢复原图时，餐厅布局选「保持原图」，桌间隔断选「保留原布局」。
 
-想自己画图，到 GitHub 仓库下载 [room-editor.html](https://github.com/TNTcraftHIM/RatLab/blob/main/extensions/RatLab.Rooms/Editor/room-editor.html) 的原始文件，用浏览器打开，画好后点「导出 Practice.room」。插件包不含编辑器。只需房主把文件放到 `BepInEx/config/RatLab/Layouts/Practice.room`。
+**自制地图**　插件包不含编辑器。把「地图来源」设为「自制地图」，直接在「拼房地图」选随机生成、码头、双闸回廊或折返廊即可。已有兼容的 `Practice.room` 时，只需房主备份旧图，将新图放在当前 BepInEx 配置目录的 `RatLab/Layouts/` 下，再选「房主自带图」。
 
 **已知限制。** 跨电脑 Steam 联机、满房和管理器安装都没测过。末尾五张图（血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅、打烊搬家）没有联机测过，只能手选。带地图改动的对局和短局不解锁成就和帽子。模组局不能中途加入，掉线的人本局回不来，等房主回到大厅再进。与其他模组的兼容性没测过。
 
 ## Feedback and credits
 
-Report problems on [GitHub](https://github.com/TNTcraftHIM/RatLab/issues). Include `BepInEx/LogOutput.log`, the map, who hosted and how many people played.
+Send feedback through the same channel where you received Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant lines from `BepInEx/LogOutput.log`. Remove names, account and lobby IDs, and local paths.
+
+请通过获取模组的渠道反馈，说明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
 
 Rat Lab by **TNTcraft (@TNTcraftHIM)**. Rat Lab’s code and documentation use the MIT license. Rat Game and its assets belong to their respective owners. This independent mod uses the installed game’s resources and is unaffiliated with Sokpop Collective and Valve.
 
-Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex and Claude helped write these instructions. The Rat Lab wordmark uses SVG paths drawn for this project.
+Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex and Claude helped write these instructions. Four restaurant layouts were adapted from prototypes developed with Antigravity. The Rat Lab wordmark uses SVG paths drawn for this project.

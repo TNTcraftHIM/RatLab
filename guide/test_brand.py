@@ -3,7 +3,6 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 import unittest
-from xml.etree import ElementTree
 
 import brand
 import build
@@ -16,12 +15,6 @@ def luminance(colour):
     channels = (int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
     linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in channels]
     return sum(weight * c for weight, c in zip((.2126, .7152, .0722), linear))
-
-
-def shapes(root):
-    """Every drawn shape in order, without the placement that differs between layouts."""
-    return [(node.tag, {k: v for k, v in node.items() if k != "transform"})
-            for node in root.iter() if node.tag.rpartition("}")[2] in ("path", "circle", "ellipse")]
 
 
 class BrandTests(unittest.TestCase):
@@ -39,20 +32,13 @@ class BrandTests(unittest.TestCase):
             with self.subTest(page=name):
                 self.assertEqual(page.count(brand.palette()), 1, "Copy guide/brand.css into this page again")
                 self.assertEqual(page.count(brand.wordmark()), 1, "Copy the wordmark from brand.wordmark() again")
+                self.assertEqual(page.count(brand.favicon()), 1, "Copy the tab icon from brand.favicon() again")
                 self.assertEqual(page.count('<header class="site">'), 1)
 
-    def test_cover_banner_and_page_header_share_the_release_wordmark(self):
-        source = ElementTree.parse(brand.WORDMARK).getroot()
-        self.assertEqual(source.find(f"{{{brand.SVG}}}rect").get("fill"), self.tokens["navy"])
-        letters = shapes(source)
-        colours = {node.get("fill") for node in source.iter()} - {None}
-        self.assertEqual(colours, {self.tokens[name] for name in ("navy", "cream", "gold", "mint", "coral")})
-        header = shapes(ElementTree.fromstring(brand.wordmark()))
-        self.assertEqual([shape for _, shape in header], [shape for _, shape in letters])
-        for name in ("cover.svg", "banner.svg"):
-            # The letters are drawn last, on top of their own shadow.
-            art = shapes(ElementTree.parse(brand.WORDMARK.with_name(name)).getroot())
-            self.assertEqual(art[-len(letters):], letters, f"Copy the letters from wordmark.svg into {name} again")
+    def test_palette_comes_from_the_release_wordmark(self):
+        art = brand.WORDMARK.read_text(encoding="utf-8")
+        for name in ("navy", "cream", "gold", "mint", "coral"):
+            self.assertIn(f'"{self.tokens[name]}"', art, name)
 
     def test_pages_add_no_colours_of_their_own(self):
         for file in ("template.html", "style.css", "app.js", "role-cards.html.in", "balance.html"):
@@ -79,7 +65,7 @@ class BrandTests(unittest.TestCase):
     def test_pages_need_no_network(self):
         for name, page in self.pages.items():
             with self.subTest(page=name):
-                self.assertNotRegex(page, r"""<link\b|<img\b|\bsrc=|@import|@font-face|url\((?!#)|\bfetch\(|XMLHttpRequest""")
+                self.assertNotRegex(page.replace(brand.favicon(), ""), r"""<link\b|<img\b|\bsrc=|@import|@font-face|url\((?!#)|\bfetch\(|XMLHttpRequest""")
 
     def test_guide_reads_each_switch_default_from_the_option_list(self):
         source = brand.OPTIONS.read_text(encoding="utf-8")

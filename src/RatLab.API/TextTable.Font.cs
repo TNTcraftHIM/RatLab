@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -24,12 +25,21 @@ public sealed partial class TextTable
 
         try
         {
-            var needed = new HashSet<char>();
+            // 数字、键名和控件上的固定文字可能不在模板里。原版简中图集连 7、+、W 也未预置。
+            // 只收可打印 ASCII、固定符号和当前列的文字，不扫描格式化后的昵称或其他运行时参数。
+            var glyphs = new HashSet<char>("·×–—…•−");
+            for (char c = '!'; c <= '~'; c++)
+                glyphs.Add(c);
             foreach (var row in _rows.Values)
-                foreach (char c in row[_column])
-                    if (c > 127 && !char.IsSurrogate(c) && !font.HasCharacter(c))
-                        needed.Add(c);
-            if (needed.Count == 0)
+                foreach (char c in row[_column].Length == 0 ? row[_english] : row[_column])
+                    if (c > '~' && !char.IsControl(c) && !char.IsSurrogate(c) && !char.IsWhiteSpace(c))
+                        glyphs.Add(c);
+
+            var needed = new StringBuilder();
+            foreach (char c in glyphs)
+                if (!font.HasCharacter(c))
+                    needed.Append(c);
+            if (needed.Length == 0)
                 return;
 
             // 原版简中图集可能已满。仅在补入本表用字时允许 TMP 从原字体扩页。
@@ -37,7 +47,7 @@ public sealed partial class TextTable
             try
             {
                 font.isMultiAtlasTexturesEnabled = true;
-                if (!font.TryAddCharacters(string.Concat(needed), out string missing) && !string.IsNullOrEmpty(missing))
+                if (!font.TryAddCharacters(needed.ToString(), out string missing) && !string.IsNullOrEmpty(missing))
                     Debug.LogWarning($"[RatLab] {Name} missing {missing.Length} glyph(s), first U+{(int)missing[0]:X4}.");
             }
             finally

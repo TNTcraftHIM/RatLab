@@ -225,8 +225,16 @@ internal static partial class Scenarios
             messages.Inject(0, release);
             Require(help.CanBeInteractedBy(Scout) && UiProbe.TrapMarks.Count == 0,
                 "an earlier release cannot erase another guest's newer injury or mark a trap");
+            var replacement = new RatController(Fighter.OwnerClientId) { NetworkObjectId = Fighter.NetworkObjectId };
+            Require(UiProbe.CanTreatSelf(Fighter) && !UiProbe.CanTreatSelf(replacement),
+                "the guest's treatment follows the injured body, even when another body reuses its network ID");
+            help.IsTimingVar.Value = true;
+            Require(!UiProbe.CanTreatSelf(Fighter), "the cached rescue component still reads live teammate progress");
+            help.IsTimingVar.Value = false;
+            Require(UiProbe.CanTreatSelf(Fighter), "stopping teammate care restores the self-treatment option");
             messages.Inject(0, treated);
-            Require(!help.CanBeInteractedBy(Scout), "the current treatment removes the guest prompt");
+            Require(!help.CanBeInteractedBy(Scout) && !UiProbe.CanTreatSelf(Fighter),
+                "the current treatment removes both guest prompts");
         });
     }
 

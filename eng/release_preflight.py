@@ -19,10 +19,7 @@ else:
 
 
 PLUGINS = {f"BepInEx/plugins/RatLab.{name}.dll" for name in package.PLUGINS}
-DOCUMENTS = {"RatLab-Docs/" + name for name in (
-    "README.txt", "README.en.md", "Maps.txt", "RatLab-Guide.html", "RatLab-Roles.html",
-    "room-editor.html",
-)}
+DOCUMENTS = package.DOCUMENTS
 THUNDERSTORE = {"icon.png", "README.md", "manifest.json"}
 # A path component cannot start with a colon. Adjacent CLR metadata indices
 # can look like a drive prefix followed by another colon, even in a clean DLL.
@@ -177,10 +174,8 @@ def check_content(name, data):
         text = data.decode("utf-8-sig")
         if not text.strip() or "\0" in text:
             raise ValueError(f"Expected nonempty UTF-8 text in {name}")
-        if name in ("RatLab-Docs/README.txt", "RatLab-Docs/README.en.md", "RatLab-Docs/Maps.txt"):
-            if not package.has_current_bundle(text) or not re.search(
-                    r"(?<![\d.])" + re.escape(package.VERSION) + r"(?![\d.])", text):
-                raise ValueError(f"Wrong release in {name}")
+        if name in DOCUMENTS:
+            package.check_document(name, text)
 
 
 def inspect_bundle(path, digest, loader):

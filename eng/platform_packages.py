@@ -21,6 +21,10 @@ else:
 LOADERS = {"5.4.23.5": "BepInEx-BepInExPack-5.4.2305"}
 NEXUS = f"RatLab-{package.RELEASE}-Nexus.zip"
 THUNDERSTORE = f"RatLab-{package.RELEASE}-Thunderstore.zip"
+README_TARGETS = {
+    "NEXUS.md": ("# Rat Lab · Nexus Mods", NEXUS),
+    "README.md": ("# Rat Lab · Thunderstore", THUNDERSTORE),
+}
 
 
 def trusted_plugins(expected):
@@ -37,15 +41,50 @@ def trusted_plugins(expected):
 
 
 def readme(name, loader):
+    if name not in README_TARGETS:
+        raise ValueError(f"Unknown platform instructions: {name}")
+    heading, archive = README_TARGETS[name]
     data = checks.read_file(package.ROOT / "release" / name, name)
     checks.check_content(name, data)
     text = data.decode("utf-8-sig")
-    for version in (package.VERSION, loader):
-        if not re.search(rf"(?<![\d.]){re.escape(version)}(?!\d|\.\d)", text):
+    if text.partition("\n")[0].removesuffix("\r") != heading:
+        raise ValueError(f"{name} must start with {heading}")
+    if not package.references_only(text, archive):
+        raise ValueError(f"{name} must identify {archive}")
+    for label, version in ((r"(?:Plugins|插件包|Rat Lab)", package.VERSION), ("BepInEx", loader)):
+        declared = re.findall(rf"\b{label}\s+(\d+(?:\.\d+)+)(?![\w-]|\.\d)", text, re.I)
+        if set(declared) != {version}:
             raise ValueError(f"{name} needs the current version {version}")
-    if not re.search(r"BepInEx[\\/]plugins\b", text, re.I):
+    if not re.search(r"\bBepInEx[\\/]plugins(?![\w-]|\.\w)", text, re.I):
         raise ValueError(f"{name} needs the manual BepInEx/plugins installation path")
     return data
+
+
+def check_scanlines(header, compressed):
+    depth, color, compression, filtering, interlace = header
+    # PNG color type determines both samples per pixel and valid sample depths.
+    samples, depths = {
+        0: (1, (1, 2, 4, 8, 16)), 2: (3, (8, 16)), 3: (1, (1, 2, 4, 8)),
+        4: (2, (8, 16)), 6: (4, (8, 16)),
+    }.get(color, (0, ()))
+    if depth not in depths or compression or filtering or interlace not in (0, 1):
+        raise ValueError("Invalid icon.png image header")
+    # At 256x256 the seven Adam7 passes have fixed dimensions. Each row has one filter byte.
+    passes = ((256, 256),)
+    if interlace:
+        passes = ((32, 32), (32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128))
+    rows = [(1 + (width * samples * depth + 7) // 8, height) for width, height in passes]
+    expected = sum(stride * height for stride, height in rows)
+    pixels = zlib.decompressobj()
+    data = pixels.decompress(compressed, expected + 1)
+    if len(data) != expected or not pixels.eof or pixels.unused_data:
+        raise ValueError("Wrong icon.png scanline length or compressed stream")
+    offset = 0
+    for stride, height in rows:
+        end = offset + stride * height
+        if any(value > 4 for value in data[offset:end:stride]):
+            raise ValueError("Invalid icon.png scanline filter")
+        offset = end
 
 
 def icon():
@@ -59,15 +98,17 @@ def icon():
         end = pos + 8 + size
         if end + 4 > len(data) or zlib.crc32(data[pos + 4:end]) != int.from_bytes(data[end:end + 4], "big"):
             raise ValueError("Corrupt icon.png chunk")
-        if pos == 8 and (kind != b"IHDR" or size != 13 or struct.unpack_from(">II", data, pos + 8) != (256, 256)):
-            raise ValueError("Expected a 256 by 256 PNG icon")
+        if pos == 8:
+            if kind != b"IHDR" or size != 13 or struct.unpack_from(">II", data, pos + 8) != (256, 256):
+                raise ValueError("Expected a 256 by 256 PNG icon")
+            header = data[pos + 16:end]
+        elif kind == b"IHDR":
+            raise ValueError("Duplicate icon.png image header")
         if kind == b"IDAT":
             compressed.extend(data[pos + 8:end])
         if kind == b"IEND":
-            # Even a 16-bit RGBA icon plus scanline filters fits well below 1 MiB.
-            pixels = zlib.decompressobj()
-            scanlines = pixels.decompress(compressed, 1024 * 1024)
-            if scanlines and pixels.eof and not pixels.unused_data and size == 0 and end + 4 == len(data):
+            if size == 0 and end + 4 == len(data):
+                check_scanlines(header, compressed)
                 return data
             break
         pos = end + 4

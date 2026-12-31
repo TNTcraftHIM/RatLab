@@ -1,24 +1,26 @@
 """One wordmark, one palette and one list of host defaults for every offline page."""
 import re
 from pathlib import Path
+from urllib.parse import quote
 from xml.etree import ElementTree
 
 HERE = Path(__file__).resolve().parent
 WORDMARK = HERE.parent / "release/wordmark.svg"
+ICON = HERE.parent / "release/icon-small.svg"
 OPTIONS = HERE.parent / "src/RatLab.Advanced/Settings/HostOptions.cs"
 SVG = "http://www.w3.org/2000/svg"
-# The six letters inside the 512 px drawing, without the empty margin around them.
-LETTERS = "22 100 470 308"
 
 
 def wordmark():
-    """Lift the letters off their background. Their dark details need the same navy behind them."""
     ElementTree.register_namespace("", SVG)
     mark = ElementTree.parse(WORDMARK).getroot()
-    mark.remove(mark.find(f"{{{SVG}}}rect"))
-    mark.attrib.clear()
-    mark.attrib.update({"class": "logo", "viewBox": LETTERS, "role": "img", "aria-label": "Rat Lab"})
+    mark.attrib.update({"class": "logo", "role": "img", "aria-label": "Rat Lab"})
     return ElementTree.tostring(mark, encoding="unicode").replace(f' xmlns="{SVG}"', "").strip()
+
+
+def favicon():
+    """The tab icon travels inside the page, so it also shows when the file is opened from disk."""
+    return f'<link rel="icon" href="data:image/svg+xml,{quote(ICON.read_text(encoding="utf-8").strip(), safe=" =:/,()")}">'
 
 
 def palette():
@@ -26,7 +28,7 @@ def palette():
 
 
 def theme(page):
-    for token, value in (("__BRAND__", palette()), ("__LOGO__", wordmark())):
+    for token, value in (("__BRAND__", palette()), ("__LOGO__", wordmark()), ("__ICON__", favicon())):
         if page.count(token) != 1:
             raise ValueError(f"Expected one {token} in the page")
         page = page.replace(token, value)

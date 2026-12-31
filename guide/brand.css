@@ -1,10 +1,10 @@
 /* 所有离线网页共用。前五色取自 release/wordmark.svg 的字标，其余六色只管正文、分隔线和提示。 */
 :root {
-  --navy: #102832;
-  --cream: #ffe9bb;
-  --gold: #ffc451;
+  --navy: #0e2a33;
+  --cream: #fff0cf;
+  --gold: #fbb04c;
   --mint: #63e3cf;
-  --coral: #ff846b;
+  --coral: #ff8a78;
   --paper: #fff9ec;
   --white: #ffffff;
   --line: #e6d9bd;
@@ -37,7 +37,7 @@ kbd { padding: 0 7px; border: 1px solid var(--gold); border-bottom-width: 3px; b
 .site a { color: var(--cream); }
 .site h1 { font-size: 26px; line-height: 1.25; }
 .site :focus-visible { outline-color: var(--gold); }
-.logo { display: block; flex: none; width: 92px; }
+.logo { display: block; flex: none; width: 196px; height: auto; }
 .holes { display: flex; gap: 4px; }
 .holes > * {
   display: grid; place-items: center; min-height: 48px; padding: 10px 24px 6px; border-radius: 26px 26px 0 0;
@@ -47,6 +47,6 @@ kbd { padding: 0 7px; border: 1px solid var(--gold); border-bottom-width: 3px; b
 @media (max-width: 560px) {
   .site .bar { gap: 10px 12px; padding: 12px 14px; }
   .site h1 { font-size: 21px; }
-  .logo { width: 70px; }
+  .logo { width: 150px; }
   .holes > * { min-height: 44px; padding-inline: 17px; }
 }

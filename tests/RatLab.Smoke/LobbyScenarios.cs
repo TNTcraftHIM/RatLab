@@ -13,13 +13,14 @@ internal static partial class Scenarios
     private static void CheckGuestPanel()
     {
         var canvas = GameCanvas.instance;
+        string manifest = string.Join("|", Chainloader.PluginInfos.Keys.OrderBy(id => id, StringComparer.Ordinal)
+            .Select(id => id + "=" + Panel.Version));
+        CheckLoadingReports(manifest);
         var guest = new NetworkManager { LocalClientId = 1 };
         NetworkManager.Singleton = guest;
         Draw();
         var sent = guest.CustomMessagingManager.Sent;
         var report = sent.Single();
-        string manifest = string.Join("|", Chainloader.PluginInfos.Keys.OrderBy(id => id, StringComparer.Ordinal)
-            .Select(id => id + "=" + Panel.Version));
         Require(report.Channel == TestProtocol.Lobby && report.Id == 0 && report.Bytes[0] == 1 &&
             BitConverter.ToUInt32(report.Bytes, 1) != 0 && Encoding.UTF8.GetString(report.Bytes, 5, report.Bytes.Length - 5) == manifest,
             "every plugin combination reports its actual loaded modules to the host on the lobby channel");
@@ -115,7 +116,7 @@ internal static partial class Scenarios
             BitConverter.ToUInt32(packet.Bytes, 1) == BitConverter.ToUInt32(report.Bytes, 1)),
             "host snapshots reach only clients who reported, including when no Config renderer is installed");
         var snapshot = replies.Last().Bytes;
-        byte[] changed = null, tasksOnly = null, compact = null, mapPacket = null;
+        byte[] changed = null, tasksOnly = null, compact = null, disabled = null, mapPacket = null;
         if (enabled != null)
         {
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
@@ -152,7 +153,7 @@ internal static partial class Scenarios
                 rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
                 "the 16 KiB lobby snapshot contains every skill and all fifteen translated effective percentages");
-            compact = CheckCompactNotes(host, manifest, rules);
+            compact = CheckCompactNotes(host, manifest, rules, out disabled);
             Chance(TarotCard.Angel).Value = Chance(TarotCard.Death).Value = TarotOdds.Auto;
             foreach (var p in Presets)
                 p.Entry.Value = p.Initial;
@@ -209,8 +210,10 @@ internal static partial class Scenarios
         Require(!host.CustomMessagingManager.Registered(TestProtocol.Lobby) && host.DisconnectSubscribers == 0 &&
             sent.Count == 2, "rejoining the lobby replaces the host binding and requests a fresh snapshot");
         if (menu)
-            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, mapPacket, enabled);
+            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, disabled, mapPacket, enabled);
         Game.CurrentGameState.Value = GameState.InitializingGame;
+        Require(sent.Count == (menu ? 2 : 3) && (menu || sent[1].Bytes.SequenceEqual(sent[2].Bytes)),
+            "only an unacknowledged guest repeats its exact lobby report when the load starts");
         Require(!guest.CustomMessagingManager.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 &&
             Game.CurrentGameState.Subscribers == 0, "leaving the lobby releases the channel before the next draw");
         NetworkManager.Singleton = Net;
@@ -220,6 +223,66 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InLobby;
         canvas.SetScreen<GameScreen>();
         Draw();
+    }
+
+    private static void CheckLoadingReports(string manifest)
+    {
+        byte[] Report(bool sawLobby, bool stateFirst)
+        {
+            var guest = NetworkManager.Singleton = new NetworkManager { LocalClientId = 1 };
+            var messages = guest.CustomMessagingManager;
+            Game.CurrentGameState.Value = GameState.InLobby;
+            if (sawLobby)
+                Invoke(_api, "LateUpdate");
+            if (stateFirst)
+                Game.CurrentGameState.Value = GameState.InitializingGame;
+            Game.StartLoadLevelClientRpc();
+            Game.StartLoadLevelClientRpc();
+            if (!stateFirst)
+                Game.CurrentGameState.Value = GameState.InitializingGame;
+            Invoke(_api, "LateUpdate");
+            var sent = messages.Sent;
+            Require(sent.Count == (sawLobby ? 2 : 1) && sent.All(p => p.Channel == TestProtocol.Lobby &&
+                p.Id == NetworkManager.ServerClientId && p.Bytes.SequenceEqual(sent[0].Bytes)) &&
+                sent[0].Bytes[0] == 1 && BitConverter.ToUInt32(sent[0].Bytes, 1) != 0 &&
+                Encoding.UTF8.GetString(sent[0].Bytes, 5, sent[0].Bytes.Length - 5) == manifest &&
+                !messages.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 && Game.CurrentGameState.Subscribers == 0,
+                $"one loading report survives duplicate load RPCs and releases all listeners (lobby={sawLobby}, state first={stateFirst})");
+            return sent[0].Bytes;
+        }
+
+        // Exercise the actual patched RPC on each side, preserving the guest's bytes across simulated connections.
+        var original = NetworkManager.Singleton;
+        try
+        {
+            Report(sawLobby: true, stateFirst: false);
+            Report(sawLobby: false, stateFirst: false);
+            var report = Report(sawLobby: false, stateFirst: true);
+            var host = NetworkManager.Singleton = new NetworkManager { IsHost = true };
+            host.ConnectedClients.Add(0, new object());
+            host.ConnectedClients.Add(1, new object());
+            var messages = host.CustomMessagingManager;
+            Game.StartLoadLevelClientRpc();
+            Require(messages.Registered(TestProtocol.Lobby) && !Panel.AllClientsReportModule(Panel.Id, Panel.Version),
+                "a host that missed the lobby waits for the original connection's report");
+            messages.Inject(1, report, TestProtocol.Lobby);
+            Game.StartLoadLevelClientRpc();
+            ReportModules(host, 1, "ratlab.api=0.0.55");
+            Require(Panel.AllClientsReportModule(Panel.Id, Panel.Version) && messages.Sent.Count == 0,
+                "a repeated load and a conflicting late report cannot replace the first valid report or broadcast settings");
+            host.ConnectedClients[1] = new object();
+            messages.Inject(1, report, TestProtocol.Lobby);
+            Require(!Panel.AllClientsReportModule(Panel.Id, Panel.Version),
+                "a different connection on the same seat cannot inherit or resubmit that loading report");
+            Game.CurrentGameState.Value = GameState.InLobby;
+            Require(!messages.Registered(TestProtocol.Lobby) && Game.CurrentGameState.Subscribers == 0,
+                "cancelling the load unregisters the temporary host listener");
+        }
+        finally
+        {
+            Game.CurrentGameState.Value = GameState.InLobby;
+            NetworkManager.Singleton = original;
+        }
     }
 
     private static string PublishedRules(byte[] packet)
@@ -234,14 +297,14 @@ internal static partial class Scenarios
         host.CustomMessagingManager.Inject(id, packet, TestProtocol.Lobby);
     }
 
-    private static byte[] CheckCompactNotes(NetworkManager host, string manifest, string original)
+    private static byte[] CheckCompactNotes(NetworkManager host, string manifest, string original, out byte[] disabled)
     {
         const string marker = "D\t\t@map.fast-poison\n";
         string full = "D\t" + new TextTable(_advanced.GetType(), "settings")["map.fast-poison"];
         var replies = host.CustomMessagingManager.Sent;
         Require(original.Contains(full) && !original.Contains("D\t\t@"),
             "a peer who has not reported needs the host's full descriptions");
-        byte[] Compact()
+        byte[] Compact(bool off = false)
         {
             int start = replies.Count;
             Time.time += .375f;
@@ -251,7 +314,9 @@ internal static partial class Scenarios
             var packet = replies.Skip(start).LastOrDefault(m => m.Id == 1).Bytes;
             Require(packet != null, "matching reports publish a fresh snapshot for an existing guest");
             string rules = PublishedRules(packet);
-            Require(rules.Contains(marker) && !rules.Contains(full) && rules.Contains("D\t\t@rats.draw,4,0\n") &&
+            Require(rules.Contains(marker) && !rules.Contains(full) &&
+                rules.Contains(off ? "D\t\t@rats.off\n" : "D\t\t@rats.draw,4,0\n") &&
+                rules.Contains("D\t\t@home.both-off\n") == off && rules.Contains("D\t\t@home.notice\n") != off &&
                 Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 &&
                 Presets.All(p => rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n")) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
@@ -262,6 +327,22 @@ internal static partial class Scenarios
         for (ulong id = 2; id <= 4; id++)
             ReportModules(host, id, manifest);
         var compact = Compact();
+        var roles = MatchOption("Enabled");
+        var tasks = MatchOption("Tasks");
+        var saved = (roles.Value, tasks.Value);
+        try
+        {
+            roles.Value = tasks.Value = false;
+            int writes = _advanced.Config.Saves;
+            disabled = Compact(off: true);
+            Require(!roles.Value && !tasks.Value && _advanced.Config.Saves == writes,
+                "publishing the disabled preset never turns a feature on or saves over the host's values");
+        }
+        finally
+        {
+            (roles.Value, tasks.Value) = saved;
+        }
+        Compact();
         foreach (string peer in new[]
         {
             string.Join("|", manifest.Split('|').Where(row => !row.StartsWith("ratlab.advanced=", StringComparison.Ordinal))),
@@ -622,7 +703,7 @@ internal static partial class Scenarios
     }
 
     private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly,
-        byte[] compact, byte[] mapPacket, ConfigEntry<bool> enabled)
+        byte[] compact, byte[] disabled, byte[] mapPacket, ConfigEntry<bool> enabled)
     {
         var messages = guest.CustomMessagingManager;
         PressF8();
@@ -681,11 +762,24 @@ internal static partial class Scenarios
             var balance = copy["skill.rebalance"];
             int saves = _advanced.Config.Saves;
             Require(UiProbe.Notes.Contains(copy["skill.rebalance-current"]) &&
+                UiProbe.Notes.Contains(copy["home.notice"]) && !UiProbe.Notes.Contains(copy["home.both-off"]) &&
                 !UiProbe.Buttons.Contains(balance) && !Draw(balance),
                 "a guest sees the host's current balance status without the edit action");
+            messages.Inject(0, ForGuest(disabled), TestProtocol.Lobby);
+            foreach (string language in new[] { "English", "Chinese (Simplified)" })
+            {
+                SokLoc.instance.CurrentLanguage = language;
+                Draw();
+                RequireBothOffNotice(copy);
+                Require(Panel.ReadOnly && UiProbe.Notes.Contains(copy["skill.rebalance-scope"]) &&
+                    !UiProbe.Buttons.Contains(copy["skill.rebalance"]) && !Draw(copy["page.reset"]) &&
+                    !Draw(copy["skill.rebalance"]) && !enabled.Value && !tasks.Value && _advanced.Config.Saves == saves,
+                    "a guest reads the host's reset hint in either language without applying defaults or balance changes");
+            }
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Notes.Contains(copy["skill.rebalance-scope"]) &&
+                UiProbe.Notes.Contains(copy["home.notice"]) && !UiProbe.Notes.Contains(copy["home.both-off"]) &&
                 !UiProbe.Notes.Contains(copy["skill.rebalance-current"]) && !UiProbe.Buttons.Contains(balance) &&
                 !Draw(balance) && _advanced.Config.Saves == saves && Presets.All(p => p.Entry.Value == p.Initial),
                 "a customized host preset cannot expose a write action or overwrite any guest value");
@@ -755,7 +849,7 @@ internal static partial class Scenarios
             Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Notes.Contains(copy["map.random-phone"]) &&
                 !UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药") &&
                 UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
-                !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "a task-only host exposes the version requirement on the task page");
+                !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "the task-only host leaves roles unchanged on the task page");
             Require(!UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
                 !Draw("任务锁定") && !Draw("恢复本页默认") && !MatchOption("GoalLock").Value && !tasks.Value,
                 "the guest sees the host's lock without exposing retired options or writing local settings");

@@ -17,12 +17,68 @@ else:
     import test_release_preflight
 
 
-def fixture_icon(size=256, pixels=None):
+def fixture_readme(name):
+    platform, suffix = {"NEXUS.md": ("Nexus Mods", "Nexus"), "README.md": ("Thunderstore", "Thunderstore")}[name]
+    return (f"# Rat Lab · {platform}\n\n"
+            f"Rat Lab {package.RELEASE} · Plugins {package.VERSION} · RatLab-{package.RELEASE}-{suffix}.zip\n"
+            "Install BepInEx 5.4.23.5 x64 first. Use BepInEx/plugins.")
+
+
+def fixture_icon(size=256, pixels=None, *, depth=8, color=0, interlace=0):
     def chunk(tag, payload):
         return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload))
-    header = struct.pack(">IIBBBBB", size, size, 8, 0, 0, 0, 0)
+    header = struct.pack(">IIBBBBB", size, size, depth, color, 0, 0, interlace)
     data = bytes(size * (size + 1)) if pixels is None else pixels
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(data)) + chunk(b"IEND", b"")
+
+
+class PlatformAssets(unittest.TestCase):
+    """Exercise asset checks directly, without a friends archive or any output files."""
+
+    def read(self, name, text):
+        data = text.encode("utf-8")
+        with patch.object(platforms.checks, "read_file", return_value=data):
+            self.assertEqual(platforms.readme(name, "5.4.23.5"), data)
+
+    def test_platform_name_and_archive_must_agree(self):
+        for name, other in (("NEXUS.md", "README.md"), ("README.md", "NEXUS.md")):
+            good = fixture_readme(name)
+            title, body = good.split("\n", 1)
+            wrong = fixture_readme(other)
+            self.read(name, good)
+            self.read(name, "\ufeff" + good.replace("\n", "\r\n").replace("BepInEx/plugins", "BepInEx\\plugins"))
+            for bad in (wrong, "\n" + good, title + " preview\n" + body, "## " + good[2:],
+                        title + "\n" + wrong.split("\n", 1)[1], good + "\n" + wrong,
+                        good.replace(f"RatLab-{package.RELEASE}-", "RatLab-v0-")):
+                with self.subTest(name=name, text=bad), self.assertRaises(ValueError):
+                    self.read(name, bad)
+
+    def test_current_plugin_loader_and_manual_path_are_required(self):
+        name = "NEXUS.md"
+        good = fixture_readme(name)
+        for bad in (good.replace(f"Plugins {package.VERSION}", "Plugins 0.0.0"),
+                    good.replace(f"Plugins {package.VERSION}", f"Plugins {package.VERSION}.1"),
+                    good + "\n插件包 0.0.0",
+                    good.replace("5.4.23.5", "5.4.2305"), good.replace("5.4.23.5", "5.4.23.50"),
+                    good.replace("BepInEx 5.4.23.5", "BepInEx 5.4.0.0") + "\nOther 5.4.23.5",
+                    good.replace("BepInEx/plugins", "plugins"), good.replace("plugins.", "plugins-old.")):
+            with self.subTest(text=bad), self.assertRaises(ValueError):
+                self.read(name, bad)
+
+    def test_png_uses_full_scanlines_and_valid_filter_bytes(self):
+        gray = bytes(256 * 257)
+        bad_rows = (b"", b"\0\0", gray[:-1], gray + b"\0", gray[:257] + b"\x05" + gray[258:])
+        invalid = [fixture_icon(pixels=data) for data in bad_rows]
+        invalid.extend((fixture_icon(depth=4, color=2), fixture_icon(interlace=2), fixture_icon(color=5)))
+        for image in invalid:
+            with self.subTest(header=image[24:29], size=len(image)), patch.object(
+                    platforms.checks, "read_file", return_value=image), self.assertRaises(ValueError):
+                platforms.icon()
+        for image in (fixture_icon(), fixture_icon(pixels=(b"\x04" + bytes(1024)) * 256, color=6),
+                      fixture_icon(pixels=bytes(256 * 33), depth=1),
+                      fixture_icon(pixels=bytes(256 * 256 * 8 + 480), color=6, depth=16, interlace=1)):
+            with self.subTest(size=len(image)), patch.object(platforms.checks, "read_file", return_value=image):
+                self.assertEqual(platforms.icon(), image)
 
 
 class PlatformPackages(unittest.TestCase):
@@ -40,9 +96,7 @@ class PlatformPackages(unittest.TestCase):
         self.assets = self.friends.root / "release"
         self.assets.mkdir()
         for name in ("README.md", "NEXUS.md"):
-            (self.assets / name).write_text(
-                f"{name} · Rat Lab {package.VERSION}. Install BepInEx 5.4.23.5 x64 first. Use BepInEx/plugins.",
-                encoding="utf-8")
+            (self.assets / name).write_text(fixture_readme(name), encoding="utf-8")
         (self.assets / "icon.png").write_bytes(fixture_icon())
 
     def test_reproducible_plugin_only_packages_and_independent_checksums(self):

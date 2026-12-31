@@ -1,12 +1,10 @@
-using HarmonyLib;
 using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
 // 只替换原纸上已经显示的同一格。原生四位题、按键、错误警报和完成判定均不改。
-[HarmonyPatch]
-internal static class SafeSum
+internal static partial class SafeSum
 {
     private static readonly TextTable Copy = new(typeof(SafeSum), "tasks");
     private static SafeInteractable _safe;
@@ -14,14 +12,6 @@ internal static class SafeSum
     private static uint _checked;
     private static int _slot, _sum;
     private static string _digit;
-
-    // 纸条和房主首帧可能以任意顺序到达。原版重填纸条后重新核对两张，避免简单难度另一张泄题。
-    [HarmonyPostfix, HarmonyPatch(typeof(PostIt), nameof(PostIt.SetTextClientRpc))]
-    private static void Filled()
-    {
-        Reset();
-        Apply();
-    }
 
     internal static void Apply()
     {
@@ -119,13 +109,6 @@ internal static class SafeSum
         int sum = Total();
         if (sum > 0)
             label += " · " + Copy.Format("safe.sum", sum);
-    }
-
-    [HarmonyPostfix, HarmonyPatch(typeof(SafeButtonInteractable), nameof(SafeButtonInteractable.GetText))]
-    private static void AtKey(SafeButtonInteractable __instance, PlayerController po, ref string __result)
-    {
-        if (_safe && po is RatController && __instance.GetComponentInParent<SafeInteractable>() == _safe)
-            Append(ref __result);
     }
 
     internal static void Reset()

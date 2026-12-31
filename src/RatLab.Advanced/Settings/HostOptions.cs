@@ -128,7 +128,8 @@ internal sealed class HostOptions
     {
         bool challenge = Round.GoalsReplaced(preview: true);
         _skills.BalanceUpdate(panel);
-        panel.Note(Text.Label(challenge ? "home.challenge" : "home.notice"));
+        panel.Note(Text.Label(challenge ? "home.challenge" :
+            !Requested && !Tasks ? "home.both-off" : "home.notice"));
         bool reset = panel.Button(Text["page.reset"]);
         _enabled.Draw(panel, reset);
         panel.Note(Text.Label("home.roles"));

@@ -8,9 +8,11 @@ namespace RatLab.Config;
 internal sealed class LobbyNote
 {
     private Transform _note, _slot;
+    private BoxCollider _slotBox;
     private Material _ink;
     private TextMeshPro _prompt;
     private string _binding;
+    private float _nextBuildAttempt;
 
     public void Update(bool enabled)
     {
@@ -19,11 +21,12 @@ internal sealed class LobbyNote
         var game = GameManager.instance;
         if (!game || game.CurrentGameState.Value != GameState.InLobby)
         {
+            _nextBuildAttempt = 0f;
             if (_ink)
                 Clear();
             return;
         }
-        if (_ink && (!_note || !_slot))
+        if (_ink && (!_note || !_slot || !_slotBox))
             Clear();
         if (!enabled)
         {
@@ -31,8 +34,17 @@ internal sealed class LobbyNote
                 _note.gameObject.SetActive(false);
             return;
         }
-        if (!_note && !Build())
-            return;
+        if (!_note)
+        {
+            if (Time.unscaledTime < _nextBuildAttempt)
+                return;
+            if (!Build())
+            {
+                _nextBuildAttempt = Time.unscaledTime + 0.5f;
+                return;
+            }
+            _nextBuildAttempt = 0f;
+        }
 
         // 测试分支原本就有第三张便签。等原版 Update 决定其可见性后再让出位置。
         var position = _slot.position + (_slot.gameObject.activeInHierarchy ? Vector3.up * .207f : Vector3.zero);
@@ -47,7 +59,9 @@ internal sealed class LobbyNote
             _prompt.gameObject.SetActive(focused);
         if (!focused)
             return;
-        string binding = input.GetActionDisplayString(InteractionKey.Use);
+
+        // 原版按动作名缓存键位，切换设备时清空。切语言时由面板重建便签。
+        string binding = input.GetActionDisplayString("Interact_Use");
         if (_binding != binding)
         {
             _binding = binding;
@@ -68,7 +82,9 @@ internal sealed class LobbyNote
         var eye = rat.FirstPersonCameraPosition;
         var ray = new Ray(eye.position, eye.forward);
         // 读取原版便签的局部命中框，设置贴纸本身无需加入物理场景。
-        var box = _slot.GetComponent<BoxCollider>();
+        var box = _slotBox;
+        if (!box)
+            return false;
         var plane = new Plane(_note.forward, _note.TransformPoint(box.center));
         if (!plane.GetSide(ray.origin) || !plane.Raycast(ray, out var distance) || distance > rat.MaxInteractDistance)
             return false;
@@ -85,10 +101,13 @@ internal sealed class LobbyNote
         if (!nest || !nest.TestModePostit || !fonts || !fonts.WorldFontShader)
             return false;
 
-        _slot = nest.TestModePostit.transform;
-        var invite = _slot.parent.Find("InvitePostit");
-        if (!invite)
+        var slot = nest.TestModePostit.transform;
+        var invite = slot.parent.Find("InvitePostit");
+        var slotBox = slot.GetComponent<BoxCollider>();
+        if (!invite || !slotBox)
             return false;
+        _slot = slot;
+        _slotBox = slotBox;
         var source = invite.GetComponentInChildren<TextMeshPro>(true);
         _note = new GameObject("RatLab · 模组设置").transform;
         _note.SetParent(_slot.parent, false);
@@ -138,8 +157,10 @@ internal sealed class LobbyNote
         }
         Object.Destroy(_ink);
         _note = _slot = null;
+        _slotBox = null;
         _ink = null;
         _prompt = null;
         _binding = null;
+        _nextBuildAttempt = 0f;
     }
 }

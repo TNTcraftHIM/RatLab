@@ -83,7 +83,13 @@ namespace RatLab.Advanced
         public static readonly List<(ulong Sender, uint Turn, ulong Actor)> GambleReadyRequests = new();
         public static readonly List<(ulong Sender, ulong Caster, ulong Target, double At)> TarotRequests = new();
         public static int Exits;
-        public static void Exit() => Exits++;
+        public static Exception ExitFailure;
+        public static void Exit()
+        {
+            Exits++;
+            if (ExitFailure != null)
+                throw ExitFailure;
+        }
         public static void RequestAimed(ulong sender, float yaw) => AimedRequests.Add((sender, yaw));
         public static void RequestReport(ulong sender, MoleView view) => ReportRequests.Add((sender, view));
         public static void RequestDuel(ulong sender, DuelRequest request) => DuelRequests.Add((sender, request));
@@ -104,7 +110,7 @@ namespace RatLab.Advanced
         public static bool PhoneReady;
         public static bool ApplyPhone() => PhoneReady;
         public static readonly List<Frame> Received = new();
-        public static Exception OffFailure;
+        public static Action OnOff;
         public static (bool Roles, TaskFeatures Features) SettingsAtDelivery;
         public static void Receive(Frame state)
         {
@@ -113,8 +119,8 @@ namespace RatLab.Advanced
             // 与 LocalView.Receive 一致，后续开火请求读取已通过校验的本局上限。
             Tuning.Current = state.Phase == Phase.Off ? Tuning.Defaults : state.Tuning;
             Received.Add(state);
-            if (state.Phase == Phase.Off && OffFailure != null)
-                throw OffFailure;
+            if (state.Phase == Phase.Off)
+                OnOff?.Invoke();
         }
     }
 }

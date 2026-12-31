@@ -49,8 +49,10 @@ tar -tf $package
 | --- | --- |
 | 游戏根目录及 `BepInEx/core/` | 与[指定版本](../Directory.Build.props)的 BepInEx Windows x64 原包对照。根目录有 `.doorstop_version`、`doorstop_config.ini`、`winhttp.dll`，原包的 `changelog.txt` 改放在 `RatLab-Docs/BepInEx-changelog.txt` |
 | `BepInEx/plugins/` | 恰好六个文件，各一份。应为 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll`、`RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll` |
-| `RatLab-Docs/` | 除加载器变更记录外，核对 `README.txt`、`README.en.md`、`Maps.txt`、`RatLab-Guide.html`、`RatLab-Roles.html` 和 `room-editor.html` |
+| `RatLab-Docs/` | 除加载器变更记录外，核对 `README.txt`、`README.en.md`、`Maps.txt`、`RatLab-Guide.html`、`RatLab-Roles.html` 和 `room-editor.html`。另核对项目许可 `LICENSE.txt` |
 | v40 起的 `RatLab-Docs/` 附件 | 增加 `THIRD-PARTY-NOTICES.txt` 与 `UnityDoorstop-4.5.0-source.zip` 各一份。后者是随附源码，安装时保留归档即可。v39 原件没有这两项 |
+
+[文档校验](../eng/package.py)核对三个指南各自的标题、版本与包名。离线页面根元素标明用途和版本。图鉴与职业速查随插件版本，地图编辑器按图纸格式校验。职业速查只靠 CSS 工作。
 
 报告重复、缺失或多余的路径。完整包不含游戏程序集、练习房、探针、配置或房主的 `Practice.room`。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较六个 DLL 与可信完整包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
 
@@ -286,7 +288,7 @@ foreach ($room in 18..22) {
 
 **大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)，Advanced 绑定 128 个配置键，四插件合计 131 个，六插件合计 136 个。缺件组客机无玩法配置键。职业对抗页连标题和返回在内，房主 16 行，客机少重置按钮，共 15 行。核对「毒饵警报」之后是「快速下药」，没有法阵次数开关。数值 `N` 仍为 85 条。
 
-**大厅日志预期。** 四插件组 `Both` 与客机缺件组 `Missing` 各 49 对快照，房主各写入 71 次。六插件组 `Maps` 共 213 对快照、房主 229 次写入。其中 [164 个选图操作](../tests/RatLab.LobbyPair/MapOptions.cs)有 149 个改变设置，15 个只浏览或重选，合计 158 次地图配置写入。部分操作同时更改 `Room` 和 `Mode`，按这个顺序分别计数。三组均要求客机写入 0 次。以上来自源码计数和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)的内存样本，实机点击、画面和网络时序仍待验证。
+**大厅日志预期。** 四插件组 `Both` 与客机缺件组 `Missing` 各 49 对快照，房主各写入 75 次。六插件组 `Maps` 共 213 对快照、房主 233 次写入。两项总开关都关时，页首应提示房主可以用「恢复本页默认」同时开启。复位和返回原状态应保持子页自定义值。其中 [164 个选图操作](../tests/RatLab.LobbyPair/MapOptions.cs)有 149 个改变设置，15 个只浏览或重选，合计 158 次地图配置写入。部分操作同时更改 `Room` 和 `Mode`，按这个顺序分别计数。三组均要求客机写入 0 次。以上来自源码计数和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)的内存样本，实机点击、画面和网络时序仍待验证。
 
 **快照与版本回退分开验。** 先比较两端原始 UTF-8 快照、摘要和 16 KiB 余量，再按词表还原显示。`Both` 与 `Maps` 中满足[同版和双语条件](protocol.md#房规翻译标签)的 `D` 行可只带标签。检查任务异化页的扩展任务池、已选数与中英文说明，`B`、`F` 行仍须保留原文和开关值。`Missing` 客机缺少 Advanced 和 QoL，两模块的说明均须带房主原文。错版清单样本只验证分类和回退判据，实机混版开局另按[本局模式](#先辨认本局模式)验证。
 

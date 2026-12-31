@@ -46,6 +46,49 @@ namespace RatLab.Tests.Transport
         }
 
         [Fact]
+        public void FirstIntroPreparesNumbersKeysAndFixedControlsWithoutScanningArguments()
+        {
+            var intro = new TextTable(typeof(FontTests), "intro");
+            const string controls = "7+W,×—";
+            _font.Missing.Clear();
+            _font.Missing.UnionWith(controls + "警夹龘麤\t\n");
+            Assert.Contains("W", intro.Format("job.none", "W", "龘"));
+            Assert.Equal((controls + "警").Order(), Assert.Single(_font.Requests).Order());
+            Assert.Equal("夹龘麤\t\n".Order(), _font.Missing.Order());
+            Assert.False(_font.isMultiAtlasTexturesEnabled);
+
+            int checks = _font.Checks;
+            Assert.Contains("麤", intro.Format("job.none", "W", "麤"));
+            Assert.Equal(checks, _font.Checks);
+            Assert.Contains("7", _hud.Format("meter.cooldown", 7));
+            Assert.Contains("+7%", _hud.Format("hunt.faster", 7));
+            Assert.Equal("鼠夹", _hud["trap.source"]);
+            Assert.Equal(2, _font.Requests.Count);
+            Assert.Equal("夹", _font.Requests.Last());
+        }
+
+        [Fact]
+        public void CommonControlsFollowTheExistingLanguageAndFontLifetime()
+        {
+            _font.Missing.UnionWith("7+W×");
+            SokLoc.instance.CurrentLanguage = "English";
+            Assert.Contains("+7%", _hud.Format("hunt.faster", 7));
+            Assert.Empty(_font.Requests);
+            SokLoc.instance.CurrentLanguage = "Chinese (Traditional)";
+            Assert.Contains("+7%", _hud.Format("hunt.faster", 7));
+            Assert.Contains("7", Assert.Single(_font.Requests));
+
+            var next = new TMP_FontAsset();
+            next.Missing.Clear();
+            next.Missing.UnionWith("7+W×");
+            FontManager.instance.ChineseSimplifiedFontAsset = next;
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.Equal("7+W×".Order(), Assert.Single(next.Requests).Order());
+            Assert.False(next.isMultiAtlasTexturesEnabled);
+        }
+
+        [Fact]
         public void GuestPreparesRoleNamesEvenWhenTheOnlyReferenceIsInsideANote()
         {
             var settings = new TextTable(typeof(FontTests), "settings");
@@ -76,7 +119,10 @@ namespace RatLab.Tests.Transport
             Assert.Equal("分拣间", _rooms["rooms.sorting"]);
             FontManager.instance.ChineseSimplifiedFontAsset = _font;
             Assert.Contains('绕', _rooms["rooms.screen-note"]);
-            Assert.Equal("货绕拣绪".Order(), Assert.Single(_font.Requests).Order());
+            Assert.Equal("货绕拣".Order(), Assert.Single(_font.Requests).Order());
+            Assert.Contains('绪', _font.Missing); // Only the HUD uses this glyph.
+            Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.Equal("绪", _font.Requests.Last());
 
             var replacement = new TMP_FontAsset { isMultiAtlasTexturesEnabled = true };
             FontManager.instance.ChineseSimplifiedFontAsset = replacement;
@@ -113,7 +159,9 @@ namespace RatLab.Tests.Transport
         public void StaticFontsAreLeftAlone()
         {
             _font.atlasPopulationMode = AtlasPopulationMode.Static;
+            _font.Missing.UnionWith("7+W×");
             Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.Equal(0, _font.Checks);
             Assert.Empty(_font.Requests);
             Assert.False(_font.isMultiAtlasTexturesEnabled);
             Assert.Empty(Debug.Warnings);

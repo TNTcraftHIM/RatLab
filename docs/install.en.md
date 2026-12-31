@@ -2,21 +2,21 @@
 
 Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.56
 
-**v56 is still in development.** No build or package is available yet. Use these steps once you receive a matching build.
+**Everyone in the lobby needs all six Rat Lab plugins from the same build.** Check each player’s versions under **F8 → Mod status → Module details**.
 
 ## Install once on each PC
 
 Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If upgrading, back up the Rat Lab plugins and settings outside the game folder. Remove duplicate DLLs, including copies in subfolders. Keep your saved settings.
 
-**Use one installation method per PC.** Everyone needs the same build of all six plugins.
+**Use one installation method per PC.** For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
 
 | Package | Manual installation |
 | --- | --- |
-| Nexus plugin package | Install BepInEx 5.4.23.5 for Windows x64 first. Merge the archive’s `BepInEx` folder into the folder containing `Rat Game.exe`. |
-| Thunderstore plugin package | Install BepInEx 5.4.23.5 for Windows x64 first. Copy the six DLLs from the archive’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
-| Internal test bundle (planned name `RatLab-v56-WithMaps.zip`) | Includes the loader, plugins and tools. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
+| Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
+| Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
+| Internal test bundle (`RatLab-v56-WithMaps.zip`) | Includes the loader, plugins and tools. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
 
-Thunderstore declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
+The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
 For manual installs, check that each DLL appears once under `BepInEx/plugins/`.
 
@@ -31,8 +31,13 @@ The two plugin packages omit the loader, the map editor and the other offline to
 ## Start a round with friends
 
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
-2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If a player has no mod or a different version, the whole round uses the original rules and the host sees who it is. To check early, open **F8 → Mod status → Module details**.
+2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Mod status → Module details**.
 3. A new install has **Versus Roles** and **Task variants** on, so you can start right away. Upgrading keeps your saved switches. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
+
+   **Upgrading from v55?** Even if you never changed them, v55 saved both switches as off by default. If both are still off, the host can select **F8 → Roles & Tasks → Reset this page** to enable both and keep all subpage settings.
+
+   **Apply balance (14 values)** resets only the 14 skill values. To keep other custom settings, adjust **Rat Roles → Brawler → Presses to escape** to **8** and **Chef Styles → Gunslinger → Stun on loss (s)** to **1.5** individually.
+
 4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Choose **Original layout** for both **Restaurant layout** and **Dining divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
 6. Nobody can join a modded round after it starts, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
@@ -80,7 +85,7 @@ The following settings apply in the original restaurant, including single-room e
 
 In every case the team shares three revive circle uses. **Shuffle revive circle** only moves the circle.
 
-**Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original rules this round**, followed by the first player who failed the check and the reason. **Room & Rescue** settings still apply.
+**Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original roles and tasks this round**, followed by the first player who failed the check and the reason. **Room & Rescue** settings still apply.
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Enabled` or `Tasks`, the missing switch starts on. The host can turn it off under **F8 → Roles & Tasks**.
 
@@ -163,7 +168,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
 - **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15 and 18–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-**Rooms 18–22 are in the v56 source only.** They have yet to be packaged or tested in multiplayer.
+**Layouts 18–22** are available under **Pick a map**. Multiplayer behavior on these five layouts remains unverified.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -197,13 +202,11 @@ Start with 2–4 players, including one human chef. Both challenges have two fix
   - Press **Tab** to check the four room labels. With two kitchens, find **East kitchen** or **West kitchen** first, then check which wall the clue names. In **Staggered stockrooms**, the map marks **SE office**, **NW office**, **NE stockroom** and **SW stockroom**. Follow the bell clue to the southeast office coffee table or northeast stockroom shelf. The alarm is on the south wall of the southwest stockroom.
 - **Custom maps.** Select **Custom maps** as the **Map source**. Under **Room map**, choose Generated, Quayside, Twin Locks, Switchback or Host drawing. Ring the service bell repeatedly and overflow the sink. The three named maps are built in.
 
-**Host drawing.** Get the map editor first. The internal test bundle includes `RatLab-Docs/room-editor.html`. The plugin packages do not include it, so download the raw [room-editor.html](https://github.com/TNTcraftHIM/RatLab/blob/main/extensions/RatLab.Rooms/Editor/room-editor.html) from the GitHub repository. Open it in a browser. The editor is in Chinese. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **导出 Practice.room** (Export Practice.room).
+**Host drawing.** If you already have a compatible `Practice.room`, use it directly. The plugin packages omit the editor. Without a file, choose **Generated** or any of the three built-in maps listed above.
 
-You can also use the `Practice.room` file from `examples/TwinTurns` or `examples/CageFork` in the source repository. These two examples are separate from the multiplayer ZIP.
+**Drawing a map with the internal test bundle.** Open `RatLab-Docs/room-editor.html` in a browser. The editor is in Chinese. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **导出 Practice.room** (Export Practice.room).
 
-Only the host needs the file. Under the folder containing `Rat Game.exe`, create any missing folders, back up your previous map and save the file here.
-
-`BepInEx/config/RatLab/Layouts/Practice.room`
+Only the host needs the file. Back up any existing map and save `Practice.room` under `RatLab/Layouts/` in the active BepInEx configuration folder. For a manual install, save it as `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder.
 
 Set **Map source** to **Custom maps** and choose **Room map → Host drawing**. The host reads a UTF-8 layout of up to 1,024 bytes at the start of each round. Guests receive it in memory. Replacing the file takes effect next round.
 
@@ -445,9 +448,10 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original rules this round**, have the named player install the same plugins. Then start again from the lobby.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
-- **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
+- **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Use the channel where you received Rat Lab to report the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
+- **Offline guides.** The internal test bundle includes `RatLab-Docs/RatLab-Roles.html` for roles and controls in English and Simplified Chinese. The catalog (`RatLab-Guide.html`) and map editor (`room-editor.html`) in the same folder are mainly in Chinese.
 - **Disable or roll back.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader. To roll back, restore the older plugins and their matching configuration together.
 - **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v56 again.
 

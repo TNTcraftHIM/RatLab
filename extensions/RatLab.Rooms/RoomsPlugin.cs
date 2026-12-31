@@ -338,7 +338,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         game.CurrentLevel.Id == LevelId.Restaurant && game.NetworkManager.ConnectedClientsIds.Count >= 2 &&
         game.NetworkManager.ConnectedClientsIds.Count <= (FullGame ? 16 : 4);
 
-    // 房主本机执行同一 RPC 时会嵌套回调。一次原版过场只发一个提议。
+    // 房主本机执行同一 RPC 时会嵌套回调。一次原版过场只选一次地图和种子。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.StartLoadLevelClientRpc))]
     private static void OnLoadRequested(GameManager __instance)
     {
@@ -417,9 +417,15 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         {
             if (ticket != _loadTicket)
                 return;
-            if (_sync != null && _sync.Current(GameManager.instance) &&
-                GameCanvas.instance != null && !GameCanvas.instance.ShowLoadingScreen)
-                _loadingCanvas = GameCanvas.instance;
+            var game = GameManager.instance;
+            if (_sync != null && _sync.Current(game))
+            {
+                // 原回调会通知房主遮罩就绪。先补上生成时尚未连入的客机登记。
+                if (!game.IsHost)
+                    _sync.Open();
+                if (GameCanvas.instance != null && !GameCanvas.instance.ShowLoadingScreen)
+                    _loadingCanvas = GameCanvas.instance;
+            }
             show();
         }, hold, startSound, endSound);
     }
@@ -506,7 +512,10 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             _loadingCanvas = null;
         }
         if (!_sync.Current(game))
-            Leave();
+        {
+            if (!_sync.AwaitingConnection(game))
+                Leave();
+        }
         else if (_return && !_returnSent)
         {
             // 请求发出后，保留本轮标记直到收到返厅通知。迟到的 LevelStart 不能提前清理遮罩。

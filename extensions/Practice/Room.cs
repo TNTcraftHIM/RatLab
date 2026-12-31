@@ -1116,12 +1116,15 @@ public sealed class Room : BaseUnityPlugin
 
     private void OnDestroy()
     {
-        if (Enabled)
-        {
-            PracticeHub.Close();
-            PracticeHud.Hide();
-            EndMap();
-        }
+        if (!Enabled)
+            return;
+        var cleanup = new Cleanup();
+        cleanup.Run(PracticeHub.Close);
+        cleanup.Run(PracticeHud.Hide);
+        cleanup.Run(() => EndMap());
+        cleanup.Run(MoleResult.Clear);
+        cleanup.Run(HudArt.ClearOutlinedMaterials);
+        cleanup.Finish();
     }
 
     private void LateUpdate()

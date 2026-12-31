@@ -17,16 +17,16 @@
 ## 先由作者决定
 
 - [x] 项目署名为 **TNTcraft (@TNTcraftHIM)**。项目自有代码与随附文档采用 [MIT](../LICENSE)，打包脚本将完整声明放入平台包根目录 `LICENSE` 和朋友包 `RatLab-Docs/LICENSE.txt`。许可条款可对照 [Open Source Initiative](https://opensource.org/license/mit)。
-- [ ] 确认两个平台的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。
+- [ ] 确认两个平台的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。仓库保持私有，玩家说明不引用私有下载页或 Issues。反馈沿用获取模组的渠道，只收脱敏日志片段。
 - [ ] 核对代码、文字、译文、地图、图标与演示素材的作者和授权记录，确认允许使用、转载、修改和分叉的范围。项目许可不改变原游戏、加载器或其他上游组件的权利。若使用他人作品，保留许可、作者链和来源链接。
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。
 
-**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份安装说明使用 OpenAI Codex 辅助编写。当前字标由项目自己用矢量路径绘制，原稿是 [SVG 字标](../release/wordmark.svg)。[封面](../release/cover.svg)与[横幅](../release/banner.svg)使用同一组字母，其余图形也是矢量路径。这三份 SVG 未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。早期用生成式图像工具探索过的插画不随包分发。提交前按实际采用的内容核对生成工具、素材来源及相应披露。
+**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份平台说明由 OpenAI Codex 和 Claude 协助编写。四张餐厅布局改编自 Antigravity 参与制作的原型。发布前可对照提交 `5659488` 核对布局来源、`edb0e19` 核对说明修改。字标和图标由项目用矢量路径绘制，字形自绘，配色与描边参照原作标题。原稿是 [SVG 字标](../release/wordmark.svg)和 [SVG 图标](../release/icon.svg)，未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。早期用生成式图像工具探索过的插画不随包分发。提交前按实际采用的内容核对生成工具、素材来源及相应披露。
 
 ## 本地候选包
 
-[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。准备正式候选时，先核实版本状态并更新两份说明中的未打包提示。
+[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。两份说明直接面向拿到文件的玩家。准备候选时核对平台标题、ZIP 名、插件和加载器版本、手动安装目录。构建和验证状态另记在[验证记录](verification.md)。
 
 以下是后续打包步骤，须先备好同版朋友包及加载器缓存。第一行生成或更新本地候选，第二行对已有候选和清单逐字节复核，不改动原件。已另存可信朋友包摘要时，两行均可加 `--sha256` 并在其后传入朋友包的 64 位十六进制摘要。
 
@@ -79,7 +79,7 @@ python -B eng/platform_packages.py --check
 
 向工作人员或玩家说明以下内容。仅在获准后对外发送。
 
-1. **联机范围。** 面向知情同意、全员使用同批六插件的好友房。新装的「职业对抗」和「任务异化」默认都开，开局自动核对版本。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
+1. **联机范围。** 面向知情同意、全员使用同批六插件的好友房。新装的「职业对抗」和「任务异化」默认都开，升级沿用已保存的开关。开局自动核对版本。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
 2. **对局传输。** [玩法协议](protocol.md)同步角色、操作、进度、瞄准射线、决斗及放逐状态。警觉传身体编号、时间和可见标记，不传屏幕图像。自带图经房主校验后通过游戏连接发给客机，客机在内存接收布局字节。发布前复核实际构建的通信内容、用途和接收方。
 3. **验收版本。** 用最终平台包分别试新装、升级、停用和回退，记录 Windows、游戏 Build、加载器、语言、主客身份、房规和包摘要。F8 核对六插件均为 `0.0.56`，另查加载日志、中文和英文、客机只读、切换房主、地图加载、返厅与重开。按[分层验证](maintenance.md#分层验证)分开记录同机、异机 Steam 与真人体验，不用旧版成绩代替本版。
 4. **安装与撤回。** Nexus 手装先按[上游指南](https://docs.bepinex.dev/v5.4.21/articles/user_guide/installation/index.html)核对加载器，再把 `BepInEx/` 合并到 `Rat Game.exe` 同层。Thunderstore 手装把包内 `plugins/` 合并到实际 `BepInEx/plugins/`。升级前退出并备份 Rat Lab 插件与配置，移走重复副本和旧独立人数插件。手装与管理器只用一种。停用时移走六个 DLL 或停用对应配置档中的包，保护共享加载器、其他模组、配置和自制地图。回退时整套换回旧版。

@@ -1,4 +1,4 @@
-![RAT LAB 字标：上排的 A 是一只老鼠，鼻尖就是字母的尖顶，下排的 A 是一只烧瓶](release/cover.jpg)
+![Rat Lab 封面：手电筒的光照成一只烧瓶，老鼠在光里被逮个正着，暗处还有几双眼睛](release/cover.jpg)
 
 # Rat Lab
 

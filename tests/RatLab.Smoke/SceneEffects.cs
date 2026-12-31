@@ -430,6 +430,7 @@ internal static class FieldEffects
     }
     public static void Clear()
     {
+        UiProbe.FieldClears++;
         Stealth.ClearView();
         ChefMovement.ClearReports();
         Recall.Reset();

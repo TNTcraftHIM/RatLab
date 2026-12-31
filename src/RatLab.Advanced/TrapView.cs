@@ -15,6 +15,7 @@ internal sealed class TrapView
     private int _flags;
     private bool _cried, _untrapCried;
     private RatController _rat;
+    private RatReviveInteractable _revive;
 
     private TrapView(Cast cast)
     {
@@ -42,12 +43,14 @@ internal sealed class TrapView
     {
         if (rat && rat.IsSpawned && LocalView.InMatch)
             foreach (var trap in AttachedRats)
-                if (trap._actor == rat.NetworkObjectId && trap._rat == rat)
+                if (trap._actor == rat.NetworkObjectId && ReferenceEquals(trap._rat, rat))
                     return trap;
         return null;
     }
 
     internal static bool Attached(RatController rat) => Find(rat) != null;
+    internal static bool HelpIdle(RatController rat) =>
+        Find(rat) is { } view && TrapSnare.HelpIdle(rat, ref view._revive);
     internal static bool Caught(RatController rat) => Find(rat)?.Hold is TrapSignal.Stunned or TrapSignal.Awake;
     internal static bool Awake(RatController rat) => Find(rat)?.Hold == TrapSignal.Awake;
     internal static float SecondsLeft(RatController rat) => Find(rat) is { Hold: TrapSignal.Awake } view

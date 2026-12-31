@@ -917,7 +917,8 @@ internal static partial class Scenarios
     {
         Tick(Time.time + 5);
         Draw();
-        Require(!RatLab.API.Round.Active && UiProbe.Hud == null, "the gameplay session has ended before scoring");
+        Require(!RatLab.API.Round.Active && UiProbe.Hud == null && Game.CurrentGameState.Subscribers == 1,
+            "only the Mole result listener remains after gameplay ends");
         Game.CurrentGameState.Value = GameState.ScoreScreen;
         var screen = new ScoreScreen();
         var mole = new ScoreData { ClientId = owner };
@@ -958,10 +959,22 @@ internal static partial class Scenarios
                 Require(GameManager.Achievements.SequenceEqual(new[] { "ACH_BEAT_CHEF", "ACH_BEAT_ROBOT", "ACH_DARKMAGIC" }) &&
                     Game.Hats.SequenceEqual(new[] { "bow", "wizard" }), "a replaced mole regains the rat-team rewards");
         }
+        // Replay only after checking the real scoring path, so this call cannot supply a missing identity.
+        var result = _advanced.GetType().Assembly.GetType("RatLab.Advanced.MoleResult", throwOnError: true);
+        result.GetMethod("Finish", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { owner });
+        Require(Game.CurrentGameState.Subscribers == 1 && Game.GetNameForScoreData(mole) == "[内鬼] player" + owner,
+            "a repeated finish retains the same identity and a single scoreboard listener");
+        if (former && won)
+        {
+            result.GetMethod("Clear", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            Require(Game.CurrentGameState.Subscribers == 0 && Game.GetNameForScoreData(mole) == "player" + owner,
+                "clearing an open scoreboard drops the current Mole identity and its listener immediately");
+        }
         Game.CurrentGameState.Value = GameState.InLobby;
         GameManager.UnlockSteamAchievement("ACH_BEAT_CHEF");
         Game.UnlockHat("bow");
-        Require(Game.GetNameForScoreData(mole) == "player" + owner && GameManager.Achievements.Contains("ACH_BEAT_CHEF") &&
+        Require(Game.CurrentGameState.Subscribers == 0 && Game.GetNameForScoreData(mole) == "player" + owner &&
+            GameManager.Achievements.Contains("ACH_BEAT_CHEF") &&
             Game.Hats.Contains("bow"), "the lobby forgets the old result and restores ordinary rewards");
     }
 

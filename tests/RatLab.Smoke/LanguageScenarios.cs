@@ -21,8 +21,8 @@ internal static partial class Scenarios
         if (_config != null)
         {
             var config = new TextTable(_config.GetType(), "config");
-            Require(config["note.title"] == "Mod settings" && config.Format("note.open", "F8").Contains("F8"),
-                "the config assembly provides its own lobby shortcut strings");
+            Require(config["note.title"] == "Mod settings" && config.Format("note.open", "Y").Contains("[ Y ]") &&
+                config.Format("note.open", "Y").Contains("F8"), "the lobby shortcut shows both the actual binding and F8");
         }
         if (_qol != null)
         {
@@ -56,7 +56,8 @@ internal static partial class Scenarios
             Require(choice["style.exile"].Contains("Banish") && hud["action.exile"] == "Banish" &&
                 intro.Format("style.exile", "RT", null, 42).Contains("RT"), "English uses the current Exiler binding");
             Require(choice["style.gunslinger"].Contains("Recall") && hud["action.gun-recall"] == "Recall gun" &&
-                hud.Format("duel.recall", 105).Contains("105s") &&
+                choice["style.gunslinger"].Contains("bullets") && hud.Format("duel.recall", 105).Contains("105s") &&
+                hud["duel.recall-held"].Contains("holding the gun") && hud["duel.recall-held"].Contains("put it down") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("Shift") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("recall") &&
                 intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("Fire") &&
@@ -93,6 +94,7 @@ internal static partial class Scenarios
                 intro.Format("style.exile", "左 Shift", null, 42).Contains("左 Shift") && hud["action.exile"] == "放逐",
                 "the same Exiler controls follow the language change");
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("召回") &&
+                choice["style.gunslinger"].Contains("普通子弹") && hud["duel.recall-held"].Contains("等放下再召回") &&
                 hud["action.gun-recall"] == "召回枪" && hud.Format("duel.recall", 105).Contains("105 秒") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("空手") &&
@@ -291,6 +293,10 @@ internal static partial class Scenarios
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "1.3 秒" : "1.3s") &&
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "+9 秒" : "+9s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
+        foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cloak.exit-hint", "cage.teach" })
+            foreach (string key in new[] { "Mouse 4", "D-Pad Left" })
+                Require(hud.Format(id, key).Contains(key),
+                    $"{id} shows the supplied keyboard or gamepad binding in the current language");
         string jumpWindow = chinese ? "4.7 秒" : "4.7s";
         Require(hud.Format("shepherd.callout-ready", 4.7, "RT").Contains("RT") &&
             hud.Format("shepherd.callout-blocked", 4.7, "RT").Contains(jumpWindow) &&
@@ -326,6 +332,12 @@ internal static partial class Scenarios
             "the Gambler lesson shows the range and two separate uses with their deadlines");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
+        var tracks = hud.Format("hunt.preview-tracks", 7.5, 40);
+        var silent = hud.Format("hunt.preview-both", 2.5);
+        Require(tracks.Contains(chinese ? "7.5 秒" : "7.5s") && tracks.Contains("40%") &&
+            tracks.Contains(chinese ? "空手" : "empty-handed") && silent.Contains(chinese ? "2.5 秒" : "2.5s") &&
+            silent.Contains(chinese ? "脚步和心跳静音" : "Silent steps and heartbeat"),
+            "the Hunter preview shows track duration, empty-handed speed, cooldown savings and both silenced cues");
         Require(hunt.Contains("[Skill]") && hunt.Contains("17") && !hunt.Contains("[Use]") &&
             analysis.Contains("[Use]") && !analysis.Contains("[Skill]") &&
             analysis.Contains(chinese ? "2.3 秒" : "2.3s") && analysis.Contains(chinese ? "4.6 秒" : "4.6s"),
@@ -408,6 +420,7 @@ internal static partial class Scenarios
         OpenPage("Roles & Tasks");
         Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles.TryGetValue("Versus Roles", out bool roles) && roles &&
             UiProbe.Toggles.TryGetValue("Task variants", out bool tasks) && tasks &&
+            UiProbe.Notes.Contains(settings["home.notice"]) && settings["home.notice"].Contains("all versions match") &&
             UiProbe.Notes.Contains(settings["home.roles"]) && settings["home.roles"].Contains("quick poisoning") &&
             UiProbe.Notes.Contains(settings["home.tasks"]) && UiProbe.Buttons.Contains("Back to room rules") &&
             !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化"),

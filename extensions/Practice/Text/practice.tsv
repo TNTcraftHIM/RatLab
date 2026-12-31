@@ -102,7 +102,7 @@ ring.book	按住 {0} 看任务书	Hold {0} for tasks
 drunk.fill	去吧台开酒头，喝到醉意满格	Drink at the bar until the meter is full.
 drunk.home	趁醉意还在，钻回鼠窝	Reach the nest before you sober up.
 drunk.done	醉鼠归巢成功	You made it home drunk!
-drunk.fail	这趟没算，回吧台再喝满一次	Try again. Fill the meter at the bar.
+drunk.fail	这趟没算。按 R 重练，或吃东西醒酒后再喝	Press R to retry or eat to sober up first.
 drunk.controls	按 {0} 开酒头，低头对准酒流再按 5 次	Press {0} on the tap, then aim down and tap five times.
 drunk.level	醉意 {0}%	Drunk {0}%
 vault.office	找办公室书柜中层凸出的书	Find the book sticking out of the office bookcase.

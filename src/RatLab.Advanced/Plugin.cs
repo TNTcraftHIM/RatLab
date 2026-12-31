@@ -64,10 +64,13 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
 
     private void OnDestroy()
     {
-        Unregister();
-        Harmony.UnpatchID(Id);
-        Session.Close();
-        HudArt.ClearOutlinedMaterials();
+        var cleanup = new Cleanup();
+        cleanup.Run(Unregister);
+        cleanup.Run(() => Harmony.UnpatchID(Id));
+        cleanup.Run(Session.Close);
+        cleanup.Run(MoleResult.Clear);
+        cleanup.Run(HudArt.ClearOutlinedMaterials);
+        cleanup.Finish();
     }
 
     private void Update()

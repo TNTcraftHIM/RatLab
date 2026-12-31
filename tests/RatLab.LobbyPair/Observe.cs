@@ -235,6 +235,7 @@ public sealed partial class TrioProbe
                 ChefStyles.All(style => DefaultIs("Chef", style.Key, true)) &&
                 DefaultIs("Match", "PoisonAlarm", false) && DefaultIs("Match", "GoalPriority", false),
                 "eleven mouse jobs and eight chef styles default on, poison and priority default off");
+            Require(DefaultIs("Match", "Enabled", true) && DefaultIs("Match", "Tasks", true), "both root switches default on");
             Require(DefaultIs("Match", "CageCheck", true), "cage timing defaults on");
             Require(!advanced.Any(k => k.Section == "Match" && k.Key == "ScaleRitualUses"), "ritual scaling not bound");
             Require(DefaultIs("Match", "FastPoison", false), "quick poisoning defaults off");

@@ -37,7 +37,7 @@ internal static partial class RoomChecks
             Check("drunk run can aim down at the live stream", ready && tap.IsOpenVar.Value);
         }
 
-        IEnumerator Fill()
+        IEnumerator Fill(int count = 5)
         {
             if (!tap.IsOpenVar.Value)
             {
@@ -61,7 +61,7 @@ internal static partial class RoomChecks
             yield return AimAtStream();
             if (_failed != 0)
                 yield break;
-            for (int i = 1; i <= 5; i++)
+            for (int i = 1; i <= count; i++)
             {
                 Check($"drunk run still targets the stream before sip {i}", LayoutDrills.Selected(rat, stream));
                 if (_failed != 0)
@@ -75,8 +75,9 @@ internal static partial class RoomChecks
                     yield break;
             }
             yield return Delay(.2f);
-            Check("drunk run points home only after the fifth sip",
-                HubLabel("Goal") == copy["drunk.home"] && bar.TimeOpenAmount == poured && !bar.IsCompleted);
+            Check($"drunk run goal after {count} sips",
+                HubLabel("Goal") == copy[count == 5 ? "drunk.home" : "drunk.fill"] &&
+                bar.TimeOpenAmount == poured && !bar.IsCompleted);
         }
 
         try
@@ -97,40 +98,53 @@ internal static partial class RoomChecks
             rat.ChangeHungerAmountServerRpc(.1f);
             yield return Delay(.2f);
             Check("drunk run food clears the trip and leaves another try",
-                !rat.IsDrunk && !DrunkRun.Returning && !DrunkRun.Completed && HubLabel("Goal") == copy["drunk.fail"]);
-            yield return Fill();
-            if (_failed != 0)
-                yield break;
-
-            var tray = rat.CharacterController.transform.position;
-            // 仅调用暂停页已注册的点击回调，核对原版脱困与课程失效。未模拟鼠标或判定按钮是否可见。
-            var button = GameCanvas.instance.GetScreen<PauseScreen>().UnstuckButton;
-            var click = AccessTools.Field(typeof(CustomButton), nameof(CustomButton.Clicked))?.GetValue(button) as System.Action;
-            click?.Invoke();
-            yield return Delay(.2f);
-            Check("drunk run unstuck callback cancels delivery but keeps native intoxication",
-                click != null && rat.IsDrunk && !DrunkRun.Returning && !DrunkRun.Completed &&
-                HubLabel("Goal") == copy["drunk.fail"] && HubLabel("Action") == DrunkRun.Hint &&
-                DrunkRun.Hint.EndsWith("0/5", System.StringComparison.Ordinal) && DrunkRun.Controls == null);
-            if (_failed != 0)
-                yield break;
-
-            // 在原酒流处用实际交互键再喝，跨过原版下一帧的 1.2 → 1 回落。
-            rat.TeleportTo(tray, Quaternion.LookRotation(Vector3.right));
-            Physics.SyncTransforms();
-            yield return AimAtStream();
-            if (_failed != 0)
-                yield break;
-            for (int i = 0; i < 5; i++)
+                !rat.IsDrunk && !DrunkRun.Returning && !DrunkRun.Completed && HubLabel("Goal") == copy["drunk.fill"]);
+            // 从半醉和满醉两种状态分别脱困。前一次清醒后必须能直接喝满，不靠重练修状态。
+            foreach (int count in new[] { 2, 5 })
             {
-                rat.TimeSinceLastDrink = 5f;
-                yield return HubKey(Key.E);
-                Check($"drunk run overfill {i + 1} reached the original drink action",
-                    rat.TimeSinceLastDrink < 5f && rat.DrunkAmountVar.Value == 1f);
+                yield return Fill(count);
+                if (_failed != 0)
+                    yield break;
+                var tray = rat.CharacterController.transform.position;
+                // 仅调用暂停页已注册的点击回调，不模拟鼠标或判定按钮是否可见。
+                var button = GameCanvas.instance.GetScreen<PauseScreen>().UnstuckButton;
+                var click = AccessTools.Field(typeof(CustomButton), nameof(CustomButton.Clicked))?.GetValue(button) as System.Action;
+                click?.Invoke();
+                yield return Delay(.2f);
+                Check($"drunk run unstuck callback invalidates {count} sips but preserves native intoxication",
+                    click != null && Mathf.Abs(rat.DrunkAmountVar.Value - .2f * count) < .001f &&
+                    !DrunkRun.Returning && !DrunkRun.Completed && HubLabel("Goal") == copy["drunk.fail"] &&
+                    HubLabel("Action") == DrunkRun.Hint && DrunkRun.Controls == null);
+                if (_failed != 0)
+                    yield break;
+
+                // 先从 40% 补到 100%，再跨五次 1 → 1.2 → 1。原版每口重置醒酒计时，课程仍须等待清醒。
+                rat.TeleportTo(tray, Quaternion.LookRotation(Vector3.right));
+                Physics.SyncTransforms();
+                yield return AimAtStream();
+                if (_failed != 0)
+                    yield break;
+                for (int i = 1; i <= 10 - count; i++)
+                {
+                    rat.TimeSinceLastDrink = 5f;
+                    yield return HubKey(Key.E);
+                    int percent = Mathf.Min(100, (count + i) * 20);
+                    Check($"drunk run failed trip stays at zero credit after sip {i} ({percent}%)",
+                        rat.TimeSinceLastDrink < 5f && Mathf.Abs(rat.DrunkAmountVar.Value * 100f - percent) < .001f &&
+                        DrunkRun.Hint == copy.Format("drunk.level", percent) + "  ·  0/5" &&
+                        DrunkRun.Goal == copy["drunk.fail"] && DrunkRun.Controls == null &&
+                        !DrunkRun.Returning && !DrunkRun.Completed);
+                    if (_failed != 0)
+                        yield break;
+                }
+                if (count == 2)
+                {
+                    rat.ChangeHungerAmountServerRpc(.1f);
+                    yield return Delay(.2f);
+                    Check("drunk run can start again after eating without a reset",
+                        !rat.IsDrunk && HubLabel("Goal") == copy["drunk.fill"] && DrunkRun.Controls != null);
+                }
             }
-            Check("drunk run ignores all five overfills and the intervening native clamps",
-                rat.DrunkAmountVar.Value == 1f && !DrunkRun.Returning && !DrunkRun.Completed &&
-                DrunkRun.Hint.EndsWith("0/5", System.StringComparison.Ordinal));
 
             yield return HubKey(Key.R);
             yield return Delay();
@@ -141,7 +155,8 @@ internal static partial class RoomChecks
             yield return new WaitForFixedUpdate();
             yield return Delay(.2f);
             Check("drunk run rejects a fall reset", !DrunkRun.Returning && !DrunkRun.Completed &&
-                rat.CharacterController.transform.position.y > -7f);
+                rat.CharacterController.transform.position.y > -7f && HubLabel("Goal") == copy["drunk.fail"] &&
+                DrunkRun.Controls == null);
 
             yield return HubKey(Key.R);
             yield return Delay();

@@ -6,6 +6,11 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+if __package__:
+    from . import package
+else:
+    import package
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -28,6 +33,7 @@ def main():
     run(*python, "-m", "unittest", "discover", "-s", "eng", "-p", "test_*.py")
     run(*python, "-m", "unittest", "discover", "-s", "guide", "-p", "test_*.py")
     run(*python, "guide/build.py")
+    package.player_documents()  # Check actual rendered pages, including the script-free role cards.
     run(*python, "RatLabTheory/labs/tasks/odds.py", "--check")
     run("node", "eng/install-card/check-files.test.mjs")
     run("node", "guide/test_score.cjs")

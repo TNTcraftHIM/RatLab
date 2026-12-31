@@ -154,8 +154,9 @@ $heistNote = Get-LobbyLabel 'pool.heist-note'
 $relightNote = Get-LobbyLabel 'pool.relight-note'
 $drawNote = Get-LobbyLabel 'pool.draw'
 $taskPage = 'ratlab.advanced/host.tasks'
-$restaurantNote = '点名称看详情，右侧开关下局生效。大厅里只有房主能改。'
-$pausedNote = '短局暂停职业和任务异化。切回餐厅后沿用这里的设置。'
+$restaurantNote = Get-LobbyLabel 'home.notice'
+$bothOffNote = Get-LobbyLabel 'home.both-off'
+$pausedNote = Get-LobbyLabel 'home.challenge'
 $challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿用原设置。'
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
 # The final three digits are Layout, Drawing and Screen. Room can contain two decimal digits.
@@ -296,6 +297,9 @@ $parentStage = @{}
 foreach ($state in $states.Keys) {
     $stages += $state
     $writes += 'ratlab.advanced/Match/' + $(if ($state -in 'tasks-only','roles-only') {'Enabled'} else {'Tasks'})
+    if ($state -ceq 'neither') {
+        $writes += @('ratlab.advanced/Match/Enabled','ratlab.advanced/Match/Tasks') * 2
+    }
     if (!$maps) { continue }
     $previous = 0,0,0,0,0
     $next = 0
@@ -565,6 +569,25 @@ function Assert-CommonView([string]$Name, [int]$Hunger, [int]$Move = 1) {
         "$toggleKind=$(Get-LobbyLabel 'host.cage-hunger' $english)/$($toggle[$Hunger])",
         "Note=$(Get-LobbyLabel 'chef.cage-hunger' $english)")
 }
+function Assert-RootMode([string]$Name, [bool]$RolesOn, [bool]$TasksOn) {
+    $notice = if ($RolesOn -or $TasksOn) { 'home.notice' } else { 'home.both-off' }
+    $expected = "Note=$(Get-LobbyLabel $notice $english)"
+    $view = Get-LobbyRecord " view=$Name active="
+    $rows = @((($view -split ' active=\[',2)[1].TrimEnd(']') -csplit ' \| '))
+    $notices = foreach ($key in 'home.notice','home.both-off','home.challenge') { "Note=$(Get-LobbyLabel $key $english)" }
+    if ((@($rows | Where-Object { $_ -cin $notices }) -join '|') -cne $expected) {
+        throw "Wrong root notice $role-$Name"
+    }
+    $resetKeys = "Button=$(Get-LobbyLabel 'page.reset')","Button=$(Get-LobbyLabel 'page.reset' $true)"
+    $resets = @($rows | Where-Object { $_ -cin $resetKeys })
+    if ($resets.Count -ne [int]($role -ceq 'host') -or ($resets.Count -and $resets[0] -cne "Button=$(Get-LobbyLabel 'page.reset')")) {
+        throw "Wrong reset access $role-$Name"
+    }
+    $features = @("$featureKind=$(Get-LobbyLabel 'host.enabled' $english)/$($toggle[[int]$RolesOn])",
+        "$featureKind=$(Get-LobbyLabel 'host.tasks' $english)/$($toggle[[int]$TasksOn])")
+    Assert-LobbyView $Name $features
+    if ((($rows -cmatch '^Feature(Value)?=') -join '|') -cne ($features -join '|')) { throw "Wrong root switches $role-$Name" }
+}
 function Assert-TaskView([string]$Name, [int]$Phone) {
     $controls = @("$featureKind=$(Get-LobbyLabel 'host.expanded-goals' $english)/$($toggle[1])",
         "$featureKind=$(Get-LobbyLabel 'host.goals' $english)/$($toggle[1])",
@@ -624,6 +647,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK GambleRange default 6 and range 2 to 12$'
         $null = Get-LobbyRecord ' OK GambleSeconds default 6 and range 2 to 10$'
         $null = Get-LobbyRecord ' OK GambleCooldown default 30 and range 15 to 120$'
+        $null = Get-LobbyRecord ' OK both root switches default on$'
         $null = Get-LobbyRecord ' OK cage timing defaults on$'
         $null = Get-LobbyRecord ' OK ritual scaling not bound$'
         $null = Get-LobbyRecord ' OK quick poisoning defaults off$'
@@ -644,6 +668,11 @@ foreach ($role in 'host','one') {
     $toggle = if ($role -ceq 'host') { '关闭','开启' } else { 'Off','On' }
     $lists = @("Button=$(Get-LobbyLabel 'page.rats' $english)","Button=$(Get-LobbyLabel 'page.chefs' $english)")
     Assert-LobbyView rules ($lists + @("Note=$(Get-LobbyLabel 'home.roles' $english)"))
+    $homeNotice = "Note=$(Get-LobbyLabel 'home.notice' $english)"
+    $taskNotice = "Note=$(Get-LobbyLabel 'tasks.solo' $english)"
+    Assert-LobbyView rules @($homeNotice)
+    Assert-LobbyView tasks-only @($homeNotice, $taskNotice)
+    if ((Get-LobbyRecord ' view=rules active=').Contains($taskNotice)) { throw "Tasks-only notice on combined page $role" }
     $advancedView = Get-LobbyRecord ' view=advanced active='
     if ($lists.Where({ $advancedView.Contains($_) }).Count) { throw "Job list still nested on $role" }
     $parent = if ($role -ceq 'host') { '返回职业与任务' } else { 'Back to ' + (Get-LobbyLabel 'page.advanced' $english) }
@@ -902,6 +931,7 @@ foreach ($role in 'host','one') {
             $null = Get-LobbyRecord " rules stage=$stage roles=$roles tasks=$tasks readonly=$($role -ceq 'one')$"
             $null = Get-LobbyRecord " OK independent root switch $stage$"
             $null = Get-LobbyRecord " OK matching rules $stage$"
+            Assert-RootMode $stage $roles $tasks
         } elseif ($stage -clike 'FighterTugs-*') {
             $null = Get-LobbyRecord " OK independent fighter step $stage$"
             $null = Get-LobbyRecord " OK matching fighter presses $stage$"
@@ -990,6 +1020,7 @@ foreach ($role in 'host','one') {
         $previews = @()
         $paused = @()
         $restaurant = @()
+        $bothOff = @()
         for ($index = 1; $index -lt $records.Count; $index++) {
             $row = $records[$index]
             if (!$row) { continue }
@@ -1023,6 +1054,8 @@ foreach ($role in 'host','one') {
                 $paused += $parent
             } elseif ($row -ceq "D`t$restaurantNote") {
                 $restaurant += $parent
+            } elseif ($row -ceq "D`t$bothOffNote") {
+                $bothOff += $parent
             } elseif ($row -cin "D`t$priorityNote","D`t$drawNote","D`t$ovensNote","D`t$toiletsNote","D`t$heistNote","D`t$relightNote" -and $parent -cne "$taskPage/host.expanded-goals") {
                 throw "Misplaced goal note $role-$stage"
             } elseif ($row -cin "D`t$wardenNote","D`t$handoffNote" -and $parent -cne "$chefsPage/style.scarecrow") {
@@ -1148,11 +1181,20 @@ foreach ($role in 'host','one') {
             throw "Wrong task availability $role-$stage"
         }
         $previewPages = "$rolePage|$ratsPage"
+        $off = !$challenge -and !$roles -and !$tasks
+        $noticeKey = if ($challenge) { 'home.challenge' } elseif ($off) { 'home.both-off' } else { 'home.notice' }
+        $rootIndex = [array]::IndexOf($records,"P`tratlab.advanced`t职业与任务")
+        if ($rootIndex -lt 0 -or !$tagged[$rootIndex+2].TrimEnd([char]13).EndsWith("`t@$noticeKey") -or
+            !$records[$rootIndex+3].StartsWith("F`t$rolePage`t") -or
+            ($bothOff -join '|') -cne $(if ($off) { 'ratlab.advanced' } else { '' })) {
+            throw "Wrong root notice position or count $role-$stage"
+        }
         if ($challenge) {
             if (($paused -join '|') -cne "ratlab.advanced|$previewPages|$taskPage" -or $restaurant.Count -or $previews.Count) {
                 throw "Missing or stale challenge preview $role-$stage"
             }
-        } elseif (($restaurant -join '|') -cne 'ratlab.advanced' -or ($previews -join '|') -cne $previewPages -or $paused.Count) {
+        } elseif (($restaurant -join '|') -cne $(if ($off) { '' } else { 'ratlab.advanced' }) -or
+            ($previews -join '|') -cne $previewPages -or $paused.Count) {
             throw "Wrong restaurant preview $role-$stage"
         }
         if (($scope -join '|') -cne $(if ($tasks -and $shuffle) { "$taskPage/host.goals|$taskPage" } else { '' }) -or
@@ -1221,6 +1263,21 @@ foreach ($role in 'host','one') {
                 throw "Map changes not fully undone $role-$state"
             }
         }
+    }
+    # The reset and its two undo clicks must reproduce the already verified raw snapshots exactly.
+    $resetRecords = @($lines -cmatch ' reset stage=')
+    if ($resetRecords.Count -ne 3) { throw "Wrong reset record count $role" }
+    $stepIndex = 0
+    foreach ($step in @('reset-both','before',$true,$true,2),@('reset-tasks','tasks-only',$false,$true,1),
+        @('reset-neither','neither',$false,$false,1)) {
+        $name,$originalStage,$activeRoles,$activeTasks,$count = $step
+        if ($role -ceq 'one') { $count = 0 }
+        $saved = $digests["$role-$originalStage"]
+        $suffix = " reset stage=$name roles=$activeRoles tasks=$activeTasks writes=$count readonly=$($role -ceq 'one') sha256=$saved"
+        if (!$resetRecords[$stepIndex++].EndsWith($suffix,[StringComparison]::Ordinal)) { throw "Wrong reset state $role-$name" }
+        $null = Get-LobbyRecord " OK isolated root reset $name$"
+        $null = Get-LobbyRecord " OK matching root reset $name$"
+        Assert-RootMode $name $activeRoles $activeTasks
     }
     $null = Get-LobbyRecord ' OK room capacity and rescue live in one page$'
     $null = Get-LobbyRecord ' OK advanced enable and role settings$'

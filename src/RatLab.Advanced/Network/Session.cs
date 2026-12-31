@@ -158,18 +158,14 @@ internal static class Session
         _phase = Phase.Off;
         _features = TaskFeatures.None;
         LastSight.Clear();
-        // 回调可能重入。先撤销本局身份，即使本地复位失败也要结束房主的职业与任务。
+        // 视图复位可能同步开新局。只在仍未开局时回收旧房主状态，保留两步的异常。
         bool wasHost = _host;
         _host = false;
-        try
-        {
-            LocalView.Receive(default);
-        }
-        finally
-        {
-            if (wasHost)
-                Plugin.Exit();
-        }
+        var cleanup = new Cleanup();
+        cleanup.Run(() => LocalView.Receive(default));
+        if (wasHost && _epoch == 0)
+            cleanup.Run(Plugin.Exit);
+        cleanup.Finish();
     }
 
     // 0 为厨师主技能或离体归位，1～3 选流派，4 请求候选，5 为死后借尸。

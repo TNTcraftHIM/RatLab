@@ -415,10 +415,21 @@ internal static partial class Scenarios
             Require(Scout.Revive.IsTimingVar.Value && Scout.Revive.GetText(Runner) == "治疗队友（4 秒）",
                 "unload while a teammate is helping an awake rat");
         }
-        int outlines = UiProbe.OutlineClears;
-        Invoke(_advanced, "OnDestroy");
         if (_advanced != null)
-            Require(UiProbe.OutlineClears == outlines + 1, "Advanced unload clears owned outline materials exactly once");
+        {
+            int effects = UiProbe.FieldClears, outlines = UiProbe.OutlineClears;
+            // Keep the normal unload in the two combinations without Config.
+            if (_config == null)
+                Invoke(_advanced, "OnDestroy");
+            else
+            {
+                var hudError = new InvalidOperationException("HUD reset during unload");
+                UiProbe.HudResetFailure = hudError;
+                ExpectCallbackFailure(() => Invoke(_advanced, "OnDestroy"), hudError);
+            }
+            Require(UiProbe.HudResetFailure == null && UiProbe.FieldClears == effects + 1 && UiProbe.OutlineClears == outlines + 1,
+                "even a failed HUD reset releases field effects and owned outline materials exactly once");
+        }
         Invoke(_qol, "OnDestroy");
         _advanced = _qol = null;
         Scout.Revive.Advance(1);

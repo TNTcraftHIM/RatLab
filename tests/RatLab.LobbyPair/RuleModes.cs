@@ -16,8 +16,9 @@ public sealed partial class TrioProbe
     private const string TasksOff = "任务异化已关。可先设置，开启后生效。";
     private static string TasksSolo => Catalog["tasks.solo"].Chinese;
     private static string TasksHome => Catalog["home.tasks"].Chinese;
-    private const string RulesNotice = "点名称看详情，右侧开关下局生效。大厅里只有房主能改。";
-    private const string Paused = "短局暂停职业和任务异化。切回餐厅后沿用这里的设置。";
+    private static string RulesNotice => Catalog["home.notice"].Chinese;
+    private static string BothOff => Catalog["home.both-off"].Chinese;
+    private static string Paused => Catalog["home.challenge"].Chinese;
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报", FastPoison = "快速下药";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
@@ -39,7 +40,8 @@ public sealed partial class TrioProbe
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
     // Ten role switches or steps and each task setting change once, then return to their original values.
-    private static int RuleWrites => 2 * (10 + TaskSwitches.Length) + RuleModes.Length;
+    // The host also resets both root switches together, then turns each back off.
+    private static int RuleWrites => 2 * (10 + TaskSwitches.Length) + RuleModes.Length + 4;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         BalanceSnapshot(rows, false) &&
@@ -48,7 +50,8 @@ public sealed partial class TrioProbe
         rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}") &&
         rows.Where(row => row.StartsWith($"F\t{TaskPath}/", StringComparison.Ordinal))
             .Select(row => row.Split('\t')[1]).SequenceEqual(new[] { TaskPath + "/host.expanded-goals", TaskPath + "/host.goals" }) &&
-        rows.Count(r => r == "D\t" + RulesNotice) == (challenge ? 0 : 1) &&
+        rows.Count(r => r == "D\t" + RulesNotice) == (!challenge && (roles || tasks) ? 1 : 0) &&
+        rows.Count(r => r == "D\t" + BothOff) == (!challenge && !roles && !tasks ? 1 : 0) &&
         rows.Count(r => r == "D\t" + Paused) == (challenge ? 4 : 0) &&
         rows.Count(r => r == "D\t" + Preview) == (!challenge && roles ? 2 : 0) &&
         rows.Count(r => r == "D\t" + RolesOff) == (!challenge && !roles ? 2 : 0) &&
@@ -64,7 +67,10 @@ public sealed partial class TrioProbe
     private static bool RulePage(bool roles, bool tasks, bool challenge = false, bool current = false) => Page(RulesTitle) &&
         BalanceView(current) &&
         Feature(RoleTitle, roles) && Feature(TaskTitle, tasks) && Rows.Count(r => r.name == FeatureKind) == 2 &&
-        PauseNotice(challenge) && (bool)FindRow("Note", RulesNotice) != challenge && NoteFromCatalog("home.roles") &&
+        PauseNotice(challenge) && (bool)FindRow("Note", BothOff) == (!challenge && !roles && !tasks) &&
+        (bool)FindRow("Note", RulesNotice) == (!challenge && (roles || tasks)) &&
+        (challenge || ReadableNote(roles || tasks ? RulesNotice : BothOff)) &&
+        (bool)FindRow("Button", Catalog["page.reset"].Chinese) == Host && NoteFromCatalog("home.roles") &&
         (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles) &&
         (bool)FindRow("Note", TasksHome) == (challenge || !tasks || roles) &&
         FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") &&
@@ -312,8 +318,40 @@ public sealed partial class TrioProbe
         yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
     }
 
+    private static IEnumerable<Func<bool>> CheckRootReset(string original, string tasksOnly, string neither)
+    {
+        // Compare each step with a previously captured state, including every unrelated setting.
+        foreach (var (stage, roles, tasks, expected) in new[]
+        {
+            ("reset-both", true, true, original),
+            ("reset-tasks", false, true, tasksOnly),
+            ("reset-neither", false, false, neither)
+        })
+        {
+            int before = _writes;
+            yield return Gate("ready-" + stage);
+            if (Host)
+                Click(roles ? FindRow("Button", Catalog["page.reset"].Chinese) :
+                    FindRow("Feature", tasks ? RoleTitle : TaskTitle).Find("Switch"));
+            yield return Until(stage, () => Snapshot == expected && RulePage(roles, tasks) &&
+                SplitSnapshot(SnapshotRows, roles, tasks), 5);
+            NavigationOnly(true);
+            string[] keys = roles ? new[] { "Enabled", "Tasks" } : new[] { tasks ? "Enabled" : "Tasks" };
+            Require(Host ? _writes == before + keys.Length &&
+                Changed.Skip(before).SequenceEqual(keys.Select(key => "ratlab.advanced/Match/" + key)) &&
+                Setting<bool>("advanced", "Match", "Enabled") == roles && Setting<bool>("advanced", "Match", "Tasks") == tasks
+                : _writes == 0 && ReadOnly && ConfigDefaults(), "isolated root reset " + stage);
+            Dump(stage);
+            string digest = Digest(Snapshot);
+            Log($"reset stage={stage} roles={roles} tasks={tasks} writes={_writes - before} readonly={ReadOnly} sha256={digest}");
+            yield return Gate(stage, digest);
+            Require(PeerData(stage) == digest, "matching root reset " + stage);
+        }
+    }
+
     private static IEnumerable<Func<bool>> ExerciseModes()
     {
+        string original = Snapshot, tasksOnly = null;
         foreach (var (stage, key, roles, tasks) in RuleModes)
         {
             int writes = _writes;
@@ -332,6 +370,11 @@ public sealed partial class TrioProbe
             Log($"rules stage={stage} roles={roles} tasks={tasks} readonly={ReadOnly}");
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching rules " + stage);
+            if (stage == "tasks-only")
+                tasksOnly = Snapshot;
+            if (stage == "neither")
+                foreach (var wait in CheckRootReset(original, tasksOnly, Snapshot))
+                    yield return wait;
             if (_maps)
             {
                 yield return Back();

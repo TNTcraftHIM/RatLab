@@ -172,10 +172,10 @@ shepherd.jumped	已传送到报点附近	Teleported near the ping.
 shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again before time runs out.
 shepherd.down	内鬼已死，报点冷却已重置	Your Mole died. Ping cooldown reset.
 shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit another.
-shepherd.replace	换人后，前内鬼恢复原职业。另按交互键放手	The old Mole gets their role back. Press Use to let go.
+shepherd.replace	换人后，前内鬼恢复原职业。按 {0} 放手	The old Mole gets their role back. Press {0} to let go.
 shepherd.release	按 {0} 放下内鬼，让它报点	Press {0} to release your Mole so they can ping.
 shepherd.empty	先抓住鼠	Grab a rat first
-shepherd.ready	抱住清醒鼠，按冲刺键策反	Hold an awake rat and press Sprint to recruit it.
+shepherd.ready	抱住清醒鼠，按 {0} 策反	Hold an awake rat and press {0} to recruit it.
 action.recruit	策反	Recruit
 action.replace-mole	换内鬼	Replace Mole
 shepherd.ally	要有另一只鼠在笼外自由活动，才能策反	You need another free rat outside the cage to recruit.
@@ -189,11 +189,11 @@ cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
 cloak.enter	渐隐中	Fading out
 cloak.exit	渐显中	Fading in
 cloak.enter-hint	两声铃后隐身，暂时不能抓鼠	Two chimes to vanish. You can't grab yet.
-cloak.exit-hint	三声铃后显形，再按交互键抓鼠	After three chimes, press Use to grab.
+cloak.exit-hint	三声铃后显形，再按 {0} 抓鼠	After three chimes, press {0} to grab.
 breath.decoy	机器厨师在场	Robot chef active
 breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
-cage.teach	空手对准关好的空笼，长按交互键搬笼	With empty hands, hold Use on a closed, empty cage to move it.
+cage.teach	空手对准关好的空笼，长按 {0} 搬笼	Aim at a closed, empty cage. Hold {0} with empty hands to move it.
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
 cage.marker	鼠笼 · {0}	Cage · {0}
 cage.hunger	第 {0} 次入笼  ·  饥饿 ×{1}	Caged #{0}  ·  Hunger drain ×{1}
@@ -294,3 +294,4 @@ spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	Once out,
 swap.caged	花 {0}% 饱食度换队友进笼 · 门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
 swap.ready	随机选一名队友 · 消耗 {0}% 饱食度	Random teammate · Costs {0}% Fullness.
 duel.recall-held	枪还在别人手里，等放下再召回	Someone is holding the gun. Recall it once they put it down.
+trap.source	鼠夹	Trap

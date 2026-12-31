@@ -12,9 +12,11 @@ from zipfile import ZipFile
 
 if __package__:
     from . import package
+    from .test_documents import fixture_documents
     from .test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 else:
     import package
+    from test_documents import fixture_documents
     from test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 
 
@@ -56,9 +58,11 @@ class CompletePackage(unittest.TestCase):
             self.expected["BepInEx/plugins/" + name] = data
         (self.artifacts / "plugins/RatLab.Multiplayer.dll").write_bytes(b"MZold")
         # Balance is built next to the player pages and must stay out of the archive.
-        for item in ("Guide", "Roles", "Balance"):
-            (self.artifacts / "guide" / f"RatLab-{item}.html").write_bytes(b"guide")
-        self.notes.with_name("install.en.md").write_bytes(b"English quick start")
+        self.documents = fixture_documents()
+        for name in ("RatLab-Guide.html", "RatLab-Roles.html"):
+            (self.artifacts / "guide" / name).write_bytes(self.documents[name])
+        (self.artifacts / "guide/RatLab-Balance.html").write_bytes(b"internal workbench")
+        self.notes.with_name("install.en.md").write_bytes(self.documents["README.en.md"])
         self.panel.write_text("public const string Version = BuildInfo.Version;", encoding="utf-8")
         # A patch release can keep the previous wire protocol.
         session.write_text('internal const string Channel = "ratlab.advanced.v7";', encoding="utf-8")
@@ -72,9 +76,7 @@ class CompletePackage(unittest.TestCase):
         (rooms / "RoomSync.cs").write_text(
             'private const string Channel = RoomsPlugin.Id + ".5." + RoomsPlugin.Version;', encoding="utf-8")
         self.full = f"RatLab-{package.RELEASE}-WithMaps.zip"
-        self.notes.write_text(f"Rat Lab {package.RELEASE} / 插件 {package.VERSION}\n"
-                              f"{self.full} ratlab.lobby.2 ratlab.advanced.v7 ratlab.rooms.5.{package.VERSION}\n",
-                              encoding="utf-8")
+        self.notes.write_bytes(self.documents["README.txt"])
         props = deepcopy(package.PROPS)
         loader_version = props.findtext(".//BepInExVersion")
         self.loader = self.root / ".deps" / f"BepInEx_win_x64_{loader_version}.zip"
@@ -102,10 +104,10 @@ class CompletePackage(unittest.TestCase):
             path.write_bytes(data)
             extras["BepInEx/plugins/" + path.name] = data
         rooms = self.root / "extensions/RatLab.Rooms"
-        (rooms / "安装说明.txt").write_text("地图说明", encoding="utf-8")
+        (rooms / "安装说明.txt").write_bytes(self.documents["Maps.txt"])
         editor = rooms / "Editor/room-editor.html"
         editor.parent.mkdir()
-        editor.write_text("offline map help", encoding="utf-8")
+        editor.write_bytes(self.documents["room-editor.html"])
         return extras
 
     def snapshot(self):
@@ -129,12 +131,7 @@ class CompletePackage(unittest.TestCase):
             "winhttp.dll": b"loader",
             "RatLab-Docs/BepInEx-changelog.txt": b"loader notes",
             package.LICENSE_MEMBER: package.project_license(),
-            "RatLab-Docs/README.txt": self.notes.read_text(encoding="utf-8").encode("utf-8-sig"),
-            "RatLab-Docs/README.en.md": b"English quick start",
-            "RatLab-Docs/RatLab-Guide.html": b"guide",
-            "RatLab-Docs/RatLab-Roles.html": b"guide",
-            "RatLab-Docs/Maps.txt": "地图说明".encode("utf-8-sig"),
-            "RatLab-Docs/room-editor.html": b"offline map help",
+            **{"RatLab-Docs/" + name: data for name, data in self.documents.items()},
         }
         with ZipFile(self.dist / self.full) as full:
             self.assertEqual(sorted(expected), full.namelist())

@@ -1,0 +1,77 @@
+"""Exercise the player-facing document contract without an installer or a game copy."""
+import unittest
+from unittest.mock import patch
+
+if __package__:
+    from . import package, release_preflight
+else:
+    import package
+    import release_preflight
+
+
+def fixture_documents():
+    def page(kind, revision):
+        body = "<article>Rat Lab</article>" if kind == "roles" else "<script>void 0;</script>"
+        return (f'<!doctype html><html lang="zh-CN" data-ratlab-page="{kind}" data-ratlab-version="{revision}">'
+                f'<head><title>Rat Lab</title><style>main{{display:block}}</style></head><body><main>{body}</main></body></html>').encode()
+
+    tag, version = package.RELEASE, package.VERSION
+    return {
+        "README.txt": (f"Rat Lab {tag} 安装与开房指南 · 插件 {version}\n"
+                       f"{package.BUNDLE} ratlab.lobby.2 ratlab.advanced.v7 ratlab.rooms.5.{version}\n").encode("utf-8-sig"),
+        "README.en.md": f"# Rat Lab {tag} · Installation and first game\nPlugins {version}\n{package.BUNDLE}".encode(),
+        "Maps.txt": f"Rat Lab {tag} 地图指南 · Windows x64 · 插件 {version}\n{package.BUNDLE}".encode("utf-8-sig"),
+        "RatLab-Guide.html": page("guide", version),
+        "RatLab-Roles.html": page("roles", version),
+        "room-editor.html": page("room-editor", "RatLab.Rooms/1"),
+    }
+
+
+class PlayerDocuments(unittest.TestCase):
+    def test_every_document_has_its_own_slot(self):
+        samples = fixture_documents()
+        self.assertEqual(package.DOCUMENTS, {"RatLab-Docs/" + key for key in samples})
+        for key, expected in samples.items():
+            name = "RatLab-Docs/" + key
+            release_preflight.check_content(name, expected)
+            for other, data in samples.items():
+                if key != other:
+                    with self.subTest(key=key, other=other), self.assertRaises(ValueError):
+                        release_preflight.check_content(name, data)
+
+    def test_stale_incomplete_and_placeholder_pages_fail(self):
+        for key, sample in fixture_documents().items():
+            if not key.endswith(".html"):
+                continue
+            revision = b"RatLab.Rooms/1" if key == "room-editor.html" else package.VERSION.encode()
+            for bad in (b"Rat Lab placeholder", sample.replace(revision, b"0.0.0"),
+                        sample[:-7], sample.replace(b"</main>", b""), sample.replace(b"</style>", b""),
+                        sample.replace(b"<html ", b'<html data-ratlab-page="other" '),
+                        sample.replace(b"<html ", b'<html data-ratlab-version="old" '),
+                        sample.replace(b"</article>" if key == "RatLab-Roles.html" else b"</script>", b"")):
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, "offline page"):
+                    release_preflight.check_content("RatLab-Docs/" + key, bad)
+
+    def test_versions_are_checked_on_their_own_guides(self):
+        for key, sample in fixture_documents().items():
+            if key.endswith(".html"):
+                continue
+            for bad in (sample.replace(package.VERSION.encode(), b"0.0.0") + b"\n" + package.VERSION.encode(),
+                        sample.replace(package.BUNDLE.encode(), b"RatLab-v0-WithMaps.zip"),
+                        sample + b"\nPlugins 0.0.0"):
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Wrong release"):
+                    release_preflight.check_content("RatLab-Docs/" + key, bad)
+
+    def test_preparation_checks_each_page_before_reading_plugins(self):
+        # Exercise the real install guides and editor. Replace only the two generated pages.
+        samples = fixture_documents()
+        read = package.Path.read_bytes
+
+        def page_or_file(path):
+            return samples[path.name] if path.parent == package.ARTIFACTS / "guide" else read(path)
+
+        with patch.object(package.Path, "read_bytes", page_or_file):
+            self.assertEqual(set(package.player_documents()), package.DOCUMENTS)
+            samples["RatLab-Guide.html"] = samples["RatLab-Roles.html"]
+            with self.assertRaisesRegex(ValueError, "RatLab-Guide"):
+                package.player_documents()

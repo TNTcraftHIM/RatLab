@@ -211,11 +211,13 @@ internal static partial class Scenarios
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
 #endif
-        int registrations = Harmony.GetAllPatchedMethods()
+        var registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
-            .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count + p.Finalizers.Count);
-        Require(registrations == expected, $"patch count {registrations}, expected {expected}");
+            .SelectMany(p => p.Prefixes.Concat(p.Postfixes).Concat(p.Transpilers).Concat(p.Finalizers)).ToArray();
+        int apiHooks = registrations.Count(p => p.owner == RatLab.API.Panel.Id);
+        Require(apiHooks == 9 && registrations.Length == expected,
+            $"patch count {registrations.Length}, expected {expected} including 9 API hooks, found {apiHooks} API hooks");
         if (_advanced != null)
         {
             Require(sizeof(uint) + Marshal.SizeOf<Frame>() == FrameBytes &&

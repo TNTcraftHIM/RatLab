@@ -20,6 +20,7 @@ internal sealed partial class TrapSnare
     private static Collider[] Pressure = new Collider[32];
     private static readonly int Walls = LayerMask.GetMask("Default", "Cage", "DontPush");
     private readonly RatController _rat;
+    private RatReviveInteractable _revive;
     private Cast _notice;
     private bool _injured, _answered, _untrapAnswered, _bandaging;
     private float _progress, _elapsed;
@@ -276,12 +277,25 @@ internal sealed partial class TrapSnare
         Session.Emit(notice);
     }
 
+    // 只在这次伤势内复用救援组件。客机可能晚一帧才绑定，组件销毁后也要重新找。
+    internal static bool HelpIdle(RatController rat, ref RatReviveInteractable help)
+    {
+        if (!help)
+        {
+            help = rat.GetComponentInChildren<RatReviveInteractable>();
+            if (!help)
+                return false;
+        }
+        return !help.IsTimingVar.Value;
+    }
+
     // 本地只判断是否能起手。房主在每次有效推进前再查身体、互斥的 E 读条和水平移动。
     internal static bool CanTreatSelf(RatController rat) => rat && rat.IsSpawned && rat.CharacterController &&
         rat.CharacterController.enabled && rat.RatStateVar.Value == RatController.RatState.Normal &&
         !rat.HeldObject && !Caught(rat) && RatStatus.Free(rat) && !Puppet.IsShell(rat) && !Projection.IsBody(rat) &&
-        (rat.IsServer ? Enabled && Find(rat)?._injured == true : TrapView.Attached(rat)) &&
-        rat.GetComponentInChildren<RatReviveInteractable>() is { } help && !help.IsTimingVar.Value;
+        (rat.IsServer
+            ? Enabled && Find(rat) is { _injured: true } snare && HelpIdle(rat, ref snare._revive)
+            : TrapView.HelpIdle(rat));
 
     private bool Still() => CanTreatSelf(_rat) && _rat.IsGroundedVar.Value && _rat.moveTimer == 0f &&
         !_rat.GetCurrentInteractable();

@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-ratlab-page="roles" data-ratlab-version="__PLUGIN_VERSION__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rat Lab · 职业速查 / Role cards</title>
+__ICON__
 <style>
 __BRAND__
 label{cursor:pointer;touch-action:manipulation;user-select:none}

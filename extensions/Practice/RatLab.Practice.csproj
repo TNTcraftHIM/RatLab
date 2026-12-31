@@ -20,6 +20,7 @@
     <Reference Include="$(Managed)/SokLoc.dll" Private="false" />
     <Compile Include="$(GameSource)/RatLab.Advanced/Rules/*.cs" />
     <Compile Include="$(GameSource)/RatLab.Advanced/*.cs" Exclude="$(GameSource)/RatLab.Advanced/Plugin.cs" />
+    <Compile Include="$(GameSource)/RatLab.Advanced/Trials/**/*.cs" />
     <Compile Include="$(GameSource)/RatLab.QoL/Rules/Rescue.cs;$(GameSource)/RatLab.QoL/Jailbreak.cs" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.InputSystem.dll" Private="false" />
     <Reference Include="$(Managed)/Sirenix.Serialization.dll" Private="false" />

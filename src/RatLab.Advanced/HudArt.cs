@@ -21,6 +21,7 @@ internal static class HudArt
     public static readonly Vector2 CheckPrompt = new(.5f, .7f);
     private const float DefaultOutlineWidth = .24f;
     private static readonly Dictionary<(TMP_FontAsset Font, Material Base, int Width), Material> OutlinedMaterials = new();
+    private static readonly Dictionary<string, (string Path, int Device, string Label)> BindingCache = new();
 
     internal static float FitWidthScale(Rect area, float baseWidth, float margin = 24f)
     {
@@ -186,26 +187,34 @@ internal static class HudArt
             label.text = text;
     }
 
-    // 右下角的原生行可同时显示两种设备。教程和小键帽只用当前输入方案。
+    internal static void ClearBindings() => BindingCache.Clear();
+
+    // 右下角原生行可同时显示两种设备。小键帽按当前设备取词，每个动作只保留最近一次显示值。
     internal static string Binding(string action, bool pathOnly = false)
     {
         var input = InputController.instance;
-        if (!input)
+        if (!input || !input.PlayerInput || !input.PlayerInput.actions || string.IsNullOrEmpty(action))
             return NativeHud.Unbound;
         var key = input.PlayerInput.actions[action];
         var bindings = key.bindings;
-        for (int index = 0; index < bindings.Count; index++)
+        bool controller = input.CurrentSchemeIsController;
+        for (int i = 0; i < bindings.Count; i++)
         {
-            string path = bindings[index].effectivePath;
-            if (string.IsNullOrEmpty(path) || bindings[index].isComposite || bindings[index].isPartOfComposite)
-                continue;
-            if (path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase) != input.CurrentSchemeIsController)
+            var binding = bindings[i];
+            string path = binding.effectivePath;
+            if (string.IsNullOrEmpty(path) || binding.isComposite || binding.isPartOfComposite ||
+                path.StartsWith("<Gamepad>", StringComparison.OrdinalIgnoreCase) != controller)
                 continue;
             if (pathOnly)
                 return path;
-            string display = key.GetBindingDisplayString(index);
-            if (!string.IsNullOrWhiteSpace(display))
-                return display;
+            int device = controller && Gamepad.current != null ? Gamepad.current.deviceId : 0;
+            if (BindingCache.TryGetValue(action, out var cached) && cached.Path == path && cached.Device == device)
+                return cached.Label;
+            string display = key.GetBindingDisplayString(i);
+            if (string.IsNullOrWhiteSpace(display))
+                continue;
+            BindingCache[action] = (path, device, display);
+            return display;
         }
         return NativeHud.Unbound;
     }

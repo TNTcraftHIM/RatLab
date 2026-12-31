@@ -60,6 +60,11 @@ function New-ReorderLog([string]$role) {
         }
         if (!$id) { "$p COMBO_OFFER code=$code" }
         if ($room) { "$p OK control blocked under loading mask after map release and restored on play" }
+        if ($mode -ceq 'reorder-new' -and $r -eq 3) {
+            $counts = if ($id) { 'offers=0 ready=1 opens=2' } else { 'offers=2 ready=0 opens=0' }
+            "$p OK one retry after the native mask"
+            "$p MAP_RETRY code=$code seed=$seed $counts"
+        }
         "$p REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
         $back = if ($room -in 7,9) { 'pc=-522,110,-2085 box=-705,175,-590 tape=65,61,-2191' }
             else { 'pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191' }
@@ -449,6 +454,12 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 $mutations += @(
                     @('still missing before start','already accepted before start'),
                     @('sent once on leaving the lobby','not sent on leaving the lobby'),
+                    @('MAP_RETRY code=29 seed=102','MAP_RETRY code=29 seed=104'),
+                    @('offers=2 ready=0 opens=0','offers=1 ready=0 opens=0'),
+                    @('offers=2 ready=0 opens=0','offers=3 ready=0 opens=0'),
+                    @('offers=0 ready=1 opens=2','offers=0 ready=2 opens=2'),
+                    @('offers=0 ready=1 opens=2','offers=0 ready=1 opens=1'),
+                    @('one retry after the native mask','retry on another connection'),
                     @('r=4 COMBO_OFFER code=30','r=4 COMBO_OFFER code=29'),
                     @('r=5 COMBO_WORLD code=31 layout=16','r=5 COMBO_WORLD code=31 layout=17')
                 )
