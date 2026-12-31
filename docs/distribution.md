@@ -24,7 +24,7 @@
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。
 
-**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份平台说明由 OpenAI Codex 和 Claude 协助编写。四张餐厅布局改编自 Antigravity 参与制作的原型。发布前可对照提交 `5659488` 核对布局来源、`edb0e19` 核对说明修改。字标和图标由项目用矢量路径绘制，字形自绘，配色与描边参照原作标题。原稿是 [SVG 字标](../release/wordmark.svg)和 [SVG 图标](../release/icon.svg)，未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。美术草图用 OpenAI 的图像生成功能探索了光束构图、老鼠抱奶酪的动作和餐厅背景。成图沿用 Claude 协助绘制的矢量原稿与字标，由 Codex 调整造型、构图和三个版式。图像生成阶段的位图未嵌入 SVG。提交时按实际使用的素材和页面文字披露 AI 参与。
+**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份平台说明由 OpenAI Codex 和 Claude 协助编写。四张餐厅布局改编自 Antigravity 参与制作的原型。发布前可对照提交 `5659488` 核对布局来源、`edb0e19` 核对说明修改。字标、图标和 21 个[职业图标](../guide/roles)由项目用矢量路径绘制，字形自绘，配色与描边参照原作标题。原稿是 [SVG 字标](../release/wordmark.svg)和 [SVG 图标](../release/icon.svg)，未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。美术草图用 OpenAI 的图像生成功能探索了光束构图、老鼠抱奶酪的动作和餐厅背景。成图沿用 Claude 协助绘制的矢量原稿与字标，由 Codex 调整造型、构图和三个版式。图像生成阶段的位图未嵌入 SVG。提交时按实际使用的素材和页面文字披露 AI 参与。
 
 ### 宣传图
 
@@ -88,6 +88,17 @@ python -B eng/platform_packages.py --check
 - [ ] 选 `Mods`。按前述 AI 使用记录核对 `AI Generated` 分类。含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
 - [ ] 在干净配置档用 **Import local mod** 导入最终 ZIP，核对插件位置、加载器、启动日志、F8 和实际房规。区分本地导入、手装依赖、从平台按清单自动装依赖三种结果。若只有手工装依赖才能运行，记录限制，不能声称自动安装已通过。
 - [ ] [更新](https://wiki.thunderstore.io/mods/updating-a-package)沿用 Team 和包名，版本号递增。已发版本除 README 与变更记录外不能原位替换。即使[弃用](https://wiki.thunderstore.io/moderation/removing-a-package)，仍可能作为依赖下载。
+
+## 公开那天一次做完
+
+仓库公开和两个平台上架放在同一天。先等房主点头，再按顺序做。
+
+- [ ] 把定稿合进 `main`。GitHub 首页显示的是默认分支，`main` 长期落后，不合就会让人看到旧版说明。
+- [ ] 仓库改为公开。历史已按固定模式扫过，没有令牌、个人路径和内网地址。
+- [ ] 建 Release，附上完整包、`room-editor.html` 和 `Editor/Samples` 里的两张 `.room` 示例图，写明 SHA-256。
+- [ ] 改掉两版 [README](../README.zh-CN.md) 开头的「还没有公开发布」，安装表换成三处下载链接。
+- [ ] [项目状态](status.md)、[首次开局](first-night.md)和两版安装说明里的「尚未公开发布」一起改。
+- [ ] 用没登录的浏览器从首页点一遍，能看到图、能下载安装包和编辑器、能打开 Issues。
 
 ## 玩家页与验收
 

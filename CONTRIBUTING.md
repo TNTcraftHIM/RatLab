@@ -24,6 +24,10 @@
 - 用模拟对象测试时，对照真实签名或真实记录，写明还差哪种环境才算数。
 - 更新测试依赖时才用 `dotnet restore tests/RatLab.Tests --force-evaluate` 刷新锁文件，和项目文件一起提交。
 
+## 从哪个分支开始
+
+外部作者从 `main` 开分支，PR 也提到 `main`。项目自己的代理从 `origin/review/next` 开，见[代理指引](AGENTS.md)。
+
 ## 改动落在哪
 
 按[模块职责](docs/architecture.md)找到已经在负责这件事的代码，优先用[原版动作](docs/research/stock-coverage.md)。独立试验放 [extensions](extensions/)，脚手架见[公共 API](docs/api.md)，订阅示例见[事件与状态](docs/events.md)。

@@ -2,7 +2,7 @@
 
 这页给改本仓库的人和代理看。每节按动手顺序列出要改的文件、一个可以照抄的范例，以及漏了哪步会被谁发现。在仓库外写插件、画地图，看[扩展入门](modding.md)。
 
-动手前先查[房主的决定](decisions.md#发布和权限)。新地图、任务、职业和物品排在前三层做好之后，新职业还要房主先认可。
+动手前先查房主（项目作者 TNTcraft）的[决定](decisions.md#发布和权限)。新地图、任务、职业和物品排在前三层做好之后，新职业还要房主先认可。
 
 ## 怎么看标记
 
@@ -178,6 +178,6 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 
 做完这三件，以后加内容要改的地方会少很多。它们各自独立，不做也能照上面的步骤加内容。
 
-1. **一张图只写一处。** 已在 `feat/rooms-single-source-postv1` 写好，首发后合并。 [NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在 [NativeColossalBanquet.cs](../extensions/RatLab.Rooms/NativeColossalBanquet.cs)、[NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)、[NativeFloodedBistro.cs](../extensions/RatLab.Rooms/NativeFloodedBistro.cs) 里各有一份，并成一份。
+1. **一张图只写一处。** 已在 `feat/rooms-single-source-postv1` 写好，首发后合并。[NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在 [NativeColossalBanquet.cs](../extensions/RatLab.Rooms/NativeColossalBanquet.cs)、[NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)、[NativeFloodedBistro.cs](../extensions/RatLab.Rooms/NativeFloodedBistro.cs) 里各有一份，并成一份。
 2. **职业的基本信息收进一张表。** 编号、分组、能否重复、最少几只鼠、冷却写在一起，供 [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)、[Cooldowns.cs](../src/RatLab.Advanced/Rules/Cooldowns.cs)、[ChefCooldown.cs](../src/RatLab.Advanced/Rules/ChefCooldown.cs)、[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs)、[Session.cs](../src/RatLab.Advanced/Network/Session.cs)、[Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 和 [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs) 读取。
 3. **把正式局抽不到的旧试验移出 Advanced。** 有 [SafeSum.cs](../src/RatLab.Advanced/SafeSum.cs)、[WireShuffle.cs](../src/RatLab.Advanced/WireShuffle.cs)、[ServicePour.cs](../src/RatLab.Advanced/ServicePour.cs)、[ServiceSinks.cs](../src/RatLab.Advanced/ServiceSinks.cs)、[MeteredPour.cs](../src/RatLab.Advanced/Rules/MeteredPour.cs)、[FaucetHold.cs](../src/RatLab.Advanced/Rules/FaucetHold.cs) 六个文件，以及 `ServiceTask`、`ServiceGoals`、`TaskBook`、`GoalLock`、`LocalView`、`Restaurant.Hints` 里对应的分支。移走后，任务进度能空出两个字节。模拟局有不少场景在用它们，要一起搬。

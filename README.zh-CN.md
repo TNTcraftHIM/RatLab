@@ -10,7 +10,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 
 [怎么开始](#怎么开始) · [职业手册](docs/guide/roles.zh-CN.md) · [地图手册](docs/guide/maps.zh-CN.md) · [全部说明](docs/guide/README.zh-CN.md) · [更新记录](CHANGELOG.md)
 
-> **还没有公开发布。** v56 正由作者和朋友试玩。同一台电脑上开多个游戏测过，不同电脑之间的 Steam 联机还没测。详见[项目状态](docs/status.md)。
+> **还没有公开发布。** 早期版本和朋友联机玩过。现在这版只在同一台电脑上开多个游戏测过，不同电脑之间的 Steam 联机还没测。详见[项目状态](docs/status.md)。
 
 ## 职业
 

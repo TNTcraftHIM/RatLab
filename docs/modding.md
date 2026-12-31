@@ -7,7 +7,7 @@ Rat Lab 是 Rat Game 的非官方 BepInEx 模组。这页写给会一点 C#、�
 - **现在能做的。** 写一个插件，在开局、嘲讽、结束时做点事，再加一页房规。画一张给 2～4 人玩的小地图，不用写代码。
 - **现在还不能做的。** 新职业、整张餐厅、改职业抽签。原因和替代办法在[第 5 节](#5-现在还做不到的)。
 
-本页按 0.0.56 的源码写。示例代码对着 Rat Lab 和 BepInEx 的真实签名做过类型检查，还没有对着游戏编译，也没进游戏跑过。
+本页按 0.0.56 的源码写。两个示例插件都对着真实的 Rat Lab、BepInEx 和游戏文件编译过。页面里的短代码只做过类型检查。不同电脑之间都还没试过。
 
 ## 1. 搭好环境
 
@@ -136,7 +136,7 @@ if (issue != null)
 
 不用写代码。地图是一个很小的文本文件，用离线编辑器画。
 
-1. 下载仓库里的 [room-editor.html](../extensions/RatLab.Rooms/Editor/room-editor.html)，用浏览器打开。只要这一个文件，不联网也能用。平台上的插件包里没有它。
+1. 在 GitHub 打开 [room-editor.html](../extensions/RatLab.Rooms/Editor/room-editor.html)，点右上角的 Download raw file 下载，再用浏览器打开下载好的文件。只要这一个文件，不联网也能用。平台上的插件包里没有它。
 2. 点「打开样例」，在样例上改。选房号再点格子涂房间，点房间之间的边切换封墙、厨门和鼠洞，右侧选服务铃和水槽的位置。「试守」能看厨师守住一扇门后老鼠怎么绕。
 3. 右侧显示「可以导出」后，点「导出 Practice.room」。文件名必须正好是 `Practice.room`，浏览器加了「(1)」就去掉。
 4. **房主**把它放到 `BepInEx\config\RatLab\Layouts\Practice.room`。没有这两层文件夹就新建。手动安装在游戏目录下，用管理器时在配置档下。
@@ -150,7 +150,7 @@ if (issue != null)
 - 文件最多 1024 字节，一次只能放一张。
 - **只有房主需要这个文件。** 客机开局时自动收到，但全员仍要装同一版的六个插件。文件有错或有人没确认，这一局用原版餐厅，房主会看到提示。
 
-可以照着看的图有[笼边岔路](../examples/CageFork/README.md)、[双折](../examples/TwinTurns/index.html)和[码头](../extensions/RatLab.Rooms/Layouts/Quayside.room)。想用 Tiled 画，见[拼房模板](../extensions/RatLab.Rooms/Editor/Tiled/README.md)。想先一个人走一遍，要自己从源码做一份[练习房](../extensions/Practice/README.md#本机重建)。
+可以照着看的图有[笼边岔路](../examples/CageFork/README.md)、[双折](../examples/TwinTurns)和[码头](../extensions/RatLab.Rooms/Layouts/Quayside.room)。想用 Tiled 画，见[拼房模板](../extensions/RatLab.Rooms/Editor/Tiled/README.md)。想先一个人走一遍，要自己从源码做一份[练习房](../extensions/Practice/README.md#本机重建)。
 
 ### 用插件带图
 
@@ -173,7 +173,7 @@ bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out v
 | 改职业怎么抽 | 抽签是内部代码 | 房主在 **F8 → 职业与任务** 选哪些职业进抽签，用「技能鼠上限」定名额 |
 | 换掉整局的任务 | 没有添加任务的接口 | 你的插件自己接管整局目标时，实现 [`IGoalOverride`](api.md#谁接管本局任务)，Rat Lab 的职业和任务异化会让开 |
 
-缺哪个入口，通过你拿到 Rat Lab 的渠道告诉我们，写清想做什么效果。
+缺哪个入口，到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 告诉我们，写清想做什么效果。
 
 ## 6. 发布你的插件
 
