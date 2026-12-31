@@ -1087,7 +1087,7 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
     var before = Method("Movement", "Before");
     var boost = Calls(before, Method("Flight", "Active").FullName, 2, hasThis: false)[0];
     var accelerate = Method("Movement", "Accelerate");
-    var apply = Calls(before, accelerate.FullName, 3, hasThis: false).Single(i => i.Previous?.Operand is .35f);
+    var apply = Calls(before, accelerate.FullName, 4, hasThis: false).Single(i => i.Previous?.Operand is .35f);
     var physics = game.GetType("RatController").Methods.Single(m => m.Name == "FixedUpdate");
     var move = Calls(physics, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)")[0];
     Require(boost.Previous?.Operand is 2f && boost.Offset < apply.Offset &&
