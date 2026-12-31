@@ -59,7 +59,36 @@ namespace BepInEx.Configuration
 
 namespace UnityEngine
 {
-    public readonly record struct Vector3(float x, float y, float z);
+    public readonly record struct Vector3(float x, float y, float z)
+    {
+        public float magnitude => MathF.Sqrt(x * x + y * y + z * z);
+        public static Vector3 operator -(Vector3 a, Vector3 b) => new(a.x - b.x, a.y - b.y, a.z - b.z);
+        public static float Distance(Vector3 a, Vector3 b) => (a - b).magnitude;
+        public static float Angle(Vector3 a, Vector3 b) =>
+            MathF.Acos(Math.Clamp((a.x * b.x + a.y * b.y + a.z * b.z) / (a.magnitude * b.magnitude), -1, 1)) * 180 / MathF.PI;
+    }
+    public sealed class Transform : TestObject
+    {
+        public Vector3 position { get; set; }
+        public Vector3 forward { get; set; } = new(0, 0, 1);
+    }
+    public readonly record struct Bounds(Vector3 center);
+    public sealed class CharacterController : TestObject
+    {
+        public Transform transform { get; } = new();
+        public Bounds bounds => new(transform.position);
+    }
+    public sealed class Camera : TestObject
+    {
+        public Transform transform { get; } = new();
+    }
+    public sealed class Collider : TestObject
+    {
+        public T GetComponentInParent<T>() where T : class => null;
+    }
+    public struct RaycastHit { public Collider collider { get; set; } }
+    public enum QueryTriggerInteraction { Ignore }
+    public static class LayerMask { public static int GetMask(params string[] names) => 1; }
 }
 
 namespace Unity.Netcode
@@ -74,6 +103,22 @@ public sealed partial class RatController
 {
     public enum RatState { Normal, Stunned, Dead }
     public Unity.Netcode.NetworkVariable<RatState> RatStateVar { get; } = new();
+}
+
+public partial class PlayerController
+{
+    public UnityEngine.CharacterController CharacterController { get; } = new();
+}
+
+public sealed partial class GameManager
+{
+    public List<PlayerController> AllPlayerControllers { get; } = new();
+}
+
+public sealed class GameCamera : UnityEngine.TestObject
+{
+    public static GameCamera instance { get; set; }
+    public UnityEngine.Camera Cam { get; } = new();
 }
 
 public sealed class ChefController : PlayerController
@@ -109,14 +154,15 @@ namespace RatLab.API
 
 namespace RatLab.Advanced
 {
-    // 准星查询要用镜头和物理，这里只记下 View 传来的参数。
-    internal static class RoleAim
+    // 射线要用游戏的物理，这里只由测试说明有没有墙。
+    internal static class HitQuery
     {
-        internal static (float Degrees, float Metres) Asked;
-        internal static PlayerController Nearest(PlayerController me, float degrees, float metres, Func<PlayerController, bool> fits)
+        internal static bool Wall { get; set; }
+        internal static int Cast(Vector3 origin, Vector3 direction, ref RaycastHit[] hits, float distance, int mask,
+            QueryTriggerInteraction triggers)
         {
-            Asked = (degrees, metres);
-            return fits(me) ? me : null;
+            hits[0].collider = new Collider();
+            return Wall ? 1 : 0;
         }
     }
 }

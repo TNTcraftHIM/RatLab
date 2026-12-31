@@ -9,7 +9,7 @@ import sys
 from html import escape
 
 from brand import ROLE_ART
-from budget import HERE, load_json
+from budget import ADVANCED, HERE, draw_rules, load_json
 from build import ROOMS, restaurant_maps, room_labels
 from role_cards import (bindings, chef_presets, intro_actions, intro_numbers, load_roster, source_value,
                         translations, tuning_defaults)
@@ -49,7 +49,7 @@ class Handbook:
         facts.update(SmallRats=small, LargeRats=large,
                      GrabLockSeconds=float(source_value("Rules/Balance.cs", r"GrabLockSeconds = ([.\d]+)f")),
                      slots=int(source_value("Settings/HostOptions.cs", r"\bDefaultSlots = (\d+)")),
-                     shepherd=int(source_value("Rules/JobDraw.cs", r"ChefStyle\.Shepherd \|\| rats >= (\d)")),
+                     shepherd=draw_rules((ADVANCED / "Rules/JobDraw.cs").read_text(encoding="utf-8"))["shepherd"][0],
                      offers=int(source_value("Rules/ChefOffer.cs", r"third == ChefStyle\.None \? \d : (\d)")))
         facts = {key: f"{value:g}" for key, value in facts.items()}
         facts.update((key, pair[self.language]) for key, pair in self.names.items())

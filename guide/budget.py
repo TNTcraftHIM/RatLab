@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ADVANCED = HERE.parent / "src/RatLab.Advanced"
 MECHANISMS = {"控制", "强制脱手", "信息与误导", "机动与位置", "交互与任务", "资源"}
 ZERO = {"gate", "process", "pay", "risk", "tell", "rotation"}
 
@@ -162,22 +163,76 @@ def check_cases(move, positive):
         raise ValueError(f"Uncovered results in {name}: {positive - covered}")
 
 
+def own_roles():
+    """Roles with a class of their own, by ID, as the folder and the code. JobDraw lists only the others."""
+    return {name: (folder, code) for folder in ("Rats", "Chefs") for path in sorted((ADVANCED / folder).glob("*.cs"))
+            for code in (path.read_text(encoding="utf-8"),)
+            for name in re.findall(r'\[BuiltInRole\]\s+internal static RoleInfo \w+ =>\s*new\("([a-z0-9-]+)"', code)}
+
+
+def own_numbers(name):
+    """The sliders of such a role in menu order, by config key, with their defaults in the unit players read."""
+    numbers = re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:\s*)?(\d+)([^)]*)\)', own_roles()[name][1])
+    scales = {key: re.search(r"scale:\s*(\d+)", rest) for key, _, rest in numbers}
+    return {key: int(value) / (int(scales[key][1]) if scales[key] else 1) for key, value, _ in numbers}
+
+
+def own_words(name):
+    """The table of such a role, by key, in Chinese and English."""
+    with (ADVANCED / f"Text/{name}.tsv").open(encoding="utf-8-sig", newline="") as stream:
+        return {row["key"]: (row["Chinese (Simplified)"], row["English"]) for row in csv.DictReader(stream, delimiter="\t")}
+
+
+def shared_rows(table):
+    """The rows the other roles keep in a shared table. The numbers are filled in. Keys such as {key} and {Prone} stay."""
+    rows = {}
+    for name, (folder, _) in own_roles().items():
+        words, prefix = own_words(name), ("job." if folder == "Rats" else "style.") + name
+        numbers = {key: f"{value:g}" for key, value in own_numbers(name).items()}
+        if table == "roles.tsv":
+            rows[prefix] = words[name]
+        elif table == "intro.tsv":
+            rows.update((prefix + suffix, tuple(re.sub(r"\{([a-z][a-z0-9-]*)\}", lambda slot: numbers.get(slot[1], slot[0]), line)
+                                               for line in words[name + key]))
+                        for key, suffix in ((".use", ""), (".tip", ".tip")) if name + key in words)
+    return rows
+
+
+# The order of abilities.json, so that a role keeps its place on every page when it gets its own class.
+ORDER = [role["id"] for role in load_json(HERE / "data/abilities.json")]
+
+
+def page_order(roles):
+    return sorted(roles, key=lambda role: ORDER.index(role.lower()) if role.lower() in ORDER else len(ORDER))
+
+
 def chef_styles(draw):
-    """The draw and the lobby menu use the same ordered list, including styles without sliders."""
-    members = re.search(r"\bStyles\s*\{\s*get;\s*\}\s*=\s*new\[\]\s*\{([^}]*)\}", draw)
-    return re.findall(r"\bChefStyle\.(\w+)", members[1]) if members else []
+    """The draw and the lobby menu use the same list, including styles without sliders."""
+    members = re.search(r"\bUnportedStyles\s*=\s*\{([^}]*)\}", draw)
+    return page_order((re.findall(r"\bChefStyle\.(\w+)", members[1]) if members else []) +
+                      [name.capitalize() for name, (folder, _) in own_roles().items() if folder == "Chefs"])
+
+
+def draw_rules(draw):
+    """The fewest rats each role is drawn for and whether several rats can hold it, by ID."""
+    rules = {job.lower(): (int(re.search(r"minRats: (\d+)|$", rest)[1] or 1), "repeatable: true" in rest)
+             for job, rest in re.findall(r"\bnew\(Job\.(\w+)([^)]*)\)", draw)}
+    rules.update((style.lower(), (int(rats), False)) for style, rats in re.findall(r"\(ChefStyle\.(\w+), (\d+)\)", draw))
+    rules.update((name, (int(re.search(r"\bMinRats = (\d+)|$", code)[1] or 1), "Repeatable = true" in code))
+                 for name, (_, code) in own_roles().items())
+    return rules
 
 
 def rat_duties(draw):
     """Keep the menu and budget tied to the draw, including jobs without sliders."""
-    duties = {}
-    for group, duty in (("Vanguard", "先锋"), ("Rangers", "游侠"), ("Support", "支援")):
-        members = re.search(rf"\b{group}\s*=\s*\{{([^}}]*)\}}", draw)
-        jobs = re.findall(r"\bJob\.(\w+)", members[1]) if members else []
-        if not jobs or len(set(jobs)) != len(jobs) or duties.keys() & set(jobs):
-            raise ValueError(f"Missing or duplicate rat roles in {group}")
-        duties.update((job, duty) for job in jobs)
-    return duties
+    jobs = re.findall(r"\bnew\(Job\.(\w+), RoleDuty\.(\w+)", draw)
+    jobs += [(name.capitalize(), re.search(r"\bDuty = RoleDuty\.(\w+)", code)[1])
+             for name, (folder, code) in own_roles().items() if folder == "Rats"]
+    duties = dict(jobs)
+    if len(duties) != len(jobs) or set(duties.values()) != {"Vanguard", "Ranger", "Support"}:
+        raise ValueError("Missing or duplicate rat roles")
+    names = {"Vanguard": "先锋", "Ranger": "游侠", "Support": "支援"}
+    return {job: names[duties[job]] for job in page_order(duties)}
 
 
 def validate(roles, ideas, effects=None):
@@ -219,10 +274,10 @@ def validate(roles, ideas, effects=None):
     if expected != Counter((r["name"], r["kind"], r["duty"]) for r in roles):
         raise ValueError("Ability roles and duties disagree with ideas.json")
     # Match names to actual IDs. Comparing the two name sets alone misses a swap within a duty.
-    advanced = HERE.parent / "src/RatLab.Advanced"
-    draw = (advanced / "Rules/JobDraw.cs").read_text(encoding="utf-8")
-    with (advanced / "Text/roles.tsv").open(encoding="utf-8") as stream:
+    draw = (ADVANCED / "Rules/JobDraw.cs").read_text(encoding="utf-8")
+    with (ADVANCED / "Text/roles.tsv").open(encoding="utf-8") as stream:
         titles = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
+    titles.update((key, zh) for key, (zh, _) in shared_rows("roles.tsv").items())
     # PanelSettingsScenarios exercises the actual controls. Read their shared roster here.
     duties = {job.lower(): duty for job, duty in rat_duties(draw).items()}
     if duties != {r["id"]: r["duty"] for r in roles if r["kind"] == "rat"}:

@@ -90,9 +90,10 @@ class CatalogueTests(unittest.TestCase):
 
     def test_drawable_role_ids_match_the_game(self):
         source = (budget.HERE.parent / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
-        for kind, enum in (("rat", "Job"), ("style", "ChefStyle")):
+        for kind, enum, folder in (("rat", "Job", "Rats"), ("style", "ChefStyle", "Chefs")):
             # None fills unassigned seats and has no ability card.
             drawn = {name.lower() for name in re.findall(rf"\b{enum}\.(\w+)", source) if name != "None"}
+            drawn |= {name for name, (place, _) in budget.own_roles().items() if place == folder}
             self.assertEqual({r["id"] for r in self.roles if r["kind"] == kind}, drawn)
 
     def test_drawable_styles_must_cover_the_whole_menu_once(self):
@@ -101,7 +102,7 @@ class CatalogueTests(unittest.TestCase):
         code = read(source, encoding="utf-8")
         index = build.settings_index()
         for key in budget.chef_styles(code):
-            self.assertIn("[Chef] " + key, index)
+            self.assertIn(self.switch("Chef", key), index)
         token = "ChefStyle.Listen,"
         for replacement in ("", token * 2):
             def altered(path, **kwargs):
@@ -117,7 +118,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(len(styles), 8)
         self.reject(next(s for s in styles if s["name"] == "枪手"), "enabledByDefault", 0, "false", None)
         draw = (budget.HERE.parent / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
-        self.assertIn("EnabledByDefault(ChefStyle style) => Styles.Contains(style)", draw)
+        self.assertIn("EnabledByDefault(ChefStyle style) => StyleRats.ContainsKey(style)", draw)
         move = self.moves["gunslinger.duel"]
         self.assertEqual(move["groups"]["pay"], ["start_cooldown"])
         self.assertEqual(move["groups"]["drop"], ["drop_item"])
@@ -175,7 +176,12 @@ class CatalogueTests(unittest.TestCase):
         self.reject(jobs["幽影"], "enabledByDefault", 0, "false", None)
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         draw = (advanced / "Rules/JobDraw.cs").read_text(encoding="utf-8")
-        self.assertIn("EnabledByDefault(Job job) => Roles.Contains(job)", draw)
+        self.assertIn("EnabledByDefault(Job job) => Cards.ContainsKey(job)", draw)
+        rules = budget.draw_rules(draw)
+        self.assertEqual({self.by_id[key]["name"] for key, (_, repeatable) in rules.items() if repeatable},
+                         {name for name, job in jobs.items() if job.get("repeatable")})
+        self.assertEqual({self.by_id[key]["name"]: rats for key, (rats, _) in rules.items() if rats > 1},
+                         {"牧羊人": 3, **{name: 2 for name, job in jobs.items() if job.get("needsTeammate")}})
         self.assertIn("enabled ??= EnabledByDefault", draw)
         deck = (advanced / "Rules/RotationDeck.cs").read_text(encoding="utf-8")
         self.assertIn("enabled ??= JobDraw.EnabledByDefault", deck)
@@ -922,12 +928,21 @@ class CatalogueTests(unittest.TestCase):
         source = {name: (advanced / file).read_text(encoding="utf-8") for name, file in (
             ("draw", "Rules/JobDraw.cs"), ("tuning", "Rules/Tuning.cs"), ("skills", "Settings/SkillOptions.cs"), ("tarot", "Rules/TarotRules.cs"))}
         cards = re.search(r"enum TarotCard : byte\s*\{([^}]+)\}", source["tarot"])[1]
-        for section, keys in (("Rats", budget.rat_duties(source["draw"])), ("Chef", budget.chef_styles(source["draw"])),
-                              ("Skills", re.findall(r"\bpublic byte (\w+);", source["tuning"])),
+        own = budget.own_roles()
+        bound["职业与任务"] += [f"[{name}] {key}" for name, (_, code) in own.items()
+                           for key in ["Enabled", *re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:|\d)', code)]]
+        for section, keys in (("Rats", [k for k in budget.rat_duties(source["draw"]) if k.lower() not in own]),
+                              ("Chef", [k for k in budget.chef_styles(source["draw"]) if k.lower() not in own]),
+                              ("Skills", sorted(set(re.findall(r"\bnameof\(Tuning\.(\w+)\)", source["skills"])))),
                               ("Match", re.findall(r"new Slider\(config, nameof\(Plugin\.(\w+)\)", source["skills"])),
                               ("Tarot", [card for card in re.findall(r"\b[A-Z]\w+", cards) if card != "None"])):
             bound["职业与任务"] += [f"[{section}] {key}" for key in keys]
         return bound
+
+    @staticmethod
+    def switch(section, role):
+        """A role with its own class has its own section in the config file."""
+        return f"[{role.lower()}] Enabled" if role.lower() in budget.own_roles() else f"[{section}] {role}"
 
     def test_the_menu_finder_lists_every_bound_setting_once(self):
         index = build.settings_index()
@@ -954,7 +969,7 @@ class CatalogueTests(unittest.TestCase):
                                      (budget.chef_styles(draw), "厨师流派", "Chef")):
             for key in keys:
                 pages[key] = advanced + group + " → " + self.by_id[key.lower()]["name"]
-                self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
+                self.assertEqual(index[self.switch(section, key)], pages[key] + "（右侧开关）")
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -964,7 +979,9 @@ class CatalogueTests(unittest.TestCase):
         rows = re.findall(r'new(?: Preset)?\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
         tuning = (root / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
         offset = int(re.search(r"int offset = (\d+);", probe)[1])
-        fields = re.findall(r"\bpublic byte (\w+);", tuning)
+        # The fields of a role with its own class stay in the frame, but its sliders are in its own section.
+        skills = (root / "src/RatLab.Advanced/Settings/SkillOptions.cs").read_text(encoding="utf-8")
+        fields = [field for field in re.findall(r"\bpublic byte (\w+);", tuning) if f"nameof(Tuning.{field})" in skills]
         captions = [(page, "skill." + label)
                     for page, choices in re.findall(r'Page\("([^"]+)", ([^;]+?)\);', probe)
                     for label in re.findall(r'"([^"]+)"', choices)]
@@ -1302,8 +1319,8 @@ class CatalogueTests(unittest.TestCase):
 
     def test_sentry_delay_is_the_only_host_slider_outside_synced_tuning(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"
-        tuning = (src / "Rules/Tuning.cs").read_text(encoding="utf-8")
-        fields = set(re.findall(r"\bpublic byte (\w+);", tuning))
+        skills = (src / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
+        fields = set(re.findall(r"\bnameof\(Tuning\.(\w+)\)", skills))
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
         self.assertIn("FighterTugs", fields)

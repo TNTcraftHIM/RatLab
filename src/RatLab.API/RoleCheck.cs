@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace RatLab.API;
 
@@ -10,6 +11,11 @@ internal static class RoleCheck
 
     // 文案里已经有意思的名字，数值不能再用。发布后不再加长。
     private static readonly string[] Reserved = { "key", "use", "tip" };
+
+    // 文案里能写的其他按键，就是游戏自己的输入名。数值键只许小写，不会撞名。
+    internal static readonly string[] Inputs =
+        { "Sprint", "Jump", "Prone", "Taunt", "Interact_Use", "Interact_Use_2", "Interact_LMB", "Interact_RMB" };
+    private static readonly Regex Slot = new(@"\{([A-Za-z][^{}]*)\}");
 
     internal static List<string> Problems(string guid, RoleInfo role)
     {
@@ -87,6 +93,25 @@ internal static class RoleCheck
         foreach (string key in needed)
             if (!role.Words.Contains(key))
                 problems.Add($"RatLab.{role.Words.Name}.tsv has no row '{key}'.");
+        CheckSlots(role, problems);
+    }
+
+    // 名字写错时没有东西可填，玩家会看到花括号原文。每种语言都查，译文里写错的作者自己看不见。
+    private static void CheckSlots(RoleInfo role, List<string> problems)
+    {
+        var known = new HashSet<string>(Inputs) { "key" };
+        foreach (var number in Role.List(role))
+            if (number != null)
+                known.Add(number.Key);
+        if (Role.Shares(role))
+            known.Add("cooldown");
+        foreach (var row in role.Words.Rows)
+            if (row[0] == role.Name || row[0].StartsWith(role.Name + ".", System.StringComparison.Ordinal))
+                for (int i = 1; i < row.Length; i++)
+                    foreach (Match slot in Slot.Matches(row[i]))
+                        if (!known.Contains(slot.Groups[1].Value))
+                            problems.Add($"RatLab.{role.Words.Name}.tsv, row '{row[0]}': nothing fills in {slot.Value}. " +
+                                $"Use key, the key of one of its numbers, or an input: {string.Join(", ", Inputs)}.");
     }
 
     private static bool ValidName(string name)
