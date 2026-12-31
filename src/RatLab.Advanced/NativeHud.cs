@@ -37,6 +37,7 @@ internal static partial class NativeHud
     private static (string Language, string Path, string Binding, string Text)
         _takeHint;
     private static string _watchingHint;
+    private static (string StatusKey, int Seconds, string Key, string Language) _lastCageBar;
     private static GameScreen _screen;
     private static Meter _primary, _secondary;
     // _cooledAt 是上一帧看到的冷却几时走完。
@@ -237,6 +238,7 @@ internal static partial class NativeHud
     public static void Reset()
     {
         _lastSkill = default;
+        _lastCageBar = default;
         _lastSequence = 0;
         _lastCue = Cue.None;
         _lastCloak = CloakPhase.None;
@@ -258,6 +260,7 @@ internal static partial class NativeHud
 
     private static void HideSkills()
     {
+        _lastCageBar = default;
         _heldHint = default;
         _takeHint = default;
         HideStruggleBar();
@@ -677,16 +680,20 @@ internal static partial class NativeHud
         }
         if (cageMove)
             DrawCageMove(state, age, cloak != CloakPhase.None, refresh, busy);
-        else if (wildcard)
+        else
         {
-            float left = Left(state.RotationAt, server);
-            float rotation = RoleRuntime.Number(Job.Wildcard, Wildcard.Rotation);
-            _secondary.Set(left / rotation, left > 0 && primary ? Amber : Unavailable);
-            if (refresh)
+            _lastCageBar = default;
+            if (wildcard)
             {
-                string value = left > 0 ? Text.Format("wildcard.next", Mathf.CeilToInt(left)) :
-                    ghost ? Text["wildcard.return"] : Text["wildcard.switching"];
-                _secondary.Label(Words.JobName(Job.Wildcard), value, null);
+                float left = Left(state.RotationAt, server);
+                float rotation = RoleRuntime.Number(Job.Wildcard, Wildcard.Rotation);
+                _secondary.Set(left / rotation, left > 0 && primary ? Amber : Unavailable);
+                if (refresh)
+                {
+                    string value = left > 0 ? Text.Format("wildcard.next", Mathf.CeilToInt(left)) :
+                        ghost ? Text["wildcard.return"] : Text["wildcard.switching"];
+                    _secondary.Label(Words.JobName(Job.Wildcard), value, null);
+                }
             }
         }
         var (warnWildcard, rotatedWildcard) = HudCueRules.ObserveWildcard(Session.Epoch, wildcard, state.RotationAt, server,
@@ -955,8 +962,10 @@ internal static partial class NativeHud
         var bar = HudCueRules.CageMoveBar(true, true, state.MoveWait, age, Tuning.Current.CageCd, holding, cloaked,
             key != Unbound);
         _secondary.Set(bar.Fill, SkillColor(bar.Ready));
-        if (refresh)
+        var shown = (bar.StatusKey, bar.CooldownSeconds, key, _language);
+        if (refresh || shown != _lastCageBar)
         {
+            _lastCageBar = shown;
             string text = bar.CooldownSeconds > 0
                 ? Text.Format(bar.StatusKey, bar.CooldownSeconds)
                 : Text[bar.StatusKey];

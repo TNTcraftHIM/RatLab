@@ -43,8 +43,8 @@ RETIRED_PATTERNS = (
         r"12\s*(?:·\s*)?`?Action`?|Session\.RequestAction|`Action`\s*只带|\[`Action`\]\(#|操作码\s*[05]|大于\s*5\s*的操作码"
     )),
     ("stale 73-byte Numbers size", re.compile(r"\b73\s*字节")),
-    ("stale 67/69/70 synced parameter count", re.compile(
-        r"(?<!\d)(?:67|69|70)\s*(?:项技能参数|项同步参数|项参数|个字段|字节的\s*`?Tuning`?)"
+    ("stale 67/68/69/70 synced parameter count", re.compile(
+        r"(?<!\d)(?:67|68|69|70)\s*(?:项技能参数|项同步参数|项参数|个字段|字节的\s*`?Tuning`?)"
     )),
     ("stale pre-migration Role API note", re.compile(
         r"自带职业还没搬到|源码里还没有代码接上\s*`?Session\.Inbox`?|现在还没有登记的职业|进阶职业仍由\s*Advanced\s*内部定义"
@@ -155,7 +155,8 @@ class TechnicalDocsTests(unittest.TestCase):
             ("docs/api.md", "`[Skills] GunRecallCd`", "GunRecallCd"),
             ("docs/api.md", "`[Skills] ChefMidCd`", "ChefMidCd"),
             ("docs/api.md", "`[Match] WatchTenths`", "WatchTenths"),
-            ("docs/api.md", "共 70 项技能参数", "67/69/70"),
+            ("docs/api.md", "共 70 项技能参数", "67/68/69/70"),
+            ("docs/api.md", "共 68 项同步参数", "67/68/69/70"),
             ("docs/protocol.md", "| 客机到房主 | 12 `Action` | 1 字节 |", "Action"),
             ("docs/protocol.md", "Numbers 固定 73 字节", "73-byte"),
             ("docs/architecture.md", "巡逻读取 `PatrolSpeedTenths`", "PatrolSpeedTenths"),
