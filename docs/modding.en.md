@@ -7,7 +7,7 @@ Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who k
 - **What works today.** Write a plugin that reacts to round start, rat taunts and round end, and add a settings page (or nest one under another mod's tab). Register new rat roles and chef styles. Draw a small map for 2–4 players without any code.
 - **What doesn't yet.** Whole-restaurant layouts, custom role-draw logic and adding new tasks. [Section 6](#6-what-is-not-possible-yet) says why and what to do instead.
 
-This page follows the 0.0.57 source. All six sample plugins (TeaBreak, CellarSplit, PepperRat, BellChef, VehicleBase and CheeseCart) build outside the repository against the real Rat Lab, BepInEx and game DLLs. The short snippets on this page have only been type-checked, and two-PC playtesting has not been done yet. The reference pages linked below are in Chinese, but the code in them is readable as is.
+This page follows the 1.0.0 source. All six sample plugins (TeaBreak, CellarSplit, PepperRat, BellChef, VehicleBase and CheeseCart) build outside the repository against the real Rat Lab, BepInEx and game DLLs. The short snippets on this page have only been type-checked, and two-PC playtesting has not been done yet. The reference pages linked below are in Chinese, but the code in them is readable as is.
 
 ## 1. Set up
 
@@ -263,18 +263,18 @@ If something you need is missing, open an issue after the repository is public a
 
 **Pick your own GUID.** Use `author.modname` with only English letters, digits, dots, hyphens and underscores, up to 64 characters. Don't change it after release, because your settings file and other mods' dependencies use it. Don't start it with `ratlab.`. That prefix marks Rat Lab's own modules and is added to the lobby list automatically. `eng/new-module.ps1` in this repository creates names like that and is meant for this repository only.
 
-**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v0.0.57 or newer)`. From the first public release onward, public members in `RatLab.API` and `RatLab.MapLoader` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`0.0.57`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
+**Declare the dependency.** Keep `[BepInDependency(Panel.Id, Panel.Version)]` in the code. `Panel.Version` is written into your DLL when you compile, so it is the version you built against. If a player's Rat Lab is older, BepInEx doesn't load your plugin and logs `ratlab.api (v1.0.0 or newer)`. From the first public release onward, public members in `RatLab.API` and `RatLab.MapLoader` are additive-only, so a plugin compiled against an older public release loads on newer Rat Lab releases without recompiling. Pre-release builds (`1.0.0`) can still change, and **everyone in the same lobby still needs matching Rat Lab and plugin versions**.
 
 For Thunderstore, list the dependency in `manifest.json` like this. **Rat Lab's team name has not been decided. `TEAM_NOT_DECIDED` is a placeholder.** Once Rat Lab is listed, use the dependency string shown on its page.
 
 ~~~json
-"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-0.0.57"]
+"dependencies": ["BepInEx-BepInExPack-5.4.2305", "TEAM_NOT_DECIDED-RatLab-1.0.0"]
 ~~~
 
 The other fields and the icon are described in [Thunderstore's package guide](https://wiki.thunderstore.io/mods/creating-a-package). Put your DLL in `plugins/` inside the ZIP and leave out the DLLs of Rat Lab, BepInEx and the game. Say in your README whether everyone needs the mod and which Rat Lab version you tried it with.
 
 **What you can use and what to leave alone**
 
-- Fine to use: public types in the `RatLab.API` namespace of `RatLab.API.dll`, public types in `RatLab.MapLoader.dll`, and the `RatLab.Rooms/1` map file format. Pre-release builds (`0.0.57`) may still adjust signatures; from the first public release onward, these public surfaces are additive-only (with `[Obsolete]` kept for at least one public release before removal; see [compatibility rules](compatibility.md)).
+- Fine to use: public types in the `RatLab.API` namespace of `RatLab.API.dll`, public types in `RatLab.MapLoader.dll`, and the `RatLab.Rooms/1` map file format. From 1.0.0 onward these public surfaces are additive-only (with `[Obsolete]` kept for at least one public release before removal; see [compatibility rules](compatibility.md)).
 - Leave alone: anything `internal`, including through reflection. Don't reference classes in the Config, QoL, Advanced and Rooms DLLs, don't send or read on network channels whose names start with `ratlab.`, and don't edit the `ratlab.*.cfg` files from code.
 - The samples use the [MIT license](../LICENSE), like the rest of the repository. You can copy and change them. Keep the license notice.

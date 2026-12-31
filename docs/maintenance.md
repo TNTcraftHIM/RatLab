@@ -1,6 +1,6 @@
 # 维护手册
 
-**现在的版本是 v57（`0.0.57`），首个公开版。** 下列版本号、默认值和验收步骤按当前源码编写。已有构建与实测的版本、摘要和范围以[验证记录](verification.md)为准。
+**现在的版本是 v1.0.0，首个公开版。** 下列版本号、默认值和验收步骤按当前源码编写。已有构建与实测的版本、摘要和范围以[验证记录](verification.md)为准。
 
 先看[文档地图](README.md)和[验证记录](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只跳过需要 .NET SDK 的 C# 检查，其余 Python 测试、图鉴生成和离线页面核对照常执行。缺少 Node.js 或 .NET SDK 时，脚本在开头就会指出。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。`node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。打包会先执行同一套内容检查。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
 
@@ -90,7 +90,7 @@ python -B eng/release_preflight.py
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 地图来源** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对地图频道 `ratlab.rooms.7.0.0.57`。全员使用同一份完整包，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从 **F8 → 地图 → 地图来源** 进入。按 [RoomSync.Channel](../extensions/RatLab.Rooms/RoomSync.cs) 和 [RoomsPlugin.Version](../extensions/RatLab.Rooms/RoomsPlugin.cs) 核对地图频道 `ratlab.rooms.7.1.0.0`。全员使用同一份完整包，客机跟随房主预设。保留一份指定的职业和任务预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -225,7 +225,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
-在 Windows 上从仓库根目录运行。给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。v57（`0.0.57`）的大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.0.0.57`，地图频道为 `ratlab.rooms.7.0.0.57`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
+在 Windows 上从仓库根目录运行。给所有探针传入同一份完整包，旁边放同批可信 `SHA256SUMS.txt`。v1.0.0 的大厅频道为 `ratlab.lobby.4`，对局频道为 `ratlab.advanced.1.0.0`，地图频道为 `ratlab.rooms.7.1.0.0`。核对插件与探针目标版本，单独记录探针修订。按[本地打包](#本地打包)设置 `RATLAB_GAME_DIR` 和准备加载器即可，验收现有成品时保留原包，不重新打包。下面的命令按版本和时间生成新的副本路径。探针共用回环端口，逐项运行。
 
 **预检。** `LocalPair` 和 `RoomsPair` 的 `prepare.ps1 -CheckPackage` 都以只读方式核对包名、摘要、六个插件路径与必要加载器文件，见[归档检查](../tests/RatLab.LocalPair/Release.ps1)。后续准备命令会编译探针并创建隔离副本，`-CheckOnly` 校验已建副本。这些操作都不启动游戏。
 
@@ -287,7 +287,7 @@ foreach ($room in 18..22) {
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario MissingScreen -Run
 ~~~
 
-**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)，Advanced 绑定 132 个配置键，QoL 3 个，四插件合计 135 个。Rooms 5 个，六插件合计 140 个。其中鼠夹抹药、药夹毒发时间、光圈直径、光圈停留和格斗家挣脱后的厨师眩晕是 v57 新加的。缺件组客机无玩法配置键。**下面的行数和快照数是旧设置页的，六页签的房规板还要重数。** 职业对抗页连标题和返回在内，房主 16 行，客机少重置按钮，共 15 行。核对「毒饵警报」之后是「快速下药」，没有法阵次数开关。数值 `N` 仍为 85 条。
+**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)，Advanced 绑定 132 个配置键，QoL 3 个，四插件合计 135 个。Rooms 5 个，六插件合计 140 个。其中鼠夹抹药、药夹毒发时间、光圈直径、光圈停留和格斗家挣脱后的厨师眩晕是 v1.0.0 新加的。缺件组客机无玩法配置键。**下面的行数和快照数是旧设置页的，六页签的房规板还要重数。** 职业对抗页连标题和返回在内，房主 16 行，客机少重置按钮，共 15 行。核对「毒饵警报」之后是「快速下药」，没有法阵次数开关。数值 `N` 仍为 85 条。
 
 **大厅日志预期（旧设置页）。** 四插件组 `Both` 与客机缺件组 `Missing` 各 49 对快照，房主各写入 75 次。六插件组 `Maps` 共 213 对快照、房主 233 次写入。两项总开关都关时，点「本局」页的「本页恢复默认」会同时打开。复位和返回原状态应保持「老鼠」「厨师」「任务」三页的自定义值。其中 [164 个选图操作](../tests/RatLab.LobbyPair/MapOptions.cs)有 149 个改变设置，15 个只浏览或重选，合计 158 次地图配置写入。部分操作同时更改 `Room` 和 `Mode`，按这个顺序分别计数。三组均要求客机写入 0 次。以上来自源码计数和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)的内存样本，实机点击、画面和网络时序仍待验证。
 
@@ -392,7 +392,7 @@ $cards = "${trio}-cards"
 - **基础冷却**　在「职业对抗 → 厨师通用 → 基础冷却」核对 `[Skills]` 的 `ChefCd`、`ChefMidCd` 和 `ChefLargeCd`。7、10、13 鼠默认分别为 30、26、22 秒。相邻点间按人数线性插值，四舍五入到整秒，两侧沿用最近端点。[抱鼠加速](../src/RatLab.Advanced/Rules/ChefCooldown.cs)只提高抱鼠时走路和蹲走的加速度。开局 3 鼠及以下不加，6、8、12 鼠分别加 15%、25%、35%。中间按人数线性插值，四舍五入到整个百分点，12 鼠以上仍加 35%。空手或持物不受影响。
 - **任务锁定**　「任务」下的 `[Match] GoalLock` 默认关。打开后才显示「7 只鼠锁定（秒）」即 `GoalLockSeconds`，基准 S 可调 1～60 秒，默认 30 秒，升级保留旧值。纯任务局和双开局都按 `S × (53 + N) / 60` 计算，整段四舍五入，半秒向上，限 1～60 秒。关闭任务异化或锁定时不暂停。核对[房主截止时间](../src/RatLab.Advanced/Rules/GoalLockRules.cs)，不要按客机收到通知的时刻再加一遍时长。
 
-**欺诈师的四项数值。** v57 起写在 `[trickster]`，键名是 `cooldown`、`boost`、`decoy` 和 `acceleration`。`decoy` 以 0.1 秒为单位，其余以秒或百分点为单位。不读取也不迁移 `[Skills]` 里的旧键，手调过的房主要在「老鼠 → 欺诈师」重新设置。
+**欺诈师的四项数值。** v1.0.0 起写在 `[trickster]`，键名是 `cooldown`、`boost`、`decoy` 和 `acceleration`。`decoy` 以 0.1 秒为单位，其余以秒或百分点为单位。不读取也不迁移 `[Skills]` 里的旧键，手调过的房主要在「老鼠 → 欺诈师」重新设置。
 
 旧档中的追猎时长和每只加耗可能仍为 8 秒、10%。要只采用这两项新默认值，把 `HuntSeconds` 调到 20，`HuntPressure` 调到 15。在 **F8 → 厨师 → 追猎者** 点「恢复默认」会重置追猎时长、循迹加速、每只笼鼠加耗、报点间隔与标记时长。
 

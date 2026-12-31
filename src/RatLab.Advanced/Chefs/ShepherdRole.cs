@@ -38,16 +38,28 @@ internal sealed class ShepherdRole : RoleLogic
 
     protected override bool OnUse(in RoleUse use)
     {
-        if (Chef is not { } chef || !Shepherd.Begin(chef))
+        if (Chef is not { } chef)
             return false;
+        if (!Shepherd.Begin(chef))
+        {
+            if (Shepherd.Alone(chef))
+                Refuse("shepherd.ally");
+            return false;
+        }
         SyncJump();
         return true;
     }
 
     protected override void OnAgain(in RoleUse use)
     {
-        if (Chef is not { } chef || !Shepherd.Begin(chef))
+        if (Chef is not { } chef)
             return;
+        if (!Shepherd.Begin(chef))
+        {
+            if (Shepherd.Alone(chef))
+                Refuse("shepherd.ally");
+            return;
+        }
         Stealth.Break(chef);
         SyncJump();
     }

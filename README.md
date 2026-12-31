@@ -47,7 +47,7 @@ The host turns each of these on or off. With all of them off, you get the origin
 
 Everyone needs the mod, and everyone needs the same version.
 
-1. Download `RatLab-v57-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest).
+1. Download `RatLab-v1.0.0-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest).
 2. Close the game. Extract the ZIP next to `Rat Game.exe` and choose **Replace all**. The mod loader is included.
 3. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone to join.
 4. Roles and new tasks are already on, so you can start right away. To change the rules, the host presses **F8** in the lobby.
@@ -57,7 +57,7 @@ While roles, new tasks or map changes are running, nobody can join mid-round. La
 
 ## Versions and limits
 
-**v57** · Windows x64 · Rat Game Build 27255890
+**v1.0.0** · Windows x64 · Rat Game Build 27255890
 
 - Rat Lab compares versions when a round starts. If someone is missing the mod or has another version, that round uses the original roles and tasks, and the host sees who it was.
 - Lobbies hold up to 16 players by default, including the chef.

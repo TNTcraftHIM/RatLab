@@ -187,8 +187,8 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Bus.Inject(3, PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));
         Request(3, 4);
-        Require(Bus.Sent.Count == before && DecodeSnapshot(Snapshot(Chef)).Style == ChefStyle.Gambler,
-            "no eligible rat means no wager, cooldown update or second offer");
+        Require(Refusals(before) == 1 && DecodeSnapshot(Snapshot(Chef)).Style == ChefStyle.Gambler,
+            "no eligible rat means one explanation, but no wager, cooldown update or second offer");
         Request(3, 2);
         Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0,
             "an empty draw leaves the original alternative available");

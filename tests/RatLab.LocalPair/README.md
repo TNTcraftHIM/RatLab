@@ -2,7 +2,7 @@
 
 Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个插件，使用原版 NGO 和 UnityTransport。辅助项目不加入解决方案、常规测试或发行包。
 
-**探针还没跟上 v57，先改探针再跑。** [Observation.cs](Observation.cs) 仍要求状态包 382 字节、里面有 66 项参数，下文的偏移也按它写。v57 的技能参数有 69 项，不再放在状态包里，开局随 [`Numbers`](../../docs/protocol.md#numbers) 发一次。照源码看，启动核对就会不通过。
+**探针还没跟上 v1.0.0，先改探针再跑。** [Observation.cs](Observation.cs) 仍要求状态包 382 字节、里面有 66 项参数，下文的偏移也按它写。v1.0.0 的技能参数有 69 项，不再放在状态包里，开局随 [`Numbers`](../../docs/protocol.md#numbers) 发一次。照源码看，启动核对就会不通过。
 
 ## 从成品复跑
 

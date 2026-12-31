@@ -8,6 +8,8 @@ round.mole	你成了内鬼，和厨师一起赢	You're the Mole! Win with the ch
 round.released	你已回到鼠队，恢复原身份	You're back on the rat team with your original role.
 round.recruited	策反成功，放下内鬼后它就能报点	Mole recruited! Let go so they can ping.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
+puppet.taken	{0}拿你当替身，你先动不了	The {0} is using you as a stand-in. You can't move for now.
+puppet.blocked	你替傀儡师挡了一抓，被抓住了	You took the grab for the Puppeteer. You're caught.
 puppet.carried	队友正带着你，醒来时间不变	A teammate is carrying you. You'll wake up as usual.
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
 puppet.escaped	成功脱身，快跑！	You're free. Run!
