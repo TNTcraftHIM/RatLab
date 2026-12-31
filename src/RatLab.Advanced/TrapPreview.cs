@@ -187,7 +187,7 @@ internal static class TrapSource
         Bar("Pressure plate", -44, 1, 8, 4);
         var label = HudArt.SingleLine(HudArt.Rect(tag, "Source", HudArt.Mid, 17, 0, 90, 28),
             20, 13, HudArt.Milk, TextAlignmentOptions.Center);
-        HudArt.Set(label, TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "鼠夹" : "Trap");
+        HudArt.Set(label, NativeHud.Text["trap.source"]);
         var placement = tag.gameObject.AddComponent<TrapSourcePosition>();
         placement.View = screen.transform as RectTransform;
         placement.Chef = chef;

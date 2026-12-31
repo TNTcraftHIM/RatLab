@@ -263,6 +263,21 @@ $expectedErrors = @{
     staleBalancedFighter = 'Wrong display one-fighter-balanced'
     staleBalancedDuel = 'Wrong display one-gunslinger-balanced'
     staleBalancedDuelFallback = 'Wrong display one-gunslinger-balanced'
+    rootsDefaultOff = 'one expected one record matching  OK both root switches default on'
+    missingBothOff = 'Wrong root notice one-neither'
+    extraBothOff = 'Wrong root notice one-combined'
+    resetOnGuest = 'Wrong reset access one-neither'
+    noResetOnHost = 'Wrong reset access host-neither'
+    resetOnlyRoles = 'Wrong display one-reset-both'
+    staleAfterReset = 'Wrong root notice one-reset-both'
+    wrongResetDigest = 'Wrong reset state one-reset-both'
+    wrongUndoDigest = 'Wrong reset state one-reset-neither'
+    resetGuestWrites = 'Wrong reset state one-reset-both'
+    resetHostOneWrite = 'Wrong reset state host-reset-both'
+    resetMissingAck = 'one expected one record matching  OK matching root reset reset-both'
+    wrongBothTag = 'Wrong root notice position or count host-neither'
+    duplicateBothRow = 'Wrong root notice position or count host-neither'
+    bothDuringChallenge = 'Wrong root notice position or count host-choice-neither-16'
     missingHomeNotice = 'Wrong display one-rules Note='
     noSoloDisplay = 'Wrong display one-tasks-only Note='
     soloOnCombined = 'Tasks-only notice on combined page one'
@@ -342,6 +357,22 @@ function Get-FixtureDigest([string]$Value) {
     $stream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($Value))
     try { return (Get-FileHash -InputStream $stream).Hash }
     finally { $stream.Dispose() }
+}
+function Get-FixtureRootMode([string]$Name, [bool]$RolesOn, [bool]$TasksOn) {
+    $key = if (!$RolesOn -and !$TasksOn) { 'home.both-off' } else { 'home.notice' }
+    $items = @(
+        $rulesTitle
+        $balance
+        "Note=$(Get-LobbyLabel $key $english)"
+        if ($role -ceq 'host' -and !($Name -ceq 'neither' -and $Fault -ceq 'noResetOnHost')) {
+            "Button=$(Get-LobbyLabel 'page.reset')"
+        }
+        "$featureKind=$(Get-LobbyLabel 'host.enabled' $english)/$($toggle[[int]$RolesOn])"
+        $rulesLabel
+        "$featureKind=$(Get-LobbyLabel 'host.tasks' $english)/$($toggle[[int]$TasksOn])"
+        if ($TasksOn -and !$RolesOn) { $taskNotice } else { "Note=$(Get-LobbyLabel 'home.tasks' $english)" }
+    )
+    "view=$Name active=[$($items -join ' | ')]"
 }
 function Get-FixtureRoles([string]$Name, [int]$Timing = 1, [int]$Alarm = 0, [int]$Fast = 0) {
     $parent = Get-LobbyLabel 'page.advanced' $english
@@ -601,6 +632,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     foreach ($state in 'tasks-only','neither','roles-only','combined') {
         $stages += $state
         $writes += if ($state -in 'tasks-only','roles-only') { ',ratlab.advanced/Match/Enabled' } else { ',ratlab.advanced/Match/Tasks' }
+        if ($state -ceq 'neither') {
+            $writes += ',ratlab.advanced/Match/Enabled,ratlab.advanced/Match/Tasks' * 2
+        }
         if (!$maps) { continue }
         # Exercise native arrow order independently of the checker's saved-state list.
         $sequence = @('111000','116000','10000')
@@ -701,7 +735,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK MoleSwapTenths default 30 and range 10 to 100',
                 'OK ScoutRest default 6 and range 0 to 60','OK SpiritRest default 0 and range 0 to 60',
                 'OK eleven mouse jobs and eight chef styles default on, poison and priority default off','OK wisp is ranger 13',
-                'OK cage timing defaults on','OK ritual scaling not bound','OK cage timing flag 16 and report 21',
+                'OK both root switches default on','OK cage timing defaults on','OK ritual scaling not bound','OK cage timing flag 16 and report 21',
                 'OK quick poisoning defaults off','OK quick poisoning flag 32, all features 63',
                 'OK fifteen tarot chances default auto and range -1 to 100',
                 'OK care 30, snare 17 and prompt 24, warden ends 25 and holds 26',
@@ -779,7 +813,6 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += Get-FixtureTasks tasks 1
         $rows += Get-FixturePool pool
         $rows += "view=rules active=[$rulesTitle | $balance | $switchRows]"
-        $rows += "view=tasks-only active=[$rulesTitle | $homeNotice | $taskNotice]"
         $rows += "OK role page rows=$(if ($role -ceq 'host') { 16 } else { 15 }) readable and inside screen"
         $rows += Get-FixtureRoles advanced
         $rows += if ($role -eq 'host') {
@@ -829,6 +862,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'OK manual room 20 code 29 layout 22','OK manual room 21 code 30 layout 23',
                 'OK manual room 22 code 31 layout 16'
         }
+        $rootDigests = @{}
         foreach ($stage in $stages) {
             $chanceBlock = if ($fixtureOdds.ContainsKey($stage)) { $fixtureOdds[$stage] } else { $fixtureOdds['odds-restored'] }
             $current = $stage -in 'balance-current','balance-applied'
@@ -928,6 +962,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 }
                 $rows += "view=$stage active=[$($visible -join ' | ')]"
             } elseif ($stage -in 'tasks-only','neither','roles-only','combined') {
+                $rows += Get-FixtureRootMode $stage $roles $tasks
                 $rows += "rules stage=$stage roles=$roles tasks=$tasks readonly=$($role -eq 'one')",
                     "OK independent root switch $stage","OK matching rules $stage"
                 if ($maps) { $rows += "OK initial named map selection $stage","OK original map restored $stage" }
@@ -976,7 +1011,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 }
             }
             $challenge = $selected[0] -in '2','3'
-            $noticeKey = if ($challenge) { 'home.challenge' } else { 'home.notice' }
+            $noticeKey = if ($challenge) { 'home.challenge' } elseif (!$roles -and !$tasks) { 'home.both-off' } else { 'home.notice' }
+            if ($Fault -ceq 'wrongBothTag' -and $stage -ceq 'neither') { $noticeKey = 'home.notice' }
+            if ($Fault -ceq 'bothDuringChallenge' -and $stage -ceq 'choice-neither-16') { $noticeKey = 'home.both-off' }
             $paused = Get-LobbyLabel 'home.challenge'
             $notice = Get-LobbyLabel $noticeKey
             if ($stage -in 'choice-combined-4','choice-combined-5','choice-combined-6') {
@@ -1287,6 +1324,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'missingParameter') { $rules = $rules -creplace '(?m)^N\t[^\n]+@skill\.hunt-pressure\n','' }
             # The missing guest lacks both QoL and Advanced. All other fixtures report
             # the same API and all of the host's listed modules before the first capture.
+            if ($Fault -ceq 'duplicateBothRow' -and $stage -ceq 'neither') {
+                $rules = $rules.Replace("D`t$notice`t@home.both-off`n",("D`t$notice`t@home.both-off`n" * 2))
+            }
             $fullText = $rules
             if ($Mode -cne 'missing') { $rules = $rules -creplace '(?m)^D\t[^\t\r\n]*\t@',"D`t`t@" }
             if ($stage -ceq 'before') {
@@ -1306,6 +1346,20 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $digest = Get-FixtureDigest $(if ($Fault -ceq 'expandedDigest') { $fullText } else { $rules })
             $bytes = [Text.Encoding]::UTF8.GetByteCount($(if ($Fault -ceq 'expandedSize') { $fullText } else { $rules }))
             $rows += "snapshot=$stage sha256=$digest bytes=$bytes"
+            if ($stage -cin 'before','tasks-only','neither') { $rootDigests[$stage] = $digest }
+            if ($stage -ceq 'neither') {
+                foreach ($case in 'both','tasks','neither') {
+                    $name = "reset-$case"
+                    $enabled = $case -ceq 'both'
+                    $tasksOn = $case -cne 'neither'
+                    $savedStage = if ($enabled) { 'before' } elseif ($tasksOn) { 'tasks-only' } else { 'neither' }
+                    $written = if ($role -ceq 'one') { 0 } elseif ($enabled) { 2 } else { 1 }
+                    if ($Fault -ceq 'resetHostOneWrite' -and $written -eq 2) { $written = 1 }
+                    $rows += Get-FixtureRootMode $name $enabled $tasksOn
+                    $rows += "OK isolated root reset $name","OK matching root reset $name"
+                    $rows += "reset stage=$name roles=$enabled tasks=$tasksOn writes=$written readonly=$($role -ceq 'one') sha256=$($rootDigests[$savedStage])"
+                }
+            }
             if ($Fault -eq 'snapshot' -and $role -eq 'host') { $rules += 'lost' }
             [IO.File]::WriteAllText("$dir/$token-$role-rules-$stage.txt",$rules)
         }
@@ -1419,6 +1473,24 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldSwapWindow' { $rows = $rows.Replace("Value=$jumpLabel/3.0","Value=Mole swap window (s)/3.0") }
                 'renamedMoleKey' { $rows = $rows -replace 'MoleSwapTenths default','MoleJumpTenths default' }
                 'wrongRestRange' { $rows = $rows -replace 'range 0 to 60','range 1 to 60' }
+                'rootsDefaultOff' { $rows = $rows.Replace('both root switches default on','both root switches default off') }
+                'missingBothOff' { $rows = $rows.Replace((Get-LobbyLabel 'home.both-off' $english),(Get-LobbyLabel 'home.notice' $english)) }
+                'extraBothOff' { $rows = $rows.Replace('view=combined active=[',"view=combined active=[Note=$(Get-LobbyLabel 'home.both-off' $english) | ") }
+                'resetOnGuest' { $rows = $rows.Replace('view=neither active=[',"view=neither active=[Button=$(Get-LobbyLabel 'page.reset' $true) | ") }
+                'resetOnlyRoles' {
+                    $rows = foreach ($item in $rows) {
+                        if ($item.StartsWith('view=reset-both ')) { $item.Replace("$(Get-LobbyLabel 'host.tasks' $english)/On","$(Get-LobbyLabel 'host.tasks' $english)/Off") } else { $item }
+                    }
+                }
+                'staleAfterReset' {
+                    $rows = foreach ($item in $rows) {
+                        if ($item.StartsWith('view=reset-both ')) { $item.Replace($homeNotice,"Note=$(Get-LobbyLabel 'home.both-off' $english)") } else { $item }
+                    }
+                }
+                'wrongResetDigest' { $rows = $rows.Replace("readonly=True sha256=$($rootDigests.before)","readonly=True sha256=$($rootDigests.neither)") }
+                'wrongUndoDigest' { $rows = $rows.Replace("readonly=True sha256=$($rootDigests.neither)","readonly=True sha256=$($rootDigests.before)") }
+                'resetGuestWrites' { $rows = $rows.Replace('tasks=True writes=0 readonly=True','tasks=True writes=2 readonly=True') }
+                'resetMissingAck' { $rows = $rows -cnotmatch '^OK matching root reset reset-both$' }
                 'missingHomeNotice' { $rows = $rows.Replace($homeNotice,'Note=') }
                 'noSoloDisplay' { $rows = $rows.Replace($taskNotice,'Note=') }
                 'soloOnCombined' { $rows = $rows.Replace('view=rules active=[',"view=rules active=[$taskNotice | ") }
@@ -1653,7 +1725,9 @@ foreach ($fault in 'oldModuleId','wrongModuleShortCode','wrongModuleVersion','re
     'extraRootIssue','issueAbsent','issueMissing','issueVersion','issueBoth','reportEdited','missingGuestCollapse','missingGuestExpand',
     'oldFighterDefault','oldDuelDefault','resetFighterOnBoot','resetDuelOnBoot','ignoredFighterBalance','ignoredDuelBalance',
     'staleDuelHint','lostFighterPreset','lostDuelPreset','staleBalancedFighter','staleBalancedDuel',
-    'missingHomeNotice','noSoloDisplay','soloOnCombined',
+    'missingHomeNotice','noSoloDisplay','soloOnCombined','rootsDefaultOff','missingBothOff','extraBothOff','resetOnGuest',
+    'noResetOnHost','resetOnlyRoles','staleAfterReset','wrongResetDigest','wrongUndoDigest','resetGuestWrites',
+    'resetHostOneWrite','resetMissingAck','wrongBothTag','duplicateBothRow',
     'oldTaskVariantsLabel','wrongTaskOrder','wrongTaskOrderOnWire','unsafe','noNote','buttons','native','restore','wall','details','writes','disk','wrongModules','stale','snapshot','slow','exception','duplicate',
     'oldChannel','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
     'extraRat','oddPresses','coupledCooldown','unrestoredPresses','wrongPressRange','localPresses','wrongPressHint',
@@ -1698,6 +1772,8 @@ foreach ($fault in 'oldModuleId','wrongModuleShortCode','wrongModuleVersion','re
     'missingVersion','guestWritableMode','oldPluginRelease') {
     Test-LobbySample both $fault
 }
+Test-LobbySample missing missingBothOff
+Test-LobbySample missing resetOnGuest
 Test-LobbySample missing wrongRootIssue
 Test-LobbySample missing wrongRosterIssue
 Test-LobbySample missing oldMissingSummary
@@ -1731,7 +1807,7 @@ foreach ($roomId in 18..22) {
         Test-LobbySample maps "$field-$roomId"
     }
 }
-foreach ($fault in 'lostMapCompression','tenMapBound','addedToRandom','missingMapInterface','mapModuleNameMixup','oldNewSource','wrongManualOrder','oldRandomPool','lostManualPreset','wrongSourceReturn',
+foreach ($fault in 'bothDuringChallenge','lostMapCompression','tenMapBound','addedToRandom','missingMapInterface','mapModuleNameMixup','oldNewSource','wrongManualOrder','oldRandomPool','lostManualPreset','wrongSourceReturn',
     'reversedMapWrites','missingRoomWrite','oldRandomWire','sameRandomWire','manualOnlyMissing','leakedCustomRow',
     'oldRooms','oldMapRelease','choiceIndex','choiceLeak','staleChoice','notRestored','editableChoice','missingMapStep','wrongRootCount','wrongDrawing','noDrawing',
     'wrongExpansion','wrongMission','missingPlainHint','missingTasksHint','wrongHostDrawing','wrongFolder','wrongFile','guestCopy','missingRolesHint','noRequirements','staleDrawing','staleFolder','pausedExpansion','missingReadback',

@@ -95,6 +95,17 @@ internal static partial class Scenarios
     }
 
     // Enter on the module home with both systems enabled. Restore that preset before the gameplay scenarios.
+    private static void RequireBothOffNotice(TextTable text)
+    {
+        string roles = text["host.enabled"], tasks = text["host.tasks"];
+        string note = text["home.both-off"], reset = text["page.reset"];
+        Require(!UiProbe.Toggles[roles] && !UiProbe.Toggles[tasks] && UiProbe.Notes.Contains(note) &&
+            note.Contains(roles) && note.Contains(tasks) && note.Contains(reset) &&
+            !UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.challenge"]) &&
+            !UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Buttons.Contains(reset) == !Panel.ReadOnly,
+            "the disabled preset names both switches and the host's reset action in the current language");
+    }
+
     private static void CheckIndependentTaskPages(TextTable text)
     {
         var roles = MatchOption("Enabled");
@@ -113,6 +124,9 @@ internal static partial class Scenarios
             "the host can prepare quick poisoning independently of bait alerts");
         BackToPage("职业与任务");
         Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
+        Draw();
+        Require(UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.both-off"]),
+            "roles alone keep the normal version notice");
         OpenFeature("任务异化");
         Require(Inactive(), "disabled tasks do not advertise active layouts or a selected task count");
         OpenFeature("随机任务点");
@@ -127,12 +141,36 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         Require(Draw("职业对抗") && !roles.Value && !tasks.Value,
             "start the module reset with both switches off so either missing reset is observable");
+        int saves = _advanced.Config.Saves;
+        Draw();
+        RequireBothOffNotice(text);
+        const string id = "example.both-off-challenge";
+        var modules = BepInEx.Bootstrap.Chainloader.PluginInfos;
+        modules.Add(id, new BepInEx.PluginInfo { Instance = new GoalPlugin { Selected = true } });
+        try
+        {
+            Draw();
+            Require(UiProbe.Notes.Contains(text["home.challenge"]) && !UiProbe.Notes.Contains(text["home.both-off"]) &&
+                !UiProbe.Notes.Contains(text["home.notice"]), "a selected challenge takes precedence over both disabled switches");
+        }
+        finally
+        {
+            modules.Remove(id);
+        }
+        SokLoc.instance.CurrentLanguage = "English";
+        Draw();
+        RequireBothOffNotice(text);
+        SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(!roles.Value && !tasks.Value && _advanced.Config.Saves == saves,
+            "previewing a challenge and switching languages do not enable or save either option");
         Require(Draw("恢复本页默认") && roles.Value && tasks.Value &&
             !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value &&
             MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
             "home reset enables both systems without rewriting their child settings");
         Require(Draw("职业对抗") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            UiProbe.Notes.Contains(text["home.notice"]) && text["home.notice"].Contains("全员同版") &&
+            UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.both-off"]) &&
+            text["home.notice"].Contains("全员同版") &&
             text["tasks.solo"].Contains("角色沿用原版"),
             "the module home distinguishes the version requirement from task-only play with native roles");
         OpenFeature("任务异化");
@@ -363,6 +401,13 @@ internal static partial class Scenarios
             !UiProbe.Buttons.Contains(button) && !UiProbe.Notes.Contains(scope);
         Require(button == "应用本版平衡（14 项）" && UpToDate(),
             "the current balance appears above the role and task switches on the module home");
+        var roles = MatchOption("Enabled");
+        var tasks = MatchOption("Tasks");
+        var original = (roles.Value, tasks.Value);
+        if (roles.Value)
+            Require(Draw(text["host.enabled"]), "disable roles before testing a saved balance");
+        if (tasks.Value)
+            Require(Draw(text["host.tasks"]), "disable tasks before testing a saved balance");
         foreach (var (key, value) in old)
             Skill(key).Value = value;
         var others = Presets.Where(p => !p.HostOnly && old.All(entry => entry.Item1 != p.Key)).ToArray();
@@ -371,6 +416,14 @@ internal static partial class Scenarios
         HostTimer("WatchTenths").Value = 12;
         int saves = _advanced.Config.Saves;
         Draw();
+        RequireBothOffNotice(text);
+        var reopened = new ConfigFile(_advanced.Config.ConfigFilePath, false) { SaveOnConfigSet = false };
+        var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
+        Activator.CreateInstance(type, reopened);
+        Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&
+            !((ConfigEntry<bool>)reopened.Items[("Match", "Tasks")]).Value && reopened.Saves == 0 &&
+            old.All(p => ((ConfigEntry<int>)reopened.Items[("Skills", p.Item1)]).Value == p.Item2),
+            "reopening the saved preset preserves both disabled switches and all fourteen previous skill values");
         Require(old.All(p => Skill(p.Item1).Value == p.Item2) && _advanced.Config.Saves == saves &&
             NearTop(button) && UiProbe.Buttons.Contains(button) && UiProbe.Notes.Contains(scope) &&
             !UiProbe.Notes.Contains(current), "the home offers a single explicit update before either switch and preserves imported values");
@@ -379,15 +432,25 @@ internal static partial class Scenarios
             !UiProbe.Notes.Contains(current) && !Draw(button) && _advanced.Config.Saves == saves,
             "the role detail cannot repeat or invoke the home balance action");
         BackToPage("职业与任务");
-        Require(Draw(button) && old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
+        Require(Draw(button) && !roles.Value && !tasks.Value &&
+            old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
             others.Length == 53 && others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
             Skill(nameof(Tuning.ScoutRest)).Value == 6 && Skill(nameof(Tuning.SpiritRest)).Value == 0 &&
             Skill(nameof(Tuning.ListenScanTenths)).Value == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12 &&
             Skill(nameof(Tuning.GambleSeconds)).Value == 6 && Skill(nameof(Tuning.FighterTugs)).Value == 8 &&
             Skill(nameof(Tuning.DuelStunTenths)).Value == 15,
-            "one click restores all fourteen values while retaining the other 53 settings and the Warden's alert delay");
+            "applying balance restores fourteen values and leaves both switches, fifty-three other settings and the alert delay alone");
         Draw();
+        RequireBothOffNotice(text);
         Require(UpToDate(), "customizing only unrelated timers keeps the current status visible");
+        Skill(nameof(Tuning.GambleSeconds)).Value = 8;
+        Require(Draw(text["page.reset"]) && roles.Value && tasks.Value && Skill(nameof(Tuning.GambleSeconds)).Value == 8 &&
+            others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12,
+            "resetting the home page enables both modes without applying the balance update");
+        Draw();
+        Require(UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.both-off"]) &&
+            NearTop(button) && Draw(button) && Skill(nameof(Tuning.GambleSeconds)).Value == 6,
+            "the refreshed home still offers an explicit balance update for the saved eight-second guessing time");
         foreach (var (key, prior) in old)
         {
             Skill(key).Value = prior;
@@ -398,6 +461,7 @@ internal static partial class Scenarios
         foreach (var other in others)
             other.Entry.Value = other.Initial;
         HostTimer("WatchTenths").Value = 6;
+        (roles.Value, tasks.Value) = original;
         Draw();
     }
 

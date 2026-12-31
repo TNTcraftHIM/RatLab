@@ -11,15 +11,16 @@ internal static class DrunkRun
     private static BeerTapInteractable[] _taps;
     private static bool[] _open;
     private static PlayerController _opener;
-    private static bool _empty, _failed;
+    private static bool _empty;
     private static CustomButton _unstuck;
     private static int _sips;
 
     internal static bool Active => Room.Ready && Room.Current == Course.DrunkRun && _rat && _bar;
     internal static bool Completed { get; private set; }
     internal static bool Returning => _sips >= 5 && _rat && _rat.DrunkAmountVar.Value > 0f;
+    private static bool NeedsSober => _sips == 0 && _rat && _rat.IsDrunk;
     internal static string Goal => PracticeHud.Copy[Completed ? "drunk.done" : Returning ? "drunk.home" :
-        _failed ? "drunk.fail" : "drunk.fill"];
+        NeedsSober ? "drunk.fail" : "drunk.fill"];
     internal static string Hint
     {
         get
@@ -27,12 +28,12 @@ internal static class DrunkRun
             float amount = _rat ? Mathf.Clamp01(_rat.DrunkAmountVar.Value) : 0f;
             int percent = amount > 0f ? Mathf.Max(1, Mathf.FloorToInt(amount * 100f)) : 0;
             string level = PracticeHud.Copy.Format("drunk.level", percent);
-            return Completed || Returning ? level : $"{level}  ·  {_sips}/5";
+            int credit = Mathf.Min(_sips, Mathf.FloorToInt(amount * 5f));
+            return Completed || Returning ? level : $"{level}  ·  {credit}/5";
         }
     }
 
-    // 失败后原版醉意可能还满着。此时只保留换课、重练，避免提示玩家继续灌酒。
-    internal static string Controls => Completed || Returning || (_failed && _rat && _rat.IsDrunk)
+    internal static string Controls => Completed || Returning || NeedsSober
         ? null : PracticeHud.Copy.Prompt("drunk.controls", PracticeHud.UseKey);
 
     internal static bool Begin()
@@ -92,8 +93,8 @@ internal static class DrunkRun
             Fail();
             return;
         }
-        // 满醉后继续喝，原版先把 1 写成 1.2，下一次 Update 又压回 1。两次都不算有效口数。
-        if (after <= before || before >= 1f || Returning)
+        // 只从清醒开始新的一趟。事件触发时醉意已写入，须看喝之前的值，避免半醉复喝后进度卡在 3/5。
+        if (after <= before || before >= 1f || Returning || (_sips == 0 && before > 0f))
             return;
 
         // 本机原版的瞬时交互在酒流仍是当前可用目标时同步加醉。酒洼和停流都不能凑口数。
@@ -104,7 +105,6 @@ internal static class DrunkRun
             var tap = stream.GetComponentInParent<BeerTapInteractable>();
             if (!tap || !tap.IsOpenVar.Value || System.Array.IndexOf(_taps, tap) < 0)
                 continue;
-            _failed = false;
             // 如果前几口已经开始消退，还得再补到满格。
             _sips = Mathf.Min(_sips + 1, after >= 1f ? 5 : 4);
             return;
@@ -114,10 +114,8 @@ internal static class DrunkRun
 
     private static void Fail()
     {
-        if (Completed || _sips == 0)
-            return;
-        _sips = 0;
-        _failed = true;
+        if (!Completed)
+            _sips = 0;
     }
 
     internal static void BeforeMove(RatController rat)
@@ -166,6 +164,6 @@ internal static class DrunkRun
         _open = null;
         _opener = null;
         _sips = 0;
-        Completed = _failed = false;
+        Completed = false;
     }
 }

@@ -116,7 +116,7 @@ internal static partial class Scenarios
             BitConverter.ToUInt32(packet.Bytes, 1) == BitConverter.ToUInt32(report.Bytes, 1)),
             "host snapshots reach only clients who reported, including when no Config renderer is installed");
         var snapshot = replies.Last().Bytes;
-        byte[] changed = null, tasksOnly = null, compact = null, mapPacket = null;
+        byte[] changed = null, tasksOnly = null, compact = null, disabled = null, mapPacket = null;
         if (enabled != null)
         {
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
@@ -153,7 +153,7 @@ internal static partial class Scenarios
                 rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
                 "the 16 KiB lobby snapshot contains every skill and all fifteen translated effective percentages");
-            compact = CheckCompactNotes(host, manifest, rules);
+            compact = CheckCompactNotes(host, manifest, rules, out disabled);
             Chance(TarotCard.Angel).Value = Chance(TarotCard.Death).Value = TarotOdds.Auto;
             foreach (var p in Presets)
                 p.Entry.Value = p.Initial;
@@ -210,7 +210,7 @@ internal static partial class Scenarios
         Require(!host.CustomMessagingManager.Registered(TestProtocol.Lobby) && host.DisconnectSubscribers == 0 &&
             sent.Count == 2, "rejoining the lobby replaces the host binding and requests a fresh snapshot");
         if (menu)
-            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, mapPacket, enabled);
+            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, disabled, mapPacket, enabled);
         Game.CurrentGameState.Value = GameState.InitializingGame;
         Require(sent.Count == (menu ? 2 : 3) && (menu || sent[1].Bytes.SequenceEqual(sent[2].Bytes)),
             "only an unacknowledged guest repeats its exact lobby report when the load starts");
@@ -297,14 +297,14 @@ internal static partial class Scenarios
         host.CustomMessagingManager.Inject(id, packet, TestProtocol.Lobby);
     }
 
-    private static byte[] CheckCompactNotes(NetworkManager host, string manifest, string original)
+    private static byte[] CheckCompactNotes(NetworkManager host, string manifest, string original, out byte[] disabled)
     {
         const string marker = "D\t\t@map.fast-poison\n";
         string full = "D\t" + new TextTable(_advanced.GetType(), "settings")["map.fast-poison"];
         var replies = host.CustomMessagingManager.Sent;
         Require(original.Contains(full) && !original.Contains("D\t\t@"),
             "a peer who has not reported needs the host's full descriptions");
-        byte[] Compact()
+        byte[] Compact(bool off = false)
         {
             int start = replies.Count;
             Time.time += .375f;
@@ -314,7 +314,9 @@ internal static partial class Scenarios
             var packet = replies.Skip(start).LastOrDefault(m => m.Id == 1).Bytes;
             Require(packet != null, "matching reports publish a fresh snapshot for an existing guest");
             string rules = PublishedRules(packet);
-            Require(rules.Contains(marker) && !rules.Contains(full) && rules.Contains("D\t\t@rats.draw,4,0\n") &&
+            Require(rules.Contains(marker) && !rules.Contains(full) &&
+                rules.Contains(off ? "D\t\t@rats.off\n" : "D\t\t@rats.draw,4,0\n") &&
+                rules.Contains("D\t\t@home.both-off\n") == off && rules.Contains("D\t\t@home.notice\n") != off &&
                 Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 &&
                 Presets.All(p => rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n")) &&
                 Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
@@ -325,6 +327,22 @@ internal static partial class Scenarios
         for (ulong id = 2; id <= 4; id++)
             ReportModules(host, id, manifest);
         var compact = Compact();
+        var roles = MatchOption("Enabled");
+        var tasks = MatchOption("Tasks");
+        var saved = (roles.Value, tasks.Value);
+        try
+        {
+            roles.Value = tasks.Value = false;
+            int writes = _advanced.Config.Saves;
+            disabled = Compact(off: true);
+            Require(!roles.Value && !tasks.Value && _advanced.Config.Saves == writes,
+                "publishing the disabled preset never turns a feature on or saves over the host's values");
+        }
+        finally
+        {
+            (roles.Value, tasks.Value) = saved;
+        }
+        Compact();
         foreach (string peer in new[]
         {
             string.Join("|", manifest.Split('|').Where(row => !row.StartsWith("ratlab.advanced=", StringComparison.Ordinal))),
@@ -685,7 +703,7 @@ internal static partial class Scenarios
     }
 
     private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly,
-        byte[] compact, byte[] mapPacket, ConfigEntry<bool> enabled)
+        byte[] compact, byte[] disabled, byte[] mapPacket, ConfigEntry<bool> enabled)
     {
         var messages = guest.CustomMessagingManager;
         PressF8();
@@ -744,11 +762,24 @@ internal static partial class Scenarios
             var balance = copy["skill.rebalance"];
             int saves = _advanced.Config.Saves;
             Require(UiProbe.Notes.Contains(copy["skill.rebalance-current"]) &&
+                UiProbe.Notes.Contains(copy["home.notice"]) && !UiProbe.Notes.Contains(copy["home.both-off"]) &&
                 !UiProbe.Buttons.Contains(balance) && !Draw(balance),
                 "a guest sees the host's current balance status without the edit action");
+            messages.Inject(0, ForGuest(disabled), TestProtocol.Lobby);
+            foreach (string language in new[] { "English", "Chinese (Simplified)" })
+            {
+                SokLoc.instance.CurrentLanguage = language;
+                Draw();
+                RequireBothOffNotice(copy);
+                Require(Panel.ReadOnly && UiProbe.Notes.Contains(copy["skill.rebalance-scope"]) &&
+                    !UiProbe.Buttons.Contains(copy["skill.rebalance"]) && !Draw(copy["page.reset"]) &&
+                    !Draw(copy["skill.rebalance"]) && !enabled.Value && !tasks.Value && _advanced.Config.Saves == saves,
+                    "a guest reads the host's reset hint in either language without applying defaults or balance changes");
+            }
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Notes.Contains(copy["skill.rebalance-scope"]) &&
+                UiProbe.Notes.Contains(copy["home.notice"]) && !UiProbe.Notes.Contains(copy["home.both-off"]) &&
                 !UiProbe.Notes.Contains(copy["skill.rebalance-current"]) && !UiProbe.Buttons.Contains(balance) &&
                 !Draw(balance) && _advanced.Config.Saves == saves && Presets.All(p => p.Entry.Value == p.Initial),
                 "a customized host preset cannot expose a write action or overwrite any guest value");

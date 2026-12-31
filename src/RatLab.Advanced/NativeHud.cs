@@ -133,7 +133,7 @@ internal static partial class NativeHud
     {
         private readonly TextMeshProUGUI _label;
         private readonly Color _normal;
-        private (string Key, string Language, float Value, int Extra) _last;
+        private (string Key, string Language, float Value, int Extra, bool Negative) _last;
 
         public StatusLine(string name, Color color, int size = 20)
         {
@@ -156,15 +156,18 @@ internal static partial class NativeHud
         public void ShowText(ref float bottom, string text)
         {
             _last = default;
-            if (Place(ref bottom, text != null))
-                HudArt.Set(_label, text);
+            if (!Place(ref bottom, text != null))
+                return;
+            if (_label.color != _normal)
+                _label.color = _normal;
+            HudArt.Set(_label, text);
         }
 
         public bool Draw(ref float bottom, string key, float value = 0, int extra = 0, bool negative = false)
         {
             if (!Place(ref bottom, key != null))
                 return false;
-            var current = (key, _language, value, extra);
+            var current = (key, _language, value, extra, negative);
             if (current == _last)
                 return false;
             _last = current;

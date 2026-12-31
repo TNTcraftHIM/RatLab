@@ -294,7 +294,7 @@
 
 ### 醉鼠归巢
 
-开局站在吧台中间的接酒盘上。对准酒头按 **E** 开阀，再低头对准酒流连按 **E** 喝 5 口。看到醉意 **100%** 后就动身，趁醉意还在钻回鼠窝。最后一口过后约 30 秒，醉意才开始下降。途中醒酒就回吧台重新喝满。按 **R** 从头练。
+开局站在吧台中间的接酒盘上。对准酒头按 **E** 开阀，再低头对准酒流连按 **E** 喝 5 口。看到「趁醉意还在，钻回鼠窝」再出发。最后一口过后约 30 秒，醉意开始下降。醒酒后可直接重喝。脱困或掉出地图会让这趟作废，即使醉意仍是 **100%** 也不算。按 **R** 重练，或先吃东西醒酒再回吧台喝满。
 
 ### 密室偷吃
 
@@ -592,7 +592,7 @@ Finishing one task reveals the candles. On Easy, blow out three ordinary table c
 
 ### Rescue, tasks and custom maps
 
-**Tasks → Tipsy trip home.** You start on the drip tray under the middle beer tap. Press **E** on the tap, aim down at the stream and tap **E** five times. Once you reach **100%**, take a tube home before you sober up. The meter starts dropping about 30 seconds after your last sip. If it empties, return to the bar and try again.
+**Tasks → Tipsy trip home.** You start on the drip tray under the middle beer tap. Press **E** on the tap, aim down at the stream and tap **E** five times. When the goal says to head home, take a tube back before you sober up. The meter starts dropping about 30 seconds after your last sip. Using Unstuck or falling out of the map cancels the trip even if the meter still reads **100%**. Press **R** to retry, or eat to sober up before drinking again.
 
 **Tasks → Vault snack.** Jump up to the book sticking out of the office bookcase and press **E** to pull it. Go to the northwest corner of the dining room and enter the hidden room. Take a cheese wedge from the north wall shelf. Carry it home through a tube and hold the right mouse button to finish eating inside the nest. Only a wedge from that room counts. Entering, leaving or restarting this drill reloads the restaurant to reset the door and cheese.
 
