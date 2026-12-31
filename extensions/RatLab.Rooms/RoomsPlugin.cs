@@ -150,6 +150,21 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         return selected;
     }
 
+    private const int MapPageSize = 5;
+    private static int _lastManualRoom = ShortcutRoute.ManualMaps[0].Room;
+    private static int _mapBrowsePage = -1;
+    private static (string Language, int Map, int Page) _browseCacheKey;
+    private static string _browseToggleCaption, _browseSwitchCaption;
+    private static readonly string[] _browseItemCaptions = new string[MapPageSize];
+
+    private static bool IsManualRoom(int room)
+    {
+        for (int i = 0; i < ShortcutRoute.ManualMaps.Length; i++)
+            if (ShortcutRoute.ManualMaps[i].Room == room)
+                return true;
+        return false;
+    }
+
     private static Variant CurrentVariant => _mode.Value switch
     {
         Remix => Variant.Remix,
@@ -161,6 +176,9 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
 
     private static void ChangeVariant(Variant selected)
     {
+        if (IsManualRoom(_room.Value))
+            _lastManualRoom = _room.Value;
+        _mapBrowsePage = -1;
         if (selected is Variant.Original or Variant.Remix)
         {
             _mode.Value = selected == Variant.Original ? Restaurant : Remix;
@@ -169,7 +187,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         int room = selected switch
         {
             Variant.Random => ShortcutRoute.RandomReorder,
-            Variant.Manual => ShortcutRoute.ManualMaps[0].Room,
+            Variant.Manual => _lastManualRoom,
             _ => 0
         };
         if (_room.Value != room)
@@ -183,7 +201,10 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         int current = _mode.Value == Shuffle ? 1 : 0;
         int source = Choice(panel, current, "rooms.select", Modes);
         if (source != current)
+        {
             _mode.Value = source == 1 ? Shuffle : Restaurant;
+            _mapBrowsePage = -1;
+        }
         if (source == 1)
         {
             panel.Note(Words.Label("rooms.challenge"));
@@ -213,7 +234,13 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             int index = ShortcutRoute.ManualIndex(_room.Value);
             int map = Choice(panel, index, "rooms.map", Maps);
             if (map != index)
+            {
                 _room.Value = ShortcutRoute.ManualMaps[map].Room;
+                if (_mapBrowsePage >= 0)
+                    _mapBrowsePage = map / MapPageSize;
+            }
+            _lastManualRoom = _room.Value;
+            map = BrowseMaps(panel, map);
             note = MapNotes[map];
         }
         if (ReorderSelected)
@@ -224,6 +251,76 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             return;
         }
         Expansion(panel, selected == Variant.Annex);
+    }
+
+    // 仅使用 Panel.Button 供房主交互浏览，后台快照采集忽略按钮，新增 0 行 0 字节且客机不可见。
+    private static int BrowseMaps(Panel panel, int map)
+    {
+        int pageCount = (Maps.Length + MapPageSize - 1) / MapPageSize;
+        int page = _mapBrowsePage;
+        if (page >= pageCount)
+            page = _mapBrowsePage = -1;
+        UpdateBrowseCaptions(map, page, pageCount);
+
+        bool toggle = panel.Button(_browseToggleCaption);
+        int picked = -1;
+        bool switched = false;
+        if (page >= 0)
+        {
+            int start = page * MapPageSize;
+            int count = Math.Min(MapPageSize, Maps.Length - start);
+            for (int i = 0; i < count; i++)
+                if (panel.Button(_browseItemCaptions[i]))
+                    picked = start + i;
+            switched = pageCount > 1 && panel.Button(_browseSwitchCaption);
+        }
+
+        if (picked >= 0)
+        {
+            if (picked != map)
+            {
+                map = picked;
+                _room.Value = ShortcutRoute.ManualMaps[map].Room;
+                _lastManualRoom = _room.Value;
+            }
+            _mapBrowsePage = -1;
+        }
+        else if (toggle)
+            _mapBrowsePage = page < 0 ? map / MapPageSize : -1;
+        else if (switched)
+            _mapBrowsePage = (page + 1) % pageCount;
+        return map;
+    }
+
+    private static void UpdateBrowseCaptions(int map, int page, int pageCount)
+    {
+        var key = (TextTable.Language, map, page);
+        if (_browseToggleCaption != null && _browseCacheKey == key)
+            return;
+        _browseCacheKey = key;
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        _browseToggleCaption = page < 0
+            ? string.Format(culture, "{0} ({1}/{2}) +", Words["rooms.manual"], map + 1, Maps.Length)
+            : string.Format(culture, "{0} [{1}/{2}] -", Words["rooms.manual"], page + 1, pageCount);
+        if (page < 0)
+            return;
+        int start = page * MapPageSize;
+        int count = Math.Min(MapPageSize, Maps.Length - start);
+        for (int i = 0; i < count; i++)
+        {
+            int index = start + i;
+            _browseItemCaptions[i] = index == map
+                ? string.Format(culture, "• {0}. {1}", index + 1, Words[Maps[index]])
+                : string.Format(culture, "{0}. {1}", index + 1, Words[Maps[index]]);
+        }
+        if (pageCount > 1)
+        {
+            int next = (page + 1) % pageCount;
+            int nextStart = next * MapPageSize;
+            int nextEnd = Math.Min(Maps.Length, nextStart + MapPageSize);
+            _browseSwitchCaption = string.Format(culture, "{0}/{1} > {2}/{1} ({3}-{4})",
+                page + 1, pageCount, next + 1, nextStart + 1, nextEnd);
+        }
     }
 
     private static void Expansion(Panel panel, bool annex)

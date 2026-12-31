@@ -67,6 +67,8 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         Unregister();
         Harmony.UnpatchID(Id);
         Session.Close();
+        NativeHud.ClearActionDisplayCache();
+        HudArt.ClearOutlinedMaterials();
     }
 
     private void Update()

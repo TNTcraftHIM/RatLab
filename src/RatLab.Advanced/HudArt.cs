@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,12 +19,23 @@ internal static class HudArt
     public static readonly Vector2 Mid = new(.5f, .5f);
     // 判定提示共用准星上方的位置，避开左上任务清单和下方救援条。
     public static readonly Vector2 CheckPrompt = new(.5f, .7f);
+    private const float DefaultOutlineWidth = .24f;
+    private static readonly Dictionary<(TMP_FontAsset Font, Material Base, int Width), Material> OutlinedMaterials = new();
+
+    internal static float FitWidthScale(Rect area, float baseWidth, float margin = 24f)
+    {
+        if (baseWidth <= 0f)
+            return 1f;
+        return area.width > margin ? Mathf.Clamp01((area.width - margin) / baseWidth) : .5f;
+    }
 
     internal static GameMessageElement Notice(GameScreen screen, string text, float duration)
     {
         var notice = Object.Instantiate(screen.GameMessageElementPrefab, screen.GameMessageParent, false);
         notice.PlaySoundOnDestroy = false;
         notice.Timer = 10f - duration; // 原版计到 10 秒收起。
+        notice.MessageText.richText = false;
+        notice.MessageText.parseCtrlCharacters = false;
         notice.MessageText.text = text;
         return notice;
     }
@@ -83,27 +95,89 @@ internal static class HudArt
     {
         var label = Label(rect, size, color, align, outlined);
         label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Ellipsis;
+        label.parseCtrlCharacters = false;
         label.fontSizeMax = size;
         label.fontSizeMin = minimum;
         label.enableAutoSizing = true;
         return label;
     }
 
+    private static Material OutlinedMaterial(TMP_FontAsset font, Material baseMaterial, float outlineWidth)
+    {
+        if (!font || !baseMaterial)
+            return baseMaterial;
+        PruneOutlinedMaterials();
+        int widthKey = Mathf.RoundToInt(outlineWidth * 1000f);
+        var key = (font, baseMaterial, widthKey);
+        if (OutlinedMaterials.TryGetValue(key, out var cached))
+        {
+            if (cached)
+            {
+                if (cached.mainTexture != baseMaterial.mainTexture)
+                    cached.mainTexture = baseMaterial.mainTexture;
+                return cached;
+            }
+            OutlinedMaterials.Remove(key);
+        }
+        ShaderUtilities.GetShaderPropertyIDs();
+        var outlined = new Material(baseMaterial)
+        {
+            name = baseMaterial.name + " (RatLab Outlined)",
+            hideFlags = HideFlags.DontSave
+        };
+        outlined.EnableKeyword(ShaderUtilities.Keyword_Outline);
+        if (outlined.HasProperty(ShaderUtilities.ID_OutlineColor))
+            outlined.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+        if (outlined.HasProperty(ShaderUtilities.ID_OutlineWidth))
+            outlined.SetFloat(ShaderUtilities.ID_OutlineWidth, outlineWidth);
+        if (outlined.HasProperty(ShaderUtilities.ID_GradientScale))
+            ShaderUtilities.UpdateShaderRatios(outlined);
+        OutlinedMaterials[key] = outlined;
+        return outlined;
+    }
+
+    private static void PruneOutlinedMaterials()
+    {
+        if (OutlinedMaterials.Count == 0)
+            return;
+        List<(TMP_FontAsset Font, Material Base, int Width)> stale = null;
+        foreach (var pair in OutlinedMaterials)
+        {
+            if (pair.Key.Font && pair.Key.Base && pair.Value)
+                continue;
+            if (pair.Value)
+                Object.Destroy(pair.Value);
+            stale ??= new();
+            stale.Add(pair.Key);
+        }
+        if (stale == null)
+            return;
+        foreach (var key in stale)
+            OutlinedMaterials.Remove(key);
+    }
+
+    internal static void ClearOutlinedMaterials()
+    {
+        foreach (var material in OutlinedMaterials.Values)
+            if (material)
+                Object.Destroy(material);
+        OutlinedMaterials.Clear();
+    }
+
     internal static void ApplyFont(TextMeshProUGUI label, TextMeshProUGUI source, bool outlined)
     {
-        var font = FontManager.instance.GetFont(FontType.Regular);
+        var font = FontManager.instance ? FontManager.instance.GetFont(FontType.Regular) : null;
         label.font = font;
         label.fontStyle = RatLab.API.TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)"
             ? FontStyles.Bold : FontStyles.Bold | FontStyles.Italic;
-        var material = source && source.font == font && source.fontSharedMaterial
+        var baseMaterial = source && source.font == font && source.fontSharedMaterial
             ? source.fontSharedMaterial : font ? font.material : null;
+        if (!baseMaterial)
+            return;
+        var material = outlined ? OutlinedMaterial(font, baseMaterial, DefaultOutlineWidth) : baseMaterial;
         if (material)
             label.fontSharedMaterial = material;
-        if (outlined)
-        {
-            label.outlineColor = Color.black;
-            label.outlineWidth = .24f;
-        }
     }
 
     public static void Set(TextMeshProUGUI label, string text)

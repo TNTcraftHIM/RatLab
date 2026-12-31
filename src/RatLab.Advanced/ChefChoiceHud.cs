@@ -36,23 +36,27 @@ internal static class ChefChoiceHud
             HudArt.Paint(cap, screen.SprintBar.sprite, HudArt.Ink);
             Keycap = Label(cap, 0, 0, 62, 36, 23, Color.white);
             Name = Label(Root, 35, 0, 200, 44, 30, HudArt.Ink);
-            Detail = Label(Root, 0, -47, 306, 36, 23, Color.white, true);
+            Detail = Label(Root, 0, -58, 292, 54, 23, Color.white, outlined: true, wrap: true);
         }
     }
 
     private static TextMeshProUGUI Label(RectTransform parent, float x, float y, float width, float height,
-        int size, Color color, bool outlined = false)
+        int size, Color color, bool outlined = false, bool wrap = false)
     {
         var rect = HudArt.Rect(parent, "Text", HudArt.Mid, x, y, width, height);
-        return HudArt.SingleLine(rect, size, 16, color, TextAlignmentOptions.Center, outlined);
+        var align = wrap ? TextAlignmentOptions.Top : TextAlignmentOptions.Center;
+        var label = HudArt.SingleLine(rect, size, wrap ? 15 : 16, color, align, outlined);
+        if (wrap)
+            label.textWrappingMode = TextWrappingModes.Normal;
+        return label;
     }
 
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_root);
-        _root = HudArt.Rect(screen.transform, "RatLab Chef Choice", HudArt.Top, 0, -18, 960, 180);
-        _title = Label(_root, 0, 67, 930, 46, 33, HudArt.Gold, true);
-        _hint = Label(_root, 0, -70, 930, 40, 24, HudArt.Milk, true);
+        _root = HudArt.Rect(screen.transform, "RatLab Chef Choice", HudArt.Top, 0, -18, 960, 200);
+        _title = Label(_root, 0, 77, 930, 46, 33, HudArt.Gold, true);
+        _hint = Label(_root, 0, -81, 930, 38, 24, HudArt.Milk, true);
         for (int i = 0; i < Options.Length; i++)
             Options[i] = new Option(screen, i == 0);
         _language = TextTable.Language;
@@ -125,10 +129,7 @@ internal static class ChefChoiceHud
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
         if (screen.transform is RectTransform canvas)
-        {
-            float scale = Mathf.Clamp01((canvas.rect.width - 40) / (320 * offer.Count));
-            _root.localScale = Vector3.one * scale;
-        }
+            _root.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 320f * offer.Count, 40f);
         HudArt.Visible(_root, true);
         bool update = _count != offer.Count || _device != Device(input);
         if (update)

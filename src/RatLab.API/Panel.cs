@@ -128,6 +128,8 @@ public sealed partial class Panel : BaseUnityPlugin
     private static object _screen;
     private int _moduleOffset;
     private bool _leaving;
+    private string _choiceLanguage;
+    private readonly Dictionary<(TextTable Table, string[] Keys), string[]> _choiceCache = new();
 
     private static bool ValidKey(string key) => !string.IsNullOrWhiteSpace(key) &&
         key.Length <= 128 && key.IndexOfAny(InvalidKeys) < 0;
@@ -152,6 +154,8 @@ public sealed partial class Panel : BaseUnityPlugin
         _page = null;
         _screen = null;
         _notice = default;
+        _choiceCache.Clear();
+        _choiceLanguage = null;
         try
         {
             UnregisterView(_registered);
@@ -451,9 +455,28 @@ public sealed partial class Panel : BaseUnityPlugin
         if (value < 0 || value >= keys.Length)
             throw new ArgumentOutOfRangeException(nameof(value));
         if (_recording == null)
-            return _drawing.Choice(table[key], value, Array.ConvertAll(keys, name => table[name]));
+            return _drawing.Choice(table[key], value, ChoiceLabels(table, keys));
         _recording.Choice(table.Label(key), table.Label(keys[value]));
         return value;
+    }
+
+    private string[] ChoiceLabels(TextTable table, string[] keys)
+    {
+        string language = TextTable.Language;
+        if (!string.Equals(_choiceLanguage, language, StringComparison.Ordinal))
+        {
+            _choiceCache.Clear();
+            _choiceLanguage = language;
+        }
+        var entry = (table, keys);
+        if (!_choiceCache.TryGetValue(entry, out var labels))
+        {
+            labels = Array.ConvertAll(keys, name => table[name]);
+            if (_choiceCache.Count >= 64)
+                _choiceCache.Clear();
+            _choiceCache[entry] = labels;
+        }
+        return labels;
     }
 
     public int Step(string title, int value, int min, int max, int scale = 1) =>

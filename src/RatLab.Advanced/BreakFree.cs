@@ -9,6 +9,8 @@ internal sealed class BreakFree
 {
     internal const int Count = 4;
     private static readonly TextTable Copy = new(typeof(BreakFree), "traps");
+    private static RectTransform _activeRoot;
+    internal static bool Visible => _activeRoot && _activeRoot.gameObject.activeInHierarchy;
     private bool _released;
     private RectTransform _root, _arrow;
     private TextMeshProUGUI _key, _progress, _time;
@@ -60,7 +62,10 @@ internal sealed class BreakFree
     {
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
+        if (screen.transform is RectTransform canvas)
+            _root.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 332f);
         HudArt.Visible(_root, true);
+        _activeRoot = _root;
         HudArt.Set(_key, OrdersInput.Labels[direction]);
         if (_shown != (index, direction, _released))
         {
@@ -77,12 +82,16 @@ internal sealed class BreakFree
 
     internal void Hide()
     {
+        if (_activeRoot == _root)
+            _activeRoot = null;
         HudArt.Visible(_root, false);
         _released = false;
     }
 
     internal void Clear()
     {
+        if (_activeRoot == _root)
+            _activeRoot = null;
         HudArt.DestroyOwned(_root);
         _root = null;
     }
