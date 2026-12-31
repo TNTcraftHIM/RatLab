@@ -320,17 +320,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Gamble.Ready(sender, turn, actor);
     }
 
-    internal static void RequestPuppet(ulong sender, PuppetRequest request)
-    {
-        if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.IsOwner || rat.OwnerClientId != sender || rat.IsHeldByChef || Jobs.Assigned(sender) != Job.Puppeteer)
-            return;
-        request.Actor = rat.NetworkObjectId;
-        uint epoch = Session.Epoch;
-        if (Jobs.UsePuppet(rat, request) && CanUseRoles && Session.Epoch == epoch)
-            Broadcast(GameManager.instance);
-    }
-
     internal static void RequestReport(ulong sender, MoleView view)
     {
         if (CanUseRoles && Round.ControlledPlayer(sender) is RatController rat && !Duel.Contains(rat) &&

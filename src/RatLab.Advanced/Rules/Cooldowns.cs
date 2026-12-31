@@ -12,7 +12,6 @@ internal sealed partial class Cooldowns
     public static float Duration(Job job) => job switch
     {
         Job.Shaman => Tuning.Current.ThunderCd,
-        Job.Puppeteer => Tuning.Current.PuppetCd,
         Job.Tarot => Tuning.Current.TarotCooldown,
         _ => 0f
     };

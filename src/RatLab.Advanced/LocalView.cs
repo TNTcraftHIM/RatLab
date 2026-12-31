@@ -22,7 +22,6 @@ internal static class LocalView
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
     internal static bool Afterlife => HasRoles && _state.Job is Job.Medium or Job.Tarot && _state.BoostUntil == 0 &&
         GameManager.instance.GetControlledPlayerController() is GhostController ghost && Matches(ghost);
-    internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
     private static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&

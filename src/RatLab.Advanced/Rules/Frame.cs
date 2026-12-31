@@ -76,7 +76,7 @@ internal partial struct Frame
     public byte CageMultiplier;
 }
 
-// 客机只为准星选中的真物品发此请求。房主复核原身体、眼位和射线，不改选附近的鼠。
+// 仅保留给旧的练习/传输样例构造 RolePress。运行时不再走旧的 Plugin/Jobs 请求链。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal struct PuppetRequest
 {
