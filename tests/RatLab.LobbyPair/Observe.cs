@@ -145,7 +145,7 @@ public sealed partial class TrioProbe
             lines.Count(s => s.StartsWith("F\t" + ChefsPath + "/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{ChefsPath}/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0"))) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 85 && OddsSnapshot(-1, -1) &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 84 && OddsSnapshot(-1, -1) &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.goals\t随机任务点\t1") &&

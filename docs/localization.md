@@ -88,9 +88,9 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 快躲！机器厨师 {0:F1} 秒后能抓鼠 | Hide! Robot chef can grab in {0:F1}s! | `sentry.watched` 只给被看见的鼠显示。持续可见时间达到要求后，还要核对距离和遮挡 |
 | 机器厨师抓到鼠了！ | Robot chef caught a rat! | `sentry.alert` 给守望者，被扣的鼠看到 `sentry.held`。守望者走近后可按 `sentry.take` 显示的交互键接手 |
 | 空手按 {0} 折返，落地自动抱住鼠 | Press {0} empty-handed to return and grab the rat. | 机器仍扣着鼠时，`chef.recall-held` 显示当前冲刺键。读条时改用 `chef.recalling-held`。未扣鼠时沿用普通折返提示 |
-| 幽影、可见度 {0}% | Wisp, Visibility {0}% | [幽影](design.md#幽影)默认入池。站定可见度默认 10%，站稳后提示按住冲刺键耗体力隐身。设为 0% 时提示站定自动隐身。叼着的物品始终可见 |
-| 救援中，随进度显形 | Rescuing reveals you gradually. | 开笼、拆地夹、叫醒或治疗队友时，尚未完全显形的幽影看到 `wisp.rescue` |
-| 读条中，完全显形 | Fully visible during this action. | 幽影读条时完全显形就显示 `wisp.reading`。其他原生长按交互一开始读条就完全显形 |
+| 幽影、可见度 {0}% | Wisp, Visibility {0}% | [幽影](design.md#幽影)默认入池。站定可见度默认 10%。叼着的物品始终可见 |
+| 静步 | tread quietly | 幽影按趴下键切换，速度减半，没有脚步声。`wisp.walk` 提示进入，`wisp.quiet` 提示退出 |
+| 读条越久越显眼 | The longer you hold, the clearer you look. | 幽影长按任何互动时显示 `wisp.reading` |
 | 牧羊人、内鬼 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 默认按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
 | 换内鬼 | Replace Mole | `action.replace-mole` 在抱住另一只合格鼠时显示。原内鬼恢复原职业，新内鬼沿用报点剩余冷却 |
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |

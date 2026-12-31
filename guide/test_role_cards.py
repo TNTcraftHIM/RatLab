@@ -78,10 +78,11 @@ class RoleCardTests(unittest.TestCase):
                     sprint = ("Left Shift" if en else "左 Shift", "RT / R2")
                     taunt = ("F", "D-pad Right" if en else "方向键右")
                     use = ("E", "X / □")
+                    prone = ("C", "L3")
                     action = {
                         "job.none": [("Tab", "Select / View"), use],
                         "job.glider": [("Space" if en else "空格", "A / ×"), sprint],
-                        "job.wisp": [sprint], "job.wildcard": [], "style.cloak": [sprint, use],
+                        "job.wisp": [prone], "job.wildcard": [], "style.cloak": [sprint, use],
                     }.get(role, [sprint if role.startswith("style.") else taunt])
 
                     def keys(line):

@@ -51,7 +51,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 132)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 134)
 };
 
 foreach (var item in expected)
@@ -1083,14 +1083,14 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
         !Puppet("Detach").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_escape" }),
         "Keep the two-second server deadline only when the shell was caught. Clear it on ordinary release.");
 
-    // 两个加速入口只共用推力计算。外层被抓不强制冲刺，也要保留叼物减速。
+    // 静步和两个加速入口只共用推力计算。外层被抓不强制冲刺，也要保留叼物减速。
     var before = Method("Movement", "Before");
     var boost = Calls(before, Method("Flight", "Active").FullName, 2, hasThis: false)[0];
     var accelerate = Method("Movement", "Accelerate");
-    var apply = Calls(before, accelerate.FullName, 2, hasThis: false)[0];
+    var apply = Calls(before, accelerate.FullName, 3, hasThis: false).Single(i => i.Previous?.Operand is .35f);
     var physics = game.GetType("RatController").Methods.Single(m => m.Name == "FixedUpdate");
     var move = Calls(physics, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)")[0];
-    Require(boost.Previous?.Operand is 2f && apply.Previous?.Operand is .35f && boost.Offset < apply.Offset &&
+    Require(boost.Previous?.Operand is 2f && boost.Offset < apply.Offset &&
         Calls(Method("NativeHud", "DrawEffects"), Method("Flight", "Active").FullName, hasThis: false)[0].Previous?.Operand is 2f,
         "Apply 35 percent extra thrust for the same two seconds that the HUD reports.");
     foreach (string setting in new[] { "Acceleration", "AirAcceleration", "SprintAcceleration", "HoldingObjectAccelerationRatio" })
@@ -1363,7 +1363,7 @@ static void CheckGoalLock(List<Hook> patches)
     var quiet = RequireHook(patches, "System.Void RatController::Update()", "HarmonyPostfix", "QuietStep");
     Calls(quiet.Handler, "System.Boolean InputController::GetProneTriggered()");
     Calls(quiet.Handler, reading.FullName, hasThis: false);
-    var footstep = RequireHook(patches, "System.Void RatController::PlayFootstepSound(SurfaceDataStore)", "HarmonyPrefix", "QuietStep");
+    var footstep = RequireHook(patches, "System.Void RatController::PlayFootstepSound(UnityEngine.Vector3,SurfaceDataStore)", "HarmonyPrefix", "QuietStep");
     Require(footstep.Handler.ReturnType.MetadataType == MetadataType.Boolean,
         "The quiet step must be able to skip the native footstep sound.");
 

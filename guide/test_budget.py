@@ -279,7 +279,7 @@ class CatalogueTests(unittest.TestCase):
             ("trap", "TrapView", {"Apply", "Follow"}),
             ("trap", "CaughtTrap", {"Answer"}),
             ("poison", "PoisonAlarm", {"PickedUp", "Show"}),
-            ("wisp", "Rules/WispRules", {"Opacity", "WithProgress", "Step"}),
+            ("wisp", "Rules/WispRules", {"Strength", "Opacity", "Step"}),
             ("wisp", "InteractionTimer", {"Observe"}),
             ("wisp", "Wisp", {"Reading", "Opacity"}),
             ("wisp", "WispVisual", {"Apply"}),
@@ -577,23 +577,27 @@ class CatalogueTests(unittest.TestCase):
         rules = (budget.HERE.parent / "src/RatLab.Advanced/Rules/WispRules.cs").read_text(encoding="utf-8")
         tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
         opacity = int(re.search(r"\bWispOpacity\s*=\s*(\d+)", tuning)[1]) / 100
-        speed = int(re.search(r"\bWispFullTenths\s*=\s*(\d+)", tuning)[1]) / 10
         self.assertIn("Tuning.Current.WispOpacity", rules)
-        self.assertIn("Tuning.Current.WispFullTenths", rules)
         reveal = float(re.search(r"\bRevealSeconds\s*=\s*([.\d]+)f", rules)[1])
         fade = float(re.search(r"\bFadeSeconds\s*=\s*([.\d]+)f", rules)[1])
         for text in (wisp["trigger"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn(f"完全显形需 {reveal:g} 秒，反向需 {fade:g} 秒", text)
         self.assertIn("check_hold", wisp["groups"]["gate"])
-        self.assertIn("rescue_floor", wisp["groups"]["process"])
-        self.assertIn("Math.Sqrt(progress)", rules)
-        examples = "、".join(f"{(p / 100) ** 0.5:.0%}" for p in (25, 50, 75))
-        self.assertIn(f"可见度下限分别约为 {examples}", wisp["trigger"])
+        self.assertIn("hold_reveal", wisp["groups"]["process"])
+        power = float(re.search(r"\bSpeedPower\s*=\s*([.\d]+)", rules)[1])
+        start = float(re.search(r"\bActionStart\s*=\s*([.\d]+)f", rules)[1])
+        pace = float(re.search(r"\bQuietPace\s*=\s*([.\d]+)f", rules)[1])
+        # 原版走路 1.2 米/秒，冲刺 1.68 米/秒。
+        walk, floor = 1.2 / 1.68, opacity ** 0.5
+        shown = lambda strength: f"{(floor + (1 - floor) * strength) ** 2:.0%}"
+        examples = "、".join(shown(start + (1 - start) * p / 100) for p in (25, 50, 75))
+        self.assertIn(f"开始约 {shown(start)}，进度到 25%、50%、75% 时分别约为 {examples}", wisp["trigger"])
         self.assertIn("smooth_visibility", wisp["groups"]["process"])
-        self.assertIn({"name": "长按推酒瓶，立即显形", "results": [], "used": False}, wisp["cases"])
+        self.assertIn({"name": "长按推酒瓶，读完时完全显形", "results": [], "used": False}, wisp["cases"])
         for text in (wisp["trigger"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn(f"{opacity:.0%}", text)
-            self.assertIn(f"{speed:g} 米/秒", text)
+            self.assertIn(f"走路 {shown(walk ** power)}", text)
+            self.assertIn(shown((walk * pace) ** power), text)
         alert = self.moves["poison.alert"]
         self.assertEqual(alert["groups"].keys() - budget.ZERO, {"point"})
         self.assertEqual(alert["groups"]["point"], ["mark_pickup", "show_alert"])

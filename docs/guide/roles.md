@@ -81,12 +81,12 @@ Your skill changes every 30s, sometimes to none. Each keeps its own cooldown and
 
 ### <a id="wisp" href="#wisp"><img src="../../guide/roles/job.wisp.svg" width="56" height="56" alt="Wisp icon" align="absmiddle"></a>&nbsp;Wisp
 
-Ranger · <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · No cooldown, but vanishing uses stamina
+Ranger · <kbd>C</kbd> (gamepad <kbd>L3</kbd>) · No cooldown, but treading quietly halves its speed
 
-Fade to 10% visibility at rest. Hold <kbd>Left Shift</kbd> while still to spend stamina and vanish.<br>Rescue progress reveals you gradually. Other timed actions reveal you at once. Carried items stay visible.
+Fade to 10% visibility at rest. Press <kbd>C</kbd> to tread quietly, with no footsteps.<br>Holding any action makes you clearer the longer it takes. Carried items stay visible.
 
 - **When caught** · You stop fading while held or caged.
-- **How to beat it** · Listen for steps and look for floating items, because what it carries stays visible. Wait by the cage or an injured rat. Rescuing makes it show.
+- **How to beat it** · Look for floating items, because what it carries stays visible. Watch for a faint outline, since sprinting shows it fully. Wait by the cage or an injured rat. The longer it works, the clearer it looks.
 
 ### <a id="medium" href="#medium"><img src="../../guide/roles/job.medium.svg" width="56" height="56" alt="Medium icon" align="absmiddle"></a>&nbsp;Medium
 

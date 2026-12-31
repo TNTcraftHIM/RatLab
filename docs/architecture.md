@@ -186,13 +186,13 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 管理 11 种开局鼠职和 8 种厨师流派，默认全部勾选。技能鼠名额可设 0～11，默认 3。两种职业局共用[开局条件](../src/RatLab.Advanced/Plugin.cs)。枪手、放逐者、守望者、赌徒和塔罗师另要求恰有一名真人厨师且至少有一只鼠。厨师初抽与备选、鼠职初抽与百变轮换均按这些条件筛选。已有固定塔罗师时，百变鼠不能再借用抽牌技能。
 
-职业局和结束帧用 [Frame](protocol.md#frame)，正文 379 字节，含局号 383 字节。`Jobs.State` 汇集个人状态和全员共享状态，房主本人直接应用，客机按受控身体分别收取。`Features` 的 1、2、4 保留给旧试验，8 表示[随机电话号码](protocol.md#随机电话号码)，16 表示职业局的[开笼时机判定](protocol.md#开笼时机判定)，32 表示[快速下药](protocol.md#快速下药)。正式职业帧仅组合 8、16、32 三个标志，结束帧为 0。值为 0 时仍可能有其他任务异化规则。
+职业局和结束帧用 [Frame](protocol.md#frame)，正文 378 字节，含局号 382 字节。`Jobs.State` 汇集个人状态和全员共享状态，房主本人直接应用，客机按受控身体分别收取。`Features` 的 1、2、4 保留给旧试验，8 表示[随机电话号码](protocol.md#随机电话号码)，16 表示职业局的[开笼时机判定](protocol.md#开笼时机判定)，32 表示[快速下药](protocol.md#快速下药)。正式职业帧仅组合 8、16、32 三个标志，结束帧为 0。值为 0 时仍可能有其他任务异化规则。
 
 仅 `Phase.Tasks` 使用 [TaskFrame](protocol.md#taskframe)，含局次 **33 字节**。房主向客机发送阶段、当前身体、任务方案、进度、锁定截止时间和任务标志。两端本地视图使用无职业默认值。仅 `Phase.Match` 处理职业请求、[抽牌与猜碗通知](protocol.md#抽牌与猜碗)、29 字节 `ScoutSignal` 和 40 字节 `Cast` 事件。纯任务局拒收开笼判定位 16 和快速下药位 32，不启用职业抽签、厨师选择、抓取保护或技能输入。[Session](../src/RatLab.Advanced/Network/Session.cs) 用 `SendPacket` 写入局号和单个结构体。`Emit` 先检查事件和收件人，只有[共享事件](protocol.md#cast)允许广播。
 
 [SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。「职业与任务」首页的 `BalanceUpdate` 只比对标有 `rebalanced: true` 的 [14 项](maintenance.md#核对生效值)。v57 新纳入格斗家挣脱按键和枪手落败眩晕。新装和缺项使用默认值，升级保留已保存的有效值。房主主动点击「应用本版平衡（14 项）」才批量恢复，下局生效。职业详情仍可单项调整或恢复本页默认。
 
-职业局房主从 `Snapshot()` 取得 [67 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
+职业局房主从 `Snapshot()` 取得 [66 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
 
 ### 大厅里的模块报告和房规
 
@@ -295,9 +295,11 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 游侠组的幽影默认开启，启用后单鼠可抽、每局最多一只。开局无人抽到幽影时，[百变鼠](../src/RatLab.Advanced/Rules/RotationDeck.cs)才可借用已启用的幽影。
 
-[Jobs](../src/RatLab.Advanced/Jobs.cs) 在职业局全员帧里填入 `WispActorPlusOne`，数值为当前身体编号加一，0 表示无人。[Wisp](../src/RatLab.Advanced/Wisp.cs) 按原版同步的三维速度计算[目标可见度](../src/RatLab.Advanced/Rules/WispRules.cs)，默认从站定的 10% 线性升到每秒 1.5 米的 100%。着地、速度不超过每秒 0.05 米、按住冲刺且仍有体力时，目标为 0%。开笼与救助队友时，[WispRules.WithProgress](../src/RatLab.Advanced/Rules/WispRules.cs) 取当前可见度和 `sqrt(progress)` 中较大者。读条到 25% 时至少半显，非法进度或其他长按读条立即显形。取消或结束后按当前速度渐变。
+[Jobs](../src/RatLab.Advanced/Jobs.cs) 在职业局全员帧里填入 `WispActorPlusOne`，数值为当前身体编号加一，0 表示无人。[Wisp](../src/RatLab.Advanced/Wisp.cs) 只算一个显形程度，再由 [WispRules](../src/RatLab.Advanced/Rules/WispRules.cs) 换成可见度。显形程度取两者中较大的：`(同步的三维速度 ÷ 冲刺速度)²`，以及长按互动的 `0.3 + 0.7 × 进度`。可见度是 `(√站定 + (1 − √站定) × 显形程度)²`，站定可见度默认 10%，停稳 1.5 秒后减半。走路和冲刺速度都由原版的推力和阻力算出，不另写数值。
 
-本人提示、第三人称、队友和厨师都用同一套判定。[WispVisual](../src/RatLab.Advanced/WispVisual.cs) 只处理鼠身与帽子，完全隐去时停止绘制。第一人称沿用原版隐藏，保留本人可见度提示。叼物、碰撞、脚步、机关和探测照旧。被抱、入笼、眩晕、死亡、被套身、进入容器、管道、决斗或放逐时暂停淡化。切换视角、换身体、身份失效或离场时还原显示。
+[QuietStep](../src/RatLab.Advanced/QuietStep.cs) 在原版读完冲刺键后读厨师的 `Prone` 键，切换静步。[Movement](../src/RatLab.Advanced/Movement.cs) 随后扣掉一半走路推力。脚步声由各端自己播放，所以各端按同步的速度判断是否静音，不另发消息。
+
+本人提示、第三人称、队友和厨师都用同一套判定。[WispVisual](../src/RatLab.Advanced/WispVisual.cs) 只处理鼠身与帽子，完全隐去时停止绘制。第一人称沿用原版隐藏，保留本人可见度提示。叼物、碰撞、机关和探测照旧。被抱、入笼、眩晕、死亡、被套身、进入容器、管道、决斗或放逐时暂停淡化。切换视角、换身体、身份失效或离场时还原显示。
 
 ### 换位和伪装前的持物检查
 
