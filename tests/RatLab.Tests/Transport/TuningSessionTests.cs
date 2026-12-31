@@ -39,7 +39,6 @@ public partial class SessionTests
     [InlineData(nameof(Tuning.CageCd), 5, 180)]
     [InlineData(nameof(Tuning.RecallWindupTenths), 3, 30)]
     [InlineData(nameof(Tuning.WallCost), 10, 60)]
-    [InlineData(nameof(Tuning.RotationSeconds), 10, 90)]
     [InlineData(nameof(Tuning.GlideSpeed), 0, 100)]
     [InlineData(nameof(Tuning.GlideSprint), 0, 100)]
     [InlineData(nameof(Tuning.PuppetCost), 1, 30)]

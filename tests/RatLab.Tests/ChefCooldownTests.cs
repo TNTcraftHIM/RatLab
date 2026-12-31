@@ -201,14 +201,14 @@ public class ChefCooldownTests
     {
         const double start = 86400.125;
         var clock = new ChefCooldown(rats);
-        clock.Spend(start, ChefStyle.Gunslinger);
+        clock.Spend(start);
         double now = start + elapsed;
         Assert.Equal(remaining > 0, clock.Halve(now));
         Assert.Equal(remaining, clock.Remaining(now));
         if (remaining > 0)
             Assert.False(clock.Ready(now + remaining - .001, true));
         Assert.True(clock.Ready(now + remaining, true));
-        clock.Spend(now + remaining, ChefStyle.Gunslinger);
+        clock.Spend(now + remaining);
         Assert.Equal(clock.Duration, clock.Remaining(now + remaining));
     }
 }

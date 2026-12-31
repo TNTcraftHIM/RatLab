@@ -352,6 +352,8 @@ internal static partial class RoleRuntime
     // 数值到齐以后才有。技能条和教学都等它，数字不会先显示默认值。
     internal static RoleSheet Sheet => Stage.Sheet;
     internal static RoleSheet SheetFor(Role role) => Stage.Of(role);
+    // 房主在首帧广播前也要读取已经锁定的本局数值。客机继续从 RoleStage 读取同一份快照。
+    internal static float HostNumber(Job job, RoleNumber number) => SheetOf(Of(job)).Of(number);
     // 自带职业的数值，每台电脑都读得到，不管自己抽到什么。开局数值到齐以后才能用。
     internal static float Number(Job job, RoleNumber number) => SheetFor(Of(job)).Of(number);
     internal static float Number(ChefStyle style, RoleNumber number) => SheetFor(Of(style)).Of(number);

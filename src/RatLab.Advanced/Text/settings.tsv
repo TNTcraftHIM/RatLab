@@ -62,7 +62,6 @@ job.fighter	爆发时冲刺不耗体力。被抱时连按技能键挣脱，成�
 job.puppeteer	空手瞄准物品披上，期间不能互动。扮队友、内鬼或鼠尸仍可互动。厨师拿走原物、抓替身或揭碗时加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item or mimic a teammate, Mole or corpse. Item form blocks interactions. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl, not if you drop it yourself.
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
-job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 chef.listen	空手敲锅。预警时鼠能走，随后监听 {0:0.#} 秒。听见脚步即标记，可立即再敲定身或继续听。	Strike the pot empty-handed. Rats can move during the warning. Then listen for {0:0.#}s. Footsteps mark rats. Strike again to root them or keep listening.
 chef.listen-follow	听到脚步即可空手再敲，最迟在监听结束后 {0} 秒。预警结束只定住再敲前听见的鼠。	Strike again empty-handed between the first footstep and {0}s after listening. After the warning, only rats heard before that strike are rooted.

@@ -728,7 +728,8 @@ internal static partial class NativeHud
         else if (wildcard)
         {
             float left = Left(state.RotationAt, server);
-            _breath.Set(left / Tuning.Current.RotationSeconds, left > 0 && primary ? Amber : Unavailable);
+            float rotation = RoleRuntime.Number(Job.Wildcard, Wildcard.Rotation);
+            _breath.Set(left / rotation, left > 0 && primary ? Amber : Unavailable);
             if (refresh)
             {
                 string value = left > 0 ? Text.Format("wildcard.next", Mathf.CeilToInt(left)) :

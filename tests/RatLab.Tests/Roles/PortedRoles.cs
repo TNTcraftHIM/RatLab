@@ -12,6 +12,7 @@ internal static class PortedRoles
     {
         new RoleCard(Job.Shaman, RoleDuty.Support),
         new RoleCard(Job.Tarot, RoleDuty.Support),
+        new RoleCard(Job.Wildcard, RoleDuty.Ranger),
         new RoleCard(Job.Wisp, RoleDuty.Ranger),
         new RoleCard(Job.Trickster, RoleDuty.Vanguard, repeatable: true),
         new RoleCard(Job.Scout, RoleDuty.Ranger, repeatable: true),
