@@ -103,7 +103,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "两次摇晃至少间隔 0.2 秒", "魔术师能换位时优先换位",
     "双方叼着的东西留在各自原地", "队友叼着的东西留在原地", "内鬼不动，也不掉物",
     "默认同一次被抱按满 8 次（4 组）就能挣脱", "松手、换位或重抓后重新计数", "不能预存挣脱次数",
-    "同时获得 4 秒体力爆发", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
+    "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
     "放出 6 只假身", "分身和加速默认各 3 秒", "冲刺加速度提高 35%", "警觉", "厨师背对你、视线受阻或完全隐身时不亮",
     "分析脚印", "没选中可重试", "不能隔墙选印", "每次追猎只能分析一只鼠", "立即、3 秒后、6 秒后", "每个固定标记最多 1.5 秒",
     "锁定开始时收到通知", "任务交互行显示剩余时间",
@@ -701,20 +701,20 @@ test("the sentry's alarm is local and its return is optional, with a capped seco
   assert.deepEqual(points("listen.ping", modified), points("listen.ping"));
 });
 
-test("a partial struggle earns no escape points and the shared cooldown changes both moves", () => {
+test("a partial struggle earns no escape points and each move has its own cooldown", () => {
   const r = structuredClone(actor("fighter")), [burst,escape] = r.moves;
-  assert.deepEqual(points("fighter.escape"), [9, 9, 0, 0]);
-  assert.deepEqual(escape.cases.map(c => c.used), [true, true, false, false]);
+  assert.deepEqual(points("fighter.escape"), [9, 0, 0]);
+  assert.deepEqual(escape.cases.map(c => c.used), [true, false, false]);
   assert.deepEqual(escape.groups.process, ["shake", "reset_progress"]);
   assert.equal(Budget.peak(model, r), 9);
   Budget.adjust(r, escape, "F", 0);
-  assert.equal(burst.budget.F, 0);
+  assert.equal(burst.budget.F, 1);
   assert.equal(Budget.peak(model, r), 8);
   const [head,...rows] = Budget.table(model, [r]);
   const attempts = rows.filter(row => row[head.indexOf("动作 ID")] === escape.id);
-  assert.deepEqual(attempts.map(row => row[head.indexOf("局面分")]), [8, 8, 0, 0]);
-  assert.deepEqual(attempts.map(row => row[head.indexOf("角色上限")]), [8, 8, 8, 8]);
-  assert.deepEqual(attempts.map(row => row[head.indexOf("发动")]), ["是", "是", "否", "否"]);
+  assert.deepEqual(attempts.map(row => row[head.indexOf("局面分")]), [8, 0, 0]);
+  assert.deepEqual(attempts.map(row => row[head.indexOf("角色上限")]), [8, 8, 8]);
+  assert.deepEqual(attempts.map(row => row[head.indexOf("发动")]), ["是", "否", "否"]);
 });
 
 test("a second strike extends the initial timer even on a miss and both marks count once", () => {
@@ -868,22 +868,25 @@ test("shared prices affect all consumers and unrelated actions stay the same", (
   const rules = structuredClone(model);
   rules.types.free.points = 4;
   assert.deepEqual(points("shaman.thunder", rules),[7, 5, 0]);
-  assert.deepEqual(points("fighter.escape", rules),[8,8,0,0]);
+  assert.deepEqual(points("fighter.escape", rules),[8,0,0]);
   assert.deepEqual(points("fighter.stamina", rules), points("fighter.stamina"));
   assert.deepEqual(points("magician.swap", rules), points("magician.swap"));
 });
 
 test("capped secondary effects are still visible, zero marginal change is possible", () => {
-  const move = find("fighter.escape");
-  const withSprint = Budget.score(model, move, move.cases[0]);
-  const without = Budget.score(model, move, move.cases[1]);
-  assert.deepEqual(withSprint, {direct:10,primary:5,extra:2,value:9});
-  assert.equal(without.direct,7);
-  assert.equal(withSprint.value,without.value);
-  const group = Budget.breakdown(model, move, move.cases[0]);
-  assert.equal(group.find(x=>x.key==="stamina").delta,0);
-  assert.equal(group.find(x=>x.key==="disarm").ops.length,2);
-  assert.equal(group.find(x=>x.key==="free").delta,2);
+  const move = find("hunter.hunt");
+  const [full] = move.cases.filter(c => c.results.length === 5);
+  const score = Budget.score(model, move, full);
+  assert.deepEqual(score, {direct:10,primary:2,extra:2,value:8});
+  const group = Budget.breakdown(model, move, full);
+  for (const key of full.results) {
+    assert.equal(Budget.score(model, move, {...full, results: full.results.filter(x => x !== key)}).value, score.value, key);
+    assert.equal(group.find(x=>x.key===key).delta,0);
+  }
+  // The stun, the ban on grabbing and the rat's own protection start together and count as one result.
+  const escape = find("fighter.escape");
+  assert.deepEqual(Budget.score(model, escape, escape.cases[0]), {direct:7,primary:5,extra:2,value:9});
+  assert.equal(Budget.breakdown(model, escape, escape.cases[0]).find(x=>x.key==="disarm").ops.length,3);
 });
 
 test("choosing one of several moves cannot add free power; a rotating seat has no fixed rating", () => {
@@ -893,8 +896,8 @@ test("choosing one of several moves cannot add free power; a rotating seat has n
   assert.equal(Budget.peak(model,{moves:[a,a]}),7);
   assert.equal(Budget.peak(model,actor("wildcard")),null);
   assert.deepEqual(points("wildcard.rotate"),[0]);
-  Budget.adjust(ru,a,"F",0);
-  assert.equal(b.budget.F,0);
+  Budget.adjust(ru,b,"F",0);
+  assert.equal(a.budget.F,1);
   assert.equal(Budget.peak(model,ru),8);
   Budget.adjust(ru,a,"A",1);
   assert.equal(b.budget.A,0);

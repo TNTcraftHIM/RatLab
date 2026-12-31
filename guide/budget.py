@@ -310,7 +310,7 @@ def validate(roles, ideas, effects=None):
             if name in seen or not re.fullmatch(r"[a-z]+\.[a-z]+", name) or not name.startswith(key + "."):
                 raise ValueError(f"Duplicate or invalid action ID: {name}")
             seen.add(name)
-            resource = {"glider": "self.stamina", "fighter": "self.fighter"}.get(key, f"self.{name}")
+            resource = "self.stamina" if key == "glider" else f"self.{name}"
             if move["resourceKey"] != resource:
                 raise ValueError(f"Expected personal resource {resource} for {name}")
             names(move.get("tags"), f"{name} tags")

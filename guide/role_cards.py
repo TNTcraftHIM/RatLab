@@ -306,8 +306,8 @@ def render_roles(inputs, roster):
                             "Possession or timeout kills your original body."), taunt, reach)
             elif role == "job.fighter":
                 presses, = params[role + ".tip"]
-                held = text(("连按 {0}，每两次拉扯一次。爆发就绪且厨师不免疫时，同一次被抱累计 {1} 次有效按键（{2} 组）就能挣脱并爆发。",
-                             "Tap {0} twice per tug. Escape and trigger Burst with {1} taps ({2} pairs) in one grab. Taps only count when Burst is ready and the chef isn't immune."),
+                held = text(("连按 {0}，每两次拉扯一次。挣脱就绪且厨师不免疫时，同一次被抱累计 {1} 次有效按键（{2} 组）就能挣脱，厨师短暂眩晕。",
+                             "Tap {0} twice per tug. {1} taps ({2} pairs) in one grab break you free and briefly stun the chef. Taps only count when Escape is ready and the chef isn't immune."),
                             taunt, presses, presses // 2)
                 tip = text(hud["fighter.shared"], values["FighterCd"])
             elif role == "job.wildcard":

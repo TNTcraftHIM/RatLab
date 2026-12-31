@@ -330,18 +330,18 @@ class CatalogueTests(unittest.TestCase):
                 self.assertNotIn("sharedGroup", action)
                 self.assertTrue(action["resourceKey"].startswith("self."))
                 self.reject(action, "resourceKey", "team." + action["id"])
-        self.assertEqual(len({a["resourceKey"] for a in actions}), len(actions) - 1)
+        self.assertEqual(len({a["resourceKey"] for a in actions}), len(actions))
         self.reject(self.by_id["glider"]["moves"][0], "resourceKey", "self.glider.glide")
 
-    def test_fighter_actions_use_one_personal_timer(self):
+    def test_fighter_actions_have_their_own_timers(self):
         for move in self.by_id["fighter"]["moves"]:
-            self.assertEqual(move["resourceKey"], "self.fighter")
-            self.reject(move, "resourceKey", "self." + move["id"])
+            self.assertEqual(move["resourceKey"], "self." + move["id"])
+            self.reject(move, "resourceKey", "self.fighter")
 
     def test_struggle_is_available_without_awarding_a_fighter_escape(self):
         burst, escape = self.by_id["fighter"]["moves"]
         self.assertEqual([burst["id"], escape["id"]], ["fighter.stamina", "fighter.escape"])
-        self.assertEqual(escape["groups"].keys() - budget.ZERO, {"free", "disarm", "stamina"})
+        self.assertEqual(escape["groups"].keys() - budget.ZERO, {"free", "disarm"})
         self.assertEqual(escape["groups"]["gate"], ["check_escape", "count_press"])
         self.assertEqual(escape["groups"]["process"], ["shake", "reset_progress"])
         self.assertEqual({c["name"] for c in escape["cases"] if not c["used"]},
@@ -352,19 +352,18 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(sources["count_press"], "src/RatLab.Advanced/Rules/Struggle.cs#RecordPress")
         self.assertEqual(sources["reset_progress"], "src/RatLab.Advanced/Jobs.cs#EndStruggle")
         self.assertEqual(sources["release_rat"], "src/RatLab.API/Capture.cs#TryEscape")
-        self.reject(escape["cases"][2], "results", ["free"], ["stamina"])
+        self.reject(escape["cases"][1], "results", ["free"], ["disarm"])
 
-    def test_fighter_frequency_is_shared_and_the_escape_window_only_affects_access(self):
+    def test_fighter_timers_are_in_the_same_band_and_the_escape_window_only_affects_access(self):
         moves = {m["id"]: m["budget"] for m in self.by_id["fighter"]["moves"]}
         escape = moves["fighter.escape"]
         self.assertEqual(escape["A"], 0)
         self.assertEqual(moves["fighter.stamina"]["F"], 1)  # 45 s is in the 16–45 s band.
         self.assertEqual(escape["F"], 1)
-        self.reject(escape, "F", 0, 2)
 
     def test_sprint_saving_and_forced_drops_are_separate_effects(self):
         ops = {m["id"]: {a["op"] for a in m["atoms"]} for r in self.roles for m in r["moves"]}
-        self.assertEqual({key for key in ops if "preserve_stamina" in ops[key]}, {"fighter.stamina", "fighter.escape"})
+        self.assertEqual({key for key in ops if "preserve_stamina" in ops[key]}, {"fighter.stamina"})
         self.assertEqual(ops["shaman.thunder"], {"release_rat", "drop_item"})
         self.assertTrue({"show_outline", "show_objectives"} <= ops["scout.scan"])
         self.assertIn("reset_fall_distance", ops["glider.glide"])
@@ -878,7 +877,7 @@ class CatalogueTests(unittest.TestCase):
         fighter = next(row for row in self.ideas if row["name"] == "格斗家")
         for text in (page, fighter["play"], self.moves["fighter.escape"]["trigger"]):
             self.assertIn(f"同一次被抱按满 {count} 次（{count // 2} 组）", text)
-        self.assertIn(f'共用本人 {values["FighterCd"]} 秒冷却', fighter["job"]["effect"])
+        self.assertIn(f'两招各自冷却 {values["FighterCd"]} 秒', fighter["job"]["effect"])
         self.assertIn(f'{values["Stamina"]} 秒冲刺免耗', fighter["job"]["effect"])
 
     def test_player_guides_identify_plugins_without_deriving_a_wire_channel(self):

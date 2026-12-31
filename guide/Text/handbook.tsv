@@ -13,7 +13,7 @@ job.trickster.caught	被抱住时，假鼠马上全部消失。	The decoys vanis
 job.trickster.counter	听脚步认真身。撞墙或踩空的假鼠会先消失。	Follow the footsteps to find the real rat. Decoys that hit a wall or run off a ledge vanish.
 job.fighter.short	冲刺不耗体力，被抱着也能挣脱	Sprints for free and can break out of a grab
 job.fighter.cost	冷却 {FighterCd} 秒	{FighterCd}s cooldown
-job.fighter.counter	记住是哪只。它爆发或挣脱过一次，接下来 {FighterCd} 秒就挣不脱了。被挣脱后，你有 {GrabLockSeconds} 秒不能抓鼠。	Remember which rat it is. After one Burst or escape it can't break free again for {FighterCd}s. You can't grab anyone for {GrabLockSeconds}s after it escapes.
+job.fighter.counter	记住是哪只。它挣脱过一次，接下来 {FighterCd} 秒就挣不脱了。被挣脱后你会晕一下，{GrabLockSeconds} 秒不能抓鼠。	Remember which rat it is. After one escape it can't break free again for {FighterCd}s. An escape briefly stuns you, and you can't grab anyone for {GrabLockSeconds}s.
 job.puppeteer.short	披着东西溜走，或拿队友当替身	Wears an item or uses a teammate as a stand-in
 job.puppeteer.cost	冷却 {PuppetCd} 秒 · 发动扣 {PuppetCost}% 饱食度，之后每秒 {PuppetDrainTenths}%	{PuppetCd}s cooldown · Costs {PuppetCost}% Fullness, then {PuppetDrainTenths}% per second
 job.puppeteer.caught	厨师抓到的是替身或你披的东西，你自己能跑。没伪装时被抓，和{job.none}一样。	The chef ends up with your stand-in or the item you wore, and you run. Without a disguise you are caught like any other rat.
