@@ -470,7 +470,10 @@ public sealed partial class Panel
 
     private void DrawFooter()
     {
-        string changes = _changes == 0 ? null : Text.Format(ReadOnly ? "board.host-changed" : "board.changed", _changes);
+        string note = _changes == 0 ? null : Text.Format(ReadOnly ? "board.host-changed" : "board.changed", _changes);
+        // 客机这一页只能看。
+        if (ReadOnly)
+            note = note == null ? Text["board.guest-note"] : Text["board.guest-note"] + " · " + note;
         string arm = "tab:" + _tab;
         string reset = ReadOnly || !_changedTabs.Contains(_tab) ? null : Text[Armed(arm) ? "board.confirm" : "board.reset-tab"];
         string status = null;
@@ -481,7 +484,7 @@ public sealed partial class Panel
             status = Text.Format("lobby.header", _players.Count, LobbySync.Reports.Count) + " · " +
                 (_rootIssueNote ?? Text["lobby.match"]);
         }
-        if (_drawing.Footer(changes, reset, status, alert) && Confirm(arm))
+        if (_drawing.Footer(note, _changes > 0, reset, status, alert) && Confirm(arm))
             _sweep = (true, _tab, null, null);
     }
 

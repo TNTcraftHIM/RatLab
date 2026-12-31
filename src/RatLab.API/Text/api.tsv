@@ -53,5 +53,6 @@ board.reset	恢复默认	Reset
 board.reset-tab	本页恢复默认	Reset this tab
 board.reset-all	全部恢复默认	Reset everything
 board.confirm	再点一次确认	Press again to confirm
+board.guest-note	房主才能改	Only the host can change these
 value.on	开启	On
 value.off	关闭	Off
