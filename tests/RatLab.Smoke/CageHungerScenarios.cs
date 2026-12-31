@@ -301,7 +301,7 @@ internal static partial class Scenarios
             EnterLobby(Time.time + 1);
             SeatPlayers(4, chef);
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Job == Job.Medium && Last(Fighter).Job == Job.None,
                 "the first seat owns the Medium role and the next rat has no skill");
         }
@@ -324,7 +324,7 @@ internal static partial class Scenarios
             EnterLobby(Time.time + 1);
             SeatPlayers(2, 2);
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Job == Job.Magician && !Game.RatCage.CageDoorInteractable.IsOpenVar.Value,
                 "the host magician and a single free teammate start at a closed cage");
             var outside = target + Vector3.forward * 3;

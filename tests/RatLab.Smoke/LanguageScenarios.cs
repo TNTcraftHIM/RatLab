@@ -408,6 +408,7 @@ internal static partial class Scenarios
         OpenPage("Roles & Tasks");
         Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles.TryGetValue("Versus Roles", out bool roles) && roles &&
             UiProbe.Toggles.TryGetValue("Task variants", out bool tasks) && tasks &&
+            UiProbe.Notes.Contains(settings["home.roles"]) && settings["home.roles"].Contains("quick poisoning") &&
             UiProbe.Notes.Contains(settings["home.tasks"]) && UiProbe.Buttons.Contains("Back to room rules") &&
             !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化"),
             "only the two current English feature switches are actionable on the module home");
@@ -417,7 +418,6 @@ internal static partial class Scenarios
             !UiProbe.Toggles["Quick poisoning"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
             settings["map.fast-poison"].Contains("0.8s") && settings["map.fast-poison"].Contains("3s") &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Notes.Contains(settings["map.cage-check"]) &&
-            !UiProbe.Toggles["Scale ritual uses"] && UiProbe.Notes.Contains(settings["map.ritual-uses"]) &&
             settings["map.cage-check"].Contains("0.3") &&
             UiProbe.Notes.Contains(settings["map.traps"]) && UiProbe.Notes.Contains(settings["map.heal"]) &&
             UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
@@ -425,7 +425,6 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles.ContainsKey("Cage timing check") &&
-            !UiProbe.Toggles["法阵次数随鼠数调整"] && UiProbe.Notes.Contains(settings["map.ritual-uses"]) &&
             UiProbe.Notes.Contains(settings["map.cage-check"]) && settings["map.cage-check"].Contains("0.3") &&
             !UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
             settings["map.fast-poison"].Contains("0.8 秒") && settings["map.fast-poison"].Contains("3 秒") &&

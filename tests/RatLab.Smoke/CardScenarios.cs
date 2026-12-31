@@ -88,7 +88,7 @@ internal static partial class Scenarios
             SeatPlayers(12, 12);
             ReportTaskVersions(RatLab.API.Panel.Version);
             UnityEngine.Random.PickLast = true;
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             var frames = Game.RatControllers.Select(r => Last(r)).ToArray();
             Require(frames.Count(f => f.Job == Job.None) == 1 && frames.Count(f => f.Job == Job.Tarot) == 1 &&
                 JobDraw.CanRepeat(frames.Single(f => f.RotationAt > 0).Job) &&
@@ -103,11 +103,11 @@ internal static partial class Scenarios
             slots.Value = 3;
             SeatPlayers(4, 4);
             ReportTaskVersions("0.0.54");
-            StartRound(Time.time + 1);
-            Require(Last(Chef).Style == ChefStyle.None && Game.RatControllers.All(r => Last(r).Job == Job.None),
-                "an older peer excludes both card actions");
+        StartRejectedRound(Time.time + 1);
+        Require(!Chef.HeldObject && UiProbe.LocalFrame == null,
+            "an older peer prevents the entire card round from opening");
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound((float)Math.Ceiling(Time.time + 1));
+        StartSession((float)Math.Ceiling(Time.time + 1), Phase.Match);
             Require(Last(Chef).Style == ChefStyle.Gambler && Last(Runner).Job == Job.Tarot &&
                 Game.RatControllers.Skip(1).All(r => Last(r).Job == Job.None),
                 "a matched lobby draws Gambler and exactly one Tarot Reader");
@@ -141,7 +141,7 @@ internal static partial class Scenarios
         {
             SeatPlayers(players, players);
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Job == Job.Tarot && Snapshot(Chef).Length == FrameBytes,
                 "the real opening draw selects a reader without extending the personal frame");
         }
@@ -823,7 +823,7 @@ internal static partial class Scenarios
             JobSwitch(Job.Wildcard).Value = wildcard;
             slots.Value = 1;
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound(Time.time + 1);
+            StartSession(Time.time + 1, Phase.Match);
             Runner.caged = Fighter.caged = true;
             Runner.HungerAmountVar.Value = Fighter.HungerAmountVar.Value = .25f;
             Runner.FirstPersonCameraPosition.position = Runner.CharacterController.bounds.center;
@@ -932,7 +932,7 @@ internal static partial class Scenarios
         {
             SeatPlayers(3, 3);
             ReportTaskVersions(RatLab.API.Panel.Version);
-            StartRound((float)Math.Ceiling(Time.time + 1));
+            StartSession((float)Math.Ceiling(Time.time + 1), Phase.Match);
             Runner.CharacterController.transform.position = new Vector3(-7);
             Fighter.CharacterController.transform.position = new Vector3(6);
             Scout.CharacterController.transform.position = new Vector3(7);

@@ -18,7 +18,8 @@ internal static partial class Scenarios
         foreach (string version in new[] { null, "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38" })
         {
             StartDuelRound(3, version: version);
-            Require(Last(Chef).Style == ChefStyle.None, "missing and outdated peers cannot draw the challenge");
+            Require(!UiProbe.ExileRoom && UiProbe.LocalFrame == null,
+                "missing and outdated peers cannot enter the challenge");
         }
         StartDuelRound(3, bot: true);
         Require(Last(Chef).Style == ChefStyle.None, "a bot cannot draw Exiler");

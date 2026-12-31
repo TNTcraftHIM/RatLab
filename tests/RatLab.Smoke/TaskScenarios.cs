@@ -940,7 +940,7 @@ internal static partial class Scenarios
         foreach (string reported in new[] { null, "", "0.0.16" })
         {
             OpenServiceRound(original, reported);
-            Require(Game.ChosenGoals.SequenceEqual(original.Select(goal => (int)goal)) && Last(Chef).TaskProgress == 0,
+            Require(Game.ChosenGoals.SequenceEqual(original.Select(goal => (int)goal)) && UiProbe.LocalFrame == null,
                 "missing reports, API-only peers and a previous Advanced version keep the original draw");
         }
         expanded.Value = false;
@@ -1007,28 +1007,37 @@ internal static partial class Scenarios
         }
     }
 
-    private static void ReportTaskVersions(string lastVersion)
+    private static void ReportTaskVersions(string lastVersion, string apiVersion = RatLab.API.Panel.Version)
     {
         EnterLobby(Time.time + 1);
+        SendMatchReports(lastVersion, apiVersion);
+        Draw();
+    }
+
+    private static void SendMatchReports(string lastVersion, string apiVersion = RatLab.API.Panel.Version)
+    {
         string version = RatLab.API.Panel.Version;
+        // Pick a real remote connection even when the chef is the host.
+        ulong peer = Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId).DefaultIfEmpty().Max();
         foreach (ulong id in Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId))
         {
-            string advanced = id == Chef.OwnerClientId ? lastVersion : version;
+            string advanced = id == peer ? lastVersion : version;
             if (advanced == null)
                 continue;
-            string list = (advanced.Length == 0 ? "" : $"ratlab.advanced={advanced}|") + $"ratlab.api={version}";
-            byte[] manifest = System.Text.Encoding.UTF8.GetBytes(list);
-            byte[] packet = new byte[] { 1 }.Concat(BitConverter.GetBytes((uint)id + 1)).Concat(manifest).ToArray();
-            Bus.Inject(id, packet, TestProtocol.Lobby);
+            string api = id == peer ? apiVersion : version;
+            string list = (advanced.Length == 0 ? "" : $"ratlab.advanced={advanced}|") + $"ratlab.api={api}";
+            ReportModules(Net, id, list);
         }
-        Draw();
     }
 
     private static void OpenServiceRound(GameGoal[] goals, string lastVersion)
     {
         ReportTaskVersions(lastVersion);
         Game.SetGoals(goals);
-        StartSession(Time.time + 1, MatchOption("Enabled").Value ? Phase.Match : Phase.Tasks);
+        if (lastVersion == RatLab.API.Panel.Version)
+            StartSession(Time.time + 1, MatchOption("Enabled").Value ? Phase.Match : Phase.Tasks);
+        else
+            StartRejectedRound(Time.time + 1);
         Game.InitGoals();
         SettleService();
     }
