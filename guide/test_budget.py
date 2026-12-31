@@ -1207,7 +1207,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(annexes, ["rooms.random", "rooms.store", "rooms.office", "rooms.sorting",
                                    "rooms.turned-store", "rooms.turned-office", "rooms.pantry"])
         by_number = dict(enumerate(annexes)) | manual | {11: "rooms.random-reorder"}
-        self.assertEqual(sorted(by_number), list(range(len(by_number))))
+        # Number 19 left with its map and is never reused.
+        self.assertEqual(sorted(by_number), [n for n in range(23) if n != 19])
         for key in by_number.values():
             zh, en = table[key]
             self.assertEqual(aliases[en.lower()], zh, key)
