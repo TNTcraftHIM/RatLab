@@ -1,11 +1,11 @@
 key	Chinese (Simplified)	English
 wisp	幽影	Wisp
-wisp.use	越慢越淡，站定时可见度 {opacity}%。按 {Prone} 静步，没有脚步声	Fade to {opacity}% visibility at rest. Press {Prone} to tread quietly, with no footsteps.
-wisp.tip	长按互动时，读条越久越显眼。叼着的东西一直看得见	Holding any action makes you clearer the longer it takes. Carried items stay visible.
+wisp.use	走得越慢身形越淡，站住不动最淡。按 {Prone} 静步，没有脚步声	The slower you move, the fainter you get. Press {Prone} to sneak without footsteps.
+wisp.tip	读条越久越显眼，叼着的东西藏不住	You show more the longer an action takes, and carried items stay visible.
 wisp.opacity	站定可见度（%）	Visibility at rest (%)
 wisp.visibility	可见度 {0}%	Visibility {0}%
 wisp.walk	越慢越淡，按 {Prone} 静步	Slow down to fade. Press {Prone} to tread quietly.
 wisp.quiet	静步中，没有脚步声，再按 {Prone} 退出	Treading quietly, no footsteps. Press {Prone} again to stop.
 wisp.item	叼着的东西仍可见	Carried items stay visible.
 wisp.reading	读条越久越显眼	The longer you hold, the clearer you look.
-wisp.note	站定时最淡，站一会儿再减半。越快越显眼，冲刺和下落时 100%。按趴下键静步，速度减半，没有脚步声。长按互动时，读条越久越显眼。被抱或入笼即显，叼物可见，手电无效，探测照旧。	Faintest at rest, and half that after a moment. Clearer the faster you move, 100% when sprinting or falling. Press Prone to tread quietly at half speed, with no footsteps. Holding any action makes you clearer the longer it takes. Grabs and caging reveal you at once. Carried items stay visible. Flashlights have no effect. Scans still work.
+wisp.note	靠慢和静藏身。冲刺时和别的鼠一样显眼，被抱住或关进笼里会马上现形。手电照不出你，敲锅和追猎照样能找到你。	Hide by staying slow and quiet. Sprinting shows you fully, and so does being held or caged. Flashlights can't reveal you, but Echo and Hunter can still find you.

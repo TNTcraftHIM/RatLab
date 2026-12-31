@@ -1,8 +1,8 @@
 key	Chinese (Simplified)	English
 tarot	塔罗师	Tarot Reader
-tarot.use	空手按 {key} 自抽，对准队友替他抽。笼里也能抽	Press {key} empty-handed to draw, even in a cage. Aim at a teammate to draw for them.
-tarot.tip	首次死亡后，按 {key} 最后翻一次牌。抽到天使就复活	After your first death, press {key} for a final draw. The Angel revives you.
-tarot.note	空手自抽，瞄队友代抽。笼内可用，读条时禁用。鼠、内鬼和幽灵能看姓名，仅恋人双方看饱食增减。厨师只收高塔警报。首次死亡可自抽一次，天使救自己。	Draw empty-handed, even caged. Aim at a teammate to draw for them. Finish timed actions first. Rats, Mole and ghosts see names. Only Lovers see amounts. Chefs get Tower alerts only. First death: draw once, The Angel revives you.
+tarot.use	空手按 {key} 抽一张牌，对准队友就是替他抽。在笼里也能抽	Press {key} empty-handed to draw a card, or aim at a teammate to draw for them. Works in a cage.
+tarot.tip	牌有好有坏。第一次死后还能再翻一张，翻到天使就复活	Cards can help or hurt. After your first death, flip one more. The Angel brings you back.
+tarot.note	好坏全看手气，有的牌影响全队。厨师看不到牌，只有高塔会惊动他。正在读条时不能抽。	It's all luck, and some cards hit the whole team. The chef never sees cards, but the Tower alerts them. You can't draw during another action.
 tarot.cooldown	抽牌冷却（秒）	Card draw cooldown (s)
 tarot.action	为自己抽牌	Draw for yourself
 tarot.ally-action	替队友抽牌	Draw for ally
