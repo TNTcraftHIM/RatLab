@@ -82,7 +82,7 @@ def check_atom(atom):
     if not re.fullmatch(r"[a-z]+(?:_[a-z]+)*", atom["op"]):
         raise ValueError(f"Invalid operation: {atom['op']}")
     file, _, method = atom["source"].partition("#")
-    if not re.fullmatch(r"src/RatLab\.(?:Advanced|API)/(?:Rules/)?\w+(?:\.\w+)*\.cs", file) or not method.isidentifier():
+    if not re.fullmatch(r"src/RatLab\.(?:Advanced|API)/(?:(?:Rules|Rats|Chefs)/)?\w+(?:\.\w+)*\.cs", file) or not method.isidentifier():
         raise ValueError(f"Invalid source: {atom['source']}")
     path = HERE.parent / file
     if not path.is_file():

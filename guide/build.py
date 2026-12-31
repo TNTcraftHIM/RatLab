@@ -123,9 +123,8 @@ def settings_index(roster=None, rooms=None, maps=None):
 
     for tab, method in re.findall(r"panel\.Tab\(Panel\.Tab(\w+), (\w+)\)", host):
         visit(method, board["tab." + tab.lower()])
-    tasks = board["tab.tasks"]
     add("Match", "SkillSlots", match, text["host.enabled"], text["rats.slots"] + "（关闭全员职业后显示）")
-    add("Match", "GoalLockSeconds", tasks, text["map.lock-time"] + " · 开启任务锁定后显示")
+    add("Match", "GoalLockSeconds", board["tab.tasks"], text["map.lock-time"] + " · 开启任务锁定后显示")
     add("Match", "PoisonSeconds", match, board["group.harm"], text["trap.poison-seconds"] + " · 开启" + text["host.poison-traps"] + "后显示")
 
     # Host-only sliders are referenced by variable inside the role arrays.
@@ -252,14 +251,12 @@ def build(out=None):
                       ensure_ascii=False, separators=(",", ":"))
 
     manual = list(manual_map_lines(rooms, maps[0]))
-    deck, labels, defaults = translations("tarot.tsv"), translations("settings.tsv"), switch_defaults()
+    deck, defaults = translations("tarot.tsv"), switch_defaults()
     facts = {"__ROLE_ART__": role_art(roles),
              "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], values["HuntSeconds"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
-             "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings)),
-             "__REBALANCE__": escape(labels["skill.rebalance"][0]),
-             "__REBALANCE_CURRENT__": escape(labels["skill.rebalance-current"][0].rstrip("。"))}
+             "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings))}
     for key in ("gain", "give", "equal"):
         facts[f"__LOVERS_{key.upper()}__"] = escape(deck["lovers." + key][0].format("小麦", 10))
     html = (HERE / "template.html").read_text(encoding="utf-8")

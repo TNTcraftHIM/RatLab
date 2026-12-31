@@ -519,7 +519,7 @@
         "atoms": [
           {"op": "aim_card", "effect": "鼠眼先选准星下最近的身体，未指向其他鼠时才选本人", "source": "src/RatLab.Advanced/Tarot.cs#Aim"},
           {"op": "check_card", "effect": "房主重验双方身体、距离、遮挡和交互状态，拒绝失效目标", "source": "src/RatLab.Advanced/Tarot.cs#Draw"},
-          {"op": "draw_card", "effect": "房主在「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」设定初抽分布。命运之轮默认正位 12%、逆位 10%。0% 只禁直抽，100% 只抽该牌。条件不满足时剔除失效牌，按剩余非愚者牌的权重补抽", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
+          {"op": "draw_card", "effect": "房主在「老鼠 → 塔罗师」设定初抽分布。命运之轮默认正位 12%、逆位 10%。0% 只禁直抽，100% 只抽该牌。条件不满足时剔除失效牌，按剩余非愚者牌的权重补抽", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Draw"},
           {"op": "sun", "effect": "太阳把受牌者的饱食度补到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "moon", "effect": "月亮把受牌者的饱食度降到 0，饥饿宽限仍由原版处理", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
           {"op": "wheel_up", "effect": "正位为全队活鼠各补 25 个百分点，最多到 100%", "source": "src/RatLab.Advanced/Rules/TarotRules.cs#Fullness"},
