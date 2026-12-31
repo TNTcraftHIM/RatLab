@@ -331,7 +331,7 @@ internal static partial class Scenarios
             "title screen offers folded rules when settings are available");
         Require(Draw("panel") == hasOptions && UiProbe.Expanded == hasOptions, "title controls follow installed options");
         if (hasOptions)
-            CheckModuleRoot(lobby: false);
+            CheckTabs(lobby: false);
 
         var steam = SteamNetworkManager.instance;
         steam.StartHost(10);
@@ -360,7 +360,7 @@ internal static partial class Scenarios
         }
         Require(canvas.CurrentScreen is LobbySettingsScreen && UiProbe.Visible && UiProbe.Expanded && !UiProbe.LobbyNote,
             "F8 opens expanded host rules");
-        CheckModuleRoot(lobby: true);
+        CheckTabs(lobby: true);
         PressF8();
         Require(canvas.CurrentScreen is GameScreen && !UiProbe.Visible && !UiProbe.Expanded, "F8 closes host rules");
         Require(Draw("lobby note") && canvas.CurrentScreen is LobbySettingsScreen && !UiProbe.Visible,
@@ -572,7 +572,7 @@ internal static partial class Scenarios
         {
             // Without a menu the gameplay plugins still honor their own BepInEx settings.
             Tick(0);
-            Require(!Draw("职业与任务") && Bus.Sent.All(packet => packet.Channel == TestProtocol.Lobby),
+            Require(!Draw("panel") && Bus.Sent.All(packet => packet.Channel == TestProtocol.Lobby),
                 "without Config only lobby status can travel before the match");
             if (_qol != null)
             {
@@ -592,192 +592,277 @@ internal static partial class Scenarios
         if (_qol != null)
         {
             if (_advanced != null)
-                CheckOptionalModuleRoot();
-            OpenPage("房间与救援");
+                CheckExtraModuleTab();
+            OpenTab("match");
             Require(!Draw("厨师数+") && !UiProbe.Steps.ContainsKey("厨师数") && Game.SelectChefs().Single() == 4,
                 "QoL retains the original single chef with no extra seats");
-            Require(UiProbe.Steps.Count == 1 && UiProbe.Steps.ContainsKey("总人数") &&
-                UiProbe.Toggles.Count == 2 && !UiProbe.Toggles["逆风开笼"] && !UiProbe.Toggles["数独开笼"],
-                "room and rescue combines the seat limit with exactly two versus switches");
-            BackToRules();
+            Require(UiProbe.Steps.ContainsKey("总人数") && !UiProbe.Toggles["逆风开笼"] && !UiProbe.Toggles["数独开笼"] &&
+                UiProbe.PageRows.IndexOf("总人数") < UiProbe.PageRows.IndexOf("逆风开笼") &&
+                (_advanced != null || UiProbe.Steps.Count == 1 && UiProbe.Toggles.Count == 2),
+                "the room module puts the seat limit and exactly two rescue switches on the Match tab");
             Game.GameModeVar.Value = GameMode.Coop;
             Draw();
-            CheckModuleRoot(lobby: true, coop: true);
-            OpenPage("房间与救援");
+            CheckTabs(lobby: true, coop: true);
             Require(Game.SelectChefs().Count == 1 && UiProbe.Steps.Count == 1 && UiProbe.Steps.ContainsKey("总人数") &&
                 UiProbe.Toggles.Count == 0 && !Draw("逆风开笼") && !Draw("数独开笼"),
                 "co-op retains a single chef and offers only room capacity");
-            BackToRules();
             Game.GameModeVar.Value = GameMode.Versus;
             Draw();
         }
         if (_advanced != null)
         {
-            Require(!Draw("老鼠职业") && !Draw("职业对抗") && MatchOption("Enabled").Value && MatchOption("Tasks").Value,
-                "the root cannot toggle Advanced or enter its nested pages");
-            OpenPage("职业与任务");
-            Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
-                UiProbe.Toggles.Count == 2 && UiProbe.Steps.Count == 0 &&
-                UiProbe.Buttons.SetEquals(new[] { "返回房间规则", "恢复本页默认", "职业对抗 ›", "老鼠职业", "厨师流派", "任务异化 ›" }) &&
-                UiProbe.Navigation.Where(button => button is not ("返回房间规则" or "恢复本页默认"))
-                    .SequenceEqual(new[] { "职业对抗 ›", "老鼠职业", "厨师流派", "任务异化 ›" }),
-                "the module home places the two roster pages between the independent feature switches");
-            Require(Draw("职业对抗") && !MatchOption("Enabled").Value && MatchOption("Tasks").Value &&
-                Draw("任务异化") && !MatchOption("Tasks").Value,
-                "the host can disable both defaults before preparing the next role preset");
-            OpenPage("老鼠职业");
-            Require(Draw("傀儡师") && !JobSwitch(Job.Puppeteer).Value && !MatchOption("Enabled").Value,
-                "preparing role switches does not enable the module");
-            BackToPage("职业与任务");
-            OpenFeature("职业对抗");
-            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] && UiProbe.Toggles["鼠夹抹药"] &&
-                UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && !UiProbe.Toggles["快速下药"] &&
-                UiProbe.Toggles.Count == 6 &&
-                UiProbe.PageRows.IndexOf("鼠夹与受伤") < UiProbe.PageRows.IndexOf("鼠夹抹药") &&
+            var settings = new RatLab.API.TextTable(_advanced.GetType(), "settings");
+            var enabled = MatchOption("Enabled");
+            var tasks = MatchOption("Tasks");
+            string match = BoardText["tab.match"], rats = BoardText["tab.rats"], chef = BoardText["tab.chef"];
+            string reset = BoardText["board.reset-tab"], confirm = BoardText["board.confirm"];
+            OpenTab("match");
+            string[] own = { "职业对抗", "全员职业", "任务异化", "开笼时机判定", "笼内饥饿加速", "鼠夹与受伤", "鼠夹抹药", "毒饵警报", "快速下药" };
+            Require(!UiProbe.Listing && UiProbe.PageRows.Where(UiProbe.Toggles.ContainsKey)
+                    .Where(row => row is not ("逆风开笼" or "数独开笼")).SequenceEqual(own) &&
+                UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && !UiProbe.Toggles["全员职业"] &&
+                UiProbe.Toggles["鼠夹与受伤"] && UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] &&
+                !UiProbe.Toggles["快速下药"] && UiProbe.Toggles["鼠夹抹药"] && UiProbe.Steps["技能鼠上限"] == 3 &&
+                UiProbe.Steps["药夹毒发时间（秒）"] == 45 &&
                 UiProbe.PageRows.IndexOf("鼠夹抹药") < UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") &&
-                UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") < UiProbe.PageRows.IndexOf("开笼时机判定") &&
-                UiProbe.PageRows.IndexOf("开笼时机判定") < UiProbe.PageRows.IndexOf("毒饵警报") &&
-                UiProbe.PageRows.IndexOf("毒饵警报") < UiProbe.PageRows.IndexOf("快速下药") &&
-                UiProbe.Steps.Count == 2 && UiProbe.Steps["技能鼠上限"] == 3 && UiProbe.Steps["药夹毒发时间（秒）"] == 45 &&
-                UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "厨师通用" }),
-                "the versus detail keeps the cap and utilities without duplicating either roster");
+                UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") < UiProbe.PageRows.IndexOf("毒饵警报") &&
+                UiProbe.PageRows.Count(row => row == BoardText["group.cage"]) == 1 && UiProbe.PageRows.Contains(BoardText["group.harm"]),
+                "the Match tab lays both masters, the rat cap, one cage card and the injury rules on a single sheet");
+            // CheckGuestPanel left three host edits behind: both poison aids off and relight on.
+            Recount();
+            string off = BoardText["value.off"], on = BoardText["value.on"];
+            Require(UiProbe.Footer == BoardText.Format("board.changed", 3) && UiProbe.FooterPin &&
+                UiProbe.ChangedTabs.SetEquals(new[] { match, BoardText["tab.tasks"] }) &&
+                UiProbe.Pins.Count == 2 && UiProbe.Pins["毒饵警报"] == 1 && UiProbe.Pins["快速下药"] == 1 &&
+                UiProbe.Changes.SequenceEqual(new[]
+                {
+                    BoardText.Format("board.was", "本局 · 受伤和下药 · 毒饵警报", off, on),
+                    BoardText.Format("board.was", "本局 · 受伤和下药 · 快速下药", off, on),
+                    BoardText.Format("board.was", "任务 · 扩展任务池 · 回头点灯", on, off)
+                }) && UiProbe.Buttons.Contains(BoardText["board.reset-all"]) && UiProbe.Buttons.Contains(reset),
+                "the footer, the tab pins, the row pins and the note of changes agree on the three edits left by the earlier lobby");
+            Require(Draw("职业对抗") && !enabled.Value && tasks.Value && Draw("任务异化") && !tasks.Value,
+                "the host can disable both defaults before preparing the next role preset");
+            OpenTab("rats");
+            Require(Draw("傀儡师") && !JobSwitch(Job.Puppeteer).Value && !enabled.Value,
+                "preparing role switches does not enable the module");
+            OpenTab("match");
             Require(Draw("快速下药") && MatchOption("FastPoison").Value && !MatchOption("PoisonAlarm").Value &&
-                !MatchOption("Enabled").Value && !MatchOption("Tasks").Value,
-                "preparing quick poisoning leaves both modes and the bait alert off");
-            Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
-                Draw("开笼时机判定") && !MatchOption("CageCheck").Value &&
-                Draw("恢复本页默认") && MatchOption("Traps").Value && MatchOption("CageCheck").Value &&
-                MatchOption("PoisonAlarm").Value && MatchOption("FastPoison").Value,
-                "resetting the role page restores traps and cage timing without touching individual job switches");
-            BackToPage("职业与任务");
-            Require(Draw("职业对抗") && MatchOption("Enabled").Value && !MatchOption("Tasks").Value && !Draw("厨师可搬空笼") &&
+                !enabled.Value && !tasks.Value, "preparing quick poisoning leaves both modes and the bait alert off");
+            Require(Draw("职业对抗") && enabled.Value && !tasks.Value && !Draw("厨师可搬空笼") &&
                 !JobSwitch(Job.Puppeteer).Value, "enabling roles keeps prepared switches intact and leaves tasks off");
-            OpenPage("老鼠职业");
+            Require(Draw("任务异化") && tasks.Value && enabled.Value, "enabling tasks keeps roles on");
+            Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
+                Draw("开笼时机判定") && !MatchOption("CageCheck").Value, "traps and cage timing switch off while the bait alert returns");
+            Recount();
+            Require(Draw(reset) && !MatchOption("Traps").Value && !MatchOption("CageCheck").Value,
+                "the first press on the tab reset changes nothing");
+            Draw();
+            Require(UiProbe.Buttons.Contains(confirm) && !UiProbe.Buttons.Contains(reset) && !MatchOption("Traps").Value,
+                "the armed key asks for a second press");
+            Require(Draw(confirm), "the second press confirms the tab reset");
+            Draw();
+            Require(MatchOption("Traps").Value && MatchOption("CageCheck").Value && MatchOption("PoisonAlarm").Value &&
+                MatchOption("FastPoison").Value && enabled.Value && tasks.Value && !JobSwitch(Job.Puppeteer).Value &&
+                MatchOption("GoalRelight").Value && !UiProbe.ChangedTabs.Contains(match) &&
+                UiProbe.ChangedTabs.Contains(rats),
+                "resetting the Match tab restores traps and cage timing and leaves the edits on the Rats and Tasks tabs alone");
+            OpenTab("rats");
             Require(Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "restore the prepared role");
-            BackToPage("职业与任务");
-            Require(Draw("任务异化") && MatchOption("Tasks").Value && MatchOption("Enabled").Value,
-                "enabling tasks keeps roles on");
-            OpenFeature("任务异化");
-            Require(UiProbe.Toggles.Count == 5 && UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] &&
+            OpenTab("tasks");
+            CheckTaskOrder();
+            Require(!UiProbe.Listing && UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] &&
                 UiProbe.Toggles["随机电话号码"] && UiProbe.Toggles["扩展任务池"] && !UiProbe.Toggles["任务锁定"] &&
-                !UiProbe.Buttons.Contains("任务内容"), "the task page includes the phone with its own switch");
+                !UiProbe.Buttons.Contains("任务内容"), "the Tasks tab includes the phone with its own switch");
             Require(Draw("随机电话号码") && !MatchOption("RandomPhone").Value && MatchOption("ShuffleGoals").Value &&
-                Draw("恢复本页默认") && UiProbe.Toggles["随机电话号码"], "reset restores the independent phone switch");
-            Require(Draw("扩展任务池") && !UiProbe.Toggles["扩展任务池"] && Draw("恢复本页默认") &&
-                UiProbe.Toggles["扩展任务池"], "disabling and resetting the expanded goal pool takes effect independently");
+                Draw("扩展任务池") && !UiProbe.Toggles["扩展任务池"], "the phone and the expanded pool switch off independently");
+            ResetTab();
+            Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Toggles["扩展任务池"] && !MatchOption("GoalRelight").Value &&
+                UiProbe.Footer == null && !UiProbe.FooterPin,
+                "resetting the Tasks tab restores the phone, the expanded pool and the relight choice, which was the last edit");
             CheckGoalPage();
-            OpenFeature("随机任务点");
-            Require(UiProbe.Toggles.Count == 3 && UiProbe.Toggles.Values.All(v => v), "all three curated site groups start enabled");
+            Require(UiProbe.Toggles["警报器和接线盒"] && UiProbe.Toggles["咖啡机、电视、酒瓶和微波炉"] &&
+                UiProbe.Toggles["保险箱和密码纸"], "all three curated site groups start enabled");
             Require(Draw("警报器和接线盒") && !MatchOption("ShuffleWalls").Value, "the wall group is independently selectable");
             Require(Draw("咖啡机、电视、酒瓶和微波炉") && !MatchOption("ShuffleEquipment").Value, "two linked groups can be fixed together");
             Draw();
-            Require(!UiProbe.Toggles.ContainsKey("保险箱和密码纸") && MatchOption("ShuffleSafe").Value, "the saved safe preference survives hiding it");
-            Require(Draw("恢复本页默认") && MatchOption("ShuffleWalls").Value && MatchOption("ShuffleEquipment").Value &&
-                MatchOption("ShuffleSafe").Value, "the range page resets only its three groups");
-            BackToPage("任务异化");
+            Require(!UiProbe.Toggles.ContainsKey("保险箱和密码纸") && MatchOption("ShuffleSafe").Value &&
+                UiProbe.Notes.Contains(settings["map.safe-fixed"]), "the saved safe preference survives hiding it behind a note");
+            ResetTab();
+            Require(MatchOption("ShuffleWalls").Value && MatchOption("ShuffleEquipment").Value && MatchOption("ShuffleSafe").Value &&
+                UiProbe.Toggles["保险箱和密码纸"], "the tab reset restores the site groups and shows the safe again");
             Require(!Draw("任务内容") && !Draw("咬线换位") && !Draw("酒瓶重量变化") &&
                 !Draw("保险箱缺位提示") && !Draw("电脑题型混排"), "retired controls cannot edit the preset");
-            string lockTime = new RatLab.API.TextTable(_advanced.GetType(), "settings")["map.lock-time"];
-            Require(!UiProbe.Toggles["任务锁定"] && UiProbe.Steps.Count == 0,
+            string lockTime = settings["map.lock-time"];
+            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime),
                 "goal locking starts disabled and hides its duration");
             Require(Draw("任务锁定") && UiProbe.Steps[lockTime] == 30 && Draw(lockTime + "+") &&
-                UiProbe.Steps[lockTime] == 31, "goal locking starts at thirty seconds and steps in seconds");
+                UiProbe.Steps[lockTime] == 31 && UiProbe.Pins[lockTime] == 30,
+                "goal locking starts at thirty seconds, steps in seconds and pins the default");
             var seconds = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
             seconds.Value = 1;
             Require(!Draw(lockTime + "-") && UiProbe.Steps[lockTime] == 1, "the shortest goal lock is one second");
             seconds.Value = 60;
             Require(!Draw(lockTime + "+") && UiProbe.Steps[lockTime] == 60, "the longest goal lock is sixty seconds");
-            Require(Draw("恢复本页默认") && !UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) &&
-                Draw("任务锁定") && UiProbe.Steps[lockTime] == 30 && Draw("任务锁定"),
-                "reset restores both the goal switch and its duration");
+            ResetTab();
+            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) && !MatchOption("GoalLock").Value,
+                "the tab reset switches goal locking off and hides its duration again");
+            // The sweep turned the switch off before it reached the duration behind it.
+            seconds.Value = 30;
             Draw("panel");
+            Require(!UiProbe.Expanded && UiProbe.Tabs.Count == 0, "the folded board draws no tabs");
             Draw("panel");
-            CheckModuleRoot(lobby: true);
-            OpenPage("职业与任务");
-            Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
-                !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits all nested pages");
-            OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["赌徒"] && UiProbe.Steps.Count == 0 &&
-                UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
-                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
-                Draw("枪手") && !UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && Draw("放逐者") &&
-                !UiProbe.Toggles["放逐者"] && Draw("赌徒") && !StyleOption(ChefStyle.Gambler).Value &&
-                Draw("恢复本页默认") && UiProbe.Toggles.Values.All(on => on),
-                "resetting chef styles restores all eight styles");
+            Require(UiProbe.Expanded && UiProbe.Tab == BoardText["tab.tasks"], "unfolding returns to the tab that was open");
+            CheckTabs(lobby: true);
+            OpenTab("chef");
+            var styles = RolePages(rats: false).Select(style => style.Page).ToArray();
+            string common = settings["page.common"];
+            Require(UiProbe.Listing && UiProbe.Items.SequenceEqual(new[] { common }.Concat(styles)) && styles.Length == 8 &&
+                styles.All(style => UiProbe.Toggles[style]) && !UiProbe.Toggles.ContainsKey(common) && UiProbe.Pane == common,
+                "the Chef tab lists the shared utilities, opened first, and then all eight enabled styles");
+            Require(Draw("枪手") && !UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && Draw("放逐者") &&
+                !UiProbe.Toggles["放逐者"] && Draw("赌徒") && !StyleOption(ChefStyle.Gambler).Value,
+                "three styles switch off on the list one at a time");
+            Recount();
+            Require(UiProbe.Marks.Count == 3 && new[] { "枪手", "放逐者", "赌徒" }.All(style => UiProbe.Marks[style] == "Changed") &&
+                UiProbe.ChangedTabs.SetEquals(new[] { chef }) && UiProbe.Footer == BoardText.Format("board.changed", 3),
+                "the list marks exactly the three changed styles and the footer counts them");
+            ResetTab();
+            Require(styles.All(style => UiProbe.Toggles[style]) && UiProbe.Marks.Count == 0 && UiProbe.Footer == null,
+                "resetting the Chef tab restores all eight styles and clears the marks");
+            var board = new RatLab.API.TextTable(_config.GetType(), "config");
+            string allOn = board["board.all-on"], allOff = board["board.all-off"];
+            Require(UiProbe.Buttons.Contains(allOn) && UiProbe.Buttons.Contains(allOff) && Draw(allOff),
+                "a list with several switches offers the two bulk keys");
+            Draw();
+            Require(styles.All(style => !UiProbe.Toggles[style]) && UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] &&
+                UiProbe.Toggles["厨师可搬空笼"], "all-off flips the eight switches on the list and none of the rows in the details");
+            Require(Draw(allOn), "all-on is offered while every style is off");
+            Draw();
+            Require(styles.All(style => UiProbe.Toggles[style]), "all-on brings the eight styles back");
             CheckSentryOptions();
             Require(Draw("牧羊人") && !UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
-                Draw("追猎者") && !UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["牧羊人"] && Draw("恢复本页默认") &&
-                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"],
-                "shepherd and hunter have independent switches and reset together");
-            BackToPage("职业与任务");
-            OpenFeature("职业对抗");
-            OpenPage("厨师通用");
-            Require(UiProbe.Toggles.Count == 4 && UiProbe.Steps.Count == 3 && UiProbe.Buttons.Contains("基础冷却") &&
-                UiProbe.Toggles["大房抱鼠加速"] &&
-                UiProbe.Toggles["笼内饥饿加速"] &&
-                UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] && Draw("厨师可搬空笼") &&
-                !MatchOption("MoveEmptyCage").Value && Draw("厨师可搬空笼") && MatchOption("MoveEmptyCage").Value,
+                Draw("追猎者") && !UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["牧羊人"],
+                "shepherd and hunter have independent switches");
+            ResetTab();
+            Require(UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"], "shepherd and hunter reset together with their tab");
+            Pick(common);
+            Require(UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["屏息"] && UiProbe.Toggles["厨师可搬空笼"] &&
+                !UiProbe.Toggles.ContainsKey("笼内饥饿加速") && UiProbe.PageRows.Contains(settings["page.cooldowns"]) &&
+                UiProbe.Steps.Count == 6 && Draw("厨师可搬空笼") && !MatchOption("MoveEmptyCage").Value &&
+                Draw("厨师可搬空笼") && MatchOption("MoveEmptyCage").Value,
                 "a new role room enables moving an empty cage and the host can disable and restore it");
-            BackToPage("职业对抗");
-            BackToPage("职业与任务");
-            OpenPage("老鼠职业");
-            Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["格斗家"] &&
-                UiProbe.Toggles["幽影"] && UiProbe.Toggles["塔罗师"] && UiProbe.Toggles.Values.All(on => on) && UiProbe.Steps.Count == 0,
-                "all eleven rat switches include Tarot by default");
-            OpenFeature("萨满");
+            OpenTab("rats");
+            var jobs = RolePages(rats: true).Select(job => job.Page).ToArray();
+            Require(UiProbe.Items.SequenceEqual(jobs) && jobs.Length == 11 && UiProbe.Toggles.Count == 11 &&
+                UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["格斗家"] && UiProbe.Toggles["幽影"] && UiProbe.Toggles["塔罗师"] &&
+                UiProbe.Toggles.Values.All(on => on), "all eleven rat switches include Tarot by default");
+            Pick("萨满");
             Game.GameModeVar.Value = GameMode.Coop;
-            Require(!Draw("落雷冷却（秒）+") && !Draw("萨满") && !UiProbe.Buttons.Contains("职业与任务") &&
+            Require(!Draw("落雷冷却（秒）+") && !Draw("萨满") && !UiProbe.Tabs.Contains(rats) &&
                 Skill(nameof(Tuning.ThunderCd)).Value == 90, "co-op cannot edit a stale versus detail or list");
             Game.GameModeVar.Value = GameMode.Versus;
             Draw();
-            if (!UiProbe.Expanded)
-                Draw("panel");
-            CheckModuleRoot(lobby: true);
+            CheckTabs(lobby: true);
         }
         if (_qol != null)
         {
-            OpenPage("房间与救援");
-            Require(Draw("逆风开笼") && Draw("数独开笼") && UiProbe.Toggles.Values.All(v => v),
-                "both gameplay switches remain editable inside Room and Rescue");
-            BackToRules();
+            OpenTab("match");
+            Require(Draw("逆风开笼") && Draw("数独开笼") && UiProbe.Toggles["逆风开笼"] && UiProbe.Toggles["数独开笼"],
+                "both rescue switches remain editable on the Match tab");
         }
     }
 
-    private static void CheckModuleRoot(bool lobby, bool coop = false)
+    private static RatLab.API.TextTable _boardText;
+    private static RatLab.API.TextTable BoardText => _boardText ??= new(typeof(RatLab.API.Panel), "api");
+
+    // The board has tabs across the top, then either a sheet of cards or a list with the details of one entry,
+    // and a footer. Which tabs appear depends on the loaded modules and on the mode.
+    private static void CheckTabs(bool lobby, bool coop = false)
     {
+        bool roles = _advanced != null && !coop;
         var expected = new System.Collections.Generic.List<string>();
-        if (_qol != null)
-            expected.Add("房间与救援");
-        if (_advanced != null && !coop)
-            expected.Add("职业与任务");
+        if (_qol != null || roles)
+            expected.Add("match");
+        if (roles)
+            expected.AddRange(new[] { "rats", "chef", "tasks" });
         if (lobby)
-            expected.Add("模组状态");
-        Require(UiProbe.Buttons.SetEquals(expected) && UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0,
-            $"module-only root, lobby={lobby}, coop={coop}, expected {string.Join("/", expected)}, found {string.Join("/", UiProbe.Buttons)}");
+            expected.Add("players");
+        Require(UiProbe.Tabs.SequenceEqual(expected.Select(key => BoardText["tab." + key])),
+            $"tabs for lobby={lobby}, coop={coop}: expected {string.Join("/", expected)}, found {string.Join("/", UiProbe.Tabs)}");
     }
 
-    private static void CheckOptionalModuleRoot()
+    private static void CheckExtraModuleTab()
     {
         // The standard eight combinations omit the Rooms assembly. Exercise how a
         // third versus-only module is registered and filtered without loading a map.
+        string more = BoardText["tab.more"];
         using (RatLab.API.Panel.RegisterOptions("test.rooms", "地图与房间", panel => panel.Note("map settings")))
         {
             Draw();
-            Require(UiProbe.Buttons.SetEquals(new[] { "模组状态", "房间与救援", "职业与任务", "地图与房间" }) &&
-                UiProbe.Steps.Count == 0 && UiProbe.Toggles.Count == 0, "a third module adds just one root entry");
-            OpenPage("地图与房间");
-            Require(UiProbe.Notes.Contains("map settings") && UiProbe.Buttons.SetEquals(new[] { "返回房间规则" }),
+            Require(UiProbe.Tabs.Last() == more && UiProbe.Tabs.Count(tab => tab == more) == 1,
+                "a module that names no tab is filed under More, after the players");
+            OpenTab("more");
+            Require(UiProbe.Listing && UiProbe.Items.SequenceEqual(new[] { "地图与房间" }) && UiProbe.Pane == "地图与房间" &&
+                UiProbe.PageRows.SequenceEqual(new[] { "map settings" }) && UiProbe.Steps.Count == 0 && UiProbe.Toggles.Count == 0,
                 "the optional settings callback is isolated from the other modules");
             Game.GameModeVar.Value = GameMode.Coop;
             Draw();
-            CheckModuleRoot(lobby: true, coop: true);
-            Require(!Draw("地图与房间") && !UiProbe.Notes.Contains("map settings"), "co-op closes the optional versus page");
+            CheckTabs(lobby: true, coop: true);
+            Require(!UiProbe.Notes.Contains("map settings"), "co-op closes the optional versus page");
             Game.GameModeVar.Value = GameMode.Versus;
             Draw();
-            Require(UiProbe.Buttons.Contains("地图与房间"), "returning to versus keeps the module registered");
+            Require(UiProbe.Tabs.Contains(more), "returning to versus keeps the module registered");
         }
         Draw();
-        CheckModuleRoot(lobby: true);
+        CheckTabs(lobby: true);
+    }
+
+    // A pressed tab is drawn in the same frame. Keys are match, rats, chef, tasks, maps, players and more.
+    private static void OpenTab(string key)
+    {
+        string title = BoardText["tab." + key];
+        Require(Draw("tab:" + title) && UiProbe.Tab == title, $"the {title} tab opens in the frame it is pressed");
+    }
+
+    // The details of a list entry follow one frame after its name is pressed.
+    private static void Pick(string title)
+    {
+        Require(Draw(title + " ›"), $"{title} is on the list of {UiProbe.Tab}");
+        Draw();
+        Require(UiProbe.Pane == title, $"{title} shows its details on the next frame, found {UiProbe.Pane}");
+    }
+
+    // Tab pins, list marks, the footer and the reset keys follow a recount that the board runs four times a second
+    // on a clock that never runs backwards. Scenarios revisit earlier times, so ask for the recount directly.
+    private static void Recount()
+    {
+        typeof(RatLab.API.Panel).GetField("_nextAudit", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_api, 0f);
+        Draw();
+    }
+
+    // A changed list entry returns to its defaults with one press. The board sweeps at the start of the next frame.
+    private static void ResetEntry()
+    {
+        Recount();
+        Require(Draw(BoardText["board.reset"]), $"the changed entry {UiProbe.Pane} offers its own reset");
+        Draw();
+    }
+
+    // The keys that erase a whole tab or everything ask for a second press.
+    private static void ResetTab() => ConfirmReset(BoardText["board.reset-tab"]);
+
+    private static void ResetAll()
+    {
+        OpenTab("match");
+        ConfirmReset(BoardText["board.reset-all"]);
+    }
+
+    private static void ConfirmReset(string key)
+    {
+        Recount();
+        Require(Draw(key) && Draw(BoardText["board.confirm"]), $"{key} on {UiProbe.Tab} takes effect on the second press");
+        Draw();
     }
 
     private static void OpenRolesPage()
