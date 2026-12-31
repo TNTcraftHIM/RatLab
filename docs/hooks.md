@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-按 **v57 成品** 的项目编入范围与 Harmony 特性静态核对，四个核心插件注册 **134 次**，对应 **1168 个外部成员引用**。API 9 次，Config 0 次，QoL 9 次，Advanced 134 次。共 83 个前缀、57 个后缀、11 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
+按[维护手册](maintenance.md#分层验证)对同一提交的 Release 程序集运行 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs)。它逐个核对四个核心插件的补丁注册、原版签名和外部成员引用，并输出本次构建的计数。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。地图插件另见[地图扩展接入点](#地图扩展接入点)。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
@@ -167,11 +167,13 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | GameManager.UnlockSteamAchievement | 前 | 静态方法。内鬼在鼠队获胜时不能领取击败厨师或机器人的鼠胜成就 |
 | Advanced | GameManager.UnlockHat | 前 | 同一场景只拦截鼠胜帽子 `bow`，不代发厨师奖励 |
 | Advanced | ScoreScreen.GetScore | 前 | 只把内鬼的胜利加分切换到厨师阵营，沿用本人的任务、进食与救援等统计 |
+| Advanced | GameScreen.ShowGameEndMessage | 后 | 原版以鼠队全灭结束，内鬼仍活着时，[修正局末横幅](../src/RatLab.Advanced/MoleResult.cs)。客机可能先收到横幅，再切入结算 |
+| Advanced | ScoreScreen.Update | 转译 | 记分榜每帧刷新副标题。只替换这一处结果取词，按进入记分榜时的内鬼状态显示与横幅一致的说明。胜负和加分仍走原有路径 |
 | Advanced | ScoreScreen.EnterScreen | 后 | 原版已填完两张表、安排好各人胜负动作。把内鬼那一行挪进[单独的一张表](../src/RatLab.Advanced/MoleBoard.cs)，再修正它的结算替身，厨师胜则庆祝，鼠胜则落败。重进这一幕时，旧行到帧末才销毁，从末尾数才找得准 |
 
 ## 地图扩展接入点
 
-按源码计，MapLoader 另注册 1 次、Rooms 33 次，共 16 个前缀、13 个后缀、2 个转译器和 3 个终结器。六插件合计预计 **186 次注册、127 个不同的原版或 NGO 方法**。按签名区分 `SoundOcclusionManager.GetOcclusionForPoint` 的两个重载，跨插件接入同一签名只算一个目标。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。[ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
+按签名区分 `SoundOcclusionManager.GetOcclusionForPoint` 的两个重载，跨插件接入同一签名只算一个目标。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。核心插件的补丁统计不包含 MapLoader 和 Rooms。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
 
 | 源码 | 原版或 NGO 入口 | 核对内容 |
 | --- | --- | --- |
