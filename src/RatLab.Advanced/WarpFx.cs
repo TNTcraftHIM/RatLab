@@ -56,9 +56,7 @@ internal static class WarpFx
         var prefabs = PrefabManager.instance;
         if (!prefabs || !prefabs.SmokeEatParticlesPrefab)
             return false;
-        var smoke = Object.Instantiate(prefabs.SmokeEatParticlesPrefab, position, Quaternion.identity);
-        smoke.transform.localScale *= size;
-        FadedLit.Haze(smoke);
+        Object.Instantiate(prefabs.SmokeEatParticlesPrefab, position, Quaternion.identity).transform.localScale *= size;
         return true;
     }
 }
