@@ -838,7 +838,7 @@ public static class RoomFile
                 {
                     try
                     {
-                        File.Replace(tempPath, targetPath, null);
+                        ReplaceFile(tempPath, targetPath);
                     }
                     catch (FileNotFoundException)
                     {
@@ -873,7 +873,7 @@ public static class RoomFile
                                 out result,
                                 out error);
 
-                        File.Replace(tempPath, targetPath, null);
+                        ReplaceFile(tempPath, targetPath);
                         existed = true;
                     }
                 }
@@ -912,6 +912,37 @@ public static class RoomFile
                 "Cannot write host map to 'RatLab/Layouts/Practice.room'. Check directory permissions and ensure the target file is not locked.",
                 out result,
                 out error);
+        }
+    }
+
+    private static void ReplaceFile(string temporaryPath, string targetPath)
+    {
+        try
+        {
+            File.Replace(temporaryPath, targetPath, null);
+        }
+        catch (PlatformNotSupportedException)
+        {
+            File.SetAttributes(targetPath, FileAttributes.Normal);
+            File.SetAttributes(temporaryPath, FileAttributes.Normal);
+            File.Copy(temporaryPath, targetPath, overwrite: true);
+            File.Delete(temporaryPath);
+        }
+        catch (IOException)
+        {
+            // Some filesystems reject File.Replace even on the same volume. Copy the
+            // completed file over and remove the temporary file as the fallback.
+            File.SetAttributes(targetPath, FileAttributes.Normal);
+            File.SetAttributes(temporaryPath, FileAttributes.Normal);
+            File.Copy(temporaryPath, targetPath, overwrite: true);
+            File.Delete(temporaryPath);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            File.SetAttributes(targetPath, FileAttributes.Normal);
+            File.SetAttributes(temporaryPath, FileAttributes.Normal);
+            File.Copy(temporaryPath, targetPath, overwrite: true);
+            File.Delete(temporaryPath);
         }
     }
 

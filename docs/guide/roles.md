@@ -40,7 +40,7 @@ Press <kbd>F</kbd> empty-handed on the ground for up to 6 decoys. Hide under a b
 
 Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 45s cooldown
 
-Press <kbd>F</kbd> for Burst. Sprinting costs no stamina for 4s.<br>Tap <kbd>F</kbd> while held. If Burst is ready, 8 taps trigger it and free you.
+Press <kbd>F</kbd> for Burst. Sprinting costs no stamina for 4s.<br>Tap <kbd>F</kbd> while held. When ready, 8 taps break free. Burst has its own cooldown.
 
 - **How to beat it** · Remember which rat it is. After one Burst or escape it can't break free again for 45s. You can't grab anyone for 1.25s after it escapes.
 

@@ -148,7 +148,7 @@ public class RosterTests
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
             nameof(Tuning.SixDecoyTenths),
-            nameof(Tuning.FighterCd), nameof(Tuning.Stamina), nameof(Tuning.FighterTugs), nameof(Tuning.GlideCost),
+            nameof(Tuning.FighterCd), nameof(Tuning.Stamina), nameof(Tuning.FighterTugs), nameof(Tuning.FighterStunTenths), nameof(Tuning.GlideCost),
             nameof(Tuning.GlideDescentTenths), nameof(Tuning.Scout), nameof(Tuning.ScoutRest), nameof(Tuning.ScoutRecharge),
             nameof(Tuning.Spirit), nameof(Tuning.SpiritRest), nameof(Tuning.SpiritRecharge), nameof(Tuning.ThunderCd),
             nameof(Tuning.SwapCd), nameof(Tuning.SwapCost), nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd),
@@ -175,6 +175,10 @@ public class RosterTests
         Assert.Equal(2, SkillRanges.FighterTugs.Min);
         Assert.Equal(30, SkillRanges.FighterTugs.Max);
         Assert.Equal(2, SkillRanges.FighterTugs.Step);
+        Assert.Equal(10, Tuning.Defaults.FighterStunTenths);
+        Assert.Equal(5, SkillRanges.FighterStunTenths.Min);
+        Assert.Equal(20, SkillRanges.FighterStunTenths.Max);
+        Assert.Equal(5, SkillRanges.FighterStunTenths.Step);
         Assert.Equal(6, Tuning.Defaults.ScoutRest);
         Assert.Equal(6, Tuning.Defaults.ScoutRecharge);
         Assert.Equal(0, Tuning.Defaults.SpiritRest);
@@ -218,8 +222,7 @@ public class RosterTests
             EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdJump, EffectKind.MoleMark, EffectKind.PoisonAlarm,
             EffectKind.Patrol, EffectKind.ExileFailed, EffectKind.NoCageSite, EffectKind.ExileReturned, EffectKind.Bowl,
             EffectKind.SnarePrompt, EffectKind.WardenEnd, EffectKind.WardenHold,
-            EffectKind.Away,
-            EffectKind.ExileRing };
+            EffectKind.Away, EffectKind.ExileRing, EffectKind.FighterStun };
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);
