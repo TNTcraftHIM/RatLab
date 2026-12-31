@@ -119,4 +119,4 @@ v24 修复了房主自带图无效、原生加载画面刚出现便强制返厅�
 
 打包和[公开分发准备](../distribution.md)分开记录，是否上架以实际发布记录为准。
 
-**平衡与证据。** [动作与结果](../ability-model.md)、[能力目录](../../guide/data/abilities.json)和[估值](../roles.md)用于提出可复测的问题。真人权重、Steam 跨机联机、实际听感和大房表现仍需对照。接手先核对分支与本地改动，再看[待办](../todo.md)、[变更记录](../../CHANGELOG.md)和[维护索引](../README.md)。
+**平衡与证据。** [动作与结果](../ability-model.md)、[能力目录](../../guide/data/abilities.json)和[估值](../roles.md)用于提出可复测的问题。真人权重、Steam 跨机联机、实际听感和大房表现仍需对照。接手先核对分支与本地改动，再看[项目状态](../status.md)、[变更记录](../../CHANGELOG.md)和[维护索引](../README.md)。

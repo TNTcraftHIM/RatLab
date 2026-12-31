@@ -45,6 +45,6 @@ Rat Lab 是 Steam 版 Rat Game 的非官方对抗模组。房主可以独立选�
 | --- | --- |
 | 插件与接口 | [架构与职责](docs/architecture.md) · [公共 API](docs/api.md) · [原版接入点](docs/hooks.md) · [地图加载](extensions/RatLab.MapLoader/README.md) |
 | 职业与关卡 | [设计白皮书](docs/whitepaper.md) · [RatLabTheory](RatLabTheory/README.md) · [职业对照](docs/roles.md) · [地图制作](extensions/RatLab.Rooms/README.md) · [门口复核](docs/slot-review.md#新门外能否看见室内) |
-| 维护与交付 | [贡献约定](CONTRIBUTING.md) · [构建与验证](docs/maintenance.md) · [双语词表](docs/localization.md) · [发布准备](docs/distribution.md) · [维护索引](docs/README.md) |
+| 维护与交付 | [项目状态](docs/status.md) · [开发约定](CONTRIBUTING.md) · [构建与验证](docs/maintenance.md) · [双语词表](docs/localization.md) · [发布准备](docs/distribution.md) · [文档地图](docs/README.md) |
 
 **TNTcraft (@TNTcraftHIM)** · [MIT License](LICENSE)。欢迎原作团队和其他开发者参考、修改及复用项目代码。原游戏及第三方组件保留各自的权利和许可。项目使用生成式 AI 参与代码、文案、翻译和美术制作。

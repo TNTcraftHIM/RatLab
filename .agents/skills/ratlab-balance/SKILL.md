@@ -1,6 +1,6 @@
 ---
 name: ratlab-balance
-description: 评审 Rat Lab 玩法、关卡与平衡，分析重玩价值、观众理解和反制，设计对照试玩。只改文案无需完整评审。
+description: 评审或设计 Rat Lab 的职业、技能、关卡和数值，判断值不值得做、谁吃亏、怎么反制，安排对照试玩时使用。只改文案或修代码错误时不用。
 ---
 
 按[白皮书](../../../docs/whitepaper.md)判断取舍，用[现行规则](../../../docs/design.md)核对基线。根据要验证的主张，从 [RatLabTheory](../../../RatLabTheory/README.md) 选合适的对照。

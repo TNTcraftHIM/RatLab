@@ -1,6 +1,6 @@
 ---
 name: ratlab-module
-description: 评审、排查或实现 Rat Lab 模块与接口，追踪写入、调用时序和各端表现。只改文字无需走开发流程。
+description: 修改 Rat Lab 的 C# 代码，排查联机、界面、地图或练习房的问题，评审模块或接口时使用。只改文档或词表时不用。
 ---
 
 从可观察的结果倒推。确认实际版本、场景和执行端。沿[模块地图](../../../docs/architecture.md)找到写入者，涉及原版调用时查[接入点](../../../docs/hooks.md)，跨端时查[协议](../../../docs/protocol.md)。

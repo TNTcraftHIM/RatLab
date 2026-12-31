@@ -240,9 +240,43 @@ def check_skills():
             yield f"Invalid default prompt: {folder.name}"
 
 
+
+def check_ledger(text):
+    """Every open item needs its own number and a way to tell that it is finished."""
+    columns, seen = [], set()
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.startswith("|"):
+            columns = []
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not columns:
+            columns = cells
+            if cells[0] == "编号" and not {"做到什么算完", "不定会卡住什么"} & set(cells):
+                yield f"docs/status.md:{number}: Missing column 做到什么算完"
+            continue
+        if columns[0] != "编号" or not cells[0].strip("-: "):
+            continue
+        if not re.fullmatch(r"[TD][1-9]\d*", cells[0]):
+            yield f"docs/status.md:{number}: Invalid item number: {cells[0]}"
+        elif cells[0] in seen:
+            yield f"docs/status.md:{number}: Duplicate item number: {cells[0]}"
+        seen.add(cells[0])
+        if len(cells) != len(columns) or not all(cells):
+            yield f"docs/status.md:{number}: Incomplete item: {cells[0]}"
+
+
+def check_entry(size):
+    # Codex reads 32 KiB of project instructions by default and silently drops the rest.
+    # https://learn.chatgpt.com/docs/agent-configuration/agents-md
+    if size > 32 * 1024:
+        yield f"AGENTS.md is {size} bytes, beyond the default 32 KiB that Codex loads"
+
+
 if __name__ == "__main__":
     files = source_files()
-    errors = [*check_tree(files), *check_graph(files), *check_skills()]
+    errors = [*check_tree(files), *check_graph(files), *check_skills(),
+              *check_ledger((ROOT / "docs/status.md").read_text(encoding="utf-8")),
+              *check_entry((ROOT / "AGENTS.md").stat().st_size)]
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Checked {len(files)} source files, module boundaries, documentation links and skill metadata.")
+    print(f"Checked {len(files)} source files, module boundaries, documentation links, skill metadata and open items.")

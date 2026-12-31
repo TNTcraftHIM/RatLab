@@ -160,6 +160,29 @@ class SkillMetadata(unittest.TestCase):
                 self.assertEqual(["Invalid default prompt: ratlab-test"], self.errors(prompt=line))
 
 
+class OpenItems(unittest.TestCase):
+    TABLE = "| 编号 | 场景 | 做到什么算完 |\n| --- | --- | --- |\n"
+
+    def errors(self, body):
+        return [error.split(": ", 1)[1] for error in check.check_ledger(body)]
+
+    def test_numbers_are_unique_across_tables(self):
+        body = f"{self.TABLE}| T1 | 换图 | 灯光恢复 |\n\n## 旧版\n\n{self.TABLE}| T1 | 送笼 | 仍是 ×2 |\n"
+        self.assertEqual(["Duplicate item number: T1"], self.errors(body))
+
+    def test_an_item_without_a_finish_line_is_rejected(self):
+        self.assertEqual(["Incomplete item: T1"], self.errors(f"{self.TABLE}| T1 | 换图 | |\n"))
+        self.assertEqual(["Incomplete item: T1"], self.errors(f"{self.TABLE}| T1 | 换图 |\n"))
+        self.assertEqual(["Missing column 做到什么算完"], self.errors("| 编号 | 场景 |\n| --- | --- |\n| T1 | 换图 |\n"))
+
+    def test_finished_marks_are_not_numbers(self):
+        self.assertEqual(["Invalid item number: ~~T1~~"], self.errors(f"{self.TABLE}| ~~T1~~ | 换图 | 灯光恢复 |\n"))
+
+    def test_other_tables_and_valid_items_pass(self):
+        body = f"| 现在的基线 | 值 |\n| --- | --- |\n| 游戏 | |\n\n{self.TABLE}| T1 | 换图 | 灯光恢复 |\n| T2 | 送笼 | 仍是 ×2 |\n"
+        self.assertEqual([], self.errors(body))
+
+
 class DocumentationLinks(unittest.TestCase):
     def errors(self, body, **others):
         with TemporaryDirectory() as folder, patch.object(check, "ROOT", Path(folder)):
