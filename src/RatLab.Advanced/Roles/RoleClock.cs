@@ -19,12 +19,11 @@ internal sealed class RoleClock
     private float? _newLeft, _newWait;
     private float _stoppedWith;
 
-    // cooldown 是本局的冷却值。厨师没填时由调用方给出通用冷却。
-    internal RoleClock(RoleSheet sheet, float cooldown, Func<double> now)
+    internal RoleClock(RoleSheet sheet, Func<double> now)
     {
         _role = sheet.Role;
         _now = now;
-        Cooldown = cooldown;
+        Cooldown = sheet.Cooldown;
         if (_role.Duration != null)
             _duration = sheet.Of(_role.Duration);
         if (_role.Reserve is { } reserve)

@@ -13,7 +13,8 @@ public static partial class Round
     /// 房主把一具身体标记成「此刻不归他管」，比如老鼠上了车。在释放返回的句柄之前，它放不了技能，别的职业也选不中它。
     /// 几处同时占着时，全部释放才算还回去。忘了释放的在对局结束时一起清掉。不在对抗局里或不是房主时什么都不做。
     /// </summary>
-    public static IDisposable Occupy(PlayerController player) => Occupy(player, null);
+    public static IDisposable Occupy(PlayerController player) => Occupy(player is null
+        ? throw new ArgumentNullException(nameof(player)) : player, null);
 
     /// <summary>
     /// 这具身体此刻的情形。房主和客机都能查，已经不在场的返回 <see cref="Situation.None"/>。

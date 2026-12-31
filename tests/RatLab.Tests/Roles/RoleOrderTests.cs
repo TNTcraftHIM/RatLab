@@ -495,12 +495,32 @@ public sealed class RoleOrderTests : IDisposable
         Logic.SignalTo(chef, 5);
         chef.IsBotVar.Value = true;
         Logic.SignalTo(chef, 6);
+        // 刚掉线的人身体还能拿到，只是不在场了。没赋过值的是作者写错。
+        chef.IsBotVar.Value = false;
+        chef.IsSpawned = false;
+        Logic.SignalTo(chef, 7);
+        Logic.Release(chef);
+        Assert.Throws<ArgumentNullException>(() => Logic.SignalTo(null, 8));
+        Assert.Throws<ArgumentNullException>(() => Logic.Release(null));
+        Assert.Throws<ArgumentNullException>(() => Logic.Occupy(null));
         Assert.Equal("heard 4 from 7 | view 4 | (3, 1.5) | heard 5 from 7", table.Story());
         Assert.Throws<ArgumentException>(() => Logic.SignalSelfWith(4, default(TooBig)));
 
         table.Log.Clear();
         _views[^1].Send(9);
         Assert.Equal("receive 9", table.Story());
+    }
+
+    [Fact]
+    public void AChefWithoutItsOwnCooldownShowsTheSharedOne()
+    {
+        var info = RoleRegistrationTests.Pepper();
+        info.Side = RoleSide.Chef;
+        info.Cooldown = null;
+        using var table = new RoleTable(info, chefCooldown: 26);
+        table.Begin();
+        Assert.Equal(26, table.Clock.Cooldown);
+        Assert.Equal("26 s", table.Mine.Sheet.Fill("{cooldown} s", ""));
     }
 
     // 257 字节，比上限多一个。
