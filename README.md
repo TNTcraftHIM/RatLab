@@ -1,4 +1,4 @@
-![Rat Lab 封面：手电筒的光照成一只烧瓶，老鼠在光里被逮个正着，暗处还有几双眼睛](release/cover.jpg)
+![手电筒的光照出一只烧瓶，老鼠抱着奶酪被逮个正着，暗处还有几双眼睛](release/cover.jpg)
 
 # Rat Lab
 

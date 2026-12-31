@@ -22,7 +22,19 @@
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。
 
-**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份平台说明由 OpenAI Codex 和 Claude 协助编写。四张餐厅布局改编自 Antigravity 参与制作的原型。发布前可对照提交 `5659488` 核对布局来源、`edb0e19` 核对说明修改。字标和图标由项目用矢量路径绘制，字形自绘，配色与描边参照原作标题。原稿是 [SVG 字标](../release/wordmark.svg)和 [SVG 图标](../release/icon.svg)，未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。早期用生成式图像工具探索过的插画不随包分发。提交前按实际采用的内容核对生成工具、素材来源及相应披露。
+**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份平台说明由 OpenAI Codex 和 Claude 协助编写。四张餐厅布局改编自 Antigravity 参与制作的原型。发布前可对照提交 `5659488` 核对布局来源、`edb0e19` 核对说明修改。字标和图标由项目用矢量路径绘制，字形自绘，配色与描边参照原作标题。原稿是 [SVG 字标](../release/wordmark.svg)和 [SVG 图标](../release/icon.svg)，未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。美术草图用 OpenAI 的图像生成功能探索了光束构图、老鼠抱奶酪的动作和餐厅背景。成图沿用 Claude 协助绘制的矢量原稿与字标，由 Codex 调整造型、构图和三个版式。图像生成阶段的位图未嵌入 SVG。提交时按实际使用的素材和页面文字披露 AI 参与。
+
+### 宣传图
+
+三张图使用同一只手电烧瓶。封面使用[双行字标](../release/wordmark-stack.svg)，横幅和竖版使用[单行字标](../release/wordmark-line.svg)。插画里已有一只完整烧瓶，标题保留普通的 A。平台包沿用独立的小图标，不附带以下宣传图。
+
+| 用途 | 发布图 | 可缩放原稿 |
+| --- | --- | --- |
+| 仓库首页与横向封面 | [1600 × 900](../release/cover.jpg) | [封面 SVG](../release/cover.svg) |
+| 3∶1 横幅 | [1920 × 640](../release/banner.jpg) | [横幅 SVG](../release/banner.svg) |
+| 2∶3 竖版海报 | [1200 × 1800](../release/poster.jpg) | [海报 SVG](../release/poster.svg) |
+
+调整构图时编辑[排版脚本](../eng/draw-promos.cjs)，在仓库根目录运行 `node eng/draw-promos.cjs`。只核对 SVG 时追加 `--check`。重新导出同尺寸 JPEG 后，在桌面和缩略图两种尺寸看一遍文字、鼠尾与烧瓶底边。平台若要裁切，先在上传页核对实际安全区。
 
 ## 本地候选包
 
