@@ -4,16 +4,12 @@ folded	已收翼。下落时按住 {0} 再展开	Wings folded. Hold {0} as you f
 aim	低头钻过黄线，抬头或后拉越过青线	Dive under gold, then look up or pull back over teal.
 shelf	从高柜朝水槽跳。贴墙向前可爬墙	Jump toward the sink. Move into a wall to climb.
 again	按 T 再试厨房，按 R 回到试飞场	T for another kitchen run. R for the flight hall.
-keys	新手感 · Y 换原手感 · G 空投 · T 高柜	New flight · Y Prior · G Air drop · T Shelf
-keys.classic	原手感 · Y 换新手感 · G 空投 · T 高柜	Prior flight · Y New · G Air drop · T Shelf
+keys	G 空投 · T 高柜	G Air drop · T Shelf
 missing	厨房高柜没有可站的地方	No safe spot on the kitchen shelf.
-glide	按住前进跟着视线飞，松开方向直飞	Hold forward to follow your view. Release to coast.
 pitch	低头加速，速度够了再抬头	Dive for speed, then pull up.
 bank	正在转弯。松开方向就能直飞	Turning. Release the steering controls to fly straight.
 dive	抬头拉升，或松开前进再后拉	Look up to climb, or release forward and pull back.
 rise	拉升中。看平能留住速度	Climbing. Level out to keep your speed.
-rise.classic	拉升中。及时看平，避免失速	Climbing. Level out before you stall.
-stall	失速。松开后拉，低头加速	Stalled. Ease off and look down to regain speed.
 speed	水平速度 {0:F1} 米/秒 · 升降 {1:+0.0;−0.0;0.0} 米/秒 · 拉升 {2:F1} 米	Horizontal {0:F1} m/s · Climb {1:+0.0;−0.0;0.0} m/s · Gain {2:F1} m
 score	水平速度 {0:F1} 米/秒 · 升降 {1:+0.0;−0.0;0.0} 米/秒 · 穿门 {3}/2	Horizontal {0:F1} m/s · Climb {1:+0.0;−0.0;0.0} m/s · Gates {3}/2
 land	已着陆。最大拉升 {0:F2} 米	Landed. Best climb {0:F2} m

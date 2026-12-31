@@ -136,8 +136,6 @@ namespace RatLab.Practice
                 case Course.Flight when empty:
                     row.G("air");
                     row.T(Room.Dive ? "flight.kitchen" : "wall");
-                    if (Room.Dive)
-                        row.Y(Movement.PracticeClassic ? "flight.new" : "flight.classic");
                     break;
                 case Course.Spirit or Course.Wildcard when Projection.Active:
                     row.G(Room.Current == Course.Wildcard && chef.HeldObject ? "prop.drop" :

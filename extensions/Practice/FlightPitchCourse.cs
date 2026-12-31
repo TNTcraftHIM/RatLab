@@ -21,12 +21,11 @@ internal static class FlightPitchCourse
     internal static GameObject Root { get; private set; }
     private static RopeVisual _paint;
     private static bool _kitchen, _started;
-    private static Vector3 _previous, _launch;
+    private static Vector3 _previous;
     private static float _low, _rise, _horizontal, _vertical, _refresh;
     private static int _attempted, _passed;
     internal static int Passed => _passed;
     internal static float Rise => _rise;
-    internal static string SteeringHint => Copy["glide"];
 
     internal static void Enter()
     {
@@ -130,14 +129,6 @@ internal static class FlightPitchCourse
             Place(AirDrop);
     }
 
-    internal static void SwitchHandling()
-    {
-        if (!Room.Dive || !Ready(Exercises.Mice[0]))
-            return;
-        Movement.PracticeClassic = !Movement.PracticeClassic;
-        Place(_launch, _kitchen);
-    }
-
     internal static void Kitchen()
     {
         if (!Ready(Exercises.Mice[0]))
@@ -155,7 +146,6 @@ internal static class FlightPitchCourse
         var rat = Exercises.Mice[0];
         var body = rat.CharacterController;
         var point = top + Vector3.up * (body.transform.position.y - body.bounds.min.y + .025f);
-        _launch = top;
         _kitchen = kitchen;
         _started = false;
         _attempted = _passed = 0;
@@ -171,7 +161,7 @@ internal static class FlightPitchCourse
     internal static void ResetLaunch(RatController rat, bool airborne)
     {
         Movement.ResetWing();
-        // 同一空投点或柜顶重试时，上一趟的冲刺和余量不影响对比。
+        // 同一空投点或柜顶重试时，上一趟的冲刺和余量不影响这一趟。
         rat.IsSprinting = false;
         rat.SprintAmountVar.Value = 1f;
         // 原版耗尽后另有一秒冲刺锁，传送或回满数值都不会解除。
@@ -233,18 +223,15 @@ internal static class FlightPitchCourse
     internal static (string Goal, string Hint, string Extra) Lesson(string jump)
     {
         var rat = Exercises.Mice[0];
-        bool classic = Movement.PracticeClassic;
         string goal, hint;
         if (Movement.Gliding)
         {
-            var wing = Movement.Wing;
             goal = _vertical switch
             {
-                _ when classic && wing.Stalled => Copy["stall"],
-                > .40f => Copy[classic ? "rise.classic" : "rise"],
+                > .40f => Copy["rise"],
                 < -2f => Copy["dive"],
-                _ when Mathf.Abs(wing.Bank) > 14f => Copy["bank"],
-                _ => classic ? SteeringHint : Copy["pitch"]
+                _ when Mathf.Abs(Movement.Wing.Bank) > 14f => Copy["bank"],
+                _ => Copy["pitch"]
             };
             hint = Copy.Format(_kitchen ? "speed" : "score", _horizontal, _vertical, _rise, _passed);
         }
@@ -258,7 +245,7 @@ internal static class FlightPitchCourse
             goal = Copy.Prompt(_started ? "folded" : "launch", jump);
             hint = Copy[_kitchen ? "shelf" : "aim"];
         }
-        return (goal, hint, Copy[classic ? "keys.classic" : "keys"]);
+        return (goal, hint, Copy["keys"]);
     }
 
     internal static void Clear()

@@ -68,13 +68,13 @@
       "group": "游侠",
       "position": "高处转点",
       "action": "空手朝墙走攀爬，跳跃蹬开。下落时按住跳跃，低头俯冲，抬头拉升",
-      "effect": "失速时低头恢复，按住冲刺键加速，松开跳跃收翼"
+      "effect": "慢了就低头加速，按住冲刺键飞得更快，松开跳跃收翼"
     },
     "query": "高处坠落",
     "status": "进阶",
-    "play": "空手下落时按住跳跃展翼，平视滑翔。低头俯冲积攒速度，抬头或后拉升高。速度太低会失速，低头俯冲恢复。按住左 Shift 或手柄 RT 冲刺，松开跳跃收翼。默认每秒耗体 18%，叠加原版冲刺时共耗 38%。",
+    "play": "空手下落时按住跳跃展翼，看哪飞哪。低头俯冲积攒速度，抬头或后拉升高。一直抬着会慢慢往下飘，低头就能重新加速。按住左 Shift 或手柄 RT 冲刺，松开跳跃收翼。默认每秒耗体 18%，叠加原版冲刺时共耗 38%。",
     "counter": "空手朝墙走就能爬，按原冲刺耗体，不叠扣。按一次跳跃蹬开，耗体 25%，先离墙或落地才能再蹬。力竭后须落地或进入原版攀爬状态才能再滑翔。停飞后落差大仍会摔晕，厨师可提前守落点。笼内不能爬墙、蹬墙或滑翔。",
-    "source": "RatLab.Advanced / Movement.Glide · GliderAero.Pitch · GliderAero.Step · Flight.GlideStep · Flight.LimitDescent · Flight.Spend · Movement.Kick · Flight.SpendKick",
+    "source": "RatLab.Advanced / Movement.Soar · GliderAero.Step · Flight.CanOpen · Flight.Spend · Movement.Kick · Flight.SpendKick",
     "practice": "按 H 选「老鼠职业 → 飞鼠 → 飞鼠 · 爬墙与滑翔」。T 到墙脚练攀爬，G 到空中，试着在同一落点比较普通滑翔与冲刺滑翔。"
   },
   {

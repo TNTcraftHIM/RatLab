@@ -86,7 +86,7 @@
 | 萨满 | 按 F 落雷让厨师松手。按 G 换成拿奶酪，再试一次 |
 | 魔术师 | 按 F 和队友换位。G 轮换笼里与手中、手中与笼里、普通换位。双方的物品留在各自原地，笼门仍要手动打开 |
 | 侦察员 | 厨师看见你时屏幕边缘会亮。按 G 躲到书柜后，观察亮边熄灭。按 F 隔墙找厨师和最近的任务，再按一次收回 |
-| 飞鼠 | 选「爬墙与滑翔」到墙边练蹬墙，选「俯冲拉升」到试飞场穿门。两处默认都用[新手感](#俯冲拉升) |
+| 飞鼠 | 选「爬墙与滑翔」到墙边练蹬墙，选「俯冲拉升」到[试飞场](#俯冲拉升)穿门 |
 | 百变鼠 | 每 30 秒换一次能力。按 F 或跳跃试用，按提示用 G 布置陪练。抽到空档时没有技能 |
 | 幽影 | 走几步看可见度变化，按 **C** 静步再走一次。对准笼门按住交互键，读条越久越显眼 |
 | [塔罗师](#塔罗师) | 按 T 选牌，G 移远或叫回陪练。空手对准身边的队友按 F 替它抽牌，移开准星给自己抽 |
@@ -180,21 +180,19 @@
 
 ### 俯冲拉升
 
-按 **H → 老鼠职业 → 飞鼠**。飞鼠在第二页。两项练习默认都用[新手感](../../src/RatLab.Advanced/Rules/GliderAero.cs)，空手起跳，下落时按住跳跃展翼。按住 **W** 跟着视线飞，**A / D** 向镜头左侧或右侧转，松开方向键沿惯性滑行。松开跳跃收翼。
+按 **H → 老鼠职业 → 飞鼠**。飞鼠在第二页。两项练习和联机用同一套[滑翔公式](../../src/RatLab.Advanced/Rules/GliderAero.cs)。空手起跳，下落时按住跳跃展翼。按住 **W** 跟着视线飞，**A / D** 向镜头左侧或右侧转，松开方向键沿惯性滑行。松开跳跃收翼。
 
-| 选哪项 | G | T | Y |
-| --- | --- | --- | --- |
-| 飞鼠 · 爬墙与滑翔 | 空中起步 | 到墙脚，按住 W 爬墙，按跳跃蹬开 | 不能切换手感 |
-| 飞鼠 · 俯冲拉升（试验） | 从试飞场空中起步 | 到厨房高柜，朝水槽起跳 | 切换新手感和原手感，回到上次起点，恢复体力和朝向 |
+| 选哪项 | G | T |
+| --- | --- | --- |
+| 飞鼠 · 爬墙与滑翔 | 空中起步 | 到墙脚，按住 W 爬墙，按跳跃蹬开 |
+| 飞鼠 · 俯冲拉升（试验） | 从试飞场空中起步 | 到厨房高柜，朝水槽起跳 |
 
 **用速度换高度。** 两项练习按 **G** 都能恢复体力、从空中起步。到试飞场试两次，落地后比较「最大拉升」。
 
-1. 第一次展翼就抬头。水平速度还低，飞鼠很快就会下落。
+1. 第一次展翼就抬头。水平速度还低，飞鼠升不了多高，就会慢慢往下飘。
 2. 再按 **G**，这次先低头俯冲，钻过黄线。水平速度起来后，抬头或松开 **W** 再按 **S** 后拉，试着越过青线。同时按 **W** 和 **S** 会抵消。拉升时速度会下降，趁还在上升时看平，能多留一点速度。
 
-在试飞场看水平速度、升降和穿门数，到了厨房则看拉升高度。按 **Y** 会回到上次的高台、空投点或厨房高柜，换另一种手感重试。**G、T、R** 都保留当前手感，**R** 回试飞场高台。离开这项练习再进，默认用新手感。
-
-用原手感时，拉升太急会失速，低头加速可恢复。联机和百变鼠抽到飞鼠时仍用原来的滑翔规则。试飞场的原手感从展翼起就按俯仰计算，平视起飞时与联机略有差别。
+在试飞场看水平速度、升降和穿门数，到了厨房则看拉升高度。按 **R** 回试飞场高台。
 
 ## 抓捕与救援
 
@@ -865,7 +863,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | [厨房南门](SouthChecks.cs)的通路、藏身箱、冰箱门、地图和复原 | `-ratlab-reorder 7 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
 | [四桌换位](ReorderChecks.cs)的桌位、生成点、通路、地图和复原 | `-ratlab-reorder 8 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
 | [整局 · 先做电脑或咬线](ReorderChecks.cs)的后场、四桌、地图和复原，专项不扣星 | `-ratlab-reorder 9 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
-| [飞鼠](FlightPitchChecks.cs)俯冲、拉升、手感切换和回场 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
+| [飞鼠](FlightPitchChecks.cs)俯冲、拉升和回场 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
 | [报尾号](PhoneRelayChecks.cs) | `-ratlab-phone-relay-check` | `PHONE RELAY CHECKS COMPLETE failures=0` |
 | 镜像换身与镜头还原 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |
 | 镜像围圈与碰撞 | `-ratlab-decoy-burst-check` | `DECOY-BURST CHECKS COMPLETE failures=0` |
