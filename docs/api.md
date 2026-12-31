@@ -237,7 +237,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认开启，首页恢复默认只开启这两项，子页设置保留。
 
-任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认关闭，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 

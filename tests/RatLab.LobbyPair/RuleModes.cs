@@ -30,7 +30,7 @@ public sealed partial class TrioProbe
     {
         ("ExpandedGoals", Pool, true),
         ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true),
-        ("GoalHeist", Heist, true), ("GoalRelight", Relight, true),
+        ("GoalHeist", Heist, true), ("GoalRelight", Relight, false),
         ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true)
     };
     // Walk the four combinations one switch at a time, ending on the original settings.
@@ -142,15 +142,19 @@ public sealed partial class TrioProbe
         Value("警报器和接线盒", ToggleText(true)) && Value("咖啡机、电视、酒瓶和微波炉", ToggleText(true)) &&
         Value("保险箱和密码纸", ToggleText(true));
 
-    private static bool PoolPage(string changed = null, bool tasks = true) => Page(Pool, TaskTitle) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 5 && NoteFromCatalog("pool.draw") &&
-        Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
-        Value(Ovens, ToggleText(changed != "GoalOvens")) && NoteFromCatalog("pool.ovens-note") &&
-        Value(Toilets, ToggleText(changed != "GoalToilets")) && NoteFromCatalog("pool.toilets-note", 4) &&
-        Value(Heist, ToggleText(changed != "GoalHeist")) && NoteFromCatalog("pool.heist-note") &&
-        Value(Relight, ToggleText(changed != "GoalRelight")) && NoteFromCatalog("pool.relight-note") &&
-        (tasks ? NoteFromCatalog("map.goals", changed is "GoalOvens" or "GoalToilets" or "GoalHeist" or "GoalRelight" ? 3 : 4) : ReadableNote(TasksOff));
-
+    private static bool PoolPage(string changed = null, bool tasks = true)
+    {
+        int selected = new[] { "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight" }
+            .Count(key => MatchOption(key).Value);
+        return Page(Pool, TaskTitle) &&
+            Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 5 && NoteFromCatalog("pool.draw") &&
+            Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
+            Value(Ovens, ToggleText(changed != "GoalOvens")) && NoteFromCatalog("pool.ovens-note") &&
+            Value(Toilets, ToggleText(changed != "GoalToilets")) && NoteFromCatalog("pool.toilets-note", 4) &&
+            Value(Heist, ToggleText(changed != "GoalHeist")) && NoteFromCatalog("pool.heist-note") &&
+            Value(Relight, ToggleText(changed != "GoalRelight")) && NoteFromCatalog("pool.relight-note") &&
+            (tasks ? NoteFromCatalog("map.goals", selected) : ReadableNote(TasksOff));
+    }
     private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && NoteFromCatalog("job.fighter") &&
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
         Value("爆发与挣脱冷却（秒）", "45", true) && Value("冲刺免耗时长（秒）", "4", true) &&

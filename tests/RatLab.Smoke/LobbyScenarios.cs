@@ -94,9 +94,9 @@ internal static partial class Scenarios
             Require(enabled.DefaultValue && enabled.Value && tasks.DefaultValue && tasks.Value &&
                 MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
                 MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
-                MatchOption("GoalRelight").Value && !MatchOption("PoisonAlarm").Value &&
+                !MatchOption("GoalRelight").Value && !MatchOption("PoisonAlarm").Value &&
                 !MatchOption("FastPoison").Value && JobSwitch(Job.Wisp).Value,
-                "roles and task variants start enabled with four approved goals and priority off");
+                "roles and task variants start enabled with three approved goals and relight off");
             enabled.Value = false;
             Require(tasks.Value, "disabling roles after binding leaves task variants enabled");
             enabled.Value = true;
@@ -914,9 +914,9 @@ internal static partial class Scenarios
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
-                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && UiProbe.Toggles[RelightChinese] &&
-                UiProbe.Notes.Any(n => n.Contains("4/4")),
-                "an incoming preset refreshes all four choices and the count on the open task page");
+                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && !UiProbe.Toggles[RelightChinese] &&
+                UiProbe.Notes.Any(n => n.Contains("3/4")),
+                "an incoming preset refreshes the three approved choices and keeps relight opt-in");
             BackToPage("任务异化");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();

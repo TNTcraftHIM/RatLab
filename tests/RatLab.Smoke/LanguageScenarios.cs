@@ -616,18 +616,20 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(settings["pool.draw"]) &&
             UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] &&
             UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] &&
-            UiProbe.Toggles[RelightEnglish] && UiProbe.Notes.Contains(settings["pool.relight-note"]) &&
-            UiProbe.Notes.Contains(settings["pool.heist-note"]) && UiProbe.Notes.Exists(n => n.Contains("Selected 4/4")) &&
+            !UiProbe.Toggles[RelightEnglish] && UiProbe.Notes.Contains(settings["pool.relight-note"]) &&
+            UiProbe.Notes.Contains(settings["pool.heist-note"]) && UiProbe.Notes.Exists(n => n.Contains("Selected 3/4")) &&
             UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && Draw("Both toilets") && !MatchOption("GoalToilets").Value,
-            "the English task page lists all four tasks and priority");
+            "the English task page lists the approved tasks and priority");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Notes.Contains("扩展任务池") && UiProbe.Notes.Contains(settings["pool.draw"]) &&
-            !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
-            UiProbe.Notes.Any(note => note.Contains("3/4")) && !Draw(RelightEnglish) &&
-            !Draw("Both toilets") && !Draw("Back to Task variants") &&
-            Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
-            "the translated task page preserves its selection and rejects stale English input");
+            !UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles[RelightChinese] &&
+            UiProbe.Notes.Any(note => note.Contains("2/4")),
+            "the translated task page preserves the two currently selected tasks");
+        Require(!Draw(RelightEnglish) && !Draw("Both toilets") && !Draw("Back to Task variants"),
+            "the translated task page rejects stale English input");
+        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
+            "the translated task page accepts the current Chinese task label");
         locale.CurrentLanguage = "English";
         Draw();
         BackToPage("Task variants");
