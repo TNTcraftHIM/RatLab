@@ -44,6 +44,8 @@ internal sealed class Packet
     // 状态和按键请求里的职业。0 表示没有职业，Role 是它在本机的名字。
     internal readonly ulong RoleKey;
     internal readonly string Role;
+    // 开局数值里登记职业的那一段：小写职业名和它的数值。
+    internal readonly List<KeyValuePair<string, int[]>> Roles = new();
 
     internal int Bytes => _data.Length;
     internal byte Action => _data[Head];
@@ -59,7 +61,14 @@ internal sealed class Packet
         int end = Size(Kind);
         // 登记职业的数值接在后面，每段是散列、个数和数值。
         while (Kind == "Numbers" && end < Bytes)
-            end += sizeof(ulong) + sizeof(int) + sizeof(int) * BitConverter.ToInt32(_data, end + sizeof(ulong));
+        {
+            ulong key = BitConverter.ToUInt64(_data, end);
+            int[] values = new int[BitConverter.ToInt32(_data, end + sizeof(ulong))];
+            end += sizeof(ulong) + sizeof(int);
+            Buffer.BlockCopy(_data, end, values, 0, sizeof(int) * values.Length);
+            end += sizeof(int) * values.Length;
+            Roles.Add(new(RoleName(key)?.ToLowerInvariant() ?? key.ToString("x16"), values));
+        }
         Valid = end == Bytes;
         if (body == null)
             return;
