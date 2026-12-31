@@ -2129,14 +2129,17 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var filter = Calls(report, seen.FullName)[0];
     var sends = Calls(report, "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
         count: 3, hasThis: false);
-    var send = sends[0];
-    Require(validate.Offset < spend.Offset && spend.Offset < filter.Offset && filter.Offset < send.Offset &&
+    var miss = sends[0];
+    var send = sends[1];
+    var copy = sends[2];
+    Require(validate.Offset < filter.Offset && filter.Offset < miss.Offset && miss.Offset < spend.Offset &&
+        spend.Offset < send.Offset && send.Offset < copy.Offset &&
         report.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Previous?.OpCode.Code == Code.Ldc_I4_8 &&
             i.Operand is FieldReference { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
         send.Previous?.OpCode.Code == Code.Newobj && send.Previous.Previous?.OpCode.Code == Code.Ldsfld &&
         send.Previous.Previous.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.Shepherd::_chef" },
-        "Validate the view, spend once before scanning, then send Echo only to the recruiting chef.");
-    Require(sends.Skip(1).All(mark => mark.Previous?.OpCode.Code == Code.Newobj &&
+        "Validate the view, scan before spending so empty reports cost no cooldown, then send Echo only to the recruiting chef.");
+    Require(new[] { miss, copy }.All(mark => mark.Previous?.OpCode.Code == Code.Newobj &&
         mark.Previous.Previous?.Operand is MethodReference { FullName: "System.UInt64 RatLab.Advanced.Plugin::Seat(PlayerController)" } &&
         mark.Previous.Previous.Previous?.OpCode.Code == Code.Ldarg_0),
         "Both the copied positions and the empty report must go to the reporting rat's seat.");
@@ -2196,10 +2199,10 @@ static void CheckShepherdJump(ModuleDefinition plugin)
     var close = Jump(report, "Close");
     var seen = Calls(report, Method("MoleVision", "Seen").FullName)[0];
     var mark = Jump(report, "Mark");
-    Require(close.Offset < seen.Offset && seen.Offset < mark.Offset && mark.Offset < Jump(report, "Open").Offset &&
-        report.Body.Instructions.Any(i => i.Offset > seen.Offset && i.Offset < mark.Offset &&
+    Require(seen.Offset < close.Offset && close.Offset < mark.Offset && mark.Offset < Jump(report, "Open").Offset &&
+        report.Body.Instructions.Any(i => i.Offset > seen.Offset && i.Offset < close.Offset &&
             i.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Transform::get_position()" }),
-        "Replace the previous window with visible body snapshots taken at report time.");
+        "Scan visible body snapshots before closing any previous window and opening the replacement.");
     // 抱鼠只走策反。空手和双向持有的道具均可申请跳转，房主与接收端共用这条判定。
     var begin = Method("Shepherd", "Begin");
     var request = Jump(begin, "Try");
@@ -3231,7 +3234,7 @@ static void CheckPresses(ModuleDefinition plugin)
     // 其余按键和职业数据原样交给地基。枪手的挑战是一次按键，本人先瞄准，射中了才带着目标发出去。
     Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
         i.Operand is MethodReference { DeclaringType.Name: "IRoleInbox" } m && m.Name == name);
-    var forward = Handed(dispatch, "OnPress");
+    Handed(dispatch, "OnPress");
     Require(forward.Offset > dispatch.Body.Instructions.First().Offset, "Hand every press to the role base.");
     foreach (var route in new[] { receive, submit.DeclaringType.Methods.Single(m => m.Name == "Send") })
         Handed(route, "OnSend");
@@ -4515,11 +4518,9 @@ static void CheckMoleFood(List<Hook> patches)
     Calls(eat.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
     Calls(eat.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
     var unique = Calls(eat.Handler, "System.Boolean System.Collections.Generic.HashSet`1<System.UInt64>::Add(!0)")[0];
-    var reduce = Calls(eat.Handler, "System.Boolean RatLab.Advanced.ChefCooldown::Reduce(System.Double,System.Single)")[0];
-    var threshold = Calls(eat.Handler, "System.Int32 RatLab.Advanced.Shepherd::get_MealReduction()", hasThis: false)[0];
-    Require(unique.Offset < threshold.Offset && threshold.Offset < reduce.Offset &&
-        reduce.Previous?.OpCode.Code == Code.Div,
-        "Calculate the report reduction with the configured food threshold only after deduplication.");
+    var reduce = Calls(eat.Handler, "System.Boolean RatLab.Advanced.ChefCooldown::ReduceByFraction(System.Double,System.Single)")[0];
+    Require(unique.Offset < reduce.Offset,
+        "Apply proportional cooldown reduction only after deduplication.");
     Require(unique.Previous?.Operand is MethodReference { FullName: "System.UInt64 Unity.Netcode.NetworkBehaviour::get_NetworkObjectId()" } &&
         unique.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
         unique.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && unique.Next.Next?.OpCode.Code == Code.Ret &&

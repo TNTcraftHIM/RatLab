@@ -5,6 +5,9 @@ namespace RatLab.Advanced;
 
 internal static class HudCueRules
 {
+    // 爪印统一用蓝色（#246BE0）：浅色地板与暗面下 WCAG 对比度均 ≥ 3:1，和黄色叹号明确区分。
+    internal static readonly (byte R, byte G, byte B) PawColor = (36, 107, 224);
+
     // 同一次报点的图标和传送从同一服务器时刻起算，但图标可能留得更久。
     internal static bool SameReportWindow(double markerUntil, double jumpUntil, double markerSeconds, double jumpSeconds) =>
         jumpUntil > 0 && Math.Abs((markerUntil - markerSeconds) - (jumpUntil - jumpSeconds)) < .000001d;

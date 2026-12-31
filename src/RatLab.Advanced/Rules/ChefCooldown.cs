@@ -50,4 +50,14 @@ internal sealed class ChefCooldown
         _readyAt = Math.Max(now, _readyAt - seconds);
         return true;
     }
+
+    // 进食按食物本身能补的饱食度比例缩短当前剩余冷却：remaining × (1 − clamp01(fraction))。
+    public bool ReduceByFraction(double now, float fraction)
+    {
+        if (now >= _readyAt || fraction is not (> 0f and < float.PositiveInfinity))
+            return false;
+        double cut = Math.Min(1d, fraction);
+        _readyAt = now + (_readyAt - now) * (1d - cut);
+        return true;
+    }
 }

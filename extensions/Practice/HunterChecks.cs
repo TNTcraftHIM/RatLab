@@ -58,6 +58,13 @@ internal static partial class RoomChecks
         return root && root.GetComponentsInChildren<TextMeshProUGUI>().Any(label => label.isActiveAndEnabled && label.text == text);
     }
 
+    private static bool CalloutLabel(string text)
+    {
+        var callout = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("Skill feedback");
+        return callout && callout.gameObject.activeInHierarchy &&
+            callout.GetComponentsInChildren<TextMeshProUGUI>().Any(label => label.isActiveAndEnabled && label.text == text);
+    }
+
     private static IEnumerator ReleaseRecruit(RatController rat, bool preview = false)
     {
         var chef = Exercises.Chef;
@@ -293,10 +300,11 @@ internal static partial class RoomChecks
         var labels = screen.GetComponentsInChildren<TextMeshProUGUI>();
         Check("the mole sees both silent paw prints with names and no chef markers",
             reported && mole.IsControlled && Session.LastReport.Count == 2 && SignalAlerts.Count == alerts &&
+            HunterLabel(MoleRole.Text.Format("mole.reported", 2)) &&
             mice.Skip(1).Take(2).All(rat =>
             {
                 var pin = screen.GetAlertWithId($"ratlab-mole-{rat.NetworkObjectId}");
-                string name = MoleRole.Text.Format("mole.mark", rat.UserNameVar.Value.ToString());
+                string name = rat.UserNameVar.Value.ToString();
                 return SignalPin(pin) && Vector3.Distance(pin.WorldPos, rat.CharacterController.transform.position) < .05f &&
                     labels.Count(t => t.isActiveAndEnabled && t.text == name) == 1 &&
                     !screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}");
@@ -490,7 +498,7 @@ internal static partial class RoomChecks
             var (mark, landing) = ShepherdDestination(chef);
             Check($"{scene} the same window offers Shift with the item in hand", AtHand() && Shepherd.CanJump(chef) &&
                 ShepherdJump.Until(chef) == until && mark.Kind == EffectKind.Echo &&
-                HunterLabel(ShepherdRole.Text["shepherd.nearest"]) &&
+                CalloutLabel(NativeHud.Text.Format("shepherd.callout-ready", PracticeHud.SprintKey)) &&
                 HubLabel("Goal") == PracticeHud.Copy.Prompt("mole.jump", PracticeHud.SprintKey));
             if (_failed != 0)
                 yield break;
@@ -597,11 +605,11 @@ internal static partial class RoomChecks
             return SignalPin(pin) && pin.transform.localScale.x > .1f &&
                 Vector3.Distance(pin.WorldPos, points[rat.NetworkObjectId]) < .05f;
         }
-        string jumpHint = ShepherdRole.Text["shepherd.nearest"];
+        string jumpPrompt = NativeHud.Text.Format("shepherd.callout-ready", PracticeHud.SprintKey);
         Room.Trace($"Shepherd during report: markers={Marked(left)}/{Marked(right)} " +
-            $"jump={Shepherd.CanJump(chef)} hint={HunterLabel(jumpHint)} until={Jobs.State(chef).BoostUntil:F2}");
+            $"jump={Shepherd.CanJump(chef)} callout={CalloutLabel(jumpPrompt)} until={Jobs.State(chef).BoostUntil:F2}");
         Check("chef sees the teleport prompt during a successful report", chef.IsControlled &&
-            Shepherd.CanJump(chef) && HunterLabel(NativeHud.StyleName(ChefStyle.Shepherd)) && HunterLabel(jumpHint));
+            Shepherd.CanJump(chef) && HunterLabel(NativeHud.StyleName(ChefStyle.Shepherd)) && CalloutLabel(jumpPrompt));
         Check("chef receives two silent paw prints without a self or rear marker", chef.IsControlled &&
             Marked(left) && Marked(right) && SignalAlerts.Count == alerts &&
             !screen.GetAlertWithId(Id(mole)) && !screen.GetAlertWithId(Id(behind)));

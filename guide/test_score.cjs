@@ -116,7 +116,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "再按左 Shift 或 RT 折返", "折返成功时，机器厨师若仍扣着鼠，你会直接抱住它，无需再按 E",
     "完整包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
     "固定报点", "加速 25%",
-    "每 10% 饱食度缩短 1 秒报点冷却", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "目标名字和固定标记", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
+    "食物补多少饱食度，剩下的报点冷却就减掉同样的比例", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "目标名字和固定标记", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
     "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
     "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
     "醒后最多再卡 30 秒", "依次按对 4 个方向挣脱", "4 秒拆夹", "普通眩晕 1 秒叫醒",
@@ -204,7 +204,6 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("欺诈师 分身时长"), /老鼠 → 欺诈师 → 分身时长（秒）/);
   assert.match(search("欺诈师 冲刺加速时长"), /老鼠 → 欺诈师 → 冲刺加速时长（秒）/);
   assert.match(search("追猎者 时长"), /厨师 → 追猎者 → 追猎时长（秒）/);
-  assert.match(search("牧羊人 需饱食度"), /厨师 → 牧羊人 → 减 1 秒需饱食度（%）/);
   assert.match(search("牧羊人 传送时限"), /厨师 → 牧羊人 → 报点后传送时限（秒）/);
   assert.match(search("隐行者 渐显"), /隐行者 → 渐显时长/);
   assert.match(search("循声者 再次敲锅时限"), /厨师 → 循声者 → 再次敲锅时限（秒）/);
@@ -552,7 +551,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     const index = Math.max(0, Math.min(6, n - 7));
     const seconds = base[index];
     assert.equal(chefCooldown(n), seconds);
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。食物补多少饱食度，剩下的报点冷却就减掉同样的比例");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);

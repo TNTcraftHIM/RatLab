@@ -224,8 +224,8 @@ def rat_facts(roles):
         "job.magician": ("双方叼的东西都会留在各自出发点。", "Both rats drop their items where they started."),
         "job.tarot": ("对准 {reach} 米内无遮挡的队友，等提示再替他抽。",
                       "To draw for an ally, aim at one within {reach} m in plain sight and wait for the prompt."),
-        "job.mole": ("报空也会冷却。你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
-                     "Even a miss starts cooldown. You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. "
+        "job.mole": ("报空不进冷却。你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
+                     "A miss doesn't start the cooldown. You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. "
                      "Cards, swaps and stand-ins still affect you."),
     }
     skills_off = "技能停用，喊队友来开笼。", "Skills are off. Call a teammate to open the cage."

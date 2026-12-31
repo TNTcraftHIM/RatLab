@@ -459,6 +459,13 @@ internal static partial class Scenarios
             ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
             ("ListenScanTenths", 15), ("ListenRootTenths", 6), (nameof(Tuning.GambleSeconds), 8),
             (nameof(Tuning.FighterTugs), 10), (nameof(Tuning.DuelStunTenths), 30) };
+        var portedOld = new[]
+        {
+            ("scout.rest", 12), ("scarecrow.watch", 12), ("glider.glide-cost", 25),
+            ("medium.reserve", 10), ("medium.rest", 10), ("listen.scan", 15),
+            ("listen.root", 6), ("gambler.time", 8), ("fighter.escape", 10),
+            ("gunslinger.stun", 30)
+        };
         var unportedNames = new HashSet<string>(TuningSettings.Select(f => f.Name));
         var unportedOld = old.Where(entry => unportedNames.Contains(entry.Item1)).ToArray();
         var roles = MatchOption("Enabled");
@@ -490,14 +497,14 @@ internal static partial class Scenarios
                 Require(Draw(text["host.tasks"]), "disable tasks before testing a saved preset");
             foreach (var (key, value) in unportedOld)
                 Skill(key).Value = value;
-            Skill("scout.rest").Value = 12;
+            foreach (var (key, value) in portedOld)
+                Skill(key).Value = value;
             var others = Presets.Where(p => !p.HostOnly && unportedOld.All(entry => entry.Item1 != p.Key)).ToArray();
             foreach (var other in others)
                 other.Entry.Value = other.Edited;
-            Skill("scarecrow.watch").Value = 12;
             int saves = _advanced.Config.Saves;
             RequireBothOffNotice(text);
-            int expectedChanges = 2 + (slots.Value != 3 ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + 2 +
+            int expectedChanges = 2 + (slots.Value != 3 ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + portedOld.Length +
                 (_qol == null ? 0 : (rescue.Value ? 1 : 0) + (sudoku.Value ? 1 : 0) + (UiProbe.Steps["总人数"] != 16 ? 1 : 0));
             Require(UiProbe.Footer == BoardText.Format("board.changed", expectedChanges) && UiProbe.FooterPin &&
                 UiProbe.Changes.Count == 13 &&
@@ -511,13 +518,14 @@ internal static partial class Scenarios
             Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&
                 !((ConfigEntry<bool>)reopened.Items[("Match", "Tasks")]).Value && reopened.Saves == 0 &&
                 unportedOld.All(p => ((ConfigEntry<int>)reopened.Items[("Skills", p.Item1)]).Value == p.Item2) &&
-                Skill("scout.rest").Value == 12 && Skill("scarecrow.watch").Value == 12 && _advanced.Config.Saves == saves,
+                portedOld.All(p => Skill(p.Item1).Value == p.Item2) && _advanced.Config.Saves == saves,
                 "reopening the saved preset preserves both disabled switches and all previous skill values without saving");
             ResetTab();
             Require(roles.Value && tasks.Value && slots.Value == 3 &&
                 others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") - unportedOld.Length &&
-                unportedOld.All(p => Skill(p.Item1).Value == p.Item2) && Skill("scout.rest").Value == 12 &&
-                others.All(p => p.Entry.Value == p.Edited) && Skill("scarecrow.watch").Value == 12 &&
+                unportedOld.All(p => Skill(p.Item1).Value == p.Item2) &&
+                portedOld.All(p => Skill(p.Item1).Value == p.Item2) &&
+                others.All(p => p.Entry.Value == p.Edited) &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) &&
                 UiProbe.ChangedTabs.Contains(BoardText["tab.rats"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.chef"]),
                 "resetting the Match tab restores both switches and the rat cap without changing any skill values");
@@ -526,11 +534,8 @@ internal static partial class Scenarios
             ResetAll();
             Require(roles.Value && tasks.Value && slots.Value == 3 && wildcard.Value &&
                 unportedOld.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
-                Skill("scout.rest").Value == Skill("scout.rest").DefaultValue &&
-                others.All(p => p.Entry.Value == p.Initial) && Skill("scarecrow.watch").Value == 6 &&
-                Skill("medium.rest").Value == 0 && Skill("listen.scan").Value == 25 &&
-                Skill("listen.root").Value == 12 && Skill("gambler.time").Value == 6 &&
-                Skill("fighter.escape").Value == 8 && Skill("gunslinger.stun").Value == 15 &&
+                portedOld.All(p => Skill(p.Item1).Value == Skill(p.Item1).DefaultValue) &&
+                others.All(p => p.Entry.Value == p.Initial) &&
                 UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&
                 UiProbe.Changes.SequenceEqual(new[] { BoardText["board.no-changes"] }),
                 "resetting everything restores all switches, skill values and registered role settings across every tab");
