@@ -128,6 +128,9 @@ internal static partial class ChefSkills
             Gamble.Contains(chef))
             return false;
         var style = Style(chef.OwnerClientId);
+        // 登记过的守望者由 RoleRuntime 独占按键，旧入口只保留给未迁移或注册失败的版本。
+        if (style == ChefStyle.Scarecrow && RoleRuntime.Of(style) is not null)
+            return false;
         if (style == ChefStyle.Gunslinger)
             return RecallGun(chef);
         if (RequiresAim(style))
