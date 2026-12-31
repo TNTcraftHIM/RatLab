@@ -182,7 +182,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "FastPoison") != Host &&
             Setting<bool>("advanced", "Match", "CageHunger") == Host &&
             Setting<bool>("advanced", "Match", "MoveEmptyCage") == Host &&
-            Setting<bool>("advanced", "Rats", "Wisp") != Host &&
+            Setting<bool>("advanced", "wisp", "Enabled") != Host &&
             Setting<bool>("advanced", "Rats", "Tarot") == Host &&
             Setting<bool>("advanced", "Chef", "Gambler") == Host &&
             Setting<bool>("advanced", "Match", "Traps") != Host &&
@@ -194,7 +194,7 @@ public sealed partial class TrioProbe
             Setting<int>("advanced", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
             Setting<int>("advanced", "Skills", "DuelStunTenths") == (Host ? 30 : 15) &&
             Setting<int>("advanced", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
-            Setting<int>("advanced", "Skills", "ScoutRest") == (Host ? 6 : 12) &&
+            Setting<int>("advanced", "scout", "rest") == (Host ? 6 : 12) &&
             Setting<int>("advanced", "Skills", "SpiritRest") == (Host ? 0 : 10) &&
             Setting<int>("advanced", "Skills", "TarotCooldown") == (Host ? 30 : 45) &&
             Setting<int>("advanced", "Skills", "GambleRange") == (Host ? 6 : 9) &&
@@ -283,8 +283,8 @@ public sealed partial class TrioProbe
             Require(config.TryGetEntry<int>("Skills", "MoleSwapTenths", out var window) && (int)window.DefaultValue == 30 &&
                 window.Description.AcceptableValues is AcceptableValueRange<int> tenths && tenths.MinValue == 10 &&
                 tenths.MaxValue == 100, "MoleSwapTenths default 30 and range 10 to 100");
-            foreach (var (key, initial) in new[] { ("ScoutRest", 6), ("SpiritRest", 0) })
-                Require(config.TryGetEntry<int>("Skills", key, out var delay) &&
+            foreach (var (section, key, initial) in new[] { ("scout", "rest", 6), ("Skills", "SpiritRest", 0) })
+                Require(config.TryGetEntry<int>(section, key, out var delay) &&
                     (int)delay.DefaultValue == initial && delay.Description.AcceptableValues is AcceptableValueRange<int> seconds &&
                     seconds.MinValue == 0 && seconds.MaxValue == 60, $"{key} default {initial} and range 0 to 60");
         }

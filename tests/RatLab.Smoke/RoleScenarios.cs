@@ -88,7 +88,7 @@ internal static partial class Scenarios
             "walking into a wall does not lift a scout");
         Runner.CharacterController.SimulateMovement = false;
         Physics.Wall = false;
-        Runner.TauntServerRpc();
+        PressSkill(Runner);
         var caged = Last(Runner);
         Require(caged.BoostUntil == 0 && caged.Wait == 0 && caged.Energy == 4,
             "a caged scout retains its full reserve without gaining vision");
@@ -98,10 +98,10 @@ internal static partial class Scenarios
         Runner.SprintAmountVar.Value = .32f;
         InputController.instance.sprintHeld = true;
         int sent = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        PressSkill(Runner);
         Runner.PhysicsTick();
         Draw();
-        Require(Bus.Sent.Count == sent, "opening a local scan does not refresh other players");
+        Require(Bus.Sent.Count > sent && Last(Fighter).Energy == 0, "opening a scan tells other players nothing about the reserve");
         Require(UiProbe.BoostUntil == 55 && UiProbe.Energy == 4 && Last(Fighter).BoostUntil == 0,
             "a released scout receives its own four-second vision window");
         Require(Almost(Runner.SprintAmountVar.Value, .316f), "scanning costs normal sprint stamina");
@@ -110,23 +110,23 @@ internal static partial class Scenarios
         Require(!Runner.IsSprinting, "scanning does not allow an exhausted sprint");
         Tick(52.5f);
         sent = Bus.Sent.Count;
-        Runner.TauntServerRpc();
+        PressSkill(Runner);
         Draw();
-        Require(Bus.Sent.Count == sent, "closing a local scan keeps the refill delay private");
+        Require(Bus.Sent.Count > sent && Last(Fighter) is { Energy: 0, Cooldown: 0 }, "closing a scan keeps the refill delay private");
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
             "the local HUD gets both a ready 2.5 seconds and the delay before refilling");
         Tick(53);
-        Runner.TauntServerRpc();
+        PressSkill(Runner);
         Draw();
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 55.5, Energy: 2.5f, Wait: 0, Cooldown: 0 },
             "the second window uses the remaining time and clears the inactive refill delay");
         Tick(53.25f);
-        Runner.TauntServerRpc();
+        PressSkill(Runner);
         Draw();
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 1, Wait: 9, Cooldown: 6 },
             "the HUD distinguishes six seconds to refill from nine seconds to scan again");
         Tick(54);
-        Runner.TauntServerRpc();
+        PressSkill(Runner);
         Draw();
         Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 1, Wait: 8.25f, Cooldown: 5.25f },
             "a denied press restarts neither timer");
@@ -136,17 +136,15 @@ internal static partial class Scenarios
         StartRound(54.5f, OpeningDrill, ChefStyle.Listen);
         Tick(54.625f);
         sent = Bus.Sent.Count;
-        Scout.TauntServerRpc();
-        Require(Bus.Sent.Count == sent + 1 && Last(Scout).BoostUntil == 58.625,
-            "opening a remote scan immediately updates just the scout");
+        PressSkill(Scout);
+        Require(Bus.Sent.Count > sent && Last(Scout).BoostUntil == 58.625, "opening a remote scan immediately updates the scout");
         Tick(54.75f);
-        Scout.TauntServerRpc();
-        Require(Bus.Sent.Count == sent + 2 && Bus.Sent[sent + 1].Id == Scout.OwnerClientId &&
-            Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 },
-            "closing a remote scan only sends the remaining reserve to its owner");
-        Tick(55);
-        Require(RefreshedAllPeers(sent + 2),
-            "neither private update postpones the scheduled refresh for the other players");
+        PressSkill(Scout);
+        Require(Last(Scout) is { BoostUntil: 0, Energy: 2.5f, Cooldown: 6 } && Last(Fighter) is { Energy: 0, Cooldown: 0 },
+            "closing a remote scan sends the remaining reserve only to its owner");
+        sent = Bus.Sent.Count;
+        Tick(55.25f);
+        Require(RefreshedAllPeers(sent), "a press does not stop the scheduled refresh for the other players");
     }
 
     private static bool RefreshedAllPeers(int start) =>
@@ -705,7 +703,7 @@ internal static partial class Scenarios
         CheckRemoteDecoy(trickster, ordinary);
         Require(Last(trickster).Wait == 30 && Last(trickster).BoostUntil == 304 && Last(ordinary).BoostUntil == 0,
             "only the trickster receives three seconds of acceleration");
-        scout.TauntServerRpc();
+        PressSkill(scout);
         Require(Last(scout).BoostUntil == 305 && Last(scout).Energy == 4, "the scout has a full scan reserve");
         int thunder = UiProbe.Thunder;
         glider.TauntServerRpc();
@@ -1070,8 +1068,8 @@ internal static partial class Scenarios
             roles[job].Count() is 2 or 3 : roles[job].Count() == 1), "only the three mobile jobs repeat when filling thirteen seats");
         var first = roles[Job.Scout].First();
         var second = roles[Job.Scout].Last();
-        first.TauntServerRpc();
-        second.TauntServerRpc();
+        PressSkill(first);
+        PressSkill(second);
         Require(Last(first).BoostUntil == 477.25 && Last(second).BoostUntil == 477.25, "two scouts can scan together");
         var trickster = roles[Job.Trickster].First();
         if (trickster.IsOwner)
@@ -1081,7 +1079,7 @@ internal static partial class Scenarios
         Require(Last(trickster).Wait == 30 && Last(roles[Job.Trickster].Last()).Wait == 0,
             "one decoy leaves a second trickster ready");
         Tick(473.5f);
-        first.TauntServerRpc();
+        PressSkill(first);
         Require(Last(first).BoostUntil <= Time.time && Last(first).Energy == 2.5f &&
             Last(second).BoostUntil == 477.25, "ending one scan leaves the other deadline intact");
 

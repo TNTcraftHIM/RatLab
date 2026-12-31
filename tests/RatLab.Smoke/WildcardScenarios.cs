@@ -32,13 +32,13 @@ internal static partial class Scenarios
         Tick(629.75f);
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 630, "rotation never fires early");
         wildcard.caged = true;
-        wildcard.TauntServerRpc();
+        PressSkill(wildcard);
         Require(Last(wildcard).BoostUntil == 0 && Last(wildcard).Energy == 4 && Last(wildcard).Wait == 0,
             "a caged wildcard cannot use or pay for its borrowed scan");
         wildcard.caged = false;
         Tick(629.875f);
-        wildcard.TauntServerRpc();
-        scout.TauntServerRpc();
+        PressSkill(wildcard);
+        PressSkill(scout);
         Require(Last(wildcard).BoostUntil == 633.875 && Last(scout).BoostUntil == 633.875,
             "after release the wildcard and fixed scout can scan together");
         Tick(630);
@@ -47,11 +47,11 @@ internal static partial class Scenarios
             "rotation stops the borrowed scan without affecting the fixed scout");
         var emptyTurn = Bus.Sent.Last(packet => packet.Id == wildcard.OwnerClientId).Bytes;
         int before = Bus.Sent.Count;
-        wildcard.TauntServerRpc();
+        PressSkill(wildcard);
         Require(Bus.Sent.Count == before, "an empty turn cannot cast the previous skill");
         Tick(660);
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 690, "the skill returns after one empty turn");
-        wildcard.TauntServerRpc();
+        PressSkill(wildcard);
         Require(Last(wildcard).BoostUntil == 664 && Last(scout).BoostUntil == 0, "the rotating scout can use its own reserve");
 
         Time.time = 630;
@@ -64,16 +64,16 @@ internal static partial class Scenarios
         EnterLobby(670);
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
-        OpenWithSkills(() => StartRound(670), (nameof(Tuning.ScoutRest), 12));
+        OpenWithSkills(() => StartRound(670), ("scout.rest", 12));
         wildcard = rats.Single(rat => Last(rat).RotationAt > 0);
         Tick(679.5f);
-        wildcard.TauntServerRpc();
+        PressSkill(wildcard);
         Tick(680);
         Require(Last(wildcard) is { Job: Job.None, Energy: 0, Cooldown: 0, Wait: 0 },
             "the gap does not display the previous skill's still-running refill delay");
         Tick(690);
         var returning = Last(wildcard);
-        Require(returning is { Job: Job.Scout, Energy: 2.5f, Wait: 0, Cooldown: 2 } && Locked().ScoutRest == 12,
+        Require(returning is { Job: Job.Scout, Energy: 2.5f, Wait: 0, Cooldown: 2 },
             "returning after a ten-second gap restores the two seconds left on the opening delay and the usable reserve");
         Tick(692);
         Require(Last(wildcard) is { Energy: 2.5f, Wait: 0, Cooldown: 0 },
@@ -85,7 +85,7 @@ internal static partial class Scenarios
         Time.time = 700;
         Time.frameCount++;
         int sent = Bus.Sent.Count;
-        wildcard.TauntServerRpc();
+        PressSkill(wildcard);
         Require(Bus.Sent.Count == sent, "the expired skill cannot fire ahead of the host's rotation tick");
         Tick(700);
         Tick(710);

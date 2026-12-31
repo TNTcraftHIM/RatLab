@@ -11,7 +11,7 @@ namespace RatLab.Advanced;
 /// 登记过的职业从这里接进对局。房主这边按抽签结果开规则，本人这边开画面，两边都不认识具体是哪个职业。
 /// 顺序见 docs/role-api.md「先后顺序」。
 /// </summary>
-internal static class RoleRuntime
+internal static partial class RoleRuntime
 {
     private static BaseUnityPlugin _plugin;
     // 注销过的也留着，对局中注销的职业用到本局结束。编号只增不减，不会认错。

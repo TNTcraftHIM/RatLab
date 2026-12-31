@@ -202,7 +202,7 @@
         "atoms": [
           {"op": "show_outline", "effect": "本人隔墙看见厨师轮廓，最长 4 秒。隐身期间及两段过渡也能描边", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
           {"op": "show_objectives", "effect": "仅本人可见，每帧按三维距离标记最近一项已揭晓、未完成的任务。没有合格目标时不显示", "source": "src/RatLab.Advanced/NativeHud.cs#ShowObjectives"},
-          {"op": "end_scan", "effect": "被抱、眩晕或入笼时自动收回侦察", "source": "src/RatLab.Advanced/Jobs.cs#Tick"},
+          {"op": "end_scan", "effect": "被抱、眩晕或入笼时自动收回侦察", "source": "src/RatLab.Advanced/LocalView.cs#Scouting"},
           {"op": "spend_reserve", "effect": "收回时按实际时长扣储备，最少扣 1.5 秒。默认等 6 秒后开始回充，每 6 秒补 1 秒。储备已够 1.5 秒时可立即再开", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"}
         ],
         "purpose": "侦察",
