@@ -267,6 +267,9 @@ static (TypeDefinition Entry, string Version) CheckIdentity(ModuleDefinition mod
     var metadata = entry.CustomAttributes.Single(a => a.AttributeType.FullName == "BepInEx.BepInPlugin").ConstructorArguments;
     Require(module.Assembly.Name.Name == name && (string)metadata[0].Value == id,
         $"Expected {name} with BepInPlugin GUID {id}, found {module.Assembly.Name.Name} with {metadata[0].Value}.");
+    // 只有核心和地图接口的插件类供外部引用，并由 PublicApi 守住。
+    Require(entry.IsPublic == (name is "RatLab.API" or "RatLab.MapLoader"),
+        $"{entry.FullName} must be public only when other plugins may reference it.");
     Console.WriteLine($"{name}: BepInPlugin GUID {id} verified.");
     return (entry, (string)metadata[2].Value);
 }

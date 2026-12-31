@@ -27,7 +27,7 @@
 | [地图频道](../extensions/RatLab.Rooms/RoomSync.cs) | 频道名里有完整版本号。名字不同就收不到，房主改用原版餐厅 |
 | [对局频道](../src/RatLab.Advanced/Network/Session.cs) | 房主开局先核对版本，不同就不开职业和任务，也不发消息 |
 | 房规里的翻译标签 | 双方同版才使用 |
-| 其他四个 DLL 里的类和词表 | 只随同一个包使用 |
+| 其他四个 DLL 里的类和词表 | 只随同一个包使用。四个插件类都是 `internal`，BepInEx 加载时[不看是否公开](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs) |
 
 进阶对局使用完整版本号组成频道名。旧房主可能没有新版的版本核对，即使客机没有上报也会发送对局消息。新版客机不再注册旧频道。模拟测试把相同内容分别送入旧频道、不同补丁频道和当前频道，只有最后一种可以建立本次对局。跨版本的 Steam 对局仍未实测。
 
@@ -117,7 +117,7 @@
 | 6 | 成品检查固定断线英文和收发两端的比较。[三端探针](../tests/RatLab.LocalTrio/README.md#中途加入)核对弹窗和返厅再入 | 同批跨电脑复核 |
 | 7 | [首发设置键](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)在真实六插件大厅对照实际绑定，允许增加键。[拼房检查](../extensions/RatLab.Rooms/tests/Program.cs)固定地图编号和房主自带图的 4 | 兼容升级用含旧值的配置复核 |
 | 8 | [地图文件测试](../tests/RatLab.Tests/MapLoaderRoomFileTests.cs)读仓库里的 8 张 `/1` 图，并拒绝 `/2` | 无 |
-| 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比核心和地图加载器的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员 | 发布后保留上一版第三方 DLL 实测 |
+| 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比核心和地图加载器的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员。成品检查另查其余四个插件类没有公开 | 发布后保留上一版第三方 DLL 实测 |
 | 10 | 成品检查固定六个插件的 GUID，打包脚本固定 DLL 文件名 | 无 |
 
 `IRestaurantLayout` 和 `IRestaurantRules` 只协调[内置餐厅布局](architecture.md#跟随原餐厅的布局)，不在规则 9 的公开接口内。制作自定义地图请使用[外部作者指南](modding.md)。

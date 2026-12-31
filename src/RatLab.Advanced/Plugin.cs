@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 
 [BepInPlugin(Id, "Rat Lab Roles & Tasks", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
-public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
+internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
 {
     private const string Id = "ratlab.advanced";
     private HostOptions _settings;
