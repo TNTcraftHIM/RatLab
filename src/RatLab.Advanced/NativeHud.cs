@@ -41,7 +41,7 @@ internal static partial class NativeHud
     private static Meter _primary, _secondary;
     // _cooledAt 是上一帧看到的冷却几时走完。
     private static float _pop, _denied, _until, _nextText, _cooledAt;
-    private static int _lastSequence, _heardSequence;
+    private static int _lastSequence;
     private static uint _announcedRound;
     private static (uint Epoch, Job Viewer, ulong Mole) _announcedRecruit;
     private static (uint Epoch, ulong Actor, double Until) _announcedPuppet;
@@ -237,7 +237,7 @@ internal static partial class NativeHud
     public static void Reset()
     {
         _lastSkill = default;
-        _lastSequence = _heardSequence = 0;
+        _lastSequence = 0;
         _lastCue = Cue.None;
         _lastCloak = CloakPhase.None;
         _cooling = false;

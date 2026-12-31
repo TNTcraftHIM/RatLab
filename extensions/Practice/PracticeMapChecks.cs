@@ -19,11 +19,11 @@ internal static partial class RoomChecks
         ("reorder-cross", 9), ("reorder-delivery", 10), ("reorder-circuit", 11), ("reorder-dispatch", 12),
         ("reorder-east-loop", 13), ("reorder-openkitchen", 16), ("reorder-anomaly", 17),
         ("reorder-storm", 18), ("reorder-mirror", 20),
-        ("reorder-flooded", 21), ("reorder-closing", 22)
+        ("reorder-flooded", 21), ("reorder-closing", 22), ("reorder-unfinished", 23)
     };
     private static readonly string[] HubVariants =
     {
-        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing"
+        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing", "reorder-unfinished"
     };
 
     // 独立核对菜单里的标题。选课编号与联机手选编号相同，布局编号另查实景。
@@ -35,6 +35,7 @@ internal static partial class RoomChecks
         "reorder-mirror" => AnnexNames.Words["rooms.mirror-layout"],
         "reorder-flooded" => AnnexNames.Words["rooms.flooded-layout"],
         "reorder-closing" => AnnexNames.Words["rooms.closing-layout"],
+        "reorder-unfinished" => AnnexNames.Words["rooms.unfinished-layout"],
         _ => PracticeCatalog.Copy["title." + id]
     };
 
@@ -72,6 +73,7 @@ internal static partial class RoomChecks
             ReorderLab.Mirror => 22,
             ReorderLab.Flooded => 23,
             ReorderLab.ClosingTime => 16,
+            ReorderLab.Unfinished => 24,
             _ => choice
         };
         bool pantry = layout is 5 or 10;
@@ -120,7 +122,7 @@ internal static partial class RoomChecks
             OpenKitchenFixtures();
         if (layout == 15)
             GravityAnomalyFixtures();
-        if (layout is 0 or 16 or 17 or 21 or 22 or 23)
+        if (layout is 0 or 16 or 17 or 21 or 22 or 23 or 24)
             ManualMapFixtures(layout);
         Check($"restaurant {layout} is isolated with five bodies and no old lesson props",
             Room.Ready && Isolation.LocalProfile && game.CurrentLevel.Id == LevelId.Restaurant &&
@@ -217,7 +219,7 @@ internal static partial class RoomChecks
             ReorderLab.East => (6, null),
             ReorderLab.OpenKitchen => (7, null),
             ReorderLab.GravityAnomaly => (8, null),
-            >= ReorderLab.Storm and <= ReorderLab.ClosingTime => (9, HubVariants),
+            >= ReorderLab.Storm and <= ReorderLab.Unfinished => (9, HubVariants),
             5 or 6 or 7 => (-1, new[] { "reorder-pantry", "reorder-north", "reorder-south" }),
             _ => throw new System.ArgumentOutOfRangeException(nameof(choice))
         };
@@ -311,7 +313,7 @@ internal static partial class RoomChecks
             }
             // 回普通课后检查旧桌位、门洞、通风管和上局的独立场景根。
             if (choice is not (ReorderLab.Circuit or ReorderLab.Dispatch or ReorderLab.East or
-                (>= ReorderLab.OpenKitchen and <= ReorderLab.ClosingTime)))
+                (>= ReorderLab.OpenKitchen and <= ReorderLab.Unfinished)))
                 continue;
             string leaving = PracticeCatalog.Current.Id;
             yield return HubSelect("sprint");

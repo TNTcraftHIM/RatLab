@@ -251,7 +251,7 @@ $reorders = @{'1700'='rooms.swap'; '1800'='rooms.dining'; '1900'='rooms.swap-din
     '11400'='rooms.dispatch-layout'; '11500'='rooms.east-layout'
     '11600'='rooms.open-kitchen-layout'; '11700'='rooms.gravity-layout'
     '11800'='rooms.storm-layout'; '12000'='rooms.mirror-layout'
-    '12100'='rooms.flooded-layout'; '12200'='rooms.closing-layout'}
+    '12100'='rooms.flooded-layout'; '12200'='rooms.closing-layout'; '12300'='rooms.unfinished-layout'}
 function Get-MapTags([string]$Code, [int]$Screen) {
     $type = [int]::Parse($Code[0])
     $room = [int]$Code.Substring(1,$Code.Length - 3)
@@ -314,7 +314,7 @@ $browserPlan = @(
 $browser = @{}
 $manualKeys = @('rooms.open-kitchen-layout','rooms.gravity-layout','rooms.dispatch-layout','rooms.east-layout',
     'rooms.swap','rooms.dining','rooms.swap-dining','rooms.central','rooms.tables','rooms.cross',
-    'rooms.storm-layout','rooms.mirror-layout','rooms.flooded-layout','rooms.closing-layout')
+    'rooms.storm-layout','rooms.mirror-layout','rooms.flooded-layout','rooms.closing-layout','rooms.unfinished-layout')
 $choiceKeys = @{
     'rooms.select' = 'rooms.original','rooms.title'
     'rooms.choose' = 'rooms.off','rooms.random-reorder','rooms.manual','rooms.expansion','rooms.remix'

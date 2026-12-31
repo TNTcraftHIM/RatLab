@@ -9,7 +9,7 @@ internal static class ShortcutRoute
     // 随机大改只抽开放厨房和失重厅。房主复核同一份名单，旧图仍可按原编号手选。
     private static readonly int[] ReorderPool = { 16, 17 };
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
-    internal const int LastRoom = 22;
+    internal const int LastRoom = 23;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
 
@@ -29,7 +29,8 @@ internal static class ShortcutRoute
         (18, 27, 17, "rooms.storm-layout"),
         (20, 29, 22, "rooms.mirror-layout"),
         (21, 30, 23, "rooms.flooded-layout"),
-        (22, 31, 16, "rooms.closing-layout")
+        (22, 31, 16, "rooms.closing-layout"),
+        (23, 32, 24, "rooms.unfinished-layout")
     };
 
     // 手选图移除后会留下空号。BepInEx 把无效配置还原为列表首项 0（随机扩建）。

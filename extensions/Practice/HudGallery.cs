@@ -22,12 +22,20 @@ internal static partial class RoomChecks
     {
         internal static Edit Frame;
         internal static Action After;
+        internal static DuelState Duel;
 
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-hud-check");
 
         [HarmonyPostfix, HarmonyPatch(typeof(Jobs), nameof(Jobs.State))]
         private static void State(ref Frame __result) => Frame?.Invoke(ref __result);
+
+        [HarmonyPrefix, HarmonyPatch(typeof(NativeHud), nameof(NativeHud.Draw))]
+        private static void Drawing(ref Frame state)
+        {
+            if (Duel.Phase != DuelPhase.None)
+                state.Duel = Duel;
+        }
 
         [HarmonyPostfix, HarmonyPatch(typeof(NativeHud), nameof(NativeHud.Draw))]
         private static void Drawn() => After?.Invoke();
@@ -101,6 +109,12 @@ internal static partial class RoomChecks
             Line(text.isActiveAndEnabled ? "live" : "idle", text);
         foreach (var text in screen.AlertMessageElementPrefab.GetComponentsInChildren<TMP_Text>(true))
             Line("alert", text);
+        foreach (var row in screen.InteractElements.Where(row => row.gameObject.activeInHierarchy).Take(1))
+        {
+            var cap = (RectTransform)row.ControlText.transform.parent;
+            var paper = cap.GetComponent<UnityEngine.UI.Image>();
+            Room.Trace($"MEASURE keycap size={cap.rect.size} text={row.ControlText.rectTransform.rect.size} sprite={paper?.sprite?.name} type={paper?.type} ppu={paper?.pixelsPerUnitMultiplier} color={paper?.color} on={string.Join(",", cap.GetComponents<Component>().Select(c => c.GetType().Name))}");
+        }
         foreach (var image in screen.AlertMessageElementPrefab.GetComponentsInChildren<UnityEngine.UI.Image>(true))
             Room.Trace($"MEASURE alert image {image.name} size={image.rectTransform.sizeDelta} color={image.color} sprite={(image.sprite ? image.sprite.name : "none")}");
         foreach (var text in screen.GameMessageElementPrefab.GetComponentsInChildren<TMP_Text>(true))
@@ -215,6 +229,20 @@ internal static partial class RoomChecks
             }
             NativeHud.Echo(new Cast { Kind = EffectKind.Echo, Actor = 9999, Start = ServerNow + 3, X = HudSpot.x - 8, Y = .1f, Z = HudSpot.z - 5 });
         });
+        // 一群鼠同时被听见，旁边还有一次真警报。
+        yield return HudShot("chef-crowd", ChefFrame(ChefStyle.Listen, Signal(Cue.Heard, 5f)), .5f, () =>
+        {
+            var spots = new[] { (0f, 0f), (-1.6f, 1.2f), (1.3f, 2.1f), (-2.8f, 3.5f), (.4f, 4.4f), (2.6f, 4.9f), (-9f, -4f), (8f, -5f) };
+            for (int i = 0; i < spots.Length; i++)
+                NativeHud.Echo(new Cast { Kind = EffectKind.Echo, Actor = 9000 + (ulong)i, Start = ServerNow + 3,
+                    X = HudSpot.x + spots[i].Item1, Y = .1f, Z = HudSpot.z + 3 + spots[i].Item2 });
+            // 同一只鼠再被听见，只挪动原来那个。
+            NativeHud.Echo(new Cast { Kind = EffectKind.Echo, Actor = 9000, Start = ServerNow + 3, X = HudSpot.x + .5f, Y = .1f, Z = HudSpot.z + 3.4f });
+            screen.ShowAlertMessage(HudSpot + forward * 5.5f + Vector3.right * 1.9f + Vector3.up * .9f, "ratlab-gallery");
+            NativeHud.Source(screen.AlertMessageParent.GetComponentsInChildren<AlertMessageElement>().Last(pin => pin.Id == "ratlab-gallery"), "trap.source");
+        });
+        Room.Trace($"HUD crowd marks={screen.AlertMessageElements.Count(pin => pin.Id?.StartsWith("ratlab-echo-900", StringComparison.Ordinal) == true)}");
+        screen.ClearMessages();
         yield return HudShot("chef-echo-miss", ChefFrame(ChefStyle.Listen, Signal(Cue.Miss, 1f, (ref Frame f) => (f.Wait, f.Cooldown) = (30, 60))), .4f);
         yield return HudShot("chef-hunt-mark", ChefFrame(ChefStyle.Hunter, (ref Frame f) => (f.HuntUntil, f.HuntTier, f.BoostUntil) = (chase, 1, chase)), .5f, () =>
         {
@@ -253,6 +281,9 @@ internal static partial class RoomChecks
         screen.ClearMessages();
         ulong recruited = Plugin.Seat(rat) + 1;
         yield return HudShot("chef-mole-down", ChefFrame(ChefStyle.Shepherd, Signal(Cue.MoleDown, 4f, (ref Frame f) => f.MoleOwnerPlusOne = recruited)), .4f);
+        // 批处理没有键盘，三选一要有当前设备才显示。
+        if (UnityEngine.InputSystem.Keyboard.current == null)
+            UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
         var offer = ChefOffer.Draw(ChefStyle.Hunter, 6, count => 0);
         Room.Trace($"HUD offer={offer.Count} keyboard={UnityEngine.InputSystem.Keyboard.current != null} pad={InputController.instance.CurrentSchemeIsController}");
         yield return HudShot("chef-choice", ChefFrame(ChefStyle.Hunter), .6f,
@@ -262,6 +293,18 @@ internal static partial class RoomChecks
         RoleIntro.Hide();
 
         yield return Watch(rat, HudSpot, HudSpot + forward * 2.5f + Vector3.up * .3f);
+        // 决斗和跳绳只画上方的条，不进场地。
+        foreach (var phase in new[] { DuelPhase.Active, DuelPhase.Lost })
+        {
+            StagedHud.Duel = Challenge(chef, rat, phase == DuelPhase.Active ? 8 : 1.4) with { Phase = phase };
+            yield return HudShot("rat-duel-" + phase.ToString().ToLowerInvariant(), RatFrame(Job.None), .4f);
+        }
+        StagedHud.Duel = default;
+        var rope = AccessTools.Property(typeof(ExileCourse), nameof(ExileCourse.Rope));
+        rope.SetValue(null, new RopeRound(1, gap: true));
+        yield return HudShot("rat-rope", RatFrame(Job.None), .4f, after: ExileHud.Draw);
+        rope.SetValue(null, null);
+        ExileHud.Clear();
         yield return HudShot("rat-intro", RatFrame(Job.Shaman, (ref Frame f) => intro = f), .6f, after: () => RoleIntro.Show(screen, intro));
         RoleIntro.Hide();
         Exercises.ToCage();

@@ -195,14 +195,14 @@ pwsh --version; gh --version; gh auth status
    - 做：开无痕窗口，打开 `https://github.com/TNTcraftHIM/RatLab`，中英文首页各看一遍。
    - 确认：图能显示。安装说明、职业手册和地图手册能打开。能下载完整包，SHA-256 对得上。`room-editor.html` 下载后能在浏览器里打开。Issues 能打开。
    - 撤回：这一步只看不改。发现错字直接改 `main`，包有问题就按第 6 步的撤回处理。
-9. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
-   - 在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。在中英文模组作者指南中把 `TEAM_NOT_DECIDED` 与 `<团队名>` / `<team>` 换成实际 Team 名，按平台页面核对依赖字符串，并结清[项目状态](status.md#等房主决定)里的 D7。
-   - 没登录的浏览器能打开页面，依赖里有 BepInExPack。`git grep -n "TEAM_NOT_DECIDED" -- docs/modding.md docs/modding.en.md` 应无输出。用管理器装一次，F8 里六个插件都是 `1.0.0`。
-   - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
-10. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
-    - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
-    - 确认：文件扫描通过，没登录的浏览器能打开页面。
-    - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
+9. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
+   - 在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传第 2 步核验过的 `RatLab-v1.0.0-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
+   - 确认：文件扫描通过，没登录的浏览器能打开页面。
+   - 撤回：给平台的使用权收不回，站方也不保证按要求删除内容，见[服务条款第 22、24 节](https://help.nexusmods.com/article/18-terms-of-service)。
+10. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
+    - 在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传第 2 步核验过的 `RatLab-v1.0.0-Thunderstore.zip`。在中英文模组作者指南中把 `TEAM_NOT_DECIDED` 与 `<团队名>` / `<team>` 换成实际 Team 名，按平台页面核对依赖字符串，并结清[项目状态](status.md#等房主决定)里的 D7。
+    - 没登录的浏览器能打开页面，依赖里有 BepInExPack。`git grep -n "TEAM_NOT_DECIDED" -- docs/modding.md docs/modding.en.md` 应无输出。用管理器装一次，F8 里六个插件都是 `1.0.0`。
+    - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
 11. [ ] **首页补上平台链接。** 哪个平台上架了就写哪个，没上架的不写。
     - 做：在两版 README 的安装步骤下面各加一句，把「页面地址」换成实际的，再合进 `main`。
 

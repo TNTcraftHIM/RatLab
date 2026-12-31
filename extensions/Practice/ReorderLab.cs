@@ -16,7 +16,7 @@ internal static class ReorderLab
     internal const int Delivery = 10, Circuit = 11, Dispatch = 12, East = 13;
     // 14、15 不作练习入口。从 16 起使用联机手选编号，场景布局由同一份选图表决定。
     internal const int OpenKitchen = 16, GravityAnomaly = 17, Storm = 18,
-        Mirror = 20, Flooded = 21, ClosingTime = 22;
+        Mirror = 20, Flooded = 21, ClosingTime = 22, Unfinished = 23;
     private static GameManager _circuit;
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadChoice(Environment.GetCommandLineArgs());
     internal static int ActiveLayout => Choice switch
@@ -43,7 +43,7 @@ internal static class ReorderLab
         if (++i == args.Length || args[i].StartsWith("-", StringComparison.Ordinal))
             return 1;
         return int.TryParse(args[i], out int number) &&
-            (number is (>= 1 and <= East) or (>= OpenKitchen and <= ClosingTime)) && number != 19 ? number : -1;
+            (number is (>= 1 and <= East) or (>= OpenKitchen and <= Unfinished)) && number != 19 ? number : -1;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "InitializeWorld")]

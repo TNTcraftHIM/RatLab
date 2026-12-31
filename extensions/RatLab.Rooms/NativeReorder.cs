@@ -31,9 +31,11 @@ internal static class NativeReorder
     internal static bool WithOpenKitchen => Layout == NativeOpenKitchen.Layout || WithClosingTime;
     internal static bool WithGravityAnomaly => Layout == NativeGravityAnomaly.Layout;
     internal static bool WithClosingTime => Layout == NativeClosingTime.Layout;
+    private static bool WithGravityTables => WithGravityAnomaly || WithClosingTime;
     internal static bool WithStormCycle => Layout == NativeStormCycle.Layout;
     internal static bool WithMirrorHall => Layout == NativeMirrorHall.Layout;
     internal static bool WithFloodedBistro => Layout == NativeFloodedBistro.Layout;
+    internal static bool WithUnfinishedDiner => Layout == NativeUnfinishedDiner.Layout;
 
     // 联机只开放带洗杯后廊的北廊组合。单北廊和西侧双廊仍只供隔离练习。
 #if RATLAB_PRACTICE
@@ -49,7 +51,8 @@ internal static class NativeReorder
 #endif
         layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
             NativeOpenKitchen.Layout or NativeGravityAnomaly.Layout or NativeClosingTime.Layout or
-            NativeStormCycle.Layout or NativeMirrorHall.Layout or NativeFloodedBistro.Layout;
+            NativeStormCycle.Layout or NativeMirrorHall.Layout or NativeFloodedBistro.Layout or
+            NativeUnfinishedDiner.Layout;
 
     internal static void Begin(int layout = 1)
     {
@@ -85,7 +88,7 @@ internal static class NativeReorder
             if (WithOpenKitchen)
                 NativeOpenKitchen.Select(_current);
             // 打烊搬家沿用前厅原桌椅及刷物点的迁移，和厨房共用一次 Commit。
-            if (WithGravityAnomaly || WithClosingTime)
+            if (WithGravityTables)
                 NativeGravityAnomaly.Select(_current);
             else if (WithStormCycle)
                 NativeStormCycle.Select(_current);
@@ -93,6 +96,8 @@ internal static class NativeReorder
                 NativeMirrorHall.Select(_current);
             else if (WithFloodedBistro)
                 NativeFloodedBistro.Select(_current);
+            else if (WithUnfinishedDiner)
+                NativeUnfinishedDiner.Select(_current);
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -147,6 +152,8 @@ internal static class NativeReorder
             NativeMirrorHall.Build(_current);
         else if (WithFloodedBistro)
             NativeFloodedBistro.Build();
+        else if (WithUnfinishedDiner)
+            NativeUnfinishedDiner.Build(_current);
 #if !RATLAB_PRACTICE
         if (WithEastLoop)
             NativeEastLoop.AlignOwnerSpawn(_current);
@@ -168,6 +175,16 @@ internal static class NativeReorder
     {
         Transform Root(string name) => _current.Roots.Single(root => root && root.name == name).transform;
 
+        if (WithGravityTables)
+        {
+            DrawSmallTables(includeThirdRound: true);
+            // 高脚桌斜放，原网格的 XY 面是桌面。按实际朝向画，外接矩形会占用旁边的通道。
+            var high = Root("GameObject (4)").Find("table_high (1)");
+            var bounds = high.GetComponent<MeshFilter>().sharedMesh.bounds;
+            plan.Outline(high.TransformPoint(bounds.center),
+                high.TransformVector(Vector3.right * bounds.extents.x),
+                high.TransformVector(Vector3.up * bounds.extents.y));
+        }
         if (WithOpenKitchen)
         {
             NativeOpenKitchen.Draw(plan);
@@ -188,6 +205,9 @@ internal static class NativeReorder
                 return;
             case NativeFloodedBistro.Layout:
                 NativeFloodedBistro.Draw(plan);
+                return;
+            case NativeUnfinishedDiner.Layout:
+                NativeUnfinishedDiner.Draw(plan);
                 return;
         }
         if (WithNorth)
@@ -232,18 +252,21 @@ internal static class NativeReorder
         var longTable = Top(banquet.Find("ReadyTable (12)"));
         longTable.Encapsulate(Top(banquet.Find("ReadyTable (13)")));
         plan.Outline(longTable.center, longTable.size.x, longTable.size.z, stroke: .18f);
-        var group = Top(Root("ReadyTable (6)"));
-        plan.Outline(group.center, group.size.x, group.size.z);
-        Circle(Root("ReadyTable_2p (3)").Find("table_round"));
-        Circle(Root("ReadyTable_2p (4)").Find("table_round"));
-        if (WithFourTables)
-        {
-            Circle(Root("ReadyTable_2p (2)").Find("table_round"));
-            return;
-        }
+        DrawSmallTables(includeThirdRound: WithFourTables);
 
         // 横摆后长桌或双人桌占用了壁炉字样的右半边。把地名放到桌下方的空白处。
-        plan.Move(plan.Map.Find("Text (TMP) (8)"), Vector3.back * 1.75f);
+        if (!WithFourTables)
+            plan.Move(plan.Map.Find("Text (TMP) (8)"), Vector3.back * 1.75f);
+
+        void DrawSmallTables(bool includeThirdRound)
+        {
+            var group = Top(Root("ReadyTable (6)"));
+            plan.Outline(group.center, group.size.x, group.size.z);
+            Circle(Root("ReadyTable_2p (3)").Find("table_round"));
+            Circle(Root("ReadyTable_2p (4)").Find("table_round"));
+            if (includeThirdRound)
+                Circle(Root("ReadyTable_2p (2)").Find("table_round"));
+        }
 
         void Circle(Transform table)
         {
@@ -319,6 +342,9 @@ internal static class NativeReorder
                     case NativeFloodedBistro.Layout:
                         NativeFloodedBistro.Reset();
                         break;
+                    case NativeUnfinishedDiner.Layout:
+                        NativeUnfinishedDiner.Reset();
+                        break;
                 }
             }
             finally
@@ -386,8 +412,8 @@ internal static class NativeReorder
 
         internal void Commit()
         {
-            // 烛海和洪灾只叠加布景，允许保留全部原生坐标。其他布局仍需确认选中了原件。
-            if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro))
+            // 烛海、洪灾和没画完的餐厅不经这份计划挪原件，允许保留全部原生坐标。其他布局仍需确认选中了原件。
+            if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro || WithUnfinishedDiner))
                 return;
             if (_targets.Count == 0)
                 throw new InvalidOperationException("No restaurant fixtures were selected.");

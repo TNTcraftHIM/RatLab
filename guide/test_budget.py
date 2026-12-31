@@ -1172,7 +1172,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
             restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 环廊餐厅 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌"
-            " · 血月烛海 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家",
+            " · 血月烛海 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家 · 没画完的餐厅",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
         self.assertEqual(index["[Match] Screen"], root + "原版餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
@@ -1203,7 +1203,7 @@ class CatalogueTests(unittest.TestCase):
             (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
             (12, "rooms.tables"), (13, "rooms.cross"),
             (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
-            (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"),
+            (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"), (23, "rooms.unfinished-layout"),
         ])
         self.assertEqual(pool, [16, 17])
         annexes = build.room_labels(plugin, "Annexes")
@@ -1211,7 +1211,7 @@ class CatalogueTests(unittest.TestCase):
                                    "rooms.turned-store", "rooms.turned-office", "rooms.pantry"])
         by_number = dict(enumerate(annexes)) | manual | {11: "rooms.random-reorder"}
         # Number 19 left with its map and is never reused.
-        self.assertEqual(sorted(by_number), [n for n in range(23) if n != 19])
+        self.assertEqual(sorted(by_number), [n for n in range(24) if n != 19])
         for key in by_number.values():
             zh, en = table[key]
             self.assertEqual(aliases[en.lower()], zh, key)
@@ -1234,13 +1234,13 @@ class CatalogueTests(unittest.TestCase):
             self.assertTrue(line.endswith(rooms[key + "-note"][0]), key)
         for number, zh, en in ((18, "血月烛海", "Blood Moon"),
                                (20, "盗梦镜厅", "Mirror Hall"), (21, "洪灾跳板厅", "Flooded Bistro"),
-                               (22, "打烊搬家", "Closing Time")):
+                               (22, "打烊搬家", "Closing Time"), (23, "没画完的餐厅", "Unfinished Diner")):
             self.assertEqual(rooms[titles[number]], (zh, en))
             self.assertNotIn(number, pool)
         source = (budget.HERE / "template.html").read_text(encoding="utf-8")
         self.assertEqual(source.count("__ROOM_MANUAL__"), 1)
         self.assertIn("__ROOM_COUNT__ 种整厅重排", source)
-        self.assertIn("这四张图只可手选，尚未完成联机实测", source)
+        self.assertIn("这五张图只可手选，尚未完成联机实测", source)
 
     def test_reorder_titles_reject_ambiguous_or_unreachable_choices(self):
         source = ('ManualMaps = { (16, 25, Example, "rooms.first"), (17, 26, 15, "rooms.second"), }; '

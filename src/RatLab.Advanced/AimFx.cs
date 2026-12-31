@@ -1,3 +1,4 @@
+using RatLab.API;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
@@ -58,7 +59,7 @@ internal static class AimFx
             if (!AimRules.RingLit(cast.Start, now))
                 return;
             Light(chef, spot, cast.Start);
-            _alert = NativeHud.RingAlert(spot, $"ratlab-ring-{cast.Actor}-{cast.Start:R}", (float)(cast.Start - now));
+            _alert = NativeHud.RingAlert(spot, $"{NativeHud.Ring}{cast.Actor}-{cast.Start:R}", (float)(cast.Start - now));
             _alertFade = _alert ? _alert.gameObject.AddComponent<CanvasGroup>() : null;
             if (_alert)
                 Stand(_alert, spot);

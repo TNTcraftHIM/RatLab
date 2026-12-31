@@ -18,6 +18,9 @@ internal static partial class RoomChecks
         }
         var old = DrillInput.Move;
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
+        var map = roots.Single(item => item.name == "Minimap").transform;
+        var quad = map.Find("Quad").GetComponent<MeshFilter>();
+        var paper = quad.sharedMesh;
         var originals = roots.Where(item => item.name is "wall_ventilation_hole (2)" or "wall_ventilation_hole (3)" or
                 "pipe_90_degrees (2)" or "pipe_straight (2)" or "pipe_straight (3)" or "pipe_straight (4)" or "InPipeRegion" or
                 "doorframe (1)" or "doorway (9)" or "box_1 (1)" or "box_flat (1)" or "cardboardbox (16)" or "cardboardbox (17)" or
@@ -65,6 +68,7 @@ internal static partial class RoomChecks
                 var trim = GameObject.Find("RatLab · Native doorways");
                 Check($"annex {index} replaces the preceding doorways", !previous && trim);
                 previous = trim;
+                CheckAnnexMap(AnnexLab.Index + 1);
                 if (passage != 0)
                 {
                     Check($"passage {passage} keeps the original bell and alarm", Untouched());
@@ -110,6 +114,7 @@ internal static partial class RoomChecks
                 {
                     AnnexLab.Next();
                     yield return Delay(.4f);
+                    CheckAnnexMap(room);
                     var rat = Exercises.Mice[0];
                     var feet = rat.CharacterController.transform.position;
                     AnnexLab.Bell();
@@ -125,6 +130,7 @@ internal static partial class RoomChecks
                 Check("annex cycle returns to first room with a different bell seat", Room.Current == Course.Annex &&
                     AnnexLab.Index == 0 && RoomStations.Bell == bell && NativeAnnex.Spot is 1 or 2 &&
                     Near(bell.transform.position, NativeAnnex.BellPoint(0, NativeAnnex.Spot)));
+                CheckAnnexMap(1);
             }
         }
         finally
@@ -136,6 +142,8 @@ internal static partial class RoomChecks
         Check("leaving annex returns the rat and removes the temporary room", Round.Active && Exercises.Mice[0].CanControlCharacter() &&
             !Exercises.Chef.IsControlled && !previous && !GameObject.Find("RatLab · Native doorways") && !GameObject.Find("RatLab · Annex"));
         Check("annex restores original vent walls and grille ownership", AnnexGates(false) && NetworkIntact());
+        Check("annex restores the original Tab map", quad.sharedMesh == paper && !map.Find("RatLab · Floor plan") &&
+            map.Find("Text (TMP)").gameObject.activeSelf && map.Find("Text (TMP) (2)").gameObject.activeSelf);
         Check("annex restores the original bell and alert anchor", bell && bell.IsSpawned && Near(bell.transform.position, home.position) &&
             Quaternion.Angle(bell.transform.rotation, home.rotation) < .1f && Near(alarm, bell.AlertTransform.position) &&
             bell.RingTimesVar.Value == rings && bell.CompletedBy == before);
@@ -146,6 +154,35 @@ internal static partial class RoomChecks
         Room.Trace($"Annex original parts={originals.Length} changed={changed.Length} " +
             string.Join(",", changed.Select(o => o.Item ? o.Item.name : "missing")));
         Check("annex original transforms, active states, colliders and renderers restored", originals.Length >= 30 && changed.Length == 0);
+
+        void CheckAnnexMap(int room)
+        {
+            var layer = map.Find("RatLab · Floor plan");
+            if (!layer || !layer.TryGetComponent<MeshRenderer>(out var ink) || !ink.enabled || quad.sharedMesh == paper)
+            {
+                Check($"annex {room} draws a Tab map", false);
+                return;
+            }
+            var labels = layer.GetComponentsInChildren<TMPro.TextMeshPro>();
+            var original = map.Find(room is 2 or 5 ? "Text (TMP)" : "Text (TMP) (2)");
+            Check($"annex {room} distinguishes the new and original rooms", labels.Length == 2 &&
+                !original.gameObject.activeSelf && labels.Any(t => t.text == AnnexNames.Original(room)) &&
+                labels.Any(t => t.text == AnnexNames.Added(room) &&
+                    LayoutDrills.Flat(t.transform.position - new Vector3(-10, 0, -12)).sqrMagnitude < .01f));
+            var signs = GameObject.Find("RatLab · Annex/RatLab · Annex signs")?.GetComponentsInChildren<TMPro.TextMeshPro>();
+            Check($"annex {room} door signs use the same names as the map",
+                signs != null && labels.All(label => signs.Any(sign => sign.text == label.text)));
+            var panels = quad.sharedMesh.vertices;
+            bool Gap(Vector3 point)
+            {
+                var p = quad.transform.InverseTransformPoint(point);
+                for (int i = 0; i < panels.Length; i += 4)
+                    if (p.x >= panels[i].x && p.x <= panels[i + 2].x && p.y >= panels[i].y && p.y <= panels[i + 2].y)
+                        return false;
+                return true;
+            }
+            Check($"annex {room} opens both doors on the Tab map", Gap(NativeDoorways.Office) && Gap(NativeDoorways.Store));
+        }
     }
 
     private static IEnumerator AnnexBell(int index, BellInteractable bell)

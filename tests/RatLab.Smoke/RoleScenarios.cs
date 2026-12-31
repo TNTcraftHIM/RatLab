@@ -1384,7 +1384,7 @@ internal static partial class Scenarios
         Time.time = 533.8125f;
         Runner.Grab(Chef);
         Require(!Runner.IsHeldByChef && Chef.Teleports == 0, "a pending landing blocks a grab at the old position");
-        Tick(533.8125f);
+        CheckRecallPose(stop, () => Tick(533.8125f));
         var landed = Last(Chef);
         Require(Chef.Teleports == 1 && body.position == stop && !UiProbe.ChefDouble() && landed.BoostUntil == 0 &&
             UiProbe.Doubles == doubles + 1 && Almost(landed.Wait, 562 - Time.time),
@@ -1438,8 +1438,11 @@ internal static partial class Scenarios
             messages.Inject(0, start);
             messages.Inject(1, land);
             Require(Chef.Teleports == 0, "a peer cannot teleport the chef");
-            messages.Inject(0, land);
-            messages.Inject(0, land);
+            CheckRecallPose(new Vector3(14), () =>
+            {
+                messages.Inject(0, land);
+                messages.Inject(0, land);
+            });
             Require(Chef.Teleports == 1 && body.position.x == 14, "the remote owner applies the host's landing point once");
         });
 
@@ -1474,6 +1477,41 @@ internal static partial class Scenarios
         });
         CheckReturnSettings();
         CheckInterruptedReturn();
+    }
+
+    private static void CheckRecallPose(Vector3 point, Action land)
+    {
+        var body = Chef.CharacterController.transform;
+        var eye = Chef.CameraPositionTransform;
+        var camera = GameCamera.instance;
+        var from = body.position;
+        // The chef turns during windup and keeps that view on landing.
+        body.eulerAngles = new Vector3(0, 90);
+        var facing = body.rotation = Quaternion.Euler(0, 90, 0);
+        var look = eye.localRotation = Quaternion.Euler(18, 0, 0);
+        Chef.Visuals.position = from;
+        Chef.BodyTargetTransform.position = from + Vector3.up;
+        camera.transform.position = eye.position = from + Vector3.up * 1.6f;
+        camera.Smoothing = new Vector3(2);
+        var left = new Vector3(.5f, 1, .25f);
+        var right = new Vector3(.5f, 1, -.25f);
+        Chef.LeftArmTransform.position = from + left;
+        Chef.RightArmTransform.position = from + right;
+        var parts = new[] { Chef.Visuals, eye, Chef.LeftArmTransform, Chef.RightArmTransform };
+        foreach (var part in parts)
+            part.Sync = new() { Owner = part, CanCommitToTransform = true };
+
+        land();
+
+        Require(body.rotation == facing && Chef.Visuals.position == point && Chef.Visuals.rotation == facing &&
+            Chef.BodyTargetTransform.position == point + Vector3.up && eye.position == point + Vector3.up * 1.6f &&
+            eye.localRotation == look && camera.transform.position == eye.position && camera.Smoothing == Vector3.zero,
+            "recall lands the model and camera with the capsule in the same frame and preserves the current view");
+        Require(Chef.LeftArmTransform.position == point + left && Chef.RightArmTransform.position == point + right &&
+            Chef.LeftArmRigidbody.position == point + left && Chef.RightArmRigidbody.position == point + right &&
+            Chef.ArmTargets.Left == point + left && Chef.ArmTargets.Right == point + right &&
+            parts.All(part => part.Sync.Teleports == 1),
+            "recall moves both hands immediately and teleports each replicated pose once");
     }
 
     private static void CheckInterruptedReturn()
