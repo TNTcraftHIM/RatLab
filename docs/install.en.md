@@ -26,9 +26,9 @@ For manual installs, check that each DLL appears once under `BepInEx/plugins/`.
 | Room options, rescue, roles and tasks | `RatLab.QoL.dll`, `RatLab.Advanced.dll` |
 | Maps | `RatLab.MapLoader.dll`, `RatLab.Rooms.dll` |
 
-The internal bundle’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. The guides, map editor and solo practice room are available separately.
+The internal bundle’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. No package includes the guides or the map editor. Read the [role guide](guide/roles.md) and [map guide](guide/maps.md) on GitHub, and see [Drawing a map](#two-short-challenges) for the editor.
 
-Upgrading can leave older guides, role cards or an editor in `RatLab-Docs/`. Archive those files separately and use the guides and tools for this release.
+Upgrading can leave older guides, role cards or an editor in `RatLab-Docs/`. They describe older versions, so move them elsewhere and use the pages linked here.
 
 ## Start a round with friends
 
@@ -62,7 +62,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Guests** see **Host rules (read-only)**. Browsing does not change their own settings. Go back one level at a time, press **F8** to exit, or click **×** as a guest.
 - **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **技能鼠上限** and an English guest sees **Skilled rat cap**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
 - **Chinese text** uses a cache to fill in missing characters. If a box still appears, note the menu and surrounding text.
-- **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel. The offline catalog is mainly in Chinese.
+- **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel.
 - **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
@@ -172,7 +172,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
 - **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15 and 18–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-**Layouts 18–22** are available under **Pick a map**. Multiplayer behavior on these five layouts remains unverified.
+**Layouts 18–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ Start with 2–4 players, including one human chef. Both challenges have two fix
 
 **Host drawing.** If you already have a compatible `Practice.room`, use it directly. The plugin packages omit the editor. Without a file, choose **Generated** or any of the three built-in maps listed above.
 
-**Drawing a map.** Open the separately supplied `room-editor.html` in a browser, or use [the editor in the repository](../extensions/RatLab.Rooms/Editor/room-editor.html). It starts in your browser's language and has a switch at the top. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **Export Practice.room**.
+**Drawing a map.** Open the [map editor](../extensions/RatLab.Rooms/Editor/room-editor.html) page on GitHub, press “Download raw file” at the top right, then open the downloaded file in a browser. It starts in your browser's language and has a switch at the top. Draw a map or import a supported Tiled `.tmj` template. Check the routes, then select **Export Practice.room**.
 
 Only the host needs the file. Back up any existing map and save `Practice.room` under `RatLab/Layouts/` in the active BepInEx configuration folder. For a manual install, save it as `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder.
 
@@ -458,8 +458,8 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 
 - **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
-- **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Use the channel where you received Rat Lab to report the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
-- **Offline guides.** The role cards (`RatLab-Roles.html`) and map editor (`room-editor.html`) are available separately in English and Simplified Chinese. The catalog (`RatLab-Guide.html`) is mainly in Chinese. Use copies supplied for this release.
+- **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Report the problem on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues), or leave a comment on the page where you downloaded Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
+- **Guides.** The [role guide](guide/roles.md) covers every rat role and chef style. The [map guide](guide/maps.md) covers every map and how to draw your own.
 - **Disable or roll back.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader. To roll back, restore the older plugins and their matching configuration together.
 - **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v56 again.
 
