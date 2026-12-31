@@ -745,7 +745,7 @@
           {"op": "score_side", "effect": "内鬼随厨师胜负结算，保留已有个人统计", "source": "src/RatLab.Advanced/MoleResult.cs#Bonus"},
           {"op": "clear_jump", "effect": "换人撤掉旧报点和传送机会，新内鬼继承当前报点冷却", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
           {"op": "death_notice", "effect": "内鬼死亡时通知牧羊人，换人前复活仍是内鬼", "source": "src/RatLab.Advanced/Shepherd.cs#Tick"},
-          {"op": "identify_mole", "effect": "在记分榜标明内鬼身份", "source": "src/RatLab.Advanced/MoleResult.cs#Name"}
+          {"op": "identify_mole", "effect": "结算画面给内鬼单列一张表", "source": "src/RatLab.Advanced/MoleBoard.cs#Show"}
         ],
         "purpose": "策反",
         "baseline": "厨师继续抱着一只敌鼠，可以送笼。这只鼠仍为鼠队作战。",

@@ -108,6 +108,8 @@ public static class UiProbe
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> ExileRings = new();
+    // How many rat rows follow the Mole's own row. Null means the results screen has no Mole table.
+    public static int? MoleBoard;
     public static UnityEngine.Transform DuelRoom;
     public sealed class AwayMark
     {

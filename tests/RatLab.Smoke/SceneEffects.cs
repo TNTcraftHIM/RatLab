@@ -198,6 +198,18 @@ internal static class AimFx
     internal static void Preview(ChefController chef) { }
 }
 
+// The table is a copy of the native rat table. Keep only which rat row moved into it.
+internal static class MoleBoard
+{
+    internal static void Show(ScoreScreen screen, int below)
+    {
+        if (UiProbe.MoleBoard != null)
+            throw new System.InvalidOperationException("The previous Mole table is still on the results screen.");
+        UiProbe.MoleBoard = below;
+    }
+    internal static void Clear() => UiProbe.MoleBoard = null;
+}
+
 internal static class ExileHud
 {
     internal static void Draw() { }

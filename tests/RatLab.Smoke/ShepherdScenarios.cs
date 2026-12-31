@@ -1025,26 +1025,24 @@ internal static partial class Scenarios
         var mole = new ScoreData { ClientId = owner };
         var other = new ScoreData { ClientId = owner + 1 };
         var chef = new ScoreData { ClientId = owner, IsChefData = true };
+        Game.ScoreDatas.Clear();
+        Game.ScoreDatas.AddRange(new[] { other, mole, chef, new ScoreData { ClientId = owner + 2 } });
+        Require(UiProbe.MoleBoard == null, "the results screen starts without a Mole table");
         screen.EnterScreen();
+        Require(UiProbe.MoleBoard == 1, "the Mole's own rat row, not the chef row, moves to its table");
+        Game.ScoreDatas.RemoveAt(3);
+        screen.EnterScreen();
+        Require(UiProbe.MoleBoard == 0, "opening the results screen again rebuilds the single Mole table");
         Require(screen.Score(mole, !won) == (won ? "bonus" : "none") &&
             screen.Score(other, !won) == (won ? "none" : "bonus") && screen.Score(chef, !won) == screen.Score(other, !won),
             "only the mole's rat row receives the chef-side victory bonus");
-        Require(Game.GetNameForScoreData(mole) == "[内鬼] player" + owner &&
-            Game.GetNameForScoreData(other) == "player" + (owner + 1) && Game.GetNameForScoreData(chef) == "player" + owner,
-            "the scoreboard labels the mole without changing unrelated or chef rows");
-        SokLoc.instance.CurrentLanguage = "English";
-        Require(Game.GetNameForScoreData(mole) == "[Mole] player" + owner &&
-            Game.GetNameForScoreData(chef) == "player" + owner && screen.Score(mole, !won) == (won ? "bonus" : "none"),
-            "the score label switches languages without changing the player or bonus");
-        SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         Require(Game.GetControlledPlayerControllerForClient(owner).MyFakePlayer.Win == won,
             "the mole's end-game animation follows the chef result");
         if (former)
         {
             var oldScore = new ScoreData { ClientId = former.OwnerClientId };
             Require(screen.Score(oldScore, !won) == (won ? "none" : "bonus") &&
-                Game.GetNameForScoreData(oldScore) == "player" + former.OwnerClientId && former.MyFakePlayer.Win == !won,
-                "the replaced mole receives ordinary rat-team score, name and victory pose");
+                former.MyFakePlayer.Win == !won, "the replaced mole receives ordinary rat-team score and victory pose");
         }
         if (!won)
         {
@@ -1063,18 +1061,18 @@ internal static partial class Scenarios
         // Replay only after checking the real scoring path, so this call cannot supply a missing identity.
         var result = _advanced.GetType().Assembly.GetType("RatLab.Advanced.MoleResult", throwOnError: true);
         result.GetMethod("Finish", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { owner });
-        Require(Game.CurrentGameState.Subscribers == 1 && Game.GetNameForScoreData(mole) == "[内鬼] player" + owner,
+        Require(Game.CurrentGameState.Subscribers == 1 && UiProbe.MoleBoard == 0 && screen.Score(mole, !won) == (won ? "bonus" : "none"),
             "a repeated finish retains the same identity and a single scoreboard listener");
         if (former && won)
         {
             result.GetMethod("Clear", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
-            Require(Game.CurrentGameState.Subscribers == 0 && Game.GetNameForScoreData(mole) == "player" + owner,
+            Require(Game.CurrentGameState.Subscribers == 0 && UiProbe.MoleBoard == null && screen.Score(mole, !won) == "none",
                 "clearing an open scoreboard drops the current Mole identity and its listener immediately");
         }
         Game.CurrentGameState.Value = GameState.InLobby;
         GameManager.UnlockSteamAchievement("ACH_BEAT_CHEF");
         Game.UnlockHat("bow");
-        Require(Game.CurrentGameState.Subscribers == 0 && Game.GetNameForScoreData(mole) == "player" + owner &&
+        Require(Game.CurrentGameState.Subscribers == 0 && UiProbe.MoleBoard == null &&
             GameManager.Achievements.Contains("ACH_BEAT_CHEF") &&
             Game.Hats.Contains("bow"), "the lobby forgets the old result and restores ordinary rewards");
     }
@@ -1144,6 +1142,11 @@ internal static partial class Scenarios
         GameManager.UnlockSteamAchievement("ACH_BEAT_CHEF");
         Game.UnlockHat("bow");
         Require(GameManager.Achievements.Count == 1 && Game.Hats.Count == 1, "ordinary rat victory rewards are preserved");
+        Game.CurrentGameState.Value = GameState.ScoreScreen;
+        Game.ScoreDatas.Clear();
+        Game.ScoreDatas.Add(new ScoreData { ClientId = Runner.OwnerClientId });
+        new ScoreScreen().EnterScreen();
+        Require(UiProbe.MoleBoard == null, "a round without a Mole keeps the native results screen");
         ShepherdRound(3);
         Recruit(Fighter);
         Game.SettleGoals(GameGoal.RingBell);

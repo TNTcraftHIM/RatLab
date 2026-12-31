@@ -166,8 +166,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | GameManager.UnlockSteamAchievement | 前 | 静态方法。内鬼在鼠队获胜时不能领取击败厨师或机器人的鼠胜成就 |
 | Advanced | GameManager.UnlockHat | 前 | 同一场景只拦截鼠胜帽子 `bow`，不代发厨师奖励 |
 | Advanced | ScoreScreen.GetScore | 前 | 只把内鬼的胜利加分切换到厨师阵营，沿用本人的任务、进食与救援等统计 |
-| Advanced | GameManager.GetNameForScoreData | 后 | 记分榜上只给内鬼本人的鼠队行加 `[内鬼]` 前缀 |
-| Advanced | ScoreScreen.EnterScreen | 后 | 原版已安排各人胜负动作。只修正内鬼的结算替身，厨师胜则庆祝，鼠胜则落败 |
+| Advanced | ScoreScreen.EnterScreen | 后 | 原版已填完两张表、安排好各人胜负动作。把内鬼那一行挪进[单独的一张表](../src/RatLab.Advanced/MoleBoard.cs)，再修正它的结算替身，厨师胜则庆祝，鼠胜则落败。重进这一幕时，旧行到帧末才销毁，从末尾数才找得准 |
 
 ## 地图扩展接入点
 
@@ -241,7 +240,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [临时观战](../src/RatLab.Advanced/PuppetView.cs)只借用镜头。原版第一人称眼位由 `ClientNetworkTransform` 同步，第三人称跟随角色，傀儡师的本地绕身角没有同步。按键说话由 `GameManager.Update` 读取，语音追踪仍看 `IsControlled` 和 `ControllingClientIdVar`。实测需分别核对两端视角、语音归属和脱离后的输入。
 - 本版原生 `GameCamera.BlocksCamera` 恒为假。观战后缀按视场角、画幅和近裁面计算扫球半径。如果起点已和障碍重叠，本帧清空相机剔除遮罩，下一帧由原版重设。实测需分别核对贴墙、冲刺和解除套身后的首帧。
 - [锁机](../src/RatLab.Advanced/GoalLock.cs)按当前已揭晓主线暂停结算与装置推进，各端按[同步截止时间](protocol.md#frame)拦截新交互。已发出的交付、按键等 RPC 仍可到达。不要在 `GoalIsCompleteNow` 的前缀中调用 `GoalIsActive`，后者会重填原版正在遍历的任务列表。
-- [内鬼结算](../src/RatLab.Advanced/MoleResult.cs)需要跨过停局时刻。原版 `EndGame` 先写 `CurrentGameState`，再写 `CurrentGameResult`。保存内鬼玩家编号到记分榜结束，换场立即清理。复核时同时看内鬼的得分、名字与动作，以及其他玩家和下一局的正常奖励。
+- [内鬼结算](../src/RatLab.Advanced/MoleResult.cs)需要跨过停局时刻。原版 `EndGame` 先写 `CurrentGameState`，再写 `CurrentGameResult`。保存内鬼玩家编号到记分榜结束，换场立即清理。复核时同时看内鬼的得分、单列的表与动作，以及其他玩家和下一局的正常奖励。
 - 原版 `TrapRatInteractable` 将送入笼、关门、提示与计分分开发送。拦截迟到送笼无法撤销已独立发出的其他消息。实测需对照角色位置和计分。
 - [笼内饥饿](../src/RatLab.Advanced/CageHunger.cs)按玩家本条命实际关押次数升到 ×2、×4、×6。抱起或鼠身暂在笼外时用普通消耗。门关着时，松手后短暂同步到笼外的旧手位仍属同一次关押。正常出笼须同时满足门已开、已松手、鼠身在笼外，再送回才升档。[回放检查](../tests/RatLab.Smoke/CageHungerScenarios.cs)同时核对实际饱食消耗和本人提示。
 - 实图只有一个厨师出生点和一个结算替身展示位。QoL 只调整大厅容量，保留原版单厨名额。
