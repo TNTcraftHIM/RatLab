@@ -222,7 +222,7 @@ internal static partial class Scenarios
         internal int Step => Key switch
         {
             nameof(Tuning.FighterTugs) => 2,
-            nameof(Tuning.ExileRingTenths) => 5,
+            nameof(Tuning.ExileRingTenths) or nameof(Tuning.FighterStunTenths) => 5,
             _ => 1
         };
         internal int Edited => Initial + (Initial == Max ? -Step : Step);
@@ -252,6 +252,7 @@ internal static partial class Scenarios
             new(nameof(Job.Fighter), nameof(Tuning.FighterCd), "skill.fighter-cd", 45, 5, 120),
             new(nameof(Job.Fighter), nameof(Tuning.Stamina), "skill.stamina", 4, 1, 15),
             new(nameof(Job.Fighter), nameof(Tuning.FighterTugs), "skill.escape", 8, 2, 30),
+            new(nameof(Job.Fighter), nameof(Tuning.FighterStunTenths), "skill.fighter-stun", 10, 5, 20, 10),
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCost), "skill.mask-cost", 5, 1, 30),
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetDrainTenths), "skill.mask-drain", 10, 1, 50, 10),
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCd), "skill.puppet-cd", 20, 5, 120),
@@ -290,7 +291,7 @@ internal static partial class Scenarios
         // order with the expected captions, independently of the display order.
         var byOffset = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
             .ToDictionary(f => Marshal.OffsetOf<Tuning>(f.Name).ToInt32());
-        int offset = 38;
+        int offset = 39;
         void Page(string owner, params string[] captions)
         {
             foreach (string caption in captions)
