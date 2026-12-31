@@ -59,8 +59,16 @@ public sealed partial class Panel : BaseUnityPlugin
     public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
         TextTable[] extraTables, bool versusOnly = true) => RegisterOptions(id, words, title, draw, extraTables, versusOnly, null);
 
-    /// <summary>挂在另一个模组下面。under 填对方的插件 GUID，对方没装时这一页留在「更多」。</summary>
-    public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
+    /// <summary>挂在另一个模组下面。under 填对方的插件 GUID，对方没装时这一页留在「更多」。只在对抗模式显示。</summary>
+    public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw, string under)
+    {
+        if (under == null)
+            throw new ArgumentNullException(nameof(under));
+        return RegisterOptions(id, words, title, draw, Array.Empty<TextTable>(), true, under);
+    }
+
+    // 公开的重载都转到这里。发布后公开成员不能删，所以全参数的这一个留在内部。
+    internal static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
         TextTable[] extraTables, bool versusOnly, string under)
     {
         if (!ValidKey(id) || string.IsNullOrWhiteSpace(title))
