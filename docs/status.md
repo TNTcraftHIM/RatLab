@@ -29,7 +29,6 @@ git for-each-ref --sort=-committerdate --no-merged origin/review/next --format='
 | D5 | 叫号厨、门神厨、反夹鼠、口技鼠四个原型要不要继续做。代码在 `feat/roles-orderup-sapper-v52` | 这条分支合入还是关掉 | v56 先不收 |
 | D6 | 任务锁定、毒饵警报、快速下药、扩展任务优先、全员职业这五个选项要不要改成默认开 | 新装玩家第一局的样子 | 任务锁定试玩后再定，其余先保持关 |
 | D7 | Thunderstore 用哪个 Team 名和包名 | 上传 Thunderstore 包 | 发版前定即可 |
-| D8 | 外部插件注册职业的接口，首发就开还是放下一版。房主要求过能扩展职业（#14078），现在做不到 | 第三方职业。对局消息只认同版，晚开不影响兼容 | 放下一版。先做[整理提案](adding-content.md#整理提案)第 2 条，再拿自家一个新职业试接口 |
 
 ## 发版前要验证
 
