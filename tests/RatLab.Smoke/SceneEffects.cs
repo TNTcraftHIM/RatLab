@@ -189,6 +189,7 @@ internal static class AimFx
     // The ring is a mesh with a native alert above it. Keep only what the host told this player to draw.
     internal static void Play(Cast cast) =>
         UiProbe.ExileRings.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw));
+    internal static void Preview(ChefController chef) { }
 }
 
 internal static class ExileHud

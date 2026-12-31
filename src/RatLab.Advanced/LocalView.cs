@@ -345,7 +345,6 @@ internal static class LocalView
         {
             ChefStyle.Gambler => Gamble.CanUse(chef),
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
-            ChefStyle.Exile => Exile.Ready(chef),
             ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
             _ => !chef.IsHoldingItem
         };

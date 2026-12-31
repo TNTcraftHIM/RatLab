@@ -8,8 +8,6 @@ internal enum ExileKind : byte { None, Rope, Order }
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal struct ExileState
 {
-    internal static int Seconds => Tuning.Current.ExileSeconds;
-    internal static float MissCost => Tuning.Current.ExileMissCost / 100f;
     public ExileKind Kind;
     public uint Seed;
     public ulong Chef, Rat;
@@ -28,10 +26,10 @@ internal struct ExileState
         RatYaw is >= -360 and <= 360;
 
     // 方向挑战到时只由房主补算最后一次。跳缝到时仍按实际碰撞数结算。
-    internal readonly float Cost(byte misses, bool timedOut) => Kind switch
+    internal readonly float Cost(byte misses, bool timedOut, float each) => Kind switch
     {
-        ExileKind.Rope => MissCost * misses,
-        ExileKind.Order => MissCost * System.Math.Min(OrdersRound.Limit, misses + (timedOut ? 1 : 0)),
+        ExileKind.Rope => each * misses,
+        ExileKind.Order => each * System.Math.Min(OrdersRound.Limit, misses + (timedOut ? 1 : 0)),
         _ => 0f
     };
 }
@@ -56,10 +54,10 @@ internal partial struct ExileReport
         _ => false
     };
 
-    internal readonly bool Matches(in ExileState state, bool entered, byte previous, double now)
+    internal readonly bool Matches(in ExileState state, bool entered, byte previous, double now, double seconds)
     {
         // 房主本人可能在起手同一帧确认入场。先按起手时的顺序相加，避免回减产生负尾差。
-        double elapsed = now + ExileState.Seconds - state.Until;
+        double elapsed = now + seconds - state.Until;
         if (!Valid || !state.Valid || state.Kind == ExileKind.None || Rat != state.Rat ||
             Until != state.Until || !(elapsed >= 0 && now < state.Until))
             return false;

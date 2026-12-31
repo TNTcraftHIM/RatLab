@@ -11,16 +11,13 @@ internal static class AimRules
     // 幽影显形到 25% 别人才看得清，预览从这一档起才认它。
     internal const float SeenOpacity = .25f;
 
-    internal static float RingBodies => Tuning.Current.ExileRingTenths / 10f;
-    internal static double RingSeconds => Tuning.Current.ExileStayTenths / 10d;
-
     // 设置里的数是直径，所以半径 = 身位数 × 鼠的半径。
-    internal static float RingRadius(float body) => RingBodies * body;
+    internal static float RingRadius(float bodies, float body) => bodies * body;
 
     // 沾到圈就算，所以再让出这只鼠自己的半径。
-    internal static bool Touches(float dx, float dy, float dz, float body)
+    internal static bool Touches(float dx, float dy, float dz, float ring, float body)
     {
-        float reach = RingRadius(body) + body;
+        float reach = ring + body;
         return dy >= -SpotReach && dy <= SpotReach && dx * dx + dz * dz <= reach * reach;
     }
 
@@ -42,8 +39,8 @@ internal struct ExileRing
     public float X, Y, Z;
     public double Until;
 
-    internal static ExileRing Drop(float x, float y, float z, double now) =>
-        new() { Live = true, X = x, Y = y, Z = z, Until = now + AimRules.RingSeconds };
+    internal static ExileRing Drop(float x, float y, float z, double now, double stay) =>
+        new() { Live = true, X = x, Y = y, Z = z, Until = now + stay };
 
     // 先判有没有鼠沾圈，再问是否到点。停留 0 秒也就只判落下的那一刻。
     internal readonly bool Expired(double now) => now >= Until;

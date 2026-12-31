@@ -41,7 +41,7 @@ internal static class AimFx
             return;
         if (cast.Yaw == ExileRingSignal.Empty)
         {
-            NativeHud.Say(NativeHud.Text["exile.empty"]);
+            NativeHud.Say(Exiler.Text["exile.empty"]);
             return;
         }
         ChefController chef = null;
@@ -79,7 +79,7 @@ internal static class AimFx
     // 厨师技能就绪时，脚下的预览圈跟着准星走。它不标出任何一只鼠。
     internal static void Preview(ChefController chef)
     {
-        float radius = chef ? AimRules.RingRadius(ExileAim.BodyRadius()) : 0;
+        float radius = chef ? Exiler.RingRadius : 0;
         if (!(radius > 0) || !DuelAim.TryView(chef, out var view) ||
             !DuelAim.Ray(chef, view, out var origin, out var direction) ||
             !ExileAim.Spot(chef, origin, direction, preview: true, out var spot))
@@ -114,7 +114,7 @@ internal static class AimFx
 
     private static void Light(ChefController chef, Vector3 spot, double until)
     {
-        float radius = AimRules.RingRadius(ExileAim.BodyRadius());
+        float radius = Exiler.RingRadius;
         if (!(radius > 0))
             return;
         if (!_ring)
