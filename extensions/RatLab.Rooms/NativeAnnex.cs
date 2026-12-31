@@ -252,11 +252,15 @@ internal static class NativeAnnex
         }
     }
 
+    private static bool SoundActive => _root || NativeOpenKitchen.Active;
+
     // 旧声音网格只认识原来的通风管。新增房间的声音改查实际隔墙，其他房间继续走原烘焙。
     private static bool Inside(Vector3 p)
     {
-        if (NativeReorder.WithEastLoop)
+        if (NativeReorder.WithEastLoop || NativeReorder.WithOpenKitchen || NativeOpenKitchen.Active)
             return NativeEastLoop.Area.Contains(p) && p.y is >= 0 and <= 4.4f;
+        if (!_root)
+            return false;
         if (NativeReorder.WithDispatch && p.x <= NativeDispatch.Area.min.x)
             return false;
         return p.x is > -14 and < -6 && p.z is < -7 and > -17 && p.y is >= 0 and <= 4.4f;
@@ -269,11 +273,11 @@ internal static class NativeAnnex
 
     [HarmonyPrefix, HarmonyPatch(typeof(SoundOcclusionManager), "GetOcclusionForPoint", typeof(Vector3))]
     private static bool CameraSound(Vector3 soundPosition, ref SoundOcclusionManager.OcclusionResult __result) =>
-        !_root || !GameCamera.instance || Evaluate(GameCamera.instance.transform.position, soundPosition, ref __result);
+        !SoundActive || !GameCamera.instance || Evaluate(GameCamera.instance.transform.position, soundPosition, ref __result);
 
     private static bool Evaluate(Vector3 ear, Vector3 source, ref SoundOcclusionManager.OcclusionResult result)
     {
-        if (!_root || !(Inside(ear) || Inside(source)))
+        if (!SoundActive || !(Inside(ear) || Inside(source)))
             return true;
         bool wall = Physics.Linecast(ear, source, out var hit, 1, QueryTriggerInteraction.Ignore) &&
             (hit.point - source).sqrMagnitude > .04f;

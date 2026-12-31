@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using RatLab.MapLoader;
 using RatLab.Rooms;
 
 internal static class Program
@@ -129,6 +130,8 @@ internal static class Program
             int code = 1_000_000 + i;
             Check(RoomCatalog.Choice(code) == i && RoomCatalog.Choice(i) == 0, name);
             Check(RoomCatalog.TryChoose(i, 123456, out var host), "host " + name);
+            Check(RoomCatalog.Choice(host.Seed) != RoomCatalog.HostDrawing && !RoomCatalog.IsHostCode(host.Seed),
+                "built-in drawing stays outside host slot " + name);
             Check(RoomCatalog.TryResolve(code, out var client), "client " + name);
             Check(!ReferenceEquals(host, client), "distinct plans");
             foreach (var plan in new[] { host, client })
@@ -361,9 +364,47 @@ internal static class Program
         Console.WriteLine($"Checked 256 room values and route bytes, six expansions with or without a divider, {reordered.Length} layouts, both random pools, 0-17 players, both themes and both sides.");
     }
 
+    private static void CheckErrorCodes()
+    {
+        RoomImportErrorCode[] codes =
+        {
+            RoomImportErrorCode.None,
+            RoomImportErrorCode.InvalidName,
+            RoomImportErrorCode.SourceNotFound,
+            RoomImportErrorCode.ReparsePointRejected,
+            RoomImportErrorCode.IoError,
+            RoomImportErrorCode.EmptyFile,
+            RoomImportErrorCode.FileTooLarge,
+            RoomImportErrorCode.InvalidUtf8,
+            RoomImportErrorCode.InvalidHeader,
+            RoomImportErrorCode.InvalidGridDimensions,
+            RoomImportErrorCode.InvalidRoomId,
+            RoomImportErrorCode.InvalidRoomShape,
+            RoomImportErrorCode.MissingRoomVariety,
+            RoomImportErrorCode.InvalidObjectiveLine,
+            RoomImportErrorCode.InvalidCell,
+            RoomImportErrorCode.InvalidObjectiveCell,
+            RoomImportErrorCode.InvalidOpeningLine,
+            RoomImportErrorCode.InvalidOpeningToken,
+            RoomImportErrorCode.InvalidOpeningBoundary,
+            RoomImportErrorCode.UnexpectedTrailingData,
+            RoomImportErrorCode.UnreachableFromNest,
+            RoomImportErrorCode.ChefCannotCarryToCage,
+            RoomImportErrorCode.SingleDoorBlocksObjectives,
+            RoomImportErrorCode.MissingRatHole,
+            RoomImportErrorCode.DestinationExists,
+            RoomImportErrorCode.InvalidDestination
+        };
+        Check(codes.Length == 26 && Enum.GetValues<RoomImportErrorCode>().SequenceEqual(codes),
+            "pinned RoomImportErrorCode member list");
+        for (int i = 0; i < codes.Length; i++)
+            Check((int)codes[i] == i, $"pinned RoomImportErrorCode.{codes[i]} == {i}");
+    }
+
     private static void Main()
     {
         Check(RoomPlan.Nest == 6 && RoomPlan.Cage == 17 && RoomPlan.Food.SequenceEqual(new[] { 1, 14, 10, 19 }), "anchors");
+        CheckErrorCodes();
         int accepted = 0;
         for (int seed = 0; seed < 1000; seed++)
         {

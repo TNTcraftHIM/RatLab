@@ -334,12 +334,28 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             annex ? "rooms.passage-requirements" : "rooms.default"));
     }
 
-    private static bool Eligible(GameManager game) => WantsMap &&
-        (_mode.Value == Shuffle || game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays) &&
-        game.CurrentGameState.Value == GameState.InitializingGame && game.GameModeVar.Value == GameMode.Versus &&
-        !game.InTestModeVar.Value && game.ChefClientIdVar.Value != GameManager.CHEF_BOT &&
-        game.CurrentLevel.Id == LevelId.Restaurant && game.NetworkManager.ConnectedClientsIds.Count >= 2 &&
-        game.NetworkManager.ConnectedClientsIds.Count <= (FullGame ? 16 : 4);
+    private static string IneligibleReason(GameManager game)
+    {
+        if (!WantsMap)
+            return "no custom map selected";
+        if (_mode.Value != Shuffle && game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))
+            return $"unsupported theme {game.LevelThemeVar.Value}";
+        if (game.CurrentGameState.Value != GameState.InitializingGame)
+            return $"game state is {game.CurrentGameState.Value}";
+        if (game.GameModeVar.Value != GameMode.Versus)
+            return $"game mode is {game.GameModeVar.Value}";
+        if (game.InTestModeVar.Value)
+            return "test mode active";
+        if (game.ChefClientIdVar.Value == GameManager.CHEF_BOT)
+            return "chef is bot";
+        if (game.CurrentLevel.Id != LevelId.Restaurant)
+            return $"level is {game.CurrentLevel.Id}";
+        int players = game.NetworkManager.ConnectedClientsIds.Count;
+        int maxPlayers = FullGame ? 16 : 4;
+        if (players < 2 || players > maxPlayers)
+            return $"player count {players} out of range 2..{maxPlayers}";
+        return null;
+    }
 
     // 房主本机执行同一 RPC 时会嵌套回调。一次原版过场只选一次地图和种子。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.StartLoadLevelClientRpc))]
@@ -349,11 +365,17 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             (__instance.IsHost && _sync != null && _sync.SameLoad(__instance)))
             return;
         Close();
-        if (__instance.IsHost && (__instance.WaitingForClientsEvent == null || !Eligible(__instance)))
+        if (__instance.IsHost)
         {
-            if (WantsMap)
-                _fallback = "rooms.fallback";
-            return;
+            string reason = __instance.WaitingForClientsEvent == null
+                ? "waiting-for-clients event missing"
+                : IneligibleReason(__instance);
+            if (reason != null)
+            {
+                if (WantsMap)
+                    Fallback(reason);
+                return;
+            }
         }
         _sync = new RoomSync(__instance);
         _sync.Open();
@@ -363,10 +385,11 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private static void Loaded(GameManager __instance, List<ulong> clientsCompleted, List<ulong> clientsTimedOut)
     {
         // 过场回执只说明能开始加载。仍在线但没加载完的客机可能不在 NGO 的超时名单中。
+        int timedOut = clientsTimedOut?.Count ?? 0;
         if (!BranchRound.Enabled && _sync != null && _sync.Current(__instance) &&
             __instance.CurrentGameState.Value == GameState.InitializingGame &&
-            (clientsTimedOut?.Count > 0 || !_sync.AllLoaded(clientsCompleted)))
-            Fallback();
+            (timedOut > 0 || !_sync.AllLoaded(clientsCompleted)))
+            Fallback(timedOut > 0 ? $"clients timed out ({timedOut})" : "not all clients finished loading");
     }
 
     [HarmonyPrefix, HarmonyPriority(Priority.First), HarmonyPatch(typeof(GameManager), "InitializeWorld")]
@@ -377,10 +400,28 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             !ReferenceEquals(__instance, GameManager.instance))
             return;
         // 客机在离开大厅时还能补报版本。提议只收回执，确认餐厅地形前再核对本次连接的玩法报告。
-        if (!_sync.Current(__instance) || !Eligible(__instance) || (FullGame && !CompatibleRules) || !_sync.Commit())
-            Fallback();
-        else
-            Map.Changed += Ready;
+        if (!_sync.Current(__instance))
+        {
+            Fallback("sync session no longer current");
+            return;
+        }
+        string ineligible = IneligibleReason(__instance);
+        if (ineligible != null)
+        {
+            Fallback(ineligible);
+            return;
+        }
+        if (FullGame && !CompatibleRules)
+        {
+            Fallback("incompatible Advanced rules or lobby version mismatch");
+            return;
+        }
+        if (!_sync.Commit())
+        {
+            Fallback(_sync.InvalidHostMap ? "invalid host Practice.room" : "room sync commit rejected");
+            return;
+        }
+        Map.Changed += Ready;
     }
 
     // 如果已发确认的地图局在抽题或绑定时失败，记录完整异常并返厅。NGO 只有在加载回调
@@ -461,8 +502,10 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             ShortcutName(BranchRound.Shortcut));
     }
 
-    private static void Fallback()
+    private static void Fallback(string reason)
     {
+        if (WantsMap)
+            Debug.LogWarning($"[RatLab.Rooms] Falling back to original restaurant ({reason}).");
         string note = _sync?.InvalidHostMap == true ? "rooms.host-invalid" : "rooms.fallback";
         Close();
         _fallback = note;

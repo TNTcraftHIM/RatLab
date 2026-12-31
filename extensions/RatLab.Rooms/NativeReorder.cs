@@ -468,7 +468,7 @@ internal static class NativeReorder
                 item.SetLocalPositionAndRotation(pose.position, pose.rotation);
             else
                 item.SetPositionAndRotation(pose.position, pose.rotation);
-            if (WithEastLoop && item.TryGetComponent<SinkOverflow>(out var basin))
+            if ((WithEastLoop || WithOpenKitchen) && item.TryGetComponent<SinkOverflow>(out var basin))
                 NativeEastLoop.AlignWater(basin);
             if (sign)
                 sign.transform.SetPositionAndRotation(signPose.position, signPose.rotation);

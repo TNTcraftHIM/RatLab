@@ -626,6 +626,45 @@ public sealed class MapLoaderRoomFileTests : IDisposable
         }
     }
 
+    [Fact]
+    public void RoomImportErrorCodeNumericValuesArePinnedForAbiStability()
+    {
+        RoomImportErrorCode[] expected =
+        {
+            RoomImportErrorCode.None,
+            RoomImportErrorCode.InvalidName,
+            RoomImportErrorCode.SourceNotFound,
+            RoomImportErrorCode.ReparsePointRejected,
+            RoomImportErrorCode.IoError,
+            RoomImportErrorCode.EmptyFile,
+            RoomImportErrorCode.FileTooLarge,
+            RoomImportErrorCode.InvalidUtf8,
+            RoomImportErrorCode.InvalidHeader,
+            RoomImportErrorCode.InvalidGridDimensions,
+            RoomImportErrorCode.InvalidRoomId,
+            RoomImportErrorCode.InvalidRoomShape,
+            RoomImportErrorCode.MissingRoomVariety,
+            RoomImportErrorCode.InvalidObjectiveLine,
+            RoomImportErrorCode.InvalidCell,
+            RoomImportErrorCode.InvalidObjectiveCell,
+            RoomImportErrorCode.InvalidOpeningLine,
+            RoomImportErrorCode.InvalidOpeningToken,
+            RoomImportErrorCode.InvalidOpeningBoundary,
+            RoomImportErrorCode.UnexpectedTrailingData,
+            RoomImportErrorCode.UnreachableFromNest,
+            RoomImportErrorCode.ChefCannotCarryToCage,
+            RoomImportErrorCode.SingleDoorBlocksObjectives,
+            RoomImportErrorCode.MissingRatHole,
+            RoomImportErrorCode.DestinationExists,
+            RoomImportErrorCode.InvalidDestination
+        };
+
+        Assert.Equal(26, expected.Length);
+        Assert.Equal(expected, Enum.GetValues<RoomImportErrorCode>());
+        for (int code = 0; code < expected.Length; code++)
+            Assert.Equal(code, (int)expected[code]);
+    }
+
     private void AssertNoPathLeak(RoomImportError error, string sourcePath, string configRoot, string fileName)
     {
         Assert.NotNull(error);

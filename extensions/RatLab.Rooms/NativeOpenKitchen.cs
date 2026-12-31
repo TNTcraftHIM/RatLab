@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -35,9 +34,6 @@ internal static class NativeOpenKitchen
 
     private static GameObject _root;
     private static BellInteractable _bell;
-    private static SinkOverflow _sink;
-    private static Vector3 _waterHome;
-    private static bool _hasWater;
     private static Transform _bin;
     private static Transform _binLid;
     private static Pose _binLidHome;
@@ -161,16 +157,6 @@ internal static class NativeOpenKitchen
         plan.Move(bin, bin.position + new Vector3(-4f, 0f, -0.19f), Quaternion.identity);
 
         var sink = Need("bathroom_sink_2", 6.557f, -12.548f);
-        _sink = sink.GetComponent<SinkOverflow>();
-        if (_sink)
-        {
-            var home = WaterStart(_sink);
-            if (home != Vector3.zero)
-            {
-                _waterHome = home;
-                _hasWater = true;
-            }
-        }
         plan.Move(sink, sink.position + SinkDelta, Quaternion.identity);
 
         var stool2 = Need("kruk_round (2)", 7.395f, -10.416f);
@@ -200,10 +186,8 @@ internal static class NativeOpenKitchen
             var restroomWall = RootAt("wall (66)", new(7f, 0f, -14f));
             var storageFloor = RootAt("floor_new (1)", new(-2f, 0f, -18f));
 
-            // 同步移动后的服务铃提示坐标与洗手间水槽水位零点。
+            // 同步移动后的服务铃提示坐标。
             UpdateBellAlert();
-            if (_sink && _hasWater)
-                SetWater(_sink, _waterHome + SinkDelta);
 
             // 1. 区分即将拆掉的旧墙门与从南巷两端新门洞能看到的原生陈设。
             var doorway6 = RootAt("doorway (6)", new(-3f, 0f, 2f));
@@ -381,9 +365,6 @@ internal static class NativeOpenKitchen
             if (_binLid)
                 _binLid.SetLocalPositionAndRotation(_binLidHome.position, _binLidHome.rotation);
 
-            if (_sink && _hasWater)
-                SetWater(_sink, _waterHome);
-
             if (_root)
             {
                 _root.SetActive(false);
@@ -415,8 +396,6 @@ internal static class NativeOpenKitchen
         {
             _binLid = null;
             _bin = null;
-            _sink = null;
-            _hasWater = false;
             _root = null;
             _restoreWalls.Clear();
             _hiddenObjects.Clear();
@@ -710,16 +689,6 @@ internal static class NativeOpenKitchen
             return;
         _hiddenColliders.Add((collider, collider.enabled));
         collider.enabled = false;
-    }
-
-    private static ref Vector3 WaterStart(SinkOverflow sink) =>
-        ref AccessTools.FieldRefAccess<SinkOverflow, Vector3>(sink, "waterPlaneStart");
-
-    private static void SetWater(SinkOverflow sink, Vector3 start)
-    {
-        WaterStart(sink) = start;
-        if (sink.WaterPlane && sink.WaterPlaneTarget)
-            sink.WaterPlane.position = Vector3.Lerp(start, sink.WaterPlaneTarget.position, sink.FillAmountVar.Value);
     }
 
     private static void UpdateBellAlert()
