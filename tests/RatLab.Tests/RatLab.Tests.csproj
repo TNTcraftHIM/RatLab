@@ -19,6 +19,10 @@
     <Compile Include="../../src/RatLab.API/PluginPatches.cs" Link="Network/PluginPatches.cs" />
     <Compile Include="../../src/RatLab.API/Round.cs;../../src/RatLab.API/IGoalOverride.cs" Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../../extensions/RatLab.MapLoader/Map.cs" Link="Network/Map.cs" />
+    <Compile Include="../../extensions/RatLab.MapLoader/RoomLayout.cs" Link="MapLoader/RoomLayout.cs" />
+    <Compile Include="../../extensions/RatLab.MapLoader/RoomFile.cs" Link="MapLoader/RoomFile.cs" />
+    <Compile Include="../../extensions/RatLab.Rooms/RoomPlan.cs" Link="Rooms/RoomPlan.cs" />
+    <Compile Include="../../extensions/RatLab.Rooms/RoomTemplates.cs" Link="Rooms/RoomTemplates.cs" />
     <Compile Include="../../src/RatLab.API/Caption.cs" Link="Network/Caption.cs" />
     <Compile Include="../../src/RatLab.API/TextTable.cs" Link="Network/TextTable.cs" />
     <Compile Include="../../src/RatLab.API/TextTable.Font.cs" Link="Network/TextTable.Font.cs" />

@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
+using RatLab.MapLoader;
 
 namespace RatLab.Rooms;
 
 internal enum RoomKind
 {
-    Open,
-    Door,
-    Hole,
-    Wall
+    Open = 0,
+    Door = 1,
+    Hole = 2,
+    Wall = 3
 }
 
 // 每对相邻格只记录一次，共用门中心。沿 X 相邻的两格之间，墙沿 Z 延伸。
@@ -79,6 +80,38 @@ internal sealed class RoomPlan
                 roll < 43 ? RoomKind.Door : roll < 56 ? RoomKind.Hole : RoomKind.Wall;
             Edges[next++] = new RoomEdge(a, b, kind);
         }
+    }
+
+    private RoomPlan(int seed, string name, int[] rooms, int bell, int valve, RoomEdge[] edges) =>
+        (Seed, LayoutName, Rooms, Bell, Valve, Edges) = (seed, name, rooms, bell, valve, edges);
+
+    internal static RoomPlan FromLayout(int seed, RoomLayout layout)
+    {
+        if (layout == null)
+            throw new ArgumentNullException(nameof(layout));
+
+        var rooms = new int[Count];
+        for (int i = 0; i < Count; i++)
+            rooms[i] = layout.Rooms[i];
+
+        var kinds = layout.ToEdgeKinds();
+        var edges = new RoomEdge[kinds.Length];
+        int next = 0;
+        for (int i = 0; i < Count; i++)
+        {
+            if (i % Width != Width - 1)
+            {
+                edges[next] = new RoomEdge(i, i + 1, (RoomKind)kinds[next]);
+                next++;
+            }
+            if (i + Width < Count)
+            {
+                edges[next] = new RoomEdge(i, i + Width, (RoomKind)kinds[next]);
+                next++;
+            }
+        }
+
+        return new RoomPlan(seed, layout.Name, rooms, layout.BellCell, layout.ValveCell, edges);
     }
 
     public static RoomPlan Generate(int seed)
@@ -152,70 +185,11 @@ internal sealed class RoomPlan
 
     internal string Problem()
     {
-        if (Bell is not (4 or 5) || Valve is not (21 or 22))
-            return "Bell must be at E1/F1 and valve at D4/E4.";
-        int seen = 0;
-        for (int room = 0; room < Count / 3; room++)
-        {
-            int first = Array.IndexOf(Rooms, room);
-            int match = -1;
-            for (int i = 0; first >= 0 && i < Forms.Length; i++)
-            {
-                var f = Forms[i];
-                int b = Offset(first, f.X1, f.Y1), c = Offset(first, f.X2, f.Y2);
-                if (b >= 0 && c >= 0 && Rooms[b] == room && Rooms[c] == room)
-                {
-                    match = i;
-                    break;
-                }
-            }
-            // 八个不同编号各匹配三格后，24 格恰好用完。
-            if (match < 0)
-                return $"Room {(char)('A' + room)} needs three connected cells.";
-            seen |= match < 2 ? 1 : 2;
-        }
-        if (seen != 3)
-            return "Both straight and corner rooms are required.";
-        if (Array.IndexOf(Reach(false), false) >= 0)
-            return "A room is unreachable from the nest.";
-        if (Array.IndexOf(Reach(true), false) >= 0)
-            return "A chef cannot carry a rat back to the cage.";
+        var kinds = new RoomOpeningKind[Edges.Length];
         for (int i = 0; i < Edges.Length; i++)
-        {
-            if (Edges[i].Kind != RoomKind.Door)
-                continue;
-            var reachable = Reach(false, i);
-            int lost = (reachable[Bell] ? 0 : 1) + (reachable[Valve] ? 0 : 1) + (reachable[Cage] ? 0 : 1);
-            if (lost >= 2)
-                return "Guarding one door blocks multiple objectives.";
-        }
-        if (!Array.Exists(Edges, edge => edge.Kind == RoomKind.Hole))
-            return "At least one rat hole is required.";
-        return null;
-    }
-
-    private bool[] Reach(bool chef, int held = -1)
-    {
-        int start = chef ? Cage : Nest;
-        var reached = new bool[Count];
-        reached[start] = true;
-        var queue = new Queue<int>();
-        queue.Enqueue(start);
-        while (queue.Count > 0)
-        {
-            int cell = queue.Dequeue();
-            for (int i = 0; i < Edges.Length; i++)
-            {
-                var edge = Edges[i];
-                if (i == held || edge.Kind == RoomKind.Wall || (chef && edge.Kind == RoomKind.Hole))
-                    continue;
-                int other = edge.A == cell ? edge.B : edge.B == cell ? edge.A : -1;
-                if (other < 0 || reached[other])
-                    continue;
-                reached[other] = true;
-                queue.Enqueue(other);
-            }
-        }
-        return reached;
+            kinds[i] = (RoomOpeningKind)Edges[i].Kind;
+        return RoomFile.TryValidateLayout(Rooms, Bell, Valve, kinds, out var error) || error == null
+            ? null
+            : error.Message;
     }
 }
