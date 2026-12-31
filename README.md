@@ -10,7 +10,7 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 
 [Get started](#get-started) · [Role guide](docs/guide/roles.md) · [Map guide](docs/guide/maps.md) · [Full handbook](docs/guide/README.md)
 
-> **Not released yet.** Friends have played early versions together. The current version has only been tested on one PC running several copies of the game, not between different PCs over Steam.
+> **[Download Rat Lab](https://github.com/TNTcraftHIM/RatLab/releases/latest)** for Windows x64. This version has been tested on one PC running several copies of the game. No full round has been played between different PCs over Steam yet.
 
 ## Roles
 
@@ -45,19 +45,15 @@ The host turns each of these on or off. With all of them off, you get the origin
 
 ## Get started
 
-Everyone needs the mod, and everyone needs the same version. Close the game first, then follow the row for the package you have. Use only one method per PC.
+Everyone needs the mod, and everyone needs the same version.
 
-| Your package | How to install it |
-| --- | --- |
-| Full package from a friend | Extract it next to `Rat Game.exe` and choose **Replace all**. The mod loader is included. |
-| Nexus package | Install [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) for Windows x64, then merge the package's `BepInEx` folder into the folder with `Rat Game.exe`. |
-| Thunderstore package | Install the same BepInEx, then copy the six DLLs from the package's `plugins` folder into `BepInEx/plugins/`. |
+1. Download `RatLab-v57-WithMaps.zip` from the [latest release](https://github.com/TNTcraftHIM/RatLab/releases/latest).
+2. Close the game. Extract the ZIP next to `Rat Game.exe` and choose **Replace all**. The mod loader is included.
+3. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone to join.
+4. Roles and new tasks are already on, so you can start right away. To change the rules, the host presses **F8** in the lobby.
+5. The top of the screen shows your role and its keys when the round begins. Rats hold **Tab** to see the tasks.
 
-1. One player hosts a **Versus** lobby in the restaurant with a human chef. Wait for everyone to join.
-2. On a fresh install, roles and new tasks are already on, so you can start right away. An upgrade keeps anything you had turned off. To change the rules, the host presses **F8** in the lobby.
-3. The top of the screen shows your role and its keys when the round begins. Rats hold **Tab** to see the tasks.
-
-While roles, new tasks or map changes are running, nobody can join mid-round. Late friends can get in when you are back in the lobby. For upgrades, removal and fixes, see the [install guide](docs/install.en.md).
+While roles, new tasks or map changes are running, nobody can join mid-round. Late friends can get in when you are back in the lobby. For updates, removal and fixes, see the [install guide](docs/install.en.md).
 
 ## Versions and limits
 
@@ -71,7 +67,7 @@ While roles, new tasks or map changes are running, nobody can join mid-round. La
 
 ## Contributing
 
-Bug reports, better translations and your own extensions are all welcome. Most of the developer pages are in Chinese.
+Better translations and your own extensions are welcome. Report bugs on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues). Most of the developer pages are in Chinese.
 
 | You want to | Start here |
 | --- | --- |

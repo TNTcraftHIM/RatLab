@@ -1,0 +1,103 @@
+**v57** · Plugins 0.0.57 · Windows x64 · Rat Game Build 27255890
+
+中文说明在后半部分。
+
+> **【待填 · TO FILL IN】不同电脑经 Steam 完整打一局的结果，中英各一句。The result of a full Steam round between different PCs, one sentence in each language.**
+
+## English
+
+**One chef, a kitchen full of rats.** Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) on Steam. It adds roles for both sides, new tasks and changed restaurants to Versus mode. This is the first public release.
+
+### Install
+
+Everyone in the lobby needs the mod, and everyone needs the same version. Download `RatLab-v57-WithMaps.zip` below, then follow the [install guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.en.md). The mod loader is included. The two "Source code" archives don't contain the plugins.
+
+### What it adds
+
+- **11 rat roles and 8 chef styles.** The Magician swaps places with a teammate, even while held. The Gambler guesses which of three bowls hides a rat. The Shepherd recruits a rat that wins with the chef. [All roles](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.md)
+- **Skills you have to aim.** The Gunslinger fires a laser only the chef can see, and the rat it touches is pulled into a duel. The Exiler drops a ring of light on the floor, and a rat inside it is sent to a trial.
+- **Away signs.** While someone is away for a duel, the bowls or a trial, a yellow wet-floor sign stands where they were.
+- **Poisoned traps.** The chef can put poison on a trap. A rat caught in it can't treat itself, and by default it dies unless a teammate treats it within 45 seconds.
+- **New tasks.** Run both microwaves at once, clog both toilets, or bring the ring and the reserved sign back to the nest. The regular tasks move around too, and the phone number is new every round.
+- **Changed restaurants.** Two archways open up the kitchen, or the dining room hangs from the ceiling. [All layouts](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md)
+- **Short games for 2–4 players.** Small maps with two tasks. You can draw your own, and only the host needs the file.
+- **One settings board.** The host presses **F8** in the lobby. The six tabs are Match, Rats, Chef, Tasks, Maps and Players. With everything off, you get the original rules.
+- **Write your own roles.** Other mods can add rat roles and chef styles. [Modding guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.en.md)
+
+### Not tested yet
+
+- A full lobby of 16 players
+- Voice chat
+- Whether the current numbers are fair with real players
+- Installing through a mod manager
+- Other mods running alongside Rat Lab
+
+### Good to know
+
+- Rat Lab compares versions when a round starts. If someone is missing the mod or has another version, that round uses the original roles and tasks.
+- While roles, new tasks or map changes are on, nobody can join midway. A player who disconnects can't return to that round.
+- Rounds on a changed restaurant or a small map don't unlock achievements or hats.
+
+### Files
+
+| File | What it is |
+| --- | --- |
+| `RatLab-v57-WithMaps.zip` | The mod. Six plugins and the mod loader |
+| `room-editor.html` | Map editor. Download it and open it in a browser |
+| `ScreenedHatch.room`, `SplitDining.room` | Two sample maps. The [map guide](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.md#draw-your-own) says how to play them |
+| `SHA256SUMS.txt` | SHA-256 of the four files above |
+
+### Feedback and credits
+
+Report problems on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues). Include the version, the map, the number of players, whether you hosted and how to reproduce it. Remove names, account IDs, lobby IDs and local paths from any log you paste.
+
+Made by **TNTcraft (@TNTcraftHIM)** under the [MIT License](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE). This is a fan-made mod with no connection to Sokpop Collective or Valve. Generative AI helped with the code, writing, translations and art.
+
+## 中文
+
+**一名厨师，一窝老鼠。** Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/) 的非官方模组，给对抗模式加上双方的职业、新任务和会变样的餐厅。这是第一个公开版本。
+
+### 怎么装
+
+房间里每个人都要装，而且要装同一个版本。在下面下载 `RatLab-v57-WithMaps.zip`，照[安装说明](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/install.md)装好。加载器已经在里面。两个「Source code」压缩包里没有插件。
+
+### 有什么
+
+- **11 种老鼠职业，8 种厨师流派。** 魔术师和队友换位，被抱着也行。赌徒在三只碗里猜哪只藏着老鼠。牧羊人策反一只老鼠，让它和厨师一起赢。[全部职业](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/roles.zh-CN.md)
+- **要瞄准的技能。** 枪手射出一道只有厨师看得见的激光，碰到的老鼠被拉进决斗。放逐者在地上放一个光圈，圈里的老鼠被送去闯关。
+- **暂离牌。** 有人去决斗、猜碗或闯关时，原地立着一块黄色地滑牌。
+- **药夹。** 厨师可以给鼠夹抹药。被药夹夹中的老鼠自己治不了，默认 45 秒内没有队友来治就会死。
+- **新任务。** 同时开两台微波炉，把男女厕的马桶都堵上，或者把戒指和预订牌一起偷回窝里。原来的任务也会换地方，电话号码每局重抽。
+- **会变样的餐厅。** 厨房多出两道拱门，或者整个前厅倒挂在头顶。[全部布局](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md)
+- **2～4 个人的短局。** 小地图，只有两项任务。还能自己画一张，只要房主有文件就行。
+- **设置都在一张板上。** 房主在大厅按 **F8**，六个页签是本局、老鼠、厨师、任务、地图和玩家。全部关掉，规则就和原版一样。
+- **可以写自己的职业。** 别的模组能加老鼠职业和厨师流派。[模组作者指南](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/modding.md)
+
+### 还没测过
+
+- 16 人满房
+- 语音
+- 现在的数值对真人玩家公不公平
+- 用模组管理器安装
+- 和其他模组一起用
+
+### 先知道这些
+
+- 开局时模组会核对版本。有人没装或版本不同，这一局就用原版的角色和任务。
+- 开了职业、新任务或地图变化，就不能中途加入。掉线的人这一局回不来。
+- 用了改过的餐厅或小地图，这一局不解锁成就和帽子。
+
+### 附件
+
+| 文件 | 是什么 |
+| --- | --- |
+| `RatLab-v57-WithMaps.zip` | 模组本体，六个插件和加载器 |
+| `room-editor.html` | 地图编辑器，下载后用浏览器打开 |
+| `ScreenedHatch.room`、`SplitDining.room` | 两张示例地图，玩法见[地图手册](https://github.com/TNTcraftHIM/RatLab/blob/main/docs/guide/maps.zh-CN.md#画一张自己的图) |
+| `SHA256SUMS.txt` | 上面四个文件的 SHA-256 |
+
+### 反馈和署名
+
+遇到问题到 [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues) 反馈。写明版本、地图、人数、你是不是房主，还有怎么重现。贴日志前先去掉昵称、账号、房间号和本机路径。
+
+作者 **TNTcraft (@TNTcraftHIM)**，用 [MIT 许可证](https://github.com/TNTcraftHIM/RatLab/blob/main/LICENSE)。这是玩家自己做的模组，和 Sokpop Collective、Valve 都没有关系。代码、文案、翻译和美术都有生成式 AI 参与。
