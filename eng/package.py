@@ -219,7 +219,8 @@ def build():
         if module in ("MapLoader", "Rooms"):
             folder = ROOT / "extensions" / f"RatLab.{module}" / "bin/Release/netstandard2.1"
         entries["BepInEx/plugins/" + filename] = read_plugin(folder / filename)
-    for file in ("RatLab-Guide.html", "RatLab-Card.html", "RatLab-Balance.html"):
+    # Pages for players only. The balance workbench and the route study stay in the repository.
+    for file in ("RatLab-Guide.html", "RatLab-Roles.html"):
         entries["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
     rooms = ROOT / "extensions/RatLab.Rooms"
     instructions = (rooms / "安装说明.txt").read_text(encoding="utf-8-sig")
@@ -228,7 +229,6 @@ def build():
     entries["RatLab-Docs/README.en.md"] = (ROOT / "docs/install.en.md").read_bytes()
     entries["RatLab-Docs/Maps.txt"] = instructions.encode("utf-8-sig")
     entries["RatLab-Docs/room-editor.html"] = (rooms / "Editor/room-editor.html").read_bytes()
-    entries["RatLab-Docs/remix-paths.html"] = (ROOT / "docs/research/remix-paths.html").read_bytes()
     with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
         stage = Path(directory)
         manifest = write_package(stage / BUNDLE, entries) + "\n"

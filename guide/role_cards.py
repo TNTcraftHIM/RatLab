@@ -3,9 +3,11 @@ import csv
 from html import escape
 import re
 
+from brand import switch_defaults
 from budget import HERE, chef_styles, rat_duties
 
 ADVANCED = HERE.parent / "src/RatLab.Advanced"
+TUG_ONLY = "，只能拉偏厨师，不能挣脱。", ". You can pull the chef off course but can’t escape."
 
 
 def translations(file, project=ADVANCED):
@@ -29,11 +31,13 @@ def load_roster():
 def keycaps(entries):
     """The first sentence in the input catalog gives both default bindings."""
     inputs = {row["id"]: row["detail"] for row in entries}
-    en = {"空格": "Space", "左 Shift": "Left Shift", "鼠标左键": "Left click", "方向键右": "D-pad Right"}
+    en = {"空格": "Space", "左 Shift": "Left Shift", "鼠标左键": "Left click", "鼠标右键": "Right click",
+          "方向键右": "D-pad Right"}
     controls = {}
-    for action in ("Sprint", "Jump", "Taunt", "ShowTodo", "Interact_Use", "Interact_LMB"):
+    for action in ("Sprint", "Jump", "Prone", "Taunt", "ShowTodo",
+                   "Interact_Use", "Interact_Use_2", "Interact_LMB", "Interact_RMB"):
         first = inputs[action].split("。", 1)[0]
-        match = re.match(r"(?:对局中)?(?:按住)?\s*(.+?)\s*或手柄(?:右扳机)?\s*(\S+)", first)
+        match = re.match(r"(?:对局中)?(?:按住)?\s*(.+?)\s*或(?:手柄(?:右扳机)?|按下左摇杆)\s*(\S+)", first)
         if not match:
             raise ValueError(f"Missing default bindings for {action}: {first}")
         kb, pad = match[1], match[2].replace("／", " / ")
@@ -64,7 +68,74 @@ def source_value(file, pattern):
     return match[1]
 
 
-def render_roles(card, inputs, roster):
+def tuning_defaults():
+    block = source_value("Rules/Tuning.cs", r"Tuning Defaults => new\(\)\s*\{([^}]+)\}")
+    return {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", block)}
+
+
+def row(heading, value):
+    return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
+
+
+def render_basics(inputs, keys):
+    """Rules every rat or chef meets, whatever their role. The game's own notes supply most of the copy."""
+    rules, hud = translations("settings.tsv"), translations("hud.tsv")
+    values, defaults = tuning_defaults(), switch_defaults()
+    windup = float(source_value("Rules/Breath.cs", r"\bWindup\s*=\s*([.\d]+)"))
+    large = int(source_value("Rules/ChefCooldown.cs", r"rats >= (\d+) \? Tuning\.Current\.ChefLargeCd"))
+    middle = int(source_value("Rules/ChefCooldown.cs", r"rats >= (\d+) \? Tuning\.Current\.ChefMidCd"))
+    circle = next(entry["detail"] for entry in inputs if entry["id"] == "ReviveGhostRatServerRpc")
+    candles, revivals = (int(re.search(pattern, circle)[1]) for pattern in (r"(\d+) 支蜡烛", r"初始可用 (\d+) 次"))
+    use, second, place = keys["Interact_Use"], keys["Interact_Use_2"], keys["Interact_RMB"]
+
+    def option(key, title, body):
+        """A rule that starts off says so. The default comes from the option list."""
+        note = "" if defaults[key] else text(("房主开启后生效。", "Only when the host turns it on. "))
+        return row(title, note + body)
+
+    rats = (
+        row(("被抱时", "Held"), text(hud["struggle.tug"], keys["Taunt"]) + text(TUG_ONLY)),
+        option("Traps", ("鼠夹", "Traps"), text(rules["map.traps"])),
+        option("Traps", ("受伤", "Injuries"), text(rules["map.heal"]) + text(
+            ("站稳按住 {0} 自疗，对准伤鼠按住 {1} 治疗。", " Stand still and hold {0} to heal yourself, or aim at an injured rat and hold {1}."),
+            second, use)),
+        option("CageCheck", ("开笼", "Cage door"), text(rules["map.cage-check"]) + text(
+            ("拆夹和治疗也有绿区，失误只让伤鼠叫一声。",
+             " Freeing and healing use one too. A miss there only makes the injured rat squeak."))),
+        option("CageHunger", ("进笼后", "Caged"), text(rules["chef.cage-hunger"])),
+        row(("法阵复活", "Revive circle"), text(
+            ("叼打火机按 {0} 点亮 {1} 支蜡烛，幽灵到法阵按 {2} 复活。全队共享 {3} 次。",
+             "Carry the lighter and press {0} to light all {1} candles. A ghost then presses {2} at the circle to revive. "
+             "The team shares {3} uses."), second, candles, use, revivals)),
+    )
+    chefs = (
+        row(("主技能冷却", "Skill cooldown"), text(
+            ("开局不到 {0} 只鼠时 {1} 秒，{0} 只起 {2} 秒，{3} 只起 {4} 秒。隐行者和赌徒另算。",
+             "{1}s below {0} starting rats, {2}s from {0} and {4}s from {3}. Phantom and Gambler have their own."),
+            middle, values["ChefCd"], values["ChefMidCd"], large, values["ChefLargeCd"])),
+        option("QuickCarry", ("抱鼠", "Carrying"), text(rules["chef.carry"])),
+        option("Traps", ("放夹", "Placing traps"), text(
+            ("拿着鼠夹按 {0} 放置。对准触发过的空夹按 {0} 复位，抱着鼠也行。",
+             "Press {0} to place a trap. Aim at a sprung, empty trap and press {0} to reset it, even while carrying a rat."), place)),
+        option("Breath", rules["host.breath"], text(rules["chef.breath"], windup) + text(
+            ("按 {0} 趴下，每次 {1} 秒，冷却 {2} 秒。", " Press {0} to go prone. Lasts {1}s with a {2}s cooldown."),
+            keys["Prone"], values["BreathSeconds"], values["BreathCd"])),
+        option("MoveEmptyCage", ("搬空笼", rules["host.cage"][1]), text(
+            ("空手对准关好的空笼，长按 {0}。冷却 {1} 秒。", "Aim empty-handed at a closed, empty cage and hold {0}. Cooldown lasts {1}s."),
+            use, values["CageCd"])),
+        option("PoisonAlarm", rules["host.poison-alarm"], text(rules["map.poison-alarm"])),
+        row(("下毒", "Poisoning"), text(
+            ("拿着鼠药对准食物，长按 {0}。", "Aim rat poison at food and hold {0}. "), keys["Interact_LMB"]) +
+            text(rules["host.fast-poison"]) + text((" · ", " · ")) + text(rules["map.fast-poison"])),
+    )
+    return "".join(f'''
+<div class="{side}" role="group" aria-labelledby="basics-{side}">
+ <h2 id="basics-{side}">{text(title)}</h2>
+ <dl>{"".join(rows)}</dl>
+</div>''' for side, title, rows in (("rats", ("老鼠", "Rats"), rats), ("chefs", ("厨师", "Chefs"), chefs)))
+
+
+def render_roles(inputs, roster):
     duties, styles, names = roster
     intro, hud = translations("intro.tsv"), translations("hud.tsv")
     duty_names = {pair[0]: pair for key, pair in names.items() if key.startswith("duty.")}
@@ -78,8 +149,7 @@ def render_roles(card, inputs, roster):
     cage = re.findall(r"Job\.(\w+)", rules)
     if set(cage) != {"Medium", "Magician", "Tarot"}:
         raise ValueError("Update the caged role instructions to match CanUseInCage")
-    defaults = source_value("Rules/Tuning.cs", r"Tuning Defaults => new\(\)\s*\{([^}]+)\}")
-    values = {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", defaults)}
+    values = tuning_defaults()
     reward = int(source_value("DuelSupply.cs", r"RewardRounds\s*=\s*(\d+);"))
     chase = float(source_value("Rules/GambleRules.cs", r"\bChaseSeconds\s*=\s*([.\d]+)"))
     reach = float(source_value("RatStatus.cs", r"const float Reach\s*=\s*([.\d]+)f;"))
@@ -197,7 +267,7 @@ def render_roles(card, inputs, roster):
                 held = text(("按当前鼠职的提示换位或挣扎。", "Follow your current skill’s prompt to swap or struggle."))
             elif role == "job.none":
                 inside = text(("喊队友来开笼。", "Call a teammate to open the cage."))
-                held += text(("，只能拉偏厨师，不能挣脱。", ". You can pull the chef off course but can’t escape."))
+                held += text(TUG_ONLY)
                 tip = ""
             elif role == "job.mole":
                 inside = text(("出笼恢复自由行动后才能报点。", "Get out of the cage and move freely before pinging."))
@@ -219,9 +289,6 @@ def render_roles(card, inputs, roster):
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
             elif role == "job.shaman":
                 tip += text(("。机器厨师也会松手。决斗中的厨师不受影响。", " The robot lets go too. Lightning doesn’t affect a chef in a duel."))
-
-        def row(heading, value):
-            return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
 
         note = f'<p class="tip">{tip}</p>' if tip else ""
         if role == "job.medium":
@@ -278,8 +345,7 @@ def render_roles(card, inputs, roster):
     def menu(roles):
         return "".join(one(role, duty, i == 0) for i, (role, duty) in enumerate(roles.items()))
 
-    logo = re.search(r"<svg\b[^>]*>.*?</svg>", card, re.S)
-    if not logo:
-        raise ValueError("Missing role card logo in card.html")
     template = (HERE / "role-cards.html.in").read_text(encoding="utf-8")
-    return template.replace("__LOGO__", logo[0]).replace("__RATS__", menu(rats)).replace("__CHEFS__", menu(chefs))
+    for token, body in (("__RATS__", menu(rats)), ("__CHEFS__", menu(chefs)), ("__BASICS__", render_basics(inputs, keys))):
+        template = template.replace(token, body)
+    return template

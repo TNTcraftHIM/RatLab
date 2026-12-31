@@ -49,7 +49,7 @@ tar -tf $package
 | --- | --- |
 | 游戏根目录及 `BepInEx/core/` | 与[指定版本](../Directory.Build.props)的 BepInEx Windows x64 原包对照。根目录有 `.doorstop_version`、`doorstop_config.ini`、`winhttp.dll`，原包的 `changelog.txt` 改放在 `RatLab-Docs/BepInEx-changelog.txt` |
 | `BepInEx/plugins/` | 恰好六个文件，各一份。应为 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll`、`RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll` |
-| `RatLab-Docs/` | 除加载器变更记录外，核对 `README.txt`、`README.en.md`、`Maps.txt`、`RatLab-Guide.html`、`RatLab-Card.html`、`RatLab-Balance.html`、`room-editor.html` 和 `remix-paths.html` |
+| `RatLab-Docs/` | 除加载器变更记录外，核对 `README.txt`、`README.en.md`、`Maps.txt`、`RatLab-Guide.html`、`RatLab-Roles.html` 和 `room-editor.html` |
 | v40 起的 `RatLab-Docs/` 附件 | 增加 `THIRD-PARTY-NOTICES.txt` 与 `UnityDoorstop-4.5.0-source.zip` 各一份。后者是随附源码，安装时保留归档即可。v39 原件没有这两项 |
 
 报告重复、缺失或多余的路径。完整包不含游戏程序集、练习房、探针、配置或房主的 `Practice.room`。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较六个 DLL 与可信完整包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
@@ -509,7 +509,7 @@ $cards = "${trio}-cards"
 
 - 只运行测试时可用 `dotnet test tests/RatLab.Tests -c Release`。
 - 更新图鉴数据后用 `python guide/build.py`，检查 `.artifacts/guide` 里的文件可在离线浏览器中使用。
-- 调整职业、默认键或开场介绍后，另打开同目录的 `RatLab-Roles.html`，检查中英文、键鼠和手柄下的操作条件。该页可以单独复制。随包的图鉴、速查卡和平衡工作台仍按[归档入口](../eng/package.py)列出的清单收录。
+- 调整职业、默认键或开场介绍后，另打开同目录的 `RatLab-Roles.html`，检查中英文、键鼠和手柄下的操作条件。该页可以单独复制。随包网页只有图鉴、职业速查和地图编辑器，以[归档入口](../eng/package.py)的清单为准。平衡工作台和路线对比页留在仓库。颜色、字体和字标统一由[品牌样式](../guide/brand.css)提供，改动后同步地图编辑器里的同一段并运行 `python -B guide/test_brand.py`。
 - 升级加载器时核对官方发布资产、哈希、依赖、目标运行时和启动日志。对照新包的 `.doorstop_version`、源码根目录、提交和许可，更新 `Directory.Build.props` 的加载器版本和摘要及[第三方来源记录](../notices/sources.json)与上游许可原文，再从空依赖目录重建。来源摘要变化要复核原因，勿直接重填哈希。
 - 每次修改 GitHub Actions 固定版本时，核对提交确实属于官方仓库，并在 PR 记录升级依据。CI 不需要游戏副本、Steam 账号或额外凭据。
 

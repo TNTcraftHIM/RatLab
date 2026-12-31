@@ -5,6 +5,7 @@ import re
 from html import escape
 from pathlib import Path
 from xml.etree import ElementTree
+from brand import switch_defaults, theme
 from budget import load_json, render_budget
 from role_cards import ADVANCED, load_roster, render_roles, translations
 
@@ -213,33 +214,32 @@ def build(out=None):
                       ensure_ascii=False, separators=(",", ":"))
 
     manual = list(manual_map_lines(rooms, maps[0]))
-
-    def player_page(file):
-        page = (HERE / file).read_text(encoding="utf-8")
-        separator = "<br>\n        " if file == "card.html" else "</p>\n              <p>"
-        return page.replace("__ROOM_COUNT__", str(len(manual))).replace("__ROOM_MANUAL__", separator.join(manual))
-
-    html = player_page("template.html")
-    deck = translations("tarot.tsv")
+    deck, labels, defaults = translations("tarot.tsv"), translations("settings.tsv"), switch_defaults()
+    facts = {"__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
+             "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
+             "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings)),
+             "__REBALANCE__": escape(labels["skill.rebalance"][0]),
+             "__REBALANCE_CURRENT__": escape(labels["skill.rebalance-current"][0].rstrip("。"))}
     for key in ("gain", "give", "equal"):
-        example = deck["lovers." + key][0].format("小麦", 10)
-        html = html.replace(f"__LOVERS_{key.upper()}__", escape(example))
-    html = html.replace("__ROOM_VARIANTS__", escape(rooms["rooms.variants"][0].replace(" · ", "、")))
-    html = html.replace("__SLOTS__", str(len(jobs)))
-    html = html.replace("__SETTING_COUNT__", str(len(settings)))
+        facts[f"__LOVERS_{key.upper()}__"] = escape(deck["lovers." + key][0].format("小麦", 10))
+    html = (HERE / "template.html").read_text(encoding="utf-8")
+    for token, fact in facts.items():
+        if token not in html:
+            raise ValueError(f"Missing {token} in template.html")
+        html = html.replace(token, fact)
+    html = re.sub(r"__DEFAULT_([A-Za-z]+)__", lambda name: "开" if defaults[name[1]] else "关", html)
     html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
     html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))
     balance = render_budget(load("abilities"), ideas)
-    card = player_page("card.html")
-    roles = render_roles(card, catalog["inputs"], roster)
+    roles = render_roles(catalog["inputs"], roster)
     plugin_version = ElementTree.parse(HERE.parent / "Directory.Build.props").findtext(".//Version")
     version = plugin_version.removeprefix("0.0.")
     out.mkdir(exist_ok=True, parents=True)
-    for name, page in (("Guide", html), ("Card", card), ("Balance", balance), ("Roles", roles)):
+    for name, page in (("Guide", html), ("Roles", roles), ("Balance", balance)):
         if "__VERSION__" not in page:
             raise ValueError(f"Missing version placeholder in {name}")
-        page = page.replace("__VERSION__", version).replace("__PLUGIN_VERSION__", plugin_version).replace("__HOST_MAP__", HOST_MAP)
+        page = theme(page).replace("__VERSION__", version).replace("__PLUGIN_VERSION__", plugin_version).replace("__HOST_MAP__", HOST_MAP)
         (out / f"RatLab-{name}.html").write_text(page, encoding="utf-8", newline="\n")
     print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
 

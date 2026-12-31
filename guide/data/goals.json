@@ -244,7 +244,7 @@
     "id": "GameManager.StartGameServerRpc",
     "kind": "回合",
     "roles": "全员",
-    "detail": "开局等待已连接玩家报告准备状态，超时阈值为 10 秒。进局后才连上的玩家走幽灵入口，随后初始化当前场景和任务。",
+    "detail": "开局等待已连接玩家报告准备状态，超时阈值为 10 秒。原版进局后才连上的玩家走幽灵入口，随后初始化当前场景和任务。职业、任务异化或地图玩法生效的对局不接受中途加入，请等房主回到大厅。",
     "source": "GameManager.CheckIfClientsReadyToLoad / NetworkManager_OnClientConnectedCallback"
   },
   {
@@ -364,7 +364,7 @@
     "id": "GameManager.ReviveGhostRatServerRpc",
     "kind": "生存",
     "roles": "老鼠、幽灵",
-    "detail": "餐厅里活鼠拿打火机点亮法阵周围 5 盏小茶蜡。全部点亮后，幽灵能在法阵处恢复为活鼠。通灵师首次死亡后若先在法阵复活，本局不再有借尸还魂的机会。原版法阵全队共享 3 次机会。职业对抗可另开「法阵次数随鼠数调整」。最后一只活鼠死亡后通常来不及再用。",
+    "detail": "餐厅里活鼠拿打火机点亮法阵周围 5 盏小茶蜡。全部点亮后，幽灵能在法阵处恢复为活鼠。通灵师首次死亡后若先在法阵复活，本局不再有借尸还魂的机会。原版法阵全队共享 3 次机会。最后一只活鼠死亡后通常来不及再用。",
     "source": "level4 · Pentagram #26223 / WaxineInteractable / GameManager.ReviveGhostRatServerRpc"
   },
   {

@@ -134,7 +134,7 @@ const room=$("room").textContent;
 const fingerprint="51b8e4100eccb906fdaa65f449842e72c747fd6f32610d7d05985436b8c275e8";
 const trails=JSON.parse($("trails").textContent).map(pair=>pair.map(line=>line.split(" ")));
 const cn={
-  lang:"zh-CN",alt:"English",title:"双折",skip:"跳到路线",players:"自定义地图挑战 · 2～4 人，含一名真人厨师",
+  lang:"zh-CN",alt:"English",title:"双折",skip:"跳到路线",players:"自制地图 · 2～4 人，含一名真人厨师",
   goal:"连续敲响服务铃，让水槽溢水。两件事，先做哪件都行。",
   modes:"选择走法",tabs:["两鼠分头","单鼠绕回","厨师截击","绕开中门"],
   wall:"墙",door:"普通门",hole:"鼠洞 · 仅鼠能过",labels:["鼠窝","铃","水槽","鼠笼"],
@@ -156,13 +156,13 @@ const cn={
   ],
   moves:n=>n+" 格",host:"联机开图",saveText:"保存 Practice.room",
   backup:"先备份旧图",copy:"仅房主需要放图。在 Rat Game.exe 所在目录下，先把同名旧图备份到别处，再把下载的文件放到下方路径。缺少文件夹可新建。",
-  pick:"在大厅选图",menu:"全员用同版六插件完整包，选餐厅对抗。房主按 F8 → 地图与房间。「对局类型」选「自定义地图挑战」，「拼房地图」选「房主自带图」。",
-  reset:"换图或复位",restore:"挑战暂停职业对抗和原版任务增强。返厅改选「原版餐厅」后，职业、任务和隔断沿用预设，扩建或重排需重选。要换回旧图，把备份放回原处，下局生效。",
+  pick:"在大厅选图",menu:"全员用同版六插件完整包，选餐厅对抗。房主按 F8 → 地图与房间。「地图来源」选「自制地图」，「拼房地图」选「房主自带图」。",
+  reset:"换图或复位",restore:"挑战暂停职业对抗和任务异化。返厅改选「原版餐厅」后，职业、任务和隔断沿用预设，扩建或重排需重选。要换回旧图，把备份放回原处，下局生效。",
   saved:"已请求下载。若文件名带序号，请改回 Practice.room。网页不会自动安装文件。",
   bad:"图纸校验失败。请重新打开原始说明页或使用原始 TwinTurns.room 文件。"
 };
 const en={
-  lang:"en",alt:"简体中文",title:"Twin Turns",skip:"Skip to routes",players:"Custom map challenge · 2–4 players, including 1 human chef",
+  lang:"en",alt:"简体中文",title:"Twin Turns",skip:"Skip to routes",players:"Custom maps · 2–4 players, including 1 human chef",
   goal:"Ring the service bell repeatedly and overflow the sink. Either order works.",
   modes:"Choose a route",tabs:["Split up","Loop back","Intercept","Detour"],
   wall:"Wall",door:"Door",hole:"Rat hole · rats only",labels:["Nest","Bell","Sink","Cage"],
@@ -184,8 +184,8 @@ const en={
   ],
   moves:n=>n+" moves",host:"Host setup",saveText:"Save Practice.room",
   backup:"Back up your map",copy:"Only the host needs the file. Start in the folder containing Rat Game.exe. Back up any existing map of the same name elsewhere, then save the file here. Create missing folders as needed.",
-  pick:"Choose the map",menu:"Everyone needs the same full six-plugin package. Pick Restaurant Versus. In the lobby, the host opens F8 → Maps & Rooms. Set Match type to Custom map challenge and Room map to Host drawing.",
-  reset:"Switch back",restore:"Roles and task enhancements pause during the challenge. Back in Original restaurant, role, task and divider settings carry over. Reselect any expansion or rearrangement. To restore your old map, put the backup back before the next round.",
+  pick:"Choose the map",menu:"Everyone needs the same full six-plugin package. Pick Restaurant Versus. In the lobby, the host opens F8 → Maps & Rooms. Set Map source to Custom maps and Room map to Host drawing.",
+  reset:"Switch back",restore:"Roles and task variants pause during the challenge. Back in Original restaurant, role, task and divider settings carry over. Reselect any expansion or rearrangement. To restore your old map, put the backup back before the next round.",
   saved:"Download requested. Remove any number added to Practice.room. This page does not install files.",
   bad:"The map failed validation. Reopen the original guide or use the original TwinTurns.room file."
 };
