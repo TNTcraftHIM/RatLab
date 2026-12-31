@@ -47,7 +47,7 @@ internal static class CageHint
             Duel.Contains(chef) || Duel.Stunned(chef) || LocalView.Cloaked(chef))
             return null;
         if (state.MoveWait > 0)
-            return "cage.cooldown";
+            return null;
         if (_aim.Reason != null)
             return _aim.Reason;
         return _noSite.Visible && _noSite.Epoch == Session.Epoch && _noSite.Actor == state.Actor &&

@@ -41,7 +41,6 @@ internal sealed class EchoChef : RoleLogic
     {
         if (Chef is not { } chef || !Listening.Follow(chef, chef.NetworkManager.ServerTime.Time))
             return;
-        Stealth.Break(chef);
         Wait += Number(ExtraCooldown);
         Stop();
     }

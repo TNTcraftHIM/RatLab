@@ -256,8 +256,6 @@ internal static partial class Scenarios
     private static Preset[] SkillPresets() => new Preset[]
     {
         new("page.cooldowns", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
-        new("page.common", nameof(Tuning.BreathSeconds), "skill.breath", 5, 1, 15),
-        new("page.common", nameof(Tuning.BreathCd), "skill.breath-cd", 20, 5, 120),
         new("page.common", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
     };
 
@@ -624,17 +622,17 @@ internal static partial class Scenarios
         OpenTab("chef");
         Pick(text["page.common"]);
         Require(UiProbe.PageRows.Contains(text["page.cooldowns"]) &&
-            UiProbe.Toggles["屏息"] && UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["大房抱鼠加速"] &&
-            !UiProbe.Toggles.ContainsKey("笼内饥饿加速"),
+            UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["大房抱鼠加速"] &&
+            !UiProbe.Toggles.ContainsKey("屏息") && !UiProbe.Toggles.ContainsKey("笼内饥饿加速"),
             "Chef utilities embeds Base cooldowns inline and leaves cage hunger on Match");
-        Require(Draw("屏息") && Draw("厨师可搬空笼") && Draw("大房抱鼠加速") &&
-            !UiProbe.Toggles["屏息"] && !UiProbe.Toggles["厨师可搬空笼"] && !UiProbe.Toggles["大房抱鼠加速"],
-            "change all three chef utility switches before resetting the entry");
+        Require(Draw("厨师可搬空笼") && Draw("大房抱鼠加速") &&
+            !UiProbe.Toggles["厨师可搬空笼"] && !UiProbe.Toggles["大房抱鼠加速"],
+            "change both chef utility switches before resetting the entry");
         var utilityControls = Presets.Where(p => p.Page is "page.common" or "page.cooldowns")
             .Select(p => (p.Key, text[p.Caption], p.Entry, p.Initial, p.Min, p.Max, p.Scale, p.Step, p.Edited))
             .ToArray();
         CheckControls("page.common", utilityControls, seen);
-        Require(UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
+        Require(UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
             !MatchOption("CageHunger").Value,
             "resetting Chef utilities restores its switches and timers without touching cage hunger on Match");
         OpenTab("match");

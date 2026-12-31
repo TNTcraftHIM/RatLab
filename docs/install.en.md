@@ -166,7 +166,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 - **Random overhaul** (11) draws only **Open Kitchen** and **Gravity Hall**, each with a **50%** chance. You can draw the same one twice.
 - **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15, 18 and 20–23 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
 
-**Layouts 18 and 20–22** are available under **Pick a map**. They have only been tried with several copies of the game on one PC, not between different PCs. **Layout 23** was added later and has not been tried in multiplayer yet.
+We tested switching to **layouts 18, 20 and 22** with two copies of the game on one PC. **Sinking Bistro (21)** and **Unfinished Diner (23)** have only been tested in solo practice. None of these five layouts has been tested across PCs.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -180,11 +180,11 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 10 | **Central Long Table** | The long table moves across the center of the dining room. Two small tables take its old spot. The office and storage room trade places. |
 | 12 | **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
 | 13 | **Two Rooms, Four Tables** | The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
-| 18 | **Blood Moon** | Watch the candlelight change when you hear thunder under the blood moon. |
+| 18 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
 | 21 | **Sinking Bistro** | The ship lists north, where the water is deep. Rats float, and each finished task lets in more water. Running on the water splashes loudly for everyone to hear. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
-| 23 | **Unfinished Diner** | A crack splits the dining room into a colored half and a see-through white half. Rats run straight through furniture in the white half. The chef has to go around. The halves swap on a timer, and the service bell rings just before each swap. |
+| 23 | **Unfinished Diner** | A crack splits the dining room in two. In the gray half, rats can pass through translucent furniture. The chef has to go around but can reach in to grab them. The service bell rings just before the halves swap. |
 
 All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
@@ -223,7 +223,7 @@ The shared rules are here:
 - **Match → Versus roles** has **Roles for all** and the lobby role preview.
 - **Match → Cage** has the timing check, cage hunger, faster rescue and Sudoku rescue.
 - **Match → Injuries & poison** has traps, poison-coated traps, the bait alert and quick poisoning.
-- **Chef → Chef utilities** has acceleration while carrying a rat, holding your breath and moving the empty cage.
+- **Chef → Chef utilities** has acceleration while carrying a rat and moving the empty cage.
 
 **Base cooldown**, also under **Chef utilities**, sets the time for up to 7 starting rats (default 30 seconds, range 5–120) and shortens automatically with more rats.
 
@@ -257,7 +257,7 @@ The host can adjust these defaults for the next round.
 | Hunter | Readings repeat at 3s intervals. Each marker lasts 1.5s. |
 | Warden | The robot chef patrols at 1.6 m/s and chases at 2.8 m/s. |
 
-The skill bar shows your rat role or chef style on the left and your current action or status on the right. Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs. While held or sprinting without spending stamina, you see only the extra Fullness drain.
+The skill bar shows your rat role or chef style on the left and your current action or status on the right. When **Move empty cage** is enabled, chefs also see a **Move cage** bar directly above the style bar showing the Interact keycap and whether it is ready (**Hold on empty cage**), needs empty hands or is cooling down. Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs. While held or sprinting without spending stamina, you see only the extra Fullness drain.
 
 ## Rat roles
 
@@ -414,8 +414,7 @@ If you clear the trial, only the Exiler gets the message **The rat cleared the t
 ### Chef utilities
 
 - **Carry speed boost** starts on. It increases walking and crouch-walking acceleration only while you carry a rat. The bonus is zero for up to 3 starting rats, 15% at 6, 25% at 8 and 35% at 12 or more. In between, the bonus rises linearly, rounded to the nearest whole percentage point. It has no effect when you’re empty-handed or carrying an item.
-- **Hold breath** starts on. Go prone with empty hands (C or L3) for 0.6 seconds to hide your heartbeat for up to 5 seconds. Standing up, picking something up or using your main skill ends the effect. The default cooldown is 20 seconds. Go prone again to restart it.
-- **Move empty cage** starts on in Versus roles. The host can change it under **F8 → Chef → Chef utilities**. When enabled, a reminder appears in the lower left during the chef’s role intro. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. Releasing the key or looking away cancels the move.
+- **Move empty cage** starts on in Versus roles. The host can change it under **F8 → Chef → Chef utilities**. When enabled, a **Move cage** status bar stays directly above the chef style bar at the lower left (hidden if turned off), showing the Interact keycap (E by default, following rebinds and controller prompts) and whether it is ready (**Hold on empty cage**, green), needs empty hands or is cooling down (grey). Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. When aiming at a cage you cannot move, the lower-left hint line shows only cage blockers (a rat is inside, the door is open, someone is unlocking it, or move closer) without repeating cooldown or empty-hand messages. Releasing the key or looking away cancels the move.
   - If the bar fills and no spot is available, keep aiming at the cage. Only the chef sees “No open spot. Release and try again.” in the lower left. There’s no cooldown for this attempt. Release **Use**, then hold it again for 0.8 seconds to retry.
   - A successful move marks the new cage location and starts a 60-second cooldown by default. If a guest sees the notice before the cage moves on their screen, the minimap updates when the new position arrives. The notice appears only once.
 

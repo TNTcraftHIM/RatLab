@@ -36,10 +36,6 @@ internal partial struct Frame
     public double CueUntil;
     // 职业局全员共用。0 表示无幽影，1 表示其身体网络编号为 0。
     public ulong WispActorPlusOne;
-    public double HiddenUntil;
-    // 屏息只写给当前厨师本人，身体编号由本帧直接取得。
-    public readonly ulong HiddenActor => Job == Job.Chef && HiddenUntil > 0 ? Actor : 0;
-    public float BreathWait, BreathCharge;
     public float Energy;
     public ChefStyle Style;
     public int Layout;
@@ -123,7 +119,7 @@ internal static class TrapSignal
 
 internal enum EffectKind
 {
-    Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
+    Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Echo = 8,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
     Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, Away, ExileRing, FighterStun, ExileFine
 }

@@ -107,7 +107,7 @@ public sealed partial class TrioProbe
             Convert.ToInt32(Read(_session, "Features")) == (enhanced ? 7 : 0) &&
             Convert.ToInt32(Read(Frame, "Phase")) == (enhanced ? 2 : 0) &&
             (!enhanced || (Read(Frame, "Job").ToString() == "None" && Read(Frame, "Style").ToString() == "None" &&
-                (float)Read(Frame, "TrapMeters") == -1 && (float)Read(Frame, "BreathWait") == -1)),
+                (float)Read(Frame, "TrapMeters") == -1)),
             "tasks never assign roles or chef styles");
         return $"{Epoch}|{Chef.NetworkObjectId}|{Rat.NetworkObjectId}|{Chef.OwnerClientId}|{Rat.OwnerClientId}|" +
             $"{string.Join(",", Deck().Select(g => (int)g))}|{_box.NetworkObjectId},{_safe.NetworkObjectId},{_bottle.NetworkObjectId}," +

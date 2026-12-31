@@ -614,55 +614,26 @@ internal static partial class Scenarios
             "the interrupted cast cannot send drop notices or another frame into the new match");
     }
 
-    private static void CheckStealth()
+    private static void CheckProneAudio()
     {
         int before = Bus.Sent.Count;
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(160);
-        Tick(160.45f);
-        Require(Last(Chef).HiddenUntil == 0 && Bus.Sent.Skip(before).All(message => Is<StateMessage>(message.Bytes)),
-            "charging at the cage does not publish stealth");
         Tick(160.7f);
-        var hidden = CheckWindow(before, EffectKind.Breath, Chef.NetworkObjectId, Time.time + 5d);
         var listener = Snapshot(Other);
-        Require(Last(Chef).HiddenActor == Chef.NetworkObjectId && UiProbe.Hidden(Chef.NetworkObjectId, Time.time) &&
-            Last(1).HiddenActor == 0 && Last(1).HiddenUntil == 0, "the chef can hide at the cage without leaking a HUD marker");
-        before = Bus.Sent.Count;
-        Chef.MovementStateVar.Value = ChefMovementState.Default;
-        Tick(162);
-        var audible = CheckWindow(before, EffectKind.Breath, Chef.NetworkObjectId, 0);
-        Require(Last(Chef).BreathWait == 20 && !UiProbe.Hidden(Chef.NetworkObjectId, Time.time),
-            "standing restores the chef's sound and starts a twenty-second cooldown");
-        Chef.MovementStateVar.Value = ChefMovementState.Prone;
-        Tick(163);
-        Tick(183);
-        Require(Last(Chef).HiddenUntil == 0, "holding prone through cooldown cannot restart stealth");
-        Chef.MovementStateVar.Value = ChefMovementState.Default;
-        Tick(184);
-        Chef.MovementStateVar.Value = ChefMovementState.Prone;
-        Tick(185);
-        Tick(185.7f);
-        Require(Last(Chef).HiddenActor == Chef.NetworkObjectId, "a fresh press starts another breath");
-        Chef.NetworkObjectId++;
-        Tick(186);
-        Require(Last(Chef).HiddenUntil == 0 && Last(Chef).BreathWait == 20 && !UiProbe.Hidden(Chef.NetworkObjectId - 1, Time.time),
-            "replacement clears the old sound filter and keeps the owner's cooldown");
-        Chef.MovementStateVar.Value = ChefMovementState.Default;
-        var actor = Decode<Cast>(hidden).Actor;
-        Chef.NetworkObjectId = actor;
+        Require(Bus.Sent.Skip(before).All(message => Is<StateMessage>(message.Bytes)),
+            "lying prone publishes no breath effect");
         Time.time = 162;
         AsGuest(Other, messages =>
         {
-            messages.Inject(1, hidden);
-            Require(!UiProbe.Hidden(actor, Time.time), "a peer cannot turn on a remote effect");
-            messages.Inject(0, hidden);
-            Require(UiProbe.Hidden(actor, Time.time) && AudioProbe.Matches(false, 50),
-                "breath suppresses proximity distance while retaining steps, shakes and line of sight");
-            messages.Inject(0, audible);
-            Require(!UiProbe.Hidden(actor, Time.time) && AudioProbe.Matches(false),
-                "the server can clear an effect before its deadline");
+            Require(AudioProbe.Matches(false),
+                "lying prone keeps vanilla proximity music, footsteps, shakes and line of sight");
+            messages.Inject(0, ActionPacket(new Cast { Kind = (EffectKind)7, Actor = Chef.NetworkObjectId, Start = Time.time + 5d }));
+            Require(AudioProbe.Matches(false), "retired effect code 7 is ignored on the wire");
         }, listener);
+        Chef.MovementStateVar.Value = ChefMovementState.Default;
+        Tick(186);
     }
 
     private static void CheckEscapeSprint()
@@ -1041,21 +1012,17 @@ internal static partial class Scenarios
         Require(roles.Length == 7 && RatJobs.Where(job => JobSwitch(job).Value).All(roles.Contains),
             "fill roles still deals every original skill when the later jobs are disabled");
         var chef = Last(Chef);
-        Require(chef.Job == Job.Chef && chef.Wait == 0 && chef.BreathWait == 0 && chef.Cooldown == 30,
+        Require(chef.Job == Job.Chef && chef.Wait == 0 && chef.Cooldown == 30,
             "seven rats retain the thirty-second cooldown and a fresh chef");
 
         AssignDrill(roles, ChefStyle.Listen);
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
-        Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(212);
-        Tick(212.7f);
-        Require(Last(Chef).HiddenActor == Chef.NetworkObjectId, "a new round permits immediate stealth at the cage");
         InputController.instance.sprint = true;
         Tick(212.75f);
         chef = Last(Chef);
-        Require(chef.HiddenUntil == 0 && chef.Cue == Cue.Windup && chef.BreathWait == 20 && chef.Wait == 30,
-            "using a main skill beside the cage breaks breath and starts the two separate timers");
-        Chef.MovementStateVar.Value = ChefMovementState.Default;
+        Require(chef.Cue == Cue.Windup && chef.Wait == 30,
+            "using a main skill beside the cage starts the windup and cooldown");
 
         var medium = Game.RatControllers.Single(r => Last(r.OwnerClientId).Job == Job.Medium);
         medium.caged = false;
@@ -1195,11 +1162,11 @@ internal static partial class Scenarios
         foreach (string name in styleNames.Where(name => UiProbe.Toggles[name]))
             Draw(name);
         Pick("厨师通用");
-        foreach (string name in new[] { "屏息", "大房抱鼠加速", "厨师可搬空笼" })
+        foreach (string name in new[] { "大房抱鼠加速", "厨师可搬空笼" })
             Draw(name);
-        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
-            UiProbe.PageRows.Contains("基础冷却") && UiProbe.Steps.Count == 4,
-            "disabling all utilities leaves breath, cage and base cooldown timers accessible");
+        Require(!UiProbe.Toggles.ContainsKey("屏息") && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
+            UiProbe.PageRows.Contains("基础冷却") && UiProbe.Steps.Count == 2,
+            "disabling all utilities leaves cage and base cooldown timers accessible");
         OpenTab("tasks");
         Draw("随机任务点");
         Draw("随机复活法阵");
@@ -1237,7 +1204,6 @@ internal static partial class Scenarios
             "operating both ovens cannot create progress for an unselected goal");
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
         Tick(475.9f);
-        Require(Last(4).BreathWait < 0 && Last(ordinary).HiddenUntil == 0, "lying prone cannot activate disabled stealth");
         Chef.MovementStateVar.Value = ChefMovementState.Default;
         CheckClientFrames(ordinary);
 
@@ -1254,8 +1220,8 @@ internal static partial class Scenarios
         Draw();
         Require(rats.Count(rat => JobDraw.Roles.Contains(Last(rat).Job)) == 4 &&
             rats.Count(rat => Last(rat).Job == Job.None) == 7, "resetting jobs restores four auto-scaled skilled rats out of eleven");
-        Require(Last(4).Style == ChefStyle.Cloak && Last(4).MoveWait < 0 &&
-            Last(4).BreathWait < 0, "the sole style is assigned without restoring utilities");
+        Require(Last(4).Style == ChefStyle.Cloak && Last(4).MoveWait < 0,
+            "the sole style is assigned without restoring utilities");
         Require(Last(4).Layout == 0 && Last(4).TaskProgress == 0,
             "disabled map options persist on a new round");
         EnterLobby(478);
@@ -1287,18 +1253,18 @@ internal static partial class Scenarios
         ResetEntry();
         Require(UiProbe.Steps["追猎时长（秒）"] == 20, "reset Hunter independently");
         Pick("厨师通用");
-        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
+        Require(!UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
             "Chef utilities stay off before resetting their entry");
         ResetEntry();
-        Require(UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
+        Require(UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
             "the utility entry owns its own reset");
         OpenTab("match");
         Require(UiProbe.Toggles["全员职业"] && !MatchOption("ExpandedGoals").Value,
             "style and utility resets leave FillRoles and map options untouched");
         Draw("全员职业");
         StartRound(479);
-        Require(Last(4).BreathWait == 0 && Last(4).MoveWait == 0,
-            "resetting the utility entry readies both breath and cage movement for the next chef");
+        Require(Last(4).MoveWait == 0,
+            "resetting the utility entry readies cage movement for the next chef");
     }
 
     private static void CheckClientFrames(RatController ordinary)
@@ -1367,7 +1333,6 @@ internal static partial class Scenarios
             foreach (double time in new[] { -1d, double.NaN, double.PositiveInfinity })
             {
                 Reject(nameof(Frame.CueUntil), BitConverter.GetBytes(time), "invalid listen deadlines cannot start a guest session");
-                Reject(nameof(Frame.HiddenUntil), BitConverter.GetBytes(time), "invalid breath deadlines cannot start a guest session");
                 Reject(nameof(Frame.RotationAt), BitConverter.GetBytes(time), "invalid rotation deadlines cannot start the guest session");
                 Reject(nameof(Frame.CloakAt), BitConverter.GetBytes(time), "invalid cloak deadlines cannot start the guest session");
                 Reject(nameof(Frame.GoalLockUntil), BitConverter.GetBytes(time), "invalid goal deadlines cannot start the guest session");
@@ -1381,15 +1346,11 @@ internal static partial class Scenarios
                 "ordinary rats also receive the disabled task state");
         }, beforeFrame: messages =>
         {
-            foreach (var (field, value) in new[] { (nameof(Frame.WispActorPlusOne), BitConverter.GetBytes(ordinary.NetworkObjectId + 1)),
-                (nameof(Frame.HiddenUntil), BitConverter.GetBytes(1d)) })
-            {
-                var invalid = (byte[])Snapshot(ordinary).Clone();
-                value.CopyTo(invalid, At<Frame>(field));
-                messages.Inject(0, invalid);
-                Draw();
-                Require(UiProbe.LocalFrame == null, "an ordinary rat cannot identify itself as the Wisp or receive the chef's breath");
-            }
+            var invalid = (byte[])Snapshot(ordinary).Clone();
+            BitConverter.GetBytes(ordinary.NetworkObjectId + 1).CopyTo(invalid, At<Frame>(nameof(Frame.WispActorPlusOne)));
+            messages.Inject(0, invalid);
+            Draw();
+            Require(UiProbe.LocalFrame == null, "an ordinary rat cannot identify itself as the Wisp");
         });
     }
 
@@ -1646,8 +1607,8 @@ internal static partial class Scenarios
         var hunter = StyleOption(ChefStyle.Hunter);
         Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") ==
-                JobDraw.Styles.Count(style => Registered(style.ToString()) == null) + 2,
-            "the chef section binds the unported styles and two utilities");
+                JobDraw.Styles.Count(style => Registered(style.ToString()) == null) + 1,
+            "the chef section binds the unported styles and quick carry");
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = false;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
         JobSwitch(Job.Wisp).Value = false;

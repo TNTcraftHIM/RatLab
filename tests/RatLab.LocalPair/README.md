@@ -2,7 +2,7 @@
 
 Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个插件，使用原版 NGO 和 UnityTransport。辅助项目不加入解决方案、常规测试或发行包。
 
-**v57 协议同步。** [Observation.cs](Observation.cs)、[Packet.cs](Packet.cs)、[RoleBook.cs](RoleBook.cs) 和 [Wire.ps1](Wire.ps1) 已适配 v57：个人状态 `State` 固定 325 字节，`Tuning` 含 4 项（`Numbers` 头部加 `Tuning` 占 9 字节，后接本局已启用登记职业的数值段），全部 20/20 职业已迁移至公开职业接口，旧按键消息 `Action` 改名为仅用于开局三选一的 `Choice`（6 字节）。
+**v57 协议同步。** [Observation.cs](Observation.cs)、[Packet.cs](Packet.cs)、[RoleBook.cs](RoleBook.cs) 和 [Wire.ps1](Wire.ps1) 已适配 v57：个人状态 `State` 固定 309 字节，`Tuning` 含 2 项（`Numbers` 头部加 `Tuning` 占 7 字节，后接本局已启用登记职业的数值段），全部 20/20 职业已迁移至公开职业接口，旧按键消息 `Action` 改名为仅用于开局三选一的 `Choice`（6 字节）。
 
 ## 从成品复跑
 
@@ -48,7 +48,7 @@ $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 
 两端核对 11 种鼠职和 8 种厨师流派均默认勾选，包括塔罗师 `Job.Tarot = 14` 与赌徒 `ChefStyle.Gambler = 8`。房主同时启用职业与任务（`[Match] Enabled = true`、`Tasks = true`），[测试预设](host.ini.example)只开放侦察员与隐行者。保留随机任务点和法阵，房主打开 `RandomPhone`，客机本地关闭职业、任务和随机电话号码。房主确认两端都已上报同版 Advanced 后开局。个人状态里的 `Features` 预期为 24（随机电话 8 加开笼时机判定 16）。每局双方目标号码与纸上单行十位数字须完全一致，保留前导零。此处只核对号码及显示，不实际拨号。第一局客机当厨师，第二局同连接交换身份，第三局断开重建房间后换回。仅给本人控制的角色布置近距位置、模拟单帧按键。开局、控制、会话、动作请求和返回大厅均走原有路径。
 
-客机收到首份个人状态和开局数值后才进局，探针在这时核对本机生效的全部参数与收到的完全一样，再把下面各项写进日志逐项核对。数值每局只收一次。全部 20/20 职业从各自配置节（`[cloak]`、`[scout]`、`[magician]`、`[tarot]`、`[fighter]`、`[glider]`、`[hunter]`、`[gambler]`、`[medium]`、`[puppeteer]`、`[gunslinger]` 等）读取预设，并核对全部 40 个旧 `[Skills]` 键已移除；房主启用的登记职业与策反内鬼随 `Numbers` 后段下发（`cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/6/6`，共 101 字节），客机本地 `[cloak]`、`[scout]`、`[magician]`、`[medium]`、`[puppeteer]`、`[gunslinger]` 等不同预设不被覆盖。三局均无枪手，个人状态里的召回截止时间 `GunRecallUntil` 必须为 0。每局分别核对本地配置和房主下发的参数。实际拉扯和挣脱由[三端探针](../RatLab.RushTrio/README.md)验证。
+客机收到首份个人状态和开局数值后才进局，探针在这时核对本机生效的全部参数与收到的完全一样，再把下面各项写进日志逐项核对。数值每局只收一次。全部 20/20 职业从各自配置节（`[cloak]`、`[scout]`、`[magician]`、`[tarot]`、`[fighter]`、`[glider]`、`[hunter]`、`[gambler]`、`[medium]`、`[puppeteer]`、`[gunslinger]` 等）读取预设，并核对全部 42 个旧 `[Skills]` 键与 `[Chef] Breath` 已移除；房主启用的登记职业与策反内鬼随 `Numbers` 后段下发（`cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/6/6`，共 99 字节），客机本地 `[cloak]`、`[scout]`、`[magician]`、`[medium]`、`[puppeteer]`、`[gunslinger]` 等不同预设不被覆盖。三局均无枪手，个人状态里的召回截止时间 `GunRecallUntil` 必须为 0。每局分别核对本地配置和房主下发的参数。实际拉扯和挣脱由[三端探针](../RatLab.RushTrio/README.md)验证。
 
 魔术师冷却与消耗在客机预设里为 19 秒、10%，塔罗、格斗家、飞鼠、追猎者、赌徒等禁用职业在两端各自保留不同本地预设但不随 `Numbers` 下发。本场不应出现抽牌、猜碗就绪或阶段通知。
 

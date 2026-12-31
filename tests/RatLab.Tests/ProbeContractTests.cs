@@ -459,20 +459,20 @@ public sealed class ProbeContractTests
         if (mmCs.Contains("Stepping stones", StringComparison.Ordinal) ||
             !mmCs.Contains(words["rooms.flooded-layout"].Zh, StringComparison.Ordinal) ||
             !mmCs.Contains(words["rooms.flooded-layout"].En, StringComparison.Ordinal) ||
-            !mmCs.Contains("layers.Length <= 1", StringComparison.Ordinal) ||
+            !mmCs.Contains("layers.Length == 0 && tab == 0", StringComparison.Ordinal) ||
             !mmCs.Contains("GetTriangles(s)", StringComparison.Ordinal) ||
             !mmCs.Contains("GetPropertyBlock(block, s)", StringComparison.Ordinal))
-            errors.Add("ManualMaps.cs must inspect multi-submesh Tab ink, check Sinking Bistro shorelines (no retired stepping stones), and allow zero Tab layers on Blood Moon.");
+            errors.Add("ManualMaps.cs must inspect multi-submesh Tab ink, check Sinking Bistro shorelines (no retired stepping stones), and require zero Tab layers on Blood Moon.");
 
         if (rePs1.Contains("manual index and labelled Tab overlay", StringComparison.Ordinal) ||
             rePs1.Contains($"'{words["rooms.storm-layout"].Zh}','{words["rooms.mirror-layout"].Zh}'", StringComparison.Ordinal))
             errors.Add("ReorderEvidence.ps1 still requires removed map titles on ManualMaps.");
         if (rePs1.Contains("$expectedTabs", StringComparison.Ordinal))
-            errors.Add("ReorderEvidence.ps1 pins brittle exact Tab vertex totals instead of style-resilient > 0 / >= 0 + peer match.");
+            errors.Add("ReorderEvidence.ps1 pins brittle exact Tab vertex totals instead of style-resilient > 0 / == 0 + peer match.");
         if (!rePs1.Contains("manual Tab floor plan omits the map title", StringComparison.Ordinal) ||
-            !rePs1.Contains("$tab -ge 0", StringComparison.Ordinal) ||
+            !rePs1.Contains("$tab -eq 0", StringComparison.Ordinal) ||
             !rePs1.Contains($"'{southAlley.Zh}','{southAlley.En.Replace(' ', '_')}'", StringComparison.Ordinal))
-            errors.Add("ReorderEvidence.ps1 must verify zero titles, style-resilient Tab presence (Blood Moon >= 0, others > 0), and South Alley clue only on Room 22.");
+            errors.Add("ReorderEvidence.ps1 must verify zero titles, stock Blood Moon Tab (tab=0), non-zero Tab on Rooms 20/21/22, and South Alley clue only on Room 22.");
 
         if (reTest.Contains("OK manual index and labelled Tab overlay", StringComparison.Ordinal) ||
             reTest.Contains($"18 {{ '{words["rooms.storm-layout"].Zh}'", StringComparison.Ordinal))
@@ -486,8 +486,9 @@ public sealed class ProbeContractTests
         }
         if (!reTest.Contains("titles=1", StringComparison.Ordinal) ||
             !reTest.Contains("South_Alley", StringComparison.Ordinal) ||
-            !reTest.Contains("pieces=62 tab=0", StringComparison.Ordinal))
-            errors.Add("Test-ReorderEvidence.ps1 must test titles=1 rejection, Blood Moon tab=0 compatibility, and English South_Alley acceptance on Room 22.");
+            !reTest.Contains("pieces=62 tab=0", StringComparison.Ordinal) ||
+            !reTest.Contains("pieces=62 tab=12", StringComparison.Ordinal))
+            errors.Add("Test-ReorderEvidence.ps1 must test titles=1 rejection, Blood Moon tab=0 enforcement (rejecting tab=12), and English South_Alley acceptance on Room 22.");
 
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
     }

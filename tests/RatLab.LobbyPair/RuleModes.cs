@@ -101,9 +101,6 @@ public sealed partial class TrioProbe
     private static bool CommonView(bool move = true) =>
         OnListPane("chef", "厨师通用") &&
         Value("大房抱鼠加速", ToggleText(true)) &&
-        Value("屏息", ToggleText(true)) &&
-        Value("屏息时长（秒）", "5", numeric: true) &&
-        Value("屏息冷却（秒）", "20", numeric: true) &&
         Value(MoveCage, ToggleText(move)) &&
         Value("搬笼冷却（秒）", "60", numeric: true) &&
         FindRow("Head", "基础冷却") &&

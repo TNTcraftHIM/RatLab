@@ -2389,8 +2389,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
     foreach (var (field, value) in new[]
     {
-        ("ChefCd", 30),
-        ("BreathSeconds", 5), ("BreathCd", 20), ("CageCd", 60)
+        ("ChefCd", 30), ("CageCd", 60)
     })
     {
         var load = defaults.Single(i => i.OpCode.Code == Code.Stfld &&
@@ -2400,8 +2399,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var ranges = Method("SkillRanges", ".cctor").Body.Instructions;
     foreach (var (key, min, max, step) in new[]
     {
-        ("ChefCd", 5, 120, 1),
-        ("BreathSeconds", 1, 15, 1), ("BreathCd", 5, 120, 1), ("CageCd", 5, 180, 1)
+        ("ChefCd", 5, 120, 1), ("CageCd", 5, 180, 1)
     })
     {
         var ctor = ranges.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference f && f.Name == key).Previous;
@@ -2442,7 +2440,6 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     Require(again.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld &&
             i.Operand is FieldReference { DeclaringType.Name: "EchoChef", Name: "ExtraCooldown" }),
         "Add EchoChef.ExtraCooldown on a second strike.");
-    Calls(again, Method("Stealth", "Break").FullName, hasThis: false);
 
     // Bind 的 setter 后是显示倍率。按 setter 实际写入的字段核对。
     var bound = new HashSet<string>();
@@ -2837,7 +2834,7 @@ static void CheckLayouts(ModuleDefinition plugin, IEnumerable<string> messages)
         // 中间夹着几个单字节字段，漏掉 Pack = 1 后面会整体错位。
         ["Frame"] = "UInt64 Actor,Double BoostUntil,Phase:Int32 Phase,Job:Int32 Job,Single EscapeLock,Single Wait,Single GripLock," +
             "Single Cooldown,Cue:Int32 Cue,Int32 Sequence,Single X,Single Y,Single Z,Double CueUntil,UInt64 WispActorPlusOne," +
-            "Double HiddenUntil,Single BreathWait,Single BreathCharge,Single Energy,ChefStyle:Int32 Style,Int32 Layout," +
+            "Single Energy,ChefStyle:Int32 Style,Int32 Layout," +
             "Int32 Struggle,Single MoveWait,Int32 CageSite,UInt64 CloakActor,Double CloakAt,CloakPhase:Byte Cloak," +
             "Int32 TaskProgress,Double RotationAt,Byte CarryBoost,UInt64 PuppetActor,UInt64 PuppetShell,Double GoalLockUntil," +
             "UInt64 MoleOwnerPlusOne,Double HuntUntil,Byte HuntTier,Single TrapMeters,TaskFeatures:Byte Features,DuelState Duel," +
@@ -2910,14 +2907,12 @@ static void CheckTuning(ModuleDefinition plugin)
     var expected = new (string Field, string Type, string Reader)[]
     {
         ("ChefCd", "ChefCooldown", ".ctor"),
-        ("BreathSeconds", "Breath", "get_Duration"),
-        ("BreathCd", "Breath", "get_Cooldown"),
         ("CageCd", "CageMove", "TryMove")
     };
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Select(f => f.Name).SequenceEqual(expected.Select(e => e.Field)),
-        "Tuning must contain only the four shared single-byte chef settings in wire order.");
+        "Tuning must contain only the two shared single-byte chef settings in wire order.");
     var valid = Method("SkillRanges", "Valid");
     foreach (var field in fields)
         Require(valid.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference item &&
@@ -4059,7 +4054,6 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(arrive, "Gunslinger", "get_Rounds");
     Call(Method("Duel", "Finish"), "Gunslinger", "get_StunSeconds");
     Require(Call(challenge, "Duel", "Begin").Offset < Call(challenge, "ChefChoice", "Lock").Offset, "Settle the style only once the laser has hit.");
-    Calls(challenge, Method("Stealth", "Break").FullName, 0, hasThis: false);
     Require(Call(begin, "DuelAim", "Resolve").Offset < Call(begin, "DuelGuard", "CanEnter").Offset,
         "Check the target on the host before locking the pair.");
     Call(Method("Duel", "Tick"), "Duel", "Enter");
@@ -4068,7 +4062,6 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var armed = Call(arrive, "DuelGun", "Begin");
     var freed = Call(arrive, "DuelGuard", "Release");
     var entered = Method("Gunslinger", "Entered");
-    Call(entered, "Stealth", "Break");
     static bool Spends(MethodDefinition method) => method.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { DeclaringType.Name: "Gunslinger", Name: "_duelAt" });
     Require(freed.Offset < Calls(arrive, entered.FullName)[0].Offset && Spends(entered) &&

@@ -627,8 +627,8 @@ internal static partial class Scenarios
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(932.625f);
         Tick(933.375f);
-        Require(Last(Chef).HiddenUntil == 0 && !UiProbe.Hidden(Chef.NetworkObjectId, Time.time),
-            "lying prone cannot stack breath with cloak");
+        Require(Last(Chef).Cloak == CloakPhase.Hidden,
+            "lying prone while hidden keeps cloak intact");
         Chef.MovementStateVar.Value = ChefMovementState.Default;
         Tick(970);
         Require(Last(Chef).Cloak == CloakPhase.Hidden && Last(Chef).Wait == 0 && AudioProbe.Beats(2),
@@ -1077,9 +1077,7 @@ internal static partial class Scenarios
         StartRound(1030.125f, new[] { Job.None, Job.Medium, Job.None, Job.None }, ChefStyle.Cloak);
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(1030.25f);
-        int before = Bus.Sent.Count;
         Tick(1031);
-        var breath = CheckWindow(before, EffectKind.Breath, Chef.NetworkObjectId, 1036);
         var ordinary = Snapshot(Other);
         PressCloak(4);
         var bodyFrame = Snapshot(Fighter);
@@ -1094,14 +1092,13 @@ internal static partial class Scenarios
         Time.time = 1031;
         AsGuest(Other, messages =>
         {
-            messages.Inject(0, breath);
             Other.NetworkObjectId++;
             Draw();
-            Require(UiProbe.Hud == null && AudioProbe.Matches(false, 50),
-                "an ordinary rat changing bodies still hears footsteps while breath masks proximity music");
+            Require(UiProbe.Hud == null && AudioProbe.Matches(false),
+                "an ordinary rat changing bodies keeps vanilla footsteps and proximity music while chef is prone");
             Tick(1032.75f);
             Draw();
-            Require(AudioProbe.Matches(false), "an expired frame restores music even before the breath deadline");
+            Require(AudioProbe.Matches(false), "an expired frame keeps normal proximity music");
             Other.NetworkObjectId--;
         }, ordinary);
 
@@ -1109,11 +1106,10 @@ internal static partial class Scenarios
         Time.time = 1031;
         AsGuest(Fighter, messages =>
         {
-            messages.Inject(0, breath);
             messages.Inject(0, ghostFrame);
             Draw();
             Require(UiProbe.Hud == null && UiProbe.CloakPhase == (int)CloakPhase.Entering && AudioProbe.Matches(false),
-                "a delayed breath message cannot silence entering footsteps or music while changing bodies");
+                "entering cloak keeps footsteps and proximity music while changing bodies");
         }, bodyFrame);
 
         // Replay the opposite order, including a frame with no controlled character.
@@ -1153,5 +1149,6 @@ internal static partial class Scenarios
             Game.RatControllers.Remove(revived);
             Fighter.ControllingClientIdVar.Value = Fighter.OwnerClientId;
         }, bodyFrame);
+        Chef.MovementStateVar.Value = ChefMovementState.Default;
     }
 }

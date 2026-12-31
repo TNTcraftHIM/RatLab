@@ -315,7 +315,7 @@ class CatalogueTests(unittest.TestCase):
             self.validate()
 
     def test_names_and_duties_match_the_guide(self):
-        for key in ("scout", "listen", "breath", "cage"):
+        for key in ("scout", "listen", "trap", "cage"):
             role = self.by_id[key]
             with self.subTest(role=key):
                 self.reject(role, "name", "未收录")
@@ -946,7 +946,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(index[f"[Skills] {field}"], pages[page] + " → " + labels[label])
         self.assertEqual(Counter(path.rsplit(" → ", 1)[0] for path in index.values()
                                  if path.startswith(pages["page.common"] + " → ")),
-                         {pages["page.common"]: 6, pages["page.cooldowns"]: 1})
+                         {pages["page.common"]: 3, pages["page.cooldowns"]: 1})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home + "职业对抗")
         self.assertEqual(index["[Match] Traps"], home + "受伤和下药 → 鼠夹与受伤")
@@ -958,7 +958,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(list(index).index("[Match] FastPoison"), list(index).index("[Match] PoisonAlarm") + 1)
         self.assertEqual(index["[Match] CageHunger"], home + "笼子 → 笼内饥饿加速")
         self.assertEqual(index["[Match] FillRoles"], home + "职业对抗 → 全员职业")
-        self.assertEqual(index["[Chef] Breath"], pages["page.common"] + " → 屏息")
+        self.assertNotIn("[Chef] Breath", index)
+        for retired in ("BreathSeconds", "BreathCd"):
+            self.assertNotIn("[Skills] " + retired, index)
         self.assertEqual(index["[Match] MoveEmptyCage"], pages["page.common"] + " → 厨师可搬空笼")
         self.assertEqual(index["[Chef] QuickCarry"], pages["page.common"] + " → 大房抱鼠加速")
 
@@ -1419,7 +1421,6 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(effects["block_grab"], "CloakGuard.cs#Grab")
         self.assertEqual(effects["block_pickup"], "CloakGuard.cs#PickUp")
         self.assertEqual(effects["block_interactions"], "CloakGuard.cs#PrepareInteractions")
-        self.assertEqual(effects["block_breath"], "Stealth.cs#Tick")
         self.assertEqual(effects["scout_counter"], "ScoutVision.cs#Show")
         self.assertEqual(effects["reveal_on_use"], "Chefs/Phantom.cs#OnReceive")
         self.assertEqual(effects["start_cooldown"], "Chefs/Phantom.cs#OnStop")

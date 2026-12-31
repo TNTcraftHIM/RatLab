@@ -22,7 +22,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | **Central Long Table** | The long table moves to the center. Two tables take its place. The office and storage swap places. |
 | **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
 | **Two Rooms, Four Tables** | Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office. |
-| **Blood Moon** | Watch for changes in the candlelight when thunder rolls under the blood moon. |
+| **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar. |
 | **Sinking Bistro** | The ship sinks to the north, and each finished task lets in more water. Rats float. Look down and swim forward to dive, jump to surface. Running splashes, diving doesn't. |
 | **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
@@ -32,7 +32,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 
 <!-- layouts:end -->
 
-Blood Moon, Mirror Hall, Sinking Bistro and Closing Time have only been tried with several copies of the game on one PC, not between different PCs. The last one, Unfinished Diner, was added later and has not been tried in multiplayer yet.
+We tested switching to Blood Moon, Mirror Hall and Closing Time with two copies of the game on one PC. Sinking Bistro and Unfinished Diner have only been tested in solo practice. None of these five layouts has been tested across PCs.
 
 For a smaller change, try one of these. You can use both at once, but not together with a layout from the table.
 

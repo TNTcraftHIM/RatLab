@@ -20,7 +20,7 @@ internal static class NativeUnfinishedDiner
     internal const string FrameName = "RatLab · Crooked frame";
     internal const string ClayName = "RatLab · Clay";
 
-    // 24 秒一换、提前 2 秒预告，都还没有试玩依据，待试玩。血月亮场 22 秒，取同一个量级。
+    // 24 秒一换、提前 2 秒预告，都还没有试玩依据，待试玩。
     internal const float HalfCycle = 24f, Warning = 2f;
 
     // 裂缝从南门口裂到北窗，折点 (x, z)，南 → 北。大堂笼位 (8.03, 4.15) 在缝西，北窗下的鼠窝口 (9.32, 8.56) 在缝东，

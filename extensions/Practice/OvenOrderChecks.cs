@@ -56,8 +56,7 @@ internal static partial class RoomChecks
             GoalLockUntil = GoalLock.Until,
             Features = Plugin.Features,
             Style = ChefStyle.None,
-            TrapMeters = -1,
-            BreathWait = -1
+            TrapMeters = -1
         });
         Check($"pantry {order} local host echo leaves the oven pending",
             LocalView.InMatch && !LocalView.HasRoles && Restaurant.Layout == plan && RestaurantMap.WaitingForOven &&

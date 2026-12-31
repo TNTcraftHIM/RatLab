@@ -15,8 +15,6 @@ puppet.carried	队友正带着你，醒来时间不变	Carried by a teammate. Yo
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
 puppet.escaped	成功脱身，快跑！	You're free. Run!
 target.item	这件东西	this item
-breath.name	屏息	Hold breath
-breath.cloaked	隐身时禁用	Off while cloaked
 wildcard.next	{0} 秒后轮换	Switch in {0}s
 wildcard.return	归位后轮换	Switch on return
 wildcard.switching	轮换中	Switching
@@ -54,16 +52,13 @@ hunt.drain	冲刺更费体力	Sprinting tires you faster.
 chef.carry	抱鼠加速 +{0}%	Carry speed +{0}%
 shepherd.callout-ready	按 {0} 传过去	Press {0} to teleport
 shepherd.down	内鬼已死，报点冷却已重置	Your Mole died. Ping cooldown reset.
-breath.decoy	机器厨师在场	Robot chef active
-breath.charging	准备中	Getting ready
-breath.ready	趴下屏息	Go prone
+cage.name	搬笼	Move cage
+cage.ready	长按空笼	Hold on empty cage
 cage.moved	鼠笼搬到{0}了	Cage moved to {0}
 cage.marker	鼠笼	Cage
 poison.mark	中毒，剩 {0} 秒	Poisoned, {0}s left
 poison.source	毒饵被拿	Bait taken
 cage.hunger	笼里饿得快，消耗 ×{0}	You get hungry faster in the cage, ×{0}.
-cage.cooldown	搬笼冷却 {0} 秒	Cage move cooldown {0}s
-cage.hands	空手才能搬笼	Free your hands to move the cage.
 cage.occupied	笼里有鼠，只能搬空笼	There are rats inside. Only empty cages can move.
 cage.open	等笼门关好再搬	Wait for the cage door to close.
 cage.busy	有人在开笼，暂时不能搬	Someone is opening the cage. Wait to move it.
@@ -97,8 +92,6 @@ glide.climb	爬墙中 · 按跳跃蹬开	Climbing · Press Jump to kick off.
 chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
 chef.stunned	被挣脱了，{0:0.#} 秒不能动	Rat broke free! Stunned for {0:0.#}s
 chef.struck	东西被雷打落，{0:0.#} 秒不能动	Lightning made you drop it! Stunned for {0:0.#}s
-chef.breath-empty	空手才能屏息	Free your hands to hold your breath.
-chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 meter.recharge	{0} 秒后回充	Recharges in {0}s
 meter.recharging	回充中	Recharging

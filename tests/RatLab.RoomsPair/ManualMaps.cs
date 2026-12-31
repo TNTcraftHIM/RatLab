@@ -261,9 +261,13 @@ public sealed partial class TrioProbe
                   activeLabels[0].text == ExpectedSouthAlleyLabel() &&
                   FlatDistance(activeLabels[0].transform.position, new(4f, 0f, -14.0f)) < .02f
                 : allLabels.Length == 0;
+            // Blood Moon keeps the stock floor plan untouched (zero overlay layers), while
+            // Mirror Hall, Sinking Bistro and Closing Time draw non-zero Tab geometry.
+            bool layerOk = map.RequiresInk
+                ? layers.Length == 1 && tab > 0 && geom.Tris.Length > 0
+                : layers.Length == 0 && tab == 0;
             Require(index == 10 + Array.IndexOf(AddedMaps, map) &&
-                layers.Length <= 1 && (!map.RequiresInk || layers.Length == 1) &&
-                geom.StyleOk && (!map.RequiresInk || (tab > 0 && geom.Tris.Length > 0)) &&
+                layerOk && geom.StyleOk &&
                 labelOk && CheckManualTab(roots, root.transform, quad, paper, geom, layout),
                 "manual index, Tab geometry and room clues match the selected map");
             pieces = CheckScenery(roots, root.transform, layout);
@@ -281,12 +285,8 @@ public sealed partial class TrioProbe
 
         if (layout == 17)
         {
-            // Blood Moon keeps the stock restaurant walls uncut; once the SE corner bolt and grey dots
-            // are dropped, having zero Tab layers (ink == null, tab == 0) is valid.
-            return paper && paper.name != "RatLab · Floor plan" &&
-                (tab.TotalVerts == 0 ||
-                 (tab.Tris.Length > 0 &&
-                  tab.Verts.All(v => v.x is >= 12.0f and <= 13.0f && v.y is >= -15.1f and <= -13.1f)));
+            // Blood Moon keeps every wall and table in place, so its Tab map stays the stock one.
+            return paper && paper.name != "RatLab · Floor plan" && tab.TotalVerts == 0;
         }
         if (layout == 22)
         {
@@ -353,9 +353,11 @@ public sealed partial class TrioProbe
 
         if (layout == 17)
         {
-            var candles = Group("Floating candles");
-            Require(Visible(candles) && candles.childCount == 62 && !root.GetComponentsInChildren<Collider>(true).Any() &&
-                Group("Blood moon lights").GetComponentsInChildren<Light>(true).Length == 11,
+            var dark = Group("Only in the dark");
+            var candles = dark.Find("RatLab · Floating candles");
+            Require(dark.gameObject.activeSelf == (bool)Rooms("NativeStormCycle", "_blackout") &&
+                candles.childCount == 62 && !root.GetComponentsInChildren<Collider>(true).Any() &&
+                dark.Find("RatLab · Blood moon lights").GetComponentsInChildren<Light>(true).Length == 12,
                 "blood moon floating candles and lights");
             return candles.childCount;
         }

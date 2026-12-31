@@ -215,6 +215,11 @@ internal static partial class RoleRuntime
     private static PlayerController Body(ulong id, RoleSide side)
     {
         var player = Round.ControlledPlayer(id);
+#if RATLAB_PRACTICE
+        // 「静步躲开循声者」和「隐行者观摩」由玩家当鼠，陪练厨师没人操作，仍要能放技能。
+        if (side == RoleSide.Chef && player is RatController && Practice.Exercises.Chef is { } cook && cook.OwnerClientId == id)
+            return cook;
+#endif
         return player && player is ChefController == (side == RoleSide.Chef) ? player : null;
     }
 
@@ -338,8 +343,6 @@ internal static partial class RoleRuntime
         else if (choosing)
             // 还没选定，这里会收掉刚才试放的那一份。
             Assign(sender, side);
-        if (used && !active && player is ChefController chef && chef)
-            Stealth.Break(chef);
         // 被抱着时按一下只算一件事。技能没放成，才当作普通的拉扯。
         bool tug = !used && presses > 0;
         if (tug)

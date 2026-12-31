@@ -556,7 +556,6 @@ internal static partial class Session
             frame.Job is not (Job.Chef or Job.Ghost))) &&
         // 全员看到同一只幽影。有目标时，仅本人帧会指向自己的身体。
         (frame.WispActorPlusOne == 0 || (frame.WispActorPlusOne - 1 == frame.Actor) == (frame.Job == Job.Wisp)) &&
-        (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
         frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, roles) &&
@@ -634,7 +633,9 @@ internal static partial class Session
             ValidTime(cast.Start) && cast.X == 0 && cast.Y == 0 && cast.Z == 0 && cast.Yaw == 0,
         EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.Alert or EffectKind.RecallStart or EffectKind.RecallLand or
             EffectKind.RecallBlocked => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= -360 and <= 360,
-        _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ChefChoice
+        EffectKind.Rat or EffectKind.Swapped or EffectKind.Swapping or EffectKind.NoSwap or
+            EffectKind.ThunderDrop or EffectKind.Echo or EffectKind.ChefChoice => true,
+        _ => false
     };
 
     private static bool ValidTrap(in Cast cast) => ValidTime(cast.Start) && cast.Yaw switch
@@ -671,7 +672,7 @@ internal static partial class Session
 
     // 只有共享效果允许省略收件人。Trap 的夹口和伤势公开，治疗进度仍可单发。
     private static bool CanBroadcast(EffectKind kind) => kind is
-        EffectKind.Rat or EffectKind.Scarecrow or EffectKind.Breath or EffectKind.RecallStart or
+        EffectKind.Rat or EffectKind.Scarecrow or EffectKind.RecallStart or
         EffectKind.RecallLand or EffectKind.RecallBlocked or EffectKind.Trap or EffectKind.Alert or
         EffectKind.Patrol or EffectKind.Bowl or EffectKind.WardenEnd or EffectKind.WardenHold or
         EffectKind.Away or EffectKind.ExileRing;

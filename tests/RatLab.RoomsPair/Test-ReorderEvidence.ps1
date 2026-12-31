@@ -192,10 +192,10 @@ function New-ReorderLog([string]$role) {
                 "$p OK manual map uses only local scenery"
                 "$p OK manual index, Tab geometry and room clues match the selected map"
                 $roomClue,$pieces,$tabVerts,$detail = switch ($room) {
-                    18 { '-',62,12,'blood moon floating candles and lights' }
-                    20 { '-',36,256,'mirrored ceiling has no solid copies' }
+                    18 { '-',62,0,'blood moon floating candles and lights' }
+                    20 { '-',36,64,'mirrored ceiling has no solid copies' }
                     21 { '-',2,360,'two water sheets over one hidden rat deck' }
-                    22 { '南巷',3,396,'closing time uses the open kitchen and three solid furniture groups' }
+                    22 { '南巷',3,124,'closing time uses the open kitchen and three solid furniture groups' }
                 }
                 $manualIndex = 10 + [array]::IndexOf(@(18,20,21,22), $room)
                 "$p OK $detail"
@@ -422,18 +422,10 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             )
         }
         if ($newMap) {
-            if ($mode -ceq 'reorder-18') {
-                # Blood Moon after #15570 removes the SE corner bolt emits tab=0 and must also pass.
-                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('pieces=62 tab=12','pieces=62 tab=0')
-                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('pieces=62 tab=12','pieces=62 tab=0')
-                & $checker -Destination $dir -Token $token -PluginVersion $version
-                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
-                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
-            }
             if ($mode -ceq 'reorder-20') {
-                # Solid filled furniture (4v rect + 3*20v circles = 64v) must also pass on Mirror Hall.
-                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=256','tab=64')
-                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('tab=256','tab=64')
+                # Alternate outline/fill vertex counts must also pass on Mirror Hall.
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('tab=64','tab=256')
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('tab=64','tab=256')
                 & $checker -Destination $dir -Token $token -PluginVersion $version
                 Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
                 Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
@@ -447,9 +439,9 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
             }
             if ($mode -ceq 'reorder-22') {
-                # English South Alley room clue and filled-block vertex counts (168v) must both pass on Closing Time.
-                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('room=南巷','room=South_Alley').Replace('tab=396','tab=168')
-                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('room=南巷','room=South_Alley').Replace('tab=396','tab=168')
+                # English South Alley room clue and alternate vertex counts must both pass on Closing Time.
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('room=南巷','room=South_Alley').Replace('tab=124','tab=396')
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('room=南巷','room=South_Alley').Replace('tab=124','tab=396')
                 & $checker -Destination $dir -Token $token -PluginVersion $version
                 Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
                 Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
@@ -457,7 +449,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             $first = $matrix[0]
             $firstCode = $first + 9
             $firstLayout = @{18=17; 20=22; 21=23; 22=16}[$first]
-            $firstTab = @{18=12; 20=256; 21=360; 22=396}[$first]
+            $firstTab = @{18=0; 20=64; 21=360; 22=124}[$first]
             $firstRoom = if ($first -eq 22) { '南巷' } else { '-' }
             $firstManual = 10 + [array]::IndexOf(@(18,20,21,22), $first)
             $mutations = @(
@@ -470,7 +462,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @("manual=$firstManual titles=0","manual=$firstManual titles=1"),
                 @("manual=$firstManual titles=0 room=$firstRoom","manual=$firstManual titles=0 room=错"),
                 @(' pieces=',' pieces=9'),
-                @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=13 titles=0 room=南巷 pieces=3 tab=396'),
+                @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=13 titles=0 room=南巷 pieces=3 tab=124'),
                 @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=-1 titles=1 room=- pieces=0 tab=0'),
                 @('OK manual Tab floor plan omits the map title','OK manual Tab floor plan leaked a title'),
                 @('OK manual index, Tab geometry and room clues match the selected map','OK manual index skipped Tab geometry'),
@@ -483,7 +475,9 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('tasks=True','tasks=False'),
                 @('draw=natural','draw=RingBell')
             )
-            if ($first -ne 18) {
+            if ($first -eq 18) {
+                $mutations += ,@('pieces=62 tab=0','pieces=62 tab=12')
+            } else {
                 $mutations += ,@("tab=$firstTab",'tab=0')
             }
             if ($mode -ceq 'reorder-18') {

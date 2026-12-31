@@ -154,6 +154,7 @@ internal static partial class RoomChecks
         if (_failed != 0)
             yield break;
         var before = BowlPicture(bowls, "bowls-kitchen");
+        var side = LayoutDrills.Flat(GameCamera.instance.transform.right).normalized;
         yield return HubKey(Key.T);
         yield return Delay(.15f);
         Check("bowls T shows the rat its actual hiding place without moving the bowl", rat.IsControlled &&
@@ -163,15 +164,18 @@ internal static partial class RoomChecks
             yield break;
         Snapshot("bowls-inside");
 
-        // 不用 DrillInput 覆写 GetMove，直接由 Input System 发送 D。移动到目标距离即松键以免冲出台面。
+        // 不用 DrillInput 覆写 GetMove，直接由 Input System 发送方向键。移动到目标距离即松键以免冲出台面。
+        // 鼠的镜头每局朝向不同，固定按 D 有时正好往远处推，厨师画面里几乎不动。挑最接近厨师画面横向的那个键。
         var start = rat.CharacterController.transform.position;
-        var axis = LayoutDrills.Flat(GameCamera.instance.transform.right).normalized;
-        InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.D));
+        var ahead = LayoutDrills.Flat(GameCamera.instance.transform.forward).normalized;
+        var across = LayoutDrills.Flat(GameCamera.instance.transform.right).normalized;
+        var (key, axis) = Mathf.Abs(Vector3.Dot(across, side)) > Mathf.Abs(Vector3.Dot(ahead, side)) ? (Key.D, across) : (Key.W, ahead);
+        InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key));
         bool pressed;
         try
         {
             yield return null;
-            pressed = Keyboard.current.dKey.wasPressedThisFrame && InputController.instance.GetMove().x > .5f;
+            pressed = Keyboard.current[key].wasPressedThisFrame && InputController.instance.GetMove().magnitude > .5f;
             float limit = Time.time + .45f;
             while (Covered() && Time.time < limit && Vector3.Dot(rat.CharacterController.transform.position - start, axis) < .18f)
                 yield return null;
@@ -180,13 +184,13 @@ internal static partial class RoomChecks
         yield return Delay(.18f);
         if (!Covered())
         {
-            Check("bowls D keeps the mouse inside the selected bowl", false);
+            Check($"bowls {key} keeps the mouse inside the selected bowl", false);
             yield break;
         }
         var run = LayoutDrills.Flat(rat.CharacterController.transform.position - start);
         var push = LayoutDrills.Flat(bowl.transform.position - rest[occupied]);
-        Room.Trace($"Bowls D slot={occupied + 1} rat={run:F3} bowl={push:F3} axis={axis:F3} empty={Drift(left):F4}/{Drift(right):F4}");
-        Check("bowls native D pushes the occupied bowl with its mouse and leaves the two empty bowls still",
+        Room.Trace($"Bowls {key} slot={occupied + 1} rat={run:F3} bowl={push:F3} axis={axis:F3} empty={Drift(left):F4}/{Drift(right):F4}");
+        Check($"bowls native {key} pushes the occupied bowl with its mouse and leaves the two empty bowls still",
             pressed && rat.IsControlled && InputController.instance.GetMove() == Vector2.zero &&
             Vector3.Dot(push, axis) > .12f && (run - push).magnitude < .04f && Drift(left) < .01f && Drift(right) < .01f);
         yield return HubKey(Key.T);

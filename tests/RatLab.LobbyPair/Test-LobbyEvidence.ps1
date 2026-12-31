@@ -196,8 +196,8 @@ $expectedErrors = @{
     resetGuestWrites = 'Wrong reset state one-reset-match'
     wrongResetCount = 'Wrong reset record count one'
     missingArmCheck = 'host expected one record matching  OK first reset click only arms confirmation'
-    oldConfigInventory = 'one expected one record matching  config keys=131 advanced=128'
-    oldSkillCount = 'one expected one record matching  config keys=131 advanced=128 numeric=67'
+    oldConfigInventory = 'one expected one record matching  config keys=128 advanced=125'
+    oldSkillCount = 'one expected one record matching  config keys=128 advanced=125 numeric=65'
     extraWardenStep = 'Wrong slider count one-warden'
     wrongRoleFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongSettingsCount = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
@@ -456,12 +456,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $items = @(
                 "Pane=$(Get-LobbyLabel 'page.common' $En)",
                 "$toggleKind=$(Get-LobbyLabel 'host.carry' $En)/$($t[1])",
-                "$toggleKind=$(Get-LobbyLabel 'host.breath' $En)/$($t[1])",
                 "$toggleKind=$(Get-LobbyLabel 'host.cage' $En)/$($t[$Move])",
                 "Head=$(Get-LobbyLabel 'page.cooldowns' $En)"
             )
-            foreach ($entry in @('skill.breath',5),@('skill.breath-cd',20),@('skill.cage-cd',60),
-                @('skill.chef-cd',30)) {
+            foreach ($entry in @('skill.cage-cd',60),@('skill.chef-cd',30)) {
                 $lbl = Get-LobbyLabel $entry[0] $En
                 $items += if ($isHost) { "Step=$lbl/-/$($entry[1])/+" } else { "Value=$lbl/$($entry[1])" }
             }
@@ -583,8 +581,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=136 advanced=128 numeric=67 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=131 advanced=128 numeric=67 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=133 advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=128 advanced=125 numeric=65 hostOnly=1 rats=11 styles=8' }
 
         $source = if ($isHost) { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
         $rows += "labels language=$source readonly=$(!$isHost)"
@@ -859,9 +857,6 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "P`tratlab.advanced/chef`t厨师`tt=chef`t@api:tab.chef",
                 "P`tratlab.advanced/chef/page.common`t厨师通用`t@page.common",
                 (Get-FixRowB 'host.carry' 1 1),
-                (Get-FixRowB 'host.breath' 1 1),
-                (Get-FixRowN 'skill.breath' 5 1 5),
-                (Get-FixRowN 'skill.breath-cd' 20 1 20),
                 (Get-FixRowB 'host.cage' $moveCage 1),
                 (Get-FixRowN 'skill.cage-cd' 60 1 60),
                 "P`tratlab.advanced/chef/page.common/page.cooldowns`t基础冷却`t@page.cooldowns",
@@ -969,7 +964,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -ceq 'badEnd' -and $stage -ceq 'before') { $rules = $rules.Substring(0,$rules.Length - 2) }
             if ($Fault -ceq 'wrongRoot' -and $stage -ceq 'before') { $rules = $rules.Substring(4) }
             if ($Fault -ceq 'oversize' -and $stage -ceq 'before') { $rules += '单' * 11000 }
-            if ($Fault -ceq 'extraChange' -and $stage -ceq 'on') { $rules = $rules.Replace("B`t屏息`t1`td=1","B`t屏息`t0`td=1") }
+            if ($Fault -ceq 'extraChange' -and $stage -ceq 'on') { $rules = $rules.Replace("B`t大房抱鼠加速`t1`td=1","B`t大房抱鼠加速`t0`td=1") }
             if ($Fault -ceq 'stale' -and !$isHost -and $stage -ceq 'on') {
                 $rules = $rules.Replace("F`t$(Get-FixRolePath 'cloak' $false)`t隐行者`t1","F`t$(Get-FixRolePath 'cloak' $false)`t隐行者`t0")
             }
@@ -1050,8 +1045,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
                 'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
                 'wrongResetCount' { $rows = $rows -cnotmatch '^reset stage=reset-tasks ' }
-                'oldConfigInventory' { $rows = $rows.Replace('keys=131 advanced=128','keys=132 advanced=129') }
-                'oldSkillCount' { $rows = $rows.Replace('numeric=67','numeric=68') }
+                'oldConfigInventory' { $rows = $rows.Replace('keys=128 advanced=125','keys=129 advanced=126') }
+                'oldSkillCount' { $rows = $rows.Replace('numeric=65','numeric=66') }
                 'extraWardenStep' { $rows = $rows.Replace('view=warden active=[','view=warden active=[Value=Time to alert (s)/0.6 | ') }
                 'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
                 'wrongSettingsCount' { $rows = $rows.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)") }

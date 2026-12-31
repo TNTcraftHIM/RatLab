@@ -136,8 +136,6 @@ internal static class RoleIntro
 
     internal static RectTransform Panel => _root;
     internal static bool Showing => _root && _root.gameObject.activeInHierarchy;
-    // 左下角搬笼教学仍只占前 8 秒，最后 3 秒留给顶部职业说明。
-    internal static bool ShowCageTip => Showing && Time.unscaledTime < _until - 3f;
 
     internal static void Hide(bool dismiss = true)
     {

@@ -260,11 +260,21 @@ internal static partial class RoomChecks
         // 原版键帽可同时列出键盘和手柄，练习说明只列当前设备。
         string moveLesson = PracticeHud.Copy.Prompt("chef.move", HudArt.Binding("Interact_Use"));
         var status = screen.transform.Find("RatLab Skill/CageMove")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var hud = new TextTable(typeof(NativeHud), "hud");
+        var bar = screen.transform.Find("RatLab Skill")?.GetChild(1);
+        var barName = bar?.Find("Skill")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var barValue = bar?.Find("Time")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var barKey = bar?.Find("Keycap/Key")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var barFill = bar?.Find("Reserve")?.GetComponent<SlicedFilledImage>();
         bool MoveRow(InteractElement e) => e && e.isActiveAndEnabled && e.Enable && e.InteractText.text == action;
         var prompt = screen.InteractElements.FirstOrDefault(MoveRow);
         Check("the door shows one localized hold with the current binding and 0.8s duration", prompt &&
             prompt.ControlText.text == hold && action.Contains("0.8") && screen.InteractElements.Count(MoveRow) == 1 &&
             status && !status.isActiveAndEnabled);
+        Check("move cage bar is ready with the interact binding", bar && bar.gameObject.activeInHierarchy &&
+            barName?.text == hud["cage.name"] && barValue?.text == hud["cage.ready"] &&
+            barKey && barKey.gameObject.activeInHierarchy && barKey.text == HudArt.Binding("Interact_Use") &&
+            barFill && Mathf.Abs(barFill.fillAmount - 1f) < .001f);
         var canvas = (RectTransform)GameCanvas.instance.MyCanvas.transform;
         var hint = prompt ? prompt.InteractText.rectTransform : null;
         var corner = hint ? Rect.PointToNormalized(canvas.rect,
@@ -357,7 +367,6 @@ internal static partial class RoomChecks
             Vector3.Distance(Exercises.Board.transform.position, cage.transform.position) < 1.2f &&
             CageMove.Remaining(chef.OwnerClientId) > 59);
         var cagePin = screen.GetAlertWithId("ratlab-cage");
-        var hud = new TextTable(typeof(NativeHud), "hud");
         string place = CageMove.Name((int)cage.LocationVar.Value);
         Check("a silent five-second word marks the moved cage",
             SignalPin(cagePin, hud["cage.marker"]) && cagePin.MaxTime == 5 &&
@@ -378,11 +387,15 @@ internal static partial class RoomChecks
             h.collider.GetComponentInParent<CageDoorInteractable>() == door ||
             h.collider.GetComponentInParent<TrapRatInteractable>() == cage);
         int left = Mathf.CeilToInt(Jobs.State(chef).MoveWait);
-        Room.Trace($"Cage cooldown aimed={aimed} left={left} visible={status && status.isActiveAndEnabled} " +
-            $"text={status?.text} center={center && center.gameObject.activeInHierarchy}");
-        Check("aiming at the moved cage shows only the remaining cooldown in the status area",
-            aimed && status && status.isActiveAndEnabled && (!center || !center.gameObject.activeInHierarchy) &&
-            (status.text == hud.Format("cage.cooldown", left) || status.text == hud.Format("cage.cooldown", left + 1)));
+        Room.Trace($"Cage cooldown aimed={aimed} left={left} statusVisible={status && status.isActiveAndEnabled} " +
+            $"barVisible={bar && bar.gameObject.activeInHierarchy} barText={barValue?.text} fill={barFill?.fillAmount:F3} center={center && center.gameObject.activeInHierarchy}");
+        Check("aiming at the moved cage shows cooldown on the cage bar without a duplicate status line",
+            aimed && status && !status.isActiveAndEnabled && (!center || !center.gameObject.activeInHierarchy) &&
+            bar && bar.gameObject.activeInHierarchy && barName?.text == hud["cage.name"] &&
+            (barValue?.text == hud.Format("meter.cooldown", left) || barValue?.text == hud.Format("meter.cooldown", left + 1)) &&
+            barKey && barKey.gameObject.activeInHierarchy && barKey.text == HudArt.Binding("Interact_Use") &&
+            barFill && barFill.fillAmount is >= 0f and < .25f);
+        Snapshot("cage-cooldown");
         Check("T follows the moved cage, cooldown prevents a new hold",
             CageMove.Distance(chef) <= Balance.CageMoveReach && left > 0 &&
             !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
@@ -1015,27 +1028,27 @@ internal static partial class RoomChecks
         Snapshot("struggle");
         yield return PressForEscape(rat);
         double escapedAt = game.NetworkManager.ServerTime.Time;
-        rat.SprintAmountVar.Value = 0;
-        rat.IsSprinting = true;
+        double escapeReady = Jobs.EscapeReadyAt(Plugin.Seat(rat));
         yield return Delay(.25f);
-        Check("Fighter escaped", !rat.IsHeldByChef && Capture.BlockSecondsLeft(chef.OwnerClientId) > 0);
+        Check("Fighter escaped", !rat.IsHeldByChef && !chef.HeldRat && Capture.BlockSecondsLeft(chef.OwnerClientId) > 0);
         Check("chef immunity after escape", Jobs.State(chef).EscapeLock is > 9 and <= 10);
         var escape = Jobs.State(rat);
-        Check("escape gives four seconds of free sprint and one 45 second cooldown", escape.Cooldown == 45 &&
-            escape.Wait is > 44 and <= 45 && System.Math.Abs(escape.BoostUntil - escapedAt - 4) < .05 &&
-            rat.IsSprinting && rat.SprintAmountVar.Value == 0);
-        rat.TauntServerRpc();
-        Check("escape prevents an extra cast", Jobs.State(rat).BoostUntil == escape.BoostUntil &&
-            Jobs.State(rat).Wait == escape.Wait);
-        rat.IsSprinting = false;
+        Check("escape starts its own cooldown and leaves burst ready", escape.Struggle == 0 && escape.Cooldown == 45 &&
+            escape.Wait == 0 && escape.BoostUntil == 0 && System.Math.Abs(escapeReady - escapedAt - 45) < .05);
         grip.PickUpRatServerRpc(new(rat), new(chef));
         Check("escape still blocks immediate regrab", !chef.HeldRat && !rat.IsHeldByChef);
+        // 两次起手错开，重新被抱时才能分辨显示的是哪一份冷却。
+        double burstAt = game.NetworkManager.ServerTime.Time;
+        RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
+        var burst = Jobs.State(rat);
+        Check("a fresh press after escape starts an independent burst", burst.Wait is > 44.8f and <= 45 &&
+            System.Math.Abs(burst.BoostUntil - burstAt - 4) < .05 && Jobs.EscapeReadyAt(Plugin.Seat(rat)) == escapeReady);
         yield return Delay(Balance.GrabLockSeconds);
         grip.PickUpRatServerRpc(new(rat), new(chef));
         yield return Delay(.75f);
         var held = Jobs.State(rat);
-        Check("regrab preserves the shared 45 second cooldown", rat.IsHeldByChef && chef.HeldRat == rat &&
-            held.Cooldown == 45 && System.Math.Abs(held.Wait + game.NetworkManager.ServerTime.Time - escapedAt - 45) < .1);
+        Check("regrab shows the original escape cooldown", rat.IsHeldByChef && chef.HeldRat == rat &&
+            held.Cooldown == 45 && System.Math.Abs(held.Wait + game.NetworkManager.ServerTime.Time - escapeReady) < .1);
         // R 重练后按 G 脱手，单独验证自由状态下主动发动。
         Room.Select(Course.Escape);
         yield return Delay(.65f);
@@ -1051,7 +1064,7 @@ internal static partial class RoomChecks
         double sprintAt = game.NetworkManager.ServerTime.Time;
         rat.SprintAmountVar.Value = 0;
         rat.IsSprinting = true;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
         yield return Delay(.25f);
         var sprint = Jobs.State(rat);
         Check("free fighter activates four seconds of stamina on a 45 second cooldown", sprint.Cooldown == 45 &&
@@ -1064,7 +1077,7 @@ internal static partial class RoomChecks
         yield return Delay(.2f);
         Check("fighter sprint leaves chef free to grab", Capture.BlockSecondsLeft(chef.OwnerClientId) == 0 &&
             chef.HeldRat == teammate && teammate.IsHeldByChef);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
         yield return Delay(Mathf.Max(0, (float)(sprintAt + 3.55 - game.NetworkManager.ServerTime.Time)));
         Check("repeat F leaves the active stamina deadline unchanged", rat.IsSprinting && rat.SprintAmountVar.Value == 0 &&
             Jobs.State(rat).BoostUntil == sprint.BoostUntil);
@@ -1072,9 +1085,12 @@ internal static partial class RoomChecks
         Check("empty sprint stops at expiry during cooldown", !rat.IsSprinting && Jobs.State(rat).Wait is > 39 and < 42);
         grab.DropRatServerRpc(new(teammate), new(chef));
         grip.PickUpRatServerRpc(new(rat), new(chef));
-        yield return Delay(.2f);
-        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
-        Check("fighter on cooldown can still start a normal tug", rat.IsHeldByChef && Jobs.State(rat).Struggle == 1 &&
+        yield return Delay(.65f);
+        yield return PressPullKey();
+        Check("a cooling burst still allows the first escape press", rat.IsHeldByChef && chef.HeldRat == rat &&
+            Jobs.State(rat) is { Struggle: 1, Wait: 0, EscapeLock: 0 });
+        grip.DropRatServerRpc(new(rat), new(chef));
+        Check("release shows the original burst cooldown", !rat.IsHeldByChef && !chef.HeldRat &&
             System.Math.Abs(Jobs.State(rat).Wait + game.NetworkManager.ServerTime.Time - sprintAt - 45) < .1);
         Room.Select(Course.Rescue);
         Exercises.Wall();
@@ -1242,18 +1258,6 @@ internal static partial class RoomChecks
             !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).Cooldown == 30);
         yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan));
         Check("no moving rat", Jobs.State(chef).Cue == Cue.Miss && Jobs.State(chef).Wait > 0);
-        chef.MovementStateVar.Value = ChefMovementState.Prone;
-        yield return Delay(.85f);
-        Check("prone breath starts for this chef", Jobs.State(chef).HiddenUntil > chef.NetworkManager.ServerTime.Time &&
-            Jobs.State(chef).HiddenActor == chef.NetworkObjectId &&
-            Stealth.Hidden(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time) &&
-            !Stealth.Hidden(rat.NetworkObjectId, chef.NetworkManager.ServerTime.Time));
-        Snapshot("breath");
-        yield return Delay(.1f);
-        chef.MovementStateVar.Value = ChefMovementState.Default;
-        yield return Delay(.25f);
-        Check("standing breaks stealth", Jobs.State(chef).HiddenUntil == 0 && Jobs.State(chef).BreathWait > 19 &&
-            !Stealth.Hidden(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time));
         Session.Style = ChefStyle.Scarecrow;
         Room.Select(Course.Listening);
         yield return Delay(.75f);
