@@ -1,7 +1,7 @@
 key	Chinese (Simplified)	English
 menu.title	地窖双廊示例	Cellar Split sample
 config.overwrite	允许覆盖已有的 Practice.room（默认关闭，防止误覆写旧图）	Allow overwriting an existing Practice.room (disabled by default to protect existing maps)
-config.source-file	可选：手动填一份本地 .room 文件路径，用来演示 RoomFile.TryImportHostMap	Optional: user-chosen local .room file path for demonstrating RoomFile.TryImportHostMap
+config.source-file	可选：手动填写一份本地 .room 地图文件路径，供面板中的导入按钮读取	Optional: local .room map file path used by the file import button
 option.overwrite	允许覆盖已有 Practice.room	Allow overwriting existing Practice.room
 button.import-embedded	导入内置样例（地窖双廊）	Import bundled sample (Cellar Split)
 button.import-file	导入指定的 .room 文件	Import selected .room file
@@ -10,10 +10,21 @@ source.embedded	内置样例	Bundled sample
 source.file	指定文件	Selected file
 status.idle	尚未执行导入；只有房主点击按钮后才会写入 Practice.room。	No import run yet. Practice.room is only written when the host clicks a button.
 status.missing-resource	导入失败 · 找不到内置样例资源	Import failed · Missing bundled sample resource
-status.no-file	尚未填写文件路径 · 请先在 example.cellarsplit.cfg 填写 [Import] SourceRoomFile	No file selected · Set [Import] SourceRoomFile in example.cellarsplit.cfg first
+status.no-file	尚未填写地图文件路径 · 请先在配置文件 example.cellarsplit.cfg 中填写地图路径	No map file selected · Set the map file path in example.cellarsplit.cfg first
 status.imported	{0}导入成功 · SHA {1} · 鼠窝到水槽 {2} 格 · 水槽到服务铃 {3} 格	{0} imported · SHA {1} · Nest to valve {2} cells · Valve to bell {3} cells
 status.import-failed	{0}未导入 · {1}	{0} not imported · {1}
 status.import-failed-line	{0}未导入 · 第 {2} 行 · {1}	{0} not imported · Line {2} · {1}
+error.destination-exists	已有 Practice.room，请先勾选允许覆盖	Practice.room already exists; allow overwriting first
+error.source-not-found	找不到指定的地图文件	Selected map file not found
+error.invalid-name	地图文件名不合规	Invalid map file name
+error.reparse-point	不支持符号链接或目录联接	Symbolic links and junctions are not supported
+error.io	读写地图文件失败	Could not read or write the map file
+error.empty-file	地图文件为空	Map file is empty
+error.file-too-large	地图文件超过大小限制	Map file exceeds the size limit
+error.invalid-utf8	文件不是有效的 UTF-8 文本	File is not valid UTF-8 text
+error.invalid-header	文件头不是受支持的拼房格式	Unsupported room map header
+error.invalid-destination	目标配置目录不可用	Target config folder is unavailable
+error.invalid-layout	地图布局或规则不合规	Map layout or rules are invalid
 snapshot.waiting	等待房主普通对抗快照。	Waiting for a host versus match snapshot.
 snapshot.none	当前没有进行中的对局快照。	No active match snapshot.
 snapshot.active	对局 #{0} · 目标 {1} · 地点 {2} · 交互物 {3}	Round #{0} · Goals {1} · Landmarks {2} · Interactables {3}

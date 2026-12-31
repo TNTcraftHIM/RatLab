@@ -225,10 +225,14 @@ internal static class NativeRemix
     internal static void Clear()
     {
         _floors.Clear();
-        if (!Root)
+        if (Root is null)
             return;
-        Root.SetActive(false);
-        Object.Destroy(Root);
+        // 断开时场景可能已经卸载，Unity 对象等于 null，仍要清空静态状态并还原站点缓存。
+        if (Root)
+        {
+            Root.SetActive(false);
+            Object.Destroy(Root);
+        }
         Root = null;
         Layout = Spot = 0;
         RoomStations.Restore();

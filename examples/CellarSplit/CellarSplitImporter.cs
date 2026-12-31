@@ -135,10 +135,11 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
                     _lastValveToBellCells));
                 break;
             case ImportState.Failed:
-                string failedSource = _lastImportFromFile ? Copy["source.file"] : Copy["source.embedded"];
+                Caption failedSource = Copy.Label(_lastImportFromFile ? "source.file" : "source.embedded");
+                Caption failedReason = Copy.Label(ErrorReasonKey(_lastErrorCode));
                 panel.Note(_lastErrorLine > 0
-                    ? Copy.Format("status.import-failed-line", failedSource, _lastErrorCode, _lastErrorLine)
-                    : Copy.Format("status.import-failed", failedSource, _lastErrorCode));
+                    ? Copy.Label("status.import-failed-line", failedSource, failedReason, _lastErrorLine)
+                    : Copy.Label("status.import-failed", failedSource, failedReason));
                 break;
         }
     }
@@ -234,6 +235,21 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
         Debug.LogWarning($"[CellarSplit] Import rejected source={sourceTag} code={error.Code} " +
             $"line={error.Line} field={fieldLog} message={error.Message}");
     }
+
+    private static string ErrorReasonKey(RoomImportErrorCode code) => code switch
+    {
+        RoomImportErrorCode.DestinationExists => "error.destination-exists",
+        RoomImportErrorCode.SourceNotFound => "error.source-not-found",
+        RoomImportErrorCode.InvalidName => "error.invalid-name",
+        RoomImportErrorCode.ReparsePointRejected => "error.reparse-point",
+        RoomImportErrorCode.IoError => "error.io",
+        RoomImportErrorCode.EmptyFile => "error.empty-file",
+        RoomImportErrorCode.FileTooLarge => "error.file-too-large",
+        RoomImportErrorCode.InvalidUtf8 => "error.invalid-utf8",
+        RoomImportErrorCode.InvalidHeader => "error.invalid-header",
+        RoomImportErrorCode.InvalidDestination => "error.invalid-destination",
+        _ => "error.invalid-layout"
+    };
 
     private static byte[] ReadEmbeddedSample()
     {
