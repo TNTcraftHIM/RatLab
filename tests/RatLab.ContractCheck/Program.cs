@@ -2434,7 +2434,8 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["Acceleration"] = "Trickster",
     ["Scout"] = "Scout",
     ["ScoutRest"] = "Scout",
-    ["ScoutRecharge"] = "Scout"
+    ["ScoutRecharge"] = "Scout",
+    ["TarotCooldown"] = "TarotReader"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -2521,7 +2522,8 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     // 没有滑条的字段，对应的职业必须已经登记。
     var moved = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
     moved.ExceptWith(bound);
-    var ported = plugin.Types.Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a => a.AttributeType.Name == "BuiltInRoleAttribute")))
+    var ported = plugin.GetTypes().Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a =>
+        a.AttributeType.Name == "BuiltInRoleAttribute")))
         .Select(t => t.Name).ToHashSet();
     var owners = MovedNumbers();
     Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
@@ -3189,9 +3191,20 @@ static void CheckPresses(ModuleDefinition plugin)
         valid.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && valid.Next.Operand is Instruction reject && reject.Offset > accept.Offset,
         "Validate the received press before dispatch.");
 
+    // 只有明确接收拉扯的职业才累计抱持中的按键。其它职业即使被抱着按键，
+    // 也不能污染同一张 Grips 表，或被误当成普通挣扎。
+    var heldPress = plugin.GetType("RatLab.Advanced.RoleRuntime").Methods.Single(m =>
+        m.Name == "Press" && m.Parameters.Count == 2);
+    var tugGate = heldPress.Body.Instructions.Single(i => i.Operand is MethodReference
+    { DeclaringType.Name: "RoleGate", Name: "TakesTug" });
+    var countPress = heldPress.Body.Instructions.Single(i => i.Operand is MethodReference
+    { DeclaringType.Name: "RoleRuntime", Name: "CountPress" });
+    Require(tugGate.Offset < countPress.Offset,
+        "Gate held-press counting by RoleGate.TakesTug before touching the struggle counter.");
+
     // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
     var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
-    var routes = Cases(dispatch, i => ReadsSaved(job.Next, i));
+    var routes = Cases(dispatch, i => i == job || ReadsSaved(job.Next, i));
     var roles = new[] { ("Puppeteer", "RequestPuppet") };
     Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
     foreach (var (name, entry) in roles)
@@ -3253,26 +3266,23 @@ static void CheckCardActions(ModuleDefinition plugin)
         jobs.Single(f => f.Name == "Tarot").Constant is 14 && jobs.Count(f => f.IsLiteral) == 15,
         "Keep the existing job codes and assign 14 to Tarot.");
     // 追到实际传给冷却判定的委托，避免把瞄准预览当成发动。
-    var callbacks = Calls(Method("Jobs", "TryUse"), Method("Cooldowns", "TryUse").FullName, 2)
+    var callbacks = Calls(Method("Jobs", "TryUse"), Method("Cooldowns", "TryUse").FullName, 1)
         .Select(i => i.Previous.Previous).ToArray();
     Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
         "Each rat skill must provide an activation callback.");
     var acts = callbacks.Select(i => ((MethodReference)i.Operand).Resolve()).ToArray();
-    foreach (var target in new[] { Method("Tarot", "Draw"), Method("Puppet", "TryStart") })
+    foreach (var target in new[] { Method("Puppet", "TryStart") })
         Calls(acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName)),
             target.FullName, hasThis: false);
-    var tarot = Method("Jobs", "UseTarot");
-    var wait = Calls(tarot, Method("Cooldowns", "Wait").FullName)[0];
-    Require(wait.Previous.OpCode.Code == Code.Ldarg_2 && wait.Offset < Call(tarot, "Jobs", "TryUse").Offset,
-        "Recheck the cooldown at the reported cast time before using the shared rat activation path.");
-    Call(Method("LocalView", "SendAimed"), "Tarot", "Request");
-    Require(Call(Method("Tarot", "Request"), "Session", "RequestTarot").Previous.Operand is MethodReference { FullName: clock },
-        "Timestamp the selected Tarot target with server time.");
-    // 请求里不带施法者编号，只能由连接查出当前身体。
-    var request = Method("Plugin", "RequestTarot");
-    Require(!Method("Session", "RequestTarot").Parameters.Concat(request.Parameters).Any(p => p.Name is "caster" or "actor") &&
-        Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
-        Calls(request, tarot.FullName, hasThis: false)[0].Offset, "Resolve the caster from the requesting connection.");
+    // Tarot 已迁移到 Role API。按键统一从 LocalView 进入 RoleRuntime，再由
+    // RoleRun 执行具体 RoleLogic，不能继续要求旧 Jobs.UseTarot/RequestTarot 路径。
+    var tarotReader = Method("TarotReader", "OnUse");
+    Calls(tarotReader, Method("Tarot", "Draw").FullName, hasThis: false);
+    Calls(tarotReader, Method("Tarot", "LastDraw").FullName, hasThis: false);
+    Require(plugin.GetTypes().Where(t => t.FullName.StartsWith("RatLab.Advanced.RoleRun", StringComparison.Ordinal))
+            .SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+            .Any(i => i.Operand is MethodReference { Name: "RunUse" }),
+        "Route registered Tarot input through RoleRuntime and RoleRun instead of a legacy Jobs entry.");
     CheckTarotDraw(plugin);
 
     var begin = Method("ChefSkills", "Begin");
@@ -3312,10 +3322,10 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     static bool ResultField(Instruction i, string name) =>
         i.Operand is FieldReference { DeclaringType.Name: "TarotResult" } field && field.Name == name;
 
-    // 笼内可用职业的完整名单由 CageSkillTests 对照。瞄准和房主复核都不能再套用仅限笼外的定位条件。
-    Call(Method("LocalView", "SendAimed"), "RatStatus", "CageBlocks");
-    Call(Method("Jobs", "TryUse"), "RatStatus", "CageBlocks");
-    Call(Method("RatStatus", "CageBlocks"), "SkillRules", "CanUseInCage");
+    // 笼内可用职业由 RoleInfo.AllowWhile 决定。输入先经过 RoleRuntime 的
+    // 通用情形门禁，再交给 Tarot 自己的 Ready/Draw，不能再依赖旧 Jobs.CageBlocks。
+    var roleInput = Method("LocalView", "PressRole");
+    Calls(roleInput, Method("RoleRuntime", "Blocked").FullName, hasThis: false);
     var ready = Method("Tarot", "Ready");
     Call(ready, "RatStatus", "Free");
     var aim = Method("Tarot", "Aim");
