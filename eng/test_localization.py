@@ -47,6 +47,8 @@ SAME_TEXT = {
         "Treating and opening a cage share one timing check. Only the misses differ.",
     ("practice", frozenset({"hub.drop", "puppet.drop"})):
         "Two drills use the same key for the same action.",
+    ("medium", frozenset({"medium", "job.medium"})):
+        "The built-in role name and the legacy roster name intentionally match.",
 }
 
 
@@ -57,10 +59,10 @@ def role_numbers(code):
 ROLES = built_in_roles(sources())
 ROLE_TABLES = {ROOT / f"src/RatLab.Advanced/Text/{name}.tsv": (name, code) for name, code in ROLES.items()}
 # RoleSheet.Fill puts these in. {cooldown} is the cooldown all chefs share when a role has none of its own.
-# {target} is the player the role has selected. A capital letter starts the name of an input action of the game.
+# {target} is the player the role has selected. {distance} is the selected target's distance. A capital letter starts the name of an input action of the game.
 INPUTS = set(re.findall(r'"(\w+)"', re.search(r"\bInputs =\s*\{([^}]+)\}", (
     ROOT / "src/RatLab.API/RoleCheck.cs").read_text(encoding="utf-8-sig"))[1]))
-ROLE_NAMES = {path: {"key", "cooldown", "target"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
+ROLE_NAMES = {path: {"key", "cooldown", "target", "distance"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
 
 
 def message_parts(text):

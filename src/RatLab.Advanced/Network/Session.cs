@@ -11,8 +11,6 @@ internal static partial class Session
 {
     // 旧房主可能先发角色帧，客机不能只依靠房主的版本核对。
     internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;
-    // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
-    internal const byte Afterlife = 5;
     private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison | TaskFeatures.PoisonTraps;
     private const int HeadBytes = sizeof(uint) + sizeof(byte);
     private static NetworkManager _network;
@@ -165,15 +163,15 @@ internal static partial class Session
         cleanup.Finish();
     }
 
-    // 0 为厨师主技能或离体归位，1～3 选流派，4 请求候选，5 为死后借尸。
+    // 0 为厨师主技能，1～3 选流派，4 请求候选。
     public static void RequestAction(byte action = 0)
     {
-        if (!Roles || action > Afterlife)
+        if (!Roles || action > 4)
             return;
         if (_host)
         {
-            if (action is 0 or Afterlife)
-                Plugin.RequestAction(_network.LocalClientId, action == Afterlife);
+            if (action == 0)
+                Plugin.RequestAction(_network.LocalClientId);
             else
                 Plugin.RequestChoice(_network.LocalClientId, action);
             return;
@@ -401,8 +399,8 @@ internal static partial class Session
                 break;
             case Message.Action:
                 reader.ReadByteSafe(out byte action);
-                if (action is 0 or Afterlife)
-                    Plugin.RequestAction(sender, action == Afterlife);
+                if (action == 0)
+                    Plugin.RequestAction(sender);
                 else if (action <= 4)
                     Plugin.RequestChoice(sender, action);
                 break;

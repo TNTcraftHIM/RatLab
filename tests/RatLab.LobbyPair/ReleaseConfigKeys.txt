@@ -29,7 +29,6 @@ ratlab.advanced	Match	SkillSlots
 ratlab.advanced	Match	Tasks
 ratlab.advanced	Match	Traps
 ratlab.advanced	Rats	Glider
-ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
@@ -61,9 +60,6 @@ ratlab.advanced	Skills	MoleSwapTenths
 ratlab.advanced	Skills	PuppetCd
 ratlab.advanced	Skills	PuppetCost
 ratlab.advanced	Skills	PuppetDrainTenths
-ratlab.advanced	Skills	Spirit
-ratlab.advanced	Skills	SpiritRecharge
-ratlab.advanced	Skills	SpiritRest
 ratlab.advanced	Skills	WallCost
 ratlab.advanced	Tarot	Angel
 ratlab.advanced	Tarot	Death
@@ -136,3 +132,7 @@ ratlab.rooms	Match	Layout
 ratlab.rooms	Match	Mode
 ratlab.rooms	Match	Room
 ratlab.rooms	Match	Screen
+ratlab.advanced	medium	Enabled
+ratlab.advanced	medium	refill
+ratlab.advanced	medium	reserve
+ratlab.advanced	medium	rest

@@ -12,7 +12,7 @@ internal static partial class Projection
         if (!ghost.IsServer)
             return ghost.IsOwner && ghost.IsControlled && LocalView.TryGetActorFrame(ghost, out var state) &&
                 state.Job == Job.Medium && state.BoostUntil == 0;
-        return FirstLife.Skill(ghost) == Job.Medium;
+        return RoleRuntime.AsGhost(ghost.OwnerClientId) == Job.Medium;
     }
 
     internal static bool TryRevive(ulong owner)
@@ -22,7 +22,7 @@ internal static partial class Projection
         var vessel = Destination(ghost, null);
         if (!vessel || !Inhabit(ghost, vessel, null))
             return false;
-        FirstLife.Consume(owner);
+        RoleRuntime.ConsumeLife(owner);
         CageHunger.Revived(owner);
         return true;
     }
@@ -39,7 +39,7 @@ internal static partial class Projection
             if (!rat || !rat.IsSpawned || rat.RatStateVar.Value == RatController.RatState.Dead ||
                 rat.OwnerClientId != owner || rat.ControllingClientIdVar.Value != owner)
                 continue;
-            FirstLife.Consume(owner);
+            RoleRuntime.ConsumeLife(owner);
             CageHunger.Revived(owner);
             return;
         }

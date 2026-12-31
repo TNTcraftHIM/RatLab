@@ -74,7 +74,7 @@ internal static partial class NativeHud
 
         string key = role.Passive || (!ready && active == 0f) ? null : HudArt.Binding(input);
         _primary.Tint(SkillColor(free && key != Unbound, view.Glow ?? active > 0f));
-        string value, hint = view.Hint is { } line && sheet != null ? Line(sheet, line).Replace("{target}", Target(view)) : null;
+        string value, hint = view.Hint is { } line && sheet != null ? Hint(sheet, view, line) : null;
         if (OwnBar(role))
         {
             value = view.Status;
@@ -134,4 +134,28 @@ internal static partial class NativeHud
     // 选中的是谁写在技能条右侧。选中的是物品就只亮轮廓。
     private static string Target(RoleStage view) => view.Target && view.Target.TryGetComponent<PlayerController>(out var player)
         ? TarotHud.Name(player) : null;
+
+    private static string Hint(RoleSheet sheet, RoleStage view, string line)
+    {
+        string text = Line(sheet, line);
+        if (text.Contains("{target}"))
+            text = text.Replace("{target}", Target(view));
+        if (text.Contains("{distance}"))
+        {
+            string distance = Distance(view);
+            if (distance == null)
+                return null;
+            text = text.Replace("{distance}", distance);
+        }
+        return text;
+    }
+
+    private static string Distance(RoleStage view)
+    {
+        if (!view.Target || !view.Target.TryGetComponent<PlayerController>(out var target) ||
+            !view.Player || !view.Player.CharacterController || !target.CharacterController)
+            return null;
+        return Vector3.Distance(view.Player.CharacterController.transform.position,
+            target.CharacterController.transform.position).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+    }
 }

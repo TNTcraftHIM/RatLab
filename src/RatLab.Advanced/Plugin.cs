@@ -126,7 +126,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                     NativeHud.DuelMiss();
             }
             else
-                Session.RequestAction(LocalView.Afterlife ? Session.Afterlife : (byte)0);
+                Session.RequestAction();
         }
         else
         {
@@ -266,18 +266,13 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         Jobs.End();
     }
 
-    internal static void RequestAction(ulong sender, bool afterlife = false)
+    internal static void RequestAction(ulong sender)
     {
         if (!CanUseRoles)
             return;
         uint epoch = Session.Epoch;
         var player = Round.ControlledPlayer(sender);
-        bool used = player switch
-        {
-            ChefController chef when !afterlife => ChefSkills.Begin(chef),
-            GhostController => Jobs.Return(sender, afterlife),
-            _ => false
-        };
+        bool used = player is ChefController chef && ChefSkills.Begin(chef);
         // 放物、替换身体等原版回调都可能在技能返回前结束本局。
         if (used && CanUseRoles && Session.Epoch == epoch)
         {

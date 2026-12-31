@@ -102,7 +102,7 @@ internal static class RatStatus
 
     // 还没改用 Round.Occupy 的几处。改完一处删一处。
     internal static bool PulledAway(PlayerController player) => Duel.Fighting(player) ||
-        (player is RatController rat && (Puppet.IsShell(rat) || Projection.IsBody(rat)));
+        (player is RatController rat && Puppet.IsShell(rat));
 
     internal static bool Stunned(PlayerController player) => player is RatController rat ? rat.IsStunnedOrDead() :
         player is ChefController chef && Duel.Stunned(chef);
