@@ -20,7 +20,7 @@ internal sealed class FieldEffects : MonoBehaviour
     private Patrol _patrol;
     private StandIn _pose;
     private Vector3 _point;
-    private float _yaw, _blend;
+    private float _yaw, _blend, _decoySeconds;
     private double _nextSend;
     private bool _alerted;
     private DecoyGroup _decoys;
@@ -105,12 +105,11 @@ internal sealed class FieldEffects : MonoBehaviour
                 QueryTriggerInteraction.Ignore));
     }
 
-    internal static bool TryDecoy(RatController rat, float? yaw = null)
+    internal static bool TryDecoy(RatController rat, float heading)
     {
         if (!Floor(rat.CharacterController.transform.position, out var floor) || !rat.IsGroundedOrClimbing)
             return false;
         // 只锁定按键瞬间的水平朝向。原版模型旋转有平滑延迟，不能拿它当镜面。
-        float heading = yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y;
         var direction = Quaternion.Euler(0, heading, 0) * Vector3.forward;
         var origin = rat.AllVisuals.position;
         origin.y = floor.point.y;
@@ -383,7 +382,7 @@ internal sealed class FieldEffects : MonoBehaviour
                 return;
         }
         else if (cast.Kind is not (EffectKind.Rat or EffectKind.Bowl) || actor is not RatController ||
-            !MirrorMotion.Active(cast.Start, now))
+            !MirrorMotion.Active(cast.Start, now, Trickster.DecoySeconds))
             return;
         if (!_root)
             _root = new GameObject("RatLab · 场景技能");
@@ -394,6 +393,7 @@ internal sealed class FieldEffects : MonoBehaviour
         effect._cast = cast;
         if (cast.Kind is EffectKind.Rat or EffectKind.Bowl)
         {
+            effect._decoySeconds = Trickster.DecoySeconds;
             anchor.position -= anchor.forward * DecoyFormation.RadiusFor(cast.Kind == EffectKind.Bowl);
             effect._decoys = new DecoyGroup((RatController)actor, cast);
             if (!effect._decoys.Follow(anchor))
@@ -437,7 +437,7 @@ internal sealed class FieldEffects : MonoBehaviour
         double now = game.NetworkManager.ServerTime.Time;
         if (_cast.Kind is EffectKind.Rat or EffectKind.Bowl)
         {
-            if (!MirrorMotion.Active(_cast.Start, now) || !_decoys.Follow())
+            if (!MirrorMotion.Active(_cast.Start, now, _decoySeconds) || !_decoys.Follow())
                 Destroy(gameObject);
             return;
         }

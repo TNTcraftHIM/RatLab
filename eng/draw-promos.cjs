@@ -1,4 +1,4 @@
-// Rebuild the three standalone Rat Lab illustrations. The lettering comes
+// Rebuild the four standalone Rat Lab illustrations. The lettering comes
 // unmodified from the two plain-A wordmarks. The flashlight carries the flask.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -127,6 +127,11 @@ const work = {
     kitchen(928, 484, 1.25), counter(-68, 1192, .98),
     helpers([[65,1242,1.4],[1071,1312,1.28],[279,1622,1.7],[867,1571,1.4],[736,1724,1.55]]),
     spotlight(600, 591, 1.19, true), mark("line",81,105,1038)
+  ]),
+  social: sheet(1280, 640, 820, 300, 860, 515, 80, [
+    kitchen(1104, 108, .68), counter(58, 492, .7),
+    helpers([[146,518,.86],[364,512,.82],[296,558,.92],[476,552,.98],[1186,466,.8]]),
+    spotlight(892, 0, .74, false), mark("stack",84,64,396)
   ])
 };
 

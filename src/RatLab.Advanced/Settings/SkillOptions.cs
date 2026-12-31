@@ -65,17 +65,6 @@ internal sealed class SkillOptions
         PoisonSeconds = new Slider(config, nameof(Plugin.PoisonSeconds), "trap.poison-seconds", PoisonClock.DefaultSeconds,
             PoisonClock.Range, 1);
 
-        _rats[Job.Trickster] = new[]
-        {
-            Bind(nameof(Tuning.TricksterCd), "skill.decoy-cd",
-                _values.TricksterCd, SkillRanges.TricksterCd, n => _values.TricksterCd = n),
-            Bind(nameof(Tuning.SixDecoyTenths), "skill.decoy",
-                _values.SixDecoyTenths, SkillRanges.SixDecoyTenths, n => _values.SixDecoyTenths = n, 10),
-            Bind(nameof(Tuning.SixDecoyBoostSeconds), "skill.boost",
-                _values.SixDecoyBoostSeconds, SkillRanges.SixDecoyBoostSeconds, n => _values.SixDecoyBoostSeconds = n),
-            Bind(nameof(Tuning.Acceleration), "skill.acceleration",
-                _values.Acceleration, SkillRanges.Acceleration, n => _values.Acceleration = n)
-        };
         _rats[Job.Fighter] = new[]
         {
             Bind(nameof(Tuning.FighterCd), "skill.fighter-cd",
