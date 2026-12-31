@@ -19,7 +19,7 @@ public sealed partial class TrioProbe
         _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5" or "terrain-6";
     private static bool Mix => _scenario == "mix";
     private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
-    private static int ComboRounds => _scenario == "reorder-new" ? 6 :
+    private static int ComboRounds => _scenario == "reorder-new" ? 5 :
         NewMapCase || OpenKitchenCase || GravityAnomalyCase || EastLoopCase ? 3 : DispatchCase ? 5 : FourTablesCase ? 2 :
         ReorderTasks ? 6 : ReorderCase ? (_scenario == "reorder" ? 3 : 4) :
         ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
@@ -86,7 +86,7 @@ public sealed partial class TrioProbe
             _retrySeed = seed;
         _retrySync ??= __instance;
         _badRetry |= !ReferenceEquals(_retrySync, __instance) || seed != _retrySeed || drawing != null ||
-            (byte)Read(__instance, "_shortcut") != 29 || (int)Read(__instance, "OfferBytes") != 6;
+            (byte)Read(__instance, "_shortcut") != 30 || (int)Read(__instance, "OfferBytes") != 6;
         if (Host)
         {
             var load = Game.WaitingForClientsEvent;
@@ -124,11 +124,13 @@ public sealed partial class TrioProbe
         Flag("Match", "Tasks", Host && PresetTasks);
         Flag("Match", "RandomPhone", false);
         Flag("Match", "ExpandedGoals", false);
+        Flag("Match", "FastPoison", false);
+        Flag("Match", "PoisonTraps", false);
         foreach (string name in new[] { "ShuffleGoals", "ShuffleRitual", "ShuffleWalls", "ShuffleEquipment", "ShuffleSafe" })
             Flag("Match", name, true);
         foreach (var key in config.Keys.ToArray())
-            if (key.Section is "Rats" or "Chef" && config.TryGetEntry<bool>(key, out var entry))
-                entry.Value = key.Section == "Rats" ? key.Key == "Scout" : key.Key == "Listen";
+            if (key.Section != "Match" && key.Key == "Enabled" && config.TryGetEntry<bool>(key, out var entry))
+                entry.Value = key.Section is "scout" or "listen";
     }
 
     // 一局沿用进阶自然抽签。之后两局指定已有主表行，分别覆盖电视搬走且纸签移入、电视留在原地。

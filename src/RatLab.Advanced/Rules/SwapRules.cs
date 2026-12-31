@@ -15,12 +15,15 @@ internal static class SwapRules
         return index < previous ? index : index + 1;
     }
 
+    // Steam 昵称最长 32 个字符，正常的名字都写得全。
+    private const int LongestName = 32;
+
     public static string DisplayName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
             return null;
         var text = new System.Globalization.StringInfo(name.Trim().Replace('\r', ' ').Replace('\n', ' '));
-        return text.LengthInTextElements <= 12 ? text.String : text.SubstringByTextElements(0, 11) + "…";
+        return text.LengthInTextElements <= LongestName ? text.String : text.SubstringByTextElements(0, LongestName - 1) + "…";
     }
 
     public static bool CanTrade(bool casterInside, bool targetInside, float squaredDistance) =>

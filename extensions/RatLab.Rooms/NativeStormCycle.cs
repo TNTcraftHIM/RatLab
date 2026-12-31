@@ -35,9 +35,6 @@ internal static class NativeStormCycle
 
     private static readonly Color MoonCrimsonColor = new(1.00f, 0.22f, 0.30f);
     private static readonly Color ThunderCrimsonColor = new(0.95f, 0.32f, 0.58f);
-    private static readonly Color LitFilterColor = new(1.00f, 0.76f, 0.82f);
-    private static readonly Color WarningFilterColor = new(0.97f, 0.68f, 0.79f);
-    private static readonly Color DarkFilterColor = new(0.92f, 0.56f, 0.74f);
     private static readonly Color VignetteBloodColor = new(0.28f, 0.03f, 0.08f);
     private static readonly Color CandleAmberColor = new(1.00f, 0.56f, 0.22f);
     private static readonly Color WindowCrimsonColor = new(1.00f, 0.14f, 0.28f);
@@ -51,7 +48,7 @@ internal static class NativeStormCycle
         ("LightSwitch (4)", new Vector3(7.795f, 1.527f, -11.201f))
     };
 
-    // 52 盏确定性浮空烛海坐标（32 餐厅 + 10 西南吧厨区 + 10 西北备餐/北厅区），均避开墙体、吊灯与橱柜。
+    // 62 盏确定性浮空烛海坐标（32 餐厅 + 10 西南吧厨区 + 10 西北备餐/北厅区 + 10 办公室、储藏室和洗手间），均避开墙体、吊灯与橱柜。
     private static readonly Vector3[] FloatingCandleSpots =
     {
         // Dining Hall (32): x ∈ [2.9, 14.7], z ∈ [-8.9, 7.7], y ∈ [2.25, 3.80]
@@ -74,8 +71,34 @@ internal static class NativeStormCycle
         // Kitchen / West-North zone (10): x ∈ [-5.3, 0.5], z ∈ [0.9, 7.4], y ∈ [2.25, 3.05]
         new(-4.45f, 2.45f, 1.55f), new(-4.20f, 2.75f, 3.35f), new(-4.40f, 2.50f, 5.15f), new(-4.10f, 2.80f, 6.75f),
         new(-1.95f, 2.55f, 1.45f), new(-0.10f, 2.40f, 1.75f), new(-1.65f, 2.85f, 3.40f), new(0.20f, 2.65f, 3.85f),
-        new(0.15f, 2.50f, 5.95f), new(-1.85f, 2.60f, 6.85f)
+        new(0.15f, 2.50f, 5.95f), new(-1.85f, 2.60f, 6.85f),
+
+        // 办公室 (4)、储藏室 (4)、洗手间前室 (2)：暗下来时原版的灯全灭，没有这几盏就是一片黑。
+        new(-11.50f, 2.55f, -0.50f), new(-8.50f, 2.75f, 1.00f), new(-7.50f, 2.45f, -1.60f), new(-10.50f, 2.65f, -3.90f),
+        new(-4.30f, 2.55f, -15.10f), new(-1.10f, 2.70f, -15.50f), new(-3.60f, 2.45f, -18.10f), new(-0.40f, 2.60f, -18.60f),
+        new(7.30f, 2.50f, -12.30f), new(10.60f, 2.60f, -13.70f)
     };
+
+    /// <summary>整幅画面的调色。红色交给月光、洗墙灯和暗角，滤镜只留一点底色，整屏泛红看久了刺眼。</summary>
+    private readonly struct Grade
+    {
+        internal readonly Color Filter;
+        internal readonly float Exposure, Contrast, Vignette, Moon;
+
+        internal Grade(Color filter, float exposure, float contrast, float vignette, float moon)
+        {
+            Filter = filter;
+            Exposure = exposure;
+            Contrast = contrast;
+            Vignette = vignette;
+            Moon = moon;
+        }
+    }
+
+    // 曝光单位是档，每档亮一倍。月光是原版强度的倍数。都待试玩。
+    private static readonly Grade LitGrade = new(new Color(1.00f, 0.97f, 0.97f), 0.8f, 4f, 0.14f, 1.15f);
+    private static readonly Grade WarningGrade = new(new Color(1.00f, 0.96f, 0.97f), 0.7f, 4f, 0.17f, 0.85f);
+    private static readonly Grade DarkGrade = new(new Color(1.00f, 0.95f, 0.96f), 0.4f, 4f, 0.20f, 0.40f);
 
     private readonly struct BloodMoonLightSpec
     {
@@ -99,18 +122,29 @@ internal static class NativeStormCycle
         }
     }
 
-    // 8 盏无阴影 OfficePoint 氛围灯：5 盏暖琥珀烛海天幕灯 + 3 盏东/北 BigWindow 血月洗墙灯；暗幕下大幅压低至 0.06–0.11× 以保证 sRGB 伽马压缩后 Lit/Dark >= 1.8x。
+    // 暗下来时烛光一直亮着，路线、笼子和任务点还看得清，只有月光和原版的灯大幅压低。
+    // 大厅和前厅另有桌烛，压到四成才看得出变暗。吧台靠大厅南边那盏，留六成。后面几间只剩烛光，一点不减。
+    // 练习房 12 个机位的平均亮度，亮场是暗场的 2.4 倍，大厅 1.7 倍，前厅 1.5 倍。
+    private const float HallDark = 0.4f, BarDark = 0.6f, BackDark = 1f;
+
+    // 11 盏无阴影 OfficePoint 氛围灯：8 盏暖琥珀烛海天幕灯 + 3 盏东/北 BigWindow 血月洗墙灯。
     private static readonly BloodMoonLightSpec[] BloodMoonLightSpecs =
     {
-        new("Candle canopy dining S", new Vector3(8.50f, 3.05f, -6.10f), CandleAmberColor, 8.0f, 0.42f, 0.08f, true),
-        new("Candle canopy dining C", new Vector3(9.10f, 3.35f, -0.70f), CandleAmberColor, 9.0f, 0.46f, 0.09f, true),
-        new("Candle canopy dining N", new Vector3(8.80f, 3.15f, 4.30f), CandleAmberColor, 8.5f, 0.44f, 0.08f, true),
-        new("Candle canopy west S", new Vector3(-2.15f, 2.70f, -5.65f), CandleAmberColor, 7.5f, 0.36f, 0.06f, true),
-        new("Candle canopy west N", new Vector3(-1.25f, 2.85f, 4.10f), CandleAmberColor, 7.5f, 0.36f, 0.06f, true),
+        Candle("Candle canopy dining S", new Vector3(8.50f, 3.05f, -6.10f), 8.0f, 0.42f, BarDark),
+        Candle("Candle canopy dining C", new Vector3(9.10f, 3.35f, -0.70f), 9.0f, 0.46f, HallDark),
+        Candle("Candle canopy dining N", new Vector3(8.80f, 3.15f, 4.30f), 8.5f, 0.44f, HallDark),
+        Candle("Candle canopy west S", new Vector3(-2.15f, 2.70f, -5.65f), 7.5f, 0.36f, BackDark),
+        Candle("Candle canopy west N", new Vector3(-1.25f, 2.85f, 4.10f), 7.5f, 0.36f, HallDark),
+        Candle("Candle canopy office", new Vector3(-9.50f, 2.90f, -1.80f), 7.5f, 0.36f, BackDark),
+        Candle("Candle canopy storage", new Vector3(-2.20f, 2.90f, -16.60f), 7.5f, 0.36f, BackDark),
+        Candle("Candle canopy restroom", new Vector3(9.00f, 2.90f, -13.20f), 5.5f, 0.30f, BackDark),
         new("Blood moon east S", new Vector3(14.10f, 2.65f, -4.80f), WindowCrimsonColor, 9.5f, 0.58f, 0.10f, false),
         new("Blood moon east N", new Vector3(14.10f, 2.65f, 2.80f), WindowCrimsonColor, 9.5f, 0.62f, 0.11f, false),
         new("Blood moon north", new Vector3(6.20f, 2.65f, 7.05f), NorthWindowVioletColor, 9.5f, 0.58f, 0.10f, false)
     };
+
+    private static BloodMoonLightSpec Candle(string name, Vector3 position, float range, float lit, float dark) =>
+        new(name, position, CandleAmberColor, range, lit, lit * dark, flickers: true);
 
     private readonly struct SwitchEntry
     {
@@ -597,15 +631,17 @@ internal static class NativeStormCycle
         _colorAdjust.hideFlags = HideFlags.DontSave;
         _colorAdjust.active = true;
         _colorAdjust.colorFilter.overrideState = true;
+        _colorAdjust.postExposure.overrideState = true;
         _colorAdjust.contrast.overrideState = true;
-        _colorAdjust.saturation.overrideState = true;
 
         _vignette = _runtimeProfile.Add<Vignette>(overrides: false);
         _vignette.hideFlags = HideFlags.DontSave;
         _vignette.active = true;
         _vignette.color.overrideState = true;
+        _vignette.color.value = VignetteBloodColor;
         _vignette.intensity.overrideState = true;
         _vignette.smoothness.overrideState = true;
+        _vignette.smoothness.value = 0.45f;
 
         _volume = volumeGo.AddComponent<Volume>();
         _volume.hideFlags = HideFlags.DontSave;
@@ -617,42 +653,18 @@ internal static class NativeStormCycle
 
     private static void ApplyBloodMoonGrade(StormPhase phase)
     {
-        if (_colorAdjust)
+        var grade = phase switch
         {
-            _colorAdjust.colorFilter.value = phase switch
-            {
-                StormPhase.Dark => DarkFilterColor,
-                StormPhase.Warning => WarningFilterColor,
-                _ => LitFilterColor
-            };
-            _colorAdjust.contrast.value = phase switch
-            {
-                StormPhase.Dark => 18f,
-                StormPhase.Warning => 15f,
-                _ => 12f
-            };
-            _colorAdjust.saturation.value = 10f;
-        }
-        if (_vignette)
-        {
-            _vignette.color.value = VignetteBloodColor;
-            _vignette.intensity.value = phase switch
-            {
-                StormPhase.Dark => 0.32f,
-                StormPhase.Warning => 0.25f,
-                _ => 0.20f
-            };
-            _vignette.smoothness.value = 0.45f;
-        }
+            StormPhase.Dark => DarkGrade,
+            StormPhase.Warning => WarningGrade,
+            _ => LitGrade
+        };
+        _colorAdjust.colorFilter.value = grade.Filter;
+        _colorAdjust.postExposure.value = grade.Exposure;
+        _colorAdjust.contrast.value = grade.Contrast;
+        _vignette.intensity.value = grade.Vignette;
         if (_moonSnapshot.Light)
-        {
-            _moonSnapshot.Light.intensity = _moonSnapshot.Intensity * phase switch
-            {
-                StormPhase.Dark => 0.40f,
-                StormPhase.Warning => 0.85f,
-                _ => 1.15f
-            };
-        }
+            _moonSnapshot.Light.intensity = _moonSnapshot.Intensity * grade.Moon;
     }
 
     private static void CleanupBloodMoonVolume()
@@ -693,7 +705,6 @@ internal static class NativeStormCycle
             _moonSnapshot = new LightTintSnapshot(moonLight, restoreIntensity: true);
             moonLight.useColorTemperature = false;
             moonLight.color = MoonCrimsonColor;
-            moonLight.intensity = _moonSnapshot.Intensity * 1.15f;
         }
         else
         {

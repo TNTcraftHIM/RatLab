@@ -168,7 +168,7 @@ public sealed class RecruitedRoleTests : IDisposable
         Assert.Equal(0f, report.Remaining(now));
         Assert.Equal(0f, first.Clock.Wait);
 
-        // 报点后同步 Wait；1 秒后剩 28 秒，吃完 50% 饱食度食物减半至 14 秒。
+        // 报点后同步 Wait；1 秒后剩 28 秒，吃完一份 100% 食物减半至 14 秒。
         report.Spend(now);
         firstMole.Wait = report.Remaining(now);
         Assert.Equal(29f, first.Clock.Wait);
@@ -185,10 +185,10 @@ public sealed class RecruitedRoleTests : IDisposable
         Assert.Equal(10f, second.Clock.Wait);
         Assert.Equal(29f, second.Clock.Cooldown);
 
-        // 吃满一份 100% 饱食度食物直接把剩余冷却清零，不会变负。
-        Assert.True(report.ReduceByFraction(now, 1f));
+        // 新内鬼吃东西，减的是接手的这份冷却。
+        Assert.True(report.ReduceByFraction(now, 0.5f));
         secondMole.Wait = report.Remaining(now);
-        Assert.Equal(0f, second.Clock.Wait);
+        Assert.Equal(5f, second.Clock.Wait);
 
         // 再次报点后确认死亡，冷却立即清零。
         report.Spend(now);

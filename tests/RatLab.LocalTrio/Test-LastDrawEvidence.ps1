@@ -54,9 +54,11 @@ function New-LastDrawLog([string]$Role, [string]$First, [string]$Second, [string
             $lines += "lastCard r=$r actor=$chef seen=0 wire=0 card=0 reveal=0 partner=0 until=0 face=0 flashed=False"
         } else {
             $viewer = if ($Role -eq $pilot) { $body } else { $other }
-            $title,$effect = if ($win) { '天使',"${pilot}复活了" } else { '愚者','空牌，没有效果' }
+            $title,$effect = if ($win) { '天使','复活了' } else { '愚者','空牌，没有效果' }
+            $heading = if (!$win) { '-' } elseif ($Role -eq $pilot) { '你' } else { $pilot }
+            $by = if ($win) { '-' } elseif ($Role -eq $pilot) { '由你抽的' } else { "由 $pilot 抽的" }
             $lines += "lastCanvas r=$r viewer=$viewer caster=$ghost target=$ghost " +
-                "heading=${pilot}给自己抽牌 title=$title effect=$effect vertices=80"
+                "heading=$heading title=$title effect=$effect by=$by vertices=80"
             $lines += "lastCard r=$r actor=$viewer seen=1 wire=$([int]($Role -ne 'host')) card=$card reveal=15 " +
                 "partner=$linked until=$r.625 face=$card flashed=$(!$win)"
         }
@@ -118,7 +120,7 @@ Test-SeatRejection $first '(lastCard r=1 .*?)flashed=True' '${1}flashed=False' '
 Test-SeatRejection $second '(lastCard r=2 .*?)seen=1' '${1}seen=0' 'mouse receipt'
 Test-SeatRejection $second '(lastCanvas r=2 viewer=)\d+( caster=)(\d+)' '${1}${3}${2}${3}' 'named canvas'
 Test-SeatRejection $second '(lastCard r=2 .*?)until=[\d.,]+' '${1}until=0' 'Different card deadline'
-Test-SeatRejection $second '(lastCanvas r=2 .*?)heading=\w+给自己抽牌' '${1}heading=unknown给自己抽牌' 'named canvas'
+Test-SeatRejection $second '(lastCanvas r=2 .*?)heading=\w+' '${1}heading=unknown' 'named canvas'
 Test-SeatRejection $second '(lastCanvas r=2 .*?)vertices=\d+' '${1}vertices=0' 'Missing card artwork'
 Test-SeatRejection one '(lastCard r=2 .*?)wire=0' '${1}wire=1' 'chef privacy'
 Test-SeatRejection host '(lastRequest r=2 stage=replay .*?)message=Press' '${1}message=Action' 'replay request'

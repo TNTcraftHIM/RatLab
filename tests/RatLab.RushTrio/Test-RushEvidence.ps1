@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 # Validate one real run, then change one observation per test in disposable copies.
 param(
     [Parameter(Mandatory)][string]$Destination,
@@ -61,7 +61,7 @@ try {
         Test-RushRejection host "${kind}:$($RatLabWire[$kind])" "${kind}:$($RatLabWire[$kind] - 1)" 'channel='
     }
     Test-RushRejection $seats.None " settings=$RatLabSettings" " settings=$($RatLabSettings - 1)" 'channel='
-    foreach ($kind in 'Action','Tasks','Card') {
+    foreach ($kind in 'Choice','Tasks','Card') {
         Test-RushRejection one ' OK Advanced wire contract' " unexpected wire message=$kind bytes=$($RatLabWire[$kind]) epoch=1 sender=0 valid=True" 'unexpected errors'
     }
     Test-RushRejection host ' OK Advanced wire contract' ' unexpected wire message=Press bytes=1 epoch=1 sender=1 valid=False' 'unexpected errors'
@@ -114,10 +114,10 @@ try {
     Test-RushRejection $seats.None ' leaks=0 voice=' ' leaks=1 voice=' 'PASS checks'
     Test-RushRejection $seats.Fighter ' PASS checks=' ' wire bytes=1 kind=12 leaked=True$0' 'event count mismatch'
     if ($guest) {
-        Test-RushRejection host '(chefReady .*? sender=)\d+' '${1}0' 'chefReady message=Action'
-        Test-RushRejection host ' action=4 epoch=' ' action=0 epoch=' 'chefReady message=Action'
-        Test-RushRejection host ' action=4 epoch=' ' action=5 epoch=' 'chefReady message=Action'
-        Test-RushRejection host 'chefReady message=Action' 'chefReady message=Press' 'chefReady message=Action'
+        Test-RushRejection host '(chefReady .*? sender=)\d+' '${1}0' 'chefReady message=Choice'
+        Test-RushRejection host ' choice=4 epoch=' ' choice=0 epoch=' 'chefReady message=Choice'
+        Test-RushRejection host ' choice=4 epoch=' ' choice=5 epoch=' 'chefReady message=Choice'
+        Test-RushRejection host 'chefReady message=Choice' 'chefReady message=Press' 'chefReady message=Choice'
         Test-RushRejection $seats.Chef ' wire bytes=\d+' ' wire bytes=1' 'wire bytes='
         Test-RushRejection $seats.Chef '( wire bytes=\d+) kind=12 ' '$1 kind=14 ' 'wire bytes='
         Test-RushRejection $seats.Chef ' yaw=0 start=' ' yaw=4 start=' 'wire bytes='

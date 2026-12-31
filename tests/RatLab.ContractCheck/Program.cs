@@ -51,8 +51,8 @@ var expected = new Dictionary<string, (string Id, int Patches)>
 {
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
-    ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 144)
+    ["RatLab.QoL"] = ("ratlab.qol", 11),
+    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
 };
 
 foreach (var item in expected)
@@ -164,6 +164,12 @@ foreach (var item in expected)
     if (name == "RatLab.QoL")
     {
         RequireHook(patches, "System.Void IntroScreen::OnEnable()", "HarmonyPostfix", "IntroReminder");
+        // Advanced 在同一方法的后缀里插入内鬼的表。QoL 排在它后面，量到的才是整列的高度。
+        const string results = "System.Void ScoreScreen::EnterScreen()";
+        RequireHook(patches, results, "HarmonyPrefix", "ResultsFit", handler: "Restore");
+        var fit = RequireHook(patches, results, "HarmonyPostfix", "ResultsFit", handler: "Fit");
+        Require(fit.Handler.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyPriority" &&
+            a.ConstructorArguments[0].Value is 0), "Measure the results column after every other table is in place.");
         var mist = RequireHook(patches, "System.Void GasLeakGoal::Awake()", "HarmonyPostfix", "GasMist", handler: "Tune");
         var visual = mist.Handler.Body.Instructions;
         Require(mist.Handler.ReturnType.MetadataType == MetadataType.Void &&
@@ -1978,13 +1984,16 @@ static void CheckMoleResult(List<Hook> patches)
         "Only adjust the chef's LatestRatReport after the original inspection.");
 
     var bonus = Result("System.String ScoreScreen::GetScore(ScoreData,System.Boolean)", "HarmonyPrefix");
-    var name = Result("System.String GameManager::GetNameForScoreData(ScoreData)", "HarmonyPostfix");
     var screen = Result("System.Void ScoreScreen::EnterScreen()", "HarmonyPostfix");
     Calls(screen.Original, bonus.Original.FullName, 2);
-    Calls(screen.Original, name.Original.FullName);
-    Require(bonus.Handler.Parameters.Any(p => p.Name == "hasBonus" && p.ParameterType.IsByReference) &&
-        name.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
-        "The mole's bonus and displayed name must be adjustable.");
+    Require(bonus.Handler.Parameters.Any(p => p.Name == "hasBonus" && p.ParameterType.IsByReference),
+        "The mole's bonus must be adjustable.");
+    // 内鬼的行按「每份鼠成绩依次加一行」从末尾数出来。原版改了加行的次数或位置，就会挪错人。
+    Calls(screen.Original, "ScoreRow ScoreBoard::AddRow()", 1);
+    var addRow = screen.Original.DeclaringType.Module.GetType("ScoreBoard").Methods.Single(m => m.Name == "AddRow");
+    Require(addRow.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "RowsParent" } &&
+        i.Next?.Operand is MethodReference { Name: "SetParentClean" }),
+        "Each score row must still be appended to the end of its table.");
     var won = Calls(bonus.Handler, "System.Boolean GameManager::IsRatWin(GameResult)", hasThis: false)[0];
     Require(won.Next?.OpCode.Code == Code.Ldc_I4_0 && won.Next.Next?.OpCode.Code == Code.Ceq &&
         won.Next.Next.Next?.OpCode.Code == Code.Stind_I1, "The mole's victory bonus must follow the chef.");

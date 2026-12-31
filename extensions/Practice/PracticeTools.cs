@@ -395,7 +395,8 @@ namespace RatLab.Advanced
                 Stealth.Break(chef);
             var after = Jobs.State(chef);
             return after.Cloak != before.Cloak || after.CloakAt != before.CloakAt ||
-                after.BoostUntil != before.BoostUntil || after.Wait != before.Wait;
+                after.BoostUntil != before.BoostUntil || after.Wait != before.Wait ||
+                after.MoleOwnerPlusOne != before.MoleOwnerPlusOne;
         }
     }
 
