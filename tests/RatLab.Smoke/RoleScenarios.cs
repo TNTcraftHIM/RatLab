@@ -680,7 +680,7 @@ internal static partial class Scenarios
             SeatPlayers((ulong)rats, 4);
             EnterLobby(230 + (rats - 8) * 2);
             StartRound(Time.time + 1);
-            Request(4, 0);
+            PressListen(4);
             var opening = Last(Chef);
             Require(opening.Wait == seconds && opening.Cooldown == seconds,
                 $"a remote chef with {rats} starting rats spends the advertised {seconds} seconds");
@@ -1621,7 +1621,8 @@ internal static partial class Scenarios
         var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
-            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 10,
+            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") +
+            JobDraw.Styles.Count(style => Registered(style.ToString()) != null) == 10,
             "the chef section binds eight enabled styles and two utilities");
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = false;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
@@ -1649,7 +1650,7 @@ internal static partial class Scenarios
         Require(Last(Chef).Wait is > 7.95f and <= 8f && Last(Chef).Cooldown == 8 && Last(Chef).Cloak == CloakPhase.None,
             "cloak recovery stays at eight seconds in a twelve-rat room");
         AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Listen);
-        Request(4, 0);
+        PressListen(4);
         Require(Last(Chef).Wait == 23 && Last(Chef).Cooldown == 23 && Last(Chef).Cue == Cue.Windup,
             "twelve rats set a 23-second cooldown for listening");
         Net.Disconnect(12);

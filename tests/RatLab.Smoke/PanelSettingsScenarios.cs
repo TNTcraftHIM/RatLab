@@ -294,7 +294,7 @@ internal static partial class Scenarios
         // order with the expected captions, independently of the display order.
         var byOffset = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
             .ToDictionary(f => Marshal.OffsetOf<Tuning>(f.Name).ToInt32());
-        int offset = 39;
+        int offset = Marshal.OffsetOf<Tuning>(nameof(Tuning.CloakCd)).ToInt32();
         void Page(string owner, params string[] captions)
         {
             foreach (string caption in captions)

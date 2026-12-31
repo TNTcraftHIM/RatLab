@@ -295,8 +295,10 @@ internal static partial class RoleRuntime
                 return;
             // 还在挑的时候按下技能键，就是选定了眼前这一个。
             ChefChoice.Lock();
-            Assign(sender, side);
         }
+        // 刚超时或刚改选完的流派可能还没等到下一帧的 Tick，按键到了当场补开。
+        if (side == RoleSide.Chef && !Runs.ContainsKey((sender, side)))
+            Assign(sender, side);
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
         bool active = run.Active;

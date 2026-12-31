@@ -14,6 +14,7 @@ internal static partial class Listening
     private static ChefController _listener;
     private static ulong _owner;
     private static Vector3 _mark;
+    internal static int FirstHitFrame { get; private set; }
 
     internal static void Start(ListenTimings timings)
     {
@@ -40,6 +41,7 @@ internal static partial class Listening
         _listener = null;
         _owner = 0;
         _mark = default;
+        FirstHitFrame = -1;
         Warned.Clear();
         Detected.Clear();
     }
@@ -116,6 +118,8 @@ internal static partial class Listening
 
             changed = true;
             Detected.Add(rat.NetworkObjectId);
+            if (!_clock.Follow && Detected.Count == 1)
+                FirstHitFrame = Time.frameCount;
             // 首声命中时刻各不相同，逐个单发快照。第二声仍随定身帧发送首个位置。
             Vector3 point = rat.CharacterController.transform.position;
             if (_clock.Follow && Detected.Count == 1)

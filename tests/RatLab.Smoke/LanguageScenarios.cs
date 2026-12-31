@@ -46,7 +46,7 @@ internal static partial class Scenarios
             var names = new TextTable(_advanced.GetType(), "roles");
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
                 names["job.fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
-                names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
+                names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
                 names["style.gunslinger"] == "Gunslinger" && names["style.exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
@@ -80,13 +80,14 @@ internal static partial class Scenarios
                 Registered("Trickster").Words["trickster.use"].Contains("6 decoys") && Registered("Scout").Words["scout.tip"].Contains("Vigilance") &&
                 Registered("Scout").Words["scout.use"].Contains("nearest task"),
                 "English names track analysis, six decoys and both scout abilities");
+            var echo = Registered("Listen").Words;
             float warning = Tuning.Defaults.WarningTenths / 10f;
             float scan = Tuning.Defaults.ListenScanTenths / 10f;
-            float root = Tuning.Defaults.ListenRootTenths / 10f;
-            Require(hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
+            Require(echo["listen"] == "Echo" && echo["listen.card"].Contains("footsteps") && echo["listen.action"] == "Strike pot" &&
+                hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
                 hud.Format("listen.rat", scan).Contains("Stay still") && hud.Format("listen.exposed", 8).Contains("again now") &&
-                hud.Format("listen.exposed", 8).Contains("8s") && hud.Format("chef.listen", warning, scan).Contains("0.5s, then listen for 2.5s") &&
-                hud.Format("listen.follow", root, 5).Contains("1.2s"),
+                hud.Format("listen.exposed", 8).Contains("8s") && echo["listen.ready"].Contains("{warning}s, then listen for {scan}s") &&
+                echo["listen.follow"].Contains("{root}s"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(names["style.exile"] == "放逐者" && choice["style.exile"].Contains("空手") &&
@@ -116,11 +117,12 @@ internal static partial class Scenarios
                 Registered("Trickster").Words["trickster.use"].Contains("6 只分身") && Registered("Scout").Words["scout.tip"].Contains("警觉") &&
                 Registered("Scout").Words["scout.use"].Contains("最近的任务"),
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
-            Require(hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
+            Require(echo["listen"] == "循声者" && echo["listen.card"].Contains("敲锅") && echo["listen.action"] == "敲锅" &&
+                hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
                 hud.Format("listen.rat", scan).Contains("别动") && hud.Format("listen.exposed", 8).Contains("现在就能再敲") &&
                 hud.Format("listen.exposed", 8).Contains("8 秒") &&
-                hud.Format("chef.listen", warning, scan).Contains("预警 0.5 秒，再监听 2.5 秒") &&
-                hud.Format("listen.follow", root, 5).Contains("1.2 秒"),
+                echo["listen.ready"].Contains("预警 {warning} 秒，再监听 {scan} 秒") &&
+                echo["listen.follow"].Contains("{root} 秒"),
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
                 hud["shepherd.vacant"].Contains("可再策反") && hud["round.recruited"].Contains("策反成功") &&
@@ -290,10 +292,11 @@ internal static partial class Scenarios
             wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps") &&
             wisp["wisp.tip"].Contains(chinese ? "长按" : "Holding"),
             "Wisp learns the quiet step key, how to leave it and that every held action reveals it");
+        var echo = Registered("Listen").Words;
         Require(hud.Format("chef.cloak", 27).Contains(chinese ? "27 秒" : "27s") &&
-            intro.Format("style.listen.tip", "[Skill]", null, 11).Contains(chinese ? "11 秒" : "11s") &&
-            hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "1.3 秒" : "1.3s") &&
-            hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "+9 秒" : "+9s"),
+            echo["listen.tip"].Contains(chinese ? "{follow-window} 秒" : "{follow-window}s") &&
+            echo["listen.follow"].Contains(chinese ? "{root} 秒" : "{root}s") &&
+            echo["listen.follow"].Contains(chinese ? "+{extra-cd} 秒" : "+{extra-cd}s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
         foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cloak.exit-hint", "cage.teach" })
             foreach (string key in new[] { "Mouse 4", "D-Pad Left" })

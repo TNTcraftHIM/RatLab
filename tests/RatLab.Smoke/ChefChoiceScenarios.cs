@@ -9,8 +9,7 @@ internal static partial class Scenarios
 {
     private static void CheckChefChoice()
     {
-        var options = JobDraw.Styles.ToDictionary(style => style,
-            style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())]);
+        var options = JobDraw.Styles.ToDictionary(style => style, StyleOption);
         var old = options.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
         void Pool(params ChefStyle[] enabled)
         {
@@ -70,8 +69,7 @@ internal static partial class Scenarios
         Require(UiProbe.ChefSlot == 0 && Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0,
             "the host chef can take the third option through the local input path");
         Begin(0);
-        InputController.instance.sprint = true;
-        Tick(Time.time);
+        PressShift();
         Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup && Last(Chef).Wait == 30,
             "a primary skill on the first playable tick takes priority over opening the chooser");
 
@@ -87,7 +85,7 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Request(4, 4);
         var echoOffer = Effects(before, EffectKind.ChefChoice).Single().Bytes;
-        Request(4, 0);
+        PressListen(4);
         before = Bus.Sent.Count;
         Request(4, 3);
         Request(4, 4);
@@ -112,7 +110,7 @@ internal static partial class Scenarios
         Request(4, 2);
         Request(4, 4);
         Require(Bus.Sent.Count == before, "the exact eight-second deadline rejects late choices without waiting for a tick");
-        Request(4, 0);
+        PressListen(4);
         Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup,
             "timing out keeps the original draw ready to cast");
         Begin();
@@ -344,11 +342,10 @@ internal static partial class Scenarios
             Tick(Time.time);
             UiProbe.ChefSlot = 0;
             Require(messages.Sent.Count == 0, "a late offer cannot reopen a prompt after the response timeout");
-            InputController.instance.sprint = true;
-            Tick(Time.time);
+            PressShift();
             var cast = messages.Sent.Single();
             Require(cast.Id == NetworkManager.ServerClientId &&
-                cast.Bytes.SequenceEqual(Command(0)),
+                cast.Bytes.SequenceEqual(ListenPacket()),
                 "a guest whose server did not answer still has the normal primary action");
         }, opening);
     }

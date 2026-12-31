@@ -93,6 +93,9 @@ internal sealed class EchoChefView : RoleView
     {
         if (Active)
         {
+            // 房主在 Update 刚听见首声、画面还没画出来之前，同一帧按下的键不能直接变成第二声。
+            if (Chef && Chef.IsServer && Listening.FirstHitFrame == Time.frameCount)
+                return false;
             if (Current(out var cue, out _) && cue == Cue.Heard && Chef && !Chef.IsHoldingItem)
                 return true;
             NativeHud.Denied();
