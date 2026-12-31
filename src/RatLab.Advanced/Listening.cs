@@ -13,12 +13,21 @@ internal static partial class Listening
     private static ChefController _listener;
     private static ulong _owner;
     private static Vector3 _mark;
+    private static float[] _profile;
     public static bool Repeated => _clock.Follow;
+
+    internal static float[] Profile => _profile;
+
+    internal static void Configure(float warning, float scan, float follow, float cast, float root, float marker, float extra)
+    {
+        _profile = new[] { warning, scan, follow, cast, root, marker, extra };
+    }
 
     public static void Reset()
     {
         ClearTargets();
         _clock = new Listen();
+        _profile = null;
     }
 
     private static void ClearTargets()

@@ -3,13 +3,14 @@ namespace RatLab.Advanced;
 /// <summary>首声按服务器时间依次预警、监听，第二声在预警结束时直接结算。</summary>
 internal sealed class Listen
 {
-    public static float ScanSeconds => Tuning.Current.ListenScanTenths / 10f;
-    public static float FollowWindow => Tuning.Current.ListenFollow;
-    public static float FollowWindup => Tuning.Current.ListenCastTenths / 10f;
-    public static float RootSeconds => Tuning.Current.ListenRootTenths / 10f;
-    public static float ExtraCooldown => Tuning.Current.ListenExtraCd;
-    public static float Windup => Tuning.Current.WarningTenths / 10f;
-    public static float MarkerSeconds => Tuning.Current.EchoTenths / 10f;
+    private static float Value(int index, float fallback) => Listening.Profile is { Length: 7 } profile ? profile[index] : fallback;
+    public static float ScanSeconds => Value(1, Tuning.Current.ListenScanTenths / 10f);
+    public static float FollowWindow => Value(2, Tuning.Current.ListenFollow);
+    public static float FollowWindup => Value(3, Tuning.Current.ListenCastTenths / 10f);
+    public static float RootSeconds => Value(4, Tuning.Current.ListenRootTenths / 10f);
+    public static float ExtraCooldown => Value(6, Tuning.Current.ListenExtraCd);
+    public static float Windup => Value(0, Tuning.Current.WarningTenths / 10f);
+    public static float MarkerSeconds => Value(5, Tuning.Current.EchoTenths / 10f);
     public int Sequence { get; private set; }
     public Cue Stage { get; private set; }
     public bool Pending => Stage != Cue.None;

@@ -6,6 +6,13 @@ namespace RatLab.Advanced;
 internal sealed class EchoChef : RoleLogic
 {
     internal static readonly TextTable Text = new(typeof(EchoChef), "listen");
+    internal static readonly RoleNumber Warning = new("warning", 5, 3, 30, scale: 10);
+    internal static readonly RoleNumber Scan = new("scan", 25, 5, 40, scale: 10);
+    internal static readonly RoleNumber Follow = new("follow-window", 6, 1, 15);
+    internal static readonly RoleNumber Cast = new("cast", 4, 2, 20, scale: 10);
+    internal static readonly RoleNumber Root = new("root", 12, 1, 30, scale: 10);
+    internal static readonly RoleNumber Marker = new("marker", 15, 5, 100, scale: 10);
+    internal static readonly RoleNumber ExtraCooldown = new("extra-cd", 5, 0, 30);
 
     [BuiltInRole]
     internal static RoleInfo Info => new("listen", Text)
@@ -13,9 +20,13 @@ internal sealed class EchoChef : RoleLogic
         Side = RoleSide.Chef,
         Duty = RoleDuty.Support,
         AllowWhile = Situation.Busy,
+        Numbers = new[] { Warning, Scan, Follow, Cast, Root, Marker, ExtraCooldown },
         Logic = () => new EchoChef(),
         View = () => new EchoChefView()
     };
+
+    protected override void OnStart() => Listening.Configure(
+        Number(Warning), Number(Scan), Number(Follow), Number(Cast), Number(Root), Number(Marker), Number(ExtraCooldown));
 
     protected override bool OnUse(in RoleUse use)
     {

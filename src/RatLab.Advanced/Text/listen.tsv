@@ -3,3 +3,10 @@ listen.use	按 {key} 敲锅听声	Press {key} to listen for rats.
 listen.ready	按 {key} 敲锅听声	Press {key} to listen for rats.
 listen.follow	再次按 {key} 定住已听见的鼠	Press {key} again to root a heard rat.
 listen.active	监听中	Listening
+listen.warning	首声预警（秒）	First warning (s)
+listen.scan	监听时长（秒）	Listening duration (s)
+listen.follow-window	追加时限（秒）	Follow window (s)
+listen.cast	追加前摇（秒）	Follow wind-up (s)
+listen.root	定身时长（秒）	Root duration (s)
+listen.marker	位置标记（秒）	Marker duration (s)
+listen.extra-cd	追加冷却（秒）	Extra cooldown (s)
