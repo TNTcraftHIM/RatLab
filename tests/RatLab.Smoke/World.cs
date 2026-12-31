@@ -640,6 +640,8 @@ public class RatController : PlayerController
     public V<RatState> RatStateVar = new();
     // The native owner writes the death state. One scenario defers that replication to a later tick.
     public bool DeferDeath;
+    public float GetPoisonAmount() => 0f;
+
     public void KillMeServerRpc()
     {
         if (IsServer && !DeferDeath)

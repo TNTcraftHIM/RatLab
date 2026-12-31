@@ -134,7 +134,7 @@ internal static partial class RoomChecks
             Exercises.TrapT();
             yield return Delay(.4f);
             left = TrapView.PoisonLeft(rat);
-            Check("the poisoned rat sees the countdown and the reason even while stunned in the trap", rat.IsControlled &&
+            Check("the countdown line and its reason are ready while the poisoned rat is still stunned in the trap", rat.IsControlled &&
                 rat.IsStunnedOrDead() && CareHint.Injury == TrapWords.Format("trap.care-poison", Mathf.CeilToInt(left)) &&
                 rat.GetPoisonAmount() is > 0f and < .2f && SelfCare.State(rat) == CareState.Hidden);
 

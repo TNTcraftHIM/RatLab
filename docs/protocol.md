@@ -496,7 +496,7 @@
 | 12 | 16 | Layout | `int`，[任务方案、法阵点与炉位](#餐厅摆位与微波炉) |
 | 16 | 20 | TaskProgress | `int`，[任务进度](#扩展任务进度)，编码与职业局相同 |
 | 20 | 24 | GoalLockUntil | `double`，任务锁定截止的服务器时刻，未锁时为 0 |
-| 28 | 32 | Features | `byte`，正式房主发 0 或 8。纯任务帧拒收 `CageCheck = 16` 和 `FastPoison = 32` |
+| 28 | 32 | Features | `byte`，正式房主发 0 或 8。纯任务帧拒收 `CageCheck = 16`、`FastPoison = 32` 和 `PoisonTraps = 64` |
 
 房主本人在本机应用，发给客机的正文只写上表六项。[客机](../src/RatLab.Advanced/Network/Session.cs)核对长度和阶段。33 字节只接受 `Tasks`，382 字节只接受 `Match` 或 `Off`。长度不符的旧版状态包即使发到新频道也会被丢弃。
 
@@ -533,7 +533,7 @@
 | 244 | HuntUntil | `double`，追猎结束的服务器时刻，0 表示未开启。只接受非负有限值 |
 | 252 | HuntTier | `byte`，笼内活鼠的实际数量，范围 0～31，排除内鬼。追猎前仅供追猎者预览，追猎中全员同步，计算加成最多计 3 只 |
 | 253 | TrapMeters | `float`，−1 关闭「鼠夹与受伤」，0 已开启且本人无伤，12 表示受伤。整包偏移 257。治疗进度见[伤势事件](#鼠夹与其他事件) |
-| 257 | Features | `TaskFeatures`，1 字节。正式局可组合 `Phone = 8`、`CageCheck = 16` 和 `FastPoison = 32`。计入局次后在字节 261 |
+| 257 | Features | `TaskFeatures`，1 字节。正式局可组合 `Phone = 8`、`CageCheck = 16`、`FastPoison = 32` 和 `PoisonTraps = 64`。计入局次后在字节 261 |
 | 258 | Duel | [DuelState](#duelstate)，66 字节。计入局次后在字节 262～327 |
 | 324 | Exile | [ExileState](#exilestate)，45 字节。计入局次后在字节 328～372 |
 | 369 | GunRecallUntil | `double`，枪手召回冷却截止的服务器时间。计入局次后在字节 373～380。仅枪手本人帧可为非零，须非负且有限 |
@@ -694,7 +694,7 @@
 
 1. [房主开局](../src/RatLab.Advanced/Plugin.cs)先查同版报告。任务异化按 `[Match] RandomPhone` 设置电话标志，职业对抗按 `[Match] CageCheck` 和 `FastPoison` 分别设置开笼和快速下药标志。首帧前准备电话和便签，失败只清除 `Phone`。电脑、咬线、推瓶和保险箱沿用原版，旧试验键不参与开局。
 2. 房主按预设抽取摆位和法阵。全员上报同版 API 和 Advanced 且任务和扩展池均开时，[正式抽签](../src/RatLab.Advanced/ServiceTask.cs)才按勾选项加入 1001、1002、1007 和 1008。录像带、安眠药、保险箱保留原位。回头点灯只替换主线，须保留备用位，长桌恰有两支可用且点亮的原烛，有鼠可拿的打火机，原任务清单中没有吹蜡烛。主线星数与备用位数不变。
-3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。[Session](../src/RatLab.Advanced/Network/Session.cs) 识别 `Features` 低六位（`TaskFeatures.All = 63`），拒绝未知位和局中变更。`Cables = 1`、`Bottle = 2`、`Notes = 4` 仍限旧试验。正式职业局只组合 8、16、32 三位，全部启用为 56。纯任务局只能使用电话标志，`Features = 0` 不能判断任务总开关。
+3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。[Session](../src/RatLab.Advanced/Network/Session.cs) 识别 `Features` 低七位（`TaskFeatures.All = 127`），拒绝未知位和局中变更。`Cables = 1`、`Bottle = 2`、`Notes = 4` 仍限旧试验。正式职业局只组合 8、16、32、64 四位，全部启用为 120。纯任务局只能使用电话标志，`Features = 0` 不能判断任务总开关。
 
 桌面 8 套、墙面 4 种、配套 12 组，使用 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的 `Tables`、`Walls` 和 `Sets` 查表。法阵另抽。`Layout = 20` 表示任务方案 2、法阵点 4。同一方案搬炉后为 `4116`。方案 384、法阵点 6 在原房时为 `3078`，搬炉后为最大合法值 `7174`。负数、法阵点 7、方案号大于 384、零方案带搬炉标志（如 `0x1000`）或更高位非零均拒收。法阵与笼位互斥由房主另验。
 
@@ -713,6 +713,14 @@
 房主核对当前连接、受控鼠身、笼门和原生读条。开锁须未完成。从四成进度起算，房主接受 0～1750 毫秒内的报告，命中不得早于 849 毫秒。传输余量不延长本机绿区。
 
 只接收本次开锁的第一个有效结果。失误按当前鼠笼位置调用原版 `ShowAlertClientRpc`，保留开锁进度和救援分。没有单独的判定结算下行。边界见[开笼收发测试](../tests/RatLab.Tests/Transport/CageCheckSessionTests.cs)。
+
+### 药夹
+
+`[Match] PoisonTraps` 默认开启。开局时须房主开启职业对抗和「鼠夹与受伤」、勾选鼠夹抹药且全员上报同版 API 和 Advanced，才在 `Frame.Features` 写入 `TaskFeatures.PoisonTraps = 64`。`TaskFrame` 拒收该位。毒发秒数取房主的 `[Match] PoisonSeconds`，只随倒计时事件下发。
+
+[抹药](../src/RatLab.Advanced/TrapCoat.cs)借用鼠夹放置组件的原版长按交互，由房主在读条满时复核真人厨师、药瓶剩余剂量、夹子无人拿着且在手边，再生成原版毒药贴花并挂到鼠夹的联网对象下，扣一剂。各端只凭鼠夹下有没有这份贴花判断它抹没抹药，粉色是本机染的。夹子触发时房主收回贴花。不增加消息。
+
+夹中并确认眩晕后，[房主](../src/RatLab.Advanced/TrapSnare.cs)在每次广播伤势后紧跟一条 `Yaw = −3` 的 `Trap` 事件，见[鼠夹与其他事件](#鼠夹与其他事件)。猜碗、决斗或放逐期间暂停。到时由房主调用原版 `KillMeServerRpc`。帧长度、消息种类和 `Cast` 字段不变，旧数值 `Features = 64` 以前会被拒收，所以频道版本不同的两端不能混用。
 
 ### 快速下药
 
@@ -839,6 +847,7 @@
 | −1 | 鼠夹 | 触发时刻 | 原夹位置 | 只发一次。厨师端显示最多 3 秒的橙圈，与原版叹号的来源牌分别处理 |
 | 12 | 鼠身体 | 本次伤势起点 | 已治比例、状态、秒数 | 按同一身体与起点更新，保留已治进度 |
 | −2 | 鼠身体 | 本次伤势起点 | 全零 | 本次拆夹或治疗失手，患者原地痛叫一次 |
+| −3 | 鼠身体 | 本次伤势起点 | 剩余秒数、是否暂停、总秒数 | [药夹](#药夹)的毒发倒计时。`Y` 只能是 0 或 1，`Z` 在 20～90，`X` 在 0 与 `Z` 之间。接收端按服务器时间倒数，暂停时停在 `X`，随这处伤势一起清除 |
 | 0 | 鼠身体 | 本次伤势结束时刻 | 发送端填零 | 移除对应身体的伤势 |
 
 [地夹来源](../src/RatLab.Advanced/TrapPreview.cs)复用原版报警。启用鼠夹增强时，房主把本次 `ShowAlertClientRpc(point)` 换为 `ShowAlertWithIdClientRpc(point, id)`。`id` 是 `ratlab-trap-` 加递增序号，避免连续报警合并。接收端在叹号登记前将这一临时 `Id` 清为空值，只有符合条件的真人厨师本机附加来源牌。既不传触发者身份，也不再发送第二次警报。`Cast` 的字段和数量保持不变。
