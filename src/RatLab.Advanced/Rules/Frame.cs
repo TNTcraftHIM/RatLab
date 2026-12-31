@@ -9,8 +9,8 @@ internal enum Phase { Off, Match, Tasks }
 internal enum TaskFeatures : byte
 {
     None = 0, Cables = 1, Bottle = 2, Notes = 4, Phone = 8, CageCheck = 16,
-    FastPoison = 32,
-    All = Cables | Bottle | Notes | Phone | CageCheck | FastPoison
+    FastPoison = 32, PoisonTraps = 64,
+    All = Cables | Bottle | Notes | Phone | CageCheck | FastPoison | PoisonTraps
 }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
@@ -69,7 +69,7 @@ internal partial struct Frame
     public TaskFeatures Features;
     // 决斗双方与留在餐厅的玩家都需要原地、阶段与截止时刻。
     public DuelState Duel;
-    // 只有这只鼠的拥有端进挑战，其余人仅显示餐厅留影。
+    // 只有这只鼠的拥有端进挑战，其余人仅显示餐厅里的暂离牌。
     public ExileState Exile;
     // 只发给枪手本人。召回原枪和持枪决斗各自计时，拿放枪只切换当前提示。
     public double GunRecallUntil;
@@ -131,7 +131,8 @@ internal partial struct CageReport
 
 internal static class TrapSignal
 {
-    internal const float Injury = 12f, Mark = -1f, Cry = -2f;
+    // Poison 跟在同一次受伤的通知后面：X 是剩余秒数，Y 为 1 表示停表，Z 是房主设的总秒数。
+    internal const float Injury = 12f, Mark = -1f, Cry = -2f, Poison = -3f;
     internal const int Stunned = 1, Awake = 2, Done = 4;
 }
 
@@ -139,7 +140,13 @@ internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold
+    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, Away, ExileRing
+}
+
+// 放逐者的圈以 Yaw 区分三件事。Lit 的 Start 是熄灭时刻，另两种是发生时刻。Empty 只发给厨师本人。
+internal static class ExileRingSignal
+{
+    internal const float Lit = 0, Taken = 1, Empty = 2;
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
@@ -154,6 +161,8 @@ internal enum EffectKind
 // Trap 以 Yaw 区分夹口、受伤、痛叫和解除。受伤时 XYZ 依次为治疗比例、状态和秒数。
 // SnarePrompt 只发给受困鼠。Start 为脱夹截止时间，XYZ 为题号、方向和进度，全零清题。
 // WardenEnd 指原厨师，WardenHold 指被扣鼠身，Start 都沿用本次机器厨师的放置时刻。
+// Away 广播猜碗两人的原位和朝向，Start 是最晚回来的时刻，0 表示已经回来。选碗和题面仍只发给本人。
+// ExileRing 的 Actor 是放圈的厨师，XYZ 是圆心。圈的大小各端按同步的房规自己算。
 // Patrol 的 Actor 和 Start 沿用放置事件，只同步机器厨师的位置和朝向。RecallStart 带停步姿态和读条截止时间。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast

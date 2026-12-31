@@ -15,7 +15,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | **Open Kitchen** | Arches open the kitchen to the north and east. Rats can slip under the island. A screen hides the bell. A south alley links storage to the restroom. |
 | **Gravity Hall** | The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off. |
 | **Three-Door Packing Room** | Office north, kitchen northeast, storage southeast. Rats slip under the shelves. The chef goes around. |
-| **Glasswash Passage** | Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door. |
+| **Ring Corridor** | Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door. |
 | **Office and Storage Swap** | The office and storage room trade places, along with their furniture and tasks. |
 | **Sideways Long Table** | The long table turns across the room. Skirt the angled tables on either side. |
 | **Sideways Table, Swapped Rooms** | The long table turns and smaller tables sit at an angle. The office and storage room trade places. |

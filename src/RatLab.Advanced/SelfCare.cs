@@ -95,8 +95,9 @@ internal static class SelfCare
 
     internal static CareState State(RatController rat)
     {
+        // 中毒时自己包扎不了，这一行改由 CareHint 显示倒计时和原因。
         if (!rat || !rat.IsSpawned || !rat.IsControlled || rat.IsStunnedOrDead() || TrapSnare.Caught(rat) ||
-            !TrapView.Attached(rat) || Duel.Contains(rat) || Gamble.Contains(rat))
+            !TrapView.Attached(rat) || TrapView.Poisoned(rat) || Duel.Contains(rat) || Gamble.Contains(rat))
             return CareState.Hidden;
         if (rat.HeldObject)
             return CareState.Hands;

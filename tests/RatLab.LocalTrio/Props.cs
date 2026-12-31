@@ -91,16 +91,16 @@ public sealed partial class TrioProbe
         {
             case FrameBytes:
                 _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-                    data[p + 262] != (I(20) == 1 ? 16 : 0) || data.Skip(p + 263).Any(b => b != 0);
+                    data[p + 261] != (I(20) == 1 ? 16 : 0) || data.Skip(p + 262).Any(b => b != 0);
                 if (I(20) != 1)
                     return;
                 _frames++;
                 _badPacket |= I(24) is not (2 or 4 or 10) || I(100) != 0 || I(104) != 0 ||
                     data[p + 149] != 30 || data[p + 152] != 30 || !DefaultCards(data, p);
-                if (U(217) != 0 || U(225) != 0)
+                if (U(216) != 0 || U(224) != 0)
                 {
                     _propFrames++;
-                    _badPacket |= !_actor || !_wearItem || U(217) != _actor.NetworkObjectId || U(225) != _wearItem.NetworkObjectId;
+                    _badPacket |= !_actor || !_wearItem || U(216) != _actor.NetworkObjectId || U(224) != _wearItem.NetworkObjectId;
                 }
                 break;
             case 52:

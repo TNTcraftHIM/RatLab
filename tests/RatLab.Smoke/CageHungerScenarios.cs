@@ -57,7 +57,7 @@ internal static partial class Scenarios
                     firstCapped ??= Snapshot(Runner);
             }
             var captured = Snapshot(Runner);
-            Require(captured[382] == 6 && Last(Fighter).CageMultiplier == 0 && Last(Chef).CageMultiplier == 0,
+            Require(captured[381] == 6 && Last(Fighter).CageMultiplier == 0 && Last(Chef).CageMultiplier == 0,
                 "the cage multiplier is private and no one else's hunger is accelerated");
             int notices = UiProbe.HungerNotices;
             AsGuest(Runner, messages =>

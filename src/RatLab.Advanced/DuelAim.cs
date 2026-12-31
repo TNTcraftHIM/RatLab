@@ -109,9 +109,9 @@ internal static class DuelAim
         return selected;
     }
 
-    internal static bool Eligible(RatController rat, ChefController chef)
+    internal static bool Eligible(RatController rat, ChefController chef, bool tube = false)
     {
-        if (!rat || !rat.CharacterController || !rat.CharacterController.enabled || !RatStatus.CanLocate(rat) ||
+        if (!rat || !rat.CharacterController || !rat.CharacterController.enabled || !RatStatus.CanLocate(rat, tube) ||
             rat.OwnerClientId == chef.OwnerClientId || rat.ControllingClientIdVar.Value == RatStatus.Parked ||
             Shepherd.IsMole(Plugin.Seat(rat)) || Puppet.IsActor(rat) || rat == Projection.Body)
             return false;

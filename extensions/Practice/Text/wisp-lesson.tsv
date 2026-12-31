@@ -1,6 +1,6 @@
 key	Chinese (Simplified)	English
-move	站定按住 {0}，消耗体力让可见度降至 0%	Stand still and hold {0} for 0% visibility. Uses stamina.
-door	对准笼门，按住 {0} 开笼时逐渐显形	Face the cage and hold {0} to open it. You appear gradually.
+move	走几步看可见度变化，再按 {0} 静步走一次	Walk a few steps and watch your visibility. Press {0} to tread quietly, then walk again.
+door	对准笼门，按住 {0} 开笼，读条越久越显眼	Face the cage and hold {0} to open it. The longer it takes, the clearer you look.
 revive	对准队友，按住 {0} 救援	Face your teammate and hold {0} to help.
 exposed	救援进度越高，厨师看得越清楚	The further you get, the clearer you look to the chef.
 hold	继续按住，观察可见度随救援进度上升	Keep holding. Watch visibility rise as the bar fills.
@@ -9,4 +9,4 @@ opened	笼门已开。让开出口，停下观察可见度	Cage open. Step aside
 helped	队友已获救。停下观察可见度	Teammate safe. Stand still to watch yourself fade.
 again	在练习菜单里还能预览厨师看到的鼠身	Preview how the chef sees you in the practice menu.
 preview	厨师眼中的可见度 {0}%	Visibility to the chef {0}%
-return	站定按住 {0} 隐身，松开或体力耗尽后恢复	Hold {0} while still to vanish until you release or tire.
+return	走路和静步各走几步，按 {0} 切换	Walk, then press {0} to tread quietly. Compare the two.

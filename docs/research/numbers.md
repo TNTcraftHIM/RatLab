@@ -50,7 +50,8 @@
 | 近身目标 0.75 米（归位、借尸、伪装、代抽） | `RatStatus.cs Reach` | 没有依据 · 只能试玩 | 原版[第一人称探测 0.3 米][输入]量的是镜头，这里量两只鼠身，不能直接比 | 看要不要贴上去才选得中，会不会选错人 |
 | 换位冷却 20 秒，扣 15% | `SwapCd` `SwapCost` | 没有依据 · 只能试玩 | 15% 等于 36 秒自然挨饿 | 记被换走的人停工几秒 |
 | 百变鼠每 30 秒换招 | `RotationSeconds` | 没有依据 · 只能试玩 | v11 加入后没变过，没写原因 | 看有没有还没用就换掉的招 |
-| 幽影站定可见度 10%，显形 0.15 秒，变淡 0.4 秒 | `WispOpacity` `Rules/WispRules.cs RevealSeconds` `Rules/WispRules.cs FadeSeconds` | 没有依据 · 只能试玩 | 显形比平均反应快，来得及露馅 | 暗处和亮处各站一次，问厨师看没看见 |
+| 幽影站定 5%～10%，静步 16%，走路 44%，开始互动 27%，冲刺 100% | `WispOpacity` `Rules/WispRules.cs SpeedPower` `Rules/WispRules.cs ActionStart` `Rules/WispRules.cs SettleSeconds` | 房主看录像定下 #14743 | 在 2、5、10 米和画面边缘各拍一段，按「正面看得清，远处和余光不显眼」选定 | 暗处和亮处各站一次，问厨师看没看见 |
+| 幽影显形 0.15 秒，变淡 0.4 秒 | `Rules/WispRules.cs RevealSeconds` `Rules/WispRules.cs FadeSeconds` | 没有依据 · 只能试玩 | 显形比平均反应快，来得及露馅 | 起跑时问厨师有没有觉得突然冒出来 |
 | 塔罗师冷却 30 秒 | `TarotCooldown` | 没有依据 · 只能试玩 | 四张大奖合计 8%。单抽合计 8%，符合房主要的「低」（#13278）。按 10 分钟抽满 20 次算，一局里至少出一张的机会是 81% | 记一局抽几次、出几张大奖。每局都出就加长冷却 |
 | 其余 11 种牌合计 92%，命运之轮 ±25% | `Rules/TarotRules.cs WheelUp` | 没有依据 · 只能试玩 | 合计 100% 重算过，每张多少没写原因 | 记哪张牌让人想再抽、哪张没人在意 |
 | 蹬墙的水平和向上速度是起跳力的 0.8 和 0.85 倍 | `Movement.cs JumpStrength` | 没有依据 · 只能试玩 | 没有记录 | 看能不能稳定蹬到对面 |
@@ -59,7 +60,7 @@
 | 挣脱的鼠 0.5 秒免抓 | `Rules/Balance.cs ProtectionSeconds` | 没有依据 · 在范围内 | 等于原版[抓起 0.5 秒后才能放下][动作]。单厨局被 1.25 秒禁抓盖住 | 双厨局才看得出来 |
 | 傀儡师脱身加速 2 秒、+35% | `Rules/Balance.cs PuppetBoostSeconds` `Rules/Balance.cs PuppetBoostPercent` | 没有依据 · 在范围内 | 2 秒等于现行 [Sprint Burst][冲刺爆发]。35% 跟欺诈师的默认一样，没有别的理由 | 和欺诈师一起核 |
 | 落雷冷却 90 秒 | `ThunderCd` | 没有依据 · 在范围内 | 原版[每 30～200 秒随机打雷][规则] | 记震落后几秒又被抓 |
-| 幽影 1.5 米/秒完全显形 | `WispFullTenths` | 没有依据 · 在范围内 | 在走路 1.2 和冲刺 1.68 之间。走路可见约 82%，冲刺全显 | 重算 0.1 + 0.9 × 1.2 ÷ 1.5 |
+| 幽影静步速度是走路的一半 | `Rules/WispRules.cs QuietPace` | 有出处 | 《黎明杀机》蹲走 1.13 米/秒，走路 2.26 米/秒，正好一半 | 走路 1.2 米/秒，静步 0.6 米/秒 |
 | 爬墙 1.2 米/秒 | `Rules/Flight.cs ClimbStep` | 没有依据 · 在范围内 | 等于鼠的走路速度 | 量从墙根到柜顶几秒 |
 | 翻牌画面 4 秒 | `Tarot.cs RevealSeconds` | 没有依据 · 在范围内 | 最长牌面中文 16 字、英文 37 字符，按[字幕][字幕中]上限不到 2 秒，另有翻牌动画 | 数模板字数再除 9 和 20 |
 | 挣脱后厨师 10 秒内不会再被挣脱 | `Rules/Balance.cs EscapeImmunitySeconds` | 参考 | [《德州电锯杀人狂》][电锯]受控者眩晕后免疫 10 秒。原文从眩晕结束算，这里从挣脱那刻算，禁抓完只剩 8.75 秒 | 打开原页查 10 second stun immunity |
@@ -85,7 +86,7 @@
 | 关两只起追猎冷却减 25%，尽量留 4 秒空档 | `Rules/HuntRules.cs CooldownReduction` | 没有依据 · 只能试玩 | 重算得 30→24、26→24、22→22 | 和追猎时长一起看 |
 | 听声标记和追猎标记各 1.5 秒 | `EchoTenths` `HuntMarkerTenths` | 没有依据 · 只能试玩 | 厨师这段时间走 4.8 米 | 问厨师看清是哪间房没有 |
 | 第二声时限 6 秒、预警 0.4 秒、定身 1.2 秒、加冷却 5 秒 | `ListenFollow` `ListenCastTenths` `ListenRootTenths` `ListenExtraCd` | 没有依据 · 只能试玩 | 定身时厨师走 3.8 米，鼠要是在这个距离外就抓不到 | 记定身后抓到几次。几乎必抓就缩短 |
-| 机器厨师在场 10 秒，看 10 米远 | `Scarecrow` `Sentry.cs Range` | 没有依据 · 只能试玩 | 在场占冷却的 33%～45% | 记派出一次发现几只鼠 |
+| 机器厨师在场 15 秒，看 10 米远 | `Scarecrow` `Sentry.cs Range` | 没有依据 · 只能试玩 | 在场占冷却的 33%～45% | 记派出一次发现几只鼠 |
 | 折返、搬笼、快速下药都读条 0.8 秒 | `RecallWindupTenths` `CageMove.cs __result` `PoisonGuard.cs Seconds` | 没有依据 · 只能试玩 | 三个不相干的动作用同一个数，只有折返能调。厨师停 0.8 秒让出 2.56 米。原版[下药 3 秒][动作] | 看读条途中有没有鼠跑掉 |
 | 搬笼冷却 60 秒，伸手 2.5 米，新位离旧位 2 米、离人 1.8 米以上 | `CageCd` `Rules/Balance.cs CageMoveReach` `CageMove.cs Distance` | 没有依据 · 只能试玩 | 没有记录 | 记搬走后救援多走几秒 |
 | 屏息趴满 0.6 秒，维持 5 秒，冷却 20 秒 | `Rules/Breath.cs Windup` `BreathSeconds` `BreathCd` | 没有依据 · 只能试玩 | 约四分之一时间能屏息 | 看鼠有没有因此撞上厨师 |

@@ -10,6 +10,7 @@ internal static class CareHint
     private static InteractElement _row;
     private static (string Language, string Path, string Hold, string Action, string Release) _prompt;
     private static (string Language, int Percent, string Text) _progress;
+    private static (string Language, int Seconds, string Text) _poison;
 
     internal static string Injury { get; private set; }
 
@@ -19,6 +20,18 @@ internal static class CareHint
             GameManager.instance.GetControlledPlayerController() is not RatController rat)
         {
             Hide();
+            return;
+        }
+
+        // 中毒的倒计时一直显示，晕着、被夹着、被抱着都看得到。
+        if (rat.IsSpawned && rat.IsControlled && TrapView.Poisoned(rat) &&
+            rat.RatStateVar.Value != RatController.RatState.Dead)
+        {
+            Release();
+            int seconds = Mathf.CeilToInt(TrapView.PoisonLeft(rat));
+            if (_poison.Language != TextTable.Language || _poison.Seconds != seconds)
+                _poison = (TextTable.Language, seconds, Copy.Format("trap.care-poison", seconds));
+            Injury = _poison.Text;
             return;
         }
 
@@ -117,5 +130,6 @@ internal static class CareHint
         Hide();
         _progress = default;
         _prompt = default;
+        _poison = default;
     }
 }

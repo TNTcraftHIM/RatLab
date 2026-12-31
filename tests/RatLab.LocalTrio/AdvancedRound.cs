@@ -10,7 +10,7 @@ namespace RatLab.LocalTrio;
 // Shared by the scenarios that play with Advanced enabled.
 public sealed partial class TrioProbe
 {
-    private const int FrameBytes = 383;
+    private const int FrameBytes = 382;
     private static uint _epoch;
     private static int _frames;
 #if TRIO_GUEST_CHEF
@@ -78,27 +78,27 @@ public sealed partial class TrioProbe
             Marshal.OffsetOf(tarot, "ShareDelta").ToInt32() == 34 && tarot.GetField("ShareDelta")?.FieldType == typeof(sbyte) &&
             (int)Enum.Parse(Advanced("Job"), "Tarot") == 14 && (int)Enum.Parse(Advanced("ChefStyle"), "Gambler") == 8 &&
             !Enum.IsDefined(Advanced("Job"), 15) && !Enum.IsDefined(Advanced("ChefStyle"), 9) &&
-            Offset("Exile") == 325 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
+            Offset("Exile") == 324 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
             (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19 &&
             (int)Enum.Parse(Advanced("EffectKind"), "SnarePrompt") == 24 &&
             (int)Enum.Parse(Advanced("EffectKind"), "WardenEnd") == 25 &&
             (int)Enum.Parse(Advanced("EffectKind"), "WardenHold") == 26 &&
             (int)Enum.Parse(Advanced("EffectKind"), "ShepherdJump") == 16 &&
-            Offset("Duel") == 259 && Marshal.SizeOf(Advanced("DuelState")) == 66 &&
+            Offset("Duel") == 258 && Marshal.SizeOf(Advanced("DuelState")) == 66 &&
             (int)Read(_session, "CastBytes") == 40 && Marshal.SizeOf(Advanced("Cast")) == 36 &&
-            Marshal.SizeOf(Advanced("MoleView")) == 28 && Marshal.SizeOf(frame) == 379 &&
-            Marshal.SizeOf(tuning) == 67 && Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
+            Marshal.SizeOf(Advanced("MoleView")) == 28 && Marshal.SizeOf(frame) == 378 &&
+            Marshal.SizeOf(tuning) == 66 && Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
             Marshal.OffsetOf(tuning, "DuelStunTenths").ToInt32() == 45 &&
-            Marshal.OffsetOf(tuning, "CloakCd").ToInt32() == 38 && Marshal.OffsetOf(tuning, "PatrolChaseTenths").ToInt32() == 61 &&
-            Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 && Offset("GunRecallUntil") == 370 &&
-            Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 63 && Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 64 &&
-            Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 65 && Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 66 &&
-            Offset("CageMultiplier") == 378 &&
-            Marshal.OffsetOf(tuning, "MoleSwapTenths").ToInt32() == 50 &&
+            Marshal.OffsetOf(tuning, "CloakCd").ToInt32() == 38 && Marshal.OffsetOf(tuning, "PatrolChaseTenths").ToInt32() == 60 &&
+            Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 61 && Offset("GunRecallUntil") == 369 &&
+            Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 62 && Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 63 &&
+            Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 64 && Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 65 &&
+            Offset("CageMultiplier") == 377 &&
+            Marshal.OffsetOf(tuning, "MoleSwapTenths").ToInt32() == 49 &&
             Offset("Struggle") == 104 && Offset("TaskProgress") == 133 && Offset("Tuning") == 145 &&
-            Offset("CarryBoost") == 212 && Offset("PuppetActor") == 213 && Offset("PuppetShell") == 221 &&
-            Offset("GoalLockUntil") == 229 && Offset("MoleOwnerPlusOne") == 237 && Offset("HuntUntil") == 245 &&
-            Offset("HuntTier") == 253 && Offset("TrapMeters") == 254 && Offset("Features") == 258 &&
+            Offset("CarryBoost") == 211 && Offset("PuppetActor") == 212 && Offset("PuppetShell") == 220 &&
+            Offset("GoalLockUntil") == 228 && Offset("MoleOwnerPlusOne") == 236 && Offset("HuntUntil") == 244 &&
+            Offset("HuntTier") == 252 && Offset("TrapMeters") == 253 && Offset("Features") == 257 &&
             Enum.GetUnderlyingType(features) == typeof(byte) && Convert.ToByte(Enum.Parse(features, "Bottle")) == 2 &&
             Convert.ToByte(Enum.Parse(features, "CageCheck")) == 16 &&
             Convert.ToByte(Enum.Parse(features, "FastPoison")) == 32 && Convert.ToByte(Enum.Parse(features, "All")) == 63);
@@ -115,7 +115,7 @@ public sealed partial class TrioProbe
     }
 
     private static bool DefaultCards(byte[] data, int p) =>
-        data[p + 212] == 30 && data[p + 213] == 6 && data[p + 214] == 6 && data[p + 215] == 30;
+        data[p + 211] == 30 && data[p + 212] == 6 && data[p + 213] == 6 && data[p + 214] == 30;
 
     private static Func<bool> WaitForReports()
     {

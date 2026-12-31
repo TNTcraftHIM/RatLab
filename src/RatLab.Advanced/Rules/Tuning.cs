@@ -58,7 +58,6 @@ internal struct Tuning
     public byte ExileSeconds;
     public byte ExileMissCost;
     public byte WispOpacity;
-    public byte WispFullTenths;
     public byte MoleSwapTenths;
     public byte MoleFood;
     public byte MoleBoost;
@@ -76,6 +75,8 @@ internal struct Tuning
     public byte GambleRange;
     public byte GambleSeconds;
     public byte GambleCooldown;
+    public byte ExileRingTenths;
+    public byte ExileStayTenths;
 
     public static Tuning Defaults => new()
     {
@@ -100,7 +101,7 @@ internal struct Tuning
         ChefCd = 30,
         ChefMidCd = 26,
         ChefLargeCd = 22,
-        Scarecrow = 10,
+        Scarecrow = 15,
         WarningTenths = 5,
         EchoTenths = 15,
         BreathSeconds = 5,
@@ -128,7 +129,6 @@ internal struct Tuning
         ExileSeconds = 30,
         ExileMissCost = 20,
         WispOpacity = 10,
-        WispFullTenths = 15,
         MoleSwapTenths = 30,
         MoleFood = 10,
         MoleBoost = 25,
@@ -145,7 +145,9 @@ internal struct Tuning
         TarotCooldown = 30,
         GambleRange = 6,
         GambleSeconds = 6,
-        GambleCooldown = 30
+        GambleCooldown = 30,
+        ExileRingTenths = 20,
+        ExileStayTenths = 5
     };
 
     public static Tuning Current = Defaults;
@@ -201,7 +203,7 @@ internal static class SkillRanges
     internal static readonly SkillRange
         DuelSeconds = new(5, 30), DuelShots = new(1, 6), DuelStunTenths = new(5, 100),
         ExileSeconds = new(25, 60), ExileMissCost = new(0, 33),
-        WispOpacity = new(0, 60), WispFullTenths = new(5, 40);
+        WispOpacity = new(0, 60);
 
     internal static readonly SkillRange
         MoleSwapTenths = new(10, 100), MoleFood = new(1, 50), MoleBoost = new(0, 80),
@@ -216,6 +218,9 @@ internal static class SkillRanges
     internal static readonly SkillRange
         TarotCooldown = new(10, 120), GambleRange = new(2, 12),
         GambleSeconds = new(2, 10), GambleCooldown = new(15, 120);
+
+    // 光圈直径按身位计，每格半个身位。
+    internal static readonly SkillRange ExileRingTenths = new(10, 40, 5), ExileStayTenths = new(0, 10);
 
     // 收包只检查，不把越界的房规改成另一套参数。
     internal static bool Valid(in Tuning t) =>
@@ -243,7 +248,7 @@ internal static class SkillRanges
         DuelSeconds.Contains(t.DuelSeconds) && DuelShots.Contains(t.DuelShots) &&
         DuelStunTenths.Contains(t.DuelStunTenths) && ExileSeconds.Contains(t.ExileSeconds) &&
         ExileMissCost.Contains(t.ExileMissCost) && WispOpacity.Contains(t.WispOpacity) &&
-        WispFullTenths.Contains(t.WispFullTenths) && MoleSwapTenths.Contains(t.MoleSwapTenths) &&
+        MoleSwapTenths.Contains(t.MoleSwapTenths) &&
         MoleFood.Contains(t.MoleFood) && MoleBoost.Contains(t.MoleBoost) &&
         ListenScanTenths.Contains(t.ListenScanTenths) && ListenFollow.Contains(t.ListenFollow) &&
         ListenCastTenths.Contains(t.ListenCastTenths) && ListenRootTenths.Contains(t.ListenRootTenths) &&
@@ -251,5 +256,6 @@ internal static class SkillRanges
         HuntMarkerTenths.Contains(t.HuntMarkerTenths) && PatrolSpeedTenths.Contains(t.PatrolSpeedTenths) &&
         PatrolChaseTenths.Contains(t.PatrolChaseTenths) && GunRecallCd.Contains(t.GunRecallCd) &&
         TarotCooldown.Contains(t.TarotCooldown) && GambleRange.Contains(t.GambleRange) &&
-        GambleSeconds.Contains(t.GambleSeconds) && GambleCooldown.Contains(t.GambleCooldown);
+        GambleSeconds.Contains(t.GambleSeconds) && GambleCooldown.Contains(t.GambleCooldown) &&
+        ExileRingTenths.Contains(t.ExileRingTenths) && ExileStayTenths.Contains(t.ExileStayTenths);
 }

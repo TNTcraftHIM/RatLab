@@ -75,6 +75,7 @@ internal static class LocalView
             cleanup.Run(() => HuntSound.Reset(default));
             cleanup.Run(ResetInteractions);
             cleanup.Run(ResetCards);
+            cleanup.Run(AwaySign.Reset);
             cleanup.Run(DuelView.Clear);
             cleanup.Run(Exile.Clear);
             cleanup.Run(ResetCloak);
@@ -115,6 +116,7 @@ internal static class LocalView
             if (_epoch != 0)
                 ResetCards();
             InteractionTimer.Reset();
+            AwaySign.Reset();
             DuelView.Clear();
             Exile.Clear();
         }
@@ -196,6 +198,9 @@ internal static class LocalView
 
     public static bool TryGetState(ChefController chef, out Frame state) =>
         TryGetActorFrame(chef, out state) && state.Job == Job.Chef && !Gamble.Contains(chef);
+
+    // 全员的个人帧都带着幽影的身体编号，厨师和队友也能用。
+    internal static bool IsWisp(RatController rat) => HasRoles && _state.WispActorPlusOne == rat.NetworkObjectId + 1;
 
     // 侦察只向正在使用这项技能的本人开放。百变鼠轮换到期时即使旧帧尚未更新也要撤掉。
     internal static bool Scouting(RatController rat, bool? inCage = null) =>
@@ -342,6 +347,7 @@ internal static class LocalView
             DuelView.Tick(CurrentRound);
         Exile.Draw(CurrentRound);
         GambleView.Tick();
+        AwaySign.Tick();
 #if !RATLAB_PRACTICE
         TimingCheckHud.Tick();
         CageCheck.Tick();

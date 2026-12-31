@@ -14,6 +14,7 @@ host.lock	任务锁定	Task lock
 host.lock-description	开局 7 只鼠时的任务锁定秒数。每多或少一只，时长增减设定值的 1/60，四舍五入后限 1～60 秒。默认 1、7、15 只鼠分别锁 27、30、34 秒。最后一星照常结算。	Task lock in seconds for 7 starting rats. Add or subtract 1/60 of this value per extra or missing rat. Round to whole seconds within 1–60. Defaults for 1, 7 and 15 rats are 27, 30 and 34s. The last star still counts.
 host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
+host.poison-traps	鼠夹抹药	Poison-coated traps
 host.cage-check	开笼时机判定	Cage timing check
 host.poison-alarm	毒饵警报	Poisoned bait alert
 host.fast-poison	快速下药	Quick poisoning
@@ -66,9 +67,8 @@ job.scout.alert	警觉 · 真人厨师看见你时，屏幕朝他的一侧发亮
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
-job.wisp	站定可见度 {0}%，随速度上升，到 {1} 米/秒为 100%。站定按住冲刺键耗体降至 0%，松手或力竭后恢复。	Visibility rises from {0}% at rest to 100% at {1} m/s. Hold Sprint while still for 0% until release or exhaustion.
-job.wisp.still	站定隐身，加速显形，达到 {0:0.#} 米/秒时完全可见。	Invisible at rest. Faster movement reveals you, fully at {0:0.#} m/s.
-job.wisp.note	开笼、治疗渐显，其他读条、被抱或入笼即显。叼物可见，手电无效，脚步和探测照旧。	Rescue and healing reveal you gradually. Grabs, caging and other timed actions reveal you at once. Carried items stay visible. Flashlights have no effect. Sound and scans still work.
+job.wisp	站定可见度 {0}%，站一会儿再减半。越快越显眼，冲刺和下落时 100%。按趴下键静步，速度减半，没有脚步声。	{0}% visible at rest, half that after a moment. Clearer the faster you move, 100% when sprinting or falling. Press Prone to tread quietly at half speed, with no footsteps.
+job.wisp.note	长按互动时，读条越久越显眼。被抱或入笼即显，叼物可见，手电无效，探测照旧。	Holding any action makes you clearer the longer it takes. Grabs and caging reveal you at once. Carried items stay visible. Flashlights have no effect. Scans still work.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 job.shaman	笼外落雷让厨师松手，厨师空手也进冷却。	Call lightning outside the cage to force a drop. Cooldown applies even on empty hands.
 job.magician	叼物、入笼也能和随机队友换位，含内鬼。成功才扣饱食度，叼物各留原地。被抱先换位，不能换则挣扎。	Swap with a random teammate, even the Mole, while carrying or caged. Swaps cost Fullness and leave items behind. When held, swap if able or struggle.
@@ -102,6 +102,8 @@ map.safe-fixed	固定设备也会固定保险箱和密码纸。	Fixed equipment 
 map.random-phone	每局重抽号码。照电话旁便签拨号。	The number changes every round. Dial the one on the note by the phone.
 map.traps	踩夹醒后按箭头挣脱，或等 30 秒。队友 4 秒拆夹。厨师抱鼠也能复位空夹。	After waking, follow the arrows or wait 30s. A teammate frees you in 4s. Chefs can reset traps while carrying a rat.
 map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队友治疗 4 秒。	Injured rats squeak when moving and spend 15% more stamina sprinting. Treat in 8s alone, 4s with help.
+map.poison-traps	厨师拿着药瓶对准鼠夹，像给食物下药一样长按，把药抹上去。被这只夹子夹中的鼠会中毒：自己治不了，到时间没有队友来治就会死。	Holding the bottle, the chef coats a trap the same way food is poisoned. A rat caught by it is poisoned: it cannot treat itself and dies unless a teammate treats it in time.
+trap.poison-seconds	药夹毒发时间（秒）	Trap poison timer (s)
 map.cage-check	开笼时在 0.3 秒绿区内按提示键。失误会报警，保留进度。	Tap in the 0.3s green zone. A miss alerts the chef but keeps progress.
 map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.
 map.fast-poison	开启后长按 0.8 秒，关闭时 3 秒。	Hold 0.8s when on, 3s when off.
@@ -149,7 +151,6 @@ skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
 skill.tarot-cd	抽牌冷却（秒）	Card draw cooldown (s)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.wisp-opacity	站定可见度（%）	Visibility at rest (%)
-skill.wisp-full	完全显形速度（米/秒）	Full visibility at (m/s)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
 skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)
 skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)
@@ -178,6 +179,8 @@ skill.duel-stun	落败眩晕（秒）	Stun on loss (s)
 skill.gun-recall-cd	召回冷却（秒）	Gun recall cooldown (s)
 skill.exile-time	放逐时限（秒）	Exile time limit (s)
 skill.exile-cost	每次失误扣饱食度（%）	Fullness per mistake (%)
+skill.exile-ring	光圈直径（身位）	Ring diameter (rat widths)
+skill.exile-stay	光圈停留（秒）	Ring linger (s)
 skill.gamble-range	选鼠范围（米）	Rat selection range (m)
 skill.gamble-time	猜碗时限（秒）	Guess time limit (s)
 skill.gamble-cd	猜碗冷却（秒）	Guess cooldown (s)

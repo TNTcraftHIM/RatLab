@@ -12,6 +12,10 @@ internal static class Exile
     private static ulong _chefOwner, _ratOwner;
     private static bool _entered;
     private static byte _misses;
+    // 房主端亮着的圈和放圈的厨师。上一只被放逐的席位记到本局结束。
+    private static ExileRing _ring;
+    private static ChefController _ringChef;
+    private static ulong? _lastSeat;
 
     internal static ExileState State => GameManager.instance && GameManager.instance.IsHost ? _state : _view;
     internal static bool Idle => _state.Kind == ExileKind.None && _view.Kind == ExileKind.None;
@@ -31,23 +35,66 @@ internal static class Exile
     {
         request = default;
         if (!Ready(chef) || !DuelAim.TryView(chef, out var view) ||
-            !DuelAim.Ray(chef, view, out var origin, out var direction))
+            !DuelAim.Ray(chef, view, out var origin, out var direction) ||
+            !ExileAim.Spot(chef, origin, direction, preview: true, out _))
             return false;
-        var rat = DuelAim.Select(origin, direction, chef);
-        if (!rat)
-            return false;
-        view.Target = rat.NetworkObjectId;
         request = view;
         return true;
     }
 
     internal static bool Begin(ChefController chef, DuelRequest request, double now)
     {
-        if (!Ready(chef) || !chef.IsServer || request.Shot != 0 ||
-            !DuelAim.Ray(chef, request, out var eye, out var direction))
+        if (!Ready(chef) || _ring.Live || !chef.IsServer || request.Shot != 0 ||
+            !DuelAim.Ray(chef, request, out var eye, out var direction) ||
+            !ExileAim.Spot(chef, eye, direction, preview: false, out var spot))
             return false;
-        var rat = DuelAim.Select(eye, direction, chef);
-        if (!rat || rat.NetworkObjectId != request.Target || !ExileGuard.CanEnter(chef, rat))
+        _ring = ExileRing.Drop(spot.x, spot.y, spot.z, now);
+        _ringChef = chef;
+        // 圈里已有鼠就当场带走，不放感叹号。否则圈留到停留结束，所有人看得见、听得到。
+        if (!Take(now))
+            Session.Emit(Signal(ExileRingSignal.Lit, _ring.Until));
+        return true;
+    }
+
+    private static Cast Signal(float signal, double time) => new()
+    {
+        Kind = EffectKind.ExileRing,
+        Actor = _ringChef.NetworkObjectId,
+        Start = time,
+        X = _ring.X,
+        Y = _ring.Y,
+        Z = _ring.Z,
+        Yaw = signal
+    };
+
+    // 圈亮着时房主每个物理帧判一次，谁先沾到带走谁。到点没人才算放空，剩余冷却从这时减半。
+    internal static bool Watch()
+    {
+        if (!_ring.Live)
+            return false;
+        var chef = _ringChef;
+        if (!chef || !chef.IsSpawned)
+        {
+            _ring = default;
+            return false;
+        }
+        double now = chef.NetworkManager.ServerTime.Time;
+        // 到点的那一步不再判。停留调成 0 秒时，就只有落下那一刻判过一次。
+        if (!_ring.Expired(now))
+            return Take(now);
+        var empty = Signal(ExileRingSignal.Empty, now);
+        _ring = default;
+        _ringChef = null;
+        ChefSkills.HalveExileCooldown(now);
+        Session.Emit(empty, chef.OwnerClientId);
+        return true;
+    }
+
+    private static bool Take(double now)
+    {
+        var chef = _ringChef;
+        var rat = ExileAim.Pick(chef, new Vector3(_ring.X, _ring.Y, _ring.Z), _lastSeat);
+        if (!rat)
             return false;
 
         var home = rat.CharacterController.transform.position;
@@ -67,6 +114,11 @@ internal static class Exile
         uint epoch = Session.Epoch;
         if (epoch == 0 || !next.Valid || !DuelGuard.Release(rat) || !Plugin.Active || Session.Epoch != epoch)
             return false;
+        var taken = Signal(ExileRingSignal.Taken, now);
+        _ring = default;
+        _ringChef = null;
+        _lastSeat = Plugin.Seat(rat);
+        Session.Emit(taken);
         _chef = chef;
         _rat = rat;
         _chefOwner = chef.OwnerClientId;
@@ -80,7 +132,9 @@ internal static class Exile
         Round.ControlledPlayer(_chefOwner) == _chef && Round.ControlledPlayer(_ratOwner) == _rat &&
         !_chef.IsBotVar.Value && _rat.ControllingClientIdVar.Value == _ratOwner &&
         !_rat.IsStunnedOrDead() && !_rat.IsHeldByChef && !_rat.IsInCage() &&
-        !_rat.EnteredObject && !_rat.GetCurrentTeleport() && !_rat.GetCurrentDeathZone();
+        !_rat.EnteredObject && !_rat.GetCurrentDeathZone() &&
+        // 从洞口带走的鼠，在它自己那端搬进挑战房之前仍在管里。
+        (!_entered || !_rat.GetCurrentTeleport());
 
     // 只有结束需要立即发新帧。入场确认和中途累计失误仅在房主本机记录。
     internal static bool Report(ulong sender, ExileReport report)
@@ -158,7 +212,13 @@ internal static class Exile
         Session.Emit(notice, chefOwner);
     }
 
-    internal static void Reset() => Finish(ExileEvent.Cancelled);
+    internal static void Reset()
+    {
+        _ring = default;
+        _ringChef = null;
+        _lastSeat = null;
+        Finish(ExileEvent.Cancelled);
+    }
 
     private static ExileState _view;
     private static bool _participant, _finished;
@@ -177,7 +237,10 @@ internal static class Exile
             return;
         _view = state;
         _participant = actor == state.Rat;
-        ExileGhost.Show(state);
+        // 厨师还在餐厅，看得到圈就能掐着点蹲守。要让他也看倒计时，这里改成 true。
+        bool ring = actor != state.Chef;
+        AwaySign.Show(state.Rat, new Vector3(state.RatX, state.RatY, state.RatZ), state.RatYaw,
+            state.Until, ExileState.Seconds, "style.exile", ring);
     }
 
     // 在个人帧回调之外进场，避免房主自己被放逐时同步回报重入广播。
@@ -271,10 +334,10 @@ internal static class Exile
         }
         finally
         {
+            AwaySign.Return(_view.Rat);
             _view = default;
             _participant = _finished = false;
             _reported = 0;
-            ExileGhost.Clear();
         }
     }
 

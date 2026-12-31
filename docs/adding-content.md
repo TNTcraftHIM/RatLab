@@ -27,7 +27,7 @@
 
 ## 老鼠职业
 
-范例是塔罗师，提交 `add896b`。同一次提交还有赌徒和洗杯后廊，别整份照抄。只想看一个职业牵动哪些文件，看 `f856b01`（在 `origin/feat/roles-orderup-sapper-v52`，没有合并，职业本身也没定）。
+范例是塔罗师，提交 `add896b`。同一次提交还有赌徒和环廊餐厅，别整份照抄。只想看一个职业牵动哪些文件，看 `f856b01`（在 `origin/feat/roles-orderup-sapper-v52`，没有合并，职业本身也没定）。
 
 1. [Roster.cs](../src/RatLab.Advanced/Rules/Roster.cs)：`Job` 末尾加一个编号，不改旧编号。→ 规则测试、内容检查
 2. [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)：放进 `Vanguard`、`Rangers`、`Support` 之一，可重复的加进 `CanRepeat`。→ 规则测试、内容检查。没有队友就用不了的，加进 `FitsRatCount`，**没人查**。

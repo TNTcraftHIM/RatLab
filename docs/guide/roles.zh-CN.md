@@ -81,12 +81,12 @@
 
 ### <a id="wisp" href="#wisp"><img src="../../guide/roles/job.wisp.svg" width="56" height="56" alt="幽影的图标" align="absmiddle"></a>&nbsp;幽影
 
-游侠 · <kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · 没有冷却，完全隐身耗体力
+游侠 · <kbd>C</kbd>（手柄 <kbd>L3</kbd>） · 没有冷却，静步只有走路一半快
 
-减速变淡，站定时可见度 10%。按住 <kbd>左 Shift</kbd> 消耗体力，完全隐身。<br>开笼和救助时随进度显形，其他读条立即显形。叼物可见。
+越慢越淡，站定时可见度 10%。按 <kbd>C</kbd> 静步，没有脚步声。<br>长按互动时，读条越久越显眼。叼着的东西一直看得见。
 
 - **被抓后** · 被抱住或进笼后不再变淡。
-- **怎么对付** · 听脚步，看飘着的东西，它叼的物品不会隐身。在笼子和受伤的老鼠旁边等，它开笼救人时会显形。
+- **怎么对付** · 看飘着的东西，它叼的物品一直看得见。留意淡淡的轮廓，它一跑就现形。在笼子和受伤的老鼠旁边等，读条越久它越显眼。
 
 ### <a id="medium" href="#medium"><img src="../../guide/roles/job.medium.svg" width="56" height="56" alt="通灵师的图标" align="absmiddle"></a>&nbsp;通灵师
 

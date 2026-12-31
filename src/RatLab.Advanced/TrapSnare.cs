@@ -26,6 +26,7 @@ internal sealed partial class TrapSnare
     private float _progress, _elapsed;
     private double _repeatAt, _lastPulse, _advancedAt, _nextProgress;
     private Vector3 _origin;
+    private PoisonClock _poison;
 
     private TrapSnare(RatController rat)
     {
@@ -67,6 +68,8 @@ internal sealed partial class TrapSnare
     }
 
     internal static bool Caught(RatController rat) => rat && CaughtTrap.Held(rat);
+    internal static bool Poisoned(RatController rat) =>
+        rat && rat.IsSpawned && (rat.IsServer ? Find(rat)?._poison.Active == true : TrapView.Poisoned(rat));
     internal static float CareProgress(RatController rat) =>
         rat && rat.IsServer ? Find(rat)?._progress ?? 0 : TrapView.CareProgress(rat);
     internal static float CareElapsed(RatController rat) =>
@@ -90,8 +93,10 @@ internal sealed partial class TrapSnare
         __result = Pressed(__instance, out rc);
         if (!__result)
             return false;
+        // 夹子一弹药就用掉。只有真夹住一只鼠时，这份药才跟着这次扣留记到它身上。
+        bool coated = TrapCoat.Use(__instance);
         if (rc && rc.RatStateVar.Value == RatController.RatState.Normal && Target(rc))
-            CaughtTrap.Contact(__instance, rc);
+            CaughtTrap.Contact(__instance, rc, coated);
         var point = __instance.transform.position;
         Session.Emit(new Cast
         {
@@ -156,6 +161,8 @@ internal sealed partial class TrapSnare
             _notice.Start = now;
         }
         CaughtTrap.Stunned(_rat, now);
+        if (CaughtTrap.TakeCoat(_rat))
+            _poison.Start(now, Plugin.PoisonSeconds);
         Publish(now);
         return true;
     }
@@ -186,6 +193,17 @@ internal sealed partial class TrapSnare
         {
             _repeatAt = now + RepeatSeconds;
             Session.Emit(state);
+            if (_poison.Active)
+                Session.Emit(new Cast
+                {
+                    Kind = EffectKind.Trap,
+                    Actor = state.Actor,
+                    Start = state.Start,
+                    X = _poison.Left(now),
+                    Y = _poison.Paused ? 1 : 0,
+                    Z = _poison.Total,
+                    Yaw = TrapSignal.Poison
+                });
             return;
         }
         Session.Emit(state, _rat.OwnerClientId);
@@ -227,6 +245,20 @@ internal sealed partial class TrapSnare
             return false;
         if (!_injured)
             return _rat.RatStateVar.Value == RatController.RatState.Stunned;
+        if (_poison.Active)
+        {
+            // 鼠被带进决斗、放逐或赌局的小房间时，队友够不着，毒先停表。被抱着或关在笼里照常走。
+            if (_poison.Hold(now, Duel.Contains(_rat) || Gamble.Contains(_rat)))
+                Publish(now);
+            if (_poison.Expired(now))
+            {
+                // 死亡由原版通知各端。鼠的拥有端写入死亡后，StateChanged 再清掉这次伤势。
+                _poison = default;
+                RatStatus.DropForMove(_rat);
+                _rat.KillMeServerRpc();
+                return true;
+            }
+        }
         if (_bandaging)
             Bandage(now);
         if (!_injured)
@@ -271,6 +303,7 @@ internal sealed partial class TrapSnare
             return;
         _injured = _answered = _untrapAnswered = _bandaging = false;
         _progress = _elapsed = 0;
+        _poison = default;
         var notice = _notice;
         notice.Yaw = 0;
         notice.Start = now;
@@ -294,8 +327,8 @@ internal sealed partial class TrapSnare
         rat.CharacterController.enabled && rat.RatStateVar.Value == RatController.RatState.Normal &&
         !rat.HeldObject && !Caught(rat) && RatStatus.Free(rat) && !Puppet.IsShell(rat) && !Projection.IsBody(rat) &&
         (rat.IsServer
-            ? Enabled && Find(rat) is { _injured: true } snare && HelpIdle(rat, ref snare._revive)
-            : TrapView.HelpIdle(rat));
+            ? Enabled && Find(rat) is { _injured: true, _poison.Active: false } snare && HelpIdle(rat, ref snare._revive)
+            : TrapView.HelpIdle(rat) && !TrapView.Poisoned(rat));
 
     private bool Still() => CanTreatSelf(_rat) && _rat.IsGroundedVar.Value && _rat.moveTimer == 0f &&
         !_rat.GetCurrentInteractable();
@@ -456,7 +489,8 @@ internal sealed partial class TrapSnare
     {
         if (Patient(__instance) is { } rat)
             __result = Caught(rat) ? Copy.Format("trap.unclip", HelpSeconds) :
-                rat.IsStunnedOrDead() ? Copy["trap.wake-action"] : Copy.Format("trap.treat-action", TreatSeconds);
+                rat.IsStunnedOrDead() ? Copy["trap.wake-action"] :
+                Copy.Format(Poisoned(rat) ? "trap.cure-action" : "trap.treat-action", TreatSeconds);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.GetStatusBarText))]
@@ -627,24 +661,31 @@ internal sealed partial class TrapSnare
     private static void FinishReset(Interactable __instance)
     {
         if (__instance is not Placeable place || !place.IsServer || !place.IsTimingVar.Value ||
-            !place.TryGetComponent<Mousetrap>(out var trap) || trap.Placeable != place)
+            !place.TryGetComponent<Mousetrap>(out var trap) || trap.Placeable != place || TrapCoat.Holding(place))
             return;
-        // Placeable 原本只有瞬时放置。借用其原生交互请求，当次即结清，不开启读条。
+        // Placeable 原本只有瞬时放置。借用其原生交互请求，当次即结清，不开启读条。抹药要把条读完，上面已放行。
         var actor = place.InteractingPlayer;
         place.CompleteStatusInteraction(actor);
         if (!Enabled || actor is not ChefController chef || Round.ControlledPlayer(chef.OwnerClientId) != chef ||
-            !trap.IsOwner || !Ready(chef, trap) || Cloak.IsActive(chef))
-            return;
-        var eye = chef.CameraPositionTransform.position;
-        // 放置时原点贴着地面。瞄准实际夹口，地板或夹子自身不能成为遮挡物。
-        var point = trap.CheckCollider.bounds.center;
-        if (!(Vector3.Distance(eye, point) <= chef.MaxGrabDistance + .2f) ||
-            (Physics.Linecast(eye, point, out var hit, Walls, QueryTriggerInteraction.Ignore) &&
-                hit.collider.GetComponentInParent<Mousetrap>() != trap) ||
-            Pressed(trap, out _))
+            !trap.IsOwner || !Ready(chef, trap) || Cloak.IsActive(chef) || !InReach(chef, trap) || Pressed(trap, out _))
             return;
         trap.PlacedBy = chef;
         trap.HasTriggeredVar.Value = false;
         trap.ResetTrapClientRpc();
     }
+
+    // 复位和抹药共用。放置时原点贴着地面，所以瞄准实际夹口，地板或夹子自身不能成为遮挡物。
+    internal static bool InReach(ChefController chef, Mousetrap trap)
+    {
+        var eye = chef.CameraPositionTransform.position;
+        var point = trap.CheckCollider.bounds.center;
+        return Vector3.Distance(eye, point) <= chef.MaxGrabDistance + .2f &&
+            !(Physics.Linecast(eye, point, out var hit, Walls, QueryTriggerInteraction.Ignore) &&
+                hit.collider.GetComponentInParent<Mousetrap>() != trap);
+    }
+
+    // 中毒的鼠借原版的中毒滤镜：越接近毒发，画面越绿。
+    [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.GetPoisonAmount))]
+    private static void Sicken(RatController __instance, ref float __result) =>
+        __result = Mathf.Max(__result, TrapView.PoisonAmount(__instance));
 }

@@ -295,7 +295,7 @@ internal static partial class Scenarios
         Request(3, 0);
         var recalled = Snapshot(Chef);
         var state = Decode<Frame>(recalled);
-        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, 374) == state.GunRecallUntil &&
+        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, 373) == state.GunRecallUntil &&
             state.Tuning.GunRecallCd == 180 && gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
             "the recipient gets the opening 180-second setting and private deadline");
         pickup.Drop(Chef);
@@ -499,7 +499,7 @@ internal static partial class Scenarios
         {
             PressShift();
             Require(Last(Chef).Wait == 0 && Last(Runner).Duel.Empty && Chef.Teleports == 0 &&
-                item.HeldBy == Runner && item.Drops == 0 && !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue, why);
+                item.HeldBy == Runner && item.Drops == 0 && !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0, why);
         }
         gun.Pickup.Drop(Chef);
         gun.Update();
@@ -551,8 +551,11 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { trigger, Obstruction(7), target };
         int drops = gun.Pickup.Drops;
         Runner.TeleporterFadeProgress = .25f;
+        var leaving = WarpCheckpoint();
+        int knocks = AudioProbe.Knocks.Count;
         PressShift();
         Runner.TeleporterFadeProgress = 0;
+        Draw();
         var state = Last(Chef).Duel;
         var entered = Snapshot(Runner);
         var spectator = Snapshot(Scout);
@@ -562,11 +565,19 @@ internal static partial class Scenarios
             Game.RatControllers.All(rat => Last(rat).Duel.Equals(state)),
             "outside the tube the local fade cannot block the same ten seconds and three rounds on all recipients");
         RequireLeftBehind(item, Runner, RatHome);
-        Require(UiProbe.DuelRoom && UiProbe.DuelGhosts == (state.Chef, state.Rat) &&
+        Require(UiProbe.AwaySigns.Count == 2 && UiProbe.AwaySigns.All(sign => sign.Icon == "style.gunslinger" && sign.Ring == 1 && !sign.Soon) &&
+            Away(ChefHome) is { Chef: true } chefSign && chefSign.Yaw == state.ChefYaw &&
+            Away(RatHome) is { Chef: false } ratSign && ratSign.Yaw == state.RatYaw,
+            "a sign with the skill icon and a full clock stands where each duelist left");
+        Require(AudioProbe.Knocks.Skip(knocks).OrderBy(at => at.x).SequenceEqual(new[] { ChefHome, RatHome }.OrderBy(at => at.x)),
+            "each sign lands with one knock");
+        CheckWarp(leaving, "the chef's own teleport and the remote rat's sign puff once each", ChefHome,
+            Chef.CharacterController.transform.position, RatHome);
+        Require(UiProbe.DuelRoom &&
             Vector3.Distance(Chef.CharacterController.transform.position, ChefHome) > 30 &&
             Runner.CharacterController.transform.position == RatHome && Chef.Teleports == 1 &&
             Chef.LeftArmRigidbody.position == Chef.ArmTargets.Left && Chef.CanControlCharacter(),
-            "the chef owner moves with both arms and requests both silhouettes without driving the remote rat");
+            "the chef owner moves with both arms without driving the remote rat");
         var spare = new PickUpInteractable { NetworkObjectId = 8831 };
         Chef.PossibleInteractables.AddRange(new Interactable[] { gun.Pickup, gun, gun.Reload, spare, Runner.pickup });
         Chef.Interact();
@@ -628,17 +639,18 @@ internal static partial class Scenarios
             gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 1 &&
             Runner.RatStateVar.Value == RatController.RatState.Normal && Last(Runner).Duel.Equals(result),
             "the last round finds a target beyond the initial ray capacity without a lethal shot, loading two bullets once");
-        Require(!UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.Teleports == 2 &&
+        Require(!UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0 && Chef.Teleports == 2 &&
             Chef.CharacterController.transform.position == ChefHome && Chef.CanControlCharacter() &&
             gun.GetText(Chef) == "Shoot 2" && Chef.HeldObject == gun.Pickup && gun.Pickup.Drops == drops && gun.Sync.Teleports == 0,
             "the winning chef and the original gun return before the result expires");
         gun.CompleteInstantInteraction(Chef);
         Require(gun.StockShots == 1 && gun.BulletCountVar.Value == 1, "the next stock shot uses just one of the two rewards");
         Runner.CharacterController.transform.position = RatHome;
-        CheckRatAndSpectator(entered, remaining, won, spectator, gun);
+        CheckRatAndSpectator(entered, remaining, won, spectator, Snapshot(Scout), gun);
     }
 
-    private static void CheckRatAndSpectator(byte[] entered, byte[] remaining, byte[] won, byte[] spectator, GunInteractable gun)
+    private static void CheckRatAndSpectator(byte[] entered, byte[] remaining, byte[] won, byte[] spectator,
+        byte[] spectatorWon, GunInteractable gun)
     {
         float walkFromRest = Runner.Movement.Acceleration * Runner.Movement.Drag;
         var originalLook = Quaternion.Euler(10, 25, 0);
@@ -688,7 +700,7 @@ internal static partial class Scenarios
             messages.Inject(0, won);
             Draw();
             Require(body.transform.position == RatHome && Runner.FirstPersonCameraPosition.rotation.Equals(originalLook) &&
-                !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Runner.CanControlCharacter() && messages.Sent.Count == 0,
+                !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0 && Runner.CanControlCharacter() && messages.Sent.Count == 0,
                 "the result returns the rat and its view immediately with no local skill or control transfer");
             body.transform.position += Vector3.forward;
             messages.Inject(0, won);
@@ -706,18 +718,38 @@ internal static partial class Scenarios
             int effects = gun.Effects, sounds = AudioProbe.GunShots.Count;
             GameCamera.instance.Screenshake = 0;
             gun.GunEffectClientRpc(UiProbe.DuelRoom.position);
-            Require(UiProbe.DuelRoom && UiProbe.DuelGhosts.HasValue && Scout.CanControlCharacter() &&
+            Require(UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 2 && Scout.CanControlCharacter() &&
                 Scout.CharacterController.transform.position == origin && gun.Effects == effects &&
                 AudioProbe.GunShots.Count == sounds && GameCamera.instance.Screenshake == 0,
                 "a third player builds the room but receives neither transport nor the gun's camera shake");
             NetworkManager.Singleton.Disconnect(0);
-            Require(!UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue, "a disconnect clears the observer's scene");
+            Require(!UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0, "a disconnect clears the observer's scene");
+        }, spectator);
+        var watching = WarpCheckpoint();
+        AsGuest(Scout, messages =>
+        {
+            CheckWarp(watching, "a bystander sees one puff at each empty spot", ChefHome, RatHome);
+            messages.Inject(0, spectator);
+            CheckWarp(watching, "repeating the frame neither moves the signs nor puffs again", ChefHome, RatHome);
+            float until = (float)Decode<Frame>(spectator).Duel.Until;
+            Tick(until - 2.5f);
+            Draw();
+            Require(UiProbe.AwaySigns.Count == 2 && UiProbe.AwaySigns.All(sign => Almost(sign.Ring.Value, .25f) && !sign.Soon),
+                "the ring shows the remaining share of the ten seconds");
+            Tick(until - 1.5f);
+            Draw();
+            Require(UiProbe.AwaySigns.All(sign => Almost(sign.Ring.Value, .15f) && sign.Soon), "the last two seconds warn everyone nearby");
+            watching = WarpCheckpoint();
+            messages.Inject(0, spectatorWon);
+            Draw();
+            Require(UiProbe.AwaySigns.Count == 0, "an early result takes both signs away at once");
+            CheckWarp(watching, "one puff covers each early return", ChefHome, RatHome);
         }, spectator);
         AsGuest(Runner, messages =>
         {
             NetworkManager.Singleton.Disconnect(0);
             Require(Runner.CharacterController.transform.position == RatHome && Runner.ControllerEnabled &&
-                !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue, "the owner retreats even after losing the connection");
+                !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0, "the owner retreats even after losing the connection");
         }, entered);
         AsGuest(Runner, messages =>
         {
@@ -1033,7 +1065,7 @@ internal static partial class Scenarios
             Echo();
             gun.Pickup.FixedUpdate();
             Require(Chef.Teleports == 2 && Chef.CharacterController.transform.position == ChefHome &&
-                !Chef.CanControlCharacter() && !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue &&
+                !Chef.CanControlCharacter() && !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0 &&
                 gun.Pickup.Alignments == alignments && gun.Pickup.FollowSteps == follow && gun.transform.position == landing,
                 "a repeated result returns the guest once without pulling the dropped gun back into stale hands");
             gun.SetOwner(0);
@@ -1148,7 +1180,7 @@ internal static partial class Scenarios
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 3 && gun.Pickup.Pickups == 2 &&
             gun.BulletCountVar.Value == 2, "the recovered gun gets three fresh duel rounds without another grant");
         Game.CurrentGameState.Value = GameState.InLobby;
-        Require(Chef.CharacterController.transform.position == ChefHome && !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue,
+        Require(Chef.CharacterController.transform.position == ChefHome && !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0,
             "the lobby transition returns a still-active chef without a result");
         Net.ServerTime.Offset = 0;
         gun = StartDuelRound(bullets: 2);
@@ -1156,7 +1188,7 @@ internal static partial class Scenarios
         Net.Disconnect(Runner.OwnerClientId);
         Tick(Time.time + .125f);
         Require(Last(Chef).Duel.Phase == DuelPhase.Cancelled && Chef.CanControlCharacter() &&
-            !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.CharacterController.transform.position == ChefHome &&
+            !UiProbe.DuelRoom && UiProbe.AwaySigns.Count == 0 && Chef.CharacterController.transform.position == ChefHome &&
             Last(Chef).Duel.Until == Net.ServerTime.Time + 1.25 && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef &&
             gun.Pickup.Drops == 0 && gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 0 &&
             BulletInteractable.Spawned.Count == 0, "a disconnect cancels without stun, drop or reward");
@@ -1173,7 +1205,7 @@ internal static partial class Scenarios
         Game.RestaurantRatingVar.Value = 0;
         Game.SettleGoals();
         Require(Game.CurrentGameResult.Value == GameResult.RatsCompletedGoals && !UiProbe.DuelRoom &&
-            !UiProbe.DuelGhosts.HasValue && Chef.CharacterController.transform.position == ChefHome,
+            UiProbe.AwaySigns.Count == 0 && Chef.CharacterController.transform.position == ChefHome,
             "a restaurant victory ends the room immediately without waiting for a shot or a timeout");
         Game.CheckResults = false;
         Game.CurrentGameResult.Value = GameResult.None;

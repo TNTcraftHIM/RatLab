@@ -164,6 +164,12 @@ internal static class Movement
             StopMoving(rat, ref ___inputJumpStart, ref ___inputJumpEnd);
         if (!LocalView.TryGetState(rat, out var state))
             return true;
+        if (QuietStep.On(rat) && rat.IsGroundedOrClimbing && rat.CanControlCharacter())
+        {
+            // 原版随后照常加一次走路推力，这里先扣掉多出的部分，阻力和碰撞都不变。
+            float thrust = rat.Movement.Acceleration * (rat.HeldObject ? rat.Movement.HoldingObjectAccelerationRatio : 1f);
+            Accelerate(rat, thrust, WispRules.QuietPace - 1f);
+        }
 
         // 受伤只影响冲刺支出。没有职业移动效果时不在这一步查笼位。
         double remaining = state.Job is Job.Trickster or Job.Fighter or Job.Puppeteer

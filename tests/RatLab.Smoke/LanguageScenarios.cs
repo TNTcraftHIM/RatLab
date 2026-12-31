@@ -252,7 +252,6 @@ internal static partial class Scenarios
         CheckLine("job.gap");
         CheckLine("job.wildcard");
         CheckLine("job.glide-only");
-        CheckLine("job.wisp-passive");
         CheckLine("style.shepherd-recruit");
 
         var duel = intro.Format("style.gunslinger", "[Skill]", "[Use]", 16, 5);
@@ -280,13 +279,12 @@ internal static partial class Scenarios
             glide.Contains(chinese ? "俯冲" : "dive") && glide.Contains(chinese ? "拉升" : "climb") &&
             glideOnly.Contains("[Jump]") && glideOnly.Contains(chinese ? "俯冲" : "dive") &&
             glideOnly.Contains(chinese ? "拉升" : "climb"), "both Glider instructions describe pitch control");
-        var wisp = intro.Format("job.wisp", "[Sprint]", null, 23);
-        var passive = intro.Format("job.wisp-passive", "[Sprint]", null, 2.1);
-        Require(wisp.Contains("[Sprint]") && wisp.Contains("23%") &&
-            !passive.Contains("[Sprint]") && passive.Contains(chinese ? "2.1 米/秒" : "2.1 m/s") &&
-            hud["wisp.passive-hidden"].Contains(chinese ? "站定" : "Stand still") &&
-            intro["job.wisp.tip"].Contains(chinese ? "进度" : "progress"),
-            "Wisp can vanish passively at zero visibility and still sees the rescue warning");
+        var wisp = intro.Format("job.wisp", "[Prone]", null, 23);
+        Require(wisp.Contains("[Prone]") && wisp.Contains("23%") &&
+            hud.Format("wisp.walk", "[Prone]").Contains("[Prone]") && hud.Format("wisp.quiet", "[Prone]").Contains("[Prone]") &&
+            hud.Format("wisp.quiet", "[Prone]").Contains(chinese ? "没有脚步声" : "no footsteps") &&
+            intro["job.wisp.tip"].Contains(chinese ? "长按" : "Holding"),
+            "Wisp learns the quiet step key, how to leave it and that every held action reveals it");
         Require(hud.Format("chef.cloak", 27).Contains(chinese ? "27 秒" : "27s") &&
             intro.Format("style.listen.tip", "[Skill]", null, 11).Contains(chinese ? "11 秒" : "11s") &&
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "1.3 秒" : "1.3s") &&
@@ -462,14 +460,12 @@ internal static partial class Scenarios
             !Draw("Spirit refill delay (s)-"), "the Medium refills immediately by default and cannot select a negative delay");
         BackToPage("Rat roles");
         OpenFeature("Wisp");
-        Require(UiProbe.Steps[settings["skill.wisp-opacity"]] == 10 && UiProbe.Steps[settings["skill.wisp-full"]] == 15 &&
-            UiProbe.Scales[settings["skill.wisp-full"]] == 10 && UiProbe.Notes.Contains(settings.Format("job.wisp", 10, 1.5)),
-            "the Wisp detail distinguishes percentage visibility from speed in tenths");
-        Skill(nameof(Tuning.WispOpacity)).Value = 0;
-        Require(Draw(settings["skill.wisp-full"] + "+") && UiProbe.Notes.Contains(settings.Format("job.wisp.still", 1.6)) &&
-            !UiProbe.Notes.Any(note => note.Contains("Hold Sprint")) && Draw("Reset this page") &&
-            UiProbe.Notes.Contains(settings.Format("job.wisp", 10, 1.5)),
-            "zero visibility at rest removes the active Sprint instruction until the page is reset");
+        Require(UiProbe.Steps.Count == 1 && UiProbe.Steps[settings["skill.wisp-opacity"]] == 10 &&
+            UiProbe.Notes.Contains(settings.Format("job.wisp", 10)),
+            "the Wisp page has one setting and explains the resting visibility");
+        Require(Draw(settings["skill.wisp-opacity"] + "+") && UiProbe.Notes.Contains(settings.Format("job.wisp", 11)) &&
+            Draw("Reset this page") && UiProbe.Notes.Contains(settings.Format("job.wisp", 10)),
+            "the Wisp explanation follows the edited percentage until the page is reset");
         BackToPage("Rat roles");
         OpenFeature("Puppeteer");
         Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Disguise cooldown (s)"] == 20 &&

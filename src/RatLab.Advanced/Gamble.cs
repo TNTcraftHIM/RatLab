@@ -272,6 +272,7 @@ internal static class Gamble
         internal readonly GambleRules Rules;
         internal bool Entered;
         private readonly uint _round;
+        private readonly Cast _chefHome, _ratHome;
 
         internal Match(ChefController chef, RatController rat, uint epoch, uint turn, double now)
         {
@@ -283,6 +284,22 @@ internal static class Gamble
             Mouse = Plugin.Seat(rat);
             _round = epoch;
             Rules = new GambleRules(turn, (byte)Random.Range(1, 4), now);
+            _chefHome = Home(chef);
+            _ratHome = Home(rat);
+        }
+
+        private static Cast Home(PlayerController actor)
+        {
+            var body = actor.CharacterController.transform;
+            return new Cast
+            {
+                Kind = EffectKind.Away,
+                Actor = actor.NetworkObjectId,
+                X = body.position.x,
+                Y = body.position.y,
+                Z = body.position.z,
+                Yaw = (actor is RatController rat ? rat.AllVisuals : body).eulerAngles.y
+            };
         }
 
         private bool Owns(PlayerController actor, ulong seat, ulong id) =>
@@ -307,6 +324,7 @@ internal static class Gamble
 
         internal void Send(GambleResult result, double until)
         {
+            Announce(result, until);
             if (Owns(Chef, Cook, ChefId))
                 Notify(Cook, ChefId, GambleSide.Chef);
             if (Owns(Rat, Mouse, RatId))
@@ -331,6 +349,21 @@ internal static class Gamble
                 }
                 Session.SendGamble(to, notice);
             }
+        }
+
+        // 旁人只需知道两人原先在哪、最晚几时回来。揭碗只有一瞬，猜错当场散局，不单报。
+        private void Announce(GambleResult result, double until)
+        {
+            if (result == GambleResult.Lifting)
+                return;
+            double back = result switch
+            {
+                GambleResult.Preparing => until + Tuning.Current.GambleSeconds,
+                GambleResult.Pending or GambleResult.Chasing => until,
+                _ => 0
+            };
+            Session.Emit(_chefHome with { Start = back });
+            Session.Emit(_ratHome with { Start = back });
         }
     }
 }

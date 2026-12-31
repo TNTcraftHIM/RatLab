@@ -949,6 +949,7 @@ internal static partial class Scenarios
         int cursor = 0;
         uint turn = 0;
         RatEnterable[] bowls = null;
+        Vector3 chefHome = default, ratHome = default;
         (byte[] Chef, byte[] Rat) Pair(GambleResult phase, double? deadline = null, bool refresh = true)
         {
             var pair = Notices(cursor);
@@ -963,12 +964,19 @@ internal static partial class Scenarios
                     rat.Right == chef.Right : pair.All(p => p.Notice.Bowl == 0 && p.Notice.Left == 0 &&
                         p.Notice.Middle == 0 && p.Notice.Right == 0)),
                 $"only both original participants get {phase}, with the answer only for the rat during preparation");
+            Draw();
+            bool away = phase is GambleResult.Preparing or GambleResult.Pending or GambleResult.Lifting or GambleResult.Chasing;
+            Require(away ? UiProbe.AwaySigns.Count == 2 && UiProbe.AwaySigns.All(s => s.Icon == "style.gambler") &&
+                Away(chefHome).Chef && !Away(ratHome).Chef : UiProbe.AwaySigns.Count == 0,
+                $"a bystander sees both signs until the players return ({phase})");
             return (pair.Single(p => p.Id == 3).Bytes, pair.Single(p => p.Id == 1).Bytes);
         }
         (byte[] Chef, byte[] Rat) Arm(uint number = 1)
         {
             turn = number;
             cursor = Bus.Sent.Count;
+            chefHome = Chef.CharacterController.transform.position;
+            ratHome = Fighter.CharacterController.transform.position;
             UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
             Request(Chef.OwnerClientId, 0);
             UnityEngine.Random.Pick = null;
@@ -1112,6 +1120,9 @@ internal static partial class Scenarios
             bowls.All(b => !b.IsSpawned), "one legal second interaction preserves both native grip links through cleanup");
 
         Begin();
+        Fighter.AllVisuals.eulerAngles = new Vector3(0, 90);
+        int table = Bus.Sent.Count;
+        var witness = Snapshot(Scout);
         var opening = Arm();
         var pending = Enter(ratFirst: true);
         Tick(Time.time + .0625f);
@@ -1258,6 +1269,7 @@ internal static partial class Scenarios
             }, cook ? chefFrame : ratFrame);
         }
         InputController.instance.Move = previousMove;
+        CheckAwayFromTable(table, witness);
 
         Begin();
         Arm();
@@ -1353,5 +1365,41 @@ internal static partial class Scenarios
         Tick(Time.time + 2);
         Require(Runner.CharacterController.transform.position == localHome && !Runner.EnteredObject,
             "the host returns the local rat after the chase");
+    }
+    // Replay only the public packets. The third rat never learns a slot, yet sees where both stood and when they are due back.
+    private static void CheckAwayFromTable(int start, byte[] snapshot)
+    {
+        var packets = Effects(start, EffectKind.Away).Where(m => m.Id == Scout.OwnerClientId).ToArray();
+        Require(packets.Length == 6 && packets.Take(4).All(m => m.Cast.Start > 0) && packets.Skip(4).All(m => m.Cast.Start == 0) &&
+            packets.Select(m => m.Cast.Actor).Distinct().Count() == 2, "departure, the open choice and the return are announced once per body");
+        AsGuest(Scout, messages =>
+        {
+            var chefHome = Vector3.zero;
+            var ratHome = new Vector3(6);
+            var before = WarpCheckpoint();
+            messages.Inject(0, packets[0].Bytes);
+            messages.Inject(0, packets[1].Bytes);
+            Draw();
+            CheckWarp(before, "a bystander sees both players leave for the table", chefHome, ratHome);
+            Require(UiProbe.AwaySigns.Count == 2 && Away(chefHome) is { Chef: true, Icon: "style.gambler", Ring: 1, Soon: false } &&
+                Away(ratHome) is { Chef: false, Icon: "style.gambler", Ring: 1, Soon: false },
+                "the clock stays full while the table is being set");
+            Require(Away(ratHome).Yaw == 90, "the rat's sign faces the way the rat was seen facing");
+            messages.Inject(0, packets[2].Bytes);
+            messages.Inject(0, packets[3].Bytes);
+            float until = (float)packets[2].Cast.Start;
+            Tick(until - 3);
+            Draw();
+            Require(UiProbe.AwaySigns.All(sign => Almost(sign.Ring.Value, .5f) && !sign.Soon), "half of the six-second choice is left");
+            Tick(until - 1);
+            Draw();
+            Require(UiProbe.AwaySigns.All(sign => sign.Soon), "both signs warn before the choice runs out");
+            before = WarpCheckpoint();
+            messages.Inject(0, packets[4].Bytes);
+            messages.Inject(0, packets[5].Bytes);
+            messages.Inject(0, packets[5].Bytes);
+            CheckWarp(before, "both returns puff once", chefHome, ratHome);
+            Require(UiProbe.AwaySigns.Count == 0, "the wrong lift sends both players home early");
+        }, snapshot);
     }
 }

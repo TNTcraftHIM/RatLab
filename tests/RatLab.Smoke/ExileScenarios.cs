@@ -150,7 +150,10 @@ internal static partial class Scenarios
         var spectator = Snapshot(Scout);
         float start = Time.time;
         RequireLeftBehind(item, Runner, RatHome);
-        Require(Last(Runner).Exile.Equals(state) && UiProbe.ExileGhost == state.Rat && !UiProbe.ExileRoom &&
+        Draw();
+        Require(UiProbe.AwaySigns.Single() is { Chef: false, Icon: "style.exile", Ring: null, Soon: false } sign && sign.At == RatHome &&
+            sign.Yaw == state.RatYaw, "the chef sees where the rat left, but not how long it has left");
+        Require(Last(Runner).Exile.Equals(state) && !UiProbe.ExileRoom &&
             Chef.Teleports == 0 && Chef.CharacterController.transform.position == ChefHome && Chef.CanControlCharacter() &&
             Runner.CharacterController.transform.position == RatHome,
             "the host chef stays in the restaurant and never transports the remote rat");
@@ -190,16 +193,24 @@ internal static partial class Scenarios
             !Runner.IsStunnedOrDead() && Runner.ControllingClientIdVar.Value == Runner.OwnerClientId,
             "the host chef alone receives one settlement at the original point without stunning or taking over the rat");
         Runner.CharacterController.transform.position = RatHome;
-        Require(Last(Chef).Exile.Empty && Last(Chef).Wait == 0 && !UiProbe.ExileGhost.HasValue && Almost(Runner.HungerAmountVar.Value, .25f) &&
+        Require(Last(Chef).Exile.Empty && Last(Chef).Wait == 0 && UiProbe.AwaySigns.Count == 0 && Almost(Runner.HungerAmountVar.Value, .25f) &&
             Scout.HungerAmountVar.Value == 1, "three cumulative hits subtract sixty percent once from the current amount");
 
         var witnessPosition = Scout.CharacterController.transform.position;
         AsGuest(Scout, messages =>
         {
-            Require(UiProbe.ExileGhost == state.Rat && !UiProbe.ExileRoom && Scout.CanControlCharacter() &&
-                Scout.CharacterController.transform.position == witnessPosition, "a witness sees only the departure ghost");
+            var mark = Away(RatHome);
+            Require(UiProbe.AwaySigns.Count == 1 && !mark.Chef && !UiProbe.ExileRoom &&
+                Scout.CanControlCharacter() && Scout.CharacterController.transform.position == witnessPosition,
+                "a witness sees only the sign at the departure point");
+            Tick((float)state.Until - 3);
+            Draw();
+            Require(Almost(mark.Ring.Value, .1f) && !mark.Soon, "teammates read the remaining time off the ring");
+            Tick((float)state.Until - 1);
+            Draw();
+            Require(mark.Soon, "the sign wobbles just before the latest return");
             NetworkManager.Singleton.Disconnect(0);
-            Require(!UiProbe.ExileGhost.HasValue, "disconnect clears the witness ghost");
+            Require(UiProbe.AwaySigns.Count == 0, "disconnect clears the witness's sign");
         }, spectator);
         AsGuest(Runner, messages =>
         {
@@ -237,7 +248,7 @@ internal static partial class Scenarios
             messages.Inject(0, returned);
             messages.Inject(0, returned);
             Require(Runner.BodyMoves == 2 && Runner.CharacterController.transform.position == RatHome &&
-                !UiProbe.ExileGhost.HasValue && !UiProbe.ExileRoom && !Runner.InFirstPersonVar.Value &&
+                UiProbe.AwaySigns.Count == 0 && !UiProbe.ExileRoom && !Runner.InFirstPersonVar.Value &&
                 Runner.FirstPersonCameraPosition.rotation.Equals(look) && Runner.CanControlCharacter() && !Runner.IsStunnedOrDead(),
                 "return restores the owner's controls, position, look and camera mode once without a stun");
         }, opening);
@@ -250,7 +261,7 @@ internal static partial class Scenarios
             Draw();
             messages.Inject(0, entered);
             Draw();
-            Require(!UiProbe.ExileRoom && !UiProbe.ExileGhost.HasValue && messages.Sent.Count == 1 &&
+            Require(!UiProbe.ExileRoom && UiProbe.AwaySigns.Count == 0 && messages.Sent.Count == 1 &&
                 Runner.CharacterController.transform.position == RatHome && !Runner.InFirstPersonVar.Value,
                 "loss of the result and a late active packet cannot extend the room past the deadline");
         }, opening);
@@ -287,7 +298,7 @@ internal static partial class Scenarios
         Progress(rope, ExileEvent.Miss, 1);
         Net.Disconnect(Runner.OwnerClientId);
         Tick(Time.time + .125f);
-        Require(Last(Chef).Exile.Empty && Last(Chef).Wait == 2.375f && Almost(Runner.HungerAmountVar.Value, .60f) && !UiProbe.ExileGhost.HasValue &&
+        Require(Last(Chef).Exile.Empty && Last(Chef).Wait == 2.375f && Almost(Runner.HungerAmountVar.Value, .60f) && UiProbe.AwaySigns.Count == 0 &&
             UiProbe.ExileFailures.Count == failures + 1 && Effects(sent, EffectKind.ExileFailed).Length == 0,
             "the next activation draws again and a disconnect cancels its pending penalty");
     }
@@ -468,7 +479,7 @@ internal static partial class Scenarios
             }
         }
         Require(puzzle.Errors == errors && (errors == 3 ? puzzle.Failed : puzzle.Won) &&
-            Last(Chef).Exile.Empty && !UiProbe.ExileRoom && !UiProbe.ExileGhost.HasValue &&
+            Last(Chef).Exile.Empty && !UiProbe.ExileRoom && UiProbe.AwaySigns.Count == 0 &&
             Runner.BodyMoves == 2 && Runner.CharacterController.transform.position == RatHome &&
             Runner.CanControlCharacter() && Almost(Runner.HungerAmountVar.Value, 1 - .20f * errors),
             $"the direction challenge returns the host rat and charges exactly {errors} mistakes (memory={memory})");

@@ -63,6 +63,9 @@ namespace RatLab.Advanced
         public static bool MovingCage => Room.Current == Course.Listening;
         public static bool BreathEnabled => true;
         internal static bool FastPoison => Room.Ready && Room.Current == Course.Capture && PoisonDrill.Requested;
+        // 药夹先在「布夹与治伤」这一课里试。毒发秒数可用启动参数改，方便试不同长短。
+        internal static bool PoisonTraps => Room.Ready && Room.Current == Course.Traps && TrapsEnabled;
+        internal static int PoisonSeconds => Exercises.PoisonSeconds;
         public static bool TrapsEnabled { get; set; } = true;
         public static bool PuzzleVariants { get; set; }
         internal static TaskFeatures Features { get; set; }

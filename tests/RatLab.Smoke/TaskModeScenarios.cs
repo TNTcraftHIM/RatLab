@@ -166,7 +166,7 @@ internal static partial class Scenarios
                 snapshot.Length == TaskFrameBytes && Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
                 "the guest restores the host's task state and neutral role defaults from 33 bytes");
             var legacy = (byte[])UiProbe.LocalFrame.Clone();
-            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 229);
+            BitConverter.GetBytes(0d).CopyTo(legacy, sizeof(uint) + 228);
             messages.Inject(0, legacy);
             messages.Inject(0, roleFrame);
             Draw();

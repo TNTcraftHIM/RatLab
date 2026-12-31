@@ -16,7 +16,7 @@ function New-PairLog([string]$Role) {
     "$prefix round=0 t=1 OK fighter default 8 and duel stun default 15 respect local presets"
     "$prefix round=0 t=1 OK MoveEmptyCage defaults on and respects the host opt-out"
     "$prefix round=0 t=1 OK cage timing defaults on but follows the local role switch before play"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=$advancedChannel payload=383 frame=379 report=32 tuning=67 sight=29 tasks=33 rats=11 chefs=8 tarot=14 gambler=8 tarotPackets=28/39 gamblePackets=16/54 puppetAim=52 bowl=23 actionBytes=5 afterlife=5 care=30 snare=17 cageReport=21 trapEffects=13/24/25/26 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=$advancedChannel payload=382 frame=378 report=32 tuning=66 sight=29 tasks=33 rats=11 chefs=8 tarot=14 gambler=8 tarotPackets=28/39 gamblePackets=16/54 puppetAim=52 bowl=23 actionBytes=5 afterlife=5 care=30 snare=17 cageReport=21 trapEffects=13/24/25/26 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -34,7 +34,7 @@ function New-PairLog([string]$Role) {
             $traffic = "remoteActions=$(3 - $requests) frames=0 wirePhases=0"
         } else {
             $traffic = 'remoteActions=0 frames=16 wirePhases=15'
-            "$line first accepted bytes=383 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 duel=10/3/15 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 gunRecallCd=137 tarotCd=43 gamble=9/7/53 gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 cageMultiplier=0"
+            "$line first accepted bytes=382 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 duel=10/3/15 exile=30/20 wisp=10 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 gunRecallCd=137 tarotCd=43 gamble=9/7/53 gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 cageMultiplier=0"
             if ($round -eq 2) { "$line scan reserveUs=2500000 waitUs=0 delayUs=6000000 laterUs=5600000" }
         }
         "$line OK host fighter and duel settings preserve the local preset"
@@ -121,12 +121,12 @@ try {
     }
     Test-Rejection $logs.HostLog $advancedChannel 'ratlab.advanced.0.0.55' 'host wrong wire version'
     Test-Rejection $logs.GuestLog $advancedChannel "ratlab.advanced.$($version.Replace('.','x'))" 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=383 frame=379 report=32' 'payload=185 frame=181' 'one wrong wire version'
-    foreach ($size in 218,236,234,300,345,369,378,379,382,384,400,401,402,404,405,406) {
-        Test-Rejection $logs.GuestLog 'payload=383 frame=379' "payload=$size frame=$($size - 4)" 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=382 frame=378 report=32' 'payload=185 frame=181' 'one wrong wire version'
+    foreach ($size in 218,236,234,300,345,369,378,379,381,383,400,401,402,404,405,406) {
+        Test-Rejection $logs.GuestLog 'payload=382 frame=378' "payload=$size frame=$($size - 4)" 'one wrong wire version'
     }
-    Test-Rejection $logs.HostLog 'frame=379' 'frame=375' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'frame=379' 'frame=397' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'frame=378' 'frame=375' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'frame=378' 'frame=397' 'host wrong wire version'
     Test-Rejection $logs.HostLog 'report=32' 'report=28' 'host wrong wire version'
     Test-Rejection $logs.GuestLog 'sight=29' 'sight=28' 'one wrong wire version'
     Test-Rejection $logs.GuestLog 'tasks=33' 'tasks=401' 'one wrong wire version'
@@ -167,11 +167,11 @@ try {
     Test-Rejection $logs.GuestLog 'afterlife=5' 'afterlife=0' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'afterlife=5' 'afterlife=4' 'host wrong wire version'
     Test-Rejection $logs.HostLog 'RX action=0 bytes=5' 'RX action=0 bytes=52' 'invalid incoming actions'
-    foreach ($size in 37,38,61,62,63,66,68,71,72) {
-        Test-Rejection $logs.HostLog 'tuning=67' "tuning=$size" 'host wrong wire version'
+    foreach ($size in 37,38,61,62,63,67,68,71,72) {
+        Test-Rejection $logs.HostLog 'tuning=66' "tuning=$size" 'host wrong wire version'
     }
-    foreach ($size in 39,63,64,66,68,69,72,73) {
-        Test-Rejection $logs.GuestLog 'tuning=67' "tuning=$size" 'one wrong wire version'
+    foreach ($size in 39,63,64,67,68,69,72,73) {
+        Test-Rejection $logs.GuestLog 'tuning=66' "tuning=$size" 'one wrong wire version'
     }
     Test-Rejection $logs.HostLog 'readyReceived=1' 'readyReceived=2' 'invalid ready count'
     Test-Rejection $logs.GuestLog 'readySent=1' 'readySent=0' 'invalid ready count'
@@ -186,12 +186,12 @@ try {
     Test-Rejection $logs.GuestLog 'request action=4' 'request action=5' 'invalid local actions'
     Test-Rejection $logs.HostLog 'request action=0' 'request action=5' 'invalid local actions'
     Test-Rejection $logs.HostLog 'request action=0' 'request action=4' 'invalid local actions'
-    foreach ($size in 5,9,12,16,17,21,28,30,31,33,39,52,54,185,209,210,217,218,233,234,235,236,237,238,299,300,301,344,345,346,368,369,370,377,378,379,380,382,384,400,401,402,404,405,406) {
-        Test-Rejection $logs.GuestLog 'bytes=383 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
+    foreach ($size in 5,9,12,16,17,21,28,30,31,33,39,52,54,185,209,210,217,218,233,234,235,236,237,238,299,300,301,344,345,346,368,369,370,377,378,379,380,381,383,400,401,402,404,405,406) {
+        Test-Rejection $logs.GuestLog 'bytes=382 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
     }
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3079' 'host round 2 invalid shuffled layout'
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3081' 'host round 2 invalid shuffled layout'
-    Test-Rejection $logs.GuestLog 'bytes=383 epoch=27 ' 'bytes=383 epoch=4294967295 ' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'bytes=382 epoch=27 ' 'bytes=382 epoch=4294967295 ' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'glide=25/45 puppet=7/13/27' 'glide=7/13 puppet=25/45/27' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=9/20/42' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=7/13/42' 'one round 2 expected one first frame'
