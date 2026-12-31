@@ -42,9 +42,6 @@ RETIRED_PATTERNS = (
         r"12\s*(?:·\s*)?`?Action`?|Session\.RequestAction|`Action`\s*只带|\[`Action`\]\(#|操作码\s*[05]|大于\s*5\s*的操作码"
     )),
     ("stale 73-byte Numbers size", re.compile(r"\b73\s*字节")),
-    ("stale 67/69/70 synced parameter count", re.compile(
-        r"(?<!\d)(?:67|69|70)\s*(?:项技能参数|项同步参数|项参数|个字段|字节的\s*`?Tuning`?)"
-    )),
     ("stale pre-migration Role API note", re.compile(
         r"自带职业还没搬到|源码里还没有代码接上\s*`?Session\.Inbox`?|现在还没有登记的职业|进阶职业仍由\s*Advanced\s*内部定义"
     )),
@@ -98,6 +95,8 @@ def doc_problems(texts, messages=None):
     if messages is None:
         messages = live_messages()
     retired_word = re.compile(r"\b(" + "|".join(re.escape(name) for name in RETIRED_TUNING_FIELDS) + r")\b")
+    shared = len(live_tuning_fields())
+    total = shared + sum(live_role_number_counts().values())
 
     for doc, text in texts.items():
         for line_no, line in enumerate(text.splitlines(), 1):
@@ -106,6 +105,13 @@ def doc_problems(texts, messages=None):
             for label, pattern in RETIRED_PATTERNS:
                 if pattern.search(line):
                     yield f"{doc}:{line_no}: {label}"
+            plain = line.replace("**", "").replace("[", "").replace("`", "")
+            for count in re.findall(r"(\d+)\s*项(?:可调的)?(?:同步)?(?:技能)?参数", plain):
+                if int(count) != total:
+                    yield f"{doc}:{line_no}: expected {total} synced parameters, found {count}"
+            for count in re.findall(r"(\d+)\s*(?:字节|个字段)的?\s*Tuning", plain):
+                if int(count) != shared:
+                    yield f"{doc}:{line_no}: expected {shared} bytes of Tuning, found {count}"
 
     protocol = texts.get("docs/protocol.md", "")
     # Extract the numbered Message table rows from docs/protocol.md (e.g. `| 房主到客机 | 1 `State` | ...`).
@@ -139,8 +145,7 @@ class TechnicalDocsTests(unittest.TestCase):
         self.assertEqual(numbers_bytes, 5 + len(self.tuning))
         self.assertEqual(choice_bytes, 6)
         self.assertEqual(self.role_counts["Rats"], 29)
-        self.assertEqual(self.role_counts["Chefs"], 35)
-        self.assertEqual(len(self.tuning) + self.role_counts["Rats"] + self.role_counts["Chefs"], 68)
+        self.assertEqual(self.role_counts["Chefs"], 34)
 
     def test_technical_docs_have_no_retired_tuning_or_wire_references(self):
         self.assertEqual([], list(doc_problems(self.texts, self.messages)))
@@ -149,12 +154,16 @@ class TechnicalDocsTests(unittest.TestCase):
         clean_table = "\n".join(f"| 方向 | {num} `{name}` | 正文 | 时机 | 校验 |" for num, name in self.messages)
         base = {"docs/protocol.md": clean_table, "docs/api.md": "", "docs/architecture.md": ""}
         self.assertEqual([], list(doc_problems(base, self.messages)))
+        stale = len(self.tuning) + sum(self.role_counts.values()) + 1
 
         for doc, snippet, expected in (
             ("docs/api.md", "`[Skills] GunRecallCd`", "GunRecallCd"),
             ("docs/api.md", "`[Skills] ChefMidCd`", "ChefMidCd"),
             ("docs/api.md", "`[Match] WatchTenths`", "WatchTenths"),
-            ("docs/api.md", "共 70 项技能参数", "67/69/70"),
+            ("docs/api.md", f"共 {stale} 项技能参数", "synced parameters"),
+            ("docs/protocol.md", f"共 **{stale} 项**可调的同步技能参数", "synced parameters"),
+            ("docs/architecture.md", f"共 {stale} 项[同步参数](design.md)", "synced parameters"),
+            ("docs/protocol.md", f"{len(self.tuning) + 1} 字节的 `Tuning`", "bytes of Tuning"),
             ("docs/protocol.md", "| 客机到房主 | 12 `Action` | 1 字节 |", "Action"),
             ("docs/protocol.md", "Numbers 固定 73 字节", "73-byte"),
             ("docs/architecture.md", "巡逻读取 `PatrolSpeedTenths`", "PatrolSpeedTenths"),

@@ -193,7 +193,7 @@ function New-ReorderLog([string]$role) {
                 $pieces,$detail = switch ($room) {
                     18 { 62,'blood moon floating candles and lights' }
                     20 { 36,'mirrored ceiling has no solid copies' }
-                    21 { 6,'four water panels and six usable decks' }
+                    21 { 2,'two water sheets over one hidden rat deck' }
                     22 { 3,'closing time uses the open kitchen and three solid furniture groups' }
                 }
                 $manualIndex = 10 + [array]::IndexOf(@(18,20,21,22), $room)

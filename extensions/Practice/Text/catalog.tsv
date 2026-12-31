@@ -45,7 +45,7 @@ goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip u
 goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
 goal.reorder-storm	等打雷灯灭，趁红月照进来时穿过前厅	Wait for the thunder, then cross the dining room under the red moon.
 goal.reorder-mirror	抬头看倒影，沿十字通道守住路口	Look up for reflections, then guard the crossing.
-goal.reorder-flooded	水里别跑，厨师蹲走，或踩木箱跳回	Don't run in water. Crouch as chef or hop crates.
+goal.reorder-flooded	跳上北窗的餐桌，再低头潜到水底	Hop onto the north table, then look down to dive.
 goal.reorder-unfinished	等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓	Run through the white half's furniture, then reach in as chef.
 goal.reorder-closing	穿过厨房拱门，沿装卸坡跑上长桌	Go through a kitchen arch and up the loading ramp onto the long table.
 goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.

@@ -270,12 +270,12 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     $null = Read-ComboLine $Side $round 'OK manual map uses only local scenery'
     $null = Read-ComboLine $Side $round 'OK manual index and Tab overlay'
-    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,6,3)[$slot] }
+    $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,2,3)[$slot] }
     if ([int]$World.manual -ne ($slot + 10) -or ($tab -eq 0) -ne ($Number -eq 18) -or $tab % 4 -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
-        'mirrored ceiling has no solid copies','four water panels and six usable decks',
+        'mirrored ceiling has no solid copies','two water sheets over one hidden rat deck',
         'closing time uses the open kitchen and three solid furniture groups')[$slot]
     $null = Read-ComboLine $Side $round "OK $feature"
 }

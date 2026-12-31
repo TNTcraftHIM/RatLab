@@ -193,14 +193,14 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 - 「环廊餐厅」用 `-ratlab-reorder 13` 查[厨师起点、过门与水槽](../extensions/Practice/EastLoopChecks.cs)。联机手选 `Room = 15`，两者都用布局 12。
 - 「开放厨房」用 `-ratlab-reorder 16` 查[拱门、中岛、服务铃与南巷](../extensions/Practice/OpenKitchenChecks.cs)，对应布局 13。加 `-ratlab-preview` 留下靠近、后退和转头三张画面，按[门口复核](slot-review.md#新门外能否看见室内)检查原位货架。
 - 「失重厅」用 `-ratlab-reorder 17` 查[倒悬桌椅、掩体、斜坡与跳台](../extensions/Practice/GravityAnomalyChecks.cs)，对应布局 15。
-- 「整厅异象」与[联机手选图](protocol.md#消息与编号)共用 18、20～23 号。分别传 `-ratlab-reorder` 加 18、20、21、22 或 23，依次核对血月烛海、盗梦镜厅、洪灾跳板厅、[打烊搬家](../extensions/Practice/ClosingChecks.cs)和没画完的餐厅。注意 22 号对应布局 16，23 号对应布局 24。
+- 「整厅异象」与[联机手选图](protocol.md#消息与编号)共用 18、20～23 号。分别传 `-ratlab-reorder` 加 18、20、21、22 或 23，依次核对血月烛海、盗梦镜厅、沉船餐厅、[打烊搬家](../extensions/Practice/ClosingChecks.cs)和没画完的餐厅。注意 22 号对应布局 16，23 号对应布局 24。
 
 **通灵师、地夹和下药分开检查。** 在静音隔离练习副本保留 `-ratlab-practice -ratlab-verify`，去掉 `-ratlab-hub-check`，每次只加一项。下表是预期结果，实测记录见[验证记录](history/verification-to-v53.md)。
 
 | 专项参数 | 重点检查 | 结束标记 |
 | --- | --- | --- |
 | `-ratlab-afterlife-check` | [还魂与法阵](../extensions/Practice/AfterlifeChecks.cs)分两轮。确认前两次送笼为 2、4 倍，其中一轮在两次送笼间主动借尸换身。首次死亡拒绝自己遗体和迟到的归位操作。分别借尸还魂及点亮五烛用法阵复活，再送笼回到 2 倍。主动归位保留倍率，第二次死亡不能再还魂 | `AFTERLIFE CHECKS COMPLETE failures=0` |
-| `-ratlab-hud-check` | [界面图廊](../extensions/Practice/HudGallery.cs)把对局里的提示逐个摆出来，加 `-ratlab-preview` 存成 `hud-g-*.png`。位置、按键行和血条是游戏自己画的，只有本人的状态帧由课程填。日志里的 `MEASURE` 行是原版各处文字的字号和颜色 | `HUD CHECKS COMPLETE failures=0`，另看图 |
+| `-ratlab-hud-check` | [界面图廊](../extensions/Practice/HudGallery.cs)把对局里的提示逐个摆出来，加 `-ratlab-preview` 存成 `hud-g-*.png`，再加 `-ratlab-english` 拍英文。字写不下被截断时会报红。位置、按键行和血条是游戏自己画的，只有本人的状态帧由课程填。日志里的 `MEASURE` 行是原版各处文字的字号和颜色 | `HUD CHECKS COMPLETE failures=0`，另看图 |
 | `-ratlab-traps-check` | [地夹](../extensions/Practice/TrapChecks.cs)核对鼠触发与杂物误触都只有一次原版警报，叹号下都写「鼠夹响了」，另查醒后方向自救、队友拆夹和包扎提示。[交接](../extensions/Practice/CareChecks.cs)分别试自己包扎一半交队友、队友治疗一半交本人。查再次眩晕保留进度、重练清理 | `TRAPS CHECKS COMPLETE failures=0` |
 | `-ratlab-poison-check` | [下药专项](../extensions/Practice/PoisonChecks.cs)对照普通课程 3 秒和专项 0.8 秒。中断后重新计时，读满消耗一剂，重按和重复请求不再扣药。空瓶可放下。重练和退课后原有食物、瓶子与贴花应保持原状 | `POISON CHECKS COMPLETE failures=0` |
 
@@ -288,7 +288,9 @@ foreach ($room in 18..22) {
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario MissingScreen -Run
 ~~~
 
-**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)，Advanced 绑定 128 个配置键，QoL 3 个，四插件合计 131 个。Rooms 5 个，六插件合计 136 个。其中鼠夹抹药、药夹毒发时间、光圈直径、光圈停留和格斗家挣脱后的厨师眩晕是 v57 新加的。缺件组客机无玩法配置键。**下面的行数和快照数是旧设置页的，六页签的房规板还要重数。** 职业对抗页连标题和返回在内，房主 16 行，客机少重置按钮，共 15 行。核对「毒饵警报」之后是「快速下药」，没有法阵次数开关。数值 `N` 仍为 85 条。
+**大厅快照对照。** 按 [LobbyPair 预设](../tests/RatLab.LobbyPair/README.md)，Advanced 绑定 128 个配置键，QoL 3 个，四插件合计 131 个。Rooms 5 个，六插件合计 136 个。其中鼠夹抹药、药夹毒发时间、光圈直径、光圈停留和格斗家挣脱后的厨师眩晕是 v57 新加的。缺件组客机无玩法配置键。开启鼠夹抹药时，快照中有 84 条数值行 `N`（房间人数、药夹毒发时间、67 项技能参数和 15 项牌率）。关闭鼠夹抹药后隐藏药夹毒发时间，剩 83 条。
+
+**下面的行数和快照数是旧设置页的，六页签的房规板还要重数。** 职业对抗页连标题和返回在内，房主 16 行，客机少重置按钮，共 15 行。核对「毒饵警报」之后是「快速下药」，没有法阵次数开关。
 
 **大厅日志预期（旧设置页）。** 四插件组 `Both` 与客机缺件组 `Missing` 各 49 对快照，房主各写入 75 次。六插件组 `Maps` 共 213 对快照、房主 233 次写入。两项总开关都关时，点「本局」页的「本页恢复默认」会同时打开。复位和返回原状态应保持「老鼠」「厨师」「任务」三页的自定义值。其中 [164 个选图操作](../tests/RatLab.LobbyPair/MapOptions.cs)有 149 个改变设置，15 个只浏览或重选，合计 158 次地图配置写入。部分操作同时更改 `Room` 和 `Mode`，按这个顺序分别计数。三组均要求客机写入 0 次。以上来自源码计数和[检查器](../tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1)的内存样本，实机点击、画面和网络时序仍待验证。
 
@@ -397,21 +399,19 @@ $cards = "${trio}-cards"
 
 旧档中的追猎时长和每只加耗可能仍为 8 秒、10%。要只采用这两项新默认值，把 `HuntSeconds` 调到 20，`HuntPressure` 调到 15。在 **F8 → 厨师 → 追猎者** 点「恢复默认」会重置追猎时长、循迹加速、每只笼鼠加耗、报点间隔与标记时长。
 
-守望者的报警等待单独使用 `[Match]`，不占 `Tuning` 的同步参数。每步调整 0.1 单位，下一局生效。
-
-- 守望者的“报警前等待（秒）”在 **F8 → 厨师 → 守望者**。`WatchTenths=6` 表示 0.6 秒，范围为 0.2～2 秒。按同一只鼠连续可见时间判定。机器厨师还要追到身边并实际扣住鼠才报警。「恢复默认」同时复位机器厨师时长、巡逻速度、追鼠速度和折返读条。名单上的「全开」只动八个抽签开关。
+**守望者的四项数值。** 在 **F8 → 厨师 → 守望者** 核对 `[scarecrow]` 下的机器厨师时长 `duration`、巡逻速度 `patrol-speed`、追鼠速度 `patrol-chase` 和折返读条 `recall-windup`。「恢复默认」复位这四项。名单上的「全开」只动八个抽签开关。
 
 **升级后核对敲锅时长。** `[Skills]` 已保存的值会保留。若只想采用 v34 的两项改动，房主在 **F8 → 厨师 → 循声者** 把「监听时长」调到 2.5 秒（`ListenScanTenths=25`），再在「再次敲锅」一组把「定身时长」调到 1.2 秒（`ListenRootTenths=12`）。首声预警默认仍是 0.5 秒（`WarningTenths=5`），听声标记默认仍是 1.5 秒（`EchoTenths=15`）。改动下局生效。
 
 **新装与升级分开查。** 新装或缺相应键时用默认值，例如格斗家挣脱为 8 次有效按键，枪手落败眩晕为 1.5 秒。升级保留已保存的有效值。想用新默认值，点那个职业的「恢复默认」。下表是调过的 14 项，按 [Tuning.Defaults](../src/RatLab.Advanced/Rules/Tuning.cs) 核对。
 
-| 分组 | `[Skills]` 配置及默认值 |
+| 分组 | 配置及默认值 |
 | --- | --- |
 | 格斗家、枪手 | `FighterTugs=8`、`DuelStunTenths=15` |
 | 侦察员、飞鼠 | `ScoutRest=6`、`GlideCost=18`、`GlideDescentTenths=6` |
 | 通灵师 | `Spirit=16`、`SpiritRest=0`、`SpiritRecharge=3` |
 | 循声者 | `WarningTenths=5`、`ListenScanTenths=25`、`EchoTenths=15`、`ListenRootTenths=12` |
-| 守望者、赌徒 | `Scarecrow=15`、`GambleSeconds=6` |
+| 守望者、赌徒 | `[scarecrow] duration=15`、`GambleSeconds=6` |
 
 在“老鼠 → 格斗家”可调“挣脱所需按键（次）”，对应 `FighterTugs`。每两次有效输入拉扯一次。界面只选 2～30 内的偶数，手写配置先限制范围再向下取偶数。**厨师 → 枪手** 的「落败眩晕（秒）」可设为 0.5～10 秒，配置以 0.1 秒计。追猎参数在“厨师 → 追猎者”，对应 `HuntSeconds=20`、`HuntSpeed=25`、`HuntPressure=15`。[范围与单位](design.md#技能参数)按界面显示。`[Match] Traps`、`PoisonTraps`、`CageCheck`、`PoisonAlarm` 和 `FastPoison` 都默认开，职业对抗也默认开。在「老鼠」和「厨师」两页点「全开」后，11 个鼠职和 8 个流派应全部打开，含 `[Rats] Tarot` 和 `[Chef] Gambler`。
 
@@ -441,7 +441,7 @@ $cards = "${trio}-cards"
 | 唯一一只技能鼠没有抽到游侠 | 区分开局只有一只鼠和多人只有一个名额 | 关闭“全员职业”按名额分配时，单鼠有名额就优先抽启用的游侠，排除魔术师和傀儡师。多鼠单名额时从所有启用职业中等概率抽取。开启“全员职业”且人数少于可选职业数时，也按可选职业等概率抽取。中途减员不换职 |
 | 被抱时按 F 没反应 | 检查职业对抗已开，真人厨师抱着本人控制的清醒活鼠。右下显示“换位”时优先试换位 | 看原版嘲讽绑定。第一键显示半条，第二个有效键才施力，距上次施力至少 0.2 秒。已有交互时不覆盖原版读条 |
 | 厨师押送时方向突变 | 观察是否正抱着会挣扎的活鼠，分别试前进与横向修正 | 查 `Tug` 是否只发给正在抱鼠的厨师。消息里的鼠要与手中一致，过期、重复或已经放手的不再生效。拉扯不改垂直视角，仍可操作送笼 |
-| 机器厨师没报警 | 确认目标在前方 10 米内，至少两处身体可见点持续无遮挡，默认 0.6 秒 | 预警到期后仍要能伸手抓到。核对距离、手部遮挡、禁抓和目标状态。红眼时机器已停止并扣住鼠，真人可空手走近按 E 接手，或按冲刺键折返接手 |
+| 机器厨师没报警 | 确认目标在前方 10 米内，同一只鼠连续可见满 0.6 秒，每次检查至少两处身体可见点无遮挡 | 看见就追，实际抓到才报警。核对距离、手部遮挡、禁抓和目标状态。红眼时机器已停止并扣住鼠，真人可空手走近按 E 接手，或按冲刺键折返接手 |
 | 折返后没有抱住鼠 | 先查守望者是否空手、折返落点是否安全，再查落地时机器是否仍扣着原鼠 | [折返成功](../src/RatLab.Advanced/Recall.cs)且仍扣着鼠时自动接手，不需再按 E。房主核对[原版双向持有](../src/RatLab.Advanced/Sentry.Hold.cs)。机器到期不会续时。读条中拿物、落点受阻或萨满救出这只鼠会取消折返 |
 | 追猎看见脚印却没加速 | 核对追猎还在持续，厨师空手，脚印在视野内且地面连通 | 顺着爪尖跑，再反向对照。检查本机循迹提示和房主档位。抱鼠加速独立，不能拿抱鼠速度推断循迹 |
 | 分析脚印没有报点 | 追猎期间空手，靠近可见脚印，出现“分析脚印”后点按原版交互键（默认 E）。有其他原版交互时先移开准星。未命中可重试，命中后这轮不能换人 | 只在厨师本机取留印者当时的位置，3 秒和 6 秒后再报点。每次最多显示 1.5 秒。临时躲藏会跳过该次，追猎结束也停止报点。见[分析条件](protocol.md#frame) |

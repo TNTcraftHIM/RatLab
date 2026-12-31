@@ -56,7 +56,10 @@ internal static partial class RoomChecks
         yield return null;
         once?.Invoke();
         yield return Delay(wait);
-        Snapshot("g-" + name, width: 1920, height: 1080);
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        foreach (var label in screen.GetComponentsInChildren<TextMeshProUGUI>().Where(t => t.isTextTruncated))
+            Check($"{name} cuts off \"{label.text}\"", false);
+        Snapshot((SokLoc.instance.CurrentLanguage == "English" ? "g-en-" : "g-") + name, width: 1920, height: 1080);
         (StagedHud.Frame, StagedHud.After) = (null, null);
     }
 
@@ -124,6 +127,8 @@ internal static partial class RoomChecks
 
     private static IEnumerator CheckHud()
     {
+        if (Room.HasArg("-ratlab-english"))
+            SokLoc.instance.SetLanguage("English");
         Room.Select(Course.Sprint);
         yield return Delay(.8f);
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
@@ -235,8 +240,15 @@ internal static partial class RoomChecks
         {
             var spots = new[] { (0f, 0f), (-1.6f, 1.2f), (1.3f, 2.1f), (-2.8f, 3.5f), (.4f, 4.4f), (2.6f, 4.9f), (-9f, -4f), (8f, -5f) };
             for (int i = 0; i < spots.Length; i++)
-                NativeHud.Echo(new Cast { Kind = EffectKind.Echo, Actor = 9000 + (ulong)i, Start = ServerNow + 3,
-                    X = HudSpot.x + spots[i].Item1, Y = .1f, Z = HudSpot.z + 3 + spots[i].Item2 });
+                NativeHud.Echo(new Cast
+                {
+                    Kind = EffectKind.Echo,
+                    Actor = 9000 + (ulong)i,
+                    Start = ServerNow + 3,
+                    X = HudSpot.x + spots[i].Item1,
+                    Y = .1f,
+                    Z = HudSpot.z + 3 + spots[i].Item2
+                });
             // 同一只鼠再被听见，只挪动原来那个。
             NativeHud.Echo(new Cast { Kind = EffectKind.Echo, Actor = 9000, Start = ServerNow + 3, X = HudSpot.x + .5f, Y = .1f, Z = HudSpot.z + 3.4f });
             screen.ShowAlertMessage(HudSpot + forward * 5.5f + Vector3.right * 1.9f + Vector3.up * .9f, "ratlab-gallery");

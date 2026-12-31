@@ -24,7 +24,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | **Two Rooms, Four Tables** | Four tables move. The long table stays put. From the kitchen, go west to storage or south to the office. |
 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar. |
-| **Flooded Bistro** | Wade through shallow water or hop across crates to the dining room. Don't run in the water, everyone hears the splash. Chefs should crouch. |
+| **Sinking Bistro** | The ship sinks to the north, and each finished task lets in more water. Rats float. Look down and swim forward to dive, jump to surface. Running splashes, diving doesn't. |
 | **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
 | **Unfinished Diner** | A crack splits the dining room in two. In the white half, rats run straight through furniture and the chef walks around. The halves swap every 24s. |
 
@@ -32,7 +32,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 
 <!-- layouts:end -->
 
-Blood Moon, Mirror Hall, Flooded Bistro and Closing Time have only been tried with several copies of the game on one PC, not between different PCs. The last one, Unfinished Diner, was added later and has not been tried in multiplayer yet.
+Blood Moon, Mirror Hall, Sinking Bistro and Closing Time have only been tried with several copies of the game on one PC, not between different PCs. The last one, Unfinished Diner, was added later and has not been tried in multiplayer yet.
 
 For a smaller change, try one of these. You can use both at once, but not together with a layout from the table.
 

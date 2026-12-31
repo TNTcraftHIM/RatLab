@@ -168,7 +168,8 @@
 | 拼房隔墙 43% 开门、13% 开洞 | `RoomPlan.cs roll` | 没有依据 · 只能试玩 | 没有记录 | 数抽出来的图有几条路 |
 | 挑战图最多 4 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 在范围内 | 鼠的出生点只错开三个位置，正好一厨三鼠 | 看 `BranchRound.cs` 的出生点 |
 | 宴厅两级跳台 0.68 和 1.36 米 | `NativeColossalBanquet.cs CatwalkTier1TopY` `NativeColossalBanquet.cs CatwalkTier2TopY` | 没有依据 · 在范围内 | 每级 0.68 米，在轻跳 0.49 和满跳 1.16 之间 | 还没实跳，要连跳两级 |
-| 洪灾跳板高 0.36、宽 0.54 米，最远隔 0.66 米 | `NativeFloodedBistro.cs StoneTopY` `NativeFloodedBistro.cs StoneFootprint` | 没有依据 · 在范围内 | 轻跳上得去。走着满跳能飞约 0.95 米 | 还没实跳，要来回各一趟 |
+| 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.74 米，倾角 3 度到 3.7 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 北窗餐桌的桌底离地 0.89 米，减去鼠高 0.20 和余量，浮着的鼠刚好游得过去。壁炉处水深 0.17 米，低于木柴 0.231 米。鼠满跳 1.16 米，潜到底也跳得回来。倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
+| 沉船餐厅从开局沉到底共 20 秒，四星局每项任务约 7 秒 | `NativeFloodedBistro.cs SinkSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看涨水时站在水边的人反应得过来吗 |
 | 打烊搬家坡高 0.99、宽 1.16 米 | `NativeClosingTime.cs RampHeight` `NativeClosingTime.cs RampWidth` | 没有依据 · 在范围内 | 低于原版 2 米摔晕高度。坡约 20°，跟失重厅的 19° 接近 | 厨师抱鼠走一遍 |
 | 没画完的餐厅每 24 秒两半对调，提前 2 秒预告 | `NativeUnfinishedDiner.cs HalfCycle` `NativeUnfinishedDiner.cs Warning` | 没有依据 · 只能试玩 | 24 秒厨师能走 77 米，鼠冲刺 40 米 | 看鼠是否只待在白的那半，厨师是否觉得被牵着走 |
 | 没画完的餐厅阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米 | `NativeUnfinishedDiner.cs Stretch` | 推算 | 每级不超过[走跳复核](../slot-review.md#15-与-16-号点的走跳)实跳过的 0.706 米，最高处低于[摔晕高度 2 米][规则]。两个主题自检量过高度，没实跳 | 老鼠连跳三级，再从桌面上椅子 |
@@ -176,9 +177,9 @@
 | 没画完的餐厅里整个高过 1.9 米的零件不变白 | `NativeUnfinishedDiner.cs ShelfY` | 推算 | 把吧台顶上的高架留成实的。会变白的落脚处最高是高脚桌 1.54 米，掉下来不晕 | 重跑自检 |
 | 失重厅坡高 1.00，浮桌 1.48，浮箱 1.10 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` | 推算 | 都低于[摔晕高度 2 米][规则]，最大一跳 0.48 米。[单人检查 73 项通过](../history/verification-to-v53.md) | 重跑失重厅检查 |
 | 头顶净空失重厅 2.90、镜厅 2.75，拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `NativeMirrorHall.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。三张图留的余量不一样，没写原因 | 重算 |
-| 洪水水面 0.095 米 | `NativeFloodedBistro.cs WaterY` | 推算 | 低于壁炉木柴 0.231 米。注释说也低于鼠眼，但没记鼠眼多高 | 站在水里看一眼 |
+| 老鼠浮着时脚在水面下 0.06 米，视线低过约 37 度往前算下潜 | `NativeFloodFloat.cs Draft` `NativeFloodFloat.cs DiveLook` | 没有依据 · 只能试玩 | 练习副本里量过，鼠眼离脚 0.13 米，眼睛不进水。鼠最多低头 70 度 | 看有没有人不小心潜下去，或者想潜却潜不下去 |
 | 镜厅里厨师的倒影缩到一半 | `NativeMirrorFigures.cs ChefTop` | 推算 | 天花板 4.30 米，厨师连帽子实测 2.86 米。帽尖对帽尖，(4.30 − 2.86) ÷ 2.86 = 0.50 | 重跑镜厅检查 |
-| 洪水里跑过 1.44 米/秒才溅水 | `NativeFloodSplash.cs Running` | 推算 | 原版推力和阻力算出走 1.20、冲刺 1.68 米/秒，取正中间。叼东西时一起乘 0.7。厨师没有冲刺，站着走 3.2 米/秒算跑，蹲走 1.6 米/秒不算 | 重跑洪灾检查 |
+| 沉船餐厅水面上跑过 1.44 米/秒才溅水 | `NativeFloodSplash.cs Running` | 推算 | 原版推力和阻力算出走 1.20、冲刺 1.68 米/秒，取正中间。叼东西时一起乘 0.7。厨师没有冲刺，站着走 3.2 米/秒算跑，蹲走 1.6 米/秒不算 | 重跑沉船检查 |
 | 水花每步鼠 16 滴、厨师 40 滴，鼠的水声放大一倍 | `NativeFloodSplash.cs RatDrops` `NativeFloodSplash.cs ChefDrops` `NativeFloodSplash.cs RatVolume` | 没有依据 · 只能试玩 | 鼠的湿脚步在 5 米外只比底噪高 8 分贝 | 厨师隔 5 米和 10 米听一遍，看能不能判断方向 |
 | 宴厅两桌间过道 1.45 米 | `NativeColossalBanquet.cs TableEastCenter` `NativeColossalBanquet.cs TableWestCenter` | 推算 | 桌边相距 2.33 米，减去内侧椅子 0.88，比原版门宽 1.20 | 重算 |
 | 守住一扇门不能同时断掉铃、水槽、笼子中的两处 | `../RatLab.MapLoader/RoomFile.cs lost` | 推算 | 逐扇拿掉门重走一遍 | 跑拼房检查 |
