@@ -1,0 +1,8 @@
+key	Chinese (Simplified)	English
+scarecrow	守望者	Warden
+scarecrow.use	派出机器厨师巡逻，按一次再折返	Deploy the robot chef. Press again to return.
+scarecrow.tip	空手按 {key} 派出，机器厨师抓住鼠后按 {key} 折返	Press {key} empty-handed to deploy. Press {key} again to return after it catches a rat.
+scarecrow.ready	派出机器厨师	Deploy robot chef
+scarecrow.active	机器厨师巡逻 · 剩 {duration} 秒	Robot chef patrolling · {duration}s left
+scarecrow.cooldown	冷却中 · {cooldown} 秒	Cooldown · {cooldown}s
+scarecrow.duration	机器厨师时长（秒）	Robot chef duration (s)
