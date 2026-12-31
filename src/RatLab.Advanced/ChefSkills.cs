@@ -140,11 +140,8 @@ internal static partial class ChefSkills
             frame.CarryBoost = _carryBoost;
             if (frame.Style == ChefStyle.Gunslinger)
                 frame.GunRecallUntil = _cooldown.GunRecallUntil;
-            {
-            {
-                frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.Duration;
-            }
+            frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
+            frame.Cooldown = _cooldown.Duration;
         }
         Hunt.Write(ref frame);
         Shepherd.Write(player, ref frame);
