@@ -222,12 +222,14 @@ private void OnDisable()
 | `panel.Page(words, key, draw)` | 普通子页，支持继续嵌套。返回按钮由 API 画，逐级返回。语言变化时按 key 重取标题 |
 | `panel.Feature(words, key, value, detail)` | 同一行左侧名称进入详情，右侧返回新的开关值。即使关着，也能预设参数。仅在返回值变化时写回 |
 | `panel.Toggle(title, value)`、`panel.Step(title, value, min, max, scale)` | 布尔值和有界整数。时间、点数和百分比写清单位。`scale=10` 将 15 显示为 1.5 |
-| `panel.Choice(title, index, labels)` | 一组互斥选项。下标从 0 开始，必须指向实际选项。房主看到文字和左右按钮，客机只看到当前值 |
+| `panel.Choice(title, index, labels)` | 一组互斥选项，下标从 0 开始。随包视图在可编辑且至少有两个选项时显示双向循环箭头和从 1 开始的序号，客机只读当前选项名 |
 | `panel.Note(text)`、`panel.Button(caption)` | 说明可同步。动作只在本机点击时触发，客机没有重置按钮。说明里不要放路径、密钥或其他私人信息 |
 | `Panel.OpenSettings()`、`Panel.ReadOnly` | 在大厅请求进入当前身份的设置界面。客机借用本机暂停菜单，只读浏览，不会进入原生房主设置 |
 | `Panel.Notify(message)` | 本机短提示。房主开局仍有加载遮罩时，保留首条和最近一条与首条不同的提示，撤下遮罩后各显示一次。通常只保留最后一条，待显示超过 4 秒即失效。换局或断线后清除。跨端事实由玩法插件同步 |
 
 **命名和层级。** 一个 ID 对应一个首页入口。第一层选模组，第二层选玩法，具体参数跟随功能详情。跨职业共享的数值在公共页登记一次。标题和详情均可用 `TextTable`。同级键不能重名、含路径分隔符或制表符。固定标题重载直接以标题作为子页键，需要翻译时应使用词表重载。根页每次显示 8 个模块。
+
+**长列表。** [地图选择](../extensions/RatLab.Rooms/RoomsPlugin.cs)将 15 张图保留在同一条 `Choice` 中，再用 `Panel.Button` 提供每页 5 张的浏览按钮。切页不写设置，选中时才将下标映射为配置号。按钮和页码不会发给客机。`Step` 仍按给定上下限增减。使用词表重载时传入稳定的键数组，`TextTable` 按需读取当前语言的选项。
 
 [Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.RegisterView(view)`，销毁时调用 `Panel.UnregisterView(view)`。注册视图时拒绝 `null`。普通模组只需 `RegisterOptions` 注册自己的设置页。迟到的旧实例注销不影响新界面。
 
@@ -263,7 +265,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 [`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本，登记键须与插件元数据 GUID 一致。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllClientsReportModule` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
 
-[NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
+[NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。 首页差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。看见摘要时先查「模块详情」，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认开启，首页恢复默认只开启这两项，子页设置保留。
 

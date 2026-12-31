@@ -268,9 +268,15 @@ internal static partial class RoomChecks
         return shown;
     }
 
+    private static readonly string[] HubShortcuts =
+    {
+        "reorder-storm", "reorder-colossal", "reorder-mirror", "reorder-flooded", "reorder-closing",
+        "drunk-run", "vault-snack", "duel"
+    };
+
     private static bool HubHome()
     {
-        string[] ids = { "reorder-openkitchen", "reorder-anomaly", "warden", "hunter", "spirit", "traps", "rescue", "tarot" };
+        var ids = HubShortcuts;
         var copy = new TextTable(typeof(PracticeMenu), "menu");
         Canvas.ForceUpdateCanvases();
         if (!HubCursor(PracticeCatalog.GroupCount, -1, 0) || !PracticeHub.Home || PracticeHub.Pages != 1 ||
@@ -281,11 +287,36 @@ internal static partial class RoomChecks
         for (int i = 0; i < ids.Length; i++)
         {
             var (group, row, option) = HubFind(ids[i]);
-            if (PracticeCatalog.Featured[i] != PracticeCatalog.At(group, row, option) ||
-                !HubRow("Lesson" + i, copy["title." + ids[i]], copy["hint." + ids[i]]))
+            var entry = PracticeCatalog.At(group, row, option);
+            if (PracticeCatalog.Featured[i] != entry ||
+                !HubRow("Lesson" + i, entry.Title, copy["hint." + ids[i]]))
                 return false;
         }
         return !HubButton("Lesson8");
+    }
+
+    // 每张首页卡直接进入原课程。重练后再按 H 应回到原分类和具体选项。
+    private static IEnumerator CheckHubFeatured()
+    {
+        for (int i = 0; i < HubShortcuts.Length; i++)
+        {
+            yield return HubOpen();
+            yield return HubClick("Group" + PracticeCatalog.GroupCount);
+            string id = HubShortcuts[i];
+            var (group, row, option) = HubFind(id);
+            var entry = PracticeCatalog.At(group, row, option);
+            Check($"home still offers {id} in slot {i}", HubHome() && PracticeCatalog.Featured[i] == entry);
+            yield return HubActivate(entry, "Lesson" + i);
+
+            int round = Round.Id;
+            yield return HubKey(Key.R);
+            if (entry.ReorderChoice > 0 || entry.Id == "vault-snack")
+                yield return HubAwaitLoad(id, round);
+            Check($"R repeats the same featured lesson {id} once", HubPlaying && Round.Id == round + 1 && entry.IsCurrent);
+            yield return HubOpen();
+            Check($"H returns from {id} to its original category", !PracticeHub.Home && HubFocused(id));
+        }
+        yield return HubSelect("sprint");
     }
 
     private static IEnumerator HubBrowse(string language, string preview)
@@ -402,6 +433,13 @@ internal static partial class RoomChecks
         if (PracticeHub.Group != group || PracticeHub.Parent != (nested ? row : -1) || Round.Id != round ||
             !HubRow(target, entry.MenuTitle, entry.Goal))
             throw new System.InvalidOperationException($"The lesson row for {id} is not visible");
+        yield return HubActivate(entry, target);
+    }
+
+    private static IEnumerator HubActivate(PracticeEntry entry, string target)
+    {
+        string id = entry.Id;
+        int round = Round.Id;
         bool reload = entry.ReorderChoice > 0 || NativeReorder.Active ||
             id is "ring" or "vault-snack" || Room.Current is Course.Ring or Course.VaultSnack;
         yield return HubClick(target);
@@ -821,9 +859,7 @@ internal static partial class RoomChecks
     private static IEnumerator HubTarotAndGambler()
     {
         var tools = new TextTable(typeof(PracticeTools), "tools");
-        yield return HubOpen();
-        yield return HubClick("Group" + PracticeCatalog.GroupCount);
-        yield return HubClick("Lesson7");
+        yield return HubSelect("tarot");
         int round = Round.Id;
         var partner = Exercises.Mice[1];
         var rat = Exercises.Mice[0];
@@ -993,7 +1029,9 @@ internal static partial class RoomChecks
                 $"module={EventSystem.current.currentInputModule} ray-only={Room.HasArg("-ratlab-hub-ray")}");
             yield return HubRayClick("Group" + HubFind("duel").Group);
             Check("the original categories still open at the solo range", HubFocused("duel"));
-            if (Room.HasArg("-ratlab-hub-maps"))
+            if (Room.HasArg("-ratlab-hub-featured"))
+                yield return CheckHubFeatured();
+            else if (Room.HasArg("-ratlab-hub-maps"))
                 yield return PracticeMapChecks();
             else if (Room.HasArg("-ratlab-hub-ring"))
                 yield return PracticeRingChecks();

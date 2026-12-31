@@ -14,21 +14,25 @@ internal static class RoleIntro
     private static string _language;
     private static (Job Job, ChefStyle Style, bool Wildcard, string First, string Second, string Struggle) _shown;
 
-    private static TextMeshProUGUI Label(RectTransform parent, float y, float width, int size, bool outline)
+    private static TextMeshProUGUI Label(RectTransform parent, float y, float width, float height, int size,
+        bool outline, bool wrap = false)
     {
-        var rect = HudArt.Rect(parent, "Text", HudArt.Mid, 0, y, width, 37);
-        return HudArt.SingleLine(rect, size, 15, outline ? Color.white : HudArt.Ink, TextAlignmentOptions.Center, outline);
+        var rect = HudArt.Rect(parent, "Text", HudArt.Mid, 0, y, width, height);
+        var label = HudArt.SingleLine(rect, size, 15, outline ? Color.white : HudArt.Ink, TextAlignmentOptions.Center, outline);
+        if (wrap)
+            label.textWrappingMode = TextWrappingModes.Normal;
+        return label;
     }
 
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_root);
-        _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 124);
-        var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 38, 406, 46);
+        _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 160);
+        var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 56, 406, 46);
         HudArt.Ribbon(screen, ribbon, HudArt.Gold);
-        _title = Label(ribbon, 0, 380, 26, false);
-        _action = Label(_root, -6, 856, 26, true);
-        _tip = Label(_root, -41, 856, 23, true);
+        _title = Label(ribbon, 0, 380, 37, 26, false);
+        _action = Label(_root, 3, 856, 52, 26, true, wrap: true);
+        _tip = Label(_root, -53, 856, 52, 23, true, wrap: true);
         _tip.color = HudArt.Milk;
         _language = TextTable.Language;
     }
@@ -135,8 +139,9 @@ internal static class RoleIntro
         }
         UpdateText(screen, frame);
         if (screen.transform is RectTransform canvas)
-            _root.localScale = Vector3.one * Mathf.Clamp01((canvas.rect.width - 24) / 864f);
-        HudArt.Visible(_root, !InputController.instance.GetShowTodo());
+            _root.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 864f);
+        // 判定期间给操作条与中央警报让位，结束后仍可读完剩余的开场说明。
+        HudArt.Visible(_root, !InputController.instance.GetShowTodo() && !TimingCheckHud.Visible && !BreakFree.Visible);
     }
 
     internal static RectTransform Panel => _root;

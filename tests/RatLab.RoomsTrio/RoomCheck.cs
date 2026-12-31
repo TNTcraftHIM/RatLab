@@ -187,9 +187,9 @@ public sealed partial class TrioProbe
     {
         var settings = Chainloader.PluginInfos["ratlab.rooms"].Instance.Config;
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-        if (!advanced.TryGetEntry<bool>("Match", "Enabled", out var addOn) || addOn.Value ||
-            !advanced.TryGetEntry<bool>("Match", "Tasks", out var tasks) || tasks.Value)
-            throw new InvalidOperationException("Rooms must run without advanced gameplay");
+        if (!advanced.TryGetEntry<bool>("Match", "Enabled", out var addOn) || !(bool)addOn.DefaultValue || addOn.Value ||
+            !advanced.TryGetEntry<bool>("Match", "Tasks", out var tasks) || !(bool)tasks.DefaultValue || tasks.Value)
+            throw new InvalidOperationException("Rooms must explicitly disable both default gameplay switches");
         settings.SaveOnConfigSet = false;
         void Set(string name, int value)
         {

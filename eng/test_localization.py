@@ -172,6 +172,17 @@ class LanguageTables(unittest.TestCase):
                 self.assertIn("course." + course.lower(), table)
                 self.assertIn("goal." + name, goals)
 
+    def test_practice_home_uses_existing_entries_with_its_own_short_hints(self):
+        practice = ROOT / "extensions/Practice"
+        catalog = (practice / "PracticeCatalog.cs").read_text(encoding="utf-8")
+        home = check_table((practice / "Text/menu.tsv").read_text(encoding="utf-8-sig"))
+        featured = catalog.split("[] Featured =", 1)[1].split("}, id =>", 1)[0]
+        ids = re.findall(r'"([a-z-]+)"', featured)
+        self.assertEqual(ids, ["reorder-storm", "reorder-colossal", "reorder-mirror", "reorder-flooded",
+                               "reorder-closing", "drunk-run", "vault-snack", "duel"])
+        self.assertEqual({"hint." + name for name in ids}, {key for key in home if key.startswith("hint.")})
+        self.assertFalse(any(key.startswith("title.") for key in home))
+
     def test_practice_restaurant_variants_share_room_titles_and_have_local_goals(self):
         practice = ROOT / "extensions/Practice"
         rooms = ROOT / "extensions/RatLab.Rooms"

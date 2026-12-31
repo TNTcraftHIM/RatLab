@@ -195,7 +195,8 @@ internal static class PracticeCatalog
     // 首页只保存已有课程的引用，选课、跨图和重练都沿用原入口。
     internal static readonly PracticeEntry[] Featured = Array.ConvertAll(new[]
     {
-        "reorder-openkitchen", "reorder-anomaly", "warden", "hunter", "spirit", "traps", "rescue", "tarot"
+        "reorder-storm", "reorder-colossal", "reorder-mirror", "reorder-flooded", "reorder-closing",
+        "drunk-run", "vault-snack", "duel"
     }, id =>
     {
         foreach (var group in Groups)

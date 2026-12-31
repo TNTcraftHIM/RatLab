@@ -222,6 +222,46 @@ function Get-MapTags([string]$Code, [int]$Screen) {
     elseif ($type -eq 1) { 'rooms.passage-requirements' }
     else { 'rooms.default' }
 }
+# Later actions intentionally cover wrap-around in both directions and no-write browser navigation.
+$browserPlan = @(
+    '00003 桌间隔断< 0', '00000 桌间隔断> 0', '30000 餐厅布局< 0', '30600 房间布局< 0',
+    '30000 房间布局> 0', '00000 餐厅布局> 0', '20000 地图来源< 0', '20040 拼房地图< 0',
+    '20000 拼房地图> 0', '00000 地图来源> 0', '111000 餐厅布局> 0', '116000 餐厅布局> 0',
+    '116000 open 1', '122000 地图< 3', '116000 地图> 1', '116000 next 2',
+    '116000 next 3', '116000 next 1', '116000 close 0', '116000 open 1',
+    '17000 pick5 0', '17000 open 1', '18000 地图> 2', '18000 pick6 0',
+    '18000 open 2', '112000 pick9 0', '112000 open 2', '112000 next 3',
+    '121000 pick14 0', '121000 open 3', '111000 餐厅布局< 0', '121000 餐厅布局> 0',
+    '10000 餐厅布局> 0', '16000 扩建房间< 0', '10000 扩建房间> 0', '30000 餐厅布局> 0',
+    '00000 餐厅布局> 0', '111000 餐厅布局> 0', '121000 餐厅布局> 0', '121000 open 3',
+    '221000 地图来源> 0', '021000 地图来源< 0', '111000 餐厅布局> 0', '121000 餐厅布局> 0',
+    '121000 open 3', '121000 next 1', '116000 pick1 0', '10000 餐厅布局> 0',
+    '30000 餐厅布局> 0', '00000 餐厅布局> 0'
+)
+$browser = @{}
+$manualKeys = @('rooms.open-kitchen-layout','rooms.gravity-layout','rooms.dispatch-layout','rooms.east-layout',
+    'rooms.swap','rooms.dining','rooms.swap-dining','rooms.central','rooms.tables','rooms.cross',
+    'rooms.storm-layout','rooms.colossal-layout','rooms.mirror-layout','rooms.flooded-layout','rooms.closing-layout')
+$choiceKeys = @{
+    'rooms.select' = 'rooms.original','rooms.title'
+    'rooms.choose' = 'rooms.off','rooms.random-reorder','rooms.manual','rooms.expansion','rooms.remix'
+    'rooms.map' = $manualKeys
+    'rooms.annex' = 'rooms.random','rooms.store','rooms.office','rooms.sorting','rooms.turned-store','rooms.turned-office','rooms.pantry'
+    'rooms.screen' = 'rooms.no-screen','rooms.random','rooms.screen-west','rooms.screen-east'
+    'rooms.remix-layout' = 'rooms.random','rooms.layout-1','rooms.layout-2','rooms.layout-3','rooms.layout-4','rooms.layout-5','rooms.layout-6'
+    'rooms.drawing' = 'rooms.generated','rooms.quayside','rooms.twin-locks','rooms.switchback','rooms.host-drawing'
+}
+function Get-MapButtons([int]$Page, [int]$Index) {
+    if (!$Page) { "Button=$(Get-LobbyLabel 'rooms.browse-open')"; return }
+    "Button=$(Get-LobbyLabel "rooms.browse-close,$Page,3")"
+    $start = ($Page - 1) * 5
+    for ($i=$start; $i -lt $start+5; $i++) {
+        $marker = if ($Index -eq $i) { '• ' } else { '' }
+        "Button=$marker$($i+1). $(Get-LobbyLabel $manualKeys[$i])"
+    }
+    $first = 1 + ($Page % 3) * 5
+    "Button=$(Get-LobbyLabel "rooms.browse-next,$first,$($first+4)")"
+}
 function Assert-MapView([string]$Name, [string[]]$Tags) {
     $view = Get-LobbyRecord " view=$Name active="
     if ($reorders.ContainsKey($selection) -and $view -cmatch 'Choice(Value)?=(桌间隔断|Dining divider)/') {
@@ -230,17 +270,26 @@ function Assert-MapView([string]$Name, [string[]]$Tags) {
     if ($selection[0] -in '2','3' -and $view -cmatch '桌间隔断|Dining divider|隔断|through the divider') {
         throw "Divider visible in challenge $role-$Name"
     }
-    $expected = @("Title=$(Get-LobbyLabel 'rooms.menu' $english)")
+    $expected = @("Button=$($catalog['api:page.back'][[int]$english])", "Title=$(Get-LobbyLabel 'rooms.menu' $english)")
     foreach ($tag in $Tags) {
         $key,$value = $tag.Split('|')
         $caption = Get-LobbyLabel $key $english
         if (!$value) { $expected += "Note=$caption"; continue }
         $label = Get-LobbyLabel $value $english
-        $expected += if ($role -ceq 'host') { "Choice=$caption/$label/</>" } else { "ChoiceValue=$caption/$label" }
+        if ($role -ceq 'host') {
+            $options = $choiceKeys[$key]
+            $index = [array]::IndexOf($options,$value)
+            if ($index -lt 0) { throw "Unknown choice option $tag" }
+            $expected += "Choice=$caption/$label ($($index+1)/$($options.Count))/</>"
+            if ($key -ceq 'rooms.map') {
+                $page = if ($browser.ContainsKey($Name)) { $browser[$Name].Page } else { 0 }
+                $expected += Get-MapButtons $page $index
+            }
+        } else { $expected += "ChoiceValue=$caption/$label" }
     }
     Assert-LobbyView $Name $expected
-    $rows = @((($view -split ' active=\[',2)[1].TrimEnd(']') -split ' \| ') -cmatch '^(Choice|ChoiceValue|Note)=')
-    if (($rows -join '|') -cne ($expected[1..($expected.Count-1)] -join '|')) { throw "Wrong visible map order $role-$Name" }
+    $rows = @((($view -split ' active=\[',2)[1].TrimEnd(']') -split ' \| ') -cnotmatch '^Edge=')
+    if (($rows -join '|') -cne ($expected -join '|')) { throw "Wrong visible map order $role-$Name" }
 }
 $selections = @{}
 $parentStage = @{}
@@ -252,12 +301,22 @@ foreach ($state in $states.Keys) {
     $next = 0
     $originalSteps = if ($state -ceq 'neither') { $allMaps } else { $checks }
     $sequence = @($originalSteps)
-    if ($state -ceq 'combined') { $sequence += $dividerSteps }
+    if ($state -ceq 'combined') {
+        $sequence += $dividerSteps
+        $offset = $sequence.Count
+        foreach ($entry in $browserPlan) { $sequence += $entry.Split(' ')[0] }
+    }
     foreach ($code in $sequence) {
         # The room number spans every digit between mode and the three trailing settings.
         $fields = $code[0],$code.Substring(1,$code.Length-4),$code[-3],$code[-2],$code[-1]
         $changed = @(0..4 | Where-Object { [string]$previous[$_] -cne [string]$fields[$_] })
-        if (!$changed.Count -or ($changed.Count -gt 1 -and ($changed -join ',') -cne '0,1')) {
+        if ($state -ceq 'combined' -and $next -ge $offset) {
+            $saved,$action,$page = $browserPlan[$next-$offset].Split(' ')
+            $browser["choice-$state-$($next+1)"] = @{
+                Page=[int]$page; Action=$action; Changes=$changed.Count; Prior="choice-$state-$next"
+            }
+        } elseif (!$changed.Count) { throw "Empty map step $state $next" }
+        if ($changed.Count -gt 1 -and ($changed -join ',') -cne '0,1') {
             throw 'Only a change of layout may write Room and Mode together.'
         }
         foreach ($index in 1,0,2,3,4) {
@@ -332,14 +391,39 @@ function Assert-ModuleViews {
     $same = Get-LobbyApiText 'match' $inEnglish
     $missing = Get-LobbyApiText 'missing' $inEnglish
     $summary = if ($mode -ceq 'missing') { $missing + ' ' + (Get-LobbyModuleName 'ratlab.advanced' $inEnglish) } else { $same }
-    $expected = @((Get-LobbyApiText 'header' $inEnglish @(2,2)),
-        (Get-LobbyApiText 'version' $inEnglish $PluginVersion), (Get-LobbyApiText 'your-version' $inEnglish $PluginVersion),
-        "$owner    $same", "$peer    $summary", (Get-LobbyApiText 'details' $inEnglish))
+    $rootView = Get-LobbyRecord ' view=home active='
+    $rows = @(($rootView -creplace '^.* active=\[|\]$','' -csplit ' \| ') -cnotmatch '^Edge=')
+    $root = @("Button=$(Get-LobbyApiText 'status' $inEnglish)")
+    $expected = @((Get-LobbyApiText 'header' $inEnglish @(2,2)))
+    if ($mode -ceq 'missing') {
+        $root += "Note=$missing 1"
+        $expected += "$missing 1 (one)"
+    }
+    $root += "Button=$(Get-LobbyLabel 'page.qol' $english)", "Button=$(Get-LobbyLabel 'page.advanced' $english)"
+    if ($maps) { $root += "Button=$(Get-LobbyLabel 'rooms.menu' $english)" }
+    if ($rows.Count -ne $root.Count -or $rows[0] -cne $root[0] -or
+        ($mode -ceq 'missing' -and $rows[1] -cne $root[1]) -or @($root | Where-Object { $_ -cnotin $rows }).Count) {
+        throw "Wrong root report summary $role"
+    }
+    $expected += (Get-LobbyApiText 'version' $inEnglish $PluginVersion), (Get-LobbyApiText 'your-version' $inEnglish $PluginVersion),
+        "$owner    $same", "$peer    $summary", (Get-LobbyApiText 'details' $inEnglish)
     Assert-LobbyView roster @("Button=$(Get-LobbyApiText 'modules' $inEnglish)") $inEnglish
     $view = Get-LobbyRecord ' view=roster active='
     $notes = @(($view -creplace '^.* active=\[|\]$','' -csplit ' \| ') -cmatch '^Note=')
     if (($notes -join '|') -cne ('Note=' + ($expected -join '|Note='))) { throw "Wrong roster display $role" }
 
+    # These are controlled inputs to the installed classifier, not altered peer reports.
+    $issues = [ordered]@{ match=@(); absent=@('unknown'); missing=@('missing'); mismatch=@('mismatch'); both=@('missing','mismatch') }
+    foreach ($case in $issues.Keys) {
+        $labels = @($issues[$case] | ForEach-Object { (Get-LobbyApiText $_ $inEnglish) + ' 1' })
+        $bare = if ($labels.Count) { $labels -join ' · ' } else { '-' }
+        $named = if ($labels.Count) { ($labels | ForEach-Object { "$_ (one)" }) -join ' · ' } else { '-' }
+        $message = " classification case=$case root=[$bare] roster=[$named]"
+        $null = Get-LobbyRecord "$([regex]::Escape($message))$"
+        $null = Get-LobbyRecord " OK classified report $case$"
+    }
+    if (@($lines -cmatch ' classification case=').Count -ne $issues.Count) { throw "Unexpected classification count $role" }
+    $null = Get-LobbyRecord ' OK classification kept the live reports and roster$'
     foreach ($person in 'host','one') {
         $first = $person -ceq 'host'
         $page = if ($first) { 1 } else { 2 }
@@ -704,22 +788,14 @@ foreach ($role in 'host','one') {
             $null = Get-LobbyRecord " OK original map restored $state$"
         }
         $null = Get-LobbyRecord ' OK host drawing navigation preserves selections$'
-        if ($role -ceq 'host') {
-            $null = Get-LobbyRecord ' OK host drawing stops at upper bound$'
-            $null = Get-LobbyRecord ' OK layout stops at upper bound choice-combined-26$'
-            if (@($lines -cmatch ' OK layout stops at upper bound ').Count -ne 1) { throw 'Unexpected additional layout boundary.' }
-            foreach ($index in 9,64) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
-        } elseif ($lines -cmatch ' OK layout stops at upper bound ') {
-            throw 'Guest cannot operate the expansion arrows.'
-        } elseif ($lines -cmatch ' OK divider stops at boundary ') {
-            throw 'Guest cannot operate the divider arrows.'
-        } elseif ($lines -cmatch ' OK host drawing stops at upper bound$') {
-            throw 'Guest cannot operate the host drawing arrows.'
-        }
+        if ($lines -cmatch ' OK .*stops at (?:upper bound|boundary)') { throw "Obsolete stopped arrow $role" }
+        if (@($lines -cmatch ' browser stage=').Count -ne $browser.Count) { throw "Wrong browser action count $role" }
+        $noWrites = @($browser.Values | Where-Object { !$_.Changes }).Count
+        if (@($lines -cmatch ' OK browser navigation without edits ').Count -ne $noWrites) { throw "Wrong browser no-write count $role" }
         if (@($lines -cmatch ' map stage=').Count -ne $selections.Count) { throw "Incorrect number of map selections $role" }
     } else {
         $null = Get-LobbyRecord ' OK three top level buttons only$'
-        if (@($lines -cmatch ' map stage=').Count) { throw 'Unexpected map selections.' }
+        if ($lines -cmatch ' (?:map|browser) stage=') { throw 'Unexpected map selections.' }
     }
     $null = Get-LobbyRecord ' OK temporary language$'
     $null = Get-LobbyRecord ' OK independent role and task controls$'
@@ -799,6 +875,16 @@ foreach ($role in 'host','one') {
             $null = Get-LobbyRecord " OK readable map hints $stage$"
             $null = Get-LobbyRecord " OK restaurant presets preserved $stage$"
             $null = Get-LobbyRecord " OK matching selection $stage$"
+            if ($browser.ContainsKey($stage)) {
+                $step = $browser[$stage]
+                $expected = if ($role -ceq 'host') { "action=$($step.Action) page=$($step.Page) writes=$($step.Changes)" }
+                    else { 'action=observe page=0 writes=0' }
+                $null = Get-LobbyRecord " browser stage=$stage $([regex]::Escape($expected))$"
+                if (!$step.Changes) {
+                    $null = Get-LobbyRecord " OK browser navigation without edits $stage$"
+                    if ($digests["$role-$stage"] -cne $digests["$role-$($step.Prior)"]) { throw "Browsing changed snapshot $role-$stage" }
+                }
+            }
             Assert-MapView $stage @(Get-MapTags $selection $screenIndex)
             if ($stage -cin 'choice-combined-4','choice-combined-5','choice-combined-6') {
                 $null = Get-LobbyRecord " OK both presets visible without edits $stage$"
@@ -1130,7 +1216,7 @@ foreach ($role in 'host','one') {
     if ($maps) {
         foreach ($state in $states.Keys) {
             $count = if ($state -ceq 'neither') { $allMaps.Count } else { $checks.Count }
-            if ($state -ceq 'combined') { $count += $dividerSteps.Count }
+            if ($state -ceq 'combined') { $count += $dividerSteps.Count + $browserPlan.Count }
             if ($digests["$role-choice-$state-$count"] -cne $digests["$role-$state"]) {
                 throw "Map changes not fully undone $role-$state"
             }
@@ -1167,6 +1253,8 @@ foreach ($role in 'host','one') {
     } else {
         $null = Get-LobbyRecord ' OK guest has details button and noninteractive value$'
         $null = Get-LobbyRecord ' OK original pause controls hidden$'
+        $null = Get-LobbyRecord ' OK guest collapse restores original pause controls$'
+        $null = Get-LobbyRecord ' OK guest expanded read-only rules unchanged$'
         $null = Get-LobbyRecord ' OK ordinary pause restored$'
         $null = Get-LobbyRecord ' OK guest close restored pause layout$'
         $null = Get-LobbyRecord ' OK guest controls navigation only$'

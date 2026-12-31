@@ -18,6 +18,7 @@ internal static class TimingCheckHud
     private static bool? _ready;
     private static float _until;
     private static bool _hit, _healing;
+    internal static bool Visible => _root && _root.gameObject.activeInHierarchy;
 
     private static void Build(GameScreen screen)
     {
@@ -58,6 +59,8 @@ internal static class TimingCheckHud
         }
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
+        if (screen.transform is RectTransform view)
+            _root.localScale = Vector3.one * HudArt.FitWidthScale(view.rect, 396f);
         HudArt.Visible(_prompt, prompt);
         HudArt.Visible(_feedback, !prompt);
         HudArt.Visible(_root, true);
@@ -112,6 +115,8 @@ internal static class TimingCheckHud
             Hide();
         else if (_language != TextTable.Language)
             DrawResult();
+        else if (_root && _root.gameObject.activeSelf && _root.parent is RectTransform canvas)
+            _root.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 396f);
     }
 
     internal static void Hide()

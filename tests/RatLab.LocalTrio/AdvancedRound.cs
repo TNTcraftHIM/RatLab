@@ -120,9 +120,9 @@ public sealed partial class TrioProbe
     private static Func<bool> WaitForReports()
     {
         var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType();
-        var allClientsReportModule = AccessTools.Method(api, "AllClientsReportModule");
-        return Until("three matching Advanced reports", () =>
-            (bool)allClientsReportModule.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }), 20);
+        var matchVersionIssue = AccessTools.Method(api, "MatchVersionIssue");
+        return Until("matching API and Advanced on all three lobby peers", () =>
+            matchVersionIssue.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }) == null, 20);
     }
 
     private static IEnumerable<Func<bool>> StartRound()
@@ -134,8 +134,7 @@ public sealed partial class TrioProbe
         yield return Gate("lobby");
         if (Host)
         {
-            if (Scenario == "Local")
-                yield return WaitForReports();
+            yield return WaitForReports();
             Game.GameModeVar.Value = GameMode.Versus;
             Game.InTestModeVar.Value = false;
             Game.ChefClientIdVar.Value = GuestCooks

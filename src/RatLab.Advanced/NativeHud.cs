@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -59,6 +60,19 @@ internal static partial class NativeHud
     private static readonly Color Coral = new Color32(255, 155, 88, 255);
     private static readonly Color Lilac = new Color32(204, 162, 255, 255);
 
+    // 原版按动作名缓存显示键。重绑后使这一个缓存失效，隐藏 HUD 时同步退订。
+    private sealed class BindingRefresh : MonoBehaviour
+    {
+        private void OnEnable() => InputSystem.onActionChange += OnChange;
+        private void OnDisable() => InputSystem.onActionChange -= OnChange;
+
+        private void OnChange(object source, InputActionChange change)
+        {
+            if (change == InputActionChange.BoundControlsChanged && InputController.instance)
+                InputController.instance.ClearBindingDisplayCache();
+        }
+    }
+
     private sealed class Meter
     {
         public readonly RectTransform Root;
@@ -68,18 +82,18 @@ internal static partial class NativeHud
 
         public Meter(float bottom)
         {
-            Root = HudArt.Rect(_root, "Ability", Vector2.zero, 0, bottom, 360, 45);
+            Root = HudArt.Rect(_root, "Ability", Vector2.zero, 0, bottom, 386, 45);
             Root.localRotation = Quaternion.Euler(0, 0, 1.5f);
             HudArt.Ribbon(_screen, Root, new Color32(192, 171, 144, 255));
-            var meter = HudArt.Rect(Root, "Reserve", HudArt.Mid, 0, 0, 350, 35);
+            var meter = HudArt.Rect(Root, "Reserve", HudArt.Mid, 0, 0, 376, 35);
             _fill = meter.gameObject.AddComponent<SlicedFilledImage>();
             _fill.sprite = _screen.SprintBar.sprite;
             _fill.fillDirection = SlicedFilledImage.FillDirection.Right;
             _fill.raycastTarget = false;
-            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, 15, 1, 145, 43), 24, 16, HudArt.Ink);
-            _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, 165, 1, 176, 43),
-                22, 16, HudArt.Ink, TextAlignmentOptions.Right);
-            _cap = HudArt.Rect(Root, "Keycap", Vector2.zero, 368, 2, 84, 41);
+            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, 14, 1, 144, 43), 24, 14, HudArt.Ink);
+            _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, 168, 1, 204, 43),
+                22, 14, HudArt.Ink, TextAlignmentOptions.Right);
+            _cap = HudArt.Rect(Root, "Keycap", Vector2.zero, 394, 2, 84, 41);
             HudArt.Paint(_cap, _screen.SprintBar.sprite, Color.black);
             _key = HudArt.SingleLine(HudArt.Rect(_cap, "Key", HudArt.Mid, 0, 0, 80, 41),
                 22, 10, Color.white, TextAlignmentOptions.Center);
@@ -116,8 +130,8 @@ internal static partial class NativeHud
         public StatusLine(string name, Color color, int size = 20)
         {
             _normal = color;
-            _label = HudArt.SingleLine(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 600, size + 7),
-                size, 16, color, outlined: true);
+            _label = HudArt.SingleLine(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 660, size + 7),
+                size, 14, color, outlined: true);
         }
 
         private bool Place(ref float bottom, bool show)
@@ -159,11 +173,12 @@ internal static partial class NativeHud
         HudArt.DestroyOwned(_goalLock);
         _lockSeconds = 0;
         _screen = screen;
-        _root = HudArt.Rect(screen.transform, "RatLab Skill", Vector2.zero, 10, 110, 458, 144);
+        _root = HudArt.Rect(screen.transform, "RatLab Skill", Vector2.zero, 10, 110, 484, 144);
+        _root.gameObject.AddComponent<BindingRefresh>();
         _primary = new Meter(0);
         _breath = new Meter(50);
         _hint = HudArt.SingleLine(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, 36),
-            23, 18, Color.white, outlined: true);
+            23, 15, Color.white, outlined: true);
         _boost = new StatusLine("Boost", Speed);
         _immunity = new StatusLine("Immunity", Speed);
         _injury = new StatusLine("Injury", Coral);
@@ -246,6 +261,8 @@ internal static partial class NativeHud
         _wispLabel = _watchingHint = null;
         _nextText = _until = 0;
         _pending = null;
+        if (InputController.instance)
+            InputController.instance.ClearBindingDisplayCache();
         ActionPrompt(null, null);
         ShowObjectives(null);
         // 切语言时，原版会换字库。旧材质只能配原来的字库。
@@ -520,7 +537,6 @@ internal static partial class NativeHud
         HudArt.Visible(_primary.Root, primary);
         HudArt.Visible(_breath.Root, breath || wildcard);
         HudArt.Visible(_hint, roles && !dead);
-        _root.anchoredPosition = new Vector2(10, chef ? Mathf.Max(180, screen.RatStatusPanel.rect.height + 20) : ghost ? 15 : 110);
         _breath.Root.anchoredPosition = new Vector2(0, primary ? 50 : 0);
         float top = (primary ? 50 : 0) + (breath || wildcard ? 50 : 0) + 9;
         float hunt = Left(state.HuntUntil, server);
@@ -568,6 +584,9 @@ internal static partial class NativeHud
         }
         ObserveCageHunger(multiplier);
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
+        var view = (RectTransform)screen.transform;
+        var area = view.rect;
+        PlaceRoot(screen, view, area, chef, ghost, top);
         if (!playing)
         {
             ShowObjectives(null);
@@ -677,6 +696,7 @@ internal static partial class NativeHud
             DrawStruggleBar(localRat, state, now);
         else
             HideStruggleBar();
+        float calloutScale = PlaceCallout(area);
         TickMoleMarks(mole, server);
         TickShepherdTarget(shepherd, !recruitHeld && jumpUntil > 0 ? active : 0f, server, refresh, interacting);
         if (refresh)
@@ -705,8 +725,10 @@ internal static partial class NativeHud
                     state.Job == Job.None ? Text["wildcard.gap"] : Text["wildcard.switch"]);
             }
         }
-        if (!TryDrawShepherdCallout(cue, now))
-            Feedback(state, chef, cue, signal, now, refresh);
+        if (TryDrawShepherdCallout(cue, now))
+            _callout.localScale *= calloutScale;
+        else
+            Feedback(state, chef, cue, signal, now, refresh, calloutScale);
         if (state.Job == Job.Wisp)
         {
             DrawWisp(localRat, interacting, stunned || cageBlocked, refresh, tug);
@@ -991,11 +1013,13 @@ internal static partial class NativeHud
         bool current = __instance == _prompt && IsControl(__instance, _promptControl);
         if (!current && !social && !(_promptControl == UseControl && IsControl(__instance, UseControl)))
             return true;
-        if (!LocalView.HasRoles || !__instance.ControlText || !InputController.instance)
+        var input = InputController.instance;
+        if (!LocalView.HasRoles || !__instance.ControlText || !input)
             return true;
 
         // 从物品行切回默认动作时，原版可能仍缓存旧键名。只让这一行重新取键和描述。
-        if (__instance.ControlText.text != InputController.instance.GetActionDisplayString(__instance.ControlName) ||
+        string text = input.GetActionDisplayString(__instance.ControlName);
+        if (__instance.ControlText.text != text ||
             (current && __instance.ControlDescriptionOverrideTerm != _promptTerm))
         {
             ___lastControlName = null;
@@ -1017,7 +1041,8 @@ internal static partial class NativeHud
     // 原版每帧按交互对象重排右下角。只改同一绑定的动作名，行被原版征用后不写回旧字。
     private static string ActionPrompt(string control, string action)
     {
-        string key = action == null || !InputController.instance ? null : InputController.instance.GetActionDisplayString(control);
+        var input = InputController.instance;
+        string key = action != null && input && !string.IsNullOrEmpty(control) ? input.GetActionDisplayString(control) : null;
         InteractElement target = null;
         if (!string.IsNullOrWhiteSpace(key) && _screen.InteractElements != null)
         {
@@ -1612,7 +1637,68 @@ internal static partial class NativeHud
         ReportPoint(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, Listen.MarkerSeconds), sound: true);
     }
 
-    private static void Feedback(in Frame state, bool chef, Cue cue, float signal, float now, bool refresh)
+    private static void PlaceRoot(GameScreen screen, RectTransform view, Rect area, bool chef, bool ghost, float contentHeight)
+    {
+        float rootScale = HudArt.FitWidthScale(area, 666f);
+        float topLimit = area.height - 16f;
+        float taskBottom = HudArt.TaskBottom(screen);
+        if (taskBottom > 0f)
+            topLimit = Mathf.Min(topLimit, area.height - taskBottom - 12f);
+        if (_goalLock && _goalLock.gameObject.activeSelf)
+            topLimit = Mathf.Min(topLimit,
+                area.height + _goalLock.rectTransform.anchoredPosition.y - _goalLock.rectTransform.sizeDelta.y - 12f);
+
+        float rootX = 10f;
+        float rootY = ghost ? 15f : 110f;
+        if (chef)
+        {
+            var panel = screen.RatStatusPanel;
+            float desiredY = panel ? Mathf.Max(180f, panel.rect.height + 20f) : 180f;
+            float maxY = Mathf.Max(110f, topLimit - contentHeight * rootScale);
+            if (desiredY <= maxY)
+                rootY = desiredY;
+            else if (panel && panel.gameObject.activeInHierarchy)
+            {
+                // 16 人局鼠状态栏过高时，技能栏让到状态栏右侧并贴近底边，避免在宽屏上撞到左上任务锁。
+                float panelRight = view.InverseTransformPoint(panel.TransformPoint(panel.rect.max)).x - area.xMin;
+                float shiftedX = Mathf.Max(10f, panelRight + 14f);
+                float rightRoom = area.width - shiftedX - 12f;
+                if (rightRoom >= 484f * .75f)
+                {
+                    rootX = shiftedX;
+                    rootScale = HudArt.FitWidthScale(new Rect(0f, 0f, rightRoom + 24f, area.height), 666f);
+                    rootY = Mathf.Min(110f, Mathf.Max(15f, area.height - 16f - contentHeight * rootScale));
+                }
+                else
+                    rootY = maxY;
+            }
+            else
+                rootY = maxY;
+        }
+        else
+            rootY = Mathf.Min(rootY, Mathf.Max(15f, topLimit - contentHeight * rootScale));
+
+        _root.localScale = Vector3.one * rootScale;
+        _root.anchoredPosition = new Vector2(rootX, rootY);
+        float hintWidth = Mathf.Clamp((area.width - rootX - 18f) / Mathf.Max(rootScale, .1f) - 6f, 440f, 760f);
+        if (Mathf.Abs(_hint.rectTransform.sizeDelta.x - hintWidth) > .5f)
+            _hint.rectTransform.sizeDelta = new Vector2(hintWidth, _hint.rectTransform.sizeDelta.y);
+    }
+
+    private static float PlaceCallout(Rect area)
+    {
+        float scale = HudArt.FitWidthScale(area, _callout.sizeDelta.x);
+        float halfH = _callout.sizeDelta.y * .5f * 1.07f * scale;
+        float y = TimingCheckHud.Visible || BreakFree.Visible
+            ? Mathf.Min(area.height * .2f + 46f + 12f + halfH, area.height * .5f - halfH - 10f)
+            : Mathf.Min(132f, area.height * .14f);
+        var position = new Vector2(0f, y);
+        if (_callout.anchoredPosition != position)
+            _callout.anchoredPosition = position;
+        return scale;
+    }
+
+    private static void Feedback(in Frame state, bool chef, Cue cue, float signal, float now, bool refresh, float calloutScale)
     {
         // 机器厨师按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
         if (cue == Cue.Watched)
@@ -1623,8 +1709,8 @@ internal static partial class NativeHud
             {
                 HudArt.Set(_warning, Text.Format("sentry.watched", Mathf.CeilToInt(signal * 10f) / 10f));
                 _warning.color = Coral;
-                _callout.localScale = Vector3.one;
             }
+            _callout.localScale = Vector3.one * calloutScale;
             return;
         }
         bool winding = cue is Cue.Windup or Cue.FollowWindup;
@@ -1680,7 +1766,8 @@ internal static partial class NativeHud
                 rooted ? Text["listen.rooted"] : _pending);
         float power = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : listening || rooted ? 1f : Mathf.Clamp01((_until - now) * 4f);
         _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, power) : listening && !chef ? Coral : HudArt.Gold;
-        _callout.localScale = Vector3.one * (winding ? 1 + .07f * power : Mathf.SmoothStep(0f, 1f, power));
+        float anim = winding ? 1f + .07f * power : Mathf.SmoothStep(0f, 1f, power);
+        _callout.localScale = Vector3.one * (anim * calloutScale);
     }
 
 

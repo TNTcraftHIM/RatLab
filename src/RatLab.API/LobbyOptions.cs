@@ -350,13 +350,18 @@ public sealed partial class Panel
             return true;
         }
         bool listed = !ReadOnly || ReadListing();
-        if (_guestPath == "" && _drawing.Button(Text["lobby.status"]))
+        if (_guestPath == "")
         {
-            _showMembers = true;
-            _memberOffset = 0;
-            _detail = -1;
-            _nextNames = 0;
-            return true;
+            if (_drawing.Button(Text["lobby.status"]))
+            {
+                _showMembers = true;
+                _memberOffset = 0;
+                _detail = -1;
+                _nextNames = 0;
+                return true;
+            }
+            if (RefreshPlayers(out _, out _) && _rootIssueNote != null)
+                _drawing.Note(_rootIssueNote);
         }
         if (!ReadOnly)
             return false;
@@ -505,28 +510,174 @@ public sealed partial class Panel
         _detail = DrawPageButtons(_detail, _players.Count, step: 1);
     }
 
-    private void Members()
+    private string _summaryHost, _summaryLanguage, _rootIssueNote, _rosterIssueNote;
+    private int _summaryReports = -1, _summaryConnected = -1;
+
+    private struct IssueBucket
+    {
+        public int Count;
+        private string _first, _second, _third;
+
+        public void Add(string name)
+        {
+            Count++;
+            if (_first == null)
+                _first = ShortName(name);
+            else if (_second == null)
+                _second = ShortName(name);
+            else if (_third == null)
+                _third = ShortName(name);
+        }
+
+        public readonly void Append(StringBuilder text, string label, bool includeNames)
+        {
+            if (Count == 0)
+                return;
+            if (text.Length > 0)
+                text.Append(" · ");
+            text.Append(label).Append(' ').Append(Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!includeNames || _first == null)
+                return;
+            text.Append(" (").Append(_first);
+            if (_second != null)
+                text.Append(", ").Append(_second);
+            if (_third != null)
+                text.Append(", ").Append(_third);
+            if (Count > 3)
+                text.Append(", …");
+            text.Append(')');
+        }
+    }
+
+    private struct LobbyIssueSummary
+    {
+        public IssueBucket Unreported, MissingModule, VersionMismatch;
+        public readonly bool HasIssues => Unreported.Count > 0 || MissingModule.Count > 0 || VersionMismatch.Count > 0;
+
+        public readonly string Format(bool includeNames)
+        {
+            if (!HasIssues)
+                return null;
+            var text = new StringBuilder();
+            Unreported.Append(text, Text["lobby.unknown"], includeNames);
+            MissingModule.Append(text, Text["lobby.missing"], includeNames);
+            VersionMismatch.Append(text, Text["lobby.mismatch"], includeNames);
+            return text.ToString();
+        }
+    }
+
+    private static string ShortName(string name)
+    {
+        if (name.Length <= 12)
+            return name;
+        int end = char.IsHighSurrogate(name[11]) ? 11 : 12;
+        return name.Substring(0, end).TrimEnd() + "…";
+    }
+
+    private static void ClassifyPeer(string[] hostModules, string peer, out bool missing, out bool mismatch)
+    {
+        missing = false;
+        mismatch = false;
+        foreach (string part in hostModules)
+        {
+            int stop = part.IndexOf('=');
+            if (stop < 0)
+                continue;
+            string version = LobbySync.VersionOf(peer, part.Substring(0, stop));
+            if (version == null)
+                missing = true;
+            else if (version != part.Substring(stop + 1))
+                mismatch = true;
+            if (missing && mismatch)
+                return;
+        }
+    }
+
+    private LobbyIssueSummary CollectIssues(string host, IReadOnlyDictionary<ulong, string> reports)
+    {
+        var summary = new LobbyIssueSummary();
+        if (host == null)
+            return summary;
+        string[] expected = null;
+        int index = 0;
+        foreach (var entry in _players)
+        {
+            index++;
+            if (!reports.TryGetValue(entry.Key, out var peer) || peer == null)
+            {
+                summary.Unreported.Add(entry.Value.Length > 0 ? entry.Value : Text.Format("lobby.player", index));
+                continue;
+            }
+            if (peer == host)
+                continue;
+            expected ??= host.Split('|');
+            ClassifyPeer(expected, peer, out bool missing, out bool mismatch);
+            if (!missing && !mismatch)
+                continue;
+            string name = entry.Value.Length > 0 ? entry.Value : Text.Format("lobby.player", index);
+            if (missing)
+                summary.MissingModule.Add(name);
+            if (mismatch)
+                summary.VersionMismatch.Add(name);
+        }
+        return summary;
+    }
+
+    private bool RefreshPlayers(out NetworkManager net, out string host)
     {
         var game = GameManager.instance;
-        var net = game.NetworkManager;
+        if (!Round.Connected(game))
+        {
+            net = null;
+            host = null;
+            _players.Clear();
+            _nextNames = 0;
+            _summaryHost = _summaryLanguage = _rootIssueNote = _rosterIssueNote = null;
+            _summaryReports = _summaryConnected = -1;
+            return false;
+        }
+        net = game.NetworkManager;
         var reports = LobbySync.Reports;
-        reports.TryGetValue(NetworkManager.ServerClientId, out var host);
-        var players = _players;
-        if (Time.unscaledTime >= _nextNames)
+        reports.TryGetValue(NetworkManager.ServerClientId, out host);
+        int connected = net.IsHost && net.ConnectedClientsIds != null ? net.ConnectedClientsIds.Count : 0;
+        bool rosterChanged = reports.Count != _summaryReports || connected != _summaryConnected || host != _summaryHost;
+        bool refreshed = rosterChanged || Time.unscaledTime >= _nextNames;
+        if (refreshed)
         {
             _nextNames = Time.unscaledTime + .25f;
-            players.Clear();
-            foreach (var actor in game.AllPlayerControllers)
-                if (actor && actor.IsSpawned)
-                    players[actor.OwnerClientId] = PlayerName(actor.UserNameVar.Value.ToString());
+            _players.Clear();
+            if (game.AllPlayerControllers != null)
+                foreach (var actor in game.AllPlayerControllers)
+                    if (actor && actor.IsSpawned)
+                        _players[actor.OwnerClientId] = PlayerName(actor.UserNameVar.Value.ToString());
             foreach (var id in reports.Keys)
-                if (!players.ContainsKey(id))
-                    players.Add(id, "");
-            if (net.IsHost)
+                if (!_players.ContainsKey(id))
+                    _players.Add(id, "");
+            if (net.IsHost && net.ConnectedClientsIds != null)
                 foreach (var id in net.ConnectedClientsIds)
-                    if (!players.ContainsKey(id))
-                        players.Add(id, "");
+                    if (!_players.ContainsKey(id))
+                        _players.Add(id, "");
         }
+        string language = TextTable.Language;
+        if (refreshed || language != _summaryLanguage)
+        {
+            var issues = CollectIssues(host, reports);
+            _rootIssueNote = issues.Format(includeNames: false);
+            _rosterIssueNote = issues.Format(includeNames: true);
+            _summaryHost = host;
+            _summaryLanguage = language;
+            _summaryReports = reports.Count;
+            _summaryConnected = connected;
+        }
+        return true;
+    }
+
+    private void Members()
+    {
+        if (!RefreshPlayers(out var net, out var host))
+            return;
+        var reports = LobbySync.Reports;
+        var players = _players;
         if (_detail >= players.Count)
             _detail = -1;
         if (_detail >= 0)
@@ -537,6 +688,8 @@ public sealed partial class Panel
             return;
         }
         _drawing.Note(Text.Format("lobby.header", players.Count, reports.Count));
+        if (_rosterIssueNote != null)
+            _drawing.Note(_rosterIssueNote);
         _drawing.Note(host != null ? Text.Format("lobby.version", LobbySync.VersionOf(host, Id)) : Text["lobby.host-unknown"]);
         _drawing.Note(Text.Format("lobby.your-version", LobbySync.VersionOf(LobbySync.Local, Id) ?? Version));
         if (LobbySync.Omitted > 0)

@@ -151,7 +151,7 @@ public sealed partial class TrioProbe
     }
 
     // Keep the business logic untouched. Set only the same public configuration entries as the
-    // native lobby, verify the published per-task flags, then let AllClientsReportModule and StartMatch decide.
+    // native lobby, verify the published per-task flags, then let MatchVersionIssue and StartMatch decide.
     private static IEnumerable<Func<bool>> CheckPool()
     {
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;

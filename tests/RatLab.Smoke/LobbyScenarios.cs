@@ -63,11 +63,25 @@ internal static partial class Scenarios
         NetworkManager.Singleton = host;
         var enabled = (ConfigEntry<bool>)_advanced?.Config.Items[("Match", "Enabled")];
         // Exercise the actual Choice wire format without loading a map or running Rooms callbacks on the guest.
-        int expansion = 1;
-        using var maps = menu && enabled != null ? Panel.RegisterOptions("ratlab.rooms", "地图与房间", panel =>
+        int expansion = 1, map = 0;
+        bool manual = false;
+        var rooms = new TextTable(typeof(Scenarios), "rooms");
+        string[] mapsByKey =
+        {
+            "rooms.open-kitchen-layout", "rooms.gravity-layout", "rooms.dispatch-layout", "rooms.east-layout", "rooms.swap",
+            "rooms.dining", "rooms.swap-dining", "rooms.central", "rooms.tables", "rooms.cross",
+            "rooms.storm-layout", "rooms.colossal-layout", "rooms.mirror-layout", "rooms.flooded-layout", "rooms.closing-layout"
+        };
+        using var maps = menu && enabled != null ? Panel.RegisterOptions("ratlab.rooms", rooms, "rooms.menu", panel =>
         {
             panel.Choice("地图来源", 0, new[] { "原版餐厅", "自制地图" });
-            panel.Choice("餐厅布局", 3, new[] { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" });
+            panel.Choice("餐厅布局", manual ? 2 : 3, new[] { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" });
+            if (manual)
+            {
+                map = panel.Choice(rooms, "rooms.map", map, mapsByKey);
+                panel.Button($"{rooms["rooms.manual"]} ({map + 1}/{mapsByKey.Length}) +");
+                return;
+            }
             panel.Choice("扩建房间", expansion, new[] { "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" });
             panel.Choice("桌间隔断", 0, new[] { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" });
         }) : null;
@@ -101,7 +115,7 @@ internal static partial class Scenarios
             BitConverter.ToUInt32(packet.Bytes, 1) == BitConverter.ToUInt32(report.Bytes, 1)),
             "host snapshots reach only clients who reported, including when no Config renderer is installed");
         var snapshot = replies.Last().Bytes;
-        byte[] changed = null, tasksOnly = null, compact = null;
+        byte[] changed = null, tasksOnly = null, compact = null, mapPacket = null;
         if (enabled != null)
         {
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
@@ -173,6 +187,12 @@ internal static partial class Scenarios
             }
             slots.Value = 3;
             CheckSettingsBudget(host, maps != null);
+            if (maps != null)
+            {
+                manual = true;
+                mapPacket = CheckMapChoices(host, rooms, mapsByKey);
+                manual = false;
+            }
         }
         if (menu)
             CheckHostReports(host, manifest);
@@ -189,7 +209,7 @@ internal static partial class Scenarios
         Require(!host.CustomMessagingManager.Registered(TestProtocol.Lobby) && host.DisconnectSubscribers == 0 &&
             sent.Count == 2, "rejoining the lobby replaces the host binding and requests a fresh snapshot");
         if (menu)
-            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, enabled);
+            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, mapPacket, enabled);
         Game.CurrentGameState.Value = GameState.InitializingGame;
         Require(!guest.CustomMessagingManager.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 &&
             Game.CurrentGameState.Subscribers == 0, "leaving the lobby releases the channel before the next draw");
@@ -291,6 +311,55 @@ internal static partial class Scenarios
             "an earlier large extension cannot crowd out bundled settings; smaller modules stay in menu order");
     }
 
+    private static byte[] CheckMapChoices(NetworkManager host, TextTable words, string[] keys)
+    {
+        PressF8();
+        OpenPage("地图与房间");
+        Require(UiProbe.MapChoices.Count == 15 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
+            UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all fifteen map names reach the host in manual order");
+        for (int index = 1; index < keys.Length; index++)
+            Require(Draw("地图+") && UiProbe.Steps["地图"] == index && UiProbe.Notes.Contains(words[keys[index]]),
+                $"the host can select map {index + 1}");
+        Require(!Draw("地图+") && UiProbe.Buttons.Contains("手选地图 (15/15) +"), "the final map caps the host stepper");
+        string saved = keys[14];
+        try
+        {
+            keys[14] = keys[1];
+            Draw();
+            Require(UiProbe.Notes.Contains("失重厅") && !UiProbe.Notes.Contains("打烊搬家"),
+                "a provider can replace a key in the same choice array without retaining the previous label");
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            Require(UiProbe.Steps["Map"] == 14 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
+                UiProbe.Notes.Contains("Gravity Hall"), "switching language resolves the current keys at the same index");
+            keys[14] = saved;
+            Draw();
+            Require(UiProbe.Notes.Contains("Closing Time") && UiProbe.Buttons.Contains("Pick a map (15/15) +"),
+                "restoring the original key updates the displayed English name");
+        }
+        finally
+        {
+            keys[14] = saved;
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+        }
+        Draw();
+        Require(UiProbe.Notes.Contains("打烊搬家"), "the final map remains selected after switching back");
+        BackToRules();
+        PressF8();
+        var sent = host.CustomMessagingManager.Sent;
+        int start = sent.Count;
+        Time.time += .375f;
+        Draw();
+        Time.time += .5f;
+        Draw();
+        var packet = sent.Skip(start).Last(m => m.Id == 1).Bytes;
+        string rules = PublishedRules(packet);
+        Require(rules.Contains("C\t地图\t打烊搬家") && !rules.Contains("手选地图 (15/15)") &&
+            !rules.Contains("失重厅") && Encoding.UTF8.GetByteCount(rules) <= 16 * 1024,
+            "the host publishes the chosen map without the map browser button or unselected maps");
+        return packet;
+    }
+
     private static void CheckGuestWithoutAdvanced(byte[] snapshot, byte[] compact)
     {
         const string id = "ratlab.advanced";
@@ -353,12 +422,16 @@ internal static partial class Scenarios
         var originalName = Scout.UserNameVar.Value;
         Scout.UserNameVar.Value = new("Luna\n\u202e星");
         PressF8();
+        Require(UiProbe.Notes.Contains("未检测到 5 · 未上报 1 · 版本不同 1") &&
+            !UiProbe.Notes.Any(note => note.Contains("Luna")), "the lobby root summarizes issues without player names");
         OpenPage("模组状态");
         Require(UiProbe.Notes.Contains("10 人 · 5 人已上报") && UiProbe.Notes.Any(note => note.Contains("版本不同 核心接口 0.0.16")) &&
             UiProbe.Notes.Any(note => note.Contains("未上报 模组设置")) && UiProbe.Notes.Any(note => note.Contains("额外上报")) &&
             UiProbe.Notes.Any(note => note.Contains("未检测到")) && UiProbe.Notes.Any(note => note.Contains("已报项一致")),
             "the host can distinguish matching, mismatched, missing, additional and unreported modules");
-        Require(UiProbe.Notes.Any(note => note.Contains("Luna星")), "member names cannot inject another line or reverse status text");
+        Require(UiProbe.Notes.Any(note => note.StartsWith("未检测到 5 (玩家 6, 玩家 7, 玩家 8, …) · 未上报 1 (", StringComparison.Ordinal) &&
+            note.EndsWith(" · 版本不同 1 (Luna星)", StringComparison.Ordinal)),
+            "the status page caps each group at three names and removes line breaks and direction controls");
         Scout.UserNameVar.Value = originalName;
         Require(Draw("模块详情") && Draw("下一页") && Draw("下一页"), "module details let the host step through players");
         Draw();
@@ -415,6 +488,13 @@ internal static partial class Scenarios
         Require(UiProbe.Notes.Contains("5 人 · 5 人已上报") && !UiProbe.Buttons.Contains("上一页") &&
             !UiProbe.Buttons.Contains("下一页"), "losing the last page returns the host to the first members");
         BackToRules();
+        Require(UiProbe.Notes.Contains("未上报 1 · 版本不同 1"), "disconnecting the five unreported peers removes that bucket");
+        Report(2, manifest);
+        Report(3, manifest);
+        Time.time += .5f;
+        Draw();
+        Require(!UiProbe.Notes.Any(note => note.Contains("未检测到") || note.Contains("未上报") || note.Contains("版本不同")),
+            "corrected same-seat reports clear the summary even when one peer has extra modules");
         PressF8();
     }
 
@@ -541,8 +621,8 @@ internal static partial class Scenarios
         BackToRules();
     }
 
-    private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly, byte[] compact,
-        ConfigEntry<bool> enabled)
+    private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly,
+        byte[] compact, byte[] mapPacket, ConfigEntry<bool> enabled)
     {
         var messages = guest.CustomMessagingManager;
         PressF8();
@@ -567,7 +647,8 @@ internal static partial class Scenarios
         Require(UiProbe.Notes.Any(note => note.Contains("等待")), "a peer cannot populate the host's settings page");
         messages.Inject(0, current, TestProtocol.Lobby);
         Draw();
-        Require(Panel.ReadOnly && UiProbe.Buttons.Contains("模组状态"), "guests can navigate to module status");
+        Require(Panel.ReadOnly && UiProbe.Buttons.Contains("模组状态") && UiProbe.Notes.Contains("未检测到 3"),
+            "guests see the count of unreported peers at the module root");
         if (enabled != null)
         {
             CheckGuestNotes(messages, ForGuest(compact));
@@ -587,6 +668,11 @@ internal static partial class Scenarios
             Require(UiProbe.Notes.Contains("值班室") && !UiProbe.Notes.Contains("备货间") &&
                 UiProbe.Notes.Contains("单间扩建") && !Draw("扩建房间-"),
                 "a room refreshes by name even though the read-only index is still zero");
+            messages.Inject(0, ForGuest(mapPacket), TestProtocol.Lobby);
+            Draw();
+            Require(UiProbe.MapChoices.Single() == "打烊搬家" && UiProbe.Notes.Contains("手选地图") &&
+                !UiProbe.Steps.ContainsKey("扩建房间") && !UiProbe.Buttons.Contains("手选地图 (15/15) +") &&
+                !Draw("地图+") && !Draw("地图-"), "the guest sees only the host's selected map without browsing controls");
             messages.Inject(0, current, TestProtocol.Lobby);
             BackToRules();
             OpenPage("职业与任务");
@@ -715,11 +801,13 @@ internal static partial class Scenarios
         }
         OpenPage("模组状态");
         Require(UiProbe.Notes.Contains("5 人 · 2 人已上报") && UiProbe.Notes.Any(note => note.Contains("· 你")) &&
+            UiProbe.Notes.Any(note => note.StartsWith("未检测到 3 (", StringComparison.Ordinal)) &&
             UiProbe.Notes.Any(note => note.Contains("· 房主")), "the guest identifies the host, their own report and absent peers");
         SokLoc.instance.CurrentLanguage = "English";
         Draw();
         Require(UiProbe.Notes.Contains("Mod status") && UiProbe.Notes.Contains("2 of 5 players reported") &&
-            UiProbe.Notes.Any(note => note.Contains("Not detected")), "the status page follows the guest language");
+            UiProbe.Notes.Any(note => note.StartsWith("Not detected 3 (", StringComparison.Ordinal)) &&
+            !UiProbe.Notes.Any(note => note.Contains("未检测到")), "the status page and issue summary follow the guest language");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         BackToRules();

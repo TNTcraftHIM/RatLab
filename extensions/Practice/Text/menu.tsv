@@ -2,22 +2,14 @@ key	Chinese (Simplified)	English
 title	餐厅练习房	Practice Room
 home	新玩法	New drills
 home.start	选一项，马上开练	Pick a new drill
-title.reorder-openkitchen	开放厨房	Open Kitchen
-hint.reorder-openkitchen	穿过双拱门，钻进备餐岛下方	Try the arches and the island tunnel
-title.reorder-anomaly	失重厅	Gravity Hall
-hint.reorder-anomaly	从斜坡跳上漂浮的餐桌	Jump from the ramp to a floating table
-title.warden	守望者	Warden
-hint.warden	走近机器厨师，接手它抓住的鼠	Take the rat from the robot chef
-title.hunter	追猎者	Hunter
-hint.hunter	顺着脚印追，靠近后分析	Follow and inspect tracks
-title.spirit	通灵师 · 死后借尸	Medium · Revival
-hint.spirit	按 G 体验死亡，再按 Y 找队友的鼠尸	G Die in practice    Y Find a corpse
-title.traps	布夹与治伤	Traps & first aid
-hint.traps	练习脱夹、自疗和接力包扎	Escape a trap and share treatment
-title.rescue	开笼判定	Cage timing
-hint.rescue	按 T 到笼前，长按开锁，按提示点按	T Go to cage. Hold Use and follow cue
-title.tarot	塔罗师 · 选牌	Tarot · Choose a card
-hint.tarot	按 T 选牌，给自己或队友试牌	T Pick a card for you or a teammate
+hint.reorder-storm	趁烛光变暗，穿过前厅	Cross the room as the candles dim
+hint.reorder-colossal	穿过巨桌，踩木箱跳上平台	Jump from a crate to the platform
+hint.reorder-mirror	抬头看倒悬的餐厅，守住路口	Look up, then guard the crossing
+hint.reorder-flooded	蹚水去吧台，踩木箱跳回来	Wade to the bar. Hop back on crates
+hint.reorder-closing	穿过拱门，沿装卸坡跑上长桌	Run up the ramp onto the long table
+hint.drunk-run	开酒头喝满醉意，趁没醒酒回窝	Drink up and race back to the nest
+hint.vault-snack	拉书开暗门，叼奶酪回窝吃	Pull the book and take cheese home
+hint.duel	限时 10 秒，3 枪内打中陪练鼠	Hit the rat in 3 shots or fewer
 tarot.pick	选一张牌重练	Pick a card to restart
 tarot.navigation	方向键选牌    回车重练    Esc 返回	Arrows  Choose    Enter  Restart    Esc  Back
 card.none	按默认概率抽牌	Use default odds

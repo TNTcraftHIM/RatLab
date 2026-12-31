@@ -451,7 +451,7 @@ public sealed partial class Panel : BaseUnityPlugin
         if (value < 0 || value >= keys.Length)
             throw new ArgumentOutOfRangeException(nameof(value));
         if (_recording == null)
-            return _drawing.Choice(table[key], value, Array.ConvertAll(keys, name => table[name]));
+            return _drawing.Choice(table[key], value, table.Choices(keys));
         _recording.Choice(table.Label(key), table.Label(keys[value]));
         return value;
     }

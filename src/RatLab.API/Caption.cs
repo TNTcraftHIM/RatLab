@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace RatLab.API;
 
@@ -9,6 +10,32 @@ public sealed partial class TextTable
 {
     /// <summary>保留房规的词条键。说明可带数字和无参数的词条，其他内容保留原文。</summary>
     public Caption Label(string key, params object[] arguments) => new(this, key, arguments);
+
+    // 视图只取当前选中项。保留键数组的只读视图，换语言或更改候选键后按需取词。
+    private readonly ConditionalWeakTable<string[], ChoiceNames> _choices = new();
+
+    internal IReadOnlyList<string> Choices(string[] keys)
+    {
+        if (!_choices.TryGetValue(keys, out var names))
+            _choices.Add(keys, names = new ChoiceNames(this, keys));
+        return names;
+    }
+
+    private sealed class ChoiceNames : IReadOnlyList<string>
+    {
+        private readonly TextTable _table;
+        private readonly string[] _keys;
+
+        internal ChoiceNames(TextTable table, string[] keys) => (_table, _keys) = (table, keys);
+        public int Count => _keys.Length;
+        public string this[int index] => _table[_keys[index]];
+        public IEnumerator<string> GetEnumerator()
+        {
+            foreach (var key in _keys)
+                yield return _table[key];
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 
     internal bool Has(string key) => _rows.ContainsKey(key);
     internal bool HasTranslation(string key, string text) => !string.IsNullOrEmpty(text) && Array.IndexOf(_rows[key], text, 1) >= 1;
