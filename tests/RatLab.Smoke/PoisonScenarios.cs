@@ -8,7 +8,7 @@ internal static partial class Scenarios
     private static void CheckFastPoison()
     {
         static bool HasPoisonPrompt(Interactable item) => item.GetInteractElement() is
-            { ControlName: "Interact_LMB", ControlDescriptionOverrideTerm: "interact_poison_food" };
+        { ControlName: "Interact_LMB", ControlDescriptionOverrideTerm: "interact_poison_food" };
 
         static Poisonable Meal(ulong id)
         {
