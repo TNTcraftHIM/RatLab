@@ -86,11 +86,14 @@ class RoleCardTests(unittest.TestCase):
                         return [tuple(s.text for s in k) for k in card.findall(
                             f"p[@class='{line}']/span[@class='{lang}']/kbd")]
 
+                    def paragraph(line):
+                        spans = card.findall(f"p[@class='{line}']/span[@class='{lang}']")
+                        return "".join(word for span in spans for word in span.itertext())
+
+                    action_text, tip = paragraph("action"), paragraph("tip")
                     self.assertEqual(keys("action"), action)
-                    action_text = "".join(card.find(f"p[@class='action']/span[@class='{lang}']").itertext())
                     self.assertNotIn("Off by default" if en else "默认关闭", action_text)
                     if role in ("job.trickster", "job.puppeteer"):
-                        tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
                         if role == "job.trickster":
                             self.assertIn("under a bowl" if en else "同款假碗", action_text)
                             self.assertIn("copies vanish" if en else "假碗消失", tip)
@@ -109,19 +112,16 @@ class RoleCardTests(unittest.TestCase):
                             self.assertIn("8 taps (4 pairs)" if en else "8 次有效按键（4 组）", held)
                         if role == "job.medium":
                             self.assertEqual(keys("tip"), [taunt, taunt])
-                            tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
                             for phrase in (("first death", "another rat’s corpse", "circle revival", "second death", "resets your cage count")
                                            if en else ("首次死亡", "另一只鼠的尸体", "法阵复活", "第二次死亡", "送笼次数清零")):
                                 self.assertIn(phrase, tip)
                         if role == "job.tarot":
                             self.assertIn("still draw" if en else "仍可抽牌", caged)
-                            tip = card.find(f"p[@class='tip']/span[@class='{lang}']").text
                             self.assertIn("Tower reveals" if en else "高塔会暴露位置", tip)
                             self.assertNotIn("the Mole" if en else "内鬼", tip)
                         if role == "job.wildcard":
                             self.assertIn(names["job.tarot"][int(en)], caged)
                         if role == "job.mole":
-                            tip = card.find(f"p[@class='tip']/span[@class='{lang}']").text
                             self.assertIn("Death clears the cooldown" if en else "死亡会清空报点冷却", tip)
                             self.assertIn("Cards, swaps and stand-ins" if en else "塔罗、换位和替身", tip)
                     if role == "style.shepherd":
@@ -129,12 +129,10 @@ class RoleCardTests(unittest.TestCase):
                         self.assertIn("inherits the ping cooldown" if en else "报点冷却由新人继承", notice)
                         self.assertIn("empty-handed" if en else "空手", action_text)
                         self.assertEqual(keys("tip"), [sprint])
-                        tip = "".join(card.find(f"p[@class='tip']/span[@class='{lang}']").itertext())
                         self.assertRegex(tip, r"gun or item.*leave the rat" if en else r"可带枪和物品.*不能带鼠")
                         self.assertNotIn("empty-handed" if en else "空手", tip)
                     if role == "style.gunslinger":
                         self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
-                        tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
                         self.assertRegex(tip, r"drop the gun.*1\.5s" if en else r"掉枪.*眩晕 1\.5 秒")
                     if role == "style.scarecrow":
                         self.assertEqual(keys("tip"), [use, sprint])
@@ -144,7 +142,7 @@ class RoleCardTests(unittest.TestCase):
                         self.assertEqual(keys("tip"), [use])
                     if role == "style.gambler":
                         self.assertEqual(keys("tip"), [use, use])
-                        tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
+                        self.assertIn("Neither player" if en else "双方都没在读条", action_text)
                         self.assertIn("within 2s" if en else "2 秒内再按", tip)
                         self.assertIn("within 6s" if en else "6 秒内走近", tip)
                         self.assertNotIn("A, S, D" if en else "A、S、D", tip)
@@ -184,20 +182,28 @@ class RoleCardTests(unittest.TestCase):
         rats, chefs = pages["rats", "zh", "key"], pages["chefs", "zh", "key"]
         self.assertEqual(list(rats), ["被抱时", "鼠夹", "受伤", "开笼", "进笼后", "法阵复活"])
         self.assertEqual(list(chefs), ["主技能冷却", "抱鼠", "放夹", "屏息", "搬空笼", "毒饵警报", "下毒"])
-        self.assertEqual(rats["被抱时"], "连按两次 F 挣扎，只能拉偏厨师，不能挣脱。")
-        self.assertEqual(rats["鼠夹"], rules["map.traps"][0])
-        self.assertIn("站稳按住 Q 自疗，对准伤鼠按住 E 治疗", rats["受伤"])
-        self.assertIn(rules["map.cage-check"][0], rats["开笼"])
+        self.assertIn("连按两次 F 挣扎", rats["被抱时"])
+        self.assertIn("格斗家还能挣脱，魔术师优先换位", rats["被抱时"])
+        self.assertIn(rules["map.traps"][0], rats["鼠夹"])
+        self.assertIn("空手按住 E 帮队友拆夹", rats["鼠夹"])
+        self.assertIn("先放下物品。站稳按住 Q 自疗，对准伤鼠按住 E 治疗", rats["受伤"])
+        self.assertIn("拆夹和治疗时，进绿区", rats["受伤"])
+        self.assertEqual(rules["map.cage-check"][0], rats["开笼"])
         self.assertEqual(rats["进笼后"], rules["chef.cage-hunger"][0])
         self.assertIn("按 Q 点亮 5 支蜡烛，幽灵到法阵按 E 复活。全队共享 3 次", rats["法阵复活"])
-        self.assertEqual(chefs["主技能冷却"], "开局不到 8 只鼠时 30 秒，8 只起 26 秒，12 只起 22 秒。隐行者和赌徒另算。")
+        self.assertIn("开局不到 8 只鼠时 30 秒，8 只起 26 秒，12 只起 22 秒。隐行者和赌徒另算。", chefs["主技能冷却"])
+        self.assertIn("牧羊人策反无冷却，内鬼报点按这三档计时", chefs["主技能冷却"])
         self.assertIn("空手趴下 0.6 秒隐藏心跳。按 C 趴下，每次 5 秒，冷却 20 秒", chefs["屏息"])
         self.assertIn("长按 E。冷却 60 秒", chefs["搬空笼"])
         self.assertIn("长按 鼠标左键。快速下药 · " + rules["map.fast-poison"][0], chefs["下毒"])
         english, pad = pages["chefs", "en", "pad"], pages["rats", "zh", "pad"]
+        self.assertIn("Mole pings. Recruiting has no cooldown", english["Skill cooldown"])
+        self.assertIn("Brawlers can also break free. Magicians swap", pages["rats", "en", "pad"]["Held"])
         self.assertIn("Press L3 to go prone. Lasts 5s with a 20s cooldown.", english["Hold breath"])
         self.assertIn("Press B / ○ to place a trap", english["Placing traps"])
         self.assertIn("连按两次 方向键右", pad["被抱时"])
+        self.assertIn("空手按住 X / □ 帮队友拆夹", pad["鼠夹"])
+        self.assertIn("按住 Y / △ 自疗", pad["受伤"])
         self.assertIn("按 Y / △ 点亮", pad["法阵复活"])
         for page in pages.values():
             for line in (*page, *page.values()):
@@ -215,7 +221,9 @@ class RoleCardTests(unittest.TestCase):
         stock = self.basics()
         note = "房主开启后生效。"
         for page, trap, alarm in ((stock, False, True), (pages, True, False)):
-            self.assertEqual(page["rats", "zh", "key"]["鼠夹"].startswith(note), trap)
+            for name in ("鼠夹", "受伤"):
+                self.assertEqual(page["rats", "zh", "key"][name].startswith(note), trap)
+            self.assertFalse(page["rats", "zh", "key"]["开笼"].startswith(note))
             self.assertEqual(page["chefs", "zh", "key"]["毒饵警报"].startswith(note), alarm)
         chefs = pages["chefs", "zh", "key"]
         self.assertIn("每次 7 秒", chefs["屏息"])

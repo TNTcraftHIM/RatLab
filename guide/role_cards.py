@@ -7,7 +7,6 @@ from brand import switch_defaults
 from budget import HERE, chef_styles, rat_duties
 
 ADVANCED = HERE.parent / "src/RatLab.Advanced"
-TUG_ONLY = "，只能拉偏厨师，不能挣脱。", ". You can pull the chef off course but can’t escape."
 
 
 def translations(file, project=ADVANCED):
@@ -94,14 +93,18 @@ def render_basics(inputs, keys):
         return row(title, note + body)
 
     rats = (
-        row(("被抱时", "Held"), text(hud["struggle.tug"], keys["Taunt"]) + text(TUG_ONLY)),
-        option("Traps", ("鼠夹", "Traps"), text(rules["map.traps"])),
+        row(("被抱时", "Held"), text(hud["struggle.tug"], keys["Taunt"]) + text(
+            ("，干扰厨师走路。格斗家还能挣脱，魔术师优先换位。",
+             ". This pulls the chef off course. Brawlers can also break free. Magicians swap first if they can."))),
+        option("Traps", ("鼠夹", "Traps"), text(rules["map.traps"]) + text(
+            ("空手按住 {0} 帮队友拆夹。拆完仍要治伤。",
+             " With empty hands, hold {0} to free a teammate. They still need treatment."), use)),
         option("Traps", ("受伤", "Injuries"), text(rules["map.heal"]) + text(
-            ("站稳按住 {0} 自疗，对准伤鼠按住 {1} 治疗。", " Stand still and hold {0} to heal yourself, or aim at an injured rat and hold {1}."),
+            ("先放下物品。站稳按住 {0} 自疗，对准伤鼠按住 {1} 治疗。拆夹和治疗时，进绿区点按提示键。失误只会让伤鼠痛叫。",
+             " Put items down first. Stand still and hold {0} to heal yourself, or aim at an injured rat and hold {1}. "
+             "When freeing or healing a rat, tap the prompted key in the green zone. A miss only makes the injured rat squeak."),
             second, use)),
-        option("CageCheck", ("开笼", "Cage door"), text(rules["map.cage-check"]) + text(
-            ("拆夹和治疗也有绿区，失误只让伤鼠叫一声。",
-             " Freeing and healing use one too. A miss there only makes the injured rat squeak."))),
+        option("CageCheck", ("开笼", "Cage door"), text(rules["map.cage-check"])),
         option("CageHunger", ("进笼后", "Caged"), text(rules["chef.cage-hunger"])),
         row(("法阵复活", "Revive circle"), text(
             ("叼打火机按 {0} 点亮 {1} 支蜡烛，幽灵到法阵按 {2} 复活。全队共享 {3} 次。",
@@ -110,15 +113,18 @@ def render_basics(inputs, keys):
     )
     chefs = (
         row(("主技能冷却", "Skill cooldown"), text(
-            ("开局不到 {0} 只鼠时 {1} 秒，{0} 只起 {2} 秒，{3} 只起 {4} 秒。隐行者和赌徒另算。",
-             "{1}s below {0} starting rats, {2}s from {0} and {4}s from {3}. Phantom and Gambler have their own."),
+            ("开局不到 {0} 只鼠时 {1} 秒，{0} 只起 {2} 秒，{3} 只起 {4} 秒。隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按这三档计时。",
+             "{1}s below {0} starting rats, {2}s from {0} and {4}s from {3}. Phantom and Gambler have their own cooldowns. "
+             "For Shepherd, these times apply to Mole pings. Recruiting has no cooldown."),
             middle, values["ChefCd"], values["ChefMidCd"], large, values["ChefLargeCd"])),
         option("QuickCarry", ("抱鼠", "Carrying"), text(rules["chef.carry"])),
         option("Traps", ("放夹", "Placing traps"), text(
             ("拿着鼠夹按 {0} 放置。对准触发过的空夹按 {0} 复位，抱着鼠也行。",
              "Press {0} to place a trap. Aim at a sprung, empty trap and press {0} to reset it, even while carrying a rat."), place)),
         option("Breath", rules["host.breath"], text(rules["chef.breath"], windup) + text(
-            ("按 {0} 趴下，每次 {1} 秒，冷却 {2} 秒。", " Press {0} to go prone. Lasts {1}s with a {2}s cooldown."),
+            ("按 {0} 趴下，每次 {1} 秒，冷却 {2} 秒。冷却结束要重新趴下。隐身中或机器厨师在场时不能屏息。",
+             " Press {0} to go prone. Lasts {1}s with a {2}s cooldown. Go prone again once ready. "
+             "You must be fully visible and have no robot deployed."),
             keys["Prone"], values["BreathSeconds"], values["BreathCd"])),
         option("MoveEmptyCage", ("搬空笼", rules["host.cage"][1]), text(
             ("空手对准关好的空笼，长按 {0}。冷却 {1} 秒。", "Aim empty-handed at a closed, empty cage and hold {0}. Cooldown lasts {1}s."),
@@ -230,6 +236,8 @@ def render_roles(inputs, roster):
                                "If the rat wins, only you get a return notice. A cancelled trial gives no notice."))
             elif role == "style.gambler":
                 label = ("猜碗", "Three Bowls")
+                action += text(("。双方都没在读条时才能发动。找笼外清醒、没躲藏的鼠，隔墙不算。",
+                                " Neither player can be mid-interaction. Look for an awake rat in the open, outside the cage."))
                 inside = text(("鼠的视野更宽，左、中、右按厨师视角标注。可用语音骗厨师，移动会带动碗。",
                                "The rat gets a wider view. Left, middle and right are shown from the chef’s perspective. Rats can bluff, but moving shifts the bowl."))
                 tip += text(("。揭对后自动放下碗。松开交互键，对准鼠再抓。抓住才能抱回餐厅。冷却 {0} 秒。",
@@ -267,7 +275,7 @@ def render_roles(inputs, roster):
                 held = text(("按当前鼠职的提示换位或挣扎。", "Follow your current skill’s prompt to swap or struggle."))
             elif role == "job.none":
                 inside = text(("喊队友来开笼。", "Call a teammate to open the cage."))
-                held += text(TUG_ONLY)
+                held += text(("，能干扰厨师走路，但不能挣脱。", ". You can pull the chef off course but can’t escape."))
                 tip = ""
             elif role == "job.mole":
                 inside = text(("出笼恢复自由行动后才能报点。", "Get out of the cage and move freely before pinging."))
