@@ -19,7 +19,8 @@ dotnet build ./VehicleBase.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"
 - **F8 设置页**：单独安装 `Example.VehicleBase.dll` 时，设置页位于 **更多** 页签，包含 `启用载具`（默认开）、`单次乘车上限（秒）`（默认 `8`，范围 `3..20`）和 `嘲讽上下车（测试）`（默认开）。再安装将自己挂在 `example.vehiclebase` 下的 [CheeseCart](../CheeseCart/README.md) 后，**载具基座** 会升为独立页签，左侧列出载具基座与挂接的扩展。
 - **开局版本核对**：插件标注 `[LobbyModule]`，房主在普通对抗 `Round.Started` 中调用 `Panel.MatchVersionIssue(Id, Version)` 并将结果写入 `BepInEx/LogOutput.log`。
 - **乘车占用（`Round.Occupy`）**：`Vehicles.TryBoard(rat, vehicleId, seconds)` 仅在房主普通对抗生效；若老鼠已上车或带有 `Away | Held | Caged | Trapped | Ghost` 情形则拒绝，否则调用 `Round.Occupy(rat)` 并记录到期时间。乘车期间该鼠带有 `Situation.Away`，自身无法施放职业技能，其他职业也无法选中它。
-- **自动下车与清理**：启用 `嘲讽上下车（测试）` 时，普通对抗中老鼠按嘲讽键会在首个已启用的载具上切换上下车；`Update()` 每帧检查失效、昏迷/死亡、被抓/入笼或到时的乘客并调用 `Vehicles.Dismount(rat)`；对局结束（`Round.Ended`）或插件停用/销毁时释放全部 `Round.Occupy` 句柄并退订事件。
+- **上下车。** 开启「嘲讽上下车（测试）」后，老鼠按嘲讽键乘上第一辆已启用的载具，再按一次下车。`Update()` 每帧检查乘客。乘车时间一到，或老鼠离场、昏迷、死亡、被抓或入笼时，基座就会调用 `Vehicles.Dismount(rat)` 让它下车。
+- **换局与停用。** `Round.Ended` 时，`Vehicles.DismountAll()` 让所有乘客下车，释放全部 `Round.Occupy` 句柄。基座保留事件订阅，下一局继续响应嘲讽。停用或销毁插件时，`Cleanup()` 会让乘客下车并退订事件。
 
 ## 双语词表
 
@@ -43,5 +44,7 @@ Copy `bin/Release/netstandard2.1/Example.VehicleBase.dll` into `BepInEx/plugins/
 
 - **F8 settings**: With only `Example.VehicleBase.dll` installed, the page lives under **More** (`Enable vehicles`, `Max ride duration (s)` `3..20` default `8`, `Taunt to board/dismount (test)` default on). Once [CheeseCart](../CheeseCart/README.md) registers under `example.vehiclebase`, **Vehicle Base** becomes its own top-level F8 tab listing the base and its add-ons on the left.
 - **Version check**: Annotated with `[LobbyModule]`; the host logs `Panel.MatchVersionIssue(Id, Version)` on `Round.Started`.
-- **Occupancy (`Round.Occupy`)**: `Vehicles.TryBoard` is host-only (`Round.Active`), rejects seated rats or rats matching `Away | Held | Caged | Trapped | Ghost`, and holds the `Round.Occupy(rat)` handle until dismount, expiry, stun/death/capture/despawn, `Round.Ended`, or plugin disable/destroy. While seated, the rat has `Situation.Away` so it cannot cast role skills and other roles cannot target it.
+- **Occupancy (`Round.Occupy`).** Only the host can call `Vehicles.TryBoard` successfully during a Versus round. It rejects seated rats and those with `Away | Held | Caged | Trapped | Ghost`. A seated rat has `Situation.Away` and can neither use role skills nor be targeted by them.
+- **Boarding and dismounting.** With **Taunt to board/dismount (test)** on, press **Taunt** to board the first enabled vehicle. Press it again to dismount. `Update()` checks each frame and dismounts the rat if it despawns, gets stunned, dies, gets caught or caged, or runs out of ride time.
+- **Round end and shutdown.** At `Round.Ended`, `Vehicles.DismountAll()` dismounts all passengers and releases every `Round.Occupy` handle. The plugin keeps its event subscriptions for the next round. Disabling or destroying the plugin calls `Cleanup()` to dismount all passengers and unsubscribe.
 - **Bilingual table**: [VehicleBase.csproj](VehicleBase.csproj) embeds [Text/vehiclebase.tsv](Text/vehiclebase.tsv) as `RatLab.vehiclebase.tsv` (UTF-8, tab-separated `key`, `Chinese (Simplified)`, `English`).
