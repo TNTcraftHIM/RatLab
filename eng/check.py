@@ -240,9 +240,60 @@ def check_skills():
             yield f"Invalid default prompt: {folder.name}"
 
 
+def table_cells(line):
+    # A pipe inside a cell is written as \|, so it does not separate columns.
+    row = re.sub(r"^\||(?<!\\)\|$", "", line.strip())
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", row)]
+
+
+def check_ledger(text):
+    """Every open item needs its own number and a way to tell that it is finished."""
+    header, previous, columns, seen = 0, -1, [], set()
+    for number, line in enumerate(text.splitlines(), 1):
+        if not re.match(r" {0,3}\|", line):
+            continue
+        cells = table_cells(line)
+        first_row = number != previous + 1
+        previous = number
+        if first_row:
+            header, columns = number, cells
+            if re.fullmatch(r"[TD]\d+", cells[0]):
+                yield f"docs/status.md:{number}: Item outside its table: {cells[0]}"
+            if cells[0] == "编号" and not {"做到什么算完", "不定会卡住什么"} & set(cells):
+                yield f"docs/status.md:{number}: Missing column 做到什么算完"
+            continue
+        separator = number == header + 1 and all(re.fullmatch(r":?-+:?", cell) for cell in cells)
+        if columns[0] != "编号" or separator:
+            continue
+        if not re.fullmatch(r"[TD][1-9]\d*", cells[0]):
+            yield f"docs/status.md:{number}: Invalid item number: {cells[0]}"
+        elif cells[0] in seen:
+            yield f"docs/status.md:{number}: Duplicate item number: {cells[0]}"
+        seen.add(cells[0])
+        if len(cells) != len(columns) or not all(cells):
+            yield f"docs/status.md:{number}: Incomplete item: {cells[0]}"
+
+
+def check_entries():
+    for name in ("AGENTS.md", "docs/status.md"):
+        try:
+            raw = (ROOT / name).read_bytes()
+            text = raw.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            raw, text = b"", ""  # An unreadable entry is as useless to its reader as an empty one.
+        if not text.strip():
+            yield f"Missing, empty or unreadable: {name}"
+        elif name == "docs/status.md":
+            yield from check_ledger(text)
+        elif len(raw) > 32 * 1024:
+            # Codex reads 32 KiB of project instructions by default and drops the rest.
+            # https://learn.chatgpt.com/docs/agent-configuration/agents-md
+            yield "AGENTS.md exceeds the default 32 KiB that Codex loads"
+
+
 if __name__ == "__main__":
     files = source_files()
-    errors = [*check_tree(files), *check_graph(files), *check_skills()]
+    errors = [*check_tree(files), *check_graph(files), *check_skills(), *check_entries()]
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Checked {len(files)} source files, module boundaries, documentation links and skill metadata.")
+    print(f"Checked {len(files)} source files, module boundaries, documentation links, skill metadata and open items.")

@@ -13,14 +13,18 @@ if ((Get-LobbyLabel $nested) -cne '仅欺诈师、飞鼠和侦察员可重复。
     throw 'Could not resolve role-name arguments in both languages.'
 }
 $mixed = "P`tratlab.qol`t房间与救援`nD`t已连入 2 人`t@room.connected,2`nE`nP`tratlab.advanced`t职业与任务`nD`t`t@$nested`nE`n"
+# An unreported external module must not inherit Advanced's compact-note flag.
+$mixed += "P`tstudio.demo.RoomPack`tRoom Pack`nD`tCustom rules`nE`n"
 if ((Expand-LobbyNotes $mixed @('ratlab.advanced') @{}) -cne $mixed.Replace("D`t`t@","D`t$(Get-LobbyLabel $nested)`t@")) {
     throw 'Note encoding must be checked per module.'
 }
-# A third-party module sharing a bundled prefix keeps its full GUID and has no short-code suffix.
+# Unknown module names keep the full GUID, with or without the bundled prefix.
 foreach ($language in $false,$true) {
     foreach ($details in $false,$true) {
-        if ((Get-LobbyModuleName 'ratlab.rooms.extra' $language -Details:$details) -cne 'ratlab.rooms.extra') {
-            throw 'Unexpected translation of a third-party module GUID.'
+        foreach ($id in 'ratlab.rooms.extra','studio.demo.RoomPack') {
+            if ((Get-LobbyModuleName $id $language -Details:$details) -cne $id) {
+                throw "Unexpected translation of third-party module $id."
+            }
         }
     }
 }
@@ -708,7 +712,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $screen = if ($role -ceq 'host') { 'LobbySettingsScreen readonly=False' } else { 'PauseScreen readonly=True' }
         $rows = @(
             "boot token=$token mode=$Mode batch=True loopback=127.0.0.1:27841",
-            'OK temporary language','OK offline silent isolated','OK channel ratlab.lobby.3','OK native names host and one',
+            'OK temporary language','OK offline silent isolated','OK channel ratlab.lobby.4','OK native names host and one',
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
@@ -1458,7 +1462,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
-                'oldChannel' { $rows = $rows -replace 'ratlab\.lobby\.3','ratlab.lobby.2' }
+                'oldChannel' { $rows = $rows.Replace('ratlab.lobby.4','ratlab.lobby.2') }
+                'previousLobby' { $rows = $rows.Replace('ratlab.lobby.4','ratlab.lobby.3') }
                 'oldConfig' { $rows = $rows -replace 'keys=136 advanced=128','keys=112 advanced=104' -replace 'keys=131 advanced=128','keys=107 advanced=104' }
                 'v44Config' { $rows = $rows -replace 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8','advanced=112 synced=68 hostOnly=1 rats=11 styles=8' }
                 'v49Config' { $rows = $rows -replace 'keys=136 advanced=128','keys=119 advanced=111' -replace 'keys=131 advanced=128','keys=114 advanced=111' }
@@ -1743,7 +1748,7 @@ foreach ($fault in 'oldModuleId','wrongModuleShortCode','wrongModuleVersion','re
     'noResetOnHost','resetOnlyRoles','staleAfterReset','wrongResetDigest','wrongUndoDigest','resetGuestWrites',
     'resetHostOneWrite','resetMissingAck','wrongBothTag','duplicateBothRow',
     'oldTaskVariantsLabel','wrongTaskOrder','wrongTaskOrderOnWire','unsafe','noNote','buttons','native','restore','wall','details','writes','disk','wrongModules','stale','snapshot','slow','exception','duplicate',
-    'oldChannel','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
+    'oldChannel','previousLobby','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
     'extraRat','oddPresses','coupledCooldown','unrestoredPresses','wrongPressRange','localPresses','wrongPressHint',
     'badEnd','wrongRoot','onePlayer','oversize','wrongPreview','wrongGroup','otherSwitch','wrongWrite','wrongPlans','oldPool',
     'oldPoolSize','wrongHeistTotal','staleHeistView','exileOn','wrongOvensTotal','wrongToiletsTotal','staleOvensView','ovensDisablePool','wrongGoalTag','legacyBound','oldConfig',

@@ -46,7 +46,7 @@ private void OnDestroy()
 }
 ~~~
 
-旧局的回调里可能同步重开，后面的旧通知会停止。因此开局也清一次。若调用原版动作后还要写状态，像 [Capture.TryEscape](../src/RatLab.API/Capture.cs) 一样，在调用前记下局号，返回后再查 `Round.Active`、局号和实际结果。重入与异常传播见[分发规则](api.md#房主对局事件)。
+旧局的回调里可能同步重开，后面的旧通知会停止。因此开局也清一次。若调用原版动作后还要写状态，像 [Capture.TryEscape](../src/RatLab.API/Capture.cs) 一样，在调用前记下局号，返回后再查 `Round.Active`、局号和实际结果。重入与异常隔离见[分发规则](api.md#房主对局事件)。
 
 ## 状态归谁
 

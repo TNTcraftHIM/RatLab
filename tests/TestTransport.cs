@@ -9,7 +9,7 @@ public static class TestProtocol
 {
     public const string Channel = "ratlab.advanced.v53";
     public const string PreviousChannel = "ratlab.advanced.v52";
-    public const string Lobby = "ratlab.lobby.3";
+    public const string Lobby = "ratlab.lobby.4";
 }
 
 namespace BepInEx
@@ -21,7 +21,9 @@ namespace BepInEx
         public BepInPlugin(string guid, string name, string version)
         {
             GUID = guid;
-            Version = new Version(version);
+            // BepInEx leaves the version unset when its metadata cannot be parsed.
+            System.Version.TryParse(version, out var parsed);
+            Version = parsed;
         }
     }
 

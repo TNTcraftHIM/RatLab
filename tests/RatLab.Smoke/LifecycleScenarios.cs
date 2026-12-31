@@ -156,56 +156,92 @@ internal static partial class Scenarios
         Round.Taunted -= Taunted;
     }
 
+    private static void ExpectRoundErrors(Action dispatch, params (string Event, Delegate Listener, Exception Cause)[] expected)
+    {
+        var logged = new System.Collections.Generic.List<Exception>();
+        Debug.RoundError = logged.Add;
+        try
+        {
+            dispatch();
+        }
+        finally
+        {
+            Debug.RoundError = null;
+        }
+        Require(logged.Count == expected.Length, $"expected {expected.Length} round errors, got {logged.Count}");
+        for (int i = 0; i < expected.Length; i++)
+        {
+            var (name, listener, cause) = expected[i];
+            var method = listener.Method;
+            Require(logged[i] is InvalidOperationException error && ReferenceEquals(error.InnerException, cause) &&
+                error.Message.Contains("Round." + name) && error.Message.Contains($"{method.DeclaringType?.FullName}.{method.Name}"),
+                $"round log {i + 1} identifies {name}, the failing listener and its original exception");
+        }
+    }
+
     private static void CheckRoundDispatch()
     {
         var failure = new InvalidOperationException("round callback");
-        bool SameFailure(Action action)
-        {
-            try
-            { action(); }
-            catch (Exception error) when (ReferenceEquals(error, failure)) { return true; }
-            return false;
-        }
-
+        var other = new InvalidOperationException("also failed");
         int prior = Round.Id, started = 0, ended = 0, taunted = 0;
         void FailStart(GameManager game) => throw failure;
         void FailEnd() => throw failure;
         void FailTaunt(RatController rat) => throw failure;
+        void AnotherTaunt(RatController rat) => throw other;
         void Start(GameManager game) => started = Round.Active && game == Game ? Round.Id : -1;
         void End() => ended = !Round.Active && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 ? Round.Id : -1;
         void Taunt(RatController rat) => taunted++;
 
         Round.Started += FailStart;
         Round.Started += Start;
-        Require(SameFailure(Game.StartRound) && started == prior + 1,
-            "a failing start reaches the caller after the next listener sees the active world");
+        ExpectRoundErrors(Game.StartRound, (nameof(Round.Started), (Action<GameManager>)FailStart, failure));
+        Require(started == prior + 1, "a failed start listener leaves the new world active for the next subscriber");
         Round.Started -= FailStart;
         Round.Taunted += FailTaunt;
+        Round.Taunted += AnotherTaunt;
         Round.Taunted += Taunt;
-        Require(SameFailure(Runner.TauntServerRpc) && taunted == 1, "a failed taunt callback does not skip its peer");
+        int native = Runner.TauntCalls;
+        ExpectRoundErrors(Runner.TauntServerRpc,
+            (nameof(Round.Taunted), (Action<RatController>)FailTaunt, failure),
+            (nameof(Round.Taunted), (Action<RatController>)AnotherTaunt, other));
+        Require(taunted == 1 && Runner.TauntCalls == native + 1, "both the next listener and the native taunt still run");
         Runner.TauntClientRpc();
-        Require(taunted == 1, "failure does not reset same-frame taunt deduplication");
+        Require(taunted == 1 && Runner.TauntCalls == native + 2, "same-frame deduplication only suppresses the event");
         Round.Taunted -= FailTaunt;
+        Round.Taunted -= AnotherTaunt;
         Round.Taunted -= Taunt;
+
+        var fatal = new OutOfMemoryException("simulated listener exhaustion");
+        void Exhausted(RatController rat) => throw fatal;
+        Round.Taunted += Exhausted;
+        Round.Taunted += Taunt;
+        int original = Fighter.TauntCalls;
+        try
+        {
+            Fighter.TauntServerRpc();
+            throw new InvalidOperationException("a fatal callback was swallowed");
+        }
+        catch (OutOfMemoryException error) when (ReferenceEquals(error, fatal)) { }
+        finally
+        {
+            Round.Taunted -= Exhausted;
+            Round.Taunted -= Taunt;
+        }
+        Require(taunted == 1 && Fighter.TauntCalls == original, "out-of-memory escapes the prefix before further callbacks");
+
         Capture.GuardThisRound();
         Capture.BlockGrabs(Chef, 2);
         Round.Ended += FailEnd;
         Round.Ended += End;
-        Require(SameFailure(Game.StartRound) && ended == prior + 1 && started == prior + 2 && Round.Active,
-            "a failed end still finishes cleanup and announces the new world before propagating");
+        ExpectRoundErrors(Game.StartRound, (nameof(Round.Ended), (Action)FailEnd, failure));
+        Require(ended == prior + 1 && started == prior + 2 && Round.Active,
+            "a failed end listener still permits cleanup and announces the new world");
 
-        var other = new InvalidOperationException("also failed");
         void Another(GameManager game) => throw other;
         Round.Started += Another;
-        bool both = false;
-        try
-        { Game.StartRound(); }
-        catch (AggregateException errors)
-        {
-            both = errors.InnerExceptions.Count == 2 && ReferenceEquals(errors.InnerExceptions[0], failure) &&
-                ReferenceEquals(errors.InnerExceptions[1], other);
-        }
-        Require(both && ended == prior + 2 && started == prior + 3, "direct restart preserves both errors in call order");
+        ExpectRoundErrors(Game.StartRound, (nameof(Round.Ended), (Action)FailEnd, failure),
+            (nameof(Round.Started), (Action<GameManager>)Another, other));
+        Require(ended == prior + 2 && started == prior + 3, "direct restart logs both failures in call order");
         Round.Started -= Another;
         Round.Started -= Start;
         Round.Ended -= FailEnd;
@@ -345,7 +381,7 @@ internal static partial class Scenarios
                 ReportTaskVersions(null);
                 StartRejectedRound(Time.time + 1, "小麦 · 未上报");
                 ReportTaskVersions("");
-                StartRejectedRound(Time.time + 1, "小麦 · 缺少 职业与任务");
+                StartRejectedRound(Time.time + 1, "小麦 · 未上报 职业与任务");
                 ReportTaskVersions("0.0.55");
                 StartRejectedRound(Time.time + 1, "小麦 · 版本不同 职业与任务 0.0.55");
                 ReportTaskVersions(Panel.Version, apiVersion: "0.0.55");
@@ -363,7 +399,7 @@ internal static partial class Scenarios
             ReportTaskVersions("");
             Game.CurrentGameState.Value = GameState.InitializingGame;
             SendMatchReports(Panel.Version);
-            StartRejectedRound(Time.time + 1, "小麦 · 缺少 职业与任务");
+            StartRejectedRound(Time.time + 1, "小麦 · 未上报 职业与任务");
 
             Runner.UserNameVar.Value = new("<b>guest</b>");
             SokLoc.instance.CurrentLanguage = "English";
@@ -464,10 +500,11 @@ internal static partial class Scenarios
             "restarting inside a drop cannot award an escape or protection in the new world");
 
         var failure = new InvalidOperationException("round shutdown");
-        Round.Ended += () => throw failure;
+        void FailShutdown() => throw failure;
+        Round.Ended += FailShutdown;
         int cleaned = 0;
         Round.Ended += () => cleaned++;
-        ExpectCallbackFailure(() => Invoke(_api, "OnDestroy"), failure);
+        ExpectRoundErrors(() => Invoke(_api, "OnDestroy"), (nameof(Round.Ended), (Action)FailShutdown, failure));
         Game.StartRound();
         Require(cleaned == 1 && !Round.Active && !Harmony.HasAnyPatches(Panel.Id),
             "a failing listener cannot prevent a later cleanup or API shutdown");

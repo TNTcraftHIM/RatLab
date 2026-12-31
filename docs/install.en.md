@@ -64,7 +64,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
-The lobby uses `ratlab.lobby.3`. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
+The lobby uses `ratlab.lobby.4`. Older channels cannot exchange room rules with this version. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
 
 ### Room & Rescue
 
@@ -130,7 +130,9 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ### Goal lock and extra goals
 
-- **Goal lock** (off) — Finish a main goal to pause the others for 30 seconds by default (range 1–60). Check the host’s duration in the lobby. A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A nearby paused objective also shows the time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
+- **Goal lock** starts off. When enabled, finishing a main goal pauses the others. The host sets **Lock at 7 rats (s)** under **Task variants**. The default is 30 seconds (range 1–60).
+  - For each rat above or below seven at the start, the game adds or subtracts 1/60 of that setting. It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. With the default setting, 1, 7 and 15 rats give pauses of 27, 30 and 34 seconds respectively.
+  - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A nearby paused objective also shows the time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
 - **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts on. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
   - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
@@ -220,7 +222,7 @@ Rounds with an expansion, an overhaul, a divider or a challenge do not unlock ac
 
 Open **F8 → Roles & Tasks**. Go straight to **Rat Roles** or **Chef Styles** and select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on either list selects every entry on that page. Open an individual role to reset its numbers. Open **Versus Roles** for the skilled rat cap and **Chef Utilities**. The latter covers carrying speed, cage hunger, holding your breath and moving the empty cage.
 
-Open **Chef Utilities → Base cooldowns** to set a cooldown for each range of starting rat counts. Upgrading keeps your saved values. **Reset this page** restores seven settings on **Chef Utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
+Open **Chef Utilities → Base cooldowns** to set the times for 7, 10 and 13 starting rats. The defaults are 30, 26 and 22 seconds respectively. Each setting accepts 5–120 seconds. Upgrading keeps your saved values. **Reset this page** restores seven settings on **Chef Utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
 
 An 8-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you change bindings or devices and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
@@ -358,11 +360,15 @@ All eight chef styles start on. At the start, the chef has up to 8 seconds to ch
   - Only the chef sees the prints and markers. The first marker shows where the rat that left the print is **now**, even if it has rounded a corner. You get two more readings 3 and 6 seconds later. Each marker stays in place for about 1.5 seconds as the rat moves on. All readings stop when Hunt ends.
   - As the rat, you can avoid an individual reading by hiding in a container or entering a pipe. A stun also skips that reading. The readings stop if you get caught, enter the cage, switch bodies, die or leave. The Hunter cannot analyze a second rat during that Hunt.
 
-Hunt starts its cooldown when activated. Echo, Warden, Hunter, Exiler, the Gunslinger’s duel and the Mole’s ping use the opening rat count. The default base cooldown is 30 seconds for 1–7 rats, 26 for 8–11 and 22 for 12 or more. Using Echo’s second strike extends the original cooldown by 5 seconds even if it misses. Skipping it costs nothing extra.
+Hunt starts its cooldown when activated. Echo, Warden, Hunter, Exiler, the Gunslinger’s duel and the Mole’s ping use the starting rat count, including ordinary rats. This count stays fixed for the round.
+
+For 7–13 rats, the default base cooldowns are **30, 29, 27, 26, 25, 23 and 22 seconds** respectively. Between the host’s settings for 7, 10 and 13 rats, each extra rat changes the time by one third of the gap. The game rounds to the nearest second. Below 7 rats it uses the 7-rat setting. Above 13 it uses the 13-rat setting.
+
+Using Echo’s second strike extends the original cooldown by 5 seconds even if it misses. With 8 starting rats, that brings the default cooldown from 29 to 34 seconds, counted from the first strike. Skipping it costs nothing extra.
 
 During Hunt, the lower-left display shows the current number of live rats in the cage. With **0, 1, 2 or 3+** caged rats, tracks last **4, 7, 7.5 or 8 seconds** respectively. Having at least one caged rat adds 15 percentage points to trail acceleration, from 25% to 40% by default. With at least three caged, the Hunter’s footsteps, heartbeat and proximity music go silent. Rats can still see the chef. Letting rats out changes these effects immediately. A bell sounds near the chef when silence starts or ends. It neither counts toward the bell task nor triggers an alarm.
 
-Starting Hunt with at least **two** caged rats cuts that cooldown by up to 25%. The game tries to leave 4 seconds after Hunt ends without extending a shorter cooldown. At default settings, the three cooldowns change from 30, 26 and 22 seconds to 24, 24 and 22. Later rescues do not change the active cooldown.
+Starting Hunt with at least **two** caged rats cuts its cooldown by up to 25%. The game tries to leave 4 seconds after Hunt ends without extending a shorter cooldown. With the defaults, 8 starting rats bring the cooldown from 29 to 24 seconds. At 12 rats it stays at 23 seconds. Later rescues do not change the active cooldown.
 
 By default, each caged rat adds 15% to hunger drain and sprint cost for free rats during Hunt, up to 45%. The Mole doesn’t count toward Hunt bonuses and is exempt from this drain. At three or more, a sprint that normally costs 20% stamina per second costs 29%. For an injured rat, it costs 32%. Rat speed stays the same.
 

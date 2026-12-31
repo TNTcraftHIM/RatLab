@@ -16,6 +16,8 @@ internal static partial class Scenarios
         string manifest = string.Join("|", Chainloader.PluginInfos.Keys.OrderBy(id => id, StringComparer.Ordinal)
             .Select(id => id + "=" + Panel.Version));
         CheckLoadingReports(manifest);
+        if (_config != null && _advanced != null)
+            CheckExtensionNotes();
         var guest = new NetworkManager { LocalClientId = 1 };
         NetworkManager.Singleton = guest;
         Draw();
@@ -223,6 +225,77 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InLobby;
         canvas.SetScreen<GameScreen>();
         Draw();
+    }
+
+    [LobbyModule]
+    private sealed class ReportingExtension : BepInEx.BaseUnityPlugin { }
+
+    private static void CheckExtensionNotes()
+    {
+        const string id = "example.notes", version = "1.2.3";
+        var previous = NetworkManager.Singleton;
+        var language = SokLoc.instance.CurrentLanguage;
+        float time = Time.time;
+        var words = new TextTable(typeof(Scenarios), "rooms");
+        Chainloader.PluginInfos.Add(id, new BepInEx.PluginInfo
+        {
+            Instance = new ReportingExtension(), Metadata = new BepInEx.BepInPlugin(id, "Notes", version)
+        });
+        try
+        {
+            // Both sides report the same plugin, but only the host registers its settings and dictionary.
+            var guest = NetworkManager.Singleton = new NetworkManager { LocalClientId = 1 };
+            Draw();
+            var report = guest.CustomMessagingManager.Sent.Single();
+            var host = NetworkManager.Singleton = new NetworkManager { IsHost = true };
+            host.ConnectedClients.Add(0, new object());
+            host.ConnectedClients.Add(1, new object());
+            string title = words["rooms.manual"], note = words["rooms.swap-note"];
+            byte[] packet;
+            using (Panel.RegisterOptions(id, words, "rooms.manual", p => p.Note(words.Label("rooms.swap-note"))))
+            {
+                Draw();
+                host.CustomMessagingManager.Inject(1, report.Bytes, report.Channel);
+                Require(Panel.AllClientsReportModule(id, version), "the external plugin is present on both peers");
+                Time.time += .375f;
+                Draw();
+                Time.time += .5f;
+                Draw();
+                packet = host.CustomMessagingManager.Sent.Last(m => m.Id == 1).Bytes;
+            }
+            // As in ReplayGuestRules, only the token changes when switching back to the guest in one CLR.
+            NetworkManager.Singleton = guest;
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            var messages = guest.CustomMessagingManager;
+            Array.Copy(messages.Sent.Last().Bytes, 1, packet, 1, sizeof(uint));
+            messages.Inject(0, packet, TestProtocol.Lobby);
+            PressF8();
+            Require(Panel.ReadOnly && UiProbe.Buttons.Contains("Roles & Tasks") && UiProbe.Buttons.Contains(title),
+                "a reported extension without a guest page cannot invalidate the other modules");
+            OpenPage(title);
+            string rules = PublishedRules(packet);
+            Require(UiProbe.Notes.Contains(note) && rules.Contains($"D\t{note}\t@rooms.swap-note\n") &&
+                rules.Contains("D\t\t@map.fast-poison\n"),
+                "external notes retain host text and translation tags while bundled notes stay compact");
+            using (Panel.RegisterOptions(id, words, "rooms.manual", _ => throw new InvalidOperationException("guest callback")))
+            {
+                Draw();
+                Require(UiProbe.Notes.Contains(words["rooms.swap-note"]) && !UiProbe.Notes.Contains(note),
+                    "registering the guest dictionary translates the same snapshot without another packet");
+            }
+            Draw();
+            Require(UiProbe.Notes.Contains(note), "removing the guest dictionary restores the host's note");
+            BackToRules();
+            PressF8();
+        }
+        finally
+        {
+            Chainloader.PluginInfos.Remove(id);
+            SokLoc.instance.CurrentLanguage = language;
+            NetworkManager.Singleton = previous;
+            Time.time = time;
+        }
     }
 
     private static void CheckLoadingReports(string manifest)

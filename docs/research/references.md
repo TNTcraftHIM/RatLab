@@ -1,6 +1,6 @@
 # 调研记录与适用范围
 
-初次整理于 2026-12-27。资料用于理解平台接口、选择工程方法和提出可测试的假设。本机游戏 Build 27255890 的实际签名、角色权限和场景参数另见 [接入点](hooks.md)。
+初次整理于 2026-12-27。资料用于理解平台接口、选择工程方法和提出可测试的假设。本机游戏 Build 27255890 的实际签名、角色权限和场景参数另见 [接入点](../hooks.md)。
 
 ## 加载器与实际工程
 
@@ -10,7 +10,7 @@
 | [配置绑定](https://docs.bepinex.dev/v5.4.21/articles/dev_guide/plugin_tutorial/4_configuration.html) · [运行时补丁](https://docs.bepinex.dev/articles/dev_guide/runtime_patching.html) | 用 ConfigEntry 保存设置，HarmonyX 做窄范围接入，避免在磁盘改写游戏 DLL |
 | [HarmonyX 前置补丁差异](https://github.com/BepInEx/HarmonyX/wiki/Prefix-changes) | 前置跳过原函数时仍可能有其他补丁执行。不能将前置调用等同于某项效果成功 |
 | [R2API 实际分模块案例](https://github.com/risk-of-thunder/R2API/blob/master/README.md) | 只声明真正依赖的模块。三个功能插件只引用基础库，互不拉入 |
-| [Jötunn 的网络一致性和配置同步](https://github.com/Valheim-Modding/Jotunn) | 每个插件单独决定安装范围。进阶由房主直接启用。客机未安装或版本不同不阻止开局 |
+| [Jötunn 的网络一致性和配置同步](https://github.com/Valheim-Modding/Jotunn) | 每个插件单独决定安装范围。进阶由房主直接启用。有人没装或版本不同时，这一局不开职业、任务异化和地图变化，并告诉房主是谁 |
 | [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 目标为官方 Windows x64 资产。准备脚本核对 SHA-256，一键包包含加载器，四个独立模块包只发本项目 DLL |
 
 ## 网络、输入和状态
@@ -24,7 +24,7 @@
 
 - [Dead by Daylight 的反守点设计说明](https://deadbydaylight.com/news/anniversary-gameplay-updates/) 讨论了距离、救援者到场和可解释的触发条件。Rat Lab 按受困比例调整救援读条，侦察员能短时看到厨师轮廓，厨师仍可在笼边使用技能。
 - [第五人格 2026 年 7 月 2 日调整记录](https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html) 展示了怎样改变冷却的归属与作用范围。Rat Lab 的技能各自按人计时，萨满的落雷影响全场，冷却只属于施法者。另见[技能冷却的对照与计算](chef-study.md#技能为什么可以反复使用)。
-- 上述案例没有提供 Rat Game 的平衡证据。2 秒短冲、1.25 秒禁抓、被抱时两次拉扯至少间隔 0.2 秒等都是本项目的试验值，应通过 [对照局](playtest.md) 再定。
+- 上述案例没有提供 Rat Game 的平衡证据。2 秒短冲、1.25 秒禁抓、被抱时两次拉扯至少间隔 0.2 秒等都是本项目的试验值，应通过 [对照局](../playtest.md) 再定。
 
 ## 工程与代理协作
 

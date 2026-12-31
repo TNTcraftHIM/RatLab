@@ -15,6 +15,7 @@
              Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.Advanced/Cleanup.cs" Link="Network/Cleanup.cs" />
     <Compile Include="../../src/RatLab.API/LobbySync.cs" Link="Network/LobbySync.cs" />
+    <Compile Include="../../src/RatLab.API/LobbyModuleAttribute.cs" Link="Network/LobbyModuleAttribute.cs" />
     <Compile Include="../../src/RatLab.API/PluginPatches.cs" Link="Network/PluginPatches.cs" />
     <Compile Include="../../src/RatLab.API/Round.cs;../../src/RatLab.API/IGoalOverride.cs" Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../../extensions/RatLab.MapLoader/Map.cs" Link="Network/Map.cs" />
@@ -24,7 +25,7 @@
     <Compile Include="../../src/RatLab.Advanced/OrdersInput.cs" Link="OrdersInput.cs" />
     <Compile Include="../TestTransport.cs" Link="Transport/TestTransport.cs" />
     <Compile Include="../../extensions/Practice/TrainingRules.cs" Link="TrainingRules.cs" />
-    <EmbeddedResource Include="../../docs/research/party-v25/rooms.csv" LogicalName="party-v25.csv" />
+    <EmbeddedResource Include="../../docs/history/party-v25/rooms.csv" LogicalName="party-v25.csv" />
     <EmbeddedResource Include="../../guide/data/abilities.json" LogicalName="abilities.json" />
     <EmbeddedResource Include="../../src/RatLab.Advanced/Text/settings.tsv;../../src/RatLab.Advanced/Text/roles.tsv;../../src/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.%(Filename).tsv" />
     <EmbeddedResource Include="../../src/RatLab.Advanced/Text/hud.tsv;../../src/RatLab.Advanced/Text/intro.tsv;../../extensions/RatLab.Rooms/Text/rooms.tsv" LogicalName="RatLab.%(Filename).tsv" />

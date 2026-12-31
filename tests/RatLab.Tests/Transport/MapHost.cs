@@ -79,7 +79,9 @@ public sealed partial class GameManager
     public Cage RatCage { get; } = new();
     public NetworkList<int> ChosenGoals { get; } = new();
     public NetworkVariable<int> RestaurantRatingVar { get; } = new();
-    public PlayerController GetControlledPlayerControllerForClient(ulong id) => null;
+    public PlayerController ControlledPlayer { get; set; }
+    public PlayerController GetControlledPlayerControllerForClient(ulong id) =>
+        ControlledPlayer?.OwnerClientId == id ? ControlledPlayer : null;
 }
 
 namespace RatLab.MapLoader

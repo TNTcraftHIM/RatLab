@@ -30,7 +30,7 @@
 
 ## 算法与分歧
 
-沿用 [MacheteMan 社区评分表](https://docs.google.com/spreadsheets/d/1rzPqgSzLLYwVdbwhDzQ7lM2MvaczIdrE4Emfuk3T9ks/edit?usp=sharing) 的权重与换算。原表针对另一款游戏的杀手。本表改写了单追与全局的场景定义，把原本的配装依赖改为同伴与地形依赖。普通身份固定为 0 的参照，计算只用于同阵营内对照。详见[公开模型复核](../public-balance.md)。
+沿用 [MacheteMan 社区评分表](https://docs.google.com/spreadsheets/d/1rzPqgSzLLYwVdbwhDzQ7lM2MvaczIdrE4Emfuk3T9ks/edit?usp=sharing) 的权重与换算。原表针对另一款游戏的杀手。本表改写了单追与全局的场景定义，把原本的配装依赖改为同伴与地形依赖。普通身份固定为 0 的参照，计算只用于同阵营内对照。详见[公开模型复核](../../research/public-balance.md)。
 
 | 项目 | 1 | 3 | 5 |
 | --- | --- | --- | --- |
@@ -59,15 +59,15 @@
 - **追猎者和守望者。** 前者在多人局能影响更多笼外鼠，但空笼时没有全局加耗。后者能否保住笼门取决于能否在 10 秒内结束外出、继续空手并及时折返。分别记录第一只入笼前的耗时、救援发生时能否赶回。别拿最高关押档位代表整局。
 - **傀儡师。** 三鼠局的 6.3 是对活队友停工和尸体来源的强假设，不能据此直接加强。按有无合适尸体拆开，看伪装是让队伍实际少丢一只，还是只换了被抓的人。
 
-下一轮按[战局对照](../decision-impact.md)和[配对试玩](../../playtest.md#配对试玩)记录。盲评时先选相同人数，把“我最想抽到”与“这个名额最能帮队伍赢”分开。若交换局序、操作者或房型后结论反转，先保留分组差异。尚无足够配对记录用于估计胜率差。
+下一轮按[战局对照](../../research/decision-impact.md)和[配对试玩](../../playtest.md#配对试玩)记录。盲评时先选相同人数，把“我最想抽到”与“这个名额最能帮队伍赢”分开。若交换局序、操作者或房型后结论反转，先保留分组差异。尚无足够配对记录用于估计胜率差。
 
 ## 如何复算
 
 在仓库根目录执行以下命令，只需 Python 标准库。
 
 ~~~powershell
-python -B -X utf8 docs/research/role-estimates/test_estimate.py
-python -B -X utf8 docs/research/role-estimates/estimate.py --out .artifacts/role-estimates
+python -B -X utf8 docs/history/role-estimates/test_estimate.py
+python -B -X utf8 docs/history/role-estimates/estimate.py --out .artifacts/role-estimates
 ~~~
 
 在输出目录打开 `report.html` 或 `summary.csv`。页面点「开始盲评」可在隐藏估分时输入自己的分数。每档单独记录，本机保存可选，数据不上传。模板用[身份说明](roles.json)与[推演输入](votes.csv)生成。若玩法或房规改变，先复核样本和分项，别把本次结果沿用到其他版本。

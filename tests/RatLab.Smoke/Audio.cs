@@ -7,7 +7,13 @@ namespace UnityEngine
 {
     public static class Debug
     {
-        public static void LogException(Exception error) => throw new InvalidOperationException("Unexpected Unity exception", error);
+        public static Action<Exception> RoundError;
+        public static void LogException(Exception error)
+        {
+            if (RoundError == null || !error.Message.StartsWith("[RatLab] Round.", StringComparison.Ordinal))
+                throw new InvalidOperationException("Unexpected Unity exception", error);
+            RoundError(error);
+        }
         public static Action<string> SettingsWarning;
         public static void LogWarning(string message)
         {

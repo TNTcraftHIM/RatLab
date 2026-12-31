@@ -1,55 +1,78 @@
-# 如何提交改动
+# 开发约定
 
-从[维护索引](docs/README.md)找到要改的事实和实际使用者。通用取舍见[工程与交接](docs/engineering.md)。下列命令均在仓库根目录运行。
+怎么改、怎么查、怎么交。边界和授权见[协作入口](AGENTS.md)，要改的内容归哪份文档管见[文档地图](docs/README.md)。命令都在仓库根目录运行。
 
-## 选能发现错误的检查
+## 先选检查
 
-| 改动 | 检查入口 | 能回答的问题 |
+需要 Python 3.10+、Node.js 20+。查 C# 另需 PowerShell 7.4+、.NET 10 SDK 和本机游戏程序集，准备办法见[维护手册](docs/maintenance.md#工具与本机输入)。
+
+| 改动 | 检查 | 能发现什么 |
 | --- | --- | --- |
-| 说明或项目技能 | `python -B eng/check.py` | 仓库内链接、模块依赖和技能元数据是否符合约定。外部来源、文意和技能是否选对需另核 |
-| 数据、词表、离线网页或 Python 脚本 | `python -B eng/verify.py --content-only` | 在上项基础上执行 Python 测试，生成离线图鉴，并用 Node.js 20+ 核对各离线页面、公式、地图文件和页面里的菜单名。无需 .NET SDK 和 npm 依赖。涉及显示时再检查实际页面 |
-| 试算与导出 | 生成图鉴后执行 `node guide/test_score.cjs` | 只复核打包页面、公式、手册示例与两张表。上项已包含，改公式时可单独反复跑 |
-| C# 源码与引用 | `./eng/check-managed.ps1` | [在内存中查类型和签名](docs/maintenance.md#日常改动只查源码)。不生成插件，也不执行补丁或验证游戏效果 |
-| 运行行为 | `python -B eng/verify.py` | 含内容检查，另用 .NET 10 SDK 查 C# 空白、锁定依赖还原、真实计时与目录档位和便携测试。与 [Ubuntu CI](.github/workflows/verify.yml) 共用入口，无需安装游戏 |
-| 接入或联机 | [维护手册](docs/maintenance.md#分层验证) | 按影响补做 Windows 插件组合、本机契约、隔离实机和跨机验证。用[验证记录](docs/verification.md)区分各层证据 |
-| 交付 | [本地打包](docs/maintenance.md#本地打包)与[完整包检查](docs/maintenance.md#只核对现有完整包) | 核对唯一完整包和 SHA-256。在隔离副本上分别验证新装、保留配置升级与回退 |
+| 文档、技能 | `python -B eng/check.py` | 坏链接和锚点、模块依赖、技能格式、任务账格式。文意要人读 |
+| 词表、网页、数据、Python 脚本 | `python -B eng/verify.py --content-only` | 上一项，加 Python 测试、离线网页、公式、地图文件和菜单名。动了页面还要打开看一眼 |
+| C# 类型、签名、跨项目调用 | `./eng/check-managed.ps1` | 六个正式插件和练习房能否通过类型检查。它在内存里查，不生成 DLL，也不运行游戏 |
+| C# 行为 | `python -B eng/verify.py` | 全部内容检查，加 C# 空白格式、规则测试和地图测试 |
+| 补丁接入点 | [本机契约检查](docs/maintenance.md#分层验证) | 原版方法和参数还在不在。它不检查地图和 Map Loader 两个插件 |
+| 联机、画面、手感 | [分层验证](docs/maintenance.md#分层验证) | 隔离副本实测。要新建副本或编译插件时先等房主同意 |
+| 安装包 | [只核对现有完整包](docs/maintenance.md#只核对现有完整包) | ZIP 内容、摘要、新装、升级和回退 |
 
-行为改变时，用能识别旧行为或等价反例的测试固定预期。检查拒绝或重复操作是否产生额外效果。计时逻辑注意阈值、复活和换局。更新测试依赖时才用 `dotnet restore tests/RatLab.Tests --force-evaluate` 刷新锁文件，检查差异后与项目文件一同提交。
+界面、地图和练习房的 C# 不在规则测试里，改了它们一定要跑 `check-managed.ps1`。
 
-## 改动落在哪里
+- 修缺陷先写一个修复前会失败的检查。写不出来时，说明为什么，再给出最短的复现步骤。
+- 测试要对应一种真会发生的错误。只重复实现细节的测试不用加。
+- 计时、名额和重复操作要查边界，包括阈值两侧、复活后和换局后。
+- 用模拟对象测试时，对照真实签名或真实记录，写明还差哪种环境才算数。
+- 更新测试依赖时才用 `dotnet restore tests/RatLab.Tests --force-evaluate` 刷新锁文件，和项目文件一起提交。
 
-按[模块职责](docs/architecture.md)找到已有的写入者。优先复用原版动作，核对计分、成就和回收时机。独立试验可从 [extensions](extensions/) 开始，脚手架见[公共 API](docs/api.md)，订阅示例见[事件与状态](docs/events.md)。
+## 改动落在哪
 
-- 调整能力时按[技能时序](docs/ability-timing.md)确定支付与恢复节点，核对[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[职业速查](guide/role_cards.py)与[对抗手册](docs/design.md)中受影响的内容。交付变动记入[变更记录](CHANGELOG.md)。
-- 改补丁时同步[接入清单](docs/hooks.md)和本机契约检查。改传输布局时更新[协议](docs/protocol.md)与频道代号，验证旧消息失效。
+按[模块职责](docs/architecture.md)找到已经在负责这件事的代码，优先用[原版动作](docs/research/stock-coverage.md)。独立试验放 [extensions](extensions/)，脚手架见[公共 API](docs/api.md)，订阅示例见[事件与状态](docs/events.md)。
 
-## C# 约定
+| 改了什么 | 同时核对 |
+| --- | --- |
+| 技能效果或时长 | [技能时序](docs/ability-timing.md)、[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[职业速查](guide/role_cards.py)、[游戏手册](docs/design.md) |
+| Harmony 补丁 | [接入清单](docs/hooks.md)和本机契约检查 |
+| 联机消息布局 | [协议](docs/protocol.md)和频道代号，确认旧消息会被拒绝 |
+| 菜单名、提示、词表 | [文案写法](docs/game-copy.md)和[双语词表](docs/localization.md) |
+| 玩家能感觉到的变化 | [变更记录](CHANGELOG.md)，写给玩家看，不写内部编号 |
 
-- 一个文件围绕一个主要类型。类型和公开成员用 PascalCase，参数与局部变量用 camelCase，私有字段用 `_camelCase`。保留 Harmony 注入名与原方法参数名。缩进与编码见 [.editorconfig](.editorconfig)，编译警告视为错误。
-- 纯决策与计时放进模块的 `Rules/`，由调用方传入时间、随机选择和必要事实。补丁检查执行端与模式，读取真实对象，调用规则并执行效果。按动作约定结算资源，例如[落雷](src/RatLab.Advanced/Powers.cs)已发动时，厨师空手也算施放。
-- 分清房间、对局、玩家和当前身体的生命周期。实例替换时退订旧事件，状态跟随自己的归属结束。跨端输入要核对来源、时机与控制权。
-- `OnGUI` 每帧可能调用多次，只响应明确输入写入配置。减少 `Update` 和 `FixedUpdate` 中的分配与全场查找。用实际物理子对象测距离。
-- 界面从[控件库](docs/controls.md)选已有实现，按[中文写作指南](docs/game-copy.md)核对参与者、当前动作、实际按键和反馈。注释解释取舍、时序或原版约束。
+## 设计取舍
+
+- 一件事由一个模块写入、去重和收尾，其他地方只读结果。几处调用都得按同一顺序做同样几步时，把这几步收回负责的模块。
+- 加一层抽象前问一句，拿掉它，麻烦会落到谁头上。答不上来就不加。
+- 外部输入在入口查来源、范围和时机。内部错误尽早报给能处理的调用者。只有能恢复、重复做也安全、次数有限时才重试。
+- 哪端裁决、同步什么、消息何时失效，写在协议里。能从已有事实算出来的本地效果留在本机。
+- 工程数值在旁边写明来源或测量方法，带单位。改数值时沿一次操作核对单位、计时起点和收发两端。
+
+## C# 写法
+
+- 照旁边代码的写法来。一个文件围绕一个主要类型。类型和公开成员用 PascalCase，参数和局部变量用 camelCase，私有字段用 `_camelCase`。保留 Harmony 注入名和原方法参数名。缩进与编码见 [.editorconfig](.editorconfig)，编译警告当错误处理。
+- 纯决策和计时放进模块的 `Rules/`，时间、随机数和事实由调用方传入。补丁只负责检查执行端与模式、读取真实对象、调用规则、执行效果。
+- 分清房间、对局、玩家和当前身体各自的生命周期。换实例时退订旧事件，状态随归属一起结束。
+- Unity 对象用 `== null` 判断，别用 `?.` 和 `??`，已销毁的对象骗得过后两种。
+- `OnGUI` 一帧会调用多次，只在有明确输入时写配置。`Update` 和 `FixedUpdate` 里少分配、少全场查找。
+- 界面从[控件库](docs/controls.md)选现成的。注释写为什么这样做，不复述代码。
 
 ## 核对画面
 
-保留原件，用压缩预览检查画面。Windows 上用 PowerShell 7 传入本机图片路径。裁剪参数是原图上的左边距、上边距、宽和高，单位为像素。
+用压缩预览看画面，保留原件。PowerShell 7 里传入图片路径，裁剪参数是原图上的左、上、宽、高，单位像素。
 
 ~~~powershell
 ./eng/image-preview.ps1 -Path $image
 ./eng/image-preview.ps1 -Path $image -Crop '40,80,480,200'
 ~~~
 
-[预览脚本](eng/image-preview.ps1)将 JPEG 缓存到 `.artifacts/previews`，最长边 1024 像素，单张不超过 160 KiB。动画只取静帧，透明图用白底。核对透明度、颜色或像素差异时在原图上测量。
+[预览脚本](eng/image-preview.ps1)把 JPEG 缓存到 `.artifacts/previews`。动画只取静帧，透明图垫白底。要核对透明度、颜色或逐像素差异时看原图。Windows 上的 Codex 会经[项目钩子](.codex/hooks.json)自动换成预览图，其他工具手动传脚本输出的路径。
 
-在受信任的项目中，[项目钩子](.codex/hooks.json)可通过 [Codex Hooks](https://learn.chatgpt.com/docs/hooks) 在 Windows 上替换 `view_image` 的输入路径。CLI 用 `/hooks` 查看加载情况。未生效时手动将脚本输出的路径交给看图工具。浏览器直接返回的截图与用户上传的附件不经过此路径。
+## 打包
 
-## 发包约定
+- 新装、升级和地图玩法用同一份完整包。只交付 `SHA256SUMS.txt` 里唯一列出的 ZIP。内容以[打包脚本](eng/package.py)为准，别混入旧归档、配置、练习房或测试工具。
+- 版本号取自 [Directory.Build.props](Directory.Build.props)。换版时核对各插件版本、协议频道、[中文安装说明](docs/install.txt)和[英文指南](docs/install.en.md)。
+- 验收直接用这份 ZIP，记下游戏 Build、源码提交、包的 SHA-256 和没测的范围。
 
-- 新装、升级和地图玩法共用同一份完整包。只交付本次 `SHA256SUMS.txt` 唯一列出的 ZIP，维护者留存清单。按[打包脚本](eng/package.py)核对加载器、六个正式插件和离线资料，勿把旧归档、配置、练习房或测试工具一起分发。
-- 用 [Directory.Build.props](Directory.Build.props) 的 `Version` 和[包名函数](tests/RatLab.LocalPair/Release.ps1)确定本次 ZIP，命令见[完整包检查](docs/maintenance.md#只核对现有完整包)。换版时按各模块源码核对插件版本和协议频道，再校对[安装说明](docs/install.txt)和[英文指南](docs/install.en.md)。检验成品时直接读这份 ZIP。测试按场景提取部分插件或模拟缺件，另记具体组合。
-- [游戏实测](docs/maintenance.md#隔离实机与真人联机)用独立副本、副屏和静音，保留用户进程、Steam 安装、设置与存档。交接写明游戏 Build、源码修订、完整包摘要和未测范围。构建、安装、推送和发行分别按授权执行。
+## 提交、复核与交接
 
-## 提交与交接
-
-一次提交围绕一个目标。推荐 `feat:`、`fix:`、`test:`、`docs:`、`build:`。PR 说明影响谁、如何观察、怎么撤回。复现信息脱敏，本机路径、构建缓存、符号、日志、反编译代码和第三方游戏文件留在本机。
+- 一次提交只做一件事，标题用 `feat:`、`fix:`、`test:`、`docs:`、`build:` 开头，说结果，末尾加 `[skip ci]`。本机路径、日志和缓存留在本机。
+- 复核别人的改动时，从原始要求出发自己判断。每个问题写清文件和行号、什么输入会出错、后果是什么。同一处来回三轮还没谈拢，摆出分歧请房主定。
+- 派活时写四样：要看到什么结果，能改哪些文件，不能碰什么，怎么算通过。
+- 交接时写五样：提交号，做完了什么，跑过哪些命令和结果，试过不行的办法，下一步。接手的人先重跑一遍关键检查，别把交接说明当成证据。

@@ -6,7 +6,7 @@ v40 职业局默认按[每名玩家本局被送笼的次数](../design.md#笼内
 
 ## 笼里少了多少时间
 
-[v25 追猎](../../src/RatLab.Advanced/Hunt.cs)默认持续 20 秒，只在发动期间增加笼外活鼠的自然饱食消耗和实际冲刺支出。每关一只[默认加 15%](../../src/RatLab.Advanced/Rules/Tuning.cs)，最多三档。开门后仍在笼区的活鼠继续计档。[v24 同机三端](../verification.md#其他成品回归)测得关一只时，笼外与笼内的饱食消耗比为 1.1498。
+[v25 追猎](../../src/RatLab.Advanced/Hunt.cs)默认持续 20 秒，只在发动期间增加笼外活鼠的自然饱食消耗和实际冲刺支出。每关一只[默认加 15%](../../src/RatLab.Advanced/Rules/Tuning.cs)，最多三档。开门后仍在笼区的活鼠继续计档。[v24 同机三端](../history/verification-to-v53.md#其他成品回归)测得关一只时，笼外与笼内的饱食消耗比为 1.1498。
 
 **原版依据。** [Build 27255890](../../guide/data/goals.json) 的 `resources.assets` #2086 按总人数含厨师推荐满条耗时 H，1～5 人 280 秒，6 人起 240 秒。`RatController.Update` 在笼内也读本局 H，未用 `CageHungerTime` 的 480 秒。归零后须连续空腹 30 秒才饿死（`sharedassets1.assets` #4407，`StarveTime`）。
 
