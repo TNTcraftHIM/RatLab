@@ -736,12 +736,11 @@ class CatalogueTests(unittest.TestCase):
         self.reject(alert["cases"][0], "results", ["track"], ["point"])
 
     def test_scout_examples_distinguish_reuse_from_refill_delay(self):
-        rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
-        tuning = (rules / "Tuning.cs").read_text(encoding="utf-8")
-        meter = (rules / "Reservoir.cs").read_text(encoding="utf-8")
-        minimum = float(re.search(r"\bScoutMinimum\s*=\s*([\d.]+)f", meter)[1])
-        values = dict(re.findall(r"^\s*(Scout\w*)\s*=\s*(\d+),", tuning, re.M))
-        full, rest, rate = (int(values[k]) for k in ("Scout", "ScoutRest", "ScoutRecharge"))
+        role = (budget.HERE.parent / "src/RatLab.Advanced/Rats/Scout.cs").read_text(encoding="utf-8")
+        minimum = float(re.search(r"\bMinimum\s*=\s*([\d.]+)f", role)[1])
+        self.assertIn("minStart: Minimum, minSpend: Minimum", role)
+        values = budget.own_numbers("scout")
+        full, rest, rate = (values[k] for k in ("reserve", "rest", "refill"))
         self.assertEqual((full, minimum, rest, rate), (4, 1.5, 6, 6))
         remaining = full - 2 * minimum
         self.assertGreaterEqual(full - minimum, minimum)
@@ -1476,7 +1475,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_source_must_be_an_existing_method_in_the_declared_file(self):
         self.reject(self.move["atoms"][0], "source",
-                    "src/RatLab.Advanced/Rules/Balance.cs#ScanSeconds",  # property
+                    "src/RatLab.Advanced/Rules/Balance.cs#ScarecrowSeconds",  # property
                     "src/RatLab.Advanced/Movement.cs#Play",                  # another class
                     "src/RatLab.Advanced/Missing.cs#Play",
                     "src/RatLab.Advanced/../RatLab.Advanced/FieldEffects.cs#Play")

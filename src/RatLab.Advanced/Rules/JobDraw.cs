@@ -29,7 +29,7 @@ internal static class JobDraw
     {
         new(Job.Fighter, RoleDuty.Vanguard),
         new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
-        new(Job.Scout, RoleDuty.Ranger, repeatable: true), new(Job.Glider, RoleDuty.Ranger, repeatable: true),
+        new(Job.Glider, RoleDuty.Ranger, repeatable: true),
         new(Job.Wildcard, RoleDuty.Ranger),
         new(Job.Medium, RoleDuty.Support)
     };

@@ -941,12 +941,9 @@ static void CheckReserves(ModuleDefinition plugin)
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
     var spirit = Method("Reservoir", "Spirit");
-    var scout = Method("Reservoir", "Scout");
-    Calls(Method("Jobs", "PrepareEnergy"), scout.FullName, hasThis: false);
     Calls(Method("Jobs", "PrepareEnergy"), spirit.FullName, hasThis: false);
-    var scan = Calls(scout, Method("Balance", "get_ScanSeconds").FullName, hasThis: false)[0];
-    Require(scan.Next?.Operand is 1.5f && scan.Next.Next?.Operand is 1.5f,
-        "Scouting needs and spends at least one and a half seconds.");
+    Require(plugin.GetType("RatLab.Advanced.Scout").Methods.Single(m => m.Name == ".cctor").Body.Instructions
+        .Count(i => i.Operand is 1.5f) == 2, "Scouting needs and spends at least one and a half seconds.");
     var capacity = Calls(spirit, Method("Balance", "get_SpiritSeconds").FullName, hasThis: false)[0];
     Require(capacity.Next?.Operand is 4f && capacity.Next.Next?.Operand is 3f,
         "Projection needs four seconds in reserve and spends at least three seconds.");
@@ -978,15 +975,14 @@ static void CheckReserves(ModuleDefinition plugin)
         inactive.Previous.Operand is Instruction after && after.Offset > charge.Offset,
         "Publish a recharge delay only while the reserve is inactive. Active frames carry the skill deadline.");
     var valid = Method("SkillRanges", "Valid");
-    foreach (var (factory, prefix) in new[] { (scout, "Scout"), (spirit, "Spirit") })
-        foreach (string suffix in new[] { "Rest", "Recharge" })
-        {
-            bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
-                i.Operand is FieldReference { DeclaringType.Name: "Tuning" } field && field.Name == prefix + suffix;
-            Require(valid.Body.Instructions.Any(Reads) && factory.Body.Instructions.Any(i => Reads(i) &&
-                i.Previous?.Operand is FieldReference { FullName: "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current" }),
-                $"Validate and use the host's {prefix}{suffix} for this round's reserve.");
-        }
+    foreach (string name in new[] { "SpiritRest", "SpiritRecharge" })
+    {
+        bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "Tuning" } field && field.Name == name;
+        Require(valid.Body.Instructions.Any(Reads) && spirit.Body.Instructions.Any(i => Reads(i) &&
+            i.Previous?.Operand is FieldReference { FullName: "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current" }),
+            $"Validate and use the host's {name} for this round's reserve.");
+    }
     var roles = Method("Session", "ValidRoles");
     // 无限的 Wait 表示技能一直生效到自己收招，只挡负数和 NaN。Cooldown 仍须有限。
     Require(roles.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Wait" } &&
@@ -1017,6 +1013,10 @@ static void CheckReserveHud(ModuleDefinition plugin)
     var hud = plugin.GetType("RatLab.Advanced.NativeHud");
     var draw = hud.Methods.Single(m => m.Name == "Draw");
     var hint = hud.Methods.Single(m => m.Name == "Hint");
+    // 登记过的职业和通灵师共用同一段回充说明。
+    var refill = hud.Methods.Single(m => m.Name == "Recharge");
+    Calls(hint, refill.FullName, hasThis: false);
+    Calls(hud.Methods.Single(m => m.Name == "DrawRole"), refill.FullName, hasThis: false);
     // 常规、无主技能及守望者倒计时共用这次计算，扣减必须早于第一处。
     var render = Calls(draw, hint.FullName, 3, hasThis: false)[0];
     foreach (string field in new[] { "Wait", "Cooldown" })
@@ -1024,7 +1024,7 @@ static void CheckReserveHud(ModuleDefinition plugin)
             i.Operand is FieldReference { DeclaringType.Name: "Frame" } f && f.Name == field &&
             i.Next?.OpCode.Code == Code.Ldarg_2 && i.Next.Next?.OpCode.Code == Code.Sub),
             $"Age the {field} timer independently between host updates.");
-    Require(hint.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Single RatLab.Advanced.Frame::Cooldown" } &&
+    Require(refill.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Single RatLab.Advanced.Frame::Cooldown" } &&
         i.Next?.Operand is MethodReference { FullName: "System.Int32 UnityEngine.Mathf::CeilToInt(System.Single)" }),
         "Round up the remaining refill delay without postponing a ready skill.");
     var text = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.hud.tsv");
@@ -1033,7 +1033,7 @@ static void CheckReserveHud(ModuleDefinition plugin)
     foreach (var (key, count) in new[] { ("meter.recharge", 1), ("meter.recharging", 0), ("meter.recharge-wait", 2), ("meter.wait", 1) })
     {
         var cells = rows.Single(row => row.StartsWith(key + "\t", StringComparison.Ordinal)).TrimEnd('\r').Split('\t');
-        Require(hint.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr && i.Operand as string == key) &&
+        Require(refill.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr && i.Operand as string == key) &&
             cells.Length >= 3 && cells.Skip(1).All(cell => !string.IsNullOrWhiteSpace(cell) &&
                 Enumerable.Range(0, count).All(n => cell.Contains("{" + n + "}", StringComparison.Ordinal))),
             $"Keep both localized reserve hints and their countdown placeholders wired up for {key}.");
@@ -2431,7 +2431,10 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["TricksterCd"] = "Trickster",
     ["SixDecoyTenths"] = "Trickster",
     ["SixDecoyBoostSeconds"] = "Trickster",
-    ["Acceleration"] = "Trickster"
+    ["Acceleration"] = "Trickster",
+    ["Scout"] = "Scout",
+    ["ScoutRest"] = "Scout",
+    ["ScoutRecharge"] = "Scout"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)

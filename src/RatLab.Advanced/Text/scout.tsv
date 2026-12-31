@@ -1,0 +1,12 @@
+key	Chinese (Simplified)	English
+scout	侦察员	Scout
+scout.use	按 {key} 隔墙看厨师和最近的任务，厨师隐身也能看见。再按收起	Press {key} to see the nearest task and even a cloaked chef through walls. Tap again to stop.
+scout.tip	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会亮。厨师完全隐身时不亮	Vigilance · The screen edge facing the chef glows when they see you, but not while they're fully cloaked.
+scout.note	隔墙看厨师真身和最近已揭晓任务。至少扣 1.5 秒，剩 1.5 秒可再开。等待 0 秒则收起即回充。警觉 · 真人厨师看见你时，屏幕朝他的一侧发亮。完全隐身时须主动侦察才能看见。	See the real chef and nearest revealed task through walls. Costs at least 1.5s, reuse at 1.5s. With a 0s delay, refilling starts when you stop. Vigilance · The screen edge toward a chef player glows when they see you. Only scans reveal a cloaked chef.
+scout.reserve	侦察储备（秒）	Scan reserve (s)
+scout.rest	侦察回充等待（秒）	Scan refill delay (s)
+scout.refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
+scout.action	侦察	Scout
+scout.stop	结束侦察	Stop scouting
+scout.ready	隔墙看厨师和最近的任务，厨师隐身也看得见	See the nearest task and even a cloaked chef through walls.
+scout.active	每次至少扣 1.5 秒储备，剩 1.5 秒就能再开	Each scan costs 1.5s or more. You can scan again with 1.5s left.

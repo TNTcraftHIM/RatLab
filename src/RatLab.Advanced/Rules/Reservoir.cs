@@ -3,11 +3,8 @@ using System;
 namespace RatLab.Advanced;
 
 /// <summary>每名玩家每局独立使用。以技能可持续的秒数为单位，从上次状态变化按时间推算。</summary>
-internal sealed class Reservoir
+internal sealed partial class Reservoir
 {
-    public const float ScoutMinimum = 1.5f;
-    public static Reservoir Scout() => new(Balance.ScanSeconds, ScoutMinimum, ScoutMinimum,
-        Tuning.Current.ScoutRest, Tuning.Current.ScoutRecharge);
     public static Reservoir Spirit() => new(Balance.SpiritSeconds, 4f, 3f, Tuning.Current.SpiritRest, Tuning.Current.SpiritRecharge);
 
     private readonly float _capacity;

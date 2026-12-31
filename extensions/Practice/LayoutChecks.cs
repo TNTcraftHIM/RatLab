@@ -446,7 +446,7 @@ internal static partial class RoomChecks
         Check("short list cache contains only the moved pair", !InputController.instance.GetShowTodo() &&
             screen.TodoText.text == screen.GetGoalsText() &&
             WallPair.All(g => screen.TodoText.text.Contains(PlanElement.GetGoalText(g, true, true))));
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         foreach (var goal in WallPair)
         {
             int station = goal == GameGoal.TriggerAlarm ? 5 : 6;
@@ -458,7 +458,7 @@ internal static partial class RoomChecks
             Check("scout follows moved " + goal, pin && Near(pin.WorldPos, target));
             Snapshot("layout-scout-" + station);
         }
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.3f);
         Check("scout cleared before walking", !screen.AlertMessageElements.Any(IsObjectivePin) &&
             Jobs.State(rat).BoostUntil == 0);
