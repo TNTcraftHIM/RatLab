@@ -65,7 +65,7 @@ public partial class PlayerController : TestObject
 {
     public ulong OwnerClientId { get; set; }
     public NetworkManager NetworkManager => NetworkManager.Singleton;
-    public bool IsSpawned => true;
+    public bool IsSpawned { get; set; } = true;
 }
 public sealed partial class RatController : PlayerController
 {

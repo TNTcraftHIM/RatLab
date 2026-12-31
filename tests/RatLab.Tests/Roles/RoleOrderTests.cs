@@ -24,7 +24,7 @@ public sealed class RoleOrderTests : IDisposable
 
     // 6 秒的持续技，45 秒冷却。change 改登记表，setup 在 OnStart 之前改这一份规则。
     private RoleTable Seat(Action<RoleInfo> change = null, Action<TableLogic> setup = null, Action<TableView> view = null,
-        float chefCooldown = 0)
+        int chefCooldown = 0)
     {
         RoleTable table = null;
         var info = new RoleInfo("pepper", RoleRegistrationTests.Words)
