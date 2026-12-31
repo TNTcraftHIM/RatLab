@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BepInEx;
 using HarmonyLib;
 using RatLab.API;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -49,6 +50,18 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static void Refresh()
     {
         if (CanUseRoles)
+            Broadcast(GameManager.instance);
+    }
+
+    // 同一次抱持只更新本人进度，拉扯另发给厨师。魔术师换入或换出、格斗家挣脱仍刷新全员。
+    internal static void RefreshHeld(RatController rat, NetworkBehaviourReference holder)
+    {
+        if (!CanUseRoles)
+            return;
+        if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && holder.Equals(rat.HeldByVar.Value) &&
+            rat.IsHeldByChef)
+            Session.Send(rat.OwnerClientId, Jobs.State(rat));
+        else
             Broadcast(GameManager.instance);
     }
 
@@ -335,12 +348,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         var holder = rat.HeldByVar.Value;
         if (!Jobs.Use(rat))
             return;
-        // 同一次抱持只更新本人进度，拉扯另发给厨师。魔术师换入或换出、格斗家挣脱仍刷新全员。
-        if (Time.unscaledTime < _nextFrame && RatStatus.CurrentBody(rat) && holder.Equals(rat.HeldByVar.Value) &&
-            rat.IsHeldByChef)
-            Session.Send(rat.OwnerClientId, Jobs.State(rat));
-        else
-            Broadcast(GameManager.instance);
+        RefreshHeld(rat, holder);
     }
 
     private static void Broadcast(GameManager game)

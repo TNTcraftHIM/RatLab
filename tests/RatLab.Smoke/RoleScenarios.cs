@@ -1754,9 +1754,6 @@ internal static partial class Scenarios
         if (_config != null)
             CheckSkillPages();
         var custom = defaults;
-        custom.FighterCd = 35;
-        custom.FighterTugs = 6;
-        custom.Stamina = 3;
         custom.ChefCd = 25;
         custom.PuppetCost = 30;
         custom.PuppetDrainTenths = 1;
@@ -1766,11 +1763,11 @@ internal static partial class Scenarios
         custom.HuntSeconds = 8;
         custom.HuntSpeed = 5;
         custom.HuntPressure = 0;
-        void Configure(Tuning settings)
+        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina)
         {
-            Skill(nameof(Tuning.FighterCd)).Value = settings.FighterCd;
-            Skill(nameof(Tuning.FighterTugs)).Value = settings.FighterTugs;
-            Skill(nameof(Tuning.Stamina)).Value = settings.Stamina;
+            Skill("fighter.cooldown").Value = fighterCd;
+            Skill("fighter.escape").Value = fighterEscape;
+            Skill("fighter.stamina").Value = fighterStamina;
             Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
             Skill(nameof(Tuning.PuppetCost)).Value = settings.PuppetCost;
             Skill(nameof(Tuning.PuppetDrainTenths)).Value = settings.PuppetDrainTenths;
@@ -1782,21 +1779,23 @@ internal static partial class Scenarios
             Skill(nameof(Tuning.HuntPressure)).Value = settings.HuntPressure;
         }
 
-        Configure(custom);
+        Configure(custom, 35, 6, 3);
         StartRound(488);
         var fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
-        Require(Locked().Equals(custom),
+        Require(Locked().Equals(custom) && Locked("fighter.cooldown") == 35 &&
+            Locked("fighter.escape") == 6 && Locked("fighter.stamina") == 3,
             "the host and every remote receive the same custom opening settings");
 
         // A configuration edit after the opening snapshot must not change either side's current timers.
-        Configure(defaults);
+        Configure(defaults, 45, 8, 4);
         InputController.instance.sprint = true;
         Tick(488.125f);
         Require(Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25, "the chef uses the opening cooldown");
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 489, required: 6);
         var escaped = Last(fighter);
-        Require(!fighter.IsHeldByChef && Locked().Equals(custom) && escaped is { Wait: 0, Cooldown: 35, BoostUntil: 0 },
+        Require(!fighter.IsHeldByChef && Locked().Equals(custom) && Locked("fighter.escape") == 6 &&
+            escaped is { Wait: 0, Cooldown: 35, BoostUntil: 0 },
             "the sixth press frees the fighter using the threshold captured at match start");
         Tick(489.125f);
         fighter.PressTaunt();

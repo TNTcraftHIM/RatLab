@@ -502,7 +502,7 @@ internal static partial class Session
     private static void Arrive()
     {
         if (_firstState is not Frame frame || _firstNumbers is not var (skills, roles) ||
-            !ValidRoles(frame, _network.LocalClientId, skills))
+            !ValidRoles(frame, _network.LocalClientId, skills, roles))
             return;
         Open(_arriving, Phase.Match, frame.Features);
         Tuning.Current = skills;
@@ -531,7 +531,7 @@ internal static partial class Session
         ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。剩余时间可以是无穷大，表示一直生效到自己收招。
-    private static bool ValidRoles(in Frame frame, ulong recipient, in Tuning tuning) =>
+    private static bool ValidRoles(in Frame frame, ulong recipient, in Tuning tuning, IReadOnlyList<RoleValues> roles = null) =>
         frame.Phase == Phase.Match && ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features) &&
         (frame.Job is Job.None or Job.Chef or Job.Ghost || RoleKeys.Of(frame.Job) != 0) &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
@@ -541,7 +541,7 @@ internal static partial class Session
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
-        frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, tuning) &&
+        frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, tuning, roles) &&
         (frame.Style == ChefStyle.None || RoleKeys.Of(frame.Style) != 0) &&
         (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame, tuning) && ValidExile(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
@@ -584,11 +584,11 @@ internal static partial class Session
             (frame.Actor != frame.Exile.Rat || frame.Job is not (Job.Ghost or Job.Mole));
     }
 
-    private static bool ValidStruggle(in Frame frame, in Tuning tuning) => frame.Job switch
+    private static bool ValidStruggle(in Frame frame, in Tuning tuning, IReadOnlyList<RoleValues> roles) => frame.Job switch
     {
         Job.Chef or Job.Ghost => frame.Struggle == 0,
         Job.Fighter when frame.Wait == 0 && frame.EscapeLock == 0 =>
-            frame.Struggle >= 0 && frame.Struggle < tuning.FighterTugs,
+            frame.Struggle >= 0 && frame.Struggle < (StruggleLimit != null ? StruggleLimit(roles) : tuning.FighterTugs),
         _ => frame.Struggle is 0 or 1
     };
 

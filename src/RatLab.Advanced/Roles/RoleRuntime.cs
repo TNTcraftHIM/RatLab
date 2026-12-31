@@ -45,6 +45,7 @@ internal static partial class RoleRuntime
     {
         _plugin = plugin;
         Session.Inbox = new Inbox();
+        Session.StruggleLimit = Fighter.EscapeLimit;
         Round.MoreSituations = RatStatus.Situations;
         Round.AwayChanged += SendAway;
         Roles.Changed += Refresh;
@@ -56,6 +57,7 @@ internal static partial class RoleRuntime
         Roles.Changed -= Refresh;
         Round.AwayChanged -= SendAway;
         Round.MoreSituations = null;
+        Session.StruggleLimit = null;
         Session.Inbox = null;
         End();
         Stage.End();
@@ -299,18 +301,26 @@ internal static partial class RoleRuntime
         }
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
+        var rat = player as RatController;
+        var holder = rat ? rat.HeldByVar.Value : default;
         bool active = run.Active;
-        int presses = RoleGate.TakesTug(role) ? CountPress(sender, player as RatController) : 0;
+        int presses = RoleGate.TakesTug(role) ? CountPress(sender, rat) : 0;
         bool used = run.Press(new RoleUse(press.Eye, press.Aim, Find(player, press.TargetPlusOne), presses), press.At, now);
         if (match != _match)
             return;
         if (used && !active && player is ChefController chef && chef)
             Stealth.Break(chef);
         // 被抱着时按一下只算一件事。技能没放成，才当作普通的拉扯。
-        if (!used && presses > 0 && !RoleGate.TakesTug(role))
-            used = Jobs.Pull((RatController)player);
+        bool tug = !used && presses > 0;
+        if (tug)
+            used = Jobs.Pull(rat);
         if (used && match == _match)
-            Plugin.Refresh();
+        {
+            if (tug)
+                Plugin.RefreshHeld(rat, holder);
+            else
+                Plugin.Refresh();
+        }
     }
 
     // 被抱着时这是第几下。放下再抱起重新数。
@@ -350,6 +360,7 @@ internal static partial class RoleRuntime
     // 数值到齐以后才有。技能条和教学都等它，数字不会先显示默认值。
     internal static RoleSheet Sheet => Stage.Sheet;
     internal static RoleSheet SheetFor(Role role) => Stage.Of(role);
+    internal static RoleSheet LiveSheet(Role role) => Stage.Of(role) ?? SheetOf(role);
     // 房主在首帧广播前也要读取已经锁定的本局数值。客机继续从 RoleStage 读取同一份快照。
     internal static float HostNumber(Job job, RoleNumber number) => SheetOf(Of(job)).Of(number);
     // 自带职业的数值，每台电脑都读得到，不管自己抽到什么。开局数值到齐以后才能用。

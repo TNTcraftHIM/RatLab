@@ -2439,7 +2439,11 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["ExileSeconds"] = "Exiler",
     ["ExileMissCost"] = "Exiler",
     ["ExileRingTenths"] = "Exiler",
-    ["ExileStayTenths"] = "Exiler"
+    ["ExileStayTenths"] = "Exiler",
+    ["FighterCd"] = "Fighter",
+    ["Stamina"] = "Fighter",
+    ["FighterTugs"] = "Fighter",
+    ["FighterStunTenths"] = "Fighter"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)

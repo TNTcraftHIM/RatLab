@@ -333,19 +333,19 @@ internal static partial class Scenarios
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(4, 4);
-        var requirement = Skill(nameof(Tuning.FighterTugs));
+        var requirement = Skill("fighter.escape");
         requirement.Value = 3;
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
-        Require(Locked().FighterTugs == 2 && requirement.Value == 3,
+        Require(Locked("fighter.escape") == 2 && requirement.Value == 3,
             "a hand-edited odd threshold is rounded down to a complete pair only in the opening snapshot");
-        requirement.Value = Tuning.Defaults.FighterTugs;
+        requirement.Value = 8;
         StartHeldTug();
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         Fighter.Grab(Chef);
         Require(Fighter.HeldByVar.Subscribers == 0, "a same-frame release and recapture clears the old grip");
         Tick(Time.time + .25f);
         Fighter.PressTaunt();
-        Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 1 && Locked().FighterTugs == 2,
+        Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 1 && Locked("fighter.escape") == 2,
             "the first press in a new grip cannot inherit progress or a new lobby preset");
         var eligible = Snapshot(Fighter);
         Tick(Time.time + 2f);
@@ -425,7 +425,7 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
         Fighter.Grab(Chef);
-        Require(Locked().FighterTugs == 8, "a fresh room requires eight valid presses");
+        Require(Locked("fighter.escape") == 8, "a fresh room requires eight valid presses");
         int before = Bus.Sent.Count;
         void Tap(float delay, int expected)
         {
@@ -491,9 +491,9 @@ internal static partial class Scenarios
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(4, 4);
-        Skill(nameof(Tuning.FighterTugs)).Value = 30;
+        Skill("fighter.escape").Value = 30;
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
-        Skill(nameof(Tuning.FighterTugs)).Value = Tuning.Defaults.FighterTugs;
+        Skill("fighter.escape").Value = 8;
         Fighter.Grab(Chef);
         int before = Bus.Sent.Count;
         for (int press = 1; press < 30; press++)
@@ -515,7 +515,7 @@ internal static partial class Scenarios
         AsGuest(Fighter, messages =>
         {
             var state = Decode<Frame>(UiProbe.LocalFrame);
-            Require(state.Struggle == 29 && Locked().FighterTugs == 30,
+            Require(state.Struggle == 29 && Locked("fighter.escape") == 30,
                 "the guest uses the host's progress and upper limit even with a different local preset");
             Fighter.pickup.PickupClientRpc();
             Draw();
