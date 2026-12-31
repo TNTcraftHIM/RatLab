@@ -5,7 +5,8 @@
 | 文件或目录 | 里面是什么 |
 | --- | --- |
 | [verification-to-v53.md](verification-to-v53.md) | v7 到 v53 的验证记录，含当时的包摘要、测试环境、实测结果和没测到的部分。v54 起看[验证记录](../verification.md) |
-| [changelog-to-v53.md](changelog-to-v53.md) | v53 及更早各版改了什么，一直到进阶协议 v5。v54 起看[变更记录](../../CHANGELOG.md) |
+| [changelog-to-v53.md](changelog-to-v53.md) | v53 及更早各版改了什么，一直到进阶协议 v5 |
+| [changelog-v54-to-v57-dev.md](changelog-v54-to-v57-dev.md) | v54 到 v57 公开前各版改了什么。公开版看[变更记录](../../CHANGELOG.md) |
 | [status-to-v43.md](status-to-v43.md) | v43 阶段的项目状态页，附更早几版的验收与待办 |
 | [status-to-v56-dev.md](status-to-v56-dev.md)、[todo-to-v56-dev.md](todo-to-v56-dev.md) | 2026-12-31 合并前的状态页和待办，含 v40 到 v56 各项复测的背景 |
 | [party-v23/](party-v23/README.md) | v23、v24 的单厨大房推算。另有[其余职业的对照](party-v23/actions.md)、[按人数开房的建议](party-v23/first-night.md)、[18～32 人对照表](party-v23/rooms.csv)和[试玩记录表](party-v23/trials.csv) |
