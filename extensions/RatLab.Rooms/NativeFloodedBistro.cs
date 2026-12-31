@@ -19,9 +19,10 @@ internal static class NativeFloodedBistro
 
     // 前厅北墙的 z。水从这里往南变浅。
     internal const float Bow = 8.7f;
-    // 开局和沉到底时的水边 z、北墙水深（米）。倾角约 3 度到 4 度，都待试玩。
-    // 沉到底时壁炉 z = −0.1 处水深 0.19，低于 0.23 米高的木柴。北墙 0.8 米，鼠在水底满跳 1.16 米，跳得回水面。
-    private const float StartShore = 2f, EndShore = -2.8f, StartDepth = .35f, EndDepth = .80f;
+    // 开局和沉到底时的水边 z、北墙水深（米）。倾角 3 度到 3.7 度，都待试玩。
+    // 上限看三样：北窗餐桌的桌底离地 0.89 米，浮着的鼠从底下游过去不顶头；壁炉 z = −0.1 处水深 0.17，
+    // 低于 0.23 米高的木柴；鼠在水底满跳 1.16 米，跳得回水面。
+    private const float StartShore = 2f, EndShore = -2.8f, StartDepth = .35f, EndDepth = .74f;
     // 从开局沉到底要多少秒。四星局每项任务沉三分之一，约 7 秒，待试玩。
     private const float SinkSeconds = 20f;
 
@@ -36,6 +37,8 @@ internal static class NativeFloodedBistro
     internal static float SlopeAt(float sunk) => Mathf.Lerp(StartDepth, EndDepth, sunk) / (Bow - ShoreAt(sunk));
     /// <summary>这个位置的水面高度，地面是 0，岸上是负数。</summary>
     internal static float Surface(float z) => (z - ShoreAt(_sunk)) * SlopeAt(_sunk);
+    /// <summary>在不在这条船上。鼠窝和决斗、放逐、猜碗的场地都在餐厅东西两侧以外，不歪也没有水。</summary>
+    internal static bool Aboard(Vector3 at) => at.x > NativeFloodSurface.West && at.x < NativeFloodSurface.East;
     /// <summary>船里的「上」，垂直于水面。</summary>
     internal static Vector3 Up => new Vector3(0f, 1f, -SlopeAt(_sunk)).normalized;
 

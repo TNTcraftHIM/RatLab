@@ -54,9 +54,9 @@ internal static class NativeFloodTilt
     [HarmonyPostfix, HarmonyPatch(typeof(GameCamera), "LateUpdate")]
     private static void Tilt(GameCamera __instance)
     {
-        if (!NativeFloodedBistro.Active || __instance.InFreeModeOrEndOfGame)
-            return;
         var view = __instance.Cam.transform;
+        if (!NativeFloodedBistro.Active || __instance.InFreeModeOrEndOfGame || !NativeFloodedBistro.Aboard(view.position))
+            return;
         // 滑翔转弯的侧倾也绕同一根轴，先后都能叠加。
         var level = Quaternion.LookRotation(view.forward);
         view.rotation = Lean(level) * (Quaternion.Inverse(level) * view.rotation);

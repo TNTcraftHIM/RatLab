@@ -163,7 +163,7 @@
 | 拼房隔墙 43% 开门、13% 开洞 | `RoomPlan.cs roll` | 没有依据 · 只能试玩 | 没有记录 | 数抽出来的图有几条路 |
 | 挑战图最多 4 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 在范围内 | 鼠的出生点只错开三个位置，正好一厨三鼠 | 看 `BranchRound.cs` 的出生点 |
 | 宴厅两级跳台 0.68 和 1.36 米 | `NativeColossalBanquet.cs CatwalkTier1TopY` `NativeColossalBanquet.cs CatwalkTier2TopY` | 没有依据 · 在范围内 | 每级 0.68 米，在轻跳 0.49 和满跳 1.16 之间 | 还没实跳，要连跳两级 |
-| 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.80 米，倾角 3 度到 4 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 沉到底时壁炉处水深 0.19 米，低于木柴 0.231 米。北墙水深 0.80，低于鼠满跳 1.16 米，潜到底也跳得回来。倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
+| 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.74 米，倾角 3 度到 3.7 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 北窗餐桌的桌底离地 0.89 米，减去鼠高 0.20 和余量，浮着的鼠刚好游得过去。壁炉处水深 0.17 米，低于木柴 0.231 米。鼠满跳 1.16 米，潜到底也跳得回来。倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
 | 沉船餐厅从开局沉到底共 20 秒，四星局每项任务约 7 秒 | `NativeFloodedBistro.cs SinkSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看涨水时站在水边的人反应得过来吗 |
 | 打烊搬家坡高 0.99、宽 1.16 米 | `NativeClosingTime.cs RampHeight` `NativeClosingTime.cs RampWidth` | 没有依据 · 在范围内 | 低于原版 2 米摔晕高度。坡约 20°，跟失重厅的 19° 接近 | 厨师抱鼠走一遍 |
 | 失重厅坡高 1.00，浮桌 1.48，浮箱 1.10 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` | 推算 | 都低于[摔晕高度 2 米][规则]，最大一跳 0.48 米。[单人检查 73 项通过](../history/verification-to-v53.md) | 重跑失重厅检查 |

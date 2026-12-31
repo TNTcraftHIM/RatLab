@@ -343,6 +343,8 @@ internal static partial class RoomChecks
                 GravityRestored();
             if (ReorderLab.Choice == ReorderLab.ClosingTime)
                 ClosingRestored();
+            if (ReorderLab.Choice == ReorderLab.Flooded)
+                yield return FloodRestored();
             yield break;
         }
         if (delivery)

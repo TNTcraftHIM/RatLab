@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Collections;
-using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -19,7 +18,7 @@ internal static class NativeFloodSurface
     private const float North = NativeFloodedBistro.Bow + .1f, South = -3.4f;
     // 岸线外多铺一截，埋在地板下，波浪起伏时岸边不露网格边。
     private const float Hem = .4f;
-    private const int Columns = 42, Rows = 18;
+    private const int Columns = 34, Rows = 14;
     // 三道长波，合计起伏不到 2 厘米，待试玩。
     private static readonly (Vector2 Way, float Height, float Speed)[] Waves =
     {
@@ -29,7 +28,7 @@ internal static class NativeFloodSurface
     };
 
     // 真浪太平，灯下看不出棱面。只在法线上放大，待试玩。
-    private const float Facet = 10f;
+    private const float Facet = 8f;
 
     // 按水深上色的贴图：横向 8 米一循环，纵向 1 米水深。
     private const int DepthWide = 1024, DepthTall = 1024;
@@ -37,6 +36,8 @@ internal static class NativeFloodSurface
     // 白沫贴图每格 5 厘米。格点碰到家具或墙就画白，向外淡出两格。
     private const float Cell = .05f, Touch = .035f;
     private const int Wide = (int)((East - West) / Cell), Tall = (int)((North - South) / Cell);
+    // 每帧问这么多行，约 40 帧问完一遍，涨水的几秒里不会卡一下。
+    private const int RowsPerFrame = 6;
 
     private static readonly int BaseMap = Shader.PropertyToID("_BaseColorMap");
     private static readonly string[] Donors = { "Frituurpan/frituurpan/Cube.577", "Frituurpan (1)/frituurpan/Cube.505" };
@@ -48,16 +49,20 @@ internal static class NativeFloodSurface
     private static Material _water, _foam;
     private static Texture2D _depths, _rings;
     private static float _time, _ringed;
-    private static NativeArray<OverlapSphereCommand> _asks;
-    private static NativeArray<ColliderHit> _hits;
-    private static JobHandle _job;
+    private static readonly bool[] Solid = new bool[Wide * Tall];
+    private static int _row;
 
     internal static void Build(IReadOnlyList<GameObject> roots, Transform parent)
     {
         var donor = Donors.Select(path => Find(roots, path)).First(found => found).GetComponent<MeshRenderer>();
         _depths = Depths();
-        _rings = new Texture2D(Wide, Tall, TextureFormat.RGBA32, true) { name = "RatLab · Flood foam", hideFlags = HideFlags.DontSave,
-            wrapMode = TextureWrapMode.Clamp, anisoLevel = 8 };
+        _rings = new Texture2D(Wide, Tall, TextureFormat.RGBA32, true)
+        {
+            name = "RatLab · Flood foam",
+            hideFlags = HideFlags.DontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            anisoLevel = 8
+        };
         _water = Paint(donor.sharedMaterial, NativeFloodedBistro.WaterName, _depths);
         _foam = Paint(donor.sharedMaterial, NativeFloodedBistro.FoamName, _rings);
         _water.SetTextureScale(BaseMap, new Vector2(1f / DepthRepeat, 1f));
@@ -76,8 +81,9 @@ internal static class NativeFloodSurface
         // 渲染队列改成 3001 或 sortingOrder 改成 1 都不行，实测这个游戏里整层会消失。
         _foamMesh.bounds = Box(1f);
         _waterMesh.bounds = Box(40f);
-        Probe(NativeFloodedBistro.Sunk);
-        Ring();
+        _ringed = NativeFloodedBistro.Sunk;
+        _row = 0;
+        Probe(Tall);
     }
 
     private static Bounds Box(float below)
@@ -104,12 +110,6 @@ internal static class NativeFloodSurface
 
     internal static void Reset()
     {
-        if (_asks.IsCreated)
-        {
-            _job.Complete();
-            _asks.Dispose();
-            _hits.Dispose();
-        }
         foreach (var made in new Object[] { _waterMesh, _foamMesh, _water, _foam, _depths, _rings })
             if (made)
                 Object.Destroy(made);
@@ -122,13 +122,13 @@ internal static class NativeFloodSurface
     {
         _time += Time.deltaTime;
         Shape();
-        if (_asks.IsCreated)
+        if (_row == Tall && target != _ringed)
         {
-            if (_job.IsCompleted)
-                Ring();
+            _ringed = target;
+            _row = 0;
         }
-        else if (target != _ringed)
-            Probe(target);
+        if (_row < Tall)
+            Probe(Mathf.Min(RowsPerFrame, Tall - _row));
     }
 
     // 每个三角面各用各的顶点，法线取面的朝向，和原版一样有棱有角。
@@ -213,8 +213,14 @@ internal static class NativeFloodSurface
     // 岸边一道白沫，往里是一道道断开的浅色波纹，像画出来的水。水色先浅青，越深越沉。
     private static Texture2D Depths()
     {
-        var map = new Texture2D(DepthWide, DepthTall, TextureFormat.RGBA32, true) { name = "RatLab · Flood depth", hideFlags = HideFlags.DontSave,
-            wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, anisoLevel = 8 };
+        var map = new Texture2D(DepthWide, DepthTall, TextureFormat.RGBA32, true)
+        {
+            name = "RatLab · Flood depth",
+            hideFlags = HideFlags.DontSave,
+            wrapModeU = TextureWrapMode.Repeat,
+            wrapModeV = TextureWrapMode.Clamp,
+            anisoLevel = 8
+        };
         Color shallow = new(.46f, .90f, .86f, .30f), middle = new(.20f, .70f, .72f, .50f), deep = new(.10f, .50f, .58f, .66f),
             foam = new(.95f, 1f, 1f, .85f), ripple = new(.72f, .98f, .95f, .55f);
         // 每道波纹所在的水深，单位米。
@@ -250,27 +256,30 @@ internal static class NativeFloodSurface
         return map;
     }
 
-    // 在沉到 sunk 时的水面高度上逐格问一遍「这里有没有实物」。交给后台线程，不卡画面。
-    private static void Probe(float sunk)
+    // 在将要停住的水面高度上逐格问一遍「这里有没有实物」，问完整张再换贴图。
+    private static void Probe(int rows)
     {
-        _ringed = sunk;
-        float shore = NativeFloodedBistro.ShoreAt(sunk), slope = NativeFloodedBistro.SlopeAt(sunk);
-        _asks = new NativeArray<OverlapSphereCommand>(Wide * Tall, Allocator.Persistent);
-        _hits = new NativeArray<ColliderHit>(Wide * Tall, Allocator.Persistent);
+        float shore = NativeFloodedBistro.ShoreAt(_ringed), slope = NativeFloodedBistro.SlopeAt(_ringed);
+        using var asks = new NativeArray<OverlapSphereCommand>(Wide * rows, Allocator.TempJob);
+        using var hits = new NativeArray<ColliderHit>(Wide * rows, Allocator.TempJob);
         var filter = new QueryParameters(1, false, QueryTriggerInteraction.Ignore);
-        for (int row = 0; row < Tall; row++)
+        var writer = asks;
+        for (int i = 0; i < asks.Length; i++)
         {
             // 岸上的格子没有水，挪到地下问，问不到东西。浅处抬高一点，免得碰到地板。
-            float z = South + (row + .5f) * Cell, y = z > shore ? Mathf.Max(Touch + .02f, (z - shore) * slope) : -50f;
-            for (int column = 0; column < Wide; column++)
-                _asks[row * Wide + column] = new OverlapSphereCommand(new Vector3(West + (column + .5f) * Cell, y, z), Touch, filter);
+            float z = South + (_row + i / Wide + .5f) * Cell, y = z > shore ? Mathf.Max(Touch + .02f, (z - shore) * slope) : -50f;
+            writer[i] = new OverlapSphereCommand(new Vector3(West + (i % Wide + .5f) * Cell, y, z), Touch, filter);
         }
-        _job = OverlapSphereCommand.ScheduleBatch(_asks, _hits, 256, 1);
+        OverlapSphereCommand.ScheduleBatch(asks, hits, 256, 1).Complete();
+        for (int i = 0; i < hits.Length; i++)
+            Solid[_row * Wide + i] = hits[i].instanceID != 0;
+        _row += rows;
+        if (_row == Tall)
+            Ring();
     }
 
     private static void Ring()
     {
-        _job.Complete();
         var pixels = new Color32[Wide * Tall];
         for (int i = 0; i < pixels.Length; i++)
             pixels[i] = new Color32(242, 255, 255, 0);
@@ -278,7 +287,7 @@ internal static class NativeFloodSurface
         for (int row = 1; row < Tall - 1; row++)
             for (int column = 1; column < Wide - 1; column++)
             {
-                if (_hits[row * Wide + column].instanceID == 0)
+                if (!Solid[row * Wide + column])
                     continue;
                 for (int y = -1; y <= 1; y++)
                     for (int x = -1; x <= 1; x++)
@@ -289,8 +298,6 @@ internal static class NativeFloodSurface
             }
         _rings.SetPixels32(pixels);
         _rings.Apply(true);
-        _asks.Dispose();
-        _hits.Dispose();
     }
 
     private static Transform Find(IReadOnlyList<GameObject> roots, string path)

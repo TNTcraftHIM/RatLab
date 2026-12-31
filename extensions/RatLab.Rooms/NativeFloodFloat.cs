@@ -65,13 +65,13 @@ internal static class NativeFloodFloat
         Physics.IgnoreCollision(body, _deck, Under(__instance, body));
     }
 
-    internal static bool Under(RatController rat, CharacterController body)
+    private static bool Under(RatController rat, CharacterController body)
     {
         var box = body.bounds;
         float deck = NativeFloodedBistro.Surface(box.center.z) - Draft;
         if (box.min.y < deck - Slack)
             return true;
-        // 涨水把鼠顶在纸箱顶、笼顶或椅面下时放它沉下去，不然会被挤出去。
+        // 前半是玩家要下潜。后半是涨水把鼠顶在纸箱顶、笼顶或椅面下，放它沉下去，不然会被挤出去。
         return rat.IsControlled && rat.InFirstPersonVar.Value && InputController.instance.GetMove().y > 0f &&
                 rat.FirstPersonCameraPosition.forward.y < DiveLook ||
             Physics.Raycast(box.center, Vector3.up, box.extents.y + Slack, Ceilings, QueryTriggerInteraction.Ignore);

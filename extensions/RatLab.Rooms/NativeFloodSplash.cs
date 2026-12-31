@@ -108,7 +108,7 @@ internal static class NativeFloodSplash
         float scale = body.transform.lossyScale.y;
         float middle = body.transform.position.y + body.center.y * scale, half = body.height / 2f * scale + body.skinWidth;
         step.y = NativeFloodedBistro.Surface(step.z);
-        return step.y > middle - half && step.y < middle + half;
+        return NativeFloodedBistro.Aboard(step) && step.y > middle - half && step.y < middle + half;
     }
 
     private static void Splash(Vector3 at, int drops, Voices steps)
