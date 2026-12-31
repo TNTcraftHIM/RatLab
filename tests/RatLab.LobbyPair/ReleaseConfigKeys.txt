@@ -1,6 +1,5 @@
 ratlab.advanced	Chef	Breath
 ratlab.advanced	Chef	Cloak
-ratlab.advanced	Chef	Exile
 ratlab.advanced	Chef	Gambler
 ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	Hunter
@@ -36,7 +35,6 @@ ratlab.advanced	Rats	Fighter
 ratlab.advanced	Rats	Glider
 ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
-ratlab.advanced	Rats	Wildcard
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
 ratlab.advanced	Skills	CageCd
@@ -51,8 +49,6 @@ ratlab.advanced	Skills	CloakSpeed
 ratlab.advanced	Skills	DuelSeconds
 ratlab.advanced	Skills	DuelShots
 ratlab.advanced	Skills	DuelStunTenths
-ratlab.advanced	Skills	ExileMissCost
-ratlab.advanced	Skills	ExileSeconds
 ratlab.advanced	Skills	FighterCd
 ratlab.advanced	Skills	FighterTugs
 ratlab.advanced	Skills	GambleCooldown
@@ -77,7 +73,6 @@ ratlab.advanced	Skills	PuppetCd
 ratlab.advanced	Skills	PuppetCost
 ratlab.advanced	Skills	PuppetDrainTenths
 ratlab.advanced	Skills	RecallWindupTenths
-ratlab.advanced	Skills	RotationSeconds
 ratlab.advanced	Skills	Scarecrow
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
@@ -99,6 +94,11 @@ ratlab.advanced	Tarot	Tower
 ratlab.advanced	Tarot	WheelDown
 ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
+ratlab.advanced	exile	Enabled
+ratlab.advanced	exile	cost
+ratlab.advanced	exile	ring
+ratlab.advanced	exile	stay
+ratlab.advanced	exile	time
 ratlab.advanced	listen	Enabled
 ratlab.advanced	listen	cast
 ratlab.advanced	listen	extra-cd
@@ -125,6 +125,8 @@ ratlab.advanced	trickster	cooldown
 ratlab.advanced	trickster	decoy
 ratlab.advanced	wisp	Enabled
 ratlab.advanced	wisp	opacity
+ratlab.advanced	wildcard	Enabled
+ratlab.advanced	wildcard	rotation
 ratlab.qol	Cage	Rescue
 ratlab.qol	Cage	Sudoku
 ratlab.qol	Room	Players

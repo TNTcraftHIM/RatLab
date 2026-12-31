@@ -38,7 +38,6 @@ internal partial struct Tuning
     public byte CageCd;
     public byte RecallWindupTenths;
     public byte WallCost;
-    public byte RotationSeconds;
     public byte GlideSpeed;
     public byte GlideSprint;
     public byte PuppetCost;
@@ -111,7 +110,6 @@ internal partial struct Tuning
         CageCd = 60,
         RecallWindupTenths = 8,
         WallCost = 25,
-        RotationSeconds = 30,
         GlideSpeed = 25,
         GlideSprint = 45,
         PuppetCost = 5,
@@ -194,7 +192,7 @@ internal static class SkillRanges
         RecallWindupTenths = new(3, 30);
 
     internal static readonly SkillRange
-        WallCost = new(10, 60), RotationSeconds = new(10, 90),
+        WallCost = new(10, 60),
         GlideSpeed = new(0, 100), GlideSprint = new(0, 100),
         PuppetCost = new(1, 30), PuppetDrainTenths = new(1, 50), PuppetCd = new(5, 120),
         HuntSeconds = new(2, 20), HuntSpeed = new(5, 60), HuntPressure = new(0, 20);
@@ -242,7 +240,7 @@ internal static class SkillRanges
         EchoTenths.Contains(t.EchoTenths) && BreathSeconds.Contains(t.BreathSeconds) &&
         BreathCd.Contains(t.BreathCd) && CageCd.Contains(t.CageCd) &&
         RecallWindupTenths.Contains(t.RecallWindupTenths) && WallCost.Contains(t.WallCost) &&
-        RotationSeconds.Contains(t.RotationSeconds) && GlideSpeed.Contains(t.GlideSpeed) &&
+        GlideSpeed.Contains(t.GlideSpeed) &&
         GlideSprint.Contains(t.GlideSprint) && PuppetCost.Contains(t.PuppetCost) &&
         PuppetDrainTenths.Contains(t.PuppetDrainTenths) && PuppetCd.Contains(t.PuppetCd) &&
         HuntSeconds.Contains(t.HuntSeconds) && HuntSpeed.Contains(t.HuntSpeed) &&

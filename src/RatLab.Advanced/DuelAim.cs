@@ -23,11 +23,12 @@ internal static class DuelAim
             return false;
 
         // 用实际镜头位置，近裁面之前的薄墙也必须挡住准星。
-        var eye = rig.Cam.transform.position;
-        var aim = rig.Cam.ViewportPointToRay(new Vector3(.5f, .5f, 0f)).direction;
-        request = new DuelRequest { X = eye.x, Y = eye.y, Z = eye.z, Dx = aim.x, Dy = aim.y, Dz = aim.z };
+        request = View(rig.Cam.transform.position, rig.Cam.ViewportPointToRay(new Vector3(.5f, .5f, 0f)).direction);
         return request.Valid;
     }
+
+    internal static DuelRequest View(Vector3 eye, Vector3 aim) =>
+        new() { X = eye.x, Y = eye.y, Z = eye.z, Dx = aim.x, Dy = aim.y, Dz = aim.z };
 
     // 激光从按下的那一刻就画出来，碰没碰到鼠都画。返回真时才向房主请求决斗。
     internal static bool TryRequest(ChefController chef, out DuelRequest request)

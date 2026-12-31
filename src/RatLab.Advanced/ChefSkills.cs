@@ -34,7 +34,6 @@ internal static partial class ChefSkills
         ChefChoice.Lock();
         _pendingGun = null;
         Duel.Reset();
-        Exile.Reset();
         Gamble.Reset();
         _styles = null;
         _carryBoost = 0;
@@ -94,19 +93,11 @@ internal static partial class ChefSkills
             return false;
         var style = Style(chef.OwnerClientId);
         double now = chef.NetworkManager.ServerTime.Time;
-        if (!RequiresAim(style) || _cooldown.Remaining(now) > 0)
-            return false;
-        bool started = style == ChefStyle.Exile ? Exile.Begin(chef, request, now) : Duel.Begin(chef, request, now);
-        if (!started)
+        if (style != ChefStyle.Gunslinger || _cooldown.Remaining(now) > 0 || !Duel.Begin(chef, request, now))
             return false;
         ChefChoice.Lock();
         _pendingGun = null;
-        // 枪手等激光亮完、两人真的进场才扣，见 DuelEntered。
-        if (style == ChefStyle.Exile)
-        {
-            Stealth.Break(chef);
-            _cooldown.Spend(now);
-        }
+        // 等激光亮完、两人真的进场才扣冷却，见 DuelEntered。
         return true;
     }
 
@@ -118,8 +109,6 @@ internal static partial class ChefSkills
 
     // 赢了决斗，剩余冷却减半，让枪手能接着打。待试玩。
     internal static void DuelWon(double now) => _cooldown.Halve(now);
-
-    internal static void HalveExileCooldown(double now) => _cooldown.Halve(now);
 
     public static bool Begin(ChefController chef)
     {
@@ -186,7 +175,6 @@ internal static partial class ChefSkills
         if (!Gamble.Idle)
             changed |= Gamble.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Duel.Tick();
-        changed |= Exile.Tick();
         return changed;
     }
 

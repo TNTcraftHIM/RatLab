@@ -109,7 +109,7 @@ internal static partial class Jobs
         var skill = _deck.Next();
         _assigned[_wildcard] = skill;
         PrepareEnergy(_wildcard, skill);
-        _rotationAt = now + Tuning.Current.RotationSeconds;
+        _rotationAt = now + RoleRuntime.HostNumber(Job.Wildcard, Wildcard.Rotation);
         return true;
     }
 

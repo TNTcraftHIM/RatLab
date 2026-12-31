@@ -7,14 +7,12 @@ job.glider	飞鼠	Glider
 job.medium	通灵师	Medium
 job.puppeteer	傀儡师	Puppeteer
 job.mole	内鬼	Mole
-job.wildcard	百变鼠	Wildcard
 style.none	普通厨师	Chef
 style.scarecrow	守望者	Warden
 style.cloak	隐行者	Phantom
 style.shepherd	牧羊人	Shepherd
 style.hunter	追猎者	Hunter
 style.gunslinger	枪手	Gunslinger
-style.exile	放逐者	Exiler
 style.gambler	赌徒	Gambler
 duty.rat	鼠队	Rats
 duty.vanguard	先锋	Vanguard

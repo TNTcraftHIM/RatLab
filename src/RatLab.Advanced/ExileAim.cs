@@ -80,6 +80,7 @@ internal static class ExileAim
         bool others = false;
         foreach (var rat in GameManager.instance.RatControllers)
             others |= rat && Plugin.Seat(rat) != last && DuelAim.Eligible(rat, chef, tube: true);
+        float ring = Exiler.RingRadius;
         RatController picked = null;
         (int Offset, ulong Id) best = default;
         foreach (var rat in GameManager.instance.RatControllers)
@@ -88,7 +89,7 @@ internal static class ExileAim
                 continue;
             var bounds = rat.CharacterController.bounds;
             var centre = bounds.center;
-            if (!AimRules.Touches(centre.x - spot.x, bounds.min.y - spot.y, centre.z - spot.z,
+            if (!AimRules.Touches(centre.x - spot.x, bounds.min.y - spot.y, centre.z - spot.z, ring,
                     Radius(rat.CharacterController)) ||
                 !AimRules.MayBanish(last, Plugin.Seat(rat), others) || !DuelAim.Eligible(rat, chef, tube: true) ||
                 Physics.Linecast(new Vector3(spot.x, centre.y, spot.z), centre, Walls, QueryTriggerInteraction.Ignore) ||

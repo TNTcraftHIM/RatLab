@@ -72,13 +72,15 @@ internal static class RoleIntro
             input == null ? null : HudArt.Binding(input, pathOnly);
 
         // 登记过的职业可以写任意几个键，直接比较填好的两句。
-        string Own(string row) => role?.Words.Contains(row) == true && RoleRuntime.Sheet is { } sheet
+        string Own(Role owner, string row) => owner?.Words.Contains(row) == true && RoleRuntime.SheetFor(owner) is { } sheet
             ? NativeHud.Line(sheet, row) : "";
-        string use = Own(role?.Name + ".use"), more = Own(role?.Name + ".tip");
+        // 百变鼠上一行写借来的那一招怎么用，下一行写它自己的轮换规则。
+        string use = Own(role, role?.Name + ".use"),
+            more = wildcard ? Own(RoleRuntime.Of(Job.Wildcard), "wildcard.use") : Own(role, role?.Name + ".tip");
 
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
         var current = (frame.Job, frame.Style, wildcard, role != null ? use : Binding(primary, true),
-            role != null ? more : Binding(secondary, true),
+            role != null || wildcard ? more : Binding(secondary, true),
             ordinaryRat ? HudArt.Binding("Taunt", true) : null);
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
@@ -108,14 +110,11 @@ internal static class RoleIntro
             {
                 "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
                 "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
-                "job.wildcard" => Copy.Format(id, button, second, tuning.RotationSeconds),
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
                 "style.hunter" => Copy.Format(id, button, second, tuning.HuntSeconds),
                 "style.hunter.tip" => Copy.Format(id, button, second, interval, 2 * interval),
                 "style.gunslinger" => Copy.Format(id, button, second, tuning.DuelSeconds, tuning.DuelShots),
                 "style.gunslinger.tip" => Copy.Format(id, button, second, tuning.DuelStunTenths / 10d, DuelSupply.RewardRounds),
-                "style.exile" => Copy.Format(id, button, second, tuning.ExileSeconds),
-                "style.exile.tip" => Copy.Format(id, button, second, tuning.ExileMissCost),
                 "style.gambler" => Copy.Format(id, button, second, tuning.GambleRange),
                 "style.gambler.tip" => Copy.Format(id, button, second, tuning.GambleSeconds, GambleRules.ChaseSeconds),
                 _ => Copy.Format(id, button, second)
@@ -124,8 +123,6 @@ internal static class RoleIntro
         HudArt.Set(_title, title);
         if (role != null)
         {
-            if (wildcard)
-                more = Line("job.wildcard", first);
             HudArt.Set(_action, use);
             HudArt.Set(_tip, more == use ? "" : more);
             return;
@@ -138,7 +135,7 @@ internal static class RoleIntro
             _ => key
         };
         string action = Line(actionKey, first);
-        string tip = Line(wildcard ? "job.wildcard" : key + ".tip", ordinaryRat ? HudArt.Binding("Taunt") : first);
+        string tip = wildcard ? more : Line(key + ".tip", ordinaryRat ? HudArt.Binding("Taunt") : first);
         HudArt.Set(_action, action);
         HudArt.Set(_tip, tip == action ? "" : tip);
     }

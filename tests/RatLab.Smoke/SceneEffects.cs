@@ -189,6 +189,7 @@ internal static class AimFx
     // The ring is a mesh with a native alert above it. Keep only what the host told this player to draw.
     internal static void Play(Cast cast) =>
         UiProbe.ExileRings.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw));
+    internal static void Preview(ChefController chef) { }
 }
 
 internal static class ExileHud
@@ -460,7 +461,12 @@ internal static class FieldEffects
                 rats.Add(game.RatControllers[i].OwnerClientId, (Job)jobs[i]);
             for (int i = 0; i < game.ChefControllers.Count; i++)
                 chefs.Add(game.ChefControllers[i].OwnerClientId, (ChefStyle)styles[i]);
+            // Registered roles start with the round's first broadcast. Like the practice room, a later redraw starts them itself.
+            bool opened = Session.Epoch != 0 && Equals(typeof(Plugin).GetField("_opened",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null), Session.Epoch);
             Jobs.Start(rats, chefs, Restaurant.Layout);
+            if (opened)
+                RoleRuntime.Launch();
         };
     }
     public static void Clear()

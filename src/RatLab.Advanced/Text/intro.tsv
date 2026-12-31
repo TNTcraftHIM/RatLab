@@ -12,7 +12,6 @@ job.puppeteer	空手按 {0} 披上瞄准的物品，或用队友、鼠尸伪装�
 job.puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或掀碗时，你加速 2 秒	Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
 job.mole	你和厨师一起赢。厨师放手后，按 {0} 标记眼前的鼠	Win with the chef. Once released, press {0} to ping rats in sight.
 job.mole.tip	吃完食物能更快报点。厨师传送时你不动，也不掉物	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
-job.wildcard	每 {2} 秒换一次技能，可能轮空。每个技能保留自己的冷却和储备	Your skill changes every {2}s, sometimes to none. Each keeps its own cooldown and charge.
 job.gap	现在没有技能，先做任务或救队友。没有可借的技能时，整局都抽空	No skill now. Do tasks or free teammates. If no skills are available, every draw is blank.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.
 style.none.tip	留意任务声，拦住前来救援的鼠	Listen for tasks and intercept rescuers.
@@ -27,7 +26,5 @@ style.hunter	空手按 {0} 追猎 {2} 秒。循迹加速，笼内有鼠时更快
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
 style.gunslinger	空手按 {0} 召回枪。持枪按 {0} 发激光，沾到鼠就决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. With it, {0} fires a laser. Touch a rat to duel ({2}s, ammo {3}).
 style.gunslinger.tip	决斗中按 {1} 开枪。打中赢 {3} 发普通子弹，打空或超时就掉枪并眩晕 {2:0.#} 秒	Press {1} to fire. A hit wins {3} bullets. Out of shots or time, you drop the gun, stunned for {2:0.#}s.
-style.exile	空手瞄准一处，按 {0} 放下光圈，沾到的鼠去闯关，最多 {2} 秒。放空或鼠没通关，剩余冷却减半	Aim empty-handed and press {0} to drop a ring. A rat touching it is banished for up to {2}s. Cooldown halves if none does or it fails.
-style.exile.tip	跳缝和方向挑战各半。鼠每次失误扣 {2}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. Each miss costs {2}% Fullness. 3 misses or a timeout mark its return spot for 3s.
 style.gambler	空手按 {0}，随机拉一只 {2} 米内的鼠进厨房	Press {0} empty-handed to take a random rat within {2} m to the kitchen.
 style.gambler.tip	{2} 秒内走近按 {1} 揭碗。揭对自动放下，{3:0.#} 秒内再按 {1} 抓鼠	Get close and press {1} within {2}s to lift a bowl. If you're right, press {1} again within {3:0.#}s to grab the rat.

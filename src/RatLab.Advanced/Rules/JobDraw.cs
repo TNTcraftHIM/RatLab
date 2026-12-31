@@ -30,13 +30,12 @@ internal static class JobDraw
         new(Job.Fighter, RoleDuty.Vanguard),
         new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
         new(Job.Glider, RoleDuty.Ranger, repeatable: true),
-        new(Job.Wildcard, RoleDuty.Ranger),
         new(Job.Medium, RoleDuty.Support)
     };
     private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
     {
         (ChefStyle.Scarecrow, 1), (ChefStyle.Cloak, 1), (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1),
-        (ChefStyle.Gunslinger, 1), (ChefStyle.Exile, 1), (ChefStyle.Gambler, 1)
+        (ChefStyle.Gunslinger, 1), (ChefStyle.Gambler, 1)
     };
     private static readonly Dictionary<Job, RoleCard> Cards = new();
     private static readonly Dictionary<ChefStyle, int> StyleRats = new();

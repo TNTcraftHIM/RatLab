@@ -65,6 +65,8 @@ internal static partial class Scenarios
     {
         bool held = rat.IsHeldByChef;
         rat.TauntServerRpc();
+        if (_advanced == null)
+            return;
         var plugin = _advanced.GetType().Assembly;
         object Ask(string type, string method, object value) => plugin.GetType("RatLab.Advanced." + type, throwOnError: true)
             .GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic, null, new[] { value.GetType() }, null)
