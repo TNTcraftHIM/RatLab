@@ -136,7 +136,8 @@ internal static class JobDraw
     {
         enabled ??= EnabledByDefault;
         // 初抽和备选都按开局鼠数计算，普通鼠也算。中途离队不改派。
-        return Styles.Where(style => rats >= StyleRats[style] && enabled(style)).ToList();
+        // 最少鼠数写 1 就是不限，厨师独自开局也照样发。
+        return Styles.Where(style => Math.Max(rats, 1) >= StyleRats[style] && enabled(style)).ToList();
     }
 
     private static Dictionary<ulong, T> Deal<T>(IReadOnlyList<ulong> ids, List<T> pool, T ordinary, Func<int, int> pick)
