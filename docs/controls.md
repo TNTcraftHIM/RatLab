@@ -46,7 +46,7 @@
 
 **角色图标。** 开局教学、厨师流派选择和左下主技能条共用[角色图集](../src/RatLab.Advanced/RoleIcons.cs)。21 格包括 11 个可选鼠职、普通鼠、内鬼和 8 个厨师流派。联机和练习都按角色键取图，缺图时保留文字。修改 `guide/roles/` 下的原图后，用[图集脚本](../eng/role-icons.cjs)核对键名和图片。
 
-[任务锁](../src/RatLab.Advanced/GoalLock.cs)默认关闭。开启后以房主的截止时间为准，最后一星结束对局，不再开新锁。[`HudArt.TaskBottom`](../src/RatLab.Advanced/HudArt.cs) 和 [`DrawGoalLock`](../src/RatLab.Advanced/NativeHud.cs)按最后一行可见文字的下缘摆放倒计时。长任务换行时跟着下移，忽略末尾空行，保留原版的清单内容与任务划线。
+[任务锁](../src/RatLab.Advanced/GoalLock.cs)默认开启。以房主的截止时间为准，最后一星结束对局，不再开新锁。[`HudArt.TaskBottom`](../src/RatLab.Advanced/HudArt.cs) 和 [`DrawGoalLock`](../src/RatLab.Advanced/NativeHud.cs)按最后一行可见文字的下缘摆放倒计时。长任务换行时跟着下移，忽略末尾空行，保留原版的清单内容与任务划线。
 
 [翻牌](../src/RatLab.Advanced/Tarot.cs)由房主结算一次，展示期 4 秒。切语言、开关 Tab 或恢复显示都不续时。猜碗、决斗、放逐的当事人先看自己的操作界面。恋人配对双方按本人视角看分给谁或收到多少点，其他收件人只见姓名和结果。示例见[同一张牌给谁看](game-copy.md#同一张牌给谁看)。
 
