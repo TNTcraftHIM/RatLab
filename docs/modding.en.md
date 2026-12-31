@@ -134,11 +134,11 @@ if (issue != null)
 
 ## 4. Make a map
 
-No code needed. A map is a tiny text file that you draw in an offline editor. The editor is only in Chinese, so the button names are given below with their meaning.
+No code needed. A map is a tiny text file that you draw in an offline editor. The editor starts in your browser's language and has a switch at the top.
 
 1. Download [room-editor.html](../extensions/RatLab.Rooms/Editor/room-editor.html) from this repository and open it in a browser. That one file is enough and works offline. The packages on the mod sites don't include it.
-2. Press 打开样例 (open sample) and edit the sample. Pick a room letter and click cells to paint rooms. Click the edge between two rooms to switch between wall, chef door and rat hole. On the right, choose where the bell (服务铃) and sink (水槽) go. 试守 (test a guard) shows how rats get around when the chef holds one door.
-3. When the right side says 可以导出 (ready to export), press 导出 Practice.room (export). The file must be called exactly `Practice.room`. If the browser added "(1)", remove it.
+2. Press **Open sample** and edit the sample. Pick a room letter and click cells to paint rooms. Click the edge between two rooms to switch between wall, chef door and rat hole. On the right, choose where the bell and the sink go. **Guard test** shows how rats get around when the chef holds one door.
+3. When the right side says **Ready to export**, press **Export Practice.room**. The file must be called exactly `Practice.room`. If the browser added "(1)", remove it.
 4. **The host** puts it at `BepInEx\config\RatLab\Layouts\Practice.room`. Create the last two folders if they are missing. With a manual install this is in the game folder. With a mod manager it is in the profile folder.
 5. In the lobby, the host opens **F8 → Maps & Rooms**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**. The file is read once at the start of each round, so a new file counts from the next round.
 

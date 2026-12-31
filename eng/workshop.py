@@ -8,7 +8,7 @@ from package import BUNDLE, ROOT, write_package
 
 EDITOR = ROOT / "extensions/RatLab.Rooms/Editor"
 HOST_PATH = "BepInEx/config/RatLab/Layouts/Practice.room"
-OVERLAYS = {"ScreenedHatch": "传菜窗", "SplitDining": "分席厅"}
+OVERLAYS = {"ScreenedHatch": "传菜窗 Serving hatch", "SplitDining": "分席厅 Split dining room"}
 
 
 def build(destination):
@@ -18,13 +18,13 @@ def build(destination):
         subprocess.run(["node", str(EDITOR / "build-workshop.cjs"), str(folder)], check=True)
         for key, name in OVERLAYS.items():
             data = (folder / f"Layouts/{key}.room").read_bytes()
-            write_package(folder / f"{name}-房主.zip", {HOST_PATH: data})
+            write_package(folder / f"{name} - 房主 Host.zip", {HOST_PATH: data})
         files = {f.relative_to(folder).as_posix(): f.read_bytes() for f in folder.rglob("*") if f.is_file()}
         archive = Path(scratch) / f"{BUNDLE}-MapKit.zip"
         digest = write_package(archive, files)
         destination.mkdir(parents=True, exist_ok=False)
         for key, data in files.items():
-            target = destination / "地图工坊" / key
+            target = destination / "地图工坊 Map workshop" / key
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
         (destination / archive.name).write_bytes(archive.read_bytes())
