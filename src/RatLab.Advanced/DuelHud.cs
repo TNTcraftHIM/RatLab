@@ -36,7 +36,7 @@ internal static partial class NativeHud
         float left = (float)Math.Min(3, 3 - age);
         bool failed = cast.Kind == EffectKind.ExileFailed;
         if (failed)
-            ReportPoint(screen, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left, sound: true);
+            ReportPoint(screen, cast.Actor, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left);
         Notify(Exiler.Text[failed ? "exile.failed" : "exile.returned"], left);
     }
 

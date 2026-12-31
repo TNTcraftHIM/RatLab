@@ -21,6 +21,8 @@ internal static class HudArt
     public static readonly Vector2 CheckPrompt = new(.5f, .7f);
     // 量自原版：右下按键行、左上任务清单和右上消息都是 26 号白字。长句最多缩到它的八成。
     internal const float RowSize = 26, SmallestRow = 21, RowHeight = 34;
+    // 右下按键行的键帽是 22 号，不加粗。
+    internal const float KeySize = 22;
     // 原版饥饿条的红橙，只用来写危险。
     internal static readonly Color Danger = new Color32(255, 97, 76, 255);
     private static readonly Dictionary<(TMP_FontAsset Font, Material Base), Material> OutlinedMaterials = new();
