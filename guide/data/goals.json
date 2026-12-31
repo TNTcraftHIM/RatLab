@@ -388,7 +388,7 @@
     "id": "Poisonable.PoisonFoodServerRpc",
     "kind": "陷阱",
     "roles": "厨师、老鼠",
-    "detail": "厨师持鼠药对可投毒食物操作 3 秒，消耗一次药量并留下毒迹。吃完后饱食度仍按原物品增减，中毒约 10 秒后死亡。再吃普通食物不能解毒。",
+    "detail": "原版中，厨师持鼠药对可投毒食物操作 3 秒，消耗一次药量并留下毒迹。吃完后饱食度仍按原物品增减，中毒约 10 秒后死亡。再吃普通食物不能解毒。",
     "source": "Poisonable / RatEatable.FinishEating / RatController.Update"
   },
   {

@@ -44,7 +44,7 @@ function Read-SeatPeers([string]$Events, [string]$PacketEvents) {
             if ($line -cnotmatch "\[Trio17\] $role t=$number (.+)$") { throw "$role invalid log prefix $line" }
             $Matches[1]
         })
-        foreach ($check in 'exact plugin set and version','ritual scaling defaults off','baseline native profile isolated','Steam disabled',
+        foreach ($check in 'exact plugin set and version','no ritual scaling setting is bound','baseline native profile isolated','Steam disabled',
             'NGO loopback start','correct lobby role','no NGO bindings after disconnect','exit native profile isolated') {
             if (@($lines -ceq "OK $check").Count -ne 1) { throw "$role expected one $check" }
         }

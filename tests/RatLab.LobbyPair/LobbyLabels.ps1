@@ -43,11 +43,12 @@ function Import-LobbyLabels([string]$EvidencePath) {
     $labels = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     foreach ($table in $tables.Keys) {
         $prefix = if ($table -cin 'api','roles','tarot') { "$($table):" } else { '' }
+        $owner = if ($table -cin 'settings','roles','tarot') { 'ratlab.advanced' } else { "ratlab.$table" }
         $entries = if ($saved) { $saved[$table] } else { [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $tables[$table])) }
         foreach ($entry in $entries) {
             $fields = $entry.Split([char]9)
             if (!$entry -or $fields[0] -ceq 'key') { continue }
-            $labels.Add($prefix + $fields[0],@($fields[1],$fields[2]))
+            $labels.Add($prefix + $fields[0],@($fields[1],$fields[2],$owner))
         }
     }
     return $labels
@@ -70,15 +71,57 @@ function Get-LobbyModuleName([string]$Id, [bool]$InEnglish, [switch]$Details) {
     return $name
 }
 
-function Get-LobbyLabel([string]$TokenText, [bool]$English = $false) {
+function Get-LobbyLabel([string]$TokenText, [bool]$English = $false, [string]$Module = '') {
     $parts = $TokenText.Split(',')
     $pair = $catalog[$parts[0]]
-    if (!$pair) { throw "Unknown lobby label $TokenText" }
+    if (!$pair -or ($Module -and $pair[2] -cne $Module)) { throw "Unknown lobby label $TokenText" }
+    if ($TokenText.Length -gt 192 -or $parts.Count -gt 4) { throw "Bad arguments $TokenText" }
     $template = $pair[[int]$English]
     $values = [object[]]::new($parts.Length - 1)
     for ($i = 0; $i -lt $values.Length; $i++) {
-        if (!$template.Contains("{$i") -or $parts[$i+1] -cnotmatch '^-?\d+(\.\d+)?$') { throw "Bad arguments $TokenText" }
-        $values[$i] = [decimal]::Parse($parts[$i+1],[Globalization.CultureInfo]::InvariantCulture)
+        $item = $parts[$i+1]
+        if (!$template.Contains("{$i")) { throw "Bad arguments $TokenText" }
+        if ($item.StartsWith('$')) {
+            $child = $catalog[$item.Substring(1)]
+            if (!$child -or $child[2] -cne $pair[2] -or !$child[[int]$English] -or $child[[int]$English].Contains('{')) {
+                throw "Bad reference $TokenText"
+            }
+            $values[$i] = $child[[int]$English]
+        } else {
+            if ($item.Length -gt 16 -or $item -cnotmatch '^-?\d+(\.\d+)?$') { throw "Bad arguments $TokenText" }
+            $values[$i] = [decimal]::Parse($item,[Globalization.CultureInfo]::InvariantCulture)
+            if ($values[$i].ToString([Globalization.CultureInfo]::InvariantCulture) -cne $item) { throw "Bad arguments $TokenText" }
+        }
     }
-    return [string]::Format([Globalization.CultureInfo]::InvariantCulture,$template,$values)
+    try { return [string]::Format([Globalization.CultureInfo]::InvariantCulture,$template,$values) }
+    catch [FormatException] { throw "Bad arguments $TokenText" }
+}
+
+# This fixture has complete bilingual tables. Only same-version modules omit the D-row text.
+# Resolve a separate copy so the files, digest comparison and byte budget stay on the original wire.
+function Expand-LobbyNotes([string]$Wire, [string[]]$CompactModules, [hashtable]$Cache) {
+    $rows = $Wire.Split([char]10)
+    $owner = ''
+    $compact = $false
+    for ($i = 0; $i -lt $rows.Length; $i++) {
+        $row = $rows[$i]
+        if ($row.StartsWith("P`t") -and $row -cmatch '^P\t(ratlab\.[a-z]+)\t') {
+            $owner = $Matches[1]
+            $compact = $owner -cin $CompactModules
+        }
+        if (!$row.StartsWith("D`t")) { continue }
+        $short = $row.StartsWith("D`t`t@")
+        if ($short -ne $compact) { throw "Wrong note encoding $owner $role-$stage" }
+        if (!$short) { continue }
+        $token = $row.Substring(4)
+        $key = "$owner|$token"
+        if (!$Cache.ContainsKey($key)) {
+            $zh = Get-LobbyLabel $token $false $owner
+            $en = Get-LobbyLabel $token $true $owner
+            if (!$zh -or !$en -or $en -cmatch '[\u3400-\u9fff]') { throw "Invalid bilingual note $token" }
+            $Cache[$key] = "D`t$zh`t@$token"
+        }
+        $rows[$i] = $Cache[$key]
+    }
+    return $rows -join [char]10
 }

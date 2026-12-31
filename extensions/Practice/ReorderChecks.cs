@@ -280,6 +280,10 @@ internal static partial class RoomChecks
                 ReorderLab.East => layout == 12,
                 ReorderLab.OpenKitchen => layout == 13,
                 ReorderLab.GravityAnomaly => layout == 15,
+                ReorderLab.Storm => layout == 17,
+                ReorderLab.Colossal => layout == 21,
+                ReorderLab.Mirror => layout == 22,
+                ReorderLab.Flooded => layout == 23,
                 ReorderLab.ClosingTime => layout == 16,
                 _ => layout is >= 1 and <= 9 && layout == ReorderLab.Choice
             };
@@ -301,15 +305,18 @@ internal static partial class RoomChecks
                 yield return CheckCircuitGoals();
             yield break;
         }
-        if (ReorderLab.Choice is ReorderLab.OpenKitchen or ReorderLab.GravityAnomaly or ReorderLab.ClosingTime)
+        if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.ClosingTime)
         {
             if (_failed != 0)
                 yield break;
+            if (ReorderLab.Choice >= ReorderLab.Storm)
+                ManualMapFixtures(layout);
             yield return ReorderLab.Choice switch
             {
                 ReorderLab.OpenKitchen => CheckOpenKitchen(),
                 ReorderLab.GravityAnomaly => CheckGravityAnomaly(),
-                _ => CheckClosingTime()
+                ReorderLab.ClosingTime => CheckClosingTime(),
+                _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };
             Check("reorder routes keep the original draw and score", count == game.RestaurantRatingVar.Value &&
                 LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
@@ -317,10 +324,12 @@ internal static partial class RoomChecks
             NativeReorder.Reset();
             yield return Delay(.3f);
             var roots = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects();
-            Check("reorder restores the dining room and removes both map roots", !NativeReorder.Active &&
+            Check("reorder restores the dining room and removes the map overlay", !NativeReorder.Active &&
                 !NativeOpenKitchen.Active && !NativeGravityAnomaly.Active &&
                 !roots.Any(o => o && o.name is NativeOpenKitchen.RootName or NativeGravityAnomaly.RootName) &&
                 !GameObject.Find("Minimap/RatLab · Floor plan"));
+            if (ReorderLab.Choice >= ReorderLab.Storm)
+                ManualMapFixtures(0);
             if (ReorderLab.Choice is ReorderLab.OpenKitchen or ReorderLab.ClosingTime)
                 OpenKitchenRestored();
             if (ReorderLab.Choice is ReorderLab.GravityAnomaly or ReorderLab.ClosingTime)

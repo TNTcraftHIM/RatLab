@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using BepInEx;
 using BepInEx.Bootstrap;
@@ -48,6 +49,10 @@ public sealed class LobbySyncTests : IDisposable
     private static byte[] Packet(byte kind, uint token, string text) =>
         [kind, .. BitConverter.GetBytes(token), .. Encoding.UTF8.GetBytes(text)];
 
+    private static void ExpectIssue(ulong client, string module, string reported) =>
+        Assert.Equal<(ulong, string, string)?>((client, module, reported),
+            LobbySync.ModuleIssue("ratlab.advanced", Version, Version));
+
     private void Poll(float at)
     {
         Time.unscaledTime = at;
@@ -67,6 +72,36 @@ public sealed class LobbySyncTests : IDisposable
         Assert.NotEqual(0u, token);
         Assert.Equal(Packet(1, token, Local), report.Bytes);
         return token;
+    }
+
+    [Fact]
+    public void GuestReportsOnlyActiveRatLabModules()
+    {
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Chainloader.PluginInfos["ratlab.advanced"].Instance.enabled = false;
+        Poll(0);
+        // The enabled other.mod and the disabled ratlab.advanced are both outside this report.
+        var packet = Assert.Single(Bus.Sent).Bytes;
+        Assert.Equal(Packet(1, BitConverter.ToUInt32(packet, 1), Api), packet);
+        Assert.Equal(Api, LobbySync.Local);
+        Assert.Equal(0, LobbySync.Omitted);
+    }
+
+    [Fact]
+    public void ADisabledHostModuleCannotUseItsEarlierReport()
+    {
+        const string id = "ratlab.advanced";
+        Poll(0);
+        Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
+        Assert.True(LobbySync.AllClientsReportModule(id, Version));
+        Chainloader.PluginInfos[id].Instance.enabled = false;
+        Assert.False(LobbySync.AllClientsReportModule(id, Version));
+        ExpectIssue(0, id, null);
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.api", Version));
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Assert.False(LobbySync.AllClientsReportModule(id, Version));
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.api", Version));
     }
 
     [Theory]
@@ -374,7 +409,8 @@ public sealed class LobbySyncTests : IDisposable
         Bus.Inject(7, [1, 17], TestProtocol.Lobby);
         Bus.Inject(7, [.. valid, 0xff], TestProtocol.Lobby);
         foreach (string invalid in new[] { "", "other=" + Version, "ratlab.config=" + Version, "ratlab.api=oops",
-            Api + "|" + Api, Api + "|ratlab.advanced=" + Version, Api + "\n", Api + "\0", new string('x', 513) })
+            "other.mod=" + Version + "|" + Api, Api + "|" + Api, Api + "|ratlab.advanced=" + Version,
+            Api + "\n", Api + "\0", new string('x', 513) })
             Bus.Inject(7, Packet(1, 17, invalid), TestProtocol.Lobby);
         Poll(1);
         Assert.Empty(Bus.Sent);
@@ -422,6 +458,7 @@ public sealed class LobbySyncTests : IDisposable
     [InlineData("0.0.36")]
     [InlineData("0.0.37")]
     [InlineData("0.0.38")]
+    [InlineData("0.0.55")] // 沿用 v53 频道的旧版仍不识别快速下药位。
     [InlineData("0.0.330")]
     public void ExpandedGoalsAndChallengesRequireTheSameLoadedVersionOnEveryCurrentConnection(string previous)
     {
@@ -446,6 +483,152 @@ public sealed class LobbySyncTests : IDisposable
         Assert.True(LobbySync.AllClientsReportModule(module, Version));
         _net.ConnectedClients[0] = new object();
         Assert.False(LobbySync.AllClientsReportModule(module, Version));
+    }
+
+    [Theory]
+    [InlineData(GameState.InitializingGame)]
+    [InlineData(GameState.InGame)]
+    public void AnUnconfirmedGuestRetriesOnceWhenStarting(GameState next)
+    {
+        uint token = Guest();
+        Bus.Inject(0, Packet(2, token, $"0\t{Api}\n7\t{Api}\n\nwrong own report"), TestProtocol.Lobby);
+        Game.CurrentGameState.Value = next;
+        Game.CurrentGameState.Value = GameState.InGame;
+        Poll(40);
+        Assert.Equal(2, Bus.Sent.Count);
+        var retry = Bus.Sent[1];
+        Assert.Equal(Packet(1, token, Local), retry.Bytes);
+        Assert.Equal(TestProtocol.Lobby, retry.Channel);
+        Assert.Equal(NetworkManager.ServerClientId, retry.Id);
+        Assert.Equal(NetworkDelivery.ReliableSequenced, retry.Delivery);
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
+        Assert.Equal(0, _net.DisconnectSubscribers);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AConfirmedOrDetachedGuestDoesNotSendAtDeparture(bool confirmed)
+    {
+        uint token = Guest();
+        if (confirmed)
+            Bus.Inject(0, Packet(2, token, $"0\t{Api}\n7\t{Local}\n\n"), TestProtocol.Lobby);
+        else
+            _net.ShutdownInProgress = true;
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Assert.Single(Bus.Sent);
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+    }
+
+    [Fact]
+    public void MatchChecksCoreThenGameplayWithoutChangingSingleModuleChecks()
+    {
+        const string advanced = "ratlab.advanced";
+        const string old = "0.0.55";
+        Poll(0);
+        ExpectIssue(7, null, null);
+        Bus.Inject(7, Packet(1, 1, Api), TestProtocol.Lobby);
+        ExpectIssue(7, advanced, null);
+        Bus.Inject(7, Packet(1, 2, $"{advanced}={Version}|ratlab.api={old}"), TestProtocol.Lobby);
+        ExpectIssue(7, "ratlab.api", old);
+        Assert.True(LobbySync.AllClientsReportModule(advanced, Version));
+        Bus.Inject(7, Packet(1, 3, $"{advanced}={old}|{Api}"), TestProtocol.Lobby);
+        ExpectIssue(7, advanced, old);
+        Bus.Inject(7, Packet(1, 4, Local), TestProtocol.Lobby);
+        Assert.Null(LobbySync.ModuleIssue(advanced, Version, Version));
+        _net.ConnectedClients[7] = new object();
+        ExpectIssue(7, null, null);
+    }
+
+    [Theory]
+    [InlineData(GameState.InitializingGame)]
+    [InlineData(GameState.InGame)]
+    public void OnlyAnOriginalConnectionsFirstValidReportCanCompleteTheOpeningDraw(GameState next)
+    {
+        Poll(0);
+        LobbySync.Publish("old lobby");
+        Game.CurrentGameState.Value = next;
+        Assert.True(Bus.Registered(TestProtocol.Lobby));
+        Assert.Empty(LobbySync.Reports);
+        Assert.Empty(LobbySync.Snapshot);
+        Bus.Inject(7, Packet(2, 1, Local), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, 0, Local), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, 1, "invalid"), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, 1, new string('x', 513)), TestProtocol.Lobby);
+        Bus.Inject(7, [.. Packet(1, 1, Local), 0xff], TestProtocol.Lobby);
+        ExpectIssue(7, null, null);
+        Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, 2, Api), TestProtocol.Lobby);
+        Game.CurrentGameState.Value = GameState.InGame;
+        LobbySync.Publish("late lobby");
+        Poll(2);
+        Assert.Null(LobbySync.ModuleIssue("ratlab.advanced", Version, Version));
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(LobbySync.Reports);
+        Assert.Empty(LobbySync.Snapshot);
+        LobbySync.FinishLoading();
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Assert.Empty(LobbySync.Local);
+    }
+
+    [Fact]
+    public void AReportedMissingModuleIsFrozenEvenWhenAnotherClientCanStillReport()
+    {
+        _net.ConnectedClients.Add(9, new object());
+        Poll(0);
+        Bus.Inject(7, Packet(1, 1, Api), TestProtocol.Lobby);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Bus.Inject(7, Packet(1, 2, Local), TestProtocol.Lobby);
+        Bus.Inject(9, Packet(1, 3, Local), TestProtocol.Lobby);
+        ExpectIssue(7, "ratlab.advanced", null);
+        Assert.True(LobbySync.AllClientsReportModule("ratlab.api", Version));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LateReportsIgnoreReusedIdsAndNewConnections(bool replace)
+    {
+        Poll(0);
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        if (replace)
+            _net.ConnectedClients[7] = new object();
+        else
+            _net.ConnectedClients.Add(9, new object());
+        Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
+        Bus.Inject(9, Packet(1, 2, Local), TestProtocol.Lobby);
+        ExpectIssue(replace ? 7ul : 9ul, null, null);
+        Game.CurrentGameState.Value = GameState.InLobby;
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Poll(1);
+        Assert.Single(LobbySync.Reports);
+        Assert.False(LobbySync.AllClientsReportModule("ratlab.advanced", Version));
+    }
+
+    [Fact]
+    public void OpeningCallbacksCannotChangeTheCompatibilityDecision()
+    {
+        Poll(0);
+        Game.CurrentGameState.Value = GameState.InGame;
+        bool called = false;
+        Round.Started += _ =>
+        {
+            called = true;
+            Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
+            ExpectIssue(7, null, null);
+        };
+        try
+        {
+            typeof(Round).GetMethod("Begin", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, [Game]);
+            Assert.True(called);
+            Assert.False(Bus.Registered(TestProtocol.Lobby));
+            Assert.Empty(LobbySync.Local);
+        }
+        finally
+        {
+            Round.Shutdown();
+        }
     }
 
     [Theory]
@@ -569,6 +752,8 @@ public sealed class LobbySyncTests : IDisposable
         RatLab.Advanced.Session.Poll();
         Assert.Null(old.Handler);
         Game.CurrentGameState.Value = GameState.InGame;
+        Assert.True(Bus.Registered(TestProtocol.Lobby));
+        LobbySync.FinishLoading();
         Assert.False(Bus.Registered(TestProtocol.Lobby));
         Assert.NotNull(Bus.Handler);
         Assert.Equal(1, _net.DisconnectSubscribers);

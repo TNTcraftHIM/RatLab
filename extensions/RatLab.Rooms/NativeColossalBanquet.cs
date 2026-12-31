@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using Object = UnityEngine.Object;
+using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
@@ -119,7 +120,6 @@ internal static class NativeColossalBanquet
         internal string Id;
         internal Vector3 Center;
         internal Transform VisualHolder;
-        internal Bounds VisualBounds;
         internal Bounds ColliderBounds;
         internal float TopY;
         internal readonly List<Transform> AttachedProps = new();
@@ -128,7 +128,6 @@ internal static class NativeColossalBanquet
     private sealed class ChandelierSnapshot
     {
         internal Lamp Lamp;
-        internal string Name;
         internal bool InitialLightEnabled;
         internal Material InitialMaterial;
         internal readonly List<(GameObject Obj, bool ActiveSelf)> ActiveStates = new();
@@ -222,12 +221,9 @@ internal static class NativeColossalBanquet
     private static ColossalDriver _driver;
 
     internal static bool Active => _root && _root.activeSelf;
-    internal static int ColossalTableCount => _tables.Count;
-    internal static int ColossalChairCount => _chairs.Count;
     internal static int FeastPropCount { get; private set; }
     internal static int PortalDrapeCount { get; private set; }
     internal static int BanquetLightCount { get; private set; }
-    internal static int AwakenedChandelierCount => _chandeliers.Count;
     internal static string TableDonorName { get; private set; }
     internal static string ChairDonorName { get; private set; }
     internal static string CurtainDonorName { get; private set; }
@@ -242,32 +238,6 @@ internal static class NativeColossalBanquet
         SokLoc.instance.CurrentLanguage is "Chinese (Simplified)" or "Chinese (Traditional)"
             ? "巨人宴厅"
             : "Giant Feast";
-
-    internal static Bounds GetTableVisualBounds(int index) => _tables[index].VisualBounds;
-    internal static Bounds GetTableColliderBounds(int index) => _tables[index].ColliderBounds;
-    internal static Vector3 GetTableCenter(int index) => _tables[index].Center;
-    internal static float GetTableTopY(int index) => _tables[index].TopY;
-    internal static Bounds GetChairVisualBounds(int index) => _chairs[index].VisualBounds;
-    internal static Bounds GetChairColliderBounds(int index) => _chairs[index].ColliderBounds;
-    internal static Vector3 GetChairCenter(int index) => _chairs[index].Center;
-
-    internal static bool TryGetChandelierInitial(string name, out bool initialRootActive, out bool initialLightEnabled, out Material initialMaterial)
-    {
-        foreach (var snap in _chandeliers)
-        {
-            if (snap.Name == name)
-            {
-                initialRootActive = snap.ActiveStates.Count > 0 && snap.ActiveStates[0].ActiveSelf;
-                initialLightEnabled = snap.InitialLightEnabled;
-                initialMaterial = snap.InitialMaterial;
-                return true;
-            }
-        }
-        initialRootActive = false;
-        initialLightEnabled = false;
-        initialMaterial = null;
-        return false;
-    }
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -531,7 +501,6 @@ internal static class NativeColossalBanquet
                 center.x - visBounds.center.x,
                 FloorFlushY - visBounds.min.y,
                 center.z - visBounds.center.z);
-            visBounds = MeasureMeshBounds(holder);
         }
 
         // 复合静态木质碰撞体：桌身实心块（0..topY）避免 2.36m 厨师撞头或鼠钻底卡死，防攀顶盖（topY..4.02m）杜绝站上 >=1.95m 桌面。
@@ -561,7 +530,6 @@ internal static class NativeColossalBanquet
             Id = id,
             Center = center,
             VisualHolder = holder,
-            VisualBounds = visBounds,
             ColliderBounds = colBounds,
             TopY = topY
         };
@@ -622,7 +590,6 @@ internal static class NativeColossalBanquet
                     spec.Center.x - visBounds.center.x,
                     FloorFlushY - visBounds.min.y,
                     spec.Center.z - visBounds.center.z);
-                visBounds = MeasureMeshBounds(holder);
             }
 
             // 椅体实心木质碰撞柱（0..4.02m），避免鼠卡在椅背内侧或跳上 >=1.95m 椅面。
@@ -632,15 +599,7 @@ internal static class NativeColossalBanquet
             col.GetComponent<BoxCollider>().size = new Vector3(ChairFootprintXZ, AntiClimbTopY, ChairFootprintXZ);
             col.AddComponent<SurfaceData>().MySurfaceType = SurfaceType.Wood;
 
-            _chairs.Add(new PropRecord
-            {
-                Id = spec.Id,
-                Center = spec.Center,
-                VisualHolder = holder,
-                VisualBounds = visBounds,
-                ColliderBounds = new Bounds(col.transform.position, new Vector3(ChairFootprintXZ, AntiClimbTopY, ChairFootprintXZ)),
-                TopY = visBounds.max.y
-            });
+            _chairs.Add(new PropRecord { Center = spec.Center, VisualHolder = holder });
         }
     }
 
@@ -931,7 +890,7 @@ internal static class NativeColossalBanquet
     private static void WakeChandeliers(IReadOnlyList<GameObject> roots)
     {
         _chandeliers.Clear();
-        var lamps = roots.SelectMany(go => go ? go.GetComponentsInChildren<Lamp>(true) : Array.Empty<Lamp>()).ToArray();
+        var lamps = Object.FindObjectsByType<Lamp>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         float tolSqr = SwitchTolerance * SwitchTolerance;
 
         foreach (var (name, pos) in DormantChandelierSpecs)
@@ -940,7 +899,7 @@ internal static class NativeColossalBanquet
             float bestSqr = float.MaxValue;
             foreach (var lamp in lamps)
             {
-                if (!lamp || lamp.name != name || !lamp.MyLight)
+                if (!lamp || lamp.name != name || !lamp.MyLight || !roots.Contains(lamp.transform.root.gameObject))
                     continue;
                 if (lamp.transform.parent && !lamp.transform.parent.gameObject.activeInHierarchy)
                     continue;
@@ -960,7 +919,6 @@ internal static class NativeColossalBanquet
             var snap = new ChandelierSnapshot
             {
                 Lamp = match,
-                Name = name,
                 InitialLightEnabled = match.MyLight.enabled,
                 InitialMaterial = match.BulbRenderer ? match.BulbRenderer.sharedMaterial : null
             };
@@ -1086,7 +1044,6 @@ internal static class NativeColossalBanquet
                             prop.position += delta;
                     }
                 }
-                record.VisualBounds = MeasureRendererBounds(record.VisualHolder);
             }
         }
     }
@@ -1234,7 +1191,7 @@ internal static class NativeColossalBanquet
             var t = FindPath(roots, path);
             if (t && t.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh &&
                 t.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled && !mr.isPartOfStaticBatch &&
-                mr.sharedMaterials != null && mr.sharedMaterials.Length > 0 && mr.sharedMaterials.All(m => m))
+                mr.sharedMaterials is { Length: > 0 } materials && materials.All(m => m))
                 return t;
         }
         return null;
@@ -1305,9 +1262,8 @@ internal static class NativeColossalBanquet
                 continue;
             if (staticCandleOnly && !IsCandleStaticAncestorChain(mf.transform, node))
                 continue;
-            if (mf.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled &&
-                !mr.isPartOfStaticBatch && mr.sharedMaterials != null &&
-                mr.sharedMaterials.Length > 0 && mr.sharedMaterials.All(m => m))
+            if (mf.TryGetComponent<MeshRenderer>(out var mr) && mr.enabled && !mr.isPartOfStaticBatch &&
+                mr.sharedMaterials is { Length: > 0 } materials && materials.All(m => m))
                 return true;
         }
         return false;
@@ -1362,33 +1318,6 @@ internal static class NativeColossalBanquet
             if (child.gameObject.activeSelf)
                 CloneVisualOnly(child, copy, shadowMode, filter);
         return copy;
-    }
-
-    private static Bounds MeasureMeshBounds(Transform root)
-    {
-        bool initialized = false;
-        var result = default(Bounds);
-        foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
-        {
-            if (!mf || !mf.sharedMesh)
-                continue;
-            var b = mf.sharedMesh.bounds;
-            var t = mf.transform;
-            for (int ix = -1; ix <= 1; ix += 2)
-                for (int iy = -1; iy <= 1; iy += 2)
-                    for (int iz = -1; iz <= 1; iz += 2)
-                    {
-                        var corner = t.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3(ix, iy, iz)));
-                        if (!initialized)
-                        {
-                            result = new Bounds(corner, Vector3.zero);
-                            initialized = true;
-                        }
-                        else
-                            result.Encapsulate(corner);
-                    }
-        }
-        return result;
     }
 
     private static Bounds MeasureRendererBounds(Transform root)

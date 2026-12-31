@@ -53,7 +53,7 @@ try {
     Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v53 wire layout'
     Test-TrioRejection host ' action=5' ' action=4' 'v53 wire layout'
     Test-TrioRejection $pilot ' cast=40' ' cast=36' 'v53 wire layout'
-    Test-TrioRejection host ' OK ritual scaling defaults off' ' missing altar preset' 'ordinary altar preset'
+    Test-TrioRejection host ' OK no ritual scaling setting is bound' ' missing altar setting check' 'removed altar setting'
     Test-TrioRejection host ' OK role cage check defaults on and follows the host fixture' ' missing cage preset' 'cage timing preset'
     Test-TrioRejection $pilot ' OK v53 wire sizes' ' missing layout check' 'v53 wire sizes'
     Test-TrioRejection $shell ' PASS checks=' ' FAIL unexpected packet checks=' 'failed'

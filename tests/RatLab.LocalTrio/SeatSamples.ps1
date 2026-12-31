@@ -26,7 +26,7 @@ if ($synthetic) {
 }
 function New-SeatHeader {
     "boot token=$Token batch=True loopback=127.0.0.1:27841"
-    'OK exact plugin set and version','OK ritual scaling defaults off','OK role cage check defaults on and follows the host fixture','OK v53 wire sizes'
+    'OK exact plugin set and version','OK no ritual scaling setting is bound','OK role cage check defaults on and follows the host fixture','OK v53 wire sizes'
     if ($Scenario -ceq 'Props') { 'OK props request=52 bowl=23' }
     'channel=ratlab.advanced.v53 payload=383 frame=379 report=32 cast=40 action=5 aimed=8 tuning=67 sight=29'
     "plugins=$version maps=False MVID=$('a'*32),$('b'*32),$('c'*32),$('d'*32)"
@@ -79,7 +79,7 @@ function Test-SeatWire {
     Test-SeatRejection one 'OK v53 wire sizes' 'OK v51 wire sizes' 'v53 wire sizes'
     Test-SeatRejection one 'OK v53 wire sizes' 'OK v52 wire sizes' 'v53 wire sizes'
     Test-SeatRejection one 'OK v53 wire sizes' 'OK v48 wire sizes' 'v53 wire sizes'
-    Test-SeatRejection host 'OK ritual scaling defaults off' 'OK scaling on' 'ritual scaling defaults off'
+    Test-SeatRejection host 'OK no ritual scaling setting is bound' 'OK scaling on' 'no ritual scaling setting is bound'
     Test-SeatRejection host 'OK role cage check defaults on and follows the host fixture' 'OK skipped' 'cage timing preset'
     Test-SeatRejection host "plugins=$([regex]::Escape($version)) " 'plugins=0.0.51 ' 'four modules'
     Test-SeatRejection host "plugins=$([regex]::Escape($version)) " 'plugins=0.0.52 ' 'four modules'

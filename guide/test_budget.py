@@ -599,6 +599,34 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(alert["groups"]["point"], ["mark_pickup", "show_alert"])
         self.assertEqual({case["used"] for case in alert["cases"] if not case["results"]}, {True, False})
 
+    def test_poison_and_trap_alerts_are_independent_of_the_bait_timer(self):
+        poison = self.moves["poison.alert"]
+        seconds = float(source_value("PoisonGuard.cs", r"const float Seconds\s*=\s*([\d.]+)f;"))
+        self.assertEqual(seconds, 0.8)
+        settings = {idea["name"]: idea["play"] for idea in self.ideas if idea["name"] in ("毒饵警报", "鼠夹与受伤")}
+        self.assertIn("毒饵警报和快速下药默认关闭，可分别开启", poison["trigger"])
+        self.assertIn("原版下药需 3 秒", poison["cost"])
+        self.assertIn(f"全员同版且开启「快速下药」后，按住左键 {seconds:g} 秒", poison["cost"])
+        self.assertIn("每份毒饵只报一次", poison["cost"])
+        self.assertIn("只开警报，下药仍需 3 秒", settings["毒饵警报"])
+        self.assertIn("只开快速下药不会触发毒饵警报", settings["毒饵警报"])
+        labels = build.translations("settings.tsv")
+        self.assertEqual(labels["host.fast-poison"], ("快速下药", "Quick poisoning"))
+        for note in labels["map.fast-poison"]:
+            self.assertIn("0.8", note)
+            self.assertIn("3", note)
+        for template in ("template.html", "card.html"):
+            page = (budget.HERE / template).read_text(encoding="utf-8")
+            self.assertIn("快速下药（Quick poisoning）", page)
+            self.assertIn(f"全员同版且开启后，按住左键 {seconds:g} 秒下药。其他情况沿用原版的 3 秒", page)
+            self.assertIn("只开快速下药不会触发毒饵警报", page)
+        self.assertIn("鼠和杂物触发时提示相同", settings["鼠夹与受伤"])
+        for group, item in (("actions", "Poisonable"), ("inputs", "Interact_LMB"),
+                            ("goals", "Poisonable.PoisonFoodServerRpc"), ("items", "rat_poison")):
+            with self.subTest(item=item):
+                entry = next(row for row in build.load(group) if row["id"] == item)
+                self.assertRegex(entry["detail"], r"原版.*3 秒")
+
     def test_catalogue_separates_stock_queries_from_plugin_sources(self):
         root = budget.HERE.parent / "src"
         for status, project in (("进阶", "RatLab.Advanced"), ("QoL", "RatLab.QoL")):
@@ -795,18 +823,22 @@ class CatalogueTests(unittest.TestCase):
         for key in ("show_marker", "refresh_point"):
             self.assertIn(f"{mark:g} 秒", atoms[key])
 
-    def test_balance_update_is_on_the_top_page_and_only_restores_twelve_sliders(self):
+    def test_balance_update_is_on_the_top_page_and_only_restores_fourteen_sliders(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         options = (advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
         reset = re.findall(r"_values\.(\w+)\s*=\s*n,\s*(?:10,\s*)?rebalanced:\s*true", options)
         self.assertCountEqual(reset, [
             "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths",
             "ScoutRest", "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
-            "GambleSeconds"])
+            "GambleSeconds", "FighterTugs", "DuelStunTenths"])
         with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         self.assertEqual(labels["skill.rebalance"], f"应用本版平衡（{len(reset)} 项）")
         self.assertEqual(labels["skill.rebalance-current"], f"已采用本版平衡（{len(reset)} 项）")
+        english = build.translations("settings.tsv")
+        self.assertEqual(english["skill.rebalance"][1], f"Apply balance ({len(reset)} values)")
+        for name in ("presses to escape", "stun on loss"):
+            self.assertIn(name, english["skill.rebalance-scope"][1].lower())
         host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
         draw = host.split("void Draw(Panel panel)", 1)[1].split("\n    }", 1)[0]
         self.assertEqual(host.count("_skills.BalanceUpdate(panel);"), 1)
@@ -815,17 +847,26 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn('panel.Button(Text["skill.rebalance"])', options)
         tuning = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
         synced = set(re.findall(r"\bpublic byte (\w+);", tuning))
-        self.assertEqual(len(synced - set(reset)), 55)
+        self.assertEqual(len(synced - set(reset)), 53)
         seconds = int(re.search(r"\bGambleSeconds\s*=\s*(\d+)", tuning)[1])
+        presses = int(re.search(r"\bFighterTugs\s*=\s*(\d+)", tuning)[1])
+        stun = int(re.search(r"\bDuelStunTenths\s*=\s*(\d+)", tuning)[1]) / 10
+        self.assertEqual((presses, stun), (8, 1.5))
+        self.assertIn(f"{presses} 次（{presses // 2} 组）", self.moves["fighter.escape"]["trigger"])
+        self.assertIn(f"眩晕 {stun:g} 秒", self.moves["gunslinger.duel"]["cost"])
+        self.assertIn("原枪掉在脚边", self.moves["gunslinger.duel"]["cost"])
         for page in ("template.html", "card.html"):
             guide = (budget.HERE / page).read_text(encoding="utf-8")
             for key in ("skill.rebalance", "skill.rebalance-current"):
                 self.assertIn(labels[key], guide)
             self.assertIn(f"赌徒猜碗时限恢复到 {seconds} 秒", guide)
-            self.assertIn("其余 55 项同步参数", guide)
+            self.assertIn("其余 53 项同步参数", guide)
+            self.assertIn(f"格斗家挣脱所需按键恢复到 {presses} 次", guide)
+            self.assertIn(f"枪手落败眩晕恢复到 {stun:g} 秒", guide)
         guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        self.assertIn("旧键 <code>DecoyTenths</code> 和 <code>Boost</code> 的自定义值不会迁移", guide)
         for key in ("skill.scan-rest", "skill.warning", "skill.listen-scan", "skill.echo", "skill.listen-root",
-                    "skill.gamble-time"):
+                    "skill.gamble-time", "skill.escape", "skill.duel-stun"):
             name = labels[key].split("（")[0]
             self.assertIn(name, labels["skill.rebalance-scope"])
             self.assertIn(name, guide)
@@ -880,7 +921,7 @@ class CatalogueTests(unittest.TestCase):
                 pages[key] = advanced + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
         self.assertEqual(len(pages), 20)
-        self.assertEqual(len(index), 136)
+        self.assertEqual(len(index), 137)
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -911,15 +952,17 @@ class CatalogueTests(unittest.TestCase):
                                  if path.startswith(pages["page.common"] + " → ")),
                          {pages["page.common"]: 7, pages["page.cooldowns"]: 3})
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 128, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 129, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
         self.assertEqual(index["[Match] CageCheck"], home + "开笼时机判定")
         self.assertEqual(index["[Match] ScaleRitualUses"], home + "法阵次数随鼠数调整")
-        self.assertEqual(sum(value.startswith(home.removesuffix(" → ")) for value in index.values()), 17)
+        self.assertEqual(sum(value.startswith(home.removesuffix(" → ")) for value in index.values()), 18)
         self.assertNotIn("[Match] BottleCheck", index)
         self.assertEqual(index["[Match] PoisonAlarm"], home + "毒饵警报")
+        self.assertEqual(index["[Match] FastPoison"], home + "快速下药")
+        self.assertEqual(list(index).index("[Match] FastPoison"), list(index).index("[Match] PoisonAlarm") + 1)
         self.assertEqual(index["[Match] FillRoles"], home + "全员职业")
         self.assertEqual(index["[Chef] Breath"], home + "厨师通用 → 屏息")
         self.assertEqual(index["[Match] MoveEmptyCage"], home + "厨师通用 → 厨师可搬空笼")
@@ -977,6 +1020,7 @@ class CatalogueTests(unittest.TestCase):
         plugin = " ".join((advanced / "Plugin.cs").read_text(encoding="utf-8").split())
         self.assertIn('"Enabled", "host.enabled", detail: Roles, initial: false', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
+        self.assertIn('"FastPoison", "host.fast-poison", false', host)
         self.assertIn('"Tasks", "host.tasks", detail: TaskRules, initial: false', host)
         self.assertIn("sameVersion = (tasks || roles) && Panel.AllClientsReportModule(Id, Panel.Version)", plugin)
         self.assertIn("ready = tasks && sameVersion", plugin)
@@ -984,6 +1028,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("Session.BeginMatch(roles || ready, roles, features)", plugin)
         self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & (TaskFeatures.Phone | TaskFeatures.CageCheck)", plugin)
         self.assertIn("if (roles && sameVersion && _settings.CageCheck) features |= TaskFeatures.CageCheck", plugin)
+        self.assertIn("if (roles && sameVersion && _settings.FastPoison) features |= TaskFeatures.FastPoison", plugin)
         self.assertIn('_cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check")', host)
         self.assertIn("CageCheck => Requested && _cageCheck.Enabled", host)
         self.assertIn("CageCheck = 16", (advanced / "Rules/Frame.cs").read_text(encoding="utf-8"))
@@ -1119,7 +1164,7 @@ class CatalogueTests(unittest.TestCase):
         index = build.settings_index(rooms=table)
         aliases = build.setting_search_names(index, table)
         fields = ["Mode", "Room", "Screen", "Drawing", "Layout"]
-        self.assertEqual(len(index), 136)
+        self.assertEqual(len(index), 137)
         self.assertEqual(list(index)[-5:], ["[Match] " + key for key in fields])
         for field in fields:
             default = "Restaurant" if field == "Mode" else "0"
@@ -1132,7 +1177,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
-            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与仓库对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌",
+            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与仓库对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌"
+            " · 血月烛海 · 巨人宴厅 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
         self.assertEqual(index["[Match] Screen"], root + "原版餐厅 → 桌间隔断 · " + table["rooms.screens"][0])
@@ -1163,23 +1209,45 @@ class CatalogueTests(unittest.TestCase):
             (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
             (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
             (12, "rooms.tables"), (13, "rooms.cross"),
+            (18, "rooms.storm-layout"), (19, "rooms.colossal-layout"), (20, "rooms.mirror-layout"),
+            (21, "rooms.flooded-layout"), (22, "rooms.closing-layout"),
         ])
         self.assertEqual(pool, [16, 17])
         annexes = build.room_labels(plugin, "Annexes")
         self.assertEqual(annexes, ["rooms.random", "rooms.store", "rooms.office", "rooms.sorting",
                                    "rooms.turned-store", "rooms.turned-office", "rooms.pantry"])
         by_number = dict(enumerate(annexes)) | manual | {11: "rooms.random-reorder"}
-        self.assertEqual(sorted(by_number), list(range(18)))
+        self.assertEqual(sorted(by_number), list(range(len(by_number))))
         for key in by_number.values():
             zh, en = table[key]
             self.assertEqual(aliases[en.lower()], zh, key)
         for lang, ranges in ((0, {0: "（1～5）", 11: "（16、17）"}), (1, {0: " (1–5)", 11: " (16, 17)"})):
-            expected = [f"{i} {table[by_number[i]][lang]}{ranges.get(i, '')}" for i in range(18)]
+            expected = [f"{i} {table[by_number[i]][lang]}{ranges.get(i, '')}" for i in sorted(by_number)]
             self.assertEqual(table["rooms.variants"][lang].split(" · "), expected)
             for key in (*manual.values(), "rooms.random-reorder"):
                 self.assertTrue(table[key + "-note"][lang].strip(), key)
             for key in ("rooms.reorder-rules", "rooms.reorder-settings"):
                 self.assertTrue(table[key][lang].strip(), key)
+
+    def test_manual_map_entries_follow_the_live_pick_list_and_keep_new_maps_out_of_random(self):
+        rooms = build.translations("rooms.tsv", build.ROOMS)
+        titles, pool = build.restaurant_maps()
+        lines = list(build.manual_map_lines(rooms, titles))
+        self.assertEqual(len(lines), len(titles))
+        for line, (number, key) in zip(lines, titles.items()):
+            zh, en = rooms[key]
+            self.assertTrue(line.startswith(f'{number}「{zh}」（<span lang="en">{en}</span>）'), key)
+            self.assertTrue(line.endswith(rooms[key + "-note"][0]), key)
+        for number, zh, en in ((18, "血月烛海", "Blood Moon"), (19, "巨人宴厅", "Giant Feast"),
+                               (20, "盗梦镜厅", "Mirror Hall"), (21, "洪灾跳板厅", "Flooded Bistro"),
+                               (22, "打烊搬家", "Closing Time")):
+            self.assertEqual(rooms[titles[number]], (zh, en))
+            self.assertNotIn(number, pool)
+        for file in ("template.html", "card.html"):
+            source = (budget.HERE / file).read_text(encoding="utf-8")
+            self.assertEqual(source.count("__ROOM_MANUAL__"), 1)
+            self.assertIn("__ROOM_COUNT__ 种整厅重排", source)
+            self.assertIn("这五张图只可手选，尚未完成联机实测", source)
 
     def test_reorder_titles_reject_ambiguous_or_unreachable_choices(self):
         source = ('ManualMaps = { (16, 25, Example, "rooms.first"), (17, 26, 15, "rooms.second"), }; '

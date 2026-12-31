@@ -70,10 +70,12 @@ public sealed partial class TrioProbe
         var selected = AccessTools.Method(route, "Selected");
         bool Accepts(int option, int code) => (bool)selected.Invoke(null, new object[] { option, 0, code, 0 });
         var choose = AccessTools.Method(route, "Choose");
-        foreach (var (room, code, expected) in new[] { (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
-            (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12), (16, 25, 13), (17, 26, 15) })
+        var manualIndex = AccessTools.Method(route, "ManualIndex");
+        for (int i = 0; i < ManualRoutes.Length; i++)
         {
-            Require((byte)encode.Invoke(null, new object[] { room, false }) == code &&
+            var (room, code, expected, _, _) = ManualRoutes[i];
+            Require((int)manualIndex.Invoke(null, new object[] { room }) == i &&
+                (byte)encode.Invoke(null, new object[] { room, false }) == code &&
                 (int)decode.Invoke(null, new object[] { code }) == room && (int)layout.Invoke(null, new object[] { code }) == expected &&
                 Accepts(room + 1, code) && Accepts(12, code) == (room is 16 or 17),
                 $"manual room {room} code {code} layout {expected}");
@@ -121,8 +123,9 @@ public sealed partial class TrioProbe
     {
         if (string.IsNullOrEmpty(Snapshot))
             return false;
-        // The first host snapshot can still say one player while the guest is joining.
-        if (!Snapshot.Contains("D\t已连入 2 人\t"))
+        // Wait for the capture following both reports. A two-player snapshot may predate negotiation.
+        string connected = CompactNotes("ratlab.qol") ? "" : "已连入 2 人";
+        if (!Snapshot.Contains($"D\t{connected}\t@room.connected,2\n"))
             return false;
         var lines = SnapshotRows;
         return lines[0] == "P\t\t" && lines.Contains("D\t已连入 2 人") &&
@@ -132,9 +135,9 @@ public sealed partial class TrioProbe
             lines.Count(s => s.StartsWith("F\t" + RatsPath + "/", StringComparison.Ordinal)) == RatJobs.Length &&
             RatJobs.All(job => lines.Contains($"F\t{RatsPath}/job.{job.Key.ToLowerInvariant()}\t{job.Title}\t" +
                 (job.Key is "Magician" or "Wisp" ? "0" : "1"))) &&
-            lines.Contains($"B\t{Poison}\t0") && lines.Contains($"B\t{Priority}\t0") && lines.Contains($"B\t{Phone}\t1") &&
+            lines.Contains($"B\t{Poison}\t0") && lines.Contains($"B\t{FastPoison}\t0") &&
+            lines.Contains($"B\t{Priority}\t0") && lines.Contains($"B\t{Phone}\t1") &&
             lines.Contains($"B\t{CageTiming}\t1") &&
-            lines.Contains($"B\t{RitualUses}\t0") &&
             lines.Contains($"B\t{MoveCage}\t1") && lines.Contains($"B\t{CageHunger}\t1") &&
             lines.Contains($"B\t{Ovens}\t1") && lines.Contains($"B\t{Toilets}\t1") && lines.Contains($"B\t{Heist}\t1") &&
             lines.Contains($"B\t{Relight}\t1") &&
@@ -171,13 +174,13 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "Tasks") == Host &&
             Setting<bool>("advanced", "Match", "RandomPhone") == Host &&
             Setting<bool>("advanced", "Match", "CageCheck") == Host &&
-            Setting<bool>("advanced", "Match", "ScaleRitualUses") != Host &&
             Setting<bool>("advanced", "Match", "GoalPriority") != Host &&
             Setting<bool>("advanced", "Match", "GoalOvens") == Host &&
             Setting<bool>("advanced", "Match", "GoalToilets") == Host &&
             Setting<bool>("advanced", "Match", "GoalHeist") == Host &&
             Setting<bool>("advanced", "Match", "GoalRelight") == Host &&
             Setting<bool>("advanced", "Match", "PoisonAlarm") != Host &&
+            Setting<bool>("advanced", "Match", "FastPoison") != Host &&
             Setting<bool>("advanced", "Match", "CageHunger") == Host &&
             Setting<bool>("advanced", "Match", "MoveEmptyCage") == Host &&
             Setting<bool>("advanced", "Rats", "Wisp") != Host &&
@@ -190,6 +193,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Chef", "Exile") != Host &&
             Setting<int>("advanced", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
             Setting<int>("advanced", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
+            Setting<int>("advanced", "Skills", "DuelStunTenths") == (Host ? 30 : 15) &&
             Setting<int>("advanced", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
             Setting<int>("advanced", "Skills", "ScoutRest") == (Host ? 6 : 12) &&
             Setting<int>("advanced", "Skills", "SpiritRest") == (Host ? 0 : 10) &&
@@ -232,7 +236,8 @@ public sealed partial class TrioProbe
                 DefaultIs("Match", "PoisonAlarm", false) && DefaultIs("Match", "GoalPriority", false),
                 "eleven mouse jobs and eight chef styles default on, poison and priority default off");
             Require(DefaultIs("Match", "CageCheck", true), "cage timing defaults on");
-            Require(DefaultIs("Match", "ScaleRitualUses", false), "scaled ritual uses default off");
+            Require(!advanced.Any(k => k.Section == "Match" && k.Key == "ScaleRitualUses"), "ritual scaling not bound");
+            Require(DefaultIs("Match", "FastPoison", false), "quick poisoning defaults off");
             Require(DefaultIs("Match", "RandomPhone", true), "random phone number defaults on");
             Require(DefaultIs("Match", "CageHunger", true), "cage hunger defaults on");
             Require(DefaultIs("Match", "MoveEmptyCage", true), "move empty cage defaults on");
@@ -247,8 +252,10 @@ public sealed partial class TrioProbe
                 (int)AccessTools.Field(AdvancedType("Session"), field ?? name + "Bytes").GetValue(null) == bytes &&
                 Marshal.SizeOf(AdvancedType(name)) == bytes - sizeof(uint);
             int Code(string type, string name) => Convert.ToInt32(Enum.Parse(AdvancedType(type), name));
+            Require(Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "All") == 63,
+                "quick poisoning flag 32, all features 63");
             Require(Code("TaskFeatures", "CageCheck") == 16 && Code("TaskFeatures", "Bottle") == 2 &&
-                Code("TaskFeatures", "Phone") == 8 && Code("TaskFeatures", "All") == 31 &&
+                Code("TaskFeatures", "Phone") == 8 &&
                 Marshal.OffsetOf(AdvancedType("Frame"), "TrapMeters").ToInt32() == 254 &&
                 Marshal.OffsetOf(AdvancedType("Frame"), "Features").ToInt32() == 258 &&
                 Marshal.OffsetOf(AdvancedType("TaskFrame"), "Features").ToInt32() == 28 &&
@@ -289,14 +296,15 @@ public sealed partial class TrioProbe
             foreach (var (key, initial, min, max) in new[]
             {
                 ("TarotCooldown", 30, 10, 120), ("GambleRange", 6, 2, 12), ("GambleSeconds", 6, 2, 10),
-                ("GambleCooldown", 30, 15, 120)
+                ("GambleCooldown", 30, 15, 120), ("DuelStunTenths", 15, 5, 100)
             })
                 Require(config.TryGetEntry<int>("Skills", key, out var value) && (int)value.DefaultValue == initial &&
                     value.Description.AcceptableValues is AcceptableValueRange<int> limit && limit.MinValue == min &&
                     limit.MaxValue == max, $"{key} default {initial} and range {min} to {max}");
             Require(config.TryGetEntry<int>("Skills", "FighterTugs", out var presses) &&
-                (int)presses.DefaultValue == 10 && presses.Description.AcceptableValues is AcceptableValueRange<int> range &&
-                range.MinValue == 2 && range.MaxValue == 30, "fighter default 10 and range 2 to 30");
+                (int)presses.DefaultValue == 8 && presses.Description.AcceptableValues is AcceptableValueRange<int> range &&
+                range.MinValue == 2 && range.MaxValue == 30, "fighter default 8 and range 2 to 30");
+            Log($"preset fighter={presses.Value} duelStun={Setting<int>("advanced", "Skills", "DuelStunTenths")}");
             Require(config.TryGetEntry<int>("Skills", "GunRecallCd", out var recall) &&
                 (int)recall.DefaultValue == 90 && recall.Description.AcceptableValues is AcceptableValueRange<int> duration &&
                 duration.MinValue == 30 && duration.MaxValue == 180, "gun recall default 90 and range 30 to 180");
@@ -412,6 +420,27 @@ public sealed partial class TrioProbe
         string text = string.Join(" | ", VisibleRows.Select(r => r.name + "=" + string.Join("/", Texts(r))));
         Log($"view={stage} active=[{text.Replace('\r', ' ').Replace('\n', ' ')}]");
     }
+    private static void CheckRolePageBounds()
+    {
+        UnityEngine.Canvas.ForceUpdateCanvases();
+        var body = (RectTransform)Body;
+        var screen = (RectTransform)body.parent.parent;
+        var corners = new Vector3[4];
+        body.GetWorldCorners(corners);
+        var area = screen.rect;
+        bool Fits(Vector3 world)
+        {
+            var local = screen.InverseTransformPoint(world);
+            return local.x >= area.xMin - .5f && local.x <= area.xMax + .5f &&
+                local.y >= area.yMin - .5f && local.y <= area.yMax + .5f;
+        }
+        // The host has one extra row for Reset this page. Ignore the paper background on both peers.
+        int count = Rows.Count(r => r.name != "Edge");
+        Require(count == (Host ? 16 : 15) && corners.All(Fits) &&
+            body.GetComponentsInChildren<TextMeshProUGUI>().All(label => Visible(label) && !label.isTextTruncated),
+            $"role page rows={count} readable and inside screen");
+    }
+
     private static void NavigationOnly(bool values)
     {
         if (Host)
@@ -560,7 +589,7 @@ public sealed partial class TrioProbe
         yield return Open(RulesTitle, Combined);
         NavigationOnly(true);
         Require(Combined(), "independent role and task controls");
-        Require(BalanceView(false), "twelve balance values before switches on rules");
+        Require(BalanceView(false), "fourteen balance values before switches on rules");
         Dump("rules");
         Picture("rules");
         yield return OpenDetails(RoleTitle, RulesTitle, RolesEnabled);
@@ -569,6 +598,7 @@ public sealed partial class TrioProbe
             !Value("总人数", "12", true), "advanced enable and role settings");
         Require(FindRow("Note", Preview), "one rat role preview on versus");
         Require(!Rows.Any(BalanceRow), "no balance controls on role details");
+        CheckRolePageBounds();
         Dump("advanced");
         Picture("advanced");
         Require(Value(Traps, ToggleText(false)), "traps on role page only");
@@ -672,10 +702,7 @@ public sealed partial class TrioProbe
         NavigationOnly(true);
         Dump("shepherd");
         yield return Back("厨师流派", () => Chefs(false));
-        yield return OpenDetails("枪手", "厨师流派", () =>
-            SkillSteps(("skill.duel-time", 10, 1), ("skill.duel-shots", 3, 1), ("skill.duel-stun", 30, 10),
-                ("skill.gun-recall-cd", 90, 1)) &&
-            NoteFromCatalog("chef.gunslinger", 10, 3, 3));
+        yield return OpenDetails("枪手", "厨师流派", () => GunslingerPage(30));
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "disabled gunslinger opens without enabling");
         Dump("gunslinger");

@@ -23,6 +23,30 @@ public sealed partial class Panel : BaseUnityPlugin
     public static bool AllClientsReportModule(string id, string version) =>
         LobbySync.AllClientsReportModule(id, version);
 
+    /// <summary>开局核对本机和每条连接的核心与指定模块。同版时返回 null，否则给房主首位未通过者及原因。</summary>
+    public static string MatchVersionIssue(string id, string version)
+    {
+        if (LobbySync.ModuleIssue(id, version, Version) is not { } issue)
+            return null;
+        var player = Round.ControlledPlayer(issue.Client);
+        string name = player ? PlayerName(player.UserNameVar.Value.ToString()) : "";
+        if (name.Length == 0 || name.IndexOf('<') >= 0 || name.IndexOf('>') >= 0)
+        {
+            // 与模组状态页一样按连接编号排序，不把网络编号当作玩家序号。
+            int seat = 1;
+            var game = GameManager.instance;
+            if (game && game.IsHost)
+                foreach (ulong client in game.NetworkManager.ConnectedClientsIds)
+                    if (client < issue.Client)
+                        seat++;
+            name = Text.Format("lobby.player", seat);
+        }
+        string why = issue.Module == null ? Text["lobby.missing"] :
+            issue.Reported == null ? Text["lobby.disabled"] + " " + ModuleName(issue.Module) :
+            Text["lobby.mismatch"] + " " + ModuleName(issue.Module) + " " + issue.Reported;
+        return name + " · " + why;
+    }
+
     /// <summary>注册模组的设置入口。用插件 GUID 作为唯一标识，卸载时释放返回的句柄。</summary>
     public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
         bool versusOnly = true) => RegisterOptions(id, words, title, draw, Array.Empty<TextTable>(), versusOnly);
@@ -116,7 +140,7 @@ public sealed partial class Panel : BaseUnityPlugin
     private static bool _expand;
     private static (GameManager Game, int RoundId, string Text, string Subtitle, float Expires) _notice;
 
-    private void Awake() => new Harmony(Id).PatchAll(typeof(Panel).Assembly);
+    private void Awake() => PluginPatches.Install(this, Id);
 
     private void OnDestroy()
     {
@@ -209,7 +233,7 @@ public sealed partial class Panel : BaseUnityPlugin
     {
         var game = GameManager.instance;
         Round.Poll(game);
-        LobbySync.Poll(game);
+        LobbySync.Poll(game, _snapshotCurrent);
         ReadOnly = false;
         var canvas = GameCanvas.instance;
         Hosting = false;

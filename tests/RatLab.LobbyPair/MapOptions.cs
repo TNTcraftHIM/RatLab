@@ -13,13 +13,29 @@ public sealed partial class TrioProbe
     private const string ChallengeHint = "短局固定两项任务，不分职业。切回餐厅后沿用原设置。";
     private static readonly string[] Sources = { "原版餐厅", "自制地图" };
     private static readonly string[] Variants = { "保持原图", "随机大改", "手选地图", "单间扩建", "原房重组挑战" };
-    private static readonly int[] ManualRooms = { 16, 17, 14, 15, 7, 8, 9, 10, 12, 13 };
-    private static readonly string[] Maps = { "开放厨房", "失重厅", "三门配货间", "洗杯后廊", "办公室与仓库对调",
-        "前厅长桌横摆", "长桌横摆与后场对调", "长桌居中", "四桌换位", "两间房，四张桌" };
+    // Expected UI order, independent of the plugin's table. Room 11 is the separate two-map draw.
+    private static readonly (int Room, int Code, int Layout, string Key, string Title)[] ManualRoutes =
+    {
+        (16, 25, 13, "rooms.open-kitchen-layout", "开放厨房"),
+        (17, 26, 15, "rooms.gravity-layout", "失重厅"),
+        (14, 23, 11, "rooms.dispatch-layout", "三门配货间"),
+        (15, 24, 12, "rooms.east-layout", "洗杯后廊"),
+        (7, 17, 1, "rooms.swap", "办公室与仓库对调"),
+        (8, 18, 2, "rooms.dining", "前厅长桌横摆"),
+        (9, 19, 3, "rooms.swap-dining", "长桌横摆与后场对调"),
+        (10, 20, 4, "rooms.central", "长桌居中"),
+        (12, 21, 8, "rooms.tables", "四桌换位"),
+        (13, 22, 9, "rooms.cross", "两间房，四张桌"),
+        (18, 27, 17, "rooms.storm-layout", "血月烛海"),
+        (19, 28, 21, "rooms.colossal-layout", "巨人宴厅"),
+        (20, 29, 22, "rooms.mirror-layout", "盗梦镜厅"),
+        (21, 30, 23, "rooms.flooded-layout", "洪灾跳板厅"),
+        (22, 31, 16, "rooms.closing-layout", "打烊搬家")
+    };
+    private static readonly string[] Maps = ManualRoutes.Select(m => m.Title).ToArray();
+    private static int ManualIndex(int room) => Array.FindIndex(ManualRoutes, m => m.Room == room);
+    private static string ReorderKey(int room) => room == 11 ? "rooms.random-reorder" : ManualRoutes[ManualIndex(room)].Key;
     private static readonly string[] Annexes = { "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" };
-    private static readonly string[] ReorderHints = { "rooms.swap-note", "rooms.dining-note", "rooms.swap-dining-note",
-        "rooms.central-note", "rooms.random-reorder-note", "rooms.tables-note", "rooms.cross-note", "rooms.dispatch-layout-note",
-        "rooms.east-layout-note", "rooms.open-kitchen-layout-note", "rooms.gravity-layout-note" };
     private static readonly string[] Dividers = { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" };
     private static readonly string[] Layouts = { "随机", "交错厨房", "并排厨房", "双厨换向", "交错库房", "双环厨房", "鼠道厨房" };
     private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
@@ -36,7 +52,8 @@ public sealed partial class TrioProbe
     private static readonly string[] DividerSteps =
     {
         "00001", "00002", "00003", "00002", "111002", "116002", "117002", "114002", "115002", "17002",
-        "18002", "19002", "110002", "112002", "113002", "112002", "110002", "19002", "18002", "17002",
+        "18002", "19002", "110002", "112002", "113002", "118002", "119002", "120002", "121002", "122002",
+        "121002", "120002", "119002", "118002", "113002", "112002", "110002", "19002", "18002", "17002",
         "115002", "114002", "117002", "116002", "111002", "011002", "211002", "011002", "111002", "116002",
         "10002", "10001", "10000", "10001", "10002", "11002", "12002", "13002", "14002", "15002", "16002",
         "36002", "10002", "30002", "20002", "00002", "00001", "00000"
@@ -66,7 +83,7 @@ public sealed partial class TrioProbe
             return (Remix, next[2] > previous[2]);
         if (to == 3)
             return (Extra, next[1] > previous[1]);
-        return (Manual, Array.IndexOf(ManualRooms, next[1]) > Array.IndexOf(ManualRooms, previous[1]));
+        return (Manual, ManualIndex(next[1]) > ManualIndex(previous[1]));
     }
 
     private static IEnumerable<string> StepsForRules(bool roles, bool tasks) =>
@@ -127,7 +144,7 @@ public sealed partial class TrioProbe
         if (mode <= 1)
         {
             if (mode == 1 && room >= 7)
-                return notes.SequenceEqual(new[] { Catalog[ReorderHints[room - 7]].Chinese,
+                return notes.SequenceEqual(new[] { Catalog[ReorderKey(room) + "-note"].Chinese,
                     Catalog["rooms.reorder-rules"].Chinese, Catalog["rooms.reorder-settings"].Chinese });
             var expected = new List<string>();
             if (mode == 1)
@@ -185,12 +202,12 @@ public sealed partial class TrioProbe
                 return false;
             if (variant == 4 && !Row(Remix, Layouts, layout) ||
                 variant == 3 && !Row(Extra, Annexes, room) ||
-                variant == 2 && !Row(Manual, Maps, Array.IndexOf(ManualRooms, room)) ||
+                variant == 2 && !Row(Manual, Maps, ManualIndex(room)) ||
                 variant is 0 or 3 && !Row(Divider, Dividers, screen))
                 return false;
             if (variant is 1 or 2)
             {
-                var key = ReorderHints[room - 7].Replace("-note", "");
+                var key = ReorderKey(room);
                 var title = variant == 2 ? "rooms.map" : "rooms.choose";
                 if (!Snapshot.Replace("\r", "").Split('\n').Any(s => s.EndsWith($"\t@{title}|{key}", StringComparison.Ordinal)))
                     return false;
@@ -249,7 +266,7 @@ public sealed partial class TrioProbe
             previous = values;
             yield return Until(stage, () => Selected(mode, room, layout, drawing, screen), 5);
             NavigationOnly(true);
-            if (Host && mode == 1 && room == ManualRooms[ManualRooms.Length - 1])
+            if (Host && mode == 1 && room == ManualRoutes[ManualRoutes.Length - 1].Room)
             {
                 int writes = _writes;
                 string snapshot = Snapshot;
@@ -299,7 +316,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 22 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 31 or 33 or 37 or 47 or 49 or 52))
+                (active && next == 4) || (roles && tasks && next is 1 or 2 or >= 5 and <= 41 or 43 or 47 or 57 or 59 or 62))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

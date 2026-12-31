@@ -84,7 +84,7 @@
     "id": "Interact_LMB",
     "kind": "键鼠与手柄",
     "roles": "老鼠、厨师、幽灵",
-    "detail": "鼠标左键或手柄 Y／△。厨师可以开枪或长按 3 秒给食物下毒。另有投掷脚本，但未见物品挂载。",
+    "detail": "鼠标左键或手柄 Y／△。原版中，厨师可以开枪或长按 3 秒给食物下毒。另有投掷脚本，但未见物品挂载。",
     "source": "globalgamemanagers.assets #4126 · Player/Interact_LMB · Throwable、GunInteractable、Poisonable"
   },
   {

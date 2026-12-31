@@ -49,25 +49,58 @@ internal static class LobbySync
     private static bool Starting => _loading && Attached &&
         _game.CurrentGameState.Value is GameState.InitializingGame or GameState.InGame;
 
-    internal static bool AllClientsReportModule(string id, string version)
+    internal static bool AllClientsReportModule(string id, string version) => ModuleIssue(id, version) == null;
+
+    // 开局同时核对核心与玩法。房规翻译等单模块查询仍然只比较指定模块。
+    internal static (ulong Client, string Module, string Reported)? ModuleIssue(string id, string version, string apiVersion = null)
     {
-        if (!_host || (!Current && !Starting) || string.IsNullOrEmpty(id) || !ValidId(id) || string.IsNullOrEmpty(version) ||
-            VersionOf(Local, id) != version || !Chainloader.PluginInfos.TryGetValue(id, out var plugin) || plugin?.Instance == null ||
-            plugin.Metadata?.GUID != id || plugin.Metadata.Version?.ToString() != version)
-            return false;
+        if (!_host || (!Current && !Starting) || string.IsNullOrEmpty(id) || !ValidId(id) || string.IsNullOrEmpty(version))
+            return (_localId, null, null);
 
         // 房主没有上报包。客机必须仍是上报时那条 NGO 连接，重连后复用编号也不能沿用旧报告。
         var clients = _network.ConnectedClients;
         if (_hostClient == null || !clients.TryGetValue(_localId, out var host) || !ReferenceEquals(_hostClient, host))
-            return false;
+            return (_localId, null, null);
+        if (Check(_localId, Local) is { } local)
+            return local;
         foreach (var pair in clients)
-            if (pair.Key != _localId && (!Recipients.TryGetValue(pair.Key, out var report) ||
-                !ReferenceEquals(report.Client, pair.Value) || VersionOf(report.Manifest, id) != version))
-                return false;
-        return true;
+        {
+            if (pair.Key == _localId)
+                continue;
+            if (!Recipients.TryGetValue(pair.Key, out var report) || !ReferenceEquals(report.Client, pair.Value))
+                return (pair.Key, null, null);
+            if (Check(pair.Key, report.Manifest) is { } issue)
+                return issue;
+        }
+        return null;
+
+        (ulong, string, string)? Check(ulong client, string manifest)
+        {
+            if (apiVersion != null)
+            {
+                string api = Loaded(client, manifest, Panel.Id, apiVersion);
+                if (api != apiVersion)
+                    return (client, Panel.Id, api);
+            }
+            string actual = Loaded(client, manifest, id, version);
+            return actual == version ? null : (client, id, actual);
+        }
+
+        // 房主在进厅后仍可能停用模块。清单一致时再核对当前实例。
+        static string Loaded(ulong client, string manifest, string module, string expected)
+        {
+            string reported = VersionOf(manifest, module);
+            if (client != _localId || reported != expected)
+                return reported;
+            if (!Chainloader.PluginInfos.TryGetValue(module, out var plugin))
+                return null;
+            var instance = plugin?.Instance;
+            return instance && instance.isActiveAndEnabled && plugin.Metadata?.GUID == module
+                ? plugin.Metadata.Version?.ToString() : null;
+        }
     }
 
-    public static void Poll(GameManager game)
+    public static void Poll(GameManager game, Func<bool> snapshotCurrent = null)
     {
         if (ReferenceEquals(game, _game) && Starting)
             return;
@@ -103,7 +136,8 @@ internal static class LobbySync
             return;
         if (_host)
         {
-            if (!_dirty || Recipients.Count == 0)
+            // 新连接可能在上次采集和这次下发之间加入。等房规恢复必要原文后再回复。
+            if (!_dirty || Recipients.Count == 0 || (snapshotCurrent != null && !snapshotCurrent()))
                 return;
             _dirty = false;
             // 限频期间可能改回原值。名单变化时已将上次下发的快照置空。
@@ -120,19 +154,25 @@ internal static class LobbySync
             // 首包可能早于房主注册。收到本次大厅的快照后即停止重发。
             _nextSend = now + _retry;
             _retry = Math.Min(_retry * 2, 30f);
-            byte[] data = Utf8.GetBytes(Local);
-            using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
-            packet.WriteByteSafe(Report);
-            packet.WriteValueSafe(_registration.Token);
-            packet.WriteBytesSafe(data, data.Length);
-            _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+            SendReport();
         }
+    }
+
+    private static void SendReport()
+    {
+        byte[] data = Utf8.GetBytes(Local);
+        using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
+        packet.WriteByteSafe(Report);
+        packet.WriteValueSafe(_registration.Token);
+        packet.WriteBytesSafe(data, data.Length);
+        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
     // 退订不影响正在分发的事件。即使复用同一条连接，旧回调也不能清理后一次登记。
     private sealed class Registration
     {
         public readonly uint Token = unchecked((uint)Guid.NewGuid().GetHashCode()) | 1u;
+        public Dictionary<ulong, object> Missing;
 
         public void Message(ulong sender, FastBufferReader reader)
         {
@@ -144,7 +184,19 @@ internal static class LobbySync
         {
             if (this != _registration || (_loading && previous == GameState.InitializingGame && current == GameState.InGame))
                 return;
-            Close(_host && Attached && previous == GameState.InLobby && current is GameState.InitializingGame or GameState.InGame);
+            bool starting = previous == GameState.InLobby && current is GameState.InitializingGame or GameState.InGame &&
+                Attached && _game.CurrentGameState.Value == current;
+            // 客机还没收到本厅回执，离厅时按原标识和原清单补发一次，不等待回复。
+            try
+            {
+                if (starting && !_host && Local.Length != 0 && !float.IsPositiveInfinity(_nextSend))
+                    SendReport();
+            }
+            finally
+            {
+                if (this == _registration)
+                    Close(starting && _host);
+            }
         }
 
         public void Stopped(bool _)
@@ -179,10 +231,10 @@ internal static class LobbySync
     {
         if (_messages == null)
             return;
+        bool listening = !_loading || _registration.Missing != null;
         if (!_loading)
         {
             _network.OnClientDisconnectCallback -= _registration.Disconnected;
-            _messages.UnregisterNamedMessageHandler(Channel);
             _dirty = false;
             PendingReplies.Clear();
             _sentSnapshot = null;
@@ -190,7 +242,13 @@ internal static class LobbySync
             Snapshot = "";
             Omitted = 0;
         }
-        // 离厅立即关闭消息和界面快照。本次开局仍需核对房主和每条连接实际报出的清单。
+        // 离厅清空界面，只为还没有清单的原连接保留接收。已报过的版本和缺项都冻结。
+        if (starting && Local.Length != 0 && _network.ConnectedClients.Count <= MaxMembers)
+            foreach (var pair in _network.ConnectedClients)
+                if (pair.Key != _localId && pair.Value != null && !Recipients.ContainsKey(pair.Key))
+                    (_registration.Missing ??= new()).Add(pair.Key, pair.Value);
+        if (listening && (!starting || _registration.Missing == null))
+            _messages.UnregisterNamedMessageHandler(Channel);
         _loading = starting;
         if (starting)
             return;
@@ -239,13 +297,16 @@ internal static class LobbySync
     private static void Receive(ulong sender, FastBufferReader reader)
     {
         int size = reader.Length - reader.Position - Header;
-        if (!Current || size <= 0)
+        if (size <= 0 || (_loading ? !_host || !Starting || Round.Active : !Current))
             return;
         object client = null;
         if (_host)
         {
             if (sender == _localId || !_network.ConnectedClients.TryGetValue(sender, out var connection) || connection == null || size > MaxManifest ||
                 (Members.Count >= MaxMembers && !Members.ContainsKey(sender)))
+                return;
+            if (_loading && (_registration.Missing == null || !_registration.Missing.TryGetValue(sender, out var original) ||
+                !ReferenceEquals(original, connection)))
                 return;
             client = connection;
         }
@@ -278,6 +339,12 @@ internal static class LobbySync
             !ValidManifest(text))
             return;
         Recipients[sender] = (token, client, text);
+        if (_loading)
+        {
+            // 首份合法报告仅供开局核对，不再广播成员或房规。
+            _registration.Missing.Remove(sender);
+            return;
+        }
         // 只有令牌或连接换了，其他成员看到的名单不变。
         if (previous.Manifest == text)
             PendingReplies.Add(sender);
@@ -355,7 +422,10 @@ internal static class LobbySync
         int bytes = 0;
         foreach (var pair in Chainloader.PluginInfos)
         {
-            if (!ValidId(pair.Key) || pair.Value?.Instance == null || pair.Value.Metadata?.GUID != pair.Key ||
+            if (!ValidId(pair.Key))
+                continue;
+            var instance = pair.Value?.Instance;
+            if (!instance || !instance.isActiveAndEnabled || pair.Value.Metadata?.GUID != pair.Key ||
                 pair.Value.Metadata.Version == null)
                 continue;
             string row = pair.Key + "=" + pair.Value.Metadata.Version.ToString();

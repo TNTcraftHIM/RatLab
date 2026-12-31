@@ -12,7 +12,7 @@
 
 ## 选课
 
-菜单有 **8 类、51 行，共 78 项练习**。分类旁的数字是行数。38 行点一下就能开始，13 行展开后再选。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
+菜单有 **8 类、52 行，共 83 项练习**。分类旁的数字是行数。38 行点一下就能开始，14 行展开后再选。例如，想练魔术师换位就去「老鼠职业」，想用换位在十秒内救出队友就去「抓捕与救援」。
 
 | 分类 | 行数 | 练习数 | 从哪里开始 |
 | --- | ---: | ---: | --- |
@@ -21,7 +21,7 @@
 | [抓捕与救援](#抓捕与救援) | 6 | 8 | 抓鼠送笼、押送与挣扎、地面布夹和[笼门装夹](#笼门装夹)、数独越狱、限时救援或关鼠 |
 | [躲避与放逐](#躲避与放逐) | 3 | 5 | 站稳躲监听、看隐行者显形，或在放逐挑战里选随机、跳绳、记单与跟按 |
 | [餐厅任务](#餐厅任务) | 6 | 6 | 任务点巡览、电脑加法、两台微波炉、两间厕所、[报尾号](#报尾号)、[叼戒指回窝](#叼戒指回窝) |
-| [整张餐厅](#整张餐厅) | 9 | 12 | [双廊餐厅](#双廊餐厅)、[三门配货间](#三门配货间)、后场换房、前厅摆位、前后组合、[两间房，四张桌](#两间房四张桌)，第二页有[洗杯后廊](#洗杯后廊)、[开放厨房](#开放厨房)和[失重厅](#失重厅) |
+| [整张餐厅](#整张餐厅) | 10 | 17 | [双廊餐厅](#双廊餐厅)、[三门配货间](#三门配货间)、后场换房、前厅摆位、前后组合、[两间房，四张桌](#两间房四张桌)，第二页有[洗杯后廊](#洗杯后廊)、[开放厨房](#开放厨房)、[失重厅](#失重厅)和[整厅异象](#整厅异象) |
 | [房间改造](#房间改造) | 6 | 17 | 五种扩建、六种原房重组、南北双厨、[餐厅通道](#餐厅通道)、摆柜绕路、鼠道换位 |
 | [拼房与自制](#拼房与自制) | 3 | 7 | 随机拼房、五张样例图，或读入自己的地图 |
 
@@ -317,7 +317,7 @@
 
 ## 整张餐厅
 
-按 **H → 整张餐厅**，两页共 12 项练习、11 种布局。第一页前三行点一下就进，后三行展开后再选。按 **PgDn** 到第二页，依次为 **洗杯后廊**、**开放厨房**、**失重厅**。传菜回环、书柜北廊和厨房南门在「房间改造 → [餐厅通道](#餐厅通道)」。
+按 **H → 整张餐厅**，两页共 17 项练习、16 种布局。第一页前三行点一下就进，后三行展开后再选。按 **PgDn** 到第二页，依次为 **洗杯后廊**、**开放厨房**、**失重厅**和**[整厅异象](#整厅异象)**。传菜回环、书柜北廊和厨房南门在「房间改造 → [餐厅通道](#餐厅通道)」。
 
 进入、换图或离开时等餐厅重新加载。按 **V** 切换厨鼠，按 **R** 重开。在老鼠视角按住 **Tab** 看任务书和地图。厨师想看图时，先按 **V** 换回老鼠。「双廊餐厅」和「两间房，四张桌」有固定任务，其他布局照常抽任务。笼位、管口和预订牌位置每局都可能变化。
 
@@ -332,10 +332,21 @@
 | [洗杯后廊](#洗杯后廊) | 第二页第一行。鼠从洗手间钻过货架去储藏室，厨师从另一头绕进来拦截 |
 | [开放厨房](#开放厨房) | 鼠钻备餐岛，厨师走北门或东门包抄 |
 | [失重厅](#失重厅) | 鼠跳浮桌，厨师绕翻桌截击 |
+| [整厅异象](#整厅异象) | 第二页第四行。展开后在五张地图中选一张，按 **V** 换边试走同一条路 |
 
-**联机选图**　房主在 **F8 → 地图与房间** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。新增的 18～22 号为血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅、打烊搬家，尚未打包或联机实测。联机照常抽任务，星数和「任务异化」由房主设置。
+**联机选图**　房主在 **F8 → 地图与房间** 将「地图来源」设为「原版餐厅」。「餐厅布局 → 随机大改」（11）只抽开放厨房（16）或失重厅（17），各占 50%。选「手选地图」可指定[十五张餐厅重排图](../../docs/first-night.md#十五张餐厅重排图)中的任意一张。以下五张图尚未打包或联机实测。联机照常抽任务，星数和「任务异化」由房主设置。
 
-**单人预览「打烊搬家」**　这张图的联机配置是 `Room = 22`，单人[练习编号](#本机重建)是 **18**。重建练习副本时指定 `-Reorder 18`。已有副本保留 `-ratlab-practice`，用 `-ratlab-reorder 18` 替换 `-ratlab-hub`。预览不在选课菜单里。菜单里的「打烊前 60 秒」仍是限时抓鼠课。
+### 整厅异象
+
+按 **H → 整张餐厅 → PgDn → 整厅异象**，从下表选一张。按 **H** 可回到当前图，按 **Esc** 退到第二页。五张图的[练习编号](#本机重建)和联机手选号相同。想练限时抓鼠，选「抓捕与救援 → 打烊前 60 秒」。
+
+| 编号 | 地图 | 试一试 |
+| --- | --- | --- |
+| 18 | 血月烛海 | 看烛光怎样随雷光变化。练习副本默认静音 |
+| 19 | 巨人宴厅 | 穿过巨桌之间的过道，踩木箱跳上平台 |
+| 20 | 盗梦镜厅 | 抬头看倒悬的餐厅，换厨师守住地面的十字路口 |
+| 21 | 洪灾跳板厅 | 蹚水去吧台，再沿木箱跳回前厅 |
+| 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
 
 ### 开放厨房
 
@@ -445,7 +456,7 @@ To find another drill, click a category on the left and a row on the right. A ro
 - Press **H** on the keyboard first to use a controller in the menu. Use the D-pad or left stick to move, the bottom face button to confirm and the right face button or Start to go back. Use **LB / RB** or **Page Up / Page Down** to turn pages in **Chef skills**, **Rat roles** and **Full restaurant**.
 - The practice copy runs muted on display 2. Press **Alt + F4** to exit. Progress and settings are discarded on exit.
 
-The menu has **8 categories, 51 rows and 78 drills**. The number beside a category counts rows. Of the 51 rows, 38 start immediately and 13 open a list of options.
+The menu has **8 categories, 52 rows and 83 drills**. The number beside a category counts rows. Of the 52 rows, 38 start immediately and 14 open a list of options.
 
 | Category | What to choose |
 | --- | --- |
@@ -453,8 +464,8 @@ The menu has **8 categories, 51 rows and 78 drills**. The number beside a catego
 | Rat roles | One row per role. Trickster, [Puppeteer](#puppeteer) and Glider offer several options. Scout, Glider, Wildcard, Wisp and [Tarot Reader](#tarot-reader) are on page two |
 | Catch & rescue | Catch & cage, Carry or struggle, Traps & rescue, Sudoku escape, Magician rescue or Closing in 60s |
 | Dodge & exile | Dodge Echo, Watch Phantom or Exile challenges |
-| Tasks | Task locations, PC addition, Two microwaves, Clog both toilets, Last Four Digits or Bring the ring home |
-| Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. Page two has [Glasswash passage](#glasswash-passage), [Open kitchen](#open-kitchen) and [Gravity hall](#gravity-hall) |
+| Tasks | Task locations, PC addition, Two microwaves, Clog both toilets, Phone Relay or Bring the ring home |
+| Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. Page two has [Glasswash passage](#glasswash-passage), [Open kitchen](#open-kitchen), [Gravity hall](#gravity-hall) and [Restaurant variants](#restaurant-variants) |
 | Room layouts | Extra rooms, Room remix, North and South Kitchens, Restaurant passages, Counter detours or Shuffle tunnels |
 | Custom maps | Random map, Sample maps or Your map |
 
@@ -499,11 +510,23 @@ You can also draw in the cage when awake, empty-handed and between timed actions
 
 ### Full restaurant
 
-Two pages offer 12 drills across 11 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash passage**, **Open kitchen** or **Gravity hall**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
+Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash passage**, **Open kitchen**, **Gravity hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
-**Multiplayer maps.** In **F8 → Maps & Rooms**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open kitchen (16) or Gravity hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). Rooms 18–22 are Blood Moon, Giant Feast, Mirror Hall, Flooded Bistro and Closing Time. These five are in the source only, pending packaging and multiplayer testing.
+**Multiplayer maps.** In **F8 → Maps & Rooms**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open kitchen (16) or Gravity hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). The five variants below are pending packaging and multiplayer testing.
 
-**Closing Time** uses **Room 22** in multiplayer and **18** for the hidden solo preview. Use `-Reorder 18` when building a solo copy, or replace `-ratlab-hub` with `-ratlab-reorder 18` in an existing copy. Keep `-ratlab-practice`. The menu’s timed capture drill is a separate activity.
+#### Restaurant variants
+
+Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a map, then press **V** to switch sides or **R** to restart. These five drills use the same numbers as the multiplayer maps. The timed capture drill remains under **Catch & rescue**.
+
+| Number | Map | What to try |
+| --- | --- | --- |
+| 18 | Blood Moon | Watch the lights change around you. Practice is muted by default. |
+| 19 | Giant Feast | Run between the tables and jump from a crate to the platform. |
+| 20 | Mirror Hall | Look up at the upside-down room, then guard the crossing below. |
+| 21 | Flooded Bistro | Wade to the bar and jump back along the crates. |
+| 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |
+
+#### Twin Passages
 
 **Twin Passages** opens both the north passage and the pantry. **Complete all three tasks to win.** Start with the microwaves or toilets. Finishing either one reveals the delivery task and lets you pick up the ring and reserved sign. Eat along the way to keep up your Fullness.
 
@@ -574,9 +597,9 @@ Releasing a ground trap and treating an injury each get one timing check at 40% 
 
 Press **T** again to switch back to the chef. Follow the on-screen prompts for remapped controls. Trapping the cage lock is exclusive to this solo drill.
 
-**Tasks → Last Four Digits.** Remember the four digits on the note by the office lamp. Hop down and cross the kitchen. If a door opens only partway, wait for it to stop and slip through at an angle on the handle side. Turn right after the second door. Jump onto the beer crate, sprint-jump to the back cabinet and go around the cutting board.
+**Tasks → Phone Relay.** Remember the last four digits on the note by the office lamp. Press **G** near the note to switch between two and four digits before dialing. Hop down and cross the kitchen. If a door opens only partway, wait for it to stop and slip through at an angle on the handle side. Turn right after the second door. Jump onto the beer crate, sprint-jump to the back cabinet and go around the cutting board.
 
-Hold **Tab** for the first six digits. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. Hop onto the near edge of the keypad to reach the far keys. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number back at the note or **H** to switch lessons. **G** and **T** are disabled here. Multiplayer calls are unchanged.
+Hold **Tab** for the first six or eight digits. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. Hop onto the near edge of the keypad to reach the far keys. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number at the same difficulty or **H** to switch lessons. Multiplayer calls are unchanged.
 
 **Tasks → Bring the ring home** starts you as a rat with no role skills. Hold **Tab** to check your one task.
 
@@ -726,7 +749,11 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 洗杯后廊 | `-Reorder 13` | `-ratlab-reorder 13` |
 | 开放厨房 | `-Reorder 16` | `-ratlab-reorder 16` |
 | 失重厅 | `-Reorder 17` | `-ratlab-reorder 17` |
-| 打烊搬家（隐藏预览） | `-Reorder 18` | `-ratlab-reorder 18` |
+| 整厅异象 → 血月烛海 | `-Reorder 18` | `-ratlab-reorder 18` |
+| 整厅异象 → 巨人宴厅 | `-Reorder 19` | `-ratlab-reorder 19` |
+| 整厅异象 → 盗梦镜厅 | `-Reorder 20` | `-ratlab-reorder 20` |
+| 整厅异象 → 洪灾跳板厅 | `-Reorder 21` | `-ratlab-reorder 21` |
+| 整厅异象 → 打烊搬家 | `-Reorder 22` | `-ratlab-reorder 22` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 </details>
@@ -735,13 +762,13 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列四个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
-78 项中，62 项按常规练习巡检，15 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
+83 项中，62 项按常规练习巡检，20 项按餐厅布局和开局任务巡检，另 1 项是「叼戒指回窝」。「笼门装夹」已计入常规练习，另有专项核对两种救援顺序。
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
-- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、51 行、78 项。核对 38 行直达、13 行展开，以及返回、翻页和当前项定位。逐一检查 [62 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对赌徒重摆陪练和换流派、塔罗师移远与叫回队友，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-tour`，用简中和英文各查 8 类、52 行、83 项。核对 38 行直达、14 行展开，以及返回、翻页和当前项定位。逐一检查 [62 项常规练习](PracticeTourChecks.cs)的点击进入、鼠标重练和按 R 重练。[菜单检查](PracticeMenuChecks.cs)核对赌徒重摆陪练和换流派、塔罗师移远与叫回队友，以及随机放逐的重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-lock-trap`，检查[笼门装夹](PracticeLockTrapChecks.cs)的预览与实物位置、按 T 换人、提前松手、拆夹后开锁和中夹后重试。核对两次都放出三只鼠，换课后鼠夹数量和门锁恢复。改键与中途切回厨师按[手动步骤](../../docs/playtest.md#笼门装夹)另验。
-- 加 `-ratlab-hub-maps`，核对[整张餐厅 12 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 14 种布局。检查三门配货间第二行直达、洗杯后廊、开放厨房和失重厅第二页直达、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌、配货间和洗杯后廊分别返回常规练习，查桌位、门洞、货架与通风管复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
+- 加 `-ratlab-hub-maps`，核对[整张餐厅 17 项和餐厅通道 3 项](PracticeMapChecks.cs)，合计 19 种布局。检查三门配货间第二行直达、洗杯后廊、开放厨房和失重厅第二页直达、整厅异象展开选图、前后组合的两种长桌摆法、换边和重开。电脑开局查扣星、得分和揭晓桌烛。换戒指开局查首卡。从戒指开局和双廊餐厅切回「四桌换位」查任务书与短清单。从四桌、配货间和洗杯后廊分别返回常规练习，查桌位、门洞、货架与通风管复原。[从出生点跑完全局](../../docs/playtest.md#两间房四张桌)另验。
 - 加 `-ratlab-hub-ring`，单独检查[叼戒指回窝](PracticeRingChecks.cs)的起点与盒位、重练与换点、入窝扣星和松口后不重复计分。把厨房的戒指带到吧台松口，核对拾回提示和任务卡保留的厨房起点。另查切回报尾号与 13 站巡览。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
 
 **餐厅专项**　去掉 `-ratlab-hub-check`，保留 `-ratlab-practice -ratlab-verify`，每次运行下表中的一项。普通和节日主题分别加 `-ratlab-regular`、`-ratlab-holidays`。完成标记均为 `REORDER CHECKS COMPLETE failures=0`。分段放置角色的检查不能证明玩家能从出生点连续跑完。
@@ -752,7 +779,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | [洗杯后廊的通路](EastLoopChecks.cs) | `-ratlab-reorder 13` | 启动参数 13 对应布局 12。查厨师出生点、北廊与 Tab 地图。从储藏室起步，厨师绕架往返、抱鼠过两扇门，鼠钻架底、踩圆凳跳上水槽开关龙头。换图后核对通风管和水槽复原 |
 | 开放厨房 | `-ratlab-reorder 16` | 启动参数 16 对应布局 13。查北门、东门、备餐岛下通路、屏风、服务铃和南巷 |
 | 失重厅 | `-ratlab-reorder 17` | 启动参数 17 对应布局 15。查倒悬桌椅、翻桌掩体、木斜坡和浮空跳板 |
-| [打烊搬家](ClosingChecks.cs)（隐藏预览） | `-ratlab-reorder 18` | 单练参数 18 与联机手选 22 对应布局 16。核对开放厨房、搬动的桌椅、斜坡和 Tab 地图 |
+| [整厅异象](#整厅异象) | `-ratlab-reorder 18` 至 `-ratlab-reorder 22`，每次指定一个编号 | 依次对应场景布局 17、21、22、23、16。逐图核对标题、地图与换场清理。另见[打烊搬家](ClosingChecks.cs)的开放厨房、桌椅和斜坡检查 |
 | [双廊餐厅的通路](CircuitMapChecks.cs) | `-ratlab-reorder 11` | 厨鼠往返北廊、拉书过门、走传菜间两扇门，鼠另钻厨房货架下的鼠洞。核对 Tab 地图、房名、换图和复原 |
 | [双廊餐厅的结算](CircuitGoalChecks.cs) | `-ratlab-reorder 11 -ratlab-circuit-goals` | 第一台停下再开第二台不计分，两台同时运转才揭卡。戒指带出窝后单送预订牌不计分。两件同窝后再向两厕各投 4 团，查计分板个人完成 3 项、餐厅零星 |
 | [办公室送戒指](DeliveryChecks.cs) | `-ratlab-reorder 10` | 叼起仍有三星，穿管进窝后剩两星，个人完成数加一。戒指划掉，电线和桌烛可见，预订牌仍隐藏。松口不重复计分。另见[两条三星路线的实测](../../docs/verification.md#第十课从出生到结算) |

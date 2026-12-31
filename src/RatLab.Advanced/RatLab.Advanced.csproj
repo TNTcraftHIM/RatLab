@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <!-- 练习房和离线回归单独编入这些源码。联机沿用原版电脑题目和推瓶时长。 -->
+    <Compile Remove="ComputerVariants.cs;Rules/ComputerQuestions.cs;BottleWeight.cs" />
     <ProjectReference Include="../RatLab.API/RatLab.API.csproj" Private="false" />
     <Reference Include="$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
