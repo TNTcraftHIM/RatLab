@@ -8,7 +8,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
-v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀和两个后缀，以及 [TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 的一次指令替换和一个前缀。API 接手三处中途加入钩子，并在原版加载开始时检查是否错过大厅登记。Advanced 不再拦截法阵扣次，[联机项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)排除电脑改题和推瓶重量的 4 处旧补丁，以及 [Trials 中的 13 处](#隔离试验的接入记录)。
+[PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 有两个前缀和两个后缀，[TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 有一次指令替换和一个前缀。中途加入的三处钩子由 API 登记，并在原版加载开始时检查是否错过大厅登记。Advanced 不再拦截法阵扣次，[联机项目](../src/RatLab.Advanced/RatLab.Advanced.csproj)排除电脑改题和推瓶重量的 4 处旧补丁，以及 [Trials 中的 13 处](#隔离试验的接入记录)。
 
 **正式联机登记四项扩展任务。** v44 新增 `CandleInteractable.GetText` 后缀，让回头点灯可以显示原版点火提示。原版 18 项任务保留。下表只列正式项目编入的入口。共享入口仍可能包含隔离试验使用的分支，正式房规不会启用那些分支。
 
