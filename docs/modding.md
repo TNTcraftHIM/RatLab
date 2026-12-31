@@ -171,7 +171,7 @@ private void OnDestroy()
 }
 ~~~
 
-- **`RoleLogic`（只在房主运行）。** 每名抽到该职业的玩家每局各建一份实例，状态直接放字段里，下局重新创建。玩家按技能键且冷却和情形都通过时触发 `OnUse(in RoleUse use)`，返回 `false` 就不进冷却。`PepperLogic` 先验 `use.Target`，没有就找 `range` 内最近的厨师，调 `Capture.GuardThisRound()` 和 `Capture.BlockGrabs(near, Number(PepperPlugin.Block))`，再通过 `SignalTo(near, PepperPlugin.CodeSneeze)` 通知厨师、`Say("pepper.hit")` 提示本人。
+- **`RoleLogic`（只在房主运行）。** 每名抽到该职业的玩家每局各建一份实例，状态直接放字段里，下局重新创建。玩家按技能键且冷却和情形都通过时触发 `OnUse(in RoleUse use)`，返回 `false` 就不进冷却。房主才知道的原因先调 `Refuse(词条键)` 再返回 `false`，不然玩家会觉得按键坏了。`PepperLogic` 先验 `use.Target`，没有就找 `range` 内最近的厨师，调 `Capture.GuardThisRound()` 和 `Capture.BlockGrabs(near, Number(PepperPlugin.Block))`，再通过 `SignalTo(near, PepperPlugin.CodeSneeze)` 通知厨师、`Say("pepper.hit")` 提示本人。
 - **`RoleView`（只在本人电脑运行）。** 读不到 `RoleLogic` 的字段，要靠信号同步。`Target()` 用 `Nearest(60f, range, ...)` 决定准星高亮并随按键发给房主；`Blocked()` 返回 `"pepper.nobody"` 这类词条键提示不可发动（只管显示，房主在 `OnUse` 里仍要重判）。
 - **`Received`（在收件方电脑运行）。** 收到 `SignalSelf`、`SignalTo` 或 `SignalAll` 时先调静态回调 `Received(RoleSignal)`（收件人是本人时，随后再调 `RoleView.OnReceive`）。进去先核对 `signal.Code`，再决定读数据或调 `signal.Say("pepper.sneeze")`。
 - **双语词表。** `Text/pepper.tsv` 用 UTF-8 与制表符，包含 `key`、`Chinese (Simplified)`、`English` 列，写清职业名 `pepper`、动作说明 `pepper.use`、可选提示 `pepper.tip`、各数值键 `pepper.<键名>` 和对局提示。文案中的 `{key}`、`{cooldown}`、`{range}`、`{block}` 会由底子自动按本局除以 `scale` 后的值填充。

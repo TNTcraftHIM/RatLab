@@ -154,7 +154,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 - **登记校验规则（[`RoleCheck`](../src/RatLab.API/RoleCheck.cs)）**：
   - 插件 GUID 长度不超过 `64` 字符（大厅清单上限）。
   - 职业名和每个 `RoleNumber` 键名须非空，且只允许小写 `a-z`、`0-9` 和连字符 `-`。
-  - 数值键不能使用保留名 `key`、`target`、`use`、`tip`、`note`，且在 `Cooldown`、`Duration`、`Reserve` 三项与 `Numbers` 之间不得重复；`Numbers` 中不得包含 `null`。
+  - 数值键不能使用保留名 `key`、`target`、`distance`、`use`、`tip`、`note`、`card`，且在 `Cooldown`、`Duration`、`Reserve` 三项与 `Numbers` 之间不得重复；`Numbers` 中不得包含 `null`。
   - `!Passive`（主动职业）必须提供 `Logic`；`Passive` 为 `true` 时不可设置 `Cooldown`、`Duration` 或 `Reserve`；设置了 `Reserve` 时不可再设置 `Cooldown`、`Duration` 或开启 `OwnCooldown`。
   - 每个 `RoleNumber` 须满足 `min < max`、`min <= initial <= max`、`step >= 1`、`scale >= 1`，且 `initial - min` 与 `max - min` 均为 `step` 的整数倍。`Cooldown`、`Duration` 和 `Reserve.Rest` 的 `min` 不得小于 `0`。
   - 使用 `Reserve` 时，`seconds`、`rest`、`refill` 均不得为 `null`，`refill.Min >= 1`，`minStart > 0 && minStart * seconds.Scale <= seconds.Min`，且 `minSpend >= 0`。
@@ -246,6 +246,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 受保护方法 | `protected void Occupy(PlayerController player)` | 拉走并占用一具身体，在 `Release` 或 `OnEnd` 前别的职业选不中它，它也放不了技能；拉自己不会导致自己收招。`player is null` 抛 `ArgumentNullException` |
 | 受保护方法 | `protected void Release(PlayerController player)` | 归还 `Occupy` 占用的身体；未占过或已不在场时无操作。`player is null` 抛 `ArgumentNullException` |
 | 受保护方法 | `protected void Say(string key)` | 按本人语言在其左下角显示词表中的一行，`{key}`、游戏输入名（如 `{Jump}`）、`{<数值键>}` 与共享冷却厨师的 `{cooldown}` 自动换成本局值；词表缺键时在房主端抛 `ArgumentException` |
+| 受保护方法 | `protected void Refuse(string key)` | 在 `OnUse` 里没放成时告诉本人为什么，写词表中的一行，技能条同时抖一下；写完照常返回 `false`。只给房主才知道的原因用，本人电脑上看得出来的写在 `Blocked`。词表缺键时在房主端抛 `ArgumentException` |
 | 受保护方法 | `protected void Stop()` | 提前收招，当场同步调用 `OnStop()`；未生效时什么都不做 |
 | 受保护方法 | `protected void SignalSelf(byte code)` / `SignalSelf<T>(byte code, in T data) where T : unmanaged` | 通知本人（先到 `RoleInfo.Received`，再到其 `RoleView.OnReceive`）；泛型重载最多附带 `256` 字节，超限抛 `ArgumentException` |
 | 受保护方法 | `protected void SignalTo(PlayerController player, byte code)` / `SignalTo<T>(PlayerController player, byte code, in T data) where T : unmanaged` | 通知一名玩家。`player is null` 抛 `ArgumentNullException`；已不在场的玩家与无客户端的机器厨师直接丢弃不报错；泛型重载上限 `256` 字节，超限抛 `ArgumentException` |
@@ -283,7 +284,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束或切换时调用一次，用于收掉自定义画面与声音 |
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
 | 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时停用本机画面，这一下仍按原 `Target()` 照常发出（异常前对 `target` 的改写不生效） |
-| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许、冷却中与生效期间排在它前面（仍每帧调用，仅在未命中上述状态时展示） |
+| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许、冷却中与生效期间排在它前面，`OwnCooldown` 的职业生效中照样问它 |
 | 虚钩子 | `protected virtual string Hint() => null;` | 替换默认按键说明，返回词表键，不换返回 `null`（自动替换 `{key}`、游戏输入名、`{<数值键>}`、共享冷却厨师的 `{cooldown}` 及 `{target}` 选中玩家名；`Reserve` 职业未生效且储备未满时由地基回充倒计时覆盖） |
 | 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形（被动职业返回非 `null` 时始终保留自绘条与该文字，即使被抱、受困或命中阻挡情形也不覆盖）。用 `Reserve` 的职业右侧一直写还剩几秒，这里返回的动作名只写在原版那一行按键上，生效时也写 |
 | 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出 `[0, 1]` 按最近端点钳制（注意：运行期不拦截 `float.NaN`，请勿返回 `NaN`）。返回 `null` 按默认画：生效为剩余时间、储备为当前占比、冷却为进度、情形受阻为 `0`、就绪或被动为 `1`。每帧问一次 |

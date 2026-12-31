@@ -48,7 +48,7 @@ internal static class RoleCheck
                 continue;
             }
             if (!ValidName(number.Key) || System.Array.IndexOf(Reserved, number.Key) >= 0)
-                problems.Add($"The number key '{number.Key}' may only use a-z, 0-9 and hyphens, and may not be key, target, use, tip, note or card.");
+                problems.Add($"The number key '{number.Key}' may only use a-z, 0-9 and hyphens, and may not be {string.Join(", ", Reserved)}.");
             else if (!used.Add(number.Key))
                 problems.Add($"The number key '{number.Key}' is used twice. Cooldown, Duration and Reserve are already included.");
             if (number.Min >= number.Max || number.Initial < number.Min || number.Initial > number.Max)

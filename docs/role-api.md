@@ -76,7 +76,7 @@ internal sealed class PepperLogic : RoleLogic
 
 | 东西 | 规则 |
 | --- | --- |
-| 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`target`、`use`、`tip`、`note`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
+| 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`target`、`distance`、`use`、`tip`、`note`、`card`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
 | 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip`（开局教学的第二行）和 `pepper.note`（设置页顶上的一句，不能写 `{名字}`）可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
 | 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。`{key}` 是技能键，`{target}` 是 `Target` 选中的玩家，`{distance}` 是自己离他几米，留一位小数，这两个只在 `Hint` 里填。别的键写游戏的输入名：`{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`。`职业名` 和 `职业名.` 开头的行登记时逐行查，写了填不出来的名字就报错。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
 | 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有或读不出来就用爪印，日志写一行 |
@@ -150,6 +150,7 @@ public abstract class RoleLogic                     // 房主那边的规则
     protected void Occupy(PlayerController player);  // 拉他去别处，直到 Release 或 OnEnd
     protected void Release(PlayerController player);
     protected void Say(string key);                 // 告诉本人，左下角
+    protected void Refuse(string key);              // 没放成时告诉本人为什么，技能条抖一下
     protected void Stop();                          // 提前收招
     protected void SignalSelf(byte code);
     protected void SignalSelf<T>(byte code, in T data) where T : unmanaged;
@@ -385,7 +386,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 **必填的不再增加。** 旧插件不会写新字段，所以新字段的默认值必须等于没有它时的做法。`RoleNumber` 和 `RoleReserve` 也只加可选属性，不动构造函数。Protobuf 劝人[永远别加必填字段](https://protobuf.dev/best-practices/dos-donts/#add-required)，Kubernetes 要求[没用到新东西的旧调用，结果和以前一样](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api_changes.md#on-compatibility)。
 
-**地基的名字和作者的名字分开。** 作者起的名字只用小写。`key`、`target`、`use`、`tip`、`note` 已经给文案用了，数值不能叫这五个名字，这份名单发布后不再加长。以后地基要新名字，一律大写开头，和 `Enabled` 一样。不分开的话，哪天地基加一个 `weight` 设置，而作者早就有一个叫 `weight` 的数值，BepInEx 会把[同一项设置](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Configuration/ConfigFile.cs)交给两边，互相改值。Kubernetes 的标签也这样分，[不带前缀的归用户，自己的都带前缀](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#syntax-and-character-set)。
+**地基的名字和作者的名字分开。** 作者起的名字只用小写。`key`、`target`、`distance`、`use`、`tip`、`note`、`card` 已经给文案用了，数值不能叫这七个名字，这份名单发布后不再加长。以后地基要新名字，一律大写开头，和 `Enabled` 一样。不分开的话，哪天地基加一个 `weight` 设置，而作者早就有一个叫 `weight` 的数值，BepInEx 会把[同一项设置](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Configuration/ConfigFile.cs)交给两边，互相改值。Kubernetes 的标签也这样分，[不带前缀的归用户，自己的都带前缀](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#syntax-and-character-set)。
 
 **换了意思就换名字，旧名字不再用。** 设置文件里存的是除以 `scale` 之前的整数。`scale` 从 1 改成 10 还沿用旧键，房主存的 45 秒就变成 4.5 秒。职业改名等于换了一个新职业，房主调过的值不会跟过去。Protobuf 同样规定[编号不复用，类型不乱改](https://protobuf.dev/best-practices/dos-donts/#reuse-number)。
 

@@ -2451,7 +2451,10 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["DuelSeconds"] = "Gunslinger",
     ["DuelShots"] = "Gunslinger",
     ["DuelStunTenths"] = "Gunslinger",
-    ["GunRecallCd"] = "Gunslinger"
+    ["GunRecallCd"] = "Gunslinger",
+    ["PuppetCd"] = "Puppeteer",
+    ["PuppetCost"] = "Puppeteer",
+    ["PuppetDrainTenths"] = "Puppeteer"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -5283,7 +5286,7 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     var seeDeath = Method("RoleRuntime", "SeeDeath");
     Call(seeDeath, "Projection", "WaitingDeath");
     var tick = Method("RoleRuntime", "Tick");
-    var seeDeaths = Calls(tick, Method("RoleRuntime", "SeeDeaths").FullName, hasThis: false);
+    var seeDeaths = Calls(tick, Method("RoleRuntime", "SeeDeaths").FullName, 2, hasThis: false);
     var assign = Calls(tick, plugin.GetType("RatLab.Advanced.RoleRuntime").Methods
         .Single(m => m.Name == "Assign" && !m.HasParameters).FullName, hasThis: false)[0];
     Require(seeDeaths.Length >= 2 && seeDeaths[0].Offset < assign.Offset && assign.Offset < seeDeaths[^1].Offset,

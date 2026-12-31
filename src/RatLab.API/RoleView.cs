@@ -90,6 +90,7 @@ public abstract class RoleView
     /// <summary>
     /// 自己的限制，返回原因的词表键，能放就返回 null。只管显示，规则要在 <c>OnUse</c> 里再判一次。
     /// 原因写在技能条上面一行，右侧先写 <see cref="Status"/>，没有才写「不能用」。情形不允许和冷却排在它前面，那时不问它。
+    /// 生效中也不问，只写还剩多久，<see cref="RoleInfo.OwnCooldown"/> 的职业例外，它们生效中还能再按。
     /// </summary>
     protected virtual string Blocked() => null;
 
