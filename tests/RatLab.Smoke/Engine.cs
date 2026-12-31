@@ -236,9 +236,9 @@ namespace UnityEngine.InputSystem
         public bool IsPressed() => Held;
     }
 
-    public sealed class PlayerInput
+    public sealed class PlayerInput : Component
     {
-        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new() };
+        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new(), ["Interact_Use_2"] = new() };
     }
 }
 namespace UnityEngine.UI
@@ -520,6 +520,7 @@ namespace UnityEngine
     {
         public float x, y;
         public static Vector2 zero => default;
+        public static implicit operator Vector3(Vector2 v) => new(v.x, v.y);
     }
     public struct Vector3
     {

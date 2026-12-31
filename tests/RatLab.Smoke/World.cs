@@ -58,6 +58,9 @@ public class InteractElement : Component
 }
 public partial class GameScreen : Component
 {
+    public sealed class Bar : Component { public float fillAmount; }
+    public readonly Bar StatusBar = new() { transform = { parent = new Transform { localScale = Vector3.zero } } };
+    public readonly GameMessageElement.Label StatusBarText = new();
     public List<InteractElement> InteractElements = new();
     public readonly List<Vector3> PoisonAlerts = new();
     public void ShowAlertMessage(Vector3 worldPos) => PoisonAlerts.Add(worldPos);
@@ -149,7 +152,10 @@ public class InputController : Component
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
     public bool g, f8;
     public bool sprint, sprintHeld, taunt, use, prone;
-    public bool GetInteractionStartTriggered(InteractionKey key) => key == InteractionKey.Use && use;
+    public bool use2Start, use2End, jumpStarted;
+    public bool GetInteractionStartTriggered(InteractionKey key) => key == InteractionKey.Use2 ? use2Start : key == InteractionKey.Use && use;
+    public bool GetInteractionEndTriggered(InteractionKey key) => key == InteractionKey.Use2 && use2End;
+    public bool GetJumpStarted() => jumpStarted;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
     public bool GetSprint() => sprintHeld;

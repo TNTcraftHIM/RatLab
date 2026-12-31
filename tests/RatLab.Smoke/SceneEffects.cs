@@ -3,17 +3,12 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-// Device input and scene graphics are isolated. The host still validates all requests.
-internal static class SelfCare
+// SelfCare drives the real interaction and status bar. Ignore only the extra hint row.
+internal static class CareHint
 {
-    internal static bool Active => false;
-    internal static float Seconds => TrapSnare.SelfSeconds;
-    internal static void Draw(bool playing)
-    {
-        CaughtTrap.HandleInput(playing);
-        CareCheck.Tick(playing);
-    }
-    internal static void Reset() => CareCheck.Reset();
+    internal static readonly RatLab.API.TextTable Copy = new(typeof(CareHint), "traps");
+    internal static void Tick(bool playing) { }
+    internal static void Reset() { }
 }
 
 internal sealed class BreakFree

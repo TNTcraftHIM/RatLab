@@ -9,10 +9,113 @@ internal static partial class Scenarios
     {
         CheckStunRescue();
         CheckBandageHandoff();
+        CheckBandageAfterStopping();
         CheckStunRecovery();
         CheckSwapRecovery();
         CheckGuestInjuryBeforeStun();
         CheckInjuryCleanup();
+    }
+
+    private static void CheckBandageAfterStopping()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+        int before = Bus.Sent.Count;
+        Fighter.RatStateVar.Value = State.Stunned;
+        Tick(Time.time + .5f);
+        Fighter.RatStateVar.Value = State.Normal;
+        Tick(Time.time + .5f);
+        byte[] Notice() => Effects(before, EffectKind.Trap).Last(m => m.Id == Fighter.OwnerClientId).Bytes;
+        var injury = Notice();
+        void Self(byte action) => Bus.Inject(Fighter.OwnerClientId, ActionPacket(new CareRequest
+        {
+            Actor = Fighter.NetworkObjectId, Target = Fighter.NetworkObjectId,
+            Start = Decode<Cast>(injury).Start, Action = action
+        }));
+
+        // In the trio the owner's moveTimer was zero while the host still read .1667 s.
+        Fighter.moveTimer = .1667f;
+        Self(CareRequest.StartAction);
+        Fighter.moveTimer = 0;
+        Self(CareRequest.Hold);
+        Tick(Time.time + .1875f);
+        Require(UiProbe.CareProgress(Fighter) == 0, "a moving start and a lone hold earn no time");
+        Self(CareRequest.StartAction);
+        Time.time += .0625f;
+        Self(CareRequest.StartAction);
+        Self(CareRequest.Hold);
+        Tick(Time.time + .0625f);
+        var progress = Notice();
+        Require(Almost(Decode<Cast>(progress).X, .125f / 8), "only the accepted start sets the bandage clock");
+
+        AsGuest(Fighter, messages =>
+        {
+            messages.Inject(0, injury);
+            var input = InputController.instance;
+            var move = input.Move;
+            input.Move = Vector3.zero;
+            var screen = (GameScreen)GameCanvas.instance.CurrentScreen;
+            var bar = screen.StatusBar;
+            bool Visible() => bar.transform.parent.localScale == Vector3.one && !string.IsNullOrEmpty(screen.StatusBarText.text);
+            int Count(byte action) => messages.Sent.Count(m => Is<CareRequest>(m.Bytes) && Decode<CareRequest>(m.Bytes).Action == action);
+            void Key(bool held)
+            {
+                input.PlayerInput.actions["Interact_Use_2"].Held = input.use2Start = held;
+                input.use2End = !held;
+                Draw();
+                input.use2Start = input.use2End = false;
+            }
+            Key(true);
+            Require(Visible() && Count(CareRequest.StartAction) == 1, "the first stationary Q draws and sends immediately");
+            // UpdateAnim clears moveTimer at 0.5 m/s. A slower coast can still exceed 1 cm before the first pulse.
+            Fighter.CharacterController.transform.position.x += .015625f;
+            Tick(Time.time + .0625f);
+            Draw();
+            Require(Visible() && Count(CareRequest.Stop) == 0, "a coasting frame must not consume the held Q");
+            Tick(Time.time + .125f);
+            Draw();
+            Require(Visible() && bar.fillAmount == 0 && Count(CareRequest.StartAction) == 2,
+                "no credit before the host accepts a fresh start on the next pulse");
+            messages.Inject(0, progress);
+            Tick(Time.time + .1875f);
+            Draw();
+            Require(Visible() && Almost(bar.fillAmount, .125f / 8) && Count(CareRequest.StartAction) == 2 && Count(CareRequest.Hold) > 0,
+                "confirmed care follows the host and continues with holds only");
+            Fighter.CharacterController.transform.position.x += .015625f;
+            Draw();
+            Tick(Time.time + .1875f);
+            Draw();
+            Require(!Visible() && Count(CareRequest.Stop) == 1 && Count(CareRequest.StartAction) == 2,
+                "movement after confirmation still cancels without restarting on the old press");
+            Key(false);
+            messages.Sent.Clear();
+            Key(true);
+            Key(false);
+            Tick(Time.time + .1875f);
+            Draw();
+            Require(!Visible() && Count(CareRequest.Stop) == 1 && Count(CareRequest.StartAction) == 1,
+                "releasing Q while the host is still deciding leaves nothing to retry");
+            Key(true);
+            input.Move = Vector3.up;
+            Draw();
+            input.Move = Vector3.zero;
+            Draw();
+            Require(!Visible() && Count(CareRequest.Stop) == 2 && Count(CareRequest.StartAction) == 2,
+                "new directional input interrupts a pending start even before the owner moves");
+            Key(false);
+            messages.Sent.Clear();
+            Key(true);
+            for (int i = 0; i < 5; i++)
+            {
+                Tick(Time.time + .15625f);
+                Draw();
+            }
+            Require(!Visible() && Count(CareRequest.Stop) == 1 && Count(CareRequest.StartAction) == 5,
+                "a resumed injury without new progress retries only inside the original timeout");
+            Key(false);
+            input.Move = move;
+        });
     }
 
     // Run the stock timer through its real LateUpdate patch so E progress survives a handoff.
