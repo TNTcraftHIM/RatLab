@@ -363,7 +363,7 @@ function Get-LobbyRows([string]$Text) {
             $parts = $wire.Split([char]9)
             $width = $rowWidths[$parts[0]]
             if (!$width -or $parts.Count -ne $width + 1 -or !$parts[-1].StartsWith('@')) {
-                throw "Missing lobby.3 label $role-$stage $wire"
+                throw "Missing lobby.4 label $role-$stage $wire"
             }
             $tags = $parts[-1].Substring(1).Split('|')
             $column = if ($parts[0] -cin 'F','P') { 2 } else { 1 }
@@ -620,7 +620,7 @@ foreach ($role in 'host','one') {
     $screen = if ($role -ceq 'host') { 'LobbySettingsScreen readonly=False' } else { 'PauseScreen readonly=True' }
     $null = Get-LobbyRecord " boot token=$Token mode=$mode batch=True loopback=127\.0\.0\.1:27841$"
     $null = Get-LobbyRecord ' OK offline silent isolated$'
-    $null = Get-LobbyRecord ' OK channel ratlab\.lobby\.3$'
+    $null = Get-LobbyRecord ' OK channel ratlab\.lobby\.4$'
     $channels = @($lines -cmatch ' OK channel ratlab\.')
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced

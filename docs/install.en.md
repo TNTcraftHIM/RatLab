@@ -64,7 +64,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
-The lobby uses `ratlab.lobby.3`. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
+The lobby uses `ratlab.lobby.4`. Older channels cannot exchange room rules with this version. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
 
 ### Room & Rescue
 

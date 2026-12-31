@@ -177,9 +177,13 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 `Panel.AllClientsReportModule(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对房主仍在运行的插件实例，以及房主和每条当前连接在本次大厅上报的指定模块及版本。该项未上报、版本不符或重连接管旧编号均返回 `false`。其他模块缺报不影响这一项。报告是玩家自报，不能证明 DLL 内容。
 
-例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.Version)` 只检查指定模块。开局要同时检查核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.Version)`。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。只有符合[大厅清单格式](protocol.md#大厅消息)且仍在启用的 `ratlab.` 模块才参与自动上报。
+例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.Version)` 只检查指定模块。开局要同时检查核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.Version)`。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。
 
-注册设置页可以使用其他前缀。例如[茶歇示例](../examples/TeaBreak/README.md)用 `example.teabreak` 注册页面，客机能读到房主原文。即使全员安装了它，`Panel.AllClientsReportModule("example.teabreak", "1.0.0")` 也会返回 `false`。
+**让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。标注只用于上报，不会自动要求全员安装。设置页单独注册。只做本地功能的普通插件无需标注。
+
+[茶歇示例](../examples/TeaBreak/README.md)在[入口类](../examples/TeaBreak/TeaBreak.cs)上标注 `[LobbyModule]`，用 `Panel.MatchVersionIssue(Id, Version)` 核对同伴。只装在房主端，客机也能读房规。房主在开局回调中核对版本，不满足时只停用需要全员配合的功能。缺项也可能是[清单已满](protocol.md#大厅消息)，不能据此判断对方卸载了插件。
+
+`ratlab.` 前缀的模块仍会自动上报。外部作者请用自己的命名空间，直接在插件类上标注，子类不继承。清单在进厅时生成，更新插件后应重新进厅。
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)保留原连接的报告到开局通知结束。未收到本厅汇总的客机在离厅加载时补报一次。错过大厅帧的连接借用原生加载入口登记，已经登记过的连接不会再注册一次。房主只接受离厅时尚未上报的原连接，并且须在 `Round.Active` 生效前收到。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要依据阵容作决定的扩展应在回调内保存结果。
 
@@ -263,7 +267,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 ### 模块报告与界面
 
-[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本，登记键须与插件元数据 GUID 一致。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllClientsReportModule` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
+[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。插件作者请使用[开局模块查询](#查询开局模块)。更新插件版本时同步检查 BepInEx 元数据。六个联机插件的 `BepInPlugin` 版本均取自编译时的 `Panel.Version`。同批升级要一起替换，单独换 API 不会更新其他插件声明的版本。
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。 首页差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。看见摘要时先查「模块详情」，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
 

@@ -51,7 +51,7 @@ public sealed partial class TrioProbe
         var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType().Assembly;
         _sync = api.GetType("RatLab.API.LobbySync", true);
         _panel = api.GetType("RatLab.API.Panel", true);
-        Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
+        Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.4", "channel ratlab.lobby.4");
         if (Host || !_missing)
             CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v53");
         if (_maps)

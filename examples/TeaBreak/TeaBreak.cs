@@ -5,12 +5,14 @@ using RatLab.API;
 
 namespace Example;
 
-/// <summary>演示第三方插件的设置入口和大厅同步。计时器本身留给玩法实现。</summary>
-[BepInPlugin(Id, "Tea Break", "1.0.0")]
+/// <summary>演示大厅设置和开局版本核对。示例只记录结果，不启动计时器。</summary>
+[BepInPlugin(Id, "Tea Break", Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
+[LobbyModule]
 public sealed class TeaBreak : BaseUnityPlugin
 {
     public const string Id = "example.teabreak";
+    private const string Version = "1.1.0";
     private static readonly string[] Positions = { "屏幕上方", "屏幕下方" };
     private IDisposable _page;
     private ConfigEntry<bool> _active, _sound;
@@ -29,12 +31,23 @@ public sealed class TeaBreak : BaseUnityPlugin
         });
     }
 
-    private void OnEnable() => _page = Panel.RegisterOptions(Id, "茶歇示例", MainPage);
+    private void OnEnable()
+    {
+        _page = Panel.RegisterOptions(Id, "茶歇示例", MainPage);
+        Round.Started += CheckVersions;
+    }
 
     private void OnDisable()
     {
+        Round.Started -= CheckVersions;
         _page?.Dispose();
         _page = null;
+    }
+
+    private void CheckVersions(GameManager _)
+    {
+        string issue = Panel.MatchVersionIssue(Id, Version);
+        Logger.LogInfo(issue ?? $"All players reported {Panel.Id} {Panel.Version} and {Id} {Version}.");
     }
 
     private void MainPage(Panel panel)
@@ -42,7 +55,7 @@ public sealed class TeaBreak : BaseUnityPlugin
         bool active = panel.Feature("茶歇提醒", _active.Value, Options);
         if (active != _active.Value)
             _active.Value = active;
-        panel.Note("示例仅演示设置同步。");
+        panel.Note("示例只同步设置并在开局核对版本，不实际计时。");
     }
 
     private void Options(Panel panel)

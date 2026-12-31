@@ -132,7 +132,7 @@ flowchart BT
 
 ### 大厅里的模块报告和房规
 
-[`LobbySync`](../src/RatLab.API/LobbySync.cs) 在大厅用 `ratlab.lobby.3` 交换已加载的 Rat Lab 模块清单。房主根据实际连接登记报告，只向有报告的在线成员发送汇总。开局时房主为 `Round.Started` 回调保留报告，供 `Panel.MatchVersionIssue` 核对连接和版本。仅未上报的原连接可在 `Round.Active` 生效前补交首份有效报告。即使同步回调抛错，开局流程也在 `finally` 中执行 `LobbySync.FinishLoading`。每次进入大厅都创建独立的 `Registration`，让已在分发的旧状态、断线、停服或消息回调失效。返厅重新上报。模块清单和设置快照分别限 512 字节和 16 KiB。超限时优先保留随包模块，输出仍按原顺序。独立的进阶对局频道负责技能和开局参数。
+[`LobbySync`](../src/RatLab.API/LobbySync.cs) 在大厅用 `ratlab.lobby.4` 交换已启用的 Rat Lab 模块和[主动上报的扩展](api.md#查询开局模块)的版本。房主根据实际连接登记报告，只向有报告的在线成员发送汇总。开局时房主为 `Round.Started` 回调保留报告，供 `Panel.MatchVersionIssue` 核对连接和版本。仅未上报的原连接可在 `Round.Active` 生效前补交首份有效报告。即使同步回调抛错，开局流程也在 `finally` 中执行 `LobbySync.FinishLoading`。每次进入大厅都创建独立的 `Registration`，让已在分发的旧状态、断线、停服或消息回调失效。返厅重新上报。模块清单和设置快照分别限 512 字节和 16 KiB。超限时优先保留随包模块，输出仍按原顺序。独立的进阶对局频道负责技能和开局参数。
 
 [`LobbyOptions`](../src/RatLab.API/LobbyOptions.cs)在房主端按 `Panel.RegisterOptions` 注册的模组入口采集各层页面。`Page` 进入普通子页，`Feature` 把左侧详情和右侧开关放在同一行。`Choice` 用于地图来源、餐厅布局和对应的选图、隔断等选项。快照保留路径、标题、说明、开关、当前选项名和数值，不执行按钮动作。客机从快照绘制[只读页](api.md#让扩展的房规出现在客机页面)，不调用本机房规回调。只有全员上报同版 API 及相应模块、且能从词条完整还原的 `D` 说明行允许[省略原文](protocol.md#房规翻译标签)。其他内容保留房主原文和实际值。开关状态和导航文字用本机语言。首页每页 8 个模组入口，按路径逐级返回。
 

@@ -11,11 +11,12 @@ using UnityEngine;
 
 namespace RatLab.API;
 
-/// <summary>大厅内自报已加载的 Rat Lab 模块。房主汇总并附上只读房规，未上报的玩家没有记录。</summary>
+/// <summary>大厅内自报已启用的 Rat Lab 模块与主动参与的插件。房主汇总并附上只读房规。</summary>
 [HarmonyPatch]
 internal static class LobbySync
 {
-    internal const string Channel = "ratlab.lobby.3";
+    internal const string Channel = "ratlab.lobby.4";
+    private const string Prefix = "ratlab.";
     private const byte Report = 1, State = 2;
     private const int Header = sizeof(byte) + sizeof(uint);
     private const int MaxMembers = 32, MaxManifest = 512;
@@ -53,12 +54,12 @@ internal static class LobbySync
     // 开局同时核对核心与玩法。房规翻译等单模块查询仍然只比较指定模块。
     internal static (ulong Client, string Module, string Reported)? ModuleIssue(string id, string version, string apiVersion = null)
     {
-        if (!_host || (!Current && !Starting) || string.IsNullOrEmpty(id) || !ValidId(id) || string.IsNullOrEmpty(version))
+        if (!_host || (!Current && !Starting) || !ValidId(id) || string.IsNullOrEmpty(version))
             return (_localId, null, null);
 
         // 房主没有上报包。客机必须仍是上报时那条 NGO 连接，重连后复用编号也不能沿用旧报告。
         var clients = _network.ConnectedClients;
-        if (_hostClient == null || !clients.TryGetValue(_localId, out var host) || !ReferenceEquals(_hostClient, host))
+        if (!SameConnection(_localId, _hostClient))
             return (_localId, null, null);
         if (Check(_localId, Local) is { } local)
             return local;
@@ -91,13 +92,12 @@ internal static class LobbySync
             string reported = VersionOf(manifest, module);
             if (client != _localId || reported != expected)
                 return reported;
-            if (!Chainloader.PluginInfos.TryGetValue(module, out var plugin))
-                return null;
-            var instance = plugin?.Instance;
-            return instance && instance.isActiveAndEnabled && plugin.Metadata?.GUID == module
-                ? plugin.Metadata.Version?.ToString() : null;
+            return Chainloader.PluginInfos.TryGetValue(module, out var plugin) ? ReportedVersion(module, plugin) : null;
         }
     }
+
+    private static bool SameConnection(ulong id, object original) => original != null &&
+        _network.ConnectedClients.TryGetValue(id, out var current) && ReferenceEquals(original, current);
 
     // 房主先改状态，再通知所有人过场。客机的状态同步也可能晚于这次 RPC。
     // 只补错过大厅首帧的登记，房主本机嵌套执行 RPC 时直接沿用同一份。
@@ -241,14 +241,19 @@ internal static class LobbySync
                 return;
             if (id == _localId || id == NetworkManager.ServerClientId)
                 Close();
-            else if (Members.Remove(id))
-            {
-                Recipients.Remove(id);
-                PendingReplies.Remove(id);
-                _sentSnapshot = null;
+            else if (RemoveReport(id))
                 _dirty = _host;
-            }
         }
+    }
+
+    private static bool RemoveReport(ulong id)
+    {
+        if (!Members.Remove(id))
+            return false;
+        Recipients.Remove(id);
+        PendingReplies.Remove(id);
+        _sentSnapshot = null;
+        return true;
     }
 
     internal static void FinishLoading()
@@ -318,14 +323,30 @@ internal static class LobbySync
     {
         // 成员按网络编号排序。空行之后是原样保留换行和制表符的房主参数。
         var text = new StringBuilder();
+        List<ulong> stale = null;
         foreach (var pair in Members)
+        {
+            // 离线回调可能晚于同号新连接。只在组包时清退旧报告，不把旧清单发给其他成员。
+            if (pair.Key != _localId && (!Recipients.TryGetValue(pair.Key, out var report) ||
+                !SameConnection(pair.Key, report.Client)))
+            {
+                (stale ??= new List<ulong>()).Add(pair.Key);
+                continue;
+            }
             text.Append(pair.Key.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(pair.Value).Append('\n');
+        }
+        if (stale != null)
+        {
+            foreach (ulong id in stale)
+                RemoveReport(id);
+            all = true;
+        }
         byte[] data = Utf8.GetBytes(text.Append('\n').Append(Snapshot).ToString());
         foreach (var pair in Recipients)
         {
             if (!all && !PendingReplies.Contains(pair.Key))
                 continue;
-            if (!_network.ConnectedClients.TryGetValue(pair.Key, out var client) || !ReferenceEquals(client, pair.Value.Client))
+            if (!SameConnection(pair.Key, pair.Value.Client))
                 continue;
             using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
             packet.WriteByteSafe(State);
@@ -457,19 +478,31 @@ internal static class LobbySync
         return remaining;
     }
 
+    // 只有本机能检查插件类是否主动参与。远端清单只验证格式，不能据此推断本机的安装情况。
+    private static string ReportedVersion(string id, BepInEx.PluginInfo plugin)
+    {
+        if (!ValidId(id))
+            return null;
+        var instance = plugin?.Instance;
+        if (!instance || !instance.isActiveAndEnabled)
+            return null;
+        var metadata = plugin.Metadata;
+        if (metadata?.GUID != id || (!id.StartsWith(Prefix, StringComparison.Ordinal) &&
+            !instance.GetType().IsDefined(typeof(LobbyModuleAttribute), inherit: false)))
+            return null;
+        return metadata.Version?.ToString();
+    }
+
     private static string Manifest()
     {
         var modules = new List<(string Id, string Text)>();
         int bytes = 0;
         foreach (var pair in Chainloader.PluginInfos)
         {
-            if (!ValidId(pair.Key))
+            string version = ReportedVersion(pair.Key, pair.Value);
+            if (version == null)
                 continue;
-            var instance = pair.Value?.Instance;
-            if (!instance || !instance.isActiveAndEnabled || pair.Value.Metadata?.GUID != pair.Key ||
-                pair.Value.Metadata.Version == null)
-                continue;
-            string row = pair.Key + "=" + pair.Value.Metadata.Version.ToString();
+            string row = pair.Key + "=" + version;
             modules.Add((pair.Key, row));
             bytes += row.Length + 1;
         }
@@ -517,7 +550,7 @@ internal static class LobbySync
 
     private static bool ValidId(string id)
     {
-        if (id.Length is < 8 or > 64 || !id.StartsWith("ratlab.", StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(id) || id.Length > 64 || id == Prefix)
             return false;
         foreach (char c in id)
             if (c is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '-' or '_'))
