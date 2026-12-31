@@ -1,4 +1,4 @@
 interface:
   display_name: "Rat Lab 玩法与平衡"
-  short_description: "从玩家和观众视角判断重玩价值、反制机会与可验证的差异"
-  default_prompt: "使用 $ratlab-balance 评审这项设计，说明各方选择、反例和能检验判断的对照试玩方案。"
+  short_description: "评审职业、技能、任务和数值，安排对照试玩"
+  default_prompt: "使用 $ratlab-balance 评审这项设计。说明谁得益、谁吃亏、怎么反制，给出会推翻结论的局面和对照试玩办法。"
