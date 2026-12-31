@@ -31,6 +31,7 @@ internal static class NativeReorder
     internal static bool WithOpenKitchen => Layout == NativeOpenKitchen.Layout || WithClosingTime;
     internal static bool WithGravityAnomaly => Layout == NativeGravityAnomaly.Layout;
     internal static bool WithClosingTime => Layout == NativeClosingTime.Layout;
+    private static bool WithGravityTables => WithGravityAnomaly || WithClosingTime;
     internal static bool WithStormCycle => Layout == NativeStormCycle.Layout;
     internal static bool WithMirrorHall => Layout == NativeMirrorHall.Layout;
     internal static bool WithFloodedBistro => Layout == NativeFloodedBistro.Layout;
@@ -85,7 +86,7 @@ internal static class NativeReorder
             if (WithOpenKitchen)
                 NativeOpenKitchen.Select(_current);
             // 打烊搬家沿用前厅原桌椅及刷物点的迁移，和厨房共用一次 Commit。
-            if (WithGravityAnomaly || WithClosingTime)
+            if (WithGravityTables)
                 NativeGravityAnomaly.Select(_current);
             else if (WithStormCycle)
                 NativeStormCycle.Select(_current);
@@ -168,6 +169,16 @@ internal static class NativeReorder
     {
         Transform Root(string name) => _current.Roots.Single(root => root && root.name == name).transform;
 
+        if (WithGravityTables)
+        {
+            DrawSmallTables(includeThirdRound: true);
+            // 高脚桌斜放，原网格的 XY 面是桌面。按实际朝向画，外接矩形会占用旁边的通道。
+            var high = Root("GameObject (4)").Find("table_high (1)");
+            var bounds = high.GetComponent<MeshFilter>().sharedMesh.bounds;
+            plan.Outline(high.TransformPoint(bounds.center),
+                high.TransformVector(Vector3.right * bounds.extents.x),
+                high.TransformVector(Vector3.up * bounds.extents.y));
+        }
         if (WithOpenKitchen)
         {
             NativeOpenKitchen.Draw(plan);
@@ -232,18 +243,21 @@ internal static class NativeReorder
         var longTable = Top(banquet.Find("ReadyTable (12)"));
         longTable.Encapsulate(Top(banquet.Find("ReadyTable (13)")));
         plan.Outline(longTable.center, longTable.size.x, longTable.size.z, stroke: .18f);
-        var group = Top(Root("ReadyTable (6)"));
-        plan.Outline(group.center, group.size.x, group.size.z);
-        Circle(Root("ReadyTable_2p (3)").Find("table_round"));
-        Circle(Root("ReadyTable_2p (4)").Find("table_round"));
-        if (WithFourTables)
-        {
-            Circle(Root("ReadyTable_2p (2)").Find("table_round"));
-            return;
-        }
+        DrawSmallTables(includeThirdRound: WithFourTables);
 
         // 横摆后长桌或双人桌占用了壁炉字样的右半边。把地名放到桌下方的空白处。
-        plan.Move(plan.Map.Find("Text (TMP) (8)"), Vector3.back * 1.75f);
+        if (!WithFourTables)
+            plan.Move(plan.Map.Find("Text (TMP) (8)"), Vector3.back * 1.75f);
+
+        void DrawSmallTables(bool includeThirdRound)
+        {
+            var group = Top(Root("ReadyTable (6)"));
+            plan.Outline(group.center, group.size.x, group.size.z);
+            Circle(Root("ReadyTable_2p (3)").Find("table_round"));
+            Circle(Root("ReadyTable_2p (4)").Find("table_round"));
+            if (includeThirdRound)
+                Circle(Root("ReadyTable_2p (2)").Find("table_round"));
+        }
 
         void Circle(Transform table)
         {
