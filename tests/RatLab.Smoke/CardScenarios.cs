@@ -1356,6 +1356,8 @@ internal static partial class Scenarios
         Cast();
         Require(Bus.Sent.Count == sent && Last(Chef).Wait == 0, "the custom 4m range rejects a rat at 4.01m");
         Fighter.CharacterController.transform.position = new Vector3(4);
+        chefHome = Chef.CharacterController.transform.position;
+        ratHome = Fighter.CharacterController.transform.position;
         cursor = Bus.Sent.Count;
         UnityEngine.Random.Pick = (low, high) => low == 1 && high == 4 ? 2 : null;
         Cast();
@@ -1372,7 +1374,12 @@ internal static partial class Scenarios
         Bus.Inject(1, Ready(Fighter, 1));
         Tick(Time.time + .125f);
         Pair(GambleResult.Pending, Net.ServerTime.Time + 4, refresh: false);
-        Time.time += 4;
+        Tick(Time.time + 2);
+        Draw();
+        Require(UiProbe.AwaySigns.All(sign => Almost(sign.Ring.Value, .5f)),
+            "AwaySign ring uses custom gambler.time (4s -> 50% at +2s) instead of Tuning.Current");
+        cursor = Bus.Sent.Count;
+        Time.time += 2;
         Tick(Time.time);
         Pair(GambleResult.Timeout);
 

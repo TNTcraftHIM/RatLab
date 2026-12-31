@@ -42,7 +42,7 @@ const string TrapUpdate = "System.Void Mousetrap::Update()";
 const string PlainAlert = "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)";
 const string NamedAlert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
 const string AdvancedChannel = "ratlab.advanced." + RatLab.BuildInfo.Version;
-const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
+const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)";
 const string CanLocate = "System.Boolean RatLab.Advanced.RatStatus::CanLocate(RatController,System.Boolean)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -3298,7 +3298,7 @@ static void CheckCardActions(ModuleDefinition plugin)
     var start = Method("Gamble", "Start");
     Require(Call(start, "DuelGuard", "Release").Offset < Calls(start, Method("Gambler", "Pull").FullName, 2)[0].Offset,
         "Occupy both participants only after the rat let go of its item.");
-    Call(Method("Gamble", "Finish"), "Gamble/Match", "Release");
+    Calls(Method("Gamble", "Finish"), Method("Gamble/Match", "Release").FullName);
     Calls(Method("Gamble/Match", "Release"), Method("Gambler", "Return").FullName, 2);
     foreach (var (type, name) in new[]
     {
