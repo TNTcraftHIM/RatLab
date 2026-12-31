@@ -62,10 +62,10 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
             [int]$sf.floatCols -ne 2 -or $sf.chefSightClear -cne 'True') {
             throw "Invalid active gravity geometry, lighting, clearance or Tab state on $Side round $round."
         }
-        Assert-ReorderAnchor $World.table6 '1440,113,500' 4
+        Assert-ReorderAnchor $World.table6 '1440,113,490' 4
         Assert-ReorderAnchor $World.high1 '685,145,-285' 4
         Assert-ReorderAnchor $World.candle '689,154,-289' 4
-        Assert-ReorderAnchor $World.gift '1460,123,592' 4
+        Assert-ReorderAnchor $World.gift '1460,123,582' 4
         Assert-ReorderAnchor $World.float1 '1090,148,546' 2
         Assert-ReorderAnchor $World.float2 '962,110,580' 2
     } else {

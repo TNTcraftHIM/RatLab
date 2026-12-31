@@ -49,24 +49,35 @@ public sealed partial class TrioProbe
             (TabPaperCut(quad, paper, OpenKitchenEastGate) ? 1 : 0);
     }
 
-    private static bool HasOpenKitchenTabInk(TabGeometry tab)
+    // Both the south alley and the glasswash passage reuse the sides of the original drawing.
+    private static bool HasEastPassageTabInk(TabGeometry tab, Transform quad, Mesh paper)
+    {
+        bool StockSide(float x, float z) => !TabPaperCut(quad, paper, new Vector3(x, 0, z)) &&
+            tab.PassageClear(new Vector2(x, z), .20f);
+        return StockSide(2f, -15f) && StockSide(6f, -16.5f) &&
+            StockSide(2f, -16f) && StockSide(6f, -16f) &&
+            tab.HitPoint(new Vector2(4f, -19f), .01f, TabPaint.Stock) &&
+            tab.HitPoint(new Vector2(4f, -12.45f), .01f, TabPaint.Stock) &&
+            tab.HitPoint(new Vector2(6f, -18.675f), .01f, TabPaint.Stock) &&
+            tab.PassageClear(new Vector2(OpenKitchenWestGate.x, OpenKitchenWestGate.z), .40f) &&
+            tab.PassageClear(new Vector2(OpenKitchenEastGate.x, OpenKitchenEastGate.z), .40f);
+    }
+
+    private static bool HasOpenKitchenTabInk(TabGeometry tab, Transform quad, Mesh paper)
     {
         var island = BoundsFootprintXZ(new Bounds(new(-2f, 0f, -2.5f), new(1.54f, 0f, 2.32f)));
         var shelf = BoundsFootprintXZ(new Bounds(new(4f, 0f, -16f), new(.78f, 0f, 1.80f)));
-        bool islandFilled = tab.MatchesQuadShape(island, .18f) &&
-            tab.HitPoint(new Vector2(-2f, -2.5f), .01f);
-        bool alleyWallsAndShelf = tab.MatchesQuadShape(shelf, .18f) &&
-            tab.HitPoint(new Vector2(4f, -16f), .01f) &&
-            tab.HitPoint(new Vector2(4f, -19f), .20f) &&
-            tab.HitPoint(new Vector2(4f, -12.45f), .20f) &&
-            tab.HitPoint(new Vector2(6f, -18.675f), .20f) &&
-            !tab.HitPoint(new Vector2(2f, -16f), .20f) &&
-            !tab.HitPoint(new Vector2(6f, -16f), .20f);
-        bool passages = tab.PassageClear(new Vector2(OpenKitchenNorthArch.x, OpenKitchenNorthArch.z), .40f) &&
-            tab.PassageClear(new Vector2(OpenKitchenEastArch.x, OpenKitchenEastArch.z), .40f) &&
-            tab.PassageClear(new Vector2(OpenKitchenWestGate.x, OpenKitchenWestGate.z), .40f) &&
-            tab.PassageClear(new Vector2(OpenKitchenEastGate.x, OpenKitchenEastGate.z), .40f);
-        return tab.StyleOk && tab.Tris.Length > 0 && islandFilled && alleyWallsAndShelf && passages;
+        // The alley has 1.20 m clear openings. The glasswash passage checks its wider jambs separately.
+        foreach (var gate in new[] { OpenKitchenWestGate, OpenKitchenEastGate })
+            foreach (var dir in new[] { Vector3.forward, Vector3.back })
+                if (!TabPaperCut(quad, paper, gate + dir * .50f) || TabPaperCut(quad, paper, gate + dir * .75f))
+                    return false;
+        return tab.StyleOk && tab.MatchesQuadShape(island, filled: true) &&
+            tab.HitPoint(new Vector2(-1.28f, -2.32f), .01f, TabPaint.Furniture) &&
+            tab.HitPoint(new Vector2(-2.36f, -1.37f), .01f, TabPaint.Furniture) &&
+            tab.MatchesQuadShape(shelf, filled: true) && HasEastPassageTabInk(tab, quad, paper) &&
+            tab.PassageClear(new Vector2(OpenKitchenNorthArch.x, OpenKitchenNorthArch.z), .40f) &&
+            tab.PassageClear(new Vector2(OpenKitchenEastArch.x, OpenKitchenEastArch.z), .40f);
     }
 
     private static bool _openKitchenDriving;
@@ -298,13 +309,13 @@ public sealed partial class TrioProbe
         var quad = map.Find("Quad");
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
         var ink = map.Find("RatLab · Floor plan");
-        Require(map.GetComponentsInChildren<Transform>().Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
+        Require(map.GetComponentsInChildren<Transform>(true).Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
             (paper.name == "RatLab · Floor plan") == active && (bool)ink == active,
             "open kitchen Tab floor plan matches selected layout");
         int tabTitles = map.GetComponentsInChildren<TextMeshPro>(true)
             .Count(t => t.isActiveAndEnabled && IsRemovedMapTitle(t.text));
         Require(tabTitles == 0, "open kitchen Tab floor plan omits the map title");
-        var tabGeom = TabGeometry.Capture(ink, quad.gameObject.layer);
+        var tabGeom = TabGeometry.Capture(ink, quad);
         int tabVerts = tabGeom.TotalVerts;
         int tabOpenings = 0;
         string roomLabel = "-";
@@ -317,7 +328,7 @@ public sealed partial class TrioProbe
             roomLabel = activeLabels.Length == 0
                 ? "-"
                 : string.Join("/", activeLabels.Select(t => t.text));
-            Require(tabVerts > 0 && tabOpenings == 4 && pierUncut && HasOpenKitchenTabInk(tabGeom) &&
+            Require(tabVerts > 0 && tabOpenings == 4 && pierUncut && HasOpenKitchenTabInk(tabGeom, quad, paper) &&
                 allLabels.Length == 1 && activeLabels.Length == 1 &&
                 activeLabels[0].text == alleyLabel &&
                 !activeLabels.Any(t => t.text is OpenKitchenArchZh or OpenKitchenArchEn) &&

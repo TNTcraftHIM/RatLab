@@ -76,7 +76,9 @@ function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]
         Assert-ReorderAnchor $signs[1] '860,0,137'
     } else {
         Assert-ReorderAnchor $signs[0] '1278,0,-799'
-        $second = if ($Room -in 12,13) { '408,0,630' } elseif ($Room -in 17,22) { '1256,0,740' }
+        # On Gravity Hall and Closing Time the sign follows the round table to (1.20, 4.85).
+        # Its original (0.191, 0.521) offset turns -30 degrees with the table.
+        $second = if ($Room -in 12,13) { '408,0,630' } elseif ($Room -in 17,22) { '110,0,540' }
             elseif ($Room -eq 20) { '822,0,117' } else { '1023,0,156' }
         Assert-ReorderAnchor $signs[1] $second
     }
@@ -86,10 +88,8 @@ function Assert-FourTables([hashtable]$World, [string]$Side) {
     $annex = $false
     Assert-PantryRound $Side
     $null = Read-ComboLine $Side $round 'OK single Tab overlay on reorder, none after reset'
-    $expectedTab = switch ($room) { 12 { 272 } 13 { 288 } 0 { 0 } }
-    if ([int]$World.tab -ne $expectedTab) { throw 'Unexpected Tab table or pipe geometry.' }
     if ($room) {
-        $null = Read-ComboLine $Side $round 'OK Tab outlines real tables and connects the moved vents'
+        $null = Read-ComboLine $Side $round 'OK Tab fills the four moved tables and follows the vents'
         $null = Read-ComboLine $Side $round 'OK east altar site 5 has floor and two metres of mouse clearance'
         $tables = '798,105,743','415,105,575','1040,105,90'
         $markers = '1201,0,446','787,0,793','408,0,630','1019,0,147'
@@ -124,7 +124,7 @@ function Assert-Dispatch([hashtable]$World, [string]$Side) {
         foreach ($destination in 'Kitchen','BackOffice','StorageRoom') {
             $null = Read-ComboLine $Side $round "OK dispatch $destination frame, facing signs and Tab opening"
         }
-        $null = Read-ComboLine $Side $round 'OK dispatch Tab names the room and outlines the shelves'
+        $null = Read-ComboLine $Side $round 'OK dispatch Tab names the room and fills both racks'
         $expected = '-900,35,-1160','-900,35,-1340','-1109,107,-1594','-799,-3,-830','-1095,0,-833','-1180,172,-1000'
     } else {
         $annex = $false
@@ -133,7 +133,7 @@ function Assert-Dispatch([hashtable]$World, [string]$Side) {
     }
     $shelves = $World.racks -split '/'
     $boxes = $World.boxes -split '/'
-    if ($shelves.Count -ne 2 -or $boxes.Count -ne 2 -or [int]$World.tab -ne (24 * [int]$moved)) {
+    if ($shelves.Count -ne 2 -or $boxes.Count -ne 2) {
         throw 'Unexpected dispatch geometry.'
     }
     $observed = $shelves + @($World.supply) + $boxes + @($World.notice)
@@ -183,6 +183,7 @@ function Assert-EastLoop([hashtable]$World, [string]$Side, [string]$Actor) {
         $null = Read-ComboLine host $round 'OK manual east layout uses the correct menu index'
     }
     if ($active) {
+        $null = Read-ComboLine $Side $round 'OK east Tab uses the stock sides and draws the counter and passage'
         $null = Read-ComboLine $Side $round 'EAST_SHAPE menu=16 north=True east=True west=True openings=4 signs=4 label=洗杯后廊'
         $expected = '25,142,-375','400,35,-1600','377,72,-1632','656,127,-1190','735,106,-1222','658,122,-1188','-562,140,738'
     } else {
@@ -194,7 +195,7 @@ function Assert-EastLoop([hashtable]$World, [string]$Side, [string]$Actor) {
     $ids = $World.ids -split ','
     $sink,$tap = $World.tapIds -split ','
     # The faucet can share the basin's network identity. Both are separate from the kitchen fixtures.
-    if ($sink -in $ids -or $tap -in $ids -or [int]$World.tab -ne (60 * [int]$active)) {
+    if ($sink -in $ids -or $tap -in $ids) {
         throw "Invalid glasswash fixtures on $Side round $round."
     }
     if (@($rows -cmatch ' (?:COMBO_ROSTER|COMBO_ROW|REORDER_WALK|REORDER_EXIT|REORDER_DOOR|REORDER_POINT|REORDER_NOTICE|REORDER_ANSWER) ').Count -or
@@ -382,9 +383,14 @@ function Assert-ReorderRound {
             Assert-ReorderAnchor $tables[1] '1052,113,563'
         } else {
             Assert-ReorderAnchor $tables[0] '1326,63,-597'
-            $table = if ($room -in 12,13) { '1165,113,489' } elseif ($room -in 17,22) { '1440,113,500' }
+            $table = if ($room -in 12,13) { '1165,113,489' } elseif ($room -in 17,22) { '1440,113,490' }
                 elseif ($room -eq 20) { '803,113,725' } else { '781,113,740' }
             Assert-ReorderAnchor $tables[1] $table
+        }
+        # COMBO_WORLD above already compares both vertex totals. Each peer must also confirm
+        # the shapes for this layout, and the stock replay must have no overlay.
+        if (($fourTables -or $dispatch -or $eastLoop) -and (([int]$fields.tab -gt 0) -ne [bool]$room)) {
+            throw "Unexpected Tab overlay on $role in round $round."
         }
         if ($fourTables) { Assert-FourTables $fields $role }
         if ($dispatch) { Assert-Dispatch $fields $role }

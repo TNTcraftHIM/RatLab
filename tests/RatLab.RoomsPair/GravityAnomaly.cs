@@ -18,6 +18,7 @@ public sealed partial class TrioProbe
     private const string GravityLabelZh = "失重厅";
     private const string GravityLabelEn = "Gravity Hall";
 
+    private static readonly Vector2 GravityTable6Home = new(7.805f, 7.400f);
     private static readonly Vector2 GravityTable6Target = new(14.40f, 4.90f);
     private static readonly Vector2 GravityTableHigh1Target = new(6.85f, -2.85f);
     private static readonly Vector2 GravityTable2p2Target = new(6.05f, 7.90f);
@@ -26,7 +27,8 @@ public sealed partial class TrioProbe
     private static readonly Vector2 GravityCandleHome = new(14.356f, 4.992f);
     private static readonly Vector2 GravityCandleMoved = new(6.889f, -2.891f);
     private static readonly Vector2 GravityGiftHome = new(8.008f, 8.316f);
-    private static readonly Vector2 GravityGiftMoved = new(14.603f, 5.916f);
+    private static readonly Vector2 GravityTable6Shift = GravityTable6Target - GravityTable6Home;
+    private static readonly Vector2 GravityGiftMoved = GravityGiftHome + GravityTable6Shift;
 
     private static readonly Vector3 GravityRampToe = new(11.01f, 0f, 0.55f);
     private static readonly Vector3 GravityRampLanding = new(11.01f, 1.00f, 4.25f);
@@ -129,32 +131,18 @@ public sealed partial class TrioProbe
         return !Separated(a, a, b, margin) && !Separated(b, a, b, margin);
     }
 
-    // Style-resilient check for NativeReorder.Draw(WithGravityTables): works whether the 5 relocated tables
-    // (1 rect + 3 round + 1 angled table_high (1) projected via its 4 mesh corners) are drawn as thin outlines
-    // or borderless light-grey filled blocks/disks.
+    // Both Gravity Hall and Closing Time move these five tables.
     private static bool HasRelocatedGravityTablesTabInk(GameObject[] roots, TabGeometry tab)
     {
         Transform Root(string name) => roots.Single(o => o && o.name == name).transform;
-        static (Vector2 Center, float Radius) RoundDisk(Transform table)
-        {
-            var round = table.Find("table_round");
-            var b = round.GetComponent<MeshFilter>().sharedMesh.bounds;
-            var c = round.TransformPoint(b.center);
-            float r = round.TransformVector(Vector3.right * b.extents.x).magnitude;
-            return (new Vector2(c.x, c.z), r);
-        }
-
         var rt6 = Root("ReadyTable (6)").Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
-        var d2 = RoundDisk(Root("ReadyTable_2p (2)"));
-        var d3 = RoundDisk(Root("ReadyTable_2p (3)"));
-        var d4 = RoundDisk(Root("ReadyTable_2p (4)"));
         var tableHigh1 = Root("GameObject (4)").Find("table_high (1)");
         var highCorners = ProjectedTableCorners(tableHigh1);
         return tab.StyleOk && tab.Tris.Length > 0 &&
-            tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f) &&
-            tab.MatchesCircleShape(d2.Center, d2.Radius, .16f) &&
-            tab.MatchesCircleShape(d3.Center, d3.Radius, .16f) &&
-            tab.MatchesCircleShape(d4.Center, d4.Radius, .16f) &&
+            tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f, filled: true) &&
+            tab.MatchesCircleShape(Root("ReadyTable_2p (2)")) &&
+            tab.MatchesCircleShape(Root("ReadyTable_2p (3)")) &&
+            tab.MatchesCircleShape(Root("ReadyTable_2p (4)")) &&
             tab.MatchesOrientedQuadShape(highCorners, 1.4f, .16f);
     }
 
@@ -352,7 +340,7 @@ public sealed partial class TrioProbe
         FlatAt(table2p2, active ? GravityTable2p2Target : new(4.45f, 4.137f));
         FlatAt(table2p3, active ? GravityTable2p3Target : new(10.735f, 4.940f));
         FlatAt(table2p4, active ? GravityTable2p4Target : new(10.035f, 1.040f));
-        FlatAt(table6, active ? GravityTable6Target : new(7.805f, 7.400f));
+        FlatAt(table6, active ? GravityTable6Target : GravityTable6Home);
         FlatAt(tableHigh1, active ? GravityTableHigh1Target : new(14.317f, 5.033f));
 
         // FoodSpawn (24) unburied & supported + dining FoodSpawn scan.
@@ -434,11 +422,13 @@ public sealed partial class TrioProbe
 
         if (active)
         {
+            // The window table and a round table reuse the two other old sites.
+            // FoodSpawn (24) lands 0.566 m from the original high table.
+            FlatAt(food24, new Vector2(8.241f, 7.760f) + GravityTable6Shift);
             var vacatedSpots = new[]
             {
                 new Vector3(4.45f, 0f, 4.137f), new Vector3(10.735f, 0f, 4.940f),
-                new Vector3(10.035f, 0f, 1.040f), new Vector3(7.805f, 0f, 7.400f),
-                new Vector3(14.317f, 0f, 5.033f)
+                new Vector3(10.035f, 0f, 1.040f)
             };
             var group4 = Root("GameObject (4)");
             var movedProps = clearedItems.Concat(new[]
@@ -504,13 +494,13 @@ public sealed partial class TrioProbe
         var quad = map.Find("Quad");
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
         var ink = map.Find("RatLab · Floor plan");
-        Require(map.GetComponentsInChildren<Transform>().Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
+        Require(map.GetComponentsInChildren<Transform>(true).Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
             paper && paper.name != "RatLab · Floor plan" && (bool)ink == active,
             "gravity anomaly Tab floor plan matches selected layout");
         int tabTitles = map.GetComponentsInChildren<TextMeshPro>(true)
             .Count(t => t.isActiveAndEnabled && IsRemovedMapTitle(t.text));
         Require(tabTitles == 0, "gravity anomaly Tab floor plan omits the map title");
-        var tabGeom = TabGeometry.Capture(ink, quad.gameObject.layer);
+        var tabGeom = TabGeometry.Capture(ink, quad);
         int tabVerts = tabGeom.TotalVerts;
         int tabLabels = 0;
         if (active)
@@ -531,10 +521,10 @@ public sealed partial class TrioProbe
                 f2Center - new Vector2(f2Hx.x, f2Hx.z) + new Vector2(f2Hz.x, f2Hz.z)
             };
             Require(tabVerts > 0 && tabGeom.StyleOk && tabGeom.Tris.Length > 0 &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), .18f) &&
-                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), .18f) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b1), filled: true) &&
+                tabGeom.MatchesQuadShape(BoundsFootprintXZ(b2), filled: true) &&
                 tabGeom.MatchesQuadShape(BoundsFootprintXZ(ramp), .18f) &&
-                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f) &&
+                tabGeom.HitPoint(new Vector2(11.01f, 3.85f), .18f, TabPaint.Ramp) &&
                 tabGeom.MatchesQuadShape(BoundsFootprintXZ(f1), .18f) &&
                 tabGeom.MatchesQuadShape(f2Corners, .18f) &&
                 tabGeom.HitPoint(new Vector2(10.955f, 4.787f), .14f) &&

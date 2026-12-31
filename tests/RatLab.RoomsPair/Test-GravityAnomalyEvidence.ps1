@@ -51,17 +51,17 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 452, [st
         if ($active) { "$p OK control blocked under loading mask after map release and restored on play" }
         "$p REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
 
-        $table6 = if ($active) { '1440,113,500' } else { '781,113,740' }
+        $table6 = if ($active) { '1440,113,490' } else { '781,113,740' }
         $high1 = if ($active) { '685,145,-285' } else { '1432,145,503' }
         $candle = if ($active) { '689,154,-289' } else { '1436,154,499' }
-        $gift = if ($active) { '1460,123,592' } else { '801,123,832' }
+        $gift = if ($active) { '1460,123,582' } else { '801,123,832' }
         $giftMaxX = if ($active) { '14.820' } else { '8.220' }
         $bell = if ($tasks) { '120,140,-771' } else { '-143,130,290' }
         $tab = if ($active) { $tabVerts } else { 0 }
         $cards = if ($active) { '16,3,12,7,1' } else { '3,12,7,1,4' }
         $extra = ''
         if ($tasks) {
-            $extra = ' epoch=2 placement=265 storage=False altar=-1186,45,33 wine=-78,115,-222 ring=-1084,89,-651 items=45,46 signs=1278,0,-799/1256,0,740'
+            $extra = ' epoch=2 placement=265 storage=False altar=-1186,45,33 wine=-78,115,-222 ring=-1084,89,-651 items=45,46 signs=1278,0,-799/110,0,540'
             "$p REORDER_PICKUP id=45 at=-1084,89,-651"
             "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { 200 } else { 201 })/None/None/265"
         }
@@ -160,12 +160,15 @@ $sharedMutations = @(
     @('tab=452','tab=0'),
     @('685,145,-285','685,100,-285'),
     @('689,154,-289','689,113,-289'),
-    @('1460,123,592','1460,113,592'),
+    @('1460,123,582','1460,113,582'),
+    @('1440,113,490','1440,113,500'),
+    @('1460,123,582','1460,123,592'),
+    @('110,0,540','1256,0,740'),
     @('r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0 tabLabels=0 tabTitles=0','r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=40 tabLabels=0 tabTitles=0'),
-    @('giftActive=False at=1460,123,592','giftActive=True at=1460,123,592'),
-    @('giftActive=True at=1460,123,592','giftActive=False at=1460,123,592'),
-    @('gift=1460,123,592','gift=801,123,832'),
-    @('1256,0,740','1023,0,156'),
+    @('giftActive=False at=1460,123,582','giftActive=True at=1460,123,582'),
+    @('giftActive=True at=1460,123,582','giftActive=False at=1460,123,582'),
+    @('gift=1460,123,582','gift=801,123,832'),
+    @('110,0,540','1023,0,156'),
     @('candle=689,154,-289','candle=1436,154,499'),
     @('candle=1436,154,499','candle=689,154,-289'),
     @('jumps=2','jumps=1'),

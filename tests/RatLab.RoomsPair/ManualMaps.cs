@@ -24,78 +24,63 @@ public sealed partial class TrioProbe
     private static bool IsRemovedMapTitle(string text) =>
         !string.IsNullOrEmpty(text) && Array.IndexOf(RemovedMapTitles, text) >= 0;
 
-    // Style-resilient view of the Tab floor-plan layer: works for both line-quad outlines and
-    // borderless filled blocks/disks, across one or multiple child MeshRenderer layers.
+    private enum TabPaint { Stock, Furniture, Ramp }
+
+    // Room labels have their own text meshes. Only count the map geometry, and keep the
+    // material slot of each triangle so a wall cannot pass a furniture or ramp check.
     private sealed class TabGeometry
     {
         internal readonly Vector2[] Verts;
-        internal readonly (Vector2 A, Vector2 B, Vector2 C)[] Tris;
-        internal readonly int TotalVerts;
+        internal readonly (Vector2 A, Vector2 B, Vector2 C, TabPaint Paint)[] Tris;
+        internal int TotalVerts => Verts.Length;
         internal readonly bool StyleOk;
 
-        private TabGeometry(Vector2[] verts, (Vector2 A, Vector2 B, Vector2 C)[] tris, int totalVerts, bool styleOk)
+        private TabGeometry(Vector2[] verts, (Vector2 A, Vector2 B, Vector2 C, TabPaint Paint)[] tris, bool styleOk)
         {
             Verts = verts;
             Tris = tris;
-            TotalVerts = totalVerts;
             StyleOk = styleOk;
         }
 
-        internal static TabGeometry Capture(Transform ink, int expectedLayer)
+        internal static TabGeometry Capture(Transform ink, Transform quad)
         {
             if (!ink)
-                return new(Array.Empty<Vector2>(), Array.Empty<(Vector2, Vector2, Vector2)>(), 0, true);
-            var filters = ink.GetComponentsInChildren<MeshFilter>(true)
-                .Where(mf => mf && mf.sharedMesh && mf.gameObject.activeInHierarchy)
-                .ToArray();
-            if (filters.Length == 0)
-                return new(Array.Empty<Vector2>(), Array.Empty<(Vector2, Vector2, Vector2)>(), 0, true);
-
+                return new(Array.Empty<Vector2>(), Array.Empty<(Vector2, Vector2, Vector2, TabPaint)>(), true);
+            var source = quad.GetComponent<MeshRenderer>().sharedMaterial;
             var verts = new List<Vector2>();
-            var tris = new List<(Vector2, Vector2, Vector2)>();
-            int totalVerts = 0;
-            bool styleOk = true;
-            var block = new MaterialPropertyBlock();
-            foreach (var mf in filters)
+            var tris = new List<(Vector2, Vector2, Vector2, TabPaint)>();
+            bool styleOk = ink.gameObject.activeInHierarchy;
+            static bool VisibleTint(MaterialPropertyBlock block)
             {
-                var mesh = mf.sharedMesh;
-                totalVerts += mesh.vertexCount;
-                if (!mf.TryGetComponent<MeshRenderer>(out var mr) || !mr.enabled || mr.forceRenderingOff ||
-                    mr.sharedMaterials.Length != mesh.subMeshCount || !mr.sharedMaterials.All(m => m) ||
-                    mf.gameObject.layer != expectedLayer)
-                    styleOk = false;
-                else
+                foreach (var name in new[] { "_UnlitColor", "_BaseColor", "_Color" })
                 {
-                    bool ColorVisible(MaterialPropertyBlock pb)
-                    {
-                        foreach (string prop in new[] { "_UnlitColor", "_BaseColor", "_Color" })
-                        {
-                            var col = pb.GetColor(prop);
-                            if (col.r + col.g + col.b + col.a > 0f &&
-                                (col.a < .2f || Mathf.Max(col.r, Mathf.Max(col.g, col.b)) < .15f))
-                                return false;
-                        }
-                        return true;
-                    }
-                    if (mr.HasPropertyBlock())
-                    {
-                        block.Clear();
-                        mr.GetPropertyBlock(block);
-                        if (!ColorVisible(block))
-                            styleOk = false;
-                    }
-                    for (int s = 0; s < mesh.subMeshCount; s++)
-                    {
-                        block.Clear();
-                        mr.GetPropertyBlock(block, s);
-                        if (!ColorVisible(block))
-                            styleOk = false;
-                    }
-                    var colors = mesh.colors;
-                    if (colors is { Length: > 0 } &&
-                        colors.Any(c => c.a < .2f || Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < .15f))
-                        styleOk = false;
+                    if (!block.HasColor(name))
+                        continue;
+                    var c = block.GetColor(name);
+                    if (c.a < .2f || Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < .15f)
+                        return false;
                 }
+                return true;
+            }
+            var block = new MaterialPropertyBlock();
+            foreach (var mf in ink.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.GetComponentInParent<TextMeshPro>())
+                    continue;
+                var mesh = mf.sharedMesh;
+                if (!mesh || !mf.TryGetComponent<MeshRenderer>(out var mr) || !mr.enabled || mr.forceRenderingOff ||
+                    !source || mf.gameObject.layer != quad.gameObject.layer ||
+                    mr.sharedMaterials.Length != mesh.subMeshCount || mr.sharedMaterials.Any(m => m != source))
+                {
+                    styleOk = false;
+                    continue;
+                }
+                var uv = mesh.uv;
+                block.Clear();
+                mr.GetPropertyBlock(block);
+                styleOk &= VisibleTint(block) && !block.GetTexture("_UnlitColorMap") && !block.HasColor("_UnlitColor") &&
+                    uv.Length == mesh.vertexCount &&
+                    !mesh.colors.Any(c => c.a < .2f || Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < .2f);
                 var rawVerts = mesh.vertices;
                 var world2 = new Vector2[rawVerts.Length];
                 for (int i = 0; i < rawVerts.Length; i++)
@@ -106,19 +91,34 @@ public sealed partial class TrioProbe
                 }
                 for (int s = 0; s < mesh.subMeshCount; s++)
                 {
+                    block.Clear();
+                    mr.GetPropertyBlock(block, s);
+                    styleOk &= VisibleTint(block) && !block.GetTexture("_UnlitColorMap");
+                    var paint = TabPaint.Stock;
+                    if (block.HasColor("_UnlitColor"))
+                    {
+                        var tint = block.GetColor("_UnlitColor");
+                        // Stock minimap furniture is .554717 grey. Ramp markings use a lighter .70 grey.
+                        bool furniture = Mathf.Abs(tint.r - .554717f) < .01f;
+                        styleOk &= tint.a == 1 && tint.r == tint.g && tint.g == tint.b &&
+                            (furniture || Mathf.Abs(tint.r - .70f) < .01f);
+                        paint = furniture ? TabPaint.Furniture : TabPaint.Ramp;
+                    }
                     var indices = mesh.GetTriangles(s);
-                    for (int i = 0; i + 2 < indices.Length; i += 3)
+                    if (paint != TabPaint.Stock && uv.Length == mesh.vertexCount)
+                        styleOk &= indices.Select(i => uv[i]).Distinct().Count() == 1;
+                    for (int i = 0; i < indices.Length; i += 3)
                     {
                         var a = world2[indices[i]];
                         var b = world2[indices[i + 1]];
                         var c = world2[indices[i + 2]];
-                        float area2 = Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
-                        if (area2 > 1e-6f)
-                            tris.Add((a, b, c));
+                        // Upward-facing triangles wind clockwise in XZ.
+                        if (Cross(b - a, c - a) < -1e-6f)
+                            tris.Add((a, b, c, paint));
                     }
                 }
             }
-            return new(verts.ToArray(), tris.ToArray(), totalVerts, styleOk && tris.Count > 0);
+            return new(verts.ToArray(), tris.ToArray(), styleOk && (verts.Count == 0 || tris.Count > 0));
         }
 
         private static float Cross(Vector2 u, Vector2 v) => u.x * v.y - u.y * v.x;
@@ -144,26 +144,31 @@ public sealed partial class TrioProbe
                 Mathf.Min(SegmentDistance(p, b, c), SegmentDistance(p, c, a)));
         }
 
-        internal bool HitPoint(Vector2 p, float tol)
+        internal bool HitPoint(Vector2 p, float tol, TabPaint? paint = null)
         {
             for (int i = 0; i < Tris.Length; i++)
-                if (TriDistance(p, Tris[i].A, Tris[i].B, Tris[i].C) <= tol)
+                if ((!paint.HasValue || Tris[i].Paint == paint) && TriDistance(p, Tris[i].A, Tris[i].B, Tris[i].C) <= tol)
                     return true;
             return false;
         }
 
         internal bool PassageClear(Vector2 p, float clearRadius) => !HitPoint(p, clearRadius);
 
-        internal bool MatchesQuadShape(Vector2[] corners, float tol = .18f)
+        internal bool MatchesQuadShape(Vector2[] corners, float tol = .18f, bool filled = false)
         {
             if (corners.Length != 4)
                 return false;
+            var center = (corners[0] + corners[2]) * .5f;
+            if (filled && !HitPoint(center, .01f, TabPaint.Furniture))
+                return false;
             for (int i = 0; i < 4; i++)
             {
-                if (!HitPoint(corners[i], tol))
+                if (!HitPoint(corners[i], tol, TabPaint.Furniture) ||
+                    (filled && !Verts.Any(v => Vector2.Distance(v, corners[i]) < tol)))
                     return false;
                 var mid = (corners[i] + corners[(i + 1) % 4]) * .5f;
-                if (!HitPoint(mid, tol))
+                if (!HitPoint(mid, tol, TabPaint.Furniture) ||
+                    (filled && !HitPoint(Vector2.Lerp(center, corners[i], .8f), .01f, TabPaint.Furniture)))
                     return false;
             }
             return true;
@@ -171,7 +176,7 @@ public sealed partial class TrioProbe
 
         internal bool MatchesOrientedQuadShape(Vector2[] corners, float searchRadius, float tol = .16f)
         {
-            if (!MatchesQuadShape(corners, tol))
+            if (!MatchesQuadShape(corners, tol, filled: true))
                 return false;
             var center = (corners[0] + corners[2]) * .5f;
             var localVerts = Verts.Where(v => Vector2.Distance(v, center) < searchRadius).ToArray();
@@ -194,17 +199,24 @@ public sealed partial class TrioProbe
             return true;
         }
 
-        internal bool MatchesCircleShape(Vector2 center, float radius, float tol = .16f)
+        internal bool MatchesCircleShape(Transform table, float tol = .16f)
         {
+            var round = table.Find("table_round");
+            var bounds = round.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var c = round.TransformPoint(bounds.center);
+            var center = new Vector2(c.x, c.z);
+            float radius = round.TransformVector(Vector3.right * bounds.extents.x).magnitude;
+            if (!HitPoint(center, .01f, TabPaint.Furniture))
+                return false;
             for (int k = 0; k < 8; k++)
             {
                 float rad = k * (Mathf.PI * .25f);
-                var rim = center + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * radius;
-                if (!HitPoint(rim, tol))
+                var dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+                if (!HitPoint(center + dir * radius, .01f, TabPaint.Furniture) ||
+                    HitPoint(center + dir * (radius + tol), .01f, TabPaint.Furniture))
                     return false;
             }
-            var localVerts = Verts.Where(v => Vector2.Distance(v, center) < radius + .35f).ToArray();
-            return localVerts.Length >= 12 && localVerts.All(v => Vector2.Distance(v, center) <= radius + tol);
+            return true;
         }
     }
 
@@ -249,7 +261,7 @@ public sealed partial class TrioProbe
             var route = _rooms.GetType("RatLab.Rooms.ShortcutRoute", true);
             index = (int)AccessTools.Method(route, "ManualIndex").Invoke(null, new object[] { ReorderRoom });
             var ink = layers.Length == 1 ? layers[0] : null;
-            var geom = TabGeometry.Capture(ink, quad.gameObject.layer);
+            var geom = TabGeometry.Capture(ink, quad);
             tab = geom.TotalVerts;
             var allLabels = ink ? ink.GetComponentsInChildren<TextMeshPro>(true) : Array.Empty<TextMeshPro>();
             var activeLabels = allLabels.Where(t => t.isActiveAndEnabled).ToArray();
@@ -290,23 +302,12 @@ public sealed partial class TrioProbe
         }
         if (layout == 22)
         {
-            static (Vector2 Center, float Radius) RoundDisk(Transform table)
-            {
-                var round = table.Find("table_round");
-                var b = round.GetComponent<MeshFilter>().sharedMesh.bounds;
-                var c = round.TransformPoint(b.center);
-                float r = round.TransformVector(Vector3.right * b.extents.x).magnitude;
-                return (new Vector2(c.x, c.z), r);
-            }
             var rt6 = Root("ReadyTable (6)").Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
-            var d2 = RoundDisk(Root("ReadyTable_2p (2)"));
-            var d3 = RoundDisk(Root("ReadyTable_2p (3)"));
-            var d4 = RoundDisk(Root("ReadyTable_2p (4)"));
             return paper && paper.name != "RatLab · Floor plan" && tab.Tris.Length > 0 &&
-                tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f) &&
-                tab.MatchesCircleShape(d2.Center, d2.Radius, .16f) &&
-                tab.MatchesCircleShape(d3.Center, d3.Radius, .16f) &&
-                tab.MatchesCircleShape(d4.Center, d4.Radius, .16f) &&
+                tab.MatchesQuadShape(BoundsFootprintXZ(rt6), .16f, filled: true) &&
+                tab.MatchesCircleShape(Root("ReadyTable_2p (2)")) &&
+                tab.MatchesCircleShape(Root("ReadyTable_2p (3)")) &&
+                tab.MatchesCircleShape(Root("ReadyTable_2p (4)")) &&
                 tab.PassageClear(new Vector2(8.03f, 4.15f), 1.20f);
         }
         if (layout == 23)
@@ -329,15 +330,15 @@ public sealed partial class TrioProbe
         var rampBounds = (Bounds)Rooms("NativeClosingTime", "RampBounds");
         return paper && paper.name == "RatLab · Floor plan" &&
             CountOpenKitchenTabOpenings(quad, paper, out bool pierUncut) == 4 && pierUncut &&
-            HasOpenKitchenTabInk(tab) &&
+            HasOpenKitchenTabInk(tab, quad, paper) &&
             HasRelocatedGravityTablesTabInk(roots, tab) &&
-            tab.MatchesQuadShape(BoundsFootprintXZ(tableBounds), .18f) &&
-            tab.MatchesQuadShape(BoundsFootprintXZ(chairBounds), .18f) &&
+            tab.MatchesQuadShape(BoundsFootprintXZ(tableBounds), filled: true) &&
+            tab.MatchesQuadShape(BoundsFootprintXZ(chairBounds), filled: true) &&
             tab.MatchesQuadShape(BoundsFootprintXZ(rampBounds), .18f) &&
-            tab.HitPoint(new Vector2(11.17f, .34f), .18f) &&
-            tab.HitPoint(new Vector2(11.17f, 3.08f), .18f) &&
-            tab.HitPoint(new Vector2(10.79f, 2.60f), .18f) &&
-            tab.HitPoint(new Vector2(11.55f, 2.60f), .18f);
+            tab.HitPoint(new Vector2(11.17f, .34f), .01f, TabPaint.Ramp) &&
+            tab.HitPoint(new Vector2(11.17f, 3.08f), .01f, TabPaint.Ramp) &&
+            tab.HitPoint(new Vector2(10.79f, 2.60f), .01f, TabPaint.Ramp) &&
+            tab.HitPoint(new Vector2(11.55f, 2.60f), .01f, TabPaint.Ramp);
     }
 
     private static int CheckScenery(GameObject[] roots, Transform root, int layout)

@@ -236,17 +236,32 @@ public sealed partial class TrioProbe
         }
         string markers = string.Join("/", MarkerOn(Root("FoodSpawn (24)"), four), MarkerOn(bar.Find("ItemSpawn (14)"), entrance),
             MarkerOn(sign, reserved), MarkerOn(bar.Find("ItemSpawn (13)"), spice));
-        var layers = Root("Minimap").GetComponentsInChildren<MeshFilter>().Where(m => m.name == "RatLab · Floor plan").ToArray();
-        Require(layers.Length == (Active ? 1 : 0), "single Tab overlay on reorder, none after reset");
-        var vertices = Active ? layers.Single().sharedMesh.vertices : Array.Empty<Vector3>();
+        var map = Root("Minimap");
+        var quad = map.Find("Quad");
+        var layers = map.GetComponentsInChildren<Transform>(true).Where(t => t.name == "RatLab · Floor plan").ToArray();
+        Require(layers.Length == (Active ? 1 : 0) && quad.GetComponent<MeshFilter>().sharedMesh.name != "RatLab · Floor plan",
+            "single Tab overlay on reorder, none after reset");
+        var tab = TabGeometry.Capture(layers.SingleOrDefault(), quad);
         if (Active)
         {
-            int Around(Transform t, float radius = 2) => vertices.Count(v => Flat(v - t.position).sqrMagnitude < radius * radius);
-            Require(Around(banquet, 5) == 16 && Around(four) == 16 && Around(entrance) == 80 &&
-                Around(reserved) == 80 && Around(spice) == 80 && vertices.Count(v => v.x < 0) == (BackMoved ? 16 : 0) &&
-                (!BackMoved || Around(Root("wall_ventilation_hole (2)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
-                    Around(Root("wall_ventilation_hole (3)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
-                    Around(Root("pipe_90_degrees (2)"), .1f) >= 4), "Tab outlines real tables and connects the moved vents");
+            static Vector2 XZ(Transform t) => new(t.position.x, t.position.z);
+            bool Pipe(Vector2 a, Vector2 b) => Enumerable.Range(0, 5).All(i =>
+                tab.HitPoint(Vector2.Lerp(a, b, i * .25f), .02f, TabPaint.Stock));
+            var top = four.Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
+            bool vents = !tab.Verts.Any(v => v.x < 0);
+            if (BackMoved)
+            {
+                var west = XZ(Root("wall_ventilation_hole (2)").Find("Plane.058/Plane.068"));
+                var south = XZ(Root("wall_ventilation_hole (3)").Find("Plane.058/Plane.068"));
+                var bend = XZ(Root("pipe_90_degrees (2)"));
+                var start = new Vector2(west.x, bend.y);
+                var end = new Vector2(bend.x, south.y);
+                vents = Pipe(west, start) && Pipe(start, bend) && Pipe(bend, end) && Pipe(end, south);
+            }
+            Require(tab.StyleOk && vents && tab.PassageClear(XZ(banquet), 5f) &&
+                tab.MatchesQuadShape(BoundsFootprintXZ(top), filled: true) &&
+                tab.MatchesCircleShape(entrance) && tab.MatchesCircleShape(reserved) && tab.MatchesCircleShape(spice),
+                "Tab fills the four moved tables and follows the vents");
 
             // Check the two-metre crossing plus a mouse radius. Depth also covers the five candle approaches.
             var site = (Vector3)Call("Restaurant", "Place", 5);
@@ -259,7 +274,7 @@ public sealed partial class TrioProbe
                     !c.GetComponentInParent<PlayerController>()), "east altar site 5 has floor and two metres of mouse clearance");
         }
         return $" roundTables={Position(entrance.position)}/{Position(reserved.position)}/{Position(spice.position)}" +
-            $" markers={markers} tab={vertices.Length}";
+            $" markers={markers} tab={tab.TotalVerts}";
     }
 
     // Record real scene coordinates. The offline checker decodes the frame independently of Restaurant.Place.
