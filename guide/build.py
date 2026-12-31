@@ -7,7 +7,8 @@ from pathlib import Path
 from xml.etree import ElementTree
 from brand import role_art, role_mark, switch_defaults, theme
 from budget import load_json, own_numbers, own_roles, own_words, render_budget
-from role_cards import ADVANCED, chef_presets, chef_times, load_roster, render_roles, source_value, translations, tuning_defaults
+from role_cards import (ADVANCED, chef_presets, chef_times, load_roster, render_roles, source_value, translations,
+                        trap_poison_seconds, tuning_defaults)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -64,9 +65,12 @@ def manual_map_lines(rooms, titles):
 
 
 def board_words():
-    """The tab and group names of the settings board, in the core plugin."""
-    return {key: pair for key, pair in translations("api.tsv", ADVANCED.parent / "RatLab.API").items()
-            if key.startswith(("tab.", "group."))}
+    """Config labels the board itself. API labels the tabs and groups."""
+    config = translations("config.tsv", ADVANCED.parent / "RatLab.Config")
+    board = {key: config[key] for key in ("rules.show", "board.title")}
+    board.update((key, pair) for key, pair in translations("api.tsv", ADVANCED.parent / "RatLab.API").items()
+                 if key.startswith(("tab.", "group.")))
+    return board
 
 
 def settings_index(roster=None, rooms=None, maps=None):
@@ -87,7 +91,7 @@ def settings_index(roster=None, rooms=None, maps=None):
         config = f"[{section}] {key}"
         if config in index:
             raise ValueError(f"Duplicate menu entry {config}")
-        index[config] = " → ".join(("房间规则", *parts))
+        index[config] = " → ".join((board["board.title"], *parts))
 
     qol = labels(translations("qol.tsv", src.parent / "RatLab.QoL"))
     match, cage = board["tab.match"], board["group.cage"]
@@ -183,7 +187,7 @@ def settings_index(roster=None, rooms=None, maps=None):
     # One saved room number has three distinct menu routes. Keep each route searchable on its own.
     titles, pool = restaurant_maps() if maps is None else maps
     names = {number: room[key] for number, key in titles.items()}
-    index["[Match] Room"] = "\n".join(" → ".join(("房间规则", *restaurant, *route)) for route in (
+    index["[Match] Room"] = "\n".join(" → ".join((board["board.title"], *restaurant, *route)) for route in (
         (f"{random} · {' · '.join(names[n] for n in pool)}",),
         (manual, f"{room['rooms.map']} · {' · '.join(names.values())}"),
         (annex, f"{room['rooms.annex']} · {' · '.join(choices('Annexes'))}"),
@@ -197,7 +201,10 @@ def settings_index(roster=None, rooms=None, maps=None):
 def setting_search_names(settings, rooms):
     """English menu labels resolve to the same paths as their Chinese counterparts."""
     sliders = {f"{role}.{number}": words[f"{role}.{number}"] for role in own_roles() for words in (own_words(role),) for number in own_numbers(role)}
-    return {en.lower(): zh for table in (translations("settings.tsv"), translations("roles.tsv"), sliders, rooms, board_words())
+    qol = translations("qol.tsv", ADVANCED.parent / "RatLab.QoL")
+    faces = {key: pair for key, pair in translations("tarot.tsv").items() if key.endswith(".name")}
+    tables = (translations("settings.tsv"), translations("roles.tsv"), sliders, faces, qol, rooms, board_words())
+    return {en.lower(): zh for table in tables
             for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
 
 
@@ -245,8 +252,10 @@ def build(out=None):
                       ensure_ascii=False, separators=(",", ":"))
 
     manual = list(manual_map_lines(rooms, maps[0]))
-    deck, defaults = translations("tarot.tsv"), switch_defaults()
+    deck, defaults, board = translations("tarot.tsv"), switch_defaults(), board_words()
     facts = {"__ROLE_ART__": role_art(roles),
+             "__BOARD_OPEN__": escape(board["rules.show"][0]), "__BOARD_TITLE__": escape(board["board.title"][0]),
+             "__POISON_SECONDS__": str(trap_poison_seconds()),
              "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),

@@ -158,7 +158,7 @@ shaman.thunder
 
 内鬼的 `kind` 为 `ally`，只由策反产生。[开局抽签](../src/RatLab.Advanced/Rules/JobDraw.cs)和百变轮换都不包含它。被策反的百变鼠暂停轮换。活着换人时旧报点和传送机会失效，新人沿用报点剩余冷却。确认内鬼死亡后，报点冷却立即清零，旧传送机会也随之结束。换人前复活仍是内鬼。掉线或临时失去控制不算死亡。
 
-内鬼本人按 F 才触发 `mole.report`。[视野与遮挡](../src/RatLab.Advanced/MoleVision.cs)决定哪些目标有效。同一次报告多只鼠的固定位置只记一次 `point`。牧羊人[空手着地、面朝有效标记并往前走](../src/RatLab.Advanced/ChefMovement.cs)时，行走和蹲走的加速度默认提高 25%。持物或抱鼠时没有这项加成，多个标记不叠加。视野内的内鬼有描边，传送机会尚在时可隔墙看见未藏身的内鬼。加速、描边与透视不单独计分。报空扣冷却，视角校验失败不扣。
+内鬼本人按 F 才触发 `mole.report`。[视野与遮挡](../src/RatLab.Advanced/MoleVision.cs)决定哪些目标有效。标到至少一只鼠才开始冷却。报空或视角校验失败都不进冷却。同一次报告多只鼠的固定位置只记一次 `point`。牧羊人[空手着地、面朝有效标记并往前走](../src/RatLab.Advanced/ChefMovement.cs)时，行走和蹲走的加速度默认提高 25%。持物或抱鼠时没有这项加成，多个标记不叠加。视野内的内鬼有描边，传送机会尚在时可隔墙看见未藏身的内鬼。加速、描边与透视不单独计分。
 
 [报点传送](../src/RatLab.Advanced/ShepherdJump.cs)单列为 `shepherd.jump`。内鬼报中目标后，牧羊人默认有 3 秒按冲刺键（左 Shift 或手柄 RT）传送。空手、持枪或拿着普通物品都可以，正在读条时不能传送。抱鼠时按同一键只尝试[策反或换人](../src/RatLab.Advanced/Shepherd.cs)，失败也不会转为传送。
 

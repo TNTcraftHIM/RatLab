@@ -187,7 +187,7 @@ Press <kbd>Left Shift</kbd> empty-handed to hunt for 20s. You run faster along t
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>Left click</kbd> (gamepad <kbd>Y / △</kbd>) · Recalling the gun has its own 90s cooldown
 
-Press <kbd>Left Shift</kbd> empty-handed to recall the gun. With it, <kbd>Left Shift</kbd> fires a laser that pulls a rat into a duel.<br>Press <kbd>Left click</kbd> to shoot in the duel. Hit to win bullets. Miss and you drop the gun, stunned.
+Press <kbd>Left Shift</kbd> empty-handed to recall the gun. With it, <kbd>Left Shift</kbd> fires a laser that pulls a rat into a duel.<br>Press <kbd>Left click</kbd> to shoot. A hit wins bullets. Miss all shots or time out and you drop the gun, stunned.
 
 - **How to beat it** · Keep moving, slip under the long table and weave past barrels and crates until the chef runs out of shots or time.
 

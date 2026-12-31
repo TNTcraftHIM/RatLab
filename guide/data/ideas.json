@@ -114,14 +114,14 @@
       "group": "支援",
       "position": "全图解围",
       "action": "笼外按 F 全图落雷，震落厨师手中的鼠或物品，机器厨师也会松手",
-      "effect": "厨师可立即重抓或捡回，个人冷却 90 秒"
+      "effect": "真人厨师松手后默认晕 1 秒。还能叫醒晕鼠，萨满冷却 90 秒"
     },
     "query": "雷雨",
     "status": "进阶",
-    "play": "在笼外自由行动时按 F 全图落雷，厨师手中的鼠或物品原地掉落。厨师能立即重抓或捡回。萨满个人冷却 90 秒。真人厨师空手或在决斗时不掉东西，机器厨师扣住的鼠仍会获释。全场晕着的鼠立刻醒来，中夹晕倒的当场脱夹，伤势和毒留着。两边都没抓到也照计冷却。被关后不能施法。",
+    "play": "在笼外自由行动时按 F 全图落雷。真人厨师手里的鼠或物品原地掉落，松手后默认晕 1 秒，趁机快跑。厨师空手时不会晕，决斗中的厨师不受影响。落雷仍能让机器厨师松手，叫醒晕鼠。晕在夹子上的鼠会当场脱夹，伤势和毒留着。即使没救到人，萨满也要等 90 秒。",
     "counter": "真人厨师松手时，只有萨满和厨师收到脱手提示。任务警报和声音照常。",
     "practice": "按 H 选「老鼠职业 → 萨满」。G 切换厨师手中的老鼠或奶酪，F 落雷，R 重练。",
-    "source": "RatLab.Advanced / Powers.TryThunder · Powers.DropHeld · Powers.WakeStunned · Sentry.Release"
+    "source": "RatLab.Advanced / Powers.TryThunder · Powers.DropHeld · Powers.WakeStunned · Sentry.Release · ChefStun.Apply"
   },
   {
     "name": "通灵师",
@@ -228,7 +228,7 @@
     "chefAlly": true,
     "query": "饥饿",
     "status": "进阶",
-    "play": "只能由牧羊人策反获得，暂时代替原职业，不占开局名额，百变鼠也抽不到。照常会饿、会死，也能复活。你能看牌，也会受塔罗牌影响。魔术师能换到你，傀儡师能拿你当替身。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。报点后你和牧羊人都能看到固定位置。标记不跟随移动。标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空有提示，也计冷却。你可以叼着东西报点。牧羊人传送时，你的位置不变，叼着的东西也不会掉。",
+    "play": "只能由牧羊人策反获得，暂时代替原职业，不占开局名额，百变鼠也抽不到。照常会饿、会死，也能复活。你能看牌，也会受塔罗牌影响。魔术师能换到你，傀儡师能拿你当替身。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。报点后你和牧羊人都能看到固定位置。标记不跟随移动。标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空有提示，不进冷却，可以立即再报。你可以叼着东西报点。牧羊人传送时，你的位置不变，叼着的东西也不会掉。",
     "counter": "按吃完的食物计算，食物补多少饱食度，剩下的报点冷却就减掉它的一半。吃饱了再吃也算，冷却好了再吃不会攒到下次。小奶酪补 50%，剩 20 秒就变成 15 秒。整块奶酪能补满，剩下的时间减半。报点命中才给牧羊人透视和传送机会，默认时限为 3 秒。报点按开局鼠数计算基础冷却。换人不重置报点冷却，死亡立即清零。只有当前内鬼随厨师胜负。",
     "practice": "按 H 选「厨师技能 → 牧羊人」，策反后按 E 松手，切到内鬼再按 F 报点。按 G 切回内鬼，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
     "source": "RatLab.Advanced / Shepherd.StateChanged · Shepherd.Tick · Shepherd.Report · Shepherd.Eat · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus · NativeHud.MoleMark · ShepherdJump.Open · ShepherdJump.MarkerSeconds"
@@ -287,17 +287,17 @@
     "chefTool": "通用",
     "query": "眩晕",
     "status": "进阶",
-    "play": "职业局默认开启。厨师拿夹时，半透明预览显示张开的原版鼠夹。按放置键（默认右键）布夹。触发后鼠夹留在地上，厨师收到警报，原位亮起 3 秒橙圈。叹号下会写「鼠夹响了」。鼠和杂物触发时提示相同。鼠和杂物移开后，空手或抱鼠时都能对准原夹按放置键复位。送笼优先。复位不放鼠、不加分，也不治伤。能补饱食的食物不会触发鼠夹或妨碍复位。纸团、药瓶能骗夹，和鼠同时压到夹口时优先夹鼠。",
-    "counter": "电击、摔倒、中夹等引发眩晕时会受伤。自然醒后仍有伤。踩中地夹先晕 10 秒，醒后最多再卡 30 秒。按提示依次输入 4 个方向，每次先松开再按。队友空手对准你按住交互键（默认 E）4 秒拆夹，普通眩晕只需 1 秒叫醒。拆夹或叫醒都不治伤。松开再按住 E 治疗 4 秒，自己空手站稳按住 Q 包扎 8 秒。治疗中断保留进度，换人接着治，不重开判定。拆夹和治疗各判一次。到 40% 前约 350 毫秒，只有当前操作者能听到提示音。借用感叹号音效，不会向厨师报点。继续按住原键，进 0.4 秒绿区点按提示键。每次失误只让伤鼠痛叫一次，进度保留。走路不会治伤。受伤时冲刺多耗 15% 体力，笼外连续走动 0.4 秒会短促痛叫，每声至少间隔 2 秒，停下就安静。",
+    "play": "职业局默认开启，和「鼠夹抹药」都在「本局 → 受伤和下药」设置。厨师拿夹时，半透明预览显示张开的原版鼠夹。按放置键（默认右键）布夹。拿鼠药对准地夹长按左键，夹子会变成粉色。中夹时开始倒计时，默认 45 秒。被带去猜碗、决斗或放逐时暂停，再中毒不重置。触发后鼠夹留在地上，厨师收到警报，原位亮起 3 秒橙圈。叹号下会写「鼠夹响了」。鼠和杂物触发时提示相同。鼠和杂物移开后，空手或抱鼠时都能对准原夹按放置键复位。送笼优先。复位不放鼠、不加分，也不治伤。能补饱食的食物不会触发鼠夹或妨碍复位。纸团、药瓶能骗夹，和鼠同时压到夹口时优先夹鼠。",
+    "counter": "电击、摔倒、中夹等引发眩晕时会受伤。自然醒后仍有伤。踩中地夹先晕 10 秒，醒后最多再卡 30 秒。按提示依次输入 4 个方向，每次先松开再按。队友空手对准你按住交互键（默认 E）4 秒拆夹，普通眩晕只需 1 秒叫醒。拆夹或叫醒都不治伤。松开再按住 E 治疗 4 秒，毒和伤一起好。普通伤可空手站稳，按住 Q 包扎 8 秒。踩中粉色药夹后不能自己包扎，队友要在倒计时归零前治好你，否则你会死。治疗中断保留进度，换人不重判。拆夹和治疗各判一次。到 40% 前约 350 毫秒，只有当前操作者能听到提示音，不会向厨师报点。继续按住原键，进 0.4 秒绿区点按提示键。每次失误只让伤鼠痛叫一次，进度保留。走路不会治伤。受伤时冲刺多耗 15% 体力，笼外连续走动 0.4 秒会短促痛叫，每声至少间隔 2 秒，停下就安静。",
     "practice": "按 H 选「抓捕与救援 → 鼠夹与救援 → 布夹与治伤」，右键放夹，G 让陪练踩夹，T 切换厨师、中夹鼠和队友。先拆夹，再试自己包扎一半，由队友接着治。",
-    "source": "RatLab.Advanced / TrapPreview.Draw · TrapPreview.Mark · TrapSource.Alert · TrapSource.Decorate · TrapSnare.Pressed · TrapSnare.Trigger · TrapSnare.ObserveStun · TrapSnare.StateChanged · TrapSnare.Injure · TrapSnare.Credit · TrapSnare.FinishHelp · TrapSnare.OfferCarryReset · TrapSnare.FinishReset · TrapView.Apply · TrapView.Follow · CaughtTrap.Awakened · CaughtTrap.Answer · CareCheck.Tick · SelfCare.Tick · Hunt.SpendSprint"
+    "source": "RatLab.Advanced / TrapPreview.Draw · TrapPreview.Mark · TrapSource.Alert · TrapSource.Decorate · TrapSnare.Pressed · TrapSnare.Trigger · TrapSnare.ObserveStun · TrapSnare.StateChanged · TrapCoat.Finish · TrapSnare.Injure · TrapSnare.CanTreatSelf · PoisonClock.Start · PoisonClock.Hold · PoisonClock.Expired · TrapSnare.Credit · TrapSnare.FinishHelp · TrapSnare.OfferCarryReset · TrapSnare.FinishReset · TrapView.Apply · TrapView.Follow · CaughtTrap.Awakened · CaughtTrap.Answer · CareCheck.Tick · SelfCare.Tick · Hunt.SpendSprint"
   },
   {
     "name": "开笼时机判定",
     "roleRule": true,
     "query": "开笼和再关笼",
     "status": "进阶",
-    "play": "在「职业对抗」单独开关，默认开。全员同版时，长按开笼到 40% 前约 350 毫秒，只有当前操作者能听到提示音。借用感叹号音效，不会向厨师报点。别松开交互键，进绿区点按提示键。绿区持续 0.3 秒（300 毫秒）。按早或超时会报出笼子的位置，开笼进度保留。读条太短时跳过。",
+    "play": "在「本局 → 笼子」单独开关，默认开。全员同版时，长按开笼到 40% 前约 350 毫秒，只有当前操作者能听到提示音。借用感叹号音效，不会向厨师报点。别松开交互键，进绿区点按提示键。绿区持续 0.3 秒（300 毫秒）。按早或超时会报出笼子的位置，开笼进度保留。读条太短时跳过。",
     "counter": "只在职业对抗开启且全员同版时生效，不依赖「鼠夹与受伤」或「任务异化」。不会加快或拖慢读条，也不会替你开门。没有可用按键或来不及显示完整绿区时跳过。",
     "source": "RatLab.Advanced / HostOptions.CageCheck · Plugin.StartMatch · CageCheck.Tick · CageCheck.Report · TimingWindow.CageFits · TimingWindow.Step"
   },
@@ -307,7 +307,7 @@
     "chefTool": "可选",
     "query": "有毒食物",
     "status": "进阶",
-    "play": "在「职业对抗」页末分别设置，两项默认开。开启毒饵警报，笼外自由行动的鼠首次拿起毒饵时，只有厨师听到警报并看到拿取处的固定标记。只开警报，下药仍需 3 秒。厨师手持有药的鼠药瓶，对准没人拿、没人吃、尚未下药的食物。全员同版且开启快速下药后，按住左键 0.8 秒下药。只开快速下药不会触发毒饵警报。两项都不依赖「鼠夹与受伤」。",
+    "play": "在「本局 → 受伤和下药」分别设置，两项默认开。开启毒饵警报，笼外自由行动的鼠首次拿起毒饵时，只有厨师听到警报并看到拿取处的固定标记。只开警报，下药仍需 3 秒。厨师手持有药的鼠药瓶，对准没人拿、没人吃、尚未下药的食物。全员同版且开启快速下药后，按住左键 0.8 秒下药。只开快速下药不会触发毒饵警报。两项都不依赖「鼠夹与受伤」。",
     "counter": "留意食物上的毒迹。拿到后可以换路，标记不会跟着你。每份只报一次，丢下重捡或转手都不会再报。吃下仍会中毒。",
     "source": "RatLab.Advanced / PoisonGuard.Duration · PoisonGuard.Dose · PoisonAlarm.PickedUp · RatStatus.CanLocate · PoisonAlarm.Show · PoisonAlarm.Reset"
   },
@@ -374,24 +374,24 @@
     "name": "随机任务点",
     "query": "任务",
     "status": "进阶",
-    "play": "在「任务异化」点「随机任务点」选换位范围。F8 显示基础摆位数。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。开启随机任务点时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。打开「咖啡机、电视、酒瓶和微波炉」时，安眠药和录像带跟随设备抽取。备货间、分拣间、转向备货间或传菜间可成为储藏室微波炉的新位置，独立抽签。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
-    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在吧台或餐厅。长桌未横摆且全开时，酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
+    "play": "在「任务 → 随机任务点」选换位范围。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。8、9、10 号图长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。16、22 号图的备餐岛转了向，厨房不放酒瓶，全开也只有 256 套。服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。打开「咖啡机、电视、酒瓶和微波炉」时，安眠药和录像带跟随设备抽取。备货间、分拣间、转向备货间或传菜间可成为储藏室微波炉的新位置，独立抽签。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
+    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在吧台或餐厅。长桌和备餐岛都没转向时，全开后酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
     "practice": "按 H 选「餐厅任务 → 任务点巡览」，G 换方案，T 看下一站。绕柜实验在「房间改造 → 摆柜绕路实验」。",
-    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · RestaurantMap.SupportsAnnexOven · Seating.AnnexOven · Restaurant.MoveAnnexOven · WineStations.Move"
+    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · RestaurantMap.IslandMoved · RestaurantMap.SupportsAnnexOven · Seating.AnnexOven · Restaurant.MoveAnnexOven · WineStations.Move"
   },
   {
     "name": "随机复活法阵",
     "query": "复活",
     "status": "进阶",
-    "play": "启用「任务异化」后默认随机，房主可单独关闭。法阵和五支蜡烛一起移动，落点包括原来的茶几和 5 块地面。笼子在储藏室时，法阵会避开储藏室。",
+    "play": "启用「任务异化」后默认随机，可在「任务」页单独关闭。法阵和五支蜡烛一起移动。去办公室茶几、厨房、储藏室、吧台、东餐厅或壁炉旁找。17、22 号图排除东餐厅和壁炉旁。储藏室有笼时也会跳过那里。",
     "counter": "活鼠用打火机点亮五支蜡烛，幽灵再到法阵复活。只改变位置，全队仍共享 3 次。",
-    "source": "RatLab.Advanced / Restaurant.Draw · Seating.Draw"
+    "source": "RatLab.Advanced / Restaurant.Draw · Seating.Draw · RestaurantMap.EastRamp"
   },
   {
     "name": "随机电话号码",
     "query": "拨打恶作剧电话",
     "status": "进阶",
-    "play": "在「任务异化」单独开关，默认开启。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。接到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。",
+    "play": "在「任务」页单独开关，默认开启。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。接到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。",
     "counter": "本项只改变拨号目标，不额外增加电话任务。号码与摆位分开设置。关闭「随机任务点」仍可换号。打开「随机任务点」时，号码纸随电话换位。拨号停顿 4 秒会清空输入，拨错会报警。",
     "source": "RatLab.Advanced / HostOptions.RandomPhone · Plugin.StartMatch · LocalView.ApplyPhone · PhoneNumber.Draw · PhoneDial.Apply · PhoneClue.ShowNumber · PhoneClue.Move"
   },
@@ -399,7 +399,7 @@
     "name": "任务锁定",
     "query": "任务",
     "status": "进阶",
-    "play": "房主可在「任务异化」开关「任务锁定」，默认开启。每完成一项主线，新任务照常揭晓，其余主线暂停。锁定开始时收到通知，左上角和被暂停的任务交互行显示剩余时间。固定以开局 7 只鼠 30 秒为基准，开局每多或少一只，时长增减基准的 1/60，四舍五入到整秒，限制在 1～60 秒。按此规则，1、7、15 只鼠分别锁定 27、30、34 秒。最后一项完成后立即结算。",
+    "play": "房主可在「任务」页开关「任务锁定」，默认开启，时长由系统按开局鼠数计算。每完成一项主线，新任务照常揭晓，其余主线暂停。锁定开始时收到通知，左上角和被暂停的任务交互行显示剩余时间。固定以开局 7 只鼠 30 秒为基准，开局每多或少一只，时长增减基准的 1/60，四舍五入到整秒。1、7、15 只鼠分别锁定 27、30、34 秒。最后一项完成后立即结算。",
     "counter": "扩展任务池里的主线也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
     "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLockRules.BaseSeconds · GoalLockRules.ScaleSeconds · GoalLock.Tick · GoalLock.Hint · NativeHud.DrawGoalLock"
   },
