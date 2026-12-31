@@ -34,8 +34,8 @@ public partial class SessionTests
         {
             byte[] packet = Bus.Sent[i].Bytes;
             Assert.Equal(FrameBytes, packet.Length);
-            Assert.Equal(Bus.Sent[0].Bytes[..381], packet[..381]);
-            Assert.Equal(valid[i].CageMultiplier, packet[381]);
+            Assert.Equal(Bus.Sent[0].Bytes[..Wire(nameof(Frame.CageMultiplier))], packet[..Wire(nameof(Frame.CageMultiplier))]);
+            Assert.Equal(valid[i].CageMultiplier, packet[Wire(nameof(Frame.CageMultiplier))]);
         }
 
         LocalView.Received.Clear();
@@ -47,7 +47,7 @@ public partial class SessionTests
             {
                 if (value is 2 or 4 or 6)
                     continue;
-                packet[381] = (byte)value;
+                packet[Wire(nameof(Frame.CageMultiplier))] = (byte)value;
                 Bus.Inject(0, packet);
             }
         }
@@ -127,7 +127,7 @@ public partial class SessionTests
             Bus.Inject(0, packet.Bytes);
         Assert.Equal(states, LocalView.Received);
         var previous = Bus.Sent[^2].Bytes;
-        Assert.Equal(2, previous[381]);
+        Assert.Equal(2, previous[Wire(nameof(Frame.CageMultiplier))]);
         Bus.Inject(0, Encode(epoch, default(Frame)));
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(default(Frame), LocalView.Received[^1]);
