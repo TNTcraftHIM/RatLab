@@ -19,7 +19,7 @@
 ## 先由作者决定
 
 - [x] 项目署名为 **TNTcraft (@TNTcraftHIM)**。项目自有代码与随附文档采用 [MIT](../LICENSE)，打包脚本将完整声明放入平台包根目录 `LICENSE` 和朋友包 `RatLab-Docs/LICENSE.txt`。许可条款可对照 [Open Source Initiative](https://opensource.org/license/mit)。
-- [ ] 确认两个平台的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。仓库保持私有，玩家说明不引用私有下载页或 Issues。反馈沿用获取模组的渠道，只收脱敏日志片段。
+- [ ] 确认两个平台的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。仓库在首发时公开，见[房主的决定](decisions.md)。公开后，玩家说明再链接 Releases 和 Issues，之前先别放，免得链接打不开。日志只收脱敏片段。
 - [ ] 核对代码、文字、译文、地图、图标与演示素材的作者和授权记录，确认允许使用、转载、修改和分叉的范围。项目许可不改变原游戏、加载器或其他上游组件的权利。若使用他人作品，保留许可、作者链和来源链接。
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。

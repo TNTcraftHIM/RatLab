@@ -10,7 +10,7 @@ Rat Lab is an unofficial mod for [Rat Game](https://store.steampowered.com/app/3
 
 [Get started](#get-started) · [Role guide](docs/guide/roles.md) · [Map guide](docs/guide/maps.md) · [Full handbook](docs/guide/README.md)
 
-> **Not released yet.** v56 is in development. The build you can install today is the v55 candidate, and it hasn't been tested in Steam sessions between different PCs.
+> **Not released yet.** The author is trying v56 with friends. It has been tested on one PC with several copies of the game, but not yet in Steam sessions between different PCs.
 
 ## Roles
 
