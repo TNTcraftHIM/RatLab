@@ -370,7 +370,7 @@ internal sealed class FieldEffects : MonoBehaviour
         if (cast.Kind == EffectKind.ThunderDrop)
         {
             if (actor && actor.IsControlled)
-                NativeHud.Say(Words.Events["thunder.chef"]);
+                NativeHud.Announce(Words.Events["thunder.chef"], urgent: true);
             else
                 NativeHud.Notify(Words.Events["thunder.team"]);
             return;
