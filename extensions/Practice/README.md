@@ -809,6 +809,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 开放厨房 | `-ratlab-reorder 16` | 启动参数 16 对应布局 13。查北门、东门、备餐岛下通路、屏风、服务铃和南巷 |
 | 失重厅 | `-ratlab-reorder 17` | 启动参数 17 对应布局 15。查倒悬桌椅、翻桌掩体、木斜坡和浮空跳板 |
 | [整厅异象](#整厅异象) | `-ratlab-reorder` 加 18、20、21 或 22，每次指定一个编号 | 依次对应场景布局 17、21、22、23、16。逐图核对标题、地图与换场清理。另见[打烊搬家](ClosingChecks.cs)的开放厨房、桌椅和斜坡检查 |
+| [拆墙后有没有漏画](CullChecks.cs) | 上面任一张图的参数，再加 `-ratlab-cull-check` | 原版按旧墙决定隔壁的东西画不画。在厨师和鼠每个站得下的位置环视一圈，找出没有东西挡住却没画的原件，再换回原图对照。加 `-ratlab-preview` 存下最明显三处的对比图。去掉 `-ratlab-reorder` 只量原图，完成标记是 `CULL CHECKS COMPLETE failures=0` |
 | [双廊餐厅的通路](CircuitMapChecks.cs) | `-ratlab-reorder 11` | 厨鼠往返北廊、拉书过门、走传菜间两扇门，鼠另钻厨房货架下的鼠洞。核对 Tab 地图、房名、换图和复原 |
 | [双廊餐厅的结算](CircuitGoalChecks.cs) | `-ratlab-reorder 11 -ratlab-circuit-goals` | 第一台停下再开第二台不计分，两台同时运转才揭卡。戒指带出窝后单送预订牌不计分。两件同窝后再向两厕各投 4 团，查计分板个人完成 3 项、餐厅零星 |
 | [办公室送戒指](DeliveryChecks.cs) | `-ratlab-reorder 10` | 叼起仍有三星，穿管进窝后剩两星，个人完成数加一。戒指划掉，电线和桌烛可见，预订牌仍隐藏。松口不重复计分。另见[两条三星路线的实测](../../docs/history/verification-to-v53.md#第十课从出生到结算) |

@@ -304,6 +304,11 @@ internal static partial class RoomChecks
                 yield return CheckCircuitGoals();
             yield break;
         }
+        if (Room.HasArg("-ratlab-cull-check"))
+        {
+            yield return CheckCull();
+            yield break;
+        }
         if (ReorderLab.Choice is >= ReorderLab.OpenKitchen and <= ReorderLab.ClosingTime)
         {
             if (_failed != 0)
