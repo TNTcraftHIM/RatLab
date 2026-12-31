@@ -341,7 +341,6 @@ internal static class LocalView
         bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
         bool ready = _state.Style switch
         {
-            ChefStyle.Gambler => Gamble.CanUse(chef),
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
             ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
             _ => !chef.IsHoldingItem

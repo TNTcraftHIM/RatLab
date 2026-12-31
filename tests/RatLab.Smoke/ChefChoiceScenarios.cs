@@ -186,7 +186,7 @@ internal static partial class Scenarios
         foreach (var rat in Game.RatControllers)
             rat.CharacterController.transform.position = Chef.CharacterController.transform.position + new Vector3(20);
         before = Bus.Sent.Count;
-        Request(3, 0);
+        Bus.Inject(3, PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));
         Request(3, 4);
         Require(Bus.Sent.Count == before && DecodeSnapshot(Snapshot(Chef)).Style == ChefStyle.Gambler,
             "no eligible rat means no wager, cooldown update or second offer");

@@ -26,18 +26,22 @@ internal static class Gamble
         chef.CharacterController && chef.CharacterController.enabled && !chef.IsHoldingItem &&
         !chef.GetCurrentInteractable() && Duel.State.Phase == DuelPhase.None && Exile.State.Kind == ExileKind.None;
 
-    internal static bool Start(ChefController chef, double now)
+    internal static bool Start(Gambler role, int range, int seconds)
     {
+        var chef = role.Chef;
+        if (!chef)
+            return false;
+        double now = chef.NetworkManager.ServerTime.Time;
         uint epoch = Session.Epoch;
         if (!Plugin.Active || epoch == 0 || !(now is >= 0 and < double.PositiveInfinity) ||
             !CanUse(chef) || !chef.IsServer || Round.ControlledPlayer(Plugin.Seat(chef)) != chef)
             return false;
 
         Physics.SyncTransforms();
-        var rat = Draw(chef);
+        var rat = Draw(chef, range);
         if (!rat)
             return false;
-        var match = new Match(chef, rat, epoch, epoch == _epoch ? _lastTurn + 1 : 1, now);
+        var match = new Match(role, chef, rat, epoch, epoch == _epoch ? _lastTurn + 1 : 1, now, seconds);
         bool started = false;
         try
         {
@@ -48,6 +52,8 @@ internal static class Gamble
             _epoch = epoch;
             _lastTurn = match.Rules.Turn;
             _active = match;
+            role.Pull(chef);
+            role.Pull(rat);
             match.Send(GambleResult.Preparing, match.Rules.Until);
             started = _active == match && match.SameBodies;
             return started;
@@ -64,7 +70,7 @@ internal static class Gamble
         }
     }
 
-    private static RatController Draw(ChefController chef)
+    private static RatController Draw(ChefController chef, int range)
     {
         var body = chef.CharacterController.bounds;
         Interactable[] actions = null;
@@ -73,7 +79,7 @@ internal static class Gamble
         foreach (var rat in GameManager.instance.RatControllers)
         {
             if (!rat || !rat.IsSpawned || !rat.CharacterController || !rat.CharacterController.enabled ||
-                !InReach(body, rat.CharacterController.bounds.center) || Plugin.Seat(rat) == Plugin.Seat(chef) ||
+                !InReach(body, rat.CharacterController.bounds.center, range) || Plugin.Seat(rat) == Plugin.Seat(chef) ||
                 Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !Available(rat) ||
                 !RatStatus.CanDropForMove(rat) || rat.NetworkObjectId == chef.NetworkObjectId)
                 continue;
@@ -93,10 +99,10 @@ internal static class Gamble
         return selected;
     }
 
-    private static bool InReach(Bounds body, Vector3 point)
+    private static bool InReach(Bounds body, Vector3 point, int range)
     {
         var start = body.center;
-        if (!GambleRules.InRange(point.x - start.x, point.z - start.z, Tuning.Current.GambleRange) ||
+        if (!GambleRules.InRange(point.x - start.x, point.z - start.z, (byte)range) ||
             Physics.Linecast(start, point, FieldEffects.Walls, QueryTriggerInteraction.Ignore))
             return false;
         // 与牧羊人的落点一样，从鼠洞上沿再查一遍，不能透过贴地开口抽走墙后的鼠。
@@ -214,7 +220,7 @@ internal static class Gamble
                 return Finish(GambleResult.Cancelled, now);
             match.Entered = true;
         }
-        if (match.InRoom && match.Rules.Open(now, Tuning.Current.GambleSeconds))
+        if (match.InRoom && match.Rules.Open(now, (byte)match.Seconds))
             match.Send(match.Rules.Phase, match.Rules.Until);
         return false;
     }
@@ -238,7 +244,14 @@ internal static class Gamble
             }
             finally
             {
-                BowlStage.Clear();
+                try
+                {
+                    BowlStage.Clear();
+                }
+                finally
+                {
+                    match.Release();
+                }
             }
         }
         return true;
@@ -258,34 +271,64 @@ internal static class Gamble
 
     internal static void Reset()
     {
-        if (_active == null)
+        var match = _active;
+        if (match == null)
             return;
+        // 对局还在继续时（如厨师中途断线），通知仍在房内的鼠回场并撤掉暂离牌。
+        if (Session.Roles && Plugin.Active && GameManager.instance && GameManager.instance.NetworkManager)
+        {
+            Finish(GambleResult.Cancelled, GameManager.instance.NetworkManager.ServerTime.Time);
+            return;
+        }
         _active = null;
-        ClearStage();
+        try
+        {
+            ClearStage();
+        }
+        finally
+        {
+            match.Release();
+        }
     }
 
     private sealed class Match
     {
+        internal readonly Gambler Role;
         internal readonly ChefController Chef;
         internal readonly RatController Rat;
         internal readonly ulong ChefId, RatId, Cook, Mouse;
         internal readonly GambleRules Rules;
+        internal readonly int Seconds;
         internal bool Entered;
         private readonly uint _round;
         private readonly Cast _chefHome, _ratHome;
 
-        internal Match(ChefController chef, RatController rat, uint epoch, uint turn, double now)
+        internal Match(Gambler role, ChefController chef, RatController rat, uint epoch, uint turn, double now, int seconds)
         {
+            Role = role;
             Chef = chef;
             Rat = rat;
             ChefId = chef.NetworkObjectId;
             RatId = rat.NetworkObjectId;
             Cook = Plugin.Seat(chef);
             Mouse = Plugin.Seat(rat);
+            Seconds = seconds;
             _round = epoch;
             Rules = new GambleRules(turn, (byte)Random.Range(1, 4), now);
             _chefHome = Home(chef);
             _ratHome = Home(rat);
+        }
+
+        internal void Release()
+        {
+            try
+            {
+                Role.Return(Chef);
+            }
+            finally
+            {
+                Role.Return(Rat);
+            }
         }
 
         private static Cast Home(PlayerController actor)
@@ -359,7 +402,7 @@ internal static class Gamble
                 return;
             double back = result switch
             {
-                GambleResult.Preparing => until + Tuning.Current.GambleSeconds,
+                GambleResult.Preparing => until + Seconds,
                 GambleResult.Pending or GambleResult.Chasing => until,
                 _ => 0
             };

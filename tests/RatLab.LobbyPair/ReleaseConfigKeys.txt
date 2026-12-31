@@ -1,6 +1,5 @@
 ratlab.advanced	Chef	Breath
 ratlab.advanced	Chef	Cloak
-ratlab.advanced	Chef	Gambler
 ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	Hunter
 ratlab.advanced	Chef	Listen
@@ -48,9 +47,6 @@ ratlab.advanced	Skills	DuelSeconds
 ratlab.advanced	Skills	DuelShots
 ratlab.advanced	Skills	DuelStunTenths
 ratlab.advanced	Skills	EchoTenths
-ratlab.advanced	Skills	GambleCooldown
-ratlab.advanced	Skills	GambleRange
-ratlab.advanced	Skills	GambleSeconds
 ratlab.advanced	Skills	GlideCost
 ratlab.advanced	Skills	GlideDescentTenths
 ratlab.advanced	Skills	GlideSpeed
@@ -102,6 +98,10 @@ ratlab.advanced	fighter	cooldown
 ratlab.advanced	fighter	escape
 ratlab.advanced	fighter	stamina
 ratlab.advanced	fighter	stun
+ratlab.advanced	gambler	Enabled
+ratlab.advanced	gambler	cooldown
+ratlab.advanced	gambler	range
+ratlab.advanced	gambler	time
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost

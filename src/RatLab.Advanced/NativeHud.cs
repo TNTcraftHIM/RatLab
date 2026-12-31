@@ -478,7 +478,6 @@ internal static partial class NativeHud
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
         var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
         var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
-        var gambler = playing && chef && state.Style == ChefStyle.Gambler ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
@@ -488,7 +487,7 @@ internal static partial class NativeHud
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
         string control = taunt || (playing && role is { Side: RatLab.API.RoleSide.Rats, Passive: false }) ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger || gambler ? "Sprint" : null;
+            shepherd || hunter || gunslinger ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -682,7 +681,7 @@ internal static partial class NativeHud
             if (AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }
-        bool interacting = (state.Job == Job.Medium || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
+        bool interacting = (state.Job == Job.Medium || jumpUntil > 0) && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
@@ -859,11 +858,6 @@ internal static partial class NativeHud
             if (puppet)
             {
                 DrawPuppet(puppet, carrying, cooling, active > 0, value);
-                return;
-            }
-            if (gambler)
-            {
-                DrawChance(gambler, cooling, interacting, value);
                 return;
             }
             if (hunter)
@@ -1186,32 +1180,6 @@ internal static partial class NativeHud
         _primary.Tint(SkillColor(target && key != Unbound, carrying || boosted));
         _primary.Label(Words.JobName(Job.Puppeteer), action ?? value, key);
         HudArt.Set(_hint, hint);
-    }
-
-    private static void DrawChance(ChefController gambler, bool cooling, bool interacting, string value)
-    {
-        string action = null, hint = "";
-        bool ready = false;
-        if (!cooling)
-        {
-            if (gambler.IsHoldingItem)
-                value = Text["blocked.hands"];
-            else if (interacting)
-                value = Text["blocked.busy"];
-            // 只检查本人。范围里是否有鼠由房主在按下时判定。
-            else if (Gamble.CanUse(gambler))
-            {
-                ready = true;
-                action = Text["action.gamble"];
-                hint = Text.Format("gamble.ready", Tuning.Current.GambleRange, Tuning.Current.GambleSeconds);
-            }
-            else
-                value = Text["blocked.unavailable"];
-        }
-        string key = ActionPrompt("Sprint", action);
-        _primary.Tint(SkillColor(ready && key != Unbound));
-        _primary.Label(StyleName(ChefStyle.Gambler), action ?? value, key);
-        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 
     private static void DrawHunter(ChefController chef, in Frame state, float hunt, bool following, string value,

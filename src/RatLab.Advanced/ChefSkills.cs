@@ -34,7 +34,6 @@ internal static partial class ChefSkills
         ChefChoice.Lock();
         _pendingGun = null;
         Duel.Reset();
-        Gamble.Reset();
         _styles = null;
         _carryBoost = 0;
         _cooldown = null;
@@ -148,10 +147,6 @@ internal static partial class ChefSkills
             return false;
         switch (style)
         {
-            case ChefStyle.Gambler:
-                if (!Gamble.Start(chef, now))
-                    return false;
-                break;
             case ChefStyle.Hunter:
                 if (!Hunt.Begin(chef))
                     return false;
@@ -164,9 +159,9 @@ internal static partial class ChefSkills
                 return false;
         }
         Stealth.Break(chef);
-        _cooldown.Spend(now, style);
+        _cooldown.Spend(now);
         if (style == ChefStyle.Hunter)
-            _cooldown.Reduce(now, HuntRules.CooldownReduction(_cooldown.DurationFor(style), Hunt.Tier));
+            _cooldown.Reduce(now, HuntRules.CooldownReduction(_cooldown.Duration, Hunt.Tier));
         return true;
     }
 
@@ -176,8 +171,6 @@ internal static partial class ChefSkills
         changed |= Listening.Resolve();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
-        if (!Gamble.Idle)
-            changed |= Gamble.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Duel.Tick();
         return changed;
     }
@@ -195,7 +188,7 @@ internal static partial class ChefSkills
             if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.DurationFor(frame.Style) +
+                frame.Cooldown = _cooldown.Duration +
                     (frame.Style == ChefStyle.Listen && Listening.Repeated ? Listen.ExtraCooldown : 0);
             }
         }
