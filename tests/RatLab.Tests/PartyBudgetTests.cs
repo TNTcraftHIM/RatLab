@@ -93,8 +93,10 @@ public class PartyBudgetTests
         var moves = guide.RootElement.EnumerateArray().SelectMany(r => r.GetProperty("moves").EnumerateArray())
             .ToDictionary(m => m.GetProperty("id").GetString());
         var warden = moves["scarecrow.double"];
-        Assert.Contains("追到身边扣住才报警", warden.GetProperty("trigger").GetString());
-        Assert.Contains("按交互键接手", warden.GetProperty("trigger").GetString());
+        var trigger = warden.GetProperty("trigger").GetString();
+        Assert.Contains("伸手够得着才抓住", trigger);
+        Assert.Contains("抓住鼠才报警", trigger);
+        Assert.Contains("按交互键接手", trigger);
         Assert.All(warden.GetProperty("cases").EnumerateArray(), branch =>
             Assert.All(branch.GetProperty("results").EnumerateArray(), result =>
                 Assert.Contains(result.GetString(), new[] { "decoy", "alarm", "return" })));

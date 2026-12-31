@@ -281,16 +281,21 @@ public sealed partial class PairProbe : BaseUnityPlugin
             Require("identical peer epoch, bodies, owners, layout, phone number, skill settings and binaries", PeerData("identity") == match);
             foreach (var wait in Exercise())
                 yield return wait;
+            _returning = (previous, _chef.OwnerClientId, _chef.NetworkObjectId, _rat.NetworkObjectId);
             yield return Gate("done", _errors.ToString());
             Log($"ROUND END epoch={Epoch} localErrors={_errors} peerErrors={PeerData("done")}");
             _observing = false;
             if (Host)
                 Game.ReturnToLobbyServerRpc();
             yield return Until("native lobby return", AtLobby);
+            _returning = default;
             yield return Delay(.5f);
             VerifyClean(false);
             Check("retired epoch remembered until disconnect", (uint)Read(_session, "_previous") == previous);
-            yield return Gate("returned");
+            string sights = string.Join(",", Sights);
+            yield return Gate("returned", sights);
+            Check($"returned epoch={previous} gameSends={_gameSends} pairedSight={Sights.Count} lobbyArrivals={_lobbyTraffic}",
+                _gameSends > 0 && _wireErrors == 0 && PeerData("returned") == sights);
             if (_round == 1)
                 continue;
             if (Host)

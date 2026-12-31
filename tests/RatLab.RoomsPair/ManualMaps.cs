@@ -14,7 +14,7 @@ public sealed partial class TrioProbe
     {
         (17, "NativeStormCycle", "血月烛海"),
         (22, "NativeMirrorHall", "盗梦镜厅"),
-        (23, "NativeFloodedBistro", "洪灾跳板厅"),
+        (23, "NativeFloodedBistro", "沉船餐厅"),
         (16, "NativeClosingTime", "打烊搬家")
     };
 
@@ -63,8 +63,6 @@ public sealed partial class TrioProbe
             group && group.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled && !r.forceRenderingOff);
         static bool Solid(Transform group) =>
             Visible(group) && group.GetComponentsInChildren<Collider>().Any(c => c.enabled && !c.isTrigger);
-        static BoxCollider[] Boxes(Transform group) =>
-            group.GetComponentsInChildren<BoxCollider>().Where(c => c.enabled && !c.isTrigger).ToArray();
 
         if (layout == 17)
         {
@@ -84,24 +82,12 @@ public sealed partial class TrioProbe
         }
         if (layout == 23)
         {
-            var water = Group("Flood water");
-            var stones = Group("Stepping stones");
-            var boxes = Boxes(stones);
-            var decks = Enumerable.Range(1, 6)
-                .Select(i => boxes.Single(c => c.name == $"RatLab · Stone {i} deck").bounds).ToArray();
-            var altars = Enumerable.Range(1, 6).Select(i => (Vector3)Call("Restaurant", "Place", i)).ToArray();
-            var hinge = new Vector3(2f, 0, -4.6f);
-            // Measure edge clearance in the floor plane, irrespective of the selected altar and its height.
-            static float Gap(Bounds deck, Vector3 point) => FlatDistance(deck.ClosestPoint(point), point);
-            Require(Visible(water) && water.childCount == 4 && !water.GetComponentsInChildren<Collider>(true).Any() &&
-                Visible(stones) && boxes.Length == 6 &&
-                decks.All(deck => Vector3.Distance(deck.size, new Vector3(.54f, .36f, .54f)) < .005f &&
-                    Mathf.Abs(deck.max.y - .36f) < .005f && Gap(deck, hinge) >= 1.25f &&
-                    altars.All(site => Gap(deck, site) >= 1.10f)) &&
-                FlatDistance(decks[2].center, new Vector3(5.80f, 0, -2.52f)) < .025f &&
-                Enumerable.Range(1, 5).All(i => FlatDistance(decks[i - 1].center, decks[i].center) is > .54f and < 1.40f),
-                "four water panels and six usable decks");
-            return decks.Length;
+            var sheets = new[] { Group("Flood water"), Group("Flood foam") };
+            var deck = Group("Flood deck");
+            Require(sheets.All(sheet => Visible(sheet) && !sheet.GetComponentsInChildren<Collider>(true).Any()) &&
+                !Visible(deck) && deck.GetComponentsInChildren<MeshCollider>().Single().enabled,
+                "two water sheets over one hidden rat deck");
+            return sheets.Length;
         }
         string[] groups = { "Nested tables", "Chair stack", "Loading ramp" };
         Require(layout == 16 && GameObject.Find(OpenKitchenRootName) && groups.All(name => Solid(Group(name))),

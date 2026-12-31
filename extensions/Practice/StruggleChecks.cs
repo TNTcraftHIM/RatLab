@@ -3,6 +3,7 @@ using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace RatLab.Practice;
@@ -49,7 +50,7 @@ internal static partial class RoomChecks
         }
     }
 
-    // 每次按键走原版 RPC。最后一次按下后立即返回，供调用方核对真正起算的爆发时间。
+    // 每次按键走原版 RPC。最后一次按下后立即返回，供调用方核对挣脱冷却的起点。
     private static IEnumerator PressForEscape(RatController rat)
     {
         int required = Fighter.EscapePresses;
@@ -165,14 +166,15 @@ internal static partial class RoomChecks
             yield return PressForEscape(rat);
             var escaped = Jobs.State(rat);
             double now = rat.NetworkManager.ServerTime.Time;
-            Check("the eighth valid press escapes, protects against regrab and starts one shared burst",
+            double escapeReady = Jobs.EscapeReadyAt(Plugin.Seat(rat));
+            Check("the eighth valid press escapes and protects against regrab without spending the burst",
                 !rat.IsHeldByChef && !chef.HeldRat && escaped.Struggle == 0 && escaped.Cooldown == 45 &&
-                escaped.Wait is > 44.8f and <= 45 && System.Math.Abs(escaped.BoostUntil - now - 4) < .08 &&
+                escaped.Wait == 0 && escaped.BoostUntil == 0 && System.Math.Abs(escapeReady - now - 45) < .08 &&
                 Capture.BlockSecondsLeft(chef.OwnerClientId) > 0 && Jobs.State(chef).EscapeLock > 9);
             Exercises.StruggleY();
             Check("Y respects the immediate regrab protection", !chef.HeldRat && !rat.IsHeldByChef);
             yield return Delay(Balance.GrabLockSeconds + .2f);
-            CheckSkillMeter("Fighter burst after escape", SkillRunning);
+            CheckSkillMeter("Fighter burst ready after escape", SkillReady);
             Exercises.StruggleY();
             yield return Delay(.25f);
             CheckSkillMeter("Fighter held again on cooldown", SkillBlocked);
@@ -180,7 +182,18 @@ internal static partial class RoomChecks
             Check("cooling fighter still gets the first half-pull", Held() && Jobs.State(rat).Struggle == 1);
             yield return PressPullKey();
             Check("cooling fighter pulls without banking escape progress", Held() && Jobs.State(rat).Struggle == 0 &&
-                System.Math.Abs(Jobs.State(rat).Wait + rat.NetworkManager.ServerTime.Time - now - 45) < .1);
+                System.Math.Abs(Jobs.State(rat).Wait + rat.NetworkManager.ServerTime.Time - escapeReady) < .1);
+
+            Exercises.StruggleY();
+            yield return Delay(.2f);
+            double burstAt = rat.NetworkManager.ServerTime.Time;
+            RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
+            var burst = Jobs.State(rat);
+            Check("a manual burst starts its own cooldown and leaves the escape deadline intact",
+                !rat.IsHeldByChef && !chef.HeldRat && burst.Wait is > 44.8f and <= 45 &&
+                System.Math.Abs(burst.BoostUntil - burstAt - 4) < .08 && Jobs.EscapeReadyAt(Plugin.Seat(rat)) == escapeReady);
+            yield return Delay(.2f);
+            CheckSkillMeter("Fighter burst active while escape cools down", SkillRunning);
 
             Exercises.StruggleG();
             yield return Delay(.6f);
@@ -285,16 +298,20 @@ internal static partial class RoomChecks
             Jobs.State(mouse).Struggle == 0);
         Room.StartHunters(ChefStyle.Scarecrow);
         yield return Delay(.4f);
-        Exercises.SentryY();
+        Room.Assist(Key.Y);
         yield return Delay(Mathf.Min(.2f, (float)Sentry.Seconds * .4f));
         Check("Y starts the rat-side sentry preview with the real warning", mouse.IsControlled && !chef.IsControlled &&
-            Jobs.State(mouse).Cue == Cue.Watched);
+            Jobs.State(mouse).Cue == Cue.Watched && SentryFeedback(GameCanvas.instance.GetScreen<GameScreen>()) ==
+            NativeHud.Text["sentry.chasing"]);
         Snapshot("warden-demo");
-        Exercises.SentryY();
-        yield return Delay(1.1f);
-        Check("Y returns to the original warden and allows a manual recall", chef.IsControlled && !mouse.IsControlled &&
-            FieldEffects.ChefDouble && Room.TryChefSkill());
-        yield return Delay(1f);
-        Check("recall does not queue a grab or impose an extra lock", !chef.HeldRat && Jobs.State(chef).GripLock == 0);
+        // 追逐中立刻折返。等它先抓住鼠再折返会自动接手，由 CheckSentryReturn 验证。
+        var robot = FieldEffects.ChefDouble;
+        Room.Assist(Key.Y);
+        Check("Y returns to the original Warden for a recall before the catch", chef.IsControlled && !mouse.IsControlled &&
+            robot && FieldEffects.ChefDouble == robot && !Sentry.Holding && Jobs.State(mouse).Cue == Cue.Watched &&
+            Room.TryChefSkill() && Recall.Pending(chef.NetworkObjectId));
+        yield return Delay(Recall.Windup + .2f);
+        Check("recall does not queue a grab or impose an extra lock", !robot && !Sentry.Holding &&
+            !chef.HeldRat && !mouse.IsHeldByChef && Jobs.State(chef).GripLock == 0);
     }
 }

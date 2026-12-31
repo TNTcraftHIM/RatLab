@@ -55,7 +55,7 @@ style.listen.short	敲锅听脚步，谁走动谁暴露	Strikes a pot and hears 
 style.listen.cost	敲出第二声，冷却多 {listen.extra-cd} 秒	The second strike adds {listen.extra-cd}s to the cooldown
 style.listen.counter	听到锅声就停下，等监听结束再走。已经被听见的话，赶在第二声前躲进碗里或钻进管道。	Stop when you hear the pot and stay put until it ends. If the chef already heard you, get into a bowl or a tube before the second strike.
 style.scarecrow.short	派机器厨师抓鼠，自己去接手	Sends a robot chef to catch rats
-style.scarecrow.counter	看到「快躲！机器厨师在追你」就立刻躲到墙后断视。被扣住时等它超时松手，或让{job.shaman}落雷救场。	When "Hide! The robot chef is after you!" appears, break line of sight behind a wall. If caught, {job.shaman}'s lightning or its timer will free you.
+style.scarecrow.counter	它看见鼠就追，追到伸手够得着才抓住。看到「快躲！机器厨师在追你」就躲到墙后。被抓后可以等它到时松手，或让{job.shaman}落雷救你。	It chases rats on sight and can only grab one within reach. Duck behind a wall when you see "Hide! The robot chef is after you!" If caught, wait for the robot to time out or ask the {job.shaman} to free you with lightning.
 style.cloak.short	隐身靠近，显形后动手	Sneaks up unseen, then reappears to grab
 style.cloak.cost	显形后冷却 {cloak.cooldown} 秒	{cloak.cooldown}s cooldown after reappearing
 style.cloak.counter	听到显形的铃声就换方向，厨师要完全显形才能抓。{job.scout}开着侦察能看见隐身的厨师。	Change direction when you hear the bell. The chef can't grab until fully visible. A {job.scout} can see through the cloak.

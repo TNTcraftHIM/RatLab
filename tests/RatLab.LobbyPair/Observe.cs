@@ -237,7 +237,7 @@ public sealed partial class TrioProbe
             lines.Count(s => s.StartsWith("F\t" + ChefsPath + "/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath(style.Name, false)}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0") + "\td=1")) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 85 && OddsSnapshot(-1, -1) &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 84 && OddsSnapshot(-1, -1) &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1\td=8") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1\td=15") &&
             lines.Contains("F\t" + TasksTabPath + "/host.goals\t随机任务点\t1\td=1") &&
@@ -329,9 +329,9 @@ public sealed partial class TrioProbe
         }
         int numericTotal = skills + roleNumbers;
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "PoisonSeconds");
-        Require(advanced.Length == (installed ? 129 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 137 : installed ? 132 : 0) &&
-            numericTotal == (installed ? 68 : 0) && hostOnly == (installed ? 1 : 0) &&
+        Require(advanced.Length == (installed ? 128 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 136 : installed ? 131 : 0) &&
+            numericTotal == (installed ? 67 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || (ratCount == RatJobs.Length && styleCount == ChefStyles.Length)),
             "exact configuration inventory");
         Log($"config keys={keys.Length} advanced={advanced.Length} numeric={numericTotal} hostOnly={hostOnly} " +
