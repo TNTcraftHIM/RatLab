@@ -74,14 +74,14 @@ internal static partial class Scenarios
         Request(11, 0);
         cheese.Drop(Chef);
         Request(Fighter.OwnerClientId, 0);
-        Require(Bus.Sent.Count == before && Last(Chef).Wait == 17.125f,
+        Require(Bus.Sent.Count == before && Last(Chef).Wait == 16.125f,
             "occupied hands and requests from rats cannot spend the follow-up or extend the cooldown");
         Request(11, 0);
         var warning = Last(Chef);
         Require(warning.Cue == Cue.FollowWindup && warning.Sequence == 2 && Almost((float)(warning.CueUntil - Time.time), .4f) &&
-            warning.Cooldown == 31 && warning.Wait == 22.125f && NoMark(warning) && Last(rats[10]).Cue == Cue.None &&
+            warning.Cooldown == 30 && warning.Wait == 21.125f && NoMark(warning) && Last(rats[10]).Cue == Cue.None &&
             rats.Take(10).All(rat => Last(rat).Cue == Cue.FollowWindup && Last(rat).CueUntil == warning.CueUntil),
-            "a late follow-up warns the original hits for 0.4 seconds and extends the opening 26-second cooldown by five");
+            "a late follow-up warns the original hits for 0.4 seconds and extends the opening 25-second cooldown by five");
         var chefWarning = Snapshot(Chef);
         var guestWarning = Snapshot(Fighter);
         before = Bus.Sent.Count;
@@ -106,7 +106,7 @@ internal static partial class Scenarios
         Tick(1809.3125f);
         var hit = Last(Chef);
         var echoes = Effects(before, EffectKind.Echo);
-        Require(hit.Cue == Cue.Rooted && hit.Cooldown == 31 && hit.Sequence == 2 && hit.CueUntil == Time.time + 1.5d &&
+        Require(hit.Cue == Cue.Rooted && hit.Cooldown == 30 && hit.Sequence == 2 && hit.CueUntil == Time.time + 1.5d &&
             hit.X == 50 && hit.Y == 1 && hit.Z == 2 &&
             echoes.Length == 2 && echoes.All(e => e.Id == 11 && e.Cast.Start == hit.CueUntil) &&
             echoes.Any(e => e.Cast.Actor == Fighter.NetworkObjectId && e.Cast.X == 60 && e.Cast.Y == 2 && e.Cast.Z == 3) &&
@@ -130,14 +130,14 @@ internal static partial class Scenarios
             Effects(before, EffectKind.Echo).Length == 0, "the root ends before the stationary second marker expires");
         Tick(1811);
         Require(Last(Chef).Cue == Cue.None && NoMark(Last(Chef)), "the second marker expires after 1.5 seconds");
-        Tick(1830.875f);
+        Tick(1829.875f);
         before = Bus.Sent.Count;
         Request(11, 0);
         Require(Bus.Sent.Count == before && Last(Chef).Wait == .125f, "the extended cooldown cannot end early");
-        Tick(1831);
+        Tick(1830);
         Request(11, 0);
-        Require(Last(Chef).Cue == Cue.Windup && Last(Chef).Wait == 26 && Last(Chef).Cooldown == 26,
-            "a new first strike is available exactly 31 seconds after the original input and uses the base cooldown");
+        Require(Last(Chef).Cue == Cue.Windup && Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25,
+            "a new first strike is available exactly 30 seconds after the original input and uses the base cooldown");
 
         CheckGuestFollow(firstHit, available, chefWarning);
         CheckGuestRoot(guestWarning, guestRoot);

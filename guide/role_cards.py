@@ -72,6 +72,23 @@ def tuning_defaults():
     return {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", block)}
 
 
+def chef_presets(values):
+    source = (ADVANCED / "Rules/ChefCooldown.cs").read_text(encoding="utf-8")
+    sizes = {key: int(n) for key, n in re.findall(r"\b(SmallRats|MidRats|LargeRats)\s*=\s*(\d+)", source)}
+    return [(sizes["SmallRats"], values["ChefCd"]), (sizes["MidRats"], values["ChefMidCd"]),
+            (sizes["LargeRats"], values["ChefLargeCd"])]
+
+
+def chef_times(presets):
+    times = []
+    for (start, first), (end, last) in zip(presets, presets[1:]):
+        width = end - start
+        if width <= 0:
+            raise ValueError("Expected increasing starting rat counts")
+        times.extend((first * (width - i) + last * i + width // 2) // width for i in range(width))
+    return times + [presets[-1][1]]
+
+
 def row(heading, value):
     return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
 
@@ -81,8 +98,8 @@ def render_basics(inputs, keys):
     rules, hud = translations("settings.tsv"), translations("hud.tsv")
     values, defaults = tuning_defaults(), switch_defaults()
     windup = float(source_value("Rules/Breath.cs", r"\bWindup\s*=\s*([.\d]+)"))
-    large = int(source_value("Rules/ChefCooldown.cs", r"rats >= (\d+) \? Tuning\.Current\.ChefLargeCd"))
-    middle = int(source_value("Rules/ChefCooldown.cs", r"rats >= (\d+) \? Tuning\.Current\.ChefMidCd"))
+    presets = chef_presets(values)
+    times = list(map(str, chef_times(presets)))
     circle = next(entry["detail"] for entry in inputs if entry["id"] == "ReviveGhostRatServerRpc")
     candles, revivals = (int(re.search(pattern, circle)[1]) for pattern in (r"(\d+) 支蜡烛", r"初始可用 (\d+) 次"))
     use, second, place = keys["Interact_Use"], keys["Interact_Use_2"], keys["Interact_RMB"]
@@ -113,10 +130,11 @@ def render_basics(inputs, keys):
     )
     chefs = (
         row(("主技能冷却", "Skill cooldown"), text(
-            ("开局不到 {0} 只鼠时 {1} 秒，{0} 只起 {2} 秒，{3} 只起 {4} 秒。隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按这三档计时。",
-             "{1}s below {0} starting rats, {2}s from {0} and {4}s from {3}. Phantom and Gambler have their own cooldowns. "
+            ("开局 {0}～{1} 只鼠时，依次为 {2} 秒。更少按 {0} 只算，更多按 {1} 只算。隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按开局鼠数计时。",
+             "For {0}–{1} starting rats, the cooldowns are {2} seconds, respectively. Use the first value below {0} and the last above {1}. "
+             "Phantom and Gambler have separate cooldowns. "
              "For Shepherd, these times apply to Mole pings. Recruiting has no cooldown."),
-            middle, values["ChefCd"], values["ChefMidCd"], large, values["ChefLargeCd"])),
+            presets[0][0], presets[-1][0], ("、".join(times), ", ".join(times)))),
         option("QuickCarry", ("抱鼠", "Carrying"), text(rules["chef.carry"])),
         option("Traps", ("放夹", "Placing traps"), text(
             ("拿着鼠夹按 {0} 放置。对准触发过的空夹按 {0} 复位，抱着鼠也行。",

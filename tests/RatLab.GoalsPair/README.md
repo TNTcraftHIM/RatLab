@@ -39,6 +39,10 @@ Keep the six-plugin release ZIP with `SHA256SUMS.txt`. Preparation creates and c
 
 ## 正式双端场景 / Expanded
 
+**任务锁定。** 新配置默认关闭，时长按开局 7 只鼠设置，初值 30 秒。`Expanded` 和 `Relight` 的房主显式开启并设为 3 秒，客机保留默认值。两端都要在房规中看到「7 只鼠锁定（秒）」为 3。每局一厨一鼠，房主按开局鼠数把 3 × 54 / 60 算出的 2.7 秒取整为 3 秒。两次原生扣星都要检查实际截止时间。
+
+**Goal lock.** The default is off, with a 30-second reference for seven rats. In both `Expanded` and `Relight`, the host sets **Lock at 7 rats (s)** to 3 and enables the lock. The guest keeps the local defaults. Both peers check the host’s value in the Chinese lobby snapshot. With one rat, 2.7 seconds rounds to 3. Check the actual deadline after each of the first two scores.
+
 默认运行 `Expanded`。`All` 保留为它的同义参数。两端关闭职业，房主打开任务异化和扩展任务池，关闭随机任务点、复活法阵和随机电话号码。核对两端收到的 F8 快照，进入“任务异化”后先列“扩展任务池”，随后是随机任务点、随机复活法阵、随机电话号码和任务锁定。两端保留 `CageCheck = true` 的默认值。纯任务局不开启开笼时机判定，33 字节任务帧的 `Features` 保持 0，不能带标志位 16。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端预设都显式关闭 `GoalRelight`，只在点灯专项内临时打开。
 
 两端核对四个插件版本均与 [Directory.Build.props](../../Directory.Build.props) 一致，频道为 `ratlab.advanced.v53`。纯任务包为 33 字节（4 字节局次与 29 字节 `TaskFrame`）。职业局和 `Off` 使用 383 字节完整包（4 字节局次与 379 字节 `Frame`）。本场客机逐包检查纯任务布局，再对照还原的 `Frame` 检查任务进度、锁定和职业默认值。塔罗师和赌徒默认勾选，房主预设另行取消勾选。职业总开关关闭时，本地还原的 67 项技能参数全部取默认值。另核对格斗家挣脱次数为 8、决斗落败眩晕为 1.5 秒。塔罗冷却为 30 秒，赌徒选人距离、猜碗时限和赌徒冷却依次为 6 米、6 秒和 30 秒。房主不应收到客机的进阶消息。

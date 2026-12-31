@@ -6,6 +6,45 @@ namespace RatLab.Tests;
 public class GoalLockTests
 {
     [Theory]
+    [InlineData(0, 30)]
+    [InlineData(1, 27)]
+    [InlineData(6, 30)]
+    [InlineData(7, 30)]
+    [InlineData(8, 31)]
+    [InlineData(12, 33)]
+    [InlineData(15, 34)]
+    [InlineData(31, 42)]
+    public void OpeningRatCountScalesTheDefaultPauseOnce(int rats, int expected)
+    {
+        int seconds = GoalLockRules.ScaleSeconds(30, rats);
+        Assert.Equal(expected, seconds);
+        var clock = new GoalLockRules();
+        clock.Settled(4, 3, seconds, 10.25);
+        Assert.Equal(10.25 + expected, clock.Until);
+        Assert.True(clock.Tick(10.25));
+        Assert.False(clock.Tick(10.25 + expected - .001));
+        Assert.True(clock.Tick(10.25 + expected));
+        Assert.Equal(0, clock.Until);
+    }
+
+    [Fact]
+    public void EveryConfiguredPauseRoundsHalfSecondsUpAndCapsOnlyTheResult()
+    {
+        for (int configured = 0; configured <= 60; configured++)
+        {
+            Assert.Equal(configured, GoalLockRules.ScaleSeconds(configured, 0));
+            for (int rats = 1; rats <= 31; rats++)
+            {
+                // 用整数六十分之一秒对照浮点取整。先算整段时长，避免把负的半秒差值向下取整。
+                int ticks = configured * (53 + rats);
+                int expected = System.Math.Min(60, (ticks + 30) / 60);
+                Assert.Equal(expected, GoalLockRules.ScaleSeconds(configured, rats));
+            }
+        }
+        Assert.Equal(0, GoalLockRules.ScaleSeconds(-1, 31));
+    }
+
+    [Theory]
     [InlineData(15.000000000000002, 15)]
     [InlineData(30.000000000000004, 30)]
     [InlineData(29.0001, 30)]

@@ -653,7 +653,7 @@ internal static partial class Scenarios
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Notes.Contains("基础冷却") && UiProbe.Notes.Contains(text["skill.chef-note"]) &&
-            UiProbe.Steps[text["skill.chef-mid-cd"]] == 27 && !Draw("恢复本页默认") && !Draw("8～11 只鼠（秒）+"),
+            UiProbe.Steps[text["skill.chef-mid-cd"]] == 27 && !Draw("恢复本页默认") && !Draw(text["skill.chef-mid-cd"] + "+"),
             "the translated guest page preserves the host's cooldown and stays read-only");
         BackToPage("厨师通用");
         SokLoc.instance.CurrentLanguage = "English";

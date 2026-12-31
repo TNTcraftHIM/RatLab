@@ -10,7 +10,7 @@ host.goals	随机任务点	Shuffle goal sites
 host.ritual	随机复活法阵	Shuffle revive circle
 host.random-phone	随机电话号码	Random phone number
 host.lock	任务锁定	Goal lock
-host.lock-description	任务锁定时长（秒）	Goal lock time in seconds
+host.lock-description	开局 7 只鼠时的任务锁定秒数。每多或少一只，时长增减设定值的 1/60，四舍五入后限 1～60 秒。默认 1、7、15 只鼠分别锁 27、30、34 秒。最后一星照常结算。	Goal lock in seconds for 7 starting rats. Add or subtract 1/60 of this value per extra or missing rat. Round to whole seconds within 1–60. Defaults for 1, 7 and 15 rats are 27, 30 and 34s. The last star still counts.
 host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
 host.cage-check	开笼时机判定	Cage timing check
@@ -104,8 +104,8 @@ map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队
 map.cage-check	开笼时在 0.3 秒绿区内按提示键。失误会报警，保留进度。	Tap in the 0.3s green zone. A miss alerts the chef but keeps progress.
 map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.
 map.fast-poison	开启后长按 0.8 秒，默认 3 秒。	Hold 0.8s when on, 3s by default.
-map.lock-time	任务锁定（秒）	Lock time (s)
-map.lock-trigger	完成主线后其余主线暂锁。最后一项照常结算。	Finish a goal to pause the rest. The last still counts.
+map.lock-time	7 只鼠锁定（秒）	Lock at 7 rats (s)
+map.lock-trigger	完成任务后，其他任务暂停。开局鼠越多，暂停越久。设为 30 秒时，1、7、15 只鼠分别停 27、30、34 秒。最后一星照常结算。	Finish a goal to pause the rest. More starting rats mean a longer pause. A 30s setting gives 27, 30 or 34s for 1, 7 or 15 rats. The last star still counts.
 map.goals	已选 {0}/4 项。抽中替换原版任务，总数不变。	Selected {0}/4. Each draw replaces one original task.
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
@@ -150,8 +150,8 @@ skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.wisp-opacity	站定可见度（%）	Visibility at rest (%)
 skill.wisp-full	完全显形速度（米/秒）	Full visibility at (m/s)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
-skill.chef-mid-cd	8～11 只鼠（秒）	8–11 rats (s)
-skill.chef-large-cd	12 只鼠起（秒）	12+ rats (s)
+skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)
+skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)
 skill.scarecrow	机器厨师时长（秒）	Robot chef duration (s)
 skill.patrol-speed	巡逻速度（米/秒）	Patrol speed (m/s)
 skill.patrol-chase	追鼠速度（米/秒）	Chase speed (m/s)
@@ -189,7 +189,7 @@ skill.hunt-speed	循迹加速（%）	Trail speed (%)
 skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
 skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
 skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
-skill.chef-note	开局鼠数决定回声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点的基础冷却。	Starting rat count sets base cooldowns for Echo, Warden, Hunter, Gunslinger duels, Exiler and Mole pings.
+skill.chef-note	基础冷却按开局鼠数计算，在 7、10、13 只的设定值之间均匀过渡。适用于回声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点。	Starting rat count sets base cooldowns for Echo, Warden, Hunter, Gunslinger duels, Exiler and Mole pings. Times change evenly between the settings for 7, 10 and 13 rats.
 skill.rebalance	应用本版平衡（14 项）	Apply balance (14 values)
 skill.rebalance-current	已采用本版平衡（14 项）	All 14 balance values are up to date.
 skill.rebalance-scope	点按恢复挣脱所需按键、落败眩晕、猜碗时限、侦察回充等待、滑翔耗体和下降速度、离体储备和回充、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Apply to reset presses to escape, stun on loss, guess time limit, scan refill delay, glide drain and descent, Spirit reserve and refill, Echo warning, listening, mark and root times, and robot duration.

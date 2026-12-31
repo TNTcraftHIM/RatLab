@@ -676,7 +676,7 @@ internal static partial class Scenarios
         Require(Effects(before, EffectKind.MoleMark).Length == 0 && marks.Count == 2 &&
             marks.SequenceEqual(echoes.Select(e => (e.Cast.Actor, e.Cast.Start, e.Cast.X, e.Cast.Y, e.Cast.Z, 0f))),
             "the host mole gets the same two targets, coordinates and deadlines locally without broadcasting either position");
-        Require(Last(Runner).Wait == 26 && Last(Runner).Cooldown == 26, "reports use the eight-rat cooldown tier");
+        Require(Last(Runner).Wait == 29 && Last(Runner).Cooldown == 29, "reports use the interpolated eight-rat cooldown");
         Fighter.CharacterController.transform.position = new Vector3(25);
         InputController.instance.taunt = true;
         Draw();
@@ -706,14 +706,14 @@ internal static partial class Scenarios
         InputController.instance.taunt = true;
         Draw();
         Physics.Wall = false;
-        Require(Last(revived).Wait == 26 && marks.Count == 3 && marks[2].Yaw == 1,
+        Require(Last(revived).Wait == 29 && marks.Count == 3 && marks[2].Yaw == 1,
             "the revived mole can spend the fresh report on an empty view");
         PickFood(Runner, 4198, .5f).CompleteInstantInteraction(Runner);
         PickFood(revived, 4199, .5f).CompleteInstantInteraction(revived);
         Tick(Time.time + .125f);
-        Require(Last(revived).Wait == 20.875f && Last(revived).Cooldown == 26,
+        Require(Last(revived).Wait == 23.875f && Last(revived).Cooldown == 29,
             "only the current body can take five seconds off the new report cooldown");
-        Tick(Time.time + 20.875f);
+        Tick(Time.time + 23.875f);
         Net.Disconnect(Chef.OwnerClientId);
         InputController.instance.taunt = true;
         Draw();
@@ -723,15 +723,15 @@ internal static partial class Scenarios
         Physics.Wall = true;
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
+        Require(Last(revived).Wait == 29 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
             marks[3] == (revived.NetworkObjectId, Net.ServerTime.Time + 3, 0f, 0f, 0f, 1f),
             "a wall behind player colliders prevents reports while the empty scan still spends cooldown");
         Physics.Wall = false;
-        Tick(Time.time + 26);
+        Tick(Time.time + 29);
         Physics.Path = Enumerable.Range(0, 16).Select(_ => new Collider { Parent = revived }).ToArray();
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 5 &&
+        Require(Last(revived).Wait == 29 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 5 &&
             marks[4].Yaw == 1 && Effects(before, EffectKind.MoleMark).Length == 0,
             "a saturated visibility query cannot prove a clear line of sight");
 
@@ -766,7 +766,7 @@ internal static partial class Scenarios
         Bus.Inject(Runner.OwnerClientId, ReportPacket(view));
         Bus.Inject(Runner.OwnerClientId, ReportPacket(view));
         Require(UiProbe.Echoes == local + 1 && UiProbe.EchoActor == Fighter.NetworkObjectId && UiProbe.EchoX == 2 &&
-            Last(Runner).Wait == 22 && Effects(before, EffectKind.Echo).Length == 0,
+            Last(Runner).Wait == 23 && Effects(before, EffectKind.Echo).Length == 0,
             "a remote third-person report reaches the local chef once without broadcasting the position");
         var personal = Effects(before, EffectKind.MoleMark).Single();
         Require(marks.Count == 0 && personal.Id == Runner.OwnerClientId && personal.Cast.Actor == UiProbe.EchoActor &&

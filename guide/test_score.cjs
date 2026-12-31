@@ -126,7 +126,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "开笼、治疗和拆夹的读条到 40% 前约 350 毫秒", "只有当前操作者能听到提示音", "借用感叹号音效，不会向厨师报点", "舍入为 0 时只说两人一样饱",
     "开笼时机判定", "长按开笼到 40%", "0.3 秒（300 毫秒）", "报出笼子的位置，开笼进度保留",
     "拆夹和治疗各判一次", "0.4 秒绿区",
-    "脚印分别留 4、7、7.5、8 秒", "24、24、22 秒", "脚步和心跳静音",
+    "脚印分别留 4、7、7.5、8 秒", "冷却最多缩短 25%", "脚步和心跳静音",
+    "开局鼠数", "1、7、15 只鼠分别锁定 27、30、34 秒", "开启后可调「7 只鼠锁定（秒）」",
     "预警 0.5 秒", "随后监听 2.5 秒", "首次在地面移动", "再停步也算命中", "听见脚步就能空手再敲一次", "提前再敲会结束监听", "监听结束后还有 6 秒", "第二声预警 0.4 秒", "定身 1.2 秒", "本轮冷却延长 5 秒",
     "最多三选一", "默认 3 秒内可隔墙看见内鬼", "按左 Shift 或 RT 传送到固定报点附近", "落地时面向报点",
     "持枪或拿普通物品也能传送，抱鼠时不能传送", "只有空手在地面朝固定报点前进才加速 25%",
@@ -242,9 +243,14 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("MoveEmptyCage"), /职业对抗 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
   assert.deepEqual(search("基础冷却").split("\n"), [
     "1～7 只鼠（秒）　·　[Skills] ChefCd",
-    "8～11 只鼠（秒）　·　[Skills] ChefMidCd",
-    "12 只鼠起（秒）　·　[Skills] ChefLargeCd"
+    "10 只鼠（秒）　·　[Skills] ChefMidCd",
+    "13 只鼠起（秒）　·　[Skills] ChefLargeCd"
   ].map(row => "房间规则 → 职业与任务 → 职业对抗 → 厨师通用 → 基础冷却 → " + row));
+  for (const [label, key] of [["10 rats (s)", "ChefMidCd"], ["13+ rats (s)", "ChefLargeCd"],
+    ["7 只鼠锁定（秒）", "GoalLockSeconds"], ["Lock at 7 rats (s)", "GoalLockSeconds"]]) {
+    assert.equal(search(label), search(key), label);
+    assert.ok(search(label).includes(key), label);
+  }
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
   for (const retired of ["法阵次数", "ScaleRitualUses"])
     assert.match(search(retired), /没有匹配项/, retired);
@@ -448,7 +454,7 @@ test("the fighter estimate pairs effective presses over the full even host range
 
 test("the offline planner matches the full roster, solo bans, repeats and rotation", () => {
   const html = built("Guide");
-  const {ideas, rows} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  const {ideas, rows, timing} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
   assert.ok(rows.some(r => r.group === "可拿物品" && r.id === "bowl"));
   const jobCount = ideas.filter(i => i.job).length;
   assert.match(html, /<input id="wisp" type="checkbox" role="switch" checked \/>/);
@@ -464,10 +470,26 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   const source = html.slice(html.indexOf("const jobs = ideas.filter"), html.indexOf("function previewRotation("));
   let state = 14;
   const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
-  const run = new Function("ideas", "Math", source +
-    "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming};");
-  const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming} =
-    run(ideas, Object.assign(Object.create(Math), {random}));
+  const run = new Function("ideas", "Math", "timing", source +
+    "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, goalLockSeconds};");
+  const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming, chefCooldown, goalLockSeconds} =
+    run(ideas, Object.assign(Object.create(Math), {random}), timing);
+  assert.deepEqual(timing, {chef:[[7,30],[10,26],[13,22]], lock:30});
+  assert.ok(html.includes('id="roundTimes"'));
+  const base = [30,29,27,26,25,23,22];
+  const hunt = [24,24,24,24,24,23,22];
+  const summary = [...html.matchAll(/<tr><th scope="row">(\d+) 只[^<]*<\/th><td>(\d+)<\/td><td>(\d+)<\/td><\/tr>/g)];
+  assert.deepEqual(summary.map(m => m.slice(1).map(Number)), base.map((s, i) => [7+i, s, hunt[i]]));
+  assert.deepEqual([1,7,8,9,10,11,12,13,31].map(n => chefCooldown(n, [[7,10],[10,17],[13,12]])),
+    [10,10,12,15,17,15,14,12,12]);
+  assert.deepEqual([0,1,7,8,15].map(n => goalLockSeconds(n)), [30,27,30,31,34]);
+  for (let rats = 0; rats <= 31; rats++) {
+    for (let configured = 0; configured <= 60; configured++) {
+      const expected = !configured || !rats ? configured :
+        Math.min(60, Math.max(1, Math.floor((configured * (53 + rats) + 30) / 60)));
+      assert.equal(goalLockSeconds(rats, configured), expected);
+    }
+  }
   const ally = ideas.find(idea => idea.chefAlly);
   assert.equal(ally.name, "内鬼鼠");
   assert.match(ally.play, /照常会饿、会死，也能复活.*魔术师能换到你.*傀儡师能拿你当替身/);
@@ -510,12 +532,15 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   }
   assert.ok(!stylePool(2).includes(ally));
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
-  for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
+  for (let n = 1; n <= 31; n++) {
+    const index = Math.max(0, Math.min(6, n - 7));
+    const seconds = base[index];
+    assert.equal(chefCooldown(n), seconds);
     assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。吃完食物每 10% 饱食度减 1 秒");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
-    assert.equal(styleTiming(hunter, n), "基础冷却 " + seconds + " 秒，发动时已关至少 2 只鼠则为 " + (n < 12 ? 24 : 22) + " 秒");
+    assert.equal(styleTiming(hunter, n), "基础冷却 " + seconds + " 秒，发动时已关至少 2 只鼠则为 " + hunt[index] + " 秒");
     assert.equal(styleTiming(gunslinger, n), "召回手枪冷却 90 秒，决斗冷却 " + seconds + " 秒，两招各自计时");
     assert.equal(styleTiming(gambler, n), "猜碗开始冷却 30 秒，未抽中鼠不消耗");
   }

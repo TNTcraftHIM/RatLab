@@ -138,8 +138,19 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             return;
         }
 
+        // 纯任务局同样按开局实际控制的鼠数计时，包含没有抽到职业的鼠。
+        var rats = new List<ulong>();
+        var chefs = new List<ulong>();
+        foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
+        {
+            var player = Round.ControlledPlayer(id);
+            if (player is RatController)
+                rats.Add(id);
+            else if (player is ChefController)
+                chefs.Add(id);
+        }
         PuzzleVariants = false;
-        GoalLockSeconds = _settings.GoalLockSeconds;
+        GoalLockSeconds = GoalLockRules.ScaleSeconds(_settings.GoalLockSeconds, rats.Count);
         int Layout() => tasks ? Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep) : 0;
         void PrepareTasks()
         {
@@ -162,16 +173,6 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
         WatchTenths = _settings.WatchTenths;
         Capture.GuardThisRound();
-        var rats = new List<ulong>();
-        var chefs = new List<ulong>();
-        foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
-        {
-            var player = Round.ControlledPlayer(id);
-            if (player is RatController)
-                rats.Add(id);
-            else if (player is ChefController)
-                chefs.Add(id);
-        }
         // 依赖双方演出或选择的技能只在真人单厨时入池。初抽、备选和轮换条件一致。
         var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
         bool sharedScene = chef && !chef.IsBotVar.Value && rats.Count > 0;

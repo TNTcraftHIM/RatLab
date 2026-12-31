@@ -588,14 +588,17 @@ internal static partial class Scenarios
             "English utilities retain the independent cage and breath settings");
         OpenPage("Base cooldowns");
         Require(UiProbe.Notes.Contains(settings["skill.chef-note"]) && UiProbe.Steps.Count == 3 &&
-            Draw("8–11 rats (s)+") && Skill(nameof(Tuning.ChefMidCd)).Value == 27,
-            "the English cooldown page edits the middle tier in seconds");
+            settings["skill.chef-mid-cd"] == "10 rats (s)" && settings["skill.chef-large-cd"] == "13+ rats (s)" &&
+            UiProbe.Steps[settings["skill.chef-large-cd"]] == 22 &&
+            Draw(settings["skill.chef-mid-cd"] + "+") && Skill(nameof(Tuning.ChefMidCd)).Value == 27,
+            "the English cooldown page edits the ten-rat value in seconds");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Notes.Contains("基础冷却") && UiProbe.Notes.Contains(settings["skill.chef-note"]) &&
-            UiProbe.Steps["8～11 只鼠（秒）"] == 27 && !Draw("Back to Chef Utilities") &&
-            Draw("8～11 只鼠（秒）-") && Skill(nameof(Tuning.ChefMidCd)).Value == 26,
-            "changing language keeps the edited tier and replaces the old back button");
+            settings["skill.chef-mid-cd"] == "10 只鼠（秒）" && settings["skill.chef-large-cd"] == "13 只鼠起（秒）" &&
+            UiProbe.Steps[settings["skill.chef-mid-cd"]] == 27 && !Draw("Back to Chef Utilities") &&
+            Draw(settings["skill.chef-mid-cd"] + "-") && Skill(nameof(Tuning.ChefMidCd)).Value == 26,
+            "changing language keeps the edited ten-rat value and replaces the old back button");
         BackToPage("厨师通用");
         locale.CurrentLanguage = "English";
         Draw();
@@ -604,7 +607,8 @@ internal static partial class Scenarios
         OpenFeature("Task variants");
         Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
             !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 5 &&
-            !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)") &&
+            settings["map.lock-time"] == "Lock at 7 rats (s)" &&
+            !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey(settings["map.lock-time"]) &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
             "the task page keeps sites and timers separate from roles");
         Require(UiProbe.Buttons.SetEquals(new[] { "Back to Roles & Tasks", "Reset this page", "More tasks ›", "Shuffle goal sites ›" }) &&

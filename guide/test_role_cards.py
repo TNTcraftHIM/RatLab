@@ -191,12 +191,13 @@ class RoleCardTests(unittest.TestCase):
         self.assertEqual(rules["map.cage-check"][0], rats["开笼"])
         self.assertEqual(rats["进笼后"], rules["chef.cage-hunger"][0])
         self.assertIn("按 Q 点亮 5 支蜡烛，幽灵到法阵按 E 复活。全队共享 3 次", rats["法阵复活"])
-        self.assertIn("开局不到 8 只鼠时 30 秒，8 只起 26 秒，12 只起 22 秒。隐行者和赌徒另算。", chefs["主技能冷却"])
-        self.assertIn("牧羊人策反无冷却，内鬼报点按这三档计时", chefs["主技能冷却"])
+        self.assertIn("开局 7～13 只鼠时，依次为 30、29、27、26、25、23、22 秒。更少按 7 只算，更多按 13 只算。", chefs["主技能冷却"])
+        self.assertIn("隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按开局鼠数计时", chefs["主技能冷却"])
         self.assertIn("空手趴下 0.6 秒隐藏心跳。按 C 趴下，每次 5 秒，冷却 20 秒", chefs["屏息"])
         self.assertIn("长按 E。冷却 60 秒", chefs["搬空笼"])
         self.assertIn("长按 鼠标左键。快速下药 · " + rules["map.fast-poison"][0], chefs["下毒"])
         english, pad = pages["chefs", "en", "pad"], pages["rats", "zh", "pad"]
+        self.assertIn("7–13 starting rats, the cooldowns are 30, 29, 27, 26, 25, 23, 22 seconds", english["Skill cooldown"])
         self.assertIn("Mole pings. Recruiting has no cooldown", english["Skill cooldown"])
         self.assertIn("Brawlers can also break free. Magicians swap", pages["rats", "en", "pad"]["Held"])
         self.assertIn("Press L3 to go prone. Lasts 5s with a 20s cooldown.", english["Hold breath"])
@@ -217,7 +218,7 @@ class RoleCardTests(unittest.TestCase):
         pages = self.basics([
             ("Settings/HostOptions.cs", off, off + ", false"), ("Settings/HostOptions.cs", on, on.removesuffix(", false")),
             ("Rules/Tuning.cs", "BreathSeconds = 5", "BreathSeconds = 7"), ("Rules/Tuning.cs", "CageCd = 60", "CageCd = 45"),
-            ("Rules/ChefCooldown.cs", "rats >= 8 ? Tuning", "rats >= 9 ? Tuning")])
+            ("Rules/ChefCooldown.cs", "MidRats = 10", "MidRats = 9")])
         stock = self.basics()
         note = "房主开启后生效。"
         for page, trap, alarm in ((stock, False, True), (pages, True, False)):
@@ -228,7 +229,7 @@ class RoleCardTests(unittest.TestCase):
         chefs = pages["chefs", "zh", "key"]
         self.assertIn("每次 7 秒", chefs["屏息"])
         self.assertIn("冷却 45 秒", chefs["搬空笼"])
-        self.assertIn("开局不到 9 只鼠时", chefs["主技能冷却"])
+        self.assertIn("30、28、26、25、24、23、22 秒", chefs["主技能冷却"])
 
     def test_new_defaults_and_input_labels_reach_the_cards(self):
         read = Path.read_text
