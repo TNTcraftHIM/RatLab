@@ -344,15 +344,12 @@ internal static class TrailView
 }
 
 // TrapView runs unchanged. Record every request for a ground ring before Unity renders it.
-// The smear is a networked vanilla decal. A scenario only says whether the next catch finds one.
 internal static class TrapCoat
 {
-    internal static bool Next;
-
     internal static bool Use(Mousetrap trap)
     {
-        bool coated = Next;
-        Next = false;
+        bool coated = UiProbe.CoatNextTrap;
+        UiProbe.CoatNextTrap = false;
         return coated;
     }
 
@@ -434,6 +431,8 @@ internal static class FieldEffects
         UiProbe.CueDone = TrapSnare.CueDone;
         UiProbe.UntrapDone = TrapSnare.UntrapDone;
         UiProbe.Held = CaughtTrap.Held;
+        UiProbe.Poisoned = TrapSnare.Poisoned;
+        UiProbe.PoisonLeft = TrapView.PoisonLeft;
         UiProbe.Locked = CaughtTrap.Locked;
         UiProbe.RequestCare = Session.RequestCare;
         UiProbe.ChefDouble = () => ChefDouble;

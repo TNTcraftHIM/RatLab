@@ -29,7 +29,10 @@ public static class UiProbe
     public static Func<RatController, float> CareProgress, CareElapsed;
     public static Func<PlayerController, float> TrapRemaining;
     public static Func<RatController, double> InjuryStart;
-    public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held;
+    public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held, Poisoned;
+    public static Func<RatController, float> PoisonLeft;
+    // The smear is a networked vanilla decal. A scenario only says whether the next trap to spring wears one.
+    public static bool CoatNextTrap;
     public static Func<Mousetrap, bool> Locked;
     public static Action<ulong, ulong, double, byte, byte> RequestCare;
     public static byte CableOrder;

@@ -26,6 +26,7 @@ internal static partial class Scenarios
         Require(Last(Chef).Style == ChefStyle.None, "a bot cannot draw Exiler");
         CheckExileAim();
         CheckExileRing();
+        CheckExilePoison();
         CheckExileRope();
         CheckExileOrder();
         CheckExileSettings();
@@ -239,6 +240,36 @@ internal static partial class Scenarios
         UiProbe.AllowSceneEffect = floor;
     }
 
+    // Teammates cannot reach a banished rat, so its trap poison waits until it is back.
+    private static void CheckExilePoison()
+    {
+        StartDuelRound();
+        UiProbe.CoatNextTrap = true;
+        new Mousetrap { NetworkObjectId = 8880 }.Hit(Runner);
+        Tick(Time.time + .5f);
+        var medic = Scout.CharacterController.transform;
+        var home = medic.position;
+        medic.position = RatHome;
+        Runner.Revive.StartInteract(Scout);
+        CareStep(Runner.Revive, 4);
+        medic.position = home;
+        float left = HostTimer("PoisonSeconds").Value - 4;
+        int before = Bus.Sent.Count;
+        var state = Banish(ExileKind.Rope);
+        Progress(state, ExileEvent.Entered);
+        Tick(Time.time + .5f);
+        Require(UiProbe.PoisonLeft(Runner) == left && Doses(before).Length == Net.ConnectedClientsIds.Count - 1 &&
+            Doses(before).All(m => m.Cast.X == left && m.Cast.Y == 1), "banishing a poisoned rat stops its clock for everyone");
+        Tick(Time.time + 10);
+        Require(UiProbe.PoisonLeft(Runner) == left, "no poison time passes in the room");
+        Progress(state, ExileEvent.Cancelled);
+        before = Bus.Sent.Count;
+        Tick(Time.time + .5f);
+        Require(Doses(before).All(m => m.Cast.X == left && m.Cast.Y == 0) && Doses(before).Length != 0, "the clock resumes where it stopped");
+        Tick(Time.time + left);
+        Require(Runner.RatStateVar.Value == RatController.RatState.Dead, "and still kills an untreated rat");
+    }
+
     private static ExileState Banish(ExileKind kind, int seed = 2, int seconds = 30, int cooldown = 5)
     {
         int decisions = 0;
@@ -268,7 +299,7 @@ internal static partial class Scenarios
         Require(decisions == 1 && state.Kind == kind && state.Seed == seed && frame.Duel.Empty &&
             state.Chef == Chef.NetworkObjectId && state.Rat == Runner.NetworkObjectId &&
             state.Until == Net.ServerTime.Time + seconds && new Vector3(state.RatX, state.RatY, state.RatZ) == RatHome &&
-            frame.Wait == cooldown && frame.Cooldown == cooldown && Last(Scout).Exile.Equals(state),
+            frame.Wait == cooldown && frame.Cooldown == cooldown && DecodeSnapshot(Snapshot(Scout)).Exile.Equals(state),
             "a ring that lands on a rat makes one equal two-way draw and publishes the same deadline and departure");
         return state;
     }
