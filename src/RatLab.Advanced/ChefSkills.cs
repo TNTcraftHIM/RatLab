@@ -128,6 +128,9 @@ internal static partial class ChefSkills
             Gamble.Contains(chef))
             return false;
         var style = Style(chef.OwnerClientId);
+        // 已迁移到 Role API 的厨师由 RoleRuntime 接管，旧入口不能重复施放。
+        if (RoleRuntime.Of(style) != null)
+            return false;
         if (style == ChefStyle.Gunslinger)
             return RecallGun(chef);
         if (RequiresAim(style))
@@ -190,7 +193,8 @@ internal static partial class ChefSkills
     public static bool Tick()
     {
         bool changed = Cloak.Tick();
-        changed |= Listening.Resolve();
+        if (RoleRuntime.Of(ChefStyle.Listen) == null)
+            changed |= Listening.Resolve();
         changed |= Sentry.Tick();
         changed |= Recall.Tick();
         changed |= Shepherd.Tick();
@@ -222,6 +226,7 @@ internal static partial class ChefSkills
         Hunt.Write(ref frame);
         Shepherd.Write(player, ref frame);
         Cloak.Write(ref frame);
+        // 监听提示仍沿用原来的 Cue 帧，判定本身由 EchoChef.OnTick 驱动。
         Listening.Write(player, ref frame);
         Sentry.Write(player, ref frame);
     }
