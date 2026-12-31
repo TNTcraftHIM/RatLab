@@ -168,6 +168,7 @@ internal static partial class Scenarios
             "a projection in progress can finish after the deadline");
         InputController.instance.taunt = true;
         Tick(830.5f);
+        Draw();
         Require(Runner.IsControlled && Game.Ghosts.Count == 0 &&
             Last(Runner) is { Job: Job.None, RotationAt: 840.5, Wait: 0, Cooldown: 0, Energy: 0 },
             "returning to the body ends the expired skill and clears the visible reserve on rotation");
@@ -189,6 +190,34 @@ internal static partial class Scenarios
             Require(Last(Game.Ghosts.Single()).Job == (borrowed ? Job.Medium : Job.Ghost),
                 "the first-death privilege follows the card at death even when the deck rotates before the ghost spawns");
         }
+
+        // Timeout past the rotation deadline with deferred remote death keeps Medium until death is confirmed.
+        SeatPlayers(2, 0);
+        EnterLobby(Time.time + 1);
+        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
+        int savedSlots = slots.Value;
+        slots.Value = 1;
+        UnityEngine.Random.Pick = (low, _) => low;
+        StartRound(Time.time + 1);
+        UnityEngine.Random.Pick = null;
+        slots.Value = savedSlots;
+        var wild = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
+        var corpse = Game.RatControllers.Single(rat => rat != wild);
+        Require(Last(wild).Job == Job.Medium, "the remote wildcard borrows Medium before testing deferred timeout");
+        corpse.RatStateVar.Value = RatController.RatState.Dead;
+        corpse.ControllingClientIdVar.Value = 999;
+        wild.DeferDeath = true;
+        Tick((float)Last(wild).RotationAt - .5f);
+        wild.PressTaunt();
+        var deferredGhost = Game.Ghosts.Single();
+        Tick(Time.time + 16);
+        PressMedium(deferredGhost.OwnerClientId);
+        Require(Last(deferredGhost).Job == Job.Ghost && !wild.IsStunnedOrDead() && corpse.IsSpawned,
+            "wildcard timeout past rotation cannot grant afterlife revival before deferred death is confirmed");
+        wild.RatStateVar.Value = RatController.RatState.Dead;
+        Tick(Time.time + .5f);
+        Require(Last(deferredGhost) is { Job: Job.Medium, BoostUntil: 0 },
+            "confirming the deferred body death grants the wildcard its Medium afterlife chance");
     }
 
     private static void CheckPuppetRotation()

@@ -11,8 +11,6 @@ internal static partial class Session
 {
     // 旧房主可能先发角色帧，客机不能只依靠房主的版本核对。
     internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;
-    // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
-    internal const byte Afterlife = 5;
     private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison | TaskFeatures.PoisonTraps;
     private const int HeadBytes = sizeof(uint) + sizeof(byte);
     private static NetworkManager _network;
@@ -165,20 +163,17 @@ internal static partial class Session
         cleanup.Finish();
     }
 
-    // 0 为厨师主技能或离体归位，1～3 选流派，4 请求候选，5 为死后借尸。
-    public static void RequestAction(byte action = 0)
+    // 开局三选一：1～3 选流派，4 请求候选。
+    public static void RequestChoice(byte action)
     {
-        if (!Roles || action > Afterlife)
+        if (!Roles || action is 0 or > 4)
             return;
         if (_host)
         {
-            if (action is 0 or Afterlife)
-                Plugin.RequestAction(_network.LocalClientId, action == Afterlife);
-            else
-                Plugin.RequestChoice(_network.LocalClientId, action);
+            Plugin.RequestChoice(_network.LocalClientId, action);
             return;
         }
-        using var packet = Packet(Message.Action, sizeof(byte));
+        using var packet = Packet(Message.Choice, sizeof(byte));
         packet.WriteByteSafe(action);
         Post(NetworkManager.ServerClientId, packet);
     }
@@ -399,11 +394,9 @@ internal static partial class Session
                 if (view.Valid)
                     Plugin.RequestReport(sender, view);
                 break;
-            case Message.Action:
+            case Message.Choice:
                 reader.ReadByteSafe(out byte action);
-                if (action is 0 or Afterlife)
-                    Plugin.RequestAction(sender, action == Afterlife);
-                else if (action <= 4)
+                if (action is > 0 and <= 4)
                     Plugin.RequestChoice(sender, action);
                 break;
         }

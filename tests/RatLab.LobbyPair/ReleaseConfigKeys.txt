@@ -24,16 +24,12 @@ ratlab.advanced	Match	ShuffleWalls
 ratlab.advanced	Match	SkillSlots
 ratlab.advanced	Match	Tasks
 ratlab.advanced	Match	Traps
-ratlab.advanced	Rats	Medium
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
 ratlab.advanced	Skills	CageCd
 ratlab.advanced	Skills	ChefCd
 ratlab.advanced	Skills	ChefLargeCd
 ratlab.advanced	Skills	ChefMidCd
-ratlab.advanced	Skills	Spirit
-ratlab.advanced	Skills	SpiritRecharge
-ratlab.advanced	Skills	SpiritRest
 ratlab.advanced	Tarot	Angel
 ratlab.advanced	Tarot	Death
 ratlab.advanced	Tarot	Devil
@@ -97,6 +93,10 @@ ratlab.advanced	listen	warning
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost
+ratlab.advanced	medium	Enabled
+ratlab.advanced	medium	refill
+ratlab.advanced	medium	reserve
+ratlab.advanced	medium	rest
 ratlab.advanced	puppeteer	Enabled
 ratlab.advanced	puppeteer	cooldown
 ratlab.advanced	puppeteer	cost

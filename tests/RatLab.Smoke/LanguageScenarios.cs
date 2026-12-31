@@ -237,14 +237,16 @@ internal static partial class Scenarios
         Require(firstNotice.Contains(chinese ? "第 1 次入笼" : "Caged #1") && firstNotice.Contains("×2") &&
             capNotice.Contains(chinese ? "至少 3 次" : "3+ times") && capNotice.Contains("×6"),
             "the personal cage announcements distinguish the first delivery from the capped tier");
-        Require(intro.Format("job.medium", "[Taunt]").Contains(chinese ? "紫色" : "purple") &&
-            intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "青绿" : "teal") &&
-            hud.Format("spirit.far", 5).Contains(chinese ? "青绿" : "teal"),
+        var medium = Registered("Medium").Words;
+        Require(medium["medium.use"].Contains(chinese ? "紫色" : "purple") &&
+            medium["medium.tip"].Contains(chinese ? "青绿" : "teal") &&
+            medium["medium.far"].Contains(chinese ? "青绿" : "teal") &&
+            medium["medium.far"].Contains("{distance}"),
             "the Medium can distinguish their purple body from eligible teal corpses");
-        Require(hud["meter.afterlife"] == (chinese ? "借尸还魂" : "Second life") &&
-            hud["spirit.seek"].Contains(chinese ? "另一只鼠" : "another rat") &&
-            hud.Format("spirit.rise", "[Taunt]").Contains("[Taunt]") &&
-            intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "首次死亡" : "first death"),
+        Require(medium["medium.last-action"] == (chinese ? "借尸还魂" : "Second life") &&
+            medium["medium.seek"].Contains(chinese ? "另一只鼠" : "another rat") &&
+            medium["medium.rise"].Contains("{key}") &&
+            medium["medium.note"].Contains(chinese ? "第一次死" : "first death"),
             "the first-death prompt names the other rat's corpse and the configured return key");
         var puppeteer = Registered("Puppeteer").Words;
         Require(puppeteer["puppeteer.use"].Contains("{key}") &&
@@ -382,13 +384,10 @@ internal static partial class Scenarios
             hud.Format("struggle.tug", hud["binding.taunt"], 10).Contains(chinese ? "两次 嘲讽键" : "Taunt twice"),
             "unbound and oversized taunt bindings have distinct localized fallbacks");
         var settings = new TextTable(_advanced.GetType(), "settings");
-        Require(settings["job.medium"].Contains(chinese ? "3 秒" : "3s") &&
-            settings["job.medium"].Contains(chinese ? "4 秒" : "4s") &&
-            intro.Format("job.medium", "[Taunt]").Contains(chinese ? "4 秒" : "4s") &&
-            settings["skill.spirit-rest"].Contains(chinese ? "回充等待" : "refill delay"),
-            "the spirit lesson distinguishes minimum spend, restart threshold and refill delay");
-        Require(settings["job.medium"].Contains(chinese ? "0 秒" : "0s delay"),
-            "both languages explain that a zero delay refills right away");
+        var medium = Registered("Medium").Words;
+        Require(medium["medium.use"].Contains("{key}") && medium["medium.tip"].Contains("{key}") &&
+            medium["medium.rest"].Contains(chinese ? "回充等待" : "refill delay"),
+            "the spirit lesson names the skill key and the settings name the refill delay");
         string ready = chinese ? "现在可用" : "Ready now";
         string delayed = chinese ? "6 秒后回充" : "Recharge starts in 6s";
         string refilling = chinese ? "回充中" : "Recharging";
@@ -449,7 +448,8 @@ internal static partial class Scenarios
             UiProbe.Steps["Scan refill delay (s)"] == 6 && UiProbe.Steps[scout["scout.refill"]] == 6,
             "the Scout pane separates the six-second delay and six-second refill rate");
         Pick("Medium");
-        Require(UiProbe.Steps["Spirit refill delay (s)"] == 0 && UiProbe.Steps[settings["skill.spirit-refill"]] == 3 &&
+        var medium = Registered("Medium").Words;
+        Require(UiProbe.Steps["Spirit refill delay (s)"] == 0 && UiProbe.Steps[medium["medium.refill"]] == 3 &&
             !Draw("Spirit refill delay (s)-"), "the Medium refills immediately by default and cannot select a negative delay");
         Pick("Wildcard");
         Require(UiProbe.Steps.Count == 1 && UiProbe.Steps[wildcard["wildcard.rotation"]] == 30 &&

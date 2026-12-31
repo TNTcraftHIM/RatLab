@@ -92,7 +92,7 @@ The slower you move, the fainter you get. Press <kbd>C</kbd> to sneak without fo
 
 Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 16s reserve
 
-Tap <kbd>F</kbd> empty-handed to leave your body, and again by your purple body to return. Go again with 4s left.<br>Press <kbd>F</kbd> by a teal corpse to possess it. After your first death, revive once in another rat's corpse.
+Press <kbd>F</kbd> empty-handed to leave your body. Fly back to the purple body and press again to return.<br>Press <kbd>F</kbd> by a teal corpse to take that body instead. Your old one dies.
 
 - **When caught** · You can leave your body in the cage, and you return inside it. You can't leave while the chef holds you.
 - **How to beat it** · The body stays behind while the ghost is out. Pick it up and cage it.

@@ -11,6 +11,7 @@ internal static class PortedRoles
     [ModuleInitializer]
     internal static void Register() => JobDraw.Register(new[]
     {
+        new RoleCard(Job.Medium, RoleDuty.Support),
         new RoleCard(Job.Shaman, RoleDuty.Support),
         new RoleCard(Job.Tarot, RoleDuty.Support),
         new RoleCard(Job.Wildcard, RoleDuty.Ranger),

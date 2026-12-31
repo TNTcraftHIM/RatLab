@@ -64,16 +64,6 @@ internal sealed class SkillOptions
         PoisonSeconds = new Slider(config, nameof(Plugin.PoisonSeconds), "trap.poison-seconds", PoisonClock.DefaultSeconds,
             PoisonClock.Range, 1);
 
-        _rats[Job.Medium] = new[]
-        {
-            Bind(nameof(Tuning.Spirit), "skill.spirit",
-                _values.Spirit, SkillRanges.Spirit, n => _values.Spirit = n),
-            Bind(nameof(Tuning.SpiritRest), "skill.spirit-rest",
-                _values.SpiritRest, SkillRanges.SpiritRest, n => _values.SpiritRest = n),
-            Bind(nameof(Tuning.SpiritRecharge), "skill.spirit-refill",
-                _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
-        };
-
         _cooldowns = new[]
         {
             Bind(nameof(Tuning.ChefCd), "skill.chef-cd",

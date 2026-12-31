@@ -108,14 +108,9 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private void Update()
     {
         Session.Poll();
-        if (LocalView.ActionPressed())
-            Session.RequestAction(LocalView.Afterlife ? Session.Afterlife : (byte)0);
-        else
-        {
-            byte choice = ChefChoice.Poll();
-            if (choice != 0)
-                Session.RequestAction(choice);
-        }
+        byte choice = ChefChoice.Poll();
+        if (choice != 0)
+            Session.RequestChoice(choice);
 
         if (!Active)
             return;
@@ -246,18 +241,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;
         Jobs.End();
-    }
-
-    internal static void RequestAction(ulong sender, bool afterlife = false)
-    {
-        if (!CanUseRoles)
-            return;
-        uint epoch = Session.Epoch;
-        var player = Round.ControlledPlayer(sender);
-        bool used = player is GhostController && Jobs.Return(sender, afterlife);
-        // 放物、替换身体等原版回调都可能在技能返回前结束本局。
-        if (used && CanUseRoles && Session.Epoch == epoch)
-            Broadcast(GameManager.instance);
     }
 
     internal static void RequestChoice(ulong sender, byte action)

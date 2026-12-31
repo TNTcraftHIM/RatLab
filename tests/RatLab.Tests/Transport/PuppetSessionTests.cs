@@ -94,7 +94,7 @@ public partial class SessionTests
         Assert.Equal(new object[] { ("press", 0ul, press), ("press", 7ul, press), ("press", 7ul, other), ("press", 7ul, uncover) },
             inbox.Heard);
         Assert.Empty(Bus.Sent);
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
     }
 
     private static Cast RealBowl => new()

@@ -12,9 +12,43 @@ internal static partial class Projection
 {
     private static GhostController _spirit;
     private static RatController _clientBody;
+    private static RatController _dying;
+    private static GhostController _dyingGhost;
+    private static ulong _dyingGhostId;
 
     public static RatController Body { get; private set; }
     public static bool Active => Body;
+
+    internal static bool Busy(ulong seat) => (Body && Plugin.Seat(Body) == seat) ||
+        (_dying && _dying.IsSpawned && _dying.RatStateVar.Value != RatController.RatState.Dead &&
+         Plugin.Seat(_dying) == seat && Plugin.Online(seat));
+
+    // 离体超时后，原身归远端所有，要等对方真正写回死亡才算死。期间换了幽灵则作废。
+    internal static bool WaitingDeath(GhostController ghost, out bool replaced)
+    {
+        replaced = false;
+        if (_dying is null)
+            return false;
+        if (!_dying || !_dying.IsSpawned || !Plugin.Online(Plugin.Seat(_dying)))
+        {
+            ClearDying();
+            return false;
+        }
+        if (!ghost || ghost.OwnerClientId != _dying.OwnerClientId)
+            return false;
+        if (_dying.RatStateVar.Value != RatController.RatState.Dead)
+            return true;
+        replaced = !ReferenceEquals(ghost, _dyingGhost) || ghost.NetworkObjectId != _dyingGhostId;
+        ClearDying();
+        return false;
+    }
+
+    private static void ClearDying()
+    {
+        _dying = null;
+        _dyingGhost = null;
+        _dyingGhostId = 0;
+    }
     public static GhostController Spirit
     {
         get
@@ -48,6 +82,8 @@ internal static partial class Projection
             return false;
         Body = rat;
         _spirit = ghost;
+        if (_dying && _dying.OwnerClientId == owner)
+            ClearDying();
         return true;
     }
 
@@ -122,16 +158,22 @@ internal static partial class Projection
         var ghost = Spirit;
         Body = null;
         _spirit = null;
+        ClearDying();
         if (!ghost || !rat.IsServer)
             return;
 
         // 玩家已经在幽灵里。远端拥有者写回原身死亡前，不能提前给这具幽灵还魂资格。
         bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;
-        if (dead || expired)
+        if (dead || (expired && Plugin.Active))
         {
-            FirstLife.Dying(rat, ghost);
             if (!dead)
                 rat.KillMeServerRpc();
+            if (rat && rat.IsSpawned && rat.RatStateVar.Value != RatController.RatState.Dead)
+            {
+                _dying = rat;
+                _dyingGhost = ghost;
+                _dyingGhostId = ghost.NetworkObjectId;
+            }
             return;
         }
 
@@ -201,8 +243,6 @@ internal static partial class Projection
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CreateGhostRatServerRpc))]
     private static bool Spawn(GameManager __instance, ulong ownerClientId, ulong controllingClientId)
     {
-        if (ownerClientId == controllingClientId && __instance.IsServer)
-            FirstLife.CheckDeath();
         return controllingClientId != RatStatus.Parked || !__instance.GetControlledPlayerControllerForClient(ownerClientId);
     }
 }

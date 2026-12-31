@@ -86,6 +86,7 @@ internal static partial class Scenarios
                 "a living projection cannot spend a use or create an extra rat");
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
+            Draw();
             Require(Runner.IsControlled && !ghost.IsSpawned && altar.UsesLeftVar.Value == 3,
                 "returning to a living Medium's body leaves the circle untouched");
             altar = Start(4, Job.Medium, Job.None, Job.Tarot, Job.None);
@@ -100,6 +101,7 @@ internal static partial class Scenarios
             corpse.CharacterController.transform.position = medium.CharacterController.transform.position;
             InputController.instance.taunt = true;
             Tick(Time.time + .125f);
+            Draw();
             Require(Revived(medium) && !corpse.IsSpawned && altar.UsesLeftVar.Value == 3,
                 "a dead Medium returning through a teammate's corpse preserves all three circle uses");
         }
@@ -119,6 +121,7 @@ internal static partial class Scenarios
         var allowed = type.GetMethod("CanInhabit", flags);
         var visible = type.GetMethod("CanSeeVessels", flags);
         var destination = type.GetMethod("Destination", flags);
+        var afterlife = type.GetMethod("CanReturnAfterDeath", flags);
         bool floor = UiProbe.AllowSceneEffect;
         double offset = Net.ServerTime.Offset;
         var path = Physics.Path;
@@ -142,8 +145,9 @@ internal static partial class Scenarios
             bool Eligible(RatController rat) => (bool)allowed.Invoke(null, new object[] { rat, Runner, null });
             RatController Target() => (RatController)destination.Invoke(null, new object[] { ghost, Runner });
 
-            Require(CanSee() && !Eligible(Runner) && !Eligible(Fighter),
-                "only the active Medium sees candidates and live bodies are never corpses");
+            Require(CanSee() && !(bool)afterlife.Invoke(null, new object[] { ghost }) &&
+                !Eligible(Runner) && !Eligible(Fighter),
+                "only the active Medium sees candidates, living projection is never afterlife, and live bodies are never corpses");
             Fighter.RatStateVar.Value = State.Dead;
             Require(!Eligible(Fighter), "a dead body waiting for the original owner to leave is not available");
             Fighter.ControllingClientIdVar.Value = 999;
@@ -331,7 +335,7 @@ internal static partial class Scenarios
             donor.RatStateVar.Value = State.Dead;
             donor.ControllingClientIdVar.Value = 999;
             donor.CharacterController.transform.position = medium.CharacterController.transform.position + new Vector3(.5f);
-            Request(medium.OwnerClientId, 5);
+            PressMedium(medium.OwnerClientId);
             Require(!medium.IsSpawned && !donor.IsSpawned &&
                 Game.GetControlledPlayerControllerForClient(medium.OwnerClientId) is RatController returned &&
                 Last(returned).Job == Job.Medium, "the Medium can still take the nearby corpse after self Angel");
@@ -447,8 +451,13 @@ internal static partial class Scenarios
         var ghost = Game.Ghosts.Single();
         Fighter.RatStateVar.Value = State.Dead;
         Fighter.ControllingClientIdVar.Value = 999;
-        Tick(Time.time + 16);
+        Time.time += 16;
+        PressMedium(ghost.OwnerClientId);
+        Require(Game.Ghosts.Count == 1 && !Runner.IsControlled && !Runner.IsStunnedOrDead(),
+            "a late remote return press at the expiry deadline cannot cancel timeout death");
+        Tick(Time.time);
         Request(ghost.OwnerClientId, 5);
+        PressMedium(ghost.OwnerClientId);
         Require(Last(ghost).Job == Job.Ghost && !Runner.IsStunnedOrDead() && Fighter.IsSpawned,
             "expiry cannot grant the passive action before the remote owner reports the death");
         Runner.RatStateVar.Value = State.Dead;
@@ -456,7 +465,7 @@ internal static partial class Scenarios
         Require(Last(ghost) is { Job: Job.Medium, BoostUntil: 0 },
             "the same ghost becomes eligible when its original body is confirmed dead");
         ghost.NetworkObjectId++;
-        Request(ghost.OwnerClientId, 5);
+        PressMedium(ghost.OwnerClientId);
         Tick(Time.time + .5f);
         Require(Last(ghost).Job == Job.Ghost && Fighter.IsSpawned,
             "a replacement ghost cannot inherit the old body's unused return");
@@ -478,25 +487,26 @@ internal static partial class Scenarios
         var ghost = Start();
         var id = ghost.OwnerClientId;
         int sent = Bus.Sent.Count;
-        Request(id, 5);
+        PressMedium(id);
         var vessel = Fighter;
         vessel.RatStateVar.Value = State.Dead;
         vessel.ControllingClientIdVar.Value = 999;
         vessel.CharacterController.transform.position = ghost.CharacterController.transform.position + new Vector3(.75f);
         Request(id, 0);
-        Request(Scout.OwnerClientId, 5);
-        Physics.Wall = true;
         Request(id, 5);
+        PressMedium(Scout.OwnerClientId);
+        Physics.Wall = true;
+        PressMedium(id);
         Physics.Wall = false;
         Require(Bus.Sent.Count == sent && ghost.IsSpawned && vessel.IsSpawned && Last(ghost).Job == Job.Medium,
-            "a self corpse, late normal return, another seat or a wall cannot spend the dead Medium's chance");
-        Request(id, 5);
+            "a self corpse, legacy command, another seat or a wall cannot spend the dead Medium's chance");
+        PressMedium(id);
         var revived = (RatController)Game.GetControlledPlayerControllerForClient(id);
         Require(!ghost.IsSpawned && !vessel.IsSpawned && revived.CharacterController.transform.position ==
             vessel.CharacterController.transform.position && Last(revived).Actor == revived.NetworkObjectId,
             "the host assigns the new body to the remote ghost at the reachable foreign corpse");
         sent = Bus.Sent.Count;
-        Request(id, 5);
+        PressMedium(id);
         Game.ReviveGhostRatServerRpc(new(ghost));
         Require(Bus.Sent.Count == sent && Game.GetControlledPlayerControllerForClient(id) == revived &&
             Game.RatControllers.Count(r => r.ControllingClientIdVar.Value == id) == 1,
@@ -509,8 +519,9 @@ internal static partial class Scenarios
         {
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
-            Require(messages.Sent.Single().Bytes.SequenceEqual(Command(0)),
-                "a new living projection after revival still sends command zero for a voluntary return");
+            Draw();
+            Require(messages.Sent.Single().Bytes.SequenceEqual(MediumPacket(revived.NetworkObjectId + 1)),
+                "a new living projection after revival sends a Medium press targeting its body");
         });
 
         ghost = Start();
@@ -522,6 +533,7 @@ internal static partial class Scenarios
             {
                 InputController.instance.taunt = true;
                 Tick(Time.time + .125f);
+                Draw();
             }
             var altar = new Pentagram();
             ghost.PossibleInteractables.Add(altar);
@@ -541,8 +553,8 @@ internal static partial class Scenarios
             ghost.PossibleInteractables.Clear();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel && request.Bytes.SequenceEqual(
-                Command(5)),
-                "the guest sends only this round's epoch and command 5 for an eligible corpse");
+                MediumPacket(Fighter.NetworkObjectId + 1)),
+                "the guest sends a Medium press targeting the eligible corpse");
         });
     }
 }

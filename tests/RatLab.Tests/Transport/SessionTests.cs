@@ -91,8 +91,6 @@ public partial class SessionTests : IDisposable
         TrapSnare.Requests.Clear();
         CaughtTrap.Answers.Clear();
         CageCheck.Reports.Clear();
-        Plugin.ActionRequests.Clear();
-        Plugin.AfterlifeRequests.Clear();
         Plugin.ChoiceRequests.Clear();
         Plugin.ReportRequests.Clear();
         Plugin.ExileRequests.Clear();
@@ -142,10 +140,10 @@ public partial class SessionTests : IDisposable
         Assert.Equal(0u, Session.Epoch);
         ChangeState(GameState.InGame);
         Bus.Inject(7, BitConverter.GetBytes(123u));
-        Bus.Inject(7, Command(123, 0));
+        Bus.Inject(7, Command(123, 1));
         Session.Send(7, Match);
-        Session.RequestAction();
-        Assert.Empty(Plugin.ActionRequests);
+        Session.RequestChoice(1);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Bus.Sent);
         Session.BeginMatch(true);
         uint first = Session.Epoch;
@@ -162,10 +160,10 @@ public partial class SessionTests : IDisposable
         Session.BeginMatch(true);
         Assert.NotEqual(first, Session.Epoch);
         Assert.NotEqual(0u, Session.Epoch);
-        Bus.Inject(7, Command(first, 0));
+        Bus.Inject(7, Command(first, 1));
         Bus.Inject(7, Direction(first, 42));
         Bus.Inject(7, Encode(first, Camera));
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(inbox.Heard);
         Assert.Empty(Plugin.ReportRequests);
     }
@@ -402,7 +400,7 @@ public partial class SessionTests : IDisposable
         void Press()
         {
             for (byte command = 0; command <= 5; command++)
-                Session.RequestAction(command);
+                Session.RequestChoice(command);
             Session.Wire.Press(PepperPress);
             Session.RequestReport(Camera);
             Session.Wire.Press(Challenge(Aim));
@@ -427,8 +425,6 @@ public partial class SessionTests : IDisposable
         Session.Emit(new Cast { Kind = EffectKind.ExileReturned }, 7);
         Session.Emit(cast with { Kind = EffectKind.ShepherdJump }, 0);
         Session.Emit(cast with { Kind = EffectKind.ShepherdJump }, 7);
-        Assert.Empty(Plugin.ActionRequests);
-        Assert.Empty(Plugin.AfterlifeRequests);
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(inbox.Heard);
         Assert.Empty(Plugin.ReportRequests);
@@ -436,12 +432,11 @@ public partial class SessionTests : IDisposable
         Assert.Empty(FieldEffects.Events);
         Assert.Empty(Bus.Sent);
         Assert.True(Session.BeginMatch(true));
-        Bus.Inject(7, Command(epoch, 0));
+        Bus.Inject(7, Command(epoch, 1));
         Bus.Inject(7, Command(epoch, 5));
-        Assert.Empty(Plugin.ActionRequests);
-        Assert.Empty(Plugin.AfterlifeRequests);
-        Bus.Inject(7, Command(Session.Epoch, 0));
-        Assert.Equal(7ul, Assert.Single(Plugin.ActionRequests));
+        Assert.Empty(Plugin.ChoiceRequests);
+        Bus.Inject(7, Command(Session.Epoch, 1));
+        Assert.Equal((7ul, (byte)1), Assert.Single(Plugin.ChoiceRequests));
         LocalView.Received.Clear();
         ReconnectAsClient();
         Bus.Inject(0, EncodeTasks(81, Tasks));
@@ -457,8 +452,8 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(82, cast));
         Assert.Equal(cast, Assert.Single(FieldEffects.Events));
         Press();
-        Assert.Equal(11, Bus.Sent.Count);
-        Assert.Equal(Command(82, 5), Bus.Sent[5].Bytes);
+        Assert.Equal(9, Bus.Sent.Count);
+        Assert.Equal(Encode(82, PepperPress), Bus.Sent[4].Bytes);
     }
 
     [Fact]
@@ -467,14 +462,14 @@ public partial class SessionTests : IDisposable
         uint old = StartHostRound();
         Assert.False(Session.BeginMatch(false));
         Assert.Equal(0u, Session.Epoch);
-        Bus.Inject(7, Command(old, 0));
+        Bus.Inject(7, Command(old, 1));
         Session.Send(7, Match);
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Bus.Sent);
         Assert.True(Session.BeginMatch(true));
         Assert.NotEqual(old, Session.Epoch);
-        Bus.Inject(7, Command(old, 0));
-        Assert.Empty(Plugin.ActionRequests);
+        Bus.Inject(7, Command(old, 1));
+        Assert.Empty(Plugin.ChoiceRequests);
     }
 
     [Fact]
@@ -541,10 +536,10 @@ public partial class SessionTests : IDisposable
         Assert.True(Session.Roles);
         Assert.Equal(0, Plugin.Exits);
         Assert.Equal(1, GameManager.instance.CurrentGameState.Subscribers);
-        Bus.Inject(7, Command(first, 0));
-        Assert.Empty(Plugin.ActionRequests);
-        Bus.Inject(7, Command(next, 0));
-        Assert.Equal(7ul, Assert.Single(Plugin.ActionRequests));
+        Bus.Inject(7, Command(first, 1));
+        Assert.Empty(Plugin.ChoiceRequests);
+        Bus.Inject(7, Command(next, 1));
+        Assert.Equal((7ul, (byte)1), Assert.Single(Plugin.ChoiceRequests));
         Session.EndHostMatch();
         Assert.Equal(1, Plugin.Exits);
         Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
@@ -556,9 +551,9 @@ public partial class SessionTests : IDisposable
         uint first = StartHostRound();
         Session.EndHostMatch();
         Session.EndHostMatch();
-        Session.RequestAction();
-        Bus.Inject(7, Command(first, 0));
-        Assert.Empty(Plugin.ActionRequests);
+        Session.RequestChoice(1);
+        Bus.Inject(7, Command(first, 1));
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
         Assert.Equal(1, Plugin.Exits);
@@ -568,8 +563,8 @@ public partial class SessionTests : IDisposable
         Assert.NotEqual(first, second);
         Session.Close();
         Session.Close();
-        Bus.Inject(7, Command(second, 0));
-        Assert.Empty(Plugin.ActionRequests);
+        Bus.Inject(7, Command(second, 1));
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(2, Plugin.Exits);
         Assert.Null(Bus.Handler);
@@ -589,10 +584,10 @@ public partial class SessionTests : IDisposable
         _net.ConnectedClients.Add(9, new object());
         Session.Send(9, Match);
         Assert.Equal(9ul, Assert.Single(Bus.Sent).Id);
-        Bus.Inject(9, Command(epoch, 0));
+        Bus.Inject(9, Command(epoch, 1));
         _net.Disconnect(9);
-        Bus.Inject(9, Command(epoch, 0));
-        Assert.Equal(9ul, Assert.Single(Plugin.ActionRequests));
+        Bus.Inject(9, Command(epoch, 1));
+        Assert.Equal((9ul, (byte)1), Assert.Single(Plugin.ChoiceRequests));
         Assert.Equal(epoch, Session.Epoch);
     }
 
@@ -631,9 +626,9 @@ public partial class SessionTests : IDisposable
         uint epoch = StartHostRound();
         _net.Disconnect(7);
         Assert.Equal(7ul, Assert.Single(Jobs.EndedStruggles));
-        Bus.Inject(7, Command(epoch, 0));
-        Bus.Inject(9, Command(epoch, 0));
-        Assert.Equal(9ul, Assert.Single(Plugin.ActionRequests));
+        Bus.Inject(7, Command(epoch, 1));
+        Bus.Inject(9, Command(epoch, 1));
+        Assert.Equal((9ul, (byte)1), Assert.Single(Plugin.ChoiceRequests));
         Assert.Equal(epoch, Session.Epoch);
         _net.ConnectedClients.Add(7, new object());
         ReconnectAsClient();
@@ -653,10 +648,10 @@ public partial class SessionTests : IDisposable
         ChangeState(state);
         Session.BeginMatch(true);
         Assert.Equal(0u, Session.Epoch);
-        Session.RequestAction();
-        Bus.Inject(7, Command(epoch, 0));
+        Session.RequestChoice(1);
+        Bus.Inject(7, Command(epoch, 1));
         Session.Emit(new Cast { Kind = EffectKind.Rat });
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(FieldEffects.Events);
         Assert.Empty(Bus.Sent);
     }
@@ -743,7 +738,7 @@ public partial class SessionTests : IDisposable
         Assert.Equal(hidden, LocalView.Received[^1]);
         state.Value = GameState.InitializingGame;
         state.Value = GameState.InGame;
-        Session.RequestAction();
+        Session.RequestChoice(1);
         Session.Wire.Press(PepperPress);
         Bus.Inject(0, Encode(81, hidden));
         Bus.Inject(0, Encode(81, new Cast { Kind = EffectKind.Rat }));
@@ -757,8 +752,8 @@ public partial class SessionTests : IDisposable
         Assert.Equal(Match, LocalView.Received[^1]);
         Assert.Equal(82u, Session.Epoch);
         Assert.Empty(Bus.Sent);
-        Session.RequestAction();
-        Assert.Equal(Command(82, 0), Assert.Single(Bus.Sent).Bytes);
+        Session.RequestChoice(1);
+        Assert.Equal(Command(82, 1), Assert.Single(Bus.Sent).Bytes);
         Assert.Equal(0, Plugin.Exits);
     }
 
@@ -769,7 +764,7 @@ public partial class SessionTests : IDisposable
         _net.IsHost = false;
         _net.LocalClientId = 7;
         Assert.Equal(0u, Session.Epoch);
-        Session.RequestAction();
+        Session.RequestChoice(1);
         Bus.Inject(0, Encode(epoch, Match));
         Assert.Empty(Bus.Sent);
         Assert.Empty(LocalView.Received);
@@ -783,10 +778,10 @@ public partial class SessionTests : IDisposable
         Assert.Equal(next, Session.Epoch);
         _net.IsHost = true;
         _net.LocalClientId = 0;
-        Bus.Inject(7, Command(next, 0));
-        Session.RequestAction();
+        Bus.Inject(7, Command(next, 1));
+        Session.RequestChoice(1);
         Session.Poll();
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(1, Plugin.Exits);
     }
@@ -799,7 +794,7 @@ public partial class SessionTests : IDisposable
         GameManager.instance = new GameManager();
         GameManager.instance.CurrentGameState.Value = GameState.InGame;
         Assert.Equal(0u, Session.Epoch);
-        Session.RequestAction();
+        Session.RequestChoice(1);
         Bus.Inject(0, Encode(81, new Cast { Kind = EffectKind.Echo }));
         Assert.Empty(Bus.Sent);
         Assert.Empty(FieldEffects.Events);
@@ -1777,13 +1772,13 @@ public partial class SessionTests : IDisposable
     {
         var inbox = Listen();
         uint epoch = StartHostRound();
-        byte[] action = Command(epoch, 0);
-        for (int code = 6; code <= byte.MaxValue; code++)
+        byte[] action = Command(epoch, 1);
+        for (int code = 5; code <= byte.MaxValue; code++)
         {
             Bus.Inject(7, Command(epoch, (byte)code));
-            Session.RequestAction((byte)code);
+            Session.RequestChoice((byte)code);
         }
-        Bus.Inject(7, Command(epoch - 1, 0));
+        Bus.Inject(7, Command(epoch - 1, 1));
         foreach (string channel in OtherChannels())
         {
             Bus.Inject(7, action, channel);
@@ -1792,88 +1787,85 @@ public partial class SessionTests : IDisposable
         Bus.Inject(7, Encode(epoch, Match));
         Bus.Inject(0, action);
         Bus.Inject(9, action);
-        Assert.Empty(Plugin.ActionRequests);
-        Assert.Empty(Plugin.AfterlifeRequests);
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(inbox.Heard);
         Bus.Inject(7, action);
-        Session.RequestAction();
-        Assert.Equal(new[] { 7ul, 0ul }, Plugin.ActionRequests);
-        Assert.Empty(Plugin.ChoiceRequests);
+        Session.RequestChoice(1);
+        Assert.Equal(new[] { (7ul, (byte)1), (0ul, (byte)1) }, Plugin.ChoiceRequests);
         Assert.Empty(Bus.Sent);
     }
 
     [Fact]
-    public void DelayedNormalActionsAndRepeatedAfterlifeRequestsKeepTheirOriginalMeaning()
+    public void MediumPressPacketsRouteBySenderEpochAndRejectLegacyAfterlifeByte()
     {
+        var inbox = Listen();
         uint epoch = StartHostRound();
-        Assert.Equal(5, Session.Afterlife);
-        byte[] borrow = Command(epoch, 5);
-        byte[] normal = Command(epoch, 0);
-        Bus.Inject(0, borrow);
-        Bus.Inject(9, borrow);
-        Bus.Inject(7, borrow, PreviousChannel);
-        Bus.Inject(7, Command(0, 5));
-        Assert.Empty(Plugin.AfterlifeRequests);
-        // 延迟到达的离体/归位仍是普通请求。只有显式按下 5 才进入借尸分支。
-        Bus.Inject(7, normal);
-        Session.RequestAction();
-        Assert.Equal(new[] { 7ul, 0ul }, Plugin.ActionRequests);
-        Assert.Empty(Plugin.AfterlifeRequests);
-        Session.RequestAction(Session.Afterlife);
-        Bus.Inject(7, borrow);
-        Bus.Inject(7, normal);
-        Assert.Equal(new[] { 0ul, 7ul }, Plugin.AfterlifeRequests);
-        // 同局重发仍交给房主复核首死资格，不能退回普通 F 或误触选流派。
-        Bus.Inject(7, borrow);
-        Assert.Equal(new[] { 0ul, 7ul, 7ul }, Plugin.AfterlifeRequests);
-        Assert.Equal(new[] { 7ul, 0ul, 7ul }, Plugin.ActionRequests);
+        var press = new RolePress(RoleKeys.Of(Job.Medium), NetworkManager.Singleton.ServerTime.Time, new(1, 2, 3), new(0, 0, 1), 42);
+        byte[] packet = Encode(epoch, press);
+        byte[] legacy = Command(epoch, 5);
+        byte[] normal = Command(epoch, 1);
+        Bus.Inject(0, packet);
+        Bus.Inject(9, packet);
+        Bus.Inject(7, packet, PreviousChannel);
+        Bus.Inject(7, Encode(0, press));
+        Bus.Inject(7, legacy);
+        Session.RequestChoice(5);
+        Assert.Empty(inbox.Heard);
         Assert.Empty(Plugin.ChoiceRequests);
+        // 三选一另走一条，通灵师的离体、归位与借尸都走 RolePress。
+        Bus.Inject(7, normal);
+        Session.RequestChoice(1);
+        Assert.Equal(new[] { (7ul, (byte)1), (0ul, (byte)1) }, Plugin.ChoiceRequests);
+        Session.Wire.Press(press);
+        Bus.Inject(7, packet);
+        Bus.Inject(7, packet);
+        Assert.Equal(new object[] { ("press", 0ul, press), ("press", 7ul, press), ("press", 7ul, press) }, inbox.Heard);
         Assert.Empty(Bus.Sent);
         _net.Disconnect(7);
-        Bus.Inject(7, borrow);
+        Bus.Inject(7, packet);
         _net.ConnectedClients.Add(7, new object());
         Session.BeginMatch(true);
         Bus.Inject(7, normal);
-        Bus.Inject(7, borrow);
+        Bus.Inject(7, packet);
         ChangeState(GameState.GameEnd);
-        Session.RequestAction(Session.Afterlife);
-        Assert.Equal(3, Plugin.AfterlifeRequests.Count);
-        Assert.Equal(3, Plugin.ActionRequests.Count);
+        Session.Wire.Press(press);
+        Assert.Equal(3, inbox.Heard.Count);
+        Assert.Equal(2, Plugin.ChoiceRequests.Count);
     }
 
     [Fact]
-    public void ClientSendsOneActionByteAndKeepsItSeparateAcrossBodyChanges()
+    public void ClientSendsRolePressAcrossMediumBodyChangesAndDropsLegacyActionByte()
     {
         SetClient();
         ChangeState(GameState.InGame);
-        Session.RequestAction(Session.Afterlife);
+        var leave = new RolePress(RoleKeys.Of(Job.Medium), 10, new(0, 1, 0), new(0, 0, 1), 0);
+        var revive = new RolePress(RoleKeys.Of(Job.Medium), 20, new(2, 1, 0), new(0, 0, 1), 19);
+        var again = new RolePress(RoleKeys.Of(Job.Medium), 30, new(3, 1, 0), new(0, 0, 1), 0);
+        Session.Wire.Press(leave);
         var living = Match with { Actor = 0, Job = Job.Medium };
         // 首死可借尸时，受控幽灵仍收到通灵师身份，且无主动离体截止时刻。
         var dead = living with { Actor = (1ul << 48) + 17 };
         var revived = living with { Actor = 18 };
         Bus.Inject(0, Encode(81, living));
-        Session.RequestAction();
+        Session.Wire.Press(leave);
         Bus.Inject(0, Encode(81, dead));
-        for (int action = 6; action <= byte.MaxValue; action++)
-            Session.RequestAction((byte)action);
-        Session.RequestAction(Session.Afterlife);
+        for (int action = 5; action <= byte.MaxValue; action++)
+            Session.RequestChoice((byte)action);
+        Session.Wire.Press(revive);
         Bus.Inject(0, Encode(81, revived));
-        Session.RequestAction();
+        Session.Wire.Press(again);
         Bus.Inject(0, Encode(81, default(Frame)));
-        Session.RequestAction(Session.Afterlife);
-        byte[] expected = [0, 5, 0];
+        Session.Wire.Press(again);
+        RolePress[] expected = [leave, revive, again];
         Assert.Equal(expected.Length, Bus.Sent.Count);
         for (int i = 0; i < expected.Length; i++)
         {
             var packet = Bus.Sent[i];
             Assert.Equal(TestProtocol.Channel, packet.Channel);
             Assert.Equal(NetworkManager.ServerClientId, packet.Id);
-            Assert.Equal(Command(81, expected[i]), packet.Bytes);
+            Assert.Equal(Encode(81, expected[i]), packet.Bytes);
         }
         Assert.Equal(new[] { living, dead, revived, default(Frame) }, LocalView.Received);
-        Assert.Empty(Plugin.AfterlifeRequests);
-        Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.ChoiceRequests);
     }
 
@@ -1890,19 +1882,17 @@ public partial class SessionTests : IDisposable
             Bus.Inject(7, Command(epoch - 1, action));
             Assert.Empty(Plugin.ChoiceRequests);
             Bus.Inject(7, packet);
-            Session.RequestAction(action);
+            Session.RequestChoice(action);
             Assert.Equal(new[] { (7ul, action), (0ul, action) }, Plugin.ChoiceRequests);
             Plugin.ChoiceRequests.Clear();
         }
-        Session.RequestAction(6);
-        Session.RequestAction(byte.MaxValue);
+        Session.RequestChoice(5);
+        Session.RequestChoice(byte.MaxValue);
         _net.Disconnect(7);
         Bus.Inject(7, Command(epoch, 4));
         ChangeState(GameState.GameEnd);
-        Session.RequestAction(1);
+        Session.RequestChoice(1);
         Assert.Empty(Plugin.ChoiceRequests);
-        Assert.Empty(Plugin.AfterlifeRequests);
-        Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Bus.Sent);
     }
 
@@ -1911,15 +1901,15 @@ public partial class SessionTests : IDisposable
     {
         SetClient();
         ChangeState(GameState.InGame);
-        Session.RequestAction(4);
+        Session.RequestChoice(4);
         Bus.Inject(0, Encode(81, Match with { Job = Job.Chef, Style = ChefStyle.Listen }));
         byte[] actions = { 4, 1, 2, 3 };
         foreach (byte action in actions)
-            Session.RequestAction(action);
-        Session.RequestAction(6);
-        Session.RequestAction(byte.MaxValue);
+            Session.RequestChoice(action);
+        Session.RequestChoice(5);
+        Session.RequestChoice(byte.MaxValue);
         ChangeState(GameState.InLobby);
-        Session.RequestAction(2);
+        Session.RequestChoice(2);
         Assert.Equal(actions.Length, Bus.Sent.Count);
         for (int i = 0; i < actions.Length; i++)
         {
@@ -1929,8 +1919,6 @@ public partial class SessionTests : IDisposable
             Assert.Equal(Command(81, actions[i]), packet.Bytes);
         }
         Assert.Empty(Plugin.ChoiceRequests);
-        Assert.Empty(Plugin.AfterlifeRequests);
-        Assert.Empty(Plugin.ActionRequests);
     }
 
     [Theory]
@@ -1985,15 +1973,15 @@ public partial class SessionTests : IDisposable
     {
         SetClient();
         ChangeState(GameState.InGame);
-        Session.RequestAction();
+        Session.RequestChoice(1);
         Session.Wire.Press(PepperPress);
         Assert.Empty(Bus.Sent);
         Bus.Inject(0, Encode(81, Match with { Job = Job.Chef, Style = ChefStyle.Hunter }));
-        Session.RequestAction();
+        Session.RequestChoice(1);
         Bus.Inject(0, Encode(81, Match with { Job = Job.Trickster }));
         Session.Wire.Press(PepperPress);
         ChangeState(GameState.GameEnd);
-        Session.RequestAction();
+        Session.RequestChoice(1);
         Session.Wire.Press(PepperPress);
         Assert.Equal(2, Bus.Sent.Count);
         Assert.All(Bus.Sent, packet =>
@@ -2001,7 +1989,7 @@ public partial class SessionTests : IDisposable
             Assert.Equal(Session.Channel, packet.Channel);
             Assert.Equal(NetworkManager.ServerClientId, packet.Id);
         });
-        Assert.Equal(Command(81, 0), Bus.Sent[0].Bytes);
+        Assert.Equal(Command(81, 1), Bus.Sent[0].Bytes);
         Assert.Equal(Encode(81, PepperPress), Bus.Sent[1].Bytes);
     }
 
@@ -2060,7 +2048,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(7, valid);
         Assert.Equal(("press", 7ul, Heading(359.99f)), Assert.Single(inbox.Heard));
         Assert.Empty(Bus.Sent);
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
     }
 
     // 分身只用按键里的水平朝向。
@@ -2125,7 +2113,7 @@ public partial class SessionTests : IDisposable
         ChangeState(GameState.GameEnd);
         Session.RequestReport(local);
         Assert.Equal(new[] { (7ul, view), (0ul, local) }, Plugin.ReportRequests);
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Bus.Sent);
     }
 
@@ -2748,7 +2736,7 @@ public partial class SessionTests : IDisposable
         return [PreviousChannel, prefix + (version.Build + 1), TestProtocol.Channel + ".0"];
     }
 
-    private static byte[] Command(uint epoch, byte command) => [.. BitConverter.GetBytes(epoch), (byte)Message.Action, command];
+    private static byte[] Command(uint epoch, byte command) => [.. BitConverter.GetBytes(epoch), (byte)Message.Choice, command];
 
     private static byte[] Encode(uint epoch, Frame frame) => Encode(epoch, new StateMessage(frame));
 

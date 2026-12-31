@@ -373,14 +373,6 @@ namespace RatLab.Advanced
                     changed |= _cooldowns.RestorePracticeEscape(id, now, apply);
                 return changed;
             }
-            if (Energy.TryGetValue((id, job), out var energy))
-            {
-                if (energy.Active || energy.Left(Time.time) >= Balance.SpiritSeconds)
-                    return false;
-                if (apply)
-                    Energy[(id, job)] = Reservoir.Spirit();
-                return true;
-            }
             return _cooldowns.RestorePracticeSkill(job, id, rat.NetworkObjectId, now, apply);
         }
     }
