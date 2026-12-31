@@ -9,8 +9,14 @@ namespace RatLab.Rooms;
 /// <summary>在原版平面图的专用层补画本局通路。坐标沿用场景的 X、Z，仍由原相机拍给任务书和鼠窝。</summary>
 internal sealed class NativeFloorPlan
 {
+    // 原版 SelectionFullscreenMinimap 给家具向外描 3.17 像素，2048 方图的正交半高为 18.2289 米。
+    private const float Rim = .0564f;
     private readonly MinimapCamera _view;
     private readonly List<Vector3> _vertices = new();
+    private readonly List<Vector2> _uv = new();
+    private readonly List<int> _lines = new(), _furniture = new(), _ramp = new();
+    private readonly Vector2 _solid, _along, _across;
+    private readonly float _height;
     private readonly List<(TextMeshPro Label, Func<string> Text)> _labels = new();
     private readonly List<Rect> _paper = new() { new Rect(-.5f, -.5f, 1, 1) };
     private readonly Stack<Action> _restore = new();
@@ -32,6 +38,12 @@ internal sealed class NativeFloorPlan
         if (!Camera || !Quad || Quad.gameObject.layer != LayerMask.NameToLayer("Minimap") ||
             !Quad.GetComponent<MeshRenderer>() || !Quad.GetComponent<MeshFilter>())
             throw new InvalidOperationException("Missing restaurant floor plan.");
+
+        // 原图东墙连续一笔，中心是实色。取 Quad 自身的 UV，缩放和偏移仍由原材质处理。
+        _height = Quad.position.y + .02f;
+        _solid = (Vector2)Quad.InverseTransformPoint(new Vector3(6.165f, Quad.position.y, -14.465f)) + Vector2.one * .5f;
+        _along = Quad.InverseTransformVector(Vector3.forward);
+        _across = Quad.InverseTransformVector(Vector3.left);
         Root = new GameObject("RatLab · Floor plan").transform;
         Root.gameObject.layer = Quad.gameObject.layer;
         Root.SetParent(Map, true);
@@ -91,26 +103,79 @@ internal sealed class NativeFloorPlan
         item.gameObject.SetActive(false);
     }
 
-    internal void Line(Vector3 a, Vector3 b, float width = .24f)
+    // 东墙取样范围长 6.72 米、宽 .60 米，含两边透明余量，实线约 .30 米。端点停在门框处。
+    internal void Line(Vector3 a, Vector3 b) => Stroke(a, b, .60f, _lines, wall: true);
+
+    internal void Line(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _lines);
+
+    internal void FurnitureLine(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _furniture);
+
+    internal void RampLine(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _ramp);
+
+    private void Stroke(Vector3 a, Vector3 b, float width, List<int> indices, bool wall = false)
     {
-        a.y = b.y = Quad.position.y + .02f;
+        a.y = b.y = _height;
         var side = Vector3.Cross(b - a, Vector3.up).normalized * (width * .5f);
-        _vertices.Add(a - side);
-        _vertices.Add(a + side);
-        _vertices.Add(b + side);
-        _vertices.Add(b - side);
+        var u = wall ? _along * Mathf.Min((b - a).magnitude * .5f, 3.36f) : Vector2.zero;
+        var v = wall ? _across * (width * .5f) : Vector2.zero;
+        Fan(indices, _vertices.Count);
+        Vertex(a - side, _solid - u - v);
+        Vertex(a + side, _solid - u + v);
+        Vertex(b + side, _solid + u + v);
+        Vertex(b - side, _solid + u - v);
     }
 
-    internal void Outline(Vector3 center, float width, float depth, float stroke = .12f) =>
-        Outline(center, Vector3.right * (width * .5f), Vector3.forward * (depth * .5f), stroke);
+    internal void Outline(Vector3 center, float width, float depth) => Border(center, width, depth, Line);
 
-    internal void Outline(Vector3 center, Vector3 halfWidth, Vector3 halfDepth, float stroke = .12f)
+    internal void FurnitureOutline(Vector3 center, float width, float depth, float stroke) =>
+        Border(center, width, depth, (a, b) => FurnitureLine(a, b, stroke));
+
+    private static void Border(Vector3 center, float width, float depth, Action<Vector3, Vector3> draw)
     {
+        var halfWidth = Vector3.right * (width * .5f);
+        var halfDepth = Vector3.forward * (depth * .5f);
         for (int i = -1; i <= 1; i += 2)
         {
-            Line(center + i * halfDepth - halfWidth, center + i * halfDepth + halfWidth, stroke);
-            Line(center + i * halfWidth - halfDepth, center + i * halfWidth + halfDepth, stroke);
+            draw(center + i * halfDepth - halfWidth, center + i * halfDepth + halfWidth);
+            draw(center + i * halfWidth - halfDepth, center + i * halfWidth + halfDepth);
         }
+    }
+
+    internal void Furniture(Vector3 center, float width, float depth) =>
+        Furniture(center, Vector3.right * (width * .5f), Vector3.forward * (depth * .5f));
+
+    internal void Furniture(Vector3 center, Vector3 halfWidth, Vector3 halfDepth)
+    {
+        // 桌面有横放、斜放和翻面。投影后按朝上的绕序填实，保留长边和窄边各自的方向。
+        center.y = _height;
+        halfWidth.y = halfDepth.y = 0;
+        halfWidth += halfWidth.normalized * Rim;
+        halfDepth += halfDepth.normalized * Rim;
+        if (Vector3.Cross(halfWidth, halfDepth).y > 0)
+            halfDepth = -halfDepth;
+        Fan(_furniture, _vertices.Count);
+        Vertex(center - halfWidth - halfDepth, _solid);
+        Vertex(center - halfWidth + halfDepth, _solid);
+        Vertex(center + halfWidth + halfDepth, _solid);
+        Vertex(center + halfWidth - halfDepth, _solid);
+    }
+
+    internal void Furniture(Vector3 center, float radius)
+    {
+        const int sides = 20;
+        center.y = _height;
+        Fan(_furniture, _vertices.Count, sides);
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * (2 * Mathf.PI / sides);
+            Vertex(center + new Vector3(Mathf.Cos(angle), 0, -Mathf.Sin(angle)) * (radius + Rim), _solid);
+        }
+    }
+
+    private void Vertex(Vector3 point, Vector2 uv)
+    {
+        _vertices.Add(point);
+        _uv.Add(uv);
     }
 
     internal void Wall(Vector3 a, Vector3 b, Vector3 opening, float gap, bool ratOnly = false)
@@ -170,23 +235,30 @@ internal sealed class NativeFloorPlan
         }
     }
 
-    private static Mesh Panels(List<Vector3> vertices)
+    private static void Fan(List<int> indices, int first, int count = 4)
     {
-        var triangles = new int[vertices.Count / 4 * 6];
-        for (int i = 0, k = 0; i < vertices.Count; i += 4)
+        for (int i = first + 2; i < first + count; i++)
         {
-            triangles[k++] = i;
-            triangles[k++] = i + 1;
-            triangles[k++] = i + 2;
-            triangles[k++] = i;
-            triangles[k++] = i + 2;
-            triangles[k++] = i + 3;
+            indices.Add(first);
+            indices.Add(i - 1);
+            indices.Add(i);
         }
-        var mesh = new Mesh { name = "RatLab · Floor plan" };
+    }
+
+    private static void Build(Mesh mesh, List<Vector3> vertices, List<Vector2> uv, params List<int>[] layers)
+    {
         mesh.SetVertices(vertices);
-        mesh.triangles = triangles;
+        mesh.SetUVs(0, uv);
+        int count = 0;
+        foreach (var layer in layers)
+            if (layer.Count > 0)
+                count++;
+        mesh.subMeshCount = count;
+        int slot = 0;
+        foreach (var layer in layers)
+            if (layer.Count > 0)
+                mesh.SetTriangles(layer, slot++);
         mesh.RecalculateNormals();
-        return mesh;
     }
 
     internal void Label(Vector3 center, Transform original, float width = 6f, float height = 1f)
@@ -239,15 +311,17 @@ internal sealed class NativeFloorPlan
         if (_paper.Count > 1)
         {
             var points = new List<Vector3>();
+            var indices = new List<int>();
             foreach (var r in _paper)
             {
+                Fan(indices, points.Count);
                 points.Add(new Vector3(r.xMin, r.yMin));
                 points.Add(new Vector3(r.xMin, r.yMax));
                 points.Add(new Vector3(r.xMax, r.yMax));
                 points.Add(new Vector3(r.xMax, r.yMin));
             }
-            _cut = Panels(points);
-            _cut.uv = points.ConvertAll(p => new Vector2(p.x + .5f, p.y + .5f)).ToArray();
+            _cut = new Mesh { name = "RatLab · Floor plan" };
+            Build(_cut, points, points.ConvertAll(p => new Vector2(p.x + .5f, p.y + .5f)), indices);
             var filter = Quad.GetComponent<MeshFilter>();
             var original = filter.sharedMesh;
             _restore.Push(() =>
@@ -259,18 +333,31 @@ internal sealed class NativeFloorPlan
         }
         if (_vertices.Count != 0)
         {
-            _ink = Panels(_vertices);
+            _ink = new Mesh { name = "RatLab · Floor plan" };
+            Build(_ink, _vertices, _uv, _lines, _furniture, _ramp);
             Root.gameObject.AddComponent<MeshFilter>().sharedMesh = _ink;
             var renderer = Root.gameObject.AddComponent<MeshRenderer>();
             var source = Quad.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = source.sharedMaterial;
+            var materials = new Material[_ink.subMeshCount];
+            Array.Fill(materials, source.sharedMaterial);
+            renderer.sharedMaterials = materials;
             renderer.renderingLayerMask = source.renderingLayerMask;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.allowOcclusionWhenDynamic = false;
-            var white = new MaterialPropertyBlock();
-            white.SetTexture("_UnlitColorMap", Texture2D.whiteTexture);
-            white.SetTexture("_MainTex", Texture2D.whiteTexture);
-            renderer.SetPropertyBlock(white);
+            // 家具沿用原版 SelectionFullscreenMinimap 的 _InnerColor。坡面本身已有这个灰度，
+            // 箭头与踏纹取它和墙色的中间值，只在有坡道的图上多用一个材质槽。
+            int slot = _lines.Count > 0 ? 1 : 0;
+            if (_furniture.Count > 0)
+                Tint(.554717f);
+            if (_ramp.Count > 0)
+                Tint(.70f);
+
+            void Tint(float grey)
+            {
+                var paint = new MaterialPropertyBlock();
+                paint.SetColor("_UnlitColor", new Color(grey, grey, grey));
+                renderer.SetPropertyBlock(paint, slot++);
+            }
         }
         if (_labels.Count != 0)
         {

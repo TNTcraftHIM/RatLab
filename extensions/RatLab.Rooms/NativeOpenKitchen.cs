@@ -14,14 +14,11 @@ internal static class NativeOpenKitchen
 {
     internal const int Layout = 13;
     internal const string RootName = "RatLab · OpenKitchen";
-    internal const float Slide = .55f;
 
     internal static readonly Vector3 NorthArchCenter = new(-2f, 0f, 3f);
     internal static readonly Vector3 EastArchCenter = new(2f, 0f, -3.275f);
     internal static readonly Vector3 IslandPivot = new(-2.009f, 1.12f, -2.392f);
     internal static readonly Vector3 IslandTarget = new(-2f, 1.12f, -2.5f);
-    internal static readonly Vector3 WestGate = new(2f, 0f, -18f);
-    internal static readonly Vector3 EastGate = new(6f, 0f, -13.45f);
     // 服务铃内收至旋转岛西侧中段，配合台面 L 形木屏风阻断吧台/东拱/北拱直瞄，厨师绕入西侧灶道仍一览无余。
     internal static readonly Vector3 BellTarget = new(-2.52f, 1.143f, -2.42f);
     internal static readonly Vector3 SwitchTarget = new(1.796f, 1.554f, -1.30f);
@@ -337,21 +334,12 @@ internal static class NativeOpenKitchen
         // 裁开北拱门、东拱门与南巷两处门洞。
         plan.Cut(NorthArchCenter, 4.0f, 1.30f);
         plan.Cut(EastArchCenter, 1.30f, 3.45f);
-        plan.Cut(WestGate, 1.30f, 1.20f);
-        plan.Cut(EastGate, 1.30f, 1.20f);
+        NativeEastMap.DrawPassage(plan, 1.20f);
 
-        // 中央旋转备餐岛轮廓及台面 L 形视线屏风（东翼 + 北西翼）。
-        plan.Outline(new Vector3(-2f, 0f, -2.5f), 1.54f, 2.32f);
-        plan.Line(new Vector3(-1.28f, 0f, -3.30f), new Vector3(-1.28f, 0f, -1.34f), 0.16f);
-        plan.Line(new Vector3(-2.76f, 0f, -1.37f), new Vector3(-1.96f, 0f, -1.37f), 0.16f);
+        // L 形屏风与台面齐边，合画成一块备餐岛。
+        plan.Furniture(IslandTarget, 1.54f, 2.32f);
 
-        // 南巷外围墙与两侧 1.20m 门洞。
-        float alleyTop = -13f + Slide;
-        plan.Wall(new Vector3(2f, 0f, -19f), new Vector3(2f, 0f, alleyTop), WestGate, 1.20f);
-        plan.Wall(new Vector3(6f, 0f, -19f), new Vector3(6f, 0f, alleyTop), EastGate, 1.20f);
-        plan.Line(new Vector3(2f, 0f, -19f), new Vector3(6f, 0f, -19f));
-        plan.Line(new Vector3(2f, 0f, alleyTop), new Vector3(6f, 0f, alleyTop));
-        plan.Outline(new Vector3(4f, 0f, -16f), 0.78f, 1.80f);
+        plan.Furniture(new Vector3(4f, 0f, -16f), 0.78f, 1.80f);
 
         plan.Label(new Vector3(4f, 0f, -14.0f), () => AlleyLabel, 3.6f, 1.2f);
     }
@@ -470,8 +458,8 @@ internal static class NativeOpenKitchen
         deck.localScale = Vector3.Scale(floorDonor.lossyScale, new Vector3(1f, 6.55f / 6f, 1f));
 
         // 两侧 1.20m 常开门套（浅木套沿局部 X 缩至 0.56，齐平盒顶面与地板平齐）。
-        AlleyGate(root, WestGate, 90f, door9, door9, frame);
-        AlleyGate(root, EastGate, 270f, door9, door2, frame);
+        AlleyGate(root, NativeEastLoop.Storage, 90f, door9, door9, frame);
+        AlleyGate(root, NativeEastLoop.Wash, 270f, door9, door2, frame);
 
         // 南巷内圈直墙（保留原生瓷砖护墙板与木踢脚线）。
         // wall (60)/Plane.021 原始中心 (1,0,-18)，外缘 x=2.0，内面朝 -X；旋转 yaw 后内面转向对应方向。
