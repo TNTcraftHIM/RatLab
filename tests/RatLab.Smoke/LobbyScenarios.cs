@@ -41,8 +41,9 @@ internal static partial class Scenarios
         {
             Require(canvas.CurrentScreen is PauseScreen && UiProbe.Visible && UiProbe.Expanded && Panel.ReadOnly &&
                 !((Panel)_api).Hosting && !UiProbe.LobbyNote, "F8 opens read-only guest rules on the pause screen");
-            Require(UiProbe.Notes.Any(note => note.Contains("等待")) && UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0,
-                "before the first snapshot a guest sees a waiting message instead of their local settings");
+            Require(UiProbe.Footer == BoardText["lobby.wait"] && UiProbe.Tabs.SequenceEqual(new[] { BoardText["tab.players"] }) &&
+                UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0,
+                "before the first snapshot a guest sees a waiting message in the footer instead of their local settings");
             PressF8();
             Require(canvas.CurrentScreen is GameScreen && !UiProbe.Visible && !UiProbe.Expanded,
                 "F8 closes the guest view without entering native host settings");
@@ -118,7 +119,7 @@ internal static partial class Scenarios
             BitConverter.ToUInt32(packet.Bytes, 1) == BitConverter.ToUInt32(report.Bytes, 1)),
             "host snapshots reach only clients who reported, including when no Config renderer is installed");
         var snapshot = replies.Last().Bytes;
-        byte[] changed = null, tasksOnly = null, compact = null, disabled = null, mapPacket = null;
+        byte[] changed = null, tasksOnly = null, compact = null, disabled = null, mapPacket = null, budgetPacket = null;
         if (enabled != null)
         {
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
@@ -143,18 +144,21 @@ internal static partial class Scenarios
             Draw();
             Time.time = 2.875f;
             Draw();
+            Time.time = 3.375f;
+            Draw();
             changed = replies.Last().Bytes;
             string rules = PublishedRules(changed);
-            const string taskPath = "F\tratlab.advanced/host.tasks";
-            int taskPage = rules.IndexOf(taskPath + "\t任务异化\t1", StringComparison.Ordinal);
-            int extra = rules.IndexOf(taskPath + "/host.expanded-goals\t", StringComparison.Ordinal);
-            int sites = rules.IndexOf(taskPath + "/host.goals\t", StringComparison.Ordinal);
-            Require(taskPage >= 0 && taskPage < extra && extra < sites,
-                "the lobby preserves the task path and publishes the extra pool before the shuffled sites");
+            int taskMaster = rules.IndexOf("F\tratlab.advanced/match/host.tasks\t任务异化\t1\td=1", StringComparison.Ordinal);
+            const string taskTab = "ratlab.advanced/tasks";
+            int taskPage = rules.IndexOf($"P\t{taskTab}\t任务\tt=tasks", StringComparison.Ordinal);
+            int extra = rules.IndexOf($"F\t{taskTab}/host.expanded-goals\t", StringComparison.Ordinal);
+            int sites = rules.IndexOf($"F\t{taskTab}/host.goals\t", StringComparison.Ordinal);
+            Require(taskMaster >= 0 && taskPage > taskMaster && taskPage < extra && extra < sites,
+                "the lobby preserves the task tab path and publishes the extra pool before the shuffled sites");
             Require(Encoding.UTF8.GetByteCount(rules) <= 32 * 1024 && Presets.All(p =>
-                rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
-                Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
-                "the 32 KiB lobby snapshot contains every skill and all fifteen translated effective percentages");
+                rules.Contains($"\t{p.Edited}\t{p.Scale}\td={p.Initial}\t@{p.Caption}\n") && p.Entry.Value == p.Edited) &&
+                Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\td={CardInitial(card)}\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
+                "the 32 KiB lobby snapshot contains every skill and all fifteen translated effective percentages with defaults");
             compact = CheckCompactNotes(host, manifest, rules, out disabled);
             Chance(TarotCard.Angel).Value = Chance(TarotCard.Death).Value = TarotOdds.Auto;
             foreach (var p in Presets)
@@ -189,7 +193,7 @@ internal static partial class Scenarios
                 Require(slots.Value == raw, "publishing a clamped slot count cannot rewrite the host configuration");
             }
             slots.Value = 3;
-            CheckSettingsBudget(host, maps != null);
+            budgetPacket = CheckSettingsBudget(host, maps != null);
             if (maps != null)
             {
                 manual = true;
@@ -212,7 +216,7 @@ internal static partial class Scenarios
         Require(!host.CustomMessagingManager.Registered(TestProtocol.Lobby) && host.DisconnectSubscribers == 0 &&
             sent.Count == 2, "rejoining the lobby replaces the host binding and requests a fresh snapshot");
         if (menu)
-            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, disabled, mapPacket, enabled);
+            ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, disabled, mapPacket, budgetPacket, enabled);
         Game.CurrentGameState.Value = GameState.InitializingGame;
         Require(sent.Count == (menu ? 2 : 3) && (menu || sent[1].Bytes.SequenceEqual(sent[2].Bytes)),
             "only an unacknowledged guest repeats its exact lobby report when the load starts");
@@ -272,22 +276,24 @@ internal static partial class Scenarios
             Array.Copy(messages.Sent.Last().Bytes, 1, packet, 1, sizeof(uint));
             messages.Inject(0, packet, TestProtocol.Lobby);
             PressF8();
-            Require(Panel.ReadOnly && UiProbe.Buttons.Contains("Roles & Tasks") && UiProbe.Buttons.Contains(title),
+            Require(Panel.ReadOnly && UiProbe.Tabs.Contains(BoardText["tab.match"]) && UiProbe.Tabs.Contains(BoardText["tab.more"]) &&
+                UiProbe.Toggles.ContainsKey("Versus roles"),
                 "a reported extension without a guest page cannot invalidate the other modules");
-            OpenPage(title);
+            OpenTab("more");
+            Require(UiProbe.Items.Contains(title) && UiProbe.Pane == title,
+                "the unreported guest extension opens under More with the host's title");
             string rules = PublishedRules(packet);
             Require(UiProbe.Notes.Contains(note) && rules.Contains($"D\t{note}\t@rooms.swap-note\n") &&
-                rules.Contains("D\t\t@map.fast-poison\n"),
+                rules.Contains("D\t\t@job.fighter\n"),
                 "external notes retain host text and translation tags while bundled notes stay compact");
             using (Panel.RegisterOptions(id, words, "rooms.manual", _ => throw new InvalidOperationException("guest callback")))
             {
                 Draw();
-                Require(UiProbe.Notes.Contains(words["rooms.swap-note"]) && !UiProbe.Notes.Contains(note),
+                Require(UiProbe.Pane == words["rooms.manual"] && UiProbe.Notes.Contains(words["rooms.swap-note"]) && !UiProbe.Notes.Contains(note),
                     "registering the guest dictionary translates the same snapshot without another packet");
             }
             Draw();
-            Require(UiProbe.Notes.Contains(note), "removing the guest dictionary restores the host's note");
-            BackToRules();
+            Require(UiProbe.Pane == title && UiProbe.Notes.Contains(note), "removing the guest dictionary restores the host's note");
             PressF8();
         }
         finally
@@ -371,10 +377,25 @@ internal static partial class Scenarios
         host.CustomMessagingManager.Inject(id, packet, TestProtocol.Lobby);
     }
 
+    private static int CardInitial(TarotCard card) =>
+        Chance(card).Value == TarotOdds.Auto ? CustomChance(card) : TarotOdds.Default[card];
+
+    private static (string Page, string Key)[] GuestRolePages(bool rats)
+    {
+        var names = new TextTable(_advanced.GetType(), "roles");
+        var keys = rats ? JobDraw.Roles.Select(job => job.ToString()) : JobDraw.Styles.Select(style => style.ToString());
+        string prefix = rats ? "job." : "style.";
+        return keys.Select(key =>
+        {
+            var role = Registered(key);
+            return (role != null ? role.Words[role.Name] : names[prefix + key.ToLowerInvariant()], key);
+        }).ToArray();
+    }
+
     private static byte[] CheckCompactNotes(NetworkManager host, string manifest, string original, out byte[] disabled)
     {
-        const string marker = "D\t\t@map.fast-poison\n";
-        string full = "D\t" + new TextTable(_advanced.GetType(), "settings")["map.fast-poison"];
+        const string marker = "D\t\t@job.fighter\n";
+        string full = "D\t" + new TextTable(_advanced.GetType(), "settings")["job.fighter"];
         var replies = host.CustomMessagingManager.Sent;
         Require(original.Contains(full) && !original.Contains("D\t\t@"),
             "a peer who has not reported needs the host's full descriptions");
@@ -388,12 +409,14 @@ internal static partial class Scenarios
             var packet = replies.Skip(start).LastOrDefault(m => m.Id == 1).Bytes;
             Require(packet != null, "matching reports publish a fresh snapshot for an existing guest");
             string rules = PublishedRules(packet);
+            string bit = off ? "0" : "1";
             Require(rules.Contains(marker) && !rules.Contains(full) &&
                 rules.Contains(off ? "D\t\t@rats.off\n" : "D\t\t@rats.draw,4,0\n") &&
-                rules.Contains("D\t\t@home.both-off\n") == off && rules.Contains("D\t\t@home.notice\n") != off &&
+                rules.Contains($"F\tratlab.advanced/match/host.enabled\t职业对抗\t{bit}\td=1\t@host.enabled\n") &&
+                rules.Contains($"F\tratlab.advanced/match/host.tasks\t任务异化\t{bit}\td=1\t@host.tasks\n") &&
                 Encoding.UTF8.GetByteCount(rules) <= 32 * 1024 &&
-                Presets.All(p => rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n")) &&
-                Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
+                Presets.All(p => rules.Contains($"\t{p.Edited}\t{p.Scale}\td={p.Initial}\t@{p.Caption}\n")) &&
+                Cards.All(card => rules.Contains($"\t{CustomChance(card)}\t1\td={CardInitial(card)}\t@tarot:{card.ToString().ToLowerInvariant()}.name\n")),
                 "matched guests receive compact descriptions, complete skill rows and all fifteen effective percentages");
             return packet;
         }
@@ -448,7 +471,7 @@ internal static partial class Scenarios
         return compact;
     }
 
-    private static void CheckSettingsBudget(NetworkManager host, bool maps)
+    private static byte[] CheckSettingsBudget(NetworkManager host, bool maps)
     {
         using var large = Panel.RegisterOptions("a.large", "Large", p => p.Note(new string('x', 26000)), false);
         using var small = Panel.RegisterOptions("b.small", "Small", p => p.Toggle("Extra", true), false);
@@ -464,13 +487,16 @@ internal static partial class Scenarios
             rules.Contains("P\tratlab.qol\t") == (_qol != null) && rules.Contains("P\tratlab.rooms\t") == maps &&
             rules.Contains("B\tExtra\t1\n") && rules.Contains("@skill.gun-recall-cd"),
             "an earlier large extension cannot crowd out bundled settings; smaller modules stay in menu order");
+        return packet;
     }
 
     private static byte[] CheckMapChoices(NetworkManager host, TextTable words, string[] keys)
     {
         PressF8();
-        OpenPage("地图与房间");
-        Require(UiProbe.MapChoices.Count == 15 && UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
+        OpenTab("more");
+        Pick("地图与房间");
+        Require(UiProbe.MapChoices.Count == 15 &&
+            UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
             UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all fifteen map names reach the host in manual order");
         for (int index = 1; index < keys.Length; index++)
             Require(Draw("地图+") && UiProbe.Steps["地图"] == index && UiProbe.Notes.Contains(words[keys[index]]),
@@ -499,7 +525,6 @@ internal static partial class Scenarios
         }
         Draw();
         Require(UiProbe.Notes.Contains("打烊搬家"), "the final map remains selected after switching back");
-        BackToRules();
         PressF8();
         var sent = host.CustomMessagingManager.Sent;
         int start = sent.Count;
@@ -542,17 +567,20 @@ internal static partial class Scenarios
             }
             Receive(compact);
             PressF8();
-            Require(UiProbe.Notes.Contains(new TextTable(typeof(Panel), "api")["lobby.invalid"]) &&
-                !UiProbe.Buttons.Contains("职业与任务"), "a missing dictionary cannot silently erase a compact note");
+            OpenTab("match");
+            Require(Panel.ReadOnly && UiProbe.Tab == "Match" &&
+                UiProbe.Notes.Contains(BoardText.Format("lobby.unread", 1)),
+                "a missing dictionary marks a compact note unread instead of silently erasing it");
             Receive(snapshot);
             Draw();
-            Require(UiProbe.Buttons.Contains("职业与任务") && (_qol == null || UiProbe.Buttons.Contains("Room & Rescue")),
+            Require(UiProbe.Tab == "Match" && UiProbe.Tabs.Contains("Rats") && UiProbe.Tabs.Contains("Tasks") &&
+                UiProbe.Toggles.ContainsKey("职业对抗") && !UiProbe.Notes.Contains(BoardText.Format("lobby.unread", 1)) &&
+                (_qol == null || UiProbe.Steps.ContainsKey("Player limit")),
                 "only the missing module falls back to the host's language");
-            OpenPage("职业与任务");
-            OpenFeature("职业对抗");
-            Require(UiProbe.Buttons.Contains("Back to 职业与任务") && UiProbe.Steps["技能鼠上限"] == 5 &&
-                !Draw("技能鼠上限+") && messages.Sent.Count == 1,
-                "the fallback keeps the host's numeric preset read-only and the guest's own navigation language");
+            Require(UiProbe.Steps["技能鼠上限"] == 5 && !Draw("技能鼠上限+") &&
+                UiProbe.Footer != null && UiProbe.Footer.StartsWith(BoardText["board.guest-note"], StringComparison.Ordinal) &&
+                messages.Sent.Count == 1,
+                "the fallback keeps the host's numeric preset read-only and the guest's own tab and footer language");
             PressF8();
         }
         finally
@@ -574,83 +602,84 @@ internal static partial class Scenarios
         Report(4, string.Join("|", all.Select(id => id + "=" + Panel.Version)));
         for (ulong id = 5; id <= 9; id++)
             host.ConnectedClients.Add(id, new object());
-        var originalName = Scout.UserNameVar.Value;
+        var savedNames = (Scout.UserNameVar.Value, Other.UserNameVar.Value, Chef.UserNameVar.Value);
         Scout.UserNameVar.Value = new("Luna\n\u202e星");
-        PressF8();
-        Require(UiProbe.Notes.Contains("未检测到 5 · 未上报 1 · 版本不同 1") &&
-            !UiProbe.Notes.Any(note => note.Contains("Luna")), "the lobby root summarizes issues without player names");
-        OpenPage("模组状态");
-        Require(UiProbe.Notes.Contains("10 人 · 5 人已上报") && UiProbe.Notes.Any(note => note.Contains("版本不同 核心接口 0.0.16")) &&
-            UiProbe.Notes.Any(note => note.Contains("未上报 模组设置")) && UiProbe.Notes.Any(note => note.Contains("额外上报")) &&
-            UiProbe.Notes.Any(note => note.Contains("未检测到")) && UiProbe.Notes.Any(note => note.Contains("已报项一致")),
-            "the host can distinguish matching, mismatched, missing, additional and unreported modules");
-        Require(UiProbe.Notes.Any(note => note.StartsWith("未检测到 5 (玩家 6, 玩家 7, 玩家 8, …) · 未上报 1 (", StringComparison.Ordinal) &&
-            note.EndsWith(" · 版本不同 1 (Luna星)", StringComparison.Ordinal)),
-            "the status page caps each group at three names and removes line breaks and direction controls");
-        Scout.UserNameVar.Value = originalName;
-        Require(Draw("模块详情") && Draw("下一页") && Draw("下一页"), "module details let the host step through players");
-        Draw();
-        Require(UiProbe.Notes.Any(note => note.Contains("第 3/10 人")) &&
-            UiProbe.Notes.Contains($"核心接口 (api)    0.0.16 · 版本不同 ({Panel.Version})"),
-            "a version mismatch shows the reported and expected versions on the selected member");
-        string ApiLine() => UiProbe.Notes.Single(line => line.Contains(" (api)    "));
-        string mismatch = ApiLine();
-        Draw();
-        Require(ReferenceEquals(mismatch, ApiLine()), "an unchanged detail reuses the formatted module line");
+        Other.UserNameVar.Value = new("Milo");
+        Chef.UserNameVar.Value = new("Chef");
         try
         {
-            SokLoc.instance.CurrentLanguage = "English";
+            PressF8();
+            Require(UiProbe.Status == "10 人 · 5 人已上报 · 未检测到 5 · 未上报 1 · 版本不同 1" && UiProbe.StatusAlert &&
+                !UiProbe.Status.Contains("Luna"), "the footer summarizes lobby issues without player names");
+            OpenTab("players");
+            Require(UiProbe.Items.Count == 10 &&
+                UiProbe.Items[0] == "Player · 房主 · 你" && UiProbe.Marks["Player · 房主 · 你"] == "Ok" &&
+                UiProbe.Items[1] == "Player" && UiProbe.Marks["Player"] == "Ok" &&
+                UiProbe.Items[2] == "Luna星" && UiProbe.Marks["Luna星"] == "Alert" &&
+                UiProbe.Items[3] == "Milo" && UiProbe.Marks["Milo"] == "Alert" &&
+                UiProbe.Items[4] == "Chef" && UiProbe.Marks["Chef"] == "Alert" &&
+                UiProbe.Items[9] == "玩家 10" && UiProbe.Marks["玩家 10"] == "Alert" &&
+                UiProbe.Pane == "Player · 房主 · 你" && UiProbe.Notes.Contains("已报项一致"),
+                "the players tab lists all ten members, marks mismatches and sanitizes line breaks and direction controls");
+            Pick("Luna星");
+            Require(UiProbe.Notes.Contains("版本不同 核心接口 0.0.16") &&
+                UiProbe.Notes.Contains($"核心接口 (api)    0.0.16 · 版本不同 ({Panel.Version})"),
+                "a version mismatch shows the reported and expected versions on the selected member");
+            string ApiLine() => UiProbe.Notes.Single(line => line.Contains(" (api)    "));
+            string mismatch = ApiLine();
             Draw();
-            Require(ApiLine() == $"Core API (api)    0.0.16 · Version mismatch ({Panel.Version})",
-                "a language change updates the selected module without another report");
+            Require(ReferenceEquals(mismatch, ApiLine()), "an unchanged detail reuses the formatted module line");
+            try
+            {
+                SokLoc.instance.CurrentLanguage = "English";
+                Draw();
+                Require(ApiLine() == $"Core API (api)    0.0.16 · Version mismatch ({Panel.Version})",
+                    "a language change updates the selected module without another report");
+                Report(2, manifest);
+                Draw();
+                Require(ApiLine() == "Core API (api)    " + Panel.Version && UiProbe.Marks["Luna星"] == "Ok",
+                    "a new report refreshes the open detail and mark immediately");
+            }
+            finally
+            {
+                SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+                Report(2, older);
+            }
+            Draw();
+            Require(ApiLine() == mismatch && UiProbe.Marks["Luna星"] == "Alert",
+                "restoring the report and language restores the original mismatch");
+            Pick("Milo");
+            Require(UiProbe.Notes.Contains("未上报 模组设置") && UiProbe.Notes.Contains("模组设置 (config)    未上报"),
+                "the detail pane identifies an unreported module by name");
+            Pick("Chef");
+            Require(UiProbe.Notes.Contains("额外上报") &&
+                UiProbe.Notes.Contains($"ratlab.rooms.extra    {Panel.Version} · 额外上报") &&
+                new[] { "核心接口 (api)", "模组设置 (config)", "房间与救援 (qol)", "职业与任务 (advanced)",
+                    "地图接口 (maploader)", "地图与房间 (rooms)" }.All(label =>
+                        UiProbe.Notes.Any(line => line.StartsWith(label + "    " + Panel.Version, StringComparison.Ordinal))),
+                "the detail pane also includes peer-only modules");
+            Pick("玩家 10");
+            Require(UiProbe.Notes.SequenceEqual(new[] { "未检测到" }),
+                "members without spawned bodies or reports are selectable on the players tab");
+            for (ulong id = 5; id <= 9; id++)
+                host.Disconnect(id);
+            Time.time += .5f;
+            Draw();
+            Require(UiProbe.Items.Count == 5 && UiProbe.Pane == "Player · 房主 · 你" &&
+                UiProbe.Status == "5 人 · 5 人已上报 · 未上报 1 · 版本不同 1" && UiProbe.StatusAlert,
+                "disconnecting the five unreported peers returns selection to the first player and removes that bucket");
             Report(2, manifest);
+            Report(3, manifest);
+            Time.time += .5f;
             Draw();
-            Require(ApiLine() == "Core API (api)    " + Panel.Version, "a new report refreshes the open detail immediately");
+            Require(UiProbe.Status == "5 人 · 5 人已上报 · 已报项一致" && !UiProbe.StatusAlert,
+                "corrected same-seat reports clear the footer alert even when one peer has extra modules");
+            PressF8();
         }
         finally
         {
-            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
-            Report(2, older);
+            (Scout.UserNameVar.Value, Other.UserNameVar.Value, Chef.UserNameVar.Value) = savedNames;
         }
-        Draw();
-        Require(ApiLine() == mismatch, "restoring the report and language restores the original mismatch");
-        Draw("下一页");
-        Draw();
-        Require(UiProbe.Notes.Contains("模组设置 (config)    未上报"),
-            "the detail page identifies an unreported module by name");
-        Draw("下一页");
-        Draw();
-        Require(UiProbe.Notes.Contains($"ratlab.rooms.extra    {Panel.Version} · 额外上报") &&
-            new[] { "核心接口 (api)", "模组设置 (config)", "房间与救援 (qol)", "职业与任务 (advanced)",
-                "地图接口 (maploader)", "地图与房间 (rooms)" }.All(label =>
-                    UiProbe.Notes.Any(line => line.StartsWith(label + "    " + Panel.Version, StringComparison.Ordinal))),
-            "the detail page also includes peer-only modules");
-        Require(Draw("返回模组状态"), "the detail back button returns to the overview");
-        Require(Draw("下一页"), "a large lobby exposes the remaining members");
-        Draw();
-        Require(UiProbe.Buttons.Contains("上一页") && !UiProbe.Buttons.Contains("下一页") &&
-            UiProbe.Notes.Any(note => note.Contains("玩家 10")), "the next page includes members without spawned bodies or reports");
-        Require(Draw("模块详情") && Draw("下一页") && Draw("上一页") &&
-            UiProbe.Notes.Any(note => note.Contains("第 10/10 人")) && !UiProbe.Buttons.Contains("下一页"),
-            "details advance one member at a time and keep the last member's buttons for the click frame");
-        Require(Draw("返回模组状态") && Draw("上一页") && !UiProbe.Buttons.Contains("下一页") &&
-            UiProbe.Notes.Any(note => note.Contains("玩家 10")), "back preserves the member page until the next draw");
-        Require(Draw("下一页") && !UiProbe.Buttons.Contains("上一页"), "the member list still advances eight at a time");
-        for (ulong id = 5; id <= 9; id++)
-            host.Disconnect(id);
-        Time.time += .5f;
-        Draw();
-        Require(UiProbe.Notes.Contains("5 人 · 5 人已上报") && !UiProbe.Buttons.Contains("上一页") &&
-            !UiProbe.Buttons.Contains("下一页"), "losing the last page returns the host to the first members");
-        BackToRules();
-        Require(UiProbe.Notes.Contains("未上报 1 · 版本不同 1"), "disconnecting the five unreported peers removes that bucket");
-        Report(2, manifest);
-        Report(3, manifest);
-        Time.time += .5f;
-        Draw();
-        Require(!UiProbe.Notes.Any(note => note.Contains("未检测到") || note.Contains("未上报") || note.Contains("版本不同")),
-            "corrected same-seat reports clear the summary even when one peer has extra modules");
-        PressF8();
     }
 
     // The host published a non-default value for every field in Chinese. The guest
@@ -658,25 +687,29 @@ internal static partial class Scenarios
     private static void CheckGuestSkills(TextTable text)
     {
         var seen = new System.Collections.Generic.HashSet<string>();
-        void Details(string owner)
+        var cardNames = new TextTable(_advanced.GetType(), "tarot");
+        void Details(params string[] owners)
         {
-            var controls = Presets.Where(p => p.Page == owner).ToArray();
-            Require(controls.Length > 0 && UiProbe.Steps.Count == controls.Length && UiProbe.Notes.Count > 1 &&
-                !UiProbe.Buttons.Contains(text["page.reset"]) && !Draw(text["page.reset"]),
-                $"the guest can inspect {owner} without a reset action");
+            var controls = owners.SelectMany(owner => Presets.Where(p => p.Page == owner)).ToArray();
+            Require(controls.Length > 0 && UiProbe.Steps.Count == controls.Length &&
+                !UiProbe.Buttons.Contains(BoardText["board.reset"]) && !Draw(BoardText["board.reset"]) &&
+                !UiProbe.Buttons.Contains(BoardText["board.reset-tab"]),
+                $"the guest can inspect {string.Join("+", owners)} without reset actions");
             foreach (var p in controls)
             {
                 string name = text[p.Caption];
                 Require(seen.Add(p.Key) && !Draw(name + "+") && !Draw(name + "-") &&
-                    UiProbe.Steps[name] == p.Edited && UiProbe.Scales[name] == p.Scale && p.Entry.Value == p.Initial,
-                    $"{owner}/{p.Key} shows the translated host value and rejects guest edits");
+                    UiProbe.Steps[name] == p.Edited && UiProbe.Scales[name] == p.Scale &&
+                    UiProbe.Pins[name] == p.Initial && p.Entry.Value == p.Initial,
+                    $"{p.Page}/{p.Key} shows the translated host value, default pin and rejects guest edits");
             }
         }
 
         void Group(bool rats)
         {
-            string parent = text[rats ? "page.rats" : "page.chefs"];
-            OpenPage(parent);
+            OpenTab(rats ? "rats" : "chef");
+            Require(!UiProbe.Buttons.Contains("All on") && !UiProbe.Buttons.Contains("All off"),
+                "guests never get bulk switches on role lists");
             if (rats)
                 Require(!UiProbe.Toggles["Wisp"] && !Draw("Wisp") && JobSwitch(Job.Wisp).Value,
                     "the host's Wisp exclusion stays read-only on the guest");
@@ -684,55 +717,74 @@ internal static partial class Scenarios
             Require(!UiProbe.Toggles[option] && !Draw(option) &&
                 (rats ? JobSwitch(Job.Tarot) : StyleOption(ChefStyle.Gambler)).Value,
                 $"the guest sees the host's {option} exclusion and keeps the local switch on");
-            foreach (var (title, key) in RolePages(rats))
+            foreach (var (title, key) in GuestRolePages(rats))
             {
-                OpenFeature(title);
-                Details(key);
-                if (key == nameof(Job.Tarot))
-                    CheckOddsPages(text, title, guest: true);
-                if (key == nameof(Job.Wisp))
-                    Require(UiProbe.Notes.Contains(text.Format("job.wisp", 11)) &&
-                        UiProbe.Notes.Contains(text["job.wisp.note"]),
-                        "the Wisp description translates the edited opacity while the role is disabled");
-                if (key == nameof(ChefStyle.Shepherd))
-                    Require(UiProbe.Notes.Contains(text.Format("chef.shepherd", 3.1f)) &&
-                        UiProbe.Notes.Contains(text.Format("chef.mole-food", 11)),
-                        "the Shepherd page shows the host's teleport window and mole feeding threshold");
+                Pick(title);
+                if (Registered(key) is { } role)
+                {
+                    Require(!UiProbe.Buttons.Contains(BoardText["board.reset"]) && !Draw(BoardText["board.reset"]),
+                        $"ported {key} exposes no reset button on the guest");
+                    foreach (var number in role.Numbers)
+                    {
+                        string label = role.Words[role.Name + "." + number.Key];
+                        Require(UiProbe.Steps[label] == number.Initial && UiProbe.Scales[label] == number.Scale &&
+                            !Draw(label + "+") && !Draw(label + "-"),
+                            $"ported {key}/{number.Key} is read-only on the guest");
+                    }
+                    if (key == nameof(Job.Wisp))
+                        Require(UiProbe.Notes.Contains(role.Words["wisp.note"]),
+                            "the Wisp pane translates its description while the role is disabled");
+                    if (key == nameof(Job.Tarot))
+                    {
+                        int saves = _advanced.Config.Saves;
+                        Require(UiProbe.Notes.Contains(role.Words["tarot.note"]) &&
+                            UiProbe.Notes.Contains(text["odds.help"]) &&
+                            UiProbe.Notes.Contains(text.Format("odds.free", 95)) &&
+                            !UiProbe.Buttons.Contains(text["odds.reset"]) && !Draw(text["odds.reset"]),
+                            "the Tarot Reader pane shows inline odds guidance without reset actions");
+                        foreach (var card in Cards)
+                        {
+                            string name = cardNames[card.ToString().ToLowerInvariant() + ".name"];
+                            int percent = CustomChance(card);
+                            bool pinned = card is TarotCard.Angel or TarotCard.Death;
+                            Require(UiProbe.Steps[name] == percent && UiProbe.Scales[name] == 1 &&
+                                (pinned ? UiProbe.Pins[name] == TarotOdds.Default[card] : !UiProbe.Pins.ContainsKey(name)) &&
+                                !Draw(name + "+") && !Draw(name + "-") && !Draw(text.Format("odds.release", name)) &&
+                                Chance(card).Value == TarotOdds.Auto && _advanced.Config.Saves == saves,
+                                $"the guest sees the effective {card} percentage with accurate default pin and cannot edit it");
+                        }
+                    }
+                    continue;
+                }
                 if (key == nameof(ChefStyle.Listen))
                 {
+                    Details(nameof(ChefStyle.Listen), "page.listen-follow");
                     Require(UiProbe.Steps[text["skill.warning"]] == 6 && UiProbe.Scales[text["skill.warning"]] == 10 &&
                         Skill(nameof(Tuning.WarningTenths)).Value == 5 && UiProbe.Notes.Contains(text.Format("chef.listen", 2.6f)) &&
-                        UiProbe.Steps[text["skill.listen-scan"]] == 26 && Skill(nameof(Tuning.ListenScanTenths)).Value == 25,
-                        "the guest sees the host's 0.6-second warning and 2.6-second scan without overwriting the local default");
-                    OpenPage(text["page.listen-follow"]);
-                    Details("page.listen-follow");
-                    Require(UiProbe.Steps[text["skill.listen-root"]] == 13 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12,
-                        "the guest's 1.2-second root remains local while the host's 1.3 seconds are displayed");
-                    BackToPage(title);
+                        UiProbe.Steps[text["skill.listen-scan"]] == 26 && Skill(nameof(Tuning.ListenScanTenths)).Value == 25 &&
+                        UiProbe.Steps[text["skill.listen-root"]] == 13 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12,
+                        "the guest sees the host's warning, scan and follow-up root inline without overwriting local defaults");
+                    continue;
                 }
-                BackToPage(parent);
+                Details(key);
+                if (key == nameof(ChefStyle.Shepherd))
+                    Require(UiProbe.Notes.Contains(text.Format("chef.shepherd", 3.1f)),
+                        "the Shepherd pane shows the host's teleport window");
             }
-            BackToPage(text["page.advanced"]);
         }
-        BackToPage(text["page.advanced"]);
         Group(rats: true);
         Group(rats: false);
-        OpenFeature(text["host.enabled"]);
-        OpenPage(text["page.common"]);
-        Details("page.common");
-        Require(UiProbe.Toggles["Cage hunger multiplier"] && !Draw("Cage hunger multiplier") &&
-            UiProbe.Notes.Contains(text["chef.cage-hunger"]), "the guest can read but cannot edit the cage hunger rule");
-        OpenPage(text["page.cooldowns"]);
-        Details("page.cooldowns");
+        Pick(text["page.common"]);
+        Details("page.common", "page.cooldowns");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Notes.Contains("基础冷却") && UiProbe.Notes.Contains(text["skill.chef-note"]) &&
-            UiProbe.Steps[text["skill.chef-mid-cd"]] == 27 && !Draw("恢复本页默认") && !Draw(text["skill.chef-mid-cd"] + "+"),
-            "the translated guest page preserves the host's cooldown and stays read-only");
-        BackToPage("厨师通用");
+        Require(UiProbe.Pane == "厨师通用" && UiProbe.PageRows.Contains("基础冷却") &&
+            UiProbe.Steps[text["skill.chef-mid-cd"]] == 27 && !Draw(BoardText["board.reset"]) &&
+            !Draw(text["skill.chef-mid-cd"] + "+"),
+            "the translated guest pane preserves the host's cooldown and stays read-only");
         SokLoc.instance.CurrentLanguage = "English";
         Draw();
-        BackToPage(text["host.enabled"]);
+        OpenTab("match");
         Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Initial),
             "all synchronized settings and the host-only timer are readable without touching the guest's local preset");
     }
@@ -742,48 +794,54 @@ internal static partial class Scenarios
         var settings = new TextTable(_advanced.GetType(), "settings");
         int saves = _advanced.Config.Saves;
         string body = Encoding.UTF8.GetString(compact, 5, compact.Length - 5);
-        const string marker = "D\t\t@map.fast-poison\n";
+        const string marker = "D\t\t@rats.draw,4,0\n";
         void ReplaceNote(string row)
         {
             var bytes = Encoding.UTF8.GetBytes(body.Replace(marker, row));
             messages.Inject(0, compact.Take(5).Concat(bytes).ToArray(), TestProtocol.Lobby);
             Draw();
         }
-        string invalid = new TextTable(typeof(Panel), "api")["lobby.invalid"];
         foreach (string row in new[] { "D\t\t@missing.key\n", "D\t\t@rats.draw,4,?\n" })
         {
             ReplaceNote(row);
-            Require(UiProbe.Notes.Contains(invalid) && !UiProbe.Buttons.Contains("职业与任务"),
-                "an unknown key or malformed compact argument rejects the whole listing");
+            OpenTab("match");
+            Require(UiProbe.Notes.Contains(BoardText.Format("lobby.unread", 1)) && UiProbe.Toggles.ContainsKey("职业对抗"),
+                "an unknown key or malformed compact argument counts as unread without wiping the board");
         }
+        ReplaceNote("P\tbad\n");
+        Require(UiProbe.Footer == BoardText["lobby.invalid"] && UiProbe.Tabs.SequenceEqual(new[] { BoardText["tab.players"] }),
+            "a broken page hierarchy rejects the whole listing and warns in the footer");
         ReplaceNote("D\tRaw\nD\t\nD\tHost\t@x\n");
-        OpenPage("职业与任务");
-        OpenFeature("职业对抗");
+        OpenTab("match");
         Require(UiProbe.Notes.Contains("Raw") && UiProbe.Notes.Contains("Host"),
             "untagged text and a legacy fallback survive an empty spacer and an unknown optional tag");
         messages.Inject(0, compact, TestProtocol.Lobby);
         Draw();
-        Require(UiProbe.Notes.Contains(settings["map.fast-poison"]) && UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
-            UiProbe.Toggles["快速下药"] && !Draw("快速下药"), "the guest recovers the compact Chinese preset on the same page");
+        Require(UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
+            UiProbe.Toggles["快速下药"] && !Draw("快速下药"), "the guest recovers the compact Chinese preset on the Match tab");
         SokLoc.instance.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains(settings["map.fast-poison"]) && UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
+        Require(UiProbe.Notes.Contains(settings.Format("rats.draw", 4, 0)) &&
             UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
             _advanced.Config.Saves == saves, "compact notes relocalize without a new packet or guest writes");
+        OpenTab("rats");
+        Pick("Brawler");
+        Require(UiProbe.Notes.Contains(settings["job.fighter"]), "compact role notes also relocalize on list panes");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        BackToPage("职业与任务");
-        BackToRules();
+        Require(UiProbe.Pane == "格斗家" && UiProbe.Notes.Contains(settings["job.fighter"]),
+            "switching back to Chinese keeps the selected role pane and localizes its compact note");
+        OpenTab("match");
     }
 
     private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly,
-        byte[] compact, byte[] disabled, byte[] mapPacket, ConfigEntry<bool> enabled)
+        byte[] compact, byte[] disabled, byte[] mapPacket, byte[] budgetPacket, ConfigEntry<bool> enabled)
     {
         var messages = guest.CustomMessagingManager;
         PressF8();
         messages.Inject(0, snapshot, TestProtocol.Lobby);
         Draw();
-        Require(UiProbe.Notes.Any(note => note.Contains("等待")), "the previous lobby token cannot populate the new view");
+        Require(UiProbe.Footer == BoardText["lobby.wait"], "the previous lobby token cannot populate the new view");
 
         // A single CLR holds one lobby at a time. Preserve the host's serialized rows and
         // replace only the recipient token with the one issued by this guest's new connection.
@@ -796,23 +854,29 @@ internal static partial class Scenarios
         byte[] current = ForGuest(snapshot);
         messages.Inject(0, current, "ratlab.lobby.2");
         Draw();
-        Require(UiProbe.Notes.Any(note => note.Contains("等待")), "the old lobby channel cannot populate the new view");
+        Require(UiProbe.Footer == BoardText["lobby.wait"], "the old lobby channel cannot populate the new view");
         messages.Inject(2, current, TestProtocol.Lobby);
         Draw();
-        Require(UiProbe.Notes.Any(note => note.Contains("等待")), "a peer cannot populate the host's settings page");
+        Require(UiProbe.Footer == BoardText["lobby.wait"], "a peer cannot populate the host's settings page");
         messages.Inject(0, current, TestProtocol.Lobby);
         Draw();
-        Require(Panel.ReadOnly && UiProbe.Buttons.Contains("模组状态") && UiProbe.Notes.Contains("未检测到 3"),
-            "guests see the count of unreported peers at the module root");
+        string BaseFooter() => _qol == null && enabled == null ? BoardText["lobby.none"] :
+            _qol != null ? BoardText["board.guest-note"] + " · " + BoardText.Format("board.host-changed", 1) :
+            BoardText["board.guest-note"];
+        Require(Panel.ReadOnly && UiProbe.Tabs.Contains(BoardText["tab.players"]) &&
+            UiProbe.Status == "5 人 · 2 人已上报 · 未检测到 3" && UiProbe.StatusAlert &&
+            UiProbe.Footer == BaseFooter(),
+            "guests see the count of unreported peers and the read-only note in the footer");
         if (enabled != null)
         {
             CheckGuestNotes(messages, ForGuest(compact));
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0 && UiProbe.Buttons.Contains("职业与任务"),
-                "guest home has only module entrances");
-            OpenPage("地图与房间");
-            Require(UiProbe.PageRows.Where(UiProbe.Steps.ContainsKey)
+            Require(UiProbe.Tabs.Contains(BoardText["tab.match"]) && UiProbe.Tabs.Contains(BoardText["tab.more"]),
+                "guest sees the built-in tabs and More for loose extensions");
+            OpenTab("more");
+            Require(UiProbe.Pane == "地图与房间" &&
+                UiProbe.PageRows.Where(UiProbe.Steps.ContainsKey)
                     .SequenceEqual(new[] { "地图来源", "餐厅布局", "扩建房间", "桌间隔断" }) &&
                 UiProbe.Notes.Contains("原版餐厅") && UiProbe.Notes.Contains("单间扩建") &&
                 UiProbe.Notes.Contains("备货间") && UiProbe.Notes.Contains("不加隔断") &&
@@ -829,156 +893,160 @@ internal static partial class Scenarios
                 !UiProbe.Steps.ContainsKey("扩建房间") && !UiProbe.Buttons.Contains("手选地图 (15/15) +") &&
                 !Draw("地图+") && !Draw("地图-"), "the guest sees only the host's selected map without browsing controls");
             messages.Inject(0, current, TestProtocol.Lobby);
-            BackToRules();
-            OpenPage("职业与任务");
+            Draw();
+            OpenTab("match");
             var tasks = MatchOption("Tasks");
             var copy = new TextTable(_advanced.GetType(), "settings");
-            var balance = copy["skill.rebalance"];
             int saves = _advanced.Config.Saves;
-            Require(UiProbe.Notes.Contains(copy["skill.rebalance-current"]) &&
-                UiProbe.Notes.Contains(copy["home.notice"]) && !UiProbe.Notes.Contains(copy["home.both-off"]) &&
-                !UiProbe.Buttons.Contains(balance) && !Draw(balance),
-                "a guest sees the host's current balance status without the edit action");
+            Require((_qol == null ? UiProbe.Changes.SequenceEqual(new[] { BoardText["board.no-changes"] }) : UiProbe.Changes.Count == 1) &&
+                !UiProbe.Buttons.Contains(BoardText["board.reset-all"]) &&
+                !UiProbe.Buttons.Contains(BoardText["board.reset-tab"]),
+                "a default host snapshot shows no unexpected changes and exposes no reset buttons to guests");
             messages.Inject(0, ForGuest(disabled), TestProtocol.Lobby);
             foreach (string language in new[] { "English", "Chinese (Simplified)" })
             {
                 SokLoc.instance.CurrentLanguage = language;
                 Draw();
-                RequireBothOffNotice(copy);
-                Require(Panel.ReadOnly && UiProbe.Notes.Contains(copy["skill.rebalance-scope"]) &&
-                    !UiProbe.Buttons.Contains(copy["skill.rebalance"]) && !Draw(copy["page.reset"]) &&
-                    !Draw(copy["skill.rebalance"]) && !enabled.Value && !tasks.Value && _advanced.Config.Saves == saves,
-                    "a guest reads the host's reset hint in either language without applying defaults or balance changes");
+                string rolesTitle = copy["host.enabled"], tasksTitle = copy["host.tasks"];
+                Require(Panel.ReadOnly && !UiProbe.Toggles[rolesTitle] && !UiProbe.Toggles[tasksTitle] &&
+                    UiProbe.Notes.Contains(copy["rats.off"]) &&
+                    UiProbe.Pins[rolesTitle] == 1 && UiProbe.Pins[tasksTitle] == 1 &&
+                    !UiProbe.Buttons.Contains(BoardText["board.reset-all"]) && !Draw(BoardText["board.reset-all"]) &&
+                    !UiProbe.Buttons.Contains(BoardText["board.reset-tab"]) && !Draw(rolesTitle) && !Draw(tasksTitle) &&
+                    !enabled.Value && !tasks.Value && _advanced.Config.Saves == saves,
+                    "a guest reads the host's disabled preset in either language without applying defaults or saving");
             }
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Notes.Contains(copy["skill.rebalance-scope"]) &&
-                UiProbe.Notes.Contains(copy["home.notice"]) && !UiProbe.Notes.Contains(copy["home.both-off"]) &&
-                !UiProbe.Notes.Contains(copy["skill.rebalance-current"]) && !UiProbe.Buttons.Contains(balance) &&
-                !Draw(balance) && _advanced.Config.Saves == saves && Presets.All(p => p.Entry.Value == p.Initial),
-                "a customized host preset cannot expose a write action or overwrite any guest value");
+            Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && UiProbe.FooterPin &&
+                UiProbe.Footer.StartsWith(BoardText["board.guest-note"] + " · ", StringComparison.Ordinal) &&
+                UiProbe.Changes.Count > 0 && !UiProbe.Buttons.Contains(BoardText["board.reset-all"]) &&
+                _advanced.Config.Saves == saves && Presets.All(p => p.Entry.Value == p.Initial),
+                "a customized host preset pins changes in the footer and note without exposing write actions or overwriting guest values");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
-                !Draw("职业对抗") && !Draw("任务异化") && !Draw("恢复本页默认") && !enabled.Value && !tasks.Value,
-                "neither guest feature switch nor a reset writes the local defaults");
-            OpenFeature("职业对抗");
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-            Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "the guest sees the host's four-rat preview");
-            Require(UiProbe.Toggles["快速下药"] && UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
-                !Draw("恢复本页默认"), "guests can inspect a room subpage without changing values or running resets");
+            Require(UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] &&
+                !Draw("职业对抗") && !Draw("任务异化") && !enabled.Value && !tasks.Value &&
+                UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)) &&
+                UiProbe.Toggles["快速下药"] && UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
+                UiProbe.Footer == BaseFooter() && UiProbe.FooterPin == (_qol != null),
+                "neither guest switches nor steppers write local defaults on the Match tab");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["Skilled rat cap"] == 5 && UiProbe.Notes.Contains("Versus roles") &&
-                UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
+            Require(UiProbe.Tab == "Match" && UiProbe.Steps["Skilled rat cap"] == 5 &&
+                UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) &&
                 UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
                 UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
-                UiProbe.Notes.Contains(copy["map.fast-poison"]) &&
                 !UiProbe.Toggles["Cage timing check"] && !Draw("Cage timing check") && MatchOption("CageCheck").Value &&
-                UiProbe.Notes.Contains(copy["map.cage-check"]) &&
-                !Draw("Skilled rat cap+") && !Draw("返回职业与任务") && slots.Value == 3 && !enabled.Value && !tasks.Value,
-                "a live update shows the host's preview and cap in the guest's language without changing local settings");
+                UiProbe.Toggles["Cage hunger multiplier"] && !Draw("Cage hunger multiplier") &&
+                !Draw("Skilled rat cap+") && slots.Value == 3 && !enabled.Value && !tasks.Value,
+                "a live update shows the host's preview, cap and match rules in the guest's language without changing local settings");
             CheckGuestSkills(copy);
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             Draw();
-            Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Steps["技能鼠上限"] == 5 &&
+            Require(UiProbe.Tab == "本局" && UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) &&
+                UiProbe.Steps["技能鼠上限"] == 5 &&
                 !UiProbe.Toggles["开笼时机判定"] && !Draw("开笼时机判定") && MatchOption("CageCheck").Value &&
                 UiProbe.Toggles["快速下药"] && !Draw("快速下药") && !MatchOption("FastPoison").Value &&
-                UiProbe.Notes.Contains(copy["map.fast-poison"]) &&
-                UiProbe.Buttons.Contains("返回职业与任务") && !UiProbe.Steps.ContainsKey("Skilled rat cap"),
-                "switching languages on the same snapshot keeps the active page, preview and cap");
-            BackToPage("职业与任务");
-            OpenFeature("任务异化");
-            Require(!UiProbe.Toggles["随机电话号码"] && !Draw("随机电话号码") && MatchOption("RandomPhone").Value,
-                "the host can disable random dialing without changing the guest's local preset");
-            Require(!UiProbe.Toggles["扩展任务池"] && !Draw("扩展任务池") && MatchOption("ExpandedGoals").Value,
-                "guest sees the host's disabled master without changing local settings");
-            OpenFeature("扩展任务池");
-            Require(UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
-                UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] &&
+                !UiProbe.Steps.ContainsKey("Skilled rat cap"),
+                "switching languages on the same snapshot keeps the active tab, preview and cap");
+            OpenTab("tasks");
+            Require(!UiProbe.Toggles["随机电话号码"] && !Draw("随机电话号码") && MatchOption("RandomPhone").Value &&
+                !UiProbe.Toggles["扩展任务池"] && !Draw("扩展任务池") && MatchOption("ExpandedGoals").Value &&
+                UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
+                !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] &&
                 !UiProbe.Toggles[RelightChinese] && !Draw(RelightChinese) && MatchOption("GoalRelight").Value &&
                 !UiProbe.Toggles[HeistChinese] && !Draw(HeistChinese) && MatchOption("GoalHeist").Value &&
-                !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw("恢复本页默认") && MatchOption("GoalOvens").Value,
-                "the guest can inspect a disabled feature but cannot edit its saved choices");
+                !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw(BoardText["board.reset-tab"]) &&
+                MatchOption("GoalOvens").Value,
+                "the guest can inspect disabled task features on the Tasks tab without editing saved choices");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(copy["pool.priority-note"]) &&
-                !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
-                UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
+            Require(UiProbe.Tab == "Tasks" &&
+                UiProbe.Toggles["Prioritize extra tasks"] && !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
+                !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
                 !UiProbe.Toggles[RelightEnglish] && !Draw(RelightEnglish) && MatchOption("GoalRelight").Value &&
                 !UiProbe.Toggles[HeistEnglish] && !Draw(HeistEnglish) && MatchOption("GoalHeist").Value &&
                 !Draw("Both microwaves") && !Draw("Both toilets") && MatchOption("GoalOvens").Value &&
-                MatchOption("GoalToilets").Value, "translated host options remain read-only");
+                MatchOption("GoalToilets").Value, "translated host task options remain read-only");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
-                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && !UiProbe.Toggles[RelightChinese] &&
-                UiProbe.Notes.Any(n => n.Contains("3/4")),
+            Require(!UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
+                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && !UiProbe.Toggles[RelightChinese],
                 "an incoming preset refreshes the three approved choices and keeps relight opt-in");
-            BackToPage("任务异化");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Notes.Contains(copy["map.random-phone"]) &&
+            Require(UiProbe.Toggles["随机电话号码"] &&
                 !UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药") &&
-                UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
-                !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "the task-only host leaves roles unchanged on the task page");
-            Require(!UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
-                !Draw("任务锁定") && !Draw("恢复本页默认") && !MatchOption("GoalLock").Value && !tasks.Value,
-                "the guest sees the host's lock without exposing retired options or writing local settings");
-            BackToPage("职业与任务");
-            Require(!UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && !enabled.Value && !tasks.Value,
-                "tasks can remain enabled when the host switches off roles");
-            OpenFeature("职业对抗");
-            Require(UiProbe.Notes.Contains(copy["rats.off"]) && UiProbe.Toggles["开笼时机判定"] && UiProbe.Steps["技能鼠上限"] == 5,
-                "disabled roles retain their preset without claiming to draw any roles");
+                !UiProbe.Toggles.ContainsKey("鼠夹与受伤") &&
+                !UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
+                !Draw("任务锁定") && UiProbe.Steps[copy["map.lock-time"]] == 30 && !Draw(copy["map.lock-time"] + "+") &&
+                !MatchOption("GoalLock").Value && !tasks.Value,
+                "the guest sees the host's task-only lock without exposing retired options or writing local settings");
+            OpenTab("match");
+            Require(!UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && !enabled.Value && !tasks.Value &&
+                UiProbe.Notes.Contains(copy["rats.off"]) && UiProbe.Toggles["开笼时机判定"] && UiProbe.Steps["技能鼠上限"] == 5,
+                "tasks remain enabled when the host switches off roles while retaining the role preset");
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            BackToPage("职业与任务");
-            OpenPage("老鼠职业");
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "restoring the snapshot restores the host roster and cap");
+            OpenTab("rats");
             Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles.Values.All(on => on) &&
                 !Draw("塔罗师") && !Draw("格斗家"), "guest quick toggles are inert");
-            OpenFeature("格斗家");
-            Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["挣脱所需按键（次）"] == 8 &&
-                !Draw("挣脱所需按键（次）+") && UiProbe.Notes.Count > 1 && !Draw("恢复本页默认"),
-                "the guest can read the fighter threshold and description without changing or resetting the page");
-            BackToPage("老鼠职业");
-            BackToPage("职业与任务");
-            OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 8 && RolePages(rats: false).All(style => UiProbe.Toggles[style.Page]) &&
+            Pick("格斗家");
+            Require(UiProbe.Steps.Count == 4 && UiProbe.Steps["挣脱所需按键（次）"] == 8 &&
+                !Draw("挣脱所需按键（次）+") && UiProbe.Notes.Count >= 1 && !Draw(BoardText["board.reset"]),
+                "the guest can read the fighter threshold and description without changing or resetting the pane");
+            OpenTab("chef");
+            Require(UiProbe.Items.Count == 9 && GuestRolePages(rats: false).All(style => UiProbe.Toggles[style.Page]) &&
                 !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者") && !Draw("赌徒"),
                 "the guest sees all eight read-only host switches");
-            OpenFeature("隐行者");
+            Pick("隐行者");
             Require(UiProbe.Notes.Contains(copy.Format("chef.cloak", 8, 1.5f, 1.5f)) &&
-                UiProbe.Notes.Contains(copy.Format("chef.cloak-move", 1, 50)) &&
                 UiProbe.Steps[copy["skill.cloak-enter"]] == 15 && UiProbe.Steps[copy["skill.cloak-exit"]] == 15 &&
                 UiProbe.Steps["渐显减速（%）"] == 65 && UiProbe.Steps[copy["skill.cloak-cd"]] == 8 &&
                 !Draw(copy["skill.cloak-cd"] + "+"),
-                "the Chinese snapshot restores the read-only fade timers, fade-in slowdown and post-cloak burst");
-            BackToPage("厨师流派");
-            BackToPage("职业与任务");
-            BackToRules();
+                "the Chinese snapshot restores the read-only fade timers, fade-in slowdown and cloak cooldown");
+            messages.Inject(0, ForGuest(budgetPacket), TestProtocol.Lobby);
+            Draw();
+            Require(UiProbe.Footer != null && UiProbe.Footer.Contains(BoardText["lobby.limit"]),
+                "a budget-trimmed snapshot surfaces the skipped-module notice in the guest footer");
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            Require(UiProbe.Footer != null && UiProbe.Footer.Contains(BoardText["lobby.limit"]),
+                "the skipped-module footer notice follows guest language changes");
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            messages.Inject(0, current, TestProtocol.Lobby);
+            Draw();
+            Require(UiProbe.Footer == BaseFooter(),
+                "restoring a complete snapshot clears the skipped-module footer notice");
         }
         if (_qol != null)
         {
-            OpenPage("房间与救援");
+            OpenTab("match");
             Require(!Draw("总人数-") && !Draw("逆风开笼"), "guests cannot change player limits or rescue rules");
-            BackToRules();
         }
-        OpenPage("模组状态");
-        Require(UiProbe.Notes.Contains("5 人 · 2 人已上报") && UiProbe.Notes.Any(note => note.Contains("· 你")) &&
-            UiProbe.Notes.Any(note => note.StartsWith("未检测到 3 (", StringComparison.Ordinal)) &&
-            UiProbe.Notes.Any(note => note.Contains("· 房主")), "the guest identifies the host, their own report and absent peers");
+        OpenTab("players");
+        Require(UiProbe.Status == "5 人 · 2 人已上报 · 未检测到 3" && UiProbe.StatusAlert &&
+            UiProbe.Items.Count == 5 && UiProbe.Items.Any(item => item.Contains("· 你")) &&
+            UiProbe.Items.Any(item => item.Contains("· 房主")),
+            "the guest identifies the host, their own report and absent peers on the Players tab");
+        Pick(UiProbe.Items.Single(item => item.Contains("· 你")));
+        Require(UiProbe.Notes.Contains("已报项一致"), "the guest sees their own matching report");
+        Pick("Player");
+        Require(UiProbe.Notes.SequenceEqual(new[] { "未检测到" }), "the guest sees absent peers as undetected");
         SokLoc.instance.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Mod status") && UiProbe.Notes.Contains("2 of 5 players reported") &&
-            UiProbe.Notes.Any(note => note.StartsWith("Not detected 3 (", StringComparison.Ordinal)) &&
-            !UiProbe.Notes.Any(note => note.Contains("未检测到")), "the status page and issue summary follow the guest language");
+        Require(UiProbe.Tab == "Players" && UiProbe.Status == "2 of 5 players reported · Not detected 3" && UiProbe.StatusAlert &&
+            UiProbe.Footer == BaseFooter() &&
+            !UiProbe.Status.Contains("未检测到") &&
+            UiProbe.Items.Any(item => item.Contains("· Host")) && UiProbe.Items.Any(item => item.Contains("· You")),
+            "the players tab, footer and status summary follow the guest language");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        BackToRules();
         Require(messages.Sent.Count == 2, "guest navigation and rejected edits send no additional messages");
         PressF8();
     }

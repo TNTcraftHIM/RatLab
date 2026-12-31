@@ -20,6 +20,8 @@ public sealed partial class Panel
     private const float AuditInterval = 0.25f;
     // 会一次抹掉很多改动的键要在这么多秒内再按一次。
     private const float ConfirmSeconds = 3f;
+    // 清扫每遍只恢复范围内最后一行，防止异常回调不接返回值时死循环。
+    private const int MaxSweepSteps = 512;
 
     /// <summary>按名单项的键找小图。随包的职业模块登记自己的图集，没有图的返回 null。</summary>
     internal static Func<string, Icon?> Icons;
@@ -64,7 +66,9 @@ public sealed partial class Panel
     private float _nextAudit;
     // 等下一帧执行的清扫。Tab 和 Under 为 null 表示不限；All 有值时不恢复默认，只把名单上的开关拨到这个值。
     private (bool Pending, string Tab, string Under, bool? All) _sweep;
-    private bool _swept;
+    private int _sweepSeen, _sweepTarget;
+    private (string Path, string Title, int Value) _sweepLast;
+    private readonly HashSet<(string Path, string Title, int Value)> _sweepSkip = new();
     private (string Id, float Until) _armed;
 
     private void Run(Module module, Where where)
@@ -139,6 +143,64 @@ public sealed partial class Panel
     private bool InSweep(string path) => (_sweep.Tab == null || _sweep.Tab == _zone) && (_sweep.Under == null ||
         path == _sweep.Under || path.StartsWith(_sweep.Under + "/", StringComparison.Ordinal));
 
+    private bool SweepHit(string path, string title, int value)
+    {
+        var key = (path, title, value);
+        if (_sweepSkip.Contains(key))
+            return false;
+        _sweepSeen++;
+        if (_sweepTarget == 0)
+        {
+            _sweepLast = key;
+            return false;
+        }
+        return _sweepSeen == _sweepTarget;
+    }
+
+    private void RunSweep()
+    {
+        if (_sweep.All.HasValue)
+        {
+            foreach (var module in _shown)
+                Run(module, Where.Sweep);
+            return;
+        }
+        // 从后往前每次只恢复范围内最后一行：开关拨回默认可能藏起后面的行，要先恢复它后面的项。
+        _sweepSkip.Clear();
+        (string Path, string Title, int Value) tried = default;
+        int triedAt = 0;
+        try
+        {
+            for (int step = 0; step < MaxSweepSteps; step++)
+            {
+                _sweepTarget = 0;
+                _sweepSeen = 0;
+                foreach (var module in _shown)
+                    Run(module, Where.Sweep);
+                if (_sweepSeen == 0)
+                    break;
+                // 回调没接返回值时，末尾还是同一行和同一值，跳过它继续恢复前面的项，也不致死循环。
+                if (triedAt == _sweepSeen && _sweepLast == tried)
+                {
+                    _sweepSkip.Add(tried);
+                    triedAt = 0;
+                    continue;
+                }
+                _sweepTarget = _sweepSeen;
+                _sweepSeen = 0;
+                tried = _sweepLast;
+                triedAt = _sweepTarget;
+                foreach (var module in _shown)
+                    Run(module, Where.Sweep);
+            }
+        }
+        finally
+        {
+            _sweepSkip.Clear();
+            _sweepTarget = 0;
+        }
+    }
+
     // 不画的几遍在这里处理叶子行。返回 false 时这一行照常画。scale 为 0 表示开关。
     private bool Quiet(Caption title, ref int value, int? initial, int scale, string now = null, string was = null)
     {
@@ -156,11 +218,9 @@ public sealed partial class Panel
                     Changed(_path, title.Value, now ?? Amount(value, scale), was ?? Amount(initial.Value, scale));
                 return true;
             case Where.Sweep:
-                if (!_sweep.All.HasValue && initial.HasValue && initial.Value != value && InSweep(_path))
-                {
+                if (!_sweep.All.HasValue && initial.HasValue && initial.Value != value && InSweep(_path) &&
+                    SweepHit(_path, title.Value, value))
                     value = initial.Value;
-                    _swept = true;
-                }
                 return true;
             default:
                 return true;
@@ -275,11 +335,9 @@ public sealed partial class Panel
                     // 全开全关只拨页签名单上的那一层。
                     bool? target = _sweep.All.HasValue ? _level == 1 && _zone == _sweep.Tab ? _sweep.All : null :
                         InSweep(path) ? initial : null;
-                    if (target.HasValue && target.Value != value)
-                    {
+                    if (target.HasValue && target.Value != value &&
+                        (_sweep.All.HasValue || SweepHit(path, title.Value, value ? 1 : 0)))
                         value = target.Value;
-                        _swept = true;
-                    }
                 }
                 bool named = title.Value.Length > 0;
                 if (named)
@@ -362,17 +420,16 @@ public sealed partial class Panel
 
         if (_sweep.Pending)
         {
-            // 开关改回默认以后，它管着的行可能才出现，所以多走几遍，直到没有行再变。
-            for (int pass = 0; pass < LobbyPage.MaxDepth && !ReadOnly; pass++)
+            try
             {
-                _swept = false;
-                foreach (var module in _shown)
-                    Run(module, Where.Sweep);
-                if (!_swept)
-                    break;
+                if (!ReadOnly)
+                    RunSweep();
             }
-            _sweep = default;
-            _nextAudit = 0;
+            finally
+            {
+                _sweep = default;
+                _nextAudit = 0;
+            }
         }
         if (Time.unscaledTime >= _nextAudit)
         {
@@ -432,6 +489,8 @@ public sealed partial class Panel
         }
         else
         {
+            if (_picked.TryGetValue(_tab, out string picked) && !_loose.Exists(m => m.Id == picked && TabOf(m) == _tab))
+                _picked.Remove(_tab);
             // 别的模组自己开的页签里，页签的主人排第一个，挂在它下面的照原来的顺序跟在后面。
             foreach (var module in _loose)
                 if (module.Id == _tab)
@@ -487,8 +546,18 @@ public sealed partial class Panel
         string note = _changes == 0 ? null : Text.Format(ReadOnly ? "board.host-changed" : "board.changed", _changes);
         // 客机这一页只能看。房规还没到或者读不出来时只有「玩家」一个页签，这句话写在哪一页都看得到的底边。
         if (ReadOnly)
-            note = _shown.Count == 0 ? Text[string.IsNullOrEmpty(_last) ? "lobby.wait" : "lobby.invalid"] :
-                note == null ? Text["board.guest-note"] : Text["board.guest-note"] + " · " + note;
+        {
+            if (!_validListing)
+                note = Text[string.IsNullOrEmpty(_last) ? "lobby.wait" : "lobby.invalid"];
+            else if (_shown.Count == 0 && _rootNotes.Count == 0)
+                note = Text["lobby.none"];
+            else
+            {
+                note = note == null ? Text["board.guest-note"] : Text["board.guest-note"] + " · " + note;
+                foreach (string line in _rootNotes)
+                    note += " · " + line;
+            }
+        }
         string arm = "tab:" + _tab;
         string reset = ReadOnly || !_changedTabs.Contains(_tab) ? null : Text[Armed(arm) ? "board.confirm" : "board.reset-tab"];
         string status = null;
@@ -507,6 +576,10 @@ public sealed partial class Panel
     {
         if (!RefreshPlayers(out var net, out var host))
             return;
+        if (_picked.TryGetValue(TabPlayers, out string picked) &&
+            (!ulong.TryParse(picked, NumberStyles.None, CultureInfo.InvariantCulture, out ulong pickedId) ||
+            !_players.ContainsKey(pickedId)))
+            _picked.Remove(TabPlayers);
         var reports = LobbySync.Reports;
         int index = 0;
         foreach (var entry in _players)

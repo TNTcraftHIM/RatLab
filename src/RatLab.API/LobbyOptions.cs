@@ -18,8 +18,10 @@ public sealed partial class Panel
     private readonly SortedDictionary<ulong, string> _players = new();
     private Listing _recording;
     private string _last;
-    private (string Language, int Registrations, string Host, string Guest) _locale;
+    private (string Language, int Registrations, int RolesCount, string Host, string Guest) _locale;
     private readonly List<Module> _replayed = new();
+    private readonly List<string> _rootNotes = new();
+    private bool _validListing;
 
     // 房主和客机共用一份声明。表头进入子页，E 回到上一级，按钮动作不会进入快照。
     private sealed class Listing
@@ -215,22 +217,28 @@ public sealed partial class Panel
     {
         string data = LobbySync.Snapshot;
         LobbySync.Reports.TryGetValue(NetworkManager.ServerClientId, out string host);
-        var locale = (TextTable.Language, _registrations, host, LobbySync.Local);
+        var locale = (TextTable.Language, _registrations, Roles.All.Count, host, LobbySync.Local);
         if (_last == data && _locale == locale)
             return _replayed.Count > 0;
         _last = data;
         _locale = locale;
         _replayed.Clear();
+        _rootNotes.Clear();
+        _validListing = false;
+        _nextAudit = 0;
         if (string.IsNullOrEmpty(data))
             return false;
         bool sameApi = LobbySync.VersionOf(host, Id) == Version && LobbySync.VersionOf(LobbySync.Local, Id) == Version;
-        var root = LobbyPage.Read(data, id => LocalModule(id)?.Tables, sameApi);
+        var root = LobbyPage.Read(data, LocalTables, sameApi);
         if (root == null)
             return false;
+        _validListing = true;
         Prepare(root);
         foreach (var row in root.Rows)
             if (row.Child != null)
                 _replayed.Add(new Module(row.Child.Path, null, row.Child.Title, row.Child.Draw, false, row.Child.Tab));
+            else if (row.Kind == 'D' && !string.IsNullOrWhiteSpace(row.Label))
+                _rootNotes.Add(Text.HasTranslation("lobby.limit", row.Label) ? Text["lobby.limit"] : row.Label);
         return _replayed.Count > 0;
     }
 
@@ -248,6 +256,26 @@ public sealed partial class Panel
         if (version == null || version != LobbySync.VersionOf(_locale.Host, id))
             return null;
         return Modules.Find(module => module.Id == id);
+    }
+
+    // 登记职业的词表跟在职业页后面，客机同版时一并拿来换成本机语言。
+    private Dictionary<string, TextTable> LocalTables(string id)
+    {
+        var module = LocalModule(id);
+        if (module == null)
+            return null;
+        if (id != "ratlab.advanced" || Roles.All.Count == 0)
+            return module.Tables;
+        var tables = new Dictionary<string, TextTable>(module.Tables, StringComparer.Ordinal);
+        foreach (var role in Roles.All)
+        {
+            if (role.Words == null || tables.ContainsKey(role.Words.Name))
+                continue;
+            string version = LobbySync.VersionOf(_locale.Guest, role.Guid);
+            if (version != null && version == LobbySync.VersionOf(_locale.Host, role.Guid))
+                tables.Add(role.Words.Name, role.Words);
+        }
+        return tables;
     }
 
     // 上报和比对只用 GUID。内置模块在详情里附短号，第三方保留完整标识。

@@ -1,5 +1,8 @@
+using System;
 using System.Linq;
 using RatLab.API;
+using Unity.Netcode;
+using UnityEngine;
 
 // Rules of the board itself. The modules are registered here, so no bundled setting has to change.
 internal static partial class Scenarios
@@ -11,6 +14,7 @@ internal static partial class Scenarios
             Draw("panel");
         CheckResetOrder();
         CheckTabOwnerFirst();
+        CheckSkippedModuleNotice();
     }
 
     // A switch that defaults to off hides its rows as soon as a reset turns it off.
@@ -76,5 +80,109 @@ internal static partial class Scenarios
                 "the owner of a tab is listed first and shown first, found " + string.Join("/", UiProbe.Items));
         }
         Draw();
+    }
+
+    // When a host skips a module that exceeds the 32 KiB snapshot budget, the root-level notice
+    // reaches the guest's board footer, follows language switches, and clears on a clean snapshot.
+    private static void CheckSkippedModuleNotice()
+    {
+        var previous = NetworkManager.Singleton;
+        var language = SokLoc.instance.CurrentLanguage;
+        float time = Time.time;
+        var canvas = GameCanvas.instance;
+        try
+        {
+            canvas.SetScreen<GameScreen>();
+            var guest = NetworkManager.Singleton = new NetworkManager { LocalClientId = 1 };
+            Draw();
+            var report = guest.CustomMessagingManager.Sent.Single();
+            var host = NetworkManager.Singleton = new NetworkManager { IsHost = true };
+            host.ConnectedClients.Add(0, new object());
+            host.ConnectedClients.Add(1, new object());
+            byte[] skippedPacket, cleanPacket, onlySkippedPacket = null;
+            if (_qol == null && _advanced == null)
+            {
+                using (Panel.RegisterOptions("test.huge", "超大", p => p.Note(new string('x', 33000)), false))
+                {
+                    Draw();
+                    host.CustomMessagingManager.Inject(1, report.Bytes, report.Channel);
+                    Time.time += .375f;
+                    Draw();
+                    Time.time += .5f;
+                    Draw();
+                    onlySkippedPacket = host.CustomMessagingManager.Sent.Last(m => m.Id == 1).Bytes;
+                }
+            }
+            using (Panel.RegisterOptions("test.kept", "保留", p => p.Note("kept"), false))
+            {
+                using (Panel.RegisterOptions("test.huge", "超大", p => p.Note(new string('x', 33000)), false))
+                {
+                    Draw();
+                    host.CustomMessagingManager.Inject(1, report.Bytes, report.Channel);
+                    Time.time += .375f;
+                    Draw();
+                    Time.time += .5f;
+                    Draw();
+                    skippedPacket = host.CustomMessagingManager.Sent.Last(m => m.Id == 1).Bytes;
+                }
+                Time.time += .375f;
+                Draw();
+                Time.time += .5f;
+                Draw();
+                cleanPacket = host.CustomMessagingManager.Sent.Last(m => m.Id == 1).Bytes;
+            }
+            string skippedRules = PublishedRules(skippedPacket);
+            Require(skippedRules.StartsWith("P\t\t\nD\t", StringComparison.Ordinal) &&
+                !skippedRules.Contains("test.huge") && skippedRules.Contains("P\ttest.kept\t"),
+                "host snapshot skips the oversized module and writes the root-level limit notice");
+
+            NetworkManager.Singleton = guest;
+            Draw();
+            var messages = guest.CustomMessagingManager;
+            byte[] Rebind(byte[] packet)
+            {
+                var copy = (byte[])packet.Clone();
+                Array.Copy(messages.Sent.Last().Bytes, 1, copy, 1, sizeof(uint));
+                return copy;
+            }
+            if (onlySkippedPacket != null)
+            {
+                messages.Inject(0, Rebind(onlySkippedPacket), TestProtocol.Lobby);
+                PressF8();
+                Require(Panel.ReadOnly && UiProbe.Footer != null && UiProbe.Footer.Contains(BoardText["lobby.limit"]) &&
+                    !UiProbe.Footer.Contains(BoardText["lobby.invalid"]),
+                    "when every module exceeds the budget, the guest still sees the limit notice instead of invalid rules");
+                PressF8();
+            }
+            messages.Inject(0, Rebind(skippedPacket), TestProtocol.Lobby);
+            PressF8();
+            Require(Panel.ReadOnly && UiProbe.Footer != null && UiProbe.Footer.Contains(BoardText["lobby.limit"]),
+                "guest sees the skipped-module notice in the board footer");
+            OpenTab("more");
+            Require(UiProbe.Items.Contains("保留") && !UiProbe.Items.Contains("超大"),
+                "guest still sees modules that fit alongside the footer notice");
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            Require(UiProbe.Footer != null && UiProbe.Footer.Contains(BoardText["lobby.limit"]) &&
+                UiProbe.Footer.Contains("unavailable"),
+                "the skipped-module footer notice follows guest language switches");
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            messages.Inject(0, Rebind(cleanPacket), TestProtocol.Lobby);
+            Draw();
+            Require(UiProbe.Footer != null && UiProbe.Footer.StartsWith(BoardText["board.guest-note"], StringComparison.Ordinal) &&
+                !UiProbe.Footer.Contains(BoardText["lobby.limit"]),
+                "a clean snapshot clears the skipped-module notice from the guest footer");
+            PressF8();
+        }
+        finally
+        {
+            SokLoc.instance.CurrentLanguage = language;
+            NetworkManager.Singleton = previous;
+            Time.time = time;
+            canvas.SetScreen<LobbySettingsScreen>();
+            Draw();
+            if (!UiProbe.Expanded)
+                Draw("panel");
+        }
     }
 }
