@@ -31,12 +31,9 @@ public sealed partial class TrioProbe
         _marks = true;
         _miss = miss;
         var cast = Advanced("Cast");
-        int Offset(string field) => System.Runtime.InteropServices.Marshal.OffsetOf(cast, field).ToInt32();
         Require("mark wire contract", (int)Enum.Parse(Advanced("EffectKind"), "MoleMark") == MoleMarkKind &&
             (int)Enum.Parse(Advanced("EffectKind"), "ShepherdJump") == JumpKind &&
-            (int)Enum.Parse(Advanced("EffectKind"), "Echo") == EchoKind &&
-            Offset("Kind") == 0 && Offset("Actor") == 4 && Offset("Start") == 12 &&
-            Offset("X") == 20 && Offset("Y") == 24 && Offset("Z") == 28 && Offset("Yaw") == 32);
+            (int)Enum.Parse(Advanced("EffectKind"), "Echo") == EchoKind);
         harmony.Patch(AccessTools.Method(_session, "Emit"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveEmission)));
         if (Host)
         {
@@ -120,8 +117,13 @@ public sealed partial class TrioProbe
             $"until={BitConverter.DoubleToInt64Bits(until)} xyz={PointKey(point)} empty={empty} valid={valid}");
     }
 
-    private static void ReceivedMark(ulong sender, uint epoch, ulong actor, double until, Vector3 point, float yaw)
+    private static void ReceivedMark(ulong sender, Packet packet)
     {
+        uint epoch = packet.Epoch;
+        ulong actor = packet.Get<ulong>("Actor");
+        double until = packet.Get<double>("Start");
+        var point = new Vector3(packet.Get<float>("X"), packet.Get<float>("Y"), packet.Get<float>("Z"));
+        float yaw = packet.Get<float>("Yaw");
         bool empty = _markPhase == 2;
         _gotMark++;
         bool valid = Shell && !Host && sender == NetworkManager.ServerClientId && epoch == _epoch && epoch == Epoch &&
@@ -131,7 +133,7 @@ public sealed partial class TrioProbe
         _badPacket |= !valid;
         _expires = until;
         _fixedPoint = point;
-        Log($"mark-rx kind={MoleMarkKind} bytes=40 epoch={epoch} from={sender} actor={actor} " +
+        Log($"mark-rx kind={MoleMarkKind} bytes={packet.Bytes} epoch={epoch} from={sender} actor={actor} " +
             $"until={BitConverter.DoubleToInt64Bits(until)} xyz={PointKey(point)} empty={empty} valid={valid}");
     }
 

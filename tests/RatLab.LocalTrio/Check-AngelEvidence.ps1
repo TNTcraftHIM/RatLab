@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario Angel
-$peers = Read-SeatPeers ('angel|ritual |retired sight |unexpected angel |OK angel score |OK angel state retired |' +
+$peers = Read-SeatPeers ('angel|ritual |retired sight |OK angel score |OK angel state retired |' +
     'OK same pre-draw original scores |OK (ghost|mouse) (has native owner controls|retains native ownership)')
 
 # A shared identity cannot be invented independently by the observer or borrowed from a live object.

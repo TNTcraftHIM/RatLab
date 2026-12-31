@@ -7,7 +7,7 @@
     <EnableDefaultCompileItems Condition="'$(GoalsPair)' == 'true'">false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup Condition="'$(GoalsPair)' == 'true'">
-    <Compile Include="../RatLab.GoalsPair/*.cs;HudCapture.cs;Isolation.cs;LoopbackTransport.cs;../RatLab.LocalTrio/TrioIsolation.cs" />
+    <Compile Include="../RatLab.GoalsPair/*.cs;HudCapture.cs;Isolation.cs;LoopbackTransport.cs;Packet.cs;../RatLab.LocalTrio/TrioIsolation.cs" />
     <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(GoalsPair)' != 'true'">

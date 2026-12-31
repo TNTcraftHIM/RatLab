@@ -5,6 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 $versionPattern = [regex]::Escape((Get-RatLabVersion))
 $reader = "$PSScriptRoot/Check-TrioEvidence.ps1"
 & $reader -Destination $Destination -Token $Token *> $null
@@ -80,6 +81,10 @@ try {
         $peer = @('host','one','two')[($old - 44) % 3]
         Test-RoomsRejection $peer $channel "Advanced channel ratlab.advanced.v$old idle" 'Advanced channel'
     }
+    foreach ($kind in $RatLabWire.Keys) {
+        Test-RoomsRejection host "${kind}:$($RatLabWire[$kind])" "${kind}:$($RatLabWire[$kind] - 1)" 'wire='
+    }
+    Test-RoomsRejection two " settings=$RatLabSettings" " settings=$($RatLabSettings - 1)" 'wire='
     Test-RoomsRejection host 'cage timing is inactive without roles' 'cage timing active' 'cage timing is inactive'
     Test-RoomsRejection host 'manual rooms 16 and 17 use codes 25 and 26' 'manual rooms swapped' 'manual rooms 16 and 17'
     Test-RoomsRejection two 'manual rooms 7 to 10 and 12 to 15 keep codes 17 to 24' 'manual rooms unavailable' 'manual rooms 7 to 10'

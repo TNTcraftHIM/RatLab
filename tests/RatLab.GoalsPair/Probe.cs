@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
@@ -164,7 +163,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _lobby = api.GetType("RatLab.API.LobbySync", true);
             if (Host)
                 InstallDraw(harmony);
-            harmony.Patch(AccessTools.Method(_session, "Receive"),
+            harmony.Patch(AccessTools.Method(_session, "Handle"),
                 prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
             if (Native)
                 ObserveNative(harmony);
@@ -242,16 +241,13 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(SokLoc.instance.CurrentLanguage == chinese && GameSettings.Current.LanguageName == priorLanguage, "in-memory Chinese labels");
         var plugins = Chainloader.PluginInfos;
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
-        int Size(string name) => Marshal.SizeOf(_session.Assembly.GetType("RatLab.Advanced." + name, true));
         Require(typeof(TrioProbe).Assembly.GetName().Version == new Version(ProbeBuild.Version + ".0") &&
             string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
             p.Value.Metadata.Version.ToString() == ProbeBuild.Version) &&
-            (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
-            Size("Frame") == 378 && Size("Tuning") == 66 && Size("TaskFrame") == 29 &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "TaskFrameBytes") == TaskFrameBytes,
+            (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version,
             "runtime plugin set and protocol");
-        Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} tasks={Read(_session, "TaskFrameBytes")}");
+        Log($"channel={Read(_session, "Channel")} {Packet.Layout()}");
         string ids = string.Join(",", actual.Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids}");
         yield return Gate("modules", ids, 85);
