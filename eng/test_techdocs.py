@@ -32,6 +32,7 @@ RETIRED_TUNING_FIELDS = (
     "PatrolSpeedTenths", "PatrolChaseTenths",
     "TarotCooldown",
     "GambleRange", "GambleSeconds", "GambleCooldown",
+    "BreathSeconds", "BreathCd", "BreathWait", "BreathCharge", "HiddenUntil",
 )
 
 RETIRED_PATTERNS = (
@@ -135,7 +136,7 @@ class TechnicalDocsTests(unittest.TestCase):
     def test_retired_list_disjoint_from_live_tuning(self):
         self.assertEqual(
             self.tuning,
-            ["ChefCd", "BreathSeconds", "BreathCd", "CageCd"],
+            ["ChefCd", "CageCd"],
         )
         self.assertEqual(set(), set(RETIRED_TUNING_FIELDS) & set(self.tuning))
 
@@ -146,6 +147,7 @@ class TechnicalDocsTests(unittest.TestCase):
         self.assertEqual(choice_bytes, 6)
         self.assertEqual(self.role_counts["Rats"], 29)
         self.assertEqual(self.role_counts["Chefs"], 34)
+        self.assertEqual(len(self.tuning) + self.role_counts["Rats"] + self.role_counts["Chefs"], 65)
 
     def test_technical_docs_have_no_retired_tuning_or_wire_references(self):
         self.assertEqual([], list(doc_problems(self.texts, self.messages)))

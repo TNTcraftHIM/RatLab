@@ -53,20 +53,17 @@ internal static class CageMove
             return;
         if (chef.PossibleInteractables.Count == 0 && door.CanBeInteractedBy(chef))
             chef.PossibleInteractables.Add(door);
-        else if (chef.HeldObject)
-            CageHint.Observe(chef, "cage.hands");
     }
 
     private static bool Available(TrapRatInteractable cage, ChefController chef, out string reason)
     {
         reason = null;
-        if (!cage || !cage.IsSpawned)
+        if (!cage || !cage.IsSpawned || chef.IsHoldingItem ||
+            GameManager.instance.ChefControllers.Exists(c => c && c.HeldRat))
             return false;
-        reason = chef.IsHoldingItem ? "cage.hands" :
-            cage.CageDoorInteractable.IsOpenVar.Value ? "cage.open" :
+        reason = cage.CageDoorInteractable.IsOpenVar.Value ? "cage.open" :
             !(Distance(chef) <= Balance.CageMoveReach) ? "cage.closer" :
-            cage.GetRatReport().CaughtCount != 0 ? "cage.occupied" :
-            GameManager.instance.ChefControllers.Exists(c => c && c.HeldRat) ? "cage.hands" : null;
+            cage.GetRatReport().CaughtCount != 0 ? "cage.occupied" : null;
         return reason == null;
     }
 

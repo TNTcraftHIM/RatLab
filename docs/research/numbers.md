@@ -91,7 +91,6 @@
 | 机器厨师在场 15 秒，看 10 米远 | `Scarecrow` `Sentry.cs Range` | 没有依据 · 只能试玩 | 在场占冷却的 33%～45% | 记派出一次发现几只鼠 |
 | 折返、搬笼、快速下药都读条 0.8 秒 | `RecallWindupTenths` `CageMove.cs __result` `PoisonGuard.cs Seconds` | 没有依据 · 只能试玩 | 三个不相干的动作用同一个数，只有折返能调。厨师停 0.8 秒让出 2.56 米。原版[下药 3 秒][动作] | 看读条途中有没有鼠跑掉 |
 | 搬笼冷却 60 秒，伸手 2.5 米，新位离旧位 2 米、离人 1.8 米以上 | `CageCd` `Rules/Balance.cs CageMoveReach` `CageMove.cs Distance` | 没有依据 · 只能试玩 | 没有记录 | 记搬走后救援多走几秒 |
-| 屏息趴满 0.6 秒，维持 5 秒，冷却 20 秒 | `Rules/Breath.cs Windup` `BreathSeconds` `BreathCd` | 没有依据 · 只能试玩 | 约四分之一时间能屏息 | 看鼠有没有因此撞上厨师 |
 | 隐身冷却 8 秒 | `CloakCd` | 没有依据 · 只能试玩 | 没有记录 | 看厨师是不是一直隐身 |
 | 决斗 10 秒、3 发，鼠每秒跑 3 米 | `DuelSeconds` `DuelShots` `Rules/DuelState.cs RatSpeed` | 没有依据 · 只能试玩 | 鼠速是平时冲刺的 1.8 倍，从 3.8 降到 3，没写原因 | 记命中率，太悬殊就先调鼠速 |
 | 决斗落败眩晕 1.5 秒 | `DuelStunTenths` | 没有依据 · 只能试玩 | 用过 1.25、3、1.5。原版眩晕都在 5 秒以上，但眩的是鼠 | [对照卡](pressure-playtest.md#四局一组)比 3 和 1.5 |

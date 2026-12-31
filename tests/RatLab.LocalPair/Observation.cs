@@ -43,7 +43,8 @@ public sealed partial class PairProbe
         "PatrolSpeedTenths", "PatrolChaseTenths", "TarotCooldown", "ScoutRest", "SwapCd", "SwapCost",
         "ThunderCd", "TricksterCd", "WispOpacity", "RotationSeconds",
         "SpiritRest", "PuppetCost", "PuppetDrainTenths", "PuppetCd",
-        "GunRecallCd", "DuelSeconds", "DuelShots", "DuelStunTenths"
+        "GunRecallCd", "DuelSeconds", "DuelShots", "DuelStunTenths",
+        "BreathSeconds", "BreathCd"
     };
     // Registered-role settings on both machines. The guest keeps its own values even when the host overrides them for the match.
     private static readonly (string Role, string Key, int Host, int Guest)[] NumberPresets =
@@ -140,6 +141,7 @@ public sealed partial class PairProbe
             (bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck") == Host);
         Require("local presets differ from the host and moved settings are gone",
             RetiredSkills.All(key => !config.TryGetEntry<int>("Skills", key, out _)) &&
+            !config.TryGetEntry<bool>("Chef", "Breath", out _) &&
             NumberPresets.All(n => RoleBook.Number(n.Role, n.Key).Value == (Host ? n.Host : n.Guest)));
         static byte Flag(string name) => Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), name));
         Require("advanced channel and feature flags", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&

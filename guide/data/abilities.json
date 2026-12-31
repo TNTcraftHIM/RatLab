@@ -674,7 +674,7 @@
         "intent": "隐去身影，走到鼠队准备经过的路口，选准时机显形拦截。",
         "mechanisms": ["信息与误导", "交互与任务", "机动与位置"],
         "trigger": "空手按左 Shift 或手柄 RT，响两声定位铃，1.5 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.5 秒显形。铃声间隔随两段时长调整，不额外震动。渐隐不减速，完全隐身时加速 30%。显形中段降至原来的 35%，完全显形后短冲 1 秒，峰值加速 50%。隐身不限时，过渡中不能切换。默认完全显形后冷却 8 秒。",
-        "cost": "默认完全显形后冷却 8 秒。起手打断屏息。完全显形前不能抓鼠、拿物、操作机关、搬笼或屏息。按使用键显形不会自动抓鼠。",
+        "cost": "默认完全显形后冷却 8 秒。完全显形前不能抓鼠、拿物、操作机关或搬笼。按使用键显形不会自动抓鼠。",
         "resourceKey": "self.cloak.hide",
         "counter": "进出隐身时脚步和心跳音乐照常。听到显形第一声定位铃就改道。侦察员开启侦察后仍能看到轮廓。",
         "metric": "固定路线和起始距离，分别记录两段过渡与完全隐身时的行进距离、定位铃被察觉的时刻、侦察员改道次数和显形后 2 秒内抓获率。",
@@ -694,7 +694,6 @@
           {"op": "block_grab", "effect": "完全显形前不能抓鼠", "source": "src/RatLab.Advanced/CloakGuard.cs#Grab"},
           {"op": "block_pickup", "effect": "完全显形前不能拿物", "source": "src/RatLab.Advanced/CloakGuard.cs#PickUp"},
           {"op": "block_interactions", "effect": "完全显形前不能操作机关", "source": "src/RatLab.Advanced/CloakGuard.cs#PrepareInteractions"},
-          {"op": "block_breath", "effect": "从起手到完全显形不能叠加屏息", "source": "src/RatLab.Advanced/Stealth.cs#Tick"},
           {"op": "start_cooldown", "effect": "显形结束时开始冷却，默认 8 秒", "source": "src/RatLab.Advanced/Chefs/Phantom.cs#OnStop"}
         ],
         "purpose": "潜入",
@@ -705,7 +704,7 @@
           "tell": ["position_bells", "scout_counter"],
           "conceal": ["fade_body", "hide_flashlight", "mute_footsteps", "mute_proximity", "suppress_scare"],
           "push": ["boost_hidden"],
-          "risk": ["slow_transition", "block_grab", "block_pickup", "block_interactions", "block_breath"]
+          "risk": ["slow_transition", "block_grab", "block_pickup", "block_interactions"]
         },
         "cases": [
           {"name": "隐身加速接近", "results": ["conceal", "push"], "used": true},
@@ -813,7 +812,7 @@
         "tags": ["主动追猎", "方向脚印", "分析脚印", "实时关押数"],
         "atoms": [
           {"op": "start_hunt", "effect": "只在空手且当前窗口已结束时开新窗口，按房主时间确定结束点", "source": "src/RatLab.Advanced/Hunt.cs#Begin"},
-          {"op": "start_cooldown", "effect": "发动成功即消耗本人的主技机会，打断屏息", "source": "src/RatLab.Advanced/Roles/RoleClock.cs#Use"},
+          {"op": "start_cooldown", "effect": "发动成功即消耗本人的主技机会", "source": "src/RatLab.Advanced/Roles/RoleClock.cs#Use"},
           {"op": "count_captives", "effect": "实时统计笼内活鼠，排除内鬼。超过 3 只仍按 3 只计。被救或死亡后重算", "source": "src/RatLab.Advanced/Hunt.cs#Count"},
           {"op": "sample_steps", "effect": "厨师本机沿合格鼠连续落地移动取样，不跨墙、过洞或跳跃补线", "source": "src/RatLab.Advanced/TrailView.cs#Sample"},
           {"op": "show_trail", "effect": "追猎期间只画近处可见的脚印。关押 0、1、2、3 只及以上时分别保留 4、7、7.5、8 秒。暖色爪尖指向当时行进方向", "source": "src/RatLab.Advanced/TrailView.cs#Draw"},
@@ -1079,36 +1078,6 @@
         ],
         "reason": "同一时刻的一批位置计一次线索。沿用原设计估值。报点传送单独计算。报点加速、内鬼描边和透视不在此项计分。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
-      }
-    ]
-  },
-  {
-    "id": "breath",
-    "name": "屏息",
-    "kind": "tool",
-    "duty": "通用",
-    "moves": [
-      {
-        "id": "breath.hide",
-        "name": "屏息",
-        "intent": "让老鼠晚一点察觉厨师接近，抢先抓住路过的鼠。",
-        "mechanisms": ["信息与误导"],
-        "trigger": "房主启用屏息后，厨师空手且没有替身时，按 C 或手柄 L3 趴满 0.6 秒，贴笼也能用。隐行者完全显形前不能屏息。",
-        "cost": "须保持趴姿。屏息结束后个人冷却 20 秒，再用须重新趴下。趴下不足 0.6 秒就起身不消耗冷却。",
-        "resourceKey": "self.breath.hide",
-        "counter": "继续听脚步或用侦察看真身。厨师起身、拿物、抱鼠或发动主技会打断屏息。",
-        "metric": "固定埋伏位置，对照屏息前后第一次接近时抓住老鼠的比例。",
-        "tags": ["姿势", "接近音乐"],
-        "atoms": [
-          {"op": "start_stealth", "effect": "趴满后开启最长 5 秒的屏息窗口", "source": "src/RatLab.Advanced/Rules/Breath.cs#Tick"},
-          {"op": "hide_proximity", "effect": "屏息期间，厨师靠近时不会引起老鼠的接近音乐变化", "source": "src/RatLab.Advanced/BreathAudio.cs#Distance"}
-        ],
-        "purpose": "潜入",
-        "baseline": "原版接近音乐随真人位置变化。",
-        "groups": {"process": ["start_stealth"], "silence": ["hide_proximity"]},
-        "cases": [{"name": "屏息确实生效", "results": ["silence"], "used": true}, {"name": "准备被打断", "results": [], "used": false}],
-        "reason": "屏息只减少一种线索，未消除脚步和轮廓。空手趴姿与准备时间限制起手，生效中持续保持姿态限制行动。",
-        "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]
   },

@@ -223,7 +223,7 @@ The shared rules are here:
 - **Match → Versus roles** has **Roles for all** and the lobby role preview.
 - **Match → Cage** has the timing check, cage hunger, faster rescue and Sudoku rescue.
 - **Match → Injuries & poison** has traps, poison-coated traps, the bait alert and quick poisoning.
-- **Chef → Chef utilities** has acceleration while carrying a rat, holding your breath and moving the empty cage.
+- **Chef → Chef utilities** has acceleration while carrying a rat and moving the empty cage.
 
 **Base cooldown**, also under **Chef utilities**, sets the time for up to 7 starting rats (default 30 seconds, range 5–120) and shortens automatically with more rats.
 
@@ -257,7 +257,7 @@ The host can adjust these defaults for the next round.
 | Hunter | Readings repeat at 3s intervals. Each marker lasts 1.5s. |
 | Warden | The robot chef patrols at 1.6 m/s and chases at 2.8 m/s. |
 
-The skill bar shows your rat role or chef style on the left and your current action or status on the right. Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs. While held or sprinting without spending stamina, you see only the extra Fullness drain.
+The skill bar shows your rat role or chef style on the left and your current action or status on the right. When **Move empty cage** is enabled, chefs also see a **Move cage** bar directly above the style bar showing the Interact keycap and whether it is ready (**Hold on empty cage**), needs empty hands or is cooling down. Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs. While held or sprinting without spending stamina, you see only the extra Fullness drain.
 
 ## Rat roles
 
@@ -414,8 +414,7 @@ If you clear the trial, only the Exiler gets the message **The rat cleared the t
 ### Chef utilities
 
 - **Carry speed boost** starts on. It increases walking and crouch-walking acceleration only while you carry a rat. The bonus is zero for up to 3 starting rats, 15% at 6, 25% at 8 and 35% at 12 or more. In between, the bonus rises linearly, rounded to the nearest whole percentage point. It has no effect when you’re empty-handed or carrying an item.
-- **Hold breath** starts on. Go prone with empty hands (C or L3) for 0.6 seconds to hide your heartbeat for up to 5 seconds. Standing up, picking something up or using your main skill ends the effect. The default cooldown is 20 seconds. Go prone again to restart it.
-- **Move empty cage** starts on in Versus roles. The host can change it under **F8 → Chef → Chef utilities**. When enabled, a reminder appears in the lower left during the chef’s role intro. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. Releasing the key or looking away cancels the move.
+- **Move empty cage** starts on in Versus roles. The host can change it under **F8 → Chef → Chef utilities**. When enabled, a **Move cage** status bar stays directly above the chef style bar at the lower left (hidden if turned off), showing the Interact keycap (E by default, following rebinds and controller prompts) and whether it is ready (**Hold on empty cage**, green), needs empty hands or is cooling down (grey). Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. When aiming at a cage you cannot move, the lower-left hint line shows only cage blockers (a rat is inside, the door is open, someone is unlocking it, or move closer) without repeating cooldown or empty-hand messages. Releasing the key or looking away cancels the move.
   - If the bar fills and no spot is available, keep aiming at the cage. Only the chef sees “No open spot. Release and try again.” in the lower left. There’s no cooldown for this attempt. Release **Use**, then hold it again for 0.8 seconds to retry.
   - A successful move marks the new cage location and starts a 60-second cooldown by default. If a guest sees the notice before the cage moves on their screen, the minimap updates when the new position arrives. The notice appears only once.
 

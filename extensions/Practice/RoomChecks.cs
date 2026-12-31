@@ -260,11 +260,21 @@ internal static partial class RoomChecks
         // 原版键帽可同时列出键盘和手柄，练习说明只列当前设备。
         string moveLesson = PracticeHud.Copy.Prompt("chef.move", HudArt.Binding("Interact_Use"));
         var status = screen.transform.Find("RatLab Skill/CageMove")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var hud = new TextTable(typeof(NativeHud), "hud");
+        var bar = screen.transform.Find("RatLab Skill")?.GetChild(1);
+        var barName = bar?.Find("Skill")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var barValue = bar?.Find("Time")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var barKey = bar?.Find("Keycap/Key")?.GetComponent<TMPro.TextMeshProUGUI>();
+        var barFill = bar?.Find("Reserve")?.GetComponent<SlicedFilledImage>();
         bool MoveRow(InteractElement e) => e && e.isActiveAndEnabled && e.Enable && e.InteractText.text == action;
         var prompt = screen.InteractElements.FirstOrDefault(MoveRow);
         Check("the door shows one localized hold with the current binding and 0.8s duration", prompt &&
             prompt.ControlText.text == hold && action.Contains("0.8") && screen.InteractElements.Count(MoveRow) == 1 &&
             status && !status.isActiveAndEnabled);
+        Check("move cage bar is ready with the interact binding", bar && bar.gameObject.activeInHierarchy &&
+            barName?.text == hud["cage.name"] && barValue?.text == hud["cage.ready"] &&
+            barKey && barKey.gameObject.activeInHierarchy && barKey.text == HudArt.Binding("Interact_Use") &&
+            barFill && Mathf.Abs(barFill.fillAmount - 1f) < .001f);
         var canvas = (RectTransform)GameCanvas.instance.MyCanvas.transform;
         var hint = prompt ? prompt.InteractText.rectTransform : null;
         var corner = hint ? Rect.PointToNormalized(canvas.rect,
@@ -357,7 +367,6 @@ internal static partial class RoomChecks
             Vector3.Distance(Exercises.Board.transform.position, cage.transform.position) < 1.2f &&
             CageMove.Remaining(chef.OwnerClientId) > 59);
         var cagePin = screen.GetAlertWithId("ratlab-cage");
-        var hud = new TextTable(typeof(NativeHud), "hud");
         string place = CageMove.Name((int)cage.LocationVar.Value);
         Check("a silent five-second word marks the moved cage",
             SignalPin(cagePin, hud["cage.marker"]) && cagePin.MaxTime == 5 &&
@@ -378,11 +387,15 @@ internal static partial class RoomChecks
             h.collider.GetComponentInParent<CageDoorInteractable>() == door ||
             h.collider.GetComponentInParent<TrapRatInteractable>() == cage);
         int left = Mathf.CeilToInt(Jobs.State(chef).MoveWait);
-        Room.Trace($"Cage cooldown aimed={aimed} left={left} visible={status && status.isActiveAndEnabled} " +
-            $"text={status?.text} center={center && center.gameObject.activeInHierarchy}");
-        Check("aiming at the moved cage shows only the remaining cooldown in the status area",
-            aimed && status && status.isActiveAndEnabled && (!center || !center.gameObject.activeInHierarchy) &&
-            (status.text == hud.Format("cage.cooldown", left) || status.text == hud.Format("cage.cooldown", left + 1)));
+        Room.Trace($"Cage cooldown aimed={aimed} left={left} statusVisible={status && status.isActiveAndEnabled} " +
+            $"barVisible={bar && bar.gameObject.activeInHierarchy} barText={barValue?.text} fill={barFill?.fillAmount:F3} center={center && center.gameObject.activeInHierarchy}");
+        Check("aiming at the moved cage shows cooldown on the cage bar without a duplicate status line",
+            aimed && status && !status.isActiveAndEnabled && (!center || !center.gameObject.activeInHierarchy) &&
+            bar && bar.gameObject.activeInHierarchy && barName?.text == hud["cage.name"] &&
+            (barValue?.text == hud.Format("meter.cooldown", left) || barValue?.text == hud.Format("meter.cooldown", left + 1)) &&
+            barKey && barKey.gameObject.activeInHierarchy && barKey.text == HudArt.Binding("Interact_Use") &&
+            barFill && barFill.fillAmount is >= 0f and < .25f);
+        Snapshot("cage-cooldown");
         Check("T follows the moved cage, cooldown prevents a new hold",
             CageMove.Distance(chef) <= Balance.CageMoveReach && left > 0 &&
             !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
@@ -1245,18 +1258,6 @@ internal static partial class RoomChecks
             !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).Cooldown == 30);
         yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan));
         Check("no moving rat", Jobs.State(chef).Cue == Cue.Miss && Jobs.State(chef).Wait > 0);
-        chef.MovementStateVar.Value = ChefMovementState.Prone;
-        yield return Delay(.85f);
-        Check("prone breath starts for this chef", Jobs.State(chef).HiddenUntil > chef.NetworkManager.ServerTime.Time &&
-            Jobs.State(chef).HiddenActor == chef.NetworkObjectId &&
-            Stealth.Hidden(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time) &&
-            !Stealth.Hidden(rat.NetworkObjectId, chef.NetworkManager.ServerTime.Time));
-        Snapshot("breath");
-        yield return Delay(.1f);
-        chef.MovementStateVar.Value = ChefMovementState.Default;
-        yield return Delay(.25f);
-        Check("standing breaks stealth", Jobs.State(chef).HiddenUntil == 0 && Jobs.State(chef).BreathWait > 19 &&
-            !Stealth.Hidden(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time));
         Session.Style = ChefStyle.Scarecrow;
         Room.Select(Course.Listening);
         yield return Delay(.75f);

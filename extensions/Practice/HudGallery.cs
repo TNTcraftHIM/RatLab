@@ -67,7 +67,6 @@ internal static partial class RoomChecks
     {
         f.Job = job;
         (f.Wait, f.BoostUntil, f.Cooldown, f.Energy) = (0, 0, 0, 0);
-        f.BreathWait = -1;
         more?.Invoke(ref f);
     };
 
@@ -262,7 +261,7 @@ internal static partial class RoomChecks
             var at = rat.CharacterController.bounds.center;
             NativeHud.HuntMarker(new Cast { Kind = EffectKind.Echo, Actor = rat.NetworkObjectId, Start = ServerNow + 3, X = at.x, Y = at.y, Z = at.z });
         });
-        yield return HudShot("chef-hold-breath", ChefFrame(ChefStyle.Listen, (ref Frame f) => (f.HiddenUntil, f.BreathWait) = (ServerNow + 3, 0)));
+        yield return HudShot("chef-move-cage", ChefFrame(ChefStyle.Listen, (ref Frame f) => f.MoveWait = 0));
         yield return HudShot("chef-no-grab", ChefFrame(ChefStyle.Listen, (ref Frame f) => f.GripLock = 2.6f));
         yield return HudShot("chef-immune", ChefFrame(ChefStyle.Listen, (ref Frame f) => f.EscapeLock = 8));
         yield return HudShot("chef-cage-moved", ChefFrame(ChefStyle.Scarecrow, (ref Frame f) => f.MoveWait = 55), .7f, () => NativeHud.CageMoved(2));

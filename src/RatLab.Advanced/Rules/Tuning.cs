@@ -7,15 +7,11 @@ namespace RatLab.Advanced;
 internal partial struct Tuning
 {
     public byte ChefCd;
-    public byte BreathSeconds;
-    public byte BreathCd;
     public byte CageCd;
 
     public static Tuning Defaults => new()
     {
         ChefCd = 30,
-        BreathSeconds = 5,
-        BreathCd = 20,
         CageCd = 60
     };
 
@@ -44,10 +40,9 @@ internal static class SkillRanges
 {
     internal static readonly SkillRange
         ChefCd = new(5, 120),
-        BreathSeconds = new(1, 15), BreathCd = new(5, 120), CageCd = new(5, 180);
+        CageCd = new(5, 180);
 
     // 收包只检查，不把越界的房规改成另一套参数。
     internal static bool Valid(in Tuning t) =>
-        ChefCd.Contains(t.ChefCd) &&
-        BreathSeconds.Contains(t.BreathSeconds) && BreathCd.Contains(t.BreathCd) && CageCd.Contains(t.CageCd);
+        ChefCd.Contains(t.ChefCd) && CageCd.Contains(t.CageCd);
 }

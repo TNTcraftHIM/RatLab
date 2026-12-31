@@ -39,7 +39,6 @@ public partial class SessionTests : IDisposable
         Actor = 33,
         Job = Job.None,
         Style = ChefStyle.None,
-        BreathWait = -1,
         TrapMeters = -1,
         Layout = 3078,
         TaskProgress = TaskProgress.Pack(2, 14, 80, 117),
@@ -345,11 +344,11 @@ public partial class SessionTests : IDisposable
             Tasks with { Exile = Banishment }, Tasks with { Exile = new ExileState { Rat = 33 } },
             Tasks with { CageMultiplier = 2 }, Tasks with { CageMultiplier = 4 }, Tasks with { CageMultiplier = 6 },
             new Frame { CageMultiplier = 2 },
-            Tasks with { BreathWait = 0 }, Tasks with { BoostUntil = 1 }, Tasks with { EscapeLock = 1 },
+            Tasks with { BoostUntil = 1 }, Tasks with { EscapeLock = 1 },
             Tasks with { Wait = 1 }, Tasks with { GripLock = 1 }, Tasks with { Cooldown = 1 },
             Tasks with { Cue = Cue.Heard }, Tasks with { Sequence = 1 }, Tasks with { X = 1 },
             Tasks with { Y = 1 }, Tasks with { Z = 1 }, Tasks with { CueUntil = 1 },
-            Tasks with { WispActorPlusOne = 7 }, Tasks with { HiddenUntil = 2 }, Tasks with { BreathCharge = 1 },
+            Tasks with { WispActorPlusOne = 7 },
             Tasks with { Energy = 1 }, Tasks with { Struggle = 1 }, Tasks with { MoveWait = 1 },
             Tasks with { CageSite = 1 }, Tasks with { CloakActor = 7 }, Tasks with { CloakAt = 1 },
             Tasks with { Cloak = CloakPhase.Hidden }, Tasks with { RotationAt = 1 }, Tasks with { CarryBoost = 10 },
@@ -671,8 +670,6 @@ public partial class SessionTests : IDisposable
             Y = .2f,
             Z = 6f,
             CueUntil = 41.25,
-            BreathWait = 12.5f,
-            BreathCharge = .75f,
             Energy = .625f,
             MoveWait = 7.5f,
             TaskProgress = TaskProgress.Pack((int)OvenProgress.Storage, 0, 0)
@@ -1142,16 +1139,16 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
-    public void EveryoneReceivesTheWispBodyAndBreathingStillUsesTheChefsOwnBody()
+    public void EveryoneReceivesTheWispBody()
     {
         StartHostRound();
-        var chef = Match with { Job = Job.Chef, HiddenUntil = 43.75, WispActorPlusOne = 1 };
+        var chef = Match with { Job = Job.Chef, WispActorPlusOne = 1 };
         var wisp = Match with { Job = Job.Wisp, Actor = 0, WispActorPlusOne = 1 };
         var states = new[]
         {
             chef,
             chef with { WispActorPlusOne = 0 },
-            chef with { WispActorPlusOne = (1ul << 48) + 7, HiddenUntil = 0 },
+            chef with { WispActorPlusOne = (1ul << 48) + 7 },
             wisp,
             Match with { Job = Job.None, WispActorPlusOne = 1 },
             Match with { WispActorPlusOne = 1 },
@@ -1174,13 +1171,9 @@ public partial class SessionTests : IDisposable
             byte[] wire = Bus.Sent[i].Bytes;
             Assert.Equal(FrameBytes, wire.Length);
             Assert.Equal(states[i].WispActorPlusOne, BitConverter.ToUInt64(wire, At<Frame>(nameof(Frame.WispActorPlusOne))));
-            Assert.Equal(states[i].HiddenUntil, BitConverter.ToDouble(wire, At<Frame>(nameof(Frame.HiddenUntil))));
             Bus.Inject(0, wire);
         }
         Assert.Equal(states, LocalView.Received);
-        Assert.Equal(chef.Actor, LocalView.Received[0].HiddenActor);
-        Assert.Equal(chef.Actor, LocalView.Received[1].HiddenActor);
-        Assert.Equal(0ul, LocalView.Received[2].HiddenActor);
         Assert.Equal(1ul, LocalView.Received[3].WispActorPlusOne);
         Assert.Equal(0ul, LocalView.Received[^1].WispActorPlusOne);
     }
@@ -1271,9 +1264,6 @@ public partial class SessionTests : IDisposable
             Match with { WispActorPlusOne = Match.Actor + 1 }, Match with { Job = Job.Wisp, WispActorPlusOne = 1 },
             Match with { Job = Job.Chef, WispActorPlusOne = Match.Actor + 1 },
             Match with { Job = Job.Ghost, Actor = 0, WispActorPlusOne = 1 }, new Frame { WispActorPlusOne = 1 },
-            Match with { HiddenUntil = 1 }, Match with { Job = Job.Chef, HiddenUntil = -1 },
-            Match with { Job = Job.Chef, HiddenUntil = double.NaN },
-            Match with { Job = Job.Chef, HiddenUntil = double.PositiveInfinity },
             Match with { TrapMeters = -.5f }, Match with { TrapMeters = 12.01f },
             Match with { TrapMeters = .125f }, Match with { TrapMeters = 6.25f },
             Match with { TrapMeters = float.NaN }, Match with { TrapMeters = float.PositiveInfinity },
@@ -2678,7 +2668,6 @@ public partial class SessionTests : IDisposable
     [InlineData((int)EffectKind.Swapping)]
     [InlineData((int)EffectKind.NoSwap)]
     [InlineData((int)EffectKind.ThunderDrop)]
-    [InlineData((int)EffectKind.Breath)]
     [InlineData((int)EffectKind.Echo)]
     [InlineData((int)EffectKind.RecallStart)]
     [InlineData((int)EffectKind.RecallLand)]
@@ -2703,6 +2692,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(9, data);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)7 }));
         Bus.Inject(0, Encode(81, shot with { Kind = Enum.GetValues<EffectKind>().Max() + 1, X = 0, Yaw = 0 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);

@@ -15,7 +15,6 @@ ShuffleRitual = true
 RandomPhone = false
 
 [Chef]
-Breath = true
 QuickCarry = true
 
 [Skills]

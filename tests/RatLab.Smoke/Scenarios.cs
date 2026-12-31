@@ -64,7 +64,7 @@ internal static partial class Scenarios
                 CheckSceneEffects();
                 CheckTeamDraw();
                 CheckLocalListen();
-                CheckStealth();
+                CheckProneAudio();
                 CheckEscapeSprint();
                 CheckSpiritRecharge();
                 CheckFullDeck();
@@ -160,10 +160,10 @@ internal static partial class Scenarios
         }
     }
 
-    // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
+    // One switch per role, chef style and card, one number per tuning byte, quick carry,
     // and 25 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 25 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 1 + 25 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.
@@ -326,7 +326,7 @@ internal static partial class Scenarios
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 (int)EffectKind.Rat == 1 && (int)EffectKind.Scarecrow == 2 &&
                 (int)EffectKind.Swapped == 3 && (int)EffectKind.Swapping == 4 && (int)EffectKind.NoSwap == 5 &&
-                (int)EffectKind.ThunderDrop == 6 && (int)EffectKind.Breath == 7 && (int)EffectKind.Echo == 8 &&
+                (int)EffectKind.ThunderDrop == 6 && !Enum.IsDefined(typeof(EffectKind), 7) && (int)EffectKind.Echo == 8 &&
                 (int)EffectKind.RecallStart == 9 &&
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Tug == 12 && (int)EffectKind.Trap == 13 && (int)EffectKind.Alert == 14 &&
@@ -335,7 +335,7 @@ internal static partial class Scenarios
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
                 (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
                 (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && (int)EffectKind.ExileRing == 28 &&
-                (int)EffectKind.FighterStun == 29 && (int)EffectKind.ExileFine == 30 && Enum.GetValues(typeof(EffectKind)).Length == 30,
+                (int)EffectKind.FighterStun == 29 && (int)EffectKind.ExileFine == 30 && Enum.GetValues(typeof(EffectKind)).Length == 29,
                 "trap prompts, Warden actions, away signs, exile rings and the escape stun keep their codes");
         }
         SeatPlayers(4, 4);
@@ -787,7 +787,7 @@ internal static partial class Scenarios
             Require(UiProbe.Buttons.Contains(allOn) && UiProbe.Buttons.Contains(allOff) && Draw(allOff),
                 "a list with several switches offers the two bulk keys");
             Draw();
-            Require(styles.All(style => !UiProbe.Toggles[style]) && UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] &&
+            Require(styles.All(style => !UiProbe.Toggles[style]) && UiProbe.Toggles["大房抱鼠加速"] &&
                 UiProbe.Toggles["厨师可搬空笼"], "all-off flips the eight switches on the list and none of the rows in the details");
             Require(Draw(allOn), "all-on is offered while every style is off");
             Draw();
@@ -799,9 +799,10 @@ internal static partial class Scenarios
             ResetTab();
             Require(UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"], "shepherd and hunter reset together with their tab");
             Pick(common);
-            Require(UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["屏息"] && UiProbe.Toggles["厨师可搬空笼"] &&
-                !UiProbe.Toggles.ContainsKey("笼内饥饿加速") && UiProbe.PageRows.Contains(settings["page.cooldowns"]) &&
-                UiProbe.Steps.Count == 4 && Draw("厨师可搬空笼") && !MatchOption("MoveEmptyCage").Value &&
+            Require(UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
+                !UiProbe.Toggles.ContainsKey("屏息") && !UiProbe.Toggles.ContainsKey("笼内饥饿加速") &&
+                UiProbe.PageRows.Contains(settings["page.cooldowns"]) &&
+                UiProbe.Steps.Count == 2 && Draw("厨师可搬空笼") && !MatchOption("MoveEmptyCage").Value &&
                 Draw("厨师可搬空笼") && MatchOption("MoveEmptyCage").Value,
                 "a new role room enables moving an empty cage and the host can disable and restore it");
             OpenTab("rats");
@@ -1968,8 +1969,8 @@ internal static partial class Scenarios
         Require(!door.CanBeInteractedBy(Chef), "a replacement chef needs a matching frame");
         Tick(403);
         var food = Chef.HoldCheese(701);
-        Require(!door.CanBeInteractedBy(Chef) && food.HeldBy == Chef && CageReason() == "cage.hands",
-            "the chef sees why their held item prevents moving the cage");
+        Require(!door.CanBeInteractedBy(Chef) && food.HeldBy == Chef && CageReason() == null,
+            "holding an item blocks moving the cage without duplicating the move-cage bar hint");
         Tick(Time.time);
         Tick(Time.time);
         Require(CageReason() == null && food.HeldBy == Chef, "looking away clears the hint even while the item remains held");
@@ -2045,8 +2046,8 @@ internal static partial class Scenarios
             host.CageSite == (int)Game.RatCage.LocationVar.Value && MinimapCamera.instance.Updates == mapUpdates + 1,
             "the new cage site reaches the host HUD and refreshes the minimap");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
-        Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.cooldown",
-            "the relocated closed cage explains its own cooldown independently of the chef skill");
+        Require(!door.CanBeInteractedBy(Chef) && CageReason() == null,
+            "the relocated closed cage blocks another move during cooldown without duplicating the move-cage bar");
         Tick(405);
         Require(UiProbe.CageNotices == notices + 1 && MinimapCamera.instance.Updates == mapUpdates + 1,
             "a periodic frame at the same cage site does not repeat the notice");

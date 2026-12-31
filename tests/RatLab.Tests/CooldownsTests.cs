@@ -62,7 +62,6 @@ public class CooldownsTests
                     "shepherd" when action == "shepherd.jump" => new ChefCooldown(rats).Duration,
                     "shepherd" when action == "shepherd.recruit" => 0, // 只看当前抓持与场上其他鼠，换人没有冷却。
                     "gunslinger" when action == "gunslinger.recall" => 90,
-                    "breath" => Breath.Cooldown,
                     "trickster" => 30,
                     "fighter" => 45,
                     "puppeteer" => 20,

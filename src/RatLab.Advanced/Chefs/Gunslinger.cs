@@ -53,7 +53,7 @@ internal sealed class Gunslinger : RoleLogic
     // 激光射中了谁由本人选，房主只复核。空手按下没有目标，那是召回。
     protected override bool OnUse(in RoleUse use) => use.Target ? Challenge(use) : RecallGun();
 
-    // 激光亮着的时候还不算放成。两人真的进场才破屏息、扣冷却，见 Entered。
+    // 激光亮着的时候还不算放成。两人真的进场才扣冷却，见 Entered。
     private bool Challenge(in RoleUse use)
     {
         var request = DuelAim.View(use.Eye, use.Aim);
@@ -121,7 +121,6 @@ internal sealed class Gunslinger : RoleLogic
     {
         Occupy(chef);
         Occupy(rat);
-        Stealth.Break(chef);
         _duelAt = Now + Cooldown;
     }
 

@@ -386,13 +386,10 @@ namespace RatLab.Advanced
             if (!Runs.TryGetValue((seat, RoleSide.Chef), out var run) || run.Role != role)
                 return false;
             var before = Jobs.State(chef);
-            bool active = run.Active;
             bool used = run.Press(new RoleUse(default, Vector3.forward, null, 0), chef.NetworkManager.ServerTime.Time,
                 Round.SituationOf(chef));
             if (!used)
                 return false;
-            if (!active)
-                Stealth.Break(chef);
             var after = Jobs.State(chef);
             return after.Cloak != before.Cloak || after.CloakAt != before.CloakAt ||
                 after.BoostUntil != before.BoostUntil || after.Wait != before.Wait ||

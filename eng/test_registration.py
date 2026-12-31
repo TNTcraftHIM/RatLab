@@ -139,10 +139,8 @@ def messages(files):
     # Clients drop an effect that ValidCast does not accept.
     kinds = enum(files, FRAME, "EffectKind")
     accepted = member(files, SESSION, "bool ValidCast(")
-    low, high = (kinds[name] for name in
-                 find(files, SESSION, r">= EffectKind\.(\w+) and <= EffectKind\.(\w+)").groups())
-    for name, value in kinds.items():
-        if not low <= value <= high and not re.search(rf"\bEffectKind\.{name}\b", accepted):
+    for name in kinds:
+        if not re.search(rf"\bEffectKind\.{name}\b", accepted):
             yield f"{SESSION}: ValidCast does not accept EffectKind.{name}"
 
 

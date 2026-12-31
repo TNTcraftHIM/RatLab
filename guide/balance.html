@@ -173,7 +173,7 @@ const model = __EFFECTS__;
 const $ = id => document.getElementById(id);
 const initial = structuredClone({catalogue, model});
 const kinds = {rat:"鼠队", style:"厨师", ally:"内鬼", tool:"通用"};
-const defaultId = {rat:"shaman",style:"cloak",ally:"mole",tool:"breath"};
+const defaultId = {rat:"shaman",style:"cloak",ally:"mole",tool:"trap"};
 const roleById = id => catalogue.find(r=>r.id===id);
 let role = roleById("shaman"), part = 0, selected = 0;
 

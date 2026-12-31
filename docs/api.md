@@ -394,13 +394,13 @@ private void OnDisable()
 
 **恢复默认由板子统一做，模块不用自己写按钮。** 带默认值的 `Toggle`、`Step`、`Choice` 和 `Feature` 会被[房规板](../src/RatLab.API/Panel.Board.cs)记下。房主点「恢复默认」「本页恢复默认」或「全部恢复默认」时，板子再走一遍绘制回调，让范围内的控件返回默认值，由模块照常写回配置。下局采用新值。没传默认值的控件不受影响。客机没有这几个按钮。
 
-职业对抗自带 [67 项技能参数](protocol.md#身份与技能参数)，本局用到的参数随开局的 [`Numbers`](protocol.md#numbers) 同步。其中 4 项厨师共享参数（`ChefCd`、`BreathSeconds`、`BreathCd`、`CageCd`）保存在 `[Skills]` 并作为 4 字节 `Tuning` 发送。其余 29 项鼠职数值与 34 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] recall-windup`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 67 项里。
+职业对抗自带 [65 项技能参数](protocol.md#身份与技能参数)，本局用到的参数随开局的 [`Numbers`](protocol.md#numbers) 同步。其中 2 项厨师共享参数（`ChefCd`、`CageCd`）保存在 `[Skills]` 并作为 2 字节 `Tuning` 发送。其余 29 项鼠职数值与 34 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] recall-windup`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 65 项里。
 
 侦察员的 `[scout] rest` 默认 6 秒，通灵师的 `[medium] rest` 默认 0 秒，两项范围均为 0～60 秒，0 表示结束后立即开始补充；开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Match] CageHunger` 在 **本局 → 笼子**，单独保存，不增加 `Tuning` 字段。
 
 `[Match] CageCheck` 在 **本局 → 笼子**，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认开启。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
 
-「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原三个开关、屏息时长、屏息冷却、搬笼冷却和 `ChefCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
+「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原两个开关、搬笼冷却和 `ChefCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
 
 [开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。所有自带职业的开关与数值都保存在各自配置节下，例如 `[tarot]` 保存 `Enabled` 与 `cooldown`，`[gambler]` 保存 `Enabled`、`cooldown`、`range` 和 `time`。`[gambler] time` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于基础冷却。房规快照只展示设置。
 
