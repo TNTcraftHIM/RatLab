@@ -78,7 +78,7 @@ internal sealed class PepperLogic : RoleLogic
 | --- | --- |
 | 职业名 `pepper` | 小写字母、数字和连字符。地基拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改 |
 | 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip` 可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
-| 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值。不用序号，少一项也不会错位 |
+| 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
 | 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有就用爪印 |
 
 ## 公开的类型
@@ -160,7 +160,8 @@ public abstract class RoleView                      // 本人电脑上的手感�
     public RatController Rat { get; }
     public ChefController Chef { get; }
     public bool Active { get; }
-    public float Boost { get; set; }                // 水平推力加成，0.35 是 +35%
+    public Situation Situation { get; }             // 自己此刻的情形
+    public float Boost { get; set; }                // 水平推力加成，0.35 是 +35%。换职业或结束时自动归零
     protected float Number(RoleNumber number);
     protected void Say(string key);
     protected virtual void OnStart() { }
@@ -183,8 +184,9 @@ public readonly struct RoleUse                      // 一次按键
 public readonly struct RoleSignal                   // 收到的一次通知
 {
     public byte Code { get; }
+    public ulong OwnerId { get; }                   // 谁的职业发的。整局不变，死了也认得出
+    public PlayerController Player { get; }         // 他此刻的身体，不在场就是 null
     public T Read<T>() where T : unmanaged;
-    public PlayerController Player { get; }         // 发出它的职业是谁的
     public float Number(RoleNumber number);
     public void Say(string key);
 }
@@ -211,6 +213,10 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 **厨师多两条。** 触发键是冲刺键，老鼠是嘲讽键。不填 `Cooldown` 就用房主调的厨师通用冷却，它随开局鼠数变。开局三选一由地基负责，外部流派一样进候选。
 
+**什么时候自动收招。** 生效期间眩晕、死亡、被拉去决斗或猜碗，或者被抱起、关进笼里而没有声明放开，地基会收招。踩中鼠夹、进碗和读条不会。复活后还是原来的职业，不重新 `OnStart`，只是 `Player` 和 `Rat` 换成新身体。
+
+**留在别人画面里的特效**，挂在 `signal.Player` 的身体下面，断线、换图时跟着身体一起消失。要按人收掉，用 `OwnerId` 认人。
+
 被动职业设 `Passive = true`。它照样可以有 `Logic`。想让所有人都看见，在 `OnStart` 里 `SignalAll`，在 `OnEnd` 里再发一次收掉。
 
 ## 什么时候不能放
@@ -233,7 +239,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 昏迷、正在决斗或猜碗时谁都放不了，不用声明。放开和多挡分成两个字段，写其中一个不会把默认的冲掉。
 
-**这张表只管第一次按下去的那一刻。** 生效期间，被抱起或关进笼里会自动收招，除非声明了放开。读条、进碗、叼东西都不会打断已经生效的技能，再按一次也不看这张表。
+**这张表只管第一次按下去的那一刻。** 生效以后[什么时候会收招](#先后顺序)是另一回事，再按一次也不看这张表。
 
 职业自己的限制写在 `View.Blocked`，比如饱食度不够、附近没有目标。技能条显示它返回的原因，房主在 `OnUse` 里再判一次。
 
