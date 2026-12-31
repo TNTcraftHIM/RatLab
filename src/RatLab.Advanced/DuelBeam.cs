@@ -7,14 +7,19 @@ namespace RatLab.Advanced;
 /// <summary>枪手的激光。只在厨师自己的机器上画和响，不发给任何人。材质和灯都照厨师的原版手电抄。</summary>
 internal sealed class DuelBeam : MonoBehaviour
 {
-    // 从镜头下方 22 厘米、前方 35 厘米射出。原版视角里这一点刚好在画面下沿外，准星那一片空着。
-    private const float Below = .22f, Ahead = .35f;
-    // 亮芯只有 6 毫米粗，到远处放宽到 2 厘米，不然隔着餐厅细得看不见。
-    private const float CoreNear = .003f, CoreFar = .01f;
-    // 柔光从 1 厘米起头，到落点正好是判定的粗细。
-    private const float GlowNear = .01f;
+    // 粗细、颜色和亮度是在练习房里几档并排拍了挑的，厨房和大厅、3 米到 10 米都看过。
+    // 从镜头下方 35 厘米、前方 30 厘米射出。原版 75° 视角里这一点在画面下沿外，准星那一片空着。
+    private const float Below = .35f, Ahead = .3f;
+    // 亮芯的半宽。远端放宽，不然隔着餐厅细得看不见。
+    private const float CoreNear = .01f, CoreFar = .025f;
+    // 柔光的半宽从 6 厘米起头，到落点正好是判定的粗细。
+    private const float GlowNear = .06f;
     // 收紧前的亮圈是判定半径的 1.5 倍，收到 0.7 倍，正好套住一只鼠。收拢占激光亮着的前六成。待试玩。
     private const float LoopWide = 1.5f, LoopTight = .7f, LoopClosed = .6f;
+    // 隔得远时亮圈不再跟着变小，至少是距离的 4%，不会缩到准星底下。
+    private const float LoopLeast = .04f;
+    // 落点的红光只用原版手电一半的亮度，盖不住鼠身。
+    private const float LampLevel = .5f;
     // 落空时冒的烟。原版那团只有二十厘米，隔着餐厅看不清。待试玩。
     private const float PuffSize = 2f;
     // 离落点留 3 厘米，免得和墙面抢深度。
@@ -98,7 +103,7 @@ internal sealed class DuelBeam : MonoBehaviour
         float far = (_end - eye).magnitude;
         _lamp.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(sight, cam.up));
         _lamp.SetSpotAngle(2f * Mathf.Atan(radius / far) * Mathf.Rad2Deg, 60f);
-        _lamp.lightDimmer = light;
+        _lamp.lightDimmer = light * LampLevel;
 
         if (!_hit)
         {
@@ -106,7 +111,8 @@ internal sealed class DuelBeam : MonoBehaviour
             return;
         }
         float close = Mathf.Clamp01(age / (BeamRules.Seconds * LoopClosed));
-        float size = radius * Mathf.Lerp(LoopWide, LoopTight, 1f - (1f - close) * (1f - close));
+        float size = Mathf.Max(1f, far * LoopLeast / (radius * LoopTight)) * radius *
+            Mathf.Lerp(LoopWide, LoopTight, 1f - (1f - close) * (1f - close));
         _loop.vertices = new[]
         {
             end + (-cam.right - cam.up) * size, end + (cam.right - cam.up) * size,
