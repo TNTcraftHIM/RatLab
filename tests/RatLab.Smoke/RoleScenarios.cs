@@ -1060,7 +1060,7 @@ internal static partial class Scenarios
         // Five extra seats guarantee a second scout and trickster regardless of the repeat draw.
         SeatPlayers(13, 4);
         EnterLobby(473.1f);
-        OpenRolesPage();
+        OpenTab("match");
         Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 0, "fill is opt-in");
         var copy = new RatLab.API.TextTable(_advanced.GetType(), "settings");
         Require(UiProbe.Notes.Contains(copy.Format("rats.zero", 13)), "zero cap counts rats, not the chef");
@@ -1068,8 +1068,6 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill hides the numeric cap");
         Require(UiProbe.Notes.Contains(copy.Format("rats.repeat-pool", 13, 5, 3)), "fill ignores the hidden zero cap");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(473.25f);
         var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
         Job[] repeatable = { Job.Scout, Job.Glider, Job.Trickster };
@@ -1093,31 +1091,34 @@ internal static partial class Scenarios
             Last(second).BoostUntil == 477.25, "ending one scan leaves the other deadline intact");
 
         EnterLobby(473.6f);
-        OpenRolesPage();
+        OpenTab("match");
         Draw("全员职业");
+        Draw();
         Require(UiProbe.Steps["技能鼠上限"] == 0, "leaving fill restores the previous cap");
         Draw("全员职业");
-        BackToPage("职业与任务");
-        OpenPage("老鼠职业");
+        OpenTab("rats");
         Draw("欺诈师");
         Draw("侦察员");
         Draw("飞鼠");
+        OpenTab("match");
         Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "unique roles cannot fill the room alone");
+        OpenTab("rats");
         Draw("百变鼠");
+        OpenTab("match");
         Require(UiProbe.Notes.Contains(copy.Format("rats.empty", 6, 7)), "the unused skill pool really is empty");
+        OpenTab("rats");
         Draw("侦察员");
+        OpenTab("match");
         Require(UiProbe.Notes.Contains(copy.Format("rats.single", 13, "侦察员", 7)), "the one repeatable role fills the extra seats");
         Net.ConnectedClients.Add(31, new object());
         Draw();
         Require(UiProbe.Notes.Contains(copy.Format("rats.single", 14, "侦察员", 8)), "a new connection updates an open page before spawning");
         Net.Disconnect(31);
+        OpenTab("rats");
         Draw("侦察员");
         Draw("百变鼠");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
-        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "a departure restores the previous preview on the versus page");
-        BackToPage("职业与任务");
-        BackToRules();
+        OpenTab("match");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 5, 8)), "a departure restores the previous preview on the Match tab");
         StartRound(473.8f);
         var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
         Require(jobs.Count(job => job == Job.None) == 8 && RatJobs.Except(repeatable).All(job => jobs.Count(x => x == job) == 1),
@@ -1129,75 +1130,59 @@ internal static partial class Scenarios
     private static void CheckFilteredRoles()
     {
         EnterLobby(472);
-        OpenPage("职业与任务");
-        OpenPage("老鼠职业");
+        OpenTab("rats");
         string[] names = { "格斗家", "欺诈师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠" };
         Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影"] && !UiProbe.Toggles["塔罗师"] &&
             names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
             "excluding Wildcard, Wisp and Tarot leaves eight fixed jobs available");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
+        OpenTab("match");
         Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && Draw("技能鼠上限+") &&
             Draw("技能鼠上限+") && !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 11,
             "the skill limit stops at eleven");
         for (int i = 0; i < 11; i++)
             Draw("技能鼠上限-");
         Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(473);
         var rats = Game.RatControllers;
         Require(rats.All(rat => Last(rat).Job == Job.None) && Last(4).Style != ChefStyle.None,
             "zero skill slots leave all rats ordinary without disabling chefs");
         CheckFillRoles();
         EnterLobby(474);
-        OpenRolesPage();
+        OpenTab("match");
         Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"),
             "the previous round's fill setting is retained");
-        Require(Draw("恢复本页默认"), "reset the role page");
-        Draw();
+        ResetTab();
         Require(MatchOption("Enabled").Value && MatchOption("Tasks").Value &&
             !UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 3 &&
             !JobSwitch(Job.Scout).Value && !JobSwitch(Job.Trickster).Value && !JobSwitch(Job.Glider).Value &&
             MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["鼠夹与受伤"],
-            "role reset restores fill, cap and traps without touching either master, jobs or utilities");
-        BackToPage("职业与任务");
-        OpenPage("老鼠职业");
+            "Match reset restores fill, cap and traps without touching jobs or chef utilities");
+        OpenTab("rats");
         Require(Draw("幽影") && JobSwitch(Job.Wisp).Value && Draw("幽影") && !JobSwitch(Job.Wisp).Value,
             "the host can enable and exclude Wisp independently");
-        Draw("恢复本页默认");
-        Draw();
+        ResetTab();
         Require(UiProbe.Toggles.Count == 11 && names.All(name => UiProbe.Toggles[name]) && UiProbe.Toggles["塔罗师"] &&
             UiProbe.Toggles["幽影"] && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
             !MatchOption("FillRoles").Value && MatchOption("Enabled").Value,
-            "the rat list restores eleven jobs without changing the module switches");
+            "the Rats tab reset restores eleven jobs without changing the Match switches");
         Draw("塔罗师");
         Draw("幽影");
         foreach (string name in names.Where(name => name != "萨满"))
             Draw(name);
-        BackToPage("职业与任务");
-        OpenPage("厨师流派");
-        foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
+        OpenTab("chef");
+        var styleNames = RolePages(rats: false).Select(style => style.Page).ToArray();
+        foreach (string name in styleNames.Where(name => UiProbe.Toggles[name]))
             Draw(name);
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
-        OpenPage("厨师通用");
-        foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
+        Pick("厨师通用");
+        foreach (string name in new[] { "屏息", "大房抱鼠加速", "厨师可搬空笼" })
             Draw(name);
-        Require(UiProbe.Toggles.Values.All(on => !on) && UiProbe.Steps.Count == 3,
-            "disabling all utilities leaves breath and cage timers accessible");
-        OpenPage("基础冷却");
-        Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 3,
-            "the three base cooldowns remain accessible with all utilities off");
-        BackToPage("厨师通用");
-        BackToPage("职业对抗");
-        BackToPage("职业与任务");
-        OpenFeature("任务异化");
+        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
+            UiProbe.PageRows.Contains("基础冷却") && UiProbe.Steps.Count == 6,
+            "disabling all utilities leaves breath, cage and base cooldown timers accessible");
+        OpenTab("tasks");
         Draw("随机任务点");
         Draw("随机复活法阵");
         Draw("扩展任务池");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(475);
         Draw();
         Require(rats.Count(rat => Last(rat).Job == Job.Shaman) == 1 &&
@@ -1235,18 +1220,13 @@ internal static partial class Scenarios
         CheckClientFrames(ordinary);
 
         EnterLobby(476);
-        OpenPage("职业与任务");
-        OpenPage("老鼠职业");
-        Draw("恢复本页默认");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
+        OpenTab("rats");
+        ResetTab();
+        OpenTab("match");
         Require(UiProbe.Steps["技能鼠上限"] == 3, "the reset role list keeps three slots");
-        BackToPage("职业与任务");
-        OpenPage("厨师流派");
-        Require(UiProbe.Toggles.Values.All(on => !on), "restoring rat jobs does not change chef options");
+        OpenTab("chef");
+        Require(styleNames.All(name => !UiProbe.Toggles[name]), "restoring rat jobs does not change chef options");
         Draw("隐行者");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(477);
         Draw();
         Require(rats.Count(rat => JobDraw.Roles.Contains(Last(rat).Job)) == 3 &&
@@ -1256,50 +1236,46 @@ internal static partial class Scenarios
         Require(Last(4).Layout == 0 && Last(4).TaskProgress == 0,
             "disabled map options persist on a new round");
         EnterLobby(478);
-        OpenRolesPage();
+        OpenTab("match");
         for (int i = 3; i < 9; i++)
             Draw("技能鼠上限+");
-        BackToPage("职业与任务");
-        OpenPage("厨师流派");
-        Require(UiProbe.Steps.Count == 0 && !UiProbe.Toggles["守望者"] && !UiProbe.Toggles["追猎者"],
-            "the chef list leaves numeric controls to their disabled style pages");
-        OpenFeature("守望者");
+        OpenTab("chef");
+        Require(!UiProbe.Toggles["守望者"] && !UiProbe.Toggles["追猎者"],
+            "disabled styles remain selectable on the Chef list");
+        Pick("守望者");
         Require(Draw("报警前等待（秒）+") && UiProbe.Steps["报警前等待（秒）"] == 7,
             "the warning remains editable with Warden disabled");
-        BackToPage("厨师流派");
-        OpenFeature("追猎者");
+        Pick("追猎者");
         Require(Draw("追猎时长（秒）-") && UiProbe.Steps["追猎时长（秒）"] == 19,
             "the duration remains editable with Hunter disabled");
-        BackToPage("厨师流派");
-        Draw("恢复本页默认");
+        string allOn = new RatLab.API.TextTable(_config.GetType(), "config")["board.all-on"];
+        Require(Draw(allOn), "all-on restores every style switch on the Chef list");
         Draw();
-        Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
-            UiProbe.Toggles["赌徒"] &&
+        Require(styleNames.All(name => UiProbe.Toggles[name]) &&
+            UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && UiProbe.Toggles["赌徒"] &&
             UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
-            HostTimer("WatchTenths").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
-            "the chef list reset restores eight styles without editing detail values");
-        OpenFeature("守望者");
-        Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
+            Skill("scarecrow.watch").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
+            "all-on restores all eight styles without editing detail values");
+        Pick("守望者");
+        ResetEntry();
+        Require(UiProbe.Steps["报警前等待（秒）"] == 6 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
             "resetting Warden preserves Hunter");
-        BackToPage("厨师流派");
-        OpenFeature("追猎者");
-        Require(Draw("恢复本页默认") && UiProbe.Steps["追猎时长（秒）"] == 20, "reset Hunter independently");
-        BackToPage("厨师流派");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
-        OpenPage("厨师通用");
-        Require(UiProbe.Toggles.Values.All(on => !on) && Draw("恢复本页默认") &&
-            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
-            "the utility page owns its own reset");
-        BackToPage("职业对抗");
+        Pick("追猎者");
+        ResetEntry();
+        Require(UiProbe.Steps["追猎时长（秒）"] == 20, "reset Hunter independently");
+        Pick("厨师通用");
+        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
+            "Chef utilities stay off before resetting their entry");
+        ResetEntry();
+        Require(UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"],
+            "the utility entry owns its own reset");
+        OpenTab("match");
         Require(UiProbe.Steps["技能鼠上限"] == 9 && !MatchOption("ExpandedGoals").Value,
             "style and utility resets leave the cap and map options untouched");
-        BackToPage("职业与任务");
-        BackToRules();
         StartRound(479);
         Require(Last(4).BreathWait == 0 && Last(4).MoveWait == 0,
-            "resetting the utility page readies both breath and cage movement for the next chef");
+            "resetting the utility entry readies both breath and cage movement for the next chef");
     }
 
     private static void CheckClientFrames(RatController ordinary)
@@ -1623,10 +1599,8 @@ internal static partial class Scenarios
         }
         if (_config != null)
         {
-            OpenTasksPage();
-            Draw("恢复本页默认");
-            BackToPage("职业与任务");
-            BackToRules();
+            OpenTab("tasks");
+            ResetTab();
         }
         StartRound(479.5f);
         Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0 && Last(Chef).Cloak == CloakPhase.None,

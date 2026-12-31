@@ -27,7 +27,7 @@ internal static partial class Jobs
             End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
-        RoleRuntime.Begin(assigned.Keys, styles.Keys);
+        RoleRuntime.Begin(assigned, styles);
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;

@@ -428,47 +428,36 @@ internal static partial class Scenarios
         walls.Value = false;
         string lockTime = new RatLab.API.TextTable(_advanced.GetType(), "settings")["map.lock-time"];
         Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw(lockTime + "+") &&
-            Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
+            Draw("扩展任务池") && !master.Value, "turning off the extra pool keeps the Tasks sheet open");
         MatchOption("GoalPriority").Value = false;
         MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = MatchOption("GoalHeist").Value = true;
         MatchOption("GoalRelight").Value = false;
-        OpenFeature("扩展任务池");
-        var defaults = new[] { false, true, true, true, false };
-        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, RelightChinese }) &&
-            UiProbe.Toggles.Values.SequenceEqual(defaults) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
+        Draw();
+        string[] pool = { "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, RelightChinese, "扩展任务优先" };
+        var defaults = new[] { true, true, true, false, false };
+        Require(pool.Select(key => UiProbe.Toggles[key]).SequenceEqual(defaults),
             "three approved tasks default on in the saved pool, with relight off and priority off");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
-        BackToPage("任务异化");
-        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/4")),
+        Require(Draw("扩展任务池") && master.Value && !MatchOption("GoalToilets").Value,
             "restoring the master preserves the previous choice");
         MatchOption("GoalOvens").Value = false;
-        OpenFeature("扩展任务池");
+        Draw();
         Require(!MatchOption("GoalRelight").Value, "relight remains opt-in");
-        Require(UiProbe.Notes.Any(n => n.Contains("1/4")), "the task pool count reflects one selected candidate");
         Require(!MatchOption("GoalOvens").Value, "microwaves stay disabled in the one-candidate setup");
         Require(MatchOption("GoalHeist").Value, "heist remains the only selected candidate");
-        Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
-            UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "priority alone does not select a task");
-        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value && UiProbe.Notes.Any(n => n.Contains("1/4")) &&
+        Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && Draw("扩展任务优先") && MatchOption("GoalPriority").Value,
+            "priority alone does not select a task");
+        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value &&
             !Draw("厨房门留缝") && !Draw("两桌吹烛") && !Draw("别让这杯溢了") && !Draw("两边放水"),
             "toilets can be the sole candidate and old labels no longer accept input");
-        BackToPage("任务异化");
-        Require(Draw("扩展任务池") && !master.Value, "turn the master off before restoring the detail page");
-        OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.SequenceEqual(defaults) && !MatchOption("GoalPriority").Value &&
-            !master.Value && !walls.Value && !MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
-            HostTimer("GoalLockSeconds").Value == 31, "resetting the task choices changes no map, timing or master settings");
-        Require(Draw("两台微波炉同时运转") && !MatchOption("GoalOvens").Value, "prepare a non-default selection");
-        BackToPage("任务异化");
-        Require(Draw("恢复本页默认") && master.Value && !MatchOption("GoalOvens").Value && !walls.Value &&
-            MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value,
-            "the parent reset restores its own controls and leaves both child pages intact");
-        OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value && MatchOption("GoalHeist").Value &&
-            !MatchOption("GoalRelight").Value, "restore three approved candidates and keep relight opt-in");
-        BackToPage("任务异化");
-        walls.Value = true;
+        Require(Draw("扩展任务池") && !master.Value, "turn the master off before resetting the Tasks tab");
+        ResetTab();
+        Require(pool.Select(key => UiProbe.Toggles[key]).SequenceEqual(defaults) && !MatchOption("GoalPriority").Value &&
+            master.Value && walls.Value && MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value &&
+            HostTimer("GoalLockSeconds").Value == 30 && MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value &&
+            MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value,
+            "resetting the Tasks tab restores the master, site choices, pool defaults and hidden lock duration");
     }
 
     private static void CheckGoalChoices()

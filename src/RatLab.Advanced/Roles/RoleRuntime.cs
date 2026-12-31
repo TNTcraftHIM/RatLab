@@ -104,13 +104,13 @@ internal static partial class RoleRuntime
 
     // ---- 房主 ----
 
-    // 抽签定下来就锁数值，之后房主再调设置不影响本局。
-    internal static void Begin(ICollection<ulong> rats, IEnumerable<ulong> chefs)
+    // 抽签定下来就锁数值，之后房主再调设置不影响本局。练习房或定向开局指派的职业也自带一份数值。
+    internal static void Begin(IDictionary<ulong, Job> rats, IDictionary<ulong, ChefStyle> chefs)
     {
         End();
-        Seats.AddRange(rats.Select(id => (id, RoleSide.Rats)));
-        Seats.AddRange(chefs.Select(id => (id, RoleSide.Chef)));
-        foreach (var id in rats)
+        Seats.AddRange(rats.Keys.Select(id => (id, RoleSide.Rats)));
+        Seats.AddRange(chefs.Keys.Select(id => (id, RoleSide.Chef)));
+        foreach (var id in rats.Keys)
         {
             var client = Client(id, Body(id, RoleSide.Rats));
             var life = new RoleLife(client);
@@ -119,8 +119,15 @@ internal static partial class RoleRuntime
             Lives[id] = life;
         }
         int cooldown = (int)new ChefCooldown(rats.Count).Duration;
+        var assigned = new HashSet<Role>();
+        foreach (var job in rats.Values)
+            if (Of(job) is { } role)
+                assigned.Add(role);
+        foreach (var style in chefs.Values)
+            if (Of(style) is { } role)
+                assigned.Add(role);
         foreach (var role in Roles.All)
-            if (Offers(role))
+            if (Offers(role) || assigned.Contains(role))
                 Sheets.Add(RoleSheet.FromSettings(role, cooldown));
     }
 

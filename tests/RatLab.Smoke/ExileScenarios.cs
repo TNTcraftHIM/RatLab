@@ -76,6 +76,14 @@ internal static partial class Scenarios
             "a malformed deadline does not remove cage sites");
     }
 
+    private static void PressExile()
+    {
+        InputController.instance.sprint = true;
+        Tick(Time.time);
+        Invoke(_advanced, "LateUpdate");
+        InputController.instance.sprint = false;
+    }
+
     // The guest only reports where it looks. The host finds the spot and decides who touches the ring.
     private static void CheckExileAim()
     {
@@ -90,7 +98,7 @@ internal static partial class Scenarios
             {
                 GunRange.Objects = objects;
                 int sent = messages.Sent.Count;
-                PressShift();
+                PressExile();
                 Require(messages.Sent.Count == sent + (lands ? 1 : 0) &&
                     (!lands || messages.Sent.Last().Bytes.SequenceEqual(DuelPacket(0, style: ChefStyle.Exile))), reason);
             }
@@ -227,7 +235,7 @@ internal static partial class Scenarios
         Runner.caged = Scout.caged = true;
         Require(Take((Fighter, .2f)).Single() == Fighter.OwnerClientId, "with no other rat free the same one can go again");
 
-        OpenWithSkills(() => StartDuelRound(3), (nameof(Tuning.ChefCd), cooldown), (nameof(Tuning.ExileStayTenths), 0));
+        OpenWithSkills(() => StartDuelRound(3), (nameof(Tuning.ChefCd), cooldown), ("exile.stay", 0));
         AimAt(ChefHome + new Vector3(0, 1.6f, 4));
         GunRange.Objects = new[] { Obstruction(2) };
         sent = Bus.Sent.Count;
@@ -286,7 +294,7 @@ internal static partial class Scenarios
         try
         {
             if (Chef.IsOwner)
-                PressShift();
+                PressExile();
             else
                 Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
         }
@@ -318,7 +326,7 @@ internal static partial class Scenarios
             "drawing Exiler leaves the original gun alone");
         var item = CarryForMove(Runner, 8870);
         var cheese = Chef.HoldCheese(8871);
-        PressShift();
+        PressExile();
         cheese.Drop(Chef);
         Require(Last(Chef).Wait == 0 && Last(Runner).Exile.Empty && item.HeldBy == Runner && item.Drops == 0,
             "full hands cannot spend the skill or dislodge an item");
@@ -354,7 +362,7 @@ internal static partial class Scenarios
         Progress(state, ExileEvent.Miss, 1);
         Progress(state, ExileEvent.Miss, 1);
         Tick(start + 6.5f);
-        PressShift();
+        PressExile();
         Progress(state, ExileEvent.Fell, 3, Scout.OwnerClientId);
         Progress(state with { Until = state.Until + 1 }, ExileEvent.Fell, 3);
         Progress(state with { Rat = Scout.NetworkObjectId }, ExileEvent.Fell, 3);
@@ -487,7 +495,7 @@ internal static partial class Scenarios
 
     private static void CheckExileSettings()
     {
-        OpenWithSkills(() => StartDuelRound(), (nameof(Tuning.ExileSeconds), 25), (nameof(Tuning.ExileMissCost), 0));
+        OpenWithSkills(() => StartDuelRound(), ("exile.time", 25), ("exile.cost", 0));
         var rope = Banish(ExileKind.Rope, seconds: 25);
         Progress(rope, ExileEvent.Entered);
         Tick(Time.time + 6.5f);
@@ -495,7 +503,7 @@ internal static partial class Scenarios
         Require(Last(Chef).Exile.Empty && Runner.HungerAmountVar.Value == 1,
             "a third miss still ends the short challenge with zero hunger cost");
 
-        OpenWithSkills(() => StartDuelRound(), (nameof(Tuning.ExileSeconds), 60), (nameof(Tuning.ExileMissCost), 33));
+        OpenWithSkills(() => StartDuelRound(), ("exile.time", 60), ("exile.cost", 33));
         var order = Banish(ExileKind.Order, seconds: 60);
         Progress(order, ExileEvent.Entered);
         Tick(Time.time + 2.5f);
