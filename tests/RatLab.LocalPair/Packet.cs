@@ -14,7 +14,7 @@ internal sealed class Packet
 {
     // 局次和种类。
     private const int Head = sizeof(uint) + sizeof(byte);
-    // 每种消息的正文。Action 只有一个字节，没有结构。
+    // 每种消息的正文。Choice 只有一个字节，没有结构。
     private static readonly Dictionary<string, string> Bodies = new()
     {
         ["State"] = "StateMessage",
@@ -24,7 +24,7 @@ internal sealed class Packet
         ["Gamble"] = "GambleNotice",
         ["Card"] = "TarotResult",
         ["Press"] = "PressMessage",
-        ["Action"] = null,
+        ["Choice"] = null,
         ["Report"] = "MoleView",
         ["Exile"] = "ExileReport",
         ["Ready"] = "GambleReady",
@@ -41,25 +41,92 @@ internal sealed class Packet
     internal readonly bool Valid;
     // 正文的结构。个人状态已经按散列还原出职业。
     internal readonly object Body;
-    // 状态和按键请求里的职业。0 表示没有职业，Role 是它在本机的名字。
+    // 状态、按键和职业操作请求里的职业。0 表示没有职业，Role 是它在本机的名字。
     internal readonly ulong RoleKey;
     internal readonly string Role;
+    // Send 消息的操作编号和附加数据长度。
+    internal readonly byte Code;
+    internal readonly int DataBytes;
+    // Away 消息的身体编号和暂离标志。
+    internal readonly ulong AwayBody;
+    internal readonly bool AwayFlag;
+    // 开局数值里登记职业的那一段：小写职业名和它的数值。
+    internal readonly List<KeyValuePair<string, int[]>> Roles = new();
 
     internal int Bytes => _data.Length;
+    internal byte Choice => _data[Head];
     internal byte Action => _data[Head];
 
     internal Packet(FastBufferReader reader)
     {
         // 按值传进来的 reader 和 NGO 共用游标，只能抄一份，不能往前读。
         _data = reader.ToArray().Skip(reader.Position).ToArray();
+        if (_data.Length < Head)
+            return;
         Epoch = BitConverter.ToUInt32(_data, 0);
         Kind = Enum.GetName(Find("Message"), _data[sizeof(uint)]);
+        if (Kind == "Send")
+        {
+            const int sendHead = Head + sizeof(ulong) + sizeof(byte);
+            if (Bytes < sendHead)
+                return;
+            RoleKey = BitConverter.ToUInt64(_data, Head);
+            Role = RoleName(RoleKey);
+            Code = _data[Head + sizeof(ulong)];
+            DataBytes = Bytes - sendHead;
+            Valid = RoleKey != 0 && Role != null && DataBytes <= 256;
+            return;
+        }
+        if (Kind == "Away")
+        {
+            const int awaySize = Head + sizeof(ulong) + sizeof(byte);
+            if (Bytes != awaySize || _data[Head + sizeof(ulong)] > 1)
+                return;
+            AwayBody = BitConverter.ToUInt64(_data, Head);
+            AwayFlag = _data[Head + sizeof(ulong)] != 0;
+            Valid = true;
+            return;
+        }
+        if (Kind is "Say" or "Refuse")
+        {
+            const int textHead = Head + sizeof(ulong);
+            if (Bytes <= textHead)
+                return;
+            RoleKey = BitConverter.ToUInt64(_data, Head);
+            Role = RoleName(RoleKey);
+            Valid = RoleKey != 0 && Role != null;
+            return;
+        }
+        if (Kind == "Signal")
+        {
+            const int signalHead = Head + 2 * sizeof(ulong) + sizeof(byte);
+            if (Bytes < signalHead)
+                return;
+            RoleKey = BitConverter.ToUInt64(_data, Head);
+            Role = RoleName(RoleKey);
+            Code = _data[Head + 2 * sizeof(ulong)];
+            DataBytes = Bytes - signalHead;
+            Valid = RoleKey != 0 && Role != null && DataBytes <= 256;
+            return;
+        }
         if (Kind == null || !Bodies.TryGetValue(Kind, out string body) || Bytes < Size(Kind))
             return;
         int end = Size(Kind);
         // 登记职业的数值接在后面，每段是散列、个数和数值。
         while (Kind == "Numbers" && end < Bytes)
-            end += sizeof(ulong) + sizeof(int) + sizeof(int) * BitConverter.ToInt32(_data, end + sizeof(ulong));
+        {
+            if (end + sizeof(ulong) + sizeof(int) > Bytes)
+                return;
+            ulong key = BitConverter.ToUInt64(_data, end);
+            int count = BitConverter.ToInt32(_data, end + sizeof(ulong));
+            end += sizeof(ulong) + sizeof(int);
+            if (count < 0 || end + sizeof(int) * count > Bytes)
+                return;
+            int[] values = new int[count];
+            Buffer.BlockCopy(_data, end, values, 0, sizeof(int) * values.Length);
+            end += sizeof(int) * values.Length;
+            Roles.Add(new(RoleName(key)?.ToLowerInvariant() ?? key.ToString("x16"), values));
+        }
         Valid = end == Bytes;
         if (body == null)
             return;

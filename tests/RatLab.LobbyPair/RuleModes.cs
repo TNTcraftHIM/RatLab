@@ -1,169 +1,154 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BepInEx.Bootstrap;
-using HarmonyLib;
 
 namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const string RulesTitle = "职业与任务", RoleTitle = "职业对抗", TaskTitle = "任务异化";
-    private const string RolePath = "ratlab.advanced/host.enabled", TaskPath = "ratlab.advanced/host.tasks";
-    private const string RatsPath = "ratlab.advanced/page.rats", ChefsPath = "ratlab.advanced/page.chefs";
+    private const string RulesTitle = "职业与任务", RolesEnabledTitle = "职业对抗", TaskTitle = "任务异化";
+    private const string MatchTabPath = "ratlab.advanced/match";
+    private const string RolesEnabledPath = MatchTabPath + "/host.enabled", TaskPath = MatchTabPath + "/host.tasks";
+    private const string RatsPath = "ratlab.advanced/rats", ChefsPath = "ratlab.advanced/chef", TasksTabPath = "ratlab.advanced/tasks";
     private const string Preview = "按当前人数，抽到职业 1 只，普通鼠 0 只。";
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
-    private const string TasksOff = "任务异化已关。可先设置，开启后生效。";
-    private static string TasksSolo => Catalog["tasks.solo"].Chinese;
-    private static string TasksHome => Catalog["home.tasks"].Chinese;
-    private static string RulesNotice => Catalog["home.notice"].Chinese;
-    private static string BothOff => Catalog["home.both-off"].Chinese;
-    private static string Paused => Catalog["home.challenge"].Chinese;
+    private static string Paused => ChineseText("home.challenge");
     private const string EscapeTitle = "挣脱所需按键（次）";
-    private const string Wisp = "幽影", Traps = "鼠夹与受伤", Poison = "毒饵警报", FastPoison = "快速下药";
+    private const string Wisp = "幽影", Traps = "鼠夹与受伤", PoisonTrapsTitle = "鼠夹抹药", PoisonSecondsTitle = "药夹毒发时间（秒）";
+    private const string Poison = "毒饵警报", FastPoison = "快速下药";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
-    private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
+    private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
     private const string Relight = "回头点灯", CageTiming = "开笼时机判定";
-    private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
+
+    private static readonly (string Key, string Title, bool Default, bool IsHead)[] TaskSwitches =
     {
-        ("ExpandedGoals", Pool, true),
-        ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true),
-        ("GoalHeist", Heist, true), ("GoalRelight", Relight, false),
-        ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true)
+        ("ExpandedGoals", Pool, true, true),
+        ("GoalPriority", Priority, false, false),
+        ("GoalOvens", Ovens, true, false),
+        ("GoalToilets", Toilets, true, false),
+        ("GoalHeist", Heist, true, false),
+        ("GoalRelight", Relight, true, false),
+        ("ShuffleGoals", Sites, true, true),
+        ("RandomPhone", Phone, true, false)
     };
+
     // Walk the four combinations one switch at a time, ending on the original settings.
     private static readonly (string Stage, string Key, bool Roles, bool Tasks)[] RuleModes =
     {
-        ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
-        ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
+        ("tasks-only", "Enabled", false, true),
+        ("neither", "Tasks", false, false),
+        ("roles-only", "Enabled", true, false),
+        ("combined", "Tasks", true, true)
     };
-    // Ten role switches or steps and each task setting change once, then return to their original values.
-    // The host also resets both root switches together, then turns each back off.
-    private static int RuleWrites => 2 * (10 + TaskSwitches.Length) + RuleModes.Length + 4;
+
+    // 2 Cloak + 2 Fighter + 2*17 switches + 4 RuleModes + 15 CheckTabReset = 57 writes.
+    private static int RuleWrites => 2 + 2 + 2 * (9 + TaskSwitches.Length) + RuleModes.Length + 15;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
-        BalanceSnapshot(rows, false) &&
-        rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
-        rows.Contains($"P\t{RatsPath}\t老鼠职业") && rows.Contains($"P\t{ChefsPath}\t厨师流派") &&
-        rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}") &&
-        rows.Where(row => row.StartsWith($"F\t{TaskPath}/", StringComparison.Ordinal))
-            .Select(row => row.Split('\t')[1]).SequenceEqual(new[] { TaskPath + "/host.expanded-goals", TaskPath + "/host.goals" }) &&
-        rows.Count(r => r == "D\t" + RulesNotice) == (!challenge && (roles || tasks) ? 1 : 0) &&
-        rows.Count(r => r == "D\t" + BothOff) == (!challenge && !roles && !tasks ? 1 : 0) &&
-        rows.Count(r => r == "D\t" + Paused) == (challenge ? 4 : 0) &&
-        rows.Count(r => r == "D\t" + Preview) == (!challenge && roles ? 2 : 0) &&
-        rows.Count(r => r == "D\t" + RolesOff) == (!challenge && !roles ? 2 : 0) &&
-        // Challenges replace the task page intro. Both child pages still explain disabled presets.
-        rows.Count(r => r == "D\t" + TasksOff) == (tasks ? 0 : challenge ? 2 : 3) &&
-        // TaskRules is recorded before the parent resumes drawing its own summary.
-        rows.Count(r => r == "D\t" + TasksSolo) == (!challenge && tasks && !roles ? 2 : 0) &&
-        rows.Count(r => r == "D\t" + TasksHome) == (!challenge && tasks && !roles ? 0 : 1) &&
-        !rows.Any(row => row.StartsWith($"P\t{TaskPath}/", StringComparison.Ordinal));
+        rows.Contains($"F\t{RolesEnabledPath}\t{RolesEnabledTitle}\t{(roles ? 1 : 0)}\td=1") &&
+        rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}\td=1") &&
+        rows.Contains($"P\t{RatsPath}\t老鼠\tt=rats") &&
+        rows.Contains($"P\t{ChefsPath}\t厨师\tt=chef") &&
+        rows.Contains($"P\t{TasksTabPath}\t任务\tt=tasks") &&
+        rows.Where(row => row.StartsWith($"F\t{TasksTabPath}/", StringComparison.Ordinal))
+            .Select(row => row.Split('\t')[1])
+            .SequenceEqual(new[] { TasksTabPath + "/host.expanded-goals", TasksTabPath + "/host.goals" }) &&
+        rows.Count(r => r == "D\t" + Paused) == (challenge ? 2 : 0) &&
+        rows.Count(r => r == "D\t" + Preview) == (!challenge && roles ? 1 : 0) &&
+        rows.Count(r => r == "D\t" + RolesOff) == (!challenge && !roles ? 1 : 0);
 
-    private static bool PauseNotice(bool challenge) => challenge ? ReadableNote(Paused) : !FindRow("Note", Paused);
-
-    private static bool RulePage(bool roles, bool tasks, bool challenge = false, bool current = false) => Page(RulesTitle) &&
-        BalanceView(current) &&
-        Feature(RoleTitle, roles) && Feature(TaskTitle, tasks) && Rows.Count(r => r.name == FeatureKind) == 2 &&
-        PauseNotice(challenge) && (bool)FindRow("Note", BothOff) == (!challenge && !roles && !tasks) &&
-        (bool)FindRow("Note", RulesNotice) == (!challenge && (roles || tasks)) &&
-        (challenge || ReadableNote(roles || tasks ? RulesNotice : BothOff)) &&
-        (bool)FindRow("Button", Catalog["page.reset"].Chinese) == Host && NoteFromCatalog("home.roles") &&
-        (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles) &&
-        (bool)FindRow("Note", TasksHome) == (challenge || !tasks || roles) &&
-        FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") &&
-        !Rows.Any(r => r.name is "Toggle" or "Step" or "Value") && !FindRow("Button", "厨师通用");
-
-    private static bool Combined() => RulePage(true, true);
-    private static bool RolesEnabled() => RolePage(true);
-    private static bool RolePreview(bool on, bool challenge) =>
-        PauseNotice(challenge) && (bool)FindRow("Note", Preview) == (!challenge && on) &&
-        (bool)FindRow("Note", RolesOff) == (!challenge && !on);
-    private static bool RolePage(bool on, bool challenge = false, bool poison = false, bool timing = true, bool fast = false) =>
-        Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
-        !Rows.Any(BalanceRow) &&
-        Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) && Value(Traps, ToggleText(false)) &&
-        NoteFromCatalog("map.traps") && NoteFromCatalog("map.heal") &&
-        Value(CageTiming, ToggleText(timing)) && NoteFromCatalog("map.cage-check") &&
-        Value(Poison, ToggleText(poison)) && NoteFromCatalog("map.poison-alarm") &&
-        Value(FastPoison, ToggleText(fast)) && NoteFromCatalog("map.fast-poison") &&
-        VisibleRows.Where(r => r.name is "Toggle" or "Value").SelectMany(Texts)
-            .Where(t => t == Displayed(CageTiming) || t == Displayed(Poison) || t == Displayed(FastPoison))
-            .SequenceEqual(new[] { Displayed(CageTiming), Displayed(Poison), Displayed(FastPoison) }) &&
-        !FindRow("Button", "老鼠职业") && !FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
-        !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
-
-    private static bool CommonPage(bool hunger, bool move = true) => Page("厨师通用", RoleTitle) &&
-        FindRow("Button", "基础冷却") && Rows.Count(r => r.name is "Toggle" or "Step" or "Value") == 7 &&
-        Value("大房抱鼠加速", ToggleText(true)) && NoteFromCatalog("chef.cage") &&
-        Value("屏息", ToggleText(true)) && Value(MoveCage, ToggleText(move)) &&
-        Value(CageHunger, ToggleText(hunger)) && NoteFromCatalog("chef.cage-hunger");
-
-    private static bool TaskRowsInOrder()
+    private static bool MatchView(bool roles, bool tasks, bool challenge = false,
+        bool timing = true, bool hunger = true, bool traps = false, bool poisonTraps = true,
+        bool poison = false, bool fast = false, int players = 12)
     {
-        var titles = new[] { Pool, Sites, "随机复活法阵", Phone, "任务锁定" }.Select(Displayed).ToArray();
-        return VisibleRows.Where(r => r.name == FeatureKind || r.name == (Host ? "Toggle" : "Value"))
-            .SelectMany(Texts).Where(titles.Contains).SequenceEqual(titles);
+        if (!OnTab("match") || !NoRetiredBalance())
+            return false;
+        string expectedPreview = challenge ? Paused : roles ? Preview : RolesOff;
+        var enabledRows = CardRows("host.enabled");
+        var taskRows = CardRows("host.tasks");
+        bool previewOk = enabledRows.Any(r => r.name == "Note" && Texts(r).Contains(Displayed(expectedPreview)));
+        bool taskChallengeOk = taskRows.Any(r => r.name == "Note" && Texts(r).Contains(Displayed(Paused))) == challenge;
+        bool poisonSecondsOk = poisonTraps
+            ? Value(PoisonSecondsTitle, "45", numeric: true)
+            : !FindRow(Host ? "Step" : "Value", PoisonSecondsTitle);
+        bool harmOrderOk = CardRows("harm")
+            .Where(r => r.name is "Toggle" or "Value" && RowTitle(r) != Displayed(PoisonSecondsTitle))
+            .Select(RowTitle)
+            .SequenceEqual(new[] { Traps, PoisonTrapsTitle, Poison, FastPoison }.Select(Displayed));
+        bool cageOrderOk = CardRows("cage")
+            .Where(r => r.name is "Toggle" or "Value")
+            .Select(RowTitle)
+            .SequenceEqual(new[] { "逆风开笼", "数独开笼", CageTiming, CageHunger }.Select(Displayed));
+        var changesCard = CardRows("changes");
+        bool changesOk = changesCard.Length >= 2 &&
+            changesCard[0].name == "Head" && RowTitle(changesCard[0]) == LocalText("api:group.changes") &&
+            (!changesCard.Any(r => r.name == "Button") || Host);
+        return HeadSwitch(RolesEnabledTitle, roles) && HeadSwitch(TaskTitle, tasks) &&
+            Value("技能鼠上限", "3", numeric: true) && Value("全员职业", ToggleText(false)) &&
+            Value("总人数", players.ToString(), numeric: true) &&
+            Value("逆风开笼", ToggleText(false)) && Value("数独开笼", ToggleText(false)) &&
+            Value(CageTiming, ToggleText(timing)) && Value(CageHunger, ToggleText(hunger)) &&
+            Value(Traps, ToggleText(traps)) && Value(PoisonTrapsTitle, ToggleText(poisonTraps)) &&
+            poisonSecondsOk && Value(Poison, ToggleText(poison)) && Value(FastPoison, ToggleText(fast)) &&
+            previewOk && taskChallengeOk && harmOrderOk && cageOrderOk && changesOk;
     }
 
-    private static bool TaskPage(bool sites = true, bool phone = true, bool pool = true) =>
-        Page(TaskTitle, RulesTitle) && Feature(Pool, pool) && Feature(Sites, sites) && !FindRow("Button", Content) &&
-        TaskRowsInOrder() &&
-        Value("随机复活法阵", ToggleText(true)) && Value(Phone, ToggleText(phone)) &&
-        NoteFromCatalog("map.random-phone") && Value("任务锁定", ToggleText(false)) &&
-        NoteFromCatalog("map.lock-trigger") &&
-        !FindRow(Host ? "Toggle" : "Value", Traps) && !FindRow(Host ? "Toggle" : "Value", Poison) &&
-        !FindRow(Host ? "Toggle" : "Value", FastPoison) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 && Rows.Count(r => r.name == FeatureKind) == 2;
+    private static bool OnMatchTab() => MatchView(true, true);
 
-    private static int ShuffledPlans()
+    private static bool CommonView(bool move = true) =>
+        OnListPane("chef", "厨师通用") &&
+        Value("大房抱鼠加速", ToggleText(true)) &&
+        Value("屏息", ToggleText(true)) &&
+        Value("屏息时长（秒）", "5", numeric: true) &&
+        Value("屏息冷却（秒）", "20", numeric: true) &&
+        Value(MoveCage, ToggleText(move)) &&
+        Value("搬笼冷却（秒）", "60", numeric: true) &&
+        FindRow("Head", "基础冷却") &&
+        Value("1～7 只鼠（秒）", "30", numeric: true) &&
+        Value("10 只鼠（秒）", "26", numeric: true) &&
+        Value("13 只鼠起（秒）", "22", numeric: true);
+
+    private static bool TasksView(bool sites = true, bool phone = true, bool pool = true,
+        bool ovens = true, bool toilets = true, bool heist = true, bool relight = true, bool priority = false)
     {
-        // The host enabled every group. Compare the visible count to this build's complete table.
-        // The missing-plugin guest can only inspect the received note.
-        const string tag = "@map.sites,";
-        var note = Snapshot.Split('\n').Select(line => line.Split('\t')).FirstOrDefault(fields =>
-            fields.Length == 3 && fields[0] == "D" && fields[2].StartsWith(tag, StringComparison.Ordinal));
-        if (note == null || !int.TryParse(note[2].Substring(tag.Length), out int count) ||
-            count <= 0 || !NoteFromCatalog("map.sites", count))
-            return 0;
-        if (Host)
-        {
-            var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
-            var seating = advanced.GetType("RatLab.Advanced.Seating", true);
-            if ((int)AccessTools.Field(seating, "Plans").GetValue(null) != count)
-                return 0;
-        }
-        return count;
+        if (!OnTab("tasks"))
+            return false;
+        bool poolOrder = CardRows("host.expanded-goals")
+            .Where(r => r.name is "Toggle" or "Value")
+            .Select(RowTitle)
+            .SequenceEqual(new[] { Ovens, Toilets, Heist, Relight, Priority }.Select(Displayed));
+        bool siteOrder = CardRows("host.goals")
+            .Where(r => r.name is "Toggle" or "Value")
+            .Select(RowTitle)
+            .SequenceEqual(new[] { "警报器和接线盒", "咖啡机、电视、酒瓶和微波炉", "保险箱和密码纸" }.Select(Displayed));
+        bool extrasOrder = CardRows("extras")
+            .Where(r => r.name is "Toggle" or "Value")
+            .Select(RowTitle)
+            .SequenceEqual(new[] { "随机复活法阵", Phone, "任务锁定" }.Select(Displayed));
+        return HeadSwitch(Pool, pool) && HeadSwitch(Sites, sites) &&
+            poolOrder && siteOrder && extrasOrder &&
+            Value(Ovens, ToggleText(ovens)) && Value(Toilets, ToggleText(toilets)) &&
+            Value(Heist, ToggleText(heist)) && Value(Relight, ToggleText(relight)) &&
+            Value(Priority, ToggleText(priority)) &&
+            Value("警报器和接线盒", ToggleText(true)) &&
+            Value("咖啡机、电视、酒瓶和微波炉", ToggleText(true)) &&
+            Value("保险箱和密码纸", ToggleText(true)) &&
+            Value("随机复活法阵", ToggleText(true)) &&
+            Value(Phone, ToggleText(phone)) &&
+            Value("任务锁定", ToggleText(false)) &&
+            !FindRow(Host ? "Toggle" : "Value", Traps) &&
+            !FindRow(Host ? "Toggle" : "Value", Poison) &&
+            !FindRow(Host ? "Toggle" : "Value", FastPoison);
     }
-
-    private static bool SitePage() => Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 &&
-        Value("警报器和接线盒", ToggleText(true)) && Value("咖啡机、电视、酒瓶和微波炉", ToggleText(true)) &&
-        Value("保险箱和密码纸", ToggleText(true));
-
-    private static bool PoolPage(string changed = null, bool tasks = true)
-    {
-        int selected = new[] { "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight" }
-            .Count(key => MatchOption(key).Value);
-        return Page(Pool, TaskTitle) &&
-            Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 5 && NoteFromCatalog("pool.draw") &&
-            Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
-            Value(Ovens, ToggleText(changed != "GoalOvens")) && NoteFromCatalog("pool.ovens-note") &&
-            Value(Toilets, ToggleText(changed != "GoalToilets")) && NoteFromCatalog("pool.toilets-note", 4) &&
-            Value(Heist, ToggleText(changed != "GoalHeist")) && NoteFromCatalog("pool.heist-note") &&
-            Value(Relight, ToggleText(changed != "GoalRelight")) && NoteFromCatalog("pool.relight-note") &&
-            (tasks ? NoteFromCatalog("map.goals", selected) : ReadableNote(TasksOff));
-    }
-    private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && NoteFromCatalog("job.fighter") &&
-        Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
-        Value("爆发与挣脱冷却（秒）", "45", true) && Value("冲刺免耗时长（秒）", "4", true) &&
-        Value(EscapeTitle, presses.ToString(), true);
 
     private static IEnumerable<Func<bool>> ExerciseFighter()
     {
-        yield return Open("老鼠职业", Rats);
-        yield return OpenDetails("格斗家", "老鼠职业", () => FighterPage(10));
+        string escapeTitle = RoleStepLabel("fighter", "escape", "escape");
+        string writeKey = RoleConfigWriteKey("fighter", "escape", "Skills", "FighterTugs");
+        yield return OpenTab("rats", () => Rats());
+        yield return PickItem(RoleTitle("fighter", rat: true), () => FighterPage(10));
         NavigationOnly(true);
         foreach (bool increase in new[] { true, false })
         {
@@ -172,12 +157,13 @@ public sealed partial class TrioProbe
             int before = _writes;
             yield return Gate("ready-" + stage);
             if (Host)
-                Click(Arrow(FindRow("Step", EscapeTitle), increase ? "+" : "-").transform);
+                Click(Arrow(FindRow("Step", escapeTitle), increase ? "+" : MinusCaption).transform);
             yield return Until(stage, () => FighterPage(presses) &&
-                SnapshotRows.Contains($"N\t{EscapeTitle}\t{presses}\t1"), 5);
+                SnapshotRows.Contains($"N\t{escapeTitle}\t{presses}\t1\td=8"), 5);
             NavigationOnly(true);
-            Require(Host ? _writes == before + 1 && Changed.Last() == "ratlab.advanced/Skills/FighterTugs" &&
-                Setting<int>("advanced", "Skills", "FighterTugs") == presses : ReadOnly && _writes == 0 && ConfigDefaults(),
+            Require(Host ? _writes == before + 1 && Changed.Last() == writeKey &&
+                RoleSetting<int>("fighter", "escape", "Skills", "FighterTugs") == presses
+                : ReadOnly && _writes == 0 && ConfigDefaults(),
                 "independent fighter step " + stage);
             Dump(stage);
             if (increase)
@@ -185,92 +171,73 @@ public sealed partial class TrioProbe
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching fighter presses " + stage);
         }
-        yield return Back("老鼠职业", Rats);
-        yield return Back(RulesTitle, Combined);
         Require(ConfigDefaults() && _writes == (Host ? 4 : 0), "fighter presses restored");
-    }
-
-    private static IEnumerable<Func<bool>> CheckTaskDetails()
-    {
-        NavigationOnly(true);
-        Require(TaskPage(), "two independent task feature rows");
-        Dump("tasks");
-        Picture("tasks");
-        yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
-        NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "four tasks selected and priority off");
-        Dump("pool");
-        Picture("pool");
-        if (EnglishRules)
-            foreach (var wait in CheckLanguageSwitch("pool", () => PoolPage()))
-                yield return wait;
-        yield return Back(TaskTitle, () => TaskPage());
-        yield return OpenDetails(Sites, TaskTitle, SitePage);
-        NavigationOnly(true);
-        int plans = ShuffledPlans();
-        Require(_writes == 0 && plans > 0, "three shuffle choices and complete table");
-        Log($"shuffle plans={plans}");
-        Dump("sites");
-        Picture("sites");
-        yield return Back(TaskTitle, () => TaskPage());
     }
 
     private static IEnumerable<Func<bool>> ExerciseSwitches()
     {
-        yield return OpenDetails(RoleTitle, RulesTitle, RolesEnabled);
-        foreach (var wait in ToggleSwitch("CageCheck", CageTiming, true, enabled => RolePage(true, timing: enabled)))
+        // Match tab switches (cage & harm cards, including PoisonTraps toggling PoisonSeconds visibility)
+        yield return OpenTab("match", () => MatchView(true, true));
+        foreach (var wait in ToggleRowSwitch("CageCheck", CageTiming, true, true, enabled => MatchView(true, true, timing: enabled)))
             yield return wait;
-        foreach (var wait in ToggleSwitch("PoisonAlarm", Poison, false, enabled => RolePage(true, poison: enabled)))
+        foreach (var wait in ToggleRowSwitch("CageHunger", CageHunger, true, true, enabled => MatchView(true, true, hunger: enabled)))
             yield return wait;
-        foreach (var wait in ToggleSwitch("FastPoison", FastPoison, false, enabled => RolePage(true, fast: enabled)))
+        foreach (var wait in ToggleRowSwitch("PoisonTraps", PoisonTrapsTitle, true, true, enabled => MatchView(true, true, poisonTraps: enabled)))
             yield return wait;
-        yield return Open("厨师通用", () => CommonPage(true));
-        foreach (var wait in ToggleSwitch("MoveEmptyCage", MoveCage, true, enabled => CommonPage(true, enabled)))
+        foreach (var wait in ToggleRowSwitch("PoisonAlarm", Poison, false, true, enabled => MatchView(true, true, poison: enabled)))
             yield return wait;
-        foreach (var wait in ToggleSwitch("CageHunger", CageHunger, true, enabled => CommonPage(enabled)))
+        foreach (var wait in ToggleRowSwitch("FastPoison", FastPoison, false, true, enabled => MatchView(true, true, fast: enabled)))
             yield return wait;
-        yield return Back(RoleTitle, RolesEnabled);
-        yield return Back(RulesTitle, Combined);
-        yield return Open("老鼠职业", Rats);
-        foreach (var wait in ToggleSwitch("Wisp", Wisp, false, enabled => RatPage(enabled), RatsPath + "/job.wisp", "Rats"))
+
+        // Chef common switch
+        yield return OpenTab("chef", () => Chefs(false));
+        yield return PickItem("厨师通用", () => CommonView(true));
+        foreach (var wait in ToggleRowSwitch("MoveEmptyCage", MoveCage, true, true, enabled => CommonView(enabled)))
             yield return wait;
-        foreach (var wait in ToggleSwitch("Tarot", Tarot, true, enabled => RatPage(false, tarot: enabled),
-            RatsPath + "/job.tarot", "Rats"))
+
+        // Rats tab list switches (Wisp, Tarot)
+        yield return OpenTab("rats", () => Rats());
+        foreach (var wait in ToggleListRoleSwitch("Wisp", "wisp", true, false, enabled => RatPage(enabled)))
             yield return wait;
-        yield return Back(RulesTitle, Combined);
-        yield return Open("厨师流派", () => Chefs(false));
-        foreach (var wait in ToggleSwitch("Gambler", Gambler, true, enabled => Chefs(false, gambler: enabled),
-            ChefsPath + "/style.gambler", "Chef"))
+        foreach (var wait in ToggleListRoleSwitch("Tarot", "tarot", true, true, enabled => RatPage(false, tarot: enabled)))
             yield return wait;
-        yield return Back(RulesTitle, Combined);
-        yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage());
-        foreach (var (key, title, initial) in TaskSwitches)
+
+        // Chef tab list switch (Gambler)
+        yield return OpenTab("chef", () => Chefs(false));
+        foreach (var wait in ToggleListRoleSwitch("Gambler", "gambler", false, true, enabled => Chefs(false, gambler: enabled)))
+            yield return wait;
+
+        // Tasks tab switches
+        yield return OpenTab("tasks", () => TasksView());
+        foreach (var (key, title, initial, isHead) in TaskSwitches)
         {
-            if (key == "GoalPriority")
-                yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
-            if (key == "ShuffleGoals")
-                yield return Back(TaskTitle, () => TaskPage());
             string path = key switch
             {
-                "ShuffleGoals" => TaskPath + "/host.goals",
-                "ExpandedGoals" => TaskPath + "/host.expanded-goals",
+                "ShuffleGoals" => TasksTabPath + "/host.goals",
+                "ExpandedGoals" => TasksTabPath + "/host.expanded-goals",
                 _ => null
             };
+            bool defaultVal = key is not ("GoalPriority" or "GoalRelight");
             bool Visible(bool enabled) => key switch
             {
-                "ShuffleGoals" => TaskPage(sites: enabled),
-                "RandomPhone" => TaskPage(phone: enabled),
-                "ExpandedGoals" => TaskPage(pool: enabled),
-                _ => PoolPage(enabled == initial ? null : key)
+                "ExpandedGoals" => TasksView(pool: enabled),
+                "GoalPriority" => TasksView(priority: enabled),
+                "GoalOvens" => TasksView(ovens: enabled),
+                "GoalToilets" => TasksView(toilets: enabled),
+                "GoalHeist" => TasksView(heist: enabled),
+                "GoalRelight" => TasksView(relight: enabled),
+                "ShuffleGoals" => TasksView(sites: enabled),
+                "RandomPhone" => TasksView(phone: enabled),
+                _ => false
             };
-            foreach (var wait in ToggleSwitch(key, title, initial, Visible, path))
+            foreach (var wait in ToggleRowSwitch(key, title, initial, defaultVal, Visible, path, isHead))
                 yield return wait;
         }
-        yield return Back(RulesTitle, Combined);
+        yield return OpenTab("match", () => MatchView(true, true));
     }
 
-    private static IEnumerable<Func<bool>> ToggleSwitch(string key, string title, bool initial, Func<bool, bool> visible,
-        string path = null, string section = "Match")
+    private static IEnumerable<Func<bool>> ToggleRowSwitch(string key, string title, bool initial, bool defaultVal,
+        Func<bool, bool> visible, string path = null, bool isHead = false)
     {
         foreach (bool restore in new[] { false, true })
         {
@@ -279,24 +246,50 @@ public sealed partial class TrioProbe
             string stage = key + (restore ? "-restored" : "-changed");
             yield return Gate("ready-" + stage);
             if (Host)
-                Click(FindRow(path == null ? "Toggle" : "Feature", title).Find("Switch"));
+            {
+                var row = FindRow(isHead ? "Head" : "Toggle", title);
+                Click(RowSwitch(row));
+            }
             string kind = path == null ? "B" : "F\t" + path;
-            string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
+            string record = $"{kind}\t{title}\t{(enabled ? 1 : 0)}\td={(defaultVal ? 1 : 0)}";
             yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
             NavigationOnly(true);
             bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets" or "GoalHeist" or "GoalRelight";
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
-                    SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "FastPoison" or "MoveEmptyCage" or "CageHunger" or "Wisp" or "Tarot" or "Gambler" or
-                "RandomPhone" or "CageCheck")
-            {
-                Dump(stage);
-                if (!restore)
-                    Picture(stage);
-            }
-            Require(Host ? _writes == before + 1 && Changed.Last() == $"ratlab.advanced/{section}/{key}" &&
-                Setting<bool>("advanced", section, key) == enabled : _writes == 0 && ConfigDefaults(), "isolated switch " + stage);
+                    SnapshotRows.Contains($"F\t{TasksTabPath}/host.expanded-goals\t{Pool}\t1\td=1"), "goal leaves master on " + stage);
+            Dump(stage);
+            if (!restore && (poolSwitch || key is "PoisonTraps" or "PoisonAlarm" or "FastPoison" or "MoveEmptyCage" or "CageHunger" or "RandomPhone" or "CageCheck"))
+                Picture(stage);
+            Require(Host ? _writes == before + 1 && Changed.Last() == "ratlab.advanced/Match/" + key &&
+                Setting<bool>("advanced", "Match", key) == enabled : _writes == 0 && ConfigDefaults(), "isolated switch " + stage);
+            yield return Gate(stage, RecordSnapshot(stage));
+            Require(PeerData(stage) == Digest(Snapshot), "matching switch " + stage);
+        }
+    }
+
+    private static IEnumerable<Func<bool>> ToggleListRoleSwitch(string stagePrefix, string roleName, bool rat,
+        bool initial, Func<bool, bool> visible)
+    {
+        string title = RoleTitle(roleName, rat);
+        string path = RolePath(roleName, rat);
+        string writeKey = RoleConfigWriteKey(roleName, "Enabled", rat ? "Rats" : "Chef", stagePrefix);
+        foreach (bool restore in new[] { false, true })
+        {
+            int before = _writes;
+            bool enabled = restore == initial;
+            string stage = stagePrefix + (restore ? "-restored" : "-changed");
+            yield return Gate("ready-" + stage);
+            if (Host)
+                Click(ItemSwitch(FindListItem(title)));
+            string record = $"F\t{path}\t{title}\t{(enabled ? 1 : 0)}\td=1";
+            yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
+            NavigationOnly(true);
+            Dump(stage);
+            if (!restore)
+                Picture(stage);
+            Require(Host ? _writes == before + 1 && Changed.Last() == writeKey &&
+                RoleSwitch(roleName, rat) == enabled : _writes == 0 && ConfigDefaults(), "isolated switch " + stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching switch " + stage);
         }
@@ -304,46 +297,113 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> InspectRuleDetails(bool roles, bool tasks, bool challenge = false)
     {
-        yield return OpenDetails(RoleTitle, RulesTitle, () => RolePage(roles, challenge));
+        yield return OpenTab("rats", () => Rats());
         NavigationOnly(true);
-        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
-        yield return Open("老鼠职业", () => Rats() && RolePreview(roles, challenge));
+        yield return OpenTab("chef", () => Chefs(false));
         NavigationOnly(true);
-        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
-        yield return Open("厨师流派", () => Chefs(false));
+        yield return OpenTab("tasks", () => TasksView());
         NavigationOnly(true);
-        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
-        yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage() &&
-            PauseNotice(challenge) && (bool)FindRow("Note", TasksOff) == (!challenge && !tasks) &&
-            (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles));
+        yield return OpenTab("match", () => MatchView(roles, tasks, challenge));
         NavigationOnly(true);
-        yield return OpenDetails(Pool, TaskTitle, () => PoolPage(tasks: tasks));
-        NavigationOnly(true);
-        yield return Back(TaskTitle, () => TaskPage());
-        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
     }
 
-    private static IEnumerable<Func<bool>> CheckRootReset(string original, string tasksOnly, string neither)
+    private static IEnumerable<Func<bool>> CheckTabReset(string original, string tasksOnly, string neither)
     {
-        // Compare each step with a previously captured state, including every unrelated setting.
+        // On the Match tab with both Enabled and Tasks off, verify 2-click "Reset this tab" sweeps all
+        // 6 Match-tab overrides (across both Advanced and QoL) while leaving Rats/Chef/Tasks untouched.
+        Require(Host ? FootReset && FootReset.gameObject.activeInHierarchy && Texts(FootReset).Contains(LocalText("api:board.reset-tab"))
+            : !FootReset || !FootReset.gameObject.activeInHierarchy, "match tab reset visible on host only");
+
+        // First click arms confirmation with zero writes and unchanged snapshot.
+        int armWrites = _writes;
+        if (Host)
+        {
+            Click(FootReset);
+            yield return Until("arm tab reset", () => FootReset && Texts(FootReset).Contains(LocalText("api:board.confirm")));
+            Require(_writes == armWrites && Snapshot == neither, "first reset click only arms confirmation");
+        }
+        yield return Gate("ready-reset-match");
+        int before = _writes;
+        if (Host)
+            Click(FootReset);
+        yield return Until("reset-match", () => MatchView(true, true, traps: true, poison: true, fast: true, players: 16) &&
+            SplitSnapshot(SnapshotRows, true, true) &&
+            (!Host || !FootReset || !FootReset.gameObject.activeInHierarchy), 5);
+        NavigationOnly(true);
+        string[] sweepKeys =
+        {
+            "ratlab.advanced/Match/FastPoison",
+            "ratlab.advanced/Match/PoisonAlarm",
+            "ratlab.advanced/Match/Traps",
+            "ratlab.advanced/Match/Tasks",
+            "ratlab.advanced/Match/Enabled",
+            "ratlab.qol/Room/Players"
+        };
+        Require(Host ? _writes == before + sweepKeys.Length &&
+            Changed.Skip(before).SequenceEqual(sweepKeys) &&
+            Setting<int>("qol", "Room", "Players") == 16 &&
+            Setting<bool>("advanced", "Match", "Enabled") && Setting<bool>("advanced", "Match", "Tasks") &&
+            Setting<bool>("advanced", "Match", "Traps") && Setting<bool>("advanced", "Match", "PoisonAlarm") &&
+            Setting<bool>("advanced", "Match", "FastPoison") &&
+            RoleSetting<int>("fighter", "escape", "Skills", "FighterTugs") == 10 &&
+            RoleSetting<int>("scarecrow", "duration", "Skills", "Scarecrow") == 13 &&
+            Setting<bool>("advanced", "Match", "GoalRelight")
+            : _writes == 0 && ReadOnly && ConfigDefaults(), "isolated match tab reset");
+        Dump("reset-match");
+        string matchDigest = Digest(Snapshot);
+        Log($"reset stage=reset-match roles=True tasks=True writes={_writes - before} readonly={ReadOnly} sha256={matchDigest}");
+        yield return Gate("reset-match", matchDigest);
+        Require(PeerData("reset-match") == matchDigest, "matching root reset reset-match");
+
+        // Restore the Match tab preset (Players 16->12, Traps/PoisonAlarm/FastPoison off) to match `before`.
+        before = _writes;
+        yield return Gate("ready-reset-preset");
+        if (Host)
+        {
+            for (int p = 15; p >= 12; p--)
+            {
+                Click(Arrow(FindRow("Step", "总人数"), MinusCaption).transform);
+                int target = p;
+                yield return Until("restore players " + target, () => Setting<int>("qol", "Room", "Players") == target);
+            }
+            foreach (string label in new[] { Traps, Poison, FastPoison })
+            {
+                Click(RowSwitch(FindRow("Toggle", label)));
+                string captured = label;
+                yield return Until("restore " + captured, () => Value(captured, ToggleText(false)));
+            }
+        }
+        yield return Until("reset-preset", () => Snapshot == original && MatchView(true, true), 5);
+        NavigationOnly(true);
+        string[] presetKeys =
+        {
+            "ratlab.qol/Room/Players", "ratlab.qol/Room/Players", "ratlab.qol/Room/Players", "ratlab.qol/Room/Players",
+            "ratlab.advanced/Match/Traps", "ratlab.advanced/Match/PoisonAlarm", "ratlab.advanced/Match/FastPoison"
+        };
+        Require(Host ? _writes == before + presetKeys.Length && Changed.Skip(before).SequenceEqual(presetKeys)
+            : _writes == 0 && ReadOnly && ConfigDefaults(), "isolated root reset reset-preset");
+        Dump("reset-preset");
+        string presetDigest = Digest(Snapshot);
+        Log($"reset stage=reset-preset roles=True tasks=True writes={_writes - before} readonly={ReadOnly} sha256={presetDigest}");
+        yield return Gate("reset-preset", presetDigest);
+        Require(PeerData("reset-preset") == presetDigest, "matching root reset reset-preset");
+
+        // Turn Enabled off -> matches tasks-only, then Tasks off -> matches neither.
         foreach (var (stage, roles, tasks, expected) in new[]
         {
-            ("reset-both", true, true, original),
             ("reset-tasks", false, true, tasksOnly),
             ("reset-neither", false, false, neither)
         })
         {
-            int before = _writes;
+            before = _writes;
             yield return Gate("ready-" + stage);
             if (Host)
-                Click(roles ? FindRow("Button", Catalog["page.reset"].Chinese) :
-                    FindRow("Feature", tasks ? RoleTitle : TaskTitle).Find("Switch"));
-            yield return Until(stage, () => Snapshot == expected && RulePage(roles, tasks) &&
+                Click(RowSwitch(FindRow("Head", tasks ? RolesEnabledTitle : TaskTitle)));
+            yield return Until(stage, () => Snapshot == expected && MatchView(roles, tasks) &&
                 SplitSnapshot(SnapshotRows, roles, tasks), 5);
             NavigationOnly(true);
-            string[] keys = roles ? new[] { "Enabled", "Tasks" } : new[] { tasks ? "Enabled" : "Tasks" };
-            Require(Host ? _writes == before + keys.Length &&
-                Changed.Skip(before).SequenceEqual(keys.Select(key => "ratlab.advanced/Match/" + key)) &&
+            string expectedKey = "ratlab.advanced/Match/" + (tasks ? "Enabled" : "Tasks");
+            Require(Host ? _writes == before + 1 && Changed.Last() == expectedKey &&
                 Setting<bool>("advanced", "Match", "Enabled") == roles && Setting<bool>("advanced", "Match", "Tasks") == tasks
                 : _writes == 0 && ReadOnly && ConfigDefaults(), "isolated root reset " + stage);
             Dump(stage);
@@ -357,13 +417,14 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> ExerciseModes()
     {
         string original = Snapshot, tasksOnly = null;
+        yield return OpenTab("match", () => MatchView(true, true));
         foreach (var (stage, key, roles, tasks) in RuleModes)
         {
             int writes = _writes;
             yield return Gate("ready-" + stage);
             if (Host)
-                Click(FindRow("Feature", key == "Enabled" ? RoleTitle : TaskTitle).Find("Switch"));
-            yield return Until(stage, () => RulePage(roles, tasks) && SplitSnapshot(SnapshotRows, roles, tasks), 5);
+                Click(RowSwitch(FindRow("Head", key == "Enabled" ? RolesEnabledTitle : TaskTitle)));
+            yield return Until(stage, () => MatchView(roles, tasks) && SplitSnapshot(SnapshotRows, roles, tasks), 5);
             NavigationOnly(true);
             Dump(stage);
             Picture(stage);
@@ -378,16 +439,12 @@ public sealed partial class TrioProbe
             if (stage == "tasks-only")
                 tasksOnly = Snapshot;
             if (stage == "neither")
-                foreach (var wait in CheckRootReset(original, tasksOnly, Snapshot))
+                foreach (var wait in CheckTabReset(original, tasksOnly, Snapshot))
                     yield return wait;
             if (_maps)
-            {
-                yield return Back();
                 foreach (var wait in ExerciseMaps(stage, roles, tasks))
                     yield return wait;
-                yield return Open(RulesTitle, () => RulePage(roles, tasks));
-            }
         }
-        Require(Combined() && ConfigDefaults(), "all room rules restored");
+        Require(MatchView(true, true) && ConfigDefaults(), "all room rules restored");
     }
 }

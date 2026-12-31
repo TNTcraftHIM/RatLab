@@ -1091,7 +1091,7 @@ internal static partial class Scenarios
         Cast();
         timer.StopInteract(Fighter);
         UiProbe.Interactables = Array.Empty<Interactable>();
-        Require(Bus.Sent.Count == sent && Last(Chef).Wait == 0, "range, a wall, held cargo and an active timer each prevent a wager");
+        Require(Refusals(sent) > 0 && Last(Chef).Wait == 0, "range, a wall, held cargo and an active timer each prevent a wager");
         var sign = CarryForMove(Fighter, 9361, sign: true);
         Arm();
         Fighter.Grab(Chef);
@@ -1354,7 +1354,7 @@ internal static partial class Scenarios
         sent = Bus.Sent.Count;
         Fighter.CharacterController.transform.position = new Vector3(4.01f);
         Cast();
-        Require(Bus.Sent.Count == sent && Last(Chef).Wait == 0, "the custom 4m range rejects a rat at 4.01m");
+        Require(Refusals(sent) == 1 && Last(Chef).Wait == 0, "the custom 4m range rejects a rat at 4.01m and says so");
         Fighter.CharacterController.transform.position = new Vector3(4);
         chefHome = Chef.CharacterController.transform.position;
         ratHome = Fighter.CharacterController.transform.position;

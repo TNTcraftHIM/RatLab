@@ -250,6 +250,11 @@ internal sealed class FieldEffects : MonoBehaviour
             NativeHud.ExileReturned(cast);
             return;
         }
+        if (cast.Kind == EffectKind.ExileFine)
+        {
+            NativeHud.Announce(Exiler.Text.Format("exile.fined", Mathf.Max(1, Mathf.RoundToInt(cast.Yaw))));
+            return;
+        }
         if (cast.Kind == EffectKind.ExileRing)
         {
             AimFx.Play(cast);

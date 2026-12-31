@@ -173,7 +173,7 @@ public class RosterTests
             EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdJump, EffectKind.MoleMark, EffectKind.PoisonAlarm,
             EffectKind.Patrol, EffectKind.ExileFailed, EffectKind.NoCageSite, EffectKind.ExileReturned, EffectKind.Bowl,
             EffectKind.SnarePrompt, EffectKind.WardenEnd, EffectKind.WardenHold,
-            EffectKind.Away, EffectKind.ExileRing, EffectKind.FighterStun };
+            EffectKind.Away, EffectKind.ExileRing, EffectKind.FighterStun, EffectKind.ExileFine };
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);

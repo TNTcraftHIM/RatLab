@@ -109,6 +109,15 @@ public sealed class RoleRegistrationTests : IDisposable
     }
 
     [Fact]
+    public void CooldownCannotBeDeclaredAgainAsAnExtraNumber()
+    {
+        var info = Pepper;
+        info.Cooldown = null;
+        info.Numbers = new[] { new RoleNumber("cooldown", 2, 1, 5) };
+        Refused("'cooldown'", info);
+    }
+
+    [Fact]
     public void EveryProblemIsReportedAtOnceAndNothingIsLeftBehind()
     {
         var info = Pepper;
@@ -133,6 +142,16 @@ public sealed class RoleRegistrationTests : IDisposable
         var info = Pepper;
         info.Numbers = new[] { new RoleNumber("block", initial, min, max, step, scale) };
         Refused("block:", info);
+    }
+
+    [Fact]
+    public void RegistrationRejectsInvalidPluginIdsAndOversizedNamesOrScales()
+    {
+        Refused("valid lobby ID", Pepper, Plugin("example/pepperrat"));
+        Refused("maximum is 63", new RoleInfo(new string('a', 64), Words) { Logic = () => new Logic() });
+        var info = Pepper;
+        info.Numbers = new[] { new RoleNumber("block", 2, 1, 5, scale: 1001) };
+        Refused("between 1 and 1000", info);
     }
 
     [Fact]
@@ -188,9 +207,23 @@ public sealed class RoleRegistrationTests : IDisposable
     public void PassiveRolesNeedNoLogicAndHaveNoCooldown()
     {
         Refused("passive role has no", new RoleInfo("pepper", Words) { Passive = true, Cooldown = Cooldown });
+        Refused("passive role has no", new RoleInfo("passive-own", Words) { Passive = true, OwnCooldown = true });
         // 词表里只有名字，没有动作说明。
         Assert.True(Register(new RoleInfo("quiet", Words) { Passive = true }).Passive);
         Refused("'quiet.use'", new RoleInfo("quiet", Words) { Logic = () => new Logic() });
+    }
+
+    [Fact]
+    public void MinimumRatCountAndReserveSpendMustBeFiniteAndUsable()
+    {
+        Refused("MinRats", new RoleInfo("few", Words) { MinRats = 0, Logic = () => new Logic() });
+        var info = new RoleInfo("reserve-inf", Words)
+        {
+            Logic = () => new Logic(),
+            Reserve = new RoleReserve(new("seconds", 60, 20, 100, scale: 10), 2, float.PositiveInfinity,
+                new("rest", 5, 0, 20), new("refill", 2, 1, 9))
+        };
+        Refused("minSpend", info);
     }
 
     [Fact]

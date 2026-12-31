@@ -18,10 +18,7 @@ internal struct Flight
 
     public static float ClimbStep(float gravity, float dt) => (1.2f + gravity) * dt;
 
-    // 只补本步水平推力，原版随后加上基础推力、限速并施加空气阻力。
-    public static float GlideStep(float acceleration, bool sprinting, float dt, float speedPercent, float sprintPercent) =>
-        acceleration * ((speedPercent + (sprinting ? sprintPercent : 0f)) / 100f) * dt;
-
+    // 原版保留 0.2 秒离地起跳宽限。
     public bool CanOpen(float airborne, float energy)
     {
         if (energy <= 0f)
@@ -55,17 +52,6 @@ internal struct Flight
         if (grounded || (vertical >= 0f && !rose))
             return false;
         startJumpY = height;
-        return true;
-    }
-
-    public bool LimitDescent(ref float y, float gravity, float dt, float airborne, float energy,
-        float descentPerSecond)
-    {
-        // 原版保留 0.2 秒离地起跳宽限。y 是每步位移，原版稍后还会扣除重力。
-        float floor = -Math.Max(0f, descentPerSecond - gravity) * dt;
-        if (!CanOpen(airborne, energy) || y >= floor)
-            return false;
-        y = floor;
         return true;
     }
 

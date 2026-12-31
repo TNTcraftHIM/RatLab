@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Movement
 {
-    private enum Step { None, FreeSprint, Glide, FastGlide, Soar, FastSoar, WallJump, Climb }
+    private enum Step { None, FreeSprint, Soar, FastSoar, WallJump, Climb }
 
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private static readonly Vector3[] Directions =
@@ -24,22 +24,16 @@ internal static class Movement
     private static Step _active;
 
     private static bool Soaring(Step action) => action is Step.Soar or Step.FastSoar;
-    private static bool InFlight(Step action) => action is Step.Glide or Step.FastGlide || Soaring(action);
-    public static bool Gliding => InFlight(_active);
-    public static bool FastGlide => _active is Step.FastGlide or Step.FastSoar;
+    public static bool Gliding => Soaring(_active);
+    public static bool FastGlide => _active == Step.FastSoar;
     public static bool Climbing => _active == Step.Climb;
     public static bool NeedsLanding => _flight.Exhausted;
 
-#if RATLAB_PRACTICE
-    // 两堂飞鼠课共用新手感，只有试飞场可以切回对照。百变鼠仍沿用联机规则。
-    internal static bool PracticeDive { get; set; }
-    internal static bool PracticeClassic { get; set; }
-    private static bool PracticeWingsuit => PracticeDive && !PracticeClassic;
     internal static GliderAero Wing => _wing;
 
+#if RATLAB_PRACTICE
     internal static void ResetWing()
     {
-        _wing = default;
         _active = Step.None;
         _flight = default;
     }
@@ -95,6 +89,7 @@ internal static class Movement
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
             return true;
+        GlideCamera.Level();
         // 判定跟随身体，切换练习视角后仍然有效。夹住的鼠继续受重力和地面碰撞约束。
         if (CaughtTrap.Held(rat))
         {
@@ -201,26 +196,9 @@ internal static class Movement
             }
             else if (!___inputJumpStart && _flight.CanClimb(energy) && Climb(rat, direction))
                 __state = (Step.Climb, energy, position.y);
-            else if (!rat.IsGroundedOrClimbing && (soaring || rat.Velocity.y < 0f) && JumpHeld())
-            {
-                // 平视起飞沿用房主的推力和限降。俯仰后直到收翼都保留惯性，避免改平时瞬间刹停。
-                float pitch = GliderAero.Pitch(GameCamera.instance.transform.forward.y, InputController.instance.GetMove().y);
-                bool useWing = soaring || pitch != 0f;
-#if RATLAB_PRACTICE
-                useWing |= PracticeDive;
-#endif
-                if (useWing)
-                {
-                    if (!_flight.CanOpen(___timeSinceGrounded, energy))
-                        return true;
-                    if (!soaring)
-                        _wing = default;
-                    __state = (Soar(rat, direction, pitch), energy, position.y);
-                }
-                else if (_flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded,
-                    energy, Glider.DescentPerSecond))
-                    __state = (Glide(rat, direction), energy, position.y);
-            }
+            else if (!rat.IsGroundedOrClimbing && (soaring || rat.Velocity.y < 0f) && JumpHeld() &&
+                _flight.CanOpen(___timeSinceGrounded, energy))
+                __state = (Soar(rat, direction), energy, position.y);
             return true;
         }
 
@@ -272,39 +250,30 @@ internal static class Movement
         if (__state.Action == Step.WallJump && rat.Velocity.y > 0f)
             rat.SprintAmountVar.Value = _flight.SpendKick(__state.Energy, rat.SprintAmountVar.Value, Glider.WallCostFraction);
         // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
-        if (!InFlight(__state.Action))
+        if (!Soaring(__state.Action))
             return;
         var body = rat.CharacterController;
         float end = body.transform.position.y;
-        bool carried = end > __state.Height;
-#if RATLAB_PRACTICE
         // 过顶的一小步可能被坐标精度舍成同一高度。只有真正撞顶才打断这一步。
-        if (PracticeWingsuit && end == __state.Height)
-            carried = (body.collisionFlags & CollisionFlags.Above) == 0;
-#endif
-        if (!Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y, end, ref ___startJumpY,
-            Soaring(__state.Action) && carried))
+        bool carried = end > __state.Height ||
+            (end == __state.Height && (body.collisionFlags & CollisionFlags.Above) == 0);
+        if (!Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y, end, ref ___startJumpY, carried))
             return;
 
         _active = __state.Action;
         rat.SprintAmountVar.Value = _flight.Spend(__state.Energy, rat.SprintAmountVar.Value, Time.fixedDeltaTime, Glider.CostPerSecond);
     }
 
-    private static Step Soar(RatController rat, Vector3 direction, float pitch)
+    private static Step Soar(RatController rat, Vector3 direction)
     {
         var input = InputController.instance;
         var move = input.GetMove();
-        var camera = GameCamera.instance.transform;
-        var look = camera.forward;
+        var look = GameCamera.instance.transform.forward;
         var velocity = rat.CharacterController.velocity;
-        // 松开方向沿惯性前进，后拉只改俯仰。练习中横移也以镜头为准，避免一直追逐上一帧的侧向偏角。
+        // 松开方向沿惯性前进，后拉只改俯仰。横移以镜头为准，避免一直追逐上一帧的侧向偏角。
         var aim = new Vector3(velocity.x, 0, velocity.z);
         bool sideways = Math.Abs(move.x) > .05f;
-        bool follow = move.y > .05f || aim.sqrMagnitude < .0025f;
-#if RATLAB_PRACTICE
-        follow |= PracticeWingsuit && sideways;
-#endif
-        if (follow)
+        if (move.y > .05f || sideways || aim.sqrMagnitude < .0025f)
             aim = new Vector3(look.x, 0, look.z);
         aim = aim.normalized;
         if (sideways)
@@ -312,37 +281,19 @@ internal static class Movement
         var movement = rat.Movement;
         bool sprint = rat.IsSprinting && input.GetSprint();
         float dt = Time.fixedDeltaTime;
-#if RATLAB_PRACTICE
-        if (PracticeWingsuit)
-        {
-            // 推力加成影响巡航速度，冲刺门槛和扣费仍由原版决定。
-            float efficiency = 1f + (Glider.SpeedPercent + (sprint ? Glider.SprintPercent : 0)) * .01f;
-            if (sprint)
-                efficiency *= movement.SprintAcceleration / movement.AirAcceleration;
-            _wing.StepWingsuit(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, look.y,
-                dt, Glider.DescentPerSecond, efficiency, movement.Gravity);
-        }
-        else
-#endif
-        _wing.Step(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, sprint, movement.Gravity, dt);
+        // 推力加成影响巡航速度，冲刺门槛和扣费仍由原版决定。
+        float efficiency = 1f + (Glider.SpeedPercent + (sprint ? Glider.SprintPercent : 0)) * .01f;
+        if (sprint)
+            efficiency *= movement.SprintAcceleration / movement.AirAcceleration;
+        float pitch = Mathf.Atan2(look.y, (float)Math.Sqrt(look.x * look.x + look.z * look.z)) * Mathf.Rad2Deg;
+        _wing.Step(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, -move.y,
+            Glider.DescentPerSecond, efficiency, movement.Gravity, dt);
         // 控制器的实际速度以米/秒计，原版 Velocity 是位移。抵消随后一次原生推力、
         // 空气阻尼和重力，保留原版 Move、碰撞、落地和体力结算。
         float thrust = rat.IsSprinting ? movement.SprintAcceleration : movement.AirAcceleration;
         rat.Velocity = new Vector3(velocity.x / movement.AirDrag - direction.x * thrust,
             velocity.y + movement.Gravity, velocity.z / movement.AirDrag - direction.z * thrust) * dt;
         return sprint ? Step.FastSoar : Step.Soar;
-    }
-
-    private static Step Glide(RatController rat, Vector3 direction)
-    {
-        if (direction.sqrMagnitude < .01f)
-            return Step.Glide;
-        // 原生冲刺负责按键、力竭锁定和扣费。只在冲刺已经生效且仍按住时追加冲刺加成。
-        bool sprint = rat.IsSprinting && InputController.instance.GetSprint();
-        float acceleration = sprint ? rat.Movement.SprintAcceleration : rat.Movement.AirAcceleration;
-        rat.Velocity += direction * Flight.GlideStep(acceleration, sprint, Time.fixedDeltaTime,
-            Glider.SpeedPercent, Glider.SprintPercent);
-        return sprint && Glider.SprintPercent > 0 ? Step.FastGlide : Step.Glide;
     }
 
     // 控制器半径是局部尺寸。使用物理世界包围盒，避免角色缩放后射线够不到墙。

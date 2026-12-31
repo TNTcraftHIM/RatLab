@@ -185,8 +185,8 @@ internal static partial class Scenarios
         Runner.CharacterController.transform.position.y = 9;
         Fall();
         Runner.TeleporterFadeProgress = 0;
-        Require(UiProbe.Gliding && Almost(Runner.Velocity.y, -.6f * Time.fixedDeltaTime),
-            "the glider caps falling after gravity as soon as it leaves the tube, even during the screen fade");
+        Require(UiProbe.Gliding && Runner.Velocity.z > 0f,
+            "the wing opens as soon as it leaves the tube, even during the screen fade");
         Require(Almost(Runner.SprintAmountVar.Value, .4964f), "gliding costs eighteen percent per second and replaces regeneration");
         Runner.IsSprinting = true;
         Fall();

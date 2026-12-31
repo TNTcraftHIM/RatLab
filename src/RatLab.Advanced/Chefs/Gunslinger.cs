@@ -58,11 +58,15 @@ internal sealed class Gunslinger : RoleLogic
     {
         var request = DuelAim.View(use.Eye, use.Aim);
         request.Target = use.Target.NetworkObjectId;
-        if (Now >= _duelAt && Duel.Begin(this, request))
+        if (Now < _duelAt)
+            return false;
+        if (!Duel.Begin(this, request))
         {
-            ChefChoice.Lock();
-            Plugin.Refresh();
+            Slipped();
+            return false;
         }
+        ChefChoice.Lock();
+        Plugin.Refresh();
         return false;
     }
 
@@ -120,6 +124,9 @@ internal sealed class Gunslinger : RoleLogic
         Stealth.Break(chef);
         _duelAt = Now + Cooldown;
     }
+
+    // 激光射中了，但对方正在忙、刚被抱走或钻了洞。冷却没扣，说一声免得以为坏了。
+    internal void Slipped() => Refuse("gunslinger.slipped");
 
     internal void Returned(ChefController chef, RatController rat)
     {

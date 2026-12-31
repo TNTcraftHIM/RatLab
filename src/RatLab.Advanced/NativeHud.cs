@@ -45,7 +45,7 @@ internal static partial class NativeHud
     private static uint _announcedRound;
     private static (uint Epoch, Job Viewer, ulong Mole) _announcedRecruit;
     private static (uint Epoch, ulong Actor, double Until) _announcedPuppet;
-    private static GameMessageElement _puppetNotice;
+    private static bool _carried;
     private static Cue _lastCue;
     private static CloakPhase _lastCloak;
     private static bool _cooling;
@@ -267,7 +267,6 @@ internal static partial class NativeHud
         RoleIntro.Hide(dismiss: false);
         ClearMoleMarks();
         ClearShepherdCageHud();
-        ClearNotice(ref _puppetNotice);
         ActionPrompt(null, null);
         _nextText = 0;
         ScoutVision.Hide();
@@ -411,8 +410,6 @@ internal static partial class NativeHud
         bool freeSprint = boosted && state.Job == Job.Fighter;
         bool escaped = boosted && state.Job == Job.Puppeteer &&
             Flight.Active(state.BoostUntil - server, Balance.PuppetBoostSeconds);
-        if (!escaped)
-            ClearNotice(ref _puppetNotice);
         int cloakSpeed = Mathf.RoundToInt(Phantom.SpeedPercent(state, server));
         if (cloakSpeed != 0)
             _boost.Draw(ref bottom, cloakSpeed > 0 ? "cloak.faster" : "cloak.slower", Math.Abs(cloakSpeed), negative: cloakSpeed < 0);
@@ -431,7 +428,7 @@ internal static partial class NativeHud
             if (_announcedPuppet != current)
             {
                 _announcedPuppet = current;
-                ShortNotice(ref _puppetNotice, Text[PuppetEscape], left);
+                Announce(Text[PuppetEscape], urgent: true);
             }
         }
         else
@@ -440,7 +437,8 @@ internal static partial class NativeHud
         _injury.ShowText(ref bottom, rat && state.TrapMeters > 0 ? CareHint.Injury : null);
         bool waiting = chef && FieldEffects.DecoyFor(state.Actor) && RatLab.Advanced.Sentry.Holding &&
             !Recall.Pending(state.Actor);
-        _warden.ShowText(ref bottom, waiting ? BoundHint(UseControl, "sentry.take", ref _takeHint) :
+        _warden.ShowText(ref bottom, waiting ? chef.IsHoldingItem || chef.HeldRat ? Text["sentry.hands"] :
+            BoundHint(UseControl, "sentry.take", ref _takeHint) :
             rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
 
         bool huntReady = Hunter.Synced;
@@ -508,6 +506,15 @@ internal static partial class NativeHud
         bool dead = state.Job == Job.Ghost || (ghost && role == null) ||
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool watching = roles && !dead && actor is RatController shell && PuppetView.Watching(shell);
+        if (watching != _carried)
+        {
+            // 突然动不了，或替他挨了一抓，都要当场知道。
+            _carried = watching;
+            if (watching)
+                Announce(Text.Format("puppet.taken", Words.JobName(Job.Puppeteer)), urgent: true);
+            else if (roles && !dead && actor is RatController { IsHeldByChef: true })
+                Announce(Text["puppet.blocked"], urgent: true);
+        }
         bool playing = roles && !dead && !watching;
         bool mole = playing && state.Job == Job.Mole;
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
@@ -571,8 +578,8 @@ internal static partial class NativeHud
             : CloakPhase.None;
         float active = Left(state.BoostUntil, server);
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
-        // 内鬼死亡是持续状态，没有 CueUntil。复活或换人时要立即撤掉再次策反的按键。
-        var cue = signal > 0 || state.Cue == Cue.MoleDown ? state.Cue : Cue.None;
+        // 内鬼死亡没有 CueUntil。机器厨师数完倒计时仍在追，看不见了房主才撤。
+        var cue = signal > 0 || state.Cue is Cue.MoleDown or Cue.Watched ? state.Cue : Cue.None;
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
         bool targeted = localRat && cue is Cue.Windup or Cue.Listening or Cue.Detected or Cue.FollowWindup or Cue.Rooted or Cue.Watched;
@@ -581,8 +588,6 @@ internal static partial class NativeHud
             (knownInCage ?? localRat.IsInCage());
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
-        if (cue != Cue.Detected && _lastCue == Cue.Detected && _pending == Text["listen.detected"])
-            _pending = null;
         int heard = localRat && cue == Cue.Detected ? Mathf.CeilToInt(signal) : 0;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,

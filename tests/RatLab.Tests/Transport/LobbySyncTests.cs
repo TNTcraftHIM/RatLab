@@ -296,7 +296,7 @@ public sealed class LobbySyncTests : IDisposable
     [Fact]
     public void AShortExtensionStillFitsAfterAnEarlierLongOneIsSkipped()
     {
-        var ids = Enumerable.Range(0, 28).Select(i => ("ratlab.0" + i.ToString("00")).PadRight(64, 'x')).ToArray();
+        var ids = Enumerable.Range(0, 29).Select(i => ("ratlab.0" + i.ToString("00")).PadRight(69 - Version.Length, 'x')).ToArray();
         const string small = "ratlab.z";
         foreach (string id in ids.Append(small))
             Chainloader.PluginInfos.Add(id, new PluginInfo

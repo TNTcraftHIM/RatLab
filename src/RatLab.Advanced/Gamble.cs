@@ -40,7 +40,10 @@ internal static class Gamble
         Physics.SyncTransforms();
         var rat = Draw(chef, range);
         if (!rat)
+        {
+            role.Nobody();
             return false;
+        }
         var match = new Match(role, chef, rat, epoch, epoch == _epoch ? _lastTurn + 1 : 1, now, seconds);
         bool started = false;
         try

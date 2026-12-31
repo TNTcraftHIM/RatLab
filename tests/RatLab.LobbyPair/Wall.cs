@@ -20,7 +20,7 @@ public sealed partial class TrioProbe
     {
         if (Canvas.CurrentScreen is not PauseScreen pause || !Body || !Body.gameObject.activeInHierarchy || !ReadOnly)
             return false;
-        var close = Body.parent.Find("Close");
+        var close = CloseButton;
         return !pause.StartGameButton.gameObject.activeInHierarchy && close && close.gameObject.activeInHierarchy &&
             close.GetComponent<CustomButton>().ButtonEnabled && Texts(close).Contains("×");
     }
@@ -80,20 +80,22 @@ public sealed partial class TrioProbe
             t.isActiveAndEnabled && t.text.Contains(action) && t.text.Contains("[")));
         Require(Wall() && Lobby(), "wall shows Use prompt");
         _useFrame = Time.frameCount;
-        yield return Until("wall Use opens panel", () => !Busy && Home() && (Host
+        yield return Until("wall Use opens panel", () => !Busy && OnMatchTab() && (Host
             ? Canvas.CurrentScreen is LobbySettingsScreen && !ReadOnly
             : GuestMenuIsolated()));
         _target = _eye = null;
         if (!first)
             mouse.InFirstPersonVar.Value = false;
         Require(!Wall() && ReadOnly != Host, "wall Use opened correct panel");
-        if (Host)
-            _f8 = Time.frameCount;
-        else
+        if (!Host)
         {
-            NavigationOnly(false);
-            Click(Body.parent.Find("Close"));
+            NavigationOnly(true);
+            Click(CloseButton);
+            yield return Until("guest close collapses board", () => !Busy && Canvas.CurrentScreen is PauseScreen pause &&
+                ReadOnly && !Body && Sticker && Sticker.gameObject.activeInHierarchy &&
+                pause.StartGameButton.gameObject.activeInHierarchy);
         }
+        _f8 = Time.frameCount;
         yield return Until("wall panel closed", () => Lobby() && !ReadOnly && Wall() &&
             (Host || Canvas.GetScreen<PauseScreen>().StartGameButton.transform.parent.gameObject.activeSelf));
         Require(!Body && Wall(), Host ? "wall panel closed" : "guest close restored pause layout");

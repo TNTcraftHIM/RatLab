@@ -26,7 +26,9 @@ internal static class RoleOptions
 
     private static void One(Panel panel, Role role, Action<Panel, Role> more)
     {
-        bool value = panel.Feature(role.Words, role.Name, role.Enabled.Value, (bool)role.Enabled.DefaultValue,
+        string key = BuiltInRoles.Has(role) ? role.Name : role.Id;
+        Caption title = role.Words.Label(role.Name);
+        bool value = panel.Feature(key, title, role.Enabled.Value, (bool)role.Enabled.DefaultValue,
             detail =>
             {
                 Numbers(detail, role);

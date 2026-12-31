@@ -172,6 +172,9 @@ internal static class Shepherd
         return true;
     }
 
+    // 抱着能策反的鼠却没成，多半是场上没有另一只自由鼠。
+    internal static bool Alone(ChefController chef) => CanRecruitHeld(chef) && !HasTeammate(chef.HeldRat);
+
     // 换人后原内鬼回到鼠队。它本人能在笼外自由行动时也算一个对手。
     private static bool HasTeammate(RatController target)
     {

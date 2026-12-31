@@ -1,54 +1,26 @@
 [Match]
 Enabled = true
 Tasks = true
-ShuffleCables = false
-BottleWeight = false
-SafeSum = false
 SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExpandedGoals = false
 Traps = false
-Puzzles = false
+PoisonTraps = false
+FastPoison = false
 GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
 RandomPhone = false
 
-[Rats]
-Scout = false
-Glider = false
-Wildcard = false
-Wisp = false
-Trickster = false
-Fighter = false
-Medium = false
-Magician = false
-Puppeteer = true
-Tarot = false
-
 [Chef]
-Listen = false
-Scarecrow = false
-Cloak = false
-Shepherd = true
-Hunter = false
-Gunslinger = false
-Exile = false
-Gambler = false
 Breath = true
 QuickCarry = true
 
 [Skills]
 ChefCd = 30
-EchoTenths = 15
-GlideSpeed = 25
-GlideSprint = 45
-PuppetCost = 5
-PuppetDrainTenths = 10
-PuppetCd = 20
 
-# Roles with their own class read these. The rest still read [Rats] and [Chef].
+# All 20 built-in roles use Role API sections below.
 [scout]
 Enabled = false
 
@@ -78,6 +50,9 @@ Enabled = false
 
 [puppeteer]
 Enabled = true
+cost = 5
+drain = 10
+cooldown = 20
 
 [tarot]
 Enabled = false
@@ -93,6 +68,7 @@ Enabled = false
 
 [shepherd]
 Enabled = true
+swap = 30
 
 [hunter]
 Enabled = false

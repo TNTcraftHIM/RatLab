@@ -100,7 +100,7 @@ internal static partial class RoomChecks
             return false;
         if ((Room.Current == Course.Remix) != (NativeRemix.Root != null) ||
             (Room.Current == Course.Branch) != (RoomsGeometry.Root != null && BranchLab.Plan != null) ||
-            Movement.PracticeDive != (Room.Current == Course.Flight) || (Room.Trial == ChefTrial.Duel) != (DuelLab.Gun != null) ||
+            (Room.Trial == ChefTrial.Duel) != (DuelLab.Gun != null) ||
             NativeReorder.Active || Room.Changing || !Room.Ready ||
             (Room.Trial == ChefTrial.Exile) != (ExileLab.Game != null) ||
             (Room.Trial == ChefTrial.Orders) != (OrdersLab.Game != null))

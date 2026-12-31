@@ -629,6 +629,11 @@ internal static class FieldEffects
             NativeHud.ExileReturned(cast);
             return;
         }
+        if (cast.Kind == EffectKind.ExileFine)
+        {
+            NativeHud.Announce(Exiler.Text.Format("exile.fined", Mathf.Max(1, Mathf.RoundToInt(cast.Yaw))));
+            return;
+        }
         if (cast.Kind == EffectKind.NoCageSite)
         {
             CageHint.NoSite(cast);

@@ -299,6 +299,17 @@ public partial class SessionTests
     }
 
     [Fact]
+    public void AnExileFineIsAShareOfTheFullBar()
+    {
+        var fine = new Cast { Kind = EffectKind.ExileFine, Actor = CareActor, Start = 36.5, Yaw = 40 };
+        RejectEffectsAtBothEnds(
+        [
+            fine with { Start = -.01 }, fine with { X = 1 }, fine with { Yaw = 0 }, fine with { Yaw = -20 },
+            fine with { Yaw = 100.5f }, fine with { Yaw = float.NaN }
+        ], fine);
+    }
+
+    [Fact]
     public void AnExileRingNeedsARealSpotTimeAndOneOfTheThreeSignals()
     {
         var lit = new Cast { Kind = EffectKind.ExileRing, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = ExileRingSignal.Lit };

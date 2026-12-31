@@ -183,7 +183,7 @@ class Registration(unittest.TestCase):
             (TASKS, "RelightTask.Reset();" + rest, rest, TASKS, "Receive does not call RelightTask"),
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),
             (FRAME, "CageCheck | FastPoison | PoisonTraps\n", "CageCheck | PoisonTraps\n", FRAME, "FastPoison"),
-            (FRAME, "ExileRing, FighterStun\n", "ExileRing, FighterStun, Bell\n", SESSION, "EffectKind.Bell"),
+            (FRAME, "FighterStun, ExileFine\n", "FighterStun, ExileFine, Bell\n", SESSION, "EffectKind.Bell"),
             (SESSION, "EffectKind.WardenHold or EffectKind.FighterStun", "EffectKind.WardenHold", SESSION, "EffectKind.FighterStun"),
             (OPTIONS, "Requested && _traps.Enabled", "Requested", OPTIONS, "_traps"),
             (PLUGIN, "_settings.TrapsEnabled", "true", PLUGIN, "HostOptions.TrapsEnabled"),

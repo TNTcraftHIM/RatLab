@@ -10,18 +10,25 @@ $token = 'pair17_fixture'
 $moduleIds = ('a','b','c','d' | ForEach-Object { $_ * 32 }) -join ','
 $gameId = 'e' * 32
 $frame = "message=State bytes=$($RatLabWire.State)"
-$press = "bytes=$($RatLabWire.Action)"
+$choiceBytes = "bytes=$($RatLabWire.Choice)"
+$cloakPress = "message=Press role=Cloak bytes=$($RatLabWire.Press)"
+$cloakSend = 'message=Send role=Cloak code=1 bytes=14'
+$aimed = "message=Press role=Scout bytes=$($RatLabWire.Press)"
+$portedRoles = 'Cloak,Exile,Fighter,Gambler,Glider,Gunslinger,Hunter,Listen,Magician,Medium,Mole,Puppeteer,Scarecrow,Scout,Shaman,Shepherd,Tarot,Trickster,Wildcard,Wisp'
+$sheets = 'cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/6/6'
+$settings = $RatLabWire.Numbers + (12 + 4 * 5) + (12 + 4 * 2) + (12 + 4 * 1) + (12 + 4 * 3)
 $scout = Get-RatLabRoleKey 'Scout'
 $cloak = Get-RatLabRoleKey 'Cloak'
 $rejected = 0
-function New-PairLog([string]$Role) {
+function New-PairLog([string]$Role, [switch]$Pictures) {
     $isHost = $Role -eq 'host'
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
-    "$prefix round=0 t=1 OK fighter default 8 and duel stun default 15 respect local presets"
+    "$prefix round=0 t=1 ported=$portedRoles"
+    "$prefix round=0 t=1 OK local presets differ from the host and moved settings are gone"
     "$prefix round=0 t=1 OK MoveEmptyCage defaults on and respects the host opt-out"
     "$prefix round=0 t=1 OK cage timing defaults on but follows the local role switch before play"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=$advancedChannel $RatLabLayout rats=11 chefs=8 tarot=14 gambler=8 bowl=23 afterlife=5 trapEffects=13/24/25/26 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=$advancedChannel $RatLabLayout rats=11 chefs=8 tarot=14 gambler=8 bowl=23 trapEffects=13/24/25/26 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -29,7 +36,12 @@ function New-PairLog([string]$Role) {
         $local = if ($isHost) { 0 } else { $guest }
         $api = if ($isHost) { $round } else { 0 }
         $owners = if ($round -eq 2) { "chef=6/0 rat=5/$guest" } else { "chef=6/$guest rat=5/0" }
+        $roundSheets = if ($Pictures -and $round -eq 1) {
+            'cloak:8/15/15/65/30,listen:5/25/15/6/4/12/5/30,magician:43/35,mole:30,scout:4/6/6'
+        } else { $sheets }
+        $roundSettings = if ($Pictures -and $round -eq 1) { $settings + 12 + 4 * 8 } else { $settings }
         if ($round -ne 2) { "$line FMOD=NOSOUND paused=True gfx=Direct3D12" }
+        if ($Pictures -and $round -eq 1) { "$line picture=intro bytes=12345" }
         if ($isHost -eq ($round -eq 2)) {
             $actor, $job, $wire, $requests, $visual = 6, 'Chef style=Cloak', "role=$cloak job=4 style=2", 3, 0
         } else {
@@ -39,10 +51,17 @@ function New-PairLog([string]$Role) {
             $traffic = "remoteActions=$(3 - $requests) frames=0 wirePhases=0"
         } else {
             $traffic = 'remoteActions=0 frames=16 wirePhases=15'
-            "$line first accepted $frame epoch=$epoch sender=0 actor=$actor $wire layout=3078 cloak=0 numbers=$($RatLabWire.Numbers) fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 duel=10/3/15 exile=30/20 wisp=10 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 gunRecallCd=137 tarotCd=43 gamble=9/7/53 gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 cageMultiplier=0"
+            "$line first accepted $frame epoch=$epoch sender=0 actor=$actor $wire layout=3078 cloak=0 numbers=$roundSettings roles=$roundSheets gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 cageMultiplier=0"
             if ($round -eq 2) { "$line scan reserveUs=2500000 waitUs=0 delayUs=6000000 laterUs=5600000" }
         }
-        "$line OK host fighter and duel settings preserve the local preset"
+        if ($round -eq 2) {
+            foreach ($i in 1..2) {
+                if ($isHost) { "$line RX $aimed epoch=$epoch sender=$guest valid=True" }
+                else { "$line request press=scout epoch=$epoch sender=$guest valid=True" }
+            }
+        }
+        "$line OK host skill settings apply and preserve the local preset"
+        "$line sheets=$roundSheets"
         "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=3078"
         $number = @('0123456789','9876543210','0246813579')[$round - 1]
         "$line phone target=$number note=$number"
@@ -50,11 +69,18 @@ function New-PairLog([string]$Role) {
         $readySent = [int](!$isHost -and $requests -eq 3)
         $readyReceived = [int]($isHost -and $requests -eq 0)
         "$line choice readySent=$readySent readyReceived=$readyReceived"
-        if ($readySent) { "$line request action=4 epoch=$epoch sender=$guest valid=True" }
-        if ($readyReceived) { "$line RX message=Action action=4 $press epoch=$epoch sender=$guest valid=True" }
+        if ($readySent) { "$line request choice=4 epoch=$epoch sender=$guest valid=True" }
+        if ($readyReceived) { "$line RX message=Choice choice=4 $choiceBytes epoch=$epoch sender=$guest valid=True" }
         foreach ($i in 1..3) {
-            if ($requests) { "$line request action=0 epoch=$epoch sender=$local valid=True" }
-            if ($readyReceived) { "$line RX message=Action action=0 $press epoch=$epoch sender=$guest valid=True" }
+            $useReveal = ($round -ne 2) -and ($i -eq 2)
+            if ($requests) {
+                if ($useReveal) { "$line request send=cloak code=1 epoch=$epoch sender=$local valid=True" }
+                else { "$line request press=cloak epoch=$epoch sender=$local valid=True" }
+            }
+            if ($readyReceived) {
+                if ($useReveal) { "$line RX $cloakSend epoch=$epoch sender=$guest valid=True" }
+                else { "$line RX $cloakPress epoch=$epoch sender=$guest valid=True" }
+            }
         }
         $leave = if ($round -eq 1) { 23500000 } else { 12500000 }
         $shown = $leave + 1500000
@@ -109,6 +135,12 @@ function Test-Rejection([string]$Side, [string]$From, [string]$To, [string]$Expe
 
 $logs = @{ HostLog = (New-TemporaryFile).FullName; GuestLog = (New-TemporaryFile).FullName; Token = $token; PluginVersion = $version }
 try {
+    # Verify Round 1 -Pictures mode passes cleanly.
+    New-PairLog 'host' -Pictures | Set-Content -LiteralPath $logs.HostLog
+    New-PairLog 'one' -Pictures | Set-Content -LiteralPath $logs.GuestLog
+    & $checker @logs | Out-Null
+
+    # Baseline 20/20 fixture for all negative rejections.
     New-PairLog 'host' | Set-Content -LiteralPath $logs.HostLog
     New-PairLog 'one' | Set-Content -LiteralPath $logs.GuestLog
     & $checker @logs | Out-Null
@@ -148,58 +180,59 @@ try {
         Test-Rejection $logs.GuestLog 'trapEffects=13/24/25/26' "trapEffects=$effects" 'one wrong wire version'
     }
     foreach ($kind in 'State','Press','Sight') {
-        Test-Rejection $logs.HostLog 'RX message=Action' "RX message=$kind" 'invalid incoming actions'
+        Test-Rejection $logs.HostLog 'RX message=Choice' "RX message=$kind" 'invalid incoming actions'
     }
+    Test-Rejection $logs.HostLog "RX $aimed" "RX $($aimed.Replace('Scout','Shaman'))" 'host round 2 invalid incoming actions'
+    Test-Rejection $logs.HostLog "RX $aimed" "RX message=Press role=Scout bytes=$($RatLabWire.Press - 1)" 'host round 2 invalid incoming actions'
+    Test-Rejection $logs.HostLog 'round=2 t=2 RX message=Press' 'round=3 t=2 RX message=Press' 'host round 2 invalid incoming actions'
+    Test-Rejection $logs.GuestLog 'request press=scout' 'request press=shaman' 'one round 2 invalid local actions'
+    Test-Rejection $logs.HostLog "RX $cloakPress" "RX message=Choice choice=0 $choiceBytes" 'host round 1 invalid incoming actions'
+    Test-Rejection $logs.HostLog "RX $cloakPress" "RX message=Press role=Cloak bytes=$($RatLabWire.Press - 1)" 'host round 1 invalid incoming actions'
+    Test-Rejection $logs.HostLog "RX $cloakSend" "RX $cloakPress" 'host round 1 invalid incoming actions'
+    Test-Rejection $logs.HostLog "RX $cloakSend" 'RX message=Send role=Cloak code=2 bytes=14' 'host round 1 invalid incoming actions'
+    Test-Rejection $logs.HostLog "RX $cloakSend" 'RX message=Send role=Cloak code=1 bytes=15' 'host round 1 invalid incoming actions'
+    Test-Rejection $logs.GuestLog 'request press=cloak' 'request choice=0' 'one round 1 invalid local actions'
+    Test-Rejection $logs.GuestLog 'request send=cloak code=1' 'request send=cloak code=2' 'one round 1 invalid local actions'
+    Test-Rejection $logs.GuestLog 'request send=cloak code=1' 'request press=cloak' 'one round 1 invalid local actions'
+    Test-Rejection $logs.HostLog 'request press=cloak' 'request choice=0' 'host round 2 invalid local actions'
+    Test-Rejection $logs.GuestLog 'Cloak,Exile,' 'Exile,' 'one lost a ported role'
+    Test-Rejection $logs.GuestLog ',Gunslinger,' ',' 'one lost a ported role'
+    Test-Rejection $logs.GuestLog ',Medium,' ',' 'one lost a ported role'
+    Test-Rejection $logs.GuestLog ',Mole,' ',' 'one lost a ported role'
+    Test-Rejection $logs.GuestLog ',Puppeteer,' ',' 'one lost a ported role'
+    Test-Rejection $logs.GuestLog 'Trickster,Wildcard,Wisp' 'Trickster,Wildcard,Wisp,Extra' 'Different ported roles'
+    Test-Rejection $logs.HostLog "sheets=$sheets" 'sheets=cloak:12/10/10/40/15,magician:43/35,mole:30,scout:4/6/6' 'wrong numbers for the registered roles'
+    Test-Rejection $logs.HostLog "sheets=$sheets" 'sheets=cloak:8/15/15/65/30,magician:19/10,mole:30,scout:4/6/6' 'wrong numbers for the registered roles'
+    Test-Rejection $logs.GuestLog "sheets=$sheets" 'sheets=cloak:8/15/15/65/30,magician:43/35,mole:26,scout:4/6/6' 'wrong numbers for the registered roles'
+    Test-Rejection $logs.GuestLog "sheets=$sheets" 'sheets=cloak:8/15/15/65/30,magician:43/35,mole:30,scout:4/12/6' 'wrong numbers for the registered roles'
+    Test-Rejection $logs.GuestLog "sheets=$sheets" "sheets=$sheets,tarot:43" 'wrong numbers for the registered roles'
+    Test-Rejection $logs.GuestLog "roles=$sheets" 'roles=cloak:8/15/15/65/30,magician:43/35,scout:4/6/6' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'bowl=23' 'bowl=22' 'one wrong wire version'
     Test-Rejection $logs.GuestLog ' bowl=23' '' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'afterlife=5' 'afterlife=0' 'one wrong wire version'
-    Test-Rejection $logs.HostLog 'afterlife=5' 'afterlife=4' 'host wrong wire version'
     Test-Rejection $logs.HostLog 'readyReceived=1' 'readyReceived=2' 'invalid ready count'
     Test-Rejection $logs.GuestLog 'readySent=1' 'readySent=0' 'invalid ready count'
-    Test-Rejection $logs.HostLog 'RX message=Action action=4' 'RX message=Action action=1' 'invalid incoming actions'
-    Test-Rejection $logs.HostLog 'RX message=Action action=4' 'RX message=Action action=5' 'invalid incoming actions'
-    Test-Rejection $logs.HostLog 'RX message=Action action=0' 'RX message=Action action=5' 'invalid incoming actions'
-    Test-Rejection $logs.HostLog "action=4 $press epoch=108 sender=2" "action=4 $press epoch=108 sender=1" 'invalid incoming actions'
-    Test-Rejection $logs.HostLog "action=4 $press epoch=108" "action=4 $press epoch=27" 'invalid incoming actions'
-    Test-Rejection $logs.HostLog 'RX message=Action action=0' 'RX message=Action action=4' 'invalid incoming actions'
-    Test-Rejection $logs.HostLog "action=0 $press" "action=0 bytes=$($RatLabWire.Action + 1)" 'invalid incoming actions'
-    Test-Rejection $logs.GuestLog 'request action=4' 'request action=0' 'invalid local actions'
-    Test-Rejection $logs.GuestLog 'request action=4' 'request action=5' 'invalid local actions'
-    Test-Rejection $logs.HostLog 'request action=0' 'request action=5' 'invalid local actions'
-    Test-Rejection $logs.HostLog 'request action=0' 'request action=4' 'invalid local actions'
+    Test-Rejection $logs.HostLog 'RX message=Choice choice=4' 'RX message=Choice choice=1' 'invalid incoming actions'
+    Test-Rejection $logs.HostLog 'RX message=Choice choice=4' 'RX message=Choice choice=5' 'invalid incoming actions'
+    Test-Rejection $logs.HostLog "choice=4 $choiceBytes epoch=108 sender=2" "choice=4 $choiceBytes epoch=108 sender=1" 'invalid incoming actions'
+    Test-Rejection $logs.HostLog "choice=4 $choiceBytes epoch=108" "choice=4 $choiceBytes epoch=27" 'invalid incoming actions'
+    Test-Rejection $logs.HostLog "choice=4 $choiceBytes" "choice=4 bytes=$($RatLabWire.Choice + 1)" 'invalid incoming actions'
+    Test-Rejection $logs.GuestLog 'request choice=4' 'request choice=0' 'invalid local actions'
+    Test-Rejection $logs.GuestLog 'request choice=4' 'request choice=5' 'invalid local actions'
     Test-Rejection $logs.GuestLog $frame "message=Tasks bytes=$($RatLabWire.State)" 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog $frame "message=State bytes=$($RatLabWire.State + 1)" 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog "role=$scout" "role=$cloak" 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog "role=$scout" "role=$('0' * 16)" 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog "numbers=$($RatLabWire.Numbers)" "numbers=$($RatLabWire.Numbers - 1)" 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog "numbers=$settings" "numbers=$($settings - 1)" 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog "numbers=$settings" "numbers=$($RatLabWire.Numbers)" 'one round 2 expected one first frame'
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3079' 'host round 2 invalid shuffled layout'
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3081' 'host round 2 invalid shuffled layout'
     Test-Rejection $logs.GuestLog "$frame epoch=27 " "$frame epoch=4294967295 " 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'glide=25/45 puppet=7/13/27' 'glide=7/13 puppet=25/45/27' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=9/20/42' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=7/13/42' 'one round 2 expected one first frame'
-    Test-Rejection $logs.HostLog 'fighter default 8' 'fighter default 10' 'host incorrect fighter or duel defaults'
-    Test-Rejection $logs.GuestLog 'duel stun default 15' 'duel stun default 30' 'one incorrect fighter or duel defaults'
-    Test-Rejection $logs.GuestLog 'preserve the local preset' 'overwrite the local preset' 'one round 2 incorrect fighter or duel preset'
-    Test-Rejection $logs.GuestLog 'duel=10/3/15' 'duel=10/3/30' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=8' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=6' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=10' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'refillDelay=6/0' 'refillDelay=12/0' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'refillDelay=6/0' 'refillDelay=6/10' 'one round 2 expected one first frame'
+    Test-Rejection $logs.HostLog 'local presets differ from the host' 'local presets match the host' 'host incorrect local presets'
+    Test-Rejection $logs.GuestLog 'moved settings are gone' 'moved settings remain' 'one incorrect local presets'
+    Test-Rejection $logs.GuestLog 'preserve the local preset' 'overwrite the local preset' 'one round 2 incorrect skill preset'
     Test-Rejection $logs.GuestLog 'waitUs=0' 'waitUs=6000000' 'one round 2 invalid scout refill countdown'
     Test-Rejection $logs.GuestLog 'delayUs=6000000' 'delayUs=0' 'one round 2 invalid scout refill countdown'
     Test-Rejection $logs.GuestLog 'laterUs=5600000' 'laterUs=6000000' 'one round 2 invalid scout refill countdown'
-    Test-Rejection $logs.GuestLog 'hunt=11/32/14' 'hunt=7/19/3' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'cloakTuning=8/15/15/65/30' 'cloakTuning=8/12/18/80/30' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'patrol=16/28' 'patrol=28/16' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'gunRecallCd=137' 'gunRecallCd=90' 'one round 2 expected one first frame'
-    foreach ($cooldown in 19,30) {
-        Test-Rejection $logs.GuestLog 'tarotCd=43' "tarotCd=$cooldown" 'one round 2 expected one first frame'
-    }
-    foreach ($gamble in '3/7/53','9/2/53','9/7/17','6/5/30','7/9/53') {
-        Test-Rejection $logs.GuestLog 'gamble=9/7/53' "gamble=$gamble" 'one round 2 expected one first frame'
-    }
     Test-Rejection $logs.GuestLog 'gunRecallUntil=0' 'gunRecallUntil=90' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'cageMultiplier=0' 'cageMultiplier=2' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'features=24' 'features=0' 'one round 2 expected one first frame'
@@ -208,9 +241,6 @@ try {
         Test-Rejection $logs.GuestLog 'features=24' "features=$flags" 'one round 2 expected one first frame'
     }
     Test-Rejection $logs.GuestLog 'trapMeters=-1' 'trapMeters=12' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'warning=5' 'warning=18' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'listen=25/6/4/12/5' 'listen=15/6/4/12/5' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'listen=25/6/4/12/5' 'listen=25/6/4/6/5' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'note=0123456789' 'note=123456789' 'one round 1 phone number and note mismatch'
     Test-Rejection $logs.GuestLog '9876543210' '8976543210' 'one round 2 phone differs from host'
     Test-Rejection $logs.GuestLog 'trapMeters=-1' 'trapMeters=0' 'one round 2 expected one first frame'

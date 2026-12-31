@@ -2,137 +2,116 @@ using System;
 
 namespace RatLab.Advanced;
 
-// 静风中的三自由度质点滑翔。速度取自上一步的实际位移，姿态只保留迎角与滚转。
+// 看哪飞哪。低头换速度，抬头换高度，一直抬着就慢慢往下飘。
+// 只用上一步 Move 的实速，碰撞损失的速度不会带回下一步。
 internal struct GliderAero
 {
     private const float Radians = (float)Math.PI / 180f;
-    private const float StallAngle = 16f;
-    private const float LiftSlope = .09f;
-    private const float MaxLift = StallAngle * LiftSlope;
 
+    // 镜头仰角对应航迹比平飞陡或缓多少度，中间按直线插值。-15 度是平时跑动的镜头，对应平飞。待试玩。
+    // 低头那一半决定俯冲加速有多快。房主 #13231、#15232。
+    private static readonly (float Look, float Climb)[] Course =
+    {
+        (-75f, -58f), (-60f, -43f), (-45f, -26f), (-35f, -14f), (-25f, -5f), (-15f, 0f), (0f, 3f), (15f, 20f), (30f, FullPull)
+    };
+    private const float FullPull = 40f;      // 拉到底时航迹抬高的度数。待试玩
+    private const float Response = .13f;     // 航迹追上镜头的秒数。待试玩
+    private const float CatchUp = .6f;       // 平飞时慢了，追回巡航速度的秒数。待试玩
+    private const float EaseOff = .8f;       // 平飞时快了，降回巡航速度的秒数。待试玩
+    private const float MaxDip = .5f;        // 平飞时为捡速度最多压到的坡度，取正弦，合 30 度。待试玩
+    private const float MaxFloat = .2f;      // 平飞时太快最多飘起的坡度，取正弦，合 12 度。待试玩
+    private const float MaxLift = 3f;        // 最多拉出几倍自重的升力。待试玩
+    private const float MaxPush = 1f;        // 低头时最多往下压几倍自重。待试玩
+    private const float HoverSpeed = 1.5f;   // 飞到每秒几米才托得住自重。待试玩
+    private const float LiftDrag = .3f;      // 拉起和转弯多出的升力换算成阻力的比例。待试玩
+    private const float DroopSpeed = 2.3f;   // 拉着不放又慢到每秒几米，机头开始低下去。待试玩
+    private const float DroopAngle = -34f;   // 机头最后低到的度数。待试玩
+    private const float SlowDrag = .6f;      // 抬着飞得比平飞慢时多出的阻力，几倍平飞阻力。待试玩
+    private const float SlowPull = 6f;       // 拉到六分之一，上面这份阻力就算足。待试玩
+    private const float FloatDrag = .9f;     // 上面这份阻力的上限，几倍自重。待试玩
+    private const float FloatSpeed = 1.6f;   // 飞到每秒几米，这个上限减半。待试玩
+    private const float TurnLift = 2.2f;     // 转弯最多用几倍自重的侧向升力。待试玩
+    private const float TurnTime = .12f;     // 小幅转向追上镜头的秒数。待试玩
+
+    // 转弯的倾角，向右为正，单位是度。
     public float Bank { get; private set; }
-    public float Alpha { get; private set; }
-    public float Path { get; private set; }
-    public bool Stalled => Alpha > StallAngle;
 
-    // 俯看前方落点时留出平飞范围。约低头 44° 全俯冲，抬头 30° 全拉起。
-    public static float Pitch(float lookY, float moveY)
-    {
-        float pitch = Clamp((lookY - .087f) * 2.45f, 0, 1) -
-            Clamp((-lookY - .259f) * 2.30f, 0, 1);
-        return moveY < -.05f ? Math.Max(pitch, -moveY) : pitch;
-    }
+    // 当前速度是巡航速度的几倍。冲刺时按冲刺的巡航算。
+    public float Pace { get; private set; }
 
-    // 速度为米/秒，目标航向在水平面。pitch 从 -1（压低）到 +1（拉起）。
+    // 速度为米/秒，目标航向在水平面，look 是镜头仰角（度），back 是后拉 0～1。
     // 原版 Gravity 是每物理步扣掉的速度，不能再乘 dt。
-    public void Step(ref float vx, ref float vy, ref float vz, float aimX, float aimZ,
-        float pitch, bool sprint, float gravity, float dt)
+    public void Step(ref float vx, ref float vy, ref float vz, float aimX, float aimZ, float look, float back,
+        float descent, float efficiency, float gravity, float dt)
     {
+        float g = gravity / dt;
         float horizontal = (float)Math.Sqrt(vx * vx + vz * vz);
         float speed = (float)Math.Sqrt(horizontal * horizontal + vy * vy);
-        float aim = (float)Math.Sqrt(aimX * aimX + aimZ * aimZ);
-        float x = horizontal > .001f ? vx / horizontal : aim > .001f ? aimX / aim : 0f;
-        float z = horizontal > .001f ? vz / horizontal : aim > .001f ? aimZ / aim : 1f;
-        if (speed < .001f)
-        {
-            vy -= gravity;
-            Path = -90f;
-            return;
-        }
-
-        // 以航向差控制滚转。转向来自倾斜的升力，镜头和输入不会直接旋转速度。
-        float g = gravity / dt;
-        float delta = aim > .001f ? (float)Math.Atan2(z * aimX - x * aimZ, x * aimX + z * aimZ) : 0f;
-        float bank = (float)Math.Atan2(horizontal * delta, g * .14f) / Radians;
-        Bank = Approach(Bank, Clamp(bank, -62f, 62f), 300f * dt);
-        float roll = Bank * Radians;
-        float cb = (float)Math.Cos(roll);
-        float sb = (float)Math.Sin(roll);
-
-        // 动压乘面积再除质量，冲刺收翼减小面积。俯仰控制器跟随期望航迹角，
-        // 速度不足时拉杆可越过临界迎角。单独给方向或抬头都不会增加动能。
-        float loading = sprint ? .90f : 1.45f;
-        float pressure = loading * speed * speed;
-        float flight = (float)Math.Atan2(vy, horizontal);
-        pitch = Clamp(pitch, -1f, 1f);
-        float pull = Math.Max(pitch, 0f);
-        float target = (-8f + pitch * 48f) * Radians;
-        float request = (g * horizontal / speed + speed * (target - flight) / .105f) / cb;
-        float stallSpeed = (float)Math.Sqrt(g / (loading * MaxLift));
-        float limit = StallAngle + 12f * pull * (Stalled ? 1f : Clamp((1.35f - speed / stallSpeed) / .35f, 0f, 1f));
-        float commanded = Clamp(request / (pressure * LiftSlope), -3f, limit);
-        Alpha = Approach(Alpha, commanded, 225f * dt);
-        float separation = Math.Max(0f, (Alpha - StallAngle) / 12f);
-        float lift = LiftSlope * Math.Min(Alpha, StallAngle) - separation;
-        float drag = .032f + .06f * lift * lift + .42f * separation;
-
-        // 先积分二次阻力，再沿垂直于空速的升力方向旋转，最后扣重力。
-        // 显式向量相加会让升力每步凭空增速。原版 Move 执行本步末速度乘 dt。
-        float slowed = speed / (1f + loading * speed * drag * dt);
-        float turn = loading * lift * slowed * dt;
-        float tangent = slowed * (float)Math.Cos(turn) / speed;
-        float normal = slowed * (float)Math.Sin(turn);
-        float forward = tangent * horizontal - normal * cb * vy / speed;
-        vx = x * forward + z * normal * sb;
-        vz = z * forward - x * normal * sb;
-        vy = tangent * vy + normal * cb * horizontal / speed - gravity;
-        Path = (float)Math.Atan2(vy, Math.Sqrt(vx * vx + vz * vz)) / Radians;
-    }
-
-#if RATLAB_PRACTICE
-    // 练习房滑翔。只用上一步 Move 的实速，碰撞损失的速度不会带回下一步。
-    public void StepWingsuit(ref float vx, ref float vy, ref float vz, float aimX, float aimZ,
-        float pitch, float lookY, float dt, float descent, float efficiency, float gravity)
-    {
-        float g = gravity / dt;
-        float horizontal = (float)Math.Sqrt(vx * vx + vz * vz);
-        float speedSquared = horizontal * horizontal + vy * vy;
         float cruise = 3f + efficiency;
-        float trimSquared = cruise * cruise + descent * descent;
-        float ratio = (float)Math.Sqrt(speedSquared / trimSquared);
+        float trim = (float)Math.Sqrt(cruise * cruise + descent * descent);
+        // 平飞时每千克的阻力，正好花掉按房规下沉放出的势能。
+        float level = g * descent / trim;
+        float square = speed * speed / (trim * trim);
 
-        // 小幅纠偏在约 65 毫秒内收回大半。巡航急转时横向加速度趋近 2g，高速弯更宽。
-        float heading = (float)(horizontal > 0 ? Math.Atan2(vx, vz) : Math.Atan2(aimX, aimZ));
-        float error = horizontal > 0 && (aimX != 0 || aimZ != 0)
+        float heading = (float)(horizontal > 0f ? Math.Atan2(vx, vz) : Math.Atan2(aimX, aimZ));
+        float error = horizontal > 0f && (aimX != 0f || aimZ != 0f)
             ? (float)Math.Atan2(vz * aimX - vx * aimZ, vx * aimX + vz * aimZ) : 0f;
-        float turn = error / (float)Math.Sqrt(.065f * .065f +
-            (horizontal * horizontal + trimSquared) * error * error / (8f * g * g));
-        float bank = (float)Math.Atan(horizontal * turn / g);
-        Bank = bank / Radians;
+        float limit = horizontal * error / (TurnLift * g);
+        float turn = error / (float)Math.Sqrt(TurnTime * TurnTime + limit * limit);
+        float side = horizontal * turn / g;
+        Bank = (float)Math.Atan(side) / Radians;
         heading += turn * dt;
 
-        // 平视回到房规的巡航坡度。慢速时多沉一点换速度。低头 15° 开始俯冲，60° 对应试飞路线。
-        float slow = Math.Max(0f, 1f - ratio);
-        float sink = descent * (1f + efficiency * slow * slow * slow);
-        float dive = pitch < 0f ? (-lookY - .259f) / .607f : 0f;
-        float diveSquared = dive * dive;
-        float slope = -sink / (cruise * (.1f + .9f * ratio)) -
-            (.2f + .3f * diveSquared / (.3f + ratio)) * diveSquared;
+        float climb = Climb(look);
+        if (back > .05f)
+            climb = Math.Max(climb, back * FullPull);
+        float pull = Clamp(climb / FullPull, 0f, 1f);
+        // 平飞的坡度由速度自己找。先抵掉阻力，慢了再压低一点捡速度，快了就飘起来一点。
+        // 下降滑杆调大后平飞本来就陡，上限跟着放宽。
+        float fall = level * Math.Min(1f, square) + (trim - speed) / (speed < trim ? CatchUp : EaseOff);
+        float slope = -(float)Math.Asin(Clamp(fall / g, -MaxFloat, Math.Max(MaxDip, level / g)));
+        float target = slope * (1f - pull) + climb * Radians;
+        // 拉过一半就算拉着不放。
+        target += (DroopAngle * Radians - target) * Math.Min(1f, 2f * pull) * Clamp(DroopSpeed - speed, 0f, 1f);
 
-        // 满拉时在约 1.94 米/秒托住自重。动压越低，航迹越朝下，过顶仍能转弯。
-        float pull = Math.Max(0f, pitch);
-        float liftSlope = 1.65f * (speedSquared - .25f * g) / (speedSquared + .25f * g);
-        float target = (float)Math.Atan(slope + pull * (liftSlope - slope) - .1f * bank * bank);
-        float path = (float)Math.Atan2(vy, horizontal);
-        path += (target - path) * (1f - (float)Math.Exp(-dt / (.03f * (1f + ratio * ratio))));
-        Path = path / Radians;
+        // 能给的升力随速度平方涨。慢了托不住，机头自己往下掉。
+        // 停在半空时没有航迹可用，从竖直下落算起，不然拉着不放会一直悬着。
+        float path = speed > 0f ? (float)Math.Atan2(vy, horizontal) : -90f * Radians;
+        float weight = (float)Math.Cos(path);
+        // 按指数逼近，物理步长短不同，转过的角度也一样。
+        float swing = (target - path) * (1f - (float)Math.Exp(-dt / Response));
+        float lift = Clamp(weight + speed * swing / (g * dt), -MaxPush,
+            Math.Min(MaxLift, speed * speed / (HoverSpeed * HoverSpeed)));
+        // 最陡停在 89 度。滑杆拉满再低头到底会算过垂直，翻成倒飞。
+        path = Math.Max(path + (lift - weight) * g / Math.Max(speed, .4f) * dt, -89f * Radians);
 
-        // 巡航时阻力消耗等于下降释放的势能。按原生步末竖速算高度差，解 a·v'² + 2g·Δy = v²。
-        float drag = ratio * (1f + .5f * diveSquared) / (1f + 1.75f * diveSquared * descent / cruise) +
-            .75f * pull * pull / (.25f + ratio * ratio) + .4f * bank * bank;
-        float a = 1f + 2f * gravity * descent * drag / trimSquared;
-        float vertical = (float)Math.Sin(path);
-        float b = gravity * vertical;
-        float speed = ((float)Math.Sqrt(a * speedSquared + b * b) - b) / a;
+        float bend = (lift - weight) * (lift - weight) + side * side;
+        // 越慢越费力，微微抬头也不能一直飘着不掉。没拉时不算，免得停住时除以零。
+        float slow = pull > 0f ? Math.Min(level * SlowDrag * Math.Min(1f, SlowPull * pull) * Math.Max(0f, 1f / square - 1f),
+            g * FloatDrag / (1f + speed * speed / (FloatSpeed * FloatSpeed))) : 0f;
+        float drag = level * (square + LiftDrag * bend) + slow;
+        // 原版按步末速度移动，高度差是 v'·sin·dt。解 v'² + 2(g·sin + 阻力)·dt·v' = v²，总能量只减不增。
+        float loss = (g * (float)Math.Sin(path) + drag) * dt;
+        speed = (float)Math.Sqrt(speed * speed + loss * loss) - loss;
+        Pace = speed / trim;
         float forward = (float)Math.Cos(path) * speed;
         vx = (float)Math.Sin(heading) * forward;
         vz = (float)Math.Cos(heading) * forward;
-        vy = vertical * speed;
+        vy = (float)Math.Sin(path) * speed;
     }
-#endif
+
+    private static float Climb(float look)
+    {
+        var low = Course[0];
+        foreach (var high in Course)
+        {
+            if (look <= high.Look)
+                return look <= low.Look ? low.Climb
+                    : low.Climb + (high.Climb - low.Climb) * (look - low.Look) / (high.Look - low.Look);
+            low = high;
+        }
+        return low.Climb;
+    }
 
     private static float Clamp(float value, float low, float high) => Math.Min(high, Math.Max(low, value));
-
-    private static float Approach(float current, float target, float step) =>
-        current + Clamp(target - current, -step, step);
 }
