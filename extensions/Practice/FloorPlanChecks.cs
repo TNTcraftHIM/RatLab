@@ -15,7 +15,8 @@ internal static partial class RoomChecks
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
         var layers = map.GetComponentsInChildren<Transform>(true).Where(t => t.name == "RatLab · Floor plan").ToArray();
         void Expect(string what, bool ok) => Check($"Tab layout {layout} {what}", ok);
-        if (layout == 0)
+        // 血月不动场地，用的就是原版那张平面图。
+        if (layout is 0 or NativeStormCycle.Layout)
         {
             Expect("no leftover layer or paper cuts", layers.Length == 0 && paper && paper.name != "RatLab · Floor plan");
             return;

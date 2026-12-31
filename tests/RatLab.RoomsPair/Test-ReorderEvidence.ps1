@@ -189,18 +189,18 @@ function New-ReorderLog([string]$role) {
             }
             if ($room) {
                 "$p OK manual map uses only local scenery"
-                "$p OK manual index and labelled Tab overlay"
-                $label,$pieces,$detail = switch ($room) {
-                    18 { '血月烛海',62,'blood moon floating candles and lights' }
-                    20 { '盗梦镜厅',36,'mirrored ceiling has no solid copies' }
-                    21 { '沉船餐厅',2,'two water sheets over one hidden rat deck' }
-                    22 { '打烊搬家',3,'closing time uses the open kitchen and three solid furniture groups' }
+                "$p OK manual index and Tab overlay"
+                $pieces,$detail = switch ($room) {
+                    18 { 62,'blood moon floating candles and lights' }
+                    20 { 36,'mirrored ceiling has no solid copies' }
+                    21 { 2,'two water sheets over one hidden rat deck' }
+                    22 { 3,'closing time uses the open kitchen and three solid furniture groups' }
                 }
                 $manualIndex = 10 + [array]::IndexOf(@(18,20,21,22), $room)
                 "$p OK $detail"
-                $extra += " manual=$manualIndex label=$label pieces=$pieces tab=120"
+                $extra += " manual=$manualIndex pieces=$pieces tab=$(if ($room -eq 18) { 0 } else { 120 })"
             } else {
-                $extra += ' manual=-1 label=- pieces=0 tab=0'
+                $extra += ' manual=-1 pieces=0 tab=0'
             }
             "$p OK manual scenery and Tab clear on the original restaurant"
         }
@@ -431,11 +431,10 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @("r=1 COMBO_OFFER code=$firstCode","r=1 COMBO_OFFER code=$firstCode`n[Rooms17] host r=1 COMBO_OFFER code=19"),
                 @("code=$firstCode layout=$firstLayout","code=$firstCode layout=14"),
                 @("code=$firstCode layout=",'code=25 layout='),
-                @("manual=$firstManual label=",'manual=0 label='),
-                @(' label=',' label=错'),
+                @("manual=$firstManual pieces=",'manual=0 pieces='),
                 @(' pieces=',' pieces=9'),
-                @('tab=120','tab=0'),
-                @('manual=-1 label=- pieces=0 tab=0','manual=13 label=打烊搬家 pieces=3 tab=120'),
+                @(' tab=',' tab=3'),
+                @('manual=-1 pieces=0 tab=0','manual=13 pieces=3 tab=120'),
                 @('code=0 layout=0','code=31 layout=16'),
                 @('only the 15 multiplayer layouts','only the 10 multiplayer layouts'),
                 @('root follows the selected map','root missing'),

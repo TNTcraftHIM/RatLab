@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using HarmonyLib;
-using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -10,12 +9,12 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     // Keep these independent of the table in the installed Rooms assembly.
-    private static readonly (int Layout, string Module, string Label)[] AddedMaps =
+    private static readonly (int Layout, string Module)[] AddedMaps =
     {
-        (17, "NativeStormCycle", "血月烛海"),
-        (22, "NativeMirrorHall", "盗梦镜厅"),
-        (23, "NativeFloodedBistro", "沉船餐厅"),
-        (16, "NativeClosingTime", "打烊搬家")
+        (17, "NativeStormCycle"),
+        (22, "NativeMirrorHall"),
+        (23, "NativeFloodedBistro"),
+        (16, "NativeClosingTime")
     };
 
     private static bool NewMapsClear() => AddedMaps.All(map =>
@@ -26,7 +25,6 @@ public sealed partial class TrioProbe
         var floor = roots.Single(root => root.name == "Minimap").transform;
         var layers = floor.GetComponentsInChildren<MeshFilter>(true).Where(m => m.name == "RatLab · Floor plan").ToArray();
         int index = -1, pieces = 0, tab = 0;
-        string label = "-";
         Require(!Host || (int)Rooms("RoomsPlugin", "ExpansionChoice") == (Active ? ReorderRoom + 1 : 0),
             "host selection matches the requested restaurant");
         foreach (var map in AddedMaps)
@@ -44,16 +42,16 @@ public sealed partial class TrioProbe
                 !root.GetComponentsInChildren<Rigidbody>(true).Any(), "manual map uses only local scenery");
             var route = _rooms.GetType("RatLab.Rooms.ShortcutRoute", true);
             index = (int)AccessTools.Method(route, "ManualIndex").Invoke(null, new object[] { ReorderRoom });
-            var layer = layers.Single();
-            tab = layer.sharedMesh.vertexCount;
-            label = layer.GetComponentsInChildren<TextMeshPro>().Single(t => t.isActiveAndEnabled && t.text == map.Label).text;
-            Require(index == 10 + Array.IndexOf(AddedMaps, map) && tab > 0 && tab % 4 == 0 && layer.GetComponent<MeshRenderer>().enabled,
-                "manual index and labelled Tab overlay");
+            // The Blood Moon keeps every wall and table in place, so its Tab map stays the stock one.
+            var layer = layers.SingleOrDefault();
+            tab = layer ? layer.sharedMesh.vertexCount : 0;
+            Require(index == 10 + Array.IndexOf(AddedMaps, map) && tab % 4 == 0 && (layout == 17 ? !layer :
+                tab > 0 && layer.GetComponent<MeshRenderer>().enabled), "manual index and Tab overlay");
             pieces = CheckScenery(root.transform, layout);
         }
         Require(Active ? pieces > 0 : layers.Length == 0 && !GameObject.Find(OpenKitchenRootName),
             "manual scenery and Tab clear on the original restaurant");
-        return $" manual={index} label={label} pieces={pieces} tab={tab}";
+        return $" manual={index} pieces={pieces} tab={tab}";
     }
 
     private static int CheckScenery(Transform root, int layout)
@@ -66,9 +64,11 @@ public sealed partial class TrioProbe
 
         if (layout == 17)
         {
-            var candles = Group("Floating candles");
-            Require(Visible(candles) && candles.childCount == 62 && !root.GetComponentsInChildren<Collider>(true).Any() &&
-                Group("Blood moon lights").GetComponentsInChildren<Light>(true).Length == 11,
+            var dark = Group("Only in the dark");
+            var candles = dark.Find("RatLab · Floating candles");
+            Require(dark.gameObject.activeSelf == (bool)Rooms("NativeStormCycle", "_blackout") &&
+                candles.childCount == 62 && !root.GetComponentsInChildren<Collider>(true).Any() &&
+                dark.Find("RatLab · Blood moon lights").GetComponentsInChildren<Light>(true).Length == 12,
                 "blood moon floating candles and lights");
             return candles.childCount;
         }

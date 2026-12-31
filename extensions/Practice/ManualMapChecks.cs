@@ -60,10 +60,11 @@ internal static partial class RoomChecks
             theme is LevelTheme.Regular or LevelTheme.Holidays && gift.gameObject.activeInHierarchy == (theme == LevelTheme.Holidays));
         var root = variants.Length == 1 ? variants[0] : null;
         var lesson = PracticeCatalog.Current;
+        // 血月不动场地，平面图上什么也不画。
         Check($"restaurant variant {layout} has one local root and Tab lines without a title",
             root && root.activeInHierarchy && !root.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) &&
-            !root.GetComponentInChildren<Rigidbody>(true) && ink && lesson != null &&
-            !ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.text == lesson.Title));
+            !root.GetComponentInChildren<Rigidbody>(true) && lesson != null && (layout == NativeStormCycle.Layout ? !ink :
+            ink && !ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.text == lesson.Title)));
         if (!root)
             return;
 
@@ -75,11 +76,11 @@ internal static partial class RoomChecks
         switch (layout)
         {
             case 17:
-                var candles = Group(NativeStormCycle.CandlesGroupName);
-                var lights = Group(NativeStormCycle.LightsGroupName);
-                Check("blood moon illuminates 62 floating candles without collision", NativeStormCycle.Active &&
-                    Visible(candles) && candles.childCount == 62 && !root.GetComponentInChildren<Collider>(true) &&
-                    lights && lights.GetComponentsInChildren<Light>(true).Length == 11);
+                var candles = Group(NativeStormCycle.DarkGroupName + "/" + NativeStormCycle.CandlesGroupName);
+                var lights = Group(NativeStormCycle.DarkGroupName + "/" + NativeStormCycle.LightsGroupName);
+                Check("blood moon keeps 62 candles and 12 lights out of sight until thunder", NativeStormCycle.Active &&
+                    candles && candles.childCount == 62 && !candles.gameObject.activeInHierarchy && !root.GetComponentInChildren<Collider>(true) &&
+                    lights && lights.GetComponentsInChildren<Light>(true).Length == 12 && !lights.gameObject.activeInHierarchy);
                 break;
             case 22:
                 var ceiling = Group(NativeMirrorHall.CeilingGroupName);

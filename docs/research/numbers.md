@@ -157,8 +157,9 @@
 | 名称和数值 | 代码 | 依据类别 | 依据 | 怎么核对 |
 | --- | --- | --- | --- | --- |
 | 血月变暗前灯光每秒闪 1.5 次 | `NativeStormCycle.cs ApplyWarningWave` | 没有依据 · 在范围内 | [网页无障碍标准][闪烁]要求每秒不超过 3 次。这只管预警灯，整个画面没评估过 | 玩家说晃眼就再放慢 |
-| 血月亮 22 秒，预警 1.5 秒，暗 14 秒 | `NativeStormCycle.cs LitDuration` `NativeStormCycle.cs WarningDuration` `NativeStormCycle.cs DarkDuration` | 没有依据 · 只能试玩 | 暗的时间占 37%。鼠能走 17 米 | 看鼠是否等天黑才动，厨师是否只能干等 |
-| 血月暗场烛光留四成到十成，全图提亮 0.8 档和 0.4 档 | `NativeStormCycle.cs BloodMoonLightSpecs` `NativeStormCycle.cs LitGrade` `NativeStormCycle.cs DarkGrade` | 实测 | 练习房 12 个固定机位，画面平均亮度（0～255）亮场从 20 升到 54，暗场从 4 升到 22。亮场是暗场的 2.4 倍，大厅 1.7 倍，前厅 1.5 倍 | 问玩家暗的时候认不认得路，亮暗差够不够明显 |
+| 血月每 50 秒打一次雷，落在第 12 到 34 秒之间，预警 1.5 秒，暗 14 秒 | `StormClock.cs Slot` `StormClock.cs Earliest` `StormClock.cs Latest` `StormClock.cs Warning` `StormClock.cs Dark` | 没有依据 · 只能试玩 | 两次变暗之间亮 14～58 秒，暗的时间占 28%。暗的 14 秒鼠能走 17 米 | 看鼠是否等天黑才动，厨师是否只能干等，间隔猜不猜得到 |
+| 血月暗场提亮 0.7 档，月光是原版那盏的 30 倍，另加 12 盏补光 | `NativeStormCycle.cs DarkExposure` `NativeStormCycle.cs MoonStrength` `NativeStormCycle.cs BloodMoonLightSpecs` | 实测 | 练习房 12 个固定机位，画面平均亮度（0～255）。普通主题原版 26.4，打雷后 24.7。节日主题 27.0 和 25.4。亮度差不多，差别在颜色 | 问玩家暗的时候认不认得路，红得刺不刺眼 |
+| 红月的阴影画到 45 米，分 4 级 | `NativeStormCycle.cs MoonShadowDistance` `NativeStormCycle.cs MoonShadowCascades` | 实测 | 再近的话，餐厅另一头的月光会穿过屋顶。练习房里每帧多花约 0.3 毫秒，分 2 级不更快 | 低配电脑上看变暗时掉不掉帧 |
 | 换图最多 16 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 只能试玩 | [手册](../design.md#怎么分队)写明，有意限制。为什么是 16 没写 | 满 16 人时看出生点和帧率 |
 | 等所有人建好图 15 秒 | `RoomSync.cs BuildTimeout` | 没有依据 · 只能试玩 | 没有低配电脑的加载记录 | 记最慢的一台用几秒 |
 | 拼房每格 3.6 米，墙高 2.9 米 | `RoomPlan.cs Step` `RoomPlan.cs WallHeight` | 没有依据 · 只能试玩 | 墙比厨师高 0.54 米。格距没有记录 | 量厨师和鼠过一格各几秒 |
@@ -170,7 +171,7 @@
 | 沉船餐厅开局水边 z = 2、北墙水深 0.35 米，沉到底 z = −2.8、0.74 米，倾角 3 度到 3.7 度 | `NativeFloodedBistro.cs StartShore` `NativeFloodedBistro.cs StartDepth` `NativeFloodedBistro.cs EndShore` `NativeFloodedBistro.cs EndDepth` | 推算 | 北窗餐桌的桌底离地 0.89 米，减去鼠高 0.20 和余量，浮着的鼠刚好游得过去。壁炉处水深 0.17 米，低于木柴 0.231 米。鼠满跳 1.16 米，潜到底也跳得回来。倾角没有依据，只能试玩 | 重跑沉船检查，再问几个人晕不晕 |
 | 沉船餐厅从开局沉到底共 20 秒，四星局每项任务约 7 秒 | `NativeFloodedBistro.cs SinkSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看涨水时站在水边的人反应得过来吗 |
 | 打烊搬家坡高 0.99、宽 1.16 米 | `NativeClosingTime.cs RampHeight` `NativeClosingTime.cs RampWidth` | 没有依据 · 在范围内 | 低于原版 2 米摔晕高度。坡约 20°，跟失重厅的 19° 接近 | 厨师抱鼠走一遍 |
-| 没画完的餐厅每 24 秒两半对调，提前 2 秒预告 | `NativeUnfinishedDiner.cs HalfCycle` `NativeUnfinishedDiner.cs Warning` | 没有依据 · 只能试玩 | 取血月亮场 22 秒的量级。24 秒厨师能走 77 米，鼠冲刺 40 米 | 看鼠是否只待在白的那半，厨师是否觉得被牵着走 |
+| 没画完的餐厅每 24 秒两半对调，提前 2 秒预告 | `NativeUnfinishedDiner.cs HalfCycle` `NativeUnfinishedDiner.cs Warning` | 没有依据 · 只能试玩 | 24 秒厨师能走 77 米，鼠冲刺 40 米 | 看鼠是否只待在白的那半，厨师是否觉得被牵着走 |
 | 没画完的餐厅阶梯凳 0.60、1.20、1.78 米，瞭望椅座面 1.80 米 | `NativeUnfinishedDiner.cs Stretch` | 推算 | 每级不超过[走跳复核](../slot-review.md#15-与-16-号点的走跳)实跳过的 0.706 米，最高处低于[摔晕高度 2 米][规则]。两个主题自检量过高度，没实跳 | 老鼠连跳三级，再从桌面上椅子 |
 | 没画完的餐厅白模底色 (0.74, 0.74, 0.72)，暗处垫光 0.06 | `NativeUnfinishedDiner.cs Clay` `NativeUnfinishedDiner.cs ClayLift` | 没有依据 · 只能试玩 | 练习副本截图里，灯照不到的白模地板亮度从约 15/255 垫到约 90/255，地板缝和家具轮廓还看得清。垫光 0.10 时约 130/255，更白更平，老鼠也更显眼 | 房主看两档截图挑 |
 | 没画完的餐厅里整个高过 1.9 米的零件不变白 | `NativeUnfinishedDiner.cs ShelfY` | 推算 | 把吧台顶上的高架留成实的。会变白的落脚处最高是高脚桌 1.54 米，掉下来不晕 | 重跑自检 |

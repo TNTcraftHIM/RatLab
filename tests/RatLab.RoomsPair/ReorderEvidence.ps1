@@ -254,7 +254,6 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     # Room 19 left with its map, so the numbers have a gap.
     $slot = [array]::IndexOf(@(18,20,21,22), $Number)
-    $labels = @('血月烛海','盗梦镜厅','沉船餐厅','打烊搬家')
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces
     $null = Read-ComboLine $Side $round 'OK only the 15 multiplayer layouts are available'
@@ -264,15 +263,15 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     $null = Read-ComboLine $Side $round 'OK manual scenery and Tab clear on the original restaurant'
     if (!$Number) {
-        if ($World.manual -cne '-1' -or $World.label -cne '-' -or $pieces -ne 0 -or $tab -ne 0) {
+        if ($World.manual -cne '-1' -or $pieces -ne 0 -or $tab -ne 0) {
             throw 'Manual map remained on the original restaurant.'
         }
         return
     }
     $null = Read-ComboLine $Side $round 'OK manual map uses only local scenery'
-    $null = Read-ComboLine $Side $round 'OK manual index and labelled Tab overlay'
+    $null = Read-ComboLine $Side $round 'OK manual index and Tab overlay'
     $wrongCount = if ($Number -eq 20) { $pieces -lt 30 } else { $pieces -ne @(62,0,2,3)[$slot] }
-    if ([int]$World.manual -ne ($slot + 10) -or $World.label -cne $labels[$slot] -or $tab -le 0 -or $tab % 4 -or $wrongCount) {
+    if ([int]$World.manual -ne ($slot + 10) -or ($tab -eq 0) -ne ($Number -eq 18) -or $tab % 4 -or $wrongCount) {
         throw "Wrong manual selection, scenery or Tab for room $Number on $Side."
     }
     $feature = @('blood moon floating candles and lights',
@@ -341,7 +340,7 @@ function Assert-ReorderRound {
         if ($eastLoop) { $extra += ' spawn=\S+ shelf=\S+ food=\S+ basin=\S+ stool=\S+ water=\S+ book=\S+ tapIds=\d+,\d+ tab=\d+' }
         if ($openKitchen) { $extra += ' switch=\S+ basin=\S+ water=\S+ gifts=\d+/\d+ tab=\d+' }
         if ($gravityAnomaly) { $extra += ' table6=\S+ high1=\S+ candle=\S+ gift=\S+ giftOn=(True|False) float1=\S+ float2=\S+ tab=\d+' }
-        if ($newMap) { $extra += ' manual=-?\d+ label=\S+ pieces=\d+ tab=\d+' }
+        if ($newMap) { $extra += ' manual=-?\d+ pieces=\d+ tab=\d+' }
         if ($dispatch) {
             $extra += ' racks=\S+ supply=\S+ boxes=\S+ notice=\S+ tab=\d+'
             if ($tasks) { $extra += ' phone=\S+' }

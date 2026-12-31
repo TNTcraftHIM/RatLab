@@ -35,13 +35,16 @@ public sealed partial class TrioProbe
         yield return Until("native Blood Moon score screen", () => Game.CurrentGameResult.Value == GameResult.RatsDead &&
             Game.CurrentGameState.Value == GameState.ScoreScreen && !Busy && Canvas.CurrentScreen is ScoreScreen);
 
-        // Cross the next scheduled dark or lit transition on the real network clock.
+        // Cross the next scheduled strike on the real network clock. That is the only moment the map plays its cue.
         double frozen = Clock(), start = Net.ServerTime.Time;
         var phase = Rooms(storm, "_phase");
-        double cycle = (float)Rooms(storm, "CycleDuration"), dark = cycle - (float)Rooms(storm, "DarkDuration");
-        double elapsed = start % cycle;
-        double edge = start - elapsed + (elapsed < dark ? dark : cycle);
-        yield return Until("next scheduled Blood Moon transition", () => Net.ServerTime.Time > edge);
+        var strike = AccessTools.Method(_rooms.GetType("RatLab.Rooms.StormClock", true), "Strike");
+        long slot = (long)Math.Floor(start / (double)Rooms("StormClock", "Slot"));
+        double edge = (double)strike.Invoke(null, new object[] { slot });
+        if (edge <= start)
+            edge = (double)strike.Invoke(null, new object[] { slot + 1 });
+        // Two strikes are at most 72 seconds apart.
+        yield return Until("next scheduled Blood Moon strike", () => Net.ServerTime.Time > edge, 80);
         yield return Gate("storm-edge");
         Log(FormattableString.Invariant($"STORM_SCORE result=RatsDead phase={phase} clock={frozen:F3} start={start:F3} edge={edge:F3} end={Net.ServerTime.Time:F3} cues={_lateStormCues}"));
         Require(Active && _stormDriver && _stormDriver.isActiveAndEnabled && Game.CurrentGameState.Value == GameState.ScoreScreen &&
