@@ -850,13 +850,14 @@ class CatalogueTests(unittest.TestCase):
                 "tab." + tab for tab in ("match", "rats", "chef"))):
             self.assertIn(f"「{board[key][0]}」", guide)
 
-    def test_sentry_warning_and_recall_use_separate_defaults(self):
-        numbers = budget.own_numbers("scarecrow")
-        watch, recall = numbers["watch"], numbers["recall-windup"]
+    def test_sentry_warns_rats_on_sight_and_alerts_the_warden_only_after_capture(self):
+        recall = budget.own_numbers("scarecrow")["recall-windup"]
         move = self.moves["scarecrow.double"]
         effects = {atom["op"]: atom["effect"] for atom in move["atoms"]}
-        self.assertIn(f"连续看见同一只自由鼠 {watch:g} 秒", move["trigger"])
-        self.assertIn(f"报警前等待默认 {watch:g} 秒", effects["watch_mouse"])
+        self.assertIn(build.translations("hud.tsv")["sentry.chasing"][0], effects["warn_mouse"])
+        self.assertIn("抓住鼠才报警", effects["watch_mouse"])
+        for text in (move["trigger"], move["counter"], move["reason"], effects["warn_mouse"], effects["watch_mouse"]):
+            self.assertNotRegex(text, r"倒计时|报警前等待|看见[^。]*0\.6 秒")
         self.assertIn(f"读条 {recall:g} 秒", effects["begin_recall"])
 
     def test_fighter_press_example_matches_the_host_slider_and_defaults(self):
@@ -1278,7 +1279,8 @@ class CatalogueTests(unittest.TestCase):
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
         self.assertIn("ChefCd", fields)
-        self.assertIn("守望者 → 报警前等待", index["[scarecrow] watch"])
+        self.assertIn("守望者 → 折返读条", index["[scarecrow] recall-windup"])
+        self.assertNotIn("[scarecrow] watch", index)
 
     def test_reference_table_matches_the_default_cooldowns_and_hunt_floor(self):
         values = build.tuning_defaults()

@@ -149,7 +149,7 @@ Press <kbd>Left Shift</kbd> empty-handed to strike the pot. After it rings, any 
 
 Press <kbd>Left Shift</kbd> empty-handed to send out a robot chef. It alerts you when it catches a rat.<br>Walk over and press <kbd>E</kbd> to take the rat, or press <kbd>Left Shift</kbd> again to teleport there.
 
-- **How to beat it** · When "Hide! The robot chef is after you!" appears, break line of sight behind a wall. If caught, Shaman's lightning or its timer will free you.
+- **How to beat it** · It chases rats on sight and can only grab one within reach. Duck behind a wall when you see "Hide! The robot chef is after you!" If caught, wait for the robot to time out or ask the Shaman to free you with lightning.
 
 ### <a id="cloak" href="#cloak"><img src="../../guide/roles/style.cloak.svg" width="56" height="56" alt="Phantom icon" align="absmiddle"></a>&nbsp;Phantom
 

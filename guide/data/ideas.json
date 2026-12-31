@@ -192,8 +192,8 @@
     "chefStyle": true,
     "query": "厨师",
     "status": "进阶",
-    "play": "全员上报同版 Advanced、真人单厨时，空手按左 Shift 或手柄 RT 派机器厨师巡逻追鼠。默认持续 15 秒，拿物或抱鼠时仍在。视距 10 米，默认连续看见同一只自由鼠 0.6 秒，追到身边扣住才报警。每次只扣一只，眼睛变红，只有守望者收到机器厨师的位置。空手走近，瞄准被扣的鼠按交互键（默认 E / 手柄 X）接手。时间到就松开，不会自动送笼。",
-    "counter": "两边都有脚步声和近身音乐。侦察只认真人。看到倒计时就绕到背后或找遮挡，断开视线可重置计时。守望者空手再按左 Shift 或手柄 RT 可折返。机器厨师停步，未报警时才会晃动。读条 0.8 秒内不能抓鼠。折返成功时，机器厨师若仍扣着鼠，守望者会直接抱住它，无需再按 E。读条中拿物或落点受阻会取消折返。派出时开始冷却，折返不追加冷却。按开局鼠数计算基础冷却。",
+    "play": "全员上报同版 Advanced、真人单厨时，空手按左 Shift 或手柄 RT 派机器厨师巡逻追鼠。默认持续 15 秒，拿物或抱鼠时仍在。机器厨师的视距是 10 米。它看见鼠就追，追到伸手够得着才抓住。每次只抓一只，抓住鼠才报警。它的眼睛会变红，只有守望者收到机器厨师的位置。空手走近，瞄准被扣的鼠按交互键（默认 E / 手柄 X）接手。时间到就松开，不会自动送笼。",
+    "counter": "两边都有脚步声和近身音乐。侦察只认真人。看到「快躲！机器厨师在追你」就绕到它背后或躲到墙后。守望者空手再按左 Shift 或手柄 RT 可折返。机器厨师停步，未报警时才会晃动。读条 0.8 秒内不能抓鼠。折返成功时，机器厨师若仍扣着鼠，守望者会直接抱住它，无需再按 E。读条中拿物或落点受阻会取消折返。派出时开始冷却，折返不追加冷却。按开局鼠数计算基础冷却。",
     "practice": "按 H 选「厨师技能 → 守望者」。按 G 切换陪练是否跑动，按 Y 切到鼠视角，再按 Y 返回。对照远处一直可见和近身扣住，分别试试走近按 E 接手和按左 Shift 折返直接抱鼠。",
     "source": "RatLab.Advanced / FieldEffects.Scarecrow · Patrol.Tick · StandIn.Scarecrow · BreathAudio.Distance · BreathAudio.UpdateWarden · Sentry.Watch · Sentry.Visible · Sentry.Tick · Sentry.Write · StandIn.Alert · NativeHud.Sentry · Recall.Begin · Recall.Tick · Recall.Apply · Sentry.TryHold · Sentry.CanTake"
   },
