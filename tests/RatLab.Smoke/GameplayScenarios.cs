@@ -43,24 +43,30 @@ internal static partial class Scenarios
             Runner.EnteredObject = cover as RatEnterable;
             Runner.Teleport = cover as TeleportTube;
         }
-
-        foreach (var cover in new Component[] { new RatEnterable(), new TeleportTube() })
+        void Open()
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(2, 2);
             StartRound(Time.time + 1, new[] { Job.Scout, Job.None }, ChefStyle.Listen);
-            SetCover(cover);
-            int before = Bus.Sent.Count;
-            Runner.PressTaunt();
-            Require(!Locatable() && !Scanning() && Last(Runner) is { Energy: 4, BoostUntil: 0 } && Bus.Sent.Count == before,
-                $"a scout inside {cover.GetType().Name} cannot be located or start a scan");
+        }
 
-            SetCover(null);
-            Tick(Time.time + .125f);
+        foreach (var cover in new Component[] { new RatEnterable(), new TeleportTube() })
+        {
+            Open();
+            SetCover(cover);
             Runner.PressTaunt();
             double deadline = Net.ServerTime.Time + 4;
-            Require(Locatable() && Scanning() && Last(Runner).BoostUntil == deadline,
-                "leaving cover restores eligibility and permits a full scan");
+            Require(!Locatable() && Scanning() && Last(Runner).BoostUntil == deadline,
+                $"a scout inside {cover.GetType().Name} cannot be located but can start a full scan");
+            SetCover(null);
+            Tick(Time.time + .5f);
+            Require(Locatable() && Scanning() && Last(Runner).Energy == 3.5f && Last(Runner).BoostUntil == deadline,
+                "leaving cover restores eligibility and keeps the scan that started inside");
+
+            Open();
+            Runner.PressTaunt();
+            deadline = Net.ServerTime.Time + 4;
+            Require(Locatable() && Scanning() && Last(Runner).BoostUntil == deadline, "a scout in the open starts a full scan");
             SetCover(cover);
             Tick(Time.time + .5f);
             var hidden = Last(Runner);
