@@ -2,17 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace RatLab.Advanced;
 
-// 打牌按下时的两个身体编号。允许选自己，网络对象编号 0 也有效。
-[StructLayout(LayoutKind.Sequential, Pack = 1)]
-internal partial struct TarotRequest
-{
-    public ulong Caster, Target;
-    public double At;
-
-    public readonly bool Valid(double now) => At is >= 0 and < double.PositiveInfinity &&
-        now is >= 0 and < double.PositiveInfinity && At <= now + .1d && now < At + 1d;
-}
-
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct TarotResult
 {

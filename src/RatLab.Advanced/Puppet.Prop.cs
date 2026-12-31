@@ -37,7 +37,6 @@ internal static partial class Puppet
             var direction = eye.forward;
             Session.RequestPuppet(new PuppetRequest
             {
-                Actor = rat.NetworkObjectId,
                 Target = item.NetworkObjectId,
                 At = rat.NetworkManager.ServerTime.Time,
                 X = point.x,

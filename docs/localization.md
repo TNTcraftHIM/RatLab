@@ -100,8 +100,8 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。发动前有笼鼠时，`hunt.preview` 系列用房主最近发来的 `HuntTier`预览加成。发动后显示实际关押数，超过 3 只时提示只按 3 只计。追猎中关押至少 3 只时另显示 `hunt.silent` |
-| 枪手、发起决斗、召回枪 | Gunslinger, Duel, Recall gun | [枪手](design.md#枪手)持枪按冲刺键发起决斗，空弹也能挑战。空手时按召回条件显示「召回枪」 |
-| 放逐者、放逐 | Exiler, Banish | [选人小圈](design.md#枪手和放逐者怎么选人)在放逐者空手或枪手持枪、能选人时显示。圈只表示近处的最大偏角 2°，远处仍受 22 厘米横向限制。空地也会显示，召回和决斗射击时隐藏 |
+| 枪手、激光、发起决斗、召回枪 | Gunslinger, Laser, Duel, Recall gun | [枪手](design.md#枪手)持枪按冲刺键射出激光，沾到鼠就发起决斗，空弹也能射。提示用 `duel.aim`，落空用 `duel.miss`。准星外的细圈没有文字。空手时按召回条件显示「召回枪」 |
+| 放逐者、放逐 | Exiler, Banish | 怎么选人见[放逐者](design.md#放逐者)。枪手的细圈不用在放逐者身上 |
 | 决斗、剩 {1} 发 | Duel, Ammo {1} | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
 | 打中了！得 {0} 发子弹 | Hit! You get {0} bullets. | 枪手看 `duel.win`，鼠方看 `duel.hit`，结果只显示 1.25 秒。两端和开局教学都从 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs) 读取奖励，当前为 2 发 |
 | 中枪了！厨师得 {0} 发子弹 | Hit! Chef gets {0} bullets. | 鼠方的 `duel.hit`，和上一行同时显示 |

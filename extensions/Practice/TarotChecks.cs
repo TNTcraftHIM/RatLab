@@ -380,7 +380,7 @@ internal static partial class RoomChecks
                 Check("same full card remains visible inside the cage " + count, TarotFace(TarotCard.Sun, false, target, copy));
                 TarotPicture(pair ? "cage-ally" : "cage-self");
                 yield return HubKey(Key.F);
-                Session.RequestTarot(caster.NetworkObjectId, target.NetworkObjectId, Now());
+                Session.RequestTarot(target.NetworkObjectId, Now());
                 yield return Delay(.2f);
                 Room.Trace($"Tarot cage result epoch={epoch} seed={plan.Seed} target={outcome.Target} " +
                     $"food={caster.HungerAmountVar.Value:F2}/{ally.HungerAmountVar.Value:F2} wait={Jobs.State(caster).Wait:F3} " +
@@ -901,7 +901,7 @@ internal static partial class RoomChecks
             yield return Delay(.25f);
             Check("G moves the partner outside the aim ray and changes the prompt to self",
                 Ready() && !Exercises.TarotPartnerNear && Tarot.Aim(caster) == caster && TarotPrompt(caster));
-            Session.RequestTarot(caster.NetworkObjectId, ally.NetworkObjectId, Now());
+            Session.RequestTarot(ally.NetworkObjectId, Now());
             Check("an out-of-range request cannot turn into a self draw", TarotProbe.Results == 0 &&
                 Jobs.State(caster).Wait == 0 && !TarotPanel);
             Room.Assist(Key.G);

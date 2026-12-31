@@ -18,6 +18,9 @@ internal static class RoleIcons
     private static readonly int Rows = (Keys.Length + Columns - 1) / Columns;
     private static Texture2D _atlas;
     private static bool _loaded;
+    // 外部职业各带一张图，没带或读不出来的记成 null，改用爪印。
+    private static readonly System.Collections.Generic.Dictionary<string, Texture2D> Own = new();
+    private const string Paw = "job.none";
 
     internal static RawImage Create(RectTransform anchor)
     {
@@ -27,9 +30,17 @@ internal static class RoleIcons
         return image;
     }
 
-    /// <summary>房规板按名单项的键来取图。不是职业的键、图集没读到，都返回 null。</summary>
+    /// <summary>房规板和 HUD 都按名单项的键来取图。不是职业的键、图集没读到，都返回 null。</summary>
     internal static RatLab.API.Icon? Find(string key)
     {
+        if (Array.IndexOf(Keys, key) < 0 && Registered(key) is { } role)
+        {
+            if (!Own.TryGetValue(key, out var icon))
+                Own.Add(key, icon = LoadOwn(role));
+            if (icon)
+                return new RatLab.API.Icon(icon, new Rect(0, 0, 1, 1));
+            key = Paw;
+        }
         int i = Array.IndexOf(Keys, key);
         if (i >= 0 && !_loaded)
             Load();
@@ -53,6 +64,37 @@ internal static class RoleIcons
         image.texture = icon.Texture;
         image.uvRect = icon.Area;
         image.enabled = true;
+    }
+
+    private static RatLab.API.Role Registered(string id)
+    {
+        foreach (var role in RatLab.API.Roles.All)
+            if (role.Id == id)
+                return role;
+        return null;
+    }
+
+    // 图是作者给的，读坏了只影响这一个图标。
+    private static Texture2D LoadOwn(RatLab.API.Role role)
+    {
+        string name = $"RatLab.{role.Name}.png";
+        using var stream = role.Plugin.GetType().Assembly.GetManifestResourceStream(name);
+        if (stream != null)
+        {
+            using var reader = new BinaryReader(stream);
+            var icon = new Texture2D(2, 2, TextureFormat.RGBA32, false)
+            {
+                name = role.Id,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            if (ImageConversion.LoadImage(icon, reader.ReadBytes(checked((int)stream.Length)), true) &&
+                icon.width == Tile && icon.height == Tile)
+                return icon;
+            UnityEngine.Object.Destroy(icon);
+        }
+        Debug.LogWarning($"[{role.Guid}] {role.Id} has no {Tile}x{Tile} {name}. Showing the paw instead.");
+        return null;
     }
 
     private static void Load()
@@ -85,5 +127,9 @@ internal static class RoleIcons
             UnityEngine.Object.Destroy(_atlas);
         _atlas = null;
         _loaded = false;
+        foreach (var icon in Own.Values)
+            if (icon)
+                UnityEngine.Object.Destroy(icon);
+        Own.Clear();
     }
 }

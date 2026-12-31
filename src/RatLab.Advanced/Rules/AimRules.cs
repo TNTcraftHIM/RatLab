@@ -28,6 +28,9 @@ internal static class AimRules
     internal static (int Offset, ulong Id) RingRank(float dx, float dz, ulong id) =>
         ((int)((dx * dx + dz * dz) * 1000000f + .5f), id);
 
+    // 圈还有停留时间才亮。停留调成 0 秒，或客机收到时已经到点，就不亮灯、不出感叹号、不响警示音。
+    internal static bool RingLit(double until, double now) => until > now;
+
     // 上一只被放逐的席位不能紧接着再被放逐。场上没有别的鼠可抓时不限制。房主定。
     internal static bool MayBanish(ulong? last, ulong seat, bool others) => !others || last != seat;
 }

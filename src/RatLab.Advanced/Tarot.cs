@@ -55,7 +55,7 @@ internal static class Tarot
     {
         var target = Aim(rat);
         if (target)
-            Session.RequestTarot(rat.NetworkObjectId, target.NetworkObjectId, rat.NetworkManager.ServerTime.Time);
+            Session.RequestTarot(target.NetworkObjectId, rat.NetworkManager.ServerTime.Time);
     }
 
     // 房主只复核按下时选中的身体。网络编号 0 有效，只有明确指定本人时才能自抽。

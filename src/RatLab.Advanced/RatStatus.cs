@@ -95,6 +95,22 @@ internal static class RatStatus
     private static bool OnFoot(RatController rat, bool tube = false) =>
         !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsHeldByChef && (tube || !rat.GetCurrentTeleport());
 
+    // 登记过的职业用这几项判断能不能放、要不要收招。鼠夹和守望者扣人写在这边，补进 Round.SituationOf。
+    internal static Situation Situations(PlayerController player) =>
+        (PulledAway(player) ? Situation.Away : Situation.None) |
+        (player is RatController rat && Restrained(rat) ? Situation.Trapped : Situation.None);
+
+    // 还没改用 Round.Occupy 的几处。改完一处删一处。
+    internal static bool PulledAway(PlayerController player) => Duel.Contains(player) || Gamble.Contains(player) ||
+        (player is RatController rat && (Puppet.IsShell(rat) || Projection.IsBody(rat)));
+
+    internal static bool Stunned(PlayerController player) => player is RatController rat ? rat.IsStunnedOrDead() :
+        player is ChefController chef && Duel.Stunned(chef);
+
+    // 主动离体的幽灵不算死。
+    internal static bool Dead(PlayerController player) => player is RatController rat
+        ? rat.RatStateVar.Value == RatController.RatState.Dead : player is GhostController && player != Projection.Spirit;
+
     internal static bool Restrained(RatController rat) => Sentry.Held(rat) || CaughtTrap.Held(rat);
 
     // 夹在机关中的队友仍能被救。机器厨师手中的鼠须等释放后再处理。

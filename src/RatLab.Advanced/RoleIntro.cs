@@ -54,8 +54,10 @@ internal static class RoleIntro
         bool chef = frame.Job == Job.Chef;
         bool wildcard = !chef && frame.Job != Job.Mole && frame.RotationAt > 0;
         bool ordinaryRat = frame.Job == Job.None && !wildcard;
+        var role = RoleRuntime.Of(frame);
         (string primary, string secondary) = (frame.Job, frame.Style) switch
         {
+            _ when role != null => (role.Side == RoleSide.Chef ? "Sprint" : "Taunt", null),
             (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
             (Job.Chef, ChefStyle.Gunslinger) => ("Sprint", "Interact_LMB"),
             (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak or ChefStyle.Gambler or ChefStyle.Scarecrow) =>
@@ -88,7 +90,7 @@ internal static class RoleIntro
         RoleIcons.Set(_icon, wildcard && frame.Job == Job.None ? Words.JobKey(Job.Wildcard) : key);
         _title.rectTransform.anchoredPosition = new Vector2(_icon.enabled ? 20 : 0, 0);
         _title.rectTransform.sizeDelta = new Vector2(_icon.enabled ? 340 : 380, 37);
-        var tuning = frame.Tuning;
+        var tuning = Tuning.Current;
         var first = Binding(primary);
         var second = Binding(secondary);
         string Line(string id, string button)
@@ -119,6 +121,16 @@ internal static class RoleIntro
             };
         }
         HudArt.Set(_title, title);
+        if (role != null)
+        {
+            string Own(string row) => !role.Words.Contains(row) ? "" : RoleRuntime.Sheet is not { } sheet ? "" :
+                first == NativeHud.Unbound && role.Words[row].Contains("{key}") ? NativeHud.MissingBinding :
+                sheet.Fill(role.Words[row], first);
+            string use = Own(role.Name + ".use"), more = wildcard ? Line("job.wildcard", first) : Own(role.Name + ".tip");
+            HudArt.Set(_action, use);
+            HudArt.Set(_tip, more == use ? "" : more);
+            return;
+        }
         var actionKey = frame.Job switch
         {
             Job.None when wildcard => "job.gap",

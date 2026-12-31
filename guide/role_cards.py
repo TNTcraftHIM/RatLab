@@ -246,8 +246,8 @@ def render_roles(inputs, roster):
                                                             " Shepherd requires at least 3 starting rats. Replacing your Mole clears old pings and restores their role. The new Mole inherits the ping cooldown. Death clears it."))
                 label = ("策反时", "Recruiting")
             elif role == "style.gunslinger":
-                action = text(("持枪瞄准能自由行动的真人鼠，按 {0} 决斗。空枪也行，{1} 秒内有 {2} 发决斗弹。",
-                               "Hold your gun, aim near a free rat player and tap {0} to duel. Even an empty gun gets {2} duel shots in {1}s."),
+                action = text(("持枪按 {0} 射出激光，沾到能自由行动的真人鼠就决斗。空枪也行，{1} 秒内有 {2} 发决斗弹。",
+                               "Hold your gun and tap {0} to fire a laser. Touch a free rat player to duel. Even an empty gun gets {2} duel shots in {1}s."),
                               sprint, *params[role])
                 inside = text(("空手按 {0}。", "Tap {0} empty-handed. "), sprint) + text(hud["duel.recall"], values["GunRecallCd"])
                 label = ("召回时", "Recall")

@@ -8,6 +8,7 @@ ADVANCED, ROOMS = "src/RatLab.Advanced/", "extensions/RatLab.Rooms/"
 TASKS, SESSION, FRAME = ADVANCED + "ServiceTask.cs", ADVANCED + "Network/Session.cs", ADVANCED + "Rules/Frame.cs"
 HUD, OPTIONS, PLUGIN = ADVANCED + "NativeHud.cs", ADVANCED + "Settings/HostOptions.cs", ADVANCED + "Plugin.cs"
 TUNING, SPOTS = ADVANCED + "Rules/Tuning.cs", ADVANCED + "RestaurantMap.cs"
+SLIDERS = ADVANCED + "Settings/SkillOptions.cs"
 ROUTE, REORDER = ROOMS + "NativeShortcutRoute.cs", ROOMS + "NativeReorder.cs"
 
 # What a player sees when a task is missing from each place.
@@ -47,6 +48,12 @@ def enum(files, path, name):
         value = int(number) if number else value + 1
         values[key.strip()] = value
     return values
+
+
+def built_in_roles(files):
+    """Roles with a class of their own, by name, with the code of the file that registers them."""
+    return {name: code for path, code in files.items() if path.startswith((ADVANCED + "Rats/", ADVANCED + "Chefs/"))
+            for name in re.findall(r'\[BuiltInRole\]\s+internal static RoleInfo \w+ =>\s*new\("([a-z0-9-]+)"', code)}
 
 
 def problems(files):
@@ -101,18 +108,11 @@ def tasks(files):
 
 def roles(files):
     roster = ADVANCED + "Rules/Roster.cs"
-    styles = enum(files, roster, "ChefStyle")
-    # Clients drop frames and offers above the limit. The new chef would have no skill bar or no choice page.
-    newest = max(styles, key=styles.get)
-    for path, code in files.items():
-        for name in re.findall(r"<= (?:\(int\))?ChefStyle\.(\w+)", code):
-            if name != newest:
-                yield f"{path}: the limit is ChefStyle.{name}, but Roster.cs ends with ChefStyle.{newest}"
-
-    # An unknown role falls through to empty text on the skill bar.
-    for kind, names in (("Job", enum(files, roster, "Job")), ("ChefStyle", styles)):
-        for name in names:
-            if not re.search(rf"\b{kind}\.{name}\b", files[HUD]):
+    own = built_in_roles(files)
+    # An unknown role falls through to empty text on the skill bar. A role with its own class writes its own.
+    for kind in ("Job", "ChefStyle"):
+        for name in enum(files, roster, kind):
+            if name.lower() not in own and not re.search(rf"\b{kind}\.{name}\b", files[HUD]):
                 yield f"{HUD}: {kind}.{name} is never mentioned, so its skill bar has no text"
 
 
@@ -143,11 +143,12 @@ def settings(files):
     for name in re.findall(r"^    public [\w<>.]+ (\w+) =>", files[OPTIONS], re.M):
         if not re.search(rf"_settings\.{name}\b", files[PLUGIN]):
             yield f"{PLUGIN}: HostOptions.{name} is never read"
-    read = {name for path, code in files.items() if path not in (TUNING, ADVANCED + "Settings/SkillOptions.cs")
+    read = {name for path, code in files.items() if path not in (TUNING, SLIDERS)
             for name in re.findall(r"\.(\w+)", code)}
-    for name in re.findall(r"public byte (\w+);", files[TUNING]):
+    # The fields of a role with its own class stay in the frame until the last role has moved.
+    for name in re.findall(r"nameof\(Tuning\.(\w+)\)", files[SLIDERS]):
         if name not in read:
-            yield f"{TUNING}: {name} has a slider, but no skill reads it"
+            yield f"{SLIDERS}: {name} has a slider, but no skill reads it"
 
 
 class Registration(unittest.TestCase):
@@ -168,13 +169,12 @@ class Registration(unittest.TestCase):
             (TASKS, "Toilets or Heist or Relight ||", "Toilets or Heist ||", TASKS, "ServiceTask.Relight"),
             (book, "Ovens or ServiceTask.Heist => NextRoom", "Ovens => NextRoom", book, "Place"),
             (TASKS, "RelightTask.Reset();" + rest, rest, TASKS, "Receive does not call RelightTask"),
-            (SESSION, "<= ChefStyle.Gambler", "<= ChefStyle.Exile", SESSION, "ChefStyle.Gambler"),
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),
             (FRAME, "CageCheck | FastPoison | PoisonTraps\n", "CageCheck | PoisonTraps\n", FRAME, "FastPoison"),
             (FRAME, "WardenHold, Away, ExileRing\n", "WardenHold, Away, ExileRing, Bell\n", SESSION, "EffectKind.Bell"),
             (OPTIONS, "Requested && _traps.Enabled", "Requested", OPTIONS, "_traps"),
             (PLUGIN, "_settings.TrapsEnabled", "true", PLUGIN, "HostOptions.TrapsEnabled"),
-            (TUNING, "public byte GunRecallCd;", "public byte GunRecallCd;\n    public byte Unread;", TUNING, "Unread"),
+            (SLIDERS, "Bind(nameof(Tuning.SwapCd)", "Bind(nameof(Tuning.Unread)", SLIDERS, "Unread"),
         ):
             with self.subTest(file=named, missing=missing):
                 self.assertEqual(1, self.files[path].count(old), "the sample no longer matches the source")

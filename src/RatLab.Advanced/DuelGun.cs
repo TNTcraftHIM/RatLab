@@ -109,7 +109,7 @@ internal static class DuelGun
             request.Target = state.Gun;
             request.Shot = state.Ammo;
             request.Until = state.Until;
-            Session.RequestDuel(request);
+            Session.RequestDuel(ChefStyle.Gunslinger, request);
             if (!__instance.IsServer)
                 DuelFlash.Play(__instance, chef, request, ref ___muzzleTime, ___gunTrailMaterial);
         }
@@ -183,7 +183,7 @@ internal static class DuelGun
             !DuelAim.Ray(chef, request, out var origin, out var direction) || !DuelStage.Contains(origin))
             return false;
 
-        hit = DuelAim.Hit(origin, direction, chef, out var point) == rat;
+        hit = DuelAim.Reaches(origin, direction, chef, BeamRules.BulletRadius, rat, out var point);
         var camera = GameCamera.instance;
         float shake = camera.Screenshake;
         _gun.GunEffectClientRpc(point);

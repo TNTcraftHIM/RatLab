@@ -83,8 +83,11 @@ public sealed partial class TrioProbe
             advanced.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             !(bool)Read(Read(Chainloader.PluginInfos["ratlab.advanced"].Instance, "_settings"), "CageCheck") &&
             Convert.ToByte(Read(_session, "Features")) == 0);
+        // A role with its own class has its own section.
+        bool Switch(string section, string key, out BepInEx.Configuration.ConfigEntry<bool> entry) =>
+            advanced.TryGetEntry(section, key, out entry) || advanced.TryGetEntry(key.ToLowerInvariant(), "Enabled", out entry);
         // Guests have their own cloak preset. Check the declared defaults on all three peers and the fresh host values.
-        bool Standard(string section, string key) => advanced.TryGetEntry<bool>(section, key, out var entry) &&
+        bool Standard(string section, string key) => Switch(section, key, out var entry) &&
             (bool)entry.DefaultValue && (!Host || entry.Value);
         string[] rats = { "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician", "Tarot" };
         string[] chefs = { "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Gambler" };
@@ -97,10 +100,10 @@ public sealed partial class TrioProbe
         Require("eleven rat roles and eight chef styles available", Pool("Roles", rats) && Pool("Styles", chefs));
         Require("eleven rat roles enabled by default", rats.Length == 11 && rats.All(key => Standard("Rats", key)));
         Require("eight chef styles enabled by default", chefs.Length == 8 && chefs.All(key => Standard("Chef", key)));
-        Require("Wisp enabled by default", advanced.TryGetEntry<bool>("Rats", "Wisp", out var wisp) &&
+        Require("Wisp enabled by default", Switch("Rats", "Wisp", out var wisp) &&
             (bool)wisp.DefaultValue && wisp.Value);
-        Require("Tarot and Gambler enabled by default", advanced.TryGetEntry<bool>("Rats", "Tarot", out var tarot) &&
-            (bool)tarot.DefaultValue && tarot.Value && advanced.TryGetEntry<bool>("Chef", "Gambler", out var gambler) &&
+        Require("Tarot and Gambler enabled by default", Switch("Rats", "Tarot", out var tarot) &&
+            (bool)tarot.DefaultValue && tarot.Value && Switch("Chef", "Gambler", out var gambler) &&
             (bool)gambler.DefaultValue && gambler.Value);
         Log($"roomChannel={channel} bytes=6");
     }

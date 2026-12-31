@@ -6,15 +6,15 @@ Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.5
 
 ## Install once on each PC
 
-Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If upgrading, back up the Rat Lab plugins and settings outside the game folder. Remove duplicate DLLs, including copies in subfolders. Keep your saved settings.
+Close the game. In Steam, browse the local files for Rat Game and find `Rat Game.exe`. If you already have Rat Lab and want a newer version, see [Update](#troubleshooting-and-rollback).
 
-**Use one installation method per PC.** For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
+**Use one installation method per PC.** The full package from [GitHub Releases](https://github.com/TNTcraftHIM/RatLab/releases/latest) includes the loader and is ready to use once extracted. For a manual install of either plugin package, get [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Extract `BepInEx_win_x64_5.4.23.5.zip` beside `Rat Game.exe`.
 
 | Package | Manual installation |
 | --- | --- |
+| Full package (`RatLab-v57-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
-| Internal test bundle (`RatLab-v57-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
 
 The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
@@ -26,20 +26,13 @@ For manual installs, check that each DLL appears once under `BepInEx/plugins/`.
 | Room options, rescue, roles and tasks | `RatLab.QoL.dll`, `RatLab.Advanced.dll` |
 | Maps | `RatLab.MapLoader.dll`, `RatLab.Rooms.dll` |
 
-The internal bundle’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. No package includes the guides or the map editor. Read the [role guide](guide/roles.md) and [map guide](guide/maps.md) on GitHub, and see [Drawing a map](#two-short-challenges) for the editor.
-
-Upgrading can leave older guides, role cards or an editor in `RatLab-Docs/`. They describe older versions, so move them elsewhere and use the pages linked here.
+The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-changelog.txt`, the project license `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the source archive `UnityDoorstop-4.5.0-source.zip`. Leave the source archive zipped. The two platform packages require a separate loader. No package includes the guides or the map editor. Read the [role guide](guide/roles.md) and [map guide](guide/maps.md) on GitHub, and see [Drawing a map](#two-short-challenges) for the editor.
 
 ## Start a round with friends
 
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
 2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Mod status → Module details**.
-3. A new install has **Versus roles** and **Task variants** on, so you can start right away. Upgrading keeps your saved switches. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
-
-   **Upgrading from v55?** Even if you never changed them, v55 saved both switches as off by default. If both are still off, the host can select **F8 → Roles & Tasks → Reset this page** to enable both and keep all subpage settings.
-
-   **Apply balance (14 values)** resets only the 14 skill values. To keep other custom settings, adjust **Rat roles → Brawler → Presses to escape** to **8** and **Chef styles → Gunslinger → Stun on loss (s)** to **1.5** individually.
-
+3. **Versus roles** and **Task variants** are on by default, so you can start right away. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
 4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
 6. Nobody can join a modded round after it starts, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
@@ -66,7 +59,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
-The lobby uses `ratlab.lobby.4`. Older channels cannot exchange room rules with this version. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
+The lobby uses the network channel `ratlab.lobby.4`. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
 
 ### Room & Rescue
 
@@ -83,17 +76,15 @@ The following settings apply in the original restaurant, including single-room e
 | Off | Off | Standard abilities and tasks. Room, rescue and map settings still apply separately. |
 | On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Poisoned bait alert** and **Quick poisoning** follow the host’s settings. The regular tasks and their locations stay unchanged. |
 | Off | On | Task variants only, with no role abilities, injuries, trap upgrades, quick poisoning or cage timing checks. |
-| On | On | Both sets of rules apply. This is the default for a new install. |
+| On | On | Both sets of rules apply. This is the default. |
 
 In every case the team shares three revive circle uses. **Shuffle revive circle** only moves the circle.
 
 **Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original roles and tasks this round**, followed by the first player who failed the check and the reason. **Room & Rescue** settings still apply.
 
-The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Enabled` or `Tasks`, the missing switch starts on. The host can turn it off under **F8 → Roles & Tasks**.
+Role and task settings are stored in `BepInEx/config/ratlab.advanced.cfg`. The two switches are saved independently. The host can turn either one off under **F8 → Roles & Tasks**.
 
-The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `true` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
-
-Roles & Tasks uses `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.57**.
+Roles & Tasks uses the network channel `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.57**.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches on and keeps the settings inside. You can still edit those settings while a switch is off.
 
@@ -122,7 +113,7 @@ Press **Tab** after a task appears. Its location tells you where to use the item
 
 ### Original tasks
 
-Solve addition problems on the computer, bite wires in the color order on the note and read the safe code from the notes. Hold **Use** (default **E**) to push the bottle. Old experimental options have no effect. You can keep your configuration.
+Solve addition problems on the computer, bite wires in the color order on the note and read the safe code from the notes. Hold **Use** (default **E**) to push the bottle.
 
 Pushing the bottle in multiplayer has no timing check. To practice timing at the bottle, choose **Tasks → Task locations** in the separate solo build.
 
@@ -135,7 +126,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 - **Task lock** starts off. When enabled, finishing a main task pauses the others. The host sets **Lock at 7 rats (s)** under **Task variants**. The default is 30 seconds (range 1–60).
   - For each rat above or below seven at the start, the game adds or subtracts 1/60 of that setting. It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. With the default setting, 1, 7 and 15 rats give pauses of 27, 30 and 34 seconds respectively.
   - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A paused task you aim at also shows the time in its interaction prompt. The final task counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **3/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts off. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
+- **More tasks** (on) — The default selection is **3/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. **Relight the long table** starts off. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
   - **Prioritize extra tasks** (off) — If neither opening task is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
@@ -224,7 +215,7 @@ Rounds with an expansion, an overhaul, a divider or a challenge do not unlock ac
 
 Open **F8 → Roles & Tasks**. Go straight to **Rat roles** or **Chef styles** and select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on either list selects every entry on that page. Open an individual role to reset its numbers. Open **Versus roles** for the skilled rat cap and **Chef utilities**. The latter covers acceleration while carrying a rat, cage hunger, holding your breath and moving the empty cage.
 
-Open **Chef utilities → Base cooldowns** to set the times for 7, 10 and 13 starting rats. The defaults are 30, 26 and 22 seconds respectively. Each setting accepts 5–120 seconds. Upgrading keeps your saved values. **Reset this page** restores seven settings on **Chef utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
+Open **Chef utilities → Base cooldowns** to set the times for 7, 10 and 13 starting rats. The defaults are 30, 26 and 22 seconds respectively. Each setting accepts 5–120 seconds. **Reset this page** restores seven settings on **Chef utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
 
 An 11-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you switch between keyboard and controller and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
@@ -232,10 +223,9 @@ Up to three rats receive a special role by default. On **Versus roles**, set **S
 
 With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-The host can choose **F8 → Roles & Tasks → Apply balance (14 values)** for the next round. Upgrading preserves saved values. If **All 14 balance values are up to date** appears, no action is needed.
+To undo your changes to the main skill values, the host can choose **F8 → Roles & Tasks → Apply balance (14 values)** for the next round. If **All 14 balance values are up to date** appears, no action is needed.
 
-- Two settings join the list in v57. The **Brawler** needs **8 valid presses** to escape. On defeat the **Gunslinger** drops the gun and is stunned for **1.5 seconds**. The corresponding `[Skills]` entries are `FighterTugs = 8` and `DuelStunTenths = 15`.
-- The same button restores the Gambler’s 6-second guess timer, the Scout refill delay, all four Echo timings, Glider drain and descent, all three Medium reserve and refill settings, and the Warden’s robot duration. The other 53 synced values and the Warden alert delay stay unchanged.
+It restores the Brawler’s presses to escape, the Gunslinger’s stun on loss, the Gambler’s guess timer, the Scout refill delay, all four Echo timings, Glider drain and descent, all three Medium reserve and refill settings, and the Warden’s robot duration. Other values stay unchanged. Reset those on each role’s own page.
 
 The host sets the draw chances separately under **Rat roles → Tarot Reader → Draw chances**. Under **Rat roles → Brawler → Presses to escape**, choose an even number from 2 to 30. The default is 8 valid presses, or 4 tugs.
 
@@ -243,11 +233,9 @@ The host also sets **Chef styles → Warden → Time to alert (s)**. It defaults
 
 Under **Rat roles → Trickster**, **Decoy duration** and **Sprint boost** each default to 3 seconds. Under **Chef styles → Hunter**, **Hunt duration** defaults to 20 seconds, **Trail speed** to 25% and **Drain per rat** to 15%.
 
-The current Trickster keys in `[Skills]` are `SixDecoyTenths` (tenths of a second) and `SixDecoyBoostSeconds` (seconds). Upgrades keep saved values. Missing keys default to 30 and 3, respectively. The older `DecoyTenths` and `Boost` values no longer migrate automatically. Set both durations under **Trickster** to reuse your old timings.
-
 ### Selected skill settings and defaults
 
-The host can adjust these defaults for the next round. Upgrading preserves saved settings.
+The host can adjust these defaults for the next round.
 
 | Role or style | Defaults |
 | --- | --- |
@@ -384,20 +372,22 @@ Only a successful recall starts the separate **90-second cooldown**. The host ca
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
-**Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default). A small ring appears around your crosshair when you can select a target. The center takes priority. At close range you can aim up to 2° off target. Aim more precisely at a distance. Walls block selection, and decoys can't be selected. Neither player can be in a timed interaction. Missing costs no cooldown. The cooldown starts when the duel begins. Wait for the cooldown and the result message to end before challenging again.
+**Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default) to fire a laser. Only you can see and hear it. The beam is about three rats wide, and touching any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats block the beam, and decoys don't count. On a hit, the duel and its cooldown both start as soon as the laser fades. If you miss, you see a small puff of smoke. Missing costs no cooldown, so you can fire again once the beam is gone.
+
+While the laser is ready, a thin ring around your crosshair shows how wide the beam is at the spot you're aiming at. It looks bigger up close and smaller far away. It does not tell you whether a rat is there. Neither player can be in a timed interaction. Wait for the cooldown and the result message to end before challenging again.
 
 A yellow wet-floor sign stands where each player left, with the time remaining around its icon. Others can pass through the signs but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
 
-- **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. Aim precisely. Shots follow the center of your crosshair. These shots never use your regular bullets. Unused duel shots expire.
+- **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. A shot that just misses the rat still counts, but cover blocks it. These shots never use your regular bullets. Unused duel shots expire.
 - **Rat** — You run at 3 m/s. Slip under the long prep table in the center or double back around the barrels and stacked crates on either side. Dodge every shot or run out the clock to win.
 
-A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. Duel hits do not kill rats or count toward kill achievements.
+A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. The chef's remaining duel cooldown is cut in half. Duel hits do not kill rats or count toward kill achievements.
 
 If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 1.5 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
 
 ### Exiler
 
-With empty hands, aim near a free rat and tap **Sprint** (Left Shift or RT). The same small targeting ring appears when you can select a rat. Aim within 2° up close and closer to the center at a distance. Walls block selection, and decoys can't be selected. Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
+With empty hands, aim near a free rat and tap **Sprint** (Left Shift or RT). Aim within 2° up close and closer to the center at a distance. Walls block selection, and decoys can't be selected. Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
 
 - **Gap Jump** — Press **Jump** (Space by default) to pass between the two ropes. Each collision counts as a mistake.
 - **Direction Challenge** — Release all movement keys or let the stick return to center between inputs. You can then enter the next direction immediately. In **Memory**, watch the sequence and repeat it after it disappears. In **Tempo**, follow each direction as it appears. Wrong inputs and missed beats count as mistakes.
@@ -410,7 +400,7 @@ If you clear the trial, only the Exiler gets the message **The rat cleared the t
 
 - **Carry speed boost** starts on. It increases walking and crouch-walking acceleration only while you carry a rat. The bonus is zero for up to 3 starting rats, 15% at 6, 25% at 8 and 35% at 12 or more. In between, the bonus rises linearly, rounded to the nearest whole percentage point. It has no effect when you’re empty-handed or carrying an item.
 - **Hold breath** starts on. Go prone with empty hands (C or L3) for 0.6 seconds to hide your heartbeat for up to 5 seconds. Standing up, picking something up or using your main skill ends the effect. The default cooldown is 20 seconds. Go prone again to restart it.
-- **Move empty cage** starts on in Versus roles, including when an older preset lacks `[Match] MoveEmptyCage`. An existing off setting stays off. The host can change it under **F8 → Roles & Tasks → Versus roles → Chef utilities**. When enabled, a reminder appears in the lower left during the chef’s role intro. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. Releasing the key or looking away cancels the move.
+- **Move empty cage** starts on in Versus roles. The host can change it under **F8 → Roles & Tasks → Versus roles → Chef utilities**. When enabled, a reminder appears in the lower left during the chef’s role intro. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. Releasing the key or looking away cancels the move.
   - If the bar fills and no spot is available, keep aiming at the cage. Only the chef sees “No open spot. Release and try again.” in the lower left. There’s no cooldown for this attempt. Release **Use**, then hold it again for 0.8 seconds to retry.
   - A successful move marks the new cage location and starts a 60-second cooldown by default. If a guest sees the notice before the cage moves on their screen, the minimap updates when the new position arrives. The notice appears only once.
 
@@ -448,7 +438,7 @@ With the switch on, pick up rat poison, aim at food nobody is holding or eating 
 
 ## Separate practice room
 
-Multiplayer packages do not include solo practice. In a separate practice copy, open `进入练习房.lnk`. Press **H** for the menu and **R** to retry. Practice shortcuts and role switching work only in that copy.
+No package includes solo practice. You have to [build it from source](../extensions/Practice/README.md#本机重建). In a separate practice copy, open `进入练习房.lnk`. Press **H** for the menu and **R** to retry. Practice shortcuts and role switching work only in that copy.
 
 **Tasks → Phone relay** is a solo drill. Multiplayer keeps the regular phone task.
 
@@ -460,7 +450,9 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Report the problem on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues), or leave a comment on the page where you downloaded Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
 - **Guides.** The [role guide](guide/roles.md) covers every rat role and chef style. The [map guide](guide/maps.md) covers every map and how to draw your own.
-- **Disable or roll back.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader. To roll back, restore the older plugins and their matching configuration together.
-- **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v57 again.
+- **Disable.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader.
+- **Update.** Everyone updates together. Close the game. Back up the six Rat Lab DLLs and the files in `BepInEx/config/` that start with `ratlab.` outside the game folder, then replace the files with the new package. Your settings are kept.
+- **Roll back.** Put the six DLLs and the settings from your backup back together.
+- **Played a test build before the public release?** Your old settings carry over. To use the current defaults, move the files in `BepInEx/config/` that start with `ratlab.` outside the game folder before you start the game. `RatLab-Docs/` may still hold old guides and pages. Use the ones on GitHub instead.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

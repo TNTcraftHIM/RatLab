@@ -188,7 +188,7 @@ Press <kbd>Left Shift</kbd> empty-handed to hunt for 20s. You speed up along tra
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · <kbd>Left click</kbd> (gamepad <kbd>Y / △</kbd>) · Recalling the gun has its own 90s cooldown
 
-Empty-handed, <kbd>Left Shift</kbd> recalls the gun. Aim near a rat with it and press <kbd>Left Shift</kbd> to duel (10s, ammo 3).<br>Press <kbd>Left click</kbd> to fire. A hit wins 2 bullets. Out of shots or time, you drop the gun, stunned for 1.5s.
+Empty-handed, <kbd>Left Shift</kbd> recalls the gun. With it, <kbd>Left Shift</kbd> fires a laser. Touch a rat to duel (10s, ammo 3).<br>Press <kbd>Left click</kbd> to fire. A hit wins 2 bullets. Out of shots or time, you drop the gun, stunned for 1.5s.
 
 - **How to beat it** · Keep moving. Slip under the long table and circle the barrels and crates. If the chef runs out of shots or time, they drop the gun and get stunned.
 
@@ -196,7 +196,7 @@ Empty-handed, <kbd>Left Shift</kbd> recalls the gun. Aim near a rat with it and 
 
 <kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>)
 
-Aim near a free rat empty-handed and press <kbd>Left Shift</kbd> to banish it for up to 30s. If it fails, cooldown halves.<br>Gap Jump or Direction Challenge, 50/50. Each miss costs 20% Fullness. 3 misses or a timeout mark its return spot for 3s.
+Aim empty-handed and press <kbd>Left Shift</kbd> to drop a ring. A rat touching it is banished for up to 30s. Cooldown halves if none does or it fails.<br>Gap Jump or Direction Challenge, 50/50. Each miss costs 20% Fullness. 3 misses or a timeout mark its return spot for 3s.
 
 - **How to beat it** · Every mistake you avoid saves Fullness. Clear the trial and the chef won't see where you come back.
 

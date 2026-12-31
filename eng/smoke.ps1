@@ -35,7 +35,7 @@ try {
         $sceneFiles = 'TextTable.Font.cs','NativePanel.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs',
             'NativeHud.cs','HudMarkers.cs','HudArt.cs','MarkerArt.cs','HudAlertSource.cs','RoleIcons.cs','HudFeedback.cs',
             'MoleMarks.cs','ShepherdCageHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
-            'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelStageRoom.cs','AwayModel.cs',
+            'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelBeam.cs','DuelStageRoom.cs','AwayModel.cs',
             'ExileHud.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
             'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',

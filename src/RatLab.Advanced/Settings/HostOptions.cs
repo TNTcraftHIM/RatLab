@@ -58,13 +58,14 @@ internal sealed class HostOptions
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
+        // 这时还没有登记过的职业。它们的开关和数值在自己插件的配置文件里，画在名单最后。
         _rats = JobDraw.Roles.ToDictionary(job => job,
             job => new Option(config, "Rats", job.ToString(), Words.JobKey(job), initial: JobDraw.EnabledByDefault(job),
                 detail: p => _skills.Rat(p, job), labels: Words.Names));
         _chefs = JobDraw.Styles.ToDictionary(style => style,
             style => new Option(config, "Chef", style.ToString(), Words.StyleKey(style), initial: JobDraw.EnabledByDefault(style),
                 detail: p => _skills.Chef(p, style), labels: Words.Names));
-        _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", _rats.Count));
+        _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", JobDraw.Roles.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);
         _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles);
         _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskState);
@@ -94,7 +95,7 @@ internal sealed class HostOptions
         _carry = new Option(config, "Chef", "QuickCarry", "host.carry");
     }
 
-    public int Slots => Math.Min(_rats.Count, Math.Max(0, _slots.Value));
+    public int Slots => Math.Min(JobDraw.Roles.Count, Math.Max(0, _slots.Value));
     public bool Fill => _all.Enabled;
     public bool Requested => _enabled.Enabled;
     public bool Tasks => _tasks.Enabled;
@@ -123,8 +124,8 @@ internal sealed class HostOptions
     public bool Breath => Requested && _breath.Enabled;
     public bool MovingCage => Requested && _cage.Enabled;
     public bool CageHungerEnabled => Requested && _cageHunger.Enabled;
-    public bool Allows(Job job) => _rats[job].Enabled;
-    public bool Allows(ChefStyle style) => _chefs[style].Enabled;
+    public bool Allows(Job job) => RoleRuntime.Of(job) is { } role ? RoleRuntime.Offers(role) : _rats[job].Enabled;
+    public bool Allows(ChefStyle style) => RoleRuntime.Of(style) is { } role ? RoleRuntime.Offers(role) : _chefs[style].Enabled;
 
     // 四个页签各一段。本局页的笼子和受伤两组，房间模块也往里放自己的行。
     public void Draw(Panel panel)
@@ -156,11 +157,14 @@ internal sealed class HostOptions
         });
     }
 
+    private static Caption JobLabel(Job job) => RoleRuntime.Of(job) != null
+        ? new Caption(Words.JobName(job)) : Words.Names.Label(Words.JobKey(job));
+
     private void Roles(Panel panel)
     {
         if (!Fill)
         {
-            int slots = panel.Step(Text.Label("rats.slots"), Slots, 0, _rats.Count, 1, 1, DefaultSlots);
+            int slots = panel.Step(Text.Label("rats.slots"), Slots, 0, JobDraw.Roles.Count, 1, 1, DefaultSlots);
             if (slots != Slots)
                 _slots.Value = slots;
         }
@@ -179,9 +183,8 @@ internal sealed class HostOptions
     {
         foreach (var option in _rats.Values)
             option.Draw(panel);
+        RoleOptions.Draw(panel, RoleSide.Rats);
     }
-
-    private static Caption JobLabel(Job job) => Words.Names.Label(Words.JobKey(job));
 
     // 只数单厨局中一定能发出的名额，不抽签、不猜玩家身份。
     private Caption? RatPreview(Panel panel)
@@ -195,18 +198,18 @@ internal sealed class HostOptions
         int rats = panel.ConnectedClientCount - 1;
         int enabled = 0, pool = 0, repeat = 0;
         Job repeatJob = Job.None;
-        foreach (var pair in _rats)
+        foreach (var job in JobDraw.Roles)
         {
-            if (!pair.Value.Enabled)
+            if (!Allows(job))
                 continue;
             enabled++;
-            if (!JobDraw.FitsRatCount(pair.Key, rats))
+            if (!JobDraw.FitsRatCount(job, rats))
                 continue;
             pool++;
-            if (JobDraw.CanRepeat(pair.Key))
+            if (JobDraw.CanRepeat(job))
             {
                 repeat++;
-                repeatJob = pair.Key;
+                repeatJob = job;
             }
         }
         if (pool == 0)
@@ -227,6 +230,7 @@ internal sealed class HostOptions
         panel.Page(Text, "page.common", Common);
         foreach (var option in _chefs.Values)
             option.Draw(panel);
+        RoleOptions.Draw(panel, RoleSide.Chef);
     }
 
     private void Common(Panel panel)

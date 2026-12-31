@@ -69,6 +69,8 @@ public sealed class Room : BaseUnityPlugin
             AudioListener.pause = true;
             AudioListener.volume = 0;
         }
+        RoleRuntime.Open(this);
+        BuiltInRoles.Register(this);
         new Harmony(Id).PatchAll(typeof(Room).Assembly);
         if (!Isolation.Installed(Id))
         {
@@ -886,6 +888,7 @@ public sealed class Room : BaseUnityPlugin
         Jobs.Start(roster, new Dictionary<ulong, ChefStyle> { [player] = style },
             course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled,
             cageHunger: LegacyChecks && AfterlifeCheck && course == Course.Spirit);
+        RoleRuntime.Launch();
         NativeHud.Reset();
         if (TrainingRules.KitchenCourse(course))
             PrepCounter.Place(Exercises.AlternateCounter);

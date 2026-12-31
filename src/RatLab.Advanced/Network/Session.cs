@@ -1,35 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Unity.Collections;
 using Unity.Netcode;
 
 namespace RatLab.Advanced;
 
 /// <summary>房主直接开局。客机从服务器的首份有效职业或任务帧取得本局编号。</summary>
-internal static class Session
+internal static partial class Session
 {
     // 旧房主可能先发角色帧，客机不能只依靠房主的版本核对。
     internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;
     // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
     internal const byte Afterlife = 5;
     private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison | TaskFeatures.PoisonTraps;
-    private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
-    private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
-    private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
-    private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
-    private static readonly int SightBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ScoutSignal>();
-    private static readonly int DuelBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<DuelRequest>();
-    private static readonly int ExileBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ExileReport>();
-    private static readonly int ReadyBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleReady>();
-    private static readonly int GambleNoticeBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<GambleNotice>();
-    private static readonly int TarotRequestBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotRequest>();
-    private static readonly int TarotResultBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TarotResult>();
-    private static readonly int PuppetBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<PuppetRequest>();
-    private static readonly int CareBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<CareRequest>();
-    private static readonly int SnareBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<SnareRequest>();
-    private static readonly int CageReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<CageReport>();
-    private const int ActionBytes = sizeof(uint) + sizeof(byte);
-    private const int AimedBytes = sizeof(uint) + sizeof(float);
+    private const int HeadBytes = sizeof(uint) + sizeof(byte);
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
     private static GameManager _game;
@@ -38,6 +23,12 @@ internal static class Session
     private static Phase _phase;
     private static TaskFeatures _features;
     private static readonly Dictionary<ulong, double> LastSight = new();
+    // 房主一进局就发，可能比原版的进局状态先到。客机先收着，加载完再按原来的顺序处理。
+    private static readonly List<byte[]> Early = new();
+    // 客机凑齐同一局的首份状态和开局数值才进局，哪样先到都行。
+    private static uint _arriving;
+    private static Frame? _firstState;
+    private static (Tuning Skills, List<RoleValues> Roles)? _firstNumbers;
 
     // 本地物理步可能早于 Poll。连接、世界或主客身份变化后，旧帧立即失效。
     internal static uint Epoch => _epoch != 0 && Playing ? _epoch : 0;
@@ -74,6 +65,8 @@ internal static class Session
         }
         if (_epoch != 0 && !Playing)
             EndMatch();
+        if (!Loading)
+            HandleEarly();
     }
 
     private static void Disconnected(ulong id)
@@ -95,6 +88,8 @@ internal static class Session
         _messages.UnregisterNamedMessageHandler(Channel);
         _network = null;
         _messages = null;
+        Early.Clear();
+        Await(0);
         EndMatch();
         _previous = 0;
     }
@@ -126,6 +121,7 @@ internal static class Session
 
     private static void Open(uint epoch, Phase phase, TaskFeatures features)
     {
+        Await(0);
         _epoch = epoch;
         _phase = phase;
         _features = features;
@@ -182,20 +178,9 @@ internal static class Session
                 Plugin.RequestChoice(_network.LocalClientId, action);
             return;
         }
-        using var packet = new FastBufferWriter(ActionBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
+        using var packet = Packet(Message.Action, sizeof(byte));
         packet.WriteByteSafe(action);
-        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
-    }
-
-    public static void RequestAimed(float yaw)
-    {
-        if (!Roles || _host || !(yaw >= 0 && yaw < 360))
-            return;
-        using var packet = new FastBufferWriter(AimedBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(yaw);
-        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+        Post(NetworkManager.ServerClientId, packet);
     }
 
     public static void RequestReport(MoleView view)
@@ -205,7 +190,7 @@ internal static class Session
         if (_host)
             Plugin.RequestReport(_network.LocalClientId, view);
         else
-            SendPacket(NetworkManager.ServerClientId, in view);
+            SendPacket(NetworkManager.ServerClientId, Message.Report, in view);
     }
 
     public static void ReportSight(ulong chefActor, ulong ratActor, double sampledAt, bool seen)
@@ -218,7 +203,7 @@ internal static class Session
         if (_host)
             RelaySight(_network.LocalClientId, signal);
         else
-            SendSight(NetworkManager.ServerClientId, signal);
+            SendPacket(NetworkManager.ServerClientId, Message.Sight, in signal);
     }
 
     // 同一视野内可有多只侦察鼠。每个收件人分别去重，熄灭后仍记住时间以拒绝迟到的亮起。
@@ -232,25 +217,7 @@ internal static class Session
         if (to == _network.LocalClientId)
             ScoutAlert.Receive(signal.Chef, signal.Rat, signal.SampledAt, signal.Seen != 0);
         else
-            SendSight(to, signal);
-    }
-
-    private static void SendSight(ulong to, in ScoutSignal signal)
-    {
-        using var packet = new FastBufferWriter(SightBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in signal);
-        _messages.SendNamedMessage(Channel, to, packet, NetworkDelivery.ReliableSequenced);
-    }
-
-    public static void RequestDuel(DuelRequest request)
-    {
-        if (!Roles || !request.Valid)
-            return;
-        if (_host)
-            Plugin.RequestDuel(_network.LocalClientId, request);
-        else
-            SendPacket(NetworkManager.ServerClientId, in request);
+            SendPacket(to, Message.Sight, in signal);
     }
 
     public static void RequestExile(ExileReport report)
@@ -260,7 +227,7 @@ internal static class Session
         if (_host)
             Plugin.RequestExile(_network.LocalClientId, report);
         else
-            SendPacket(NetworkManager.ServerClientId, in report);
+            SendPacket(NetworkManager.ServerClientId, Message.Exile, in report);
     }
 
     public static void ReadyGamble(uint turn, ulong actor)
@@ -271,25 +238,7 @@ internal static class Session
         if (_host)
             Plugin.ReadyGamble(_network.LocalClientId, turn, actor);
         else
-            SendPacket(NetworkManager.ServerClientId, in ready);
-    }
-
-    public static void RequestTarot(ulong caster, ulong target, double at)
-    {
-        var request = new TarotRequest { Caster = caster, Target = target, At = at };
-        if (!Roles || !request.Valid(_network.ServerTime.Time))
-            return;
-        if (_host)
-            Plugin.RequestTarot(_network.LocalClientId, caster, target, at);
-        else
-            SendPacket(NetworkManager.ServerClientId, in request);
-    }
-
-    // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
-    public static void RequestPuppet(PuppetRequest request)
-    {
-        if (Roles && !_host && request.Valid(_network.ServerTime.Time))
-            SendPacket(NetworkManager.ServerClientId, in request);
+            SendPacket(NetworkManager.ServerClientId, Message.Ready, in ready);
     }
 
     // 房主只给当事人单发本轮阶段。真碗的物权与占用仍由原版同步。
@@ -300,7 +249,7 @@ internal static class Session
         if (to == _network.LocalClientId)
             GambleView.Receive(notice);
         else
-            SendPacket(to, in notice);
+            SendPacket(to, Message.Gamble, in notice);
     }
 
     // Tarot.Draw 在房主侧选出鼠方收件人。个人牌面按事件交付，不随周期帧重发。
@@ -311,7 +260,7 @@ internal static class Session
         if (to == _network.LocalClientId)
             Tarot.Receive(result);
         else
-            SendPacket(to, in result);
+            SendPacket(to, Message.Card, in result);
     }
 
     public static void RequestCare(ulong actor, ulong target, double start, byte action, byte detail)
@@ -322,7 +271,7 @@ internal static class Session
         if (_host)
             TrapSnare.Receive(_network.LocalClientId, care);
         else
-            SendPacket(NetworkManager.ServerClientId, in care);
+            SendPacket(NetworkManager.ServerClientId, Message.Care, in care);
     }
 
     public static void RequestSnare(ulong actor, uint turn, byte direction)
@@ -333,7 +282,7 @@ internal static class Session
         if (_host)
             CaughtTrap.Answer(_network.LocalClientId, actor, turn, direction);
         else
-            SendPacket(NetworkManager.ServerClientId, in answer);
+            SendPacket(NetworkManager.ServerClientId, Message.Snare, in answer);
     }
 
     public static void RequestCage(ulong actor, ulong door, byte result)
@@ -344,160 +293,221 @@ internal static class Session
         if (_host)
             CageCheck.Report(_network.LocalClientId, actor, door, result);
         else
-            SendPacket(NetworkManager.ServerClientId, in report);
+            SendPacket(NetworkManager.ServerClientId, Message.Cage, in report);
     }
+
+    private static bool Loading => _network && !_network.IsHost && GameManager.instance &&
+        GameManager.instance.CurrentGameState.Value == GameState.InitializingGame;
 
     private static void Receive(ulong sender, FastBufferReader reader)
     {
+        if (Loading)
+        {
+            if (sender == NetworkManager.ServerClientId)
+                Early.Add(Rest(reader));
+            return;
+        }
+        HandleEarly();
+        Handle(sender, reader);
+    }
+
+    private static void HandleEarly()
+    {
+        if (Early.Count == 0)
+            return;
+        var packets = Early.ToArray();
+        Early.Clear();
+        foreach (byte[] packet in packets)
+        {
+            using var reader = new FastBufferReader(packet, Allocator.Temp);
+            Handle(NetworkManager.ServerClientId, reader);
+        }
+    }
+
+    private static void Handle(ulong sender, FastBufferReader reader)
+    {
         if (!Playing)
             return;
-        int size = reader.Length - reader.Position;
-        bool isFrame = size == FrameBytes || size == TaskFrameBytes;
         if (_network.IsHost)
         {
             if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender))
                 return;
-            if (size != ActionBytes && size != AimedBytes &&
-                size != ReportBytes && size != SightBytes && size != DuelBytes && size != ExileBytes &&
-                size != ReadyBytes && size != TarotRequestBytes && size != PuppetBytes &&
-                size != CareBytes && size != SnareBytes && size != CageReportBytes)
-                return;
         }
-        else if (sender != NetworkManager.ServerClientId ||
-            (!isFrame && (_phase != Phase.Match || (size != CastBytes && size != SightBytes &&
-                size != GambleNoticeBytes && size != TarotResultBytes))))
+        else if (sender != NetworkManager.ServerClientId)
             return;
 
         reader.ReadValueSafe(out uint epoch);
-        if (epoch == 0 || (_epoch != 0 ? epoch != _epoch : epoch == _previous || !isFrame))
+        if (epoch == 0 || (_epoch != 0 ? epoch != _epoch : epoch == _previous))
             return;
-
-        if (size == SightBytes)
-        {
-            reader.ReadValueSafe(out ScoutSignal signal);
-            if (!signal.Valid(_network.ServerTime.Time))
-                return;
-            if (_host)
-                RelaySight(sender, signal);
-            else
-                ScoutAlert.Receive(signal.Chef, signal.Rat, signal.SampledAt, signal.Seen != 0);
-            return;
-        }
-
+        reader.ReadByteSafe(out byte kind);
         if (_network.IsHost)
+            FromPlayer(sender, (Message)kind, reader);
+        else if (_epoch == 0 || (Message)kind is Message.State or Message.Tasks)
+            FromHost(epoch, (Message)kind, reader);
+        else if (_phase == Phase.Match)
+            FromHost((Message)kind, reader);
+    }
+
+    // 房主收到的请求。身体、职业和冷却由各自的规则核对，这里只看数值是否成立。
+    private static void FromPlayer(ulong sender, Message kind, FastBufferReader reader)
+    {
+        double now = _network.ServerTime.Time;
+        switch (kind)
         {
-            if (size == CareBytes)
-            {
+            case Message.Press:
+                reader.ReadValueSafe(out PressMessage press);
+                if (press.Valid(now))
+                    OnPress(sender, press.Read());
+                break;
+            case Message.Send:
+                reader.ReadValueSafe(out ulong role);
+                reader.ReadByteSafe(out byte code);
+                OnSend(sender, role, code, Rest(reader));
+                break;
+            case Message.Sight:
+                reader.ReadValueSafe(out ScoutSignal signal);
+                if (signal.Valid(now))
+                    RelaySight(sender, signal);
+                break;
+            case Message.Care:
                 reader.ReadValueSafe(out CareRequest care);
                 if (care.Valid)
                     TrapSnare.Receive(sender, care);
-            }
-            else if (size == SnareBytes)
-            {
+                break;
+            case Message.Snare:
                 reader.ReadValueSafe(out SnareRequest answer);
                 if (answer.Valid)
                     CaughtTrap.Answer(sender, answer.Actor, answer.Turn, answer.Direction);
-            }
-            else if (size == CageReportBytes)
-            {
-                reader.ReadValueSafe(out CageReport report);
-                if ((_features & TaskFeatures.CageCheck) != 0 && report.Valid)
-                    CageCheck.Report(sender, report.Actor, report.Door, report.Result);
-            }
-            else if (size == ReadyBytes)
-            {
+                break;
+            case Message.Cage:
+                reader.ReadValueSafe(out CageReport cage);
+                if ((_features & TaskFeatures.CageCheck) != 0 && cage.Valid)
+                    CageCheck.Report(sender, cage.Actor, cage.Door, cage.Result);
+                break;
+            case Message.Ready:
                 reader.ReadValueSafe(out GambleReady ready);
                 if (ready.Valid)
                     Plugin.ReadyGamble(sender, ready.Turn, ready.Actor);
-            }
-            else if (size == TarotRequestBytes)
-            {
-                reader.ReadValueSafe(out TarotRequest tarot);
-                if (tarot.Valid(_network.ServerTime.Time))
-                    Plugin.RequestTarot(sender, tarot.Caster, tarot.Target, tarot.At);
-            }
-            else if (size == PuppetBytes)
-            {
-                reader.ReadValueSafe(out PuppetRequest puppet);
-                if (puppet.Valid(_network.ServerTime.Time))
-                    Plugin.RequestPuppet(sender, puppet);
-            }
-            else if (size == ExileBytes)
-            {
-                reader.ReadValueSafe(out ExileReport report);
-                if (report.Valid)
-                    Plugin.RequestExile(sender, report);
-            }
-            else if (size == DuelBytes)
-            {
-                reader.ReadValueSafe(out DuelRequest request);
-                if (request.Valid)
-                    Plugin.RequestDuel(sender, request);
-            }
-            else if (size == ReportBytes)
-            {
+                break;
+            case Message.Exile:
+                reader.ReadValueSafe(out ExileReport exile);
+                if (exile.Valid)
+                    Plugin.RequestExile(sender, exile);
+                break;
+            case Message.Report:
                 reader.ReadValueSafe(out MoleView view);
                 if (view.Valid)
                     Plugin.RequestReport(sender, view);
-            }
-            else if (size == AimedBytes)
-            {
-                reader.ReadValueSafe(out float yaw);
-                if (yaw >= 0 && yaw < 360)
-                    Plugin.RequestAimed(sender, yaw);
-            }
-            else
-            {
+                break;
+            case Message.Action:
                 reader.ReadByteSafe(out byte action);
                 if (action is 0 or Afterlife)
                     Plugin.RequestAction(sender, action == Afterlife);
                 else if (action <= 4)
                     Plugin.RequestChoice(sender, action);
-            }
-            return;
+                break;
         }
+    }
 
-        if (size == GambleNoticeBytes)
+    // 状态随时会来，数值只在进局前收一次。
+    private static void FromHost(uint epoch, Message kind, FastBufferReader reader)
+    {
+        switch (kind)
         {
-            reader.ReadValueSafe(out GambleNotice notice);
-            if (notice.Valid)
-                GambleView.Receive(notice);
-            return;
+            case Message.Tasks:
+                reader.ReadValueSafe(out TaskFrame tasks);
+                if (ValidTasks(tasks) && AcceptFrame(epoch, tasks.Phase, tasks.Features))
+                    LocalView.Receive(tasks.Expand());
+                break;
+            case Message.State:
+                reader.ReadValueSafe(out StateMessage state);
+                var frame = state.Read();
+                if (frame.Phase == Phase.Off)
+                {
+                    if (_epoch != 0 && ValidOff(frame))
+                        EndMatch();
+                }
+                else if (_epoch == 0)
+                {
+                    Await(epoch);
+                    _firstState = frame;
+                    Arrive();
+                }
+                else if (ValidRoles(frame, _network.LocalClientId, Tuning.Current) && AcceptFrame(epoch, frame.Phase, frame.Features))
+                    LocalView.Receive(frame);
+                break;
+            case Message.Numbers:
+                reader.ReadValueSafe(out Tuning skills);
+                if (!SkillRanges.Valid(skills))
+                    break;
+                Await(epoch);
+                _firstNumbers = (skills, ReadNumbers(reader));
+                Arrive();
+                break;
         }
+    }
 
-        if (size == TarotResultBytes)
+    private static void FromHost(Message kind, FastBufferReader reader)
+    {
+        ulong role;
+        switch (kind)
         {
-            reader.ReadValueSafe(out TarotResult result);
-            if (result.Valid)
-                Tarot.Receive(result);
-            return;
+            case Message.Signal:
+                reader.ReadValueSafe(out role);
+                reader.ReadValueSafe(out ulong owner);
+                reader.ReadByteSafe(out byte code);
+                Inbox?.OnSignal(role, owner, code, Rest(reader));
+                break;
+            case Message.Say:
+                reader.ReadValueSafe(out role);
+                Inbox?.OnSay(role, Encoding.UTF8.GetString(Rest(reader)));
+                break;
+            case Message.Away:
+                reader.ReadValueSafe(out ulong body);
+                reader.ReadByteSafe(out byte away);
+                Inbox?.OnAway(body, away != 0);
+                break;
+            case Message.Sight:
+                reader.ReadValueSafe(out ScoutSignal signal);
+                if (signal.Valid(_network.ServerTime.Time))
+                    ScoutAlert.Receive(signal.Chef, signal.Rat, signal.SampledAt, signal.Seen != 0);
+                break;
+            case Message.Gamble:
+                reader.ReadValueSafe(out GambleNotice notice);
+                if (notice.Valid)
+                    GambleView.Receive(notice);
+                break;
+            case Message.Card:
+                reader.ReadValueSafe(out TarotResult result);
+                if (result.Valid)
+                    Tarot.Receive(result);
+                break;
+            case Message.Effect:
+                reader.ReadValueSafe(out Cast cast);
+                if (ValidCast(cast))
+                    FieldEffects.Play(cast);
+                break;
         }
+    }
 
-        if (size == CastBytes)
-        {
-            reader.ReadValueSafe(out Cast cast);
-            if (ValidCast(cast))
-                FieldEffects.Play(cast);
+    private static void Await(uint epoch)
+    {
+        if (_arriving == epoch)
             return;
-        }
+        _arriving = epoch;
+        _firstState = null;
+        _firstNumbers = null;
+    }
 
-        if (size == TaskFrameBytes)
-        {
-            reader.ReadValueSafe(out TaskFrame tasks);
-            if (ValidTasks(tasks) && AcceptFrame(epoch, tasks.Phase, tasks.Features))
-                LocalView.Receive(tasks.Expand());
+    private static void Arrive()
+    {
+        if (_firstState is not Frame frame || _firstNumbers is not var (skills, roles) ||
+            !ValidRoles(frame, _network.LocalClientId, skills))
             return;
-        }
-
-        reader.ReadValueSafe(out Frame frame);
-        if (frame.Phase == Phase.Off)
-        {
-            if (_epoch != 0 && ValidOff(frame))
-                EndMatch();
-            return;
-        }
-        if (ValidRoles(frame, _network.LocalClientId) && AcceptFrame(epoch, frame.Phase, frame.Features))
-            LocalView.Receive(frame);
+        Open(_arriving, Phase.Match, frame.Features);
+        Tuning.Current = skills;
+        LocalView.Receive(frame);
+        Inbox?.OnNumbers(roles);
     }
 
     // 首份有效帧锁定本局模式和同步开关。
@@ -520,10 +530,10 @@ internal static class Session
         (frame.Features & RoleOnly) == 0 &&
         ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features);
 
-    // Wildcard 只参与房主抽签，客机收到当前技能或 None。
-    private static bool ValidRoles(in Frame frame, ulong recipient) =>
+    // Wildcard 只参与房主抽签，客机收到当前技能或 None。剩余时间可以是无穷大，表示一直生效到自己收招。
+    private static bool ValidRoles(in Frame frame, ulong recipient, in Tuning tuning) =>
         frame.Phase == Phase.Match && ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features) &&
-        frame.Job is >= Job.None and <= Job.Mole or Job.Wisp or Job.Tarot &&
+        (frame.Job is Job.None or Job.Chef or Job.Ghost || RoleKeys.Of(frame.Job) != 0) &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
             frame.Job is not (Job.Chef or Job.Ghost))) &&
         // 全员看到同一只幽影。有目标时，仅本人帧会指向自己的身体。
@@ -531,22 +541,21 @@ internal static class Session
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
-        ValidTime(frame.Wait) && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
-        frame.Style is >= ChefStyle.Listen and <= ChefStyle.Gambler &&
-        (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame) && ValidExile(frame) &&
+        frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, tuning) &&
+        (frame.Style == ChefStyle.None || RoleKeys.Of(frame.Style) != 0) &&
+        (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame, tuning) && ValidExile(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
-        (frame.Job != Job.Chef || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
+        (frame.Style != ChefStyle.Shepherd || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
-        ValidTime(frame.BoostUntil) && ValidTime(frame.HuntUntil) &&
-        frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or 0 or TrapSignal.Injury &&
-        SkillRanges.Valid(frame.Tuning);
+        frame.BoostUntil >= 0 && ValidTime(frame.HuntUntil) &&
+        frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or 0 or TrapSignal.Injury;
 
-    private static bool ValidDuel(in Frame frame)
+    private static bool ValidDuel(in Frame frame, in Tuning tuning)
     {
         // 首帧通过校验后才会安装本局参数，不能用接收端旧的弹数上限。
-        if (!frame.Duel.ValidFor(frame.Tuning.DuelShots))
+        if (!frame.Duel.ValidFor(tuning.DuelShots))
             return false;
         if (frame.Style == ChefStyle.Gunslinger
             ? frame.Job != Job.Chef || !ValidTime(frame.GunRecallUntil)
@@ -575,11 +584,11 @@ internal static class Session
             (frame.Actor != frame.Exile.Rat || frame.Job is not (Job.Ghost or Job.Mole));
     }
 
-    private static bool ValidStruggle(in Frame frame) => frame.Job switch
+    private static bool ValidStruggle(in Frame frame, in Tuning tuning) => frame.Job switch
     {
         Job.Chef or Job.Ghost => frame.Struggle == 0,
         Job.Fighter when frame.Wait == 0 && frame.EscapeLock == 0 =>
-            frame.Struggle >= 0 && frame.Struggle < frame.Tuning.FighterTugs,
+            frame.Struggle >= 0 && frame.Struggle < tuning.FighterTugs,
         _ => frame.Struggle is 0 or 1
     };
 
@@ -656,7 +665,7 @@ internal static class Session
         if (recipient is ulong to && to != _network.LocalClientId)
         {
             if (_network.ConnectedClients.ContainsKey(to))
-                SendPacket(to, in cast);
+                SendPacket(to, Message.Effect, in cast);
             return;
         }
         // 房主直接驱动机器厨师，姿态只给客机插值。
@@ -665,12 +674,9 @@ internal static class Session
         if (recipient.HasValue)
             return;
 
-        using var packet = new FastBufferWriter(CastBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
+        using var packet = Packet(Message.Effect, FastBufferWriter.GetWriteSize<Cast>());
         packet.WriteValueSafe(in cast);
-        foreach (ulong id in _network.ConnectedClientsIds)
-            if (id != _network.LocalClientId)
-                _messages.SendNamedMessage(Channel, id, packet, NetworkDelivery.ReliableSequenced);
+        PostAll(packet);
     }
 
     private static bool CanSend(ulong to) => _host && Epoch != 0 && _network.ConnectedClients.ContainsKey(to);
@@ -684,27 +690,52 @@ internal static class Session
         if (to == _network.LocalClientId)
             LocalView.Receive(value.Expand());
         else
-            SendPacket(to, in value);
+            SendPacket(to, Message.Tasks, in value);
     }
 
     public static void Send(ulong to, Frame value)
     {
         if (!CanSend(to) ||
-            (value.Phase == Phase.Off ? !ValidOff(value) : _phase != Phase.Match || !ValidRoles(value, to)))
+            (value.Phase == Phase.Off ? !ValidOff(value) : _phase != Phase.Match || !ValidRoles(value, to, Tuning.Current)))
             return;
         if (value.Phase != Phase.Off)
             value.Features = _features;
         if (to == _network.LocalClientId)
             LocalView.Receive(value);
         else
-            SendPacket(to, in value);
+            SendPacket(to, Message.State, new StateMessage(value));
     }
 
-    private static void SendPacket<T>(ulong to, in T value) where T : unmanaged, INetworkSerializeByMemcpy
+    private static void SendPacket<T>(ulong to, Message kind, in T value) where T : unmanaged, INetworkSerializeByMemcpy
     {
-        using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<T>(), Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
+        using var packet = Packet(kind, FastBufferWriter.GetWriteSize<T>());
         packet.WriteValueSafe(in value);
+        Post(to, packet);
+    }
+
+    private static FastBufferWriter Packet(Message kind, int bodyBytes)
+    {
+        var packet = new FastBufferWriter(HeadBytes + bodyBytes, Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteByteSafe((byte)kind);
+        return packet;
+    }
+
+    private static void Post(ulong to, FastBufferWriter packet) =>
         _messages.SendNamedMessage(Channel, to, packet, NetworkDelivery.ReliableSequenced);
+
+    private static void PostAll(FastBufferWriter packet, NetworkDelivery delivery = NetworkDelivery.ReliableSequenced)
+    {
+        foreach (ulong id in _network.ConnectedClientsIds)
+            if (id != _network.LocalClientId)
+                _messages.SendNamedMessage(Channel, id, packet, delivery);
+    }
+
+    // 长度不写进正文，读到包尾为止。
+    private static byte[] Rest(FastBufferReader reader)
+    {
+        byte[] data = new byte[reader.Length - reader.Position];
+        reader.ReadBytesSafe(ref data, data.Length);
+        return data;
     }
 }
