@@ -1,4 +1,4 @@
-![RAT LAB 字标：上排的 A 是一张鼠脸，下排的 A 是一只烧瓶](release/cover.jpg)
+![RAT LAB 字标：上排的 A 是一只老鼠，鼻尖就是字母的尖顶，下排的 A 是一只烧瓶](release/cover.jpg)
 
 # Rat Lab
 

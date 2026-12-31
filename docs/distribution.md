@@ -22,7 +22,7 @@
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。
 
-**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份安装说明使用 OpenAI Codex 辅助编写。当前字标来自项目的 [SVG 图标](../release/icon.svg)，[封面](../release/cover.svg)与[横幅](../release/banner.svg)也用矢量路径绘制。这三份 SVG 未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。早期用生成式图像工具探索过的插画不随包分发。提交前按实际采用的内容核对生成工具、素材来源及相应披露。
+**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份安装说明使用 OpenAI Codex 辅助编写。当前字标由项目自己用矢量路径绘制，原稿是 [SVG 字标](../release/wordmark.svg)。[封面](../release/cover.svg)与[横幅](../release/banner.svg)使用同一组字母，其余图形也是矢量路径。这三份 SVG 未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。早期用生成式图像工具探索过的插画不随包分发。提交前按实际采用的内容核对生成工具、素材来源及相应披露。
 
 ## 本地候选包
 

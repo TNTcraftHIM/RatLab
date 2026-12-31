@@ -18,6 +18,12 @@ def luminance(colour):
     return sum(weight * c for weight, c in zip((.2126, .7152, .0722), linear))
 
 
+def shapes(root):
+    """Every drawn shape in order, without the placement that differs between layouts."""
+    return [(node.tag, {k: v for k, v in node.items() if k != "transform"})
+            for node in root.iter() if node.tag.rpartition("}")[2] in ("path", "circle", "ellipse")]
+
+
 class BrandTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -35,14 +41,18 @@ class BrandTests(unittest.TestCase):
                 self.assertEqual(page.count(brand.wordmark()), 1, "Copy the wordmark from brand.wordmark() again")
                 self.assertEqual(page.count('<header class="site">'), 1)
 
-    def test_wordmark_follows_the_release_icon_on_its_own_background(self):
-        icon = ElementTree.parse(brand.ICON).getroot()
-        self.assertEqual(icon.find(f"{{{brand.SVG}}}rect").get("fill"), self.tokens["navy"])
-        mark = ElementTree.fromstring(brand.wordmark())
-        paths = [node.get("d") for node in icon.iter() if node.get("d")]
-        self.assertEqual([node.get("d") for node in mark.iter() if node.get("d")], paths)
-        colours = {node.get("fill") for node in mark.iter()} - {None}
+    def test_cover_banner_and_page_header_share_the_release_wordmark(self):
+        source = ElementTree.parse(brand.WORDMARK).getroot()
+        self.assertEqual(source.find(f"{{{brand.SVG}}}rect").get("fill"), self.tokens["navy"])
+        letters = shapes(source)
+        colours = {node.get("fill") for node in source.iter()} - {None}
         self.assertEqual(colours, {self.tokens[name] for name in ("navy", "cream", "gold", "mint", "coral")})
+        header = shapes(ElementTree.fromstring(brand.wordmark()))
+        self.assertEqual([shape for _, shape in header], [shape for _, shape in letters])
+        for name in ("cover.svg", "banner.svg"):
+            # The letters are drawn last, on top of their own shadow.
+            art = shapes(ElementTree.parse(brand.WORDMARK.with_name(name)).getroot())
+            self.assertEqual(art[-len(letters):], letters, f"Copy the letters from wordmark.svg into {name} again")
 
     def test_pages_add_no_colours_of_their_own(self):
         for file in ("template.html", "style.css", "app.js", "role-cards.html.in", "balance.html"):

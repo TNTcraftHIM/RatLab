@@ -4,21 +4,21 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 HERE = Path(__file__).resolve().parent
-ICON = HERE.parent / "release/icon.svg"
+WORDMARK = HERE.parent / "release/wordmark.svg"
 OPTIONS = HERE.parent / "src/RatLab.Advanced/Settings/HostOptions.cs"
 SVG = "http://www.w3.org/2000/svg"
-# The six letters inside the 512 px icon, without the empty margin around them.
+# The six letters inside the 512 px drawing, without the empty margin around them.
 LETTERS = "22 100 470 308"
 
 
 def wordmark():
-    """Lift the letters off the release icon. Their dark details need the same navy behind them."""
+    """Lift the letters off their background. Their dark details need the same navy behind them."""
     ElementTree.register_namespace("", SVG)
-    icon = ElementTree.parse(ICON).getroot()
-    icon.remove(icon.find(f"{{{SVG}}}rect"))
-    icon.attrib.clear()
-    icon.attrib.update({"class": "logo", "viewBox": LETTERS, "role": "img", "aria-label": "Rat Lab"})
-    return ElementTree.tostring(icon, encoding="unicode").replace(f' xmlns="{SVG}"', "")
+    mark = ElementTree.parse(WORDMARK).getroot()
+    mark.remove(mark.find(f"{{{SVG}}}rect"))
+    mark.attrib.clear()
+    mark.attrib.update({"class": "logo", "viewBox": LETTERS, "role": "img", "aria-label": "Rat Lab"})
+    return ElementTree.tostring(mark, encoding="unicode").replace(f' xmlns="{SVG}"', "").strip()
 
 
 def palette():

@@ -1,4 +1,4 @@
-/* 所有离线网页共用。前五色取自 release/icon.svg 的字标，其余六色只管正文、分隔线和提示。 */
+/* 所有离线网页共用。前五色取自 release/wordmark.svg 的字标，其余六色只管正文、分隔线和提示。 */
 :root {
   --navy: #102832;
   --cream: #ffe9bb;
