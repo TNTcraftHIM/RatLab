@@ -9,10 +9,9 @@ import sys
 from html import escape
 
 from brand import ROLE_ART
-from budget import ADVANCED, HERE, draw_rules, load_json
+from budget import ADVANCED, HERE, draw_rules, load_json, own_numbers
 from build import ROOMS, restaurant_maps, room_labels
-from role_cards import (bindings, chef_presets, intro_actions, intro_numbers, load_roster, source_value,
-                        translations, tuning_defaults)
+from role_cards import bindings, chef_presets, load_roster, prompts, source_value, translations, tuning_defaults
 
 ROOT = HERE.parent
 EDITOR = ROOMS / "Editor"
@@ -30,11 +29,10 @@ class Handbook:
         self.rats = ["job." + job.lower() for job in self.duties]
         self.chefs = ["style." + style.lower() for style in self.styles]
         self.words = translations("handbook.tsv", HERE)
-        self.intro = translations("intro.tsv")
+        self.intro = prompts()
         self.rules = translations("settings.tsv")
         self.rooms = translations("rooms.tsv", ROOMS)
         self.keys = bindings(load_json(HERE / "data/inputs.json"))
-        self.values = tuning_defaults()
         self.facts = self.collect_facts()
 
     def say(self, zh, en):
@@ -43,14 +41,16 @@ class Handbook:
     # --- words and numbers ---
 
     def collect_facts(self):
-        """Everything handbook.tsv may name in braces. Tenths in the settings read as seconds or percent here."""
-        facts = {key: value / 10 if key.endswith("Tenths") else value for key, value in self.values.items()}
-        (small, _), _, (large, _) = chef_presets(self.values)
+        """Everything handbook.tsv may name in braces. A number of a role is written as {role.key}, like its row in the word table."""
+        facts = tuning_defaults()
+        (small, _), _, (large, _) = chef_presets(facts)
         facts.update(SmallRats=small, LargeRats=large,
                      GrabLockSeconds=float(source_value("Rules/Balance.cs", r"GrabLockSeconds = ([.\d]+)f")),
                      slots=int(source_value("Settings/HostOptions.cs", r"\bDefaultSlots = (\d+)")),
                      shepherd=draw_rules((ADVANCED / "Rules/JobDraw.cs").read_text(encoding="utf-8"))["shepherd"][0],
                      offers=int(source_value("Rules/ChefOffer.cs", r"third == ChefStyle\.None \? \d : (\d)")))
+        facts.update((f"{role}.{key}", value) for role in (name.split(".")[1] for name in (*self.rats, *self.chefs))
+                     for key, value in own_numbers(role).items())
         facts = {key: f"{value:g}" for key, value in facts.items()}
         facts.update((key, pair[self.language]) for key, pair in self.names.items())
         facts.update((key, pair[self.language]) for key, pair in translations("tarot.tsv").items() if key.endswith(".name"))
@@ -68,11 +68,9 @@ class Handbook:
         keyboard, pad = (f"<kbd>{escape(key)}</kbd>" for key in self.keys[action][self.language])
         return self.say(f"{keyboard}（手柄 {pad}）", f"{keyboard} (gamepad {pad})")
 
-    def prompt(self, key, role):
+    def prompt(self, key):
         """The same opening prompt the player sees in the game, as full sentences."""
-        slots = [f"<kbd>{escape(self.keys[action][self.language][0])}</kbd>" for action in intro_actions(role)]
-        slots += [""] * (2 - len(slots)) + [f"{n:g}" for n in intro_numbers(self.values).get(key, ())]
-        line = re.sub(r"\{(\d)[^}]*\}", lambda slot: slots[int(slot[1])], self.intro[key][self.language])
+        line = re.sub(r"\{(\w+)\}", lambda slot: f"<kbd>{escape(self.keys[slot[1]][self.language][0])}</kbd>", self.intro[key][self.language])
         return line if line.endswith(("。", ".", "！", "!")) else line + self.say("。", ".")
 
     def label(self, room):
@@ -121,13 +119,12 @@ class Handbook:
         icon = self.icon(role, 56, ' align="absmiddle"')
         duty = self.duties.get(next((job for job in self.duties if job.lower() == short), ""))
         facts = [pair[self.language] for key, pair in self.names.items() if key.startswith("duty.") and pair[0] == duty]
+        # A role may do without a tip. The tip of an ordinary rat repeats what the line below it says.
+        shown = [key for key in (role, role + ".tip") if key in self.intro and key != "job.none.tip"]
         # A prompt without a key slot has nothing to press, or changes keys during the round.
-        prompts = "".join(self.intro[key][self.language] for key in (role, role + ".tip") if key in self.intro)
-        used = [action for i, action in enumerate(intro_actions(role)) if f"{{{i}}}" in prompts]
+        used = dict.fromkeys(action for key in shown for action in re.findall(r"\{(\w+)\}", self.intro[key][self.language]))
         facts += [self.both(action) for action in used] + [self.word(role + ".cost")]
-        prompt = self.prompt(role, role)
-        if role != "job.none" and role + ".tip" in self.intro:
-            prompt += "<br>" + self.prompt(role + ".tip", role)
+        prompt = "<br>".join(map(self.prompt, shown))
         lines = [(self.say("被抓后", "When caught"), self.word(role + ".caught")),
                  (self.say("怎么对付", "How to beat it"), self.word(role + ".counter"))]
         return "\n\n".join((

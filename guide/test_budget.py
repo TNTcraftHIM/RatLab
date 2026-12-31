@@ -93,22 +93,31 @@ class CatalogueTests(unittest.TestCase):
         for kind, enum, folder in (("rat", "Job", "Rats"), ("style", "ChefStyle", "Chefs")):
             # None fills unassigned seats and has no ability card.
             drawn = {name.lower() for name in re.findall(rf"\b{enum}\.(\w+)", source) if name != "None"}
-            drawn |= {name for name, (place, _) in budget.own_roles().items() if place == folder}
+            drawn |= {name for name, (place, _) in budget.drawn_roles().items() if place == folder}
             self.assertEqual({r["id"] for r in self.roles if r["kind"] == kind}, drawn)
 
-    def test_drawable_styles_must_cover_the_whole_menu_once(self):
-        source = budget.HERE.parent / "src/RatLab.Advanced/Rules/JobDraw.cs"
-        read = budget.Path.read_text
-        code = read(source, encoding="utf-8")
-        index = build.settings_index()
-        for key in budget.chef_styles(code):
-            self.assertIn(self.switch("Chef", key), index)
-        token = "ChefStyle.Listen,"
-        for replacement in ("", token * 2):
-            def altered(path, **kwargs):
-                return code.replace(token, replacement) if path == source else read(path, **kwargs)
+    def test_the_recruited_mole_is_never_dealt(self):
+        """It joins when the Shepherd recruits a rat, so it has no place in the draw and no switch."""
+        source = (budget.ADVANCED / "Rules/JobDraw.cs").read_text(encoding="utf-8")
+        self.assertEqual(set(budget.own_roles()) - set(budget.drawn_roles()), {"mole"})
+        self.assertNotIn("mole", budget.draw_rules(source))
+        self.assertNotIn("mole", {job.lower() for job in budget.rat_duties(source)})
+        self.assertFalse([key for key in build.settings_index() if key.startswith("[mole]")])
 
-            with self.subTest(replacement=replacement), patch.object(budget.Path, "read_text", altered):
+    def test_drawable_styles_must_cover_the_whole_menu_once(self):
+        source = budget.ADVANCED / "Chefs/EchoChef.cs"
+        read = budget.Path.read_text
+        index = build.settings_index()
+        for key in budget.chef_styles(read(budget.ADVANCED / "Rules/JobDraw.cs", encoding="utf-8")):
+            self.assertIn(self.switch("Chef", key), index)
+        # One style that lost its registration, and one that took the name of another.
+        for old, new in (("[BuiltInRole]", ""), ('new("listen", Text)', 'new("cloak", Text)')):
+            self.assertIn(old, read(source, encoding="utf-8"))
+
+            def altered(path, **kwargs):
+                return read(path, **kwargs).replace(old, new) if path == source else read(path, **kwargs)
+
+            with self.subTest(replacement=new), patch.object(budget.Path, "read_text", altered):
                 with self.assertRaisesRegex(ValueError, "Missing or duplicate chef styles"):
                     self.validate()
 
@@ -150,12 +159,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual([(c["used"], c["results"]) for c in recall["cases"]],
                          [(True, ["retrieve"]), (False, [])])
         self.assertEqual(recall["budget"]["F"], 0)
-        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        values = {key: int(n) for key, n in re.findall(r"\b(GunRecallCd\w*)\s*=\s*(\d+)", tuning)}
-        self.assertEqual(values, {"GunRecallCd": 90})
-        self.assertRegex(tuning, r"\bGunRecallCd\s*=\s*new\(30,\s*180\)")
         gun = next(item for item in self.ideas if item["name"] == "枪手")
-        self.assertEqual(gun["recallCooldown"], values["GunRecallCd"])
+        self.assertEqual(budget.own_ranges("gunslinger")["recall-cooldown"], (gun["recallCooldown"], 30, 180))
         self.assertIn(f"默认 {gun['recallCooldown']} 秒", recall["cost"])
         self.reject(recall["cases"][0], "results", ["ammo"], ["retrieve", "ammo"])
 
@@ -234,7 +239,7 @@ class CatalogueTests(unittest.TestCase):
             ("trickster", "FieldEffects", {"TryDecoy", "Play", "CopyBowls"}),
             ("trickster", "DecoyGroup", {"Follow"}),
             ("scout.alert", "ScoutAlert", {"Visible", "Draw"}),
-            ("puppeteer", "Puppet", {"CanPay", "Available", "ControlMatches", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Release"}),
+            ("puppeteer", "Puppet", {"CanPay", "Available", "ControlMatches", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Uncover", "Release"}),
             ("puppeteer", "PuppetView", {"Follow", "Emote"}),
             ("puppeteer", "Movement", {"Control", "Before"}),
             ("puppeteer", "NativeHud", {"DrawEffects"}),
@@ -255,7 +260,8 @@ class CatalogueTests(unittest.TestCase):
             ("listen", "Listening", {"Begin", "Follow", "Resolve"}),
             ("listen", "Rules/Listen", {"Footstep", "CanFollow"}),
             ("listen", "Movement", {"Rooted"}),
-            ("listen", "ChefSkills", {"Begin"}),
+            ("listen", "Roles/RoleClock", {"Use"}),
+            ("listen", "Chefs/EchoChef", {"OnAgain"}),
             ("scarecrow", "Sentry", {"Watch", "Visible", "Tick", "Write"}),
             ("scarecrow", "StandIn", {"Alert"}),
             ("scarecrow", "Patrol", {"Tick"}),
@@ -266,8 +272,8 @@ class CatalogueTests(unittest.TestCase):
             ("hunter", "TrailView", {"Sample", "Draw"}),
             ("hunter", "Rules/TrailRules", {"AnalysisScore", "Following", "TryReport"}),
             ("hunter", "ChefMovement", {"Before"}),
-            ("gunslinger.duel", "ChefSkills", {"Challenge", "Begin"}),
-            ("gunslinger.duel", "Jobs", {"Use"}),
+            ("gunslinger.duel", "Chefs/Gunslinger", {"Challenge", "Entered"}),
+            ("gunslinger.duel", "Roles/RoleGate", {"Blocks"}),
             ("gunslinger.duel", "Movement", {"RunDuel", "Control"}),
             ("gunslinger.duel", "DuelAim", {"TryRequest", "Resolve"}),
             ("gunslinger.duel", "DuelGuard", {"CanEnter", "Release"}),
@@ -277,9 +283,11 @@ class CatalogueTests(unittest.TestCase):
             ("gunslinger.duel", "AwaySign", {"Show"}),
             ("gunslinger.duel", "DuelView", {"Receive", "Leave"}),
             ("gunslinger.recall", "Duel", {"CanRecall"}),
-            ("gunslinger.recall", "ChefSkills", {"RecallGun"}),
+            ("gunslinger.recall", "Chefs/Gunslinger", {"RecallGun"}),
             ("gunslinger.recall", "DuelSupply", {"Grant"}),
-            ("gunslinger.recall", "Rules/ChefCooldown", {"SpendGunRecall"}),
+            ("exile", "Chefs/Exiler", {"HalveWait"}),
+            ("cloak", "Chefs/Phantom", {"OnReceive", "OnStop"}),
+            ("cloak", "Rules/CloakRules", {"Leave", "Opacity", "SpeedPercent"}),
             ("trap", "TrapSnare", {"Trigger", "Pressed", "FinishReset", "FinishHelp", "OfferCarryReset", "ObserveStun", "Injure"}),
             ("trap", "TrapPreview", {"Draw", "Mark"}),
             ("trap", "TrapView", {"Apply", "Follow"}),
@@ -432,11 +440,16 @@ class CatalogueTests(unittest.TestCase):
 
     def test_role_numbers_match_the_design_tables(self):
         design = (budget.HERE.parent / "docs/design.md").read_text(encoding="utf-8")
-        for role in budget.own_roles():
-            name = budget.own_words(role)[role][0]
+        for role in {*budget.own_roles(), *budget.UNPORTED}:
+            name = self.by_id[role]["name"]
             rows = re.findall(rf"^\| {name} \| [^|]+ \| \D*([\d.]+)[^|]*\| \D*([\d.]+)～([\d.]+)", design, re.M)
             with self.subTest(role=role):
                 self.assertCountEqual([tuple(map(float, row)) for row in rows], budget.own_ranges(role).values())
+        rats, chefs = (sum(len(budget.own_ranges(role["id"])) for role in self.roles if role["kind"] == kind) for kind in ("rat", "style"))
+        shared = len(build.tuning_defaults())
+        for title in (f"### 老鼠职业详情（{rats} 项）", f"### 厨师流派详情（{chefs} 项）", f"### 厨师通用（{shared} 项）",
+                      f"**{rats + chefs + shared} 项技能参数**", f"不在这 {rats + chefs + shared} 项里", f"三张表共 {rats + chefs + shared} 项"):
+            self.assertIn(title, design)
 
     def test_one_tarot_draw_has_only_one_positive_effect(self):
         draw = self.moves["tarot.draw"]
@@ -486,8 +499,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(action["cases"][3]["results"], [])
         chase = source_value("Rules/GambleRules.cs", r"\bChaseSeconds\s*=\s*([.\d]+)")
         self.assertIn(f"{chase} 秒内再按 E 抓鼠", action["trigger"])
-        for label in build.translations("settings.tsv")["chef.gambler"]:
-            self.assertIn(chase, label)
+        for note, seconds in zip(budget.own_words("gambler")["gambler.note"], (f"{chase} 秒内没抓到", f"{chase}s to grab")):
+            self.assertIn(seconds, note)
 
     def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
         move = self.moves["puppeteer.mask"]
@@ -496,8 +509,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(move["groups"]["pay"], ["pay_hunger", "start_cooldown", "drain_hunger"])
         self.assertEqual(move["groups"]["pose"], ["wear_shell", "borrow_hat", "hide_shell", "wear_prop"])
         sources = {a["op"]: a["source"] for a in move["atoms"]}
-        self.assertEqual(sources["start_cooldown"], "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse")
-        self.assertEqual(sources["release_early"], "src/RatLab.Advanced/Jobs.cs#Use")
+        # Both stay true when the Puppeteer moves to the shared role clock.
+        self.assertEqual(sources["start_cooldown"], "src/RatLab.Advanced/Puppet.cs#TryStart")
+        self.assertEqual(sources["release_early"], "src/RatLab.Advanced/Puppet.cs#Uncover")
         self.assertIn("release_early", move["groups"]["process"])
         self.assertEqual(move["groups"]["risk"], ["drop_item", "block_control", "block_emote", "block_prop"])
         self.assertIn("choose_prop", move["groups"]["gate"])
@@ -704,17 +718,13 @@ class CatalogueTests(unittest.TestCase):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
         intro = (advanced / "RoleIntro.cs").read_text(encoding="utf-8")
-        shepherd = (advanced / "Shepherd.cs").read_text(encoding="utf-8")
         seconds = int(re.search(r"\bDefaultGoalLockSeconds\s*=\s*(\d+)", options)[1])
         duration = int(re.search(r"Time\.unscaledTime\s*\+\s*(\d+)f", intro)[1])
-        tuning = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
-        meal = int(re.search(r"\bMoleFood\s*=\s*(\d+)", tuning)[1])
-        window = int(re.search(r"\bMoleSwapTenths\s*=\s*(\d+)", tuning)[1]) / 10
-        jump = (advanced / "ShepherdJump.cs").read_text(encoding="utf-8")
-        self.assertIn("Tuning.Current.MoleSwapTenths / 10f", jump)
-        self.assertIn("Math.Max(3f, Math.Max(Seconds, Listen.MarkerSeconds))", jump)
-        self.assertIn(f"默认有 {window:g} 秒", self.moves["shepherd.jump"]["trigger"])
-        self.assertIn("Tuning.Current.MoleFood", shepherd)
+        shepherd = budget.own_numbers("shepherd")
+        shortest = source_value("ShepherdJump.cs", r"MarkerSeconds => Math\.Max\((\d+)f")
+        marks = {atom["op"]: atom["effect"] for atom in self.moves["mole.report"]["atoms"]}["show_points"]
+        self.assertIn(f"标记时长取 {shortest} 秒、报点后传送时限和听声标记时长中的最大值", marks)
+        self.assertIn(f"默认有 {shepherd['swap']:g} 秒", self.moves["shepherd.jump"]["trigger"])
         self.assertIn(f"自动显示 {duration} 秒，无需确认", (budget.HERE / "template.html").read_text(encoding="utf-8"))
         lock = next(i for i in self.ideas if i["name"] == "任务锁定")
         self.assertIn("默认关闭", lock["play"])
@@ -722,7 +732,7 @@ class CatalogueTests(unittest.TestCase):
         for text in (lock["play"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn("1、7、15 只鼠分别锁定 27、30、34 秒", text)
             self.assertIn("1/60", text)
-        self.assertIn(f"每 {meal}% 饱食度缩短 1 秒报点冷却", self.moves["mole.report"]["cost"])
+        self.assertIn(f"每 {shepherd['food']:g}% 饱食度缩短 1 秒报点冷却", self.moves["mole.report"]["cost"])
 
     def test_scout_alert_has_no_reserve_and_cannot_be_priced_as_a_scan(self):
         scan, alert = self.by_id["scout"]["moves"]
@@ -757,14 +767,15 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(scan["budget"]["F"], 2)
 
     def test_spirit_zero_refill_delay_does_not_grant_instant_reserve(self):
-        rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
-        meter = (rules / "Reservoir.cs").read_text(encoding="utf-8")
-        tuning = (rules / "Tuning.cs").read_text(encoding="utf-8")
-        minimum, spend = map(int, re.search(r"Spirit\(\) => new\(Balance.SpiritSeconds, (\d+)f, (\d+)f", meter).groups())
+        meter = (budget.ADVANCED / "Rules/Reservoir.cs").read_text(encoding="utf-8")
+        # Its own class names the two limits. Until the Medium has one, the reserve is built in Reservoir.cs.
+        own = budget.own_roles()
+        limits = (re.search(r"minStart: (\d+), minSpend: (\d+)", own["medium"][1]) if "medium" in own else
+                  re.search(r"Spirit\(\) => new\(Balance.SpiritSeconds, (\d+)f, (\d+)f", meter))
+        minimum, spend = map(int, limits.groups())
         self.assertEqual((minimum, spend), (4, 3))
         self.assertIn("Active || _stored >= _minStart", meter)
-        values = dict(re.findall(r"^\s*(Spirit\w*)\s*=\s*(\d+),", tuning, re.M))
-        full, rest, rate = (int(values[k]) for k in ("Spirit", "SpiritRest", "SpiritRecharge"))
+        full, rest, rate = (int(budget.own_numbers("medium")[key]) for key in ("reserve", "rest", "refill"))
         self.assertEqual((full, rest, rate), (16, 0, 3))
         note = next(i["counter"] for i in self.ideas if i["name"] == "通灵师")
         self.assertIn(f"默认满储备 {full} 秒", note)
@@ -781,26 +792,26 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"回充等待默认 {rest} 秒，归位后立即开始回充，每 {rate} 秒补 1 秒", text)
 
     def test_medium_revival_is_separate_from_active_projection(self):
-        hud = build.translations("hud.tsv")
-        self.assertEqual(hud["meter.afterlife"][0], "借尸还魂")
-        self.assertEqual(hud["spirit.seek"][0], "靠近另一只鼠的尸体")
-        self.assertEqual(hud["spirit.rise"][0].format("G"), "按 G 还魂")
-        for key in ("meter.afterlife", "spirit.seek", "spirit.rise"):
-            zh, en = hud[key]
-            self.assertTrue(zh and en)
-            for label in (zh, en):
-                self.assertEqual(label.count("{0}"), int(key == "spirit.rise"))
+        # The hints move from hud.tsv to the table of the Medium, where the key has a name.
+        moved = "medium" in budget.own_roles()
+        hud = budget.own_words("medium") if moved else build.translations("hud.tsv")
+        title, seek, rise, slot = (("medium.last-action", "medium.seek", "medium.rise", "{key}") if moved else
+                                   ("meter.afterlife", "spirit.seek", "spirit.rise", "{0}"))
+        self.assertEqual(hud[title][0], "借尸还魂")
+        self.assertEqual(hud[seek][0], "靠近另一只鼠的尸体")
+        self.assertEqual(hud[rise][0], f"按 {slot} 还魂")
+        for key in (title, seek, rise):
+            for label in hud[key]:
+                self.assertTrue(label)
+                self.assertEqual(label.count(slot), int(key == rise))
         self.assertIn("死后还魂不计入这次发动", self.moves["medium.project"]["reason"])
-        settings = build.translations("settings.tsv")
-        self.assertRegex(settings["job.medium"][0], r"首次死亡.*法阵.*天使.*失效")
-        self.assertRegex(settings["chef.cage-hunger"][0], r"归位或生前借尸(?:保留次数|不清零)")
+        self.assertRegex(build.translations("settings.tsv")["chef.cage-hunger"][0], r"归位或生前借尸(?:保留次数|不清零)")
         self.assertIn("被天使救回", self.moves["medium.project"]["counter"])
 
     def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
-        rules = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
-        for field in ("ScoutRest", "SpiritRest"):
-            self.assertRegex(rules, rf"\b{field}\s*=\s*new\(0,\s*60\)")
+        for role in ("scout", "medium"):
+            self.assertEqual(budget.own_ranges(role)["rest"][1:], (0, 60))
         with (advanced / "Text/hud.tsv").open(encoding="utf-8-sig") as stream:
             hud = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         guide = " ".join((budget.HERE / "template.html").read_text(encoding="utf-8").split())
@@ -810,10 +821,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(" ".join(hud[key].format(*args).split()), guide)
 
     def test_echo_warning_listening_root_and_mark_use_separate_room_defaults(self):
-        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        defaults = {key: int(n) for key, n in re.findall(r"^\s*(\w+)\s*=\s*(\d+),", tuning, re.M)}
-        warning, scan, root, mark = (defaults[k] / 10 for k in (
-            "WarningTenths", "ListenScanTenths", "ListenRootTenths", "EchoTenths"))
+        warning, scan, root, mark = (budget.own_numbers("listen")[key] for key in ("warning", "scan", "root", "marker"))
         self.assertEqual((warning, scan, root, mark), (0.5, 2.5, 1.2, 1.5))
         echo = next(idea for idea in self.ideas if idea["name"] == "循声者")
         move = self.moves["listen.ping"]
@@ -829,9 +837,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"{mark:g} 秒", atoms[key])
 
     def test_escape_and_duel_loss_quote_the_defaults(self):
-        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        presses = int(re.search(r"\bFighterTugs\s*=\s*(\d+)", tuning)[1])
-        stun = int(re.search(r"\bDuelStunTenths\s*=\s*(\d+)", tuning)[1]) / 10
+        presses, stun = int(budget.own_numbers("fighter")["escape"]), budget.own_numbers("gunslinger")["stun"]
         self.assertEqual((presses, stun), (8, 1.5))
         self.assertIn(f"{presses} 次（{presses // 2} 组）", self.moves["fighter.escape"]["trigger"])
         self.assertIn(f"眩晕 {stun:g} 秒", self.moves["gunslinger.duel"]["cost"])
@@ -845,32 +851,26 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"「{board[key][0]}」", guide)
 
     def test_sentry_warning_and_recall_use_separate_defaults(self):
-        src = budget.HERE.parent / "src/RatLab.Advanced"
-        sentry = (src / "Sentry.cs").read_text(encoding="utf-8")
-        rules = (src / "Rules/Tuning.cs").read_text(encoding="utf-8")
-        watch = int(re.search(r"\bDefaultWatchTenths\s*=\s*(\d+)", sentry)[1]) / 10
-        recall = int(re.search(r"\bRecallWindupTenths\s*=\s*(\d+)", rules)[1]) / 10
+        numbers = budget.own_numbers("scarecrow")
+        watch, recall = numbers["watch"], numbers["recall-windup"]
         move = self.moves["scarecrow.double"]
         effects = {atom["op"]: atom["effect"] for atom in move["atoms"]}
         self.assertIn(f"连续看见同一只自由鼠 {watch:g} 秒", move["trigger"])
         self.assertIn(f"报警前等待默认 {watch:g} 秒", effects["watch_mouse"])
         self.assertIn(f"读条 {recall:g} 秒", effects["begin_recall"])
-        self.assertNotIn("WatchTenths", rules)
 
     def test_fighter_press_example_matches_the_host_slider_and_defaults(self):
-        advanced = budget.HERE.parent / "src/RatLab.Advanced"
-        defaults = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
-        values = {k: int(v) for k, v in re.findall(r"\b(FighterTugs\w*|FighterCd|Stamina)\s*=\s*(\d+)", defaults)}
-        count = values["FighterTugs"]
-        low, high, step = map(int, re.search(r"\bFighterTugs\s*=\s*new\((\d+),\s*(\d+),\s*(\d+)\)", defaults).groups())
+        numbers = budget.own_numbers("fighter")
+        count, low, high = map(int, budget.own_ranges("fighter")["escape"])
+        step = int(source_value("Rats/Fighter.cs", r'"escape",[^)]*\bstep: (\d+)'))
         self.assertEqual((low, high, step), (2, 30, 2))
         page = (budget.HERE / "template.html").read_text(encoding="utf-8")
         self.assertIn(f'id="fighterTugs" type="number" min="{low}" max="{high}" step="{step}" value="{count}" required', page)
         fighter = next(row for row in self.ideas if row["name"] == "格斗家")
         for text in (page, fighter["play"], self.moves["fighter.escape"]["trigger"]):
             self.assertIn(f"同一次被抱按满 {count} 次（{count // 2} 组）", text)
-        self.assertIn(f'两招各自冷却 {values["FighterCd"]} 秒', fighter["job"]["effect"])
-        self.assertIn(f'{values["Stamina"]} 秒冲刺免耗', fighter["job"]["effect"])
+        self.assertIn(f'两招各自冷却 {numbers["cooldown"]:g} 秒', fighter["job"]["effect"])
+        self.assertIn(f'{numbers["stamina"]:g} 秒冲刺免耗', fighter["job"]["effect"])
 
     def test_player_guides_identify_plugins_without_deriving_a_wire_channel(self):
         for source in ("role-cards.html.in", "template.html", "balance.html"):
@@ -892,7 +892,7 @@ class CatalogueTests(unittest.TestCase):
         source = {name: (advanced / file).read_text(encoding="utf-8") for name, file in (
             ("draw", "Rules/JobDraw.cs"), ("tuning", "Rules/Tuning.cs"), ("skills", "Settings/SkillOptions.cs"), ("tarot", "Rules/TarotRules.cs"))}
         cards = re.search(r"enum TarotCard : byte\s*\{([^}]+)\}", source["tarot"])[1]
-        own = budget.own_roles()
+        own = budget.drawn_roles()
         bound += [f"[{name}] {key}" for name, (_, code) in own.items()
                   for key in ["Enabled", *re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:|\d)', code)]]
         for section, keys in (("Rats", [k for k in budget.rat_duties(source["draw"]) if k.lower() not in own]),
@@ -933,30 +933,16 @@ class CatalogueTests(unittest.TestCase):
                 self.assertEqual(index[self.switch(section, key)], pages[key] + "（名单上的开关）")
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
-        pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
         pages["page.cooldowns"] = pages["page.common"] + " → " + labels["page.cooldowns"]
-        # Follow the smoke probe's explicit presets and its separate wire-order caption groups.
+        # Follow the presets of the smoke probe. It leaves out the pages of roles with a class of their own.
         probe = re.sub(r'nameof\((?:Job|ChefStyle)\.(\w+)\)', r'"\1"', probe)
-        rows = re.findall(r'new(?: Preset)?\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
-        tuning = (root / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        offset = int(re.search(r"int offset = (\d+);", probe)[1])
-        # The fields of a role with its own class stay in the frame, but its sliders are in its own section.
+        rows = [(page, field, label) for page, field, label in
+                re.findall(r'new(?: Preset)?\("([^"]+)", nameof\(Tuning\.(\w+)\), "([^"]+)",', probe)
+                if page.lower() not in budget.own_roles()]
         skills = (root / "src/RatLab.Advanced/Settings/SkillOptions.cs").read_text(encoding="utf-8")
-        wire = re.findall(r"\bpublic byte (\w+);", tuning)
-        fields = [field for field in wire if f"nameof(Tuning.{field})" in skills]
-        captions = [(page, "skill." + label)
-                    for page, choices in re.findall(r'Page\("([^"]+)", ([^;]+?)\);', probe)
-                    for label in re.findall(r'"([^"]+)"', choices)]
-        implicit = wire[offset:offset + len(captions)]
-        self.assertEqual(len(implicit), len(captions))
-        rows.extend((page, field, "", label) for (page, label), field in zip(captions, implicit))
-        rows = [row for row in rows if row[1] not in wire or row[1] in fields]
-        self.assertCountEqual([synced for _, synced, _, _ in rows if synced], fields)
-        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), len(rows))
-        self.assertEqual({host for _, _, host, _ in rows if host}, {"WatchTenths"})
-        for role, synced, host, label in rows:
-            key = f"[Skills] {synced}" if synced else f"[Match] {host}"
-            self.assertEqual(index[key], pages[role] + " → " + labels[label])
+        self.assertCountEqual([field for _, field, _ in rows], re.findall(r"\bBind\(nameof\(Tuning\.(\w+)\)", skills))
+        for page, field, label in rows:
+            self.assertEqual(index[f"[Skills] {field}"], pages[page] + " → " + labels[label])
         self.assertEqual(Counter(path.rsplit(" → ", 1)[0] for path in index.values()
                                  if path.startswith(pages["page.common"] + " → ")),
                          {pages["page.common"]: 6, pages["page.cooldowns"]: 3})
@@ -1283,15 +1269,14 @@ class CatalogueTests(unittest.TestCase):
         limit = re.search(r"public const int MaxBytes = (\d+);", layout)[1]
         self.assertIn(f"最多 {limit} 字节", (budget.HERE / "template.html").read_text(encoding="utf-8"))
 
-    def test_sentry_delay_is_the_only_host_slider_outside_synced_tuning(self):
+    def test_shared_sliders_stay_in_tuning_and_a_moved_role_keeps_its_own(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"
         skills = (src / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
         fields = set(re.findall(r"\bnameof\(Tuning\.(\w+)\)", skills))
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
-        self.assertIn("GambleSeconds", fields)
-        self.assertNotIn("WatchTenths", fields)
-        self.assertIn("守望者 → 报警前等待", index["[Match] WatchTenths"])
+        self.assertIn("ChefCd", fields)
+        self.assertIn("守望者 → 报警前等待", index["[scarecrow] watch"])
 
     def test_reference_table_matches_the_default_cooldowns_and_hunt_floor(self):
         values = build.tuning_defaults()
@@ -1300,7 +1285,7 @@ class CatalogueTests(unittest.TestCase):
         normal = [30, 29, 27, 26, 25, 23, 22]
         hunting = [24, 24, 24, 24, 24, 23, 22]
         self.assertEqual(build.chef_times(presets), normal)
-        rows = list(build.cooldown_rows(presets, values["HuntSeconds"]))
+        rows = list(build.cooldown_rows(presets, budget.own_numbers("hunter")["time"]))
         self.assertEqual(len(rows), len(normal))
         for rats, row, base, reduced in zip(range(7, 14), rows, normal, hunting):
             self.assertIn(f">{rats} 只", row)
@@ -1313,12 +1298,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("__COOLDOWN_ROWS__", template)
 
     def test_hunt_defaults_and_drain_cap_match_the_room_rules(self):
-        rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
-        tuning = (rules / "Tuning.cs").read_text(encoding="utf-8")
-        hunt = (rules / "HuntRules.cs").read_text(encoding="utf-8")
-        seconds = int(re.search(r"\bHuntSeconds\s*=\s*(\d+)", tuning)[1])
-        pressure = int(re.search(r"\bHuntPressure\s*=\s*(\d+)", tuning)[1])
-        cap = int(re.search(r"\bMaxTier\s*=\s*(\d+)", hunt)[1])
+        seconds, pressure = (int(budget.own_numbers("hunter")[key]) for key in ("time", "pressure"))
+        cap = int(source_value("Rules/HuntRules.cs", r"\bMaxTier\s*=\s*(\d+)"))
         action = self.moves["hunter.hunt"]
         self.assertIn(f"默认追猎 {seconds} 秒", action["trigger"])
         self.assertEqual(next(row for row in self.ideas if row["name"] == "追猎者")["huntSeconds"], seconds)
@@ -1423,7 +1404,7 @@ class CatalogueTests(unittest.TestCase):
         move, = self.by_id["cloak"]["moves"]
         self.assertEqual(move["resourceKey"], "self.cloak.hide")
         effects = {a["op"]: a["source"].removeprefix("src/RatLab.Advanced/") for a in move["atoms"]}
-        self.assertEqual(effects["toggle_cloak"], "Rules/CloakRules.cs#Toggle")
+        self.assertEqual(effects["toggle_cloak"], "Rules/CloakRules.cs#Leave")
         self.assertEqual(effects["fade_body"], "Rules/CloakRules.cs#Opacity")
         self.assertEqual(effects["slow_transition"], "Rules/CloakRules.cs#SpeedPercent")
         self.assertEqual(effects["boost_hidden"], "ChefMovement.cs#Before")
@@ -1436,8 +1417,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(effects["block_interactions"], "CloakGuard.cs#PrepareInteractions")
         self.assertEqual(effects["block_breath"], "Stealth.cs#Tick")
         self.assertEqual(effects["scout_counter"], "ScoutVision.cs#Show")
-        self.assertEqual(effects["reveal_on_use"], "LocalView.cs#ActionPressed")
-        self.assertEqual(effects["start_cooldown"], "Rules/CloakRules.cs#Tick")
+        self.assertEqual(effects["reveal_on_use"], "Chefs/Phantom.cs#OnReceive")
+        self.assertEqual(effects["start_cooldown"], "Chefs/Phantom.cs#OnStop")
         self.assertIn("scout_counter", move["groups"]["tell"])
         self.assertTrue({"mute_footsteps", "mute_proximity", "suppress_scare", "hide_flashlight"} <= effects.keys())
         self.assertTrue({"hide_proximity", "hide_outline", "show_outline"}.isdisjoint(effects))
@@ -1449,11 +1430,10 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 3})
         cloak, = self.by_id["cloak"]["moves"]
         self.assertEqual(cloak["budget"]["F"], 2)
-        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        defaults = {key: int(n) for key, n in re.findall(r"\b(Cloak\w+)\s*=\s*(\d+)", tuning)}
-        self.assertIn(f"完全显形后冷却 {defaults['CloakCd']} 秒", cloak["cost"])
-        for key, phase in (("CloakEnterTenths", "渐隐"), ("CloakExitTenths", "显形")):
-            self.assertIn(f"{defaults[key] / 10:g} 秒{phase}", cloak["trigger"])
+        numbers = budget.own_numbers("cloak")
+        self.assertIn(f"完全显形后冷却 {numbers['cooldown']:g} 秒", cloak["cost"])
+        for key, phase in (("enter", "渐隐"), ("exit", "显形")):
+            self.assertIn(f"{numbers[key]:g} 秒{phase}", cloak["trigger"])
         self.assertIn("使用键", cloak["trigger"])
 
     def test_integer_scales_are_closed_and_complete(self):

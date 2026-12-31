@@ -82,7 +82,7 @@ def check_atom(atom):
     if not re.fullmatch(r"[a-z]+(?:_[a-z]+)*", atom["op"]):
         raise ValueError(f"Invalid operation: {atom['op']}")
     file, _, method = atom["source"].partition("#")
-    if not re.fullmatch(r"src/RatLab\.(?:Advanced|API)/(?:(?:Rules|Rats|Chefs)/)?\w+(?:\.\w+)*\.cs", file) or not method.isidentifier():
+    if not re.fullmatch(r"src/RatLab\.(?:Advanced|API)/(?:(?:Rules|Rats|Chefs|Roles)/)?\w+(?:\.\w+)*\.cs", file) or not method.isidentifier():
         raise ValueError(f"Invalid source: {atom['source']}")
     path = HERE.parent / file
     if not path.is_file():
@@ -90,7 +90,7 @@ def check_atom(atom):
     text = path.read_text(encoding="utf-8")
     # The pull step returns a named tuple (sideways motion, turn, forward multiplier).
     result_type = r"(?:\w+|\(\w+ \w+(?:, \w+ \w+)+\))"
-    if not re.search(rf"^\s*(?:private|internal|public) (?:static )?{result_type} {method}\(", text, re.M):
+    if not re.search(rf"^\s*(?:private|protected|internal|public) (?:static |override )?{result_type} {method}\(", text, re.M):
         raise ValueError(f"Missing C# method: {atom['source']}")
 
 
@@ -170,21 +170,50 @@ def own_roles():
             for name in re.findall(r'\[BuiltInRole\]\s+internal static RoleInfo \w+ =>\s*new\("([a-z0-9-]+)"', code)}
 
 
+def drawn_roles():
+    """The ones dealt at the start. The Mole joins only when the Shepherd recruits a rat, and has no switch."""
+    return {name: role for name, role in own_roles().items() if "Recruited = true" not in role[1]}
+
+
+# Two roles still keep their numbers in Tuning.cs. The keys are the ones their own classes use, so copy that
+# names a number reads the same before and after they move.
+UNPORTED = {
+    "puppeteer": {"cooldown": "PuppetCd", "cost": "PuppetCost", "drain": "PuppetDrainTenths"},
+    "medium": {"reserve": "Spirit", "rest": "SpiritRest", "refill": "SpiritRecharge"},
+}
+
+
 def own_numbers(name):
-    """The sliders of such a role in menu order, by config key, with their defaults in the unit players read."""
+    """The sliders of a role in menu order, by config key, with their defaults in the unit players read."""
     return {key: initial for key, (initial, _, _) in own_ranges(name).items()}
 
 
 def own_ranges(name):
     """Default, minimum and maximum of each slider, by config key, in the unit players read."""
+    roles = own_roles()
+    return slider_ranges(name, roles[name][1]) if name in roles else {
+        key: tuning_range(field) for key, field in UNPORTED[name].items()}
+
+
+def slider_ranges(name, code):
     ranges = {}
-    for key, initial, rest in re.findall(
-            r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:\s*)?(\d+)([^)]*)\)', own_roles()[name][1]):
-        # A limit shared with the packet check is a constant of another class, such as DuelState.MaxShots.
+    for key, args in re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*([^)]*)\)', code):
+        # The first argument of RoleInfo is the name of the role itself.
+        if key == name:
+            continue
+        # A limit shared with another rule is a constant of that class, such as DuelState.MaxShots.
         named = {field: int(value if value.isdigit() else source_constant(value))
-                 for field, value in re.findall(r"\b(min|max|scale):\s*(\d+|\w+\.\w+)", rest)}
-        ranges[key] = tuple(int(value) / named.get("scale", 1) for value in (initial, named["min"], named["max"]))
+                 for field, value in re.findall(r"\b(initial|min|max|scale):\s*(\d+|\w+\.\w+)", args)}
+        ranges[key] = tuple(named[field] / named.get("scale", 1) for field in ("initial", "min", "max"))
     return ranges
+
+
+def tuning_range(field):
+    """The same three values of a slider that is still a field of Tuning."""
+    code = (ADVANCED / "Rules/Tuning.cs").read_text(encoding="utf-8")
+    initial = re.search(rf"^\s*{field} = (\d+)", code, re.M)[1]
+    limits = re.search(rf"\b{field} = new\((\d+), (\d+)", code).groups()
+    return tuple(int(value) / (10 if field.endswith("Tenths") else 1) for value in (initial, *limits))
 
 
 def source_constant(path):
@@ -200,18 +229,24 @@ def own_words(name):
         return {row["key"]: (row["Chinese (Simplified)"], row["English"]) for row in csv.DictReader(stream, delimiter="\t")}
 
 
+def own_lines(name, code=None):
+    """The same table with the default numbers filled in. Keys such as {key} and {Prone} stay."""
+    ranges = slider_ranges(name, code or own_roles()[name][1])
+    numbers = {key: f"{initial:g}" for key, (initial, _, _) in ranges.items()}
+    return {row: tuple(re.sub(r"\{([a-z][a-z0-9-]*)\}", lambda slot: numbers.get(slot[1], slot[0]), line) for line in pair)
+            for row, pair in own_words(name).items()}
+
+
+# What each shared table calls the lines that a role with its own class keeps in its own table.
+SHARED = {"roles.tsv": {"": ""}, "intro.tsv": {".use": "", ".tip": ".tip"}, "settings.tsv": {".note": ""}}
+
+
 def shared_rows(table):
-    """The rows the other roles keep in a shared table. The numbers are filled in. Keys such as {key} and {Prone} stay."""
+    """The rows the other roles keep in a shared table. A role may do without a tip or a note, see docs/role-api.md."""
     rows = {}
-    for name, (folder, _) in own_roles().items():
-        words, prefix = own_words(name), ("job." if folder == "Rats" else "style.") + name
-        numbers = {key: f"{value:g}" for key, value in own_numbers(name).items()}
-        if table == "roles.tsv":
-            rows[prefix] = words[name]
-        elif table == "intro.tsv":
-            rows.update((prefix + suffix, tuple(re.sub(r"\{([a-z][a-z0-9-]*)\}", lambda slot: numbers.get(slot[1], slot[0]), line)
-                                               for line in words[name + key]))
-                        for key, suffix in ((".use", ""), (".tip", ".tip")) if name + key in words)
+    for name, (folder, code) in own_roles().items():
+        words, prefix = own_lines(name, code), ("job." if folder == "Rats" else "style.") + name
+        rows.update((prefix + shared, words[name + own]) for own, shared in SHARED.get(table, {}).items() if name + own in words)
     return rows
 
 
@@ -227,7 +262,7 @@ def chef_styles(draw):
     """The draw and the lobby menu use the same list, including styles without sliders."""
     members = re.search(r"\bUnportedStyles\s*=\s*\{([^}]*)\}", draw)
     return page_order((re.findall(r"\bChefStyle\.(\w+)", members[1]) if members else []) +
-                      [name.capitalize() for name, (folder, _) in own_roles().items() if folder == "Chefs"])
+                      [name.capitalize() for name, (folder, _) in drawn_roles().items() if folder == "Chefs"])
 
 
 def draw_rules(draw):
@@ -236,7 +271,7 @@ def draw_rules(draw):
              for job, rest in re.findall(r"\bnew\(Job\.(\w+)([^)]*)\)", draw)}
     rules.update((style.lower(), (int(rats), False)) for style, rats in re.findall(r"\(ChefStyle\.(\w+), (\d+)\)", draw))
     rules.update((name, (int(re.search(r"\bMinRats = (\d+)|$", code)[1] or 1), "Repeatable = true" in code))
-                 for name, (_, code) in own_roles().items())
+                 for name, (_, code) in drawn_roles().items())
     return rules
 
 
@@ -244,7 +279,7 @@ def rat_duties(draw):
     """Keep the menu and budget tied to the draw, including jobs without sliders."""
     jobs = re.findall(r"\bnew\(Job\.(\w+), RoleDuty\.(\w+)", draw)
     jobs += [(name.capitalize(), re.search(r"\bDuty = RoleDuty\.(\w+)", code)[1])
-             for name, (folder, code) in own_roles().items() if folder == "Rats" and "Recruited = true" not in code]
+             for name, (folder, code) in drawn_roles().items() if folder == "Rats"]
     duties = dict(jobs)
     if len(duties) != len(jobs) or set(duties.values()) != {"Vanguard", "Ranger", "Support"}:
         raise ValueError("Missing or duplicate rat roles")
