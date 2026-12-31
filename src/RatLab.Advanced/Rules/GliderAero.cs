@@ -36,6 +36,9 @@ internal struct GliderAero
     // 转弯的倾角，向右为正，单位是度。
     public float Bank { get; private set; }
 
+    // 当前速度是巡航速度的几倍。冲刺时按冲刺的巡航算。
+    public float Pace { get; private set; }
+
     // 速度为米/秒，目标航向在水平面，look 是镜头仰角（度），back 是后拉 0～1。
     // 原版 Gravity 是每物理步扣掉的速度，不能再乘 dt。
     public void Step(ref float vx, ref float vy, ref float vz, float aimX, float aimZ, float look, float back,
@@ -90,6 +93,7 @@ internal struct GliderAero
         // 原版按步末速度移动，高度差是 v'·sin·dt。解 v'² + 2(g·sin + 阻力)·dt·v' = v²，总能量只减不增。
         float loss = (g * (float)Math.Sin(path) + drag) * dt;
         speed = (float)Math.Sqrt(speed * speed + loss * loss) - loss;
+        Pace = speed / trim;
         float forward = (float)Math.Cos(path) * speed;
         vx = (float)Math.Sin(heading) * forward;
         vz = (float)Math.Cos(heading) * forward;

@@ -29,9 +29,9 @@ internal static class Movement
     public static bool Climbing => _active == Step.Climb;
     public static bool NeedsLanding => _flight.Exhausted;
 
-#if RATLAB_PRACTICE
     internal static GliderAero Wing => _wing;
 
+#if RATLAB_PRACTICE
     internal static void ResetWing()
     {
         _active = Step.None;

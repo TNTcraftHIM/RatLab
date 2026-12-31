@@ -335,7 +335,7 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.right;
             yield return Fly(LevelView, 12);
             Trace("bank");
-            Check("bank changes heading without rolling the first-person camera", Movement.Gliding &&
+            Check("bank changes heading without rolling the rat's own eye", Movement.Gliding &&
                 Movement.Wing.Bank > 10 && body.velocity.z < -.3f && rat.InFirstPersonVar.Value &&
                 Vector3.Dot(rat.FirstPersonCameraPosition.up, Vector3.up) > .99f);
             bool Heading(Vector3 direction) => Movement.Gliding &&

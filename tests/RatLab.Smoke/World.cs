@@ -104,6 +104,7 @@ public partial class GameCamera : Component
     public Vector2 Look;
     public Camera Cam = new();
     public Quaternion OrbitRotation;
+    public bool SimulateFov;
     public float FollowDistance = 10, FirstPersonRatFov = 75, FirstPersonSprintingRatFov = 85, RatFov = 50;
     private Vector3 camVelo;
     public Vector3 Smoothing { get => camVelo; set => camVelo = value; }
@@ -122,7 +123,15 @@ public partial class GameCamera : Component
         Target = GameManager.instance.GetControlledPlayerController();
         Look = InputController.instance.GetLook();
         if (Target is RatController rat && !InFreeModeOrEndOfGame && GameCanvas.instance.CurrentScreen is not CustomizationScreen)
-            Cam.transform.rotation = rat.InFirstPersonVar.Value ? rat.FirstPersonCameraPosition.rotation : OrbitRotation;
+        {
+            bool first = rat.InFirstPersonVar.Value;
+            Cam.transform.rotation = first ? rat.FirstPersonCameraPosition.rotation : OrbitRotation;
+            // The stock first-person view eases from last frame's value. Third person assigns it outright.
+            float eased = Cam.fieldOfView + ((rat.IsSprinting ? FirstPersonSprintingRatFov : FirstPersonRatFov) - Cam.fieldOfView) *
+                System.Math.Min(1f, Time.deltaTime * 15f);
+            if (SimulateFov)
+                Cam.fieldOfView = first ? eased : RatFov;
+        }
         Cam.cullingMask = -1;
     }
 }
