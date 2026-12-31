@@ -1509,7 +1509,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_source_must_be_an_existing_method_in_the_declared_file(self):
         self.reject(self.move["atoms"][0], "source",
-                    "src/RatLab.Advanced/Rules/Balance.cs#BoostSeconds",  # constant
+                    "src/RatLab.Advanced/Rules/Balance.cs#ScanSeconds",  # property
                     "src/RatLab.Advanced/Movement.cs#Play",                  # another class
                     "src/RatLab.Advanced/Missing.cs#Play",
                     "src/RatLab.Advanced/../RatLab.Advanced/FieldEffects.cs#Play")

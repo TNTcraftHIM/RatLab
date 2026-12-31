@@ -219,7 +219,7 @@ internal static partial class RoomChecks
                     !Puppet.Active && !PuppetPracticeView.ThirdPerson && !rat.IsSprinting &&
                     Jobs.State(rat) is { Job: Job.Trickster, Wait: 0 } && Vector3.Angle(start, Flat(view.forward)) < 1f);
                 yield return Turn(name, angle);
-                rat.TauntServerRpc();
+                RoleRuntime.Press(RoleRuntime.Of(Job.Trickster));
                 DrillInput.PressSprint = DrillInput.HoldSprint = true;
                 yield return null;
                 DrillInput.PressSprint = false;

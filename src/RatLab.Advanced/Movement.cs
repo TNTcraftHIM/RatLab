@@ -176,7 +176,7 @@ internal static class Movement
             Accelerate(rat, Thrust(rat), RoleRuntime.Boost);
 
         // 受伤只影响冲刺支出。没有职业移动效果时不在这一步查笼位。
-        double remaining = state.Job is Job.Trickster or Job.Fighter or Job.Puppeteer
+        double remaining = state.Job is Job.Fighter or Job.Puppeteer
             ? state.BoostUntil - rat.NetworkManager.ServerTime.Time : 0;
         bool skill = state.Job == Job.Glider || remaining > 0;
         if (!skill && state.HuntTier == 0 && state.TrapMeters <= 0)
@@ -230,23 +230,9 @@ internal static class Movement
             return true;
         }
 
-        bool trick = state.Job == Job.Trickster;
-        if (!trick && state.Job != Job.Fighter)
+        if (state.Job != Job.Fighter || !Flight.Active(remaining, Balance.StaminaSeconds) ||
+            rat.IsStunnedOrDead() || rat.IsHeldByChef)
             return true;
-        float duration = trick ? Balance.BoostSeconds : Balance.StaminaSeconds;
-        if (!Flight.Active(remaining, duration))
-            return true;
-
-        if (rat.IsStunnedOrDead() || rat.IsHeldByChef ||
-            (trick && (rat.HeldObject || !rat.CanControlCharacter() || !RatStatus.CanDecoy(rat))))
-            return true;
-        if (trick)
-        {
-            // 力竭后按住冲刺不算重新起跑。每步强制起跑会反复重置原版的一秒恢复等待。
-            if (rat.IsSprinting && energy > 0)
-                Accelerate(rat, rat.Movement.SprintAcceleration, Balance.ExtraAcceleration);
-            return true;
-        }
 
         if (!rat.IsSprinting && rat.CanControlCharacter() && InputController.instance.GetSprint())
             rat.IsSprinting = true;

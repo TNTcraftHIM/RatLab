@@ -1,8 +1,6 @@
 key	Chinese (Simplified)	English
 job.none	按住 {0} 查看任务，按 {1} 和物品互动	Hold {0} for tasks. Press {1} to interact.
 job.none.tip	开笼救队友。被抱住时连按两次 {0} 挣扎	Open the cage to free teammates. When held, tap {0} twice to struggle.
-job.trickster	空手在地上按 {0} 放出最多 6 只分身。躲在碗下就放出同款假碗	Press {0} empty-handed on the ground for up to 6 decoys. Hide under a bowl to copy it.
-job.trickster.tip	按住 {1} 加速冲刺。离开真碗，假碗消失	Hold {1} to sprint faster. Leave the bowl and the copies vanish.
 job.fighter	按 {0} 爆发，{2} 秒内冲刺不耗体力	Press {0} for Burst. Sprinting costs no stamina for {2}s.
 job.fighter.tip	被抱时连按 {0}。技能就绪后，按满 {2} 次挣脱，爆发冷却独立	Tap {0} while held. When ready, {2} taps break free. Burst has its own cooldown.
 job.glider	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升。按住 {1} 加速	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb. Hold {1} to boost.

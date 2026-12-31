@@ -40,9 +40,7 @@ ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
 ratlab.advanced	Rats	Scout
 ratlab.advanced	Rats	Tarot
-ratlab.advanced	Rats	Trickster
 ratlab.advanced	Rats	Wildcard
-ratlab.advanced	Skills	Acceleration
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
 ratlab.advanced	Skills	CageCd
@@ -94,8 +92,6 @@ ratlab.advanced	Skills	Scarecrow
 ratlab.advanced	Skills	Scout
 ratlab.advanced	Skills	ScoutRecharge
 ratlab.advanced	Skills	ScoutRest
-ratlab.advanced	Skills	SixDecoyBoostSeconds
-ratlab.advanced	Skills	SixDecoyTenths
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
@@ -103,7 +99,6 @@ ratlab.advanced	Skills	Stamina
 ratlab.advanced	Skills	SwapCd
 ratlab.advanced	Skills	SwapCost
 ratlab.advanced	Skills	TarotCooldown
-ratlab.advanced	Skills	TricksterCd
 ratlab.advanced	Skills	WallCost
 ratlab.advanced	Skills	WarningTenths
 ratlab.advanced	Tarot	Angel
@@ -123,6 +118,11 @@ ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
+ratlab.advanced	trickster	Enabled
+ratlab.advanced	trickster	acceleration
+ratlab.advanced	trickster	boost
+ratlab.advanced	trickster	cooldown
+ratlab.advanced	trickster	decoy
 ratlab.advanced	wisp	Enabled
 ratlab.advanced	wisp	opacity
 ratlab.qol	Cage	Rescue

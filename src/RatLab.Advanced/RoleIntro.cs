@@ -64,7 +64,6 @@ internal static class RoleIntro
                 ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
             (Job.Glider, _) => ("Jump", "Sprint"),
-            (Job.Trickster, _) => ("Taunt", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
             (Job.None, _) => (null, null),
             _ => ("Taunt", null)
