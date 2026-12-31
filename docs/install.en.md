@@ -243,7 +243,7 @@ The host can adjust these defaults for the next round.
 | Gambler | Rat selection range is 6 m (range 2–12). Guess time limit defaults to 6 s (range 2–10), followed by 2 s to catch the rat if you lift the right bowl. Guess cooldown is 30 s (range 15–120). |
 | Wisp | Visibility at rest is 10%. |
 | Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
-| Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets. On defeat the chef drops the gun and is stunned for 1.5 s. Gun recall has a separate 90 s cooldown. |
+| Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets and halves the remaining duel cooldown. On defeat the chef drops the gun and is stunned for 1.5 s. Gun recall has a separate 90 s cooldown. |
 | Exiler | The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
 | Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. **Speed to ping, empty-handed (%)** defaults to 25%. |
 | Echo | Warn for 0.5 s and listen for up to 2.5 s. Strike again from the first footstep until 6 s after listening was due to end. The second strike warns for 0.4 s, roots for 1.2 s and adds 5 s to cooldown. |
