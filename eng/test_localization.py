@@ -59,10 +59,10 @@ def role_numbers(code):
 ROLES = built_in_roles(sources())
 ROLE_TABLES = {ROOT / f"src/RatLab.Advanced/Text/{name}.tsv": (name, code) for name, code in ROLES.items()}
 # RoleSheet.Fill puts these in. {cooldown} is the cooldown all chefs share when a role has none of its own.
-# A capital letter starts the name of an input action of the game.
+# {target} is the player the role has selected. A capital letter starts the name of an input action of the game.
 INPUTS = set(re.findall(r'"(\w+)"', re.search(r"\bInputs =\s*\{([^}]+)\}", (
     ROOT / "src/RatLab.API/RoleCheck.cs").read_text(encoding="utf-8-sig"))[1]))
-ROLE_NAMES = {path: {"key", "cooldown"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
+ROLE_NAMES = {path: {"key", "cooldown", "target"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
 
 
 def message_parts(text):
@@ -255,7 +255,7 @@ class LanguageTables(unittest.TestCase):
         def require(table, expected, prefixes=()):
             path = src / f"Text/{table}.tsv"
             with self.subTest(file=path.relative_to(ROOT)):
-                actual = check_table(path.read_text(encoding="utf-8-sig"))
+                actual = check_table(path.read_text(encoding="utf-8-sig"), ROLE_NAMES.get(path, frozenset()))
                 self.assertEqual(set(), expected - actual)
                 if prefixes:
                     self.assertEqual(set(), {k for k in actual - expected if k.startswith(prefixes)})

@@ -39,7 +39,6 @@ ratlab.advanced	Rats	Magician
 ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
 ratlab.advanced	Rats	Scout
-ratlab.advanced	Rats	Tarot
 ratlab.advanced	Rats	Wildcard
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
@@ -98,7 +97,6 @@ ratlab.advanced	Skills	SpiritRest
 ratlab.advanced	Skills	Stamina
 ratlab.advanced	Skills	SwapCd
 ratlab.advanced	Skills	SwapCost
-ratlab.advanced	Skills	TarotCooldown
 ratlab.advanced	Skills	WallCost
 ratlab.advanced	Skills	WarningTenths
 ratlab.advanced	Tarot	Angel
@@ -118,6 +116,8 @@ ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
+ratlab.advanced	tarot	Enabled
+ratlab.advanced	tarot	cooldown
 ratlab.advanced	trickster	Enabled
 ratlab.advanced	trickster	acceleration
 ratlab.advanced	trickster	boost

@@ -15,7 +15,6 @@ Listen = true
 ScoutRest = 12
 SpiritRest = 10
 GunRecallCd = 30
-TarotCooldown = 19
 GambleRange = 3
 GambleSeconds = 2
 GambleCooldown = 17
@@ -35,3 +34,6 @@ Enabled = false
 
 [listen]
 Enabled = true
+
+[tarot]
+cooldown = 19

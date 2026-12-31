@@ -128,11 +128,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.SwapCost), "skill.swap-cost",
                 _values.SwapCost, SkillRanges.SwapCost, n => _values.SwapCost = n)
         };
-        _rats[Job.Tarot] = new[]
-        {
-            Bind(nameof(Tuning.TarotCooldown), "skill.tarot-cd",
-                _values.TarotCooldown, SkillRanges.TarotCooldown, n => _values.TarotCooldown = n)
-        };
 
         _chefs[ChefStyle.Listen] = new[]
         {
@@ -265,7 +260,12 @@ internal sealed class SkillOptions
         // 每个职业顶上只留一句用法。
         panel.Note(Text.Label(key));
         Page(panel, _rats[job]);
-        if (job == Job.Tarot)
+    }
+
+    // 抽牌概率是一整副牌，登记表里的数值放不下，接在塔罗师自己的数值后面。
+    internal void More(Panel panel, Role role)
+    {
+        if (role == RoleRuntime.Of(Job.Tarot))
             Cards.Draw(panel);
     }
 

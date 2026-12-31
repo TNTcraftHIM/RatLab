@@ -398,7 +398,8 @@ public sealed partial class PairProbe
             entry.Value == (Host ? host : guest) && (byte)Read(tuning, name) == host;
         Check("host fighter and duel settings preserve the local preset",
             Synced("FighterTugs", 12, 6) && Synced("DuelStunTenths", 15, 15));
-        Check("tarot and gamble use host settings", Synced("TarotCooldown", 43, 19) &&
+        Check("tarot and gamble use host settings", Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<int>("tarot", "cooldown", out var draw) &&
+            draw.Value == (Host ? 43 : 19) &&
             Synced("GambleRange", 9, 3) && Synced("GambleSeconds", 7, 2) && Synced("GambleCooldown", 53, 17));
         Check("hunt idle and host trap changes disabled", (double)Read(f, "HuntUntil") == 0 &&
             (byte)Read(f, "HuntTier") == 0 && (float)Read(f, "TrapMeters") == -1 && (byte)Read(f, "CageMultiplier") == 0);

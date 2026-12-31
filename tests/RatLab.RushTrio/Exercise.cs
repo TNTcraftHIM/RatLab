@@ -473,12 +473,13 @@ public sealed partial class TrioProbe
             Convert.ToByte(Read(State, "Features")) == 0 && Convert.ToByte(Read(_session, "Features")) == 0 &&
             (float)Read(State, "TrapMeters") == -1);
         Require("Tarot and Gambler default on but stay out of Rush",
-            config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && !tarot.Value &&
+            config.TryGetEntry<bool>("tarot", "Enabled", out var tarot) && (bool)tarot.DefaultValue && !tarot.Value &&
             config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && !gambler.Value);
         bool HostValue(string key, int expected, int guest) =>
             config.TryGetEntry<int>("Skills", key, out var entry) && (int)entry.DefaultValue == expected &&
             entry.Value == (Host ? expected : guest) && Tuned(key) == expected;
-        Require("card settings follow the host", HostValue("TarotCooldown", 30, 19) && HostValue("GambleRange", 6, 3) &&
+        Require("card settings follow the host", config.TryGetEntry<int>("tarot", "cooldown", out var draw) &&
+            (int)draw.DefaultValue == 30 && draw.Value == (Host ? 30 : 19) && HostValue("GambleRange", 6, 3) &&
             HostValue("GambleSeconds", 6, 2) && HostValue("GambleCooldown", 30, 17));
         Require("fighter and duel settings follow the host",
             HostValue("FighterTugs", FighterPresses, 6) && HostValue("DuelStunTenths", 15, 30));

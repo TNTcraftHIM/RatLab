@@ -67,7 +67,6 @@ job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empt
 job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 job.magician	叼物、入笼也能和随机队友换位，含内鬼。成功才扣饱食度，叼物各留原地。被抱先换位，不能换则挣扎。	Swap with a random teammate, even the Mole, while carrying or caged. Swaps cost Fullness and leave items behind. When held, swap if able or struggle.
-job.tarot	空手自抽，瞄队友代抽。笼内可用，读条时禁用。鼠、内鬼和幽灵能看姓名，仅恋人双方看饱食增减。厨师只收高塔警报。首次死亡可自抽一次，天使救自己。	Draw empty-handed, even caged. Aim at a teammate to draw for them. Finish timed actions first. Rats, Mole and ghosts see names. Only Lovers see amounts. Chefs get Tower alerts only. First death: draw once, The Angel revives you.
 chef.listen	空手敲锅。预警时鼠能走，随后监听 {0:0.#} 秒。听见脚步即标记，可立即再敲定身或继续听。	Strike the pot empty-handed. Rats can move during the warning. Then listen for {0:0.#}s. Footsteps mark rats. Strike again to root them or keep listening.
 chef.listen-follow	听到脚步即可空手再敲，最迟在监听结束后 {0} 秒。预警结束只定住再敲前听见的鼠。	Strike again empty-handed between the first footstep and {0}s after listening. After the warning, only rats heard before that strike are rooted.
 chef.scarecrow	空手派机器厨师巡逻。持续盯住同一只鼠，贴身扣住才报警。只扣一只，到时松手，不送笼。	Deploy the robot chef empty-handed. It alerts you only after catching a rat it kept in sight. It holds one, lets go on timeout and never cages it.
@@ -139,7 +138,6 @@ skill.spirit-rest	离体回充等待（秒）	Spirit refill delay (s)
 skill.spirit-refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
 skill.swap-cd	换位冷却（秒）	Swap cooldown (s)
 skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
-skill.tarot-cd	抽牌冷却（秒）	Card draw cooldown (s)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
 skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)

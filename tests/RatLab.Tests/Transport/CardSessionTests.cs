@@ -75,10 +75,11 @@ public partial class SessionTests
     {
         SetSightClock(40);
         StartClientRound();
+        var inbox = Listen();
         Session.ReadyGamble(0, 1);
         Assert.Empty(Bus.Sent);
-        Session.RequestTarot(0, DrawAt);
-        Session.RequestTarot(CardActor, DrawAt);
+        Session.Wire.Press(Draw(0, DrawAt));
+        Session.Wire.Press(Draw(CardActor, DrawAt));
         Session.ReadyGamble(Ready.Turn, Ready.Actor);
         Assert.Equal(3, Bus.Sent.Count);
         Assert.All(Bus.Sent, packet =>
@@ -95,7 +96,7 @@ public partial class SessionTests
         Assert.Equal(Ready.Turn, BitConverter.ToUInt32(ready, At<GambleReady>(nameof(GambleReady.Turn))));
         Assert.Equal(Ready.Actor, BitConverter.ToUInt64(ready, At<GambleReady>(nameof(GambleReady.Actor))));
         Assert.Empty(Plugin.GambleReadyRequests);
-        Assert.Empty(Plugin.TarotRequests);
+        Assert.Empty(inbox.Heard);
     }
 
     [Fact]
@@ -103,6 +104,7 @@ public partial class SessionTests
     {
         uint epoch = StartHostRound();
         SetSightClock(40);
+        var inbox = Listen();
         byte[] aim = Encode(epoch, Draw(0, DrawAt));
         byte[] ready = Encode(epoch, Ready);
         foreach (var packet in new[] { aim, ready })
@@ -116,8 +118,8 @@ public partial class SessionTests
         foreach (double at in new[] { 38.5, 40.2, double.NaN, double.PositiveInfinity })
             Bus.Inject(7, Encode(epoch, Draw(0, at)));
         Assert.Empty(Plugin.GambleReadyRequests);
-        Assert.Empty(Plugin.TarotRequests);
-        Session.RequestTarot(0, 40);
+        Assert.Empty(inbox.Heard);
+        Session.Wire.Press(Draw(0, 40));
         Session.ReadyGamble(Ready.Turn, 0);
         Bus.Inject(7, aim);
         Bus.Inject(7, ready);
@@ -128,7 +130,7 @@ public partial class SessionTests
         Session.BeginMatch(true);
         Bus.Inject(7, aim);
         Bus.Inject(7, ready);
-        Assert.Equal(new[] { (0ul, 0ul, 40d), (7ul, 0ul, DrawAt) }, Plugin.TarotRequests);
+        Assert.Equal(new object[] { ("press", 0ul, Draw(0, 40)), ("press", 7ul, Draw(0, DrawAt)) }, inbox.Heard);
         Assert.Equal(new[] { (0ul, Ready.Turn, 0ul), (7ul, Ready.Turn, Ready.Actor) }, Plugin.GambleReadyRequests);
     }
 
@@ -489,20 +491,21 @@ public partial class SessionTests
         ChangeState(GameState.InGame);
         Assert.True(Session.BeginMatch(true, false));
         SetSightClock(40);
+        var inbox = Listen();
         Session.ReadyGamble(Ready.Turn, Ready.Actor);
-        Session.RequestTarot(0, DrawAt);
+        Session.Wire.Press(Draw(0, DrawAt));
         Session.SendGamble(7, Pending);
         Session.SendTarot(7, Drawn);
         Bus.Inject(7, Encode(Session.Epoch, Ready));
         Bus.Inject(7, Encode(Session.Epoch, Draw(0, DrawAt)));
         Assert.Empty(Plugin.GambleReadyRequests);
-        Assert.Empty(Plugin.TarotRequests);
+        Assert.Empty(inbox.Heard);
         ReconnectAsClient();
         Bus.Inject(0, EncodeTasks(81, Tasks));
         Bus.Inject(0, Encode(81, Pending));
         Bus.Inject(0, Encode(81, Drawn));
         Session.ReadyGamble(Ready.Turn, Ready.Actor);
-        Session.RequestTarot(0, DrawAt);
+        Session.Wire.Press(Draw(0, DrawAt));
         Assert.Empty(Bus.Sent);
         Assert.Empty(GambleView.Received);
         Assert.Empty(Tarot.Received);
