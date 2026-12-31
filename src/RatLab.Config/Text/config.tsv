@@ -1,8 +1,8 @@
 key	Chinese (Simplified)	English
-rules.show	RAT LAB · 模组设置 +	RAT LAB · Mod settings +
-board.title	RAT LAB · 模组设置	RAT LAB · Mod settings
-guest.show	房主模组设置 · 只读 +	Host mod settings (read-only) +
-board.guest	房主模组设置 · 只读	Host mod settings · read-only
+rules.show	模组设置 +	Mod settings +
+board.title	模组设置	Mod settings
+guest.show	房主设置 · 只读 +	Host rules (read-only) +
+board.guest	房主设置 · 只读	Host rules · read-only
 toggle.on	开启	On
 toggle.off	关闭	Off
 note.title	模组设置	Mod settings
