@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 11),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 145)
 };
 
 foreach (var item in expected)
@@ -1984,6 +1984,17 @@ static void CheckMoleResult(List<Hook> patches)
 
     var bonus = Result("System.String ScoreScreen::GetScore(ScoreData,System.Boolean)", "HarmonyPrefix");
     var screen = Result("System.Void ScoreScreen::EnterScreen()", "HarmonyPostfix");
+    var message = Result("System.Void GameScreen::ShowGameEndMessage(GameResult)", "HarmonyPostfix");
+    var refresh = Result("System.Void ScoreScreen::Update()", "HarmonyTranspiler");
+    // 局末横幅用 RPC 参数，记分榜每帧用同步结果。两处都只改原版副标题。
+    foreach (var source in new[] { message, refresh })
+    {
+        var translated = Calls(source.Original, "System.String Extensions::TranslateEnum<GameResult>(T)", hasThis: false)[0];
+        Require(LoadsField(translated.Previous?.Previous, $"TMPro.TextMeshProUGUI {source.Original.DeclaringType.Name}::GameEndSubtitle") &&
+            translated.Previous?.OpCode.Code == (source == message ? Code.Ldarg_1 : Code.Ldloc_0) &&
+            translated.Next?.Operand is MethodReference { FullName: "System.Void TMPro.TMP_Text::set_text(System.String)" },
+            $"{source.Original.FullName}: expected the translated result to populate the subtitle.");
+    }
     Calls(screen.Original, bonus.Original.FullName, 2);
     Require(bonus.Handler.Parameters.Any(p => p.Name == "hasBonus" && p.ParameterType.IsByReference),
         "The mole's bonus must be adjustable.");
@@ -2001,7 +2012,10 @@ static void CheckMoleResult(List<Hook> patches)
     var end = manager.Methods.Single(m => m.Name == "EndGame");
     var state = Calls(end, "System.Void Unity.Netcode.NetworkVariable`1<GameState>::set_Value(!0)")[0];
     var result = Calls(end, "System.Void Unity.Netcode.NetworkVariable`1<GameResult>::set_Value(!0)")[0];
-    Require(state.Offset < result.Offset, "Recheck when the mole identity is saved relative to GameEnd and the result.");
+    var announce = Calls(end, "System.Void GameManager::SetToEndGameScreenClientRpc(GameResult)")[0];
+    Require(state.Offset < result.Offset && result.Offset < announce.Offset,
+        "Recheck when the mole identity is saved relative to GameEnd, the result and the end message.");
+    Calls(((MethodReference)announce.Operand).Resolve(), message.Original.FullName);
 
     // 原版在进入记分榜前先安排胜负动作并发奖。内鬼只拦错发的鼠胜奖励。
     var hat = Result("System.Void GameManager::UnlockHat(System.String)", "HarmonyPrefix");
@@ -5660,6 +5674,11 @@ static void CheckTranspiler(MethodDefinition original)
             break;
         case "System.Void GameManager::CheckWinConditions()":
             CheckVictory(original);
+            break;
+        case "System.Void ScoreScreen::Update()":
+            var result = Calls(original, "!0 Unity.Netcode.NetworkVariable`1<GameResult>::get_Value()")[0];
+            Require(result.Previous?.Operand is FieldReference { Name: "CurrentGameResult" } &&
+                result.Next?.OpCode.Code == Code.Stloc_0, "The scoreboard reads the current result on each update.");
             break;
         case "System.Void GameScreen::InitializePlanElements()":
             Calls(original, "System.String Extensions::TranslateEnum<GameGoal>(T)", hasThis: false);

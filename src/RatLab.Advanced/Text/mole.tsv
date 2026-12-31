@@ -7,3 +7,4 @@ mole.report	标记眼前的鼠	Mark rats in sight.
 mole.reported	报了 {0} 只	Pinged {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}
+mole.survived	鼠队全灭，内鬼存活	Only the Mole survived.
