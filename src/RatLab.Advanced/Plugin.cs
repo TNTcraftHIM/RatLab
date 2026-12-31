@@ -70,6 +70,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         cleanup.Run(Session.Close);
         cleanup.Run(MoleResult.Clear);
         cleanup.Run(HudArt.ClearOutlinedMaterials);
+        cleanup.Run(RoleIcons.Clear);
         cleanup.Finish();
     }
 

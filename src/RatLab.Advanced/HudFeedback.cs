@@ -1,0 +1,74 @@
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RatLab.Advanced;
+
+internal static partial class NativeHud
+{
+    // 远处事件可能先于第一帧职业信息到达。只在当前游戏画布显示，过场不补播。
+    internal static void Notify(string text, float duration = 1.4f)
+    {
+        if (GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
+            GameCanvas.instance.CurrentScreen is GameScreen screen)
+            HudArt.Notice(screen, text, duration);
+    }
+
+    private static void Feedback(in Frame state, bool chef, Cue cue, float signal, bool refresh, float calloutScale)
+    {
+        // 机器厨师按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
+        if (cue == Cue.Watched)
+        {
+            HudArt.Visible(_callout, true);
+            if (refresh)
+            {
+                HudArt.Set(_warning, Text.Format("sentry.watched", Mathf.CeilToInt(signal * 10f) / 10f));
+                _warning.color = Coral;
+            }
+            _callout.localScale = Vector3.one * calloutScale;
+            return;
+        }
+        bool winding = cue is Cue.Windup or Cue.FollowWindup;
+        bool listening = cue == Cue.Listening;
+        if (cue != Cue.None && (_lastSequence != state.Sequence || _lastCue != cue))
+        {
+            _lastSequence = state.Sequence;
+            _lastCue = cue;
+            if (winding)
+            {
+                var bell = Object.FindAnyObjectByType<BellInteractable>();
+                if (bell)
+                    bell.BellSound.Play();
+            }
+            if (chef && cue == Cue.MoleDown)
+            {
+                if (_pending == Text["round.recruited"])
+                    _pending = null;
+                RatLab.API.Panel.Notify(Text["shepherd.down"]);
+            }
+            if (chef && cue == Cue.Heard)
+                Say(Text["listen.heard"], Mathf.Min(signal, 1f));
+            if (chef && cue == Cue.Rooted)
+            {
+                MarkSound(state, signal);
+                Say(Text["listen.hit"], Mathf.Min(signal, 1f));
+            }
+            if (cue == Cue.Miss)
+                Say(Text["listen.miss"]);
+            if (cue == Cue.Detected)
+                Say(Text["listen.detected"], Mathf.Min(1.4f, signal));
+            if (cue == Cue.Quiet)
+                Say(Text["listen.quiet"]);
+        }
+        // 厨师的施放进度已经在技能条上。只有鼠方现在能躲开的预警占用正中。
+        bool visible = !chef && (winding || listening);
+        HudArt.Visible(_callout, visible);
+        if (!visible)
+            return;
+        if (refresh)
+            HudArt.Set(_warning, cue == Cue.FollowWindup ? Text["listen.follow-rat"] :
+                Text.Format(listening ? "listen.rat" : "listen.warn-rat", Mathf.CeilToInt(signal * 10f) / 10f));
+        float pulse = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : 0f;
+        _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, pulse) : Coral;
+        _callout.localScale = Vector3.one * ((1f + .07f * pulse) * calloutScale);
+    }
+}

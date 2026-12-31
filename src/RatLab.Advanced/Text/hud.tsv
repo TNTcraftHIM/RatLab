@@ -4,7 +4,6 @@ binding.missing	当前设备还没绑定这个操作	No button is assigned to th
 binding.taunt	嘲讽键	Taunt
 binding.taunt-missing	当前设备还没绑定嘲讽键	Taunt is unbound on this device.
 goals.lock	任务暂停 {0} 秒	Tasks paused {0}s
-goals.paused	任务暂停，{0} 秒后继续	Tasks paused. Resuming in {0}s.
 round.mole	你成了内鬼，和厨师一起赢	You're the Mole! Win with the chef.
 round.released	你已回到鼠队，恢复原身份	You're back on the rat team with your original role.
 round.recruited	策反成功，放下内鬼后它就能报点	Mole recruited! Let go so they can ping.
@@ -130,8 +129,6 @@ hunt.warning	追猎中 · 笼内 {0} 只鼠 · 剩 {1} 秒	Hunt · {0} caged · 
 hunt.warning-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计）· 剩 {1} 秒	Hunt · {0} caged (only 3 count) · {1}s left
 hunt.drain	饱食消耗、冲刺耗体 +{0}%	Hunger and sprint costs +{0}%
 hunt.hunger	饱食消耗 +{0}%	Hunger drain +{0}%
-hunt.notice	厨师在追猎！笼里有鼠，你的饱食消耗、冲刺耗体 +{0}%	Hunt! Caged rats add {0}% to your hunger and sprint costs.
-hunt.notice-food	厨师在追猎！笼里有鼠，你的饱食消耗 +{0}%	Hunt! Caged rats add {0}% to your hunger.
 action.stop-scout	结束侦察	Stop scouting
 action.scout	侦察	Scout
 action.project	离体	Leave body
@@ -209,14 +206,11 @@ listen.heard	听见脚步了！现在就能再敲	Footsteps! You can strike agai
 listen.miss	没找到鼠	No rats found.
 listen.detected	脚步暴露！停下也躲不过第二声	The chef heard you! Stopping won't block the next strike.
 listen.quiet	躲过了，厨师没听见你	Safe! The chef didn't hear you.
-listen.warn-chef	预警 · {0:F1} 秒后开始监听	Listening starts in {0:F1}s
 listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
-listen.chef	正在监听脚步 · 剩 {0:F1} 秒	Listening for footsteps · {0:F1}s left
 listen.rat	别动！厨师正在监听 · 剩 {0:F1} 秒	Stay still! The chef is listening · {0:F1}s left
 listen.exposed	脚步暴露 · 厨师现在就能再敲 · 剩 {0} 秒	Heard · The chef can strike again now · {0}s left
 listen.follow	只定住已听见的鼠 {0:0.#} 秒 · 冷却 +{1:0.#} 秒	Only rats already heard are rooted for {0:0.#}s · +{1:0.#}s cooldown
 listen.risk	厨师还能再敲 · {0} 秒	Second strike possible · {0}s
-listen.follow-chef	第二声，准备定身	Second strike! Rooting soon.
 listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
 listen.hit	已定身，位置已标出	Rats rooted and marked!
 listen.rooted	你被定住了！	You're rooted!
@@ -236,6 +230,7 @@ blocked.hands	需要空手	Hands full
 blocked.hands-hint	先放下手里的东西	Put down what you're holding first.
 blocked.puppet-cost	先吃东西，饱食度要超过 {0}%	Eat first. Fullness must be above {0}%.
 blocked.exhausted	体力耗尽	Exhausted
+blocked.ground	落地后可用	Land first
 blocked.land	落地后再滑翔或爬墙	Land before gliding or climbing again.
 blocked.busy	正在交互	Busy
 blocked.project	结束操作后才能离体	Finish interacting before leaving your body.

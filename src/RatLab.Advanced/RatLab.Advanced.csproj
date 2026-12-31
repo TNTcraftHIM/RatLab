@@ -4,6 +4,8 @@
     <Compile Remove="ComputerVariants.cs;Rules/ComputerQuestions.cs;BottleWeight.cs" />
     <Compile Remove="Trials/**/*.cs" />
     <ProjectReference Include="../RatLab.API/RatLab.API.csproj" Private="false" />
+    <EmbeddedResource Include="RoleIcons.png" LogicalName="RatLab.RoleIcons.png" />
+    <Reference Include="$(Managed)/UnityEngine.ImageConversionModule.dll" Private="false" />
     <Reference Include="$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.InputSystem.dll" Private="false" />

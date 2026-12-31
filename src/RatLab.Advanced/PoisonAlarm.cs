@@ -6,8 +6,10 @@ using UnityEngine;
 namespace RatLab.Advanced;
 
 [HarmonyPatch]
-internal static class PoisonAlarm
+internal static partial class PoisonAlarm
 {
+    static partial void MarkSource(GameScreen screen, Vector3 point);
+
     private static readonly HashSet<RatEatable> Triggered = new();
     private static bool _enabled;
 
@@ -57,7 +59,9 @@ internal static class PoisonAlarm
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!screen || age is < -.5 or >= 3)
             return;
-        screen.ShowAlertMessage(new Vector3(cast.X, cast.Y, cast.Z));
+        var point = new Vector3(cast.X, cast.Y, cast.Z);
+        screen.ShowAlertMessage(point);
+        MarkSource(screen, point);
         Panel.Notify(Words.Events["poison.alarm"]);
     }
 }

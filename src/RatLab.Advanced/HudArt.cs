@@ -244,8 +244,19 @@ internal static class HudArt
         return 0;
     }
 
+    // 开场说明和厨师选项一起避让消息列。即使已有多条通知，也要把准星留给玩家。
+    internal static void PlaceOpening(GameScreen screen, RectTransform panel, float width, float top, float margin)
+    {
+        var area = ((RectTransform)screen.transform).rect;
+        float scale = FitWidthScale(area, width, margin);
+        panel.localScale = Vector3.one * scale;
+        float y = TransientTop(screen, width * scale, panel);
+        float limit = Mathf.Max(top, area.height * .5f - panel.sizeDelta.y * scale - 8);
+        panel.anchoredPosition = new Vector2(0, -Mathf.Clamp(y, top, limit));
+    }
+
     // 上方居中的短时牌面只避让有横向重叠的区域。原生通知、教学和任务仍由各自的所有者管理。
-    internal static float TransientTop(GameScreen screen, float width)
+    internal static float TransientTop(GameScreen screen, float width, RectTransform self = null)
     {
         var view = (RectTransform)screen.transform;
         var area = view.rect;
@@ -261,7 +272,8 @@ internal static class HudArt
                 top = Mathf.Max(top, area.yMax - min.y + 10);
         }
 
-        Avoid(RoleIntro.Panel);
+        if (RoleIntro.Panel != self)
+            Avoid(RoleIntro.Panel);
 #if RATLAB_PRACTICE
         Avoid(RatLab.Practice.PracticeHud.LessonPanel);
         Avoid(RatLab.Practice.PracticeHud.RestaurantKeys);

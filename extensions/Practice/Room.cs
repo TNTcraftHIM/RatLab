@@ -1124,6 +1124,7 @@ public sealed class Room : BaseUnityPlugin
         cleanup.Run(() => EndMap());
         cleanup.Run(MoleResult.Clear);
         cleanup.Run(HudArt.ClearOutlinedMaterials);
+        cleanup.Run(RoleIcons.Clear);
         cleanup.Finish();
     }
 

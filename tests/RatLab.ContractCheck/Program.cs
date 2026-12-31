@@ -3700,8 +3700,8 @@ static void CheckExile(ModuleDefinition plugin)
     Call(Method("FieldEffects", "Play"), "NativeHud", "ExileReturned");
     var marker = Method("NativeHud", "ExileReturned");
     var left = Calls(marker, "System.Double System.Math::Min(System.Double,System.Double)", hasThis: false)[0];
-    var alert = Call(marker, "NativeHud", "Alert");
-    var say = Call(marker, "NativeHud", "Say");
+    var alert = Call(marker, "NativeHud", "ReportPoint");
+    var say = Call(marker, "NativeHud", "Notify");
     Require(left.Previous?.OpCode.Code == Code.Sub && left.Previous.Previous?.Previous?.Operand is 3d &&
         left.Offset < alert.Offset && marker.Body.Instructions.Any(i => i.Offset < alert.Offset &&
             i.Operand is FieldReference { DeclaringType.Name: "Cast", Name: "Kind" } && i.Next.Operand is (sbyte)20) &&

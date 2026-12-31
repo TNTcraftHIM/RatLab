@@ -178,7 +178,7 @@ internal static partial class RoomChecks
         var nearest = candidates[0];
         var pin = screen.GetAlertWithId("ratlab-goal-" + nearest.Goal);
         Check($"scout labels only nearest objective {nearest.Goal} with a gold signpost",
-            SignalPin(pin, PlanElement.GetGoalText(nearest.Goal, preferShort: true)) &&
+            SignalPin(pin, PlanElement.GetGoalText(nearest.Goal, preferShort: true).TrimStart('•', '·', ' ')) &&
             Vector3.Distance(pin.WorldPos, nearest.Point) < .01f &&
             screen.AlertMessageElements.Count(IsObjectivePin) == 1);
     }
@@ -273,16 +273,15 @@ internal static partial class RoomChecks
         var center = screen.transform.Find("Skill feedback");
         Room.Trace($"Cage prompt size={prompt?.InteractText.fontSize:F2} canvas={canvas.rect.height:F2} " +
             $"center={center && center.gameObject.activeInHierarchy} text={center?.GetComponentInChildren<TMPro.TextMeshProUGUI>()?.text}");
-        if (center && center.gameObject.activeInHierarchy)
+        if (SentryNotices(screen) > 0)
         {
-            var active = center.GetComponentInChildren<TMPro.TextMeshProUGUI>();
-            var text = new TextTable(typeof(NativeHud), "hud");
-            Check("only an independent scarecrow alarm can accompany the cage action",
-                active && active.text == text["sentry.alert"]);
-            float end = Time.unscaledTime + 1.8f;
-            while (center.gameObject.activeInHierarchy && Time.unscaledTime < end)
+            Check("the native alarm leaves the cage prompt and center clear",
+                SentryNotices(screen) == 1 && MoveRow(prompt) && Aimed() && (!center || !center.gameObject.activeInHierarchy));
+            float end = Time.unscaledTime + 2.15f;
+            while (SentryNotices(screen) > 0 && Time.unscaledTime < end)
                 yield return null;
-            Check("after the alarm, the same native cage interaction remains", MoveRow(prompt) && Aimed());
+            Check("after the alarm, the same native cage interaction remains",
+                SentryNotices(screen) == 0 && MoveRow(prompt) && Aimed());
         }
         Snapshot("cage-start");
         Check("bottom-right action hint without central callout", hint && corner.x > .5f && corner.y < .5f &&
@@ -310,6 +309,20 @@ internal static partial class RoomChecks
             !hits.Any(h => h.collider.GetComponentInParent<CageDoorInteractable>() == door) &&
             screen.InteractElements.Count(MoveRow) == 1 && screen.InteractElements.First(MoveRow).ControlText.text == hold);
         Snapshot("cage-body");
+
+        // 机器扣鼠的课程说明优先于搬笼。右上警报已消失时，机器仍可能在等接手。
+        float patrol = FieldEffects.ScarecrowLeft(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time);
+        if (patrol > 0)
+        {
+            Room.Trace($"Cage lesson before patrol ends: left={patrol:F2} held={Sentry.Holding} action={HubLabel("Action")}");
+            if (Sentry.Holding)
+                Check("the handoff lesson keeps priority while the native cage action remains available",
+                    HubLabel("Action") == PracticeHud.Copy[Sentry.Held(Exercises.Mice[0]) ? "warden.peek" : "warden.release"] &&
+                    Aimed() && screen.InteractElements.Count(MoveRow) == 1);
+            yield return Delay(patrol + .15f);
+            Check("the cage lesson returns after the robot leaves", !FieldEffects.ChefDouble && !Sentry.Holding &&
+                Unmoved() && Aimed() && HubLabel("Action") == moveLesson);
+        }
 
         // 经原版 PerformInteractions 登记本次按键，转头后必须由它调用 StopInteract。
         DrillInput.PressDoor = true;

@@ -3,6 +3,11 @@ using Unity.Netcode;
 
 namespace RatLab.Advanced;
 
+internal static class RoleIcons
+{
+    internal static void Clear() { }
+}
+
 internal static class HudArt
 {
     internal static void ClearOutlinedMaterials() => UiProbe.OutlineClears++;
@@ -75,6 +80,7 @@ internal static class NativeHud
             UiProbe.BlockedJumps++;
     }
     public static void Say(string text, float duration = 2) => UiProbe.Message = text;
+    internal static void Notify(string text, float duration = 1.4f) => UiProbe.Message = text;
     public static void MoleMark(Cast cast) =>
         UiProbe.MoleMarks.Add((cast.Actor, cast.Start, cast.X, cast.Y, cast.Z, cast.Yaw));
     public static void CageMoved(int site)

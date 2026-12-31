@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
 
 namespace RatLab.Advanced;
 
@@ -24,6 +25,7 @@ internal static class ChefChoiceHud
     private sealed class Option
     {
         internal readonly RectTransform Root;
+        internal readonly RawImage Icon;
         internal readonly TextMeshProUGUI Keycap, Name, Detail;
         internal int Button;
         internal ChefStyle Style;
@@ -35,7 +37,8 @@ internal static class ChefChoiceHud
             var cap = HudArt.Rect(Root, "Keycap", HudArt.Mid, -105, 0, 68, 36);
             HudArt.Paint(cap, screen.SprintBar.sprite, HudArt.Ink);
             Keycap = Label(cap, 0, 0, 62, 36, 23, Color.white);
-            Name = Label(Root, 35, 0, 200, 44, 30, HudArt.Ink);
+            Icon = RoleIcons.Create(HudArt.Rect(Root, "Icon", HudArt.Mid, -49, 0, 34, 34));
+            Name = Label(Root, 54, 0, 164, 44, 30, HudArt.Ink);
             Detail = Label(Root, 0, -58, 292, 54, 23, Color.white, outlined: true, wrap: true);
         }
     }
@@ -128,8 +131,7 @@ internal static class ChefChoiceHud
         }
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
-        if (screen.transform is RectTransform canvas)
-            _root.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 320f * offer.Count, 40f);
+        HudArt.PlaceOpening(screen, _root, 320f * offer.Count, 18, 40);
         HudArt.Visible(_root, true);
         bool update = _count != offer.Count || _device != Device(input);
         if (update)
@@ -149,8 +151,10 @@ internal static class ChefChoiceHud
                 continue;
             option.Style = style;
             option.Root.anchoredPosition = new Vector2((2 * i - _count + 1) * 160, -48);
+            string key = Words.StyleKey(style);
+            RoleIcons.Set(option.Icon, key);
             HudArt.Set(option.Name, Words.StyleName(style));
-            HudArt.Set(option.Detail, Copy["style." + style.ToString().ToLowerInvariant()]);
+            HudArt.Set(option.Detail, Copy[key]);
             if (i == 0)
             {
                 string skill = HudArt.Binding("Sprint");

@@ -132,7 +132,10 @@ internal static partial class RoomChecks
             var todo = screen.TodoText;
             var lesson = PracticeHud.LessonPanel;
             var words = new TextTable(typeof(NativeHud), "hud");
-            string notice = words.Format("goals.paused", seconds);
+            // 按暂停提示的开头查原生消息，避免漏掉仍显示上一秒的副本。
+            string pausePrefix = words["goals.lock"].Split('{')[0].TrimEnd();
+            bool NoPauseNotice() => !screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
+                .Any(item => item.MessageText.isActiveAndEnabled && item.MessageText.text.Contains(pausePrefix));
             bool ShowsLock(int left) => label && label.isActiveAndEnabled && !label.raycastTarget &&
                 label.fontSizeMax >= 27 && label.color.r > .95f && label.color.g > .6f && label.color.b < .5f &&
                 label.text == words.Format("goals.lock", left);
@@ -163,21 +166,14 @@ internal static partial class RoomChecks
             }
             bool InCorner() => !todo.isActiveAndEnabled && lesson && !lesson.gameObject.activeInHierarchy &&
                 LeftBelow(view.rect.yMax);
-            GameMessageElement[] Notices() => screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
-                .Where(item => item.MessageText.isActiveAndEnabled && item.MessageText.text == notice).ToArray();
             Check("Tab crosses off A, shows B/C and keeps D hidden", Pair(b, c) && Hidden(d) &&
                 pages[a].GoalText.text.Contains("<s>") && !game.GoalIsActive(a) && game.GoalIsActive(c));
             Check("Tab keeps the amber host countdown in the top left", Jobs.State(rat).GoalLockUntil == firstEnd &&
                 ShowsLock(seconds) && InCorner());
-            var messages = Notices();
-            Room.Trace($"Goal pause expected='{notice}' matches={messages.Length} " +
-                $"messagesRoot={screen.GameMessageParent.gameObject.activeInHierarchy} " +
-                $"time={Now():F3} frame={Time.frameCount}");
             foreach (var item in screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true))
                 Room.Trace($"Goal popup '{item.MessageText.text}' active={item.MessageText.isActiveAndEnabled} timer={item.Timer:F3} " +
                     $"scale={item.transform.localScale.x:F2} sound={item.PlaySoundOnDestroy}");
-            Check("one visible native pause notice accompanies the first star", messages.Length == 1 &&
-                messages[0].transform.localScale.x > .1f && !messages[0].PlaySoundOnDestroy);
+            Check("the first star adds no pause popup", NoPauseNotice());
             Check("B faucet and newly revealed C keypad reject input", sink.IsOpenVar.Value &&
                 !pc.IsBeingHackedVar.Value && pc.CurrentInputVar.Value.Length == 0);
             Check("unrelated cage door timer still advances", door.InteractingPlayer == rat &&
@@ -192,35 +188,47 @@ internal static partial class RoomChecks
             plain.Job = Job.None;
             plain.HuntTier = 2;
             plain.HuntUntil = Now() + 5;
+            NativeHud.Say(words["listen.miss"]);
             plain.Cue = Cue.Watched;
             plain.CueUntil = Now() + 1;
             NativeHud.Draw(rat, plain, 0);
             var cost = view.Find("RatLab Skill/HuntCost");
-            Check("ordinary rat keeps the pause clear of hunt costs and the sentry warning", ShowsLock(seconds) && InCorner() &&
+            var result = view.Find("RatLab Skill/Result")?.GetComponent<TextMeshProUGUI>();
+            Check("personal result, hunt costs, sentry warning and task countdown coexist on the first frame",
+                ShowsLock(seconds) && InCorner() && NoPauseNotice() &&
                 cost && cost.gameObject.activeInHierarchy && Box(label.transform).min.y > Box(cost).max.y &&
+                result && result.isActiveAndEnabled && result.text == words["listen.miss"] &&
+                Box(label.transform).min.y > Box(result.transform).max.y &&
                 warning && warning.isActiveAndEnabled && warning.text == words.Format("sentry.watched", 1f) &&
                 Box(label.transform).min.y > Box(warning.transform).max.y);
             plain.Cue = Cue.Rooted;
             NativeHud.Draw(rat, plain, 0);
-            Check("the pause never replaces the echo warning", ShowsLock(seconds) &&
-                warning && warning.isActiveAndEnabled && warning.text == words["listen.rooted"]);
+            var echo = view.Find("RatLab Skill/Echo")?.GetComponent<TextMeshProUGUI>();
+            Check("rooted status stays on the echo line with the center clear and the countdown visible",
+                ShowsLock(seconds) && InCorner() && NoPauseNotice() &&
+                echo && echo.isActiveAndEnabled && echo.text == words["listen.rooted"] &&
+                Box(label.transform).min.y > Box(echo.transform).max.y && warning && !warning.isActiveAndEnabled);
             NativeHud.Draw(Exercises.Chef, Jobs.State(Exercises.Chef), 0);
-            Check("chef sees the same countdown without replaying the notice", ShowsLock(seconds) && InCorner() &&
-                Notices().SequenceEqual(messages));
+            Check("chef sees the same countdown without a pause popup", ShowsLock(seconds) && InCorner() && NoPauseNotice());
             NativeHud.Draw(rat, Jobs.State(rat), 0);
 
-            // 换边会重置本机界面。先等原生消息自行消失，不能靠切角色将它清掉。
+            // 换边会重置本机界面。先确认倒计时跳秒时右上没有滞留的起始秒数。
             bool Frozen() => sink.FillAmountVar.Value == water && Stars() == 2 && Score() == 1 && GoalLock.Until == firstEnd;
-            bool frozen = true;
+            bool frozen = true, firstTick = false;
             timeout = Time.realtimeSinceStartup + seconds + 3;
             while (Now() < firstEnd && Time.realtimeSinceStartup < timeout)
             {
                 frozen &= Frozen();
-                if (ShowsLock(10) && Notices().Length == 0)
+                if (!firstTick && ShowsLock(seconds - 1))
+                {
+                    firstTick = true;
+                    Check("the first tick leaves no stale pause popup", NoPauseNotice());
+                }
+                if (ShowsLock(10))
                     break;
                 yield return null;
             }
-            Check("the notice clears while the countdown still shows 10", ShowsLock(10) && Notices().Length == 0);
+            Check("the countdown reaches 14 then 10 without a second timer", firstTick && ShowsLock(10) && NoPauseNotice());
             if (_failed != 0)
                 yield break;
             NativeHud.Hide();
@@ -319,8 +327,7 @@ internal static partial class RoomChecks
             yield return Delay(.35f);
             Room.Trace($"Goal pause again until={secondEnd:R} now={Now():R} label='{label?.text}' " +
                 $"popups='{string.Join(" | ", screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>().Select(i => i.MessageText.text))}'");
-            Check("the second deadline produces exactly one fresh pause notice", Notices().Length == 1 &&
-                ShowsLock(seconds));
+            Check("the second deadline restarts only the live countdown", ShowsLock(seconds) && NoPauseNotice());
             Check("C/D visible, delayed native answer delivered once", Pair(c, d) && pc.CompletedBy == rat &&
                 pc.CurrentPuzzleIndexVar.Value == pc.Puzzles.Count);
             bool pending = !pc.IsCompleted && Now() < secondEnd;

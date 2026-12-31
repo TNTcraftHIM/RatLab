@@ -131,9 +131,9 @@ internal static partial class RoomChecks
                 warning.CueUntil >= clear + Sentry.Seconds - .001 && warning.CueUntil <= clear + Sentry.Seconds + .2 &&
                 warning.CueUntil > Now() && Jobs.State(chef).Cue == Cue.None &&
                 Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue == Cue.None));
-            Check("the exposed mouse sees its countdown before the alarm", LocalView.TryGetActorFrame(rat, out var local) &&
+            Check("the exposed mouse sees its central countdown before the alarm", LocalView.TryGetActorFrame(rat, out var local) &&
                 local.Cue == Cue.Watched && Feedback().StartsWith(text["sentry.watched"].Split('{')[0],
-                    System.StringComparison.Ordinal) && Pins() == 0);
+                    System.StringComparison.Ordinal) && Pins() == 0 && SentryNotices(screen) == 0);
             Snapshot("sentry-warning");
             Exercises.SwitchSide();
             // 离屏截图可能跨过连续采样间隔，以最后一次房主下发的截止时间为准。
@@ -162,10 +162,10 @@ internal static partial class RoomChecks
         var hand = FieldEffects.WardenHand(chef.NetworkObjectId);
         yield return Delay(.15f);
         string take = text.Format("sentry.take", HudArt.Binding("Interact_Use"));
-        Check("one alarm is sent only after the robot reaches the mouse", chef.IsControlled &&
+        Check("one native notice and pin replace the countdown when the robot catches the mouse", chef.IsControlled &&
             chef.OwnerClientId == owner && Now() >= due && !Watching() && !Sentry.Target.HasValue &&
             Vector3.Distance(point, home) > .15f && LayoutDrills.Flat(point - front).magnitude <= chef.Bot.InteractDistance &&
-            Pins() == 1 && SentryPins(screen, point) == 1 && Feedback() == text["sentry.alert"] &&
+            Pins() == 1 && SentryPins(screen, point) == 1 && SentryNotices(screen) == 1 && Feedback() == "" &&
             Jobs.State(chef).Cue == Cue.None && HunterLabel(take));
         CheckAlertEyes(chef);
         Snapshot("sentry-alert");
@@ -270,6 +270,10 @@ internal static partial class RoomChecks
         screen.AlertMessageElements.Count(p => p && p.isActiveAndEnabled && string.IsNullOrEmpty(p.Id) &&
             (!point.HasValue || Vector3.Distance(p.WorldPos, point.Value) < .1f));
 
+    private static int SentryNotices(GameScreen screen) =>
+        screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>().Count(item =>
+            item.MessageText.isActiveAndEnabled && item.MessageText.text == NativeHud.Text["sentry.alert"]);
+
     private static string SentryFeedback(GameScreen screen)
     {
         var label = screen.transform.Find("Skill feedback/Feedback")?.GetComponentInChildren<TMPro.TextMeshProUGUI>();
@@ -282,7 +286,6 @@ internal static partial class RoomChecks
         Exercises.PrepareSentryLane();
         yield return Delay(.55f);
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        var text = new RatLab.API.TextTable(typeof(NativeHud), "hud");
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
         bool Watching() => Jobs.State(rat).Cue == Cue.Watched;
@@ -340,7 +343,7 @@ internal static partial class RoomChecks
         yield return Delay(Mathf.Max(Recall.Windup, (float)Sentry.Seconds) + .35f);
         Check("recall lands where the robot stopped and leaves no delayed warning or grab", !robot &&
             !FieldEffects.ChefDouble && !Watching() && !Recall.Pending(chef.NetworkObjectId) &&
-            SentryPins(screen) == 0 && SentryFeedback(screen) != text["sentry.alert"] &&
+            SentryPins(screen) == 0 && SentryNotices(screen) == 0 && SentryFeedback(screen) == "" &&
             Vector3.Distance(chef.CharacterController.transform.position, anchor) < .12f &&
             !chef.HeldRat && !rat.IsHeldByChef && Jobs.State(chef).GripLock == 0);
     }
@@ -353,7 +356,6 @@ internal static partial class RoomChecks
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        var text = new RatLab.API.TextTable(typeof(NativeHud), "hud");
         var home = chef.CharacterController.transform.position;
         var front = rat.CharacterController.transform.position;
         var side = new Vector3(home.x, front.y, home.z + .85f);
@@ -397,14 +399,15 @@ internal static partial class RoomChecks
         yield return Delay(.12f);
         Check("one robot hold can coexist with another mouse in the chef's hand", Sentry.Held(rat) && chef.HeldRat == other &&
             Jobs.State(rat).Cue == Cue.None && !rat.IsHeldByChef && SentryPins(screen, robot.position) == 1 &&
-            SentryFeedback(screen) == text["sentry.alert"]);
+            SentryNotices(screen) == 1 && SentryFeedback(screen) == "");
         CheckAlertEyes(chef);
         if (chef.HeldRat == other)
             grip.DropRatServerRpc(new(other), new(chef));
         yield return Delay(2.15f);
         Check("dropping the passenger never repeats the alarm and makes recall available", robot &&
             Sentry.Held(rat) && !chef.HeldRat && !other.IsHeldByChef && Jobs.State(rat).Cue == Cue.None && SentryPins(screen) == 0 &&
-            SentryFeedback(screen) != text["sentry.alert"] && HunterShift() && Recall.Pending(chef.NetworkObjectId) && Sentry.Held(rat));
+            SentryNotices(screen) == 0 && SentryFeedback(screen) == "" &&
+            HunterShift() && Recall.Pending(chef.NetworkObjectId) && Sentry.Held(rat));
         var before = chef.CharacterController.transform.position;
         Exercises.GiveCheese();
         yield return Delay(Recall.Windup + .2f);

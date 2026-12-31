@@ -7,17 +7,16 @@ internal static partial class NativeHud
 {
     private static (uint Epoch, int Multiplier) _announcedCage;
     private static GameMessageElement _cageNotice;
-    private static string _cageBanner;
     private static AlertMessageElement _nearestReport;
     private static TextMeshProUGUI _nearestReportLabel;
-    private static (string Key, string Binding, string Message, bool Urgent) _shepherdCue;
+    private static (string Key, string Message) _shepherdCue;
 
     private static void ObserveCageHunger(int multiplier)
     {
         bool announce = HudCueRules.ShouldAnnounceCageHunger(Session.Epoch, multiplier, ref _announcedCage);
         if (multiplier <= 0 || Session.Epoch == 0)
         {
-            ClearCageNotice();
+            ClearNotice(ref _cageNotice);
             return;
         }
         if (!announce)
@@ -25,22 +24,6 @@ internal static partial class NativeHud
         string message = Text.Format(multiplier == 6 ? "cage.hunger-cap-notice" : "cage.hunger-notice",
             multiplier / 2, multiplier);
         ShortNotice(ref _cageNotice, message, 2.8f);
-        if (_pending == null || Time.unscaledTime >= _until || _pending == _cageBanner)
-        {
-            _cageBanner = message;
-            Say(message, 2.4f);
-        }
-    }
-
-    private static void ClearCageNotice()
-    {
-        ClearNotice(ref _cageNotice);
-        if (_cageBanner != null && _pending == _cageBanner)
-        {
-            _pending = null;
-            _until = 0;
-        }
-        _cageBanner = null;
     }
 
     // 只在技能文案刷新时试落点。原生图标每帧都可能移动，标签跟着同一个图标走。
@@ -56,9 +39,10 @@ internal static partial class NativeHud
             bool found = ChefMovement.NearestReport(chef, server, out _nearestReport);
             string binding = HudArt.Binding("Sprint");
             bool ready = !interacting && chef.CanControlCharacter() && Shepherd.CanJump(chef);
-            var (key, urgent) = HudCueRules.ShepherdCalloutKey(ready, chef.HeldRat, binding != Unbound, found);
-            string message = Text.Format(key, Mathf.CeilToInt(left * 10f) / 10f, binding);
-            _shepherdCue = (key, binding, message, urgent);
+            string key = HudCueRules.ShepherdCalloutKey(ready, chef.HeldRat, binding != Unbound, found).Key;
+            // 抱鼠、操作中、无绑定或无落点时，左下技能栏已说明原因。
+            _shepherdCue = (key, key == "shepherd.callout-ready"
+                ? Text.Format(key, Mathf.CeilToInt(left * 10f) / 10f, binding) : null);
         }
         if (!_nearestReport || !_nearestReport.isActiveAndEnabled ||
             _nearestReport.transform.parent != _screen.AlertMessageParent)
@@ -91,14 +75,13 @@ internal static partial class NativeHud
         HudArt.Visible(_nearestReportLabel, true);
     }
 
-    private static bool TryDrawShepherdCallout(Cue cue, float now)
+    private static bool TryDrawShepherdCallout(Cue cue)
     {
-        if (_shepherdCue.Key == null || cue != Cue.None ||
-            (now < _until && (_pending == Text["shepherd.blocked"] || _pending == Text["shepherd.jumped"])))
+        if (_shepherdCue.Message == null || cue != Cue.None)
             return false;
         HudArt.Visible(_callout, true);
         HudArt.Set(_warning, _shepherdCue.Message);
-        _warning.color = _shepherdCue.Urgent ? Coral : _shepherdCue.Key == "shepherd.callout-ready" ? Speed : Amber;
+        _warning.color = Speed;
         _callout.localScale = Vector3.one;
         return true;
     }
@@ -114,7 +97,7 @@ internal static partial class NativeHud
     // 换语言或离体时重建显示，保留同次入笼的去重记录。
     private static void ClearShepherdCageHud()
     {
-        ClearCageNotice();
+        ClearNotice(ref _cageNotice);
         ClearShepherdTarget();
     }
 }
