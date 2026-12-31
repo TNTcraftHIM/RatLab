@@ -1,5 +1,5 @@
-# ÓÃ --list-api <dll> µ¼³öºòÑ¡Çåµ¥¡£ÉóÔÄ²îÒìºó¸üĞÂ´ËÎÄ¼ş²¢ÖØĞÂ±àÒë¼ì²éÆ÷¡£
-# <version> Ëæ²å¼ş°æ±¾±ä»¯¡£ÆäËû³£Á¿¡¢Ã¶¾ÙÖµÓë¿ÉÑ¡²ÎÊıÄ¬ÈÏÖµ¶¼²ÎÓë±È½Ï¡£
+# ç”¨ --list-api <dll> å¯¼å‡ºå€™é€‰æ¸…å•ã€‚å®¡é˜…å·®å¼‚åæ›´æ–°æ­¤æ–‡ä»¶å¹¶é‡æ–°ç¼–è¯‘æ£€æŸ¥å™¨ã€‚
+# <version> éšæ’ä»¶ç‰ˆæœ¬å˜åŒ–ã€‚å…¶ä»–å¸¸é‡ã€æšä¸¾å€¼ä¸å¯é€‰å‚æ•°é»˜è®¤å€¼éƒ½å‚ä¸æ¯”è¾ƒã€‚
 RatLab.API.Caption | System.String ToString()
 RatLab.API.Caption | struct
 RatLab.API.Capture | static System.Boolean TryEscape(RatController rat, System.Single disarmSeconds, System.Single safeSeconds)
