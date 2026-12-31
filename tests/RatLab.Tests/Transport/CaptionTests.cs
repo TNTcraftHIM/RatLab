@@ -196,10 +196,7 @@ public sealed class CaptionTests : IDisposable
     public void RoleTablesCanUseAPluginQualifiedAliasWithoutChangingTheLegacyTag()
     {
         var role = _roles.Label("job.glider");
-        var aliases = new Dictionary<string, TextTable>(_tables)
-        {
-            ["example.roles.glider"] = _roles
-        };
+        var aliases = new Dictionary<string, TextTable> { ["example.roles.glider"] = _roles };
 
         Assert.Equal("roles:job.glider", role.Tag(_settings));
         Assert.Equal("example.roles.glider:job.glider", role.Tag(_settings, aliases));

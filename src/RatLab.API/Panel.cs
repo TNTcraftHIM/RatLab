@@ -136,7 +136,7 @@ public sealed partial class Panel : BaseUnityPlugin
 
     // 词表的传输别名由登记者决定。核心模块沿用词表名，外部职业带上插件 GUID 和职业名，
     // 这样两个插件都叫 wisp 时不会把客机的翻译串到一起。返回新字典，不能污染模块自己的登记表。
-    internal static Dictionary<string, TextTable> TablesOf(Module module, bool ownRolesOnly = false)
+    private static Dictionary<string, TextTable> TablesOf(Module module, bool ownRolesOnly = false)
     {
         if (module == null)
             return null;
