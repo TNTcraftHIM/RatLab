@@ -17,7 +17,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 <!-- overview:start 由 guide/handbook.py 生成，要改文字去词表 -->
 
 <table>
-<tr><th align="right">老鼠<br>每局最多 3 只有职业</th><th align="left">厨师<br>开局从 3 种流派里选</th></tr>
+<tr><th align="right">老鼠<br>约 40% 老鼠有职业</th><th align="left">厨师<br>开局从 3 种流派里选</th></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#trickster"><img src="guide/roles/job.trickster.svg" width="44" height="44" alt="欺诈师的图标" align="right"><b>欺诈师</b></a><br>变出一圈假鼠，真身混在里面</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#listen"><img src="guide/roles/style.listen.svg" width="44" height="44" alt="循声者的图标" align="left"><b>循声者</b></a><br>敲锅听脚步，谁走动谁暴露</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#fighter"><img src="guide/roles/job.fighter.svg" width="44" height="44" alt="格斗家的图标" align="right"><b>格斗家</b></a><br>冲刺不耗体力，被抱着也能挣脱</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#scarecrow"><img src="guide/roles/style.scarecrow.svg" width="44" height="44" alt="守望者的图标" align="left"><b>守望者</b></a><br>派机器厨师抓鼠，自己去接手</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#puppeteer"><img src="guide/roles/job.puppeteer.svg" width="44" height="44" alt="傀儡师的图标" align="right"><b>傀儡师</b></a><br>披着东西溜走，或拿队友当替身</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#cloak"><img src="guide/roles/style.cloak.svg" width="44" height="44" alt="隐行者的图标" align="left"><b>隐行者</b></a><br>隐身靠近，显形后动手</td></tr>

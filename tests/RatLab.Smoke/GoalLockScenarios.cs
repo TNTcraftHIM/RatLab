@@ -37,6 +37,12 @@ internal static partial class Scenarios
         rows.Clear();
     }
 
+    private static int ExpectedLockSeconds(int rats)
+    {
+        int scaled = (int)Math.Round(30 * (53 + Math.Max(0, rats)) / 60.0, MidpointRounding.AwayFromZero);
+        return scaled < 1 ? 1 : scaled > 60 ? 60 : scaled;
+    }
+
     private static void CheckGoalLock()
     {
         var enabled = (ConfigEntry<bool>)_advanced.Config.Items[("Match", "GoalLock")];
@@ -56,7 +62,7 @@ internal static partial class Scenarios
             "enabling the rule mid-match leaves consecutive native completions alone");
 
         // 四只鼠开局，30 秒基准折算为 29 秒。局中关闭只影响下一局。
-        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, 4);
+        int lockSeconds = ExpectedLockSeconds(4);
         Require(lockSeconds == 29, "four opening rats scale the fixed 30s goal lock to 29s");
         EnterLobby(1222);
         StartRound(1223, OpeningDrill, ChefStyle.Listen);

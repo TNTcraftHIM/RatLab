@@ -411,11 +411,11 @@ internal static partial class Scenarios
             !UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] &&
             UiProbe.Toggles["Poisoned bait alert"] && UiProbe.Toggles["Quick poisoning"] &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Toggles["Cage hunger multiplier"] &&
-            UiProbe.Toggles["Poison-coated traps"] && UiProbe.Steps["Skilled rat cap"] == 3 &&
+            UiProbe.Toggles["Poison-coated traps"] && !UiProbe.Steps.ContainsKey("Skilled rat cap") &&
             UiProbe.Steps["Trap poison timer (s)"] == 45 &&
             !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化") &&
             !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
-            "the English Match sheet exposes both masters, the cap, cage checks and harm controls");
+            "the English Match sheet exposes both masters, cage checks and harm controls without a manual cap");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Tab == "本局" && UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles.ContainsKey("Cage timing check") &&
@@ -466,7 +466,8 @@ internal static partial class Scenarios
             Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value,
             "the active detail pane and list switch reject stale English labels and restore Puppeteer");
         OpenTab("match");
-        Require(UiProbe.Steps["技能鼠上限"] == 3, "translated navigation preserves the cap");
+        Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45,
+            "translated navigation preserves match settings");
         OpenTab("chef");
         locale.CurrentLanguage = "English";
         Draw();

@@ -13,6 +13,7 @@ DOCS = ("docs/protocol.md", "docs/api.md", "docs/architecture.md")
 # Unambiguous Tuning fields retired in fd445c9f when every built-in role moved to RoleInfo/RoleNumber.
 # Excludes identifiers still used outside Tuning (Acceleration, Scarecrow, Scout, Stamina, Spirit).
 RETIRED_TUNING_FIELDS = (
+    "ChefMidCd", "ChefLargeCd",
     "TricksterCd", "SixDecoyBoostSeconds", "SixDecoyTenths",
     "FighterCd", "FighterTugs", "FighterStunTenths",
     "GlideCost", "GlideDescentTenths", "WallCost", "GlideSpeed", "GlideSprint",
@@ -41,8 +42,8 @@ RETIRED_PATTERNS = (
         r"12\s*(?:·\s*)?`?Action`?|Session\.RequestAction|`Action`\s*只带|\[`Action`\]\(#|操作码\s*[05]|大于\s*5\s*的操作码"
     )),
     ("stale 73-byte Numbers size", re.compile(r"\b73\s*字节")),
-    ("stale 67/68/69 synced parameter count", re.compile(
-        r"(?<!\d)(?:67|68|69)\s*(?:项技能参数|项同步参数|项参数|个字段|字节的\s*`?Tuning`?)"
+    ("stale 67/69/70 synced parameter count", re.compile(
+        r"(?<!\d)(?:67|69|70)\s*(?:项技能参数|项同步参数|项参数|个字段|字节的\s*`?Tuning`?)"
     )),
     ("stale pre-migration Role API note", re.compile(
         r"自带职业还没搬到|源码里还没有代码接上\s*`?Session\.Inbox`?|现在还没有登记的职业|进阶职业仍由\s*Advanced\s*内部定义"
@@ -128,7 +129,7 @@ class TechnicalDocsTests(unittest.TestCase):
     def test_retired_list_disjoint_from_live_tuning(self):
         self.assertEqual(
             self.tuning,
-            ["ChefCd", "ChefMidCd", "ChefLargeCd", "BreathSeconds", "BreathCd", "CageCd"],
+            ["ChefCd", "BreathSeconds", "BreathCd", "CageCd"],
         )
         self.assertEqual(set(), set(RETIRED_TUNING_FIELDS) & set(self.tuning))
 
@@ -139,7 +140,7 @@ class TechnicalDocsTests(unittest.TestCase):
         self.assertEqual(choice_bytes, 6)
         self.assertEqual(self.role_counts["Rats"], 29)
         self.assertEqual(self.role_counts["Chefs"], 35)
-        self.assertEqual(len(self.tuning) + self.role_counts["Rats"] + self.role_counts["Chefs"], 70)
+        self.assertEqual(len(self.tuning) + self.role_counts["Rats"] + self.role_counts["Chefs"], 68)
 
     def test_technical_docs_have_no_retired_tuning_or_wire_references(self):
         self.assertEqual([], list(doc_problems(self.texts, self.messages)))
@@ -151,8 +152,9 @@ class TechnicalDocsTests(unittest.TestCase):
 
         for doc, snippet, expected in (
             ("docs/api.md", "`[Skills] GunRecallCd`", "GunRecallCd"),
+            ("docs/api.md", "`[Skills] ChefMidCd`", "ChefMidCd"),
             ("docs/api.md", "`[Match] WatchTenths`", "WatchTenths"),
-            ("docs/api.md", "共 69 项技能参数", "67/68/69"),
+            ("docs/api.md", "共 70 项技能参数", "67/69/70"),
             ("docs/protocol.md", "| 客机到房主 | 12 `Action` | 1 字节 |", "Action"),
             ("docs/protocol.md", "Numbers 固定 73 字节", "73-byte"),
             ("docs/architecture.md", "巡逻读取 `PatrolSpeedTenths`", "PatrolSpeedTenths"),

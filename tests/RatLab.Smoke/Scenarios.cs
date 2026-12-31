@@ -402,6 +402,12 @@ internal static partial class Scenarios
         PressF8();
         if (!menu)
         {
+            if (_advanced != null)
+            {
+                MatchOption("PoisonAlarm").Value = true;
+                MatchOption("FastPoison").Value = true;
+                MatchOption("GoalLock").Value = true;
+            }
             Require(canvas.CurrentScreen is GameScreen && !UiProbe.Visible && !RatLab.API.Panel.OpenSettings(),
                 "no shortcut without a settings menu");
             return;
@@ -1814,15 +1820,27 @@ internal static partial class Scenarios
 
     private static void CheckTeamDraw()
     {
+        SeatPlayers(7, 0);
+        EnterLobby(59.25f);
+        StartRound(59.5f);
+        Draw();
+        var seven = Game.RatControllers.Select(rat => Last(rat)).ToArray();
+        Require(seven.Count(frame => frame.Job != Job.None) == 3 && seven.Count(frame => frame.Job == Job.None) == 4 &&
+            seven.Any(frame => frame.RotationAt == 0 && frame.Job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
+            seven.Any(frame => frame.RotationAt > 0 || frame.Job is Job.Scout or Job.Glider or Job.Wisp) &&
+            seven.Any(frame => frame.RotationAt == 0 && frame.Job is Job.Medium or Job.Shaman or Job.Magician or Job.Tarot),
+            "seven rats auto-scale to three skilled rats across all three groups alongside four ordinary rats");
+
         SeatPlayers(4, 0);
         EnterLobby(60);
         StartRound(60.5f);
         Draw();
-        var roles = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
-        Require(roles.Any(job => job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
-            roles.Any(job => job is Job.Scout or Job.Glider or Job.Wisp) &&
-            roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician or Job.Tarot) && roles.Contains(Job.None),
-            "three skilled rats cover the three groups alongside an ordinary rat");
+        var four = Game.RatControllers.Select(rat => Last(rat)).ToArray();
+        Require(four.Count(frame => frame.Job != Job.None) == 2 && four.Count(frame => frame.Job == Job.None) == 2 &&
+            four.Any(frame => frame.RotationAt > 0 || frame.Job is Job.Scout or Job.Glider or Job.Wisp) &&
+            four.Any(frame => frame.RotationAt == 0 && frame.Job is Job.Trickster or Job.Fighter or Job.Puppeteer
+                or Job.Medium or Job.Shaman or Job.Magician or Job.Tarot),
+            "four rats auto-scale to two skilled rats alongside two ordinary rats");
         Require(UiProbe.Hud == "match/Chef/None/500" && UiProbe.Style != (int)ChefStyle.None,
             "the host chef receives a style");
         AssignDrill(new[] { Job.Trickster, Job.Medium, Job.Scout, Job.None }, ChefStyle.Listen);
@@ -1922,6 +1940,7 @@ internal static partial class Scenarios
 
     private static void CheckChefStyle()
     {
+        SeatPlayers(11, 0);
         EnterLobby(400);
         StartRound(400.5f);
         AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Scarecrow);

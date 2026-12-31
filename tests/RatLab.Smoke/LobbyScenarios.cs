@@ -569,7 +569,7 @@ internal static partial class Scenarios
                 UiProbe.Toggles.ContainsKey("职业对抗") && !UiProbe.Notes.Contains(BoardText.Format("lobby.unread", 1)) &&
                 (_qol == null || UiProbe.Steps.ContainsKey("Player limit")),
                 "only the missing module falls back to the host's language");
-            Require(UiProbe.Steps["技能鼠上限"] == 5 && !Draw("技能鼠上限+") &&
+            Require(UiProbe.Toggles["全员职业"] && UiProbe.Steps["药夹毒发时间（秒）"] == 45 && !Draw("药夹毒发时间（秒）+") &&
                 UiProbe.Footer != null && UiProbe.Footer.StartsWith(BoardText["board.guest-note"], StringComparison.Ordinal) &&
                 messages.Sent.Count == 1,
                 "the fallback keeps the host's numeric preset read-only and the guest's own tab and footer language");

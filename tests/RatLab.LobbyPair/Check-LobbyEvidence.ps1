@@ -184,6 +184,7 @@ Add-Tuning $mediumPage 'medium:medium.reserve' 16 1 16
 Add-Tuning $mediumPage 'medium:medium.rest' 0 1 0
 Add-Tuning $mediumPage 'medium:medium.refill' 3 1 3
 Add-Tuning $shamanPage 'shaman:shaman.cooldown' 90 1 90
+Add-Tuning $shamanPage 'shaman:shaman.stun' 10 10 10
 Add-Tuning $magicianPage 'magician:magician.cooldown' 20 1 20
 Add-Tuning $magicianPage 'magician:magician.cost' 15 1 15
 Add-Tuning $tarotPage 'tarot:tarot.cooldown' 30 1 30
@@ -698,8 +699,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 135 } elseif ($advanced) { 130 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=127 numeric=67 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 136 } elseif ($advanced) { 131 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=128 numeric=68 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 8 and range 2 to 30$'
@@ -1005,7 +1006,7 @@ foreach ($role in 'host','one') {
             @('hunter','追猎者',1),@('gunslinger','枪手',0),@('exile','放逐者',0),@('gambler','赌徒',$gambler)
         ) | ForEach-Object { "F`t$(Get-RolePath $_[0] $false)`t$($_[1])`t$($_[2])`td=1" }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected eight chef styles $role-$stage" }
-        $expectedN = 83 + $poisonTraps
+        $expectedN = 84 + $poisonTraps
         if (@($records -cmatch '^N\t').Count -ne $expectedN) {
             throw "Wrong numeric settings inventory $role-$stage (expected $expectedN)"
         }

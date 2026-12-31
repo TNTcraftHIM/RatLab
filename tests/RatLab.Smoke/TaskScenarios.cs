@@ -774,7 +774,7 @@ internal static partial class Scenarios
             goalLock.Value = true;
             BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Heist, GameGoal.OpenSafe);
             goalLock.Value = false;
-            int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+            int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
             plan = new PlanElement { MyGoal = Heist };
             plan.Update();
             Require(!ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner) &&
@@ -879,7 +879,6 @@ internal static partial class Scenarios
             TaskScene.Rings = Array.Empty<RingInteractable>();
             TaskScene.StealItems = Array.Empty<StealInteractable>();
             UnityEngine.Random.PickLast = priority.Value = goalLock.Value = false;
-            seconds.Value = 30;
             MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = true;
         }
     }
@@ -1072,7 +1071,7 @@ internal static partial class Scenarios
         enabled.Value = true;
         BeginServiceRound(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+        int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
         Game.SettleGoals(GameGoal.RingBell);
         kitchen.Toggle(Runner.OwnerClientId);
         Tick(Time.time + lockSeconds);
@@ -1504,7 +1503,7 @@ internal static partial class Scenarios
         enabled.Value = true;
         BeginServiceRound(Toilets, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+        int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
         for (int i = 0; i < 7; ++i)
         {
             ReleasePaper(i < 4 ? female : male, paper[i], Runner);
@@ -1639,7 +1638,7 @@ internal static partial class Scenarios
         enabled.Value = true;
         BeginExperimentalRound(DoorPool, Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+        int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
         int alerts = Game.NamedAlerts.Count;
         east.Push(10, Runner.OwnerClientId);
         north.Push(10, Fighter.OwnerClientId);
@@ -1680,7 +1679,7 @@ internal static partial class Scenarios
         enabled.Value = true;
         BeginExperimentalRound(DoorPool, Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = original;
-        int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+        int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
         east.Push(10, Runner.OwnerClientId);
         north.Push(10, Fighter.OwnerClientId);
         Tick(Time.time + 6);

@@ -69,7 +69,7 @@ internal static partial class Scenarios
 
             locked.Value = true;
             BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Relight, GameGoal.PrankCall);
-            int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+            int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(!a.CanBeInteractedBy(Runner) && a.IsOnVar.Value && TaskScene.Nearest(Relight, Vector3.zero) == null,
@@ -234,7 +234,7 @@ internal static partial class Scenarios
             // Force a hidden slot, as the existing scenarios do for other service cards.
             locked.Value = true;
             BeginExperimentalRound(CandlePool, GameGoal.RingBell, GameGoal.PlayTape, Candles, GameGoal.OpenSafe);
-            int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+            int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(a.IsOnVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Candles, Vector3.zero) == null &&

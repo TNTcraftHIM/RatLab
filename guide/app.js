@@ -213,13 +213,13 @@ function styleOffer(rats, enabled) {
   return shuffle(stylePool(rats, enabled)).slice(0, 3);
 }
 
-function chefCooldown(rats, presets = timing.chef) {
-  if (rats <= presets[0][0]) return presets[0][1];
-  for (let i = 1; i < presets.length; i++) {
-    const [start, from] = presets[i - 1], [end, to] = presets[i];
-    if (rats <= end) return Math.round((from * (end - rats) + to * (rats - start)) / (end - start));
-  }
-  return presets[presets.length - 1][1];
+function chefCooldown(rats, base = timing.chef[0][1]) {
+  const extra = Math.max(0, Math.min(timing.chef[1][0], rats) - timing.chef[0][0]);
+  return Math.round(base * (45 - extra * 2) / 45);
+}
+
+function autoSlots(rats) {
+  return rats <= 0 ? 0 : Math.max(1, Math.round(rats * 0.4));
 }
 
 function goalLockSeconds(rats, configured = timing.lock) {
@@ -369,13 +369,11 @@ function simulate() {
     allJobs = $("allJobs").checked,
     enabled = jobs.filter((r) => (r.name !== "幽影" || $("wisp").checked) &&
       (r.name !== "塔罗师" || $("tarot").checked)),
-    slots = +$("slots").value;
-  $("slots").disabled = allJobs;
-  $("slotsN").textContent = allJobs ? "已忽略" : slots;
+    slots = autoSlots(rats);
   $("capacityN").textContent = seats;
   $("joinedN").textContent = n;
-  $("roundTimes").textContent = "开局 " + rats + " 只鼠 · 默认基础冷却 " + chefCooldown(rats) +
-    " 秒。任务锁定默认关，若开启，锁定 " + goalLockSeconds(rats) + " 秒。";
+  $("roundTimes").textContent = "开局 " + rats + " 只鼠 · 自动名额 " + (allJobs ? rats : slots) +
+    " 个 · 默认基础冷却 " + chefCooldown(rats) + " 秒 · 任务锁定默认开，锁定 " + goalLockSeconds(rats) + " 秒。";
   $("ratN").textContent = rats;
   $("freeN").textContent = seats - n;
 

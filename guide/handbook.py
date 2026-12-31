@@ -43,10 +43,10 @@ class Handbook:
     def collect_facts(self):
         """Everything handbook.tsv may name in braces. A number of a role is written as {role.key}, like its row in the word table."""
         facts = tuning_defaults()
-        (small, _), _, (large, _) = chef_presets(facts)
+        (small, _), (large, _) = chef_presets(facts)
         facts.update(SmallRats=small, LargeRats=large,
                      GrabLockSeconds=float(source_value("Rules/Balance.cs", r"GrabLockSeconds = ([.\d]+)f")),
-                     slots=int(source_value("Settings/HostOptions.cs", r"\bDefaultSlots = (\d+)")),
+                     slotPercent=int(source_value("Rules/JobDraw.cs", r"\bSlotPercent\s*=\s*(\d+)")),
                      shepherd=draw_rules((ADVANCED / "Rules/JobDraw.cs").read_text(encoding="utf-8"))["shepherd"][0],
                      offers=int(source_value("Rules/ChefOffer.cs", r"third == ChefStyle\.None \? \d : (\d)")))
         facts.update((f"{role}.{key}", value) for role in (name.split(".")[1] for name in (*self.rats, *self.chefs))

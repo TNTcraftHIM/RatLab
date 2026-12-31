@@ -196,7 +196,7 @@ $expectedErrors = @{
     resetGuestWrites = 'Wrong reset state one-reset-match'
     wrongResetCount = 'Wrong reset record count one'
     missingArmCheck = 'host expected one record matching  OK first reset click only arms confirmation'
-    oldConfigInventory = 'one expected one record matching  config keys=130 advanced=127'
+    oldConfigInventory = 'one expected one record matching  config keys=131 advanced=128'
     wrongRoleFrame = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongSettingsCount = "one expected one record matching  $([regex]::Escape($RatLabLayout))"
     wrongPoisonFlag = 'one expected one record matching  OK quick poisoning flag 32, poison traps 64, all features 127'
@@ -580,8 +580,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 numeric=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=135 advanced=127 numeric=67 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=130 advanced=127 numeric=67 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=136 advanced=128 numeric=68 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=131 advanced=128 numeric=68 hostOnly=1 rats=11 styles=8' }
 
         $source = if ($isHost) { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
         $rows += "labels language=$source readonly=$(!$isHost)"
@@ -841,7 +841,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 (Get-FixRowN 'medium:medium.refill' 3 1 3),'E',
                 "F`t$(Get-FixRolePath 'shaman' $true)`t萨满`t1`td=1`t@shaman:shaman",
                 "D`t$(Get-LobbyLabel 'shaman:shaman.note')`t@shaman:shaman.note",
-                (Get-FixRowN 'shaman:shaman.cooldown' 90 1 90),'E',
+                (Get-FixRowN 'shaman:shaman.cooldown' 90 1 90),
+                (Get-FixRowN 'shaman:shaman.stun' 10 10 10),'E',
                 "F`t$(Get-FixRolePath 'magician' $true)`t魔术师`t0`td=1`t@magician:magician",
                 (Get-FixRowN 'magician:magician.cooldown' 20 1 20),
                 (Get-FixRowN 'magician:magician.cost' 15 1 15),'E',
@@ -1044,7 +1045,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'translatedMissing' { $rows = $rows.Replace('Value=总人数/12','Value=Player limit/12') }
                 'wrongTaskOrder' { $rows = $rows.Replace('Value=Both microwaves/On | Value=Both toilets/On','Value=Both toilets/On | Value=Both microwaves/On') }
                 'wrongResetCount' { $rows = $rows -cnotmatch '^reset stage=reset-tasks ' }
-                'oldConfigInventory' { $rows = $rows.Replace('keys=130 advanced=127','keys=126 advanced=123') }
+                'oldConfigInventory' { $rows = $rows.Replace('keys=131 advanced=128','keys=127 advanced=124') }
                 'wrongRoleFrame' { $rows = $rows.Replace("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)") }
                 'wrongSettingsCount' { $rows = $rows.Replace("settings=$RatLabSettings","settings=$($RatLabSettings - 1)") }
                 'wrongPoisonFlag' { $rows = $rows.Replace('poison traps 64','poison traps 32') }

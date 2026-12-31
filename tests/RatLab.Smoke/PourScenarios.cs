@@ -82,7 +82,7 @@ internal static partial class Scenarios
 
             locked.Value = true;
             BeginExperimentalRound(PourPool, GameGoal.RingBell, GameGoal.PlayTape, Pour, GameGoal.OpenSafe);
-            int lockSeconds = GoalLockRules.ScaleSeconds(GoalLockRules.BaseSeconds, Game.RatControllers.Count);
+            int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(!a.IsOpenVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Pour, Vector3.zero) == null &&

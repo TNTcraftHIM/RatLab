@@ -60,9 +60,9 @@
 
 **页签。** 随包模块把内容分进固定页签，每个页签是模块页下的第一层，`P` 行另带 `t=` 写明是哪一个。`ratlab.advanced` 有 `match`、`rats`、`chef` 和 `tasks` 四层，`ratlab.qol` 有 `match`，`ratlab.rooms` 有 `maps`。没有进固定页签的模块列在「更多」。鼠职在 `ratlab.advanced/rats` 下，厨师流派和「厨师通用」`page.common` 在 `ratlab.advanced/chef` 下，基础冷却是 `page.common/page.cooldowns`。所有自带职业和第三方职业都经[职业接口](api.md#职业接口)登记，自带职业直接用自己的名字作键，例如 `ratlab.advanced/rats/shaman`、`ratlab.advanced/chef/gambler`；第三方职业用 `<GUID>.<name>`。11 个开局鼠职和 8 个厨师流派默认全部打开。塔罗师和赌徒分别有一项和三项[技能参数](#身份与技能参数)。
 
-**本局页** `ratlab.advanced/match` 依次是职业对抗 `host.enabled`、任务异化 `host.tasks`，再是 `cage` 和 `harm` 两组。`cage` 组里是开笼时机判定和笼内饥饿加速。`harm` 组里是鼠夹与受伤、鼠夹抹药、药夹毒发时间、毒饵警报和快速下药，抹药关着时不发毒发时间。这些开关都默认开。**任务页** `ratlab.advanced/tasks` 先是「扩展任务池」`host.expanded-goals` 和「随机任务点」`host.goals` 两个 `F`，再是 `extras` 一组，依次为随机复活法阵 `@host.ritual`、[随机电话号码](#随机电话号码) `@host.random-phone` 和任务锁定 `@host.lock`。任务锁定打开后再发一行时长。
+**本局页** `ratlab.advanced/match` 依次是职业对抗 `host.enabled`、任务异化 `host.tasks`，再是 `cage` 和 `harm` 两组。`cage` 组里是开笼时机判定和笼内饥饿加速。`harm` 组里是鼠夹与受伤、鼠夹抹药、药夹毒发时间、毒饵警报和快速下药，抹药关着时不发毒发时间。这些开关都默认开。**任务页** `ratlab.advanced/tasks` 先是「扩展任务池」`host.expanded-goals` 和「随机任务点」`host.goals` 两个 `F`，再是 `extras` 一组，依次为随机复活法阵 `@host.ritual`、[随机电话号码](#随机电话号码) `@host.random-phone` 和任务锁定 `@host.lock`。
 
-扩展任务池依次发送双炉、双厕、偷走戒指和预订牌、回头点灯、扩展任务优先五行 `B`。`[Match] GoalRelight` 和 `[Match] GoalPriority` 默认关，其余三个默认开。全部关闭只抽原版任务。旧 `page.content` 与八项试验开关不进入快照。
+扩展任务池依次发送双炉、双厕、偷走戒指和预订牌、回头点灯、扩展任务优先五行 `B`。`[Match] GoalPriority` 默认关，其余四个默认开。全部关闭只抽原版任务。旧 `page.content` 与八项试验开关不进入快照。
 
 ### 房规翻译标签
 
@@ -330,10 +330,10 @@
 
 ### Numbers
 
-开局数值每局只发一次。[Plugin.Broadcast](../src/RatLab.Advanced/Plugin.cs) 在本局第一次给全员发完 `State` 之后通过 `RoleRuntime.Launch` 发它。整包基础长度为 **11 字节**（5 字节包头 + 6 字节 `Tuning`），后面按本局启用的登记职业逐段追加 `RoleValues`，每个职业多占 `12 + 4 × 项数` 字节。正文依次是两段。
+开局数值每局只发一次。[Plugin.Broadcast](../src/RatLab.Advanced/Plugin.cs) 在本局第一次给全员发完 `State` 之后通过 `RoleRuntime.Launch` 发它。整包基础长度为 **9 字节**（5 字节包头 + 4 字节 `Tuning`），后面按本局启用的登记职业逐段追加 `RoleValues`，每个职业多占 `12 + 4 × 项数` 字节。正文依次是两段。
 
-1. **厨师共享参数**，即整个 [Tuning](../src/RatLab.Advanced/Rules/Tuning.cs)（共 6 字节：`ChefCd`、`ChefMidCd`、`ChefLargeCd`、`BreathSeconds`、`BreathCd`、`CageCd`），按声明顺序每项 1 字节。含义见[身份与技能参数](#身份与技能参数)。
-2. **登记职业的数值**，每个职业一段，一直读到包尾。每段依次是 `ulong` 职业编号（8 字节）、`int` 个数（4 字节），再接这么多个 `int`（每项 4 字节）。数值是除以显示倍率之前的整数，顺序同职业登记时的 `Numbers`。自带职业共 29 项鼠职数值与 35 项厨师流派数值，连同 6 字节共享参数合计 **70 项**同步技能参数。
+1. **厨师共享参数**，即整个 [Tuning](../src/RatLab.Advanced/Rules/Tuning.cs)（共 4 字节：`ChefCd`、`BreathSeconds`、`BreathCd`、`CageCd`），按声明顺序每项 1 字节。含义见[身份与技能参数](#身份与技能参数)。
+2. **登记职业的数值**，每个职业一段，一直读到包尾。每段依次是 `ulong` 职业编号（8 字节）、`int` 个数（4 字节），再接这么多个 `int`（每项 4 字节）。数值是除以显示倍率之前的整数，顺序同职业登记时的 `Numbers`。自带职业共 29 项鼠职数值与 35 项厨师流派数值，连同 4 字节共享参数合计 **68 项**同步技能参数。
 
 - **走 `ReliableFragmentedSequenced`。** 职业装多了会超过单包上限 1296 字节，所以要分片。分片和别的消息走同一条可靠通道，先后不会乱。
 - **参数越界就不进局。** 客机用 `SkillRanges.Valid` 核对 `Tuning` 每一项，任一项越界就丢弃整条。这台电脑本局收不到别的数值，也就一直不进局。
@@ -669,7 +669,7 @@
 
 策反成功后，房主把内鬼的玩家编号随全员 Frame 下发，写在 `MoleOwnerPlusOne`。内鬼死亡时该编号保留。先复活则身份仍跟随该玩家，换人成功才改成新玩家编号。内鬼本人控制活鼠时收到 `Job.Mole` 及报点的 `Wait` 和 `Cooldown`。若帧内职业为内鬼，房主和客机都要求编号非零并且指向收件人。幽灵和旁观者的帧也可携带该编号。其他玩家可在结算时看到内鬼标识。该编号在对局中已同步，不能依靠界面隐藏来保密。
 
-**厨师共享参数不在状态里。** 它们叫 `Tuning`（共 6 字节：`ChefCd`、`ChefMidCd`、`ChefLargeCd`、`BreathSeconds`、`BreathCd`、`CageCd`），随开局的 [`Numbers`](#numbers) 发一次，随后紧接全部登记职业各自的 `RoleValues`（自带职业合计 29 项鼠职数值与 35 项厨师流派数值，连同 6 字节共享参数共 **70 项**同步技能参数）。[Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 定下共享字段的顺序和默认值，同一文件的 `SkillRanges` 定下范围，和面板显示顺序无关，每项 1 字节。各项的玩法含义见[游戏手册](design.md#技能参数)，配置键见[核对生效值](maintenance.md#核对生效值)。
+**厨师共享参数不在状态里。** 它们叫 `Tuning`（共 4 字节：`ChefCd`、`BreathSeconds`、`BreathCd`、`CageCd`），随开局的 [`Numbers`](#numbers) 发一次，随后紧接全部登记职业各自的 `RoleValues`（自带职业合计 29 项鼠职数值与 35 项厨师流派数值，连同 4 字节共享参数共 **68 项**同步技能参数）。[Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 定下共享字段的顺序和默认值，同一文件的 `SkillRanges` 定下范围，和面板显示顺序无关，每项 1 字节。各项的玩法含义见[游戏手册](design.md#技能参数)，配置键见[核对生效值](maintenance.md#核对生效值)。
 
 已有预设传房主保存的值。房主恢复默认后，下局使用默认值。线上任一共享字节超出 `SkillRanges` 范围时，客机会丢弃整条 `Numbers`。
 
@@ -700,7 +700,7 @@
 
 披物时原物挡一次抓捕，交给厨师后配对清零。普通躲碗不需要配对。带鼠替身躲碗时只登记本体，房主拒绝替身迟到的入碗请求和隔碗抓取。厨师揭碗后保留鼠替身，空手再抓时仍可挡一次。碗下主动解除时由房主调用一次原版退碗。
 
-[任务锁定](../src/RatLab.Advanced/GoalLock.cs)默认关闭。开启后，主线完成时照常揭晓下一项，其余主线暂停计星。房主设置的是 7 鼠基准时长（默认 30 秒，可设 1～60 秒）。纯任务局和职业局都由房主按开局实际受控的鼠数[换算一次](../src/RatLab.Advanced/Rules/GoalLockRules.cs)。每多或少一只鼠增减基准的 1/60，四舍五入到整秒，结果限 1～60 秒。客机只按截止时间显示，不再次换算。同一批结算只锁定一次，最后一项直接结算。各端与服务器时间比较 `GoalLockUntil`，重复收到同一帧不会延长锁定。每次锁定按局次与 `GoalLockUntil` 只提示一次开始。左上角在原版短清单下显示剩余秒数。打开任务书或没有短清单时独立显示。瞄准被暂停的任务交互时，各端把对应操作行替换成剩余时间。换目标或到期后由原版重绘，无需新增消息。
+[任务锁定](../src/RatLab.Advanced/GoalLock.cs)默认开启。开启后，主线完成时照常揭晓下一项，其余主线暂停计星。7 鼠基准时长固定 30 秒，纯任务局和职业局都由房主按开局实际受控的鼠数[换算一次](../src/RatLab.Advanced/Rules/GoalLockRules.cs)。每多或少一只鼠增减基准的 1/60，四舍五入到整秒，结果限 1～60 秒。客机只按截止时间显示，不再次换算。同一批结算只锁定一次，最后一项直接结算。各端与服务器时间比较 `GoalLockUntil`，重复收到同一帧不会延长锁定。每次锁定按局次与 `GoalLockUntil` 只提示一次开始。左上角在原版短清单下显示剩余秒数。打开任务书或没有短清单时独立显示。瞄准被暂停的任务交互时，各端把对应操作行替换成剩余时间。换目标或到期后由原版重绘，无需新增消息。
 
 ### 扩展任务进度
 
@@ -723,7 +723,7 @@
 
 ### 个人冷却与屏息
 
-厨师的 `BreathWait` 和 `MoveWait` 为 −1 时，分别表示停用屏息和搬空笼。主技能按 `Style` 判断。隐行者完全显形后开始冷却（隐行者的 `cooldown` 参数，默认 8 秒），`Wait` 为剩余秒数，`Cooldown` 为总秒数。牧羊人同一时间只有一名内鬼，抱住另一只清醒鼠可[直接换人](#重新策反)。内鬼报点、敲锅、机器厨师、追猎、决斗和放逐按开局总鼠数确定基础冷却。[厨师计时器](../src/RatLab.Advanced/Rules/ChefCooldown.cs)在 7、10、13 只鼠的三个设定值间线性插值，四舍五入到整秒。两端以外沿用最近的设定值。三个字段仍传原始设置，`Cooldown` 与 `Wait` 传当次实际值。[屏息](../src/RatLab.Advanced/Stealth.cs)只向厨师本人写入非负有限的 `HiddenUntil`，其余身份为 0。`HiddenActor` 在厨师帧且 `HiddenUntil > 0` 时取本帧 `Actor`，否则为 0。其他玩家通过 `Breath` 事件接收效果。
+厨师的 `BreathWait` 和 `MoveWait` 为 −1 时，分别表示停用屏息和搬空笼。主技能按 `Style` 判断。隐行者完全显形后开始冷却（隐行者的 `cooldown` 参数，默认 8 秒），`Wait` 为剩余秒数，`Cooldown` 为总秒数。牧羊人同一时间只有一名内鬼，抱住另一只清醒鼠可[直接换人](#重新策反)。内鬼报点、敲锅、机器厨师、追猎、决斗和放逐按开局总鼠数确定基础冷却。[厨师计时器](../src/RatLab.Advanced/Rules/ChefCooldown.cs)按单一基础冷却和开局鼠数缩放：`基础 × (1 − (鼠数 − 7) × 2 / 45)`，鼠数夹在 7～13，四舍五入到整秒。`Tuning` 传原始基础冷却，`Cooldown` 与 `Wait` 传当次实际值。[屏息](../src/RatLab.Advanced/Stealth.cs)只向厨师本人写入非负有限的 `HiddenUntil`，其余身份为 0。`HiddenActor` 在厨师帧且 `HiddenUntil > 0` 时取本帧 `Actor`，否则为 0。其他玩家通过 `Breath` 事件接收效果。
 
 格斗家的 `Cooldown` 是爆发和挣脱各自的冷却长度，默认 45 秒。`Wait` 被抱时是挣脱还要等的时间，其余时候是爆发的。`EscapeLock` 为当前厨师的挣脱免疫剩余时间。就绪时同次被抱累计满格斗家的 `escape` 参数（默认 8 次），最后一次发力后尝试原版放手。成功才计挣脱的冷却，并向厨师发 `EffectKind.FighterStun`，眩晕时长取格斗家的 `stun` 参数（默认 1 秒）。`BoostUntil` 只由主动爆发写入。冷却或免疫期间仍能普通挣扎。
 
