@@ -63,8 +63,14 @@ def manual_map_lines(rooms, titles):
         yield f'{number}「{escape(zh)}」（<span lang="en">{escape(en)}</span>）　{escape(note)}'
 
 
+def board_words():
+    """The tab and group names of the settings board, in the core plugin."""
+    return {key: pair for key, pair in translations("api.tsv", ADVANCED.parent / "RatLab.API").items()
+            if key.startswith(("tab.", "group."))}
+
+
 def settings_index(roster=None, rooms=None, maps=None):
-    """Use the game's page assignments and captions, without duplicating a tuning table."""
+    """Use the game's tabs, groups and captions, without duplicating a tuning table."""
     src = ADVANCED
 
     def labels(entries):
@@ -72,48 +78,55 @@ def settings_index(roster=None, rooms=None, maps=None):
 
     duties, styles, roles = load_roster() if roster is None else roster
     text = labels(translations("settings.tsv"))
+    board = labels(board_words())
     host = (src / "Settings/HostOptions.cs").read_text(encoding="utf-8")
     skills = (src / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
-    home = "房间规则 → " + text["page.advanced"]
     index = {}
 
-    def add(section, key, *parts, root=home):
+    def add(section, key, *parts):
         config = f"[{section}] {key}"
         if config in index:
             raise ValueError(f"Duplicate menu entry {config}")
-        index[config] = " → ".join((root, *parts))
+        index[config] = " → ".join(("房间规则", *parts))
 
     qol = labels(translations("qol.tsv", src.parent / "RatLab.QoL"))
-    rescue = "房间规则 → " + qol["page.qol"]
-    add("Room", "Players", qol["room.limit"], root=rescue)
-    add("Cage", "Rescue", qol["rescue.title"], root=rescue)
-    add("Cage", "Sudoku", qol["sudoku.title"], root=rescue)
+    match, cage = board["tab.match"], board["group.cage"]
+    add("Room", "Players", match, qol["room.limit"])
+    add("Cage", "Rescue", match, cage, qol["rescue.title"])
+    add("Cage", "Sudoku", match, cage, qol["sudoku.title"])
 
     options = {field: (section, key, text[label], detail) for field, section, key, label, detail in re.findall(
         r'(_\w+) = new Option\(config, "(\w+)", "(\w+)", "([^"]+)"(?:, detail: (\w+))?', host)}
     role_pages = {}
 
+    def rows(body, *page):
+        for field in re.findall(r'\b(_\w+)\.Draw\(', body):
+            if field in options:
+                section, key, caption, detail = options[field]
+                add(section, key, *page, caption)
+                if detail:
+                    visit(detail, *page, caption)
+
     def visit(method, *page):
+        if method in ("Rats", "Chefs"):
+            if method in role_pages:
+                raise ValueError(f"Duplicate role page {method}")
+            role_pages[method] = page
         body = host.split(f"void {method}(Panel panel)", 1)[1].split("\n    }", 1)[0]
-        for field in re.findall(r'\b(_\w+)\.Draw\(panel', body):
-            section, key, caption, detail = options[field]
-            add(section, key, *page, caption)
-            if detail:
-                visit(detail, *page, caption)
+        # A group has its name on the board. A card has none, so its rows sit right under the tab.
+        blocks = re.compile(r'panel\.(Group|Card)\("(\w+)", \w+ =>\n        \{(.*?)\n        \}\);', re.S)
+        rows(blocks.sub("", body), *page)
+        for kind, key, lines in blocks.findall(body):
+            rows(lines, *page, *([board["group." + key]] if kind == "Group" else []))
+        for label, child in re.findall(r'panel\.Page\(Text, "([^"]+)", (\w+)\)', body):
+            visit(child, *page, text[label])
 
-        for label, child in re.findall(r'panel.Page\(Text, "([^"]+)", (\w+)\)', body):
-            if child in ("Rats", "Chefs"):
-                if child in role_pages:
-                    raise ValueError(f"Duplicate role page {child}")
-                role_pages[child] = (*page, text[label])
-            else:
-                visit(child, *page, text[label])
-
-    visit("Draw")
-    role_page = text["host.enabled"]
-    add("Match", "SkillSlots", role_page, text["rats.slots"] + "（关闭全员职业后显示）")
-    add("Match", "GoalLockSeconds", text["host.tasks"], text["map.lock-time"] + " · 开启任务锁定后显示")
-    add("Match", "PoisonSeconds", role_page, text["trap.poison-seconds"] + " · 开启" + text["host.poison-traps"] + "后显示")
+    for tab, method in re.findall(r"panel\.Tab\(Panel\.Tab(\w+), (\w+)\)", host):
+        visit(method, board["tab." + tab.lower()])
+    tasks = board["tab.tasks"]
+    add("Match", "SkillSlots", match, text["host.enabled"], text["rats.slots"] + "（关闭全员职业后显示）")
+    add("Match", "GoalLockSeconds", tasks, text["map.lock-time"] + " · 开启任务锁定后显示")
+    add("Match", "PoisonSeconds", match, board["group.harm"], text["trap.poison-seconds"] + " · 开启" + text["host.poison-traps"] + "后显示")
 
     # Host-only sliders are referenced by variable inside the role arrays.
     sliders = {var: (key, label) for var, key, label in re.findall(
@@ -128,13 +141,12 @@ def settings_index(roster=None, rooms=None, maps=None):
             # A role with its own class has its own section in the config file, named after the role.
             if (role := key.lower()) in own:
                 numbers, words = own_numbers(role), own_words(role)
-                add(role, "Enabled", *page, f"{name}（右侧开关）")
+                add(role, "Enabled", *page, f"{name}（名单上的开关）")
                 for number in numbers:
                     add(role, number, *page, name, words[f"{role}.{number}"][0])
                 continue
-            body = arrays.get(key, "")
-            note = "右侧开关" if body else "右侧开关，详情仅有说明"
-            add(section, key, *page, f"{name}（{note}）")
+            body = arrays[key]
+            add(section, key, *page, f"{name}（名单上的开关）")
             for field, label in bindings.findall(body):
                 add("Skills", field, *page, name, text[label])
             for var, (field, label) in sliders.items():
@@ -145,7 +157,7 @@ def settings_index(roster=None, rooms=None, maps=None):
     faces = labels(translations("tarot.tsv"))
     groups = dict(re.findall(r"TarotCard\[\]\s+(\w+)\s*=\s*\{([^}]+)\}", tarot))
     targets = dict(re.findall(r"void (\w+)\(Panel panel\)\s*=>\s*DrawGroup\(panel, (\w+)\)", tarot))
-    odds_page = (*role_pages["Rats"], roles["job.tarot"][0], text["page.odds"])
+    odds_page = (*role_pages["Rats"], roles["job.tarot"][0])
     for label, method in re.findall(r'panel.Page\(Text, "([^"]+)", (\w+)\)', tarot):
         for card in re.findall(r"TarotCard\.(\w+)", groups[targets[method]]):
             add("Tarot", card, *odds_page, text[label], faces[card.lower() + ".name"])
@@ -158,40 +170,41 @@ def settings_index(roster=None, rooms=None, maps=None):
         add("Skills", field, *role_pages["Chefs"], roles["style.listen"][0],
             text["page.listen-follow"], text[label])
     cooldowns, common = skills.split("_cooldowns = new[]", 1)[1].split("};", 1)
+    tools = *role_pages["Chefs"], text["page.common"]
     for key, label in bindings.findall(cooldowns):
-        add("Skills", key, role_page, text["page.common"], text["page.cooldowns"], text[label])
+        add("Skills", key, *tools, text["page.cooldowns"], text[label])
     for key, label in bindings.findall(common):
-        add("Skills", key, role_page, text["page.common"], text[label])
+        add("Skills", key, *tools, text[label])
 
-    # Rooms has its own configuration and sits next to Advanced on the root menu.
+    # Rooms has its own configuration and its own tab.
     room = labels(translations("rooms.tsv", ROOMS) if rooms is None else rooms)
     plugin = (ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")
 
     def choices(name):
         return [room[key] for key in room_labels(plugin, name)]
 
-    root = "房间规则 → " + room["rooms.menu"] + " → " + room["rooms.select"]
+    root = board["tab.maps"], room["rooms.select"]
     original, custom = choices("Modes")
     keep, random, manual, annex, remix = choices("Variants")
-    restaurant = " → ".join((root, original, room["rooms.choose"]))
-    add("Match", "Mode", f"{original} · {custom} · {original}默认{keep}。{room['rooms.challenge']}", root=root)
+    restaurant = *root, original, room["rooms.choose"]
+    add("Match", "Mode", *root, f"{original} · {custom} · {original}默认{keep}。{room['rooms.challenge']}")
     # One saved room number has three distinct menu routes. Keep each route searchable on its own.
     titles, pool = restaurant_maps() if maps is None else maps
     names = {number: room[key] for number, key in titles.items()}
-    index["[Match] Room"] = "\n".join((
-        f"{restaurant} → {random} · {' · '.join(names[n] for n in pool)}",
-        f"{restaurant} → {manual} → {room['rooms.map']} · {' · '.join(names.values())}",
-        f"{restaurant} → {annex} → {room['rooms.annex']} · {' · '.join(choices('Annexes'))}",
+    index["[Match] Room"] = "\n".join(" → ".join(("房间规则", *restaurant, *route)) for route in (
+        (f"{random} · {' · '.join(names[n] for n in pool)}",),
+        (manual, f"{room['rooms.map']} · {' · '.join(names.values())}"),
+        (annex, f"{room['rooms.annex']} · {' · '.join(choices('Annexes'))}"),
     ))
-    add("Match", "Screen", original, room["rooms.screen"] + " · " + room["rooms.screens"], root=root)
-    add("Match", "Drawing", room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)), root=root)
-    add("Match", "Layout", remix, room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"], root=restaurant)
+    add("Match", "Screen", *root, original, room["rooms.screen"] + " · " + room["rooms.screens"])
+    add("Match", "Drawing", *root, room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)))
+    add("Match", "Layout", *restaurant, remix, room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"])
     return index
 
 
 def setting_search_names(settings, rooms):
     """English menu labels resolve to the same paths as their Chinese counterparts."""
-    return {en.lower(): zh for table in (translations("settings.tsv"), rooms)
+    return {en.lower(): zh for table in (translations("settings.tsv"), rooms, board_words())
             for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
 
 
