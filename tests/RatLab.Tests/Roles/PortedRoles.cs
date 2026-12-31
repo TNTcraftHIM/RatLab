@@ -13,5 +13,5 @@ internal static class PortedRoles
         new RoleCard(Job.Shaman, RoleDuty.Support),
         new RoleCard(Job.Wisp, RoleDuty.Ranger),
         new RoleCard(Job.Trickster, RoleDuty.Vanguard, repeatable: true)
-    }, System.Array.Empty<(ChefStyle, int)>());
+    }, new[] { (ChefStyle.Gambler, 1) });
 }

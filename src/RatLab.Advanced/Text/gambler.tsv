@@ -1,0 +1,9 @@
+key	Chinese (Simplified)	English
+gambler	赌徒	Gambler
+gambler.use	空手按 {key}，把附近的一只鼠拉进猜碗局。	Press {key} empty-handed to pull a nearby rat into the bowl game.
+gambler.tip	厨师和老鼠都要选碗。猜错后老鼠会立刻逃跑。	Both sides choose a bowl. A wrong guess lets the rat run at once.
+gambler.cooldown	猜碗冷却（秒）	Bowl-game cooldown (s)
+gambler.range	选鼠范围（米）	Rat selection range (m)
+gambler.time	猜碗时限（秒）	Guessing time (s)
+gambler.action	猜碗	Bowl game
+gambler.ready	拉一只附近的鼠进猜碗局	Pull a nearby rat into the bowl game
