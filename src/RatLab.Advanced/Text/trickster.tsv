@@ -12,3 +12,4 @@ trickster.ready	最多 6 只分身 · 冲刺加速 {boost} 秒	Up to 6 decoys ·
 trickster.bowl	最多 6 只同款假碗 · 冲刺加速 {boost} 秒	Up to 6 matching decoy bowls · Sprint boost for {boost}s
 trickster.active	冲刺加速 +{acceleration}%	Sprint acceleration +{acceleration}%
 trickster.hidden	先离开藏身处或管道	Leave your hiding spot or pipe first.
+trickster.no-room	这里放不下，换个宽敞的地方	Not enough room here. Try a wider spot.

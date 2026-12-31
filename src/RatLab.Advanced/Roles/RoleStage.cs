@@ -16,21 +16,23 @@ internal sealed class RoleStage : IRoleSeat
     private readonly Func<PlayerController> _me;
     private readonly Func<ulong, PlayerController> _body;
     private readonly Action<string> _say;
+    private readonly Action<string> _refuse;
     private readonly Func<string, string> _binding;
     private readonly Dictionary<ulong, RoleSheet> _sheets = new();
     private readonly HashSet<Role> _failed = new();
     private RoleView _view;
     private double _until, _readyAt;
 
-    // me 是自己此刻的身体，body 按联机编号找别人的。say 在左下角写一行字，binding 按动作名给出当前按键。
+    // me 是自己此刻的身体，body 按联机编号找别人的。say 在左下角写一行字，refuse 附带否定反馈，binding 按动作名给出当前按键。
     internal RoleStage(IRoleWire wire, Func<double> now, Func<PlayerController> me, Func<ulong, PlayerController> body,
-        Action<string> say, Func<string, string> binding)
+        Action<string> say, Func<string, string> binding, Action<string> refuse = null)
     {
         _wire = wire;
         _now = now;
         _me = me;
         _body = body;
         _say = say;
+        _refuse = refuse;
         _binding = binding;
     }
 
@@ -153,6 +155,12 @@ internal sealed class RoleStage : IRoleSeat
     {
         if (_sheets.TryGetValue(key, out var sheet))
             Say(sheet, words);
+    }
+
+    internal void Refuse(ulong key, string words)
+    {
+        if (_sheets.TryGetValue(key, out var sheet))
+            (_refuse ?? _say)(sheet.Fill(sheet.Role.Words[words], _binding));
     }
 
     private void Say(RoleSheet sheet, string words) => _say(sheet.Fill(sheet.Role.Words[words], _binding));

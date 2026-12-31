@@ -12,7 +12,9 @@ swap.miss	没有可换位的队友	No teammate to swap with
 swap.name	队友	a teammate
 swap.self	和{0}换位，饱食度 −{1}%	Swapped with {0}. Fullness −{1}%.
 swap.body	{0}换走了你的身体！	{0} moved your body!
+swap.body-held	{0}换走了你的身体，你被抓着！	{0} moved your body! You're caught!
 swap.other	{0}和你换了位置！	{0} swapped places with you!
+swap.held	{0}和你换了位置，你被抓着！	{0} swapped with you! You're caught!
 thunder.chef	东西被雷打落，快捡！	Lightning! Pick it back up!
 thunder.team	落雷命中，厨师松手了！	Lightning! The chef let go.
 recall.cancel	折返已取消	Return cancelled

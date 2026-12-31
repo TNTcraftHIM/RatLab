@@ -166,14 +166,18 @@ internal static partial class Jobs
     // 只有格斗家成功挣脱才会开启厨师免疫。普通拉扯不触发免疫，也不受它限制。
     private static float EscapeLock => Mathf.Max(0, _escapeUntil - Time.time);
 
+    internal static double EscapeReadyAt(ulong id) => _cooldowns?.EscapeReadyAt(id) ?? 0d;
+
     private static bool Escape(RatController rat, ChefController chef, double now, float cooldown)
     {
-        if (EscapeLock > 0 || !_cooldowns.TryEscape(Plugin.Seat(rat), now, cooldown, () =>
+        ulong id = Plugin.Seat(rat);
+        if (EscapeLock > 0 || !_cooldowns.TryEscape(id, now, cooldown, () =>
             Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds)))
             return false;
         _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
         ChefStun.Apply(chef, now);
         Session.Emit(new Cast { Kind = EffectKind.FighterStun, Actor = chef.NetworkObjectId, Start = now }, chef.OwnerClientId);
+        Fighter.Escaped(id, now + cooldown);
         return true;
     }
 

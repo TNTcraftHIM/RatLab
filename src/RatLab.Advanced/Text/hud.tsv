@@ -19,6 +19,8 @@ wildcard.return	归位后轮换	Switch on return
 wildcard.switching	轮换中	Switching
 wildcard.gap	空档	No skill
 wildcard.switch	自动	Auto
+wildcard.rotated	新技能：{0}	New skill: {0}
+wildcard.rotated-none	轮空，暂无技能	No skill this turn
 meter.caged	笼内不能用	Not while caged
 meter.cooldown	冷却 {0} 秒	Cooldown {0}s
 meter.ready	就绪	Ready
@@ -122,6 +124,7 @@ glide.fast	冲刺更费体力 · 低头俯冲，抬头或后拉升高	Sprint cos
 glide.wall	低头俯冲，抬头或后拉升高 · 失速时低头加速	Look up or pull back to climb. Dive to recover from a stall.
 glide.sprint	低头俯冲，抬头或后拉升高 · 按住 {0} 冲刺	Look down to dive, up to climb. Hold {0} to sprint.
 chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
+chef.stunned	被挣脱了，{0:0.#} 秒不能动	Rat broke free! Stunned for {0:0.#}s
 chef.empty-hands	空手才能施放	Free your hands to use your ability.
 chef.breath-empty	空手才能屏息	Free your hands to hold your breath.
 chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Standing or using your skill reveals you.

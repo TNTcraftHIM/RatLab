@@ -455,6 +455,10 @@ internal static partial class Session
                 reader.ReadValueSafe(out role);
                 Inbox?.OnSay(role, Encoding.UTF8.GetString(Rest(reader)));
                 break;
+            case Message.Refuse:
+                reader.ReadValueSafe(out role);
+                Inbox?.OnRefuse(role, Encoding.UTF8.GetString(Rest(reader)));
+                break;
             case Message.Away:
                 reader.ReadValueSafe(out ulong body);
                 reader.ReadByteSafe(out byte away);

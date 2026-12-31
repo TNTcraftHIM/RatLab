@@ -36,7 +36,7 @@ internal sealed class RoleTable : IRoleWire, IDisposable
         Run = new RoleRun(Owner, Sheet, Clock, Life, this, () => Current);
         foreach (ulong id in new[] { Owner, Watcher })
             Stages[id] = new RoleStage(this, () => Now, () => id == Owner ? Current : null, owner => owner == Owner ? Current : null,
-                text => Log.Add($"{id} say {text}"), _ => "G");
+                text => Log.Add($"{id} say {text}"), _ => "G", text => Log.Add($"{id} refuse {text}"));
     }
 
     internal RoleStage Mine => Stages[Owner];
@@ -74,6 +74,7 @@ internal sealed class RoleTable : IRoleWire, IDisposable
             pair.Value.Signal(role, owner, code, data, pair.Key);
     }
     public void Say(ulong to, ulong role, string key) => Stages[to].Say(role, key);
+    public void Refuse(ulong to, ulong role, string key) => Stages[to].Refuse(role, key);
     public void Numbers(IReadOnlyList<RoleValues> roles) { }
     public void Away(ulong body, bool away) { }
 
@@ -101,6 +102,7 @@ internal sealed class TableLogic : RoleLogic
     internal new float Cooldown => base.Cooldown;
     internal new float Number(RoleNumber number) => base.Number(number);
     internal new void Say(string key) => base.Say(key);
+    internal new void Refuse(string key) => base.Refuse(key);
     internal new void Stop() => base.Stop();
     internal new void Occupy(PlayerController player) => base.Occupy(player);
     internal new void Release(PlayerController player) => base.Release(player);

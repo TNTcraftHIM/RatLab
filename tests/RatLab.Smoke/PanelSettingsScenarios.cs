@@ -459,13 +459,9 @@ internal static partial class Scenarios
             ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
             ("ListenScanTenths", 15), ("ListenRootTenths", 6), (nameof(Tuning.GambleSeconds), 8),
             (nameof(Tuning.FighterTugs), 10), (nameof(Tuning.DuelStunTenths), 30) };
-        var portedOld = new[]
-        {
-            ("scout.rest", 12), ("scarecrow.watch", 12), ("glider.glide-cost", 25),
-            ("medium.reserve", 10), ("medium.rest", 10), ("listen.scan", 15),
-            ("listen.root", 6), ("gambler.time", 8), ("fighter.escape", 10),
-            ("gunslinger.stun", 30)
-        };
+        var portedOld = new[] { ("scout.rest", 12), ("scarecrow.watch", 12), ("glider.glide-cost", 25),
+            ("glider.glide-drop", 9), ("medium.reserve", 10), ("medium.rest", 10), ("listen.scan", 15),
+            ("listen.root", 6), ("gambler.time", 8), ("fighter.escape", 10), ("gunslinger.stun", 30) };
         var unportedNames = new HashSet<string>(TuningSettings.Select(f => f.Name));
         var unportedOld = old.Where(entry => unportedNames.Contains(entry.Item1)).ToArray();
         var roles = MatchOption("Enabled");

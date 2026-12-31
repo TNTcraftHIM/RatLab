@@ -525,8 +525,16 @@ internal static class FieldEffects
         var forward = chef.CharacterController.transform.forward;
         Emit(chef, EffectKind.Scarecrow, (float)(System.Math.Atan2(forward.x, forward.z) * 180 / System.Math.PI));
     }
-    public static bool TryDecoy(RatController rat, float heading) =>
-        rat.IsGroundedOrClimbing && Emit(rat, EffectKind.Rat, heading);
+    public static bool TryDecoy(RatController rat, float heading, out bool blocked)
+    {
+        blocked = false;
+        if (!rat.IsGroundedOrClimbing)
+            return false;
+        if (Emit(rat, EffectKind.Rat, heading))
+            return true;
+        blocked = true;
+        return false;
+    }
 
     internal static bool CopyBowls(Transform[] anchors, RatEnterable bowl)
     {
@@ -706,7 +714,20 @@ internal static class FieldEffects
         if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)
             Recall.Apply(cast);
         if (cast.Kind == EffectKind.Swapped)
+        {
             UiProbe.SwapNotices++;
+            var me = GameManager.instance.GetControlledPlayerController();
+            bool spirit = me is GhostController;
+            bool held = cast.Yaw != 0f || (me is RatController mouse && mouse.IsHeldByChef);
+            string other = Words.Events["swap.name"];
+            foreach (var player in GameManager.instance.AllPlayerControllers)
+                if (player && player.IsSpawned && player.NetworkObjectId == cast.Actor)
+                {
+                    other = SwapRules.DisplayName(player.UserNameVar.Value.ToString()) ?? other;
+                    break;
+                }
+            NativeHud.Announce(Words.Events.Format(HudCueRules.SwappedKey(spirit, held), other), urgent: held);
+        }
     }
 }
 

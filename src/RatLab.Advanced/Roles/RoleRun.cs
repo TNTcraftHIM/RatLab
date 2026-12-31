@@ -158,6 +158,13 @@ internal sealed class RoleRun : IRoleHost
         _wire.Say(Owner, Role.Key, key);
     }
 
+    public void Refuse(string key)
+    {
+        if (!Role.Words.Contains(key))
+            throw new ArgumentException($"RatLab.{Role.Words.Name}.tsv has no row '{key}'.");
+        _wire.Refuse(Owner, Role.Key, key);
+    }
+
     public void SignalSelf(byte code, byte[] data) => _wire.Signal(Owner, Role.Key, Owner, code, data);
 
     public void SignalTo(PlayerController player, byte code, byte[] data)

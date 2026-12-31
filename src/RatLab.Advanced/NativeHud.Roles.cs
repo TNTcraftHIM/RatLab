@@ -41,7 +41,7 @@ internal static partial class NativeHud
     // 被动职业没有「能不能按」，它自己写了右侧短字就一直用自己的，被抱住和不能行动时也留着。
     private static bool OwnBar(Role role) => role is { Passive: true } && RoleRuntime.View.Status != null;
 
-    private static void DrawRole(Role role, PlayerController actor, in Frame state, float active, float wait, bool refresh)
+    private static void DrawRole(Role role, PlayerController actor, in Frame state, float active, float wait, float grip, bool refresh)
     {
         // 首份状态可能比数值先到，那时先只写名字。
         var sheet = RoleRuntime.Sheet;
@@ -58,17 +58,21 @@ internal static partial class NativeHud
         // 主动职业眩晕时不会画到这里，保留自己那条的被动职业会。
         bool free = reason == Situation.None && !cooling && own == null && !(role.Passive && RatStatus.Stunned(actor));
         bool ready = free && !role.Passive;
+        bool chefStunned = actor is ChefController stunChef && ChefStun.Active(stunChef);
+        bool noGrab = role.Side == RoleSide.Chef && grip > 0f && !Recall.Pending(state.Actor);
         // 装满是多少秒，没有储备的职业是 0。
         float full = role.Reserve is { } reserve && sheet != null ? sheet.Of(reserve.Seconds) : 0f;
 
         if (_roleSpan.Until != state.BoostUntil)
             _roleSpan = (state.BoostUntil, active);
-        float ratio = view.Fill ?? (
-            active > 0f ? float.IsInfinity(active) ? 1f : active / (full > 0f ? full : _roleSpan.Total) :
-            reason != Situation.None ? 0f :
-            role.Passive ? 1f :
-            role.Reserve != null ? full > 0f ? state.Energy / full : 0f :
-            wait > 0f ? float.IsInfinity(wait) ? 0f : 1f - wait / state.Cooldown : 1f);
+        float ratio = noGrab
+            ? Mathf.Clamp01(1f - grip / Mathf.Max(Balance.GrabLockSeconds, Fighter.StunSeconds))
+            : view.Fill ?? (
+                active > 0f ? float.IsInfinity(active) ? 1f : active / (full > 0f ? full : _roleSpan.Total) :
+                reason != Situation.None ? 0f :
+                role.Passive ? 1f :
+                role.Reserve != null ? full > 0f ? state.Energy / full : 0f :
+                wait > 0f ? float.IsInfinity(wait) ? 0f : 1f - wait / state.Cooldown : 1f);
         _primary.Fill(ratio);
         bool hunt = active > 0f && role == RoleRuntime.Of(ChefStyle.Hunter);
         if (!refresh)
@@ -85,15 +89,34 @@ internal static partial class NativeHud
         }
 
         string key = role.Passive || hunt || (!ready && (active == 0f || own != null)) ? null : HudArt.Binding(input);
-        _primary.Tint(SkillColor(free && key != Unbound, view.Glow ?? active > 0f));
+        _primary.Tint(SkillColor(free && !chefStunned && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Hint(sheet, view, line) : null;
         if (hunt && hint != null && view.Hint is "hunter.follow" or "hunter.analyze")
             hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
                 HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
+        if (hint != null && view.Hint is "fighter.escape-wait" or "fighter.escape-only")
+            hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
+                Math.Max(1, FighterView.EscapeSeconds));
         if (OwnBar(role))
         {
             value = view.Status;
-            hint ??= own != null ? (own.Length == 0 || sheet == null ? "" : Line(sheet, own)) : "";
+            if (hint == null)
+            {
+                string situationHint = null, situationStatus = null;
+                if (reason != Situation.None)
+                {
+                    var why = Array.Find(Reasons, item => (item.Flag & reason) != 0);
+                    situationStatus = why.Status;
+                    situationHint = why.Hint != null && !(why.Flag == Situation.Carrying && role.Side == RoleSide.Chef)
+                        ? why.Hint : null;
+                }
+                string fallback = HudCueRules.OwnBarFallbackKey(
+                    actor is RatController rat && Puppet.IsShell(rat),
+                    RatStatus.Stunned(actor),
+                    situationHint, situationStatus);
+                hint = fallback != null ? Text[fallback]
+                    : own != null && own.Length > 0 && sheet != null ? Line(sheet, own) : "";
+            }
         }
         else if (reason != Situation.None)
         {
@@ -136,6 +159,11 @@ internal static partial class NativeHud
             key = ActionPrompt(Hunt.CanAnalyze ? UseControl : null, action);
             if (Hunt.CanAnalyze)
                 hint = action == null ? MissingBinding : HunterAnalyzeHint(action, key);
+        }
+        if (noGrab)
+        {
+            value = Text.Format("meter.no-grab", grip);
+            hint = Text["chef.no-grab"];
         }
         _primary.Label(role.Words[role.Name], value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);

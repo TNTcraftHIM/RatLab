@@ -6,6 +6,7 @@ namespace RatLab.Advanced;
 internal sealed class Shaman : RoleLogic
 {
     internal static readonly TextTable Text = new(typeof(Shaman), "shaman");
+    internal const byte Result = 1;
 
     [BuiltInRole]
     internal static RoleInfo Info => new("shaman", Text)
@@ -15,14 +16,30 @@ internal sealed class Shaman : RoleLogic
         Cooldown = new RoleNumber("cooldown", initial: 90, min: 10, max: 180),
         AllowWhile = Situation.Busy,
         Logic = () => new Shaman(),
-        View = () => new ShamanView()
+        View = () => new ShamanView(),
+        Received = ShamanView.Receive
     };
 
-    protected override bool OnUse(in RoleUse use) => Powers.TryThunder(Rat);
+    protected override bool OnUse(in RoleUse use)
+    {
+        if (!Powers.TryThunder(Rat, out var outcome))
+            return false;
+        SignalSelf(Result, outcome);
+        return true;
+    }
 }
 
 internal sealed class ShamanView : RoleView
 {
+    // 放完落雷后无论厨师有没有东西，都在左下向萨满报告本次结果。
+    internal static void Receive(RoleSignal signal)
+    {
+        if (signal.Code != Shaman.Result)
+            return;
+        string text = signal.Read<ThunderOutcome>().Describe(key => Shaman.Text[key], (key, count) => Shaman.Text.Format(key, count));
+        NativeHud.Say(text, HudCueRules.ReadSeconds(text, 2f));
+    }
+
     // 冷却时都不写，技能条照常倒数。
     protected override string Status() => Wait > 0f ? null : Shaman.Text["shaman.action"];
     protected override string Hint() => Wait > 0f ? null : "shaman.ready";

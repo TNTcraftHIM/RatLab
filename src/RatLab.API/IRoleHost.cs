@@ -21,6 +21,7 @@ internal interface IRoleHost : IRoleWords
     void Stop();
     void Occupy(PlayerController player);
     void Release(PlayerController player);
+    void Refuse(string key);
     void SignalSelf(byte code, byte[] data);
     void SignalTo(PlayerController player, byte code, byte[] data);
     void SignalAll(byte code, byte[] data);

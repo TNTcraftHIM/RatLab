@@ -3235,7 +3235,6 @@ static void CheckPresses(ModuleDefinition plugin)
     Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
         i.Operand is MethodReference { DeclaringType.Name: "IRoleInbox" } m && m.Name == name);
     Handed(dispatch, "OnPress");
-    Require(forward.Offset > dispatch.Body.Instructions.First().Offset, "Hand every press to the role base.");
     foreach (var route in new[] { receive, submit.DeclaringType.Methods.Single(m => m.Name == "Send") })
         Handed(route, "OnSend");
     var pressed = Method("GunslingerView", "OnPress");

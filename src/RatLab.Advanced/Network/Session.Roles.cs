@@ -94,6 +94,22 @@ internal static partial class Session
             Post(to, packet);
         }
 
+        public void Refuse(ulong to, ulong role, string key)
+        {
+            if (!CanSend(to) || !Roles)
+                return;
+            if (to == _network.LocalClientId)
+            {
+                Inbox?.OnRefuse(role, key);
+                return;
+            }
+            byte[] text = Encoding.UTF8.GetBytes(key);
+            using var packet = Packet(Message.Refuse, sizeof(ulong) + text.Length);
+            packet.WriteValueSafe(role);
+            packet.WriteBytesSafe(text);
+            Post(to, packet);
+        }
+
         public void Numbers(IReadOnlyList<RoleValues> roles)
         {
             if (!Roles || !_host)

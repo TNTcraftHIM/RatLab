@@ -27,7 +27,7 @@ internal static partial class NativeHud
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Unavailable, bool Interacting,
-        double JumpUntil, string Taunt) _lastSkill;
+        double JumpUntil, string Taunt, bool ChefStunned, bool NoGrab) _lastSkill;
     private static SlicedFilledImage _struggleBar;
     private static Image _struggleTrack;
     private static Color _trackColor;
@@ -49,7 +49,10 @@ internal static partial class NativeHud
     private static Cue _lastCue;
     private static CloakPhase _lastCloak;
     private static bool _cooling;
-    private static string _pending, _language;
+    private static string _pending, _language, _bannerText;
+    private static float _bannerUntil;
+    private static bool _bannerUrgent;
+    private static WildcardCueState _wildcardCue;
     private static readonly Color Amber = new Color32(255, 201, 72, 255);
     private static readonly Color Speed = new Color32(129, 232, 148, 255);
     private static readonly Color Unavailable = new Color32(165, 170, 177, 255);
@@ -237,8 +240,9 @@ internal static partial class NativeHud
         _lastCue = Cue.None;
         _lastCloak = CloakPhase.None;
         _cooling = false;
-        _until = _denied = _pop = _nextText = 0;
-        _pending = null;
+        _until = _denied = _pop = _nextText = _bannerUntil = 0;
+        _pending = _bannerText = null;
+        _bannerUrgent = false;
         RoleIntro.Hide();
         Hide();
         ChefChoiceHud.Reset();
@@ -304,8 +308,9 @@ internal static partial class NativeHud
             return;
         _language = language;
         _watchingHint = null;
-        _nextText = _until = 0;
-        _pending = null;
+        _nextText = _until = _bannerUntil = 0;
+        _pending = _bannerText = null;
+        _bannerUrgent = false;
         HudArt.ClearBindings();
         if (InputController.instance)
             InputController.instance.ClearBindingDisplayCache();
@@ -337,6 +342,25 @@ internal static partial class NativeHud
         RefreshLanguage();
         _pending = text;
         _until = Time.unscaledTime + duration;
+    }
+
+    internal static void Refused(string text)
+    {
+        Denied();
+        Say(text, HudCueRules.ReadSeconds(text, 2f));
+    }
+
+    // 突发变化（如被魔术师换走、百变鼠换招）用正中横幅，不顶掉仍在显示的紧急提醒。
+    internal static void Announce(string text, bool urgent = false, float duration = 0f)
+    {
+        RefreshLanguage();
+        float now = Time.unscaledTime;
+        if (!HudCueRules.CanShowBanner(urgent, now, _bannerUrgent, _bannerUntil))
+            return;
+        _bannerText = text;
+        _bannerUrgent = urgent;
+        _bannerUntil = now + (duration > 0f ? duration : HudCueRules.ReadSeconds(text, 1.5f));
+        _nextText = 0f;
     }
 
     private static void ClearNotice(ref GameMessageElement notice)
@@ -594,6 +618,7 @@ internal static partial class NativeHud
         var area = view.rect;
         if (!playing)
         {
+            HudCueRules.ObserveWildcard(Session.Epoch, false, 0d, server, ref _wildcardCue);
             _result.ShowText(ref top, null);
             PlaceRoot(screen, view, area, chef, ghost, top);
             ShowObjectives(null);
@@ -675,9 +700,11 @@ internal static partial class NativeHud
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
+        float chefStun = chef && actor is ChefController stunChef ? ChefStun.Left(stunChef) : 0f;
+        bool noGrab = chef && grip > 0f && !Recall.Pending(state.Actor);
         var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
             state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, jumpUntil,
-            tug ? HudArt.Binding("Taunt", pathOnly: true) : null);
+            tug ? HudArt.Binding("Taunt", pathOnly: true) : null, chefStun > 0f, noGrab);
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak;
         // 和房主采用相同的先后：被抱时也能放的技能先试，此刻放不成才写怎么挣扎。一次按键不能提示两个动作。
         bool struggling = tug && (role == null || !RoleGate.TakesTug(role) || cooling || RoleRuntime.View.BlockedBy != null);
@@ -716,10 +743,20 @@ internal static partial class NativeHud
                     state.Job == Job.None ? Text["wildcard.gap"] : Text["wildcard.switch"]);
             }
         }
-        if (TryDrawShepherdCallout(cue))
+        var (warnWildcard, rotatedWildcard) = HudCueRules.ObserveWildcard(Session.Epoch, wildcard, state.RotationAt, server,
+            ref _wildcardCue);
+        if (warnWildcard && AudioManager.instance)
+            AudioManager.instance.Popup_Appear.Play();
+        if (rotatedWildcard)
+        {
+            string switched = state.Job == Job.None ? Text["wildcard.rotated-none"]
+                : Text.Format("wildcard.rotated", Words.JobName(state.Job));
+            Announce(switched, urgent: false, duration: HudCueRules.ReadSeconds(switched, 1.5f));
+        }
+        if (chefStun <= 0f && TryDrawShepherdCallout(cue))
             _callout.localScale *= calloutScale;
         else
-            Feedback(state, chef, cue, signal, refresh, calloutScale);
+            Feedback(state, chef, chefStun, cue, signal, refresh, calloutScale);
         _result.ShowText(ref top, now < _until ? _pending : null);
         PlaceRoot(screen, view, area, chef, ghost, top);
         // 傀儡师的 BoostUntil 给脱身加速和效果栏，技能条是否正在生效看当前是否披着伪装。
@@ -731,7 +768,7 @@ internal static partial class NativeHud
             // 普通鼠没有技能条，有些被动职业保留自己的条。被抱时的操作说明都要写。
             bool own = OwnBar(role);
             if (own)
-                DrawRole(role, actor, state, roleActive, wait, refresh);
+                DrawRole(role, actor, state, roleActive, wait, grip, refresh);
             DrawHeld(state, primary && !own, wait, age, refresh);
             return;
         }
@@ -772,7 +809,7 @@ internal static partial class NativeHud
 
         if (role != null)
         {
-            DrawRole(role, actor, state, roleActive, wait, refresh);
+            DrawRole(role, actor, state, roleActive, wait, grip, refresh);
             return;
         }
         if (cageBlocked)

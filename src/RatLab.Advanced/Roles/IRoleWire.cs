@@ -49,6 +49,7 @@ internal interface IRoleWire
     // 房主发给一个人。
     void Signal(ulong to, ulong role, ulong owner, byte code, byte[] data);
     void Say(ulong to, ulong role, string key);
+    void Refuse(ulong to, ulong role, string key);
 
     // 房主发给全员，包括自己。数值每局只发一次，排在每人的首份状态帧之后、所有通知之前。
     void SignalAll(ulong role, ulong owner, byte code, byte[] data);
@@ -69,6 +70,7 @@ internal interface IRoleInbox
     // 在收件人那边，房主自己也算。
     void OnSignal(ulong role, ulong owner, byte code, byte[] data);
     void OnSay(ulong role, string key);
+    void OnRefuse(ulong role, string key);
     void OnNumbers(IReadOnlyList<RoleValues> roles);
     void OnAway(ulong body, bool away);
 }
