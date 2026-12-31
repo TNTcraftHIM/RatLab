@@ -1,19 +1,20 @@
 # 职业接口设计稿
 
-**状态：第二版设计稿，还没有写成代码。** 第一版经 AG 只看稿子试写三个职业、codex 评估后改过。类型名和写法在第 3 步动工前还会再定一次。定稿以后，对外的说明写进[扩展教程](modding.md)和[接口说明](api.md)，这一页只留决定和理由。
+**状态：第三版设计稿，还没有写成代码。** 第一版经 AG 只看稿子试写三个职业、codex 评估后改过。第三版按房主的话扩大范围：老鼠和厨师一起开，自带的 20 个职业全部搬上来。定稿以后，对外的说明写进[扩展教程](modding.md)和[接口说明](api.md)，这一页只留决定和理由。
 
 房主定的方向是[职业接口首发就开放，协议、接口、界面和设置一起统一](decisions.md)。
 
 ## 一句话
 
-外部作者填一张表，写一段规则，想要特效再写一段画面。抽签、按键、冷却、联机、技能条、开局教学和设置页全由地基负责。Rat Lab 自己的职业走同一个入口。
+外部作者填一张表，写一段规则，想要特效再写一段画面。抽签、按键、冷却、联机、技能条、开局教学和设置页全由地基负责。Rat Lab 自己的职业走同一个入口，没有后门。
 
 ## 放在哪
 
 | 部分 | 位置 | 理由 |
 | --- | --- | --- |
 | 作者用到的公开类型 | `RatLab.API.dll` 的 `RatLab.API` 命名空间 | 类型所在的程序集发布后就不能随便换。放在最底层，里面的代码以后怎么拆都不影响作者 |
-| 运行职业的代码 | 先留在 `RatLab.Advanced` | 它和对局同步、技能条连在一起，首发前整块搬家风险太大。以后要拆成单独的插件，作者不用重新编译 |
+| 运行职业的代码 | `RatLab.Advanced` 里单独一个目录 | 里面不出现任何职业的名字，由检查脚本把关。以后要拆成单独的插件，只是挪目录，作者不用重新编译 |
+| 自带的职业 | 一个职业一个文件 | 登记表、规则和画面放在一起。加职业只加文件，几个人能同时写 |
 
 没装或停用「职业与任务」时，登记照样成功，只是没人来抽。
 
@@ -82,7 +83,9 @@ internal sealed class PepperLogic : RoleLogic
 
 ## 公开的类型
 
-一共九个，都在 `RatLab.API` 命名空间。公开以后只加不改。`Panel`、`TextTable`、`Capture` 是已有的公开类型。
+一共十一个，都在 `RatLab.API` 命名空间。公开以后只加不改。`Panel`、`TextTable`、`Capture` 是已有的公开类型。
+
+**什么该公开，看自己用了几次。** 自带职业里有两个以上要用的成员才公开。只有一个职业要用的先留在内部，等外部作者也要了再放出来。
 
 ~~~csharp
 public static class Roles
@@ -90,16 +93,20 @@ public static class Roles
     public static IDisposable Register(BaseUnityPlugin plugin, RoleInfo role);
 }
 
+public enum RoleSide { Rats, Chef }
+public enum RoleDuty { Vanguard, Ranger, Support }  // 先锋、游侠、支援，只管老鼠怎么配队
+
 public sealed class RoleInfo
 {
     public RoleInfo(string name, TextTable words);
+    public RoleSide Side { get; set; }              // 默认 Rats
     public RoleDuty Duty { get; set; }              // 默认 Support
     public int MinRats { get; set; }                // 开局至少几只鼠才抽，默认 1
     public bool Repeatable { get; set; }            // 同一局能不能发给几只鼠
-    public bool Passive { get; set; }               // 没有按键、冷却和持续时间
-    public RoleNumber Cooldown { get; set; }        // 秒，不填就没有冷却
+    public bool Passive { get; set; }               // 没有按键和冷却
+    public RoleNumber Cooldown { get; set; }        // 秒，从放成那一刻算
     public RoleNumber Duration { get; set; }        // 秒，不填就是瞬发
-    public bool Stoppable { get; set; }             // 生效期间再按一次提前结束
+    public RoleReserve Reserve { get; set; }        // 用储备代替冷却和持续时间
     public IReadOnlyList<RoleNumber> Numbers { get; set; }
     public Situation AllowWhile { get; set; }       // 从默认里放开
     public Situation BlockWhile { get; set; }       // 在默认上再挡
@@ -108,29 +115,40 @@ public sealed class RoleInfo
     public Action<RoleSignal> Received { get; set; }
 }
 
-public enum RoleDuty { Vanguard, Ranger, Support }  // 先锋、游侠、支援
-
 public sealed class RoleNumber                      // 房主能调的一个整数
 {
     public RoleNumber(string key, int initial, int min, int max, int step = 1, int scale = 1);
 }
 
+public sealed class RoleReserve                     // 边用边耗，停了慢慢回
+{
+    public RoleReserve(float seconds, float minStart, float minSpend, RoleNumber rest, RoleNumber refill);
+}
+
 [Flags] public enum Situation { None = 0, Held = 1, Caged = 2, Trapped = 4, Busy = 8,
-    Tunnel = 16, Covered = 32, Carrying = 64, Airborne = 128 }
+    Tunnel = 16, Covered = 32, Carrying = 64, Airborne = 128, Ghost = 256 }
 
 public abstract class RoleLogic                     // 房主那边的规则
 {
-    public RatController Rat { get; }               // 活着的身体。死亡或离体时是 null
-    public bool Active { get; }                     // 正在持续
+    public PlayerController Player { get; }         // 此刻控制的身体，可能是幽灵
+    public RatController Rat { get; }               // 活着的鼠身，否则是 null
+    public ChefController Chef { get; }             // 厨师，否则是 null
+    public bool Active { get; }                     // 正在生效
+    protected float Left { get; set; }              // 还能持续几秒。写成无穷大就一直到自己收
+    protected float Wait { get; set; }              // 冷却还剩几秒，可以加减
     protected float Number(RoleNumber number);      // 本局数值，已除以 scale
-    protected Situation SituationOf(RatController rat);
+    protected Situation SituationOf(PlayerController player);
     protected void Say(string key);                 // 告诉本人，左下角
     protected void Stop();                          // 提前收招
-    protected void SignalSelf(byte code, Vector3 position = default, float value = 0);
-    protected void SignalTo(PlayerController player, byte code, Vector3 position = default, float value = 0);
-    protected void SignalAll(byte code, Vector3 position = default, float value = 0);
+    protected void SignalSelf(byte code);
+    protected void SignalSelf<T>(byte code, in T data) where T : unmanaged;
+    protected void SignalTo(PlayerController player, byte code);
+    protected void SignalTo<T>(PlayerController player, byte code, in T data) where T : unmanaged;
+    protected void SignalAll(byte code);
+    protected void SignalAll<T>(byte code, in T data) where T : unmanaged;
     protected virtual void OnStart() { }
     protected virtual bool OnUse(in RoleUse use) => true;
+    protected virtual void OnAgain(in RoleUse use) { }  // 生效期间又按了一次
     protected virtual void OnTick() { }
     protected virtual void OnStop() { }
     protected virtual void OnEnd() { }
@@ -138,7 +156,9 @@ public abstract class RoleLogic                     // 房主那边的规则
 
 public abstract class RoleView                      // 本人电脑上的手感和画面
 {
+    public PlayerController Player { get; }
     public RatController Rat { get; }
+    public ChefController Chef { get; }
     public bool Active { get; }
     public float Boost { get; set; }                // 水平推力加成，0.35 是 +35%
     protected float Number(RoleNumber number);
@@ -146,19 +166,25 @@ public abstract class RoleView                      // 本人电脑上的手感�
     protected virtual void OnStart() { }
     protected virtual void OnTick() { }
     protected virtual void OnEnd() { }
+    protected virtual NetworkObject Target() => null;   // 按键那一刻准星下选中谁
+    protected virtual string Blocked() => null;         // 自己的限制，返回原因的词表键
+    protected virtual string Hint() => null;            // 换掉默认的按键说明，返回词表键
+    protected virtual string Status() => null;          // 技能条右侧的短数字，直接写文字
 }
 
-public readonly struct RoleUse
+public readonly struct RoleUse                      // 一次按键
 {
-    public Vector3 Aim { get; }                     // 按键那一刻镜头朝哪
+    public Vector3 Eye { get; }                     // 镜头在哪
+    public Vector3 Aim { get; }                     // 朝哪看
+    public NetworkObject Target { get; }            // View.Target 选中的，已经不在场就是 null
+    public int Presses { get; }                     // 被抱着时这是第几下，没被抱是 0
 }
 
 public readonly struct RoleSignal                   // 收到的一次通知
 {
     public byte Code { get; }
-    public Vector3 Position { get; }
-    public float Value { get; }
-    public RatController Rat { get; }               // 发出它的职业是谁的
+    public T Read<T>() where T : unmanaged;
+    public PlayerController Player { get; }         // 发出它的职业是谁的
     public float Number(RoleNumber number);
     public void Say(string key);
 }
@@ -167,8 +193,9 @@ public readonly struct RoleSignal                   // 收到的一次通知
 **三段代码各在一处跑。** `Logic` 只在房主那边，`View` 只在抽到职业的本人那边，`Received` 在收到通知的电脑上跑一次。
 
 - 房主自己玩时，规则和画面在同一台电脑上。写在一个类里，作者很容易让画面直接读规则的字段，自己开房一切正常，朋友加入就坏了。分开后拿不到对方的字段。
-- `Received` 是一次性的回调，不为每个旁观者留一个对象。这样没有谁来清理的问题，也不会把本人的画面带到厨师的电脑上。
+- `Received` 是一次性的回调，不为每个旁观者留一个对象。这样没有谁来清理的问题，也不会把本人的画面带到别人的电脑上。
 - 每名玩家每局拿到新的 `Logic` 和 `View`。状态写成普通字段，下一局自然清空。
+- `Target` 由本人选，因为只有本人的画面知道准星下是谁。房主收到后再核对距离和遮挡，规则写在 `OnUse` 里。
 
 **不公开的部分。** 局次编号、连接收发、抽签过程、别人抽到了什么、技能条的坐标和颜色都不公开。缺入口就发 Issue。以后加一个成员不会弄坏已有的插件，删一个会。
 
@@ -176,9 +203,13 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 1. 开局时房主先抽签，发出每人的首份状态，再把数值发给全员，然后才调 `Logic.OnStart`。所以在 `OnStart` 里发通知、挡抓取都有效。
 2. 客机等首份状态和数值都到了，才建 `View`、放开局教学。数字不会先显示默认值。
-3. `OnTick` 每帧一次，从 `OnStart` 之后到 `OnEnd` 之前都在跑，瞬发和被动职业也一样。只想在持续期间做事，先看 `Active`。
-4. `OnStop` 只在真的生效过之后调一次，然后开始冷却。没有持续时间的技能不调它，放成的那一刻就开始冷却。
-5. 对局结束、断线、被策反、百变鼠换走或出错，还在生效的先 `OnStop`，再 `OnEnd`。
+3. `OnTick` 每帧一次，从 `OnStart` 之后到 `OnEnd` 之前都在跑，瞬发和被动职业也一样。只想在生效期间做事，先看 `Active`。
+4. 冷却从放成那一刻算，和现在一致。要从收招算起，就在 `OnStop` 里把 `Wait` 设回冷却值。
+5. `OnStop` 只在真的生效过之后调一次。没有持续时间的技能不调它。
+6. 生效期间再按一次走 `OnAgain`，什么都不写就是没反应。想让它提前收招，写一句 `Stop()`。
+7. 对局结束、断线、被策反、百变鼠换走或出错，还在生效的先 `OnStop`，再 `OnEnd`。
+
+**厨师多两条。** 触发键是冲刺键，老鼠是嘲讽键。不填 `Cooldown` 就用房主调的厨师通用冷却，它随开局鼠数变。开局三选一由地基负责，外部流派一样进候选。
 
 被动职业设 `Passive = true`。它照样可以有 `Logic`。想让所有人都看见，在 `OnStart` 里 `SignalAll`，在 `OnEnd` 里再发一次收掉。
 
@@ -188,20 +219,23 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 改成一处：地基把鼠的情形收成一组标记，职业声明放开哪些、多挡哪些。房主和技能条用同一个结果，挡住的原因直接变成提示文案。
 
-| `Situation` | 情形 | 默认 |
-| --- | --- | --- |
-| `Held` | 被厨师抱着 | 挡 |
-| `Caged` | 在鼠笼里 | 挡 |
-| `Trapped` | 被鼠夹夹住或被守望者扣住 | 挡 |
-| `Busy` | 正在读条 | 挡，免得误按打断手上的事 |
-| `Tunnel` | 正在鼠洞口或穿洞 | 不挡 |
-| `Covered` | 躲在碗下或容器里 | 不挡 |
-| `Carrying` | 叼着东西 | 不挡 |
-| `Airborne` | 离地 | 不挡 |
+| `Situation` | 情形 | 老鼠默认 | 厨师默认 |
+| --- | --- | --- | --- |
+| `Held` | 被厨师抱着 | 挡 | |
+| `Caged` | 在鼠笼里 | 挡 | |
+| `Trapped` | 被鼠夹夹住或被守望者扣住 | 挡 | |
+| `Ghost` | 死后变成幽灵。放开的话，只在首次死亡后能放成一次 | 挡 | |
+| `Busy` | 正在读条 | 挡，免得误按打断手上的事 | 不挡 |
+| `Tunnel` | 正在鼠洞口或穿洞 | 不挡 | |
+| `Covered` | 躲在碗下或容器里 | 不挡 | |
+| `Carrying` | 叼着东西，或厨师抱着鼠、拿着东西 | 不挡 | 挡 |
+| `Airborne` | 离地 | 不挡 | 不挡 |
 
-昏迷、死亡、正在决斗或猜碗时谁都放不了，不用声明。放开和多挡分成两个字段，写其中一个不会把默认的冲掉。
+昏迷、正在决斗或猜碗时谁都放不了，不用声明。放开和多挡分成两个字段，写其中一个不会把默认的冲掉。
 
-**这张表只管按下去的那一刻。** 持续期间，被抱起或关进笼里会自动收招，除非声明了放开。读条、进碗、叼东西都不会打断已经生效的技能。
+**这张表只管第一次按下去的那一刻。** 生效期间，被抱起或关进笼里会自动收招，除非声明了放开。读条、进碗、叼东西都不会打断已经生效的技能，再按一次也不看这张表。
+
+职业自己的限制写在 `View.Blocked`，比如饱食度不够、附近没有目标。技能条显示它返回的原因，房主在 `OnUse` 里再判一次。
 
 **多挡一条要写理由。** 自带职业照下表重填，给房主过目一次。加粗的是要改的，其余和现在一样。
 
@@ -219,7 +253,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 魔术师那一条要先改 `Swap.Exchange`。它现在不会让碗和洞口松开，直接放行会把容器卡死。
 
-厨师的技能选目标是另一张表。躲进碗下能避开敲锅、追猎和报点，这是鼠的正经对策，保留。
+厨师流派里，枪手和牧羊人放开 `Carrying`，因为一个拿着枪，一个抱着鼠，其余照默认。厨师选目标是另一回事，写在各自的规则里。躲进碗下能避开敲锅、追猎和报点，这是鼠的正经对策，保留。
 
 ## 联机
 
@@ -228,10 +262,10 @@ public readonly struct RoleSignal                   // 收到的一次通知
 | 事情 | 谁定 | 怎么传 |
 | --- | --- | --- |
 | 抽到什么 | 房主 | 只发给本人。帧里放职业编号的 64 位散列（FNV-1a），不放序号，插件多少和加载先后都不影响 |
-| 按键 | 本人请求，房主核对后执行 | 带镜头朝向。目标由房主按朝向和位置自己找 |
+| 按键 | 本人请求，房主核对后执行 | **所有职业同一条请求**：哪个职业、按键时刻、镜头位置和朝向、选中的目标。现在的瞄准、抽牌、披物、决斗四条请求并成这一条 |
 | 冷却和持续时间 | 房主 | 沿用现有的 `Wait`、`Cooldown`、`BoostUntil` 三个字段 |
-| 房主调过的数值 | 房主开局锁定 | 开局给全员发一次。冷却、持续和 `Numbers` 合计最多 8 个 |
-| 通知 | `Logic` 调 `Signal` | 谁的职业、哪个职业、编号、位置和一个小数。机器厨师没有电脑，发给它的直接丢掉 |
+| 房主调过的数值 | 房主开局锁定 | 开局给全员发一次。现在每人每 0.4 秒重复发的 67 个参数改由它来填，从状态里拿掉 |
+| 通知 | `Logic` 调 `Signal` | 谁的职业、哪个职业、编号，再加作者自己定的一小块数据，上限 256 字节。机器厨师没有电脑，发给它的直接丢掉 |
 
 **对局消息加一个种类字节。** 现在每条消息靠长度分辨种类，这次新增的数值消息长度不固定，再靠长度就分不清了。改成「局次编号、种类、正文」，种类写在一个枚举里。
 
@@ -245,9 +279,9 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 ### 职业出错
 
-外部代码抛出异常时，地基记下插件和职业编号，按上面第 5 条收尾，让这名玩家本局变成普通鼠，对局继续。`View` 和 `Received` 出错只停那台电脑上这个职业的画面，本局不再重试。只在调用外部代码的那一个入口接住，自己的代码不加这层。
+外部代码抛出异常时，地基记下插件和职业编号，按上面第 7 条收尾，让这名玩家本局变成普通鼠，对局继续。`View` 和 `Received` 出错只停那台电脑上这个职业的画面，本局不再重试。只在调用外部代码的那一个入口接住，自己的代码不加这层。
 
-登记时查一次：名字格式、重名、词表缺不缺必需的键、数值范围、合计是否超过 8 个、主动职业有没有 `Logic`。不对就在启动时报错，不留到开局。
+登记时查一次：名字格式、重名、词表缺不缺必需的键、数值范围、主动职业有没有 `Logic`。不对就在启动时报错，不留到开局。
 
 ## 画面
 
@@ -256,11 +290,12 @@ public readonly struct RoleSignal                   // 收到的一次通知
 | 技能条 | 地基 | 图标和名字。绿色能用，金色正在生效并倒数，灰色不能用并写出原因 |
 | 开局教学 | 地基 | `.use` 和可选的 `.tip` 两行 |
 | 自己的结果提示 | 地基，左下 | `Say(词表键)`，按收到的人的语言显示 |
+| 技能条上的文字 | 地基 | `Blocked` 写不能用的原因，`Hint` 换按键说明，`Status` 写右侧的短数字 |
 | 场景里的效果 | 作者自己做 | 粒子、模型和声音随意 |
 
 位置和颜色照[对局里的提醒](standards.md#界面)。被动职业也有技能条，常亮，不写按键。
 
-现有画面里还有几处重复要一起收掉。7 种常用颜色一共写了 18 遍，改用一张 `Palette` 表。技能条按职业写的分支，凡是只显示「能用、生效、冷却、被挡」的都走同一段代码。
+现有画面里还有几处重复要一起收掉。7 种常用颜色一共写了 18 遍，改用一张 `Palette` 表。技能条里按职业写的分支全部拿掉，每个职业在自己的 `View` 里说要显示什么，位置和颜色仍由地基定。
 
 ## 设置
 
@@ -269,39 +304,61 @@ public readonly struct RoleSignal                   // 收到的一次通知
 - 值存在**作者自己的配置文件**里，节名是职业名。卸载插件不会在我们的文件里留下垃圾。
 - 自带职业的滑条改用同一个 `RoleNumber`。只有房主能改，客机看到的是房主发来的内容。
 
-## 哪些职业装得下
+## 自带的 20 个职业怎么搬
 
-| 装得下 | 装不下，继续留在内部 |
-| --- | --- |
-| 按一下生效：萨满 | 自己有小游戏或专用场景：枪手、放逐者、赌徒 |
-| 按一下持续一阵：用示例职业验证 | 换身体或离体：通灵师、傀儡师、魔术师 |
-| 全程被动：幽影 | 靠储备而不是冷却：侦察员 |
-| 需要朝向：欺诈师 | 由别人指派或会换招：内鬼、百变鼠。改写整套移动：飞鼠 |
+搬的是谁来管。抽签、按键、冷却、技能条、教学和设置归地基，技能本身的代码原样留着，从新文件里调用。
 
-装不下不影响首发。它们照样用上统一的情形表、技能条和设置，只是规则仍是内部代码。等外部作者真的要做同类职业，再加成员。
+| 职业 | 用到接口的哪些部分 | 还留在内部的 |
+| --- | --- | --- |
+| 萨满 | `OnUse` | 无 |
+| 幽影 | 被动、`SignalAll` | 半透明材质 |
+| 格斗家 | `Duration`、放开 `Held`、`Presses` | 免费冲刺 |
+| 欺诈师 | `Aim`、`Duration`、`Boost` | 假鼠和假碗 |
+| 侦察员 | `Reserve`、`OnAgain` 收招 | 剪影，厨师看见你时的预警 |
+| 飞鼠 | 被动 | 滑翔、爬墙和蹬墙 |
+| 魔术师 | 放开 `Held` 和 `Caged`、`Blocked` | 换位落点 |
+| 傀儡师 | `Target`、`Left` 不限时、`OnAgain` 揭开 | 披物和替身 |
+| 塔罗师 | `Target`、放开 `Caged` 和 `Ghost`、`SignalTo` 发牌 | 牌效 |
+| 通灵师 | `Reserve`、放开 `Caged` 和 `Ghost`、`OnAgain` 归位 | 离体和借尸 |
+| 百变鼠 | 被动 | 轮换别人的职业，只有它用，入口先不公开 |
+| 内鬼 | `OnUse` 报点 | 中途指派，只有牧羊人用，入口先不公开 |
+| 回声者 | `Left` 作追加窗口、`OnAgain`、`Wait` 加时 | 听声判定 |
+| 守望者 | `Duration`、`OnAgain` 召回 | 稻草人和机器厨师 |
+| 隐行者 | `OnAgain` 现身、`Wait` | 隐身材质和静音 |
+| 牧羊人 | 放开 `Carrying`、`MinRats = 3`、`Aim`、`Blocked` | 策反和报点标记 |
+| 追猎者 | `Left`、`Wait` 减时、`Hint` | 分析和层数 |
+| 枪手 | `Target`、`Blocked`、放开 `Carrying` | 决斗场和枪 |
+| 放逐者 | `Target`、`Wait` 减半 | 闯关场 |
+| 赌徒 | `Blocked`、自己的 `Cooldown` | 猜碗场 |
 
-**首发先开鼠方职业。** 厨师流派有开局三选一、冷却随人数变化和多个小游戏，一起开要多测一倍。以后开放厨师时，给 `RoleInfo` 加一个阵营、给几个类加一个 `Chef` 属性，已有插件不用改。
+决斗、闯关和猜碗里对手的操作仍走我们自己的消息。外部作者做这类小游戏时，同样可以用游戏自带的消息接口。
+
+**玩法不变。** 数值、文案和手感照旧，只有「什么时候不能放」那张表里加粗的几格会变。
 
 ## 内部怎么接
 
-内部继续把 `Job` 当编号用，登记的职业在本机从 32 起排号。冷却、抽签和百变鼠的牌组都按编号查，不用改结构。联机时换成散列，收到后再换回本机编号。
-
-要改的是把编号当下标或写死名单的地方，AG 逐处列过一份，共 13 处，主要在 `Words`、`RoleIcons`、`JobDraw`、`Cooldowns`、`HostOptions`、`SkillOptions` 和 `Session.ValidRoles`。`HostOptions` 在启动时建的字典不能再假定名单已经齐了，外部插件可能更晚才登记。
+- 内部继续把 `Job` 当编号用，登记的职业在本机从 32 起排号。联机时换成散列，收到后再换回来。一个职业搬完，它在 `Job` 或 `ChefStyle` 里的旧成员就删掉。
+- 要改的是把编号当下标或写死名单的地方，AG 逐处列过，共 13 处，主要在 `Words`、`RoleIcons`、`JobDraw`、`Cooldowns`、`HostOptions`、`SkillOptions` 和 `Session.ValidRoles`。全部搬完后这些名单都不存在了。
+- 每人的状态帧里还有隐身阶段、追猎层数、警觉提示这些专用字段，先不动。它们只在同版之间传，以后随时能改。
+- 首次公开前可以不兼容旧设置，每个职业的数值直接按新节名存。
+- `HostOptions` 在启动时建的字典不能再假定名单已经齐了，外部插件可能更晚才登记。
 
 ## 步骤
 
-每步单独提交，做完能单独测。
+每步单独提交，做完能单独测。平时只编译和跑单测，整包在第 5 步后打一次、最后打一次。
 
 | 步 | 做什么 | 会不会改变玩法 | 怎么算完成 |
 | ---: | --- | --- | --- |
 | 1 | 情形表，合并房主和技能条的判断 | 会，只改上表加粗的几格 | 单测列出「职业 × 情形」全表 |
-| 2 | 对局消息加种类字节，大厅清单放宽到 2 KB | 不会 | 现有收发测试全过，双机一局 |
+| 2 | 对局消息加种类字节，大厅清单放宽到 2 KB | 不会 | 现有收发测试全过 |
 | 3 | 公开类型和登记。契约检查补上受保护的成员，现在它只看 `public`，看不见可重写的方法 | 不会 | 改一个 `protected` 方法能让契约检查失败。每个公开成员有说明 |
-| 4 | 抽签、设置、技能条、教学接上登记的职业，搬萨满 | 不会 | 萨满的数值、文案和联机表现与搬之前一致 |
-| 5 | 一个外部示例，在仓库外编译，Rat Lab 只引用发布的 `RatLab.API.dll` | 不会 | 双机跑通：都装、只有房主装、只有客机装、运行中抛异常 |
-| 6 | 整包多人重测 | 不会 | 按[验证](verification.md)走一遍 |
+| 4 | 地基接上抽签、设置、技能条、教学和统一请求，搬第一批：萨满、幽影、格斗家、欺诈师、侦察员 | 不会 | 五个职业的数值、文案和单测与搬之前一致。同机双端一局 |
+| 5 | 两组同时搬。鼠组：飞鼠、魔术师、傀儡师、塔罗师、通灵师、百变鼠。厨师组：先回声者、守望者、隐行者、追猎者，再牧羊人和内鬼、枪手、放逐者、赌徒 | 不会 | 同上，每搬一个单独提交 |
+| 6 | 删掉旧名单和旧请求。检查脚本加一条：地基目录里出现职业名就失败 | 不会 | 加一个职业只需要加一个文件和词表 |
+| 7 | 两个外部示例，一鼠一厨，在仓库外编译，Rat Lab 只引用发布的 `RatLab.API.dll` | 不会 | 双机跑通：都装、只有房主装、只有客机装、运行中抛异常 |
+| 8 | 整包多人重测 | 不会 | 按[验证](verification.md)走一遍 |
 
-第 1、2 步不依赖接口定稿，可以先动。
+第 1、2 步不依赖接口定稿，可以先动。第 4 步做完，新职业就能按新接口写了。
 
 ## 发布后的承诺
 
@@ -337,13 +394,14 @@ public readonly struct RoleSignal                   // 收到的一次通知
 - 不给 `OnTick` 设时间预算。任何 BepInEx 插件本来就能每帧跑代码，这里限制了也挡不住。
 - 不开放自定义网络消息。`Signal` 不够用时，作者可以自己用游戏的消息接口。
 - 不开放自定义技能条、提示位置和颜色。
-- 不做厨师流派、整张餐厅布局和自定义任务的登记。
+- 整张餐厅布局和自定义任务也要能登记，另出设计稿，不写在这一页。
 - 不做运行时卸载。对局中注销的职业用到本局结束。
 - 不加专门的脚本语言或配置文件格式，C# 就够了。
 
 ## 要核对的
 
 1. codex：情形表里「和现在一样」的格子有没有写错。
-2. codex：`RoleView.Boost` 能不能接在 `Movement.Accelerate` 上，和自带的加成同时出现时怎么算。AG 试写的三个职业里有两个要改移动，没有它就得自己打补丁。
+2. codex：`RoleView.Boost` 能不能接在 `Movement.Accelerate` 上，和自带的加成同时出现时怎么算。
 3. codex：大厅清单放宽到 2 KB 时，名单总长和分片要不要一起改。
-4. AG：按这一版重写原来的三个职业，看还有没有要猜的地方。
+4. codex：「自带的 20 个职业怎么搬」里，哪个职业用列出的成员搬不动。
+5. AG：按这一版重写原来的三个职业，再加一个厨师流派，看还有没有要猜的地方。
