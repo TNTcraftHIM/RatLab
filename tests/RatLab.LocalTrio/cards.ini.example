@@ -17,7 +17,6 @@ Wildcard = false
 Wisp = false
 Trickster = false
 Fighter = false
-Shaman = false
 Medium = false
 Magician = false
 Puppeteer = false
@@ -40,3 +39,61 @@ TarotCooldown = 30
 GambleRange = 6
 GambleSeconds = 6
 GambleCooldown = 30
+
+# Roles with their own class read these. The rest still read [Rats] and [Chef].
+[scout]
+Enabled = false
+
+[glider]
+Enabled = false
+
+[wildcard]
+Enabled = false
+
+[wisp]
+Enabled = false
+
+[trickster]
+Enabled = false
+
+[fighter]
+Enabled = false
+
+[shaman]
+Enabled = false
+
+[medium]
+Enabled = false
+
+[magician]
+Enabled = false
+
+[puppeteer]
+Enabled = false
+
+[tarot]
+Enabled = true
+
+[listen]
+Enabled = false
+
+[scarecrow]
+Enabled = false
+
+[cloak]
+Enabled = false
+
+[shepherd]
+Enabled = false
+
+[hunter]
+Enabled = false
+
+[gunslinger]
+Enabled = false
+
+[exile]
+Enabled = false
+
+[gambler]
+Enabled = true

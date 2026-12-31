@@ -24,7 +24,6 @@ Wildcard = false
 Wisp = false
 Trickster = false
 Fighter = true
-Shaman = false
 Medium = false
 Magician = false
 Puppeteer = false
@@ -44,3 +43,61 @@ QuickCarry = true
 
 [Skills]
 ChefCd = 30
+
+# Roles with their own class read these. The rest still read [Rats] and [Chef].
+[scout]
+Enabled = false
+
+[glider]
+Enabled = false
+
+[wildcard]
+Enabled = false
+
+[wisp]
+Enabled = false
+
+[trickster]
+Enabled = false
+
+[fighter]
+Enabled = true
+
+[shaman]
+Enabled = false
+
+[medium]
+Enabled = false
+
+[magician]
+Enabled = false
+
+[puppeteer]
+Enabled = false
+
+[tarot]
+Enabled = false
+
+[listen]
+Enabled = false
+
+[scarecrow]
+Enabled = false
+
+[cloak]
+Enabled = false
+
+[shepherd]
+Enabled = false
+
+[hunter]
+Enabled = true
+
+[gunslinger]
+Enabled = false
+
+[exile]
+Enabled = false
+
+[gambler]
+Enabled = false

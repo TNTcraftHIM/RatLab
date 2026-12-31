@@ -4,10 +4,16 @@ from pathlib import Path
 import re
 import unittest
 
+if __package__:
+    from .test_registration import built_in_roles, sources
+else:
+    from test_registration import built_in_roles, sources
+
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = sorted(table for root in ("src", "extensions") for table in (ROOT / root).glob("*/Text/*.tsv"))
 TOKEN = re.compile(
     r"\{[0-9]+(?::[^{}\t<>]+)?\}"             # InvariantCulture arguments, including precision
+    r"|\{[a-z][a-z0-9-]*\}"                   # The key and the numbers of a role, by name
     r"|<(/?)([a-zA-Z][\w-]*)(=[^<>{}]+)?>"    # Paired TMP tags
     r"|[{}%]|<(?=/?[a-zA-Z])"                 # Literal percent or malformed syntax
 )
@@ -28,7 +34,7 @@ FORMAT = (
     (CHINESE, "put a space between Chinese and Latin letters or digits",
      rf"{HAN}[A-Za-z0-9]|[A-Za-z0-9%]{HAN}|{HAN}\{{\d:[^}}]+\}}|\{{\d:[^}}]+\}}%?{HAN}"),
     (CHINESE, "put a space on both sides of a parameter or on neither",
-     rf"{HAN} \{{\d\}}{HAN}|{HAN}\{{\d\}} {HAN}"),
+     rf"{HAN} \{{[a-z\d-]+\}}{HAN}|{HAN}\{{[a-z\d-]+\}} {HAN}"),
     (ENGLISH, "write seconds as 3s", r"[\d}][ -](?:s|secs?|seconds?)\b"),
 )
 # Rows that need a character the rules forbid, with the reason.
@@ -44,6 +50,16 @@ SAME_TEXT = {
     ("practice", frozenset({"hub.drop", "puppet.drop"})):
         "Two drills use the same key for the same action.",
 }
+
+
+def role_numbers(code):
+    return set(re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:|-?\d)', code))
+
+
+ROLES = built_in_roles(sources())
+ROLE_TABLES = {ROOT / f"src/RatLab.Advanced/Text/{name}.tsv": (name, code) for name, code in ROLES.items()}
+# RoleSheet.Fill puts these in. {cooldown} is the cooldown all chefs share when a role has none of its own.
+ROLE_NAMES = {path: {"key", "cooldown"} | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
 
 
 def message_parts(text):
@@ -67,7 +83,8 @@ def message_parts(text):
     return parts
 
 
-def check_table(data):
+def check_table(data, names=frozenset()):
+    """Return the keys. Only the table of a role can use names, and only those of its own key and numbers."""
     if not data:
         raise ValueError("empty table")
     # Match StreamReader.ReadLine. splitlines() would silently consume controls such as U+0085.
@@ -97,6 +114,9 @@ def check_table(data):
                 parts = message_parts(text)
             except ValueError as error:
                 raise ValueError(f"{key}/{label}: {error}") from error
+            for token, _ in parts:
+                if re.fullmatch(r"\{[a-z].*\}", token) and token[1:-1] not in names:
+                    raise ValueError(f"{key}/{label}: nothing fills in {token}")
             if reference is None:
                 reference = (label, parts)
             elif reference[1] != parts:
@@ -147,7 +167,17 @@ class LanguageTables(unittest.TestCase):
         self.assertTrue(TABLES)
         for path in TABLES:
             with self.subTest(file=path.relative_to(ROOT)):
-                check_table(path.read_text(encoding="utf-8-sig"))
+                check_table(path.read_text(encoding="utf-8-sig"), ROLE_NAMES.get(path, frozenset()))
+
+    def test_each_built_in_role_has_its_words(self):
+        self.assertTrue(ROLES)
+        for path, (name, code) in ROLE_TABLES.items():
+            with self.subTest(file=path.relative_to(ROOT)):
+                keys = check_table(path.read_text(encoding="utf-8-sig"), ROLE_NAMES[path])
+                needed = {name} | {f"{name}.{number}" for number in role_numbers(code)}
+                if "Passive = true" not in code:
+                    needed.add(name + ".use")
+                self.assertEqual(set(), needed - keys)
 
     def test_text_follows_the_format_rules(self):
         excepted = set()
@@ -193,7 +223,8 @@ class LanguageTables(unittest.TestCase):
                     for field, table in declaration.findall(code):
                         with self.subTest(file=path.relative_to(ROOT), table=table):
                             resource = module / f"Text/{table}.tsv"
-                            keys = check_table(resource.read_text(encoding="utf-8-sig"))
+                            keys = check_table(resource.read_text(encoding="utf-8-sig"),
+                                               ROLE_NAMES.get(resource, frozenset()))
                             lookup = rf'(?<!\.)\b{field}\s*(?:\[|\.(?:Format|Label)\()\s*"([^"]+)"(?=\s*[\],)])'
                             self.assertEqual(set(), set(re.findall(lookup, code)) - keys)
 
@@ -226,9 +257,10 @@ class LanguageTables(unittest.TestCase):
                 if prefixes:
                     self.assertEqual(set(), {k for k in actual - expected if k.startswith(prefixes)})
 
+        # A role with a class of its own keeps all of its words in its own table.
         roster = code("Rules/Roster.cs")
-        jobs = self.enum_keys(roster, "Job", "job.")
-        styles = self.enum_keys(roster, "ChefStyle", "style.")
+        jobs = self.enum_keys(roster, "Job", "job.") - {"job." + name for name in ROLES}
+        styles = self.enum_keys(roster, "ChefStyle", "style.") - {"style." + name for name in ROLES}
         duties = set(re.findall(r'"(duty\.[a-z-]+)"', code("Rules/JobDraw.cs")))
         require("roles", jobs | styles | duties, ("job.", "style."))
 
@@ -361,7 +393,7 @@ class LanguageTables(unittest.TestCase):
             "put a space between Chinese and Latin letters or digits":
                 ((CHINESE, "按F 换位"), (CHINESE, "等 3秒"), (CHINESE, "缩短 25%的时间"), (CHINESE, "还剩{0:F1} 秒"),
                  (CHINESE, "按 <b>F</b>换位")),
-            "put a space on both sides of a parameter or on neither": ((CHINESE, "按 {0}折返"), (CHINESE, "剩{0} 秒")),
+            "put a space on both sides of a parameter or on neither": ((CHINESE, "按 {0}折返"), (CHINESE, "按 {key}折返"), (CHINESE, "剩{0} 秒")),
             "write seconds as 3s": ((ENGLISH, "for 5 seconds"), (ENGLISH, "{0} s left"), (ENGLISH, "a 3-second hold")),
         }
         self.assertEqual({rule for _, rule, _ in FORMAT}, set(samples))
