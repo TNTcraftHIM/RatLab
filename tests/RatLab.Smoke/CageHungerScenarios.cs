@@ -59,7 +59,6 @@ internal static partial class Scenarios
             var captured = Snapshot(Runner);
             Require(captured[At<Frame>(nameof(Frame.CageMultiplier))] == 6 && Last(Fighter).CageMultiplier == 0 && Last(Chef).CageMultiplier == 0,
                 "the cage multiplier is private and no one else's hunger is accelerated");
-            int notices = UiProbe.HungerNotices;
             AsGuest(Runner, messages =>
             {
                 float before = Runner.HungerAmountVar.Value;
@@ -68,13 +67,13 @@ internal static partial class Scenarios
                     messages.Sent.Count == 0, "a captured guest gets the capped tier but never performs another server subtraction");
                 messages.Inject(0, firstCapped);
                 Draw();
-                Require(UiProbe.HungerNotices == notices + 1, "the same capped cage frame announces only once on the guest");
+                Require(UiProbe.CageMultiplier == 6, "the capped cage frame reaches the guest's status line");
                 messages.Inject(0, released);
                 Draw();
-                Require(UiProbe.HungerNotices == notices + 1, "a release clears the tier without announcing");
+                Require(UiProbe.CageMultiplier == 0, "a release clears the line");
                 messages.Inject(0, captured);
                 Draw();
-                Require(UiProbe.HungerNotices == notices + 2, "a later capture announces again at the same capped tier");
+                Require(UiProbe.CageMultiplier == 6, "a later capture shows the same capped tier again");
             }, firstCapped);
 
             EnterLobby(Time.time + 1);
@@ -449,7 +448,6 @@ internal static partial class Scenarios
             Recruit(Runner);
             CageStep(Runner, 0, "a free mole loses hunger at the same rate as an ordinary rat");
             Require(Almost(Runner.HungerAmountVar.Value, .74f), "a host tick cannot refill the mole after natural drain");
-            int notices = UiProbe.HungerNotices;
             foreach (int multiplier in new[] { 2, 4, 6 })
             {
                 Game.RatCage.CageDoorInteractable.IsOpenVar.Value = true;
@@ -459,9 +457,8 @@ internal static partial class Scenarios
                 Deliver(Runner, target);
                 Runner.caged = true;
                 CageStep(Runner, multiplier, $"the mole's next capture applies ×{multiplier}");
-                notices++;
-                Require(Last(Runner).Job == Job.Mole && UiProbe.HungerNotices == notices,
-                    "the mole's own cage warning follows the confirmed delivery");
+                Require(Last(Runner).Job == Job.Mole && UiProbe.CageMultiplier == multiplier,
+                    "the mole's own cage line follows the confirmed delivery");
             }
             Runner.HungerAmountVar.Value = .05f;
             Runner.StarvedFor = 29;
@@ -474,7 +471,7 @@ internal static partial class Scenarios
             Game.Ghosts.Add(ghost);
             Tick(Time.time + .5f);
             Require(Last(ghost) is { Job: Job.Ghost, CageMultiplier: 0, MoleOwnerPlusOne: 1 } &&
-                UiProbe.HungerNotices == notices, "the ghost keeps its side without inheriting cage drain or another notice");
+                UiProbe.CageMultiplier == 0, "the ghost keeps its side without inheriting cage drain");
 
             EnterLobby(Time.time + 1);
             SeatPlayers(3, 0);
@@ -483,12 +480,11 @@ internal static partial class Scenarios
             Deliver(Runner, target);
             Runner.caged = true;
             CageStep(Runner, 2, "a remote mole also receives the first delivery tier");
-            notices = UiProbe.HungerNotices;
             AsGuest(Runner, messages =>
             {
                 Require(Decode<Frame>(UiProbe.LocalFrame) is { Job: Job.Mole, CageMultiplier: 2 } &&
-                    UiProbe.HungerNotices == notices + 1 && messages.Sent.Count == 0,
-                    "the original mole's private frame opens a personal cage notice on the guest");
+                    UiProbe.CageMultiplier == 2 && messages.Sent.Count == 0,
+                    "the original mole's private frame shows its cage tier on the guest");
             });
         }
         finally

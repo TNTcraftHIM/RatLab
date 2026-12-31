@@ -147,9 +147,10 @@ internal static partial class RoomChecks
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         bool self = target == GameManager.instance.GetControlledPlayerController();
         string action = Words.Cards[self ? "tarot.action" : "tarot.ally-action"];
-        string hint = self ? Words.Cards["tarot.self"] : Words.Cards["tarot.ally"].Replace("{target}", TarotHud.Name(target));
         var skill = screen.transform.Find("RatLab Skill");
-        if (!skill || !HubShows(skill.Find("Hint")?.GetComponent<TextMeshProUGUI>(), hint))
+        // 给自己抽时没别的事要说，那一行空着。
+        var hint = skill ? skill.Find("Hint")?.GetComponent<TextMeshProUGUI>() : null;
+        if (!skill || (self ? hint && hint.isActiveAndEnabled : !HubShows(hint, Words.Cards["tarot.ally"].Replace("{target}", TarotHud.Name(target)))))
             return false;
         string key = InputController.instance.GetActionDisplayString("Taunt");
         var native = screen.InteractElements.Find(e => e && e.Enable && e.isActiveAndEnabled &&

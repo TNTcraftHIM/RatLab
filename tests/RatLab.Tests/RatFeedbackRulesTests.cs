@@ -40,7 +40,7 @@ public sealed class RatFeedbackRulesTests : IDisposable
         Assert.Equal("叫醒 3 只鼠", Describe(new ThunderOutcome(false, false, 3, 0)));
         Assert.Equal("救下 1 只夹住的鼠", Describe(new ThunderOutcome(false, false, 0, 1)));
         Assert.Equal("救下 2 只夹住的鼠", Describe(new ThunderOutcome(false, false, 0, 2)));
-        Assert.Equal("厨师松手了 · 机器厨师松手了 · 叫醒 2 只鼠 · 救下 1 只夹住的鼠",
+        Assert.Equal("厨师松手了",
             Describe(new ThunderOutcome(true, true, 2, 1)));
 
         SokLoc.instance.CurrentLanguage = "English";
@@ -51,7 +51,7 @@ public sealed class RatFeedbackRulesTests : IDisposable
         Assert.Equal("Woke 3 rats", Describe(new ThunderOutcome(false, false, 3, 0)));
         Assert.Equal("Freed 1 trapped rat", Describe(new ThunderOutcome(false, false, 0, 1)));
         Assert.Equal("Freed 2 trapped rats", Describe(new ThunderOutcome(false, false, 0, 2)));
-        Assert.Equal("Chef dropped it · Robot chef let go · Woke 2 rats · Freed 1 trapped rat",
+        Assert.Equal("Chef dropped it",
             Describe(new ThunderOutcome(true, true, 2, 1)));
     }
 

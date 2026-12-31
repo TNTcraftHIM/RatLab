@@ -14,7 +14,7 @@
 | 统一房规行的外观和点击 | [Board](../src/RatLab.Config/Board.Rows.cs) 的 `Next` 按行复用，`CreateRow` 组装原版 `CustomButton`、引擎自带的 `Slider` 和文字，`End` 清掉点击 | [Config](../src/RatLab.Config/Plugin.cs) 用同一 [IPanelView](../src/RatLab.API/IPanelView.cs) 注册与注销。Panel 在绘制结束后释放被替换的视图 |
 | 在原版介绍页勾选跳过 | [IntroReminder](../src/RatLab.QoL/IntroReminder.cs) 复用原版勾选行，只在建行时绑定监听 | 用 [SetIsOnWithoutNotify](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Toggle.html#UnityEngine_UI_Toggle_SetIsOnWithoutNotify_System_Boolean_) 回填。玩家改动才保存本机设置 |
 | 看来向或固定位置 | [ScoutAlert](../src/RatLab.Advanced/ScoutAlert.cs)在原画布的屏幕边缘显示方向。[追猎分析](../src/RatLab.Advanced/Hunt.cs)用 `NativeHud.HuntMarker` 标出固定位置 | 亮边不拦截点击，收到断视通知立即熄灭，迟到的旧采样不能再次点亮。分析逐次取样，标记到期或追猎结束时清除 |
-| 看结果、冷却或伤势 | [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 的 `Say` 在左下短报本人结果，`Meter` 和 `StatusLine` 显示持续状态。远处事件用 [Notify](../src/RatLab.Advanced/HudFeedback.cs) 送到右上原生消息区 | 个人 HUD 只认本局当前身体。暂停、帧过期时收起，换身、换局时重置。过场不补播远处事件 |
+| 看结果、冷却或伤势 | [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 的 `Say` 在左下短报本人结果，`Meter` 和 `StatusLine` 显示持续状态，条上方合计最多三行。新的一行用 [HudArt.Row](../src/RatLab.Advanced/HudArt.cs)，字号和粗细跟原版右下按键行一样。远处事件用 [Notify](../src/RatLab.Advanced/HudFeedback.cs) 送到右上原生消息区 | 个人 HUD 只认本局当前身体。暂停、帧过期时收起，换身、换局时重置。过场不补播远处事件 |
 | 看教学纸条、选流派 | [RoleIntro](../src/RatLab.Advanced/RoleIntro.cs) 和 [ChefChoiceHud](../src/RatLab.Advanced/ChefChoiceHud.cs) 共用 [HudArt](../src/RatLab.Advanced/HudArt.cs) 的 `Ribbon`、`Label` 和 `Binding` | 教学按当前设备显示键名或缺键提示，候选键避开原版绑定。[静态文字关闭射线检测](https://unity.com/how-to/unity-ui-optimization-tips) |
 | 看动作名和挣扎进度 | `NativeHud.ActionPrompt` 按动作和 `GetActionDisplayString` 的键名匹配右下交互行。`DrawStruggleBar` 只借空闲救援条 | 退出时恢复原文字和底色。若原版已接手，保留它的新值 |
 | 查任务和线索 | [TaskBook](../src/RatLab.Advanced/TaskBook.cs) 沿用原版任务卡和短清单。[RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 按同一套房名处理扩建和挑战 | 对照 [Tab 图层](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 与门牌，核对原房和复制房。先确认[号码纸](../src/RatLab.Advanced/PhoneClue.cs)能显示十位数字，才换拨号目标。退厅还原材质与原号 |
@@ -30,16 +30,16 @@
 
 ## 对局里先看哪里
 
-**先看提示要求谁行动。** 例如萨满落雷，受影响的厨师在左下看自身结果，队友在右上收到通知。技能状态跟着当前身体，位置标记指向场景中的点。以下按当前源码说明，实测范围见[验证记录](verification.md)。
+**先看提示要求谁行动。** 例如萨满落雷，受影响的厨师在正中看到自己不能动，队友在右上收到通知。技能状态跟着当前身体，位置标记指向场景中的点。以下按当前源码说明，实测范围见[验证记录](verification.md)。
 
 | 玩家此刻的问题 | 放在哪里 | 何时变化 |
 | --- | --- | --- |
 | 接下来做什么，何时继续 | 左上原生短清单。任务锁紧跟最后一行可见文字 | 按 Tab 打开任务书、厨师没有短清单时，倒计时独立放在左上。练习教学占位时接在教学下方 |
-| 我的操作成功了吗，还能做什么 | 左下个人技能和状态 | 命中、落空、被听见等结果短暂显示。冷却、储备、伤势和受阻原因另占状态行，条件消失就收起 |
+| 我的操作成功了吗，还能做什么 | 左下个人技能和状态 | 命中、落空、被听见等结果短暂显示。冷却、储备、伤势和受阻原因另占状态行，条件消失就收起。最多三行，从下往上依次是技能提示、伤势和危险、其他状态，刚才的结果总留一行 |
 | 瞄准这里能按什么 | 右下原版交互行，长按进度沿用原生读条 | 键帽跟随当前绑定。只把被锁住的主线动作改成暂停提示，放下物品、开笼救援仍按各自条件判断 |
 | 别处发生了什么 | 右上原生消息区 | 机器厨师报警、放逐对象回场、笼位变化等短报一次。任务暂停的重复帧不重播，持续倒计时留在左上 |
 | 抽到哪张牌，谁受影响 | 上方居中的[塔罗牌](../src/RatLab.Advanced/TarotHud.cs) | 与职业介绍、流派选择、任务区或通知横向相交时向下避让。空间不足、打开任务书或出现紧急预警时暂时收起，原截止时间照走 |
-| 现在要躲、停还是按键 | 准星附近的[预警](../src/RatLab.Advanced/HudFeedback.cs)和短时输入 | 鼠看机器厨师的注视和循声者的敲锅、监听预警。厨师在技能条看施放进度。[牧羊人](../src/RatLab.Advanced/ShepherdCageHud.cs)有可用落点且能传送时才在中央提示按键和时限 |
+| 现在要躲、停还是按键 | 准星附近的[预警](../src/RatLab.Advanced/HudFeedback.cs)和短时输入 | 鼠看机器厨师的注视，循声者的敲锅、监听预警，以及自己被定住、被换走。厨师在技能条看施放进度。[牧羊人](../src/RatLab.Advanced/ShepherdHud.cs)有可用落点且能传送时才在中央提示按键和时限 |
 | 在小厨房里该做什么 | 上方居中的[猜碗提示](../src/RatLab.Advanced/BowlHud.cs) | 准备时遮住入场过程。揭碗和追抓时，倒计时紧跟动作。只有入局鼠在揭碗前看见自己的碗号 |
 
 **技能条看底色和文字，读数看单位。** 绿色表示本机判断可用，金色表示正在施放或效果持续，灰色表示冷却或条件未满足。条长分别表示冷却进度、剩余储备、可见度等，读数为零时仍保留状态底色。例如飞鼠看体力，幽影看可见度，通灵师离体剩余不足 3 秒时用橙色提醒。最终结果以房主判定为准。

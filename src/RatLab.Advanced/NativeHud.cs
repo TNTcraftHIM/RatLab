@@ -32,10 +32,10 @@ internal static partial class NativeHud
     private static Image _struggleTrack;
     private static Color _trackColor;
     private static float _fullUntil;
-    private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
+    private static ((string Id, string Key, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
     private static (string Language, string Path, string Binding, string Text)
-        _takeHint, _cageTeachHint;
+        _takeHint;
     private static string _watchingHint;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
@@ -56,10 +56,12 @@ internal static partial class NativeHud
     private static readonly Color Amber = new Color32(255, 201, 72, 255);
     private static readonly Color Speed = new Color32(129, 232, 148, 255);
     private static readonly Color Unavailable = new Color32(165, 170, 177, 255);
-    private static readonly Color Coral = new Color32(255, 155, 88, 255);
+    // 条上方最多三行，太多就没人看了。谁先画谁占位，刚才的结果总留一行。
+    private const int MaxRows = 3;
+    private static int _rows, _rowLimit;
     private static Color SkillColor(bool ready, bool active = false) => active ? Amber : ready ? Speed : Unavailable;
 
-    // 保留文档与静态检查使用的职责入口，具体目标标记在 HudMarkers.cs。
+    // 保留文档与静态检查使用的职责入口，具体标记在 HudMarkers.cs。
     private static void ShowObjectives(RatController rat) => DrawObjectives(rat);
     internal static void Echo(Cast cast) => DrawEcho(cast);
     internal static void CageMoved(int site) => DrawCageMoved(site);
@@ -155,21 +157,22 @@ internal static partial class NativeHud
     private sealed class StatusLine
     {
         private readonly TextMeshProUGUI _label;
-        private readonly Color _normal;
-        private (string Key, string Language, float Value, int Extra, bool Negative) _last;
+        private (string Key, string Language, float Value) _last;
 
-        public StatusLine(string name, Color color, int size = 20)
+        public StatusLine(string name, bool danger = false)
         {
-            _normal = color;
-            _label = HudArt.SingleLine(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 660, size + 7),
-                size, 14, color, outlined: true);
+            _label = HudArt.Row(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 660, HudArt.RowHeight));
+            if (danger)
+                _label.color = HudArt.Danger;
         }
 
         private bool Place(ref float bottom, bool show)
         {
+            show &= _rows < _rowLimit;
             HudArt.Visible(_label, show);
             if (!show)
                 return false;
+            _rows++;
             if (_label.rectTransform.anchoredPosition.y != bottom)
                 _label.rectTransform.anchoredPosition = new Vector2(6, bottom);
             bottom += _label.rectTransform.sizeDelta.y;
@@ -181,21 +184,18 @@ internal static partial class NativeHud
             _last = default;
             if (!Place(ref bottom, text != null))
                 return;
-            if (_label.color != _normal)
-                _label.color = _normal;
             HudArt.Set(_label, text);
         }
 
-        public void Draw(ref float bottom, string key, float value = 0, int extra = 0, bool negative = false)
+        public void Draw(ref float bottom, string key, float value = 0)
         {
             if (!Place(ref bottom, key != null))
                 return;
-            var current = (key, _language, value, extra, negative);
+            var current = (key, _language, value);
             if (current == _last)
                 return;
             _last = current;
-            _label.color = negative ? Coral : _normal;
-            HudArt.Set(_label, Text.Format(key, value, extra));
+            HudArt.Set(_label, Text.Format(key, value));
         }
     }
 
@@ -213,24 +213,24 @@ internal static partial class NativeHud
         float width = native.rect.width * native.lossyScale.x / screen.transform.lossyScale.x;
         _primary = new Meter(0, width, icon: true);
         _breath = new Meter(50, width);
-        _hint = HudArt.SingleLine(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, 36),
-            23, 15, Color.white, outlined: true);
-        _result = new StatusLine("Result", Color.white, 22);
-        _boost = new StatusLine("Boost", Speed);
-        _immunity = new StatusLine("Immunity", Speed);
-        _injury = new StatusLine("Injury", Coral);
-        _warden = new StatusLine("Warden", Amber);
-        _silent = new StatusLine("Silent", Amber);
-        _hunt = new StatusLine("Hunt", HudArt.Gold);
-        _huntCost = new StatusLine("HuntCost", HudArt.Gold);
-        _echo = new StatusLine("Echo", Coral);
-        _goalLock = HudArt.SingleLine(HudArt.Rect(screen.transform, "RatLab Goal Lock", HudArt.Left, 10, -10, 396, 36),
-            27, 22, Amber, outlined: true);
-        _cageMove = new StatusLine("CageMove", Amber);
+        _hint = HudArt.Row(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, HudArt.RowHeight));
+        _result = new StatusLine("Result");
+        _boost = new StatusLine("Boost");
+        _immunity = new StatusLine("Immunity");
+        _injury = new StatusLine("Injury", danger: true);
+        _warden = new StatusLine("Warden");
+        _silent = new StatusLine("Silent");
+        _hunt = new StatusLine("Hunt", danger: true);
+        _huntCost = new StatusLine("HuntCost");
+        _echo = new StatusLine("Echo", danger: true);
+        _cageMove = new StatusLine("CageMove");
+        // 跟着原版的任务清单走，它说的是清单上的任务，离开清单就看不懂了。
+        _goalLock = HudArt.Row(HudArt.Rect(screen.transform, "RatLab Goal Lock", HudArt.Left, 10, -10, 396, HudArt.RowHeight));
         _callout = HudArt.Rect(screen.transform, "Skill feedback", HudArt.Mid, 0, 132, 830, 65);
-        // 名字最长 32 个字符，24 号写不下整句。宁可缩小，也不能截掉句尾的「你被抓着」。
+        // 正中只放要立刻反应的事，比原版 26 号的状态字大一半。
+        // 名字最长 32 个字符，写不下整句时宁可缩小，也不能截掉句尾的「你被抓着」。
         _warning = HudArt.SingleLine(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
-            35, 16, HudArt.Gold, TextAlignmentOptions.Center, true);
+            40, 16, Color.white, TextAlignmentOptions.Center, true);
         Hide();
     }
 
@@ -259,14 +259,14 @@ internal static partial class NativeHud
     private static void HideSkills()
     {
         _heldHint = default;
-        _takeHint = _cageTeachHint = default;
+        _takeHint = default;
         HideStruggleBar();
         AimFx.Preview(null);
         ChefChoiceHud.Hide();
         TarotHud.Hide();
         RoleIntro.Hide(dismiss: false);
         ClearMoleMarks();
-        ClearShepherdCageHud();
+        ClearShepherdTarget();
         ActionPrompt(null, null);
         _nextText = 0;
         ScoutVision.Hide();
@@ -326,7 +326,7 @@ internal static partial class NativeHud
         if (_goalLock)
             HudArt.ApplyFont(_goalLock, source, true);
         _lockSeconds = 0;
-        ClearShepherdCageHud();
+        ClearShepherdTarget();
         // 搬笼标记仍按原版倒计时，换语言只更新文字。
         if (_cageLabel)
         {
@@ -361,19 +361,6 @@ internal static partial class NativeHud
         _nextText = 0f;
     }
 
-    private static void ClearNotice(ref GameMessageElement notice)
-    {
-        if (notice)
-            Object.Destroy(notice.gameObject);
-        notice = null;
-    }
-
-    private static void ShortNotice(ref GameMessageElement notice, string text, float duration)
-    {
-        ClearNotice(ref notice);
-        notice = HudArt.Notice(_screen, text, duration);
-    }
-
     // 只在任务清单下显示实时剩余秒数，避免另一个固定时长的通知与它冲突。
     private static void DrawGoalLock(double until, double server)
     {
@@ -402,27 +389,13 @@ internal static partial class NativeHud
         return cached.Text;
     }
 
+    // 越靠前越贴近技能条，三行写满以后的不写。
     private static void DrawEffects(ref float bottom, in Frame state, RatController rat, ChefController chef,
-        float hunt, bool boosted, double server, bool inCage)
+        float hunt, bool boosted, double server)
     {
-        bool hunting = chef && state.Style == ChefStyle.Hunter && hunt > 0;
-        bool freeSprint = boosted && state.Job == Job.Fighter;
-        bool escaped = boosted && state.Job == Job.Puppeteer &&
-            Flight.Active(state.BoostUntil - server, Balance.PuppetBoostSeconds);
-        int cloakSpeed = Mathf.RoundToInt(Phantom.SpeedPercent(state, server));
-        if (cloakSpeed != 0)
-            _boost.Draw(ref bottom, cloakSpeed > 0 ? "cloak.faster" : "cloak.slower", Math.Abs(cloakSpeed), negative: cloakSpeed < 0);
-        else if (chef && chef.HeldRat && state.CarryBoost > 0)
-            _boost.Draw(ref bottom, "chef.carry", state.CarryBoost);
-        else if (hunting && !chef.IsHoldingItem && Hunt.OnTrail && Hunter.Synced)
-            _boost.Draw(ref bottom, "hunt.faster", HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
-        else if (freeSprint)
-            _boost.ShowText(ref bottom, Fighter.Text["fighter.active"]);
-        else if (escaped)
+        // 只按实际的脱身加速提示。主动解除和技能冷却都不能触发通知。
+        if (boosted && state.Job == Job.Puppeteer && Flight.Active(state.BoostUntil - server, Balance.PuppetBoostSeconds))
         {
-            // 只按实际的脱身加速提示。主动解除和技能冷却都不能触发通知。
-            float left = Left(state.BoostUntil, server);
-            _boost.Draw(ref bottom, "puppet.boost", Mathf.CeilToInt(left * 10f) / 10f);
             var current = (Session.Epoch, state.Actor, state.BoostUntil);
             if (_announcedPuppet != current)
             {
@@ -430,8 +403,6 @@ internal static partial class NativeHud
                 Announce(Text[PuppetEscape], urgent: true);
             }
         }
-        else
-            _boost.Draw(ref bottom, null);
 
         _injury.ShowText(ref bottom, rat && state.TrapMeters > 0 ? CareHint.Injury : null);
         bool waiting = chef && FieldEffects.DecoyFor(state.Actor) && RatLab.Advanced.Sentry.Holding &&
@@ -440,25 +411,17 @@ internal static partial class NativeHud
             BoundHint(UseControl, "sentry.take", ref _takeHint) :
             rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
 
-        bool huntReady = Hunter.Synced;
-        // 预览只读追猎者本人的房主帧。等待结束帧时不沿用上次追猎的档位。
-        if (chef && state.Style == ChefStyle.Hunter && state.HuntUntil == 0 && state.HuntTier > 0 && huntReady)
-        {
-            _hunt.Draw(ref bottom, "hunt.preview", state.HuntTier);
-            _huntCost.Draw(ref bottom, null);
-            _silent.Draw(ref bottom, null);
-            return;
-        }
-        _silent.Draw(ref bottom, hunt > 0f && HuntRules.Silent(state.HuntTier) ? "hunt.silent" : null);
-        int pressure = state.HuntTier > 0 && huntReady ? HuntRules.Pressure(state.HuntTier, Hunter.PressurePerRat) : 0;
         int seconds = rat ? Mathf.CeilToInt(hunt) : 0;
-        bool hungerOnly = seconds > 0 && (freeSprint || rat.IsHeldByChef);
-        string reason = seconds > 0 ? "hunt.warning" : hunting ? "hunt.tier" : null;
-
-        // 从下往上排。下行只写给受影响的鼠看。
-        string cost = seconds == 0 || pressure == 0 ? null : hungerOnly ? "hunt.hunger" : "hunt.drain";
-        _huntCost.Draw(ref bottom, cost, pressure, negative: seconds > 0);
-        _hunt.Draw(ref bottom, reason, state.HuntTier, seconds);
+        _hunt.Draw(ref bottom, seconds > 0 ? "hunt.warning" : null, seconds);
+        _silent.Draw(ref bottom, hunt > 0f && HuntRules.Silent(state.HuntTier) ? rat ? "hunt.silent" : "hunt.silent-chef" : null);
+        if (chef && chef.HeldRat && state.CarryBoost > 0)
+            _boost.Draw(ref bottom, "chef.carry", state.CarryBoost);
+        else
+            _boost.Draw(ref bottom, chef && state.Style == ChefStyle.Hunter && hunt > 0 && !chef.IsHoldingItem &&
+                Hunt.OnTrail && Hunter.Synced ? "hunt.faster" : null);
+        bool tiring = seconds > 0 && !(boosted && state.Job == Job.Fighter) && !rat.IsHeldByChef &&
+            Hunter.Synced && HuntRules.Pressure(state.HuntTier, Hunter.PressurePerRat) > 0;
+        _huntCost.Draw(ref bottom, tiring ? "hunt.drain" : null);
     }
 
     public static void Draw(PlayerController actor, Frame state, float age, bool? knownInCage = null)
@@ -556,9 +519,19 @@ internal static partial class NativeHud
         HudArt.Visible(_root, true);
         HudArt.Visible(_primary.Root, primary);
         HudArt.Visible(_breath.Root, breath || wildcard);
-        HudArt.Visible(_hint, roles && !dead);
         _breath.Root.anchoredPosition = new Vector2(0, primary ? 50 : 0);
         float top = (primary ? 50 : 0) + (breath || wildcard ? 50 : 0) + 9;
+        _rows = 0;
+        _rowLimit = Time.unscaledTime < _until ? MaxRows - 1 : MaxRows;
+        // 自己的技能为什么用不了排在最下面，贴着技能条。没字就不占位，上面的字才不会悬空。
+        bool hinted = roles && !dead && !string.IsNullOrEmpty(_hint.text);
+        HudArt.Visible(_hint, hinted);
+        if (hinted)
+        {
+            _hint.rectTransform.anchoredPosition = new Vector2(6, top);
+            top += HudArt.RowHeight;
+            _rows++;
+        }
         float hunt = Left(state.HuntUntil, server);
         var cloak = chef && state.Cloak != CloakPhase.None && state.CloakActor == state.Actor
             ? CloakRules.AtTime(state.Cloak, Math.Max(0d, server - state.CloakAt), Phantom.EnterSeconds, Phantom.ExitSeconds)
@@ -578,30 +551,19 @@ internal static partial class NativeHud
         int heard = localRat && cue == Cue.Detected ? Mathf.CeilToInt(signal) : 0;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
-            inCage ? 0 : hunt, boosted, server, inCage);
+            inCage ? 0 : hunt, boosted, server);
+        _echo.Draw(ref top, heard > 0 ? "listen.risk" : null, heard);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
-        _echo.Draw(ref top, localRat && cue == Cue.Rooted ? "listen.rooted" :
-            heard == 0 ? null : signal > EchoChef.FollowWindow ? "listen.exposed" : "listen.risk", heard);
-        _hint.rectTransform.anchoredPosition = new Vector2(6, top);
         // 左下只排个人状态。任务倒计时随左上清单移动。
-        // 说明这一行没字就不占位，上面的字才不会悬空。
-        if (roles && !dead && !string.IsNullOrEmpty(_hint.text))
-            top += _hint.rectTransform.sizeDelta.y + 4;
         DrawGoalLock(Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
         // 灵体和普通鼠都按房主发给本人的倍率显示，离体时不再查原身周围的碰撞体。
         int multiplier = HudCueRules.CageMultiplier(state, playing);
         if (multiplier > 0)
-            _cageMove.Draw(ref top, multiplier == 6 ? "cage.hunger-cap" : "cage.hunger", multiplier / 2, multiplier, negative: true);
+            _cageMove.Draw(ref top, "cage.hunger", multiplier);
         else
-        {
-            string reason = chef ? CageHint.Reason(actor as ChefController) : null;
-            if (reason == null && playing && chef && state.MoveWait == 0 && RoleIntro.ShowCageTip)
-                _cageMove.ShowText(ref top, BoundHint(UseControl, "cage.teach", ref _cageTeachHint));
-            else
-                _cageMove.Draw(ref top, reason, Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
-        }
-        ObserveCageHunger(multiplier);
+            _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null,
+                Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
         DrawPoisoned(playing ? localRat : null);
         var view = (RectTransform)screen.transform;
@@ -620,7 +582,7 @@ internal static partial class NativeHud
             HudArt.Visible(_callout, false);
             if (watching)
             {
-                _hint.color = HudArt.Gold;
+                _hint.color = Color.white;
                 _watchingHint ??= Text.Format("puppet.watching", Words.JobName(Job.Puppeteer));
                 HudArt.Set(_hint, _watchingHint);
                 _nextText = 0;
@@ -731,8 +693,7 @@ internal static partial class NativeHud
             {
                 string value = left > 0 ? Text.Format("wildcard.next", Mathf.CeilToInt(left)) :
                     ghost ? Text["wildcard.return"] : Text["wildcard.switching"];
-                _breath.Label(Words.JobName(Job.Wildcard), value,
-                    state.Job == Job.None ? Text["wildcard.gap"] : Text["wildcard.switch"]);
+                _breath.Label(Words.JobName(Job.Wildcard), value, null);
             }
         }
         var (warnWildcard, rotatedWildcard) = HudCueRules.ObserveWildcard(Session.Epoch, wildcard, state.RotationAt, server,
@@ -749,6 +710,7 @@ internal static partial class NativeHud
             _callout.localScale *= calloutScale;
         else
             Feedback(state, chef, chefStun, cue, signal, refresh, calloutScale);
+        _rowLimit = MaxRows;
         _result.ShowText(ref top, now < _until ? _pending : null);
         PlaceRoot(screen, view, area, chef, ghost, top);
         // 傀儡师的 BoostUntil 给脱身加速和效果栏，技能条是否正在生效看当前是否披着伪装。
@@ -797,7 +759,7 @@ internal static partial class NativeHud
         float deny = Mathf.Clamp01((_denied - now) / .28f);
         _primary.Root.localScale = Vector3.one * (1f + .1f * Mathf.Sin(pulse * Mathf.PI));
         _primary.Root.anchoredPosition = new Vector2(deny * 9 * Mathf.Sin(deny * 17f), 0f);
-        _hint.color = Color.Lerp(Color.white, Coral, deny);
+        _hint.color = Color.Lerp(Color.white, HudArt.Danger, deny);
 
         if (role != null)
             DrawRole(role, actor, state, roleActive, wait, grip, refresh);
@@ -933,25 +895,25 @@ internal static partial class NativeHud
         }
     }
 
-    private static string HeldHint(string id, string key, int count)
+    private static string HeldHint(string id, string key)
     {
         // 原版行能同时列出两种设备。短提示始终只写当前设备的绑定。
         key ??= HudArt.Binding("Taunt");
         if (key == Unbound)
             return Text["binding.taunt-missing"];
         if (key.Length <= 10)
-            return Text.Format(id, key, count);
+            return Text.Format(id, key);
 
         // 技能条每 0.07 秒刷新。长键名只保留最近一行的测量结果，换字库、尺寸或文案后再量。
         float width = _hint.rectTransform.rect.width;
         var size = _screen.transform is RectTransform canvas ? canvas.rect.size : Vector2.zero;
-        var input = (id, key, count, _language, _hint.font, _hint.fontSizeMin, _hint.fontSizeMax, width, size);
+        var input = (id, key, _language, _hint.font, _hint.fontSizeMin, _hint.fontSizeMax, width, size);
         if (_heldHint.Input == input)
             return _heldHint.Label;
-        string hint = Text.Format(id, key, count);
+        string hint = Text.Format(id, key);
         // 特别长的设备名称在最小字号下仍放不进一行时，保留原版键帽，说明里用操作名。
         if (_hint.GetPreferredValues(hint).x * _hint.fontSizeMin > width * _hint.fontSizeMax)
-            hint = Text.Format(id, Text["binding.taunt"], count);
+            hint = Text.Format(id, Text["binding.taunt"]);
         _heldHint = (input, hint);
         return hint;
     }
@@ -967,9 +929,8 @@ internal static partial class NativeHud
         if (refresh)
         {
             _hint.color = Color.white;
-            string id = escape ? "struggle.escape" :
-                fighter ? "struggle.wait" : "struggle.tug";
-            HudArt.Set(_hint, HeldHint(id, key, required - count));
+            // 还差几次由技能条写。
+            HudArt.Set(_hint, HeldHint(escape ? "struggle.escape" : "struggle.tug", key));
         }
         if (!primary)
             return;
@@ -1058,9 +1019,6 @@ internal static partial class NativeHud
 
         _root.localScale = Vector3.one * rootScale;
         _root.anchoredPosition = new Vector2(rootX, rootY);
-        float hintWidth = Mathf.Clamp((area.width - rootX - 18f) / Mathf.Max(rootScale, .1f) - 6f, 440f, 760f);
-        if (Mathf.Abs(_hint.rectTransform.sizeDelta.x - hintWidth) > .5f)
-            _hint.rectTransform.sizeDelta = new Vector2(hintWidth, _hint.rectTransform.sizeDelta.y);
     }
 
     private static float PlaceCallout(Rect area)
@@ -1082,15 +1040,15 @@ internal static partial class NativeHud
     {
         if (actor is ChefController chef)
         {
-            bool primary = s.Style != ChefStyle.None;
+            // 有流派的厨师由技能条写，这里只剩屏息。
             bool breath = s.BreathWait >= 0;
             if (grip > 0)
                 return Text["chef.no-grab"];
             if (chef.IsHoldingItem)
-                return primary ? Text["chef.empty-hands"] : breath ? Text["chef.breath-empty"] : "";
+                return breath ? Text["chef.breath-empty"] : "";
 
             if (breath && s.HiddenActor == s.Actor && s.HiddenUntil > actor.NetworkManager.ServerTime.Time)
-                return primary ? Text["chef.breath-skill"] : Text["chef.breath"];
+                return Text["chef.breath"];
 
             return "";
         }

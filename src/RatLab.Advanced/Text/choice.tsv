@@ -1,5 +1,5 @@
 key	Chinese (Simplified)	English
-choose	选择厨师流派 · 剩 {0} 秒	Choose your chef style · {0}s left
+choose	选一个流派，还剩 {0} 秒	Choose your chef style, {0}s left
 auto	默认	Auto
 keep	按 {0} 就用{1}	Press {0} to go with {1}.
 timeout	时间到将选定{0}	You'll keep {0} when time runs out.

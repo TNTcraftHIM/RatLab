@@ -90,16 +90,12 @@ public sealed class CaptionTests : IDisposable
         var hud = new TextTable(typeof(CaptionTests), "hud");
         var label = _settings.Label("host.cage-hunger");
         Assert.Equal("笼内饥饿加速", label.Value);
-        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
-        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
-        Assert.Contains("至少 3 次", hud.Format("cage.hunger-cap", 3, 6));
-        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+        foreach (int rate in new[] { 2, 4, 6 })
+            Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Cage hunger multiplier", Caption.Localize(_tables, label.Tag(_settings), label.Value, false));
-        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
-        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
-        Assert.Contains("3+", hud.Format("cage.hunger-cap", 3, 6));
-        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+        foreach (int rate in new[] { 2, 4, 6 })
+            Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
     }
 
     [Fact]

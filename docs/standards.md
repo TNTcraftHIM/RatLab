@@ -75,7 +75,7 @@
 | 英文的完整句子加句点，标签和按钮不加 | 有没有句点能区分说明和标签 | [Windows 应用文案](https://learn.microsoft.com/en-us/windows/apps/design/style/writing-style)，2026-06-27 | 人看 |
 | 英文只大写第一个词。职业、牌、模块和地图的名字算专名，可以每个词大写，同一张列表里只用一种 | 全站只认一种写法，玩家扫得快 | [微软大小写规则](https://learn.microsoft.com/en-us/style-guide/capitalization)，2026-10-15 | 人看 |
 | 用阿拉伯数字。数字范围中文用 `～`，英文用 `–`。负数用 `−`，倍数用 `×` | 减号、连字符和范围号长得像，容易读错 | [微软数字规则](https://learn.microsoft.com/en-us/style-guide/numbers)，2026-10-15。[微软简中指南](https://aka.ms/chinese-simplified-styleguide)，2024 | 词表由 `eng/test_localization.py` 查，网页和文档由人看 |
-| 秒数中文写「3 秒」，英文写 `3s`。并列的两段用 ` · ` 隔开，两边各一个空格 | 同一种信息每次长得一样 | 现有写法 | 词表由 `eng/test_localization.py` 查，网页和文档由人看 |
+| 秒数中文写「3 秒」，英文写 `3s`。对局里一行只说一件事，不用 ` · ` 把两件粘在一起。设置页和清单里并列的两段才用它，两边各一个空格 | 同一种信息每次长得一样 | 现有写法 | 词表由 `eng/test_localization.py` 查，网页和文档由人看 |
 
 ## 界面
 
@@ -83,8 +83,8 @@
 
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
-| 1080p 下正文不小于 18 像素，其他分辨率按比例算。自动缩小只留给长名字和长键名，写不下先删字 | 坐得远或视力差的人也要看得见 | [XAG 101](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-101-text-display)，存档页 2026-12-02 | 按画布投影换算。设置页量过，对局界面还没量 |
-| 文字与底色的对比度至少 4.5:1，禁用的控件至少 3:1。直接压在场景上的字要描边 | 场景有亮有暗，要按最差的底色算 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) 1.4.3，2024-12-12。[XAG 102](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-102-contrast)，无日期 | 网页由 `guide/test_brand.py` 查，游戏内由人算 |
+| 1080p 下正文不小于 18 像素，其他分辨率按比例算。自动缩小只留给长名字和长键名，写不下先删字 | 坐得远或视力差的人也要看得见 | [XAG 101](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-101-text-display)，存档页 2026-12-02 | 对局里的字照原版的 26 号写，1080p 下约 22 像素，长句最多缩到 21 号。用 `-ratlab-hud-check` 的图廊量 |
+| 文字与底色的对比度至少 4.5:1，禁用的控件至少 3:1。直接压在场景上的字在后面垫一层黑影，不描边，描边会把笔画吃细 | 场景有亮有暗，要按最差的底色算 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) 1.4.3，2024-12-12。[XAG 102](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-102-contrast)，无日期 | 网页由 `guide/test_brand.py` 查，游戏内由人算 |
 | 图标和标记与周围的对比度至少 3:1，按最亮的地面算。达不到就自带深色底 | 手电照着的浅色地板上，金色和蓝色都看不清 | WCAG 2.2 的 [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)，2026-11-16 | 人从实拍里取色算 |
 | 颜色只作辅助，去掉颜色也要能从文字、图标或位置看懂 | 有人分不清颜色 | [XAG 103](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-103-additional-cues)，无日期。WCAG 2.2 的 1.4.1 | 人看灰阶截图 |
 | 提示的停留时间按字数算，中文每秒最多 9 个字，英文每秒最多 20 个字符，再短也不少于六分之五秒。跟着倒计时结束的提示除外 | 这是看字幕的速度上限，边操作边看只会更慢 | Netflix [简中](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215986007)、[英文](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977)和[通用](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617)字幕规范，2025 | 能用脚本查，还没加 |
@@ -104,24 +104,27 @@
 
 | 位置 | 只放什么 |
 | --- | --- |
-| 正中 | 现在就得躲、停、跑或按键，或者自己突然变了，例如被换走、伪装掉了。同时只有一条，危险的优先 |
-| 左下 | 我自己：技能能不能用、还剩多久、刚才成没成。技能就绪又没别的事就空着，不介绍技能，也不报设置里的数字 |
-| 左上 | 全队任务：做什么、去哪、做到几分之几 |
+| 正中 | 现在就得躲、停、跑或按键，或者自己突然变了，例如被定住、被换走、伪装掉了。40 号，同时只有一条，危险的优先 |
+| 左下 | 我自己：技能为什么用不了、还剩多久、刚才成没成。26 号，紧贴技能条往上排，最多三行。技能就绪又没别的事就空着，不介绍技能，也不报设置里的数字 |
+| 左上 | 全队任务：做什么、去哪、做到几分之几。任务暂停的倒计时跟在清单下面，离开清单就看不出它在说什么 |
+| 上方正中 | 只有开局介绍、选流派、塔罗牌和小游戏 |
 | 右上 | 别处发生的事，不用立刻反应 |
 | 右下 | 准星对着的东西能按什么 |
 
 要立刻反应的字不能只放在角落，那里[离视线太远](https://gameaccessibilityguidelines.com/avoid-placing-essential-temporary-information-outside-the-players-eye-line/)（无日期）。同一件事只在一处说，新提醒先对着这两张表选位置，都不合适就先问要不要加。
 
-技能条只用绿、金、灰表示状态，不按职业分，职业靠图标认。离体快撑不住时改用红橙。网页的颜色只从 `guide/brand.css` 取。
+同一件事用文字说一次就够，技能条右侧写了，上面就不再写。
 
-| 颜色 | 表示 |
+压在场景上的字都是白的，只有危险用原版饥饿条的红橙。不按职业加颜色。技能条的底色另有意思，职业靠图标认。网页的颜色只从 `guide/brand.css` 取。
+
+| 技能条的颜色 | 表示 |
 | --- | --- |
-| 红橙 | 危险、受伤、失手 |
-| 灰 | 冷却、暂时用不了 |
-| 绿 | 现在能用、正在加速 |
+| 绿 | 现在能用 |
 | 金 | 正在进行 |
-| 蓝 | 打听到的：侦察看到的厨师 |
-| 紫 | 灵体和魔法：离体、伪装、落雷、塔罗 |
+| 灰 | 冷却、暂时用不了 |
+| 红橙 | 离体快撑不住 |
+
+屏幕上的描边和烟雾是技能本身，不算提醒：侦察看到的厨师是蓝的，灵体和魔法是紫的。
 
 ## 出错处理
 

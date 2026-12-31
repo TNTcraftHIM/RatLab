@@ -23,21 +23,13 @@ internal readonly struct ThunderOutcome
     internal bool RobotDropped => (Flags & RobotBit) != 0;
     internal bool Empty => Flags == 0 && Woken == 0 && Freed == 0;
 
-    internal string Describe(Func<string, string> lookup, Func<string, int, string> format)
-    {
-        if (Empty)
-            return lookup("shaman.empty");
-        var parts = new List<string>(4);
-        if (ChefDropped)
-            parts.Add(lookup("shaman.dropped"));
-        if (RobotDropped)
-            parts.Add(lookup("shaman.robot"));
-        if (Woken > 0)
-            parts.Add(Woken == 1 ? lookup("shaman.woke-one") : format("shaman.woke", Woken));
-        if (Freed > 0)
-            parts.Add(Freed == 1 ? lookup("shaman.freed-one") : format("shaman.freed", Freed));
-        return string.Join(" · ", parts);
-    }
+    // 一次落雷可能有几个结果，只说最要紧的那一个。
+    internal string Describe(Func<string, string> lookup, Func<string, int, string> format) =>
+        ChefDropped ? lookup("shaman.dropped") :
+        RobotDropped ? lookup("shaman.robot") :
+        Freed > 0 ? Freed == 1 ? lookup("shaman.freed-one") : format("shaman.freed", Freed) :
+        Woken > 0 ? Woken == 1 ? lookup("shaman.woke-one") : format("shaman.woke", Woken) :
+        lookup("shaman.empty");
 }
 
 internal struct WildcardCueState
@@ -166,18 +158,4 @@ internal static class HudCueRules
     internal static int CageMultiplier(in Frame frame, bool playing) =>
         playing && frame.Phase == Phase.Match && frame.Job is not (Job.Chef or Job.Ghost) &&
         frame.CageMultiplier is 2 or 4 or 6 ? frame.CageMultiplier : 0;
-
-    internal static bool ShouldAnnounceCageHunger(uint currentEpoch, int multiplier,
-        ref (uint Epoch, int Multiplier) announced)
-    {
-        if (multiplier <= 0 || currentEpoch == 0)
-        {
-            announced = default;
-            return false;
-        }
-        if (announced == (currentEpoch, multiplier))
-            return false;
-        announced = (currentEpoch, multiplier);
-        return true;
-    }
 }

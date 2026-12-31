@@ -84,7 +84,7 @@
 | 挣脱所需按键（次） | Presses to escape | 格斗家在同次被抱中累计的有效按键，默认 8 次，合 4 次拉扯。冷却或厨师免疫时只作普通拉扯 |
 | 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 0.5 秒，两声标记默认各 1.5 秒。内鬼的固定报点取 3 秒、传送时限与听声标记时长中的最大值 |
 | 敲锅预警、正在监听、被听见了 | Pot warning, Listening for footsteps, Heard | 先提示还能走多久，再提示停稳。首次听见时仅该鼠切换为暴露提示，厨师此时即可再敲。追加期限包含余下监听时间和设定的追加时限 |
-| 第二声！即将定身 | Second strike! Root incoming! | `listen.follow-rat` 提示第二声预警，默认 0.4 秒。命中后显示 `listen.rooted`，默认定身 1.2 秒。只在首声提示鼠停步 |
+| 又敲了！马上被定住 | Second strike! You're about to be rooted! | `listen.follow-rat` 提示第二声预警，默认 0.4 秒。命中后显示 `listen.rooted`，默认定身 1.2 秒。只在首声提示鼠停步 |
 | 机器厨师时长（秒） | Robot chef duration (s) | 守望者详情与流派提示均读取本局时长，默认 15 秒。词表键沿用 `skill.scarecrow` |
 | 快躲！机器厨师在追你 | Hide! The robot chef is after you! | `sentry.chasing` 只给被看见的鼠显示，看不见时撤下。机器厨师要追到手边才抓得住 |
 | 机器厨师抓到鼠了！ | Robot chef caught a rat! | `sentry.alert` 给守望者，被扣的鼠看到 `sentry.held`。守望者走近后可按 `sentry.take` 显示的交互键接手 |
@@ -96,14 +96,14 @@
 | 换内鬼 | Replace Mole | `action.replace-mole` 在抱住另一只合格鼠时显示。原内鬼恢复原职业，新内鬼沿用报点剩余冷却 |
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |
 | 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
-| 传送到报点 | Teleport to ping | `action.shepherd-jump` 显示动作名，`shepherd.callout-ready` 提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
+| 按 {0} 传过去 | Press {0} to teleport | `shepherd.callout-ready` 在正中提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
 | 暂无落点，限时内可重试 | No safe spot. Try again. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
-| 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。发动前有笼鼠时，`hunt.preview` 系列用房主最近发来的 `HuntTier`预览加成。发动后显示实际关押数，超过 3 只时提示只按 3 只计。追猎中关押至少 3 只时另显示 `hunt.silent` |
+| 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。鼠看 `hunt.warning` 的剩余秒数。追猎中关押至少 3 只时，鼠看 `hunt.silent`，厨师看 `hunt.silent-chef` |
 | 枪手、激光、发起决斗、召回枪 | Gunslinger, Laser, Duel, Recall gun | [枪手](design.md#枪手)持枪按冲刺键射出激光，沾到鼠就发起决斗，空弹也能射。提示用 `duel.aim`，落空用 `duel.miss`。空手时按召回条件显示「召回枪」 |
 | 放逐者、放逐 | Exiler, Banish | 怎么选人见[放逐者](design.md#放逐者)。 |
-| 决斗、剩 {1} 发 | Duel, Ammo {1} | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
+| {0:F1} 秒，剩 {1} 发 | {0:F1}s, {1} shots left | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
 | 打中了！得 {0} 发子弹 | Hit! You get {0} bullets. | 枪手看 `duel.win`，鼠方看 `duel.hit`，结果只显示 1.25 秒。两端和开局教学都从 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs) 读取奖励，当前为 2 发 |
 | 中枪了！厨师得 {0} 发子弹 | Hit! Chef gets {0} bullets. | 鼠方的 `duel.hit`，和上一行同时显示 |
 | 枪已掉落，普通子弹不变 | Gun dropped, ammo unchanged | 决斗弹打空用 `duel.empty`，超时用 `duel.timeout`，鼠方用 `duel.escape`。双方都显示厨师的眩晕时长，默认 1.5 秒。取消另用 `duel.cancelled` |
@@ -125,7 +125,7 @@
 | 老鼠职业、厨师流派 | Rat roles, Chef styles | 文档和手册里的统称。设置在「老鼠」和「厨师」两页，名单上的开关决定是否入池 |
 | 厨师通用 | Chef utilities | 「厨师」页的第一项。大房抱鼠加速、屏息、厨师可搬空笼和基础冷却 |
 | 基础冷却 | Base cooldowns | 「厨师通用」里的一组，按开局鼠数分三档 |
-| 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家本条命的送笼次数和饥饿倍率。第 3 次起用 `cage.hunger-cap` 提示至少 3 次，倍率为 6。死后复活清零，生前换身保留次数 |
+| 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家当前的饥饿倍率，第 3 次起为 6。死后复活清零，生前换身保留次数 |
 | 鼠夹与受伤 | Traps & injuries | `[Match] Traps` 默认开启。鼠被击晕后受伤。醒后仍被地夹扣住时先按方向挣脱，或等待自动松开。走动不会治伤 |
 | 原地复位鼠夹 | Reset trap in place | 厨师空手或抱鼠时，对准触发过的空夹按放置键。复位不影响伤势 |
 | 鼠夹 | Trap | 叹号下写 `trap.source`「鼠夹响了」。真鼠和杂物触发都一样，不附命中结论 |

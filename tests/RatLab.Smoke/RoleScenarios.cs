@@ -1859,8 +1859,8 @@ internal static partial class Scenarios
             "trapped rat is stunned and held before thunder");
         UiProbe.Message = null;
         Runner.PressTaunt();
-        Require(UiProbe.Message == "厨师松手了 · 叫醒 1 只鼠 · 救下 1 只夹住的鼠",
-            "host shaman sees combined drop, wake and trap-free result in bottom-left");
+        Require(UiProbe.Message == "厨师松手了",
+            "host shaman reads only the most important result in bottom-left");
         if (item.HeldBy == Chef)
             item.Drop(Chef);
         Scout.RatStateVar.Value = RatController.RatState.Normal;

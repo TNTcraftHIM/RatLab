@@ -7,12 +7,12 @@ trap.unclipping	正在拆夹	Disarming trap
 trap.self-care	正在包扎	Bandaging
 trap.care-action	包扎	Bandage
 trap.care-hold	长按 {0}	Hold {0}
-trap.care-progress	受伤 · 已包扎 {0}%	Injured · Bandaged {0}%
-trap.care-stop	受伤 · 先站稳	Injured · Stand still
-trap.care-drop	受伤 · 先放下物品	Injured · Drop the item
-trap.care-busy	受伤 · 先结束交互	Injured · Finish interacting
-trap.care-ready	受伤 · 可包扎	Injured · Ready to bandage
-trap.care-release	受伤 · 松开再按住 {0}	Injured · Release {0}, then hold again
+trap.care-progress	已包扎 {0}%	Bandaged {0}%
+trap.care-stop	受伤了，站稳才能包扎	Hurt. Stand still to bandage.
+trap.care-drop	受伤了，空手才能包扎	Hurt. Free your hands to bandage.
+trap.care-busy	受伤了，先结束手上的操作	Hurt. Finish what you're doing first.
+trap.care-ready	受伤了	You're hurt.
+trap.care-release	松开 {0} 再按住	Release {0}, then hold it again.
 trap.treat-action	治疗队友（{0} 秒）	Heal teammate ({0}s)
 trap.wake-action	叫醒队友	Wake teammate
 trap.waking	正在叫醒队友	Waking teammate
@@ -21,5 +21,5 @@ breakfree.release	松开再按 {0}/{1}	Let go first {0}/{1}
 breakfree.time	{0} 秒后自动松开	Free in {0}s
 trap.coat	给鼠夹抹药	Coat trap with poison
 trap.coating	正在抹药	Coating trap
-trap.care-poison	中毒 · 自己治不了，{0} 秒内要队友来治	Poisoned · Only a teammate can treat you, {0}s left
+trap.care-poison	中毒了，{0} 秒内要队友来治	Poisoned! A teammate must treat you within {0}s.
 trap.cure-action	解毒并治伤（{0} 秒）	Cure teammate ({0}s)

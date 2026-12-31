@@ -518,7 +518,6 @@ static void CheckCloakSound(ModuleDefinition module)
         speed.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } &&
             i.Next?.OpCode.Code == Code.Sub && i.Offset < Rule(speed, "AtTime").Offset),
         "Use the same server time and cloak start for the movement curve and post-exit burst.");
-    Calls(Method("NativeHud", "DrawEffects"), phantomSpeed.FullName, hasThis: false);
     Rule(phantomSpeed, "SpeedPercent");
     Rule(speed, "InBurst");
     Rule(Method("CloakRules", "Bursting"), "InBurst");
@@ -5049,19 +5048,16 @@ static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List
     var draw = Local("NativeHud", "Draw");
     var filter = Local("HudCueRules", "CageMultiplier");
     var shown = Calls(draw, filter.FullName, hasThis: false)[0];
-    var observe = Local("NativeHud", "ObserveCageHunger");
-    var notice = Calls(draw, observe.FullName, hasThis: false)[0];
-    // 倍率由房主按玩家写入。HUD 先过滤不显示的身份，再把同一个结果交给状态行和入笼提示。
+    // 倍率由房主按玩家写入。HUD 先过滤不显示的身份，再把结果交给状态行，只说这一处。
     Require(send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { FullName: rate } &&
         shown.Previous?.Previous?.Operand is ParameterDefinition { Name: "state", ParameterType.FullName: "RatLab.Advanced.Frame" } &&
         filter.Body.Instructions.Any(i => LoadsField(i, rate) && i.Next?.OpCode.Code == Code.Ret),
         "Read the per-player cage multiplier from the role frame passed to the HUD.");
-    Require(shown.Next?.Operand is VariableDefinition multiplier && notice.Previous?.Operand == multiplier &&
-        draw.Body.Instructions.Any(i => i.Offset > shown.Offset && i.Offset < notice.Offset &&
+    Require(shown.Next?.Operand is VariableDefinition multiplier &&
+        draw.Body.Instructions.Any(i => i.Offset > shown.Offset &&
             i.Operand is MethodReference { DeclaringType.Name: "StatusLine", Name: "Draw" } &&
             i.Previous?.Previous?.Operand == multiplier),
-        "Use the same cage multiplier for the status line and the entry notice.");
-    Calls(observe, Local("HudCueRules", "ShouldAnnounceCageHunger").FullName, hasThis: false);
+        "Write the cage multiplier on the status line.");
     foreach (string gate in new[] { "ValidOff", "ValidRoles" })
         Require(Local("Session", gate).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { FullName: rate }), $"Validate cage hunger in Session.{gate}.");
