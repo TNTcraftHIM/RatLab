@@ -430,11 +430,13 @@ internal static partial class Session
                     LocalView.Receive(frame);
                 break;
             case Message.Numbers:
+                if (reader.Length - reader.Position < FastBufferWriter.GetWriteSize<Tuning>())
+                    break;
                 reader.ReadValueSafe(out Tuning skills);
-                if (!SkillRanges.Valid(skills))
+                if (!SkillRanges.Valid(skills) || ReadNumbers(reader) is not { } roles)
                     break;
                 Await(epoch);
-                _firstNumbers = (skills, ReadNumbers(reader));
+                _firstNumbers = (skills, roles);
                 Arrive();
                 break;
         }

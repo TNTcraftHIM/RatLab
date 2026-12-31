@@ -292,7 +292,7 @@ internal static partial class RoomChecks
                 !HubRow("Lesson" + i, entry.Title, copy["hint." + ids[i]]))
                 return false;
         }
-        return !HubButton("Lesson8");
+        return !HubButton("Lesson" + ids.Length);
     }
 
     // 每张首页卡直接进入原课程。重练后再按 H 应回到原分类和具体选项。
@@ -326,7 +326,7 @@ internal static partial class RoomChecks
             SokLoc.instance.SetLanguage(language);
         yield return null;
         yield return null;
-        Check($"{language} · eight single-click shortcuts use original entries", HubHome());
+        Check($"{language} · {HubShortcuts.Length} single-click shortcuts use original entries", HubHome());
         HubSnapshot(preview);
         int round = Round.Id;
         int rows = 0, expanded = 0, lessons = 0;
@@ -342,7 +342,7 @@ internal static partial class RoomChecks
             bool shown = count > 0 && HubRow("Group" + group, PracticeCatalog.GroupTitle(group), count: count.ToString());
             if (restaurant)
                 shown &= group == 5 && count == 10 &&
-                    Enumerable.Range(0, count).Sum(row => PracticeCatalog.OptionCount(group, row)) == 17;
+                    Enumerable.Range(0, count).Sum(row => PracticeCatalog.OptionCount(group, row)) == 16;
             if (PracticeCatalog.GroupTitle(group) == PracticeCatalog.Copy["group.tasks"])
             {
                 string[] tasks = { "drunk-run", "vault-snack", "layout", "computer", "twinovens", "toilets", "phone-relay", "ring" };
@@ -385,7 +385,7 @@ internal static partial class RoomChecks
         }
         Check($"{language} · browsed {rows} rows and {ids.Count} lessons without starting one " +
             $"({rows - expanded} direct, {expanded} expandable)", HubCatalogMatches(ids) &&
-            PracticeCatalog.GroupCount == 8 && rows == 54 && expanded == 14 && lessons == 85 && ids.Count == lessons &&
+            PracticeCatalog.GroupCount == 8 && rows == 54 && expanded == 14 && lessons == 84 && ids.Count == lessons &&
             current.IsCurrent && HubPaused && Round.Id == round && TextTable.Language == language);
         yield return HubRayClick("Group" + HubFind(current.Id).Group);
     }

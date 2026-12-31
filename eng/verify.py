@@ -58,7 +58,10 @@ def main():
         *(f"{rooms}/Editor/Tiled/{name}.tmj" for name in builtin + samples))
     run("node", f"{rooms}/Editor/draw-plans.cjs", "--check")
     with TemporaryDirectory() as scratch:
-        run(*python, "eng/workshop.py", str(Path(scratch) / "workshop"))
+        workshop = Path(scratch) / "workshop"
+        run(*python, "eng/workshop.py", str(workshop))
+        if list(workshop.glob("*.zip")) != [workshop / f"RatLab-{package.RELEASE}-MapKit.zip"]:
+            raise ValueError("Expected one standalone MapKit archive for this release")
         reviews = "RatLabTheory/ratings"
         generated = str(Path(scratch) / "ratings")
         run(*python, "-X", "utf8", f"{reviews}/check.py")
