@@ -36,7 +36,6 @@ Breath = false
 QuickCarry = false
 
 [Skills]
-TarotCooldown = 30
 
 [Tarot]
 Angel = 5
@@ -74,6 +73,7 @@ Enabled = false
 
 [tarot]
 Enabled = true
+cooldown = 30
 
 [listen]
 Enabled = true

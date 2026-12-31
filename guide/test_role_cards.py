@@ -15,9 +15,9 @@ import role_cards
 
 class RoleCardTests(unittest.TestCase):
     def test_tarot_action_and_target_are_separate(self):
-        hud = role_cards.translations("hud.tsv")
-        self.assertEqual(hud["action.tarot-ally"], ("替队友抽牌", "Draw for ally"))
-        self.assertEqual(hud["tarot.ally"], ("目标 · {0}", "Target · {0}"))
+        words = role_cards.translations("tarot.tsv")
+        self.assertEqual(words["tarot.ally-action"], ("替队友抽牌", "Draw for ally"))
+        self.assertEqual(words["tarot.ally"], ("目标 · {target}", "Target · {target}"))
 
     def test_built_cards_cover_both_languages_and_devices(self):
         with TemporaryDirectory() as out:

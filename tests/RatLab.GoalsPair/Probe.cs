@@ -270,7 +270,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue &&
             timing.Value && !(bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck"),
             "cage timing defaults on but remains inactive in tasks-only rounds");
-        Require(config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && tarot.Value == !Host &&
+        Require(config.TryGetEntry<bool>("tarot", "Enabled", out var tarot) && (bool)tarot.DefaultValue && tarot.Value == !Host &&
             config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && gambler.Value == !Host,
             "Tarot and Gambler default on, disabled in the host preset");
         string[] retired = { "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks" };

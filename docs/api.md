@@ -225,7 +225,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 
-[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
+[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[tarot] Enabled` 和 `[Chef] Gambler` 的详情页分别读写 `[tarot] cooldown` 和 `[Skills]` 下的 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
 
 [抽牌概率](../src/RatLab.Advanced/Settings/TarotOptions.cs)由房主在塔罗师详情页设置，权重只供房主结算。活鼠按[本局牌率](ability-model.md#抽牌和猜碗)抽牌。首次死亡的塔罗师用原有幽灵操作，按本局天使概率尝试复活本人，不新增 API 事件。对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。所有收件人都看到抽牌者、受牌鼠和相关搭档的姓名。只有恋人配对双方看到两人的饱食度变化量。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。天使牌使用原版幽灵复活流程。世界牌完成任务仍走[原版胜负检查](../src/RatLab.Advanced/TarotGoal.cs)。
 
