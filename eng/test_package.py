@@ -57,7 +57,7 @@ class CompletePackage(unittest.TestCase):
             (self.artifacts / "plugins" / name).write_bytes(data)
             self.expected["BepInEx/plugins/" + name] = data
         (self.artifacts / "plugins/RatLab.Multiplayer.dll").write_bytes(b"MZold")
-        # Balance is built next to the player pages and must stay out of the archive.
+        # Guides and tools are checked in the repository, outside the installation ZIP.
         self.documents = fixture_documents()
         for name in ("RatLab-Guide.html", "RatLab-Roles.html"):
             (self.artifacts / "guide" / name).write_bytes(self.documents[name])
@@ -131,10 +131,10 @@ class CompletePackage(unittest.TestCase):
             "winhttp.dll": b"loader",
             "RatLab-Docs/BepInEx-changelog.txt": b"loader notes",
             package.LICENSE_MEMBER: package.project_license(),
-            **{"RatLab-Docs/" + name: data for name, data in self.documents.items()},
         }
         with ZipFile(self.dist / self.full) as full:
             self.assertEqual(sorted(expected), full.namelist())
+            self.assertTrue(package.DOCUMENTS.isdisjoint(full.namelist()))
             self.assertIsNone(full.testzip())
             for info in full.infolist():
                 self.assertEqual(package.ZIP_TIME, info.date_time)
@@ -196,9 +196,9 @@ class CompletePackage(unittest.TestCase):
         readback = ZipFile.testzip
 
         def corrupt_bundle(archive):
-            if "RatLab-Docs/README.txt" in archive.namelist():
+            if package.LICENSE_MEMBER in archive.namelist():
                 self.assertEqual(before, self.snapshot())
-                return "RatLab-Docs/README.txt"
+                return package.LICENSE_MEMBER
             return readback(archive)
 
         with patch.object(ZipFile, "testzip", corrupt_bundle), self.assertRaisesRegex(ValueError, "validation failed"):

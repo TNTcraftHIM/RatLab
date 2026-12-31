@@ -47,8 +47,8 @@ def references_only(text, archive):
     return set(re.findall(r"(?<![\w.-])RatLab-[\w.-]+\.zip(?![\w.-])", text, re.ASCII | re.I)) == {archive}
 
 
-# These roles are shared by the writer and the offline reader. The editor targets
-# a room file format, independently of the game plugin's release number.
+# Repository guides and tools are validated separately from the installation inventory.
+# The editor targets a room file format, independently of the plugin version.
 GUIDES = {
     "RatLab-Docs/README.txt": f"Rat Lab {RELEASE} 安装与开房指南",
     "RatLab-Docs/README.en.md": f"# Rat Lab {RELEASE} · Installation and first game",
@@ -277,8 +277,8 @@ def player_documents():
 
 
 def build():
-    entries = player_documents()
-    entries.update(distribution_inputs())
+    player_documents()  # Keep release, channel and rendered-page checks out of the ZIP contents.
+    entries = distribution_inputs()
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
         folder = ARTIFACTS / "plugins"

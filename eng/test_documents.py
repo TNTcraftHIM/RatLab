@@ -59,10 +59,23 @@ class PlayerDocuments(unittest.TestCase):
             if key.endswith(".html"):
                 continue
             for bad in (sample.replace(package.VERSION.encode(), b"0.0.0") + b"\n" + package.VERSION.encode(),
+                        sample.replace(package.VERSION.encode(), package.VERSION.encode() + b"0"),
                         sample.replace(package.BUNDLE.encode(), b"RatLab-v0-WithMaps.zip"),
+                        sample + b" and RatLab-v0-WithMaps.zip",
                         sample + b"\nPlugins 0.0.0"):
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Wrong release"):
                     release_preflight.check_content("RatLab-Docs/" + key, bad)
+
+    def test_standalone_documents_still_reject_empty_invalid_or_private_content(self):
+        for key, sample in fixture_documents().items():
+            name = "RatLab-Docs/" + key
+            for bad in (b" ", b"\xff", b"old release", sample + b"\x00"):
+                with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                    release_preflight.check_content(name, bad)
+            for path in (b"/home/PrivateName/game", b"C:\\Users\\PrivateName\\file.txt"):
+                with self.subTest(key=key, path=path), self.assertRaisesRegex(ValueError, "local path") as error:
+                    release_preflight.check_content(name, sample + path)
+                self.assertNotIn("PrivateName", str(error.exception))
 
     def test_player_guides_use_only_the_versioned_match_channel(self):
         channel = f"ratlab.advanced.{package.VERSION}".encode()
