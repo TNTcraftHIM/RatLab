@@ -243,7 +243,7 @@ v56 首页「应用本版平衡（14 项）」在原 12 项上加入 `FighterTug
 
 ### 哪些变化单独观察
 
-开启职业对抗后，所有厨师默认都能[搬空笼](../src/RatLab.Advanced/CageMove.cs)。房主在 **F8 → 职业与任务 → 职业对抗 → 厨师通用** 调整开关和冷却。旧配置保留显式选择。只在原笼成功迁移时计一次 `relocate`，归入可选工具，不并入流派分。
+开启职业对抗后，所有厨师默认都能[搬空笼](../src/RatLab.Advanced/CageMove.cs)。房主在 **F8 → 厨师 → 厨师通用** 调整开关和冷却。旧配置保留显式选择。只在原笼成功迁移时计一次 `relocate`，归入可选工具，不并入流派分。
 
 原版条目看[物品](../guide/data/items.json)、[任务](../guide/data/goals.json)和[联网注册](../guide/data/network.json)。同一件厕纸可以有多个名字，注册表不能证明当局已生成。进阶开关与操作看[玩法卡](../guide/data/ideas.json)。[能力目录](../guide/data/abilities.json)只计一次职业或工具机会。以下全局规则按完整一局或一次任务计，单独做对照。
 

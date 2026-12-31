@@ -35,6 +35,6 @@ internal interface IPanelView : IDisposable
     /// <summary>initial 为 −1 表示改过但不知道默认是哪一项，客机只收到当前名称时这样传。</summary>
     int Choice(string title, int value, IReadOnlyList<string> choices, int? initial);
     int Step(string title, int value, int min, int max, int scale, int step, int? initial);
-    /// <summary>板子底边的两句话。changes 为 null 时不写，reset 为 null 时不画恢复键。返回这一帧按了恢复键。</summary>
-    bool Footer(string changes, string reset, string status, bool alert);
+    /// <summary>板子底边的两句话。note 为 null 时不写，changed 为真时在它前面钉图钉，reset 为 null 时不画恢复键。返回这一帧按了恢复键。</summary>
+    bool Footer(string note, bool changed, string reset, string status, bool alert);
 }

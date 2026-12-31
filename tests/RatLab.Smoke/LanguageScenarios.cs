@@ -543,7 +543,7 @@ internal static partial class Scenarios
         OpenFeature("Warden");
         Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Notes.Contains(settings["chef.return"]) &&
             UiProbe.Steps["Time to alert (s)"] == 6 &&
-            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 10 &&
+            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 15 &&
             UiProbe.Steps["Patrol speed (m/s)"] == 16 && UiProbe.Scales["Patrol speed (m/s)"] == 10 &&
             UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
             "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");

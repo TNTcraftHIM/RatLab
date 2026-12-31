@@ -16,33 +16,36 @@ internal sealed class RoleStage : IRoleSeat
     private readonly Func<PlayerController> _me;
     private readonly Func<ulong, PlayerController> _body;
     private readonly Action<string> _say;
-    private readonly Func<Role, string> _key;
+    private readonly Func<string, string> _binding;
     private readonly Dictionary<ulong, RoleSheet> _sheets = new();
     private readonly HashSet<Role> _failed = new();
     private RoleView _view;
     private double _until, _readyAt;
 
-    // me 是自己此刻的身体，body 按联机编号找别人的。say 在左下角写一行字，key 是这个职业当前的按键名。
+    // me 是自己此刻的身体，body 按联机编号找别人的。say 在左下角写一行字，binding 按动作名给出当前按键。
     internal RoleStage(IRoleWire wire, Func<double> now, Func<PlayerController> me, Func<ulong, PlayerController> body,
-        Action<string> say, Func<Role, string> key)
+        Action<string> say, Func<string, string> binding)
     {
         _wire = wire;
         _now = now;
         _me = me;
         _body = body;
         _say = say;
-        _key = key;
+        _binding = binding;
     }
 
     // 自己此刻的职业。数值还没到、没有职业或不认识时是 null，技能条和教学都等它。
     internal RoleSheet Sheet { get; private set; }
     private Role _role;
 
-    // 按下去会选中谁、不能放的原因、按键说明和右侧短字，每帧刷新一次。
+    // 按下去会选中谁、不能放的原因、按键说明、右侧短字和技能条的样子，每帧刷新一次。
     internal Unity.Netcode.NetworkObject Target { get; private set; }
     internal string BlockedBy { get; private set; }
     internal string Hint { get; private set; }
     internal string Status { get; private set; }
+    internal float? Fill { get; private set; }
+    // 没有画面时是 null，跟着有没有生效走。
+    internal bool? Glow { get; private set; }
     internal float Boost => _view?.Boost ?? 0f;
 
     internal void Numbers(IReadOnlyList<RoleValues> roles, Func<ulong, Role> find)
@@ -94,6 +97,8 @@ internal sealed class RoleStage : IRoleSeat
         Sheet = null;
         Target = null;
         BlockedBy = Hint = Status = null;
+        Fill = null;
+        Glow = null;
         if (view == null)
             return;
         Guard(role, view.RunEnd);
@@ -111,6 +116,8 @@ internal sealed class RoleStage : IRoleSeat
             BlockedBy = _view.AskBlocked();
             Hint = _view.AskHint();
             Status = _view.AskStatus();
+            Fill = _view.AskFill();
+            Glow = _view.AskGlow();
         });
     }
 
@@ -132,7 +139,7 @@ internal sealed class RoleStage : IRoleSeat
             Say(sheet, words);
     }
 
-    private void Say(RoleSheet sheet, string words) => _say(sheet.Fill(sheet.Role.Words[words], _key(sheet.Role)));
+    private void Say(RoleSheet sheet, string words) => _say(sheet.Fill(sheet.Role.Words[words], _binding));
 
     internal void End()
     {

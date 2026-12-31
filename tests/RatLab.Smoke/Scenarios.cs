@@ -649,12 +649,15 @@ internal static partial class Scenarios
                 "preparing role switches does not enable the module");
             BackToPage("职业与任务");
             OpenFeature("职业对抗");
-            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] &&
+            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] && UiProbe.Toggles["鼠夹抹药"] &&
                 UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && !UiProbe.Toggles["快速下药"] &&
-                UiProbe.Toggles.Count == 5 &&
+                UiProbe.Toggles.Count == 6 &&
+                UiProbe.PageRows.IndexOf("鼠夹与受伤") < UiProbe.PageRows.IndexOf("鼠夹抹药") &&
+                UiProbe.PageRows.IndexOf("鼠夹抹药") < UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") &&
+                UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") < UiProbe.PageRows.IndexOf("开笼时机判定") &&
                 UiProbe.PageRows.IndexOf("开笼时机判定") < UiProbe.PageRows.IndexOf("毒饵警报") &&
                 UiProbe.PageRows.IndexOf("毒饵警报") < UiProbe.PageRows.IndexOf("快速下药") &&
-                UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
+                UiProbe.Steps.Count == 2 && UiProbe.Steps["技能鼠上限"] == 3 && UiProbe.Steps["药夹毒发时间（秒）"] == 45 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "厨师通用" }),
                 "the versus detail keeps the cap and utilities without duplicating either roster");
             Require(Draw("快速下药") && MatchOption("FastPoison").Value && !MatchOption("PoisonAlarm").Value &&
