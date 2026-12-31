@@ -34,10 +34,15 @@ internal static class PropHint
             return;
 
         // 实物仍在鼠手里，直接调用 GetText 会得到“放下”。沿用原版空手拿起时的词条和缺省文案。
-        string id = Puppet.Prop.ItemId;
-        string term = "item_" + id + "_name";
-        __result = id != null && SokLoc.TermExists(term)
-            ? "interact_pick_up_item".Translate(LocParam.Create("name", term.Translate()))
+        __result = ItemName(Puppet.Prop) is string name
+            ? "interact_pick_up_item".Translate(LocParam.Create("name", name))
             : "interact_pick_up".Translate();
+    }
+
+    // 原版拾取提示用的物品名，跟随游戏语言。原版没起名的返回 null。
+    internal static string ItemName(PickUpInteractable item)
+    {
+        string term = "item_" + item.ItemId + "_name";
+        return item.ItemId != null && SokLoc.TermExists(term) ? term.Translate() : null;
     }
 }

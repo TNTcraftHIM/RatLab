@@ -285,7 +285,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
 | 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时停用本机画面，这一下仍按原 `Target()` 照常发出（异常前对 `target` 的改写不生效） |
 | 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许、冷却中与生效期间排在它前面，`OwnCooldown` 的职业生效中照样问它 |
-| 虚钩子 | `protected virtual string Hint() => null;` | 技能条上面那一行要写的话，返回词表键。没有特别的事返回 `null`，那一行就空着，不会自动补 `<名字>.use`。只写现在用得着的：该按什么，或别处看不到的情况（自动替换 `{key}`、游戏输入名、`{<数值键>}`、共享冷却厨师的 `{cooldown}` 及 `{target}` 选中玩家名；`Reserve` 职业未生效且储备未满时由地基回充倒计时覆盖） |
+| 虚钩子 | `protected virtual string Hint() => null;` | 技能条上面那一行要写的话，返回词表键。没有特别的事返回 `null`，那一行就空着，不会自动补 `<名字>.use`。只写现在用得着的：该按什么，或别处看不到的情况（自动替换 `{key}`、游戏输入名、`{<数值键>}`、共享冷却厨师的 `{cooldown}` 及 `{target}` 选中的玩家名或物品名；`Reserve` 职业未生效且储备未满时由地基回充倒计时覆盖） |
 | 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形（被动职业返回非 `null` 时始终保留自绘条与该文字，即使被抱、受困或命中阻挡情形也不覆盖）。用 `Reserve` 的职业右侧一直写还剩几秒，这里返回的动作名只写在原版那一行按键上，生效时也写 |
 | 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出 `[0, 1]` 按最近端点钳制（注意：运行期不拦截 `float.NaN`，请勿返回 `NaN`）。返回 `null` 按默认画：生效为剩余时间、储备为当前占比、冷却为进度、情形受阻为 `0`、就绪或被动为 `1`。每帧问一次 |
 | 虚钩子 | `protected virtual bool Glow() => Active;` | 技能条要不要亮成金色，默认跟着 `Active`。被动职业没有生效，靠它表示正在起作用。每帧问一次 |
