@@ -88,7 +88,7 @@ internal static class RoleIntro
         RoleIcons.Set(_icon, wildcard && frame.Job == Job.None ? Words.JobKey(Job.Wildcard) : key);
         _title.rectTransform.anchoredPosition = new Vector2(_icon.enabled ? 20 : 0, 0);
         _title.rectTransform.sizeDelta = new Vector2(_icon.enabled ? 340 : 380, 37);
-        var tuning = frame.Tuning;
+        var tuning = Tuning.Current;
         var first = Binding(primary);
         var second = Binding(secondary);
         string Line(string id, string button)

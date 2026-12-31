@@ -170,15 +170,14 @@ namespace RatLab.Advanced
                 CaughtTrap.Answer(Plugin.Seat(rat), actor, turn, direction);
         }
 
-        public static void RequestTarot(ulong caster, ulong target, double at)
+        public static void RequestTarot(ulong target, double at)
         {
             if (!Room.Ready || PracticeHub.Open || PracticeFocus.Blocked ||
                 GameManager.instance.GetControlledPlayerController() is not RatController rat ||
-                !rat || !rat.IsSpawned || !rat.IsControlled || rat.NetworkObjectId != caster ||
+                !rat || !rat.IsSpawned || !rat.IsControlled ||
                 API.Round.ControlledPlayer(rat.OwnerClientId) != rat)
                 return;
-            var request = new TarotRequest { Caster = caster, Target = target, At = at };
-            if (request.Valid(rat.NetworkManager.ServerTime.Time) && Jobs.UseTarot(rat, target, at))
+            if (Jobs.UseTarot(rat, target, at))
                 Room.Refresh();
         }
 
@@ -220,7 +219,7 @@ namespace RatLab.Advanced
 
         // 练习房本人就是房主，分身直接走原版嘲讽事件。
         public static void RequestAimed(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
-        public static void RequestDuel(DuelRequest request) => throw new System.InvalidOperationException("Solo room has no opposing player.");
+        public static void RequestDuel(ChefStyle style, DuelRequest request) => throw new System.InvalidOperationException("Solo room has no opposing player.");
         public static void RequestExile(ExileReport report) => throw new System.InvalidOperationException("Solo room has no opposing player.");
     }
 }

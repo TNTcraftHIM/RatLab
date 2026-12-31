@@ -43,7 +43,7 @@ internal struct DuelState
 // Shot = 0 请求挑战 Target 身体。开火时 Target 是当前枪，Shot 是扣弹前的余量。
 // 发起人取自连接，射线与命中由房主复核。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
-internal partial struct DuelRequest
+internal struct DuelRequest
 {
     public ulong Target;
     public float X, Y, Z, Dx, Dy, Dz;

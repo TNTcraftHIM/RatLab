@@ -28,7 +28,7 @@ internal static partial class Session
     // 客机凑齐同一局的首份状态和开局数值才进局，哪样先到都行。
     private static uint _arriving;
     private static Frame? _firstState;
-    private static List<RoleValues> _firstNumbers;
+    private static (Tuning Skills, List<RoleValues> Roles)? _firstNumbers;
 
     // 本地物理步可能早于 Poll。连接、世界或主客身份变化后，旧帧立即失效。
     internal static uint Epoch => _epoch != 0 && Playing ? _epoch : 0;
@@ -183,15 +183,6 @@ internal static partial class Session
         Post(NetworkManager.ServerClientId, packet);
     }
 
-    public static void RequestAimed(float yaw)
-    {
-        if (!Roles || _host || !(yaw >= 0 && yaw < 360))
-            return;
-        using var packet = Packet(Message.Aimed, sizeof(float));
-        packet.WriteValueSafe(yaw);
-        Post(NetworkManager.ServerClientId, packet);
-    }
-
     public static void RequestReport(MoleView view)
     {
         if (!Roles || !view.Valid)
@@ -229,16 +220,6 @@ internal static partial class Session
             SendPacket(to, Message.Sight, in signal);
     }
 
-    public static void RequestDuel(DuelRequest request)
-    {
-        if (!Roles || !request.Valid)
-            return;
-        if (_host)
-            Plugin.RequestDuel(_network.LocalClientId, request);
-        else
-            SendPacket(NetworkManager.ServerClientId, Message.Duel, in request);
-    }
-
     public static void RequestExile(ExileReport report)
     {
         if (!Roles || !report.Valid)
@@ -258,24 +239,6 @@ internal static partial class Session
             Plugin.ReadyGamble(_network.LocalClientId, turn, actor);
         else
             SendPacket(NetworkManager.ServerClientId, Message.Ready, in ready);
-    }
-
-    public static void RequestTarot(ulong caster, ulong target, double at)
-    {
-        var request = new TarotRequest { Caster = caster, Target = target, At = at };
-        if (!Roles || !request.Valid(_network.ServerTime.Time))
-            return;
-        if (_host)
-            Plugin.RequestTarot(_network.LocalClientId, caster, target, at);
-        else
-            SendPacket(NetworkManager.ServerClientId, Message.Tarot, in request);
-    }
-
-    // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
-    public static void RequestPuppet(PuppetRequest request)
-    {
-        if (Roles && !_host && request.Valid(_network.ServerTime.Time))
-            SendPacket(NetworkManager.ServerClientId, Message.Prop, in request);
     }
 
     // 房主只给当事人单发本轮阶段。真碗的物权与占用仍由原版同步。
@@ -394,12 +357,12 @@ internal static partial class Session
             case Message.Press:
                 reader.ReadValueSafe(out PressMessage press);
                 if (press.Valid(now))
-                    Inbox?.OnPress(sender, press.Read());
+                    OnPress(sender, press.Read());
                 break;
             case Message.Send:
                 reader.ReadValueSafe(out ulong role);
                 reader.ReadByteSafe(out byte code);
-                Inbox?.OnSend(sender, role, code, Rest(reader));
+                OnSend(sender, role, code, Rest(reader));
                 break;
             case Message.Sight:
                 reader.ReadValueSafe(out ScoutSignal signal);
@@ -426,35 +389,15 @@ internal static partial class Session
                 if (ready.Valid)
                     Plugin.ReadyGamble(sender, ready.Turn, ready.Actor);
                 break;
-            case Message.Tarot:
-                reader.ReadValueSafe(out TarotRequest tarot);
-                if (tarot.Valid(now))
-                    Plugin.RequestTarot(sender, tarot.Caster, tarot.Target, tarot.At);
-                break;
-            case Message.Prop:
-                reader.ReadValueSafe(out PuppetRequest puppet);
-                if (puppet.Valid(now))
-                    Plugin.RequestPuppet(sender, puppet);
-                break;
             case Message.Exile:
                 reader.ReadValueSafe(out ExileReport exile);
                 if (exile.Valid)
                     Plugin.RequestExile(sender, exile);
                 break;
-            case Message.Duel:
-                reader.ReadValueSafe(out DuelRequest duel);
-                if (duel.Valid)
-                    Plugin.RequestDuel(sender, duel);
-                break;
             case Message.Report:
                 reader.ReadValueSafe(out MoleView view);
                 if (view.Valid)
                     Plugin.RequestReport(sender, view);
-                break;
-            case Message.Aimed:
-                reader.ReadValueSafe(out float yaw);
-                if (yaw >= 0 && yaw < 360)
-                    Plugin.RequestAimed(sender, yaw);
                 break;
             case Message.Action:
                 reader.ReadByteSafe(out byte action);
@@ -490,12 +433,15 @@ internal static partial class Session
                     _firstState = frame;
                     Arrive();
                 }
-                else if (ValidRoles(frame, _network.LocalClientId) && AcceptFrame(epoch, frame.Phase, frame.Features))
+                else if (ValidRoles(frame, _network.LocalClientId, Tuning.Current) && AcceptFrame(epoch, frame.Phase, frame.Features))
                     LocalView.Receive(frame);
                 break;
             case Message.Numbers:
+                reader.ReadValueSafe(out Tuning skills);
+                if (!SkillRanges.Valid(skills))
+                    break;
                 Await(epoch);
-                _firstNumbers = ReadNumbers(reader);
+                _firstNumbers = (skills, ReadNumbers(reader));
                 Arrive();
                 break;
         }
@@ -555,12 +501,13 @@ internal static partial class Session
 
     private static void Arrive()
     {
-        if (_firstState is not Frame frame || _firstNumbers == null || !ValidRoles(frame, _network.LocalClientId))
+        if (_firstState is not Frame frame || _firstNumbers is not var (skills, roles) ||
+            !ValidRoles(frame, _network.LocalClientId, skills))
             return;
-        var numbers = _firstNumbers;
         Open(_arriving, Phase.Match, frame.Features);
+        Tuning.Current = skills;
         LocalView.Receive(frame);
-        Inbox?.OnNumbers(numbers);
+        Inbox?.OnNumbers(roles);
     }
 
     // 首份有效帧锁定本局模式和同步开关。
@@ -584,7 +531,7 @@ internal static partial class Session
         ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。剩余时间可以是无穷大，表示一直生效到自己收招。
-    private static bool ValidRoles(in Frame frame, ulong recipient) =>
+    private static bool ValidRoles(in Frame frame, ulong recipient, in Tuning tuning) =>
         frame.Phase == Phase.Match && ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features) &&
         (frame.Job is Job.None or Job.Chef or Job.Ghost || RoleKeys.Of(frame.Job) != 0) &&
         (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
@@ -594,22 +541,21 @@ internal static partial class Session
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
-        frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
+        frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, tuning) &&
         (frame.Style == ChefStyle.None || RoleKeys.Of(frame.Style) != 0) &&
-        (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame) && ValidExile(frame) &&
+        (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame, tuning) && ValidExile(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
         (frame.Style != ChefStyle.Shepherd || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
         frame.BoostUntil >= 0 && ValidTime(frame.HuntUntil) &&
-        frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or 0 or TrapSignal.Injury &&
-        SkillRanges.Valid(frame.Tuning);
+        frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or 0 or TrapSignal.Injury;
 
-    private static bool ValidDuel(in Frame frame)
+    private static bool ValidDuel(in Frame frame, in Tuning tuning)
     {
         // 首帧通过校验后才会安装本局参数，不能用接收端旧的弹数上限。
-        if (!frame.Duel.ValidFor(frame.Tuning.DuelShots))
+        if (!frame.Duel.ValidFor(tuning.DuelShots))
             return false;
         if (frame.Style == ChefStyle.Gunslinger
             ? frame.Job != Job.Chef || !ValidTime(frame.GunRecallUntil)
@@ -638,11 +584,11 @@ internal static partial class Session
             (frame.Actor != frame.Exile.Rat || frame.Job is not (Job.Ghost or Job.Mole));
     }
 
-    private static bool ValidStruggle(in Frame frame) => frame.Job switch
+    private static bool ValidStruggle(in Frame frame, in Tuning tuning) => frame.Job switch
     {
         Job.Chef or Job.Ghost => frame.Struggle == 0,
         Job.Fighter when frame.Wait == 0 && frame.EscapeLock == 0 =>
-            frame.Struggle >= 0 && frame.Struggle < frame.Tuning.FighterTugs,
+            frame.Struggle >= 0 && frame.Struggle < tuning.FighterTugs,
         _ => frame.Struggle is 0 or 1
     };
 
@@ -750,7 +696,7 @@ internal static partial class Session
     public static void Send(ulong to, Frame value)
     {
         if (!CanSend(to) ||
-            (value.Phase == Phase.Off ? !ValidOff(value) : _phase != Phase.Match || !ValidRoles(value, to)))
+            (value.Phase == Phase.Off ? !ValidOff(value) : _phase != Phase.Match || !ValidRoles(value, to, Tuning.Current)))
             return;
         if (value.Phase != Phase.Off)
             value.Features = _features;

@@ -109,7 +109,7 @@ internal static class DuelGun
             request.Target = state.Gun;
             request.Shot = state.Ammo;
             request.Until = state.Until;
-            Session.RequestDuel(request);
+            Session.RequestDuel(ChefStyle.Gunslinger, request);
             if (!__instance.IsServer)
                 DuelFlash.Play(__instance, chef, request, ref ___muzzleTime, ___gunTrailMaterial);
         }
