@@ -178,8 +178,9 @@ internal static partial class RoomChecks
         Room.Select(Course.Wildcard, job => job == Job.Magician);
         rat.TeleportTo(cell.position, cell.rotation);
         yield return Delay(.45f);
-        Check("wildcard magician can still exchange a cage seat", rat.IsInCage() && Jobs.State(rat).Job == Job.Magician &&
-            Jobs.Use(rat));
+        bool inCell = rat.IsInCage() && Jobs.State(rat).Job == Job.Magician;
+        RoleRuntime.Press(RoleRuntime.Of(Job.Magician));
+        Check("wildcard magician can still exchange a cage seat", inCell && Jobs.State(rat).Wait > 0);
         yield return Delay(.35f);
         Check("the prisoner changed without opening the door", !rat.IsInCage() && Exercises.Trapped == 1 &&
             !Exercises.Door.IsOpenVar.Value);
@@ -341,7 +342,7 @@ internal static partial class RoomChecks
         Check("wildcard receives an actual ability for 30 seconds", first.Job == Job.Fighter &&
             System.Math.Abs(first.RotationAt - start - 30) < .1);
         yield return Delay(.5f);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Fighter));
         yield return Delay(.2f);
         var used = Jobs.State(rat);
         Check("wildcard F spends the drawn ability without delaying rotation",
