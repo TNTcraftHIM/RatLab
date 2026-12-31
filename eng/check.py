@@ -275,22 +275,20 @@ def check_ledger(text):
 
 
 def check_entries():
-    def read(name):
+    for name in ("AGENTS.md", "docs/status.md"):
         try:
-            return (ROOT / name).read_text(encoding="utf-8-sig")
+            raw = (ROOT / name).read_bytes()
+            text = raw.decode("utf-8-sig")
         except (OSError, UnicodeDecodeError):
-            return ""  # An unreadable entry is as useless to its reader as an empty one.
-
-    entry = read("AGENTS.md")
-    # Codex reads 32 KiB of project instructions by default and drops the rest.
-    # https://learn.chatgpt.com/docs/agent-configuration/agents-md
-    if len(entry.encode()) > 32 * 1024:
-        yield "AGENTS.md exceeds the default 32 KiB that Codex loads"
-    ledger = read("docs/status.md")
-    for name, text in {"AGENTS.md": entry, "docs/status.md": ledger}.items():
+            raw, text = b"", ""  # An unreadable entry is as useless to its reader as an empty one.
         if not text.strip():
             yield f"Missing, empty or unreadable: {name}"
-    yield from check_ledger(ledger)
+        elif name == "docs/status.md":
+            yield from check_ledger(text)
+        elif len(raw) > 32 * 1024:
+            # Codex reads 32 KiB of project instructions by default and drops the rest.
+            # https://learn.chatgpt.com/docs/agent-configuration/agents-md
+            yield "AGENTS.md exceeds the default 32 KiB that Codex loads"
 
 
 if __name__ == "__main__":

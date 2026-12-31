@@ -200,7 +200,8 @@ class OpenItems(unittest.TestCase):
             self.assertEqual(["Missing, empty or unreadable: AGENTS.md", "Missing, empty or unreadable: docs/status.md"],
                              list(check.check_entries()))
             (Path(folder) / "docs/status.md").write_text("# 状态\n", encoding="utf-8")
-            (Path(folder) / "AGENTS.md").write_text("x" * (32 * 1024 + 1), encoding="utf-8")
+            # Carriage returns count too: 33,000 bytes on disk, 22,000 after newline conversion.
+            (Path(folder) / "AGENTS.md").write_bytes(b"x\r\n" * 11_000)
             self.assertEqual(["AGENTS.md exceeds the default 32 KiB that Codex loads"], list(check.check_entries()))
 
     def test_finished_marks_are_not_numbers(self):
