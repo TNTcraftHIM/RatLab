@@ -216,7 +216,7 @@ public sealed partial class TrioProbe
             .Where(b => b.IsSpawned && Vector3.Distance(b.transform.position, Station(2)) < 2f)
             .OrderBy(b => b.transform.position.x).ToArray();
         Require("same three original network bowls and no observer answer", all.Length == 3 && all.Contains(occupied) &&
-            Tuned("GambleSeconds") == 6 &&
+            RoleNumber("Gambler", "time", "GambleSeconds") == 6 &&
             CoveredBy(target, occupied) && (playing ? answer is >= 1 and <= 3 && SeenHand("Pending") &&
                 _bowlIds != null && _bowlIds.SequenceEqual(all.Select(b => b.NetworkObjectId)) && all[answer - 1] == occupied :
                 answer == 0 && _bowlIds == null && !SeenHand("Pending") &&

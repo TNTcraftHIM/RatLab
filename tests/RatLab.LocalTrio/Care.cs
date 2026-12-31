@@ -116,7 +116,9 @@ public sealed partial class TrioProbe
                     _frames++;
                 break;
             case "Numbers" when fromHost:
-                ReadSettings(sender, packet);
+                ReadRoleSettings(sender, packet,
+                    ("Tarot", "cooldown", "TarotCooldown", 30),
+                    ("Listen", "warning", "WarningTenths", 5));
                 break;
             case "Effect" when fromHost && packet.Name("Kind") == "Trap":
                 if (packet.Get<float>("Yaw") == -2)
