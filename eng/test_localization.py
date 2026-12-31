@@ -47,6 +47,8 @@ SAME_TEXT = {
         "Treating and opening a cage share one timing check. Only the misses differ.",
     ("practice", frozenset({"hub.drop", "puppet.drop"})):
         "Two drills use the same key for the same action.",
+    ("config", frozenset({"rules.show", "board.title", "note.title"})):
+        "The sticker, board and note intentionally share the generic Mod settings title.",
 }
 
 

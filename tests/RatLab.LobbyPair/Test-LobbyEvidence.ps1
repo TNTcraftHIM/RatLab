@@ -930,7 +930,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                     $rows += if ($english) { "browser stage=$stage action=observe page=0 writes=0" }
                         else { "browser stage=$stage action=$inputKey page=$page writes=$count" }
                 }
-                $visible = @("Button=$($catalog['api:page.back'][[int]$english])", "Title=$(Get-LobbyLabel 'rooms.menu' $english)")
+                $visible = @("Button=$($catalog['config:board.title'][[int]$english])", "Title=$(Get-LobbyLabel 'rooms.menu' $english)")
                 $mapRows = @(Get-FixtureMap $selected $screenId)
                 foreach ($row in $mapRows) {
                     $title,$option = $row.Split('|')

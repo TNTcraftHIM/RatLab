@@ -9,14 +9,14 @@ internal static partial class Scenarios
         var locale = SokLoc.instance;
         int sent = Bus.Sent.Count;
         var api = new TextTable(_api.GetType(), "api");
-        Require(api["page.back"] == "返回房间规则", "the API loads its embedded Simplified Chinese table");
+        Require(api["lobby.back"] == "返回模组状态", "the API loads its embedded Simplified Chinese table");
         SokLoc.instance = null;
-        Require(api["page.back"] == "Back to room rules", "the API falls back to English before the game language is available");
+        Require(api["lobby.back"] == "Back to mod status", "the API falls back to English before the game language is available");
         SokLoc.instance = locale;
         locale.CurrentLanguage = "unsupported";
-        Require(api["page.back"] == "Back to room rules", "unknown language names use the English column");
+        Require(api["lobby.back"] == "Back to mod status", "unknown language names use the English column");
         locale.CurrentLanguage = "Chinese (Traditional)";
-        Require(api["page.back"] != "Back to room rules", "Traditional Chinese uses a Chinese caption even without a dedicated column");
+        Require(api["lobby.back"] != "Back to mod status", "Traditional Chinese uses a Chinese caption even without a dedicated column");
         locale.CurrentLanguage = "English";
         if (_config != null)
         {
@@ -176,7 +176,7 @@ internal static partial class Scenarios
         }
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(api["page.back"] == "返回房间规则" && Bus.Sent.Count == sent,
+        Require(api["lobby.back"] == "返回模组状态" && Bus.Sent.Count == sent,
             "restoring the language reloads the original captions without network traffic");
     }
 
