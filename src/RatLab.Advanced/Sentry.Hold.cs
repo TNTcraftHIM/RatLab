@@ -18,7 +18,7 @@ internal static partial class Sentry
     internal static bool Held(RatController rat) =>
         _held is not null && rat && rat == _held && rat.IsSpawned && rat.NetworkObjectId == _heldActor &&
         !rat.IsHeldByChef && rat.RatStateVar.Value != RatController.RatState.Dead && _chef && _chef.IsSpawned &&
-        rat.NetworkManager.ServerTime.Time < _start + Balance.ScarecrowSeconds;
+        rat.NetworkManager.ServerTime.Time < _start + Warden.DurationFor(_chef.OwnerClientId);
 
     // 原版 ChefBot 按水平距离伸手。眼位已通过两点视线检查，还要保证手到鼠身之间没有柜板和墙。
     private static bool InReach(RatController rat)

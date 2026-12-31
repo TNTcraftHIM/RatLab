@@ -57,7 +57,7 @@ internal static partial class Sentry
     public static bool Tick()
     {
         if (_chef is not null && (!Plugin.Active || !_chef || !_chef.IsSpawned || !_chef.IsServer ||
-            !_anchor || _chef.NetworkManager.ServerTime.Time >= _start + Balance.ScarecrowSeconds))
+            !_anchor || _chef.NetworkManager.ServerTime.Time >= _start + Warden.DurationFor(_chef.OwnerClientId)))
             Reset();
         bool changed = _cleared;
         _cleared = false;
