@@ -21,8 +21,8 @@
 
 ## 每种内容都要做
 
-1. **改了对局消息就更新[协议](protocol.md)。** 全员版本必须完全一致，所以不用写兼容旧版的代码。对局频道名带完整版本号后，不用再手工换。在那之前怎么换，见[兼容规则](compatibility.md#想改的时候怎么做)。
-2. **客机发给房主的新消息，长度不能和已有的相同。** [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 只按长度分辨消息。查这一条的测试[还没合入](compatibility.md#由什么检查)。
+1. **改了对局消息就更新[协议](protocol.md)。** 全员版本必须完全一致，所以不用写兼容旧版的代码。对局频道名带完整版本号，换版本时自己会变，不用手工改。
+2. **客机发给房主的新消息，长度不能和已有的相同。** [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 只按长度分辨消息。[成品检查](../tests/RatLab.ContractCheck/Program.cs)会查，要有游戏文件才能跑。
 3. 玩法和数值写进[游戏手册](design.md)，改动写进[变更记录](../CHANGELOG.md)。数值写明来源。
 
 ## 老鼠职业
@@ -111,7 +111,7 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
    - 用 `TryPrepare` 准备物件的，`GetAllGoals`、`DrawCore`、`Receive`、`Reset` 四处都要收回。→ 内容检查
    - 任务已经在名单里时，`DrawCore` 开头也要 `TryPrepare`。**没人查**。
 3. [ServiceGoals.cs](../src/RatLab.Advanced/ServiceGoals.cs) 的 `Tick` 判断完成，漏了永远做不完。→ 内容检查
-4. 进度要让客机看到时改 [TaskProgress.cs](../src/RatLab.Advanced/Rules/TaskProgress.cs) 和 `ServiceTask.Tick`。→ 规则测试。四个字节已经分完，先看[以后先做这几件](#以后先做这几件)的第 3 条。各台电脑能自己算出进度的，不用发，照 [ServiceHeist.cs](../src/RatLab.Advanced/ServiceHeist.cs)。
+4. 进度要让客机看到时改 [TaskProgress.cs](../src/RatLab.Advanced/Rules/TaskProgress.cs) 和 `ServiceTask.Tick`。→ 规则测试。四个字节已经分完，先看[整理提案](#整理提案)的第 3 条。各台电脑能自己算出进度的，不用发，照 [ServiceHeist.cs](../src/RatLab.Advanced/ServiceHeist.cs)。
 5. 任务锁定时要拦下的交互加进 [GoalLock.cs](../src/RatLab.Advanced/GoalLock.cs) 的 `Paused`。**没人查**。
 6. 要提醒厨师时改 [ServiceAlerts.cs](../src/RatLab.Advanced/ServiceAlerts.cs) 和 [service-alerts.tsv](../src/RatLab.Advanced/Text/service-alerts.tsv)。
 7. [TaskBook.cs](../src/RatLab.Advanced/TaskBook.cs)：`Messages`、`Place`、`Caption`。→ 内容检查。漏了 `Caption` 会显示成旧的厨房门任务的文字。`Describe` 里完成后的状态，**没人查**。
@@ -169,15 +169,15 @@ Logger.LogInfo("ForceSamePrefabs = " + Unity.Netcode.NetworkManager.Singleton.Ne
 | 想做的 | 卡在哪 | 先要什么 |
 | --- | --- | --- |
 | 自己的模型、贴图、声音 | 没有读取外部素材的代码。这个游戏能不能加载外部素材包和声音库，没验证过 | 房主定素材能用在哪，[目前](decisions.md)只有自制地图可以。再写一个只在本机显示的加载器，并[登记来源和许可](distribution.md) |
-| 外部插件注册职业 | 职业是 Advanced 里的枚举，分支散在上面十几处 | 先做下面第 2 条，再由房主定对外接口和联机编号怎么分 |
-| 外部插件注册整张餐厅 | 布局是 Rooms 里的代码，没有文件格式 | 先做下面第 1 条，再定布局接口、同步和同版核对 |
+| 外部插件注册职业 | 职业是 Advanced 里的枚举，分支散在上面十几处 | 先做下面整理提案的第 2 条，再由房主定对外接口和联机编号怎么分 |
+| 外部插件注册整张餐厅 | 布局是 Rooms 里的代码，没有文件格式 | 先做下面整理提案的第 1 条，再定布局接口、同步和同版核对 |
 
-`IRestaurantLayout` 和 `IRestaurantRules` 只供自家模块互相通信，会改成内部接口，别拿它们当扩展入口。给外部作者的替代办法见[扩展入门](modding.md#5-现在还做不到的)。
+`IRestaurantLayout` 和 `IRestaurantRules` 是内部接口，只供自家模块互相通信，外部插件用不到。给外部作者的替代办法见[扩展入门](modding.md#5-现在还做不到的)。
 
-## 以后先做这几件
+## 整理提案
 
-加下一个职业、任务或布局的人，先做对应的一条，再加内容。
+做完这三件，以后加内容要改的地方会少很多。它们各自独立，不做也能照上面的步骤加内容。
 
-1. **加布局前，一张图只写一处。** [NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在 [NativeColossalBanquet.cs](../extensions/RatLab.Rooms/NativeColossalBanquet.cs)、[NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)、[NativeFloodedBistro.cs](../extensions/RatLab.Rooms/NativeFloodedBistro.cs) 里各有一份，并成一份。
-2. **加职业前，职业的基本信息收进一张表。** 编号、分组、能否重复、最少几只鼠、冷却写在一起，供 [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)、[Cooldowns.cs](../src/RatLab.Advanced/Rules/Cooldowns.cs)、[ChefCooldown.cs](../src/RatLab.Advanced/Rules/ChefCooldown.cs)、[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs)、[Session.cs](../src/RatLab.Advanced/Network/Session.cs)、[Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 和 [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs) 读取。
-3. **加任务前，把正式局抽不到的旧试验移出 Advanced。** 有 [SafeSum.cs](../src/RatLab.Advanced/SafeSum.cs)、[WireShuffle.cs](../src/RatLab.Advanced/WireShuffle.cs)、[ServicePour.cs](../src/RatLab.Advanced/ServicePour.cs)、[ServiceSinks.cs](../src/RatLab.Advanced/ServiceSinks.cs)、[MeteredPour.cs](../src/RatLab.Advanced/Rules/MeteredPour.cs)、[FaucetHold.cs](../src/RatLab.Advanced/Rules/FaucetHold.cs) 六个文件，以及 `ServiceTask`、`ServiceGoals`、`TaskBook`、`GoalLock`、`LocalView`、`Restaurant.Hints` 里对应的分支。移走后，任务进度能空出两个字节。模拟局有不少场景在用它们，要一起搬。
+1. **一张图只写一处。** 已在 `feat/rooms-single-source-postv1` 写好，首发后合并。 [NativeReorder.cs](../extensions/RatLab.Rooms/NativeReorder.cs) 的几串分支改成查表，每张图在自己的 `Native*.cs` 里写明搬了什么、挡住哪些点。[RestaurantMap.cs](../src/RatLab.Advanced/RestaurantMap.cs) 读这份说明，不再写布局号。[RoomsPlugin.cs](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[IRestaurantLayout.cs](../src/RatLab.API/IRestaurantLayout.cs) 和探针 [Reorder.cs](../tests/RatLab.RoomsPair/Reorder.cs) 跟着改。`CloneVisualOnly` 在 [NativeColossalBanquet.cs](../extensions/RatLab.Rooms/NativeColossalBanquet.cs)、[NativeGravityAnomaly.cs](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)、[NativeFloodedBistro.cs](../extensions/RatLab.Rooms/NativeFloodedBistro.cs) 里各有一份，并成一份。
+2. **职业的基本信息收进一张表。** 编号、分组、能否重复、最少几只鼠、冷却写在一起，供 [JobDraw.cs](../src/RatLab.Advanced/Rules/JobDraw.cs)、[Cooldowns.cs](../src/RatLab.Advanced/Rules/Cooldowns.cs)、[ChefCooldown.cs](../src/RatLab.Advanced/Rules/ChefCooldown.cs)、[ChefOffer.cs](../src/RatLab.Advanced/Rules/ChefOffer.cs)、[Session.cs](../src/RatLab.Advanced/Network/Session.cs)、[Plugin.cs](../src/RatLab.Advanced/Plugin.cs) 和 [SkillOptions.cs](../src/RatLab.Advanced/Settings/SkillOptions.cs) 读取。
+3. **把正式局抽不到的旧试验移出 Advanced。** 有 [SafeSum.cs](../src/RatLab.Advanced/SafeSum.cs)、[WireShuffle.cs](../src/RatLab.Advanced/WireShuffle.cs)、[ServicePour.cs](../src/RatLab.Advanced/ServicePour.cs)、[ServiceSinks.cs](../src/RatLab.Advanced/ServiceSinks.cs)、[MeteredPour.cs](../src/RatLab.Advanced/Rules/MeteredPour.cs)、[FaucetHold.cs](../src/RatLab.Advanced/Rules/FaucetHold.cs) 六个文件，以及 `ServiceTask`、`ServiceGoals`、`TaskBook`、`GoalLock`、`LocalView`、`Restaurant.Hints` 里对应的分支。移走后，任务进度能空出两个字节。模拟局有不少场景在用它们，要一起搬。
