@@ -137,7 +137,7 @@ internal static partial class RoomChecks
             bool NoPauseNotice() => !screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
                 .Any(item => item.MessageText.isActiveAndEnabled && item.MessageText.text.Contains(pausePrefix));
             bool ShowsLock(int left) => label && label.isActiveAndEnabled && !label.raycastTarget &&
-                label.fontSizeMax >= 27 && label.color.r > .95f && label.color.g > .6f && label.color.b < .5f &&
+                label.fontSizeMax == HudArt.RowSize && label.color == Color.white &&
                 label.text == words.Format("goals.lock", left);
             Bounds Box(Transform t) => RectTransformUtility.CalculateRelativeRectTransformBounds(view, t);
             bool LeftBelow(float edge)
@@ -168,7 +168,7 @@ internal static partial class RoomChecks
                 LeftBelow(view.rect.yMax);
             Check("Tab crosses off A, shows B/C and keeps D hidden", Pair(b, c) && Hidden(d) &&
                 pages[a].GoalText.text.Contains("<s>") && !game.GoalIsActive(a) && game.GoalIsActive(c));
-            Check("Tab keeps the amber host countdown in the top left", Jobs.State(rat).GoalLockUntil == firstEnd &&
+            Check("Tab keeps the host countdown in the top left", Jobs.State(rat).GoalLockUntil == firstEnd &&
                 ShowsLock(seconds) && InCorner());
             foreach (var item in screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true))
                 Room.Trace($"Goal popup '{item.MessageText.text}' active={item.MessageText.isActiveAndEnabled} timer={item.Timer:F3} " +

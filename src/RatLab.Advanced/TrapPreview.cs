@@ -158,6 +158,8 @@ internal static class TrapSource
     [HarmonyPrefix, HarmonyPatch(typeof(AlertMessageElement), "Start")]
     private static void Decorate(AlertMessageElement __instance)
     {
+        if (LocalView.InMatch)
+            NativeHud.Seat(__instance);
         if (__instance.Id == null || !__instance.Id.StartsWith(Prefix, StringComparison.Ordinal))
             return;
 
