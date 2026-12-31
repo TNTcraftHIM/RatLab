@@ -43,6 +43,8 @@ public static class UiProbe
     public static int ToastCount;
     public static bool Visible, Expanded, LobbyNote;
     public static int LobbyNoteClears, PanelEnds;
+    public static int OutlineClears;
+    public static IReadOnlyList<string> MapChoices;
     public static bool ScoutVision, StruggleBarVisible, OrdinaryHalf;
     public static int CloakPhase;
     public static ulong CloakActor;

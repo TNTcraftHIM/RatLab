@@ -17,6 +17,10 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ## 实机 / Live run
 
+每局在原版大厅等两端上报同版 API 和 Advanced。房主预设只开任务，客机两个总开关均关。任务菜单比较开关和数值，说明行可使用同版模块的本地化标签。
+
+Both peers report matching API and Advanced versions before each round. The host enables tasks only. The guest disables both modes locally. Checks compare task switches and values even when notes use compact localization tags.
+
 ~~~powershell
 . './tests/RatLab.LocalPair/Release.ps1'
 $version = Get-RatLabVersion

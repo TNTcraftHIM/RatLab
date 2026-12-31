@@ -415,7 +415,10 @@ internal static partial class Scenarios
             Require(Scout.Revive.IsTimingVar.Value && Scout.Revive.GetText(Runner) == "治疗队友（4 秒）",
                 "unload while a teammate is helping an awake rat");
         }
+        int outlines = UiProbe.OutlineClears;
         Invoke(_advanced, "OnDestroy");
+        if (_advanced != null)
+            Require(UiProbe.OutlineClears == outlines + 1, "Advanced unload clears owned outline materials exactly once");
         Invoke(_qol, "OnDestroy");
         _advanced = _qol = null;
         Scout.Revive.Advance(1);

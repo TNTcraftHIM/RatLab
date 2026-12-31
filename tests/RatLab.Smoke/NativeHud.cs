@@ -5,6 +5,7 @@ namespace RatLab.Advanced;
 
 internal static class HudArt
 {
+    internal static void ClearOutlinedMaterials() => UiProbe.OutlineClears++;
     public static void Visible(InteractElement row, bool visible) => row.gameObject.SetActive(visible);
     public static void DestroyOwned(AlertMessageElement marker)
     {

@@ -203,8 +203,8 @@ public sealed partial class PairProbe : BaseUnityPlugin
     {
         yield return Until("start menu", AtMenu, 80);
         VerifyBuild();
-        var allClientsReportModule = AccessTools.Method(
-            _api.Assembly.GetType("RatLab.API.Panel", true), "AllClientsReportModule");
+        var matchVersionIssue = AccessTools.Method(
+            _api.Assembly.GetType("RatLab.API.Panel", true), "MatchVersionIssue");
         uint previous = 0;
         object previousMessages = null;
         int apiId = (int)Read(_api, "Id");
@@ -242,8 +242,8 @@ public sealed partial class PairProbe : BaseUnityPlugin
             yield return Until("two playable lobby peers", AtLobby, 70);
             yield return Delay(.7f);
             if (Host)
-                yield return Until("both Advanced reports for random phone", () =>
-                    (bool)allClientsReportModule.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }), 10);
+                yield return Until("matching API and Advanced on both lobby peers", () =>
+                    matchVersionIssue.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }) == null, 10);
             VerifyClean(false);
             Require("correct lobby host and transport", Game.IsHost == Host && Net.IsHost == Host &&
                 Net.NetworkConfig.NetworkTransport is LoopbackTransport);

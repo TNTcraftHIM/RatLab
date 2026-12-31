@@ -27,6 +27,7 @@ internal sealed class NativePanel : RatLab.API.IPanelView
         UiProbe.Toggles.Clear();
         UiProbe.Steps.Clear();
         UiProbe.Scales.Clear();
+        UiProbe.MapChoices = null;
         UiProbe.Visible = visible;
         UiProbe.LobbyNote = lobbyNote;
         if (lobbyNote && UiProbe.Press("lobby note"))
@@ -97,6 +98,8 @@ internal sealed class NativePanel : RatLab.API.IPanelView
         // The native read-only renderer gets one localized value, never the host's editable list.
         if (RatLab.API.Panel.ReadOnly && (choices.Count != 1 || value != 0))
             throw new System.InvalidOperationException("Unexpected editable choices on the guest panel: " + title);
+        if (title is "地图" or "Map")
+            UiProbe.MapChoices = choices;
         value = Adjust(title, value, 0, choices.Count - 1);
         UiProbe.Notes.Add(choices[value]);
         return value;

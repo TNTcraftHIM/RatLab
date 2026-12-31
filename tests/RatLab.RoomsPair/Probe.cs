@@ -246,6 +246,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var rats = Pool("Roles");
         var chefs = Pool("Styles");
         var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        Require(settings.TryGetEntry<bool>("Match", "Enabled", out var roles) && (bool)roles.DefaultValue && !roles.Value &&
+            settings.TryGetEntry<bool>("Match", "Tasks", out var tasks) && (bool)tasks.DefaultValue && !tasks.Value,
+            "map fixture explicitly disables both default gameplay switches");
         Require(settings.TryGetEntry<bool>("Match", "MoveEmptyCage", out var moveCage) &&
             (bool)moveCage.DefaultValue && moveCage.Value, "fresh room allows moving an empty cage");
         Require(rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {

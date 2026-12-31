@@ -14,6 +14,9 @@ rooms.late	地图对局正在进行。请等房主回到大厅后再加入。	Ma
 rooms.menu	地图与房间	Maps & Rooms
 rooms.choose	餐厅布局	Restaurant layout
 rooms.manual	手选地图	Pick a map
+rooms.browse-open	展开地图列表	Browse maps
+rooms.browse-close	收起列表 · {0}/{1}	Close list · {0}/{1}
+rooms.browse-next	下一页 · {0}-{1}	Next page · {0}-{1}
 rooms.map	地图	Map
 rooms.expansion	单间扩建	Add a room
 rooms.annex	扩建房间	Extra room

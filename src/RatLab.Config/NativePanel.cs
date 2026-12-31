@@ -149,8 +149,8 @@ internal sealed class NativePanel : IPanelView
             PauseScreen => (area.width - 420f) / 2f - 20f,
             _ => area.width - 778f
         };
-        // 客机只读页遮蔽暂停菜单；窄屏大厅设置展开时也改居中，避免右侧空间不足把文字压扁。
-        if (_pauseMenu || (Expanded && screen is LobbySettingsScreen && room < 320f))
+        // 只读页会先隐藏暂停菜单。房主原版开始按钮仍可操作，侧页不能盖住它。
+        if (_pauseMenu)
         {
             float zoom = Mathf.Clamp(Mathf.Min((area.width - 80f) / (Width + height * tilt),
                 (area.height - 80f) / top), .05f, 1.12f);

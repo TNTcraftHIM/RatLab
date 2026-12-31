@@ -25,10 +25,6 @@ internal static partial class NativeHud
     private static InteractElement _prompt;
     private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _cageMove, _silent, _warden;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
-    private static readonly Dictionary<(string Control, bool Controller, string Language, int Device), string> ActionDisplayCache = new();
-    private static InputActionAsset _displayActions;
-    private static bool _displaySubscribed;
-    private static ActionCacheLifetime _cacheLifetime;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting,
         bool GunRecall, double JumpUntil, string Taunt) _lastSkill;
@@ -64,15 +60,16 @@ internal static partial class NativeHud
     private static readonly Color Coral = new Color32(255, 155, 88, 255);
     private static readonly Color Lilac = new Color32(204, 162, 255, 255);
 
-    private sealed class ActionCacheLifetime : MonoBehaviour
+    // 原版按动作名缓存显示键。重绑后使这一个缓存失效，隐藏 HUD 时同步退订。
+    private sealed class BindingRefresh : MonoBehaviour
     {
-        private void OnDestroy()
+        private void OnEnable() => InputSystem.onActionChange += OnChange;
+        private void OnDisable() => InputSystem.onActionChange -= OnChange;
+
+        private void OnChange(object source, InputActionChange change)
         {
-            if (ReferenceEquals(_cacheLifetime, this))
-            {
-                _cacheLifetime = null;
-                ClearActionDisplayCache();
-            }
+            if (change == InputActionChange.BoundControlsChanged && InputController.instance)
+                InputController.instance.ClearBindingDisplayCache();
         }
     }
 
@@ -177,7 +174,7 @@ internal static partial class NativeHud
         _lockSeconds = 0;
         _screen = screen;
         _root = HudArt.Rect(screen.transform, "RatLab Skill", Vector2.zero, 10, 110, 484, 144);
-        _cacheLifetime = _root.gameObject.AddComponent<ActionCacheLifetime>();
+        _root.gameObject.AddComponent<BindingRefresh>();
         _primary = new Meter(0);
         _breath = new Meter(50);
         _hint = HudArt.SingleLine(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, 36),
@@ -233,7 +230,6 @@ internal static partial class NativeHud
         ClearNotice(ref _lockNotice);
         ClearNotice(ref _puppetNotice);
         ActionPrompt(null, null);
-        ClearActionDisplayCache();
         _nextText = 0;
         ScoutVision.Hide();
         ScoutAlert.Hide();
@@ -265,7 +261,8 @@ internal static partial class NativeHud
         _wispLabel = _watchingHint = null;
         _nextText = _until = 0;
         _pending = null;
-        ActionDisplayCache.Clear();
+        if (InputController.instance)
+            InputController.instance.ClearBindingDisplayCache();
         ActionPrompt(null, null);
         ShowObjectives(null);
         // 切语言时，原版会换字库。旧材质只能配原来的字库。
@@ -1021,12 +1018,7 @@ internal static partial class NativeHud
             return true;
 
         // 从物品行切回默认动作时，原版可能仍缓存旧键名。只让这一行重新取键和描述。
-        string control = __instance.ControlName;
-        if (!TryGetCachedActionDisplay(input, control, out string text))
-        {
-            text = input.GetActionDisplayString(control);
-            StoreCachedActionDisplay(input, control, text);
-        }
+        string text = input.GetActionDisplayString(__instance.ControlName);
         if (__instance.ControlText.text != text ||
             (current && __instance.ControlDescriptionOverrideTerm != _promptTerm))
         {
@@ -1034,71 +1026,6 @@ internal static partial class NativeHud
             return true;
         }
         return !current || !__instance.InteractText || __instance.InteractText.text != _promptAction;
-    }
-
-    private static void OnActionDisplayChanged(object source, InputActionChange change)
-    {
-        if (change == InputActionChange.BoundControlsChanged)
-            ActionDisplayCache.Clear();
-    }
-
-    internal static void ClearActionDisplayCache()
-    {
-        if (_displaySubscribed)
-        {
-            InputSystem.onActionChange -= OnActionDisplayChanged;
-            _displaySubscribed = false;
-        }
-        ActionDisplayCache.Clear();
-        _displayActions = null;
-    }
-
-    private static (string Control, bool Controller, string Language, int Device) ActionDisplayKey(
-        InputController input, string control)
-    {
-        bool controller = input.CurrentSchemeIsController;
-        int device = controller && Gamepad.current != null ? Gamepad.current.deviceId : 0;
-        return (control, controller, RatLab.API.TextTable.Language ?? "", device);
-    }
-
-    private static bool TryGetCachedActionDisplay(InputController input, string control, out string text)
-    {
-        if (!input || string.IsNullOrEmpty(control))
-        {
-            text = null;
-            return true;
-        }
-        var actions = input.PlayerInput ? input.PlayerInput.actions : null;
-        if (!ReferenceEquals(_displayActions, actions))
-        {
-            ActionDisplayCache.Clear();
-            _displayActions = actions;
-        }
-        if (!_displaySubscribed)
-        {
-            InputSystem.onActionChange += OnActionDisplayChanged;
-            _displaySubscribed = true;
-        }
-        return ActionDisplayCache.TryGetValue(ActionDisplayKey(input, control), out text);
-    }
-
-    private static void StoreCachedActionDisplay(InputController input, string control, string text)
-    {
-        if (!input || string.IsNullOrEmpty(control))
-            return;
-        ActionDisplayCache[ActionDisplayKey(input, control)] = text;
-    }
-
-    private static string CachedActionDisplay(InputController input, string control)
-    {
-        if (!input || string.IsNullOrEmpty(control))
-            return null;
-        if (!TryGetCachedActionDisplay(input, control, out string text))
-        {
-            text = input.GetActionDisplayString(control);
-            StoreCachedActionDisplay(input, control, text);
-        }
-        return text;
     }
 
     // 厨师的空闲交互行默认写“抓鼠”。实际可抓鼠、拿物或开门时，原版改用没有 ControlName 的目标行。
@@ -1114,7 +1041,8 @@ internal static partial class NativeHud
     // 原版每帧按交互对象重排右下角。只改同一绑定的动作名，行被原版征用后不写回旧字。
     private static string ActionPrompt(string control, string action)
     {
-        string key = action == null ? null : CachedActionDisplay(InputController.instance, control);
+        var input = InputController.instance;
+        string key = action != null && input && !string.IsNullOrEmpty(control) ? input.GetActionDisplayString(control) : null;
         InteractElement target = null;
         if (!string.IsNullOrWhiteSpace(key) && _screen.InteractElements != null)
         {

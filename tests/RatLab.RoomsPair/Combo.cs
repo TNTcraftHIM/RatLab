@@ -134,8 +134,10 @@ public sealed partial class TrioProbe
             if (Host && (PresetRoles || PresetTasks))
             {
                 var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType();
-                yield return Until("lobby Advanced reports", () => (bool)AccessTools.Method(api, "AllClientsReportModule")
-                    .Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }), 15);
+                var issue = AccessTools.Method(api, "MatchVersionIssue");
+                var module = new object[] { "ratlab.advanced", ProbeBuild.Version };
+                yield return Until("lobby API and Advanced reports", () =>
+                    Net.ConnectedClientsIds.Count == 2 && issue.Invoke(null, module) == null, 15);
             }
             yield return Delay(.6f);
             Require(!Active && ActualRoom == 0 && AdvancedEpoch == 0 && Placement == 0 &&

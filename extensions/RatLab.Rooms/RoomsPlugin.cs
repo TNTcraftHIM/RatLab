@@ -157,14 +157,6 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private static string _browseToggleCaption, _browseSwitchCaption;
     private static readonly string[] _browseItemCaptions = new string[MapPageSize];
 
-    private static bool IsManualRoom(int room)
-    {
-        for (int i = 0; i < ShortcutRoute.ManualMaps.Length; i++)
-            if (ShortcutRoute.ManualMaps[i].Room == room)
-                return true;
-        return false;
-    }
-
     private static Variant CurrentVariant => _mode.Value switch
     {
         Remix => Variant.Remix,
@@ -176,7 +168,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
 
     private static void ChangeVariant(Variant selected)
     {
-        if (IsManualRoom(_room.Value))
+        if (_room.Value is >= ShortcutRoute.FirstReorder and not ShortcutRoute.RandomReorder)
             _lastManualRoom = _room.Value;
         _mapBrowsePage = -1;
         if (selected is Variant.Original or Variant.Remix)
@@ -253,7 +245,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         Expansion(panel, selected == Variant.Annex);
     }
 
-    // 仅使用 Panel.Button 供房主交互浏览，后台快照采集忽略按钮，新增 0 行 0 字节且客机不可见。
+    // 按钮只供房主浏览，客机的房规只同步实际选中的图。
     private static int BrowseMaps(Panel panel, int map)
     {
         int pageCount = (Maps.Length + MapPageSize - 1) / MapPageSize;
@@ -300,8 +292,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         _browseCacheKey = key;
         var culture = System.Globalization.CultureInfo.InvariantCulture;
         _browseToggleCaption = page < 0
-            ? string.Format(culture, "{0} ({1}/{2}) +", Words["rooms.manual"], map + 1, Maps.Length)
-            : string.Format(culture, "{0} [{1}/{2}] -", Words["rooms.manual"], page + 1, pageCount);
+            ? Words["rooms.browse-open"]
+            : Words.Format("rooms.browse-close", page + 1, pageCount);
         if (page < 0)
             return;
         int start = page * MapPageSize;
@@ -318,8 +310,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
             int next = (page + 1) % pageCount;
             int nextStart = next * MapPageSize;
             int nextEnd = Math.Min(Maps.Length, nextStart + MapPageSize);
-            _browseSwitchCaption = string.Format(culture, "{0}/{1} > {2}/{1} ({3}-{4})",
-                page + 1, pageCount, next + 1, nextStart + 1, nextEnd);
+            _browseSwitchCaption = Words.Format("rooms.browse-next", nextStart + 1, nextEnd);
         }
     }
 

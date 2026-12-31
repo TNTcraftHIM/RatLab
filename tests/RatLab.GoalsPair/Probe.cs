@@ -103,9 +103,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static bool ReportsReady()
     {
         var reports = (IReadOnlyDictionary<ulong, string>)Read(_lobby, "Reports");
-        return reports.Count == 2 && reports.Values.All(r => r.Contains("ratlab.advanced") && r.Contains(ProbeBuild.Version)) &&
-            (!Host || (bool)AccessTools.Method(_panel, "AllClientsReportModule")
-                .Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }));
+        return reports.Count == 2 && reports.Values.All(report =>
+        {
+            var modules = report.Split('|');
+            return modules.Contains("ratlab.api=" + ProbeBuild.Version) && modules.Contains("ratlab.advanced=" + ProbeBuild.Version);
+        }) && (!Host || AccessTools.Method(_panel, "MatchVersionIssue")
+            .Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }) == null);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetShowTodo))]

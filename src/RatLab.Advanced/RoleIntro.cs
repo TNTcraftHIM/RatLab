@@ -140,7 +140,8 @@ internal static class RoleIntro
         UpdateText(screen, frame);
         if (screen.transform is RectTransform canvas)
             _root.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 864f);
-        HudArt.Visible(_root, !InputController.instance.GetShowTodo());
+        // 判定期间给操作条与中央警报让位，结束后仍可读完剩余的开场说明。
+        HudArt.Visible(_root, !InputController.instance.GetShowTodo() && !TimingCheckHud.Visible && !BreakFree.Visible);
     }
 
     internal static RectTransform Panel => _root;
