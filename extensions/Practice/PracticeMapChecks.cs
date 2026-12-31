@@ -90,6 +90,7 @@ internal static partial class RoomChecks
         Room.Trace($"Hub restaurant {layout} choice={choice} desk={desk?.transform.position:F3} table={table?.transform.position:F3} pc={pc?.transform.position:F3} pipes={pipes}");
         Check($"restaurant lesson {choice} loads layout {layout}", PracticeCatalog.Current?.ReorderChoice == choice &&
             ReorderLab.Choice == choice && NativeReorder.Layout == layout);
+        CheckReorderInk(layout);
         Check($"restaurant {layout} rebuilt the real desk, keyboard, table and pipe", !previous && desk && table &&
             pc && pc.IsSpawned && pc.GetComponentsInChildren<NumpadInteractable>().Length == 10 &&
             Vector3.Distance(desk.transform.position, office) < .02f && Vector3.Distance(table.transform.position, dining) < .02f &&

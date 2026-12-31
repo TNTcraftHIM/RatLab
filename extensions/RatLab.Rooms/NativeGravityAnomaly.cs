@@ -228,12 +228,12 @@ internal static class NativeGravityAnomaly
             return;
 
         if (Bunker1Bounds.size.x > 0f)
-            plan.Outline(Bunker1Bounds.center, Bunker1Bounds.size.x, Bunker1Bounds.size.z, stroke: .14f);
+            plan.Furniture(Bunker1Bounds.center, Bunker1Bounds.size.x, Bunker1Bounds.size.z);
         if (Bunker2Bounds.size.x > 0f)
-            plan.Outline(Bunker2Bounds.center, Bunker2Bounds.size.x, Bunker2Bounds.size.z, stroke: .14f);
+            plan.Furniture(Bunker2Bounds.center, Bunker2Bounds.size.x, Bunker2Bounds.size.z);
         if (RampBounds.size.x > 0f)
         {
-            plan.Outline(RampBounds.center, RampBounds.size.x, RampBounds.size.z, stroke: .14f);
+            plan.FurnitureOutline(RampBounds.center, RampBounds.size.x, RampBounds.size.z, stroke: .14f);
             float zStart = RampBounds.min.z;
             float zCrest = zStart + RampSlopeRun;
             float halfW = RampBounds.extents.x * 0.65f;
@@ -242,10 +242,10 @@ internal static class NativeGravityAnomaly
             for (int i = 1; i <= 3; i++)
             {
                 float z = zStart + RampSlopeRun * (i * 0.25f);
-                plan.Line(new Vector3(RampCenter.x - halfW, 0f, z), new Vector3(RampCenter.x + halfW, 0f, z), .09f);
+                plan.RampLine(new Vector3(RampCenter.x - halfW, 0f, z), new Vector3(RampCenter.x + halfW, 0f, z), .09f);
             }
-            plan.Line(new Vector3(RampCenter.x, 0f, zCrest), new Vector3(RampCenter.x - 0.34f, 0f, tipZ), .10f);
-            plan.Line(new Vector3(RampCenter.x, 0f, zCrest), new Vector3(RampCenter.x + 0.34f, 0f, tipZ), .10f);
+            plan.RampLine(new Vector3(RampCenter.x, 0f, zCrest), new Vector3(RampCenter.x - 0.34f, 0f, tipZ), .10f);
+            plan.RampLine(new Vector3(RampCenter.x, 0f, zCrest), new Vector3(RampCenter.x + 0.34f, 0f, tipZ), .10f);
         }
         // 半空跳板以虚线轮廓标出（浮空木箱按真实 Float2Yaw 旋转绘制），并加短跳点提示连跳顺序。
         DrawDashedOutline(plan, Float1Bounds, .07f, 3);
@@ -290,7 +290,7 @@ internal static class NativeGravityAnomaly
         {
             float t0 = i * step + step * 0.12f;
             float t1 = (i + 1) * step - step * 0.12f;
-            plan.Line(Vector3.Lerp(a, b, t0), Vector3.Lerp(a, b, t1), stroke);
+            plan.FurnitureLine(Vector3.Lerp(a, b, t0), Vector3.Lerp(a, b, t1), stroke);
         }
     }
 

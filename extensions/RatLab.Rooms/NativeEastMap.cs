@@ -5,11 +5,11 @@ namespace RatLab.Rooms;
 
 internal static class NativeEastMap
 {
-    internal static void Draw(NativeFloorPlan plan)
+    // 洗杯后廊和南巷共用储藏室、洗手间两面原墙。只裁门洞，别在原墙上再描一笔。
+    internal static void DrawPassage(NativeFloorPlan plan, float doorway)
     {
-        // 两侧沿用原版墙线，沿墙厚多裁一点，门洞净宽与实物一致。
-        plan.Cut(NativeEastLoop.Storage, 1.30f, NativeEastLoop.Width);
-        plan.Cut(NativeEastLoop.Wash, 1.30f, NativeEastLoop.Width);
+        plan.Cut(NativeEastLoop.Storage, 1.30f, doorway);
+        plan.Cut(NativeEastLoop.Wash, 1.30f, doorway);
         var room = NativeEastLoop.Area;
         var east = Vector3.right * room.size.x;
         var corner = room.min + east;
@@ -17,7 +17,12 @@ internal static class NativeEastMap
         plan.Line(room.max - east, room.max + Vector3.right * .20f);
         // 手绘洗手间西墙在南角前约半米收笔，补齐这一段，避免看成另一扇门。
         plan.Line(corner, corner + Vector3.forward * .65f);
-        plan.Outline(new Vector3(4, 0, -16), .986f, 1.746f);
+    }
+
+    internal static void Draw(NativeFloorPlan plan)
+    {
+        DrawPassage(plan, NativeEastLoop.Width);
+        plan.Furniture(new Vector3(4, 0, -16), .986f, 1.746f);
         // 沿用传菜间的空位，避开储藏室笼位和鼠窝图例。只移原标签，翻译仍交给游戏。
         var storage = plan.Map.Find("Text (TMP) (2)");
         plan.Move(storage, new Vector3(-2.9f, storage.position.y, -19.75f) - storage.position);
