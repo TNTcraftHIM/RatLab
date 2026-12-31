@@ -121,6 +121,22 @@ internal sealed class RoleStage : IRoleSeat
         });
     }
 
+    // 所有职业同一种请求。目标是刚问过画面的那一个，房主不重新选。作者可以在这一刻换目标或不发。
+    internal void Press(Role role, Vector3 eye, Vector3 aim)
+    {
+        var (target, send) = (Target, true);
+        if (_view != null)
+            // 作者的代码出错时当作没拦，照原来的目标发。
+            Guard(_role, () =>
+            {
+                var chosen = target;
+                send = _view.AskPress(ref chosen);
+                target = chosen;
+            });
+        if (send)
+            _wire.Press(new RolePress(role.Key, _now(), eye, aim, target && target.IsSpawned ? target.NetworkObjectId + 1 : 0));
+    }
+
     internal void Signal(ulong key, ulong owner, byte code, byte[] data, ulong self)
     {
         if (!_sheets.TryGetValue(key, out var sheet) || _failed.Contains(sheet.Role))

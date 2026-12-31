@@ -282,16 +282,19 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual void OnTick() { }` | 每帧调用一次，未生效时也调用 |
 | 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束或切换时调用一次，用于收掉自定义画面与声音 |
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
-| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次 |
+| 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时这一下照常发出 |
+| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许和冷却排在它前面 |
 | 虚钩子 | `protected virtual string Hint() => null;` | 替换默认按键说明，返回词表键，不换返回 `null` |
-| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认倒计时，直接返回要显示的短文字，不换返回 `null` |
+| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形 |
+| 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出的按最近的一头算。返回 `null` 按默认画：生效时是剩余时间，冷却时是进度。每帧问一次 |
+| 虚钩子 | `protected virtual bool Glow() => Active;` | 技能条要不要亮成金色，默认跟着 `Active`。被动职业没有生效，靠它表示正在起作用。每帧问一次 |
 
 ### `RoleUse` 与 `RoleSignal`
 
 - **`public readonly struct RoleUse`**（[`RoleUse.cs`](../src/RatLab.API/RoleUse.cs)）：一次技能按键数据；由按键端上报，房主仅核对格式，距离、视线与目标合法性由 `RoleLogic.OnUse` 自行判断。
   - `public Vector3 Eye { get; }`：按下时镜头位置。
   - `public Vector3 Aim { get; }`：按下时镜头朝向，长度为 `1`。
-  - `public NetworkObject Target { get; }`：按下时 `RoleView.Target()` 选中的对象；未选中或已不在场时为 `null`。
+  - `public NetworkObject Target { get; }`：按下时 `RoleView.Target()` 选中的对象，`RoleView.OnPress` 换过就是换过的那个；未选中或已不在场时为 `null`。
   - `public int Presses { get; }`：被厨师抱着时本次被抱的第几下（从 `1` 起数）；未被抱着时为 `0`。
 - **`public readonly struct RoleSignal`**（[`RoleSignal.cs`](../src/RatLab.API/RoleSignal.cs)）：收到的一次通知，只在当次回调里使用，需要保留的数据自行存成字段。附带的非托管载荷上限为 **`256` 字节**（[`RoleData`](../src/RatLab.API/RoleData.cs)）。
   - `public byte Code { get; }`：发送时写的编号，含义由作者自定。
@@ -360,8 +363,8 @@ private void OnDisable()
 | `Panel.RegisterOptions(id, words, titleKey, draw, versusOnly)` | 每个模组用自己的稳定 ID 注册一次，返回的句柄只注销这一份入口。默认只用于对抗。传 `versusOnly: false` 可用于合作大厅。省略词表时使用固定标题 |
 | `Panel.RegisterOptions(id, words, titleKey, draw, under)` | 完整签名 `RegisterOptions(string id, TextTable words, string title, Action<Panel> draw, string under)`。把本模组的对抗专属页面（`versusOnly` 固定为 `true`）挂在另一个插件下面，`under` 填对方插件的 GUID。对方已安装时父插件自占一个页签并在左侧列出挂接的扩展，未安装时本页回退留在「更多」。`under` 为 `null` 抛 `ArgumentNullException`；`under == id` 或键名无效（空白、超 128 字符或含 `/`/`\t`/`\r`/`\n`）抛 `ArgumentException`（同样校验 `id`、`title`、`draw` 与重复注册）。配套示例见 [VehicleBase](../examples/VehicleBase/README.md) 与 [CheeseCart](../examples/CheeseCart/README.md) |
 | `panel.Hosting`、`panel.ConnectedClientCount`、`panel.Versus` | 房主绘制或采集大厅房规时，`ConnectedClientCount` 是含房主本人的 NGO 连接数，Steam 大厅人数另查。标题页可预设，连接数为 0。通用页面可按对抗模式显示专属项 |
-| `panel.Page(words, key, draw)` | 普通子页，支持继续嵌套。返回按钮由 API 画，逐级返回。语言变化时按 key 重取标题 |
-| `panel.Feature(words, key, value, detail)` | 同一行左侧名称进入详情，右侧返回新的开关值。即使关着，也能预设参数。仅在返回值变化时写回 |
+| `panel.Page(words, key, draw)` | 一组设置，支持继续嵌套，在板上画成带标题的一组。语言变化时按 key 重取标题 |
+| `panel.Feature(words, key, value, detail)` | 同上，标题旁多一个开关，返回新的开关值。即使关着，也能预设参数。仅在返回值变化时写回 |
 | `panel.Toggle(title, value)`、`panel.Step(title, value, min, max, scale)` | 布尔值和有界整数。时间、点数和百分比写清单位。`scale=10` 将 15 显示为 1.5 |
 | `panel.Toggle(title, value, initial)`、`panel.Step(title, value, min, max, scale, step, initial)`、`panel.Choice(table, key, index, keys, initial)`、`panel.Feature(words, key, value, initial, detail)` | 带默认值的写法。改过的行在板子上钉图钉并写出默认值，房主能逐行、整页或全部恢复，客机也看得到哪些改过。`step` 是滑条每格走多少 |
 | `panel.Choice(title, index, labels)` | 一组互斥选项，下标从 0 开始。随包视图在可编辑且至少有两个选项时显示双向循环箭头和从 1 开始的序号，客机只读当前选项名 |
@@ -369,7 +372,7 @@ private void OnDisable()
 | `Panel.OpenSettings()`、`Panel.ReadOnly` | 在大厅请求进入当前身份的设置界面。客机借用本机暂停菜单，只读浏览，不会进入原生房主设置 |
 | `Panel.Notify(message)` | 本机短提示。房主开局仍有加载遮罩时，保留首条和最近一条与首条不同的提示，撤下遮罩后各显示一次。通常只保留最后一条，待显示超过 4 秒即失效。换局或断线后清除。跨端事实由玩法插件同步 |
 
-**命名和层级。** 一个 ID 对应一个首页入口。第一层选模组，第二层选玩法，具体参数跟随功能详情。跨职业共享的数值在公共页登记一次。标题和详情均可用 `TextTable`。同级键不能重名、含路径分隔符或制表符。固定标题重载直接以标题作为子页键，需要翻译时应使用词表重载。根页每次显示 8 个模块。
+**命名和层级。** 一个 ID 是「更多」页名单上的一项，点它在右边看设置。挂在另一个模组下面时，跟着那个模组单开一页。跨职业共享的数值在公共页登记一次。标题和详情均可用 `TextTable`。同级键不能重名、含路径分隔符或制表符。固定标题重载直接以标题作为子页键，需要翻译时应使用词表重载。
 
 **长列表。** [地图选择](../extensions/RatLab.Rooms/RoomsPlugin.cs)将 15 张图保留在同一条 `Choice` 中，再用 `Panel.Button` 提供每页 5 张的浏览按钮。切页不写设置，选中时才将下标映射为配置号。按钮和页码不会发给客机。`Step` 仍按给定上下限增减。使用词表重载时传入稳定的键数组，`TextTable` 按需读取当前语言的选项。
 
@@ -387,15 +390,15 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。只有内置模块的 `panel.Note(Caption)` 对应的 `D` 行满足[同版与双语词条条件](protocol.md#房规翻译标签)时才可只发标签。其他行保留房主原文。带原文的行翻译失败就显示原文，省略原文的行无法还原则拒绝展示这份快照。导航、开关状态和版本对比使用本机词表。设置视图在 `Panel.ReadOnly` 为真时只显示只读值。
 
-以[应用本版平衡（14 项）](design.md#技能参数)为例，房规面板在 [HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs) 开头调用 [SkillOptions.BalanceUpdate](../src/RatLab.Advanced/Settings/SkillOptions.cs)，入口位于「职业与任务」首页顶部。14 项均为默认值时，`panel.Note` 显示「已采用本版平衡（14 项）」。其中任一项有改动才绘制按钮。大厅采集只记录说明，客机没有可点击的按钮。仅在房主点击后调用 `Restore()`，下局采用新值。
+**恢复默认由板子统一做，模块不用自己写按钮。** 带默认值的 `Toggle`、`Step`、`Choice` 和 `Feature` 会被[房规板](../src/RatLab.API/Panel.Board.cs)记下。房主点「恢复默认」「本页恢复默认」或「全部恢复默认」时，板子再走一遍绘制回调，让范围内的控件返回默认值，由模块照常写回配置。下局采用新值。没传默认值的控件不受影响。客机没有这几个按钮。
 
-14 项中包括格斗家挣脱次数、枪手落败眩晕和赌徒的猜碗时限 `[Skills] GambleSeconds`，默认 6 秒。其余 52 项同步参数与房主单独设置的 `WatchTenths` 均保持原值。`[Skills] GunRecallCd` 仍随 [66 项参数](protocol.md#身份与技能参数)同步，[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
+`[Skills] GunRecallCd` 随 [69 项技能参数](protocol.md#身份与技能参数)在开局发一次，[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] WatchTenths` 和 `[Match] PoisonSeconds` 只由房主裁决，不在这 69 项里。
 
-v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
+v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Match] CageHunger` 在 **本局 → 笼子**，单独保存，不增加 `Tuning` 字段。
 
-`[Match] CageCheck` 在「职业对抗」页，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认开启。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
+`[Match] CageCheck` 在 **本局 → 笼子**，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认开启。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
 
-「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
+「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原三个开关、屏息时长、屏息冷却、搬笼冷却和 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
 
 [开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。`[Rats] Tarot` 和 `[Chef] Gambler` 的详情页分别读写 `[Skills] TarotCooldown` 及 `GambleRange`、`GambleSeconds`、`GambleCooldown`。`GambleSeconds` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
 
@@ -409,7 +412,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 [房规板](../src/RatLab.Config/Board.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规板。没有可调选项时，板上仍有「玩家」页签列出每人的[模组状态](design.md#大厅房规与模组状态)。页脚的差异摘要按房主清单逐项比较，单个玩家可能同时有缺项和错版。看见摘要时先到「玩家」页签点那个人，再按[开局校验](#查询开局模块)判断具体玩法是否可用。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认开启，首页恢复默认只开启这两项，子页设置保留。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 用 `Tab` 把内容分进「本局」「老鼠」「厨师」「任务」四个页签，路径见[房规快照](protocol.md#大厅消息)。`Tab` 只给随包模块用。`[Match] Enabled` 与 `Tasks` 是「本局」页的两个总开关，均默认开启。
 
 任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认关闭，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
@@ -423,7 +426,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 ### 验证一次新接入
 
-1. 加载插件，进入大厅，按 F8 或使用「模组设置」便签，核对该模组只有一个入口。转到子页，再按返回，应回到直接父页。
-2. 分别点功能名和右侧开关。打开详情不改变开关。重置某个角色时，相邻角色和上一级的配置均不变。
+1. 加载插件，进入大厅，按 F8 或使用「模组设置」便签，核对「更多」页的名单上只有一项。点它，右边应出现它的全部设置。
+2. 改几项再点「恢复默认」。只有这个模组的配置变回默认，别的模组不变。
 3. 用另一端查看同一条目。房主改值，客机应更新。尝试反向点击，检查配置没有写入，且无编辑消息。
 4. 开局后核对真正使用的值。退出大厅再入房或卸载模组后，旧页面不应仍然可编辑。跨模块和分页范例见[生命周期测试](../tests/RatLab.Smoke/LifecycleScenarios.cs)。

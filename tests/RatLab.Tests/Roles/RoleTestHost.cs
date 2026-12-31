@@ -96,6 +96,7 @@ namespace Unity.Netcode
     public sealed class NetworkObject : TestObject
     {
         public ulong NetworkObjectId { get; set; }
+        public bool IsSpawned { get; set; } = true;
     }
 }
 
