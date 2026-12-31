@@ -294,7 +294,7 @@ internal static partial class Scenarios
         // order with the expected captions, independently of the display order.
         var byOffset = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
             .ToDictionary(f => Marshal.OffsetOf<Tuning>(f.Name).ToInt32());
-        int offset = 39;
+        int offset = Marshal.OffsetOf<Tuning>(nameof(Tuning.CloakCd)).ToInt32();
         void Page(string owner, params string[] captions)
         {
             foreach (string caption in captions)
@@ -311,8 +311,7 @@ internal static partial class Scenarios
         Page(nameof(ChefStyle.Exile), "exile-time", "exile-cost");
         Page(nameof(Job.Wisp), "wisp-opacity");
         Page(nameof(ChefStyle.Shepherd), "mole-swap", "mole-food", "mole-boost");
-        Page(nameof(ChefStyle.Listen), "listen-scan");
-        Page("page.listen-follow", "listen-follow", "listen-cast", "listen-root", "listen-extra-cd");
+        Page(nameof(ChefStyle.Listen), "listen-scan", "listen-follow", "listen-cast", "listen-root", "listen-extra-cd");
         Page(nameof(ChefStyle.Hunter), "hunt-interval", "hunt-marker");
         Page(nameof(ChefStyle.Scarecrow), "patrol-speed", "patrol-chase");
         options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));

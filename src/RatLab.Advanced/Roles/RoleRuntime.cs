@@ -361,7 +361,7 @@ internal static partial class RoleRuntime
         // 死后那一次不等冷却。
         frame.Wait = AsGhost(id) != null && Round.ControlledPlayer(id) is GhostController ? 0f : clock.Wait;
         frame.Energy = clock.Energy;
-        frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Cooldown;
+        frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Span;
         frame.BoostUntil = clock.Active ? Now + clock.Left : 0;
     }
 

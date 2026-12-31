@@ -641,7 +641,7 @@ internal static class FieldEffects
             var game = GameManager.instance;
             var limit = game.GetControlledPlayerController() is ChefController chef &&
                 LocalView.TryGetState(chef, out var frame) && frame.Style == ChefStyle.Shepherd ?
-                ShepherdJump.MarkerSeconds : Listen.MarkerSeconds;
+                ShepherdJump.MarkerSeconds : EchoChef.MarkerSeconds;
             ChefMovement.Report(new AlertMessageElement
             {
                 WorldPos = new Vector3(cast.X, cast.Y, cast.Z),

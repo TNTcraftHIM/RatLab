@@ -327,7 +327,7 @@ internal static partial class Scenarios
             "the shared Wisp identity leaves the chef's breath deadline private");
         Runner.SyncedVelocity.Value = new Vector3(1.2f);
         int before = Bus.Sent.Count;
-        Request(Chef.OwnerClientId, 0);
+        PressListen(Chef.OwnerClientId);
         float scan = (float)Last(Chef).CueUntil;
         Tick(scan + .125f);
         var echo = Effects(before, EffectKind.Echo).Single();
@@ -335,7 +335,7 @@ internal static partial class Scenarios
             Last(Runner).Cue == Cue.Detected && echo.Id == Chef.OwnerClientId && echo.Cast.Actor == Runner.NetworkObjectId &&
             echo.Cast.Start == Time.time + 1.5, "listening breaks breath and detects a moving Wisp with body ID zero");
         Runner.SyncedVelocity.Value = Vector3.zero;
-        Tick(scan + Locked().ListenScanTenths / 10f + .125f);
+        Tick(scan + Locked("listen.scan") / 10f + .125f);
         var heard = Snapshot(Chef);
         Require(Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Heard && NoMark(Last(Chef)) &&
             Last(Runner).Cue == Cue.Detected && Effects(before, EffectKind.Echo).Length == 1,

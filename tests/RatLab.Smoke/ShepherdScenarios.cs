@@ -946,7 +946,7 @@ internal static partial class Scenarios
     private static void CheckMoleTuning()
     {
         var food = Skill(nameof(Tuning.MoleFood));
-        var echo = Skill(nameof(Tuning.EchoTenths));
+        var echo = Skill("listen.marker");
         foreach (var (points, tenths, saved) in new[] { (1, 100, 25f), (50, 5, .5f) })
         {
             food.Value = points;

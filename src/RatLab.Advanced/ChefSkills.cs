@@ -40,7 +40,6 @@ internal static partial class ChefSkills
         Cloak.Reset();
         Shepherd.Reset();
         Hunt.Reset();
-        Listening.Reset();
     }
 
     internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
@@ -137,22 +136,12 @@ internal static partial class ChefSkills
         }
 
         double now = chef.NetworkManager.ServerTime.Time;
-        if (style == ChefStyle.Listen && Listening.Follow(chef, now))
-        {
-            Stealth.Break(chef);
-            _cooldown.Extend(Listen.ExtraCooldown);
-            return true;
-        }
         if (!_cooldown.Ready(now, !chef.IsHoldingItem))
             return false;
         switch (style)
         {
             case ChefStyle.Hunter:
                 if (!Hunt.Begin(chef))
-                    return false;
-                break;
-            case ChefStyle.Listen:
-                if (!Listening.Begin(chef))
                     return false;
                 break;
             default:
@@ -168,7 +157,6 @@ internal static partial class ChefSkills
     public static bool Tick()
     {
         bool changed = Cloak.Tick();
-        changed |= Listening.Resolve();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
         changed |= Duel.Tick();
@@ -188,13 +176,13 @@ internal static partial class ChefSkills
             if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.Duration +
-                    (frame.Style == ChefStyle.Listen && Listening.Repeated ? Listen.ExtraCooldown : 0);
+                frame.Cooldown = _cooldown.Duration;
             }
         }
         Hunt.Write(ref frame);
         Shepherd.Write(player, ref frame);
         Cloak.Write(ref frame);
+        // 监听提示仍沿用原来的 Cue 帧，判定本身由 EchoChef.OnTick 驱动。
         Listening.Write(player, ref frame);
         Sentry.Write(player, ref frame);
     }

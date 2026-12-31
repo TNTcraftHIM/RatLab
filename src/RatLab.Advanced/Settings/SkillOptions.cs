@@ -47,7 +47,7 @@ internal sealed class SkillOptions
     internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
     private readonly Dictionary<Job, Slider[]> _rats = new();
     private readonly Dictionary<ChefStyle, Slider[]> _chefs = new();
-    private readonly Slider[] _cooldowns, _follow;
+    private readonly Slider[] _cooldowns;
     private readonly List<Slider> _synced = new();
     private Tuning _values = Tuning.Defaults;
 
@@ -96,26 +96,6 @@ internal sealed class SkillOptions
                 _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
         };
 
-        _chefs[ChefStyle.Listen] = new[]
-        {
-            Bind(nameof(Tuning.WarningTenths), "skill.warning",
-                _values.WarningTenths, SkillRanges.WarningTenths, n => _values.WarningTenths = n, 10),
-            Bind(nameof(Tuning.ListenScanTenths), "skill.listen-scan",
-                _values.ListenScanTenths, SkillRanges.ListenScanTenths, n => _values.ListenScanTenths = n, 10),
-            Bind(nameof(Tuning.EchoTenths), "skill.echo",
-                _values.EchoTenths, SkillRanges.EchoTenths, n => _values.EchoTenths = n, 10)
-        };
-        _follow = new[]
-        {
-            Bind(nameof(Tuning.ListenFollow), "skill.listen-follow",
-                _values.ListenFollow, SkillRanges.ListenFollow, n => _values.ListenFollow = n),
-            Bind(nameof(Tuning.ListenCastTenths), "skill.listen-cast",
-                _values.ListenCastTenths, SkillRanges.ListenCastTenths, n => _values.ListenCastTenths = n, 10),
-            Bind(nameof(Tuning.ListenRootTenths), "skill.listen-root",
-                _values.ListenRootTenths, SkillRanges.ListenRootTenths, n => _values.ListenRootTenths = n, 10),
-            Bind(nameof(Tuning.ListenExtraCd), "skill.listen-extra-cd",
-                _values.ListenExtraCd, SkillRanges.ListenExtraCd, n => _values.ListenExtraCd = n)
-        };
         _chefs[ChefStyle.Cloak] = new[]
         {
             Bind(nameof(Tuning.CloakCd), "skill.cloak-cd",
@@ -209,7 +189,6 @@ internal sealed class SkillOptions
         string key = Words.ChefNoteKey(style);
         panel.Note(style switch
         {
-            ChefStyle.Listen => Text.Label(key, _values.ListenScanTenths / 10f),
             ChefStyle.Cloak => Text.Label(key, _values.CloakCd, _values.CloakEnterTenths / 10f, _values.CloakExitTenths / 10f),
             ChefStyle.Shepherd => Text.Label(key, _values.MoleSwapTenths / 10f),
             ChefStyle.Hunter => Text.Label(key, _values.HuntIntervalTenths / 10f),
@@ -217,8 +196,6 @@ internal sealed class SkillOptions
             _ => Text.Label(key)
         });
         Page(panel, _chefs[style]);
-        if (style == ChefStyle.Listen)
-            panel.Page(Text, "page.listen-follow", follow => Page(follow, _follow));
     }
 
     private static void Page(Panel panel, Slider[] entries)
