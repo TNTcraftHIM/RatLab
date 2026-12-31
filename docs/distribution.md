@@ -12,7 +12,7 @@
 | [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v56-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
 | 内部朋友局 | `RatLab-v56-WithMaps.zip` 共 31 项。加载器 22 项含原厂变更记录，另有六插件、项目许可、第三方声明和 UnityDoorstop 源码 ZIP | 仅作[朋友局安装](install.md)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
 
-[中英文指南](localization.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)可按需单独交付。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
+[中英文指南](localization.md)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)不随包发，玩家到 GitHub 看。覆盖升级可能保留旧版资料，交付时请提供同版说明并提醒玩家另行归档旧文件。
 
 两份平台包计划使用 **BepInEx 5.4.23.5 Windows x64** 作为外部依赖。文件名只说明用途，不能证明已经过平台审核。不要把朋友包、练习插件、测试工具、配置、日志、游戏程序集或提取的原版素材追加进去。地图由玩家本机加载游戏资源。
 

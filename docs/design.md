@@ -888,7 +888,7 @@ QoL 除了调人数，还提供以下两项开关，默认关闭。只玩 QoL �
 
 **进了原餐厅怎么办？** 先核对实到人数、主题、地图文件和全员插件。开局条件不符或地图确认不齐时，游戏保留餐厅，职业与任务按原设置和[开局核验](#大厅房规与模组状态)执行。地图确认启动后建图失败，整房会返回大厅。
 
-**房主自带图。** 可以直接选用[双折](../examples/TwinTurns/index.html)或[笼边岔路](../examples/CageFork/README.md)的 `Practice.room`，也可在[离线编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)绘图或导入符合模板的 Tiled `.tmj` 后导出。把文件放到房主游戏目录的 `BepInEx/config/RatLab/Layouts/Practice.room`。在「地图来源」选「自制地图」，再选「拼房地图 → 房主自带图」。只在开局读取一次，客机只在内存中接收。UTF-8 布局超过 1024 字节、文件缺失或校验失败时，本局保留原餐厅。若加载刚开始就强制返厅，插件会清理此次中断留下的遮罩。历史复现见[v24 记录](history/verification-to-v53.md#客机回到大厅仍有加载画面)。
+**房主自带图。** 可以直接选用[双折](../examples/TwinTurns/README.md)或[笼边岔路](../examples/CageFork/README.md)的 `Practice.room`，也可在[离线编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)绘图或导入符合模板的 Tiled `.tmj` 后导出。把文件放到房主游戏目录的 `BepInEx/config/RatLab/Layouts/Practice.room`。在「地图来源」选「自制地图」，再选「拼房地图 → 房主自带图」。只在开局读取一次，客机只在内存中接收。UTF-8 布局超过 1024 字节、文件缺失或校验失败时，本局保留原餐厅。若加载刚开始就强制返厅，插件会清理此次中断留下的遮罩。历史复现见[v24 记录](history/verification-to-v53.md#客机回到大厅仍有加载画面)。
 
 原房重组限普通或节日主题。“房间布局”默认在 A～E 随机，F 鼠道厨房需手选。E 双环厨房有一扇双方都能走的中门，F 的中洞仅鼠可通行。每套布局都有两个铃位。v23 同机双端完成了 A0～F1 共 12 种组合的双任务。交错库房另用三个进程验证抓鼠、送笼、队友开门和逃出，四个进程检查开局、控制与返厅。v24 复验另记。跨电脑 Steam 联机和完整四人对局仍待验证。
 
