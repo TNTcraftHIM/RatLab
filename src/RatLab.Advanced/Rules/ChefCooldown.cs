@@ -27,9 +27,15 @@ internal sealed class ChefCooldown
     private static int Interpolate(int from, int to, int step, int span) =>
         (from * (span - step) + to * step + span / 2) / span;
 
-    // 抱鼠时缩短送笼路程所花的时间。空手追逐不增加移速。
-    public static byte CarryPercent(int rats) => rats >= 12 ? (byte)35 :
-        rats >= 8 ? (byte)25 : rats >= 6 ? (byte)15 : (byte)0;
+    // 按开局鼠数插值到整百分比，仅提高抱鼠时的行走和蹲走加速度。
+    public static byte CarryPercent(int rats) => (byte)(rats switch
+    {
+        <= 3 => 0,
+        // 3～8 只每多一只加 5 个百分点，保留原 6 只时 15%、8 只时 25%。
+        <= 8 => (rats - 3) * 5,
+        < 12 => Interpolate(25, 35, rats - 8, 4),
+        _ => 35
+    });
 
     public float Remaining(double now) => (float)Math.Max(0, _readyAt - now);
     public bool Ready(double now, bool emptyHands) => emptyHands && now >= _readyAt;

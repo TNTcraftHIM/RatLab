@@ -592,7 +592,7 @@ internal static partial class NativeHud
         else
         {
             string reason = chef ? CageHint.Reason(actor as ChefController) : null;
-            if (reason == null && playing && chef && state.MoveWait == 0 && RoleIntro.Showing)
+            if (reason == null && playing && chef && state.MoveWait == 0 && RoleIntro.ShowCageTip)
                 _cageMove.ShowText(ref top, BoundHint(UseControl, "cage.teach", ref _cageTeachHint));
             else
                 _cageMove.Draw(ref top, reason, Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));

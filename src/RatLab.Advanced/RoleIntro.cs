@@ -41,7 +41,7 @@ internal static class RoleIntro
     {
         if (!InputController.instance)
             return;
-        _until = Time.unscaledTime + 8f;
+        _until = Time.unscaledTime + 11f;
         _shown = default;
         Draw(screen, frame, true);
     }
@@ -68,7 +68,7 @@ internal static class RoleIntro
         static string Binding(string input, bool pathOnly = false) =>
             input == null ? null : HudArt.Binding(input, pathOnly);
 
-        // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长八秒期限。
+        // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
         var current = (frame.Job, frame.Style, wildcard, Binding(primary, true), Binding(secondary, true),
             ordinaryRat ? HudArt.Binding("Taunt", true) : null);
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
@@ -146,6 +146,8 @@ internal static class RoleIntro
 
     internal static RectTransform Panel => _root;
     internal static bool Showing => _root && _root.gameObject.activeInHierarchy;
+    // 左下角搬笼教学仍只占前 8 秒，最后 3 秒留给顶部职业说明。
+    internal static bool ShowCageTip => Showing && Time.unscaledTime < _until - 3f;
 
     internal static void Hide(bool dismiss = true)
     {

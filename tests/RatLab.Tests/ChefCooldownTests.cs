@@ -149,17 +149,21 @@ public class ChefCooldownTests
         }
     }
 
-    [Theory]
-    [InlineData(1, 0)]
-    [InlineData(5, 0)]
-    [InlineData(6, 15)]
-    [InlineData(7, 15)]
-    [InlineData(8, 25)]
-    [InlineData(11, 25)]
-    [InlineData(12, 35)]
-    [InlineData(31, 35)]
-    public void BothSidesOfEveryCarryTierAreStable(int rats, byte expected) =>
-        Assert.Equal(expected, ChefCooldown.CarryPercent(rats));
+    [Fact]
+    public void CarryBoostRoundsHalfUpAndNeverDropsBelowThePreviousTiers()
+    {
+        byte[] expected = { 0, 0, 0, 5, 10, 15, 20, 25, 28, 30, 33, 35 };
+        int previous = 0;
+        for (int rats = 1; rats <= 31; rats++)
+        {
+            int old = rats >= 12 ? 35 : rats >= 8 ? 25 : rats >= 6 ? 15 : 0;
+            byte boost = ChefCooldown.CarryPercent(rats);
+            Assert.Equal(rats <= expected.Length ? expected[rats - 1] : (byte)35, boost);
+            Assert.InRange((int)boost, old, 35);
+            Assert.InRange(boost - previous, 0, 5);
+            previous = boost;
+        }
+    }
 
     [Fact]
     public void LongSessionsPreserveTheCutoffAndANewMatchStartsReady()
