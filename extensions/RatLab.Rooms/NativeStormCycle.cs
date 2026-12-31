@@ -956,7 +956,7 @@ internal static class NativeStormCycle
 
     private static void ApplyWarningWave(float warningElapsed)
     {
-        // 单频 1.5 Hz 平滑脉动，满足 WCAG 2.1 SC 2.3.1 / Xbox XAG-103 光敏安全阈值（<= 3 Hz）。
+        // 单频 1.5 Hz 平滑脉动，满足 WCAG 2.2 SC 2.3.1 / Xbox XAG-118 光敏安全阈值（<= 3 Hz）。
         float wave = 0.80f + 0.20f * Mathf.Sin(2f * Mathf.PI * 1.5f * warningElapsed);
         foreach (var (light, intensity) in WarningLamps)
         {
