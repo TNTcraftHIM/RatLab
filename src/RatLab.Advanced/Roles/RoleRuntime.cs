@@ -215,6 +215,11 @@ internal static partial class RoleRuntime
     private static PlayerController Body(ulong id, RoleSide side)
     {
         var player = Round.ControlledPlayer(id);
+#if RATLAB_PRACTICE
+        // 「静步躲开循声者」和「隐行者观摩」由玩家当鼠，陪练厨师没人操作，仍要能放技能。
+        if (side == RoleSide.Chef && player is RatController && Practice.Exercises.Chef is { } cook && cook.OwnerClientId == id)
+            return cook;
+#endif
         return player && player is ChefController == (side == RoleSide.Chef) ? player : null;
     }
 
