@@ -321,7 +321,7 @@ class LanguageTables(unittest.TestCase):
         home = check_table((practice / "Text/menu.tsv").read_text(encoding="utf-8-sig"))
         featured = catalog.split("[] Featured =", 1)[1].split("}, id =>", 1)[0]
         ids = re.findall(r'"([a-z-]+)"', featured)
-        self.assertEqual(ids, ["reorder-storm", "reorder-colossal", "reorder-mirror", "reorder-flooded",
+        self.assertEqual(ids, ["reorder-storm", "reorder-mirror", "reorder-flooded",
                                "reorder-closing", "drunk-run", "vault-snack", "duel"])
         self.assertEqual({"hint." + name for name in ids}, {key for key in home if key.startswith("hint.")})
         self.assertFalse(any(key.startswith("title.") for key in home))
@@ -343,7 +343,7 @@ class LanguageTables(unittest.TestCase):
         numbers = {key: int(n) for key, n in re.findall(r'\b(\w+)\s*=\s*(\d+)\b', lab)}
         routes = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         shared = {int(n): key for n, key in re.findall(r'\((\d+),\s*\d+,\s*\w+,\s*"(rooms\.[a-z-]+)"\)', routes)}
-        names = ["openkitchen", "anomaly", "storm", "colossal", "mirror", "flooded", "closing"]
+        names = ["openkitchen", "anomaly", "storm", "mirror", "flooded", "closing"]
         for number, name in enumerate(names, 16):
             key = "reorder-" + name
             with self.subTest(choice=number):

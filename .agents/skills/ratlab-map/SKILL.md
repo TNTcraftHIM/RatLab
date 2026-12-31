@@ -10,7 +10,7 @@ description: 加、改或复核原版餐厅的布局变化时使用，包括手�
 
 ## 先读
 
-- [地图表](../../../extensions/RatLab.Rooms/README.md#十五张餐厅重排图)：现有的图和编号
+- [地图表](../../../extensions/RatLab.Rooms/README.md#十四张餐厅重排图)：现有的图和编号
 - [消息与编号](../../../docs/protocol.md#消息与编号)、[确认与回退](../../../docs/protocol.md#确认与回退)
 - [现场复核](../../../docs/slot-review.md#餐厅重排的现场复核)：每张图怎么走，门外看不见室内怎么查
 

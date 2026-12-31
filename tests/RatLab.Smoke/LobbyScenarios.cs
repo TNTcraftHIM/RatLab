@@ -497,7 +497,7 @@ internal static partial class Scenarios
         Pick("地图与房间");
         Require(UiProbe.MapChoices.Count == 15 &&
             UiProbe.MapChoices.SequenceEqual(keys.Select(key => words[key])) &&
-            UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all fifteen map names reach the host in manual order");
+            UiProbe.Notes.Contains("开放厨房") && !Draw("地图-"), "all fourteen map names reach the host in manual order");
         for (int index = 1; index < keys.Length; index++)
             Require(Draw("地图+") && UiProbe.Steps["地图"] == index && UiProbe.Notes.Contains(words[keys[index]]),
                 $"the host can select map {index + 1}");

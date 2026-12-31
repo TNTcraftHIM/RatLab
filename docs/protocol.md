@@ -135,7 +135,6 @@
 | 25 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs) | `Room = 16`，`ReorderLayout = 13`，可手选或由 11 抽取 |
 | 26 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) | `Room = 17`，`ReorderLayout = 15`，可手选或由 11 抽取 |
 | 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，仅手选 |
-| 28 | 巨人宴厅 | `Room = 19`，`ReorderLayout = 21`，仅手选 |
 | 29 | 盗梦镜厅 | `Room = 20`，`ReorderLayout = 22`，仅手选 |
 | 30 | 洪灾跳板厅 | `Room = 21`，`ReorderLayout = 23`，仅手选 |
 | 31 | 打烊搬家 | `Room = 22`，`ReorderLayout = 16`，仅手选 |
@@ -144,7 +143,7 @@
 
 - 「单间扩建 → 扩建房间」选随机，只接受网络房型 4～8、10～14。传菜间须指定。
 - 「随机大改」保存 `Room = 11`，只抽 16 号开放厨房或 17 号失重厅，各占 1/2。提议和复核只接受网络房型 25 或 26。
-- 「手选地图 → 地图」按 `ShortcutRoute.ManualMaps` 排列。下标 0～14 依次映射 `Room = 16、17、14、15、7、8、9、10、12、13、18、19、20、21、22`。15 张都能手选，其中网络房型 17～24、27～31 仅能手选。所有重排的有效隔断值均为 0。
+- 「手选地图 → 地图」按 `ShortcutRoute.ManualMaps` 排列。下标 0～13 依次映射 `Room = 16、17、14、15、7、8、9、10、12、13、18、20、21、22`。14 张都能手选，其中网络房型 17～24、27～31 仅能手选。所有重排的有效隔断值均为 0。
 
 `RoomsPlugin.ExpansionChoice` 在 `Mode = 1` 时仍用 `Room + 1` 做内部复核。大厅快照只同步当前选项名和可选标签，例如随机大改用 `@rooms.choose|rooms.random-reorder`，手选开放厨房用 `@rooms.map|rooms.open-kitchen-layout`。
 

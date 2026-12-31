@@ -182,7 +182,7 @@ function New-ReorderLog([string]$role) {
             }
         }
         if ($newMap) {
-            "$p OK only the 15 multiplayer layouts are available"
+            "$p OK only the 14 multiplayer layouts are available"
             "$p OK host selection matches the requested restaurant"
             foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime') {
                 "$p OK Native$module root follows the selected map"
@@ -435,7 +435,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('tab=120','tab=0'),
                 @('manual=-1 label=- pieces=0 tab=0','manual=14 label=打烊搬家 pieces=3 tab=120'),
                 @('code=0 layout=0','code=31 layout=16'),
-                @('only the 15 multiplayer layouts','only the 10 multiplayer layouts'),
+                @('only the 14 multiplayer layouts','only the 10 multiplayer layouts'),
                 @('root follows the selected map','root missing'),
                 @('manual map uses only local scenery','unexpected network object'),
                 @('theme=2 seed=103','theme=1 seed=102'),

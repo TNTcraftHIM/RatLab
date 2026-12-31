@@ -128,5 +128,3 @@ rooms.host-drawing	房主自带图	Host drawing
 rooms.drawing-4	房主放好一份 Practice.room。开局自动共享，客机不用复制。	The host supplies Practice.room. Guests get the map automatically.
 rooms.host-folder	BepInEx/config/RatLab/Layouts/	BepInEx/config/RatLab/Layouts/
 rooms.host-invalid	Practice.room 读不了，本局用原版餐厅。检查文件位置和内容	Can't load Practice.room. Playing the original restaurant. Check the file.
-
-\n
