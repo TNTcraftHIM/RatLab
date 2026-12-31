@@ -524,7 +524,13 @@ internal static partial class Scenarios
         Fighter.caged = false;
         Tick(58.5625f);
         int beforeThunder = Bus.Sent.Count;
+        Other.RatStateVar.Value = RatController.RatState.Stunned;
         Fighter.TauntServerRpc();
+        // 鼠的状态只有拥有它的电脑能写。房主只发叫醒，对方醒了再同步回来。
+        Require(Other.ReviveRequests == 1 && Fighter.ReviveRequests == 0 && Scout.ReviveRequests == 0 &&
+            Other.RatStateVar.Value == RatController.RatState.Stunned,
+            "thunder asks only the stunned rat to wake up and leaves its state to its owner");
+        Other.RatStateVar.Value = RatController.RatState.Normal;
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
