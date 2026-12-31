@@ -21,9 +21,7 @@ internal sealed class RoleSheet
     internal Role Role { get; }
 
     // 本局的冷却值。老鼠没填就是没有冷却。
-    internal float Cooldown => Role.Cooldown != null ? Of(Role.Cooldown) : UsesShared(Role) ? _values[^1] : 0f;
-
-    private static bool UsesShared(Role role) => role.Side == RoleSide.Chef && role.Cooldown == null;
+    internal float Cooldown => Role.Cooldown != null ? Of(Role.Cooldown) : Role.SharesCooldown ? _values[^1] : 0f;
 
     internal float Of(RoleNumber number)
     {
@@ -43,7 +41,7 @@ internal sealed class RoleSheet
         text = text.Replace("{key}", key);
         foreach (var number in Role.Numbers)
             text = text.Replace("{" + number.Key + "}", Of(number).ToString("0.##", CultureInfo.InvariantCulture));
-        return UsesShared(Role) ? text.Replace(Shared, Cooldown.ToString(CultureInfo.InvariantCulture)) : text;
+        return Role.SharesCooldown ? text.Replace(Shared, Cooldown.ToString(CultureInfo.InvariantCulture)) : text;
     }
 
     internal RoleValues Pack() => new(Role.Key, _values);
@@ -52,6 +50,6 @@ internal sealed class RoleSheet
     internal static RoleSheet FromSettings(Role role, int chefCooldown)
     {
         var values = role.Settings.Select(entry => entry.Value);
-        return new(role, (UsesShared(role) ? values.Append(chefCooldown) : values).ToArray());
+        return new(role, (role.SharesCooldown ? values.Append(chefCooldown) : values).ToArray());
     }
 }

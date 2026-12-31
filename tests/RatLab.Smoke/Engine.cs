@@ -29,7 +29,10 @@ public static class UiProbe
     public static Func<RatController, float> CareProgress, CareElapsed;
     public static Func<PlayerController, float> TrapRemaining;
     public static Func<RatController, double> InjuryStart;
-    public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held;
+    public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held, Poisoned;
+    public static Func<RatController, float> PoisonLeft;
+    // The smear is a networked vanilla decal. A scenario only says whether the next trap to spring wears one.
+    public static bool CoatNextTrap;
     public static Func<Mousetrap, bool> Locked;
     public static Action<ulong, ulong, double, byte, byte> RequestCare;
     public static byte CableOrder;
@@ -97,6 +100,7 @@ public static class UiProbe
     public static readonly List<(ulong Chef, ulong Rat, double At, bool Seen)> ScoutSight = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
+    public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> ExileRings = new();
     public static UnityEngine.Transform DuelRoom;
     public sealed class AwayMark
     {
@@ -226,6 +230,8 @@ namespace UnityEngine
 {
     public enum FindObjectsSortMode { None }
     public enum FindObjectsInactive { Exclude, Include }
+    public class Texture : Object { }
+    public struct Rect { }
     public class Object
     {
         private static int _nextId;
@@ -361,7 +367,7 @@ namespace UnityEngine
         public void SetParent(Transform owner, bool worldPositionStays) => parent = owner;
         public Transform parent;
         public string name;
-        public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
+        public Vector3 position, localPosition, eulerAngles, localScale = Vector3.one, forward = new(0, 0, 1), right = new(1);
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation, localRotation;
         public void SetPositionAndRotation(Vector3 point, Quaternion facing)

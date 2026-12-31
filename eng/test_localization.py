@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLES = sorted(table for root in ("src", "extensions") for table in (ROOT / root).glob("*/Text/*.tsv"))
 TOKEN = re.compile(
     r"\{[0-9]+(?::[^{}\t<>]+)?\}"             # InvariantCulture arguments, including precision
-    r"|\{[A-Za-z][a-z0-9-]*\}"                # The key, the target and the numbers of a role, by name
+    r"|\{[A-Za-z][\w-]*\}"                   # The keys and the numbers of a role, by name
     r"|<(/?)([a-zA-Z][\w-]*)(=[^<>{}]+)?>"    # Paired TMP tags
     r"|[{}%]|<(?=/?[a-zA-Z])"                 # Literal percent or malformed syntax
 )
@@ -59,7 +59,10 @@ def role_numbers(code):
 ROLES = built_in_roles(sources())
 ROLE_TABLES = {ROOT / f"src/RatLab.Advanced/Text/{name}.tsv": (name, code) for name, code in ROLES.items()}
 # RoleSheet.Fill puts these in. {cooldown} is the cooldown all chefs share when a role has none of its own.
-ROLE_NAMES = {path: {"key", "cooldown", "Target"} | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
+# {target} is the player the role has selected. A capital letter starts the name of an input action of the game.
+INPUTS = set(re.findall(r'"(\w+)"', re.search(r"\bInputs =\s*\{([^}]+)\}", (
+    ROOT / "src/RatLab.API/RoleCheck.cs").read_text(encoding="utf-8-sig"))[1]))
+ROLE_NAMES = {path: {"key", "cooldown", "target"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
 
 
 def message_parts(text):

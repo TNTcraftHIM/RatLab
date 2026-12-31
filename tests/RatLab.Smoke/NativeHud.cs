@@ -6,10 +6,12 @@ namespace RatLab.Advanced;
 internal static class RoleIcons
 {
     internal static void Clear() { }
+    internal static RatLab.API.Icon? Find(string key) => null;
 }
 
 internal static class HudArt
 {
+    internal static string Binding(string action) => "[" + action + "]";
     internal static void ClearOutlinedMaterials() => UiProbe.OutlineClears++;
     public static void Visible(InteractElement row, bool visible) => row.gameObject.SetActive(visible);
     public static void DestroyOwned(AlertMessageElement marker)

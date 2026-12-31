@@ -301,6 +301,38 @@
     ]
   },
   {
+    "id": "wildcard",
+    "name": "百变鼠",
+    "kind": "rat",
+    "duty": "游侠",
+    "moves": [
+      {
+        "id": "wildcard.rotate",
+        "name": "技能轮换",
+        "intent": "识别当前能做什么，用这一轮的技能选择转点或支援时机。",
+        "mechanisms": ["资源"],
+        "trigger": "每局最多 1 只。开局自动抽取，有可用技能时首抽不空。默认每 30 秒轮换。笼内可用离体、换位或抽牌，取决于当前抽到的职业。",
+        "cost": "有可用技能时，第二轮起可抽到空档，相邻两轮不重复。没有可用技能时保持空档。轮换保留各技能的冷却与储备。",
+        "resourceKey": "self.wildcard.rotate",
+        "counter": "观察本轮实际使用的技能，按该技能的克制方式应对。空档时仍可做任务和开笼。",
+        "metric": "按实际技能和笼内外分组，记录可用时间、空档、冷却或储备不足、成功使用和脱险次数。没有合格技能时全程空档。",
+        "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
+        "atoms": [
+          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和傀儡师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
+          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、解除伪装，清空本次挣扎进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
+          {"op": "check_cage", "effect": "入笼后按当前技能判定，通灵师、魔术师和塔罗师仍可用", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
+          {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
+        ],
+        "purpose": "轮换",
+        "baseline": "本轮没有可用技能。",
+        "groups": {"rotation": ["draw_skill", "rotate_skill"], "gate": ["check_cage"], "tell": ["show_skill"]},
+        "cases": [{"name": "空档或无可借技能", "results": [], "used": false}],
+        "reason": "抽签本身不替玩家产生位移或救援。查看当前借用的实际能力，计时仍各自保留。没有合格选项或当前空档记零。",
+        "delegates": true
+      }
+    ]
+  },
+  {
     "id": "wisp",
     "name": "幽影",
     "kind": "rat",
@@ -340,72 +372,6 @@
         ],
         "reason": "本人随时可以停步。鼠身和帽子一起变淡，只算一次外观变化。静步没有脚步声，速度减半。探测和抓取不变。叼物一直可见，是否漏看另记。",
         "budget": {"A": 2, "F": 2, "R": 1, "C": 0}
-      }
-    ]
-  },
-  {
-    "id": "wildcard",
-    "name": "百变鼠",
-    "kind": "rat",
-    "duty": "游侠",
-    "moves": [
-      {
-        "id": "wildcard.rotate",
-        "name": "技能轮换",
-        "intent": "识别当前能做什么，用这一轮的技能选择转点或支援时机。",
-        "mechanisms": ["资源"],
-        "trigger": "每局最多 1 只。开局自动抽取，有可用技能时首抽不空。默认每 30 秒轮换。笼内可用离体、换位或抽牌，取决于当前抽到的职业。",
-        "cost": "有可用技能时，第二轮起可抽到空档，相邻两轮不重复。没有可用技能时保持空档。轮换保留各技能的冷却与储备。",
-        "resourceKey": "self.wildcard.rotate",
-        "counter": "观察本轮实际使用的技能，按该技能的克制方式应对。空档时仍可做任务和开笼。",
-        "metric": "按实际技能和笼内外分组，记录可用时间、空档、冷却或储备不足、成功使用和脱险次数。没有合格技能时全程空档。",
-        "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
-        "atoms": [
-          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和傀儡师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
-          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、解除伪装，清空本次挣扎进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
-          {"op": "check_cage", "effect": "入笼后按当前技能判定，通灵师、魔术师和塔罗师仍可用", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
-          {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
-        ],
-        "purpose": "轮换",
-        "baseline": "本轮没有可用技能。",
-        "groups": {"rotation": ["draw_skill", "rotate_skill"], "gate": ["check_cage"], "tell": ["show_skill"]},
-        "cases": [{"name": "空档或无可借技能", "results": [], "used": false}],
-        "reason": "抽签本身不替玩家产生位移或救援。查看当前借用的实际能力，计时仍各自保留。没有合格选项或当前空档记零。",
-        "delegates": true
-      }
-    ]
-  },
-  {
-    "id": "shaman",
-    "name": "萨满",
-    "kind": "rat",
-    "duty": "支援",
-    "moves": [
-      {
-        "id": "shaman.thunder",
-        "name": "全图落雷",
-        "intent": "让厨师松手，给被抓的队友一次逃跑机会。",
-        "mechanisms": ["强制脱手"],
-        "trigger": "在笼外自由行动时按 F，全图生效。真人厨师松手一次，正在决斗的厨师不受影响。机器厨师若扣住了鼠，也会同时松手。",
-        "cost": "落雷后个人冷却 90 秒，厨师空手也会消耗。",
-        "resourceKey": "self.shaman.thunder",
-        "counter": "立即重抓或捡回物品。机关声音和任务警报照常生效。",
-        "metric": "分别记录震落的鼠数、重抓数和成功脱险数。只震落物品和厨师空手的施放分开统计。",
-        "tags": ["全图", "瞬发", "同职业限一人"],
-        "atoms": [
-          {"op": "release_rat", "effect": "抱着鼠的厨师放下鼠", "source": "src/RatLab.Advanced/Powers.cs#DropHeld"},
-          {"op": "drop_item", "effect": "拿着物品的厨师放下物品", "source": "src/RatLab.Advanced/Powers.cs#DropHeld"}
-        ],
-        "purpose": "救援",
-        "baseline": "厨师继续抱鼠或拿着原物。",
-        "groups": {"free": ["release_rat"], "drop": ["drop_item"]},
-        "cases": [
-          {"name": "厨师抱鼠", "results": ["free"], "used": true},
-          {"name": "厨师持物", "results": ["drop"], "used": true},
-          {"name": "厨师空手或正在决斗", "results": [], "used": true}
-        ],
-        "reason": "只按真人厨师松开的鼠或物品计分，机器厨师解除扣留另记。空手也付冷却。全图可用，施放间隔长，事后可以立刻重抓。",
-        "budget": {"A": 2, "F": 0, "R": 1, "C": 0}
       }
     ]
   },
@@ -462,6 +428,40 @@
         ],
         "reason": "这里只估主动离体。死后还魂不计入这次发动。原身姿态、返身定位和异地控制分别计算。原身和可借鼠尸的剪影合计一次定位。只有实际换身才计算永久转移，超时真死计入风险。默认耗尽后补到启动门槛需 0 + 4 × 3 = 12 秒，仍须活着。剩余储备够用时不受回充等待限制。",
         "budget": {"A": 2, "F": 2, "R": 1, "C": 2}
+      }
+    ]
+  },
+  {
+    "id": "shaman",
+    "name": "萨满",
+    "kind": "rat",
+    "duty": "支援",
+    "moves": [
+      {
+        "id": "shaman.thunder",
+        "name": "全图落雷",
+        "intent": "让厨师松手，给被抓的队友一次逃跑机会。",
+        "mechanisms": ["强制脱手"],
+        "trigger": "在笼外自由行动时按 F，全图生效。真人厨师松手一次，正在决斗的厨师不受影响。机器厨师若扣住了鼠，也会同时松手。",
+        "cost": "落雷后个人冷却 90 秒，厨师空手也会消耗。",
+        "resourceKey": "self.shaman.thunder",
+        "counter": "立即重抓或捡回物品。机关声音和任务警报照常生效。",
+        "metric": "分别记录震落的鼠数、重抓数和成功脱险数。只震落物品和厨师空手的施放分开统计。",
+        "tags": ["全图", "瞬发", "同职业限一人"],
+        "atoms": [
+          {"op": "release_rat", "effect": "抱着鼠的厨师放下鼠", "source": "src/RatLab.Advanced/Powers.cs#DropHeld"},
+          {"op": "drop_item", "effect": "拿着物品的厨师放下物品", "source": "src/RatLab.Advanced/Powers.cs#DropHeld"}
+        ],
+        "purpose": "救援",
+        "baseline": "厨师继续抱鼠或拿着原物。",
+        "groups": {"free": ["release_rat"], "drop": ["drop_item"]},
+        "cases": [
+          {"name": "厨师抱鼠", "results": ["free"], "used": true},
+          {"name": "厨师持物", "results": ["drop"], "used": true},
+          {"name": "厨师空手或正在决斗", "results": [], "used": true}
+        ],
+        "reason": "只按真人厨师松开的鼠或物品计分，机器厨师解除扣留另记。空手也付冷却。全图可用，施放间隔长，事后可以立刻重抓。",
+        "budget": {"A": 2, "F": 0, "R": 1, "C": 0}
       }
     ]
   },

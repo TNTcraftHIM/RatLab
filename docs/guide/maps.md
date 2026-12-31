@@ -2,7 +2,7 @@
 
 [简体中文](maps.zh-CN.md) · [Handbook](README.md)
 
-The host picks a map in the lobby under **F8 → Maps & Rooms**. Everyone else gets the same map automatically.
+The host picks a map in the lobby under **F8 → Maps**. Everyone else gets the same map automatically.
 
 ## Restaurant layouts
 
@@ -111,7 +111,7 @@ No code needed.
 1. Open the [map editor](../../extensions/RatLab.Rooms/Editor/room-editor.html) page on GitHub, press “Download raw file” at the top right, then open the downloaded file in a browser.
 2. Draw rooms, doors and rat holes, then export `Practice.room`.
 3. The host puts it at `BepInEx/config/RatLab/Layouts/Practice.room`, creating the last two folders if they are missing. If you use a mod manager, `BepInEx` is inside your profile folder. The game doesn't read the file from anywhere else.
-4. The host opens **F8 → Maps & Rooms**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**.
+4. The host opens **F8 → Maps**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**.
 
 A finished `.room` file under any other name works the same way. Rename it to `Practice.room` first. Your friends don't need to download anything.
 

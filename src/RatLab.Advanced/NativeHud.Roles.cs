@@ -50,7 +50,7 @@ internal static partial class NativeHud
         string key = role.Passive || (!ready && active == 0f) ? null : HudArt.Binding(input);
         _primary.Tint(role.Passive ? Speed : SkillColor(ready && key != Unbound, active > 0f));
         string value, hint = view.Hint is { } line && sheet != null
-            ? sheet.Fill(role.Words[line], HudArt.Binding(input)).Replace("{Target}", Target(view)) : null;
+            ? sheet.Fill(role.Words[line], HudArt.Binding(input)).Replace("{target}", Target(view)) : null;
         if (reason != Situation.None)
         {
             var why = Array.Find(Reasons, item => (item.Flag & reason) != 0);

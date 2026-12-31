@@ -51,6 +51,9 @@ internal sealed partial class Board : IPanelView
         _tabKeys.Clear();
         _tabTacks.Clear();
         _cards.Clear();
+        _stops.Clear();
+        _names.Clear();
+        _pickedName = null;
         _list = _pane = _current = null;
     }
 
@@ -98,6 +101,8 @@ internal sealed partial class Board : IPanelView
         }
 
         var parent = GameCanvas.instance.CurrentScreen.transform;
+        // 贴纸这一帧才出现在这一屏上。
+        bool arrived = !_sticker || _sticker.parent != parent || !_sticker.gameObject.activeSelf;
         if (!_sticker)
             Build(parent);
         if (_sticker.parent != parent)
@@ -106,6 +111,7 @@ internal sealed partial class Board : IPanelView
             _screen.SetParent(parent, false);
             _pressed = null;
         }
+        bool wasExpanded = Expanded;
         if (expand)
         {
             Expanded = true;
@@ -113,8 +119,12 @@ internal sealed partial class Board : IPanelView
         }
         else if (_pressed == _stickerKey)
             Expanded = true;
-        else if (_pressed == _close)
+        // 取消键（Esc、手柄 B）和右上角的叉一样收起板子。大厅里原版同时会关掉设置页。
+        else if (_pressed == _close || (Expanded && InputController.instance.CancelTriggered()))
             Expanded = false;
+        // 刚展开时选中项先落在页签上：手柄按确认键点开贴纸的那一帧，新选中的控件也会收到这次确认，页签再点一次不碍事。
+        if (Expanded && !wasExpanded)
+            _home = Home.Strip;
 
         // 客机收起只读页时恢复原版暂停菜单，避免停留在空白模糊界面。
         SetGuestScreen(Panel.ReadOnly && Expanded && GameCanvas.instance
@@ -125,8 +135,13 @@ internal sealed partial class Board : IPanelView
         if (!Expanded)
         {
             _stickerKey.Display(Plugin.Copy[Panel.ReadOnly ? "guest.show" : "rules.show"], true, Gold);
+            // 大厅设置页和暂停页的手柄导航是原版按位置排好的一张表。贴纸出现后请它重排一次，把贴纸排进去，
+            // 也清掉指向板上控件的旧连线。标题页不用这张表，贴纸照引擎默认的办法找邻居。
+            if (arrived && GameCanvas.instance.CurrentScreen is not StartScreen)
+                GameCanvas.instance.CurrentScreen.FixNavigation();
             return;
         }
+        ReadKeys();
         _screen.SetAsLastSibling();
         string brand = Plugin.Copy[Panel.ReadOnly ? "board.guest" : "board.title"];
         if (_brand.text != brand)
@@ -154,6 +169,9 @@ internal sealed partial class Board : IPanelView
         _sticker.anchorMin = _sticker.anchorMax = _sticker.pivot = new Vector2(1, 0);
         _sticker.localRotation = Quaternion.Euler(0, 0, -1f);
         _stickerKey = Button(_sticker, 0, 0, StickerWidth, StickerHeight, 27f);
+        // 贴纸要能用手柄走到，交给原版的导航去排。
+        _stickerKey.Button.SelectableWithController = true;
+        _stickerKey.Button.navigation = Navigation.defaultNavigation;
 
         // 展开时盖住整屏，压暗后面的原版界面并挡住点击。
         _screen = Rect(parent, "RatLabBoard", 0, 0, 0, 0);
@@ -214,6 +232,7 @@ internal sealed partial class Board : IPanelView
         _footRight = Label(foot, BodyWidth / 2, 3, BodyWidth / 2, FootHeight - 3, 22, TextAlignmentOptions.Right);
         _footRight.color = Brown;
         _footDot = Patch(foot, "Dot", 0, 0, 16, 16, Leaf, rounded: true);
+        BuildFocus();
         _tab = null;
         _tabCount = 0;
     }
@@ -233,6 +252,11 @@ internal sealed partial class Board : IPanelView
             if (_pressed == _tabKeys[i])
                 selected = i;
         }
+        // Q/E 和手柄的肩键换页签，到头了绕回另一头。
+        selected = (selected + _tabShift + titles.Count) % titles.Count;
+        if (selected != _tabSelected && _home == Home.Stay)
+            _home = Home.Content;
+        _tabSelected = selected;
         float x = 40;
         for (int i = 0; i < _tabKeys.Count; i++)
         {
@@ -264,7 +288,10 @@ internal sealed partial class Board : IPanelView
     {
         bool? all = _pressed == _allOn ? true : _pressed == _allOff ? false : null;
         _listing = list;
-        _paneSeen = false;
+        _paneSeen = _paneResetShown = false;
+        _stops.Clear();
+        _names.Clear();
+        _pickedName = null;
         Show(_listArea, list);
         Show(_paneArea, list);
         Show(_paperArea, !list);
@@ -300,22 +327,25 @@ internal sealed partial class Board : IPanelView
         key.Display(caption, true, Wheat);
     }
 
-    public bool Footer(string changes, string reset, string status, bool alert)
+    public bool Footer(string note, bool changed, string reset, string status, bool alert)
     {
-        Show(_footTack, changes != null);
-        Write(_footLeft, changes ?? "");
+        Show(_footTack, changed);
+        Write(_footLeft, note ?? "");
+        // 没钉图钉时，字往左靠齐。
+        Move(_footLeft.rectTransform, changed ? 28f : 4f, 3);
         _footReset.Show(reset != null);
+        _footResetShown = reset != null;
         if (reset != null)
         {
             // 恢复键跟在「已改 N 项」后面。
-            string text = changes + reset;
+            string text = note + reset;
             if (_footText != text)
             {
                 _footText = text;
                 float width = _footReset.Text.GetPreferredValues(reset).x + 40f;
                 Size(_footReset.Root, width, 40f);
                 Size(_footReset.Text.rectTransform, width, 40f);
-                Move(_footReset.Root, 28f + _footLeft.GetPreferredValues(changes ?? "").x + 20f, (FootHeight - 40f) / 2 + 3f);
+                Move(_footReset.Root, 28f + _footLeft.GetPreferredValues(note ?? "").x + 20f, (FootHeight - 40f) / 2 + 3f);
             }
             _footReset.Display(reset, true, Wheat);
         }
@@ -342,7 +372,7 @@ internal sealed partial class Board : IPanelView
         {
             Write(_listCount, _switches > 0 ? Plugin.Copy.Format("board.in-play", _switchesOn, _switches) : "");
             // 名单上有两个以上的开关，房主才用得上全开全关。
-            bool bulk = _switches > 1 && !Panel.ReadOnly;
+            bool bulk = _bulkShown = _switches > 1 && !Panel.ReadOnly;
             _allOn.Show(bulk);
             _allOff.Show(bulk);
             if (bulk)
@@ -359,6 +389,8 @@ internal sealed partial class Board : IPanelView
         }
         else
             Arrange();
+        Wire();
+        Focus();
 
         // 原版画布的单位跟着「界面大小」设置变。板子按屏幕占比定大小：1920×1080 时一个单位就是一个像素。
         var area = _screen.rect;

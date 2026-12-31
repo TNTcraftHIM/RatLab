@@ -50,13 +50,13 @@ Run `node examples/CellarSplit/check.cjs` from the repository root to verify eve
 Back up any existing `Practice.room` first. Solo practice and multiplayer read separate copies.
 
 - **单人练习 / Solo practice** — 把 [Practice.room](Practice.room) 放到练习副本的 `Layouts/Practice.room`。打开 **进入练习房**，选择 **拼房与自制 → 自制地图**（English: **Custom maps → Your map**）。已在练习房内时，按 **H** 打开菜单重选「自制地图」即可重新读图。
-- **2～4 人联机 / Multiplayer** — 全员安装同版六插件完整包，选原版餐厅真人单厨对抗。仅需房主将文件放到游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。在大厅按 **F8 → 地图与房间**，将「地图来源」设为「自制地图」，「拼房地图」设为「房主自带图」（English: **F8 → Maps & Rooms → Map source: Custom maps → Room map: Host drawing**）。每局开局只读取一次，客机无需复制文件。
+- **2～4 人联机 / Multiplayer** — 全员安装同版六插件完整包，选原版餐厅真人单厨对抗。仅需房主将文件放到游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。在大厅按 **F8 → 地图**，将「地图来源」设为「自制地图」，「拼房地图」设为「房主自带图」（English: **F8 → Maps → Map source: Custom maps → Room map: Host drawing**）。每局开局只读取一次，客机无需复制文件。
 
 ## 第三方模组编程导入 · Programmatic import SDK sample
 
 [CellarSplitImporter.cs](CellarSplitImporter.cs) 与 [CellarSplitImporter.csproj](CellarSplitImporter.csproj) 演示外部 BepInEx 插件如何仅依赖 `RatLab.API` 与包含 `RoomFile` 的新版 `RatLab.MapLoader.dll`（v56 及以上，**不兼容**不含 `RoomFile` 的 v55 及更早 DLL；详见 [Map Loader 说明](../../extensions/RatLab.MapLoader/README.md)）：
 
-- **启动不改旧图 / Never auto-writes `Practice.room`**：BepInEx 启动插件时会按惯例自动生成本插件自己的配置文件 `example.cellarsplit.cfg`（保存开关与可选路径），但 `Awake` / `OnEnable` 绝不会写入或覆盖 `BepInEx/config/RatLab/Layouts/Practice.room`。只有在房主进入大厅按 **F8 → 地窖双廊示例**（English: **F8 → Cellar Split sample**）明确点击导入按钮后，才会调用导入接口；「允许覆盖已有 Practice.room」开关也默认关闭，且两个导入接口本身都默认 `overwrite = false`。
+- **启动不改旧图 / Never auto-writes `Practice.room`**：BepInEx 启动插件时会按惯例自动生成本插件自己的配置文件 `example.cellarsplit.cfg`（保存开关与可选路径），但 `Awake` / `OnEnable` 绝不会写入或覆盖 `BepInEx/config/RatLab/Layouts/Practice.room`。只有在房主进入大厅按 **F8 → 更多 → 地窖双廊示例**（English: **F8 → More → Cellar Split sample**）明确点击导入按钮后，才会调用导入接口；「允许覆盖已有 Practice.room」开关也默认关闭，且两个导入接口本身都默认 `overwrite = false`。
 - **两种导入路径 / Both import APIs**：
   - `RoomFile.TryImportHostMapBytes(bytes, name, bepInExConfigRoot, out result, out error, overwrite = false)`：将内嵌资源 `CellarSplit.Practice.room` 校验并写入 `Paths.ConfigPath` 对应的房主目录；默认 `overwrite = false`，已有 `Practice.room` 时不覆盖，除非显式传入 `overwrite: true`。
   - `RoomFile.TryImportHostMap(sourcePath, bepInExConfigRoot, out result, out error, overwrite = false)`：导入用户在 `example.cellarsplit.cfg` 中手动指定的本地 `.room` 文件（`[Import] SourceRoomFile`），同样默认 `overwrite = false`。
