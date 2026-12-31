@@ -45,12 +45,15 @@ internal static class NativeGravityAnomaly
     internal const float Float2DeckThickness = 0.25f;
     internal const float Float2Yaw = 14f;
 
-    // 迁走中央拥挤圆桌与窗边四人桌的实测新落点（全部在原餐厅外缘，随 Plan 提交和复位）。
-    internal static readonly Vector2 MovedTable6 = new(14.40f, 5.00f);
+    // 迁走中央拥挤圆桌与窗边四人桌的实测新落点（随 Plan 提交和复位）。
+    // 四人桌北端留在 z=6.16，厨师贴着它进警报器前的东北角，过道实测不窄于 1.0 米。
+    internal static readonly Vector2 MovedTable6 = new(14.40f, 4.90f);
     internal static readonly Vector2 MovedTableHigh1 = new(6.85f, -2.85f);
     internal static readonly Vector2 MovedTable2p2 = new(6.05f, 7.90f);
     internal static readonly Vector2 MovedTable2p3 = new(8.10f, 7.70f);
-    internal static readonly Vector2 MovedTable2p4 = new(12.65f, 6.85f);
+    // 这张圆桌原先摆在 (12.65, 6.85)，和四人桌一起把警报器前的东北角封死，厨师最近只能到 3.2 米外。
+    // 改放西北角菜单柜前的空地，北侧留实测 1.3 米过道。门厅正中是 4 号法阵，东餐厅和壁炉旁是 5、6 号，都不能占。
+    internal static readonly Vector2 MovedTable2p4 = new(1.20f, 4.85f);
 
     private static GameObject _root;
     private static readonly Stack<Action> RestoreActions = new();
