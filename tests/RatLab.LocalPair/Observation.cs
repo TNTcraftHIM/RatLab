@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using BepInEx.Bootstrap;
 using HarmonyLib;
 using Unity.Netcode;
@@ -12,9 +11,6 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const int FrameBytes = 382;
-    private const int ReportBytes = 32;
-    private const int TrapKind = 13, BowlKind = 23, SnarePrompt = 24, WardenEnd = 25, WardenHold = 26;
     private const byte PhoneFeature = 8, CageCheck = 16, ExpectedFeatures = PhoneFeature | CageCheck;
     private static ChefController _chef;
     private static RatController _rat;
@@ -28,6 +24,7 @@ public sealed partial class PairProbe
     private static int _enter, _exit, _poseBits, _lobbyTraffic;
     private static double _enterAt, _leaveAt;
     private static bool _observing, _firstAccepted;
+    private static Packet _wireState, _wireNumbers;
     private static uint _firstEpoch;
     private static ulong _firstActor;
     private static string _last;
@@ -35,8 +32,8 @@ public sealed partial class PairProbe
     private static void InstallObservers(Harmony harmony)
     {
         HarmonyMethod Hook(string method) => new(typeof(PairProbe), method);
-        harmony.Patch(AccessTools.Method(_session, "Receive"), prefix: Hook(nameof(BeforeReceive)),
-            postfix: Hook(nameof(AfterReceive)));
+        harmony.Patch(AccessTools.Method(_session, "Handle"), prefix: Hook(nameof(BeforeHandle)),
+            postfix: Hook(nameof(AfterHandle)));
         harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
         harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
         harmony.Patch(AccessTools.Method(typeof(InputController), nameof(InputController.GetTauntTriggered)),
@@ -56,6 +53,7 @@ public sealed partial class PairProbe
         _enter = _exit = _poseBits = 0;
         _enterAt = _leaveAt = 0;
         _firstAccepted = _observing = false;
+        _wireState = _wireNumbers = null;
         _firstEpoch = 0;
         _firstActor = 0;
         _last = null;
@@ -70,10 +68,6 @@ public sealed partial class PairProbe
         Require($"exact {ProbeBuild.Version} production modules", string.Join(",", names) == "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" &&
             names.All(n => plugins[n].Instance && plugins[n].Metadata.Version.ToString() == ProbeBuild.Version));
         _modules = string.Join(",", names.Select(n => plugins[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
-        var frame = Advanced("Frame");
-        var tuning = Advanced("Tuning");
-        int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        int SkillOffset(string name) => Marshal.OffsetOf(tuning, name).ToInt32();
         static int Kind(string name) => (int)Enum.Parse(Advanced("EffectKind"), name);
         static string[] Pool(string name) => ((System.Collections.IEnumerable)Read(Advanced("JobDraw"), name))
             .Cast<object>().Select(value => value.ToString()).ToArray();
@@ -86,15 +80,8 @@ public sealed partial class PairProbe
             config.TryGetEntry<bool>(section, key, out var flag) && (bool)flag.DefaultValue &&
             (!Host || flag.Value == (key == only));
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
-            $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
-            $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} sight={Read(_session, "SightBytes")} " +
-            $"tasks={Read(_session, "TaskFrameBytes")} rats={rats.Length} chefs={chefs.Length} " +
-            $"tarot={tarot} gambler={gambler} tarotPackets={Read(_session, "TarotRequestBytes")}/{Read(_session, "TarotResultBytes")} " +
-            $"gamblePackets={Read(_session, "ReadyBytes")}/{Read(_session, "GambleNoticeBytes")} " +
-            $"puppetAim={Read(_session, "PuppetBytes")} bowl={Kind("Bowl")} " +
-            $"actionBytes={Read(_session, "ActionBytes")} afterlife={Read(_session, "Afterlife")} " +
-            $"care={Read(_session, "CareBytes")} snare={Read(_session, "SnareBytes")} " +
-            $"cageReport={Read(_session, "CageReportBytes")} " +
+            $"channel={Read(_session, "Channel")} {Packet.Layout()} rats={rats.Length} chefs={chefs.Length} " +
+            $"tarot={tarot} gambler={gambler} bowl={Kind("Bowl")} afterlife={Read(_session, "Afterlife")} " +
             $"trapEffects={Kind("Trap")}/{Kind("SnarePrompt")}/{Kind("WardenEnd")}/{Kind("WardenHold")} plugins={ProbeBuild.Version}");
         Require("eleven rat jobs and eight chef styles, host only enables Scout and Cloak",
             rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
@@ -112,137 +99,42 @@ public sealed partial class PairProbe
             config.TryGetEntry<int>("Skills", "FighterTugs", out var tugs) && (int)tugs.DefaultValue == 8 &&
             tugs.Value == (Host ? 12 : 6) &&
             config.TryGetEntry<int>("Skills", "DuelStunTenths", out var stun) && (int)stun.DefaultValue == 15 && stun.Value == 15);
-        var result = Advanced("TarotResult");
-        Require("tarot packets include the four-byte epoch",
-            (int)Read(_session, "TarotRequestBytes") == 28 && Marshal.SizeOf(Advanced("TarotRequest")) == 24 &&
-            (int)Read(_session, "TarotResultBytes") == 39 && Marshal.SizeOf(result) == 35 &&
-            Marshal.OffsetOf(result, "Partner").ToInt32() == 26 && result.GetField("Partner")?.FieldType == typeof(ulong) &&
-            Marshal.OffsetOf(result, "ShareDelta").ToInt32() == 34 && result.GetField("ShareDelta")?.FieldType == typeof(sbyte));
-        Require("task frame 29 + epoch 4", (int)Read(_session, "TaskFrameBytes") == 33 &&
-            Marshal.SizeOf(Advanced("TaskFrame")) == 29);
-        Require("private scout sight packet", (int)Read(_session, "SightBytes") == SightPacket.Bytes &&
-            SightPacket.Layout(Advanced("ScoutSignal")));
-        Require("frame 378 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 378 && Marshal.SizeOf(tuning) == 66 &&
-            Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
-            Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
-            Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
-            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 211 &&
-            Offset("PuppetActor") == 212 && Offset("PuppetShell") == 220 && Offset("GoalLockUntil") == 228 &&
-            Offset("MoleOwnerPlusOne") == 236 && Offset("HuntUntil") == 244 && Offset("HuntTier") == 252 &&
-            Offset("TrapMeters") == 253 && Offset("Features") == 257 && Offset("Duel") == 258 &&
-            Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 324 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
-            SkillOffset("FighterTugs") == 6 && SkillOffset("WarningTenths") == 22 &&
-            SkillOffset("ScoutRest") == 10 && SkillOffset("SpiritRest") == 13 &&
-            SkillOffset("CloakCd") == 38 && SkillOffset("CloakExitTenths") == 40 &&
-            SkillOffset("DuelStunTenths") == 45 && SkillOffset("PatrolChaseTenths") == 61 && SkillOffset("GunRecallCd") == 62 &&
-            SkillOffset("TarotCooldown") == 63 && SkillOffset("GambleRange") == 64 &&
-            SkillOffset("GambleSeconds") == 65 && SkillOffset("GambleCooldown") == 66 &&
-            Offset("GunRecallUntil") == 369 && Offset("CageMultiplier") == 377 &&
-            Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte) &&
-            Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature &&
-            Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "CageCheck")) == CageCheck &&
-            Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Bottle")) == 2);
-        Require("duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
-            Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
-            Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
-        Require("action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 && (byte)Read(_session, "Afterlife") == 5 &&
-            (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
-            (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19 &&
-            (int)Enum.Parse(Advanced("EffectKind"), "ShepherdJump") == 16);
-        // Offsets below are in the body, after the four-byte epoch.
-        var puppet = Advanced("PuppetRequest");
-        var cast = Advanced("Cast");
-        static bool Field(Type body, string name, int offset, Type type) =>
-            Marshal.OffsetOf(body, name).ToInt32() == offset && body.GetField(name)?.FieldType == type;
-        var care = Advanced("CareRequest");
-        var snare = Advanced("SnareRequest");
-        var cage = Advanced("CageReport");
-        Require("treatment and snare requests", (int)Read(_session, "CareBytes") == 30 && Marshal.SizeOf(care) == 26 &&
-            Field(care, "Actor", 0, typeof(ulong)) && Field(care, "Target", 8, typeof(ulong)) &&
-            Field(care, "Start", 16, typeof(double)) && Field(care, "Action", 24, typeof(byte)) && Field(care, "Detail", 25, typeof(byte)) &&
-            (int)Read(_session, "SnareBytes") == 17 && Marshal.SizeOf(snare) == 13 &&
-            Field(snare, "Actor", 0, typeof(ulong)) && Field(snare, "Turn", 8, typeof(uint)) && Field(snare, "Direction", 12, typeof(byte)));
-        Require("cage door timing report",
-            (int)Read(_session, "CageReportBytes") == 21 && Marshal.SizeOf(cage) == 17 &&
-            Field(cage, "Actor", 0, typeof(ulong)) && Field(cage, "Door", 8, typeof(ulong)) && Field(cage, "Result", 16, typeof(byte)));
-        Require("snare and warden event numbers", Kind("Trap") == TrapKind && Kind("SnarePrompt") == SnarePrompt &&
-            Kind("WardenEnd") == WardenEnd && Kind("WardenHold") == WardenHold);
-        var ready = Advanced("GambleReady");
-        var notice = Advanced("GambleNotice");
-        var side = Advanced("GambleSide");
-        var stage = Advanced("GambleResult");
-        Require("physical bowl ready 12 + epoch 4",
-            (int)Read(_session, "ReadyBytes") == 16 && Marshal.SizeOf(ready) == 12 &&
-            Field(ready, "Turn", 0, typeof(uint)) && Field(ready, "Actor", 4, typeof(ulong)));
-        Require("private bowl notice 50 + epoch 4",
-            (int)Read(_session, "GambleNoticeBytes") == 54 && Marshal.SizeOf(notice) == 50 &&
-            Field(notice, "Turn", 0, typeof(uint)) && Field(notice, "Until", 4, typeof(double)) &&
-            Field(notice, "Actor", 12, typeof(ulong)) && Field(notice, "Side", 20, side) &&
-            Field(notice, "Bowl", 21, typeof(byte)) && Field(notice, "Result", 22, stage) &&
-            Field(notice, "Left", 26, typeof(ulong)) && Field(notice, "Middle", 34, typeof(ulong)) &&
-            Field(notice, "Right", 42, typeof(ulong)) && Enum.GetUnderlyingType(side) == typeof(byte) &&
-            Convert.ToByte(Enum.Parse(side, "Chef")) == 1 && Convert.ToByte(Enum.Parse(side, "Rat")) == 2 &&
-            Enum.GetUnderlyingType(stage) == typeof(int) && (int)Enum.Parse(stage, "Preparing") == 5 &&
-            (int)Enum.Parse(stage, "Lifting") == 6 && (int)Enum.Parse(stage, "Chasing") == 7 && (int)Enum.Parse(stage, "Escaped") == 8);
-        Require("targeted prop request 48 + epoch 4",
-            (int)Read(_session, "PuppetBytes") == 52 && Marshal.SizeOf(puppet) == 48 &&
-            Field(puppet, "Actor", 0, typeof(ulong)) && Field(puppet, "Target", 8, typeof(ulong)) &&
-            Field(puppet, "At", 16, typeof(double)) && Field(puppet, "X", 24, typeof(float)) &&
-            Field(puppet, "Y", 28, typeof(float)) && Field(puppet, "Z", 32, typeof(float)) &&
-            Field(puppet, "Dx", 36, typeof(float)) && Field(puppet, "Dy", 40, typeof(float)) &&
-            Field(puppet, "Dz", 44, typeof(float)));
-        Require("bowl effect uses the original cast layout",
-            (int)Enum.Parse(Advanced("EffectKind"), "Bowl") == BowlKind && Marshal.SizeOf(cast) == 36 &&
-            Field(cast, "Kind", 0, Advanced("EffectKind")) && Field(cast, "Actor", 4, typeof(ulong)) &&
-            Field(cast, "Start", 12, typeof(double)) && Field(cast, "X", 20, typeof(float)) &&
-            Field(cast, "Y", 24, typeof(float)) && Field(cast, "Z", 28, typeof(float)) &&
-            Field(cast, "Yaw", 32, typeof(float)));
-        var view = Advanced("MoleView");
-        int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
-            ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
-            ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
+        static byte Flag(string name) => Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), name));
+        Require("advanced channel and feature flags", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
+            Flag("Phone") == PhoneFeature && Flag("CageCheck") == CageCheck);
     }
 
-    // Passive copy. A FastBufferReader passed by value still shares its cursor with NGO.
-    private static void BeforeReceive(FastBufferReader reader, out byte[] __state)
+    private static void BeforeHandle(ulong sender, FastBufferReader reader, out Packet __state)
     {
-        __state = null;
         if (Game && Game.CurrentGameState.Value == GameState.InLobby)
             _lobbyTraffic++;
-        int remaining = reader.Length - reader.Position;
-        if (remaining is not (5 or 8 or ReportBytes or FrameBytes or SightPacket.Bytes))
-        {
-            // No enhanced traps, warden, decoys or cage door interaction in this exercise.
-            if (remaining != 40 || BitConverter.ToInt32(reader.ToArray(), reader.Position + sizeof(uint))
-                is TrapKind or BowlKind or SnarePrompt or WardenEnd or WardenHold)
-                _wireErrors++;
+        __state = new Packet(reader);
+        // No enhanced traps, warden, decoys or cage door interaction in this exercise.
+        if (__state.Valid && (Host ? __state.Kind is "Action" or "Sight" : __state.Kind is "State" or "Numbers" or "Sight" ||
+            (__state.Kind == "Effect" && __state.Name("Kind") is not ("Trap" or "Bowl" or "SnarePrompt" or "WardenEnd" or "WardenHold"))))
             return;
-        }
-        __state = new byte[remaining];
-        Buffer.BlockCopy(reader.ToArray(), reader.Position, __state, 0, remaining);
+        _wireErrors++;
+        Log($"unexpected wire message={__state.Kind} bytes={__state.Bytes} sender={sender} valid={__state.Valid}");
+        __state = null;
     }
 
-    private static void AfterReceive(ulong sender, byte[] __state)
+    private static void AfterHandle(ulong sender, Packet __state)
     {
-        var wire = __state;
-        if (wire == null || _stopped)
+        var packet = __state;
+        if (packet == null || packet.Kind == "Effect" || _stopped)
             return;
-        uint epoch = BitConverter.ToUInt32(wire, 0);
-        if (wire.Length == SightPacket.Bytes)
+        if (packet.Kind == "Sight")
         {
             // Either the guest chef reports to the host scout, or the host forwards to the guest scout.
-            if (Epoch != 0 && (OwnChef || !SightPacket.Matches(wire, 0, sender, Epoch, Game)))
+            if (Epoch != 0 && (OwnChef || !SightPacket.Matches(packet, sender, Epoch, Game)))
                 _wireErrors++;
             return;
         }
         if (Host)
         {
             // Ready can precede VerifyRound, when the cached chef is still the previous body.
-            int action = wire.Length == 5 ? wire[4] : -1;
-            bool valid = epoch != 0 && epoch == Epoch && sender != Net.LocalClientId && Net.ConnectedClients.ContainsKey(sender) &&
+            int action = packet.Action;
+            bool valid = packet.Epoch != 0 && packet.Epoch == Epoch && sender != Net.LocalClientId && Net.ConnectedClients.ContainsKey(sender) &&
                 Game.GetControlledPlayerControllerForClient(sender) is ChefController chef && chef && chef.IsSpawned &&
                 chef.OwnerClientId == sender && chef.ControllingClientIdVar.Value == sender && !chef.IsBotVar.Value &&
                 (action == 4 ? _readyReceived == 0 && _actions == 0 : action == 0 && _observing && chef == _chef);
@@ -252,59 +144,54 @@ public sealed partial class PairProbe
                 _actions++;
             else
                 _wireErrors++;
-            Log($"RX action={action} bytes={wire.Length} epoch={epoch} sender={sender} valid={valid}");
+            Log($"RX message={packet.Kind} action={action} bytes={packet.Bytes} epoch={packet.Epoch} sender={sender} valid={valid}");
             return;
         }
+        // The match opens once both its first state and its settings are in. Settings are sent once per match.
+        bool repeated = packet.Kind == "Numbers" && packet.Epoch == _wireNumbers?.Epoch;
+        if (packet.Kind == "Numbers")
+            _wireNumbers = packet;
+        else
+            _wireState = packet;
+        if (repeated || sender != NetworkManager.ServerClientId)
+            _wireErrors++;
         if (Epoch == 0)
             return;
-        if (wire.Length != FrameBytes || epoch != Epoch || sender != NetworkManager.ServerClientId)
+        var f = _wireState;
+        var n = _wireNumbers;
+        if (f?.Epoch != Epoch || n?.Epoch != Epoch)
         {
             _wireErrors++;
             return;
         }
-        var f = State;
-        ulong actor = BitConverter.ToUInt64(wire, 4);
-        ulong mole = BitConverter.ToUInt64(wire, 240);
-        byte phase = wire[136];
-        int Int(int n) => BitConverter.ToInt32(wire, n);
-        bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
-            BitConverter.ToDouble(wire, 12) == (double)Read(f, "BoostUntil") && BitConverter.ToSingle(wire, 96) == (float)Read(f, "Energy") &&
-            Int(24) == Convert.ToInt32(Read(f, "Job")) && BitConverter.ToSingle(wire, 32) == (float)Read(f, "Wait") &&
-            BitConverter.ToSingle(wire, 40) == (float)Read(f, "Cooldown") && Int(100) == Convert.ToInt32(Read(f, "Style")) &&
-            Int(104) == (int)Read(f, "Layout") && Int(108) == 0 && Int(108) == (int)Read(f, "Struggle") &&
-            BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
-            BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
-            Int(137) == 0 && Int(137) == (int)Read(f, "TaskProgress") && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
-            wire[215] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 216) == (ulong)Read(f, "PuppetActor") &&
-            BitConverter.ToUInt64(wire, 224) == (ulong)Read(f, "PuppetShell") &&
-            BitConverter.ToDouble(wire, 232) == (double)Read(f, "GoalLockUntil") &&
-            mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne") &&
-            BitConverter.ToDouble(wire, 248) == (double)Read(f, "HuntUntil") && wire[256] == (byte)Read(f, "HuntTier") &&
-            BitConverter.ToSingle(wire, 257) == (float)Read(f, "TrapMeters") &&
-            wire[261] == ExpectedFeatures && wire[261] == Convert.ToByte(Read(f, "Features")) &&
-            wire.Skip(263).All(b => b == 0) && (double)Read(f, "GunRecallUntil") == 0 && (byte)Read(f, "CageMultiplier") == 0;
+        // The local view must hold exactly the received state, with every unused skill still empty.
+        bool matches = f.Body.Equals(State) && f.Name("Phase") == "Match" && f.Get<int>("Struggle") == 0 &&
+            f.Get<int>("TaskProgress") == 0 && f.Get<ulong>("MoleOwnerPlusOne") == 0 &&
+            f.Get<byte>("Features") == ExpectedFeatures && f.Idle("Duel");
         if (!matches)
             _wireErrors++;
         if (!_firstAccepted)
         {
             _firstAccepted = true;
-            _firstEpoch = epoch;
-            _firstActor = actor;
-            var tuning = Read(f, "Tuning");
-            var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            Check("first frame all 66 tuning bytes", fields.Length == 66 && fields.All(field =>
-                wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
-            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} " +
-                $"fighterTugs={wire[155]} refillDelay={wire[159]}/{wire[162]} glide={wire[179]}/{wire[180]} puppet={wire[181]}/{wire[182]}/{wire[183]} " +
-                $"hunt={wire[184]}/{wire[185]}/{wire[186]} cloakTuning={wire[187]}/{wire[188]}/{wire[189]}/{wire[190]}/{wire[191]} " +
-                $"duel={wire[192]}/{wire[193]}/{wire[194]} exile={wire[195]}/{wire[196]} wisp={wire[197]} " +
-                $"mole={wire[198]}/{wire[199]}/{wire[200]} warning={wire[171]} listen={wire[201]}/{wire[202]}/{wire[203]}/{wire[204]}/{wire[205]} " +
-                $"huntTiming={wire[206]}/{wire[207]} patrol={wire[208]}/{wire[209]} gunRecallCd={wire[210]} " +
-                $"tarotCd={wire[211]} gamble={wire[212]}/{wire[213]}/{wire[214]} " +
-                $"gunRecallUntil={BitConverter.ToDouble(wire, 373)} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 257)} features={wire[261]} cageMultiplier={wire[381]}");
+            _firstEpoch = f.Epoch;
+            _firstActor = f.Get<ulong>("Actor");
+            Check("host settings applied as received", n.Body.Equals(Read(Advanced("Tuning"), "Current")));
+            string Skills(params string[] names) => string.Join("/", names.Select(name => n.Get<byte>(name)));
+            Log($"first accepted message={f.Kind} bytes={f.Bytes} epoch={f.Epoch} sender={sender} actor={_firstActor} role={f.RoleKey:x16} " +
+                $"job={f.Get<int>("Job")} style={f.Get<int>("Style")} layout={f.Get<int>("Layout")} cloak={f.Get<byte>("Cloak")} numbers={n.Bytes} " +
+                $"fighterTugs={Skills("FighterTugs")} refillDelay={Skills("ScoutRest", "SpiritRest")} glide={Skills("GlideSpeed", "GlideSprint")} " +
+                $"puppet={Skills("PuppetCost", "PuppetDrainTenths", "PuppetCd")} hunt={Skills("HuntSeconds", "HuntSpeed", "HuntPressure")} " +
+                $"cloakTuning={Skills("CloakCd", "CloakEnterTenths", "CloakExitTenths", "CloakSlow", "CloakSpeed")} " +
+                $"duel={Skills("DuelSeconds", "DuelShots", "DuelStunTenths")} exile={Skills("ExileSeconds", "ExileMissCost")} wisp={Skills("WispOpacity")} " +
+                $"mole={Skills("MoleSwapTenths", "MoleFood", "MoleBoost")} warning={Skills("WarningTenths")} " +
+                $"listen={Skills("ListenScanTenths", "ListenFollow", "ListenCastTenths", "ListenRootTenths", "ListenExtraCd")} " +
+                $"huntTiming={Skills("HuntIntervalTenths", "HuntMarkerTenths")} patrol={Skills("PatrolSpeedTenths", "PatrolChaseTenths")} " +
+                $"gunRecallCd={Skills("GunRecallCd")} tarotCd={Skills("TarotCooldown")} gamble={Skills("GambleRange", "GambleSeconds", "GambleCooldown")} " +
+                $"gunRecallUntil={f.Get<double>("GunRecallUntil")} moleOwnerPlusOne={f.Get<ulong>("MoleOwnerPlusOne")} trapMeters={f.Get<float>("TrapMeters")} " +
+                $"features={f.Get<byte>("Features")} cageMultiplier={f.Get<byte>("CageMultiplier")}");
         }
         _wireFrames++;
-        _wireBits |= 1 << phase;
+        _wireBits |= 1 << f.Get<byte>("Cloak");
     }
 
     private static void AfterRequest(byte __0)
@@ -374,7 +261,7 @@ public sealed partial class PairProbe
             actor.NetworkObjectId == (ulong)Read(f, "Actor") && (OwnChef ? actor == _chef : actor == _rat));
         Require("host draw controls both roles", OwnChef ? Read(f, "Job").ToString() == "Chef" &&
             Read(f, "Style").ToString() == "Cloak" : Read(f, "Job").ToString() == "Scout");
-        var tuning = Read(f, "Tuning");
+        var tuning = Read(Advanced("Tuning"), "Current");
         int layout = (int)Read(f, "Layout");
         Check("host skill snapshot and shuffled layout", (byte)Read(tuning, "GlideSpeed") == 25 &&
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&

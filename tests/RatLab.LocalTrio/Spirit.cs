@@ -37,32 +37,35 @@ public sealed partial class TrioProbe
 
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
-        int p = reader.Position, n = reader.Length - p;
-        if (n is not (FrameBytes or 5))
+        var packet = Unpack(sender, reader);
+        switch (packet?.Kind)
         {
-            _badPacket = true;
-            Log($"unexpected spirit packet size={n} sender={sender}");
-            return;
+            case null:
+                break;
+            case "Action":
+                _requests++;
+                _badPacket |= !Host || !_rising || _requests != 1 || !_actor || sender != _actor.OwnerClientId ||
+                    packet.Epoch != _epoch || packet.Action != 5 || Game.GetControlledPlayerControllerForClient(sender) is not GhostController;
+                Log($"spiritWire message={packet.Kind} epoch={packet.Epoch} sender={sender} action={packet.Action} bytes={packet.Bytes}");
+                break;
+            case "State":
+                byte rate = packet.Get<byte>("CageMultiplier");
+                bool match = ReadState(sender, packet, 0, hunger: true);
+                _badPacket |= rate is not (0 or 2);
+                if (!match)
+                    return;
+                _frames++;
+                string job = packet.Name("Job");
+                _badPacket |= job is not ("None" or "Ghost" or "Medium") || packet.Name("Style") != "Listen" ||
+                    packet.Get<int>("Layout") != 0 || packet.Get<double>("BoostUntil") != 0 || (job == "Ghost" && rate != 0);
+                break;
+            case "Numbers":
+                ReadSettings(sender, packet);
+                break;
+            default:
+                Unexpected(packet, sender);
+                break;
         }
-        var data = reader.ToArray();
-        uint epoch = BitConverter.ToUInt32(data, p);
-        int I(int i) => BitConverter.ToInt32(data, p + i);
-        _badPacket |= epoch == 0 || _epoch != 0 && epoch != _epoch;
-        if (n == 5)
-        {
-            _requests++;
-            _badPacket |= !Host || !_rising || _requests != 1 || !_actor || sender != _actor.OwnerClientId ||
-                epoch != _epoch || data[p + 4] != 5 || Game.GetControlledPlayerControllerForClient(sender) is not GhostController;
-            Log($"spiritWire epoch={epoch} sender={sender} action={data[p + 4]} bytes={n}");
-            return;
-        }
-        _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-            data.Skip(p + 261).Take(120).Any(b => b != 0) || data[p + 381] is not (0 or 2);
-        if (I(20) != 1)
-            return;
-        _frames++;
-        _badPacket |= I(24) is not (0 or 5 or 8) || I(100) != 0 || I(104) != 0 || !DefaultCards(data, p) ||
-            BitConverter.ToDouble(data, p + 12) != 0 || I(24) == 5 && data[p + 381] != 0;
     }
 
     private static bool Controls(PlayerController body) => body && body.IsSpawned &&
@@ -295,7 +298,7 @@ public sealed partial class TrioProbe
             yield return wait;
         foreach (var wait in Revive("spent", _actor))
             yield return wait;
-        Require("only one 5-byte afterlife request and four first-tier captures", Live && _taunts == 0 &&
+        Require("only one afterlife request and four first-tier captures", Live && _taunts == 0 &&
             _presses == (Pilot ? 2 : 0) && _requests == (Host ? 1 : 0) && _shifts == 0 && _cages == 4 &&
             Corpse(second) && LiveBody(_actor) && LiveBody(_shell) && !Afterlife && !ReadProjection() && Rate == 0 &&
             !Game.AllPlayerControllers.Any(c => c is GhostController && c && c.IsSpawned) &&

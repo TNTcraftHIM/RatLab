@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/SeatEvidence.ps1" -Scenario LastDraw
 $sample = Test-Path -LiteralPath "$dest/SYNTHETIC.txt" -PathType Leaf
 if ($sample -ne ($manifest.sha256 -ieq ('a' * 64))) { throw 'LastDraw sample marker and package digest disagree' }
-$peers = Read-SeatPeers 'last|retired sight |unexpected last|OK last draw '
+$peers = Read-SeatPeers 'last|retired sight |OK last draw '
 
 function Add-LastDrawObject([string]$Value, [string]$Kind) {
     if (!$actors.Add([uint64]$Value)) { throw "Reused $Kind object in round $round" }
@@ -24,7 +24,7 @@ function Read-LastShared([string]$Pattern, [string]$Stage) {
 }
 
 function Test-LastRequest([string]$Stage, $Sender) {
-    $bytes = if ($Sender.hostSide) { 0 } else { 5 }
+    $bytes = if ($Sender.hostSide) { 0 } else { $RatLabWire.Action }
     $null = Read-SeatRecord $peers[0] ("lastRequest r=$round stage=$Stage sender=$($Sender.client) " +
         "action=5 bytes=$bytes") "$Stage request $round"
 }

@@ -78,61 +78,60 @@ public sealed partial class TrioProbe
         }
     }
 
-    // Inspect an independent copy. The only fault injected is a short pause in the shell's inbound Match frames.
+    // Inspect an independent copy. The only fault injected is a short pause in the shell's inbound Match states.
     private static bool Incoming(ulong sender, FastBufferReader reader)
     {
-        int n = reader.Length - reader.Position;
-        if (n is not (FrameBytes or 32 or 40))
+        var packet = Unpack(sender, reader);
+        switch (packet?.Kind)
         {
-            _badPacket = true;
-            return true;
+            case null:
+                break;
+            case "State":
+                if (!ReadState(sender, packet, 16))
+                    return true;
+                if (_drop && Shell && packet.Epoch == _epoch)
+                {
+                    _dropped++;
+                    return false;
+                }
+                _frames++;
+                _badPacket |= packet.Get<int>("TaskProgress") != 0 || packet.Get<double>("HuntUntil") != 0 ||
+                    packet.Get<byte>("HuntTier") != 0 || packet.Get<float>("TrapMeters") != -1;
+                if (_actor && _shell)
+                {
+                    if (packet.Get<ulong>("PuppetActor") == _actor.NetworkObjectId && packet.Get<ulong>("PuppetShell") == _shell.NetworkObjectId)
+                        _wornFrames++;
+                    if (packet.Get<ulong>("MoleOwnerPlusOne") == _shell.OwnerClientId + 1 && packet.Name("Job") == (Shell ? "Mole" : "Puppeteer"))
+                        _moleFrames++;
+                }
+                break;
+            case "Numbers":
+                ReadSettings(sender, packet, ("GunRecallCd", 90), ("MoleSwapTenths", 30));
+                break;
+            case "Report":
+                ulong body = packet.Get<ulong>("Actor");
+                float yaw = packet.Get<float>("Yaw"), pitch = packet.Get<float>("Pitch"), distance = packet.Get<float>("Distance");
+                float fov = packet.Get<float>("Fov"), aspect = packet.Get<float>("Aspect");
+                bool ok = Host && _shell && sender == _shell.OwnerClientId && packet.Epoch == _epoch &&
+                    body == _shell.NetworkObjectId && yaw is >= 0f and < 360f && pitch is >= -90f and <= 90f &&
+                    distance == 0f && fov is > 0f and <= 120f && aspect is >= .2f and <= 5;
+                _reports++;
+                _badPacket |= !ok;
+                Log($"report bytes={packet.Bytes} epoch={packet.Epoch} sender={sender} actor={body} yaw={yaw:F3} pitch={pitch:F3} distance={distance:F3} fov={fov:F3} aspect={aspect:F3} valid={ok}");
+                break;
+            case "Effect":
+                if (packet.Name("Kind") is "Echo" or "ShepherdJump" or "SnarePrompt" or "WardenEnd" or "WardenHold")
+                {
+                    _echoes++;
+                    Unexpected(packet, sender);
+                }
+                else if (_marks && packet.Name("Kind") == "MoleMark")
+                    ReceivedMark(sender, packet);
+                break;
+            default:
+                Unexpected(packet, sender);
+                break;
         }
-        byte[] data = reader.ToArray();
-        int p = reader.Position;
-        ulong U(int offset) => BitConverter.ToUInt64(data, p + offset);
-        int I(int offset) => BitConverter.ToInt32(data, p + offset);
-        float F(int offset) => BitConverter.ToSingle(data, p + offset);
-        uint e = BitConverter.ToUInt32(data, p);
-        if (n == FrameBytes)
-        {
-            _badPacket |= I(20) is not (0 or 1) || data[p + 261] != (I(20) == 1 ? 16 : 0) ||
-                data.Skip(p + 262).Any(b => b != 0);
-            if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
-            {
-                _dropped++;
-                return false;
-            }
-            _frames++;
-            _badPacket |= Host || sender != NetworkManager.ServerClientId || e == 0 || (_epoch != 0 && e != _epoch);
-            if (I(20) == 1)
-                _badPacket |= I(137) != 0 || data[p + 210] != 90 || !DefaultCards(data, p) ||
-                    BitConverter.ToDouble(data, p + 248) != 0 || data[p + 256] != 0 || F(257) != -1;
-            if (_actor && _shell && I(20) == 1)
-            {
-                if (U(216) == _actor.NetworkObjectId && U(224) == _shell.NetworkObjectId)
-                    _wornFrames++;
-                if (U(240) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
-                    _moleFrames++;
-            }
-        }
-        else if (n == 32)
-        {
-            bool ok = Host && _shell && sender == _shell.OwnerClientId && e == _epoch &&
-                U(4) == _shell.NetworkObjectId && F(12) is >= 0f and < 360f && F(16) is >= -90f and <= 90f &&
-                F(20) == 0f && F(24) is > 0f and <= 120f && F(28) is >= .2f and <= 5;
-            _reports++;
-            _badPacket |= !ok;
-            Log($"report bytes=32 epoch={e} sender={sender} actor={U(4)} yaw={F(12):F3} pitch={F(16):F3} distance={F(20):F3} fov={F(24):F3} aspect={F(28):F3} valid={ok}");
-        }
-        else if (I(4) is EchoKind or JumpKind or 24 or 25 or 26)
-        {
-            _echoes++;
-            _badPacket = true;
-            Log($"unexpected guest effect kind={I(4)}");
-        }
-        else if (_marks && I(4) == MoleMarkKind)
-            ReceivedMark(sender, e, U(8), BitConverter.ToDouble(data, p + 16),
-                new Vector3(F(24), F(28), F(32)), F(36));
         return true;
     }
 
@@ -279,7 +278,7 @@ public sealed partial class TrioProbe
             (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 && (double)Read(State, "GunRecallUntil") == 0 &&
             (byte)Read(State, "CageMultiplier") == 0 &&
-            (byte)Read(Read(State, "Tuning"), "GunRecallCd") == 90 && (byte)Read(Read(State, "Tuning"), "MoleSwapTenths") == 30 &&
+            Tuned("GunRecallCd") == 90 && Tuned("MoleSwapTenths") == 30 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();

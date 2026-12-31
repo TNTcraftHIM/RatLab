@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
@@ -262,59 +261,15 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             chefs.All(style => settings.TryGetEntry<bool>("Chef", style, out var flag) &&
                 (bool)flag.DefaultValue && flag.Value),
             "eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8");
-        var frame = AdvancedType("Frame");
-        var tuning = AdvancedType("Tuning");
-        int bytes = (int)Advanced("Session", "FrameBytes");
-        int taskBytes = (int)Advanced("Session", "TaskFrameBytes");
-        Require(taskBytes == 33 && Marshal.SizeOf(AdvancedType("TaskFrame")) == taskBytes - sizeof(uint),
-            "33-byte Advanced task state");
-        var care = AdvancedType("CareRequest");
-        var snare = AdvancedType("SnareRequest");
-        var report = AdvancedType("CageReport");
+        Log(Packet.Layout());
         Require(settings.TryGetEntry<bool>("Match", "CageCheck", out var cageCheck) &&
             (bool)cageCheck.DefaultValue && cageCheck.Value && Code("TaskFeatures", "CageCheck") == 16 &&
             settings.TryGetEntry<bool>("Match", "FastPoison", out var poison) && !(bool)poison.DefaultValue && !poison.Value &&
-            Code("TaskFeatures", "FastPoison") == 32 &&
-            Code("TaskFeatures", "All") == 63 && Marshal.OffsetOf(AdvancedType("TaskFrame"), "Features").ToInt32() == 28 &&
-            (int)Advanced("Session", "CageReportBytes") == 21 && Marshal.SizeOf(report) == 17 &&
-            Marshal.OffsetOf(report, "Actor").ToInt32() == 0 && Marshal.OffsetOf(report, "Door").ToInt32() == 8 &&
-            Marshal.OffsetOf(report, "Result").ToInt32() == 16 &&
-            (int)Advanced("Session", "CareBytes") == 30 && Marshal.SizeOf(care) == 26 &&
-            Marshal.OffsetOf(care, "Actor").ToInt32() == 0 && Marshal.OffsetOf(care, "Target").ToInt32() == 8 &&
-            Marshal.OffsetOf(care, "Start").ToInt32() == 16 && Marshal.OffsetOf(care, "Action").ToInt32() == 24 &&
-            Marshal.OffsetOf(care, "Detail").ToInt32() == 25 &&
-            (int)Advanced("Session", "SnareBytes") == 17 && Marshal.SizeOf(snare) == 13 &&
-            Marshal.OffsetOf(snare, "Actor").ToInt32() == 0 && Marshal.OffsetOf(snare, "Turn").ToInt32() == 8 &&
-            Marshal.OffsetOf(snare, "Direction").ToInt32() == 12,
-            "cage check default 16, cage report 21, care 30, snare 17");
-        var tarot = AdvancedType("TarotResult");
-        Require((int)Advanced("Session", "TarotResultBytes") == 39 && Marshal.SizeOf(tarot) == 35 &&
-            Marshal.OffsetOf(tarot, "Partner").ToInt32() == 26 && Marshal.OffsetOf(tarot, "ShareDelta").ToInt32() == 34 &&
-            tarot.GetField("ShareDelta")?.FieldType == typeof(sbyte), "39-byte tarot result");
-        Require((int)Advanced("Session", "PuppetBytes") == 52 && Marshal.SizeOf(AdvancedType("PuppetRequest")) == 48 &&
-            Code("EffectKind", "Bowl") == 23, "puppet request 52 and bowl effect 23");
-        Require((int)Advanced("Session", "ActionBytes") == 5 && (byte)Advanced("Session", "Afterlife") == 5,
-            "action packet 5 bytes, medium afterlife command 5");
-        var ready = AdvancedType("GambleReady");
-        var notice = AdvancedType("GambleNotice");
-        Require((int)Advanced("Session", "ReadyBytes") == 16 && Marshal.SizeOf(ready) == 12 &&
-            Marshal.OffsetOf(ready, "Turn").ToInt32() == 0 && Marshal.OffsetOf(ready, "Actor").ToInt32() == 4 &&
-            (int)Advanced("Session", "GambleNoticeBytes") == 54 && Marshal.SizeOf(notice) == 50 &&
-            Marshal.OffsetOf(notice, "Bowl").ToInt32() == 21 && Marshal.OffsetOf(notice, "Result").ToInt32() == 22 &&
-            Marshal.OffsetOf(notice, "Left").ToInt32() == 26 && Marshal.OffsetOf(notice, "Middle").ToInt32() == 34 &&
-            Marshal.OffsetOf(notice, "Right").ToInt32() == 42, "gamble ready 16 and notice 54");
-        Require(bytes == 382 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 66 &&
-            tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 66 &&
-            Marshal.OffsetOf(frame, "Tuning").ToInt32() == 145 && Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 61 &&
-            Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 62 && Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 63 &&
-            Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 64 && Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 65 &&
-            Marshal.OffsetOf(frame, "GunRecallUntil").ToInt32() == 369 && Marshal.OffsetOf(frame, "CageMultiplier").ToInt32() == 377 &&
-            Marshal.OffsetOf(frame, "Features").ToInt32() == 257 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 258 &&
-            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 324 &&
-            Marshal.SizeOf(AdvancedType("ExileState")) == 45 && (int)Advanced("Session", "ExileBytes") == 22 &&
-            Code("Job", "Mole") == 11 && Code("EffectKind", "Patrol") == 19 &&
+            Code("TaskFeatures", "FastPoison") == 32 && Code("TaskFeatures", "All") == 127, "cage check default 16");
+        Require((byte)Advanced("Session", "Afterlife") == 5, "medium afterlife command 5");
+        Require(Code("EffectKind", "Bowl") == 23 && Code("Job", "Mole") == 11 && Code("EffectKind", "Patrol") == 19 &&
             Code("EffectKind", "Tug") == 12 && Code("EffectKind", "ShepherdJump") == 16 && Code("EffectKind", "MoleMark") == 17,
-            "382-byte Advanced state, 66 settings and current action numbers");
+            "current action numbers");
     }
 
     private static IEnumerable<Func<bool>> Run()

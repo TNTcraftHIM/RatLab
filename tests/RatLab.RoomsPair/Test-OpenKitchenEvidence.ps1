@@ -3,6 +3,7 @@
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Wire.ps1"
 $version = Get-RatLabVersion
 $advancedChannel = "ratlab.advanced.$version"
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-openkitchen-'+[guid]::NewGuid().ToString('N')))).FullName
@@ -19,13 +20,11 @@ function New-OpenKitchenLog([string]$token, [string]$role, [int]$tabVerts = 64, 
     "$p channel=ratlab.rooms.7.$version"
     "$p advancedChannel=$advancedChannel"
     "$p OK fresh room allows moving an empty cage"
-    "$p OK 39-byte tarot result"
-    "$p OK puppet request 52 and bowl effect 23"
-    "$p OK cage check default 16, cage report 21, care 30, snare 17"
-    "$p OK action packet 5 bytes, medium afterlife command 5"
-    "$p OK gamble ready 16 and notice 54"
+    "$p $RatLabLayout"
+    "$p OK cage check default 16"
+    "$p OK medium afterlife command 5"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
-    "$p OK 382-byte Advanced state, 66 settings and current action numbers"
+    "$p OK current action numbers"
     "$p version=$version modules=$ids rooms=$rooms"
     $matrix = 16,16,0
     for ($r=1; $r -le 3; $r++) {
@@ -139,9 +138,8 @@ $sharedMutations = @(
     @($advancedChannel,'ratlab.advanced.v53'),
     @($advancedChannel,'ratlab.advanced.0.0.55'),
     @('cage check default 16','cage check default 8'),
-    @('cage report 21','cage report 17'),
-    @('care 30','care 29'),
-    @('snare 17','snare 18'),
+    @("State:$($RatLabWire.State)","State:$($RatLabWire.State - 1)"),
+    @("settings=$RatLabSettings","settings=$($RatLabSettings - 1)"),
     @('COMBO_OFFER code=25','COMBO_OFFER code=24'),
     @('code=25 layout=13','code=25 layout=12'),
     @('netObjs=0','netObjs=1'),

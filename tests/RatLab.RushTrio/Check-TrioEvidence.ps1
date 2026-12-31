@@ -35,12 +35,12 @@ $last = -1
 $balance = $series = 0
 foreach ($role in 'host','one','two') {
     $all = Get-Content -LiteralPath "$Destination/$Token-$role.log" -Encoding utf8
-    $errors = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* FAIL | leaked pull | unexpected packet ')
+    $errors = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* FAIL | leaked pull | unexpected wire ')
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine " channel=ratlab\.advanced\.$versionPattern payload=382 frame=378 report=32 cast=40 action=5 aimed=8 tuning=66 sight=29$"
-    $null = Get-RemoteLine ' OK Advanced wire sizes$'
+    $null = Get-RemoteLine " channel=ratlab\.advanced\.$versionPattern $([regex]::Escape($RatLabLayout))$"
+    $null = Get-RemoteLine ' OK Advanced wire contract$'
     $null = Get-RemoteLine ' OK host disables cage timing and traps without changing guest presets$'
     $null = Get-RemoteLine ' OK Tarot and Gambler default on but stay out of Rush$'
     $null = Get-RemoteLine ' OK card settings follow the host$'
@@ -88,7 +88,7 @@ foreach ($role in 'host','one','two') {
         'lobby retires match','no NGO bindings after disconnect') {
         $null = Get-RemoteLine " OK $rule$"
     }
-    if ($hostSide -and $GuestChef) { $null = Get-RemoteLine " chefReady bytes=5 sender=$chefId action=4 epoch=$epoch count=1$" }
+    if ($hostSide -and $GuestChef) { $null = Get-RemoteLine " chefReady message=Action bytes=$($RatLabWire.Action) sender=$chefId action=4 epoch=$epoch count=1$" }
     if (@($lines -cmatch ' chefReady ').Count -ne [int]($hostSide -and $GuestChef) -or
         @($lines -cmatch ' emit kind=').Count -ne $sent -or @($lines -cmatch ' wire bytes=').Count -ne $wire -or
         @($lines -cmatch ' play kind=').Count -ne $played -or @($lines -cmatch ' nativeF actor=').Count -ne $taps -or
@@ -130,7 +130,7 @@ foreach ($role in 'host','one','two') {
             $time = [regex]::Escape($stamp[$i])
             $held = if ($GuestChef -and $i -eq $escapePull) { '(True|False)' } else { 'True' }
             if ($GuestChef) {
-                $event = Get-RemoteLine " wire bytes=40 kind=12 count=$i epoch=$epoch sender=0 recipient=$chefId actor=$actor x=$($sign[$i]) y=0 z=0 yaw=0 start=$time held=$held$"
+                $event = Get-RemoteLine " wire bytes=$($RatLabWire.Effect) kind=12 count=$i epoch=$epoch sender=0 recipient=$chefId actor=$actor x=$($sign[$i]) y=0 z=0 yaw=0 start=$time held=$held$"
                 $held = $event.Split('=')[-1]
             }
             $null = Get-RemoteLine " play kind=12 count=$i local=$chefId actor=$actor start=$time held=$held$"
