@@ -7,76 +7,79 @@ namespace RatLab.Tests.Transport;
 
 public partial class SessionTests
 {
-    // 含局次的偏移，依协议独立列出两个闭区间端点。
+    // 按设置名找到它在包里的那个字节，依协议独立列出两个闭区间端点。
     [Theory]
-    [InlineData(149, 5, 120)]
-    [InlineData(150, 1, 10)]
-    [InlineData(151, 5, 100)]
-    [InlineData(152, 5, 100)]
-    [InlineData(153, 5, 120)]
-    [InlineData(154, 1, 15)]
-    [InlineData(155, 2, 30)]
-    [InlineData(156, 5, 100)]
-    [InlineData(157, 3, 30)]
-    [InlineData(158, 2, 15)]
-    [InlineData(159, 0, 60)]
-    [InlineData(160, 1, 20)]
-    [InlineData(161, 4, 30)]
-    [InlineData(162, 0, 60)]
-    [InlineData(163, 1, 20)]
-    [InlineData(164, 10, 180)]
-    [InlineData(165, 5, 120)]
-    [InlineData(166, 0, 60)]
-    [InlineData(167, 5, 120)]
-    [InlineData(168, 5, 120)]
-    [InlineData(169, 5, 120)]
-    [InlineData(170, 1, 20)]
-    [InlineData(171, 3, 30)]
-    [InlineData(172, 5, 100)]
-    [InlineData(173, 1, 15)]
-    [InlineData(174, 5, 120)]
-    [InlineData(175, 5, 180)]
-    [InlineData(176, 3, 30)]
-    [InlineData(177, 10, 60)]
-    [InlineData(178, 10, 90)]
-    [InlineData(179, 0, 100)]
-    [InlineData(180, 0, 100)]
-    [InlineData(181, 1, 30)]
-    [InlineData(182, 1, 50)]
-    [InlineData(183, 5, 120)]
-    [InlineData(184, 2, 20)]
-    [InlineData(185, 5, 60)]
-    [InlineData(186, 0, 20)]
-    [InlineData(187, 0, 90)]
-    [InlineData(188, 4, 40)]
-    [InlineData(189, 6, 50)]
-    [InlineData(190, 0, 95)]
-    [InlineData(191, 0, 100)]
-    [InlineData(192, 5, 30)]
-    [InlineData(193, 1, 6)]
-    [InlineData(194, 5, 100)]
-    [InlineData(195, 25, 60)]
-    [InlineData(196, 0, 33)]
-    [InlineData(197, 0, 60)]
-    [InlineData(198, 10, 100)]
-    [InlineData(199, 1, 50)]
-    [InlineData(200, 0, 80)]
-    [InlineData(201, 5, 40)]
-    [InlineData(202, 1, 15)]
-    [InlineData(203, 2, 20)]
-    [InlineData(204, 1, 30)]
-    [InlineData(205, 0, 30)]
-    [InlineData(206, 10, 50)]
-    [InlineData(207, 5, 30)]
-    [InlineData(208, 5, 30)]
-    [InlineData(209, 10, 50)]
-    [InlineData(210, 30, 180)]
-    [InlineData(211, 10, 120)]
-    [InlineData(212, 2, 12)]
-    [InlineData(213, 2, 10)]
-    [InlineData(214, 15, 120)]
-    public void BothEndpointsRejectOutOfRangeSettingsBeforeAndAfterTheFirstFrame(int offset, int min, int max)
+    [InlineData(nameof(Tuning.TricksterCd), 5, 120)]
+    [InlineData(nameof(Tuning.SixDecoyBoostSeconds), 1, 10)]
+    [InlineData(nameof(Tuning.Acceleration), 5, 100)]
+    [InlineData(nameof(Tuning.SixDecoyTenths), 5, 100)]
+    [InlineData(nameof(Tuning.FighterCd), 5, 120)]
+    [InlineData(nameof(Tuning.Stamina), 1, 15)]
+    [InlineData(nameof(Tuning.FighterTugs), 2, 30)]
+    [InlineData(nameof(Tuning.GlideCost), 5, 100)]
+    [InlineData(nameof(Tuning.GlideDescentTenths), 3, 30)]
+    [InlineData(nameof(Tuning.Scout), 2, 15)]
+    [InlineData(nameof(Tuning.ScoutRest), 0, 60)]
+    [InlineData(nameof(Tuning.ScoutRecharge), 1, 20)]
+    [InlineData(nameof(Tuning.Spirit), 4, 30)]
+    [InlineData(nameof(Tuning.SpiritRest), 0, 60)]
+    [InlineData(nameof(Tuning.SpiritRecharge), 1, 20)]
+    [InlineData(nameof(Tuning.ThunderCd), 10, 180)]
+    [InlineData(nameof(Tuning.SwapCd), 5, 120)]
+    [InlineData(nameof(Tuning.SwapCost), 0, 60)]
+    [InlineData(nameof(Tuning.ChefCd), 5, 120)]
+    [InlineData(nameof(Tuning.ChefMidCd), 5, 120)]
+    [InlineData(nameof(Tuning.ChefLargeCd), 5, 120)]
+    [InlineData(nameof(Tuning.Scarecrow), 1, 20)]
+    [InlineData(nameof(Tuning.WarningTenths), 3, 30)]
+    [InlineData(nameof(Tuning.EchoTenths), 5, 100)]
+    [InlineData(nameof(Tuning.BreathSeconds), 1, 15)]
+    [InlineData(nameof(Tuning.BreathCd), 5, 120)]
+    [InlineData(nameof(Tuning.CageCd), 5, 180)]
+    [InlineData(nameof(Tuning.RecallWindupTenths), 3, 30)]
+    [InlineData(nameof(Tuning.WallCost), 10, 60)]
+    [InlineData(nameof(Tuning.RotationSeconds), 10, 90)]
+    [InlineData(nameof(Tuning.GlideSpeed), 0, 100)]
+    [InlineData(nameof(Tuning.GlideSprint), 0, 100)]
+    [InlineData(nameof(Tuning.PuppetCost), 1, 30)]
+    [InlineData(nameof(Tuning.PuppetDrainTenths), 1, 50)]
+    [InlineData(nameof(Tuning.PuppetCd), 5, 120)]
+    [InlineData(nameof(Tuning.HuntSeconds), 2, 20)]
+    [InlineData(nameof(Tuning.HuntSpeed), 5, 60)]
+    [InlineData(nameof(Tuning.HuntPressure), 0, 20)]
+    [InlineData(nameof(Tuning.CloakCd), 0, 90)]
+    [InlineData(nameof(Tuning.CloakEnterTenths), 4, 40)]
+    [InlineData(nameof(Tuning.CloakExitTenths), 6, 50)]
+    [InlineData(nameof(Tuning.CloakSlow), 0, 95)]
+    [InlineData(nameof(Tuning.CloakSpeed), 0, 100)]
+    [InlineData(nameof(Tuning.DuelSeconds), 5, 30)]
+    [InlineData(nameof(Tuning.DuelShots), 1, 6)]
+    [InlineData(nameof(Tuning.DuelStunTenths), 5, 100)]
+    [InlineData(nameof(Tuning.ExileSeconds), 25, 60)]
+    [InlineData(nameof(Tuning.ExileMissCost), 0, 33)]
+    [InlineData(nameof(Tuning.WispOpacity), 0, 60)]
+    [InlineData(nameof(Tuning.MoleSwapTenths), 10, 100)]
+    [InlineData(nameof(Tuning.MoleFood), 1, 50)]
+    [InlineData(nameof(Tuning.MoleBoost), 0, 80)]
+    [InlineData(nameof(Tuning.ListenScanTenths), 5, 40)]
+    [InlineData(nameof(Tuning.ListenFollow), 1, 15)]
+    [InlineData(nameof(Tuning.ListenCastTenths), 2, 20)]
+    [InlineData(nameof(Tuning.ListenRootTenths), 1, 30)]
+    [InlineData(nameof(Tuning.ListenExtraCd), 0, 30)]
+    [InlineData(nameof(Tuning.HuntIntervalTenths), 10, 50)]
+    [InlineData(nameof(Tuning.HuntMarkerTenths), 5, 30)]
+    [InlineData(nameof(Tuning.PatrolSpeedTenths), 5, 30)]
+    [InlineData(nameof(Tuning.PatrolChaseTenths), 10, 50)]
+    [InlineData(nameof(Tuning.GunRecallCd), 30, 180)]
+    [InlineData(nameof(Tuning.TarotCooldown), 10, 120)]
+    [InlineData(nameof(Tuning.GambleRange), 2, 12)]
+    [InlineData(nameof(Tuning.GambleSeconds), 2, 10)]
+    [InlineData(nameof(Tuning.GambleCooldown), 15, 120)]
+    [InlineData(nameof(Tuning.ExileRingTenths), 10, 40)]
+    [InlineData(nameof(Tuning.ExileStayTenths), 0, 10)]
+    public void BothEndpointsRejectOutOfRangeSettingsBeforeAndAfterTheFirstFrame(string field, int min, int max)
     {
+        int offset = Setting(field);
         uint epoch = StartHostRound();
         byte[] wire = Encode(epoch, Match);
         Frame At(int value)
@@ -86,7 +89,8 @@ public partial class SessionTests
         }
         for (int raw = 0; raw <= byte.MaxValue; raw++)
         {
-            bool allowed = raw >= min && raw <= max && (offset != 155 || raw % 2 == 0);
+            bool allowed = raw >= min && raw <= max && (field != nameof(Tuning.FighterTugs) || raw % 2 == 0) &&
+                (field != nameof(Tuning.ExileRingTenths) || raw % 5 == 0);
             Assert.Equal(allowed, SkillRanges.Valid(At(raw).Tuning));
         }
         Frame[] invalid = [At(min == 0 ? byte.MaxValue : min - 1), At(max + 1)];
@@ -189,8 +193,8 @@ public partial class SessionTests
         Session.Send(0, live);
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal(live, Assert.Single(LocalView.Received));
-        Assert.Equal(shots, wire[193]);
-        Assert.Equal(shots, wire[327]);
+        Assert.Equal(shots, wire[Setting(nameof(Tuning.DuelShots))]);
+        Assert.Equal(shots, wire[InDuel(nameof(DuelState.Ammo))]);
         Session.RequestDuel(tooMany);
         Bus.Inject(7, Encode(epoch, tooMany));
         Session.RequestDuel(shot);
