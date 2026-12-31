@@ -13,6 +13,7 @@ internal partial struct Tuning
     public byte FighterCd;
     public byte Stamina;
     public byte FighterTugs;
+    public byte FighterStunTenths;
     public byte GlideCost;
     public byte GlideDescentTenths;
 
@@ -87,6 +88,7 @@ internal partial struct Tuning
         FighterCd = 45,
         Stamina = 4,
         FighterTugs = 8,
+        FighterStunTenths = 10,
         GlideCost = 18,
         GlideDescentTenths = 6,
         Scout = 4,
@@ -177,6 +179,7 @@ internal static class SkillRanges
         TricksterCd = new(5, 120), SixDecoyBoostSeconds = new(1, 10),
         Acceleration = new(5, 100), SixDecoyTenths = new(5, 100),
         FighterCd = new(5, 120), Stamina = new(1, 15), FighterTugs = new(2, 30, 2),
+        FighterStunTenths = new(5, 20, 5),
         GlideCost = new(5, 100), GlideDescentTenths = new(3, 30);
 
     internal static readonly SkillRange
@@ -228,6 +231,7 @@ internal static class SkillRanges
         Acceleration.Contains(t.Acceleration) && SixDecoyTenths.Contains(t.SixDecoyTenths) &&
         FighterCd.Contains(t.FighterCd) && Stamina.Contains(t.Stamina) &&
         FighterTugs.Contains(t.FighterTugs) && GlideCost.Contains(t.GlideCost) &&
+        FighterStunTenths.Contains(t.FighterStunTenths) &&
         GlideDescentTenths.Contains(t.GlideDescentTenths) && Scout.Contains(t.Scout) &&
         ScoutRest.Contains(t.ScoutRest) && ScoutRecharge.Contains(t.ScoutRecharge) &&
         Spirit.Contains(t.Spirit) && SpiritRest.Contains(t.SpiritRest) &&

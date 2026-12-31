@@ -872,7 +872,7 @@ static void CheckBowlDecoys(ModuleDefinition plugin)
         start.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference
         { DeclaringType.Name: "Cast", Name: "Kind" } && i.Previous.Operand is (sbyte)23),
         "Use event 23 and the real bowl identity for a covered decoy.");
-    Call(Method("FieldEffects", "Play"), "FieldEffects", "FindActor");
+    Calls(Method("FieldEffects", "Play"), Method("FieldEffects", "FindActor").FullName, 2, hasThis: false);
     Calls(Method("FieldEffects", "FindActor"), "RatController RatEnterable::get_EnteredBy()");
     Call(Method("DecoyGroup/Source", "Read"), "RatStatus", "DecoySource");
     var follow = Method("DecoyGroup", "Follow");
@@ -1087,18 +1087,21 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
     var before = Method("Movement", "Before");
     var boost = Calls(before, Method("Flight", "Active").FullName, 2, hasThis: false)[0];
     var accelerate = Method("Movement", "Accelerate");
-    var apply = Calls(before, accelerate.FullName, 3, hasThis: false).Single(i => i.Previous?.Operand is .35f);
+    var apply = Calls(before, accelerate.FullName, 4, hasThis: false).Single(i => i.Previous?.Operand is .35f);
     var physics = game.GetType("RatController").Methods.Single(m => m.Name == "FixedUpdate");
     var move = Calls(physics, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)")[0];
     Require(boost.Previous?.Operand is 2f && boost.Offset < apply.Offset &&
         Calls(Method("NativeHud", "DrawEffects"), Method("Flight", "Active").FullName, hasThis: false)[0].Previous?.Operand is 2f,
         "Apply 35 percent extra thrust for the same two seconds that the HUD reports.");
+    var thrust = Method("Movement", "Thrust");
+    Require(Calls(before, thrust.FullName, 2, hasThis: false).Any(i => i.Offset > boost.Offset && i.Offset < apply.Offset),
+        "Scale the escape boost from the native thrust.");
     foreach (string setting in new[] { "Acceleration", "AirAcceleration", "SprintAcceleration", "HoldingObjectAccelerationRatio" })
     {
         bool Read(Instruction i) => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference f &&
             f.FullName == "System.Single RatMovementSettings::" + setting;
         Require(physics.Body.Instructions.Any(i => i.Offset < move.Offset && Read(i)) &&
-            before.Body.Instructions.Any(i => i.Offset > boost.Offset && i.Offset < apply.Offset && Read(i)),
+            thrust.Body.Instructions.Any(Read),
             $"Recheck the native {setting} used by the escape boost.");
     }
     Calls(accelerate, Method("Movement", "MoveDirection").FullName, hasThis: false);
@@ -2427,7 +2430,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         ("Scout", 4), ("ScoutRest", 6), ("ScoutRecharge", 6), ("Spirit", 16), ("SpiritRest", 0), ("SpiritRecharge", 3),
         ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
         ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
-        ("FighterTugs", 8), ("DuelSeconds", 10), ("DuelShots", 3), ("DuelStunTenths", 15), ("GunRecallCd", 90),
+        ("FighterTugs", 8), ("FighterStunTenths", 10), ("DuelSeconds", 10), ("DuelShots", 3), ("DuelStunTenths", 15), ("GunRecallCd", 90),
         ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 6), ("GambleCooldown", 30)
     })
     {
@@ -2439,7 +2442,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     foreach (var (key, min, max, step) in new[]
     {
         ("ScoutRest", 0, 60, 1), ("SpiritRest", 0, 60, 1), ("GunRecallCd", 30, 180, 1),
-        ("FighterTugs", 2, 30, 2), ("DuelStunTenths", 5, 100, 1),
+        ("FighterTugs", 2, 30, 2), ("FighterStunTenths", 5, 20, 5), ("DuelStunTenths", 5, 100, 1),
         ("TarotCooldown", 10, 120, 1), ("GambleRange", 2, 12, 1),
         ("GambleSeconds", 2, 10, 1), ("GambleCooldown", 15, 120, 1)
     })
@@ -2483,7 +2486,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     {
         "GlideCost", "GlideDescentTenths", "ScoutRest", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
         "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths", "GambleSeconds",
-        "FighterTugs", "DuelStunTenths"
+        "FighterTugs", "FighterStunTenths", "DuelStunTenths"
     };
     var bound = new HashSet<string>();
     foreach (var ctor in Method("SkillOptions", ".ctor").Body.Instructions.Where(i => i.OpCode.Code == Code.Newobj &&
@@ -2497,7 +2500,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         Require(limit.Operand is FieldReference { DeclaringType.Name: "SkillRanges" } range && range.Name == key &&
             limit.Previous?.Operand is FieldReference { DeclaringType.Name: "Tuning" } initial && initial.Name == key,
             $"Bind {key} to the matching default and range.");
-        if (key is "FighterTugs" or "DuelStunTenths")
+        if (key is "FighterTugs" or "FighterStunTenths" or "DuelStunTenths")
             Require(Number(ctor.Next) == (key == "FighterTugs" ? 1 : 10),
                 "Display escape presses as whole counts and duel stun tenths as seconds.");
         Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
@@ -3958,10 +3961,11 @@ static void CheckExile(ModuleDefinition plugin)
             i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand is Instruction skip &&
             skip.Offset > Math.Max(positions[^1].Offset, halve.Offset) && skip.Offset <= notify.Offset),
         "Only a failed exile may reveal the saved point and halve the remaining cooldown.");
-    var reduce = Method("ChefSkills", "HalveExileCooldown");
+    Calls(Method("ChefSkills", "HalveExileCooldown"), Method("ChefCooldown", "Halve").FullName);
+    var reduce = Method("ChefCooldown", "Halve");
     var remaining = Calls(reduce, Method("ChefCooldown", "Remaining").FullName)[0];
     var apply = Calls(reduce, Method("ChefCooldown", "Reduce").FullName)[0];
-    Require(remaining.Previous.OpCode.Code == Code.Ldarg_0 && remaining.Next.Operand is .5f &&
+    Require(remaining.Previous.OpCode.Code == Code.Ldarg_1 && remaining.Next.Operand is .5f &&
         remaining.Next.Next.OpCode.Code == Code.Mul && remaining.Next.Next.Next == apply,
         "Halve only the cooldown left at settlement.");
 

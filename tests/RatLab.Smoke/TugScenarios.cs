@@ -441,15 +441,50 @@ internal static partial class Scenarios
         for (int press = 1; press <= 10; press++)
             Tap(.015625f, System.Math.Min(press, 3));
         Require(Effects(before, EffectKind.Tug).Length == 1 && Fighter.pickup.drops == 0 && Last(Fighter).Wait == 0,
-            "rapid taps cannot bypass the pull interval or spend the shared cooldown");
+            "rapid taps cannot bypass the pull interval or spend the escape cooldown");
         for (int valid = 4; valid <= 8; valid++)
             Tap(.125f, valid % 8);
         var tugs = Effects(before, EffectKind.Tug);
         Require(tugs.Length == 4 && tugs.All(tug => tug.Id == Chef.OwnerClientId) &&
             Enumerable.Range(1, 3).All(i => tugs[i].Cast.Start - tugs[i - 1].Cast.Start >= .20) &&
-            Fighter.pickup.drops == 1 && !Chef.HeldRat && Last(Fighter).Wait == 45 &&
-            Last(Fighter).BoostUntil == Net.ServerTime.Time + 4 && Last(Chef).GripLock == 1.25f && Almost(Last(Chef).EscapeLock, 10),
-            "the fourth real tug completes eight valid presses, grants the burst and starts the original cooldowns");
+            Fighter.pickup.drops == 1 && !Chef.HeldRat && Last(Fighter).Wait == 0 && Last(Fighter).BoostUntil == 0 &&
+            Last(Chef).GripLock == 1.25f && Almost(Last(Chef).EscapeLock, 10),
+            "the fourth real tug completes eight valid presses, protects the chef and leaves the burst unused");
+        CheckEscapeStun(before);
+    }
+
+    // 挣脱只花挣脱自己的冷却，厨师定住一秒。爆发随时能用，再被抱时才看得到挣脱还要等多久。
+    private static void CheckEscapeStun(int before)
+    {
+        var notice = Effects(before, EffectKind.FighterStun).Single();
+        double freed = Net.ServerTime.Time;
+        Require(notice.Id == Chef.OwnerClientId && notice.Cast.Actor == Chef.NetworkObjectId && notice.Cast.Start == freed,
+            "only the chef who lost the rat hears about the stun");
+        Require(!Chef.CanControlCharacter() && Runner.CanControlCharacter() && Fighter.CanControlCharacter(),
+            "the freed fighter's chef is the only player who cannot move");
+        Fighter.TauntServerRpc();
+        Require(Last(Fighter).Wait == 45 && Last(Fighter).BoostUntil == freed + 4,
+            "the burst is ready right after an escape and starts its own cooldown");
+        Tick((float)freed + .984375f);
+        Require(!Chef.CanControlCharacter(), "the chef stays stunned for the whole second");
+        Tick((float)freed + 1);
+        Require(Chef.CanControlCharacter() && Last(Chef).GripLock == .25f,
+            "the chef moves after one second and still cannot grab for a quarter of a second");
+        Tick((float)freed + 5);
+        Fighter.Grab(Chef);
+        Tick((float)freed + 5.125f);
+        Require(Almost(Last(Fighter).Wait, 39.875f), "a held fighter sees the escape cooldown");
+        AsGuest(Chef, messages =>
+        {
+            double now = Time.time;
+            Require(Chef.CanControlCharacter(), "a guest chef moves until the notice arrives");
+            messages.Inject(0, ActionPacket(notice.Cast with { Start = now }));
+            Require(!Chef.CanControlCharacter(), "a guest chef is stunned by the notice");
+            Tick((float)now + .984375f);
+            Require(!Chef.CanControlCharacter(), "a guest chef stays stunned for the whole second");
+            Tick((float)now + 1);
+            Require(Chef.CanControlCharacter(), "a guest chef moves again one second after the escape");
+        });
     }
 
     private static void CheckFighterProgress()
@@ -489,8 +524,8 @@ internal static partial class Scenarios
             messages.Inject(0, released);
             Draw();
             state = Decode<Frame>(UiProbe.LocalFrame);
-            Require(state.Struggle == 0 && state.Wait == 45 && state.BoostUntil == Time.time + 4,
-                "the release frame replaces progress with the shared cooldown and burst");
+            Require(state.Struggle == 0 && state.Wait == 0 && state.BoostUntil == 0,
+                "the release frame clears the progress and leaves the burst ready");
         }, progress, messages =>
         {
             foreach (int presses in new[] { -1, 30, 31 })
