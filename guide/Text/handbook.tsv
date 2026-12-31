@@ -29,7 +29,7 @@ job.wildcard.short	隔一阵换一种技能，偶尔轮空	Gets a new skill ever
 job.wildcard.cost	按键看当前技能	Controls follow the current skill
 job.wildcard.caught	只有正好抽到{job.medium}、{job.magician}或{job.tarot}时，进笼后还能用技能。	Your skill works in the cage only while it is {job.medium}, {job.magician} or {job.tarot}.
 job.wildcard.counter	先认出它现在是哪种，再按那个职业对付。轮空的时候它就是{job.none}。	Work out which skill it has and play against that one. During a blank it is just an ordinary rat.
-job.wisp.short	越慢越透明，站定能完全隐身	Fades as it slows down and vanishes when still
+job.wisp.short	越慢越透明，站住再按住冲刺键就完全隐身	Fades as it slows down. Hold Sprint while still to vanish
 job.wisp.cost	没有冷却，完全隐身耗体力	No cooldown, but vanishing uses stamina
 job.wisp.caught	被抱住或进笼后不再变淡。	You stop fading while held or caged.
 job.wisp.counter	听脚步，看飘着的东西，它叼的物品不会隐身。在笼子和受伤的老鼠旁边等，它开笼救人时会显形。	Listen for steps and look for floating items, because what it carries stays visible. Wait by the cage or an injured rat. Rescuing makes it show.
@@ -48,7 +48,7 @@ job.tarot.short	抽一张牌，好坏看运气	Draws a card, for better or worse
 job.tarot.cost	冷却 {TarotCooldown} 秒	{TarotCooldown}s cooldown
 job.tarot.counter	它也会抽到坏牌。{tower.name}把一只老鼠的位置告诉你，{devil.name}把一只老鼠送到你身边。	Its luck can turn on it. {tower.name} tells you where a rat is, and {devil.name} drops one right next to you.
 job.mole.short	被{style.shepherd}策反的老鼠，替厨师报点，和厨师一起赢	A rat recruited by the {style.shepherd}. It pings the others and wins with the chef
-job.mole.cost	冷却和厨师主技能一样	Same cooldown as the chef's skill
+job.mole.cost	报点冷却按开局的老鼠数算，和多数厨师流派一样	Ping cooldown depends on how many rats start the round, like most chef styles
 job.mole.caught	关在笼里不能报点，出来才行。{style.shepherd}换了人，你就变回原来的职业。	You can't ping from the cage. If the {style.shepherd} recruits someone else, you get your old role back.
 job.mole.counter	它要亲眼看见你才能报点。躲开它的视线，别一群人挤在一起。	It has to see you to ping you. Stay out of its sight and don't bunch up.
 style.listen.short	敲锅听脚步，谁走动谁暴露	Strikes a pot and hears every footstep
@@ -60,6 +60,7 @@ style.cloak.short	隐身靠近，显形后动手	Sneaks up unseen, then reappear
 style.cloak.cost	显形后冷却 {CloakCd} 秒	{CloakCd}s cooldown after reappearing
 style.cloak.counter	听到显形的铃声就换方向，厨师要完全显形才能抓。{job.scout}开着侦察能看见隐身的厨师。	Change direction when you hear the bell. The chef can't grab until fully visible. A {job.scout} can see through the cloak.
 style.shepherd.short	策反一只老鼠，传送到它报的点	Turns a rat and teleports to its pings
+style.shepherd.cost	开局至少 {shepherd} 只老鼠才会出现 · 策反没有冷却，但场上得有另一只能自由行动的鼠	Appears only with {shepherd} or more starting rats · Turning a rat has no cooldown, but another rat must be free
 style.shepherd.counter	被{job.mole}看见后马上换地方，厨师可能在 {MoleSwapTenths} 秒内传过来。换了新的{job.mole}，前一只就回到你们这边。	Move as soon as the {job.mole} sees you, because the chef can teleport in within {MoleSwapTenths}s. When the chef picks a new {job.mole}, the old one is back on your side.
 style.hunter.short	顺着脚印追，笼里有鼠时更快	Follows tracks, faster with rats in the cage
 style.hunter.counter	跳起来或钻鼠洞，脚印就断了。先去开笼，笼里的老鼠越少，这个厨师越弱。	Jump or take a rat hole to break your trail. Open the cage first. The fewer rats in it, the weaker this chef gets.

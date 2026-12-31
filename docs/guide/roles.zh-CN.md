@@ -161,7 +161,7 @@
 
 ### <a id="shepherd" href="#shepherd"><img src="../../guide/roles/style.shepherd.svg" width="56" height="56" alt="牧羊人的图标" align="absmiddle"></a>&nbsp;牧羊人
 
-<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>）
+<kbd>左 Shift</kbd>（手柄 <kbd>RT / R2</kbd>） · 开局至少 3 只老鼠才会出现 · 策反没有冷却，但场上得有另一只能自由行动的鼠
 
 抱住清醒鼠按 <kbd>左 Shift</kbd> 策反，再按交互键放手。空手追报点会加速。<br>报点后 3 秒内按 <kbd>左 Shift</kbd> 传到最近的可用报点旁。可带枪和物品，不能带鼠。
 
@@ -169,7 +169,7 @@
 
 ### <a id="mole" href="#mole"><img src="../../guide/roles/job.mole.svg" width="56" height="56" alt="内鬼的图标" align="absmiddle"></a>&nbsp;内鬼
 
-<kbd>F</kbd>（手柄 <kbd>方向键右</kbd>） · 冷却和厨师主技能一样
+<kbd>F</kbd>（手柄 <kbd>方向键右</kbd>） · 报点冷却按开局的老鼠数算，和多数厨师流派一样
 
 你和厨师一起赢。厨师放手后，按 <kbd>F</kbd> 标记眼前的鼠。<br>吃完食物能更快报点。厨师传送时你不动，也不掉物。
 

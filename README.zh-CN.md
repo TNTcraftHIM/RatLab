@@ -24,7 +24,7 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#scout"><img src="guide/roles/job.scout.svg" width="44" height="44" alt="侦察员的图标" align="right"><b>侦察员</b></a><br>隔墙看见厨师和最近的任务</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#shepherd"><img src="guide/roles/style.shepherd.svg" width="44" height="44" alt="牧羊人的图标" align="left"><b>牧羊人</b></a><br>策反一只老鼠，传送到它报的点</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#glider"><img src="guide/roles/job.glider.svg" width="44" height="44" alt="飞鼠的图标" align="right"><b>飞鼠</b></a><br>爬墙，蹬开，滑翔到对面</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#hunter"><img src="guide/roles/style.hunter.svg" width="44" height="44" alt="追猎者的图标" align="left"><b>追猎者</b></a><br>顺着脚印追，笼里有鼠时更快</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#wildcard"><img src="guide/roles/job.wildcard.svg" width="44" height="44" alt="百变鼠的图标" align="right"><b>百变鼠</b></a><br>隔一阵换一种技能，偶尔轮空</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#gunslinger"><img src="guide/roles/style.gunslinger.svg" width="44" height="44" alt="枪手的图标" align="left"><b>枪手</b></a><br>把一只老鼠拉进决斗，打中赢子弹</td></tr>
-<tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#wisp"><img src="guide/roles/job.wisp.svg" width="44" height="44" alt="幽影的图标" align="right"><b>幽影</b></a><br>越慢越透明，站定能完全隐身</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#exile"><img src="guide/roles/style.exile.svg" width="44" height="44" alt="放逐者的图标" align="left"><b>放逐者</b></a><br>把一只老鼠送去闯关</td></tr>
+<tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#wisp"><img src="guide/roles/job.wisp.svg" width="44" height="44" alt="幽影的图标" align="right"><b>幽影</b></a><br>越慢越透明，站住再按住冲刺键就完全隐身</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#exile"><img src="guide/roles/style.exile.svg" width="44" height="44" alt="放逐者的图标" align="left"><b>放逐者</b></a><br>把一只老鼠送去闯关</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#medium"><img src="guide/roles/job.medium.svg" width="44" height="44" alt="通灵师的图标" align="right"><b>通灵师</b></a><br>离开身体，变成幽灵去探路</td><td width="50%" align="left"><a href="docs/guide/roles.zh-CN.md#gambler"><img src="guide/roles/style.gambler.svg" width="44" height="44" alt="赌徒的图标" align="left"><b>赌徒</b></a><br>三只碗里猜一只，猜中再抓</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#shaman"><img src="guide/roles/job.shaman.svg" width="44" height="44" alt="萨满的图标" align="right"><b>萨满</b></a><br>一道落雷，让厨师松手</td><td width="50%" align="left" rowspan="3"><a href="docs/guide/roles.zh-CN.md#mole"><img src="guide/roles/job.mole.svg" width="56" height="56" alt="内鬼的图标" align="left"><b>内鬼</b></a><br>被牧羊人策反的老鼠，替厨师报点，和厨师一起赢</td></tr>
 <tr><td width="50%" align="right"><a href="docs/guide/roles.zh-CN.md#magician"><img src="guide/roles/job.magician.svg" width="44" height="44" alt="魔术师的图标" align="right"><b>魔术师</b></a><br>和随机队友换位，被抱着也行</td></tr>
@@ -54,10 +54,10 @@ Rat Lab 是 Steam 游戏 [Rat Game](https://store.steampowered.com/app/3347910/R
 | Thunderstore 包 | 先装同一个 BepInEx，再把包里 `plugins` 下的六个 DLL 放进 `BepInEx/plugins/` |
 
 1. 一个人开 **Versus** 餐厅房，选一位真人当厨师，等大家到齐。
-2. 职业和新任务默认都开着，可以直接开局。想改规则，房主在大厅按 **F8**。
+2. 新装时职业和新任务都开着，可以直接开局。升级会保留你关掉的选项。想改规则，房主在大厅按 **F8**。
 3. 开局后，屏幕上方会告诉你这局的职业和按键。老鼠按住 **Tab** 看任务。
 
-开局后不能中途加入，晚到的朋友等大家回到大厅再进。升级、卸载和排错见[安装说明](docs/install.txt)。
+这局用了职业、新任务或地图变化，就不能中途加入，晚到的朋友等大家回到大厅再进。升级、卸载和排错见[安装说明](docs/install.txt)。
 
 ## 版本和限制
 

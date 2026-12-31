@@ -49,6 +49,7 @@ class Handbook:
         facts.update(SmallRats=small, LargeRats=large,
                      GrabLockSeconds=float(source_value("Rules/Balance.cs", r"GrabLockSeconds = ([.\d]+)f")),
                      slots=int(source_value("Settings/HostOptions.cs", r"\bDefaultSlots = (\d+)")),
+                     shepherd=int(source_value("Rules/JobDraw.cs", r"ChefStyle\.Shepherd \|\| rats >= (\d)")),
                      offers=int(source_value("Rules/ChefOffer.cs", r"third == ChefStyle\.None \? \d : (\d)")))
         facts = {key: f"{value:g}" for key, value in facts.items()}
         facts.update((key, pair[self.language]) for key, pair in self.names.items())

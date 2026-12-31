@@ -161,7 +161,7 @@ Press <kbd>Left Shift</kbd> empty-handed to vanish. Once hidden, press again or 
 
 ### <a id="shepherd" href="#shepherd"><img src="../../guide/roles/style.shepherd.svg" width="56" height="56" alt="Shepherd icon" align="absmiddle"></a>&nbsp;Shepherd
 
-<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>)
+<kbd>Left Shift</kbd> (gamepad <kbd>RT / R2</kbd>) · Appears only with 3 or more starting rats · Turning a rat has no cooldown, but another rat must be free
 
 Press <kbd>Left Shift</kbd> to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.<br>After the Mole pings, press <kbd>Left Shift</kbd> within 3s to teleport to the closest safe ping. Take a gun or item, leave the rat.
 
@@ -169,7 +169,7 @@ Press <kbd>Left Shift</kbd> to recruit an awake rat you're holding, then Use to 
 
 ### <a id="mole" href="#mole"><img src="../../guide/roles/job.mole.svg" width="56" height="56" alt="Mole icon" align="absmiddle"></a>&nbsp;Mole
 
-<kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · Same cooldown as the chef's skill
+<kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · Ping cooldown depends on how many rats start the round, like most chef styles
 
 Win with the chef. Once released, press <kbd>F</kbd> to ping rats in sight.<br>Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 

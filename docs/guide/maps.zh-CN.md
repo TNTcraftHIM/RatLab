@@ -108,7 +108,7 @@
 
 不用写代码。
 
-1. 在 GitHub 打开[地图编辑器](../../extensions/RatLab.Rooms/Editor/room-editor.html)的页面，点右上角的「Download raw file」下载，再用浏览器打开下载好的文件。
+1. 在 GitHub 打开[地图编辑器](../../extensions/RatLab.Rooms/Editor/room-editor.html)的页面，点右上角的 Download raw file 下载，再用浏览器打开下载好的文件。
 2. 画好房间、门和鼠洞，导出 `Practice.room`。
 3. 房主把它放到 `BepInEx/config/RatLab/Layouts/Practice.room`，没有后两层文件夹就新建。用管理器安装时，`BepInEx` 在配置档的文件夹里。放在别处读不到。
 4. 房主按 **F8 → 地图与房间**，「地图来源」选「自制地图」，「拼房地图」选「房主自带图」。
