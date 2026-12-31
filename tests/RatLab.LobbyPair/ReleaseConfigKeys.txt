@@ -3,7 +3,6 @@ ratlab.advanced	Chef	Cloak
 ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	Hunter
 ratlab.advanced	Chef	QuickCarry
-ratlab.advanced	Chef	Shepherd
 ratlab.advanced	Match	CageCheck
 ratlab.advanced	Match	CageHunger
 ratlab.advanced	Match	Enabled
@@ -55,9 +54,6 @@ ratlab.advanced	Skills	HuntMarkerTenths
 ratlab.advanced	Skills	HuntPressure
 ratlab.advanced	Skills	HuntSeconds
 ratlab.advanced	Skills	HuntSpeed
-ratlab.advanced	Skills	MoleBoost
-ratlab.advanced	Skills	MoleFood
-ratlab.advanced	Skills	MoleSwapTenths
 ratlab.advanced	Skills	PuppetCd
 ratlab.advanced	Skills	PuppetCost
 ratlab.advanced	Skills	PuppetDrainTenths
@@ -117,6 +113,10 @@ ratlab.advanced	scout	reserve
 ratlab.advanced	scout	rest
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
+ratlab.advanced	shepherd	Enabled
+ratlab.advanced	shepherd	boost
+ratlab.advanced	shepherd	food
+ratlab.advanced	shepherd	swap
 ratlab.advanced	tarot	Enabled
 ratlab.advanced	tarot	cooldown
 ratlab.advanced	trickster	Enabled

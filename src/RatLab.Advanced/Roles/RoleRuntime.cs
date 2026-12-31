@@ -84,9 +84,9 @@ internal static partial class RoleRuntime
             }
         }
         JobDraw.Register(
-            Roles.All.Where(role => role.Side == RoleSide.Rats).Select(role =>
+            Roles.All.Where(role => role.Side == RoleSide.Rats && !role.Recruited).Select(role =>
                 new RoleCard(Number<Job>(role), role.Duty, role.MinRats, role.Repeatable)),
-            Roles.All.Where(role => role.Side == RoleSide.Chef).Select(role => (Number<ChefStyle>(role), role.MinRats)));
+            Roles.All.Where(role => role.Side == RoleSide.Chef && !role.Recruited).Select(role => (Number<ChefStyle>(role), role.MinRats)));
     }
 
     // 自带职业搬过来以后，旧编号还在枚举里就接着用。枚举成员删掉以后，这里自然用登记时排的号。
@@ -98,8 +98,8 @@ internal static partial class RoleRuntime
     internal static Role Of(ChefStyle style) => Chefs.TryGetValue(style, out var role) ? role : null;
     internal static Role Of(in Frame frame) => frame.Job == Job.Chef ? Of(frame.Style) : Of(frame.Job);
 
-    // 抽签时问：房主开着，而且同房的人都装了同一版。
-    internal static bool Offers(Role role) => role.Enabled.Value && (role.Plugin == _plugin ||
+    // 抽签时问：房主开着，而且同房的人都装了同一版。中途策反的职业没有独立开关，直接随开局下发。
+    internal static bool Offers(Role role) => (role.Recruited || role.Enabled.Value) && (role.Plugin == _plugin ||
         Panel.MatchVersionIssue(role.Guid, role.Plugin.Info.Metadata.Version.ToString()) == null);
 
     // ---- 房主 ----
@@ -156,6 +156,13 @@ internal static partial class RoleRuntime
         Sheets.Clear();
         foreach (var run in runs)
             run.End();
+    }
+
+    // 策反和换人当帧立刻切完鼠方职业，广播前就能拿到新的冷却与状态。
+    internal static void SyncRat(ulong id)
+    {
+        if (_launched)
+            Assign(id, RoleSide.Rats);
     }
 
     // 对照抽签结果，该开的开，该收的收。百变鼠换招、策反、改选流派和断线都从这里看出来。
@@ -369,7 +376,7 @@ internal static partial class RoleRuntime
         frame.Wait = AsGhost(id) != null && Round.ControlledPlayer(id) is GhostController ? 0f : clock.Wait;
         frame.Energy = clock.Energy;
         frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Span;
-        frame.BoostUntil = clock.Active ? Now + clock.Left : 0;
+        frame.BoostUntil = clock.Until;
     }
 
     // ---- 本人 ----

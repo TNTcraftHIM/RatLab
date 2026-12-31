@@ -35,7 +35,7 @@ internal static partial class NativeHud
     private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
     private static (string Language, string Path, string Binding, string Text)
-        _takeHint, _replaceHint, _recruitHint, _cloakExitHint, _cageTeachHint;
+        _takeHint, _cloakExitHint, _cageTeachHint;
     private static string _watchingHint;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
@@ -253,7 +253,7 @@ internal static partial class NativeHud
     private static void HideSkills()
     {
         _heldHint = default;
-        _takeHint = _replaceHint = _recruitHint = _cloakExitHint = _cageTeachHint = default;
+        _takeHint = _cloakExitHint = _cageTeachHint = default;
         HideStruggleBar();
         ChallengeRing.Hide();
         AimFx.Preview(null);
@@ -487,7 +487,7 @@ internal static partial class NativeHud
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
         string control = taunt || (playing && role is { Side: RatLab.API.RoleSide.Rats, Passive: false }) ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger ? "Sprint" : null;
+            hunter || gunslinger ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -666,7 +666,6 @@ internal static partial class NativeHud
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
         bool busy = gunslinger ? gunBlocked :
-            shepherd ? shepherd.HeldRat :
             actor is ChefController chefActor ? chefActor.IsHoldingItem :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         bool aiming = !busy && !cooling && !gunRecall;
@@ -811,8 +810,6 @@ internal static partial class NativeHud
         // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
         float cooldown = gunRecall ? Tuning.Current.GunRecallCd : state.Cooldown;
         float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
-        if (recruited && !recruitHeld)
-            ratio = jumpUntil > 0 ? Mathf.Clamp01(active / ShepherdJump.Seconds) : 0f;
         if (puppet && (carrying || !cooling))
             ratio = puppet.HungerAmountVar.Value;
         if (state.Job == Job.Glider)
@@ -856,11 +853,6 @@ internal static partial class NativeHud
                 DrawChallenge(busy, cooling, value, ongoing, gunRecall);
                 return;
             }
-            if (shepherd)
-            {
-                DrawShepherd(shepherd, state, recruitHeld, recruited, jumpUntil > 0 ? active : 0f);
-                return;
-            }
             string key = control == null ? HudArt.Binding(chef ? "Sprint" : ghost ? "Taunt" : "Jump") : null;
             if (active > 0f)
                 value = Text.Format(ghost ? "meter.spirit" : "meter.remaining", active);
@@ -893,7 +885,6 @@ internal static partial class NativeHud
             {
                 string action = state.Job switch
                 {
-                    Job.Mole => Text["action.report"],
                     Job.Medium => Text["action.project"],
                     _ => null
                 };
@@ -1207,61 +1198,7 @@ internal static partial class NativeHud
         _nextText = 0;
         if (!success)
             Denied();
-        Say(Text[success ? "shepherd.jumped" : "shepherd.blocked"]);
-    }
-
-    private static void DrawShepherd(ChefController chef, in Frame state, bool recruitHeld, bool recruited, float jump)
-    {
-        string action = null;
-        bool ready = recruitHeld;
-        string hint, value;
-        // 抱着新目标时，Shift 只负责策反。松手后仍可用剩下的传送时间。
-        if (recruitHeld)
-        {
-            value = action = Text[recruited ? "action.replace-mole" : "action.recruit"];
-            hint = recruited ? BoundHint(UseControl, "shepherd.replace", ref _replaceHint) : Text["shepherd.ally"];
-        }
-        else if (recruited)
-        {
-            value = Text["shepherd.used"];
-            if (chef.HeldRat && Shepherd.IsMole(Plugin.Seat(chef.HeldRat)))
-            {
-                string use = HudArt.Binding(UseControl);
-                hint = use == Unbound ? MissingBinding : Text.Format("shepherd.release", use);
-            }
-            else if (jump > 0f)
-            {
-                float left = Mathf.CeilToInt(jump * 10f) / 10f;
-                value = Text.Format("shepherd.jump", left);
-                if (_shepherdCue.Key == "shepherd.callout-ready")
-                {
-                    ready = true;
-                    action = Text["action.shepherd-jump"];
-                    hint = Text["shepherd.nearest"];
-                }
-                else if (_shepherdCue.Key == "shepherd.callout-unbound")
-                    hint = MissingBinding;
-                else if (_shepherdCue.Key == "shepherd.callout-blocked")
-                    hint = Text["shepherd.blocked"];
-                else
-                {
-                    value = Text.Format(chef.HeldRat ? "shepherd.jump-hands" : "shepherd.jump-busy", left);
-                    hint = "";
-                }
-            }
-            else
-                hint = Text.Format(Tuning.Current.MoleBoost == 0 ? "shepherd.window" : "shepherd.pace", ShepherdJump.Seconds);
-        }
-        else
-        {
-            value = Text["shepherd.empty"];
-            hint = state.Cue == Cue.MoleDown ? Text["shepherd.vacant"] :
-                BoundHint("Sprint", "shepherd.ready", ref _recruitHint);
-        }
-        string key = ActionPrompt("Sprint", action);
-        _primary.Tint(SkillColor(ready && key != Unbound));
-        _primary.Label(StyleName(state.Style), value, key);
-        HudArt.Set(_hint, hint);
+        Say(ShepherdRole.Text[success ? "shepherd.jumped" : "shepherd.blocked"]);
     }
 
     private static void DrawCloak(CloakPhase phase, double elapsed, bool refresh)
@@ -1464,8 +1401,6 @@ internal static partial class NativeHud
         }
         if (s.Job == Job.Glider)
             return GlideHint();
-        if (s.Job == Job.Mole)
-            return s.Wait > 0 ? Text.Format("mole.meal", Shepherd.MealReduction) : Text["mole.report"];
         if (s.Job == Job.Medium && active == 0f && s.Energy < Balance.SpiritSeconds)
             return Recharge(s, wait);
         if (wait > 0)

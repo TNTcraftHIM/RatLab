@@ -1581,8 +1581,8 @@ internal static partial class Scenarios
         SeatPlayers(12, 4);
         UnityEngine.Random.PickLast = true;
         EnterLobby(479);
-        var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
-        var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
+        var shepherd = StyleOption(ChefStyle.Shepherd);
+        var hunter = StyleOption(ChefStyle.Hunter);
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") ==
@@ -1625,7 +1625,7 @@ internal static partial class Scenarios
         shepherd.Value = true;
         StartRound(484);
         Require(Last(Chef).Style == ChefStyle.Shepherd && Last(Chef).Layout != 0 &&
-            Last(Chef).TaskProgress == 0 && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0,
+            Last(Chef).TaskProgress == 0 && Last(Chef).Wait == 0,
             "a full room can draw Shepherd with default map rules and no cooldown");
         var frames = Game.RatControllers.Select(rat => Last(rat)).ToArray();
         var rotating = frames.Single(frame => frame.RotationAt > 0);

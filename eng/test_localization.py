@@ -275,7 +275,7 @@ class LanguageTables(unittest.TestCase):
         require("settings", details)
 
         # Alternate actions keep the original tip. Wildcard shows its own text instead of a tip.
-        introductions = styles | rats | {"job.none", "job.mole"}
+        introductions = styles | rats | ({"job.none", "job.mole"} & jobs)
         tips = {k + ".tip" for k in introductions - {"job.wildcard"}}
         actions = set(re.findall(r'"((?:job|style)\.[a-z][a-z0-9.-]*)"', code("RoleIntro.cs")))
         require("intro", introductions | tips | actions)

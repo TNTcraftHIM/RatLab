@@ -8,7 +8,9 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Shepherd
 {
-    internal static int MealReduction => Tuning.Current.MoleFood; // 报点提前 1 秒所需的饱食度百分点。
+    internal static int MealReduction => ShepherdRole.MealReduction; // 报点提前 1 秒所需的饱食度百分点。
+    private static ShepherdRole _shepherd;
+    private static MoleRole _mole;
     private static ulong? _owner;
     private static ulong _chef;
     private static ChefCooldown _report;
@@ -28,6 +30,8 @@ internal static class Shepherd
     {
         ShepherdJump.Reset();
         Watch(null);
+        _shepherd = null;
+        _mole = null;
         _reportedDown = false;
         _owner = null;
         _chef = 0;
@@ -35,6 +39,13 @@ internal static class Shepherd
         Meals.Clear();
         _reportChanged = false;
     }
+
+    internal static void Attach(ShepherdRole role) => _shepherd = role;
+    internal static void Detach(ShepherdRole role) { if (_shepherd == role) _shepherd = null; }
+    internal static void Attach(MoleRole role) => _mole = role;
+    internal static void Detach(MoleRole role) { if (_mole == role) _mole = null; }
+    internal static float ReportWait(double now) => _report?.Remaining(now) ?? 0f;
+    internal static void CloseJump() => _shepherd?.CloseJump();
 
     public static bool Recruited => _owner.HasValue;
     internal static RatController Recruit => _body;
@@ -91,7 +102,12 @@ internal static class Shepherd
             return;
         _observedDeath = true;
         ShepherdJump.Close();
-        _reportChanged |= _report.Reduce(_body.NetworkManager.ServerTime.Time, float.MaxValue);
+        double now = _body.NetworkManager.ServerTime.Time;
+        if (_report.Reduce(now, float.MaxValue))
+        {
+            _reportChanged = true;
+            _mole?.SyncWait(now);
+        }
     }
 
     private static bool Down(ulong owner, PlayerController current)
@@ -113,7 +129,12 @@ internal static class Shepherd
             rat.OwnerClientId != clientId || rat.HeldObject != __instance.PickupInteractable || rat.IsStunnedOrDead() ||
             Plugin.Seat(rat) != owner || Round.ControlledPlayer(owner) != rat || !Meals.Add(__instance.NetworkObjectId))
             return;
-        _reportChanged |= _report.Reduce(rat.NetworkManager.ServerTime.Time, __instance.FoodAmount * 100f / MealReduction);
+        double now = rat.NetworkManager.ServerTime.Time;
+        if (_report.Reduce(now, __instance.FoodAmount * 100f / MealReduction))
+        {
+            _reportChanged = true;
+            _mole?.SyncWait(now);
+        }
     }
 
     public static bool Begin(ChefController chef)
@@ -135,12 +156,16 @@ internal static class Shepherd
         if (!pickup || !pickup.IsSpawned || pickup.Rat != rat)
             return false;
         ulong id = Plugin.Seat(rat);
-        Jobs.BecomeMole(id, _owner);
+        ulong? former = _owner;
+        Jobs.BecomeMole(id, former);
         ShepherdJump.Close();
         _owner = id;
         _chef = Plugin.Seat(chef);
         _reportedDown = false;
         Watch(rat);
+        if (former is ulong previous)
+            RoleRuntime.SyncRat(previous);
+        RoleRuntime.SyncRat(id);
         return true;
     }
 
@@ -177,18 +202,8 @@ internal static class Shepherd
         if (_owner is not ulong owner)
             return;
         frame.MoleOwnerPlusOne = owner + 1;
-        if (player is ChefController chef && frame.Style == ChefStyle.Shepherd && Plugin.Seat(player) == _chef)
-        {
-            if (CanRecruit)
-                frame.Cue = Cue.MoleDown;
-            else
-                frame.BoostUntil = ShepherdJump.Until(chef);
-        }
-        if (Plugin.Seat(player) != owner || player is not RatController)
-            return;
-        frame.Job = Job.Mole;
-        frame.Cooldown = _report.Duration;
-        frame.Wait = _report.Remaining(player.NetworkManager.ServerTime.Time);
+        if (player is ChefController && frame.Style == ChefStyle.Shepherd && Plugin.Seat(player) == _chef && CanRecruit)
+            frame.Cue = Cue.MoleDown;
     }
 
     public static void Receive(in Frame frame)
@@ -208,16 +223,6 @@ internal static class Shepherd
         }
     }
 
-    public static void SendReport()
-    {
-        if (GameManager.instance.GetControlledPlayerController() is not RatController rat ||
-            !rat.IsOwner || !LocalView.TryGetState(rat, out var frame) || frame.Job != Job.Mole ||
-            !rat.CanControlCharacter() || !InputController.instance.GetTauntTriggered() || !RatStatus.CanLocate(rat))
-            return;
-        if (MoleVision.TryRead(rat, out var view))
-            Session.RequestReport(view);
-    }
-
     public static bool Report(RatController rat, MoleView view)
     {
         if (_report == null || !Plugin.Active || !rat || !IsMole(Plugin.Seat(rat)) ||
@@ -230,6 +235,7 @@ internal static class Shepherd
             return false;
 
         _report.Spend(now);
+        _mole?.SyncWait(now);
         double until = now + ShepherdJump.MarkerSeconds;
         // 吃完食物可能在上一轮报点结束前再次发动。本轮即使报空也要撤销旧机会。
         ShepherdJump.Close();
@@ -264,6 +270,8 @@ internal static class Shepherd
                 Start = until,
                 Yaw = 1
             }, Plugin.Seat(rat));
+        else
+            _shepherd?.OpenJump(ShepherdJump.Until(chef), ShepherdJump.Seconds);
         return true;
     }
 }

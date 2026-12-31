@@ -126,7 +126,7 @@ internal static partial class Scenarios
             Runner.HeldObject == item && item.HeldBy == Runner && item.OwnerClientId == Runner.OwnerClientId &&
             item.Drops == 0 && item.Alignments == 0 && item.transform.position == home + item.holdOffset,
             "reporting and jumping preserve the mole's own position and held item");
-        Require(Last(Chef) is { BoostUntil: 0, Wait: 0, Cooldown: 0 } &&
+        Require(Last(Chef) is { BoostUntil: 0, Wait: 0 } &&
             Last(Runner) is { Job: Job.Mole, Wait: 27.125f, Cooldown: 30 } && Runner.pickup.boxes == 0,
             "the jump clears only its window and preserves allegiance, the original report cooldown and cage score");
         Require(UiProbe.NearestReport(Chef) == null, "using the jump removes its target while old reports still exist");
@@ -191,8 +191,8 @@ internal static partial class Scenarios
         var move = input.Move;
         foreach (bool shortWindow in new[] { true, false })
         {
-            OpenWithSkills(() => PrepareJump(), (nameof(Tuning.MoleSwapTenths), shortWindow ? 10 : 100),
-                (nameof(Tuning.MoleBoost), shortWindow ? 0 : 80));
+            OpenWithSkills(() => PrepareJump(), ("shepherd.swap", shortWindow ? 10 : 100),
+                ("shepherd.boost", shortWindow ? 0 : 80));
             float start = Time.time;
             int sent = Bus.Sent.Count;
             PingForJump();
@@ -216,7 +216,7 @@ internal static partial class Scenarios
 
         foreach (bool miss in new[] { false, true })
         {
-            OpenWithSkills(() => PrepareJump(), (nameof(Tuning.MoleSwapTenths), 100), (nameof(Tuning.ChefCd), 5));
+            OpenWithSkills(() => PrepareJump(), ("shepherd.swap", 100), (nameof(Tuning.ChefCd), 5));
             PingForJump();
             Tick(Time.time + 5);
             var next = Fighter.CharacterController.transform.position = new Vector3(4, 0, miss ? -8 : 8);
@@ -300,23 +300,23 @@ internal static partial class Scenarios
         var action = new EmergencyInteractable();
         action.IsActivatedVar.Value = true;
         UiProbe.Interactables = new Interactable[] { action, meal };
-        Request(Fighter.OwnerClientId, 0);
+        RequestShepherd(Fighter.OwnerClientId);
         // A different awake captive now means a deliberate handoff. A stunned captive still blocks both actions.
         Fighter.RatStateVar.Value = RatController.RatState.Stunned;
         Fighter.Grab(Chef);
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         Fighter.RatStateVar.Value = RatController.RatState.Normal;
         action.StartInteract(Chef);
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         var cheese = Chef.HoldCheese(4716);
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         Require(action.IsTimingVar.Value && Chef.HeldObject == cheese && cheese.HeldBy == Chef &&
             Effects(sent, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == until,
             "other rats, stunned passengers and timed interactions still block a jump while the report stays open");
         action.StopInteract(Chef);
         cheese.OwnerClientId = Runner.OwnerClientId;
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         Require(Effects(sent, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == until &&
             cheese.Alignments == 0, "a guest cannot carry a stale item whose ownership already changed");
         cheese.OwnerClientId = Chef.OwnerClientId;
@@ -324,7 +324,7 @@ internal static partial class Scenarios
         byte[] Blocked(string reason)
         {
             int before = Bus.Sent.Count;
-            Request(Chef.OwnerClientId, 0);
+            RequestShepherd(Chef.OwnerClientId);
             var message = Effects(before, EffectKind.ShepherdJump).Single();
             Require(message.Id == Chef.OwnerClientId && message.Cast.Actor == Chef.NetworkObjectId &&
                 message.Cast.Start == until && message.Cast.Yaw == -1 && message.Cast.X == 0 &&
@@ -354,9 +354,9 @@ internal static partial class Scenarios
         meal.StartInteract(Runner);
         meal.Advance(.75f);
         sent = Bus.Sent.Count;
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         var closed = Snapshot(Chef);
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         var landing = Effects(sent, EffectKind.ShepherdJump).Single();
         Require(landing.Id == Chef.OwnerClientId && landing.Cast.Actor == Chef.NetworkObjectId && landing.Cast.Start == until &&
             new Vector3(landing.Cast.X, landing.Cast.Y, landing.Cast.Z) == point && landing.Cast.Yaw == 90 &&
@@ -388,7 +388,8 @@ internal static partial class Scenarios
             PressShift();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
-                request.Bytes.SequenceEqual(Command(0)) && Chef.Teleports == 0,
+                Is<PressMessage>(request.Bytes) && Decode<PressMessage>(request.Bytes).Role == RoleKeys.Of(ChefStyle.Shepherd) &&
+                Chef.Teleports == 0,
                 "guest Shift sends only the usual action and cannot choose a destination");
             int failures = UiProbe.BlockedJumps, successes = UiProbe.ShepherdJumps;
             messages.Inject(0, blocked);
@@ -469,7 +470,7 @@ internal static partial class Scenarios
                 PressShift();
                 var request = messages.Sent.Single();
                 Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
-                    request.Bytes.SequenceEqual(Command(0)) &&
+                    Is<PressMessage>(request.Bytes) && Decode<PressMessage>(request.Bytes).Role == RoleKeys.Of(ChefStyle.Shepherd) &&
                     Chef.Teleports == previous && held.Alignments == 0, "held cargo still needs a server-approved landing");
                 messages.Inject(0, landing.Bytes);
                 messages.Inject(0, landing.Bytes);
@@ -536,7 +537,7 @@ internal static partial class Scenarios
         byte[] open = Snapshot(Chef);
         int before = Bus.Sent.Count;
         Tick(Time.time + 3);
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         Require(Effects(before, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 27,
             "the server rejects an input exactly three seconds after the report without refunding it");
         AsGuest(Chef, messages =>
@@ -553,7 +554,7 @@ internal static partial class Scenarios
             int start = Bus.Sent.Count;
             PlayerController actor = chef ? Chef : Runner;
             actor.NetworkObjectId += 900;
-            Request(Chef.OwnerClientId, 0);
+            RequestShepherd(Chef.OwnerClientId);
             Tick(Time.time + .5f);
             Require(Last(Chef).BoostUntil == 0 && Runner.Teleports == 0 && Effects(start, EffectKind.ShepherdJump).Length == 0,
                 "a replacement body cannot inherit a jump from the original " + actor.GetType().Name);
@@ -562,10 +563,10 @@ internal static partial class Scenarios
         PingForJump();
         int sent = Bus.Sent.Count;
         Runner.RatStateVar.Value = RatController.RatState.Dead;
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         Tick(Time.time + .125f);
         Recruit(Fighter);
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         Require(Effects(sent, EffectKind.ShepherdJump).Length == 0 && Runner.Teleports == 0 && Fighter.Teleports == 0 &&
             Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 0,
             "confirmed death clears both the old jump and the replacement's report cooldown");

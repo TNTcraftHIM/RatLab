@@ -22,7 +22,7 @@ internal sealed class Role
     internal readonly RoleSide Side;
     internal readonly RoleDuty Duty;
     internal readonly int MinRats;
-    internal readonly bool Repeatable, Passive, OwnCooldown, SharesCooldown;
+    internal readonly bool Repeatable, Passive, OwnCooldown, SharesCooldown, Recruited;
     internal readonly RoleNumber Cooldown, Duration;
     internal readonly RoleReserve Reserve;
     internal readonly Situation AllowWhile, BlockWhile;
@@ -45,6 +45,7 @@ internal sealed class Role
         Duty = info.Duty;
         MinRats = info.MinRats;
         Repeatable = info.Repeatable;
+        Recruited = info.Recruited;
         Passive = info.Passive;
         OwnCooldown = info.OwnCooldown;
         SharesCooldown = Shares(info);
@@ -66,14 +67,15 @@ internal sealed class Role
 
     internal void Bind(ConfigFile config) => config.BindOptions(file =>
     {
-        Enabled = file.Bind(Name, "Enabled", true, new ConfigDescription(Words[Name]));
+        if (!Recruited)
+            Enabled = file.Bind(Name, "Enabled", true, new ConfigDescription(Words[Name]));
         Settings = Numbers.Select(number => file.Bind(Name, number.Key, number.Initial, new ConfigDescription(
             Words[Name + "." + number.Key], new AcceptableValueRange<int>(number.Min, number.Max)))).ToArray();
     });
 
-    // 厨师不填冷却就用房主调的通用冷却。被动和用储备的没有冷却可填。
+    // 厨师不填冷却就用房主调的通用冷却。策反来的内鬼报点也用这一份。被动和用储备的没有冷却可填。
     internal static bool Shares(RoleInfo info) =>
-        info.Side == RoleSide.Chef && info.Cooldown == null && !info.Passive && info.Reserve == null;
+        (info.Side == RoleSide.Chef || info.Recruited) && info.Cooldown == null && !info.Passive && info.Reserve == null;
 
     internal static IEnumerable<RoleNumber> List(RoleInfo info) =>
         new[] { info.Cooldown, info.Duration, info.Reserve?.Seconds, info.Reserve?.Rest, info.Reserve?.Refill }

@@ -118,13 +118,6 @@ internal static partial class ChefSkills
             return RecallGun(chef);
         if (RequiresAim(style))
             return false;
-        if (style == ChefStyle.Shepherd)
-        {
-            if (!Shepherd.Begin(chef))
-                return false;
-            Stealth.Break(chef);
-            return true;
-        }
         if (style == ChefStyle.Cloak)
         {
             bool entering = !Cloak.IsActive(chef);
@@ -157,7 +150,6 @@ internal static partial class ChefSkills
     public static bool Tick()
     {
         bool changed = Cloak.Tick();
-        changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
         changed |= Duel.Tick();
         return changed;
@@ -173,7 +165,7 @@ internal static partial class ChefSkills
             frame.CarryBoost = _carryBoost;
             if (frame.Style == ChefStyle.Gunslinger)
                 frame.GunRecallUntil = _cooldown.GunRecallUntil;
-            if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
+            if (frame.Style != ChefStyle.Cloak)
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
                 frame.Cooldown = _cooldown.Duration;

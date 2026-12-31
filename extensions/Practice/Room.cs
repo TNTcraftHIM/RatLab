@@ -966,7 +966,13 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Round.Active || TrainingRules.KitchenCourse(Current) || GamblerLesson && !Exercises.Chef.IsControlled)
             return false;
-        if (!ChefSkills.Begin(Exercises.Chef))
+        if (Session.Style == ChefStyle.Shepherd)
+        {
+            if (!Shepherd.Begin(Exercises.Chef))
+                return false;
+            Stealth.Break(Exercises.Chef);
+        }
+        else if (!ChefSkills.Begin(Exercises.Chef))
             return false;
         Refresh();
         return true;

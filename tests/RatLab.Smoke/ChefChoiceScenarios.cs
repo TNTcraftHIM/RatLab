@@ -264,8 +264,7 @@ internal static partial class Scenarios
             Require(Last(Chef).Style == ChefStyle.Shepherd && !Chef.HeldRat && Last(Chef).MoleOwnerPlusOne == 0,
                 "the local chef opens with Shepherd and no recruit or ping");
             int denials = UiProbe.Denials;
-            InputController.instance.sprint = true;
-            Tick(Time.time);
+            PressShift();
             Require(UiProbe.Denials == denials + 1 && Last(Chef).Wait == 0,
                 "empty-handed Shift without a ping cannot confirm the first style");
             if (timeout)

@@ -108,7 +108,6 @@ internal static class RoleIntro
             double interval = tuning.HuntIntervalTenths / 10d;
             return id switch
             {
-                "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
                 "style.hunter" => Copy.Format(id, button, second, tuning.HuntSeconds),
                 "style.hunter.tip" => Copy.Format(id, button, second, interval, 2 * interval),
                 "style.gunslinger" => Copy.Format(id, button, second, tuning.DuelSeconds, tuning.DuelShots),
@@ -127,7 +126,6 @@ internal static class RoleIntro
         {
             Job.None when wildcard => "job.gap",
             Job.Glider when tuning.GlideSprint == 0 || second == NativeHud.Unbound => "job.glide-only",
-            Job.Chef when frame.Style == ChefStyle.Shepherd && tuning.MoleBoost == 0 => "style.shepherd-recruit",
             _ => key
         };
         string action = Line(actionKey, first);

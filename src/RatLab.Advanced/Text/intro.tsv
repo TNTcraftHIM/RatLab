@@ -8,16 +8,11 @@ job.medium	空手按 {0} 离体。靠近紫色原身再按归位，剩 4 秒可�
 job.medium.tip	靠近青绿色鼠尸按 {0} 借尸。首次死亡后，可借另一只鼠的尸体还魂一次	Press {0} by a teal corpse to possess it. After your first death, revive once in another rat's corpse.
 job.puppeteer	空手按 {0} 披上瞄准的物品，或用队友、鼠尸伪装。昏迷队友也行	Press {0} empty-handed to wear an item or mimic a teammate or corpse. Stunned teammates work too.
 job.puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或掀碗时，你加速 2 秒	Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
-job.mole	你和厨师一起赢。厨师放手后，按 {0} 标记眼前的鼠	Win with the chef. Once released, press {0} to ping rats in sight.
-job.mole.tip	吃完食物能更快报点。厨师传送时你不动，也不掉物	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 job.gap	现在没有技能，先做任务或救队友。没有可借的技能时，整局都抽空	No skill now. Do tasks or free teammates. If no skills are available, every draw is blank.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.
 style.none.tip	留意任务声，拦住前来救援的鼠	Listen for tasks and intercept rescuers.
 style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	Press {0} empty-handed to vanish. Once hidden, press again or {1} to reappear.
 style.cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
-style.shepherd	抱住清醒鼠按 {0} 策反，再按交互键放手。空手追报点会加速	Press {0} to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.
-style.shepherd-recruit	抱住清醒鼠按 {0} 策反，再按交互键放手。抱另一只可换内鬼	Press {0} to recruit an awake rat you're holding, then Use to let go. Recruit another to switch Moles.
-style.shepherd.tip	报点后 {2:0.#} 秒内按 {0} 传到最近的可用报点旁。可带枪和物品，不能带鼠	After the Mole pings, press {0} within {2:0.#}s to teleport to the closest safe ping. Take a gun or item, leave the rat.
 style.hunter	空手按 {0} 追猎 {2} 秒。循迹加速，笼内有鼠时更快	Press {0} empty-handed to hunt for {2}s. You speed up along tracks, even more with rats caged.
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
 style.gunslinger	空手按 {0} 召回枪。持枪按 {0} 发激光，沾到鼠就决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. With it, {0} fires a laser. Touch a rat to duel ({2}s, ammo {3}).

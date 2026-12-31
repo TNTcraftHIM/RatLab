@@ -29,7 +29,7 @@ internal static partial class NativeHud
     internal static string Line(RoleSheet sheet, string row)
     {
         bool missing = false;
-        string text = sheet.Fill(sheet.Role.Words[row], input =>
+        string text = sheet.Fill(sheet.Role.Words.Contains(row) ? sheet.Role.Words[row] : row, input =>
         {
             string key = HudArt.Binding(input);
             missing |= key == Unbound;
@@ -53,7 +53,7 @@ internal static partial class NativeHud
         // 厨师常常抱着鼠等冷却，这时先写还剩几秒。身体不归自己管的那几种情形才排在倒计时前面。用储备的没有倒计时。
         if (cooling && role.Reserve == null)
             reason &= Situation.Away | Situation.Held | Situation.Caged | Situation.Ghost;
-        string own = reason == Situation.None && !cooling && active == 0f ? view.BlockedBy : null;
+        string own = reason == Situation.None && !cooling ? view.BlockedBy : null;
         // 主动职业眩晕时不会画到这里，保留自己那条的被动职业会。
         bool free = reason == Situation.None && !cooling && own == null && !(role.Passive && RatStatus.Stunned(actor));
         bool ready = free && !role.Passive;
@@ -72,13 +72,13 @@ internal static partial class NativeHud
         if (!refresh)
             return;
 
-        string key = role.Passive || (!ready && active == 0f) ? null : HudArt.Binding(input);
+        string key = role.Passive || (!ready && (active == 0f || own != null)) ? null : HudArt.Binding(input);
         _primary.Tint(SkillColor(free && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Line(sheet, line).Replace("{target}", Target(view)) : null;
         if (OwnBar(role))
         {
             value = view.Status;
-            hint ??= own != null ? Line(sheet, own) : "";
+            hint ??= own != null ? (own.Length == 0 || sheet == null ? "" : Line(sheet, own)) : "";
         }
         else if (reason != Situation.None)
         {
@@ -89,7 +89,7 @@ internal static partial class NativeHud
         else if (own != null)
         {
             value = view.Status ?? Text["blocked.unavailable"];
-            hint = Line(sheet, own);
+            hint = own.Length == 0 || sheet == null ? "" : Line(sheet, own);
         }
         else
         {

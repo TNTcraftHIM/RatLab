@@ -261,12 +261,7 @@ internal static class LocalView
         // 准星下是谁要在按键之前问好，按下那一刻发给房主。
         RoleRuntime.TickView();
         if (RoleRuntime.Of(_state) is { } role)
-        {
             PressRole(role);
-            return;
-        }
-        if (_state.Job == Job.Mole && AcceptInput)
-            Shepherd.SendReport();
     }
 
     // 登记过的职业不分鼠和厨师，都从这里按。能不能放和技能条问的是同一处。
@@ -342,7 +337,6 @@ internal static class LocalView
         bool ready = _state.Style switch
         {
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
-            ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
             _ => !chef.IsHoldingItem
         };
         // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。

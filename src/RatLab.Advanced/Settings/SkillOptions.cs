@@ -109,15 +109,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.CloakSpeed), "skill.cloak-speed",
                 _values.CloakSpeed, SkillRanges.CloakSpeed, n => _values.CloakSpeed = n)
         };
-        _chefs[ChefStyle.Shepherd] = new[]
-        {
-            Bind(nameof(Tuning.MoleSwapTenths), "skill.mole-swap",
-                _values.MoleSwapTenths, SkillRanges.MoleSwapTenths, n => _values.MoleSwapTenths = n, 10),
-            Bind(nameof(Tuning.MoleFood), "skill.mole-food",
-                _values.MoleFood, SkillRanges.MoleFood, n => _values.MoleFood = n),
-            Bind(nameof(Tuning.MoleBoost), "skill.mole-boost",
-                _values.MoleBoost, SkillRanges.MoleBoost, n => _values.MoleBoost = n)
-        };
         _chefs[ChefStyle.Hunter] = new[]
         {
             Bind(nameof(Tuning.HuntSeconds), "skill.hunt-time",
@@ -190,7 +181,6 @@ internal sealed class SkillOptions
         panel.Note(style switch
         {
             ChefStyle.Cloak => Text.Label(key, _values.CloakCd, _values.CloakEnterTenths / 10f, _values.CloakExitTenths / 10f),
-            ChefStyle.Shepherd => Text.Label(key, _values.MoleSwapTenths / 10f),
             ChefStyle.Hunter => Text.Label(key, _values.HuntIntervalTenths / 10f),
             ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),
             _ => Text.Label(key)
