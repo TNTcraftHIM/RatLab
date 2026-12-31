@@ -425,9 +425,9 @@ internal static partial class Scenarios
             !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化"),
             "only the two current English feature switches are actionable on the module home");
         OpenFeature("Versus roles");
-        Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
+        Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && UiProbe.Toggles["Poisoned bait alert"] &&
             UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
-            !UiProbe.Toggles["Quick poisoning"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
+            UiProbe.Toggles["Quick poisoning"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
             settings["map.fast-poison"].Contains("0.8s") && settings["map.fast-poison"].Contains("3s") &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Notes.Contains(settings["map.cage-check"]) &&
             settings["map.cage-check"].Contains("0.3") &&
@@ -438,7 +438,7 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles.ContainsKey("Cage timing check") &&
             UiProbe.Notes.Contains(settings["map.cage-check"]) && settings["map.cage-check"].Contains("0.3") &&
-            !UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
+            UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
             settings["map.fast-poison"].Contains("0.8 秒") && settings["map.fast-poison"].Contains("3 秒") &&
             !Draw("Cage timing check") && !Draw("Quick poisoning"),
             "cage timing and both poison durations switch language without changing the saved preset");

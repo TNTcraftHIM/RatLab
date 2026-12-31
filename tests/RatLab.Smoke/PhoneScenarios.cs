@@ -43,7 +43,7 @@ internal static partial class Scenarios
             Draw();
             Require(PhoneMatches(guest, number) && TaskScene.PhoneShows == shows && messages.Sent.Count == 0 &&
                 Decode<Frame>(UiProbe.LocalFrame).Features == (packet.Length == TaskFrameBytes
-                    ? TaskFeatures.Phone : TaskFeatures.Phone | TaskFeatures.CageCheck),
+                    ? TaskFeatures.Phone : TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.FastPoison),
                 "neither a duplicate nor an attempted mid-round switch redraws the number or sends a request");
             Game.CurrentGameState.Value = GameState.InLobby;
             Require(StockPhone(guest), "leaving restores the guest's native target and removes the label");
@@ -71,12 +71,12 @@ internal static partial class Scenarios
             pool.Value = random.Value = false;
             int shows = TaskScene.PhoneShows;
             BeginServiceRound(goals);
-            Require(Last(Fighter).Layout >> 3 != 0 && Last(Fighter).Features == TaskFeatures.CageCheck &&
+            Require(Last(Fighter).Layout >> 3 != 0 && Last(Fighter).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) &&
                 StockPhone(phone) && TaskScene.PhoneShows == shows, "random placement works without random dialing");
             sites.Value = ritual.Value = false;
             random.Value = true;
             BeginServiceRound(goals);
-            Require(Last(Fighter).Layout == 0 && Last(Fighter).Features == (TaskFeatures.Phone | TaskFeatures.CageCheck) &&
+            Require(Last(Fighter).Layout == 0 && Last(Fighter).Features == (TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.FastPoison) &&
                 Game.GoalIsActive(GameGoal.PrankCall) && PhoneMatches(phone, phone.WantedNumber),
                 "the native phone uses the displayed number even when all placement and expansion options are off");
 
@@ -93,12 +93,12 @@ internal static partial class Scenarios
             BeginServiceRound(goals);
             TaskScene.PhonePaperReady = true;
             Tick(Time.time + 1);
-            Require(StockPhone(phone) && TaskScene.PhoneShows == shows + 1 && Last(Runner).Features == TaskFeatures.CageCheck &&
-                StatePackets(sent, MatchOption("Enabled").Value).All(packet => DecodeSnapshot(packet).Features == TaskFeatures.CageCheck),
+            Require(StockPhone(phone) && TaskScene.PhoneShows == shows + 1 && Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) &&
+                StatePackets(sent, MatchOption("Enabled").Value).All(packet => DecodeSnapshot(packet).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison)),
                 "an unavailable host note keeps every recipient on stock dialing from the first frame through recovery");
             TaskScene.Phones = new[] { phone, new PhoneInteractable() };
             BeginServiceRound(goals);
-            Require(StockPhone(phone) && StockPhone(TaskScene.Phones[1]) && Last(Chef).Features == TaskFeatures.CageCheck,
+            Require(StockPhone(phone) && StockPhone(TaskScene.Phones[1]) && Last(Chef).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison),
                 "an ambiguous host scene cannot select an arbitrary phone");
             TaskScene.Phones = new[] { phone };
             BeginServiceRound(goals);

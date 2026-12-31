@@ -91,7 +91,7 @@ In every case the team shares three revive circle uses. **Shuffle revive circle*
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Enabled` or `Tasks`, the missing switch starts on. The host can turn it off under **F8 → Roles & Tasks**.
 
-The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
+The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `true` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
 
 Roles & Tasks uses `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.57**.
 
