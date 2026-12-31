@@ -35,7 +35,6 @@ ratlab.advanced	Match	Traps
 ratlab.advanced	Match	WatchTenths
 ratlab.advanced	Rats	Fighter
 ratlab.advanced	Rats	Glider
-ratlab.advanced	Rats	Magician
 ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
 ratlab.advanced	Rats	Scout
@@ -95,8 +94,6 @@ ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
 ratlab.advanced	Skills	Stamina
-ratlab.advanced	Skills	SwapCd
-ratlab.advanced	Skills	SwapCost
 ratlab.advanced	Skills	WallCost
 ratlab.advanced	Skills	WarningTenths
 ratlab.advanced	Tarot	Angel
@@ -114,6 +111,9 @@ ratlab.advanced	Tarot	Tower
 ratlab.advanced	Tarot	WheelDown
 ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
+ratlab.advanced	magician	Enabled
+ratlab.advanced	magician	cooldown
+ratlab.advanced	magician	cost
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
 ratlab.advanced	tarot	Enabled

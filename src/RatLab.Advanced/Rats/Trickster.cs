@@ -27,7 +27,7 @@ internal sealed class Trickster : RoleLogic
     };
 
     // 假身在每台电脑上各自到点消失。本局数值开局就发给了全员，都读那一份。
-    internal static float DecoySeconds => RoleRuntime.SheetFor(RoleRuntime.Of(Job.Trickster)).Of(Decoy);
+    internal static float DecoySeconds => RoleRuntime.Number(Job.Trickster, Decoy);
 
     protected override bool OnUse(in RoleUse use) =>
         RatStatus.CanDecoy(Rat) && FieldEffects.TryDecoy(Rat, Heading(Rat, use.Aim));
