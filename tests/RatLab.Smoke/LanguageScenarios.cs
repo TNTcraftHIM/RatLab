@@ -44,8 +44,8 @@ internal static partial class Scenarios
         {
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
-            Require(hud.Format("goals.lock", 15) == "Goals paused 15s" &&
-                hud.Format("goals.paused", 15) == "Goals paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
+            Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" &&
+                hud.Format("goals.paused", 15) == "Tasks paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
                 names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
@@ -316,7 +316,7 @@ internal static partial class Scenarios
             hud.Format("mole.meal", 19).Contains("19%"),
             "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
         Require(hud["action.shepherd-jump"] == (chinese ? "传送到报点" : "Teleport to ping") &&
-            hud["shepherd.ping"].Contains(chinese ? "现在可以传送" : "Teleport now") &&
+            hud.Format("shepherd.callout-ready", 4.7, "[Skill]").Contains(chinese ? "传送" : "Teleport") &&
             teleport.Contains(chinese ? "可带枪" : "gun or item") &&
             teleport.Contains(chinese ? "不能带鼠" : "leave the rat") &&
             hud["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
@@ -588,26 +588,30 @@ internal static partial class Scenarios
             "English utilities retain the independent cage and breath settings");
         OpenPage("Base cooldowns");
         Require(UiProbe.Notes.Contains(settings["skill.chef-note"]) && UiProbe.Steps.Count == 3 &&
-            Draw("8–11 rats (s)+") && Skill(nameof(Tuning.ChefMidCd)).Value == 27,
-            "the English cooldown page edits the middle tier in seconds");
+            settings["skill.chef-mid-cd"] == "10 rats (s)" && settings["skill.chef-large-cd"] == "13+ rats (s)" &&
+            UiProbe.Steps[settings["skill.chef-large-cd"]] == 22 &&
+            Draw(settings["skill.chef-mid-cd"] + "+") && Skill(nameof(Tuning.ChefMidCd)).Value == 27,
+            "the English cooldown page edits the ten-rat value in seconds");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Notes.Contains("基础冷却") && UiProbe.Notes.Contains(settings["skill.chef-note"]) &&
-            UiProbe.Steps["8～11 只鼠（秒）"] == 27 && !Draw("Back to Chef Utilities") &&
-            Draw("8～11 只鼠（秒）-") && Skill(nameof(Tuning.ChefMidCd)).Value == 26,
-            "changing language keeps the edited tier and replaces the old back button");
+            settings["skill.chef-mid-cd"] == "10 只鼠（秒）" && settings["skill.chef-large-cd"] == "13 只鼠起（秒）" &&
+            UiProbe.Steps[settings["skill.chef-mid-cd"]] == 27 && !Draw("Back to Chef Utilities") &&
+            Draw(settings["skill.chef-mid-cd"] + "-") && Skill(nameof(Tuning.ChefMidCd)).Value == 26,
+            "changing language keeps the edited ten-rat value and replaces the old back button");
         BackToPage("厨师通用");
         locale.CurrentLanguage = "English";
         Draw();
         BackToPage("Versus Roles");
         BackToPage("Roles & Tasks");
         OpenFeature("Task variants");
-        Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
+        Require(UiProbe.Toggles["Shuffle task sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
             !UiProbe.Toggles.ContainsKey("Cage timing check") && UiProbe.Toggles.Count == 5 &&
-            !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)") &&
+            settings["map.lock-time"] == "Lock at 7 rats (s)" &&
+            !UiProbe.Toggles["Task lock"] && !UiProbe.Steps.ContainsKey(settings["map.lock-time"]) &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
             "the task page keeps sites and timers separate from roles");
-        Require(UiProbe.Buttons.SetEquals(new[] { "Back to Roles & Tasks", "Reset this page", "More tasks ›", "Shuffle goal sites ›" }) &&
+        Require(UiProbe.Buttons.SetEquals(new[] { "Back to Roles & Tasks", "Reset this page", "More tasks ›", "Shuffle task sites ›" }) &&
             !Draw("Task Variants"), "the English page exposes only the two supported detail links");
         OpenFeature("More tasks");
         Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(settings["pool.draw"]) &&

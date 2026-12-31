@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.ExceptionServices;
 using BepInEx.Bootstrap;
 using HarmonyLib;
 using Unity.Netcode;
@@ -80,7 +79,7 @@ public static class Round
         {
             // Ended 可能已经同步开了下一局，或卸载了 API。外层不能再登记一次。
             int revision = _revision;
-            var errors = End();
+            End();
             if (revision == _revision && ReferenceEquals(__instance, GameManager.instance) && Playing(__instance))
             {
                 _game = __instance;
@@ -91,12 +90,11 @@ public static class Round
                 _stopped = _ =>
                 {
                     if (started == _revision)
-                        Rethrow(End());
+                        End();
                 };
                 _host.OnServerStopped += _stopped;
-                errors = Dispatch(Started, handler => handler(__instance), errors);
+                Dispatch(nameof(Started), Started, handler => handler(__instance));
             }
-            Rethrow(errors);
         }
         finally
         {
@@ -107,14 +105,14 @@ public static class Round
     internal static void Poll(GameManager game)
     {
         if (_game is not null && !IsCurrent(game))
-            Rethrow(End());
+            End();
     }
 
-    private static List<Exception> End()
+    private static void End()
     {
         // 即使 Unity 已销毁原生对象，仍需结清这一次 Started。
         if (_game is null)
-            return null;
+            return;
 
         _host.OnServerStopped -= _stopped;
         _stopped = null;
@@ -122,14 +120,14 @@ public static class Round
         _host = null;
         LastTaunt.Clear();
         Capture.Reset();
-        return Dispatch(Ended, handler => handler());
+        Dispatch(nameof(Ended), Ended, handler => handler());
     }
 
-    // 只向仍属于本局的后续监听器分发。同步调用结束后再把异常交还调用方。
-    private static List<Exception> Dispatch<T>(T listeners, Action<T> invoke, List<Exception> errors = null) where T : Delegate
+    // 监听器异常不能中断原版加载或嘲讽。每次调用前复核局次，避免重开后继续通知旧局。
+    private static void Dispatch<T>(string eventName, T listeners, Action<T> invoke) where T : Delegate
     {
         if (listeners == null)
-            return errors;
+            return;
         int revision = _revision;
         bool ending = _game is null;
         foreach (T listener in listeners.GetInvocationList())
@@ -142,26 +140,18 @@ public static class Round
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
-                (errors ??= new List<Exception>()).Add(error);
+                var method = listener.Method;
+                Debug.LogException(new InvalidOperationException(
+                    $"[RatLab] Round.{eventName} listener {method.DeclaringType?.FullName}.{method.Name} failed.", error));
             }
         }
-        return errors;
-    }
-
-    private static void Rethrow(List<Exception> errors)
-    {
-        if (errors == null)
-            return;
-        if (errors.Count == 1)
-            ExceptionDispatchInfo.Capture(errors[0]).Throw();
-        throw new AggregateException(errors);
     }
 
     internal static void Shutdown()
     {
         try
         {
-            Rethrow(End());
+            End();
         }
         finally
         {
@@ -188,6 +178,6 @@ public static class Round
             return;
 
         LastTaunt[owner] = Time.frameCount;
-        Rethrow(Dispatch(Taunted, handler => handler(rat)));
+        Dispatch(nameof(Taunted), Taunted, handler => handler(rat));
     }
 }

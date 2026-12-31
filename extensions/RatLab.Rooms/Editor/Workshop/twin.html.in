@@ -97,7 +97,8 @@ const en = {
   count:n=>n+" moves", load:"Everyone installs the same full package. Choose Restaurant Versus for 2–4 players, including one human chef. The host opens Maps &amp; Rooms with F8 and sets Map source to Custom maps and Room map to Twin Locks. Challenges use two fixed tasks and no roles. Your restaurant settings stay saved. For an edited map, the host saves <code>BepInEx/config/RatLab/Layouts/Practice.room</code> and selects Host drawing. Solo practice reads <code>Layouts/Practice.room</code>.",
   controls:["Read map","Restart","Expand map","Toggle map","Switch role","Random map"]
 };
-let lang = cn, pick = 2;
+// 从浏览器语言起步，除中文以外都用英文。
+let lang = /^zh\b/i.test(navigator.language) ? cn : en, pick = 2;
 function renderMap(){
   lang.labels.forEach((title,i)=>$("station"+i).textContent=title);
   paths.forEach((_,i)=>$("pair"+i).style.display=i===pick?"inline":"none");

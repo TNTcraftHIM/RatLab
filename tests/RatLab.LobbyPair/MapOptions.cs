@@ -21,7 +21,7 @@ public sealed partial class TrioProbe
         (17, 26, 15, "rooms.gravity-layout", "失重厅"),
         (14, 23, 11, "rooms.dispatch-layout", "三门配货间"),
         (15, 24, 12, "rooms.east-layout", "洗杯后廊"),
-        (7, 17, 1, "rooms.swap", "办公室与仓库对调"),
+        (7, 17, 1, "rooms.swap", "办公室与储藏室对调"),
         (8, 18, 2, "rooms.dining", "前厅长桌横摆"),
         (9, 19, 3, "rooms.swap-dining", "长桌横摆与后场对调"),
         (10, 20, 4, "rooms.central", "长桌居中"),

@@ -782,7 +782,7 @@ internal static partial class Scenarios
             BackToPage("任务异化");
             Require(!Draw("任务内容") && !Draw("咬线换位") && !Draw("酒瓶重量变化") &&
                 !Draw("保险箱缺位提示") && !Draw("电脑题型混排"), "retired controls cannot edit the preset");
-            const string lockTime = "任务锁定（秒）";
+            string lockTime = new RatLab.API.TextTable(_advanced.GetType(), "settings")["map.lock-time"];
             Require(!UiProbe.Toggles["任务锁定"] && UiProbe.Steps.Count == 0,
                 "goal locking starts disabled and hides its duration");
             Require(Draw("任务锁定") && UiProbe.Steps[lockTime] == 30 && Draw(lockTime + "+") &&
@@ -1929,8 +1929,8 @@ internal static partial class Scenarios
         Tick(402);
         CheckCast(before, EffectKind.Scarecrow, Chef);
         var host = Last(Chef);
-        Require(UiProbe.Doubles == 1 && host.Wait == 26 && host.Cooldown == 26 && host.Cue == Cue.None,
-            "a host with eleven rats can use scarecrow at the cage on the twenty-six-second tier");
+        Require(UiProbe.Doubles == 1 && host.Wait == 25 && host.Cooldown == 25 && host.Cue == Cue.None,
+            "a host with eleven rats can deploy the robot at the cage with a 25-second cooldown");
         var door = Game.RatCage.CageDoorInteractable;
         int opens = door.opens;
         InputController.instance.g = true;
@@ -2013,7 +2013,7 @@ internal static partial class Scenarios
         door.Advance(.8f);
         Tick(404.5f);
         host = Last(Chef);
-        Require(UiProbe.Moves == 1 && host.MoveWait == 59.5f && host.Wait == 23.5f && !door.IsTimingVar.Value &&
+        Require(UiProbe.Moves == 1 && host.MoveWait == 59.5f && host.Wait == 22.5f && !door.IsTimingVar.Value &&
             !door.IsOpenVar.Value && door.opens == opens, "a full door hold moves the cage without opening it or spending Shift");
         Require(UiProbe.CageNotices == notices + 1 && UiProbe.LastCageSite == host.CageSite &&
             host.CageSite == (int)Game.RatCage.LocationVar.Value && MinimapCamera.instance.Updates == mapUpdates + 1,
@@ -2147,22 +2147,22 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == before && Last(Chef).Sequence == 1,
             "a duplicate remote action cannot restart an active warning");
         door.Advance(.8f);
-        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 26 && Last(Chef).Cue == Cue.Windup,
+        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 25 && Last(Chef).Cue == Cue.Windup,
             "moving the cage leaves listening intact");
         Tick(411.5f);
         Require(UiProbe.LastCageSite == Last(Runner).CageSite && Last(Runner).CageSite == Last(Chef).CageSite &&
             UiProbe.CageNotices == 2, "a remote chef's move sends the same site to the rat host");
-        Require(Last(Chef).Wait == 25.5f && Last(Chef).MoveWait == 59.5f,
-            "eleven rats set a twenty-six-second cooldown independent of cage movement");
-        Tick(436.9f);
+        Require(Last(Chef).Wait == 24.5f && Last(Chef).MoveWait == 59.5f,
+            "eleven rats set a 25-second cooldown independent of cage movement");
+        Tick(435.9f);
         before = Bus.Sent.Count;
         Request(4, 0);
         Require(Bus.Sent.Count == before && Last(Chef).Cue == Cue.None && Last(Chef).Sequence == 0,
             "a missed scan cannot reveal late movement or start another listen early");
-        Tick(437);
+        Tick(436);
         Request(4, 0);
-        Require(Last(Chef).Sequence == 2 && Last(Chef).Wait == 26 && Last(Chef).MoveWait == 34,
-            "the chef can listen again at twenty-six seconds during the cage cooldown");
+        Require(Last(Chef).Sequence == 2 && Last(Chef).Wait == 25 && Last(Chef).MoveWait == 35,
+            "the chef can listen again at 25 seconds during the cage cooldown");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Tick(470.9f);
         door.StartInteract(Chef);

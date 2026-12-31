@@ -662,11 +662,16 @@ internal static partial class Scenarios
 
     private static void CheckPersonalTimers()
     {
-        SeatPlayers(8, 4);
-        EnterLobby(230);
-        StartRound(231);
-        Request(4, 0);
-        Require(Last(Chef).Wait == 26 && Last(Chef).Cooldown == 26, "eight rats shorten the chef cooldown to twenty-six seconds");
+        foreach (var (rats, seconds) in new[] { (8, 29), (9, 27), (10, 26), (13, 22) })
+        {
+            SeatPlayers((ulong)rats, 4);
+            EnterLobby(230 + (rats - 8) * 2);
+            StartRound(Time.time + 1);
+            Request(4, 0);
+            var opening = Last(Chef);
+            Require(opening.Wait == seconds && opening.Cooldown == seconds,
+                $"a remote chef with {rats} starting rats spends the advertised {seconds} seconds");
+        }
         SeatPlayers(11, 0);
         foreach (var rat in Game.RatControllers)
             rat.CharacterController.transform.position = new Vector3(6);
@@ -1656,15 +1661,15 @@ internal static partial class Scenarios
         Request(4, 0);
         Tick(482.5f);
         Require(Last(Chef).Wait is > 7.95f and <= 8f && Last(Chef).Cooldown == 8 && Last(Chef).Cloak == CloakPhase.None,
-            "cloak recovery stays at eight seconds even in the largest cooldown tier");
+            "cloak recovery stays at eight seconds in a twelve-rat room");
         AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Listen);
         Request(4, 0);
-        Require(Last(Chef).Wait == 22 && Last(Chef).Cooldown == 22 && Last(Chef).Cue == Cue.Windup,
-            "twelve rats still set a twenty-two-second cooldown for listening");
+        Require(Last(Chef).Wait == 23 && Last(Chef).Cooldown == 23 && Last(Chef).Cue == Cue.Windup,
+            "twelve rats set a 23-second cooldown for listening");
         Net.Disconnect(12);
         Game.RatControllers.RemoveAll(rat => rat.OwnerClientId == 12);
         Tick(483.5f);
-        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Wait == 21 && Last(Chef).Cooldown == 22,
+        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Wait == 22 && Last(Chef).Cooldown == 23,
             "dropping to eleven rats does not change the opening cooldown");
         SeatPlayers(15, 4);
         EnterLobby(483.875f);

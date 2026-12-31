@@ -42,7 +42,7 @@ public sealed partial class Panel : BaseUnityPlugin
             name = Text.Format("lobby.player", seat);
         }
         string why = issue.Module == null ? Text["lobby.missing"] :
-            issue.Reported == null ? Text["lobby.disabled"] + " " + ModuleName(issue.Module) :
+            issue.Reported == null ? Text["lobby.missing"] + " " + ModuleName(issue.Module) :
             Text["lobby.mismatch"] + " " + ModuleName(issue.Module) + " " + issue.Reported;
         return name + " · " + why;
     }

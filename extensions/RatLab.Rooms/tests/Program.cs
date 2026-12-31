@@ -121,6 +121,8 @@ internal static class Program
             ("Switchback", 5, 22, "011122003332455566447776", "10010113030012201031211003032101001001")
         };
         Check(RoomCatalog.Count == drawings.Length, "room catalog count");
+        Check(RoomCatalog.HostDrawing == 4 && RoomCatalog.Count < RoomCatalog.HostDrawing,
+            "saved Drawing 4 is reserved for the host map, outside the built-in range");
         for (int i = 1; i <= drawings.Length; i++)
         {
             var (name, bell, valve, rooms, edges) = drawings[i - 1];

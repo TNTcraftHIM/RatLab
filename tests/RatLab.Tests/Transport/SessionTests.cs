@@ -605,6 +605,34 @@ public partial class SessionTests : IDisposable
     }
 
     [Fact]
+    public void SessionKeepsAcceptingTheOpeningShepherdAfterARatLeaves()
+    {
+        _net.ConnectedClients.Add(9, new object());
+        _net.ConnectedClients.Add(11, new object());
+        uint epoch = StartHostRound();
+        var chefs = new ulong[] { 0 };
+        int Rats() => _net.ConnectedClients.Count - chefs.Length;
+        static bool Enabled(ChefStyle style) => style is ChefStyle.Shepherd or ChefStyle.Hunter;
+        var first = JobDraw.Chefs(chefs, Rats(), _ => 0, Enabled)[0];
+        var offer = ChefOffer.Draw(first, Rats(), _ => 0, Enabled);
+        Assert.Equal(ChefStyle.Shepherd, first);
+        Assert.Equal(2, offer.Count);
+        var opening = Match with { Job = Job.Chef, Style = offer.At(1) };
+        Session.Send(0, opening);
+        Assert.Equal(ChefStyle.Shepherd, Assert.Single(LocalView.Received).Style);
+
+        _net.Disconnect(11);
+        Assert.Equal(epoch, Session.Epoch);
+        Assert.Equal(2, Rats());
+        Session.Send(0, opening);
+        Assert.Equal(new[] { opening, opening }, LocalView.Received);
+
+        ChangeState(GameState.InLobby);
+        Assert.NotEqual(epoch, StartHostRound());
+        Assert.Equal(ChefStyle.Hunter, JobDraw.Chefs(chefs, Rats(), _ => 0, Enabled)[0]);
+    }
+
+    [Fact]
     public void OnlyTheHostEndsTheDepartingPlayersGripAndKeepsTheOtherControlsLive()
     {
         _net.ConnectedClients.Add(9, new object());

@@ -36,8 +36,8 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 - **单人练习**的[专用词表](../extensions/Practice/Text)，提供简体中文和英文。[目录](../extensions/Practice/Text/catalog.tsv)维护分组、可展开行和场景说明，[菜单](../extensions/Practice/Text/menu.tsv)维护导航与返回。部分选项名取自[课程](../extensions/Practice/Text/practice.tsv)、[房间](../extensions/Practice/Text/lessons.tsv)和厨师流派名。[练习项目](../extensions/Practice/RatLab.Practice.csproj)复用 Advanced、QoL 和 Rooms 的词表，排除大厅设置用的 `settings.tsv`。
 - **抓捕与救援 → 鼠夹与救援 → 笼门装夹**（Catch & rescue → Traps & rescue → Trap the cage lock）。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。读条中[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键，同时提醒切换会中断开锁。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - [练习手册](../extensions/Practice/README.md)附英文快速入门。游戏内换语言不会重命名「进入练习房」快捷方式。
-- **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
-- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。另有中文[图鉴](../guide/template.html)、中文[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和中英职业速查。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。新装和升级都使用同一份完整包，一并更新指南和编辑器。
+- **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)、[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)都有简中和英文，按浏览器语言起步，页头可切换。编辑器的文字集中在页面里的一张双语表，由[核对脚本](../extensions/RatLab.Rooms/Editor/verify-room-editor.cjs)检查有没有漏译。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，按钮名和编辑器的英文界面一致。
+- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。另有中文[图鉴](../guide/template.html)、中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和中英职业速查。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。新装和升级都使用同一份完整包，一并更新指南和编辑器。
 - **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页已列入[完整包清单](../eng/package.py)，也能单独生成。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
@@ -66,7 +66,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 模组状态、模块详情 | Mod status, Module details | 先看全员报告概况，再逐人核对已上报的版本 |
 | 未检测到、未上报 | Not detected, Not reported | 前者没有可比较的报告，后者的报告中没有该模块 |
 | 报警前等待（秒） | Time to alert (s) | 机器厨师连续看见同一只鼠的等待时间，默认 0.6 秒。等候结束、贴近并扣住鼠才报警 |
-| 任务暂停 | Goals paused | 开始时通知一次。倒计时紧随左上角的短任务清单，打开任务书或没有短清单时独立显示在左上角。瞄准被暂停的目标时，右下交互行也显示剩余秒数 |
+| 任务暂停 | Tasks paused | 开始时通知一次。倒计时紧随左上角的短任务清单，打开任务书或没有短清单时独立显示在左上角。瞄准被暂停的目标时，右下交互行也显示剩余秒数 |
 | 放出分身 | Send decoys | 欺诈师一次放出最多六只，分身时长与冲刺加速时长分开调整。藏在碗下时改为「放出假碗」（Send decoy bowls） |
 | 警觉 | Vigilance | 侦察员的开局提示与房规说明。技能生效时仅显示厨师来向的亮边，主动技能键仍是「侦察」 |
 | 挣扎 | Struggle | 右下角原版嘲讽键。被抱时每两次有效按键拉扯一次。能换位时优先显示换位 |
@@ -89,7 +89,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 传送到报点 | Teleport to ping | `action.shepherd-jump` 显示动作名，`shepherd.callout-ready` 提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
 | 暂无落点，限时内可重试 | No safe spot. Try again before time runs out. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
-| 分析脚印、本轮已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
+| 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。发动前有笼鼠时，`hunt.preview` 系列用房主最近发来的 `HuntTier`预览加成。发动后显示实际关押数，超过 3 只时提示只按 3 只计。追猎中关押至少 3 只时另显示 `hunt.silent` |
 | 枪手、发起决斗、召回枪 | Gunslinger, Duel, Recall gun | [枪手](design.md#枪手)持枪按冲刺键发起决斗，空弹也能挑战。空手时按召回条件显示「召回枪」 |
 | 放逐者、放逐 | Exiler, Banish | [选人小圈](design.md#枪手和放逐者怎么选人)在放逐者空手或枪手持枪、能选人时显示。圈只表示近处的最大偏角 2°，远处仍受 22 厘米横向限制。空地也会显示，召回和决斗射击时隐藏 |
@@ -135,7 +135,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 保留原布局、随机、靠厨房开洞、靠窗开洞 | Original layout, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
 | 自制地图、拼房地图、房主自带图 | Custom maps, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
-| 随机任务点 | Shuffle goal sites | 左侧名称打开范围，右侧开关控制整组。设备固定时不再单列保险箱开关 |
+| 随机任务点 | Shuffle task sites | 左侧名称打开范围，右侧开关控制整组。设备固定时不再单列保险箱开关 |
 | 随机电话号码 | Random phone number | `host.random-phone` 独立于随机任务点。`map.random-phone` 提醒每局重抽号码，照电话旁的便签拨号 |
 | 扩展任务池 | More tasks | 点名称查看四项候选，右侧开关控制整组。默认选中 4/4，勾选后仍需抽中。关闭任务异化时预设可改，界面不报生效数量 |
 | 扩展任务优先 | Prioritize extra tasks | `pool.priority` 默认关，不计入候选数。开局前两项都没有扩展任务且有可替换的位置时，才从勾选的可用任务中随机补一项 |
@@ -184,7 +184,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 
 示例使用 [API](api.md) 的 `RatLab.API` 命名空间。注册入口时用插件 GUID 和词表键，避免把翻译后的标题用作路径。长期持有词表实例，在绘制或发出通知时再取值。缓存翻译后的字符串需要跟随语言和字体刷新。若只在开局时提示一次，不要为切语言再播一遍。
 
-示例中的说明行通过 `Copy.Label` 传入带键的 [Caption](../src/RatLab.API/Caption.cs)。直接传已经格式化的字符串只会同步原文。可复用其他注册词表中的角色名，见[接口与参数](api.md#可翻译的界面)。数字仍取房主给出的值，客机无需执行插件的房规回调。
+示例中的说明行通过 `Copy.Label` 传入带键的 [Caption](../src/RatLab.API/Caption.cs)。直接传已经格式化的字符串只会同步原文。跨词表引用见[接口与参数](api.md#可翻译的界面)。数字仍取房主给出的值，客机无需执行插件的房规回调。
 
 ## 验收
 

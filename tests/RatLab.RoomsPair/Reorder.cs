@@ -84,8 +84,20 @@ public sealed partial class TrioProbe
         int code = ReorderRoom == 11 ? ActualRoom : ComboCode;
         int layout = code switch
         {
-            0 => 0, >= 17 and <= 20 => code - 16, 21 => 8, 22 => 9, 23 => 11, 24 => 12, 25 => 13, 26 => 15,
-            27 => 17, 28 => 21, 29 => 22, 30 => 23, 31 => 16, _ => -1
+            0 => 0,
+            >= 17 and <= 20 => code - 16,
+            21 => 8,
+            22 => 9,
+            23 => 11,
+            24 => 12,
+            25 => 13,
+            26 => 15,
+            27 => 17,
+            28 => 21,
+            29 => 22,
+            30 => 23,
+            31 => 16,
+            _ => -1
         };
         bool kitchen = layout is 13 or 16;
         var sync = Rooms("RoomsPlugin", "_sync");

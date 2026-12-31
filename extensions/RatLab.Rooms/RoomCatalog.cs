@@ -9,7 +9,8 @@ namespace RatLab.Rooms;
 internal static class RoomCatalog
 {
     internal const int Count = 3;
-    internal const int HostDrawing = Count + 1;
+    // 已保存的 [Match] Drawing = 4 始终表示房主自带图。
+    internal const int HostDrawing = 4;
     private const int HostRange = 0x4000_0000, SerialMask = 0x1fff_ffff;
     private static int _serial = Guid.NewGuid().GetHashCode() & SerialMask;
 

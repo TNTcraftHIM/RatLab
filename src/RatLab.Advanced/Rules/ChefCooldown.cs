@@ -5,12 +5,27 @@ namespace RatLab.Advanced;
 /// <summary>主技能默认按开局鼠数计时，赌徒用自己的冷却。召枪另计，只有拿到枪才消耗。</summary>
 internal sealed class ChefCooldown
 {
+    internal const int SmallRats = 7, MidRats = 10, LargeRats = 13;
+
     private double _readyAt;
     public float Duration { get; }
     public double GunRecallUntil { get; private set; }
 
-    public ChefCooldown(int rats) => Duration = rats >= 12 ? Tuning.Current.ChefLargeCd :
-        rats >= 8 ? Tuning.Current.ChefMidCd : Tuning.Current.ChefCd;
+    public ChefCooldown(int rats)
+    {
+        var tuning = Tuning.Current;
+        Duration = rats switch
+        {
+            <= SmallRats => tuning.ChefCd,
+            < MidRats => Interpolate(tuning.ChefCd, tuning.ChefMidCd, rats - SmallRats, MidRats - SmallRats),
+            < LargeRats => Interpolate(tuning.ChefMidCd, tuning.ChefLargeCd, rats - MidRats, LargeRats - MidRats),
+            _ => tuning.ChefLargeCd
+        };
+    }
+
+    // 只在相邻的两个预设之间取最近整秒，保留房主自定义的升降方向。
+    private static int Interpolate(int from, int to, int step, int span) =>
+        (from * (span - step) + to * step + span / 2) / span;
 
     // 抱鼠时缩短送笼路程所花的时间。空手追逐不增加移速。
     public static byte CarryPercent(int rats) => rats >= 12 ? (byte)35 :

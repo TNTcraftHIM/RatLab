@@ -105,7 +105,8 @@ function Expand-LobbyNotes([string]$Wire, [string[]]$CompactModules, [hashtable]
     $compact = $false
     for ($i = 0; $i -lt $rows.Length; $i++) {
         $row = $rows[$i]
-        if ($row.StartsWith("P`t") -and $row -cmatch '^P\t(ratlab\.[a-z]+)\t') {
+        # A top-level page names the module. A nested path keeps its parent's translation table.
+        if ($row.StartsWith("P`t") -and $row -cmatch '^P\t([^/\t]+)\t') {
             $owner = $Matches[1]
             $compact = $owner -cin $CompactModules
         }

@@ -714,7 +714,10 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"自动显示 {duration} 秒，无需确认", (budget.HERE / "template.html").read_text(encoding="utf-8"))
         lock = next(i for i in self.ideas if i["name"] == "任务锁定")
         self.assertIn("默认关闭", lock["play"])
-        self.assertIn(f"默认锁定 {seconds} 秒", lock["play"])
+        self.assertIn(f"7 只鼠时的锁定时长，默认 {seconds} 秒", lock["play"])
+        for text in (lock["play"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
+            self.assertIn("1、7、15 只鼠分别锁定 27、30、34 秒", text)
+            self.assertIn("1/60", text)
         self.assertIn(f"每 {meal}% 饱食度缩短 1 秒报点冷却", self.moves["mole.report"]["cost"])
 
     def test_scout_alert_has_no_reserve_and_cannot_be_priced_as_a_scan(self):
@@ -1070,7 +1073,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(index["[Match] " + key], home + " → " + title)
         names = [home + " → " + title for _, title in children]
         self.assertEqual([path for path in index.values() if path in names], names)
-        self.assertTrue(index["[Match] GoalLockSeconds"].startswith(home + " → 任务锁定（秒）"))
+        self.assertTrue(index["[Match] GoalLockSeconds"].startswith(home + " → 7 只鼠锁定（秒）"))
         self.assertNotIn("page.content", host)
         for key in ("Puzzles", "ShuffleCables", "BottleWeight", "SafeSum",
                     "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"):
@@ -1192,7 +1195,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] Mode"], root + "原版餐厅 · 自制地图 · 原版餐厅默认保持原图。" + table["rooms.challenge"][0])
         self.assertEqual(index["[Match] Room"].splitlines(), [
             restaurant + "随机大改 · 开放厨房 · 失重厅",
-            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与仓库对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌"
+            restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌"
             " · 血月烛海 · 巨人宴厅 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家",
             restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间",
         ])
@@ -1283,15 +1286,15 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(labels["rooms." + key], guide)
 
     def test_host_map_instructions_match_the_path_and_size_accepted_by_rooms(self):
-        rooms = budget.HERE.parent / "extensions/RatLab.Rooms"
-        templates = (rooms / "RoomTemplates.cs").read_text(encoding="utf-8")
-        sync = (rooms / "RoomSync.cs").read_text(encoding="utf-8")
-        self.assertIn("BepInEx.Paths.ConfigPath", sync)
-        self.assertIn('TryRead(seed, "Practice", Path.Combine(configRoot, "RatLab")', templates)
-        self.assertIn('Path.Combine(root, "Layouts")', templates)
-        self.assertIn('Path.Combine(directory, name + ".room")', templates)
+        extensions = budget.HERE.parent / "extensions"
+        templates = (extensions / "RatLab.Rooms/RoomTemplates.cs").read_text(encoding="utf-8")
+        sync = (extensions / "RatLab.Rooms/RoomSync.cs").read_text(encoding="utf-8")
+        layout = (extensions / "RatLab.MapLoader/RoomLayout.cs").read_text(encoding="utf-8")
         self.assertEqual(build.HOST_MAP, "BepInEx/config/RatLab/Layouts/Practice.room")
-        limit = re.search(r"\bMaxBytes\s*=\s*(\d+);", templates)[1]
+        self.assertIn("BepInEx.Paths.ConfigPath", sync)
+        for part in ("RatLab", "Layouts", "Practice", ".room"):
+            self.assertIn(f'"{part}"', templates)
+        limit = re.search(r"public const int MaxBytes = (\d+);", layout)[1]
         self.assertIn(f"最多 {limit} 字节", (budget.HERE / "template.html").read_text(encoding="utf-8"))
 
     def test_sentry_delay_is_the_only_host_slider_outside_synced_tuning(self):
@@ -1303,6 +1306,25 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("FighterTugs", fields)
         self.assertNotIn("WatchTenths", fields)
         self.assertIn("守望者 → 报警前等待", index["[Match] WatchTenths"])
+
+    def test_reference_table_matches_the_default_cooldowns_and_hunt_floor(self):
+        values = build.tuning_defaults()
+        presets = build.chef_presets(values)
+        self.assertEqual(presets, [(7, 30), (10, 26), (13, 22)])
+        normal = [30, 29, 27, 26, 25, 23, 22]
+        hunting = [24, 24, 24, 24, 24, 23, 22]
+        self.assertEqual(build.chef_times(presets), normal)
+        rows = list(build.cooldown_rows(presets, values["HuntSeconds"]))
+        self.assertEqual(len(rows), len(normal))
+        for rats, row, base, reduced in zip(range(7, 14), rows, normal, hunting):
+            self.assertIn(f">{rats} 只", row)
+            self.assertIn(f"<td>{base}</td><td>{reduced}</td>", row)
+        for key in ("listen.ping", "scarecrow.double", "shepherd.jump", "hunter.hunt",
+                    "gunslinger.duel", "exile.banish", "mole.report"):
+            self.assertIn("按开局鼠数计算基础冷却", self.moves[key]["cost"], key)
+        template = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        self.assertIn("6 / 8 / 12 只鼠起分别加速 15% / 25% / 35%", template)
+        self.assertIn("__COOLDOWN_ROWS__", template)
 
     def test_hunt_defaults_and_drain_cap_match_the_room_rules(self):
         rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
@@ -1438,7 +1460,7 @@ class CatalogueTests(unittest.TestCase):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
         self.assertEqual([idea["name"] for idea in styles if idea.get("revealCooldown") == 8], ["隐行者"])
         self.assertEqual([idea["name"] for idea in styles if idea.get("recruitsMole")], ["牧羊人"])
-        self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 2})
+        self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 3})
         cloak, = self.by_id["cloak"]["moves"]
         self.assertEqual(cloak["budget"]["F"], 2)
         tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")

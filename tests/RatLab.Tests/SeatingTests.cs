@@ -13,25 +13,25 @@ public class SeatingTests
     public void LoadingRampKeepsTheRitualClearWithoutChangingOtherLayouts()
     {
         foreach (bool storageCage in new[] { false, true })
-        foreach (int previous in Enumerable.Range(0, Seating.Altars + 1))
-        {
-            int[] allowed = Enumerable.Range(1, Seating.Altars)
-                .Where(n => n != Math.Max(1, previous) && n != 5 && n != 6 && (!storageCage || n != 3)).ToArray();
-            for (int i = 0; i < allowed.Length; i++)
+            foreach (int previous in Enumerable.Range(0, Seating.Altars + 1))
             {
-                int calls = 0;
-                int Pick(int count)
+                int[] allowed = Enumerable.Range(1, Seating.Altars)
+                    .Where(n => n != Math.Max(1, previous) && n != 5 && n != 6 && (!storageCage || n != 3)).ToArray();
+                for (int i = 0; i < allowed.Length; i++)
                 {
-                    Assert.Equal(allowed.Length, count);
-                    calls++;
-                    return i;
+                    int calls = 0;
+                    int Pick(int count)
+                    {
+                        Assert.Equal(allowed.Length, count);
+                        calls++;
+                        return i;
+                    }
+                    int drawn = Seating.Draw(false, true, previous, Pick, storageCage, eastRamp: true);
+                    Assert.Equal(1, calls);
+                    Assert.Equal(allowed[i], Seating.Site(drawn, 0));
+                    Assert.True(Seating.FitsMap(drawn, false, true, eastRamp: true));
                 }
-                int drawn = Seating.Draw(false, true, previous, Pick, storageCage, eastRamp: true);
-                Assert.Equal(1, calls);
-                Assert.Equal(allowed[i], Seating.Site(drawn, 0));
-                Assert.True(Seating.FitsMap(drawn, false, true, eastRamp: true));
             }
-        }
 
         Assert.True(Seating.FitsMap(0, false, true, eastRamp: true));
         Assert.True(Seating.FitsMap(Seating.Compose(5, 0), false, true));

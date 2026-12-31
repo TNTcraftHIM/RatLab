@@ -426,7 +426,8 @@ internal static partial class Scenarios
         var master = MatchOption("ExpandedGoals");
         var walls = MatchOption("ShuffleWalls");
         walls.Value = false;
-        Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw("任务锁定（秒）+") &&
+        string lockTime = new RatLab.API.TextTable(_advanced.GetType(), "settings")["map.lock-time"];
+        Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw(lockTime + "+") &&
             Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
         OpenFeature("扩展任务池");
         var defaults = new[] { false, true, true, true, true };

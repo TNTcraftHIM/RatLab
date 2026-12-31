@@ -12,7 +12,7 @@ internal sealed class HostOptions
     internal static readonly TextTable Text = new(typeof(HostOptions), "settings");
 
     private const int DefaultSlots = 3;
-    private const int DefaultGoalLockSeconds = 30, MaxGoalLockSeconds = 60;
+    private const int DefaultGoalLockSeconds = 30;
 
     private sealed class Option
     {
@@ -76,7 +76,7 @@ internal sealed class HostOptions
         _randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone");
         _goalLock = new Option(config, "Match", "GoalLock", "host.lock", false);
         _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
-            new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, MaxGoalLockSeconds)));
+            new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, GoalLockRules.MaxSeconds)));
         _expandedGoals = new Option(config, "Match", "ExpandedGoals", "host.expanded-goals", detail: GoalChoices);
         _priority = new Option(config, "Match", "GoalPriority", "pool.priority", false);
         _ovens = new Option(config, "Match", "GoalOvens", "pool.ovens");
@@ -104,7 +104,7 @@ internal sealed class HostOptions
     public bool Ritual => Tasks && _ritual.Enabled;
     public bool RandomPhone => Tasks && _randomPhone.Enabled;
     public int WatchTenths => _skills.Watch.Value;
-    private int LockDuration => Math.Min(MaxGoalLockSeconds, Math.Max(1, _goalLockSeconds.Value));
+    private int LockDuration => Math.Min(GoalLockRules.MaxSeconds, Math.Max(1, _goalLockSeconds.Value));
     public int GoalLockSeconds => Tasks && _goalLock.Enabled ? LockDuration : 0;
     public bool ExpandedGoals => Tasks && _expandedGoals.Enabled;
     public bool GoalPriority => ExpandedGoals && _priority.Enabled;
@@ -300,7 +300,7 @@ internal sealed class HostOptions
             _goalLockSeconds.Value = DefaultGoalLockSeconds;
         if (_goalLock.Enabled)
         {
-            int seconds = panel.Step(Text.Label("map.lock-time"), LockDuration, 1, MaxGoalLockSeconds);
+            int seconds = panel.Step(Text.Label("map.lock-time"), LockDuration, 1, GoalLockRules.MaxSeconds);
             if (seconds != LockDuration)
                 _goalLockSeconds.Value = seconds;
         }

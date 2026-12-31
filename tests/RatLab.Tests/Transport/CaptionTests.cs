@@ -43,18 +43,54 @@ public sealed class CaptionTests : IDisposable
     }
 
     [Fact]
-    public void BaseCooldownsTranslateWithoutChangingTheOpeningRatCountBands()
+    public void BaseCooldownsExplainHowStartingRatCountsBetweenSettingsAreHandled()
     {
         var page = _settings.Label("page.cooldowns");
         var note = _settings.Label("skill.chef-note");
         Assert.Equal("基础冷却", page.Value);
         Assert.Contains("开局鼠数", note.Value);
+        Assert.Contains("7、10、13 只的设定值之间均匀过渡", note.Value);
+        Assert.Contains("回声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点", note.Value);
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Base cooldowns", Caption.Localize(_tables, page.Tag(_settings), page.Value, false));
-        Assert.Contains("Starting rat count", Caption.Localize(_tables, note.Tag(_settings), note.Value, true));
+        var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);
+        Assert.Contains("Starting rat count", english);
+        Assert.Contains("Echo, Warden, Hunter, Gunslinger duels, Exiler and Mole pings", english);
+        Assert.Contains("evenly between the settings for 7, 10 and 13 rats", english);
+        Assert.Equal(english, Caption.ExpandNote(_tables, note.Tag(_settings)));
         Assert.Equal("1–7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "1～7 只鼠（秒）", false));
-        Assert.Equal("8–11 rats (s)", Caption.Localize(_tables, "skill.chef-mid-cd", "8～11 只鼠（秒）", false));
-        Assert.Equal("12+ rats (s)", Caption.Localize(_tables, "skill.chef-large-cd", "12 只鼠起（秒）", false));
+        Assert.Equal("10 rats (s)", Caption.Localize(_tables, "skill.chef-mid-cd", "10 只鼠（秒）", false));
+        Assert.Equal("13+ rats (s)", Caption.Localize(_tables, "skill.chef-large-cd", "13 只鼠起（秒）", false));
+    }
+
+    [Fact]
+    public void GoalLockLabelsKeepTheSevenRatSettingAndFinalStar()
+    {
+        var note = _settings.Label("map.lock-trigger");
+        var config = _settings.Label("host.lock-description");
+        Assert.Contains("开局鼠越多，暂停越久", note.Value);
+        Assert.Contains("设为 30 秒时，1、7、15 只鼠分别停 27、30、34 秒", note.Value);
+        Assert.Contains("最后一星照常结算", note.Value);
+        Assert.Contains("开局 7 只鼠", config.Value);
+        Assert.Contains("1/60", config.Value);
+        Assert.Contains("四舍五入后限 1～60 秒", config.Value);
+        Assert.Contains("1、7、15 只鼠分别锁 27、30、34 秒", config.Value);
+        Assert.Contains("最后一星照常结算", config.Value);
+
+        SokLoc.instance.CurrentLanguage = "English";
+        Assert.Equal("Lock at 7 rats (s)", Caption.Localize(_tables, "map.lock-time", "7 只鼠锁定（秒）", false));
+        var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);
+        Assert.Equal(english, Caption.ExpandNote(_tables, note.Tag(_settings)));
+        Assert.Contains("More starting rats mean a longer pause", english);
+        Assert.Contains("A 30s setting gives 27, 30 or 34s for 1, 7 or 15 rats", english);
+        Assert.Contains("last star still counts", english);
+
+        var description = _settings["host.lock-description"];
+        Assert.Contains("7 starting rats", description);
+        Assert.Contains("1/60", description);
+        Assert.Contains("1–60", description);
+        Assert.Contains("1, 7 and 15 rats are 27, 30 and 34s", description);
+        Assert.Contains("last star still counts", description);
     }
 
     [Fact]

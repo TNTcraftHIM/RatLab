@@ -36,6 +36,12 @@ try {
     $shell = if (Select-String -LiteralPath "$temp/$Token-one.log" -CaseSensitive -Pattern ' match epoch=.* job=None ' -Quiet) { 'one' } else { 'two' }
     $pilot = if ($shell -ceq 'one') { 'two' } else { 'one' }
     Test-TrioRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
+    Test-TrioRejection host ' OK only Shepherd enabled' ' missing preset' 'Shepherd preset'
+    Test-TrioRejection host ' OK two rats exclude the sole enabled style' ' missing draw' 'two-rat draw'
+    Test-TrioRejection host ' style-fixture ' ' omitted-fixture ' 'Missing or invalid Shepherd fixture'
+    Test-TrioRejection host ' enabled=Shepherd drawn=None' ' enabled=Shepherd drawn=Shepherd' 'Missing or invalid Shepherd fixture'
+    Test-TrioRejection host ' style-fixture epoch=\d+' ' style-fixture epoch=0' 'Missing or invalid Shepherd fixture'
+    Test-TrioRejection $pilot ' channel=ratlab\.advanced' ' style-fixture channel=ratlab.advanced' 'Shepherd fixture on a guest'
     foreach ($old in @(15) + (23..52)) {
         Test-TrioRejection host ' channel=ratlab\.advanced\.v53' " channel=ratlab.advanced.v$old" 'v53 wire layout'
     }

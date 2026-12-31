@@ -23,8 +23,24 @@ internal static partial class Scenarios
         SeatPlayers(2, 2);
         EnterLobby(1302);
         StartRound(1303);
+        Require(Last(Chef).Style == ChefStyle.None, "two rats still exclude the only enabled Shepherd style");
+        SeatPlayers(3, 3);
+        EnterLobby(1304);
+        StartRound(1305);
         Require(Last(Chef).Style == ChefStyle.Shepherd && Last(Chef).MoleOwnerPlusOne == 0 &&
-            Last(Chef).Cooldown == 0 && Last(Chef).Wait == 0, "a shepherd can be drawn against two rats without a timer");
+            Last(Chef).Cooldown == 0 && Last(Chef).Wait == 0, "three rats admit Shepherd to the opening draw without a timer");
+
+        // The minimum applies to the opening pool. A later departure leaves two valid targets.
+        var opening = Snapshot(Chef);
+        var departing = Scout;
+        Net.Disconnect(departing.OwnerClientId);
+        Game.RatControllers.Remove(departing);
+        Tick(Time.time + .5f);
+        Require(Game.RatControllers.Count == 2 && Snapshot(Chef) != opening && Last(Chef).Style == ChefStyle.Shepherd,
+            "the next broadcast keeps the drawn Shepherd after the third rat leaves");
+        Recruit(Runner);
+        Require(Last(Chef).Style == ChefStyle.Shepherd && Last(Runner).Job == Job.Mole && Last(Fighter).Job != Job.Mole,
+            "after the third rat leaves, the drawn Shepherd can still recruit and release one of two remaining rats");
 
         foreach (var pair in previous)
             options[pair.Key].Value = pair.Value;
@@ -80,7 +96,20 @@ internal static partial class Scenarios
             rat.InFirstPersonVar.Value = true;
             rat.VisibilityCheckPoints.Add(rat.CharacterController.transform);
         }
-        StartRound(Time.time + 1, jobs, style);
+        // These scoring cases end by ringing the bell. The normal pool can replace it with the ovens.
+        var expanded = MatchOption("ExpandedGoals");
+        bool saved = expanded.Value;
+        try
+        {
+            expanded.Value = false;
+            StartRound(Time.time + 1, jobs, style);
+        }
+        finally
+        {
+            expanded.Value = saved;
+        }
+        Require(Game.ChosenGoalsContains(GameGoal.RingBell) && Game.RestaurantRatingVar.Value == 1,
+            "the Shepherd fixture keeps its one-star bell objective");
         Require(Last(Chef).Style == style && Last(Chef).MoleOwnerPlusOne == 0, "a new round starts without a mole");
     }
 
@@ -243,6 +272,7 @@ internal static partial class Scenarios
                 Chef.HeldRat == Runner && Runner.pickup.drops == 0, reason);
         }
         Reject("even a forced shepherd cannot convert the sole rat");
+        // Assign the style explicitly to test the current opponent and grip checks independently of the draw.
         ShepherdRound(2);
         Runner.Grab(Chef);
         foreach (var state in new[] { RatController.RatState.Dead, RatController.RatState.Stunned })
@@ -676,7 +706,7 @@ internal static partial class Scenarios
         Require(Effects(before, EffectKind.MoleMark).Length == 0 && marks.Count == 2 &&
             marks.SequenceEqual(echoes.Select(e => (e.Cast.Actor, e.Cast.Start, e.Cast.X, e.Cast.Y, e.Cast.Z, 0f))),
             "the host mole gets the same two targets, coordinates and deadlines locally without broadcasting either position");
-        Require(Last(Runner).Wait == 26 && Last(Runner).Cooldown == 26, "reports use the eight-rat cooldown tier");
+        Require(Last(Runner).Wait == 29 && Last(Runner).Cooldown == 29, "reports use the interpolated eight-rat cooldown");
         Fighter.CharacterController.transform.position = new Vector3(25);
         InputController.instance.taunt = true;
         Draw();
@@ -706,14 +736,14 @@ internal static partial class Scenarios
         InputController.instance.taunt = true;
         Draw();
         Physics.Wall = false;
-        Require(Last(revived).Wait == 26 && marks.Count == 3 && marks[2].Yaw == 1,
+        Require(Last(revived).Wait == 29 && marks.Count == 3 && marks[2].Yaw == 1,
             "the revived mole can spend the fresh report on an empty view");
         PickFood(Runner, 4198, .5f).CompleteInstantInteraction(Runner);
         PickFood(revived, 4199, .5f).CompleteInstantInteraction(revived);
         Tick(Time.time + .125f);
-        Require(Last(revived).Wait == 20.875f && Last(revived).Cooldown == 26,
+        Require(Last(revived).Wait == 23.875f && Last(revived).Cooldown == 29,
             "only the current body can take five seconds off the new report cooldown");
-        Tick(Time.time + 20.875f);
+        Tick(Time.time + 23.875f);
         Net.Disconnect(Chef.OwnerClientId);
         InputController.instance.taunt = true;
         Draw();
@@ -723,15 +753,15 @@ internal static partial class Scenarios
         Physics.Wall = true;
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
+        Require(Last(revived).Wait == 29 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
             marks[3] == (revived.NetworkObjectId, Net.ServerTime.Time + 3, 0f, 0f, 0f, 1f),
             "a wall behind player colliders prevents reports while the empty scan still spends cooldown");
         Physics.Wall = false;
-        Tick(Time.time + 26);
+        Tick(Time.time + 29);
         Physics.Path = Enumerable.Range(0, 16).Select(_ => new Collider { Parent = revived }).ToArray();
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 5 &&
+        Require(Last(revived).Wait == 29 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 5 &&
             marks[4].Yaw == 1 && Effects(before, EffectKind.MoleMark).Length == 0,
             "a saturated visibility query cannot prove a clear line of sight");
 
@@ -766,7 +796,7 @@ internal static partial class Scenarios
         Bus.Inject(Runner.OwnerClientId, ReportPacket(view));
         Bus.Inject(Runner.OwnerClientId, ReportPacket(view));
         Require(UiProbe.Echoes == local + 1 && UiProbe.EchoActor == Fighter.NetworkObjectId && UiProbe.EchoX == 2 &&
-            Last(Runner).Wait == 22 && Effects(before, EffectKind.Echo).Length == 0,
+            Last(Runner).Wait == 23 && Effects(before, EffectKind.Echo).Length == 0,
             "a remote third-person report reaches the local chef once without broadcasting the position");
         var personal = Effects(before, EffectKind.MoleMark).Single();
         Require(marks.Count == 0 && personal.Id == Runner.OwnerClientId && personal.Cast.Actor == UiProbe.EchoActor &&

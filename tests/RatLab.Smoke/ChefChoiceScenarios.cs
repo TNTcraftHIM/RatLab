@@ -139,14 +139,22 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == before, "a replacement chef body cannot inherit the previous offer");
 
         Pool(ChefStyle.Listen, ChefStyle.Shepherd, ChefStyle.Hunter);
-        Begin();
+        Begin(3, 3);
         before = Bus.Sent.Count;
-        Request(4, 4);
+        Request(3, 4);
         var three = Effects(before, EffectKind.ChefChoice).Single().Cast;
         Require(three.X == (int)ChefStyle.Listen && three.Y == (int)ChefStyle.Shepherd && three.Z == (int)ChefStyle.Hunter,
-            "filtering the pool exposes Shepherd and Hunter as distinct alternatives");
-        Request(4, 2);
-        Require(Last(Chef).Style == ChefStyle.Shepherd, "the second slot selects Shepherd with teammates present");
+            "at three rats the full offer includes Shepherd and Hunter as distinct alternatives");
+        Request(3, 2);
+        Require(Last(Chef).Style == ChefStyle.Shepherd, "the second slot selects Shepherd at the opening minimum");
+        Begin(2, 2);
+        before = Bus.Sent.Count;
+        Request(2, 4);
+        var twoRats = Effects(before, EffectKind.ChefChoice).Single().Cast;
+        Require(twoRats.X == (int)ChefStyle.Listen && twoRats.Y == (int)ChefStyle.Hunter && twoRats.Z == (int)ChefStyle.None,
+            "at two rats the offer excludes Shepherd and keeps the other two styles");
+        Request(2, 2);
+        Require(Last(Chef).Style == ChefStyle.Hunter, "the second slot now selects Hunter");
         Begin(1, 1);
         opening = Snapshot(Chef);
         before = Bus.Sent.Count;

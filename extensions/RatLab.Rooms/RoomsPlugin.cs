@@ -115,6 +115,9 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     bool IGoalOverride.Selected => _mode?.Value is Remix or Shuffle;
     bool IGoalOverride.Active => BranchRound.OwnsStations;
     bool IOpeningRoster.Locked => BranchRound.Enabled && _sync != null && _sync.Current(GameManager.instance);
+    // 客机回执后，任务帧可能先于地图确认。允许预订事件，落点仍只由已生效的房型提供。
+    bool IRestaurantLayout.Active => !_return && _sync != null && _sync.Current(GameManager.instance) &&
+        (ShortcutRoute.Restaurant(BranchRound.Shortcut) || _sync.AwaitingRestaurant);
     int IRestaurantLayout.ReorderLayout => BranchRound.ReorderLayout;
     string IRestaurantLayout.RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
     string IRestaurantLayout.AlternateStation(GameGoal goal, Location room, out Vector3 point) =>

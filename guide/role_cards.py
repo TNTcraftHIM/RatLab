@@ -72,6 +72,23 @@ def tuning_defaults():
     return {key: int(value) for key, value in re.findall(r"(\w+)\s*=\s*(\d+)", block)}
 
 
+def chef_presets(values):
+    source = (ADVANCED / "Rules/ChefCooldown.cs").read_text(encoding="utf-8")
+    sizes = {key: int(n) for key, n in re.findall(r"\b(SmallRats|MidRats|LargeRats)\s*=\s*(\d+)", source)}
+    return [(sizes["SmallRats"], values["ChefCd"]), (sizes["MidRats"], values["ChefMidCd"]),
+            (sizes["LargeRats"], values["ChefLargeCd"])]
+
+
+def chef_times(presets):
+    times = []
+    for (start, first), (end, last) in zip(presets, presets[1:]):
+        width = end - start
+        if width <= 0:
+            raise ValueError("Expected increasing starting rat counts")
+        times.extend((first * (width - i) + last * i + width // 2) // width for i in range(width))
+    return times + [presets[-1][1]]
+
+
 def row(heading, value):
     return f"<dt>{text(heading)}</dt><dd>{value}</dd>" if value else ""
 
@@ -81,8 +98,8 @@ def render_basics(inputs, keys):
     rules, hud = translations("settings.tsv"), translations("hud.tsv")
     values, defaults = tuning_defaults(), switch_defaults()
     windup = float(source_value("Rules/Breath.cs", r"\bWindup\s*=\s*([.\d]+)"))
-    large = int(source_value("Rules/ChefCooldown.cs", r"rats >= (\d+) \? Tuning\.Current\.ChefLargeCd"))
-    middle = int(source_value("Rules/ChefCooldown.cs", r"rats >= (\d+) \? Tuning\.Current\.ChefMidCd"))
+    presets = chef_presets(values)
+    times = list(map(str, chef_times(presets)))
     circle = next(entry["detail"] for entry in inputs if entry["id"] == "ReviveGhostRatServerRpc")
     candles, revivals = (int(re.search(pattern, circle)[1]) for pattern in (r"(\d+) 支蜡烛", r"初始可用 (\d+) 次"))
     use, second, place = keys["Interact_Use"], keys["Interact_Use_2"], keys["Interact_RMB"]
@@ -113,10 +130,11 @@ def render_basics(inputs, keys):
     )
     chefs = (
         row(("主技能冷却", "Skill cooldown"), text(
-            ("开局不到 {0} 只鼠时 {1} 秒，{0} 只起 {2} 秒，{3} 只起 {4} 秒。隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按这三档计时。",
-             "{1}s below {0} starting rats, {2}s from {0} and {4}s from {3}. Phantom and Gambler have their own cooldowns. "
+            ("开局 {0}～{1} 只鼠时，依次为 {2} 秒。更少按 {0} 只算，更多按 {1} 只算。隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按开局鼠数计时。",
+             "For {0}–{1} starting rats, the cooldowns are {2} seconds, respectively. Use the first value below {0} and the last above {1}. "
+             "Phantom and Gambler have separate cooldowns. "
              "For Shepherd, these times apply to Mole pings. Recruiting has no cooldown."),
-            middle, values["ChefCd"], values["ChefMidCd"], large, values["ChefLargeCd"])),
+            presets[0][0], presets[-1][0], ("、".join(times), ", ".join(times)))),
         option("QuickCarry", ("抱鼠", "Carrying"), text(rules["chef.carry"])),
         option("Traps", ("放夹", "Placing traps"), text(
             ("拿着鼠夹按 {0} 放置。对准触发过的空夹按 {0} 复位，抱着鼠也行。",
@@ -212,8 +230,8 @@ def render_roles(inputs, roster):
         if chef:
             inside = text(("可以用主技能，起手条件照旧。", "You can use your skill here under the usual conditions."))
             if role == "style.shepherd":
-                inside = text(hud["shepherd.ally"]) + text(("。换人后旧报点失效，前内鬼恢复原身份。报点冷却由新人继承，内鬼死亡清零。",
-                                                            " Replacing your Mole clears old pings and restores their role. The new Mole inherits the ping cooldown. Death clears it."))
+                inside = text(hud["shepherd.ally"]) + text(("。开局至少 3 只鼠才抽得到牧羊人。换人后旧报点失效，前内鬼恢复原身份。报点冷却由新人继承，内鬼死亡清零。",
+                                                            " Shepherd requires at least 3 starting rats. Replacing your Mole clears old pings and restores their role. The new Mole inherits the ping cooldown. Death clears it."))
                 label = ("策反时", "Recruiting")
             elif role == "style.gunslinger":
                 action = text(("持枪瞄准能自由行动的真人鼠，按 {0} 决斗。空枪也行，{1} 秒内有 {2} 发决斗弹。",
@@ -239,8 +257,8 @@ def render_roles(inputs, roster):
                 action += text(("。双方都没在读条时才能发动。找笼外清醒、没躲藏的鼠，隔墙不算。",
                                 " Neither player can be mid-interaction. Look for an awake rat in the open, outside the cage."))
                 inside = text(("鼠的视野更宽，左、中、右按厨师视角标注。可用语音骗厨师，移动会带动碗。",
-                               "The rat gets a wider view. Left, middle and right are shown from the chef’s perspective. Rats can bluff, but moving shifts the bowl."))
-                tip += text(("。揭对后自动放下碗。松开交互键，对准鼠再抓。抓住才能抱回餐厅。冷却 {0} 秒。",
+                               "The rat gets a wider view. Left, middle and right are shown from the chef's perspective. Rats can bluff, but moving shifts the bowl."))
+                tip += text(("。再抓前先松开交互键，对准鼠。抓住才能抱回餐厅。冷却 {0} 秒。",
                              " The bowl drops automatically. Release Use and aim at the rat. "
                              "Catch it to carry it back. Cooldown lasts {0}s."), values["GambleCooldown"])
             elif role == "style.cloak":
@@ -256,33 +274,31 @@ def render_roles(inputs, roster):
                 tip = text(("双方叼的东西都会留在各自出发点。", "Both rats drop their items where they started."))
             elif role == "job.medium":
                 inside = text(("能离体。", "You can leave your body. ")) + text(hud["spirit.caged"])
-                held += text(("，不能离体。", ". You can’t leave your body."))
+                held += text(("，不能离体。", ". You can't leave your body."))
                 tip = text(("靠近青绿色鼠尸按 {0} 借尸。归位和借尸都须在 {1} 米内且无遮挡。借尸或超时，原身死亡。",
                             "Press {0} near a teal corpse to possess it. Return or possess within {1} m with a clear path. "
                             "Possession or timeout kills your original body."), taunt, reach)
             elif role == "job.fighter":
                 presses, = params[role + ".tip"]
                 held = text(("连按 {0}，每两次拉扯一次。爆发就绪且厨师不免疫时，同一次被抱累计 {1} 次有效按键（{2} 组）就能挣脱并爆发。",
-                             "Tap {0} twice per tug. Escape and trigger Burst with {1} taps ({2} pairs) in one grab. Taps only count when Burst is ready and the chef isn’t immune."),
+                             "Tap {0} twice per tug. Escape and trigger Burst with {1} taps ({2} pairs) in one grab. Taps only count when Burst is ready and the chef isn't immune."),
                             taunt, presses, presses // 2)
                 tip = text(hud["fighter.shared"], values["FighterCd"])
             elif role == "job.wildcard":
                 action = text(("点当前抽到的鼠职查按法。抽空时先做任务或救队友。",
-                               "Pick the role you’ve drawn to see its controls. Blank draw? Do tasks or free a teammate."))
+                               "Pick the role you've drawn to see its controls. Blank draw? Do tasks or free a teammate."))
                 allowed = [tuple(map(escape, names["job." + k.lower()])) for k in cage]
                 inside = text(("当前抽到{0}、{1}或{2}时才可用技能。",
                                "Only if your current draw is {0}, {1} or {2}."), *allowed)
-                held = text(("按当前鼠职的提示换位或挣扎。", "Follow your current skill’s prompt to swap or struggle."))
+                held = text(("按当前鼠职的提示换位或挣扎。", "Follow your current skill's prompt to swap or struggle."))
             elif role == "job.none":
                 inside = text(("喊队友来开笼。", "Call a teammate to open the cage."))
-                held += text(("，能干扰厨师走路，但不能挣脱。", ". You can pull the chef off course but can’t escape."))
+                held += text(("，能干扰厨师走路，但不能挣脱。", ". You can pull the chef off course but can't escape."))
                 tip = ""
             elif role == "job.mole":
                 inside = text(("出笼恢复自由行动后才能报点。", "Get out of the cage and move freely before pinging."))
                 tip = text(("报空也会冷却，吃完食物能缩短冷却。你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
                             "Even a miss starts cooldown. Eating cuts it. You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. Cards, swaps and stand-ins still affect you."))
-            elif role == "job.scout":
-                tip += text(("。厨师完全隐身时不会亮。", " No glow when the chef is fully cloaked."))
             elif role == "job.puppeteer":
                 tip += text(("。饱食度须高于 {0}%。用队友或鼠尸伪装时仍能互动。披物时再按技能键，原物落在脚边。被抓时原物交给厨师。",
                              " Start with over {0}% Fullness. You can still interact when mimicking a rat. "
@@ -296,13 +312,13 @@ def render_roles(inputs, roster):
             elif role == "job.wisp":
                 tip = text(("落地站稳才能完全隐身，仍会被抓。", "Full invisibility requires standing still on the ground. You can still be grabbed. ")) + tip
             elif role == "job.shaman":
-                tip += text(("。机器厨师也会松手。决斗中的厨师不受影响。", " The robot lets go too. Lightning doesn’t affect a chef in a duel."))
+                tip += text(("。机器厨师也会松手。决斗中的厨师不受影响。", " The robot lets go too. Lightning doesn't affect a chef in a duel."))
 
         note = f'<p class="tip">{tip}</p>' if tip else ""
         if role == "job.medium":
             afterlife = text(("首次死亡后，靠近另一只鼠的尸体，按 {0} 还魂。不能借自己的尸体。先用法阵复活就失去这次机会，被天使救回也一样。第二次死亡不能还魂。",
-                              "After your first death, press {0} near another rat’s corpse to revive. You can’t use your own. "
-                              "A circle revival or a revival by The Angel spends this chance. You can’t do this after a second death."), taunt)
+                              "After your first death, press {0} near another rat's corpse to revive. You can't use your own. "
+                              "A circle revival or a revival by The Angel spends this chance. You can't do this after a second death."), taunt)
             count = text(("死后复活，送笼次数清零。归位或生前借尸不清零。",
                           "Reviving after death resets your cage count. Returning or possessing while alive keeps it."))
             note += f'<p class="tip"><strong>{text(hud["meter.afterlife"])}</strong> {afterlife} {count}</p>'
@@ -335,7 +351,7 @@ def render_roles(inputs, roster):
                              "Only The Fool on the first draw borrows one of the other 14 faces with equal odds."))
             ghost = text(("首次死亡后，仍有复活资格时，操控幽灵按 {0} 可另抽一次。天使让自己复活，概率随房主设置，默认 2%，不扣法阵次数。其余都是愚者，不能再抽。",
                           "After your first death, press {0} as a ghost for one draw if still eligible to revive. "
-                          "The Angel revives you with no ritual use. Its chance follows the host setting (2% by default). "
+                          "The Angel revives you without using up a circle revival. Its chance follows the host setting (2% by default). "
                           "All other results are The Fool. No second draw."), taunt)
             note += f'<p class="tip">{ghost}</p>'
             note += f'<details><summary>{text(("活鼠 15 张牌与幽灵抽一次", "15 cards and one ghost draw"))}</summary>'

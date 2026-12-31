@@ -7,7 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 from brand import switch_defaults, theme
 from budget import load_json, render_budget
-from role_cards import ADVANCED, load_roster, render_roles, translations
+from role_cards import ADVANCED, chef_presets, chef_times, load_roster, render_roles, source_value, translations, tuning_defaults
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -186,6 +186,15 @@ def setting_search_names(settings, rooms):
             for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
 
 
+def cooldown_rows(presets, hunt):
+    """One row per starting rat count, including the two flat ends of the curve."""
+    for i, seconds in enumerate(chef_times(presets)):
+        rats = presets[0][0] + i
+        label = f"{rats} 只" + ("及以下" if i == 0 else "及以上" if rats == presets[-1][0] else "")
+        reduced = min(seconds, max(seconds * 0.75, hunt + 4))
+        yield f'<tr><th scope="row">{label}</th><td>{seconds}</td><td>{reduced:g}</td></tr>'
+
+
 def build(out=None):
     out = OUT if out is None else Path(out)
     catalog = {key: load(key) for key in SECTIONS}
@@ -210,12 +219,16 @@ def build(out=None):
     maps = restaurant_maps()
     settings = settings_index(roster, rooms, maps)
     search_names = setting_search_names(settings, rooms)
-    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings, "searchNames": search_names},
+    values = tuning_defaults()
+    timing = {"chef": chef_presets(values),
+              "lock": int(source_value("Settings/HostOptions.cs", r"\bDefaultGoalLockSeconds\s*=\s*(\d+)"))}
+    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings, "searchNames": search_names, "timing": timing},
                       ensure_ascii=False, separators=(",", ":"))
 
     manual = list(manual_map_lines(rooms, maps[0]))
     deck, labels, defaults = translations("tarot.tsv"), translations("settings.tsv"), switch_defaults()
     facts = {"__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
+             "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], values["HuntSeconds"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings)),
              "__REBALANCE__": escape(labels["skill.rebalance"][0]),

@@ -255,6 +255,11 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             new[] { "Tasks", "ExpandedGoals" }
                 .All(key => config.TryGetEntry<bool>("Match", key, out var option) && option.Value == Host),
             "host task settings only, roles disabled on both peers");
+        Require(config.TryGetEntry<bool>("Match", "GoalLock", out var goalLock) &&
+            !(bool)goalLock.DefaultValue && goalLock.Value == Host &&
+            config.TryGetEntry<int>("Match", "GoalLockSeconds", out var seconds) &&
+            (int)seconds.DefaultValue == 30 && seconds.Value == (Host ? 3 : 30),
+            "goal lock defaults off, only the host sets 3 seconds at 7 rats");
         Require(config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue &&
             timing.Value && !(bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck"),
             "cage timing defaults on but remains inactive in tasks-only rounds");
@@ -338,6 +343,10 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 (enhanced ? Epoch != 0 && Epoch != previous &&
                     (ulong)Read(Frame, "Actor") == actorId : Epoch == 0) &&
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
+            // One rat gives 3 × 54 / 60 = 2.7 seconds. The actual award-to-deadline checks still run below.
+            if (Host && !Native)
+                Require(Game.RatControllers.Count == 1 && (int)Read(plugins["ratlab.advanced"].Instance.GetType(), "GoalLockSeconds") == 3,
+                    "one rat uses a three-second lock");
             previous = Epoch;
             string identity = Native ? VerifyNativeWorld(enhanced) : RelightScenario ? VerifyRelight() : CandleScenario ? VerifyCandles() :
                 PourScenario ? VerifyPour() : SinkScenario ? VerifySinks() : VerifyWorld();

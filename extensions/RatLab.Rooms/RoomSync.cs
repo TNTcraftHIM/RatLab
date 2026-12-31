@@ -36,6 +36,7 @@ internal sealed class RoomSync : IDisposable
     internal int BuiltCount => _built?.Count ?? 0;
     internal int Seed => _seed.Value;
     internal bool Offered => _seed.HasValue;
+    internal bool AwaitingRestaurant => !_host && Offered && !BranchRound.Enabled && ShortcutRoute.Restaurant(_shortcut);
 
     internal RoomSync(GameManager game)
     {
@@ -102,8 +103,16 @@ internal sealed class RoomSync : IDisposable
             {
                 if (RoomsPlugin.DrawingChoice == RoomCatalog.HostDrawing)
                 {
-                    if (!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), BepInEx.Paths.ConfigPath, out _plan, out _drawing))
+                    if (!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), BepInEx.Paths.ConfigPath, out _plan, out _drawing, out var error))
                     {
+                        if (error != null)
+                        {
+                            string at = error.Line > 0
+                                ? (string.IsNullOrEmpty(error.Field) ? $"line {error.Line}" : $"line {error.Line}, {error.Field}")
+                                : error.Field;
+                            string details = string.IsNullOrEmpty(at) ? $"{error.Code}" : $"{error.Code}, {at}";
+                            Debug.LogWarning($"[RatLab.Rooms] Host map Layouts/Practice.room rejected ({details}): {error.Message}");
+                        }
                         InvalidHostMap = true;
                         return;
                     }
