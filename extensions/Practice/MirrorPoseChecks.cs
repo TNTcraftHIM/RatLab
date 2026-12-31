@@ -40,7 +40,7 @@ internal static partial class RoomChecks
             bool events = animator.fireEvents;
             double cast = rat.NetworkManager.ServerTime.Time;
             int castFrame = Time.frameCount;
-            rat.TauntServerRpc();
+            RoleRuntime.Press(RoleRuntime.Of(Job.Trickster));
             var group = Object.FindAnyObjectByType<FieldEffects>();
             var rays = DecoyRoutes(group);
             Check("six decoys use baked meshes without a second skinner", group && rays.All(t => t) &&
@@ -212,7 +212,7 @@ internal static partial class RoomChecks
                 rat.InFirstPerson() && !rat.IsStunnedOrDead() && rat.IsGroundedOrClimbing && Down());
             var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
             double cast = rat.NetworkManager.ServerTime.Time;
-            rat.TauntServerRpc();
+            RoleRuntime.Press(RoleRuntime.Of(Job.Trickster));
             var group = Object.FindAnyObjectByType<FieldEffects>();
             var rays = DecoyRoutes(group);
             Check("a stale pose never draws on the cast frame, including hats", group && rays.All(t => t) &&

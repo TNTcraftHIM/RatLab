@@ -497,7 +497,7 @@ internal static partial class RoomChecks
         Room.Select(Course.Sprint);
         Exercises.PlaceDecoyTrial(rat);
         yield return Delay(.5f);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Trickster));
         yield return Delay(.07f);
         var againstWall = Object.FindAnyObjectByType<FieldEffects>();
         rays = DecoyRoutes(againstWall);
@@ -1105,7 +1105,7 @@ internal static partial class RoomChecks
             ScoutVision.Image.color is { r: < .5f, g: > .7f, b: > .8f });
         CheckScoutTarget(rat, screen);
         Snapshot("wall-after");
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.18f);
         Check("outline clears on release", !ScoutVision.Image);
         Check("release clears all objective markers", !screen.AlertMessageElements.Any(IsObjectivePin));
@@ -1323,16 +1323,18 @@ internal static partial class RoomChecks
         var heldByCook = chef.HeldRat;
         Check("thunder exercise has a real held rat", heldByCook && heldByCook.IsHeldByChef);
         Snapshot("storm-before");
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Shaman));
         yield return Delay(.2f);
         Check("shaman starts a personal 90 second cooldown", Jobs.State(rat).Cooldown == 90 &&
             Jobs.State(rat).Wait is > 89 and <= 90);
-        Check("thunder drops the rat without a stun", heldByCook && !heldByCook.IsHeldByChef && !chef.HeldRat &&
-            Capture.BlockSecondsLeft(chef.OwnerClientId) == 0);
+        // 落雷让厨师松手后定身 1 秒，这一秒也抓不了鼠（docs/design.md「萨满的落雷」）。
+        Check("thunder drops the rat and stuns the chef for a second", heldByCook && !heldByCook.IsHeldByChef && !chef.HeldRat &&
+            ChefStun.Left(chef) > 0 && ChefStun.Left(chef) <= Shaman.StunSeconds && Capture.BlockSecondsLeft(chef.OwnerClientId) > 0);
         Snapshot("thunder");
+        yield return Delay(ChefStun.Left(chef) + .1f);
         heldByCook.GetComponentInChildren<RatPickupInteractable>().PickUpRatServerRpc(new(heldByCook), new(chef));
         yield return Delay(.25f);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Shaman));
         Check("repeat thunder on cooldown does not undo a fresh grab", heldByCook.IsHeldByChef && chef.HeldRat == heldByCook);
         Exercises.HoldCheese = true;
         Room.Select(Course.Thunder);
@@ -1342,7 +1344,7 @@ internal static partial class RoomChecks
         Check("thunder exercise holds cheese", cheese && cheese.ItemId == "cheese" && cheese.HeldBy == chef);
         Check("shaman and chef are separated by a solid wall", Physics.Linecast(rat.FirstPersonCameraPosition.position,
             chef.CharacterController.transform.position, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore));
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Shaman));
         yield return Delay(.4f);
         Check("thunder drops the actual item", cheese && !cheese.HeldBy && !chef.HeldObject);
         Exercises.HoldCheese = false;
@@ -1479,18 +1481,21 @@ internal static partial class RoomChecks
         Check("swapper starts as the only prisoner", rat.IsInCage() && Exercises.Trapped == 1 && !door.IsOpenVar.Value);
         Snapshot("magician");
         rat.HungerAmountVar.Value = .1f;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Magician));
         yield return Delay(.15f);
         Check("low hunger costs no cooldown", Jobs.State(rat).Wait == 0 && rat.IsInCage());
-        Check("magician HUD flags insufficient hunger", SkillDisplays("饱食不足"));
+        // 技能条跟着每 0.4 秒一次的状态帧更新，等它收到饱食度。
+        yield return Delay(.4f);
+        Check("magician HUD flags insufficient hunger", SkillDisplays(NativeHud.Line(RoleRuntime.Sheet, "magician.hungry")));
         rat.HungerAmountVar.Value = 1;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Magician));
         yield return Delay(.3f);
         Check("swapper exchanges cell without opening door", !rat.IsInCage() && Exercises.Trapped == 1 && !door.IsOpenVar.Value);
         Check("swapper pays 15 percent and cools down", Mathf.Abs(rat.HungerAmountVar.Value - .85f) < .001f && Jobs.State(rat).Wait > 19);
         var swappedIn = Exercises.Mice.Single(m => m.IsInCage());
         Check("twenty seconds is the only personal cooldown", Jobs.State(rat).Cooldown == 20);
-        Check("no second charge on repeat", !Jobs.Use(rat) && swappedIn.IsInCage() &&
+        RoleRuntime.Press(RoleRuntime.Of(Job.Magician));
+        Check("no second charge on repeat", swappedIn.IsInCage() &&
             Mathf.Abs(rat.HungerAmountVar.Value - .85f) < .001f);
         Snapshot("swap");
         for (int scene = 1; scene <= 2; scene++)
@@ -1502,7 +1507,7 @@ internal static partial class RoomChecks
             var original = chef.HeldRat;
             Check($"swap {scene} starting seats", original && original.IsHeldByChef && (original == rat) == fromHand &&
                 Exercises.Trapped == 3 && !door.IsOpenVar.Value);
-            rat.TauntServerRpc();
+            RoleRuntime.Press(RoleRuntime.Of(Job.Magician));
             var newGrip = chef.HeldRat.GetComponentInChildren<RatPickupInteractable>();
             Check($"swap {scene} new grip starts locked", !newGrip.CanDropVar.Value);
             yield return Delay(.24f);
@@ -1535,7 +1540,7 @@ internal static partial class RoomChecks
                 Snapshot("relay-start");
             yield return Delay(1.85f);
             Check($"relay {lane} helper moves", Vector3.Distance(start, helper.CharacterController.transform.position) > .5f);
-            rat.TauntServerRpc();
+            RoleRuntime.Press(RoleRuntime.Of(Job.Magician));
             yield return Delay(.3f);
             Check($"relay {lane} trade keeps cage closed", Exercises.Relay.Traded && !Exercises.Relay.Won &&
                 !rat.IsInCage() && helper.IsInCage() && Exercises.Trapped == 3 && !door.IsOpenVar.Value);
