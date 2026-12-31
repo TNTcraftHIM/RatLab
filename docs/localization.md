@@ -92,7 +92,7 @@
 | 幽影、可见度 {0}% | Wisp, Visibility {0}% | [幽影](design.md#幽影)默认入池。站定可见度默认 10%。叼着的物品始终可见 |
 | 静步 | tread quietly | 幽影按趴下键切换，速度减半，没有脚步声。`wisp.walk` 提示进入，`wisp.quiet` 提示退出 |
 | 读条越久越显眼 | The longer you hold, the clearer you look. | 幽影长按任何互动时显示 `wisp.reading` |
-| 牧羊人、内鬼 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 默认按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
+| 牧羊人、内鬼 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`mole.meal` 说的是[偷吃](design.md#牧羊人和内鬼)，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
 | 换内鬼 | Replace Mole | `action.replace-mole` 在抱住另一只合格鼠时显示。原内鬼恢复原职业，新内鬼沿用报点剩余冷却 |
 | 借尸还魂 | Second life | 首次死亡时为通灵师的玩家控制幽灵后，`meter.afterlife` 显示还魂资格。靠近合格鼠尸后才按 `spirit.rise` 显示实际按键 |
 | 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
@@ -114,7 +114,7 @@
 | 死神、恶魔、世界 | Death, The Devil, The World | 分别对应死亡、移到厨师身边和完成一项已揭晓任务。核对 [tarot.tsv](../src/RatLab.Advanced/Text/tarot.tsv) 的 `.name` 和 `.effect` |
 | 魔术师、星星 | The Magician, The Star | 牌面用 `magician.name`，职业名用 `job.magician`。魔术师牌交换位置，星星只移动受牌鼠 |
 | 愚者、恋人 | The Fool, The Lovers | 愚者的假面只露出牌名和图案，效果行留空。恋人无搭档时补抽 |
-| 恋人 · 平分饱食度 | The Lovers · Split Fullness | `lovers.split` 用于实际配对。本人收到用 `lovers.gain`，分出用 `lovers.give`，取整为零用 `lovers.equal`。其他收件人用 `lovers.effect`，只显示两人姓名和结果，不显示点数 |
+| 恋人 · 平分饱食度 | The Lovers · Split Fullness | `lovers.split` 用于实际配对。本人收到用 `lovers.gain`，分出用 `lovers.give`。取整为零和其他收件人都用 `lovers.effect`，不显示点数 |
 | 进厨房猜碗 | Play Three Bowls | `action.gamble` 提示起手。厨师看 `bowl.choose` 和 `bowl.chase`。只有鼠能看到自己的碗号。默认揭碗 6 秒，追抓 2 秒 |
 | 你被赌徒选中了、准备猜碗 | The Gambler picked you, Get ready to guess | 入场鼠看到 `bowl.warn-rat` 和 `bowl.secret`，厨师看到 `bowl.warn-chef` |
 | 松开方向键，别让碗动 | Release the movement keys to keep the bowl still. | 入碗鼠仍有移动输入时，键盘用 `bowl.release-keys`，手柄用 `bowl.release-stick`。回中后换成 `bowl.move`，不加时 |

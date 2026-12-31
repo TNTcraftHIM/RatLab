@@ -183,22 +183,30 @@ internal static partial class Scenarios
     private static void CheckRoleIntros(TextTable intro, TextTable hud, bool chinese)
     {
         var tarot = new TextTable(_advanced.GetType(), "tarot");
-        foreach (var key in new[] { "target.ally", "star.effect", "magician.effect" })
+        // The HUD stacks the player, the partner and the effect. Read top to bottom they must form one sentence.
+        string Card(string card, string link = null)
         {
-            string line = tarot.Format(key, "Mika", "Lou");
-            Require(line.Contains("Mika") && line.Contains("Lou") && !line.Contains("%"),
-                $"{key} names both players without personal changes ({(chinese ? "Chinese" : "English")})");
+            string line = "Mika " + (link == null ? "" : tarot.Format(link, "Lou") + " ") + tarot[card + ".effect"];
+            return chinese ? line.Replace(" ", "") : line;
         }
-        Require(tarot.Format("angel.effect", "Mika").Contains("Mika"), "Angel names the revived rat");
+        Require(Card("sun") == (chinese ? "Mika饱食度回满了" : "Mika filled up.") &&
+            Card("angel") == (chinese ? "Mika复活了" : "Mika came back to life.") &&
+            Card("magician", "partner.and") == (chinese ? "Mika和Lou交换了位置" : "Mika and Lou swapped places.") &&
+            Card("star", "partner.beside") == (chinese ? "Mika到Lou身旁现身了" : "Mika went to Lou in a flash.") &&
+            Card("lovers", "partner.and") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full."),
+            "a card's lines read as one sentence that says who it affected");
+        foreach (var card in new[] { "sun", "moon", "tower", "hangedman", "death", "devil", "world", "magician", "star", "hierophant", "angel" })
+            Require(!tarot[card + ".effect"].Contains("{"), $"{card} leaves the player's name to its own line");
+        Require(tarot["target.you"] == (chinese ? "你" : "You") && tarot["partner.you"] == (chinese ? "你" : "you") &&
+            tarot["caster.you"] == (chinese ? "由你抽的" : "Drawn by you") &&
+            tarot.Format("caster.by", "Mika") == (chinese ? "由 Mika 抽的" : "Drawn by Mika"),
+            "the viewer is always addressed as you");
         Require(tarot["lovers.name"] == (chinese ? "恋人" : "The Lovers") &&
             tarot["lovers.split"] == (chinese ? "恋人 · 平分饱食度" : "The Lovers · Split Fullness"),
             "the ordinary Lovers face and the confirmed split have distinct titles");
-        Require(tarot.Format("lovers.gain", "Lou", 12) == (chinese ? "Lou分给你 12 点" : "Lou gave you 12 Fullness.") &&
-            tarot.Format("lovers.give", "Mika", 12) == (chinese ? "你分给Mika 12 点" : "You gave Mika 12 Fullness."),
-            "both personal captions name only the other rat and use unsigned amounts");
-        Require(tarot.Format("lovers.equal", "Lou") == (chinese ? "你和Lou现在一样饱" : "You and Lou are equally full.") &&
-            tarot.Format("lovers.effect", "Mika", "Lou") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full."),
-            "a rounded zero and an observer's summary omit the transfer amount");
+        Require(tarot.Format("lovers.gain", 12) == (chinese ? "平分后你多了 12 点" : "shared Fullness. You gained 12.") &&
+            tarot.Format("lovers.give", 12) == (chinese ? "平分后你少了 12 点" : "shared Fullness. You lost 12."),
+            "both personal captions tell the viewer their own unsigned change");
         void CheckLine(string key)
         {
             string line = intro.Format(key, "[Skill]", "[Use]", 17, 4);
@@ -247,10 +255,9 @@ internal static partial class Scenarios
             "the first-death prompt names the other rat's corpse and the configured return key");
         var puppeteer = Registered("Puppeteer").Words;
         Require(puppeteer["puppeteer.use"].Contains("{key}") &&
-            puppeteer["puppeteer.stunned-active"].Contains(chinese ? "照常醒来" : "wakes normally") &&
-            puppeteer["puppeteer.stunned-active"].Contains(chinese ? "伤势不变" : "Injuries remain") &&
+            puppeteer["puppeteer.active"].Contains("{target}") && puppeteer["puppeteer.target"].Contains("{target}") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
-            "the Puppeteer and the carried teammate are told that disguise preserves their injury and wake timing");
+            "the Puppeteer sees who the disguise is and the carried teammate is told that the wake timing stays");
         Require(hud.Format("cage.cooldown", 17).Contains(chinese ? "17 秒" : "17s") &&
             new[] { "cage.hands", "cage.occupied", "cage.open", "cage.busy", "cage.closer" }.All(key =>
                 hud[key] != key && hud[key].Length > 0 && hud[key].Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese),
@@ -385,10 +392,8 @@ internal static partial class Scenarios
         var puppeteer = Registered("Puppeteer").Words;
         Require(puppeteer["puppeteer.note"].Contains(chinese ? "2 秒" : "2s") &&
             hud["puppet.caught"].Contains(chinese ? "替身被抓" : "caught your stand-in") &&
-            hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s") &&
-            puppeteer["puppeteer.ally-active"].Contains(chinese ? "加速" : "Speed up") &&
-            puppeteer["puppeteer.corpse-active"].Contains(chinese ? "加速" : "Speed up"),
-            "both shell types explain the escape boost and the countdown uses remaining time");
+            hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s"),
+            "the note explains the escape boost and the countdown uses remaining time");
     }
 
     private static void CheckTranslatedPages(SokLoc locale, TextTable settings)

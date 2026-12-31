@@ -305,20 +305,26 @@ def render_roles(inputs, roster):
         if role == "job.tarot":
             deck = translations("tarot.tsv")
             def face(key, title):
-                # In-game effects take player names. Use role descriptions in the static examples.
-                target = ("被复活的队友", "The teammate") if key == "angel.name" else ("受牌鼠", "The recipient")
-                partner = ("另一只鼠", "another rat")
-                effect = text(deck[key.removesuffix(".name") + ".effect"], target, partner)
+                # In the game each player has a line of their own. Join the lines and use role descriptions here.
+                card = key.removesuffix(".name")
+                parts = [deck[card + ".effect"]]
+                if card not in ("wheelup", "wheeldown", "fool"):
+                    link = {"lovers": "partner.and", "magician": "partner.and", "star": "partner.beside"}.get(card)
+                    if link:
+                        partner = ("另一只鼠", "another rat")
+                        parts.insert(0, tuple(line.format(name) for line, name in zip(deck[link], partner)))
+                    parts.insert(0, ("被复活的队友", "The teammate") if card == "angel" else ("受牌鼠", "The recipient"))
+                chinese, english = zip(*parts)
+                effect = text(("".join(chinese).replace(" ", ""), " ".join(english)))
                 return f"<li><strong>{text(title)}</strong> · {effect}</li>"
 
             cards = "".join(face(key, title) for key, title in deck.items() if key.endswith(".name"))
-            audience = text(("老鼠、内鬼和幽灵都能看到谁给谁抽牌和实际效果中的名字，厨师看不到。只有配对双方看到恋人的饱食度变化数字。",
-                             "Rats, the Mole and ghosts see who drew for whom and the names in the actual effect. "
+            audience = text(("老鼠、内鬼和幽灵都能看到谁受影响、是谁抽的，厨师看不到。只有配对双方看到恋人的饱食度变化数字。",
+                             "Rats, the Mole and ghosts see who the card affected and who drew it. "
                              "The chef sees no card. Only the paired rats see the Fullness changes for The Lovers."))
-            example = ("小麦", "Pip")
             split = text(("恋人只显示你收到或分出的点数。舍入为 0 时只显示平分结果。",
                           "You see only the amount you gained or gave. A rounded zero shows only that both rats are equally full."))
-            examples = " / ".join(text(deck["lovers." + key], example, 10) for key in ("gain", "give", "equal"))
+            examples = " / ".join(text(deck["lovers." + key], 10) for key in ("gain", "give", "effect"))
             odds = text(("活鼠默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%。教皇在笼内外都能开门，只需笼里关着活鼠。",
                          "Default living-rat odds are 2% each for The World, The Hierophant, Death and The Angel, 4% for The Fool, 6% each for The Sun and The Moon, "
                          "12% for Wheel of Fortune upright and 10% reversed, 3% each for The Tower and The Devil, 8% for The Hanged Man, 16% for The Magician and 12% each for The Lovers and The Star. "

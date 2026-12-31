@@ -33,6 +33,7 @@ public partial class GameManager
 {
     public bool CheckResults;
     public float AllCaught;
+    public readonly List<ScoreData> ScoreDatas = new();
     public readonly List<string> Hats = new();
     public static readonly List<string> Achievements = new();
     [MethodImpl(MethodImplOptions.NoInlining)]

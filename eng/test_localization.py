@@ -294,7 +294,7 @@ class LanguageTables(unittest.TestCase):
         # Only real faces index name and effect. Partner text can select a key inside a conditional.
         cards = self.enum_keys(code("Rules/TarotRules.cs"), "TarotCard") - {"none"}
         faces = {card + suffix for card in cards for suffix in (".name", ".effect")}
-        captions = set(re.findall(r'"(turning|(?:target|lovers)\.[a-z][a-z0-9.-]*)"', code("TarotHud.cs")))
+        captions = set(re.findall(r'"(turning|(?:target|partner|caster|lovers)\.[a-z][a-z0-9.-]*)"', code("TarotHud.cs")))
         require("tarot", faces | captions)
 
     def test_practice_menu_covers_each_course_in_shortcut_order(self):

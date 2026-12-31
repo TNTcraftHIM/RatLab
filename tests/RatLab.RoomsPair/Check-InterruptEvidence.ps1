@@ -39,7 +39,7 @@ foreach ($role in 'host','one') {
     $null = Read-UniqueLine " r=0 advancedChannel=ratlab\.advanced\.$([regex]::Escape($PluginVersion))$"
     $null = Read-UniqueLine " r=0 $([regex]::Escape($RatLabLayout))$"
     $null = Read-UniqueLine ' r=0 OK cage check default 16$'
-    $null = Read-UniqueLine ' r=0 OK medium afterlife command 5$'
+    $null = Read-UniqueLine ' r=0 OK choice wire replaces legacy afterlife command$'
     $record = Read-UniqueLine " r=0 version=$([regex]::Escape($PluginVersion)) modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){4} rooms=[a-f0-9]{32}$"
     $modules = $record.Substring($record.IndexOf(' modules='))
     if ($role -ceq 'host') { $hostModules=$modules } elseif ($modules -cne $hostModules) { throw 'Different release assemblies.' }

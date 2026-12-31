@@ -30,10 +30,10 @@ internal static partial class RoomChecks
             theme is LevelTheme.Regular or LevelTheme.Holidays && gift.gameObject.activeInHierarchy == (theme == LevelTheme.Holidays));
         var root = variants.Length == 1 ? variants[0] : null;
         var lesson = PracticeCatalog.Current;
-        Check($"restaurant variant {layout} has one local root and a matching Tab label",
+        Check($"restaurant variant {layout} has one local root and Tab lines without a title",
             root && root.activeInHierarchy && !root.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) &&
             !root.GetComponentInChildren<Rigidbody>(true) && ink && lesson != null &&
-            ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.isActiveAndEnabled && t.text == lesson.Title));
+            !ink.GetComponentsInChildren<TextMeshPro>().Any(t => t.text == lesson.Title));
         if (!root)
             return;
 
@@ -47,9 +47,9 @@ internal static partial class RoomChecks
             case 17:
                 var candles = Group(NativeStormCycle.CandlesGroupName);
                 var lights = Group(NativeStormCycle.LightsGroupName);
-                Check("blood moon illuminates 52 floating candles without collision", NativeStormCycle.Active &&
-                    Visible(candles) && candles.childCount == 52 && !root.GetComponentInChildren<Collider>(true) &&
-                    lights && lights.GetComponentsInChildren<Light>(true).Length == 8);
+                Check("blood moon illuminates 62 floating candles without collision", NativeStormCycle.Active &&
+                    Visible(candles) && candles.childCount == 62 && !root.GetComponentInChildren<Collider>(true) &&
+                    lights && lights.GetComponentsInChildren<Light>(true).Length == 11);
                 break;
             case 22:
                 var ceiling = Group(NativeMirrorHall.CeilingGroupName);

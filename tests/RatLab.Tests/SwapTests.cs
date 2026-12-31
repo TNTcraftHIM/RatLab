@@ -31,8 +31,10 @@ public class SwapTests
     [Theory]
     [InlineData("  ", null)]
     [InlineData(" 小鼠\n二号  ", "小鼠 二号")]
-    [InlineData("1234567890🐭123", "1234567890🐭…")]
-    public void SwapAnnouncementsFitOneLine(string user, string label) =>
+    [InlineData("1234567890🐭123", "1234567890🐭123")]
+    [InlineData("ShadowCheeseHunter_2026_PLUS_XYZ", "ShadowCheeseHunter_2026_PLUS_XYZ")]
+    [InlineData("ShadowCheeseHunter_2026_PLUS_XYZ1", "ShadowCheeseHunter_2026_PLUS_XY…")]
+    public void ASteamNameOfUpToThirtyTwoCharactersStaysWhole(string user, string label) =>
         Assert.Equal(label, SwapRules.DisplayName(user));
 
     [Fact]

@@ -47,8 +47,10 @@ internal static class ScoutVision
     {
         if (_draw != null)
             Hide();
-        DrawRim(target.transform.position, target.TryGetComponent<RatController>(out var rat)
-            ? rat.HighlightedRenderers : target.GetComponentsInChildren<Renderer>());
+        // 角色的根节点一直停在出生点，会动的是控制器。按根节点量距离，边会画到最粗，糊住近处的鼠。
+        var center = target.TryGetComponent<PlayerController>(out var body)
+            ? body.CharacterController.transform.position : target.transform.position;
+        DrawRim(center, body is RatController rat ? rat.HighlightedRenderers : target.GetComponentsInChildren<Renderer>());
     }
 
     private static void DrawRim(Vector3 center, IReadOnlyList<Renderer> parts)

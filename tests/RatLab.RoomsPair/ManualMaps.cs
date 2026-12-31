@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using HarmonyLib;
 using TMPro;
@@ -46,7 +47,7 @@ public sealed partial class TrioProbe
             var layer = layers.Single();
             tab = layer.sharedMesh.vertexCount;
             label = layer.GetComponentsInChildren<TextMeshPro>().Single(t => t.isActiveAndEnabled && t.text == map.Label).text;
-            Require(index == ReorderRoom - 8 && tab > 0 && tab % 4 == 0 && layer.GetComponent<MeshRenderer>().enabled,
+            Require(index == 10 + Array.IndexOf(AddedMaps, map) && tab > 0 && tab % 4 == 0 && layer.GetComponent<MeshRenderer>().enabled,
                 "manual index and labelled Tab overlay");
             pieces = CheckScenery(root.transform, layout);
         }
@@ -68,8 +69,8 @@ public sealed partial class TrioProbe
         if (layout == 17)
         {
             var candles = Group("Floating candles");
-            Require(Visible(candles) && candles.childCount == 52 && !root.GetComponentsInChildren<Collider>(true).Any() &&
-                Group("Blood moon lights").GetComponentsInChildren<Light>(true).Length == 8,
+            Require(Visible(candles) && candles.childCount == 62 && !root.GetComponentsInChildren<Collider>(true).Any() &&
+                Group("Blood moon lights").GetComponentsInChildren<Light>(true).Length == 11,
                 "blood moon floating candles and lights");
             return candles.childCount;
         }

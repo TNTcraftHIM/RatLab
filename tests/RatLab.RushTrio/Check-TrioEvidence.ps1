@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token,
@@ -88,7 +88,7 @@ foreach ($role in 'host','one','two') {
         'lobby retires match','no NGO bindings after disconnect') {
         $null = Get-RemoteLine " OK $rule$"
     }
-    if ($hostSide -and $GuestChef) { $null = Get-RemoteLine " chefReady message=Action bytes=$($RatLabWire.Action) sender=$chefId action=4 epoch=$epoch count=1$" }
+    if ($hostSide -and $GuestChef) { $null = Get-RemoteLine " chefReady message=Choice bytes=$($RatLabWire.Choice) sender=$chefId choice=4 epoch=$epoch count=1$" }
     if (@($lines -cmatch ' chefReady ').Count -ne [int]($hostSide -and $GuestChef) -or
         @($lines -cmatch ' emit kind=').Count -ne $sent -or @($lines -cmatch ' wire bytes=').Count -ne $wire -or
         @($lines -cmatch ' play kind=').Count -ne $played -or @($lines -cmatch ' nativeF actor=').Count -ne $taps -or

@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,7 @@ function New-ReorderLog([string]$role) {
     "$p OK fresh room allows moving an empty cage"
     "$p $RatLabLayout"
     "$p OK cage check default 16"
-    "$p OK medium afterlife command 5"
+    "$p OK choice wire replaces legacy afterlife command"
     "$p OK eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8"
     "$p OK current action numbers"
     "$p version=$version modules=$ids rooms=$rooms"
@@ -41,7 +41,7 @@ function New-ReorderLog([string]$role) {
         if ($room -eq 15) { $code = 24; $layout = 12 }
         if ($room -eq 16) { $code = 25; $layout = 13 }
         if ($room -eq 17) { $code = 26; $layout = 15 }
-        if ($room -in 18..22) { $code = $room + 9; $layout = @{18=17; 19=21; 20=22; 21=23; 22=16}[$room] }
+        if ($room -in 18,20,21,22) { $code = $room + 9; $layout = @{18=17; 20=22; 21=23; 22=16}[$room] }
         $theme = if ($room -and ($r -eq 2 -or $room -eq 13)) { 2 } else { 1 }
         $seed = if ($room) { 101+$theme } else { -1 }
         $draw = if ($eastLoop -and $room) { 'OverflowSinkToilet' }
@@ -70,15 +70,15 @@ function New-ReorderLog([string]$role) {
             else { 'pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191' }
         $front = if ($room -in 8,9) { '1481,63,-787/1052,113,562' } else { '1326,63,-597/781,113,740' }
         $bell = if ($room -eq 22) { '-252,114,-242' } else { '-143,130,290' }
-        if ($room -in 19,22) { $front = '1326,63,-597/1440,113,500' }
+        if ($room -eq 22) { $front = '1326,63,-597/1440,113,500' }
         if ($room -eq 20) { $front = '1326,63,-597/803,113,725' }
         $extra = ''
         $cage = '0,0,0'
         $slot = 0
         if ($tasks) {
             # Five valid frames exercise both ring sites, all wine sites and both TV locations.
-            $pc = if ($room -in 8,12,15,16,17,18,19,20,21,22) { '-679,110,85' } else { '-522,110,-2085' }
-            $box = if ($room -in 8,12,15,16,17,18,19,20,21,22) { '-1084,89,-651' } else { '-396,89,-1349' }
+            $pc = if ($room -in 8,12,15,16,17,18,20,21,22) { '-679,110,85' } else { '-522,110,-2085' }
+            $box = if ($room -in 8,12,15,16,17,18,20,21,22) { '-1084,89,-651' } else { '-396,89,-1349' }
             $slot,$wire,$tv,$bell,$altar,$wine,$ring = switch ($r) {
                 1 { 779,'-705,175,-590','1043,61,-990','120,140,-771','-850,0,-60','1352,113,-667',$box }
                 2 { 273,'-495,175,-1410','-1265,61,191','289,175,-118','-1186,45,33','-78,115,-222','0,119,723' }
@@ -106,7 +106,7 @@ function New-ReorderLog([string]$role) {
             $spawns = if ($room -eq 10) { '839,0,120/1270,0,-938' } elseif ($room -eq 7) { '1278,0,-799/1023,0,156' }
                 elseif ($fourTables) { '1278,0,-799/408,0,630' } else { '1279,0,-738/860,0,137' }
             if ($dispatch -or $eastLoop -or $room -in 16,18,21) { $spawns = '1278,0,-799/1023,0,156' }
-            if ($room -in 19,22) { $spawns = '1278,0,-799/1256,0,740' }
+            if ($room -eq 22) { $spawns = '1278,0,-799/1256,0,740' }
             if ($room -eq 20) { $spawns = '1278,0,-799/822,0,117' }
             if ($room -eq 17) {
                 $front = '1326,63,-597/1440,113,500'
@@ -191,13 +191,14 @@ function New-ReorderLog([string]$role) {
                 "$p OK manual map uses only local scenery"
                 "$p OK manual index and labelled Tab overlay"
                 $label,$pieces,$detail = switch ($room) {
-                    18 { '血月烛海',52,'blood moon floating candles and lights' }
+                    18 { '血月烛海',62,'blood moon floating candles and lights' }
                     20 { '盗梦镜厅',36,'mirrored ceiling has no solid copies' }
                     21 { '洪灾跳板厅',6,'four water panels and six usable decks' }
                     22 { '打烊搬家',3,'closing time uses the open kitchen and three solid furniture groups' }
                 }
+                $manualIndex = 10 + [array]::IndexOf(@(18,20,21,22), $room)
                 "$p OK $detail"
-                $extra += " manual=$($room-8) label=$label pieces=$pieces tab=120"
+                $extra += " manual=$manualIndex label=$label pieces=$pieces tab=120"
             } else {
                 $extra += ' manual=-1 label=- pieces=0 tab=0'
             }
@@ -259,16 +260,16 @@ function New-ReorderLog([string]$role) {
 
 $rejected = 0
 foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reorder-13','reorder-14','reorder-15',
-        'reorder-18','reorder-19','reorder-20','reorder-21','reorder-22','reorder-new') {
+        'reorder-18','reorder-20','reorder-21','reorder-22','reorder-new') {
     $mode = if ($scenario -is [int]) { 'reorder-tasks' } else { $scenario }
     $fourTables = $mode -cin 'reorder-12','reorder-13'
     $dispatch = $mode -ceq 'reorder-14'
     $eastLoop = $mode -ceq 'reorder-15'
-    $newMap = $mode -cin 'reorder-18','reorder-19','reorder-20','reorder-21','reorder-22','reorder-new'
+    $newMap = $mode -cin 'reorder-18','reorder-20','reorder-21','reorder-22','reorder-new'
     $matrix = if ($mode -ceq 'reorder-12') { 12,0 } elseif ($mode -ceq 'reorder-13') { 13,0 }
         elseif ($dispatch) { 14,14,14,14,0 }
         elseif ($eastLoop) { 15,15,0 }
-        elseif ($mode -ceq 'reorder-new') { 18,19,20,21,22,0 }
+        elseif ($mode -ceq 'reorder-new') { 18,20,21,22,0 }
         elseif ($newMap) { $choice = [int]($mode -split '-')[1]; $choice,$choice,0 }
         elseif ($mode -ceq 'reorder-tasks') { 7,8,9,10,$scenario,0 } elseif ($mode -ceq 'reorder') { 7,7,0 } else { 7,9,8,0 }
     $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
@@ -422,18 +423,19 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
         if ($newMap) {
             $first = $matrix[0]
             $firstCode = $first + 9
-            $firstLayout = @{18=17; 19=21; 20=22; 21=23; 22=16}[$first]
+            $firstLayout = @{18=17; 20=22; 21=23; 22=16}[$first]
+            $firstManual = 10 + [array]::IndexOf(@(18,20,21,22), $first)
             $mutations = @(
                 @("request=$first",'request=11'),
                 @("COMBO_OFFER code=$firstCode",'COMBO_OFFER code=25'),
                 @("r=1 COMBO_OFFER code=$firstCode","r=1 COMBO_OFFER code=$firstCode`n[Rooms17] host r=1 COMBO_OFFER code=19"),
                 @("code=$firstCode layout=$firstLayout","code=$firstCode layout=14"),
                 @("code=$firstCode layout=",'code=25 layout='),
-                @("manual=$($first-8) label=",'manual=0 label='),
+                @("manual=$firstManual label=",'manual=0 label='),
                 @(' label=',' label=错'),
                 @(' pieces=',' pieces=9'),
                 @('tab=120','tab=0'),
-                @('manual=-1 label=- pieces=0 tab=0','manual=14 label=打烊搬家 pieces=3 tab=120'),
+                @('manual=-1 label=- pieces=0 tab=0','manual=13 label=打烊搬家 pieces=3 tab=120'),
                 @('code=0 layout=0','code=31 layout=16'),
                 @('only the 15 multiplayer layouts','only the 10 multiplayer layouts'),
                 @('root follows the selected map','root missing'),
@@ -443,9 +445,6 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('tasks=True','tasks=False'),
                 @('draw=natural','draw=RingBell')
             )
-            if ($mode -ceq 'reorder-19') {
-                $mutations += ,@('1440,113,500','781,113,740')
-            }
             if ($mode -ceq 'reorder-20') {
                 $mutations += @(@('803,113,725','781,113,740'),@('822,0,117','1023,0,156'))
             }
@@ -453,14 +452,14 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 $mutations += @(
                     @('still missing before start','already accepted before start'),
                     @('sent once on leaving the lobby','not sent on leaving the lobby'),
-                    @('MAP_RETRY code=29 seed=102','MAP_RETRY code=29 seed=104'),
+                    @('MAP_RETRY code=30 seed=102','MAP_RETRY code=30 seed=104'),
                     @('offers=2 ready=0 opens=0','offers=1 ready=0 opens=0'),
                     @('offers=2 ready=0 opens=0','offers=3 ready=0 opens=0'),
                     @('offers=0 ready=1 opens=2','offers=0 ready=2 opens=2'),
                     @('offers=0 ready=1 opens=2','offers=0 ready=1 opens=1'),
                     @('one retry after the native mask','retry on another connection'),
-                    @('r=4 COMBO_OFFER code=30','r=4 COMBO_OFFER code=29'),
-                    @('r=5 COMBO_WORLD code=31 layout=16','r=5 COMBO_WORLD code=31 layout=17')
+                    @('r=4 COMBO_OFFER code=31','r=4 COMBO_OFFER code=30'),
+                    @('r=4 COMBO_WORLD code=31 layout=16','r=4 COMBO_WORLD code=31 layout=17')
                 )
             }
         }

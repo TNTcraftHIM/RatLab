@@ -1933,13 +1933,13 @@ internal static partial class Scenarios
         Require(UiProbe.Bar.Hint == null && UiProbe.Bar.Blocked == null,
             "landing clears the land-first reason");
 
-        // A ready skill never reads out its own description. The Puppeteer names what stands in the way until something is aimed at.
+        // A ready skill never reads out its own description.
         foreach (var job in JobDraw.Roles)
         {
             EnterLobby(Time.time + 1);
             StartRound(Time.time + 1, new[] { job, Job.None, Job.None, Job.None }, ChefStyle.Listen);
             Draw();
-            Require(job == Job.Puppeteer || UiProbe.Bar.Hint == null, $"a ready {job} says nothing above the bar");
+            Require(UiProbe.Bar.Hint == null, $"a ready {job} says nothing above the bar");
         }
 
         // --- Item 3 & Item 4: Fighter break-free (Chef stun + no-grab countdown AND Fighter self-confirm + free escape cooldown) ---

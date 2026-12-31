@@ -228,8 +228,9 @@ internal static partial class NativeHud
             27, 22, Amber, outlined: true);
         _cageMove = new StatusLine("CageMove", Amber);
         _callout = HudArt.Rect(screen.transform, "Skill feedback", HudArt.Mid, 0, 132, 830, 65);
+        // 名字最长 32 个字符，24 号写不下整句。宁可缩小，也不能截掉句尾的「你被抓着」。
         _warning = HudArt.SingleLine(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
-            35, 24, HudArt.Gold, TextAlignmentOptions.Center, true);
+            35, 16, HudArt.Gold, TextAlignmentOptions.Center, true);
         Hide();
     }
 

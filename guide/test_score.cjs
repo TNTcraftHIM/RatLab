@@ -33,7 +33,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(html, /<code>MoveEmptyCage<\/code> 厨师可搬空笼默认[开关]/);
   const version = fs.readFileSync(path.join(__dirname, "../Directory.Build.props"), "utf8").match(/<Version>([^<]+)<\/Version>/)[1];
   assert.ok(html.includes(version));
-  assert.ok(html.includes("RatLab-v" + version.slice(4) + "-WithMaps.zip"));
+  assert.ok(html.includes("RatLab-v" + version.replace(/^0\.0\./, "") + "-WithMaps.zip"));
   assert.doesNotMatch(html, /-Update\.zip|四插件包/);
   for (const role of roles) assert.ok(html.includes(role.name), role.id);
   assert.ok(built("Balance").includes("四种支援与八种流派共 32 组"));
@@ -117,7 +117,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "再按左 Shift 或 RT 折返", "折返成功时，机器厨师若仍扣着鼠，你会直接抱住它，无需再按 E",
     "完整包", "抱住另一只清醒鼠", "按左 Shift 或手柄 RT 策反，仍抱着鼠。再按 E 松手", "前内鬼恢复原身份，旧报点失效", "新人继承报点剩余冷却", "牧羊人收到提示，报点冷却清零", "换人前复活仍是内鬼",
     "固定报点", "加速 25%",
-    "食物补多少饱食度，剩下的报点冷却就减掉同样的比例", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "目标名字和固定标记", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
+    "食物补多少饱食度，剩下的报点冷却就减掉它的一半", "吃饱了再吃也算，冷却好了再吃不会攒到下次", "目标名字和固定标记", "报空有提示", "照常会饿、会死，也能复活", "按 Y 拿三角奶酪",
     "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
     "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
     "醒后最多再卡 30 秒", "依次按对 4 个方向挣脱", "4 秒拆夹", "普通眩晕 1 秒叫醒",
@@ -552,7 +552,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     const index = Math.max(0, Math.min(6, n - 7));
     const seconds = base[index];
     assert.equal(chefCooldown(n), seconds);
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。食物补多少饱食度，剩下的报点冷却就减掉同样的比例");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，死亡清零。食物补多少饱食度，剩下的报点冷却就减掉它的一半");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
@@ -579,8 +579,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.match(tarot.counter, /高塔.*厨师仍会收到现场警报/);
   assert.match(tarot.play, /替队友抽牌.*目标 · 玩家名/);
   assert.match(tarot.play, /谁给谁抽牌.*实际生效的对象姓名.*只有配对双方.*正数.*舍入为 0/);
-  assert.match(html, /小麦分给你 10 点.*你分给小麦 10 点.*你和小麦现在一样饱/);
-  assert.doesNotMatch(html, /__LOVERS_|小麦分给你 [+-]|你分给小麦 [+-]/);
+  assert.match(html, /平分后你多了 10 点.*平分后你少了 10 点.*现在一样饱/);
+  assert.doesNotMatch(html, /__LOVERS_|平分后你[多少]了 [+-]/);
   const reveal = find("tarot.draw").atoms.find(atom => atom.op === "reveal_card");
   assert.match(reveal.effect, /鼠队、内鬼和普通幽灵都能看牌.*厨师看不到.*谁给谁抽.*只有配对双方/);
   assert.match(tarot.counter, /没有搭档时补抽.*教皇在笼内外都能开门.*没有有效牌时不出牌，不扣冷却.*14 张中等概率/);
