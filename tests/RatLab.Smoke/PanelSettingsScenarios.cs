@@ -236,7 +236,11 @@ internal static partial class Scenarios
         }
     }
 
-    private static readonly Preset[] Presets = SkillPresets();
+    private static readonly Preset[] AllPresets = SkillPresets();
+    // A ported role takes its sliders along to its own section. Its bytes in Tuning stay until every role has moved.
+    private static Preset[] Presets => AllPresets.Where(p => Registered(p.Page) == null).ToArray();
+    private static FieldInfo[] TuningSettings => typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
+        .Where(f => !AllPresets.Any(p => p.Key == f.Name && Registered(p.Page) != null)).ToArray();
 
     private static Preset[] SkillPresets()
     {
@@ -530,7 +534,7 @@ internal static partial class Scenarios
     private static void CheckSkillPages()
     {
         var text = new TextTable(_advanced.GetType(), "settings");
-        var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
+        var fields = TuningSettings;
         Require(Presets.Length == fields.Length + 1 && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
             Presets.Count(p => p.HostOnly) == 1 &&
             fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&

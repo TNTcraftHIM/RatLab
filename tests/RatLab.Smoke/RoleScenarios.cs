@@ -1753,7 +1753,7 @@ internal static partial class Scenarios
         Require(defaults.Scarecrow == 15 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
             defaults.DuelStunTenths == 15,
             "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
-        var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
+        var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
             defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
             defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&

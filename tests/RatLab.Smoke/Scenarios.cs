@@ -158,7 +158,24 @@ internal static partial class Scenarios
 
     // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
     // and 27 match rules. Nothing in the source lists the match rules, so a new one is counted here.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + Marshal.SizeOf<Tuning>() + 2 + 27;
+    // A registered role brings its own numbers.
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 27 +
+        RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
+
+    // A ported role keeps its old name and number but lives only in the registry.
+    private static RatLab.API.Role Registered(string number) =>
+        RatLab.API.Roles.All.SingleOrDefault(role => role.Name.Equals(number, StringComparison.OrdinalIgnoreCase));
+
+    // The fixture compiles its own JobDraw, so fill it the way RoleRuntime.Refresh fills the plugin's.
+    private static void DealRegistered()
+    {
+        T Number<T>(RatLab.API.Role role) => (T)Enum.Parse(typeof(T), role.Name, ignoreCase: true);
+        JobDraw.Register(
+            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Rats)
+                .Select(role => new RoleCard(Number<Job>(role), role.Duty, role.MinRats, role.Repeatable)),
+            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Chef)
+                .Select(role => (Number<ChefStyle>(role), role.MinRats)));
+    }
 
     private static BaseUnityPlugin Load(string name, bool legacyTasks = false)
     {
@@ -174,12 +191,14 @@ internal static partial class Scenarios
         if (legacyTasks)
             plugin.Config.Saved[("Skills", "WispFullTenths")] = 15;
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
-        BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
+        BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = plugin.Info = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
+        DealRegistered();
         int expectedKeys = name switch { "Advanced" => AdvancedKeys, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
-            plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
-            $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
+            plugin.Config.Saves == (expectedKeys == 0 ? 0 : name == "Advanced" ? 1 + RatLab.API.Roles.All.Count : 1) &&
+            plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
+            $"{name} saves its own options once, each registered role once, and restores autosave, observed {plugin.Config.Saves} saves");
         return plugin;
     }
 
