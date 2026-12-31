@@ -30,8 +30,10 @@ internal static partial class Scenarios
         var injury = Notice();
         void Self(byte action) => Bus.Inject(Fighter.OwnerClientId, ActionPacket(new CareRequest
         {
-            Actor = Fighter.NetworkObjectId, Target = Fighter.NetworkObjectId,
-            Start = Decode<Cast>(injury).Start, Action = action
+            Actor = Fighter.NetworkObjectId,
+            Target = Fighter.NetworkObjectId,
+            Start = Decode<Cast>(injury).Start,
+            Action = action
         }));
 
         // In the trio the owner's moveTimer was zero while the host still read .1667 s.
