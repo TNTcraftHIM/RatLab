@@ -78,6 +78,8 @@ internal static partial class Jobs
     }
 
     // 百变鼠只换招，冷却和储备随各自的技能保留。离体时先让通灵师完成归位。
+    internal static bool RotateNow() => Rotate();
+
     private static bool Rotate()
     {
         if (_deck == null || Shepherd.IsMole(_wildcard))
@@ -88,7 +90,7 @@ internal static partial class Jobs
         var last = _assigned[_wildcard];
         if (last == Job.Puppeteer)
             Puppet.Release();
-        if (Projection.Body && Plugin.Seat(Projection.Body) == _wildcard)
+        if (Projection.Busy(_wildcard))
             return false;
         EndStruggle(_wildcard);
         var skill = _deck.Next();

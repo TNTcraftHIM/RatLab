@@ -100,7 +100,7 @@ public class AbilityTests
     [Fact]
     public void FiveQuickReturnsLeaveOneSecondAndTheMissingThreeRechargeInNineSeconds()
     {
-        var meter = Reservoir.Spirit();
+        var meter = new Reservoir(16, 4, 3, 0, 3);
         for (int i = 0; i < 5; i++)
         {
             float start = i * .5f;

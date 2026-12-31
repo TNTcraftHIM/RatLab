@@ -220,8 +220,13 @@ internal static class ToiletSupply
 // Only the boundaries are simulated. Cooldowns and actor checks run in the real Jobs code.
 internal static class ScoutVision
 {
-    public static void Show() => UiProbe.ScoutVision = true;
-    public static void Hide() => UiProbe.ScoutVision = false;
+    public static bool Show(RatController quarry = null, GhostController spirit = null, bool? inCage = null) =>
+        UiProbe.ScoutVision = true;
+    public static void Hide()
+    {
+        Projection.ForgetClientBody();
+        UiProbe.ScoutVision = false;
+    }
 }
 
 // Capture the view request. Renderer, flashlight and scene visibility need the real game.

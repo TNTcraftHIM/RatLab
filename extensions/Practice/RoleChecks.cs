@@ -312,7 +312,7 @@ internal static partial class RoomChecks
             GameManager.instance.RatCage.CompleteInstantInteraction(chef);
         yield return Delay(.5f);
         Check("native cage delivery traps the medium", rat.IsInCage() && Exercises.Trapped == 1 && !chef.HeldRat);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
         yield return Delay(.55f);
         var spirit = Projection.Spirit;
         Check("projection leaves the body counted as a prisoner", spirit && spirit.IsControlled &&
@@ -361,7 +361,7 @@ internal static partial class RoomChecks
         var game = GameManager.instance;
         Room.Select(Course.Spirit);
         yield return Delay(.6f);
-        body.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
         yield return Delay(.45f);
         var ghost = Projection.Spirit;
         Exercises.PrepareVessel();
@@ -396,7 +396,7 @@ internal static partial class RoomChecks
                 paid.Job == Job.Medium && paid.Wait == 0 && paid.Cooldown == 0 && remaining >= 4 &&
                 remaining < 13 && Mathf.Abs(paid.Energy - refilled) < .01f);
             Snapshot("vessel-return");
-            live.TauntServerRpc();
+            RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
             var again = Projection.Spirit;
             Check("the medium can project again with the new body's reserve", again && again.IsControlled &&
                 Projection.Body == live && Mathf.Abs(Jobs.State(again).Energy - paid.Energy) < .01f);

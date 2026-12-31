@@ -249,9 +249,13 @@ internal static partial class RoleRuntime
         var life = Life(id);
         if (body)
         {
-            bool dead = RatStatus.Dead(body);
-            life.See(dead, Runs.TryGetValue((id, RoleSide.Rats), out var run) ? run.Role : null,
-                dead ? body as GhostController : null, client);
+            bool replaced = false;
+            bool waiting = body is GhostController ghost && Projection.WaitingDeath(ghost, out replaced);
+            if (replaced)
+                life.Spend();
+            bool dead = !waiting && RatStatus.Dead(body);
+            var role = Shepherd.IsMole(id) ? null : Runs.TryGetValue((id, RoleSide.Rats), out var run) ? run.Role : null;
+            life.See(dead, role, dead ? body as GhostController : null, client);
         }
         else
             life.SeeClient(client);
@@ -284,6 +288,8 @@ internal static partial class RoleRuntime
             if (Runs.TryGetValue(Seats[i], out var run) && run.Player is { } body)
                 changed |= run.Tick(Round.SituationOf(body), RatStatus.Stunned(body) ||
                     Round.OccupiedByOther(body, run) || RatStatus.PulledAway(body));
+        if (changed && match == _match)
+            changed |= SeeDeaths();
         return changed;
     }
 
@@ -333,6 +339,8 @@ internal static partial class RoleRuntime
             used = Jobs.Pull(rat);
         if (used && match == _match)
         {
+            if (side == RoleSide.Rats && active && !run.Active && Jobs.RotationDue(sender) && Jobs.RotateNow())
+                Assign(sender, side);
             if (tug)
                 Plugin.RefreshHeld(rat, holder);
             else
@@ -359,6 +367,9 @@ internal static partial class RoleRuntime
     // 放开 Ghost 的职业，首次死亡以后还留着技能条，放成一次就收走。
     internal static Job? AsGhost(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) && (run.LastChance ||
         (run.Active && (run.Role.AllowWhile & Situation.Ghost) != 0)) ? Number<Job>(run.Role) : null;
+
+    internal static Job? LastChance(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) &&
+        run.LastChance ? Number<Job>(run.Role) : null;
 
     internal static void ConsumeLife(ulong id)
     {

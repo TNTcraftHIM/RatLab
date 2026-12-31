@@ -12,7 +12,8 @@ internal static partial class Projection
         if (!ghost.IsServer)
             return ghost.IsOwner && ghost.IsControlled && LocalView.TryGetActorFrame(ghost, out var state) &&
                 state.Job == Job.Medium && state.BoostUntil == 0;
-        return RoleRuntime.AsGhost(ghost.OwnerClientId) == Job.Medium;
+        return ghost != Spirit && Round.ControlledPlayer(ghost.OwnerClientId) == ghost &&
+            RoleRuntime.LastChance(ghost.OwnerClientId) == Job.Medium;
     }
 
     internal static bool TryRevive(ulong owner)

@@ -458,10 +458,12 @@ internal static partial class Scenarios
         Require(AudioProbe.Matches(false), "a spirit retains native ghost music and footstep behavior");
         InputController.instance.taunt = true;
         Tick(56.6f);
+        Draw();
         Require(spirit.IsControlled && Game.Ghosts.Count == 1, "same F press cannot recall");
         spirit.CharacterController.transform.position += new Vector3(2);
         InputController.instance.taunt = true;
         Tick(56.85f);
+        Draw();
         Require(Game.Ghosts.Count == 1, "distant spirit cannot return");
         spirit.CharacterController.transform.position = Runner.CharacterController.transform.position;
         InputController.instance.taunt = true;
@@ -478,10 +480,11 @@ internal static partial class Scenarios
         Runner.PressTaunt();
         InputController.instance.taunt = true;
         Tick(196.5f);
+        Draw();
         // The restored rat can observe the same F later in the frame than the ghost.
         Runner.PressTaunt();
         Require(Runner.IsControlled && Game.Ghosts.Count == 0 &&
-            Last(Runner) is { Energy: 13, Wait: 0, Cooldown: 0, BoostUntil: 0 } && Locked().SpiritRest == 0,
+            Last(Runner) is { Energy: 13, Wait: 0, Cooldown: 0, BoostUntil: 0 } && Locked("medium.rest") == 0,
             "the return press cannot also start another projection even without a refill delay");
         Tick(196.5f);
         Runner.PressTaunt();
@@ -491,6 +494,7 @@ internal static partial class Scenarios
             "a fresh press on the next frame projects for the remaining thirteen seconds");
         InputController.instance.taunt = true;
         Tick(197);
+        Draw();
         Require(Last(Runner) is { Energy: 10, Wait: 0, Cooldown: 0, BoostUntil: 0 }, "a second short trip pays another three seconds");
         Tick(198.5f);
         Require(Last(Runner) is { Energy: 10.5f, Wait: 0, Cooldown: 0 },
@@ -548,13 +552,13 @@ internal static partial class Scenarios
         Require(Game.alerts.Count == alerts + 2, "thunder leaves ordinary task alerts intact");
         Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId,
             "medium frame follows spirit");
-        Request(3, 0);
+        PressMedium(3);
         Require(Game.Ghosts.Count == 1, "initial trigger cannot immediately recall a spirit");
         Tick(58.875f);
-        Request(2, 0);
+        PressMedium(2);
         Request(3, 5);
-        Require(Game.Ghosts.Count == 1, "a different player or a delayed afterlife request cannot return the active spirit");
-        Request(3, 0);
+        Require(Game.Ghosts.Count == 1, "a different player or a legacy afterlife command cannot return the active spirit");
+        PressMedium(3);
         Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 13, Wait: 0 },
             "the remote owner returns to the original body with its remaining reserve ready");
         Tick(59);
@@ -562,14 +566,14 @@ internal static partial class Scenarios
         Scout.PressTaunt();
         Require(UiProbe.Thunder == 1, "a repeated taunt does not trigger thunder again");
         Other.PressTaunt();
-        Request(3, 0);
+        PressMedium(3);
         float reserve = 13f + .125f / 3;
         Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId &&
             Almost(Last(3).Energy, reserve) && Last(3).Cooldown == 0 && Almost((float)(Last(3).BoostUntil - 59), reserve),
             "the next projection includes the fraction recharged since return and rejects an early recall");
         var ghostFrame = Snapshot(Other);
         Tick(59.5f);
-        Request(3, 0);
+        PressMedium(3);
         Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Almost(Last(3).Energy, reserve - 3) &&
             Last(3) is { Wait: 0, Cooldown: 0 },
             "the guest's second return publishes the twice-paid reserve");

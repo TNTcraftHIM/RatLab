@@ -57,7 +57,7 @@ public class CooldownsTests
                     "glider" or "wisp" or "cloak" or "trap" or "poison" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
                     "scout" when action == "scout.alert" => 0, // 警觉不占用主动侦察的储备。
                     "scout" => WaitAfterDepletion(ReservoirTests.Scout()),
-                    "medium" => WaitAfterDepletion(Reservoir.Spirit()),
+                    "medium" => WaitAfterDepletion(new Reservoir(16, 4, 3, 0, 3)),
                     "mole" => new ChefCooldown(rats).Duration,
                     "shepherd" when action == "shepherd.jump" => new ChefCooldown(rats).Duration,
                     "shepherd" when action == "shepherd.recruit" => 0, // 只看当前抓持与场上其他鼠，换人没有冷却。
@@ -274,8 +274,8 @@ public class CooldownsTests
         Assert.Contains("归位或生前借尸保留送笼次数", cost);
         Assert.Contains("死后复活才清零", cost);
 
-        var recovery = WaitAfterDepletion(Reservoir.Spirit());
-        Assert.Contains(FormattableString.Invariant($"默认满储备 {Balance.SpiritSeconds} 秒"), cost);
+        var recovery = WaitAfterDepletion(new Reservoir(16, 4, 3, 0, 3));
+        Assert.Contains(FormattableString.Invariant($"默认满储备 {16} 秒"), cost);
         Assert.Contains(FormattableString.Invariant($"= {recovery} 秒，仍须活着"), move.GetProperty("reason").GetString());
     }
 

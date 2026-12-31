@@ -355,6 +355,7 @@ internal static partial class Scenarios
             Runner.PressTaunt();
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
+            Draw();
             Require(Runner.IsControlled && !Runner.IsStunnedOrDead() && Game.Ghosts.Count == 0,
                 "a wake-up followed by a living projection returns the same body");
             Capture(Runner, 4);
@@ -370,6 +371,7 @@ internal static partial class Scenarios
             Game.Ghosts.Single().CharacterController.transform.position = first.CharacterController.transform.position;
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
+            Draw();
             var borrowed = (RatController)Game.GetControlledPlayerController();
             Require(borrowed != medium && !first.IsSpawned && medium.RatStateVar.Value == State.Dead &&
                 borrowed.HungerAmountVar.Value == medium.HungerAmountVar.Value && Last(borrowed).Job == Job.Medium,
@@ -383,6 +385,7 @@ internal static partial class Scenarios
             second.CharacterController.transform.position = spirit.CharacterController.transform.position;
             InputController.instance.taunt = true;
             Tick(Time.time + .125f);
+            Draw();
             var revived = (RatController)Game.GetControlledPlayerController();
             Require(!spirit.IsSpawned && !second.IsSpawned && revived != borrowed && revived.OwnerClientId == 0 &&
                 revived.HungerAmountVar.Value == new RatController(0).HungerAmountVar.Value &&

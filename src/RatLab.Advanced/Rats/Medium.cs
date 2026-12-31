@@ -13,9 +13,10 @@ internal sealed class Medium : RoleLogic
         minStart: 4, minSpend: 3,
         rest: new RoleNumber("rest", initial: 0, min: 0, max: 60),
         refill: new RoleNumber("refill", initial: 3, min: 1, max: 20));
-    // 离体和归位都会换掉正在控制的身体，同一下按键不能连着算两次。
-    private const float SwitchSeconds = .3f;
-    private float _switchUntil;
+    // 离体后短暂防误触归位；归位或借尸换回鼠身后，同帧不再把同一次按键算成重新离体。
+    private const float RecallDelay = .3f;
+    private float _recallAfter;
+    private int _returnedFrame = -1;
 
     [BuiltInRole]
     internal static RoleInfo Info => new("medium", Text)
@@ -30,33 +31,33 @@ internal sealed class Medium : RoleLogic
 
     protected override bool OnUse(in RoleUse use)
     {
-        if (Time.time < _switchUntil)
-            return false;
         if (Player is GhostController ghost)
         {
             if (!Projection.TryRevive(ghost.OwnerClientId))
                 return false;
-            _switchUntil = Time.time + SwitchSeconds;
+            _returnedFrame = Time.frameCount;
             return true;
         }
+        if (_returnedFrame == Time.frameCount)
+            return false;
 
         var rat = Rat;
         if (!rat || !Projection.TryLeave(rat))
             return false;
         Occupy(rat);
-        _switchUntil = Time.time + SwitchSeconds;
+        _recallAfter = Time.time + RecallDelay;
         return true;
     }
 
     protected override void OnAgain(in RoleUse use)
     {
-        if (Time.time < _switchUntil || Player is not GhostController ghost)
+        if (Time.time < _recallAfter || Left <= 0f || Player is not GhostController ghost)
             return;
         var body = Projection.Body;
         if (body && Projection.TryReturn(ghost.OwnerClientId))
         {
             Release(body);
-            _switchUntil = Time.time + SwitchSeconds;
+            _returnedFrame = Time.frameCount;
             Stop();
         }
     }
@@ -69,7 +70,7 @@ internal sealed class Medium : RoleLogic
     }
 
     protected override void OnStop() => End(Left <= 0f);
-    protected override void OnEnd() => End(Left <= 0f);
+    protected override void OnEnd() => End(false);
 
     private void End(bool expired)
     {
@@ -90,6 +91,10 @@ internal sealed class MediumView : RoleView
         var body = Projection.BodyOf(ghost);
         return body ? body.NetworkObject : Projection.VesselFor(ghost)?.NetworkObject;
     }
+
+    // 死后借尸先在本机核对身边有可达的鼠尸，免得无目标时白发请求。离体期间仍交由房主裁决。
+    protected override bool OnPress(ref NetworkObject target) =>
+        Active || Player is not GhostController ghost || Projection.VesselFor(ghost);
 
     // 离体时原身是紫色，能借的鼠尸是青绿色。死后只看鼠尸。
     protected override void OnTick()
