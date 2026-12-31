@@ -296,7 +296,7 @@ internal static partial class RoleRuntime
         // 死后那一次不等冷却。
         frame.Wait = AsGhost(id) != null && Round.ControlledPlayer(id) is GhostController ? 0f : clock.Wait;
         frame.Energy = clock.Energy;
-        frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Cooldown;
+        frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Span;
         frame.BoostUntil = clock.Active ? Now + clock.Left : 0;
     }
 
@@ -307,6 +307,7 @@ internal static partial class RoleRuntime
     internal static RoleSheet SheetFor(Role role) => Stage.Of(role);
     // 自带职业的数值，每台电脑都读得到，不管自己抽到什么。开局数值到齐以后才能用。
     internal static float Number(Job job, RoleNumber number) => SheetFor(Of(job)).Of(number);
+    internal static float Number(ChefStyle style, RoleNumber number) => SheetFor(Of(style)).Of(number);
     internal static RoleStage View => Stage;
 
     // 换职业和收尾时画面已经摘掉，这里自然是 0。

@@ -29,10 +29,6 @@ meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
 meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
 meter.stamina	{0}% 体力	Stamina {0}%
-meter.warning	预警 {0:F1} 秒	Warning {0:F1}s
-meter.listen	监听 {0:F1} 秒	Listening {0:F1}s
-meter.follow	可再敲 {0:F1} 秒	2nd strike {0:F1}s
-meter.root	定身倒计时 {0:F1} 秒	Root in {0:F1}s
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.decoy	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
@@ -41,7 +37,6 @@ meter.spirit	离体剩 {0:F1} 秒	Spirit {0:F1}s
 meter.afterlife	借尸还魂	Second life
 action.report	向厨师报点	Ping for chef
 action.gamble	进厨房猜碗	Play Three Bowls
-action.listen	敲锅	Strike pot
 action.deploy	派机器厨师	Send robot chef
 action.cloak	隐身	Vanish
 gamble.ready	随机选 {0} 米内的鼠 · {1} 秒内揭碗	Random rat within {0} m · {1}s to lift a bowl
@@ -191,7 +186,6 @@ listen.quiet	躲过了，厨师没听见你	Safe! You weren't heard.
 listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
 listen.rat	别动！厨师正在监听 · 剩 {0:F1} 秒	Stay still! The chef is listening · {0:F1}s left
 listen.exposed	脚步暴露 · 厨师现在就能再敲 · 剩 {0} 秒	Heard · The chef can strike again now · {0}s left
-listen.follow	只定住已听见的鼠 {0:0.#} 秒 · 冷却 +{1:0.#} 秒	Only rats already heard are rooted for {0:0.#}s · +{1:0.#}s cooldown
 listen.risk	厨师还能再敲 · {0} 秒	Second strike possible · {0}s
 listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
 listen.hit	已定身，位置已标出	Rooted and marked!
@@ -241,7 +235,6 @@ chef.recall	空手再按一次，折返到机器厨师身边	Press again empty-h
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 chef.cloak	显形后冷却 {0} 秒	{0}s cooldown after reappearing.
 chef.scarecrow	巡逻 {0:0.#} 秒 · 抓到鼠就报警	Patrols for {0:0.#}s · Alerts you when it catches a rat
-chef.listen	预警 {0:0.#} 秒，再监听 {1:0.#} 秒。谁走动就标出谁	Warn {0:0.#}s, then listen for {1:0.#}s. Any rat that walks is marked.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
 mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight

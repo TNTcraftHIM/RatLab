@@ -349,11 +349,9 @@ internal static class LocalView
             ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
             _ => !chef.IsHoldingItem
         };
-        bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&
-            _state.CueUntil > chef.NetworkManager.ServerTime.Time;
         // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。
         bool cooling = gunRecall ? _state.GunRecallUntil > chef.NetworkManager.ServerTime.Time :
-            _state.Wait > FrameAge && !recall && !follow;
+            _state.Wait > FrameAge && !recall;
         if (!ready || cooling)
         {
             NativeHud.Denied();

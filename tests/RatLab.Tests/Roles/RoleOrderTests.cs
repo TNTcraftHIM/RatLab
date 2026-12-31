@@ -139,6 +139,43 @@ public sealed class RoleOrderTests : IDisposable
     }
 
     [Fact]
+    public void ExtendingWaitAddsToRemainingCooldownAndResetsSpanOnNextUse()
+    {
+        var table = Seat(info =>
+        {
+            info.Side = RoleSide.Chef;
+            info.Cooldown = info.Duration = null;
+        }, logic =>
+        {
+            logic.Use = self =>
+            {
+                self.Left = 9;
+                return true;
+            };
+            logic.Again = self =>
+            {
+                self.Wait += 5;
+                self.Stop();
+            };
+        }, chefCooldown: 25);
+        table.Begin();
+        Assert.True(table.Press());
+        Assert.Equal(25, table.Clock.Wait);
+        Assert.Equal(25, table.Clock.Span);
+        table.Tick(8.875);
+        Assert.Equal(16.125f, table.Clock.Wait, 4);
+        Assert.True(table.Press());
+        Assert.False(table.Clock.Active);
+        Assert.Equal(21.125f, table.Clock.Wait, 4);
+        Assert.Equal(30, table.Clock.Span);
+        Assert.Equal(25, table.Clock.Cooldown);
+        table.Tick(21.125);
+        Assert.True(table.Press());
+        Assert.Equal(25, table.Clock.Wait);
+        Assert.Equal(25, table.Clock.Span);
+    }
+
+    [Fact]
     public void Rule4AFailedUseCostsNothing()
     {
         var table = Seat(setup: logic => logic.Use = self =>

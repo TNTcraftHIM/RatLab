@@ -6,6 +6,9 @@ namespace RatLab.Tests;
 [Collection("Host tuning")]
 public class ListenTests
 {
+    private static readonly ListenTimings DefaultTimings = new(
+        windup: .5f, scanSeconds: 2.5f, followWindow: 6f, followWindup: .4f, rootSeconds: 1.2f, markerSeconds: 1.5f);
+
     [Theory]
     [InlineData(5, 5, 1, 2, 1, 0, 1, 2, 1.2, 1.3, 30)]
     [InlineData(18, 15, 6, 4, 6, 5, 3.3, 9.3, 3.7, 4.3, 35)]
@@ -15,36 +18,56 @@ public class ListenTests
     public void HostLimitsControlTheScanFollowUpRootAndCooldown(byte warning, byte scan, byte follow, byte cast, byte root,
         byte extra, double scanEnd, double followEnd, double castEnd, double rootEnd, float cooldown)
     {
+        var timings = new ListenTimings(warning / 10f, scan / 10f, follow, cast / 10f, root / 10f, 1.5f);
+        var pulse = new Listen(timings);
+        var clock = new ChefCooldown(7);
+        Assert.True(pulse.TryBegin(0));
+        clock.Spend(0);
+        Assert.True(pulse.Advance(pulse.Until));
+        Assert.Equal(scanEnd, pulse.Until, 5);
+        Assert.False(pulse.TryFollow(scanEnd - .001, hit: false));
+        Assert.True(pulse.CanFollow(scanEnd - .001, hit: true));
+        Assert.True(pulse.Advance(pulse.Until));
+        Assert.Equal(followEnd, pulse.FollowUntil, 5);
+        Assert.False(pulse.CanFollow(pulse.FollowUntil, hit: true));
+        Assert.True(pulse.TryFollow(scanEnd, hit: true));
+        clock.Extend(extra);
+        Assert.Equal(cooldown, clock.Remaining(0));
+        Assert.Equal(castEnd, pulse.Until, 5);
+        Assert.False(pulse.Advance(castEnd - .001));
+        Assert.True(pulse.Advance(pulse.Until));
+        Assert.Equal(rootEnd, pulse.Feedback(false, true).Until, 5);
+        Assert.Equal(castEnd + 1.5, pulse.Feedback(true, true).Until, 5);
+        Assert.False(pulse.Expired(System.Math.Min(pulse.RootUntil, pulse.Until), true));
+        Assert.True(pulse.Expired(System.Math.Max(pulse.RootUntil, pulse.Until), true));
+    }
+
+    [Fact]
+    public void ListenUsesOnlyTheTimingsPassedAtStart()
+    {
         var previous = Tuning.Current;
         try
         {
-            Tuning.Current.WarningTenths = warning;
-            Tuning.Current.ListenScanTenths = scan;
-            Tuning.Current.ListenFollow = follow;
-            Tuning.Current.ListenCastTenths = cast;
-            Tuning.Current.ListenRootTenths = root;
-            Tuning.Current.ListenExtraCd = extra;
-            var pulse = new Listen();
-            var clock = new ChefCooldown(7);
-            Assert.True(pulse.TryBegin(0));
-            clock.Spend(0);
+            Tuning.Current = previous with
+            {
+                WarningTenths = 30,
+                ListenScanTenths = 40,
+                ListenFollow = 15,
+                ListenCastTenths = 20,
+                ListenRootTenths = 30,
+                EchoTenths = 100
+            };
+            var pulse = new Listen(new ListenTimings(.4f, 1.2f, 3f, .3f, .8f, 2f));
+            Assert.True(pulse.TryBegin(10));
+            Assert.Equal(10.4, pulse.Until, 5);
             Assert.True(pulse.Advance(pulse.Until));
-            Assert.Equal(scanEnd, pulse.Until, 5);
-            Assert.False(pulse.TryFollow(scanEnd - .001, hit: false));
-            Assert.True(pulse.CanFollow(scanEnd - .001, hit: true));
+            Assert.Equal(11.6, pulse.Until, 5);
+            Assert.Equal(14.6, pulse.FollowUntil, 5);
+            Assert.True(pulse.TryFollow(12, hit: true));
+            Assert.Equal(12.3, pulse.Until, 5);
             Assert.True(pulse.Advance(pulse.Until));
-            Assert.Equal(followEnd, pulse.FollowUntil, 5);
-            Assert.False(pulse.CanFollow(pulse.FollowUntil, hit: true));
-            Assert.True(pulse.TryFollow(scanEnd, hit: true));
-            clock.Extend(Listen.ExtraCooldown);
-            Assert.Equal(cooldown, clock.Remaining(0));
-            Assert.Equal(castEnd, pulse.Until, 5);
-            Assert.False(pulse.Advance(castEnd - .001));
-            Assert.True(pulse.Advance(pulse.Until));
-            Assert.Equal(rootEnd, pulse.Feedback(false, true).Until, 5);
-            Assert.Equal(castEnd + 1.5, pulse.Feedback(true, true).Until, 5);
-            Assert.False(pulse.Expired(System.Math.Min(pulse.RootUntil, pulse.Until), true));
-            Assert.True(pulse.Expired(System.Math.Max(pulse.RootUntil, pulse.Until), true));
+            Assert.Equal(13.1, pulse.RootUntil, 5);
+            Assert.Equal(14.3, pulse.Until, 5);
         }
         finally
         {
@@ -55,7 +78,7 @@ public class ListenTests
     [Fact]
     public void OnlyTheScanBetweenWarningAndFollowUpListensForSteps()
     {
-        var clock = new Listen();
+        var clock = new Listen(DefaultTimings);
         Assert.True(clock.TryBegin(0));
         Assert.Equal(.5, clock.Until);
         Assert.False(clock.Advance(.499));
@@ -89,7 +112,7 @@ public class ListenTests
     [Fact]
     public void NoFootstepMeansNoFollowUpEvenDuringTheExtraSixSeconds()
     {
-        var pulse = new Listen();
+        var pulse = new Listen(DefaultTimings);
         Assert.True(pulse.TryBegin(0));
         Assert.False(pulse.TryFollow(.499, hit: false));
         Assert.True(pulse.Advance(.5));
@@ -109,7 +132,7 @@ public class ListenTests
     [InlineData(2.999)]
     public void AnImmediateFollowUpReplacesTheScanAndUsesItsOwnWindup(double press)
     {
-        var pulse = new Listen();
+        var pulse = new Listen(DefaultTimings);
         Assert.True(pulse.TryBegin(0));
         Assert.True(pulse.Advance(.5));
         Assert.Equal((Cue.Heard, 9d), pulse.Feedback(true, true));
@@ -141,7 +164,7 @@ public class ListenTests
     [Fact]
     public void ReplacingTheListenerCancelsThePulseWithoutReusingItsSequence()
     {
-        var clock = new Listen();
+        var clock = new Listen(DefaultTimings);
         Assert.True(clock.TryBegin(0));
         Assert.True(clock.Advance(.5));
         clock.Cancel();
@@ -162,7 +185,7 @@ public class ListenTests
     [Fact]
     public void AStallAcrossTheEntireScanCannotReopenOrExtendIt()
     {
-        var clock = new Listen();
+        var clock = new Listen(DefaultTimings);
         Assert.True(clock.TryBegin(0));
         Assert.False(clock.TryBegin(35));
         Assert.Equal(1, clock.Sequence);
@@ -178,7 +201,7 @@ public class ListenTests
     [Fact]
     public void CanRepeatThroughoutLongRounds()
     {
-        var clock = new Listen();
+        var clock = new Listen(DefaultTimings);
         for (int cast = 0; cast < 20; cast++)
         {
             double now = cast * 30;
@@ -195,7 +218,7 @@ public class ListenTests
     [Fact]
     public void FollowKeepsTheOriginalCutoffAndOnlyConsumesOneAdditionalPress()
     {
-        var pulse = new Listen();
+        var pulse = new Listen(DefaultTimings);
         Assert.False(pulse.TryFollow(1, hit: true));
         Assert.True(pulse.TryBegin(2));
         Assert.False(pulse.TryFollow(2.25, hit: true));
@@ -246,7 +269,7 @@ public class ListenTests
     {
         var clock = new ChefCooldown(7);
         clock.Spend(10);
-        clock.Extend(Listen.ExtraCooldown);
+        clock.Extend(5f);
         Assert.Equal(30, clock.Remaining(15));
         Assert.True(clock.Ready(45, true));
     }

@@ -14,6 +14,7 @@ internal sealed partial class RoleClock
     private readonly float _duration;
     private readonly Reservoir _reserve;
     private double _until, _readyAt;
+    private float _span;
     private bool _using, _stopping;
     // OnUse 期间作者写下的值。放成以后没写过的才填默认。
     private float? _newLeft, _newWait;
@@ -23,7 +24,7 @@ internal sealed partial class RoleClock
     {
         _role = sheet.Role;
         _now = now;
-        Cooldown = sheet.Cooldown;
+        Cooldown = _span = sheet.Cooldown;
         if (_role.Duration != null)
             _duration = sheet.Of(_role.Duration);
         if (_role.Reserve is { } reserve)
@@ -32,6 +33,8 @@ internal sealed partial class RoleClock
     }
 
     internal float Cooldown { get; }
+    // 本次冷却的总长度，给技能条算进度。冷却中追加时间会一起拉长，下次放成时还原。
+    internal float Span => _span;
     internal bool Active { get; private set; }
     internal bool Expired => Active && (_reserve?.Expired((float)_now()) ?? _now() >= _until);
 
@@ -68,7 +71,17 @@ internal sealed partial class RoleClock
             if (_using)
                 _newWait = value;
             else
+            {
+                float previous = Wait;
+                if (!float.IsInfinity(value))
+                {
+                    if (previous > 0f && value > previous)
+                        _span += value - previous;
+                    else if (previous == 0f && value > 0f)
+                        _span = Math.Max(Cooldown, value);
+                }
                 _readyAt = _now() + value;
+            }
         }
     }
 
@@ -101,9 +114,15 @@ internal sealed partial class RoleClock
         _until = now + left;
         Active = left > 0f;
         if (_newWait is float wait)
+        {
             _readyAt = now + wait;
+            _span = float.IsInfinity(wait) ? Cooldown : Math.Max(Cooldown, wait);
+        }
         else if (!_role.OwnCooldown)
+        {
             _readyAt = now + Cooldown;
+            _span = Cooldown;
+        }
         return true;
     }
 

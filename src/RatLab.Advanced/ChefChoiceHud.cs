@@ -154,8 +154,7 @@ internal static class ChefChoiceHud
             string key = Words.StyleKey(style);
             RoleIcons.Set(option.Icon, key);
             HudArt.Set(option.Name, Words.StyleName(style));
-            HudArt.Set(option.Detail, RoleRuntime.Of(style) is { } role
-                ? RoleRuntime.SheetFor(role).Fill(role.Words[role.Name + ".use"], input => HudArt.Binding(input)) : Copy[key]);
+            HudArt.Set(option.Detail, RoleRuntime.Of(style) is { } role ? Card(role) : Copy[key]);
             if (i == 0)
             {
                 string skill = HudArt.Binding("Sprint");
@@ -171,6 +170,10 @@ internal static class ChefChoiceHud
             HudArt.Set(_title, Copy.Format("choose", seconds));
         }
     }
+
+    // 卡片很窄，词表里可以另写一句短的，没写就用动作说明。
+    private static string Card(Role role) => RoleRuntime.SheetFor(role).Fill(
+        role.Words[role.Name + (role.Words.Contains(role.Name + ".card") ? ".card" : ".use")], input => HudArt.Binding(input));
 
     internal static void Hide()
     {

@@ -111,6 +111,8 @@ internal static partial class Scenarios
     {
         InputController.instance.sprint = true;
         Tick(Time.time);
+        // A registered role reads its key later in the same frame.
+        Invoke(_advanced, "LateUpdate");
         InputController.instance.sprint = false;
     }
 

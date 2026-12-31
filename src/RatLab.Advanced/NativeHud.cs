@@ -572,7 +572,7 @@ internal static partial class NativeHud
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         _echo.Draw(ref top, localRat && cue == Cue.Rooted ? "listen.rooted" :
-            heard == 0 ? null : signal > Listen.FollowWindow ? "listen.exposed" : "listen.risk", heard);
+            heard == 0 ? null : signal > EchoChef.FollowWindow ? "listen.exposed" : "listen.risk", heard);
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
         // 左下只排个人状态。任务倒计时随左上清单移动。
         if (roles && !dead)
@@ -619,7 +619,6 @@ internal static partial class NativeHud
 
         float now = Time.unscaledTime;
         bool winding = cue is Cue.Windup or Cue.FollowWindup;
-        bool followUp = chef && state.Style == ChefStyle.Listen && cue == Cue.Heard;
         float decoy = chef && state.Style == ChefStyle.Scarecrow ? FieldEffects.ScarecrowLeft(state.Actor, server) : 0;
         float recall = chef ? Recall.Left(state.Actor, server) : 0;
         // 被抱或眩晕可能先于房主的收招帧。剪影通过本机复核后，才给同一只鼠标任务。
@@ -823,18 +822,6 @@ internal static partial class NativeHud
             DrawCloak(cloak, cloakElapsed, refresh);
             return;
         }
-        if (followUp)
-        {
-            _primary.Set(signal / (Listen.ScanSeconds + Listen.FollowWindow), SkillColor(!busy));
-            if (refresh)
-            {
-                _primary.Label(StyleName(state.Style), Text.Format("meter.follow", Mathf.CeilToInt(signal * 10) / 10f),
-                    busy ? null : HudArt.Binding("Sprint"));
-                HudArt.Set(_hint, busy ? Text["chef.empty-hands"] :
-                    Text.Format("listen.follow", Listen.RootSeconds, Listen.ExtraCooldown));
-            }
-            return;
-        }
         // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
         float cooldown = gunRecall ? Tuning.Current.GunRecallCd : state.Cooldown;
         float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
@@ -842,9 +829,6 @@ internal static partial class NativeHud
             ratio = jumpUntil > 0 ? Mathf.Clamp01(active / ShepherdJump.Seconds) : 0f;
         if (puppet && (carrying || !cooling))
             ratio = puppet.HungerAmountVar.Value;
-        if (chef && (winding || cue == Cue.Listening))
-            ratio = signal / (cue == Cue.FollowWindup ? Listen.FollowWindup :
-                cue == Cue.Listening ? Listen.ScanSeconds : Listen.Windup);
         if (decoy > 0)
             ratio = decoy / Balance.ScarecrowSeconds;
         if (state.Job == Job.Fighter && active > 0f)
@@ -928,13 +912,6 @@ internal static partial class NativeHud
 
             if (state.Job == Job.Glider)
                 value = Text.Format("meter.stamina", Mathf.CeilToInt(ratio * 100f));
-            if (chef && (winding || cue == Cue.Listening))
-            {
-                string stage = cue == Cue.FollowWindup ? "meter.root" :
-                    cue == Cue.Listening ? "meter.listen" : "meter.warning";
-                value = Text.Format(stage, Mathf.CeilToInt(signal * 10) / 10f);
-                key = null;
-            }
             if (grip > 0)
                 value = Text.Format("meter.no-grab", grip);
             string label = chef ? StyleName(state.Style) : Words.JobName(state.Job);
@@ -966,7 +943,7 @@ internal static partial class NativeHud
                 if (ready && action != null && active == 0f && !charged && grip == 0f)
                     value = action;
             }
-            else if (actor is ChefController readyChef && ready && active == 0f && grip == 0f && !winding && cue != Cue.Listening)
+            else if (actor is ChefController readyChef && ready && active == 0f && grip == 0f)
             {
                 if (readyChef.IsHoldingItem)
                 {
@@ -977,14 +954,12 @@ internal static partial class NativeHud
                 else
                     value = state.Style switch
                     {
-                        ChefStyle.Listen => Text["action.listen"],
                         ChefStyle.Scarecrow => Text["action.deploy"],
                         ChefStyle.Cloak => Text["action.cloak"],
                         _ => value
                     };
             }
-            bool running = chef ? winding || cue == Cue.Listening || (cue == Cue.Rooted && signal > 0) :
-                state.Job == Job.Glider ? Movement.Gliding || Movement.Climbing : active > 0;
+            bool running = !chef && (state.Job == Job.Glider ? Movement.Gliding || Movement.Climbing : active > 0);
             _primary.Tint(ghost && active is > 0 and < 3 ? Coral :
                 SkillColor(ready && !ghost && key != Unbound && (state.Job != Job.Glider || ratio > 0), running));
             _primary.Label(label, value, key);
@@ -1560,7 +1535,7 @@ internal static partial class NativeHud
                 ChefStyle.Cloak => Text.Format("chef.cloak", CloakRules.Cooldown),
                 ChefStyle.Scarecrow => Text.Format("chef.scarecrow", Balance.ScarecrowSeconds),
                 ChefStyle.Hunter => Text.Format("hunt.ready", Tuning.Current.HuntSeconds),
-                _ => Text.Format("chef.listen", Listen.Windup, Listen.ScanSeconds)
+                _ => ""
             };
         }
         if (s.Job == Job.Glider)

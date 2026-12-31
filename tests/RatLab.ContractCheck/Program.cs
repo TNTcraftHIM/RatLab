@@ -2434,7 +2434,14 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["Acceleration"] = "Trickster",
     ["Scout"] = "Scout",
     ["ScoutRest"] = "Scout",
-    ["ScoutRecharge"] = "Scout"
+    ["ScoutRecharge"] = "Scout",
+    ["WarningTenths"] = "EchoChef",
+    ["EchoTenths"] = "EchoChef",
+    ["ListenScanTenths"] = "EchoChef",
+    ["ListenFollow"] = "EchoChef",
+    ["ListenCastTenths"] = "EchoChef",
+    ["ListenRootTenths"] = "EchoChef",
+    ["ListenExtraCd"] = "EchoChef"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -2492,13 +2499,19 @@ static void CheckSkillBalance(ModuleDefinition plugin)
             $"Start the correct listen timer from Listening.{entry}.");
     }
     var advance = Method("Listen", "Advance");
-    foreach (var (caller, setting) in new[]
+    foreach (var (caller, field) in new[]
     {
         (begin, "Windup"), (begin, "FollowWindup"), (begin, "ScanSeconds"), (begin, "FollowWindow"),
-        (advance, "ScanSeconds"), (advance, "RootSeconds"), (advance, "MarkerSeconds"),
-        (Method("ChefSkills", "Begin"), "ExtraCooldown")
+        (advance, "ScanSeconds"), (advance, "RootSeconds"), (advance, "MarkerSeconds")
     })
-        Calls(caller, Method("Listen", "get_" + setting).FullName, hasThis: false);
+        Require(caller.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+                i.Operand is FieldReference { DeclaringType.Name: "ListenTimings" } f && f.Name == field),
+            $"Read ListenTimings.{field} in Listen.{caller.Name}.");
+    var again = Method("EchoChef", "OnAgain");
+    Require(again.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "EchoChef", Name: "ExtraCooldown" }),
+        "Add EchoChef.ExtraCooldown on a second strike.");
+    Calls(again, Method("Stealth", "Break").FullName, hasThis: false);
 
     // Bind 的 setter 后是显示倍率。按 setter 实际写入的字段核对。
     var bound = new HashSet<string>();

@@ -158,12 +158,12 @@ public class CooldownsTests
     {
         using var guide = OpenGuide();
         string trigger = GuideAction(guide, "listen.ping").GetProperty("trigger").GetString();
-        Assert.Contains(FormattableString.Invariant($"预警 {Listen.Windup} 秒，随后监听 {Listen.ScanSeconds} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"预警 {Tuning.Defaults.WarningTenths / 10f} 秒，随后监听 {Tuning.Defaults.ListenScanTenths / 10f} 秒"), trigger);
         Assert.Contains("听见脚步就能空手再敲一次", trigger);
         Assert.Contains("提前再敲会结束监听", trigger);
-        Assert.Contains(FormattableString.Invariant($"监听结束后还有 {Listen.FollowWindow} 秒"), trigger);
-        Assert.Contains(FormattableString.Invariant($"第二声预警 {Listen.FollowWindup} 秒"), trigger);
-        Assert.Contains(FormattableString.Invariant($"定身 {Listen.RootSeconds} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"监听结束后还有 {Tuning.Defaults.ListenFollow} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"第二声预警 {Tuning.Defaults.ListenCastTenths / 10f} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"定身 {Tuning.Defaults.ListenRootTenths / 10f} 秒"), trigger);
     }
 
     [Fact]

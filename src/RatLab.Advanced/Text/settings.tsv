@@ -24,7 +24,6 @@ host.breath	屏息	Hold breath
 host.carry	大房抱鼠加速	Carry speed boost
 page.rats	老鼠职业	Rat roles
 page.chefs	厨师流派	Chef styles
-page.listen-follow	再次敲锅	Second strike
 page.common	厨师通用	Chef utilities
 page.cooldowns	基础冷却	Base cooldowns
 page.odds	抽牌概率	Draw chances
@@ -64,8 +63,6 @@ job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
-chef.listen	空手敲锅。预警时鼠能走，随后监听 {0:0.#} 秒。听见脚步即标记，可立即再敲定身或继续听。	Strike the pot empty-handed. Rats can move during the warning. Then listen for {0:0.#}s. Footsteps mark rats. Strike again to root them or keep listening.
-chef.listen-follow	听到脚步即可空手再敲，最迟在监听结束后 {0} 秒。预警结束只定住再敲前听见的鼠。	Strike again empty-handed between the first footstep and {0}s after listening. After the warning, only rats heard before that strike are rooted.
 chef.scarecrow	空手派机器厨师巡逻。持续盯住同一只鼠，贴身扣住才报警。只扣一只，到时松手，不送笼。	Deploy the robot chef empty-handed. It alerts you only after catching a rat it kept in sight. It holds one, lets go on timeout and never cages it.
 chef.return	空手走近瞄准鼠，按交互键接手。也可空手按冲刺键折返，落地自动抱住还被扣着的鼠。	With empty hands, aim at the rat up close and press Use to take it. Or press Sprint to return and grab it on landing if still held.
 chef.cloak	空手按技能，{1:0.#} 秒后隐身。再按技能或交互键，{2:0.#} 秒后显形。完全显形才可抓鼠，冷却 {0} 秒。	Cloak empty-handed in {1:0.#}s. Press Skill or Use to reappear in {2:0.#}s. Once visible, you can grab and cooldown starts for {0}s.
@@ -138,13 +135,6 @@ skill.scarecrow	机器厨师时长（秒）	Robot chef duration (s)
 skill.patrol-speed	巡逻速度（米/秒）	Patrol speed (m/s)
 skill.patrol-chase	追鼠速度（米/秒）	Chase speed (m/s)
 skill.recall-windup	折返读条（秒）	Return windup (s)
-skill.warning	敲锅预警（秒）	Echo warning (s)
-skill.listen-scan	监听时长（秒）	Listening time (s)
-skill.echo	听声标记时长（秒）	Echo mark time (s)
-skill.listen-follow	再次敲锅时限（秒）	Second strike window (s)
-skill.listen-cast	第二次预警（秒）	Second warning (s)
-skill.listen-root	定身时长（秒）	Root duration (s)
-skill.listen-extra-cd	再敲追加冷却（秒）	Extra cooldown (s)
 skill.cloak-cd	隐身冷却（秒）	Cloak cooldown (s)
 skill.cloak-enter	渐隐时长（秒）	Fade-out time (s)
 skill.cloak-exit	渐显时长（秒）	Fade-in time (s)

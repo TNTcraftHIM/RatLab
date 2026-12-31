@@ -42,7 +42,6 @@ internal static partial class ChefSkills
         Cloak.Reset();
         Shepherd.Reset();
         Hunt.Reset();
-        Listening.Reset();
         Sentry.Reset();
     }
 
@@ -128,9 +127,6 @@ internal static partial class ChefSkills
             Gamble.Contains(chef))
             return false;
         var style = Style(chef.OwnerClientId);
-        // 已迁移到 Role API 的厨师由 RoleRuntime 接管，旧入口不能重复施放。
-        if (RoleRuntime.Of(style) != null)
-            return false;
         if (style == ChefStyle.Gunslinger)
             return RecallGun(chef);
         if (RequiresAim(style))

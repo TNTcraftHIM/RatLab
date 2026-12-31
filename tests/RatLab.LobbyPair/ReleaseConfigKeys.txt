@@ -4,7 +4,6 @@ ratlab.advanced	Chef	Exile
 ratlab.advanced	Chef	Gambler
 ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	Hunter
-ratlab.advanced	Chef	Listen
 ratlab.advanced	Chef	QuickCarry
 ratlab.advanced	Chef	Scarecrow
 ratlab.advanced	Chef	Shepherd
@@ -52,7 +51,6 @@ ratlab.advanced	Skills	CloakSpeed
 ratlab.advanced	Skills	DuelSeconds
 ratlab.advanced	Skills	DuelShots
 ratlab.advanced	Skills	DuelStunTenths
-ratlab.advanced	Skills	EchoTenths
 ratlab.advanced	Skills	ExileMissCost
 ratlab.advanced	Skills	ExileSeconds
 ratlab.advanced	Skills	FighterCd
@@ -70,11 +68,6 @@ ratlab.advanced	Skills	HuntMarkerTenths
 ratlab.advanced	Skills	HuntPressure
 ratlab.advanced	Skills	HuntSeconds
 ratlab.advanced	Skills	HuntSpeed
-ratlab.advanced	Skills	ListenCastTenths
-ratlab.advanced	Skills	ListenExtraCd
-ratlab.advanced	Skills	ListenFollow
-ratlab.advanced	Skills	ListenRootTenths
-ratlab.advanced	Skills	ListenScanTenths
 ratlab.advanced	Skills	MoleBoost
 ratlab.advanced	Skills	MoleFood
 ratlab.advanced	Skills	MoleSwapTenths
@@ -91,7 +84,6 @@ ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
 ratlab.advanced	Skills	Stamina
 ratlab.advanced	Skills	WallCost
-ratlab.advanced	Skills	WarningTenths
 ratlab.advanced	Tarot	Angel
 ratlab.advanced	Tarot	Death
 ratlab.advanced	Tarot	Devil
@@ -107,6 +99,14 @@ ratlab.advanced	Tarot	Tower
 ratlab.advanced	Tarot	WheelDown
 ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
+ratlab.advanced	listen	Enabled
+ratlab.advanced	listen	cast
+ratlab.advanced	listen	extra-cd
+ratlab.advanced	listen	follow-window
+ratlab.advanced	listen	marker
+ratlab.advanced	listen	root
+ratlab.advanced	listen	scan
+ratlab.advanced	listen	warning
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost

@@ -35,7 +35,7 @@ internal static class JobDraw
     };
     private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
     {
-        (ChefStyle.Listen, 1), (ChefStyle.Scarecrow, 1), (ChefStyle.Cloak, 1), (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1),
+        (ChefStyle.Scarecrow, 1), (ChefStyle.Cloak, 1), (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1),
         (ChefStyle.Gunslinger, 1), (ChefStyle.Exile, 1), (ChefStyle.Gambler, 1)
     };
     private static readonly Dictionary<Job, RoleCard> Cards = new();
@@ -54,7 +54,8 @@ internal static class JobDraw
         StyleRats.Clear();
         foreach (var (style, minRats) in UnportedStyles.Concat(chefs))
             StyleRats.Add(style, minRats);
-        Styles = StyleRats.Keys.ToArray();
+        // 流派按编号排，搬走哪个都不改次序。
+        Styles = StyleRats.Keys.OrderBy(style => style).ToArray();
     }
 
     internal static IReadOnlyList<Job> Roles { get; private set; }
