@@ -125,7 +125,7 @@
 | 21 | 四桌换位 | `Room = 12`，`ReorderLayout = 8`，只移前厅四组桌椅，长桌原位 |
 | 22 | 两间房，四张桌 | `Room = 13`，`ReorderLayout = 9`，四桌换位并对调后场，长桌原位 |
 | 23 | 三门配货间 | `Room = 14`，`ReorderLayout = 11`，仅手选，保留长桌 |
-| 24 | 洗杯后廊 | `Room = 15`，`ReorderLayout = 12`，仅手选，同时开放书柜北廊 |
+| 24 | 环廊餐厅 | `Room = 15`，`ReorderLayout = 12`，仅手选，同时开放书柜北廊 |
 | 25 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs) | `Room = 16`，`ReorderLayout = 13`，可手选或由 11 抽取 |
 | 26 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs) | `Room = 17`，`ReorderLayout = 15`，可手选或由 11 抽取 |
 | 27 | 血月烛海 | `Room = 18`，`ReorderLayout = 17`，仅手选 |
@@ -158,7 +158,7 @@
 4. 房型 4～31、原房重组、三张内置图和房主自带图都等到 `InitLevel` 完成。重排在主题和鼠笼绑定后刷新门牌与小地图。若客机收到确认时本场鼠笼已生成，`BranchRound.Begin` 补做本端放置。房主登记本机完成，客机回 `Built = 4`。房主等齐后才放行。已发出启动消息后建图失败、等待期间换人或超时 15 秒会请求整房返厅。随机生成的拼房沿用原加载流程，不等 `Built`。
 5. 选重排、传菜间或隔断时，房主在本局场景快照就绪后提示实际房型，客机在本局加载遮罩撤下后提示。隔断按同一种子显示洞口。退场时，重排通过 [`Restoring`](architecture.md#跟随原餐厅的布局) 先撤回任务换位，再还原门牌、原件、遮挡组和墙面。扩建和隔断走各自的回收路径。
 
-[洗杯后廊](../extensions/RatLab.Rooms/NativeEastLoop.cs)沿用 6 字节地图消息。房主在原版生成角色前搬动 `ChefSpawn`。若地图确认晚于本机厨师生成，客机仅在遮罩内、放行前，为仍空手且停在旧出生点的本人补一次位置。其他人不代移。
+[环廊餐厅](../extensions/RatLab.Rooms/NativeEastLoop.cs)沿用 6 字节地图消息。房主在原版生成角色前搬动 `ChefSpawn`。若地图确认晚于本机厨师生成，客机仅在遮罩内、放行前，为仍空手且停在旧出生点的本人补一次位置。其他人不代移。
 
 [Tab 图层](architecture.md#tab-地图与房名)由各端按建好的房间、通路和本端原件绘制。门牌、图上房名和任务线索共用本机词表，[原房名称](architecture.md#跟随原餐厅的布局)取实际扩建房型。若客机在初始化后才收到地图确认，扩建或独立挑战放好后刷新任务地点。显示层不占用地图消息，不增加回执。门牌或图层单独绘制失败不会撤销已建通路。
 

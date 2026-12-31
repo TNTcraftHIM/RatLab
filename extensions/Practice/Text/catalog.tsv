@@ -39,7 +39,7 @@ map.controls	{0} · H 换课 · R 重开 · V 换角色	{0} · H Lessons · R Re
 title.reorder-circuit	双廊餐厅	Twin Passages
 title.reorder-dispatch	三门配货间	Three-Door Packing Room
 goal.reorder-dispatch	从配货间穿过三扇门去厨房、储藏室或办公室	Reach the kitchen, storage or office through the packing room.
-title.reorder-east-loop	洗杯后廊	Glasswash Passage
+title.reorder-east-loop	环廊餐厅	Ring Corridor
 goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦截	Go from the restroom to storage. Try to intercept as chef.
 goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
 goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
