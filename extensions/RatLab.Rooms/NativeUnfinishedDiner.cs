@@ -77,6 +77,8 @@ internal static class NativeUnfinishedDiner
     private static readonly List<Piece> Pieces = new();
     private static readonly Dictionary<Material, Material> Blanks = new();
     private static readonly List<(Transform Item, Vector3 Position, Vector3 Scale)> Stretched = new();
+    private static readonly Dictionary<RatController, PickUpInteractable> Mouths = new();
+    private static readonly Vector3[] Sides = { Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
     private static readonly List<(Renderer Paint, uint Layers, Material[] Looks)> Clayed = new();
     private static readonly List<Object> ClayParts = new();
     // 0 是东半边白时用的那套投影，1 是西半边白时用的。
@@ -200,6 +202,7 @@ internal static class NativeUnfinishedDiner
             item.position = position;
         }
         Stretched.Clear();
+        Mouths.Clear();
         if (_frame)
             _frame.enabled = true;
         _frame = null;
@@ -640,7 +643,9 @@ internal static class NativeUnfinishedDiner
         }
     }
 
+    // 活着的鼠才算。鼠尸的碰撞体还开着（练习副本里量的），躺在白家具里不该拦着它变实。
     private static CharacterController[] Rats() => Object.FindObjectsByType<RatController>(FindObjectsSortMode.None)
+        .Where(rat => rat.RatStateVar.Value != RatController.RatState.Dead)
         .Select(rat => rat.CharacterController).Where(body => body).ToArray();
 
     // 老鼠对白家具的替身不碰撞。替身一关一开、老鼠进笼出笼都可能丢掉这层关系，所以有家具变色时马上补，平时每秒补一遍。
@@ -658,6 +663,65 @@ internal static class NativeUnfinishedDiner
                             Physics.IgnoreCollision(rat, twin, true);
     }
 
+    // 叼着的东西跟着老鼠穿白家具。原版每帧在 LateUpdate 里把叼着的东西重设成只不碰老鼠和幽灵，
+    // 所以每个物理步之前补上替身那一层；松口后原版自己把它清回去，东西照常落在台面或地上。
+    private static void Carry()
+    {
+        foreach (var rat in GameManager.instance.RatControllers)
+            if (rat && rat.HeldObject && rat.HeldObject.TryGetComponent<Rigidbody>(out var body))
+                body.excludeLayers |= 1 << TwinLayer;
+    }
+
+    // 松口那一帧由房主看一眼东西落在哪。
+    private static void Mouth()
+    {
+        foreach (var rat in GameManager.instance.RatControllers)
+        {
+            if (!rat)
+                continue;
+            Mouths.TryGetValue(rat, out var before);
+            var now = rat.HeldObject;
+            if (before == now)
+                continue;
+            Mouths[rat] = now;
+            if (before && !before.HeldBy && before.IsServer)
+                SetDown(before);
+        }
+    }
+
+    // 东西要是落在一件白家具的肚子里（东南西北都被这件家具挡着），等家具变实就谁也够不着了。
+    // 原版里东西只会落在台面或地上，所以把它搬到这件家具顶上。桌椅底下四面透风，不算，照常掉在地上。
+    private static void SetDown(PickUpInteractable item)
+    {
+        if (!item.TryGetComponent<Rigidbody>(out var body))
+            return;
+        var at = body.worldCenterOfMass;
+        foreach (var piece in Pieces)
+        {
+            var twins = piece.Twins.Where(twin => twin && twin.gameObject.activeInHierarchy).ToArray();
+            if (!twins.Any(twin => twin.bounds.Contains(at)))
+                continue;
+            var box = twins[0].bounds;
+            foreach (var twin in twins)
+                box.Encapsulate(twin.bounds);
+            float reach = box.size.x + box.size.z;
+            if (!Sides.All(side => twins.Any(twin => twin.Raycast(new Ray(at + side * reach, -side), out _, reach - .02f))))
+                continue;
+            float top = float.MinValue;
+            var down = new Ray(new Vector3(at.x, box.max.y + .2f, at.z), Vector3.down);
+            foreach (var twin in twins)
+                if (twin.Raycast(down, out var hit, box.size.y + .2f))
+                    top = Mathf.Max(top, hit.point.y);
+            if (top <= at.y)
+                continue;
+            float low = item.GetComponentsInChildren<Collider>().Where(part => !part.isTrigger).Min(part => part.bounds.min.y);
+            body.position += Vector3.up * (top + .02f - low);
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            return;
+        }
+    }
+
     private sealed class Driver : MonoBehaviour
     {
         private void Update()
@@ -668,6 +732,13 @@ internal static class NativeUnfinishedDiner
             if (!game || game.CurrentGameState == null || game.CurrentGameState.Value != GameState.InGame)
                 return;
             Tick(false);
+            Mouth();
+        }
+
+        private void FixedUpdate()
+        {
+            if (_driver == this && Active && GameManager.instance)
+                Carry();
         }
 
         // 中途返厅时场景直接卸掉，不经过 NativeReorder.Reset。
