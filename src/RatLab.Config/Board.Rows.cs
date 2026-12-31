@@ -196,9 +196,9 @@ internal sealed partial class Board
         Show(row.Tack, mark == Mark.Changed);
         Write(row.Name.Text, title);
         row.Name.Button.ButtonEnabled = true;
-        // 键盘和手柄走到哪一项，详情就跟到哪一项。
+        // 键盘和手柄走到哪一项，详情就跟到哪一项。刚换页签的那一帧不算：行是复用的，选中项还停在上一页的那一行上。
         bool open = _pressed == row.Name ||
-            (_keyed && !selected && (row.Name.Button.IsSelected || row.Right.Button.IsSelected));
+            (_keyed && _home == Home.Stay && !selected && (row.Name.Button.IsSelected || row.Right.Button.IsSelected));
         next = value ?? false;
         bool editable = value.HasValue && !Panel.ReadOnly;
         row.Right.Show(editable);
