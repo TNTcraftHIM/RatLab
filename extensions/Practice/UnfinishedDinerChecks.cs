@@ -202,10 +202,16 @@ internal static partial class RoomChecks
         var floors = UnfinishedFloors();
         Check($"unfinished floor and ceiling take the clay with the {side} half white", floors.Length >= 40 && floors.All(floor =>
             (floor.renderingLayerMask & bit) != 0 && floor.sharedMaterials.All(look => !look.IsKeywordEnabled("_DISABLE_DECALS"))));
+        var hearth = GameObject.Find("Hearth");
+        var kept = new[] { "Outlet", "Safe", "PhoneInteractable", "TAP", "TeleportTube", "RatCage" };
         Check($"unfinished players, items, doors and task objects keep their colours with the {side} half white", !Clay(chef) && !Clay(rat) &&
             Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).All(body => !Clay(body)) &&
             Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None).All(action => !Clay(action)) &&
-            Object.FindObjectsByType<NetworkObject>(FindObjectsSortMode.None).All(item => !Clay(item)));
+            Object.FindObjectsByType<NetworkObject>(FindObjectsSortMode.None)
+                .Where(item => kept.Any(name => item.transform.root.name.StartsWith(name, System.StringComparison.Ordinal))).All(item => !Clay(item)));
+        Check($"unfinished hearth body and chimney take the clay with the {side} half white", hearth &&
+            hearth.GetComponentsInChildren<MeshRenderer>().Count(part => (part.renderingLayerMask & bit) != 0) >= 5 &&
+            hearth.GetComponentsInChildren<Interactable>().Length > 0);
     }
 
     // 大堂里带地板和天花板的那些格子。

@@ -61,7 +61,9 @@ internal static class NativeUnfinishedDiner
     private const float ClayMiddle = 2.32f, ClayDepth = 4.76f;
     private static readonly Color Clay = new(.74f, .74f, .72f, 1f);
     // 灯照不到的地方原本近乎全黑，白模自己再发一点光把它垫成中灰。待试玩。
-    private const float ClayLift = .1f;
+    private const float ClayLift = .06f;
+    // 联网物件里只有壁炉算大件：烟囱高 5.98 米，其次是酒头 1.05 米、保险柜和电话 0.52 米（练习副本里量的）。
+    private const float BigBody = 2f;
     // 发光的边沿着裂缝一格一格走，每格横移不超过 4 厘米，离裂缝线最多差 2 厘米，和遮罩一个像素差不多。
     private const float LiftStep = .04f;
 
@@ -99,7 +101,6 @@ internal static class NativeUnfinishedDiner
 #endif
 
     internal static bool Active => _root && _root.activeSelf;
-    internal static string RoomLabel => AnnexNames.Words["rooms.unfinished-layout"];
     // 偶数个半周期东半边白，奇数个西半边白。
     internal static bool EastWhite => (_half & 1) == 0;
     internal static int Half => _half;
@@ -152,7 +153,6 @@ internal static class NativeUnfinishedDiner
             return;
         for (int i = 1; i < Crack.Length; i++)
             plan.Line(new Vector3(Crack[i - 1].x, 0, Crack[i - 1].y), new Vector3(Crack[i].x, 0, Crack[i].y), .14f);
-        plan.Label(new Vector3(12.3f, 0f, -.6f), () => RoomLabel, 4.4f, 1.1f);
     }
 
     internal static void Reset()
@@ -458,11 +458,19 @@ internal static class NativeUnfinishedDiner
         // 只有布景收白模这一层：墙、地、天花、柱子、窗帘、灯、摆件。玩家、物品、任务机关、门、能躲的箱子、鼠窝口保持原色，在灰白里一眼找得到。
         var room = new Bounds(new Vector3(MaskArea.center.x, ClayMiddle, MaskArea.center.y), new Vector3(MaskArea.width, ClayDepth, MaskArea.height));
         var open = new Dictionary<Material, Material>();
+        // 壁炉这样的大件是例外：炉身和烟囱照样变灰，手碰的柴火归 Interactable 管，还是原色。
+        var big = new Dictionary<NetworkObject, bool>();
+        bool Small(NetworkObject item)
+        {
+            if (!big.TryGetValue(item, out bool large))
+                big[item] = large = item.GetComponentsInChildren<MeshRenderer>().Any(part => part.bounds.size.y > BigBody);
+            return !large;
+        }
         foreach (var paint in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
         {
             if (paint is not (MeshRenderer or SkinnedMeshRenderer) || paint.gameObject.scene != plan.Scene ||
                 paint.gameObject.layer != 0 || !paint.bounds.Intersects(room) ||
-                paint.GetComponentInParent<NetworkObject>() || paint.GetComponentInParent<Interactable>() ||
+                paint.GetComponentInParent<NetworkObject>() is { } item && Small(item) || paint.GetComponentInParent<Interactable>() ||
                 paint.GetComponentInParent<Rigidbody>() || paint.GetComponentInParent<PlayerController>() ||
                 paint.GetComponentInParent<RatEnterable>() || paint.GetComponentInParent<HideInObject>() ||
                 paint.transform.root.name.StartsWith("TeleportTube", StringComparison.Ordinal))
@@ -535,7 +543,9 @@ internal static class NativeUnfinishedDiner
     {
         var mask = new Texture2D(MaskSize, MaskSize, TextureFormat.RGBA32, false)
         {
-            name = ClayName, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            name = ClayName,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
         };
         var pixels = new Color32[MaskSize * MaskSize];
         for (int row = 0; row < MaskSize; row++)
@@ -662,6 +672,13 @@ internal static class NativeUnfinishedDiner
 
         // 中途返厅时场景直接卸掉，不经过 NativeReorder.Reset。
         private void OnDestroy()
+        {
+            if (_driver == this)
+                Reset();
+        }
+
+        // 贴花投影器还开着就关游戏，这个版本的游戏会在退出的最后一步崩。关之前先收掉。
+        private void OnApplicationQuit()
         {
             if (_driver == this)
                 Reset();
