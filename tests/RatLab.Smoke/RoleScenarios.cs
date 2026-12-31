@@ -1794,7 +1794,7 @@ internal static partial class Scenarios
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
-            "all 69 settings bind independently to defaults without obsolete keys");
+            "all 68 settings bind independently to defaults without obsolete keys");
 
         SeatPlayers(7, 0);
         EnterLobby(487);
