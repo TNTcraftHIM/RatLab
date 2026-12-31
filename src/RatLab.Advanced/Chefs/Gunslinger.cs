@@ -162,11 +162,7 @@ internal sealed class GunslingerView : RoleView
 
     protected override void OnStart() => _mine = this;
 
-    protected override void OnEnd()
-    {
-        _mine = null;
-        ChallengeRing.Hide();
-    }
+    protected override void OnEnd() => _mine = null;
 
     protected override bool OnPress(ref NetworkObject target)
     {
@@ -204,7 +200,6 @@ internal sealed class GunslingerView : RoleView
         if (recalling != _recalling)
             NativeHud.Pulse(ready: recall && !recalling);
         _recalling = recalling;
-        ChallengeRing.Draw(!recall && !Stuck && DuelLeft <= 0f ? Chef : null);
     }
 
     protected override string Blocked() => Duelling ? "gunslinger.wait" : Stuck ? "gunslinger.equip" :

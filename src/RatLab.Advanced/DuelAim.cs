@@ -126,10 +126,6 @@ internal static class DuelAim
         return selected;
     }
 
-    // 准星前方多远有东西挡住。只看墙和家具，鼠不算，免得准星圈的大小泄露看不见的鼠。
-    internal static float Clear(Vector3 origin, Vector3 direction) =>
-        Physics.Raycast(origin, direction, out var hit, Range, Walls, QueryTriggerInteraction.Ignore) ? hit.distance : Range;
-
     internal static bool Eligible(RatController rat, ChefController chef, bool tube = false)
     {
         if (!rat || !rat.CharacterController || !rat.CharacterController.enabled || !RatStatus.CanLocate(rat, tube) ||

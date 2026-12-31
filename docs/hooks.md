@@ -226,7 +226,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [追猎](../src/RatLab.Advanced/Hunt.cs)的时段和关押数由房主裁定。发动前只在写追猎者的职业帧时取数预览，发动时重新核对。追猎中实时更新关押数，计算足迹、加速和加耗时最多算 3 只。房主按 `RatController.Update` 的 `deltaTime / HungerTimeVar` 追加笼外鼠的饱食消耗。鼠的拥有者按原生冲刺前后的体力差补扣。受伤再加原生冲刺支出的 15%。冷却减免只看起手时的关押数，静音用当前关押数，见[档位表](protocol.md#追猎加成)。追猎额外消耗排除内鬼。追猎者与牧羊人不会同局。
 - [足迹](../src/RatLab.Advanced/TrailView.cs)由厨师本机按同步到的落地轨迹绘制。空手靠近可见脚印，优先选 2.6 米内准星附近的印，其次选 1.4 米内最近的印。出现提示后按原版交互键，`Hunt.Draw` 复核遮挡和[脚印所属身体](../src/RatLab.Advanced/HuntSource.cs)。实测对照原版交互优先、平视循迹、隔墙选印、两鼠交错、报点截止与队友出笼后的加速和消耗。
 - [中夹](../src/RatLab.Advanced/TrapSnare.cs)与复位共用 `CheckCollider` 和 `CheckLayerMask`，触发查询会把范围扩到整块夹板。`RatEatable.FoodAmount > 0` 的食物不压夹，香烟的值为负，仍可骗夹。原版 `Mousetrap.Update` 继续处理命中标记、警报、眩晕和记分。复位只影响地上的原夹。
-- [地夹来源](../src/RatLab.Advanced/TrapPreview.cs)随原版报警发送。两把夹子接连触发时应有各自的叹号。鼠与杂物触发均只标「鼠夹」或「Trap」，不透露是谁触发。核对每次只响一次、贴边时来源牌正向显示、交出控制或换局后旧牌隐藏。其他警报的编号、位置与合并行为应保持原样。
+- [地夹来源](../src/RatLab.Advanced/TrapPreview.cs)随原版报警发送。两把夹子接连触发时应有各自的叹号。鼠与杂物触发均只写「鼠夹响了」，不透露是谁触发。核对每次只响一次，贴边时文字不出画面。其他警报的编号、位置与合并行为应保持原样。
 - [地夹与伤势](architecture.md#鼠夹与受伤)分别确认。房主在原夹触发后等 `Stunned` 再确认扣留。自然醒来后按方向或等 30 秒脱夹，队友能跨自然醒继续拆夹。拆夹与治疗分别在进度达到 40% 时提示按键，失手只让伤鼠痛叫，不扣进度。普通叫醒不出题。普通叫醒、拆夹和走路都不治疗。清醒伤鼠用副交互键包扎，队友按主交互键可接手续治。
 - [抱鼠复位](../src/RatLab.Advanced/CloakGuard.cs)依赖 `ChefController.UpdateNearestTrigger` 先查准星目标，再决定是否提供手中鼠的交互。原生放鼠沿用使用键，复位沿用放置键（鼠标右键）。刚抓住而 `CanDropVar` 仍为假时可单独提供复位。复核两键并存、送笼优先，确认复位不放鼠、不转移原夹、不清伤势和不再计分。
 - [受伤后痛叫](../src/RatLab.Advanced/TrapView.cs)检查原版 `moveTimer`、着地状态与同步水平速度。持续走动满 0.4 秒且水平速度大于 0.5 时，在受伤鼠的控制器位置播放 `FallDamageSound`。两次至少间隔 2 秒。停步、被抱、入笼、眩晕或腾空时不触发。只播放短音，保留原版距离与遮挡处理，不调用伤害或嘲讽。治疗失手另按本次伤势起点核对一次短痛叫。
@@ -262,7 +262,6 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 - [牧羊人](../src/RatLab.Advanced/Shepherd.cs)策反时检查双方持有关系，保留原版抱持和放手计时，厨师按使用键放下新内鬼。内鬼沿用本人的鼠身体和控制权。内鬼照常挨饿，送笼按实际次数加耗。内鬼存活时换人保留报点剩余冷却，确认死亡才重置报点冷却。换人和死亡都关闭旧传送机会，复活后核对玩家编号与新身体。
 - [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主还原镜头，检查镜头路径、画幅、可见点与遮挡。套身中的鼠只按实际行动的本体判定。有效请求先计冷却，每个命中位置分别向牧羊人单发 `Echo`，向内鬼本人单发 `MoleMark`。报空仅给内鬼发提示。
 - [报点传送](../src/RatLab.Advanced/ShepherdJump.cs)沿用 `BoostUntil` 发送截止时间。房主按请求到达时厨师的位置，依次尝试距离最近的快照，使用[落点检查](../src/RatLab.Advanced/ShepherdLanding.cs)排除障碍和无支撑地面。厨师可以持枪或拿着其他物品传送。用 `PropPickup.Held` 核对双向持有和物权，移动双臂后对仍持有的原物调用 `HardSetPosition`。抱鼠或交互读条期间不传送。复查跨端事件到达、原地换方向、全部受阻后重试与到期回收。
-- [枪手的细圈](../src/RatLab.Advanced/DuelHud.cs)按相机视口、垂直视角及画布缩放，把激光在准星落点处的粗细换算到画布，不探测鼠。准星扫过桌沿时圈平滑变化。决斗开枪、枪手空手、冷却、暂停、读条和没有控制权时检查细圈隐藏。换成放逐者时不应出现。
 - [本地相机诊断](../src/RatLab.Config/ViewDiagnostics.cs) 在大厅或对局中每秒采样一次，持续六次异常才记一条 [RatLab.View]。恢复后再记一次。只记录场景、角色数、遮罩和相机距离，不改画面、输入或玩家位置。
 - [机器厨师](../src/RatLab.Advanced/Patrol.cs)由房主驱动，巡逻、追鼠，扣住一只就停步。真人拿物或抱鼠时它仍在活动。[BreathAudio.UpdateWarden](../src/RatLab.Advanced/BreathAudio.cs)保留真人脚步，另在机器厨师脚下播放脚步声，不触发真人震动。侦察轮廓和警觉只认真人。
 - [守望者](../src/RatLab.Advanced/Sentry.cs)与赌徒一样要求全员同版、真人单厨和至少一只鼠。机器厨师沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。机器厨师从站立眼高向下俯视 14°，视野随它移动和转向。至少两个鼠身可见点通过视野、距离与遮挡检查。同一身体默认连续可见 0.6 秒，再核对 `ChefBot.InteractDistance`、手到身体的净空及抓取保护。只在实际扣鼠后亮[红眼](../src/RatLab.Advanced/StandIn.cs)，向守望者提示机器厨师所在位置。

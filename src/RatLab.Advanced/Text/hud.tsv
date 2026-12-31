@@ -71,8 +71,9 @@ breath.charging	准备中	Getting ready
 breath.ready	趴下屏息	Go prone
 cage.teach	空手对准关好的空笼，长按 {0} 搬笼	Aim at a closed, empty cage. Hold {0} with empty hands to move it.
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
-cage.marker	鼠笼 · {0}	Cage · {0}
-poison.mark	中毒 · {0} 秒	Poisoned · {0}s
+cage.marker	鼠笼	Cage
+poison.mark	中毒，剩 {0} 秒	Poisoned, {0}s left
+poison.source	毒饵被拿	Bait taken
 cage.hunger	第 {0} 次入笼 · 饥饿 ×{1}	Caged #{0} · Hunger drain ×{1}
 cage.hunger-cap	已入笼至少 {0} 次 · 饥饿 ×{1}	Caged {0}+ times · Hunger drain ×{1}
 cage.hunger-notice	第 {0} 次入笼，笼内饥饿消耗 ×{1}	Caged #{0} · Hunger drain ×{1} in the cage
@@ -126,4 +127,4 @@ meter.recharge	{0} 秒后回充	Recharges in {0}s
 meter.recharging	回充中	Recharging
 meter.wait	还要 {0} 秒可用	Ready in {0}s
 wildcard.idle	空档 · 暂时没有技能	No skill until the next switch.
-trap.source	鼠夹	Trap
+trap.source	鼠夹响了	Trap sprung

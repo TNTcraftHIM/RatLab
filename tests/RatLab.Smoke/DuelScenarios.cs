@@ -469,18 +469,18 @@ internal static partial class Scenarios
         OpenWithSkills(() => gun = StartDuelRound(bullets: 2), (nameof(Tuning.ChefCd), 60), ("gunslinger.recall-cooldown", 40));
         var words = Registered("Gunslinger").Words;
         string unavailable = new RatLab.API.TextTable(_advanced.GetType(), "hud")["blocked.unavailable"];
-        void Bar(string reason, float wait, string status, string blocked, string hint, float? fill, bool ring = false)
+        void Bar(string reason, float wait, string status, string blocked, string hint, float? fill)
         {
             Draw();
-            Require(UiProbe.Bar == (status, blocked, hint, fill) && Last(Chef).Wait == wait && UiProbe.ChallengeRing == ring, reason);
+            Require(UiProbe.Bar == (status, blocked, hint, fill) && Last(Chef).Wait == wait, reason);
         }
         string Wait(string key, int seconds) => words.Format("gunslinger." + key, seconds);
-        Bar("a held gun offers a duel and rings the crosshair", 0, words["gunslinger.duel"], null, null, null, ring: true);
+        Bar("a held gun offers a duel", 0, words["gunslinger.duel"], null, null, null);
         gun.Pickup.Drop(Chef);
         Tick(Time.time + .5f);
         Bar("empty hands offer the recall", 0, words["gunslinger.recall-action"], null, null, 1);
         PressShift();
-        Bar("the recalled gun can duel at once", 0, words["gunslinger.duel"], null, null, null, ring: true);
+        Bar("the recalled gun can duel at once", 0, words["gunslinger.duel"], null, null, null);
         gun.Pickup.Drop(Chef);
         Tick(Time.time + 10);
         Bar("a cooling recall counts down on its own forty seconds", 0, Wait("recall-wait", 30), "", null, .25f);
@@ -509,7 +509,7 @@ internal static partial class Scenarios
         PressShift();
         Require(UiProbe.Denials == denials + 1 && UiProbe.LaserHits == lasers, "a cooling duel denies the press without a laser");
         Tick(start + 60);
-        Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, null, null, ring: true);
+        Bar("the duel is ready again at its own deadline", 0, words["gunslinger.duel"], null, null, null);
     }
 
     private static void CheckChallengeAim()

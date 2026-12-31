@@ -280,7 +280,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 枪手决斗
 
-- **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，尝试一次[开局配枪](../src/RatLab.Advanced/DuelSupply.cs)，不占召回冷却。沿用餐厅原枪和原版拾取，保留已装弹。餐厅内持枪对准散落子弹按使用键装弹，走原版交互。[ChallengeRing](../src/RatLab.Advanced/DuelHud.cs) 按相机垂直视角、视口高度和画布缩放，画出激光在准星落点处有多粗。落点只量到墙和家具，鼠不算，免得圈的大小泄露看不见的鼠。仅枪手可发起决斗时显示。
+- **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，尝试一次[开局配枪](../src/RatLab.Advanced/DuelSupply.cs)，不占召回冷却。沿用餐厅原枪和原版拾取，保留已装弹。餐厅内持枪对准散落子弹按使用键装弹，走原版交互。
 - **激光选人。** [DuelAim](../src/RatLab.Advanced/DuelAim.cs) 判定激光碰到了谁，粗细、时长和排序集中在 [BeamRules](../src/RatLab.Advanced/Rules/BeamRules.cs)。先查准星正中，正中没有鼠才从[沾到激光的鼠](design.md#枪手和放逐者怎么选人)里挑一只，每只都再过一次实际射线遮挡检查。房主复核和决斗弹用同一套几何，只是粗细不同，也只认原来那一只。[DuelBeam](../src/RatLab.Advanced/DuelBeam.cs) 管激光的画面和声音，只在枪手本机播放，不联网。
 - **命中与遮挡。** `DuelAim` 和 `RatStatus.ClearPath` 用 [HitQuery.Cast](../src/RatLab.Advanced/HitQuery.cs) 查询。命中数组满时扩容重查，避免漏掉目标或近处的墙。选人和复核遮挡各用一份数组。
 - **空手召回。** [Gunslinger.RecallGun](../src/RatLab.Advanced/Chefs/Gunslinger.cs) 单独检查召回条件，复用 `DuelSupply.Grant` 取回唯一、无人持有的原枪。按键时若本机看见枪仍由别人持有，先提示等对方放下，召回请求仍交房主复核。确认原版拾取成功且局次未变后，记录 `Gunslinger.RecallUntil` 并由 `RoleRuntime` 打断屏息。只有枪手本人收到非零 [GunRecallUntil](protocol.md#枪手召回)。[GunslingerView](../src/RatLab.Advanced/Chefs/Gunslinger.cs) 按当前持物切换到对应冷却。原有决斗冷却不变。
@@ -349,7 +349,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [TrapPreview](../src/RatLab.Advanced/TrapPreview.cs) 在原版可放位置绘制半透明鼠夹模型，触发后标出原位。预览没有碰撞体，鼠身上不挂模型。[TrapView](../src/RatLab.Advanced/TrapView.cs) 在各端跟踪同一具受伤鼠身体。清醒且在笼外地面连续走动 0.4 秒后，于鼠当前位置播放原版 `FallDamageSound` 短痛叫。间隔至少 2 秒，停步后不再触发。房主用同一时间戳补发伤势事件，只续期，不重置叫声间隔。`Frame.TrapMeters` 仅区分关闭（−1）、无伤（0）和受伤（12）。治疗进度和扣留由 `Cast` 更新。
 
-**地夹来源**。[TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 把地夹原有的一次报警改用带临时编号的原版 RPC。叹号启动时清除该编号，只给本机真人厨师的原生锚点挂上「鼠夹」或「Trap」来源牌。鼠和杂物触发的提示相同。橙圈仍由原有夹口事件生成，两种显示各自生效。
+**地夹来源**。[TrapSource](../src/RatLab.Advanced/TrapPreview.cs) 把地夹原有的一次报警改用带临时编号的原版 RPC。叹号启动时清除该编号，只在本机真人厨师的原版叹号下写「鼠夹响了」。鼠和杂物触发的提示相同。橙圈仍由原有夹口事件生成，两种显示各自生效。
 
 **联机开笼。** `[Match] CageCheck` 在 **本局 → 笼子**，默认开启。职业局全员上报同版 API 和 Advanced 时按预设启用，独立于任务异化和鼠夹开关。[CageCheck](../src/RatLab.Advanced/CageCheck.cs) 读取原生笼门读条，失手按笼位报警，不改开锁进度或救援分。开笼和拆夹、治疗共用[按键选择](../src/RatLab.Advanced/TimingCheck.cs)与[计时规则](../src/RatLab.Advanced/Rules/TimingWindow.cs)。出题前 350 毫秒内，操作端在本机镜头位置播放一次原版感叹号提示音 `AlertSound`，无需网络消息。
 

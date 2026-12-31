@@ -66,7 +66,7 @@ namespace RatLab.Tests.Transport
             Assert.Equal(checks, _font.Checks);
             Assert.Contains("7", _hud.Format("meter.cooldown", 7));
             Assert.Contains("+7%", _hud.Format("hunt.faster", 7));
-            Assert.Equal("鼠夹", _hud["trap.source"]);
+            Assert.Equal("鼠夹响了", _hud["trap.source"]);
             Assert.Equal(2, _font.Requests.Count);
             Assert.Equal("夹", _font.Requests.Last());
         }

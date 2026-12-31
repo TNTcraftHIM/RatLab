@@ -2,10 +2,13 @@ using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
+// 场景里只有两种标记，投影、贴边和退场都归原版的 AlertMessageElement 管。
+// 出了事画原版叹号，要去的地方只写字。
 internal static partial class NativeHud
 {
     // 使用原版当前任务列表和目标引用，只显示已揭晓的任务，不泄露后续抽签。
@@ -16,11 +19,10 @@ internal static partial class NativeHud
     private static int _markedStatus;
     private static TextMeshProUGUI _objectiveLabel;
     private static TextMeshProUGUI _cageLabel;
-    private static int _cageSite;
     private static readonly Dictionary<ulong, (AlertMessageElement Pin, TextMeshProUGUI Label, int Seconds, int Frame)> Poisoned = new();
     private static readonly List<ulong> Cured = new();
 
-    // 队友被药夹夹中后，其他老鼠看到它身上的路标和剩余秒数，知道该去救谁。厨师和中毒的鼠自己不显示。
+    // 队友被药夹夹中后，其他老鼠看到它身上写着中毒和剩余秒数，知道该去救谁。厨师和中毒的鼠自己不显示。
     private static void DrawPoisoned(RatController viewer)
     {
         if (!viewer && Poisoned.Count == 0)
@@ -35,10 +37,7 @@ internal static partial class NativeHud
                 int seconds = Mathf.CeilToInt(TrapView.PoisonLeft(rat));
                 Poisoned.TryGetValue(id, out var mark);
                 if (!mark.Pin)
-                {
-                    mark.Pin = Pin("ratlab-poison-" + id, Text.Format("poison.mark", seconds), out mark.Label);
-                    Signpost(mark.Pin, mark.Label);
-                }
+                    mark.Pin = Place("ratlab-poison-" + id, Text.Format("poison.mark", seconds), out mark.Label);
                 else if (mark.Seconds != seconds)
                     HudArt.Set(mark.Label, Text.Format("poison.mark", seconds));
                 mark.Pin.WorldPos = rat.CharacterController.bounds.center;
@@ -99,9 +98,7 @@ internal static partial class NativeHud
         if (!_objective)
         {
             _markedGoal = selected;
-            _objective = Pin("ratlab-goal-" + selected, ObjectiveName(selected),
-                out _objectiveLabel, ServiceTask.IsCustom(selected) ? 380 : 290);
-            Signpost(_objective, _objectiveLabel);
+            _objective = Place("ratlab-goal-" + selected, ObjectiveName(selected), out _objectiveLabel);
         }
         else if (_markedStatus != status)
             HudArt.Set(_objectiveLabel, ObjectiveName(selected));
@@ -110,23 +107,60 @@ internal static partial class NativeHud
         _objective.ResetTime();
     }
 
-    private static AlertMessageElement Pin(string id, string caption, out TextMeshProUGUI label, float width = 290)
+    private static AlertMessageElement Place(string id, string caption, out TextMeshProUGUI label)
     {
-        var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        var marker = NewPoint(screen, id);
-        label = HudArt.SingleLine(HudArt.Rect(marker.transform, "Goal", HudArt.Mid, 0, -42, width, 34),
-            22, 16, HudArt.Gold, TextAlignmentOptions.Center, true);
-        HudArt.Set(label, caption);
+        var marker = NewPoint(GameCanvas.instance.GetScreen<GameScreen>(), id);
+        marker.SetAngle = false;
+        marker.ShakeTime = float.MaxValue;
+        foreach (var layer in marker.GetComponentsInChildren<Graphic>(true))
+            layer.enabled = false;
+        label = Word(marker, caption, 0);
         return marker;
+    }
+
+    // 叹号圆圈的半径是 35，字写在它下面一行。
+    private static TextMeshProUGUI Word(AlertMessageElement marker, string caption, float drop = 54)
+    {
+        var label = HudArt.Row(HudArt.Rect(marker.transform, "Word", HudArt.Mid, 0, 0, 560, HudArt.RowHeight),
+            TextAlignmentOptions.Center);
+        HudArt.Set(label, caption);
+        label.gameObject.AddComponent<MarkerWord>().Drop = drop;
+        return label;
+    }
+
+    // 只有说清出了什么事会改变厨师怎么做时，叹号下才加两到四个字。
+    internal static void Source(AlertMessageElement marker, string key) => Word(marker, Text[key]);
+
+    // 原版在 LateUpdate 里投影，贴边时也只顾标记本身。字随后跟上，不出画面，靠底时改放上方。
+    [DefaultExecutionOrder(500)]
+    private sealed class MarkerWord : MonoBehaviour
+    {
+        internal float Drop;
+
+        private void LateUpdate()
+        {
+            var anchor = transform.parent;
+            if (!_screen || _screen.transform is not RectTransform view || anchor.localScale.x < .01f)
+                return;
+            var area = view.rect;
+            var label = GetComponent<TextMeshProUGUI>();
+            float scale = Mathf.Max(1, anchor.localScale.x);
+            var margin = new Vector2(Mathf.Min(560, label.preferredWidth), HudArt.RowHeight) * (.5f * scale) + new Vector2(12, 4);
+            var point = view.InverseTransformPoint(anchor.position);
+            point.x = Mathf.Clamp(point.x, area.xMin + margin.x, area.xMax - margin.x);
+            float drop = Drop * scale;
+            point.y += point.y - drop < area.yMin + margin.y ? drop : -drop;
+            point.y = Mathf.Clamp(point.y, area.yMin + margin.y, area.yMax - margin.y);
+            transform.SetPositionAndRotation(view.TransformPoint(point), view.rotation);
+        }
     }
 
     private static void DrawCageMoved(int site)
     {
         string place = CageMove.Name(site);
         RatLab.API.Panel.Notify(Text.Format("cage.moved", place));
-        _cageSite = site;
-        var marker = Pin("ratlab-cage", Text.Format("cage.marker", place), out _cageLabel);
-        Signpost(marker, _cageLabel);
+        // 搬到哪一间由右上的消息说，现场只写「鼠笼」。
+        var marker = Place("ratlab-cage", Text["cage.marker"], out _cageLabel);
         marker.WorldPos = GameManager.instance.RatCage.transform.position;
         // 网络物体的位置可能迟于房主的状态消息。先按原版笼位定位。
         foreach (var spot in Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None))
@@ -185,8 +219,17 @@ internal static partial class NativeHud
             marker.WorldPos = point;
             marker.MaxTime = seconds;
         }
-        LastPosition(marker);
+        Fade(marker);
         return marker;
+    }
+
+    // 鼠刚才在这儿，现在可能走了，叹号越旧越淡。续时的旧标记接着淡，不会亮回来。
+    private static void Fade(AlertMessageElement marker)
+    {
+        if (!marker)
+            return;
+        foreach (var layer in marker.GetComponentsInChildren<Graphic>(true))
+            layer.CrossFadeAlpha(.32f, marker.MaxTime, false);
     }
 
     // 放逐者的圈亮着时，所有人看到原版感叹号，并在圈的位置听到原版提示音。感叹号怎么立在地上见 AimFx.Stand。
@@ -222,7 +265,7 @@ internal static partial class NativeHud
         if (!game || game.GetControlledPlayerController() is not ChefController ||
             !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen)
             return;
-        HudAlertSource.Attach(Alert(screen, point, null, 1.5f), HudAlertSource.Sentry);
+        Alert(screen, point, null, 1.5f);
         Notify(Text["sentry.alert"]);
     }
 
@@ -231,5 +274,16 @@ internal static partial class NativeHud
         // 第二声首个位置随命中帧到达。原版碰到同名标记只重置计时。
         string id = $"ratlab-{_screen.GetInstanceID()}-{state.Sequence}-{(int)state.Cue}";
         ReportPoint(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, EchoChef.MarkerSeconds), sound: true);
+    }
+}
+
+internal static partial class PoisonAlarm
+{
+    // 原版空 ID 每次同步追加一个新锚点。只在毒饵私信调用返回时认领这一个。
+    static partial void MarkSource(GameScreen screen, Vector3 point)
+    {
+        var parent = screen.AlertMessageParent;
+        if (parent.GetChild(parent.childCount - 1).TryGetComponent<AlertMessageElement>(out var marker) && marker.WorldPos == point)
+            NativeHud.Source(marker, "poison.source");
     }
 }

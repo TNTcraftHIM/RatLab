@@ -35,7 +35,7 @@ internal static partial class RoomChecks
             var heard = screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}-{Jobs.State(chef).Sequence}");
             Check("the first runner gets one amber paw print and one sound at the same point",
                 SignalPin(heard) && SignalAlerts.Count == alerts + 1 && Near(heard.WorldPos, SignalAlerts.Last));
-            float initialAlpha = PawAlpha(heard);
+            float initialAlpha = MarkAlpha(heard);
 
             // 第二只陪练稍后起步。只施加与跑鼠相同的加速度，脚步、命中及位置由原版与监听判定。
             float limit = Time.time + .45f;
@@ -47,11 +47,11 @@ internal static partial class RoomChecks
             }
             yield return Delay(.16f);
             var extra = screen.GetAlertWithId($"ratlab-echo-{partner.NetworkObjectId}");
-            Check("the second runner adds a silent paw print without moving the first",
+            Check("the second runner adds a silent mark without moving the first",
                 Jobs.State(partner).Cue == Cue.Detected && SignalPin(extra) && SignalPin(heard) &&
                 Near(heard.WorldPos, SignalAlerts.Last) && SignalAlerts.Count == alerts + 1);
-            float older = PawAlpha(heard), newer = PawAlpha(extra);
-            Check($"older echo fades ({initialAlpha:F2} to {older:F2}) below the newer print ({newer:F2})",
+            float older = MarkAlpha(heard), newer = MarkAlpha(extra);
+            Check($"older echo fades ({initialAlpha:F2} to {older:F2}) below the newer mark ({newer:F2})",
                 older > 0f && older < initialAlpha && older < newer);
             Snapshot("echo-pair");
             Exercises.Assist(Course.Listening);
@@ -82,7 +82,7 @@ internal static partial class RoomChecks
                 !HunterShift() && Jobs.State(partner).Cue == Cue.Rooted &&
                 Exercises.Mice.Skip(2).All(other => Jobs.State(other).Cue != Cue.Rooted));
             var follow = screen.GetAlertWithId($"ratlab-{screen.GetInstanceID()}-{again.Sequence}-{(int)again.Cue}");
-            Check("two follow-up paw prints share one new sound at the first rooted position",
+            Check("two follow-up marks share one new sound at the first rooted position",
                 SignalPin(follow) && SignalAlerts.Count == alerts + 2 &&
                 Near(follow.WorldPos, SignalAlerts.Last) && Near(follow.WorldPos, new Vector3(again.X, again.Y, again.Z)) &&
                 new[] { rat, partner }.All(target => screen.AlertMessageElements.Any(pin => SignalPin(pin) &&

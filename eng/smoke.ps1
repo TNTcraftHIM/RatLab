@@ -33,7 +33,7 @@ try {
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
         $sceneFiles = 'TextTable.Font.cs','Board.cs','Board.Kit.cs','Board.Rows.cs','Board.Focus.cs','LobbyNote.cs','IntroReminder.cs','ResultsFit.cs','ViewDiagnostics.cs',
-            'NativeHud.cs','NativeHud.Roles.cs','HudMarkers.cs','HudArt.cs','MarkerArt.cs','HudAlertSource.cs','RoleIcons.cs','HudFeedback.cs',
+            'NativeHud.cs','NativeHud.Roles.cs','HudMarkers.cs','HudArt.cs','RoleIcons.cs','HudFeedback.cs',
             'MoleMarks.cs','MoleBoard.cs','ShepherdCageHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelBeam.cs','DuelStageRoom.cs','AwayModel.cs',
             'ExileHud.cs','AimFx.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',

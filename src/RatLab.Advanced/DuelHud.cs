@@ -1,7 +1,6 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace RatLab.Advanced;
 
@@ -95,84 +94,5 @@ internal static partial class NativeHud
         };
         HudArt.Set(_duelHint, hint);
         return duel.Phase;
-    }
-}
-
-/// <summary>枪手准星外的细圈，画的是激光在准星落点处有多粗。看近处大，看远处小，不探测鼠。</summary>
-internal sealed class ChallengeRing : Graphic
-{
-    private static ChallengeRing _ring;
-    // 线宽和两侧的淡出，画布像素。圈再大线也一样细。
-    private const float HalfLine = .7f, Soft = 1.6f;
-    // 准星扫过桌沿时距离会突变，圈每秒追上差距的这么多倍，不会一跳一跳。
-    private const float Follow = 18f;
-
-    internal static void Hide() => HudArt.Visible(_ring, false);
-
-    internal static void Draw(ChefController chef)
-    {
-        var rig = GameCamera.instance;
-        if (!chef || !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen || ChefChoice.Pending || Duel.State.Phase != DuelPhase.None || Exile.State.Kind != ExileKind.None ||
-            !rig || !rig.Cam || !rig.Cam.isActiveAndEnabled || !chef.CanControlCharacter() || chef.IsBotVar.Value ||
-            !chef.CharacterController || !chef.CharacterController.enabled || !chef.CameraPositionTransform ||
-            !screen.CrosshairImage || !screen.CrosshairImage.isActiveAndEnabled || !InputController.instance)
-        {
-            Hide();
-            return;
-        }
-
-        // 原版准星靠近交互物会变大。只跟随同一个视口中心，按实际垂直视角换算到画布。
-        var cam = rig.Cam;
-        var canvas = GameCanvas.instance.MyCanvas;
-        if (!canvas || !canvas.isActiveAndEnabled || canvas.scaleFactor <= 0f ||
-            cam.pixelHeight <= 0 || cam.fieldOfView is <= 0f or >= 180f)
-        {
-            Hide();
-            return;
-        }
-        var eye = cam.transform.position;
-        float spread = BeamRules.Radius(ExileAim.BodyRadius()) / DuelAim.Clear(eye, cam.transform.forward);
-        float diameter = cam.pixelHeight / canvas.scaleFactor * spread / Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad);
-        if (!_ring || _ring.transform.parent != screen.transform)
-        {
-            HudArt.DestroyOwned(_ring);
-            var root = HudArt.Rect(screen.transform, "RatLab Challenge Ring", HudArt.Mid, 0, 0, diameter, diameter);
-            _ring = root.gameObject.AddComponent<ChallengeRing>();
-            _ring.raycastTarget = false;
-        }
-        var rect = _ring.rectTransform;
-        var center = cam.rect.center;
-        if (rect.anchorMin != center)
-            rect.anchorMin = rect.anchorMax = center;
-        if (_ring.gameObject.activeSelf)
-            diameter = Mathf.Lerp(rect.sizeDelta.x, diameter, 1f - Mathf.Exp(-Follow * Time.unscaledDeltaTime));
-        rect.sizeDelta = Vector2.one * diameter;
-        HudArt.Visible(_ring, true);
-    }
-
-    // 改尺寸或重新显示时重建细环。内外各一条透明渐变，保留中心的原版准星。
-    protected override void OnPopulateMesh(VertexHelper mesh)
-    {
-        mesh.Clear();
-        const int segments = 48;
-        float radius = rectTransform.rect.height * .5f;
-        var line = new Color32(255, 242, 219, 172);
-        var edge = new Color32(25, 17, 15, 0);
-        for (int i = 0; i <= segments; i++)
-        {
-            float angle = 2f * Mathf.PI * i / segments;
-            var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            mesh.AddVert(ray * (radius - HalfLine - Soft), edge, Vector2.zero);
-            mesh.AddVert(ray * (radius - HalfLine), line, Vector2.zero);
-            mesh.AddVert(ray * (radius + HalfLine), line, Vector2.zero);
-            mesh.AddVert(ray * (radius + HalfLine + Soft), edge, Vector2.zero);
-            if (i == 0)
-                continue;
-            for (int j = i * 4; j < i * 4 + 3; j++)
-            {
-                mesh.AddTriangle(j - 4, j, j + 1);
-                mesh.AddTriangle(j - 4, j + 1, j - 3);
-            }
-        }
     }
 }
