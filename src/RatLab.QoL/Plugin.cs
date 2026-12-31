@@ -7,7 +7,7 @@ namespace RatLab.QoL;
 
 [BepInPlugin(Id, "Rat Lab Room & Rescue", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
-public sealed class Plugin : BaseUnityPlugin
+internal sealed class Plugin : BaseUnityPlugin
 {
     private const string Id = "ratlab.qol";
     internal static readonly TextTable Copy = new(typeof(Plugin), "qol");

@@ -14,7 +14,7 @@ namespace RatLab.Rooms;
 [BepInDependency(Panel.Id, Panel.Version)]
 [BepInDependency(Map.Id, Map.Version)]
 [HarmonyPatch]
-public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLayout, IOpeningRoster
+internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLayout, IOpeningRoster
 {
     public const string Id = "ratlab.rooms";
     public const string Version = Panel.Version;

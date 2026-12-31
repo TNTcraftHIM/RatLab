@@ -27,7 +27,7 @@
 | [地图频道](../extensions/RatLab.Rooms/RoomSync.cs) | 频道名里有完整版本号。名字不同就收不到，房主改用原版餐厅 |
 | [对局频道](../src/RatLab.Advanced/Network/Session.cs) | 房主开局先核对版本，不同就不开职业和任务，也不发消息 |
 | 房规里的翻译标签 | 双方同版才使用 |
-| 其他四个 DLL 里的类和词表 | 只随同一个包使用 |
+| 其他四个 DLL 里的类和词表 | 只随同一个包使用。只换了一部分文件时，[启动检查](../src/RatLab.API/PluginPatches.cs)停用旧的那个。四个插件类都是 `internal`，BepInEx 加载时[不看是否公开](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs) |
 
 进阶对局使用完整版本号组成频道名。旧房主可能没有新版的版本核对，即使客机没有上报也会发送对局消息。新版客机不再注册旧频道。模拟测试把相同内容分别送入旧频道、不同补丁频道和当前频道，只有最后一种可以建立本次对局。跨版本的 Steam 对局仍未实测。
 
@@ -53,10 +53,10 @@
 | 数字 | 理由 |
 | --- | --- |
 | 大厅消息头 5 字节 | 自定：1 字节类型区分报告和汇总，4 字节非零标识用来丢掉上次进厅的迟到消息 |
-| 模块清单最多 512 字节 | 这是项目限制。v56 六个内置模块的清单为 123 字节。上报带 5 字节头。原定上限的出处未找到，保留以便现有接收端能读，测试覆盖恰好 512 和 513 字节 |
+| 每人的模块清单，收发都是 2 KiB | 自定：六个内置模块占 123 字节，剩下的还放得下 26 个 GUID 写满 64 个字符的扩展。原来的 512 字节只放得下 5 个。测试覆盖恰好 2,048 和 2,049 字节 |
 | 成员最多 32 人 | 自定：等于「总人数」设置的上限 |
 | 成员编号最多 20 位 | 平台：NGO 的连接编号是 `ulong`，最大值正好 20 位 |
-| 房规正文最多 16 KiB | 历史限制。v55 全文峰值 15,739 字节，v56 [首轮同机双端](verification.md#v56-首次隔离预检)峰值 8,872 字节。这是两个批次的实测，不能推成所有组合的上限 |
+| 房规正文收 64 KiB，发 32 KiB | 自定：v55 全文峰值 15,739 字节，已经贴着原来的 16 KiB，外部插件的页会最先被丢掉。发的一方先翻一倍，收的一方再留一倍给以后的版本 |
 | 插件编号只用字母、数字、点、横线和下划线，版本只用数字和点 | 平台：不符合的插件 [BepInEx 不加载](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/Bootstrap/Chainloader.cs) |
 | 插件编号最长 64 个字符 | 自定，**没找到选这个数的理由** |
 | `.room` 最多 1024 字节 | 自定，**没找到选这个数的理由**。仓库里现有的图是 162～174 字节 |
@@ -64,7 +64,14 @@
 | 对局消息的各个长度 | 自定：4 字节局次标识加字段总长。收件端靠长度分辨消息 |
 | 大厅重试间隔 2～30 秒，建图最多等 15 秒 | 自定，**没找到选这些数的理由**。只在本机计时，可以改 |
 
-大厅汇总按收件人分别发送。只算应用层，最大一份为 `5 + 32 × (20 + 1 + 512 + 1) + 1 + 16384 = 33478` 字节，包含消息头、成员行、空行和房规。游戏 Build 27255890 的地图发送使用 `ReliableFragmentedSequenced`。[Valve 传输实现](https://github.com/ValveSoftware/GameNetworkingSockets#features)支持分片与重组，应用层长度不能证明 UDP 报文数。限额的初始动机未知时，以当下测量判断是否需要调整，不倒推当年的理由。
+**收的上限发布后不再改，发多少以后哪一版都能调。** 收的一方按自己那一版的上限拒收，第一版会一直按上表的数拒收。
+
+**传输层装得下。** 大厅汇总按收件人分别发送，连消息头、成员行、空行和房规在内，最多收 `5 + 32 × (20 + 1 + 2048 + 1) + 1 + 65536 = 131782` 字节，本版最多发 `5 + 32 × (20 + 1 + 2048 + 1) + 1 + 32768 = 99014` 字节。
+
+- NGO 的非分片消息[连头最多 1,296 字节](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/develop-2.0.0/com.unity.netcode.gameobjects/Runtime/Messaging/NetworkMessageManager.cs)，超了发送时就报错。所以清单和汇总都走 `ReliableFragmentedSequenced`，它在 NGO 里不设上限。
+- 游戏自带的 Facepunch 传输层把这一整包原样交给 Steam，自己不拆包，收包缓冲按实际长度扩大。
+- Steam 单条消息的收发上限和待发缓冲[默认都是 512 KiB](https://github.com/ValveSoftware/GameNetworkingSockets/blob/master/include/steam/steamnetworkingtypes.h)，由它拆包和重组。
+- 前两条查的是游戏 Build 27255890 的程序集，读代码得出。满额清单和 32 KiB 房规还没有在真实 Steam 连接上发过。
 
 ## 想改的时候怎么做
 
@@ -110,7 +117,7 @@
 | 6 | 成品检查固定断线英文和收发两端的比较。[三端探针](../tests/RatLab.LocalTrio/README.md#中途加入)核对弹窗和返厅再入 | 同批跨电脑复核 |
 | 7 | [首发设置键](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)在真实六插件大厅对照实际绑定，允许增加键。[拼房检查](../extensions/RatLab.Rooms/tests/Program.cs)固定地图编号和房主自带图的 4 | 兼容升级用含旧值的配置复核 |
 | 8 | [地图文件测试](../tests/RatLab.Tests/MapLoaderRoomFileTests.cs)读仓库里的 8 张 `/1` 图，并拒绝 `/2` | 无 |
-| 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比核心和地图加载器的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员 | 发布后保留上一版第三方 DLL 实测 |
+| 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比核心和地图加载器的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员。成品检查另查其余四个插件类没有公开 | 发布后保留上一版第三方 DLL 实测 |
 | 10 | 成品检查固定六个插件的 GUID，打包脚本固定 DLL 文件名 | 无 |
 
 `IRestaurantLayout` 和 `IRestaurantRules` 只协调[内置餐厅布局](architecture.md#跟随原餐厅的布局)，不在规则 9 的公开接口内。制作自定义地图请使用[外部作者指南](modding.md)。

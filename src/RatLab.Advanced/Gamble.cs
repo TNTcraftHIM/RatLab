@@ -298,7 +298,8 @@ internal static class Gamble
                 X = body.position.x,
                 Y = body.position.y,
                 Z = body.position.z,
-                Yaw = (actor is RatController rat ? rat.AllVisuals : body).eulerAngles.y
+                // Unity 偶尔把 0° 读成 360°，收信那边只认 0 到 360 以内。
+                Yaw = Mathf.Repeat((actor is RatController rat ? rat.AllVisuals : body).eulerAngles.y, 360)
             };
         }
 
