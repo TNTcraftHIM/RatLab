@@ -19,3 +19,7 @@ trap.waking	正在叫醒队友	Waking teammate
 breakfree.press	按方向挣脱 {0}/{1}	Break free {0}/{1}
 breakfree.release	松开再按 {0}/{1}	Let go first {0}/{1}
 breakfree.time	{0} 秒后自动松开	Free in {0}s
+trap.coat	给鼠夹抹药	Coat trap with poison
+trap.coating	正在抹药	Coating trap
+trap.care-poison	中毒 · 自己治不了，{0} 秒内要队友来治	Poisoned · Only a teammate can treat you, {0}s left
+trap.cure-action	解毒并治伤（{0} 秒）	Cure teammate ({0}s)

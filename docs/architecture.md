@@ -62,7 +62,7 @@ flowchart BT
 
 **三门配货间。** 手选 `Room = 14` 发送房型 23。[NativeDispatch.Select](../extensions/RatLab.Rooms/NativeDispatch.cs) 在原版生成物品前选定要迁移的货架和刷物点。`Place` 阶段由 [NativeAnnex.BuildReorderedRoom](../extensions/RatLab.Rooms/NativeAnnex.cs) 搭好西侧房间，三扇门分别通办公室、厨房和储藏室。原房保留原名，长桌和 38 号酒瓶点不动。
 
-**洗杯后廊。** 手选 `Room = 15` 发送房型 24。[NativeEastLoop.Select](../extensions/RatLab.Rooms/NativeEastLoop.cs) 把厨师出生点移到厨房东门内，迁移货架、刷物点、水槽与纸巾架。`NativeReorder.Place` 搭好[书柜北廊](../extensions/RatLab.Rooms/NativeNorth.cs)和东侧通路，储藏室东门通洗手间前室，西侧通风管保留。地图由 `NativeNorthMap` 与 [NativeEastMap](../extensions/RatLab.Rooms/NativeEastMap.cs) 合绘。若客机厨师已在旧点生成，只有拥有端在加载遮罩内、获放行前才可[对齐出生点](hooks.md#地图扩展接入点)。
+**环廊餐厅。** 手选 `Room = 15` 发送房型 24。[NativeEastLoop.Select](../extensions/RatLab.Rooms/NativeEastLoop.cs) 把厨师出生点移到厨房东门内，迁移货架、刷物点、水槽与纸巾架。`NativeReorder.Place` 搭好[书柜北廊](../extensions/RatLab.Rooms/NativeNorth.cs)和东侧通路，储藏室东门通洗手间前室，西侧通风管保留。地图由 `NativeNorthMap` 与 [NativeEastMap](../extensions/RatLab.Rooms/NativeEastMap.cs) 合绘。若客机厨师已在旧点生成，只有拥有端在加载遮罩内、获放行前才可[对齐出生点](hooks.md#地图扩展接入点)。
 
 **开放厨房与失重厅。** `Room = 16` 对应房型 25、布局 13。[开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)打开北、东拱门，移动中岛和服务铃，增加屏风与南巷。`RoomStations.RevealOpenings` 让南巷两侧可见的原生陈设脱离旧墙的遮挡表，保留碰撞与主题开关。`Room = 17` 对应房型 26、布局 15。[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)增加倒悬餐桌、翻桌掩体、斜坡和两处跳台，沿用原版重力。进出两图时由 `NativeReorder` 调用各自的 `Select`、`Build`、`Draw` 与 `Reset`。练习课 `Choice` 与这两张图的 `Room` 号相同。
 
@@ -106,7 +106,7 @@ flowchart BT
 | 8 | 四桌换位，长桌和后场保留原位 | 21 |
 | 9 | 两间房，四张桌，长桌不动，后场对调 | 22 |
 | 11 | 三门配货间，保留长桌和原版任务抽签 | 23 |
-| 12 | 洗杯后廊，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
+| 12 | 环廊餐厅，储藏室东门通洗手间前室，另开书柜北廊 | 24 |
 | 13 | [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)，北、东拱门和南巷 | 25 |
 | 15 | [失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)，翻桌掩体、斜坡和跳台 | 26 |
 | 16 | 打烊搬家，中岛转向、桌椅收边和装卸坡 | 31 |
@@ -129,7 +129,7 @@ flowchart BT
 
 [三门配货间](../extensions/RatLab.Rooms/NativeDispatch.cs)只为 `GameGoal.RingBell` 与 `Location.BackOffice` 的组合提供北货架落点和「配货间」房名。抽到其他铃位或未开随机任务点时，布局 11 不会把铃搬上货架。[任务摆位](../src/RatLab.Advanced/Restaurant.cs)按原候选朝向移动服务铃、保存原姿态并负责复位。[任务文字](../src/RatLab.Advanced/Restaurant.Hints.cs)用同一查询取显示名。电话和戒指也能抽到办公室，此时仍按原候选摆放。其他任务若要接入，应同时核对实际摆放和地点行。
 
-[洗杯后廊](../extensions/RatLab.Rooms/NativeEastLoop.cs)使用已有接口，`ReorderLayout` 返回 12。该布局不替换任务落点，`AlternateStation` 返回 `null`。厨师出生点和原水槽的位移由 Rooms 处理，无需让依赖 API 的扩展自行补搬。
+[环廊餐厅](../extensions/RatLab.Rooms/NativeEastLoop.cs)使用已有接口，`ReorderLayout` 返回 12。该布局不替换任务落点，`AlternateStation` 返回 `null`。厨师出生点和原水槽的位移由 Rooms 处理，无需让依赖 API 的扩展自行补搬。
 
 v32 为该接口增加 `string RoomName(Location location)`。实现接口的插件须提供这个方法。它只在本端已建好的扩建房间与原房相似时返回原房的本机名称，其他地点返回 `null`，由调用方沿用原版译名。扩建时 `ReorderLayout` 仍为 0，任务点也可以不换位。查房名无需先判断这两项。
 
@@ -186,13 +186,13 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 管理 11 种开局鼠职和 8 种厨师流派，默认全部勾选。技能鼠名额可设 0～11，默认 3。两种职业局共用[开局条件](../src/RatLab.Advanced/Plugin.cs)。枪手、放逐者、守望者、赌徒和塔罗师另要求恰有一名真人厨师且至少有一只鼠。厨师初抽与备选、鼠职初抽与百变轮换均按这些条件筛选。已有固定塔罗师时，百变鼠不能再借用抽牌技能。
 
-职业局和结束帧用 [Frame](protocol.md#frame)，正文 379 字节，含局号 383 字节。`Jobs.State` 汇集个人状态和全员共享状态，房主本人直接应用，客机按受控身体分别收取。`Features` 的 1、2、4 保留给旧试验，8 表示[随机电话号码](protocol.md#随机电话号码)，16 表示职业局的[开笼时机判定](protocol.md#开笼时机判定)，32 表示[快速下药](protocol.md#快速下药)。正式职业帧仅组合 8、16、32 三个标志，结束帧为 0。值为 0 时仍可能有其他任务异化规则。
+职业局和结束帧用 [Frame](protocol.md#frame)，正文 378 字节，含局号 382 字节。`Jobs.State` 汇集个人状态和全员共享状态，房主本人直接应用，客机按受控身体分别收取。`Features` 的 1、2、4 保留给旧试验，8 表示[随机电话号码](protocol.md#随机电话号码)，16 表示职业局的[开笼时机判定](protocol.md#开笼时机判定)，32 表示[快速下药](protocol.md#快速下药)。正式职业帧仅组合 8、16、32 三个标志，结束帧为 0。值为 0 时仍可能有其他任务异化规则。
 
 仅 `Phase.Tasks` 使用 [TaskFrame](protocol.md#taskframe)，含局次 **33 字节**。房主向客机发送阶段、当前身体、任务方案、进度、锁定截止时间和任务标志。两端本地视图使用无职业默认值。仅 `Phase.Match` 处理职业请求、[抽牌与猜碗通知](protocol.md#抽牌与猜碗)、29 字节 `ScoutSignal` 和 40 字节 `Cast` 事件。纯任务局拒收开笼判定位 16 和快速下药位 32，不启用职业抽签、厨师选择、抓取保护或技能输入。[Session](../src/RatLab.Advanced/Network/Session.cs) 用 `SendPacket` 写入局号和单个结构体。`Emit` 先检查事件和收件人，只有[共享事件](protocol.md#cast)允许广播。
 
 [SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。「职业与任务」首页的 `BalanceUpdate` 只比对标有 `rebalanced: true` 的 [14 项](maintenance.md#核对生效值)。v57 新纳入格斗家挣脱按键和枪手落败眩晕。新装和缺项使用默认值，升级保留已保存的有效值。房主主动点击「应用本版平衡（14 项）」才批量恢复，下局生效。职业详情仍可单项调整或恢复本页默认。
 
-职业局房主从 `Snapshot()` 取得 [67 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
+职业局房主从 `Snapshot()` 取得 [66 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
 
 ### 大厅里的模块报告和房规
 
@@ -275,6 +275,8 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [WarpFx](../src/RatLab.Advanced/WarpFx.cs) 复用原版烟雾和 `SmokePuff` 空间音效。换位或塔罗移动成功后，房主在起点和落点各放一团烟。客机只按 `MoveToCageClientRpc` 收到的落点播放。普通送笼和倒吊人入笼用同一落点，客机无法区分，距笼心不超过 0.1 米时一律略过。
 
+本人进出小房间时，烟由传送在本人的电脑上播放。旁人那里没有这次传送，由[暂离牌](../src/RatLab.Advanced/AwaySign.cs)立起和收走时各补一团，放大到约一人大小。
+
 守望者折返、牧羊人报点传送和挑战进出由身体拥有端确认到达后在本机播放。猜碗只在餐厅一侧播放，厨房内不出烟、不发声。起终点重合时不播。按原音效的最小衰减距离，同一帧相距不足 1 米的两个不同位置保留两团烟，只响一声。
 
 ### 枪手决斗
@@ -282,12 +284,12 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 - **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，尝试一次[开局配枪](../src/RatLab.Advanced/DuelSupply.cs)，不占召回冷却。沿用餐厅原枪和原版拾取，保留已装弹。餐厅内持枪对准散落子弹按使用键装弹，走原版交互。[ChallengeRing](../src/RatLab.Advanced/DuelHud.cs) 按相机垂直视角、视口高度和画布缩放画出半角 2° 的近处选人范围，不扫描鼠或检查遮挡。仅可发起决斗或放逐时显示。发起决斗与放逐共用 [DuelAim.Select](../src/RatLab.Advanced/DuelAim.cs)，优先选准星正中的鼠。没有直接命中时，候选的鼠身边缘须同时满足半角 2°、横向偏差不超过 0.22 米，并通过实际射线遮挡检查。房主按同一规则复核，只接受请求中原身体编号。决斗射击单独走 `DuelAim.Hit`，只认准星中心射线。
 - **命中与遮挡。** `DuelAim` 和 `RatStatus.ClearPath` 用 [HitQuery.Cast](../src/RatLab.Advanced/HitQuery.cs) 查询。命中数组满时扩容重查，避免漏掉目标或近处的墙。选人和复核遮挡各用一份数组。
 - **空手召回。** [ChefSkills.RecallGun](../src/RatLab.Advanced/ChefSkills.cs) 单独检查召回条件，复用 `DuelSupply.Grant` 取回唯一、无人持有的原枪。按键时若本机看见枪仍由别人持有，先提示等对方放下，召回请求仍交房主复核。确认原版拾取成功且局次未变后，[ChefCooldown](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 单独记下召回截止时间并由厨师技能模块打断屏息。只有枪手本人收到非零 [GunRecallUntil](protocol.md#枪手召回)。[LocalView](../src/RatLab.Advanced/LocalView.cs) 和 [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 按当前持物切换到对应冷却。原有决斗冷却不变。
-- **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪、可用场地和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)，鼠在出发点松口后才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、生成不带交互和碰撞的[静态虚影](../src/RatLab.Advanced/DuelGhost.cs)，各自只移动本人控制的原身体。[DuelStageRoom](../src/RatLab.Advanced/DuelStageRoom.cs) 在中央放置原版备餐长桌，桌底留出 35 厘米供鼠穿行。两侧各有一个木桶和一组叠箱。[Movement.RunDuel](../src/RatLab.Advanced/Movement.cs) 在鼠的操控端保持每秒 3.0 米的水平目标速度，仍用原版跳跃、重力与碰撞。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
+- **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪、可用场地和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)，鼠在出发点松口后才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、在两人原位立起不带交互和碰撞的[暂离牌](../src/RatLab.Advanced/AwaySign.cs)，各自只移动本人控制的原身体。[DuelStageRoom](../src/RatLab.Advanced/DuelStageRoom.cs) 在中央放置原版备餐长桌，桌底留出 35 厘米供鼠穿行。两侧各有一个木桶和一组叠箱。[Movement.RunDuel](../src/RatLab.Advanced/Movement.cs) 在鼠的操控端保持每秒 3.0 米的水平目标速度，仍用原版跳跃、重力与碰撞。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
 - **射击与回程。** [DuelGun](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键。客机枪手[按下即有声光反馈](protocol.md#duelrequest)，不预扣子弹。房主核对枪编号、该场截止时间和开火前弹量，只扣决斗弹，先判命中再判空膛。命中一次由配枪模块发两发普通子弹，优先装入原枪。装不下的余弹在餐厅出发点分开生成，空手至多捡一发。决斗弹打空或超时，房主令厨师在回场处掉落同一把枪，不改普通弹数。只有厨师眩晕。决斗时限、弹数、落败眩晕分别读本局设置，新预设默认 10 秒、3 发、1.5 秒。中断不奖不罚。胜利或取消的结果提示仍为 1.25 秒。结果帧触发回程，提示和眩晕按服务器截止时刻结束。结果迟到、断线或结束对局时，拥有端也能清场，不移动复活或换局后的新身体。
 
 ### 放逐者的单鼠挑战
 
-[Exile](../src/RatLab.Advanced/Exile.cs) 复用枪手的视点和射线校验。房主核对厨师空手、选中同一只合格真人鼠并完成原地放物后，记录身体、起点、种子和截止时间。只由被放逐的鼠在本机操作挑战，餐厅内保留[留影](../src/RatLab.Advanced/ExileGhost.cs)。方向挑战用 [OrdersInput](../src/RatLab.Advanced/OrdersInput.cs) 读原版 `Move`，设备、语言或有效绑定变更时一起刷新方向判定和键名。房主按[放逐报告](protocol.md#exilestate)核对控制权、挑战时间和累计失误。默认限时 30 秒，每次失误扣 20 个百分点饱食度，最多按三次结算。方向挑战超时再计一次，跳缝只按实际碰绳次数计算。
+[Exile](../src/RatLab.Advanced/Exile.cs) 复用枪手的视点和射线校验。房主核对厨师空手、选中同一只合格真人鼠并完成原地放物后，记录身体、起点、种子和截止时间。只由被放逐的鼠在本机操作挑战，餐厅内由[暂离牌](../src/RatLab.Advanced/AwaySign.cs)标出原位。方向挑战用 [OrdersInput](../src/RatLab.Advanced/OrdersInput.cs) 读原版 `Move`，设备、语言或有效绑定变更时一起刷新方向判定和键名。房主按[放逐报告](protocol.md#exilestate)核对控制权、挑战时间和累计失误。默认限时 30 秒，每次失误扣 20 个百分点饱食度，最多按三次结算。方向挑战超时再计一次，跳缝只按实际碰绳次数计算。
 
 放逐结算后，房主复核局号、原厨师和原鼠的控制权，再向原厨师单发一次 [Cast](protocol.md#cast)。确认通关发 `ExileReturned`，只提示回场。失败或已确认入场的有效挑战超时发 `ExileFailed`，另标出起手时记录的回场点。此时 `ChefSkills.HalveExileCooldown` 只将原场剩余冷却减半，原始总时长不变。取消和失去控制权均不发。两种结果都由 [FieldEffects.Play](../src/RatLab.Advanced/FieldEffects.cs) 交给 [NativeHud.ExileReturned](../src/RatLab.Advanced/DuelHud.cs)，按局次、身体和结算时刻去重，最多显示 3 秒。标记不跟踪鼠，回场不额外眩晕。
 
@@ -295,9 +297,11 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 游侠组的幽影默认开启，启用后单鼠可抽、每局最多一只。开局无人抽到幽影时，[百变鼠](../src/RatLab.Advanced/Rules/RotationDeck.cs)才可借用已启用的幽影。
 
-[Jobs](../src/RatLab.Advanced/Jobs.cs) 在职业局全员帧里填入 `WispActorPlusOne`，数值为当前身体编号加一，0 表示无人。[Wisp](../src/RatLab.Advanced/Wisp.cs) 按原版同步的三维速度计算[目标可见度](../src/RatLab.Advanced/Rules/WispRules.cs)，默认从站定的 10% 线性升到每秒 1.5 米的 100%。着地、速度不超过每秒 0.05 米、按住冲刺且仍有体力时，目标为 0%。开笼与救助队友时，[WispRules.WithProgress](../src/RatLab.Advanced/Rules/WispRules.cs) 取当前可见度和 `sqrt(progress)` 中较大者。读条到 25% 时至少半显，非法进度或其他长按读条立即显形。取消或结束后按当前速度渐变。
+[Jobs](../src/RatLab.Advanced/Jobs.cs) 在职业局全员帧里填入 `WispActorPlusOne`，数值为当前身体编号加一，0 表示无人。[Wisp](../src/RatLab.Advanced/Wisp.cs) 只算一个显形程度，再由 [WispRules](../src/RatLab.Advanced/Rules/WispRules.cs) 换成可见度。显形程度取两者中较大的：`(同步的三维速度 ÷ 冲刺速度)²`，以及长按互动的 `0.3 + 0.7 × 进度`。可见度是 `(√站定 + (1 − √站定) × 显形程度)²`，站定可见度默认 10%，停稳 1.5 秒后减半。走路和冲刺速度都由原版的推力和阻力算出，不另写数值。
 
-本人提示、第三人称、队友和厨师都用同一套判定。[WispVisual](../src/RatLab.Advanced/WispVisual.cs) 只处理鼠身与帽子，完全隐去时停止绘制。第一人称沿用原版隐藏，保留本人可见度提示。叼物、碰撞、脚步、机关和探测照旧。被抱、入笼、眩晕、死亡、被套身、进入容器、管道、决斗或放逐时暂停淡化。切换视角、换身体、身份失效或离场时还原显示。
+[QuietStep](../src/RatLab.Advanced/QuietStep.cs) 在原版读完冲刺键后读厨师的 `Prone` 键，切换静步。[Movement](../src/RatLab.Advanced/Movement.cs) 随后扣掉一半走路推力。脚步声由各端自己播放，所以各端按同步的速度判断是否静音，不另发消息。
+
+本人提示、第三人称、队友和厨师都用同一套判定。[WispVisual](../src/RatLab.Advanced/WispVisual.cs) 只处理鼠身与帽子，完全隐去时停止绘制。第一人称沿用原版隐藏，保留本人可见度提示。叼物、碰撞、机关和探测照旧。被抱、入笼、眩晕、死亡、被套身、进入容器、管道、决斗或放逐时暂停淡化。切换视角、换身体、身份失效或离场时还原显示。
 
 ### 换位和伪装前的持物检查
 

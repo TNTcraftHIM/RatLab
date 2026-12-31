@@ -91,15 +91,17 @@ internal static class RatStatus
 
     // 穿管只认当前碰撞。原版的渐显进度只在拥有端更新，其他玩家看不到。
     // 挑战者仍是餐厅里的活鼠。只在技能、治疗和定位时排除，胜负判定继续查 CurrentBody。
-    private static bool OnFoot(RatController rat) =>
-        !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsHeldByChef && !rat.GetCurrentTeleport();
+    // 放逐者的圈够得到刚钻进洞口的鼠，其余技能照旧不算穿管中的鼠。
+    private static bool OnFoot(RatController rat, bool tube = false) =>
+        !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsHeldByChef && (tube || !rat.GetCurrentTeleport());
 
     internal static bool Restrained(RatController rat) => Sentry.Held(rat) || CaughtTrap.Held(rat);
 
     // 夹在机关中的队友仍能被救。机器厨师手中的鼠须等释放后再处理。
-    internal static bool Helpable(RatController rat) => !rat.EnteredObject && !Sentry.Held(rat) && OnFoot(rat);
+    internal static bool Helpable(RatController rat, bool tube = false) =>
+        !rat.EnteredObject && !Sentry.Held(rat) && OnFoot(rat, tube);
 
-    public static bool Free(RatController rat) => !CaughtTrap.Held(rat) && Helpable(rat);
+    public static bool Free(RatController rat, bool tube = false) => !CaughtTrap.Held(rat) && Helpable(rat, tube);
 
     // 只有欺诈师可以在碗下发动。原版进碗会同时登记双方并把碗交给鼠的拥有者。
     internal static bool CanDecoy(RatController rat) => DecoySource(rat, out _);
@@ -117,6 +119,6 @@ internal static class RatStatus
     public static bool CageBlocks(RatController rat, Job job) =>
         !SkillRules.CanUseInCage(job) && rat.IsInCage();
 
-    public static bool CanLocate(RatController rat) =>
-        rat && rat.IsSpawned && !Puppet.IsShell(rat) && !rat.IsStunnedOrDead() && Free(rat) && !rat.IsInCage();
+    public static bool CanLocate(RatController rat, bool tube = false) =>
+        rat && rat.IsSpawned && !Puppet.IsShell(rat) && !rat.IsStunnedOrDead() && Free(rat, tube) && !rat.IsInCage();
 }

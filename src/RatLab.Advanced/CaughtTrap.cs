@@ -23,7 +23,7 @@ internal static class CaughtTrap
         internal readonly ulong Actor, Owner;
         private readonly ulong _trapId;
         private readonly double _confirmBy;
-        internal bool Confirmed;
+        internal bool Confirmed, Coated;
         internal double Until;
         internal uint Turn;
         internal int Index;
@@ -111,7 +111,7 @@ internal static class CaughtTrap
         return false;
     }
 
-    internal static void Contact(Mousetrap trap, RatController rat)
+    internal static void Contact(Mousetrap trap, RatController rat, bool coated = false)
     {
 #if RATLAB_PRACTICE
         if (RatLab.Practice.Room.Current != RatLab.Practice.Course.Traps || trap != RatLab.Practice.Exercises.PracticeTrap)
@@ -120,7 +120,16 @@ internal static class CaughtTrap
         if (!trap || !trap.IsServer || !trap.IsSpawned || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() ||
             Locked(trap) || Find(rat) != null)
             return;
-        Holds.Add(new Hold(trap, rat));
+        Holds.Add(new Hold(trap, rat) { Coated = coated });
+    }
+
+    // 药跟着已确认的这次扣留走，只取一次。没有真被夹住的鼠拿不到。
+    internal static bool TakeCoat(RatController rat)
+    {
+        if (Find(rat) is not { Confirmed: true, Coated: true } hold)
+            return false;
+        hold.Coated = false;
+        return true;
     }
 
     internal static void Stunned(RatController rat, double now)

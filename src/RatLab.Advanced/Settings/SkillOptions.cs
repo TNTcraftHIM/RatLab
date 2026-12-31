@@ -43,7 +43,7 @@ internal sealed class SkillOptions
     }
 
     internal readonly TarotOptions Cards;
-    internal readonly Slider Watch;
+    internal readonly Slider Watch, PoisonSeconds;
     internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
     private readonly Dictionary<Job, Slider[]> _rats = new();
     private readonly Dictionary<ChefStyle, Slider[]> _chefs = new();
@@ -62,6 +62,8 @@ internal sealed class SkillOptions
 
         Cards = new TarotOptions(config);
         Watch = new Slider(config, nameof(Plugin.WatchTenths), "chef.watch", Sentry.DefaultWatchTenths, new SkillRange(2, 20), 10);
+        PoisonSeconds = new Slider(config, nameof(Plugin.PoisonSeconds), "trap.poison-seconds", PoisonClock.DefaultSeconds,
+            PoisonClock.Range, 1);
 
         _rats[Job.Trickster] = new[]
         {
@@ -122,9 +124,7 @@ internal sealed class SkillOptions
         _rats[Job.Wisp] = new[]
         {
             Bind(nameof(Tuning.WispOpacity), "skill.wisp-opacity",
-                _values.WispOpacity, SkillRanges.WispOpacity, n => _values.WispOpacity = n),
-            Bind(nameof(Tuning.WispFullTenths), "skill.wisp-full",
-                _values.WispFullTenths, SkillRanges.WispFullTenths, n => _values.WispFullTenths = n, 10)
+                _values.WispOpacity, SkillRanges.WispOpacity, n => _values.WispOpacity = n)
         };
         _rats[Job.Medium] = new[]
         {
@@ -236,7 +236,11 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ExileSeconds), "skill.exile-time",
                 _values.ExileSeconds, SkillRanges.ExileSeconds, n => _values.ExileSeconds = n),
             Bind(nameof(Tuning.ExileMissCost), "skill.exile-cost",
-                _values.ExileMissCost, SkillRanges.ExileMissCost, n => _values.ExileMissCost = n)
+                _values.ExileMissCost, SkillRanges.ExileMissCost, n => _values.ExileMissCost = n),
+            Bind(nameof(Tuning.ExileRingTenths), "skill.exile-ring",
+                _values.ExileRingTenths, SkillRanges.ExileRingTenths, n => _values.ExileRingTenths = n, 10),
+            Bind(nameof(Tuning.ExileStayTenths), "skill.exile-stay",
+                _values.ExileStayTenths, SkillRanges.ExileStayTenths, n => _values.ExileStayTenths = n, 10)
         };
         _chefs[ChefStyle.Gambler] = new[]
         {
@@ -277,14 +281,8 @@ internal sealed class SkillOptions
     internal void Rat(Panel panel, Job job)
     {
         string key = Words.JobKey(job);
-        if (job == Job.Wisp)
-        {
-            float fullSpeed = _values.WispFullTenths / 10f;
-            panel.Note(_values.WispOpacity == 0 ? Text.Label("job.wisp.still", fullSpeed) :
-                Text.Label(key, _values.WispOpacity, fullSpeed));
-        }
-        else
-            panel.Note(Text.Label(key));
+        // 每个职业顶上只留一句用法。幽影那句带着当前的站定可见度。
+        panel.Note(job == Job.Wisp ? Text.Label(key, _values.WispOpacity) : Text.Label(key));
         Page(panel, _rats[job]);
         if (job == Job.Tarot)
             Cards.Draw(panel);

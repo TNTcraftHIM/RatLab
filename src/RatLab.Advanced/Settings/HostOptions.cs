@@ -53,7 +53,7 @@ internal sealed class HostOptions
     private readonly Option _priority, _ovens, _toilets, _heist, _relight;
     private readonly Option _poisonAlarm, _fastPoison, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
-    private readonly Option _traps, _cageCheck, _breath, _cage, _carry;
+    private readonly Option _traps, _poisonTraps, _cageCheck, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
     {
@@ -84,6 +84,7 @@ internal sealed class HostOptions
         _heist = new Option(config, "Match", "GoalHeist", "pool.heist");
         _relight = new Option(config, "Match", "GoalRelight", "pool.relight", false);
         _traps = new Option(config, "Match", "Traps", "host.traps");
+        _poisonTraps = new Option(config, "Match", "PoisonTraps", "host.poison-traps");
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm");
         _fastPoison = new Option(config, "Match", "FastPoison", "host.fast-poison");
@@ -113,6 +114,8 @@ internal sealed class HostOptions
         (_heist.Enabled ? GoalPool.Heist : GoalPool.None) |
         (_relight.Enabled ? GoalPool.Relight : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
+    public bool PoisonTraps => TrapsEnabled && _poisonTraps.Enabled;
+    public int PoisonSeconds => _skills.PoisonSeconds.Value;
     public bool CageCheck => Requested && _cageCheck.Enabled;
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool FastPoison => Requested && _fastPoison.Enabled;
@@ -144,6 +147,10 @@ internal sealed class HostOptions
         panel.Group("harm", harm =>
         {
             _traps.Draw(harm);
+            // 抹药靠鼠夹，药效秒数只在抹药开着时出现。
+            _poisonTraps.Draw(harm);
+            if (_poisonTraps.Enabled)
+                _skills.PoisonSeconds.Draw(harm);
             _poisonAlarm.Draw(harm);
             _fastPoison.Draw(harm);
         });

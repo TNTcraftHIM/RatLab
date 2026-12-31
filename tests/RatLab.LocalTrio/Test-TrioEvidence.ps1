@@ -49,13 +49,13 @@ try {
     }
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.39 ' 'unexpected plugin set'
     Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.43 ' 'unexpected plugin set'
-    foreach ($size in 33,218,234,236,300,345,369,378,379,382,384,400,401,404,405) {
-        Test-TrioRejection $pilot ' payload=383 frame=379' " payload=$size frame=$($size - 4)" 'Advanced wire layout'
+    foreach ($size in 33,218,234,236,300,345,369,378,379,381,383,400,401,404,405) {
+        Test-TrioRejection $pilot ' payload=382 frame=378' " payload=$size frame=$($size - 4)" 'Advanced wire layout'
     }
-    Test-TrioRejection $pilot ' payload=383' ' payload=379' 'Advanced wire layout'
-    Test-TrioRejection $pilot ' frame=379' ' frame=375' 'Advanced wire layout'
-    foreach ($size in 62,63,66,68,71,72) {
-        Test-TrioRejection $pilot ' tuning=67' " tuning=$size" 'Advanced wire layout'
+    Test-TrioRejection $pilot ' payload=382' ' payload=379' 'Advanced wire layout'
+    Test-TrioRejection $pilot ' frame=378' ' frame=375' 'Advanced wire layout'
+    foreach ($size in 62,63,67,68,71,72) {
+        Test-TrioRejection $pilot ' tuning=66' " tuning=$size" 'Advanced wire layout'
     }
     Test-TrioRejection $pilot ' sight=29' ' sight=28' 'Advanced wire layout'
     Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'Advanced wire layout'

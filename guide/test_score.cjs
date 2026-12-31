@@ -47,10 +47,10 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
     "默认选中 4/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
-    "幽影", "被动", "1.5 米/秒", "5%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
+    "幽影", "被动", "静步 16%", "走路 44%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
     "只开快速下药不会触发毒饵警报", "警报叹号旁会标出鼠夹", "鼠和杂物触发时提示相同",
-    "长按交互开始读条就完全显形，取消或完成后按速度渐变",
+    "长按任何互动时，读条越久越显眼", "取消或完成后按速度渐变",
     "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
     "名额预告", "地图与房间 → 地图来源", "原版餐厅", "餐厅布局", "保持原图", "单间扩建 → 扩建房间", "手选地图 → 地图",
     "自制地图 → 拼房地图", "原版餐厅 → 餐厅布局 → 原房重组挑战", "随机只抽 A～E，F 需手选", "Map source", "Restaurant layout",
@@ -63,7 +63,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "11「随机大改」（Random overhaul）只抽 16「开放厨房」和 17「失重厅」，各有一半机会", "其他整厅地图请手选", "12「四桌换位」（Four-Table Shuffle）", "13「两间房，四张桌」（Two Rooms, Four Tables）",
     "长桌和后场不动", "从厨房往西到储藏室，往南到办公室", "照常抽任务",
     "14「三门配货间」（Three-Door Packing Room）", "老鼠钻架底，厨师绕行",
-    "15「洗杯后廊」（Glasswash Passage）", "储藏室经后廊直通洗手间", "办公室北廊通前厅", "厨师从厨房东门内出发",
+    "15「环廊餐厅」（Ring Corridor）", "储藏室经后廊直通洗手间", "办公室北廊通前厅", "厨师从厨房东门内出发",
     "16「开放厨房」（Open Kitchen）", "17「失重厅」（Gravity Hall）",
     "18「血月烛海」（Blood Moon）", "19「巨人宴厅」（Giant Feast）", "20「盗梦镜厅」（Mirror Hall）",
     "21「洪灾跳板厅」（Flooded Bistro）", "22「打烊搬家」（Closing Time）", "这五张图只可手选，尚未完成联机实测",
@@ -82,8 +82,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "准星细圈表示近处最大选人范围", "半角 2° 内且偏离准星射线不超过 0.22 米", "不能隔墙选人", "开枪仍需精确瞄准",
     "三次失误判负或超时，只有原放逐者能看到回场点", "标记固定 3 秒，不跟踪鼠，也不造成眩晕", "本次剩余冷却减半", "通关时原放逐者只收到回场提示，取消不提示",
     "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
-    "低头俯冲", "抬头或后拉升高", "耗体力渐隐至 0%", "开笼和治疗随进度显形",
-    "进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%",
+    "低头俯冲", "抬头或后拉升高", "按一下 C 或 L3 进入静步", "速度减半，没有脚步声",
+    "开始约 27%，一半约 58%，读完 100%",
     "枪手", "Gunslinger", "必须持枪，空枪也行", "点按左 Shift 或 RT，无读条", "10 秒内最多 3 发",
     "原版装弹时，持枪对准子弹，看到装填提示再按使用键（默认 E）",
     "空手按左 Shift 或 RT 召回手枪", "保留枪内普通子弹", "成功后才开始独立冷却，默认 90 秒，不影响决斗冷却",
@@ -139,7 +139,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   for (const pattern of [
     /F8 → 职业与任务[\s\S]*?页顶[^。]*「应用本版平衡（14 项）」/,
     /格斗家挣脱所需按键恢复到 8 次/, /枪手落败眩晕恢复到 1\.5 秒/, /赌徒猜碗时限恢复到 6 秒/, /已采用本版平衡（14 项）/,
-    /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
+    /机器厨师巡逻追鼠[^。]*。[^。]*15 秒/, /抱鼠时[^。]*复位/
   ]) assert.ok(pattern.test(text), "missing " + pattern);
   const stale = html.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP|ROOM_[A-Z_]+)__|追逐参数|侦察与支援参数|厨师参数/);
   assert.ok(!stale, "stale text " + stale?.[0]);
@@ -167,7 +167,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "改用原版餐厅，职业和任务仍按房主设置", "有人没装、未启用或版本不同，本局整局沿用原版角色和任务", "对局不接受新玩家", "从「自制地图」切回「原版餐厅」时默认保持原图",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 不加隔断，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与储藏室对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
-    "10 长桌居中、11 随机大改（16、17）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 洗杯后廊、16 开放厨房、17 失重厅、18 血月烛海、19 巨人宴厅、20 盗梦镜厅、21 洪灾跳板厅、22 打烊搬家。",
+    "10 长桌居中、11 随机大改（16、17）、12 四桌换位、13 两间房，四张桌、14 三门配货间、15 环廊餐厅、16 开放厨房、17 失重厅、18 血月烛海、19 巨人宴厅、20 盗梦镜厅、21 洪灾跳板厅、22 打烊搬家。",
     "四项都关只抽原版",
     "扩展任务优先用 <code>GoalPriority</code>，默认", "不计入已选项数",
     "1 为随机大改、手选地图或单间扩建，2 为自制地图，3 为原房重组挑战"]) assert.ok(html.includes(phrase), phrase);
@@ -237,7 +237,10 @@ test("the offline menu finder resolves role, option and key without an external 
   for (const key of ["快速下药", "Quick poisoning", "FastPoison"]) {
     assert.equal(search(key), "房间规则 → 职业与任务 → 职业对抗 → 快速下药　·　[Match] FastPoison");
   }
-  assert.equal(search("poison"), search("毒饵警报") + "\n" + search("快速下药"));
+  assert.equal(search("PoisonTraps"), "房间规则 → 职业与任务 → 职业对抗 → 鼠夹抹药　·　[Match] PoisonTraps");
+  assert.match(search("PoisonSeconds"), /^房间规则 → 职业与任务 → 职业对抗 → 药夹毒发时间（秒）.*\[Match\] PoisonSeconds$/);
+  assert.equal(search("poison"),
+    [search("PoisonTraps"), search("毒饵警报"), search("快速下药"), search("PoisonSeconds")].join("\n"));
   assert.match(search("受伤"), /职业对抗 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("CageHunger"), /职业对抗 → 厨师通用 → 笼内饥饿加速.*\[Match\] CageHunger/);
   assert.match(search("MoveEmptyCage"), /职业对抗 → 厨师通用 → 厨师可搬空笼.*\[Match\] MoveEmptyCage/);
@@ -286,12 +289,12 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.equal(search("短局"), mode);
   assert.equal(search("挑战局"), search("挑战"));
   const random = restaurant + "随机大改 · 开放厨房 · 失重厅　·　[Match] Room";
-  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 洗杯后廊 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌 · 血月烛海 · 巨人宴厅 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家　·　[Match] Room";
+  const manual = restaurant + "手选地图 → 地图 · 开放厨房 · 失重厅 · 三门配货间 · 环廊餐厅 · 办公室与储藏室对调 · 前厅长桌横摆 · 长桌横摆与后场对调 · 长桌居中 · 四桌换位 · 两间房，四张桌 · 血月烛海 · 巨人宴厅 · 盗梦镜厅 · 洪灾跳板厅 · 打烊搬家　·　[Match] Room";
   const annex = restaurant + "单间扩建 → 扩建房间 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间　·　[Match] Room";
   for (const term of ["随机大改", "Random overhaul", "随机整厅重排"]) assert.equal(search(term), random, term);
   for (const term of ["捷径房间","单间扩建","Add a room","Extra room","扩建","备货间","值班室","分拣间","转向备货间","转向值班室","传菜间"])
     assert.equal(search(term), annex, term);
-  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与储藏室对调","前厅长桌横摆","长桌横摆与后场对调","长桌居中","四桌换位","两间房，四张桌","血月烛海","Blood Moon","巨人宴厅","Giant Feast","盗梦镜厅","Mirror Hall","洪灾跳板厅","Flooded Bistro","打烊搬家","Closing Time","三门配货间","配货间","洗杯后廊","后廊"])
+  for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与储藏室对调","前厅长桌横摆","长桌横摆与后场对调","长桌居中","四桌换位","两间房，四张桌","血月烛海","Blood Moon","巨人宴厅","Giant Feast","盗梦镜厅","Mirror Hall","洪灾跳板厅","Flooded Bistro","打烊搬家","Closing Time","三门配货间","配货间","环廊餐厅","环廊","Ring Corridor","洗杯后廊","后廊"])
     assert.equal(search(term), manual, term);
   for (const term of ["开放厨房","失重厅","Open Kitchen","Gravity Hall"])
     assert.equal(search(term), random + "\n" + manual, term);

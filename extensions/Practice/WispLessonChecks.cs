@@ -12,8 +12,8 @@ internal static partial class RoomChecks
     private static bool WispTracksRescue(RatController rat, Interactable action)
     {
         float progress = action.FillAmountVar.Value;
-        // Both lessons sample a stationary Wisp after the reveal has overtaken its resting opacity.
-        float expected = Mathf.Sqrt(progress);
+        // 两处都站着读条，速度为零，只剩读条在推高可见度。
+        float expected = WispRules.Opacity(WispRules.Strength(0f, 1f, progress), WispRules.MinOpacity);
         float visibility = Wisp.Opacity(rat);
         Room.Trace($"Wisp {action.GetType().Name} progress={progress:F3} visibility={visibility:F3} expected={expected:F3}");
         return action.IsTimingVar.Value && action.InteractingPlayer == rat && Wisp.Reading(rat) &&
@@ -52,82 +52,74 @@ internal static partial class RoomChecks
                 $"sprinting={rat.IsSprinting} stamina={rat.SprintAmountVar.Value:F3}");
             return value && value.isActiveAndEnabled && gauge && gauge.isActiveAndEnabled &&
                 value.text == copy.Format("wisp.visibility", percent) &&
-                Mathf.Abs(gauge.fillAmount - percent / 100f) < (percent == 0 ? .0001f : .01f);
+                Mathf.Abs(gauge.fillAmount - percent / 100f) < .01f;
         }
 
         try
         {
             DrillInput.Move = Vector2.zero;
-            yield return new WaitForSecondsRealtime(.75f);
-            Check("Wisp at rest has a 10% meter and the original cage interaction",
+            yield return new WaitForSecondsRealtime(2.2f);
+            Check("a settled Wisp has a 5% meter and the original cage interaction",
                 Jobs.State(rat).Job == Job.Wisp && rat.IsControlled && rat.InFirstPerson() &&
-                rat.PossibleInteractables.Contains(door) && !Wisp.Reading(rat) && Meter(10));
-            string key = HudArt.Binding("Sprint");
-            Check("Wisp lesson follows the current Sprint binding", HubLabel("Goal").Contains(
+                rat.PossibleInteractables.Contains(door) && !Wisp.Reading(rat) && Meter(5));
+            string key = HudArt.Binding("Prone");
+            Check("Wisp lesson follows the current Prone binding", HubLabel("Goal").Contains(
                 key == NativeHud.Unbound ? NativeHud.MissingBinding : key));
             HubSnapshot("wisp-start");
 
-            // 只送原版冲刺按下沿和持续输入。用连续物理步检查原地冲刺没有免耗或双扣。
-            var step = new WaitForFixedUpdate();
-            var origin = rat.CharacterController.transform.position;
-            yield return Sprint(true);
-            yield return step;
-            float stamina = rat.SprintAmountVar.Value;
-            for (int i = 0; i < 5; i++)
-                yield return step;
-            float paid = stamina - rat.SprintAmountVar.Value;
-            Check("stationary Wisp pays exactly one native sprint cost", rat.IsSprinting &&
-                Mathf.Abs(paid - 5 * Time.fixedDeltaTime / rat.Movement.SprintDuration) < .0001f &&
-                Vector3.ProjectOnPlane(rat.CharacterController.transform.position - origin, Vector3.up).magnitude < .01f);
-            yield return Delay(.15f);
-            Check("holding Sprint in place hides Wisp even with the chef light on",
-                Exercises.Chef.FlashlightOnVar.Value && rat.IsSprinting && Wisp.Opacity(rat) == 0f && Meter(0));
-            CheckSkillMeter("Wisp hidden at zero visibility", SkillRunning);
-            HubSnapshot("wisp-hidden");
+            // 按真实的 C 键。这里只替玩家推方向，开关、速度和可见度都由正式补丁算。
+            yield return HubKey(Key.C);
+            DrillInput.Move = Vector2.down;
+            yield return Delay(.6f);
+            Check("the real C key starts a quiet step at half pace and 16% visibility", QuietStep.On(rat) &&
+                Mathf.Abs(rat.SyncedVelocity.Value.magnitude - .6f) < .03f && Meter(16));
+            HubSnapshot("wisp-quiet");
+            yield return HubKey(Key.C);
+            yield return Delay(.5f);
+            Check("a second press returns to walking at 44% visibility", !QuietStep.On(rat) &&
+                Mathf.Abs(rat.SyncedVelocity.Value.magnitude - 1.2f) < .03f && Meter(44));
+            DrillInput.Move = Vector2.zero;
+            yield return Delay(.5f);
+            Check("stopping fades back to 10%", Meter(10));
+
+            yield return HubKey(Key.R);
+            yield return Delay(.75f);
             door.StartInteract(rat);
             yield return Delay(door.InteractionTime * .2f);
-            Check("a hidden Wisp appears with the square root of live cage progress", WispTracksRescue(rat, door));
+            Check("a Wisp opening the cage appears with its live progress", WispTracksRescue(rat, door));
             float early = door.FillAmountVar.Value;
+            yield return HubKey(Key.C);
+            Check("the key cannot start a quiet step during a hold", !QuietStep.On(rat));
             yield return Delay(door.InteractionTime * .2f);
-            Check("Wisp keeps sprinting as visibility rises with the cage bar", rat.IsSprinting &&
+            Check("Wisp visibility rises with the cage bar",
                 door.FillAmountVar.Value > early && WispTracksRescue(rat, door));
             CheckSkillMeter("Wisp fading back into view during rescue", SkillRunning);
             HubSnapshot("wisp");
             door.StopInteract(rat);
-            yield return Delay(.35f);
-            Check("cancelling while Sprint is held returns Wisp to zero without opening the cage",
-                !door.IsTimingVar.Value && !door.IsOpenVar.Value && !Wisp.Reading(rat) && rat.IsSprinting && Meter(0));
-            yield return Sprint(false);
-            yield return Delay(.2f);
-            Check("releasing Sprint at rest restores the passive 10%", !rat.IsSprinting && Meter(10));
+            yield return Delay(.5f);
+            Check("cancelling fades Wisp again without opening the cage",
+                !door.IsTimingVar.Value && !door.IsOpenVar.Value && !Wisp.Reading(rat) && Meter(10));
 
             yield return HubTool(PracticeTools.Count - 2);
-            yield return new WaitForSecondsRealtime(.9f);
+            yield return new WaitForSecondsRealtime(2.2f);
             var meshes = rat.AllVisuals.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             bool Faded(SkinnedMeshRenderer part) => part && part.sharedMaterial &&
                 part.sharedMaterial.HasProperty(FadedLit.Tint) && part.sharedMaterial.GetColor(FadedLit.Tint).a < .2f;
             var body = meshes.Where(part => Faded(part) && !part.forceRenderingOff).ToArray();
             Check("Wisp preview fades the controlled rat in third person",
                 WispLesson.Preview && !rat.InFirstPerson() && rat.CanControlCharacter() && body.Length > 0 &&
-                Meter(10) && HubLabel("Goal") == lesson.Format("preview", 10));
+                Meter(5) && HubLabel("Goal") == lesson.Format("preview", 5));
             HubSnapshot("wisp-preview");
+            DrillInput.Move = Vector2.down;
             yield return Sprint(true);
-            yield return Delay(.2f);
-            Check("preview and visibility meter both reach zero", rat.IsSprinting && Meter(0) && body.Length > 0 &&
-                body.All(part => part.forceRenderingOff && part.sharedMaterial.GetColor(FadedLit.Tint).a == 0f) &&
-                HubLabel("Goal") == lesson.Format("preview", 0));
-            float deadline = Time.unscaledTime + rat.Movement.SprintDuration + .5f;
-            float lowest = rat.SprintAmountVar.Value;
-            while (rat.IsSprinting && Time.unscaledTime < deadline)
-            {
-                yield return step;
-                lowest = Mathf.Min(lowest, rat.SprintAmountVar.Value);
-            }
-            yield return Delay(.2f);
-            Check("native exhaustion restores the visible body even with Sprint still held",
-                DrillInput.HoldSprint && !rat.IsSprinting && lowest < .001f && Meter(10) && body.Length > 0 &&
-                body.All(part => !part.forceRenderingOff && part.sharedMaterial.GetColor(FadedLit.Tint).a > .09f));
+            yield return Delay(.4f);
+            Check("sprinting shows the original body at 100%", rat.IsSprinting && Meter(100) && !meshes.Any(Faded) &&
+                HubLabel("Goal") == lesson.Format("preview", 100));
+            HubSnapshot("wisp-sprint");
+            DrillInput.Move = Vector2.zero;
             yield return Sprint(false);
+            yield return Delay(.6f);
+            Check("stopping fades the body again", Meter(10) && body.All(Faded));
             var facing = Vector3.ProjectOnPlane(view.forward, Vector3.up);
             yield return HubKey(Key.V);
             yield return new WaitForSecondsRealtime(.4f);
@@ -156,8 +148,8 @@ internal static partial class RoomChecks
             {
                 help.StartInteract(rat);
                 yield return Delay(help.InteractionTime * .4f);
-                Check("Wisp visibility follows the square root of live revive progress", WispTracksRescue(rat, help));
-                yield return new WaitForSecondsRealtime(help.InteractionTime + .55f);
+                Check("Wisp visibility follows live revive progress", WispTracksRescue(rat, help));
+                yield return Delay(help.InteractionTime * .6f + .6f);
                 Check("Wisp fades again after a completed revival", !partner.IsStunnedOrDead() &&
                     !help.IsTimingVar.Value && !Wisp.Reading(rat) && Meter(10));
             }

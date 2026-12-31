@@ -57,12 +57,12 @@ public sealed partial class TrioProbe
             return;
         }
         _badPacket |= Host || sender != NetworkManager.ServerClientId || I(20) is not (0 or 1) ||
-            data.Skip(p + 262).Take(120).Any(b => b != 0) || data[p + 382] is not (0 or 2);
+            data.Skip(p + 261).Take(120).Any(b => b != 0) || data[p + 381] is not (0 or 2);
         if (I(20) != 1)
             return;
         _frames++;
         _badPacket |= I(24) is not (0 or 5 or 8) || I(100) != 0 || I(104) != 0 || !DefaultCards(data, p) ||
-            BitConverter.ToDouble(data, p + 12) != 0 || I(24) == 5 && data[p + 382] != 0;
+            BitConverter.ToDouble(data, p + 12) != 0 || I(24) == 5 && data[p + 381] != 0;
     }
 
     private static bool Controls(PlayerController body) => body && body.IsSpawned &&

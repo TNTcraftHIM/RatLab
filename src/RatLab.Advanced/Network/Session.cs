@@ -12,7 +12,7 @@ internal static class Session
     internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;
     // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
     internal const byte Afterlife = 5;
-    private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison;
+    private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison | TaskFeatures.PoisonTraps;
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -594,11 +594,13 @@ internal static class Session
         EffectKind.Tug => cast.ValidTug,
         EffectKind.Trap => ValidTrap(cast),
         EffectKind.SnarePrompt => ValidPrompt(cast),
-        EffectKind.Bowl => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= 0 and < 360,
+        EffectKind.Bowl or EffectKind.Away => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= 0 and < 360,
         EffectKind.MoleMark => ValidMoleMark(cast),
         EffectKind.ShepherdJump => cast.Start > 0 && ValidTime(cast.Start) &&
             (cast.Yaw == -1 ? cast.X == 0 && cast.Y == 0 && cast.Z == 0 :
                 cast.Yaw is >= 0 and < 360 && ValidPosition(cast)),
+        EffectKind.ExileRing => ValidTime(cast.Start) && ValidPosition(cast) &&
+            cast.Yaw is ExileRingSignal.Lit or ExileRingSignal.Taken or ExileRingSignal.Empty,
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
             cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
         EffectKind.NoCageSite or EffectKind.ExileReturned or EffectKind.WardenEnd or EffectKind.WardenHold =>
@@ -618,6 +620,8 @@ internal static class Session
             1 or 2 or 5 or 6 => cast.Z is >= 0 and <= 30,
             _ => false
         },
+        TrapSignal.Poison => cast.Y is 0 or 1 && cast.Z >= PoisonClock.Range.Min && cast.Z <= PoisonClock.Range.Max &&
+            cast.X >= 0 && cast.X <= cast.Z,
         _ => false
     };
 
@@ -642,7 +646,8 @@ internal static class Session
     private static bool CanBroadcast(EffectKind kind) => kind is
         EffectKind.Rat or EffectKind.Scarecrow or EffectKind.Breath or EffectKind.RecallStart or
         EffectKind.RecallLand or EffectKind.RecallBlocked or EffectKind.Trap or EffectKind.Alert or
-        EffectKind.Patrol or EffectKind.Bowl or EffectKind.WardenEnd or EffectKind.WardenHold;
+        EffectKind.Patrol or EffectKind.Bowl or EffectKind.WardenEnd or EffectKind.WardenHold or
+        EffectKind.Away or EffectKind.ExileRing;
 
     public static void Emit(Cast cast, ulong? recipient = null)
     {

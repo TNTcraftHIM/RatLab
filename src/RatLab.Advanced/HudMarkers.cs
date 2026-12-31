@@ -17,6 +17,44 @@ internal static partial class NativeHud
     private static TextMeshProUGUI _objectiveLabel;
     private static TextMeshProUGUI _cageLabel;
     private static int _cageSite;
+    private static readonly Dictionary<ulong, (AlertMessageElement Pin, TextMeshProUGUI Label, int Seconds, int Frame)> Poisoned = new();
+    private static readonly List<ulong> Cured = new();
+
+    // 队友被药夹夹中后，其他老鼠看到它身上的路标和剩余秒数，知道该去救谁。厨师和中毒的鼠自己不显示。
+    private static void DrawPoisoned(RatController viewer)
+    {
+        if (!viewer && Poisoned.Count == 0)
+            return;
+        if (viewer)
+            foreach (var rat in GameManager.instance.RatControllers)
+            {
+                if (!rat || rat == viewer || !rat.CharacterController || !TrapView.Poisoned(rat) ||
+                    rat.RatStateVar.Value == RatController.RatState.Dead)
+                    continue;
+                ulong id = rat.NetworkObjectId;
+                int seconds = Mathf.CeilToInt(TrapView.PoisonLeft(rat));
+                Poisoned.TryGetValue(id, out var mark);
+                if (!mark.Pin)
+                {
+                    mark.Pin = Pin("ratlab-poison-" + id, Text.Format("poison.mark", seconds), out mark.Label);
+                    Signpost(mark.Pin, mark.Label);
+                }
+                else if (mark.Seconds != seconds)
+                    HudArt.Set(mark.Label, Text.Format("poison.mark", seconds));
+                mark.Pin.WorldPos = rat.CharacterController.bounds.center;
+                mark.Pin.ResetTime();
+                Poisoned[id] = (mark.Pin, mark.Label, seconds, Time.frameCount);
+            }
+        Cured.Clear();
+        foreach (var pair in Poisoned)
+            if (!viewer || pair.Value.Frame != Time.frameCount)
+                Cured.Add(pair.Key);
+        foreach (ulong id in Cured)
+        {
+            HudArt.DestroyOwned(Poisoned[id].Pin);
+            Poisoned.Remove(id);
+        }
+    }
 
     private static string ObjectiveName(GameGoal goal) =>
         PlanElement.GetGoalText(goal, preferShort: true).TrimStart('•', '·', ' ');
@@ -150,6 +188,11 @@ internal static partial class NativeHud
         LastPosition(marker);
         return marker;
     }
+
+    // 放逐者的圈亮着时，所有人在圈上方看到原版感叹号，并在那个位置听到原版提示音。
+    internal static AlertMessageElement RingAlert(Vector3 point, string id, float seconds) =>
+        GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen && GameCanvas.instance.CurrentScreen is GameScreen screen ?
+            Alert(screen, point, id, seconds) : null;
 
     private static AlertMessageElement NewPoint(GameScreen screen, string id)
     {

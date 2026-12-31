@@ -162,11 +162,11 @@ try {
         Test-GoalRejection host $advancedPattern "channel=ratlab.advanced.v$old" 'expected exactly one ^channel='
     }
     Test-GoalRejection one $advancedPattern 'channel=ratlab.advanced.0.0.55' 'expected exactly one ^channel='
-    foreach ($size in 5,12,16,17,21,30,33,52,54,379,382,384,397,400,401,404,405,406) {
-        Test-GoalRejection host 'payload=383 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='
+    foreach ($size in 5,12,16,17,21,30,33,52,54,379,381,383,397,400,401,404,405,406) {
+        Test-GoalRejection host 'payload=382 tasks=33' "payload=$size tasks=33" 'expected exactly one ^channel='
     }
-    foreach ($size in 5,9,12,16,17,21,28,29,30,31,32,34,39,52,54,379,383,401,405) {
-        Test-GoalRejection one 'payload=383 tasks=33' "payload=383 tasks=$size" 'expected exactly one ^channel='
+    foreach ($size in 5,9,12,16,17,21,28,29,30,31,32,34,39,52,54,379,382,401,405) {
+        Test-GoalRejection one 'payload=382 tasks=33' "payload=382 tasks=$size" 'expected exactly one ^channel='
     }
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Relight$' -Quiet) {
         . "$PSScriptRoot/Test-RelightEvidence.ps1"

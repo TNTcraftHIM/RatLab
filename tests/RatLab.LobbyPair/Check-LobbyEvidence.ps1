@@ -92,7 +92,7 @@ $balanceAction = Get-LobbyLabel 'skill.rebalance'
 if ($balanceAction -cne '应用本版平衡（14 项）' -or (Get-LobbyLabel 'skill.rebalance' $true) -cne 'Apply balance (14 values)') {
     throw 'Expected a fourteen-value balance update.'
 }
-$wispHint = Get-LobbyLabel 'job.wisp,10,1.5'
+$wispHint = Get-LobbyLabel 'job.wisp,10'
 $wispNote = Get-LobbyLabel 'job.wisp.note'
 $duelNote = Get-LobbyLabel 'chef.gunslinger,10,3,3'
 $chefDraw = Get-LobbyLabel 'chef.draw'
@@ -112,7 +112,7 @@ $tuningPages = @{
     $puppetPage = 'mask-cost=5/1 mask-drain=10/10 puppet-cd=20/1'
     "$ratsPage/job.scout" = 'scan=4/1 scan-rest=6/1 scan-refill=6/1'
     "$ratsPage/job.medium" = 'spirit=16/1 spirit-rest=0/1 spirit-refill=3/1'
-    $wispPage = 'wisp-opacity=10/1 wisp-full=15/10'
+    $wispPage = 'wisp-opacity=10/1'
     $tarotPage = 'tarot-cd=30/1'
     $gamblerPage = 'gamble-range=6/1 gamble-time=6/1 gamble-cd=30/1'
     "$chefsPage/style.listen" = 'warning=5/10 listen-scan=25/10 echo=15/10'
@@ -636,8 +636,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 136 } elseif ($advanced) { 131 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 135 } elseif ($advanced) { 130 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=127 synced=66 hostOnly=1 rats=11 styles=8' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 8 and range 2 to 30$'
@@ -649,7 +649,7 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK ScoutRest default 6 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK SpiritRest default 0 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK eleven mouse jobs and eight chef styles default on, poison and priority default off$'
-        $null = Get-LobbyRecord ' OK advanced frame 383 including epoch and tuning 67, task frame 33$'
+        $null = Get-LobbyRecord ' OK advanced frame 382 including epoch and tuning 66, task frame 33$'
         $null = Get-LobbyRecord ' OK tarot request 28 result 39, gamble ready 16 notice 54$'
         $null = Get-LobbyRecord ' OK action packet 5 bytes, medium afterlife command 5$'
         $null = Get-LobbyRecord ' OK puppet request 52 and bowl effect 23$'
@@ -733,7 +733,7 @@ foreach ($role in 'host','one') {
     Assert-SkillView trickster $tricksterPage 'job.trickster'
     Assert-LobbyView trickster @("Note=$(Get-LobbyLabel 'job.trickster.boost' $english)")
     Assert-LobbyView wisp @("Title=$(Get-LobbyLabel 'roles:job.wisp' $english)",
-        "Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english)","Note=$(Get-LobbyLabel 'job.wisp.note' $english)")
+        "Note=$(Get-LobbyLabel 'job.wisp,10' $english)","Note=$(Get-LobbyLabel 'job.wisp.note' $english)")
     $null = Get-LobbyRecord ' OK disabled wisp opens without enabling$'
     $null = Get-LobbyRecord ' OK disabled gunslinger opens without enabling$'
     $jumpLabel = Get-LobbyLabel 'skill.mole-swap' $english
@@ -1007,8 +1007,8 @@ foreach ($role in 'host','one') {
             "hunter\t追猎者\t1","gunslinger\t枪手\t0","exile\t放逐者\t0","gambler\t赌徒\t$gambler") |
             ForEach-Object { [regex]::Unescape("F\t$chefsPage/style.$_") }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected eight chef styles $role-$stage" }
-        # 67 synced parameters, 15 effective card percentages, one watch delay, player limit and skilled rat cap.
-        if (@($records -cmatch '^N\t').Count -ne 85 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
+        # 66 synced parameters, 15 effective card percentages, one watch delay, player limit and skilled rat cap.
+        if (@($records -cmatch '^N\t').Count -ne 84 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
             throw "Wrong numeric settings inventory $role-$stage"
         }
         $parents = [Collections.Generic.Stack[string]]::new()

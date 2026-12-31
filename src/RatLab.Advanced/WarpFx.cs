@@ -37,20 +37,26 @@ internal static class WarpFx
         At(to);
     }
 
-    private static void At(Vector3 position)
+    internal static void At(Vector3 position, float size = 1)
     {
         // 猜碗只在餐厅端出烟。回场时布景可能已经销毁，仍按房间范围排除真碗。
-        if (BowlStage.InBounds(position))
+        if (BowlStage.InBounds(position) || !Puff(position, size))
             return;
-        var prefabs = PrefabManager.instance;
-        if (!prefabs || !prefabs.SmokeEatParticlesPrefab)
-            return;
-        Object.Instantiate(prefabs.SmokeEatParticlesPrefab, position, Quaternion.identity);
         // SmokePuff 的原生最小衰减距离是 1 米。贴脸互换保留两团烟，声音只响一次。
         if (!GameCamera.instance || (_soundFrame == Time.frameCount && (_soundAt - position).sqrMagnitude < 1f))
             return;
         _soundFrame = Time.frameCount;
         _soundAt = position;
         FMODUnity.RuntimeManager.PathToEventReference("event:/Interactions/SmokePuff").Play(position);
+    }
+
+    /// <summary>只冒烟，不出声。原版这团烟只有二十厘米，size 是放大倍数。</summary>
+    internal static bool Puff(Vector3 position, float size)
+    {
+        var prefabs = PrefabManager.instance;
+        if (!prefabs || !prefabs.SmokeEatParticlesPrefab)
+            return false;
+        Object.Instantiate(prefabs.SmokeEatParticlesPrefab, position, Quaternion.identity).transform.localScale *= size;
+        return true;
     }
 }

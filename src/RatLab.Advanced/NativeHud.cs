@@ -256,6 +256,7 @@ internal static partial class NativeHud
         _wardenTime = default;
         HideStruggleBar();
         ChallengeRing.Hide();
+        AimFx.Preview(null);
         ChefChoiceHud.Hide();
         TarotHud.Hide();
         RoleIntro.Hide(dismiss: false);
@@ -267,6 +268,7 @@ internal static partial class NativeHud
         ScoutVision.Hide();
         ScoutAlert.Hide();
         ShowObjectives(null);
+        DrawPoisoned(null);
         HudArt.Visible(_root, false);
         HudArt.Visible(_goalLock, false);
         HudArt.Visible(_callout, false);
@@ -299,6 +301,7 @@ internal static partial class NativeHud
             InputController.instance.ClearBindingDisplayCache();
         ActionPrompt(null, null);
         ShowObjectives(null);
+        DrawPoisoned(null);
         // 切语言时，原版会换字库。旧材质只能配原来的字库。
         var source = _screen && _screen.SprintBar ? _screen.SprintBar.GetComponentInChildren<TextMeshProUGUI>(true) : null;
         if (_root)
@@ -585,6 +588,7 @@ internal static partial class NativeHud
         }
         ObserveCageHunger(multiplier);
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
+        DrawPoisoned(playing ? localRat : null);
         var view = (RectTransform)screen.transform;
         var area = view.rect;
         if (!playing)
@@ -594,6 +598,7 @@ internal static partial class NativeHud
             ShowObjectives(null);
             HideStruggleBar();
             ChallengeRing.Hide();
+            AimFx.Preview(null);
             ClearMoleMarks();
             ClearShepherdTarget();
             ScoutVision.Hide();
@@ -672,7 +677,9 @@ internal static partial class NativeHud
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject ||
                 (localRat.EnteredObject && (state.Job != Job.Trickster || !RatStatus.CanDecoy(localRat))));
-        ChallengeRing.Draw(screen, !busy && !cooling && !gunRecall ? gunslinger ?? exiler : null);
+        bool aiming = !busy && !cooling && !gunRecall;
+        ChallengeRing.Draw(screen, aiming ? gunslinger : null);
+        AimFx.Preview(aiming ? exiler : null);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
         bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
         double jumpUntil = recruited && ShepherdJump.Revealing(shepherd, state.BoostUntil) ? state.BoostUntil : 0;
@@ -1201,21 +1208,15 @@ internal static partial class NativeHud
         _hint.color = Color.white;
         string hint;
         if (reading)
-            hint = Text[visibility < 1f ? "wisp.rescue" : "wisp.reading"];
+            hint = Text["wisp.reading"];
         else if (blocked || !RatStatus.Free(rat))
             hint = "";
-        else if (rat.HeldObject)
+        else if (rat.HeldObject && !QuietStep.On(rat))
             hint = Text["wisp.item"];
-        else if (WispRules.MinOpacity == 0f)
-            hint = Text["wisp.passive-hidden"];
-        else if (percent == 0)
-            hint = Text["wisp.hidden"];
-        else if (visibility > WispRules.MinOpacity)
-            hint = Text["wisp.passive"];
         else
         {
-            string key = HudArt.Binding("Sprint");
-            hint = key == Unbound ? MissingBinding : Text.Format("wisp.still", key);
+            string key = HudArt.Binding("Prone");
+            hint = key == Unbound ? MissingBinding : Text.Format(QuietStep.On(rat) ? "wisp.quiet" : "wisp.walk", key);
         }
         HudArt.Set(_hint, hint);
     }

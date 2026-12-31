@@ -119,8 +119,13 @@ namespace FMODUnity
     {
         internal static readonly EventReference SmokePuff = new();
         internal static readonly EventReference GunShot = new();
-        public static EventReference PathToEventReference(string path) => path == "event:/Interactions/SmokePuff"
-            ? SmokePuff : throw new NotSupportedException("Unexpected FMOD event path: " + path);
+        internal static readonly EventReference ObjectBonk = new();
+        public static EventReference PathToEventReference(string path) => path switch
+        {
+            "event:/Interactions/SmokePuff" => SmokePuff,
+            "event:/Interactions/ObjectBonk" => ObjectBonk,
+            _ => throw new NotSupportedException("Unexpected FMOD event path: " + path)
+        };
     }
 
     public sealed class StudioEventEmitter
@@ -167,12 +172,21 @@ public sealed class BellInteractable : Component
     public FMODUnity.EventReference BellSound = new();
 }
 
+public enum ItemMaterial { Paper, Metal, Organic, Porcelain, Glass, Rat }
+public enum ItemWeight { Light, Medium, Heavy }
+
 public static class Extensions
 {
     public static string TranslateEnum<T>(this T value) where T : struct => value.ToString();
 
     public static void PlayOneShotWithParameters(FMODUnity.EventReference sound, Vector3 point,
-        params (string Name, float Value)[] parameters) => AudioProbe.Steps.Add((sound, point, parameters));
+        params (string Name, float Value)[] parameters)
+    {
+        if (sound == FMODUnity.RuntimeManager.ObjectBonk)
+            AudioProbe.Knocks.Add(point);
+        else
+            AudioProbe.Steps.Add((sound, point, parameters));
+    }
 
     public static void Play(this FMODUnity.EventReference sound, Vector3 point)
     {
@@ -215,6 +229,7 @@ public sealed class AudioProbe
 {
     public static readonly List<Vector3> WarpSounds = new();
     public static readonly List<Vector3> GunShots = new();
+    public static readonly List<Vector3> Knocks = new();
     public static BellInteractable Bell = new();
     public static Action<ChefController, Transform, float> WardenStep;
     public static readonly List<(FMODUnity.EventReference Sound, Vector3 Point, (string Name, float Value)[] Parameters)> Steps = new();

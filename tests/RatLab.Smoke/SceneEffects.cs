@@ -154,19 +154,17 @@ internal static class DuelStageRoom
     internal static void Build(Transform root) => UiProbe.DuelRoom = root;
 }
 
-internal static class DuelGhost
+// AwaySign keeps who is away, the deadline and the smoke. Only the cloned meshes and the badge are replaced.
+internal sealed class AwayModel
 {
-    internal static void Show(DuelState state) => UiProbe.DuelGhosts = (state.Chef, state.Rat);
-    internal static void Clear() => UiProbe.DuelGhosts = null;
+    private readonly UiProbe.AwayMark _mark;
+    internal AwayModel(bool chef, Vector3 at, float yaw, string icon) =>
+        UiProbe.AwaySigns.Add(_mark = new UiProbe.AwayMark { Chef = chef, At = at, Yaw = yaw, Icon = icon });
+    internal void Draw(float? ring, bool soon) => (_mark.Ring, _mark.Soon) = (ring, soon);
+    internal void Remove() => UiProbe.AwaySigns.Remove(_mark);
 }
 
 // Keep the real challenge clocks, stage controls and return path. Replace only scene assets and device input.
-internal static class ExileGhost
-{
-    internal static void Show(ExileState state) => UiProbe.ExileGhost = state.Rat;
-    internal static void Clear() => UiProbe.ExileGhost = null;
-}
-
 internal static class BanishCourse
 {
     internal static void Build(RopeRound game)
@@ -339,6 +337,21 @@ internal static class TrailView
 }
 
 // TrapView runs unchanged. Record every request for a ground ring before Unity renders it.
+// The smear is a networked vanilla decal. A scenario only says whether the next catch finds one.
+internal static class TrapCoat
+{
+    internal static bool Next;
+
+    internal static bool Use(Mousetrap trap)
+    {
+        bool coated = Next;
+        Next = false;
+        return coated;
+    }
+
+    internal static bool Holding(Placeable place) => false;
+}
+
 internal static class TrapPreview
 {
     public static void Mark(Cast cast, double now) =>
@@ -524,6 +537,11 @@ internal static class FieldEffects
         if (cast.Kind == EffectKind.SnarePrompt)
         {
             CaughtTrap.Prompt(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.Away)
+        {
+            AwaySign.Receive(cast);
             return;
         }
         if (cast.Kind == EffectKind.WardenEnd)

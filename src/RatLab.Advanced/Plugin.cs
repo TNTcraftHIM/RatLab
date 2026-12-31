@@ -23,6 +23,9 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
     internal static bool FastPoison => Session.Roles && (Session.Features & TaskFeatures.FastPoison) != 0;
+    // 客机靠这一位知道能不能给鼠夹抹药。毒发秒数只有房主用，剩余时间随受伤通知下发。
+    internal static bool PoisonTraps => Session.Roles && (Session.Features & TaskFeatures.PoisonTraps) != 0;
+    internal static int PoisonSeconds { get; private set; } = PoisonClock.DefaultSeconds;
     private static bool CanUseRoles => Round.Active && Session.Roles;
 
     bool IOpeningRoster.Locked => Session.Epoch != 0;
@@ -114,6 +117,13 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             Broadcast(GameManager.instance);
     }
 
+    // 放逐者的圈亮着时，房主每个物理帧判一次谁沾到了圈。
+    private void FixedUpdate()
+    {
+        if (CanUseRoles && Session.Epoch != 0 && Exile.Watch())
+            Broadcast(GameManager.instance);
+    }
+
     private void StartMatch(GameManager game)
     {
         // 地图在 InitializeWorld 前已决定。协商失败时仍使用餐厅预设。
@@ -127,6 +137,8 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             features |= TaskFeatures.CageCheck;
         if (roles && _settings.FastPoison)
             features |= TaskFeatures.FastPoison;
+        if (roles && _settings.PoisonTraps)
+            features |= TaskFeatures.PoisonTraps;
         int round = Round.Id;
         uint epoch = 0;
         try
@@ -175,6 +187,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             MovingCage = _settings.MovingCage;
             BreathEnabled = _settings.Breath;
             TrapsEnabled = _settings.TrapsEnabled;
+            PoisonSeconds = _settings.PoisonSeconds;
             PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
             WatchTenths = _settings.WatchTenths;
             // 依赖双方演出或选择的技能只在真人单厨时入池。初抽、备选和轮换条件一致。
@@ -225,6 +238,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         WatchTenths = Sentry.DefaultWatchTenths;
+        PoisonSeconds = PoisonClock.DefaultSeconds;
         _nextFrame = 0;
         Jobs.End();
     }
