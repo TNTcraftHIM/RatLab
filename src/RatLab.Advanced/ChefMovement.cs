@@ -110,7 +110,7 @@ internal static class ChefMovement
             direction = direction.normalized;
             if (TrailRules.TowardReport(Vector3.Dot(forward, direction), Vector3.Dot(input, direction),
                 Vector3.Dot(velocity, direction), velocity.sqrMagnitude))
-                return Tuning.Current.MoleBoost;
+                return ShepherdRole.ReportBoost;
         }
         return 0;
     }

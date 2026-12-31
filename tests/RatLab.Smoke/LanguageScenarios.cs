@@ -45,11 +45,13 @@ internal static partial class Scenarios
             var names = new TextTable(_advanced.GetType(), "roles");
             var exile = Registered("Exile").Words;
             var scarecrow = Registered("Scarecrow").Words;
-            Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
+            var shepherd = Registered("Shepherd").Words;
+            var mole = Registered("Mole").Words;
+            Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && mole["mole"] == "Mole" &&
                 Registered("Fighter").Words["fighter"] == "Brawler" && Registered("Hunter").Words["hunter"] == "Hunter" &&
                 scarecrow["scarecrow"] == "Warden" &&
                 scarecrow["scarecrow.card"].Contains("Robot chef") && scarecrow["scarecrow.action"] == "Send robot chef" &&
-                Registered("Cloak").Words["cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
+                Registered("Cloak").Words["cloak"] == "Phantom" && shepherd["shepherd"] == "Shepherd" &&
                 names["style.gunslinger"] == "Gunslinger" && exile["exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
             var intro = new TextTable(_advanced.GetType(), "intro");
@@ -72,8 +74,8 @@ internal static partial class Scenarios
                 hud.Format("duel.hit", 2).Contains("2 bullets"),
                 "English describes the two bindings, the remaining duel shots, the stun and the real reward");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
-                hud["shepherd.vacant"].Contains("recruit another") && hud["round.recruited"].Contains("Mole recruited") &&
-                hud["shepherd.down"].Contains("Ping cooldown reset") && hud["action.replace-mole"] == "Replace Mole",
+                shepherd["shepherd.vacant"].Contains("recruit another") && hud["round.recruited"].Contains("Mole recruited") &&
+                hud["shepherd.down"].Contains("Ping cooldown reset") && shepherd["shepherd.replace-mole"] == "Replace Mole",
                 "English distinguishes an active replacement from a death that refreshes the report");
             Require(hud.Format("hunt.warning-capped", 4, 6).Contains("4 caged (only 3 count)") &&
                 hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
@@ -129,8 +131,8 @@ internal static partial class Scenarios
                 echo["listen.follow"].Contains("{root} 秒"),
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
-                hud["shepherd.vacant"].Contains("可再策反") && hud["round.recruited"].Contains("策反成功") &&
-                hud["shepherd.down"].Contains("报点冷却已重置") && hud["action.replace-mole"] == "换内鬼",
+                shepherd["shepherd.vacant"].Contains("可再策反") && hud["round.recruited"].Contains("策反成功") &&
+                hud["shepherd.down"].Contains("报点冷却已重置") && shepherd["shepherd.replace-mole"] == "换内鬼",
                 "the same notices follow a language change without exposing the replacement's name");
             locale.CurrentLanguage = "English";
             var traps = new TextTable(_advanced.GetType(), "traps");
@@ -259,11 +261,9 @@ internal static partial class Scenarios
             new[] { "cage.hands", "cage.occupied", "cage.open", "cage.busy", "cage.closer" }.All(key =>
                 hud[key] != key && hud[key].Length > 0 && hud[key].Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese),
             "each cage denial and the remaining move cooldown use the recipient's language");
-        CheckPair("job.mole");
         CheckPair("style.none");
         // Wildcard borrows the current skill's action, or job.gap, and supplies its own tip.
         CheckLine("job.gap");
-        CheckLine("style.shepherd-recruit");
 
         var duel = intro.Format("style.gunslinger", "[Skill]", "[Use]", 16, 5);
         Require(duel.Contains(chinese ? "16 秒" : "16s") && duel.Contains(chinese ? "5 发" : "ammo 5") &&
@@ -306,10 +306,15 @@ internal static partial class Scenarios
             echo["listen.follow"].Contains(chinese ? "{root} 秒" : "{root}s") &&
             echo["listen.follow"].Contains(chinese ? "+{extra-cd} 秒" : "+{extra-cd}s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
-        foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cage.teach" })
+        var shepherdWords = Registered("Shepherd").Words;
+        var moleWords = Registered("Mole").Words;
+        foreach (string id in new[] { "cage.teach" })
             foreach (string key in new[] { "Mouse 4", "D-Pad Left" })
                 Require(hud.Format(id, key).Contains(key),
                     $"{id} shows the supplied keyboard or gamepad binding in the current language");
+        Require(shepherdWords["shepherd.replace"].Contains("{Interact_Use}") &&
+            shepherdWords["shepherd.ready"].Contains("{key}"),
+            "Shepherd prompts name the release and skill bindings in the current language");
         string jumpWindow = chinese ? "4.7 秒" : "4.7s";
         Require(hud.Format("shepherd.callout-ready", 4.7, "RT").Contains("RT") &&
             hud.Format("shepherd.callout-blocked", 4.7, "RT").Contains(jumpWindow) &&
@@ -318,24 +323,23 @@ internal static partial class Scenarios
             hud.Format("shepherd.callout-unbound", 4.7, "RT").Contains(jumpWindow),
             "the Shepherd callout uses the device binding and the remaining jump time");
         string destination = chinese ? "最近的可用报点" : "closest safe ping";
-        Require(hud["shepherd.nearest"].ToLowerInvariant() == destination &&
+        Require(shepherdWords["shepherd.nearest"].ToLowerInvariant() == destination &&
             hud.Format("shepherd.callout-ready", 4.7, "RT").Contains(destination),
             "the target caption and ready callout agree that only a safe ping is selected");
-        var teleport = intro.Format("style.shepherd.tip", "[Skill]", null, 4.7);
-        Require(teleport.Contains(jumpWindow) && teleport.Contains(destination) && teleport.Contains("[Skill]") &&
-            hud.Format("shepherd.pace", 4.7).Contains(jumpWindow) && hud.Format("shepherd.window", 4.7).Contains(jumpWindow) &&
-            hud.Format("shepherd.jump", 4.7).Contains(jumpWindow) &&
-            !intro.Format("style.shepherd-recruit", "[Skill]").Contains(chinese ? "加速" : "faster") &&
-            hud.Format("mole.meal", 19).Contains("19%"),
+        var teleport = shepherdWords["shepherd.tip"];
+        Require(teleport.Contains("{swap}") && teleport.Contains(destination) && teleport.Contains("{key}") &&
+            shepherdWords["shepherd.pace"].Contains("{swap}") && shepherdWords["shepherd.window"].Contains("{swap}") &&
+            shepherdWords.Format("shepherd.jump", 4.7).Contains(jumpWindow) &&
+            moleWords.Format("mole.meal", 19).Contains("19%"),
             "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
-        Require(hud["action.shepherd-jump"] == (chinese ? "传送到报点" : "Teleport to ping") &&
+        Require(shepherdWords["shepherd.jump-action"] == (chinese ? "传送到报点" : "Teleport to ping") &&
             hud.Format("shepherd.callout-ready", 4.7, "[Skill]").Contains(chinese ? "传送" : "Teleport") &&
             teleport.Contains(chinese ? "可带枪" : "gun or item") &&
             teleport.Contains(chinese ? "不能带鼠" : "leave the rat") &&
-            hud["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
-            hud["shepherd.blocked"].Contains(chinese ? "重试" : "Try again") &&
-            intro["job.mole.tip"].Contains(chinese ? "更快报点" : "ping sooner") &&
-            intro["job.mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
+            shepherdWords["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
+            shepherdWords["shepherd.blocked"].Contains(chinese ? "重试" : "Try again") &&
+            moleWords["mole.tip"].Contains(chinese ? "更快报点" : "ping sooner") &&
+            moleWords["mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
             "the chef can retry a blocked landing while the mole keeps the carried item");
         var gambler = Registered("Gambler").Words;
         Require(gambler["gambler"] == (chinese ? "赌徒" : "Gambler") &&
@@ -577,13 +581,14 @@ internal static partial class Scenarios
             UiProbe.Steps[cloakWords["cloak.exit"]] == 15,
             "resetting Phantom restores its fade and cooldown defaults");
         Pick("Shepherd");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3)) && UiProbe.Steps[settings["skill.mole-boost"]] == 25 &&
-            Draw("Teleport window after ping (s)+") && Skill(nameof(Tuning.MoleSwapTenths)).Value == 31 &&
-            Draw(settings["skill.mole-food"] + "-") &&
-            UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3.1)),
-            "Shepherd previews the fractional teleport window and updates the food setting");
+        var shepherdPanel = Registered("Shepherd").Words;
+        Require(UiProbe.Notes.Contains(shepherdPanel["shepherd.note"]) &&
+            UiProbe.Steps[shepherdPanel["shepherd.boost"]] == 25 &&
+            Draw("Teleport window after ping (s)+") && Skill("shepherd.swap").Value == 31 &&
+            Draw(shepherdPanel["shepherd.food"] + "-") && Skill("shepherd.food").Value == 9,
+            "Shepherd edits the fractional teleport window and updates the food setting");
         ResetEntry();
-        Require(Skill(nameof(Tuning.MoleSwapTenths)).Value == 30 && Skill(nameof(Tuning.MoleFood)).Value == 10,
+        Require(Skill("shepherd.swap").Value == 30 && Skill("shepherd.food").Value == 10,
             "resetting Shepherd restores its defaults");
         Pick("Hunter");
         var hunterWords = Registered("Hunter").Words;

@@ -37,7 +37,7 @@ internal static partial class NativeHud
             return;
         if (miss)
         {
-            Say(Text["mole.empty"], Left(cast.Start, now));
+            Say(MoleRole.Text["mole.empty"], Left(cast.Start, now));
             _moleMiss = true;
             return;
         }
@@ -68,7 +68,7 @@ internal static partial class NativeHud
     }
 
     private static string MarkText(string name, int index) =>
-        Text.Format("mole.mark", name ?? Text.Format("mole.unknown", index + 1));
+        MoleRole.Text.Format("mole.mark", name ?? MoleRole.Text.Format("mole.unknown", index + 1));
 
     // TMP 的描边材质实例可能仍引用上一种语言的字形图集。切语言后重建文字，沿用报点时的名字和位置。
     private static void RefreshMoleMarks()
@@ -188,7 +188,7 @@ internal static partial class NativeHud
         MoleMarks.Clear();
         MolePositions.Clear();
         // 换身份、下一轮报点或房主时限到达时，只移除自己的回显，保留更新的技能结果。
-        if (_moleMiss && _pending == Text["mole.empty"])
+        if (_moleMiss && _pending == MoleRole.Text["mole.empty"])
         {
             _pending = null;
             _until = 0;

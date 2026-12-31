@@ -809,7 +809,7 @@ internal static partial class Scenarios
             field.SetValue(edited, (byte)Presets.Single(p => p.Key == field.Name).Edited);
         StartRound(487.25f);
         Require(Locked().Equals(edited) &&
-            Roles.All.Where(role => role.Enabled.Value).All(role =>
+            Roles.All.Where(role => role.Recruited || role.Enabled.Value).All(role =>
                 role.Numbers.All(n => Locked($"{role.Name}.{n.Key}") == EditedValue(n))),
             "all skill edits survive lobby navigation and reach every player's opening frame");
         foreach (var preset in Presets)
@@ -822,13 +822,13 @@ internal static partial class Scenarios
             "the host captured the alert time before the in-match config edit");
         Tick(487.375f);
         Require(Locked().Equals(edited) &&
-            Roles.All.Where(role => role.Enabled.Value).All(role =>
+            Roles.All.Where(role => role.Recruited || role.Enabled.Value).All(role =>
                 role.Numbers.All(n => Locked($"{role.Name}.{n.Key}") == EditedValue(n))),
             "restoring the preset in a running match leaves the active tuning unchanged");
         EnterLobby(487.5f);
         StartRound(487.75f);
         Require(Locked().Equals(Tuning.Defaults) &&
-            Roles.All.Where(role => role.Enabled.Value).All(role =>
+            Roles.All.Where(role => role.Recruited || role.Enabled.Value).All(role =>
                 role.Numbers.All(n => Locked($"{role.Name}.{n.Key}") == n.Initial)),
             "the restored defaults reach the host and all rats on the next draw");
         EnterLobby(487.875f);

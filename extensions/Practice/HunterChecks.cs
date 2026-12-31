@@ -102,7 +102,7 @@ internal static partial class RoomChecks
         Room.StartHunters(ChefStyle.Shepherd);
         yield return Delay(.65f);
         Check("shepherd begins with a live passenger", chef.IsControlled && chef.HeldRat == mole &&
-            !Shepherd.Recruited && HunterLabel("牧羊人") && HunterLabel(NativeHud.Text["action.recruit"]));
+            !Shepherd.Recruited && HunterLabel("牧羊人") && HunterLabel(ShepherdRole.Text["shepherd.recruit"]));
         var shepherdIcon = CheckSkillMeter("Shepherd ready to recruit", SkillReady);
         mole.StunClientRpc(1f);
         Check("stunned passenger is not recruited", !HunterShift() && !Room.TryChefSkill() &&
@@ -193,7 +193,7 @@ internal static partial class RoomChecks
         Room.HunterY();
         yield return Delay(.3f);
         Check("live replacement is offered only while holding a new rat", chef.HeldRat == second &&
-            Shepherd.CanRecruitHeld(chef) && HunterLabel(NativeHud.Text["action.replace-mole"]));
+            Shepherd.CanRecruitHeld(chef) && HunterLabel(ShepherdRole.Text["shepherd.replace-mole"]));
         var before = mole.CharacterController.transform.position;
         float hunger = mole.HungerAmountVar.Value;
         float nextHunger = second.HungerAmountVar.Value;
@@ -243,7 +243,7 @@ internal static partial class RoomChecks
             !Shepherd.IsMole(owner) && chef.IsControlled && !chef.IsHoldingItem &&
             second.ControllingClientIdVar.Value == Exercises.VesselSeat && Round.ControlledPlayer(next) == second &&
             Jobs.State(chef).Cue == Cue.MoleDown && Jobs.State(second) is { Job: Job.Mole, Wait: 0 } &&
-            HunterLabel(NativeHud.Text["shepherd.vacant"]) && HubLabel("Goal") == NativeHud.Text["shepherd.down"] &&
+            HunterLabel(ShepherdRole.Text["shepherd.vacant"]) && HubLabel("Goal") == NativeHud.Text["shepherd.down"] &&
             HubLabel("Action") == PracticeHud.Copy["mole.dead"];
         Check("native death clears the report timer and notifies the chef without transferring the seat", pending);
         Snapshot("shepherd-death");
@@ -257,7 +257,7 @@ internal static partial class RoomChecks
         Room.HunterT();
         Check("neither direct control nor G or T follows the dead mole", stayed && chef.IsControlled &&
             game.GetControlledPlayerController() == chef && !second.IsControlled && chef.HeldRat == mole &&
-            Round.Id == round && Exercises.MoleDown && HunterLabel(NativeHud.Text["action.recruit"]));
+            Round.Id == round && Exercises.MoleDown && HunterLabel(ShepherdRole.Text["shepherd.recruit"]));
 
         // Recheck eligibility at Shift time, even after Y prepared a valid passenger.
         foreach (var other in mice.Skip(2))
@@ -304,7 +304,7 @@ internal static partial class RoomChecks
             mice.Skip(1).Take(2).All(rat =>
             {
                 var pin = screen.GetAlertWithId($"ratlab-mole-{rat.NetworkObjectId}");
-                string name = NativeHud.Text.Format("mole.mark", rat.UserNameVar.Value.ToString());
+                string name = MoleRole.Text.Format("mole.mark", rat.UserNameVar.Value.ToString());
                 return SignalPin(pin) && Vector3.Distance(pin.WorldPos, rat.CharacterController.transform.position) < .05f &&
                     labels.Count(t => t.isActiveAndEnabled && t.text == name) == 1 &&
                     !screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}");
@@ -498,7 +498,7 @@ internal static partial class RoomChecks
             var (mark, landing) = ShepherdDestination(chef);
             Check($"{scene} the same window offers Shift with the item in hand", AtHand() && Shepherd.CanJump(chef) &&
                 ShepherdJump.Until(chef) == until && mark.Kind == EffectKind.Echo &&
-                HunterLabel(NativeHud.Text["shepherd.nearest"]) &&
+                HunterLabel(ShepherdRole.Text["shepherd.nearest"]) &&
                 HubLabel("Goal") == PracticeHud.Copy.Prompt("mole.jump", PracticeHud.SprintKey));
             if (_failed != 0)
                 yield break;
@@ -605,8 +605,7 @@ internal static partial class RoomChecks
             return SignalPin(pin) && pin.transform.localScale.x > .1f &&
                 Vector3.Distance(pin.WorldPos, points[rat.NetworkObjectId]) < .05f;
         }
-        var hud = new TextTable(typeof(NativeHud), "hud");
-        string jumpHint = hud["shepherd.nearest"];
+        string jumpHint = ShepherdRole.Text["shepherd.nearest"];
         Room.Trace($"Shepherd during report: markers={Marked(left)}/{Marked(right)} " +
             $"jump={Shepherd.CanJump(chef)} hint={HunterLabel(jumpHint)} until={Jobs.State(chef).BoostUntil:F2}");
         Check("chef sees the teleport prompt during a successful report", chef.IsControlled &&

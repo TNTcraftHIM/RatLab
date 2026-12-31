@@ -2147,7 +2147,7 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         "The scout draws a private silhouette without changing the chef's world renderers.");
 
     var shepherd = plugin.GetType("RatLab.Advanced.Shepherd");
-    var request = shepherd.Methods.Single(m => m.Name == "SendReport");
+    var request = plugin.GetType("RatLab.Advanced.MoleRoleView").Methods.Single(m => m.Name == "OnPress");
     Calls(request, read.FullName, hasThis: false);
     var session = plugin.GetType("RatLab.Advanced.Session");
     var submit = session.Methods.Single(m => m.Name == "RequestReport");
@@ -2354,13 +2354,11 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         "On success realign only the still-held item after moving. A blocked jump gives feedback only.");
 
     var target = Method("NativeHud", "TickShepherdTarget");
-    var panel = Method("NativeHud", "DrawShepherd");
-    var draw = Method("NativeHud", "Draw");
+    var panel = Method("ShepherdView", "Status");
     Jump(Method("Shepherd", "CanJump"), "Ready");
     var hands = Calls(target, heldRat)[0];
     var canJump = Call(target, "Shepherd", "CanJump");
-    Require(Calls(draw, heldRat)[0].Offset < Call(draw, "Shepherd", "CanRecruitHeld").Offset &&
-        target.Body.Instructions.Any(i => i.Offset < canJump.Offset && i.Operand is ParameterDefinition { Name: "interacting" } &&
+    Require(target.Body.Instructions.Any(i => i.Offset < canJump.Offset && i.Operand is ParameterDefinition { Name: "interacting" } &&
             i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction { OpCode.Code: Code.Ldc_I4_0 }) &&
         canJump.Offset < hands.Offset && hands.Offset < Call(target, "HudCueRules", "ShepherdCalloutKey").Offset &&
         panel.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: heldRat } &&
@@ -2471,7 +2469,10 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["GlideDescentTenths"] = "Glider",
     ["GlideSpeed"] = "Glider",
     ["GlideSprint"] = "Glider",
-    ["WallCost"] = "Glider"
+    ["WallCost"] = "Glider",
+    ["MoleSwapTenths"] = "ShepherdRole",
+    ["MoleFood"] = "ShepherdRole",
+    ["MoleBoost"] = "ShepherdRole"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)

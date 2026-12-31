@@ -37,6 +37,7 @@ internal static class NativeHud
 {
     internal static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     internal static string Unbound => Text["binding.unbound"];
+    internal static string ShepherdCueKey => null;
     private static (uint Epoch, int Multiplier) _announcedCage;
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset()
