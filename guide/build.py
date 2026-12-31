@@ -50,7 +50,19 @@ def reorder_titles(route):
     return manual, pool
 
 
-def settings_index(roster=None, rooms=None):
+def restaurant_maps():
+    return reorder_titles((ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8"))
+
+
+def manual_map_lines(rooms, titles):
+    """Share F8's order, saved room numbers and bilingual titles across both references."""
+    for number, key in titles.items():
+        zh, en = rooms[key]
+        note = rooms[key + "-note"][0]
+        yield f'{number}「{escape(zh)}」（<span lang="en">{escape(en)}</span>）　{escape(note)}'
+
+
+def settings_index(roster=None, rooms=None, maps=None):
     """Use the game's page assignments and captions, without duplicating a tuning table."""
     src = ADVANCED
 
@@ -154,7 +166,7 @@ def settings_index(roster=None, rooms=None):
     restaurant = " → ".join((root, original, room["rooms.choose"]))
     add("Match", "Mode", f"{original} · {custom} · {original}默认{keep}。{room['rooms.challenge']}", root=root)
     # One saved room number has three distinct menu routes. Keep each route searchable on its own.
-    titles, pool = reorder_titles((ROOMS / "NativeShortcutRoute.cs").read_text(encoding="utf-8"))
+    titles, pool = restaurant_maps() if maps is None else maps
     names = {number: room[key] for number, key in titles.items()}
     index["[Match] Room"] = "\n".join((
         f"{restaurant} → {random} · {' · '.join(names[n] for n in pool)}",
@@ -194,19 +206,18 @@ def build(out=None):
             raise ValueError(f"No catalog match for {idea['name']}")
     roster = load_roster()
     rooms = translations("rooms.tsv", ROOMS)
-    settings = settings_index(roster, rooms)
+    maps = restaurant_maps()
+    settings = settings_index(roster, rooms, maps)
     search_names = setting_search_names(settings, rooms)
     data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings, "searchNames": search_names},
                       ensure_ascii=False, separators=(",", ":"))
 
+    manual = list(manual_map_lines(rooms, maps[0]))
+
     def player_page(file):
         page = (HERE / file).read_text(encoding="utf-8")
-        for key in ("tables", "cross", "dispatch-layout", "east-layout", "open-kitchen-layout", "gravity-layout"):
-            zh, en = rooms["rooms." + key]
-            token = key.upper().replace("-", "_")
-            page = page.replace(f"__ROOM_{token}__", f'「{escape(zh)}」（<span lang="en">{escape(en)}</span>）')
-            page = page.replace(f"__ROOM_{token}_NOTE__", escape(rooms["rooms." + key + "-note"][0]))
-        return page
+        separator = "<br>\n        " if file == "card.html" else "</p>\n              <p>"
+        return page.replace("__ROOM_COUNT__", str(len(manual))).replace("__ROOM_MANUAL__", separator.join(manual))
 
     html = player_page("template.html")
     deck = translations("tarot.tsv")

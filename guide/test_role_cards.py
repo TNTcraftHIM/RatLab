@@ -102,6 +102,10 @@ class RoleCardTests(unittest.TestCase):
                         headings = [s.text for s in card.findall(f"dl/dt/span[@class='{lang}']")]
                         self.assertEqual(headings, ["Caged", "Held"] if en else ["进笼后", "被抱时"])
                         caged = card.find(f"dl/dd/span[@class='{lang}']").text
+                        if role == "job.fighter":
+                            held = "".join(card.findall(f"dl/dd/span[@class='{lang}']")[1].itertext())
+                            self.assertIn("twice per tug" if en else "每两次拉扯一次", held)
+                            self.assertIn("8 taps (4 pairs)" if en else "8 次有效按键（4 组）", held)
                         if role == "job.medium":
                             self.assertEqual(keys("tip"), [taunt, taunt])
                             tip = "".join("".join(part.itertext()) for part in card.findall(f"p[@class='tip']/span[@class='{lang}']"))
@@ -129,6 +133,8 @@ class RoleCardTests(unittest.TestCase):
                         self.assertNotIn("empty-handed" if en else "空手", tip)
                     if role == "style.gunslinger":
                         self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
+                        tip = "".join(card.find(f"p[@class='tip']/span[@class='{lang}']").itertext())
+                        self.assertRegex(tip, r"drop the gun.*1\.5s" if en else r"掉枪.*眩晕 1\.5 秒")
                     if role == "style.scarecrow":
                         self.assertEqual(keys("tip"), [use, sprint])
                         note = "".join(s.text or "" for s in card.findall(f"dl/dd/span[@class='{lang}']"))
