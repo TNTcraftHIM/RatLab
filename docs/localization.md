@@ -184,7 +184,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 
 示例使用 [API](api.md) 的 `RatLab.API` 命名空间。注册入口时用插件 GUID 和词表键，避免把翻译后的标题用作路径。长期持有词表实例，在绘制或发出通知时再取值。缓存翻译后的字符串需要跟随语言和字体刷新。若只在开局时提示一次，不要为切语言再播一遍。
 
-示例中的说明行通过 `Copy.Label` 传入带键的 [Caption](../src/RatLab.API/Caption.cs)。直接传已经格式化的字符串只会同步原文。可复用其他注册词表中的角色名，见[接口与参数](api.md#可翻译的界面)。数字仍取房主给出的值，客机无需执行插件的房规回调。
+示例中的说明行通过 `Copy.Label` 传入带键的 [Caption](../src/RatLab.API/Caption.cs)。直接传已经格式化的字符串只会同步原文。跨词表引用见[接口与参数](api.md#可翻译的界面)。数字仍取房主给出的值，客机无需执行插件的房规回调。
 
 ## 验收
 

@@ -4,7 +4,7 @@
 
 ## 构建与试用
 
-将本目录单独复制到仓库外，使用 .NET SDK 10。把 `GameDir` 换成已装好 BepInEx 和 Rat Lab 的游戏测试目录。项目只引用已安装的 DLL。需要带有 `LobbyModule` 的 RatLab.API，编译和开房用同一版。
+将本目录连同 `Text/` 复制到仓库外，使用 .NET SDK 10。把 `GameDir` 换成已装好 BepInEx 和 Rat Lab 的游戏测试目录。项目只引用已安装的 DLL。需要带有 `LobbyModule` 的 RatLab.API，编译和开房用同一版。
 
 ```powershell
 dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"
@@ -12,8 +12,16 @@ dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"
 
 房主和客机先装好同版 RatLab.API 和 RatLab.Config。将 `bin/Release/netstandard2.1/Example.TeaBreak.dll` 放入测试目录的 `BepInEx/plugins/`。
 
-1. **先只给房主装示例。** 在普通对抗大厅按 **F8 → 茶歇示例**。点击「茶歇提醒」进入详情，右侧开关独立操作。「提醒参数」可调整间隔与位置。客机仍能只读浏览中文页面。开局后查看房主的 `BepInEx/LogOutput.log`，会记录首个未通过版本核对的玩家和原因。
-2. **再让全员装同版示例并重启。** 在 **F8 → 模组状态 → 模块详情** 查找 `example.teabreak`。如果所有人都上报了相同的 API 和示例版本，开局日志会列出这两个版本。核对结果不影响开局。
+1. **先只给房主装示例。** 在普通对抗大厅按 **F8 → 茶歇示例**。点击「茶歇提醒」进入详情，右侧开关独立操作。「提醒参数」可调整间隔与位置。客机只读查看房主原文。开局后查看房主的 `BepInEx/LogOutput.log`，会记录首个未通过版本核对的玩家和原因。
+2. **再让全员装同版示例并重启。** 在 **F8 → 模组状态 → 模块详情** 查找 `example.teabreak`。让客机切换语言，核对页面和选中项随本机语言显示，数值仍由房主决定。版本核对通过时，房主的开局日志会列出 API 和示例版本。核对结果不影响开局。
+
+## 双语词表
+
+[TeaBreak.csproj](TeaBreak.csproj) 将 [Text/teabreak.tsv](Text/teabreak.tsv) 嵌入示例 DLL，资源名为 `RatLab.teabreak.tsv`。仓库已自动收录词表，所以项目先移除该条目，再按独立项目的方式收录一次。部署时只复制 DLL。
+
+`new TextTable(typeof(TeaBreak), "teabreak")` 从插件自己的程序集中按 `RatLab.<表名>.tsv` 取表。改名时同步修改 `LogicalName` 和构造参数，注意大小写。表格使用 UTF-8 和制表符，保留 `key` 和 `English` 列。繁中沿用简中，其他未覆盖语言显示英文。
+
+启动时只绑定配置键、默认值和范围。页面和选项传词条键，绘制时用 `Label`，写日志时用 `Format`。这样换语言后仍能读到当前译文。客机缺少同版词表或翻译标签时显示房主原文。
 
 ## 接入自己的模组
 
@@ -27,10 +35,18 @@ dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"
 
 Tea Break saves lobby settings and logs one version check per Versus round. It does not run a timer or play sounds.
 
-Copy this folder outside the repository. Run the command above with .NET SDK 10 and point `GameDir` at your test installation. Only installed DLLs are needed. Build and play with the same RatLab.API version that exposes `LobbyModule`. All players need matching RatLab.API and RatLab.Config.
+Copy this folder, including `Text/`, outside the repository. Run the command above with .NET SDK 10 and point `GameDir` at your test installation. Only installed DLLs are needed. Build and play with the same RatLab.API version that exposes `LobbyModule`. All players need matching RatLab.API and RatLab.Config.
 
-1. **Install the example on the host only.** Copy `bin/Release/netstandard2.1/Example.TeaBreak.dll` to `BepInEx/plugins/`. Open **F8 → 茶歇示例** in a Versus lobby. Guests can read the host’s settings in Chinese. At round start, the host’s `BepInEx/LogOutput.log` identifies the first player whose versions could not be confirmed and explains why.
-2. **Install the same example on every PC and restart.** Find `example.teabreak` under **F8 → Mod status → Module details**. When all reports match, the host logs both versions. The check never blocks the round.
+1. **Install the example on the host only.** Copy `bin/Release/netstandard2.1/Example.TeaBreak.dll` to `BepInEx/plugins/`. Open **F8 → Tea Break → Break reminder → Reminder settings** in a Versus lobby. Guests see the host’s original wording and cannot edit settings. At round start, the host’s `BepInEx/LogOutput.log` identifies the first player whose versions could not be confirmed and explains why.
+2. **Install the same example on every PC and restart.** Find `example.teabreak` under **F8 → Mod status → Module details**. Switch languages on a guest PC. Labels and the selected position should follow that language while the values stay with the host. When all reports match, the host logs both versions. The check never blocks the round.
+
+## Translations
+
+[TeaBreak.csproj](TeaBreak.csproj) embeds [Text/teabreak.tsv](Text/teabreak.tsv) as `RatLab.teabreak.tsv`. It first removes any entry inherited from the repository so the DLL contains one copy in either build. Distribute just the DLL.
+
+`new TextTable(typeof(TeaBreak), "teabreak")` looks up `RatLab.<name>.tsv` in the plugin assembly. Keep the name and case in sync with `LogicalName`. Use UTF-8, tabs and the required `key` and `English` columns. Traditional Chinese uses Simplified Chinese here. Other unsupported languages use English.
+
+Bind only configuration keys, defaults and ranges at startup. Pass keys for pages and choices, call `Label` when drawing and `Format` when logging. Guests without a matching table or translation tag see the host’s wording.
 
 ## Adapt the example
 

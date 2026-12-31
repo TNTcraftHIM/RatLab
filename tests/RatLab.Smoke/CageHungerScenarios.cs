@@ -296,14 +296,18 @@ internal static partial class Scenarios
         // A real opening draw preserves the cage rule for the new body as well as the original rat.
         var jobs = JobDraw.Roles.ToDictionary(job => job, job => JobSwitch(job).Value);
         var saved = (UiProbe.AllowSceneEffect, UnityEngine.Random.PickLast);
-        void Start(ulong chef)
+        RatController Start(ulong chef)
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(4, chef);
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
-            Require(Last(Runner).Job == Job.Medium && Last(Fighter).Job == Job.None,
-                "the first seat owns the Medium role and the next rat has no skill");
+            // Reused connection slots can precede an earlier rat in the scene list.
+            ulong first = Net.ConnectedClientsIds.First(id => id != chef);
+            var medium = Game.RatControllers.Single(r => r.OwnerClientId == first);
+            Require(Last(medium).Job == Job.Medium && Game.RatControllers.Where(r => r != medium).All(r => Last(r).Job == Job.None),
+                "the first eligible connection gets Medium and every other rat has no skill");
+            return medium;
         }
         void Capture(RatController rat, int tier)
         {
@@ -343,7 +347,7 @@ internal static partial class Scenarios
 
             foreach (var job in jobs.Keys)
                 JobSwitch(job).Value = job == Job.Medium;
-            Start(4);
+            Require(Start(4) == Runner && Runner.IsOwner, "the local rat gets the first Medium draw");
             Capture(Runner, 2);
             Capture(Fighter, 2);
             Runner.RatStateVar.Value = State.Stunned;
@@ -395,14 +399,15 @@ internal static partial class Scenarios
             Require(teammate != partner && Last(teammate).Job == Job.None, "native revival preserves the unskilled seat");
             Capture(teammate, 2);
 
-            Start(0);
-            Capture(Runner, 2);
-            Deliver(Runner, target);
-            var ghost = DieAndSpawn(Runner);
+            var remote = Start(0);
+            Require(!remote.IsOwner, "the second Medium draw belongs to a remote rat");
+            Capture(remote, 2);
+            Deliver(remote, target);
+            var ghost = DieAndSpawn(remote);
             Game.ReviveGhostRatServerRpc(new(ghost));
             Tick(Time.time + .5f);
             revived = (RatController)Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId);
-            Require(!ghost.IsSpawned && revived != Runner && Last(revived).Job == Job.Medium,
+            Require(!ghost.IsSpawned && revived != remote && Last(revived).Job == Job.Medium,
                 "the native circle revives the remote seat before an earlier delivery can be confirmed");
             Capture(revived, 2);
             Require(Last(DieAndSpawn(revived)).Job == Job.Ghost,

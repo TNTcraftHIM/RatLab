@@ -96,7 +96,20 @@ internal static partial class Scenarios
             rat.InFirstPersonVar.Value = true;
             rat.VisibilityCheckPoints.Add(rat.CharacterController.transform);
         }
-        StartRound(Time.time + 1, jobs, style);
+        // These scoring cases end by ringing the bell. The normal pool can replace it with the ovens.
+        var expanded = MatchOption("ExpandedGoals");
+        bool saved = expanded.Value;
+        try
+        {
+            expanded.Value = false;
+            StartRound(Time.time + 1, jobs, style);
+        }
+        finally
+        {
+            expanded.Value = saved;
+        }
+        Require(Game.ChosenGoalsContains(GameGoal.RingBell) && Game.RestaurantRatingVar.Value == 1,
+            "the Shepherd fixture keeps its one-star bell objective");
         Require(Last(Chef).Style == style && Last(Chef).MoleOwnerPlusOne == 0, "a new round starts without a mole");
     }
 
