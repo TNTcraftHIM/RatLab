@@ -92,7 +92,11 @@ python -B eng/platform_packages.py --check
 
 ## 公开那天一次做完
 
-房主点头后再开始，按顺序做，一步确认对了再做下一步。命令在仓库根目录用 PowerShell 7 运行，`gh` 登录 TNTcraftHIM。
+房主点头后再开始，按顺序做，一步确认对了再做下一步。命令在主仓库根目录（须具备 `.deps/` 加载器缓存，或按[本地打包](maintenance.md#本地打包)传 `-Offline -Archive -DoorstopArchive`）用 **PowerShell 7** 运行，`gh` 登录 `TNTcraftHIM`。开工前先核对环境（`eng/*.ps1` 需要 PowerShell 7.0+，`gh` 需支持 `assets[].digest`；缺哪项可先 `winget install Microsoft.PowerShell GitHub.cli`）：
+
+~~~powershell
+pwsh --version; gh --version; gh auth status
+~~~
 
 第 1～6 步外人看不到，都能重来。**第 7 步把仓库公开，之后被人下载走的东西收不回来。**
 
@@ -106,11 +110,11 @@ python -B eng/platform_packages.py --check
 
      ~~~powershell
      git grep -nE "待填|TO FILL IN" -- release
-     git grep -nE "跨电脑|不同电脑|跨机|different PCs" -- README.md README.zh-CN.md release docs/install.md docs/install.en.md docs/first-night.md docs/modding.md docs/modding.en.md docs/status.md docs/guide
-     git grep -nE "尚未公开|内测|朋友局|v56|候选|下一版" -- CHANGELOG.md docs/maintenance.md docs/compatibility.md docs/design.md docs/localization.md extensions
+     git grep -nE "跨电脑|不同电脑|两台电脑|跨机|异地|different PCs|two-PC|two PCs" -- CHANGELOG.md README.md README.zh-CN.md release docs/install.md docs/install.en.md docs/first-night.md docs/modding.md docs/modding.en.md docs/status.md docs/verification.md docs/guide extensions/RatLab.Rooms/README.md
+     git grep -nE "尚未公开|等项目公开|repository is public|内测|朋友局|v56|发布候选|朋友局候选|下一版|首发前|Pre-release builds" -- CHANGELOG.md docs/maintenance.md docs/compatibility.md docs/design.md docs/localization.md docs/modding.md docs/modding.en.md extensions
      ~~~
 
-     改完后先提交第 1 步的改动，再进入第 2 步，保证第 2 步记录的提交号和打包输入一致。
+     改完后先将首发集成分支（如 `claude/next-57`）合进 `review/next` 并提交第 1 步的改动，再进入第 2 步，保证第 2 步记录的提交号和打包输入一致。
    - 确认：第一条没有输出。其余两条逐行看过，没有过期的话。第 1 步的改动已提交，工作树干净。
    - 撤回：能，改回来就行。
 2. [ ] **打包并提交记录。** 平台说明会装进两个平台包，所以排在第 1 步后面。
@@ -128,17 +132,21 @@ python -B eng/platform_packages.py --check
      ~~~
    - 确认：`origin/review/next` 包含第 1～2 步提交、`python -B eng/verify.py` 通过且第三条返回 0 才推。推完 `git rev-parse origin/main origin/review/next` 的两行相同。
    - 撤回：能，用 `git revert` 再推一次，不强推。
-4. [ ] **查一遍要公开的历史。** 公开后，所有分支、提交说明和 Actions 日志谁都能看。
-   - 做：
+4. [ ] **查一遍要公开的历史并清理开发分支。** 公开后，所有分支、标签、提交说明和 Actions 日志谁都能看。
+   - 做：先扫描差异、提交说明、作者邮箱、远程分支/标签和 Actions 记录；确认不需要公开的开发/代理分支在公开前删掉（已合进 `main` 的直接删，仍要留底的先确认没有私人信息）。
 
      ~~~powershell
      git fetch --prune origin
-     git log --remotes --oneline -G'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIVATE KEY|[A-Za-z]:[\\/]Users[\\/][A-Za-z0-9]|192\.168\.[0-9]+\.[0-9]+'
-     git log --remotes --format='%ae%n%ce' | Sort-Object -Unique
-     git ls-remote --heads origin
+     git log --remotes -i --oneline -G 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIVATE KEY|[A-Za-z]:[\\/]Users[\\/][A-Za-z0-9]|192\.168\.[0-9]+\.[0-9]+'
+     git log --remotes -i -E --oneline --grep 'gh[pousr]_|github_pat_|PRIVATE KEY|[A-Za-z]:[\\/]Users[\\/]|192\.168\.'
+     git log --remotes --format='%an <%ae>%n%cn <%ce>' | Sort-Object -Unique
+     git ls-remote --heads --tags origin
+     gh run list -R TNTcraftHIM/RatLab -L 20
+     # 逐条清理不打算公开的开发分支（不要删 main 或仍需保留的分支）：
+     # git push origin --delete <分支名>
      ~~~
-   - 确认：第二条没有输出。第三条只有 `users.noreply.github.com` 的地址。第四条里没有不想公开的分支。
-   - 撤回：这一步只看不改。查到东西就停，先处理再公开。
+   - 确认：第二、三条没有输出。第四条只有 `users.noreply.github.com` 的地址。第五条里没有不想公开的分支或标签；第六条里没有含本机路径/密钥的公开日志。
+   - 撤回：清理分支前只看不改；查到东西就停，先处理再公开。
 5. [ ] **写好仓库的介绍。**
    - 做：运行下面的命令。再到 Settings → General → Social preview 上传[社交分享预览图](../release/social.jpg)（1280 × 640，2∶1，不会裁掉标题），别人贴链接时会显示这张图。
 
@@ -155,8 +163,8 @@ python -B eng/platform_packages.py --check
      Remove-Item $out -Recurse -Force -ErrorAction Ignore
      New-Item $out -ItemType Directory | Out-Null
      Copy-Item .artifacts/dist/RatLab-v57-WithMaps.zip, extensions/RatLab.Rooms/Editor/room-editor.html, extensions/RatLab.Rooms/Editor/Samples/*.room $out
-     $sums = Get-ChildItem $out | Get-FileHash | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path $_.Path -Leaf) }
-     Set-Content $out/SHA256SUMS.txt (($sums -join "`n") + "`n") -NoNewline
+     $sums = Get-ChildItem $out | Sort-Object Name | Get-FileHash | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path $_.Path -Leaf) }
+     Set-Content $out/SHA256SUMS.txt (($sums -join "`n") + "`n") -NoNewline -Encoding ascii
      $files = (Get-ChildItem $out).FullName
      gh release create v0.0.57 $files -R TNTcraftHIM/RatLab --target main --title 'Rat Lab v57' --notes-file release/GITHUB.md --draft
      gh release view v0.0.57 -R TNTcraftHIM/RatLab --json isDraft,assets --jq '.isDraft, (.assets[] | .digest, .name)'
@@ -167,7 +175,7 @@ python -B eng/platform_packages.py --check
      ~~~powershell
      gh release edit v0.0.57 -R TNTcraftHIM/RatLab --draft=false --latest
      ~~~
-   - 确认：附件正好五个，GitHub 算出的摘要和 `SHA256SUMS.txt` 一致，完整包的摘要和第 2 步记下的一致。发布后 `git ls-remote origin refs/tags/v0.0.57 refs/heads/main` 的两行是同一个提交。
+   - 确认：附件正好五个，GitHub 返回的 `.digest`（格式 `sha256:<十六进制>`）去掉前缀后与 `SHA256SUMS.txt` 一致，完整包的摘要和第 2 步记下的一致。发布后 `git ls-remote origin refs/tags/v0.0.57 refs/heads/main` 的两行是同一个提交。
    - 撤回：仓库公开前能，`gh release delete v0.0.57 -R TNTcraftHIM/RatLab --cleanup-tag --yes` 后重来。公开后只能把页面和标签删掉，别人下载走的收不回。`0.0.57` 发出去以后不换内容，要修就发 v58。
 7. [ ] **把仓库改为公开。** 做之前再问房主一次。
    - 做：Settings → General → 最下面的 Danger Zone → Change visibility → Make public。或者运行下面的命令。
@@ -182,8 +190,8 @@ python -B eng/platform_packages.py --check
    - 确认：图能显示。安装说明、职业手册和地图手册能打开。能下载完整包，SHA-256 对得上。`room-editor.html` 下载后能在浏览器里打开。Issues 能打开。
    - 撤回：这一步只看不改。发现错字直接改 `main`，包有问题就按第 6 步的撤回处理。
 9. [ ] **上架 Thunderstore。** 先定 Team 名，见[项目状态](status.md#等房主决定)的 D7，并做完 [Thunderstore](#thunderstore)一节。
-   - 做：在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传 `RatLab-v57-Thunderstore.zip`。
-   - 确认：没登录的浏览器能打开页面，依赖里有 BepInExPack。用管理器装一次，F8 里六个插件都是 0.0.57。
+   - 做：在[投稿页](https://thunderstore.io/package/create/)登录，选 Team 和 Rat Game，分类选 `Mods` 和 `AI Generated`，上传 `RatLab-v57-Thunderstore.zip`。Team 名确定后，同步把 `docs/modding.md` 和 `docs/modding.en.md` 里的 `TEAM_NOT_DECIDED` 与 `<团队名>` / `<team>` 换成实际 Team 名，并结清[项目状态](status.md#等房主决定)里的 D7。
+   - 确认：没登录的浏览器能打开页面，依赖里有 BepInExPack；`git grep -n "TEAM_NOT_DECIDED" -- docs/` 没有输出。用管理器装一次，F8 里六个插件都是 0.0.57。
    - 撤回：基本不能。同一版本不能换文件，只能标为弃用。Team 名改不了。
 10. [ ] **上架 Nexus Mods。** 先做完 [Nexus Mods](#nexus-mods)一节。联网规则要不要先问站方，由房主定。
     - 做：在 [Rat Game 分区](https://www.nexusmods.com/games/ratgame)登录后新建模组页，上传 `RatLab-v57-Nexus.zip`，写上 BepInEx 依赖，按实际情况披露 AI。
