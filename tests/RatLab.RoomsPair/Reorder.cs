@@ -300,6 +300,9 @@ public sealed partial class TrioProbe
     private static IEnumerable<Func<bool>> RunReorderActions()
     {
         string original = NativeDeck();
+        if (_round == 1 && Has("inspect"))
+            foreach (var step in InspectFixtures())
+                yield return step;
         if (BackMoved && !ReorderTasks)
             foreach (var step in WalkReorder())
                 yield return step;

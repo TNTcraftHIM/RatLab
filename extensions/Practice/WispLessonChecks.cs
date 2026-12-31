@@ -82,6 +82,7 @@ internal static partial class RoomChecks
             yield return Delay(.15f);
             Check("holding Sprint in place hides Wisp even with the chef light on",
                 Exercises.Chef.FlashlightOnVar.Value && rat.IsSprinting && Wisp.Opacity(rat) == 0f && Meter(0));
+            CheckSkillMeter("Wisp hidden at zero visibility", SkillRunning);
             HubSnapshot("wisp-hidden");
             door.StartInteract(rat);
             yield return Delay(door.InteractionTime * .2f);
@@ -90,6 +91,7 @@ internal static partial class RoomChecks
             yield return Delay(door.InteractionTime * .2f);
             Check("Wisp keeps sprinting as visibility rises with the cage bar", rat.IsSprinting &&
                 door.FillAmountVar.Value > early && WispTracksRescue(rat, door));
+            CheckSkillMeter("Wisp fading back into view during rescue", SkillRunning);
             HubSnapshot("wisp");
             door.StopInteract(rat);
             yield return Delay(.35f);

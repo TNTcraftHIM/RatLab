@@ -1,6 +1,7 @@
 using RatLab.API;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RatLab.Advanced;
 
@@ -9,6 +10,7 @@ internal static class RoleIntro
 {
     private static readonly TextTable Copy = new(typeof(RoleIntro), "intro");
     private static RectTransform _root;
+    private static RawImage _icon;
     private static TextMeshProUGUI _title, _action, _tip;
     private static float _until;
     private static string _language;
@@ -30,6 +32,7 @@ internal static class RoleIntro
         _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 160);
         var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 56, 406, 46);
         HudArt.Ribbon(screen, ribbon, HudArt.Gold);
+        _icon = RoleIcons.Create(HudArt.Rect(ribbon, "Icon", HudArt.Mid, -173, 0, 32, 32));
         _title = Label(ribbon, 0, 380, 37, 26, false);
         _action = Label(_root, 3, 856, 52, 26, true, wrap: true);
         _tip = Label(_root, -53, 856, 52, 23, true, wrap: true);
@@ -82,6 +85,9 @@ internal static class RoleIntro
         else if (!chef && frame.Job is not (Job.None or Job.Mole))
             title = Words.Duty(frame.Job) + " · " + title;
         string key = chef ? Words.StyleKey(frame.Style) : Words.JobKey(frame.Job);
+        RoleIcons.Set(_icon, wildcard && frame.Job == Job.None ? Words.JobKey(Job.Wildcard) : key);
+        _title.rectTransform.anchoredPosition = new Vector2(_icon.enabled ? 20 : 0, 0);
+        _title.rectTransform.sizeDelta = new Vector2(_icon.enabled ? 340 : 380, 37);
         var tuning = frame.Tuning;
         var first = Binding(primary);
         var second = Binding(secondary);
@@ -138,8 +144,7 @@ internal static class RoleIntro
             return;
         }
         UpdateText(screen, frame);
-        if (screen.transform is RectTransform canvas)
-            _root.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 864f);
+        HudArt.PlaceOpening(screen, _root, _root.sizeDelta.x, 16, 24);
         // 判定期间给操作条与中央警报让位，结束后仍可读完剩余的开场说明。
         HudArt.Visible(_root, !InputController.instance.GetShowTodo() && !TimingCheckHud.Visible && !BreakFree.Visible);
     }

@@ -337,7 +337,10 @@ internal sealed class FieldEffects : MonoBehaviour
         var actor = FindActor(game, cast);
         if (cast.Kind == EffectKind.ThunderDrop)
         {
-            NativeHud.Say(Words.Events[actor && actor.IsControlled ? "thunder.chef" : "thunder.team"]);
+            if (actor && actor.IsControlled)
+                NativeHud.Say(Words.Events["thunder.chef"]);
+            else
+                NativeHud.Notify(Words.Events["thunder.team"]);
             return;
         }
         if (cast.Kind is EffectKind.Swapped or EffectKind.Swapping)

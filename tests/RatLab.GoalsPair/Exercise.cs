@@ -219,6 +219,14 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> DropPapers()
     {
+        if (_gallery != null)
+        {
+            // Leave the original oven pins alone. Give them time to expire before the next pair.
+            if (IsChef)
+                yield return Until("oven alerts gone", () => !Screen.GetAlertWithId(KitchenPin) &&
+                    !Screen.GetAlertWithId(StoragePin), 15);
+            yield return Gate("paper-view");
+        }
         var spawned = Net.SpawnManager.SpawnedObjects;
         for (int i = 0; i < 8; i++)
         {
@@ -261,6 +269,9 @@ public sealed partial class TrioProbe
                 string caption = n >= 4 ? "去女厕丢纸团 · " + progress : progress;
                 foreach (var wait in Book("paper-" + n, 1, 4, code, 0, caption, caption))
                     yield return wait;
+                if (n == 6 && _gallery != null && IsChef)
+                    AlertPicture("toilets", "ratlab.toilet.male", _bowls[0].ClogCheckCollider.bounds.center,
+                        "ratlab.toilet.female", _bowls[1].ClogCheckCollider.bounds.center);
             }
         }
     }
@@ -294,6 +305,8 @@ public sealed partial class TrioProbe
             return Server - began >= 1.05;
         }, 3);
         Log($"LOCK n={done} until={Stamp(until)} packed={Progress} frozenMs={Ms(Server - began)} points={Points()} stars={Game.RestaurantRatingVar.Value}");
+        if (done == 1 && _gallery != null && IsChef)
+            AlertPicture("ovens", KitchenPin, _ovens[0].transform.position, StoragePin, _ovens[1].transform.position);
         yield return Until("unlock " + done, () => CurrentFrame() && LockUntil == 0 && Score(done), 6);
         Require(!Host || Server >= until, "lock ends on server clock " + done);
         yield return Until("local lock expiry", () => Server >= until && StableBook(done, 4, toilet, 0), 4);

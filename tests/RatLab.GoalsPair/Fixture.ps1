@@ -5,7 +5,7 @@ function Get-GoalsInputs {
     $files = @(
         '../Directory.Build.props','../Directory.Build.targets','../src/Directory.Build.props',
         'RatLab.LocalPair/RatLab.LocalPair.csproj','RatLab.LocalPair/Directory.Build.props',
-        'RatLab.LocalPair/Isolation.cs','RatLab.LocalPair/LoopbackTransport.cs',
+        'RatLab.LocalPair/Isolation.cs','RatLab.LocalPair/LoopbackTransport.cs','RatLab.LocalPair/HudCapture.cs',
         'RatLab.LocalPair/prepare.ps1','RatLab.LocalPair/run.ps1','RatLab.LocalPair/Release.ps1',
         'RatLab.LocalPair/host.ini.example','RatLab.LocalPair/one.ini.example',
         'RatLab.LocalTrio/TrioIsolation.cs','RatLab.LocalTrio/TrioPaths.ps1',

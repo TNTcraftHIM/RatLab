@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RatLab.API;
-using TMPro;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -160,62 +159,20 @@ internal static class TrapSource
     [HarmonyPrefix, HarmonyPatch(typeof(AlertMessageElement), "Start")]
     private static void Decorate(AlertMessageElement __instance)
     {
-        if (__instance.Id == null || !__instance.Id.StartsWith(Prefix, StringComparison.Ordinal))
+        if (__instance.Id == null)
             return;
-        // 原版 Start 随后把叹号登记进列表。此时已经按来源分流，恢复地夹原有的匿名语义。
+        if (!__instance.Id.StartsWith(Prefix, StringComparison.Ordinal))
+        {
+            // 任务机关按原编号续时。原版、技能及其他未登记来源的叹号保持原样。
+            if (ServiceAlerts.Source(__instance.Id, __instance.WorldPos) is string station)
+                HudAlertSource.Attach(__instance, station);
+            return;
+        }
+
+        // 原版 Start 随后把叹号登记进列表。只撤下鼠夹自己的临时编号。
         __instance.Id = null;
-        if (!GameManager.instance || GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
-            !chef || !chef.IsOwner || chef.IsBotVar.Value || !LocalView.TryGetActorFrame(chef, out var frame) ||
-            frame.TrapMeters < 0 || !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen ||
-            __instance.transform.parent != screen.AlertMessageParent)
-            return;
-
-        // 保留叹号、原音、原位、贴边和退场。仅在原生锚点下挂一块不可点击的来源牌。
-        var tag = HudArt.Rect(__instance.transform, Badge, HudArt.Mid, 0, -46, 128, 30);
-        HudArt.Paint(tag, null, HudArt.Ink);
-        void Bar(string name, float x, float y, float w, float h, float angle = 0)
-        {
-            var part = HudArt.Rect(tag, name, HudArt.Mid, x, y, w, h);
-            part.localRotation = Quaternion.Euler(0, 0, angle);
-            HudArt.Paint(part, null, HudArt.Gold);
-        }
-        Bar("Base", -44, -9, 30, 3);
-        Bar("Left jaw", -53, 0, 20, 3, -60);
-        Bar("Right jaw", -35, 0, 20, 3, 60);
-        Bar("Left tooth", -54, 7, 6, 3);
-        Bar("Right tooth", -34, 7, 6, 3);
-        Bar("Pressure plate", -44, 1, 8, 4);
-        var label = HudArt.SingleLine(HudArt.Rect(tag, "Source", HudArt.Mid, 17, 0, 90, 28),
-            20, 13, HudArt.Milk, TextAlignmentOptions.Center);
-        HudArt.Set(label, NativeHud.Text["trap.source"]);
-        var placement = tag.gameObject.AddComponent<TrapSourcePosition>();
-        placement.View = screen.transform as RectTransform;
-        placement.Chef = chef;
-        placement.Epoch = Session.Epoch;
-    }
-}
-
-// 原版叹号可能在屏外转向。只把来源牌转正，在画布底边改放上方。
-[DefaultExecutionOrder(500)]
-internal sealed class TrapSourcePosition : MonoBehaviour
-{
-    internal RectTransform View;
-    internal ChefController Chef;
-    internal uint Epoch;
-
-    private void LateUpdate()
-    {
-        if (!Chef || !Chef.IsControlled || Session.Epoch != Epoch)
-        {
-            gameObject.SetActive(false);
-            return;
-        }
-        if (!View || !transform.parent || transform.parent.localScale.x < .01f)
-            return;
-        var point = View.InverseTransformPoint(transform.parent.position);
-        var area = View.rect;
-        point.x = Mathf.Clamp(point.x, area.xMin + 82, area.xMax - 82);
-        point.y += point.y < area.yMin + 74 ? 46 : -46;
-        transform.SetPositionAndRotation(View.TransformPoint(point), View.rotation);
+        if (GameManager.instance && GameManager.instance.GetControlledPlayerController() is ChefController chef &&
+            chef && chef.IsOwner && LocalView.TryGetActorFrame(chef, out var frame) && frame.TrapMeters >= 0)
+            HudAlertSource.Attach(__instance, HudAlertSource.Trap);
     }
 }

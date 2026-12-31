@@ -84,20 +84,42 @@
 | --- | --- | --- | --- |
 | 1080p 下正文不小于 18 像素，其他分辨率按比例算。自动缩小只留给长名字和长键名，写不下先删字 | 坐得远或视力差的人也要看得见 | [XAG 101](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-101-text-display)，存档页 2026-12-02 | 按画布投影换算。设置页量过，对局界面还没量 |
 | 文字与底色的对比度至少 4.5:1，禁用的控件至少 3:1。直接压在场景上的字要描边 | 场景有亮有暗，要按最差的底色算 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) 1.4.3，2024-12-12。[XAG 102](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-102-contrast)，无日期 | 网页由 `guide/test_brand.py` 查，游戏内由人算 |
+| 图标和标记与周围的对比度至少 3:1，按最亮的地面算。达不到就自带深色底 | 手电照着的浅色地板上，金色和蓝色都看不清 | WCAG 2.2 的 [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)，2026-11-16 | 人从实拍里取色算 |
 | 颜色只作辅助，去掉颜色也要能从文字、图标或位置看懂 | 有人分不清颜色 | [XAG 103](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-103-additional-cues)，无日期。WCAG 2.2 的 1.4.1 | 人看灰阶截图 |
 | 提示的停留时间按字数算，中文每秒最多 9 个字，英文每秒最多 20 个字符，再短也不少于六分之五秒。跟着倒计时结束的提示除外 | 这是看字幕的速度上限，边操作边看只会更慢 | Netflix [简中](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215986007)、[英文](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977)和[通用](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617)字幕规范，2025 | 能用脚本查，还没加 |
 | 灯光和画面一秒内闪动不超过 3 次。亮度来回变化一成以上就算闪一次 | 快速闪光可能诱发癫痫 | [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)，2025-09-17。[XAG 118](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-118-photosensitivity)，存档页 2026-12-02 | 人看录屏。几条波形相乘时，只看代码里的频率会算错 |
 | 准星、目标区、按键和剩余进度不能被遮住。间距和避让用 `HudArt` 现有的方法 | 遮住了就没法操作 | [对局里先看哪里](controls.md#对局里先看哪里) | 人看，步骤见[改完怎么查](controls.md#改完怎么查) |
 
-对局界面的颜色这样分。网页的颜色只从 `guide/brand.css` 取。
+### 对局里的提醒
+
+先靠形状分，再靠位置分，最后才看颜色。这样分是[房主定的](decisions.md#文案和界面)。
+
+| 标记 | 告诉玩家 | 用在哪 | 声音 |
+| --- | --- | --- | --- |
+| 叹号 | 出事了，过去看看 | 任务警报、鼠夹、开笼失手、机器厨师、毒饵。模组加的写明来源，「高塔」除外，写了就泄底 | 原版警报 |
+| 爪印 | 刚才有鼠在这儿，可能已经走了 | 敲锅、追猎分析、内鬼报点、放逐失败回场。位置不动，越旧越淡 | 轻响一次或不响 |
+| 路标 | 去这里，一定带地名或任务名 | 侦察到的任务、鼠笼的新位置 | 不响 |
+
+| 位置 | 只放什么 |
+| --- | --- |
+| 正中 | 现在就得躲、停、跑或按键，或者自己突然变了，例如被换走、伪装掉了。同时只有一条，危险的优先 |
+| 左下 | 我自己：技能能不能用、还剩多久、刚才成没成 |
+| 左上 | 全队任务：做什么、去哪、做到几分之几 |
+| 右上 | 别处发生的事，不用立刻反应 |
+| 右下 | 准星对着的东西能按什么 |
+
+要立刻反应的字不能只放在角落，那里[离视线太远](https://gameaccessibilityguidelines.com/avoid-placing-essential-temporary-information-outside-the-players-eye-line/)（无日期）。同一件事只在一处说，新提醒先对着这两张表选位置，都不合适就先问要不要加。
+
+技能条只用绿、金、灰表示状态，不按职业分，职业靠图标认。离体快撑不住时改用红橙。网页的颜色只从 `guide/brand.css` 取。
 
 | 颜色 | 表示 |
 | --- | --- |
-| 金、琥珀 | 正在进行、需要留意 |
-| 绿 | 现在可用、正在加速 |
-| 珊瑚 | 危险、失手、暂时不能用 |
-| 蓝 | 侦察和屏息的储备 |
-| 紫 | 离体、伪装、隐身和落雷 |
+| 红橙 | 危险、受伤、失手 |
+| 灰 | 冷却、暂时用不了 |
+| 绿 | 现在能用、正在加速 |
+| 金 | 叹号、正在进行 |
+| 蓝 | 打听到的：爪印、侦察看到的厨师 |
+| 紫 | 灵体和魔法：离体、伪装、落雷、塔罗 |
 
 ## 出错处理
 

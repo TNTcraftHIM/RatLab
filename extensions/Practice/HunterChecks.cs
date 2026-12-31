@@ -103,6 +103,7 @@ internal static partial class RoomChecks
         yield return Delay(.65f);
         Check("shepherd begins with a live passenger", chef.IsControlled && chef.HeldRat == mole &&
             !Shepherd.Recruited && HunterLabel("牧羊人") && HunterLabel(NativeHud.Text["action.recruit"]));
+        var shepherdIcon = CheckSkillMeter("Shepherd ready to recruit", SkillReady);
         mole.StunClientRpc(1f);
         Check("stunned passenger is not recruited", !HunterShift() && !Room.TryChefSkill() &&
             !Shepherd.Recruited && chef.HeldRat == mole);
@@ -132,6 +133,7 @@ internal static partial class RoomChecks
         if (!recruited)
             yield break;
         yield return Delay(.2f);
+        CheckSkillMeter("Shepherd holding the new Mole", SkillBlocked);
         Check("the held mole cannot report and a repeated Shift leaves the grip untouched",
             !HunterShift() && !Room.TryChefSkill() && !Shepherd.CanJump(chef) && Jobs.State(mole).Wait == 0 &&
             !Shepherd.Report(mole, new MoleView { Actor = mole.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
@@ -146,6 +148,8 @@ internal static partial class RoomChecks
             state.Wait == 0 && state.Cooldown == Tuning.Current.ChefCd && Jobs.State(chef).MoleOwnerPlusOne == owner + 1 &&
             mice.Skip(1).All(r => Jobs.State(r).Job != Job.Mole && !Shepherd.IsMole(Plugin.Seat(r))) &&
             HunterLabel("内鬼") && !Jobs.Use(mole));
+        var moleIcon = CheckSkillMeter("Mole ready to report", SkillReady);
+        Check("switching from Shepherd to Mole changes the displayed icon", moleIcon != shepherdIcon);
         Check("separate practice seats still share one local network connection",
             game.NetworkManagerReal.ConnectedClientsIds.Count == 1 && Plugin.Seat(chef) != owner &&
             Round.ControlledPlayer(Plugin.Seat(chef)) == chef &&
@@ -295,7 +299,7 @@ internal static partial class RoomChecks
         bool reported = MoleVision.TryRead(mole, out var view) && Shepherd.Report(mole, view);
         yield return Delay(.25f);
         var labels = screen.GetComponentsInChildren<TextMeshProUGUI>();
-        Check("the mole sees both silent diamonds with names and no chef markers",
+        Check("the mole sees both silent paw prints with names and no chef markers",
             reported && mole.IsControlled && Session.LastReport.Count == 2 && SignalAlerts.Count == alerts &&
             mice.Skip(1).Take(2).All(rat =>
             {
@@ -306,6 +310,11 @@ internal static partial class RoomChecks
                     !screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}");
             }));
         Snapshot("mole-report");
+        // 内鬼端每帧给原版锚点续时，不能因此重置已经变淡的爪印。
+        var molePins = mice.Skip(1).Take(2).Select(r => screen.GetAlertWithId($"ratlab-mole-{r.NetworkObjectId}")).ToArray();
+        var moleAlpha = molePins.Select(PawAlpha).ToArray();
+        yield return Delay(.4f);
+        CheckPawPair("Mole", molePins, moleAlpha);
         yield return CheckMoleRole();
         if (_failed == 0)
             yield return CheckShepherdCarry(gun: true);
@@ -602,7 +611,7 @@ internal static partial class RoomChecks
             $"jump={Shepherd.CanJump(chef)} hint={HunterLabel(jumpHint)} until={Jobs.State(chef).BoostUntil:F2}");
         Check("chef sees the teleport prompt during a successful report", chef.IsControlled &&
             Shepherd.CanJump(chef) && HunterLabel(NativeHud.StyleName(ChefStyle.Shepherd)) && HunterLabel(jumpHint));
-        Check("chef receives two silent diamonds without a self or rear marker", chef.IsControlled &&
+        Check("chef receives two silent paw prints without a self or rear marker", chef.IsControlled &&
             Marked(left) && Marked(right) && SignalAlerts.Count == alerts &&
             !screen.GetAlertWithId(Id(mole)) && !screen.GetAlertWithId(Id(behind)));
         screen.UpdateRatStats();
@@ -624,6 +633,7 @@ internal static partial class RoomChecks
             yield break;
         // 两只陪练都离开报点。沿原方向走几个物理步，像循迹课一样扣除上一帧惯性和原版摩擦。
         var pins = targets.Select(r => screen.GetAlertWithId(Id(r))).ToArray();
+        var initialAlpha = pins.Select(PawAlpha).ToArray();
         var cook = chef.CharacterController.transform;
         var start = cook.position;
         foreach (var rat in targets)
@@ -639,9 +649,12 @@ internal static partial class RoomChecks
             peak = Mathf.Max(peak, Vector3.Dot(thrust, cook.forward) / normal);
         }
         DrillInput.Move = Vector2.zero;
-        Check("the same two markers remain fixed after both reported mice move",
-            targets.Select((rat, i) => pins[i] == screen.GetAlertWithId(Id(rat)) && Marked(rat) &&
+        // 几个物理步可能挤在同一帧，等一次画布刷新再比较各自的透明度。
+        yield return null;
+        Check("the same two paw prints stay at the reported positions after both mice move",
+            SignalAlerts.Count == alerts && targets.Select((rat, i) => pins[i] == screen.GetAlertWithId(Id(rat)) && Marked(rat) &&
                 Vector3.Distance(rat.CharacterController.transform.position, pins[i].WorldPos) > .4f).All(ok => ok));
+        CheckPawPair("Shepherd", pins, initialAlpha);
         Check($"walking toward both reports applies one 25% boost (peak {peak:F3})",
             Vector3.Dot(cook.position - start, cook.forward) > .01f && Mathf.Abs(peak - 1.25f) < .025f);
         Snapshot("shepherd-report");

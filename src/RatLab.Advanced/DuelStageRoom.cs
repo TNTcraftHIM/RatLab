@@ -21,7 +21,8 @@ internal static class DuelStageRoom
         Shell(root, Find("floor (10)"), Find("wall (29)").Find("Plane.021"));
         if (cover)
             Cover(root, Find("barrel (1)"), Find("preptable (3)"), Find("box_big (1)"));
-        Lighting(root, Find("Lamp (6)"), Find("Lamp (13)"), Find("Point Light (2)"));
+        Lighting(root, RestaurantMap.StoragePose(Find("floor_new (1)").position),
+            Find("Lamp (6)"), Find("Lamp (13)"), Find("Point Light (2)"));
         return prop == null ? null : Find(prop);
     }
 
@@ -128,9 +129,12 @@ internal static class DuelStageRoom
     }
 
     // 仓库开关可能恰好关闭。只复制灯具外观、光源和 HDRP 数据，沿用亮灯材质，和原开关互不影响。
-    private static void Lighting(Transform root, Transform first, Transform second, Transform fill)
+    private static void Lighting(Transform root, Pose store, Transform first, Transform second, Transform fill)
     {
-        var store = new Vector3(-2, 0, -18);
+        // 用同一坐标系还原灯罩和光源，避开地板网格自身的旋转与缩放。
+        var inverse = Quaternion.Inverse(store.rotation);
+        Pose Relative(Transform item) => new(inverse * (item.position - store.position), inverse * item.rotation);
+
         foreach (var fixture in new[] { first, second })
         {
             if (!fixture.gameObject.activeInHierarchy)
@@ -142,8 +146,8 @@ internal static class DuelStageRoom
                 if (mesh.isPartOfStaticBatch || !mesh.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh)
                     continue;
                 var part = Child(root, mesh.name);
-                part.localPosition = mesh.transform.position - store;
-                part.localRotation = mesh.transform.rotation;
+                var pose = Relative(mesh.transform);
+                part.SetLocalPositionAndRotation(pose.position, pose.rotation);
                 part.localScale = mesh.transform.lossyScale;
                 Visual(part, mesh, filter.sharedMesh, mesh == lamp.BulbRenderer ? lamp.OnMaterial : null);
             }
@@ -155,8 +159,8 @@ internal static class DuelStageRoom
             if (!source || source.type is not (LightType.Point or LightType.Spot) || source.transform.childCount != 0 ||
                 !source.GetComponent<HDAdditionalLightData>() || source.GetComponents<Component>().Length != 3)
                 throw new InvalidOperationException("Unexpected restaurant light.");
-            var point = root.TransformPoint(source.transform.position - store);
-            var light = Object.Instantiate(source, point, source.transform.rotation, root);
+            var pose = Relative(source.transform);
+            var light = Object.Instantiate(source, root.TransformPoint(pose.position), root.rotation * pose.rotation, root);
             light.enabled = true;
             light.gameObject.SetActive(true);
         }

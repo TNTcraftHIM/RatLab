@@ -37,8 +37,8 @@ internal static partial class NativeHud
         float left = (float)Math.Min(3, 3 - age);
         bool failed = cast.Kind == EffectKind.ExileFailed;
         if (failed)
-            Alert(screen, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left);
-        Say(Text[failed ? "exile.failed" : "exile.returned"], left);
+            ReportPoint(screen, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left, sound: true);
+        Notify(Text[failed ? "exile.failed" : "exile.returned"], left);
     }
 
     private static void DrawChallenge(ChefStyle style, bool busy, bool cooling, string value, bool ongoing, bool gunRecall)

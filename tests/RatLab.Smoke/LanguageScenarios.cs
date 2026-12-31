@@ -44,8 +44,7 @@ internal static partial class Scenarios
         {
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
-            Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" &&
-                hud.Format("goals.paused", 15) == "Tasks paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
+            Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
                 names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
@@ -106,8 +105,8 @@ internal static partial class Scenarios
                 hud.Format("duel.empty", 3).Contains("枪已掉落，普通子弹不变") &&
                 hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("可再试"),
                 "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
-            Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒" && hud.Format("goals.paused", 15) == "任务暂停，15 秒后继续",
-                "the goal pause notice and the countdown use the local language and remaining seconds");
+            Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒",
+                "the task countdown uses the local language and remaining seconds");
             Require(hud.Format("hunt.warning", 2, 6).Contains("笼内 2 只鼠") &&
                 hud.Format("hunt.warning-capped", 4, 6).Contains("笼内 4 只鼠（按 3 只计）") &&
                 hud.Format("hunt.drain", 30) == "饱食消耗、冲刺耗体 +30%" && hud.Format("hunt.hunger", 30) == "饱食消耗 +30%",

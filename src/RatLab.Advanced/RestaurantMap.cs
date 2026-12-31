@@ -141,7 +141,13 @@ internal static class RestaurantMap
         _cabinet = Vector3.zero;
     }
 
+    private static Quaternion HalfTurn => new(0, 1, 0, 0);
     private static Vector3 TurnPoint(Vector3 point) => new(-12 - point.x, point.y, -20 - point.z);
+
+    // 地板留在原位，储藏室的灯具随整屋对调。即使没开任务换位，也按场景当前布局取朝向。
+    internal static Pose StoragePose(Vector3 floorCenter) => BackRoomsSwapped
+        ? new Pose(TurnPoint(floorCenter), HalfTurn)
+        : new Pose(floorCenter, Quaternion.identity);
 
     private static bool Turned(int site) => _back &&
         Restaurant.Room(site) is Location.BackOffice or Location.StorageRoom;
@@ -159,6 +165,5 @@ internal static class RestaurantMap
         return TurnPoint(point) + offset;
     }
 
-    internal static Quaternion Turn(int site) =>
-        Turned(site) ? new Quaternion(0, 1, 0, 0) : Quaternion.identity;
+    internal static Quaternion Turn(int site) => Turned(site) ? HalfTurn : Quaternion.identity;
 }

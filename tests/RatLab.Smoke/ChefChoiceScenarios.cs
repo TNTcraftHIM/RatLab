@@ -83,13 +83,28 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == before && Last(Chef).Style == ChefStyle.Listen,
             "explicitly keeping the first option also locks the choice");
         Begin();
+        opening = Snapshot(Chef);
+        before = Bus.Sent.Count;
         Request(4, 4);
+        var echoOffer = Effects(before, EffectKind.ChefChoice).Single().Bytes;
         Request(4, 0);
         before = Bus.Sent.Count;
         Request(4, 3);
         Request(4, 4);
         Require(Bus.Sent.Count == before && Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup &&
             Last(Chef).Wait == 30, "using the default skill while choosing locks it without a second cast or refund");
+        var listening = Snapshot(Chef);
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, echoOffer);
+            PressShift();
+            messages.Inject(0, listening);
+            UiProbe.ChefSlot = 2;
+            Tick(Time.time);
+            Require(messages.Sent.Count == 1 && UiProbe.ChefSlot == 2,
+                "a successful opening cast closes the guest prompt without changing style");
+            UiProbe.ChefSlot = 0;
+        }, opening);
         Begin();
         Request(4, 4);
         Time.time += 8;
@@ -137,6 +152,99 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         Request(4, 2);
         Require(Bus.Sent.Count == before, "a replacement chef body cannot inherit the previous offer");
+
+        Pool(ChefStyle.Cloak, ChefStyle.Gambler);
+        UnityEngine.Random.PickLast = true;
+        try { Begin(3, 3); }
+        finally { UnityEngine.Random.PickLast = false; }
+        Request(3, 4);
+        foreach (var rat in Game.RatControllers)
+            rat.CharacterController.transform.position = Chef.CharacterController.transform.position + new Vector3(20);
+        before = Bus.Sent.Count;
+        Request(3, 0);
+        Request(3, 4);
+        Require(Bus.Sent.Count == before && DecodeSnapshot(Snapshot(Chef)).Style == ChefStyle.Gambler,
+            "no eligible rat means no wager, cooldown update or second offer");
+        Request(3, 2);
+        Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0,
+            "an empty draw leaves the original alternative available");
+
+        Begin(0, 3);
+        Tick(Time.time);
+        PressShift();
+        UiProbe.ChefSlot = 2;
+        Tick(Time.time);
+        Require(Last(Chef) is { Style: ChefStyle.Cloak, Cloak: CloakPhase.Entering, Wait: 0 } && UiProbe.ChefSlot == 2,
+            "starting to cloak closes the local prompt even before cooldown starts");
+        UiProbe.ChefSlot = 0;
+
+        Pool(ChefStyle.Exile, ChefStyle.Gambler);
+        StartDuelRound(3);
+        opening = Snapshot(Chef);
+        before = Bus.Sent.Count;
+        Request(3, 4);
+        var aimOffer = Effects(before, EffectKind.ChefChoice).Single().Bytes;
+        var aim = DuelPacket(Runner.NetworkObjectId);
+        Runner.caged = true;
+        Bus.Inject(3, aim);
+        Request(3, 2);
+        Require(Last(Chef).Style == ChefStyle.Gambler && Last(Chef).Wait == 0 && Last(Chef).Exile.Empty,
+            "a target lost during transit cannot confirm Exiler on the host");
+        Runner.caged = false;
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, aimOffer);
+            PressShift();
+            Require(messages.Sent.Single().Bytes.SequenceEqual(aim), "the guest sees a valid target before the host rechecks");
+            messages.Inject(0, opening);
+            UiProbe.ChefSlot = 2;
+            Tick(Time.time);
+            Require(messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(
+                BitConverter.GetBytes(_epoch).Concat(new byte[] { 2 })), "a rejected aim keeps the guest's original offer");
+        }, opening);
+        GunRange.Objects = null;
+        GunInteractable.InScene = Array.Empty<GunInteractable>();
+
+        Pool(ChefStyle.Shepherd, ChefStyle.Hunter);
+        foreach (bool canRecruit in new[] { false, true })
+        {
+            Begin(0, 3);
+            Tick(Time.time);
+            Runner.Grab(Chef);
+            Fighter.caged = true;
+            Scout.caged = !canRecruit;
+            PressShift();
+            Require(Chef.HeldRat == Runner && Last(Chef).MoleOwnerPlusOne == (canRecruit ? Runner.OwnerClientId + 1 : 0),
+                "the host adjudicates recruitment before confirming the opening style");
+            UiProbe.ChefSlot = 2;
+            Tick(Time.time);
+            Require(Last(Chef).Style == (canRecruit ? ChefStyle.Shepherd : ChefStyle.Hunter) &&
+                UiProbe.ChefSlot == (canRecruit ? 2 : 0),
+                "a failed recruitment keeps the other style selectable, a successful one closes the offer");
+            UiProbe.ChefSlot = 0;
+        }
+        foreach (bool timeout in new[] { false, true })
+        {
+            Begin(0, 3);
+            Tick(Time.time);
+            Require(Last(Chef).Style == ChefStyle.Shepherd && !Chef.HeldRat && Last(Chef).MoleOwnerPlusOne == 0,
+                "the local chef opens with Shepherd and no recruit or ping");
+            int denials = UiProbe.Denials;
+            InputController.instance.sprint = true;
+            Tick(Time.time);
+            Require(UiProbe.Denials == denials + 1 && Last(Chef).Wait == 0,
+                "empty-handed Shift without a ping cannot confirm the first style");
+            if (timeout)
+            {
+                for (int i = 0; i < 8; i++)
+                    Tick(Time.time + 1);
+            }
+            UiProbe.ChefSlot = 2;
+            Tick(Time.time);
+            Require(Last(Chef).Style == (timeout ? ChefStyle.Shepherd : ChefStyle.Hunter) &&
+                UiProbe.ChefSlot == (timeout ? 2 : 0), "slot two remains available only until the original offer expires");
+            UiProbe.ChefSlot = 0;
+        }
 
         Pool(ChefStyle.Listen, ChefStyle.Shepherd, ChefStyle.Hunter);
         Begin(3, 3);

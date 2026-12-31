@@ -8,7 +8,7 @@ internal static partial class NativeHud
 {
     private static readonly List<(ulong Actor, AlertMessageElement Pin, TextMeshProUGUI Label, string Name)> MoleMarks = new();
     private static readonly List<Vector2> MolePositions = new();
-    private static TextMeshProUGUI _moleMiss;
+    private static bool _moleMiss;
     private static double _moleDeadline;
     private const float MoleLabelWidth = 280;
 
@@ -37,7 +37,8 @@ internal static partial class NativeHud
             return;
         if (miss)
         {
-            _moleMiss = NewMoleMiss(screen);
+            Say(Text["mole.empty"], Left(cast.Start, now));
+            _moleMiss = true;
             return;
         }
         foreach (var shown in MoleMarks)
@@ -69,26 +70,11 @@ internal static partial class NativeHud
     private static string MarkText(string name, int index) =>
         Text.Format("mole.mark", name ?? Text.Format("mole.unknown", index + 1));
 
-    private static TextMeshProUGUI NewMoleMiss(GameScreen screen)
-    {
-        var label = HudArt.SingleLine(HudArt.Rect(screen.transform, "Mole miss", HudArt.Mid, 0, 64, 520, 36),
-            24, 16, HudArt.Gold, TextAlignmentOptions.Center, true);
-        if (screen.transform is RectTransform canvas)
-            label.rectTransform.localScale = Vector3.one * HudArt.FitWidthScale(canvas.rect, 520f);
-        HudArt.Set(label, Text["mole.empty"]);
-        return label;
-    }
-
     // TMP 的描边材质实例可能仍引用上一种语言的字形图集。切语言后重建文字，沿用报点时的名字和位置。
     private static void RefreshMoleMarks()
     {
         if (!_screen)
             return;
-        if (_moleMiss)
-        {
-            HudArt.DestroyOwned(_moleMiss);
-            _moleMiss = NewMoleMiss(_screen);
-        }
         for (int i = 0; i < MoleMarks.Count; i++)
         {
             var mark = MoleMarks[i];
@@ -119,11 +105,7 @@ internal static partial class NativeHud
         }
         // 只读固定标记的屏幕位置。同处或贴边的昵称分行，不随目标移动，也不继承标记的弹跳缩放。
         if (MoleMarks.Count == 0)
-        {
-            if (_moleMiss && _screen.transform is RectTransform view)
-                _moleMiss.rectTransform.localScale = Vector3.one * HudArt.FitWidthScale(view.rect, 520f);
             return;
-        }
         var panel = (RectTransform)_screen.transform;
         var area = panel.rect;
         var bar = _screen.StatusBar ? _screen.StatusBar.transform.parent as RectTransform : null;
@@ -205,8 +187,13 @@ internal static partial class NativeHud
         }
         MoleMarks.Clear();
         MolePositions.Clear();
-        HudArt.DestroyOwned(_moleMiss);
-        _moleMiss = null;
+        // 换身份、下一轮报点或房主时限到达时，只移除自己的回显，保留更新的技能结果。
+        if (_moleMiss && _pending == Text["mole.empty"])
+        {
+            _pending = null;
+            _until = 0;
+        }
+        _moleMiss = false;
         _moleDeadline = 0;
     }
 }

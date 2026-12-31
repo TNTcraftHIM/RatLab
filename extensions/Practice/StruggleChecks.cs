@@ -3,11 +3,31 @@ using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    private static readonly Color SkillReady = new Color32(129, 232, 148, 255);
+    private static readonly Color SkillRunning = new Color32(255, 201, 72, 255);
+    private static readonly Color SkillBlocked = new Color32(165, 170, 177, 255);
+
+    // 读主技能条的实物。进度为零时玩家看到的是底带，不能只核对填充色。
+    private static Rect CheckSkillMeter(string phase, Color expected)
+    {
+        var root = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill/Ability");
+        var fill = root ? root.Find("Reserve")?.GetComponent<SlicedFilledImage>() : null;
+        var paper = root ? root.Find("Paper")?.GetComponent<Image>() : null;
+        var icon = root ? root.Find("Role")?.GetComponent<RawImage>() : null;
+        Check($"{phase} has the expected skill colors and a visible role icon",
+            fill && fill.isActiveAndEnabled && fill.color == expected &&
+            paper && paper.isActiveAndEnabled && paper.color == Color.Lerp(expected, Color.white, .42f) &&
+            icon && icon.isActiveAndEnabled && icon.texture && !icon.raycastTarget &&
+            icon.uvRect.width is > 0 and < 1 && icon.uvRect.height is > 0 and < 1);
+        return icon ? icon.uvRect : default;
+    }
+
     private static void StartStruggle(Job job)
     {
         Room.Select(Course.Struggle);
@@ -137,6 +157,7 @@ internal static partial class RoomChecks
             yield return Delay(.65f);
             Check("O begins as a held fighter with eight presses to escape", Held() && Struggle.Required == 8 &&
                 Jobs.State(rat) is { Job: Job.Fighter, Struggle: 0, Wait: 0 } && Room.ShowSkills);
+            CheckSkillMeter("Fighter ready to escape", SkillReady);
             yield return CheckPullPair(rat, true);
             yield return Delay(.35f);
             Check("pair meter clears while fighter keeps both presses", Jobs.State(rat).Struggle == 2 &&
@@ -151,8 +172,10 @@ internal static partial class RoomChecks
             Exercises.StruggleY();
             Check("Y respects the immediate regrab protection", !chef.HeldRat && !rat.IsHeldByChef);
             yield return Delay(Balance.GrabLockSeconds + .2f);
+            CheckSkillMeter("Fighter burst after escape", SkillRunning);
             Exercises.StruggleY();
             yield return Delay(.25f);
+            CheckSkillMeter("Fighter held again on cooldown", SkillBlocked);
             yield return PressPullKey();
             Check("cooling fighter still gets the first half-pull", Held() && Jobs.State(rat).Struggle == 1);
             yield return PressPullKey();

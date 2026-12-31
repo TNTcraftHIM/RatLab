@@ -104,9 +104,9 @@ internal static class Gamble
         return !Physics.Linecast(start, point, FieldEffects.Walls, QueryTriggerInteraction.Ignore);
     }
 
-    // 进行中不能用 RatStatus.Free，它会把本场当事人也判为正在挑战。
+    // 扣留与眩晕独立，醒来还没脱夹的鼠也不能入局。仅有伤势不影响抽取。
     private static bool Available(RatController rat) =>
-        !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.IsInCage() && !rat.EnteredObject &&
+        !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !RatStatus.Restrained(rat) && !rat.IsInCage() && !rat.EnteredObject &&
         !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone() && !Duel.Contains(rat) &&
         !Shepherd.IsMole(Plugin.Seat(rat)) && !Puppet.IsActor(rat) && !Puppet.IsShell(rat) &&
         !Puppet.IsPropActor(rat) && rat != Projection.Body;

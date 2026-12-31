@@ -52,6 +52,35 @@ internal static class ServiceAlerts
         GameManager.instance.ShowAlertWithIdClientRpc(point, new FixedString64Bytes(station));
     }
 
+    private static GameGoal? GoalFor(string station) => station switch
+    {
+        Kitchen or Storage => ServiceTask.Ovens,
+        Male or Female => ServiceTask.Toilets,
+        Small or Long => ServiceTask.Candles,
+        Relight => ServiceTask.Relight,
+        East or North or West => ServiceTask.Doors,
+        _ => null
+    };
+
+    // 最后一次警报随结算到达，此时任务已从揭晓栏移走。只认本局已公开的机关。
+    internal static string Source(string station, Vector3 point)
+    {
+        if (GoalFor(station) is not GameGoal goal || !LocalView.InMatch || !ServiceTask.IsCustom(goal) ||
+            (!ServiceTask.Revealed(goal) && !GameManager.instance.GoalCompleted(goal)))
+            return null;
+        if (station == Storage && (Seating.AnnexOven(Restaurant.Layout) || !StorageAt(point)))
+            return "ratlab.oven";
+        return station == Relight ? Long : station;
+    }
+
+    private static bool StorageAt(Vector3 point)
+    {
+        if (Round.Active)
+            return true;
+        var ovens = OvenPair.Find();
+        return OvenPair.Ready(ovens) && (ovens[1].transform.position - point).sqrMagnitude <= .0001f;
+    }
+
     // 原版 RPC 自行决定谁能听到警报、看到方向。双方文字等本局进度确认后再显示，
     // 不从快照猜测谁刚操作过，也不在晚加入时重放此前的提示。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ShowAlertWithIdClientRpc))]
@@ -61,30 +90,10 @@ internal static class ServiceAlerts
             Time.unscaledTime < _nextNotice)
             return;
         string station = id.ToString();
-        GameGoal goal;
-        switch (station)
-        {
-            case Kitchen or Storage:
-                goal = ServiceTask.Ovens;
-                break;
-            case Male or Female:
-                goal = ServiceTask.Toilets;
-                break;
-            case Small or Long:
-                goal = ServiceTask.Candles;
-                break;
-            case Relight:
-                // 第二支吹灭时只提醒厨师。鼠队看任务栏切到打火机，不额外弹字。
-                if (__instance.GetControlledPlayerController() is not ChefController)
-                    return;
-                goal = ServiceTask.Relight;
-                break;
-            case East or North or West:
-                goal = ServiceTask.Doors;
-                break;
-            default:
-                return;
-        }
+        // 第二支吹灭时只提醒厨师。鼠队看任务栏切到打火机，不额外弹字。
+        if (GoalFor(station) is not GameGoal goal ||
+            station == Relight && __instance.GetControlledPlayerController() is not ChefController)
+            return;
         if (ServiceTask.Revealed(goal))
             _notice = (goal, station, worldPos, Time.unscaledTime + 1.6f, ServiceTask.Status(goal));
     }
@@ -116,12 +125,8 @@ internal static class ServiceAlerts
         if (!active)
             return;
         // 客机先读进度、后应用同一帧的摆位。库房炉还没搬到报警点时，等下帧再取房名。
-        if (_notice.Station == Storage && !Round.Active)
-        {
-            var ovens = OvenPair.Find();
-            if (!OvenPair.Ready(ovens) || (ovens[1].transform.position - _notice.Point).sqrMagnitude > .0001f)
-                return;
-        }
+        if (_notice.Station == Storage && !StorageAt(_notice.Point))
+            return;
         Panel.Notify(_notice.Station switch
         {
             Male or Female => Copy.Format(_notice.Station, TaskProgress.Male(status), TaskProgress.Female(status), TaskProgress.PerToilet),
