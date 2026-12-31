@@ -71,7 +71,7 @@
 
 **随机生成** · 每局随机拼出八间房，铃和水槽的位置也会变化。
 
-下面两张不在游戏里，下载文件交给房主就能玩。
+下面两张不在游戏里。下载后把文件名改成 `Practice.room`，由房主[放进地图文件夹](#画一张自己的图)。
 
 ### 传菜窗
 
@@ -106,6 +106,13 @@
 
 ## 画一张自己的图
 
-不用写代码。把[地图编辑器](../../extensions/RatLab.Rooms/Editor/room-editor.html)下载下来，用浏览器打开，画好房间、门和鼠洞，导出 `Practice.room`，放进房主的游戏文件夹就能玩。朋友不用下载。
+不用写代码。
+
+1. 在 GitHub 打开[地图编辑器](../../extensions/RatLab.Rooms/Editor/room-editor.html)的页面，点右上角的「Download raw file」下载，再用浏览器打开下载好的文件。
+2. 画好房间、门和鼠洞，导出 `Practice.room`。
+3. 房主把它放到 `BepInEx/config/RatLab/Layouts/Practice.room`，没有后两层文件夹就新建。用管理器安装时，`BepInEx` 在配置档的文件夹里。放在别处读不到。
+4. 房主按 **F8 → 地图与房间**，「地图来源」选「自制地图」，「拼房地图」选「房主自带图」。
+
+别人做好的 `.room` 文件也这样用，先把文件名改成 `Practice.room`。朋友不用下载。
 
 照着[做一张地图](../modding.md#4-做一张地图)一步步来。想从成品改起，拿[双折](../../examples/TwinTurns)或[笼边岔路](../../examples/CageFork/README.md)。

@@ -71,7 +71,7 @@ Both east and south exits use rat holes one cell east of the nest.
 
 **Generated** · Eight rooms are shuffled each round. Bell and sink locations can change.
 
-The next two aren't built in. Download the file and give it to the host.
+The next two aren't built in. Download one, rename it to `Practice.room` and have the host [put it in the map folder](#draw-your-own).
 
 ### Serving hatch
 
@@ -106,6 +106,13 @@ Another short game for 2–4 players, with four of the original rooms joined in 
 
 ## Draw your own
 
-No code needed. Download the [map editor](../../extensions/RatLab.Rooms/Editor/room-editor.html) and open it in a browser. Draw rooms, doors and rat holes, then export `Practice.room`. The file goes into the host's game folder. Your friends don't need to download anything.
+No code needed.
+
+1. Open the [map editor](../../extensions/RatLab.Rooms/Editor/room-editor.html) page on GitHub, press “Download raw file” at the top right, then open the downloaded file in a browser.
+2. Draw rooms, doors and rat holes, then export `Practice.room`.
+3. The host puts it at `BepInEx/config/RatLab/Layouts/Practice.room`, creating the last two folders if they are missing. If you use a mod manager, `BepInEx` is inside your profile folder. The game doesn't read the file from anywhere else.
+4. The host opens **F8 → Maps & Rooms**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**.
+
+A finished `.room` file under any other name works the same way. Rename it to `Practice.room` first. Your friends don't need to download anything.
 
 [Make a map](../modding.en.md#4-make-a-map) walks you through it. [Twin Turns](../../examples/TwinTurns) and [Cage Fork](../../examples/CageFork/README.md) are finished maps you can start from.

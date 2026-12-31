@@ -171,7 +171,8 @@ class Handbook:
             dashed = re.sub(r"(?<!^)(?=[A-Z])", "-", key).lower()
             parts.append(self.plan(key, self.label(dashed), self.label(f"drawing-{index}"), ROOMS / f"Layouts/{key}.room"))
         parts.append(f"**{self.label('generated')}** · {self.label('drawing-0')}")
-        parts.append(self.say("下面两张不在游戏里，下载文件交给房主就能玩。", "The next two aren't built in. Download the file and give it to the host."))
+        parts.append(self.say("下面两张不在游戏里。下载后把文件名改成 `Practice.room`，由房主[放进地图文件夹](#画一张自己的图)。",
+                              "The next two aren't built in. Download one, rename it to `Practice.room` and have the host [put it in the map folder](#draw-your-own)."))
         for file in sorted((EDITOR / "Samples").glob("*.room")):
             title = re.search(rf'"map\.{file.stem}": \["([^"]+)", "([^"]+)"\]', editor)
             note = re.search(rf"<!-- preview {file.stem} \| \[\[(.+?) \|\| (.+?)\]\] -->", kit)
