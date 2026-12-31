@@ -124,7 +124,6 @@ internal static class NativeMirrorHall
     internal static bool HasMirrorVolume => _volume && _volume.isActiveAndEnabled && _runtimeProfile;
     internal static float VolumePriority => _volume ? _volume.priority : 0f;
 
-    internal static string RoomLabel => AnnexNames.Words["rooms.mirror-layout"];
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -262,7 +261,6 @@ internal static class NativeMirrorHall
         DrawTableCircle(plan, FindRoot("ReadyTable_2p (3)")?.Find("table_round"), MovedTable2p3);
         DrawTableCircle(plan, FindRoot("ReadyTable_2p (4)")?.Find("table_round"), MovedTable2p4);
 
-        plan.Label(new Vector3(8.03f, 0f, 2.55f), () => RoomLabel, 4.8f, 1.3f);
     }
 
     private static void DrawTableCircle(NativeFloorPlan plan, Transform table, Vector2 fallbackXZ)

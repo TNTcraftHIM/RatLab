@@ -284,7 +284,6 @@ internal static class NativeStormCycle
         plan.Line(p0, p1, .11f);
         plan.Line(p1, p2, .11f);
         plan.Line(p2, p3, .11f);
-        plan.Label(new Vector3(12.55f, 0f, -15.75f), () => AnnexNames.Words["rooms.storm-layout"], 4.4f, 1.15f);
     }
 
     internal static void Reset()

@@ -37,8 +37,8 @@ internal static class ChefChoiceHud
             var cap = HudArt.Rect(Root, "Keycap", HudArt.Mid, -105, 0, 68, 36);
             HudArt.Paint(cap, screen.SprintBar.sprite, HudArt.Ink);
             Keycap = Label(cap, 0, 0, 62, 36, 23, Color.white);
-            Icon = RoleIcons.Create(HudArt.Rect(Root, "Icon", HudArt.Mid, -49, 0, 34, 34));
-            Name = Label(Root, 54, 0, 164, 44, 30, HudArt.Ink);
+            Icon = RoleIcons.Create(HudArt.Rect(Root, "Icon", HudArt.Mid, -40, 0, 56, 56));
+            Name = Label(Root, 64, 0, 148, 44, 30, HudArt.Ink);
             Detail = Label(Root, 0, -58, 292, 54, 23, Color.white, outlined: true, wrap: true);
         }
     }

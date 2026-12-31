@@ -79,7 +79,7 @@ internal sealed class PepperLogic : RoleLogic
 | 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`target`、`distance`、`use`、`tip`、`note`、`card`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
 | 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip`（开局教学的第二行）和 `pepper.note`（设置页顶上的一句，不能写 `{名字}`）可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
 | 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。`{key}` 是技能键，`{target}` 是 `Target` 选中的玩家，`{distance}` 是自己离他几米，留一位小数，这两个只在 `Hint` 里填。别的键写游戏的输入名：`{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`。`职业名` 和 `职业名.` 开头的行登记时逐行查，写了填不出来的名字就报错。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
-| 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有或读不出来就用爪印，日志写一行 |
+| 图标 | 嵌入资源名 `RatLab.pepper.png`，正方形，建议 128×128，透明底。没有或读不出来就用爪印，日志写一行 |
 
 ## 公开的类型
 

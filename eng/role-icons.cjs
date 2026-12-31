@@ -21,7 +21,7 @@ function git(...args) {
 async function main() {
   const code = fs.readFileSync(path.join(plugin, "RoleIcons.cs"), "utf8");
   const [, columns, tile] = code.match(/Columns = (\d+), Tile = (\d+)/).map(Number);
-  const keys = Array.from(code.matchAll(/"((?:job|style)\.[a-z]+)"/g), match => match[1]);
+  const keys = [...new Set(Array.from(code.matchAll(/"((?:job|style)\.[a-z]+)"/g), match => match[1]))];
   const files = ref ? git("ls-tree", "--name-only", ref + ":" + source).toString().trim().split(/\r?\n/)
     : fs.readdirSync(path.join(root, source));
   assert.deepEqual(keys.map(key => key + ".svg").sort(), files.filter(file => file.endsWith(".svg")).sort(),

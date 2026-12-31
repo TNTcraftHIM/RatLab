@@ -106,8 +106,8 @@ internal static partial class NativeHud
             _fill.fillDirection = SlicedFilledImage.FillDirection.Right;
             _fill.raycastTarget = false;
             if (icon)
-                _icon = RoleIcons.Create(HudArt.Rect(Root, "Role", Vector2.zero, 9, 6.5f, 32, 32));
-            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, icon ? 46 : 14, 1, icon ? 127 : 144, 43),
+                _icon = RoleIcons.Create(HudArt.Rect(Root, "Role", Vector2.zero, -2, -5.5f, 56, 56));
+            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, icon ? 58 : 14, 1, icon ? 119 : 144, 43),
                 24, 14, HudArt.Ink);
             float time = icon ? 179 : 168;
             _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, time, 1, width - 14 - time, 43),
