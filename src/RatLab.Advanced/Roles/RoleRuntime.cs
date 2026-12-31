@@ -32,7 +32,7 @@ internal static class RoleRuntime
 
     // 本机的画面。开局三选一要按房主发来的名单传流派，两台电脑上的编号不一样。
     private static readonly RoleStage Stage = new(Session.Wire, () => Now, () => Me, Body,
-        text => NativeHud.Say(text), KeyName);
+        text => NativeHud.Say(text), input => HudArt.Binding(input));
     private static readonly List<Role> Listed = new();
 
     private static double Now => GameManager.instance.NetworkManager.ServerTime.Time;
@@ -319,8 +319,6 @@ internal static class RoleRuntime
         Session.Wire.Press(new RolePress(role.Key, Now, eye, aim,
             target && target.IsSpawned ? target.NetworkObjectId + 1 : 0));
     }
-
-    private static string KeyName(Role role) => HudArt.Binding(role.Side == RoleSide.Chef ? "Sprint" : "Taunt");
 
     // 还在枚举里的流派两边编号一样，后登记的按本局数值名单里的位置传。
     internal static int Share(ChefStyle style) => (int)style < Roles.FirstIndex ? (int)style :

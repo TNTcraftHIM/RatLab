@@ -87,6 +87,15 @@ public abstract class RoleView
     /// <summary>换掉技能条右侧默认的倒计时，直接返回要写的短文字，不换就返回 null。</summary>
     protected virtual string Status() => null;
 
+    /// <summary>
+    /// 技能条填多满，0 是空，1 是满，超出的按最近的一头算。返回 null 就按默认画：生效时是剩余时间，冷却时是进度。
+    /// 每帧问一次。
+    /// </summary>
+    protected virtual float? Fill() => null;
+
+    /// <summary>技能条要不要亮成金色，默认跟着 <see cref="Active"/>。被动职业没有生效，靠它表示正在起作用。每帧问一次。</summary>
+    protected virtual bool Glow() => Active;
+
     // 受保护的方法只有派生类能调，运行底子从下面这几个进来。
     internal void Connect(IRoleSeat seat) => _seat = seat;
     internal void Disconnect() => _seat = null;
@@ -98,4 +107,6 @@ public abstract class RoleView
     internal string AskBlocked() => Blocked();
     internal string AskHint() => Hint();
     internal string AskStatus() => Status();
+    internal float? AskFill() => Fill();
+    internal bool AskGlow() => Glow();
 }
