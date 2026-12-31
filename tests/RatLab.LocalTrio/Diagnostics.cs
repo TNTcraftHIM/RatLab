@@ -39,6 +39,9 @@ public sealed partial class TrioProbe
     private static bool Visible(TextMeshProUGUI label) => label && label.isActiveAndEnabled &&
         label.gameObject.activeInHierarchy && label.transform.lossyScale.sqrMagnitude > .0001f &&
         label.color.a > .01f && !string.IsNullOrWhiteSpace(label.text);
+    // A collapsed card row reads as "-". A row that is cut off reads as null.
+    private static string Row(TextMeshProUGUI label) => !label ? null : !label.isActiveAndEnabled ? "-" :
+        Visible(label) && !label.isTextTruncated && !label.isTextOverflowing ? label.text : null;
     private static string TextOf(TextMeshProUGUI label)
     {
         var text = Clean(label.text);

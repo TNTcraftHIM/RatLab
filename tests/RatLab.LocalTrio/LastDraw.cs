@@ -277,16 +277,16 @@ public sealed partial class TrioProbe
         var seal = panel.Find("Card/Seal")?.GetComponent<Graphic>();
         var mesh = seal ? seal.canvasRenderer.GetMesh() : null;
         TextMeshProUGUI Line(string key) => panel.Find("Reading/" + key)?.GetComponent<TextMeshProUGUI>();
-        var heading = Line("Target");
-        var title = Line("Name");
-        var effect = Line("Effect");
+        // The Angel names the mouse that came back. The Fool only says who drew it.
+        bool mine = viewer.UserNameVar.Value.ToString() == name;
+        string heading = Row(Line("Target")), title = Row(Line("Name")), effect = Row(Line("Effect")), by = Row(Line("Caster"));
         if (!seal || !seal.isActiveAndEnabled || seal.canvasRenderer.cull || !mesh || mesh.vertexCount < 4 ||
-            Convert.ToByte(Read(seal, "Card")) != Card || !new[] { heading, title, effect }.All(t =>
-                Visible(t) && !t.isTextTruncated && !t.isTextOverflowing) || heading.text != $"{name}给自己抽牌" ||
-            title.text != (Win ? "天使" : "愚者") || effect.text != (Win ? $"{name}复活了" : "空牌，没有效果"))
+            Convert.ToByte(Read(seal, "Card")) != Card || heading != (!Win ? "-" : mine ? "你" : name) ||
+            title != (Win ? "天使" : "愚者") || effect != (Win ? "复活了" : "空牌，没有效果") ||
+            by != (Win ? "-" : mine ? "由你抽的" : $"由 {name} 抽的"))
             return false;
         Log($"lastCanvas r={_seatRound} viewer={viewer.NetworkObjectId} caster={Read(_received, "Caster")} " +
-            $"target={Read(_received, "Target")} heading={heading.text} title={title.text} effect={effect.text} vertices={mesh.vertexCount}");
+            $"target={Read(_received, "Target")} heading={heading} title={title} effect={effect} by={by} vertices={mesh.vertexCount}");
         return true;
     }
 

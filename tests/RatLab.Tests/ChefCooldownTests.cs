@@ -202,14 +202,14 @@ public class ChefCooldownTests
     [InlineData(0.50f, 10f)]
     [InlineData(1.00f, 0f)]
     [InlineData(1.50f, 0f)]
-    public void ProportionalFoodReductionScalesRemainingCooldownByFoodAmount(float foodAmount, float expectedRemaining)
+    public void AFractionScalesTheRemainingCooldown(float fraction, float expectedRemaining)
     {
         const double start = 86400.125;
         var report = new ChefCooldown(7);
         report.Spend(start);
         double eatAt = start + 10.0; // 20s remaining
         Assert.Equal(20f, report.Remaining(eatAt));
-        Assert.True(report.ReduceByFraction(eatAt, foodAmount));
+        Assert.True(report.ReduceByFraction(eatAt, fraction));
         Assert.Equal(expectedRemaining, report.Remaining(eatAt), precision: 4);
         Assert.Equal(expectedRemaining == 0f, report.Ready(eatAt, true));
     }
@@ -239,7 +239,7 @@ public class ChefCooldownTests
         Assert.True(report.ReduceByFraction(now, 0.5f));
         Assert.Equal(2.5f, report.Remaining(now));
 
-        // Full meal finishes remaining cooldown cleanly without going negative; next report costs full duration.
+        // A whole fraction ends the cooldown without going negative; the next report costs the full duration.
         Assert.True(report.ReduceByFraction(now, 1.0f));
         Assert.Equal(0f, report.Remaining(now));
         Assert.False(report.ReduceByFraction(now, 0.5f));

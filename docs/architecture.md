@@ -415,9 +415,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 从本人的现有标记读取位置和截止时间。牧羊人空手朝任一有效位置前进时，水平加速度默认提升 25%。不更新鼠的坐标，不叠加多个方向的收益。
 
-内鬼照常消耗饱食度，能被抓、送笼和饿死。自由行动时按嘲讽键报点。[内鬼进食](../src/RatLab.Advanced/Shepherd.cs)在原版计分时核对当前持有人并按食物编号去重。每吃完一份食物，房主通过 [ChefCooldown.ReduceByFraction](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 按食物本身能补的饱食度比例缩短当前报点剩余冷却（剩余时间乘以 `1 − clamp01(FoodAmount)`）。满腹也算。就绪时不预存，厨师冷却不变。
+内鬼照常消耗饱食度，能被抓、送笼和饿死。自由行动时按嘲讽键报点。[内鬼进食](../src/RatLab.Advanced/Shepherd.cs)在原版计分时核对当前持有人并按食物编号去重。每吃完一份食物，房主通过 [ChefCooldown.ReduceByFraction](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 把剩余报点冷却乘以 `1 − FoodAmount ÷ 2`。满腹也算。就绪时不预存，厨师冷却不变。
 
-[MoleResult](../src/RatLab.Advanced/MoleResult.cs) 在全灭、全员入笼和厨师视察统计中排除内鬼。原生身体和鼠笼仍然存在，搬空笼仍须检查全部活鼠。结算画面保留内鬼标识，胜负加成跟随厨师，回到大厅清理。
+[MoleResult](../src/RatLab.Advanced/MoleResult.cs) 在全灭、全员入笼和厨师视察统计中排除内鬼。原生身体和鼠笼仍然存在，搬空笼仍须检查全部活鼠。结算画面由 [MoleBoard](../src/RatLab.Advanced/MoleBoard.cs) 给内鬼单列一张表，胜负加成跟随厨师，回到大厅清理。
 
 ### 傀儡师的控制与显示
 

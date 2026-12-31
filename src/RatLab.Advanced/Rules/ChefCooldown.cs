@@ -49,7 +49,7 @@ internal sealed class ChefCooldown
         return true;
     }
 
-    // 进食按食物本身能补的饱食度比例缩短当前剩余冷却：remaining × (1 − clamp01(fraction))。
+    // 按比例缩短当前剩余冷却：remaining × (1 − clamp01(fraction))。
     public bool ReduceByFraction(double now, float fraction)
     {
         if (now >= _readyAt || fraction is not (> 0f and < float.PositiveInfinity))

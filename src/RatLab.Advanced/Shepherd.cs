@@ -9,6 +9,8 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Shepherd
 {
+    // 房主定的：食物补多少饱食度，剩余报点冷却就减它的一半。
+    private const float MealShare = .5f;
     private static ShepherdRole _shepherd;
     private static MoleRole _mole;
     private static ulong? _owner;
@@ -122,7 +124,7 @@ internal static class Shepherd
         return current is GhostController && _observedDeath;
     }
 
-    // 即食和读条都在原版放手前记分。满腹也按食物本身的分量计算，同一件食物只算一次。
+    // 即食和读条都在原版放手前记分。满腹也按食物本身的分量算，同一件食物只算一次。
     [HarmonyPrefix, HarmonyPatch(typeof(RatEatable), nameof(RatEatable.IncrementFoodEatenServerRpc))]
     private static void Eat(RatEatable __instance, ulong clientId)
     {
@@ -133,7 +135,7 @@ internal static class Shepherd
             Plugin.Seat(rat) != owner || Round.ControlledPlayer(owner) != rat || !Meals.Add(__instance.NetworkObjectId))
             return;
         double now = rat.NetworkManager.ServerTime.Time;
-        if (_report.ReduceByFraction(now, __instance.FoodAmount))
+        if (_report.ReduceByFraction(now, __instance.FoodAmount * MealShare))
         {
             _reportChanged = true;
             _mole?.SyncWait(now);
