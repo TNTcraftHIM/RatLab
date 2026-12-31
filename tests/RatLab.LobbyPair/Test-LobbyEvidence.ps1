@@ -144,8 +144,8 @@ function Get-FixtureMap([string]$StateCode, [int]$Opening) {
     if ($modeId) {
         switch ($roomId) { 0 { 'rooms.passage-random' } 6 { 'rooms.pantry-note' } default { 'rooms.passage' } }
     }
-    if ($Opening) { 'rooms.screen-note'; 'rooms.screen-requirements' }
-    elseif ($modeId) { 'rooms.passage-requirements' }
+    if ($Opening) { 'rooms.screen-note' }
+    if ($modeId -or $Opening) { 'rooms.passage-requirements' }
     else { 'rooms.default' }
 }
 

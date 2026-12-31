@@ -291,8 +291,8 @@ function Get-MapTags([string]$Code, [int]$Screen) {
     if ($type -eq 1) {
         if (!$room) { 'rooms.passage-random' } elseif ($room -eq 6) { 'rooms.pantry-note' } else { 'rooms.passage' }
     }
-    if ($Screen) { 'rooms.screen-note'; 'rooms.screen-requirements' }
-    elseif ($type -eq 1) { 'rooms.passage-requirements' }
+    if ($Screen) { 'rooms.screen-note' }
+    if ($type -eq 1 -or $Screen) { 'rooms.passage-requirements' }
     else { 'rooms.default' }
 }
 $browserPlan = @(
