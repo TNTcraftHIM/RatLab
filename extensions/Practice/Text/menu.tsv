@@ -4,11 +4,11 @@ home	新玩法	New drills
 home.start	选一项，马上开练	Pick a new drill
 hint.reorder-storm	趁烛光变暗，穿过前厅	Cross the room as the candles dim.
 hint.reorder-mirror	抬头看倒悬的餐厅，守住路口	Look up, then guard the crossing.
-hint.reorder-flooded	蹚水去吧台，踩木箱跳回来	Wade to the bar. Hop back on crates.
+hint.reorder-flooded	水里别跑，或踩木箱跳回来	Don't run in water, or hop crates.
 hint.reorder-closing	穿过拱门，沿装卸坡跑上长桌	Run up the ramp onto the long table.
 hint.drunk-run	喝到满格，反着方向跑回窝	Drink up and run home with reversed controls.
 hint.vault-snack	拉书开暗门，叼奶酪回窝吃	Pull the book and take cheese home.
-hint.duel	限时 10 秒，3 枪内打中陪练鼠	Hit the rat in 3 shots or fewer.
+hint.duel	10 秒 3 枪打中陪练鼠	3 shots in 10s to hit the rat.
 tarot.pick	选一张牌重练	Pick a card to restart
 tarot.navigation	方向键选牌 · 回车重练 · Esc 返回	Arrows Choose · Enter Restart · Esc Back
 card.none	按默认概率抽牌	Use default odds

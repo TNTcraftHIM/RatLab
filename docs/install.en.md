@@ -71,7 +71,7 @@ The two rescue switches are under **Cage** and start off. In Versus, **Faster re
 
 ## Roles and tasks
 
-The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 15 overhauls. Both short challenges pause these features for that round and keep your presets.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 14 overhauls. Both short challenges pause these features for that round and keep your presets.
 
 | Versus roles | Task variants | Result |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ Use the regular or holiday theme and 2–16 players, including one human chef, f
 
 Adding a room or divider leaves the bell in place. **Task variants → Shuffle task sites** controls whether it moves. If **Versus roles** or **Task variants** is on and the version check fails, the map stays original too.
 
-### Fifteen restaurant overhauls
+### Fourteen restaurant overhauls
 
 Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
@@ -180,11 +180,11 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 12 | **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
 | 13 | **Two Rooms, Four Tables** | The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
 | 18 | **Blood Moon** | Watch the candlelight change when you hear thunder under the blood moon. |
-| 20 | **Mirror Hall** | A dining room hangs upside down overhead. Follow the aisles on the floor and intercept rats at the crossing. |
-| 21 | **Flooded Bistro** | Wade through shallow water or hop from crate to crate between the bar and the dining room. |
+| 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
+| 21 | **Flooded Bistro** | Wade through shallow water or hop across crates between the bar and the dining room. Running in the water splashes loudly for everyone to hear; chefs should crouch. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
 
-All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
+All 14 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
 **Finding the bell in layout 14.** Selecting **Three-Door Packing Room** alone leaves the service bell in place. With **Task variants → Shuffle task sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
 
@@ -245,15 +245,16 @@ The host can adjust these defaults for the next round.
 
 | Role or style | Defaults |
 | --- | --- |
-| Tarot Reader | Card draw cooldown is 30 s (range 10–120). |
-| Gambler | Rat selection range is 6 m (range 2–12). Guess time limit defaults to 6 s (range 2–10), followed by 2 s to catch the rat if you lift the right bowl. Guess cooldown is 30 s (range 15–120). |
+| Tarot Reader | Card draw cooldown is 30s (range 10–120). |
+| Gambler | Rat selection range is 6 m (range 2–12). Guess time limit defaults to 6s (range 2–10), followed by 2s to catch the rat if you lift the right bowl. Guess cooldown is 30s (range 15–120). |
 | Wisp | Visibility at rest is 10%. |
-| Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
-| Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets and halves the remaining duel cooldown. On defeat the chef drops the gun and is stunned for 1.5 s. Gun recall has a separate 90 s cooldown. |
-| Exiler | The ring is 2 rat widths across and stays for 0.5 s. The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
-| Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. **Speed to ping, empty-handed (%)** defaults to 25%. |
-| Echo | Warn for 0.5 s and listen for up to 2.5 s. Strike again from the first footstep until 6 s after listening was due to end. The second strike warns for 0.4 s, roots for 1.2 s and adds 5 s to cooldown. |
-| Hunter | Readings repeat at 3 s intervals. Each marker lasts 1.5 s. |
+| Shaman | Lightning cooldown is 90s (range 10–180). After dropping something, the chef is stunned for 1s (range 0–2). |
+| Phantom | Fading out and reappearing take 1.5s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1s burst that peaks at +50%. Cooldown is 8s. |
+| Gunslinger | A duel lasts 10s with 3 shots. A hit earns 2 regular bullets and halves the remaining duel cooldown. On defeat the chef drops the gun and is stunned for 1.5s. Gun recall has a separate 90s cooldown. |
+| Exiler | The ring is 2 rat widths across and stays for 0.5s. The challenge lasts up to 30s. Each mistake costs 20% Fullness. |
+| Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Eating cuts the Mole’s remaining ping cooldown by the same percentage as the food’s Fullness value (no slider). **Speed to ping, empty-handed (%)** defaults to 25%. |
+| Echo | Warn for 0.5s and listen for up to 2.5s. Strike again from the first footstep until 6s after listening was due to end. The second strike warns for 0.4s, roots for 1.2s and adds 5s to cooldown. |
+| Hunter | Readings repeat at 3s intervals. Each marker lasts 1.5s. |
 | Warden | The robot chef patrols at 1.6 m/s and chases at 2.8 m/s. |
 
 The skill bar shows your rat role or chef style on the left and your current action or status on the right. Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs. While held or sprinting without spending stamina, you see only the extra Fullness drain.
@@ -298,13 +299,13 @@ Most skills use **Taunt** (F or D-pad Right). A controller uses other buttons, s
   - Refilling starts 6 seconds after your last scan ends. Each 6 seconds of refilling restores 1 second of reserve. Two half-second scans leave 1 second in reserve, so you can scan again after 9 seconds. Starting from empty takes 15 seconds.
 - **Glider** — With empty hands, walk into a wall to climb and tap **Jump** to push off. Hold **Jump** while falling to glide. Look down to dive, look up or pull back to climb, and hold **Sprint** for speed. If you slow down, dive to regain speed. Release **Jump** to fold your wings.
 - **Wisp** — Slow down to fade. All teammates and the chef see the same visibility level. Check **Visibility** at the lower left. It is 10% at rest, 5% after 1.5 seconds, 44% when walking and 100% when sprinting or falling. Press **C** or L3 to tread quietly at half speed, with no footsteps and 16% visibility. Press it again to stop. Holding any action makes you clearer the longer it takes, from about 27% to 100%. Carried items stay visible. Detection and grabs still work.
-  - While opening the cage, waking a teammate or treating injuries, your minimum visibility is the square root of rescue progress. At one quarter, you are at least 50% visible. At halfway, the minimum is about 70.7%, so the display reads at least 71%. Other timed actions such as eating or pushing a bottle reveal you immediately. When the action ends, you can fade again.
+  - At halfway through any timed action you are about 58% visible, reaching 100% at completion. Simply aiming, tapping to pick up an item or carrying one does not reveal you, and you fade again once the action ends.
   - Fading stops while held, caged, stunned, dead, used as a Puppeteer disguise, in a container, in a pipe or in a duel. You can still struggle when conscious and held.
 - **Wildcard** — Switch skills every 30 seconds. Wisp and Tarot Reader can appear if enabled and no one started with that role. Some turns have no skill. Switching skills or reviving preserves cooldowns and remaining reserves.
 - **Medium** — With empty hands, tap **Taunt** (F) to leave your body, even in the cage. Your own body is purple. Eligible corpses glow teal through walls. Move within 0.75 m with a clear path and tap **F** to return or possess a corpse. Your own body takes priority. Possession or timeout kills your original body. Changing bodies while alive preserves your current Fullness, reserve and cage count. You start with 16 seconds by default. Each use requires 4 seconds to start and costs at least 3 seconds. Refilling starts immediately on return or possession, restoring 1 second every 3 seconds. With **4 seconds or more** left you can leave again immediately. With 3 seconds left, wait 3 seconds.
   - **Second life.** If you are a Medium at your first death of the round, wait until you control the ghost. Fly within **0.75 m** of another rat’s unoccupied teal corpse with a clear path, then press **F**. You cannot use your own corpse. You return there with a new rat’s starting Fullness. You spend no spirit reserve and the revive circle keeps all its remaining uses.
   - Reviving at the circle or through **The Angel** first uses up this one chance. If you die a second time, you cannot use **Second life** again. Returning to your living body or changing bodies while alive preserves the chance. Dying when your spirit reserve runs out counts as a death. A Wildcard must have the Medium skill at the first death.
-- **Shaman** — While free, call lightning across the map to make the chef drop what they're holding. Every stunned rat wakes up, and one that was stunned in a trap breaks loose too. Injuries and poison stay. A chef in a duel is unaffected.
+- **Shaman** — While free, call lightning across the map to make the chef (and any robot chef) drop what they're holding. A chef who drops an item or rat is stunned for 1s by default (0–2s) and cannot move or grab again until it ends. Every stunned rat wakes up, and one that was stunned in a trap breaks loose too. Injuries and poison stay. A chef in a duel is unaffected.
 - **Magician** — Spend 15% Fullness to swap with a random teammate, even while caught, caged or carrying an item. An eligible Mole can be chosen. Rats in a duel cannot. Both rats drop any items at their own starting spots before they move. If the swap fails, you keep your items and Fullness.
 
 In the cage, Medium, Magician and Tarot Reader can use their skills. Wildcard follows the current skill.
@@ -349,8 +350,8 @@ All eight chef styles start on. At the start, the chef has up to 8 seconds to ch
   - **Follow a ping.** With empty hands, face an active ping and move toward it on the ground. Walking and crouch-walking acceleration increase by 25%. The marker stays where the rat was seen. Multiple markers do not stack. The boost ends if you stop, move sideways, back up, leave the ground, pick something up or let the marker expire.
   - **Replace a Mole.** Hold a different conscious rat and tap **Sprint**. The new Mole stays in your hands and inherits the remaining ping cooldown. Press **E** to let them go. The old pings can no longer be used to teleport. The former Mole returns to the rat team with their original role and its remaining cooldown.
   - **If the Mole dies**, the Shepherd gets a notice. The ping cooldown resets immediately and any pending teleport ends. A disconnect or stun does not count as death. If the Mole revives before being replaced, they keep the role.
-  - **As the Mole**, you win or lose with the chef. You can still be caged, get hurt, go hungry and die. While free outside the cage, press **Taunt** (F or D-pad Right) to ping visible free rats. You and the Shepherd see fixed markers for the longest of three durations — 3 seconds, **Teleport window after ping (s)** or Echo’s **Echo mark time (s)**. You also see their names. In tight spaces, only the direction icon may fit. A miss shows “No rats in sight” and still starts the cooldown.
-  - **Eat to ping sooner.** Each 10% of Fullness a food normally restores cuts 1 second off the current ping cooldown. A 50% meal saves up to 5 seconds, even when you are full. Finish the food to get the benefit. Extra time never carries over.
+  - **As the Mole**, you win or lose with the chef. You can still be caged, get hurt, go hungry and die. While free outside the cage, press **Taunt** (F or D-pad Right) to ping visible free rats. You and the Shepherd see fixed markers for the longest of three durations — 3 seconds, **Teleport window after ping (s)** or Echo’s **Echo mark time (s)**. You also see their names. In tight spaces, only the direction icon may fit. A miss shows “No rats in sight”, starts no cooldown and keeps any active teleport window.
+  - **Eat to ping sooner.** Finishing food cuts the remaining ping cooldown by the same percentage as the food’s Fullness value—for example, a 50% meal halves 20s left to 10s, even when you are full, and a 100% meal makes ping ready immediately. Letting go early doesn’t count, and eating while ready never carries over.
 - **Hunter** — Tap **Sprint** to start a Hunt lasting 20 seconds by default. Follow fresh pawprints with empty hands for a base acceleration boost of 25% by default. You can look straight ahead as you run. Crossing tracks, running against them or carrying something gives no trail boost. You can still grab any rat.
   - **Analyze track.** With empty hands, move close to a visible pawprint and aim near it. When **Analyze track** appears, tap **Use** (E by default). Follow the prompt if you use a controller. If you see an object prompt, aim away from that object. Walls block prints. If you miss or the rat is already hiding, try again. You get one successful analysis per Hunt.
   - Only the chef sees the prints and markers. The first marker shows where the rat that left the print is **now**, even if it has rounded a corner. You get two more readings 3 and 6 seconds later. Each marker stays in place for about 1.5 seconds as the rat moves on. All readings stop when Hunt ends.
