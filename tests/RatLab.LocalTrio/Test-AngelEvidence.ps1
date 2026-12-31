@@ -53,9 +53,12 @@ function New-AngelLog([string]$Role, [string]$First, [string]$Second, [string]$N
         } else {
             $current = if ($Role -eq $partner) { $body } else { $caster }
             $title = if ($secondRound) { '天使' } else { '太阳' }
-            $effect = if ($secondRound) { "${partner}复活了" } else { "${pilot}的饱食度回满了" }
+            $effect = if ($secondRound) { '复活了' } else { '饱食度回满了' }
+            $shown = if ($secondRound) { $partner } else { $pilot }
+            $heading = if ($Role -eq $shown) { '你' } else { $shown }
+            $by = if (!$secondRound) { '-' } elseif ($Role -eq $pilot) { '由你抽的' } else { "由 $pilot 抽的" }
             $lines += "angelCanvas r=$r viewer=$current caster=$caster target=$caster revived=$linked " +
-                "heading=${pilot}给自己抽牌 title=$title effect=$effect vertices=96"
+                "heading=$heading title=$title effect=$effect by=$by vertices=96"
             $lines += "angelCard r=$r actor=$current seen=1 wire=$([int]($Role -ne 'host')) card=$card reveal=$card " +
                 "until=$r.875 face=$card flashed=False view=rat partner=$linked"
         }
@@ -214,8 +217,8 @@ foreach ($wrong in (@($ids[1].Value,$ids[2].Value,$ids[3].Value,'0') | Select-Ob
 }
 Test-SeatRejection $revived 'angelCanvas r=2 ' 'missingCanvas r=2 ' 'named Angel canvas 2'
 Test-SeatRejection $revived '(angelCard r=2 .*?face=)15 flashed=False view=rat' '${1}0 flashed=False view=none' 'mouse result 2'
-Test-SeatRejection $reader,$revived '(angelCanvas r=2 .*?effect=)\S+' ('${1}' + $reader + '复活了') 'named Angel canvas 2'
-Test-SeatRejection $reader,$revived '(angelCanvas r=2 .*?heading=)\S+' ('${1}' + $revived + '给自己抽牌') 'named Angel canvas 2'
+Test-SeatRejection $reader,$revived '(angelCanvas r=2 .*?heading=)\S+' ('${1}' + $reader) 'named Angel canvas 2'
+Test-SeatRejection $reader,$revived '(angelCanvas r=2 .*? by=).+? vertices=' ('${1}由 ' + $revived + ' 抽的 vertices=') 'named Angel canvas 2'
 Test-SeatRejection host '(angelDraw r=2 .*?caster=)(\d+)( .*?partner=)\d+' '${1}${2}${3}${2}' 'Wrong Angel partner 2'
 Test-SeatRejection host 'OK angel score and altar unchanged' 'OK unchecked' 'score check 1'
 Test-SeatRejection $roles 'OK same pre-draw original scores on all peers' 'OK skipped' 'pre-draw snapshot 1'

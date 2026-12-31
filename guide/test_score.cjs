@@ -578,8 +578,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.match(tarot.counter, /高塔.*厨师仍会收到现场警报/);
   assert.match(tarot.play, /替队友抽牌.*目标 · 玩家名/);
   assert.match(tarot.play, /谁给谁抽牌.*实际生效的对象姓名.*只有配对双方.*正数.*舍入为 0/);
-  assert.match(html, /小麦分给你 10 点.*你分给小麦 10 点.*你和小麦现在一样饱/);
-  assert.doesNotMatch(html, /__LOVERS_|小麦分给你 [+-]|你分给小麦 [+-]/);
+  assert.match(html, /平分后你多了 10 点.*平分后你少了 10 点.*现在一样饱/);
+  assert.doesNotMatch(html, /__LOVERS_|平分后你[多少]了 [+-]/);
   const reveal = find("tarot.draw").atoms.find(atom => atom.op === "reveal_card");
   assert.match(reveal.effect, /鼠队、内鬼和普通幽灵都能看牌.*厨师看不到.*谁给谁抽.*只有配对双方/);
   assert.match(tarot.counter, /没有搭档时补抽.*教皇在笼内外都能开门.*没有有效牌时不出牌，不扣冷却.*14 张中等概率/);

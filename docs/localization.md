@@ -115,7 +115,7 @@
 | 死神、恶魔、世界 | Death, The Devil, The World | 分别对应死亡、移到厨师身边和完成一项已揭晓任务。核对 [tarot.tsv](../src/RatLab.Advanced/Text/tarot.tsv) 的 `.name` 和 `.effect` |
 | 魔术师、星星 | The Magician, The Star | 牌面用 `magician.name`，职业名用 `job.magician`。魔术师牌交换位置，星星只移动受牌鼠 |
 | 愚者、恋人 | The Fool, The Lovers | 愚者的假面只露出牌名和图案，效果行留空。恋人无搭档时补抽 |
-| 恋人 · 平分饱食度 | The Lovers · Split Fullness | `lovers.split` 用于实际配对。本人收到用 `lovers.gain`，分出用 `lovers.give`，取整为零用 `lovers.equal`。其他收件人用 `lovers.effect`，只显示两人姓名和结果，不显示点数 |
+| 恋人 · 平分饱食度 | The Lovers · Split Fullness | `lovers.split` 用于实际配对。本人收到用 `lovers.gain`，分出用 `lovers.give`。取整为零和其他收件人都用 `lovers.effect`，不显示点数 |
 | 进厨房猜碗 | Play Three Bowls | `action.gamble` 提示起手。厨师看 `bowl.choose` 和 `bowl.chase`。只有鼠能看到自己的碗号。默认揭碗 6 秒，追抓 2 秒 |
 | 你被赌徒选中了、准备猜碗 | The Gambler picked you, Get ready to guess | 入场鼠看到 `bowl.warn-rat` 和 `bowl.secret`，厨师看到 `bowl.warn-chef` |
 | 松开方向键，别让碗动 | Release the movement keys to keep the bowl still. | 入碗鼠仍有移动输入时，键盘用 `bowl.release-keys`，手柄用 `bowl.release-stick`。回中后换成 `bowl.move`，不加时 |

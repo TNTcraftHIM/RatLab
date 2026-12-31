@@ -253,8 +253,8 @@ def build(out=None):
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings))}
-    for key in ("gain", "give", "equal"):
-        facts[f"__LOVERS_{key.upper()}__"] = escape(deck["lovers." + key][0].format("小麦", 10))
+    for key in ("gain", "give", "effect"):
+        facts[f"__LOVERS_{key.upper()}__"] = escape(deck["lovers." + key][0].format(10))
     html = (HERE / "template.html").read_text(encoding="utf-8")
     for token, fact in facts.items():
         if token not in html:

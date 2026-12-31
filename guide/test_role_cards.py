@@ -70,27 +70,25 @@ class RoleCardTests(unittest.TestCase):
                 self.assertIn("other 14 faces with equal odds", details)
                 self.assertEqual([tuple(t.text for t in face.findall("strong/span")) for face in faces],
                                  [pair for key, pair in deck.items() if key.endswith(".name")])
-                self.assertIn("谁给谁抽牌", details)
+                self.assertIn("谁受影响、是谁抽的", details)
                 self.assertIn("幽灵抽一次", details)
                 ghost = "".join(card.findall("p[@class='tip']")[-1].itertext())
                 self.assertIn("默认 2%", ghost)
                 self.assertIn("All other results are The Fool", ghost)
                 self.assertIn("without using up a circle revival", ghost)
                 self.assertIn("Only the paired rats", details)
-                for key in ("gain", "give", "equal"):
+                for key in ("gain", "give", "effect"):
                     zh, en = deck["lovers." + key]
-                    self.assertIn(zh.format("小麦", 10), details)
-                    self.assertIn(en.format("Pip", 10), details)
+                    self.assertIn(zh.format(10), details)
+                    self.assertIn(en.format(10), details)
                 self.assertIn("只显示平分结果", details)
-                self.assertNotRegex(details, r"(小麦|Pip) [+-]10|[+-]10 (点|Fullness)")
-                effects = []
-                for key, pair in deck.items():
-                    if not key.endswith(".effect"):
-                        continue
-                    first = ("被复活的队友", "The teammate") if key == "angel.effect" else ("受牌鼠", "The recipient")
-                    other = ("另一只鼠", "another rat")
-                    effects.append(tuple(line.format(a, b) for line, a, b in zip(pair, first, other)))
-                self.assertEqual([tuple(t.text for t in face.findall("span")) for face in faces], effects)
+                self.assertNotRegex(details, r"[+-]10 (点|Fullness)|(gained|lost) [+-]")
+                shown = {face.find("strong/span").text: tuple(t.text for t in face.findall("span")) for face in faces}
+                self.assertEqual(shown["太阳"], ("受牌鼠饱食度回满了", "The recipient filled up."))
+                self.assertEqual(shown["星星"], ("受牌鼠到另一只鼠身旁现身了", "The recipient went to another rat in a flash."))
+                self.assertEqual(shown["魔术师"], ("受牌鼠和另一只鼠交换了位置", "The recipient and another rat swapped places."))
+                self.assertEqual(shown["天使"], ("被复活的队友复活了", "The teammate came back to life."))
+                self.assertEqual(shown["愚者"], deck["fool.effect"])
             numbers = {} if role == "job.none" else budget.own_numbers(role.split(".")[1])
             for i, lang in enumerate(("zh", "en")):
                 with self.subTest(role=role, language=lang):

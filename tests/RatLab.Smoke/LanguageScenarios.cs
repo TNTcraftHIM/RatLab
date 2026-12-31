@@ -185,22 +185,30 @@ internal static partial class Scenarios
     private static void CheckRoleIntros(TextTable intro, TextTable hud, bool chinese)
     {
         var tarot = new TextTable(_advanced.GetType(), "tarot");
-        foreach (var key in new[] { "target.ally", "star.effect", "magician.effect" })
+        // The HUD stacks the player, the partner and the effect. Read top to bottom they must form one sentence.
+        string Card(string card, string link = null)
         {
-            string line = tarot.Format(key, "Mika", "Lou");
-            Require(line.Contains("Mika") && line.Contains("Lou") && !line.Contains("%"),
-                $"{key} names both players without personal changes ({(chinese ? "Chinese" : "English")})");
+            string line = "Mika " + (link == null ? "" : tarot.Format(link, "Lou") + " ") + tarot[card + ".effect"];
+            return chinese ? line.Replace(" ", "") : line;
         }
-        Require(tarot.Format("angel.effect", "Mika").Contains("Mika"), "Angel names the revived rat");
+        Require(Card("sun") == (chinese ? "Mika饱食度回满了" : "Mika filled up.") &&
+            Card("angel") == (chinese ? "Mika复活了" : "Mika came back to life.") &&
+            Card("magician", "partner.and") == (chinese ? "Mika和Lou交换了位置" : "Mika and Lou swapped places.") &&
+            Card("star", "partner.beside") == (chinese ? "Mika到Lou身旁现身了" : "Mika went to Lou in a flash.") &&
+            Card("lovers", "partner.and") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full."),
+            "a card's lines read as one sentence that says who it affected");
+        foreach (var card in new[] { "sun", "moon", "tower", "hangedman", "death", "devil", "world", "magician", "star", "hierophant", "angel" })
+            Require(!tarot[card + ".effect"].Contains("{"), $"{card} leaves the player's name to its own line");
+        Require(tarot["target.you"] == (chinese ? "你" : "You") && tarot["partner.you"] == (chinese ? "你" : "you") &&
+            tarot["caster.you"] == (chinese ? "由你抽的" : "Drawn by you") &&
+            tarot.Format("caster.by", "Mika") == (chinese ? "由 Mika 抽的" : "Drawn by Mika"),
+            "the viewer is always addressed as you");
         Require(tarot["lovers.name"] == (chinese ? "恋人" : "The Lovers") &&
             tarot["lovers.split"] == (chinese ? "恋人 · 平分饱食度" : "The Lovers · Split Fullness"),
             "the ordinary Lovers face and the confirmed split have distinct titles");
-        Require(tarot.Format("lovers.gain", "Lou", 12) == (chinese ? "Lou分给你 12 点" : "Lou gave you 12 Fullness.") &&
-            tarot.Format("lovers.give", "Mika", 12) == (chinese ? "你分给Mika 12 点" : "You gave Mika 12 Fullness."),
-            "both personal captions name only the other rat and use unsigned amounts");
-        Require(tarot.Format("lovers.equal", "Lou") == (chinese ? "你和Lou现在一样饱" : "You and Lou are equally full.") &&
-            tarot.Format("lovers.effect", "Mika", "Lou") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full."),
-            "a rounded zero and an observer's summary omit the transfer amount");
+        Require(tarot.Format("lovers.gain", 12) == (chinese ? "平分后你多了 12 点" : "shared Fullness. You gained 12.") &&
+            tarot.Format("lovers.give", 12) == (chinese ? "平分后你少了 12 点" : "shared Fullness. You lost 12."),
+            "both personal captions tell the viewer their own unsigned change");
         void CheckLine(string key)
         {
             string line = intro.Format(key, "[Skill]", "[Use]", 17, 4);
