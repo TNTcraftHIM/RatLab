@@ -22,7 +22,7 @@
 ## 每种内容都要做
 
 1. **改了对局消息就更新[协议](protocol.md)。** 全员版本必须完全一致，所以不用写兼容旧版的代码。对局频道名带完整版本号，换版本时自己会变，不用手工改。
-2. **客机发给房主的新消息，长度不能和已有的相同。** [Session.cs](../src/RatLab.Advanced/Network/Session.cs) 只按长度分辨消息。[成品检查](../tests/RatLab.ContractCheck/Program.cs)会查，要有游戏文件才能跑。
+2. **新消息先在 [Message](../src/RatLab.Advanced/Network/Message.cs) 里占一个种类。** 收发两端都写在 [Session.cs](../src/RatLab.Advanced/Network/Session.cs)，正文读写的顺序要一致。登记的职业用不着加，直接用 `Send` 和 `Signal`。[成品检查](../tests/RatLab.ContractCheck/Program.cs)会查，要有游戏文件才能跑。
 3. 玩法和数值写进[游戏手册](design.md)，改动写进[变更记录](../CHANGELOG.md)。数值写明来源。
 
 ## 老鼠职业

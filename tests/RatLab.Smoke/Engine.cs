@@ -29,7 +29,10 @@ public static class UiProbe
     public static Func<RatController, float> CareProgress, CareElapsed;
     public static Func<PlayerController, float> TrapRemaining;
     public static Func<RatController, double> InjuryStart;
-    public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held;
+    public static Func<RatController, bool> CanTreatSelf, CueDone, UntrapDone, Held, Poisoned;
+    public static Func<RatController, float> PoisonLeft;
+    // The smear is a networked vanilla decal. A scenario only says whether the next trap to spring wears one.
+    public static bool CoatNextTrap;
     public static Func<Mousetrap, bool> Locked;
     public static Action<ulong, ulong, double, byte, byte> RequestCare;
     public static byte CableOrder;
@@ -97,6 +100,7 @@ public static class UiProbe
     public static readonly List<(ulong Chef, ulong Rat, double At, bool Seen)> ScoutSight = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
+    public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point, float Signal)> ExileRings = new();
     public static UnityEngine.Transform DuelRoom;
     public sealed class AwayMark
     {
@@ -147,7 +151,7 @@ namespace BepInEx.Configuration
             }
         }
     }
-    public class ConfigDescription { public ConfigDescription(string description, object constraint) { } }
+    public class ConfigDescription { public ConfigDescription(string description, object constraint = null) { } }
     public class AcceptableValueRange<T> { public AcceptableValueRange(T min, T max) { } }
     public class ConfigFile
     {
@@ -198,7 +202,11 @@ namespace BepInEx
             MinimumVersion = new Version(version);
         }
     }
-    public class BaseUnityPlugin : UnityEngine.TestObject { public Configuration.ConfigFile Config = new(); }
+    public class BaseUnityPlugin : UnityEngine.TestObject
+    {
+        public Configuration.ConfigFile Config = new();
+        public PluginInfo Info { get; set; }
+    }
 }
 namespace UnityEngine.InputSystem
 {
@@ -222,6 +230,8 @@ namespace UnityEngine
 {
     public enum FindObjectsSortMode { None }
     public enum FindObjectsInactive { Exclude, Include }
+    public class Texture : Object { }
+    public struct Rect { }
     public class Object
     {
         private static int _nextId;
@@ -357,7 +367,7 @@ namespace UnityEngine
         public void SetParent(Transform owner, bool worldPositionStays) => parent = owner;
         public Transform parent;
         public string name;
-        public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
+        public Vector3 position, localPosition, eulerAngles, localScale = Vector3.one, forward = new(0, 0, 1), right = new(1);
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation, localRotation;
         public void SetPositionAndRotation(Vector3 point, Quaternion facing)
@@ -502,6 +512,11 @@ namespace UnityEngine
         public static Vector3 operator /(Vector3 a, float n) => new(a.x / n, a.y / n, a.z / n);
         public static float Distance(Vector3 a, Vector3 b) => (float)Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2));
         public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
+        public static float Angle(Vector3 a, Vector3 b)
+        {
+            float lengths = a.magnitude * b.magnitude;
+            return lengths < 1e-15f ? 0 : (float)(Math.Acos(Mathf.Clamp(Dot(a, b) / lengths, -1, 1)) * 180 / Math.PI);
+        }
         public static Vector3 Cross(Vector3 a, Vector3 b) => new(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
         public float magnitude => (float)Math.Sqrt(sqrMagnitude);
         public Vector3 normalized => magnitude > 0 ? this * (1 / magnitude) : default;
@@ -648,6 +663,7 @@ namespace UnityEngine
         public static float Max(float a, float b) => Math.Max(a, b);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static float Clamp(float value, float min, float max) => Max(min, Min(max, value));
+        public static float Repeat(float t, float length) => Clamp(t - (float)Math.Floor(t / length) * length, 0, length);
     }
 }
 namespace Unity.Collections

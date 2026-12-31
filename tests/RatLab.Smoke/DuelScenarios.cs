@@ -10,8 +10,6 @@ internal static partial class Scenarios
 {
     private static readonly Vector3 ChefHome = new(3, 0, 4);
     private static readonly Vector3 RatHome = new(3, 0, 8);
-    private static readonly int RecallAt = sizeof(uint) + System.Runtime.InteropServices.Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32();
-
     private static ConfigEntry<bool> StyleOption(ChefStyle style) =>
         (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())];
 
@@ -35,7 +33,7 @@ internal static partial class Scenarios
         CheckGunRecallGuards();
         CheckGunRecallGuest();
         CheckGunRecallRecovery();
-        CheckChallengeAim(ChefStyle.Gunslinger);
+        CheckChallengeAim();
         CheckDuelWin();
         CheckDuelLoss();
         CheckDuelLastShot();
@@ -65,9 +63,6 @@ internal static partial class Scenarios
         Chef.RightArmTransform.position = ChefHome + new Vector3(.25f, 1f);
         Chef.BodyTargetTransform.position = ChefHome + Vector3.up;
         Runner.CharacterController.transform.position = RatHome;
-        // The stock rat is twice the size of its local capsule, so its body radius is 0.1 m.
-        foreach (var rat in Game.RatControllers)
-            rat.CharacterController.transform.localScale = new Vector3(2, 2, 2);
         var gun = new GunInteractable(0);
         gun.BulletCountVar.Value = bullets;
         GunInteractable.InScene = new[] { gun };
@@ -313,8 +308,8 @@ internal static partial class Scenarios
         Request(3, 0);
         var recalled = Snapshot(Chef);
         var state = Decode<Frame>(recalled);
-        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, RecallAt) == state.GunRecallUntil &&
-            state.Tuning.GunRecallCd == 180 && gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
+        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, At<Frame>(nameof(Frame.GunRecallUntil))) == state.GunRecallUntil &&
+            Locked().GunRecallCd == 180 && gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
             "the recipient gets the opening 180-second setting and private deadline");
         pickup.Drop(Chef);
         int before = Bus.Sent.Count;
@@ -342,7 +337,7 @@ internal static partial class Scenarios
             PressShift();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
-                request.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })) &&
+                request.Bytes.SequenceEqual(Command(0)) &&
                 !Chef.HeldObject && pickup.Sends == 0, "the guest requests recall with one normal action and waits for ownership");
             messages.Inject(0, recalled);
             PressShift();
@@ -446,18 +441,17 @@ internal static partial class Scenarios
         Require(Chef.HeldObject == gun.Pickup && gun.Pickup.Pickups == 3 && Last(Chef).Wait == 84.5f &&
             Last(Chef).GunRecallUntil == start + 65.5, "recalling again at its deadline leaves the duel timer untouched");
         var next = StartDuelRound();
-        Require(Last(Chef).GunRecallUntil == 0 && Last(Chef).Wait == 0 && Last(Chef).Tuning.GunRecallCd == 90 &&
+        Require(Last(Chef).GunRecallUntil == 0 && Last(Chef).Wait == 0 && Locked().GunRecallCd == 90 &&
             next.Pickup.Pickups == 1, "a new round clears both timers, restores the preset and grants the new map's gun once");
     }
 
-    private static void CheckChallengeAim(ChefStyle style)
+    private static void CheckChallengeAim()
     {
         var gun = StartDuelRound(3);
-        Require(Last(Chef).Style == style, "the aim check uses the intended host-selected chef style");
+        Require(Last(Chef).Style == ChefStyle.Gunslinger, "the aim check uses the intended host-selected chef style");
         AsGuest(Chef, messages =>
         {
-            if (style == ChefStyle.Gunslinger)
-                gun.SetOwner(Chef.OwnerClientId);
+            gun.SetOwner(Chef.OwnerClientId);
             AimAt(ChefHome + new Vector3(0, 1.6f, 4));
             var eye = Chef.CameraPositionTransform.position;
             Collider At(RatController rat, float side, float depth)
@@ -472,7 +466,7 @@ internal static partial class Scenarios
                 PressShift();
                 Require(expected ? messages.Sent.Count == sent + 1 &&
                     messages.Sent.Last().Bytes.SequenceEqual(DuelPacket(expected.NetworkObjectId)) :
-                    messages.Sent.Count == sent, $"{style}: {reason}");
+                    messages.Sent.Count == sent, reason);
             }
 
             // GunRange uses radius 0.1 m. The clear gap to the crosshair is measured from its surface.
@@ -786,27 +780,6 @@ internal static partial class Scenarios
         }, entered);
     }
 
-    private static byte[] DuelPacket(ulong target, byte shot = 0, double until = 0)
-    {
-        var lens = GameCamera.instance.Cam.transform;
-        var request = new DuelRequest
-        {
-            Target = target,
-            X = lens.position.x,
-            Y = lens.position.y,
-            Z = lens.position.z,
-            Dx = lens.forward.x,
-            Dy = lens.forward.y,
-            Dz = lens.forward.z,
-            Shot = shot,
-            Until = until
-        };
-        using var packet = new FastBufferWriter(45, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in request);
-        return packet.Data;
-    }
-
     // The owner has carried the same physical gun into the arena. Give its rigidbody residual motion.
     private static void GunInArena(GunInteractable gun)
     {
@@ -942,10 +915,9 @@ internal static partial class Scenarios
         int before = Bus.Sent.Count;
         Bus.Inject(3, start, TestProtocol.PreviousChannel);
         Bus.Inject(1, start);
-        Bus.Inject(3, start.Take(37).ToArray());
         Bus.Inject(3, DuelPacket(Scout.NetworkObjectId));
         var falseEye = (byte[])start.Clone();
-        BitConverter.GetBytes(88f).CopyTo(falseEye, sizeof(uint) + sizeof(ulong));
+        BitConverter.GetBytes(88f).CopyTo(falseEye, At<PressMessage>(nameof(PressMessage.X)));
         Bus.Inject(3, falseEye);
         var changedTarget = GunTarget(Scout);
         changedTarget.bounds = Obstruction(2).bounds;
@@ -954,7 +926,7 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { GunTarget(Runner), Obstruction(1.25f) };
         Bus.Inject(3, start);
         Require(Bus.Sent.Count == before && !UiProbe.DuelRoom && Last(Chef).Wait == 0,
-            "the host rejects old, wrong-owner, truncated, retargeted, displaced and obstructed requests for free");
+            "the host rejects old, wrong-owner, retargeted, displaced and obstructed requests for free");
         GunRange.Objects = new[] { GunTarget(Runner) };
         Bus.Inject(3, start);
         Runner.caged = true;
@@ -1175,7 +1147,7 @@ internal static partial class Scenarios
             AsGuest(Scout, messages =>
             {
                 var frame = Decode<Frame>(UiProbe.LocalFrame);
-                Require(UiProbe.DuelRoom && frame.Duel.Ammo == shots && frame.Tuning.DuelShots == shots,
+                Require(UiProbe.DuelRoom && frame.Duel.Ammo == shots && Locked().DuelShots == shots,
                     "a spectator joining mid-duel accepts the shot limit from its first frame");
             }, active);
         }

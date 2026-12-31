@@ -49,18 +49,18 @@ public partial class SessionTests
             Assert.Equal(TestProtocol.Channel, packet.Channel);
             Assert.Equal(7ul, packet.Id);
             Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
-            Assert.Equal(40, packet.Bytes.Length);
+            Assert.Equal(Size<Cast>(), packet.Bytes.Length);
             Assert.Equal(epoch, BitConverter.ToUInt32(packet.Bytes, 0));
-            Assert.Equal(24, BitConverter.ToInt32(packet.Bytes, 4));
-            Assert.Equal(CareActor, BitConverter.ToUInt64(packet.Bytes, 8));
-            Assert.Equal(123.25, BitConverter.ToDouble(packet.Bytes, 16));
+            Assert.Equal(24, BitConverter.ToInt32(packet.Bytes, At<Cast>(nameof(Cast.Kind))));
+            Assert.Equal(CareActor, BitConverter.ToUInt64(packet.Bytes, At<Cast>(nameof(Cast.Actor))));
+            Assert.Equal(123.25, BitConverter.ToDouble(packet.Bytes, At<Cast>(nameof(Cast.Start))));
         });
         var wire = Bus.Sent[0].Bytes;
-        Assert.Equal(16_777_215f, BitConverter.ToSingle(wire, 24));
-        Assert.Equal(4f, BitConverter.ToSingle(wire, 28));
-        Assert.Equal(3f, BitConverter.ToSingle(wire, 32));
-        Assert.Equal(0f, BitConverter.ToSingle(wire, 36));
-        Assert.Equal(new byte[16], Bus.Sent[1].Bytes[24..]);
+        Assert.Equal(16_777_215f, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.X))));
+        Assert.Equal(4f, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Y))));
+        Assert.Equal(3f, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Z))));
+        Assert.Equal(0f, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Yaw))));
+        Assert.Equal(new byte[16], Bus.Sent[1].Bytes[At<Cast>(nameof(Cast.X))..]);
         ReconnectAsClient();
         Bus.Inject(0, Encode(epoch, Match with { Actor = CareActor }));
         Bus.Inject(0, wire, PreviousChannel);
@@ -107,7 +107,7 @@ public partial class SessionTests
         Bus.Inject(0, Encode(epoch, Match with { Actor = CareActor, TrapMeters = 12 }));
         foreach (var packet in Bus.Sent)
         {
-            Assert.Equal(86.625, BitConverter.ToDouble(packet.Bytes, 16));
+            Assert.Equal(86.625, BitConverter.ToDouble(packet.Bytes, At<Cast>(nameof(Cast.Start))));
             Bus.Inject(0, packet.Bytes);
         }
         Assert.Equal(states, FieldEffects.Events);
@@ -143,8 +143,8 @@ public partial class SessionTests
         {
             var packets = Bus.Sent.FindAll(packet => packet.Id == id);
             Assert.Equal(2, packets.Count);
-            Assert.Equal(26, BitConverter.ToInt32(packets[0].Bytes, 4));
-            Assert.Equal(25, BitConverter.ToInt32(packets[1].Bytes, 4));
+            Assert.Equal(26, BitConverter.ToInt32(packets[0].Bytes, At<Cast>(nameof(Cast.Kind))));
+            Assert.Equal(25, BitConverter.ToInt32(packets[1].Bytes, At<Cast>(nameof(Cast.Kind))));
             Assert.Equal(Encode(epoch, hold), packets[0].Bytes);
             Assert.Equal(Encode(epoch, end), packets[1].Bytes);
         }
@@ -170,7 +170,7 @@ public partial class SessionTests
         {
             var packets = Bus.Sent.FindAll(packet => packet.Id == id);
             Assert.Equal(2, packets.Count);
-            Assert.Equal(27, BitConverter.ToInt32(packets[0].Bytes, 4));
+            Assert.Equal(27, BitConverter.ToInt32(packets[0].Bytes, At<Cast>(nameof(Cast.Kind))));
             Assert.Equal(Encode(epoch, left), packets[0].Bytes);
             Assert.Equal(Encode(epoch, back), packets[1].Bytes);
         }

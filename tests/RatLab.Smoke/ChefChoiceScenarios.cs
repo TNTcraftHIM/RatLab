@@ -187,23 +187,24 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Request(3, 4);
         var aimOffer = Effects(before, EffectKind.ChefChoice).Single().Bytes;
-        var aim = DuelPacket(Runner.NetworkObjectId);
-        Runner.caged = true;
+        var aim = DuelPacket(0);
+        var target = GunRange.Objects;
+        GunRange.Objects = Array.Empty<Collider>();
         Bus.Inject(3, aim);
         Request(3, 2);
         Require(Last(Chef).Style == ChefStyle.Gambler && Last(Chef).Wait == 0 && Last(Chef).Exile.Empty,
-            "a target lost during transit cannot confirm Exiler on the host");
-        Runner.caged = false;
+            "a spot the host cannot find leaves the Exiler offer open");
+        GunRange.Objects = target;
         AsGuest(Chef, messages =>
         {
             messages.Inject(0, aimOffer);
             PressShift();
-            Require(messages.Sent.Single().Bytes.SequenceEqual(aim), "the guest sees a valid target before the host rechecks");
+            Require(messages.Sent.Single().Bytes.SequenceEqual(aim), "the guest sees a valid spot before the host rechecks");
             messages.Inject(0, opening);
             UiProbe.ChefSlot = 2;
             Tick(Time.time);
             Require(messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(
-                BitConverter.GetBytes(_epoch).Concat(new byte[] { 2 })), "a rejected aim keeps the guest's original offer");
+                Command(2)), "a rejected aim keeps the guest's original offer");
         }, opening);
         GunRange.Objects = null;
         GunInteractable.InScene = Array.Empty<GunInteractable>();
@@ -304,16 +305,16 @@ internal static partial class Scenarios
             }
             messages.Inject(1, offer);
             var wrong = (byte[])offer.Clone();
-            BitConverter.GetBytes(Chef.NetworkObjectId + 1).CopyTo(wrong, 8);
+            BitConverter.GetBytes(Chef.NetworkObjectId + 1).CopyTo(wrong, At<Cast>(nameof(Cast.Actor)));
             messages.Inject(0, wrong);
             foreach (double until in new[] { double.NaN, double.PositiveInfinity, Time.time, Time.time + 90d })
             {
                 var invalid = (byte[])offer.Clone();
-                BitConverter.GetBytes(until).CopyTo(invalid, 16);
+                BitConverter.GetBytes(until).CopyTo(invalid, At<Cast>(nameof(Cast.Start)));
                 messages.Inject(0, invalid);
             }
             var unknown = (byte[])offer.Clone();
-            BitConverter.GetBytes((float)ChefStyle.Gambler + 1).CopyTo(unknown, 32);
+            BitConverter.GetBytes((float)ChefStyle.Gambler + 1).CopyTo(unknown, At<Cast>(nameof(Cast.Z)));
             messages.Inject(0, unknown);
             SendSlot(2);
             Require(messages.Sent.Count == 0, "a peer, wrong body, invalid deadline or unknown style cannot enable the guest's number keys");
@@ -321,7 +322,7 @@ internal static partial class Scenarios
             SendSlot(2);
             var selection = messages.Sent.Single();
             Require(selection.Channel == TestProtocol.Channel && selection.Id == NetworkManager.ServerClientId &&
-                selection.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 2 })),
+                selection.Bytes.SequenceEqual(Command(2)),
                 "the guest submits the slot to the server without a client-supplied identity or style");
             Draw();
             Require(UiProbe.Style == (int)ChefStyle.Listen, "the guest waits for the authoritative style change");
@@ -347,7 +348,7 @@ internal static partial class Scenarios
             Tick(Time.time);
             var cast = messages.Sent.Single();
             Require(cast.Id == NetworkManager.ServerClientId &&
-                cast.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })),
+                cast.Bytes.SequenceEqual(Command(0)),
                 "a guest whose server did not answer still has the normal primary action");
         }, opening);
     }

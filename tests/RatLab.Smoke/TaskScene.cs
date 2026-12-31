@@ -139,6 +139,8 @@ namespace Unity.Netcode
         private static ulong _nextActor = 5000;
         public bool DontDestroyWithOwner;
         public NetworkBehaviour Child;
+        public bool IsSpawned => Child.IsSpawned;
+        public ulong NetworkObjectId => Child.NetworkObjectId;
         public Transform transform => Child.transform;
         public T GetComponent<T>() where T : class => Child as T;
         public void SpawnWithOwnership(ulong owner, bool destroyWithScene)

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLES = sorted(table for root in ("src", "extensions") for table in (ROOT / root).glob("*/Text/*.tsv"))
 TOKEN = re.compile(
     r"\{[0-9]+(?::[^{}\t<>]+)?\}"             # InvariantCulture arguments, including precision
-    r"|\{[a-z][a-z0-9-]*\}"                   # The key and the numbers of a role, by name
+    r"|\{[A-Za-z][\w-]*\}"                   # The keys and the numbers of a role, by name
     r"|<(/?)([a-zA-Z][\w-]*)(=[^<>{}]+)?>"    # Paired TMP tags
     r"|[{}%]|<(?=/?[a-zA-Z])"                 # Literal percent or malformed syntax
 )
@@ -59,7 +59,10 @@ def role_numbers(code):
 ROLES = built_in_roles(sources())
 ROLE_TABLES = {ROOT / f"src/RatLab.Advanced/Text/{name}.tsv": (name, code) for name, code in ROLES.items()}
 # RoleSheet.Fill puts these in. {cooldown} is the cooldown all chefs share when a role has none of its own.
-ROLE_NAMES = {path: {"key", "cooldown"} | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
+# A capital letter starts the name of an input action of the game.
+INPUTS = set(re.findall(r'"(\w+)"', re.search(r"\bInputs =\s*\{([^}]+)\}", (
+    ROOT / "src/RatLab.API/RoleCheck.cs").read_text(encoding="utf-8-sig"))[1]))
+ROLE_NAMES = {path: {"key", "cooldown"} | INPUTS | role_numbers(code) for path, (_, code) in ROLE_TABLES.items()}
 
 
 def message_parts(text):
@@ -115,7 +118,7 @@ def check_table(data, names=frozenset()):
             except ValueError as error:
                 raise ValueError(f"{key}/{label}: {error}") from error
             for token, _ in parts:
-                if re.fullmatch(r"\{[a-z].*\}", token) and token[1:-1] not in names:
+                if re.fullmatch(r"\{[A-Za-z].*\}", token) and token[1:-1] not in names:
                     raise ValueError(f"{key}/{label}: nothing fills in {token}")
             if reference is None:
                 reference = (label, parts)

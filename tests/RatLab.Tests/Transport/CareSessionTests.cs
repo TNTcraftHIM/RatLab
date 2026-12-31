@@ -56,17 +56,17 @@ public partial class SessionTests
             Assert.Equal(81u, BitConverter.ToUInt32(packet.Bytes, 0));
         });
         var care = Bus.Sent[0].Bytes;
-        Assert.Equal(30, care.Length);
-        Assert.Equal(CareActor, BitConverter.ToUInt64(care, 4));
-        Assert.Equal(0ul, BitConverter.ToUInt64(care, 12));
-        Assert.Equal(41.625, BitConverter.ToDouble(care, 20));
-        Assert.Equal(action, care[28]);
-        Assert.Equal(1, care[29]);
+        Assert.Equal(Size<CareRequest>(), care.Length);
+        Assert.Equal(CareActor, BitConverter.ToUInt64(care, At<CareRequest>(nameof(CareRequest.Actor))));
+        Assert.Equal(0ul, BitConverter.ToUInt64(care, At<CareRequest>(nameof(CareRequest.Target))));
+        Assert.Equal(41.625, BitConverter.ToDouble(care, At<CareRequest>(nameof(CareRequest.Start))));
+        Assert.Equal(action, care[At<CareRequest>(nameof(CareRequest.Action))]);
+        Assert.Equal(1, care[At<CareRequest>(nameof(CareRequest.Detail))]);
         var direction = Bus.Sent[1].Bytes;
-        Assert.Equal(17, direction.Length);
-        Assert.Equal(0ul, BitConverter.ToUInt64(direction, 4));
-        Assert.Equal(MaxPrompt, BitConverter.ToUInt32(direction, 12));
-        Assert.Equal(4, direction[16]);
+        Assert.Equal(Size<SnareRequest>(), direction.Length);
+        Assert.Equal(0ul, BitConverter.ToUInt64(direction, At<SnareRequest>(nameof(SnareRequest.Actor))));
+        Assert.Equal(MaxPrompt, BitConverter.ToUInt32(direction, At<SnareRequest>(nameof(SnareRequest.Turn))));
+        Assert.Equal(4, direction[At<SnareRequest>(nameof(SnareRequest.Direction))]);
         Bus.Inject(0, care);
         Bus.Inject(0, direction);
         Assert.Empty(TrapSnare.Requests);
@@ -84,8 +84,6 @@ public partial class SessionTests
             Bus.Inject(0, packet);
             Bus.Inject(9, packet);
             Bus.Inject(7, packet, PreviousChannel);
-            Bus.Inject(7, packet[..^1]);
-            Bus.Inject(7, [.. packet, 0]);
         }
         Bus.Inject(7, Encode(epoch, TeamCare with { Action = 1, Detail = 0 }));
         Bus.Inject(7, Encode(epoch, TeamCare with { Start = double.NaN }));

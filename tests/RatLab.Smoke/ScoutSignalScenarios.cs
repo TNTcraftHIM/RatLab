@@ -14,8 +14,7 @@ internal static partial class Scenarios
             .GetMethod("ReportSight", BindingFlags.Static | BindingFlags.Public);
         void Send(ulong chef, ulong rat, double at, bool seen) => report.Invoke(null, new object[] { chef, rat, at, seen });
         byte[] Signal(ulong chef, ulong rat, double at, byte seen = 1) =>
-            BitConverter.GetBytes(_epoch).Concat(BitConverter.GetBytes(chef)).Concat(BitConverter.GetBytes(rat))
-                .Concat(BitConverter.GetBytes(at)).Concat(new[] { seen }).ToArray();
+            ActionPacket(new ScoutSignal { Chef = chef, Rat = rat, SampledAt = at, Seen = seen });
 
         EnterLobby(Time.time + 1);
         SeatPlayers(4, 4);
@@ -28,7 +27,6 @@ internal static partial class Scenarios
         int local = UiProbe.ScoutSight.Count, before = Bus.Sent.Count;
         Bus.Inject(1, sample);
         Bus.Inject(4, sample, TestProtocol.PreviousChannel);
-        Bus.Inject(4, sample.Take(28).ToArray());
         Bus.Inject(4, Signal(chef + 1, recipient, now));
         Bus.Inject(4, Signal(chef, Scout.NetworkObjectId, now));
         Bus.Inject(4, Signal(chef, recipient, now, 2));
@@ -47,9 +45,9 @@ internal static partial class Scenarios
         Bus.Inject(4, sample);
         Bus.Inject(4, Signal(chef, Runner.NetworkObjectId, now));
         var relay = Bus.Sent.Skip(before).Single();
-        Require(relay.Id == Fighter.OwnerClientId && relay.Bytes.Length == 29 && relay.Bytes.SequenceEqual(sample) &&
+        Require(relay.Id == Fighter.OwnerClientId && relay.Bytes.SequenceEqual(sample) &&
             relay.Channel == TestProtocol.Channel && relay.Delivery == NetworkDelivery.ReliableSequenced,
-            "one 29-byte signal reaches only the controlled remote Scout and preserves the sender's time");
+            "one signal reaches only the controlled remote Scout and preserves the sender's time");
         Require(UiProbe.ScoutSight.Count == local + 1 && UiProbe.ScoutSight.Last() == (chef, Runner.NetworkObjectId, now, true),
             "a different Scout on the host receives the same instant independently without a loopback packet");
         Time.time += .125f;
