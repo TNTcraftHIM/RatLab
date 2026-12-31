@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using BepInEx;
+using BepInEx.Configuration;
 
 namespace RatLab.API;
 
@@ -14,6 +16,8 @@ internal sealed class Role
     internal readonly string Id;
     // 联机时代替 Id 的 64 位散列。0 留给「没有职业」。
     internal readonly ulong Key;
+    // 本机给 Job 和 ChefStyle 用的编号，每次登记都不一样，不能传给别人。
+    internal readonly int Index;
     internal readonly TextTable Words;
     internal readonly RoleSide Side;
     internal readonly RoleDuty Duty;
@@ -28,13 +32,14 @@ internal sealed class Role
     // 房主能调的全部数值，冷却、持续时间和储备排在最前。设置页、配置文件和联机都按这个顺序。
     internal readonly IReadOnlyList<RoleNumber> Numbers;
 
-    internal Role(BaseUnityPlugin plugin, string guid, RoleInfo info)
+    internal Role(BaseUnityPlugin plugin, string guid, int index, RoleInfo info)
     {
         Plugin = plugin;
         Guid = guid;
         Name = info.Name;
         Id = guid + "." + info.Name;
         Key = Hash(Id);
+        Index = index;
         Words = info.Words;
         Side = info.Side;
         Duty = info.Duty;
@@ -50,13 +55,24 @@ internal sealed class Role
         Logic = info.Logic;
         View = info.View;
         Received = info.Received;
-        var numbers = new List<RoleNumber>();
-        foreach (var number in new[] { Cooldown, Duration, Reserve?.Seconds, Reserve?.Rest, Reserve?.Refill })
-            if (number != null)
-                numbers.Add(number);
-        numbers.AddRange(info.Numbers);
-        Numbers = numbers;
+        Numbers = List(info).ToArray();
     }
+
+    // 只有房主那边的值会用到。值存在作者自己的配置文件里，节名是职业名，卸载后不在我们的文件里留东西。
+    internal ConfigEntry<bool> Enabled { get; private set; }
+    // 顺序同 Numbers，存的是除以 scale 之前的整数。
+    internal ConfigEntry<int>[] Settings { get; private set; }
+
+    internal void Bind(ConfigFile config) => config.BindOptions(file =>
+    {
+        Enabled = file.Bind(Name, "Enabled", true, new ConfigDescription(Words[Name]));
+        Settings = Numbers.Select(number => file.Bind(Name, number.Key, number.Initial, new ConfigDescription(
+            Words[Name + "." + number.Key], new AcceptableValueRange<int>(number.Min, number.Max)))).ToArray();
+    });
+
+    internal static IEnumerable<RoleNumber> List(RoleInfo info) =>
+        new[] { info.Cooldown, info.Duration, info.Reserve?.Seconds, info.Reserve?.Rest, info.Reserve?.Refill }
+            .Where(number => number != null).Concat(info.Numbers ?? System.Array.Empty<RoleNumber>());
 
     // FNV-1a，64 位。偏移和质数是算法规定的常数，见 https://www.rfc-editor.org/rfc/rfc9923。
     internal static ulong Hash(string id)

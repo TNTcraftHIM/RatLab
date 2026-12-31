@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 // Exercise Round and Map together. Tests invoke their hooks directly, without a Unity player.
 namespace BepInEx
 {
-    public class BaseUnityPlugin : TestObject { }
+    public partial class BaseUnityPlugin : TestObject { }
     public sealed class BepInDependency : Attribute { public BepInDependency(string id, string version) { } }
 }
 
@@ -61,13 +61,13 @@ namespace UnityEngine.SceneManagement
 
 public enum Location { None, StorageRoom }
 public sealed class Cage : TestObject { public NetworkVariable<Location> LocationVar { get; } = new(); }
-public class PlayerController : TestObject
+public partial class PlayerController : TestObject
 {
-    public ulong OwnerClientId => 0;
+    public ulong OwnerClientId { get; set; }
     public NetworkManager NetworkManager => NetworkManager.Singleton;
     public bool IsSpawned => true;
 }
-public sealed class RatController : PlayerController
+public sealed partial class RatController : PlayerController
 {
     public void TauntClientRpc() { }
     public bool IsStunnedOrDead() => false;

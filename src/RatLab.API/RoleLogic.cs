@@ -101,13 +101,14 @@ public abstract class RoleLogic
     protected virtual void OnEnd() { }
 
     // 受保护的方法只有派生类能调，运行底子从下面这几个进来。
+    // 名字带 Run，免得自带职业在自己的程序集里起名时撞上。
     internal void Connect(IRoleHost host) => _host = host;
     internal void Disconnect() => _host = null;
-    internal void Start() => OnStart();
-    internal bool Use(in RoleUse use) => OnUse(use);
-    internal void Again(in RoleUse use) => OnAgain(use);
-    internal void Receive(in RoleSignal signal) => OnReceive(signal);
-    internal void Tick() => OnTick();
-    internal void Stopped() => OnStop();
-    internal void End() => OnEnd();
+    internal void RunStart() => OnStart();
+    internal bool RunUse(in RoleUse use) => OnUse(use);
+    internal void RunAgain(in RoleUse use) => OnAgain(use);
+    internal void RunReceive(in RoleSignal signal) => OnReceive(signal);
+    internal void RunTick() => OnTick();
+    internal void RunStop() => OnStop();
+    internal void RunEnd() => OnEnd();
 }
