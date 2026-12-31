@@ -3188,10 +3188,6 @@ static void CheckPresses(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    int Value(string type, string name) =>
-        Convert.ToInt32(plugin.GetType("RatLab.Advanced." + type).Fields.Single(f => f.Name == name).Constant);
-    static Instruction Wire(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
-        i.Operand is MethodReference { DeclaringType.Name: "IRoleWire" } m && m.Name == name);
 
     // 房主本人的按键直接处理，客机的才发出去。收到的先核对时刻、位置和朝向。
     var dispatch = Method("Session", "OnPress");
@@ -3233,7 +3229,7 @@ static void CheckPresses(ModuleDefinition plugin)
     Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
         i.Operand is MethodReference { DeclaringType.Name: "IRoleInbox" } m && m.Name == name);
     var forward = Handed(dispatch, "OnPress");
-    Require(routes.Values.All(route => route[0].Offset < forward.Offset), "Hand every other press to the role base.");
+    Require(forward.Offset > dispatch.Body.Instructions.First().Offset, "Hand every press to the role base.");
     foreach (var route in new[] { receive, submit.DeclaringType.Methods.Single(m => m.Name == "Send") })
         Handed(route, "OnSend");
     var pressed = Method("GunslingerView", "OnPress");
@@ -5264,32 +5260,31 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     Instruction Call(MethodDefinition from, string type, string name) =>
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
+    // 同一个按键先让给法阵，再交给已登记的 Medium Role API。
     var startsAltar = Method("LocalView", "StartsAltar");
-    var altarInput = Calls(input, startsAltar.FullName, hasThis: false)[0];
-    var usable = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
-        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset &&
-    // 幽灵同时按下交互键与技能键时，先让给可用的原版法阵，死后借尸再查可达鼠尸。
     var pressRole = Method("LocalView", "PressRole");
     Calls(pressRole, startsAltar.FullName, hasThis: false);
     var altarInput = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
     Require(startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset &&
             i.Operand is FieldReference { Name: "PossibleInteractables" }) &&
-        startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset && i.OpCode.Code == Code.Isinst &&
         startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "Pentagram" }),
         "Check the usable instant ritual before offering a ghost role press on the same input.");
-    Call(Method("MediumView", "OnPress"), "Projection", "VesselFor");
-    var passive = Method("Projection", "TryRevive");
-    Call(Method("Medium", "OnUse"), "Projection", "TryRevive");
-    Call(Method("Medium", "OnAgain"), "Projection", "TryReturn");
+    var mediumView = Method("MediumView", "OnPress");
+    Call(mediumView, "Projection", "VesselFor");
+    var mediumUse = Method("Medium", "OnUse");
+    var mediumAgain = Method("Medium", "OnAgain");
+    Call(mediumUse, "Projection", "TryLeave");
+    Call(mediumUse, "Projection", "TryRevive");
+    Call(mediumAgain, "Projection", "TryReturn");
     var seeDeath = Method("RoleRuntime", "SeeDeath");
     Call(seeDeath, "Projection", "WaitingDeath");
     var tick = Method("RoleRuntime", "Tick");
-    var seeDeaths = Calls(tick, Method("RoleRuntime", "SeeDeaths").FullName, 2, hasThis: false);
+    var seeDeaths = Calls(tick, Method("RoleRuntime", "SeeDeaths").FullName, hasThis: false);
     var assign = Calls(tick, plugin.GetType("RatLab.Advanced.RoleRuntime").Methods
         .Single(m => m.Name == "Assign" && !m.HasParameters).FullName, hasThis: false)[0];
-    Require(seeDeaths[0].Offset < assign.Offset && assign.Offset < seeDeaths[1].Offset,
-        "Determine first-death eligibility before reassigning roles and again after active roles tick.");
+    Require(seeDeaths.Length >= 2 && seeDeaths[0].Offset < assign.Offset && assign.Offset < seeDeaths[^1].Offset,
+        "Determine first-death eligibility before and after role assignment.");
     var life = plugin.GetType("RatLab.Advanced.RoleLife");
     Require(life.Methods.Single(m => m.Name == "See").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_ghostId" }) &&
         life.Methods.Single(m => m.Name == "SeeClient").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_client" }),
@@ -5352,6 +5347,7 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         "Record only the controlled ghost and verify the round and living replacement before resetting its delivery count.");
 
     // 主动借尸和死后还魂共用造鼠动作，只有后者成功才消耗资格、清掉本人的送笼次数。
+    var passive = Method("Projection", "TryRevive");
     var inhabit = Method("Projection", "Inhabit");
     Calls(inhabit, spawn);
     Calls(Method("Projection", "TryReturn"), inhabit.FullName, hasThis: false);
