@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 internal enum Message : byte
 {
     // 房主发给客机。
-    State = 1, Tasks, Numbers, Effect, Signal, Say, Away, Gamble, Card,
+    State = 1, Tasks, Numbers, Effect, Signal, Say, Refuse, Away, Gamble, Card,
     // 本人发给房主。
     Press, Send, Choice, Report, Exile, Ready, Care, Snare, Cage,
     // 厨师发给房主，房主再转给被看见的侦察员。

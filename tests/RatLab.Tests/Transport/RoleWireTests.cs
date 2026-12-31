@@ -27,6 +27,7 @@ public partial class SessionTests
         public void OnSignal(ulong role, ulong owner, byte code, byte[] data) =>
             Heard.Add(("signal", role, owner, code, Convert.ToHexString(data)));
         public void OnSay(ulong role, string key) => Heard.Add(("say", role, key));
+        public void OnRefuse(ulong role, string key) => Heard.Add(("refuse", role, key));
         public void OnAway(ulong body, bool away) => Heard.Add(("away", body, away));
         public void OnNumbers(IReadOnlyList<RoleValues> roles)
         {
@@ -103,7 +104,7 @@ public partial class SessionTests
         Message[] player = [Message.Press, Message.Send, Message.Choice, Message.Report, Message.Exile, Message.Ready,
             Message.Care, Message.Snare, Message.Cage, Message.Sight];
         Message[] host = [Message.State, Message.Tasks, Message.Numbers, Message.Effect, Message.Signal, Message.Say,
-            Message.Away, Message.Gamble, Message.Card, Message.Sight];
+            Message.Refuse, Message.Away, Message.Gamble, Message.Card, Message.Sight];
         Assert.Equal(Enum.GetValues<Message>(), player.Union(host).Order());
         var inbox = Listen();
         void Flood(ulong from, uint epoch, Message[] skip)
@@ -336,23 +337,28 @@ public partial class SessionTests
         var host = Listen();
         Session.Wire.Signal(0, Pepper, 33, 1, [7]);
         Session.Wire.Say(0, Pepper, "pepper.use");
-        Assert.Equal(new object[] { ("signal", Pepper, 33ul, (byte)1, "07"), ("say", Pepper, "pepper.use") }, host.Heard);
+        Session.Wire.Refuse(0, Pepper, "pepper.nobody");
+        Assert.Equal(new object[] { ("signal", Pepper, 33ul, (byte)1, "07"), ("say", Pepper, "pepper.use"),
+            ("refuse", Pepper, "pepper.nobody") }, host.Heard);
         Assert.Empty(Bus.Sent);
         // 刚掉线的人收不到，也不该报错。
         Session.Wire.Signal(5, Pepper, 33, 1, [7]);
         Session.Wire.Say(5, Pepper, "pepper.use");
+        Session.Wire.Refuse(5, Pepper, "pepper.nobody");
         Assert.Empty(Bus.Sent);
         Session.Wire.Signal(9, Pepper, 33, 2, [8, 0, 255]);
         Session.Wire.Say(9, Pepper, "pepper.use");
+        Session.Wire.Refuse(9, Pepper, "pepper.nobody");
         Assert.All(Bus.Sent, packet => Assert.Equal((9ul, NetworkDelivery.ReliableSequenced), (packet.Id, packet.Delivery)));
-        Assert.Equal(2, host.Heard.Count);
+        Assert.Equal(3, host.Heard.Count);
 
         ReconnectAsClient();
         var guest = Listen();
         Bus.Inject(0, Encode(epoch, Match));
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
-        Assert.Equal(new object[] { ("signal", Pepper, 33ul, (byte)2, "0800FF"), ("say", Pepper, "pepper.use") }, guest.Heard);
+        Assert.Equal(new object[] { ("signal", Pepper, 33ul, (byte)2, "0800FF"), ("say", Pepper, "pepper.use"),
+            ("refuse", Pepper, "pepper.nobody") }, guest.Heard);
     }
 
     [Fact]
@@ -396,6 +402,7 @@ public partial class SessionTests
         Session.Wire.Signal(7, Pepper, 33, 1, []);
         Session.Wire.SignalAll(Pepper, 33, 1, []);
         Session.Wire.Say(7, Pepper, "pepper.use");
+        Session.Wire.Refuse(7, Pepper, "pepper.nobody");
         Session.Wire.Numbers([]);
         Session.Wire.Away(33, true);
         Bus.Inject(7, Encode(Session.Epoch, PepperPress));

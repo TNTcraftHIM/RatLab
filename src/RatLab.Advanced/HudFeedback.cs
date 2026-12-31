@@ -13,7 +13,7 @@ internal static partial class NativeHud
             HudArt.Notice(screen, text, duration);
     }
 
-    private static void Feedback(in Frame state, bool chef, Cue cue, float signal, bool refresh, float calloutScale)
+    private static void Feedback(in Frame state, bool chef, float chefStun, Cue cue, float signal, bool refresh, float calloutScale)
     {
         // 机器厨师按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
         if (cue == Cue.Watched)
@@ -59,16 +59,36 @@ internal static partial class NativeHud
             if (cue == Cue.Quiet)
                 Say(Text["listen.quiet"]);
         }
+        if (chefStun > 0f)
+        {
+            HudArt.Visible(_callout, true);
+            if (refresh)
+            {
+                HudArt.Set(_warning, Text.Format("chef.stunned", Mathf.CeilToInt(chefStun * 10f) / 10f));
+                _warning.color = Coral;
+            }
+            _callout.localScale = Vector3.one * calloutScale;
+            return;
+        }
         // 厨师的施放进度已经在技能条上。只有鼠方现在能躲开的预警占用正中。
         bool visible = !chef && (winding || listening);
-        HudArt.Visible(_callout, visible);
-        if (!visible)
+        if (visible)
+        {
+            HudArt.Visible(_callout, true);
+            if (refresh)
+                HudArt.Set(_warning, cue == Cue.FollowWindup ? Text["listen.follow-rat"] :
+                    Text.Format(listening ? "listen.rat" : "listen.warn-rat", Mathf.CeilToInt(signal * 10f) / 10f));
+            float pulse = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : 0f;
+            _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, pulse) : Coral;
+            _callout.localScale = Vector3.one * ((1f + .07f * pulse) * calloutScale);
             return;
-        if (refresh)
-            HudArt.Set(_warning, cue == Cue.FollowWindup ? Text["listen.follow-rat"] :
-                Text.Format(listening ? "listen.rat" : "listen.warn-rat", Mathf.CeilToInt(signal * 10f) / 10f));
-        float pulse = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : 0f;
-        _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, pulse) : Coral;
-        _callout.localScale = Vector3.one * ((1f + .07f * pulse) * calloutScale);
+        }
+        bool banner = Time.unscaledTime < _bannerUntil && !string.IsNullOrEmpty(_bannerText);
+        HudArt.Visible(_callout, banner);
+        if (!banner)
+            return;
+        HudArt.Set(_warning, _bannerText);
+        _warning.color = _bannerUrgent ? Coral : HudArt.Gold;
+        _callout.localScale = Vector3.one * calloutScale;
     }
 }

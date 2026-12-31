@@ -60,6 +60,9 @@ public abstract class RoleLogic
     /// <summary>在本人左下角显示词表里的一行，按他的语言，<c>{cooldown}</c> 这样的名字会换成本局数值。</summary>
     protected void Say(string key) => Host.Say(key);
 
+    // 房主拒绝按键时向本人送回原因并触发否定反馈。仅限随包职业复用，不计入公开职业接口。
+    internal void Refuse(string key) => Host.Refuse(key);
+
     /// <summary>提前收招，当场就调 <see cref="OnStop"/>。没在生效时什么都不做。</summary>
     protected void Stop() => Host.Stop();
 

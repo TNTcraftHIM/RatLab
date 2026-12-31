@@ -6,3 +6,10 @@ shaman.note	队友被抱走时用来救场。落雷让厨师松手，也叫醒�
 shaman.cooldown	落雷冷却（秒）	Lightning cooldown (s)
 shaman.action	落雷	Lightning
 shaman.ready	全图生效，让厨师松手	Makes the chef let go from anywhere.
+shaman.empty	厨师空着手	The chef's hands were empty.
+shaman.dropped	厨师松手了	Chef dropped it
+shaman.robot	机器厨师松手了	Robot chef let go
+shaman.woke-one	叫醒 1 只鼠	Woke 1 rat
+shaman.woke	叫醒 {0} 只鼠	Woke {0} rats
+shaman.freed-one	救下 1 只夹住的鼠	Freed 1 trapped rat
+shaman.freed	救下 {0} 只夹住的鼠	Freed {0} trapped rats

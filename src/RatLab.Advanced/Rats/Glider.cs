@@ -16,15 +16,14 @@ internal sealed class GliderView : RoleView
             return null;
         if (Rat.HeldObject)
             return "blocked.hands";
-        return Movement.NeedsLanding ? "blocked.exhausted" : null;
+        return Movement.NeedsLanding ? "blocked.land" : null;
     }
 
     protected override string Hint()
     {
-        if (!Rat)
+        if (!Rat || Movement.NeedsLanding || Rat.IsStunnedOrDead() ||
+            RoleRuntime.Blocked(RoleRuntime.Of(Job.Glider), Rat) != Situation.None)
             return null;
-        if (Movement.NeedsLanding)
-            return "glide.ready";
         if (Movement.Climbing)
             return "glide.climb";
         if (!Movement.Gliding)

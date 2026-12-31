@@ -543,9 +543,14 @@ internal static partial class Scenarios
         Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
             "after release the shaman can free the captive with thunder from inside a container");
         var drops = Effects(beforeThunder, EffectKind.ThunderDrop);
-        Require(drops.Length == 2 && drops.All(m => m.Cast.Actor == Chef.NetworkObjectId) &&
-            drops.Any(m => m.Id == Chef.OwnerClientId) && drops.Any(m => m.Id == Fighter.OwnerClientId),
-            "only the affected chef and shaman receive one drop notice each");
+        Require(drops.Length == 1 && drops[0].Cast.Actor == Chef.NetworkObjectId &&
+            drops[0].Id == Chef.OwnerClientId,
+            "only the affected chef receives the drop notice; the shaman receives its own result signal");
+        var shamanSignals = Bus.Sent.Skip(beforeThunder)
+            .Where(m => m.Channel == TestProtocol.Channel && m.Bytes.Length > 5 && m.Bytes[4] == (byte)Message.Signal &&
+                m.Id == Fighter.OwnerClientId && BitConverter.ToUInt64(m.Bytes, Head) == RoleKeys.Of(Job.Shaman))
+            .ToArray();
+        Require(shamanSignals.Length == 1, "the remote shaman receives exactly one thunder outcome signal");
         int alerts = Game.alerts.Count;
         Game.ShowAlertClientRpc(new Vector3(12));
         Game.ShowAlertWithIdClientRpc(new Vector3(13), new Unity.Collections.FixedString64Bytes("bell"));
@@ -1782,5 +1787,361 @@ internal static partial class Scenarios
         fighter.PressTaunt();
         Require(!fighter.IsHeldByChef && Last(fighter) is { Wait: 45, BoostUntil: 531.375 },
             "the next match restores eight presses, the four-second burst and forty-five-second cooldown");
+    }
+
+    // End-to-end coverage of the shared host-denial-reason primitive + all 7 rat feedback items (host & guest paths).
+    private static void CheckRatFeedback()
+    {
+        // --- Item 0 + Item 5: Trickster host denial reason (host & remote guest) ---
+        SeatPlayers(4, 4);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Trickster, Job.Trickster, Job.None, Job.None }, ChefStyle.Listen);
+        Draw();
+        UiProbe.AllowSceneEffect = false;
+        int denials = UiProbe.Denials;
+        UiProbe.Message = null;
+        Runner.PressTaunt();
+        Require(Last(Runner).Wait == 0 && UiProbe.Denials == denials + 1 &&
+            UiProbe.Message == Registered("Trickster").Words["trickster.no-room"],
+            "host trickster receives localized denial reason and shake without charging cooldown");
+        int beforeGuestRefuse = Bus.Sent.Count;
+        Fighter.PressTaunt();
+        var refusePacket = Bus.Sent.Skip(beforeGuestRefuse)
+            .Single(m => m.Channel == TestProtocol.Channel && m.Id == Fighter.OwnerClientId && m.Bytes[4] == (byte)Message.Refuse);
+        Require(Last(Fighter).Wait == 0 && BitConverter.ToUInt64(refusePacket.Bytes, Head) == RoleKeys.Of(Job.Trickster),
+            "host sends a Message.Refuse packet only to the blocked guest trickster without charging cooldown");
+        AsGuest(Fighter, messages =>
+        {
+            int guestDenials = UiProbe.Denials;
+            UiProbe.Message = null;
+            messages.Inject(0, refusePacket.Bytes);
+            Require(UiProbe.Denials == guestDenials + 1 &&
+                UiProbe.Message == Registered("Trickster").Words["trickster.no-room"],
+                "remote guest trickster receives host denial reason and shake");
+        });
+        UiProbe.AllowSceneEffect = true;
+
+        // --- Item 1: Shaman always receives bottom-left thunder outcome (empty, drop + wake + trap free, robot chef; host & guest) ---
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Shaman, Job.None, Job.None, Job.None }, ChefStyle.Scarecrow);
+        Draw();
+        int beforeEmpty = Bus.Sent.Count;
+        UiProbe.Message = null;
+        Runner.PressTaunt();
+        Require(Last(Runner).Wait == 90 && Effects(beforeEmpty, EffectKind.ThunderDrop).Length == 0 &&
+            UiProbe.Message == "厨师空着手",
+            "host shaman gets bottom-left empty-handed result when nothing was dropped or woken");
+
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Shaman, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+        Draw();
+        var item = Chef.HoldCheese(9101);
+        Scout.RatStateVar.Value = RatController.RatState.Stunned;
+        var trap = new Mousetrap { NetworkObjectId = 9102 };
+        trap.transform.position = new Vector3(5, 0, 0);
+        trap.Press(new Collider { Parent = Other });
+        Tick(Time.time + .25f);
+        Require(Other.RatStateVar.Value == RatController.RatState.Stunned && UiProbe.Held(Other),
+            "trapped rat is stunned and held before thunder");
+        UiProbe.Message = null;
+        Runner.PressTaunt();
+        Require(UiProbe.Message == "厨师松手了 · 叫醒 1 只鼠 · 救下 1 只夹住的鼠",
+            "host shaman sees combined drop, wake and trap-free result in bottom-left");
+        if (item.HeldBy == Chef)
+            item.Drop(Chef);
+        Scout.RatStateVar.Value = RatController.RatState.Normal;
+        Other.RatStateVar.Value = RatController.RatState.Normal;
+
+        // Guest shaman forcing a Warden robot chef to release a held rat (real chef empty-handed).
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.None, Job.Shaman, Job.None, Job.None }, ChefStyle.Scarecrow);
+        Chef.CharacterController.transform.position = new Vector3(10);
+        Chef.CharacterController.transform.forward = new Vector3(1);
+        Chef.HeadTransform.position = new Vector3(10, 1);
+        Chef.DefaultBodyPosition.position = new Vector3(10, 1);
+        Chef.BodyTargetTransform.position = new Vector3(10, .5f);
+        SentryTarget(Runner, 11.8f);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
+        Chef.CharacterController.transform.position = new Vector3(30);
+        float watchStart = Time.time;
+        for (int i = 1; i <= 7; i++)
+            Tick(watchStart + i * .125f);
+        Require(UiProbe.SentrySignals > 0, "robot chef grabs runner before guest shaman casts thunder");
+        int beforeRobotThunder = Bus.Sent.Count;
+        Fighter.PressTaunt();
+        var robotSignal = Bus.Sent.Skip(beforeRobotThunder)
+            .Single(m => m.Channel == TestProtocol.Channel && m.Id == Fighter.OwnerClientId && m.Bytes[4] == (byte)Message.Signal &&
+                BitConverter.ToUInt64(m.Bytes, Head) == RoleKeys.Of(Job.Shaman));
+        AsGuest(Fighter, messages =>
+        {
+            UiProbe.Message = null;
+            messages.Inject(0, robotSignal.Bytes);
+            Require(UiProbe.Message == "机器厨师松手了",
+                "remote guest shaman receives robot-chef release result in bottom-left");
+        });
+
+        // --- Item 2: Glider real block reason instead of wrong glide hint ---
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Glider, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Draw();
+        Require(UiProbe.Bar.Hint == "glide.ready" && UiProbe.Bar.Blocked == null,
+            "free glider shows normal glide hint");
+        Runner.HeldObject = new PickUpInteractable();
+        Draw();
+        Require(UiProbe.Bar.Hint == null && UiProbe.Bar.Blocked == "blocked.hands",
+            "carrying glider drops glide hint so HUD shows hands-full reason");
+        Runner.HeldObject = null;
+        Runner.caged = true;
+        Draw();
+        Require(UiProbe.Bar.Hint == null, "caged glider drops glide hint so HUD shows caged reason");
+        Runner.caged = false;
+        Runner.RatStateVar.Value = RatController.RatState.Stunned;
+        Draw();
+        Require(UiProbe.Bar.Hint == null, "stunned glider drops glide hint so HUD shows stunned reason");
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        var gliderTrap = new Mousetrap { NetworkObjectId = 9103 };
+        gliderTrap.Press(new Collider { Parent = Runner });
+        Tick(Time.time + .25f);
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        Draw();
+        Require(UiProbe.Held(Runner) && UiProbe.Bar.Hint == null,
+            "trapped awake glider drops glide hint so HUD shows unavailable reason");
+        // Clear trap hold via new round, then exhaust stamina mid-air.
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Glider, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+        var jump = InputController.instance.PlayerInput.actions["Jump"];
+        jump.Held = true;
+        Runner.CharacterController.transform.position.y = 10;
+        Runner.Airborne(.3f, -.1f);
+        Runner.SprintAmountVar.Value = .001f;
+        Runner.PhysicsTick();
+        Draw();
+        Require(Runner.SprintAmountVar.Value == 0f && UiProbe.Bar.Hint == null && UiProbe.Bar.Blocked == "blocked.land",
+            "exhausted glider drops glide hint and reports land-first reason");
+        jump.Held = false;
+        Runner.CharacterController.transform.position.y = 0;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Draw();
+        Require(UiProbe.Bar.Hint == "glide.ready" && UiProbe.Bar.Blocked == null,
+            "landing restores glider ready hint");
+
+        // --- Item 3 & Item 4: Fighter break-free (Chef stun + no-grab countdown AND Fighter self-confirm + free escape cooldown) ---
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+        Draw();
+        Require(UiProbe.Bar.Hint == "fighter.ready" && UiProbe.FighterEscapeSeconds == 0,
+            "fresh host fighter shows ready hint");
+        Runner.Grab(Chef);
+        int beforeEscape = Bus.Sent.Count;
+        UiProbe.Message = null;
+        EscapeAfterPresses(Runner, Time.time + .25f);
+        Require(!Runner.IsHeldByChef && UiProbe.Message == "挣脱成功，快跑！",
+            "host fighter receives bottom-left confirmation on break-free");
+        var stunCast = Effects(beforeEscape, EffectKind.FighterStun).Single(m => m.Id == Chef.OwnerClientId);
+        var chefFrameAfterEscape = Snapshot(Chef);
+        float escapedAt = Time.time;
+        Draw();
+        Require(UiProbe.Bar.Hint == "fighter.escape-wait" && UiProbe.FighterEscapeSeconds > 0 && Last(Runner).Wait == 0,
+            "free host fighter shows remaining escape cooldown even while Burst is ready");
+        // Trigger Burst so both Burst and Escape are cooling.
+        Runner.PressTaunt();
+        Tick(Time.time + 4.5f);
+        Draw();
+        Require(Last(Runner).Wait > 0 && UiProbe.FighterEscapeSeconds > 0 && UiProbe.Bar.Hint == "fighter.escape-only",
+            "host fighter cooling on both Burst and Escape shows escape countdown");
+        // Remote guest Chef receives FighterStun banner + GripLock no-grab countdown at the moment of escape!
+        float afterBurst = Time.time;
+        Time.time = escapedAt;
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, stunCast.Bytes);
+            Draw();
+            Require(UiProbe.ChefStunLeft > 0f && UiProbe.ChefNoGrabLeft > 0f,
+                "remote styled chef sees both FighterStun center banner state and restored no-grab countdown");
+        }, chefFrameAfterEscape);
+        Time.time = afterBurst;
+
+        // Remote guest Fighter breaking free + Host Chef seeing stun & no-grab!
+        SeatPlayers(4, 0); // Host is Chef!
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+        var guestFighter = Game.RatControllers[0];
+        var hostChef = Game.ChefControllers[0];
+        guestFighter.Grab(hostChef);
+        int beforeGuestEscape = Bus.Sent.Count;
+        EscapeAfterPresses(guestFighter, Time.time + .25f);
+        Draw();
+        Require(!guestFighter.IsHeldByChef && UiProbe.ChefStunLeft > 0f && UiProbe.ChefNoGrabLeft > 0f,
+            "host styled chef sees FighterStun center banner state and restored no-grab countdown");
+        var escapeSignal = Bus.Sent.Skip(beforeGuestEscape)
+            .Single(m => m.Channel == TestProtocol.Channel && m.Id == guestFighter.OwnerClientId &&
+                m.Bytes[4] == (byte)Message.Signal && BitConverter.ToUInt64(m.Bytes, Head) == RoleKeys.Of(Job.Fighter));
+        var guestFighterFrame = Snapshot(guestFighter);
+        AsGuest(guestFighter, messages =>
+        {
+            UiProbe.Message = null;
+            messages.Inject(0, escapeSignal.Bytes);
+            Draw();
+            Require(UiProbe.Message == "挣脱成功，快跑！" && UiProbe.FighterEscapeSeconds > 0 &&
+                UiProbe.Bar.Hint == "fighter.escape-wait",
+                "remote guest fighter receives break-free confirmation and free escape cooldown hint");
+        }, guestFighterFrame);
+
+        // --- Item 6: Magician swapped teammate center banner (normal swap AND swapped into chef's grip) ---
+        SeatPlayers(4, 4);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Magician, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+        Runner.CharacterController.transform.position = new Vector3(1, 0, 0);
+        Fighter.CharacterController.transform.position = new Vector3(20, 0, 0);
+        Scout.caged = true;
+        Other.caged = true;
+        int beforeNormalSwap = Bus.Sent.Count;
+        Runner.PressTaunt();
+        var normalSwapped = Effects(beforeNormalSwap, EffectKind.Swapped).Single(m => m.Id == Fighter.OwnerClientId);
+        Require(normalSwapped.Cast.Yaw == 0f, "normal swap clears held flag on EffectKind.Swapped");
+        AsGuest(Fighter, messages =>
+        {
+            UiProbe.Banner = null;
+            messages.Inject(0, normalSwapped.Bytes);
+            Require(UiProbe.Banner != null && UiProbe.Banner.Contains("和你换了位置") && !UiProbe.BannerUrgent,
+                "swapped teammate receives non-urgent center-screen banner on normal swap");
+        });
+
+        // Swap while held by Chef -> teammate enters Chef's hands!
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Magician, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+        Runner.CharacterController.transform.position = new Vector3(1, 0, 0);
+        Fighter.CharacterController.transform.position = new Vector3(20, 0, 0);
+        Scout.caged = true;
+        Other.caged = true;
+        Runner.Grab(Chef);
+        int beforeHeldSwap = Bus.Sent.Count;
+        Runner.PressTaunt();
+        var heldSwapped = Effects(beforeHeldSwap, EffectKind.Swapped).Single(m => m.Id == Fighter.OwnerClientId);
+        Require(Chef.HeldRat == Fighter && heldSwapped.Cast.Yaw == 1f,
+            "swapping out of the chef's grip sets held flag on EffectKind.Swapped");
+        // Clear local HeldByVar on guest before injecting to prove wire flag works even if HeldByVar lags behind!
+        var savedHeldBy = Fighter.HeldByVar.Value;
+        Fighter.HeldByVar.Value = default;
+        AsGuest(Fighter, messages =>
+        {
+            UiProbe.Banner = null;
+            messages.Inject(0, heldSwapped.Bytes);
+            Require(UiProbe.Banner != null && UiProbe.Banner.Contains("你被抓着") && UiProbe.BannerUrgent,
+                "teammate swapped into chef's grip sees urgent center banner saying they are held");
+        });
+        Fighter.HeldByVar.Value = savedHeldBy;
+
+        // --- Item 7: Wildcard 3s warning sound + short center new-role name (host & remote guest) ---
+        SeatPlayers(2, 2);
+        EnterLobby(Time.time + 1);
+        foreach (var job in RatJobs)
+            JobSwitch(job).Value = job == Job.Scout;
+        JobSwitch(Job.Wildcard).Value = true;
+        Skill("wildcard.rotation").Value = 10;
+        StartRound(Time.time + 1, new[] { Job.Wildcard, Job.None }, ChefStyle.Listen);
+        int warnsBefore = UiProbe.WildcardWarnings, rotsBefore = UiProbe.WildcardRotations;
+        Draw();
+        double deadline = Last(Runner).RotationAt;
+        Require(deadline > 0 && UiProbe.WildcardWarnings == warnsBefore && UiProbe.WildcardRotations == rotsBefore &&
+            UiProbe.Banner == null,
+            "initial wildcard frame neither plays warning sound nor announces opening role");
+        Tick((float)(deadline - 3.5d));
+        Draw();
+        Require(UiProbe.WildcardWarnings == warnsBefore, "no wildcard warning before three seconds");
+        Tick((float)(deadline - 3d));
+        Draw();
+        Require(UiProbe.WildcardWarnings == warnsBefore + 1, "wildcard plays warning sound once at three seconds before rotation");
+        Tick((float)(deadline - 1d));
+        Draw();
+        Require(UiProbe.WildcardWarnings == warnsBefore + 1 && UiProbe.WildcardRotations == rotsBefore,
+            "wildcard warning sound does not repeat within the same rotation window");
+        Tick((float)deadline);
+        Draw();
+        Job rotatedJob = Last(Runner).Job;
+        string expectedBanner = rotatedJob == Job.None ? "轮空，暂无技能" : $"新技能：{Registered(rotatedJob.ToString()).Words[rotatedJob.ToString().ToLowerInvariant()]}";
+        Require(UiProbe.WildcardRotations == rotsBefore + 1 && UiProbe.Banner == expectedBanner && !UiProbe.BannerUrgent,
+            "host wildcard shows short center announcement of the new role once upon rotation");
+        Tick((float)(deadline + .5d));
+        Draw();
+        Require(UiProbe.WildcardRotations == rotsBefore + 1,
+            "host wildcard does not repeat rotation announcement on unchanged frames");
+
+        // Remote guest Wildcard warning + rotation announcement!
+        SeatPlayers(2, 0);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, new[] { Job.Wildcard, Job.None }, ChefStyle.Listen);
+        var guestWild = Game.RatControllers[0];
+        var guestFirst = Snapshot(guestWild);
+        double guestDeadline = Last(guestWild).RotationAt;
+        Tick((float)guestDeadline);
+        var guestRotated = Snapshot(guestWild);
+        Job guestNextJob = Last(guestWild).Job;
+        string expectedGuestBanner = guestNextJob == Job.None ? "轮空，暂无技能"
+            : $"新技能：{Registered(guestNextJob.ToString()).Words[guestNextJob.ToString().ToLowerInvariant()]}";
+        AsGuest(guestWild, messages =>
+        {
+            int gWarns = UiProbe.WildcardWarnings, gRots = UiProbe.WildcardRotations;
+            Time.time = (float)(guestDeadline - 5d);
+            Draw();
+            Require(UiProbe.WildcardWarnings == gWarns && UiProbe.WildcardRotations == gRots,
+                "guest wildcard stays quiet before the 3-second mark");
+            Time.time = (float)(guestDeadline - 2.5d);
+            Draw();
+            Require(UiProbe.WildcardWarnings == gWarns + 1,
+                "guest wildcard plays warning sound once at 3 seconds before rotation");
+            Time.time = (float)guestDeadline;
+            messages.Inject(0, guestRotated);
+            Draw();
+            Require(UiProbe.WildcardRotations == gRots + 1 && UiProbe.Banner == expectedGuestBanner,
+                "guest wildcard announces the new role name in center screen once upon rotation");
+            Time.time = (float)(guestDeadline + .5d);
+            Draw();
+            Require(UiProbe.WildcardRotations == gRots + 1,
+                "guest wildcard does not spam rotation announcement on unchanged frames");
+        }, guestFirst);
+
+        // Wildcard rotating away from Fighter and back still restores remaining escape cooldown silently via SyncEscape.
+        SeatPlayers(2, 2);
+        EnterLobby(Time.time + 1);
+        foreach (var job in RatJobs)
+            JobSwitch(job).Value = job == Job.Fighter;
+        JobSwitch(Job.Wildcard).Value = true;
+        Skill("wildcard.rotation").Value = 10;
+        StartRound(Time.time + 1, new[] { Job.Wildcard, Job.None }, ChefStyle.Listen);
+        Draw();
+        double fighterDeadline = Last(Runner).RotationAt;
+        if (Last(Runner).Job == Job.None)
+        {
+            Tick((float)fighterDeadline);
+            Draw();
+            fighterDeadline = Last(Runner).RotationAt;
+        }
+        Require(Last(Runner).Job == Job.Fighter, "wildcard draws Fighter for rotation escape cooldown check");
+        Runner.Grab(Chef);
+        EscapeAfterPresses(Runner, Time.time + .25f);
+        Tick((float)fighterDeadline);
+        Draw();
+        Require(Last(Runner).Job == Job.None, "wildcard rotates to gap after escaping as Fighter");
+        UiProbe.Message = null;
+        Tick((float)Last(Runner).RotationAt);
+        Draw();
+        Require(Last(Runner).Job == Job.Fighter && UiProbe.FighterEscapeSeconds > 0 &&
+            UiProbe.Bar.Hint == "fighter.escape-wait" && UiProbe.Message == null,
+            "returning to Fighter syncs remaining escape cooldown silently without replaying break-free toast");
+        // Dead wildcard does not trigger the 3s warning sound.
+        int deadWarns = UiProbe.WildcardWarnings;
+        Runner.RatStateVar.Value = RatController.RatState.Dead;
+        Tick((float)(Last(Runner).RotationAt - 2d));
+        Draw();
+        Require(UiProbe.WildcardWarnings == deadWarns, "dead wildcard plays no 3-second rotation warning");
+
+        // Restore job switches and rotation interval for any subsequent checks.
+        foreach (var job in RatJobs)
+            JobSwitch(job).Value = true;
+        Skill("wildcard.rotation").Value = 30;
     }
 }

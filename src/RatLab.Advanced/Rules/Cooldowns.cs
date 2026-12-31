@@ -24,6 +24,9 @@ internal sealed partial class Cooldowns
         _escapeReady.TryGetValue(id, out double readyAt)
             ? (float)Math.Max(0, readyAt - now) : 0f;
 
+    public double EscapeReadyAt(ulong id) =>
+        _escapeReady.TryGetValue(id, out double readyAt) ? readyAt : 0d;
+
     public bool TryUse(Job job, ulong id, ulong actor, double now, Func<bool> activate)
     {
         if (Wait(job, id, now) > 0 || !activate())

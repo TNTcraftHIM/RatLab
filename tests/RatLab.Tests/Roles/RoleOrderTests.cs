@@ -916,4 +916,32 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Equal((false, 0f, 24.25f), (_views[0].Active, _views[0].Left, _views[0].Wait));
         Assert.False(table.Press());
     }
+
+    [Fact]
+    public void RefuseDeliversLocalizedReasonOnlyToOwnerWithoutChargingCooldownAndRejectsUnknownKeys()
+    {
+        var table = Seat(setup: logic =>
+        {
+            logic.Use = self =>
+            {
+                self.Refuse("pepper.nobody");
+                return false;
+            };
+        });
+        table.Begin();
+        table.Log.Clear();
+
+        Assert.False(table.Press());
+        Assert.Equal(0f, table.Clock.Wait);
+        Assert.False(table.Clock.Active);
+        Assert.Equal("use | 7 refuse No chef nearby", table.Story());
+        Assert.Empty(table.Errors);
+
+        // 也可在异步流程（如枪手取消或 OnAgain）中拒绝。
+        table.Log.Clear();
+        Logic.Refuse("pepper.use");
+        Assert.Equal("7 refuse Press G to stop the nearest chef from grabbing for 2s.", table.Story());
+
+        Assert.Throws<ArgumentException>(() => Logic.Refuse("pepper.missing"));
+    }
 }

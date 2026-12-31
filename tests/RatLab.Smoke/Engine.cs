@@ -38,7 +38,10 @@ public static class UiProbe
     public static byte CableOrder;
     public static bool RejectNextCableOrder;
     public static int CableAttempts;
-    public static string Click, Hud, Message;
+    public static string Click, Hud, Message, Banner;
+    public static bool BannerUrgent;
+    public static int WildcardWarnings, WildcardRotations, FighterEscapeSeconds;
+    public static float ChefStunLeft, ChefNoGrabLeft;
     public static byte[] LocalFrame;
     public static (ulong Caster, ulong Target, byte Card, byte Reveal, double Until, ulong Partner, sbyte ShareDelta)? Tarot;
     public static int TarotShows;

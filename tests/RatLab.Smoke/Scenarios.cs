@@ -106,6 +106,7 @@ internal static partial class Scenarios
                 CheckDuel();
                 CheckExile();
                 CheckCards();
+                CheckRatFeedback();
             }
             else
                 CheckVanilla();
@@ -1469,10 +1470,13 @@ internal static partial class Scenarios
         Runner.CharacterController.transform.position = new Vector3(14);
         Runner.AllVisuals.position = new Vector3(14.01f, .11f, -.02f);
         Fighter.CharacterController.transform.position = new Vector3(25);
-        int before = Bus.Sent.Count;
+        int before = Bus.Sent.Count, beforeDenials = UiProbe.Denials;
+        UiProbe.Message = null;
         UiProbe.AllowSceneEffect = false;
         Runner.PressTaunt();
-        Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before, "obstructed decoy is rejected");
+        Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before && UiProbe.Denials == beforeDenials + 1 &&
+            UiProbe.Message == Registered("Trickster").Words["trickster.no-room"],
+            "obstructed decoy is rejected with host denial reason and feedback");
         Tick(15.1f);
         UiProbe.AllowSceneEffect = true;
         Runner.IsSprinting = false;
@@ -1834,9 +1838,10 @@ internal static partial class Scenarios
         var captive = Game.RatControllers[2];
         host.CharacterController.transform.position = new Vector3(0);
         var held = host.HoldCheese(722);
+        int denialsBefore = UiProbe.Denials;
         Time.time = 61.1f;
         PressShift();
-        Require(UiProbe.Denials == 1 && Last(host).Wait == 0, "local Shift denied while holding cheese");
+        Require(UiProbe.Denials == denialsBefore + 1 && Last(host).Wait == 0, "local Shift denied while holding cheese");
         held.Drop(host);
 
         near.CharacterController.transform.position = new Vector3(36);
@@ -1863,7 +1868,7 @@ internal static partial class Scenarios
         Tick(91);
         Time.time = 91.1f;
         PressShift();
-        Require(Last(host).Wait > 0 && UiProbe.Denials == 2, "the chef cannot bypass the thirty-second cooldown");
+        Require(Last(host).Wait > 0 && UiProbe.Denials == denialsBefore + 2, "the chef cannot bypass the thirty-second cooldown");
         Tick(91.5f);
         Time.time = 91.6f;
         PressShift();
