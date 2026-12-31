@@ -294,29 +294,36 @@ internal static partial class Scenarios
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(3, 3);
-            StartRound(Time.time + 1, new[] { right ? Job.Wildcard : Job.None, Job.None, Job.None }, ChefStyle.Listen);
-            Require((Last(Runner).RotationAt > 0) == right, "the same pairing rule is tested with a fixed and a rotating seat");
+            StartRound(Time.time + 1, new[] { right ? Job.Wildcard : Job.None, Job.Fighter, Job.None }, ChefStyle.Listen);
+            Require((Last(Runner).RotationAt > 0) == right && Last(Runner).Job != Job.Fighter,
+                "the same pairing rule is tested with a fixed and a rotating non-fighter seat");
             Runner.Grab(Chef);
             UnityEngine.Random.PickLast = right;
-            float balance = 0;
-            for (int i = 0; i < 20; i++)
+            try
             {
-                Tick(Time.time + .125f);
-                int before = Bus.Sent.Count;
-                Runner.PressTaunt();
-                Require(Last(Runner).Struggle == 1 && Effects(before, EffectKind.Tug).Length == 0,
-                    "every pair starts without movement or stored escape progress");
-                Tick(Time.time + (i == 19 && !right ? 8f : .125f));
-                Runner.PressTaunt();
-                var pulse = Effects(before, EffectKind.Tug).Single();
-                balance += pulse.Cast.X;
-                Require(pulse.Id == Chef.OwnerClientId && pulse.Cast.Actor == Runner.NetworkObjectId &&
-                    pulse.Cast.X is -1 or 1 && balance is >= -2 and <= 2 && Last(Runner).Struggle == 0 &&
-                    Runner.IsHeldByChef && Chef.HeldRat == Runner && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 &&
-                    Runner.pickup.drops == 0,
-                    "twenty pulls stay within two net turns without freeing a non-fighter, even with a pause");
+                float balance = 0;
+                for (int i = 0; i < 20; i++)
+                {
+                    Tick(Time.time + .125f);
+                    int before = Bus.Sent.Count;
+                    Runner.PressTaunt();
+                    Require(Last(Runner).Struggle == 1 && Effects(before, EffectKind.Tug).Length == 0,
+                        "every pair starts without movement or stored escape progress");
+                    Tick(Time.time + (i == 19 && !right ? 8f : .125f));
+                    Runner.PressTaunt();
+                    var pulse = Effects(before, EffectKind.Tug).Single();
+                    balance += pulse.Cast.X;
+                    Require(pulse.Id == Chef.OwnerClientId && pulse.Cast.Actor == Runner.NetworkObjectId &&
+                        pulse.Cast.X is -1 or 1 && balance is >= -2 and <= 2 && Last(Runner).Struggle == 0 &&
+                        Runner.IsHeldByChef && Chef.HeldRat == Runner && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 &&
+                        Runner.pickup.drops == 0,
+                        "twenty pulls stay within two net turns without freeing a non-fighter, even with a pause");
+                }
             }
-            UnityEngine.Random.PickLast = false;
+            finally
+            {
+                UnityEngine.Random.PickLast = false;
+            }
             if (right)
             {
                 Tick(Time.time + .125f);
@@ -456,24 +463,34 @@ internal static partial class Scenarios
     // 挣脱只花挣脱自己的冷却，厨师定住一秒。爆发随时能用，再被抱时才看得到挣脱还要等多久。
     private static void CheckEscapeStun(int before)
     {
+        bool CanMove(PlayerController actor)
+        {
+            ulong savedId = Net.LocalClientId;
+            bool savedOwner = actor.IsOwner;
+            Net.LocalClientId = actor.OwnerClientId;
+            actor.IsOwner = true;
+            try { return actor.CanControlCharacter(); }
+            finally { Net.LocalClientId = savedId; actor.IsOwner = savedOwner; }
+        }
         var notice = Effects(before, EffectKind.FighterStun).Single();
         double freed = Net.ServerTime.Time;
         Require(notice.Id == Chef.OwnerClientId && notice.Cast.Actor == Chef.NetworkObjectId && notice.Cast.Start == freed,
             "only the chef who lost the rat hears about the stun");
-        Require(!Chef.CanControlCharacter() && Runner.CanControlCharacter() && Fighter.CanControlCharacter(),
+        Require(!CanMove(Chef) && CanMove(Runner) && CanMove(Fighter),
             "the freed fighter's chef is the only player who cannot move");
+        Tick((float)freed);
         Fighter.PressTaunt();
         Require(Last(Fighter).Wait == 45 && Last(Fighter).BoostUntil == freed + 4,
             "the burst is ready right after an escape and starts its own cooldown");
         Tick((float)freed + .984375f);
-        Require(!Chef.CanControlCharacter(), "the chef stays stunned for the whole second");
+        Require(!CanMove(Chef), "the chef stays stunned for the whole second");
         Tick((float)freed + 1);
-        Require(Chef.CanControlCharacter() && Last(Chef).GripLock == .25f,
+        Require(CanMove(Chef) && Capture.BlockSecondsLeft(Chef.OwnerClientId) == .25f,
             "the chef moves after one second and still cannot grab for a quarter of a second");
         Tick((float)freed + 5);
         Fighter.Grab(Chef);
-        Tick((float)freed + 5.125f);
-        Require(Almost(Last(Fighter).Wait, 39.875f), "a held fighter sees the escape cooldown");
+        Tick((float)freed + 5.5f);
+        Require(Almost(Last(Fighter).Wait, 39.5f), "a held fighter sees the escape cooldown");
         AsGuest(Chef, messages =>
         {
             double now = Time.time;
@@ -579,7 +596,7 @@ internal static partial class Scenarios
         Fighter.Grab(Chef);
         var preview = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Swap")
             .GetMethod("CanSwapHeld", BindingFlags.Static | BindingFlags.NonPublic);
-        bool CanSwap() => (bool)preview.Invoke(null, new object[] { Fighter });
+        bool CanSwap() => (bool)preview.Invoke(null, new object[] { Fighter, Skill("magician.cost").Value / 100f });
         Require(!CanSwap(), "a held magician has no swap prompt while the rats coincide");
         before = Bus.Sent.Count;
         Fighter.PressTaunt();
