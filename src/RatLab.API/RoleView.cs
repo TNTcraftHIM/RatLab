@@ -57,7 +57,8 @@ public abstract class RoleView
 
     /// <summary>
     /// 准星周围 <paramref name="degrees"/> 度以内、<paramref name="metres"/> 米以内、看得见又合格的玩家，
-    /// 取夹角最小的那个，没有就是 null。
+    /// 取夹角最小的那个，没有就是 null。被别处拉走的人（<see cref="Situation.Away"/>）不算。
+    /// 夹角从镜头量，距离是两人 <c>CharacterController.transform.position</c> 之间的，在 <c>OnUse</c> 里照样量就对得上。
     /// </summary>
     protected PlayerController Nearest(float degrees, float metres, Func<PlayerController, bool> fits) =>
         Seat.Nearest(degrees, metres, fits);

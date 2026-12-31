@@ -1,4 +1,5 @@
 using System;
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -30,6 +31,8 @@ internal static class RoleAim
             return null;
         PlayerController best = null;
         float narrowest = degrees;
+        // 夹角按镜头算，距离按身体算。第三人称的镜头在身后，按镜头量会比 OnUse 里量的远一截。
+        var here = me.CharacterController.transform.position;
         foreach (var player in GameManager.instance.AllPlayerControllers)
         {
             if (!player || player == me || !player.IsSpawned || !player.CharacterController)
@@ -37,7 +40,8 @@ internal static class RoleAim
             var center = player.CharacterController.bounds.center;
             var line = center - eye;
             float angle = Vector3.Angle(aim, line);
-            if (angle > narrowest || line.magnitude > metres || !fits(player) || !Visible(eye, line, player))
+            if (angle > narrowest || Vector3.Distance(here, player.CharacterController.transform.position) > metres ||
+                (Round.SituationOf(player) & Situation.Away) != 0 || !fits(player) || !Visible(eye, line, player))
                 continue;
             best = player;
             narrowest = angle;

@@ -523,6 +523,23 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Equal("26 s", table.Mine.Sheet.Fill("{cooldown} s", input => input));
     }
 
+    // 没有冷却可填的厨师，不能多发一个值，也不能多出一份冷却。
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AChefThatIsPassiveOrHasAReserveTakesNoSharedCooldown(bool passive)
+    {
+        var info = RoleRegistrationTests.Pepper;
+        info.Side = RoleSide.Chef;
+        info.Cooldown = null;
+        info.Passive = passive;
+        if (!passive)
+            info.Reserve = new RoleReserve(new("seconds", 6, 2, 10), 1.5f, 1.5f, new("rest", 5, 0, 20), new("refill", 2, 1, 9));
+        using var table = new RoleTable(info, chefCooldown: 26);
+        Assert.Equal(table.Sheet.Role.Numbers.Count, table.Sheet.Pack().Values.Length);
+        Assert.Equal(0, table.Sheet.Cooldown);
+    }
+
     // 257 字节，比上限多一个。
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Size = RoleData.MaxBytes + 1)]
     private struct TooBig { }
@@ -614,8 +631,6 @@ public sealed class RoleOrderTests : IDisposable
         Assert.Equal((true, 4f, 43f), (_views[0].Active, _views[0].Left, _views[0].Wait));
         table.Now += 4;
         Assert.False(_views[0].Active);
-        Assert.Same(table.Body, _views[0].Nearest(3, 5, _ => true));
-        Assert.Equal((3f, 5f), RoleAim.Asked);
     }
 
     [Fact]

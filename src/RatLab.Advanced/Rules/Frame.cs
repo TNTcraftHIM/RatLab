@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace RatLab.Advanced;
 
-// 同一代协议的发送端和接收端共享布局。增删字段须同步更新频道版本和长度测试。
+// 发送端和接收端用同一份布局。频道名带插件版本，增删字段不用兼容旧版，协议文档的字段表要跟着改。
 internal enum Phase { Off, Match, Tasks }
 
 [System.Flags]

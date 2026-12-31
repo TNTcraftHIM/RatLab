@@ -8,20 +8,34 @@ const root = sourceArg < 0 ? path.resolve(__dirname, "../../..") : path.resolve(
 const read = file => fs.readFileSync(path.resolve(root, file), "utf8").replaceAll("\r\n", "\n");
 const guide = read("guide/app.js");
 const source = read("src/RatLab.Advanced/Rules/JobDraw.cs");
-const labels = Object.fromEntries(read("src/RatLab.Advanced/Text/roles.tsv").split("\n").map(s => s.split("\t")));
-const names = text => [...text.matchAll(/Job\.(\w+)/g)].map(m => labels["job." + m[1].toLowerCase()]);
-const repeat = names(source.match(/bool CanRepeat.+;/)[0]);
-const solo = source.match(/bool FitsRatCount\([^)]*\)\s*=>\s*rats\s*>\s*1\s*\|\|\s*job is not \(([^;]+)\);/);
-assert.ok(solo, "Check JobDraw.FitsRatCount before computing single-rat eligibility");
-const needs = names(solo[1]);
-const order = ["Vanguard", "Rangers", "Support"].flatMap(group => {
-  const line = source.split("Job[] " + group + " = {")[1].split("}")[0];
-  const duty = labels["duty." + (group === "Rangers" ? "ranger" : group.toLowerCase())];
-  return names(line).map(name => ({name,duty}));
-});
-assert.match(source, /bool EnabledByDefault\(Job job\)\s*=>\s*Roles\.Contains\(job\);/);
-assert.match(source, /bool EnabledByDefault\(ChefStyle style\)\s*=>\s*Styles\.Contains\(style\);/);
-const styles = source.match(/IReadOnlyList<ChefStyle> Styles[\s\S]*?new\[\]\s*\{([^}]+)\}/)[1].match(/ChefStyle\.\w+/g);
+const table = name => Object.fromEntries(read(`src/RatLab.Advanced/Text/${name}.tsv`).split("\n").map(s => s.split("\t")));
+const labels = table("roles");
+// 已有自己文件的职业，抽签用的几项写在登记表里。其余还列在 JobDraw。
+const own = folder => {
+  const dir = path.join(root, "src/RatLab.Advanced", folder);
+  return (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(file => file.endsWith(".cs"))
+    .map(file => read(`src/RatLab.Advanced/${folder}/${file}`))
+    .flatMap(code => [...code.matchAll(/\[BuiltInRole\]\s+internal static RoleInfo \w+ =>\s*new\("([a-z0-9-]+)"/g)]
+      .map(m => ({id: m[1], code})));
+};
+const drawn = [
+  ...[...source.matchAll(/new\(Job\.(\w+), RoleDuty\.(\w+)([^)]*)\)/g)].map(([, job, duty, rest]) => ({
+    id: job.toLowerCase(), name: labels["job." + job.toLowerCase()], duty,
+    repeat: rest.includes("repeatable: true"), rats: Number(rest.match(/minRats: (\d+)/)?.[1] ?? 1)})),
+  ...own("Rats").map(({id, code}) => ({
+    id, name: table(id)[id], duty: code.match(/\bDuty = RoleDuty\.(\w+)/)[1],
+    repeat: code.includes("Repeatable = true"), rats: Number(code.match(/\bMinRats = (\d+)/)?.[1] ?? 1)}))
+];
+// 和手册同一个顺序，搬动文件不会打乱页面。
+const places = JSON.parse(read("guide/data/abilities.json")).map(r => r.id);
+const order = drawn.sort((a, b) => places.indexOf(a.id) - places.indexOf(b.id))
+  .map(({name, duty}) => ({name, duty: labels["duty." + duty.toLowerCase()]}));
+const repeat = drawn.filter(r => r.repeat).map(r => r.name);
+assert.ok(drawn.every(r => r.rats <= 2), "Check minRats before computing single-rat eligibility");
+const needs = drawn.filter(r => r.rats === 2).map(r => r.name);
+assert.match(source, /bool EnabledByDefault\(Job job\)\s*=>\s*Cards\.ContainsKey\(job\);/);
+assert.match(source, /bool EnabledByDefault\(ChefStyle style\)\s*=>\s*StyleRats\.ContainsKey\(style\);/);
+const styles = [...source.matchAll(/\(ChefStyle\.(\w+), \d+\)/g)].map(m => m[1].toLowerCase()).concat(own("Chefs").map(r => r.id));
 assert.equal(styles.length,8);
 assert.equal(new Set(styles).size,8);
 assert.equal(order.length,11);
@@ -40,7 +54,7 @@ const data = order.map(({name, duty}) => {
 });
 assert.equal(ideas.length, data.length);
 const catalog = [
-  "// 来自 guide/data/ideas.json 与 guide/app.js，按 JobDraw 排序。用 node check.cjs --sync 更新。",
+  "// 来自 guide/data/ideas.json 与 guide/app.js，按手册的职业顺序排。用 node check.cjs --sync 更新。",
   "const ideas = [\n  " + data.map(r => JSON.stringify(r)).join(",\n  ") + "\n];",
   guide.match(/const jobs = ideas\.filter[\s\S]*?const wildcard = .*?;/)[0],
   guide.match(/function skillPool\([\s\S]*?\n\}/)[0]
