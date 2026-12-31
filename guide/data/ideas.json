@@ -12,7 +12,7 @@
     "status": "进阶",
     "play": "笼外自由行动时，被动「警觉」一直生效。真人厨师看见你时，屏幕朝向厨师的那一侧淡亮。上、右、下、左分别对应镜头前、右、后、左。只提示方向，不显示距离。厨师背对你、视线受阻或完全隐身时不亮。主动按 F 可隔墙看真厨师轮廓和最近一项已揭晓、未完成的任务位置，隐行者完全隐身时也能看见。警觉和厨师轮廓都只认真人。仅本人可见，最多 4 秒，再按 F 提前收回。",
     "counter": "警觉不耗储备。被抱、眩晕或入笼会中断侦察。每次至少扣 1.5 秒。收起后还剩至少 1.5 秒储备，就能立即再开。默认在最后一次收起 6 秒后开始回充，每 6 秒补 1 秒。满储备 4 秒，连用两次各扣 1.5 秒后还剩 1 秒，等 9 秒可再开。耗尽后要等 15 秒。若房主把回充等待调为 0 秒，收起后立即开始回充，耗尽后等 9 秒可再开。冲刺照常耗体，敲锅进入监听后，在地面移动仍会被标记。",
-    "source": "RatLab.Advanced / ScoutAlert.Visible · ScoutAlert.Draw · ScoutVision.Show · NativeHud.ShowObjectives · Reservoir.Scout · Reservoir.End · Reservoir.Wait"
+    "source": "RatLab.Advanced / ScoutAlert.Visible · ScoutAlert.Draw · ScoutVision.Show · NativeHud.ShowObjectives · Scout.Info · Reservoir.End · Reservoir.Wait"
   },
   {
     "name": "欺诈师",

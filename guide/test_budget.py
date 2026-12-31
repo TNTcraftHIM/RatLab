@@ -748,12 +748,12 @@ class CatalogueTests(unittest.TestCase):
         note = next(i["counter"] for i in self.ideas if i["name"] == "侦察员")
         for text in (note, self.moves["scout.scan"]["cost"]):
             self.assertIn(f"每次至少扣 {minimum:g} 秒。收起后还剩至少 {minimum:g} 秒储备，就能立即再开", text)
-            self.assertIn(f"最后一次收起 {rest} 秒后开始回充，每 {rate} 秒补 1 秒", text)
+            self.assertIn(f"最后一次收起 {rest:g} 秒后开始回充，每 {rate:g} 秒补 1 秒", text)
         self.assertIn(f"还剩 {remaining:g} 秒，等 {rest + (minimum - remaining) * rate:g} 秒可再开", note)
         self.assertIn(f"耗尽后要等 {rest + minimum * rate:g} 秒", note)
         self.assertIn(f"耗尽后等 {minimum * rate:g} 秒可再开", note)
         scan = self.moves["scout.scan"]
-        self.assertIn(f"{rest} + {minimum} × {rate} = {rest + minimum * rate:g} 秒", scan["reason"])
+        self.assertIn(f"{rest:g} + {minimum:g} × {rate:g} = {rest + minimum * rate:g} 秒", scan["reason"])
         self.assertEqual(scan["budget"]["F"], 2)
 
     def test_spirit_zero_refill_delay_does_not_grant_instant_reserve(self):
