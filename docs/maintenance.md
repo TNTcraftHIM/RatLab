@@ -2,7 +2,7 @@
 
 **v56（`0.0.56`）尚未构建。** 下列版本号、默认值和验收步骤按当前源码编写。已有构建与实测的版本、摘要和范围以[验证记录](verification.md)为准。
 
-先看[工程分层](README.md)和[历史验证边界](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只跳过需要 .NET SDK 的 C# 检查，其余 Python 测试、图鉴生成和离线页面核对照常执行。缺少 Node.js 或 .NET SDK 时，脚本在开头就会指出。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。`node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。打包会先执行同一套内容检查。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
+先看[文档地图](README.md)和[验证记录](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只跳过需要 .NET SDK 的 C# 检查，其余 Python 测试、图鉴生成和离线页面核对照常执行。缺少 Node.js 或 .NET SDK 时，脚本在开头就会指出。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。`node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。打包会先执行同一套内容检查。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
 
 ## 工具与本机输入
 
@@ -111,7 +111,7 @@ python -B eng/release_preflight.py
 - **联机**用房主游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。按需创建普通目录，不用目录联接或符号链接。每局开局读取一次。客机只在内存中接收和校验。重启一局后再核对更换的文件。
 - **单机**用练习副本根目录下的 `Layouts/Practice.room`。按 H 选「拼房与自制 → 自制地图」读取。修改后重选「自制地图」才会重读，按 R 仍使用已载入的布局。修改单机图不会改动联机目录。
 
-v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。同包另验了两张房主自带图、捷径与进阶规则组合、交错库房四人进入和退出。[验证记录](verification.md)区分定位、步行、计分与只验证握手的部分。v24 同包验证见[历史报告](verification.md#v24-加载中断与单人任务)。加载回厅回归优先复跑 [Interrupt](../tests/RatLab.RoomsPair/README.md)。跨机 Steam、其他地图三四人时的实际寻路仍需另验。
+v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。同包另验了两张房主自带图、捷径与进阶规则组合、交错库房四人进入和退出。[验证记录](history/verification-to-v53.md)区分定位、步行、计分与只验证握手的部分。v24 同包验证见[历史报告](history/verification-to-v53.md#v24-加载中断与单人任务)。加载回厅回归优先复跑 [Interrupt](../tests/RatLab.RoomsPair/README.md)。跨机 Steam、其他地图三四人时的实际寻路仍需另验。
 
 **提前返厅后仍被加载画面挡住。** 房主自带图无效时，正常加载会保留原餐厅。另有一种情况是原生加载遮罩刚出现，房间便被强制送回大厅。v24 修复了客机已在大厅却仍被本次遮罩挡住的问题。复核时区分正常回退、提前中断和下一局重新加载。尚未确认此前的全员黑屏与此问题同源。若再次发生，请按下方说明在重启前保留各端日志。
 
@@ -142,7 +142,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 排查「抽到侦察员就卡」时，先保持相同的设备、地图、站位和厨师朝向，不按技能键。用普通鼠、侦察员、侦察员、普通鼠的顺序各录一轮。新版对照页单列开启前未亮边和亮边的完整采样，每种对照双方至少两段才计算差值。普通鼠不会记录厨师朝向。该表不能分辨开局未收到身份的普通鼠、自动化探针开销或首次按键的单帧尖峰。
 
-查[后场重排](verification.md#v40-前厅画面对照)时，先关闭职业和随机任务点，固定主题、西门角度、镜头、分辨率与画质。按 8、9、9、8 的顺序进图，每次在同一位置朝西和朝东各留两段完整采样。帧间隔与绘制量分开记。若只有朝西的 9 号重复变慢，再验证哪些物件在遮挡后仍有成本。
+查[后场重排](history/verification-to-v53.md#v40-前厅画面对照)时，先关闭职业和随机任务点，固定主题、西门角度、镜头、分辨率与画质。按 8、9、9、8 的顺序进图，每次在同一位置朝西和朝东各留两段完整采样。帧间隔与绘制量分开记。若只有朝西的 9 号重复变慢，再验证哪些物件在遮挡后仍有成本。
 
 | 分组 | 观察时刻 |
 | --- | --- |
@@ -194,7 +194,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 - 「失重厅」用 `-ratlab-reorder 17` 查[倒悬桌椅、掩体、斜坡与跳台](../extensions/Practice/GravityAnomalyChecks.cs)，对应布局 15。
 - 「整厅异象」与[联机手选图](protocol.md#消息与编号)共用 18～22 号。分别传 `-ratlab-reorder 18` 至 `-ratlab-reorder 22`，依次核对血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅和[打烊搬家](../extensions/Practice/ClosingChecks.cs)。注意 22 号对应布局 16。
 
-**通灵师、地夹和下药分开检查。** 在静音隔离练习副本保留 `-ratlab-practice -ratlab-verify`，去掉 `-ratlab-hub-check`，每次只加一项。下表是预期结果，实测记录见[验证记录](verification.md)。
+**通灵师、地夹和下药分开检查。** 在静音隔离练习副本保留 `-ratlab-practice -ratlab-verify`，去掉 `-ratlab-hub-check`，每次只加一项。下表是预期结果，实测记录见[验证记录](history/verification-to-v53.md)。
 
 | 专项参数 | 重点检查 | 结束标记 |
 | --- | --- | --- |
@@ -525,4 +525,4 @@ $cards = "${trio}-cards"
 
 ### 只核对现有更新包
 
-此入口供[历史验证记录](verification.md)回查。保留旧归档原件，使用当时版本的清单和摘要核对。当前版本的新装和升级均见[完整包检查](#只核对现有完整包)。
+此入口供[历史验证记录](history/verification-to-v53.md)回查。保留旧归档原件，使用当时版本的清单和摘要核对。当前版本的新装和升级均见[完整包检查](#只核对现有完整包)。
