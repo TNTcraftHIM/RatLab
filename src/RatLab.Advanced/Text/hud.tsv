@@ -291,5 +291,5 @@ swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press 
 spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	Once out, your body is purple. Teal corpses can be possessed.
 swap.caged	花 {0}% 饱食度换队友进笼 · 门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
 swap.ready	随机选一名队友 · 消耗 {0}% 饱食度	Random teammate · Costs {0}% Fullness
-duel.recall-held	枪被人拿着，放下才能召回	Someone has the gun. Wait.
+duel.recall-held	枪被人拿着，放下才能召回	Gun in use. Recall it later.
 trap.source	鼠夹	Trap

@@ -57,7 +57,7 @@ internal static partial class Scenarios
                 intro.Format("style.exile", "RT", null, 42).Contains("RT"), "English uses the current Exiler binding");
             Require(choice["style.gunslinger"].Contains("Recall") && hud["action.gun-recall"] == "Recall gun" &&
                 choice["style.gunslinger"].Contains("bullets") && hud.Format("duel.recall", 105).Contains("105s") &&
-                hud["duel.recall-held"].Contains("holding the gun") && hud["duel.recall-held"].Contains("put it down") &&
+                hud["duel.recall-held"].Contains("in use") && hud["duel.recall-held"].Contains("later") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("Shift") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("recall") &&
                 intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("Fire") &&
@@ -94,7 +94,7 @@ internal static partial class Scenarios
                 intro.Format("style.exile", "左 Shift", null, 42).Contains("左 Shift") && hud["action.exile"] == "放逐",
                 "the same Exiler controls follow the language change");
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("召回") &&
-                choice["style.gunslinger"].Contains("普通子弹") && hud["duel.recall-held"].Contains("等放下再召回") &&
+                choice["style.gunslinger"].Contains("普通子弹") && hud["duel.recall-held"].Contains("放下才能召回") &&
                 hud["action.gun-recall"] == "召回枪" && hud.Format("duel.recall", 105).Contains("105 秒") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("空手") &&
@@ -104,7 +104,7 @@ internal static partial class Scenarios
                 intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("2 发普通子弹") &&
                 hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
                 hud.Format("duel.empty", 3).Contains("枪已掉落，普通子弹不变") &&
-                hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("仍可用"),
+                hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("可再试"),
                 "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
             Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒" && hud.Format("goals.paused", 15) == "任务暂停，15 秒后继续",
                 "the goal pause notice and the countdown use the local language and remaining seconds");
@@ -194,11 +194,11 @@ internal static partial class Scenarios
         Require(tarot["lovers.name"] == (chinese ? "恋人" : "The Lovers") &&
             tarot["lovers.split"] == (chinese ? "恋人 · 平分饱食度" : "The Lovers · Split Fullness"),
             "the ordinary Lovers face and the confirmed split have distinct titles");
-        Require(tarot.Format("lovers.gain", "Lou", 12) == (chinese ? "Lou分给你 12 点" : "Lou gave you 12 Fullness") &&
-            tarot.Format("lovers.give", "Mika", 12) == (chinese ? "你分给Mika 12 点" : "You gave Mika 12 Fullness"),
+        Require(tarot.Format("lovers.gain", "Lou", 12) == (chinese ? "Lou分给你 12 点" : "Lou gave you 12 Fullness.") &&
+            tarot.Format("lovers.give", "Mika", 12) == (chinese ? "你分给Mika 12 点" : "You gave Mika 12 Fullness."),
             "both personal captions name only the other rat and use unsigned amounts");
-        Require(tarot.Format("lovers.equal", "Lou") == (chinese ? "你和Lou现在一样饱" : "You and Lou are equally full") &&
-            tarot.Format("lovers.effect", "Mika", "Lou") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full"),
+        Require(tarot.Format("lovers.equal", "Lou") == (chinese ? "你和Lou现在一样饱" : "You and Lou are equally full.") &&
+            tarot.Format("lovers.effect", "Mika", "Lou") == (chinese ? "Mika和Lou现在一样饱" : "Mika and Lou are equally full."),
             "a rounded zero and an observer's summary omit the transfer amount");
         void CheckLine(string key)
         {
