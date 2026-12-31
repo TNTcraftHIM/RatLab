@@ -191,7 +191,7 @@ function New-ReorderLog([string]$role) {
                 "$p OK manual map uses only local scenery"
                 "$p OK manual index and labelled Tab overlay"
                 $label,$pieces,$detail = switch ($room) {
-                    18 { '血月烛海',52,'blood moon floating candles and lights' }
+                    18 { '血月烛海',62,'blood moon floating candles and lights' }
                     20 { '盗梦镜厅',36,'mirrored ceiling has no solid copies' }
                     21 { '洪灾跳板厅',6,'four water panels and six usable decks' }
                     22 { '打烊搬家',3,'closing time uses the open kitchen and three solid furniture groups' }

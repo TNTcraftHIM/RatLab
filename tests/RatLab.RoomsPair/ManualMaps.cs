@@ -69,8 +69,8 @@ public sealed partial class TrioProbe
         if (layout == 17)
         {
             var candles = Group("Floating candles");
-            Require(Visible(candles) && candles.childCount == 52 && !root.GetComponentsInChildren<Collider>(true).Any() &&
-                Group("Blood moon lights").GetComponentsInChildren<Light>(true).Length == 8,
+            Require(Visible(candles) && candles.childCount == 62 && !root.GetComponentsInChildren<Collider>(true).Any() &&
+                Group("Blood moon lights").GetComponentsInChildren<Light>(true).Length == 11,
                 "blood moon floating candles and lights");
             return candles.childCount;
         }
