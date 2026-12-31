@@ -25,8 +25,8 @@ internal sealed class Plugin : BaseUnityPlugin
         Config.BindOptions(config =>
         {
             RoomSize.Bind(config);
-            _rescue = config.Bind("Cage", "Rescue", false, Copy["rescue.description"]);
-            _sudoku = config.Bind("Cage", "Sudoku", false, Copy["sudoku.description"]);
+            _rescue = config.Bind("Cage", "Rescue", true, Copy["rescue.description"]);
+            _sudoku = config.Bind("Cage", "Sudoku", true, Copy["sudoku.description"]);
         });
         _options = Panel.RegisterOptions(Id, Copy, "page.qol", Draw, versusOnly: false);
         Round.Started += StartRound;
