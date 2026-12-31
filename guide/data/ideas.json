@@ -240,7 +240,7 @@
     "query": "冲刺",
     "status": "进阶",
     "play": "空手按左 Shift 或手柄 RT，默认追猎 20 秒。空手顺着脚印跑，笼内无鼠时加速度提高 25%，脚印保留 4 秒，爪尖指向行进方向。空手靠近可见脚印，看到「分析脚印」再按交互键（默认 E / 手柄 X）。原版交互优先。没选中可重试，不能隔墙选印。每次追猎只能分析一只鼠。立即、3 秒后、6 秒后各标出留印者当时的位置，每个固定标记最多 1.5 秒，只有厨师看得见。追猎结束即停止。仍可改追或抓其他鼠。发动即计冷却。按开局鼠数计算基础冷却。发动时已关至少 2 只鼠，冷却最多缩短 25%，尽量留出追猎结束后 4 秒，原本更短时不延长。",
-    "counter": "跳开或钻洞可断迹。分析命中后，绕到墙后仍会报点，躲藏、钻管或眩晕只跳过当次。换身、死亡、被抱或入笼会终止报点。左下角显示实际关押数和加耗原因。关住 1、2、3 只鼠，脚印分别留 7、7.5、8 秒，空手循迹加速均为 40%。3 只起脚步和心跳静音，厨师仍可见。每只笼鼠让笼外鼠自然饱食和实际冲刺消耗多 15%，默认最多 45%。内鬼免疫追猎加耗。受伤另加 15 个百分点冲刺消耗。救出后立即重算，不改已开始的冷却。",
+    "counter": "跳开或钻洞可断迹。分析命中后，绕到墙后仍会报点，躲藏、钻管或眩晕只跳过当次。换身、死亡、被抱或入笼会终止报点。左下角显示追猎还剩几秒。关住 1、2、3 只鼠，脚印分别留 7、7.5、8 秒，空手循迹加速均为 40%。3 只起脚步和心跳静音，厨师仍可见。每只笼鼠让笼外鼠自然饱食和实际冲刺消耗多 15%，默认最多 45%。内鬼免疫追猎加耗。受伤另加 15 个百分点冲刺消耗。救出后立即重算，不改已开始的冷却。",
     "practice": "按 H 选「厨师技能 → 追猎者」。按左 Shift 开追猎，靠近可见脚印，等提示出现再按 E，观察三次报点。平视循迹时，近印滑出画面下沿仍有加速。G 调笼鼠数量，T 重摆陪练。",
     "source": "RatLab.Advanced / Hunter.OnUse · Hunt.Begin · LocalView.CanInspectTrail · TrailRules.AnalysisScore · Hunt.Interact · Hunt.Draw · Hunt.Report · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · TrailRules.TryReport · ChefMovement.Before · HuntRules.CooldownReduction · HuntRules.TrackSeconds · HuntRules.Speed · HuntRules.Silent",
     "huntSeconds": 20

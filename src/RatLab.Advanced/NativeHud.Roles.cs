@@ -12,12 +12,12 @@ internal static partial class NativeHud
     private static readonly (Situation Flag, string Status, string Hint)[] Reasons =
     {
         (Situation.Away, "blocked.unavailable", null),
-        (Situation.Held, "blocked.held", "blocked.held-hint"),
+        (Situation.Held, "blocked.held", null),
         (Situation.Caged, "meter.caged", null),
         (Situation.Trapped, "blocked.unavailable", null),
         (Situation.Ghost, "blocked.unavailable", null),
         (Situation.Tunnel | Situation.Covered, "blocked.unavailable", "blocked.hidden"),
-        (Situation.Carrying, "blocked.hands", "blocked.hands-hint"),
+        (Situation.Carrying, "blocked.hands", null),
         (Situation.Busy, "blocked.busy", null),
         (Situation.Airborne, "blocked.ground", null)
     };
@@ -92,7 +92,7 @@ internal static partial class NativeHud
 
         string key = role.Passive || hunt || (!ready && (active == 0f || own != null)) ? null : HudArt.Binding(input);
         // 离体快撑不住时改用红橙，见 docs/standards.md 的颜色表。
-        _primary.Tint(actor is GhostController && active is > 0f and < 3f ? Coral :
+        _primary.Tint(actor is GhostController && active is > 0f and < 3f ? HudArt.Danger :
             SkillColor(free && !chefStunned && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Hint(sheet, view, line) : null;
         if (hint != null && view.Hint == "fighter.escape-only")
@@ -164,7 +164,7 @@ internal static partial class NativeHud
         if (noGrab)
         {
             value = Text.Format("meter.no-grab", grip);
-            hint = Text["chef.no-grab"];
+            hint = "";
         }
         _primary.Label(role.Words[role.Name], value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);

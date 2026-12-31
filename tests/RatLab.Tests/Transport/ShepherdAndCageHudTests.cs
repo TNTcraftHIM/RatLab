@@ -96,25 +96,6 @@ public sealed class ShepherdAndCageHudTests : IDisposable
     }
 
     [Fact]
-    public void CageNoticeResetsOnExitEvenWhenTheFourthDeliveryIsAtTheSameCap()
-    {
-        (uint Epoch, int Multiplier) announced = default;
-        Assert.False(HudCueRules.ShouldAnnounceCageHunger(0, 2, ref announced));
-        Assert.Equal(default, announced);
-        foreach (int rate in new[] { 2, 4, 6, 6 })
-        {
-            Assert.False(HudCueRules.ShouldAnnounceCageHunger(1, 0, ref announced));
-            Assert.Equal(default, announced);
-            Assert.True(HudCueRules.ShouldAnnounceCageHunger(1, rate, ref announced));
-            Assert.False(HudCueRules.ShouldAnnounceCageHunger(1, rate, ref announced));
-        }
-        Assert.True(HudCueRules.ShouldAnnounceCageHunger(2, 6, ref announced));
-        Assert.False(HudCueRules.ShouldAnnounceCageHunger(2, 6, ref announced));
-        Assert.False(HudCueRules.ShouldAnnounceCageHunger(0, 6, ref announced));
-        Assert.Equal(default, announced);
-    }
-
-    [Fact]
     public void HudUsesTheCurrentBindingAndLanguageForEachPromptAndCageTier()
     {
         var hud = new TextTable(typeof(ShepherdAndCageHudTests), "hud");
@@ -132,21 +113,10 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             Assert.Equal(chinese ? "按 RT 传过去" : "Press RT to teleport", ready);
             Assert.Equal(chinese ? "剩 2.5 秒" : "2.5s left", hud.Format("meter.remaining", 2.5f));
             Assert.Equal(chinese ? "报了 3 只" : "Pinged 3", mole.Format("mole.reported", 3));
-            Assert.Contains("RT", hud.Format("shepherd.callout-hands", 2.5f, "RT"));
-            Assert.Contains(chinese ? "冲刺" : "Sprint", hud.Format("shepherd.callout-unbound", 2.5f));
-            Assert.Contains(chinese ? "安全落点" : "safe landing", hud.Format("shepherd.callout-blocked", 2.5f));
             foreach (string suffix in new[] { "jump-hands", "jump-busy" })
                 Assert.Contains(seconds, shepherd.Format("shepherd." + suffix, 2.5f));
-            foreach (string suffix in new[] { "callout-hands", "callout-busy", "callout-unbound", "callout-blocked" })
-                Assert.Contains(seconds, hud.Format("shepherd." + suffix, 2.5f, "RT"));
-            Assert.Contains(chinese ? "先放下鼠" : "Release the rat", hud["shepherd.callout-hands"]);
-            Assert.Contains(chinese ? "第 1 次入笼" : "Caged #1", hud.Format("cage.hunger-notice", 1, 2));
-            Assert.Contains(chinese ? "至少 3 次" : "3+ times", hud.Format("cage.hunger-cap-notice", 3, 6));
-            foreach (string suffix in new[] { "", "-notice" })
-            {
-                Assert.Contains("×2", hud.Format("cage.hunger" + suffix, 1, 2));
-                Assert.Contains("×6", hud.Format("cage.hunger-cap" + suffix, 3, 6));
-            }
+            foreach (int rate in new[] { 2, 4, 6 })
+                Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
         }
     }
 }

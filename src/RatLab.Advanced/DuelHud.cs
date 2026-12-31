@@ -47,8 +47,7 @@ internal static partial class NativeHud
         HudArt.Ribbon(_screen, _duelRibbon, HudArt.Gold);
         _duelScore = HudArt.SingleLine(HudArt.Rect(_duelRibbon, "Score", HudArt.Mid, 0, 0, 458, 49),
             32, 22, HudArt.Ink, TextAlignmentOptions.Center);
-        _duelHint = HudArt.SingleLine(HudArt.Rect(_duelRibbon, "Hint", HudArt.Mid, 0, -54, 800, 40),
-            25, 16, Color.white, TextAlignmentOptions.Center, true);
+        _duelHint = HudArt.Row(HudArt.Rect(_duelRibbon, "Hint", HudArt.Mid, 0, -54, 800, 40), TextAlignmentOptions.Center);
         _duelLanguage = _language;
         _lastDuel = default;
     }

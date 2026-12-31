@@ -199,15 +199,14 @@ internal static partial class RoomChecks
                 cost && cost.gameObject.activeInHierarchy && Box(label.transform).min.y > Box(cost).max.y &&
                 result && result.isActiveAndEnabled && result.text == words["listen.miss"] &&
                 Box(label.transform).min.y > Box(result.transform).max.y &&
-                warning && warning.isActiveAndEnabled && warning.text == words.Format("sentry.watched", 1f) &&
+                warning && warning.isActiveAndEnabled && warning.text == words["sentry.chasing"] &&
                 Box(label.transform).min.y > Box(warning.transform).max.y);
             plain.Cue = Cue.Rooted;
             NativeHud.Draw(rat, plain, 0);
             var echo = view.Find("RatLab Skill/Echo")?.GetComponent<TextMeshProUGUI>();
-            Check("rooted status stays on the echo line with the center clear and the countdown visible",
-                ShowsLock(seconds) && InCorner() && NoPauseNotice() &&
-                echo && echo.isActiveAndEnabled && echo.text == words["listen.rooted"] &&
-                Box(label.transform).min.y > Box(echo.transform).max.y && warning && !warning.isActiveAndEnabled);
+            Check("being rooted is said once, in the center, with the countdown visible",
+                ShowsLock(seconds) && InCorner() && NoPauseNotice() && echo && !echo.isActiveAndEnabled &&
+                warning && warning.isActiveAndEnabled && warning.text == words["listen.rooted"]);
             NativeHud.Draw(Exercises.Chef, Jobs.State(Exercises.Chef), 0);
             Check("chef sees the same countdown without a pause popup", ShowsLock(seconds) && InCorner() && NoPauseNotice());
             NativeHud.Draw(rat, Jobs.State(rat), 0);
