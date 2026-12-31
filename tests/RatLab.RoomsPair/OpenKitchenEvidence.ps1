@@ -7,9 +7,14 @@ function Assert-OpenKitchen([hashtable]$World, [string]$Side, [string]$Actor) {
         $null = Read-ComboLine host $round 'OK manual open kitchen layout uses the correct menu index'
     }
 
-    $shape = Read-ComboLine $Side $round 'KITCHEN_SHAPE active=(True|False) root=(True|False) menu=\d+ netObjs=\d+ doorsOff=(True|False) grillesOff=(True|False) eastPipeOff=(True|False) westOk=(True|False) phone=(True|False) kitchenSink=(True|False) gas=(True|False) switch=\S+ basin=\S+ water=\S+ waterAligned=(True|False) bell=\S+ screenBarBlocked=(True|False) screenNorthBlocked=(True|False) screenWestClear=(True|False) islandClear=(True|False) shelfClear=(True|False) archClear=(True|False) seamTrim=(True|False) tab=\d+ labels=.+'
-    if ($shape -cnotmatch '^(?<head>.+) labels=(?<labels>.+)$') { throw "Malformed KITCHEN_SHAPE labels on $Side round $round." }
-    $sf = @{ labels = $Matches.labels }
+    $null = Read-ComboLine $Side $round 'OK open kitchen Tab floor plan omits the map title'
+    if ($active) {
+        $null = Read-ComboLine $Side $round 'OK open kitchen Tab cuts four openings, outlines island and south alley, and names only South Alley'
+    }
+
+    $shape = Read-ComboLine $Side $round 'KITCHEN_SHAPE active=(True|False) root=(True|False) menu=\d+ netObjs=\d+ doorsOff=(True|False) grillesOff=(True|False) eastPipeOff=(True|False) westOk=(True|False) phone=(True|False) kitchenSink=(True|False) gas=(True|False) switch=\S+ basin=\S+ water=\S+ waterAligned=(True|False) bell=\S+ screenBarBlocked=(True|False) screenNorthBlocked=(True|False) screenWestClear=(True|False) islandClear=(True|False) shelfClear=(True|False) archClear=(True|False) seamTrim=(True|False) tab=\d+ tabOpenings=\d+ tabTitles=\d+ roomLabel=.+'
+    if ($shape -cnotmatch '^(?<head>.+) roomLabel=(?<roomLabel>.+)$') { throw "Malformed KITCHEN_SHAPE roomLabel on $Side round $round." }
+    $sf = @{ roomLabel = $Matches.roomLabel }
     foreach ($tok in ($Matches.head -split ' ' | Select-Object -Skip 1)) {
         $k,$v = $tok -split '=',2
         $sf[$k] = $v
@@ -18,21 +23,23 @@ function Assert-OpenKitchen([hashtable]$World, [string]$Side, [string]$Actor) {
         [int]$sf.netObjs -ne 0 -or $sf.doorsOff -cne 'True' -or $sf.grillesOff -cne 'True' -or
         $sf.eastPipeOff -cne 'True' -or $sf.westOk -cne 'True' -or $sf.phone -cne 'True' -or
         $sf.kitchenSink -cne 'True' -or $sf.gas -cne 'True' -or $sf.waterAligned -cne 'True' -or
-        $sf.archClear -cne 'True' -or $sf.seamTrim -cne 'True') {
+        $sf.archClear -cne 'True' -or $sf.seamTrim -cne 'True' -or [int]$sf.tabTitles -ne 0) {
         throw "Invalid KITCHEN_SHAPE invariant on $Side round $round."
     }
     if ($active) {
         if ($sf.screenBarBlocked -cne 'True' -or $sf.screenNorthBlocked -cne 'True' -or
             $sf.screenWestClear -cne 'True' -or $sf.islandClear -cne 'True' -or $sf.shelfClear -cne 'True' -or
-            $sf.labels -cnotin '开放厨房/南巷','Open Kitchen/South Alley') {
-            throw "Invalid active open-kitchen screen, clearance or labels on $Side round $round."
+            [int]$sf.tabOpenings -ne 4 -or $sf.roomLabel -cnotin '南巷','South Alley') {
+            throw "Invalid active open-kitchen screen, clearance, openings or roomLabel on $Side round $round."
         }
         $expectedSwitch = '180,155,-130'
         $expectedBasin = '656,127,-1190'
         $expectedWater = '658,122,-1188'
         if (!$tasks) { Assert-ReorderAnchor $sf.bell '-252,114,-242' 2 }
     } else {
-        if ($sf.labels -cne '-') { throw "Unexpected open-kitchen labels after reset on $Side round $round." }
+        if ([int]$sf.tabOpenings -ne 0 -or $sf.roomLabel -cne '-') {
+            throw "Unexpected open-kitchen Tab openings or roomLabel after reset on $Side round $round."
+        }
         $expectedSwitch = '180,155,-290'
         $expectedBasin = '656,127,-1255'
         $expectedWater = '658,122,-1253'

@@ -58,7 +58,6 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 180, [st
         $giftMaxX = if ($active) { '14.820' } else { '8.220' }
         $bell = if ($tasks) { '120,140,-771' } else { '-143,130,290' }
         $tab = if ($active) { $tabVerts } else { 0 }
-        $label = if ($active) { '失重厅' } else { '-' }
         $cards = if ($active) { '16,3,12,7,1' } else { '3,12,7,1,4' }
         $extra = ''
         if ($tasks) {
@@ -67,10 +66,14 @@ function New-GravityLog([string]$token, [string]$role, [int]$tabVerts = 180, [st
             "$p COMBO_ACTOR $(if ($actor -ceq 'chef') { 200 } else { 201 })/None/None/265"
         }
         "$p GRAVITY_GIFTS active=$active theme=$theme giftPresent=True giftActive=$holidays at=$gift maxX=$giftMaxX"
+        "$p OK gravity anomaly Tab floor plan omits the map title"
         if ($active) {
-            "$p GRAVITY_SHAPE active=True root=True menu=$menu netObjs=0 ceilingProps=18 ceilingCols=0 ceilingY=4.380 minPropY=2.960 headroomHits=0 lights=8 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=15.620 tableOverlaps=0 aislesCm=190,179,210,209 floatCols=2 chefSightClear=True tab=$tab label=$label"
+            "$p OK gravity anomaly Tab overlay contains all 45 strokes"
+            "$p OK gravity anomaly Tab covers, ramp, two floating platforms and jump links match the room"
+            "$p OK gravity anomaly Tab floor plan adds no labels"
+            "$p GRAVITY_SHAPE active=True root=True menu=$menu netObjs=0 ceilingProps=18 ceilingCols=0 ceilingY=4.380 minPropY=2.960 headroomHits=0 lights=8 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=15.620 tableOverlaps=0 aislesCm=190,179,210,209 floatCols=2 chefSightClear=True tab=$tab tabLabels=0 tabTitles=0"
         } else {
-            "$p GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0 label=-"
+            "$p GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0 tabLabels=0 tabTitles=0"
         }
         $extra += " table6=$table6 high1=$high1 candle=$candle gift=$gift giftOn=$holidays float1=1090,148,546 float2=962,110,580 tab=$tab"
         "$p COMBO_WORLD code=$code layout=$layout theme=$theme seed=$seed goals=4 stars=4 points=0 draw=$draw cards=$cards owners=$owner,$(1-$owner) ids=200,201,44,37,12,68,47,89 cage=0,0,0 pc=-679,110,85 box=-495,175,-1410 tape=-1265,61,191 bell=$bell sink=-535,23,-769 tables=1326,63,-597/$table6$extra"
@@ -109,15 +112,6 @@ $token = 'rooms17_'+[guid]::NewGuid().ToString('N')
 Write-Pair $token 180 180
 & $checker -Destination $dir -Token $token -PluginVersion $version
 
-# Keep the same overlay when the label changes language.
-$token2 = 'rooms17_'+[guid]::NewGuid().ToString('N')
-Write-Pair $token2 180 180
-$enHost = (Get-Content -LiteralPath "$dir/$token2-host.log" -Raw).Replace('label=失重厅','label=Gravity Hall')
-$enOne = (Get-Content -LiteralPath "$dir/$token2-one.log" -Raw).Replace('label=失重厅','label=Gravity Hall')
-Set-Content -LiteralPath "$dir/$token2-host.log" -Value $enHost
-Set-Content -LiteralPath "$dir/$token2-one.log" -Value $enOne
-& $checker -Destination $dir -Token $token2 -PluginVersion $version
-
 $origHost = Get-Content -LiteralPath "$dir/$token-host.log" -Raw
 $origOne = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
 $rejected = 0
@@ -152,13 +146,20 @@ $sharedMutations = @(
     @('aislesCm=190,179,210,209','aislesCm=190,152,210,209'),
     @('floatCols=2','floatCols=3'),
     @('chefSightClear=True','chefSightClear=False'),
-    @('label=失重厅','label=开放厨房'),
+    @('tabLabels=0 tabTitles=0','tabLabels=1 tabTitles=0'),
+    @('tabLabels=0 tabTitles=0','tabLabels=0 tabTitles=1'),
+    @('tabLabels=0 tabTitles=0','label=失重厅'),
+    @('tabLabels=0 tabTitles=0','label=Gravity Hall'),
+    @('OK gravity anomaly Tab floor plan omits the map title','OK gravity anomaly Tab floor plan leaked a title'),
+    @('OK gravity anomaly Tab overlay contains all 45 strokes','OK gravity anomaly Tab skipped strokes'),
+    @('OK gravity anomaly Tab covers, ramp, two floating platforms and jump links match the room','OK gravity anomaly Tab skipped geometry'),
+    @('OK gravity anomaly Tab floor plan adds no labels','OK gravity anomaly Tab added a stray label'),
     @('tab=180','tab=0'),
     @('tab=180','tab=176'),
     @('685,145,-285','685,100,-285'),
     @('689,154,-289','689,113,-289'),
     @('1460,123,592','1460,113,592'),
-    @('r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0','r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=40'),
+    @('r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=0 tabLabels=0 tabTitles=0','r=3 GRAVITY_SHAPE active=False root=False menu=0 netObjs=0 ceilingProps=0 ceilingCols=0 ceilingY=0.000 minPropY=0.000 headroomHits=0 lights=0 dualTone=True unshadowed=True stockMats=True floorHole=True food24Ok=True diningFood=6/0 spawnsOk=True vacatedClear=True windowChairsMaxX=0.000 tableOverlaps=0 aislesCm=0,0,0,0 floatCols=0 chefSightClear=True tab=40 tabLabels=0 tabTitles=0'),
     @('giftActive=False at=1460,123,592','giftActive=True at=1460,123,592'),
     @('giftActive=True at=1460,123,592','giftActive=False at=1460,123,592'),
     @('gift=1460,123,592','gift=801,123,832'),

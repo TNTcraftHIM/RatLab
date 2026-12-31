@@ -9,17 +9,24 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
         $null = Read-ComboLine host $round 'OK manual gravity anomaly layout uses the correct menu index'
     }
 
-    $shape = Read-ComboLine $Side $round 'GRAVITY_SHAPE active=(True|False) root=(True|False) menu=\d+ netObjs=\d+ ceilingProps=\d+ ceilingCols=\d+ ceilingY=\S+ minPropY=\S+ headroomHits=\d+ lights=\d+ dualTone=(True|False) unshadowed=(True|False) stockMats=(True|False) floorHole=(True|False) food24Ok=(True|False) diningFood=\d+/\d+ spawnsOk=(True|False) vacatedClear=(True|False) windowChairsMaxX=\S+ tableOverlaps=\d+ aislesCm=\d+,\d+,\d+,\d+ floatCols=\d+ chefSightClear=(True|False) tab=\d+ label=.+'
-    if ($shape -cnotmatch '^(?<head>.+) label=(?<label>.+)$') { throw "Malformed GRAVITY_SHAPE label on $Side round $round." }
-    $sf = @{ label = $Matches.label }
-    foreach ($tok in ($Matches.head -split ' ' | Select-Object -Skip 1)) {
+    $null = Read-ComboLine $Side $round 'OK gravity anomaly Tab floor plan omits the map title'
+    if ($active) {
+        $null = Read-ComboLine $Side $round 'OK gravity anomaly Tab overlay contains all 45 strokes'
+        $null = Read-ComboLine $Side $round 'OK gravity anomaly Tab covers, ramp, two floating platforms and jump links match the room'
+        $null = Read-ComboLine $Side $round 'OK gravity anomaly Tab floor plan adds no labels'
+    }
+
+    $shape = Read-ComboLine $Side $round 'GRAVITY_SHAPE active=(True|False) root=(True|False) menu=\d+ netObjs=\d+ ceilingProps=\d+ ceilingCols=\d+ ceilingY=\S+ minPropY=\S+ headroomHits=\d+ lights=\d+ dualTone=(True|False) unshadowed=(True|False) stockMats=(True|False) floorHole=(True|False) food24Ok=(True|False) diningFood=\d+/\d+ spawnsOk=(True|False) vacatedClear=(True|False) windowChairsMaxX=\S+ tableOverlaps=\d+ aislesCm=\d+,\d+,\d+,\d+ floatCols=\d+ chefSightClear=(True|False) tab=\d+ tabLabels=\d+ tabTitles=\d+'
+    $sf = @{}
+    foreach ($tok in ($shape -split ' ' | Select-Object -Skip 1)) {
         $k,$v = $tok -split '=',2
         $sf[$k] = $v
     }
     $diningParts = $sf.diningFood -split '/'
     if ($sf.active -cne "$active" -or $sf.root -cne "$active" -or [int]$sf.menu -ne $expectedMenu -or
         [int]$sf.netObjs -ne 0 -or $sf.floorHole -cne 'True' -or $sf.food24Ok -cne 'True' -or
-        [int]$diningParts[0] -le 0 -or [int]$diningParts[1] -ne 0 -or $sf.spawnsOk -cne 'True') {
+        [int]$diningParts[0] -le 0 -or [int]$diningParts[1] -ne 0 -or $sf.spawnsOk -cne 'True' -or
+        [int]$sf.tabLabels -ne 0 -or [int]$sf.tabTitles -ne 0) {
         throw "Invalid GRAVITY_SHAPE invariant on $Side round $round."
     }
 
@@ -52,9 +59,8 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
             $sf.unshadowed -cne 'True' -or $sf.stockMats -cne 'True' -or $sf.vacatedClear -cne 'True' -or
             $windowMaxX -gt 15.78 -or $giftMaxX -gt 15.78 -or [int]$sf.tableOverlaps -ne 0 -or
             $aisles.Count -ne 4 -or @($aisles | Where-Object { $_ -lt 160 }).Count -or
-            [int]$sf.floatCols -ne 2 -or $sf.chefSightClear -cne 'True' -or
-            $sf.label -cnotin '失重厅','Gravity Hall') {
-            throw "Invalid active gravity geometry, lighting, clearance or label on $Side round $round."
+            [int]$sf.floatCols -ne 2 -or $sf.chefSightClear -cne 'True') {
+            throw "Invalid active gravity geometry, lighting, clearance or Tab state on $Side round $round."
         }
         Assert-ReorderAnchor $World.table6 '1440,113,500' 4
         Assert-ReorderAnchor $World.high1 '685,145,-285' 4
@@ -63,7 +69,6 @@ function Assert-GravityAnomaly([hashtable]$World, [string]$Side, [string]$Actor)
         Assert-ReorderAnchor $World.float1 '1090,148,546' 2
         Assert-ReorderAnchor $World.float2 '962,110,580' 2
     } else {
-        if ($sf.label -cne '-') { throw "Unexpected gravity label after reset on $Side round $round." }
         Assert-ReorderAnchor $World.table6 '781,113,740' 4
         Assert-ReorderAnchor $World.high1 '1432,145,503' 4
         Assert-ReorderAnchor $World.candle '1436,154,499' 4

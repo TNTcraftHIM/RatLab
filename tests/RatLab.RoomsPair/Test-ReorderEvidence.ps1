@@ -187,20 +187,21 @@ function New-ReorderLog([string]$role) {
             foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime') {
                 "$p OK Native$module root follows the selected map"
             }
+            "$p OK manual Tab floor plan omits the map title"
             if ($room) {
                 "$p OK manual map uses only local scenery"
-                "$p OK manual index and labelled Tab overlay"
-                $label,$pieces,$detail = switch ($room) {
-                    18 { '血月烛海',62,'blood moon floating candles and lights' }
-                    20 { '盗梦镜厅',36,'mirrored ceiling has no solid copies' }
-                    21 { '洪灾跳板厅',6,'four water panels and six usable decks' }
-                    22 { '打烊搬家',3,'closing time uses the open kitchen and three solid furniture groups' }
+                "$p OK manual index, Tab geometry and room clues match the selected map"
+                $roomClue,$pieces,$tabVerts,$detail = switch ($room) {
+                    18 { '-',62,12,'blood moon floating candles and lights' }
+                    20 { '-',36,256,'mirrored ceiling has no solid copies' }
+                    21 { '-',6,284,'four water panels and six usable decks' }
+                    22 { '南巷',3,124,'closing time uses the open kitchen and three solid furniture groups' }
                 }
                 $manualIndex = 10 + [array]::IndexOf(@(18,20,21,22), $room)
                 "$p OK $detail"
-                $extra += " manual=$manualIndex label=$label pieces=$pieces tab=120"
+                $extra += " manual=$manualIndex titles=0 room=$roomClue pieces=$pieces tab=$tabVerts"
             } else {
-                $extra += ' manual=-1 label=- pieces=0 tab=0'
+                $extra += ' manual=-1 titles=0 room=- pieces=0 tab=0'
             }
             "$p OK manual scenery and Tab clear on the original restaurant"
         }
@@ -421,9 +422,19 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
             )
         }
         if ($newMap) {
+            if ($mode -ceq 'reorder-22') {
+                # English South Alley room clue must also pass on Closing Time (without any map title).
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog.Replace('room=南巷','room=South_Alley')
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace('room=南巷','room=South_Alley')
+                & $checker -Destination $dir -Token $token -PluginVersion $version
+                Set-Content -LiteralPath "$dir/$token-host.log" -Value $hostLog
+                Set-Content -LiteralPath "$dir/$token-one.log" -Value $original
+            }
             $first = $matrix[0]
             $firstCode = $first + 9
             $firstLayout = @{18=17; 20=22; 21=23; 22=16}[$first]
+            $firstTab = @{18=12; 20=256; 21=284; 22=124}[$first]
+            $firstRoom = if ($first -eq 22) { '南巷' } else { '-' }
             $firstManual = 10 + [array]::IndexOf(@(18,20,21,22), $first)
             $mutations = @(
                 @("request=$first",'request=11'),
@@ -431,11 +442,16 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @("r=1 COMBO_OFFER code=$firstCode","r=1 COMBO_OFFER code=$firstCode`n[Rooms17] host r=1 COMBO_OFFER code=19"),
                 @("code=$firstCode layout=$firstLayout","code=$firstCode layout=14"),
                 @("code=$firstCode layout=",'code=25 layout='),
-                @("manual=$firstManual label=",'manual=0 label='),
-                @(' label=',' label=错'),
+                @("manual=$firstManual titles=0","manual=0 titles=0"),
+                @("manual=$firstManual titles=0","manual=$firstManual titles=1"),
+                @("manual=$firstManual titles=0 room=$firstRoom","manual=$firstManual titles=0 room=错"),
                 @(' pieces=',' pieces=9'),
-                @('tab=120','tab=0'),
-                @('manual=-1 label=- pieces=0 tab=0','manual=13 label=打烊搬家 pieces=3 tab=120'),
+                @("tab=$firstTab",'tab=0'),
+                @("tab=$firstTab",'tab=120'),
+                @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=13 titles=0 room=南巷 pieces=3 tab=124'),
+                @('manual=-1 titles=0 room=- pieces=0 tab=0','manual=-1 titles=1 room=- pieces=0 tab=0'),
+                @('OK manual Tab floor plan omits the map title','OK manual Tab floor plan leaked a title'),
+                @('OK manual index, Tab geometry and room clues match the selected map','OK manual index skipped Tab geometry'),
                 @('code=0 layout=0','code=31 layout=16'),
                 @('only the 14 multiplayer layouts','only the 10 multiplayer layouts'),
                 @('root follows the selected map','root missing'),
@@ -445,8 +461,35 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10,16,17,'reorder-12','reord
                 @('tasks=True','tasks=False'),
                 @('draw=natural','draw=RingBell')
             )
+            if ($mode -ceq 'reorder-18') {
+                $mutations += @(
+                    @('manual=10 titles=0 room=-','manual=10 titles=0 room=血月烛海'),
+                    @('manual=10 titles=0 room=-','manual=10 titles=0 room=Blood_Moon'),
+                    @('manual=10 titles=0 room=-','manual=10 titles=0 room=南巷')
+                )
+            }
             if ($mode -ceq 'reorder-20') {
-                $mutations += @(@('803,113,725','781,113,740'),@('822,0,117','1023,0,156'))
+                $mutations += @(
+                    @('manual=11 titles=0 room=-','manual=11 titles=0 room=盗梦镜厅'),
+                    @('manual=11 titles=0 room=-','manual=11 titles=0 room=Mirror_Hall'),
+                    @('803,113,725','781,113,740'),
+                    @('822,0,117','1023,0,156')
+                )
+            }
+            if ($mode -ceq 'reorder-21') {
+                $mutations += @(
+                    @('manual=12 titles=0 room=-','manual=12 titles=0 room=洪灾跳板厅'),
+                    @('manual=12 titles=0 room=-','manual=12 titles=0 room=Flooded_Bistro')
+                )
+            }
+            if ($mode -ceq 'reorder-22') {
+                $mutations += @(
+                    @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=打烊搬家'),
+                    @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=Closing_Time'),
+                    @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=开放厨房'),
+                    @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=Open_Kitchen'),
+                    @('manual=13 titles=0 room=南巷','manual=13 titles=0 room=-')
+                )
             }
             if ($mode -ceq 'reorder-new') {
                 $mutations += @(
