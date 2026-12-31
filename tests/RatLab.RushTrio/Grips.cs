@@ -161,18 +161,18 @@ public sealed partial class TrioProbe
             foreach (var wait in Press("fighter", tap, OpeningPulls + 5))
                 yield return wait;
         _watched = null;
-        Require("nine valid presses cannot release", Held && !_dropped && Receipt(EscapePull - 1) &&
-            (!Fighter || Struggle == 9 && Wait == 0));
-        yield return Gate("tenth-ready");
+        Require("seven valid presses cannot release", Held && !_dropped && Receipt(EscapePull - 1) &&
+            (!Fighter || Struggle == FighterPresses - 1 && Wait == 0));
+        yield return Gate("escape-ready");
         if (Fighter)
             _f = Time.frameCount + 1;
-        yield return Until("fifth pulse and successful escape", () => Receipt(EscapePull) &&
+        yield return Until("fourth pulse and successful escape", () => Receipt(EscapePull) &&
             !_chef.HeldRat && !_actor.IsHeldByChef && Struggle == 0 && (!Fighter || Wait > 0), 4);
         double until = BoostUntil;
         double remaining = until == 0 ? 0 : until - Net.ServerTime.Time;
-        Log($"escape taps=10 pulls=5 free={!_actor.IsHeldByChef} progress={Struggle} wait={Wait:F3} boost={remaining:F3}");
-        Require("ten presses release only the fighter", !_badPacket && !_lostControl && !_dropped &&
-            (Fighter ? _taunts == OpeningPulls * 2 + 10 && Wait is > 41 and <= 45 &&
+        Log($"escape taps={FighterPresses} pulls={FighterPresses / 2} free={!_actor.IsHeldByChef} progress={Struggle} wait={Wait:F3} boost={remaining:F3}");
+        Require("eight presses release only the fighter", !_badPacket && !_lostControl && !_dropped &&
+            (Fighter ? _taunts == OpeningPulls * 2 + FighterPresses && Wait is > 41 and <= 45 &&
                 (float)Read(State, "Cooldown") == 45 && remaining is > 0 and <= 4.25 : Wait == 0 && until == 0));
         yield return Gate("escaped");
         yield return Delay(1.65f);

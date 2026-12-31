@@ -25,7 +25,9 @@ function Read-RemoteNumber([string]$value) {
 $jobs = @{}
 $first = $null
 $opening = if ($GuestChef) { 2 } else { 3 }
-$escapePull = $opening + 10
+$fighterPresses = 8
+$fighterPulls = $fighterPresses / 2
+$escapePull = $opening + 5 + $fighterPulls
 $count = $escapePull + 1
 $stamp = @{}
 $sign = @{}
@@ -42,6 +44,7 @@ foreach ($role in 'host','one','two') {
     $null = Get-RemoteLine ' OK host disables cage timing and traps without changing guest presets$'
     $null = Get-RemoteLine ' OK Tarot and Gambler default on but stay out of Rush$'
     $null = Get-RemoteLine ' OK card settings follow the host$'
+    $null = Get-RemoteLine ' OK fighter and duel settings follow the host$'
     $matchLine = Get-RemoteLine ' match epoch='
     if ($matchLine -cnotmatch ' match epoch=(?<epoch>[1-9]\d*) local=(?<client>\d+) job=(?<job>Chef|Fighter|None) actor=(?<actor>\d+) identity=(?<identity>.+)$') {
         throw "$role bad identity"
@@ -66,8 +69,8 @@ foreach ($role in 'host','one','two') {
     $sent = [int]$hostSide * $count
     $wire = [int]($GuestChef -and $cook) * $count
     $played = [int]$cook * $count
-    $taps = if ($fighter) { 2 * $opening + 12 } elseif ($ordinary) { 11 } else { 0 }
-    $null = Get-RemoteLine ' tugSettings required=10 cooldown=45 stamina=4$'
+    $taps = if ($fighter) { 2 * $opening + $fighterPresses + 2 } elseif ($ordinary) { 11 } else { 0 }
+    $null = Get-RemoteLine " tugSettings required=$fighterPresses cooldown=45 stamina=4 duelStunTenths=15$"
     $null = Get-RemoteLine ' huntSettings seconds=20 speed=25 pressure=15$'
     $null = Get-RemoteLine " PASS checks=[1-9]\d* epoch=$epoch frames=$frames taps=$taps pulls=$sent/$wire/$played leaks=0 voice=Disabled$"
     $null = Get-RemoteLine " plugins=$versionPattern maps=False MVID=$modules$"
@@ -80,7 +83,7 @@ foreach ($role in 'host','one','two') {
     foreach ($rule in 'tug wire contract','v53 Hunter Fighter versus setup','same epoch bodies owners layout and modules',
         'opening starts empty','single F preserves position','single pull moves the held chef sideways',
         'first ordinary F is quiet','ordinary passenger stays held after five pulls','fighter starts empty',
-        'nine valid presses cannot release','ten presses release only the fighter','cooldown starts empty',
+        'seven valid presses cannot release','eight presses release only the fighter','cooldown starts empty',
         'cooling fighter pulls without refreshing escape','remote outcome and ownership retained',
         'lobby retires match','no NGO bindings after disconnect') {
         $null = Get-RemoteLine " OK $rule$"
@@ -94,7 +97,7 @@ foreach ($role in 'host','one','two') {
     for ($i=1; $i -le $taps; $i++) {
         $null = Get-RemoteLine " nativeF actor=$($seat.actor) count=$i input=True control=True held=True$"
     }
-    $stages = [ordered]@{ opening=2*$opening-1; ordinary=11; fighter=9; cooldown=2 }
+    $stages = [ordered]@{ opening=2*$opening-1; ordinary=11; fighter=$fighterPresses-1; cooldown=2 }
     foreach ($stage in $stages.Keys) {
         foreach ($i in 1..$stages[$stage]) {
             $null = Get-RemoteLine " OK $stage-$i same grip and event count$"
@@ -172,7 +175,7 @@ foreach ($role in 'host','one','two') {
         (Read-RemoteNumber $Matches[4]) -gt .2 -or ($cook -and (Read-RemoteNumber $Matches[2]) -gt .2)) {
         throw "$role residual motion or pitch change"
     }
-    $escaped = Get-RemoteLine ' escape taps=10 pulls=5 free=True progress=0 '
+    $escaped = Get-RemoteLine " escape taps=$fighterPresses pulls=$fighterPulls free=True progress=0 "
     if ($escaped -cnotmatch ' wait=([0-9.,]+) boost=([0-9.,]+)$') { throw 'Missing escape timers' }
     $wait,$boost = (Read-RemoteNumber $Matches[1]),(Read-RemoteNumber $Matches[2])
     if (($fighter -and ($wait -le 41 -or $wait -gt 45 -or $boost -le 0 -or $boost -gt 4.25)) -or

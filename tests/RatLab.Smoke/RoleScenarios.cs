@@ -1344,6 +1344,8 @@ internal static partial class Scenarios
             foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
                 Reject(36, BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.Gambler + 1), "unknown chef styles cannot open a guest session");
+            foreach (byte reserved in new byte[] { 64, 128 })
+                Reject(258, new[] { reserved }, "reserved feature bits cannot open a role session");
             Reject(259, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(260, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
             Reject(325, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
@@ -1771,8 +1773,9 @@ internal static partial class Scenarios
         CheckTricksterPresets();
         var defaults = Tuning.Defaults;
         Require(HostTimer("WatchTenths").Value == 6, "the host keeps alert time outside the per-frame skill payload");
-        Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 10,
-            "the scarecrow keeps its standard return windup and a fighter escapes after ten presses");
+        Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 8 &&
+            defaults.DuelStunTenths == 15,
+            "the opening defaults keep the return windup, eight effective escape presses and a 1.5-second duel stun");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
         Require(fields.Length == 67 && defaults.GunRecallCd == 90 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
             defaults.TarotCooldown == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
@@ -1849,6 +1852,6 @@ internal static partial class Scenarios
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 527.25f);
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 531.25,
-            "the next match restores ten presses, the four-second burst and forty-five-second cooldown");
+            "the next match restores eight presses, the four-second burst and forty-five-second cooldown");
     }
 }

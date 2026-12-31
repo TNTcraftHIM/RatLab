@@ -14,9 +14,9 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private const int TugKind = 12, TrapKind = 13, BowlKind = 23, SnarePrompt = 24, WardenEnd = 25, WardenHold = 26;
-    private const int FighterPresses = 10;
+    private const int FighterPresses = 8;
     private static int OpeningPulls => GuestCooks ? 2 : 3;
-    private static int EscapePull => OpeningPulls + 10;
+    private static int EscapePull => OpeningPulls + 5 + FighterPresses / 2;
     private static int TotalPulls => EscapePull + 1;
     private static string Scenario => GuestCooks ? "RushGuest" : "Rush";
     private static bool ValidPermit(string mode) => mode == "plain";
@@ -120,7 +120,7 @@ public sealed partial class TrioProbe
                     (job is not (0 or 3) && !(GuestCooks && job == 4 && I(100) == 4)) ||
                     progress < 0 || progress >= (ready ? FighterPresses : job == 4 ? 1 : 2) ||
                     data[p + 153] != 45 || data[p + 154] != 4 || data[p + 155] != FighterPresses ||
-                    data[p + 184] != 20 || data[p + 185] != 25 || data[p + 186] != 15 ||
+                    data[p + 184] != 20 || data[p + 185] != 25 || data[p + 186] != 15 || data[p + 194] != 15 ||
                     data[p + 207] != 30 || data[p + 208] != 15 || data[p + 211] != 90 || !DefaultCards(data, p);
                 if (level == 1 && BitConverter.ToDouble(data, p + 249) > 0)
                     _tierFrames++;
@@ -476,10 +476,14 @@ public sealed partial class TrioProbe
             config.TryGetEntry<bool>("Rats", "Tarot", out var tarot) && (bool)tarot.DefaultValue && !tarot.Value &&
             config.TryGetEntry<bool>("Chef", "Gambler", out var gambler) && (bool)gambler.DefaultValue && !gambler.Value);
         bool HostValue(string key, int expected, int guest) =>
-            config.TryGetEntry<int>("Skills", key, out var entry) && entry.Value == (Host ? expected : guest) && Tuned(key) == expected;
+            config.TryGetEntry<int>("Skills", key, out var entry) && (int)entry.DefaultValue == expected &&
+            entry.Value == (Host ? expected : guest) && Tuned(key) == expected;
         Require("card settings follow the host", HostValue("TarotCooldown", 30, 19) && HostValue("GambleRange", 6, 3) &&
             HostValue("GambleSeconds", 6, 2) && HostValue("GambleCooldown", 30, 17));
-        Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
+        Require("fighter and duel settings follow the host",
+            HostValue("FighterTugs", FighterPresses, 6) && HostValue("DuelStunTenths", 15, 30));
+        Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")} " +
+            $"duelStunTenths={Tuned("DuelStunTenths")}");
         Require("v53 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&

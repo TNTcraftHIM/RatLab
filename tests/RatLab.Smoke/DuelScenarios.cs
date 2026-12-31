@@ -783,7 +783,7 @@ internal static partial class Scenarios
             }
             else
             {
-                Require(result.Phase == DuelPhase.Lost && result.Until == Net.ServerTime.Time + 3 &&
+                Require(result.Phase == DuelPhase.Lost && result.Until == Net.ServerTime.Time + 1.5 &&
                     result.Ammo == 3 && gun.Effects == 0 && !Chef.CanControlCharacter(),
                     "the same crosshair at the exact deadline cannot spend a shot or turn a timeout into a win");
                 CheckDroppedGun(gun, Vector3.forward * -.55f, 90);
@@ -909,7 +909,7 @@ internal static partial class Scenarios
         var result = Decode<Frame>(lost).Duel;
         Bus.Inject(3, last);
         gun.ShootServerRpc(Vector3.zero, Vector3.forward, 3);
-        Require(result.Phase == DuelPhase.Lost && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 3 &&
+        Require(result.Phase == DuelPhase.Lost && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 1.5 &&
             Runner.CharacterController.transform.position == RatHome && Runner.CanControlCharacter() &&
             !UiProbe.DuelRoom && gun.StockShots == 0 && gun.Effects == 3 && gun.BulletCountVar.Value == 2,
             "emptying the chamber sends both players home, protects live ammunition and only stuns the chef");
@@ -1016,11 +1016,11 @@ internal static partial class Scenarios
             Chef.Interact();
             gun.Pickup.PickupServerRpc(new(Chef), 3);
             Require(!Chef.CanControlCharacter() && Chef.PossibleInteractables.Count == 0 && gun.Pickup.Sends == 0,
-                "a stale guest snapshot cannot shorten three seconds of stun or send an early pickup");
+                "a stale guest snapshot cannot shorten the 1.5-second stun or send an early pickup");
             Tick((float)result.Until);
             gun.Pickup.PickupServerRpc(new(Chef), 3);
             Require(Chef.CanControlCharacter() && gun.Pickup.Sends == 1,
-                "at exactly three seconds the guest can move and request pickup without another snapshot");
+                "at exactly 1.5 seconds the guest can move and request pickup without another snapshot");
             gun.GunEffectClientRpc(RatHome);
             Require(gun.Effects == effects + 1 && GameCamera.instance.Screenshake == .3f,
                 "normal restaurant effects on the same gun still play after the duel");
@@ -1091,19 +1091,23 @@ internal static partial class Scenarios
         UiProbe.AllowSceneEffect = false;
         Tick(start + 10);
         UiProbe.AllowSceneEffect = true;
-        Require(Last(Chef).Duel.Phase == DuelPhase.Lost && Last(Chef).Duel.Ammo == 3 && !Chef.CanControlCharacter() &&
-            Chef.CharacterController.transform.position == ChefHome && Last(Chef).Duel.Until == start + 14.5,
+        var loss = Last(Chef).Duel;
+        Require(loss.Phase == DuelPhase.Lost && loss.Ammo == 3 && !Chef.CanControlCharacter() &&
+            Chef.CharacterController.transform.position == ChefHome && loss.Until == start + 13,
             "timing out without firing returns the chef and starts the stun on the server clock");
         CheckDroppedGun(gun, Vector3.zero);
         Tick(start + 11.25f);
         gun.Pickup.PickupServerRpc(new(Chef), 0);
-        Require(!Chef.CanControlCharacter() && !gun.Pickup.HeldBy, "the previous 1.25-second cutoff cannot restore control");
-        Tick(start + 12.984375f);
+        Require(Last(Chef).Duel.Equals(loss) && !Chef.CanControlCharacter() && !gun.Pickup.HeldBy,
+            "the 1.25-second win and cancellation cutoff cannot clear a loss");
+        Tick(start + 11.484375f);
         gun.Pickup.PickupServerRpc(new(Chef), 0);
         CheckDroppedGun(gun, Vector3.zero);
-        Tick(start + 13);
+        Require(Last(Chef).Duel.Equals(loss) && !Chef.CanControlCharacter(),
+            "the loss retains its original deadline until the last tick before 1.5 seconds");
+        Tick(start + 11.5f);
         Require(Last(Chef).Duel.Empty && Chef.CanControlCharacter() && !UiProbe.DuelRoom && !Chef.HeldObject,
-            "at three seconds the chef can act again without an automatic re-equip");
+            "at 1.5 seconds the chef can act again without an automatic re-equip");
         gun.Pickup.CompleteInstantInteraction(Chef);
         Require(Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef && gun.BulletCountVar.Value == 2,
             "the original gun and old rounds can be recovered manually at the exact deadline");

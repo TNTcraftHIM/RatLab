@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using HarmonyLib;
+using RatLab.API;
+using TMPro;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -74,7 +78,7 @@ internal static class TrapPreview
             _preview.gameObject.SetActive(true);
     }
 
-    // 原版 ShowAlertClientRpc 已给出屏幕边缘方向和提示音，只在原位补上短暂的地圈。
+    // 原版警报已给出屏幕边缘方向和提示音，只在原位补上短暂的地圈。
     internal static void Mark(Cast cast, double now)
     {
         float left = 3f - Mathf.Max(0, (float)(now - cast.Start));
@@ -124,5 +128,94 @@ internal static class TrapPreview
         foreach (var fade in Fades.Values)
             Object.Destroy(fade);
         Fades.Clear();
+    }
+}
+
+// 只给鼠夹自己的那次原版报警标明来源。命中与诱饵走同一条路，不读伤势或受困者。
+[HarmonyPatch]
+internal static class TrapSource
+{
+    internal const string Badge = "RatLab · Trap source";
+    private const string Prefix = "ratlab-trap-";
+    private static uint _sequence;
+
+    [HarmonyTranspiler, HarmonyPatch(typeof(Mousetrap), "Update")]
+    private static IEnumerable<CodeInstruction> Route(IEnumerable<CodeInstruction> instructions) =>
+        Transpilers.MethodReplacer(instructions, AccessTools.Method(typeof(GameManager), nameof(GameManager.ShowAlertClientRpc)),
+            AccessTools.Method(typeof(TrapSource), nameof(Alert)));
+
+    private static void Alert(GameManager game, Vector3 point)
+    {
+        if (Plugin.Active && Plugin.TrapsEnabled
+#if RATLAB_PRACTICE
+            && RatLab.Practice.Room.Current == RatLab.Practice.Course.Traps
+#endif
+            )
+            // 两条原版 RPC 都处理机器人、投影和声音。每次独立编号，旧客户端也不会合并相邻两次报警。
+            game.ShowAlertWithIdClientRpc(point, new FixedString64Bytes(Prefix + ++_sequence));
+        else
+            game.ShowAlertClientRpc(point);
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(AlertMessageElement), "Start")]
+    private static void Decorate(AlertMessageElement __instance)
+    {
+        if (__instance.Id == null || !__instance.Id.StartsWith(Prefix, StringComparison.Ordinal))
+            return;
+        // 原版 Start 随后把叹号登记进列表。此时已经按来源分流，恢复地夹原有的匿名语义。
+        __instance.Id = null;
+        if (!GameManager.instance || GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
+            !chef || !chef.IsOwner || chef.IsBotVar.Value || !LocalView.TryGetActorFrame(chef, out var frame) ||
+            frame.TrapMeters < 0 || !GameCanvas.instance || GameCanvas.instance.CurrentScreen is not GameScreen screen ||
+            __instance.transform.parent != screen.AlertMessageParent)
+            return;
+
+        // 保留叹号、原音、原位、贴边和退场。仅在原生锚点下挂一块不可点击的来源牌。
+        var tag = HudArt.Rect(__instance.transform, Badge, HudArt.Mid, 0, -46, 128, 30);
+        HudArt.Paint(tag, null, HudArt.Ink);
+        void Bar(string name, float x, float y, float w, float h, float angle = 0)
+        {
+            var part = HudArt.Rect(tag, name, HudArt.Mid, x, y, w, h);
+            part.localRotation = Quaternion.Euler(0, 0, angle);
+            HudArt.Paint(part, null, HudArt.Gold);
+        }
+        Bar("Base", -44, -9, 30, 3);
+        Bar("Left jaw", -53, 0, 20, 3, -60);
+        Bar("Right jaw", -35, 0, 20, 3, 60);
+        Bar("Left tooth", -54, 7, 6, 3);
+        Bar("Right tooth", -34, 7, 6, 3);
+        Bar("Pressure plate", -44, 1, 8, 4);
+        var label = HudArt.SingleLine(HudArt.Rect(tag, "Source", HudArt.Mid, 17, 0, 90, 28),
+            20, 13, HudArt.Milk, TextAlignmentOptions.Center);
+        HudArt.Set(label, TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "鼠夹" : "Trap");
+        var placement = tag.gameObject.AddComponent<TrapSourcePosition>();
+        placement.View = screen.transform as RectTransform;
+        placement.Chef = chef;
+        placement.Epoch = Session.Epoch;
+    }
+}
+
+// 原版叹号可能在屏外转向。只把来源牌转正，在画布底边改放上方。
+[DefaultExecutionOrder(500)]
+internal sealed class TrapSourcePosition : MonoBehaviour
+{
+    internal RectTransform View;
+    internal ChefController Chef;
+    internal uint Epoch;
+
+    private void LateUpdate()
+    {
+        if (!Chef || !Chef.IsControlled || Session.Epoch != Epoch)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+        if (!View || !transform.parent || transform.parent.localScale.x < .01f)
+            return;
+        var point = View.InverseTransformPoint(transform.parent.position);
+        var area = View.rect;
+        point.x = Mathf.Clamp(point.x, area.xMin + 82, area.xMax - 82);
+        point.y += point.y < area.yMin + 74 ? 46 : -46;
+        transform.SetPositionAndRotation(View.TransformPoint(point), View.rotation);
     }
 }

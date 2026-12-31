@@ -47,7 +47,7 @@ poison.cancel	松开或移开准星就会中断	Release or look away to cancel.
 poison.done	奶酪已下药，按 {0} 放下空瓶	Cheese poisoned. Press {0} to drop the empty bottle.
 goal.sudoku	对准中间空格，按 {0} 填 1	Aim at the center. Press {0} to enter 1.
 goal.listening	按 {0} 发动主技能    V 换流派	{0} Use skill    V Switch style
-goal.echo	按 {0} 敲锅，监听后再敲，定住听见的鼠 1.2 秒	Press {0} to listen. Strike again to root heard rats for 1.2s.
+goal.echo	空手按 {0} 敲锅，听见脚步就能再敲，定身 1.2 秒	Press {0} empty-handed. Once you hear footsteps, strike again to root rats for 1.2s.
 goal.closingtime	时间到之前，把老鼠送进笼子	Cage the rats before time runs out.
 goal.dodge	预警 0.5 秒内停稳，监听时别动 2.5 秒	Stop during the 0.5s warning. Stay still for 2.5s of listening.
 goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall    Move into it. Press {0} to kick off.
@@ -59,7 +59,7 @@ goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back 
 goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
 goal.cloak	观察厨师的身体和手电	Watch the chef and their flashlight.
-gambler.rat	T 看鼠底牌	T Rat's view
+gambler.rat	T 切到鼠视角	T Switch to rat
 gambler.chef	T 切回厨师	T Back to chef
 gambler.stage	G 重摆陪练    V 换流派	G Reset targets    V Next style
 gambler.drop	G 放手    V 换流派	G Let go    V Next style
@@ -104,7 +104,7 @@ hub.drop	G 让厨师放手	G Have the chef let go
 hub.catch	R 再被抓一次	R Get caught again
 hub.chef-cloak	空手隐身    G 切换陪练跑动	Cloak empty-handed    G Start or stop the rat
 hub.warden-rat	守望者 · 鼠视角	Warden · Rat view
-hub.wisp-revive	幽影鼠 · 救醒队友	Wisp · Revive an ally
+hub.wisp-revive	幽影鼠 · 救醒队友	Wisp · Wake a teammate
 hub.wisp-view	G 练救醒    T 练开笼    V 看鼠身	G Revive drill    T Cage drill    V Preview
 hub.wisp-play	V 回第一人称	V First person
 hub.cloak	G 让厨师隐身	G Cloak the chef
@@ -134,7 +134,7 @@ capture.cage	T 到笼边，按 {0} 送进去	T Go to cage    Press {0} to put th
 capture.assist-cage	G 辅助送笼	G Cage the rat for me
 capture.assist-grab	G 辅助抓鼠	G Catch the rat for me
 sudoku.finish	G 自动补上最后一格	G Fill in the last square
-chef.reveal	完全隐身后按 {0} 显形，再按一次抓鼠	Once hidden, press {0} to reveal. Press again to grab.
+chef.reveal	完全隐身后按 {0} 显形，等完全显形再按一次抓鼠	Press {0} while hidden. Wait until fully visible, then press again to grab.
 chef.moved	T 跟到新笼位    G 切换陪练跑动	T Go to new cage    G Start or stop the rat
 chef.move	空手对准关好的空笼，长按 {0} 0.8 秒搬笼	Aim at a closed, empty cage. Hold {0} for 0.8s.
 chef.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
@@ -179,8 +179,8 @@ hunter.over	追猎已结束	Hunt over
 hunter.retry	笼内 {0} 只    G 改数量    R 切回厨师重练	Caged {0}    G Change count    R Retry as chef
 hunter.near	顺着脚印跑能加速。靠近脚印，等分析提示	Follow tracks to speed up. Get close for the prompt.
 hunter.analyze	按 {0} 分析脚印，每次追猎限一只鼠	Press {0} to analyze the track. One rat per hunt.
-hunter.trail	分析后立即报点，3 秒和 6 秒后各再报一次	The rat's position is marked at once, then 3s and 6s later.
-hunter.wait	再等 {0} 秒就能追踪	Hunt ready in {0}s
+hunter.trail	已报点。追猎未结束时，3 秒和 6 秒后还能再报	Pinged. Watch for updates after 3s and 6s while hunting.
+hunter.wait	再等 {0} 秒就能追猎	Hunt ready in {0}s
 hunter.start	空手按 {0} 查看脚印	Press {0} empty-handed to see tracks.
 hunter.targets	笼内 {0} 只    G 改数量    T 重摆陪练	Caged {0}    G Change count    T Reset targets
 mole.recruit	按 {0} 策反手里的鼠	Press {0} to recruit the rat you're holding.
@@ -190,13 +190,13 @@ mole.awake	目标要清醒，不能是现任内鬼	Choose an awake rat other tha
 mole.dead	按 Y 抱起下一只鼠，策反并放手后就能报点	Press Y to grab a rat. Recruit it, then let go so it can ping.
 mole.replace	按 {0} 换内鬼，另按交互键放手	Press {0} to switch Moles, then press Use to let go.
 mole.inherit	前内鬼恢复原职，新内鬼沿用剩余报点冷却	The old Mole gets their role back. Ping cooldown carries over.
-mole.jump	按 {0} 传送到最近的可用报点旁，可以带枪	Press {0} to teleport near the closest safe ping. You can take your gun.
+mole.jump	按 {0} 传到最近的可用报点旁。可带枪或物品	Press {0} to teleport near the closest safe ping. You can bring a gun or item.
 mole.follow	抱起另一只清醒鼠，按 {0} 换内鬼	Pick up another awake rat. Press {0} to switch Moles.
 mole.chef	G 切回内鬼    空手按 Y 抱另一只鼠    T 重摆目标	G Play as Mole    Y Grab a rat with empty hands    T Reset targets
 mole.cooldown	报点冷却中	Ping on cooldown
 mole.unavailable	等能在笼外自由行动时再报点	You can ping when you're free outside the cage.
 mole.report	看着其他鼠，按 {0} 向厨师报点	Face other rats. Press {0} to ping them for the chef.
-mole.eat	按住 {0} 吃完，每 {1}% 食量减 1 秒报点冷却	Hold {0} to eat. Ping cooldown −1s per {1}% fullness.
+mole.eat	按住 {0} 吃完。每补 {1}% 饱食度，报点冷却减 1 秒	Hold {0} to eat. Each {1}% Fullness cuts ping cooldown by 1s.
 mole.rat	Y 拿奶酪    G 切回厨师    T 重摆目标	Y Get cheese    G Play as chef    T Reset targets
 mole.controls	G 切回厨师    T 重摆目标	G Play as chef    T Reset targets
 puppet.caught	你被抓了	You got caught!

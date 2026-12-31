@@ -10,7 +10,7 @@ namespace RatLab.Practice;
 internal static class DuelLab
 {
     internal const float Seconds = 10f;
-    internal const float StunSeconds = 3f;
+    internal static readonly float StunSeconds = Tuning.Defaults.DuelStunTenths / 10f;
     private static readonly System.Random Paths = new();
 
     internal static RatController Target { get; private set; }

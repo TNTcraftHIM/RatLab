@@ -127,11 +127,11 @@ public partial class SessionTests : IDisposable
         Assert.Equal(Encode(first, Match), sent.Bytes);
         byte[] defaults =
         {
-            30, 3, 35, 30, 45, 4, 10, 18, 6,
+            30, 3, 35, 30, 45, 4, 8, 18, 6,
             4, 6, 6, 16, 0, 3, 90, 20, 15,
             30, 26, 22, 10, 5, 15, 5, 20, 60,
             8, 25, 30, 25, 45, 5, 10, 20, 20, 25, 15,
-            8, 15, 15, 65, 30, 10, 3, 30, 30, 20, 10, 15,
+            8, 15, 15, 65, 30, 10, 3, 15, 30, 20, 10, 15,
             30, 10, 25, 25, 6, 4, 12, 5, 30, 15, 16, 28, 90,
             30, 6, 6, 30
         };
@@ -182,7 +182,8 @@ public partial class SessionTests : IDisposable
         Assert.Equal(4, (byte)TaskFeatures.Notes);
         Assert.Equal(8, (byte)TaskFeatures.Phone);
         Assert.Equal(16, (byte)TaskFeatures.CageCheck);
-        Assert.Equal(31, (byte)TaskFeatures.All);
+        Assert.Equal(32, (byte)TaskFeatures.FastPoison);
+        Assert.Equal(63, (byte)TaskFeatures.All);
         foreach (bool roles in new[] { false, true })
         {
             for (byte mask = 0; mask <= (byte)(roles ? TaskFeatures.All : TaskOnlyFeatures); mask++)
@@ -195,6 +196,8 @@ public partial class SessionTests : IDisposable
                 SendToBothPlayers(!roles);
                 Session.Send(0, Tasks);
                 Session.Send(7, Tasks);
+                Session.Send(0, new Frame { Features = TaskFeatures.FastPoison });
+                Session.Send(7, new Frame { Features = TaskFeatures.FastPoison });
                 Bus.Inject(7, Snapshot(epoch, expected));
                 Assert.Empty(Bus.Sent);
                 Assert.Empty(LocalView.Received);
@@ -236,6 +239,8 @@ public partial class SessionTests : IDisposable
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Bottle }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.Phone }));
                 Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.CageCheck }));
+                Bus.Inject(0, Snapshot(token, state with { Features = state.Features ^ TaskFeatures.FastPoison }));
+                Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.FastPoison }));
                 Bus.Inject(0, Encode(token, new Frame { Features = TaskFeatures.Cables }));
                 Assert.Equal(token, Session.Epoch);
                 Assert.Equal(roles, Session.Roles);
@@ -283,7 +288,7 @@ public partial class SessionTests : IDisposable
         for (int mask = 16; mask <= 255; mask++)
         {
             Assert.False(Session.BeginMatch(true, false, (TaskFeatures)mask));
-            if (mask >= 32)
+            if (mask > (byte)TaskFeatures.All)
                 Assert.False(Session.BeginMatch(true, true, (TaskFeatures)mask));
         }
         Assert.Equal(0u, Session.Epoch);
@@ -295,7 +300,7 @@ public partial class SessionTests : IDisposable
             Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 26 << 8 },
             Tasks with { TaskProgress = 4 << 16 }, Tasks with { TaskProgress = 91 << 16 },
             Tasks with { TaskProgress = 118 << 24 }, Tasks with { TaskProgress = int.MinValue },
-            Tasks with { Features = (TaskFeatures)32 }, Tasks with { Features = (TaskFeatures)255 }
+            Tasks with { Features = TaskFeatures.FastPoison }, Tasks with { Features = (TaskFeatures)255 }
         };
         foreach (var frame in invalidTaskFields)
         {
@@ -352,7 +357,7 @@ public partial class SessionTests : IDisposable
         ReconnectAsClient();
         for (int mask = 16; mask <= 255; mask++)
         {
-            if (mask >= 32)
+            if (mask > (byte)TaskFeatures.All)
                 Bus.Inject(0, Encode(81, Match with { Features = (TaskFeatures)mask }));
             Bus.Inject(0, EncodeTasks(81, Tasks with { Features = (TaskFeatures)mask }));
         }
@@ -845,7 +850,7 @@ public partial class SessionTests : IDisposable
         {
             TricksterCd = 35,
             FighterCd = 50,
-            FighterTugs = 8,
+            FighterTugs = 12,
             GlideDescentTenths = 12,
             Scout = 5,
             ScoutRest = 0,
@@ -1027,7 +1032,7 @@ public partial class SessionTests : IDisposable
     [InlineData((int)Job.None, 1)]
     [InlineData((int)Job.Scout, 1)]
     [InlineData((int)Job.Trickster, 1)]
-    [InlineData((int)Job.Fighter, 9)]
+    [InlineData((int)Job.Fighter, 7)]
     [InlineData((int)Job.Chef, 0)]
     [InlineData((int)Job.Ghost, 0)]
     [InlineData((int)Job.Glider, 1)]
@@ -1086,7 +1091,7 @@ public partial class SessionTests : IDisposable
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
         Assert.Equal(limited, LocalView.Received);
-        var ready = fighter with { Struggle = 9 };
+        var ready = fighter with { Struggle = 7 };
         Bus.Inject(0, Encode(epoch, ready));
         Assert.Equal(ready, LocalView.Received[^1]);
     }
@@ -1308,7 +1313,7 @@ public partial class SessionTests : IDisposable
             Match with { TaskProgress = 4 << 16 }, Match with { TaskProgress = 7 << 16 },
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
             Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
-            Match with { Features = (TaskFeatures)32 },
+            Match with { Features = (TaskFeatures)64 }, Match with { Features = (TaskFeatures)128 },
             Match with { Style = ChefStyle.Exile }, Match with { Job = Job.Chef, Style = (ChefStyle)9 },
             Match with { Tuning = Tuning.Defaults with { FighterTugs = 9 } }
         };

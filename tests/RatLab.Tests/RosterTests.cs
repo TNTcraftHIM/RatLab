@@ -306,7 +306,7 @@ public class RosterTests
             nameof(Tuning.GambleSeconds), nameof(Tuning.GambleCooldown)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
-        Assert.Equal(10, Tuning.Defaults.FighterTugs);
+        Assert.Equal(8, Tuning.Defaults.FighterTugs);
         Assert.Equal(2, SkillRanges.FighterTugs.Min);
         Assert.Equal(30, SkillRanges.FighterTugs.Max);
         Assert.Equal(2, SkillRanges.FighterTugs.Step);

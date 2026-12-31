@@ -9,7 +9,8 @@ internal enum Phase { Off, Match, Tasks }
 internal enum TaskFeatures : byte
 {
     None = 0, Cables = 1, Bottle = 2, Notes = 4, Phone = 8, CageCheck = 16,
-    All = Cables | Bottle | Notes | Phone | CageCheck
+    FastPoison = 32,
+    All = Cables | Bottle | Notes | Phone | CageCheck | FastPoison
 }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
@@ -64,7 +65,7 @@ internal partial struct Frame
     public byte HuntTier;
     // 保留旧字段位置。−1 关闭，0 健康，12 受伤。治疗进度另由 Trap 事件更新。
     public float TrapMeters;
-    // 本局锁定的任务内容。
+    // 本局锁定的任务内容与职业局开关。
     public TaskFeatures Features;
     // 决斗双方与留在餐厅的玩家都需要原地、阶段与截止时刻。
     public DuelState Duel;

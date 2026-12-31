@@ -135,7 +135,7 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
             StartStruggle(Job.Fighter);
             yield return Delay(.65f);
-            Check("O begins as a held fighter with ten presses to escape", Held() && Struggle.Required == 10 &&
+            Check("O begins as a held fighter with eight presses to escape", Held() && Struggle.Required == 8 &&
                 Jobs.State(rat) is { Job: Job.Fighter, Struggle: 0, Wait: 0 } && Room.ShowSkills);
             yield return CheckPullPair(rat, true);
             yield return Delay(.35f);
@@ -144,7 +144,7 @@ internal static partial class RoomChecks
             yield return PressForEscape(rat);
             var escaped = Jobs.State(rat);
             double now = rat.NetworkManager.ServerTime.Time;
-            Check("the tenth press escapes, protects against regrab and starts one shared burst",
+            Check("the eighth valid press escapes, protects against regrab and starts one shared burst",
                 !rat.IsHeldByChef && !chef.HeldRat && escaped.Struggle == 0 && escaped.Cooldown == 45 &&
                 escaped.Wait is > 44.8f and <= 45 && System.Math.Abs(escaped.BoostUntil - now - 4) < .08 &&
                 Capture.BlockSecondsLeft(chef.OwnerClientId) > 0 && Jobs.State(chef).EscapeLock > 9);

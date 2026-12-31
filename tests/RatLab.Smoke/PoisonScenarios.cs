@@ -7,6 +7,9 @@ internal static partial class Scenarios
 {
     private static void CheckFastPoison()
     {
+        static bool HasPoisonPrompt(Interactable item) => item.GetInteractElement() is
+            { ControlName: "Interact_LMB", ControlDescriptionOverrideTerm: "interact_poison_food" };
+
         static Poisonable Meal(ulong id)
         {
             var item = new PickUpInteractable { NetworkObjectId = id };
@@ -20,35 +23,72 @@ internal static partial class Scenarios
             };
             return new Poisonable { NetworkObjectId = id, Food = item.Food, transform = item.transform };
         }
+
+        static void StartRoles(string version)
+        {
+            SeatPlayers(3, 3);
+            ReportTaskVersions(version);
+            StartRound(Time.time + 1);
+        }
+
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
         var alarm = MatchOption("PoisonAlarm");
-        var saved = (roles.Value, tasks.Value, alarm.Value);
+        var fast = MatchOption("FastPoison");
+        var cage = MatchOption("CageCheck");
+        var saved = (roles.Value, tasks.Value, alarm.Value, fast.Value, cage.Value);
         try
         {
+            Require(!fast.DefaultValue && !fast.Value, "quick poisoning starts off");
             SeatPlayers(3, 3);
             roles.Value = false;
             tasks.Value = true;
+            fast.Value = true;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Tasks);
             var stock = Meal(4810);
             var bottle = new RatPoison { NetworkObjectId = 4811 };
             bottle.PickupServerRpc(new(Chef), Chef.OwnerClientId);
-            Require(stock.InteractionTime == 3 && stock.CanBeInteractedBy(Chef) && bottle.UsesLeftVar.Value == 1,
-                "a tasks-only lobby keeps the three-second native action and one dose");
+            Require((Last(Chef).Features & TaskFeatures.FastPoison) == 0 &&
+                stock.InteractionTime == 3 && stock.CanBeInteractedBy(Chef) && bottle.UsesLeftVar.Value == 1 &&
+                HasPoisonPrompt(Chef.HeldObject),
+                "a tasks-only lobby ignores a saved quick poisoning preference");
             stock.StartInteract(Chef);
             stock.Advance(.8f);
             Require(!stock.Food.IsPoisonedVar.Value && stock.IsTimingVar.Value && bottle.UsesLeftVar.Value == 1,
                 "the role shortcut is unavailable while only tasks are active");
             stock.Advance(2.2f);
-            Require(stock.Food.IsPoisonedVar.Value && stock.Decals == 1 && bottle.UsesLeftVar.Value == 0,
-                "the stock action finishes through the native dose RPC");
+            Require(stock.Food.IsPoisonedVar.Value && stock.Decals == 1 && bottle.UsesLeftVar.Value == 0 &&
+                !stock.CanBeInteractedBy(Chef) && HasPoisonPrompt(Chef.HeldObject),
+                "tasks-only mode keeps the native fallback prompt even after the only dose has been used");
 
-            EnterLobby(Time.time + 1);
-            SeatPlayers(3, 3);
-            roles.Value = true;
-            tasks.Value = alarm.Value = false;
-            StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
+            roles.Value = alarm.Value = cage.Value = true;
+            tasks.Value = fast.Value = false;
+            StartRoles(RatLab.API.Panel.Version);
+            fast.Value = true;
+            bottle.UsesLeftVar.Value = 2;
+            bottle.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+            Require(Last(Runner).Features == TaskFeatures.CageCheck && stock.InteractionTime == 3 &&
+                stock.CanBeInteractedBy(Chef), "the bait alert and a mid-round edit leave native poisoning available on used bait");
+            stock.StartInteract(Chef);
+            stock.Advance(3);
+            stock.PoisonFoodServerRpc(new(bottle));
+            Require(stock.Decals == 3 && bottle.UsesLeftVar.Value == 0 && HasPoisonPrompt(Chef.HeldObject),
+                "with the shortcut off, the native dose and repeat delivery both run and the empty prompt remains");
+
+            alarm.Value = cage.Value = false;
+            foreach (string version in new[] { null, "", "0.0.54" })
+            {
+                StartRoles(version);
+                Require(Last(Runner).Features == TaskFeatures.None && Last(Chef).Features == TaskFeatures.None &&
+                    stock.InteractionTime == 3 && HasPoisonPrompt(bottle) && fast.Value,
+                    "missing, API-only and older peers each keep native poisoning without changing the preset");
+            }
+
+            StartRoles(RatLab.API.Panel.Version);
+            fast.Value = false;
+            Require(Last(Runner).Features == TaskFeatures.FastPoison && Last(Chef).Features == TaskFeatures.FastPoison,
+                "the next matched round sends quick poisoning alone to both sides and retains it after an edit");
             var target = Meal(4812);
             var food = target.Food;
             bottle = new RatPoison { NetworkObjectId = 4813 };
@@ -56,11 +96,14 @@ internal static partial class Scenarios
                 target.InteractionKey == InteractionKey.LeftMouseButton && target.InteractionType == InteractionType.Status_RequireInteraction,
                 "the shorter hold retains the native key and requires a chef with poison");
             bottle.PickupServerRpc(new(Chef), Chef.OwnerClientId);
-            Require(target.CanBeInteractedBy(Chef) && target.InteractionTime == .8f && !new Poisonable().CanBeInteractedBy(Chef),
+            Require(target.CanBeInteractedBy(Chef) && target.InteractionTime == .8f &&
+                HasPoisonPrompt(Chef.HeldObject) && !new Poisonable().CanBeInteractedBy(Chef),
                 "role play shortens only an actual eligible meal without needing the pickup alarm");
             bottle.UsesLeftVar.Value = 0;
-            Require(!target.CanBeInteractedBy(Chef), "an empty poison bottle cannot offer the action");
+            Require(!target.CanBeInteractedBy(Chef) && Chef.HeldObject.GetInteractElement() == null,
+                "an empty bottle offers neither the candidate nor the fallback left-click prompt");
             bottle.UsesLeftVar.Value = 2;
+            Require(HasPoisonPrompt(Chef.HeldObject), "refilling the same bottle restores its original action immediately");
             target.PoisonFoodServerRpc(new(bottle));
             target.StartInteract(Chef);
             target.Advance(.75f);
@@ -111,22 +154,47 @@ internal static partial class Scenarios
             fresh.Advance(.8f);
             Require(fresh.Decals == 0 && !food.IsPoisonedVar.Value && bottle.UsesLeftVar.Value == 1,
                 "pickup, eating, a bot, wrong ownership or a stale bottle link blocks the final server commit");
+            bottle.HeldByVar.Value = new(Chef);
+            fresh.StartInteract(Chef);
+            fresh.Advance(.8f);
+            Require(fresh.Decals == 1 && food.IsPoisonedVar.Value && bottle.UsesLeftVar.Value == 0 &&
+                Chef.HeldObject == bottle && Chef.HeldObject.GetInteractElement() == null,
+                "the final real dose hides the prompt without forcing a drop");
+            fresh = Meal(4815);
+            food = fresh.Food;
+            bottle.UsesLeftVar.Value = 1;
             bottle.HeldByVar.Value = default;
             bottle.OwnerClientId = 0;
+            var snapshot = Snapshot(Chef);
             AsGuest(Chef, messages =>
             {
-                Require(Chef.HeldObject == bottle && !bottle.HeldBy && fresh.CanBeInteractedBy(Chef) &&
+                var changed = (byte[])snapshot.Clone();
+                changed[sizeof(uint) + 258] = 0;
+                messages.Inject(0, changed);
+                Draw();
+                Require(Decode<Frame>(UiProbe.LocalFrame).Features == TaskFeatures.FastPoison && !fast.Value &&
+                    Chef.HeldObject == bottle && !bottle.HeldBy && fresh.CanBeInteractedBy(Chef) &&
                     fresh.InteractionTime == .8f, "a guest can start when its own item reference arrives before bottle ownership");
                 fresh.StartInteract(Chef);
                 fresh.Advance(.8f);
                 Require(fresh.IsTimingVar.Value && !food.IsPoisonedVar.Value && fresh.Decals == 0 &&
                     bottle.UsesLeftVar.Value == 1 && messages.Sent.Count == 0,
                     "guest presentation cannot apply poison, deduct charges or send a custom gameplay command");
-            });
+                Require(HasPoisonPrompt(Chef.HeldObject), "the guest sees the stock prompt while the bottle has a dose");
+                bottle.UsesLeftVar.Value = 0;
+                Require(Chef.HeldObject.GetInteractElement() == null && !fresh.CanBeInteractedBy(Chef),
+                    "the guest hides the empty bottle prompt as soon as the charge update arrives");
+            }, snapshot, _ => Require(fresh.InteractionTime == 3 && HasPoisonPrompt(bottle),
+                "a new connection awaits the host's first frame before shortening the interaction"));
+
+            StartRoles(RatLab.API.Panel.Version);
+            Require(Last(Runner).Features == TaskFeatures.None && Last(Chef).Features == TaskFeatures.None &&
+                fresh.InteractionTime == 3 && HasPoisonPrompt(bottle),
+                "the next same-version round restores native timing and the empty bottle prompt");
         }
         finally
         {
-            (roles.Value, tasks.Value, alarm.Value) = saved;
+            (roles.Value, tasks.Value, alarm.Value, fast.Value, cage.Value) = saved;
         }
     }
 

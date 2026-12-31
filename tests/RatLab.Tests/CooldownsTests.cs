@@ -227,6 +227,20 @@ public class CooldownsTests
     }
 
     [Fact]
+    public void FighterGuideCountsTwoEffectivePressesPerTug()
+    {
+        using var guide = OpenGuide();
+        var escape = GuideAction(guide, "fighter.escape");
+        var trigger = escape.GetProperty("trigger").GetString();
+        int presses = Tuning.Defaults.FighterTugs;
+        Assert.Equal(8, presses);
+        Assert.Contains("每两次有效按键摇晃一次", trigger);
+        Assert.Contains($"同一次被抱按满 {presses} 次（{presses / 2} 组）", trigger);
+        var count = escape.GetProperty("atoms").EnumerateArray().Single(a => a.GetProperty("op").GetString() == "count_press");
+        Assert.Contains($"累计 {presses} 次有效按键", count.GetProperty("effect").GetString());
+    }
+
+    [Fact]
     public void GunslingerGuideSeparatesDuelTimeFromThePersonalCooldown()
     {
         using var guide = OpenGuide();
@@ -239,10 +253,15 @@ public class CooldownsTests
         var duel = moves["gunslinger.duel"];
         Assert.Contains($"{DuelState.Seconds} 秒内最多 {DuelState.Shots} 发", duel.GetProperty("trigger").GetString());
         Assert.Contains("2 发普通子弹", duel.GetProperty("trigger").GetString());
-        var reward = duel.GetProperty("atoms").EnumerateArray().Single(atom => atom.GetProperty("op").GetString() == "give_round");
-        Assert.Contains("2 发普通子弹", reward.GetProperty("effect").GetString());
+        var effects = duel.GetProperty("atoms").EnumerateArray().ToDictionary(
+            atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
+        Assert.Contains("2 发普通子弹", effects["give_round"]);
+        Assert.Equal(1.5d, DuelState.StunSeconds);
+        string loss = FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {DuelState.StunSeconds} 秒");
+        Assert.Contains(loss, effects["stun_chef"]);
+        Assert.Contains("保留已装弹药", effects["drop_gun"]);
         string cost = duel.GetProperty("cost").GetString();
-        Assert.Contains(FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {DuelState.StunSeconds} 秒"), cost);
+        Assert.Contains(loss, cost);
         Assert.Contains("原枪掉在脚边，已装的子弹保留", cost);
         var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).Duration);
         Assert.Contains(string.Join("、", waits) + " 秒", cost);

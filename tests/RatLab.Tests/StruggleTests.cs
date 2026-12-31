@@ -19,9 +19,9 @@ public class StruggleTests
     }
 
     [Fact]
-    public void EveryFighterSettingEndsOnAFullPairAndClearsTheCompletedCount()
+    public void EveryFighterSettingEndsOnAFullPullAndClearsTheCompletedCount()
     {
-        Assert.Equal(10, Struggle.Required);
+        Assert.Equal(8, Struggle.Required);
         var previous = Tuning.Current;
         try
         {
@@ -32,8 +32,6 @@ public class StruggleTests
                 for (int press = 1; press <= required; press++)
                 {
                     Assert.Equal(press % 2 == 0, bar.NeedsPull(8));
-                    Assert.True(bar.CountsForEscape(8, true));
-                    Assert.False(bar.CountsForEscape(8, false));
                     Assert.Equal(press == required, bar.WillEscape(8, true));
                     Assert.False(bar.WillEscape(8, false));
                     Assert.False(bar.WillEscape(9, true));
@@ -54,7 +52,9 @@ public class StruggleTests
 
     [Theory]
     [InlineData(2)]
+    [InlineData(8)]
     [InlineData(10)]
+    [InlineData(12)]
     public void BecomingReadyMidPairStillPullsButDoesNotBankEitherPressForTheEscape(byte required)
     {
         var previous = Tuning.Current;
@@ -64,11 +64,9 @@ public class StruggleTests
             var bar = new Struggle();
             Assert.False(bar.RecordPress(8, false));
             Assert.True(bar.NeedsPull(8));
-            Assert.False(bar.CountsForEscape(8, true));
             Assert.False(bar.WillEscape(8, true));
             Assert.False(bar.RecordPress(8, true));
             Assert.Equal(0, bar.Count(8));
-            Assert.True(bar.CountsForEscape(8, true));
             for (int press = 1; press <= required; press++)
                 Assert.Equal(press == required, bar.RecordPress(8, true));
         }
@@ -79,8 +77,8 @@ public class StruggleTests
     }
 
     [Theory]
-    [InlineData(8)]
-    [InlineData(9)]
+    [InlineData(6)]
+    [InlineData(7)]
     public void LosingEligibilityKeepsOnlyTheCurrentPair(int previous)
     {
         var bar = new Struggle();
@@ -88,16 +86,16 @@ public class StruggleTests
             Assert.False(bar.RecordPress(8, true));
         Assert.False(bar.RecordPress(8, false));
         Assert.Equal((previous + 1) % 2, bar.Count(8));
-        Assert.Equal(previous == 8, bar.NeedsPull(8));
+        Assert.Equal(previous % 2 == 0, bar.NeedsPull(8));
     }
 
     [Fact]
     public void AChangedHolderCannotInheritOrRecoverThePreviousGrip()
     {
         var bar = new Struggle();
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < 7; i++)
             Assert.False(bar.RecordPress(8, true));
-        Assert.Equal(9, bar.Count(8));
+        Assert.Equal(7, bar.Count(8));
         Assert.True(bar.NeedsPull(8));
         Assert.Equal(0, bar.Count(9));
         Assert.False(bar.NeedsPull(9));

@@ -214,12 +214,13 @@ internal static partial class RoomChecks
                 DrillInput.Move = Vector2.zero;
                 Check($"duel {reason} stun blocks pickup and movement", DuelLab.Stunned && Dropped() && Returned());
                 TrialSnapshot("duel-" + reason);
-                while (DuelLab.Stunned && Time.time - stunned < 4f)
+                while (DuelLab.Stunned && Time.time - stunned < 2.5f)
                     yield return null;
                 float duration = Time.time - stunned;
                 yield return Delay(.25f);
-                Check($"duel {reason} control returns after three seconds without auto-pickup ({duration:F3}s)",
-                    duration is >= 2.9f and < 3.35f && chef.CanControlCharacter() && !DuelLab.Stunned && Dropped() && Returned());
+                Check($"duel {reason} control returns after 1.5 seconds without auto-pickup ({duration:F3}s)",
+                    DuelLab.StunSeconds == 1.5f && duration is >= 1.4f and < 1.85f &&
+                    chef.CanControlCharacter() && !DuelLab.Stunned && Dropped() && Returned());
                 if (empty)
                 {
                     if (pickup.CanBeInteractedBy(chef))

@@ -97,6 +97,7 @@ public sealed partial class TrioProbe
             Convert.ToInt32(Read(frame, "Job")) == 0 && Convert.ToInt32(Read(frame, "Style")) == 5 &&
             (float)Read(frame, "TrapMeters") == -1 && (float)Read(frame, "BreathWait") == -1 &&
             (ulong)Read(frame, "WispActorPlusOne") == 0 && (byte)Read(tuning, "GunRecallCd") == 90 &&
+            (byte)Read(tuning, "FighterTugs") == 8 && (byte)Read(tuning, "DuelStunTenths") == 15 &&
             (byte)Read(tuning, "TarotCooldown") == 30 && (byte)Read(tuning, "GambleRange") == 6 &&
             (byte)Read(tuning, "GambleSeconds") == 6 && (byte)Read(tuning, "GambleCooldown") == 30 &&
             tuning.Equals(Read(tuning.GetType(), "Defaults")) &&

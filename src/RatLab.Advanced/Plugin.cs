@@ -22,7 +22,7 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
     internal static int WatchTenths { get; private set; } = Sentry.DefaultWatchTenths;
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
-    internal static bool FastPoison => Session.Roles;
+    internal static bool FastPoison => Session.Roles && (Session.Features & TaskFeatures.FastPoison) != 0;
     private static bool CanUseRoles => Round.Active && Session.Roles;
 
     bool IRestaurantRules.AllowsLayoutChanges => GameManager.instance && GameManager.instance.IsHost &&
@@ -113,6 +113,8 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
         var features = ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;
         if (roles && sameVersion && _settings.CageCheck)
             features |= TaskFeatures.CageCheck;
+        if (roles && sameVersion && _settings.FastPoison)
+            features |= TaskFeatures.FastPoison;
         if (!Session.BeginMatch(roles || ready, roles, features))
             return;
 

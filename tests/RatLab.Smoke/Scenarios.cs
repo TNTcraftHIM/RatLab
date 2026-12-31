@@ -168,7 +168,7 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 128, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => 129, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -189,7 +189,7 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 128 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 129 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -200,8 +200,8 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        // Poisonable adds candidate and duration postfixes plus the host dose prefix.
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 138 : 0);
+        // PoisonGuard adds two candidate/timing postfixes and prefixes for dosing and the empty bottle prompt.
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 139 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
@@ -260,7 +260,7 @@ internal static partial class Scenarios
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
-                (byte)TaskFeatures.All == 31 && (int)Phase.Tasks == 2,
+                (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.All == 63 && (int)Phase.Tasks == 2,
                 "the 383-byte role frame ends with the recall deadline and cage multiplier");
             Require(sizeof(uint) + Marshal.SizeOf<CareRequest>() == 30 && sizeof(uint) + Marshal.SizeOf<SnareRequest>() == 17 &&
                 sizeof(uint) + Marshal.SizeOf<CageReport>() == 21,
@@ -729,18 +729,23 @@ internal static partial class Scenarios
             BackToPage("职业与任务");
             OpenFeature("职业对抗");
             Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] &&
-                UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && UiProbe.Toggles.Count == 5 &&
+                UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] && !UiProbe.Toggles["快速下药"] &&
+                UiProbe.Toggles.Count == 6 &&
                 !UiProbe.Toggles["法阵次数随鼠数调整"] &&
                 UiProbe.PageRows.IndexOf("开笼时机判定") < UiProbe.PageRows.IndexOf("法阵次数随鼠数调整") &&
                 UiProbe.PageRows.IndexOf("法阵次数随鼠数调整") < UiProbe.PageRows.IndexOf("毒饵警报") &&
+                UiProbe.PageRows.IndexOf("毒饵警报") < UiProbe.PageRows.IndexOf("快速下药") &&
                 UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "厨师通用" }),
                 "the versus detail keeps the cap and utilities without duplicating either roster");
+            Require(Draw("快速下药") && MatchOption("FastPoison").Value && !MatchOption("PoisonAlarm").Value &&
+                !MatchOption("Enabled").Value && !MatchOption("Tasks").Value,
+                "preparing quick poisoning leaves both modes and the bait alert off");
             Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
                 Draw("开笼时机判定") && !MatchOption("CageCheck").Value &&
                 Draw("法阵次数随鼠数调整") && MatchOption("ScaleRitualUses").Value && Draw("恢复本页默认") &&
                 !MatchOption("ScaleRitualUses").Value && MatchOption("Traps").Value && MatchOption("CageCheck").Value &&
-                !MatchOption("PoisonAlarm").Value,
+                !MatchOption("PoisonAlarm").Value && !MatchOption("FastPoison").Value,
                 "resetting the role page restores traps and cage timing without touching individual job switches");
             BackToPage("职业与任务");
             Require(Draw("职业对抗") && MatchOption("Enabled").Value && !MatchOption("Tasks").Value && !Draw("厨师可搬空笼") &&
@@ -1577,7 +1582,7 @@ internal static partial class Scenarios
             "the six paths use the owner's requested yaw once even if the host sees a later rotation");
     }
 
-    private static void EscapeAfterPresses(RatController rat, float finish, int required = 10)
+    private static void EscapeAfterPresses(RatController rat, float finish, int required = 8)
     {
         int before = Bus.Sent.Count;
         for (int press = 1; press <= required; press++)

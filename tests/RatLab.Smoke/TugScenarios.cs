@@ -337,7 +337,7 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
         Require(Last(Fighter).Tuning.FighterTugs == 2 && requirement.Value == 3,
             "a hand-edited odd threshold is rounded down to a complete pair only in the opening snapshot");
-        requirement.Value = 10;
+        requirement.Value = Tuning.Defaults.FighterTugs;
         StartHeldTug();
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
         Fighter.Grab(Chef);
@@ -424,23 +424,31 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
         Fighter.Grab(Chef);
+        Require(Last(Fighter).Tuning.FighterTugs == 8, "a fresh room requires eight valid presses");
         int before = Bus.Sent.Count;
-        // At 3/64 seconds per press only pairs ending at 2 and 8 can apply a physical tug.
-        for (int press = 1; press <= 10; press++)
+        void Tap(float delay, int expected)
         {
-            Tick(Time.time + .046875f);
+            Tick(Time.time + delay);
             Fighter.TauntServerRpc();
             int sent = Bus.Sent.Count;
             Fighter.TauntClientRpc();
-            Require(Bus.Sent.Count == sent && Last(Fighter).Struggle == press % 10 &&
-                Fighter.IsHeldByChef == (press < 10), $"fast press {press} counts once despite the native echo");
+            Require(Bus.Sent.Count == sent && Last(Fighter).Struggle == expected &&
+                Fighter.IsHeldByChef == (expected != 0), $"the native echo leaves the accepted count at {expected}");
         }
+
+        // Ten clicks in less than .15 s. Key three starts the next pair, early retries leave it pending.
+        for (int press = 1; press <= 10; press++)
+            Tap(.015625f, System.Math.Min(press, 3));
+        Require(Effects(before, EffectKind.Tug).Length == 1 && Fighter.pickup.drops == 0 && Last(Fighter).Wait == 0,
+            "rapid taps cannot bypass the pull interval or spend the shared cooldown");
+        for (int valid = 4; valid <= 8; valid++)
+            Tap(.125f, valid % 8);
         var tugs = Effects(before, EffectKind.Tug);
-        Require(tugs.Length == 2 && tugs.All(tug => tug.Id == Chef.OwnerClientId) &&
-            tugs[1].Cast.Start - tugs[0].Cast.Start >= .20 &&
+        Require(tugs.Length == 4 && tugs.All(tug => tug.Id == Chef.OwnerClientId) &&
+            Enumerable.Range(1, 3).All(i => tugs[i].Cast.Start - tugs[i - 1].Cast.Start >= .20) &&
             Fighter.pickup.drops == 1 && !Chef.HeldRat && Last(Fighter).Wait == 45 &&
             Last(Fighter).BoostUntil == Net.ServerTime.Time + 4 && Last(Chef).GripLock == 1.25f && Almost(Last(Chef).EscapeLock, 10),
-            "the tenth press frees the fighter even between pulls, with one burst and the original cooldowns");
+            "the fourth real tug completes eight valid presses, grants the burst and starts the original cooldowns");
     }
 
     private static void CheckFighterProgress()
@@ -449,7 +457,7 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         Skill(nameof(Tuning.FighterTugs)).Value = 30;
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
-        Skill(nameof(Tuning.FighterTugs)).Value = 10;
+        Skill(nameof(Tuning.FighterTugs)).Value = Tuning.Defaults.FighterTugs;
         Fighter.Grab(Chef);
         int before = Bus.Sent.Count;
         for (int press = 1; press < 30; press++)

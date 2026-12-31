@@ -1,30 +1,34 @@
 # Rat Lab 公开分发前检查清单
 
-**v55 仍是本地候选，尚未公开发布。** 2026-12-30 核对了两站的公开规则和游戏入口。目标是 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)，Steam 3347910，Windows x64，测试基线 Build 27255890。未登录、提交文件、联系站方或提供源码。发布当天再核对游戏 Build、平台表单和分区规则。
+**v56（0.0.56）是未发布的源码版本，尚未打包或上架。** 下表按[项目版本](../Directory.Build.props)和[平台打包脚本](../eng/platform_packages.py)列出计划产物。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
-| 发布去向 | 准备哪份文件 | 发布前还缺什么 |
+**已验证的批次是 [v55 候选一](verification.md#v55-发布候选检查)。** 2026-12-31 的源码修订 `a7b9c2d` 对应三份本地归档。朋友包 39 项、Nexus 8 项、Thunderstore 10 项。六插件与 MIT 许可一致，平台包已做文件夹级新装、覆盖、卸载、回退和重装模拟。跨电脑 Steam、管理器配置档和平台审核仍待核对。未登录或上传，v56 需重新验收。
+
+2026-12-31 复核两站的公开规则。游戏分区与加载器查询记录见下文。正式提交前再次检查版本、规则、材料及授权。
+
+| 发布去向 | 计划文件与结构 | 发布前还缺什么 |
 | --- | --- | --- |
-| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v55-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
-| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v55-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
-| 内部朋友局 | `RatLab-v55-WithMaps.zip`，含加载器、六插件、文档及源码附件 | 仅作[朋友局安装](install.txt)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
+| [Nexus Mods · Rat Game](https://www.nexusmods.com/games/ratgame) | `RatLab-v56-Nexus.zip`，根目录 `README.md`、`LICENSE` 和 `BepInEx/plugins/` 下六个 DLL，共 8 项 | 确认发布权、联网审核适用范围、AI 披露与权限，验证独立安装和升级。Vortex 未实测 |
+| [Thunderstore · Rat Game](https://thunderstore.io/c/rat-game/) | `RatLab-v56-Thunderstore.zip`，根目录 `README.md`、`LICENSE`、`manifest.json`、`icon.png` 和 `plugins/` 下六个 DLL，共 10 项 | 确认发布权和 Team，核对分类、图标和清单。须在干净配置档实测候选 ZIP 与依赖安装 |
+| 内部朋友局 | `RatLab-v56-WithMaps.zip`，含加载器、六插件、文档及源码附件 | 仅作[朋友局安装](install.txt)或构建输入。嵌套源码 ZIP 会被 Nexus 拒收，根目录也不符合 Thunderstore 格式 |
 
-两份平台包均使用 **BepInEx 5.4.23.5 Windows x64** 作为外部依赖。文件名只说明用途，不能证明已经过平台审核。不要把朋友包、练习插件、测试工具、配置、日志、游戏程序集或提取的原版素材追加进去。地图由玩家本机加载游戏资源。
+两份平台包计划使用 **BepInEx 5.4.23.5 Windows x64** 作为外部依赖。文件名只说明用途，不能证明已经过平台审核。不要把朋友包、练习插件、测试工具、配置、日志、游戏程序集或提取的原版素材追加进去。地图由玩家本机加载游戏资源。
 
 ## 先由作者决定
 
-- [x] 项目署名为 **TNTcraft (@TNTcraftHIM)**。项目自有代码与随附文档采用 [MIT](../LICENSE)，两份平台包的根目录及朋友包 `RatLab-Docs/LICENSE.txt` 都保留完整声明。许可条款可对照 [Open Source Initiative](https://opensource.org/license/mit)。
+- [x] 项目署名为 **TNTcraft (@TNTcraftHIM)**。项目自有代码与随附文档采用 [MIT](../LICENSE)，打包脚本将完整声明放入平台包根目录 `LICENSE` 和朋友包 `RatLab-Docs/LICENSE.txt`。许可条款可对照 [Open Source Initiative](https://opensource.org/license/mit)。
 - [ ] 确认两个平台的上传账号、维护权限和反馈渠道。分别记录发布授权和可供审核的源码范围。
 - [ ] 核对代码、文字、译文、地图、图标与演示素材的作者和授权记录，确认允许使用、转载、修改和分叉的范围。项目许可不改变原游戏、加载器或其他上游组件的权利。若使用他人作品，保留许可、作者链和来源链接。
 - [ ] 按 [Steam 订户协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核对修改、分发及多人公平性。未找到 Sokpop 明确许可本模组的公开声明。必要时经授权通过 [Sokpop 联系入口](https://sokpop.co/faq/)询问。其他模组的页面不能证明 Rat Lab 获准发布。
 - [ ] 玩家页写明非官方、与 Sokpop Collective 和 Valve 无隶属或背书关系。宣传优先用自有图标。复核截图、商标和[平台标识的使用范围](https://partner.steamgames.com/doc/marketing/branding?l=english&language=english)，遮挡昵称、房间号和账号信息。
 
-本轮的代码、界面、翻译、商店说明和宣传图均有生成式 AI 参与。按平台的生成内容和宣传媒体字段分别核对。本批采用自绘矢量字标，上下两个 A 分别是鼠脸和烧瓶。可编辑稿为 [图标](../release/icon.svg)、[封面](../release/cover.svg) 和[窄横幅](../release/banner.svg)。字标由代码绘制，未引入游戏截图、原版标识或外部字体。曾用生成式图像工具探索其他插画方案，候选插画不放进插件包。
+**AI 与素材来源。** 生成式 AI 参与了代码、界面、翻译、文档和宣传设计。两份安装说明使用 OpenAI Codex 辅助编写。当前字标来自项目的 [SVG 图标](../release/icon.svg)，[封面](../release/cover.svg)与[横幅](../release/banner.svg)也用矢量路径绘制。这三份 SVG 未引用游戏截图、外部图片或字体。Thunderstore 计划使用 [256×256 图标](../release/icon.png)。早期用生成式图像工具探索过的插画不随包分发。提交前按实际采用的内容核对生成工具、素材来源及相应披露。
 
 ## 本地候选包
 
-[平台打包脚本](../eng/platform_packages.py)从 `.artifacts/dist/` 读取当前[项目版本](../Directory.Build.props)的朋友包及单行 `SHA256SUMS.txt`。它校验归档后直接取出六个 DLL。Nexus 的说明取自 `release/NEXUS.md`，Thunderstore 使用 `release/README.md` 和 `release/icon.png`。两个平台的说明在各自 ZIP 中都叫 `README.md`。
+[平台打包脚本](../eng/platform_packages.py)读取 `.artifacts/dist/` 里对应源码版本的朋友包及单行 `SHA256SUMS.txt`。它先核验归档，再取出六个 DLL。[Nexus 说明](../release/NEXUS.md)与 [Thunderstore 说明](../release/README.md)分别用作各自 ZIP 根目录的 `README.md`。准备正式候选时，先核实版本状态并更新两份说明中的未打包提示。
 
-在仓库根目录按需运行。第一行生成或更新本地候选，第二行对已有候选和清单逐字节复核，不改动原件。已另存可信朋友包摘要时，两行均可加 `--sha256` 并在其后传入朋友包的 64 位十六进制摘要。
+以下是后续打包步骤，须先备好同版朋友包及加载器缓存。第一行生成或更新本地候选，第二行对已有候选和清单逐字节复核，不改动原件。已另存可信朋友包摘要时，两行均可加 `--sha256` 并在其后传入朋友包的 64 位十六进制摘要。
 
 ~~~powershell
 python -B eng/platform_packages.py
@@ -62,12 +66,12 @@ python -B eng/platform_packages.py --check
 
 **社区标识为 `rat-game`。** [官方游戏配置](https://raw.githubusercontent.com/thunderstore-io/ecosystem-schema/master/games/data/rat-game.yml)记录了 Steam 3347910、`Rat Game.exe`、BepInEx 和默认安装目录 `BepInEx/plugins`，并将 `BepInEx-BepInExPack` 列为自动收录包。配置中的 `RatGame` 是管理器内部标识。选择社区时用 [Rat Game 分区](https://thunderstore.io/c/rat-game/)。
 
-**本区已列出依赖。** [分区包列表](https://thunderstore.io/c/rat-game/api/v1/package/)返回 `BepInEx-BepInExPack-5.4.2305`，版本启用、包未弃用。[本区依赖页](https://thunderstore.io/c/rat-game/p/BepInEx/BepInExPack/)确认基于 `BepInEx_win_x64_5.4.23.5.zip`，含额外控制台与日志预设。[分区目录](https://thunderstore.io/communities/)当时显示两个零，但分区接口和包页都能查到这份依赖。发布前复读分区列表，核对依赖的 `is_active` 为 `true`、包的 `is_deprecated` 为 `false`，并实测管理器解析与安装。
+**本区依赖记录。** 2026-12-30，[分区包列表](https://thunderstore.io/c/rat-game/api/v1/package/)列出 `BepInEx-BepInExPack-5.4.2305`，版本启用、包未弃用。[分区依赖页](https://thunderstore.io/c/rat-game/p/BepInEx/BepInExPack/)标明它基于 `BepInEx_win_x64_5.4.23.5.zip`，另带控制台与日志预设。发布前重查 `is_active` 为 `true` 且 `is_deprecated` 为 `false`，再验证实际安装。
 
 - [ ] 按[首次投稿指南](https://wiki.thunderstore.io/mods/your-first-upload)确认 Team、维护成员和长期包名。个人作者也需要 Team，团队名不可改。尚未核验任何账号或 Team 的权限。
 - [ ] 核对[包格式](https://wiki.thunderstore.io/mods/creating-a-package)。根目录为 256×256 PNG 的 `icon.png`、UTF-8 `README.md`、UTF-8 `manifest.json`。六个 DLL 在 `plugins/`。[BepInEx 打包规则](https://wiki.thunderstore.io/mods/packaging-your-mods)允许省略 `BepInEx/` 前缀，该游戏按配置将插件跟踪到子目录。手装时同样只将六个 DLL 放到 `BepInEx/plugins/` 下。
-- [ ] 清单使用 `name` = `RatLab`、`version_number` = `0.0.55`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
-- [ ] 选 `Mods`。本区提供 `AI Generated`，包内含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
+- [ ] 清单使用 `name` = `RatLab`、`version_number` = `0.0.56`、`website_url` = 空字符串、`dependencies` = `["BepInEx-BepInExPack-5.4.2305"]`。核对 `description` 与实物一致，最多 250 字符。名称限英文字母、数字和下划线，最多 128 字符。版本只填三段数字。获准向站点提交材料后，用[清单校验器](https://thunderstore.io/tools/manifest-v1-validator/)和[说明预览](https://thunderstore.io/tools/markdown-preview/)复核。
+- [ ] 选 `Mods`。按前述 AI 使用记录核对 `AI Generated` 分类。含 AI 生成代码或资源时按[全站规则](https://wiki.thunderstore.io/moderation/global-rules)加选。仅 README 或图标通常不强制，仍应核对最终包所含代码和其他素材。未测试或不能工作的 AI 模组禁止上传。排除混淆代码、下载执行外部代码、自更新、暗中收集用户信息和开发用文件。每版核对内容分级及[投稿页](https://thunderstore.io/package/create/)显示的社区附加规则。
 - [ ] 在干净配置档用 **Import local mod** 导入最终 ZIP，核对插件位置、加载器、启动日志、F8 和实际房规。区分本地导入、手装依赖、从平台按清单自动装依赖三种结果。若只有手工装依赖才能运行，记录限制，不能声称自动安装已通过。
 - [ ] [更新](https://wiki.thunderstore.io/mods/updating-a-package)沿用 Team 和包名，版本号递增。已发版本除 README 与变更记录外不能原位替换。即使[弃用](https://wiki.thunderstore.io/moderation/removing-a-package)，仍可能作为依赖下载。
 
@@ -75,15 +79,15 @@ python -B eng/platform_packages.py --check
 
 向工作人员或玩家说明以下内容。仅在获准后对外发送。
 
-1. **联机范围。** 面向知情同意、全员使用同批六插件的好友房。新装的职业对抗和任务增强默认都关。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
+1. **联机范围。** 面向知情同意、全员使用同批六插件的好友房。新装的「职业对抗」和「任务异化」默认都关。即使这两项都关闭，[大厅协议](protocol.md#大厅同步)也会上报 Rat Lab 模块 ID 和版本，房主向已上报成员同步网络编号、模块清单和房规。[房间设置](../src/RatLab.QoL/RoomSize.cs)可以改变 Steam 大厅容量。
 2. **对局传输。** [玩法协议](protocol.md)同步角色、操作、进度、瞄准射线、决斗及放逐状态。警觉传身体编号、时间和可见标记，不传屏幕图像。自带图经房主校验后通过游戏连接发给客机，客机在内存接收布局字节。发布前复核实际构建的通信内容、用途和接收方。
-3. **验收版本。** 用最终平台包分别试新装、升级、停用和回退，记录 Windows、游戏 Build、加载器、语言、主客身份、房规和包摘要。F8 核对六插件均为 `0.0.55`，另查加载日志、中文和英文、客机只读、切换房主、地图加载、返厅与重开。按[分层验证](maintenance.md#分层验证)分开记录同机、异机 Steam 与真人体验，不用旧版成绩代替本版。
+3. **验收版本。** 用最终平台包分别试新装、升级、停用和回退，记录 Windows、游戏 Build、加载器、语言、主客身份、房规和包摘要。F8 核对六插件均为 `0.0.56`，另查加载日志、中文和英文、客机只读、切换房主、地图加载、返厅与重开。按[分层验证](maintenance.md#分层验证)分开记录同机、异机 Steam 与真人体验，不用旧版成绩代替本版。
 4. **安装与撤回。** Nexus 手装先按[上游指南](https://docs.bepinex.dev/v5.4.21/articles/user_guide/installation/index.html)核对加载器，再把 `BepInEx/` 合并到 `Rat Game.exe` 同层。Thunderstore 手装把包内 `plugins/` 合并到实际 `BepInEx/plugins/`。升级前退出并备份 Rat Lab 插件与配置，移走重复副本和旧独立人数插件。手装与管理器只用一种。停用时移走六个 DLL 或停用对应配置档中的包，保护共享加载器、其他模组、配置和自制地图。回退时整套换回旧版。
 5. **发布记录。** 获得明确发布授权后，记录日期、平台、账号或 Team、链接、版本、SHA-256、审核结果和回退方案。反馈只收复现所需的脱敏日志片段。若另在 [Sokpop Discord](https://discord.com/invite/Ye3HrWW)分享，先核对频道置顶和[社区准则](https://discord.com/guidelines)，单独确认公告授权。
 
 ## 只读预检
 
-本节只查 `WithMaps` 朋友包。两个平台的插件包用[本地候选包](#本地候选包)步骤核对。
+本节只查与当前源码版本对应的 `WithMaps` 朋友包。v55 候选一的摘要以[对应记录](verification.md#v55-发布候选检查)为准。两个平台的插件包用[本地候选包](#本地候选包)步骤核对。
 
 给玩家的[离线核对页](maintenance.md#只核对现有完整包)只对照本批归档或选中的插件。下面的维护者预检还会核对加载器、文件清单和第三方声明。两种检查都不能确认来源可信、平台审核结果或实际加载状态。
 
@@ -107,7 +111,7 @@ python -B eng/release_preflight.py $package --manifest $manifest --loader $loade
 
 ## 随包交付加载器时
 
-**本节只适用于随附加载器的朋友包。** 从 v40 开始，[打包脚本](../eng/package.py)在 `RatLab-Docs/` 内增加下列两项。v39 原包保持原样。这两项说明第三方加载器的来源与许可。v55 另附项目自己的 MIT 声明。
+**本节只适用于随附加载器的朋友包。** 从 v40 开始，[打包脚本](../eng/package.py)在 `RatLab-Docs/` 内增加下列两项。v39 原包保持原样。这两项说明第三方加载器的来源与许可。从 v55 起另附项目自己的 MIT 声明。
 
 | 随附文件 | 来源与验证 |
 | --- | --- |
@@ -122,7 +126,7 @@ python -B eng/release_preflight.py $package --manifest $manifest --loader $loade
 
 ## 已查的朋友局文件
 
-以下是保留的旧版样本。[v54 朋友局整包](verification.md#v54-开放厨房和即时反馈)的 38 项已通过预检。该记录与 v55 平台候选包分开。
+以下是保留的旧版样本。[v54 朋友局整包](verification.md#v54-开放厨房和即时反馈)的 38 项已通过预检。v55 候选一另见[对应批次记录](verification.md#v55-发布候选检查)。
 
 已交付的内部测试包 `RatLab-v41-WithMaps.zip`，六插件 0.0.41，1,326,930 字节。[v41 构建记录](verification.md#v41-内部候选)列出本批摘要与验收范围。上一份 [v40](verification.md#v40-朋友局候选) 仍单独存档，1,323,967 字节。各批的 38 项包括加载器的 22 个文件、六个插件、八份文档、第三方声明和固定版本 UnityDoorstop 源码包。
 

@@ -12,6 +12,7 @@ function New-PairLog([string]$Role) {
     $isHost = $Role -eq 'host'
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
+    "$prefix round=0 t=1 OK fighter default 8 and duel stun default 15 respect local presets"
     "$prefix round=0 t=1 OK MoveEmptyCage defaults on and respects the host opt-out"
     "$prefix round=0 t=1 OK cage timing defaults on but follows the local role switch before play"
     "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v53 payload=383 frame=379 report=32 tuning=67 sight=29 tasks=33 rats=11 chefs=8 tarot=14 gambler=8 tarotPackets=28/39 gamblePackets=16/54 puppetAim=52 bowl=23 actionBytes=5 afterlife=5 care=30 snare=17 cageReport=21 trapEffects=13/24/25/26 plugins=$version"
@@ -32,9 +33,10 @@ function New-PairLog([string]$Role) {
             $traffic = "remoteActions=$(3 - $requests) frames=0 wirePhases=0"
         } else {
             $traffic = 'remoteActions=0 frames=16 wirePhases=15'
-            "$line first accepted bytes=383 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 duel=10/3/30 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 gunRecallCd=137 tarotCd=43 gamble=9/7/53 gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 cageMultiplier=0"
+            "$line first accepted bytes=383 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 duel=10/3/15 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 gunRecallCd=137 tarotCd=43 gamble=9/7/53 gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 cageMultiplier=0"
             if ($round -eq 2) { "$line scan reserveUs=2500000 waitUs=0 delayUs=6000000 laterUs=5600000" }
         }
+        "$line OK host fighter and duel settings preserve the local preset"
         "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=3078"
         $number = @('0123456789','9876543210','0246813579')[$round - 1]
         "$line phone target=$number note=$number"
@@ -190,6 +192,11 @@ try {
     Test-Rejection $logs.GuestLog 'glide=25/45 puppet=7/13/27' 'glide=7/13 puppet=25/45/27' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=9/20/42' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=7/13/42' 'one round 2 expected one first frame'
+    Test-Rejection $logs.HostLog 'fighter default 8' 'fighter default 10' 'host incorrect fighter or duel defaults'
+    Test-Rejection $logs.GuestLog 'duel stun default 15' 'duel stun default 30' 'one incorrect fighter or duel defaults'
+    Test-Rejection $logs.GuestLog 'preserve the local preset' 'overwrite the local preset' 'one round 2 incorrect fighter or duel preset'
+    Test-Rejection $logs.GuestLog 'duel=10/3/15' 'duel=10/3/30' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=8' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=6' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=10' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'refillDelay=6/0' 'refillDelay=12/0' 'one round 2 expected one first frame'

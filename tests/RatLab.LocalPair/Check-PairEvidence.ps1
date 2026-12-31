@@ -118,6 +118,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK MoveEmptyCage defaults on and respects the host opt-out$').Count -eq 1) "$role incorrect empty cage preset"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK cage timing defaults on but follows the local role switch before play$').Count -eq 1) "$role incorrect cage timing preset"
+    Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK fighter default 8 and duel stun default 15 respect local presets$').Count -eq 1) "$role incorrect fighter or duel defaults"
     if ($build.Count -eq 1) { $modules[$role] = ($build[0] -split ' MVID=')[1] }
     $epochs = [Collections.Generic.HashSet[uint32]]::new()
     foreach ($round in 1..3) {
@@ -130,6 +131,7 @@ foreach ($role in 'host','one') {
         $expectedRequests = if ($isChef) { 3 } else { 0 }
         $expectedActions = if ($isHost -and -not $isChef) { 3 } else { 0 }
         $label = "$role round $round"
+        Test-PairCondition (@($roundLines -cmatch ' OK host fighter and duel settings preserve the local preset$').Count -eq 1) "$label incorrect fighter or duel preset"
         $scan = @($roundLines -cmatch ' scan reserveUs=')
         if (!$isHost -and $round -eq 2) {
             Test-PairCondition ($scan.Count -eq 1 -and
@@ -189,7 +191,7 @@ foreach ($role in 'host','one') {
             $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
             $header = " first accepted bytes=383 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
                 "fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 " +
-                "duel=10/3/30 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 " +
+                "duel=10/3/15 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 " +
                 "gunRecallCd=137 tarotCd=43 gamble=9/7/53 " +
                 "gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 " +
                 "cageMultiplier=0"

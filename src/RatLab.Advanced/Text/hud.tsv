@@ -5,7 +5,7 @@ binding.taunt	嘲讽键	Taunt
 binding.taunt-missing	当前设备还没绑定嘲讽键	Taunt is unbound on this device.
 goals.lock	任务暂停 {0} 秒	Goals paused {0}s
 goals.paused	任务暂停，{0} 秒后继续	Goals paused. Resuming in {0}s.
-round.mole	你成了内鬼，和厨师一起赢	You're the mole! Win with the chef.
+round.mole	你成了内鬼，和厨师一起赢	You're the Mole! Win with the chef.
 round.released	你已回到鼠队，恢复原身份	You're back on the rat team with your original role.
 round.recruited	策反成功，放下内鬼后它就能报点	Mole recruited! Let go so they can ping.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
@@ -21,7 +21,7 @@ wildcard.return	归位后轮换	Switch on return
 wildcard.switching	轮换中	Switching
 wildcard.gap	空档	No skill
 wildcard.switch	自动	Auto
-meter.caged	笼内禁用	Caged
+meter.caged	笼内禁用	Unavailable in cage
 meter.cooldown	冷却 {0} 秒	Cooldown {0}s
 meter.gun-wait	召回冷却 {0} 秒	Recall in {0}s
 meter.duel-wait	决斗冷却 {0} 秒	Duel in {0}s
@@ -38,7 +38,7 @@ meter.root	定身倒计时 {0:F1} 秒	Root in {0:F1}s
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.decoy	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
-meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
+meter.recall	折返 {0:F1} 秒	Returning {0:F1}s
 meter.spirit	离体剩 {0:F1} 秒	Spirit · {0:F1}s left
 meter.afterlife	借尸还魂	Second life
 wisp.visibility	可见度 {0}%	Visibility {0}%
@@ -55,7 +55,7 @@ action.tarot-ally	替队友抽牌	Draw for ally
 tarot.self	对准身边的队友可替他抽	Aim at a nearby ally to draw for them.
 tarot.ally	目标 · {0}	Target · {0}
 action.tarot-last	最后一次翻牌	Final draw
-tarot.last	抽到天使就复活，否则仍是幽灵	Draw the Angel to revive. Otherwise you stay a ghost.
+tarot.last	抽到天使就复活，否则仍是幽灵	Draw The Angel to revive. Otherwise you stay a ghost.
 action.gamble	进厨房猜碗	Play Three Bowls
 action.listen	敲锅	Strike pot
 action.deploy	派机器厨师	Send robot chef
@@ -78,7 +78,7 @@ exile.aim	准星靠近自由鼠  ·  小圈是近处上限，远处要瞄得更�
 exile.active	已有一只鼠被放逐，等它回来再用	One rat is away. Wait for them to return.
 exile.returned	鼠已回场	The rat is back.
 exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
-exile.rope	跳缝 {0}/{1}    失误 {2}/{3}    剩 {4} 秒	Gap Jump {0}/{1}    Hits {2}/{3}    {4}s left
+exile.rope	跳缝 {0}/{1}    失误 {2}/{3}    剩 {4} 秒	Gap Jump {0}/{1}    Mistakes {2}/{3}    {4}s left
 exile.jump	按 {0} 跳跃，穿过上下两根绳之间的空隙	Press {0} to jump through the gap between the two ropes.
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
 orders.card-watch	先看，别按	Watch only
@@ -93,7 +93,7 @@ orders.card-mistakes	失误 {0}/{1}  ·  每次扣 {2}% 饱食度  ·  超时算
 orders.card-return	挑战结束，等待回场	Done · Waiting to return
 duel.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
 duel.recall	只能召回没人拿着的枪  ·  独立冷却 {0} 秒	Recall the gun if no one holds it  ·  Separate {0}s cooldown
-duel.aim	准星靠近真人鼠，空枪也能挑战  ·  小圈是近处上限，远处要瞄得更准	Aim near a rat to duel. Ring = close-range limit. Aim tighter at range.
+duel.aim	准星靠近真人鼠，空枪也能挑战  ·  小圈是近处上限，远处要瞄得更准	Aim near a rat, even with an empty gun. Ring = close-range limit. Aim tighter at range.
 duel.miss	没选中鼠，技能仍可用	No target. Your skill is still ready.
 duel.active	决斗  ·  {0:F1} 秒  ·  剩 {1} 发	Duel  ·  {0:F1}s  ·  Ammo {1}
 duel.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
@@ -120,7 +120,7 @@ hunt.hands	空手才能循迹加速	Free your hands for speed
 hunt.tier	笼内 {0} 只鼠	{0} caged
 hunt.tier-capped	笼内 {0} 只鼠（按 3 只计）	{0} caged (only 3 count)
 hunt.silent	脚步和心跳静音	Silent footsteps and heartbeat
-hunt.preview	笼内 {0} 只鼠 · 追猎时笼外鼠饱食和冲刺消耗 +{1}%	{0} caged · During a hunt, free rats spend +{1}% hunger and stamina
+hunt.preview	笼内 {0} 只鼠 · 追猎时笼外鼠饱食消耗和冲刺耗体 +{1}%	{0} caged · Hunt adds {1}% to hunger and sprint costs for free rats
 hunt.preview-count	笼内 {0} 只鼠 · 以下强化仅在追猎时生效	{0} caged · Bonuses apply only during a hunt
 hunt.preview-tracks	追猎时脚印留 {0:0.#} 秒 · 空手循迹移速 +{1}%	During a hunt · Tracks last {0:0.#}s · +{1}% speed empty-handed on trails
 hunt.preview-cooldown	按当前笼鼠数，发动追猎时冷却缩短 {0:0.##} 秒	At this count, starting a hunt cuts its cooldown by {0:0.##}s
@@ -175,7 +175,7 @@ shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit anot
 shepherd.replace	换人后，前内鬼恢复原职业。另按交互键放手	Replacing the Mole restores their old role. Press Use to let go.
 shepherd.release	按 {0} 放下内鬼，让它报点	Press {0} to release your Mole so they can ping.
 shepherd.empty	先抓住鼠	Grab a rat first
-shepherd.ready	只能策反清醒的鼠，按冲刺键发动	Press Sprint to recruit an awake rat.
+shepherd.ready	抱住清醒鼠，按冲刺键策反	Hold an awake rat and press Sprint to recruit it.
 action.recruit	策反	Recruit
 action.replace-mole	换内鬼	Replace Mole
 shepherd.ally	还要有别的鼠能在笼外自由行动	Another rat must be free outside the cage.
@@ -251,7 +251,7 @@ spirit.seek	靠近另一只鼠的尸体	Move near another rat's corpse.
 spirit.rise	按 {0} 还魂	Press {0} to return to life.
 spirit.lost	身体已失去联系	You've lost contact with your body.
 spirit.held	原身被抱走，暂不能归位  ·  相距 {0:F1} 米	The chef has your body. You can't return  ·  {0:F1}m away
-spirit.far	靠近紫色原身归位（{0:F1} 米），或靠近青绿色鼠尸借尸  ·  超时死亡	Reach your purple body ({0:F1}m) or a teal corpse in time to live.
+spirit.far	靠近紫色原身归位（{0:F1} 米），或靠近青绿色鼠尸借尸  ·  超时死亡	Return to your purple body ({0:F1}m) or claim a teal corpse before time runs out.
 spirit.blocked	有东西挡着，绕过去再归位	Path blocked. Go around to reach your body.
 spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
 spirit.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.

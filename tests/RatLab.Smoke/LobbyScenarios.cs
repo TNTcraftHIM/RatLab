@@ -75,7 +75,8 @@ internal static partial class Scenarios
         {
             Require(!enabled.Value && !MatchOption("Tasks").Value && MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
                 MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
-                MatchOption("GoalRelight").Value && !MatchOption("PoisonAlarm").Value && JobSwitch(Job.Wisp).Value,
+                MatchOption("GoalRelight").Value && !MatchOption("PoisonAlarm").Value &&
+                !MatchOption("FastPoison").Value && JobSwitch(Job.Wisp).Value,
                 "both systems and priority start off with all four approved cards selected");
             enabled.Value = true;
             Require(!MatchOption("Tasks").Value, "changing the role switch after binding cannot change the task switch");
@@ -112,6 +113,7 @@ internal static partial class Scenarios
             MatchOption("GoalHeist").Value = false;
             MatchOption("GoalRelight").Value = false;
             MatchOption("PoisonAlarm").Value = true;
+            MatchOption("FastPoison").Value = true;
             JobSwitch(Job.Wisp).Value = false;
             JobSwitch(Job.Tarot).Value = StyleOption(ChefStyle.Gambler).Value = false;
             Chance(TarotCard.Angel).Value = 5;
@@ -148,6 +150,7 @@ internal static partial class Scenarios
             MatchOption("GoalHeist").Value = true;
             MatchOption("GoalRelight").Value = true;
             MatchOption("PoisonAlarm").Value = false;
+            MatchOption("FastPoison").Value = false;
             JobSwitch(Job.Wisp).Value = true;
             JobSwitch(Job.Tarot).Value = StyleOption(ChefStyle.Gambler).Value = true;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
@@ -490,7 +493,7 @@ internal static partial class Scenarios
             OpenFeature("职业对抗");
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "the guest sees the host's four-rat preview");
-            Require(UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
+            Require(!UiProbe.Toggles["快速下药"] && UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
                 !Draw("恢复本页默认"), "guests can inspect a room subpage without changing values or running resets");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             SokLoc.instance.CurrentLanguage = "English";
@@ -498,6 +501,8 @@ internal static partial class Scenarios
             Require(UiProbe.Steps["Skilled rat cap"] == 5 && UiProbe.Notes.Contains("Versus Roles") &&
                 UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
                 UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
+                UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
+                UiProbe.Notes.Contains(copy["map.fast-poison"]) &&
                 !UiProbe.Toggles["Cage timing check"] && !Draw("Cage timing check") && MatchOption("CageCheck").Value &&
                 UiProbe.Toggles["Scale ritual uses"] && !Draw("Scale ritual uses") && !MatchOption("ScaleRitualUses").Value &&
                 UiProbe.Notes.Contains(copy["map.cage-check"]) &&
@@ -508,6 +513,8 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Steps["技能鼠上限"] == 5 &&
                 !UiProbe.Toggles["开笼时机判定"] && !Draw("开笼时机判定") && MatchOption("CageCheck").Value &&
+                UiProbe.Toggles["快速下药"] && !Draw("快速下药") && !MatchOption("FastPoison").Value &&
+                UiProbe.Notes.Contains(copy["map.fast-poison"]) &&
                 UiProbe.Toggles["法阵次数随鼠数调整"] && !Draw("法阵次数随鼠数调整") && !MatchOption("ScaleRitualUses").Value &&
                 UiProbe.Buttons.Contains("返回职业与任务") && !UiProbe.Steps.ContainsKey("Skilled rat cap"),
                 "switching languages on the same snapshot keeps the active page, preview and cap");
@@ -544,7 +551,7 @@ internal static partial class Scenarios
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Notes.Contains(copy["map.random-phone"]) &&
-                !UiProbe.Toggles.ContainsKey("开笼时机判定") &&
+                !UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药") &&
                 UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
                 !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "a task-only host exposes the version requirement on the task page");
             Require(!UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
@@ -564,7 +571,7 @@ internal static partial class Scenarios
             Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles.Values.All(on => on) &&
                 !Draw("塔罗师") && !Draw("格斗家"), "guest quick toggles are inert");
             OpenFeature("格斗家");
-            Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["挣脱所需按键（次）"] == 10 &&
+            Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["挣脱所需按键（次）"] == 8 &&
                 !Draw("挣脱所需按键（次）+") && UiProbe.Notes.Count > 1 && !Draw("恢复本页默认"),
                 "the guest can read the fighter threshold and description without changing or resetting the page");
             BackToPage("老鼠职业");

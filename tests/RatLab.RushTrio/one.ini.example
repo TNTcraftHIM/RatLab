@@ -18,6 +18,7 @@ Gambler = false
 
 [Skills]
 FighterTugs = 6
+DuelStunTenths = 30
 GlideSpeed = 10
 GlideSprint = 15
 PuppetCost = 9

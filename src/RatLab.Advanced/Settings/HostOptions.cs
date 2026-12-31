@@ -51,7 +51,7 @@ internal sealed class HostOptions
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
     private readonly Option _priority, _ovens, _toilets, _heist, _relight;
-    private readonly Option _poisonAlarm, _cageHunger, _ritualUses;
+    private readonly Option _poisonAlarm, _fastPoison, _cageHunger, _ritualUses;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
     private readonly Option _traps, _cageCheck, _breath, _cage, _carry;
 
@@ -87,6 +87,7 @@ internal sealed class HostOptions
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
         _ritualUses = new Option(config, "Match", "ScaleRitualUses", "host.ritual-uses", initial: false);
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
+        _fastPoison = new Option(config, "Match", "FastPoison", "host.fast-poison", false);
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage");
         _cageHunger = new Option(config, "Match", "CageHunger", "host.cage-hunger");
         _breath = new Option(config, "Chef", "Breath", "host.breath");
@@ -117,6 +118,7 @@ internal sealed class HostOptions
     public bool CageCheck => Requested && _cageCheck.Enabled;
     public bool ScaleRitualUses => Requested && _ritualUses.Enabled;
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
+    public bool FastPoison => Requested && _fastPoison.Enabled;
     public bool QuickCarry => Requested && _carry.Enabled;
     public bool Breath => Requested && _breath.Enabled;
     public bool MovingCage => Requested && _cage.Enabled;
@@ -163,6 +165,8 @@ internal sealed class HostOptions
         panel.Note(Text.Label("map.ritual-uses"));
         _poisonAlarm.Draw(panel, reset);
         panel.Note(Text.Label("map.poison-alarm"));
+        _fastPoison.Draw(panel, reset);
+        panel.Note(Text.Label("map.fast-poison"));
     }
 
     private void Rats(Panel panel)

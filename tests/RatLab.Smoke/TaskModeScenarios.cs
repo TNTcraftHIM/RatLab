@@ -199,7 +199,18 @@ internal static partial class Scenarios
                 TaskScene.Notes.All(note => note.Texts.All(cell => cell.text != "?")),
                 "returning to the lobby clears task state and restores the original wires and both papers");
             CheckBottle(false);
-        }, snapshot);
+        }, snapshot, messages =>
+        {
+            foreach (byte flag in new byte[] { (byte)TaskFeatures.CageCheck, (byte)TaskFeatures.FastPoison, 64, 128 })
+            {
+                var invalid = (byte[])snapshot.Clone();
+                invalid[TaskFeaturesByte] = flag;
+                messages.Inject(0, invalid);
+                Draw();
+                Require(UiProbe.LocalFrame == null && !RatLab.API.Round.Active,
+                    $"a role-only or reserved bit ({flag}) cannot open a task session");
+            }
+        });
         Game.CurrentGameState.Value = GameState.InGame;
         var stale = (byte[])snapshot.Clone();
         stale[TaskFeaturesByte] = (byte)RetiredFeatures;
@@ -335,6 +346,7 @@ internal static partial class Scenarios
                     config.Saved[("Match", "MoveEmptyCage")] = saved.Value;
                     config.Saved[("Match", "RandomPhone")] = saved.Value;
                     config.Saved[("Match", "CageCheck")] = saved.Value;
+                    config.Saved[("Match", "FastPoison")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
                     config.Saved[("Rats", "Wisp")] = saved.Value;
@@ -343,7 +355,8 @@ internal static partial class Scenarios
                     config.Saved[("Chef", "Exile")] = saved.Value;
                     config.Saved[("Chef", "Gambler")] = saved.Value;
                 }
-                config.BindOptions(file => Activator.CreateInstance(type, file));
+                object options = null;
+                config.BindOptions(file => options = Activator.CreateInstance(type, file));
                 Require(RetiredTasks.All(key => !config.Items.ContainsKey(("Match", key)) &&
                     config.Saved.TryGetValue(("Match", key), out var value) && value is true),
                     "the simulated preset retains all legacy task values without binding or rewriting them");
@@ -358,6 +371,11 @@ internal static partial class Scenarios
                 var cage = (ConfigEntry<bool>)config.Items[("Match", "CageCheck")];
                 Require(cage.DefaultValue && cage.Value == (saved ?? true),
                     "cage timing defaults on and preserves either explicit setting independently of the role switch");
+                var quick = (ConfigEntry<bool>)config.Items[("Match", "FastPoison")];
+                bool QuickEnabled() => (bool)type.GetProperty("FastPoison").GetValue(options);
+                Require(!quick.DefaultValue && quick.Value == (saved ?? false) && QuickEnabled() == (roles && quick.Value) &&
+                    (bool)config.Saved[("Match", "FastPoison")] == quick.Value,
+                    "quick poisoning defaults off and its saved preference only applies with roles enabled");
                 var moveCage = (ConfigEntry<bool>)config.Items[("Match", "MoveEmptyCage")];
                 Require(moveCage.DefaultValue && moveCage.Value == (saved ?? true),
                     "cage movement defaults on and preserves an explicit saved choice");
@@ -376,6 +394,8 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),
                     "Wisp, Gunslinger and Exiler default to on while preserving each explicit imported switch");
                 enabled.Value = !roles;
+                Require(quick.Value == (saved ?? false) && QuickEnabled() == (!roles && quick.Value),
+                    "switching roles changes availability without rewriting the poison preset");
                 Require(tasks.Value == (saved ?? false), "changing roles after binding cannot edit the imported task setting");
             }
     }

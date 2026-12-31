@@ -1,6 +1,8 @@
-# Rat Lab v55 · Installation and first game
+# Rat Lab v56 · Installation and first game
 
-Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.55
+Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.56
+
+**v56 is still in development.** No build or package is available yet. Use these steps once you receive a matching build.
 
 ## Install once on each PC
 
@@ -12,7 +14,7 @@ Close the game. In Steam, browse the local files for Rat Game and find `Rat Game
 | --- | --- |
 | Nexus plugin package | Install BepInEx 5.4.23.5 for Windows x64 first. Merge the archive’s `BepInEx` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Install BepInEx 5.4.23.5 for Windows x64 first. Copy the six DLLs from the archive’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
-| Internal test bundle `RatLab-v55-WithMaps.zip` | Includes the loader, plugins and tools. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
+| Internal test bundle (planned name `RatLab-v56-WithMaps.zip`) | Includes the loader, plugins and tools. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. |
 
 Thunderstore declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 
@@ -29,7 +31,7 @@ The two plugin packages omit the loader and offline tools. In the internal test 
 ## Start a round with friends
 
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
-2. Open **F8 → Mod status**. Wait for the reported count to match the player count. Check **Module details** for six plugins at **0.0.55** per player, then go back to **Room rules**.
+2. Open **F8 → Mod status**. Wait for the reported count to match the player count. Check **Module details** for six plugins at **0.0.56** per player, then go back to **Room rules**.
 3. The host opens **Roles & Tasks**. For a first game, turn on **Task variants** and leave **Versus Roles** off. Select the name to edit details. The switch on the right enables the feature. Both default to off.
 4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Choose **Original layout** for both **Restaurant layout** and **Dining divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
@@ -70,15 +72,17 @@ The following settings apply in the original restaurant, including single-room e
 | Versus Roles | Task variants | Result |
 | --- | --- | --- |
 | Off | Off | Standard abilities and tasks. Room, rescue and map settings still apply separately. |
-| On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Scale ritual uses** and poisoned bait alerts follow the host’s settings. The regular tasks and their locations stay unchanged. |
-| Off | On | Enhanced tasks only, with no role abilities, injuries, trap upgrades or cage timing checks. The team shares the usual three circle uses. If a matching Advanced report is missing at the start, the original tasks remain. |
-| On | On | Both sets of rules apply. Without matching reports from everyone, Tarot Reader, Warden, Gambler, Gunslinger, Exiler, random phone numbers, cage timing checks and extra goals are skipped. Other roles, site and circle shuffles and Goal lock still follow the host’s settings. |
+| On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Scale ritual uses**, **Poisoned bait alert** and **Quick poisoning** follow the host’s settings. The regular tasks and their locations stay unchanged. |
+| Off | On | Enhanced tasks only, with no role abilities, injuries, trap upgrades, quick poisoning or cage timing checks. The team shares the usual three circle uses. If a matching Advanced report is missing at the start, the original tasks remain. |
+| On | On | Both sets of rules apply. Without matching reports from everyone, Tarot Reader, Warden, Gambler, Gunslinger, Exiler, random phone numbers, cage timing checks, quick poisoning and extra goals are skipped. Other roles, site and circle shuffles and Goal lock still follow the host’s settings. |
 
 **Missing a role or style?** Tarot Reader, Warden, Gambler, Gunslinger and Exiler require matching Advanced reports from every player before the round starts, even with **Task variants** off. If no enabled style is eligible, the chef gets no main skill.
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Task variants** starts off. The host can enable it under **F8 → Roles & Tasks**.
 
-Roles & Tasks uses `ratlab.advanced.v53`. The channel name identifies the protocol. Check **Module details** for the plugin version, **0.0.55**.
+The six plugins have 137 configuration entries in total. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
+
+Roles & Tasks uses `ratlab.advanced.v53`. The channel name identifies the protocol. Check **Module details** for the plugin version, **0.0.56**.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -129,7 +133,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps & Rooms · Six plugins
 
-In the lobby, the host opens **F8 → Maps & Rooms**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.55`.
+In the lobby, the host opens **F8 → Maps & Rooms**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.56`.
 
 ### Original restaurant
 
@@ -148,12 +152,14 @@ Use the regular or holiday theme and 2–16 players, including one human chef, f
 
 Adding a room or divider leaves the bell in place. **Task variants → Shuffle goal sites** controls whether it moves. If either switch under **Roles & Tasks** is on, wait for everyone to report matching Advanced versions before loading a modified restaurant.
 
-### Ten restaurant overhauls
+### Fifteen restaurant overhauls
 
 Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 
 - **Random overhaul** (11) draws only **Open kitchen** and **Gravity hall**, each with a **50%** chance. You can draw the same one twice.
-- **Pick a map** lets you select any of the ten by name on the **Map** row. Layouts 7–10 and 12–15 require manual selection. The table follows menu order. The numbers are configuration values.
+- **Pick a map** lets you choose any of the 15 layouts by name on the **Map** row. Layouts 7–10, 12–15 and 18–22 require manual selection. The table follows menu order and uses the room numbers from the configuration file.
+
+**Rooms 18–22 are in the v56 source only.** They have yet to be packaged or tested in multiplayer.
 
 | Room | Menu option | What changes |
 | --- | --- | --- |
@@ -167,8 +173,13 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 10 | **Long table in the center** | The long table moves across the center of the dining room. Two small tables take its old spot. The office and storage room trade places. |
 | 12 | **Four-table shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
 | 13 | **Two rooms, four tables** | The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
+| 18 | **Blood Moon** | Watch the candlelight change when you hear thunder under the blood moon. |
+| 19 | **Giant Feast** | Run between two giant tables and climb onto the platform via a crate. The chef can approach from either side. |
+| 20 | **Mirror Hall** | A dining room hangs upside down overhead. Follow the aisles on the floor and intercept rats at the crossing. |
+| 21 | **Flooded Bistro** | Wade through shallow water or hop from crate to crate between the bar and the dining room. |
+| 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
 
-All ten layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
+All 15 layouts keep the usual task draw and the host’s goal count. **Dining divider** is hidden and inactive until you return to **Original layout** or **Add a room**. Its previous setting is saved.
 
 **Finding the bell in layout 14.** Selecting **Three-door packing room** alone leaves the service bell in place. With **Task variants → Shuffle goal sites** on, only a bell drawn for the office moves to the lower shelf on the north side of the packing room. The phone and ring box stay at their drawn locations. Once the task appears, hold **Tab** to check the location.
 
@@ -208,13 +219,18 @@ Up to three rats receive a special role by default. On **Versus Roles**, set **S
 
 With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-**Apply balance (12 values)** at the top of **Roles & Tasks** resets the Gambler’s guess time limit to **6 seconds**, the Scout refill delay, four Echo timings (warning, listening, mark and root), Glider drain and descent, all three Medium values and Warden’s robot chef duration. The other 55 synced values stay unchanged, including all three base cooldowns, Gambler’s selection range and guess cooldown. The host’s Warden alert delay also stays unchanged.
+The host can choose **F8 → Roles & Tasks → Apply balance (14 values)** for the next round. Upgrading preserves saved values. If **All 14 balance values are up to date** appears, no action is needed.
 
-The host sets the draw chances separately under **Rat Roles → Tarot Reader → Draw chances**. Under **Rat Roles → Brawler → Presses to escape**, choose an even number from 2 to 30. The default is 10 presses, or 5 tugs.
+- Two settings join the list in v56. The **Brawler** needs **8 valid presses** to escape. On defeat the **Gunslinger** drops the gun and is stunned for **1.5 seconds**. The corresponding `[Skills]` entries are `FighterTugs = 8` and `DuelStunTenths = 15`.
+- The same button restores the Gambler’s 6-second guess timer, the Scout refill delay, all four Echo timings, Glider drain and descent, all three Medium reserve and refill settings, and the Warden’s robot duration. The other 53 synced values and the Warden alert delay stay unchanged.
+
+The host sets the draw chances separately under **Rat Roles → Tarot Reader → Draw chances**. Under **Rat Roles → Brawler → Presses to escape**, choose an even number from 2 to 30. The default is 8 valid presses, or 4 tugs.
 
 The host also sets **Chef Styles → Warden → Time to alert (s)**. It defaults to 0.6 seconds. Adjust it in 0.1-second steps between 0.2 and 2.0 seconds for the next round.
 
 Under **Rat Roles → Trickster**, **Decoy duration** and **Sprint boost** each default to 3 seconds. Under **Chef Styles → Hunter**, **Hunt duration** defaults to 20 seconds, **Trail speed** to 25% and **Drain per rat** to 15%.
+
+The current Trickster keys in `[Skills]` are `SixDecoyTenths` (tenths of a second) and `SixDecoyBoostSeconds` (seconds). Upgrades keep saved values. Missing keys default to 30 and 3, respectively. The older `DecoyTenths` and `Boost` values no longer migrate automatically. Set both durations under **Trickster** to reuse your old timings.
 
 ### Selected skill settings and defaults
 
@@ -226,7 +242,7 @@ The host can adjust these defaults for the next round. Upgrading preserves saved
 | Gambler | Rat selection range is 6 m (range 2–12). Guess time limit defaults to 6 s (range 2–10), followed by 2 s to catch the rat if you lift the right bowl. Guess cooldown is 30 s (range 15–120). |
 | Wisp | Visibility at rest is 10%. Full visibility starts at 1.5 m/s. |
 | Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
-| Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets. Losing stuns the chef for 3 s. Gun recall has a separate 90 s cooldown. |
+| Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets. On defeat the chef drops the gun and is stunned for 1.5 s. Gun recall has a separate 90 s cooldown. |
 | Exiler | The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
 | Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. **Speed to ping, hands free (%)** defaults to 25%. |
 | Echo | Warn for 0.5 s and listen for up to 2.5 s. Strike again from the first footstep until 6 s after listening was due to end. The second strike warns for 0.4 s, roots for 1.2 s and adds 5 s to cooldown. |
@@ -243,7 +259,7 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
   - A wall or ledge can block individual decoys. Decoys stay upright in first-person view. If you are stunned, all of them disappear. The chef can grab only the real rat. You keep your own view and cannot swap places with a decoy.
   - **Under a bowl.** Use **E** to hide under an empty upside-down bowl. Once grounded, tap **F** for up to six matching decoy bowls. The real bowl stays over you. The copies follow your movement, have no collision and cannot be picked up or entered. A blocked copy disappears on its own. Leaving or switching bowls, having the chef lift yours, being stunned or being caged ends the group. Both types of decoy share the 30-second cooldown and 3-second sprint boost.
   - Once the skill starts, you gain 35% more sprint acceleration for 3 seconds while empty-handed and with stamina left. Sprinting still costs stamina. If you run out, release **Sprint** and press it again once you recover some stamina. Cooldown is 30 seconds.
-- **Brawler** — While free, tap **Taunt** for 4 seconds of sprinting without spending stamina. Save it if you might need to escape. During a single grab, 10 valid presses by default let you break free and trigger the same burst. Both actions share a 45-second cooldown. After escaping, you have 0.5 seconds of protection. The chef can still move but cannot grab for 1.25 seconds. The chef is immune to another Brawler escape for 10 seconds.
+- **Brawler** — While free, tap **Taunt** for 4 seconds of sprinting without spending stamina. Save it if you might need to escape. During a single grab, 8 valid presses by default let you break free and trigger the same burst. Both actions share a 45-second cooldown. After escaping, you have 0.5 seconds of protection. The chef can still move but cannot grab for 1.25 seconds. The chef is immune to another Brawler escape for 10 seconds.
 - **Puppeteer** — With empty hands and no timed action in progress, press **F** to disguise yourself. By default, you need more than 5% Fullness. A successful disguise costs 5 percentage points, drains an extra point per second and starts a shared 20-second cooldown. Press **F** again to remove it.
   - **Wear an item.** Aim at an unclaimed item within pickup range that both rats and chefs can hold, such as cheese, a tomato, a poison bottle or a bullet. Wait for **Wear item**. A valid item takes priority over nearby rats. If someone takes the item before the host confirms your choice, no Fullness is spent, no cooldown starts and nearby rats are unaffected. The ring, reserved sign and paper balls cannot be worn.
   - The camera switches to third person. You can move but cannot eat, throw, pick up items, unlock the cage or enter a bowl. Press **F** to drop the item at your feet. If the chef grabs you with empty hands, they take that exact item and you get away.
@@ -251,7 +267,7 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
   - **Escape boost.** Gain **35% horizontal acceleration for 2 seconds** when the chef takes your item, grabs your stand-in or lifts the bowl you are hiding under. A rat stand-in stays with you after the bowl is lifted. If the chef puts down the bowl and grabs the stand-in, the 2 seconds start over. Pressing **F** under a bowl removes the rat disguise and makes you exit. Leaving or cancelling on your own gives no new boost. Neither does dropping the item because of a Magician swap or **The Tower**.
 - **Tarot Reader** — Draw with empty hands while awake and between timed actions, even in the cage. Tap **Taunt** (F or D-pad Right) to draw for yourself. To draw for a living teammate, aim at them within 0.75 m with a clear path. Check their name before pressing. If they move out of range, the draw fails. A successful draw starts a 30-second cooldown. A living Mole can receive a card, share Fullness and be affected by team cards.
   - All rats and ghosts, including the Mole, see the card and the names of the reader and recipient. The chef cannot see the card.
-  - The host sets **F8 → Roles & Tasks → Rat Roles → Tarot Reader → Draw chances** before the round. Guests can view the settings. All three pages share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** restores the defaults. **Apply balance (12 values)** leaves card chances unchanged.
+  - The host sets **F8 → Roles & Tasks → Rat Roles → Tarot Reader → Draw chances** before the round. Guests can view the settings. All three pages share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** restores the defaults. **Apply balance (14 values)** leaves card chances unchanged.
   - In the `[Tarot]` section of `ratlab.advanced.cfg`, use `-1` for automatic or `0`–`100` for a fixed percentage. Invalid totals use the defaults. A card set to 0% cannot be drawn, but **The Fool** can still show its face.
   - **Default first draw.** **The World**, **The Hierophant**, **The Angel** and **Death** each have a 2% chance. **The Fool** has 4%. **The Sun** and **The Moon** each have 6%. **Wheel of Fortune** has 12% upright and 10% reversed. **The Tower** and **The Devil** each have 3%. **The Hanged Man** has 8%, **The Magician** has 16%, and **The Lovers** and **The Star** each have 12%.
   - On the first draw, 24% of outcomes help, 24% hurt, 48% depend on the situation and 4% have no effect. Redraws can change these proportions.
@@ -299,9 +315,9 @@ Walking into the cage or swapping in through a Magician adds no capture or multi
 With **Versus Roles** on, any conscious living rat you control can struggle when held by a human chef. This includes ordinary rats, Moles and Wildcards. A stunned rat, corpse or a body left behind by a Medium cannot struggle.
 
 - Ordinary rats see **Tap F twice to struggle**. Tap **Taunt** twice (F or D-pad Right by default). The rescue bar near the bottom center fills halfway on the first press and all the way on the second. Each pair tugs the chef left or right at random and turns their view. The pull eases off and the chef can steer back. Ordinary rats can slow the escort but cannot pull free.
-- You can pause between taps. Holding the button does not repeat. Allow at least 0.2 seconds between tugs. If the second press comes too soon, the bar stays half full. Tap again a little later.
+- You can pause between taps. Holding the button does not repeat. Allow at least 0.2 seconds between tugs. An early second tap does not count. The bar stays half full. Tap again a little later.
 - A Magician who can **Swap** uses that skill first. If it is on cooldown or there is no eligible teammate, you can still struggle. Being released, swapping, changing skills or switching sides resets progress.
-- **Brawlers** see how many more valid presses they need when the skill is ready and the chef has no immunity. For example, **Escape 6/10** means four more valid presses. By default, fill the bar five times during the same grab. You break free and get a 4-second burst. During cooldown or chef immunity, you can still tug. Those taps do not count toward escape. A pair started during cooldown counts as a regular tug even if the skill becomes ready before the second tap.
+- **Brawlers** see how many more valid presses they need when the skill is ready and the chef has no immunity. For example, **Escape 6/8** means two more valid presses. The default is four tugs in one grab. A new grab resets the count. You break free and get a 4-second burst. During cooldown or chef immunity, you can still tug. Those taps do not count toward escape. A pair started during cooldown counts as a regular tug even if the skill becomes ready before the second tap.
 
 ## Chef styles
 
@@ -360,7 +376,7 @@ Both players leave a still, translucent image where they stood. Others can pass 
 
 A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. Duel hits do not kill rats or count toward kill achievements.
 
-If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 3 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
+If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 1.5 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
 
 ### Exiler
 
@@ -401,24 +417,32 @@ The fryer and microwave still drain health. If you get out alive, your health re
 - **Check your timing.** Releasing a ground trap and treating an injury each get one check at **40% progress**. Only the rat disarming the trap, bandaging themselves or treating a teammate hears the exclamation sound once, about **0.35 seconds before the check appears**. The cue does not alert the chef. Keep holding the interaction button. When the marker enters the **0.4-second** green zone, tap the button shown (**C** by default on keyboard). If no button is free, the check is skipped. A miss makes the injured rat squeak once without losing progress. A hit doesn’t speed up the action. Self-care and teammate treatment share one check, even if you switch helpers.
 - **Moving while injured.** Walking won’t heal you. After 0.4 seconds of continuous movement on the ground outside the cage, you squeak at most once every 2 seconds. Stop moving to stay quiet. Sprinting costs an extra 15% on top of any Hunt penalty. Your speed stays the same.
 
-**As the chef**, check the translucent trap preview, then press **Place** (right mouse button by default). Food that restores Fullness neither triggers the trap nor prevents a reset. Other loose items, such as paper balls, can still trigger it. The trap stays in place. An orange ring marks the spot for the chef for 3 seconds. Once the trap is clear, aim at it and press **Place** to reset it. You can do this empty-handed or while carrying a rat. You keep your grip. Press **Use** to put the rat down. Caging takes priority. You cannot reset traps while cloaked or holding an item. Resetting a trap does not heal the rat.
+**As the chef**, check the translucent trap preview, then press **Place** (right mouse button by default). Food that restores Fullness neither triggers the trap nor prevents a reset. Other loose items, such as paper balls, can still trigger it. The trap stays in place. An orange ring marks the spot for the chef for 3 seconds. A trap icon identifies the source of the alert. Rats and loose objects trigger the same icon. Check the trap to see what set it off. Once the trap is clear, aim at it and press **Place** to reset it. You can do this empty-handed or while carrying a rat. You keep your grip. Press **Use** to put the rat down. Caging takes priority. You cannot reset traps while cloaked or holding an item. Resetting a trap does not heal the rat.
+
+## Quick poisoning
+
+The host enables **F8 → Roles & Tasks → Versus Roles**, then selects the name to find **Quick poisoning**. This switch starts off. The usual 3-second hold applies when it is off or when any player has yet to report the same Advanced version.
+
+With the switch on and all versions matched, pick up rat poison, aim at food nobody is holding or eating and hold the left mouse button for **0.8 seconds**. Only a completed action spends a dose. An empty bottle shows no prompt and you cannot poison the same food twice.
 
 ## Poisoned bait alert
 
-Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuries**. It starts off. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
+**Versus Roles → Poisoned bait alert** is a separate switch, off by default. It works independently of **Quick poisoning** and **Traps & injuries**. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
 
 ## Separate practice room
 
 Multiplayer packages do not include solo practice. In a separate practice copy, open `进入练习房.lnk`. Press **H** for the menu and **R** to retry. Practice shortcuts and role switching work only in that copy.
 
+**Tasks → Phone Relay** is a solo drill. Multiplayer keeps the regular phone task.
+
 To try your own map, save a separate export as `Layouts/Practice.room` in the practice copy. Press **H → Custom maps → Your map**. For multiplayer, use the host folder under [Two short challenges](#two-short-challenges).
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.55 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
 - **Disable or roll back.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader. To roll back, restore the older plugins and their matching configuration together.
-- **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v55 again.
+- **Saved maps.** Back up `BepInEx/config/ratlab.rooms.cfg` outside the game folder before downgrading. Older builds can overwrite newer map IDs. Restore the backup before launching v56 again.
 
 Testing is still pending for full lobbies and Steam sessions across different PCs.

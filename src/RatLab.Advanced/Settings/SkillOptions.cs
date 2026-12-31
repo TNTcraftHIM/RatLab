@@ -95,7 +95,7 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.Stamina), "skill.stamina",
                 _values.Stamina, SkillRanges.Stamina, n => _values.Stamina = n),
             Bind(nameof(Tuning.FighterTugs), "skill.escape",
-                _values.FighterTugs, SkillRanges.FighterTugs, n => _values.FighterTugs = n)
+                _values.FighterTugs, SkillRanges.FighterTugs, n => _values.FighterTugs = n, rebalanced: true)
         };
         _rats[Job.Puppeteer] = new[]
         {
@@ -241,7 +241,7 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.DuelShots), "skill.duel-shots",
                 _values.DuelShots, SkillRanges.DuelShots, n => _values.DuelShots = n),
             Bind(nameof(Tuning.DuelStunTenths), "skill.duel-stun",
-                _values.DuelStunTenths, SkillRanges.DuelStunTenths, n => _values.DuelStunTenths = n, 10),
+                _values.DuelStunTenths, SkillRanges.DuelStunTenths, n => _values.DuelStunTenths = n, 10, rebalanced: true),
             Bind(nameof(Tuning.GunRecallCd), "skill.gun-recall-cd",
                 _values.GunRecallCd, SkillRanges.GunRecallCd, n => _values.GunRecallCd = n)
         };

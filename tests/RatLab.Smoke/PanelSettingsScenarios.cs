@@ -163,7 +163,7 @@ internal static partial class Scenarios
             new(nameof(Job.Trickster), nameof(Tuning.Acceleration), "skill.acceleration", 35, 5, 100),
             new(nameof(Job.Fighter), nameof(Tuning.FighterCd), "skill.fighter-cd", 45, 5, 120),
             new(nameof(Job.Fighter), nameof(Tuning.Stamina), "skill.stamina", 4, 1, 15),
-            new(nameof(Job.Fighter), nameof(Tuning.FighterTugs), "skill.escape", 10, 2, 30),
+            new(nameof(Job.Fighter), nameof(Tuning.FighterTugs), "skill.escape", 8, 2, 30),
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCost), "skill.mask-cost", 5, 1, 30),
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetDrainTenths), "skill.mask-drain", 10, 1, 50, 10),
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCd), "skill.puppet-cd", 20, 5, 120),
@@ -315,14 +315,15 @@ internal static partial class Scenarios
     {
         var old = new[] { ("GlideCost", 25), ("GlideDescentTenths", 9), ("Spirit", 10), ("SpiritRest", 10), ("ScoutRest", 12),
             ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
-            ("ListenScanTenths", 15), ("ListenRootTenths", 6), (nameof(Tuning.GambleSeconds), 8) };
+            ("ListenScanTenths", 15), ("ListenRootTenths", 6), (nameof(Tuning.GambleSeconds), 8),
+            (nameof(Tuning.FighterTugs), 10), (nameof(Tuning.DuelStunTenths), 30) };
         string button = text["skill.rebalance"];
         string current = text["skill.rebalance-current"], scope = text["skill.rebalance-scope"];
         bool NearTop(string row) => UiProbe.PageRows.IndexOf(row) is 0 or 1 &&
             UiProbe.PageRows.IndexOf(row) < UiProbe.PageRows.IndexOf(text["host.enabled"] + " ›");
         bool UpToDate() => NearTop(current) && UiProbe.Notes.Contains(current) &&
             !UiProbe.Buttons.Contains(button) && !UiProbe.Notes.Contains(scope);
-        Require(button == "应用本版平衡（12 项）" && UpToDate(),
+        Require(button == "应用本版平衡（14 项）" && UpToDate(),
             "the current balance appears above the role and task switches on the module home");
         foreach (var (key, value) in old)
             Skill(key).Value = value;
@@ -341,11 +342,12 @@ internal static partial class Scenarios
             "the role detail cannot repeat or invoke the home balance action");
         BackToPage("职业与任务");
         Require(Draw(button) && old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
-            others.Length == 55 && others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
+            others.Length == 53 && others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
             Skill(nameof(Tuning.ScoutRest)).Value == 6 && Skill(nameof(Tuning.SpiritRest)).Value == 0 &&
             Skill(nameof(Tuning.ListenScanTenths)).Value == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12 &&
-            Skill(nameof(Tuning.GambleSeconds)).Value == 6,
-            "one click restores all twelve values while retaining the other 55 settings and the Warden's alert delay");
+            Skill(nameof(Tuning.GambleSeconds)).Value == 6 && Skill(nameof(Tuning.FighterTugs)).Value == 8 &&
+            Skill(nameof(Tuning.DuelStunTenths)).Value == 15,
+            "one click restores all fourteen values while retaining the other 53 settings and the Warden's alert delay");
         Draw();
         Require(UpToDate(), "customizing only unrelated timers keeps the current status visible");
         foreach (var (key, prior) in old)
@@ -384,14 +386,15 @@ internal static partial class Scenarios
         var previous = new ConfigFile();
         var savedValues = new[] { (nameof(Tuning.WarningTenths), 18, 5), (nameof(Tuning.ListenScanTenths), 15, 25),
             (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0),
-            (nameof(Tuning.GambleSeconds), 8, 6) };
+            (nameof(Tuning.GambleSeconds), 8, 6), (nameof(Tuning.FighterTugs), 10, 8),
+            (nameof(Tuning.DuelStunTenths), 30, 15) };
         foreach (var (key, prior, _) in savedValues)
             previous.Saved[("Skills", key)] = prior;
         var imported = Activator.CreateInstance(type, previous);
         foreach (var (key, prior, current) in savedValues)
         {
             var saved = (ConfigEntry<int>)previous.Items[("Skills", key)];
-            Require(saved.Value == prior && saved.DefaultValue == current &&
+            Require(saved.Value == prior && (int)previous.Saved[("Skills", key)] == prior && saved.DefaultValue == current &&
                 (byte)skills.PropertyType.GetField(key).GetValue(skills.GetValue(imported)) == prior,
                 $"saved {key} is retained until the host explicitly restores the new balance");
         }
@@ -431,9 +434,10 @@ internal static partial class Scenarios
                 UiProbe.Notes.Count > 1 && !UiProbe.Steps.ContainsKey("挣脱按键次数") && !UiProbe.Steps.ContainsKey("落地禁抓"),
                 $"{title} has a description and its own numeric controls in the right units");
             if (title == nameof(ChefStyle.Gunslinger))
-                Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
+                Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 1.5)) &&
                     UiProbe.Notes.Any(note => note.Contains("召回") && note.Contains("10") && note.Contains("3 发") && note.Contains("2 发普通子弹") &&
-                        note.Contains("掉枪并眩晕 3 秒")) && UiProbe.Steps[text["skill.gun-recall-cd"]] == 90,
+                        note.Contains("掉枪并眩晕 1.5 秒")) && UiProbe.Steps[text["skill.gun-recall-cd"]] == 90 &&
+                    UiProbe.Steps[text["skill.duel-stun"]] == 15,
                     "the Chinese description separates the gun recall cooldown from the duel limits and stun");
             if (title == nameof(ChefStyle.Exile))
                 Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&

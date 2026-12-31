@@ -18,6 +18,9 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
+const string TrapUpdate = "System.Void Mousetrap::Update()";
+const string PlainAlert = "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)";
+const string NamedAlert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
 // This verifier knows the v53 wire layout. A package patch number cannot select another layout.
 const string AdvancedChannel = "ratlab.advanced.v53";
 const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
@@ -29,7 +32,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 147)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 150)
 };
 
 foreach (var item in expected)
@@ -1295,7 +1298,6 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var begin = Calls(start, "System.Boolean RatLab.Advanced.Session::BeginMatch(System.Boolean,System.Boolean,RatLab.Advanced.TaskFeatures)",
         hasThis: false)[0];
     var phone = Calls(start, "System.Boolean RatLab.Advanced.HostOptions::get_RandomPhone()")[0];
-    var cage = Calls(start, "System.Boolean RatLab.Advanced.HostOptions::get_CageCheck()")[0];
     Require(checkVersions.Offset < phone.Offset && phone.Offset < begin.Offset &&
         phone.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && phone.Next.Operand is Instruction enabledPhone &&
         enabledPhone.OpCode.Code == Code.Ldc_I4_8 && phone.Next.Next?.OpCode.Code == Code.Ldc_I4_0 &&
@@ -1303,12 +1305,17 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         start.Body.Instructions.Any(i => i.Offset > checkVersions.Offset && i.Offset < phone.Offset &&
             i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand == phone.Next.Next),
         "Only confirmed task matches may set the phone bit.");
-    Require(checkVersions.Offset < cage.Offset && cage.Offset < begin.Offset &&
-        start.Body.Instructions.Any(i => i.Offset < cage.Offset && i.Offset > phone.Offset &&
-            i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand is Instruction skip && skip.Offset > cage.Offset) &&
-        start.Body.Instructions.Any(i => i.Offset > cage.Offset && i.Offset < begin.Offset &&
-            i.Operand is (sbyte)16 && i.Next.OpCode.Code == Code.Or),
-        "Only enable cage timing for roles with matching versions, independently of the phone setting.");
+    foreach (var (option, bit) in new[] { ("CageCheck", 16), ("FastPoison", 32) })
+    {
+        var setting = Calls(start, $"System.Boolean RatLab.Advanced.HostOptions::get_{option}()")[0];
+        var enable = start.Body.Instructions.Single(i => i.Offset > setting.Offset && i.Offset < begin.Offset &&
+            LoadInt(i) == bit && i.Next.OpCode.Code == Code.Or);
+        Require(checkVersions.Offset < setting.Offset && setting.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+            setting.Next.Operand is Instruction off && off.Offset > enable.Offset &&
+            start.Body.Instructions.Any(i => i.Offset < setting.Offset && i.Offset > phone.Offset &&
+                i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand is Instruction skip && skip.Offset > enable.Offset),
+            $"Require a matching role session and its own host switch before enabling {option}.");
+    }
     var routes = Calls(start, prepare.FullName, 2, hasThis: prepare.HasThis);
     Require(checkVersions.Offset < begin.Offset && routes.All(i => begin.Offset < i.Offset),
         "Both round types must check every participant's Advanced version before preparing tasks.");
@@ -1409,16 +1416,10 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Require(sender.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "SenderClientId" }),
         "Task credit must come from the actual received RPC sender.");
 
-    const string alert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
-    var heard = RequireHook(patches, alert, "HarmonyPostfix", "ServiceAlerts");
+    var heard = RequireHook(patches, NamedAlert, "HarmonyPostfix", "ServiceAlerts");
     var notify = plugin.GetType("RatLab.Advanced.ServiceAlerts").Methods.Single(m => m.Name == "Alert");
-    Calls(notify, alert);
-    var viewer = Calls(heard.Original, "PlayerController GameManager::GetControlledPlayerController()")[0];
-    var marker = Calls(heard.Original, "System.Void GameScreen::ShowAlertMessage(UnityEngine.Vector3,System.String)")[0];
-    Require(viewer.Next?.OpCode.Code == Code.Isinst && viewer.Next.Operand is TypeReference { FullName: "RatController" } &&
-        viewer.Next.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && viewer.Next.Next.Next?.OpCode.Code == Code.Ret &&
-        viewer.Next.Next.Operand is Instruction show && show == viewer.Next.Next.Next.Next && show.Offset < marker.Offset,
-        "Named native alerts must skip live rats and still show the fixed point to the chef.");
+    Calls(notify, NamedAlert);
+    CheckAlertDelivery(heard.Original, "System.Void GameScreen::ShowAlertMessage(UnityEngine.Vector3,System.String)");
 
     RequireHook(patches, "System.Void GameScreen::InitializePlanElements()", "HarmonyTranspiler", "TaskBook");
     RequireHook(patches, "System.Void GameScreen::ShowGoalCompletedMessage(GameGoal,System.Int32,System.String)",
@@ -1804,11 +1805,16 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
     var features = plugin.GetType("RatLab.Advanced.TaskFeatures");
     Require(features.Fields.Single(f => f.Name == "Phone").Constant is (byte)8 &&
         features.Fields.Single(f => f.Name == "CageCheck").Constant is (byte)16 &&
-        features.Fields.Single(f => f.Name == "All").Constant is (byte)31 &&
+        features.Fields.Single(f => f.Name == "FastPoison").Constant is (byte)32 &&
+        features.Fields.Single(f => f.Name == "All").Constant is (byte)63 &&
         Calls(phone, guard, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldc_I4_8 &&
         Local("Plugin", "get_Features").Body.Instructions.Any(i => i.OpCode.Code == Code.And &&
             i.Previous?.Operand is (sbyte)24), "Only the phone and cage timing bits may pass the live feature mask.");
-    Calls(Local("Session", "BeginMatch"), phone.FullName, hasThis: false);
+    var begin = Local("Session", "BeginMatch");
+    foreach (var gate in new[] { begin, Local("Session", "ValidTasks") })
+        Require(gate.Body.Instructions.Any(i => i.Operand is (sbyte)48 && i.Next.OpCode.Code == Code.And),
+            "Task-only matches must reject both role bits at startup and on receipt.");
+    Calls(begin, phone.FullName, hasThis: false);
     Calls(receive, phone.FullName, hasThis: false);
     var dial = Local("PhoneDial", "Apply");
     var reset = Local("PhoneDial", "Reset");
@@ -2331,7 +2337,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         ("Scout", 4), ("ScoutRest", 6), ("ScoutRecharge", 6), ("Spirit", 16), ("SpiritRest", 0), ("SpiritRecharge", 3),
         ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
         ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
-        ("DuelSeconds", 10), ("DuelShots", 3), ("GunRecallCd", 90),
+        ("FighterTugs", 8), ("DuelSeconds", 10), ("DuelShots", 3), ("DuelStunTenths", 15), ("GunRecallCd", 90),
         ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 6), ("GambleCooldown", 30)
     })
     {
@@ -2342,7 +2348,8 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var ranges = Method("SkillRanges", ".cctor").Body.Instructions;
     foreach (var (key, min, max, step) in new[]
     {
-        ("ScoutRest", 0, 60, 1), ("SpiritRest", 0, 60, 1), ("GunRecallCd", 30, 180, 1), ("FighterTugs", 2, 30, 2),
+        ("ScoutRest", 0, 60, 1), ("SpiritRest", 0, 60, 1), ("GunRecallCd", 30, 180, 1),
+        ("FighterTugs", 2, 30, 2), ("DuelStunTenths", 5, 100, 1),
         ("TarotCooldown", 10, 120, 1), ("GambleRange", 2, 12, 1),
         ("GambleSeconds", 2, 10, 1), ("GambleCooldown", 15, 120, 1)
     })
@@ -2385,7 +2392,8 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var expected = new HashSet<string>
     {
         "GlideCost", "GlideDescentTenths", "ScoutRest", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
-        "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths", "GambleSeconds"
+        "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths", "GambleSeconds",
+        "FighterTugs", "DuelStunTenths"
     };
     var bound = new HashSet<string>();
     foreach (var ctor in Method("SkillOptions", ".ctor").Body.Instructions.Where(i => i.OpCode.Code == Code.Newobj &&
@@ -2399,18 +2407,22 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         Require(limit.Operand is FieldReference { DeclaringType.Name: "SkillRanges" } range && range.Name == key &&
             limit.Previous?.Operand is FieldReference { DeclaringType.Name: "Tuning" } initial && initial.Name == key,
             $"Bind {key} to the matching default and range.");
+        if (key is "FighterTugs" or "DuelStunTenths")
+            Require(Number(ctor.Next) == (key == "FighterTugs" ? 1 : 10),
+                "Display escape presses as whole counts and duel stun tenths as seconds.");
         Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
             $"Unexpected balance reset membership for {key}.");
     }
     Require(expected.IsSubsetOf(bound) && bound.SetEquals(plugin.GetType("RatLab.Advanced.Tuning").Fields
-        .Where(f => !f.IsStatic).Select(f => f.Name)), "Check all synchronized settings against the twelve balance values.");
+        .Where(f => !f.IsStatic).Select(f => f.Name)), $"Check all synchronized settings against the {expected.Count} balance values.");
     var settings = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.settings.tsv");
     using var reader = new StreamReader(settings.GetResourceStream());
     var rows = reader.ReadToEnd().Split('\n');
     foreach (var key in new[] { "skill.rebalance", "skill.rebalance-current" })
     {
         var titles = rows.Single(row => row.StartsWith(key + "\t", StringComparison.Ordinal)).Split('\t').Skip(1).ToArray();
-        Require(titles.Length >= 2 && titles.All(title => title.Contains(expected.Count.ToString(), StringComparison.Ordinal)),
+        Require(titles.Length >= 2 && titles.All(title =>
+            System.Text.RegularExpressions.Regex.IsMatch(title, $@"(?<!\d){expected.Count}(?!\d)")),
             $"State the number of restored settings for {key} in each language.");
     }
     var reset = Method("SkillOptions", "BalanceUpdate");
@@ -4149,6 +4161,8 @@ static void CheckMoleTransfer(ModuleDefinition plugin)
 
 static void CheckPoisonGuard(List<Hook> patches)
 {
+    var empty = RequireHook(patches, "DefaultInteractElement RatPoison::GetInteractElement()",
+        "HarmonyPrefix", "PoisonGuard", handler: "EmptyBottle");
     var offer = RequireHook(patches, "System.Boolean Poisonable::CanBeInteractedBy(PlayerController)",
         "HarmonyPostfix", "PoisonGuard", handler: "Offer");
     var duration = RequireHook(patches, "System.Single Poisonable::get_InteractionTime()",
@@ -4162,6 +4176,35 @@ static void CheckPoisonGuard(List<Hook> patches)
         "PoisonGuard must refine both native results and gate the original dose with its bottle reference.");
     const string uses = "Unity.Netcode.NetworkVariable`1<System.Int32> RatPoison::UsesLeftVar";
     const string held = "PickUpInteractable PlayerController::get_HeldObject()";
+
+    // 原版对手里的灭鼠药补一条左键提示。只有界面仍跳过空结果时才允许前缀撤下它。
+    var screen = empty.Original.Module.GetType("GameScreen").Methods.Single(m =>
+        m.FullName == "System.Void GameScreen::UpdateInteractElements(PlayerController)");
+    var hint = Calls(screen, "DefaultInteractElement Interactable::GetInteractElement()")[0];
+    var add = Calls(screen, "System.Void System.Collections.Generic.List`1<DefaultInteractElement>::Add(!0)")[0];
+    Require(empty.Original.IsVirtual && !empty.Original.IsNewSlot &&
+        empty.Original.Body.Instructions.Any(i => i.Operand is "Interact_LMB" &&
+            i.Next.Operand is FieldReference { Name: "ControlName" }) &&
+        empty.Original.Body.Instructions.Any(i => i.Operand is "interact_poison_food" &&
+            i.Next.Operand is FieldReference { Name: "ControlDescriptionOverrideTerm" }) &&
+        Calls(screen, held)[0].Next.Operand is TypeReference { Name: "RatPoison" } &&
+        hint.OpCode.Code == Code.Callvirt && screen.Body.Instructions.Any(i => i.Offset > hint.Offset &&
+            i.Offset < add.Offset && i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand == add.Next &&
+            i.Previous.Operand == add.Previous.Operand),
+        "The held bottle's fallback prompt must skip insertion when the virtual getter returns null.");
+    var enabled = Calls(empty.Handler, "System.Boolean RatLab.Advanced.Plugin::get_FastPoison()", hasThis: false)[0];
+    var remaining = Calls(empty.Handler, "!0 Unity.Netcode.NetworkVariable`1<System.Int32>::get_Value()")[0];
+    var check = remaining.Next.Next;
+    Require(empty.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        empty.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "DefaultInteractElement&") &&
+        LoadsField(remaining.Previous, uses) && remaining.Next.OpCode.Code == Code.Ldc_I4_0 &&
+        enabled.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && enabled.Next.Operand == check.Next &&
+        check.Next is { OpCode.Code: Code.Ldc_I4_1, Next.OpCode.Code: Code.Ret } &&
+        check.OpCode.Code is Code.Ble or Code.Ble_S && check.Operand is Instruction clear &&
+        clear.OpCode.Code == Code.Ldarg_1 && clear.Next.OpCode.Code == Code.Ldnull &&
+        clear.Next.Next is { OpCode.Code: Code.Stind_Ref, Next.OpCode.Code: Code.Ldc_I4_0, Next.Next.OpCode.Code: Code.Ret },
+        "Suppress the hint only for an empty bottle in a fast-poison match.");
+
     Require(offer.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "ChefController" }) &&
         Calls(offer.Original, held)[0].Next.Operand is TypeReference { Name: "RatPoison" } &&
@@ -4208,8 +4251,23 @@ static void CheckPoisonGuard(List<Hook> patches)
         mark.Previous.Previous.Operand is FieldReference { DeclaringType.Name: "RatEatable", Name: "IsPoisonedVar" },
         "Keep one native charge deduction, decal spawn and poisoned food update in order.");
     var guard = dose.Handler.DeclaringType;
+    var options = guard.Module.GetType("RatLab.Advanced.HostOptions");
+    var setting = options.Methods.Single(m => m.Name == "get_FastPoison");
+    Require(options.Methods.Single(m => m.Name == ".ctor").Body.Instructions.Any(i =>
+            i.Operand is "FastPoison" && i.Previous.Operand is "Match" && i.Next.Operand is "host.fast-poison" &&
+            i.Next.Next.OpCode.Code == Code.Ldc_I4_0),
+        "FastPoison must default off as a separate Match option.");
+    Calls(setting, "System.Boolean RatLab.Advanced.HostOptions::get_Requested()");
+    Calls(setting, "System.Boolean RatLab.Advanced.HostOptions::get_Tasks()", 0);
+    var fast = ((MethodReference)enabled.Operand).Resolve();
+    var roles = Calls(fast, "System.Boolean RatLab.Advanced.Session::get_Roles()", hasThis: false)[0];
+    var flags = Calls(fast, "RatLab.Advanced.TaskFeatures RatLab.Advanced.Session::get_Features()", hasThis: false)[0];
+    Require(roles.Offset < flags.Offset && roles.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        roles.Next.Operand is Instruction { OpCode.Code: Code.Ldc_I4_0 } &&
+        flags.Next.Operand is (sbyte)32 && flags.Next.Next.OpCode.Code == Code.And,
+        "Use the negotiated FastPoison bit only in a live role session.");
     foreach (var hook in new[] { offer, duration, dose })
-        Calls(hook.Handler, "System.Boolean RatLab.Advanced.Plugin::get_FastPoison()", hasThis: false);
+        Calls(hook.Handler, fast.FullName, hasThis: false);
     Calls(dose.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
     Calls(dose.Handler, "PlayerController Interactable::get_InteractingPlayer()");
     Calls(dose.Handler, "RatController ChefController::get_HeldRat()");
@@ -4569,6 +4627,9 @@ static void CheckMovement(ModuleDefinition game, List<Hook> patches)
     var emit = Calls(pull,
         "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
         hasThis: false)[0];
+    Require(pull.Body.Instructions.Any(i => i.Offset > holder.Offset && i.Offset < emit.Offset &&
+        i.Operand is .2d && i.Next.OpCode.Code == Code.Add && i.Next.Next.Operand is FieldReference { Name: "_next" }),
+        "Keep the 0.2-second pull interval independent of the escape press count.");
     // 检查读取 OwnerClientId 的对象。传入的鼠和 TryHolder 找到的厨师都继承了同一属性。
     var recipient = emit.Previous?.Previous?.Previous;
     int slot = recipient?.OpCode.Code switch
@@ -4951,6 +5012,74 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
         "An ordinary wake-up, projection return or living possession must keep the previous delivery count.");
 }
 
+static void CheckAlertDelivery(MethodDefinition rpc, string display)
+{
+    var bot = Calls(rpc, "System.Void GameManager::TryAlertBot(UnityEngine.Vector3)")[0];
+    var viewer = Calls(rpc, "PlayerController GameManager::GetControlledPlayerController()")[0];
+    var marker = Calls(rpc, display)[0];
+    Require(bot.Offset < viewer.Offset && viewer.Next?.OpCode.Code == Code.Isinst &&
+        viewer.Next.Operand is TypeReference { FullName: "RatController" } &&
+        viewer.Next.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && viewer.Next.Next.Next?.OpCode.Code == Code.Ret &&
+        viewer.Next.Next.Operand is Instruction show && show == viewer.Next.Next.Next.Next && show.Offset < marker.Offset,
+        $"{rpc.Name} must alert the bot, skip live rats and display one native marker.");
+}
+
+static void CheckTrapSource(List<Hook> patches, MethodDefinition trigger)
+{
+    var route = RequireHook(patches, TrapUpdate, "HarmonyTranspiler", "TrapSource", handler: "Route");
+    var badge = RequireHook(patches, "System.Void AlertMessageElement::Start()", "HarmonyPrefix", "TrapSource", handler: "Decorate");
+    const string code = "System.Collections.Generic.IEnumerable`1<HarmonyLib.CodeInstruction>";
+    Calls(route.Handler, $"{code} HarmonyLib.Transpilers::MethodReplacer({code},System.Reflection.MethodBase,System.Reflection.MethodBase)",
+        hasThis: false);
+    var alert = route.Handler.DeclaringType.Methods.Single(m => m.Name == "Alert");
+    Require(alert.IsStatic && alert.FullName == "System.Void RatLab.Advanced.TrapSource::Alert(GameManager,UnityEngine.Vector3)" &&
+        route.Handler.Body.Instructions.Where(i => i.OpCode.Code == Code.Ldstr).Select(i => i.Operand)
+            .SequenceEqual(new[] { "ShowAlertClientRpc", "Alert" }),
+        "Replace only the trap's native alert call with a wrapper taking the original receiver and point.");
+
+    // 真鼠和物件压夹共用一次原版警报。关闭强化时走匿名分支，开启时每次用新编号，避免相邻两次只续时。
+    const string prefix = "ratlab-trap-";
+    var active = Calls(alert, "System.Boolean RatLab.Advanced.Plugin::get_Active()", hasThis: false)[0];
+    var enabled = Calls(alert, "System.Boolean RatLab.Advanced.Plugin::get_TrapsEnabled()", hasThis: false)[0];
+    var named = Calls(alert, NamedAlert)[0];
+    var plain = Calls(alert, PlainAlert)[0];
+    Require(new[] { active, enabled }.All(gate => gate.Offset < named.Offset &&
+            gate.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S && gate.Next.Operand is Instruction fallback &&
+            fallback.Offset > named.Offset && fallback.Offset < plain.Offset) &&
+        (named.Next.OpCode.Code == Code.Ret || named.Next.OpCode.FlowControl == FlowControl.Branch &&
+            named.Next.Operand == plain.Next) && plain.Next.OpCode.Code == Code.Ret &&
+        alert.Body.Instructions.Any(i => i.Offset < named.Offset && i.Operand is prefix) &&
+        alert.Body.Instructions.Any(i => i.Offset < named.Offset && i.OpCode.Code == Code.Ldsfld &&
+            i.Operand is FieldReference { Name: "_sequence" } && i.Next.OpCode.Code == Code.Ldc_I4_1 &&
+            i.Next.Next.OpCode.Code == Code.Add) &&
+        alert.Body.Instructions.Any(i => i.Offset < named.Offset && i.OpCode.Code == Code.Stsfld &&
+            i.Operand is FieldReference { Name: "_sequence", FieldType.Name: "UInt32" }),
+        "Each snap must use exactly one native alert, with a fresh source ID only when traps are enabled.");
+
+    // 原生 Start 登记标记前先撤下临时 ID。来源牌和地圈都不能重播警报。
+    Calls(badge.Original, "System.Void System.Collections.Generic.List`1<AlertMessageElement>::Add(!0)");
+    var tagged = Calls(badge.Handler, "System.Boolean System.String::StartsWith(System.String,System.StringComparison)")[0];
+    var clear = badge.Handler.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { FullName: "System.String AlertMessageElement::Id" });
+    var owner = Calls(badge.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
+    Require(badge.Handler.ReturnType.MetadataType == MetadataType.Void && tagged.Previous.Previous.Operand is prefix &&
+        LoadInt(tagged.Previous) == (int)StringComparison.Ordinal && tagged.Offset < clear.Offset &&
+        clear.Previous.OpCode.Code == Code.Ldnull && clear.Offset < owner.Offset &&
+        badge.Handler.Body.Instructions.Any(i => i.Offset < owner.Offset && i.OpCode.Code == Code.Isinst &&
+            i.Operand is TypeReference { Name: "ChefController" }),
+        "Clear only the temporary trap ID before decorating a local chef's original marker.");
+    var ring = trigger.Module.GetType("RatLab.Advanced.TrapPreview").Methods.Single(m => m.Name == "Mark");
+    var apply = trigger.Module.GetType("RatLab.Advanced.TrapView").Methods.Single(m => m.Name == "Apply");
+    var emit = trigger.Module.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "Emit");
+    Calls(trigger, emit.FullName, hasThis: false);
+    Require(Calls(apply, ring.FullName, hasThis: false)[0].Next.OpCode.Code == Code.Ret &&
+        !new[] { trigger, ring, badge.Handler, alert }.SelectMany(m => m.Body.Instructions).Any(i =>
+            i.Operand is MethodReference { Name: "ShowAlertMessage" or "Play" or "PlayOneShot" }) &&
+        !new[] { trigger, ring, badge.Handler }.SelectMany(m => m.Body.Instructions).Any(i =>
+            i.Operand is MethodReference { Name: "ShowAlertClientRpc" or "ShowAlertWithIdClientRpc" }),
+        "Trap contact, ground rings and source labels must never add another alert or sound.");
+}
+
 static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)
 {
     Hook Trap(string signature, string kind = "HarmonyPostfix")
@@ -4979,13 +5108,17 @@ static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)
     const string setFlag = "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)";
     const string triggered = "Unity.Netcode.NetworkVariable`1<System.Boolean> Mousetrap::HasTriggeredVar";
     var fire = Calls(update, setFlag)[0];
-    var alert = Calls(update, "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)")[0];
+    var alert = Calls(update, PlainAlert)[0];
     var stun = Calls(update, "System.Void RatController::StunClientRpc(System.Single)")[0];
     var score = Calls(update, "System.Void GameManager::UpdateScoreDataChefServerRpc(System.UInt64,ScoreDataField_Chef,System.Int32)")[0];
     Require(test.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && test.Next.Operand is Instruction skip &&
         skip.Offset > score.Offset && fire.Previous?.OpCode.Code == Code.Ldc_I4_1 && LoadsField(fire.Previous.Previous, triggered) &&
-        test.Offset < fire.Offset && fire.Offset < alert.Offset && alert.Offset < stun.Offset && stun.Offset < score.Offset,
-        "Recheck trap hit detection, trigger state, alert, stun and scoring order.");
+        test.Offset < fire.Offset && fire.Offset < alert.Offset && alert.Offset < stun.Offset && stun.Offset < score.Offset &&
+        !update.Body.Instructions.Any(i => i.Offset > fire.Offset && i.Offset < alert.Offset &&
+            i.OpCode.FlowControl == FlowControl.Cond_Branch),
+        "Every triggered trap must alert once before any rat-dependent stun and score.");
+    CheckAlertDelivery(((MethodReference)alert.Operand).Resolve(), "System.Void GameScreen::ShowAlertMessage(UnityEngine.Vector3)");
+    CheckTrapSource(patches, hit.Handler);
 
     foreach (string signature in new[]
     {
@@ -5259,6 +5392,10 @@ static void CheckTranspiler(MethodDefinition original)
         $"Unexpected method kind or missing IL: {original.FullName}");
     switch (original.FullName)
     {
+        case TrapUpdate:
+            Calls(original, "System.Void Mousetrap::PlayHitClientRpc()");
+            Calls(original, NamedAlert, 0);
+            break;
         case "System.Void GameManager::CheckWinConditions()":
             CheckVictory(original);
             break;

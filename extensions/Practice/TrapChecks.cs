@@ -191,7 +191,8 @@ internal static partial class RoomChecks
             Exercises.TrapT();
             yield return Delay(.35f);
             Check("chef-only hit markers disappear on switching to the victim", rat.IsControlled &&
-                !GameObject.Find(MarkRoot) && !TrapAlert(trap) && TrapView.Attached(rat) && Jobs.State(rat).TrapMeters == 12f);
+                !GameObject.Find(MarkRoot) && !GameObject.Find(TrapSource.Badge) && !TrapAlert(trap) &&
+                TrapView.Attached(rat) && Jobs.State(rat).TrapMeters == 12f);
             yield return WaitForWake(rat);
             yield return CheckBreakFree(rat);
             yield return WalkWithTrap(trap, rat, allTheWay: true);
@@ -278,7 +279,8 @@ internal static partial class RoomChecks
         Check("leaving the drill removes the snare, timer and all local visuals", !Exercises.PracticeTrap &&
             rat.IsControlled && !rat.IsHeldByChef && !rat.IsStunnedOrDead() && !chef.IsHoldingItem &&
             !help.IsTimingVar.Value && help.InteractionTime == 1f && !TrapView.Attached(rat) && TrapSnare.Remaining(rat) <= 0 &&
-            !GameObject.Find(PreviewRoot) && !GameObject.Find(MarkRoot) && HoldCleared() && CareCleared(rat));
+            !GameObject.Find(PreviewRoot) && !GameObject.Find(MarkRoot) && !GameObject.Find(TrapSource.Badge) &&
+            HoldCleared() && CareCleared(rat));
         Check("native stock restored after retries", Object.FindObjectsByType<Mousetrap>(FindObjectsSortMode.None).Length == original &&
             (rack is Pose pose ? trap && trap.IsSpawned && !trap.Pickup.HeldBy &&
                 Vector3.Distance(trap.transform.position, pose.position) < .1f : !trap));

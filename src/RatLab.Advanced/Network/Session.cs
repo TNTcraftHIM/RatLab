@@ -11,6 +11,7 @@ internal static class Session
     internal const string Channel = "ratlab.advanced.v53";
     // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
     internal const byte Afterlife = 5;
+    private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison;
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -104,7 +105,7 @@ internal static class Session
             return false;
         // 即便两局之间没有轮询到大厅，关闭进阶也必须结束上一局。
         EndMatch();
-        if (!enabled || (features & ~TaskFeatures.All) != 0 || (!roles && (features & TaskFeatures.CageCheck) != 0))
+        if (!enabled || (features & ~TaskFeatures.All) != 0 || (!roles && (features & RoleOnly) != 0))
             return false;
         uint epoch;
         do
@@ -502,7 +503,7 @@ internal static class Session
             LocalView.Receive(frame);
     }
 
-    // 首份有效帧锁定本局模式和任务开关。
+    // 首份有效帧锁定本局模式和同步开关。
     private static bool AcceptFrame(uint epoch, Phase phase, TaskFeatures features)
     {
         if (_epoch != 0)
@@ -519,7 +520,7 @@ internal static class Session
         (features & ~TaskFeatures.All) == 0 && Seating.Valid(layout) && TaskProgress.Valid(progress) && ValidTime(until);
 
     private static bool ValidTasks(in TaskFrame frame) => frame.Phase == Phase.Tasks &&
-        (frame.Features & TaskFeatures.CageCheck) == 0 &&
+        (frame.Features & RoleOnly) == 0 &&
         ValidMatch(frame.Layout, frame.TaskProgress, frame.GoalLockUntil, frame.Features);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。

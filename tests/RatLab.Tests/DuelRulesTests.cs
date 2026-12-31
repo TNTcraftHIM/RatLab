@@ -21,7 +21,7 @@ public class DuelRulesTests
     {
         Assert.Equal(10, DuelState.Seconds);
         Assert.Equal(3, DuelState.Shots);
-        Assert.Equal(3d, DuelState.StunSeconds);
+        Assert.Equal(1.5d, DuelState.StunSeconds);
         Assert.False(Arena.Valid);
         Assert.True(Arena.ValidFor(6));
         Assert.False((Arena with { Ammo = 2 }).ValidFor(1));
@@ -32,6 +32,8 @@ public class DuelRulesTests
 
     [Theory]
     [InlineData(5, 1, 5, .5)]
+    [InlineData(10, 3, 15, 1.5)]
+    [InlineData(10, 3, 30, 3d)]
     [InlineData(17, 4, 17, 1.7)]
     [InlineData(30, 6, 100, 10d)]
     public void StateAndFireRequestsShareTheHostLimit(byte seconds, byte shots, byte stunTenths, double stunSeconds)

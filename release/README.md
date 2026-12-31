@@ -1,18 +1,18 @@
 # Rat Lab
 
-**One chef. Up to fifteen rats by default. Who’s rescuing whom?**
+**One chef, one last task and your teammates in a cage.** Pick the lock or race across the floating tables to finish the job.
 
-Distract the chef, pick the cage lock or finish a task. Turn on map changes and you might have to find a route across floating tables.
+**Source version 0.0.56 is in development. No v56 package has been built or published.** These instructions describe the planned Thunderstore package. Local checks on the v55 candidate covered archive contents and manual installation in isolated folders. Cross-PC Steam play, full lobbies and mod manager installation remain unverified.
 
-Rat Lab is an unofficial mod for **Versus** in the Steam edition of Rat Game on Windows x64. Created by **TNTcraft (@TNTcraftHIM)**. Release candidate **0.0.55**, built against game build 27255890. Use the same six plugins from the same build on every PC in your private lobby. Anyone with that set can host. The default limit is 16 players including the chef. Higher limits are experimental. Full lobbies, Steam sessions across PCs and mod manager installation still need verification.
+Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x64 and game build 27255890. The default lobby limit is 16 players, including the chef. Higher limits are experimental.
 
 ## Installation
 
-Thunderstore declares **BepInEx-BepInExPack-5.4.2305** as a dependency. Use one installation method per PC. Avoid adding a second manual copy to an existing manager profile.
+The planned manifest declares `BepInEx-BepInExPack-5.4.2305`. Choose one installation method per PC. Keep manual installs separate from manager profiles.
 
-**Manual install** · Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first. Copy the six DLLs from this package’s `plugins/` folder into `BepInEx/plugins/` beside `Rat Game.exe`. This archive contains the plugins only.
+**Manual install.** Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first (`BepInEx_win_x64_5.4.23.5.zip`). Copy the six DLLs from the ZIP’s `plugins/` folder into `BepInEx/plugins/` under the folder containing `Rat Game.exe`.
 
-For an upgrade, exit the game, back up your settings and remove any duplicate Rat Lab plugins, including old copies inside subfolders. Keep other mods and any custom maps. If an older bundle left a `RatLab-Docs` folder, use this README for your installed version. To uninstall, exit the game and remove these six files through the same method you used to install them.
+Before upgrading, back up your plugins and settings outside the game folder. Replace matching files and move any duplicate Rat Lab DLLs, including backups in subfolders, outside the game directory. Keep one copy of each file below.
 
 ```
 RatLab.API.dll        RatLab.Config.dll
@@ -20,30 +20,31 @@ RatLab.QoL.dll        RatLab.Advanced.dll
 RatLab.MapLoader.dll  RatLab.Rooms.dll
 ```
 
+To uninstall, close the game and remove only those six files or uninstall Rat Lab from its manager profile. Keep the shared loader, other mods, settings and custom maps.
+
 ## Your first round
 
-1. Host **Versus** in the restaurant with one human chef. Invite your friends.
-2. In the lobby, press **F8 → Mod status**. Check that everyone reports six matching plugins in **Module details**. Guests can read the host’s settings.
-3. Start familiar. In **Roles & Tasks**, switch on **Task variants**. Select its name to choose new objectives, combinations or shuffled task locations. Press **Tab** in the round to check your current tasks.
-4. When you know the exits, open **Maps & Rooms**. Set **Map source** to **Original restaurant**, then choose **Restaurant layout → Random overhaul**. You may get two new kitchen arches or a dining room full of floating tables. For task changes alone, set both **Restaurant layout** and **Dining divider** to **Original layout**. Press **F8** to close settings before starting.
+1. Use the same six plugins from the same build on every PC. Host a private **Versus** match in the restaurant with one human chef.
+2. Open **F8 → Mod status → Module details**. Check that everyone reports the same version for all six plugins before starting.
+3. In **Roles & Tasks**, switch on **Task variants**. Select its name to choose objectives or shuffle locations. Guests can read the host’s rules. Close settings with **F8**. As a rat, hold **Tab** during the round to check your tasks.
+4. To change the route, open **Maps & Rooms → Map source → Original restaurant**. Set **Restaurant layout** to **Random overhaul** for an equal chance of **Open kitchen** or **Gravity hall**. For the original map, set both **Restaurant layout** and **Dining divider** to **Original layout**.
 
-Turn on **Versus Roles** independently for abilities. Roles and task variants start off. The opening card shows your role and controls. With default keys, rats use **F**, the chef uses **Left Shift**, and **E** interacts. Use the key shown on screen if you have rebound an action.
-
+**Versus Roles** and **Task variants** start off and can be enabled separately. With roles on, check your opening tip. Default controls are **F** for rat abilities, **Left Shift** for chef abilities and **E** to interact. Follow the on-screen prompts if you change the bindings.
 
 ## Multiplayer
 
-Use a private lobby where everyone agrees to the rules. Rat Lab reports its plugin IDs and versions to the host even when both gameplay switches are off. Reporting players see lobby network IDs, plugin lists and host rules. In a round, the mod uses the game connection for actions and round state. A host-supplied layout sends level data to that lobby. It does not send a new plugin to guests. If someone is missing a plugin, leave the round and compare the six files before trying again.
+Play with people who agree to the rules. Even with roles and task variants off, Rat Lab reports plugin IDs and versions to the host. Reporting players receive lobby network IDs, plugin lists and the host’s settings. The game connection carries round state, actions and any host-supplied map layout. If a plugin is missing or versions differ, stop and compare the six files before starting.
 
 ## 中文快速开始
 
-所有玩家使用同一版六插件。先退出游戏，按上面的方式安装。进入真人单厨对抗大厅，按 **F8 → 模组状态** 核对每人六项版本，再由房主调房规。
+**0.0.56 仍在开发，尚未打包或上架。** 下面是 Thunderstore 插件包的安装与开房说明。手装先退出游戏并安装 BepInEx 5.4.23.5 Windows x64，再把包内 `plugins/` 下的六个 DLL 放进游戏目录的 `BepInEx/plugins/`。手装与管理器安装只选一种。
 
-- **职业与任务 → 任务异化** 可换任务、换地点。点名称细调，右侧开关启用整组。
-- **地图与房间 → 地图来源 → 原版餐厅** 下，把「餐厅布局」改为「随机大改」，随机体验开放厨房或失重厅。也可以手选。只改任务时，餐厅布局选「保持原图」，桌间隔断选「保留原布局」。
-- **职业对抗** 单独开启。开局会显示职业和按键，局内按 **Tab** 看任务与位置。
+1. 全员使用同一批六插件。创建真人单厨的餐厅对抗房，在 **F8 → 模组状态 → 模块详情** 核对每个人的版本。
+2. 首局可先开 **职业与任务 → 任务异化**。点名称细调，按 **F8** 收起设置。鼠队按住 **Tab** 看任务。想试技能再开「职业对抗」。
+3. 在 **地图与房间 → 地图来源 → 原版餐厅** 下，选 **餐厅布局 → 随机大改**，开放厨房和失重厅各占一半。恢复原图时，餐厅布局选「保持原图」，桌间隔断选「保留原布局」。
 
 ## Credits
 
-Rat Lab by TNTcraft (@TNTcraftHIM). MIT license included. Rat Game and its assets belong to their respective owners. Rat Lab is independent of Sokpop Collective and Valve. This package uses the installed game’s resources and does not include the game or a copy of its levels.
+Rat Lab by **TNTcraft (@TNTcraftHIM)**. Rat Lab’s code and documentation use the MIT license. Rat Game and its assets belong to their respective owners. This independent mod uses the installed game’s resources and is unaffiliated with Sokpop Collective and Valve.
 
-Generative AI was used to create parts of the code, interface, translations, documentation and promotional artwork. The project was directed and playtested by people.
+Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex helped write these instructions. The Rat Lab wordmark uses SVG paths drawn for this project.

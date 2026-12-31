@@ -374,11 +374,13 @@ internal static partial class Scenarios
             "the spirit lesson distinguishes minimum spend, restart threshold and refill delay");
         Require(settings["job.medium"].Contains(chinese ? "0 秒" : "0s delay") &&
             settings["job.scout"].Contains(chinese ? "0 秒" : "0s delay") &&
-            settings["skill.rebalance"] == (chinese ? "应用本版平衡（12 项）" : "Apply balance (12 values)") &&
-            settings["skill.rebalance-current"].Contains(chinese ? "已采用本版平衡" : "up to date") &&
+            settings["skill.rebalance"] == (chinese ? "应用本版平衡（14 项）" : "Apply balance (14 values)") &&
+            settings["skill.rebalance-current"] == (chinese ? "已采用本版平衡（14 项）" : "All 14 balance values are up to date.") &&
+            settings["skill.rebalance-scope"].Contains(chinese ? "挣脱所需按键" : "presses to escape") &&
+            settings["skill.rebalance-scope"].Contains(chinese ? "落败眩晕" : "stun on loss") &&
             settings["skill.rebalance-scope"].Contains(chinese ? "侦察回充等待" : "scan refill delay") &&
             settings["skill.rebalance-scope"].Contains(chinese ? "猜碗时限" : "guess time limit"),
-            "both languages distinguish the twelve-value action from its current status and include the Gambler and Scout");
+            "both languages label the fourteen-value update and name the Brawler, Gunslinger, Gambler and Scout changes");
         string ready = chinese ? "现在可用" : "Ready now";
         string delayed = chinese ? "6 秒后回充" : "Recharge starts in 6s";
         string refilling = chinese ? "回充中" : "Recharging";
@@ -412,6 +414,8 @@ internal static partial class Scenarios
         OpenFeature("Versus Roles");
         Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
             UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
+            !UiProbe.Toggles["Quick poisoning"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
+            settings["map.fast-poison"].Contains("0.8s") && settings["map.fast-poison"].Contains("3s") &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Notes.Contains(settings["map.cage-check"]) &&
             !UiProbe.Toggles["Scale ritual uses"] && UiProbe.Notes.Contains(settings["map.ritual-uses"]) &&
             settings["map.cage-check"].Contains("0.3") &&
@@ -423,8 +427,10 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles.ContainsKey("Cage timing check") &&
             !UiProbe.Toggles["法阵次数随鼠数调整"] && UiProbe.Notes.Contains(settings["map.ritual-uses"]) &&
             UiProbe.Notes.Contains(settings["map.cage-check"]) && settings["map.cage-check"].Contains("0.3") &&
-            !Draw("Cage timing check"),
-            "the cage timing label and note switch language without changing the saved preset");
+            !UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
+            settings["map.fast-poison"].Contains("0.8 秒") && settings["map.fast-poison"].Contains("3 秒") &&
+            !Draw("Cage timing check") && !Draw("Quick poisoning"),
+            "cage timing and both poison durations switch language without changing the saved preset");
         locale.CurrentLanguage = "English";
         Draw();
         BackToPage("Roles & Tasks");
@@ -488,16 +494,16 @@ internal static partial class Scenarios
             "the English Exiler detail previews the edited deadline and cost per mistake");
         BackToPage("Chef Styles");
         OpenFeature("Gunslinger");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)) &&
+        Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 1.5)) &&
             UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3 &&
-            UiProbe.Steps["Stun on loss (s)"] == 30 && UiProbe.Scales["Stun on loss (s)"] == 10 &&
+            UiProbe.Steps["Stun on loss (s)"] == 15 && UiProbe.Scales["Stun on loss (s)"] == 10 &&
             UiProbe.Steps["Gun recall cooldown (s)"] == 90 && Draw("Gun recall cooldown (s)+") &&
             Skill(nameof(Tuning.GunRecallCd)).Value == 91 &&
             Draw("Duel time limit (s)+") && Draw("Duel shots+") && Draw("Stun on loss (s)-") &&
-            UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 11, 4, 2.9)) &&
-            UiProbe.Notes.Any(note => note.Contains("4 in 11s") && note.Contains("stunned for 2.9s")) &&
+            UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 11, 4, 1.4)) &&
+            UiProbe.Notes.Any(note => note.Contains("4 in 11s") && note.Contains("stunned for 1.4s")) &&
             Draw("Reset this page") && UiProbe.Steps["Gun recall cooldown (s)"] == 90 &&
-            UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)),
+            UiProbe.Steps["Stun on loss (s)"] == 15 && UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 1.5)),
             "the English Gunslinger page edits and resets recall, duel time, shots and fractional stun");
         BackToPage("Chef Styles");
         OpenFeature("Echo");
@@ -613,14 +619,14 @@ internal static partial class Scenarios
         BackToPage("Roles & Tasks");
         OpenPage("Rat Roles");
         OpenFeature("Brawler");
-        Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Presses to escape"] == 10 &&
+        Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Presses to escape"] == 8 &&
             UiProbe.Scales["Presses to escape"] == 1 && UiProbe.Steps["Free sprint (s)"] == 4 &&
-            Draw("Presses to escape+") && Skill(nameof(Tuning.FighterTugs)).Value == 12,
+            Draw("Presses to escape+") && Skill(nameof(Tuning.FighterTugs)).Value == 10,
             "the English Brawler page increases the escape requirement by one pair");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Steps["挣脱所需按键（次）"] == 12 && Draw("挣脱所需按键（次）-") &&
-            Skill(nameof(Tuning.FighterTugs)).Value == 10,
+        Require(UiProbe.Steps["挣脱所需按键（次）"] == 10 && Draw("挣脱所需按键（次）-") &&
+            Skill(nameof(Tuning.FighterTugs)).Value == 8,
             "changing language keeps the active two-press step and the selected threshold");
         BackToPage("老鼠职业");
         BackToPage("职业与任务");

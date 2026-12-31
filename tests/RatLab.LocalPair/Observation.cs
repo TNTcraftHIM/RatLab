@@ -108,6 +108,10 @@ public sealed partial class PairProbe
         Require("cage timing defaults on but follows the local role switch before play",
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             (bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck") == Host);
+        Require("fighter default 8 and duel stun default 15 respect local presets",
+            config.TryGetEntry<int>("Skills", "FighterTugs", out var tugs) && (int)tugs.DefaultValue == 8 &&
+            tugs.Value == (Host ? 12 : 6) &&
+            config.TryGetEntry<int>("Skills", "DuelStunTenths", out var stun) && (int)stun.DefaultValue == 15 && stun.Value == 15);
         var result = Advanced("TarotResult");
         Require("v53 tarot packets include the four-byte epoch",
             (int)Read(_session, "TarotRequestBytes") == 28 && Marshal.SizeOf(Advanced("TarotRequest")) == 24 &&
@@ -131,7 +135,7 @@ public sealed partial class PairProbe
             SkillOffset("FighterTugs") == 6 && SkillOffset("WarningTenths") == 22 &&
             SkillOffset("ScoutRest") == 10 && SkillOffset("SpiritRest") == 13 &&
             SkillOffset("CloakCd") == 38 && SkillOffset("CloakExitTenths") == 40 &&
-            SkillOffset("PatrolChaseTenths") == 61 && SkillOffset("GunRecallCd") == 62 &&
+            SkillOffset("DuelStunTenths") == 45 && SkillOffset("PatrolChaseTenths") == 61 && SkillOffset("GunRecallCd") == 62 &&
             SkillOffset("TarotCooldown") == 63 && SkillOffset("GambleRange") == 64 &&
             SkillOffset("GambleSeconds") == 65 && SkillOffset("GambleCooldown") == 66 &&
             Offset("GunRecallUntil") == 370 && Offset("CageMultiplier") == 378 &&
@@ -375,7 +379,7 @@ public sealed partial class PairProbe
         Check("host skill snapshot and shuffled layout", (byte)Read(tuning, "GlideSpeed") == 25 &&
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
-            (byte)Read(tuning, "FighterTugs") == 12 &&
+            (byte)Read(tuning, "DuelSeconds") == 10 && (byte)Read(tuning, "DuelShots") == 3 &&
             (byte)Read(tuning, "ScoutRest") == 6 && (byte)Read(tuning, "SpiritRest") == 0 &&
             (byte)Read(tuning, "WarningTenths") == 5 && (byte)Read(tuning, "ListenScanTenths") == 25 &&
             (byte)Read(tuning, "ListenRootTenths") == 12 && (byte)Read(tuning, "GunRecallCd") == 137 &&
@@ -390,6 +394,8 @@ public sealed partial class PairProbe
         bool Synced(string name, int host, int guest) =>
             Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<int>("Skills", name, out var entry) &&
             entry.Value == (Host ? host : guest) && (byte)Read(tuning, name) == host;
+        Check("host fighter and duel settings preserve the local preset",
+            Synced("FighterTugs", 12, 6) && Synced("DuelStunTenths", 15, 15));
         Check("tarot and gamble use host settings", Synced("TarotCooldown", 43, 19) &&
             Synced("GambleRange", 9, 3) && Synced("GambleSeconds", 7, 2) && Synced("GambleCooldown", 53, 17));
         Check("hunt idle and host trap changes disabled", (double)Read(f, "HuntUntil") == 0 &&

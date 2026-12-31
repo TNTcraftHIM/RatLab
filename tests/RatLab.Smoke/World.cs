@@ -511,9 +511,21 @@ public class RingInteractable : PickUpInteractable, IGameGoalObject
         HeldBy || GameManager.instance.GoalIsActive(GameGoal.StealRing) && po is not ChefController && po is not GhostController &&
         base.CanBeInteractedBy(po);
 }
+public sealed class DefaultInteractElement
+{
+    public string ControlName, ControlDescriptionOverrideTerm;
+}
+
 public class RatPoison : PickUpInteractable
 {
     public readonly V<int> UsesLeftVar = new(1);
+    // GameScreen adds the held item's default prompt only when the native getter returns an element.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override DefaultInteractElement GetInteractElement() => new()
+    {
+        ControlName = "Interact_LMB",
+        ControlDescriptionOverrideTerm = "interact_poison_food"
+    };
 }
 
 // Stock 27255890. The host doses the food before the base completion clears the active timer.
@@ -934,6 +946,7 @@ public abstract class Interactable : Behaviour
     public virtual InteractionType InteractionType => InteractionType.Instant;
     public virtual float InteractionTime => 5;
     public virtual bool ResetOnStart => true;
+    public virtual DefaultInteractElement GetInteractElement() => null;
     public virtual bool CanBeInteractedBy(PlayerController po) => false;
     public virtual string GetText(PlayerController po) => "";
     public virtual string GetStatusBarText() => "";

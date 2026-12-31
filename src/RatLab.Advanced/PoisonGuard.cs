@@ -19,6 +19,16 @@ internal static class PoisonGuard
         return item && item.IsSpawned && !item.HeldBy;
     }
 
+    // 原版没有左键候选时仍会给持瓶厨师补一条下药提示。空瓶只跳过这条提示。
+    [HarmonyPrefix, HarmonyPatch(typeof(RatPoison), nameof(RatPoison.GetInteractElement))]
+    private static bool EmptyBottle(RatPoison __instance, ref DefaultInteractElement __result)
+    {
+        if (!Plugin.FastPoison || __instance.UsesLeftVar.Value > 0)
+            return true;
+        __result = null;
+        return false;
+    }
+
     // 原版已检查厨师手里有药。客机可能先收到手中引用，不能等瓶子的反向引用和物权才接受按键。
     [HarmonyPostfix, HarmonyPatch(typeof(Poisonable), nameof(Poisonable.CanBeInteractedBy))]
     private static void Offer(Poisonable __instance, ref bool __result)

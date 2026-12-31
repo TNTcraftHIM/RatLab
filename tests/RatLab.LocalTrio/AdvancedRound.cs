@@ -90,6 +90,7 @@ public sealed partial class TrioProbe
             (int)Read(_session, "CastBytes") == 40 && Marshal.SizeOf(Advanced("Cast")) == 36 &&
             Marshal.SizeOf(Advanced("MoleView")) == 28 && Marshal.SizeOf(frame) == 379 &&
             Marshal.SizeOf(tuning) == 67 && Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
+            Marshal.OffsetOf(tuning, "DuelStunTenths").ToInt32() == 45 &&
             Marshal.OffsetOf(tuning, "CloakCd").ToInt32() == 38 && Marshal.OffsetOf(tuning, "PatrolChaseTenths").ToInt32() == 61 &&
             Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 && Offset("GunRecallUntil") == 370 &&
             Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 63 && Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 64 &&
@@ -101,7 +102,8 @@ public sealed partial class TrioProbe
             Offset("GoalLockUntil") == 229 && Offset("MoleOwnerPlusOne") == 237 && Offset("HuntUntil") == 245 &&
             Offset("HuntTier") == 253 && Offset("TrapMeters") == 254 && Offset("Features") == 258 &&
             Enum.GetUnderlyingType(features) == typeof(byte) && Convert.ToByte(Enum.Parse(features, "Bottle")) == 2 &&
-            Convert.ToByte(Enum.Parse(features, "CageCheck")) == 16 && Convert.ToByte(Enum.Parse(features, "All")) == 31);
+            Convert.ToByte(Enum.Parse(features, "CageCheck")) == 16 &&
+            Convert.ToByte(Enum.Parse(features, "FastPoison")) == 32 && Convert.ToByte(Enum.Parse(features, "All")) == 63);
 #if TRIO_PROPS
         var request = Advanced("PuppetRequest");
         Require("props request=52 bowl=23", (int)Read(_session, "PuppetBytes") == 52 && Marshal.SizeOf(request) == 48 &&
