@@ -189,7 +189,7 @@ internal static class PracticeHud
 
     private static string Title(Course course) => course switch
     {
-        Course.Tarot when LocalView.Afterlife => CourseTitle(course),
+        Course.Tarot when Room.Afterlife => CourseTitle(course),
         Course.Tarot => CardName(Exercises.SelectedTarot),
         Course.Branch when BranchLab.Plan.LayoutName.Length == 0 => Copy.Format("branch.generated", BranchLab.Plan.Seed),
         Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled => Copy["hub.warden-rat"],
@@ -623,7 +623,7 @@ internal static class PracticeHud
         if (GameManager.instance.GetControlledPlayerController() is not GhostController ghost ||
             !LocalView.TryGetActorFrame(ghost, out var frame))
             return (Copy["spirit.wait"], "");
-        if (frame.Job == Job.Tarot && LocalView.Afterlife)
+        if (frame.Job == Job.Tarot && Room.Afterlife)
             return (Copy.Prompt("tarot.last", _taunt), Copy.Format("tarot.odds", TarotOdds.Default[TarotCard.Angel]));
         if (Projection.CanReturnAfterDeath(ghost))
             return (Projection.VesselFor(ghost) ? Copy.Prompt("spirit.revive", _taunt) : Copy["spirit.find"],

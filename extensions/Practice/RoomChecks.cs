@@ -1336,16 +1336,16 @@ internal static partial class RoomChecks
         Room.Select(Course.Spirit);
         yield return Delay(.65f);
         door.StartInteract(rat);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
         Check("holding a timed interaction blocks projection", door.IsTimingVar.Value && !Projection.Active &&
-            Jobs.State(rat).Energy == Balance.SpiritSeconds);
+            Jobs.State(rat).Energy == RoleRuntime.Number(Job.Medium, Medium.Reserve.Seconds));
         door.StopInteract(rat);
         yield return Delay(.25f);
         Snapshot("medium");
         yield return Delay(.1f);
         rat.IsSprinting = true;
         float projectedAt = Time.time;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
         yield return Delay(.5f);
         var ghost = Projection.Spirit;
         Check("the parked body stops sprinting", !rat.IsSprinting);
@@ -1381,36 +1381,36 @@ internal static partial class RoomChecks
             }
             var pos = rat.CharacterController.transform.position;
             MoveGhost(ghost, pos + Vector3.up * 1.35f);
-            Check("too far to return", !Jobs.Return(rat.OwnerClientId));
+            Check("too far to return", !Room.ReturnSpirit(rat.OwnerClientId));
             MoveGhost(ghost, pos);
             Exercises.Assist(Course.Spirit);
             yield return Delay(.75f);
             MoveGhost(ghost, rat.CharacterController.transform.position);
             Check("chef can carry the apparently dead rat", !rat.RatAnimation.Animator.GetBool("IsDead") && rat.RatAnimation.Animator.GetBool("IsHeld"));
-            Check("cannot return while carried", rat.IsHeldByChef && !Jobs.Return(rat.OwnerClientId));
+            Check("cannot return while carried", rat.IsHeldByChef && !Room.ReturnSpirit(rat.OwnerClientId));
             Snapshot("held");
             yield return Delay(.1f);
             Exercises.Assist(Course.Spirit);
             yield return Delay(.7f);
             MoveGhost(ghost, rat.CharacterController.transform.position);
-            Check("returned to original body", Jobs.Return(rat.OwnerClientId) && rat.IsControlled);
+            Check("returned to original body", Room.ReturnSpirit(rat.OwnerClientId) && rat.IsControlled);
             Check("return releases item without transferring", food && !food.HeldBy && !rat.HeldObject);
             var paid = Jobs.State(rat);
             Room.Trace($"Spirit return energy={paid.Energy:F6} wait={paid.Wait:F6}");
             float cost = Mathf.Max(3f, Time.time - projectedAt);
             Check("spirit spends at least three seconds and can reuse the remaining reserve",
                 Mathf.Abs(paid.Energy + cost - 16) < .05f && paid.Energy >= 4 && paid.Wait == 0);
-            var reserve = Reservoir.Spirit();
+            var reserve = new Reservoir(16, 4, 3, 0, 3);
             Check("spirit starts refilling immediately and recovers one per three",
                 paid.Cooldown == 0 && reserve.Begin(0) && reserve.End(13) && reserve.Cooldown(13) == 0 &&
                 reserve.Left(13) == 3 && reserve.Wait(13) == 3 && reserve.Left(14.5f) == 3.5f &&
                 !reserve.CanStart(15.99f) && reserve.Left(16) == 4 && reserve.CanStart(16));
-            Check("the return press cannot project again in the same frame", !Jobs.Use(rat) && !Projection.Active);
+            Check("the return press cannot project again in the same frame", !Room.PressMedium() && !Projection.Active);
             float returnedAt = Time.time;
             yield return Delay(.2f);
             Check("returned body stands up", !rat.RatAnimation.Animator.GetBool("IsDead"));
             float refilled = paid.Energy + (Time.time - returnedAt) / 3f;
-            rat.TauntServerRpc();
+            RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
             var again = Projection.Spirit;
             Check("a fresh taunt projects with the partially refilled reserve", again && again.IsControlled &&
                 Projection.Body == rat && Mathf.Abs(Jobs.State(again).Energy - refilled) < .01f);
@@ -1419,7 +1419,7 @@ internal static partial class RoomChecks
         Exercises.Wall();
         yield return Delay(.6f);
         var oldBody = rat.CharacterController.transform.position;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
         yield return Delay(.45f);
         var roaming = Projection.Spirit;
         double end = Jobs.State(roaming).BoostUntil;
@@ -1434,18 +1434,18 @@ internal static partial class RoomChecks
         Check("trade moves body, not spirit or its clock", Vector3.Distance(oldBody, newBody) > 3 &&
             Mathf.Abs((float)(end - Jobs.State(roaming).BoostUntil)) < .3f &&
             Vector3.Distance(oldBody, roaming.CharacterController.transform.position) < 1);
-        Check("cannot return at previous position", !Jobs.Return(rat.OwnerClientId));
+        Check("cannot return at previous position", !Room.ReturnSpirit(rat.OwnerClientId));
         Check("only the spirit sees its body behind a solid wall", Physics.Linecast(eye.position, newBody,
             LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore) && OutlineCovers(rat));
         Snapshot("body");
         MoveGhost(roaming, newBody);
-        Check("can return to moved body", Jobs.Return(rat.OwnerClientId));
+        Check("can return to moved body", Room.ReturnSpirit(rat.OwnerClientId));
         yield return Delay(.3f);
         Check("body silhouette removed after return", !ScoutVision.Image);
         Room.Select(Course.Spirit);
         yield return Delay(.6f);
         float finalCast = Time.time;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
         yield return Delay(.5f);
         var last = Projection.Spirit;
         yield return Delay(Mathf.Max(.01f, finalCast + 14f - Time.time));

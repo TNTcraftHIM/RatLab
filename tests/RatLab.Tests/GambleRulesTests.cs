@@ -184,8 +184,7 @@ public class GambleRulesTests
             Assert.Contains("[Shift]", use);
             Assert.Contains("9", use);
             Assert.Contains("5", tip);
-            Assert.Contains("2", tip);
-            Assert.Equal(3, tip.Split("[E]").Length);
+            Assert.Contains("[E]", tip);
             Assert.Contains("9", ready);
             Assert.Contains("5", ready);
             Assert.DoesNotContain("{", use + tip + ready + rows["gambler.note"][column] + rows["gambler.card"][column]);

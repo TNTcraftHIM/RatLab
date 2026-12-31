@@ -108,14 +108,9 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
     private void Update()
     {
         Session.Poll();
-        if (LocalView.ActionPressed())
-            Session.RequestAction(LocalView.Afterlife ? Session.Afterlife : (byte)0);
-        else
-        {
-            byte choice = ChefChoice.Poll();
-            if (choice != 0)
-                Session.RequestAction(choice);
-        }
+        byte choice = ChefChoice.Poll();
+        if (choice != 0)
+            Session.RequestChoice(choice);
 
         if (!Active)
             return;
@@ -248,18 +243,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         Jobs.End();
     }
 
-    internal static void RequestAction(ulong sender, bool afterlife = false)
-    {
-        if (!CanUseRoles)
-            return;
-        uint epoch = Session.Epoch;
-        var player = Round.ControlledPlayer(sender);
-        bool used = player is GhostController && Jobs.Return(sender, afterlife);
-        // 放物、替换身体等原版回调都可能在技能返回前结束本局。
-        if (used && CanUseRoles && Session.Epoch == epoch)
-            Broadcast(GameManager.instance);
-    }
-
     internal static void RequestChoice(ulong sender, byte action)
     {
         if (CanUseRoles && Round.ControlledPlayer(sender) is ChefController chef && ChefSkills.Choose(chef, action))
@@ -279,17 +262,6 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
         // 本机收通知时可能同步回执。这里只登记，等房主下一次 Tick 核对入场和入碗。
         if (CanUseRoles)
             Gamble.Ready(sender, turn, actor);
-    }
-
-    internal static void RequestPuppet(ulong sender, PuppetRequest request)
-    {
-        if (!CanUseRoles || Round.ControlledPlayer(sender) is not RatController rat || !rat || !rat.IsSpawned ||
-            rat.IsOwner || rat.OwnerClientId != sender || rat.IsHeldByChef || Jobs.Assigned(sender) != Job.Puppeteer)
-            return;
-        request.Actor = rat.NetworkObjectId;
-        uint epoch = Session.Epoch;
-        if (Jobs.UsePuppet(rat, request) && CanUseRoles && Session.Epoch == epoch)
-            Broadcast(GameManager.instance);
     }
 
     internal static void RequestReport(ulong sender, MoleView view)

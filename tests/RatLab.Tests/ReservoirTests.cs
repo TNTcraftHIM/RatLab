@@ -82,7 +82,7 @@ public class ReservoirTests
     public void RestartUsesWhateverWasActuallyRechargedAndKeepsSpiritIndependent()
     {
         var scout = Scout();
-        var spirit = Reservoir.Spirit();
+        var spirit = new Reservoir(16, 4, 3, 0, 3);
         Assert.True(scout.Begin(0) && spirit.Begin(0));
         Assert.True(scout.End(.5f) && spirit.End(.5f));
         Assert.True(scout.CanStart(.5f));
@@ -109,7 +109,7 @@ public class ReservoirTests
     [InlineData(16f, 0f, 12f)]
     public void SpiritNeedsFourSecondsToRestart(float duration, float left, float wait)
     {
-        var spirit = Reservoir.Spirit();
+        var spirit = new Reservoir(16, 4, 3, 0, 3);
         Assert.True(spirit.Begin(0));
         Assert.True(spirit.End(duration));
         Assert.Equal(left, spirit.Left(duration));
@@ -125,7 +125,7 @@ public class ReservoirTests
     [Fact]
     public void FullProjectionImmediatelyStartsRecoveringOneSecondEveryThree()
     {
-        var spirit = Reservoir.Spirit();
+        var spirit = new Reservoir(16, 4, 3, 0, 3);
         Assert.Equal(16f, spirit.Left(0));
         Assert.True(spirit.Begin(0));
         Assert.False(spirit.Expired(15.99f));
@@ -156,7 +156,7 @@ public class ReservoirTests
         {
             Tuning.Current = previous with { SpiritRest = spiritRest };
             Check(Scout(scoutRest), scoutRest, 4, 1.5f, 1.5f, 6);
-            Check(Reservoir.Spirit(), spiritRest, 16, 4, 3, 3);
+            Check(new Reservoir(16, 4, 3, spiritRest, 3), spiritRest, 16, 4, 3, 3);
         }
         finally
         {

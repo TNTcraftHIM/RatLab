@@ -100,7 +100,7 @@ public partial class SessionTests
     [Fact]
     public void EveryKindOnlyTravelsItsOwnWay()
     {
-        Message[] player = [Message.Press, Message.Send, Message.Action, Message.Report, Message.Exile, Message.Ready,
+        Message[] player = [Message.Press, Message.Send, Message.Choice, Message.Report, Message.Exile, Message.Ready,
             Message.Care, Message.Snare, Message.Cage, Message.Sight];
         Message[] host = [Message.State, Message.Tasks, Message.Numbers, Message.Effect, Message.Signal, Message.Say,
             Message.Away, Message.Gamble, Message.Card, Message.Sight];
@@ -123,7 +123,7 @@ public partial class SessionTests
         Assert.Equal(Match, Assert.Single(LocalView.Received));
         Assert.Empty(inbox.Heard);
         Assert.Empty(FieldEffects.Events);
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Plugin.ReportRequests);
         Assert.Empty(Plugin.ExileRequests);
         Assert.Empty(Plugin.GambleReadyRequests);

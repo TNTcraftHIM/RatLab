@@ -10,7 +10,7 @@ internal static class RoleCheck
     private const int MaxGuid = 64;
 
     // 文案里已经有意思的名字，数值不能再用。发布后不再加长。
-    private static readonly string[] Reserved = { "key", "target", "use", "tip", "note", "card" };
+    private static readonly string[] Reserved = { "key", "target", "distance", "use", "tip", "note", "card" };
 
     // 文案里能写的其他按键，就是游戏自己的输入名。数值键只许小写，不会撞名。
     internal static readonly string[] Inputs =
@@ -99,7 +99,7 @@ internal static class RoleCheck
     // 名字写错时没有东西可填，玩家会看到花括号原文。每种语言都查，译文里写错的作者自己看不见。
     private static void CheckSlots(RoleInfo role, List<string> problems)
     {
-        var known = new HashSet<string>(Inputs) { "key", "target" };
+        var known = new HashSet<string>(Inputs) { "key", "target", "distance" };
         foreach (var number in Role.List(role))
             if (number != null)
                 known.Add(number.Key);
@@ -114,7 +114,7 @@ internal static class RoleCheck
                             problems.Add($"RatLab.{role.Words.Name}.tsv, row '{row[0]}' is shown as it is written. Remove {slot.Value}.");
                         else if (!known.Contains(slot.Groups[1].Value))
                             problems.Add($"RatLab.{role.Words.Name}.tsv, row '{row[0]}': nothing fills in {slot.Value}. " +
-                                $"Use key, target, the key of one of its numbers, or an input: {string.Join(", ", Inputs)}.");
+                                $"Use key, target, distance, the key of one of its numbers, or an input: {string.Join(", ", Inputs)}.");
     }
 
     private static bool ValidName(string name)

@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 142)
 };
 
 foreach (var item in expected)
@@ -717,54 +717,35 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
     Instruction Call(MethodDefinition from, string type, string name) =>
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
-    // 只有客机的物品伪装另发目标请求。房主本机沿用原版嘲讽，不能同时触发两次。
-    var taunt = RequireHook(patches, "System.Void RatController::TauntServerRpc()", "HarmonyPrefix", "Puppet").Handler;
-    var send = Method("Session", "RequestPuppet");
-    var submit = Calls(taunt, send.FullName, hasThis: false)[0];
-    Require(taunt.ReturnType.MetadataType == MetadataType.Boolean && taunt.Body.Instructions.Any(i =>
-        i.Offset < submit.Offset && i.Operand is MethodReference { Name: "get_IsServer" or "get_IsHost" }),
-        "Check the acting peer before replacing the native taunt with a prop request.");
+    // 傀儡师统一走 RolePress，不再单独劫持原版嘲讽。预览与起手共用候选校验。
+    Require(!patches.Any(p => p.Original.FullName == "System.Void RatController::TauntServerRpc()" &&
+        p.Handler.DeclaringType.Name == "Puppet"),
+        "Puppet must not hook RatController.TauntServerRpc after moving onto Role API.");
     var select = Method("Puppet", "FindProp");
-    var selected = Calls(taunt, select.FullName, hasThis: false)[0];
-    Require(Call(taunt, "LocalView", "get_PuppetReady").Offset < selected.Offset &&
-        Call(taunt, "Puppet", "CanPay").Offset < selected.Offset && selected.Offset < submit.Offset &&
-        Call(select, "PropPickup", "Eligible").Offset < Call(select, "Puppet", "StillInReach").Offset &&
+    Require(Call(select, "PropPickup", "Eligible").Offset < Call(select, "Puppet", "StillInReach").Offset &&
         select.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "PossibleInteractables" }),
-        "Recheck the native pickup candidate before sending a prop request.");
-    // 时刻和朝向在 CheckPresses 里随按键一起核对，房主起身前还要用 PuppetRequest.Valid 再查一次。
-    var press = send.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Press" });
-    Require(send.Body.Instructions.Any(i => i.Offset < press.Offset &&
-        i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference { Name: "_host" } &&
-        i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction skip && skip.Offset > press.Offset),
-        "Only a client may send a prop request to the host.");
-    var valid = Method("PuppetRequest", "Valid");
-    var request = Method("Plugin", "RequestPuppet");
-    var cast = Method("Jobs", "UsePuppet");
-    var activate = Calls(request, cast.FullName, hasThis: false)[0];
-    Require(Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
-        activate.Offset && request.Body.Instructions.Any(i => i.Offset < activate.Offset && i.OpCode.Code == Code.Stfld &&
-            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Actor" } &&
-            i.Previous.Operand is MethodReference { Name: "get_NetworkObjectId" }),
-        "Resolve the sender and fill in its current rat body before starting a disguise.");
-    var wait = Calls(cast, Method("Cooldowns", "Wait").FullName)[0];
-    Require(wait.Previous.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "At" } &&
-        wait.Offset < Call(cast, "Jobs", "TryUse").Offset, "Check the cooldown at the requested instant.");
+        "Recheck the native pickup candidate before offering a prop disguise.");
 
+    var use = Method("Puppeteer", "OnUse");
     var start = Method("Puppet", "TryStart");
-    var find = Method("Puppet", "FindTarget");
-    var resolve = Call(find, "Puppet", "ResolveProp");
-    Require(resolve.Next.Next.OpCode.Code == Code.Ldnull && resolve.Next.Next.Next.OpCode.Code == Code.Ret,
-        "Never substitute a nearby rat when the requested prop is unavailable.");
+    Require(Call(use, "Puppet", "TryStart").Offset <
+        Calls(use, "System.Void RatLab.API.RoleLogic::Occupy(PlayerController)")[0].Offset,
+        "Only occupy a teammate shell after Puppet.TryStart succeeds.");
+    // 替身被抓后由 OnTick -> OnStop 收尾，只能调用 Uncover 保留 2 秒脱身加速；OnEnd 才清掉加速。
+    var stop = Method("Puppeteer", "OnStop");
+    Call(stop, "Puppet", "Uncover");
+    Require(!stop.Body.Instructions.Any(i => i.Operand is MethodReference
+        { DeclaringType.Name: "Puppet", Name: "Release" }),
+        "Puppeteer.OnStop must call Puppet.Uncover instead of Puppet.Release so grab escape boost survives.");
+    Call(Method("Puppeteer", "OnEnd"), "Puppet", "Release");
+
     var host = Method("Puppet", "ResolveProp");
     var trace = Call(host, "Puppet", "PickupInSight");
     var view = Method("DuelAim", "ValidView");
     var checkedView = Calls(host, view.FullName, hasThis: false)[0];
-    Require(Calls(host, valid.FullName)[0].Offset < checkedView.Offset && checkedView.Offset < trace.Offset &&
-        trace.Offset < Call(host, "PropPickup", "Eligible").Offset &&
-        host.Body.Instructions.Any(i => i.Offset > trace.Offset &&
-            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Target" } &&
-            i.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S),
-        "Check sight and the exact item ID on the host before equipping a prop.");
+    Require(checkedView.Offset < trace.Offset &&
+        trace.Offset < Call(host, "PropPickup", "Eligible").Offset,
+        "Check sight and the exact item on the host before equipping a remote prop.");
     Calls(Method("DuelAim", "Ray"), view.FullName, hasThis: false);
     Calls(view, "System.Boolean UnityEngine.Physics::CheckSphere(UnityEngine.Vector3,System.Single," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
@@ -772,9 +753,10 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
         "System.Int32,UnityEngine.QueryTriggerInteraction)", 2, hasThis: false);
     Call(Method("Puppet", "StillInReach"), "Puppet", "PickupInSight");
     Call(Method("Puppet", "PickupInSight"), "HitQuery", "Cast");
+    var resolve = Call(start, "Puppet", "ResolveProp");
     var wear = Call(start, "Puppet", "WearProp");
     var pay = Calls(start, Method("Puppet", "Pay").FullName, 2, hasThis: false);
-    Require(Calls(start, find.FullName, hasThis: false)[0].Offset < wear.Offset && wear.Offset < pay[0].Offset &&
+    Require(resolve.Offset < wear.Offset && wear.Offset < pay[0].Offset &&
         wear.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && wear.Next.Next.OpCode.Code == Code.Ldc_I4_0 &&
         wear.Next.Next.Next.OpCode.Code == Code.Ret, "Only charge fullness after a successful disguise.");
     var write = Method("Puppet", "Write");
@@ -939,12 +921,10 @@ static void CheckReserves(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    var spirit = Method("Reservoir", "Spirit");
-    Calls(Method("Jobs", "PrepareEnergy"), spirit.FullName, hasThis: false);
     Require(plugin.GetType("RatLab.Advanced.Scout").Methods.Single(m => m.Name == ".cctor").Body.Instructions
         .Count(i => i.Operand is 1.5f) == 2, "Scouting needs and spends at least one and a half seconds.");
-    var capacity = Calls(spirit, Method("Balance", "get_SpiritSeconds").FullName, hasThis: false)[0];
-    Require(capacity.Next?.Operand is 4f && capacity.Next.Next?.Operand is 3f,
+    var mediumReserve = Method("Medium", ".cctor").Body.Instructions;
+    Require(mediumReserve.Any(i => i.Operand is 4f) && mediumReserve.Any(i => i.Operand is 3f),
         "Projection needs four seconds in reserve and spends at least three seconds.");
     var wait = Method("Reservoir", "Wait");
     var active = Calls(wait, Method("Reservoir", "get_Active").FullName)[0];
@@ -957,31 +937,16 @@ static void CheckReserves(ModuleDefinition plugin)
     var canStart = Method("Reservoir", "CanStart");
     Calls(canStart, wait.FullName);
     // 两种职业共享帧字段，但回充前的等待与再次发动的等待必须分开。
-    var state = Method("Jobs", "State");
-    var retry = Calls(state, wait.FullName)[0];
-    var charge = Calls(state, Method("Reservoir", "Cooldown").FullName)[0];
-    Require(retry.Next?.OpCode.Code == Code.Stfld && retry.Next.Operand is FieldReference
-    { FullName: "System.Single RatLab.Advanced.Frame::Wait" } &&
-        charge.Next?.OpCode.Code == Code.Stfld && charge.Next.Operand is FieldReference
-        { FullName: "System.Single RatLab.Advanced.Frame::Cooldown" },
+    var write = Method("RoleRuntime", "Write");
+    var retry = Calls(write, Method("RoleClock", "get_Wait").FullName)[0];
+    var charge = Calls(write, Method("RoleClock", "get_Rest").FullName)[0];
+    Require(write.Body.Instructions.Any(i => i.Offset > retry.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: "System.Single RatLab.Advanced.Frame::Wait" }) &&
+        write.Body.Instructions.Any(i => i.Offset > charge.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: "System.Single RatLab.Advanced.Frame::Cooldown" }) &&
+        write.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::BoostUntil" }),
         "Wait reports time until reuse. Cooldown reports only the remaining delay before recharge.");
-    var running = Calls(state, Method("Reservoir", "get_Active").FullName)[0];
-    Require(running.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
-        running.Next.Operand is Instruction inactive && inactive.Offset < charge.Offset &&
-        state.Body.Instructions.Any(i => i.Offset > running.Offset && i.Offset < inactive.Offset &&
-            i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "BoostUntil" }) &&
-        inactive.Previous?.OpCode.FlowControl == FlowControl.Branch &&
-        inactive.Previous.Operand is Instruction after && after.Offset > charge.Offset,
-        "Publish a recharge delay only while the reserve is inactive. Active frames carry the skill deadline.");
-    var valid = Method("SkillRanges", "Valid");
-    foreach (string name in new[] { "SpiritRest", "SpiritRecharge" })
-    {
-        bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
-            i.Operand is FieldReference { DeclaringType.Name: "Tuning" } field && field.Name == name;
-        Require(valid.Body.Instructions.Any(Reads) && spirit.Body.Instructions.Any(i => Reads(i) &&
-            i.Previous?.Operand is FieldReference { FullName: "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current" }),
-            $"Validate and use the host's {name} for this round's reserve.");
-    }
     var roles = Method("Session", "ValidRoles");
     // 无限的 Wait 表示技能一直生效到自己收招，只挡负数和 NaN。Cooldown 仍须有限。
     Require(roles.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "Frame", Name: "Wait" } &&
@@ -990,21 +955,20 @@ static void CheckReserves(ModuleDefinition plugin)
             i.Next?.OpCode.Code == Code.Conv_R8 && i.Next.Next?.Operand is MethodReference { Name: "ValidTime" }),
         "Check the incoming Wait and Cooldown timers before using them for a reserve.");
     CheckReserveHud(plugin);
-    var use = Method("Jobs", "TryUse");
-    Calls(Method("Jobs", "Use"), use.FullName, hasThis: false);
-    var recall = Method("Jobs", "Return");
+    var use = Method("Medium", "OnUse");
+    var again = Method("Medium", "OnAgain");
     const string frame = "System.Int32 UnityEngine.Time::get_frameCount()";
     var leave = Calls(use, Method("Projection", "TryLeave").FullName, hasThis: false)[0];
-    var start = Calls(use, canStart.FullName)[0];
-    var back = Calls(recall, Method("Projection", "TryReturn").FullName, hasThis: false)[0];
-    var mark = Calls(recall, frame, hasThis: false)[0];
-    Require(Calls(use, frame, hasThis: false)[0].Offset < start.Offset && start.Offset < leave.Offset &&
-        leave.Offset < Calls(use, Method("Reservoir", "Begin").FullName)[0].Offset &&
-        back.Offset < mark.Offset && mark.Offset < Calls(recall, Method("Reservoir", "End").FullName)[0].Offset &&
-        recall.Body.Instructions.Any(i => i.Offset > mark.Offset && i.OpCode.Code == Code.Stsfld &&
-            i.Operand is FieldReference { Name: "_spiritReturn" }) &&
-        use.Body.Instructions.Any(i => i.Offset < start.Offset && i.Operand is FieldReference { Name: "_spiritReturn" }),
-        "Guard the returning player's frame against a repeated taunt and charge only after changing bodies.");
+    var back = Calls(again, Method("Projection", "TryReturn").FullName, hasThis: false)[0];
+    var mark = Calls(again, frame, hasThis: false)[0];
+    Require(Calls(use, frame, 2, hasThis: false).Length == 2 &&
+        use.Body.Instructions.Any(i => i.Offset < leave.Offset && i.Operand is FieldReference { Name: "_returnedFrame" }) &&
+        use.Body.Instructions.Any(i => i.Offset > leave.Offset && i.Operand is FieldReference { Name: "_recallAfter" }) &&
+        again.Body.Instructions.Any(i => i.Offset < back.Offset && i.Operand is FieldReference { Name: "_recallAfter" }) &&
+        back.Offset < mark.Offset &&
+        again.Body.Instructions.Any(i => i.Offset > mark.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { Name: "_returnedFrame" }),
+        "Guard rapid double-press recall and same-frame re-projection around body switches.");
 }
 
 static void CheckReserveHud(ModuleDefinition plugin)
@@ -1012,9 +976,7 @@ static void CheckReserveHud(ModuleDefinition plugin)
     var hud = plugin.GetType("RatLab.Advanced.NativeHud");
     var draw = hud.Methods.Single(m => m.Name == "Draw");
     var hint = hud.Methods.Single(m => m.Name == "Hint");
-    // 登记过的职业和通灵师共用同一段回充说明。
     var refill = hud.Methods.Single(m => m.Name == "Recharge");
-    Calls(hint, refill.FullName, hasThis: false);
     Calls(hud.Methods.Single(m => m.Name == "DrawRole"), refill.FullName, hasThis: false);
     // 常规及无主技能共用这次计算，扣减必须早于第一处。
     var render = Calls(draw, hint.FullName, 2, hasThis: false)[0];
@@ -2439,6 +2401,9 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["ScoutRecharge"] = "Scout",
     ["SwapCd"] = "Magician",
     ["SwapCost"] = "Magician",
+    ["Spirit"] = "Medium",
+    ["SpiritRest"] = "Medium",
+    ["SpiritRecharge"] = "Medium",
     ["TarotCooldown"] = "TarotReader",
     ["ExileSeconds"] = "Exiler",
     ["ExileMissCost"] = "Exiler",
@@ -2732,7 +2697,7 @@ static void CheckChefChoice(ModuleDefinition plugin)
     var entry = plugin.GetType("RatLab.Advanced.Plugin");
     var request = entry.Methods.Single(m => m.Name == "RequestChoice");
     var session = plugin.GetType("RatLab.Advanced.Session");
-    foreach (var route in new[] { "RequestAction", "FromPlayer" })
+    foreach (var route in new[] { "RequestChoice", "FromPlayer" })
         Calls(session.Methods.Single(m => m.Name == route), request.FullName, hasThis: false);
     var actor = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
     var skills = plugin.GetType("RatLab.Advanced.ChefSkills");
@@ -2888,7 +2853,7 @@ static void CheckMessages(ModuleDefinition plugin)
     foreach (var (route, kind) in new[]
     {
         ("Send", "State"), ("SendTasks", "Tasks"), ("Emit", "Effect"), ("SendGamble", "Gamble"), ("SendTarot", "Card"),
-        ("RequestAction", "Action"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
+        ("RequestChoice", "Choice"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
         ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("ReportSight", "Sight"), ("RelaySight", "Sight")
     })
     {
@@ -3262,23 +3227,10 @@ static void CheckPresses(ModuleDefinition plugin)
     Require(tugGate.Offset < countPress.Offset,
         "Gate held-press counting by RoleGate.TakesTug before touching the struggle counter.");
 
-    // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
-    var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
-    var routes = Cases(dispatch, i => i == job || ReadsSaved(job.Next, i));
-    var roles = new[] { ("Puppeteer", "RequestPuppet") };
-    Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
-    foreach (var (name, entry) in roles)
-    {
-        var send = Method("Session", entry);
-        var key = Calls(send, "System.UInt64 RatLab.Advanced.RoleKeys::Of(RatLab.Advanced.Job)", hasThis: false)[0];
-        var route = routes[Value("Job", name)];
-        var call = route.First(i => i.Operand is MethodReference { DeclaringType.Name: "Plugin" });
-        Require(LoadInt(key.Previous) == Value("Job", name) && key.Offset < Wire(send, "Press").Offset &&
-            ((MethodReference)call.Operand).Name == entry, $"Send {name}'s press under its own role and route it to Plugin.{entry}.");
-        // 编号加一后 0 表示没选中，直接减一会变成一个不存在的对象。
-        Require(route[1].Operand is FieldReference { Name: "TargetPlusOne" } && route[2].OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
-            route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
-    }
+    // 所有已搬走的老鼠按键都直接进 Inbox，Session.OnPress 不再按 Job 分发旧入口。
+    Require(!dispatch.Body.Instructions.Any(i => i.Operand is MethodReference
+        { DeclaringType.Name: "RoleKeys", Name: "Job" }),
+        "Every rat press must route to RoleInbox rather than legacy Job dispatch.");
 
     // 其余按键和职业数据原样交给地基。枪手的挑战是一次按键，本人先瞄准，射中了才带着目标发出去。
     Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
@@ -3323,17 +3275,9 @@ static void CheckCardActions(ModuleDefinition plugin)
     Require(jobs.Single(f => f.Name == "Wildcard").Constant is 12 && jobs.Single(f => f.Name == "Wisp").Constant is 13 &&
         jobs.Single(f => f.Name == "Tarot").Constant is 14 && jobs.Count(f => f.IsLiteral) == 15,
         "Keep the existing job codes and assign 14 to Tarot.");
-    // 追到实际传给冷却判定的委托，避免把瞄准预览当成发动。
-    var callbacks = Calls(Method("Jobs", "TryUse"), Method("Cooldowns", "TryUse").FullName, 1)
-        .Select(i => i.Previous.Previous).ToArray();
-    Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
-        "Each rat skill must provide an activation callback.");
-    var acts = callbacks.Select(i => ((MethodReference)i.Operand).Resolve()).ToArray();
-    foreach (var target in new[] { Method("Puppet", "TryStart") })
-        Calls(acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName)),
-            target.FullName, hasThis: false);
-    // Tarot 已迁移到 Role API。按键统一从 LocalView 进入 RoleRuntime，再由
-    // RoleRun 执行具体 RoleLogic，不能继续要求旧 Jobs.UseTarot/RequestTarot 路径。
+    // Puppeteer 和 Tarot 均已迁移到 Role API。按键统一从 LocalView 进入 RoleRuntime，再由
+    // RoleRun 执行具体 RoleLogic，不能继续要求旧 Jobs.UsePuppet/UseTarot 路径。
+    Calls(Method("Puppeteer", "OnUse"), Method("Puppet", "TryStart").FullName, hasThis: false);
     var tarotReader = Method("TarotReader", "OnUse");
     Calls(tarotReader, Method("Tarot", "Draw").FullName, hasThis: false);
     Calls(tarotReader, Method("Tarot", "LastDraw").FullName, hasThis: false);
@@ -4078,11 +4022,8 @@ static void CheckGunRecall(ModuleDefinition plugin)
     Calls(empty, "RatController ChefController::get_HeldRat()");
     Call(empty, "Duel", "get_State");
     Call(empty, "Exile", "get_State");
-    var action = Method("Plugin", "RequestAction");
-    foreach (string route in new[] { "RequestAction", "FromPlayer" })
-        Calls(Method("Session", route), action.FullName, hasThis: false);
     var host = plugin.GetType("RatLab.Advanced.RoleRuntime").Methods.Single(m => m.Name == "Press" && m.Parameters.Count == 2);
-    foreach (var (route, act) in new[] { (action, Method("Jobs", "Return")), (host, Method("RoleRun", "Press")) })
+    foreach (var (route, act) in new[] { (host, Method("RoleRun", "Press")) })
         Require(Calls(route, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
             Calls(route, act.FullName, hasThis: act.HasThis)[0].Offset, $"Resolve the player on the host before {act.Name}.");
 
@@ -4239,12 +4180,10 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
             .SequenceEqual(new[] { "Entered", "Won" }),
         "Spend the cooldown only after entering the duel.");
     Calls(entered, "System.Single RatLab.API.RoleLogic::get_Cooldown()");
-    // 两具身体归枪手占用，决斗一结束就还。旧的兜底也要跟着删，不然自己拉走自己会被当成别人拉的。
+    // 两具身体归枪手占用，决斗一结束就还。
     Calls(entered, "System.Void RatLab.API.RoleLogic::Occupy(PlayerController)", 2);
     Calls(Method("Gunslinger", "Returned"), "System.Void RatLab.API.RoleLogic::Release(PlayerController)", 2);
     Calls(Method("Duel", "Finish"), Method("Gunslinger", "Returned").FullName);
-    Require(!Method("RatStatus", "PulledAway").Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Duel" }),
-        "Let the role alone report both duelists away.");
     // 赢了减半的只是决斗那一份。
     var halved = Method("Gunslinger", "Won").Body.Instructions;
     Require(halved.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference { Name: "_duelAt" } &&
@@ -5326,84 +5265,39 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     Instruction Call(MethodDefinition from, string type, string name) =>
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
-    // 死后还魂和主动归位不能互相代用。正文只有一个动作字节，由 CheckMessages 核对。
-    var request = Method("Session", "RequestAction");
-    Require(request.DeclaringType.Fields.Any(f => f.Name == "Afterlife" && f.Constant is (byte)5) &&
-        Call(request, "Session", "Packet").Offset <
-        Calls(request, "System.Void Unity.Netcode.FastBufferWriter::WriteByteSafe(System.Byte)")[0].Offset,
-        "Send action 5 for a dead medium as an ordinary action message.");
-    var afterlife = Method("LocalView", "get_Afterlife");
-    Require(new[] { 8, 14 }.All(job => afterlife.Body.Instructions.Any(i => LoadInt(i) == job)) &&
-        new[] { "Job", "BoostUntil" }.All(name => afterlife.Body.Instructions.Any(i =>
-        i.Operand is FieldReference { DeclaringType.Name: "Frame" } field && field.Name == name)) &&
-        afterlife.Body.Instructions.Any(i => i.OpCode.Code == Code.Isinst && i.Operand is TypeReference { Name: "GhostController" }),
-        "Recognize a dead Medium or Tarot reader from the controlled ghost's job and inactive projection clock.");
-    var input = Method("LocalView", "ActionPressed");
     var startsAltar = Method("LocalView", "StartsAltar");
     var altarInput = Calls(input, startsAltar.FullName, hasThis: false)[0];
     var usable = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
-    Require(Calls(input, afterlife.FullName, hasThis: false)[0].Offset < altarInput.Offset &&
-        altarInput.Offset < Call(input, "Projection", "VesselFor").Offset &&
         startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset &&
+    // 幽灵同时按下交互键与技能键时，先让给可用的原版法阵，死后借尸再查可达鼠尸。
+    var pressRole = Method("LocalView", "PressRole");
+    Calls(pressRole, startsAltar.FullName, hasThis: false);
+    var altarInput = Calls(startsAltar, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
+    Require(startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset &&
             i.Operand is FieldReference { Name: "PossibleInteractables" }) &&
         startsAltar.Body.Instructions.Any(i => i.Offset < usable.Offset && i.OpCode.Code == Code.Isinst &&
+        startsAltar.Body.Instructions.Any(i => i.Offset < altarInput.Offset && i.OpCode.Code == Code.Isinst &&
             i.Operand is TypeReference { Name: "Pentagram" }),
-        "Check the usable instant ritual before offering a passive return on the same input.");
-    Calls(Method("Plugin", "Update"), afterlife.FullName, hasThis: false);
-    var host = Method("Plugin", "RequestAction");
-    foreach (var route in new[] { request, Method("Session", "FromPlayer") })
-    {
-        var dispatch = Calls(route, host.FullName, hasThis: false)[0];
-        Require(dispatch.Previous.OpCode.Code == Code.Ceq && dispatch.Previous.Previous.OpCode.Code == Code.Ldc_I4_5,
-            $"Distinguish the afterlife request from ordinary action zero in {route.Name}.");
-    }
-    var recall = Method("Jobs", "Return");
-    var use = Calls(host, recall.FullName, hasThis: false)[0];
-    Require(Calls(host, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset < use.Offset &&
-        host.Body.Instructions.Any(i => i.Offset < use.Offset && i.OpCode.Code == Code.Isinst &&
-            i.Operand is TypeReference { Name: "GhostController" }),
-        "Resolve the requesting ghost from the sender's current body before either return path.");
+        "Check the usable instant ritual before offering a ghost role press on the same input.");
+    Call(Method("MediumView", "OnPress"), "Projection", "VesselFor");
     var passive = Method("Projection", "TryRevive");
-    var revive = Calls(recall, passive.FullName, hasThis: false)[0];
-    var active = Call(recall, "Projection", "TryReturn");
-    Require(revive.Offset < active.Offset && recall.Body.Instructions.Any(i => i.Offset < revive.Offset &&
-        i.OpCode.Code == Code.Ldarg_1 && i.Next.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
-        i.Next.Operand is Instruction skip && skip.Offset > revive.Offset && skip.Offset < active.Offset),
-        "A request to return to the living body cannot consume the first-death revival.");
-    var track = Call(Method("Jobs", "Start"), "FirstLife", "Track");
-    Require(track.Previous.Operand is MethodReference { Name: "get_Key" } &&
-        new[] { 8, 12, 14 }.All(job => Method("Jobs", "Start").Body.Instructions.Any(i =>
-            i.Offset < track.Offset && LoadInt(i) == job)), "Register Medium, Wildcard and Tarot by original seat.");
-    Call(Method("Jobs", "End"), "FirstLife", "Reset");
-    Call(Method("Projection", "End"), "FirstLife", "Dying");
-    var death = Method("FirstLife", "CheckDeath");
-    var tick = Method("Jobs", "Tick");
-    Require(Calls(tick, death.FullName, hasThis: false)[0].Offset < Call(tick, "Jobs", "Rotate").Offset,
-        "Determine the job at death before the wildcard rotates.");
-    Calls(Method("Projection", "Spawn"), death.FullName, hasThis: false);
-    var qualify = Method("FirstLife", "Skill");
-    Require(death.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "RatStateVar" }) &&
-        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "get_Connected" }) &&
-        qualify.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_ghostId" }) &&
-        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "ControlledPlayer" }) &&
-        qualify.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "IsMole" }),
+    Call(Method("Medium", "OnUse"), "Projection", "TryRevive");
+    Call(Method("Medium", "OnAgain"), "Projection", "TryReturn");
+    var seeDeath = Method("RoleRuntime", "SeeDeath");
+    Call(seeDeath, "Projection", "WaitingDeath");
+    var tick = Method("RoleRuntime", "Tick");
+    var seeDeaths = Calls(tick, Method("RoleRuntime", "SeeDeaths").FullName, 2, hasThis: false);
+    var assign = Calls(tick, plugin.GetType("RatLab.Advanced.RoleRuntime").Methods
+        .Single(m => m.Name == "Assign" && !m.HasParameters).FullName, hasThis: false)[0];
+    Require(seeDeaths[0].Offset < assign.Offset && assign.Offset < seeDeaths[1].Offset,
+        "Determine first-death eligibility before reassigning roles and again after active roles tick.");
+    var life = plugin.GetType("RatLab.Advanced.RoleLife");
+    Require(life.Methods.Single(m => m.Name == "See").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_ghostId" }) &&
+        life.Methods.Single(m => m.Name == "SeeClient").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_client" }),
         "Bind the first-death opportunity to the original connection and its current ghost.");
     var state = Method("Jobs", "State");
-    var eligible = Calls(state, qualify.FullName, hasThis: false)[0];
-    var choice = Calls(recall, qualify.FullName, hasThis: false)[0];
-    var spendLife = Call(recall, "FirstLife", "Consume");
-    var last = Call(recall, "Tarot", "LastDraw");
-    var removeLife = Call(Method("FirstLife", "Consume"), "FirstLife", "Find");
-    // 登记过的职业先认自己的幽灵，没有认领的才轮到首死资格。
-    Require(state.Body.Instructions.First(i => i.Offset > eligible.Offset && i.OpCode.Code == Code.Stfld).Operand is FieldReference
-    { DeclaringType.Name: "Frame", Name: "Job" } &&
-        Calls(state, Method("RoleRuntime", "AsGhost").FullName, hasThis: false)[0].Offset < eligible.Offset &&
-        LoadInt(choice.Next) == 14 && choice.Next.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
-        choice.Next.Next.Operand == revive.Previous && choice.Offset < spendLife.Offset && spendLife.Offset < last.Offset &&
-        removeLife.Previous.OpCode.Code == Code.Ldarg_0 && removeLife.Next.Operand is MethodReference { Name: "Remove" } &&
-        spendLife.Previous.OpCode.Code == Code.Ldarg_0 && last.Offset < revive.Offset &&
-        Call(Method("Projection", "CanReturnAfterDeath"), "FirstLife", "Skill").Next.OpCode.Code == Code.Ldc_I4_8,
-        "Consume the current reader's first life before the draw, keeping Medium possession separate.");
+    Calls(state, Method("RoleRuntime", "AsGhost").FullName, hasThis: false);
+    Calls(Method("Projection", "CanReturnAfterDeath"), Method("RoleRuntime", "LastChance").FullName, hasThis: false);
 
     // 真实法阵复活先创建新鼠再回收幽灵。原版 ReviveClientRpc 只唤醒活鼠，不会开始新的一条命。
     const string ritual = "System.Void GameManager::ReviveGhostRatServerRpc(Unity.Netcode.NetworkBehaviourReference)";
@@ -5466,9 +5360,9 @@ static void CheckRevival(ModuleDefinition game, ModuleDefinition plugin, List<Ho
     var reset = Calls(passive, revived.FullName, hasThis: false)[0];
     Require(Call(passive, "Projection", "Destination").Offset < replace.Offset && replace.Offset < reset.Offset &&
         replace.Next.OpCode.FlowControl == FlowControl.Cond_Branch &&
-        Call(passive, "FirstLife", "Consume").Offset > replace.Offset &&
-        Call(passive, "FirstLife", "Consume").Offset < reset.Offset &&
-        Call(after.Handler, "FirstLife", "Consume").Offset < ritualReset.Offset,
+        Call(passive, "RoleRuntime", "ConsumeLife").Offset > replace.Offset &&
+        Call(passive, "RoleRuntime", "ConsumeLife").Offset < reset.Offset &&
+        Call(after.Handler, "RoleRuntime", "ConsumeLife").Offset < ritualReset.Offset,
         "Consume the first-death revival and reset hunger only after successful possession.");
     var resets = plugin.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody &&
         m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == revived.FullName));

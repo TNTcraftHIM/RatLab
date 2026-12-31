@@ -75,9 +75,6 @@ internal static class RoleIntro
             more = wildcard ? Own(RoleRuntime.Of(Job.Wildcard), "wildcard.use") : Own(role, role?.Name + ".tip");
 
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
-        // 冲刺加成调成 0 就不教冲刺。
-        if (role != null && role == RoleRuntime.Of(Job.Glider) && RoleRuntime.Sheet?.Of(Glider.GlideSprint) == 0f)
-            use = Own(role, "glider.glide-only");
         var current = (frame.Job, frame.Style, wildcard, role != null ? use : Binding(primary, true),
             role != null || wildcard ? more : Binding(secondary, true),
             ordinaryRat ? HudArt.Binding("Taunt", true) : null);

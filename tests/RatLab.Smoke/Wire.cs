@@ -52,7 +52,7 @@ internal static partial class Scenarios
     }
 
     private static byte[] Command(byte command) =>
-        BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Action, command }).ToArray();
+        BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Choice, command }).ToArray();
 
     private static void Request(ulong id, byte command) => Bus.Inject(id, Command(command));
 
@@ -78,6 +78,14 @@ internal static partial class Scenarios
 
     private static void PressListen(ulong id) => Bus.Inject(id, ListenPacket());
 
+    private static byte[] MediumPacket(ulong target = 0)
+    {
+        var lens = GameCamera.instance.Cam.transform;
+        return PressPacket(RoleKeys.Of(Job.Medium), Net.ServerTime.Time, lens.position, lens.forward, target);
+    }
+
+    private static void PressMedium(ulong id, ulong target = 0) => Bus.Inject(id, MediumPacket(target));
+
     // One press of the Taunt key. The stock taunt always goes out. A registered role reads its own press after it,
     // unless a chef holds the rat and the role leaves that press to the struggle.
     private static void PressTaunt(this RatController rat)
@@ -93,14 +101,39 @@ internal static partial class Scenarios
         if (Ask("RoleRuntime", "Of", Ask("Jobs", "Assigned", rat.OwnerClientId)) is not RatLab.API.Role role ||
             (held && !(bool)Ask("RoleGate", "TakesTug", role)))
             return;
-        // The host reads its own key and ignores packets from itself.
+        // The host reads its own key and ignores packets from itself. Refresh the view target first as LateUpdate does.
         if (rat.OwnerClientId == Net.LocalClientId)
         {
+            plugin.GetType("RatLab.Advanced.RoleRuntime", throwOnError: true)
+                .GetMethod("TickView", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
             Ask("RoleRuntime", "Press", role);
             return;
         }
         var camera = rat.FirstPersonCameraPosition;
         Bus.Inject(rat.OwnerClientId, PressPacket(role.Key, Net.ServerTime.Time, camera.position, camera.forward));
+    }
+
+    private static byte[] PuppetPacket(RatController rat, ulong targetPlusOne, double? at = null,
+        Vector3? eye = null, Vector3? aim = null)
+    {
+        var camera = rat.FirstPersonCameraPosition;
+        return PressPacket(RoleKeys.Of(Job.Puppeteer), at ?? Net.ServerTime.Time,
+            eye ?? camera.position, aim ?? camera.forward, targetPlusOne);
+    }
+
+    private static void PressPuppet(this RatController rat, NetworkObject target = null)
+    {
+        rat.TauntServerRpc();
+        if (rat.OwnerClientId == Net.LocalClientId)
+        {
+            var plugin = _advanced.GetType().Assembly;
+            var runtime = plugin.GetType("RatLab.Advanced.RoleRuntime", throwOnError: true);
+            runtime.GetMethod("TickView", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            runtime.GetMethod("Press", BindingFlags.Static | BindingFlags.NonPublic, null, new[] { typeof(RatLab.API.Role) }, null)
+                .Invoke(null, new object[] { Registered("Puppeteer") });
+            return;
+        }
+        Bus.Inject(rat.OwnerClientId, PuppetPacket(rat, target ? target.NetworkObjectId + 1 : 0));
     }
 
     private static byte[] AimedRequest(float yaw)
@@ -118,9 +151,6 @@ internal static partial class Scenarios
 
     private static byte[] DrawPacket(PlayerController target, double at) =>
         PressPacket(RoleKeys.Of(Job.Tarot), at, default, Vector3.forward, target.NetworkObjectId + 1);
-
-    private static byte[] ActionPacket(PuppetRequest aim) => PressPacket(RoleKeys.Of(Job.Puppeteer), aim.At,
-        new Vector3(aim.X, aim.Y, aim.Z), new Vector3(aim.Dx, aim.Dy, aim.Dz), aim.Target + 1);
 
     // 挑战和落圈是一次按键，决斗里的每一枪另外发。
     private static byte[] DuelPacket(ulong target, byte shot = 0, double until = 0, ChefStyle style = ChefStyle.Gunslinger)

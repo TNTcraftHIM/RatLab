@@ -528,7 +528,7 @@ internal static partial class Scenarios
                 unportedOld.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
                 Skill("scout.rest").Value == Skill("scout.rest").DefaultValue &&
                 others.All(p => p.Entry.Value == p.Initial) && Skill("scarecrow.watch").Value == 6 &&
-                Skill(nameof(Tuning.SpiritRest)).Value == 0 && Skill("listen.scan").Value == 25 &&
+                Skill("medium.rest").Value == 0 && Skill("listen.scan").Value == 25 &&
                 Skill("listen.root").Value == 12 && Skill("gambler.time").Value == 6 &&
                 Skill("fighter.escape").Value == 8 && Skill("gunslinger.stun").Value == 15 &&
                 UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&

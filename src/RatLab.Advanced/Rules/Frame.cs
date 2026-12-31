@@ -76,20 +76,6 @@ internal partial struct Frame
     public byte CageMultiplier;
 }
 
-// 客机只为准星选中的真物品发此请求。房主复核原身体、眼位和射线，不改选附近的鼠。
-[StructLayout(LayoutKind.Sequential, Pack = 1)]
-internal struct PuppetRequest
-{
-    public ulong Actor, Target;
-    public double At;
-    public float X, Y, Z, Dx, Dy, Dz;
-
-    public readonly bool Valid(double now) => Actor != Target &&
-        At is >= 0 and < double.PositiveInfinity && now is >= 0 and < double.PositiveInfinity &&
-        At <= now + .1d && now < At + 1d &&
-        DuelState.Finite(X, Y, Z) && DuelState.Finite(Dx, Dy, Dz) && (Dx != 0 || Dy != 0 || Dz != 0);
-}
-
 // 同次伤势沿用开始时刻。自疗的按下、保持和松开只作用于本人，时机判定也可指向队友。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct CareRequest

@@ -5,8 +5,6 @@ namespace RatLab.Advanced;
 /// <summary>每名玩家每局独立使用。以技能可持续的秒数为单位，从上次状态变化按时间推算。</summary>
 internal sealed partial class Reservoir
 {
-    public static Reservoir Spirit() => new(Balance.SpiritSeconds, 4f, 3f, Tuning.Current.SpiritRest, Tuning.Current.SpiritRecharge);
-
     private readonly float _capacity;
     private readonly float _minStart;
     private readonly float _minSpend;

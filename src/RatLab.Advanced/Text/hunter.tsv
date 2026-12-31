@@ -1,9 +1,9 @@
 key	Chinese (Simplified)	English
 hunter	追猎者	Hunter
 hunter.card	循迹追鼠，笼内有鼠时更快	Faster on tracks with rats caged
-hunter.use	空手按 {key} 追猎 {time} 秒。循迹加速，笼内有鼠时更快	Press {key} empty-handed to hunt for {time}s. You speed up along tracks, even more with rats caged.
-hunter.tip	靠近脚印按 {Interact_Use} 分析。立即、{interval} 秒后和 {0} 秒后报点，追猎结束即停	Press {Interact_Use} near a track to ping the rat now, in {interval}s and in {0}s while the hunt lasts.
-hunter.note	空手追猎。靠近脚印按交互键，每次追猎限分析一只鼠。立即报点，此后定时再报，最多三次。笼外鼠饱食和冲刺加耗可设为 0，最多计 3 只笼鼠。	Hunt empty-handed. Press Use by a track to ping that rat now, then twice more on a timer. One rat per hunt. Extra hunger and sprint costs for free rats count up to 3 caged rats. Set 0 to disable.
+hunter.use	空手按 {key} 追猎 {time} 秒，踩着脚印跑得更快	Press {key} empty-handed to hunt for {time}s. You run faster along tracks.
+hunter.tip	靠近脚印按 {Interact_Use}，那只鼠的位置会报三次	Press {Interact_Use} by a track to reveal that rat three times.
+hunter.note	笼里的鼠越多，追猎越强，最多按 3 只算。每次追猎只能分析一只鼠的脚印。	The more rats you've caged, the stronger the hunt, up to 3. You can analyze one rat's tracks per hunt.
 hunter.time	追猎时长（秒）	Hunt duration (s)
 hunter.speed	循迹加速（%）	Trail speed (%)
 hunter.pressure	每只笼鼠加耗（%）	Drain per rat (%)

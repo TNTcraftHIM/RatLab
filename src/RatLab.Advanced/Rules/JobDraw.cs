@@ -24,13 +24,6 @@ internal readonly struct RoleCard
 
 internal static class JobDraw
 {
-    // 还没搬的自带职业。搬完一个删一行，登记表里写着同样的几项。
-    private static readonly RoleCard[] Unported =
-    {
-        new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
-        new(Job.Medium, RoleDuty.Support)
-    };
-    private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles = { };
     private static readonly Dictionary<Job, RoleCard> Cards = new();
     private static readonly Dictionary<ChefStyle, int> StyleRats = new();
 
@@ -40,12 +33,12 @@ internal static class JobDraw
     internal static void Register(IEnumerable<RoleCard> rats, IEnumerable<(ChefStyle Style, int MinRats)> chefs)
     {
         Cards.Clear();
-        foreach (var card in Unported.Concat(rats))
+        foreach (var card in rats)
             Cards.Add(card.Job, card);
         // 先锋、游侠、支援各排在一起，名单和设置页都按这个顺序。
         Roles = Cards.Values.OrderBy(card => card.Duty).Select(card => card.Job).ToArray();
         StyleRats.Clear();
-        foreach (var (style, minRats) in UnportedStyles.Concat(chefs))
+        foreach (var (style, minRats) in chefs)
             StyleRats.Add(style, minRats);
         // 流派按编号排，搬走哪个都不改次序。
         Styles = StyleRats.Keys.OrderBy(style => style).ToArray();

@@ -95,11 +95,11 @@ internal static partial class Scenarios
             EnterLobby(Time.time + 1);
             SeatPlayers(2, 0);
             OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Medium, Job.None }, ChefStyle.Listen),
-                (nameof(Tuning.SpiritRest), delay));
+                ("medium.rest", delay));
             Runner.PressTaunt();
             float returned = Time.time + 12 + extra;
             Tick(returned);
-            Request(Runner.OwnerClientId, 0);
+            PressMedium(Runner.OwnerClientId);
             var body = Last(Runner);
             Require(Game.Ghosts.Count == 0 && body.Actor == Runner.NetworkObjectId && body.Energy == 4 - extra &&
                 body.Cooldown == delay && body.Wait == (extra == 0 ? 0 : delay + 3 * extra),
@@ -124,7 +124,7 @@ internal static partial class Scenarios
                 ghost.Energy == 4 && ghost.Cooldown == 0 && ghost.BoostUntil == Net.ServerTime.Time + 4,
                 "exactly four seconds allow another trip on the next input or the precise refill deadline");
             Tick(Time.time + .5f);
-            Request(Runner.OwnerClientId, 0);
+            PressMedium(Runner.OwnerClientId);
             Require(Game.Ghosts.Count == 0 && Last(Runner).Energy == 1 && Last(Runner).Wait == delay + 9 &&
                 Last(Runner).Cooldown == delay, "the three-second minimum leaves one second and nine more seconds of refilling");
         }
@@ -741,6 +741,7 @@ internal static partial class Scenarios
             AudioProbe.Matches(false), "a medium changing bodies during entry keeps native footsteps and no repeated chime");
         InputController.instance.taunt = true;
         Tick(991.375f);
+        Draw();
         Require(Runner.IsControlled && Game.Ghosts.Count == 0, "cloak does not interfere with a medium returning to its body");
         Tick(992.5625f);
         var hidden = Snapshot(Chef);
@@ -981,7 +982,7 @@ internal static partial class Scenarios
         var ghostFrame = Snapshot(ghost);
         Tick(1032.5f);
         var hidden = Snapshot(ghost);
-        Request(1, 0);
+        PressMedium(1);
 
         Time.time = 1031;
         AsGuest(Other, messages =>

@@ -1320,7 +1320,7 @@ internal static partial class Scenarios
         MatchOption("Tasks").Value = true;
         StartRound(802, new[] { Job.Scout, Job.Fighter }, ChefStyle.Listen);
         sent = Bus.Sent.Count;
-        Bus.Inject(Chef.OwnerClientId, BitConverter.GetBytes(previous).Concat(new byte[] { (byte)Message.Action, 0 }).ToArray());
+        Bus.Inject(Chef.OwnerClientId, BitConverter.GetBytes(previous).Concat(new byte[] { (byte)Message.Choice, 0 }).ToArray());
         Require(_epoch != previous && Bus.Sent.Count == sent, "re-enabling advanced rejects the old chef command");
         PressListen(Chef.OwnerClientId);
         Require(Last(Chef).Cue == Cue.Windup, "the new chef command is accepted");

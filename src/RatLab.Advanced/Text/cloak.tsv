@@ -1,9 +1,9 @@
 key	Chinese (Simplified)	English
 cloak	隐行者	Phantom
 cloak.card	隐身靠近，现身抓鼠	Sneak up, then reappear
-cloak.use	空手按 {key} 隐身。完全隐身后再按一次或按 {Interact_Use} 显形	Press {key} empty-handed to vanish. Once hidden, press again or {Interact_Use} to reappear.
-cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
-cloak.note	空手按技能渐隐，再按技能或交互键渐显。完全显形后才能抓鼠并开始冷却。渐隐不减速。显形后加速 1 秒，峰值 50%。	Press Skill empty-handed to fade out, then Skill or Use to fade in. Grabbing and cooldown start once fully visible. No slowdown on fade-out. Once visible, gain a 1s boost peaking at 50%.
+cloak.use	空手按 {key} 隐身。再按一次或按 {Interact_Use} 现身	Press {key} empty-handed to vanish. Press again or {Interact_Use} to reappear.
+cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。要现身才能抓鼠	Rats can't hear your steps or heartbeat while you're hidden. Reappear to grab.
+cloak.note	隐身和现身都要一小会儿，鼠听得到铃声。完全现身后会快跑一下，冷却从这时算起。	Fading takes a moment, and rats can hear the bells. You get a short burst of speed once visible, and the cooldown starts then.
 cloak.cooldown	隐身冷却（秒）	Cloak cooldown (s)
 cloak.enter	渐隐时长（秒）	Fade-out time (s)
 cloak.exit	渐显时长（秒）	Fade-in time (s)

@@ -1,9 +1,9 @@
 key	Chinese (Simplified)	English
 scarecrow	守望者	Warden
 scarecrow.card	机器厨师抓鼠，折返自动接手	Robot chef catches, you collect
-scarecrow.use	空手按 {key} 派机器厨师。它贴身扣住一只鼠就报警	Press {key} empty-handed to send a robot chef. It alerts you when it catches a rat.
-scarecrow.tip	空手走近按 {Interact_Use} 接手，或按 {key} 折返，自动抱住仍被扣的鼠	Empty-handed · Press {Interact_Use} up close to take over, or {key} to return and grab a rat still held.
-scarecrow.note	空手派机器厨师巡逻。持续盯住同一只鼠，贴身扣住才报警。只扣一只，到时松手，不送笼。	Deploy the robot chef empty-handed. It alerts you only after catching a rat it kept in sight. It holds one, lets go on timeout and never cages it.
+scarecrow.use	空手按 {key} 派出机器厨师，它抓住鼠就报警	Press {key} empty-handed to send out a robot chef. It alerts you when it catches a rat.
+scarecrow.tip	走过去按 {Interact_Use} 接手，或再按 {key} 直接传到它身边	Walk over and press {Interact_Use} to take the rat, or press {key} again to teleport there.
+scarecrow.note	机器厨师自己巡逻，盯上一只鼠就追。它只管抓住，不送笼，等你去接。时间到了就松手。	The robot chef patrols and chases the rat it spots. It only holds on until you come, and lets go when time runs out.
 scarecrow.duration	机器厨师时长（秒）	Robot chef duration (s)
 scarecrow.patrol-speed	巡逻速度（米/秒）	Patrol speed (m/s)
 scarecrow.patrol-chase	追鼠速度（米/秒）	Chase speed (m/s)

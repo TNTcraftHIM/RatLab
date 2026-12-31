@@ -1,7 +1,7 @@
 key	Chinese (Simplified)	English
 trickster	欺诈师	Trickster
-trickster.use	空手在地上按 {key} 放出最多 6 只分身。躲在碗下就放出同款假碗	Press {key} empty-handed on the ground for up to 6 decoys. Hide under a bowl to copy it.
-trickster.tip	按住 {Sprint} 加速冲刺。离开真碗，假碗消失	Hold {Sprint} to sprint faster. Leave the bowl and the copies vanish.
+trickster.use	空手按 {key} 放出最多 6 只和你一样的分身，在碗下就放假碗	Press {key} empty-handed to release up to 6 lookalikes. Under a bowl, you make fake bowls.
+trickster.tip	放完冲刺更快，趁乱跑。你离开真碗，假碗就消失	You sprint faster afterward, so slip away. Fake bowls vanish when you leave the real one.
 trickster.cooldown	分身冷却（秒）	Decoy cooldown (s)
 trickster.boost	冲刺加速时长（秒）	Sprint boost (s)
 trickster.decoy	分身时长（秒）	Decoy duration (s)

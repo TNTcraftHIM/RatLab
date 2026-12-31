@@ -1,6 +1,7 @@
 using System;
 using RatLab.Advanced;
 using Unity.Netcode;
+using UnityEngine;
 using Xunit;
 
 namespace RatLab.Tests.Transport;
@@ -8,82 +9,80 @@ namespace RatLab.Tests.Transport;
 public partial class SessionTests
 {
     private const ulong PropActor = (1ul << 48) + 33;
-    private static PuppetRequest PropAim => new()
-    {
-        Actor = PropActor,
-        Target = 0,
-        At = 39.875,
-        X = -3.5f,
-        Y = .75f,
-        Z = 7.125f,
-        Dx = -.6f,
-        Dy = .8f
-    };
+    private static readonly Vector3 PuppetEye = new(-3.5f, .75f, 7.125f);
+    private static readonly Vector3 PuppetAim = new(-.6f, .8f, 0f);
 
-    // 线上只有一次按键：目标、时刻和准星。操偶的身体由房主按发件人认，本人不用报。
-    private static byte[] Encode(uint epoch, PuppetRequest aim) => Encode(epoch, new RolePress(RoleKeys.Of(Job.Puppeteer),
-        aim.At, new(aim.X, aim.Y, aim.Z), new(aim.Dx, aim.Dy, aim.Dz), aim.Target + 1));
+    // TargetPlusOne=1 表示网络编号为 0 的目标，0 表示不带目标（例如揭开伪装）。
+    private static RolePress PuppetPressOf(double at = 39.875, Vector3? eye = null, Vector3? aim = null, ulong targetPlusOne = 1) =>
+        new(RoleKeys.Of(Job.Puppeteer), at, eye ?? PuppetEye, aim ?? PuppetAim, targetPlusOne);
 
     [Fact]
-    public void PuppetRayAcceptsEitherZeroIdAndTheSameTimeBoundariesAsCardAim()
+    public void PuppetPressAcceptsZeroTargetIdAndEnforcesPressTimeAndAimBoundaries()
     {
-        var aim = PropAim with { At = 0 };
-        Assert.True(aim.Valid(0));
-        Assert.True(aim.Valid(Math.BitDecrement(1d)));
-        Assert.False(aim.Valid(1d));
-        Assert.True((aim with { Actor = 0, Target = aim.Actor, At = .1 }).Valid(0));
-        Assert.False((aim with { At = Math.BitIncrement(.1) }).Valid(0));
-        Assert.False((aim with { Actor = 0 }).Valid(0));
-        foreach (double now in new[] { -.01, double.NaN, double.NegativeInfinity, double.PositiveInfinity })
-            Assert.False(aim.Valid(now));
+        var press = new PressMessage(PuppetPressOf(at: 0));
+        Assert.True(press.Valid(0));
+        Assert.True(press.Valid(Math.BitDecrement(1d)));
+        Assert.False(press.Valid(1d));
+        Assert.True(new PressMessage(PuppetPressOf(at: .1, targetPlusOne: PropActor + 1)).Valid(0));
+        Assert.True(new PressMessage(PuppetPressOf(at: .1, targetPlusOne: 0)).Valid(0));
+        Assert.False(new PressMessage(PuppetPressOf(at: Math.BitIncrement(.1))).Valid(0));
+        Assert.False(new PressMessage(PuppetPressOf(at: -.01)).Valid(0));
+        foreach (double now in new[] { -.11, double.NaN, double.NegativeInfinity, double.PositiveInfinity })
+            Assert.False(press.Valid(now));
     }
 
     [Fact]
-    public void RemotePuppeteerSendsOnlyTheSelectedObjectAndOriginalRayToTheServer()
+    public void RemotePuppeteerSendsTheSelectedTargetAndRayThroughTheSharedRolePress()
     {
         SetClient();
         ChangeState(GameState.InGame);
         SetSightClock(40);
-        Session.RequestPuppet(PropAim);
-        Bus.Inject(0, Encode(81, Match with { Job = Job.Puppeteer, Actor = PropAim.Actor }));
+        var inbox = Listen();
+        var press = PuppetPressOf();
+        Session.Wire.Press(press);
+        Bus.Inject(0, Encode(81, Match with { Job = Job.Puppeteer, Actor = PropActor }));
         Assert.Empty(Bus.Sent);
-        Session.RequestPuppet(PropAim);
+        Session.Wire.Press(press);
         var packet = Assert.Single(Bus.Sent);
         Assert.Equal(NetworkManager.ServerClientId, packet.Id);
         Assert.Equal(TestProtocol.Channel, packet.Channel);
         Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
         var data = packet.Bytes;
-        Assert.Equal(Encode(81, PropAim), data);
+        Assert.Equal(Encode(81, press), data);
         Bus.Inject(0, data);
-        Assert.Empty(Plugin.PuppetRequests);
+        Assert.Empty(inbox.Heard);
         Bus.Inject(0, Encode(81, default(Frame)));
-        Session.RequestPuppet(PropAim);
+        Session.Wire.Press(press);
         Assert.Single(Bus.Sent);
     }
 
     [Fact]
-    public void HostOnlyForwardsCurrentPropRequestsFromTheActualRemoteSeat()
+    public void HostOnlyForwardsCurrentPuppeteerPressesFromTheActualRemoteSeat()
     {
         uint epoch = StartHostRound();
         SetSightClock(40);
-        var data = Encode(epoch, PropAim);
-        Session.RequestPuppet(PropAim);
+        var inbox = Listen();
+        var press = PuppetPressOf();
+        var data = Encode(epoch, press);
         Bus.Inject(0, data);
         Bus.Inject(9, data);
         Bus.Inject(7, data, PreviousChannel);
-        PuppetRequest[] invalidAims =
+        RolePress[] invalidPresses =
         [
-            PropAim with { At = -.01 }, PropAim with { At = double.NaN }, PropAim with { At = double.PositiveInfinity },
-            PropAim with { At = 38.5 }, PropAim with { At = 40.2 }, PropAim with { X = float.PositiveInfinity },
-            PropAim with { Dx = float.NaN }, PropAim with { Dx = 0, Dy = 0 }, PropAim with { Dx = -2 }
+            PuppetPressOf(at: -.01), PuppetPressOf(at: double.NaN), PuppetPressOf(at: double.PositiveInfinity),
+            PuppetPressOf(at: 38.5), PuppetPressOf(at: 40.2), PuppetPressOf(eye: new(float.PositiveInfinity, 0, 0)),
+            PuppetPressOf(aim: new(float.NaN, .8f, 0)), PuppetPressOf(aim: default(Vector3)), PuppetPressOf(aim: new(-2, .8f, 0))
         ];
-        foreach (var invalid in invalidAims)
+        foreach (var invalid in invalidPresses)
             Bus.Inject(7, Encode(epoch, invalid));
-        Assert.Empty(Plugin.PuppetRequests);
+        Assert.Empty(inbox.Heard);
         Assert.Empty(Bus.Sent);
+        Session.Wire.Press(press);
         Bus.Inject(7, data);
-        var other = PropAim with { Target = PropActor };
+        var other = PuppetPressOf(targetPlusOne: PropActor + 1);
         Bus.Inject(7, Encode(epoch, other));
+        var uncover = PuppetPressOf(targetPlusOne: 0);
+        Bus.Inject(7, Encode(epoch, uncover));
         SetSightClock(41);
         Bus.Inject(7, data);
         SetSightClock(40);
@@ -92,8 +91,10 @@ public partial class SessionTests
         _net.ConnectedClients.Add(7, new object());
         Session.BeginMatch(true);
         Bus.Inject(7, data);
-        Assert.Equal(new[] { (7ul, PropAim with { Actor = 0 }), (7ul, other with { Actor = 0 }) }, Plugin.PuppetRequests);
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Equal(new object[] { ("press", 0ul, press), ("press", 7ul, press), ("press", 7ul, other), ("press", 7ul, uncover) },
+            inbox.Heard);
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(Plugin.ChoiceRequests);
     }
 
     private static Cast RealBowl => new()
@@ -180,19 +181,21 @@ public partial class SessionTests
     }
 
     [Fact]
-    public void TasksOnlyRejectPropRequestsAndBowlCasts()
+    public void TasksOnlyRejectPuppeteerPressesAndBowlCasts()
     {
         ChangeState(GameState.InGame);
         Assert.True(Session.BeginMatch(true, false));
         SetSightClock(40);
-        Bus.Inject(7, Encode(Session.Epoch, PropAim));
+        var inbox = Listen();
+        var press = PuppetPressOf();
+        Bus.Inject(7, Encode(Session.Epoch, press));
         Session.Emit(RealBowl);
-        Assert.Empty(Plugin.PuppetRequests);
+        Assert.Empty(inbox.Heard);
         Assert.Empty(FieldEffects.Events);
         Assert.Empty(Bus.Sent);
         ReconnectAsClient();
         Bus.Inject(0, EncodeTasks(81, Tasks));
-        Session.RequestPuppet(PropAim);
+        Session.Wire.Press(press);
         Bus.Inject(0, Encode(81, RealBowl));
         Assert.Empty(Bus.Sent);
         Assert.Empty(FieldEffects.Events);
