@@ -64,7 +64,7 @@ internal static partial class Scenarios
         EnterLobby(670);
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
-        OpenWithSkills(() => StartRound(670), (nameof(Tuning.ScoutRest), 12));
+        OpenWithSkills(() => StartRound(670), ("scout.rest", 12));
         wildcard = rats.Single(rat => Last(rat).RotationAt > 0);
         Tick(679.5f);
         wildcard.PressTaunt();
@@ -73,7 +73,7 @@ internal static partial class Scenarios
             "the gap does not display the previous skill's still-running refill delay");
         Tick(690);
         var returning = Last(wildcard);
-        Require(returning is { Job: Job.Scout, Energy: 2.5f, Wait: 0, Cooldown: 2 } && Locked().ScoutRest == 12,
+        Require(returning is { Job: Job.Scout, Energy: 2.5f, Wait: 0, Cooldown: 2 },
             "returning after a ten-second gap restores the two seconds left on the opening delay and the usable reserve");
         Tick(692);
         Require(Last(wildcard) is { Energy: 2.5f, Wait: 0, Cooldown: 0 },

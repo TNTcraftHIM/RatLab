@@ -37,7 +37,6 @@ ratlab.advanced	Rats	Fighter
 ratlab.advanced	Rats	Glider
 ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
-ratlab.advanced	Rats	Scout
 ratlab.advanced	Rats	Wildcard
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
@@ -87,9 +86,6 @@ ratlab.advanced	Skills	PuppetDrainTenths
 ratlab.advanced	Skills	RecallWindupTenths
 ratlab.advanced	Skills	RotationSeconds
 ratlab.advanced	Skills	Scarecrow
-ratlab.advanced	Skills	Scout
-ratlab.advanced	Skills	ScoutRecharge
-ratlab.advanced	Skills	ScoutRest
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
@@ -114,6 +110,10 @@ ratlab.advanced	Tarot	World
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost
+ratlab.advanced	scout	Enabled
+ratlab.advanced	scout	refill
+ratlab.advanced	scout	reserve
+ratlab.advanced	scout	rest
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
 ratlab.advanced	tarot	Enabled

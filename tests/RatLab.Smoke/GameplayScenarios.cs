@@ -132,7 +132,7 @@ internal static partial class Scenarios
             EnterLobby(Time.time + 1);
             SeatPlayers(2, 0);
             OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Scout, Job.None }, ChefStyle.Listen),
-                (nameof(Tuning.ScoutRest), delay));
+                ("scout.rest", delay));
             Runner.PressTaunt();
             Tick(Time.time + .25f);
             Runner.PressTaunt();

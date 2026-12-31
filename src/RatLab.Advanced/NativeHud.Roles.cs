@@ -54,14 +54,16 @@ internal static partial class NativeHud
         // 主动职业眩晕时不会画到这里，保留自己那条的被动职业会。
         bool free = reason == Situation.None && !cooling && own == null && !(role.Passive && RatStatus.Stunned(actor));
         bool ready = free && !role.Passive;
+        // 装满是多少秒，没有储备的职业是 0。
+        float full = role.Reserve is { } reserve && sheet != null ? sheet.Of(reserve.Seconds) : 0f;
 
         if (_roleSpan.Until != state.BoostUntil)
             _roleSpan = (state.BoostUntil, active);
         float ratio = view.Fill ?? (
-            active > 0f ? float.IsInfinity(active) ? 1f : active / _roleSpan.Total :
+            active > 0f ? float.IsInfinity(active) ? 1f : active / (full > 0f ? full : _roleSpan.Total) :
             reason != Situation.None ? 0f :
             role.Passive ? 1f :
-            role.Reserve is { } reserve ? sheet == null ? 0f : state.Energy / sheet.Of(reserve.Seconds) :
+            role.Reserve != null ? full > 0f ? state.Energy / full : 0f :
             wait > 0f ? float.IsInfinity(wait) ? 0f : 1f - wait / state.Cooldown : 1f);
         _primary.Fill(ratio);
         if (!refresh)
@@ -88,25 +90,42 @@ internal static partial class NativeHud
         }
         else
         {
-            value = view.Status ?? (role.Passive ? "" :
+            // 有储备的职业右侧一直写读数，它的 Status 只写在原版那一行按键上。
+            value = (role.Reserve == null ? view.Status : null) ?? (role.Passive ? "" :
                 active > 0f ? float.IsInfinity(active) ? "" : Text.Format("meter.remaining", active) :
                 role.Reserve != null ? Text.Format("meter.reserve", cooling ? Mathf.Floor(state.Energy * 10f) / 10f : state.Energy) :
                 cooling ? float.IsInfinity(wait) ? Text["blocked.unavailable"] :
                     Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) :
                 Target(view) ?? Text["meter.ready"]);
+            if (active == 0f && state.Energy < full)
+                hint = Recharge(state, wait);
             // 按键说明只在能按的时候写。
             hint ??= ready && active == 0f && sheet != null ? Line(sheet, role.Name + ".use") : "";
         }
         // 原版也有一行写着这个键。技能条上有动作名时借用那一行，两处不重复写按键。
         if (role.Side == RoleSide.Rats && !role.Passive)
         {
-            string action = ready && active == 0f ? view.Status : null;
+            bool named = active > 0f ? role.Reserve != null : ready;
+            string action = named ? view.Status : null;
             string borrowed = ActionPrompt(input, action);
             if (action != null)
                 key = borrowed;
         }
         _primary.Label(role.Words[role.Name], value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
+    }
+
+    // 储备没满时写什么时候开始回、还要多久能再放。
+    private static string Recharge(in Frame state, float wait)
+    {
+        // 储备足够就能重开，回充等待只管何时开始补充。起手仍等房主确认。
+        if (state.Wait > 0f && wait <= 0f)
+            return Text["blocked.unavailable"];
+        int delay = Mathf.CeilToInt(state.Cooldown);
+        if (wait <= 0f)
+            return delay > 0 ? Text.Format("meter.recharge", delay) : Text["meter.recharging"];
+        int ready = Mathf.CeilToInt(wait);
+        return delay > 0 ? Text.Format("meter.recharge-wait", delay, ready) : Text.Format("meter.wait", ready);
     }
 
     // 选中的是谁写在技能条右侧。选中的是物品就只亮轮廓。

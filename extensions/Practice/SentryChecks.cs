@@ -441,14 +441,14 @@ internal static partial class RoomChecks
             Exercises.Mice.Skip(1).All(other => !RatStatus.CanLocate(other)));
         if (!robot)
             yield break;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.2f);
         bool marked = OutlineCovers(chef, robot);
         Room.Trace($"Sentry scouting target={Sentry.Target} active={LocalView.Scouting(rat)} glow={Glowing()} marked={marked} pins={SentryPins(screen)}");
         Check("scouting marks the real chef alone while the robot still sees the mouse", Sentry.Target.HasValue &&
             LocalView.Scouting(rat) && !Glowing() && marked && SentryPins(screen) == 0);
         Snapshot("sentry-scout");
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
 
         // 静音验收只读原版心跳参数的距离选择，保留真人和机器各自在近处的两种情况。
         var distance = AccessTools.Method(typeof(BreathAudio), "Distance");

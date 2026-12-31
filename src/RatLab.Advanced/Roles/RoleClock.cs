@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// 一名玩家的一个职业的冷却和持续时间，只在房主那边。
 /// 换走再换回时冷却照走，所以和每次新建的 <see cref="RoleLogic"/> 分开放。
 /// </summary>
-internal sealed class RoleClock
+internal sealed partial class RoleClock
 {
     private readonly Func<double> _now;
     private readonly Role _role;
@@ -37,8 +37,8 @@ internal sealed class RoleClock
 
     // 给技能条看的储备。没有储备的职业是 0。
     internal float Energy => _reserve?.Left((float)_now()) ?? 0f;
-    // 收招后还要多久才开始回充。
-    internal float Rest => _reserve?.Cooldown((float)_now()) ?? 0f;
+    // 收招后还要多久才开始回充，生效期间是 0。
+    internal float Rest => Active ? 0f : _reserve?.Cooldown((float)_now()) ?? 0f;
 
     internal float Left
     {

@@ -85,15 +85,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
                 _values.PuppetCd, SkillRanges.PuppetCd, n => _values.PuppetCd = n)
         };
-        _rats[Job.Scout] = new[]
-        {
-            Bind(nameof(Tuning.Scout), "skill.scan",
-                _values.Scout, SkillRanges.Scout, n => _values.Scout = n),
-            Bind(nameof(Tuning.ScoutRest), "skill.scan-rest",
-                _values.ScoutRest, SkillRanges.ScoutRest, n => _values.ScoutRest = n),
-            Bind(nameof(Tuning.ScoutRecharge), "skill.scan-refill",
-                _values.ScoutRecharge, SkillRanges.ScoutRecharge, n => _values.ScoutRecharge = n)
-        };
         _rats[Job.Glider] = new[]
         {
             Bind(nameof(Tuning.GlideCost), "skill.glide-cost",

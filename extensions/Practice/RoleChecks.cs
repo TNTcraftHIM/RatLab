@@ -46,7 +46,7 @@ internal static partial class RoomChecks
         yield return null;
         CloakStepProbe.Start();
         Check("G begins the fade only once", Room.TryChefSkill() && !Room.TryChefSkill());
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.75f);
         CloakStepProbe.Walk(true);
         Phase("entering", CloakPhase.Entering);
@@ -85,7 +85,7 @@ internal static partial class RoomChecks
         yield return Delay(.75f);
         CloakStepProbe.Walk(true);
         Phase("leaving", CloakPhase.Leaving);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return null;
         Check("stopping the scan clears just the silhouette", !ScoutVision.Image && LocalView.Cloaked(chef) &&
             body.All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
@@ -149,19 +149,21 @@ internal static partial class RoomChecks
         var cell = GameManager.instance.RatCage.RatTargetTransform;
         Room.Select(Course.Wildcard, job => job == Job.Scout);
         yield return Delay(.4f);
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
         yield return Delay(.25f);
         var scout = Jobs.State(rat);
         float hunger = rat.HungerAmountVar.Value;
         rat.TeleportTo(cell.position, cell.rotation);
         yield return Delay(.35f);
         var caged = Jobs.State(rat);
+        RoleRuntime.Press(RoleRuntime.Of(Job.Scout));
+        var rejected = Jobs.State(rat);
         Check("solo cage placement never enables multiplayer cage hunger",
             rat.IsInCage() && scout.CageMultiplier == 0 && caged.CageMultiplier == 0 &&
             Mathf.Abs(rat.HungerAmountVar.Value - hunger) < .001f);
         Check("caging a wildcard ends scouting without changing its draw", rat.IsInCage() && scout.BoostUntil > 0 &&
             caged.Job == Job.Scout && caged.BoostUntil == 0 && caged.Wait == 0 && caged.Energy == 2.5f && !ScoutVision.Image &&
-            caged.RotationAt == scout.RotationAt && !Jobs.Use(rat) && Jobs.State(rat).Energy == caged.Energy);
+            caged.RotationAt == scout.RotationAt && rejected.BoostUntil == 0 && rejected.Energy == caged.Energy);
         Snapshot("cage-wildcard");
 
         Room.Select(Course.Wildcard, job => job == Job.Magician);

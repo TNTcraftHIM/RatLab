@@ -88,9 +88,8 @@ internal static partial class Jobs
 
     private static void PrepareEnergy(ulong id, Job job)
     {
-        if (job is not (Job.Scout or Job.Medium) || Energy.ContainsKey((id, job)))
-            return;
-        Energy[(id, job)] = job == Job.Scout ? Reservoir.Scout() : Reservoir.Spirit();
+        if (job == Job.Medium && !Energy.ContainsKey((id, job)))
+            Energy[(id, job)] = Reservoir.Spirit();
     }
 
     // 百变鼠只换招，冷却和储备随各自的技能保留。离体时先让通灵师完成归位。
@@ -105,11 +104,7 @@ internal static partial class Jobs
         if (last == Job.Puppeteer)
             Puppet.Release();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
-        {
-            if (last == Job.Medium)
-                return false;
-            energy.End(Time.time);
-        }
+            return false;
         EndStruggle(_wildcard);
         var skill = _deck.Next();
         _assigned[_wildcard] = skill;
@@ -176,17 +171,10 @@ internal static partial class Jobs
             return false;
         if (Energy.TryGetValue((id, job), out var energy))
         {
-            if (energy.Active)
-                return job == Job.Scout && energy.End(Time.time);
-            if (!energy.CanStart(Time.time) || !RatStatus.Free(rat))
+            if (energy.Active || !energy.CanStart(Time.time) || !RatStatus.Free(rat) || !Projection.TryLeave(rat))
                 return false;
-            if (job == Job.Medium)
-            {
-                if (!Projection.TryLeave(rat))
-                    return false;
-                // The same F press can still be visible after switching to the ghost.
-                _recallAfter = Time.time + .3f;
-            }
+            // The same F press can still be visible after switching to the ghost.
+            _recallAfter = Time.time + .3f;
             return energy.Begin(Time.time);
         }
         if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
@@ -230,19 +218,9 @@ internal static partial class Jobs
             if (!energy.Active)
                 continue;
             bool expired = energy.Expired(Time.time);
-            if (pair.Key.Skill == Job.Medium)
-            {
-                if (!expired && Projection.Spirit && Projection.Body.RatStateVar.Value != RatController.RatState.Dead)
-                    continue;
-                Projection.End(expired);
-            }
-            else
-            {
-                var player = GameManager.instance.GetControlledPlayerControllerForClient(pair.Key.Player);
-                if (!expired && player is RatController rat && rat.IsSpawned && !rat.IsStunnedOrDead() &&
-                    !rat.IsHeldByChef && !Duel.Contains(rat) && !RatStatus.CageBlocks(rat, pair.Key.Skill))
-                    continue;
-            }
+            if (!expired && Projection.Spirit && Projection.Body.RatStateVar.Value != RatController.RatState.Dead)
+                continue;
+            Projection.End(expired);
             changed |= energy.End(Time.time);
         }
         changed |= FirstLife.CheckDeath();

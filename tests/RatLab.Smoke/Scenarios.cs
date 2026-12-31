@@ -1176,7 +1176,7 @@ internal static partial class Scenarios
         {
             Scout.PressTaunt();
             Scout.TauntClientRpc();
-            Require(Scout.TauntCalls == 2 && Last(2).BoostUntil == 5, "a second client RPC stage cannot toggle the scan off");
+            Require(Scout.TauntCalls == 2 && Last(2).BoostUntil == 5, "the original taunt stages cannot toggle the scan off");
             Require(Last(2).BoostUntil > Time.time && Last(1).BoostUntil == 0 && Last(4).BoostUntil == 0,
                 "no trapped rats required and no scan grant to other players");
             Require(Last(1).Job == Job.Fighter && Last(2).Job == Job.Scout && Last(3).Job == Job.Shaman
@@ -1194,7 +1194,7 @@ internal static partial class Scenarios
             Scout.PressTaunt();
             Scout.TauntClientRpc();
             Require(Last(2) is { Energy: 1, Wait: 9, Cooldown: 6, BoostUntil: 0 },
-                "an RPC echo cannot restart the scan or spend another tap");
+                "the original taunt cannot restart the scan or spend another tap");
             Tick(1.625f);
             int sentBefore = Bus.Sent.Count;
             Scout.PressTaunt();

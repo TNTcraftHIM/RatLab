@@ -56,7 +56,7 @@ public class CooldownsTests
                 {
                     "glider" or "wisp" or "cloak" or "trap" or "poison" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
                     "scout" when action == "scout.alert" => 0, // 警觉不占用主动侦察的储备。
-                    "scout" => WaitAfterDepletion(Reservoir.Scout()),
+                    "scout" => WaitAfterDepletion(ReservoirTests.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
                     "mole" => new ChefCooldown(rats).Duration,
                     "shepherd" when action == "shepherd.jump" => new ChefCooldown(rats).Duration,

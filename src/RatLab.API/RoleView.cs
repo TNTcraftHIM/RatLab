@@ -99,6 +99,7 @@ public abstract class RoleView
     /// <summary>
     /// 换掉技能条右侧默认的文字，直接返回要写的短文字，不换就返回 null。
     /// 冷却、生效和 <see cref="Blocked"/> 有原因时都先用它，情形不允许时只写那个情形。
+    /// 用储备的职业右侧一直写还剩几秒，这里返回的动作名只写在原版那一行按键上，生效时也写。
     /// </summary>
     protected virtual string Status() => null;
 

@@ -6,6 +6,10 @@ namespace RatLab.Tests;
 [Collection("Host tuning")]
 public class ReservoirTests
 {
+    // 侦察员的默认储备。登记表在 Rats/Scout.cs，单测不编译那里。
+    internal static Reservoir Scout(float rest = 6) => new(capacity: 4f, minStart: 1.5f, minSpend: 1.5f,
+        cooldown: rest, secondsPerUnit: 6f);
+
     private static Reservoir NewMeter() => new(capacity: 4f, minStart: 1f, minSpend: 0.5f,
         cooldown: 2f, secondsPerUnit: 3f);
 
@@ -19,7 +23,7 @@ public class ReservoirTests
     [InlineData(6f, 0f, 15f)]
     public void ScoutReadinessDependsOnReserveAtRelease(float duration, float left, float wait)
     {
-        var meter = Reservoir.Scout();
+        var meter = Scout();
         Assert.True(meter.Begin(0));
         Assert.True(meter.End(duration));
         Assert.Equal(left, meter.Left(duration));
@@ -39,7 +43,7 @@ public class ReservoirTests
     [InlineData(60.750004f)]
     public void ScoutRefillDelayStaysExactAcrossThe64SecondBoundary(float release)
     {
-        var meter = Reservoir.Scout();
+        var meter = Scout();
         Assert.True(meter.Begin(release - .5f));
         Assert.True(meter.End(release));
         Assert.Equal(2.5f, meter.Left(release));
@@ -60,7 +64,7 @@ public class ReservoirTests
     [InlineData(15f, 10)]
     public void RapidScoutTogglesCannotMintExtraScans(float capacity, int expected)
     {
-        var meter = new Reservoir(capacity, Reservoir.ScoutMinimum, Reservoir.ScoutMinimum, 12, 6);
+        var meter = new Reservoir(capacity, 1.5f, 1.5f, 12, 6);
         for (int i = 0; i < expected; i++)
         {
             Assert.True(meter.Begin(0));
@@ -77,7 +81,7 @@ public class ReservoirTests
     [Fact]
     public void RestartUsesWhateverWasActuallyRechargedAndKeepsSpiritIndependent()
     {
-        var scout = Reservoir.Scout();
+        var scout = Scout();
         var spirit = Reservoir.Spirit();
         Assert.True(scout.Begin(0) && spirit.Begin(0));
         Assert.True(scout.End(.5f) && spirit.End(.5f));
@@ -95,7 +99,7 @@ public class ReservoirTests
         Assert.True(scout.Begin(9.75f));
         Assert.Equal(1.5f, scout.Left(9.75f));
         Assert.Equal(7.75f, spirit.Left(9.75f));
-        Assert.Equal(4f, Reservoir.Scout().Left(9.75f));
+        Assert.Equal(4f, Scout().Left(9.75f));
     }
 
     [Theory]
@@ -150,8 +154,8 @@ public class ReservoirTests
         var previous = Tuning.Current;
         try
         {
-            Tuning.Current = previous with { ScoutRest = scoutRest, SpiritRest = spiritRest };
-            Check(Reservoir.Scout(), scoutRest, 4, 1.5f, 1.5f, 6);
+            Tuning.Current = previous with { SpiritRest = spiritRest };
+            Check(Scout(scoutRest), scoutRest, 4, 1.5f, 1.5f, 6);
             Check(Reservoir.Spirit(), spiritRest, 16, 4, 3, 3);
         }
         finally
