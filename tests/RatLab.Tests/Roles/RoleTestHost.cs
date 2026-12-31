@@ -109,6 +109,7 @@ public sealed partial class RatController
 public partial class PlayerController
 {
     public UnityEngine.CharacterController CharacterController { get; } = new();
+    public ulong NetworkObjectId { get; set; }
 }
 
 public sealed partial class GameManager
