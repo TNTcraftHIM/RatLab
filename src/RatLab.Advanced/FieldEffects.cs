@@ -294,6 +294,12 @@ internal sealed class FieldEffects : MonoBehaviour
             Tug.Apply(cast);
             return;
         }
+        if (cast.Kind == EffectKind.FighterStun)
+        {
+            if (FindActor(GameManager.instance, cast) is ChefController chef)
+                ChefStun.Apply(chef, cast.Start);
+            return;
+        }
         if (cast.Kind == EffectKind.Trap)
         {
             TrapView.Apply(cast);

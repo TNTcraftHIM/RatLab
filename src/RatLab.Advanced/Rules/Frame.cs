@@ -139,7 +139,7 @@ internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
     RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
-    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold
+    Patrol, ExileFailed, NoCageSite, ExileReturned, Bowl, SnarePrompt, WardenEnd, WardenHold, FighterStun
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。

@@ -832,7 +832,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertCountEqual(reset, [
             "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths",
             "ScoutRest", "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
-            "GambleSeconds", "FighterTugs", "DuelStunTenths"])
+            "GambleSeconds", "FighterTugs", "FighterStunTenths", "DuelStunTenths"])
         with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         self.assertEqual(labels["skill.rebalance"], f"应用本版平衡（{len(reset)} 项）")

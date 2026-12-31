@@ -66,7 +66,7 @@ internal static class Movement
         if (!__result)
             return;
         if ((Gamble.Contains(__instance) && Gamble.Phase == GambleResult.Preparing) ||
-            (__instance is ChefController chef && Duel.Stunned(chef)))
+            (__instance is ChefController chef && (Duel.Stunned(chef) || ChefStun.Active(chef))))
             __result = false;
         else if (__instance is RatController rat &&
             (ExileStage.BlocksControl(rat) || PuppetView.Watching(rat) ||

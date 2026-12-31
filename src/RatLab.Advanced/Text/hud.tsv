@@ -271,7 +271,7 @@ mole.report	标记眼前的鼠	Mark rats in sight.
 scout.active	每次至少扣 1.5 秒储备，剩 1.5 秒就能再开	Each scan costs 1.5s or more. You can scan again with 1.5s left.
 trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
-fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Escape share a {0}s cooldown.
+fighter.shared	爆发与挣脱各自 {0} 秒冷却	Burst and Escape each have a {0}s cooldown.
 meter.recharge	现在可用 · {0} 秒后回充	Ready now · Recharge starts in {0}s
 meter.recharging	现在可用 · 回充中	Ready now · Recharging
 meter.recharge-wait	{0} 秒后回充 · 还需 {1} 秒可用	Recharge starts in {0}s · Ready in {1}s

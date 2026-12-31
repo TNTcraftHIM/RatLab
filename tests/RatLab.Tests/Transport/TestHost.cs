@@ -77,6 +77,7 @@ namespace RatLab.Advanced
 
     internal static class Plugin
     {
+        public static int FighterStunTenths { get; set; } = 10;
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
         public static readonly List<ulong> ActionRequests = new();
         public static readonly List<ulong> AfterlifeRequests = new();

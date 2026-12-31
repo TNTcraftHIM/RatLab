@@ -95,7 +95,9 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.Stamina), "skill.stamina",
                 _values.Stamina, SkillRanges.Stamina, n => _values.Stamina = n),
             Bind(nameof(Tuning.FighterTugs), "skill.escape",
-                _values.FighterTugs, SkillRanges.FighterTugs, n => _values.FighterTugs = n, rebalanced: true)
+                _values.FighterTugs, SkillRanges.FighterTugs, n => _values.FighterTugs = n, rebalanced: true),
+            Bind(nameof(Tuning.FighterStunTenths), "skill.fighter-stun",
+                _values.FighterStunTenths, SkillRanges.FighterStunTenths, n => _values.FighterStunTenths = n, 10, rebalanced: true)
         };
         _rats[Job.Puppeteer] = new[]
         {

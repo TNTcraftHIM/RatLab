@@ -125,8 +125,8 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 厨师通用 | Chef utilities | 按开局鼠数计算的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
 | 基础冷却 | Base cooldowns | v42 在「厨师通用」下新增的 `page.cooldowns` 子页。只调整和恢复按开局鼠数分档的三项冷却 |
 | 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家本条命的送笼次数和饥饿倍率。第 3 次起用 `cage.hunger-cap` 提示至少 3 次，倍率为 6。死后复活清零，生前换身保留次数 |
-| 应用本版平衡（14 项） | Apply balance (14 values) | `skill.rebalance-scope` 列出会恢复的 14 项，在原 12 项基础上增加格斗家挣脱所需按键和枪手落败眩晕。至少一项偏离默认值时房主才看到按钮 |
-| 已采用本版平衡（14 项） | All 14 balance values are up to date. | 14 项均为默认值时，首页顶部用 `skill.rebalance-current` 提示 |
+| 应用本版平衡（15 项） | Apply balance (15 values) | `skill.rebalance-scope` 列出会恢复的 15 项，在原 12 项基础上增加格斗家挣脱所需按键和枪手落败眩晕。至少一项偏离默认值时房主才看到按钮 |
+| 已采用本版平衡（15 项） | All 15 balance values are up to date. | 15 项均为默认值时，首页顶部用 `skill.rebalance-current` 提示 |
 | 鼠夹与受伤 | Traps & injuries | `[Match] Traps` 默认开启。鼠被击晕后受伤。醒后仍被地夹扣住时先按方向挣脱，或等待自动松开。走动不会治伤 |
 | 原地复位鼠夹 | Reset trap in place | 厨师空手或抱鼠时，对准触发过的空夹按放置键。复位不影响伤势 |
 | 鼠夹 | Trap | [来源标记](../src/RatLab.Advanced/TrapPreview.cs)优先取原版物品名。缺词时用左列或英文回退。真鼠和杂物触发都显示同款夹形图标，不附命中结论 |

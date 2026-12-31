@@ -190,7 +190,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 仅 `Phase.Tasks` 使用 [TaskFrame](protocol.md#taskframe)，含局次 **33 字节**。房主向客机发送阶段、当前身体、任务方案、进度、锁定截止时间和任务标志。两端本地视图使用无职业默认值。仅 `Phase.Match` 处理职业请求、[抽牌与猜碗通知](protocol.md#抽牌与猜碗)、29 字节 `ScoutSignal` 和 40 字节 `Cast` 事件。纯任务局拒收开笼判定位 16 和快速下药位 32，不启用职业抽签、厨师选择、抓取保护或技能输入。[Session](../src/RatLab.Advanced/Network/Session.cs) 用 `SendPacket` 写入局号和单个结构体。`Emit` 先检查事件和收件人，只有[共享事件](protocol.md#cast)允许广播。
 
-[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。「职业与任务」首页的 `BalanceUpdate` 只比对标有 `rebalanced: true` 的 [14 项](maintenance.md#核对生效值)。v57 新纳入格斗家挣脱按键和枪手落败眩晕。新装和缺项使用默认值，升级保留已保存的有效值。房主主动点击「应用本版平衡（14 项）」才批量恢复，下局生效。职业详情仍可单项调整或恢复本页默认。
+[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 维护开局预设。「职业与任务」首页的 `BalanceUpdate` 只比对标有 `rebalanced: true` 的 [15 项](maintenance.md#核对生效值)。v57 新纳入格斗家挣脱按键和枪手落败眩晕。新装和缺项使用默认值，升级保留已保存的有效值。房主主动点击「应用本版平衡（15 项）」才批量恢复，下局生效。职业详情仍可单项调整或恢复本页默认。
 
 职业局房主从 `Snapshot()` 取得 [67 项同步参数](design.md#技能参数)，游戏逻辑读 `Tuning.Current`。设置面板和[职业帧校验](protocol.md#身份与技能参数)共用 [SkillRanges](../src/RatLab.Advanced/Rules/Tuning.cs) 定义的取值范围与步进。守望者的报警等待单列在 `[Match] WatchTenths`，房主计算截止时间，客机按 `CueUntil` 显示。任务锁定另行处理。
 
@@ -357,7 +357,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 毒饵警报
 
-**下药与拿取分开。** 「职业与任务 → 职业对抗」中的「快速下药」与「毒饵警报」相邻，两个开关独立，默认都关。仅当房主启用职业对抗、勾选 `[Match] FastPoison` 且全员上报同版 API 和 Advanced 时，开局才写入 [标志 32](protocol.md#快速下药)。`Plugin.FastPoison` 从当前职业会话的 `Session.Features` 读取该位。
+**下药与拿取分开。** 「职业与任务 → 职业对抗」中的「快速下药」与「毒饵警报」相邻，两个开关独立，默认都开，可分别关闭。仅当房主启用职业对抗、勾选 `[Match] FastPoison` 且全员上报同版 API 和 Advanced 时，开局才写入 [标志 32](protocol.md#快速下药)。`Plugin.FastPoison` 从当前职业会话的 `Session.Features` 读取该位。
 
 启用后，[PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 沿用原版左键长按，读条缩短为 0.8 秒。空瓶撤下下药提示，房主在计时完成后复核原瓶、厨师及食物。每次有效操作只由原版消耗一剂。关闭、缺报或纯任务局均沿用原版 3 秒和原提示。练习房仅在下药专项启用短读条。
 
@@ -443,7 +443,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 厨师主技能的归属
 
-[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派，统一处理起手、主技能扣费和对外状态。隐行者按阶段决定交互和移动倍率，完全显形后开始冷却，默认 8 秒。牧羊人抱着合格的鼠时策反或换人，未抱鼠且未读条时可空手或持物尝试报点传送。回声者、守望者、追猎者、枪手和放逐者按开局总鼠数确定冷却。赌徒的猜碗冷却独立于人数档位。守望者派出机器厨师即扣费，默认 10 秒内可空手折返。敲锅首声起手即开始冷却。发出第二声才将原冷却截止时间推迟，默认追加 5 秒。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼和屏息各有独立的个人冷却。
+[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派，统一处理起手、主技能扣费和对外状态。隐行者按阶段决定交互和移动倍率，完全显形后开始冷却，默认 8 秒。牧羊人抱着合格的鼠时策反或换人，未抱鼠且未读条时可空手或持物尝试报点传送。回声者、守望者、追猎者、枪手和放逐者按开局总鼠数确定冷却。赌徒的猜碗冷却独立于人数档位。守望者派出机器厨师即扣费，默认 15 秒内可空手折返。敲锅首声起手即开始冷却。发出第二声才将原冷却截止时间推迟，默认追加 5 秒。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼和屏息各有独立的个人冷却。
 
 [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 在拥有端核对身体和流派，与 HUD 共用 [CloakRules.SpeedPercent](../src/RatLab.Advanced/Rules/CloakRules.cs)。渐隐不减速，完全隐身默认 +30%。渐显前 30% 从隐身倍率平滑降到原值的 35%，保持到 90%，最后 10% 回到原值。完全显形后的 1 秒内，前 30% 平滑升到 +50%，保持到 85%，余下时间回落。各段插值用 `t²(3−2t)`。倍率仅临时乘到原版 `Acceleration` 与 `CrouchAcceleration`，物理步结束即恢复。隐身倍率不与抱鼠或循迹加成相叠，不强制位移。渐隐两声、渐显三声铃，隐行者完全隐身时屏蔽脚步、心跳和近身音乐。主动侦察仍能看见轮廓。
 

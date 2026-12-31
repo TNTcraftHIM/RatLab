@@ -19,6 +19,9 @@ internal sealed partial class TrapSnare
     private const float CuePoint = TimingWindow.Trigger;
     private static Collider[] Pressure = new Collider[32];
     private static readonly int Walls = LayerMask.GetMask("Default", "Cage", "DontPush");
+    // 原版触发盒约 0.079 × 0.093 米，常见夹板约 0.20 × 0.23 米。查询至少覆盖整块夹板，
+    // 但不缩小已经更大的原版盒体。范围来自 docs/research/party-design.md 的实测记录。
+    private const float PlateHalfWidth = .10f, PlateHalfLength = .115f;
     private readonly RatController _rat;
     private RatReviveInteractable _revive;
     private Cast _notice;
@@ -534,7 +537,7 @@ internal sealed partial class TrapSnare
         var bounds = box.bounds;
         int count;
         // 食物堆满缓冲区时再查一次，避免漏掉后面的鼠。扩容后继续复用。
-        while ((count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, Pressure, box.transform.rotation,
+        while ((count = Physics.OverlapBoxNonAlloc(bounds.center, PlateExtents(bounds.extents), Pressure, box.transform.rotation,
             trap.CheckLayerMask, QueryTriggerInteraction.Ignore)) == Pressure.Length)
             Pressure = new Collider[Pressure.Length * 2];
 
@@ -565,6 +568,13 @@ internal sealed partial class TrapSnare
         }
         System.Array.Clear(Pressure, 0, count);
         return target || loose;
+    }
+
+    internal static Vector3 PlateExtents(Vector3 triggerExtents)
+    {
+        triggerExtents.x = Mathf.Max(triggerExtents.x, PlateHalfWidth);
+        triggerExtents.z = Mathf.Max(triggerExtents.z, PlateHalfLength);
+        return triggerExtents;
     }
 
     private static bool Ready(ChefController chef, Mousetrap trap) =>

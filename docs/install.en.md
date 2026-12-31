@@ -38,7 +38,7 @@ Upgrading can leave older guides, role cards or an editor in `RatLab-Docs/`. Arc
 
    **Upgrading from v57?** Even if you never changed them, v57 saved both switches as off by default. If both are still off, the host can select **F8 → Roles & Tasks → Reset this page** to enable both and keep all subpage settings.
 
-   **Apply balance (14 values)** resets only the 14 skill values. To keep other custom settings, adjust **Rat roles → Brawler → Presses to escape** to **8** and **Chef styles → Gunslinger → Stun on loss (s)** to **1.5** individually.
+   **Apply balance (15 values)** resets only the 14 skill values. To keep other custom settings, adjust **Rat roles → Brawler → Presses to escape** to **8** and **Chef styles → Gunslinger → Stun on loss (s)** to **1.5** individually.
 
 4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
@@ -232,7 +232,7 @@ Up to three rats receive a special role by default. On **Versus roles**, set **S
 
 With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-The host can choose **F8 → Roles & Tasks → Apply balance (14 values)** for the next round. Upgrading preserves saved values. If **All 14 balance values are up to date** appears, no action is needed.
+The host can choose **F8 → Roles & Tasks → Apply balance (15 values)** for the next round. Upgrading preserves saved values. If **All 15 balance values are up to date** appears, no action is needed.
 
 - Two settings join the list in v57. The **Brawler** needs **8 valid presses** to escape. On defeat the **Gunslinger** drops the gun and is stunned for **1.5 seconds**. The corresponding `[Skills]` entries are `FighterTugs = 8` and `DuelStunTenths = 15`.
 - The same button restores the Gambler’s 6-second guess timer, the Scout refill delay, all four Echo timings, Glider drain and descent, all three Medium reserve and refill settings, and the Warden’s robot duration. The other 53 synced values and the Warden alert delay stay unchanged.
@@ -280,7 +280,7 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
   - **Escape boost.** Gain **35% horizontal acceleration for 2 seconds** when the chef takes your item, grabs your stand-in or lifts the bowl you are hiding under. A rat stand-in stays with you after the bowl is lifted. If the chef puts down the bowl and grabs the stand-in, the 2 seconds start over. Pressing **F** under a bowl removes the rat disguise and makes you exit. Leaving or cancelling on your own gives no new boost. Neither does dropping the item because of a Magician swap or **The Tower**.
 - **Tarot Reader** — Draw with empty hands while awake and between timed actions, even in the cage. Tap **Taunt** (F or D-pad Right) to draw for yourself. To draw for a living teammate, aim at them within 0.75 m with a clear path. Check their name before pressing. If they move out of range, the draw fails. A successful draw starts a 30-second cooldown. A living Mole can receive a card, share Fullness and be affected by team cards.
   - All rats and ghosts, including the Mole, see the card and the names of the reader and recipient. The chef cannot see the card.
-  - The host sets **F8 → Roles & Tasks → Rat roles → Tarot Reader → Draw chances** before the round. Guests can view the settings. All three pages share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** restores the defaults. **Apply balance (14 values)** leaves card chances unchanged.
+  - The host sets **F8 → Roles & Tasks → Rat roles → Tarot Reader → Draw chances** before the round. Guests can view the settings. All three pages share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** restores the defaults. **Apply balance (15 values)** leaves card chances unchanged.
   - In the `[Tarot]` section of `ratlab.advanced.cfg`, use `-1` for automatic or `0`–`100` for a fixed percentage. Invalid totals use the defaults. A card set to 0% cannot be drawn, but **The Fool** can still show its face.
   - **Default first draw.** **The World**, **The Hierophant**, **The Angel** and **Death** each have a 2% chance. **The Fool** has 4%. **The Sun** and **The Moon** each have 6%. **Wheel of Fortune** has 12% upright and 10% reversed. **The Tower** and **The Devil** each have 3%. **The Hanged Man** has 8%, **The Magician** has 16%, and **The Lovers** and **The Star** each have 12%.
   - On the first draw, 24% of outcomes help, 24% hurt, 48% depend on the situation and 4% have no effect. Redraws can change these proportions.

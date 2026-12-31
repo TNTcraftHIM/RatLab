@@ -46,7 +46,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   assert.match(printed, /鼠的目标移速为 3\.0 米\/秒.*从中央长桌下钻过.*两侧的桶和箱子/);
   for (const phrase of [
     "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸",
-    "默认选中 4/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
+    "默认选中 3/4 项", "回头点灯", "空手吹灭长桌两支蜡烛，再叼打火机点回这两支", "偷走戒指和预订牌", "两件同时在窝里才算完成", "扩展任务优先", "开局前两项都没抽到扩展任务", "有可替换的主线",
     "幽影", "被动", "1.5 米/秒", "5%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
     "快速下药（Quick poisoning）", "全员同版且开启后，按住左键 0.8 秒下药。其他情况沿用原版的 3 秒", "只开警报，下药仍需 3 秒",
     "只开快速下药不会触发毒饵警报", "警报叹号旁会标出鼠夹", "鼠和杂物触发时提示相同",
@@ -137,8 +137,8 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "厨师和队友能看到鼠身和帽子一起变淡。自己切到第三人称也能看到", "没有合格目标时，按 F 仍是原版挑衅"
   ]) assert.ok(text.includes(phrase), "missing " + phrase);
   for (const pattern of [
-    /F8 → 职业与任务[\s\S]*?页顶[^。]*「应用本版平衡（14 项）」/,
-    /格斗家挣脱所需按键恢复到 8 次/, /枪手落败眩晕恢复到 1\.5 秒/, /赌徒猜碗时限恢复到 6 秒/, /已采用本版平衡（14 项）/,
+    /F8 → 职业与任务[\s\S]*?页顶[^。]*「应用本版平衡（15 项）」/,
+    /格斗家挣脱所需按键恢复到 8 次/, /枪手落败眩晕恢复到 1\.5 秒/, /赌徒猜碗时限恢复到 6 秒/, /已采用本版平衡（15 项）/,
     /机器厨师巡逻追鼠[^。]*。[^。]*15 秒/, /抱鼠时[^。]*复位/
   ]) assert.ok(pattern.test(text), "missing " + pattern);
   const stale = html.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP|ROOM_[A-Z_]+)__|追逐参数|侦察与支援参数|厨师参数/);
@@ -194,7 +194,7 @@ test("the offline menu finder resolves role, option and key without an external 
     fields.settingQuery.oninput();
     return fields.settingPaths.textContent;
   };
-  assert.equal(search("格斗家").split("\n").length, 4);
+  assert.equal(search("格斗家").split("\n").length, 5);
   assert.match(search("强度不存在"), /没有匹配项/);
   assert.match(search("  fightertugs "), /房间规则 → 职业与任务 → 老鼠职业 → 格斗家 → 挣脱所需按键（次）/);
   assert.match(search("报警前等待"), /厨师流派 → 守望者 → 报警前等待（秒）.*WatchTenths/);

@@ -13,7 +13,7 @@ public sealed class NetworkTransportCollection { }
 public partial class SessionTests : IDisposable
 {
     private const string PreviousChannel = TestProtocol.PreviousChannel;
-    private const int FrameBytes = 383;
+    private const int FrameBytes = 384;
     private const TaskFeatures TaskOnlyFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes | TaskFeatures.Phone;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
@@ -129,7 +129,7 @@ public partial class SessionTests : IDisposable
         Assert.Equal(Encode(first, Match), sent.Bytes);
         byte[] defaults =
         {
-            30, 3, 35, 30, 45, 4, 8, 18, 6,
+            30, 3, 35, 30, 45, 4, 8, 10, 18, 6,
             4, 6, 6, 16, 0, 3, 90, 20, 15,
             30, 26, 22, 15, 5, 15, 5, 20, 60,
             8, 25, 30, 25, 45, 5, 10, 20, 20, 25, 15,
@@ -141,9 +141,9 @@ public partial class SessionTests : IDisposable
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 128));
         Assert.Equal((byte)CloakPhase.None, sent.Bytes[136]);
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 141));
-        Assert.Equal(defaults, sent.Bytes[149..216]);
-        Assert.Equal(0, sent.Bytes[216]);
-        Assert.Equal(new byte[FrameBytes - 217], sent.Bytes[217..]);
+        Assert.Equal(defaults, sent.Bytes[149..217]);
+        Assert.Equal(0, sent.Bytes[217]);
+        Assert.Equal(new byte[FrameBytes - 218], sent.Bytes[218..]);
         Session.BeginMatch(true);
         Assert.NotEqual(first, Session.Epoch);
         Assert.NotEqual(0u, Session.Epoch);
@@ -210,7 +210,7 @@ public partial class SessionTests : IDisposable
                 Assert.Equal(expected, Assert.Single(LocalView.Received));
                 var packet = Assert.Single(Bus.Sent);
                 Assert.Equal(roles ? FrameBytes : TaskFrameBytes, packet.Bytes.Length);
-                Assert.Equal(mask, packet.Bytes[roles ? 262 : 32]);
+                Assert.Equal(mask, packet.Bytes[roles ? 263 : 32]);
                 Assert.Equal(Snapshot(epoch, expected), packet.Bytes);
                 LocalView.Received.Clear();
                 Bus.Sent.Clear();
@@ -1014,34 +1014,35 @@ public partial class SessionTests : IDisposable
         Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, 141));
         Assert.Equal(tuning.TricksterCd, sent.Bytes[149]);
         Assert.Equal(tuning.FighterTugs, sent.Bytes[155]);
-        Assert.Equal(0, sent.Bytes[159]);
-        Assert.Equal(60, sent.Bytes[162]);
-        Assert.Equal(tuning.Scarecrow, sent.Bytes[170]);
-        Assert.Equal(tuning.CageCd, sent.Bytes[175]);
-        Assert.Equal(tuning.RecallWindupTenths, sent.Bytes[176]);
-        Assert.Equal(tuning.WallCost, sent.Bytes[177]);
-        Assert.Equal(tuning.RotationSeconds, sent.Bytes[178]);
-        Assert.Equal(tuning.GlideSpeed, sent.Bytes[179]);
-        Assert.Equal(tuning.GlideSprint, sent.Bytes[180]);
-        Assert.Equal(tuning.PuppetCost, sent.Bytes[181]);
-        Assert.Equal(tuning.PuppetDrainTenths, sent.Bytes[182]);
-        Assert.Equal(tuning.PuppetCd, sent.Bytes[183]);
-        Assert.Equal(tuning.HuntSeconds, sent.Bytes[184]);
-        Assert.Equal(tuning.HuntSpeed, sent.Bytes[185]);
-        Assert.Equal(tuning.HuntPressure, sent.Bytes[186]);
+        Assert.Equal(tuning.FighterStunTenths, sent.Bytes[156]);
+        Assert.Equal(0, sent.Bytes[160]);
+        Assert.Equal(60, sent.Bytes[163]);
+        Assert.Equal(tuning.Scarecrow, sent.Bytes[171]);
+        Assert.Equal(tuning.CageCd, sent.Bytes[176]);
+        Assert.Equal(tuning.RecallWindupTenths, sent.Bytes[177]);
+        Assert.Equal(tuning.WallCost, sent.Bytes[178]);
+        Assert.Equal(tuning.RotationSeconds, sent.Bytes[179]);
+        Assert.Equal(tuning.GlideSpeed, sent.Bytes[180]);
+        Assert.Equal(tuning.GlideSprint, sent.Bytes[181]);
+        Assert.Equal(tuning.PuppetCost, sent.Bytes[182]);
+        Assert.Equal(tuning.PuppetDrainTenths, sent.Bytes[183]);
+        Assert.Equal(tuning.PuppetCd, sent.Bytes[184]);
+        Assert.Equal(tuning.HuntSeconds, sent.Bytes[185]);
+        Assert.Equal(tuning.HuntSpeed, sent.Bytes[186]);
+        Assert.Equal(tuning.HuntPressure, sent.Bytes[187]);
         byte[] additions =
         {
             0, 4, 50, 95, 100, 5, 6, 70, 25, 33, 60, 40,
             80, 1, 55, 21, 15, 2, 8, 13, 37, 19, 29, 20, 150,
             56, 11, 7, 91
         };
-        Assert.Equal(additions, sent.Bytes[187..216]);
-        Assert.Equal(0, sent.Bytes[216]);
-        Assert.Equal(frame.PuppetActor, BitConverter.ToUInt64(sent.Bytes, 217));
-        Assert.Equal(frame.PuppetShell, BitConverter.ToUInt64(sent.Bytes, 225));
-        Assert.Equal(frame.GoalLockUntil, BitConverter.ToDouble(sent.Bytes, 233));
-        Assert.Equal(frame.MoleOwnerPlusOne, BitConverter.ToUInt64(sent.Bytes, 241));
-        Assert.Equal(frame.TrapMeters, BitConverter.ToSingle(sent.Bytes, 258));
+        Assert.Equal(additions, sent.Bytes[188..217]);
+        Assert.Equal(0, sent.Bytes[217]);
+        Assert.Equal(frame.PuppetActor, BitConverter.ToUInt64(sent.Bytes, 218));
+        Assert.Equal(frame.PuppetShell, BitConverter.ToUInt64(sent.Bytes, 226));
+        Assert.Equal(frame.GoalLockUntil, BitConverter.ToDouble(sent.Bytes, 234));
+        Assert.Equal(frame.MoleOwnerPlusOne, BitConverter.ToUInt64(sent.Bytes, 242));
+        Assert.Equal(frame.TrapMeters, BitConverter.ToSingle(sent.Bytes, 259));
 
         // 切到新接收端，直接重放房主实际发出的包，避免测试自己编码掩盖发送错误。
         ReconnectAsClient();
@@ -1094,9 +1095,9 @@ public partial class SessionTests : IDisposable
         Assert.Equal(3.625f, BitConverter.ToSingle(wire, 96));
         Assert.Equal(1, BitConverter.ToInt32(wire, 108));
         Assert.Equal(3078, BitConverter.ToInt32(wire, 104));
-        Assert.Equal(182.125, BitConverter.ToDouble(wire, 249));
-        Assert.Equal(4, wire[257]);
-        Assert.Equal(12f, BitConverter.ToSingle(wire, 258));
+        Assert.Equal(182.125, BitConverter.ToDouble(wire, 250));
+        Assert.Equal(4, wire[258]);
+        Assert.Equal(12f, BitConverter.ToSingle(wire, 259));
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
@@ -1222,7 +1223,7 @@ public partial class SessionTests : IDisposable
             Session.Send(0, state);
             Session.Send(7, state);
             Assert.Equal(state, LocalView.Received[count]);
-            Assert.Equal(count, Bus.Sent[count].Bytes[257]);
+            Assert.Equal(count, Bus.Sent[count].Bytes[258]);
         }
         Assert.Equal(32, Bus.Sent.Count);
         LocalView.Received.Clear();
@@ -1435,10 +1436,10 @@ public partial class SessionTests : IDisposable
         {
             byte[] wire = Bus.Sent[i].Bytes;
             Assert.Equal(FrameBytes, wire.Length);
-            Assert.Equal(150, wire[211]);
-            Assert.Equal(frames[i].GunRecallUntil, BitConverter.ToDouble(wire, 374));
+            Assert.Equal(150, wire[212]);
+            Assert.Equal(frames[i].GunRecallUntil, BitConverter.ToDouble(wire, 375));
         }
-        Assert.Equal(Arena.Until, BitConverter.ToDouble(Bus.Sent[2].Bytes, 288));
+        Assert.Equal(Arena.Until, BitConverter.ToDouble(Bus.Sent[2].Bytes, 289));
         Assert.Equal(29.5f, BitConverter.ToSingle(Bus.Sent[2].Bytes, 32));
         LocalView.Received.Clear();
         ReconnectAsClient();
@@ -1598,7 +1599,7 @@ public partial class SessionTests : IDisposable
         byte[] cast = Bus.Sent[1].Bytes;
         Assert.Equal(FrameBytes, open.Length);
         Assert.Equal(17.25, BitConverter.ToDouble(open, 12));
-        Assert.Equal(47, open[199]);
+        Assert.Equal(47, open[200]);
         Assert.Equal(40, cast.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(cast, 0));
         Assert.Equal(16, BitConverter.ToInt32(cast, 4));
@@ -1690,7 +1691,7 @@ public partial class SessionTests : IDisposable
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal(FrameBytes, wire.Length);
         Assert.Equal(9, BitConverter.ToInt32(wire, 44));
-        Assert.Equal(1ul, BitConverter.ToUInt64(wire, 241));
+        Assert.Equal(1ul, BitConverter.ToUInt64(wire, 242));
         ReconnectAsClient();
         Bus.Inject(0, Encode(epoch, down with { MoleOwnerPlusOne = 8 }));
         Bus.Inject(0, Encode(epoch, down with { Job = Job.None }));
@@ -1718,11 +1719,11 @@ public partial class SessionTests : IDisposable
             Session.Send(7, state);
         Assert.Equal(states.Length, Bus.Sent.Count);
         Assert.Equal(3, BitConverter.ToInt32(Bus.Sent[0].Bytes, 100));
-        Assert.Equal(1ul, BitConverter.ToUInt64(Bus.Sent[0].Bytes, 241));
+        Assert.Equal(1ul, BitConverter.ToUInt64(Bus.Sent[0].Bytes, 242));
         Assert.Equal(4, BitConverter.ToInt32(Bus.Sent[1].Bytes, 100));
         Assert.Equal(5, BitConverter.ToInt32(Bus.Sent[2].Bytes, 100));
         Assert.Equal(11, BitConverter.ToInt32(Bus.Sent[3].Bytes, 24));
-        Assert.Equal(8ul, BitConverter.ToUInt64(Bus.Sent[3].Bytes, 241));
+        Assert.Equal(8ul, BitConverter.ToUInt64(Bus.Sent[3].Bytes, 242));
         Assert.Equal(6, BitConverter.ToInt32(Bus.Sent[4].Bytes, 100));
         Assert.Equal(7, BitConverter.ToInt32(Bus.Sent[5].Bytes, 100));
         ReconnectAsClient();
@@ -1820,7 +1821,7 @@ public partial class SessionTests : IDisposable
         foreach (var state in states)
             Session.Send(7, state);
         Assert.Equal(states.Length, Bus.Sent.Count);
-        Assert.Equal(35, Bus.Sent[0].Bytes[216]);
+        Assert.Equal(35, Bus.Sent[0].Bytes[217]);
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
         {
@@ -1841,19 +1842,20 @@ public partial class SessionTests : IDisposable
     [InlineData(155, 32)]
     [InlineData(179, 101)]
     [InlineData(180, 101)]
-    [InlineData(181, 0)]
-    [InlineData(181, 31)]
+    [InlineData(181, 101)]
+    [InlineData(181, 255)]
     [InlineData(182, 0)]
-    [InlineData(182, 51)]
-    [InlineData(183, 4)]
-    [InlineData(183, 121)]
-    [InlineData(184, 1)]
-    [InlineData(184, 21)]
-    [InlineData(185, 4)]
-    [InlineData(185, 61)]
-    [InlineData(186, 21)]
-    [InlineData(257, 32)]
-    [InlineData(257, 255)]
+    [InlineData(182, 31)]
+    [InlineData(183, 0)]
+    [InlineData(183, 51)]
+    [InlineData(184, 4)]
+    [InlineData(184, 121)]
+    [InlineData(185, 1)]
+    [InlineData(185, 21)]
+    [InlineData(186, 4)]
+    [InlineData(186, 61)]
+    [InlineData(258, 32)]
+    [InlineData(258, 255)]
     public void InvalidCloakPhaseTuningOrHuntTierCannotStartOrReplaceAView(int offset, byte invalid)
     {
         SetClient();
@@ -2477,16 +2479,16 @@ public partial class SessionTests : IDisposable
         Assert.All(Bus.Sent, packet => Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery));
         var wire = Bus.Sent[0].Bytes;
         Assert.Equal(FrameBytes, wire.Length);
-        Assert.Equal(1, wire[263]);
-        Assert.Equal(Arena.Chef, BitConverter.ToUInt64(wire, 264));
-        Assert.Equal(Arena.Rat, BitConverter.ToUInt64(wire, 272));
-        Assert.Equal(Arena.Gun, BitConverter.ToUInt64(wire, 280));
-        Assert.Equal(Arena.Until, BitConverter.ToDouble(wire, 288));
-        Assert.Equal(Arena.ChefX, BitConverter.ToSingle(wire, 296));
-        Assert.Equal(Arena.RatYaw, BitConverter.ToSingle(wire, 324));
-        Assert.Equal(3, wire[328]);
-        Assert.Equal(new byte[66], Bus.Sent[^1].Bytes[263..329]);
-        Assert.All(Bus.Sent, packet => Assert.Equal(new byte[54], packet.Bytes[329..]));
+        Assert.Equal(1, wire[264]);
+        Assert.Equal(Arena.Chef, BitConverter.ToUInt64(wire, 265));
+        Assert.Equal(Arena.Rat, BitConverter.ToUInt64(wire, 273));
+        Assert.Equal(Arena.Gun, BitConverter.ToUInt64(wire, 281));
+        Assert.Equal(Arena.Until, BitConverter.ToDouble(wire, 289));
+        Assert.Equal(Arena.ChefX, BitConverter.ToSingle(wire, 297));
+        Assert.Equal(Arena.RatYaw, BitConverter.ToSingle(wire, 325));
+        Assert.Equal(3, wire[329]);
+        Assert.Equal(new byte[66], Bus.Sent[^1].Bytes[264..330]);
+        Assert.All(Bus.Sent, packet => Assert.Equal(new byte[54], packet.Bytes[330..]));
         LocalView.Received.Clear();
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
@@ -2652,11 +2654,11 @@ public partial class SessionTests : IDisposable
         // v44、v45 在第 63 项设置之后多出五个旧参数，帧尾另有 17 字节。v42 还没有四个牌局参数。
         byte[] current = Encode(81, Match with { Actor = 99, Duel = Arena });
         byte[] v45 = [.. current[..212], 6, 30, 8, 2, 30, .. current[212..], .. new byte[17]];
-        Assert.Equal(405, v45.Length);
+        Assert.Equal(406, v45.Length);
         byte[] v44 = [.. v45[..217], .. v45[221..]];
-        Assert.Equal(401, v44.Length);
+        Assert.Equal(402, v44.Length);
         byte[] v42 = [.. current[..212], .. current[216..]];
-        Assert.Equal(379, v42.Length);
+        Assert.Equal(380, v42.Length);
 
         void InjectRetiredChannels(byte[] bytes)
         {
@@ -2943,7 +2945,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = EffectKind.WardenHold + 1, X = 0, Yaw = 0 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = EffectKind.FighterStun + 1, X = 0, Yaw = 0 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

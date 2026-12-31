@@ -874,7 +874,7 @@ static void CheckBowlDecoys(ModuleDefinition plugin)
         start.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference
         { DeclaringType.Name: "Cast", Name: "Kind" } && i.Previous.Operand is (sbyte)23),
         "Use event 23 and the real bowl identity for a covered decoy.");
-    Call(Method("FieldEffects", "Play"), "FieldEffects", "FindActor");
+    Calls(Method("FieldEffects", "Play"), Method("FieldEffects", "FindActor").FullName, 2, hasThis: false);
     Calls(Method("FieldEffects", "FindActor"), "RatController RatEnterable::get_EnteredBy()");
     Call(Method("DecoyGroup/Source", "Read"), "RatStatus", "DecoySource");
     var follow = Method("DecoyGroup", "Follow");
@@ -2415,7 +2415,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         ("Scout", 4), ("ScoutRest", 6), ("ScoutRecharge", 6), ("Spirit", 16), ("SpiritRest", 0), ("SpiritRecharge", 3),
         ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
         ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
-        ("FighterTugs", 8), ("DuelSeconds", 10), ("DuelShots", 3), ("DuelStunTenths", 15), ("GunRecallCd", 90),
+        ("FighterTugs", 8), ("FighterStunTenths", 10), ("DuelSeconds", 10), ("DuelShots", 3), ("DuelStunTenths", 15), ("GunRecallCd", 90),
         ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 6), ("GambleCooldown", 30)
     })
     {
@@ -2427,7 +2427,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     foreach (var (key, min, max, step) in new[]
     {
         ("ScoutRest", 0, 60, 1), ("SpiritRest", 0, 60, 1), ("GunRecallCd", 30, 180, 1),
-        ("FighterTugs", 2, 30, 2), ("DuelStunTenths", 5, 100, 1),
+        ("FighterTugs", 2, 30, 2), ("FighterStunTenths", 5, 20, 5), ("DuelStunTenths", 5, 100, 1),
         ("TarotCooldown", 10, 120, 1), ("GambleRange", 2, 12, 1),
         ("GambleSeconds", 2, 10, 1), ("GambleCooldown", 15, 120, 1)
     })
@@ -2471,7 +2471,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     {
         "GlideCost", "GlideDescentTenths", "ScoutRest", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
         "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths", "GambleSeconds",
-        "FighterTugs", "DuelStunTenths"
+        "FighterTugs", "FighterStunTenths", "DuelStunTenths"
     };
     var bound = new HashSet<string>();
     foreach (var ctor in Method("SkillOptions", ".ctor").Body.Instructions.Where(i => i.OpCode.Code == Code.Newobj &&
@@ -2485,7 +2485,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         Require(limit.Operand is FieldReference { DeclaringType.Name: "SkillRanges" } range && range.Name == key &&
             limit.Previous?.Operand is FieldReference { DeclaringType.Name: "Tuning" } initial && initial.Name == key,
             $"Bind {key} to the matching default and range.");
-        if (key is "FighterTugs" or "DuelStunTenths")
+        if (key is "FighterTugs" or "FighterStunTenths" or "DuelStunTenths")
             Require(Number(ctor.Next) == (key == "FighterTugs" ? 1 : 10),
                 "Display escape presses as whole counts and duel stun tenths as seconds.");
         Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
@@ -2751,21 +2751,21 @@ static void CheckTuning(ModuleDefinition plugin)
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
     Require(plugin.GetType("RatLab.Advanced.Session").Fields.Any(f => f.Name == "Channel" && f.Constant is AdvancedChannel) &&
         frame.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
-        Bytes(tuning) == 67 && Bytes(frame) == 379 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
+        Bytes(tuning) == 68 && Bytes(frame) == 380 && Bytes(plugin.GetType("RatLab.Advanced.DuelState")) == 66 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18,
-        $"Recheck {AdvancedChannel}, the 379-byte role frame body and 18-byte exile report.");
-    // 偏移从包含四字节局号的 383 字节消息开头算。
+        $"Recheck {AdvancedChannel}, the 380-byte role frame body and 18-byte exile report.");
+    // 偏移从包含四字节局号的 384 字节消息开头算。
     var body = frame.Fields.Where(f => !f.IsStatic).ToArray();
     foreach (var (name, type, offset) in new[]
     {
         ("Job", "RatLab.Advanced.Job", 24), ("Style", "RatLab.Advanced.ChefStyle", 100),
-        ("Tuning", "RatLab.Advanced.Tuning", 149), ("CarryBoost", "System.Byte", 216),
-        ("PuppetActor", "System.UInt64", 217), ("PuppetShell", "System.UInt64", 225),
-        ("GoalLockUntil", "System.Double", 233), ("MoleOwnerPlusOne", "System.UInt64", 241),
-        ("HuntUntil", "System.Double", 249), ("HuntTier", "System.Byte", 257),
-        ("TrapMeters", "System.Single", 258), ("Features", "RatLab.Advanced.TaskFeatures", 262),
-        ("Duel", "RatLab.Advanced.DuelState", 263), ("Exile", "RatLab.Advanced.ExileState", 329),
-        ("GunRecallUntil", "System.Double", 374), ("CageMultiplier", "System.Byte", 382)
+        ("Tuning", "RatLab.Advanced.Tuning", 149), ("CarryBoost", "System.Byte", 217),
+        ("PuppetActor", "System.UInt64", 218), ("PuppetShell", "System.UInt64", 226),
+        ("GoalLockUntil", "System.Double", 234), ("MoleOwnerPlusOne", "System.UInt64", 242),
+        ("HuntUntil", "System.Double", 250), ("HuntTier", "System.Byte", 258),
+        ("TrapMeters", "System.Single", 259), ("Features", "RatLab.Advanced.TaskFeatures", 263),
+        ("Duel", "RatLab.Advanced.DuelState", 264), ("Exile", "RatLab.Advanced.ExileState", 330),
+        ("GunRecallUntil", "System.Double", 375), ("CageMultiplier", "System.Byte", 383)
     })
     {
         int position = Array.FindIndex(body, f => f.Name == name);
@@ -2860,8 +2860,8 @@ static void CheckTuning(ModuleDefinition plugin)
     };
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
-        fields.Skip(38).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
-        "The 29 additional tuning bytes must follow the original 38 bytes in wire order.");
+        fields.Skip(39).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
+        "The 29 additional tuning bytes must follow the original 39 bytes in wire order.");
     var valid = Method("SkillRanges", "Valid");
     Calls(Method("Session", "ValidRoles"), valid.FullName, hasThis: false);
     foreach (var field in fields)

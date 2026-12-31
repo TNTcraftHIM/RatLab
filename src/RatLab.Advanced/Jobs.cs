@@ -61,6 +61,7 @@ internal static partial class Jobs
         _rotationAt = 0;
         _cooldowns = null;
         _recallAfter = _escapeUntil = 0f;
+        ChefStun.Reset();
         _spiritReturn = null;
         Energy.Clear();
         foreach (var grip in Grips.Values)
@@ -271,12 +272,14 @@ internal static partial class Jobs
     // 只有格斗家成功挣脱才会开启厨师免疫。普通拉扯不触发免疫，也不受它限制。
     private static float EscapeLock => Mathf.Max(0, _escapeUntil - Time.time);
 
-    private static bool Escape(RatController rat, double now)
+    private static bool Escape(RatController rat, ChefController chef, double now)
     {
-        if (EscapeLock > 0 || !_cooldowns.TryUse(Job.Fighter, Plugin.Seat(rat), rat.NetworkObjectId, now, () =>
+        if (EscapeLock > 0 || !_cooldowns.TryEscape(Plugin.Seat(rat), now, () =>
             Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds)))
             return false;
         _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
+        ChefStun.Apply(chef, now);
+        Session.Emit(new Cast { Kind = EffectKind.FighterStun, Actor = chef.NetworkObjectId, Start = now }, chef.OwnerClientId);
         return true;
     }
 
@@ -288,7 +291,7 @@ internal static partial class Jobs
         if (job == Job.Magician && _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Swap.Try(rat)))
             return true;
 
-        bool canEscape = job == Job.Fighter && EscapeLock <= 0 && _cooldowns.Wait(job, id, now) <= 0;
+        bool canEscape = job == Job.Fighter && EscapeLock <= 0 && _cooldowns.EscapeWait(id, now) <= 0;
         var grip = StruggleFor(rat);
         ulong holder = chef.NetworkObjectId;
         // 原版放手会立即解绑。末次按键先确认有放手组件，再发拉扯，最后尝试挣脱。
@@ -301,7 +304,7 @@ internal static partial class Jobs
         if (grip.NeedsPull(holder) && !Tug.Try(rat))
             return false;
         // 原版放手回调可能同步结束本局。此时不得再广播旧局的个人帧。
-        return !grip.RecordPress(holder, canEscape) || Escape(rat, now);
+        return !grip.RecordPress(holder, canEscape) || Escape(rat, chef, now);
     }
 
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。
@@ -412,6 +415,8 @@ internal static partial class Jobs
             {
                 result.Cooldown = Cooldowns.Duration(result.Job);
                 result.Wait = _cooldowns.Wait(result.Job, id, now);
+                if (result.Job == Job.Fighter && player is RatController held && held.IsHeldByChef)
+                    result.Wait = _cooldowns.EscapeWait(id, now);
                 if (result.Job is Job.Trickster or Job.Fighter)
                     result.BoostUntil = _cooldowns.BoostUntil(result.Job, id, player.NetworkObjectId);
                 else if (result.Job == Job.Puppeteer && player is RatController puppeteer)
