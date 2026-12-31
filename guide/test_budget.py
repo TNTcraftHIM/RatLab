@@ -669,6 +669,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertCountEqual(offers, [("Ovens", "Ovens", "ServiceGoals.CanCook"),
                                        ("Toilets", "Toilets", "ServiceGoals.CanClog"),
                                        ("Heist", "Heist", "ServiceHeist.TryPrepare"),
+                                       ("Paper", "Paper", "PaperTask.CanOffer"),
                                        ("Relight", "Relight", "RelightTask.TryPrepare"),
                                        ("Doors", "Doors", "ServiceGoals.CanUseDoors"),
                                        ("Candles", "Candles", "TableCandles.TryPrepare"),
@@ -677,7 +678,7 @@ class CatalogueTests(unittest.TestCase):
         # Isolated trials also exercise retired offers. Only the production draw feeds the guide.
         self.assertIn("DrawCore(game, pool & (GoalPool.All | GoalPool.Priority), false)", " ".join(draw.split()))
         ids = re.search(r"\bAll\s*=\s*([^,]+),", draw)[1].split(" | ")
-        self.assertCountEqual(ids, ["Ovens", "Toilets", "Heist", "Relight"])
+        self.assertCountEqual(ids, ["Ovens", "Toilets", "Heist", "Paper", "Relight"])
         self.assertTrue(set(ids) <= {task for task, _, _ in offers})
         plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
         self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals | (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None))",
@@ -687,7 +688,7 @@ class CatalogueTests(unittest.TestCase):
             settings = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
         with (advanced / "Text/tasks.tsv").open(encoding="utf-8-sig") as stream:
             labels = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
-        names = {task: labels[task.lower() + ".short"].split("0/2")[0].rstrip(" ·")
+        names = {task: re.split(r"0/2|\{0\}", labels[task.lower() + ".short"])[0].rstrip(" ·")
                  for task in ids if task not in ("Toilets", "Relight")}
         names["Relight"] = labels["relight.plan"].split(" · ")[0]
         progress = (advanced / "Rules/TaskProgress.cs").read_text(encoding="utf-8")
@@ -1141,7 +1142,7 @@ class CatalogueTests(unittest.TestCase):
         index = build.settings_index()
         self.assertIn("bool initial = true", host)
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
-                  ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Heist", "Relight")))
+                  ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Heist", "Paper", "Relight")))
         for parent, prefix, label, keys in groups:
             path = "房间规则 → 任务 → " + parent + " → "
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))

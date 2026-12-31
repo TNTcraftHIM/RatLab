@@ -31,6 +31,7 @@ internal sealed class Packet
         ["Care"] = "CareRequest",
         ["Snare"] = "SnareRequest",
         ["Cage"] = "CageReport",
+        ["Paper"] = "PaperRequest",
         ["Sight"] = "ScoutSignal"
     };
 

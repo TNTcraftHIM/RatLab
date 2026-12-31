@@ -162,10 +162,10 @@ public sealed partial class TrioProbe
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "GoalPriority", out var priority) &&
             priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
-        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight" };
-        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌", "回头点灯" };
+        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight" };
+        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌", "去洗手间抽纸", "回头点灯" };
         // Bits 2 through 5 remain reserved for retired tasks.
-        int[] bits = { 1, 2, 64, 128 };
+        int[] bits = { 1, 2, 64, 256, 128 };
         string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;
         foreach (int mask in PaperRound || RelightScenario ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })

@@ -20,7 +20,8 @@ internal static class TaskBook
         [$"gamegoal_{ServiceTask.Relight}_completed"] = "relight.complete",
         [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete",
         [$"gamegoal_{ServiceTask.Sinks}_completed"] = "sinks.complete",
-        [$"gamegoal_{ServiceTask.Heist}_completed"] = "heist.complete"
+        [$"gamegoal_{ServiceTask.Heist}_completed"] = "heist.complete",
+        [$"gamegoal_{ServiceTask.Paper}_completed"] = "paper.complete"
     };
 
     // 初始化早于 PlanElement.Update。新卡片先遮住，避免首帧露出未揭晓的任务或缺词标记。
@@ -106,6 +107,7 @@ internal static class TaskBook
             ServiceTask.Doors => Location.Kitchen,
             ServiceTask.Candles or ServiceTask.Relight => Location.MainRestaurant,
             ServiceTask.Pour => Location.Bar,
+            ServiceTask.Paper => Location.RestRoom,
             _ => __result
         };
     }
@@ -150,6 +152,8 @@ internal static class TaskBook
             status = MeteredPour.Complete;
         if (completed && goal == ServiceTask.Sinks)
             status = FaucetHold.Seconds << 2;
+        if (completed && goal == ServiceTask.Paper)
+            status = PaperTaskRules.Pulls;
         __result = "• " + Caption(goal, status, preferShort && !completed);
         if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ShowRoom(goal))
             __result += " <size=70%>· " + HeistClue(status) + "</size>";
@@ -249,6 +253,7 @@ internal static class TaskBook
         (ServiceTask.Heist, _) => Copy[brief ? "heist.short" : "heist.plan"],
         (ServiceTask.Pour, _) => Pour(status, brief),
         (ServiceTask.Sinks, _) => Sinks(status, brief),
+        (ServiceTask.Paper, _) => Paper(status, brief),
         (ServiceTask.Candles, 1) => Copy["candles.long"],
         (ServiceTask.Candles, 2) => Copy["candles.small"],
         (ServiceTask.Candles, 3) => Copy["candles.ready"],
@@ -262,4 +267,10 @@ internal static class TaskBook
         (ServiceTask.Doors, 1) => Copy["doors.another"],
         _ => Copy[brief ? "doors.short" : "doors.plan"]
     };
+
+    private static string Paper(int status, bool brief) => Copy.Format(
+        status == PaperTaskRules.Pulls ? "paper.ready" : brief ? "paper.short" : "paper.plan", status, PaperTaskRules.Pulls);
+
+    internal static string PaperPrompt =>
+        Copy.Format("paper.pull", ServiceTask.Status(ServiceTask.Paper), PaperTaskRules.Pulls);
 }

@@ -11,8 +11,8 @@ namespace RatLab.Advanced;
 internal enum GoalPool
 {
     None = 0, Ovens = 1, Toilets = 2, Doors = 4, Candles = 8, Pour = 16, Sinks = 32,
-    Heist = 64, Relight = 128,
-    All = Ovens | Toilets | Heist | Relight,
+    Heist = 64, Relight = 128, Paper = 256,
+    All = Ovens | Toilets | Heist | Relight | Paper,
     Priority = 1 << 30 // 抽法单独占高位，默认的 All 只含任务。
 }
 
@@ -22,10 +22,10 @@ internal sealed class ServiceTask : IGameGoalObject
 {
     public const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003,
         Candles = (GameGoal)1004, Pour = (GameGoal)1005, Sinks = (GameGoal)1006,
-        Heist = (GameGoal)1007, Relight = (GameGoal)1008;
+        Heist = (GameGoal)1007, Relight = (GameGoal)1008, Paper = (GameGoal)1009;
     private static readonly ServiceTask[] Cards =
     {
-        new(Ovens), new(Toilets), new(Doors), new(Candles), new(Pour), new(Sinks), new(Heist), new(Relight)
+        new(Ovens), new(Toilets), new(Doors), new(Candles), new(Pour), new(Sinks), new(Heist), new(Relight), new(Paper)
     };
     private static ServiceGoals _goals;
     private Interactable[] _targets;
@@ -61,7 +61,7 @@ internal sealed class ServiceTask : IGameGoalObject
     internal static bool Experimental { get; set; }
     private static bool Trial(GameGoal goal) => goal is Doors or Candles or Pour or Sinks;
     public static bool IsCustom(GameGoal goal) =>
-        goal is Ovens or Toilets or Heist or Relight || Experimental && Trial(goal);
+        goal is Ovens or Toilets or Heist or Relight or Paper || Experimental && Trial(goal);
     private static ServiceTask Card(GameGoal goal) => Cards[(int)goal - (int)Ovens];
 
     // 旧清单可能带有试验编号。没有登记的任务不能接管同名原版机关。
@@ -104,7 +104,9 @@ internal sealed class ServiceTask : IGameGoalObject
             ServiceSinks.Reset();
             ServiceHeist.Reset();
             RelightTask.Reset();
+            PaperTask.Reset();
         }
+        PaperTask.Attach();
         foreach (var card in Cards)
         {
             card.ClearTargets();
@@ -206,6 +208,7 @@ internal sealed class ServiceTask : IGameGoalObject
         Offer(Ovens, (pool & GoalPool.Ovens) != 0 && ServiceGoals.CanCook());
         Offer(Toilets, (pool & GoalPool.Toilets) != 0 && ServiceGoals.CanClog());
         Offer(Heist, (pool & GoalPool.Heist) != 0 && ServiceHeist.TryPrepare(game));
+        Offer(Paper, (pool & GoalPool.Paper) != 0 && PaperTask.CanOffer());
         // 旧吹烛专项独占桌烛，正式抽签入口会先滤掉它的开关。
         Offer(Relight, (pool & GoalPool.Relight) != 0 && (pool & GoalPool.Candles) == 0 &&
             slots[0] < game.GoalCountVar.Value && RelightTask.TryPrepare(game));
@@ -261,6 +264,8 @@ internal sealed class ServiceTask : IGameGoalObject
             ServiceHeist.Reset();
         if (!game.ChosenGoalsContains(Relight))
             RelightTask.Reset();
+        if (!game.ChosenGoalsContains(Paper))
+            PaperTask.Reset();
     }
 
     public static int Progress { get; private set; }
@@ -271,6 +276,7 @@ internal sealed class ServiceTask : IGameGoalObject
         Relight => TaskProgress.Relight(Progress),
         Toilets => TaskProgress.Toilets(Progress),
         Heist => ServiceHeist.Status,
+        Paper => TaskProgress.Paper(Progress),
         Doors => TaskProgress.Doors(Progress),
         Candles => TableCandles.Status,
         Pour => Round.Active ? ServicePour.Status : TaskProgress.Pour(Progress),
@@ -282,8 +288,11 @@ internal sealed class ServiceTask : IGameGoalObject
     {
         if (!Round.Active && TaskProgress.Valid(packed))
         {
+            int pulls = Status(Paper);
             Progress = Experimental ? packed : TaskProgress.Pack(TaskProgress.Ovens(packed),
-                TaskProgress.Toilets(packed), 0, relight: TaskProgress.Relight(packed));
+                TaskProgress.Toilets(packed), 0, TaskProgress.Paper(packed), TaskProgress.Relight(packed));
+            if (!Experimental && Status(Paper) > pulls)
+                PaperTask.PullEffect();
             if (Session.Epoch == 0)
             {
                 TableCandles.Reset();
@@ -291,6 +300,7 @@ internal sealed class ServiceTask : IGameGoalObject
                 ServiceSinks.Reset();
                 ServiceHeist.Reset();
                 RelightTask.Reset();
+                PaperTask.Reset();
                 ServiceAlerts.Reset();
             }
             else
@@ -313,6 +323,8 @@ internal sealed class ServiceTask : IGameGoalObject
             return TableCandles.Nearest(origin);
         if (goal == Relight)
             return RelightTask.Nearest(origin);
+        if (goal == Paper)
+            return PaperTask.Nearest();
         if (goal == Pour)
             return ServicePour.Nearest(origin);
         if (goal == Sinks)
@@ -385,7 +397,7 @@ internal sealed class ServiceTask : IGameGoalObject
         int doors = _goals.DoorRearm ? 8 : remaining > 0 ? 10 + (int)System.Math.Ceiling(remaining * 10) :
             _goals.DoorCount;
         int next = TaskProgress.Pack(_goals.OvenRearm ? 9 : (int)_goals.OvenState, _goals.ToiletState,
-            doors, ServicePour.Status, RelightTask.Status);
+            doors, Experimental ? ServicePour.Status : PaperTask.Status, RelightTask.Status);
         bool changed = Progress != next;
         Progress = next;
         ServiceAlerts.Notify();
@@ -405,6 +417,7 @@ internal sealed class ServiceTask : IGameGoalObject
         ServiceSinks.Reset();
         ServiceHeist.Reset();
         RelightTask.Reset();
+        PaperTask.Reset();
         foreach (var card in Cards)
         {
             card.ClearTargets();

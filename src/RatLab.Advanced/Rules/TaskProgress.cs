@@ -44,6 +44,8 @@ internal static class TaskProgress
     public static int Toilets(int value) => (value >> 8) & 255;
     public static int Doors(int value) => (value >> 16) & 255;
     public static int Pour(int value) => (value >> 24) & 255;
+    // 正式局不再抽接酒，这一字节改记抽纸次数。隔离试验仍按接酒读。
+    public static int Paper(int value) => Pour(value);
 
     public static bool Valid(int value) => ValidOvens(Ovens(value)) && ValidRelight(Relight(value)) &&
         ValidToilets(Toilets(value)) && ValidDoors(Doors(value)) && ValidPour(Pour(value));

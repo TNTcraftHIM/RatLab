@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Unity.Netcode;
 using UnityEngine;
@@ -22,6 +23,14 @@ public static class TaskScene
     public static SinkOverflow[] Sinks = Array.Empty<SinkOverflow>();
     public static StealInteractable[] StealItems = Array.Empty<StealInteractable>();
     public static RingInteractable[] Rings = Array.Empty<RingInteractable>();
+    // Named scenery the game keeps without a component of its own.
+    public static readonly Dictionary<string, GameObject> Props = new();
+    public static void ClearProps()
+    {
+        foreach (var part in Props.Values.SelectMany(prop => prop.Parts))
+            part.Unloaded = true;
+        Props.Clear();
+    }
     public static PostIt[] Notes = Array.Empty<PostIt>();
     public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
     public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;

@@ -74,7 +74,7 @@ map.cage-check	开笼时指针进绿区就按一下。按错会报警，进度�
 map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.
 map.fast-poison	下药只要长按 0.8 秒，原版是 3 秒。	Poisoning takes a 0.8s hold instead of 3s.
 map.lock-trigger	完成一项任务，其他任务先停一会儿。开局鼠越多，停得越久。最后一颗星照常结算。	Finishing a task pauses the others for a while. More starting rats, longer pause. The last star still counts.
-map.goals	已选 {0}/4 项。抽中替换原版任务，总数不变。	Selected {0}/4. Each draw replaces one original task.
+map.goals	已选 {0}/5 项。抽中替换原版任务，总数不变。	Selected {0}/5. Each draw replaces one original task.
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
 pool.draw	勾选的扩展任务会加入抽选，每局不一定抽到。	Selected tasks join the draw. Some rounds may have none.
@@ -86,6 +86,8 @@ pool.toilets	堵住男女厕马桶	Both toilets
 pool.toilets-note	男女厕马桶各丢 {0} 团纸。本局有原版厕所任务时不出现。	Drop {0} paper balls into each toilet. Not drawn alongside the original restroom tasks.
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	Steal both items. They must be in the nest together.
+pool.paper	去洗手间抽纸	Pull paper towels
+pool.paper-note	在洗手间的抽纸架上抽 20 张纸，几只鼠可以一起抽。每抽一张，厨师都看得到位置。	Pull 20 paper towels from the restroom dispenser. Several rats can help. The chef sees the spot on every pull.
 pool.relight	回头点灯	Relight the long table
 pool.relight-note	空手吹灭长桌两支蜡烛，再叼打火机点回。本局有原版吹蜡烛任务时不出现。	Blow out both long-table candles empty-handed, then relight them with a lighter. Not drawn alongside the original candle task.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
