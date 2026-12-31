@@ -13,6 +13,7 @@ internal static partial class Scenarios
         StartAs(920, Job.Glider);
         CheckGlideInput();
         CheckGlidePitch();
+        CheckGlideCamera();
         CheckGuestGlide();
         CheckCagedScan();
         CheckScoutCloak();
@@ -345,6 +346,77 @@ internal static partial class Scenarios
         body.SimulateMovement = Runner.SimulateThrust = jump.Held = false;
         (input.Move, camera.forward, body.transform.position, Runner.InFirstPersonVar.Value) = saved;
         Runner.Velocity = body.velocity = default;
+    }
+
+    private static void CheckGlideCamera()
+    {
+        var input = InputController.instance;
+        var jump = input.PlayerInput.actions["Jump"];
+        var rig = GameCamera.instance;
+        var view = rig.Cam;
+        var saved = (input.Move, rig.transform.forward, Runner.InFirstPersonVar.Value, Time.deltaTime, view.fieldOfView,
+            GameCanvas.instance.CurrentScreen, view.transform.rotation);
+        var dive = new Vector3(0, -.866f, .5f);
+        Time.deltaTime = Time.fixedDeltaTime;
+        rig.SimulateFov = true;
+        float Roll() => (view.transform.rotation * new Vector3(1)).y;
+        void Frames(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Runner.SprintAmountVar.Value = .8f;
+                Runner.PhysicsTick();
+                rig.LateUpdate();
+            }
+        }
+        void Fly(bool first, Vector3 look, int count)
+        {
+            Runner.InFirstPersonVar.Value = first;
+            Runner.CharacterController.velocity = default;
+            Runner.Airborne(.4f, -.06f);
+            jump.Held = Runner.SimulateThrust = true;
+            input.Move = default;
+            rig.transform.forward = look;
+            Frames(count);
+            Draw();
+            Require(UiProbe.Gliding, "the camera fixture is actually gliding");
+        }
+
+        GameCanvas.instance.CurrentScreen = new GameScreen();
+        Fly(first: false, LevelView, 400);
+        Require(Math.Abs(view.fieldOfView - rig.RatFov) < .05f && Math.Abs(Roll()) < .001f, "level cruise leaves the stock view alone");
+        input.Move = new Vector3(1);
+        Frames(5);
+        float right = Roll();
+        input.Move = default;
+        Fly(first: false, LevelView, 400);
+        input.Move = new Vector3(-1);
+        Frames(5);
+        Require(right < -.01f && Math.Abs(Roll() + right) < .001f && right > -.0872f, "the camera leans into turns on both sides, never past five degrees");
+        Fly(first: false, dive, 300);
+        Require(view.fieldOfView > rig.RatFov + 8f && view.fieldOfView <= rig.RatFov + 10f, "a fast dive widens the orbit view by up to ten degrees");
+        float wide = view.fieldOfView;
+        jump.Held = false;
+        Frames(1);
+        Require(view.fieldOfView < wide && view.fieldOfView > rig.RatFov, "folding eases the view back instead of snapping");
+        Frames((int)Math.Ceiling(.2f / Time.deltaTime));
+        Require(view.fieldOfView == rig.RatFov && Roll() == 0f, "the stock view is back within a fifth of a second");
+        Fly(first: true, dive, 300);
+        Require(view.fieldOfView > rig.FirstPersonRatFov + 4.5f && view.fieldOfView <= rig.FirstPersonRatFov + 6.01f,
+            "first person widens by up to six degrees without feeding back into the stock easing");
+        GameCanvas.instance.CurrentScreen = new PauseScreen();
+        Frames(1);
+        Require(Math.Abs(view.fieldOfView - rig.FirstPersonRatFov) < .05f, "opening the menu removes the glide view on the same frame");
+        GameCanvas.instance.CurrentScreen = new GameScreen();
+        Fly(first: false, dive, 300);
+        Runner.Grab(Chef);
+        Frames(1);
+        Require(view.fieldOfView == rig.RatFov && Roll() == 0f, "being held removes the glide view on the same frame");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        rig.SimulateFov = Runner.SimulateThrust = jump.Held = false;
+        (input.Move, rig.transform.forward, Runner.InFirstPersonVar.Value, Time.deltaTime, view.fieldOfView,
+            GameCanvas.instance.CurrentScreen, view.transform.rotation) = saved;
+        Runner.Velocity = Runner.CharacterController.velocity = default;
     }
 
     private static void CheckGuestGlide()

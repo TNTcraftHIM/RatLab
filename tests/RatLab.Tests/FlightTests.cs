@@ -13,7 +13,7 @@ public class FlightTests
     private const float LevelView = -15f, Gravity = 15f, Cruise = 4.25f;
 
     // 沿 z 轴直飞。每一步都核对势能加动能没有凭空变多。
-    private static (float Distance, float Height, float Peak, float Forward, float Vertical, float Speed) Fly(
+    private static (float Distance, float Height, float Peak, float Forward, float Vertical, float Speed, float Pace) Fly(
         float forward, float vertical, float seconds, Func<float, (float Look, float Back)> control,
         int hz = 60, float descent = Descent, float efficiency = Cruise - 3f, float floor = float.MinValue)
     {
@@ -29,7 +29,7 @@ public class FlightTests
             height += y * dt;
             peak = Math.Max(peak, height);
         }
-        return (distance, height, peak, z, y, MathF.Sqrt(x * x + y * y + z * z));
+        return (distance, height, peak, z, y, MathF.Sqrt(x * x + y * y + z * z), wing.Pace);
     }
 
     // 三条滑杆的两端都要算数。2.38 是默认冲刺，4.2 是两条推力都拉满再冲刺。
@@ -44,6 +44,7 @@ public class FlightTests
         var flight = Fly(1.6f, 0, 10, _ => (LevelView, 0), descent: descent, efficiency: efficiency);
         Assert.Equal(3f + efficiency, flight.Forward, .02f);
         Assert.Equal(-descent, flight.Vertical, .02f);
+        Assert.Equal(1f, flight.Pace, .01f);
     }
 
     [Fact]
@@ -59,9 +60,12 @@ public class FlightTests
     [Fact]
     public void EverySliderStillCountsInADive()
     {
-        static (float Distance, float Height, float Peak, float Forward, float Vertical, float Speed) Dive(
-            float descent, float efficiency) =>
-            Fly(Cruise, -.6f, 1.5f, _ => (-45, 0), descent: descent, efficiency: efficiency);
+        static (float Forward, float Vertical) Dive(float descent, float efficiency)
+        {
+            var flight =
+                Fly(Cruise, -.6f, 1.5f, _ => (-45, 0), descent: descent, efficiency: efficiency);
+            return (flight.Forward, flight.Vertical);
+        }
         var normal = Dive(.6f, 1.25f);
         Assert.True(Dive(.6f, 1.75f).Forward > normal.Forward + .2f);
         Assert.True(Dive(1.5f, 1.25f).Vertical < normal.Vertical - .2f);
