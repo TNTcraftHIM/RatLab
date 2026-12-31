@@ -37,9 +37,9 @@ internal static class Swap
     public static void Reset() => _lastTarget = null;
 
     // 被抱时技能和拉扯共用嘲讽键。提示只判断是否有人可换，不抽人，也不改变上次人选。
-    internal static bool CanSwapHeld(RatController rat)
+    internal static bool CanSwapHeld(RatController rat, float cost)
     {
-        if (!Tug.CanPull(rat) || !SwapRules.CanPay(rat.HungerAmountVar.Value) || !Available(rat))
+        if (!Tug.CanPull(rat) || !SwapRules.CanPay(rat.HungerAmountVar.Value, cost) || !Available(rat))
             return false;
         var origin = rat.CharacterController.transform.position;
         foreach (var other in GameManager.instance.RatControllers)
@@ -67,10 +67,11 @@ internal static class Swap
         return grip && grip.IsSpawned && grip.Rat == rat;
     }
 
-    public static bool Try(RatController rat)
+    // cost 是占满格的比例。
+    public static bool Try(RatController rat, float cost)
     {
         if (!rat || !rat.IsServer || rat.ControllingClientIdVar.Value != rat.OwnerClientId ||
-            !SwapRules.CanPay(rat.HungerAmountVar.Value) || !Available(rat))
+            !SwapRules.CanPay(rat.HungerAmountVar.Value, cost) || !Available(rat))
             return false;
 
         var game = GameManager.instance;
@@ -95,7 +96,7 @@ internal static class Swap
             return false;
         _lastTarget = target.OwnerClientId;
         // 原版进食 RPC 还会清除醉意。饱食度本身由房主写入。
-        rat.HungerAmountVar.Value -= SwapRules.Cost;
+        rat.HungerAmountVar.Value -= cost;
         if (target.OwnerClientId != rat.OwnerClientId)
             Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = rat.NetworkObjectId }, target.OwnerClientId);
         Session.Emit(new Cast { Kind = EffectKind.Swapping, Actor = target.NetworkObjectId }, rat.OwnerClientId);

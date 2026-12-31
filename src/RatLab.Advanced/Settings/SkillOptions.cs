@@ -121,13 +121,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.SpiritRecharge), "skill.spirit-refill",
                 _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
         };
-        _rats[Job.Magician] = new[]
-        {
-            Bind(nameof(Tuning.SwapCd), "skill.swap-cd",
-                _values.SwapCd, SkillRanges.SwapCd, n => _values.SwapCd = n),
-            Bind(nameof(Tuning.SwapCost), "skill.swap-cost",
-                _values.SwapCost, SkillRanges.SwapCost, n => _values.SwapCost = n)
-        };
 
         _chefs[ChefStyle.Listen] = new[]
         {
