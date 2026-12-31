@@ -156,6 +156,37 @@ public partial class SessionTests
         Assert.Equal(new[] { hold, end }, FieldEffects.Events);
     }
 
+    [Fact]
+    public void AnAwaySignReachesEveryoneWithItsSpotAndLatestReturn()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var left = new Cast { Kind = EffectKind.Away, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = 270 };
+        var back = left with { Start = 0 };
+        Session.Emit(left);
+        Session.Emit(back);
+        Assert.Equal(new[] { left, back }, FieldEffects.Events);
+        foreach (ulong id in new[] { 7ul, 9ul })
+        {
+            var packets = Bus.Sent.FindAll(packet => packet.Id == id);
+            Assert.Equal(2, packets.Count);
+            Assert.Equal(27, BitConverter.ToInt32(packets[0].Bytes, 4));
+            Assert.Equal(Encode(epoch, left), packets[0].Bytes);
+            Assert.Equal(Encode(epoch, back), packets[1].Bytes);
+        }
+    }
+
+    [Fact]
+    public void AnAwaySignNeedsAnActualSpotAndFacing()
+    {
+        var left = new Cast { Kind = EffectKind.Away, Actor = CareActor, Start = 36.5, X = 4, Y = .12f, Z = -9, Yaw = 270 };
+        RejectEffectsAtBothEnds(
+        [
+            left with { Start = -.01 }, left with { Start = double.NaN }, left with { X = float.NaN },
+            left with { Z = float.PositiveInfinity }, left with { Yaw = -1 }, left with { Yaw = 360 }
+        ], left);
+    }
+
     [Theory]
     [InlineData((int)EffectKind.WardenEnd)]
     [InlineData((int)EffectKind.WardenHold)]

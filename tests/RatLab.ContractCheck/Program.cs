@@ -2970,7 +2970,7 @@ static void CheckActionMessages(ModuleDefinition plugin)
     }
 
     var kinds = plugin.GetType("RatLab.Advanced.EffectKind").Fields;
-    foreach (var (kind, value) in new[] { ("SnarePrompt", 24), ("WardenEnd", 25), ("WardenHold", 26) })
+    foreach (var (kind, value) in new[] { ("SnarePrompt", 24), ("WardenEnd", 25), ("WardenHold", 26), ("Away", 27) })
         Require(kinds.Single(f => f.Name == kind).Constant is int code && code == value,
             $"Expected event {value} for {kind}.");
 
@@ -3970,13 +3970,14 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(receive, "DuelView", "Leave");
     Call(Method("DuelView", "Clear"), "DuelView", "Leave");
     Call(receive, "DuelStage", "Ensure");
-    Call(receive, "DuelGhost", "Show");
-    Call(leave, "DuelGhost", "Clear");
+    Call(receive, "AwaySign", "Show");
+    Call(leave, "AwaySign", "Return");
+    Call(Method("Exile", "Receive"), "AwaySign", "Show");
+    Call(Method("FieldEffects", "Play"), "AwaySign", "Receive");
+    Call(Method("LocalView", "Draw"), "AwaySign", "Tick");
     Call(leave, "DuelStage", "Clear");
     Call(leave, "DuelView", "Retreat");
     Call(Method("DuelView", "MoveChef"), "DuelView", "SnapArms");
-    Calls(Method("DuelGhost", "BakeChef"), "System.Void UnityEngine.SkinnedMeshRenderer::BakeMesh(UnityEngine.Mesh,System.Boolean)");
-    Call(Method("DuelGhost", "Show"), "StandIn", "Mirror");
     foreach (var (role, transforms) in new[] { ("Chef", 1), ("Rat", 2) })
     {
         string actor = role + "Controller";

@@ -98,8 +98,15 @@ public static class UiProbe
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static readonly List<(ulong Actor, double Start)> ExileReturns = new();
     public static UnityEngine.Transform DuelRoom;
-    public static (ulong Chef, ulong Rat)? DuelGhosts;
-    public static ulong? ExileGhost;
+    public sealed class AwayMark
+    {
+        public bool Chef, Soon;
+        public UnityEngine.Vector3 At;
+        public float Yaw;
+        public string Icon;
+        public float? Ring;
+    }
+    public static readonly List<AwayMark> AwaySigns = new();
     public static bool ExileRoom, ExileGap;
     public static int OrderDirection = -1;
     public static readonly List<string> Notes = new();

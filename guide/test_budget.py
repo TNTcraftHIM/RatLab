@@ -268,7 +268,7 @@ class CatalogueTests(unittest.TestCase):
             ("gunslinger.duel", "Duel", {"CanChallenge", "Begin", "Fire", "Tick", "Finish", "Stunned", "Reset"}),
             ("gunslinger.duel", "DuelGun", {"Begin", "Fire", "Disarm"}),
             ("gunslinger.duel", "DuelSupply", {"Grant", "Reward"}),
-            ("gunslinger.duel", "DuelGhost", {"Show"}),
+            ("gunslinger.duel", "AwaySign", {"Show"}),
             ("gunslinger.duel", "DuelView", {"Receive", "Leave"}),
             ("gunslinger.recall", "Duel", {"CanRecall"}),
             ("gunslinger.recall", "ChefSkills", {"RecallGun"}),

@@ -594,7 +594,7 @@ internal static class Session
         EffectKind.Tug => cast.ValidTug,
         EffectKind.Trap => ValidTrap(cast),
         EffectKind.SnarePrompt => ValidPrompt(cast),
-        EffectKind.Bowl => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= 0 and < 360,
+        EffectKind.Bowl or EffectKind.Away => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= 0 and < 360,
         EffectKind.MoleMark => ValidMoleMark(cast),
         EffectKind.ShepherdJump => cast.Start > 0 && ValidTime(cast.Start) &&
             (cast.Yaw == -1 ? cast.X == 0 && cast.Y == 0 && cast.Z == 0 :
@@ -644,7 +644,8 @@ internal static class Session
     private static bool CanBroadcast(EffectKind kind) => kind is
         EffectKind.Rat or EffectKind.Scarecrow or EffectKind.Breath or EffectKind.RecallStart or
         EffectKind.RecallLand or EffectKind.RecallBlocked or EffectKind.Trap or EffectKind.Alert or
-        EffectKind.Patrol or EffectKind.Bowl or EffectKind.WardenEnd or EffectKind.WardenHold;
+        EffectKind.Patrol or EffectKind.Bowl or EffectKind.WardenEnd or EffectKind.WardenHold or
+        EffectKind.Away;
 
     public static void Emit(Cast cast, ulong? recipient = null)
     {

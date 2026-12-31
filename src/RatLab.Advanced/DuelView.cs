@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>所有人看到同一间房和原位留影。两位参加者各自在拥有端传送本人的原版身体。</summary>
+/// <summary>所有人看到同一间房和原位的暂离牌。两位参加者各自在拥有端传送本人的原版身体。</summary>
 internal static class DuelView
 {
     internal static DuelState State { get; private set; }
@@ -25,7 +25,10 @@ internal static class DuelView
             return;
 
         // 模型或控制权可能晚于首帧。后续帧补齐，但剩余弹量变化不能重置玩家的位置和朝向。
-        DuelGhost.Show(state);
+        AwaySign.Show(state.Chef, new Vector3(state.ChefX, state.ChefY, state.ChefZ), state.ChefYaw,
+            state.Until, DuelState.Seconds, "style.gunslinger");
+        AwaySign.Show(state.Rat, new Vector3(state.RatX, state.RatY, state.RatZ), state.RatYaw,
+            state.Until, DuelState.Seconds, "style.gunslinger");
         if (_body is not null || (actor != state.Chef && actor != state.Rat))
             return;
         var player = GameManager.instance.GetControlledPlayerController();
@@ -89,7 +92,8 @@ internal static class DuelView
         }
         finally
         {
-            DuelGhost.Clear();
+            AwaySign.Return(previous.Chef);
+            AwaySign.Return(previous.Rat);
             DuelStage.Clear();
         }
     }

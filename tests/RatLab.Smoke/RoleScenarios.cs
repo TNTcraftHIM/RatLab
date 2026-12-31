@@ -25,6 +25,8 @@ internal static partial class Scenarios
             $"{stage}: expected {points.Length} distinct warp points, got {smoke.Length} smoke and {sounds.Length} sound events");
     }
 
+    private static UiProbe.AwayMark Away(Vector3 home) => UiProbe.AwaySigns.Single(sign => sign.At == home);
+
     private static void StartAs(float time, Job job)
     {
         EnterLobby(time - .25f);
