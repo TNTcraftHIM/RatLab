@@ -6,7 +6,7 @@
 
 | 层 | 放什么 | 能不能当现行规则 |
 | --- | --- | --- |
-| 入口：仓库根目录 | [给玩家的介绍](../README.md)、[协作入口](../AGENTS.md)、[开发约定](../CONTRIBUTING.md)、[变更记录](../CHANGELOG.md) | 能 |
+| 入口：仓库根目录 | 给玩家的介绍（[中文](../README.zh-CN.md)、[English](../README.md)）、[协作入口](../AGENTS.md)、[开发约定](../CONTRIBUTING.md)、[变更记录](../CHANGELOG.md) | 能 |
 | 现行：`docs/` | 下面两张表 | 能 |
 | 依据：[`docs/research/`](research/)、[RatLabTheory](../RatLabTheory/README.md) | 调研、试算、对照局面 | 不能。它解释为什么，采纳后的规则写进现行文档 |
 | 旧档：[`docs/history/`](history/README.md) | 旧版本的验证、变更、状态和原型 | 不能。写的是当时的情况 |
@@ -20,6 +20,7 @@
 | 名字、数值、文案、界面、出错处理和提交怎么写才统一 | [统一写法](standards.md) | 每条规则、原因、依据和怎么查 |
 | 一个改动值不值得做 | [设计白皮书](whitepaper.md) | 取舍原则 |
 | 现在的玩法和数值 | [游戏手册](design.md) | 每个职业、任务和房规的操作、数值、限制 |
+| 一个数值为什么是这么多 | [数值从哪来](research/numbers.md) | 每个数值的依据、没有依据的清单、互相矛盾的数。属于依据层，不当现行规则 |
 | 技能怎么拆、怎么估 | [能力模型](ability-model.md)、[能力预算](roles.md)、[技能时序](ability-timing.md) | 术语、单次效果上限、前后摇与冷却 |
 | 界面和提示怎么写 | [文案写法](game-copy.md)、[控件库](controls.md)、[多语言与词表](localization.md) | 措辞、可复用控件、双语规则 |
 | 谁负责哪段代码 | [架构](architecture.md)、[事件与状态](events.md)、[公共 API](api.md) | 模块职责、订阅时机、对外接口 |
@@ -31,10 +32,13 @@
 
 | 想做什么 | 看这份 | 只在这里写 |
 | --- | --- | --- |
+| 派活、复核、交接 | [任务说明](prompts.md)。改代码、改地图、评玩法和打包看[技能](../AGENTS.md#技能) | 可以直接复制的短稿 |
 | 装工具、跑检查、打包、排错 | [维护手册](maintenance.md) | 可照做的命令和步骤 |
 | 安排一局对照 | [对局计划](playtest.md)、[试玩记录表](playtest.csv)、[平衡试验空表](balance-trials.csv) | 每个场景的操作和要记的东西 |
 | 查哪些已经验证过 | [验证记录](verification.md) | 最近三版的环境、证据和缺口。更早的在[旧档](history/verification-to-v53.md) |
+| 给玩家讲职业和地图 | [玩家手册](guide/README.zh-CN.md)、[English](guide/README.md) | 每个职业的按键、被抓后和怎么对付，每张地图一句话。[改法](localization.md#github-上的玩家手册) |
 | 教朋友开一局 | [开房指南](first-night.md)、[中文安装](install.txt)、[英文指南](install.en.md) | 给玩家的步骤 |
+| 在本仓库加职业、任务、布局、物品或房规 | [加内容要改哪里](adding-content.md) | 每类内容的改动顺序、范例提交，和没有检查会发现的步骤 |
 | 让外部作者写扩展、画地图 | [扩展入门](modding.md)、[English](modding.en.md) | 从零做到发布的步骤。接口细节仍归[公共 API](api.md) |
 | 上架 | [公开分发准备](distribution.md) | 平台要求、素材来源、包的组成 |
 

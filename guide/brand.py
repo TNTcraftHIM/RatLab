@@ -7,15 +7,47 @@ from xml.etree import ElementTree
 HERE = Path(__file__).resolve().parent
 WORDMARK = HERE.parent / "release/wordmark.svg"
 ICON = HERE.parent / "release/icon-small.svg"
+ROLE_ART = HERE / "roles"
 OPTIONS = HERE.parent / "src/RatLab.Advanced/Settings/HostOptions.cs"
 SVG = "http://www.w3.org/2000/svg"
 
 
-def wordmark():
+def inline(art):
     ElementTree.register_namespace("", SVG)
+    return ElementTree.tostring(art, encoding="unicode").replace(f' xmlns="{SVG}"', "").strip()
+
+
+def wordmark():
     mark = ElementTree.parse(WORDMARK).getroot()
     mark.attrib.update({"class": "logo", "role": "img", "aria-label": "Rat Lab"})
-    return ElementTree.tostring(mark, encoding="unicode").replace(f' xmlns="{SVG}"', "").strip()
+    return inline(mark)
+
+
+def reject_spare_art(roles):
+    """A missing drawing already fails to open in role_art. This catches what a renamed or removed role leaves behind."""
+    spare = {path.name for path in ROLE_ART.iterdir()} - {role + ".svg" for role in roles}
+    if spare:
+        raise ValueError(f"No role card uses these files in guide/roles: {sorted(spare)}")
+
+
+def role_id(role):
+    return "icon-" + role.replace(".", "-")
+
+
+def role_art(roles):
+    """One hidden drawing per role. Names point to it with role_mark, so a page never carries a second copy."""
+    drawings = []
+    for role in roles:
+        art = ElementTree.parse(ROLE_ART / f"{role}.svg").getroot()
+        art.tag = f"{{{SVG}}}symbol"
+        art.set("id", role_id(role))
+        drawings.append(inline(art))
+    return "<svg hidden>" + "".join(drawings) + "</svg>"
+
+
+def role_mark(role):
+    """The visible name next to it already says the role, so screen readers skip the picture."""
+    return f'<svg class="role-icon" aria-hidden="true"><use href="#{role_id(role)}"/></svg>'
 
 
 def favicon():

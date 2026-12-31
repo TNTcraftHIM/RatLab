@@ -1,0 +1,205 @@
+# 数值从哪来
+
+2026-12-31 整理，对应源码 `98f5904`（v56 冻结版）。现行数值以[游戏手册](../design.md)和源码为准，这份只答一个问题，为什么是这个数。
+
+**改数值时同一次提交里改这里。** 新增或改动玩家能感觉到的数，就加一行或改一行。找不到依据就写「没有依据」，再写试玩看什么、往哪边调。把数字复述一遍不算依据。[能力预算](../roles.md)是模型估分，也不算。
+
+**还没有真人对局数据。** 「实测」只指在隔离副本里用脚本或单人跑过，说明走得通，说明不了好不好玩。
+
+| 类别 | 行数 | 意思 |
+| --- | ---: | --- |
+| 没有依据 · 在范围内 | 21 | 仓库里没写理由。这次找到了说得通的参照，现值在参照范围里 |
+| 没有依据 · 偏离 | 3 | 找到了参照或房主的要求，现值对不上 |
+| 没有依据 · 只能试玩 | 57 | 没有能套的参照 |
+| 推算 | 14 | 有算式，这次重算过 |
+| 原版 | 4 | 等于原版的数 |
+| 参考 | 2 | 等于另一款游戏的数，这次打开原页核过 |
+| 房主 | 9 | 房主定的，附消息编号。治伤那行没查到编号 |
+| 实测 | 3 | 在隔离副本里量过或跑过 |
+| 合计 | 113 | 一组变体算一行 |
+
+**没列的。** 五个源码目录共 13,110 个数字，5,222 个是 0、1、2、0.5。余下 7,888 个里，地图坐标 4,238 个，美术、网格和声音 1,302 个，界面排版 1,197 个，协议编号 58 个，练习房专用 25 个，玩家分不出快慢强弱，不列。剩 1,068 个看过一遍，玩家能感觉到的列在下面，其余是数组大小、下标和容差。`Tuning.cs` 的 67 个参数用脚本核过，一个没漏。别的文件靠人看，可能还有漏的，发现了就补一行。只在单人练习里用的数也不列，包括接酒、双水槽、门留缝三个旧试验任务。
+
+**代码列怎么读。** 只写符号的都在 [Tuning.cs](../../src/RatLab.Advanced/Rules/Tuning.cs)，带 `Tenths` 的单位是十分之一。带文件名的，职业和房规从 [src/RatLab.Advanced](../../src/RatLab.Advanced) 算起，地图在 [extensions/RatLab.Rooms](../../extensions/RatLab.Rooms)。
+
+**常用的原版量。** 厨师走路约 3.20 米/秒，鼠走路约 1.2、冲刺约 1.68，见[三秒能走多远][三秒]，是按原版参数估的。轻跳 0.49 米，满跳 1.16 米、滞空 0.79 秒，见 [DodgeWave.cs](../../src/RatLab.Advanced/Rules/DodgeWave.cs) 注释里的实测。6 人起满饱食撑 240 秒，每秒约掉 0.42%，见[原版规则][规则]。
+
+## 互相矛盾的
+
+- **追猎默认顶在滑杆尽头。** 默认 20 秒，上限也是 20 秒。13 只鼠起冷却 22 秒，只空出 2 秒，而 `CooldownReduction` 的注释想留 4 秒。
+- **显形短冲读错了百分比。** 《黎明杀机》的 150% 以求生者 4.0 米/秒为 100%。幽灵冲到 6.0，只比自己平时的 4.6 快 30%，这里给了 50%。
+- **写死的数不跟设置走。** 循迹加速设成 25%，笼里有鼠时实际是 40%，多出的 15% 没有滑杆。傀儡师脱身 +35% 不随欺诈师的滑杆变。内鬼标记至少 3 秒，传送时限调短也不变。
+- **0.5 秒免抓在单厨局不起作用。** 同一刻开始的 1.25 秒禁抓把它盖住了。
+- **盗梦镜厅的桌子不对称。** 注释写「对称十字」，东西各 2.68 米，南北是 3.50 和 3.10 米。
+- **旧调研里的过期数。** [game-design](game-design.md) 的 1.8 秒预警，现在是 0.5。[duel](duel.md) 的 1.25 秒眩晕，现在是 1.5。[chef-study](chef-study.md) 和 [party-design](party-design.md) 的 10 次挣脱，现在是 8。[references](references.md) 的 2 秒短冲，现在是 3。
+
+## 老鼠职业
+
+| 名称和数值 | 代码 | 依据类别 | 依据 | 怎么核对 |
+| --- | --- | --- | --- | --- |
+| 欺诈师冷却 30 秒 | `TricksterCd` | 没有依据 · 只能试玩 | v9 起就是 30，提交没写原因。假身只在场 3 秒，占一成时间 | 记厨师追错假身几次。骗不到就缩短，次次骗到就加长 |
+| 最多 6 只假身，离真鼠圆心 0.30 米 | `Rules/DecoyFormation.cs Count` `Rules/DecoyFormation.cs Radius` | 没有依据 · 只能试玩 | 连真身 7 只，乱抓抓中真身是 1/7。鼠身宽约 0.20 米，相邻两只不重叠 | 看厨师第一下抓的是谁 |
+| 欺诈师冲刺加速度 +35% | `Acceleration` | 没有依据 · 只能试玩 | [Sprint Burst][冲刺爆发] 是 +50%。但那边杀手只比求生者快 15%，这边厨师比冲刺鼠快 90%，不能照搬 | 从同一距离起跑，看多拐几个弯才被追上 |
+| 格斗家冲刺免耗 4 秒 | `Stamina` | 没有依据 · 只能试玩 | 原版满体力冲 5 秒，等于多冲八成，约 6.7 米 | 看能不能跑进下一扇门 |
+| 格斗家按 8 次挣脱 | `FighterTugs` | 没有依据 · 只能试玩 | 从 20 改到 10 再到 8，都没写原因。8 次合 4 次拉扯，最快 0.6 秒 | 用[现成的对照卡](pressure-playtest.md#四局一组)比 10 和 8。送笼路上总能挣脱就加次数 |
+| 挣脱后厨师 1.25 秒不能抓 | `Rules/Balance.cs GrabLockSeconds` | 没有依据 · 只能试玩 | [旧记录](references.md#玩法参考)写明是试验值。鼠先跑 2.1 米，厨师约 1.4 秒追平 | 多数很快又被抓就加长，追不上就缩短 |
+| 傀儡师起手扣 5%，每秒再扣 1%，冷却 20 秒 | `PuppetCost` `PuppetDrainTenths` `PuppetCd` | 没有依据 · 只能试玩 | 起手等于 12 秒自然挨饿。伪装时掉饱食是平时的 3.4 倍 | 看玩家装多久。几乎没人敢装就降每秒那项 |
+| 侦察储备 4 秒，停 6 秒后每 6 秒补 1 秒，门槛 1.5 秒 | `Scout` `ScoutRest` `ScoutRecharge` `Rules/Reservoir.cs ScoutMinimum` | 没有依据 · 只能试玩 | 用满到回满 34 秒，约 12% 的时间能看。房主说先不加强（#13122） | 数报点后队友改没改路 |
+| 通灵师储备 16 秒，每 3 秒补 1 秒，停用后等 0 秒 | `Spirit` `SpiritRecharge` `SpiritRest` | 没有依据 · 只能试玩 | 用满到回满 64 秒，四分之一时间在外面 | 看离体一次做成几件事 |
+| 通灵师门槛 4 秒，每次至少扣 3 秒，离体 0.3 秒后能归位 | `Rules/Reservoir.cs Spirit()` `Jobs.cs _recallAfter` | 没有依据 · 只能试玩 | 0.3 秒略长于平均反应 [0.231 秒][反应]，能挡住连按误归位 | 试快速连按两次 |
+| 近身目标 0.75 米（归位、借尸、伪装、代抽） | `RatStatus.cs Reach` | 没有依据 · 只能试玩 | 原版[第一人称探测 0.3 米][输入]量的是镜头，这里量两只鼠身，不能直接比 | 看要不要贴上去才选得中，会不会选错人 |
+| 换位冷却 20 秒，扣 15% | `SwapCd` `SwapCost` | 没有依据 · 只能试玩 | 15% 等于 36 秒自然挨饿 | 记被换走的人停工几秒 |
+| 百变鼠每 30 秒换招 | `RotationSeconds` | 没有依据 · 只能试玩 | v11 加入后没变过，没写原因 | 看有没有还没用就换掉的招 |
+| 幽影站定可见度 10%，显形 0.15 秒，变淡 0.4 秒 | `WispOpacity` `Rules/WispRules.cs RevealSeconds` `Rules/WispRules.cs FadeSeconds` | 没有依据 · 只能试玩 | 显形比平均反应快，来得及露馅 | 暗处和亮处各站一次，问厨师看没看见 |
+| 塔罗师冷却 30 秒 | `TarotCooldown` | 没有依据 · 只能试玩 | 四张大奖合计 8%。单抽合计 8%，符合房主要的「低」（#13278）。按 10 分钟抽满 20 次算，一局里至少出一张的机会是 81% | 记一局抽几次、出几张大奖。每局都出就加长冷却 |
+| 其余 11 种牌合计 92%，命运之轮 ±25% | `Rules/TarotRules.cs WheelUp` | 没有依据 · 只能试玩 | 合计 100% 重算过，每张多少没写原因 | 记哪张牌让人想再抽、哪张没人在意 |
+| 蹬墙的水平和向上速度是起跳力的 0.8 和 0.85 倍 | `Movement.cs JumpStrength` | 没有依据 · 只能试玩 | 没有记录 | 看能不能稳定蹬到对面 |
+| 假身和冲刺加速各 3 秒 | `SixDecoyTenths` `SixDecoyBoostSeconds` | 没有依据 · 在范围内 | [Sprint Burst][冲刺爆发] 旧版 3 秒，10.1.0 起 2 秒。3 秒比平时多跑约 1.8 米 | 看假身散开时真鼠走没走出视线 |
+| 格斗家冷却 45 秒 | `FighterCd` | 没有依据 · 在范围内 | [Sprint Burst][冲刺爆发] 用完要疲劳 40、50、60 秒 | 记一局用几次、几次改变了结果 |
+| 挣脱的鼠 0.5 秒免抓 | `Rules/Balance.cs ProtectionSeconds` | 没有依据 · 在范围内 | 等于原版[抓起 0.5 秒后才能放下][动作]。单厨局被 1.25 秒禁抓盖住 | 双厨局才看得出来 |
+| 傀儡师脱身加速 2 秒、+35% | `Rules/Balance.cs PuppetBoostSeconds` `Rules/Balance.cs PuppetBoostPercent` | 没有依据 · 在范围内 | 2 秒等于现行 [Sprint Burst][冲刺爆发]。35% 跟欺诈师的默认一样，没有别的理由 | 和欺诈师一起核 |
+| 落雷冷却 90 秒 | `ThunderCd` | 没有依据 · 在范围内 | 原版[每 30～200 秒随机打雷][规则] | 记震落后几秒又被抓 |
+| 幽影 1.5 米/秒完全显形 | `WispFullTenths` | 没有依据 · 在范围内 | 在走路 1.2 和冲刺 1.68 之间。走路可见约 82%，冲刺全显 | 重算 0.1 + 0.9 × 1.2 ÷ 1.5 |
+| 爬墙 1.2 米/秒 | `Rules/Flight.cs ClimbStep` | 没有依据 · 在范围内 | 等于鼠的走路速度 | 量从墙根到柜顶几秒 |
+| 翻牌画面 4 秒 | `Tarot.cs RevealSeconds` | 没有依据 · 在范围内 | 最长牌面中文 16 字、英文 37 字符，按[字幕][字幕中]上限不到 2 秒，另有翻牌动画 | 数模板字数再除 9 和 20 |
+| 挣脱后厨师 10 秒内不会再被挣脱 | `Rules/Balance.cs EscapeImmunitySeconds` | 参考 | [《德州电锯杀人狂》][电锯]受控者眩晕后免疫 10 秒。原文从眩晕结束算，这里从挣脱那刻算，禁抓完只剩 8.75 秒 | 打开原页查 10 second stun immunity |
+| 滑翔每秒耗体 18%、下降 0.6 米，推力 +25%、冲刺再 +45%，蹬墙 25% | `GlideCost` `GlideDescentTenths` `GlideSpeed` `GlideSprint` `WallCost` | 房主 | 飞鼠先保持现状（#13231）。只认可整体，没逐个定数 | 改之前先问房主 |
+| 教皇、死神、天使、世界各 2%，首死自救用同一个天使概率 | `Rules/TarotRules.cs Hierophant` `Rules/TarotRules.cs Death` `Rules/TarotRules.cs Angel` `Rules/TarotRules.cs World` | 房主 | 大奖要稀有（#13278、#13305、#13306、#13313、#14055）。2% 这个数没有单独的消息 | 查[房主的决定](../decisions.md) |
+| 教皇开门最多 5 秒 | `TarotCage.cs openTimer` | 原版 | 跟[原版开笼][动作]一样，门开 5 秒 | 查原版数据 |
+| 离地 0.2 秒内仍算在地上 | `Rules/Flight.cs GroundGrace` | 原版 | 原版[离地约 0.2 秒内还能起跳][输入] | 查原版数据 |
+| 假碗离圆心约 0.50 米 | `Rules/DecoyFormation.cs BowlRadius` | 推算 | 碗宽 0.215 米，相邻碗心隔两个碗宽，0.215 ÷ sin(π/7) = 0.496 | 重算 |
+
+## 厨师流派和通用工具
+
+| 名称和数值 | 代码 | 依据类别 | 依据 | 怎么核对 |
+| --- | --- | --- | --- | --- |
+| 开局 3 只鼠及以内抱鼠不加速，6、8、12 只加 15%、25%、35%，中间逐只过渡 | `Rules/ChefCooldown.cs CarryPercent` | 没有依据 · 只能试玩 | 房主要求平滑（#12973、#13076），v56 已按人数匀开，每多一只最多加 5 个百分点。15%、25%、35% 是旧档位留下来的，当初没写原因 | 分开记抓住和送笼的用时。送笼路上几乎没人能救就调低 |
+| 敲锅预警 0.5 秒 | `WarningTenths` | 没有依据 · 偏离 | 1.0、1.8、0.5 都用过，没写原因。《彩虹六号》Lion 同样先警告再扫移动的人，[Y11S3][Lion26] 是 1.4 秒。平均反应要 [0.231 秒][反应]，只剩约 0.27 秒停下 | 让鼠听到第一声就松手，看停不停得住。停不住就往 1.4 秒加 |
+| 隐行者显形 1.5 秒 | `CloakExitTenths` | 没有依据 · 偏离 | 参考的[幽灵][幽灵]显形共 3 秒，1.5 秒后才响钟。这里只有一半 | 问鼠听到铃后有没有来得及换路。来不及就加长 |
+| 显形后 1 秒 +50% | `Rules/CloakRules.cs BurstSeconds` `Rules/CloakRules.cs BurstSpeed` | 没有依据 · 偏离 | 1 秒对得上[幽灵][幽灵]，幅度对不上。6.0 ÷ 4.6 = 1.30，按自己的速度算应是 +30% | 看是不是一显形就抓到 |
+| 基础冷却 30、26、22 秒 | `ChefCd` `ChefMidCd` `ChefLargeCd` | 没有依据 · 只能试玩 | v9 起的初值。房主只要求随人数平滑 | 记好了没用和想用没好各几次 |
+| 追猎 20 秒 | `HuntSeconds` | 没有依据 · 只能试玩 | v19 从 8 改到 20，没写原因。冷却 22 秒时 91% 的时间在追猎。按代码自己想留的 4 秒空档，应是 22 − 4 = 18 | 看鼠有没有等到空档才救人 |
+| 循迹加速 +25%，笼里有鼠再 +15% | `HuntSpeed` `Rules/HuntRules.cs Speed` | 没有依据 · 只能试玩 | 房主定了按笼里鼠数变强（#13037），没定幅度。15 写死 | 看甩掉追兵要拐几个弯 |
+| 每只笼鼠加耗 15%，最多算 3 只，受伤再加 15% | `HuntPressure` `Rules/HuntRules.cs MaxTier` `Rules/HuntRules.cs InjuryPressure` | 没有依据 · 只能试玩 | 三只时加耗 45%。[试算](hunter-pressure.md)标明尚未实测 | 用[对照表](../history/party-v25/README.md#每次只改一项)比 15 和 0 |
+| 脚印留 4 秒，笼里有 1、2、3 只时留 7、7.5、8 秒 | `Rules/HuntRules.cs TrackSeconds` | 没有依据 · 只能试玩 | 没有记录 | 看脚印断在哪里 |
+| 关两只起追猎冷却减 25%，尽量留 4 秒空档 | `Rules/HuntRules.cs CooldownReduction` | 没有依据 · 只能试玩 | 重算得 30→24、26→24、22→22 | 和追猎时长一起看 |
+| 听声标记和追猎标记各 1.5 秒 | `EchoTenths` `HuntMarkerTenths` | 没有依据 · 只能试玩 | 厨师这段时间走 4.8 米 | 问厨师看清是哪间房没有 |
+| 第二声时限 6 秒、预警 0.4 秒、定身 1.2 秒、加冷却 5 秒 | `ListenFollow` `ListenCastTenths` `ListenRootTenths` `ListenExtraCd` | 没有依据 · 只能试玩 | 定身时厨师走 3.8 米，鼠要是在这个距离外就抓不到 | 记定身后抓到几次。几乎必抓就缩短 |
+| 机器厨师在场 10 秒，看 10 米远 | `Scarecrow` `Sentry.cs Range` | 没有依据 · 只能试玩 | 在场占冷却的 33%～45% | 记派出一次发现几只鼠 |
+| 折返、搬笼、快速下药都读条 0.8 秒 | `RecallWindupTenths` `CageMove.cs __result` `PoisonGuard.cs Seconds` | 没有依据 · 只能试玩 | 三个不相干的动作用同一个数，只有折返能调。厨师停 0.8 秒让出 2.56 米。原版[下药 3 秒][动作] | 看读条途中有没有鼠跑掉 |
+| 搬笼冷却 60 秒，伸手 2.5 米，新位离旧位 2 米、离人 1.8 米以上 | `CageCd` `Rules/Balance.cs CageMoveReach` `CageMove.cs Distance` | 没有依据 · 只能试玩 | 没有记录 | 记搬走后救援多走几秒 |
+| 屏息趴满 0.6 秒，维持 5 秒，冷却 20 秒 | `Rules/Breath.cs Windup` `BreathSeconds` `BreathCd` | 没有依据 · 只能试玩 | 约四分之一时间能屏息 | 看鼠有没有因此撞上厨师 |
+| 隐身冷却 8 秒 | `CloakCd` | 没有依据 · 只能试玩 | 没有记录 | 看厨师是不是一直隐身 |
+| 决斗 10 秒、3 发，鼠每秒跑 3 米 | `DuelSeconds` `DuelShots` `Rules/DuelState.cs RatSpeed` | 没有依据 · 只能试玩 | 鼠速是平时冲刺的 1.8 倍，从 3.8 降到 3，没写原因 | 记命中率，太悬殊就先调鼠速 |
+| 决斗落败眩晕 1.5 秒 | `DuelStunTenths` | 没有依据 · 只能试玩 | 用过 1.25、3、1.5。原版眩晕都在 5 秒以上，但眩的是鼠 | [对照卡](pressure-playtest.md#四局一组)比 3 和 1.5 |
+| 决斗赢 2 发普通子弹，召枪冷却 90 秒 | `DuelSupply.cs RewardRounds` `GunRecallCd` | 没有依据 · 只能试玩 | 没有记录 | 看枪手是不是总有子弹 |
+| 放逐每次失误扣 20% | `ExileMissCost` | 没有依据 · 只能试玩 | 三次共 60%，等于 144 秒自然挨饿 | 看回场的鼠是先救人还是先找吃的 |
+| 方向挑战每组展示 2 秒、末组 2.35 秒，跟按每步 1.25、0.9、0.65 秒 | `Rules/OrdersRound.cs PreviewSeconds` `Rules/OrdersRound.cs FinalPreviewSeconds` `Rules/OrdersRound.cs Phase.Answer` | 没有依据 · 只能试玩 | 最快一档是平均反应的 2.8 倍，四选一会更慢，没找到对应的数 | 记通关率，和绳关比 |
+| 内鬼报点后 3 秒内能传送，标记至少 3 秒 | `MoleSwapTenths` `ShepherdJump.cs MarkerSeconds` | 没有依据 · 只能试玩 | 3 秒里冲刺鼠最远跑 5 米，落地多半要再追 | 记落地后抓到几次 |
+| 内鬼每吃 10% 减 1 秒冷却，厨师朝标记跑 +25% | `MoleFood` `MoleBoost` | 没有依据 · 只能试玩 | 吃一份 50% 的食物减 5 秒 | 看内鬼有没有为此去吃 |
+| 赌徒选 6 米内的鼠，冷却 30 秒 | `GambleRange` `GambleCooldown` | 没有依据 · 只能试玩 | 厨师走 6 米要 1.9 秒 | 记按下时附近没鼠的次数 |
+| 监听 2.5 秒 | `ListenScanTenths` | 没有依据 · 在范围内 | Lion 的扫描 [2019 年 2 秒][Lion19]，[Y10S4.2][Lion25] 起 3 秒 | 打开原页核对 |
+| 机器厨师巡逻 1.6、追鼠 2.8 米/秒 | `PatrolSpeedTenths` `PatrolChaseTenths` | 没有依据 · 在范围内 | 巡逻是厨师走路的一半。追鼠比冲刺鼠快，比真人厨师慢 | 重算 1.6 ÷ 3.2 和 2.8 ÷ 3.2 |
+| 机器厨师连续看见 0.6 秒才算发现 | `Sentry.cs DefaultWatchTenths` | 没有依据 · 在范围内 | 原版 AI [交互等待][规则]三档为 1.2、0.8、0.6 秒，等于最难一档 | 看探头又缩回会不会被发现 |
+| 决斗的瞄准辅助 2°，最多偏 0.22 米 | `DuelAim.cs AssistSlope` `DuelAim.cs AssistRadius` | 没有依据 · 在范围内 | 0.22 米约一只鼠宽。6.3 米内按角度，再远按距离 | 重算 0.22 ÷ tan 2° |
+| 放逐限时 30 秒 | `ExileSeconds` | 没有依据 · 在范围内 | 绳关最后一根最早 21.78 秒到，余 8 秒。滑杆最低 25 秒也够 | 按 `RopeRound` 重算到达时刻 |
+| 渐隐 1.5 秒，隐身 +30%，显形最低减速 65% | `CloakEnterTenths` `CloakSpeed` `CloakSlow` | 参考 | [幽灵][幽灵]渐隐 1.5 秒，隐身 6.0、平时 4.6、显形中最低 1.6 米/秒。6.0 ÷ 4.6 = 1.30，1 − 1.6 ÷ 4.6 = 65% | 打开原页重算 |
+| 冷却在 7、10、13 只鼠之间匀开 | `Rules/ChefCooldown.cs SmallRats` `Rules/ChefCooldown.cs MidRats` `Rules/ChefCooldown.cs LargeRats` | 房主 | 要平滑（#12973、#13076）。8、9、11、12 只为 29、27、25、23 秒，重算一致 | 重算 |
+| 笼里 3 只时追猎静音 | `Rules/HuntRules.cs Silent` | 房主 | #13037、#13040 | 查[房主的决定](../decisions.md) |
+| 猜碗 6 秒，揭对后 2 秒抓鼠 | `GambleSeconds` `Rules/GambleRules.cs ChaseSeconds` | 房主 | #13005、#13142、#13297 | 同上 |
+| 鼠闯关失败，放逐冷却减半 | `ChefSkills.cs HalveExileCooldown` | 房主 | #13052 | 同上 |
+| 分析脚印报 3 次，隔 3 秒 | `Rules/TrailRules.cs ReportCount` `HuntIntervalTenths` | 推算 | 两排货架隔 2.40 米，鼠从静止走 2 秒到 2.30 米，3 秒到 3.51 米，刚好来得及[换一排][三秒]。3 次没写原因 | 重走两排货架 |
+| 猜碗准备 5 秒 | `Rules/GambleRules.cs PrepareSeconds` | 推算 | 三段同步各等约 1.6 秒，3 × 1.6 = 4.8 | 重算 |
+| 绳关 15 根，漏 3 次出局，绳速和间隔 | `Rules/DodgeWave.cs Count` `Rules/DodgeWave.cs RopePace.Fast` | 推算 | 正式局用加速档，两根最短隔 1.03 秒，比满跳滞空 0.79 秒长。绳高都在轻跳和满跳之间 | 重算到达时刻 |
+
+## 房规、救援和提示
+
+| 名称和数值 | 代码 | 依据类别 | 依据 | 怎么核对 |
+| --- | --- | --- | --- | --- |
+| 职业说明停 11 秒 | `RoleIntro.cs _until` | 推算 | 最长一条英文 220 字符，按字幕上限[每秒 20 字符][字幕英]要 11 秒。最长的中文 88 字，按[每秒 9 字][字幕中]要 9.8 秒 | 说明变长就重算 |
+| 决斗结果停 1.25 秒 | `Rules/DuelState.cs ResultSeconds` | 推算 | 按同一条字幕上限，中文最长一句 11 个字要 1.22 秒，英文 25 个字符正好 1.25 秒。时长还管着回合锁，文案加长就不够读 | 每句不超过 11 个汉字或 25 个英文字符 |
+| 搬笼没空位的提示停 2 秒 | `CageHint.cs NoticeSeconds` | 推算 | 英文 36 字符，按同一条上限要 1.8 秒，取整 | 说明变长就重算 |
+| 送笼第 1、2、3 次起饿得快 2、4、6 倍 | `CageHunger.cs stay.Rate` | 没有依据 · 只能试玩 | 6 人起，满饱食分别撑 120、60、40 秒，再加原版 30 秒。开锁要 5 秒 | 记第三次被关的人有没有人去救 |
+| 逆风开笼快 25%，最短 1 秒 | `../RatLab.QoL/Rules/Rescue.cs Duration` | 没有依据 · 只能试玩 | 默认关。5 秒变 3.75 秒，厨师少走 4 米 | 开关各一局比救出数 |
+| 鼠夹最多夹 30 秒，按对 4 个方向自救 | `CaughtTrap.cs Duration` `BreakFree.cs Count` | 没有依据 · 只能试玩 | [《黎明杀机》捕兽夹][捕兽夹]每试一次 1.8 秒，最多 6 次。规则不同，只能看量级 | 记自救用几秒、等到队友几次 |
+| 判定在读条 40% 处出现 | `Rules/TimingWindow.cs Trigger` | 没有依据 · 只能试玩 | 太晚会放不下判定，短于 1.92 秒的读条不出判定 | 看玩家是不是一直盯着读条 |
+| 任务锁基准 30 秒，最多 60 秒 | `Settings/HostOptions.cs DefaultGoalLockSeconds` `Rules/GoalLockRules.cs MaxSeconds` | 没有依据 · 只能试玩 | 默认关 | 看锁定时鼠去救人还是干等 |
+| 选流派 8 秒，等客户端准备好最多 20 秒 | `ChefChoice.cs Window` `ChefChoice.cs Opening` | 没有依据 · 只能试玩 | 没有记录 | 记几次没选就用了抽到的那个 |
+| 房间默认 16 人，最多 32 人 | `../RatLab.QoL/Rules/Teams.cs DefaultSeats` `../RatLab.QoL/Rules/Teams.cs MaxSeats` | 没有依据 · 只能试玩 | [手册](../design.md#怎么分队)写明没有满员实测 | 看满员时的帧率和掉线 |
+| 每按两下拉扯一次，至少隔 0.2 秒，一次约 0.38 米 | `Rules/Struggle.cs NeedsPull` `Rules/RushPull.cs Interval` `Rules/RushPull.cs Distance` | 没有依据 · 只能试玩 | [旧记录](references.md#玩法参考)写明是试验值。0.475 × 0.8 = 0.38 | 看厨师会不会被拉离路线 |
+| 同一处 3 秒内只报一次，文字至少隔 4 秒 | `ServiceAlerts.cs QuietUntil` `ServiceAlerts.cs _nextNotice` | 没有依据 · 只能试玩 | 没有记录 | 问厨师漏看了几次 |
+| 微波炉搬与不搬各一半 | `Rules/Seating.cs moveOven` | 没有依据 · 只能试玩 | 没有记录。只在有扩建房时才抽 | 记玩家白跑储藏室几次 |
+| 三种酒瓶推倒时间为 1、1.25、1.5 倍 | `BottleWeight.cs grade` | 没有依据 · 只能试玩 | 困难原版 20 秒，最重 30 秒 | 看厨师赶来打断几次 |
+| 开笼绿区 0.3 秒，治疗绿区 0.4 秒 | `Rules/TimingWindow.cs CageOpen` `Rules/TimingWindow.cs healing` | 没有依据 · 在范围内 | [《黎明杀机》][检定]修机 1.1 秒 × 13% = 0.14，治疗 1.2 秒 × 15% = 0.18。这里宽一倍多 | 记第一次玩的人命中几次 |
+| 判定前 0.35 秒先响一声 | `Rules/TimingWindow.cs WarningLead` | 没有依据 · 在范围内 | 房主只定要先响（#13333）。0.35 秒是平均反应的 1.5 倍，到绿区还有 1.2 秒 | 重算 0.35 ÷ 0.231 |
+| 满 3 只鼠才有牧羊人 | `Rules/JobDraw.cs ChefPool` | 没有依据 · 在范围内 | 2 只鼠策反一只，就只剩一只对手 | 用 2、3 只鼠核对选项 |
+| 自己治伤 8 秒，队友治伤 4 秒，拆夹 4 秒 | `TrapSnare.cs SelfSeconds` `TrapSnare.cs TreatSeconds` `TrapSnare.cs HelpSeconds` | 房主 | [当时的记录](../history/verification-to-v53.md#练习房的分步救援与判定)写「玩家指定」，没有消息编号 | 请房主补一个编号 |
+| 开局给厨师 3 个流派选 | `ChefChoice.cs _offer` | 房主 | 保留三选一（#12973、#12978） | 查[房主的决定](../decisions.md) |
+| 任务锁每多一只鼠加 1/60 | `Rules/GoalLockRules.cs steps` | 推算 | 7 到 15 只共加 4 秒，4 ÷ 8 ÷ 30 = 1/60。8 只 31 秒、15 只 34 秒 | 重算 |
+| 技能鼠 3 个名额 | `Settings/HostOptions.cs DefaultSlots` | 推算 | 先锋、游侠、支援[每组一只](../history/party-v25/README.md#名额怎么分) | 看抽签结果 |
+| 双厕每边堵 4 件 | `Rules/TaskProgress.cs PerToilet` | 原版 | 原版困难档[堵一间要 4 件][规则] | 查原版数据 |
+
+## 地图
+
+| 名称和数值 | 代码 | 依据类别 | 依据 | 怎么核对 |
+| --- | --- | --- | --- | --- |
+| 血月变暗前灯光每秒闪 1.5 次 | `NativeStormCycle.cs ApplyWarningWave` | 没有依据 · 在范围内 | [网页无障碍标准][闪烁]要求每秒不超过 3 次。这只管预警灯，整个画面没评估过 | 玩家说晃眼就再放慢 |
+| 血月亮 22 秒，预警 1.5 秒，暗 14 秒 | `NativeStormCycle.cs LitDuration` `NativeStormCycle.cs WarningDuration` `NativeStormCycle.cs DarkDuration` | 没有依据 · 只能试玩 | 暗的时间占 37%。鼠能走 17 米 | 看鼠是否等天黑才动，厨师是否只能干等 |
+| 换图最多 16 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 只能试玩 | [手册](../design.md#怎么分队)写明，有意限制。为什么是 16 没写 | 满 16 人时看出生点和帧率 |
+| 等所有人建好图 15 秒 | `RoomSync.cs BuildTimeout` | 没有依据 · 只能试玩 | 没有低配电脑的加载记录 | 记最慢的一台用几秒 |
+| 拼房每格 3.6 米，墙高 2.9 米 | `RoomPlan.cs Step` `RoomPlan.cs WallHeight` | 没有依据 · 只能试玩 | 墙比厨师高 0.54 米。格距没有记录 | 量厨师和鼠过一格各几秒 |
+| 拼房门宽 1.8 米，鼠洞 0.65 × 0.42 米 | `RoomPlan.cs DoorWidth` `RoomPlan.cs HoleWidth` `RoomPlan.cs HoleHeight` | 没有依据 · 只能试玩 | 门是原版 1.20 的 1.5 倍，洞是原版 0.235 的 2.8 倍 | 看门口守不守得住 |
+| 重组图鼠洞宽 0.34 米 | `NativeRemix.cs HoleWidth` | 没有依据 · 只能试玩 | 约是原版 0.235 的 1.4 倍，没写原因 | 看鼠冲刺时会不会卡在洞边 |
+| 拼房隔墙 43% 开门、13% 开洞 | `RoomPlan.cs roll` | 没有依据 · 只能试玩 | 没有记录 | 数抽出来的图有几条路 |
+| 挑战图最多 4 人 | `RoomsPlugin.cs FullGame` | 没有依据 · 在范围内 | 鼠的出生点只错开三个位置，正好一厨三鼠 | 看 `BranchRound.cs` 的出生点 |
+| 宴厅两级跳台 0.68 和 1.36 米 | `NativeColossalBanquet.cs CatwalkTier1TopY` `NativeColossalBanquet.cs CatwalkTier2TopY` | 没有依据 · 在范围内 | 每级 0.68 米，在轻跳 0.49 和满跳 1.16 之间 | 还没实跳，要连跳两级 |
+| 洪灾跳板高 0.36、宽 0.54 米，最远隔 0.66 米 | `NativeFloodedBistro.cs StoneTopY` `NativeFloodedBistro.cs StoneFootprint` | 没有依据 · 在范围内 | 轻跳上得去。走着满跳能飞约 0.95 米 | 还没实跳，要来回各一趟 |
+| 打烊搬家坡高 0.99、宽 1.16 米 | `NativeClosingTime.cs RampHeight` `NativeClosingTime.cs RampWidth` | 没有依据 · 在范围内 | 低于原版 2 米摔晕高度。坡约 20°，跟失重厅的 19° 接近 | 厨师抱鼠走一遍 |
+| 失重厅坡高 1.00，浮桌 1.48，浮箱 1.10 米 | `NativeGravityAnomaly.cs RampHeight` `NativeGravityAnomaly.cs Float1TopY` `NativeGravityAnomaly.cs Float2TopY` | 推算 | 都低于[摔晕高度 2 米][规则]，最大一跳 0.48 米。[单人检查 73 项通过](../history/verification-to-v53.md) | 重跑失重厅检查 |
+| 头顶净空失重厅 2.90、镜厅 2.75，拼房门高 2.55 米 | `NativeGravityAnomaly.cs MinHeadroomY` `NativeMirrorHall.cs MinHeadroomY` `RoomPlan.cs DoorHeight` | 推算 | 都高过厨师的 2.36 米。三张图留的余量不一样，没写原因 | 重算 |
+| 洪水水面 0.095 米 | `NativeFloodedBistro.cs WaterY` | 推算 | 低于壁炉木柴 0.231 米。注释说也低于鼠眼，但没记鼠眼多高 | 站在水里看一眼 |
+| 宴厅两桌间过道 1.45 米 | `NativeColossalBanquet.cs TableEastCenter` `NativeColossalBanquet.cs TableWestCenter` | 推算 | 桌边相距 2.33 米，减去内侧椅子 0.88，比原版门宽 1.20 | 重算 |
+| 守住一扇门不能同时断掉铃、水槽、笼子中的两处 | `../RatLab.MapLoader/RoomFile.cs lost` | 推算 | 逐扇拿掉门重走一遍 | 跑拼房检查 |
+| 后廊门宽 1.32 米 | `NativeEastLoop.cs Width` | 实测 | 抱鼠直走时鼠心偏右 0.54 米，加鼠身 0.10，半宽要 0.64。原版 1.20 不够 | 厨师抱鼠直走穿门 |
+| 桌间隔断长 3.50、高 2.88 米，只留一个鼠洞 | `NativeDiningScreen.cs Add` | 实测 | [双端跑过](../history/verification-to-v53.md)，鼠能穿，厨师要绕 | 重跑 RoomsPair |
+| 扩建房每间 3 个铃位 | `NativeAnnex.cs Slots` | 实测 | 备货间和值班室的点都[实际跳上去按响过](../slot-review.md#早期两种房间的测量) | 重跑 AnnexJump |
+| 北廊、南门和重组图门宽 1.20 米 | `NativeNorth.cs OfficeWidth` `NativeSouth.cs Width` `NativeRemix.cs DoorWidth` | 原版 | 等于原版木门净宽。北廊前门做成 1.18 | 量原版门套 |
+| 随机大改只抽 16、17 号，各一半 | `NativeShortcutRoute.cs ReorderPool` | 房主 | 看不出改动的图不进池（#13314、#13409） | 查[房主的决定](../decisions.md) |
+
+## 引用核对
+
+全部在 2026-12-31 打开。wiki.gg 是《黎明杀机》官方维基，它写的是那边的现行数值。
+
+| 网页 | 原文里的数 | 对得上吗 |
+| --- | --- | --- |
+| [幽灵][幽灵]、[移动速度][移速] | 隐身 6 m/s，平时 4.6，显形最低 1.6。渐隐 1.5 秒，显形 3 秒。短冲一处写 1 秒，另一处写 1.1 秒。100% 指 4.0 m/s | 隐身三项对得上。短冲幅度和显形时长对不上 |
+| [Sprint Burst][冲刺爆发] | +50%，10.1.0 从 3 秒减到 2 秒，疲劳 60/50/40 秒 | 仓库没引用过，这次补的参照 |
+| [技能检定][检定] | 修机 1.1 秒、成功区 13%。治疗 1.2 秒、15% | 同上。提示音提前多久，页面没写 |
+| [捕兽夹][捕兽夹] | 每试一次 1.8 秒，16.67%，最多 6 次 | 同上 |
+| [《德州电锯杀人狂》2023-09-26 补丁][电锯] | 眩晕结束后免疫 10 秒 | 数对，起算点不同 |
+| Lion [Y4S1.3][Lion19]、[Y10S4.2][Lion25]、[Y11S3][Lion26] | 警告 3 → 1.5 → 1.4 秒，扫描 4 → 2 → 3 秒 | 监听接近，预警短很多 |
+| [Jackal Y10S2][Jackal] | 每次扫描从 2～5 个点减到 1 个 | [track-design](track-design.md) 引得对 |
+| [反应时间，Woods 等 2015][反应] | 1,469 人平均 231 毫秒，扣掉设备延迟 213 | 看到信号就按键的简单反应，局中会更慢 |
+| 网飞字幕指南[中文][字幕中]、[英文][字幕英] | 成人节目每秒 9 字、20 字符 | 看视频的上限，边玩边看会更慢 |
+| [WCAG 2.1 的 2.3.1][闪烁] | 一秒内不超过 3 次闪烁，或低于亮度和面积门槛 | 按次数算超了，亮度和面积没量 |
+
+**没核成的。** [chef-study](chef-study.md) 引的《黎明杀机》2021 年 3 月开发者说明打不开，它给的官方角色页上一个数字也没有，所以改用官方维基。《SCP 秘密实验室》官方维基和《守望先锋》的爱好者维基拒绝访问，这两款没有可引用的数。
+
+[三秒]: track-design.md#餐厅里三秒能走多远
+[规则]: ../../guide/data/goals.json
+[动作]: ../../guide/data/actions.json
+[输入]: ../../guide/data/inputs.json
+[幽灵]: https://deadbydaylight.wiki.gg/wiki/Philip_Ojomo
+[移速]: https://deadbydaylight.wiki.gg/wiki/Movement_Speed
+[冲刺爆发]: https://deadbydaylight.wiki.gg/wiki/Sprint_Burst
+[检定]: https://deadbydaylight.wiki.gg/wiki/Skill_Checks
+[捕兽夹]: https://deadbydaylight.wiki.gg/wiki/Evan_MacMillan
+[电锯]: https://www.txchainsawgame.com/hub/patch-notes-sept-26
+[Lion19]: https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/2cjUMC0cRyQTI0Huqt35xH/y4s13-designers-notes
+[Lion25]: https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/3HSeMj81P0CL3m0N8FS5tK/y10s42-patch-notes
+[Lion26]: https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/PONCuRt8LaCr3O31NkBQb/y11s3-designers-notes
+[Jackal]: https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/8dJbwMqIt5Y8lZgwJRjWZ/y10s2-designers-notes
+[反应]: https://www.frontiersin.org/articles/10.3389/fnhum.2015.00131/full
+[字幕中]: https://partnerhelp.netflixstudios.com/hc/en-us/articles/215986007-Chinese-Simplified-Timed-Text-Style-Guide
+[字幕英]: https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-USA-Timed-Text-Style-Guide
+[闪烁]: https://www.w3.org/WAI/WCAG21/Understanding/three-flashes-or-below-threshold.html

@@ -1,6 +1,8 @@
 """Check the standalone role cards with the same inputs as the offline guide."""
+import json
 from pathlib import Path
 import re
+from shutil import copytree
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -23,7 +25,7 @@ class RoleCardTests(unittest.TestCase):
             page = (Path(out) / "RatLab-Roles.html").read_text(encoding="utf-8")
         version = ElementTree.parse(build.HERE.parent / "Directory.Build.props").findtext(".//Version")
         self.assertIn("Rat Lab v" + version.removeprefix("0.0."), page)
-        self.assertNotRegex(page.replace(brand.favicon(), ""), r"<script|<link|\b(?:href|src)=|url\((?!#)|@import|\{\d[:}]|__[A-Z]+__")
+        self.assertNotRegex(page.replace(brand.favicon(), ""), r"<script|<link|\b(?:href|src)=(?!\"#)|url\((?!#)|@import|\{\d[:}]|__[A-Z]+__")
         duties, styles, names = role_cards.load_roster()
         roles = ["job." + job.lower() for job in duties] + ["job.none", "job.mole"]
         roles += ["style." + style.lower() for style in styles]
@@ -43,7 +45,7 @@ class RoleCardTests(unittest.TestCase):
                 details = "".join(card.find("details").itertext())
                 self.assertIn("默认初抽概率为世界、教皇、死神和天使各 2%，愚者 4%，太阳和月亮各 6%，命运之轮正位 12%、逆位 10%，高塔和恶魔各 3%，倒吊人 8%，魔术师 16%，恋人和星星各 12%", details)
                 self.assertIn("职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率", details)
-                self.assertIn("Roles & Tasks → Rat Roles → Tarot Reader → Draw chances", details)
+                self.assertIn("Roles & Tasks → Rat roles → Tarot Reader → Draw chances", details)
                 self.assertIn("0% 只禁直抽，100% 只抽该牌", details)
                 self.assertIn("恋人无搭档时补抽", details)
                 self.assertIn("other 14 faces with equal odds", details)
@@ -150,6 +152,32 @@ class RoleCardTests(unittest.TestCase):
                     if role == "style.exile":
                         notice = card.find(f"dl/dd/span[@class='{lang}']").text
                         self.assertIn("return notice" if en else "回场提示", notice)
+
+    def test_every_role_shows_its_own_drawing(self):
+        with TemporaryDirectory() as out:
+            build.build(out)
+            cards, guide = ((Path(out) / f"RatLab-{name}.html").read_text(encoding="utf-8") for name in ("Roles", "Guide"))
+        duties, styles, names = role_cards.load_roster()
+        drawn = ["job." + job.lower() for job in duties] + ["style." + style.lower() for style in styles] + ["job.mole"]
+        for role in drawn + ["job.none"]:
+            with self.subTest(role=role):
+                short, mark = role.split(".")[1], brand.role_mark(role)
+                self.assertEqual(cards.count(f'<symbol viewBox="0 0 128 128" id="{brand.role_id(role)}">'), 1)
+                self.assertEqual(cards.count(mark), 2)
+                self.assertIn(f'<label for="{short}">{mark}<span', cards)
+                self.assertIn(f'<h2 id="title-{short}">{mark}<span', cards)
+        ideas = json.loads(re.search(r'<script id="records" type="application/json">(.*?)</script>', guide, re.S)[1])["ideas"]
+        self.assertEqual({idea["name"]: idea["icon"] for idea in ideas if "icon" in idea},
+                         {names[role][0]: brand.role_mark(role) for role in drawn})
+        self.assertEqual(sorted(re.findall(r'<symbol [^>]*id="([^"]+)"', guide)), sorted(map(brand.role_id, drawn)))
+
+    def test_a_missing_or_surplus_drawing_stops_the_build(self):
+        for name, change in (("job.scout.svg", Path.unlink), ("job.retired.svg", Path.touch)):
+            with self.subTest(file=name), TemporaryDirectory() as folder:
+                art = Path(copytree(brand.ROLE_ART, Path(folder) / "roles"))
+                change(art / name)
+                with patch.object(brand, "ROLE_ART", art), self.assertRaisesRegex((FileNotFoundError, ValueError), re.escape(name)):
+                    build.build(Path(folder) / "out")
 
     def basics(self, changes=()):
         """Render the shared rules, optionally from edited game sources."""

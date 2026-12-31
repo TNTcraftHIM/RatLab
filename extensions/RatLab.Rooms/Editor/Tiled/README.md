@@ -1,6 +1,6 @@
 # 用 Tiled 画一张自定义挑战地图
 
-在 Rat Lab 的**自制地图**中，你可以用 6 × 4 格重新安排八个房区。挑战供 2–4 人游玩，含一名真人厨师。两项任务是连续敲响服务铃和让厨房水槽溢水。
+在 Rat Lab 的**自制地图**中，你可以用 6 × 4 格重新安排八个房区。挑战供 2～4 人游玩，含一名真人厨师。两项任务是连续敲响服务铃和让厨房水槽溢水。
 
 试着用一个鼠洞改变追逐路线。用 Tiled 打开[折返廊](Switchback.tmj)，在 Holes 层删除 B2 和 C2 之间的点 (192, 144)，另存副本。把原图和副本依次导入[离线编辑器](../room-editor.html)，点「试守」，目标选服务铃，守门选 D1–E1。无人守门时，两张图都只要 6 步。这个门被守住后，原图仍需 6 步，封洞的副本要走 8 步。
 
@@ -57,7 +57,7 @@
 
 ## 文件范围
 
-导入要求 UTF-8 编码、最多 64 KiB、1.x 字符串格式版本的 Tiled JSON 地图。每格是边长 2–4096 的偶数像素正方形。使用上述 11 个对象层，图层名和点名区分大小写。保留图层和对象可见，取消图层偏移、视差变化和对象旋转。对象与图层分别使用唯一正整数编号。建议从样例或编辑器导出的模板开始。[Tiled JSON 格式](https://doc.mapeditor.org/en/stable/reference/json-map-format/) · [官方格式源文档](https://github.com/mapeditor/tiled/blob/master/docs/reference/json-map-format.rst)
+导入要求 UTF-8 编码、最多 64 KiB、1.x 字符串格式版本的 Tiled JSON 地图。每格是边长 2～4096 的偶数像素正方形。使用上述 11 个对象层，图层名和点名区分大小写。保留图层和对象可见，取消图层偏移、视差变化和对象旋转。对象与图层分别使用唯一正整数编号。建议从样例或编辑器导出的模板开始。[Tiled JSON 格式](https://doc.mapeditor.org/en/stable/reference/json-map-format/) · [官方格式源文档](https://github.com/mapeditor/tiled/blob/master/docs/reference/json-map-format.rst)
 
 其他 Tiled 地图需要先整理为上述子集。转换器不加载图片、模板、瓦片集、脚本或外部文件。瓦片层、图像层、组、额外对象形状、自定义属性、类、编辑器导出目标和不认识的字段会触发错误。只在页面选择自己要读的文件即可。来自社区的地图可先在离线编辑器检查，再重新导出标准模板。
 
@@ -73,7 +73,7 @@ Click **Export Practice.room** to download the game file. Keep a backup of your 
 
 **Multiplayer.** Everyone installs the same full package. Only the host needs to save the file at `BepInEx/config/RatLab/Layouts/Practice.room` in the multiplayer game folder. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, open **F8 → Mod status** and check all six plugin versions for each player. Under **Maps & Rooms**, set **Map source** to **Custom maps** and **Room map** to **Host drawing**. Replacing the file takes effect next round.
 
-**Versus Roles** and **Task variants** pause automatically during the challenge. Returning to the restaurant restores your settings. If the file is missing or invalid, or a player fails to confirm the map, the round uses the original restaurant and its saved settings.
+**Versus roles** and **Task variants** pause automatically during the challenge. Returning to the restaurant restores your settings. If the file is missing or invalid, or a player fails to confirm the map, the round uses the original restaurant and its saved settings.
 
 Use a finite orthogonal 6 × 4 map with square tiles. Place three unnamed one-tile rectangles on each layer A through H. Put unnamed points at shared edge midpoints on Doors or Holes. Use the Stations layer for Bell, Valve and the optional fixed Nest and Cage markers. Tile A1 is at the top left. The vertical coordinate increases downwards. Tiled uses pixel positions for this orientation. A 128-pixel tile puts E1 at (576, 64) and the E1–E2 boundary at (576, 128).
 

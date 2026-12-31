@@ -143,7 +143,7 @@ public sealed partial class TrioProbe
             _ => "厨房和洗手间同时放水"
         };
         string brief = $"{line} · {seconds}/8 秒";
-        string plan = mask == 0 ? "打开厨房和洗手间的水龙头，同时放水累计 0/8 秒。关水暂停，重开继续。" : brief;
+        string plan = mask == 0 ? "打开厨房和洗手间的水龙头，同时放水累计 0/8 秒。关水暂停，重开继续" : brief;
         if (Pages[1].GoalText.text.Split('\n')[0] != "• " + plan || !Screen.TodoText.text.Split('\n').Contains("• " + brief))
             return false;
         if (step != null)

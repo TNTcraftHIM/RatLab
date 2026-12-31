@@ -70,12 +70,13 @@ INLINE = re.compile(
 )
 REFERENCE = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)")
 HTML_LINK = re.compile(r"""<(?:a|img)\b[^>]*?\s(?:href|src)\s*=\s*(["'])(.*?)\1""", re.I)
+EXPLICIT = re.compile(r"""<a\b[^>]*?\s(?:id|name)\s*=\s*(["'])(.+?)\1""", re.I)
 CODE = re.compile(r"(?<![\\`])(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 PUNCTUATION = re.compile(r"[^\w\s-]")
 
 
 def markdown_index(text):
-    anchors, links = set(), []
+    anchors, explicit, links = set(), set(), []
     fence = previous = ""
     for number, line in enumerate(text.splitlines(), 1):
         line = re.sub(r"^(?: {0,3}> ?)+", "", line)
@@ -98,6 +99,7 @@ def markdown_index(text):
         if reference := REFERENCE.match(plain):
             links.append((number, reference[1].strip("<>")))
         links.extend((number, match[2]) for match in HTML_LINK.finditer(plain))
+        explicit.update(match[2].lower() for match in EXPLICIT.finditer(plain))
 
         atx = re.match(r"^ {0,3}#{1,6}\s+(.+)", plain)
         if atx:
@@ -118,7 +120,7 @@ def markdown_index(text):
             suffix += 1
             slug = f"{base}-{suffix}"
         anchors.add(slug)
-    return anchors, links
+    return anchors | explicit, links
 
 
 def link_error(source, link, targets, documents):

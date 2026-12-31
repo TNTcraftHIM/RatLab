@@ -31,7 +31,9 @@ background:var(--paper);color:var(--navy)}
 main{max-width:1000px;margin:auto;padding:26px 24px 0}
 section{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative}
 section>label{display:grid;place-items:center;align-self:start;min-height:46px;padding:4px;border:1px solid var(--line);
-border-radius:12px;background:var(--white);font-weight:700;line-height:1.22;text-align:center;overflow-wrap:anywhere}
+border-radius:12px;background:var(--white);font-weight:700;line-height:1.22;text-align:center;overflow-wrap:anywhere;gap:3px}
+.role-icon{flex:none;width:36px;height:36px}
+h2 .role-icon{width:52px;height:52px}
 section>label:hover{border-color:var(--navy)}
 input:checked+label{background:var(--accent);border-color:var(--accent)}
 input:focus-visible+label{outline:3px solid var(--teal);outline-offset:2px}
@@ -61,6 +63,9 @@ footer{max-width:1000px;margin:26px auto 0;padding:14px 24px 26px;font-size:14px
  article{grid-area:1/4/-1/5;margin:0 0 0 26px}
  .basics{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
 }
+@media(min-width:561px) and (max-width:789px){
+ section>label{grid-auto-flow:column;justify-content:center;gap:8px}
+}
 @media(max-width:560px){
  .site .bar{padding-bottom:8px}
  .site h1{flex:1 1 40%}
@@ -69,7 +74,8 @@ footer{max-width:1000px;margin:26px auto 0;padding:14px 24px 26px;font-size:14px
  .site .holes{padding-inline:14px}
  main{padding:16px 14px 0}
  section{gap:6px}
- section>label{font-size:clamp(13.5px,3.85vw,16px)}
+ section>label{font-size:clamp(13.5px,3.85vw,16px);gap:1px}
+ section>label .role-icon{width:30px;height:30px}
  .action{font-size:17px}
  dl{gap:8px 12px}
  .basics dt{max-width:5em}
@@ -78,6 +84,7 @@ footer{max-width:1000px;margin:26px auto 0;padding:14px 24px 26px;font-size:14px
 </style>
 </head>
 <body>
+__ROLE_ART__
 <input type="radio" name="language" id="zh" checked>
 <input type="radio" name="language" id="en">
 <input type="radio" name="input" id="kb" checked>

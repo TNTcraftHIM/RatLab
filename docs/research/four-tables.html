@@ -129,7 +129,7 @@ const state={layout:'final',mode:'rat',start:'oven',trip:'alarm',lang:typeof loc
 const t=(zh,en)=>state.lang==='zh'?zh:en;
 const text=(id,zh,en)=>$(id).textContent=t(zh,en);
 const name=()=>({
-  stock:t('原厅','Original'),final:t('四桌换位','Four-table shuffle'),
+  stock:t('原厅','Original'),final:t('四桌换位','Four-Table Shuffle'),
   rat:t('老鼠取牌','Rat to table'),chef:t('厨师绕笼','Chef patrol'),alarm:t('去警报器','To alarm'),lane:t('绕笼近看','Cage close-up'),
   oven:t('厨房炉前','Kitchen'),PC:t('电脑旁','Office'),store:t('储藏室炉前','Storage')
 });
@@ -250,7 +250,7 @@ function redraw(){
   const {layout,mode,start,lang}=state,chef=mode==='chef',moved=layout==='final',close=chef&&state.trip==='lane';
   document.documentElement.lang=t('zh-CN','en');
   $('lang').textContent=t('English','中文');
-  text('title','四桌换位（试验）','Four-table shuffle (test)');
+  text('title','四桌换位（试验）','Four-Table Shuffle (test)');
   document.title=$('title').textContent+t(' · 餐厅路线对照',' · Restaurant routes');
   text('tag','静态路线推演','Static route study');
   text('lead','北窗前两张圆桌，靠过道的那张可从两边踩椅上桌。预订牌和笼位每局另抽。','Two round tables sit by the north windows. Jump onto the one by the aisle from either chair. The game picks the reserved sign and cage locations separately each round.');

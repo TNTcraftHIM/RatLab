@@ -139,13 +139,14 @@ function recipes(mode) {
     .map((idea) => {
       const tag = ideaGroup(idea);
       if (mode !== modes[0] && mode !== tag) return "";
-      const { name, title = name, query: term, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool } = idea;
+      const { name, title = name, query: term, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool, icon = "" } = idea;
       const category = job ? job.group + " · " + job.position : chefAlly ? "策反身份" :
         chefStyle ? "厨师流派" : chefTool ? chefTool + "工具" : "";
       return (
         '<div class="idea"><span class="tag">' +
         esc(category ? tag + " · " + category : tag) +
         "</span><h2>" +
+        icon +
         esc(title) +
         "</h2><p>" +
         esc(play) +
@@ -189,7 +190,7 @@ function updateTugEstimate() {
   const count = $("fighterTugs");
   $("tugResult").textContent = count.validity.valid
     ? "同一次被抱需完成 " + count.valueAsNumber / 2 + " 组，每组 2 次有效按键。"
-    : "请输入 " + count.min + "–" + count.max + " 之间的偶数。";
+    : "请输入 " + count.min + "～" + count.max + " 之间的偶数。";
 }
 $("tugEstimate").oninput = updateTugEstimate;
 updateTugEstimate();
@@ -295,16 +296,16 @@ function jobRange(item, rats, count, allJobs, enabled = defaultJobs) {
   const { job } = item;
   if (!enabled.includes(item)) return "已关";
   if (rats === 1 && job.needsTeammate) return "0";
-  if (allJobs && rats < enabled.length) return "0–1";
+  if (allJobs && rats < enabled.length) return "0～1";
   if (count === 0 || (rats === 1 && job.group !== "游侠")) return "0";
   if (count < enabled.length) {
     const teamSize = enabled.filter((r) => r.job.group === job.group).length;
-    return Math.floor(count / teams.length) >= teamSize ? "1" : "0–1";
+    return Math.floor(count / teams.length) >= teamSize ? "1" : "0～1";
   }
   if (!job.repeatable) return "1";
   const extra = (count - enabled.length) / repeatable.length;
   const min = 1 + Math.floor(extra);
-  return Number.isInteger(extra) ? String(min) : min + "–" + (min + 1);
+  return Number.isInteger(extra) ? String(min) : min + "～" + (min + 1);
 }
 
 // Skill rotation never changes the player's roster slot.
@@ -393,10 +394,10 @@ function simulate() {
     '<span data-duty="' + esc(duty) + '">' + esc(duty) + " " + roster.filter((r) => r.job.group === duty).length + "</span>"
   ).join("") + '<span class="plain-rat">普通鼠 ' + ordinary + '</span>';
   $("jobs").innerHTML = teams.flatMap((team) => team.map((item) => {
-    const { name, job } = item;
+    const { name, job, icon } = item;
     const count = roster.filter((r) => r === item).length;
     return (
-      '<tr><th scope="row">' + esc(name) + '</th><td><span data-duty="' + esc(job.group) + '">' +
+      '<tr><th scope="row">' + icon + esc(name) + '</th><td><span data-duty="' + esc(job.group) + '">' +
       esc(job.group) + "</span> " + esc(job.position) + "</td>" +
       '<td class="range">' + jobRange(item, rats, roster.length, allJobs, enabled) + '</td><td class="example">' + count + "</td>" +
       '<td class="action">' + esc(job.action) + '</td><td class="effect">' + esc(job.effect) + "</td></tr>"

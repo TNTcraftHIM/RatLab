@@ -15,7 +15,7 @@ internal static partial class Scenarios
             Draw(title + "+") && watch.Value == 7, "the Warden page raises the default 0.6 s by one tenth");
         SokLoc.instance.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Warden") && UiProbe.Buttons.Contains("Back to Chef Styles") &&
+        Require(UiProbe.Notes.Contains("Warden") && UiProbe.Buttons.Contains("Back to Chef styles") &&
             UiProbe.Steps[english] == 7 && UiProbe.Scales[english] == 10 &&
             Draw(english + "-") && watch.Value == 6, "the English alert control keeps the same units and setting");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";

@@ -62,7 +62,7 @@ function Test-SinkRecords {
         $single = "去$($places[$other])开水龙头 · 0/8 秒"
         $closed = "去$($places[$first])开水龙头 · $saved/8 秒"
         if ($pages.Count -ne 5 -or
-            $pages[0] -cne 'SINK-PAGE step=opening mask=0 seconds=0 plan=打开厨房和洗手间的水龙头，同时放水累计 0/8 秒。关水暂停，重开继续。 short=厨房和洗手间同时放水 · 0/8 秒' -or
+            $pages[0] -cne 'SINK-PAGE step=opening mask=0 seconds=0 plan=打开厨房和洗手间的水龙头，同时放水累计 0/8 秒。关水暂停，重开继续 short=厨房和洗手间同时放水 · 0/8 秒' -or
             $pages[1] -cne "SINK-PAGE step=single mask=$startMask seconds=0 plan=$single short=$single" -or
             $pages[2] -cne 'SINK-PAGE step=both mask=3 seconds=2 plan=两边都在放水 · 2/8 秒 short=两边都在放水 · 2/8 秒' -or
             $pages[3] -cne "SINK-PAGE step=closed mask=$stopMask seconds=$saved plan=$closed short=$closed" -or

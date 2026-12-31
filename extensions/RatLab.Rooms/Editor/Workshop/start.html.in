@@ -96,7 +96,7 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
     <div class="lang"><label for="zh" lang="zh-CN">中文</label><label for="en" lang="en">English</label></div>
   </div>
   <div class="row"><div><h1>[[自制地图 || Custom maps]]</h1>
-    <p>[[为 2–4 人画一张 6 × 4 的地图，试守一扇门，看看鼠怎样绕去敲铃和开水阀。 ||
+    <p>[[为 2～4 人画一张 6 × 4 的地图，试守一扇门，看看鼠怎样绕去敲铃和开水阀。 ||
       Draw a 6 × 4 map for 2–4 players. Guard a door and see how the rats get around it to the bell and the sink.]]</p></div>
     <a class="btn start" href="room-editor.html">[[打开编辑器 || Open the editor]]　↗</a>
   </div>
@@ -116,7 +116,7 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
     Copy a <code>.room</code> file and rename the copy to <code>Practice.room</code>. Back up your old map first.]]</span></div>
   <div class="grid">
     <section class="run host">
-      <h3>[[和朋友玩　·　2–4 人 || With friends · 2–4 players]]</h3>
+      <h3>[[和朋友玩　·　2～4 人 || With friends · 2–4 players]]</h3>
       <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
       <ol>
         <li>[[全员安装同一份完整包。房主选择原版餐厅对抗，人数含一名真人厨师。在大厅按 <kbd>F8</kbd> →“模组状态”，逐人核对六个插件的版本。 ||
@@ -126,7 +126,7 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
         <li>[[在大厅按 <kbd>F8</kbd> 打开“地图与房间”。“地图来源”选<strong>自制地图</strong>，“拼房地图”选<strong>房主自带图</strong>。 ||
           In the lobby, press <kbd>F8</kbd> and open <strong>Maps & Rooms</strong>. Set <strong>Map source</strong> to <strong>Custom maps</strong> and <strong>Room map</strong> to <strong>Host drawing</strong>.]]</li>
         <li>[[照常开局。进入挑战后，本局暂停“职业对抗”和“任务异化”。切回餐厅后沿用原设置。 ||
-          Start as usual. The challenge pauses <strong>Versus Roles</strong> and <strong>Task variants</strong> for that round. Your settings come back when you return to the restaurant.]]</li>
+          Start as usual. The challenge pauses <strong>Versus roles</strong> and <strong>Task variants</strong> for that round. Your settings come back when you return to the restaurant.]]</li>
       </ol>
     </section>
     <section class="run">
@@ -153,7 +153,7 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
   </div>
   <details>
     <summary>[[手绘整张图，还是在原餐厅里改？ || Draw a whole map, or change the original restaurant?]]</summary>
-    <p>[[想用工坊画整张图，“地图来源”选“自制地图”，再选“房主自带图”。想用原版房间组成环线，“地图来源”选“原版餐厅”，“餐厅布局”选“原房重组挑战”。两种短局都限 2–4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。 ||
+    <p>[[想用工坊画整张图，“地图来源”选“自制地图”，再选“房主自带图”。想用原版房间组成环线，“地图来源”选“原版餐厅”，“餐厅布局”选“原房重组挑战”。两种短局都限 2～4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。 ||
       To play a map drawn here, set <b>Map source</b> to <b>Custom maps</b> and choose <b>Host drawing</b>. For a loop of original rooms, set <b>Map source</b> to <b>Original restaurant</b> and <b>Restaurant layout</b> to <b>Remix challenge</b>. Both are short games for 2–4 players with two fixed tasks. Just pick the challenge. Your restaurant presets are kept.]]</p>
     <p>[[想保留原版任务和整局流程，在“餐厅布局”里选“单间扩建”，可以增加一间房和一条近路，职业与任务两个开关可分别设置。 ||
       To keep the original tasks and a full game, choose <b>Add a room</b> under <b>Restaurant layout</b>. It adds one room and a shortcut. Roles and tasks keep their own switches.]]</p>
@@ -179,7 +179,7 @@ document.getElementById(/^zh\b/i.test(navigator.language) ? "zh" : "en").click()
     <p>[[两张手绘样例在先前的同机双端测试中都完成了敲铃和水槽溢水。客机本地留着另一张图，两局都按房主当局的图纸游玩，原文件保持不变。 ||
       In earlier tests with two copies of the game on one PC, both hand-drawn samples were finished, with the bell rung and the sink overflowed. The guest kept a different local map. Both rounds used the host's map, and no file was changed.]]</p>
     <p>[[试跑传菜窗时，从 A2 向东穿过 B2–C2，再从 E2 向北穿门，跳上 E1 铃桌。先前测试只连续走过这条路线，其余机关从附近开始操作。换图或跨电脑游玩时，建议双方各走一遍。 ||
-      In Serving hatch, the test ran east from A2 through B2–C2, north through the door at E2 and up onto the bell table at E1. That was the only route walked from end to end. The other spots were tested from close by. On a new map or across two PCs, have both sides walk it once.]]</p>
+      In Serving Hatch, the test ran east from A2 through B2–C2, north through the door at E2 and up onto the bell table at E1. That was the only route walked from end to end. The other spots were tested from close by. On a new map or across two PCs, have both sides walk it once.]]</p>
   </details>
   <footer><span>[[请完整解压后使用。编辑器离线运行，导出后再关闭页面。 || Extract the whole kit first. The editor works offline. Export your map before closing the page.]]</span>[[<a href="开始与试图.txt">纯文字说明</a> || <a href="Start here.txt">Plain-text guide</a>]]<a href="TwinLocks.html">[[双闸回廊中英路线卡 || Twin Locks route card]]</a><a href="Tiled/README.md">[[Tiled 模板规范 || Tiled template rules]]</a></footer>
 </main>

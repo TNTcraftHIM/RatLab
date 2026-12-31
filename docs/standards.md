@@ -2,7 +2,7 @@
 
 命名、分层、数值、文案、界面、出错处理和提交，都按这一页写。每条规则写明原因、依据和怎么查。「人看」指还没有脚本能可靠判断，评审时由人核对。
 
-代码里已经占多数的写法，只要说得通就沿用。要改规则，先改这一页，再改代码。外部资料都在 2026-12-31 打开核对过，后面的日期是原文标的更新日或版本。「房主」后面的编号见[房主的决定](decisions.md)。
+代码里已经占多数的写法，只要说得通就沿用。要改规则，先改这一页，再改代码。外部资料都在 2026-12-31 打开核对过，后面的日期是原文标的更新日或版本。「房主」指项目作者 TNTcraft，后面的 `#编号` 是内部讨论的消息号，见[房主的决定](decisions.md)。
 
 ## 分层与职责
 
@@ -34,7 +34,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 正式插件的 GUID 写 `ratlab.模块名`，全小写，发布后不改。`ratlab.` 只留给本仓库的正式插件，示例用 `example.` 开头 | 依赖和大厅核对都按 GUID 认插件，大厅还把 `ratlab.` 开头的当成自己的模块 | [BepInEx 插件入门](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html)，无日期。它建议反写域名，但不强制 | 人看 |
-| 设置的节名和键名用英文 `PascalCase`。时长以单位结尾，整秒用 `Seconds`，十分之一秒用 `Tenths`，冷却用 `Cd`。其他单位写进这项设置的说明 | 有人直接改配置文件，键名要看得出填几 | [BepInEx 配置教程](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/4_configuration.html)，无日期。`Cd` 是现有多数写法 | 人看 |
+| 设置的节名和键名用英文 `PascalCase`。新键的时长以单位结尾，整秒用 `Seconds`，十分之一秒用 `Tenths`，冷却用 `Cd`。其他单位写进这项设置的说明。早先没写单位的键照旧，不为统一去改名 | 有人直接改配置文件，键名要看得出填几 | [BepInEx 配置教程](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/4_configuration.html)，无日期。`Cd` 是现有多数写法 | 人看 |
 | `Job`、`ChefStyle`、`TarotCard` 的成员名和 `Tuning` 的字段名就是设置键，改名等于改键 | 改了名，玩家存的旧设置就读不到了 | [发布后如何维护扩展](api.md#发布后如何维护扩展) | 人看。代码和测试都用 `nameof`，一起改名时测试照样通过 |
 | 词表键写成 `分组.用连字符的名字`，全小写。`ratlab.` 开头的键同时是联机警报的编号，不能单独改 | 同组的词排在一起，也不会撞名 | 现有写法 | `eng/test_localization.py` 查字符和重复，分组由人看 |
 
@@ -43,6 +43,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 一样东西在一种语言里只有一个名字，名词对照见[词汇表](localization.md#职业用语与显示位置) | 玩家要靠名字喊话和查手册 | 房主 #13433，[Apple 写作指南](https://developer.apple.com/design/human-interface-guidelines/writing)，2025-12-16 | 人看 |
+| 新职业先定英文名，要是真的职业、职位、幻想游戏里的职业，或者一个现成的单词，例如 Medium、Warden、Shaman、Wisp。再倒推中文名，一眼能懂就好，不为整齐硬加后缀 | 现成的词自带人物感，也不会各叫各的 | 房主 #14268、#14269、#14272 | 人看 |
 | 同一个菜单里的选项，中文和英文都不能重名。词表里两行完全相同时，说明为什么要两行 | 重名的选项分不出差别 | 同上 | 人看 |
 | 代码里的名字可以和显示名不同，例如 `Fighter` 显示为「格斗家」。界面上不出现代码名、错误码和设置键。要玩家自己放的文件名和目录可以写 | 玩家看不懂，也没法照着做 | [Windows 应用文案](https://learn.microsoft.com/en-us/windows/apps/design/style/writing-style)，2026-06-27 | 人看 |
 
@@ -59,7 +60,7 @@
 | 同一个量只写一处，别处引用它 | 改了一处漏一处，两边就对不上 | [模块划分的依据](research/agent-engineering.md#模块划分和评审的依据) | 人看 |
 | 改数值时，沿一次操作核对单位、计时起点和收发两端 | 单位差十倍、计时起点不同，只看一处看不出来 | 现有写法 | `tests/RatLab.Tests` 和 `guide/test_budget.py` 核对默认值 |
 
-每个常量的来源正在逐项登记，会写进 `docs/research/numbers.md`。
+玩家能感觉到的数，来源都登记在[数值从哪来](research/numbers.md)。改数时同一次提交改那一行。
 
 ## 文案
 
@@ -68,12 +69,12 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 只写玩家现在能做什么、结果是什么，不解释原理 | 对局里没时间读 | 房主 #13139，[微软十条要点](https://learn.microsoft.com/en-us/style-guide/top-10-tips-style-voice)，2026-10-15 | 人看 |
-| 中文用全角标点。中文和英文、数字、按键之间空一格。填人名、职业名或地名的参数两边不空 | 混排时看得清，名字读起来又是一句话 | [W3C 中文排版需求](https://www.w3.org/TR/clreq/)，2026-11-04 草案 | 能用脚本查，还没加 |
+| 中文用全角标点。中文和英文、数字、按键之间空一格。填人名、职业名或地名的参数两边不空 | 混排时看得清，名字读起来又是一句话 | [W3C 中文排版需求](https://www.w3.org/TR/clreq/)，2026-11-04 草案 | 词表由 `eng/test_localization.py` 查。全角标点，以及不带数字格式的参数该不该空格，由人看 |
 | 对局提示的中文句末不加句号。设置说明写成完整句子，加句号 | 提示一闪而过，少一个符号就少读一点 | [Netflix 简中字幕规范](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215986007)，2025-07-04 | 人看 |
 | 英文的完整句子加句点，标签和按钮不加 | 有没有句点能区分说明和标签 | [Windows 应用文案](https://learn.microsoft.com/en-us/windows/apps/design/style/writing-style)，2026-06-27 | 人看 |
 | 英文只大写第一个词。职业、牌、模块和地图的名字算专名，可以每个词大写，同一张列表里只用一种 | 全站只认一种写法，玩家扫得快 | [微软大小写规则](https://learn.microsoft.com/en-us/style-guide/capitalization)，2026-10-15 | 人看 |
-| 用阿拉伯数字。数字范围中文用 `～`，英文用 `–`。负数用 `−`，倍数用 `×` | 减号、连字符和范围号长得像，容易读错 | [微软数字规则](https://learn.microsoft.com/en-us/style-guide/numbers)，2026-10-15。[微软简中指南](https://aka.ms/chinese-simplified-styleguide)，2024 | 能用脚本查，还没加 |
-| 秒数中文写「3 秒」，英文写 `3s`。并列的两段用 ` · ` 隔开，两边各一个空格 | 同一种信息每次长得一样 | 现有写法 | 能用脚本查，还没加 |
+| 用阿拉伯数字。数字范围中文用 `～`，英文用 `–`。负数用 `−`，倍数用 `×` | 减号、连字符和范围号长得像，容易读错 | [微软数字规则](https://learn.microsoft.com/en-us/style-guide/numbers)，2026-10-15。[微软简中指南](https://aka.ms/chinese-simplified-styleguide)，2024 | 词表由 `eng/test_localization.py` 查，网页和文档由人看 |
+| 秒数中文写「3 秒」，英文写 `3s`。并列的两段用 ` · ` 隔开，两边各一个空格 | 同一种信息每次长得一样 | 现有写法 | 词表由 `eng/test_localization.py` 查，网页和文档由人看 |
 
 ## 界面
 

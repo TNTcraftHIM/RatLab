@@ -3,7 +3,7 @@ import csv
 from html import escape
 import re
 
-from brand import switch_defaults
+from brand import reject_spare_art, role_art, role_mark, switch_defaults
 from budget import HERE, chef_styles, rat_duties
 
 ADVANCED = HERE.parent / "src/RatLab.Advanced"
@@ -27,8 +27,8 @@ def load_roster():
     return rat_duties(draw), chef_styles(draw), translations("roles.tsv")
 
 
-def keycaps(entries):
-    """The first sentence in the input catalog gives both default bindings."""
+def bindings(entries):
+    """The first sentence in the input catalog gives both default bindings, as (keyboard, gamepad) in each language."""
     inputs = {row["id"]: row["detail"] for row in entries}
     en = {"空格": "Space", "左 Shift": "Left Shift", "鼠标左键": "Left click", "鼠标右键": "Right click",
           "方向键右": "D-pad Right"}
@@ -40,11 +40,14 @@ def keycaps(entries):
         if not match:
             raise ValueError(f"Missing default bindings for {action}: {first}")
         kb, pad = match[1], match[2].replace("／", " / ")
-        controls[action] = tuple(
-            f'<kbd><span class="key">{escape(mapping.get(kb, kb))}</span>'
-            f'<span class="pad">{escape(mapping.get(pad, pad))}</span></kbd>' for mapping in ({}, en)
-        )
+        controls[action] = tuple((mapping.get(kb, kb), mapping.get(pad, pad)) for mapping in ({}, en))
     return controls
+
+
+def keycaps(entries):
+    """Both devices in one key. The page shows the half the reader picked."""
+    return {action: tuple(f'<kbd><span class="key">{escape(kb)}</span><span class="pad">{escape(pad)}</span></kbd>'
+                          for kb, pad in pair) for action, pair in bindings(entries).items()}
 
 
 def text(pair, *args):
@@ -87,6 +90,44 @@ def chef_times(presets):
             raise ValueError("Expected increasing starting rat counts")
         times.extend((first * (width - i) + last * i + width // 2) // width for i in range(width))
     return times + [presets[-1][1]]
+
+
+def intro_actions(role):
+    """RoleIntro.UpdateText uses slots 0 and 1 for these bindings and 2 and 3 for the numbers below."""
+    return {
+        "job.none": ("ShowTodo", "Interact_Use"),
+        "job.glider": ("Jump", "Sprint"),
+        "job.wisp": ("Sprint",),
+        "job.trickster": ("Taunt", "Sprint"),
+        "style.hunter": ("Sprint", "Interact_Use"),
+        "style.scarecrow": ("Sprint", "Interact_Use"),
+        "style.cloak": ("Sprint", "Interact_Use"),
+        "style.gunslinger": ("Sprint", "Interact_LMB"),
+        "style.gambler": ("Sprint", "Interact_Use"),
+    }.get(role, ("Sprint" if role.startswith("style.") else "Taunt",))
+
+
+def intro_numbers(values):
+    reward = int(source_value("DuelSupply.cs", r"RewardRounds\s*=\s*(\d+);"))
+    chase = float(source_value("Rules/GambleRules.cs", r"\bChaseSeconds\s*=\s*([.\d]+)"))
+    interval = values["HuntIntervalTenths"] / 10
+    return {
+        "job.fighter": (values["Stamina"],),
+        "job.fighter.tip": (values["FighterTugs"],),
+        "job.magician": (values["SwapCost"],),
+        "job.wisp": (values["WispOpacity"],),
+        "style.gambler": (values["GambleRange"],),
+        "style.gambler.tip": (values["GambleSeconds"], chase),
+        "job.wildcard": (values["RotationSeconds"],),
+        "style.listen.tip": (values["ListenFollow"],),
+        "style.shepherd.tip": (values["MoleSwapTenths"] / 10,),
+        "style.hunter": (values["HuntSeconds"],),
+        "style.hunter.tip": (interval, 2 * interval),
+        "style.gunslinger": (values["DuelSeconds"], values["DuelShots"]),
+        "style.gunslinger.tip": (values["DuelStunTenths"] / 10, reward),
+        "style.exile": (values["ExileSeconds"],),
+        "style.exile.tip": (values["ExileMissCost"],),
+    }
 
 
 def row(heading, value):
@@ -168,56 +209,27 @@ def render_roles(inputs, roster):
     zh, en = names["style.shepherd"]
     rats["job.mole"] = (f"{zh}策反后", f"Recruited by {en}")
     chefs = {"style." + style.lower(): names["job.chef"] for style in styles}
+    reject_spare_art([*rats, *chefs])
 
     rules = source_value("Rules/SkillRules.cs", r"CanUseInCage\([^)]*\)\s*=>\s*([^;]+);")
     cage = re.findall(r"Job\.(\w+)", rules)
     if set(cage) != {"Medium", "Magician", "Tarot"}:
         raise ValueError("Update the caged role instructions to match CanUseInCage")
     values = tuning_defaults()
-    reward = int(source_value("DuelSupply.cs", r"RewardRounds\s*=\s*(\d+);"))
-    chase = float(source_value("Rules/GambleRules.cs", r"\bChaseSeconds\s*=\s*([.\d]+)"))
     reach = float(source_value("RatStatus.cs", r"const float Reach\s*=\s*([.\d]+)f;"))
     if not (values["GlideSprint"] and values["WispOpacity"] and values["MoleBoost"]):
         raise ValueError("Default actions changed. Check the alternate prompts in RoleIntro.UpdateText")
 
-    # RoleIntro.UpdateText uses slots 0 and 1 for bindings and 2 and 3 for numbers.
     keys = keycaps(inputs)
     taunt = keys["Taunt"]
     sprint = keys["Sprint"]
     use = keys["Interact_Use"]
-    interval = values["HuntIntervalTenths"] / 10
-    params = {
-        "job.fighter": (values["Stamina"],),
-        "job.fighter.tip": (values["FighterTugs"],),
-        "job.magician": (values["SwapCost"],),
-        "job.wisp": (values["WispOpacity"],),
-        "style.gambler": (values["GambleRange"],),
-        "style.gambler.tip": (values["GambleSeconds"], chase),
-        "job.wildcard": (values["RotationSeconds"],),
-        "style.listen.tip": (values["ListenFollow"],),
-        "style.shepherd.tip": (values["MoleSwapTenths"] / 10,),
-        "style.hunter": (values["HuntSeconds"],),
-        "style.hunter.tip": (interval, 2 * interval),
-        "style.gunslinger": (values["DuelSeconds"], values["DuelShots"]),
-        "style.gunslinger.tip": (values["DuelStunTenths"] / 10, reward),
-        "style.exile": (values["ExileSeconds"],),
-        "style.exile.tip": (values["ExileMissCost"],),
-    }
+    params = intro_numbers(values)
 
     def one(role, duty, first):
         chef = role.startswith("style.")
         group, short = role.split(".")
-        b1, b2 = {
-            "job.none": (keys["ShowTodo"], use),
-            "job.glider": (keys["Jump"], sprint),
-            "job.wisp": (sprint, None),
-            "job.trickster": (taunt, sprint),
-            "style.hunter": (sprint, use),
-            "style.scarecrow": (sprint, use),
-            "style.cloak": (sprint, use),
-            "style.gunslinger": (sprint, keys["Interact_LMB"]),
-            "style.gambler": (sprint, use),
-        }.get(role, (sprint if chef else taunt, None))
+        b1, b2 = (*(keys[action] for action in intro_actions(role)), None)[:2]
 
         def line(key):
             return text(intro[key], b1, b2, *params.get(key, ()))
@@ -344,7 +356,7 @@ def render_roles(inputs, roster):
                          "12% for Wheel of Fortune upright and 10% reversed, 3% each for The Tower and The Devil, 8% for The Hanged Man, 16% for The Magician and 12% each for The Lovers and The Star. "
                          "The Hierophant opens a cage holding a live rat, even if the recipient is outside."))
             settings = text(("以房主的「职业与任务 → 老鼠职业 → 塔罗师 → 抽牌概率」为准。改过的牌固定，余量按自动牌的默认权重分配。0% 只禁直抽，100% 只抽该牌。没有有效牌时不出牌，不扣冷却。",
-                             "The host sets draw chances in Roles & Tasks → Rat Roles → Tarot Reader → Draw chances. "
+                             "The host sets draw chances in Roles & Tasks → Rat roles → Tarot Reader → Draw chances. "
                              "Edited chances stay fixed. Automatic cards split the rest by their default weights. At 0% a card cannot be drawn directly. At 100% it is the only draw. If no card is valid, there is no draw or cooldown."))
             fallback = text(("天使无人可救或恋人无搭档时补抽。按剩余牌权重补抽，排除愚者和无效牌。只有首抽的真愚者才从其余 14 张中等概率借一张假面。",
                              "Redraw by remaining weight if a card has no valid target, including unpaired Lovers. Redraws exclude The Fool and failed cards. "
@@ -358,9 +370,9 @@ def render_roles(inputs, roster):
             note += f'<p>{audience}</p><p>{split}</p><p>{examples}</p><p>{odds}</p><p>{settings}</p><p>{fallback}</p><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>
-<label for="{short}">{title}</label>
+<label for="{short}">{role_mark(role)}{title}</label>
 <article aria-labelledby="title-{short}">
- <h2 id="title-{short}">{title}<small>{text(duty)}</small></h2>
+ <h2 id="title-{short}">{role_mark(role)}{title}<small>{text(duty)}</small></h2>
  <p class="action">{action}</p>
  <dl>{row(label, inside)}{row(("被抱时", "Held"), held)}</dl>
  {note}
@@ -370,6 +382,7 @@ def render_roles(inputs, roster):
         return "".join(one(role, duty, i == 0) for i, (role, duty) in enumerate(roles.items()))
 
     template = (HERE / "role-cards.html.in").read_text(encoding="utf-8")
-    for token, body in (("__RATS__", menu(rats)), ("__CHEFS__", menu(chefs)), ("__BASICS__", render_basics(inputs, keys))):
+    for token, body in (("__ROLE_ART__", role_art([*rats, *chefs])),
+                        ("__RATS__", menu(rats)), ("__CHEFS__", menu(chefs)), ("__BASICS__", render_basics(inputs, keys))):
         template = template.replace(token, body)
     return template

@@ -801,7 +801,7 @@ class CatalogueTests(unittest.TestCase):
         with (advanced / "Text/hud.tsv").open(encoding="utf-8-sig") as stream:
             hud = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         guide = " ".join((budget.HERE / "template.html").read_text(encoding="utf-8").split())
-        self.assertIn("两项都可调 0–60 秒", guide)
+        self.assertIn("两项都可调 0～60 秒", guide)
         self.assertIn("设为 0 秒时，收招后立即开始回充", guide)
         for key, args in (("meter.recharge-wait", (6, 9)), ("meter.wait", (3,))):
             self.assertIn(" ".join(hud[key].format(*args).split()), guide)
@@ -1159,7 +1159,7 @@ class CatalogueTests(unittest.TestCase):
                 caption = re.search(rf'panel\.Toggle\(Copy\.Label\("([^"]+)"\), {field}\.Value\)', plugin)[1]
             self.assertEqual(index[f"[{section}] {key}"], home + labels[caption])
         limits = dict(re.findall(r'const int (\w+)Seats = (\d+);', teams))
-        self.assertIn(f"默认 {limits['Default']}，可调至 {limits['Min']}–{limits['Max']} 人",
+        self.assertIn(f"默认 {limits['Default']}，可调至 {limits['Min']}～{limits['Max']} 人",
                       (budget.HERE / "template.html").read_text(encoding="utf-8"))
 
     def test_task_groups_have_distinct_paths_and_defaults(self):
@@ -1210,9 +1210,8 @@ class CatalogueTests(unittest.TestCase):
             # The English config legend abbreviates some challenge names. Search uses the actual control label.
             self.assertEqual([int(item.split()[0]) for item in table[key][1].split(" · ")], list(range(count)))
             for title in choices:
-                if title != "rooms.no-screen":  # "Original layout" also names the restaurant's default variant.
-                    zh, en = table[title]
-                    self.assertEqual(aliases[en.lower()], zh, title)
+                zh, en = table[title]
+                self.assertEqual(aliases[en.lower()], zh, title)
 
     def test_manual_room_order_and_bilingual_config_numbers_match_the_game(self):
         plugin = (build.ROOMS / "RoomsPlugin.cs").read_text(encoding="utf-8")

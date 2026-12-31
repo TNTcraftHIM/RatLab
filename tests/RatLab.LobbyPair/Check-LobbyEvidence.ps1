@@ -768,11 +768,11 @@ foreach ($role in 'host','one') {
     if ($english) {
         Assert-LobbyView home @('Button=Room & Rescue','Button=Roles & Tasks')
         Assert-LobbyView room @('Title=Room & Rescue','Value=Player limit/12','Note=2 connected')
-        Assert-LobbyView rules @('FeatureValue=Versus Roles/On','FeatureValue=Task variants/On')
+        Assert-LobbyView rules @('FeatureValue=Versus roles/On','FeatureValue=Task variants/On')
         Assert-LobbyView advanced @('Back to Roles & Tasks','Value=Traps & injuries/Off','Current lobby · Roles 1 · Ordinary rats 0')
         Assert-LobbyView rats @('FeatureValue=Magician/Off','FeatureValue=Brawler/On')
-        Assert-LobbyView fighter @('Back to Rat Roles','Value=Presses to escape/10',(Get-LobbyLabel 'job.fighter' $true))
-        Assert-LobbyView chef @('Title=Chef Styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On','Gunslinger/Off','Exiler/Off')
+        Assert-LobbyView fighter @('Back to Rat roles','Value=Presses to escape/10',(Get-LobbyLabel 'job.fighter' $true))
+        Assert-LobbyView chef @('Title=Chef styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On','Gunslinger/Off','Exiler/Off')
         Assert-LobbyView warden @('Title=Warden','Value=Robot chef duration (s)/13')
         Assert-LobbyView warden-zh @('Title=守望者','Value=机器厨师时长（秒）/13',"Note=$wardenNote","Note=$handoffNote") $false
         Assert-LobbyView warden-en @('Title=Warden','Value=Robot chef duration (s)/13',
@@ -784,7 +784,7 @@ foreach ($role in 'host','one') {
         Assert-CooldownView cooldowns-zh $false
         Assert-CooldownView cooldowns-en $true
         Assert-LobbyView cooldowns-zh @('Button=返回厨师通用') $false
-        Assert-LobbyView cooldowns-en @('Button=Back to Chef Utilities')
+        Assert-LobbyView cooldowns-en @('Button=Back to Chef utilities')
         Assert-SkillView gambler-zh $gamblerPage 'chef.gambler,6,6' $false
         Assert-SkillView gambler-en $gamblerPage 'chef.gambler,6,6'
         foreach ($page in 'warden','pool','cooldowns','gambler') {
@@ -1242,9 +1242,9 @@ foreach ($role in 'host','one') {
             if (($mapNotes -join '|') -cne ($notes -join '|')) { throw "Wrong layout hints $role-$stage" }
             if (($choices -join '|') -cne [regex]::Unescape($expected -join '|')) { throw "Wrong named map choices $role-$stage" }
             $hints = $mapNotes -join ' '
-            $objectives = if ($type -eq 2) { '2–4 人，真人单厨。敲响服务铃，让水槽溢水。' } else { '2–4 人，真人单厨。敲响服务铃，触发警报器。' }
+            $objectives = if ($type -eq 2) { '2～4 人，真人单厨。敲响服务铃，让水槽溢水。' } else { '2～4 人，真人单厨。敲响服务铃，触发警报器。' }
             if ($challenge -and ($hints.Contains('职业对抗') -or $hints.Contains('任务异化') -or
-                $hints.Contains('隔断') -or $hints.Contains('2–16') -or @($mapNotes -ceq $challengeNote).Count -ne 1 -or
+                $hints.Contains('隔断') -or $hints.Contains('2～16') -or @($mapNotes -ceq $challengeNote).Count -ne 1 -or
                 $mapNotes[0] -cne $challengeNote -or $mapNotes[-1] -cne $objectives)) {
                 throw "Wrong role/task map compatibility hint $role-$stage"
             }

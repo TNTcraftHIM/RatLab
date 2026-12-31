@@ -277,6 +277,13 @@ class DocumentationLinks(unittest.TestCase):
 """
         self.assertEqual([], self.errors(body))
 
+    def test_a_written_id_is_an_anchor_beside_the_heading_text(self):
+        body = """## <a id="scout" href="#scout"><img src="start.md" alt="icon"></a>&nbsp;Look out
+[both](#scout) [ways](#look-out) [neither](#icon) `<a id="fake">` [code](#fake)
+"""
+        self.assertEqual(["docs/start.md:2: Missing Markdown anchor: #icon",
+                          "docs/start.md:2: Missing Markdown anchor: #fake"], self.errors(body))
+
     def test_offsite_urls_are_ignored(self):
         body = "[web](https://invalid.example/#x) [a](//invalid.example) [b](mailto:hi@example.org)"
         self.assertEqual([], self.errors(body))

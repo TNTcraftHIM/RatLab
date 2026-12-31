@@ -1,32 +1,32 @@
 key	Chinese (Simplified)	English
 rooms.title	自制地图	Custom maps
-rooms.note	2–4 人，真人单厨。敲响服务铃，让水槽溢水。	2–4 players, one human chef. Ring the bell and overflow the sink.
+rooms.note	2～4 人，真人单厨。敲响服务铃，让水槽溢水。	2–4 players, one human chef. Ring the bell and overflow the sink.
 rooms.challenge	短局固定两项任务，不分职业。切回餐厅后沿用原设置。	Challenges use two fixed tasks and no roles. Restaurant settings are saved.
 rooms.passage	在办公室与储藏室之间加一间房，双方都能走近路。	Add a room between the office and storage. Both sides can use it.
 rooms.passage-random	从前五种扩建中随机选一间，连通办公室和储藏室。	Add one of the first five rooms at random between the office and storage.
 rooms.pantry-note	老鼠钻东墙的洞进厨房。厨师从办公室或储藏室包抄。	Rats enter the kitchen through the east wall. The chef can flank through the office or storage.
 rooms.dispatch	配货间	Packing room
 rooms.east-loop	洗杯后廊	Glasswash passage
-rooms.passage-requirements	2–16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
-rooms.fallback	这张图没能启用，本局用原版餐厅。	This map couldn't be used. Playing the original restaurant.
+rooms.passage-requirements	2～16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
+rooms.fallback	这张图没能启用，本局用原版餐厅	This map couldn't be used. Playing the original restaurant.
 rooms.ready	自制地图 · 地图编号 {0}	Custom map · Map {0}
 rooms.menu	地图与房间	Maps & Rooms
 rooms.choose	餐厅布局	Restaurant layout
 rooms.manual	手选地图	Pick a map
 rooms.browse-open	展开地图列表	Browse maps
 rooms.browse-close	收起列表 · {0}/{1}	Close list · {0}/{1}
-rooms.browse-next	下一页 · {0}-{1}	Next page · {0}-{1}
+rooms.browse-next	下一页 · {0}～{1}	Next page · {0}–{1}
 rooms.map	地图	Map
 rooms.expansion	单间扩建	Add a room
 rooms.annex	扩建房间	Extra room
 rooms.screen	桌间隔断	Dining divider
-rooms.screens	0 保留原布局 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞	0 Original layout · 1 Random · 2 Kitchen side · 3 Window side
-rooms.no-screen	保留原布局	Original layout
+rooms.screens	0 不加隔断 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞	0 No divider · 1 Random · 2 Kitchen side · 3 Window side
+rooms.no-screen	不加隔断	No divider
 rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
-rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random overhaul (16, 17) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room · 15 Glasswash passage · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
+rooms.screen-requirements	2～16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Office and Storage Swap · 8 Sideways Long Table · 9 Sideways Table, Swapped Rooms · 10 Central Long Table · 11 Random overhaul (16, 17) · 12 Four-Table Shuffle · 13 Two Rooms, Four Tables · 14 Three-Door Packing Room · 15 Glasswash Passage · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -35,15 +35,15 @@ rooms.sorting	分拣间	Sorting room
 rooms.turned-store	转向备货间	Rotated stockroom
 rooms.turned-office	转向值班室	Rotated office
 rooms.pantry	传菜间	Service pantry
-rooms.swap	办公室与储藏室对调	Swap office and storage
-rooms.dining	前厅长桌横摆	Turn the long table
-rooms.swap-dining	长桌横摆与后场对调	Swap rooms and turn table
-rooms.central	长桌居中	Long table in the center
+rooms.swap	办公室与储藏室对调	Office and Storage Swap
+rooms.dining	前厅长桌横摆	Sideways Long Table
+rooms.swap-dining	长桌横摆与后场对调	Sideways Table, Swapped Rooms
+rooms.central	长桌居中	Central Long Table
 rooms.random-reorder	随机大改	Random overhaul
-rooms.tables	四桌换位	Four-table shuffle
-rooms.cross	两间房，四张桌	Two rooms, four tables
-rooms.dispatch-layout	三门配货间	Three-door packing room
-rooms.east-layout	洗杯后廊	Glasswash passage
+rooms.tables	四桌换位	Four-Table Shuffle
+rooms.cross	两间房，四张桌	Two Rooms, Four Tables
+rooms.dispatch-layout	三门配货间	Three-Door Packing Room
+rooms.east-layout	洗杯后廊	Glasswash Passage
 rooms.open-kitchen-layout	开放厨房	Open Kitchen
 rooms.south-alley	南巷	South Alley
 rooms.gravity-layout	失重厅	Gravity Hall
@@ -68,7 +68,7 @@ rooms.colossal-layout-note	从两张巨桌之间穿过，踩木箱上平台，�
 rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing.
 rooms.flooded-layout-note	蹚过浅水，或踩着木箱在吧台和前厅之间跳跃。	Wade through shallow water or hop across crates between the bar and the dining room.
 rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
-rooms.reorder-rules	普通或节日主题，2–16 人，真人单厨。照常抽任务。	Regular or holiday theme, 2–16 players, one human chef. Tasks are drawn as usual.
+rooms.reorder-rules	普通或节日主题，2～16 人，真人单厨。照常抽任务。	Regular or holiday theme, 2–16 players, one human chef. Tasks are drawn as usual.
 rooms.reorder-settings	职业、任务异化和任务数由房主另设。停用桌间隔断，保留开洞设置。	The host sets roles, Task variants and task count separately. The divider is off, but its setting is saved.
 rooms.zone	{0} 区	Zone {0}
 rooms.bell	连续敲响服务铃	Ring the service bell repeatedly
@@ -78,20 +78,20 @@ rooms.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell rep
 rooms.sink-complete	{0}让水槽溢水了！	{0} made the sink overflow!
 rooms.mode	0 保持原图 · 1 餐厅布局（按 Room 选图） · 2 自制地图 · 3 原房重组挑战	0 Original layout · 1 Restaurant layout (Room) · 2 Custom maps · 3 Remix challenge
 rooms.original	原版餐厅	Original restaurant
-rooms.remix-note	2–4 人，真人单厨。敲响服务铃，触发警报器。	2–4 players, one human chef. Ring the bell and trigger the alarm.
+rooms.remix-note	2～4 人，真人单厨。敲响服务铃，触发警报器。	2–4 players, one human chef. Ring the bell and trigger the alarm.
 rooms.remix-ready	原房重组挑战 · 布局 {0}	Remix challenge · Layout {0}
 rooms.remix	原房重组挑战	Remix challenge
 rooms.remix-layout	房间布局	Room layout
-rooms.remix-layouts	0 随机 · 1 交错厨房 · 2 并排厨房 · 3 双厨换向 · 4 交错库房 · 5 双环厨房 · 6 鼠道厨房	0 Random · 1 Staggered kitchens · 2 Side-by-side kitchens · 3 Opposite kitchens · 4 Staggered stockrooms · 5 Double Loop · 6 Rat Passage
+rooms.remix-layouts	0 随机 · 1 交错厨房 · 2 并排厨房 · 3 双厨换向 · 4 交错库房 · 5 双环厨房 · 6 鼠道厨房	0 Random · 1 Staggered Kitchens · 2 Side-by-Side Kitchens · 3 Opposite Kitchens · 4 Staggered Stockrooms · 5 Double Loop · 6 Rat Passage
 rooms.select	地图来源	Map source
 rooms.default	保留原版房间。职业和任务可独立设置。	Keep the original rooms. Set roles and tasks separately.
 rooms.off	保持原图	Original layout
 rooms.random	随机	Random
 rooms.random-note	从前五套布局中抽取，鼠道厨房需手选。	Randomly draw from the first five layouts. Select Rat Passage separately.
-rooms.layout-1	交错厨房	Staggered kitchens
-rooms.layout-2	并排厨房	Side-by-side kitchens
-rooms.layout-3	双厨换向	Opposite kitchens
-rooms.layout-4	交错库房	Staggered stockrooms
+rooms.layout-1	交错厨房	Staggered Kitchens
+rooms.layout-2	并排厨房	Side-by-Side Kitchens
+rooms.layout-3	双厨换向	Opposite Kitchens
+rooms.layout-4	交错库房	Staggered Stockrooms
 rooms.layout-5	双环厨房	Double Loop
 rooms.layout-6	鼠道厨房	Rat Passage
 rooms.route-1	两间厨房错开，绕办公室或备货间都能回去。	Staggered kitchens. Return through the office or stockroom.
@@ -129,4 +129,4 @@ rooms.drawing-ready	自制地图 · {0}	Custom map · {0}
 rooms.host-drawing	房主自带图	Host drawing
 rooms.drawing-4	房主放好一份 Practice.room。开局自动共享，客机不用复制。	The host supplies Practice.room. Guests get the map automatically.
 rooms.host-folder	BepInEx/config/RatLab/Layouts/	BepInEx/config/RatLab/Layouts/
-rooms.host-invalid	这张图没能启用，本局用原版餐厅。	This map couldn't be used. Playing the original restaurant.
+rooms.host-invalid	Practice.room 读不了，本局用原版餐厅。检查文件位置和内容	Can't load Practice.room. Playing the original restaurant. Check the file.

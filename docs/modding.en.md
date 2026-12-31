@@ -7,7 +7,7 @@ Rat Lab is an unofficial BepInEx mod for Rat Game. This page is for people who k
 - **What works today.** Write a plugin that does something when a round starts, a rat taunts or a round ends, and give it a settings page. Draw a small map for 2–4 players without any code.
 - **What doesn't yet.** New roles, whole restaurants and changes to the role draw. [Section 5](#5-what-is-not-possible-yet) says why and what to do instead.
 
-This page follows the 0.0.56 source. The sample code has been type-checked against Rat Lab's and BepInEx's real signatures. It has not been built against the game or run in it yet. The reference pages linked below are in Chinese, but the code in them is readable as is.
+This page follows the 0.0.56 source. Both sample plugins build against the real Rat Lab, BepInEx and game files. The short snippets on this page have only been type-checked, and none of this has been tried between different PCs. The reference pages linked below are in Chinese, but the code in them is readable as is.
 
 ## 1. Set up
 
@@ -38,7 +38,7 @@ dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=$game" "-p:BepCore=$mods\B
 
 1. Close the game. Copy `bin\Release\netstandard2.1\Example.TeaBreak.dll` into the `BepInEx\plugins\` folder from the table.
 2. Start the game. Open `LogOutput.log` in the same `BepInEx` folder and search for `Loading [Tea Break 1.1.0]`. If that line is there, the plugin loaded. If not, search for `Could not load [Tea Break`. That line names the missing GUID and the lowest version it accepts.
-3. Host a normal Versus lobby and press **F8**. The list has an entry called 茶歇示例, which means "Tea Break sample". The sample's page is only in Chinese.
+3. Host a normal Versus lobby and press **F8**. The list has an entry called **Tea Break**.
 
 ## 2. React to a round and add a settings page
 
@@ -103,7 +103,7 @@ public sealed class SlipperyRats : BaseUnityPlugin
 - The host also owns the settings page. Guests who press F8 see text sent by the host. They never run your `Draw` and don't need your plugin for it.
 - In the lobby, `Draw` is called several times a second, even when the page is closed. Write a setting only when it changed and do nothing else there. Copy your settings when the round starts and use that copy for the whole round.
 - `Capture.TryEscape` uses the game's own drop action. The two numbers mean the chef can't grab anyone for 1.25 seconds and this rat can't be grabbed for 0.5 seconds. It returns `true` only when both sides have really let go.
-- Rat Lab's own roles use the taunt key too. To test your plugin alone, turn off **Versus Roles** under **F8 → Roles & Tasks**.
+- Rat Lab's own roles use the taunt key too. To test your plugin alone, turn off **Versus roles** under **F8 → Roles & Tasks**.
 
 For more controls, subpages and text in two languages, see the [settings reference](api.md#设置与规则的归属) and the [translation example](localization.md#给扩展作者的最小例子). Event order and restarts are covered in [round events](api.md#房主对局事件). To find out where this round's tasks, cage and props are, reference `RatLab.MapLoader.dll` and read [Map Loader](../extensions/RatLab.MapLoader/README.md).
 
@@ -136,7 +136,7 @@ if (issue != null)
 
 No code needed. A map is a tiny text file that you draw in an offline editor. The editor starts in your browser's language and has a switch at the top.
 
-1. Download [room-editor.html](../extensions/RatLab.Rooms/Editor/room-editor.html) from this repository and open it in a browser. That one file is enough and works offline. The packages on the mod sites don't include it.
+1. Open [room-editor.html](../extensions/RatLab.Rooms/Editor/room-editor.html) on GitHub, press “Download raw file” at the top right, then open the downloaded file in a browser. That one file is enough and works offline. The packages on the mod sites don't include it.
 2. Press **Open sample** and edit the sample. Pick a room letter and click cells to paint rooms. Click the edge between two rooms to switch between wall, chef door and rat hole. On the right, choose where the bell and the sink go. **Guard test** shows how rats get around when the chef holds one door.
 3. When the right side says **Ready to export**, press **Export Practice.room**. The file must be called exactly `Practice.room`. If the browser added "(1)", remove it.
 4. **The host** puts it at `BepInEx\config\RatLab\Layouts\Practice.room`. Create the last two folders if they are missing. With a manual install this is in the game folder. With a mod manager it is in the profile folder.
@@ -150,7 +150,7 @@ No code needed. A map is a tiny text file that you draw in an offline editor. Th
 - The file can be up to 1024 bytes, and there is room for one map at a time.
 - **Only the host needs the file.** Guests receive it when the round starts, but everyone still needs the same six Rat Lab plugins. If the file is invalid or someone's game doesn't confirm it, the round uses the original restaurant and the host sees a notice.
 
-Maps to learn from are [Cage Fork](../examples/CageFork/README.md), [Twin Turns](../examples/TwinTurns/index.html) and [Quayside](../extensions/RatLab.Rooms/Layouts/Quayside.room). To draw in Tiled, use the [Tiled template](../extensions/RatLab.Rooms/Editor/Tiled/README.md). To walk a map alone first, you have to build the [practice room](../extensions/Practice/README.md#本机重建) from source.
+Maps to learn from are [Cage Fork](../examples/CageFork/README.md), [Twin Turns](../examples/TwinTurns) and [Quayside](../extensions/RatLab.Rooms/Layouts/Quayside.room). To draw in Tiled, use the [Tiled template](../extensions/RatLab.Rooms/Editor/Tiled/README.md). To walk a map alone first, you have to build the [practice room](../extensions/Practice/README.md#本机重建) from source.
 
 ### Maps from a plugin
 
@@ -173,7 +173,7 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 | Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Roles & Tasks** and sets how many with **Skilled rat cap** |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 
-If something you need is missing, tell us through the place where you got Rat Lab and describe the effect you want.
+If something you need is missing, open an [issue](https://github.com/TNTcraftHIM/RatLab/issues) and describe the effect you want.
 
 ## 6. Publish your plugin
 
