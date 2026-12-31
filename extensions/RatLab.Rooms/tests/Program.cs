@@ -242,6 +242,11 @@ internal static class Program
         foreach (int other in new[] { -1, 0, 1, 6, 11, 19, 24, 256, int.MaxValue })
             Invalid(() => ShortcutRoute.ManualIndex(other));
 
+        int[] choices = ShortcutRoute.ConfigRooms();
+        Check(choices[0] == 0, "invalid saved room falls back to the default random expansion");
+        foreach (int invalid in new[] { int.MinValue, -1, 19, 23, int.MaxValue })
+            Check(!choices.Contains(invalid), $"invalid saved room {invalid}");
+
         int[] pool = { 16, 17 };
         foreach (var map in reordered)
             Check(ShortcutRoute.Selected(12, 0, map.Code, 42) == (map.Room is 16 or 17) &&
@@ -265,6 +270,7 @@ internal static class Program
         for (int room = 0; room <= byte.MaxValue; room++)
         {
             int wire = room is >= 1 and <= 6 ? routes[room - 1] : reordered.SingleOrDefault(r => r.Room == room).Code;
+            Check(choices.Contains(room) == (room is 0 or 11 || wire != 0), $"configured room {room}");
             if (wire == 0)
                 Invalid(() => ShortcutRoute.Encode(room));
             else

@@ -33,7 +33,7 @@ class RoleCardTests(unittest.TestCase):
     def test_tarot_action_and_target_are_separate(self):
         words = role_cards.translations("tarot.tsv")
         self.assertEqual(words["tarot.ally-action"], ("替队友抽牌", "Draw for ally"))
-        self.assertEqual(words["tarot.ally"], ("目标 · {target}", "Target · {target}"))
+        self.assertEqual(words["tarot.ally"], ("替{target}抽", "Draw for {target}"))
 
     def test_built_cards_cover_both_languages_and_devices(self):
         with TemporaryDirectory() as out:
@@ -223,7 +223,7 @@ class RoleCardTests(unittest.TestCase):
         pages = self.basics([
             ("Settings/HostOptions.cs", off, off + ", false"), ("Settings/HostOptions.cs", on, on.removesuffix(", false")),
             ("Rules/Tuning.cs", "BreathSeconds = 5", "BreathSeconds = 7"), ("Rules/Tuning.cs", "CageCd = 60", "CageCd = 45"),
-            ("Rules/ChefCooldown.cs", "MidRats = 10", "MidRats = 9")])
+            ("Rules/Tuning.cs", "ChefCd = 30", "ChefCd = 45")])
         stock = self.basics()
         note = "房主开启后生效。"
         for page, trap, alarm in ((stock, False, False), (pages, True, False)):
@@ -234,7 +234,7 @@ class RoleCardTests(unittest.TestCase):
         chefs = pages["chefs", "zh", "key"]
         self.assertIn("每次 7 秒", chefs["屏息"])
         self.assertIn("冷却 45 秒", chefs["搬空笼"])
-        self.assertIn("30、28、26、25、24、23、22 秒", chefs["主技能冷却"])
+        self.assertIn("45、43、41、39、37、35、33 秒", chefs["主技能冷却"])
 
     def test_new_defaults_and_input_labels_reach_the_cards(self):
         inputs = build.load("inputs")

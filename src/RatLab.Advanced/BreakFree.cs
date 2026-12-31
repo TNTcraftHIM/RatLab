@@ -51,7 +51,7 @@ internal sealed class BreakFree
         _progress = HudArt.SingleLine(HudArt.Rect(_root, "Progress", HudArt.Mid, 60, 14, 186, 32),
             24, 15, HudArt.Ink, TextAlignmentOptions.Center);
         _time = HudArt.SingleLine(HudArt.Rect(_root, "Time", HudArt.Mid, 60, -15, 186, 30),
-            20, 14, HudArt.Ink, TextAlignmentOptions.Center);
+            22, 14, HudArt.Ink, TextAlignmentOptions.Center);
 
         _language = TextTable.Language;
         _shown = (-1, -1, false);

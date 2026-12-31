@@ -10,8 +10,6 @@ public partial class SessionTests
     // 按设置名找到它在开局数值里的那个字节，依协议独立列出两个闭区间端点。
     [Theory]
     [InlineData(nameof(Tuning.ChefCd), 5, 120)]
-    [InlineData(nameof(Tuning.ChefMidCd), 5, 120)]
-    [InlineData(nameof(Tuning.ChefLargeCd), 5, 120)]
     [InlineData(nameof(Tuning.BreathSeconds), 1, 15)]
     [InlineData(nameof(Tuning.BreathCd), 5, 120)]
     [InlineData(nameof(Tuning.CageCd), 5, 180)]

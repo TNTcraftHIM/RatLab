@@ -18,7 +18,7 @@ Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x6
 ## Try a different kind of chase
 
 - **Magician** can swap places with a teammate, even while held by the chef.
-- **Gambler** gets one guess at which bowl hides a rat. If the chef lifts the right bowl, the two-second catch window starts when the bowl goes back down.
+- **Gambler** gets one guess at three bowls, then 2s to grab the rat.
 - **Shepherd** can teleport near the Mole’s ping while carrying an item. Put down any rat first.
 - **Glider** can climb a wall, kick off and glide to the next ledge.
 

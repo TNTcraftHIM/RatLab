@@ -25,8 +25,7 @@ internal static partial class Scenarios
     {
         var locked = MatchOption("GoalLock");
         var roles = MatchOption("Enabled");
-        var duration = HostTimer("GoalLockSeconds");
-        var preset = (locked.Value, duration.Value, roles.Value, SokLoc.instance.CurrentLanguage);
+        var preset = (locked.Value, roles.Value, SokLoc.instance.CurrentLanguage);
         var host = Runner.CharacterController.transform;
         var guest = Fighter.CharacterController.transform;
         var positions = (host.position, guest.position);
@@ -69,19 +68,19 @@ internal static partial class Scenarios
                 "the old two-table experiment keeps its own candle pair");
 
             locked.Value = true;
-            duration.Value = 2;
             BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Relight, GameGoal.PrankCall);
+            int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(!a.CanBeInteractedBy(Runner) && a.IsOnVar.Value && TaskScene.Nearest(Relight, Vector3.zero) == null,
                 "a hidden relight card cannot leak an action, a flame or a scout point");
             Game.SettleGoals(GameGoal.RingBell);
-            CheckGoalHints((a, 2));
+            CheckGoalHints((a, lockSeconds));
             a.StartInteract(Runner);
             a.Send(Runner);
             Require(a.Starts == 0 && a.IsOnVar.Value && Game.NamedAlerts.Count == alerts,
                 "the goal lock blocks both interaction and a delayed candle request");
-            Tick(Time.time + 2.125f);
+            Tick(Time.time + lockSeconds + .125f);
             lighter.StartInteract(Runner);
             a.Send(Runner);
             lighter.Drop(Runner);
@@ -165,7 +164,7 @@ internal static partial class Scenarios
                 lighter.Drop(lighter.HeldBy);
             S.Terms.Remove("interact_extinguish");
             S.Terms.Remove("interact_light");
-            (locked.Value, duration.Value, roles.Value, SokLoc.instance.CurrentLanguage) = preset;
+            (locked.Value, roles.Value, SokLoc.instance.CurrentLanguage) = preset;
             (host.position, guest.position) = positions;
             TaskScene.Pickups = Array.Empty<PickUpInteractable>();
             TaskScene.Candles = Array.Empty<CandleInteractable>();
@@ -176,8 +175,7 @@ internal static partial class Scenarios
     {
         var locked = MatchOption("GoalLock");
         var roles = MatchOption("Enabled");
-        var duration = HostTimer("GoalLockSeconds");
-        var preset = (locked.Value, duration.Value, roles.Value, SokLoc.instance.CurrentLanguage);
+        var preset = (locked.Value, roles.Value, SokLoc.instance.CurrentLanguage);
         var host = Runner.CharacterController.transform;
         var guest = Fighter.CharacterController.transform;
         var positions = (host.position, guest.position);
@@ -235,19 +233,19 @@ internal static partial class Scenarios
 
             // Force a hidden slot, as the existing scenarios do for other service cards.
             locked.Value = true;
-            duration.Value = 2;
             BeginExperimentalRound(CandlePool, GameGoal.RingBell, GameGoal.PlayTape, Candles, GameGoal.OpenSafe);
+            int lockSeconds = ExpectedLockSeconds(Game.RatControllers.Count);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(a.IsOnVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Candles, Vector3.zero) == null &&
                 Game.NamedAlerts.Count == alerts, "a hidden card keeps all flames, scout hints and alerts untouched");
             Game.SettleGoals(GameGoal.RingBell);
-            CheckGoalHints((a, 2));
+            CheckGoalHints((a, lockSeconds));
             a.StartInteract(Runner);
             a.Send(Runner);
             Require(a.IsOnVar.Value && a.Starts == 0 && a.CanBeInteractedBy(Runner) && Game.NamedAlerts.Count == alerts,
                 "lock preserves the interaction label but blocks starts and late dispatches");
-            Tick(Time.time + 2.125f);
+            Tick(Time.time + lockSeconds + .125f);
             Require(GoalExtensions.GetGoalLocation(Candles) == Location.MainRestaurant &&
                 PlanElement.GetGoalText(Candles, false, false).Contains("双人桌和长桌") &&
                 PlanElement.GetGoalText(Candles, true, true).Contains("MainRestaurant") &&
@@ -297,7 +295,7 @@ internal static partial class Scenarios
             c.Send(Fighter);
             Require(c.IsOnVar.Value && Game.NamedAlerts.Count == alerts + 1,
                 "a second goal lock preserves the first table and the remaining flame");
-            Tick(Time.time + 2.125f);
+            Tick(Time.time + lockSeconds + .125f);
             c.Send(Fighter);
             d.Send(Runner);
             Require(!c.IsOnVar.Value && d.IsOnVar.Value && c.Effects == 1 && c.RawCredits == 0 &&
@@ -345,7 +343,7 @@ internal static partial class Scenarios
         finally
         {
             UnityEngine.Random.Pick = null;
-            (locked.Value, duration.Value, roles.Value, SokLoc.instance.CurrentLanguage) = preset;
+            (locked.Value, roles.Value, SokLoc.instance.CurrentLanguage) = preset;
             (host.position, guest.position) = positions;
             TaskScene.Candles = Array.Empty<CandleInteractable>();
         }

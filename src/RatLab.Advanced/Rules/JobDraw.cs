@@ -60,10 +60,16 @@ internal static class JobDraw
         _ => "duty.support"
     };
 
+    internal const int SlotPercent = 40;
+
+    // 不开全员职业时，按开局鼠数的 40% 自动分配技能鼠，至少 1 只。
+    public static int AutoSlots(int rats) =>
+        rats <= 0 ? 0 : Math.Max(1, (int)Math.Round(rats * (SlotPercent / 100d), MidpointRounding.AwayFromZero));
+
     public static Dictionary<ulong, Job> Rats(IReadOnlyList<ulong> ids, Func<int, int> pick,
-        Func<Job, bool> enabled = null, int slots = 3, bool fill = false)
+        Func<Job, bool> enabled = null, int? slots = null, bool fill = false)
     {
-        int limit = fill ? ids.Count : Math.Min(slots, ids.Count);
+        int limit = fill ? ids.Count : Math.Min(slots ?? AutoSlots(ids.Count), ids.Count);
         var jobs = new List<Job>(ids.Count);
         if (limit <= 0)
             return Deal(ids, jobs, Job.None, pick);

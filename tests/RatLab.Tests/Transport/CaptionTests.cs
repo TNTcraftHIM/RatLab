@@ -56,42 +56,32 @@ public sealed class CaptionTests : IDisposable
     }
 
     [Fact]
-    public void BaseCooldownsExplainHowStartingRatCountsBetweenSettingsAreHandled()
+    public void BaseCooldownsExplainHowStartingRatCountsScaleDownAutomatically()
     {
         var page = _settings.Label("page.cooldowns");
         var note = _settings.Label("skill.chef-note");
         Assert.Equal("基础冷却", page.Value);
         Assert.Contains("开局鼠越多，冷却越短", note.Value);
-        Assert.Contains("7、10、13 只鼠", note.Value);
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Base cooldowns", Caption.Localize(_tables, page.Tag(_settings), page.Value, false));
         var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);
         Assert.Contains("More starting rats, shorter cooldown", english);
-        Assert.Contains("7, 10 and 13 rats", english);
         Assert.Equal(english, Caption.ExpandNote(_tables, note.Tag(_settings)));
-        Assert.Equal("1–7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "1～7 只鼠（秒）", false));
-        Assert.Equal("10 rats (s)", Caption.Localize(_tables, "skill.chef-mid-cd", "10 只鼠（秒）", false));
-        Assert.Equal("13+ rats (s)", Caption.Localize(_tables, "skill.chef-large-cd", "13 只鼠起（秒）", false));
+        Assert.Equal("At 7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "7 只鼠时（秒）", false));
     }
 
     [Fact]
-    public void GoalLockLabelsKeepTheSevenRatSettingAndFinalStar()
+    public void GoalLockLabelsKeepTheRatCountScalingAndFinalStar()
     {
         var note = _settings.Label("map.lock-trigger");
-        var config = _settings.Label("host.lock-description");
         Assert.Contains("开局鼠越多，停得越久", note.Value);
         Assert.Contains("最后一颗星照常结算", note.Value);
-        Assert.Contains("开局 7 只鼠", config.Value);
 
         SokLoc.instance.CurrentLanguage = "English";
-        Assert.Equal("Lock at 7 rats (s)", Caption.Localize(_tables, "map.lock-time", "7 只鼠锁定（秒）", false));
         var english = Caption.Localize(_tables, note.Tag(_settings), note.Value, true);
         Assert.Equal(english, Caption.ExpandNote(_tables, note.Tag(_settings)));
         Assert.Contains("More starting rats, longer pause", english);
         Assert.Contains("last star still counts", english);
-
-        var description = _settings["host.lock-description"];
-        Assert.Contains("7 starting rats", description);
     }
 
     [Fact]
@@ -100,16 +90,12 @@ public sealed class CaptionTests : IDisposable
         var hud = new TextTable(typeof(CaptionTests), "hud");
         var label = _settings.Label("host.cage-hunger");
         Assert.Equal("笼内饥饿加速", label.Value);
-        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
-        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
-        Assert.Contains("至少 3 次", hud.Format("cage.hunger-cap", 3, 6));
-        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+        foreach (int rate in new[] { 2, 4, 6 })
+            Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
         SokLoc.instance.CurrentLanguage = "English";
         Assert.Equal("Cage hunger multiplier", Caption.Localize(_tables, label.Tag(_settings), label.Value, false));
-        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
-        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
-        Assert.Contains("3+", hud.Format("cage.hunger-cap", 3, 6));
-        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+        foreach (int rate in new[] { 2, 4, 6 })
+            Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
     }
 
     [Fact]

@@ -12,10 +12,12 @@ from zipfile import ZipFile
 
 if __package__:
     from . import package
+    from .test_release_preflight import versioned_plugin
     from .test_documents import fixture_documents
     from .test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 else:
     import package
+    from test_release_preflight import versioned_plugin
     from test_documents import fixture_documents
     from test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 
@@ -168,6 +170,19 @@ class CompletePackage(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "RatLab.Rooms.dll"):
                     self.build()
                 self.assertEqual(before, self.snapshot())
+
+    def test_stale_map_build_does_not_replace_the_published_set(self):
+        for module in package.PLUGINS:
+            name = f"RatLab.{module}.dll"
+            path = next(self.root.rglob(name))
+            path.write_bytes(versioned_plugin(path.read_bytes(), "a" * 40))
+        self.build()
+        before = self.snapshot()
+        stale = self.root / "extensions/RatLab.MapLoader/bin/Release/netstandard2.1/RatLab.MapLoader.dll"
+        stale.write_bytes(versioned_plugin(b"MapLoader", "b" * 40))
+        with self.assertRaisesRegex(ValueError, "revision"):
+            self.build()
+        self.assertEqual(before, self.snapshot())
 
     def test_loader_failure_leaves_the_previous_set_intact(self):
         self.build()

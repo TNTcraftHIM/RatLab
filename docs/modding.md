@@ -185,7 +185,11 @@ private void OnDestroy()
   <EmbeddedResource Include="Text/pepper.tsv" LogicalName="RatLab.pepper.tsv" />
   ~~~
   `LogicalName` 必须是 `RatLab.<表名>.tsv`（区分大小写），和 `new TextTable(typeof(PepperPlugin), "pepper")` 的 `<表名>` 一致；表名不必和职业名相同。
-- **`RoleCheck` 在登记时一次性校验全部规则。** `Roles.Register` 填错会在 `Awake` 当场抛异常并列出所有问题：职业名和数值键只能用小写 `a-z`、`0-9` 和 `-`；数值键不能用保留字 `key`、`use`、`tip`；每个 `RoleNumber` 都要满足 `(Initial - Min) % Step == 0` 且 `(Max - Min) % Step == 0`；插件 GUID 最长 64 个字符；词表必须提供 `<role>`、主动职业的 `<role>.use` 以及每个已登记 `RoleNumber` 对应的 `<role>.<number>`。
+- **登记失败时先看 `Awake` 的异常。** `Roles.Register` 会把 `RoleCheck` 查出的问题列在同一个 `ArgumentException` 里。
+  - 插件 GUID 最长 64 个字符，职业名最长 63 个字符。职业名和数值键只能用小写 `a-z`、`0-9` 和 `-`。
+  - 数值键不能用 `key`、`target`、`distance`、`use`、`tip`、`note` 或 `card`。只有 `Cooldown` 这一项能用 `cooldown` 作键名。
+  - 每个 `RoleNumber` 的初始值和最大值都要能从最小值起按整步调到，即 `(Initial - Min) % Step == 0` 且 `(Max - Min) % Step == 0`。
+  - 词表要有职业名 `<role>` 和每个数值的 `<role>.<number>`。主动职业还要有 `<role>.use`。
 - **禁抓先开保护，解包 `NetworkObjectReference` 先查 `SpawnManager`。** 用 `Capture.BlockGrabs(...)` 前，当局要先调过 `Capture.GuardThisRound()`（可在 `OnUse` 里调，像胡椒鼠那样）。在 `Received` 里调用 `NetworkObjectReference.TryGet(...)` 前，先检查 `NetworkManager.Singleton && NetworkManager.Singleton.SpawnManager != null`，防断线或切场景竞态。
 - **挑目标要过滤 `Situation.Away`，`View.OnReceive` 里别按 `Active` 分支。** 筛目标用 `(SituationOf(target) & Situation.Away) == 0`（只查需要的位，别拿整个枚举和 `Situation.None` 比）。另外，当房主自己恰好抽到该职业时，`OnUse` 里发出的 `SignalSelf`/`SignalAll` 会在 `OnUse` 返回、把 `Active` 翻成 `true` 之前同步送到 `View.OnReceive`；所以 `View.OnReceive` 里只记录收到的状态，把 `Active` 判断留在 `OnTick`、`Status` 或 `Hint` 里。
 - **自动参与大厅核对，设置写在自己的 `.cfg`。** 调过 `Roles.Register` 的插件自动进大厅版本清单，无需再加 `[LobbyModule]`。房内只要有人没装或版本不一致，只会跳过这个插件的职业，其余职业照常开局。职业开关和 `RoleNumber` 存在插件自己的 `BepInEx\config\<guid>.cfg`（如 `example.pepperrat.cfg`），卸载不留残留键。
@@ -205,7 +209,7 @@ private void OnDestroy()
 
 不是职业的玩法也可以拆成「基座插件 + 下游扩展」，参考[载具基座](../examples/VehicleBase/README.md)与[奶酪车](../examples/CheeseCart/README.md)：
 
-- **非职业插件仍需要 `[LobbyModule]`**，房主在 `Round.Started` 里用 `Panel.MatchVersionIssue(Id, Version)` 核对版本。
+- **需要核对全员版本时**，给非职业插件标上 `[LobbyModule]`，由房主在 `Round.Started` 里调用 `Panel.MatchVersionIssue(Id, Version)`。这两个示例只把核对结果写进日志。
 - **用 `Round.Occupy` 占用身体。** 房主在普通对抗进行中，先用 `Round.SituationOf(rat)` 排除 `Away | Held | Caged | Trapped | Ghost` 并确认 `rat && rat.IsSpawned`（不要传 `null`，否则抛 `ArgumentNullException`），再调 `Round.Occupy(rat)` 保存返回的句柄。句柄释放前该鼠带有 `Situation.Away`，自身放不了职业技能、别的职业也选不中它；下车、到时、昏迷/死亡/被抓、`Round.Ended` 或卸载插件时记得 `Dispose()`。注意两件事：
   1. `Round.Occupy` 通过 `RatLab.Advanced` 在「职业对抗」开启时把 `Situation.Away` 同步给客机；未安装 `RatLab.Advanced` 或关掉「职业对抗」时，客机不会收到 `Away`（只有房主看得到）。
   2. 原版厨师抓取（`Capture.PickUp`）不会自动避开带有 `Situation.Away` 的身体；载具或小游戏插件若把鼠身留在场内，需要自行挪开或关闭其拾取碰撞体，或者在被抓时自动下车（像 `VehicleBase` 在 `Update()` 里做的那样）。

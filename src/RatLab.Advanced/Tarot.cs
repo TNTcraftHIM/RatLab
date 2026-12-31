@@ -171,7 +171,7 @@ internal static class Tarot
     internal static bool LastDraw(GhostController ghost)
     {
         if (!Plugin.Active || !ghost || !ghost.IsServer || !ghost.IsSpawned || ghost == Projection.Spirit ||
-            Round.ControlledPlayer(ghost.OwnerClientId) != ghost)
+            Round.ControlledPlayer(ghost.OwnerClientId) != ghost || TarotAngel.HasLivingRat(ghost.OwnerClientId))
             return false;
 
         ulong id = ghost.NetworkObjectId;

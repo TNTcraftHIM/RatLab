@@ -62,6 +62,5 @@ internal static partial class PoisonAlarm
         var point = new Vector3(cast.X, cast.Y, cast.Z);
         screen.ShowAlertMessage(point);
         MarkSource(screen, point);
-        Panel.Notify(Words.Events["poison.alarm"]);
     }
 }

@@ -175,14 +175,14 @@ internal static partial class RoomChecks
                 Vector3.Distance(marker.WorldPos, Position()) < .08f);
             if (!marker)
                 yield break;
-            Check($"report {n + 1} uses one silent amber paw print without a native alarm",
+            Check($"report {n + 1} uses one silent native mark without a native alarm",
                 SignalPin(marker) && SignalAlerts.Count == alerts &&
                 marker.transform.parent.GetComponentsInChildren<AlertMessageElement>().Count(pin =>
                     pin.Id != null && pin.Id.StartsWith("ratlab-hunt-", System.StringComparison.Ordinal)) == 1);
             if (n == 2)
                 yield break;
             var point = marker.WorldPos;
-            float initialAlpha = PawAlpha(marker);
+            float initialAlpha = MarkAlpha(marker);
             if (n == 0)
                 yield return HuntKey(Key.E);
             Exercises.Assist(Course.Listening);
@@ -193,7 +193,7 @@ internal static partial class RoomChecks
             yield return Delay(.12f);
             Check($"report {n + 1} stays fixed while its rat moves", marker && HubReport() == marker &&
                 marker.WorldPos == point && Vector3.Distance(point, Position()) > .12f && !Hunt.CanAnalyze);
-            float faded = PawAlpha(marker);
+            float faded = MarkAlpha(marker);
             Check($"report {n + 1} fades in place ({initialAlpha:F2} to {faded:F2})",
                 faded > 0f && faded < initialAlpha && SignalAlerts.Count == alerts);
             if (n == 0)

@@ -360,6 +360,7 @@ internal static partial class Scenarios
                     config.Saved[("Match", "FastPoison")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
+                    config.Saved[("Match", "GoalLock")] = saved.Value;
                 }
                 object options = null;
                 config.BindOptions(file => options = OpenOptions(file));
@@ -374,8 +375,10 @@ internal static partial class Scenarios
                         (bool)config.Saved[("Match", "Tasks")] == tasks.Value,
                     $"a missing master switch defaults on without changing explicit roles={savedRoles}, tasks={saved}");
                 Require(!config.Items.ContainsKey(("Match", "ScaleRitualUses")) &&
+                    !config.Items.ContainsKey(("Match", "SkillSlots")) &&
+                    !config.Items.ContainsKey(("Match", "GoalLockSeconds")) &&
                     !((ConfigEntry<bool>)config.Items[("Match", "FillRoles")]).Value,
-                    "the retired ritual switch is ignored and new players still use the skill cap");
+                    "retired keys stay unbound and new players use automatic rat role scaling");
                 Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
                     "the phone defaults on and keeps an explicit saved choice");
                 var cage = (ConfigEntry<bool>)config.Items[("Match", "CageCheck")];
@@ -393,9 +396,10 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
-                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? false) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalLock")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
-                    "upgrades default heist and poison aids while relight stays off, preserving explicit choices and priority");
+                    "upgrades default all four goals, goal lock and poison aids on, preserving explicit choices and priority");
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");

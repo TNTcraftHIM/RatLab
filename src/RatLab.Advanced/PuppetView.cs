@@ -120,6 +120,7 @@ internal static class PuppetView
                     _propViewer = local;
                 if (GuardPosition(local.CharacterController.transform.position, __instance.Cam))
                     ___camVelo = Vector3.zero;
+                PropLook.ClearView(__instance.Cam.transform.position);
                 return;
             }
         }

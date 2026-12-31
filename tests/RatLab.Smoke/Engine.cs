@@ -76,7 +76,7 @@ public static class UiProbe
     public static float Energy, Wait, MarkX;
     public static double BoostUntil;
     public static int Style, Sequence, Decoys, Doubles, Moves;
-    public static int CageNotices, LastCageSite, HungerNotices;
+    public static int CageNotices, LastCageSite, CageMultiplier;
     public static Func<ulong, double, bool> Hidden;
     public static Func<double, bool> DecoyActive;
     public static UnityEngine.Transform[] DecoyAnchors;
@@ -102,7 +102,6 @@ public static class UiProbe
     public static int Denials, DuelMisses, LaserHits;
     // What the local role hands to the skill bar, and the sound of a finished cooldown.
     public static (string Status, string Blocked, string Hint, float? Fill) Bar;
-    public static bool ChallengeRing;
     public static int Chimes;
     public static readonly List<(ulong Chef, ulong Rat, double At, bool Seen)> ScoutSight = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();

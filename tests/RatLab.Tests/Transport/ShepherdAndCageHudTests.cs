@@ -96,25 +96,6 @@ public sealed class ShepherdAndCageHudTests : IDisposable
     }
 
     [Fact]
-    public void CageNoticeResetsOnExitEvenWhenTheFourthDeliveryIsAtTheSameCap()
-    {
-        (uint Epoch, int Multiplier) announced = default;
-        Assert.False(HudCueRules.ShouldAnnounceCageHunger(0, 2, ref announced));
-        Assert.Equal(default, announced);
-        foreach (int rate in new[] { 2, 4, 6, 6 })
-        {
-            Assert.False(HudCueRules.ShouldAnnounceCageHunger(1, 0, ref announced));
-            Assert.Equal(default, announced);
-            Assert.True(HudCueRules.ShouldAnnounceCageHunger(1, rate, ref announced));
-            Assert.False(HudCueRules.ShouldAnnounceCageHunger(1, rate, ref announced));
-        }
-        Assert.True(HudCueRules.ShouldAnnounceCageHunger(2, 6, ref announced));
-        Assert.False(HudCueRules.ShouldAnnounceCageHunger(2, 6, ref announced));
-        Assert.False(HudCueRules.ShouldAnnounceCageHunger(0, 6, ref announced));
-        Assert.Equal(default, announced);
-    }
-
-    [Fact]
     public void HudUsesTheCurrentBindingAndLanguageForEachPromptAndCageTier()
     {
         var hud = new TextTable(typeof(ShepherdAndCageHudTests), "hud");
@@ -132,50 +113,10 @@ public sealed class ShepherdAndCageHudTests : IDisposable
             Assert.Equal(chinese ? "按 RT 传过去" : "Press RT to teleport", ready);
             Assert.Equal(chinese ? "剩 2.5 秒" : "2.5s left", hud.Format("meter.remaining", 2.5f));
             Assert.Equal(chinese ? "报了 3 只" : "Pinged 3", mole.Format("mole.reported", 3));
-            Assert.Contains("RT", hud.Format("shepherd.callout-hands", 2.5f, "RT"));
-            Assert.Contains(chinese ? "冲刺" : "Sprint", hud.Format("shepherd.callout-unbound", 2.5f));
-            Assert.Contains(chinese ? "安全落点" : "safe landing", hud.Format("shepherd.callout-blocked", 2.5f));
             foreach (string suffix in new[] { "jump-hands", "jump-busy" })
                 Assert.Contains(seconds, shepherd.Format("shepherd." + suffix, 2.5f));
-            foreach (string suffix in new[] { "callout-hands", "callout-busy", "callout-unbound", "callout-blocked" })
-                Assert.Contains(seconds, hud.Format("shepherd." + suffix, 2.5f, "RT"));
-            Assert.Contains(chinese ? "先放下鼠" : "Release the rat", hud["shepherd.callout-hands"]);
-            Assert.Contains(chinese ? "第 1 次入笼" : "Caged #1", hud.Format("cage.hunger-notice", 1, 2));
-            Assert.Contains(chinese ? "至少 3 次" : "3+ times", hud.Format("cage.hunger-cap-notice", 3, 6));
-            foreach (string suffix in new[] { "", "-notice" })
-            {
-                Assert.Contains("×2", hud.Format("cage.hunger" + suffix, 1, 2));
-                Assert.Contains("×6", hud.Format("cage.hunger-cap" + suffix, 3, 6));
-            }
+            foreach (int rate in new[] { 2, 4, 6 })
+                Assert.Contains("×" + rate, hud.Format("cage.hunger", rate));
         }
-    }
-
-    [Fact]
-    public void PawMarkBlueMeetsWcagContrastOnLightAndDarkFloors()
-    {
-        static double Linear(byte channel)
-        {
-            double s = channel / 255d;
-            return s <= 0.04045d ? s / 12.92d : Math.Pow((s + 0.055d) / 1.055d, 2.4d);
-        }
-        static double Luminance((byte R, byte G, byte B) rgb) =>
-            0.2126d * Linear(rgb.R) + 0.7152d * Linear(rgb.G) + 0.0722d * Linear(rgb.B);
-        static double Contrast((byte R, byte G, byte B) a, (byte R, byte G, byte B) b)
-        {
-            double la = Luminance(a), lb = Luminance(b);
-            return (Math.Max(la, lb) + 0.05d) / (Math.Min(la, lb) + 0.05d);
-        }
-
-        var paw = HudCueRules.PawColor;
-        Assert.True(paw.B > paw.G && paw.B > paw.R, "Paw mark color must be blue.");
-        foreach (var surface in new (byte R, byte G, byte B)[]
-        {
-            (255, 255, 255), // pure white
-            (242, 238, 230), // cream tile #F2EEE6
-            (229, 224, 213), // light floor #E5E0D5
-            (216, 210, 198), // warm beige floor #D8D2C6
-            (40, 36, 32)     // dark floor/shadow #282420
-        })
-            Assert.True(Contrast(paw, surface) >= 3.0d, $"Contrast {Contrast(paw, surface):F2}:1 against {surface} is below 3:1.");
     }
 }

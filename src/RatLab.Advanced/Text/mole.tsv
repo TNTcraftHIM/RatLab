@@ -6,4 +6,3 @@ mole.action	向厨师报点	Ping for chef
 mole.report	标记眼前的鼠	Mark rats in sight.
 mole.reported	报了 {0} 只	Pinged {0}
 mole.empty	没看到可标记的鼠	No rats in sight
-mole.unknown	老鼠 {0}	Rat {0}

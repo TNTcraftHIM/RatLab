@@ -1,7 +1,6 @@
 [Match]
 Enabled = true
 Tasks = true
-SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExpandedGoals = false

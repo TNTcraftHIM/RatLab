@@ -44,8 +44,8 @@ goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦
 goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
 goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
 goal.reorder-storm	留意血月下的烛光，穿过忽明忽暗的前厅	Cross the dining room as the candles dim under the blood moon.
-goal.reorder-mirror	沿地面的十字通道跑，换厨师守住路口	Run along the crossing aisles. Switch to chef and guard the crossing.
-goal.reorder-flooded	蹚水去吧台，再沿木箱跳回前厅	Wade to the bar and hop back across the crates.
+goal.reorder-mirror	抬头看倒影，沿十字通道守住路口	Look up for reflections, then guard the crossing.
+goal.reorder-flooded	水里别跑，厨师蹲走，或踩木箱跳回	Don't run in water. Crouch as chef or hop crates.
 goal.reorder-unfinished	等裂缝那边变白，直穿吧台和桌子，换厨师伸手去抓	Wait for a half to turn white, run straight through the bar and tables, then reach in as chef.
 goal.reorder-closing	穿过厨房拱门，沿装卸坡跑上长桌	Go through a kitchen arch and up the loading ramp onto the long table.
 goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.
@@ -82,27 +82,27 @@ title.exile-mix	随机放逐	Random exile
 mix.rope	随机放逐 · 熔岩跳绳	Random exile · Lava Jump Rope
 mix.orders	随机放逐 · 记单与跟按	Random exile · Memory & Tempo
 mix.retry	重新抽取	Draw again
-goal.exile-mix	跳绳和记单各占 50%，按 R 重抽	Rope or orders, 50% each. Press R to draw again.
+goal.exile-mix	随机抽跳绳或记单，按 R 重抽	Random Jump Rope or Orders. Press R to redraw.
 goal.exile	按 Y 在跳绳和跳缝之间切换	Press Y to switch between Jump Rope and Gap Jump.
 goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows from memory or follow the lit keys.
-goal.duel	10 秒内有 3 发，命中赢 2 发普通子弹。落败掉枪并短暂眩晕	3 shots in 10s. A hit wins 2 bullets. Lose and you drop the gun, stunned.
-goal.dive	按住跳跃，低头加速，抬头升高。按 Y 回起点换手感	Hold Jump. Look down for speed, up to climb. Y retries in the other mode.
+goal.duel	10 秒 3 发，打中赢子弹，打空掉枪眩晕	3 shots in 10s. Hit to win ammo, or drop the gun stunned.
+goal.dive	低头加速、抬头拉升，按 Y 换手感	Hold Jump to dive for speed and pull up. Press Y to switch.
 goal.northsouth	跳上办公室茶几按铃，按 G 换铃位再试	Ring the office bell. Press G to move it and try again.
-goal.wisp	越慢越淡，按趴下键静步，读条越久越显眼	Slow down to fade. Press Prone to tread quietly. Longer actions reveal you more.
+goal.wisp	越慢越淡，按趴下键静步，读条越久越显眼	Slow down to fade, press Prone to sneak. Actions reveal you.
 goal.tarot	按 T 选牌，对准队友替它抽，移开准星给自己抽	Press T to choose. Aim at a teammate to draw for them or look away for yourself.
-goal.sprint	放出三对分身。按 Y 躲进碗里，就能分出 6 只碗	Make three pairs of decoys. Press Y to try it under a bowl.
+goal.sprint	放出分身，或按 Y 躲碗里放出假碗	Send decoys, or press Y to try decoy bowls.
 goal.mirror-swap	放出分身，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
 goal.decoy-burst	第三人称观察 6 只分身向反方向转身	Watch 6 decoys turn opposite you in third person.
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
 goal.escape	被抓后连按挣脱，厨师会短暂眩晕	Tap Struggle to break free and briefly stun the chef.
-goal.rescue	躲到书柜后侦察，收回 6 秒后开始回充	Scout behind the shelf. Recharge starts 6s after stopping.
-goal.spirit	离体看青绿色鼠尸，借尸后剩 4 秒就能再开	Find teal corpses in spirit form. Go again with 4s left.
-goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef let go.
+goal.rescue	躲到书柜后躲避视线，并隔墙侦察厨师	Hide behind the shelf and scout the chef through walls.
+goal.spirit	离体寻找青绿色鼠尸，练习归位与借尸	Leave your body to return or possess a teal corpse.
+goal.thunder	落雷让厨师松手并短暂眩晕	Call lightning to force a drop and stun.
 goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
 goal.puppetally	用队友伪装，或按 Y 练习带走昏迷队友	Use a teammate as a stand-in. Press Y to try carrying a stunned teammate.
-goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a corpse as a stand-in. Get a 2s boost if it is caught.
-goal.puppetprop	扮成食物或道具。厨师拿走它时，趁机加速逃跑	Look like food or an item. Speed away when the chef takes it.
-goal.listen	空手敲锅，监听 2.5 秒。听见脚步就能再敲，定身 1.2 秒	Listen for 2.5s. Once you hear rats, strike again to root them for 1.2s.
+goal.puppetcorpse	用鼠尸当替身，被抓时趁加速逃开	Use a corpse as a stand-in and sprint away if caught.
+goal.puppetprop	扮成食物或道具，厨师拿走时趁机逃跑	Wear food or an item, then escape if the chef takes it.
+goal.listen	空手敲锅听脚步，听见后再敲定住鼠	Strike the pot to hear footsteps, then strike again to root rats.
 goal.warden	机器厨师扣住一只鼠后，走近接手	Approach the robot chef and take the rat it caught.
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
 goal.shepherd	策反老鼠，练习报点传送，再抱另一只鼠换内鬼	Recruit a Mole, teleport to a ping, then recruit a different rat.
@@ -125,7 +125,7 @@ goal.computer	瞄准电脑上的数字键，唤醒电脑后答题	Aim at a digit
 goal.toilets	向男厕和女厕各投 4 个纸团，让两边同时堵住	Use four paper balls per toilet to clog both at once.
 goal.twinovens	关门后转动下旋钮，让两台微波炉同时运转	Close both doors. Use the lower dials to run both.
 goal.sudoku	对准中央空格，填上最后一位数字	Fill the last digit in the middle square.
-goal.dodge	预警 0.5 秒后开始监听，站稳 2.5 秒	After the 0.5s warning, stay still for the 2.5s scan.
+goal.dodge	预警时停稳，等监听结束再走	Stop during the warning and hold still for the scan.
 goal.traps	踩夹醒来后，按方向挣脱或让队友拆夹	After the stun, follow the arrows or get a teammate to free you.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Compare routes around both ends of the counter.
 goal.tubes	从鼠窝钻进管道，出来后按 G 重排两个出口	Leave the nest through a tube. Press G to move both exits.

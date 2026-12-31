@@ -1,8 +1,7 @@
 [Match]
 Enabled = true
 Tasks = false
-SkillSlots = 2
-FillRoles = false
+FillRoles = true
 ExpandedGoals = false
 Traps = false
 PoisonTraps = false

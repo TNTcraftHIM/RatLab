@@ -158,7 +158,8 @@ dotnet build extensions/RatLab.RoundNotes -c Release
   - `!Passive`（主动职业）必须提供 `Logic`；`Passive` 为 `true` 时不可设置 `Cooldown`、`Duration`、`Reserve` 或 `OwnCooldown`；设置了 `Reserve` 时不可再设置 `Cooldown`、`Duration` 或开启 `OwnCooldown`。
   - 每个 `RoleNumber` 须满足 `min < max`、`min <= initial <= max`、`step >= 1`、`scale` 在 `1` 到 `1000` 之间，且 `initial - min` 与 `max - min` 均为 `step` 的整数倍。`Cooldown`、`Duration` 和 `Reserve.Rest` 的 `min` 不得小于 `0`。
   - 使用 `Reserve` 时，`seconds`、`rest`、`refill` 均不得为 `null`，`refill.Min >= 1`，`minStart > 0 && minStart * seconds.Scale <= seconds.Min`，且 `minSpend >= 0`。
-  - `words` 不得为 `null`，词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 以及每个已登记数值的 `<name>.<键名>`；`<name>.tip` 和 `<name>.note` 可选，`note` 是设置页顶上的一句说明，不能含 `{名字}`。登记时还会逐语言检查 `<name>` 与 `<name>.*` 行内所有 `{[A-Za-z]...}` 占位符，仅允许 `{key}`、`{target}`、已登记数值键、共享冷却厨师的 `{cooldown}` 以及游戏输入名 `{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`，未知占位符会直接拒登。
+  - `words` 不得为 `null`。词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 和每个已登记数值的 `<name>.<键名>`。`<name>.tip` 和 `<name>.note` 可选。`note` 是设置页顶上的说明，不允许用占位符。
+  - 登记时逐语言检查 `<name>` 与 `<name>.*` 行内的 `{[A-Za-z]...}` 占位符。可用 `{key}`、`{target}`、`{distance}`、已登记数值键、共享冷却厨师的 `{cooldown}` 以及游戏输入名 `{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`。未知占位符会导致登记失败。`{target}` 和 `{distance}` 在 `RoleView.Hint()` 的提示中填入。
 
 ### `RoleSide` 与 `RoleDuty`
 
@@ -285,7 +286,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
 | 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时停用本机画面，这一下仍按原 `Target()` 照常发出（异常前对 `target` 的改写不生效） |
 | 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许、冷却中与生效期间排在它前面，`OwnCooldown` 的职业生效中照样问它 |
-| 虚钩子 | `protected virtual string Hint() => null;` | 技能条上面那一行要写的话，返回词表键。没有特别的事返回 `null`，那一行就空着，不会自动补 `<名字>.use`。只写现在用得着的：该按什么，或别处看不到的情况（自动替换 `{key}`、游戏输入名、`{<数值键>}`、共享冷却厨师的 `{cooldown}` 及 `{target}` 选中的玩家名或物品名；`Reserve` 职业未生效且储备未满时由地基回充倒计时覆盖） |
+| 虚钩子 | `protected virtual string Hint() => null;` | 返回技能条上方提示的词表键。只写当前该按什么或别处看不到的情况。返回 `null` 时不会自动补 `<名字>.use`。提示会填入 `{key}`、游戏输入名、`{<数值键>}` 和共享冷却厨师的 `{cooldown}`。`{target}` 显示选中的玩家名或物品名。`{distance}` 显示本人到选中玩家的直线距离，按米保留一位小数，词表可写成 `{distance} 米`。选中物品或无法取得玩家距离时，含 `{distance}` 的整条提示会隐藏。`Reserve` 职业未生效且储备未满时，回充倒计时会覆盖提示。 |
 | 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形（被动职业返回非 `null` 时始终保留自绘条与该文字，即使被抱、受困或命中阻挡情形也不覆盖）。用 `Reserve` 的职业右侧一直写还剩几秒，这里返回的动作名只写在原版那一行按键上，生效时也写 |
 | 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出 `[0, 1]` 按最近端点钳制（注意：运行期不拦截 `float.NaN`，请勿返回 `NaN`）。返回 `null` 按默认画：生效为剩余时间、储备为当前占比、冷却为进度、情形受阻为 `0`、就绪或被动为 `1`。每帧问一次 |
 | 虚钩子 | `protected virtual bool Glow() => Active;` | 技能条要不要亮成金色，默认跟着 `Active`。被动职业没有生效，靠它表示正在起作用。每帧问一次 |
@@ -393,15 +394,15 @@ private void OnDisable()
 
 **恢复默认由板子统一做，模块不用自己写按钮。** 带默认值的 `Toggle`、`Step`、`Choice` 和 `Feature` 会被[房规板](../src/RatLab.API/Panel.Board.cs)记下。房主点「恢复默认」「本页恢复默认」或「全部恢复默认」时，板子再走一遍绘制回调，让范围内的控件返回默认值，由模块照常写回配置。下局采用新值。没传默认值的控件不受影响。客机没有这几个按钮。
 
-职业对抗开局随 [`Numbers`](protocol.md#numbers) 锁定并同步全部 [70 项技能参数](protocol.md#身份与技能参数)：其中 6 项厨师共享参数（`ChefCd`、`ChefMidCd`、`ChefLargeCd`、`BreathSeconds`、`BreathCd`、`CageCd`）保存在 `[Skills]` 并作为 6 字节 `Tuning` 发送；其余 29 项鼠职数值与 35 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] watch`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 70 项里。
+职业对抗开局随 [`Numbers`](protocol.md#numbers) 锁定并同步全部 [68 项技能参数](protocol.md#身份与技能参数)：其中 4 项厨师共享参数（`ChefCd`、`BreathSeconds`、`BreathCd`、`CageCd`）保存在 `[Skills]` 并作为 4 字节 `Tuning` 发送；其余 29 项鼠职数值与 35 项厨师流派数值由各职业经 `RoleInfo` / `RoleNumber` 登记在各自配置节（例如枪手的 `[gunslinger] recall-cooldown`、守望者的 `[scarecrow] watch`），随 `RoleValues` 下发。枪手的[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。`[Match] PoisonSeconds` 只由房主裁决，不在这 68 项里。
 
 侦察员的 `[scout] rest` 默认 6 秒，通灵师的 `[medium] rest` 默认 0 秒，两项范围均为 0～60 秒，0 表示结束后立即开始补充；开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Match] CageHunger` 在 **本局 → 笼子**，单独保存，不增加 `Tuning` 字段。
 
 `[Match] CageCheck` 在 **本局 → 笼子**，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认开启。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
 
-「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原三个开关、屏息时长、屏息冷却、搬笼冷却和 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
+「厨师通用」是「厨师」页名单上的第一项，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 把「基础冷却」画成其中一组。点它的「恢复默认」会还原三个开关、屏息时长、屏息冷却、搬笼冷却和 `ChefCd`。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。
 
-[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。所有自带职业的开关与数值都保存在各自配置节下，例如 `[tarot]` 保存 `Enabled` 与 `cooldown`，`[gambler]` 保存 `Enabled`、`cooldown`、`range` 和 `time`。`[gambler] time` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于三档基础冷却。房规快照只展示设置。
+[开局候选](../src/RatLab.Advanced/Rules/JobDraw.cs)默认勾选全部 11 个鼠职和 8 个厨师流派。所有自带职业的开关与数值都保存在各自配置节下，例如 `[tarot]` 保存 `Enabled` 与 `cooldown`，`[gambler]` 保存 `Enabled`、`cooldown`、`range` 和 `time`。`[gambler] time` 只调双方就绪后的揭碗时限，默认 6 秒。开场提示和鼠端松键都不延长时限。揭对放下碗后的追抓固定 2 秒。赌徒的冷却独立于基础冷却。房规快照只展示设置。
 
 [抽牌概率](../src/RatLab.Advanced/Settings/TarotOptions.cs)由房主在塔罗师详情页设置，权重只供房主结算。活鼠按[本局牌率](ability-model.md#抽牌和猜碗)抽牌。首次死亡的塔罗师用原有幽灵操作，按本局天使概率尝试复活本人，不新增 API 事件。对局中，[翻牌结果](protocol.md#塔罗师抽牌)发给老鼠和幽灵，包括内鬼。内鬼也可受牌。所有收件人都看到抽牌者、受牌鼠和相关搭档的姓名。只有恋人配对双方看到两人的饱食度变化量。厨师不收牌，仍可收到「高塔」触发的原版地点警报。[猜碗阶段通知](protocol.md#赌徒猜碗)只送当事双方。原版仍同步三只碗、物权和占用关系。[放逐结算](protocol.md#cast)只通知原厨师，通关只提示回场，失败或有效超时才标回场点。这些通知由 Advanced 处理，API 不发布对应事件。天使牌使用原版幽灵复活流程。世界牌完成任务仍走[原版胜负检查](../src/RatLab.Advanced/TarotGoal.cs)。
 
@@ -415,7 +416,7 @@ private void OnDisable()
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 用 `Tab` 把内容分进「本局」「老鼠」「厨师」「任务」四个页签，路径见[房规快照](protocol.md#大厅消息)。`Tab` 只给随包模块用。`[Match] Enabled` 与 `Tasks` 是「本局」页的两个总开关，均默认开启。
 
-任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认关闭，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 

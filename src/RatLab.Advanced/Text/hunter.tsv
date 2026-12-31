@@ -13,7 +13,6 @@ hunter.action	追猎	Hunt
 hunter.analyze-action	分析脚印	Analyze track
 hunter.active	追猎 {0:F1} 秒	Hunting {0:F1}s
 hunter.near	靠近脚印就能分析	Get near a track to analyze it
-hunter.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
 hunter.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
 hunter.found	找到留下脚印的鼠了！	Found the rat by its track!
 hunter.hands	空手才能循迹加速	Free your hands for speed

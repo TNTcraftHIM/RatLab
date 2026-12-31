@@ -360,25 +360,50 @@ public class JobDrawTests
         }
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    [InlineData(3, 1)]
+    [InlineData(4, 2)]
+    [InlineData(5, 2)]
+    [InlineData(6, 2)]
+    [InlineData(7, 3)]
+    [InlineData(8, 3)]
+    [InlineData(9, 4)]
+    [InlineData(10, 4)]
+    [InlineData(11, 4)]
+    [InlineData(12, 5)]
+    [InlineData(13, 5)]
+    [InlineData(14, 6)]
+    [InlineData(15, 6)]
+    [InlineData(31, 12)]
+    public void AutoSlotsFollowsFortyPercentWithAtLeastOneSkilledRat(int rats, int expected) =>
+        Assert.Equal(expected, JobDraw.AutoSlots(rats));
+
     [Fact]
-    public void DefaultThreeSlotsCoverEachDutyWithoutReorderingPlayers()
+    public void DefaultAutoSlotsScaleWithRatCountAndCoverDutiesWithoutReorderingPlayers()
     {
         var random = new Random(42);
         for (int count = 0; count <= 31; count++)
         {
             var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 13).ToArray();
             var original = ids.ToArray();
+            int expected = Math.Min(JobDraw.AutoSlots(count), Roles.Length);
             for (int trial = 0; trial < 128; trial++)
             {
                 var jobs = JobDraw.Rats(ids, random.Next);
                 Assert.Equal(original, ids);
                 Assert.Equal(original, jobs.Keys.OrderBy(id => id));
                 var duties = jobs.Values.Where(job => job != Job.None).Select(Group).ToArray();
-                Assert.Equal(Math.Min(count, 3), duties.Length);
-                Assert.Equal(duties.Length, duties.Distinct().Count());
-                if (count > 0)
+                Assert.Equal(expected, duties.Length);
+                if (expected == 2 || (count == 1 && expected == 1))
                     Assert.Contains(1, duties);
+                if (expected >= 3)
+                    Assert.Equal(3, duties.Distinct().Count());
             }
+            var filled = JobDraw.Rats(ids, random.Next, fill: true);
+            Assert.Equal(count, filled.Values.Count(job => job != Job.None));
         }
     }
 

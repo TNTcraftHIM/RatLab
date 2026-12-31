@@ -226,7 +226,6 @@ foreach (var item in expected)
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
         CheckShepherdJump(module);
-        CheckChallengeRing(module);
         CheckRoleEffects(module);
         CheckSkillBalance(module);
         CheckHunt(game.MainModule, module, patches);
@@ -519,7 +518,6 @@ static void CheckCloakSound(ModuleDefinition module)
         speed.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } &&
             i.Next?.OpCode.Code == Code.Sub && i.Offset < Rule(speed, "AtTime").Offset),
         "Use the same server time and cloak start for the movement curve and post-exit burst.");
-    Calls(Method("NativeHud", "DrawEffects"), phantomSpeed.FullName, hasThis: false);
     Rule(phantomSpeed, "SpeedPercent");
     Rule(speed, "InBurst");
     Rule(Method("CloakRules", "Bursting"), "InBurst");
@@ -2156,38 +2154,6 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     Calls(effects, "System.Void RatLab.Advanced.NativeHud::MoleMark(RatLab.Advanced.Cast)", hasThis: false);
 }
 
-static void CheckChallengeRing(ModuleDefinition plugin)
-{
-    MethodDefinition Method(string type, string name) =>
-        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    var view = Method("GunslingerView", "OnTick");
-    var ring = Method("ChallengeRing", "Draw");
-    var draw = Calls(view, ring.FullName, hasThis: false)[0];
-    Require(Calls(view, Method("GunslingerView", "CanRecall").FullName, hasThis: false)[0].Offset < draw.Offset &&
-        Calls(view, Method("GunslingerView", "get_Stuck").FullName)[0].Offset < draw.Offset,
-        "Decide CanRecall and CanChallenge before offering the challenge ring.");
-    Calls(Method("GunslingerView", "get_Stuck"), Method("Duel", "CanChallenge").FullName, hasThis: false);
-    foreach (var end in new[] { Method("NativeHud", "HideSkills"), Method("GunslingerView", "OnEnd") })
-        Calls(end, Method("ChallengeRing", "Hide").FullName, hasThis: false);
-    Calls(ring, Method("ChefChoice", "get_Pending").FullName, hasThis: false);
-    Calls(ring, "System.Boolean PlayerController::CanControlCharacter()");
-    // 圈的大小和激光的判定用同一个粗细，落点只量到墙和家具，不许碰鼠。
-    foreach (var source in new[] { ring, Method("DuelAim", "Select") })
-        Calls(source, Method("BeamRules", "Radius").FullName, hasThis: false);
-    var clear = Method("DuelAim", "Clear");
-    Calls(ring, clear.FullName, hasThis: false);
-    var instructions = ring.Body.Instructions;
-    Require(new[] { "UnityEngine.UI.Image GameScreen::CrosshairImage", "UnityEngine.Canvas GameCanvas::MyCanvas" }
-        .All(name => instructions.Any(i => i.Operand is FieldReference f && f.FullName == name)) &&
-        new[] { "get_pixelHeight", "get_scaleFactor", "get_fieldOfView", "get_rect" }.All(name =>
-            instructions.Any(i => i.Operand is MethodReference m && m.Name == name)) &&
-        Calls(ring, "System.Void UnityEngine.UI.Graphic::set_raycastTarget(System.Boolean)")[0].Previous?.OpCode.Code == Code.Ldc_I4_0 &&
-        !instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Physics" or "DuelAim" } probe &&
-            probe.Name != "Clear") &&
-        !clear.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: var call } && call.Contains("RatController")),
-        "Size the ring from the live viewport and canvas without consuming clicks or probing for rats.");
-}
-
 static void CheckShepherdJump(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
@@ -2408,7 +2374,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
     foreach (var (field, value) in new[]
     {
-        ("ChefCd", 30), ("ChefMidCd", 26), ("ChefLargeCd", 22),
+        ("ChefCd", 30),
         ("BreathSeconds", 5), ("BreathCd", 20), ("CageCd", 60)
     })
     {
@@ -2419,7 +2385,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var ranges = Method("SkillRanges", ".cctor").Body.Instructions;
     foreach (var (key, min, max, step) in new[]
     {
-        ("ChefCd", 5, 120, 1), ("ChefMidCd", 5, 120, 1), ("ChefLargeCd", 5, 120, 1),
+        ("ChefCd", 5, 120, 1),
         ("BreathSeconds", 1, 15, 1), ("BreathCd", 5, 120, 1), ("CageCd", 5, 180, 1)
     })
     {
@@ -2927,8 +2893,6 @@ static void CheckTuning(ModuleDefinition plugin)
     var expected = new (string Field, string Type, string Reader)[]
     {
         ("ChefCd", "ChefCooldown", ".ctor"),
-        ("ChefMidCd", "ChefCooldown", ".ctor"),
-        ("ChefLargeCd", "ChefCooldown", ".ctor"),
         ("BreathSeconds", "Breath", "get_Duration"),
         ("BreathCd", "Breath", "get_Cooldown"),
         ("CageCd", "CageMove", "TryMove")
@@ -2936,7 +2900,7 @@ static void CheckTuning(ModuleDefinition plugin)
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Select(f => f.Name).SequenceEqual(expected.Select(e => e.Field)),
-        "Tuning must contain only the six shared single-byte chef settings in wire order.");
+        "Tuning must contain only the four shared single-byte chef settings in wire order.");
     var valid = Method("SkillRanges", "Valid");
     foreach (var field in fields)
         Require(valid.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference item &&
@@ -5084,19 +5048,16 @@ static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List
     var draw = Local("NativeHud", "Draw");
     var filter = Local("HudCueRules", "CageMultiplier");
     var shown = Calls(draw, filter.FullName, hasThis: false)[0];
-    var observe = Local("NativeHud", "ObserveCageHunger");
-    var notice = Calls(draw, observe.FullName, hasThis: false)[0];
-    // 倍率由房主按玩家写入。HUD 先过滤不显示的身份，再把同一个结果交给状态行和入笼提示。
+    // 倍率由房主按玩家写入。HUD 先过滤不显示的身份，再把结果交给状态行，只说这一处。
     Require(send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { FullName: rate } &&
         shown.Previous?.Previous?.Operand is ParameterDefinition { Name: "state", ParameterType.FullName: "RatLab.Advanced.Frame" } &&
         filter.Body.Instructions.Any(i => LoadsField(i, rate) && i.Next?.OpCode.Code == Code.Ret),
         "Read the per-player cage multiplier from the role frame passed to the HUD.");
-    Require(shown.Next?.Operand is VariableDefinition multiplier && notice.Previous?.Operand == multiplier &&
-        draw.Body.Instructions.Any(i => i.Offset > shown.Offset && i.Offset < notice.Offset &&
+    Require(shown.Next?.Operand is VariableDefinition multiplier &&
+        draw.Body.Instructions.Any(i => i.Offset > shown.Offset &&
             i.Operand is MethodReference { DeclaringType.Name: "StatusLine", Name: "Draw" } &&
             i.Previous?.Previous?.Operand == multiplier),
-        "Use the same cage multiplier for the status line and the entry notice.");
-    Calls(observe, Local("HudCueRules", "ShouldAnnounceCageHunger").FullName, hasThis: false);
+        "Write the cage multiplier on the status line.");
     foreach (string gate in new[] { "ValidOff", "ValidRoles" })
         Require(Local("Session", gate).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { FullName: rate }), $"Validate cage hunger in Session.{gate}.");
@@ -5338,7 +5299,7 @@ static void CheckTrapSource(List<Hook> patches, MethodDefinition trigger)
             i.Operand is FieldReference { Name: "_sequence", FieldType.Name: "UInt32" }),
         "Each snap must use exactly one native alert, with a fresh source ID only when traps are enabled.");
 
-    // 原生 Start 登记标记前先撤下临时 ID。来源牌和地圈都不能重播警报。
+    // 原生 Start 登记标记前先撤下临时 ID。叹号下的字和地圈都不能重播警报。
     Calls(badge.Original, "System.Void System.Collections.Generic.List`1<AlertMessageElement>::Add(!0)");
     var tagged = Calls(badge.Handler, "System.Boolean System.String::StartsWith(System.String,System.StringComparison)")[0];
     var clear = badge.Handler.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&

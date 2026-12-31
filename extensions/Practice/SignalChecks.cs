@@ -31,40 +31,29 @@ internal static partial class RoomChecks
         }
     }
 
-    // 爪印淡出只改变画布透明度。原版锚点临近过期时还会缩小，不能用缩放代替淡出检查。
-    private static Graphic PawIcon(AlertMessageElement pin) =>
-        pin ? pin.transform.Find("Last position")?.GetComponent<Graphic>() : null;
-
-    private static float PawAlpha(AlertMessageElement pin)
+    // 淡出只改变画布透明度。原版锚点临近过期时还会缩小，不能用缩放代替淡出检查。
+    private static float MarkAlpha(AlertMessageElement pin)
     {
-        var icon = PawIcon(pin);
+        var icon = pin ? pin.GetComponent<Image>() : null;
         return icon && icon.isActiveAndEnabled ? icon.canvasRenderer.GetAlpha() : 0f;
     }
 
-    private static void CheckPawPair(string viewer, AlertMessageElement[] pins, float[] before)
+    private static void CheckFadingPair(string viewer, AlertMessageElement[] pins, float[] before)
     {
-        float left = PawAlpha(pins[0]), right = PawAlpha(pins[1]);
-        Check($"{viewer} sees both paw prints fade ({before[0]:F2} to {left:F2}, {before[1]:F2} to {right:F2})",
+        float left = MarkAlpha(pins[0]), right = MarkAlpha(pins[1]);
+        Check($"{viewer} sees both marks fade ({before[0]:F2} to {left:F2}, {before[1]:F2} to {right:F2})",
             pins[0] != pins[1] && left > 0f && left < before[0] && right > 0f && right < before[1]);
     }
 
-    // 原生黑圈与红叹号在不同图层。核对活动组件，不能只看新增图标或锚点编号。
+    // 没给文字就是出了事的地方，只有原版的黑圈和叹号。给了文字就是要去的地方，只写这几个字，不带符号。
     private static bool SignalPin(AlertMessageElement pin, string caption = null)
     {
-        if (!pin || !pin.isActiveAndEnabled || pin.SetAngle || pin.ShakeTime < pin.MaxTime)
+        if (!pin || !pin.isActiveAndEnabled)
             return false;
-        bool sign = caption != null;
-        var icon = sign ? pin.transform.Find("Signpost")?.GetComponent<Graphic>() : PawIcon(pin);
-        Color tint = sign ? new Color32(255, 204, 74, 255) : RatLab.Advanced.NativeHud.PawTint;
-        if (!icon || !icon.isActiveAndEnabled || icon.raycastTarget || icon.color != tint ||
-            icon.rectTransform.sizeDelta != Vector2.one * (sign ? 40 : 44) ||
-            pin.GetComponentsInChildren<Image>().Any(layer => layer.isActiveAndEnabled))
-            return false;
-        float alpha = icon.canvasRenderer.GetAlpha();
-        if (sign ? !Mathf.Approximately(alpha, 1f) : icon.GetType().Name != "PawPrint" || alpha is not (> 0f and <= 1f))
-            return false;
-        var labels = pin.GetComponentsInChildren<TMP_Text>().Where(t => t.isActiveAndEnabled).ToArray();
-        return sign ? labels.Length == 1 && labels[0].name == "Goal" && !labels[0].raycastTarget &&
-            labels[0].text == caption && !string.IsNullOrWhiteSpace(caption) : labels.Length == 0;
+        var layers = pin.GetComponentsInChildren<Graphic>().Where(layer => layer.isActiveAndEnabled).ToArray();
+        if (caption != null)
+            return layers.Length == 1 && layers[0] is TMP_Text word && word.text == caption &&
+                !string.IsNullOrWhiteSpace(caption) && !word.raycastTarget;
+        return layers.Length == 2 && MarkAlpha(pin) is > 0f and <= 1f && layers.OfType<TMP_Text>().Single().text == "!";
     }
 }
