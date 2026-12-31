@@ -20,8 +20,8 @@ else:
 
 PLUGINS = {f"BepInEx/plugins/RatLab.{name}.dll" for name in package.PLUGINS}
 DOCUMENTS = {"RatLab-Docs/" + name for name in (
-    "README.txt", "README.en.md", "Maps.txt", "RatLab-Guide.html", "RatLab-Card.html",
-    "RatLab-Balance.html", "room-editor.html", "remix-paths.html",
+    "README.txt", "README.en.md", "Maps.txt", "RatLab-Guide.html", "RatLab-Roles.html",
+    "room-editor.html",
 )}
 THUNDERSTORE = {"icon.png", "README.md", "manifest.json"}
 # A path component cannot start with a colon. Adjacent CLR metadata indices

@@ -113,7 +113,7 @@ class Preflight(unittest.TestCase):
 
         before = snapshot()
         output = self.run_check(result=0)
-        for marker in (package.BUNDLE, "6 plugins", "8 documents", "NOT assessed", "LICENSE",
+        for marker in (package.BUNDLE, "6 plugins", "6 documents", "NOT assessed", "LICENSE",
                        "LGPL", "Nexus Mods", "README.md", "icon.png", "manifest.json"):
             self.assertIn(marker, output)
         self.assertEqual(before, snapshot())
