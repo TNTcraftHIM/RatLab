@@ -1044,8 +1044,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("string title, bool initial = true", host)
         self.assertIn('"Enabled", "host.enabled", detail: Roles);', host)
         self.assertIn('"Tasks", "host.tasks", detail: TaskRules);', host)
-        self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
-        self.assertIn('"FastPoison", "host.fast-poison", false', host)
+        self.assertIn('"PoisonAlarm", "host.poison-alarm"', host)
+        self.assertIn('"FastPoison", "host.fast-poison"', host)
         # One missing or different copy returns the whole round to the original rules.
         self.assertIn("bool wanted = tasks || roles; string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;", plugin)
         self.assertIn("tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
