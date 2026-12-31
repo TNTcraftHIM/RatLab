@@ -13,13 +13,14 @@ internal static partial class Scenarios
     private static void CheckGuestPanel()
     {
         var canvas = GameCanvas.instance;
+        string manifest = string.Join("|", Chainloader.PluginInfos.Keys.OrderBy(id => id, StringComparer.Ordinal)
+            .Select(id => id + "=" + Panel.Version));
+        CheckLoadingReports(manifest);
         var guest = new NetworkManager { LocalClientId = 1 };
         NetworkManager.Singleton = guest;
         Draw();
         var sent = guest.CustomMessagingManager.Sent;
         var report = sent.Single();
-        string manifest = string.Join("|", Chainloader.PluginInfos.Keys.OrderBy(id => id, StringComparer.Ordinal)
-            .Select(id => id + "=" + Panel.Version));
         Require(report.Channel == TestProtocol.Lobby && report.Id == 0 && report.Bytes[0] == 1 &&
             BitConverter.ToUInt32(report.Bytes, 1) != 0 && Encoding.UTF8.GetString(report.Bytes, 5, report.Bytes.Length - 5) == manifest,
             "every plugin combination reports its actual loaded modules to the host on the lobby channel");
@@ -211,6 +212,8 @@ internal static partial class Scenarios
         if (menu)
             ReplayGuestRules(guest, snapshot, changed, tasksOnly, compact, mapPacket, enabled);
         Game.CurrentGameState.Value = GameState.InitializingGame;
+        Require(sent.Count == (menu ? 2 : 3) && (menu || sent[1].Bytes.SequenceEqual(sent[2].Bytes)),
+            "only an unacknowledged guest repeats its exact lobby report when the load starts");
         Require(!guest.CustomMessagingManager.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 &&
             Game.CurrentGameState.Subscribers == 0, "leaving the lobby releases the channel before the next draw");
         NetworkManager.Singleton = Net;
@@ -220,6 +223,66 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InLobby;
         canvas.SetScreen<GameScreen>();
         Draw();
+    }
+
+    private static void CheckLoadingReports(string manifest)
+    {
+        byte[] Report(bool sawLobby, bool stateFirst)
+        {
+            var guest = NetworkManager.Singleton = new NetworkManager { LocalClientId = 1 };
+            var messages = guest.CustomMessagingManager;
+            Game.CurrentGameState.Value = GameState.InLobby;
+            if (sawLobby)
+                Invoke(_api, "LateUpdate");
+            if (stateFirst)
+                Game.CurrentGameState.Value = GameState.InitializingGame;
+            Game.StartLoadLevelClientRpc();
+            Game.StartLoadLevelClientRpc();
+            if (!stateFirst)
+                Game.CurrentGameState.Value = GameState.InitializingGame;
+            Invoke(_api, "LateUpdate");
+            var sent = messages.Sent;
+            Require(sent.Count == (sawLobby ? 2 : 1) && sent.All(p => p.Channel == TestProtocol.Lobby &&
+                p.Id == NetworkManager.ServerClientId && p.Bytes.SequenceEqual(sent[0].Bytes)) &&
+                sent[0].Bytes[0] == 1 && BitConverter.ToUInt32(sent[0].Bytes, 1) != 0 &&
+                Encoding.UTF8.GetString(sent[0].Bytes, 5, sent[0].Bytes.Length - 5) == manifest &&
+                !messages.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 && Game.CurrentGameState.Subscribers == 0,
+                $"one loading report survives duplicate load RPCs and releases all listeners (lobby={sawLobby}, state first={stateFirst})");
+            return sent[0].Bytes;
+        }
+
+        // Exercise the actual patched RPC on each side, preserving the guest's bytes across simulated connections.
+        var original = NetworkManager.Singleton;
+        try
+        {
+            Report(sawLobby: true, stateFirst: false);
+            Report(sawLobby: false, stateFirst: false);
+            var report = Report(sawLobby: false, stateFirst: true);
+            var host = NetworkManager.Singleton = new NetworkManager { IsHost = true };
+            host.ConnectedClients.Add(0, new object());
+            host.ConnectedClients.Add(1, new object());
+            var messages = host.CustomMessagingManager;
+            Game.StartLoadLevelClientRpc();
+            Require(messages.Registered(TestProtocol.Lobby) && !Panel.AllClientsReportModule(Panel.Id, Panel.Version),
+                "a host that missed the lobby waits for the original connection's report");
+            messages.Inject(1, report, TestProtocol.Lobby);
+            Game.StartLoadLevelClientRpc();
+            ReportModules(host, 1, "ratlab.api=0.0.55");
+            Require(Panel.AllClientsReportModule(Panel.Id, Panel.Version) && messages.Sent.Count == 0,
+                "a repeated load and a conflicting late report cannot replace the first valid report or broadcast settings");
+            host.ConnectedClients[1] = new object();
+            messages.Inject(1, report, TestProtocol.Lobby);
+            Require(!Panel.AllClientsReportModule(Panel.Id, Panel.Version),
+                "a different connection on the same seat cannot inherit or resubmit that loading report");
+            Game.CurrentGameState.Value = GameState.InLobby;
+            Require(!messages.Registered(TestProtocol.Lobby) && Game.CurrentGameState.Subscribers == 0,
+                "cancelling the load unregisters the temporary host listener");
+        }
+        finally
+        {
+            Game.CurrentGameState.Value = GameState.InLobby;
+            NetworkManager.Singleton = original;
+        }
     }
 
     private static string PublishedRules(byte[] packet)
@@ -755,7 +818,7 @@ internal static partial class Scenarios
             Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Notes.Contains(copy["map.random-phone"]) &&
                 !UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药") &&
                 UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
-                !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "a task-only host exposes the version requirement on the task page");
+                !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "the task-only host leaves roles unchanged on the task page");
             Require(!UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
                 !Draw("任务锁定") && !Draw("恢复本页默认") && !MatchOption("GoalLock").Value && !tasks.Value,
                 "the guest sees the host's lock without exposing retired options or writing local settings");

@@ -6,7 +6,9 @@ v56 目前只有开发源码，尚未构建或发包。以下步骤供拿到同�
 
 全员退出游戏。在 Steam 浏览 Rat Game 本地文件，找到 Rat Game.exe。升级前将旧的 Rat Lab 插件和配置备份到游戏目录外，移出重复 DLL。保留原配置。已有的正式设置会继续生效。
 
-平台插件包　只带六个插件，不含地图编辑器和图鉴。手动安装前，先在游戏目录装好 Windows x64 版 BepInEx 5.4.23.5。
+平台插件包　含六个插件、说明和许可，不含加载器、地图编辑器和图鉴。手动安装前，先在游戏目录装好 Windows x64 版 BepInEx 5.4.23.5。
+　加载器下载　https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5
+　选 BepInEx_win_x64_5.4.23.5.zip，解压到 Rat Game.exe 所在目录。
 　Nexus　将包内 BepInEx 文件夹合并到 Rat Game.exe 所在目录。
 　Thunderstore　把包内 plugins 文件夹中的六个 DLL 放入游戏目录的 BepInEx/plugins/。管理器依赖为 BepInEx-BepInExPack-5.4.2305。使用管理器时不要再手动装一份。
 
@@ -163,13 +165,12 @@ v56 目前只有开发源码，尚未构建或发包。以下步骤供拿到同�
 自制地图　将“地图来源”设为“自制地图”，在“拼房地图”选随机生成、码头、双闸回廊、折返廊或房主自带图。鼠队要连续敲响服务铃，并让水槽溢水。三张指定图随 Rooms 安装，只有“房主自带图”需要自己准备文件。
 
 房主自带图
-先拿到地图编辑器 room-editor.html。内测整包里有 RatLab-Docs\room-editor.html。平台插件包不带编辑器，请到 GitHub 仓库下载原始文件
-https://github.com/TNTcraftHIM/RatLab/blob/main/extensions/RatLab.Rooms/Editor/room-editor.html
-用浏览器打开后直接画图，或导入符合模板的 Tiled .tmj。检查通行后点“导出 Practice.room”。
-也可以从源码仓库的 examples/TwinTurns（双折）或 examples/CageFork（笼边岔路）选一份 Practice.room。这两张图需另取文件。
-只需房主在 Rat Game.exe 所在目录下建好子目录，备份同名旧图后，将文件存为
-BepInEx/config/RatLab/Layouts/Practice.room
-在“地图来源”选“自制地图”，再选“拼房地图 → 房主自带图”。开局时读取一次有效的 UTF-8 拼房布局，最多 1024 字节。客机在内存中接收，无需复制。更换文件下一局生效。
+已有兼容的 Practice.room 时可直接使用。平台插件包不含地图编辑器。没有文件时，在“自制地图 → 拼房地图”选随机生成、码头、双闸回廊或折返廊。
+如果拿到内测整包，可用浏览器打开 RatLab-Docs\room-editor.html 离线画图，或导入符合模板的 Tiled .tmj。检查通行后点“导出 Practice.room”。
+房主把导出的文件放进当前 BepInEx 配置目录的 RatLab/Layouts/ 子目录。使用管理器时以当前配置档为准。
+客机不用复制地图。更换文件前先备份同名旧图。
+手动安装时，从游戏目录起算，保存到 BepInEx/config/RatLab/Layouts/Practice.room。
+在“地图来源”选“自制地图”，再选“拼房地图 → 房主自带图”。开局时读取一次有效的 UTF-8 拼房布局，最多 1024 字节。客机在内存中接收。更换文件下一局生效。
 若文件缺失或无效、人数或主题不符，或开局前未收齐同版地图确认，本局保留原版餐厅，并提示“这张图没能启用，本局用原版餐厅。”职业和任务照常按房主预设和版本核对结果生效。地图确认后建图失败会返厅。
 扩建、重排、隔断或挑战生效的对局不解锁成就或帽子。
 职业、任务异化或任何地图玩法生效后，都不能中途加入，掉线的人本局也回不来。请等房主返厅再加入。
@@ -434,7 +435,7 @@ BepInEx/config/RatLab/Layouts/Practice.room
 
 找不到菜单　先检查 BepInEx\LogOutput.log 是否加载了 0.0.56 的 API 和 Config。缺玩法时再核对 QoL、Advanced 或两个地图插件。不要把旧版插件备份留在 plugins 的子目录里。
 地图没变　核对开局人数、主题、地图来源和下一级选择。原版餐厅看“餐厅布局”，自制地图看“拼房地图”。用“房主自带图”时查房主的文件名和位置。房主看到“本局沿用原版规则”时，先让提示里的人换上同版插件，返厅再开一局。
-遇到黑屏或卡住　重启前保留 BepInEx\LogOutput.log 和 Player.log，记下发生时的操作、地图、房主和玩家人数。
+遇到黑屏或卡住　重启前在本机保存 BepInEx\LogOutput.log 和 Player.log。请通过获取模组的渠道反馈，写明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
 查看内测整包指南　RatLab-Docs\ 中有 README.en.md 英文指南、RatLab-Roles.html 中英职业速查、RatLab-Guide.html 图鉴和 room-editor.html 地图编辑器。
 停用或回退　退出游戏，手动安装的用户将六个 Rat Lab 插件一起移出游戏目录，管理器用户在对应配置中停用。保留加载器和其他模组。要回退，整套恢复旧版插件和对应配置。
 旧版可能截断较新的地图编号。回退前把 BepInEx/config/ratlab.rooms.cfg 备份到游戏目录外，再用 v56 时换回。只想停用职业和任务，房主可直接在大厅关掉两个开关。

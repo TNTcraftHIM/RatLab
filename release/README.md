@@ -26,7 +26,7 @@ Rat Lab is an unofficial Versus mod for Rat Game on Steam. It targets Windows x6
 
 The planned manifest declares `BepInEx-BepInExPack-5.4.2305`. Choose one installation method per PC. Keep manual installs separate from manager profiles.
 
-**Manual install.** Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first (`BepInEx_win_x64_5.4.23.5.zip`). Copy the six DLLs from the ZIP’s `plugins/` folder into `BepInEx/plugins/` under the folder containing `Rat Game.exe`.
+**Manual install.** Close the game. Install [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) first (`BepInEx_win_x64_5.4.23.5.zip`). Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into `BepInEx/plugins/` under the folder containing `Rat Game.exe`.
 
 Before upgrading, back up your plugins and settings outside the game folder. Settings are in `BepInEx/config/`, in files that start with `ratlab.`. Replace matching files and move any duplicate Rat Lab DLLs, including backups in subfolders, outside the game directory. Keep one copy of each file below.
 
@@ -52,7 +52,9 @@ To change the route, open **Maps & Rooms → Map source → Original restaurant*
 
 ## Your own maps
 
-The package does not include the map editor. To draw a map, download the raw [room-editor.html](https://github.com/TNTcraftHIM/RatLab/blob/main/extensions/RatLab.Rooms/Editor/room-editor.html) from the GitHub repository and open it in a browser. The editor is in Chinese. Select **导出 Practice.room** to export. Only the host needs the file, saved as `BepInEx/config/RatLab/Layouts/Practice.room`.
+The plugin package has no map editor. To play without a map file, choose **Maps & Rooms → Map source → Custom maps**, then choose **Generated**, **Quayside**, **Twin Locks** or **Switchback** under **Room map**.
+
+Already have a compatible `Practice.room`? Only the host needs it. Back up any previous file and put it in `RatLab/Layouts/` under your active BepInEx configuration folder. For a manual install, the full path is `BepInEx/config/RatLab/Layouts/Practice.room`. Select **Room map → Host drawing**.
 
 ## Known limits
 
@@ -78,14 +80,16 @@ Play with people who agree to the rules. Even with roles and task variants off, 
 2. 鼠队按住 **Tab** 看任务。有人没装或版本不同时，这一局整局用原版规则，房主会看到是谁。
 3. 想换地图，在大厅按 **F8**，到 **地图与房间 → 地图来源 → 原版餐厅**，把 **餐厅布局** 切到「随机大改」，开放厨房和失重厅各占一半。恢复原图时，餐厅布局选「保持原图」，桌间隔断选「保留原布局」。
 
-想自己画图，到 GitHub 仓库下载 [room-editor.html](https://github.com/TNTcraftHIM/RatLab/blob/main/extensions/RatLab.Rooms/Editor/room-editor.html) 的原始文件，用浏览器打开，画好后点「导出 Practice.room」。插件包不含编辑器。只需房主把文件放到 `BepInEx/config/RatLab/Layouts/Practice.room`。
+**自制地图**　插件包不含编辑器。把「地图来源」设为「自制地图」，直接在「拼房地图」选随机生成、码头、双闸回廊或折返廊即可。已有兼容的 `Practice.room` 时，只需房主备份旧图，将新图放在当前 BepInEx 配置目录的 `RatLab/Layouts/` 下，再选「房主自带图」。
 
 **已知限制。** 跨电脑 Steam 联机、满房和管理器安装都没测过。末尾五张图（血月烛海、巨人宴厅、盗梦镜厅、洪灾跳板厅、打烊搬家）没有联机测过，只能手选。带地图改动的对局和短局不解锁成就和帽子。模组局不能中途加入，掉线的人本局回不来，等房主回到大厅再进。与其他模组的兼容性没测过。
 
 ## Feedback and credits
 
-Report problems on [GitHub](https://github.com/TNTcraftHIM/RatLab/issues). Include `BepInEx/LogOutput.log`, the map, who hosted and how many people played.
+Send feedback through the same channel where you received Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant lines from `BepInEx/LogOutput.log`. Remove names, account and lobby IDs, and local paths.
+
+请通过获取模组的渠道反馈，说明版本、地图、人数、你是房主还是客机，以及复现步骤。需要日志时只附相关片段，先隐去昵称、账号、房间号和本机路径。
 
 Rat Lab by **TNTcraft (@TNTcraftHIM)**. Rat Lab’s code and documentation use the MIT license. Rat Game and its assets belong to their respective owners. This independent mod uses the installed game’s resources and is unaffiliated with Sokpop Collective and Valve.
 
-Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex and Claude helped write these instructions. The Rat Lab wordmark uses SVG paths drawn for this project.
+Generative AI contributed to the code, interface, translations, documentation and promotional design. OpenAI Codex and Claude helped write these instructions. Four restaurant layouts were adapted from prototypes developed with Antigravity. The Rat Lab wordmark uses SVG paths drawn for this project.

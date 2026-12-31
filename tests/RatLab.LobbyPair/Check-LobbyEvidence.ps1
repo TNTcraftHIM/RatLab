@@ -154,8 +154,8 @@ $heistNote = Get-LobbyLabel 'pool.heist-note'
 $relightNote = Get-LobbyLabel 'pool.relight-note'
 $drawNote = Get-LobbyLabel 'pool.draw'
 $taskPage = 'ratlab.advanced/host.tasks'
-$restaurantNote = '点名称看详情，右侧开关下局生效。大厅里只有房主能改。'
-$pausedNote = '短局暂停职业和任务异化。切回餐厅后沿用这里的设置。'
+$restaurantNote = Get-LobbyLabel 'home.notice'
+$pausedNote = Get-LobbyLabel 'home.challenge'
 $challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿用原设置。'
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
 # The final three digits are Layout, Drawing and Screen. Room can contain two decimal digits.
@@ -644,6 +644,11 @@ foreach ($role in 'host','one') {
     $toggle = if ($role -ceq 'host') { '关闭','开启' } else { 'Off','On' }
     $lists = @("Button=$(Get-LobbyLabel 'page.rats' $english)","Button=$(Get-LobbyLabel 'page.chefs' $english)")
     Assert-LobbyView rules ($lists + @("Note=$(Get-LobbyLabel 'home.roles' $english)"))
+    $homeNotice = "Note=$(Get-LobbyLabel 'home.notice' $english)"
+    $taskNotice = "Note=$(Get-LobbyLabel 'tasks.solo' $english)"
+    Assert-LobbyView rules @($homeNotice)
+    Assert-LobbyView tasks-only @($homeNotice, $taskNotice)
+    if ((Get-LobbyRecord ' view=rules active=').Contains($taskNotice)) { throw "Tasks-only notice on combined page $role" }
     $advancedView = Get-LobbyRecord ' view=advanced active='
     if ($lists.Where({ $advancedView.Contains($_) }).Count) { throw "Job list still nested on $role" }
     $parent = if ($role -ceq 'host') { '返回职业与任务' } else { 'Back to ' + (Get-LobbyLabel 'page.advanced' $english) }

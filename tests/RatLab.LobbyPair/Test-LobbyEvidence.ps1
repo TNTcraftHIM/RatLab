@@ -263,6 +263,9 @@ $expectedErrors = @{
     staleBalancedFighter = 'Wrong display one-fighter-balanced'
     staleBalancedDuel = 'Wrong display one-gunslinger-balanced'
     staleBalancedDuelFallback = 'Wrong display one-gunslinger-balanced'
+    missingHomeNotice = 'Wrong display one-rules Note='
+    noSoloDisplay = 'Wrong display one-tasks-only Note='
+    soloOnCombined = 'Tasks-only notice on combined page one'
     oldTaskVariantsLabel = 'Wrong display one-tasks Title=Task variants'
     oldTaskVariantsFallback = 'Wrong display one-tasks Title=任务异化'
     wrongTaskOrder = 'Wrong visible task order one-tasks'
@@ -735,7 +738,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $balanceScope = "Note=$(Get-LobbyLabel 'skill.rebalance-scope' $english)"
         $balanceCurrent = "Note=$(Get-LobbyLabel 'skill.rebalance-current' $english)"
         $balance = if ($role -eq 'host') { "Button=$(Get-LobbyLabel 'skill.rebalance') | $balanceScope" } else { $balanceScope }
-        $switchRows = "$featureKind=$(Get-LobbyLabel 'host.enabled' $english)/$($toggle[1]) | $rulesLabel | $featureKind=$(Get-LobbyLabel 'host.tasks' $english)/$($toggle[1])"
+        $homeNotice = "Note=$(Get-LobbyLabel 'home.notice' $english)"
+        $taskNotice = "Note=$(Get-LobbyLabel 'tasks.solo' $english)"
+        $switchRows = "$homeNotice | $featureKind=$(Get-LobbyLabel 'host.enabled' $english)/$($toggle[1]) | $rulesLabel | $featureKind=$(Get-LobbyLabel 'host.tasks' $english)/$($toggle[1])"
         $scan = Get-LobbyLabel 'skill.scan-rest' $english
         $spirit = Get-LobbyLabel 'skill.spirit-rest' $english
         $scanRow = if ($role -eq 'host') { "Step=$scan/-/6/+" } else { "Value=$scan/6" }
@@ -774,6 +779,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += Get-FixtureTasks tasks 1
         $rows += Get-FixturePool pool
         $rows += "view=rules active=[$rulesTitle | $balance | $switchRows]"
+        $rows += "view=tasks-only active=[$rulesTitle | $homeNotice | $taskNotice]"
         $rows += "OK role page rows=$(if ($role -ceq 'host') { 16 } else { 15 }) readable and inside screen"
         $rows += Get-FixtureRoles advanced
         $rows += if ($role -eq 'host') {
@@ -970,21 +976,15 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 }
             }
             $challenge = $selected[0] -in '2','3'
-            $paused = '短局暂停职业和任务异化。切回餐厅后沿用这里的设置。'
-            $notice = if ($challenge) { $paused } else { '点名称看详情，右侧开关下局生效。大厅里只有房主能改。' }
+            $noticeKey = if ($challenge) { 'home.challenge' } else { 'home.notice' }
+            $paused = Get-LobbyLabel 'home.challenge'
+            $notice = Get-LobbyLabel $noticeKey
             if ($stage -in 'choice-combined-4','choice-combined-5','choice-combined-6') {
                 $kind = if ($role -eq 'host') { 'Feature' } else { 'FeatureValue' }
                 $on = if ($role -eq 'host') { '开启' } else { 'On' }
-                $visible = "Note=$notice | $kind=职业对抗/$on | $kind=任务异化/$on"
-                if ($english) {
-                    $text = if ($challenge) { 'Challenges pause roles and task variants. Your settings are saved.' }
-                        else { 'Select a name for details. Switches apply next round. Only the host can edit in the lobby.' }
-                    $visible = "Note=$text | FeatureValue=Versus Roles/On | FeatureValue=Task variants/On"
-                }
-                if ($Fault -eq 'guestShowsOff' -and $role -eq 'one' -and $stage -eq 'choice-combined-5') {
-                    $visible = $visible.Replace('Task variants/On','Task variants/Off')
-                }
-                if ($Fault -eq 'stalePausedView' -and $stage -eq 'choice-combined-6') { $visible = $visible.Replace($notice,$paused) }
+                $taskOn = if ($Fault -eq 'guestShowsOff' -and $role -eq 'one' -and $stage -eq 'choice-combined-5') { 'Off' } else { $on }
+                $shownKey = if ($Fault -eq 'stalePausedView' -and $stage -eq 'choice-combined-6') { 'home.challenge' } else { $noticeKey }
+                $visible = "Note=$(Get-LobbyLabel $shownKey $english) | $kind=$(Get-LobbyLabel 'host.enabled' $english)/$on | $kind=$(Get-LobbyLabel 'host.tasks' $english)/$taskOn"
                 $rows += "view=rules-$stage active=[$visible | $links]","OK both presets visible without edits $stage"
             }
             $preview = if ($challenge) { "D\t$paused" }
@@ -1419,6 +1419,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldSwapWindow' { $rows = $rows.Replace("Value=$jumpLabel/3.0","Value=Mole swap window (s)/3.0") }
                 'renamedMoleKey' { $rows = $rows -replace 'MoleSwapTenths default','MoleJumpTenths default' }
                 'wrongRestRange' { $rows = $rows -replace 'range 0 to 60','range 1 to 60' }
+                'missingHomeNotice' { $rows = $rows.Replace($homeNotice,'Note=') }
+                'noSoloDisplay' { $rows = $rows.Replace($taskNotice,'Note=') }
+                'soloOnCombined' { $rows = $rows.Replace('view=rules active=[',"view=rules active=[$taskNotice | ") }
                 'guestBalance' { $rows = $rows.Replace('view=rules active=[','view=rules active=[Button=Apply balance (14 values) | ') }
                 'duplicateBalance' { $rows = $rows.Replace('view=advanced active=[',"view=advanced active=[$balanceScope | ") }
                 'nestedCurrent' { $rows = $rows.Replace('view=advanced-current active=[',"view=advanced-current active=[$balanceCurrent | ") }
@@ -1650,6 +1653,7 @@ foreach ($fault in 'oldModuleId','wrongModuleShortCode','wrongModuleVersion','re
     'extraRootIssue','issueAbsent','issueMissing','issueVersion','issueBoth','reportEdited','missingGuestCollapse','missingGuestExpand',
     'oldFighterDefault','oldDuelDefault','resetFighterOnBoot','resetDuelOnBoot','ignoredFighterBalance','ignoredDuelBalance',
     'staleDuelHint','lostFighterPreset','lostDuelPreset','staleBalancedFighter','staleBalancedDuel',
+    'missingHomeNotice','noSoloDisplay','soloOnCombined',
     'oldTaskVariantsLabel','wrongTaskOrder','wrongTaskOrderOnWire','unsafe','noNote','buttons','native','restore','wall','details','writes','disk','wrongModules','stale','snapshot','slow','exception','duplicate',
     'oldChannel','oldAdvanced','previousAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingFighter','wrongParent','extraChange','duplicateFeature',
     'extraRat','oddPresses','coupledCooldown','unrestoredPresses','wrongPressRange','localPresses','wrongPressHint',

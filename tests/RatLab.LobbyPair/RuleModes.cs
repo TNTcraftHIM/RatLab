@@ -16,8 +16,8 @@ public sealed partial class TrioProbe
     private const string TasksOff = "任务异化已关。可先设置，开启后生效。";
     private static string TasksSolo => Catalog["tasks.solo"].Chinese;
     private static string TasksHome => Catalog["home.tasks"].Chinese;
-    private const string RulesNotice = "点名称看详情，右侧开关下局生效。大厅里只有房主能改。";
-    private const string Paused = "短局暂停职业和任务异化。切回餐厅后沿用这里的设置。";
+    private static string RulesNotice => Catalog["home.notice"].Chinese;
+    private static string Paused => Catalog["home.challenge"].Chinese;
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报", FastPoison = "快速下药";
     private const string Tarot = "塔罗师", Gambler = "赌徒";
@@ -64,7 +64,8 @@ public sealed partial class TrioProbe
     private static bool RulePage(bool roles, bool tasks, bool challenge = false, bool current = false) => Page(RulesTitle) &&
         BalanceView(current) &&
         Feature(RoleTitle, roles) && Feature(TaskTitle, tasks) && Rows.Count(r => r.name == FeatureKind) == 2 &&
-        PauseNotice(challenge) && (bool)FindRow("Note", RulesNotice) != challenge && NoteFromCatalog("home.roles") &&
+        PauseNotice(challenge) && (challenge ? !FindRow("Note", RulesNotice) : ReadableNote(RulesNotice)) &&
+        NoteFromCatalog("home.roles") &&
         (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles) &&
         (bool)FindRow("Note", TasksHome) == (challenge || !tasks || roles) &&
         FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") &&

@@ -110,8 +110,8 @@ Rat Lab v56 地图指南 · Windows x64 · 插件 0.0.56
 带一张自己的图
 
 1. 房主可以选用现成的 .room 图纸，也可以双击内测整包中的 RatLab-Docs/room-editor.html 自己画图。Tiled 的 .tmj 文件要先在编辑器里导入符合模板的地图，再点“导出 Practice.room”。游戏不直接读取 .tmj、模型或脚本。
-   源码仓库另有两张包外示例。选 examples/TwinTurns（双折）或 examples/CageFork（笼边岔路）中的 Practice.room，按下面的步骤载入。两图共用“房主自带图”入口。
-2. 只需房主放好一张图。从联机游戏的 Rat Game.exe 所在目录算起，文件位置是
+   平台插件包不含编辑器。没有图纸时，在“自制地图 → 拼房地图”选随机生成、码头、双闸回廊或折返廊即可。
+2. 只需房主把图纸放入当前 BepInEx 配置目录的 RatLab/Layouts/ 下。使用管理器时以当前配置档为准。手动安装时，从 Rat Game.exe 所在目录算起，文件位置是
 
    BepInEx/config/RatLab/Layouts/Practice.room
 

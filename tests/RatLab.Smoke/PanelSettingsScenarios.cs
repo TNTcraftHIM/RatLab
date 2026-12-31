@@ -131,8 +131,10 @@ internal static partial class Scenarios
             !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value &&
             MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
             "home reset enables both systems without rewriting their child settings");
-        Require(Draw("职业对抗") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
-            "task-only mode shows the participant version requirement on the module home");
+        Require(Draw("职业对抗") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]) &&
+            UiProbe.Notes.Contains(text["home.notice"]) && text["home.notice"].Contains("全员同版") &&
+            text["tasks.solo"].Contains("角色沿用原版"),
+            "the module home distinguishes the version requirement from task-only play with native roles");
         OpenFeature("任务异化");
         Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) && !UiProbe.Toggles.ContainsKey("开笼时机判定") &&
             !UiProbe.Toggles.ContainsKey("快速下药") && UiProbe.Notes.Contains(text.Format("map.goals", 3)) && !UiProbe.Notes.Contains(pool),

@@ -35,7 +35,8 @@ internal static partial class NativeHud
     private static bool _heldSwap;
     private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
-    private static (string Language, string Path, string Binding, string Text) _takeHint, _recallHint;
+    private static (string Language, string Path, string Binding, string Text)
+        _takeHint, _recallHint, _replaceHint, _recruitHint, _cloakExitHint, _cageTeachHint;
     private static (string Language, string Key, int Tenths, string Text) _wardenTime;
     private static int _wispPercent;
     private static string _wispLabel, _watchingHint;
@@ -218,7 +219,7 @@ internal static partial class NativeHud
     private static void HideSkills()
     {
         _heldHint = default;
-        _takeHint = _recallHint = default;
+        _takeHint = _recallHint = _replaceHint = _recruitHint = _cloakExitHint = _cageTeachHint = default;
         _wardenTime = default;
         HideStruggleBar();
         ChallengeRing.Hide();
@@ -330,7 +331,7 @@ internal static partial class NativeHud
     }
 
     // 原生交互行可能同时显示两套设备。这里按当前设备的有效路径更新单键提示。
-    private static string WardenHint(string control, string key,
+    private static string BoundHint(string control, string key,
         ref (string Language, string Path, string Binding, string Text) cached)
     {
         string path = HudArt.Binding(control, pathOnly: true);
@@ -388,7 +389,7 @@ internal static partial class NativeHud
         _injury.ShowText(ref bottom, rat && state.TrapMeters > 0 ? CareHint.Injury : null);
         bool waiting = chef && state.Style == ChefStyle.Scarecrow && RatLab.Advanced.Sentry.Holding &&
             !Recall.Pending(state.Actor);
-        _warden.ShowText(ref bottom, waiting ? WardenHint(UseControl, "sentry.take", ref _takeHint) :
+        _warden.ShowText(ref bottom, waiting ? BoundHint(UseControl, "sentry.take", ref _takeHint) :
             rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
 
         // 预览只读追猎者本人的房主帧。等待结束帧时不沿用上次追猎的档位。
@@ -579,8 +580,9 @@ internal static partial class NativeHud
         {
             string reason = chef ? CageHint.Reason(actor as ChefController) : null;
             if (reason == null && playing && chef && state.MoveWait == 0 && RoleIntro.Showing)
-                reason = "cage.teach";
-            _cageMove.Draw(ref top, reason, Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
+                _cageMove.ShowText(ref top, BoundHint(UseControl, "cage.teach", ref _cageTeachHint));
+            else
+                _cageMove.Draw(ref top, reason, Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
         }
         ObserveCageHunger(multiplier);
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
@@ -883,7 +885,7 @@ internal static partial class NativeHud
                 // 折返时机器仍在场，只格式化最终显示的那一个倒计时。
                 string timer = recall > 0 ? WardenTime("meter.recall", recall) :
                     grip > 0 ? WardenTime("meter.no-grab", grip) : WardenTime("meter.decoy", decoy);
-                WardenHint("Sprint", "chef.recall-held", ref _recallHint);
+                BoundHint("Sprint", "chef.recall-held", ref _recallHint);
                 _primary.Label(StyleName(state.Style), timer, _recallHint.Binding);
                 HudArt.Set(_hint, Hint(actor, state, active, wait, grip));
                 return;
@@ -1371,7 +1373,7 @@ internal static partial class NativeHud
         if (recruitHeld)
         {
             value = action = Text[recruited ? "action.replace-mole" : "action.recruit"];
-            hint = Text[recruited ? "shepherd.replace" : "shepherd.ally"];
+            hint = recruited ? BoundHint(UseControl, "shepherd.replace", ref _replaceHint) : Text["shepherd.ally"];
         }
         else if (recruited)
         {
@@ -1406,7 +1408,8 @@ internal static partial class NativeHud
         else
         {
             value = Text["shepherd.empty"];
-            hint = state.Cue == Cue.MoleDown ? Text["shepherd.vacant"] : Text["shepherd.ready"];
+            hint = state.Cue == Cue.MoleDown ? Text["shepherd.vacant"] :
+                BoundHint("Sprint", "shepherd.ready", ref _recruitHint);
         }
         string key = ActionPrompt("Sprint", action);
         _primary.Label(StyleName(state.Style), value, key);
@@ -1422,7 +1425,7 @@ internal static partial class NativeHud
         if (phase == CloakPhase.Hidden)
         {
             string key = HudArt.Binding("Sprint");
-            string use = HudArt.Binding("Interact_Use");
+            string use = HudArt.Binding(UseControl);
             string reveal = key == Unbound ? use : key;
             _primary.Label(label, Text["cloak.hidden"], reveal);
             HudArt.Set(_hint, reveal == Unbound ? MissingBinding :
@@ -1437,7 +1440,8 @@ internal static partial class NativeHud
             ? left > 0 ? Text.Format("cloak.enter-time", left) : Text["cloak.enter"]
             : left > 0 ? Text.Format("cloak.exit-time", left) : Text["cloak.exit"];
         _primary.Label(label, status, "—");
-        HudArt.Set(_hint, entering ? Text["cloak.enter-hint"] : Text["cloak.exit-hint"]);
+        HudArt.Set(_hint, entering ? Text["cloak.enter-hint"] :
+            BoundHint(UseControl, "cloak.exit-hint", ref _cloakExitHint));
     }
 
     private static void DrawBreath(Frame state, float age, double server, float decoy, bool refresh)

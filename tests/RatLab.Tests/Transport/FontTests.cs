@@ -76,7 +76,10 @@ namespace RatLab.Tests.Transport
             Assert.Equal("分拣间", _rooms["rooms.sorting"]);
             FontManager.instance.ChineseSimplifiedFontAsset = _font;
             Assert.Contains('绕', _rooms["rooms.screen-note"]);
-            Assert.Equal("货绕拣绪".Order(), Assert.Single(_font.Requests).Order());
+            Assert.Equal("货绕拣".Order(), Assert.Single(_font.Requests).Order());
+            Assert.Contains('绪', _font.Missing); // Only the HUD uses this glyph.
+            Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.Equal("绪", _font.Requests.Last());
 
             var replacement = new TMP_FontAsset { isMultiAtlasTexturesEnabled = true };
             FontManager.instance.ChineseSimplifiedFontAsset = replacement;
