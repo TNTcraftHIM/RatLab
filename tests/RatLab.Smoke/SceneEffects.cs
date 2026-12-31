@@ -553,6 +553,13 @@ internal static class FieldEffects
             CaughtTrap.Prompt(cast);
             return;
         }
+        if (cast.Kind == EffectKind.FighterStun)
+        {
+            foreach (var chef in GameManager.instance.ChefControllers)
+                if (chef.NetworkObjectId == cast.Actor)
+                    ChefStun.Apply(chef, cast.Start);
+            return;
+        }
         if (cast.Kind == EffectKind.Away)
         {
             AwaySign.Receive(cast);

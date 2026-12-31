@@ -60,7 +60,7 @@ chef.draw	开局最多三选一，超时选第一种。牧羊人至少要有 3 �
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 job.trickster	空手在地面放最多 6 个分身，遇阻消失。碗下改放同款假碗，出碗即消失。	Spawn up to 6 ground decoys empty-handed. They vanish on impact. Under a bowl, spawn matching bowls that vanish on exit.
 job.trickster.boost	放分身后冲刺加速，体力消耗不变。	Decoys boost sprint speed at normal stamina cost.
-job.fighter	爆发时冲刺不耗体力。被抱时连按技能键挣脱并爆发。冷却中或厨师免疫时只能挣扎。	Sprinting is free during Burst. While held, keep tapping Skill to break free and burst. On cooldown or if the chef is immune, you only struggle.
+job.fighter	爆发时冲刺不耗体力。被抱时连按技能键挣脱，成功后厨师短暂眩晕。爆发和挣脱各自冷却。	Sprinting is free during Burst. While held, keep tapping Skill to break free and briefly stun the chef. Burst and Escape have separate cooldowns.
 job.puppeteer	空手瞄准物品披上，期间不能互动。扮队友、内鬼或鼠尸仍可互动。厨师拿走原物、抓替身或揭碗时加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item or mimic a teammate, Mole or corpse. Item form blocks interactions. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl, not if you drop it yourself.
 job.scout	隔墙看厨师真身和最近已揭晓任务。至少扣 1.5 秒，剩 1.5 秒可再开。等待 0 秒则收起即回充。	See the real chef and nearest revealed task through walls. Costs at least 1.5s, reuse at 1.5s. With a 0s delay, refilling starts when you stop.
 job.scout.alert	警觉 · 真人厨师看见你时，屏幕朝他的一侧发亮。完全隐身时须主动侦察才能看见。	Vigilance · The screen edge toward a chef player glows when they see you. Only scans reveal a cloaked chef.
@@ -127,7 +127,8 @@ skill.decoy-cd	分身冷却（秒）	Decoy cooldown (s)
 skill.decoy	分身时长（秒）	Decoy duration (s)
 skill.boost	冲刺加速时长（秒）	Sprint boost (s)
 skill.acceleration	冲刺加速度（%）	Sprint acceleration (%)
-skill.fighter-cd	爆发与挣脱冷却（秒）	Shared cooldown (s)
+skill.fighter-cd	爆发冷却（秒）	Burst cooldown (s)
+skill.fighter-stun	挣脱后厨师眩晕（秒）	Chef stun after escape (s)
 skill.stamina	冲刺免耗时长（秒）	Free sprint (s)
 skill.escape	挣脱所需按键（次）	Presses to escape
 skill.glide-cost	滑翔耗体（%/秒）	Glide drain (%/s)

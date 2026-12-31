@@ -16,6 +16,7 @@ public partial class SessionTests
     [InlineData(nameof(Tuning.FighterCd), 5, 120)]
     [InlineData(nameof(Tuning.Stamina), 1, 15)]
     [InlineData(nameof(Tuning.FighterTugs), 2, 30)]
+    [InlineData(nameof(Tuning.FighterStunTenths), 5, 20)]
     [InlineData(nameof(Tuning.GlideCost), 5, 100)]
     [InlineData(nameof(Tuning.GlideDescentTenths), 3, 30)]
     [InlineData(nameof(Tuning.Scout), 2, 15)]
@@ -89,7 +90,7 @@ public partial class SessionTests
         for (int raw = 0; raw <= byte.MaxValue; raw++)
         {
             bool allowed = raw >= min && raw <= max && (field != nameof(Tuning.FighterTugs) || raw % 2 == 0) &&
-                (field != nameof(Tuning.ExileRingTenths) || raw % 5 == 0);
+                (field is not (nameof(Tuning.ExileRingTenths) or nameof(Tuning.FighterStunTenths)) || raw % 5 == 0);
             Assert.Equal(allowed, SkillRanges.Valid(Read(raw)));
         }
         SetClient();

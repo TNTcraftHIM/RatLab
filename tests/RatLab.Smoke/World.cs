@@ -649,6 +649,8 @@ public class RatController : PlayerController
             RatStateVar.Value = RatState.Dead;
     }
     public int ReviveRequests;
+    // The game relays this one straight into ReviveClientRpc, for any caller.
+    public void ReviveServerRpc() => ReviveClientRpc();
     public void ReviveClientRpc()
     {
         ReviveRequests++;
