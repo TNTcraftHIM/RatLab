@@ -2522,8 +2522,8 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     // 没有滑条的字段，对应的职业必须已经登记。
     var moved = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
     moved.ExceptWith(bound);
-    var ported = plugin.GetTypes().Where(t => t.Properties.Any(p => p.Name == "Info" &&
-        p.PropertyType.Name == "RoleInfo"))
+    var ported = plugin.GetTypes().Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a =>
+        a.AttributeType.Name == "BuiltInRoleAttribute")))
         .Select(t => t.Name).ToHashSet();
     var owners = MovedNumbers();
     Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
