@@ -281,7 +281,6 @@ internal static partial class RoomChecks
                 ReorderLab.OpenKitchen => layout == 13,
                 ReorderLab.GravityAnomaly => layout == 15,
                 ReorderLab.Storm => layout == 17,
-                ReorderLab.Colossal => layout == 21,
                 ReorderLab.Mirror => layout == 22,
                 ReorderLab.Flooded => layout == 23,
                 ReorderLab.ClosingTime => layout == 16,
@@ -316,7 +315,6 @@ internal static partial class RoomChecks
                 ReorderLab.OpenKitchen => CheckOpenKitchen(),
                 ReorderLab.GravityAnomaly => CheckGravityAnomaly(),
                 ReorderLab.ClosingTime => CheckClosingTime(),
-                ReorderLab.Colossal => CheckColossalAlarm(),
                 _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };
             Check("reorder routes keep the original draw and score", count == game.RestaurantRatingVar.Value &&
@@ -681,18 +679,6 @@ internal static partial class RoomChecks
         else
             Exercises.PlaceChef(start + Vector3.up * (body.height * .5f - body.center.y + .04f), direction, 8f);
         Physics.SyncTransforms();
-    }
-
-    // 巨人宴厅没有自己的实走段，只补共用迁桌位带来的这一条。
-    private static IEnumerator CheckColossalAlarm()
-    {
-        var side = GameManager.instance.GetControlledPlayerController();
-        yield return AlarmCornerWalk("colossal", Exercises.Chef);
-        // 任务书只有老鼠有，走完换回原来那一边。
-        if (GameManager.instance.GetControlledPlayerController() != side)
-            ReorderLab.SwitchSide();
-        yield return Delay(.25f);
-        yield return ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}");
     }
 
     private static IEnumerator ReorderBookView(string name)

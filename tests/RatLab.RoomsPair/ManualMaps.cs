@@ -12,7 +12,6 @@ public sealed partial class TrioProbe
     private static readonly (int Layout, string Module, string Label)[] AddedMaps =
     {
         (17, "NativeStormCycle", "血月烛海"),
-        (21, "NativeColossalBanquet", "巨人宴厅"),
         (22, "NativeMirrorHall", "盗梦镜厅"),
         (23, "NativeFloodedBistro", "洪灾跳板厅"),
         (16, "NativeClosingTime", "打烊搬家")
@@ -73,34 +72,6 @@ public sealed partial class TrioProbe
                 Group("Blood moon lights").GetComponentsInChildren<Light>(true).Length == 8,
                 "blood moon floating candles and lights");
             return candles.childCount;
-        }
-        if (layout == 21)
-        {
-            var tables = Group("Colossal tables");
-            bool Table(string side, float x, float z)
-            {
-                string name = "RatLab · Colossal table " + side;
-                var frame = tables.Find(name + "/" + name + " collider");
-                var body = frame.Find("Table body").GetComponent<BoxCollider>();
-                var cap = frame.Find("Anti-climb cap").GetComponent<BoxCollider>();
-                return body.enabled && !body.isTrigger && cap.enabled && !cap.isTrigger &&
-                    Vector3.Distance(body.bounds.center, new Vector3(x, 1.02f, z)) < .025f &&
-                    Vector3.Distance(body.bounds.size, new Vector3(1.40f, 2.04f, 2f)) < .025f &&
-                    Mathf.Abs(cap.bounds.max.y - 4.02f) < .025f;
-            }
-            // Leave 1.40 m clear along the middle and half a metre from the southern turn to both steps.
-            const float aisleX = 7.55f, turnZ = -.08f;
-            var chairs = Boxes(Group("Colossal chairs"));
-            var catwalk = Group("Giant catwalk");
-            var steps = Boxes(catwalk).OrderBy(c => c.bounds.max.y).ToArray();
-            Require(tables && tables.childCount == 2 && Solid(tables.GetChild(0)) && Solid(tables.GetChild(1)) &&
-                Table("West", 6.12f, 1.82f) && Table("East", 9.85f, 1.94f) &&
-                chairs.Length == 4 && chairs.Concat(Boxes(tables)).All(c =>
-                    c.bounds.max.x <= aisleX - .70f || c.bounds.min.x >= aisleX + .70f) &&
-                Visible(catwalk) && steps.Length == 2 && steps.All(c => c.bounds.min.z - turnZ >= .50f) &&
-                Mathf.Abs(steps[0].bounds.max.y - .68f) < .025f && Mathf.Abs(steps[1].bounds.max.y - 1.36f) < .025f,
-                "two giant tables and a solid catwalk");
-            return tables.childCount;
         }
         if (layout == 22)
         {

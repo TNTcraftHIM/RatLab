@@ -226,7 +226,7 @@ internal static class Program
             (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
             (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
             (12, "rooms.tables"), (13, "rooms.cross"),
-            (18, "rooms.storm-layout"), (19, "rooms.colossal-layout"), (20, "rooms.mirror-layout"),
+            (18, "rooms.storm-layout"), (20, "rooms.mirror-layout"),
             (21, "rooms.flooded-layout"), (22, "rooms.closing-layout")
         };
         Check(ShortcutRoute.ManualMaps.Length == manual.Length && manual.Length == reordered.Length,

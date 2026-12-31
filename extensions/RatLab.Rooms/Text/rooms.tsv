@@ -26,7 +26,7 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2～16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 环廊餐厅 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Office and Storage Swap · 8 Sideways Long Table · 9 Sideways Table, Swapped Rooms · 10 Central Long Table · 11 Random overhaul (16, 17) · 12 Four-Table Shuffle · 13 Two Rooms, Four Tables · 14 Three-Door Packing Room · 15 Ring Corridor · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 环廊餐厅 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Office and Storage Swap · 8 Sideways Long Table · 9 Sideways Table, Swapped Rooms · 10 Central Long Table · 11 Random overhaul (16, 17) · 12 Four-Table Shuffle · 13 Two Rooms, Four Tables · 14 Three-Door Packing Room · 15 Ring Corridor · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -48,7 +48,6 @@ rooms.open-kitchen-layout	开放厨房	Open Kitchen
 rooms.south-alley	南巷	South Alley
 rooms.gravity-layout	失重厅	Gravity Hall
 rooms.storm-layout	血月烛海	Blood Moon
-rooms.colossal-layout	巨人宴厅	Giant Feast
 rooms.mirror-layout	盗梦镜厅	Mirror Hall
 rooms.flooded-layout	洪灾跳板厅	Flooded Bistro
 rooms.closing-layout	打烊搬家	Closing Time
@@ -64,7 +63,6 @@ rooms.east-layout-note	储藏室经后廊直通洗手间，办公室北廊通前
 rooms.open-kitchen-layout-note	厨房北墙和东墙开了拱门，老鼠能钻过备餐岛，服务铃藏在屏风后。储藏室经南巷通洗手间。	Arches open the kitchen to the north and east. Rats can slip under the island. A screen hides the bell. A south alley links storage to the restroom.
 rooms.gravity-layout-note	前厅桌椅倒悬在头顶。老鼠从木斜坡跳上浮桌，厨师绕过翻倒的桌子拦截。	The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off.
 rooms.storm-layout-note	血月下烛火摇曳，雷声响起时留意四周的明暗变化。	Watch for changes in the candlelight when thunder rolls under the blood moon.
-rooms.colossal-layout-note	从两张巨桌之间穿过，踩木箱上平台，或沿两侧包抄。	Run between the giant tables, hop onto the platform from a crate, or flank along the sides.
 rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing.
 rooms.flooded-layout-note	蹚过浅水，或踩着木箱在吧台和前厅之间跳跃。	Wade through shallow water or hop across crates between the bar and the dining room.
 rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
@@ -130,3 +128,5 @@ rooms.host-drawing	房主自带图	Host drawing
 rooms.drawing-4	房主放好一份 Practice.room。开局自动共享，客机不用复制。	The host supplies Practice.room. Guests get the map automatically.
 rooms.host-folder	BepInEx/config/RatLab/Layouts/	BepInEx/config/RatLab/Layouts/
 rooms.host-invalid	Practice.room 读不了，本局用原版餐厅。检查文件位置和内容	Can't load Practice.room. Playing the original restaurant. Check the file.
+
+\n

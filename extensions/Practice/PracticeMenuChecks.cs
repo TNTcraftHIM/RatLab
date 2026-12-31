@@ -270,7 +270,7 @@ internal static partial class RoomChecks
 
     private static readonly string[] HubShortcuts =
     {
-        "reorder-storm", "reorder-colossal", "reorder-mirror", "reorder-flooded", "reorder-closing",
+        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing",
         "drunk-run", "vault-snack", "duel"
     };
 

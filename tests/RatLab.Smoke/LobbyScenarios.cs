@@ -73,7 +73,7 @@ internal static partial class Scenarios
         {
             "rooms.open-kitchen-layout", "rooms.gravity-layout", "rooms.dispatch-layout", "rooms.east-layout", "rooms.swap",
             "rooms.dining", "rooms.swap-dining", "rooms.central", "rooms.tables", "rooms.cross",
-            "rooms.storm-layout", "rooms.colossal-layout", "rooms.mirror-layout", "rooms.flooded-layout", "rooms.closing-layout"
+            "rooms.storm-layout", "rooms.mirror-layout", "rooms.flooded-layout", "rooms.closing-layout"
         };
         using var maps = menu && enabled != null ? Panel.RegisterOptions("ratlab.rooms", rooms, "rooms.menu", panel =>
         {

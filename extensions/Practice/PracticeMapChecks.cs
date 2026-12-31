@@ -18,12 +18,12 @@ internal static partial class RoomChecks
         ("reorder-pantry", 5), ("reorder-north", 6), ("reorder-south", 7), ("reorder-tables", 8),
         ("reorder-cross", 9), ("reorder-delivery", 10), ("reorder-circuit", 11), ("reorder-dispatch", 12),
         ("reorder-east-loop", 13), ("reorder-openkitchen", 16), ("reorder-anomaly", 17),
-        ("reorder-storm", 18), ("reorder-colossal", 19), ("reorder-mirror", 20),
+        ("reorder-storm", 18), ("reorder-mirror", 20),
         ("reorder-flooded", 21), ("reorder-closing", 22)
     };
     private static readonly string[] HubVariants =
     {
-        "reorder-storm", "reorder-colossal", "reorder-mirror", "reorder-flooded", "reorder-closing"
+        "reorder-storm", "reorder-mirror", "reorder-flooded", "reorder-closing"
     };
 
     // 独立核对菜单里的标题。选课编号与联机手选编号相同，布局编号另查实景。
@@ -32,7 +32,6 @@ internal static partial class RoomChecks
         "reorder-openkitchen" => AnnexNames.Words["rooms.open-kitchen-layout"],
         "reorder-anomaly" => AnnexNames.Words["rooms.gravity-layout"],
         "reorder-storm" => AnnexNames.Words["rooms.storm-layout"],
-        "reorder-colossal" => AnnexNames.Words["rooms.colossal-layout"],
         "reorder-mirror" => AnnexNames.Words["rooms.mirror-layout"],
         "reorder-flooded" => AnnexNames.Words["rooms.flooded-layout"],
         "reorder-closing" => AnnexNames.Words["rooms.closing-layout"],
@@ -70,7 +69,6 @@ internal static partial class RoomChecks
             ReorderLab.OpenKitchen => 13,
             ReorderLab.GravityAnomaly => 15,
             ReorderLab.Storm => 17,
-            ReorderLab.Colossal => 21,
             ReorderLab.Mirror => 22,
             ReorderLab.Flooded => 23,
             ReorderLab.ClosingTime => 16,

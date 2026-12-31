@@ -36,7 +36,7 @@ foreach ($key in $catalog.Keys) { if ($key -cnotmatch '^(tarot|api):') { $byTitl
 # The in-world sign uses the same display text. Menu choices must carry the layout key.
 $fixtureLayouts = 'rooms.swap','rooms.dining','rooms.swap-dining','rooms.central','rooms.random-reorder',
     'rooms.tables','rooms.cross','rooms.dispatch-layout','rooms.east-layout','rooms.open-kitchen-layout','rooms.gravity-layout',
-    'rooms.storm-layout','rooms.colossal-layout','rooms.mirror-layout','rooms.flooded-layout','rooms.closing-layout'
+    'rooms.storm-layout','rooms.mirror-layout','rooms.flooded-layout','rooms.closing-layout'
 foreach ($key in $fixtureLayouts) { $byTitle[(Get-LobbyLabel $key)] = $key }
 foreach ($tag in 'room.connected,2','rats.draw,1,0','map.goals,1','map.goals,2','map.goals,3','map.goals,4','chef.exile,30','chef.exile-return,20',
     'chef.cloak,8,1.5,1.5','chef.cloak-move,1,50','chef.listen,2.5','chef.listen-follow,6',

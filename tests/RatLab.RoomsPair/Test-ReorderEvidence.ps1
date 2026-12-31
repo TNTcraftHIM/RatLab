@@ -184,7 +184,7 @@ function New-ReorderLog([string]$role) {
         if ($newMap) {
             "$p OK only the 15 multiplayer layouts are available"
             "$p OK host selection matches the requested restaurant"
-            foreach ($module in 'StormCycle','ColossalBanquet','MirrorHall','FloodedBistro','ClosingTime') {
+            foreach ($module in 'StormCycle','MirrorHall','FloodedBistro','ClosingTime') {
                 "$p OK Native$module root follows the selected map"
             }
             if ($room) {
@@ -192,7 +192,6 @@ function New-ReorderLog([string]$role) {
                 "$p OK manual index and labelled Tab overlay"
                 $label,$pieces,$detail = switch ($room) {
                     18 { '血月烛海',52,'blood moon floating candles and lights' }
-                    19 { '巨人宴厅',2,'two giant tables and a solid catwalk' }
                     20 { '盗梦镜厅',36,'mirrored ceiling has no solid copies' }
                     21 { '洪灾跳板厅',6,'four water panels and six usable decks' }
                     22 { '打烊搬家',3,'closing time uses the open kitchen and three solid furniture groups' }

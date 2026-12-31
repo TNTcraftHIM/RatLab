@@ -32,7 +32,6 @@ internal static class NativeReorder
     internal static bool WithGravityAnomaly => Layout == NativeGravityAnomaly.Layout;
     internal static bool WithClosingTime => Layout == NativeClosingTime.Layout;
     internal static bool WithStormCycle => Layout == NativeStormCycle.Layout;
-    internal static bool WithColossalBanquet => Layout == NativeColossalBanquet.Layout;
     internal static bool WithMirrorHall => Layout == NativeMirrorHall.Layout;
     internal static bool WithFloodedBistro => Layout == NativeFloodedBistro.Layout;
 
@@ -50,7 +49,7 @@ internal static class NativeReorder
 #endif
         layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
             NativeOpenKitchen.Layout or NativeGravityAnomaly.Layout or NativeClosingTime.Layout or
-            NativeStormCycle.Layout or NativeColossalBanquet.Layout or NativeMirrorHall.Layout or NativeFloodedBistro.Layout;
+            NativeStormCycle.Layout or NativeMirrorHall.Layout or NativeFloodedBistro.Layout;
 
     internal static void Begin(int layout = 1)
     {
@@ -90,8 +89,6 @@ internal static class NativeReorder
                 NativeGravityAnomaly.Select(_current);
             else if (WithStormCycle)
                 NativeStormCycle.Select(_current);
-            else if (WithColossalBanquet)
-                NativeColossalBanquet.Select(_current);
             else if (WithMirrorHall)
                 NativeMirrorHall.Select(_current);
             else if (WithFloodedBistro)
@@ -146,8 +143,6 @@ internal static class NativeReorder
             NativeGravityAnomaly.Build(_current);
         else if (WithStormCycle)
             NativeStormCycle.Build();
-        else if (WithColossalBanquet)
-            NativeColossalBanquet.Build(_current);
         else if (WithMirrorHall)
             NativeMirrorHall.Build(_current);
         else if (WithFloodedBistro)
@@ -187,9 +182,6 @@ internal static class NativeReorder
                 return;
             case NativeStormCycle.Layout:
                 NativeStormCycle.Draw(plan);
-                return;
-            case NativeColossalBanquet.Layout:
-                NativeColossalBanquet.Draw(plan);
                 return;
             case NativeMirrorHall.Layout:
                 NativeMirrorHall.Draw(plan);
@@ -320,9 +312,6 @@ internal static class NativeReorder
                         break;
                     case NativeStormCycle.Layout:
                         NativeStormCycle.Reset();
-                        break;
-                    case NativeColossalBanquet.Layout:
-                        NativeColossalBanquet.Reset();
                         break;
                     case NativeMirrorHall.Layout:
                         NativeMirrorHall.Reset();
