@@ -460,7 +460,12 @@ internal static class FieldEffects
                 rats.Add(game.RatControllers[i].OwnerClientId, (Job)jobs[i]);
             for (int i = 0; i < game.ChefControllers.Count; i++)
                 chefs.Add(game.ChefControllers[i].OwnerClientId, (ChefStyle)styles[i]);
+            // Registered roles start with the round's first broadcast. Like the practice room, a later redraw starts them itself.
+            bool opened = Session.Epoch != 0 && Equals(typeof(Plugin).GetField("_opened",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null), Session.Epoch);
             Jobs.Start(rats, chefs, Restaurant.Layout);
+            if (opened)
+                RoleRuntime.Launch();
         };
     }
     public static void Clear()
