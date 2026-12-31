@@ -247,7 +247,7 @@ internal static partial class Scenarios
             intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "首次死亡" : "first death"),
             "the first-death prompt names the other rat's corpse and the configured return key");
         var puppeteer = Registered("Puppeteer").Words;
-        Require(puppeteer["puppeteer.use"].Contains(chinese ? "昏迷" : "Stunned") &&
+        Require(puppeteer["puppeteer.use"].Contains("{key}") &&
             puppeteer["puppeteer.stunned-active"].Contains(chinese ? "照常醒来" : "wakes normally") &&
             puppeteer["puppeteer.stunned-active"].Contains(chinese ? "伤势不变" : "Injuries remain") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
@@ -401,7 +401,7 @@ internal static partial class Scenarios
             hud.Format("meter.wait", 3).Contains(chinese ? "还需 3 秒可用" : "Ready in 3s"),
             "an insufficient reserve distinguishes the delay from the time left until activation");
         var puppeteer = Registered("Puppeteer").Words;
-        Require(puppeteer["puppeteer.note"].Contains("35%") && puppeteer["puppeteer.tip"].Contains(chinese ? "2 秒" : "2s") &&
+        Require(puppeteer["puppeteer.note"].Contains(chinese ? "2 秒" : "2s") &&
             hud["puppet.caught"].Contains(chinese ? "替身被抓" : "caught your stand-in") &&
             hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s") &&
             puppeteer["puppeteer.ally-active"].Contains(chinese ? "加速" : "Speed up") &&

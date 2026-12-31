@@ -48,7 +48,7 @@ Press <kbd>F</kbd> for Burst. Sprinting is free for 4s.<br>While held, tap <kbd>
 
 Vanguard · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 20s cooldown · Costs 5% Fullness, then 1% per second
 
-Press <kbd>F</kbd> empty-handed to wear an item or mimic a teammate or corpse. Stunned teammates work too.<br>Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
+Press <kbd>F</kbd> empty-handed to wear the item you aim at, or use a nearby teammate or corpse as a stand-in.<br>If the chef takes your stand-in, your item or your bowl, you get a burst of speed.
 
 - **When caught** · The chef ends up with your stand-in or the item you wore, and you run. Without a disguise you are caught like any other rat.
 - **How to beat it** · If an item runs, pick it up. The rat speeds up once you take its cover, but it is right there, so keep chasing.

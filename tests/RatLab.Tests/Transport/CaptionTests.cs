@@ -133,13 +133,11 @@ public sealed class CaptionTests : IDisposable
             Assert.Contains("2 发子弹", duel.Format(key, 2));
         Assert.Contains("可借", hud["spirit.ready"]);
         var puppeteer = new TextTable(typeof(CaptionTests), "puppeteer");
-        Assert.Contains("昏迷", puppeteer["puppeteer.use"]);
         Assert.Contains("一次抓捕", puppeteer["puppeteer.ready"]);
         SokLoc.instance.CurrentLanguage = "English";
         foreach (string key in new[] { "gunslinger.win", "gunslinger.hit" })
             Assert.Contains("2 bullets", duel.Format(key, 2));
         Assert.Contains("possessed", hud["spirit.ready"]);
-        Assert.Contains("Stunned", puppeteer["puppeteer.use"]);
         Assert.Contains("one grab", puppeteer["puppeteer.ready"]);
     }
 
