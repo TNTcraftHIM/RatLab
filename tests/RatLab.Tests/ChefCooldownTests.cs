@@ -84,7 +84,7 @@ public class ChefCooldownTests
         var clock = new ChefCooldown(rats);
         float duration = clock.DurationFor(ChefStyle.Hunter);
         clock.Spend(10, ChefStyle.Hunter);
-        Assert.Equal(expected < duration, clock.Reduce(10, HuntRules.CooldownReduction(duration, 2)));
+        Assert.Equal(expected < duration, clock.Reduce(10, HuntRules.CooldownReduction(duration, 2, 20)));
         Assert.Equal(expected, clock.Remaining(10));
         Assert.True(clock.Ready(10 + expected, true));
         Assert.Equal(duration, clock.DurationFor(ChefStyle.Hunter));

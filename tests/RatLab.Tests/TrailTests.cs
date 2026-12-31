@@ -3,9 +3,10 @@ using Xunit;
 
 namespace RatLab.Tests;
 
-[Collection("Host tuning")]
 public class TrailTests
 {
+    // 和 Hunter 登记的默认值一致：报点间隔 3 秒，单次标记 1.5 秒。
+    private const double Interval = 3d, Marker = 1.5d;
     [Fact]
     public void OnlyTheCurrentWindowCanShowMarksOrGiveSpeed()
     {
@@ -67,69 +68,57 @@ public class TrailTests
     {
         const double start = 111.375;
         int next = 0;
-        Assert.False(TrailRules.TryReport(start, start - .01, 130, ref next, out _));
+        Assert.False(TrailRules.TryReport(start, start - .01, 130, Interval, Marker, ref next, out _));
         foreach (double offset in new[] { 0d, 3d, 6d })
         {
             double due = start + offset;
-            Assert.True(TrailRules.TryReport(start, due, 130, ref next, out double until));
+            Assert.True(TrailRules.TryReport(start, due, 130, Interval, Marker, ref next, out double until));
             Assert.Equal(due + 1.5, until);
-            Assert.False(TrailRules.TryReport(start, due, 130, ref next, out _));
-            Assert.False(TrailRules.TryReport(start, due + 2.99, 130, ref next, out _));
+            Assert.False(TrailRules.TryReport(start, due, 130, Interval, Marker, ref next, out _));
+            Assert.False(TrailRules.TryReport(start, due + 2.99, 130, Interval, Marker, ref next, out _));
         }
-        Assert.False(TrailRules.TryReport(start, start + 9, 130, ref next, out _));
+        Assert.False(TrailRules.TryReport(start, start + 9, 130, Interval, Marker, ref next, out _));
         Assert.Equal(3, next);
     }
 
     [Fact]
     public void OverlappingMarkersTakeOnlyTheLatestDueSampleAfterAStall()
     {
-        var previous = Tuning.Current;
-        try
-        {
-            Tuning.Current.HuntIntervalTenths = 10;
-            Tuning.Current.HuntMarkerTenths = 30;
-            int next = 0;
-            Assert.True(TrailRules.TryReport(10, 11.25, 20, ref next, out double until));
-            Assert.Equal(14, until);
-            Assert.Equal(2, next);
-            Assert.False(TrailRules.TryReport(10, 11.25, 20, ref next, out _));
-            Assert.True(TrailRules.TryReport(10, 12, 20, ref next, out until));
-            Assert.Equal(15, until);
-            Assert.Equal(3, next);
-            Assert.False(TrailRules.TryReport(10, 13, 20, ref next, out _));
+        int next = 0;
+        Assert.True(TrailRules.TryReport(10, 11.25, 20, interval: 1, marker: 3, ref next, out double until));
+        Assert.Equal(14, until);
+        Assert.Equal(2, next);
+        Assert.False(TrailRules.TryReport(10, 11.25, 20, interval: 1, marker: 3, ref next, out _));
+        Assert.True(TrailRules.TryReport(10, 12, 20, interval: 1, marker: 3, ref next, out until));
+        Assert.Equal(15, until);
+        Assert.Equal(3, next);
+        Assert.False(TrailRules.TryReport(10, 13, 20, interval: 1, marker: 3, ref next, out _));
 
-            Tuning.Current.HuntIntervalTenths = 50;
-            Tuning.Current.HuntMarkerTenths = 5;
-            next = 0;
-            Assert.False(TrailRules.TryReport(0, .5, 11, ref next, out _));
-            Assert.False(TrailRules.TryReport(0, 4.999, 11, ref next, out _));
-            Assert.True(TrailRules.TryReport(0, 5, 11, ref next, out until));
-            Assert.Equal(5.5, until);
-            Assert.True(TrailRules.TryReport(0, 10, 10.25, ref next, out until));
-            Assert.Equal(10.25, until);
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
+        next = 0;
+        Assert.False(TrailRules.TryReport(0, .5, 11, interval: 5, marker: .5, ref next, out _));
+        Assert.False(TrailRules.TryReport(0, 4.999, 11, interval: 5, marker: .5, ref next, out _));
+        Assert.True(TrailRules.TryReport(0, 5, 11, interval: 5, marker: .5, ref next, out until));
+        Assert.Equal(5.5, until);
+        Assert.True(TrailRules.TryReport(0, 10, 10.25, interval: 5, marker: .5, ref next, out until));
+        Assert.Equal(10.25, until);
     }
 
     [Fact]
     public void SkippedFramesCannotReplayAnExpiredLocationOrExtendTheHunt()
     {
         int next = 0;
-        Assert.False(TrailRules.TryReport(1, 2.5, 21, ref next, out _));
-        Assert.True(TrailRules.TryReport(1, 7.75, 21, ref next, out double end));
+        Assert.False(TrailRules.TryReport(1, 2.5, 21, Interval, Marker, ref next, out _));
+        Assert.True(TrailRules.TryReport(1, 7.75, 21, Interval, Marker, ref next, out double end));
         Assert.Equal(8.5, end);
-        Assert.False(TrailRules.TryReport(1, 7.8, 21, ref next, out _));
+        Assert.False(TrailRules.TryReport(1, 7.8, 21, Interval, Marker, ref next, out _));
         Assert.Equal(3, next);
 
         next = 0;
-        Assert.True(TrailRules.TryReport(19, 19, 20, ref next, out double clipped));
+        Assert.True(TrailRules.TryReport(19, 19, 20, Interval, Marker, ref next, out double clipped));
         Assert.Equal(20, clipped);
-        Assert.False(TrailRules.TryReport(19, 22, 20, ref next, out _));
+        Assert.False(TrailRules.TryReport(19, 22, 20, Interval, Marker, ref next, out _));
         next = 0;
-        Assert.False(TrailRules.TryReport(20, 20, 20, ref next, out _));
+        Assert.False(TrailRules.TryReport(20, 20, 20, Interval, Marker, ref next, out _));
     }
 
     [Theory]

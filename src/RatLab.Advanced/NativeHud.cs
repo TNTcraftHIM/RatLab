@@ -286,7 +286,7 @@ internal static partial class NativeHud
     {
         _nextText = 0;
         _pop = Time.unscaledTime + .29f;
-        Say(Text["hunt.found"]);
+        Say(Hunter.Text["hunter.found"]);
     }
 
     private static void RefreshLanguage()
@@ -394,8 +394,8 @@ internal static partial class NativeHud
             _boost.Draw(ref bottom, cloakSpeed > 0 ? "cloak.faster" : "cloak.slower", Math.Abs(cloakSpeed), negative: cloakSpeed < 0);
         else if (chef && chef.HeldRat && state.CarryBoost > 0)
             _boost.Draw(ref bottom, "chef.carry", state.CarryBoost);
-        else if (hunting && !chef.IsHoldingItem && Hunt.OnTrail)
-            _boost.Draw(ref bottom, "hunt.faster", HuntRules.Speed(state.HuntTier));
+        else if (hunting && !chef.IsHoldingItem && Hunt.OnTrail && Hunter.Synced)
+            _boost.Draw(ref bottom, "hunt.faster", HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
         else if (freeSprint)
             _boost.Draw(ref bottom, "fighter.active");
         else if (escaped)
@@ -419,22 +419,24 @@ internal static partial class NativeHud
         _warden.ShowText(ref bottom, waiting ? BoundHint(UseControl, "sentry.take", ref _takeHint) :
             rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
 
+        bool huntReady = Hunter.Synced;
         // 预览只读追猎者本人的房主帧。等待结束帧时不沿用上次追猎的档位。
-        if (chef && state.Style == ChefStyle.Hunter && state.HuntUntil == 0 && state.HuntTier > 0)
+        if (chef && state.Style == ChefStyle.Hunter && state.HuntUntil == 0 && state.HuntTier > 0 && huntReady)
         {
             int caged = state.HuntTier;
-            int costBonus = HuntRules.Pressure(caged);
-            float reduction = HuntRules.CooldownReduction(state.Cooldown, caged);
+            int costBonus = HuntRules.Pressure(caged, Hunter.PressurePerRat);
+            float reduction = HuntRules.CooldownReduction(state.Cooldown, caged, Hunter.Seconds);
             bool silent = HuntRules.Silent(caged);
             _hunt.Draw(ref bottom, costBonus > 0 ? "hunt.preview" : "hunt.preview-count", caged, costBonus);
-            _huntCost.Draw(ref bottom, "hunt.preview-tracks", HuntRules.TrackSeconds(caged), HuntRules.Speed(caged));
+            _huntCost.Draw(ref bottom, "hunt.preview-tracks", HuntRules.TrackSeconds(caged),
+                HuntRules.Speed(caged, Hunter.BaseSpeed));
             string extra = silent ? reduction > 0 ? "hunt.preview-both" : "hunt.preview-silent" :
                 reduction > 0 ? "hunt.preview-cooldown" : null;
             _silent.Draw(ref bottom, extra, reduction);
             return;
         }
         _silent.Draw(ref bottom, hunt > 0f && HuntRules.Silent(state.HuntTier) ? "hunt.silent" : null);
-        int pressure = HuntRules.Pressure(state.HuntTier);
+        int pressure = state.HuntTier > 0 && huntReady ? HuntRules.Pressure(state.HuntTier, Hunter.PressurePerRat) : 0;
         int seconds = rat ? Mathf.CeilToInt(hunt) : 0;
         bool hungerOnly = seconds > 0 && (freeSprint || rat.IsHeldByChef);
         bool capped = state.HuntTier > HuntRules.MaxTier;
@@ -486,7 +488,6 @@ internal static partial class NativeHud
         var puppet = playing && state.Job == Job.Puppeteer ? actor as RatController : null;
         bool mole = playing && state.Job == Job.Mole;
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
-        var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
         var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
         var gambler = playing && chef && state.Style == ChefStyle.Gambler ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
@@ -494,11 +495,12 @@ internal static partial class NativeHud
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
             localRat.CanControlCharacter() && Tug.CanPull(localRat);
         bool taunt = localRat && (tug || (role != null ? !role.Passive : state.Job is not (Job.Glider or Job.None)));
-        bool hunting = hunter && state.HuntUntil > server;
+        bool hunting = playing && role == RoleRuntime.Of(ChefStyle.Hunter) && state.HuntUntil > server;
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
-        string control = taunt || (playing && role is { Side: RatLab.API.RoleSide.Rats, Passive: false }) ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger || gambler ? "Sprint" : null;
+        string control = taunt || (playing && role is { Side: RatLab.API.RoleSide.Rats, Passive: false }) ? "Taunt" :
+            canAnalyze ? UseControl :
+            shepherd || gunslinger || gambler ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -855,19 +857,13 @@ internal static partial class NativeHud
             ratio = Mathf.Clamp01(1 - grip / Balance.GrabLockSeconds);
         if (recall > 0f)
             ratio = 1 - Mathf.Clamp01(recall / Recall.Windup);
-        if (hunting)
-            ratio = hunt / Tuning.Current.HuntSeconds;
         _primary.Fill(ratio);
 
         // 原版键位和交互行可能在两次文案刷新之间变化。
         if (control != null && !refresh)
         {
-            var previous = _prompt;
             string fallback = ActionPrompt(control, _promptAction);
             _primary.Key(fallback);
-            // 原生行接手或让位时，同帧移走或补上分析提示，不等下一次刷新。
-            if (hunting && _promptAction != null && previous != _prompt)
-                HudArt.Set(_hint, AnalysisHint(_promptAction, fallback));
         }
         if (refresh)
         {
@@ -892,11 +888,6 @@ internal static partial class NativeHud
             if (gambler)
             {
                 DrawChance(gambler, cooling, interacting, value);
-                return;
-            }
-            if (hunter)
-            {
-                DrawHunter(hunter, state, hunt, following, value, grip, control);
                 return;
             }
             if (gunslinger)
@@ -1246,51 +1237,6 @@ internal static partial class NativeHud
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 
-    private static void DrawHunter(ChefController chef, in Frame state, float hunt, bool following, string value,
-        float grip, string control)
-    {
-        string action = null;
-        string hint;
-        if (hunt > 0)
-        {
-            value = Text.Format("hunt.active", Mathf.Max(.1f, hunt));
-            int speed = HuntRules.Speed(state.HuntTier);
-            if (chef.IsHoldingItem)
-                hint = Text[Hunt.Analyzed ? "hunt.hands" : "hunt.free"];
-            else if (Hunt.Analyzed)
-                hint = following ? Text["hunt.used"] : Text.Format("hunt.follow", speed);
-            else if (control == UseControl)
-            {
-                if (HudArt.Binding(control, pathOnly: true) != Unbound)
-                    action = Text["action.analyze"];
-                hint = MissingBinding;
-            }
-            else
-                hint = following ? Text["hunt.near"] : Text.Format("hunt.analyze", speed);
-        }
-        else
-        {
-            hint = Hint(chef, state, 0, state.Wait, grip);
-            if (state.Wait == 0)
-            {
-                if (chef.IsHoldingItem)
-                    value = Text["blocked.hands"];
-                else
-                    action = Text["action.hunt"];
-            }
-        }
-        string key = ActionPrompt(control, action);
-        _primary.Tint(SkillColor(state.Wait == 0 && !chef.IsHoldingItem && key != Unbound, hunt > 0));
-        if (hunt > 0 && action != null)
-            hint = AnalysisHint(action, key);
-        _primary.Label(StyleName(state.Style), hunt > 0 ? value : action ?? value, key);
-        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
-    }
-
-    // 追猎计时始终保留。只有右下没有可用交互行时，才用副行和键帽提示分析。
-    private static string AnalysisHint(string action, string key) =>
-        key == null ? Text["hunt.once"] : key == Unbound ? MissingBinding : action;
-
     internal static void ShepherdJumped(bool success)
     {
         _nextText = 0;
@@ -1536,8 +1482,6 @@ internal static partial class NativeHud
                 return Text[RatLab.Advanced.Sentry.Holding ? "chef.recalling-held" : "chef.recalling"];
             if (grip > 0)
                 return Text["chef.no-grab"];
-            if (chef.IsHoldingItem && s.Style == ChefStyle.Hunter)
-                return "";
             if (chef.IsHoldingItem)
                 return primary ? Text["chef.empty-hands"] : breath ? Text["chef.breath-empty"] : "";
 
@@ -1556,7 +1500,6 @@ internal static partial class NativeHud
             {
                 ChefStyle.Cloak => Text.Format("chef.cloak", CloakRules.Cooldown),
                 ChefStyle.Scarecrow => Text.Format("chef.scarecrow", Balance.ScarecrowSeconds),
-                ChefStyle.Hunter => Text.Format("hunt.ready", Tuning.Current.HuntSeconds),
                 _ => Text.Format("chef.listen", Listen.Windup, Listen.ScanSeconds)
             };
         }

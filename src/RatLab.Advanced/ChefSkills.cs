@@ -40,7 +40,6 @@ internal static partial class ChefSkills
         _cooldown = null;
         Cloak.Reset();
         Shepherd.Reset();
-        Hunt.Reset();
         Listening.Reset();
         Sentry.Reset();
     }
@@ -155,10 +154,6 @@ internal static partial class ChefSkills
                 if (!Gamble.Start(chef, now))
                     return false;
                 break;
-            case ChefStyle.Hunter:
-                if (!Hunt.Begin(chef))
-                    return false;
-                break;
             case ChefStyle.Listen:
                 if (!Listening.Begin(chef))
                     return false;
@@ -171,8 +166,6 @@ internal static partial class ChefSkills
         }
         Stealth.Break(chef);
         _cooldown.Spend(now, style);
-        if (style == ChefStyle.Hunter)
-            _cooldown.Reduce(now, HuntRules.CooldownReduction(_cooldown.DurationFor(style), Hunt.Tier));
         return true;
     }
 
@@ -183,7 +176,6 @@ internal static partial class ChefSkills
         changed |= Sentry.Tick();
         changed |= Recall.Tick();
         changed |= Shepherd.Tick();
-        changed |= Hunt.Tick();
         if (!Gamble.Idle)
             changed |= Gamble.Tick(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Duel.Tick();

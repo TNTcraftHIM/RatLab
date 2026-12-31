@@ -51,8 +51,6 @@ struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.wait	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
 struggle.escape	连按 {0} 挣扎，还差 {1} 次挣脱	Keep tapping {0} to break free · {1} left
 struggle.finish	再按一次 {0} 挣扎，再按 {1} 次挣脱	Tap {0} once to struggle, then {1} times to break free.
-action.hunt	追猎	Hunt
-action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
 action.gun-recall	召回枪	Recall gun
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
@@ -81,17 +79,7 @@ duel.empty	决斗弹用完了 · 枪已掉落，普通子弹不变 · 眩晕 {0:
 duel.timeout	时间到 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Time's up · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
 duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
 duel.cancelled	决斗取消	Duel cancelled
-hunt.ready	追猎 {0} 秒，空手循迹加速	Hunt for {0}s. Follow tracks empty-handed to speed up.
-hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
-hunt.near	靠近脚印，按提示分析	Move near a track and follow the prompt.
-hunt.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
-hunt.once	每次追猎限一只鼠	One rat per hunt
-hunt.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
-hunt.found	找到留下脚印的鼠了！	Found the rat by its track!
-hunt.used	本次已分析	Already analyzed
-hunt.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
-hunt.hands	空手才能循迹加速	Free your hands for speed
 hunt.tier	笼内 {0} 只鼠	{0} caged
 hunt.tier-capped	笼内 {0} 只鼠（按 3 只计）	{0} caged (only 3 count)
 hunt.silent	脚步和心跳静音	Silent footsteps and heartbeat

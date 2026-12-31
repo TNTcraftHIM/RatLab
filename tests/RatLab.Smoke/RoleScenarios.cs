@@ -1277,10 +1277,10 @@ internal static partial class Scenarios
             UiProbe.Toggles["赌徒"] &&
             UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
-            HostTimer("WatchTenths").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
+            HostTimer("WatchTenths").Value == 7 && Skill("hunter.time").Value == 19,
             "the chef list reset restores eight styles without editing detail values");
         OpenFeature("守望者");
-        Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
+        Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && Skill("hunter.time").Value == 19,
             "resetting Warden preserves Hunter");
         BackToPage("厨师流派");
         OpenFeature("追猎者");
@@ -1618,11 +1618,10 @@ internal static partial class Scenarios
         UnityEngine.Random.PickLast = true;
         EnterLobby(479);
         var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
-        var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
+        var hunter = StyleOption(ChefStyle.Hunter);
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
-            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 10,
-            "the chef section binds eight enabled styles and two utilities");
+        Require(JobDraw.Styles.All(style => StyleOption(style).Value),
+            "all eight chef styles default on");
         StyleOption(ChefStyle.Gambler).Value = JobSwitch(Job.Tarot).Value = false;
         StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
         JobSwitch(Job.Wisp).Value = false;
@@ -1744,7 +1743,7 @@ internal static partial class Scenarios
             Skill("tarot.cooldown").Value == 30 && defaults.GambleRange == 6 && defaults.GambleSeconds == 6 && defaults.GambleCooldown == 30 &&
             defaults.WallCost == 25 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
-            defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
+            Skill("hunter.time").Value == 20 && Skill("hunter.speed").Value == 25 && Skill("hunter.pressure").Value == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
             "all settings bind independently to defaults without obsolete keys");
@@ -1763,9 +1762,6 @@ internal static partial class Scenarios
         custom.PuppetCd = 120;
         custom.GlideSpeed = 0;
         custom.GlideSprint = 100;
-        custom.HuntSeconds = 8;
-        custom.HuntSpeed = 5;
-        custom.HuntPressure = 0;
         void Configure(Tuning settings)
         {
             Skill(nameof(Tuning.FighterCd)).Value = settings.FighterCd;
@@ -1777,9 +1773,6 @@ internal static partial class Scenarios
             Skill(nameof(Tuning.PuppetCd)).Value = settings.PuppetCd;
             Skill(nameof(Tuning.GlideSpeed)).Value = settings.GlideSpeed;
             Skill(nameof(Tuning.GlideSprint)).Value = settings.GlideSprint;
-            Skill(nameof(Tuning.HuntSeconds)).Value = settings.HuntSeconds;
-            Skill(nameof(Tuning.HuntSpeed)).Value = settings.HuntSpeed;
-            Skill(nameof(Tuning.HuntPressure)).Value = settings.HuntPressure;
         }
 
         Configure(custom);

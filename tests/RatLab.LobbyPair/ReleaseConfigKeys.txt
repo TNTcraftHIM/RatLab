@@ -2,7 +2,6 @@ ratlab.advanced	Chef	Breath
 ratlab.advanced	Chef	Cloak
 ratlab.advanced	Chef	Gambler
 ratlab.advanced	Chef	Gunslinger
-ratlab.advanced	Chef	Hunter
 ratlab.advanced	Chef	Listen
 ratlab.advanced	Chef	QuickCarry
 ratlab.advanced	Chef	Scarecrow
@@ -61,11 +60,6 @@ ratlab.advanced	Skills	GlideDescentTenths
 ratlab.advanced	Skills	GlideSpeed
 ratlab.advanced	Skills	GlideSprint
 ratlab.advanced	Skills	GunRecallCd
-ratlab.advanced	Skills	HuntIntervalTenths
-ratlab.advanced	Skills	HuntMarkerTenths
-ratlab.advanced	Skills	HuntPressure
-ratlab.advanced	Skills	HuntSeconds
-ratlab.advanced	Skills	HuntSpeed
 ratlab.advanced	Skills	ListenCastTenths
 ratlab.advanced	Skills	ListenExtraCd
 ratlab.advanced	Skills	ListenFollow
@@ -107,6 +101,12 @@ ratlab.advanced	exile	cost
 ratlab.advanced	exile	ring
 ratlab.advanced	exile	stay
 ratlab.advanced	exile	time
+ratlab.advanced	hunter	Enabled
+ratlab.advanced	hunter	interval
+ratlab.advanced	hunter	marker
+ratlab.advanced	hunter	pressure
+ratlab.advanced	hunter	speed
+ratlab.advanced	hunter	time
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost

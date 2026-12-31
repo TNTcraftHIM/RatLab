@@ -2439,7 +2439,12 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["ExileSeconds"] = "Exiler",
     ["ExileMissCost"] = "Exiler",
     ["ExileRingTenths"] = "Exiler",
-    ["ExileStayTenths"] = "Exiler"
+    ["ExileStayTenths"] = "Exiler",
+    ["HuntSeconds"] = "Hunter",
+    ["HuntSpeed"] = "Hunter",
+    ["HuntPressure"] = "Hunter",
+    ["HuntIntervalTenths"] = "Hunter",
+    ["HuntMarkerTenths"] = "Hunter"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -2566,11 +2571,8 @@ static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         Calls(interact, Method("Hunt", "get_CanAnalyze").FullName, hasThis: false)[0].Offset < use.Offset &&
         Calls(interact, available.FullName, hasThis: false)[0].Offset < use.Offset,
         "Accept the bound Use action only for a previously offered track.");
-    var press = Method("LocalView", "ActionPressed");
-    var until = press.Body.Instructions.Single(i => i.Operand is FieldReference { Name: "HuntUntil" });
-    Require(press.Body.Instructions.Any(i => i.Offset > until.Offset &&
-        i.OpCode.Code is Code.Ble_Un or Code.Ble_Un_S && i.Next?.OpCode.Code == Code.Ldc_I4_0 &&
-        i.Next.Next?.OpCode.Code == Code.Ret) &&
+    var press = Method("HunterView", "OnPress");
+    Require(press.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "get_Active" }) &&
         !press.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Hunt" }),
         "Sprint must respect an active hunt without analyzing a track.");
 
@@ -2594,14 +2596,14 @@ static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Recheck aim, native interactions and the trail owner before committing an analysis.");
     var marker = Method("Hunt", "Report");
     var schedule = Method("TrailRules", "TryReport");
-    Calls(schedule, Method("TrailRules", "get_ReportInterval").FullName, hasThis: false);
-    Calls(schedule, Method("TrailRules", "get_MarkerSeconds").FullName, hasThis: false);
+    Calls(marker, Method("Hunter", "get_ReportInterval").FullName, hasThis: false);
+    Calls(marker, Method("Hunter", "get_MarkerSeconds").FullName, hasThis: false);
     Require(Calls(marker, schedule.FullName, hasThis: false)[0].Offset <
         Calls(marker, Method("NativeHud", "HuntMarker").FullName, hasThis: false)[0].Offset,
         "Schedule each hunter marker with the configured interval and expiry before drawing it.");
-    var hint = Method("NativeHud", "DrawHunter");
+    var hint = Method("NativeHud", "DrawRole");
     Require(hint.Body.Instructions.Any(i => i.Operand is "Interact_Use") &&
-        hint.Body.Instructions.Any(i => i.Operand is "action.analyze"), "Show the bound Use key for Analyze track.");
+        hint.Body.Instructions.Any(i => i.Operand is "hunter.analyze-action"), "Show the bound Use key for Analyze track.");
 }
 
 static void CheckHuntPressure(ModuleDefinition plugin)
@@ -2612,18 +2614,23 @@ static void CheckHuntPressure(ModuleDefinition plugin)
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
     // 开追猎时只缩短一次主冷却。伤势和追猎压力共用同一份实际冲刺支出。
-    var begin = Method("ChefSkills", "Begin");
-    var reduction = Call(begin, "HuntRules", "CooldownReduction");
-    Require(Call(begin, "Hunt", "Begin").Offset < Calls(begin, ChefSpend)[0].Offset &&
-        Calls(begin, ChefSpend)[0].Offset < reduction.Offset &&
-        reduction.Next.Operand is MethodReference { DeclaringType.Name: "ChefCooldown", Name: "Reduce" },
-        "Apply the hunter's starting tier reduction once after spending the base cooldown.");
+    var use = Method("Hunter", "OnUse");
+    var reduction = Call(use, "HuntRules", "CooldownReduction");
+    var setWait = use.Body.Instructions.Single(i => i.Operand is MethodReference { Name: "set_Wait" });
+    Require(Call(use, "Hunt", "Begin").Offset < reduction.Offset && reduction.Offset < setWait.Offset,
+        "Apply the hunter's starting tier reduction once after beginning the hunt.");
+    var tick = Method("Hunter", "OnTick");
+    Require(Call(tick, "Hunt", "Tick").Offset < Call(tick, "Plugin", "Refresh").Offset,
+        "Broadcast immediately when the live hunt count or deadline changes.");
     var sprint = Method("Hunt", "SpendSprint");
     var cost = Call(sprint, "HuntRules", "Spend");
     Require(new[] { "TrapMeters", "HuntTier", "HuntUntil" }.All(name => sprint.Body.Instructions.Any(i =>
         i.Offset < cost.Offset && i.Operand is FieldReference { DeclaringType.Name: "Frame" } field && field.Name == name)),
         "Combine injury and active hunt pressure before charging the native sprint expenditure.");
+    Call(Method("Hunt", "Tick"), "Hunter", "get_PressurePerRat");
+    Call(sprint, "Hunter", "get_PressurePerRat");
     Call(Method("Hunt", "Draw"), "HuntRules", "TrackSeconds");
+    Call(Method("Hunt", "Boost"), "Hunter", "get_BaseSpeed");
     Call(Method("Hunt", "Boost"), "HuntRules", "Speed");
 
     // 开猎前的档位只发给追猎者本人，不能写入实时档位或登记耗饥对象。

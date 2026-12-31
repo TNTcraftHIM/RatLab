@@ -1,0 +1,23 @@
+key	Chinese (Simplified)	English
+hunter	追猎者	Hunter
+hunter.card	循迹追鼠，笼内有鼠时更快	Faster on tracks with rats caged
+hunter.use	空手按 {key} 追猎 {time} 秒。循迹加速，笼内有鼠时更快	Press {key} empty-handed to hunt for {time}s. You speed up along tracks, even more with rats caged.
+hunter.tip	靠近脚印按 {Interact_Use} 分析。立即、{interval} 秒后和 {0} 秒后报点，追猎结束即停	Press {Interact_Use} near a track to ping the rat now, in {interval}s and in {0}s while the hunt lasts.
+hunter.note	空手追猎。靠近脚印按交互键，每次追猎限分析一只鼠。立即报点，此后定时再报，最多三次。笼外鼠饱食和冲刺加耗可设为 0，最多计 3 只笼鼠。	Hunt empty-handed. Press Use by a track to ping that rat now, then twice more on a timer. One rat per hunt. Extra hunger and sprint costs for free rats count up to 3 caged rats. Set 0 to disable.
+hunter.time	追猎时长（秒）	Hunt duration (s)
+hunter.speed	循迹加速（%）	Trail speed (%)
+hunter.pressure	每只笼鼠加耗（%）	Drain per rat (%)
+hunter.interval	分析报点间隔（秒）	Ping interval (s)
+hunter.marker	单次标记时长（秒）	Ping duration (s)
+hunter.action	追猎	Hunt
+hunter.analyze-action	分析脚印	Analyze track
+hunter.ready	追猎 {time} 秒，空手循迹加速	Hunt for {time}s. Follow tracks empty-handed to speed up.
+hunter.active	追猎 {0:F1} 秒	Hunting {0:F1}s
+hunter.near	靠近脚印，按提示分析	Move near a track and follow the prompt.
+hunter.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
+hunter.once	每次追猎限一只鼠	One rat per hunt
+hunter.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
+hunter.found	找到留下脚印的鼠了！	Found the rat by its track!
+hunter.used	本次已分析	Already analyzed
+hunter.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
+hunter.hands	空手才能循迹加速	Free your hands for speed

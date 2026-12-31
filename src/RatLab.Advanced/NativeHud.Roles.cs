@@ -35,7 +35,7 @@ internal static partial class NativeHud
             missing |= key == Unbound;
             return key;
         });
-        return missing ? MissingBinding : text;
+        return missing ? MissingBinding : Hunter.FormatTip(sheet, row, text);
     }
 
     // 被动职业没有「能不能按」，它自己写了右侧短字就一直用自己的，被抱住和不能行动时也留着。
@@ -69,12 +69,26 @@ internal static partial class NativeHud
             role.Reserve != null ? full > 0f ? state.Energy / full : 0f :
             wait > 0f ? float.IsInfinity(wait) ? 0f : 1f - wait / state.Cooldown : 1f);
         _primary.Fill(ratio);
+        bool hunt = active > 0f && role == RoleRuntime.Of(ChefStyle.Hunter);
         if (!refresh)
+        {
+            if (hunt && Hunt.CanAnalyze && _promptAction != null)
+            {
+                var previous = _prompt;
+                string promptKey = ActionPrompt(UseControl, _promptAction);
+                _primary.Key(promptKey);
+                if (previous != _prompt)
+                    HudArt.Set(_hint, HunterAnalyzeHint(_promptAction, promptKey));
+            }
             return;
+        }
 
-        string key = role.Passive || (!ready && active == 0f) ? null : HudArt.Binding(input);
+        string key = role.Passive || hunt || (!ready && active == 0f) ? null : HudArt.Binding(input);
         _primary.Tint(SkillColor(free && key != Unbound, view.Glow ?? active > 0f));
         string value, hint = view.Hint is { } line && sheet != null ? Line(sheet, line).Replace("{target}", Target(view)) : null;
+        if (hunt && hint != null && view.Hint is "hunter.follow" or "hunter.analyze")
+            hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
+                HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
         if (OwnBar(role))
         {
             value = view.Status;
@@ -114,9 +128,21 @@ internal static partial class NativeHud
             if (action != null)
                 key = borrowed;
         }
+        if (hunt)
+        {
+            string action = Hunt.CanAnalyze && HudArt.Binding(UseControl, pathOnly: true) != Unbound
+                ? Hunter.Text["hunter.analyze-action"] : null;
+            key = ActionPrompt(Hunt.CanAnalyze ? UseControl : null, action);
+            if (Hunt.CanAnalyze)
+                hint = action == null ? MissingBinding : HunterAnalyzeHint(action, key);
+        }
         _primary.Label(role.Words[role.Name], value, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
+
+    // 追猎计时始终保留。只有右下没有可用交互行时，才用副行和键帽提示分析。
+    private static string HunterAnalyzeHint(string action, string key) =>
+        key == null ? Hunter.Text["hunter.once"] : key == Unbound ? MissingBinding : action;
 
     // 储备没满时写什么时候开始回、还要多久能再放。
     private static string Recharge(in Frame state, float wait)
