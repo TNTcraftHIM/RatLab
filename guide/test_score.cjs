@@ -210,8 +210,9 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("循声者 再次敲锅时限"), /循声者 → 再次敲锅 → 再次敲锅时限/);
   assert.match(search("放逐者 每次失误"), /放逐者 → 每次失误扣饱食度/);
   assert.match(search("枪手 决斗弹数"), /枪手 → 决斗弹数/);
-  assert.equal(search("抽牌概率").split("\n").length, 15);
-  assert.equal(search("[Tarot]").split("\n").length, 15);
+  // Fifteen cards, and the switch and cooldown of the Tarot Reader.
+  assert.equal(search("抽牌概率").split("\n").length, 17);
+  assert.equal(search("[Tarot]"), search("抽牌概率"));
   for (const [group, field, title] of [
     ["大奖、风险与愚者", "World", "世界"],
     ["饱食变化", "WheelUp", "命运之轮 · 正位"],
