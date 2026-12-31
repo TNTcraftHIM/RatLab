@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -42 658 460" font-family="system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">
-<title>Serving hatch</title>
+<title>Serving Hatch</title>
 <rect x="-40" y="-42" width="658" height="460" rx="22" fill="#fff9ec"/>
 <defs><symbol id="bellIcon" viewBox="0 0 24 24"><path d="M3 16C3 7 7 6 12 6s9 3 9 10H3ZM12 6V3M10 3h4M2 20h20M7 12l1-1"/></symbol><symbol id="nestIcon" viewBox="0 0 24 24"><path d="M3 20v-8a9 9 0 0 1 18 0v8h-5v-5a4 4 0 0 0-8 0v5Z"/></symbol><symbol id="cageIcon" viewBox="0 0 24 24"><path d="M3 6h18v15H3ZM9 6V3h6v3M8 6v15m8-15v15M3 17h18"/></symbol><symbol id="sinkIcon" viewBox="0 0 24 24"><path d="M3 13h18v3q0 5-5 5H8q-5 0-5-5ZM6 13V7a3 3 0 0 1 6 0v1M17 13V9m-2 0h4"/></symbol></defs>
 <defs><pattern id="stripes" patternUnits="userSpaceOnUse" width="12" height="12">
