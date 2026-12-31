@@ -20,11 +20,12 @@ internal static class PracticeHud
     internal static RectTransform RestaurantKeys => _restaurant ? _restaurant.rectTransform : null;
     private static string _restaurantLanguage;
     private static int _restaurantRound;
-    private static string _taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map, _poison;
+    private static string _taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map, _prone, _poison;
     internal static string UseKey => _use;
     internal static string SecondaryUseKey => _secondaryUse;
     internal static string SprintKey => _sprint;
     internal static string PlaceKey => _eat;
+    internal static string ProneKey => _prone;
     internal static string JumpKey => _jump;
     internal static bool Hidden { get; set; }
     private static bool _pad;
@@ -49,10 +50,10 @@ internal static class PracticeHud
         _poison = Plugin.FastPoison ? HudArt.Binding("Interact_LMB") : null;
         var keys = (HudArt.Binding("Taunt"), HudArt.Binding("Sprint"), HudArt.Binding("Jump"),
             HudArt.Binding("Interact_Use"), Room.Current == Course.Traps ? HudArt.Binding("Interact_Use_2") : null,
-            HudArt.Binding("Interact_RMB"), HudArt.Binding("ShowTodo"));
-        if (keys == (_taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map))
+            HudArt.Binding("Interact_RMB"), HudArt.Binding("ShowTodo"), HudArt.Binding("Prone"));
+        if (keys == (_taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map, _prone))
             return false;
-        (_taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map) = keys;
+        (_taunt, _sprint, _jump, _use, _secondaryUse, _eat, _map, _prone) = keys;
         return true;
     }
 

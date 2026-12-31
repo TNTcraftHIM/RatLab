@@ -56,14 +56,14 @@ try {
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.50 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.51 ' 'plugins='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.52 ' 'plugins='
-    foreach ($size in 5,9,12,16,17,21,28,30,31,33,39,52,54,233,234,300,345,369,378,379,382,384,400,401,404,405,406) {
-        Test-RushRejection host 'payload=383 frame=379' "payload=$size frame=$($size - 4)" 'channel='
+    foreach ($size in 5,9,12,16,17,21,28,30,31,33,39,52,54,233,234,300,345,369,378,379,381,383,400,401,404,405,406) {
+        Test-RushRejection host 'payload=382 frame=378' "payload=$size frame=$($size - 4)" 'channel='
     }
-    Test-RushRejection host 'payload=383' 'payload=379' 'channel='
-    Test-RushRejection host ' frame=379' ' frame=375' 'channel='
-    Test-RushRejection host ' frame=379' ' frame=397' 'channel='
-    foreach ($size in 62,63,66,68,71,72,73) {
-        Test-RushRejection host 'tuning=67' "tuning=$size" 'channel='
+    Test-RushRejection host 'payload=382' 'payload=379' 'channel='
+    Test-RushRejection host ' frame=378' ' frame=375' 'channel='
+    Test-RushRejection host ' frame=378' ' frame=397' 'channel='
+    foreach ($size in 62,63,67,68,71,72,73) {
+        Test-RushRejection host 'tuning=66' "tuning=$size" 'channel='
     }
     Test-RushRejection host 'sight=29' 'sight=28' 'channel='
     Test-RushRejection host ' action=5 aimed=' ' action=6 aimed=' 'channel='

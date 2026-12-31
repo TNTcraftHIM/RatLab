@@ -87,7 +87,7 @@ public class WispRulesTests
         float current, float target, float elapsed, float expected) =>
         Assert.Equal(expected, WispRules.Step(current, target, elapsed), 5);
 
-    // 叼着东西时原版走路减半，正好和空手轻走一样快。两种情况要分开判断。
+    // 叼着东西时原版走路减半，正好和空手静步一样快。两种情况要分开判断。
     [Theory]
     [InlineData(1.2f, false, false)]
     [InlineData(1.68f, false, false)]

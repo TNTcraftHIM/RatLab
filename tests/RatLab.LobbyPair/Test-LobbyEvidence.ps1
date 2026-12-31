@@ -40,7 +40,7 @@ foreach ($key in $fixtureLayouts) { $byTitle[(Get-LobbyLabel $key)] = $key }
 foreach ($tag in 'room.connected,2','rats.draw,1,0','map.goals,1','map.goals,2','map.goals,3','map.goals,4','chef.exile,30','chef.exile-return,20',
     'chef.cloak,8,1.5,1.5','chef.cloak-move,1,50','chef.listen,2.5','chef.listen-follow,6',
     'chef.shepherd,3','chef.mole-food,10','chef.gambler,6,6','chef.gambler,6,7',
-    'pool.toilets-note,4','job.wisp,10,1.5','map.traps','skill.hunt-note,3','chef.gunslinger,10,3,3','chef.gunslinger,10,3,1.5') {
+    'pool.toilets-note,4','job.wisp,10','map.traps','skill.hunt-note,3','chef.gunslinger,10,3,3','chef.gunslinger,10,3,1.5') {
     $byTitle[(Get-LobbyLabel $tag)] = $tag
 }
 $taggedRows = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
@@ -130,7 +130,7 @@ $ratSliders = [ordered]@{
     scout='scan=4 scan-rest=6 scan-refill=6'
     glider='glide-cost=18 glide-drop=6/10 glide-speed=25 glide-sprint=45 kick-cost=25'
     wildcard='rotation=30'
-    wisp='wisp-opacity=10 wisp-full=15/10'
+    wisp='wisp-opacity=10'
     medium='spirit=16 spirit-rest=0 spirit-refill=3'
     shaman='thunder-cd=90'
     magician='swap-cd=20 swap-cost=15'
@@ -142,7 +142,7 @@ $ratRows = @(foreach ($job in $ratSliders.Keys) {
     if ($job -ceq 'tarot') { "D\t$(Get-LobbyLabel 'job.tarot')" }
     Get-FixtureSliders $ratSliders[$job]
     if ($job -ceq 'tarot') { '@ODDS@' }
-    if ($job -ceq 'wisp') { "D\t$(Get-LobbyLabel 'job.wisp,10,1.5')\nD\t$(Get-LobbyLabel 'job.wisp.note')" }
+    if ($job -ceq 'wisp') { "D\t$(Get-LobbyLabel 'job.wisp,10')\nD\t$(Get-LobbyLabel 'job.wisp.note')" }
     'E'
 }) -join '\n'
 $echoRows = (Get-FixtureSliders 'warning=5/10 listen-scan=25/10 echo=15/10') -join '\n'
@@ -213,7 +213,7 @@ $expectedErrors = @{
     staleCageTimingView = 'Wrong display one-CageCheck-changed'
     writableCageTiming = 'Editable guest row advanced'
     wrongCageTimingFallback = 'Wrong display one-advanced'
-    oldPoisonConfig = 'one expected one record matching  config keys=131 advanced=128'
+    oldPoisonConfig = 'one expected one record matching  config keys=130 advanced=127'
     fastDefaultOn = 'one expected one record matching  OK quick poisoning defaults off'
     wrongFastFlag = 'one expected one record matching  OK quick poisoning flag 32, all features 63'
     staleFeatureMask = 'one expected one record matching  OK quick poisoning flag 32, all features 63'
@@ -740,7 +740,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rows += if ($role -ceq 'host') { 'preset fighter=10 duelStun=30' } else { 'preset fighter=6 duelStun=15' }
             $rows += "OK channel $advancedChannel",'OK fighter default 8 and range 2 to 30',
                 'OK DuelStunTenths default 15 and range 5 to 100',
-                'OK advanced frame 383 including epoch and tuning 67, task frame 33',
+                'OK advanced frame 382 including epoch and tuning 66, task frame 33',
                 'OK action packet 5 bytes, medium afterlife command 5',
                 'OK puppet request 52 and bowl effect 23',
                 'OK tarot request 28 result 39, gamble ready 16 notice 54','OK tarot is support 14 and gambler is style 8',
@@ -759,8 +759,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=136 advanced=128 synced=67 hostOnly=1 rats=11 styles=8' }
-            else { 'config keys=131 advanced=128 synced=67 hostOnly=1 rats=11 styles=8' }
+            elseif ($maps) { 'config keys=135 advanced=127 synced=66 hostOnly=1 rats=11 styles=8' }
+            else { 'config keys=130 advanced=127 synced=66 hostOnly=1 rats=11 styles=8' }
         $rows += Get-FixtureFighter fighter 10
         $echo = "Title=$(Get-LobbyLabel 'roles:style.listen' $english) | Note=$(Get-LobbyLabel 'chef.listen,2.5' $english)"
         foreach ($id in 'skill.warning','skill.listen-scan','skill.echo') {
@@ -825,7 +825,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += Get-FixtureCommon common 1
         $rows += Get-FixtureCooldowns cooldowns $english
         $wispLabel = Get-LobbyLabel 'roles:job.wisp' $english
-        $rows += "view=wisp active=[Title=$wispLabel | Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english) | Note=$(Get-LobbyLabel 'job.wisp.note' $english)]"
+        $rows += "view=wisp active=[Title=$wispLabel | Note=$(Get-LobbyLabel 'job.wisp,10' $english) | Note=$(Get-LobbyLabel 'job.wisp.note' $english)]"
         $rows += Get-FixtureTasks tasks 1
         $rows += Get-FixturePool pool
         $rows += "view=rules active=[$rulesTitle | $balance | $switchRows]"
@@ -1323,7 +1323,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'oldSpiritRest') { $rules = $rules.Replace("`t0`t1`t@skill.spirit-rest","`t10`t1`t@skill.spirit-rest") }
             if ($Fault -eq 'wrongToiletsTag') { $rules = $rules.Replace('@pool.toilets-note,4','@pool.toilets-note,5') }
             if ($Fault -eq 'wrongGoalTag') { $rules = $rules.Replace('@map.goals,3','@map.goals,2') }
-            if ($Fault -eq 'wrongWispTag') { $rules = $rules.Replace('@job.wisp,10,1.5','@job.wisp,0,1.5') }
+            if ($Fault -eq 'wrongWispTag') { $rules = $rules.Replace('@job.wisp,10','@job.wisp,0') }
             if ($Fault -eq 'oldCardTag') { $rules = $rules.Replace('@chef.gambler,6,6','@chef.gambler,5,6') }
             if ($Fault -eq 'wrongTarotScale') { $rules = $rules.Replace("`t30`t1`t@skill.tarot-cd","`t30`t10`t@skill.tarot-cd") }
             if ($Fault -eq 'wrongGambleRange') { $rules = $rules.Replace("`t6`t1`t@skill.gamble-range","`t9`t1`t@skill.gamble-range") }
@@ -1466,10 +1466,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'duplicate' { $rows += 'OK three top level buttons only' }
                 'oldChannel' { $rows = $rows.Replace('ratlab.lobby.4','ratlab.lobby.2') }
                 'previousLobby' { $rows = $rows.Replace('ratlab.lobby.4','ratlab.lobby.3') }
-                'oldConfig' { $rows = $rows -replace 'keys=136 advanced=128','keys=112 advanced=104' -replace 'keys=131 advanced=128','keys=107 advanced=104' }
-                'v44Config' { $rows = $rows -replace 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8','advanced=112 synced=68 hostOnly=1 rats=11 styles=8' }
-                'v49Config' { $rows = $rows -replace 'keys=136 advanced=128','keys=119 advanced=111' -replace 'keys=131 advanced=128','keys=114 advanced=111' }
-                'unscaledConfig' { $rows = $rows -replace 'keys=136 advanced=128','keys=120 advanced=112' -replace 'keys=131 advanced=128','keys=115 advanced=112' }
+                'oldConfig' { $rows = $rows -replace 'keys=135 advanced=127','keys=112 advanced=104' -replace 'keys=130 advanced=127','keys=107 advanced=104' }
+                'v44Config' { $rows = $rows -replace 'advanced=127 synced=66 hostOnly=1 rats=11 styles=8','advanced=112 synced=68 hostOnly=1 rats=11 styles=8' }
+                'v49Config' { $rows = $rows -replace 'keys=135 advanced=127','keys=119 advanced=111' -replace 'keys=130 advanced=127','keys=114 advanced=111' }
+                'unscaledConfig' { $rows = $rows -replace 'keys=135 advanced=127','keys=120 advanced=112' -replace 'keys=130 advanced=127','keys=115 advanced=112' }
                 'oldAward' { $rows = $rows.Replace('Hit for +2 bullets.', 'Hit for +1 bullet.') }
                 'missingBowlNote' { $rows = $rows -notmatch '^view=trickster ' }
                 'missingPuppetNote' { $rows = $rows -notmatch '^view=puppeteer ' }
@@ -1530,7 +1530,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'staleCageTimingView' { $rows = $rows.Replace('Cage timing check/Off','Cage timing check/On') }
                 'writableCageTiming' { $rows = $rows.Replace('Value=Cage timing check','Toggle=Cage timing check') }
                 'wrongCageTimingFallback' { $rows = $rows.Replace('Value=开笼时机判定','Value=Cage timing check') }
-                'oldPoisonConfig' { $rows = $rows.Replace('keys=131 advanced=128','keys=130 advanced=127') }
+                'oldPoisonConfig' { $rows = $rows.Replace('keys=130 advanced=127','keys=129 advanced=126') }
                 'fastDefaultOn' { $rows = $rows.Replace('quick poisoning defaults off','quick poisoning defaults on') }
                 'wrongFastFlag' { $rows = $rows.Replace('quick poisoning flag 32','quick poisoning flag 16') }
                 'staleFeatureMask' { $rows = $rows.Replace('all features 63','all features 31') }
@@ -1555,11 +1555,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldWarningView' { $rows = $rows -replace 'Echo warning \(s\)/0\.5','Echo warning (s)/1.8' }
                 'wrongWispRole' { $rows = $rows -replace 'wisp is ranger 13','wisp is support 13' }
                 'wrongDefaults' { $rows = $rows -notmatch 'eleven mouse jobs and eight chef styles default on, poison and priority default off' }
-                'oldRoleFrame' { $rows = $rows -replace 'frame 383 including epoch and tuning 67','frame 379 including epoch and tuning 63' }
-                'v44RoleFrame' { $rows = $rows -replace 'frame 383 including epoch and tuning 67','frame 401 including epoch and tuning 68' }
+                'oldRoleFrame' { $rows = $rows -replace 'frame 382 including epoch and tuning 66','frame 379 including epoch and tuning 63' }
+                'v44RoleFrame' { $rows = $rows -replace 'frame 382 including epoch and tuning 66','frame 401 including epoch and tuning 68' }
                 'wrongRosterIds' { $rows = $rows -replace 'tarot is support 14 and gambler is style 8','tarot is support 15 and gambler is style 9' }
-                'v45RoleFrame' { $rows = $rows -replace 'frame 383 including epoch and tuning 67','frame 405 including epoch and tuning 72' }
-                'v45Config' { $rows = $rows -replace 'advanced=128 synced=67 hostOnly=1 rats=11 styles=8','advanced=118 synced=72 hostOnly=1 rats=12 styles=9' }
+                'v45RoleFrame' { $rows = $rows -replace 'frame 382 including epoch and tuning 66','frame 405 including epoch and tuning 72' }
+                'v45Config' { $rows = $rows -replace 'advanced=127 synced=66 hostOnly=1 rats=11 styles=8','advanced=118 synced=72 hostOnly=1 rats=12 styles=9' }
                 'wrongTaskFrame' { $rows = $rows -replace 'task frame 33','task frame 37' }
                 'wrongTarotBytes' { $rows = $rows -replace 'tarot request 28 result 39','tarot request 24 result 26' }
                 'wrongGambleBytes' { $rows = $rows -replace 'gamble ready 16 notice 54','gamble choice 5 notice 27' }

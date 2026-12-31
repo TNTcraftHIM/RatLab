@@ -2,7 +2,7 @@ using HarmonyLib;
 
 namespace RatLab.Advanced;
 
-/// <summary>幽影的轻走。借厨师的趴下键开关，走得慢，也没有脚步声。</summary>
+/// <summary>幽影的静步。借厨师的趴下键开关，走得慢，也没有脚步声。</summary>
 [HarmonyPatch]
 internal static class QuietStep
 {
@@ -10,7 +10,7 @@ internal static class QuietStep
 
     internal static bool On(RatController rat) => _rat && _rat == rat;
 
-    // 原版已经读过本帧的冲刺键。起跑会退出轻走，跑着点一下则改成轻走。
+    // 原版已经读过本帧的冲刺键。起跑会退出静步，跑着点一下则改成静步。
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.Update))]
     private static void Toggle(RatController __instance)
     {

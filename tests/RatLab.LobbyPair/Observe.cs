@@ -214,9 +214,9 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 128 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 136 : installed ? 131 : 0) &&
-            synced == (installed ? 67 : 0) && hostOnly == (installed ? 1 : 0) &&
+        Require(advanced.Length == (installed ? 127 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 135 : installed ? 130 : 0) &&
+            synced == (installed ? 66 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
             "exact configuration inventory");
@@ -257,8 +257,8 @@ public sealed partial class TrioProbe
                 "quick poisoning flag 32, all features 63");
             Require(Code("TaskFeatures", "CageCheck") == 16 && Code("TaskFeatures", "Bottle") == 2 &&
                 Code("TaskFeatures", "Phone") == 8 &&
-                Marshal.OffsetOf(AdvancedType("Frame"), "TrapMeters").ToInt32() == 254 &&
-                Marshal.OffsetOf(AdvancedType("Frame"), "Features").ToInt32() == 258 &&
+                Marshal.OffsetOf(AdvancedType("Frame"), "TrapMeters").ToInt32() == 253 &&
+                Marshal.OffsetOf(AdvancedType("Frame"), "Features").ToInt32() == 257 &&
                 Marshal.OffsetOf(AdvancedType("TaskFrame"), "Features").ToInt32() == 28 &&
                 Wire("CageReport", 21) && Marshal.OffsetOf(AdvancedType("CageReport"), "Door").ToInt32() == 8,
                 "cage timing flag 16 and report 21");
@@ -266,12 +266,12 @@ public sealed partial class TrioProbe
                 Code("EffectKind", "SnarePrompt") == 24 && Code("EffectKind", "WardenEnd") == 25 &&
                 Code("EffectKind", "WardenHold") == 26, "care 30, snare 17 and prompt 24, warden ends 25 and holds 26");
             var tuning = AdvancedType("Tuning");
-            Require(Wire("Frame", 383) && Wire("TaskFrame", 33) && Marshal.SizeOf(tuning) == 67 &&
-                Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 63 &&
-                Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 64 &&
-                Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 65 &&
-                Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 66,
-                "advanced frame 383 including epoch and tuning 67, task frame 33");
+            Require(Wire("Frame", 382) && Wire("TaskFrame", 33) && Marshal.SizeOf(tuning) == 66 &&
+                Marshal.OffsetOf(tuning, "TarotCooldown").ToInt32() == 62 &&
+                Marshal.OffsetOf(tuning, "GambleRange").ToInt32() == 63 &&
+                Marshal.OffsetOf(tuning, "GambleSeconds").ToInt32() == 64 &&
+                Marshal.OffsetOf(tuning, "GambleCooldown").ToInt32() == 65,
+                "advanced frame 382 including epoch and tuning 66, task frame 33");
             Require(Wire("TarotRequest", 28) && Wire("TarotResult", 39) &&
                 Marshal.OffsetOf(AdvancedType("TarotResult"), "Partner").ToInt32() == 26 &&
                 Marshal.OffsetOf(AdvancedType("TarotResult"), "ShareDelta").ToInt32() == 34 &&
@@ -704,8 +704,8 @@ public sealed partial class TrioProbe
         Require(_writes == 0 && ConfigDefaults(), "disabled magician opens without enabling");
         yield return Back("老鼠职业", Rats);
         yield return OpenDetails(Wisp, "老鼠职业", () =>
-            SkillSteps(("skill.wisp-opacity", 10, 1), ("skill.wisp-full", 15, 10)) &&
-            NoteFromCatalog("job.wisp", 10, 1.5m) && NoteFromCatalog("job.wisp.note"));
+            SkillSteps(("skill.wisp-opacity", 10, 1)) &&
+            NoteFromCatalog("job.wisp", 10) && NoteFromCatalog("job.wisp.note"));
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "disabled wisp opens without enabling");
         Dump("wisp");

@@ -20,7 +20,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 383;
+    private const int FrameBytes = 382;
     private const int TaskFrameBytes = 33;
     private static readonly string OtherPatchChannel = DifferentPatch(new Version(RatLab.API.Panel.Version));
 
@@ -169,10 +169,12 @@ internal static partial class Scenarios
         if (legacyTasks)
             foreach (string key in RetiredTasks)
                 plugin.Config.Saved[("Match", key)] = true;
+        if (legacyTasks)
+            plugin.Config.Saved[("Skills", "WispFullTenths")] = 15;
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
-        int expectedKeys = name switch { "Advanced" => 128, "QoL" => 3, _ => 0 };
+        int expectedKeys = name switch { "Advanced" => 127, "QoL" => 3, _ => 0 };
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
             plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
@@ -198,9 +200,11 @@ internal static partial class Scenarios
                 !MatchOption("FillRoles").Value && !MatchOption("FastPoison").Value &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
                 "both master switches default on, fill and quick poisoning stay off, and ritual uses remain native");
-            Require(_advanced.Config.Items.Count == 128 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 127 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
-                _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
+                _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
+                !_advanced.Config.Items.ContainsKey(("Skills", "WispFullTenths")) &&
+                _advanced.Config.Saved.ContainsKey(("Skills", "WispFullTenths")) == legacy,
                 "Advanced binds only current settings and leaves retired entries untouched");
             Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Tarot") == 15 &&
                 Cards.All(card => Chance(card).DefaultValue == -1 && Chance(card).Value == -1),
@@ -210,7 +214,7 @@ internal static partial class Scenarios
             _config = Load("Config");
 
         // PoisonGuard adds two candidate/timing postfixes and prefixes for dosing and the empty bottle prompt.
-        int expected = 9 + (_qol != null ? 7 : 0) + (_advanced != null ? 138 : 0);
+        int expected = 9 + (_qol != null ? 7 : 0) + (_advanced != null ? 140 : 0);
 #if RATLAB_PRACTICE
         if (_advanced != null)
             expected--; // The remote F prefix is only present in multiplayer.
@@ -235,7 +239,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Cloak)).ToInt32() == 132 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TaskProgress)).ToInt32() == 133 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 137 &&
-                Marshal.SizeOf<Tuning>() == 67 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
+                Marshal.SizeOf<Tuning>() == 66 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyBoostSeconds)).ToInt32() == 1 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyTenths)).ToInt32() == 3 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.FighterTugs)).ToInt32() == 6 &&
@@ -249,30 +253,30 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.HuntSpeed)).ToInt32() == 36 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.HuntPressure)).ToInt32() == 37 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.CloakCd)).ToInt32() == 38 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.PatrolChaseTenths)).ToInt32() == 61 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GunRecallCd)).ToInt32() == 62 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.TarotCooldown)).ToInt32() == 63 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleRange)).ToInt32() == 64 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleSeconds)).ToInt32() == 65 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleCooldown)).ToInt32() == 66 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 212 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 213 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 221 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 229 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.MoleOwnerPlusOne)).ToInt32() == 237 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 245 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 253 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 254 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 258 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 259 && Marshal.SizeOf<DuelState>() == 66 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 325 && Marshal.SizeOf<ExileState>() == 45 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32() == 370 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CageMultiplier)).ToInt32() == 378 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.PatrolChaseTenths)).ToInt32() == 60 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GunRecallCd)).ToInt32() == 61 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.TarotCooldown)).ToInt32() == 62 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleRange)).ToInt32() == 63 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleSeconds)).ToInt32() == 64 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GambleCooldown)).ToInt32() == 65 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 211 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 212 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 220 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 228 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.MoleOwnerPlusOne)).ToInt32() == 236 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 244 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 252 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 253 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 257 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 258 && Marshal.SizeOf<DuelState>() == 66 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 324 && Marshal.SizeOf<ExileState>() == 45 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32() == 369 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CageMultiplier)).ToInt32() == 377 &&
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
                 (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.All == 63 && (int)Phase.Tasks == 2,
-                "the 383-byte role frame ends with the recall deadline and cage multiplier");
+                "the 382-byte role frame ends with the recall deadline and cage multiplier");
             Require(sizeof(uint) + Marshal.SizeOf<CareRequest>() == 30 && sizeof(uint) + Marshal.SizeOf<SnareRequest>() == 17 &&
                 sizeof(uint) + Marshal.SizeOf<CageReport>() == 21,
                 "care, escape and cage timing requests retain distinct lengths including the epoch");

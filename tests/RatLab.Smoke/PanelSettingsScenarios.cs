@@ -294,7 +294,7 @@ internal static partial class Scenarios
         Page(nameof(ChefStyle.Cloak), "cloak-cd", "cloak-enter", "cloak-exit", "cloak-slow", "cloak-speed");
         Page(nameof(ChefStyle.Gunslinger), "duel-time", "duel-shots", "duel-stun");
         Page(nameof(ChefStyle.Exile), "exile-time", "exile-cost");
-        Page(nameof(Job.Wisp), "wisp-opacity", "wisp-full");
+        Page(nameof(Job.Wisp), "wisp-opacity");
         Page(nameof(ChefStyle.Shepherd), "mole-swap", "mole-food", "mole-boost");
         Page(nameof(ChefStyle.Listen), "listen-scan");
         Page("page.listen-follow", "listen-follow", "listen-cast", "listen-root", "listen-extra-cd");
@@ -435,12 +435,12 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         Require(Draw(button) && !roles.Value && !tasks.Value &&
             old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
-            others.Length == 53 && others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
+            others.Length == 52 && others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
             Skill(nameof(Tuning.ScoutRest)).Value == 6 && Skill(nameof(Tuning.SpiritRest)).Value == 0 &&
             Skill(nameof(Tuning.ListenScanTenths)).Value == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12 &&
             Skill(nameof(Tuning.GambleSeconds)).Value == 6 && Skill(nameof(Tuning.FighterTugs)).Value == 8 &&
             Skill(nameof(Tuning.DuelStunTenths)).Value == 15,
-            "applying balance restores fourteen values and leaves both switches, fifty-three other settings and the alert delay alone");
+            "applying balance restores fourteen values and leaves both switches, fifty-two other settings and the alert delay alone");
         Draw();
         RequireBothOffNotice(text);
         Require(UpToDate(), "customizing only unrelated timers keeps the current status visible");

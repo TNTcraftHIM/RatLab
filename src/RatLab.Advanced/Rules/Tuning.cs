@@ -58,7 +58,6 @@ internal struct Tuning
     public byte ExileSeconds;
     public byte ExileMissCost;
     public byte WispOpacity;
-    public byte WispFullTenths;
     public byte MoleSwapTenths;
     public byte MoleFood;
     public byte MoleBoost;
@@ -128,7 +127,6 @@ internal struct Tuning
         ExileSeconds = 30,
         ExileMissCost = 20,
         WispOpacity = 10,
-        WispFullTenths = 15,
         MoleSwapTenths = 30,
         MoleFood = 10,
         MoleBoost = 25,
@@ -201,7 +199,7 @@ internal static class SkillRanges
     internal static readonly SkillRange
         DuelSeconds = new(5, 30), DuelShots = new(1, 6), DuelStunTenths = new(5, 100),
         ExileSeconds = new(25, 60), ExileMissCost = new(0, 33),
-        WispOpacity = new(0, 60), WispFullTenths = new(5, 40);
+        WispOpacity = new(0, 60);
 
     internal static readonly SkillRange
         MoleSwapTenths = new(10, 100), MoleFood = new(1, 50), MoleBoost = new(0, 80),
@@ -243,7 +241,7 @@ internal static class SkillRanges
         DuelSeconds.Contains(t.DuelSeconds) && DuelShots.Contains(t.DuelShots) &&
         DuelStunTenths.Contains(t.DuelStunTenths) && ExileSeconds.Contains(t.ExileSeconds) &&
         ExileMissCost.Contains(t.ExileMissCost) && WispOpacity.Contains(t.WispOpacity) &&
-        WispFullTenths.Contains(t.WispFullTenths) && MoleSwapTenths.Contains(t.MoleSwapTenths) &&
+        MoleSwapTenths.Contains(t.MoleSwapTenths) &&
         MoleFood.Contains(t.MoleFood) && MoleBoost.Contains(t.MoleBoost) &&
         ListenScanTenths.Contains(t.ListenScanTenths) && ListenFollow.Contains(t.ListenFollow) &&
         ListenCastTenths.Contains(t.ListenCastTenths) && ListenRootTenths.Contains(t.ListenRootTenths) &&

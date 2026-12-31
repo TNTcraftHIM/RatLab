@@ -174,7 +174,7 @@ internal static partial class Scenarios
             AsGuest(Chef, messages =>
             {
                 var changed = (byte[])snapshot.Clone();
-                changed[sizeof(uint) + 258] = 0;
+                changed[sizeof(uint) + 257] = 0;
                 messages.Inject(0, changed);
                 Draw();
                 Require(Decode<Frame>(UiProbe.LocalFrame).Features == TaskFeatures.FastPoison && !fast.Value &&

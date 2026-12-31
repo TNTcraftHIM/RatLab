@@ -56,8 +56,8 @@ public class RosterTests
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(379, Marshal.SizeOf<Frame>());
-        Assert.Equal(383, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(378, Marshal.SizeOf<Frame>());
+        Assert.Equal(382, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -93,20 +93,20 @@ public class RosterTests
         Assert.Equal(typeof(int), typeof(Frame).GetField(nameof(Frame.TaskProgress))?.FieldType);
         Offset(137, nameof(Frame.RotationAt));
         Offset(145, nameof(Frame.Tuning));
-        Offset(212, nameof(Frame.CarryBoost));
-        Offset(213, nameof(Frame.PuppetActor));
-        Offset(221, nameof(Frame.PuppetShell));
-        Offset(229, nameof(Frame.GoalLockUntil));
-        Offset(237, nameof(Frame.MoleOwnerPlusOne));
-        Offset(245, nameof(Frame.HuntUntil));
-        Offset(253, nameof(Frame.HuntTier));
-        Offset(254, nameof(Frame.TrapMeters));
-        Offset(258, nameof(Frame.Features));
-        Offset(259, nameof(Frame.Duel));
-        Offset(325, nameof(Frame.Exile));
-        Offset(370, nameof(Frame.GunRecallUntil));
+        Offset(211, nameof(Frame.CarryBoost));
+        Offset(212, nameof(Frame.PuppetActor));
+        Offset(220, nameof(Frame.PuppetShell));
+        Offset(228, nameof(Frame.GoalLockUntil));
+        Offset(236, nameof(Frame.MoleOwnerPlusOne));
+        Offset(244, nameof(Frame.HuntUntil));
+        Offset(252, nameof(Frame.HuntTier));
+        Offset(253, nameof(Frame.TrapMeters));
+        Offset(257, nameof(Frame.Features));
+        Offset(258, nameof(Frame.Duel));
+        Offset(324, nameof(Frame.Exile));
+        Offset(369, nameof(Frame.GunRecallUntil));
         Assert.Equal(typeof(double), typeof(Frame).GetField(nameof(Frame.GunRecallUntil))?.FieldType);
-        Offset(378, nameof(Frame.CageMultiplier));
+        Offset(377, nameof(Frame.CageMultiplier));
         Assert.Equal(typeof(byte), typeof(Frame).GetField(nameof(Frame.CageMultiplier))?.FieldType);
 
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
@@ -278,8 +278,8 @@ public class RosterTests
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(67, Marshal.SizeOf<Tuning>());
-        Assert.Equal(67, Unsafe.SizeOf<Tuning>());
+        Assert.Equal(66, Marshal.SizeOf<Tuning>());
+        Assert.Equal(66, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
@@ -297,7 +297,7 @@ public class RosterTests
             nameof(Tuning.CloakCd), nameof(Tuning.CloakEnterTenths), nameof(Tuning.CloakExitTenths),
             nameof(Tuning.CloakSlow), nameof(Tuning.CloakSpeed), nameof(Tuning.DuelSeconds),
             nameof(Tuning.DuelShots), nameof(Tuning.DuelStunTenths), nameof(Tuning.ExileSeconds),
-            nameof(Tuning.ExileMissCost), nameof(Tuning.WispOpacity), nameof(Tuning.WispFullTenths),
+            nameof(Tuning.ExileMissCost), nameof(Tuning.WispOpacity),
             nameof(Tuning.MoleSwapTenths), nameof(Tuning.MoleFood), nameof(Tuning.MoleBoost),
             nameof(Tuning.ListenScanTenths), nameof(Tuning.ListenFollow), nameof(Tuning.ListenCastTenths),
             nameof(Tuning.ListenRootTenths), nameof(Tuning.ListenExtraCd), nameof(Tuning.HuntIntervalTenths),

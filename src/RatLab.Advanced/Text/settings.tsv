@@ -66,9 +66,8 @@ job.scout.alert	警觉 · 真人厨师看见你时，屏幕朝他的一侧发亮
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
-job.wisp	站定可见度 {0}%，随速度上升，到 {1} 米/秒为 100%。站定按住冲刺键耗体降至 0%，松手或力竭后恢复。	Visibility rises from {0}% at rest to 100% at {1} m/s. Hold Sprint while still for 0% until release or exhaustion.
-job.wisp.still	站定隐身，加速显形，达到 {0:0.#} 米/秒时完全可见。	Invisible at rest. Faster movement reveals you, fully at {0:0.#} m/s.
-job.wisp.note	开笼、治疗渐显，其他读条、被抱或入笼即显。叼物可见，手电无效，脚步和探测照旧。	Rescue and healing reveal you gradually. Grabs, caging and other timed actions reveal you at once. Carried items stay visible. Flashlights have no effect. Sound and scans still work.
+job.wisp	站定可见度 {0}%，站一会儿再减半。越快越显眼，冲刺和下落时 100%。按趴下键静步，速度减半，没有脚步声。	{0}% visible at rest, half that after a moment. Clearer the faster you move, 100% when sprinting or falling. Press Prone to tread quietly at half speed, with no footsteps.
+job.wisp.note	长按互动时，读条越久越显眼。被抱或入笼即显，叼物可见，手电无效，探测照旧。	Holding any action makes you clearer the longer it takes. Grabs and caging reveal you at once. Carried items stay visible. Flashlights have no effect. Scans still work.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 job.shaman	笼外落雷让厨师松手，厨师空手也进冷却。	Call lightning outside the cage to force a drop. Cooldown applies even on empty hands.
 job.magician	叼物、入笼也能和随机队友换位，含内鬼。成功才扣饱食度，叼物各留原地。被抱先换位，不能换则挣扎。	Swap with a random teammate, even the Mole, while carrying or caged. Swaps cost Fullness and leave items behind. When held, swap if able or struggle.
@@ -149,7 +148,6 @@ skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
 skill.tarot-cd	抽牌冷却（秒）	Card draw cooldown (s)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
 skill.wisp-opacity	站定可见度（%）	Visibility at rest (%)
-skill.wisp-full	完全显形速度（米/秒）	Full visibility at (m/s)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
 skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)
 skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)

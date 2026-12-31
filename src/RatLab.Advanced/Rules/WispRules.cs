@@ -12,7 +12,7 @@ internal static class WispRules
     public const float RevealSeconds = .15f;
     public const float FadeSeconds = .4f;
     public const float SettleSeconds = 1.5f;
-    // 轻走是原版走路的一半，取自黎明杀机的蹲走 1.13 对走路 2.26 米/秒。
+    // 静步是原版走路的一半，取自黎明杀机的蹲走 1.13 对走路 2.26 米/秒。
     public const float QuietPace = .5f;
 
     /// <summary>显形程度，0 是停稳，1 是冲刺、下落或读完条。</summary>
@@ -46,6 +46,6 @@ internal static class WispRules
         return target > current ? Math.Min(target, current + change) : Math.Max(target, current - change);
     }
 
-    // 各端都看得到速度，不必另发消息。门槛取轻走和走路的正中间，叼物时两者一起减半。
+    // 各端都看得到速度，不必另发消息。门槛取静步和走路的正中间，叼物时两者一起减半。
     public static bool Silent(float speed, float walking) => speed < walking * (1f + QuietPace) / 2f;
 }

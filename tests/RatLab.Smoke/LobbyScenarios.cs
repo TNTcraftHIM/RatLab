@@ -691,9 +691,9 @@ internal static partial class Scenarios
                 if (key == nameof(Job.Tarot))
                     CheckOddsPages(text, title, guest: true);
                 if (key == nameof(Job.Wisp))
-                    Require(UiProbe.Notes.Contains(text.Format("job.wisp", 11, 1.6f)) &&
+                    Require(UiProbe.Notes.Contains(text.Format("job.wisp", 11)) &&
                         UiProbe.Notes.Contains(text["job.wisp.note"]),
-                        "the Wisp description translates the edited opacity and speed while the role is disabled");
+                        "the Wisp description translates the edited opacity while the role is disabled");
                 if (key == nameof(ChefStyle.Shepherd))
                     Require(UiProbe.Notes.Contains(text.Format("chef.shepherd", 3.1f)) &&
                         UiProbe.Notes.Contains(text.Format("chef.mole-food", 11)),

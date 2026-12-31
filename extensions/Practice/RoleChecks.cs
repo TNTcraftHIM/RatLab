@@ -348,10 +348,10 @@ internal static partial class RoomChecks
         Check("wildcard can draw swap with practice teammates", Jobs.State(rat).Job == Job.Magician);
         Room.Select(Course.Wildcard, job => job == Job.Wisp);
         yield return Delay(.5f);
-        string sprint = HudArt.Binding("Sprint");
+        string prone = HudArt.Binding("Prone");
         string hint = HubLabel("Action");
-        Check("wildcard Wisp shows the standing sprint action", Jobs.State(rat).Job == Job.Wisp &&
-            hint == WispLesson.MoveHint && (sprint == NativeHud.Unbound ? hint == NativeHud.MissingBinding : hint.Contains(sprint)));
+        Check("wildcard Wisp shows the quiet step key", Jobs.State(rat).Job == Job.Wisp &&
+            hint == WispLesson.MoveHint && (prone == NativeHud.Unbound ? hint == NativeHud.MissingBinding : hint.Contains(prone)));
     }
 
     private static IEnumerator CheckVessel(RatController body)

@@ -76,7 +76,7 @@ public sealed partial class TrioProbe
         int Size(string name) => System.Runtime.InteropServices.Marshal.SizeOf(Advanced(name));
         string advancedChannel = (string)Read(_session, "Channel");
         Require($"Advanced channel {advancedChannel} idle", advancedChannel == MatchChannel &&
-            (int)Read(_session, "FrameBytes") == 383 && Size("Frame") == 379 && Size("Tuning") == 67 &&
+            (int)Read(_session, "FrameBytes") == 382 && Size("Frame") == 378 && Size("Tuning") == 66 &&
             (int)Read(_session, "TaskFrameBytes") == 33 && Size("TaskFrame") == 29 && !Fresh && Epoch == 0);
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require("cage timing is inactive without roles",
