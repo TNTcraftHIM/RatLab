@@ -84,7 +84,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 1080p 下正文不小于 18 像素，其他分辨率按比例算。自动缩小只留给长名字和长键名，写不下先删字 | 坐得远或视力差的人也要看得见 | [XAG 101](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-101-text-display)，存档页 2026-12-02 | 按画布投影换算。设置页量过，对局界面还没量 |
-| 文字与底色的对比度至少 4.5:1，禁用的控件至少 3:1。直接压在场景上的字要描边 | 场景有亮有暗，要按最差的底色算 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) 1.4.3，2024-12-12。[XAG 102](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-102-contrast)，无日期 | 网页由 `guide/test_brand.py` 查，游戏内由人算 |
+| 文字与底色的对比度至少 4.5:1，禁用的控件至少 3:1。直接压在场景上的字垫黑影，不描边 | 场景有亮有暗，要按最差的底色算；描边会吃笔画，垫黑影能保住原版字重 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) 1.4.3，2024-12-12。[XAG 102](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-102-contrast)，无日期 | 网页由 `guide/test_brand.py` 查，游戏内由人算 |
 | 图标和标记与周围的对比度至少 3:1，按最亮的地面算。达不到就自带深色底 | 手电照着的浅色地板上，金色和蓝色都看不清 | WCAG 2.2 的 [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)，2026-11-16 | 人从实拍里取色算 |
 | 颜色只作辅助，去掉颜色也要能从文字、图标或位置看懂 | 有人分不清颜色 | [XAG 103](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-103-additional-cues)，无日期。WCAG 2.2 的 1.4.1 | 人看灰阶截图 |
 | 提示的停留时间按字数算，中文每秒最多 9 个字，英文每秒最多 20 个字符，再短也不少于六分之五秒。跟着倒计时结束的提示除外 | 这是看字幕的速度上限，边操作边看只会更慢 | Netflix [简中](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215986007)、[英文](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977)和[通用](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215758617)字幕规范，2025 | 能用脚本查，还没加 |
