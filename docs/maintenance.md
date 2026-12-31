@@ -157,7 +157,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 在 Windows x64 上运行 `./eng/prepare.ps1` 和 `./eng/smoke.ps1`。使用 .NET 10 的编译器、系统 .NET Framework 4.8 和经过校验的 HarmonyX。驱动程序将相同的四份插件源码分别绑定到模拟类型，在八个新进程中测试 API 单独运行以及其余三个核心模块的所有组合。掩码中 1 表示 Config，2 表示 QoL，4 表示 Advanced。失败时可在 `.artifacts/smoke` 里运行 `./Run.exe 7` 复现四个核心插件同时启用的组合。两个地图插件、真实加载器启动和完整包安装另验。
 
-先用[对局回归](../tests/RatLab.Tests/Transport/RoundLifecycleTests.cs)和[大厅回归](../tests/RatLab.Tests/Transport/LobbySyncTests.cs)复现同步重开，确认旧停服通知不会结束新局，旧状态、断线与停服通知不会移除新大厅的同号连接报告。再用[生命周期场景](../tests/RatLab.Smoke/LifecycleScenarios.cs)核对同帧嘲讽去重、直接重开、事件内嵌套开局和异常传播。验收时核对同一游戏及网络实例重开后，旧通知不会进入新局，旧局清理和新局开场同时出错时，异常按顺序保留。真实游戏签名由 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 另行核对，包含连接审批、原版咬线判色和保险箱输入。旧的电脑改题与推瓶重量仅在隔离回归中核对。模拟产物不得混入游戏或正式安装包。
+先用[对局回归](../tests/RatLab.Tests/Transport/RoundLifecycleTests.cs)和[大厅回归](../tests/RatLab.Tests/Transport/LobbySyncTests.cs)复现同步重开，确认旧停服通知不会结束新局，旧状态、断线与停服通知不会移除新大厅的同号连接报告。再用[生命周期场景](../tests/RatLab.Smoke/LifecycleScenarios.cs)核对同帧嘲讽去重、直接重开、事件内嵌套开局和订阅者异常隔离。验收时核对同一游戏及网络实例重开后，旧通知不会进入新局，旧局清理和新局开场的订阅者同时报错时，日志按顺序保留事件名、订阅方法和原异常，其他有效订阅者仍会收到通知。真实游戏签名由 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 另行核对，包含连接审批、原版咬线判色和保险箱输入。旧的电脑改题与推瓶重量仅在隔离回归中核对。模拟产物不得混入游戏或正式安装包。
 
 ### 隔离实机与真人联机
 

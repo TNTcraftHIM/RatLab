@@ -8,7 +8,13 @@ namespace UnityEngine
     {
         internal static readonly List<string> Warnings = new();
         public static void LogWarning(object message) => Warnings.Add(message.ToString());
-        public static void LogException(Exception error) => throw new InvalidOperationException("Unexpected Unity exception", error);
+        internal static Action<Exception> ExceptionLogged;
+        public static void LogException(Exception error)
+        {
+            if (ExceptionLogged == null)
+                throw new InvalidOperationException("Unexpected Unity exception", error);
+            ExceptionLogged(error);
+        }
     }
 }
 

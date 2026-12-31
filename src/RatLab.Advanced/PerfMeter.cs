@@ -106,10 +106,12 @@ internal sealed class PerfMeter
     {
         if (game.CurrentLevel.Id != LevelId.Restaurant)
             return "other";
+        // 目标替换与餐厅改造各自生效。客机也要按实际挑战记录。
+        foreach (var info in BepInEx.Bootstrap.Chainloader.PluginInfos.Values)
+            if (info?.Instance is IGoalOverride goals && info.Instance && info.Instance.isActiveAndEnabled && goals.Active)
+                return "challenge";
         if (RestaurantMap.Current is { } map)
         {
-            if (map is IGoalOverride goals && goals.Active)
-                return "challenge";
             if (map.ReorderLayout > 0)
                 return $"reorder{map.ReorderLayout}";
             if (map.RoomName(Location.BackOffice) != null || map.RoomName(Location.StorageRoom) != null)

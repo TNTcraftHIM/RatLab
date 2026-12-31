@@ -120,6 +120,9 @@ foreach (var item in expected)
         CheckFontPreparation(module);
         var layout = module.GetType("RatLab.API.IRestaurantLayout")
             ?? throw new InvalidDataException("Missing restaurant layout API.");
+        Require(layout.Properties.Any(p => p.Name == "Active" && p.PropertyType.MetadataType == MetadataType.Boolean &&
+            p.GetMethod is { IsPublic: true, HasThis: true, HasParameters: false } && p.SetMethod == null),
+            "Layout providers must expose a read-only Active flag for the current restaurant.");
         Require(layout.IsPublic && layout.IsInterface && layout.Methods.Any(m => m is
         { IsPublic: true, HasThis: true, FullName: "System.String RatLab.API.IRestaurantLayout::RoomName(Location)" }),
             "The optional layout provider must accept a stock location and return a local room name.");

@@ -15,6 +15,13 @@
 
 独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`。替换设置界面才用 `RegisterView` 和 `UnregisterView`。读取房主场景用 [地图快照](../extensions/RatLab.MapLoader/README.md)，它不会替你的模块生成关卡。现有接口不提供第三方职业注册。
 
+## 发布后如何维护扩展
+
+- 插件名和说明可以翻译。[BepInEx 的 GUID](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html) 用于依赖解析，请保持原有大小写和拼写。安装包中的 DLL 文件名也应保持稳定。
+- 发布前用上一公开版的样例 DLL 直接加载一次，再对着新引用重编一次。分别看原有二进制能否加载、旧源码能否编译、事件次序和清理能否照常完成。第一次公开前，只能用现有样例和候选版建立基线。
+- 给第三方实现的接口添加必需成员会影响已有实现。优先考虑独立的可选能力。确需改变签名时，写明受影响的实现、替代成员和是否需要重编。参见 [.NET 接口兼容性规则](https://learn.microsoft.com/en-us/dotnet/core/compatibility/library-change-rules)。
+- 本地引用、配置文件和[联机协议](protocol.md)分开核对。BepInEx 的依赖下限只决定能否加载，不代替对局版本核对。若旧端无法正确理解新消息，在独立频道上演进，其他频道仍按原契约运行。
+
 v55 首次公开前调整了四个成员。内测插件需在新版 API 上重新编译。`Present` 改为 `ConnectedClientCount`，指已连接的客户端数。`AllHave` 改为 `AllClientsReportModule`，核对已收到的版本报告。`Register` 和 `Unregister` 明确限定为视图注册与解除。以上改名不改变房规配置键或消息格式。
 
 命名约定参考 [BepInEx 插件身份](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html)、[.NET 程序集命名](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/names-of-assemblies-and-dlls)和 [SkyUI 的设置注册](https://github.com/schlangster/skyui/wiki/MCM-Quickstart)。[SKSE](https://skse.silverlock.org/) 与 [F4SE](https://f4se.silverlock.org/) 将工具名称和支持的运行时分别列出。[LethalLib](https://github.com/EvaisaDev/LethalLib) 与 [LethalConfig](https://github.com/AinaVT/LethalConfig) 分开提供模组工具和设置界面。Rat Lab 据此将稳定标识、可读名称和界面职责分开。
@@ -60,7 +67,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 - `Started` 或 `Taunted` 的回调若使本局失效，后续订阅者不再收到旧事件。即使用同一对游戏与网络实例重开，也会切断旧通知。新局同一帧可以再次接受该玩家的嘲讽。
 - `Ended` 开始时旧局已清空。若回调同步开启下一局，后续旧局清理回调停止，外层开局不会再次增加局号。卸载也会使未返回的旧通知失效。跨局引用应在初始化新局时再次核对。
-- 某个同步回调抛出普通异常时，仍会调用其余适用于本局的订阅者。直接重开时，旧局清理出错不会阻止仍然有效的新局启动。全部适用回调结束后，单个异常保留原堆栈重新抛出，多个异常按捕获顺序装入 `AggregateException`。`OutOfMemoryException` 不参与汇总。异步工作脱离回调后的异常由扩展自行处理。
+- `Started`、`Taunted` 或 `Ended` 的同步订阅者抛出普通异常时，核心记录事件名、订阅方法和原异常，继续调用仍适用的订阅者。异常不会再从事件入口抛回游戏。需要取消自身玩法的扩展应自行撤回。内存不足异常仍会抛出，异步工作由扩展自己处理。
 
 复核见[生命周期用例](../tests/RatLab.Smoke/LifecycleScenarios.cs)，执行方式见[组合测试](maintenance.md#组合测试)。以同一实例内嵌套重开、开局与清理同时出错、停服后无残留订阅为重点。
 
@@ -116,7 +123,11 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 后场对调匹配布局 1、3、4、9，横摆长桌匹配 2、3、4，转动中岛匹配 13、16。失重厅与打烊搬家共用东坡限制，避开 5、6 号法阵点。[任务摆位筛选](protocol.md#餐厅摆位与微波炉)由任务模块按实际布局处理。
 
-[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
+**v56 的布局提供者须实现只读属性 `bool Active` 并重新编译。** 插件加载后先返回 `false`，只在负责本端本局的餐厅布局时返回 `true`。单间扩建或隔断也可以生效，所以不能用 `ReorderLayout != 0` 代替这个判断。客机已回执本局餐厅提议时，可先接收还原和炉位就绪的订阅，地图确认前仍返回原图的地点与坐标。回退或换局时撤销。替换整局目标的独立挑战用 `IGoalOverride.Active` 表示。
+
+[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs)只从已启用且负责本局的插件读取布局。建议一次只启用一个布局提供者。若多家同时声明接管，优先采用随包的 `ratlab.rooms`，否则按 GUID 的序数升序选第一家。所有查询和订阅来自同一实例。该顺序只用于读取，不会协调两套地图对同一场景的修改。
+
+[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用布局查询，独立挑战另查实际目标接管者。没有布局时编号按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和[进阶状态帧的 `Layout`](protocol.md#餐厅摆位与微波炉) 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 
 **v44 新增 `string AlternateStation(GameGoal goal, Location room, out Vector3 point)`。** 实现 `IRestaurantLayout` 的扩展需按本版 API 更新并重新编译。调用方传入任务与本局抽到的候选房间。提供替代点时，返回该地点的本机显示名，把世界坐标写到 `point`。无替代点时写 `point = default` 并返回 `null`，调用方沿用原坐标和房名。查询可能随摆位和文字刷新重复执行，请勿在查询中抽签、移动原件或发消息。
 
@@ -179,7 +190,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.Version)` 只检查指定模块。开局要同时检查核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.Version)`。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。
 
-**让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。标注只用于上报，不会自动要求全员安装。设置页单独注册。只做本地功能的普通插件无需标注。
+**让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。需要核对全员版本的插件才应使用这项标记。它只负责上报，是否启用相关玩法仍由插件自己决定。设置页单独注册。只做本地功能的普通插件无需标注。
 
 [茶歇示例](../examples/TeaBreak/README.md)在[入口类](../examples/TeaBreak/TeaBreak.cs)上标注 `[LobbyModule]`，用 `Panel.MatchVersionIssue(Id, Version)` 核对同伴。只装在房主端，客机也能读房规。房主在开局回调中核对版本，不满足时只停用需要全员配合的功能。缺项也可能是[清单已满](protocol.md#大厅消息)，不能据此判断对方卸载了插件。
 
@@ -247,7 +258,7 @@ private void OnDisable()
 
 采集时 `Page`、`Feature` 按树遍历，`Toggle`、`Step`、`Choice` 返回传入值，`Button` 始终返回 `false`。快照只含公开标题、说明、状态和选择结果。单页路径以模组 ID 开头，分段键区分同名选项。仅当内容改变时广播。编码、8 级深度与 16 KiB 总量的边界见[大厅协议](protocol.md#大厅同步)。超出容量的模组整组略过并标明。
 
-客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。只有 `panel.Note(Caption)` 对应的 `D` 行满足[同版与双语词条条件](protocol.md#房规翻译标签)时才可只发标签。其他行保留房主原文。带原文的行翻译失败就显示原文，省略原文的行无法还原则拒绝展示这份快照。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 在 `Panel.ReadOnly` 为真时应显示只读值。
+客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。只有内置模块的 `panel.Note(Caption)` 对应的 `D` 行满足[同版与双语词条条件](protocol.md#房规翻译标签)时才可只发标签。其他行保留房主原文。带原文的行翻译失败就显示原文，省略原文的行无法还原则拒绝展示这份快照。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 在 `Panel.ReadOnly` 为真时应显示只读值。
 
 以[应用本版平衡（14 项）](design.md#技能参数)为例，房规面板在 [HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs) 开头调用 [SkillOptions.BalanceUpdate](../src/RatLab.Advanced/Settings/SkillOptions.cs)，入口位于「职业与任务」首页顶部。14 项均为默认值时，`panel.Note` 显示「已采用本版平衡（14 项）」。其中任一项有改动才绘制按钮。大厅采集只记录说明，客机没有可点击的按钮。仅在房主点击后调用 `Restore()`，下局采用新值。
 

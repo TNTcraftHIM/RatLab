@@ -20,17 +20,32 @@ internal static class RestaurantMap
         NativeAnnex.MoveAnnexOven(ServiceTask.Ovens, move);
     private static int Layout => NativeReorder.Layout;
 #else
+    private const string RoomsId = "ratlab.rooms";
     private static IRestaurantLayout _bound;
     internal static IRestaurantLayout Current
     {
         get
         {
-            foreach (var info in Chainloader.PluginInfos.Values)
-                if (info?.Instance is IRestaurantLayout map && info.Instance && info.Instance.isActiveAndEnabled)
+            // 一次只用一家。多个插件同时接管时优先随包地图，其余按 GUID 序选择。
+            string selected = null;
+            IRestaurantLayout result = null;
+            foreach (var pair in Chainloader.PluginInfos)
+            {
+                var plugin = pair.Value?.Instance;
+                if (!plugin || !plugin.isActiveAndEnabled || plugin is not IRestaurantLayout map || !map.Active)
+                    continue;
+                if (pair.Key == RoomsId)
                     return map;
-            return null;
+                if (selected == null || string.CompareOrdinal(pair.Key, selected) < 0)
+                {
+                    selected = pair.Key;
+                    result = map;
+                }
+            }
+            return result;
         }
     }
+
     // 扩建可以单开，任务摆位和整厅重排均为零时也要按本局地图区分原房。
     internal static string RoomName(Location location, bool oven = false)
     {
@@ -81,9 +96,9 @@ internal static class RestaurantMap
 
     internal static void Bind(bool waitForOven)
     {
+#if RATLAB_PRACTICE
         if (_waitingForOven == waitForOven)
             return;
-#if RATLAB_PRACTICE
         if (!_waitingForOven.HasValue)
         {
             if (Layout == 0 && NativeAnnex.Room == 0 && !waitForOven)
@@ -95,12 +110,14 @@ internal static class RestaurantMap
         else if (WaitingForOven)
             NativeAnnex.AnnexReady -= PlaceOven;
 #else
-        // 客机首个任务帧可能早于地图确认。此时也订阅，搬迁前先撤回这次摆位。
+        var map = Current;
+        if (_bound != null && !ReferenceEquals(map, _bound))
+            Clear();
+        if (map == null || _waitingForOven == waitForOven)
+            return;
         if (_bound == null)
         {
-            _bound = Current;
-            if (_bound == null)
-                return;
+            _bound = map;
             _bound.Restoring += Restore;
         }
         if (waitForOven)
@@ -111,7 +128,14 @@ internal static class RestaurantMap
         _waitingForOven = waitForOven;
     }
 
-    private static void PlaceOven() => Restaurant.Apply(Seating.SetOven(Restaurant.Layout, true));
+    private static void PlaceOven()
+    {
+#if !RATLAB_PRACTICE
+        if (_bound == null || !ReferenceEquals(_bound, Current))
+            return;
+#endif
+        Restaurant.Apply(Seating.SetOven(Restaurant.Layout, true));
+    }
     private static void Restore() => Restaurant.Apply(0);
 
     internal static void Clear()

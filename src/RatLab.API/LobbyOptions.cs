@@ -118,7 +118,9 @@ public sealed partial class Panel
                 _rows.Clear();
                 _labels.Clear();
                 module.Tables.TryGetValue("", out _primary);
-                string version = compact ? LobbySync.VersionOf(LobbySync.Local, module.Id) : null;
+                // 扩展上报了同一版本，也可能只在房主端注册词表。保留原文，仍按余量附带翻译标签。
+                string version = compact && LobbySync.IsBundled(module.Id)
+                    ? LobbySync.VersionOf(LobbySync.Local, module.Id) : null;
                 _noteTables = version != null && AllClientsReportModule(module.Id, version) ? module.Tables : null;
                 _shortened = false;
                 try

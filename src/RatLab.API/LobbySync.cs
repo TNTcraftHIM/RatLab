@@ -458,15 +458,16 @@ internal static class LobbySync
         _nextSend = float.PositiveInfinity;
     }
 
+    internal static bool IsBundled(string id) => id is Panel.Id or "ratlab.config" or "ratlab.qol" or
+        "ratlab.advanced" or "ratlab.maploader" or "ratlab.rooms";
+
     // 仅在超限时分两遍预留完整条目。两遍均保持原顺序，剩余字节可继续放较小的扩展或翻译标签。
     internal static int FitModules<T>(List<T> entries, int remaining, Func<T, (string Id, int Bytes)> describe)
     {
         bool Skip(T entry, bool firstPass)
         {
             var (id, bytes) = describe(entry);
-            bool bundled = id is Panel.Id or "ratlab.config" or "ratlab.qol" or "ratlab.advanced" or
-                "ratlab.maploader" or "ratlab.rooms";
-            if (bundled != firstPass)
+            if (IsBundled(id) != firstPass)
                 return false;
             if (bytes > remaining)
                 return true;
