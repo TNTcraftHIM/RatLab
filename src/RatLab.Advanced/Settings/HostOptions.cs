@@ -64,7 +64,7 @@ internal sealed class HostOptions
         _safe = new Option(config, "Match", "ShuffleSafe", "map.safe");
         _ritual = new Option(config, "Match", "ShuffleRitual", "host.ritual");
         _randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone");
-        _goalLock = new Option(config, "Match", "GoalLock", "host.lock", false);
+        _goalLock = new Option(config, "Match", "GoalLock", "host.lock", true);
         _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
             new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, GoalLockRules.MaxSeconds)));
         _expandedGoals = new Option(config, "Match", "ExpandedGoals", "host.expanded-goals", detail: GoalChoices);
@@ -72,7 +72,7 @@ internal sealed class HostOptions
         _ovens = new Option(config, "Match", "GoalOvens", "pool.ovens");
         _toilets = new Option(config, "Match", "GoalToilets", "pool.toilets");
         _heist = new Option(config, "Match", "GoalHeist", "pool.heist");
-        _relight = new Option(config, "Match", "GoalRelight", "pool.relight", false);
+        _relight = new Option(config, "Match", "GoalRelight", "pool.relight", true);
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonTraps = new Option(config, "Match", "PoisonTraps", "host.poison-traps");
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
