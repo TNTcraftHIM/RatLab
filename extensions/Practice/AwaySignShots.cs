@@ -55,6 +55,8 @@ internal static partial class RoomChecks
             float bearing = spots[i][2];
             if (shots.Contains("scout"))
                 yield return AwayScout(tag, chef, rat, spot, bearing);
+            if (shots.Contains("size"))
+                yield return AwaySizes(chef, rat, spot, bearing);
             if (shots.Contains("stills"))
                 yield return AwayStills(tag, chef, rat, spot, bearing);
             if (shots.Contains("clips"))
@@ -290,6 +292,64 @@ internal static partial class RoomChecks
         Hide(witness, false);
     }
 
+    // 牌子不能比本人大，不然厨师会照着它伸手抓空。厨师比移动用的胶囊，老鼠比厨师伸手抓的那个球。
+    private static void CheckSize(PlayerController actor)
+    {
+        var root = AwaySigns().OrderBy(sign => (sign.position - actor.CharacterController.transform.position).sqrMagnitude).First();
+        var parts = root.GetComponentsInChildren<MeshRenderer>();
+        var box = parts[0].bounds;
+        foreach (var part in parts)
+            box.Encapsulate(part.bounds);
+        var body = actor is RatController rat ? rat.GetComponentInChildren<RatPickupInteractable>(true).GetComponentInChildren<Collider>(true).bounds.size :
+            new Vector3(2 * actor.CharacterController.radius, actor.CharacterController.height, 2 * actor.CharacterController.radius);
+        var reach = box.center - root.position;
+        Check(FormattableString.Invariant($"away sign fits its owner: {actor.name} sign={box.size:F3} off={reach:F3} body={body:F3}"),
+            box.size.x / 2 + Mathf.Abs(reach.x) <= body.x / 2 && box.size.z / 2 + Mathf.Abs(reach.z) <= body.z / 2 &&
+            box.max.y - root.position.y <= body.y);
+    }
+
+    // 牌子旁边站一只真老鼠比大小：开阔地近看、墙洞、厨师 3 米和 6 米外低头看。
+    private static IEnumerator AwaySizes(ChefController chef, RatController rat, Vector3 spot, float bearing)
+    {
+        var toViewer = Quaternion.Euler(0, bearing, 0) * Vector3.forward;
+        var side = Vector3.Cross(Vector3.up, toViewer);
+        RatController witness = Exercises.Mice[0], real = Exercises.Mice[2];
+        Hide(real, false);
+        StandAt(chef, spot, toViewer);
+        StandAt(rat, spot + side * .9f + toViewer * .4f, toViewer);
+        yield return Watch(witness, spot + toViewer * 3f, spot + Vector3.up * .7f);
+        Leave(Challenge(chef, rat, 9));
+        yield return Delay(3);
+        CheckSize(chef);
+        CheckSize(rat);
+        Still("size-both");
+        Leave();
+        yield return Delay(.6f);
+
+        // 厨房和吧台之间的墙洞，洞高 0.24 米，沿 x 方向穿过去。
+        var hole = new Vector3(1.95f, 0, -10.615f);
+        foreach (var (name, viewer, floor, facing, eye, beside) in new (string, PlayerController, Vector3, Vector3, Vector3, Vector3)[]
+        {
+            ("near", witness, spot, toViewer, spot + toViewer * .9f, side * .32f),
+            ("hole", witness, hole, Vector3.left, new Vector3(1.05f, 0, -10.55f), new Vector3(-.28f, 0, .3f)),
+            ("chef-3m", chef, spot, toViewer, spot + toViewer * 3, side * .32f),
+            ("chef-6m", chef, spot, toViewer, spot + toViewer * 6, side * .32f)
+        })
+        {
+            Hide(witness, viewer == chef);
+            chef.FlashlightOnVar.Value = viewer == chef;
+            if (viewer != chef)
+                StandAt(chef, spot + toViewer * 4, toViewer);
+            StandAt(rat, floor, facing);
+            StandAt(real, floor + beside, facing);
+            yield return Watch(viewer, eye, floor + Vector3.up * .1f);
+            yield return Stage("size-" + name, default, Banish(chef, rat, 9));
+        }
+        chef.FlashlightOnVar.Value = false;
+        Hide(witness, false);
+        Hide(real, true);
+    }
+
     private static IEnumerator Film(string name, float length, params (float At, Action Do)[] cues)
     {
         var folder = Path.Combine(AwayFolder, name);
@@ -299,6 +359,7 @@ internal static partial class RoomChecks
         // 自动曝光和抗锯齿先收敛，片头不闪。
         SaveAway(name + "/warm.jpg", 1280, 720, 60);
         var times = new List<string>();
+        using var tap = new SoundTap();
         float start = Time.realtimeSinceStartup;
         int next = 0;
         for (int frame = 0; Time.realtimeSinceStartup - start < length; frame++)
@@ -312,6 +373,8 @@ internal static partial class RoomChecks
             times.Add(t.ToString("F4", CultureInfo.InvariantCulture));
         }
         File.WriteAllLines(Path.Combine(folder, "times.txt"), times);
+        var (seconds, peak) = tap.Save(Path.Combine(folder, "sound.wav"));
+        Check($"away sound recorded {seconds:F1}s peak={peak:F2}", peak > 0 && Mathf.Abs(seconds - length) < .5f);
         Room.Trace($"MEASURE film {name} frames={times.Count} seconds={length}");
     }
 }
