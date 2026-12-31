@@ -45,6 +45,9 @@ internal static class AimFx
         double now = chef.NetworkManager.ServerTime.Time;
         if (cast.Yaw == ExileRingSignal.Lit)
         {
+            // 网络慢的客机可能在圈到点之后才收到，这时不再补亮，也不响警示音。
+            if (!AimRules.RingLit(cast.Start, now))
+                return;
             Light(chef, spot, cast.Start);
             _alert = NativeHud.RingAlert(spot + Vector3.up * AlertHeight, $"ratlab-ring-{cast.Actor}-{cast.Start:R}",
                 (float)(cast.Start - now));
@@ -82,6 +85,9 @@ internal static class AimFx
 
     internal static void Clear()
     {
+        // 感叹号是原版界面上的东西，换局时让它自己收掉。
+        if (_alert)
+            _alert.MaxTime = 0;
         Object.Destroy(_ring);
         Object.Destroy(_preview);
         _ring = _preview = null;
