@@ -233,6 +233,7 @@ internal static partial class Scenarios
         help.StartInteract(Runner);
         CareStep(help, 4);
         var cured = Effects(before, EffectKind.Trap).Single(m => m.Id == Runner.OwnerClientId && m.Cast.Yaw == 0);
+        Require(!UiProbe.Poisoned(Fighter), "the cure takes effect at once, before another stun could carry the old countdown over");
         before = Bus.Sent.Count;
         Tick(caught + seconds + 1);
         Require(!UiProbe.Poisoned(Fighter) && UiProbe.TrapRemaining(Fighter) == 0 && !Fighter.IsStunnedOrDead() && Doses(before).Length == 0,
