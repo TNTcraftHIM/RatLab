@@ -761,12 +761,15 @@ internal static partial class NativeHud
         }
         if (tug && (role == null || !RoleGate.TakesTug(role)))
         {
-            // 普通鼠没有技能条，幽影保留可见度条。两者都需要被抱时的操作说明。
-            DrawHeld(state, primary && state.Job != Job.Wisp, wait, age, refresh);
+            // 普通鼠没有技能条，有些被动职业保留自己的条。被抱时的操作说明都要写。
+            bool own = OwnBar(role);
+            if (own)
+                DrawRole(role, actor, state, active, wait, refresh);
+            DrawHeld(state, primary && !own && state.Job != Job.Wisp, wait, age, refresh);
             return;
         }
         // 真人抱鼠优先显示挣扎或换位。其余受困时保留解夹和机器厨师提示，撤下旧技能动作。
-        if (unavailable)
+        if (unavailable && !OwnBar(role))
         {
             ActionPrompt(null, null);
             if (primary)

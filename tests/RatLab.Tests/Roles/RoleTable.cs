@@ -119,6 +119,8 @@ internal sealed class TableView : RoleView
 {
     internal readonly List<string> Log;
     internal Action<TableView> Start = _ => { }, Tick = _ => { };
+    internal Func<float?> Filled = () => null;
+    internal Func<bool> Glowing;
     internal Action<TableView, RoleSignal> Received = (_, _) => { };
 
     internal TableView(List<string> log) => Log = log;
@@ -133,4 +135,6 @@ internal sealed class TableView : RoleView
     protected override void OnEnd() => Log.Add("view end");
     protected override string Blocked() => "pepper.nobody";
     protected override string Status() => "3/5";
+    protected override float? Fill() => Filled();
+    protected override bool Glow() => Glowing?.Invoke() ?? base.Glow();
 }

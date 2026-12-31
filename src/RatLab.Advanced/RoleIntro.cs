@@ -57,7 +57,7 @@ internal static class RoleIntro
         var role = RoleRuntime.Of(frame);
         (string primary, string secondary) = (frame.Job, frame.Style) switch
         {
-            _ when role != null => (role.Side == RoleSide.Chef ? "Sprint" : "Taunt", null),
+            _ when role != null => (null, null),
             (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
             (Job.Chef, ChefStyle.Gunslinger) => ("Sprint", "Interact_LMB"),
             (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak or ChefStyle.Gambler or ChefStyle.Scarecrow) =>
@@ -73,8 +73,14 @@ internal static class RoleIntro
         static string Binding(string input, bool pathOnly = false) =>
             input == null ? null : HudArt.Binding(input, pathOnly);
 
+        // 登记过的职业可以写任意几个键，直接比较填好的两句。
+        string Own(string row) => role?.Words.Contains(row) == true && RoleRuntime.Sheet is { } sheet
+            ? NativeHud.Line(sheet, row) : "";
+        string use = Own(role?.Name + ".use"), more = Own(role?.Name + ".tip");
+
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
-        var current = (frame.Job, frame.Style, wildcard, Binding(primary, true), Binding(secondary, true),
+        var current = (frame.Job, frame.Style, wildcard, role != null ? use : Binding(primary, true),
+            role != null ? more : Binding(secondary, true),
             ordinaryRat ? HudArt.Binding("Taunt", true) : null);
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
@@ -123,10 +129,8 @@ internal static class RoleIntro
         HudArt.Set(_title, title);
         if (role != null)
         {
-            string Own(string row) => !role.Words.Contains(row) ? "" : RoleRuntime.Sheet is not { } sheet ? "" :
-                first == NativeHud.Unbound && role.Words[row].Contains("{key}") ? NativeHud.MissingBinding :
-                sheet.Fill(role.Words[row], first);
-            string use = Own(role.Name + ".use"), more = wildcard ? Line("job.wildcard", first) : Own(role.Name + ".tip");
+            if (wildcard)
+                more = Line("job.wildcard", first);
             HudArt.Set(_action, use);
             HudArt.Set(_tip, more == use ? "" : more);
             return;
