@@ -7,10 +7,16 @@ namespace RatLab.API;
 /// <summary>登记新职业的入口，老鼠和厨师都从这里登记。</summary>
 public static class Roles
 {
+    // 自带职业的旧编号到 14 为止，从 32 起不会撞上。只增不减，注销后重新登记也拿新号。
+    internal const int FirstIndex = 32;
+    private static int _next = FirstIndex;
     private static readonly List<Role> Registered = new();
 
     // 按登记先后排。对局开始时由运行底子抄一份，中途注销的用到本局结束。
     internal static IReadOnlyList<Role> All => Registered;
+
+    // 登记过职业的插件要进大厅清单，不用另外写 [LobbyModule]。
+    internal static bool Owns(string guid) => Registered.Exists(role => role.Guid == guid);
 
     // 名单变了，设置页和抽签重新读 All。
     internal static event Action Changed;
@@ -28,7 +34,16 @@ public static class Roles
             throw new ArgumentNullException(nameof(plugin));
         if (role == null)
             throw new ArgumentNullException(nameof(role));
-        var entry = new Role(plugin, plugin.Info.Metadata.GUID, role);
+        string guid = plugin.Info.Metadata.GUID;
+        var problems = RoleCheck.Problems(guid, role);
+        var entry = new Role(plugin, guid, _next, role);
+        // 编号相同就是同一个插件里重名。
+        if (Registered.Exists(other => other.Key == entry.Key))
+            problems.Add("This name is already registered.");
+        if (problems.Count > 0)
+            throw new ArgumentException($"Role {entry.Id} cannot be registered.\n- " + string.Join("\n- ", problems), nameof(role));
+        entry.Bind(plugin.Config);
+        _next++;
         Registered.Add(entry);
         Changed?.Invoke();
         return new Registration(entry);

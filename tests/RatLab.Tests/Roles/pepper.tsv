@@ -1,0 +1,12 @@
+key	English	Chinese (Simplified)
+pepper	Pepper Rat	胡椒鼠
+pepper.use	Press {key} to stop the nearest chef from grabbing for {block}s.	按 {key}，让最近的厨师 {block} 秒抓不了鼠
+pepper.cooldown	Cooldown	冷却
+pepper.block	No-grab time	抓不了鼠多久
+pepper.duration	Duration	持续时间
+pepper.seconds	Reserve	储备
+pepper.rest	Rest	停多久才回
+pepper.refill	Refill	回得多慢
+pepper.nobody	No chef within {range}m	{range} 米内没有厨师
+pepper.range	Range	范围
+quiet	Quiet Rat	静鼠
