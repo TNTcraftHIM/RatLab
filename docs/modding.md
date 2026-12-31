@@ -152,11 +152,17 @@ if (issue != null)
 
 可以照着看的图有[笼边岔路](../examples/CageFork/README.md)、[双折](../examples/TwinTurns/index.html)和[码头](../extensions/RatLab.Rooms/Layouts/Quayside.room)。想用 Tiled 画，见[拼房模板](../extensions/RatLab.Rooms/Editor/Tiled/README.md)。想先一个人走一遍，要自己从源码做一份[练习房](../extensions/Practice/README.md#本机重建)。
 
-<!-- maploader-import:start 插件带图的接口和 CellarSplit 样例合入后，只改这一段 -->
 ### 用插件带图
 
-现在还不行。`RatLab.MapLoader` 只能读本局地图的信息，不能添加地图。
-<!-- maploader-import:end -->
+插件可以帮房主把一张 `.room` 图装好。引用 `RatLab.MapLoader.dll`，加上 `[BepInDependency(Map.Id, Map.Version)]`，在房主点按钮时调用。
+
+~~~csharp
+bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out var result, out var error, overwrite: false);
+~~~
+
+它先检查整张图，没问题才写进房主的 `Practice.room`，下一局生效。图有错，或已有别的图而 `overwrite` 是 `false`，就不动文件，`error` 里有错误码、行号和原因。别在启动时自动导入，那会盖掉玩家自己画的图。仍然一次只能用一张。
+
+照着抄的例子是[地窖双廊](../examples/CellarSplit/README.md)，里面有图、检查脚本和带按钮的插件。
 
 ## 5. 现在还做不到的
 
@@ -185,6 +191,6 @@ Thunderstore 的 `manifest.json` 里这样写依赖。**Rat Lab 的团队名还�
 
 **哪些能用，哪些别碰**
 
-- 可以用 `RatLab.API.dll` 里 `RatLab.API` 命名空间的公开类型，`RatLab.MapLoader.dll` 里的 `Map` 和 `MapSnapshot`，以及地图文件格式 `RatLab.Rooms/1`。这些是对外的部分，但**项目还没有承诺版本之间保持兼容**。
+- 可以用 `RatLab.API.dll` 里 `RatLab.API` 命名空间的公开类型，`RatLab.MapLoader.dll` 里的公开类型，以及地图文件格式 `RatLab.Rooms/1`。这些是对外的部分，但**项目还没有承诺版本之间保持兼容**。
 - 别依赖任何 `internal` 的东西，用反射去拿也一样。别引用 Config、QoL、Advanced、Rooms 四个 DLL 里的类，别收发名字以 `ratlab.` 开头的网络频道，别读写 `ratlab.*.cfg`。
 - 样例和本仓库一样用 [MIT 许可](../LICENSE)，可以拿去改，记得保留许可声明。

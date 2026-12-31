@@ -152,11 +152,17 @@ No code needed. A map is a tiny text file that you draw in an offline editor. Th
 
 Maps to learn from are [Cage Fork](../examples/CageFork/README.md), [Twin Turns](../examples/TwinTurns/index.html) and [Quayside](../extensions/RatLab.Rooms/Layouts/Quayside.room). To draw in Tiled, use the [Tiled template](../extensions/RatLab.Rooms/Editor/Tiled/README.md). To walk a map alone first, you have to build the [practice room](../extensions/Practice/README.md#本机重建) from source.
 
-<!-- maploader-import:start Change only this block once plugin-supplied maps and the CellarSplit sample are merged -->
 ### Maps from a plugin
 
-Not possible yet. `RatLab.MapLoader` can only read information about the current map. It can't add one.
-<!-- maploader-import:end -->
+A plugin can install a `.room` map for the host. Reference `RatLab.MapLoader.dll`, add `[BepInDependency(Map.Id, Map.Version)]` and call this when the host presses a button.
+
+~~~csharp
+bool ok = RoomFile.TryImportHostMapBytes(bytes, "MyMap", Paths.ConfigPath, out var result, out var error, overwrite: false);
+~~~
+
+It checks the whole map first and only then writes the host's `Practice.room`, which takes effect next round. If the map has a mistake, or another map is already there and `overwrite` is `false`, the file stays as it is and `error` holds a code, a line number and the reason. Don't import on startup. That would replace a map the player drew. Only one map can be active at a time.
+
+[Cellar Split](../examples/CellarSplit/README.md) is a sample to copy. It has a map, a check script and a plugin with buttons.
 
 ## 5. What is not possible yet
 
@@ -185,6 +191,6 @@ The other fields and the icon are described in [Thunderstore's package guide](ht
 
 **What you can use and what to leave alone**
 
-- Fine to use: public types in the `RatLab.API` namespace of `RatLab.API.dll`, `Map` and `MapSnapshot` in `RatLab.MapLoader.dll`, and the `RatLab.Rooms/1` map file format. These are the outward-facing parts, but **the project has not promised that they stay compatible between versions**.
+- Fine to use: public types in the `RatLab.API` namespace of `RatLab.API.dll`, public types in `RatLab.MapLoader.dll`, and the `RatLab.Rooms/1` map file format. These are the outward-facing parts, but **the project has not promised that they stay compatible between versions**.
 - Leave alone: anything `internal`, including through reflection. Don't reference classes in the Config, QoL, Advanced and Rooms DLLs, don't send or read on network channels whose names start with `ratlab.`, and don't edit the `ratlab.*.cfg` files from code.
 - The samples use the [MIT license](../LICENSE), like the rest of the repository. You can copy and change them. Keep the license notice.
