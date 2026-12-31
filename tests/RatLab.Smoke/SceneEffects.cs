@@ -184,6 +184,13 @@ internal static class BanishCourse
     internal static void Clear() => UiProbe.ExileRoom = UiProbe.ExileGap = false;
 }
 
+internal static class AimFx
+{
+    // The ring is a mesh with a native alert above it. Keep only what the host told this player to draw.
+    internal static void Play(Cast cast) =>
+        UiProbe.ExileRings.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw));
+}
+
 internal static class ExileHud
 {
     internal static void Draw() { }
@@ -345,15 +352,12 @@ internal static class TrailView
 }
 
 // TrapView runs unchanged. Record every request for a ground ring before Unity renders it.
-// The smear is a networked vanilla decal. A scenario only says whether the next catch finds one.
 internal static class TrapCoat
 {
-    internal static bool Next;
-
     internal static bool Use(Mousetrap trap)
     {
-        bool coated = Next;
-        Next = false;
+        bool coated = UiProbe.CoatNextTrap;
+        UiProbe.CoatNextTrap = false;
         return coated;
     }
 
@@ -435,6 +439,8 @@ internal static class FieldEffects
         UiProbe.CueDone = TrapSnare.CueDone;
         UiProbe.UntrapDone = TrapSnare.UntrapDone;
         UiProbe.Held = CaughtTrap.Held;
+        UiProbe.Poisoned = TrapSnare.Poisoned;
+        UiProbe.PoisonLeft = TrapView.PoisonLeft;
         UiProbe.Locked = CaughtTrap.Locked;
         UiProbe.RequestCare = Session.RequestCare;
         UiProbe.ChefDouble = () => ChefDouble;
@@ -593,6 +599,11 @@ internal static class FieldEffects
         if (cast.Kind == EffectKind.NoCageSite)
         {
             CageHint.NoSite(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.ExileRing)
+        {
+            AimFx.Play(cast);
             return;
         }
         UiProbe.LastActor = cast.Actor;

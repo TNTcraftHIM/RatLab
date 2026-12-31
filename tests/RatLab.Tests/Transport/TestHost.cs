@@ -87,7 +87,7 @@ namespace RatLab.Advanced
         public static readonly List<(ulong Sender, ExileReport Report)> ExileRequests = new();
         public static readonly List<(ulong Sender, PuppetRequest Request)> PuppetRequests = new();
         public static readonly List<(ulong Sender, uint Turn, ulong Actor)> GambleReadyRequests = new();
-        public static readonly List<(ulong Sender, ulong Caster, ulong Target, double At)> TarotRequests = new();
+        public static readonly List<(ulong Sender, ulong Target, double At)> TarotRequests = new();
         public static int Exits;
         public static Exception ExitFailure;
         public static void Exit()
@@ -103,8 +103,8 @@ namespace RatLab.Advanced
         public static void RequestPuppet(ulong sender, PuppetRequest request) => PuppetRequests.Add((sender, request));
         public static void ReadyGamble(ulong sender, uint turn, ulong actor) =>
             GambleReadyRequests.Add((sender, turn, actor));
-        public static void RequestTarot(ulong sender, ulong caster, ulong target, double at) =>
-            TarotRequests.Add((sender, caster, target, at));
+        public static void RequestTarot(ulong sender, ulong target, double at) =>
+            TarotRequests.Add((sender, target, at));
         public static void RequestAction(ulong sender, bool afterlife = false) =>
             (afterlife ? AfterlifeRequests : ActionRequests).Add(sender);
         public static void RequestChoice(ulong sender, byte action) => ChoiceRequests.Add((sender, action));
@@ -122,8 +122,9 @@ namespace RatLab.Advanced
         {
             // The live HUD and task components consult both properties inside their receive callback.
             SettingsAtDelivery = (Session.Roles, Session.Features);
-            // 与 LocalView.Receive 一致，后续开火请求读取已通过校验的本局上限。
-            Tuning.Current = state.Phase == Phase.Off ? Tuning.Defaults : state.Tuning;
+            // 与 LocalView.Receive 一致，散场后不留上一局的数值。
+            if (state.Phase == Phase.Off)
+                Tuning.Current = Tuning.Defaults;
             Received.Add(state);
             if (state.Phase == Phase.Off)
                 OnOff?.Invoke();

@@ -86,20 +86,21 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             messages.Inject(Fighter.OwnerClientId, tug);
-            foreach (var (offset, value) in new[] { (24, 0f), (24, float.NaN), (24, 2f), (28, 1f), (32, 1f), (36, 1f) })
+            foreach (var (field, value) in new[] { (nameof(Cast.X), 0f), (nameof(Cast.X), float.NaN), (nameof(Cast.X), 2f),
+                (nameof(Cast.Y), 1f), (nameof(Cast.Z), 1f), (nameof(Cast.Yaw), 1f) })
             {
                 var invalid = (byte[])tug.Clone();
-                System.BitConverter.GetBytes(value).CopyTo(invalid, offset);
+                System.BitConverter.GetBytes(value).CopyTo(invalid, At<Cast>(field));
                 messages.Inject(0, invalid);
             }
             foreach (double stamp in new[] { double.NaN, double.PositiveInfinity, -1, time - .5, time + .5 })
             {
                 var invalid = (byte[])tug.Clone();
-                System.BitConverter.GetBytes(stamp).CopyTo(invalid, 16);
+                System.BitConverter.GetBytes(stamp).CopyTo(invalid, At<Cast>(nameof(Cast.Start)));
                 messages.Inject(0, invalid);
             }
             var wrongRat = (byte[])tug.Clone();
-            System.BitConverter.GetBytes(Scout.NetworkObjectId).CopyTo(wrongRat, 8);
+            System.BitConverter.GetBytes(Scout.NetworkObjectId).CopyTo(wrongRat, At<Cast>(nameof(Cast.Actor)));
             messages.Inject(0, wrongRat);
             Chef.PhysicsTick();
             Require(body.transform.position == Vector3.zero && body.transform.eulerAngles.y == 30,
@@ -159,7 +160,7 @@ internal static partial class Scenarios
                 Almost(Chef.Velocity.x, 0) && Runner.HeldByVar.Subscribers == listeners,
                 "one pull moves about 38 centimetres after native drag and leaves ten degrees of turn despite a duplicate");
             var next = (byte[])tug.Clone();
-            System.BitConverter.GetBytes((double)Time.time).CopyTo(next, 16);
+            System.BitConverter.GetBytes((double)Time.time).CopyTo(next, At<Cast>(nameof(Cast.Start)));
             messages.Inject(0, next);
             Chef.Velocity = new Vector3(-.04f * side);
             Chef.PhysicsTick();
@@ -279,7 +280,7 @@ internal static partial class Scenarios
             foreach (int presses in new[] { -1, 2 })
             {
                 var bad = (byte[])halfway.Clone();
-                System.BitConverter.GetBytes(presses).CopyTo(bad, sizeof(uint) + 104);
+                System.BitConverter.GetBytes(presses).CopyTo(bad, At<Frame>(nameof(Frame.Struggle)));
                 messages.Inject(0, bad);
                 Draw();
                 Require(UiProbe.LocalFrame == null, "a non-fighter can only receive zero or one pending press");
@@ -335,7 +336,7 @@ internal static partial class Scenarios
         var requirement = Skill(nameof(Tuning.FighterTugs));
         requirement.Value = 3;
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
-        Require(Last(Fighter).Tuning.FighterTugs == 2 && requirement.Value == 3,
+        Require(Locked().FighterTugs == 2 && requirement.Value == 3,
             "a hand-edited odd threshold is rounded down to a complete pair only in the opening snapshot");
         requirement.Value = Tuning.Defaults.FighterTugs;
         StartHeldTug();
@@ -344,7 +345,7 @@ internal static partial class Scenarios
         Require(Fighter.HeldByVar.Subscribers == 0, "a same-frame release and recapture clears the old grip");
         Tick(Time.time + .25f);
         Fighter.TauntServerRpc();
-        Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 1 && Last(Fighter).Tuning.FighterTugs == 2,
+        Require(Fighter.IsHeldByChef && Last(Fighter).Struggle == 1 && Locked().FighterTugs == 2,
             "the first press in a new grip cannot inherit progress or a new lobby preset");
         var eligible = Snapshot(Fighter);
         Tick(Time.time + 2f);
@@ -424,7 +425,7 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
         Fighter.Grab(Chef);
-        Require(Last(Fighter).Tuning.FighterTugs == 8, "a fresh room requires eight valid presses");
+        Require(Locked().FighterTugs == 8, "a fresh room requires eight valid presses");
         int before = Bus.Sent.Count;
         void Tap(float delay, int expected)
         {
@@ -479,7 +480,7 @@ internal static partial class Scenarios
         AsGuest(Fighter, messages =>
         {
             var state = Decode<Frame>(UiProbe.LocalFrame);
-            Require(state.Struggle == 29 && state.Tuning.FighterTugs == 30,
+            Require(state.Struggle == 29 && Locked().FighterTugs == 30,
                 "the guest uses the host's progress and upper limit even with a different local preset");
             Fighter.pickup.PickupClientRpc();
             Draw();
@@ -495,7 +496,7 @@ internal static partial class Scenarios
             foreach (int presses in new[] { -1, 30, 31 })
             {
                 var bad = (byte[])progress.Clone();
-                System.BitConverter.GetBytes(presses).CopyTo(bad, sizeof(uint) + 104);
+                System.BitConverter.GetBytes(presses).CopyTo(bad, At<Frame>(nameof(Frame.Struggle)));
                 messages.Inject(0, bad);
                 Draw();
                 Require(UiProbe.LocalFrame == null, "the guest cannot display negative or completed escape progress");

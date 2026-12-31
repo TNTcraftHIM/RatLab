@@ -4,7 +4,7 @@ namespace RatLab.Advanced;
 
 /// <summary>开局从房主的设置生成快照，所有效果使用这一份数据。Tenths 为十分之一单位。</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
-internal struct Tuning
+internal partial struct Tuning
 {
     public byte TricksterCd;
     public byte SixDecoyBoostSeconds;

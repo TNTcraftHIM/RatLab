@@ -22,7 +22,6 @@ Wildcard = false
 Wisp = false
 Trickster = false
 Fighter = false
-Shaman = false
 Medium = false
 Magician = false
 Puppeteer = true
@@ -48,3 +47,61 @@ GlideSprint = 45
 PuppetCost = 5
 PuppetDrainTenths = 10
 PuppetCd = 20
+
+# Roles with their own class read these. The rest still read [Rats] and [Chef].
+[scout]
+Enabled = false
+
+[glider]
+Enabled = false
+
+[wildcard]
+Enabled = false
+
+[wisp]
+Enabled = false
+
+[trickster]
+Enabled = false
+
+[fighter]
+Enabled = false
+
+[shaman]
+Enabled = false
+
+[medium]
+Enabled = false
+
+[magician]
+Enabled = false
+
+[puppeteer]
+Enabled = true
+
+[tarot]
+Enabled = false
+
+[listen]
+Enabled = false
+
+[scarecrow]
+Enabled = false
+
+[cloak]
+Enabled = false
+
+[shepherd]
+Enabled = true
+
+[hunter]
+Enabled = false
+
+[gunslinger]
+Enabled = false
+
+[exile]
+Enabled = false
+
+[gambler]
+Enabled = false

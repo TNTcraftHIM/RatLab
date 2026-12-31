@@ -388,7 +388,7 @@ internal static partial class Scenarios
             PressShift();
             var request = messages.Sent.Single();
             Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
-                request.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })) && Chef.Teleports == 0,
+                request.Bytes.SequenceEqual(Command(0)) && Chef.Teleports == 0,
                 "guest Shift sends only the usual action and cannot choose a destination");
             int failures = UiProbe.BlockedJumps, successes = UiProbe.ShepherdJumps;
             messages.Inject(0, blocked);
@@ -397,14 +397,15 @@ internal static partial class Scenarios
             Require(messages.Sent.Count == 2, "the same window permits a retry after obstruction");
             messages.Inject(Scout.OwnerClientId, landing.Bytes);
             messages.Inject(0, landing.Bytes, TestProtocol.PreviousChannel);
-            foreach (var (offset, value) in new[] { (24, float.NaN), (36, -1f), (36, -2f), (36, 360f), (36, float.PositiveInfinity) })
+            foreach (var (field, value) in new[] { (nameof(Cast.X), float.NaN), (nameof(Cast.Yaw), -1f), (nameof(Cast.Yaw), -2f),
+                (nameof(Cast.Yaw), 360f), (nameof(Cast.Yaw), float.PositiveInfinity) })
             {
                 var malformed = (byte[])landing.Bytes.Clone();
-                BitConverter.GetBytes(value).CopyTo(malformed, offset);
+                BitConverter.GetBytes(value).CopyTo(malformed, At<Cast>(field));
                 messages.Inject(0, malformed);
             }
             var stale = (byte[])landing.Bytes.Clone();
-            BitConverter.GetBytes(until - 1).CopyTo(stale, 16);
+            BitConverter.GetBytes(until - 1).CopyTo(stale, At<Cast>(nameof(Cast.Start)));
             messages.Inject(0, stale);
             Chef.NetworkObjectId++;
             messages.Inject(0, landing.Bytes);
@@ -468,7 +469,7 @@ internal static partial class Scenarios
                 PressShift();
                 var request = messages.Sent.Single();
                 Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
-                    request.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })) &&
+                    request.Bytes.SequenceEqual(Command(0)) &&
                     Chef.Teleports == previous && held.Alignments == 0, "held cargo still needs a server-approved landing");
                 messages.Inject(0, landing.Bytes);
                 messages.Inject(0, landing.Bytes);

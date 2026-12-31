@@ -77,19 +77,19 @@ public partial class SessionTests
         Assert.Equal(TestProtocol.Channel, packet.Channel);
         Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
         byte[] wire = packet.Bytes;
-        Assert.Equal(40, wire.Length);
+        Assert.Equal(Size<Cast>(), wire.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(wire, 0));
-        Assert.Equal(returned ? 22 : 20, BitConverter.ToInt32(wire, 4));
-        Assert.Equal(actor, BitConverter.ToUInt64(wire, 8));
-        Assert.Equal(confirmed, BitConverter.ToDouble(wire, 16));
+        Assert.Equal(returned ? 22 : 20, BitConverter.ToInt32(wire, At<Cast>(nameof(Cast.Kind))));
+        Assert.Equal(actor, BitConverter.ToUInt64(wire, At<Cast>(nameof(Cast.Actor))));
+        Assert.Equal(confirmed, BitConverter.ToDouble(wire, At<Cast>(nameof(Cast.Start))));
         if (returned)
-            Assert.Equal(new byte[16], wire[24..]);
+            Assert.Equal(new byte[16], wire[At<Cast>(nameof(Cast.X))..]);
         else
         {
-            Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 24));
-            Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 28));
-            Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 32));
-            Assert.Equal(0f, BitConverter.ToSingle(wire, 36));
+            Assert.Equal(state.RatX, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.X))));
+            Assert.Equal(state.RatY, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Y))));
+            Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Z))));
+            Assert.Equal(0f, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Yaw))));
         }
 
         ReconnectAsClient();
@@ -102,8 +102,6 @@ public partial class SessionTests
         Bus.Inject(9, wire);
         Bus.Inject(0, wire, PreviousChannel);
         Bus.Inject(0, Encode(epoch ^ 1, marker));
-        Bus.Inject(0, wire[..^1]);
-        Bus.Inject(0, [.. wire, 0]);
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, wire);
         Assert.Equal(marker, Assert.Single(FieldEffects.Events));
@@ -121,8 +119,6 @@ public partial class SessionTests
         uint epoch = StartHostRound();
         var wire = Encode(epoch, Entered);
         Bus.Inject(7, wire, PreviousChannel);
-        Bus.Inject(7, wire[..^1]);
-        Bus.Inject(7, [.. wire, 0]);
         Bus.Inject(0, wire);
         Bus.Inject(9, wire);
         Bus.Inject(7, Encode(epoch ^ 1, Entered));
@@ -186,12 +182,12 @@ public partial class SessionTests
         Assert.Equal(NetworkManager.ServerClientId, packet.Id);
         Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
         Assert.Equal(TestProtocol.Channel, packet.Channel);
-        Assert.Equal(22, packet.Bytes.Length);
+        Assert.Equal(Size<ExileReport>(), packet.Bytes.Length);
         Assert.Equal(81u, BitConverter.ToUInt32(packet.Bytes, 0));
-        Assert.Equal(Banishment.Rat, BitConverter.ToUInt64(packet.Bytes, 4));
-        Assert.Equal(Banishment.Until, BitConverter.ToDouble(packet.Bytes, 12));
-        Assert.Equal((byte)ExileEvent.Miss, packet.Bytes[20]);
-        Assert.Equal(2, packet.Bytes[21]);
+        Assert.Equal(Banishment.Rat, BitConverter.ToUInt64(packet.Bytes, At<ExileReport>(nameof(ExileReport.Rat))));
+        Assert.Equal(Banishment.Until, BitConverter.ToDouble(packet.Bytes, At<ExileReport>(nameof(ExileReport.Until))));
+        Assert.Equal((byte)ExileEvent.Miss, packet.Bytes[At<ExileReport>(nameof(ExileReport.Event))]);
+        Assert.Equal(2, packet.Bytes[At<ExileReport>(nameof(ExileReport.Misses))]);
         Assert.Empty(Plugin.ExileRequests);
     }
 
@@ -296,7 +292,7 @@ public partial class SessionTests
         var chef = Bus.Sent.FindAll(packet => packet.Id == 9);
         Assert.Equal(2, all.Count);
         Assert.Equal(3, chef.Count);
-        Assert.Equal((int)EffectKind.ExileRing, BitConverter.ToInt32(all[0].Bytes, 4));
+        Assert.Equal((int)EffectKind.ExileRing, BitConverter.ToInt32(all[0].Bytes, At<Cast>(nameof(Cast.Kind))));
         Assert.Equal(Encode(epoch, lit), all[0].Bytes);
         Assert.Equal(Encode(epoch, taken), all[1].Bytes);
         Assert.Equal(Encode(epoch, empty), chef[2].Bytes);

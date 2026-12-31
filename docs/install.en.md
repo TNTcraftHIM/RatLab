@@ -2,7 +2,7 @@
 
 Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.57
 
-**Everyone in the lobby needs all six Rat Lab plugins from the same build.** Check each player’s versions under **F8 → Mod status → Module details**.
+**Everyone in the lobby needs all six Rat Lab plugins from the same build.** Press **F8 → Players** and select a name to check that player’s versions.
 
 ## Install once on each PC
 
@@ -31,18 +31,18 @@ The full package’s `RatLab-Docs/` folder contains only the original `BepInEx-c
 ## Start a round with friends
 
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
-2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Mod status → Module details**.
-3. **Versus roles** and **Task variants** are on by default, so you can start right away. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
-4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**. Press **F8** to close the menu and start the game.
+2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If the API or Advanced version check fails, this round uses the original roles and tasks. The host sees which player to check and why. To check early, open **F8 → Players**.
+3. **Versus roles** and **Task variants** are on by default, so you can start right away. To change them, the host presses **F8** and uses the switches on the **Match** tab.
+4. Open **F8 → Maps**. Set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Original layout** and **Dining divider** to **No divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
 6. Nobody can join a modded round after it starts, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
 
 ### Choose your next round
 
-- **Pick abilities.** Open **F8 → Roles & Tasks** and choose candidates under [Rat roles](#rat-roles) or [Chef styles](#chef-styles). Select a name to change its settings. All 11 rat roles and 8 chef styles start enabled.
+- **Pick abilities.** Press **F8** and open the **Rats** or **Chef** tab. The switches in the list on the left decide which [rat roles](#rat-roles) and [chef styles](#chef-styles) can be drawn. Select a name to change its settings on the right. All 11 rat roles and 8 chef styles start enabled.
 - **Play only one part.** Turn **Task variants** off for abilities alone, or **Versus roles** off for tasks alone.
-- **Try Three Bowls with two players.** Keep **Versus roles** on with at least one skilled rat slot. Select only **Tarot Reader** and **Gambler**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
-- **Try another route.** In **Maps & Rooms**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
+- **Try Three Bowls with two players.** Keep **Versus roles** on with at least one skilled rat slot. Leave only **Tarot Reader** on under **Rats** and only **Gambler** under **Chef**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
+- **Try another route.** Under **F8 → Maps**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
 
 Select **Don't show again** on the opening tutorial to skip it next time. Clear **Options → Skip intro** to bring it back. Your role and controls still appear each round in Versus roles.
@@ -52,22 +52,24 @@ Select **Don't show again** on the opening tutorial to skip it next time. Clear 
 Set your own hosting defaults from **RAT LAB → Room rules** on the title screen. While waiting in a lobby, press **F8** or approach the **Mod settings** wall note in first person, aim at the text and press **Use** (E by default).
 
 - **Hosts** edit rules for the next round. Changes save automatically. To change hosts, leave the room and have a friend create a new lobby.
-- **Guests** see **Host rules (read-only)**. Browsing does not change their own settings. Go back one level at a time, press **F8** to exit, or click **×** as a guest.
+- **Guests** see **Host rules (read-only)**. Browsing does not change their own settings. Press **F8** again or click **×** to close the board.
+- **Six tabs** hold everything: Match, Rats, Chef, Tasks, Maps and Players. The board reopens on the tab you last used.
+- **Changed settings** get a pin on the tab and on the row. **Changes** on the **Match** tab lists what differs and what the default is.
 - **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **技能鼠上限** and an English guest sees **Skilled rat cap**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
 - **Chinese text** uses a cache to fill in missing characters. If a box still appears, note the menu and surrounding text.
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel.
-- **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
+- **Players** lists everyone in the lobby. Select a name to see the version of each plugin and how it compares with the host’s list. The bottom of every tab shows how many players have reported and the first difference. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
 The lobby uses the network channel `ratlab.lobby.4`. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
 
-### Room & Rescue
+### Player limit and rescue
 
-**Player limit** includes the host. It starts at 16 and can be set from 2 to 32. The upper end is experimental. Map modes have their own limits. You cannot shrink a room below its current connected or Steam lobby membership.
+Both are on the **Match** tab. **Player limit** includes the host. It starts at 16 and can be set from 2 to 32. The upper end is experimental. Map modes have their own limits. You cannot shrink a room below its current connected or Steam lobby membership.
 
-Both rescue switches are off by default. In Versus, **Faster rescue** cuts cage opening time by 25%, with a 1-second minimum, when at least half the living rats and at least two are caged. **Sudoku rescue** opens an occupied cage for 5 seconds on the first solve each round. Solving it while the cage is empty uses that chance.
+The two rescue switches are under **Cage** and start off. In Versus, **Faster rescue** cuts cage opening time by 25%, with a 1-second minimum, when at least half the living rats and at least two are caged. **Sudoku rescue** opens an occupied cage for 5 seconds on the first solve each round. Solving it while the cage is empty uses that chance.
 
-## Roles & Tasks
+## Roles and tasks
 
 The following settings apply in the original restaurant, including single-room expansions, dining dividers and the 15 overhauls. Both short challenges pause these features for that round and keep your presets.
 
@@ -80,25 +82,25 @@ The following settings apply in the original restaurant, including single-room e
 
 In every case the team shares three revive circle uses. **Shuffle revive circle** only moves the circle.
 
-**Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original roles and tasks this round**, followed by the first player who failed the check and the reason. **Room & Rescue** settings still apply.
+**Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original roles and tasks this round**, followed by the first player who failed the check and the reason. The player limit and both rescue switches still apply.
 
-Role and task settings are stored in `BepInEx/config/ratlab.advanced.cfg`. The two switches are saved independently. The host can turn either one off under **F8 → Roles & Tasks**.
+Role and task settings are stored in `BepInEx/config/ratlab.advanced.cfg`. The two switches are saved independently. The host can turn either one off under **F8 → Match**.
 
-Roles & Tasks uses the network channel `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.57**.
+Roles and tasks use the network channel `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **F8 → Players** for the plugin version, **0.0.57**.
 
-**Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches on and keeps the settings inside. You can still edit those settings while a switch is off.
+**There are three ways to reset.** **Reset** beside a role restores that role only. **Reset this tab** at the bottom restores every switch and number on the tab. **Reset everything**, under **Changes** on the **Match** tab, covers all tabs. The last two ask you to press again. You can still edit settings while their main switch is off.
 
 ## Task variants
 
-Under **F8 → Roles & Tasks**, turn on **Task variants** and select its name. **More tasks**, **Shuffle task sites**, **Shuffle revive circle** and **Random phone number** start on. **Task lock** starts off. To change only the task pool, keep **More tasks** on and turn the other four options off.
+Turn on **Task variants** under **F8 → Match**. The details are under **F8 → Tasks**. **More tasks**, **Shuffle task sites**, **Shuffle revive circle** and **Random phone number** start on. **Task lock** starts off. To change only the task pool, keep **More tasks** on and turn the other four options off.
 
 ### Random phone number
 
-The host opens **F8 → Roles & Tasks**, turns on **Task variants**, selects its name and enables **Random phone number**. This switch works independently of **Versus roles**, **Shuffle task sites** and **More tasks**. The phone and its note use the same number, drawn again each round. Dial the digits on the note beside the phone, including any leading zero. **Shuffle task sites** still controls where the phone sits.
+The host turns on **Random phone number** under **F8 → Tasks**. **Task variants** must be on too. This switch works independently of **Versus roles**, **Shuffle task sites** and **More tasks**. The phone and its note use the same number, drawn again each round. Dial the digits on the note beside the phone, including any leading zero. **Shuffle task sites** still controls where the phone sits.
 
 ### Locations and clues
 
-Press **Tab** to find the rooms for revealed tasks. **Shuffle task sites** moves the bell, phone and ring box as a set. The computer stays in the office. Select the setting name to adjust the alarm and cable box, equipment, or safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled, F8 shows 384 base combinations. Layouts 8, 9 and 10 use 256 of these. The revive circle uses a separate draw.
+Press **Tab** to find the rooms for revealed tasks. **Shuffle task sites** moves the bell, phone and ring box as a set. The computer stays in the office. The switches below it cover the alarm and cable box, equipment, and the safe and code notes. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled there are 384 base combinations. Layouts 8, 9 and 10 use 256 of these. The revive circle uses a separate draw.
 
 Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. When the long table turns, check only the bar and the kitchen for the bottle. The controls stay the same.
 
@@ -135,9 +137,9 @@ The base game’s goal difficulty controls the number of computer questions and 
     As a guest, you might click another item while waiting for the host to confirm the pickup. Once the host confirms you’re carrying the sign, late requests to pick up or drop other items can’t make you lose it. Put the sign down before picking up anything else.
   - **Relight the long table.** With empty hands, blow out both candles on the long dining table. Once both are out, carry a lighter and relight those same two candles, one at a time. Relighting both costs the restaurant one star. If the original candle task is anywhere in the round’s task list, even unrevealed, the game skips **Relight the long table**.
 
-## Maps & Rooms · Six plugins
+## Maps · Six plugins
 
-In the lobby, the host opens **F8 → Maps & Rooms**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.57`.
+In the lobby, the host opens **F8 → Maps**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.57`.
 
 ### Original restaurant
 
@@ -154,7 +156,7 @@ Use the regular or holiday theme and 2–16 players, including one human chef, f
 
 **Dining divider** is available with **Original layout** and **Add a room**. Pick **Kitchen side**, **Window side** or **Random** to add a divider between the rows of tables. Rats can slip through the opening. The chef can go around either end. **Random** changes which side has the opening.
 
-Adding a room or divider leaves the bell in place. **Task variants → Shuffle task sites** controls whether it moves. If either switch under **Roles & Tasks** is on and the version check fails, the map stays original too.
+Adding a room or divider leaves the bell in place. **Task variants → Shuffle task sites** controls whether it moves. If **Versus roles** or **Task variants** is on and the version check fails, the map stays original too.
 
 ### Fifteen restaurant overhauls
 
@@ -213,25 +215,30 @@ Rounds with an expansion, an overhaul, a divider or a challenge do not unlock ac
 
 ## Versus roles
 
-Open **F8 → Roles & Tasks**. Go straight to **Rat roles** or **Chef styles** and select a name to edit its values. The switch on the right includes it in the draw. **Reset this page** on either list selects every entry on that page. Open an individual role to reset its numbers. Open **Versus roles** for the skilled rat cap and **Chef utilities**. The latter covers acceleration while carrying a rat, cage hunger, holding your breath and moving the empty cage.
+Press **F8** and open the **Rats** or **Chef** tab. The switch beside a name includes it in the draw. Select the name to read about it and edit its values on the right. **All on** and **All off** change the switches and leave the numbers alone.
 
-Open **Chef utilities → Base cooldowns** to set the times for 7, 10 and 13 starting rats. The defaults are 30, 26 and 22 seconds respectively. Each setting accepts 5–120 seconds. **Reset this page** restores seven settings on **Chef utilities** and three on **Base cooldowns**. Each page leaves the other unchanged. To restore all ten, reset both pages.
+The shared rules are here:
+
+- **Match → Versus roles** has the skilled rat cap and **Roles for all**.
+- **Match → Cage** has the timing check and cage hunger.
+- **Match → Injuries & poison** has traps, poison-coated traps, the bait alert and quick poisoning.
+- **Chef → Chef utilities** has acceleration while carrying a rat, holding your breath and moving the empty cage.
+
+**Base cooldowns**, also under **Chef utilities**, sets the times for 7, 10 and 13 starting rats. The defaults are 30, 26 and 22 seconds respectively. Each setting accepts 5–120 seconds.
 
 An 11-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. The tip updates if you switch between keyboard and controller and hides while you view the task list. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
 
-Up to three rats receive a special role by default. On **Versus roles**, set **Skilled rat cap** (0–11) or enable **Roles for all** to ignore the cap. With the 11 default roles and at least three rats, the default cap gives you one Vanguard, one Ranger and one Support. To play all 11 rat roles at once, bring at least 11 rats and one chef. Enable all rat roles and set the cap to 11.
+Up to three rats receive a special role by default. Under **Match → Versus roles**, set **Skilled rat cap** (0–11) or enable **Roles for all** to ignore the cap. With the 11 default roles and at least three rats, the default cap gives you one Vanguard, one Ranger and one Support. To play all 11 rat roles at once, bring at least 11 rats and one chef. Enable all rat roles and set the cap to 11.
 
 With **Roles for all**, the game still draws only from enabled, eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-To undo your changes to the main skill values, the host can choose **F8 → Roles & Tasks → Apply balance (14 values)** for the next round. If **All 14 balance values are up to date** appears, no action is needed.
+To undo your changes to one role, select it and press **Reset**. To undo a whole tab, press **Reset this tab** at the bottom, then press it again. Both apply next round. Draw chances don’t reset this way. Use **Reset all chances** under **Rats → Tarot Reader**.
 
-It restores the Brawler’s presses to escape, the Gunslinger’s stun on loss, the Gambler’s guess timer, the Scout refill delay, all four Echo timings, Glider drain and descent, all three Medium reserve and refill settings, and the Warden’s robot duration. Other values stay unchanged. Reset those on each role’s own page.
+Under **Rats → Brawler → Presses to escape**, choose an even number from 2 to 30. The default is 8 valid presses, or 4 tugs.
 
-The host sets the draw chances separately under **Rat roles → Tarot Reader → Draw chances**. Under **Rat roles → Brawler → Presses to escape**, choose an even number from 2 to 30. The default is 8 valid presses, or 4 tugs.
+The host also sets **Chef → Warden → Time to alert (s)**. It defaults to 0.6 seconds. Adjust it in 0.1-second steps between 0.2 and 2.0 seconds for the next round.
 
-The host also sets **Chef styles → Warden → Time to alert (s)**. It defaults to 0.6 seconds. Adjust it in 0.1-second steps between 0.2 and 2.0 seconds for the next round.
-
-Under **Rat roles → Trickster**, **Decoy duration** and **Sprint boost** each default to 3 seconds. Under **Chef styles → Hunter**, **Hunt duration** defaults to 20 seconds, **Trail speed** to 25% and **Drain per rat** to 15%.
+Under **Rats → Trickster**, **Decoy duration** and **Sprint boost** each default to 3 seconds. Under **Chef → Hunter**, **Hunt duration** defaults to 20 seconds, **Trail speed** to 25% and **Drain per rat** to 15%.
 
 ### Selected skill settings and defaults
 
@@ -244,7 +251,7 @@ The host can adjust these defaults for the next round.
 | Wisp | Visibility at rest is 10%. |
 | Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
 | Gunslinger | A duel lasts 10 s with 3 shots. A hit earns 2 regular bullets and halves the remaining duel cooldown. On defeat the chef drops the gun and is stunned for 1.5 s. Gun recall has a separate 90 s cooldown. |
-| Exiler | The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
+| Exiler | The ring is 2 rat widths across and stays for 0.5 s. The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
 | Shepherd | **Teleport window after ping (s)** defaults to 3 (range 1–10). Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. **Speed to ping, empty-handed (%)** defaults to 25%. |
 | Echo | Warn for 0.5 s and listen for up to 2.5 s. Strike again from the first footstep until 6 s after listening was due to end. The second strike warns for 0.4 s, roots for 1.2 s and adds 5 s to cooldown. |
 | Hunter | Readings repeat at 3 s intervals. Each marker lasts 1.5 s. |
@@ -268,7 +275,7 @@ Most skills use **Taunt** (F or D-pad Right). A controller uses other buttons, s
   - **Escape boost.** Gain **35% horizontal acceleration for 2 seconds** when the chef takes your item, grabs your stand-in or lifts the bowl you are hiding under. A rat stand-in stays with you after the bowl is lifted. If the chef puts down the bowl and grabs the stand-in, the 2 seconds start over. Pressing **F** under a bowl removes the rat disguise and makes you exit. Leaving or cancelling on your own gives no new boost. Neither does dropping the item because of a Magician swap or **The Tower**.
 - **Tarot Reader** — Draw with empty hands while awake and between timed actions, even in the cage. Tap **Taunt** (F or D-pad Right) to draw for yourself. To draw for a living teammate, aim at them within 0.75 m with a clear path. Check their name before pressing. If they move out of range, the draw fails. A successful draw starts a 30-second cooldown. A living Mole can receive a card, share Fullness and be affected by team cards.
   - All rats and ghosts, including the Mole, see the card and the names of the reader and recipient. The chef cannot see the card.
-  - The host sets **F8 → Roles & Tasks → Rat roles → Tarot Reader → Draw chances** before the round. Guests can view the settings. All three pages share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** restores the defaults. **Apply balance (14 values)** leaves card chances unchanged.
+  - The host sets the chances under **F8 → Rats → Tarot Reader** before the round. Guests can view them. All three groups share 100%. Editing a card fixes its percentage. Automatic cards divide the rest in their usual ratios. The last automatic card takes the balance. **Reset all chances** restores the defaults. **Reset** and **Reset this tab** leave card chances unchanged.
   - In the `[Tarot]` section of `ratlab.advanced.cfg`, use `-1` for automatic or `0`–`100` for a fixed percentage. Invalid totals use the defaults. A card set to 0% cannot be drawn, but **The Fool** can still show its face.
   - **Default first draw.** **The World**, **The Hierophant**, **The Angel** and **Death** each have a 2% chance. **The Fool** has 4%. **The Sun** and **The Moon** each have 6%. **Wheel of Fortune** has 12% upright and 10% reversed. **The Tower** and **The Devil** each have 3%. **The Hanged Man** has 8%, **The Magician** has 16%, and **The Lovers** and **The Star** each have 12%.
   - On the first draw, 24% of outcomes help, 24% hurt, 48% depend on the situation and 4% have no effect. Redraws can change these proportions.
@@ -305,7 +312,7 @@ In the cage, Medium, Magician and Tarot Reader can use their skills. Wildcard fo
 
 ### Cage hunger multiplier
 
-This switch is on by default under **Chef utilities** (`[Match] CageHunger`). It applies in Versus roles with a human chef. Cage deliveries are counted separately for each player and each life. Fullness drains at **2×, 4×, then 6×** while caged by the chef, capped at 6×. A Medium’s living body still counts in spirit form. The same cage drain applies to the Mole. Hunt affects rats outside the cage only.
+This switch is on by default under **F8 → Match → Cage** (`[Match] CageHunger`). It applies in Versus roles with a human chef. Cage deliveries are counted separately for each player and each life. Fullness drains at **2×, 4×, then 6×** while caged by the chef, capped at 6×. A Medium’s living body still counts in spirit form. The same cage drain applies to the Mole. Hunt affects rats outside the cage only.
 
 While the door stays closed, picking up and returning the same rat counts as one cage stay. Fullness drains at the normal rate while held. The previous multiplier resumes when the rat goes back in. Opening the door alone does not end the multiplier. Leaving the cage restores normal drain without refunding Fullness. Going in or out does not reset the original 30-second grace period at zero Fullness.
 
@@ -336,7 +343,7 @@ All eight chef styles start on. At the start, the chef has up to 8 seconds to ch
   - **As a rat**, break line of sight to reset the timer. After watching the same rat for 0.6 seconds by default, the robot must get within reach to grab it. The rat drops its item. The robot stops and alerts the Warden once, marking its own position. The original timer keeps running. The robot lets go on expiry and never cages the rat.
   - **As the Warden**, approach empty-handed, aim at the held rat and press **Use** to take it. Or tap **Sprint** again with empty hands to return to the robot. It stops searching during the 0.8-second windup. If the robot still holds the rat when you land, you take it automatically without pressing **Use**. Picking up an item or a blocked landing spot cancels the return.
 - **Phantom** — Tap **Sprint** with empty hands to fade out over 1.5 seconds. Tap **Sprint** or **Use** to reappear over 1.5 seconds. Two bell sounds mark your location as you fade out and three as you return. They add no camera shake. Footsteps, heartbeat and chase music sound normally during both transitions. Only full invisibility silences them. An active Scout can still see you.
-  - You keep your normal pace while fading out and gain a 30% boost when fully invisible. As you reappear, you slow to a minimum of 35% of normal (a 65% reduction). Once fully visible, you get a 1-second burst that peaks at +50%. Press **Use** again to grab. The cooldown starts when you finish reappearing. It defaults to 8 seconds and can be set from 0 to 90 seconds under **Chef styles → Phantom**.
+  - You keep your normal pace while fading out and gain a 30% boost when fully invisible. As you reappear, you slow to a minimum of 35% of normal (a 65% reduction). Once fully visible, you get a 1-second burst that peaks at +50%. Press **Use** again to grab. The cooldown starts when you finish reappearing. It defaults to 8 seconds and can be set from 0 to 90 seconds under **F8 → Chef → Phantom**.
 - **Shepherd** — While holding a conscious rat, tap **Sprint** to recruit it as your **Mole**. You keep holding the rat. Press **Use** (default **E**) to release it. Every recruitment requires another connected rat who can act freely outside the cage. The current Mole counts if they meet this requirement. Only one Mole can serve at a time.
   - **Teleport to a ping.** Tap **Sprint** within 3 seconds of a successful ping. You can take a gun or an ordinary item with you. Release any rat and finish any timed action first. You land facing the nearest safe ping. The Mole stays put and keeps any carried item.
   - If no spot is safe, try again before the original window closes. A marker can outlast the teleport window.
@@ -368,7 +375,7 @@ By default, each caged rat adds 15% to hunger drain and sprint cost for free rat
 
 **Recall the gun in multiplayer.** With empty hands, tap **Left Shift** or **RT**. The original gun returns with its regular bullets. You cannot recall it while someone else holds it, while carrying an item or a rat, during a timed interaction or duel, or while stunned after losing a duel.
 
-Only a successful recall starts the separate **90-second cooldown**. The host can set it to **30–180 seconds** under **F8 → Roles & Tasks → Chef styles → Gunslinger → Gun recall cooldown (s)**. Duel cooldown is independent.
+Only a successful recall starts the separate **90-second cooldown**. The host can set it to **30–180 seconds** under **F8 → Chef → Gunslinger → Gun recall cooldown (s)**. Duel cooldown is independent.
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
@@ -387,7 +394,15 @@ If all shots miss or time runs out, both players return immediately. The chef **
 
 ### Exiler
 
-With empty hands, aim near a free rat and tap **Sprint** (Left Shift or RT). Aim within 2° up close and closer to the center at a distance. Walls block selection, and decoys can't be selected. Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
+With empty hands, aim at a spot within 12 m and tap **Sprint** (Left Shift or RT) to drop a ring of light there. While the skill is ready, a faint ring follows your crosshair and shows where the ring will land.
+
+- **If a rat is in the ring**, it is taken at once. With several, the one closest to the center goes.
+- **If the ring is empty**, it stays for 0.5 seconds and takes the first rat that touches it. An exclamation mark stands above it, and players nearby hear a warning sound.
+- **If nobody touches it**, the remaining cooldown is halved. The cooldown starts when the ring lands.
+
+The ring is 2 rat widths across, about 0.4 m. Touching the edge counts, and everyone can see it. Furniture doesn’t block it, but walls do. You can’t drop a ring while holding something or with no spot within 12 m.
+
+The chef keeps playing in the restaurant while the rat takes its challenge alone. A yellow wet-floor sign stands where the rat was. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
 
 - **Gap Jump** — Press **Jump** (Space by default) to pass between the two ropes. Each collision counts as a mistake.
 - **Direction Challenge** — Release all movement keys or let the stick return to center between inputs. You can then enter the next direction immediately. In **Memory**, watch the sequence and repeat it after it disappears. In **Tempo**, follow each direction as it appears. Wrong inputs and missed beats count as mistakes.
@@ -400,19 +415,19 @@ If you clear the trial, only the Exiler gets the message **The rat cleared the t
 
 - **Carry speed boost** starts on. It increases walking and crouch-walking acceleration only while you carry a rat. The bonus is zero for up to 3 starting rats, 15% at 6, 25% at 8 and 35% at 12 or more. In between, the bonus rises linearly, rounded to the nearest whole percentage point. It has no effect when you’re empty-handed or carrying an item.
 - **Hold breath** starts on. Go prone with empty hands (C or L3) for 0.6 seconds to hide your heartbeat for up to 5 seconds. Standing up, picking something up or using your main skill ends the effect. The default cooldown is 20 seconds. Go prone again to restart it.
-- **Move empty cage** starts on in Versus roles. The host can change it under **F8 → Roles & Tasks → Versus roles → Chef utilities**. When enabled, a reminder appears in the lower left during the chef’s role intro. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. Releasing the key or looking away cancels the move.
+- **Move empty cage** starts on in Versus roles. The host can change it under **F8 → Chef → Chef utilities**. When enabled, a reminder appears in the lower left during the chef’s role intro. Approach a closed, empty cage with empty hands. Aim at the door or the cage body. Hold **Use** (E by default) for 0.8 seconds. The lower-right prompt updates if you use a controller. Other regular interactions take priority. Releasing the key or looking away cancels the move.
   - If the bar fills and no spot is available, keep aiming at the cage. Only the chef sees “No open spot. Release and try again.” in the lower left. There’s no cooldown for this attempt. Release **Use**, then hold it again for 0.8 seconds to retry.
   - A successful move marks the new cage location and starts a 60-second cooldown by default. If a guest sees the notice before the cage moves on their screen, the minimap updates when the new position arrives. The notice appears only once.
 
 ## Cage timing check
 
-Open **F8 → Roles & Tasks → Versus roles → Cage timing check**. It starts on. **Traps & injuries** is a separate switch. **Task variants** alone won’t enable the check.
+Open **F8 → Match → Cage → Cage timing check**. It starts on. **Traps & injuries** is a separate switch. **Task variants** alone won’t enable the check.
 
 Aim at the cage door and hold **E**. The check appears at **40% progress**. About **0.35 seconds before the check appears**, only the rat opening the cage hears the game’s exclamation sound once. This cue does not alert the chef. Keep holding **E** and wait for the marker to enter the **0.3-second** green zone before tapping **C**. Follow the prompt if you use a controller. A miss alerts the chef to the cage’s location. You keep your progress. Faster rescue can leave too little time for the check, in which case it’s skipped. Eating and waking a teammate require no timing input.
 
 ## Traps & injuries
 
-Open **F8 → Roles & Tasks → Versus roles → Traps & injuries**. This setting is on by default and only applies in role rounds. Turn it off to use the original traps and stuns. Teammates can still wake you early, and waking up on your own leaves no injury.
+Open **F8 → Match → Injuries & poison → Traps & injuries**. This setting is on by default and only applies in role rounds. Turn it off to use the original traps and stuns. Teammates can still wake you early, and waking up on your own leaves no injury.
 
 With this setting on, any stun leaves you injured. You can get stunned by stepping on a trap, touching a faulty outlet, cutting the wrong wire, mistiming the alarm button or falling from a height. A trap going off while you’re already stunned won’t injure you again.
 
@@ -426,15 +441,17 @@ The fryer and microwave still drain health. If you get out alive, your health re
 
 **As the chef**, check the translucent trap preview, then press **Place** (right mouse button by default). Food that restores Fullness neither triggers the trap nor prevents a reset. Other loose items, such as paper balls, can still trigger it. The trap stays in place. An orange ring marks the spot for the chef for 3 seconds. A trap icon identifies the source of the alert. Rats and loose objects trigger the same icon. Check the trap to see what set it off. Once the trap is clear, aim at it and press **Place** to reset it. You can do this empty-handed or while carrying a rat. You keep your grip. Press **Use** to put the rat down. Caging takes priority. You cannot reset traps while cloaked or holding an item. Resetting a trap does not heal the rat.
 
+**Poisoned traps.** **Poison-coated traps** starts on and also needs **Traps & injuries**. Holding a bottle with poison left, the chef aims at a trap on the ground and holds the left mouse button. The trap turns pink. A rat caught in it can’t treat itself and dies unless a teammate treats it within 45 seconds by default. The host can set 20–90 seconds. The revive circle still works afterwards. Poisoned traps have only been run in the solo practice room and in simulated tests, not online between two PCs.
+
 ## Quick poisoning
 
-The host enables **F8 → Roles & Tasks → Versus roles**, then selects the name to find **Quick poisoning**. This switch starts on. Turning it off restores the usual 3-second hold.
+The host sets **Quick poisoning** under **F8 → Match → Injuries & poison**. This switch starts on. Turning it off restores the usual 3-second hold.
 
 With the switch on, pick up rat poison, aim at food nobody is holding or eating and hold the left mouse button for **0.8 seconds**. Only a completed action spends a dose. An empty bottle shows no prompt and you cannot poison the same food twice.
 
 ## Poisoned bait alert
 
-**Versus roles → Poisoned bait alert** is a separate switch, on by default. It works independently of **Quick poisoning** and **Traps & injuries**. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
+**Poisoned bait alert**, also under **F8 → Match → Injuries & poison**, is a separate switch and starts on. It works independently of **Quick poisoning** and **Traps & injuries**. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
 
 ## Separate practice room
 

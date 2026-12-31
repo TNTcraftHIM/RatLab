@@ -55,7 +55,6 @@ internal static partial class RoomChecks
             TaskProgress = ServiceTask.Progress,
             GoalLockUntil = GoalLock.Until,
             Features = Plugin.Features,
-            Tuning = Tuning.Defaults,
             Style = ChefStyle.None,
             TrapMeters = -1,
             BreathWait = -1

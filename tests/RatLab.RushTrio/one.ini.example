@@ -31,3 +31,16 @@ TarotCooldown = 19
 GambleRange = 3
 GambleSeconds = 2
 GambleCooldown = 17
+
+# Roles with their own class read these. The rest still read [Rats] and [Chef].
+[tarot]
+Enabled = false
+
+[cloak]
+Enabled = false
+
+[listen]
+Enabled = true
+
+[gambler]
+Enabled = false

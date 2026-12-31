@@ -37,7 +37,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 - **抓捕与救援 → 鼠夹与救援 → 笼门装夹**（Catch & rescue → Traps & rescue → Trap the cage lock）。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。读条中[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键，同时提醒切换会中断开锁。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - [练习手册](../extensions/Practice/README.md)附英文快速入门。游戏内换语言不会重命名「进入练习房」快捷方式。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)、[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)都有简中和英文，按浏览器语言起步，页头可切换。编辑器的文字集中在页面里的一张双语表，由[核对脚本](../extensions/RatLab.Rooms/Editor/verify-room-editor.cjs)检查有没有漏译。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，按钮名和编辑器的英文界面一致。
-- **内测整包**共 31 项。`RatLab-Docs/` 只放 BepInEx 原厂变更记录、项目许可、第三方声明和附带源码。[中文说明书](install.md)、[英文上手指南](install.en.md)、[地图指南](../extensions/RatLab.Rooms/安装说明.txt)、中文[图鉴](../guide/template.html)和中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)都不随包发，玩家到 GitHub 看。升级后请单独归档残留旧资料，按本版文件核对。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。
+- **完整包**共 31 项。`RatLab-Docs/` 只放 BepInEx 原厂变更记录、项目许可、第三方声明和附带源码。[中文说明书](install.md)、[英文上手指南](install.en.md)、[地图指南](../extensions/RatLab.Rooms/安装说明.txt)、中文[图鉴](../guide/template.html)和中英[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)都不随包发，玩家到 GitHub 看。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。
 - **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页不进安装包，玩家看 GitHub 上的[职业手册](guide/roles.zh-CN.md)。
 
 ### GitHub 上的玩家手册
@@ -168,7 +168,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 1. 按[游戏内写作指南](game-copy.md)确认谁在看、当前能做什么、动作有什么结果。用键名查调用处，例如 `rg -n -F 'ovens.start-storage' src`。身份、流派和课程也有[按编号生成的键](../src/RatLab.Advanced/Words.cs)，搜不到完整键名时先核对生成规则。
 2. 编辑所属模块的 UTF-8 TSV。首列为稳定键，其他列用原版语言名称，每行用制表符分隔。新增功能或含义有变时同步写好简中和英文。只修一处错字可只改该语言。其他语言另加列，暂缺或已过时的译文留空，由英文接替。保留配置键、命令和文件名的原拼写。
 3. 给译者完整句子，说明数字、名字和按键各指什么。允许重排 `{0}`、`{1}`，保留每个参数出现的次数、数字格式、百分号和单位。例句 `正在监听脚步 · 剩 {0:F1} 秒` 中，`F1` 保留最后十分之一秒。不要把“按”“才能”“秒”拆成代码拼接的几个词。
-4. 保留成对富文本标签和它们标记的值。若原文用 `<color=#8EEA92>` 和 `</color>` 突出一个数字，译文也要突出同一个参数。玩家分不清颜色时，仍要能从文字判断该怎么做。房规面板按纯文本显示，参见[控件实现](../src/RatLab.Config/NativePanel.cs)。
+4. 保留成对富文本标签和它们标记的值。若原文用 `<color=#8EEA92>` 和 `</color>` 突出一个数字，译文也要突出同一个参数。玩家分不清颜色时，仍要能从文字判断该怎么做。房规板按纯文本显示，参见[控件实现](../src/RatLab.Config/Board.Kit.cs)。
 5. 控件改名要同步对应的上手指南和用例。确认没有调用者再删除过期行。重新构建使用这些表的模块，含复用该表的练习插件。词表随 DLL 分发，玩家无需单独复制。
 
 只想建议一句译文时，提供语言、所在页面、角色、当前操作、原文、建议和理由即可。附截图前遮住昵称和房间信息。

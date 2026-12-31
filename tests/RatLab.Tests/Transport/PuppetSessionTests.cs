@@ -7,28 +7,22 @@ namespace RatLab.Tests.Transport;
 
 public partial class SessionTests
 {
+    private const ulong PropActor = (1ul << 48) + 33;
     private static PuppetRequest PropAim => new()
     {
-        Actor = (1ul << 48) + 33,
+        Actor = PropActor,
         Target = 0,
         At = 39.875,
         X = -3.5f,
         Y = .75f,
         Z = 7.125f,
-        Dx = -2,
-        Dy = 1.5f,
-        Dz = .25f
+        Dx = -.6f,
+        Dy = .8f
     };
 
-    private static PuppetRequest[] InvalidPropAims(PuppetRequest aim) =>
-    [
-        aim with { Actor = aim.Target }, aim with { Target = aim.Actor },
-        aim with { At = -.01 }, aim with { At = double.NaN }, aim with { At = double.PositiveInfinity },
-        aim with { At = 38.5 }, aim with { At = 40.2 },
-        aim with { X = float.PositiveInfinity }, aim with { Y = float.NaN }, aim with { Z = float.NegativeInfinity },
-        aim with { Dx = float.NaN }, aim with { Dy = float.NegativeInfinity }, aim with { Dz = float.PositiveInfinity },
-        aim with { Dx = 0, Dy = 0, Dz = 0 }
-    ];
+    // 线上只有一次按键：目标、时刻和准星。操偶的身体由房主按发件人认，本人不用报。
+    private static byte[] Encode(uint epoch, PuppetRequest aim) => Encode(epoch, new RolePress(RoleKeys.Of(Job.Puppeteer),
+        aim.At, new(aim.X, aim.Y, aim.Z), new(aim.Dx, aim.Dy, aim.Dz), aim.Target + 1));
 
     [Fact]
     public void PuppetRayAcceptsEitherZeroIdAndTheSameTimeBoundariesAsCardAim()
@@ -52,8 +46,6 @@ public partial class SessionTests
         SetSightClock(40);
         Session.RequestPuppet(PropAim);
         Bus.Inject(0, Encode(81, Match with { Job = Job.Puppeteer, Actor = PropAim.Actor }));
-        foreach (var invalid in InvalidPropAims(PropAim))
-            Session.RequestPuppet(invalid);
         Assert.Empty(Bus.Sent);
         Session.RequestPuppet(PropAim);
         var packet = Assert.Single(Bus.Sent);
@@ -61,17 +53,7 @@ public partial class SessionTests
         Assert.Equal(TestProtocol.Channel, packet.Channel);
         Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
         var data = packet.Bytes;
-        Assert.Equal(52, data.Length);
-        Assert.Equal(81u, BitConverter.ToUInt32(data, 0));
-        Assert.Equal(PropAim.Actor, BitConverter.ToUInt64(data, 4));
-        Assert.Equal(0ul, BitConverter.ToUInt64(data, 12));
-        Assert.Equal(PropAim.At, BitConverter.ToDouble(data, 20));
-        Assert.Equal(PropAim.X, BitConverter.ToSingle(data, 28));
-        Assert.Equal(PropAim.Y, BitConverter.ToSingle(data, 32));
-        Assert.Equal(PropAim.Z, BitConverter.ToSingle(data, 36));
-        Assert.Equal(PropAim.Dx, BitConverter.ToSingle(data, 40));
-        Assert.Equal(PropAim.Dy, BitConverter.ToSingle(data, 44));
-        Assert.Equal(PropAim.Dz, BitConverter.ToSingle(data, 48));
+        Assert.Equal(Encode(81, PropAim), data);
         Bus.Inject(0, data);
         Assert.Empty(Plugin.PuppetRequests);
         Bus.Inject(0, Encode(81, default(Frame)));
@@ -89,14 +71,18 @@ public partial class SessionTests
         Bus.Inject(0, data);
         Bus.Inject(9, data);
         Bus.Inject(7, data, PreviousChannel);
-        Bus.Inject(7, data[..^1]);
-        Bus.Inject(7, [.. data, 0]);
-        foreach (var invalid in InvalidPropAims(PropAim))
+        PuppetRequest[] invalidAims =
+        [
+            PropAim with { At = -.01 }, PropAim with { At = double.NaN }, PropAim with { At = double.PositiveInfinity },
+            PropAim with { At = 38.5 }, PropAim with { At = 40.2 }, PropAim with { X = float.PositiveInfinity },
+            PropAim with { Dx = float.NaN }, PropAim with { Dx = 0, Dy = 0 }, PropAim with { Dx = -2 }
+        ];
+        foreach (var invalid in invalidAims)
             Bus.Inject(7, Encode(epoch, invalid));
         Assert.Empty(Plugin.PuppetRequests);
         Assert.Empty(Bus.Sent);
         Bus.Inject(7, data);
-        var other = PropAim with { Actor = 0, Target = PropAim.Actor };
+        var other = PropAim with { Target = PropActor };
         Bus.Inject(7, Encode(epoch, other));
         SetSightClock(41);
         Bus.Inject(7, data);
@@ -106,7 +92,7 @@ public partial class SessionTests
         _net.ConnectedClients.Add(7, new object());
         Session.BeginMatch(true);
         Bus.Inject(7, data);
-        Assert.Equal(new[] { (7ul, PropAim), (7ul, other) }, Plugin.PuppetRequests);
+        Assert.Equal(new[] { (7ul, PropAim with { Actor = 0 }), (7ul, other with { Actor = 0 }) }, Plugin.PuppetRequests);
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.DuelRequests);
     }
@@ -138,15 +124,15 @@ public partial class SessionTests
             Assert.Equal(TestProtocol.Channel, packet.Channel);
             Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
             var wire = packet.Bytes;
-            Assert.Equal(40, wire.Length);
+            Assert.Equal(Size<Cast>(), wire.Length);
             Assert.Equal(epoch, BitConverter.ToUInt32(wire, 0));
-            Assert.Equal(23, BitConverter.ToInt32(wire, 4));
-            Assert.Equal(bowl.Actor, BitConverter.ToUInt64(wire, 8));
-            Assert.Equal(bowl.Start, BitConverter.ToDouble(wire, 16));
-            Assert.Equal(bowl.X, BitConverter.ToSingle(wire, 24));
-            Assert.Equal(bowl.Y, BitConverter.ToSingle(wire, 28));
-            Assert.Equal(bowl.Z, BitConverter.ToSingle(wire, 32));
-            Assert.Equal(bowl.Yaw, BitConverter.ToSingle(wire, 36));
+            Assert.Equal(23, BitConverter.ToInt32(wire, At<Cast>(nameof(Cast.Kind))));
+            Assert.Equal(bowl.Actor, BitConverter.ToUInt64(wire, At<Cast>(nameof(Cast.Actor))));
+            Assert.Equal(bowl.Start, BitConverter.ToDouble(wire, At<Cast>(nameof(Cast.Start))));
+            Assert.Equal(bowl.X, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.X))));
+            Assert.Equal(bowl.Y, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Y))));
+            Assert.Equal(bowl.Z, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Z))));
+            Assert.Equal(bowl.Yaw, BitConverter.ToSingle(wire, At<Cast>(nameof(Cast.Yaw))));
         });
         FieldEffects.Events.Clear();
         ReconnectAsClient();

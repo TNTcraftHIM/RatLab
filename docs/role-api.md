@@ -1,6 +1,6 @@
 # 职业接口设计稿
 
-**状态：第四版设计稿，还没有写成代码。** 老鼠和厨师一起开，自带的 20 个职业全部搬上来。前三版由 AG 只看稿子试写七个职业、codex 评估、另一名代理独立审过全部源码，三方的意见都收在这一版里。定稿以后，对外的说明写进[扩展教程](modding.md)和[接口说明](api.md)，这一页只留决定和理由。
+**状态：第四版，步骤 1～4 的地基已经写成代码，还没进过游戏。** 老鼠和厨师一起开，自带的 20 个职业全部搬上来。萨满已经搬完，其余照[搬一个内置职业](#搬一个内置职业)做。前三版由 AG 只看稿子试写七个职业、codex 评估、另一名代理独立审过全部源码，三方的意见都收在这一版里。定稿以后，对外的说明写进[扩展教程](modding.md)和[接口说明](api.md)，这一页只留决定和理由。
 
 房主定的方向是[职业接口首发就开放，协议、接口、界面和设置一起统一](decisions.md)。
 
@@ -78,7 +78,7 @@ internal sealed class PepperLogic : RoleLogic
 | --- | --- |
 | 职业名 `pepper`、数值键 `block` | 小写字母、数字和连字符，数值不能叫 `key`、`use`、`tip`。地基把职业名拼成 `插件 GUID.名字` 作为编号，不同插件不会撞名。发布后别改，原因见[字段怎么分层](#字段怎么分层) |
 | 词表 | 嵌入资源名 `RatLab.pepper.tsv`。要有 `pepper`（名字）、`pepper.use`（动作说明）和每个数值的 `pepper.键名`。`pepper.tip` 可以不写。写法见[多语言示例](localization.md#给扩展作者的最小例子) |
-| 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
+| 文案里的数字 | 写 `{key}`、`{cooldown}`、`{block}` 这样的名字，地基填当前按键和本局数值，`Say` 的文字也会填。`{key}` 是技能键，别的键写游戏的输入名：`{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`。`职业名` 和 `职业名.` 开头的行登记时逐行查，写了填不出来的名字就报错。不用序号，少一项也不会错位。设置页和文案显示的都是除以 `scale` 之后的数。百分比写成 `+{boost}%`，代码里自己除以 100 |
 | 图标 | 嵌入资源名 `RatLab.pepper.png`，64×64，透明底。没有或读不出来就用爪印，日志写一行 |
 
 ## 公开的类型
@@ -190,6 +190,8 @@ public abstract class RoleView                      // 本人电脑上的手感�
     protected virtual string Blocked() => null;         // 自己的限制，返回原因的词表键
     protected virtual string Hint() => null;            // 换掉默认的按键说明，返回词表键
     protected virtual string Status() => null;          // 换掉右侧默认的倒计时，直接写文字
+    protected virtual float? Fill() => null;            // 技能条填多满，0 到 1，超出按最近的一头算。null 就按默认画
+    protected virtual bool Glow() => Active;            // 技能条要不要亮成金色
 }
 
 public readonly struct RoleUse                      // 一次按键
@@ -219,7 +221,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 - 通知里要提到别人，就把游戏自带的 `NetworkObjectReference` 放进数据。`OwnerId` 只表示谁的职业发的。
 - 每名玩家每局拿到新的 `Logic` 和 `View`。状态写成普通字段，下一局自然清空。构造函数里还读不到 `Player` 和数值，准备工作写在 `OnStart`。
 - `Target` 由本人选，因为只有本人的画面知道准星下是谁。地基每帧问一次，用来亮轮廓和写名字，按下那一刻把它发给房主。房主只核对这一个还合不合格，不重新选，规则写在 `OnUse` 里。`NetworkObject` 是 Unity 联机库 `Unity.Netcode` 里的类型。
-- `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个。放逐者、枪手、塔罗师和傀儡师都要用，所以公开。
+- `Nearest` 找准星周围几度以内、几米以内、看得见又合格的玩家，取夹角最小的那个，跳过 `Away` 的人。夹角从镜头量，距离从自己的身体量。放逐者、枪手、塔罗师和傀儡师都要用，所以公开。
 - `Send` 给按键以外的操作用，比如枪手开枪、内鬼报点时的镜头。内容由作者在 `OnReceive` 里核对。
 
 **不公开的部分。** 局次编号、连接收发、抽签过程、别人抽到了什么、技能条的坐标和颜色都不公开。缺入口就发 Issue。以后加一个成员不会弄坏已有的插件，删一个会。
@@ -320,7 +322,7 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 外部代码抛出异常时，地基记下插件和职业编号，按上面第 8 条收尾，让这名玩家本局变成没有职业的鼠或厨师，对局继续。`View` 和 `Received` 出错只停那台电脑上这个职业的画面，本局不再重试。只在调用外部代码的那一个入口接住，自己的代码不加这层。挡的是真会出的事：现在房主每帧先跑职业再发状态，哪个职业在这里抛错，后面的发送就停了，一秒多以后**所有人**的技能条都会消失。
 
-登记时查一次：职业名和数值键的格式、重名、词表缺不缺必需的键、数值范围、主动职业有没有 `Logic`，还有插件 GUID 有没有超过 64 个字符。大厅清单不收更长的 GUID，超了它的职业永远抽不到。全部查完才登记，不对就在启动时报错，不会留下半页设置，也不拖到开局。登记时复制一份，之后再改 `RoleInfo` 不生效。
+登记时查一次：职业名和数值键的格式、重名、词表缺不缺必需的键、文案里的 `{名字}` 填不填得出来、数值范围、主动职业有没有 `Logic`，还有插件 GUID 有没有超过 64 个字符。大厅清单不收更长的 GUID，超了它的职业永远抽不到。全部查完才登记，不对就在启动时报错，不会留下半页设置，也不拖到开局。登记时复制一份，之后再改 `RoleInfo` 不生效。
 
 ### 首发前必须定下来的
 
@@ -343,13 +345,15 @@ public readonly struct RoleSignal                   // 收到的一次通知
 
 | 部件 | 谁画 | 作者能给什么 |
 | --- | --- | --- |
-| 技能条 | 地基 | 图标和名字。绿色能用，金色正在生效并倒数，灰色不能用并写出原因 |
+| 技能条 | 地基 | 图标和名字。绿色能用，金色正在生效并倒数，灰色不能用并写出原因。条不表示时间时用 `Fill` 写填多满，用 `Glow` 写何时变金色 |
 | 开局教学 | 地基 | `.use` 和可选的 `.tip` 两行 |
 | 自己的结果提示 | 地基，左下 | `Say(词表键)`，按收到的人的语言显示 |
 | 技能条上的文字 | 地基 | `Blocked` 写不能用的原因，`Hint` 换按键说明，`Status` 写右侧的短数字 |
 | 场景里的效果 | 作者自己做 | 粒子、模型和声音随意 |
 
-位置和颜色照[对局里的提醒](standards.md#界面)。被动职业也有技能条，常亮，不写按键。
+位置和颜色照[对局里的提醒](standards.md#界面)。
+
+被动职业也有技能条，不写按键，挡住它的情形照样让条变灰。它写了 `Status` 就一直用自己的文字，被抱住和不能行动时也留着，没写才由地基写原因。
 
 现有画面里还有几处重复要一起收掉。7 种常用颜色一共写了 18 遍，改用一张 `Palette` 表。技能条里按职业写的分支全部拿掉，每个职业在自己的 `View` 里说要显示什么，位置和颜色仍由地基定。
 
@@ -424,6 +428,40 @@ public readonly struct RoleSignal                   // 收到的一次通知
 决斗、闯关和猜碗里对手的操作仍走我们自己的消息。外部作者做这类小游戏时，同样可以用游戏自带的消息接口。
 
 **玩法不变。** 数值、文案和手感照旧，只有「什么时候不能放」那张表里加粗的几格会变。
+
+### 搬一个内置职业
+
+照[萨满](../src/RatLab.Advanced/Rats/Shaman.cs)抄。一个职业一个分支，从 `claude/next-57` 开，搬完就并回去。并之前先取最新的，第 2～4 步大家都会碰同几个文件。
+
+1. **新建一个文件**，老鼠放 `src/RatLab.Advanced/Rats/`，厨师放 `Chefs/`。命名空间仍是 `RatLab.Advanced`，目录会自动编译，练习房也是。
+   - `RoleLogic` 上写一个带 `[BuiltInRole]` 的 `static RoleInfo Info`。厨师要写 `Side = RoleSide.Chef`。
+   - 登记名是枚举成员的小写，`Job.Shaman` 写 `"shaman"`。写错了就对不上旧编号，别处的 `Job.Shaman` 全部失灵。
+   - `Duty`、`MinRats`、`Repeatable`、按键、情形和默认值照抄原来的。`AllowWhile` 按[上面那张表](#什么时候不能放)填。
+   - 有自己的提示、目标或加速才写 `RoleView`。
+2. **词表** `Text/<名>.tsv`。从 `roles`、`choice`、`intro`、`settings`、`hud` 把它的行剪过来，只给它用的才剪。
+   - 键名是 `<名>`、`<名>.use`、`<名>.tip` 和每个数值的 `<名>.<键名>`，其余写成 `<名>.xxx`。
+   - `{0}` 换成名字：技能键 `{key}`，别的键 `{Sprint}` 这类[输入名](#作者要写什么)，数值 `{键名}`，厨师通用冷却 `{cooldown}`。
+3. **抽签**。删掉 `Rules/JobDraw.cs` 里 `Unported` 或 `UnportedStyles` 的那一行，在 `tests/RatLab.Tests/Roles/PortedRoles.cs` 加一行。两边都写着，启动时会报重复。
+4. **删旧分支**。搜 `Job.<名>` 或 `ChefStyle.<名>`，把地基已经接管的删掉：
+   - 触发和冷却：`Jobs.TryUse`、`Jobs.Energy`、`ChefSkills.Begin`、`ChefSkills.RequiresAim`、`Cooldowns`
+   - 按键和瞄准：`LocalView`，还有 `Network/Session.Roles.cs` 的 `OnPress`、`OnSend` 里它的那一支。那里会先把旧编号转给旧入口，不删 `OnUse` 就收不到按键。欺诈师、塔罗师、傀儡师、枪手和放逐者连 `RequestAimed`、`RequestTarot`、`RequestPuppet`、`RequestDuel` 里对应的一起删
+   - 技能条、教学、三选一：`NativeHud`、`RoleIntro`、`ChefChoiceHud`
+   - 设置：`SkillOptions` 里的滑条
+   - 别的职业问到它的地方先留着，枚举成员也先留着，全部搬完再一起删。
+5. **技能本体不重写**，在 `OnUse` 里调原来的函数，返回有没有放成。只改这几处：
+   - 滑条搬走后，`Tuning.Current.X` 永远是默认值。原函数读到它的，改成从参数收 `Number(...)`。`Tuning` 和 `SkillRanges` 里的字段先留着，删了会改联机格式。
+   - 原函数里开始冷却的代码删掉，放成后地基自己计时。要加时、减时就改 `Wait`，要提前收招调 `Stop()`。
+   - 收尾写在 `OnStop` 和 `OnEnd`，断线、换职业和对局结束都会走到。
+   - 已有的特效广播（`EffectKind`）照旧，不用改成 `SignalAll`。
+6. **把人拉走的职业**，也就是通灵师、傀儡师、枪手、放逐者和赌徒，在 `RoleLogic` 里对每个被拉走的身体调 `Occupy`，还回去时调 `Release`。不要在里面用 `Round.Occupy`，那是给别的模组的，地基会当成别人拉走了你，当场收招。调好后从 `RatStatus.PulledAway` 删掉对应的一项，那里现在替决斗、放逐、猜碗、替身和离体兜着。不删的话，自己拉走自己也会被当成别人拉的。`Duel.Contains` 连放逐一起算，枪手和放逐者先搬完的那个把它换成另一个自己的判断。
+7. **设置键**。`tests/RatLab.LobbyPair/ReleaseConfigKeys.txt` 删掉 `Rats` 或 `Chef` 和 `Skills` 下的旧行，加上 `<名>` 下的 `Enabled` 和每个数值键，按字节序排。旧设置不迁移，首次公开前可以这样。
+
+容易错的两处：
+
+- `ChefStyle.None` 是 5，0 是循声者。别拿 0 或 `default` 当「没有流派」。
+- 被抱着时，允许 `Held` 的职业按一下先试技能，没放成才当作拉扯。所以 `OnUse` 没放成一定要返回 `false`。
+
+**要查什么。** 先跑 `./eng/check-managed.ps1`、`python -B eng/check.py` 和 `dotnet test tests/RatLab.Tests`，合入前跑全。自己的判定能写成不碰 Unity 的函数，就在 `tests/RatLab.Tests` 加一条。搬之前和搬之后各对一遍：默认值和范围、冷却从哪一刻算、每种情形能不能放、没放成进不进冷却、提前收招剩多少冷却、技能条和教学的原文。进游戏看过的和只读过代码的分开写。
 
 ## 内部怎么接
 

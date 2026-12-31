@@ -1,7 +1,9 @@
 using System;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using RatLab.Advanced;
+using Unity.Netcode;
 using Xunit;
 
 namespace RatLab.Tests;
@@ -33,12 +35,11 @@ public class RosterTests
     }
 
     [Fact]
-    public void TheVersionedChannelUsesTheSameFrameLayoutForRolesAndRoundEnd()
+    public void TheVersionedChannelKeepsItsPhaseAndCueCodes()
     {
         Assert.Equal("ratlab.advanced." + BuildInfo.Version, Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.Equal("ratlab.advanced.v53", TestProtocol.PreviousChannel);
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
         Assert.Equal(2, (int)Phase.Tasks);
@@ -55,102 +56,52 @@ public class RosterTests
         Assert.Equal(cues, Enum.GetValues<Cue>());
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
-        // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(380, Marshal.SizeOf<Frame>());
-        Assert.Equal(384, sizeof(uint) + Unsafe.SizeOf<Frame>());
-        static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
-
-        Offset(0, nameof(Frame.Actor));
-        Offset(8, nameof(Frame.BoostUntil));
-        Offset(16, nameof(Frame.Phase));
-        Offset(20, nameof(Frame.Job));
-        Offset(24, nameof(Frame.EscapeLock));
-        Offset(28, nameof(Frame.Wait));
-        Offset(32, nameof(Frame.GripLock));
-        Offset(36, nameof(Frame.Cooldown));
-        Offset(40, nameof(Frame.Cue));
-        Offset(44, nameof(Frame.Sequence));
-        Offset(48, nameof(Frame.X));
-        Offset(52, nameof(Frame.Y));
-        Offset(56, nameof(Frame.Z));
-        Offset(60, nameof(Frame.CueUntil));
-        Offset(68, nameof(Frame.WispActorPlusOne));
-        Assert.Equal(typeof(ulong), typeof(Frame).GetField(nameof(Frame.WispActorPlusOne))?.FieldType);
-        Offset(76, nameof(Frame.HiddenUntil));
-        Offset(84, nameof(Frame.BreathWait));
-        Offset(88, nameof(Frame.BreathCharge));
-        Offset(92, nameof(Frame.Energy));
-        Offset(96, nameof(Frame.Style));
-        Offset(100, nameof(Frame.Layout));
-        Offset(104, nameof(Frame.Struggle));
-        Assert.Equal(typeof(int), typeof(Frame).GetField(nameof(Frame.Struggle))?.FieldType);
-        Offset(108, nameof(Frame.MoveWait));
-        Offset(112, nameof(Frame.CageSite));
-        Offset(116, nameof(Frame.CloakActor));
-        Offset(124, nameof(Frame.CloakAt));
-        Offset(132, nameof(Frame.Cloak));
-        Offset(133, nameof(Frame.TaskProgress));
-        Assert.Equal(typeof(int), typeof(Frame).GetField(nameof(Frame.TaskProgress))?.FieldType);
-        Offset(137, nameof(Frame.RotationAt));
-        Offset(145, nameof(Frame.Tuning));
-        Offset(213, nameof(Frame.CarryBoost));
-        Offset(214, nameof(Frame.PuppetActor));
-        Offset(222, nameof(Frame.PuppetShell));
-        Offset(230, nameof(Frame.GoalLockUntil));
-        Offset(238, nameof(Frame.MoleOwnerPlusOne));
-        Offset(246, nameof(Frame.HuntUntil));
-        Offset(254, nameof(Frame.HuntTier));
-        Offset(255, nameof(Frame.TrapMeters));
-        Offset(259, nameof(Frame.Features));
-        Offset(260, nameof(Frame.Duel));
-        Offset(326, nameof(Frame.Exile));
-        Offset(371, nameof(Frame.GunRecallUntil));
-        Assert.Equal(typeof(double), typeof(Frame).GetField(nameof(Frame.GunRecallUntil))?.FieldType);
-        Offset(379, nameof(Frame.CageMultiplier));
-        Assert.Equal(typeof(byte), typeof(Frame).GetField(nameof(Frame.CageMultiplier))?.FieldType);
-
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
         OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage, OvenProgress.Done };
         Assert.Equal(tasks, Enum.GetValues<OvenProgress>());
         for (int code = 0; code < tasks.Length; code++)
             Assert.Equal(code, (int)tasks[code]);
-
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
-        Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
     }
 
     [Fact]
-    public void RoleAndTaskMessagesUseDistinctPackedLayouts()
+    public void EveryMessageBodyIsPackedWithoutGaps()
     {
-        static void Layout<T>(int bytes, params (string Name, int Offset)[] fields) where T : unmanaged
+        // NGO 直接复制托管内存，模拟传输按 Marshal 布局读写。字段之间不留空，两种写法才是同一串字节。
+        static int Packed(Type type)
         {
-            Assert.Equal(bytes, sizeof(uint) + Unsafe.SizeOf<T>());
-            Assert.Equal(bytes, sizeof(uint) + Marshal.SizeOf<T>());
-            foreach (var field in fields)
-                Assert.Equal(field.Offset, Marshal.OffsetOf<T>(field.Name).ToInt32());
+            if (type.IsEnum)
+                type = Enum.GetUnderlyingType(type);
+            if (type.IsPrimitive)
+                return Marshal.SizeOf(type);
+            int size = 0;
+            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                Assert.Equal(size, Marshal.OffsetOf(type, field.Name).ToInt32());
+                size += Packed(field.FieldType);
+            }
+            Assert.Equal(size, Marshal.SizeOf(type));
+            return size;
         }
-        Layout<CareRequest>(30, (nameof(CareRequest.Actor), 0), (nameof(CareRequest.Target), 8),
-            (nameof(CareRequest.Start), 16), (nameof(CareRequest.Action), 24), (nameof(CareRequest.Detail), 25));
-        Layout<SnareRequest>(17, (nameof(SnareRequest.Actor), 0), (nameof(SnareRequest.Turn), 8),
-            (nameof(SnareRequest.Direction), 12));
-        Layout<CageReport>(21, (nameof(CageReport.Actor), 0), (nameof(CageReport.Door), 8),
-            (nameof(CageReport.Result), 16));
-        Layout<PuppetRequest>(52, (nameof(PuppetRequest.Actor), 0), (nameof(PuppetRequest.Target), 8),
-            (nameof(PuppetRequest.At), 16), (nameof(PuppetRequest.X), 24), (nameof(PuppetRequest.Y), 28),
-            (nameof(PuppetRequest.Z), 32), (nameof(PuppetRequest.Dx), 36), (nameof(PuppetRequest.Dy), 40),
-            (nameof(PuppetRequest.Dz), 44));
-        Layout<TarotRequest>(28, (nameof(TarotRequest.Caster), 0), (nameof(TarotRequest.Target), 8),
-            (nameof(TarotRequest.At), 16));
-        Layout<TarotResult>(39, (nameof(TarotResult.Caster), 0), (nameof(TarotResult.Target), 8),
-            (nameof(TarotResult.Until), 16), (nameof(TarotResult.Card), 24), (nameof(TarotResult.Reveal), 25),
-            (nameof(TarotResult.Partner), 26), (nameof(TarotResult.ShareDelta), 34));
-        Assert.Equal(typeof(ulong), typeof(TarotResult).GetField(nameof(TarotResult.Partner))?.FieldType);
-        Assert.Equal(typeof(sbyte), typeof(TarotResult).GetField(nameof(TarotResult.ShareDelta))?.FieldType);
-        Layout<GambleReady>(16, (nameof(GambleReady.Turn), 0), (nameof(GambleReady.Actor), 4));
-        Layout<GambleNotice>(54, (nameof(GambleNotice.Turn), 0), (nameof(GambleNotice.Until), 4),
-            (nameof(GambleNotice.Actor), 12), (nameof(GambleNotice.Side), 20), (nameof(GambleNotice.Bowl), 21),
-            (nameof(GambleNotice.Result), 22), (nameof(GambleNotice.Left), 26), (nameof(GambleNotice.Middle), 34),
-            (nameof(GambleNotice.Right), 42));
+        static void Body<T>() where T : unmanaged, INetworkSerializeByMemcpy => Assert.Equal(Unsafe.SizeOf<T>(), Packed(typeof(T)));
+        Body<StateMessage>();
+        Body<TaskFrame>();
+        Body<Tuning>();
+        Body<Cast>();
+        Body<GambleNotice>();
+        Body<TarotResult>();
+        Body<PressMessage>();
+        Body<MoleView>();
+        Body<ExileReport>();
+        Body<GambleReady>();
+        Body<CareRequest>();
+        Body<SnareRequest>();
+        Body<CageReport>();
+        Body<ScoutSignal>();
+    }
+
+    [Fact]
+    public void CardAndGambleCodesKeepTheirOrder()
+    {
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(TarotCard)));
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(GambleSide)));
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(GambleResult)));
@@ -165,35 +116,7 @@ public class RosterTests
     }
 
     [Fact]
-    public void TaskFrameIsThirtyThreeBytesIncludingTheEpoch()
-    {
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<TaskFrame>());
-        Assert.Equal(29, Marshal.SizeOf<TaskFrame>());
-        Assert.Equal(33, sizeof(uint) + Unsafe.SizeOf<TaskFrame>());
-        static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<TaskFrame>(field).ToInt32());
-        Offset(0, nameof(TaskFrame.Phase));
-        Offset(4, nameof(TaskFrame.Actor));
-        Offset(12, nameof(TaskFrame.Layout));
-        Offset(16, nameof(TaskFrame.TaskProgress));
-        Offset(20, nameof(TaskFrame.GoalLockUntil));
-        Offset(28, nameof(TaskFrame.Features));
-    }
-
-    [Fact]
-    public void ScoutSightIsTwentyNineBytesIncludingTheEpoch()
-    {
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<ScoutSignal>());
-        Assert.Equal(25, Marshal.SizeOf<ScoutSignal>());
-        Assert.Equal(29, sizeof(uint) + Unsafe.SizeOf<ScoutSignal>());
-        Assert.Equal(0, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.Chef)).ToInt32());
-        Assert.Equal(8, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.Rat)).ToInt32());
-        Assert.Equal(16, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.SampledAt)).ToInt32());
-        Assert.Equal(24, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.Seen)).ToInt32());
-        Assert.Equal(typeof(byte), typeof(ScoutSignal).GetField(nameof(ScoutSignal.Seen))?.FieldType);
-    }
-
-    [Fact]
-    public void ExileStateAndReportHaveDistinctFixedWireLayouts()
+    public void ExileCodesKeepTheirOrder()
     {
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(ExileKind)));
         ExileKind[] kinds = { ExileKind.None, ExileKind.Rope, ExileKind.Order };
@@ -206,80 +129,21 @@ public class RosterTests
         Assert.Equal(events, Enum.GetValues<ExileEvent>());
         for (int i = 0; i < events.Length; i++)
             Assert.Equal(i, (int)events[i]);
-
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<ExileState>());
-        Assert.Equal(45, Marshal.SizeOf<ExileState>());
-        Assert.Equal(45, Unsafe.SizeOf<ExileState>());
-        static void State(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<ExileState>(field).ToInt32());
-        State(0, nameof(ExileState.Kind));
-        State(1, nameof(ExileState.Seed));
-        State(5, nameof(ExileState.Chef));
-        State(13, nameof(ExileState.Rat));
-        State(21, nameof(ExileState.Until));
-        State(29, nameof(ExileState.RatX));
-        State(33, nameof(ExileState.RatY));
-        State(37, nameof(ExileState.RatZ));
-        State(41, nameof(ExileState.RatYaw));
-
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<ExileReport>());
-        Assert.Equal(18, Marshal.SizeOf<ExileReport>());
-        Assert.Equal(22, sizeof(uint) + Unsafe.SizeOf<ExileReport>());
-        static void Report(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<ExileReport>(field).ToInt32());
-        Report(0, nameof(ExileReport.Rat));
-        Report(8, nameof(ExileReport.Until));
-        Report(16, nameof(ExileReport.Event));
-        Report(17, nameof(ExileReport.Misses));
     }
 
     [Fact]
-    public void DuelPhasesStateAndRequestMatchV28()
+    public void DuelPhasesKeepTheirOrder()
     {
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(DuelPhase)));
         DuelPhase[] phases = { DuelPhase.None, DuelPhase.Active, DuelPhase.Won, DuelPhase.Lost, DuelPhase.Cancelled };
         Assert.Equal(phases, Enum.GetValues<DuelPhase>());
         for (int code = 0; code < phases.Length; code++)
             Assert.Equal(code, (int)phases[code]);
-
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<DuelState>());
-        Assert.Equal(66, Marshal.SizeOf<DuelState>());
-        Assert.Equal(66, Unsafe.SizeOf<DuelState>());
-        static void State(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<DuelState>(field).ToInt32());
-        State(0, nameof(DuelState.Phase));
-        State(1, nameof(DuelState.Chef));
-        State(9, nameof(DuelState.Rat));
-        State(17, nameof(DuelState.Gun));
-        State(25, nameof(DuelState.Until));
-        State(33, nameof(DuelState.ChefX));
-        State(37, nameof(DuelState.ChefY));
-        State(41, nameof(DuelState.ChefZ));
-        State(45, nameof(DuelState.ChefYaw));
-        State(49, nameof(DuelState.RatX));
-        State(53, nameof(DuelState.RatY));
-        State(57, nameof(DuelState.RatZ));
-        State(61, nameof(DuelState.RatYaw));
-        State(65, nameof(DuelState.Ammo));
-
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<DuelRequest>());
-        Assert.Equal(41, Marshal.SizeOf<DuelRequest>());
-        Assert.Equal(45, sizeof(uint) + Unsafe.SizeOf<DuelRequest>());
-        static void Request(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<DuelRequest>(field).ToInt32());
-        Request(0, nameof(DuelRequest.Target));
-        Request(8, nameof(DuelRequest.X));
-        Request(12, nameof(DuelRequest.Y));
-        Request(16, nameof(DuelRequest.Z));
-        Request(20, nameof(DuelRequest.Dx));
-        Request(24, nameof(DuelRequest.Dy));
-        Request(28, nameof(DuelRequest.Dz));
-        Request(32, nameof(DuelRequest.Shot));
-        Request(33, nameof(DuelRequest.Until));
     }
 
     [Fact]
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(68, Marshal.SizeOf<Tuning>());
-        Assert.Equal(68, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
@@ -346,7 +210,7 @@ public class RosterTests
     }
 
     [Fact]
-    public void CastCodesAreContiguousAndThePacketLayoutIsUnchanged()
+    public void CastCodesAreContiguous()
     {
         EffectKind[] kinds = { EffectKind.Rat, EffectKind.Scarecrow, EffectKind.Swapped, EffectKind.Swapping,
             EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
@@ -359,15 +223,5 @@ public class RosterTests
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);
-        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
-        Assert.Equal(36, Marshal.SizeOf<Cast>());
-        Assert.Equal(40, sizeof(uint) + Unsafe.SizeOf<Cast>());
-        Assert.Equal(0, Marshal.OffsetOf<Cast>(nameof(Cast.Kind)).ToInt32());
-        Assert.Equal(4, Marshal.OffsetOf<Cast>(nameof(Cast.Actor)).ToInt32());
-        Assert.Equal(12, Marshal.OffsetOf<Cast>(nameof(Cast.Start)).ToInt32());
-        Assert.Equal(20, Marshal.OffsetOf<Cast>(nameof(Cast.X)).ToInt32());
-        Assert.Equal(24, Marshal.OffsetOf<Cast>(nameof(Cast.Y)).ToInt32());
-        Assert.Equal(28, Marshal.OffsetOf<Cast>(nameof(Cast.Z)).ToInt32());
-        Assert.Equal(32, Marshal.OffsetOf<Cast>(nameof(Cast.Yaw)).ToInt32());
     }
 }

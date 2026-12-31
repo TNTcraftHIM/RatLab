@@ -24,7 +24,9 @@ internal static partial class Scenarios
         }
         StartDuelRound(3, bot: true);
         Require(Last(Chef).Style == ChefStyle.None, "a bot cannot draw Exiler");
-        CheckChallengeAim(ChefStyle.Exile);
+        CheckExileAim();
+        CheckExileRing();
+        CheckExilePoison();
         CheckExileRope();
         CheckExileOrder();
         CheckExileSettings();
@@ -74,6 +76,200 @@ internal static partial class Scenarios
             "a malformed deadline does not remove cage sites");
     }
 
+    // The guest only reports where it looks. The host finds the spot and decides who touches the ring.
+    private static void CheckExileAim()
+    {
+        bool floor = UiProbe.AllowSceneEffect;
+        UiProbe.AllowSceneEffect = true;
+        StartDuelRound(3);
+        Require(Last(Chef).Style == ChefStyle.Exile, "the aim check uses the intended host-selected chef style");
+        AsGuest(Chef, messages =>
+        {
+            AimAt(ChefHome + new Vector3(0, 1.6f, 4));
+            void Aim(bool lands, string reason, params Collider[] objects)
+            {
+                GunRange.Objects = objects;
+                int sent = messages.Sent.Count;
+                PressShift();
+                Require(messages.Sent.Count == sent + (lands ? 1 : 0) &&
+                    (!lands || messages.Sent.Last().Bytes.SequenceEqual(DuelPacket(0, style: ChefStyle.Exile))), reason);
+            }
+
+            // Obstruction is a 0.2 m sphere, so the crosshair meets it that much sooner.
+            Aim(true, "a surface just inside twelve meters takes the ring", Obstruction(12.1f));
+            Aim(false, "nothing within twelve meters leaves nowhere to put the ring", Obstruction(12.3f));
+            Aim(true, "a wall in front of the crosshair drops the ring at its foot", Obstruction(2));
+            UiProbe.AllowSceneEffect = false;
+            Aim(false, "a wall without floor below it cannot take the ring", Obstruction(2));
+            UiProbe.AllowSceneEffect = true;
+        });
+        UiProbe.AllowSceneEffect = floor;
+    }
+
+    private static void CheckExileRing()
+    {
+        bool floor = UiProbe.AllowSceneEffect;
+        UiProbe.AllowSceneEffect = true;
+        const int cooldown = 45;
+        void Physics60() => Invoke(_advanced, "FixedUpdate");
+        // The wall two meters ahead of a level crosshair puts the ring on open floor, away from every rat.
+        Vector3 Drop(out int sent)
+        {
+            AimAt(ChefHome + new Vector3(0, 1.6f, 4));
+            GunRange.Objects = new[] { Obstruction(2) };
+            sent = Bus.Sent.Count;
+            Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
+            var lit = Effects(sent, EffectKind.ExileRing);
+            double until = Net.ServerTime.Time + Tuning.Defaults.ExileStayTenths / 10d;
+            Require(lit.Select(m => m.Id).OrderBy(id => id).SequenceEqual(Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId).OrderBy(id => id)) &&
+                lit.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Yaw == ExileRingSignal.Lit && m.Cast.Start == until) &&
+                Last(Chef).Exile.Empty && Last(Chef).Wait == cooldown, "an empty ring lights up for everyone and starts the cooldown at once");
+            var at = new Vector3(lit[0].Cast.X, lit[0].Cast.Y, lit[0].Cast.Z);
+            Require(at.x == ChefHome.x && at.y == 0 && at.z > ChefHome.z + 1.5f && at.z < ChefHome.z + 2 &&
+                UiProbe.ExileRings.Last() == (Chef.NetworkObjectId, until, at, ExileRingSignal.Lit),
+                "the ring lies on the floor in front of the wall and the host draws the same one");
+            return at;
+        }
+        void Open() => OpenWithSkills(() => StartDuelRound(3), (nameof(Tuning.ChefCd), cooldown));
+
+        Open();
+        GunRange.Objects = Array.Empty<Collider>();
+        int before = Bus.Sent.Count;
+        Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
+        Require(Bus.Sent.Count == before && Last(Chef).Wait == 0, "no surface in range costs nothing");
+
+        // A ring is ExileRingTenths rat widths across and one touched edge is enough, so a rat reaches it from 1.5 widths away.
+        const float body = .1f;
+        float reach = (Tuning.Defaults.ExileRingTenths / 10f + 1) * body;
+        var spot = Drop(out int sent);
+        var witness = Effects(sent, EffectKind.ExileRing).Single(m => m.Id == Fighter.OwnerClientId).Bytes;
+        var opening = Snapshot(Fighter);
+        Tick(Time.time + .25f);
+        void Step(string reason)
+        {
+            Physics60();
+            Require(Last(Chef).Exile.Empty && Effects(sent, EffectKind.ExileRing).All(m => m.Cast.Yaw == ExileRingSignal.Lit), reason);
+        }
+        var walker = Runner.CharacterController.transform;
+        walker.position = spot + new Vector3(reach + .01f);
+        Step("a rat just outside the ring stays");
+        walker.position = spot + new Vector3(reach - .01f);
+        Runner.caged = true;
+        Step("a caged rat stays");
+        Runner.caged = false;
+        Physics.Wall = true;
+        Step("a rat behind a wall stays");
+        Physics.Wall = false;
+        var item = CarryForMove(Runner, 8874);
+        item.OwnerClientId = Scout.OwnerClientId;
+        Step("a rat whose item still belongs to someone else stays");
+        Require(item.HeldBy == Runner && item.Drops == 0, "and it keeps the item");
+        item.OwnerClientId = Runner.OwnerClientId;
+        Physics60();
+        var taken = Effects(sent, EffectKind.ExileRing).Where(m => m.Cast.Yaw == ExileRingSignal.Taken).ToArray();
+        var state = Last(Chef).Exile;
+        Require(taken.Length == Net.ConnectedClientsIds.Count - 1 && taken.All(m => m.Cast.Start == Net.ServerTime.Time) &&
+            state.Rat == Runner.NetworkObjectId && new Vector3(state.RatX, state.RatY, state.RatZ) == walker.position &&
+            item.HeldBy != Runner && Last(Chef).Wait == cooldown - .25f, "the first rat to touch the edge is taken from where it stands at full cooldown");
+        int settled = Bus.Sent.Count;
+        Tick(Time.time + .25f);
+        Physics60();
+        Require(Effects(settled, EffectKind.ExileRing).Length == 0, "a ring that took a rat never reports itself empty");
+
+        AsGuest(Fighter, messages =>
+        {
+            int rings = UiProbe.ExileRings.Count;
+            messages.Inject(Scout.OwnerClientId, witness);
+            foreach (var (field, bytes) in new[] { (nameof(Cast.Start), BitConverter.GetBytes(double.NaN)),
+                (nameof(Cast.X), BitConverter.GetBytes(float.NaN)), (nameof(Cast.Yaw), BitConverter.GetBytes(3f)) })
+            {
+                var bad = (byte[])witness.Clone();
+                bytes.CopyTo(bad, At<Cast>(field));
+                messages.Inject(0, bad);
+            }
+            Require(UiProbe.ExileRings.Count == rings, "peer and malformed rings never reach the scene");
+            messages.Inject(0, witness);
+            Require(UiProbe.ExileRings.Count == rings + 1 && UiProbe.ExileRings.Last().Point == spot, "the other rats see the ring where the host put it");
+        }, opening);
+
+        Open();
+        spot = Drop(out sent);
+        Tick(Time.time + Tuning.Defaults.ExileStayTenths / 10f);
+        Runner.CharacterController.transform.position = spot;
+        Physics60();
+        Physics60();
+        var empty = Effects(sent, EffectKind.ExileRing).Where(m => m.Cast.Yaw != ExileRingSignal.Lit).ToArray();
+        Require(empty.Length == 1 && empty[0].Id == Chef.OwnerClientId && empty[0].Cast.Yaw == ExileRingSignal.Empty && Last(Chef).Exile.Empty &&
+            Last(Chef).Wait == (cooldown - Tuning.Defaults.ExileStayTenths / 10f) / 2,
+            "a ring nobody touched in time tells only the chef and halves the remaining cooldown once");
+
+        // Nearest first, but never the same seat twice in a row while another rat is free.
+        Open();
+        ulong[] Take(params (RatController Rat, float Offset)[] inside)
+        {
+            Tick(Time.time + cooldown);
+            var seats = inside.Select(entry => entry.Rat.OwnerClientId).ToArray();
+            AimAt(ChefHome + new Vector3(0, 1.6f, 4));
+            foreach (var (rat, offset) in inside)
+                rat.CharacterController.transform.position = new Vector3(ChefHome.x + offset, 0, ChefHome.z + 1.75f);
+            GunRange.Objects = new[] { Obstruction(2) };
+            Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
+            var trial = Last(Chef).Exile;
+            Require(!trial.Empty, "a rat already touching the ring is taken on the press");
+            var picked = inside.Single(entry => entry.Rat.NetworkObjectId == trial.Rat).Rat;
+            Progress(trial, ExileEvent.Entered, sender: picked.OwnerClientId);
+            Progress(trial, ExileEvent.Cancelled, sender: picked.OwnerClientId);
+            Require(Last(Chef).Exile.Empty, "a cancelled trial frees the next ring");
+            return new[] { picked.OwnerClientId };
+        }
+        Require(Take((Fighter, .2f), (Scout, .1f)).Single() == Scout.OwnerClientId, "the rat nearest the center is taken");
+        Require(Take((Fighter, .2f), (Scout, .1f)).Single() == Fighter.OwnerClientId, "the last banished rat is passed over for a free one");
+        Runner.caged = Scout.caged = true;
+        Require(Take((Fighter, .2f)).Single() == Fighter.OwnerClientId, "with no other rat free the same one can go again");
+
+        OpenWithSkills(() => StartDuelRound(3), (nameof(Tuning.ChefCd), cooldown), (nameof(Tuning.ExileStayTenths), 0));
+        AimAt(ChefHome + new Vector3(0, 1.6f, 4));
+        GunRange.Objects = new[] { Obstruction(2) };
+        sent = Bus.Sent.Count;
+        Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
+        Require(Effects(sent, EffectKind.ExileRing).Length == 0, "a ring set to linger for zero seconds never lights up");
+        Physics60();
+        Require(Effects(sent, EffectKind.ExileRing).Single() is { Cast: { Yaw: ExileRingSignal.Empty } } missed && missed.Id == Chef.OwnerClientId &&
+            Last(Chef).Wait == cooldown / 2f, "and settles as empty on the next physics step");
+        GunRange.Objects = null;
+        UiProbe.AllowSceneEffect = floor;
+    }
+
+    // Teammates cannot reach a banished rat, so its trap poison waits until it is back.
+    private static void CheckExilePoison()
+    {
+        StartDuelRound();
+        UiProbe.CoatNextTrap = true;
+        new Mousetrap { NetworkObjectId = 8880 }.Hit(Runner);
+        Tick(Time.time + .5f);
+        var medic = Scout.CharacterController.transform;
+        var home = medic.position;
+        medic.position = RatHome;
+        Runner.Revive.StartInteract(Scout);
+        CareStep(Runner.Revive, 4);
+        medic.position = home;
+        float left = HostTimer("PoisonSeconds").Value - 4;
+        int before = Bus.Sent.Count;
+        var state = Banish(ExileKind.Rope);
+        Progress(state, ExileEvent.Entered);
+        Tick(Time.time + .5f);
+        Require(UiProbe.PoisonLeft(Runner) == left && Doses(before).Length == Net.ConnectedClientsIds.Count - 1 &&
+            Doses(before).All(m => m.Cast.X == left && m.Cast.Y == 1), "banishing a poisoned rat stops its clock for everyone");
+        Tick(Time.time + 10);
+        Require(UiProbe.PoisonLeft(Runner) == left, "no poison time passes in the room");
+        Progress(state, ExileEvent.Cancelled);
+        before = Bus.Sent.Count;
+        Tick(Time.time + .5f);
+        Require(Doses(before).All(m => m.Cast.X == left && m.Cast.Y == 0) && Doses(before).Length != 0, "the clock resumes where it stopped");
+        Tick(Time.time + left);
+        Require(Runner.RatStateVar.Value == RatController.RatState.Dead, "and still kills an untreated rat");
+    }
+
     private static ExileState Banish(ExileKind kind, int seed = 2, int seconds = 30, int cooldown = 5)
     {
         int decisions = 0;
@@ -92,7 +288,7 @@ internal static partial class Scenarios
             if (Chef.IsOwner)
                 PressShift();
             else
-                Bus.Inject(Chef.OwnerClientId, DuelPacket(Runner.NetworkObjectId));
+                Bus.Inject(Chef.OwnerClientId, DuelPacket(0, style: ChefStyle.Exile));
         }
         finally
         {
@@ -103,18 +299,15 @@ internal static partial class Scenarios
         Require(decisions == 1 && state.Kind == kind && state.Seed == seed && frame.Duel.Empty &&
             state.Chef == Chef.NetworkObjectId && state.Rat == Runner.NetworkObjectId &&
             state.Until == Net.ServerTime.Time + seconds && new Vector3(state.RatX, state.RatY, state.RatZ) == RatHome &&
-            frame.Wait == cooldown && frame.Cooldown == cooldown && Last(Scout).Exile.Equals(state),
-            "each accepted aim makes one equal two-way draw and publishes the same deadline and departure");
+            frame.Wait == cooldown && frame.Cooldown == cooldown && DecodeSnapshot(Snapshot(Scout)).Exile.Equals(state),
+            "a ring that lands on a rat makes one equal two-way draw and publishes the same deadline and departure");
         return state;
     }
 
     private static void Progress(ExileState state, ExileEvent action, byte misses = 0, ulong? sender = null)
     {
         var report = new ExileReport { Rat = state.Rat, Until = state.Until, Event = action, Misses = misses };
-        using var packet = new FastBufferWriter(22, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in report);
-        Bus.Inject(sender ?? Runner.OwnerClientId, packet.Data);
+        Bus.Inject(sender ?? Runner.OwnerClientId, ActionPacket(report));
     }
 
     private static void CheckExileRope()
@@ -124,25 +317,12 @@ internal static partial class Scenarios
         Require(Last(Chef).Style == ChefStyle.Exile && !Chef.HeldObject && gun.Pickup.Pickups == 0,
             "drawing Exiler leaves the original gun alone");
         var item = CarryForMove(Runner, 8870);
-        var target = GunTarget(Runner);
-        GunRange.Objects = new[] { target, Obstruction(1) };
-        PressShift();
-        GunRange.Objects = new[] { target };
-        Runner.caged = true;
-        PressShift();
-        Runner.caged = false;
-        item.OwnerClientId = Scout.OwnerClientId;
-        PressShift();
-        Require(Last(Chef).Wait == 0 && Last(Runner).Exile.Empty && item.HeldBy == Runner && item.Drops == 0,
-            "a clear exile target with mismatched item ownership cannot spend the skill or drop the item");
-        item.OwnerClientId = Runner.OwnerClientId;
         var cheese = Chef.HoldCheese(8871);
         PressShift();
         cheese.Drop(Chef);
         Require(Last(Chef).Wait == 0 && Last(Runner).Exile.Empty && item.HeldBy == Runner && item.Drops == 0,
-            "a wall, a caged rat or full hands cannot spend the skill or dislodge an item");
+            "full hands cannot spend the skill or dislodge an item");
 
-        AimAt(target.bounds.center + new Vector3(.20f));
         int sent = Bus.Sent.Count;
         int failures = UiProbe.ExileFailures.Count;
         var state = Banish(ExileKind.Rope);
@@ -270,6 +450,8 @@ internal static partial class Scenarios
     private static void CheckExileOrder()
     {
         StartDuelRound();
+        // The same rat may be taken again only while no other rat is free.
+        Fighter.caged = Scout.caged = true;
         int failures = UiProbe.ExileFailures.Count;
         int sent = Bus.Sent.Count;
         var unconfirmed = Banish(ExileKind.Order);
@@ -372,16 +554,13 @@ internal static partial class Scenarios
 
         StartDuelRound(3);
         sent = Bus.Sent.Count;
-        var request = DuelPacket(Runner.NetworkObjectId);
-        var replacement = GunTarget(Scout);
-        replacement.bounds = Runner.CharacterController.bounds;
-        GunRange.Objects = new[] { replacement };
-        Bus.Inject(Chef.OwnerClientId, request);
-        GunRange.Objects = new[] { GunTarget(Runner), Obstruction(1) };
-        Bus.Inject(Chef.OwnerClientId, request);
+        var request = DuelPacket(0, style: ChefStyle.Exile);
+        var falseEye = (byte[])request.Clone();
+        BitConverter.GetBytes(88f).CopyTo(falseEye, At<PressMessage>(nameof(PressMessage.X)));
+        Bus.Inject(Chef.OwnerClientId, falseEye);
+        Bus.Inject(Scout.OwnerClientId, request);
         Require(Last(Chef).Wait == 0 && Last(Chef).Exile.Empty && Bus.Sent.Count == sent,
-            "the host rejects a substitute body and a wall even after the guest chose the original target");
-        GunRange.Objects = new[] { GunTarget(Runner) };
+            "the host rejects a displaced eye and another player's request even while a rat stands in the aimed spot");
         Banish(ExileKind.Rope);
         Draw();
         Require(UiProbe.ExileRoom, "the rat enters before the chef body changes");
@@ -410,11 +589,11 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             messages.Inject(Scout.OwnerClientId, failure.Bytes);
-            foreach (var (offset, bytes) in new[] { (16, BitConverter.GetBytes(double.NaN)),
-                (24, BitConverter.GetBytes(float.NaN)), (36, BitConverter.GetBytes(1f)) })
+            foreach (var (field, bytes) in new[] { (nameof(Cast.Start), BitConverter.GetBytes(double.NaN)),
+                (nameof(Cast.X), BitConverter.GetBytes(float.NaN)), (nameof(Cast.Yaw), BitConverter.GetBytes(1f)) })
             {
                 var malformed = (byte[])failure.Bytes.Clone();
-                bytes.CopyTo(malformed, offset);
+                bytes.CopyTo(malformed, At<Cast>(field));
                 messages.Inject(0, malformed);
             }
             Require(UiProbe.ExileFailures.Count == failures, "peer and malformed failure messages cannot reach the scene");
@@ -428,12 +607,10 @@ internal static partial class Scenarios
     private static void CheckExileHostRat(bool memory, int errors)
     {
         StartDuelRound(3);
-        AimAt(RatHome + new Vector3(.20f, .12f));
         int sent = Bus.Sent.Count;
         int failures = UiProbe.ExileFailures.Count;
         Request(3, 0);
-        Bus.Inject(3, DuelPacket(Scout.NetworkObjectId));
-        Require(Last(Chef).Wait == 0 && Last(Chef).Exile.Empty, "neither an unaimed command nor a mismatched body can start exile");
+        Require(Last(Chef).Wait == 0 && Last(Chef).Exile.Empty, "an unaimed command cannot start exile");
         var order = Banish(ExileKind.Order, memory ? 2 : 1);
         Draw();
         Runner.TapJump();
@@ -500,10 +677,10 @@ internal static partial class Scenarios
                 var notice = returned.Single();
                 messages.Inject(Scout.OwnerClientId, notice.Bytes);
                 messages.Inject(0, notice.Bytes, TestProtocol.PreviousChannel);
-                foreach (int offset in new[] { 24, 28, 32, 36 })
+                foreach (string field in new[] { nameof(Cast.X), nameof(Cast.Y), nameof(Cast.Z), nameof(Cast.Yaw) })
                 {
                     var bad = (byte[])notice.Bytes.Clone();
-                    BitConverter.GetBytes(1f).CopyTo(bad, offset);
+                    BitConverter.GetBytes(1f).CopyTo(bad, At<Cast>(field));
                     messages.Inject(0, bad);
                 }
                 Require(UiProbe.ExileReturns.Count == seen, "peer and coordinate-bearing win notices cannot reach the HUD");

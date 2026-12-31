@@ -28,3 +28,10 @@ FighterTugs = 6
 HuntSeconds = 7
 HuntSpeed = 19
 HuntPressure = 3
+
+# Roles with their own class read these. The rest still read [Rats] and [Chef].
+[cloak]
+Enabled = false
+
+[listen]
+Enabled = true

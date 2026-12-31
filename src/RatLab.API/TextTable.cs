@@ -41,6 +41,9 @@ public sealed partial class TextTable
     }
 
     internal string Name { get; }
+    internal bool Contains(string key) => _rows.ContainsKey(key);
+    // 每行第一格是键，后面每种语言一格，没翻译的是空的。
+    internal IEnumerable<string[]> Rows => _rows.Values;
 
     private int Column(string language)
     {

@@ -17,7 +17,6 @@ Wildcard = false
 Wisp = false
 Trickster = true
 Fighter = false
-Shaman = false
 Medium = false
 Magician = false
 Puppeteer = true
@@ -42,3 +41,61 @@ PuppetCd = 20
 TricksterCd = 30
 SixDecoyTenths = 30
 SixDecoyBoostSeconds = 3
+
+# Roles with their own class read these. The rest still read [Rats] and [Chef].
+[scout]
+Enabled = false
+
+[glider]
+Enabled = false
+
+[wildcard]
+Enabled = false
+
+[wisp]
+Enabled = false
+
+[trickster]
+Enabled = true
+
+[fighter]
+Enabled = false
+
+[shaman]
+Enabled = false
+
+[medium]
+Enabled = false
+
+[magician]
+Enabled = false
+
+[puppeteer]
+Enabled = true
+
+[tarot]
+Enabled = false
+
+[listen]
+Enabled = true
+
+[scarecrow]
+Enabled = false
+
+[cloak]
+Enabled = false
+
+[shepherd]
+Enabled = false
+
+[hunter]
+Enabled = false
+
+[gunslinger]
+Enabled = false
+
+[exile]
+Enabled = false
+
+[gambler]
+Enabled = false

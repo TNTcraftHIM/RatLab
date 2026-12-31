@@ -6,10 +6,12 @@ namespace RatLab.Advanced;
 internal static class RoleIcons
 {
     internal static void Clear() { }
+    internal static RatLab.API.Icon? Find(string key) => null;
 }
 
 internal static class HudArt
 {
+    internal static string Binding(string action) => "[" + action + "]";
     internal static void ClearOutlinedMaterials() => UiProbe.OutlineClears++;
     public static void Visible(InteractElement row, bool visible) => row.gameObject.SetActive(visible);
     public static void DestroyOwned(AlertMessageElement marker)
@@ -99,9 +101,10 @@ internal static class NativeHud
         UiProbe.OrdinaryHalf = LocalView.OrdinaryHalf;
         UiProbe.ScoutVision = actor is RatController viewer && LocalView.Scouting(viewer, knownInCage);
         GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), Text);
-        using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>(), Allocator.Temp);
+        using var packet = new FastBufferWriter(sizeof(uint) + sizeof(byte) + FastBufferWriter.GetWriteSize<StateMessage>(), Allocator.Temp);
         packet.WriteValueSafe(Session.Epoch);
-        packet.WriteValueSafe(in state);
+        packet.WriteByteSafe((byte)Message.State);
+        packet.WriteValueSafe(new StateMessage(state));
         UiProbe.LocalFrame = packet.Data;
         UiProbe.AnalysisAvailable = Hunt.CanAnalyze;
         UiProbe.AnalysisUsed = Hunt.Analyzed;

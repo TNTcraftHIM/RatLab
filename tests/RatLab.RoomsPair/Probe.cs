@@ -246,6 +246,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var rats = Pool("Roles");
         var chefs = Pool("Styles");
         var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        // A role with its own class has its own section.
+        bool On(string section, string role) => (settings.TryGetEntry<bool>(section, role, out var flag) ||
+            settings.TryGetEntry(role.ToLowerInvariant(), "Enabled", out flag)) && (bool)flag.DefaultValue && flag.Value;
         Require(settings.TryGetEntry<bool>("Match", "Enabled", out var roles) && (bool)roles.DefaultValue && !roles.Value &&
             settings.TryGetEntry<bool>("Match", "Tasks", out var tasks) && (bool)tasks.DefaultValue && !tasks.Value,
             "map fixture explicitly disables both default gameplay switches");
@@ -254,13 +257,11 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
             "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician", "Wisp", "Tarot" }) &&
             Code("Job", "Wisp") == 13 && Code("Job", "Tarot") == 14 &&
-            rats.All(job => settings.TryGetEntry<bool>("Rats", job, out var flag) &&
-                (bool)flag.DefaultValue && flag.Value) &&
+            rats.All(job => On("Rats", job)) &&
             chefs.Length == 8 && new HashSet<string>(chefs).SetEquals(new[] {
                 "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Gambler" }) &&
             Code("ChefStyle", "Gunslinger") == 6 && Code("ChefStyle", "Exile") == 7 && Code("ChefStyle", "Gambler") == 8 &&
-            chefs.All(style => settings.TryGetEntry<bool>("Chef", style, out var flag) &&
-                (bool)flag.DefaultValue && flag.Value),
+            chefs.All(style => On("Chef", style)),
             "eleven mouse jobs and eight chef styles enabled by default, tarot 14 and gambler 8");
         var frame = AdvancedType("Frame");
         var tuning = AdvancedType("Tuning");

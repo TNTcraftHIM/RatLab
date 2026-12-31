@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 from xml.etree import ElementTree
 from brand import role_art, role_mark, switch_defaults, theme
-from budget import load_json, render_budget
+from budget import load_json, own_numbers, own_roles, own_words, render_budget
 from role_cards import ADVANCED, chef_presets, chef_times, load_roster, render_roles, source_value, translations, tuning_defaults
 
 HERE = Path(__file__).resolve().parent
@@ -119,11 +119,19 @@ def settings_index(roster=None, rooms=None, maps=None):
     sliders = {var: (key, label) for var, key, label in re.findall(
         r'(\w+) = new Slider\(config, nameof\(Plugin\.(\w+)\), "([^"]+)"', skills)}
     bindings = re.compile(r'Bind\(nameof\(Tuning\.(\w+)\), "([^"]+)"')
+    own = own_roles()
     for section, kind, prefix, page, keys in (("Rats", "Job", "job", role_pages["Rats"], duties),
                                               ("Chef", "ChefStyle", "style", role_pages["Chefs"], styles)):
         arrays = dict(re.findall(rf'\[{kind}\.(\w+)\] = new\[\]\s*\{{([^}}]+)\}}', skills))
         for key in keys:
             name = roles[prefix + "." + key.lower()][0]
+            # A role with its own class has its own section in the config file, named after the role.
+            if (role := key.lower()) in own:
+                numbers, words = own_numbers(role), own_words(role)
+                add(role, "Enabled", *page, f"{name}（右侧开关）")
+                for number in numbers:
+                    add(role, number, *page, name, words[f"{role}.{number}"][0])
+                continue
             body = arrays.get(key, "")
             note = "右侧开关" if body else "右侧开关，详情仅有说明"
             add(section, key, *page, f"{name}（{note}）")

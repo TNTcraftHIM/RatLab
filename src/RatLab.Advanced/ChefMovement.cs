@@ -132,7 +132,8 @@ internal static class ChefMovement
         bool current = LocalView.TryGetState(chef, out var state);
         if (Reports.Count > 0 && current && state.Style == ChefStyle.Shepherd)
             TickReports(chef);
-        float boost = current ? CloakRules.SpeedPercent(state, chef.NetworkManager.ServerTime.Time) : 0;
+        float boost = !current ? 0 : RoleRuntime.Boost != 0f ? RoleRuntime.Boost * 100f :
+            CloakRules.SpeedPercent(state, chef.NetworkManager.ServerTime.Time);
         if (boost == 0)
         {
             if (chef.IsHoldingItem)

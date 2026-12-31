@@ -9,7 +9,7 @@ namespace RatLab.API;
 
 /// <summary>房主端普通对抗局的生命周期。合作、派对和测试局不会发事件。</summary>
 [HarmonyPatch]
-public static class Round
+public static partial class Round
 {
     private static readonly Dictionary<ulong, int> LastTaunt = new();
     private static GameManager _game;
@@ -120,8 +120,12 @@ public static class Round
         _host = null;
         LastTaunt.Clear();
         Capture.Reset();
+        ClearOccupied();
         Dispatch(nameof(Ended), Ended, handler => handler());
     }
+
+    // 被拉走的身体记在 Round.Roles.cs。
+    static partial void ClearOccupied();
 
     // 监听器异常不能中断原版加载或嘲讽。每次调用前复核局次，避免重开后继续通知旧局。
     private static void Dispatch<T>(string eventName, T listeners, Action<T> invoke) where T : Delegate

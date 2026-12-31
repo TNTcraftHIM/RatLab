@@ -75,7 +75,7 @@ internal static partial class Scenarios
             bottle = new RatPoison { NetworkObjectId = 4817 };
             bottle.UsesLeftVar.Value = 2;
             bottle.PickupServerRpc(new(Chef), Chef.OwnerClientId);
-            Require(Last(Runner).Features == TaskFeatures.CageCheck, "poison frame keeps the live cage timing snapshot");
+            Require(Last(Runner).Features == (RoleSwitches & ~TaskFeatures.FastPoison), "poison frame keeps the live cage timing snapshot");
             Require(Mathf.Abs(stock.InteractionTime - 3f) < .001f, "mid-round edits preserve the current native dose duration");
             Require(stock.CanBeInteractedBy(Chef), "the bait alert and a mid-round edit leave native poisoning available on used bait");
             stock.StartInteract(Chef);
@@ -94,8 +94,8 @@ internal static partial class Scenarios
 
             StartRoles(RatLab.API.Panel.Version);
             fast.Value = false;
-            Require(Last(Runner).Features == TaskFeatures.FastPoison && Last(Chef).Features == TaskFeatures.FastPoison,
-                "the next matched round sends quick poisoning alone to both sides and retains it after an edit");
+            Require(Last(Runner).Features == (RoleSwitches & ~TaskFeatures.CageCheck) && Last(Chef).Features == Last(Runner).Features,
+                "the next matched round sends quick poisoning without cage timing to both sides and retains it after an edit");
             var target = Meal(4812);
             var food = target.Food;
             bottle = new RatPoison { NetworkObjectId = 4813 };
@@ -176,10 +176,10 @@ internal static partial class Scenarios
             AsGuest(Chef, messages =>
             {
                 var changed = (byte[])snapshot.Clone();
-                changed[sizeof(uint) + 257] = 0;
+                changed[At<Frame>(nameof(Frame.Features))] = 0;
                 messages.Inject(0, changed);
                 Draw();
-                Require(Decode<Frame>(UiProbe.LocalFrame).Features == TaskFeatures.FastPoison && !fast.Value &&
+                Require(Decode<Frame>(UiProbe.LocalFrame).Features == (RoleSwitches & ~TaskFeatures.CageCheck) && !fast.Value &&
                     Chef.HeldObject == bottle && !bottle.HeldBy && fresh.CanBeInteractedBy(Chef) &&
                     fresh.InteractionTime == .8f, "a guest can start when its own item reference arrives before bottle ownership");
                 fresh.StartInteract(Chef);
@@ -195,8 +195,8 @@ internal static partial class Scenarios
                 "a new connection awaits the host's first frame before shortening the interaction"));
 
             StartRoles(RatLab.API.Panel.Version);
-            Require(Last(Runner).Features == TaskFeatures.None && Last(Chef).Features == TaskFeatures.None &&
-                fresh.InteractionTime == 3 && HasPoisonPrompt(bottle),
+            Require(Last(Runner).Features == (RoleSwitches & ~(TaskFeatures.CageCheck | TaskFeatures.FastPoison)) &&
+                Last(Chef).Features == Last(Runner).Features && fresh.InteractionTime == 3 && HasPoisonPrompt(bottle),
                 "the next same-version round restores native timing and the empty bottle prompt");
         }
         finally
@@ -277,10 +277,10 @@ internal static partial class Scenarios
         {
             messages.Inject(Fighter.OwnerClientId, alarmPacket.Bytes);
             var malformed = (byte[])alarmPacket.Bytes.Clone();
-            BitConverter.GetBytes(float.NaN).CopyTo(malformed, 24);
+            BitConverter.GetBytes(float.NaN).CopyTo(malformed, At<Cast>(nameof(Cast.X)));
             messages.Inject(0, malformed);
             var staleAlert = (byte[])alarmPacket.Bytes.Clone();
-            BitConverter.GetBytes(alarmPacket.Cast.Start - 3).CopyTo(staleAlert, 16);
+            BitConverter.GetBytes(alarmPacket.Cast.Start - 3).CopyTo(staleAlert, At<Cast>(nameof(Cast.Start)));
             messages.Inject(0, staleAlert);
             Require(Screen().PoisonAlerts.Count == 0, "peers, non-finite coordinates and late alarms cannot mark the map");
             messages.Inject(0, alarmPacket.Bytes);

@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx;
+using RatLab.API;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+/// <summary>
+/// 登记过的职业从这里接进对局。房主这边按抽签结果开规则，本人这边开画面，两边都不认识具体是哪个职业。
+/// 顺序见 docs/role-api.md「先后顺序」。
+/// </summary>
+internal static class RoleRuntime
+{
+    private static BaseUnityPlugin _plugin;
+    // 注销过的也留着，对局中注销的职业用到本局结束。编号只增不减，不会认错。
+    private static readonly Dictionary<Job, Role> Rats = new();
+    private static readonly Dictionary<ChefStyle, Role> Chefs = new();
+    private static readonly Dictionary<ulong, Role> Keys = new();
+
+    // 以下只有房主用，一局一清。
+    private static readonly List<(ulong Id, RoleSide Side)> Seats = new();
+    private static readonly List<RoleSheet> Sheets = new();
+    private static readonly Dictionary<(ulong Id, RoleSide Side), RoleRun> Runs = new();
+    private static readonly Dictionary<(ulong Id, Role Role), RoleClock> Clocks = new();
+    private static readonly HashSet<(ulong Id, Role Role)> Failed = new();
+    private static readonly Dictionary<ulong, (ulong Holder, int Count)> Grips = new();
+    private static bool _launched;
+    // 作者的代码可能让本局当场结束，甚至同步重开。
+    private static int _match;
+
+    // 本机的画面。开局三选一要按房主发来的名单传流派，两台电脑上的编号不一样。
+    private static readonly RoleStage Stage = new(Session.Wire, () => Now, () => Me, Body,
+        text => NativeHud.Say(text), input => HudArt.Binding(input));
+    private static readonly List<Role> Listed = new();
+
+    private static double Now => GameManager.instance.NetworkManager.ServerTime.Time;
+    private static PlayerController Me => GameManager.instance ? GameManager.instance.GetControlledPlayerController() : null;
+    private static PlayerController Body(ulong id) => GameManager.instance.NetworkManager.IsHost
+        ? Round.ControlledPlayer(id) : GameManager.instance.GetControlledPlayerControllerForClient(id);
+
+    internal static void Open(BaseUnityPlugin plugin)
+    {
+        _plugin = plugin;
+        Session.Inbox = new Inbox();
+        Round.MoreSituations = RatStatus.Situations;
+        Round.AwayChanged += SendAway;
+        Roles.Changed += Refresh;
+        Refresh();
+    }
+
+    internal static void Close()
+    {
+        Roles.Changed -= Refresh;
+        Round.AwayChanged -= SendAway;
+        Round.MoreSituations = null;
+        Session.Inbox = null;
+        End();
+        Stage.End();
+    }
+
+    private static void SendAway(PlayerController player, bool away) => Session.Wire.Away(player.NetworkObjectId, away);
+
+    private static void Refresh()
+    {
+        foreach (var role in Roles.All)
+        {
+            Keys[role.Key] = role;
+            if (role.Side == RoleSide.Chef)
+            {
+                var style = Number<ChefStyle>(role);
+                Chefs[style] = role;
+                RoleKeys.Add(role.Key, style);
+            }
+            else
+            {
+                var job = Number<Job>(role);
+                Rats[job] = role;
+                RoleKeys.Add(role.Key, job);
+            }
+        }
+        JobDraw.Register(
+            Roles.All.Where(role => role.Side == RoleSide.Rats).Select(role =>
+                new RoleCard(Number<Job>(role), role.Duty, role.MinRats, role.Repeatable)),
+            Roles.All.Where(role => role.Side == RoleSide.Chef).Select(role => (Number<ChefStyle>(role), role.MinRats)));
+    }
+
+    // 自带职业搬过来以后，旧编号还在枚举里就接着用。枚举成员删掉以后，这里自然用登记时排的号。
+    private static T Number<T>(Role role) where T : struct, Enum =>
+        role.Plugin == _plugin && Enum.TryParse(role.Name, ignoreCase: true, out T old) ? old : (T)Enum.ToObject(typeof(T), role.Index);
+
+    // 没登记过的编号返回 null，仍走原来的代码。
+    internal static Role Of(Job job) => Rats.TryGetValue(job, out var role) ? role : null;
+    internal static Role Of(ChefStyle style) => Chefs.TryGetValue(style, out var role) ? role : null;
+    internal static Role Of(in Frame frame) => frame.Job == Job.Chef ? Of(frame.Style) : Of(frame.Job);
+
+    // 抽签时问：房主开着，而且同房的人都装了同一版。
+    internal static bool Offers(Role role) => role.Enabled.Value && (role.Plugin == _plugin ||
+        Panel.MatchVersionIssue(role.Guid, role.Plugin.Info.Metadata.Version.ToString()) == null);
+
+    // ---- 房主 ----
+
+    // 抽签定下来就锁数值，之后房主再调设置不影响本局。
+    internal static void Begin(ICollection<ulong> rats, IEnumerable<ulong> chefs)
+    {
+        End();
+        Seats.AddRange(rats.Select(id => (id, RoleSide.Rats)));
+        Seats.AddRange(chefs.Select(id => (id, RoleSide.Chef)));
+        int cooldown = (int)new ChefCooldown(rats.Count).Duration;
+        foreach (var role in Roles.All)
+            if (Offers(role))
+                Sheets.Add(RoleSheet.FromSettings(role, cooldown));
+    }
+
+    // 每人的首份状态都发出以后调一次。数值排在所有通知前面，所以 OnStart 里就能发通知。
+    internal static void Launch()
+    {
+        int match = _match;
+        Session.Wire.Numbers(Sheets.ConvertAll(sheet => sheet.Pack()));
+        if (match != _match)
+            return;
+        _launched = true;
+        Assign();
+    }
+
+    internal static void End()
+    {
+        _match++;
+        _launched = false;
+        var runs = Runs.Values.ToArray();
+        Runs.Clear();
+        Seats.Clear();
+        Clocks.Clear();
+        Failed.Clear();
+        Grips.Clear();
+        Sheets.Clear();
+        foreach (var run in runs)
+            run.End();
+    }
+
+    // 对照抽签结果，该开的开，该收的收。百变鼠换招、策反、改选流派和断线都从这里看出来。
+    private static bool Assign()
+    {
+        int match = _match;
+        bool changed = false;
+        for (int i = 0; match == _match && i < Seats.Count; i++)
+            changed |= Assign(Seats[i].Id, Seats[i].Side);
+        return changed;
+    }
+
+    private static bool Assign(ulong id, RoleSide side)
+    {
+        // 开局三选一还能改的时候，厨师的规则先不开。
+        var role = !Plugin.Online(id) || (side == RoleSide.Chef && ChefChoice.Choosing(id)) ? null : Assigned(id, side);
+        bool ended = false;
+        if (Runs.TryGetValue((id, side), out var run))
+        {
+            if (run.Role == role && !run.Ended)
+                return false;
+            Runs.Remove((id, side));
+            // 自己停掉的是出了错，本局不再给他这个职业。
+            if (run.Ended)
+            {
+                Failed.Add((id, run.Role));
+                role = Assigned(id, side);
+            }
+            run.End();
+            ended = true;
+        }
+        if (role == null || Clock(id, role) is not { } clock)
+            return ended;
+        run = new RoleRun(id, SheetOf(role), clock, Session.Wire, () => Body(id, side));
+        Runs.Add((id, side), run);
+        run.Start();
+        return true;
+    }
+
+    private static Role Assigned(ulong id, RoleSide side) =>
+        side == RoleSide.Chef ? Of(ChefSkills.Assigned(id)) : Of(Jobs.Assigned(id));
+
+    private static PlayerController Body(ulong id, RoleSide side)
+    {
+        var player = Round.ControlledPlayer(id);
+        return player && player is ChefController == (side == RoleSide.Chef) ? player : null;
+    }
+
+    private static RoleSheet SheetOf(Role role) => Sheets.Find(sheet => sheet.Role == role);
+
+    // 百变鼠换走再换回时，冷却接着走。
+    private static RoleClock Clock(ulong id, Role role)
+    {
+        if (!Clocks.TryGetValue((id, role), out var clock) && SheetOf(role) is { } sheet)
+            Clocks.Add((id, role), clock = new RoleClock(sheet, () => Now));
+        return clock;
+    }
+
+    // 职业出过错的人，本局当作没有职业。
+    internal static bool Off(ulong id, Role role) => role != null && (Failed.Contains((id, role)) ||
+        (Runs.TryGetValue((id, role.Side), out var run) && run.Role == role && run.Ended));
+
+    internal static bool Tick()
+    {
+        if (!_launched)
+            return false;
+        int match = _match;
+        bool changed = Assign();
+        for (int i = 0; match == _match && i < Seats.Count; i++)
+            // 死亡动画和换身体之间有几帧没有身体，等新身体到了再接着算。
+            if (Runs.TryGetValue(Seats[i], out var run) && run.Player is { } body)
+                changed |= run.Tick(Round.SituationOf(body), RatStatus.Stunned(body) ||
+                    Round.OccupiedByOther(body, run) || RatStatus.PulledAway(body), RatStatus.Dead(body));
+        return changed;
+    }
+
+    private static void Press(ulong sender, in RolePress press)
+    {
+        var player = Round.ControlledPlayer(sender);
+        var side = player is ChefController ? RoleSide.Chef : RoleSide.Rats;
+        // 百变鼠到点换招，迟到的按键不能发动上一招。
+        if (!_launched || !player || Assigned(sender, side) is not { } role || role.Key != press.Role || role.Passive ||
+            RatStatus.Stunned(player) || Jobs.RotationDue(sender))
+            return;
+        int match = _match;
+        var now = Round.SituationOf(player);
+        if (side == RoleSide.Chef && ChefChoice.Choosing(sender))
+        {
+            if ((now & RoleGate.Blocks(role)) != 0)
+                return;
+            // 还在挑的时候按下技能键，就是选定了眼前这一个。
+            ChefChoice.Lock();
+            Assign(sender, side);
+        }
+        if (!Runs.TryGetValue((sender, side), out var run))
+            return;
+        bool active = run.Active;
+        int presses = CountPress(sender, player as RatController);
+        bool used = run.Press(new RoleUse(press.Eye, press.Aim, Find(player, press.TargetPlusOne), presses), press.At, now);
+        if (match != _match)
+            return;
+        if (used && !active && player is ChefController chef && chef)
+            Stealth.Break(chef);
+        // 被抱着时按一下只算一件事。技能没放成，才当作普通的拉扯。
+        if (!used && presses > 0)
+            used = Jobs.Pull((RatController)player);
+        if (used && match == _match)
+            Plugin.Refresh();
+    }
+
+    // 被抱着时这是第几下。放下再抱起重新数。
+    private static int CountPress(ulong id, RatController rat)
+    {
+        if (!rat || !rat.IsHeldByChef || !Tug.TryHolder(rat, out var chef))
+        {
+            Grips.Remove(id);
+            return 0;
+        }
+        int count = Grips.TryGetValue(id, out var grip) && grip.Holder == chef.NetworkObjectId ? grip.Count + 1 : 1;
+        Grips[id] = (chef.NetworkObjectId, count);
+        return count;
+    }
+
+    private static Unity.Netcode.NetworkObject Find(PlayerController player, ulong targetPlusOne) => targetPlusOne != 0 &&
+        player.NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(targetPlusOne - 1, out var target) ? target : null;
+
+    // 放开 Ghost 的职业，首次死亡以后还留着技能条，放成一次就收走。
+    internal static Job? AsGhost(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) && !run.Ended &&
+        (run.Role.AllowWhile & Situation.Ghost) != 0 && (run.LastChance || run.Active) ? Jobs.Assigned(id) : null;
+
+    // 三个字段的意思和还没搬的职业一样，见 Frame。
+    internal static void Write(ulong id, ref Frame frame)
+    {
+        if (Of(frame) is not { } role || Clock(id, role) is not { } clock)
+            return;
+        frame.Wait = clock.Wait;
+        frame.Energy = clock.Energy;
+        frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Cooldown;
+        frame.BoostUntil = clock.Active ? Now + clock.Left : 0;
+    }
+
+    // ---- 本人 ----
+
+    // 数值到齐以后才有。技能条和教学都等它，数字不会先显示默认值。
+    internal static RoleSheet Sheet => Stage.Sheet;
+    internal static RoleSheet SheetFor(Role role) => Stage.Of(role);
+    internal static RoleStage View => Stage;
+
+    // 换职业和收尾时画面已经摘掉，这里自然是 0。
+    internal static float Boost => LocalView.HasRoles ? Stage.Boost : 0f;
+
+    internal static void Observe(in Frame frame)
+    {
+        if (frame.Phase == Phase.Off)
+        {
+            Stage.End();
+            Listed.Clear();
+        }
+        // 死后没有职业，复活后还是原来那个，画面留着不重开。
+        else if (frame.Job == Job.Ghost)
+            Stage.Idle();
+        else
+            Stage.Observe(Of(frame), frame.BoostUntil, frame.Wait);
+    }
+
+    internal static void TickView()
+    {
+        if (LocalView.HasRoles)
+            Stage.Tick();
+    }
+
+    internal static Situation Blocked(Role role, PlayerController me) => Round.SituationOf(me) & RoleGate.Blocks(role);
+
+    // 所有职业同一种请求。目标是刚问过画面的那一个，房主不重新选。
+    internal static void Press(Role role)
+    {
+        if (!RoleAim.TryView(out var eye, out var aim))
+            return;
+        var target = Stage.Target;
+        Session.Wire.Press(new RolePress(role.Key, Now, eye, aim,
+            target && target.IsSpawned ? target.NetworkObjectId + 1 : 0));
+    }
+
+    // 还在枚举里的流派两边编号一样，后登记的按本局数值名单里的位置传。
+    internal static int Share(ChefStyle style) => (int)style < Roles.FirstIndex ? (int)style :
+        Roles.FirstIndex + Listed.IndexOf(Of(style));
+
+    internal static ChefStyle Shared(int number)
+    {
+        int index = number - Roles.FirstIndex;
+        return index < 0 ? (ChefStyle)number : index < Listed.Count && Listed[index] is { } role ? Number<ChefStyle>(role) : ChefStyle.None;
+    }
+
+    private sealed class Inbox : IRoleInbox
+    {
+        public void OnPress(ulong sender, in RolePress press) => Press(sender, press);
+
+        public void OnSend(ulong sender, ulong role, byte code, byte[] data)
+        {
+            foreach (var side in new[] { RoleSide.Rats, RoleSide.Chef })
+                if (Runs.TryGetValue((sender, side), out var run) && run.Role.Key == role)
+                    run.Receive(code, data);
+        }
+
+        public void OnSignal(ulong role, ulong owner, byte code, byte[] data)
+        {
+            var me = Me;
+            Stage.Signal(role, owner, code, data, me ? Plugin.Seat(me) : GameManager.instance.NetworkManager.LocalClientId);
+        }
+
+        public void OnSay(ulong role, string key) => Stage.Say(role, key);
+
+        public void OnNumbers(IReadOnlyList<RoleValues> roles)
+        {
+            Listed.Clear();
+            foreach (var item in roles)
+                Listed.Add(Keys.TryGetValue(item.Role, out var role) ? role : null);
+            Stage.Numbers(roles, key => Keys.TryGetValue(key, out var role) ? role : null);
+        }
+
+        // 房主自己有完整的名单，再记一份就还不回去了。
+        public void OnAway(ulong body, bool away)
+        {
+            if (!GameManager.instance.NetworkManager.IsHost)
+                Round.ReceiveAway(body, away);
+        }
+    }
+}
