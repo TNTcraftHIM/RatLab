@@ -161,9 +161,9 @@ internal static partial class Scenarios
     }
 
     // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
-    // and 24 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    // and 25 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 24 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 25 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.

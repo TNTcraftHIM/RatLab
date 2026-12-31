@@ -96,6 +96,7 @@ public class RosterTests
         Body<CareRequest>();
         Body<SnareRequest>();
         Body<CageReport>();
+        Body<PaperRequest>();
         Body<ScoutSignal>();
     }
 

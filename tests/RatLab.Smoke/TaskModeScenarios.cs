@@ -223,16 +223,18 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InGame;
         var stale = (byte[])snapshot.Clone();
         stale[TaskFeaturesByte] = (byte)RetiredFeatures;
-        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete, 3);
+        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, 7, 3);
+        // 门缝是停用的试验，客机不收。最高字节现在是抽纸次数。
+        int live = packed & ~(0xff << 16);
         BitConverter.GetBytes(packed).CopyTo(stale, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
         AsGuest(Chef, messages =>
         {
-            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff),
-                "a stale opening frame preserves live oven, relight and toilet progress without changing wire colors");
+            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == live,
+                "a stale opening frame preserves live oven, relight, toilet and paper progress without changing wire colors");
             messages.Inject(0, stale);
             CheckNativeSafe();
             CheckBottle(false);
-            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff) && messages.Sent.Count == 0,
+            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == live && messages.Sent.Count == 0,
                 "repeating stale task flags cannot enable experimental mechanics on a live guest");
         }, stale);
         MatchOption("GoalLock").Value = false;

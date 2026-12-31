@@ -9,6 +9,7 @@ ratlab.advanced	Match	FillRoles
 ratlab.advanced	Match	GoalHeist
 ratlab.advanced	Match	GoalLock
 ratlab.advanced	Match	GoalOvens
+ratlab.advanced	Match	GoalPaper
 ratlab.advanced	Match	GoalPriority
 ratlab.advanced	Match	GoalRelight
 ratlab.advanced	Match	GoalToilets

@@ -15,6 +15,12 @@ internal partial struct CareRequest : INetworkSerializeByMemcpy { }
 internal partial struct SnareRequest : INetworkSerializeByMemcpy { }
 internal partial struct CageReport : INetworkSerializeByMemcpy { }
 
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal struct PaperRequest : INetworkSerializeByMemcpy
+{
+    public ulong Actor;
+}
+
 // 纯任务局只传这六个字段。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal struct TaskFrame : INetworkSerializeByMemcpy

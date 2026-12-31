@@ -1463,7 +1463,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         "The expanded goals must implement the game's native completion and player credit contract.");
     var codes = game.GetType("GameGoal").Fields.Where(f => f.HasConstant).Select(f => Convert.ToInt32(f.Constant)).ToArray();
     foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004),
-        ("Pour", 1005), ("Sinks", 1006), ("Heist", 1007), ("Relight", 1008) })
+        ("Pour", 1005), ("Sinks", 1006), ("Heist", 1007), ("Relight", 1008), ("Paper", 1009) })
         Require(!codes.Contains(id) && cards.Fields.Any(f => f.Name == name && f.Constant is int code && code == id),
             $"Recheck the reserved {name} goal ID against the installed game.");
     var all = RequireHook(patches, "System.Collections.Generic.List`1<GameGoal> GameManager::GetAllGoals()",
@@ -1475,10 +1475,11 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var entry = cards.Methods.Single(m => m.FullName == draw);
     var call = Calls(entry, cards.Methods.Single(m => m.Name == "DrawCore").FullName, hasThis: false)[0];
     Require(pool.Fields.Single(f => f.Name == "Heist").Constant is 64 && pool.Fields.Single(f => f.Name == "Relight").Constant is 128 &&
-        pool.Fields.Single(f => f.Name == "All").Constant is 195 &&
+        pool.Fields.Single(f => f.Name == "Paper").Constant is 256 &&
+        pool.Fields.Single(f => f.Name == "All").Constant is 451 &&
         call.Previous?.OpCode.Code == Code.Ldc_I4_0 && call.Previous.Previous?.OpCode.Code == Code.And &&
-        call.Previous.Previous.Previous?.Operand is 0x400000c3,
-        "Only ovens, toilets, heist, relight and the priority flag may enter the live draw.");
+        call.Previous.Previous.Previous?.Operand is 0x400001c3,
+        "Only ovens, toilets, heist, relight, paper and the priority flag may enter the live draw.");
     var selected = cards.Methods.Single(m => m.Name == "Selected");
     foreach (var path in new[] { all.Handler, objectForGoal.Handler, selected })
         Calls(path, cards.Methods.Single(m => m.Name == "IsCustom").FullName, hasThis: false);
@@ -2755,7 +2756,8 @@ static void CheckMessages(ModuleDefinition plugin)
     {
         ("Send", "State"), ("SendTasks", "Tasks"), ("Emit", "Effect"), ("SendGamble", "Gamble"), ("SendTarot", "Card"),
         ("RequestChoice", "Choice"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
-        ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("ReportSight", "Sight"), ("RelaySight", "Sight")
+        ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("RequestPaper", "Paper"),
+        ("ReportSight", "Sight"), ("RelaySight", "Sight")
     })
     {
         var calls = Own(Method(route), "SendPacket", "Packet").ToArray();
@@ -2844,6 +2846,7 @@ static void CheckLayouts(ModuleDefinition plugin, IEnumerable<string> messages)
         ["CareRequest"] = "UInt64 Actor,UInt64 Target,Double Start,Byte Action,Byte Detail",
         ["SnareRequest"] = "UInt64 Actor,UInt32 Turn,Byte Direction",
         ["CageReport"] = "UInt64 Actor,UInt64 Door,Byte Result",
+        ["PaperRequest"] = "UInt64 Actor",
         ["ScoutSignal"] = "UInt64 Chef,UInt64 Rat,Double SampledAt,Byte Seen"
     };
     // 数值全是单字节，先后由 CheckTuning 对着设置核对。

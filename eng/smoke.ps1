@@ -36,7 +36,7 @@ try {
             'NativeHud.cs','NativeHud.Roles.cs','HudMarkers.cs','HudArt.cs','RoleIcons.cs','HudFeedback.cs',
             'MoleMarks.cs','MoleBoard.cs','ShepherdHud.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','PropLook.cs','DuelHud.cs','DuelBeam.cs','DuelStageRoom.cs','AwayModel.cs',
-            'ExileHud.cs','AimFx.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
+            'ExileHud.cs','AimFx.cs','PaperSheet.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','ScoutSight.cs','TrapPreview.cs',
             'GasMist.cs','TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs','BowlStage.cs','BowlHud.cs','BowlProps.Scene.cs','TarotHud.cs',
@@ -73,14 +73,14 @@ try {
         "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/MeteredPour.cs",
         "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CageMoveRules.cs", "$advanced/Rules/CardMessages.cs",
-        "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs")
+        "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs","$advanced/Rules/PaperTaskRules.cs")
     Compile-Fixture /out:RatLab.Smoke.exe /target:exe "/resource:$root/extensions/RatLab.Rooms/Text/rooms.tsv,RatLab.rooms.tsv" `
         "$fixture/Scenarios.cs" "$fixture/Wire.cs" "$fixture/BoardScenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
-        "$fixture/PhoneScenarios.cs" "$fixture/PourScenarios.cs" "$fixture/SinkScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
+        "$fixture/PhoneScenarios.cs" "$fixture/PourScenarios.cs" "$fixture/SinkScenarios.cs" "$fixture/PaperScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
         "$fixture/TrapScenarios.cs" "$fixture/InjuryScenarios.cs" "$fixture/TugScenarios.cs" `
         "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" "$fixture/DuelScenarios.cs" `
         "$fixture/ExileScenarios.cs" "$fixture/CardScenarios.cs" `

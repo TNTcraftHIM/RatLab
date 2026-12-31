@@ -742,6 +742,12 @@ internal static class FieldEffects
     }
 }
 
+// Each pull shows one sheet and plays one sound on every machine. Count them here.
+internal static class PaperSheet
+{
+    internal static void Fly(UnityEngine.Transform rack) => UiProbe.PaperSheets++;
+}
+
 // Viewport sampling and drawing require Unity. Only record delivery after the actual Session checks.
 internal static class ScoutAlert
 {
