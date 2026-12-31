@@ -10,6 +10,7 @@ internal static partial class Scenarios
 {
     private static readonly Vector3 ChefHome = new(3, 0, 4);
     private static readonly Vector3 RatHome = new(3, 0, 8);
+    private static readonly int RecallAt = sizeof(uint) + System.Runtime.InteropServices.Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32();
 
     private static ConfigEntry<bool> StyleOption(ChefStyle style) =>
         (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())];
@@ -64,6 +65,9 @@ internal static partial class Scenarios
         Chef.RightArmTransform.position = ChefHome + new Vector3(.25f, 1f);
         Chef.BodyTargetTransform.position = ChefHome + Vector3.up;
         Runner.CharacterController.transform.position = RatHome;
+        // The stock rat is twice the size of its local capsule, so its body radius is 0.1 m.
+        foreach (var rat in Game.RatControllers)
+            rat.CharacterController.transform.localScale = new Vector3(2, 2, 2);
         var gun = new GunInteractable(0);
         gun.BulletCountVar.Value = bullets;
         GunInteractable.InScene = new[] { gun };
@@ -119,9 +123,12 @@ internal static partial class Scenarios
     private static void Challenge()
     {
         int lasers = UiProbe.LaserHits;
+        var chef = Chef.CharacterController.transform.position;
+        var rat = Runner.CharacterController.transform.position;
         PressShift();
         Require(UiProbe.LaserHits == lasers + 1, "the shooter sees one laser, not another for the host's own check");
-        Require(Last(Chef).Duel.Empty && Last(Chef).Wait == 0 && Runner.CanControlCharacter(),
+        Require(Last(Chef).Duel.Empty && Last(Chef).Wait == 0 &&
+            Chef.CharacterController.transform.position == chef && Runner.CharacterController.transform.position == rat,
             "a laser hit neither moves anyone nor spends the cooldown while the beam is still lit");
         Tick(Time.time + .25f);
     }
@@ -306,7 +313,7 @@ internal static partial class Scenarios
         Request(3, 0);
         var recalled = Snapshot(Chef);
         var state = Decode<Frame>(recalled);
-        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, 373) == state.GunRecallUntil &&
+        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, RecallAt) == state.GunRecallUntil &&
             state.Tuning.GunRecallCd == 180 && gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
             "the recipient gets the opening 180-second setting and private deadline");
         pickup.Drop(Chef);
