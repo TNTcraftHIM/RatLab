@@ -114,19 +114,19 @@ foreach ($role in 'host','one') {
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
         "channel=ratlab\.advanced\.$([regex]::Escape($PluginVersion)) $([regex]::Escape($RatLabLayout)) " +
-        'rats=11 chefs=8 tarot=14 gambler=8 bowl=23 afterlife=5 trapEffects=13/24/25/26 plugins=' +
+        'rats=11 chefs=8 tarot=14 gambler=8 bowl=23 trapEffects=13/24/25/26 plugins=' +
         [regex]::Escape($PluginVersion) + '$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK MoveEmptyCage defaults on and respects the host opt-out$').Count -eq 1) "$role incorrect empty cage preset"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK cage timing defaults on but follows the local role switch before play$').Count -eq 1) "$role incorrect cage timing preset"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK local presets differ from the host and moved settings are gone$').Count -eq 1) "$role incorrect local presets"
-    # 搬到职业接口的职业（17/20）。它们的数值单独发，厨师和鼠的按键改走 Press，隐行者交互显形走 Send。
+    # 全部 20/20 职业已搬到职业接口。数值单独发，厨师和鼠的按键走 Press，隐行者交互显形走 Send，仅厨师候选就绪走 Choice。
     $listed = @($lines -cmatch ' round=0 t=[0-9.,]+ ported=')
     if ($listed.Count -ne 1) { $bad.Add("$role missing the list of ported roles"); continue }
     $moved[$role] = ($listed[0] -split ' ported=')[1]
     $ported = $moved[$role].Split(',')
-    $expectedPorted = 'Cloak','Exile','Fighter','Gambler','Glider','Hunter','Listen','Magician','Mole','Scarecrow','Scout','Shaman','Shepherd','Tarot','Trickster','Wildcard','Wisp'
+    $expectedPorted = 'Cloak','Exile','Fighter','Gambler','Glider','Gunslinger','Hunter','Listen','Magician','Medium','Mole','Puppeteer','Scarecrow','Scout','Shaman','Shepherd','Tarot','Trickster','Wildcard','Wisp'
     Test-PairCondition (!@($expectedPorted | Where-Object { $_ -cnotin $ported }).Count) "$role lost a ported role"
     if ($build.Count -eq 1) { $modules[$role] = ($build[0] -split ' MVID=')[1] }
     $epochs = [Collections.Generic.HashSet[uint32]]::new()
@@ -184,7 +184,7 @@ foreach ($role in 'host','one') {
         $readyReceived = [int]($isHost -and !$isChef)
         $choice = @($roundLines -cmatch ' choice readySent=')
         Test-PairCondition ($choice.Count -eq 1 -and $choice[0].EndsWith(" choice readySent=$readySent readyReceived=$readyReceived")) "$label invalid ready count"
-        $tx = @($roundLines -cmatch ' request (action|press|send)=')
+        $tx = @($roundLines -cmatch ' request (choice|press|send)=')
         $rx = @($roundLines -cmatch ' RX message=')
         # 第二局客机侦察员按两次，开始和收回各一次。第一、三局客机隐行者按交互键显形，走 Send(code=1, 14 字节)。
         $ratId = $record.rat.Split('/')[1]
@@ -201,12 +201,12 @@ foreach ($role in 'host','one') {
             @($tx -cmatch " request press=cloak epoch=$epoch sender=$chefId valid=True$").Count -eq $txPress -and
             @($tx -cmatch " request send=cloak code=1 epoch=$epoch sender=$chefId valid=True$").Count -eq $txSend -and
             @($tx -cmatch " request press=scout epoch=$epoch sender=$ratId valid=True$").Count -eq $scansSent -and
-            (!$readySent -or $tx[0].EndsWith(" request action=4 epoch=$epoch sender=$chefId valid=True"))) "$label invalid local actions"
+            (!$readySent -or $tx[0].EndsWith(" request choice=4 epoch=$epoch sender=$chefId valid=True"))) "$label invalid local actions"
         Test-PairCondition ($rx.Count -eq $expectedActions + $readyReceived + $scansReceived -and
             @($rx -cmatch " RX message=Press role=Cloak bytes=$($RatLabWire.Press) epoch=$epoch sender=$chefId valid=True$").Count -eq $rxPress -and
             @($rx -cmatch " RX message=Send role=Cloak code=1 bytes=14 epoch=$epoch sender=$chefId valid=True$").Count -eq $rxSend -and
             @($rx -cmatch " RX message=Press role=Scout bytes=$($RatLabWire.Press) epoch=$epoch sender=$ratId valid=True$").Count -eq $scansReceived -and
-            (!$readyReceived -or $rx[0].EndsWith(" RX message=Action action=4 bytes=$($RatLabWire.Action) epoch=$epoch sender=$chefId valid=True"))) "$label invalid incoming actions"
+            (!$readyReceived -or $rx[0].EndsWith(" RX message=Choice choice=4 bytes=$($RatLabWire.Choice) epoch=$epoch sender=$chefId valid=True"))) "$label invalid incoming actions"
         Test-PairCondition ($epochs.Add($epoch)) "$label reused epoch $epoch"
         Test-PairCondition ($record.host -ceq "$isHost" -and $record.job -ceq $expectedJob) "$label role mismatch"
         $layout = [uint64]$record.layout
@@ -222,7 +222,7 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { "role=$(Get-RatLabRoleKey 'Cloak') job=4 style=2" } else { "role=$(Get-RatLabRoleKey 'Scout') job=1 style=0" }
-            # 每段是职业编号、个数和数值。仅尚未迁移的旧职业仍看 Tuning 里的参数。
+            # 每段是职业编号、个数和数值。全部 20/20 职业已走登记段。
             $sentRoles = if ($sheet.Count -eq 1) { ($sheet[0] -split ' sheets=')[1] } else { '' }
             $extra = 0
             if ($sentRoles) {
@@ -232,13 +232,8 @@ foreach ($role in 'host','one') {
                     $extra += 12 + 4 * $count
                 }
             }
-            $skills = foreach ($item in @(
-                ('Medium','spiritRest=0'), ('Puppeteer','puppet=7/13/27'),
-                ('Gunslinger','duel=10/3/15'), ('Gunslinger','gunRecallCd=137'))) {
-                if ($item[0] -cin $ported) { $item[1] -creplace '=.*', '=moved' } else { $item[1] }
-            }
             $header = " first accepted message=State bytes=$($RatLabWire.State) epoch=$epoch sender=0 actor=$($record.actor) $wireJob " +
-                "layout=$($record.layout) cloak=0 numbers=$($RatLabWire.Numbers + $extra) roles=$sentRoles $($skills -join ' ') " +
+                "layout=$($record.layout) cloak=0 numbers=$($RatLabWire.Numbers + $extra) roles=$sentRoles " +
                 "gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 " +
                 "cageMultiplier=0"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"

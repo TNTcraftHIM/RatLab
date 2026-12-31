@@ -14,23 +14,11 @@ RandomPhone = true
 FastPoison = false
 PoisonTraps = false
 
-# Unported roles still read [Rats], [Chef] and [Skills].
-[Rats]
-Medium = false
-Puppeteer = false
-
 [Chef]
-Gunslinger = false
 Breath = true
 QuickCarry = true
 
-[Skills]
-GunRecallCd = 137
-PuppetCost = 7
-PuppetDrainTenths = 13
-PuppetCd = 27
-
-# Ported roles read their own section (17/20 ported; Mole is recruited and has no switch).
+# All 20/20 roles read their own section (Mole is recruited and has no switch).
 [scout]
 Enabled = true
 rest = 6
@@ -56,11 +44,21 @@ escape = 12
 [shaman]
 Enabled = false
 
+[medium]
+Enabled = false
+rest = 0
+
 # Needs two rats, so this pair never draws him. The host still sends his numbers.
 [magician]
 Enabled = true
 cooldown = 43
 cost = 35
+
+[puppeteer]
+Enabled = false
+cost = 7
+drain = 13
+cooldown = 27
 
 [tarot]
 Enabled = false
@@ -89,6 +87,13 @@ time = 11
 speed = 32
 pressure = 14
 
+[gunslinger]
+Enabled = false
+time = 10
+shots = 3
+stun = 15
+recall-cooldown = 137
+
 [exile]
 Enabled = false
 
@@ -97,13 +102,3 @@ Enabled = false
 range = 9
 time = 7
 cooldown = 53
-
-# Pre-staged for the last three roles once they move off [Rats]/[Chef].
-[medium]
-Enabled = false
-
-[puppeteer]
-Enabled = false
-
-[gunslinger]
-Enabled = false

@@ -9,11 +9,9 @@ using HarmonyLib;
 
 namespace RatLab;
 
-// 职业搬到职业接口以后，开关和数值由 Roles.All 登记，数值也跟在 Numbers 消息的后一段里发。
-// 探针先查 Roles.All，只对尚未迁移的旧职业回退到 [Rats]/[Chef] 与 Tuning。
+// 全部 20/20 职业已迁移到职业接口：开关和数值由 Roles.All 登记，开局数值随 Numbers 消息的后一段下发。
 internal static class RoleBook
 {
-    private static ConfigFile Config => Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
     private static Type Find(string plugin, string name) =>
         Chainloader.PluginInfos["ratlab." + plugin].Instance.GetType().Assembly.GetType(name, true);
 
@@ -50,9 +48,6 @@ internal static class RoleBook
         if (FindRole(role) is { } registered)
             return (ConfigEntry<bool>)AccessTools.Property(registered.GetType(), "Enabled").GetValue(registered) ??
                 throw new InvalidOperationException("No switch for " + role);
-        // 仅对尚未迁移的旧职业（Puppeteer、Medium、Gunslinger）回退到 [Rats]/[Chef]。
-        if (Config.TryGetEntry("Rats", role, out ConfigEntry<bool> entry) || Config.TryGetEntry("Chef", role, out entry))
-            return entry;
         throw new InvalidOperationException("No switch for " + role);
     }
 
@@ -82,19 +77,9 @@ internal static class RoleBook
     internal static string Join(IEnumerable<KeyValuePair<string, int[]>> roles) => string.Join(",", roles
         .OrderBy(role => role.Key, StringComparer.Ordinal).Select(role => $"{role.Key}:{string.Join("/", role.Value)}"));
 
-    // 尚未迁移的自带职业参数快照。
+    // 厨师通用冷却/屏息/搬笼等 Tuning 参数快照。
     internal static string Tuning() => string.Join("/", Find("advanced", "RatLab.Advanced.Tuning")
         .GetFields(BindingFlags.Public | BindingFlags.Instance).Select(field => field.GetValue(Current("Current"))));
-
-    internal static byte Skill(string field) => Read("Current", field);
-    internal static byte SkillDefault(string field) => Read("Defaults", field);
-
-    private static byte Read(string set, string field)
-    {
-        var info = Find("advanced", "RatLab.Advanced.Tuning").GetField(field)
-            ?? throw new InvalidOperationException("Missing Tuning field " + field);
-        return (byte)info.GetValue(Current(set));
-    }
 
     private static object Current(string set)
     {

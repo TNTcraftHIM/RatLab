@@ -14,7 +14,7 @@ internal sealed class Packet
 {
     // 局次和种类。
     private const int Head = sizeof(uint) + sizeof(byte);
-    // 每种消息的正文。Action 只有一个字节，没有结构。
+    // 每种消息的正文。Choice 只有一个字节，没有结构。
     private static readonly Dictionary<string, string> Bodies = new()
     {
         ["State"] = "StateMessage",
@@ -24,7 +24,7 @@ internal sealed class Packet
         ["Gamble"] = "GambleNotice",
         ["Card"] = "TarotResult",
         ["Press"] = "PressMessage",
-        ["Action"] = null,
+        ["Choice"] = null,
         ["Report"] = "MoleView",
         ["Exile"] = "ExileReport",
         ["Ready"] = "GambleReady",
@@ -51,6 +51,7 @@ internal sealed class Packet
     internal readonly List<KeyValuePair<string, int[]>> Roles = new();
 
     internal int Bytes => _data.Length;
+    internal byte Choice => _data[Head];
     internal byte Action => _data[Head];
 
     internal Packet(FastBufferReader reader)

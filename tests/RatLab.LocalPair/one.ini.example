@@ -7,15 +7,7 @@ ShuffleGoals = false
 ShuffleRitual = false
 RandomPhone = false
 
-# Unported roles still read [Skills].
-[Skills]
-SpiritRest = 10
-GunRecallCd = 30
-PuppetCost = 9
-PuppetDrainTenths = 20
-PuppetCd = 42
-
-# Ported roles read their own section. Differing values prove the host's Numbers win without overwriting local config.
+# All 20/20 roles read their own section. Differing values prove host Numbers win without overwriting local config.
 [cloak]
 Enabled = false
 cooldown = 12
@@ -53,3 +45,17 @@ pressure = 3
 range = 3
 time = 2
 cooldown = 17
+
+[medium]
+rest = 10
+
+[puppeteer]
+cost = 9
+drain = 20
+cooldown = 42
+
+[gunslinger]
+time = 10
+shots = 3
+stun = 15
+recall-cooldown = 30
