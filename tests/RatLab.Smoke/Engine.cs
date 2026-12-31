@@ -147,7 +147,7 @@ namespace BepInEx.Configuration
             }
         }
     }
-    public class ConfigDescription { public ConfigDescription(string description, object constraint) { } }
+    public class ConfigDescription { public ConfigDescription(string description, object constraint = null) { } }
     public class AcceptableValueRange<T> { public AcceptableValueRange(T min, T max) { } }
     public class ConfigFile
     {
@@ -198,7 +198,11 @@ namespace BepInEx
             MinimumVersion = new Version(version);
         }
     }
-    public class BaseUnityPlugin : UnityEngine.TestObject { public Configuration.ConfigFile Config = new(); }
+    public class BaseUnityPlugin : UnityEngine.TestObject
+    {
+        public Configuration.ConfigFile Config = new();
+        public PluginInfo Info { get; set; }
+    }
 }
 namespace UnityEngine.InputSystem
 {

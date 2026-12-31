@@ -44,7 +44,10 @@ try {
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)
-        if ($mod -eq 'API') { $paths += 'RatLabVersion.g.cs' }
+        if ($mod -eq 'API') {
+            # .NET Framework 4.8 has no MemoryMarshal, so role data uses a stand-in built on Marshal.
+            $paths = @($paths | Where-Object { $_ -notlike '*\RoleData.cs' }) + 'RatLabVersion.g.cs' + "$fixture/RoleData.cs"
+        }
         if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
         if ($PracticeFlight -and $mod -eq 'Advanced') {
