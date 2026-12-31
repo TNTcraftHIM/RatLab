@@ -7,7 +7,7 @@ namespace RatLab.Tests.Transport;
 
 public partial class SessionTests
 {
-    // 按设置名找到它在包里的那个字节，依协议独立列出两个闭区间端点。
+    // 按设置名找到它在开局数值里的那个字节，依协议独立列出两个闭区间端点。
     [Theory]
     [InlineData(nameof(Tuning.TricksterCd), 5, 120)]
     [InlineData(nameof(Tuning.SixDecoyBoostSeconds), 1, 10)]
@@ -77,45 +77,34 @@ public partial class SessionTests
     [InlineData(nameof(Tuning.GambleCooldown), 15, 120)]
     [InlineData(nameof(Tuning.ExileRingTenths), 10, 40)]
     [InlineData(nameof(Tuning.ExileStayTenths), 0, 10)]
-    public void BothEndpointsRejectOutOfRangeSettingsBeforeAndAfterTheFirstFrame(string field, int min, int max)
+    public void AMatchOpensOnlyWithEverySettingInItsRange(string field, int min, int max)
     {
-        int offset = Setting(field);
-        uint epoch = StartHostRound();
-        byte[] wire = Encode(epoch, Match);
-        Frame At(int value)
+        byte[] With(int value)
         {
-            wire[offset] = checked((byte)value);
-            return MemoryMarshal.Read<Frame>(wire.AsSpan(sizeof(uint)));
+            byte[] wire = Encode(81, Tuning.Defaults);
+            wire[At<Tuning>(field)] = checked((byte)value);
+            return wire;
         }
+        Tuning Read(int value) => MemoryMarshal.Read<Tuning>(With(value).AsSpan(Head));
         for (int raw = 0; raw <= byte.MaxValue; raw++)
         {
             bool allowed = raw >= min && raw <= max && (field != nameof(Tuning.FighterTugs) || raw % 2 == 0) &&
                 (field != nameof(Tuning.ExileRingTenths) || raw % 5 == 0);
-            Assert.Equal(allowed, SkillRanges.Valid(At(raw).Tuning));
+            Assert.Equal(allowed, SkillRanges.Valid(Read(raw)));
         }
-        Frame[] invalid = [At(min == 0 ? byte.MaxValue : min - 1), At(max + 1)];
-        Frame[] valid = [At(min), At(max)];
-        foreach (var frame in invalid)
-        {
-            Session.Send(0, frame);
-            Session.Send(7, frame);
-        }
-        Assert.Empty(LocalView.Received);
-        Assert.Empty(Bus.Sent);
-        foreach (var frame in valid)
-            Session.Send(7, frame);
-        Assert.Equal(2, Bus.Sent.Count);
-        ReconnectAsClient();
-        foreach (var frame in invalid)
-            Bus.Inject(0, Encode(epoch, frame));
+        SetClient();
+        ChangeState(GameState.InGame);
+        Bus.Injecting = null;
+        Bus.Inject(0, Encode(81, Match));
+        Bus.Inject(0, With(min == 0 ? byte.MaxValue : min - 1));
+        Bus.Inject(0, With(max + 1));
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(Tuning.Defaults, Tuning.Current);
-        foreach (var packet in Bus.Sent)
-            Bus.Inject(0, packet.Bytes);
-        foreach (var frame in invalid)
-            Bus.Inject(0, Encode(epoch, frame));
-        Assert.Equal(valid, LocalView.Received);
-        Assert.Equal(valid[1].Tuning, Tuning.Current);
+        Bus.Inject(0, With(max));
+        Assert.Equal(81u, Session.Epoch);
+        // 数值开局定死，局中再来一份也不换。
+        Bus.Inject(0, With(min));
+        Assert.Equal(Read(max), Tuning.Current);
     }
 
     [Theory]
@@ -130,7 +119,8 @@ public partial class SessionTests
         var tuning = role == (int)Job.Scout
             ? Tuning.Defaults with { ScoutRest = delay }
             : Tuning.Defaults with { SpiritRest = delay };
-        var ready = Match with { Job = (Job)role, Tuning = tuning, Energy = minimum, Cooldown = delay };
+        Tuning.Current = tuning;
+        var ready = Match with { Job = (Job)role, Energy = minimum, Cooldown = delay };
         Frame[] states =
         [
             ready,
@@ -149,13 +139,14 @@ public partial class SessionTests
         {
             byte[] wire = Bus.Sent[i].Bytes;
             Assert.Equal(FrameBytes, wire.Length);
-            Assert.Equal(states[i].BoostUntil, BitConverter.ToDouble(wire, 12));
-            Assert.Equal(states[i].Wait, BitConverter.ToSingle(wire, 32));
-            Assert.Equal(states[i].Cooldown, BitConverter.ToSingle(wire, 40));
-            Assert.Equal(states[i].Energy, BitConverter.ToSingle(wire, 96));
+            Assert.Equal(states[i].BoostUntil, BitConverter.ToDouble(wire, At<Frame>(nameof(Frame.BoostUntil))));
+            Assert.Equal(states[i].Wait, BitConverter.ToSingle(wire, At<Frame>(nameof(Frame.Wait))));
+            Assert.Equal(states[i].Cooldown, BitConverter.ToSingle(wire, At<Frame>(nameof(Frame.Cooldown))));
+            Assert.Equal(states[i].Energy, BitConverter.ToSingle(wire, At<Frame>(nameof(Frame.Energy))));
         }
         LocalView.Received.Clear();
         ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, tuning));
         foreach (var packet in Bus.Sent)
         {
             Bus.Inject(0, packet.Bytes, PreviousChannel);
@@ -171,7 +162,7 @@ public partial class SessionTests
     [Theory]
     [InlineData(1, 6)]
     [InlineData(6, 1)]
-    public void DuelFramesUseTheirOwnShotLimitAndRequestsUseTheAcceptedLimit(byte previous, byte shots)
+    public void DuelFramesAndShotsUseThisMatchsOwnLimit(byte previous, byte shots)
     {
         uint epoch = StartHostRound();
         var live = Match with
@@ -179,25 +170,24 @@ public partial class SessionTests
             Actor = Arena.Chef,
             Job = Job.Chef,
             Style = ChefStyle.Gunslinger,
-            Tuning = Tuning.Defaults with { DuelShots = shots },
             Duel = Arena with { Ammo = shots }
         };
         byte excess = (byte)(shots + 1);
         var invalid = live with { Duel = Arena with { Ammo = excess } };
         var shot = Aim with { Target = Arena.Gun, Shot = shots, Until = Arena.Until };
         var tooMany = shot with { Shot = excess };
-        Tuning.Current.DuelShots = previous;
+        var skills = Tuning.Defaults with { DuelShots = shots };
+        Tuning.Current = skills;
         Session.Send(7, invalid);
         Session.Send(0, invalid);
         Session.Send(7, live);
         Session.Send(0, live);
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
         Assert.Equal(live, Assert.Single(LocalView.Received));
-        Assert.Equal(shots, wire[Setting(nameof(Tuning.DuelShots))]);
         Assert.Equal(shots, wire[InDuel(nameof(DuelState.Ammo))]);
-        Session.RequestDuel(tooMany);
+        Session.RequestDuel(ChefStyle.Gunslinger, tooMany);
         Bus.Inject(7, Encode(epoch, tooMany));
-        Session.RequestDuel(shot);
+        Session.RequestDuel(ChefStyle.Gunslinger, shot);
         Bus.Inject(7, Encode(epoch, shot));
         Assert.Equal(new[] { (0ul, shot), (7ul, shot) }, Plugin.DuelRequests);
 
@@ -205,6 +195,7 @@ public partial class SessionTests
         LocalView.Received.Clear();
         ReconnectAsClient();
         Tuning.Current.DuelShots = previous;
+        Bus.Inject(0, Encode(epoch, skills));
         Bus.Inject(0, Encode(epoch, invalid));
         Assert.Equal(0u, Session.Epoch);
         Assert.Equal(previous, Tuning.Current.DuelShots);
@@ -212,8 +203,8 @@ public partial class SessionTests
         Bus.Inject(0, Encode(epoch, invalid));
         Assert.Equal(live, Assert.Single(LocalView.Received));
         Assert.Equal(shots, Tuning.Current.DuelShots);
-        Session.RequestDuel(tooMany);
-        Session.RequestDuel(shot);
+        Session.RequestDuel(ChefStyle.Gunslinger, tooMany);
+        Session.RequestDuel(ChefStyle.Gunslinger, shot);
         Assert.Equal(Encode(epoch, shot), Assert.Single(Bus.Sent).Bytes);
         Bus.Inject(0, Encode(epoch, default(Frame)));
         Assert.Equal(0u, Session.Epoch);

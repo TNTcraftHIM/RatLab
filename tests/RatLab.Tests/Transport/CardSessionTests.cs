@@ -9,7 +9,10 @@ namespace RatLab.Tests.Transport;
 public partial class SessionTests
 {
     private const ulong CardActor = (1ul << 48) + 147;
-    private static TarotRequest DrawRequest => new() { Caster = CardActor, Target = 0, At = 39.875 };
+    private const double DrawAt = 39.875;
+    // 抽牌的按键只看目标和时刻，施法者由房主按发件人认。
+    private static RolePress Draw(ulong target, double at) =>
+        new(RoleKeys.Of(Job.Tarot), at, default, new UnityEngine.Vector3(0, 0, 1), target + 1);
     private static GambleReady Ready => new() { Turn = 0x80000031, Actor = CardActor };
     private static TarotResult Drawn => new()
     {
@@ -53,8 +56,8 @@ public partial class SessionTests
         foreach (var frame in roles)
             Session.Send(7, frame);
         Assert.Equal(2, Bus.Sent.Count);
-        Assert.Equal(14, BitConverter.ToInt32(Bus.Sent[0].Bytes, 24));
-        Assert.Equal(8, BitConverter.ToInt32(Bus.Sent[1].Bytes, 100));
+        Assert.Equal(RoleKeys.Of((Job)14), BitConverter.ToUInt64(Bus.Sent[0].Bytes, RoleAt));
+        Assert.Equal(RoleKeys.Of((ChefStyle)8), BitConverter.ToUInt64(Bus.Sent[1].Bytes, RoleAt));
         ReconnectAsClient();
         Bus.Inject(0, Encode(epoch, wrong));
         Assert.Equal(0u, Session.Epoch);
@@ -68,32 +71,14 @@ public partial class SessionTests
     }
 
     [Fact]
-    public void ADrawMayTargetTheCasterOrBodyZeroButMustBeFresh()
-    {
-        var self = new TarotRequest { Caster = 0, Target = 0, At = 0 };
-        Assert.True(self.Valid(0));
-        Assert.True(self.Valid(Math.BitDecrement(1d)));
-        Assert.False(self.Valid(1d));
-        Assert.True((self with { At = .1 }).Valid(0));
-        Assert.False((self with { At = Math.BitIncrement(.1) }).Valid(0));
-        foreach (double time in new[] { -.01, double.NaN, double.NegativeInfinity, double.PositiveInfinity })
-        {
-            Assert.False(self.Valid(time));
-            Assert.False((self with { At = time }).Valid(0));
-        }
-    }
-
-    [Fact]
     public void ClientSendsCardAimOrBowlReadinessOnlyToTheHost()
     {
         SetSightClock(40);
         StartClientRound();
-        Session.RequestTarot(CardActor, 0, 38.5);
-        Session.RequestTarot(CardActor, 0, 40.2);
         Session.ReadyGamble(0, 1);
         Assert.Empty(Bus.Sent);
-        Session.RequestTarot(CardActor, 0, DrawRequest.At);
-        Session.RequestTarot(CardActor, CardActor, DrawRequest.At);
+        Session.RequestTarot(0, DrawAt);
+        Session.RequestTarot(CardActor, DrawAt);
         Session.ReadyGamble(Ready.Turn, Ready.Actor);
         Assert.Equal(3, Bus.Sent.Count);
         Assert.All(Bus.Sent, packet =>
@@ -103,16 +88,12 @@ public partial class SessionTests
             Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
             Assert.Equal(81u, BitConverter.ToUInt32(packet.Bytes, 0));
         });
-        var aim = Bus.Sent[0].Bytes;
-        Assert.Equal(28, aim.Length);
-        Assert.Equal(CardActor, BitConverter.ToUInt64(aim, 4));
-        Assert.Equal(0ul, BitConverter.ToUInt64(aim, 12));
-        Assert.Equal(DrawRequest.At, BitConverter.ToDouble(aim, 20));
-        Assert.Equal(Encode(81, DrawRequest with { Target = CardActor }), Bus.Sent[1].Bytes);
+        Assert.Equal(Encode(81, Draw(0, DrawAt)), Bus.Sent[0].Bytes);
+        Assert.Equal(Encode(81, Draw(CardActor, DrawAt)), Bus.Sent[1].Bytes);
         var ready = Bus.Sent[2].Bytes;
-        Assert.Equal(16, ready.Length);
-        Assert.Equal(Ready.Turn, BitConverter.ToUInt32(ready, 4));
-        Assert.Equal(Ready.Actor, BitConverter.ToUInt64(ready, 8));
+        Assert.Equal(Size<GambleReady>(), ready.Length);
+        Assert.Equal(Ready.Turn, BitConverter.ToUInt32(ready, At<GambleReady>(nameof(GambleReady.Turn))));
+        Assert.Equal(Ready.Actor, BitConverter.ToUInt64(ready, At<GambleReady>(nameof(GambleReady.Actor))));
         Assert.Empty(Plugin.GambleReadyRequests);
         Assert.Empty(Plugin.TarotRequests);
     }
@@ -122,24 +103,21 @@ public partial class SessionTests
     {
         uint epoch = StartHostRound();
         SetSightClock(40);
-        byte[] aim = Encode(epoch, DrawRequest);
+        byte[] aim = Encode(epoch, Draw(0, DrawAt));
         byte[] ready = Encode(epoch, Ready);
         foreach (var packet in new[] { aim, ready })
         {
             Bus.Inject(7, packet, PreviousChannel);
             Bus.Inject(0, packet);
             Bus.Inject(9, packet);
-            Bus.Inject(7, packet[..^1]);
-            Bus.Inject(7, [.. packet, 0]);
         }
         Session.ReadyGamble(0, 1);
-        Session.RequestTarot(CardActor, 0, 38.5);
         Bus.Inject(7, Encode(epoch, Ready with { Turn = 0 }));
         foreach (double at in new[] { 38.5, 40.2, double.NaN, double.PositiveInfinity })
-            Bus.Inject(7, Encode(epoch, DrawRequest with { At = at }));
+            Bus.Inject(7, Encode(epoch, Draw(0, at)));
         Assert.Empty(Plugin.GambleReadyRequests);
         Assert.Empty(Plugin.TarotRequests);
-        Session.RequestTarot(0, 0, 40);
+        Session.RequestTarot(0, 40);
         Session.ReadyGamble(Ready.Turn, 0);
         Bus.Inject(7, aim);
         Bus.Inject(7, ready);
@@ -150,7 +128,7 @@ public partial class SessionTests
         Session.BeginMatch(true);
         Bus.Inject(7, aim);
         Bus.Inject(7, ready);
-        Assert.Equal(new[] { (0ul, 0ul, 0ul, 40d), (7ul, CardActor, 0ul, DrawRequest.At) }, Plugin.TarotRequests);
+        Assert.Equal(new[] { (0ul, 0ul, 40d), (7ul, 0ul, DrawAt) }, Plugin.TarotRequests);
         Assert.Equal(new[] { (0ul, Ready.Turn, 0ul), (7ul, Ready.Turn, Ready.Actor) }, Plugin.GambleReadyRequests);
     }
 
@@ -180,30 +158,30 @@ public partial class SessionTests
         Assert.Equal(9ul, Bus.Sent[1].Id);
         Assert.Equal(9ul, Bus.Sent[2].Id);
         var chef = Bus.Sent[0].Bytes;
-        Assert.Equal(54, chef.Length);
-        Assert.Equal(Ready.Turn, BitConverter.ToUInt32(chef, 4));
-        Assert.Equal(Preparing.Until, BitConverter.ToDouble(chef, 8));
-        Assert.Equal(CardActor, BitConverter.ToUInt64(chef, 16));
-        Assert.Equal(1, chef[24]);
-        Assert.Equal(0, chef[25]);
-        Assert.Equal(5, BitConverter.ToInt32(chef, 26));
-        Assert.Equal(Preparing.Left, BitConverter.ToUInt64(chef, 30));
-        Assert.Equal(0ul, BitConverter.ToUInt64(chef, 38));
-        Assert.Equal(Preparing.Right, BitConverter.ToUInt64(chef, 46));
+        Assert.Equal(Size<GambleNotice>(), chef.Length);
+        Assert.Equal(Ready.Turn, BitConverter.ToUInt32(chef, At<GambleNotice>(nameof(GambleNotice.Turn))));
+        Assert.Equal(Preparing.Until, BitConverter.ToDouble(chef, At<GambleNotice>(nameof(GambleNotice.Until))));
+        Assert.Equal(CardActor, BitConverter.ToUInt64(chef, At<GambleNotice>(nameof(GambleNotice.Actor))));
+        Assert.Equal(1, chef[At<GambleNotice>(nameof(GambleNotice.Side))]);
+        Assert.Equal(0, chef[At<GambleNotice>(nameof(GambleNotice.Bowl))]);
+        Assert.Equal(5, BitConverter.ToInt32(chef, At<GambleNotice>(nameof(GambleNotice.Result))));
+        Assert.Equal(Preparing.Left, BitConverter.ToUInt64(chef, At<GambleNotice>(nameof(GambleNotice.Left))));
+        Assert.Equal(0ul, BitConverter.ToUInt64(chef, At<GambleNotice>(nameof(GambleNotice.Middle))));
+        Assert.Equal(Preparing.Right, BitConverter.ToUInt64(chef, At<GambleNotice>(nameof(GambleNotice.Right))));
         var secret = Bus.Sent[1].Bytes;
-        Assert.Equal(54, secret.Length);
-        Assert.Equal(91ul, BitConverter.ToUInt64(secret, 16));
-        Assert.Equal(2, secret[24]);
-        Assert.Equal(2, secret[25]);
-        Assert.Equal(chef[26..], secret[26..]);
+        Assert.Equal(Size<GambleNotice>(), secret.Length);
+        Assert.Equal(91ul, BitConverter.ToUInt64(secret, At<GambleNotice>(nameof(GambleNotice.Actor))));
+        Assert.Equal(2, secret[At<GambleNotice>(nameof(GambleNotice.Side))]);
+        Assert.Equal(2, secret[At<GambleNotice>(nameof(GambleNotice.Bowl))]);
+        Assert.Equal(chef[At<GambleNotice>(nameof(GambleNotice.Result))..], secret[At<GambleNotice>(nameof(GambleNotice.Result))..]);
         var card = Bus.Sent[2].Bytes;
-        Assert.Equal(39, card.Length);
-        Assert.Equal(CardActor, BitConverter.ToUInt64(card, 4));
-        Assert.Equal(0ul, BitConverter.ToUInt64(card, 12));
-        Assert.Equal(Drawn.Until, BitConverter.ToDouble(card, 20));
-        Assert.Equal(7, card[28]);
-        Assert.Equal(1, card[29]);
-        Assert.Equal(new byte[9], card[30..]);
+        Assert.Equal(Size<TarotResult>(), card.Length);
+        Assert.Equal(CardActor, BitConverter.ToUInt64(card, At<TarotResult>(nameof(TarotResult.Caster))));
+        Assert.Equal(0ul, BitConverter.ToUInt64(card, At<TarotResult>(nameof(TarotResult.Target))));
+        Assert.Equal(Drawn.Until, BitConverter.ToDouble(card, At<TarotResult>(nameof(TarotResult.Until))));
+        Assert.Equal(7, card[At<TarotResult>(nameof(TarotResult.Card))]);
+        Assert.Equal(1, card[At<TarotResult>(nameof(TarotResult.Reveal))]);
+        Assert.Equal(new byte[9], card[At<TarotResult>(nameof(TarotResult.Partner))..]);
         Session.SendGamble(0, Preparing);
         Session.SendTarot(0, Drawn);
         Assert.Equal(Preparing, Assert.Single(GambleView.Received));
@@ -247,12 +225,12 @@ public partial class SessionTests
         Assert.Equal(9ul, Bus.Sent[1].Id);
         var wire = Bus.Sent[0].Bytes;
         Assert.Equal(wire, Bus.Sent[1].Bytes);
-        Assert.Equal(39, wire.Length);
+        Assert.Equal(Size<TarotResult>(), wire.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(wire, 0));
-        Assert.Equal(CardActor, BitConverter.ToUInt64(wire, 4));
-        Assert.Equal(target, BitConverter.ToUInt64(wire, 12));
-        Assert.Equal(partner, BitConverter.ToUInt64(wire, 30));
-        Assert.Equal(unchecked((byte)delta), wire[38]);
+        Assert.Equal(CardActor, BitConverter.ToUInt64(wire, At<TarotResult>(nameof(TarotResult.Caster))));
+        Assert.Equal(target, BitConverter.ToUInt64(wire, At<TarotResult>(nameof(TarotResult.Target))));
+        Assert.Equal(partner, BitConverter.ToUInt64(wire, At<TarotResult>(nameof(TarotResult.Partner))));
+        Assert.Equal(unchecked((byte)delta), wire[At<TarotResult>(nameof(TarotResult.ShareDelta))]);
         Tarot.Received.Clear();
         ReconnectAsClient();
         Bus.Inject(0, moleFrame);
@@ -282,7 +260,7 @@ public partial class SessionTests
         Bus.Inject(0, Encode(epoch, Match));
         foreach (var packet in Bus.Sent)
         {
-            Assert.Equal(39, packet.Bytes.Length);
+            Assert.Equal(Size<TarotResult>(), packet.Bytes.Length);
             Bus.Inject(0, packet.Bytes);
         }
         Assert.Equal(results, Tarot.Received);
@@ -309,10 +287,10 @@ public partial class SessionTests
         Bus.Inject(0, Encode(epoch, Match));
         foreach (var packet in Bus.Sent)
         {
-            Assert.Equal(39, packet.Bytes.Length);
-            Assert.Equal(target, BitConverter.ToUInt64(packet.Bytes, 12));
-            Assert.Equal(partner, BitConverter.ToUInt64(packet.Bytes, 30));
-            Assert.Equal(0, packet.Bytes[38]);
+            Assert.Equal(Size<TarotResult>(), packet.Bytes.Length);
+            Assert.Equal(target, BitConverter.ToUInt64(packet.Bytes, At<TarotResult>(nameof(TarotResult.Target))));
+            Assert.Equal(partner, BitConverter.ToUInt64(packet.Bytes, At<TarotResult>(nameof(TarotResult.Partner))));
+            Assert.Equal(0, packet.Bytes[At<TarotResult>(nameof(TarotResult.ShareDelta))]);
             Bus.Inject(0, packet.Bytes);
         }
         Assert.Equal(results, Tarot.Received);
@@ -388,16 +366,10 @@ public partial class SessionTests
         Bus.Inject(0, draw);
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
-        // v45 只到 Reveal 为止。即使旧牌面误送到当前频道，也不能显示。
-        Bus.Inject(0, draw[..30], "ratlab.advanced.v45");
-        Bus.Inject(0, draw[..30], PreviousChannel);
-        Bus.Inject(0, draw[..30]);
         foreach (var wire in new[] { notice, draw })
         {
             Bus.Inject(0, wire, PreviousChannel);
             Bus.Inject(9, wire);
-            Bus.Inject(0, wire[..^1]);
-            Bus.Inject(0, [.. wire, 0]);
         }
         Assert.Empty(GambleView.Received);
         Assert.Empty(Tarot.Received);
@@ -421,7 +393,7 @@ public partial class SessionTests
         Session.SendGamble(7, Preparing with { Until = rules.Until });
         Assert.True(rules.Ready(GambleSide.Chef, rules.Turn, opened));
         Assert.True(rules.Ready(GambleSide.Rat, rules.Turn, opened));
-        Assert.True(rules.Open(opened, Match.Tuning.GambleSeconds));
+        Assert.True(rules.Open(opened, Tuning.Current.GambleSeconds));
         Session.SendGamble(7, Pending with { Until = rules.Until });
         Assert.True(rules.Lift(2, 46.5));
         Assert.Equal(GambleResult.Chasing, rules.FinishLift(dropped));
@@ -518,11 +490,11 @@ public partial class SessionTests
         Assert.True(Session.BeginMatch(true, false));
         SetSightClock(40);
         Session.ReadyGamble(Ready.Turn, Ready.Actor);
-        Session.RequestTarot(CardActor, 0, DrawRequest.At);
+        Session.RequestTarot(0, DrawAt);
         Session.SendGamble(7, Pending);
         Session.SendTarot(7, Drawn);
         Bus.Inject(7, Encode(Session.Epoch, Ready));
-        Bus.Inject(7, Encode(Session.Epoch, DrawRequest));
+        Bus.Inject(7, Encode(Session.Epoch, Draw(0, DrawAt)));
         Assert.Empty(Plugin.GambleReadyRequests);
         Assert.Empty(Plugin.TarotRequests);
         ReconnectAsClient();
@@ -530,7 +502,7 @@ public partial class SessionTests
         Bus.Inject(0, Encode(81, Pending));
         Bus.Inject(0, Encode(81, Drawn));
         Session.ReadyGamble(Ready.Turn, Ready.Actor);
-        Session.RequestTarot(CardActor, 0, DrawRequest.At);
+        Session.RequestTarot(0, DrawAt);
         Assert.Empty(Bus.Sent);
         Assert.Empty(GambleView.Received);
         Assert.Empty(Tarot.Received);

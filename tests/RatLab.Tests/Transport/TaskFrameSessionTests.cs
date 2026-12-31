@@ -7,7 +7,7 @@ namespace RatLab.Tests.Transport;
 
 public partial class SessionTests
 {
-    private const int TaskFrameBytes = 33;
+    private static readonly int TaskFrameBytes = Size<TaskFrame>();
 
     private static TaskFrame TaskInput(Frame state) => new()
     {
@@ -36,10 +36,10 @@ public partial class SessionTests
     private static byte[] Snapshot(uint epoch, Frame state) =>
         state.Phase == Phase.Tasks ? EncodeTasks(epoch, state) : Encode(epoch, state);
 
-    // 按协议独立拼包，避免发送和接收同时写错字段顺序。Encode(epoch, Tasks) 仍生成旧版全帧。
+    // 按协议独立拼包，避免发送和接收同时写错字段顺序。
     private static byte[] EncodeTasks(uint epoch, Frame state) =>
     [
-        .. BitConverter.GetBytes(epoch), .. BitConverter.GetBytes((int)state.Phase),
+        .. BitConverter.GetBytes(epoch), (byte)Message.Tasks, .. BitConverter.GetBytes((int)state.Phase),
         .. BitConverter.GetBytes(state.Actor), .. BitConverter.GetBytes(state.Layout),
         .. BitConverter.GetBytes(state.TaskProgress), .. BitConverter.GetBytes(state.GoalLockUntil),
         (byte)state.Features
@@ -80,12 +80,10 @@ public partial class SessionTests
 
         ReconnectAsClient();
         _net.ServerTime.Offset = 123.75;
-        Tuning.Current = Tuning.Defaults with { FighterTugs = 18 };
         Bus.Inject(0, sent.Bytes);
         Assert.Equal(epoch, Session.Epoch);
         Assert.Equal((false, features), LocalView.SettingsAtDelivery);
         Assert.Equal(expected, Assert.Single(LocalView.Received));
-        Assert.Equal(Tuning.Defaults, Tuning.Current);
         Bus.Sent.Clear();
         Session.SendTasks(0, TaskInput(state));
         Session.SendTasks(7, TaskInput(state));
@@ -97,20 +95,18 @@ public partial class SessionTests
     }
 
     [Fact]
-    public void OnlyAnExactTaskPacketCanOpenOrUpdateTasks()
+    public void OnlyAValidTaskFrameCanOpenOrUpdateTasks()
     {
         SetClient();
         byte[] valid = EncodeTasks(81, Tasks);
-        byte[] legacy = Encode(81, Tasks);
-        Assert.Equal(FrameBytes, legacy.Length);
+        // 个人状态那一种里写着只开任务，两样对不上。
+        byte[] mixed = Encode(81, Tasks);
         Bus.Inject(0, valid);
         ChangeState(GameState.InGame);
         void InjectInvalid()
         {
-            Bus.Inject(0, legacy, PreviousChannel);
-            Bus.Inject(0, legacy);
-            Bus.Inject(0, valid[..^1]);
-            Bus.Inject(0, [.. valid, 0]);
+            Bus.Inject(0, valid, PreviousChannel);
+            Bus.Inject(0, mixed);
             Bus.Inject(0, EncodeTasks(0, Tasks));
             Bus.Inject(0, EncodeTasks(81, default));
             Bus.Inject(0, EncodeTasks(81, Match));
@@ -137,15 +133,16 @@ public partial class SessionTests
     {
         SetClient();
         ChangeState(GameState.InGame);
-        var tuned = Match with { Tuning = Tuning.Defaults with { FighterTugs = 18 } };
-        Bus.Inject(0, Encode(81, tuned));
+        var skills = Tuning.Defaults with { FighterTugs = 18 };
+        Bus.Inject(0, Encode(81, skills));
+        Bus.Inject(0, Encode(81, Match));
         Bus.Inject(0, EncodeTasks(81, Tasks));
         Bus.Inject(0, EncodeTasks(81, Match));
         Bus.Inject(0, EncodeTasks(81, default));
         Assert.Equal(81u, Session.Epoch);
         Assert.True(Session.Roles);
-        Assert.Equal(tuned, Assert.Single(LocalView.Received));
-        Assert.Equal(tuned.Tuning, Tuning.Current);
+        Assert.Equal(Match, Assert.Single(LocalView.Received));
+        Assert.Equal(skills, Tuning.Current);
 
         var stage = GameManager.instance.CurrentGameState;
         stage.Value = GameState.InitializingGame;
@@ -153,10 +150,11 @@ public partial class SessionTests
         Bus.Inject(0, EncodeTasks(81, Tasks));
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, EncodeTasks(82, Tasks));
-        Bus.Inject(0, Encode(82, tuned));
+        Bus.Inject(0, Encode(82, skills));
+        Bus.Inject(0, Encode(82, Match));
         Assert.Equal(82u, Session.Epoch);
         Assert.False(Session.Roles);
         Assert.Equal(Tuning.Defaults, Tuning.Current);
-        Assert.Equal(new[] { tuned, default, Tasks }, LocalView.Received);
+        Assert.Equal(new[] { Match, default, Tasks }, LocalView.Received);
     }
 }

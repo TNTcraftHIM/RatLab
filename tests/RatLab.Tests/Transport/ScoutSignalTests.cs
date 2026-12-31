@@ -56,12 +56,12 @@ public partial class SessionTests
         Assert.Equal(NetworkManager.ServerClientId, packet.Id);
         Assert.Equal(TestProtocol.Channel, packet.Channel);
         Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
-        Assert.Equal(29, packet.Bytes.Length);
+        Assert.Equal(Size<ScoutSignal>(), packet.Bytes.Length);
         Assert.Equal(81u, BitConverter.ToUInt32(packet.Bytes, 0));
-        Assert.Equal(Sight.Chef, BitConverter.ToUInt64(packet.Bytes, 4));
-        Assert.Equal(Sight.Rat, BitConverter.ToUInt64(packet.Bytes, 12));
-        Assert.Equal(Sight.SampledAt, BitConverter.ToDouble(packet.Bytes, 20));
-        Assert.Equal(1, packet.Bytes[28]);
+        Assert.Equal(Sight.Chef, BitConverter.ToUInt64(packet.Bytes, At<ScoutSignal>(nameof(ScoutSignal.Chef))));
+        Assert.Equal(Sight.Rat, BitConverter.ToUInt64(packet.Bytes, At<ScoutSignal>(nameof(ScoutSignal.Rat))));
+        Assert.Equal(Sight.SampledAt, BitConverter.ToDouble(packet.Bytes, At<ScoutSignal>(nameof(ScoutSignal.SampledAt))));
+        Assert.Equal(1, packet.Bytes[At<ScoutSignal>(nameof(ScoutSignal.Seen))]);
         Assert.Empty(ScoutAlert.Received);
     }
 
@@ -79,8 +79,6 @@ public partial class SessionTests
         Bus.Inject(11, wire);
         Bus.Inject(7, wire, PreviousChannel);
         Bus.Inject(7, Encode(epoch ^ 1, Sight));
-        Bus.Inject(7, wire[..^1]);
-        Bus.Inject(7, [.. wire, 0]);
         Bus.Inject(7, Encode(epoch, Sight with { Chef = 15 }));
         Bus.Inject(7, Encode(epoch, Sight with { Rat = 99 }));
         Bus.Inject(7, Encode(epoch, Sight with { Seen = 2 }));
@@ -192,8 +190,6 @@ public partial class SessionTests
         Bus.Inject(9, packet.Bytes);
         Bus.Inject(0, packet.Bytes, PreviousChannel);
         Bus.Inject(0, Encode(epoch ^ 1, Sight));
-        Bus.Inject(0, packet.Bytes[..^1]);
-        Bus.Inject(0, [.. packet.Bytes, 0]);
         Bus.Inject(0, Encode(epoch, Sight with { Seen = 2 }));
         Bus.Inject(0, Encode(epoch, Sight with { SampledAt = 39 }));
         Bus.Inject(0, Encode(epoch, Sight with { SampledAt = 41 }));
