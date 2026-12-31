@@ -76,10 +76,9 @@ internal static class HudCueRules
     internal static string SwappedKey(bool spirit, bool held) =>
         spirit ? held ? "swap.body-held" : "swap.body" : held ? "swap.held" : "swap.other";
 
-    internal static string FighterHintKey(bool active, bool burstCooling, bool escapeCooling) =>
-        active ? null :
-        burstCooling ? (escapeCooling ? "fighter.escape-only" : "fighter.shared") :
-        escapeCooling ? "fighter.escape-wait" : "fighter.ready";
+    // 技能条上写的是爆发，挣脱还要等多久只能写在这一行。
+    internal static string FighterHintKey(bool active, bool escapeCooling) =>
+        !active && escapeCooling ? "fighter.escape-only" : null;
 
     // 保留自有读数条的被动职业没有显式提示时，退回到真实受阻原因。
     internal static string OwnBarFallbackKey(bool isShell, bool stunned, string situationHint, string situationStatus) =>

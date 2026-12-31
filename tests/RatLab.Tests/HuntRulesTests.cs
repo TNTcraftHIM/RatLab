@@ -116,7 +116,6 @@ public class HuntRulesTests
         Assert.Equal(1.5f, table.Sheet.Of(marker));
         Assert.Equal(30f, table.Sheet.Cooldown);
         Assert.Contains("20", table.Sheet.Fill(words["hunter.use"], input => input));
-        Assert.Contains("20", table.Sheet.Fill(words["hunter.ready"], input => input));
     }
 
     [Theory]

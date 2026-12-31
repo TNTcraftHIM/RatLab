@@ -1,11 +1,11 @@
 key	Chinese (Simplified)	English
 shaman	萨满	Shaman
 shaman.use	按 {key} 落雷，厨师当场松手，多远都行	Press {key} to call lightning. The chef lets go at any distance.
-shaman.tip	厨师能马上再抓，叫队友快跑。晕倒的鼠也会被叫醒	The chef can grab again at once, so run. Lightning also wakes stunned rats.
+shaman.tip	厨师松手后晕 {stun} 秒，叫队友快跑。晕倒的鼠也会被叫醒	The chef is stunned for {stun}s after dropping something, so run. Lightning also wakes stunned rats.
 shaman.note	队友被抱走时用来救场。落雷让厨师松手，也叫醒晕倒和被夹住的鼠。厨师空着手，这一下就白放了。	Save a teammate the chef is carrying. Lightning makes the chef let go and wakes stunned or trapped rats. It's wasted if the chef's hands are empty.
 shaman.cooldown	落雷冷却（秒）	Lightning cooldown (s)
+shaman.stun	落雷后厨师眩晕（秒）	Chef stun after lightning (s)
 shaman.action	落雷	Lightning
-shaman.ready	全图生效，让厨师松手	Makes the chef let go from anywhere.
 shaman.empty	厨师空着手	The chef's hands were empty.
 shaman.dropped	厨师松手了	Chef dropped it
 shaman.robot	机器厨师松手了	Robot chef let go

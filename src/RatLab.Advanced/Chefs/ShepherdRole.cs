@@ -138,7 +138,7 @@ internal sealed class ShepherdView : RoleView
         if (Chef is not { } chef || Shepherd.CanRecruitHeld(chef))
             return null;
         if (!Recruited)
-            return Shepherd.Recruited && Shepherd.CanRecruit ? "shepherd.vacant" : "shepherd.ready";
+            return Shepherd.Recruited && Shepherd.CanRecruit ? "shepherd.vacant" : "";
         if (HoldingMole(chef))
             return "shepherd.release";
         if (Active)
@@ -149,7 +149,7 @@ internal sealed class ShepherdView : RoleView
                 "shepherd.callout-blocked" => "shepherd.blocked",
                 _ => ""
             };
-        return Number(ShepherdRole.Boost) == 0 ? "shepherd.window" : "shepherd.pace";
+        return "";
     }
 
     protected override string Status()
@@ -170,7 +170,4 @@ internal sealed class ShepherdView : RoleView
         }
         return ShepherdRole.Text["shepherd.used"];
     }
-
-    protected override string Hint() =>
-        Chef is { } chef && Shepherd.CanRecruitHeld(chef) ? (Recruited ? "shepherd.replace" : "shepherd.ally") : null;
 }

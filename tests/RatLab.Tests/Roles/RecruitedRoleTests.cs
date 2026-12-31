@@ -224,17 +224,14 @@ public sealed class RecruitedRoleTests : IDisposable
         foreach (string language in new[] { "Chinese (Simplified)", "English" })
         {
             SokLoc.instance = new SokLoc { CurrentLanguage = language };
-            foreach (string key in new[] { "shepherd.use", "shepherd.tip", "shepherd.replace", "shepherd.release",
-                "shepherd.ready", "shepherd.pace", "shepherd.window" })
+            foreach (string key in new[] { "shepherd.use", "shepherd.tip", "shepherd.release",
+                "shepherd.ready", "shepherd.window" })
             {
                 string filled = sheet.Fill(ShepherdWords[key], input => "[" + input + "]");
                 Assert.DoesNotContain("{", filled);
                 Assert.DoesNotContain("}", filled);
             }
             Assert.Equal(language == "Chinese (Simplified)" ? "报了 2 只" : "Pinged 2", MoleWords.Format("mole.reported", 2));
-            Assert.Equal(language == "Chinese (Simplified)"
-                ? "吃东西能更快再报，补得越多减得越多"
-                : "Eat to ping sooner. Bigger meals cut more.", MoleWords["mole.meal"]);
         }
     }
 }

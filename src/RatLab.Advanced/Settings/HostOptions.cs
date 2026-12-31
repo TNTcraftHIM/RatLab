@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using BepInEx.Configuration;
 using RatLab.API;
 
@@ -45,10 +43,6 @@ internal sealed class HostOptions
     private readonly SkillOptions _skills;
     public Tuning Skills => _skills.Snapshot();
     public TarotOdds CardOdds => _skills.Cards.Snapshot();
-    private readonly Dictionary<Job, Option> _rats;
-    private readonly Dictionary<ChefStyle, Option> _chefs;
-    // 同一批开关按职业名再记一份，名单按名字排位置。
-    private readonly Dictionary<string, Action<Panel>> _ratRows, _chefRows;
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
@@ -60,15 +54,6 @@ internal sealed class HostOptions
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
-        // 这时还没有登记过的职业。它们的开关和数值在自己插件的配置文件里，画在名单最后。
-        _rats = JobDraw.Roles.ToDictionary(job => job,
-            job => new Option(config, "Rats", job.ToString(), Words.JobKey(job), initial: JobDraw.EnabledByDefault(job),
-                detail: p => _skills.Rat(p, job), labels: Words.Names));
-        _chefs = JobDraw.Styles.ToDictionary(style => style,
-            style => new Option(config, "Chef", style.ToString(), Words.StyleKey(style), initial: JobDraw.EnabledByDefault(style),
-                detail: p => _skills.Chef(p, style), labels: Words.Names));
-        _ratRows = _rats.ToDictionary(pair => pair.Key.ToString().ToLowerInvariant(), pair => (Action<Panel>)pair.Value.Draw);
-        _chefRows = _chefs.ToDictionary(pair => pair.Key.ToString().ToLowerInvariant(), pair => (Action<Panel>)pair.Value.Draw);
         _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", JobDraw.Roles.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);
         _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles);
@@ -127,8 +112,8 @@ internal sealed class HostOptions
     public bool Breath => Requested && _breath.Enabled;
     public bool MovingCage => Requested && _cage.Enabled;
     public bool CageHungerEnabled => Requested && _cageHunger.Enabled;
-    public bool Allows(Job job) => RoleRuntime.Of(job) is { } role ? RoleRuntime.Offers(role) : _rats[job].Enabled;
-    public bool Allows(ChefStyle style) => RoleRuntime.Of(style) is { } role ? RoleRuntime.Offers(role) : _chefs[style].Enabled;
+    public bool Allows(Job job) => RoleRuntime.Of(job) is { } role && RoleRuntime.Offers(role);
+    public bool Allows(ChefStyle style) => RoleRuntime.Of(style) is { } role && RoleRuntime.Offers(role);
 
     // 四个页签各一段。本局页的笼子和受伤两组，房间模块也往里放自己的行。
     public void Draw(Panel panel)
@@ -182,7 +167,7 @@ internal sealed class HostOptions
             panel.Note(Text.Label("home.challenge"));
     }
 
-    private void Rats(Panel panel) => RoleOptions.Draw(panel, RoleSide.Rats, _ratRows, _skills.More);
+    private void Rats(Panel panel) => RoleOptions.Draw(panel, RoleSide.Rats, _skills.More);
 
     // 只数单厨局中一定能发出的名额，不抽签、不猜玩家身份。
     private Caption? RatPreview(Panel panel)
@@ -226,7 +211,7 @@ internal sealed class HostOptions
     private void Chefs(Panel panel)
     {
         panel.Page(Text, "page.common", Common);
-        RoleOptions.Draw(panel, RoleSide.Chef, _chefRows);
+        RoleOptions.Draw(panel, RoleSide.Chef);
     }
 
     private void Common(Panel panel)

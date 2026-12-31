@@ -11,13 +11,9 @@ hunter.interval	分析报点间隔（秒）	Ping interval (s)
 hunter.marker	单次标记时长（秒）	Ping duration (s)
 hunter.action	追猎	Hunt
 hunter.analyze-action	分析脚印	Analyze track
-hunter.ready	追猎 {time} 秒，空手循迹加速	Hunt for {time}s. Follow tracks empty-handed to speed up.
 hunter.active	追猎 {0:F1} 秒	Hunting {0:F1}s
-hunter.near	靠近脚印，按提示分析	Move near a track and follow the prompt.
+hunter.near	靠近脚印就能分析	Get near a track to analyze it
 hunter.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
-hunter.once	每次追猎限一只鼠	One rat per hunt
 hunter.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
 hunter.found	找到留下脚印的鼠了！	Found the rat by its track!
-hunter.used	本次已分析	Already analyzed
-hunter.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
 hunter.hands	空手才能循迹加速	Free your hands for speed

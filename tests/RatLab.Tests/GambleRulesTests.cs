@@ -10,6 +10,7 @@ public class GambleRulesTests
 {
     private const uint Turn = 0x80000031;
     private const double Start = 42.125;
+    private const byte DefaultSeconds = 6;
 
     [Theory]
     [InlineData((byte)GambleSide.Chef)]
@@ -19,7 +20,7 @@ public class GambleRulesTests
         var game = new GambleRules(Turn, 2, Start);
         var side = (GambleSide)first;
         var other = side == GambleSide.Chef ? GambleSide.Rat : GambleSide.Chef;
-        byte seconds = Tuning.Defaults.GambleSeconds;
+        const byte seconds = DefaultSeconds;
         Assert.Equal((byte)6, seconds);
         double deadline = Start + 5;
         Assert.True(game.Valid);
@@ -27,10 +28,10 @@ public class GambleRulesTests
         Assert.Equal(deadline, game.Until);
         Assert.False(game.Ready(side, Turn + 1, Start));
         Assert.False(game.Ready((GambleSide)0, Turn, Start));
-        Assert.False(game.Open(Start, Tuning.Defaults.GambleSeconds));
+        Assert.False(game.Open(Start, DefaultSeconds));
         Assert.True(game.Ready(side, Turn, Start));
         Assert.False(game.Ready(side, Turn, Start));
-        Assert.False(game.Open(Start, Tuning.Defaults.GambleSeconds));
+        Assert.False(game.Open(Start, DefaultSeconds));
         Assert.False(game.CanLift(Start));
         Assert.False(game.CanCatch(Start));
         double last = Math.BitDecrement(deadline);
@@ -55,7 +56,7 @@ public class GambleRulesTests
         Assert.Equal(answer, game.Secret(GambleSide.Rat));
         Assert.True(game.Ready(GambleSide.Rat, Turn, Start));
         Assert.True(game.Ready(GambleSide.Chef, Turn, Start));
-        Assert.True(game.Open(Start, Tuning.Defaults.GambleSeconds));
+        Assert.True(game.Open(Start, DefaultSeconds));
         Assert.Equal((byte)0, game.Secret(GambleSide.Rat));
         Assert.False(game.Lift(answer, Math.BitDecrement(Start)));
         Assert.True(game.CanLift(Start));
@@ -118,7 +119,7 @@ public class GambleRulesTests
         Assert.True(game.Ready(GambleSide.Chef, Turn, Start));
         foreach (double now in new[] { Start - .01, game.Until, double.NaN, double.PositiveInfinity, double.NegativeInfinity })
             Assert.False(game.Ready(GambleSide.Rat, Turn, now));
-        Assert.False(game.Open(game.Until, Tuning.Defaults.GambleSeconds));
+        Assert.False(game.Open(game.Until, DefaultSeconds));
         GambleRules[] invalid =
         [
             new(0, 1, Start), new(Turn, 0, Start), new(Turn, 4, Start),
@@ -180,14 +181,11 @@ public class GambleRulesTests
             Assert.NotEmpty(rows["gambler.action"][column]);
             string use = custom.Fill(rows["gambler.use"][column], Bind);
             string tip = custom.Fill(rows["gambler.tip"][column], Bind);
-            string ready = custom.Fill(rows["gambler.ready"][column], Bind);
             Assert.Contains("[Shift]", use);
             Assert.Contains("9", use);
             Assert.Contains("5", tip);
             Assert.Contains("[E]", tip);
-            Assert.Contains("9", ready);
-            Assert.Contains("5", ready);
-            Assert.DoesNotContain("{", use + tip + ready + rows["gambler.note"][column] + rows["gambler.card"][column]);
+            Assert.DoesNotContain("{", use + tip + rows["gambler.note"][column] + rows["gambler.card"][column]);
         }
     }
 

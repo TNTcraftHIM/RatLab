@@ -25,7 +25,7 @@ internal static partial class NativeHud
     private static InteractElement _prompt;
     private static StatusLine _result, _boost, _immunity, _injury, _hunt, _huntCost, _echo, _cageMove, _silent, _warden;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
-    private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
+    private static (Job Job, ChefStyle Style, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Unavailable, bool Interacting,
         double JumpUntil, string Taunt, bool ChefStunned, bool NoGrab) _lastSkill;
     private static SlicedFilledImage _struggleBar;
@@ -106,8 +106,8 @@ internal static partial class NativeHud
             _fill.fillDirection = SlicedFilledImage.FillDirection.Right;
             _fill.raycastTarget = false;
             if (icon)
-                _icon = RoleIcons.Create(HudArt.Rect(Root, "Role", Vector2.zero, 9, 6.5f, 32, 32));
-            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, icon ? 46 : 14, 1, icon ? 127 : 144, 43),
+                _icon = RoleIcons.Create(HudArt.Rect(Root, "Role", Vector2.zero, -2, -5.5f, 56, 56));
+            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, icon ? 58 : 14, 1, icon ? 119 : 144, 43),
                 24, 14, HudArt.Ink);
             float time = icon ? 179 : 168;
             _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, time, 1, width - 14 - time, 43),
@@ -445,32 +445,19 @@ internal static partial class NativeHud
         // 预览只读追猎者本人的房主帧。等待结束帧时不沿用上次追猎的档位。
         if (chef && state.Style == ChefStyle.Hunter && state.HuntUntil == 0 && state.HuntTier > 0 && huntReady)
         {
-            int caged = state.HuntTier;
-            int costBonus = HuntRules.Pressure(caged, Hunter.PressurePerRat);
-            float reduction = HuntRules.CooldownReduction(state.Cooldown, caged, Hunter.Seconds);
-            bool silent = HuntRules.Silent(caged);
-            _hunt.Draw(ref bottom, costBonus > 0 ? "hunt.preview" : "hunt.preview-count", caged, costBonus);
-            _huntCost.Draw(ref bottom, "hunt.preview-tracks", HuntRules.TrackSeconds(caged),
-                HuntRules.Speed(caged, Hunter.BaseSpeed));
-            string extra = silent ? reduction > 0 ? "hunt.preview-both" : "hunt.preview-silent" :
-                reduction > 0 ? "hunt.preview-cooldown" : null;
-            _silent.Draw(ref bottom, extra, reduction);
+            _hunt.Draw(ref bottom, "hunt.preview", state.HuntTier);
+            _huntCost.Draw(ref bottom, null);
+            _silent.Draw(ref bottom, null);
             return;
         }
         _silent.Draw(ref bottom, hunt > 0f && HuntRules.Silent(state.HuntTier) ? "hunt.silent" : null);
         int pressure = state.HuntTier > 0 && huntReady ? HuntRules.Pressure(state.HuntTier, Hunter.PressurePerRat) : 0;
         int seconds = rat ? Mathf.CeilToInt(hunt) : 0;
         bool hungerOnly = seconds > 0 && (freeSprint || rat.IsHeldByChef);
-        bool capped = state.HuntTier > HuntRules.MaxTier;
-        string reason = null;
-        if (seconds > 0)
-            reason = capped ? "hunt.warning-capped" : "hunt.warning";
-        else if (hunting)
-            reason = capped ? "hunt.tier-capped" : "hunt.tier";
+        string reason = seconds > 0 ? "hunt.warning" : hunting ? "hunt.tier" : null;
 
-        // 从下往上排。上行显示实际关押数，下行只列本人受影响的消耗。
-        string cost = reason == null || pressure == 0 ? null :
-            hunting ? "hunt.pressure" : hungerOnly ? "hunt.hunger" : "hunt.drain";
+        // 从下往上排。下行只写给受影响的鼠看。
+        string cost = seconds == 0 || pressure == 0 ? null : hungerOnly ? "hunt.hunger" : "hunt.drain";
         _huntCost.Draw(ref bottom, cost, pressure, negative: seconds > 0);
         _hunt.Draw(ref bottom, reason, state.HuntTier, seconds);
     }
@@ -581,18 +568,15 @@ internal static partial class NativeHud
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
         // 内鬼死亡没有 CueUntil。机器厨师数完倒计时仍在追，看不见了房主才撤。
         var cue = signal > 0 || state.Cue is Cue.MoleDown or Cue.Watched ? state.Cue : Cue.None;
-        // 原版 IsInCage 会查询周围的碰撞体。技能限制、追猎和受伤提示共用一次结果。
-        bool checkCage = primary && role == null && !SkillRules.CanUseInCage(state.Job);
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
         bool targeted = localRat && cue is Cue.Windup or Cue.Listening or Cue.Detected or Cue.FollowWindup or Cue.Rooted or Cue.Watched;
         // 侦察员的剪影和警觉都不等房主的收招帧，进笼当帧就收。
-        bool inCage = localRat && (checkCage || state.Job == Job.Scout || hunt > 0 || targeted || state.TrapMeters > 0) &&
+        bool inCage = localRat && (state.Job == Job.Scout || hunt > 0 || targeted || state.TrapMeters > 0) &&
             (knownInCage ?? localRat.IsInCage());
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
         int heard = localRat && cue == Cue.Detected ? Mathf.CeilToInt(signal) : 0;
-        bool cageBlocked = checkCage && inCage;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
             inCage ? 0 : hunt, boosted, server, inCage);
@@ -602,7 +586,8 @@ internal static partial class NativeHud
             heard == 0 ? null : signal > EchoChef.FollowWindow ? "listen.exposed" : "listen.risk", heard);
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
         // 左下只排个人状态。任务倒计时随左上清单移动。
-        if (roles && !dead)
+        // 说明这一行没字就不占位，上面的字才不会悬空。
+        if (roles && !dead && !string.IsNullOrEmpty(_hint.text))
             top += _hint.rectTransform.sizeDelta.y + 4;
         DrawGoalLock(Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
         // 灵体和普通鼠都按房主发给本人的倍率显示，离体时不再查原身周围的碰撞体。
@@ -646,7 +631,6 @@ internal static partial class NativeHud
         }
 
         float now = Time.unscaledTime;
-        bool winding = cue is Cue.Windup or Cue.FollowWindup;
         bool decoy = chef && FieldEffects.DecoyFor(state.Actor);
         // 被抱或眩晕可能先于房主的收招帧。剪影通过本机复核后，才给同一只鼠标任务。
         RatController scout = null;
@@ -691,7 +675,7 @@ internal static partial class NativeHud
             _cooling = cooling;
             // 自己管冷却的职业可能没走完就先收起倒计时，枪手放下枪时就是。那不算好了，不响。一秒以内是两边时钟的出入。
             bool early = role is { OwnCooldown: true } && now < _cooledAt - 1f;
-            Pulse(ready: !cooling && !cageBlocked && !early);
+            Pulse(ready: !cooling && !early);
         }
         _cooledAt = now + state.Wait;
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
@@ -712,7 +696,7 @@ internal static partial class NativeHud
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
         float chefStun = chef && actor is ChefController stunChef ? ChefStun.Left(stunChef) : 0f;
         bool noGrab = chef && grip > 0f && !Recall.Pending(state.Actor);
-        var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
+        var skill = (state.Job, state.Style, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
             state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, jumpUntil,
             tug ? HudArt.Binding("Taunt", pathOnly: true) : null, chefStun > 0f, noGrab);
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak;
@@ -818,82 +802,7 @@ internal static partial class NativeHud
         _hint.color = Color.Lerp(Color.white, Coral, deny);
 
         if (role != null)
-        {
             DrawRole(role, actor, state, roleActive, wait, grip, refresh);
-            return;
-        }
-        if (cageBlocked)
-        {
-            ActionPrompt(null, null);
-            _primary.Set(0, Unavailable);
-            _primary.Label(Words.JobName(state.Job), Text["meter.caged"], null);
-            HudArt.Set(_hint, "");
-            return;
-        }
-        // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
-        float ratio = state.Cooldown > 0f ? 1f - wait / state.Cooldown : 1f;
-        if (grip > 0f)
-            ratio = Mathf.Clamp01(1 - grip / Balance.GrabLockSeconds);
-        _primary.Fill(ratio);
-
-        // 原版键位和交互行可能在两次文案刷新之间变化。
-        if (control != null && !refresh)
-        {
-            string fallback = ActionPrompt(control, _promptAction);
-            _primary.Key(fallback);
-        }
-        if (refresh)
-        {
-            string value = cooling ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) : Text["meter.ready"];
-            string key = control == null ? HudArt.Binding(chef ? "Sprint" : ghost ? "Taunt" : "Jump") : null;
-            if (active > 0f)
-                value = Text.Format(ghost ? "meter.spirit" : "meter.remaining", active);
-            else if (charged)
-            {
-                // 储备未达起手门槛时，不能把 1.49 秒或 3.99 秒进位显示成可用。
-                float reserve = cooling ? Mathf.Floor(state.Energy * 10f) / 10f : state.Energy;
-                value = Text.Format("meter.reserve", reserve);
-            }
-
-            if (grip > 0)
-                value = Text.Format("meter.no-grab", grip);
-            string label = chef ? StyleName(state.Style) : Words.JobName(state.Job);
-            string hint = Hint(actor, state, active, wait, grip);
-            bool ready = !cooling && (!localRat || !localRat.IsHeldByChef);
-            if (actor is RatController rat && (!cooling || charged) && active == 0f)
-            {
-                var blocked = Blocked(rat, state.Job);
-                if (blocked.Status != null)
-                {
-                    ready = false;
-                    value = blocked.Status;
-                    if (blocked.Hint != null)
-                        hint = blocked.Hint;
-                }
-            }
-            if (taunt)
-            {
-                string action = state.Job switch
-                {
-                    _ => null
-                };
-                key = ActionPrompt(control, ready ? action : null);
-                // 原版行是否空闲只决定键帽放在哪。已在计时或显示储备时，保留读数。
-                if (ready && action != null && active == 0f && !charged && grip == 0f)
-                    value = action;
-            }
-            else if (actor is ChefController readyChef && ready && active == 0f && grip == 0f && readyChef.IsHoldingItem)
-            {
-                ready = false;
-                value = Text["blocked.hands"];
-                hint = "";
-            }
-            bool running = !chef && active > 0;
-            _primary.Tint(ghost && active is > 0 and < 3 ? Coral :
-                SkillColor(ready && !ghost && key != Unbound, running));
-            _primary.Label(label, value, key);
-            HudArt.Set(_hint, hint);
-        }
     }
 
     // 原版画面和行自身都会调用 UpdateText。覆盖词非空时，每次都会写回默认动作。
@@ -1060,7 +969,7 @@ internal static partial class NativeHud
         if (refresh)
         {
             _hint.color = Color.white;
-            string id = escape ? _lastSkill.OrdinaryHalf ? "struggle.finish" : "struggle.escape" :
+            string id = escape ? "struggle.escape" :
                 fighter ? "struggle.wait" : "struggle.tug";
             HudArt.Set(_hint, HeldHint(id, key, required - count));
         }
@@ -1171,17 +1080,6 @@ internal static partial class NativeHud
 
     internal static string StyleName(ChefStyle style) => Words.StyleName(style);
 
-    private static (string Status, string Hint) Blocked(RatController rat, Job job)
-    {
-        if (rat.IsStunnedOrDead())
-            return (Text["blocked.unavailable"], Text["blocked.stunned"]);
-        if (rat.IsHeldByChef)
-            return (Text["blocked.held"], Text["blocked.held-hint"]);
-        if (rat.GetCurrentTeleport() || rat.EnteredObject)
-            return (Text["blocked.unavailable"], Text["blocked.hidden"]);
-        return default;
-    }
-
     private static string Hint(PlayerController actor, Frame s, float active, float wait, float grip)
     {
         if (actor is ChefController chef)
@@ -1200,7 +1098,6 @@ internal static partial class NativeHud
         }
         if (wait > 0)
             return "";
-        var mouse = (RatController)actor;
 
         return s.Job switch
         {

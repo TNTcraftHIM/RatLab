@@ -9,12 +9,11 @@ exile.cost	每次失误扣饱食度（%）	Fullness per mistake (%)
 exile.ring	光圈直径（身位）	Ring diameter (rat widths)
 exile.stay	光圈停留（秒）	Ring linger (s)
 exile.action	放逐	Banish
-exile.aim	把圈放在鼠脚下或它要经过的地方，沾到圈的鼠被带走	Drop the ring under a rat or in its path. A rat that touches it is banished.
 exile.empty	没有鼠踩进圈 · 剩余冷却减半	No rat stepped in · Remaining cooldown halved
 exile.recent	这只刚被放逐过，换一只 · 剩余冷却减半	That rat was just banished · Remaining cooldown halved
 exile.far	太远了，圈放不下	Too far away to drop the ring.
 exile.fined	闯关失误，扣了 {0}% 饱食度	Trial mistakes cost you {0}% Fullness.
-exile.active	已有一只鼠被放逐，等它回来再用	One rat is already banished. Wait for it to return.
+exile.active	上一只鼠还没回来	The last rat isn't back yet
 exile.returned	闯关成功，鼠已回场	The rat cleared the trial and is back.
 exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
 exile.rope	跳缝 {0}/{1} · 失误 {2}/{3} · 每次扣 {5}% 饱食度 · 剩 {4} 秒	Gap Jump {0}/{1} · Mistakes {2}/{3} · −{5}% Fullness each · {4}s left

@@ -7,18 +7,23 @@ internal sealed class Shaman : RoleLogic
 {
     internal static readonly TextTable Text = new(typeof(Shaman), "shaman");
     internal const byte Result = 1;
+    // 默认值和范围见 docs/design.md 的可调数值表。
+    private static readonly RoleNumber Stun = new("stun", initial: 10, min: 0, max: 20, step: 5, scale: 10);
 
     [BuiltInRole]
     internal static RoleInfo Info => new("shaman", Text)
     {
         Duty = RoleDuty.Support,
-        // 默认值和范围见 docs/design.md 的可调数值表。
         Cooldown = new RoleNumber("cooldown", initial: 90, min: 10, max: 180),
+        Numbers = new[] { Stun },
         AllowWhile = Situation.Busy,
         Logic = () => new Shaman(),
         View = () => new ShamanView(),
         Received = ShamanView.Receive
     };
+
+    // 厨师那台电脑也要按本局数值停住自己。
+    internal static float StunSeconds => RoleRuntime.Number(Job.Shaman, Stun);
 
     protected override bool OnUse(in RoleUse use)
     {
@@ -42,5 +47,4 @@ internal sealed class ShamanView : RoleView
 
     // 冷却时都不写，技能条照常倒数。
     protected override string Status() => Wait > 0f ? null : Shaman.Text["shaman.action"];
-    protected override string Hint() => Wait > 0f ? null : "shaman.ready";
 }

@@ -58,9 +58,6 @@ internal sealed class TricksterView : RoleView
     protected override string Blocked() =>
         Rat && Rat.EnteredObject && !RatStatus.CanDecoy(Rat) ? "trickster.hidden" : null;
 
-    protected override string Hint() => Active ? Faster ? "trickster.active" : null :
-        Wait > 0f || !Rat ? null : Rat.EnteredObject ? "trickster.bowl" : "trickster.ready";
-
     protected override string Status() => Active || Wait > 0f || !Rat ? null :
         Trickster.Text[Rat.EnteredObject ? "trickster.action-bowl" : "trickster.action"];
 }

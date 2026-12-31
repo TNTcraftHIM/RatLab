@@ -5,8 +5,6 @@ ratlab.advanced	Match	CageHunger
 ratlab.advanced	Match	Enabled
 ratlab.advanced	Match	ExpandedGoals
 ratlab.advanced	Match	FastPoison
-ratlab.advanced	Match	PoisonSeconds
-ratlab.advanced	Match	PoisonTraps
 ratlab.advanced	Match	FillRoles
 ratlab.advanced	Match	GoalHeist
 ratlab.advanced	Match	GoalLock
@@ -117,6 +115,7 @@ ratlab.advanced	scout	reserve
 ratlab.advanced	scout	rest
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
+ratlab.advanced	shaman	stun
 ratlab.advanced	shepherd	Enabled
 ratlab.advanced	shepherd	boost
 ratlab.advanced	shepherd	swap

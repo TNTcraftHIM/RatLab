@@ -171,7 +171,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 ## 地图扩展接入点
 
-按源码计，MapLoader 另注册 1 次、Rooms 31 次，共 16 个前缀、11 个后缀、2 个转译器和 3 个终结器。六插件合计预计 **184 次注册、127 个不同的原版或 NGO 方法**。按签名区分 `SoundOcclusionManager.GetOcclusionForPoint` 的两个重载，跨插件接入同一签名只算一个目标。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。[ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
+按源码计，MapLoader 另注册 1 次、Rooms 33 次，共 16 个前缀、13 个后缀、2 个转译器和 3 个终结器。六插件合计预计 **186 次注册、127 个不同的原版或 NGO 方法**。按签名区分 `SoundOcclusionManager.GetOcclusionForPoint` 的两个重载，跨插件接入同一签名只算一个目标。中途加入统一由 API 的 `LateJoin` 处理，地图只通过 `IOpeningRoster.Locked` 提供本局是否锁定的状态。[ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
 
 | 源码 | 原版或 NGO 入口 | 核对内容 |
 | --- | --- | --- |
@@ -185,6 +185,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) | `PlanElement.GetGoalText`、`GameScreen.InitializePlanElements` 后缀，`PlanElement.Update` 和 `GameScreen.ShowGoalCompletedMessage` 各前后缀 | 扩建时区分原房与新增房间。布局 11 的服务铃地点行查 `NativeDispatch.AlternateStation`。挑战同步更新任务卡、短清单和完成消息 |
 | [SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) | `DirectionPostit.ResetText` 后缀 | 只在后场房间对调时重绘西侧和南侧两张固定路标，避免语言切换后仍保留旧文字 |
 | [NativeAnnex](../extensions/RatLab.Rooms/NativeAnnex.cs) | `SoundOcclusionManager.GetOcclusionForPoint` 两个重载前缀 | 扩建房间、三门配货间与环廊餐厅内的声源或听者按实际隔墙检查遮挡。其他位置沿用原声学网格 |
+| [NativeFloodSplash](../extensions/RatLab.Rooms/NativeFloodSplash.cs) | `RatController.PlayFootstepSound`、`FootstepPlayer.PlaySound` 后缀 | 只在洪灾跳板厅。各端按自己播的脚步出水花，不发消息。别的前缀拦下脚步声时读 `__runOriginal`，水花也不出 |
 
 **重排本身沿用既有开局入口。** [NativeReorder](../extensions/RatLab.Rooms/NativeReorder.cs) 在房主 `InitializeWorld` 前、客机收到地图确认时搬动原件。核对 `RespawnIfBelowMap.spawnPos`、`RemoveRoosterInteractable.startPos/startRot` 和 `NewAlarmInteractable.buttonStartPos`。移动前后保留预订牌的世界位姿，写入端才调用 `NetworkTransform.Teleport`。若物件能交互却不可见，检查涉及的 `PerfectCullingBakingBehaviour.bakeGroups` 是否在 `RoomStations.Reveal` 前初始化。回收时先通知 [Restoring](architecture.md#跟随原餐厅的布局)，再恢复静止点、局部位姿和可见性。已被拿起的物品与无本机写权的网络物件不能强行复位。
 
@@ -194,7 +195,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 
 [开放厨房](../extensions/RatLab.Rooms/NativeOpenKitchen.cs)和[失重厅](../extensions/RatLab.Rooms/NativeGravityAnomaly.cs)复用 `NativeReorder` 的开局和清理入口。前者核对中岛上的服务铃、屏风、两处拱门和南巷。后者核对倒悬模型、掩体、斜坡和两处跳台。分别检查碰撞、Tab 图层和回原图后的复位。
 
-[另五张手选图](protocol.md#消息与编号)沿用上述入口。换图前后对照血月烛海的明暗与烛光、盗梦镜厅的倒悬布景、洪灾跳板厅的浅水和木箱、打烊搬家的装卸坡与双拱门、没画完的餐厅的裂缝和白模。检查旧根、碰撞、灯光与 Tab 图层是否清除。让 `Place` 在局部搭建后失败，复核本端 `Reset` 与整房返厅，避免下一局带入旧场景。
+[另五张手选图](protocol.md#消息与编号)沿用上述入口。换图前后对照血月烛海的明暗与烛光、盗梦镜厅的倒悬布景和人影、洪灾跳板厅的浅水和木箱、打烊搬家的装卸坡与双拱门、没画完的餐厅的裂缝和白模。检查旧根、碰撞、灯光与 Tab 图层是否清除。让 `Place` 在局部搭建后失败，复核本端 `Reset` 与整房返厅，避免下一局带入旧场景。
 
 ## 核对权限与场景
 

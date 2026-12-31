@@ -546,6 +546,8 @@ internal static partial class Scenarios
         Require(drops.Length == 1 && drops[0].Cast.Actor == Chef.NetworkObjectId &&
             drops[0].Id == Chef.OwnerClientId,
             "only the affected chef receives the drop notice; the shaman receives its own result signal");
+        Require(drops[0].Cast.Start == Net.ServerTime.Time && Last(Chef).GripLock == 1,
+            "a chef who loses the captive to lightning cannot grab again for a second");
         var shamanSignals = Bus.Sent.Skip(beforeThunder)
             .Where(m => m.Channel == TestProtocol.Channel && m.Bytes.Length > 5 && m.Bytes[4] == (byte)Message.Signal &&
                 m.Id == Fighter.OwnerClientId && BitConverter.ToUInt64(m.Bytes, Head) == RoleKeys.Of(Job.Shaman))
@@ -884,9 +886,9 @@ internal static partial class Scenarios
         fighter.PressTaunt();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
             "manual stamina is still blocked just before forty-five seconds");
-        Tick(348);
+        Tick(349);
         fighter.PressTaunt();
-        Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 352 && Last(Chef).EscapeLock == 0,
+        Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 353 && Last(Chef).EscapeLock == 0,
             "manual stamina becomes available at forty-five seconds without granting chef immunity");
         Tick(364);
         second.CharacterController.transform.position = new Vector3(12);
@@ -921,18 +923,21 @@ internal static partial class Scenarios
         Tick(391);
         shaman.PressTaunt();
         Require(UiProbe.Thunder == thunder + 2 && Last(shaman).Wait == 90, "thunder is ready again after ninety seconds");
-        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 2 && Last(fighter).BoostUntil <= Time.time,
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 3 && Last(fighter).BoostUntil <= Time.time,
             "thunder releases a fighter without granting a burst");
         fighter.Grab(Chef);
-        EscapeAfterPresses(fighter, 392.125f);
+        Require(!fighter.IsHeldByChef, "a chef stunned by lightning cannot grab the rat straight back");
+        Tick(392);
+        fighter.Grab(Chef);
+        EscapeAfterPresses(fighter, 393.125f);
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == .875f && Last(fighter).BoostUntil <= Time.time && Last(Chef).EscapeLock == 10,
             "a complete series escapes while the burst is still cooling");
-        Tick(393);
+        Tick(394);
         fighter.Grab(Chef);
         Require(!fighter.IsHeldByChef, "the chef cannot grab during the 1.25 seconds after escape");
-        Tick(393.375f);
+        Tick(394.375f);
         fighter.Grab(Chef);
-        Tick(395);
+        Tick(396);
         Require(fighter.IsHeldByChef && Last(fighter).Wait == 42.125f && Last(fighter).EscapeLock == 7.125f,
             "a new hold shows the remaining escape cooldown and chef immunity");
         fighter.pickup.DropRatServerRpc(new(fighter), new(Chef));
@@ -1710,10 +1715,10 @@ internal static partial class Scenarios
         Require(Skill("scarecrow.watch").Value == 6 && Skill("scarecrow.duration").Value == 15 &&
             Skill("scarecrow.recall-windup").Value == 8,
             "the Warden binds its own watch, duration and return windup defaults");
-        Require(defaults.FighterTugs == 8 && defaults.DuelStunTenths == 15,
+        Require(Skill("fighter.escape").Value == 8 && Skill("gunslinger.stun").Value == 15,
             "the opening defaults keep eight effective escape presses and a 1.5-second duel stun");
         var fields = TuningSettings;
-        Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
+        Require(Skill("gunslinger.recall-cooldown").Value == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
             Skill("tarot.cooldown").Value == 30 && Skill("gambler.range").Value == 6 && Skill("gambler.time").Value == 6 && Skill("gambler.cooldown").Value == 30 &&
             Skill("puppeteer.cooldown").Value == 20 && Skill("puppeteer.cost").Value == 5 && Skill("puppeteer.drain").Value == 10 &&
             Skill("glider.glide-cost").Value == 18 && Skill("glider.glide-drop").Value == 6 &&
@@ -1886,8 +1891,8 @@ internal static partial class Scenarios
         Runner.IsGroundedOrClimbing = true;
         Runner.PhysicsTick();
         Draw();
-        Require(UiProbe.Bar.Hint == "glide.ready" && UiProbe.Bar.Blocked == null,
-            "free glider shows normal glide hint");
+        Require(UiProbe.Bar.Hint == null && UiProbe.Bar.Blocked == null,
+            "a free glider has nothing to report");
         Runner.HeldObject = new PickUpInteractable();
         Draw();
         Require(UiProbe.Bar.Hint == null && UiProbe.Bar.Blocked == "blocked.hands",
@@ -1925,15 +1930,24 @@ internal static partial class Scenarios
         Runner.IsGroundedOrClimbing = true;
         Runner.PhysicsTick();
         Draw();
-        Require(UiProbe.Bar.Hint == "glide.ready" && UiProbe.Bar.Blocked == null,
-            "landing restores glider ready hint");
+        Require(UiProbe.Bar.Hint == null && UiProbe.Bar.Blocked == null,
+            "landing clears the land-first reason");
+
+        // A ready skill never reads out its own description. The Puppeteer names what stands in the way until something is aimed at.
+        foreach (var job in JobDraw.Roles)
+        {
+            EnterLobby(Time.time + 1);
+            StartRound(Time.time + 1, new[] { job, Job.None, Job.None, Job.None }, ChefStyle.Listen);
+            Draw();
+            Require(job == Job.Puppeteer || UiProbe.Bar.Hint == null, $"a ready {job} says nothing above the bar");
+        }
 
         // --- Item 3 & Item 4: Fighter break-free (Chef stun + no-grab countdown AND Fighter self-confirm + free escape cooldown) ---
         EnterLobby(Time.time + 1);
         StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None, Job.None }, ChefStyle.Listen);
         Draw();
-        Require(UiProbe.Bar.Hint == "fighter.ready" && UiProbe.FighterEscapeSeconds == 0,
-            "fresh host fighter shows ready hint");
+        Require(UiProbe.Bar.Hint == null && UiProbe.FighterEscapeSeconds == 0,
+            "a fresh host fighter has nothing to report");
         Runner.Grab(Chef);
         int beforeEscape = Bus.Sent.Count;
         UiProbe.Message = null;
@@ -1944,7 +1958,7 @@ internal static partial class Scenarios
         var chefFrameAfterEscape = Snapshot(Chef);
         float escapedAt = Time.time;
         Draw();
-        Require(UiProbe.Bar.Hint == "fighter.escape-wait" && UiProbe.FighterEscapeSeconds > 0 && Last(Runner).Wait == 0,
+        Require(UiProbe.Bar.Hint == "fighter.escape-only" && UiProbe.FighterEscapeSeconds > 0 && Last(Runner).Wait == 0,
             "free host fighter shows remaining escape cooldown even while Burst is ready");
         // Trigger Burst so both Burst and Escape are cooling.
         Runner.PressTaunt();
@@ -1966,6 +1980,13 @@ internal static partial class Scenarios
 
         // Remote guest Fighter breaking free + Host Chef seeing stun & no-grab!
         SeatPlayers(4, 0); // Host is Chef!
+        foreach (var style in JobDraw.Styles)
+        {
+            EnterLobby(Time.time + 1);
+            StartRound(Time.time + 1, new[] { Job.None, Job.None, Job.None, Job.None }, style);
+            Draw();
+            Require(Last(Game.ChefControllers[0]).Style == style && UiProbe.Bar.Hint == null, $"a ready {style} says nothing above the bar");
+        }
         EnterLobby(Time.time + 1);
         StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None, Job.None }, ChefStyle.Listen);
         var guestFighter = Game.RatControllers[0];
@@ -1986,7 +2007,7 @@ internal static partial class Scenarios
             messages.Inject(0, escapeSignal.Bytes);
             Draw();
             Require(UiProbe.Message == "挣脱成功，快跑！" && UiProbe.FighterEscapeSeconds > 0 &&
-                UiProbe.Bar.Hint == "fighter.escape-wait",
+                UiProbe.Bar.Hint == "fighter.escape-only",
                 "remote guest fighter receives break-free confirmation and free escape cooldown hint");
         }, guestFighterFrame);
 
@@ -2130,7 +2151,7 @@ internal static partial class Scenarios
         Tick((float)Last(Runner).RotationAt);
         Draw();
         Require(Last(Runner).Job == Job.Fighter && UiProbe.FighterEscapeSeconds > 0 &&
-            UiProbe.Bar.Hint == "fighter.escape-wait" && UiProbe.Message == null,
+            UiProbe.Bar.Hint == "fighter.escape-only" && UiProbe.Message == null,
             "returning to Fighter syncs remaining escape cooldown silently without replaying break-free toast");
         // Dead wildcard does not trigger the 3s warning sound.
         int deadWarns = UiProbe.WildcardWarnings;

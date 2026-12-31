@@ -316,6 +316,8 @@ internal static partial class RoomChecks
                 ReorderLab.OpenKitchen => CheckOpenKitchen(),
                 ReorderLab.GravityAnomaly => CheckGravityAnomaly(),
                 ReorderLab.ClosingTime => CheckClosingTime(),
+                ReorderLab.Mirror => CheckMirrorFigures(),
+                ReorderLab.Flooded => CheckFloodSplash(),
                 ReorderLab.Unfinished => CheckUnfinishedDiner(),
                 _ => ReorderBookView(PracticeCatalog.Current?.Id ?? $"reorder-{ReorderLab.Choice}")
             };

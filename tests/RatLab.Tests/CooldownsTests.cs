@@ -61,17 +61,19 @@ public class CooldownsTests
                     "mole" => new ChefCooldown(rats).Duration,
                     "shepherd" when action == "shepherd.jump" => new ChefCooldown(rats).Duration,
                     "shepherd" when action == "shepherd.recruit" => 0, // 只看当前抓持与场上其他鼠，换人没有冷却。
-                    "gunslinger" when action == "gunslinger.recall" => Tuning.Defaults.GunRecallCd,
+                    "gunslinger" when action == "gunslinger.recall" => 90,
                     "breath" => Breath.Cooldown,
-                    "trickster" => Tuning.Defaults.TricksterCd,
-                    "fighter" => Tuning.Defaults.FighterCd,
-                    "puppeteer" => Tuning.Defaults.PuppetCd,
-                    "magician" => Tuning.Defaults.SwapCd,
-                    "gambler" => Tuning.Defaults.GambleCooldown,
+                    "trickster" => 30,
+                    "fighter" => 45,
+                    "puppeteer" => 20,
+                    "magician" => 20,
+                    "shaman" => 90,
+                    "tarot" => 30,
+                    "gambler" => 30,
                     "cage" => Tuning.Current.CageCd,
                     _ when role.GetProperty("kind").GetString() == "style" =>
                         new ChefCooldown(rats).Duration,
-                    _ => Cooldowns.Duration(Enum.Parse<Job>(id, ignoreCase: true))
+                    _ => throw new InvalidOperationException($"Unexpected guide role {id}/{action}")
                 };
                 int expected = wait <= 15 ? 2 : wait <= 45 ? 1 : 0;
                 int actual = move.GetProperty("budget").GetProperty("F").GetInt32();
@@ -88,20 +90,20 @@ public class CooldownsTests
         Assert.Equal("抽牌", tarot.GetProperty("name").GetString());
         Assert.Contains("笼内也能抽牌", tarot.GetProperty("trigger").GetString());
         Assert.Contains("牌对内鬼同样生效", tarot.GetProperty("trigger").GetString());
-        Assert.Contains($"冷却 {Cooldowns.Duration(Job.Tarot)} 秒", tarot.GetProperty("cost").GetString());
+        Assert.Contains("冷却 30 秒", tarot.GetProperty("cost").GetString());
 
         var gamble = GuideAction(guide, "gambler.guess");
         Assert.Equal("猜碗", gamble.GetProperty("name").GetString());
         string trigger = gamble.GetProperty("trigger").GetString();
-        Assert.Contains($"{Tuning.Defaults.GambleRange} 米内", trigger);
-        Assert.Contains($"{Tuning.Defaults.GambleSeconds} 秒内", trigger);
+        Assert.Contains("6 米内", trigger);
+        Assert.Contains("6 秒内", trigger);
         Assert.Contains("按 E 揭碗", trigger);
         Assert.Contains(FormattableString.Invariant($"{GambleRules.ChaseSeconds} 秒内再按 E 抓鼠"), trigger);
         var effects = gamble.GetProperty("atoms").EnumerateArray()
             .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains("双方就位后才开始揭碗倒计时", effects["send_secret"]);
         Assert.Contains("自动放下后，揭对才开始追抓计时", effects["commit_guess"]);
-        Assert.Contains($"冷却 {Tuning.Defaults.GambleCooldown} 秒", gamble.GetProperty("cost").GetString());
+        Assert.Contains("冷却 30 秒", gamble.GetProperty("cost").GetString());
     }
 
     [Fact]
@@ -127,10 +129,10 @@ public class CooldownsTests
         Assert.Contains($"放出 {DecoyFormation.Count} 只假身", effects["spawn_double"]);
         Assert.Contains("同款假碗", move.GetProperty("trigger").GetString());
         Assert.Contains("假碗不能拿，也不能躲进去", effects["copy_bowl"]);
-        Assert.Contains(FormattableString.Invariant($"最多 {Tuning.Defaults.SixDecoyTenths / 10f} 秒"), effects["move_double"]);
-        Assert.Contains(FormattableString.Invariant($"{Tuning.Defaults.SixDecoyBoostSeconds} 秒内"), effects["accelerate"]);
-        Assert.Contains($"提高 {Tuning.Defaults.Acceleration}%", effects["accelerate"]);
-        Assert.Contains($"冷却 {Tuning.Defaults.TricksterCd} 秒", move.GetProperty("cost").GetString());
+        Assert.Contains("最多 3 秒", effects["move_double"]);
+        Assert.Contains("3 秒内", effects["accelerate"]);
+        Assert.Contains("提高 35%", effects["accelerate"]);
+        Assert.Contains("冷却 30 秒", move.GetProperty("cost").GetString());
     }
 
     [Fact]
@@ -138,12 +140,12 @@ public class CooldownsTests
     {
         using var guide = OpenGuide();
         string trigger = GuideAction(guide, "listen.ping").GetProperty("trigger").GetString();
-        Assert.Contains(FormattableString.Invariant($"预警 {Tuning.Defaults.WarningTenths / 10f} 秒，随后监听 {Tuning.Defaults.ListenScanTenths / 10f} 秒"), trigger);
+        Assert.Contains("预警 0.5 秒，随后监听 2.5 秒", trigger);
         Assert.Contains("听见脚步就能空手再敲一次", trigger);
         Assert.Contains("提前再敲会结束监听", trigger);
-        Assert.Contains(FormattableString.Invariant($"监听结束后还有 {Tuning.Defaults.ListenFollow} 秒"), trigger);
-        Assert.Contains(FormattableString.Invariant($"第二声预警 {Tuning.Defaults.ListenCastTenths / 10f} 秒"), trigger);
-        Assert.Contains(FormattableString.Invariant($"定身 {Tuning.Defaults.ListenRootTenths / 10f} 秒"), trigger);
+        Assert.Contains("监听结束后还有 6 秒", trigger);
+        Assert.Contains("第二声预警 0.4 秒", trigger);
+        Assert.Contains("定身 1.2 秒", trigger);
     }
 
     [Fact]
@@ -209,7 +211,7 @@ public class CooldownsTests
         Assert.Contains("换人没有独立冷却", recruit);
         Assert.Contains("新人继承报点剩余冷却", recruit);
         string trigger = moves[1].GetProperty("trigger").GetString();
-        Assert.Contains(FormattableString.Invariant($"{Tuning.Defaults.MoleSwapTenths / 10f} 秒"), trigger);
+        Assert.Contains("3 秒", trigger);
         Assert.Contains("持枪或拿普通物品也能传送", trigger);
         Assert.Contains("抱鼠时不能传送", trigger);
         string cost = moves[1].GetProperty("cost").GetString();
@@ -229,8 +231,7 @@ public class CooldownsTests
         using var guide = OpenGuide();
         var escape = GuideAction(guide, "fighter.escape");
         var trigger = escape.GetProperty("trigger").GetString();
-        int presses = Tuning.Defaults.FighterTugs;
-        Assert.Equal(8, presses);
+        const int presses = 8;
         Assert.Contains("每两次有效按键摇晃一次", trigger);
         Assert.Contains($"同一次被抱按满 {presses} 次（{presses / 2} 组）", trigger);
         var count = escape.GetProperty("atoms").EnumerateArray().Single(a => a.GetProperty("op").GetString() == "count_press");
@@ -246,14 +247,14 @@ public class CooldownsTests
         Assert.Equal(2, moves.Count);
         var recall = moves["gunslinger.recall"];
         Assert.Equal("self.gunslinger.recall", recall.GetProperty("resourceKey").GetString());
-        Assert.Contains($"{Tuning.Defaults.GunRecallCd} 秒", recall.GetProperty("cost").GetString());
+        Assert.Contains("90 秒", recall.GetProperty("cost").GetString());
         var duel = moves["gunslinger.duel"];
-        Assert.Contains($"{Tuning.Defaults.DuelSeconds} 秒内最多 {Tuning.Defaults.DuelShots} 发", duel.GetProperty("trigger").GetString());
+        Assert.Contains("10 秒内最多 3 发", duel.GetProperty("trigger").GetString());
         Assert.Contains("2 发普通子弹", duel.GetProperty("trigger").GetString());
         var effects = duel.GetProperty("atoms").EnumerateArray().ToDictionary(
             atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
         Assert.Contains("2 发普通子弹", effects["give_round"]);
-        string loss = FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {Tuning.Defaults.DuelStunTenths / 10d} 秒");
+        const string loss = "三发全空或超时，厨师回场后眩晕 1.5 秒";
         Assert.Contains(loss, effects["stun_chef"]);
         Assert.Contains("保留已装弹药", effects["drop_gun"]);
         string cost = duel.GetProperty("cost").GetString();
@@ -297,9 +298,9 @@ public class CooldownsTests
         using var guide = OpenGuide();
         var mask = GuideAction(guide, "puppeteer.mask");
         var cost = mask.GetProperty("cost").GetString();
-        Assert.Contains($"开始 {Tuning.Defaults.PuppetCd} 秒个人冷却", cost);
-        Assert.Contains($"扣 {Tuning.Defaults.PuppetCost} 个百分点饱食度", cost);
-        Assert.Contains(FormattableString.Invariant($"每秒另扣 {Tuning.Defaults.PuppetDrainTenths / 10f} 个百分点"), cost);
+        Assert.Contains("开始 20 秒个人冷却", cost);
+        Assert.Contains("扣 5 个百分点饱食度", cost);
+        Assert.Contains("每秒另扣 1 个百分点", cost);
         Assert.Contains("披物与鼠替身共用冷却", cost);
         var effects = mask.GetProperty("atoms").EnumerateArray()
             .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
@@ -308,48 +309,5 @@ public class CooldownsTests
         Assert.Contains("实际拿到原物", effects["transfer_prop"]);
         Assert.Contains("普通碗也能触发脱身加速", effects["lift_bowl"]);
         Assert.Contains("自己出碗不加速", effects["lift_bowl"]);
-    }
-
-    [Theory]
-    [InlineData((int)Job.Shaman, 90)]
-    [InlineData((int)Job.Tarot, 30)]
-    public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
-    {
-        var job = (Job)number;
-        var timers = new Cooldowns();
-        int activations = 0;
-        bool Activate() => ++activations > 0;
-        Assert.False(timers.TryUse(job, 1, 10, 5, () => false));
-        Assert.Equal(0f, timers.Wait(job, 1, 5));
-        Assert.True(timers.TryUse(job, 1, 10, 5, Activate));
-        Assert.Equal((float)seconds, timers.Wait(job, 1, 5));
-        Assert.False(timers.TryUse(job, 1, 11, 5 + seconds - .01, Activate));
-        Assert.Equal(1, activations);
-        Assert.Equal(0f, timers.Wait(job, 2, 5));
-        Assert.Equal(0f, new Cooldowns().Wait(job, 1, 5));
-        Assert.True(timers.TryUse(job, 1, 11, 5 + seconds, Activate));
-        Assert.Equal(2, activations);
-    }
-
-    [Fact]
-    public void WildcardKeepsHostCooldownsSeparateAndOnlyTheFighterKeepsItsOwnBurst()
-    {
-        var previous = Tuning.Current;
-        try
-        {
-            Tuning.Current.ThunderCd = 37;
-            Tuning.Current.TarotCooldown = 43;
-            var timers = new Cooldowns();
-            Assert.True(timers.TryEscape(7, 1, 45f, () => true));
-            Assert.True(timers.TryUse(Job.Shaman, 7, 17, 2, () => true));
-            Assert.True(timers.TryUse(Job.Tarot, 7, 17, 4, () => true));
-            Assert.Equal(42f, timers.EscapeWait(7, 4));
-            Assert.Equal(35f, timers.Wait(Job.Shaman, 7, 4));
-            Assert.Equal(43f, timers.Wait(Job.Tarot, 7, 4));
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
     }
 }

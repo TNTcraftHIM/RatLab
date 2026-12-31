@@ -11,7 +11,7 @@ using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
-/// <summary>洪灾跳板厅以单面透明水覆盖四片地面，只有六座木箱跳板新增实体碰撞。</summary>
+/// <summary>洪灾跳板厅以单面透明水覆盖四片地面，只有六座木箱跳板新增实体碰撞。跑动的水花见 <see cref="NativeFloodSplash"/>。</summary>
 internal static class NativeFloodedBistro
 {
     internal const int Layout = 23;
@@ -184,7 +184,9 @@ internal static class NativeFloodedBistro
     internal static bool WaterUsedTransparent { get; private set; }
     internal static string StoneDonorName { get; private set; }
 
-    internal static string RoomLabel => AnnexNames.Words["rooms.flooded-layout"];
+
+    internal static bool Covers(Vector3 at) => Array.Exists(PanelSpecs, panel =>
+        at.x >= panel.MinX && at.x <= panel.MaxX && at.z >= panel.MinZ && at.z <= panel.MaxZ);
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -217,6 +219,7 @@ internal static class NativeFloodedBistro
             BuildWaterPanels(roots, _root.transform);
             BuildSteppingStones(roots, _root.transform);
             BuildCausticLights(roots, _root.transform);
+            NativeFloodSplash.Build(roots, _root.transform);
 
             _root.SetActive(true);
             Physics.SyncTransforms();
@@ -258,7 +261,6 @@ internal static class NativeFloodedBistro
         DrawCornerRipple(plan, new Vector3(-5.25f, 0f, -12.20f), 1f, 1f);
         DrawCornerRipple(plan, new Vector3(-5.25f, 0f, 8.15f), 1f, -1f);
 
-        plan.Label(new Vector3(7.40f, 0f, -2.50f), () => RoomLabel, 4.4f, 1.1f);
     }
 
     internal static void Reset()
@@ -290,6 +292,7 @@ internal static class NativeFloodedBistro
 
     private static void CleanupRuntimeAssets()
     {
+        NativeFloodSplash.Reset();
         for (int i = 0; i < WaterPanels.Count; i++)
         {
             var panel = WaterPanels[i];

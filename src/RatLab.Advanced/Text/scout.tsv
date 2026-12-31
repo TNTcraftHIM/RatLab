@@ -8,5 +8,3 @@ scout.rest	侦察回充等待（秒）	Scan refill delay (s)
 scout.refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
 scout.action	侦察	Scout
 scout.stop	结束侦察	Stop scouting
-scout.ready	隔墙看厨师和最近的任务，厨师隐身也看得见	See the nearest task and even a cloaked chef through walls.
-scout.active	每次至少扣 1.5 秒储备，剩 1.5 秒就能再开	Each scan costs 1.5s or more. You can scan again with 1.5s left.

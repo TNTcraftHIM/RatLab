@@ -35,12 +35,11 @@ internal sealed class TarotView : RoleView
         return _target ? _target.NetworkObject : null;
     }
 
-    protected override string Blocked() => LastDraw || _target ? null : "tarot.self";
+    protected override string Blocked() => LastDraw || _target ? null : "";
 
     // 冷却时都不写，技能条照常倒数。
     protected override string Status() => Wait > 0f ? null :
         Words.Cards[LastDraw ? "tarot.last-action" : _target == Rat ? "tarot.action" : "tarot.ally-action"];
 
-    protected override string Hint() => LastDraw ? "tarot.last" : Wait > 0f || !_target ? null :
-        _target == Rat ? "tarot.self" : "tarot.ally";
+    protected override string Hint() => LastDraw ? "tarot.last" : Wait > 0f || !_target || _target == Rat ? null : "tarot.ally";
 }

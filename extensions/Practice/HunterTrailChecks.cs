@@ -125,14 +125,14 @@ internal static partial class RoomChecks
             {
                 if (!reason || !cost || !reason.isActiveAndEnabled)
                     return false;
-                string key = (asChef ? "hunt.tier" : "hunt.warning") + (count > 3 ? "-capped" : "");
+                string key = asChef ? "hunt.tier" : "hunt.warning";
                 int left = Mathf.CeilToInt((float)(until - Now()));
                 // 协程可能在本帧 LateUpdate 前读到上一秒的数字。
                 if (reason.text != words.Format(key, count, left) && reason.text != words.Format(key, count, left + 1))
                     return false;
-                if (extra == 0)
+                if (extra == 0 || asChef)
                     return !cost.isActiveAndEnabled;
-                string effect = asChef ? "hunt.pressure" : hungerOnly ? "hunt.hunger" : "hunt.drain";
+                string effect = hungerOnly ? "hunt.hunger" : "hunt.drain";
                 return cost.isActiveAndEnabled && cost.text == words.Format(effect, extra) &&
                     reason.rectTransform.anchoredPosition.y >= cost.rectTransform.anchoredPosition.y + cost.rectTransform.rect.height;
             }

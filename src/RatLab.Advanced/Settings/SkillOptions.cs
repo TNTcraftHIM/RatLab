@@ -45,8 +45,6 @@ internal sealed class SkillOptions
     internal readonly TarotOptions Cards;
     internal readonly Slider PoisonSeconds;
     internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
-    private readonly Dictionary<Job, Slider[]> _rats = new();
-    private readonly Dictionary<ChefStyle, Slider[]> _chefs = new();
     private readonly Slider[] _cooldowns;
     private readonly List<Slider> _synced = new();
     private Tuning _values = Tuning.Defaults;
@@ -90,25 +88,11 @@ internal sealed class SkillOptions
 
     internal void Cooldowns(Panel panel) => Page(panel, _cooldowns);
 
-    internal void Rat(Panel panel, Job job)
-    {
-        string key = Words.JobKey(job);
-        // 每个职业顶上只留一句用法。
-        panel.Note(Text.Label(key));
-        Page(panel, _rats[job]);
-    }
-
     // 抽牌概率是一整副牌，登记表里的数值放不下，接在塔罗师自己的数值后面。
     internal void More(Panel panel, Role role)
     {
         if (role == RoleRuntime.Of(Job.Tarot))
             Cards.Draw(panel);
-    }
-
-    internal void Chef(Panel panel, ChefStyle style)
-    {
-        panel.Note(Text.Label(Words.ChefNoteKey(style)));
-        Page(panel, _chefs[style]);
     }
 
     private static void Page(Panel panel, Slider[] entries)

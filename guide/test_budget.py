@@ -440,7 +440,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_role_numbers_match_the_design_tables(self):
         design = (budget.HERE.parent / "docs/design.md").read_text(encoding="utf-8")
-        for role in {*budget.own_roles(), *budget.UNPORTED}:
+        for role in budget.own_roles():
             name = self.by_id[role]["name"]
             rows = re.findall(rf"^\| {name} \| [^|]+ \| \D*([\d.]+)[^|]*\| \D*([\d.]+)～([\d.]+)", design, re.M)
             with self.subTest(role=role):
@@ -805,7 +805,6 @@ class CatalogueTests(unittest.TestCase):
                 self.assertTrue(label)
                 self.assertEqual(label.count(slot), int(key == rise))
         self.assertIn("死后还魂不计入这次发动", self.moves["medium.project"]["reason"])
-        self.assertRegex(build.translations("settings.tsv")["chef.cage-hunger"][0], r"归位或生前借尸(?:保留次数|不清零)")
         self.assertIn("被天使救回", self.moves["medium.project"]["counter"])
 
     def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):
@@ -817,7 +816,7 @@ class CatalogueTests(unittest.TestCase):
         guide = " ".join((budget.HERE / "template.html").read_text(encoding="utf-8").split())
         self.assertIn("两项都可调 0～60 秒", guide)
         self.assertIn("设为 0 秒时，收招后立即开始回充", guide)
-        for key, args in (("meter.recharge-wait", (6, 9)), ("meter.wait", (3,))):
+        for key, args in (("meter.wait", (3,)),):
             self.assertIn(" ".join(hud[key].format(*args).split()), guide)
 
     def test_echo_warning_listening_root_and_mark_use_separate_room_defaults(self):

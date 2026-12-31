@@ -56,5 +56,4 @@ internal sealed class GamblerView : RoleView
     }
 
     protected override string Status() => Wait > 0f ? null : Gambler.Text["gambler.action"];
-    protected override string Hint() => Wait > 0f ? null : "gambler.ready";
 }

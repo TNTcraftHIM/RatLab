@@ -4,7 +4,6 @@ mole.use	你现在和厨师一起赢。厨师放手后，按 {key} 把眼前的�
 mole.tip	吃东西能更快再报	Eat to report again sooner.
 mole.action	向厨师报点	Ping for chef
 mole.report	标记眼前的鼠	Mark rats in sight.
-mole.meal	吃东西能更快再报，补得越多减得越多	Eat to ping sooner. Bigger meals cut more.
 mole.reported	报了 {0} 只	Pinged {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}

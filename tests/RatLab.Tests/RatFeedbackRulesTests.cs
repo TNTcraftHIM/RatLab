@@ -74,11 +74,9 @@ public sealed class RatFeedbackRulesTests : IDisposable
     [Fact]
     public void FighterHintAndEscapeReadyAtCoverAllFreeStates()
     {
-        Assert.Null(HudCueRules.FighterHintKey(active: true, burstCooling: true, escapeCooling: true));
-        Assert.Equal("fighter.ready", HudCueRules.FighterHintKey(active: false, burstCooling: false, escapeCooling: false));
-        Assert.Equal("fighter.escape-wait", HudCueRules.FighterHintKey(active: false, burstCooling: false, escapeCooling: true));
-        Assert.Equal("fighter.escape-only", HudCueRules.FighterHintKey(active: false, burstCooling: true, escapeCooling: true));
-        Assert.Equal("fighter.shared", HudCueRules.FighterHintKey(active: false, burstCooling: true, escapeCooling: false));
+        Assert.Null(HudCueRules.FighterHintKey(active: true, escapeCooling: true));
+        Assert.Null(HudCueRules.FighterHintKey(active: false, escapeCooling: false));
+        Assert.Equal("fighter.escape-only", HudCueRules.FighterHintKey(active: false, escapeCooling: true));
 
         var cooldowns = new Cooldowns();
         Assert.Equal(0d, cooldowns.EscapeReadyAt(7));
@@ -88,8 +86,6 @@ public sealed class RatFeedbackRulesTests : IDisposable
         Assert.Equal(20f, cooldowns.EscapeWait(7, 125d));
 
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
-        Assert.Contains("挣脱还要 12 秒", string.Format(System.Globalization.CultureInfo.InvariantCulture,
-            FighterText["fighter.escape-wait"].Replace("{stamina}", "4"), 12));
         Assert.Equal("挣脱还要 12 秒", FighterText.Format("fighter.escape-only", 12));
         Assert.Equal("被挣脱了，1.5 秒不能动", HudText.Format("chef.stunned", 1.5f));
         Assert.Equal("这里放不下，换个宽敞的地方", TricksterText["trickster.no-room"]);

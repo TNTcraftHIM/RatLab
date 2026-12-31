@@ -68,7 +68,6 @@ internal sealed class ExilerView : RoleView
     protected override void OnEnd() => AimFx.Preview(null);
 
     protected override string Blocked() => Away ? "exile.active" : null;
-    protected override string Hint() => Away ? "exile.active" : Wait > 0f ? null : "exile.aim";
     protected override string Status() => Away || Wait > 0f ? null : Exiler.Text["exile.action"];
 
     // 自己放逐的那只还没回来时亮成金色。

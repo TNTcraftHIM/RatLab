@@ -978,8 +978,8 @@ static void CheckReserveHud(ModuleDefinition plugin)
     var hint = hud.Methods.Single(m => m.Name == "Hint" && m.Parameters.Count == 5);
     var refill = hud.Methods.Single(m => m.Name == "Recharge");
     Calls(hud.Methods.Single(m => m.Name == "DrawRole"), refill.FullName, hasThis: false);
-    // 常规及无主技能共用这次计算，扣减必须早于第一处。
-    var render = Calls(draw, hint.FullName, 2, hasThis: false)[0];
+    // 常规及无主技能共用这次计算，扣减必须早于渲染。
+    var render = Calls(draw, hint.FullName, 1, hasThis: false)[0];
     foreach (string field in new[] { "Wait", "Cooldown" })
         Require(draw.Body.Instructions.Any(i => i.Offset < render.Offset && i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { DeclaringType.Name: "Frame" } f && f.Name == field &&
@@ -991,7 +991,7 @@ static void CheckReserveHud(ModuleDefinition plugin)
     var text = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.hud.tsv");
     using var reader = new StreamReader(text.GetResourceStream());
     var rows = reader.ReadToEnd().Split('\n');
-    foreach (var (key, count) in new[] { ("meter.recharge", 1), ("meter.recharging", 0), ("meter.recharge-wait", 2), ("meter.wait", 1) })
+    foreach (var (key, count) in new[] { ("meter.recharge", 1), ("meter.recharging", 0), ("meter.wait", 1) })
     {
         var cells = rows.Single(row => row.StartsWith(key + "\t", StringComparison.Ordinal)).TrimEnd('\r').Split('\t');
         Require(refill.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr && i.Operand as string == key) &&
@@ -2390,100 +2390,28 @@ static int LoadInt(Instruction load)
         compact is >= 0 and <= 8 ? compact : -1;
 }
 
-// 搬进自己类里的职业把滑条一起带走，旧字段只留着占联机格式的位置。每搬一个数值，在这里加一行：旧字段、职业类。
-static Dictionary<string, string> MovedNumbers() => new()
-{
-    ["ThunderCd"] = "Shaman",
-    ["WispOpacity"] = "Wisp",
-    ["TricksterCd"] = "Trickster",
-    ["SixDecoyTenths"] = "Trickster",
-    ["SixDecoyBoostSeconds"] = "Trickster",
-    ["Acceleration"] = "Trickster",
-    ["Scout"] = "Scout",
-    ["ScoutRest"] = "Scout",
-    ["ScoutRecharge"] = "Scout",
-    ["SwapCd"] = "Magician",
-    ["SwapCost"] = "Magician",
-    ["Spirit"] = "Medium",
-    ["SpiritRest"] = "Medium",
-    ["SpiritRecharge"] = "Medium",
-    ["TarotCooldown"] = "TarotReader",
-    ["ExileSeconds"] = "Exiler",
-    ["ExileMissCost"] = "Exiler",
-    ["ExileRingTenths"] = "Exiler",
-    ["ExileStayTenths"] = "Exiler",
-    ["HuntSeconds"] = "Hunter",
-    ["HuntSpeed"] = "Hunter",
-    ["HuntPressure"] = "Hunter",
-    ["HuntIntervalTenths"] = "Hunter",
-    ["HuntMarkerTenths"] = "Hunter",
-    ["CloakCd"] = "Phantom",
-    ["CloakEnterTenths"] = "Phantom",
-    ["CloakExitTenths"] = "Phantom",
-    ["CloakSlow"] = "Phantom",
-    ["CloakSpeed"] = "Phantom",
-    ["FighterCd"] = "Fighter",
-    ["Stamina"] = "Fighter",
-    ["FighterTugs"] = "Fighter",
-    ["FighterStunTenths"] = "Fighter",
-    ["Scarecrow"] = "Warden",
-    ["PatrolSpeedTenths"] = "Warden",
-    ["PatrolChaseTenths"] = "Warden",
-    ["RecallWindupTenths"] = "Warden",
-    ["GambleRange"] = "Gambler",
-    ["GambleSeconds"] = "Gambler",
-    ["GambleCooldown"] = "Gambler",
-    ["WarningTenths"] = "EchoChef",
-    ["EchoTenths"] = "EchoChef",
-    ["ListenScanTenths"] = "EchoChef",
-    ["ListenFollow"] = "EchoChef",
-    ["ListenCastTenths"] = "EchoChef",
-    ["ListenRootTenths"] = "EchoChef",
-    ["ListenExtraCd"] = "EchoChef",
-    ["GlideCost"] = "Glider",
-    ["GlideDescentTenths"] = "Glider",
-    ["GlideSpeed"] = "Glider",
-    ["GlideSprint"] = "Glider",
-    ["WallCost"] = "Glider",
-    ["MoleSwapTenths"] = "ShepherdRole",
-    ["MoleFood"] = "ShepherdRole",
-    ["MoleBoost"] = "ShepherdRole",
-    ["DuelSeconds"] = "Gunslinger",
-    ["DuelShots"] = "Gunslinger",
-    ["DuelStunTenths"] = "Gunslinger",
-    ["GunRecallCd"] = "Gunslinger",
-    ["PuppetCd"] = "Puppeteer",
-    ["PuppetCost"] = "Puppeteer",
-    ["PuppetDrainTenths"] = "Puppeteer"
-};
-
 static void CheckSkillBalance(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
     static int Number(Instruction load) => LoadInt(load);
-    // 取编译后的原始默认值。回充等待与回充速率分别设置。
+    // 取编译后的共享参数原始默认值与范围。
     var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
     foreach (var (field, value) in new[]
     {
-        ("Scout", 4), ("ScoutRest", 6), ("ScoutRecharge", 6), ("Spirit", 16), ("SpiritRest", 0), ("SpiritRecharge", 3),
-        ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
-        ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
-        ("FighterTugs", 8), ("FighterStunTenths", 10), ("DuelSeconds", 10), ("DuelShots", 3), ("DuelStunTenths", 15), ("GunRecallCd", 90),
-        ("TarotCooldown", 30), ("GambleRange", 6), ("GambleSeconds", 6), ("GambleCooldown", 30)
+        ("ChefCd", 30), ("ChefMidCd", 26), ("ChefLargeCd", 22),
+        ("BreathSeconds", 5), ("BreathCd", 20), ("CageCd", 60)
     })
     {
         var load = defaults.Single(i => i.OpCode.Code == Code.Stfld &&
             i.Operand is FieldReference f && f.Name == field).Previous;
-        Require(Number(load) == value, $"Expected {field} = {value} in the delivered role defaults.");
+        Require(Number(load) == value, $"Expected {field} = {value} in the delivered shared defaults.");
     }
     var ranges = Method("SkillRanges", ".cctor").Body.Instructions;
     foreach (var (key, min, max, step) in new[]
     {
-        ("ScoutRest", 0, 60, 1), ("SpiritRest", 0, 60, 1), ("GunRecallCd", 30, 180, 1),
-        ("FighterTugs", 2, 30, 2), ("FighterStunTenths", 5, 20, 5), ("DuelStunTenths", 5, 100, 1),
-        ("TarotCooldown", 10, 120, 1), ("GambleRange", 2, 12, 1),
-        ("GambleSeconds", 2, 10, 1), ("GambleCooldown", 15, 120, 1)
+        ("ChefCd", 5, 120, 1), ("ChefMidCd", 5, 120, 1), ("ChefLargeCd", 5, 120, 1),
+        ("BreathSeconds", 1, 15, 1), ("BreathCd", 5, 120, 1), ("CageCd", 5, 180, 1)
     })
     {
         var ctor = ranges.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference f && f.Name == key).Previous;
@@ -2539,20 +2467,12 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         Require(limit.Operand is FieldReference { DeclaringType.Name: "SkillRanges" } range && range.Name == key &&
             limit.Previous?.Operand is FieldReference { DeclaringType.Name: "Tuning" } initial && initial.Name == key,
             $"Bind {key} to the matching default and range.");
-        if (key is "FighterTugs" or "FighterStunTenths" or "DuelStunTenths")
-            Require(Number(ctor.Next) == (key == "FighterTugs" ? 1 : 10),
-                "Display escape presses as whole counts and duel stun tenths as seconds.");
         Require(bound.Add(key), $"Bind {key} only once.");
     }
-    // 没有滑条的字段，对应的职业必须已经登记。
-    var moved = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
-    moved.ExceptWith(bound);
-    var ported = plugin.GetTypes().Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a =>
-        a.AttributeType.Name == "BuiltInRoleAttribute")))
-        .Select(t => t.Name).ToHashSet();
-    var owners = MovedNumbers();
-    Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
-        $"Give every synchronized number its own setting, or name the role class that took it: {string.Join(", ", moved)}.");
+    // Tuning 只保留仍有共享滑条的字段，不留已搬进职业类的占位字节。
+    var tuningFields = plugin.GetType("RatLab.Advanced.Tuning").Fields.Where(f => !f.IsStatic).Select(f => f.Name).ToHashSet();
+    Require(tuningFields.SetEquals(bound),
+        $"Every Tuning field must have a matching SkillOptions slider: {string.Join(", ", tuningFields.Except(bound).Concat(bound.Except(tuningFields)))}.");
     // 每个数值行都把默认值交给设置板。漏传就看不出改过，也恢复不了。
     var row = Method("SkillOptions/Slider", "Draw").Body.Instructions.Single(i => i.Operand is MethodReference
     { DeclaringType.FullName: "RatLab.API.Panel", Name: "Step" });
@@ -2994,44 +2914,20 @@ static void CheckTuning(ModuleDefinition plugin)
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
     Require(plugin.GetType("RatLab.Advanced.Session").Fields.Any(f => f.Name == "Channel" && f.Constant is AdvancedChannel),
         $"Recheck the match channel {AdvancedChannel}.");
-    // 和便携测试独立核对交付件顺序。字段总长度相同也可能出现位置互换或只改了菜单。
-    var added = new (string Field, string Type, string Reader)[]
+    // 和便携测试独立核对共享参数的线上顺序与实际读者。
+    var expected = new (string Field, string Type, string Reader)[]
     {
-        ("CloakCd", "CloakRules", "get_Cooldown"),
-        ("CloakEnterTenths", "CloakRules", "get_EnterSeconds"),
-        ("CloakExitTenths", "CloakRules", "get_ExitSeconds"),
-        ("CloakSlow", "CloakRules", "SpeedPercent"),
-        ("CloakSpeed", "CloakRules", "SpeedPercent"),
-        ("DuelSeconds", "DuelState", "get_Seconds"),
-        ("DuelShots", "DuelState", "get_Shots"),
-        ("DuelStunTenths", "DuelState", "get_StunSeconds"),
-        ("ExileSeconds", "ExileState", "get_Seconds"),
-        ("ExileMissCost", "ExileState", "get_MissCost"),
-        ("WispOpacity", "WispRules", "get_MinOpacity"),
-        ("MoleSwapTenths", "ShepherdJump", "get_Seconds"),
-        ("MoleFood", "Shepherd", "get_MealReduction"),
-        ("MoleBoost", "ChefMovement", "ReportBoost"),
-        ("ListenScanTenths", "Listen", "get_ScanSeconds"),
-        ("ListenFollow", "Listen", "get_FollowWindow"),
-        ("ListenCastTenths", "Listen", "get_FollowWindup"),
-        ("ListenRootTenths", "Listen", "get_RootSeconds"),
-        ("ListenExtraCd", "Listen", "get_ExtraCooldown"),
-        ("HuntIntervalTenths", "TrailRules", "get_ReportInterval"),
-        ("HuntMarkerTenths", "TrailRules", "get_MarkerSeconds"),
-        ("PatrolSpeedTenths", "Patrol", "Tick"),
-        ("PatrolChaseTenths", "Patrol", "Tick"),
-        ("GunRecallCd", "ChefCooldown", "SpendGunRecall"),
-        ("TarotCooldown", "Cooldowns", "Duration"),
-        ("GambleRange", "Gamble", "InReach"),
-        ("GambleSeconds", "Gamble", "Prepare"),
-        ("GambleCooldown", "ChefCooldown", "DurationFor"),
-        ("ExileRingTenths", "AimRules", "get_RingBodies"),
-        ("ExileStayTenths", "AimRules", "get_RingSeconds")
+        ("ChefCd", "ChefCooldown", ".ctor"),
+        ("ChefMidCd", "ChefCooldown", ".ctor"),
+        ("ChefLargeCd", "ChefCooldown", ".ctor"),
+        ("BreathSeconds", "Breath", "get_Duration"),
+        ("BreathCd", "Breath", "get_Cooldown"),
+        ("CageCd", "CageMove", "TryMove")
     };
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
-        fields.TakeLast(added.Length).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
-        "The added tuning bytes must follow the original ones in wire order.");
+        fields.Select(f => f.Name).SequenceEqual(expected.Select(e => e.Field)),
+        "Tuning must contain only the six shared single-byte chef settings in wire order.");
     var valid = Method("SkillRanges", "Valid");
     foreach (var field in fields)
         Require(valid.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference item &&
@@ -3039,14 +2935,13 @@ static void CheckTuning(ModuleDefinition plugin)
             range.Name == field.Name && i.Next?.Operand is MethodReference { DeclaringType.Name: "SkillRange", Name: "Contains" }),
             $"Validate {field.Name} against its matching setting range.");
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
-    var moved = MovedNumbers();
-    foreach (var (field, type, reader) in added.Append(("FighterStunTenths", "Balance", "get_FighterStunSeconds"))
-        .Where(a => !moved.ContainsKey(a.Item1)))
+    foreach (var (field, type, reader) in expected)
     {
-        bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
-            i.Operand is FieldReference { DeclaringType.Name: "Tuning" } f && f.Name == field;
-        Require(Method(type, reader).Body.Instructions.Any(i => Reads(i) && i.Previous?.OpCode.Code == Code.Ldsflda &&
-                i.Previous.Operand is FieldReference { FullName: current }),
+        var method = Method(type, reader);
+        Require(method.Body.Instructions.Any(i => i.OpCode.Code is Code.Ldsfld or Code.Ldsflda &&
+                i.Operand is FieldReference { FullName: current }) &&
+            method.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+                i.Operand is FieldReference { DeclaringType.Name: "Tuning" } f && f.Name == field),
             $"Use this round's {field} in {type}.{reader}.");
     }
     var host = Calls(Method("Plugin", "StartMatch"), Method("HostOptions", "get_Skills").FullName)[0];
@@ -3083,7 +2978,17 @@ static void CheckTuning(ModuleDefinition plugin)
     var ready = Calls(arrive, Method("Session", "ValidRoles").FullName, hasThis: false)[0];
     var install = arrive.Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { FullName: current });
     var show = Calls(arrive, receive.FullName, hasThis: false)[0];
-    Require(Argument(ready, 2).Operand is VariableDefinition { VariableType.Name: "Tuning" } &&
+    var rolesArg = Argument(ready, 2);
+    var rolesLocal = rolesArg.OpCode.Code switch
+    {
+        Code.Ldloc_0 => arrive.Body.Variables[0],
+        Code.Ldloc_1 => arrive.Body.Variables[1],
+        Code.Ldloc_2 => arrive.Body.Variables[2],
+        Code.Ldloc_3 => arrive.Body.Variables[3],
+        Code.Ldloc or Code.Ldloc_S => rolesArg.Operand as VariableDefinition,
+        _ => null
+    };
+    Require(rolesLocal?.VariableType.Name == "List`1" &&
         ready.Offset < Calls(arrive, Method("Session", "Open").FullName, hasThis: false)[0].Offset &&
         Calls(arrive, Method("Session", "Open").FullName, hasThis: false)[0].Offset < install.Offset && install.Offset < show.Offset &&
         show.Offset < arrive.Body.Instructions.Single(i => i.Operand is MethodReference { Name: "OnNumbers" }).Offset,

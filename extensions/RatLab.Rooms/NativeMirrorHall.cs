@@ -11,7 +11,7 @@ using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
-/// <summary>盗梦镜厅按原件坐标重排餐桌，天花板只倒挂静态网格，不复制碰撞和交互。</summary>
+/// <summary>盗梦镜厅按原件坐标重排餐桌，天花板只倒挂静态网格，不复制碰撞和交互。人影见 <see cref="NativeMirrorFigures"/>。</summary>
 internal static class NativeMirrorHall
 {
     internal const int Layout = 22;
@@ -108,6 +108,7 @@ internal static class NativeMirrorHall
         }
     }
 
+    private static Bounds _canopy;
     private static GameObject _root;
     private static MirrorDriver _driver;
     private static Volume _volume;
@@ -123,7 +124,6 @@ internal static class NativeMirrorHall
     internal static bool HasMirrorVolume => _volume && _volume.isActiveAndEnabled && _runtimeProfile;
     internal static float VolumePriority => _volume ? _volume.priority : 0f;
 
-    internal static string RoomLabel => AnnexNames.Words["rooms.mirror-layout"];
 
     internal static void Select(NativeReorder.Plan plan)
     {
@@ -218,6 +218,8 @@ internal static class NativeMirrorHall
             var scene = plan.Scene;
             var roots = scene.GetRootGameObjects();
             CeilingY = MeasureCeilingY();
+            _canopy = Array.Find(roots, go => go.name == "new_bar").GetComponentsInChildren<MeshRenderer>()
+                .Single(mesh => mesh.name == "Plane.014").bounds;
 
             MirroredPropCount = BuildMirroredCeiling(roots, _root.transform);
             BuildMirrorVolume(_root.transform);
@@ -259,7 +261,6 @@ internal static class NativeMirrorHall
         DrawTableCircle(plan, FindRoot("ReadyTable_2p (3)")?.Find("table_round"), MovedTable2p3);
         DrawTableCircle(plan, FindRoot("ReadyTable_2p (4)")?.Find("table_round"), MovedTable2p4);
 
-        plan.Label(new Vector3(8.03f, 0f, 2.55f), () => RoomLabel, 4.8f, 1.3f);
     }
 
     private static void DrawTableCircle(NativeFloorPlan plan, Transform table, Vector2 fallbackXZ)
@@ -292,6 +293,7 @@ internal static class NativeMirrorHall
     {
         try
         {
+            NativeMirrorFigures.Reset();
             CleanupMirrorVolume();
         }
         finally
@@ -588,7 +590,12 @@ internal static class NativeMirrorHall
         return false;
     }
 
-    private static bool IsInDiningHall(Vector3 pos) =>
+    // 吧台上方有一圈 2.98 米的低吊顶，挂在上面大厅天花板的人影会被它挡住。挂得下的就改挂在它下面。
+    internal static float CeilingOver(Vector3 at, float height) =>
+        at.x >= _canopy.min.x && at.x <= _canopy.max.x && at.z >= _canopy.min.z && at.z <= _canopy.max.z &&
+        height <= _canopy.min.y - MinHeadroomY ? _canopy.min.y : CeilingY;
+
+    internal static bool IsInDiningHall(Vector3 pos) =>
         pos.x is >= 2.6f and <= 16.0f && pos.z is >= -9.6f and <= 8.9f;
 
     private static bool TryFindMirroredTable(List<MirroredTableRecord> tables, Vector3 livePoint, out MirroredTableRecord match)
@@ -1026,12 +1033,17 @@ internal static class NativeMirrorHall
         return built;
     }
 
+    // 本体的骨骼和手在 LateUpdate 里还要经过两轮反向动力学，人影最后抄。
+    [DefaultExecutionOrder(20000)]
     private sealed class MirrorDriver : MonoBehaviour
     {
+        private void LateUpdate() => NativeMirrorFigures.Follow(transform);
+
         private void OnDestroy()
         {
             if (_driver != this)
                 return;
+            NativeMirrorFigures.Reset();
             CleanupMirrorVolume();
             _root = null;
             _driver = null;

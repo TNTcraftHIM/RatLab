@@ -323,7 +323,7 @@ internal sealed class FieldEffects : MonoBehaviour
         if (cast.Kind == EffectKind.FighterStun)
         {
             if (FindActor(GameManager.instance, cast) is ChefController chef)
-                ChefStun.Apply(chef, cast.Start);
+                ChefStun.Apply(chef, cast.Start, Fighter.StunSeconds, "chef.stunned");
             return;
         }
         if (cast.Kind == EffectKind.Trap)
@@ -369,8 +369,13 @@ internal sealed class FieldEffects : MonoBehaviour
         var actor = FindActor(game, cast);
         if (cast.Kind == EffectKind.ThunderDrop)
         {
-            if (actor && actor.IsControlled)
-                NativeHud.Announce(Words.Events["thunder.chef"], urgent: true);
+            if (actor is ChefController struck && actor.IsControlled)
+            {
+                ChefStun.Apply(struck, cast.Start, Shaman.StunSeconds, "chef.struck");
+                // 停住的那会儿正中写着还要多久，动得了以后再提醒去捡。
+                string drop = Words.Events["thunder.chef"];
+                NativeHud.Announce(drop, urgent: true, duration: ChefStun.Left(struck) + HudCueRules.ReadSeconds(drop, 1.5f));
+            }
             else
                 NativeHud.Notify(Words.Events["thunder.team"]);
             return;

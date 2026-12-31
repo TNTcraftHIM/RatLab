@@ -114,7 +114,7 @@ internal sealed class MediumView : RoleView
     protected override string Hint()
     {
         if (Player is not GhostController ghost)
-            return Wait > 0f ? null : "medium.ready";
+            return null;
         // 身边有能借的鼠尸时，按下去先借尸。
         if (Projection.VesselFor(ghost))
             return Active ? "medium.possess" : "medium.rise";

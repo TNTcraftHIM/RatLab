@@ -46,7 +46,6 @@ internal static class NativeOpenKitchen
 
     internal static bool Active => _root && _root.activeSelf;
 
-    private static string ArchLabel => AnnexNames.Words["rooms.open-kitchen-layout"];
     private static string AlleyLabel => AnnexNames.Words["rooms.south-alley"];
 
     internal static void Select(NativeReorder.Plan plan)
@@ -354,7 +353,6 @@ internal static class NativeOpenKitchen
         plan.Line(new Vector3(2f, 0f, alleyTop), new Vector3(6f, 0f, alleyTop));
         plan.Outline(new Vector3(4f, 0f, -16f), 0.78f, 1.80f);
 
-        plan.Label(new Vector3(-2f, 0f, 1.2f), () => ArchLabel, 4.0f, 1.2f);
         plan.Label(new Vector3(4f, 0f, -14.0f), () => AlleyLabel, 3.6f, 1.2f);
     }
 

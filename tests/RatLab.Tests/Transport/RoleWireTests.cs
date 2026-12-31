@@ -151,7 +151,7 @@ public partial class SessionTests
     {
         StartHostRound();
         uint epoch = Session.Epoch;
-        Tuning.Current = Tuning.Defaults with { ScoutRest = 21 };
+        Tuning.Current = Tuning.Defaults with { ChefCd = 42 };
         var skills = Tuning.Current;
         Session.Send(7, Match);
         Session.Wire.Numbers([new RoleValues(Pepper, [45, -3, 6]), new RoleValues(RoleKeys.Of(Job.Scout), [])]);

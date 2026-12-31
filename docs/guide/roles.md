@@ -101,10 +101,10 @@ Press <kbd>F</kbd> empty-handed to leave your body. Fly back to the purple body 
 
 Support · <kbd>F</kbd> (gamepad <kbd>D-pad Right</kbd>) · 90s cooldown
 
-Press <kbd>F</kbd> to call lightning. The chef lets go at any distance.<br>The chef can grab again at once, so run. Lightning also wakes stunned rats.
+Press <kbd>F</kbd> to call lightning. The chef lets go at any distance.<br>The chef is stunned for 1s after dropping something, so run. Lightning also wakes stunned rats.
 
 - **When caught** · No lightning while held or caged, so you can't save yourself.
-- **How to beat it** · Grab again at once. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
+- **How to beat it** · Grab again as soon as you can move. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
 
 ### <a id="magician" href="#magician"><img src="../../guide/roles/job.magician.svg" width="56" height="56" alt="Magician icon" align="absmiddle"></a>&nbsp;Magician
 
