@@ -142,7 +142,14 @@ internal static class Program
                 "reserved or malformed drawing " + code);
         foreach (int i in new[] { -1, 4, int.MaxValue })
             Check(!RoomCatalog.TryChoose(i, 123, out _), "invalid drawing choice");
-        Check(!RoomCatalog.TryChoose(0, 999984, out _) && RoomCatalog.TryChoose(0, 999983, out _), "random range");
+        Check(RoomPlan.CandidateLimit % (6 * 2 * 2) == 0 &&
+            RoomPlan.CandidateLimit - 1 + (RoomPlan.GenerationAttempts - 1) < RoomPlan.SeedLimit,
+            "complete remix cycles and room for every generation attempt");
+        Check(!RoomCatalog.TryChoose(0, 999984, out _) && RoomCatalog.TryChoose(0, 999983, out var last) &&
+            last.Seed == 999983, "random candidate boundary");
+        Check(RoomCatalog.TryResolve(999987, out var tail) && tail.Seed == 999987 &&
+            RoomCatalog.Choice(999999) == 0 && !RoomCatalog.TryResolve(999999, out _),
+            "the replay range includes the tail but never advances an invalid seed into a built-in drawing");
         for (int seed = 0; seed < 1000; seed++)
         {
             var stock = RoomPlan.Generate(seed);

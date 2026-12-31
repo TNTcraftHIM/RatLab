@@ -94,7 +94,7 @@ internal sealed class RoomSync : IDisposable
         _messages.RegisterNamedMessageHandler(Channel, Receive);
         if (_host)
         {
-            int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % 999_984;
+            int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % RoomPlan.CandidateLimit;
             _shortcut = RoomsPlugin.NextRoom();
             if (!ShortcutRoute.Supports(_shortcut, _players.Count))
                 return;
@@ -276,9 +276,9 @@ internal sealed class RoomSync : IDisposable
                 if (!RoomTemplates.TryHostBytes(seed, bytes, out _plan))
                     return;
             }
-            else if (shortcut == 0 ? !RoomCatalog.TryResolve(seed, out _plan) : seed is < 0 or > 999999)
+            else if (shortcut == 0 ? !RoomCatalog.TryResolve(seed, out _plan) : seed is < 0 or >= RoomPlan.CandidateLimit)
                 return;
-            if (shortcut == RemixPlan.Mode && (seed >= 999984 || new RemixPlan(seed).Theme != _game.LevelThemeVar.Value))
+            if (shortcut == RemixPlan.Mode && new RemixPlan(seed).Theme != _game.LevelThemeVar.Value)
                 return;
             // 进阶职业和任务的安装检查在房主端完成。原餐厅地形只依赖双方的地图版本及主题。
             if (ShortcutRoute.Restaurant(shortcut) && !ShortcutRoute.Fits(seed,

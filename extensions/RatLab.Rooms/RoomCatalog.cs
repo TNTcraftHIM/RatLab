@@ -4,7 +4,7 @@ using System.Text;
 
 namespace RatLab.Rooms;
 
-// 拼房编号表。0..999999 只表示生成器已验证的实际种子。
+// 拼房回放按实际种子直接验证，允许使用候选范围后的顺延编号。
 // 内置图从程序集读取。房主自带图有独立局次编号，不能仅凭编号还原。
 internal static class RoomCatalog
 {
@@ -21,7 +21,7 @@ internal static class RoomCatalog
     }
 
     internal static bool IsHostCode(int code) => code is >= HostRange and <= HostRange + SerialMask;
-    private const int Offset = 1_000_000;
+    private const int Offset = RoomPlan.SeedLimit;
     private static readonly string[] Names = { "Quayside", "TwinLocks", "Switchback" };
 
     internal static int Choice(int code) => code switch
@@ -35,7 +35,7 @@ internal static class RoomCatalog
     internal static bool TryChoose(int choice, int candidate, out RoomPlan plan)
     {
         plan = null;
-        if (choice is < 0 or > Count || candidate is < 0 or >= 999984)
+        if (choice is < 0 or > Count || candidate is < 0 or >= RoomPlan.CandidateLimit)
             return false;
         if (choice != 0)
             return TryResolve(Offset + choice, out plan);

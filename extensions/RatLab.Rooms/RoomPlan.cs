@@ -26,6 +26,12 @@ internal readonly struct RoomEdge
 
 internal sealed class RoomPlan
 {
+    // 联机种子上限均不含本数。重组按 6 布局 × 2 铃位 × 2 主题分组，候选只取完整的 24 个一组。
+    // 999984 = 41666 × 24，末尾留 16 个编号，足够拼房从最后一个候选再顺延 15 次。
+    internal const int SeedLimit = 1_000_000;
+    internal const int CandidateLimit = 999_984;
+    internal const int GenerationAttempts = 16;
+
     public const int Width = 6, Height = 4, Count = Width * Height;
     public const int Nest = 6, Cage = 17;
     public const float Step = 3.6f, CenterX = 48f, CenterZ = 48f, FloorY = 1f;
@@ -78,7 +84,7 @@ internal sealed class RoomPlan
     public static RoomPlan Generate(int seed)
     {
         // 对外返回实际采用的种子，复跑时第一轮即可还原。
-        for (int attempt = 0; attempt < 16; attempt++)
+        for (int attempt = 0; attempt < GenerationAttempts; attempt++)
         {
             if (TrySeed(unchecked(seed + attempt), out var plan, out _))
                 return plan;

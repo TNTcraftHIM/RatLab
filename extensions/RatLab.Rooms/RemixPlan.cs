@@ -15,7 +15,7 @@ internal sealed class RemixPlan
 
     internal RemixPlan(int seed)
     {
-        if (seed is < 0 or >= 999984)
+        if (seed is < 0 or >= RoomPlan.CandidateLimit)
             throw new ArgumentOutOfRangeException(nameof(seed));
         Seed = seed;
     }
