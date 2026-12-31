@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>自定义地图挑战 · Rat Lab 地图工坊</title>
+<title>自制地图 · Rat Lab 地图工坊</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#153936;--muted:#486861;--green:#096450;--bg:#f5f2e9;--line:#cbd7c9;--paper:#fffef9;--gold:#ffdb7c;--red:#a63b21}
@@ -79,7 +79,7 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
   <div class="menu"><div class="eyebrow">RAT LAB　/　离线地图工坊</div>
     <nav aria-label="本页导航"><a href="#players">手绘图</a><a href="#play">怎么开局</a><a href="#original">内置图</a><a href="#edit">Tiled 改图</a></nav>
   </div>
-  <div class="row"><div><h1>自定义地图挑战</h1>
+  <div class="row"><div><h1>自制地图</h1>
     <p>为 2–4 人画一张 6 × 4 的地图，试守一扇门，看看鼠怎样绕去敲铃和开水阀。</p></div>
     <a class="btn start" href="room-editor.html">打开编辑器　↗</a>
   </div>
@@ -102,8 +102,8 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
       <ol>
         <li>全员安装同一份完整包。房主选择原版餐厅对抗，人数含一名真人厨师。在大厅按 <kbd>F8</kbd> →“模组状态”，逐人核对六个插件的版本。</li>
         <li>房主把一张图放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。</li>
-        <li>在大厅按 <kbd>F8</kbd> 打开“地图与房间”。“对局类型”选<strong>自定义地图挑战</strong>，“拼房地图”选<strong>房主自带图</strong>。</li>
-        <li>照常开局。进入挑战后，本局暂停“职业对抗”和“原版任务增强”。切回餐厅后沿用原设置。</li>
+        <li>在大厅按 <kbd>F8</kbd> 打开“地图与房间”。“地图来源”选<strong>自制地图</strong>，“拼房地图”选<strong>房主自带图</strong>。</li>
+        <li>照常开局。进入挑战后，本局暂停“职业对抗”和“任务异化”。切回餐厅后沿用原设置。</li>
       </ol>
     </section>
     <section class="run">
@@ -124,9 +124,9 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
     <!-- preview Switchback | 从鼠窝去敲铃。厨师守北廊时，B2 右边的洞能保住近路。 -->
   </div>
   <details>
-    <summary>房间规则里的三种对局类型怎么选？</summary>
-    <p>想用工坊画整张图，在“自定义地图挑战”中选“房主自带图”。想用原版房间组成环线，选“原房重组挑战”。两种短局都限 2–4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。</p>
-    <p>想保留原版任务和整局流程，选“原版餐厅”。下方的“原版地图增强”可以增加一间房和一条近路，职业与任务两个开关可分别设置。</p>
+    <summary>“地图来源”的三个选项怎么选？</summary>
+    <p>想用工坊画整张图，选“自制地图”，再选“房主自带图”。想用原版房间组成环线，选“原房重组挑战”。两种短局都限 2–4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。</p>
+    <p>想保留原版任务和整局流程，选“原版餐厅”。在“餐厅布局”里选“单间扩建”，可以增加一间房和一条近路，职业与任务两个开关可分别设置。</p>
   </details>
   <details id="edit" open>
     <summary>自己改一处门洞，或者用 Tiled 改图</summary>
