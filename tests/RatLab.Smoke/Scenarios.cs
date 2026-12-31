@@ -42,6 +42,8 @@ internal static partial class Scenarios
             CheckOptions();
             CheckLanguage();
             EnterLobby();
+            if (_config != null)
+                CheckBoardRules();
             if (_qol != null && _config != null)
                 CheckCapacity();
             SteamNetworkManager.instance.CurrentLobby = null;
