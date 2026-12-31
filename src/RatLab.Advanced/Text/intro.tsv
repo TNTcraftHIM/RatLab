@@ -37,7 +37,7 @@ style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	
 style.cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
 style.shepherd	抱住清醒鼠按 {0} 策反，再按交互键放手。空手追报点会加速	Press {0} to recruit an awake rat you're holding, then Use to let go. Chase pings faster empty-handed.
 style.shepherd-recruit	抱住清醒鼠按 {0} 策反，再按交互键放手。抱另一只可换内鬼	Press {0} to recruit an awake rat you're holding, then Use to let go. Recruit another to switch Moles.
-style.shepherd.tip	报点后 {2:0.#} 秒内按 {0} 传到最近的可用报点旁。可带枪和物品，不能带鼠	Within {2:0.#}s of a report, press {0} to teleport to the closest safe ping. Take a gun or item, leave the rat.
+style.shepherd.tip	报点后 {2:0.#} 秒内按 {0} 传到最近的可用报点旁。可带枪和物品，不能带鼠	After the Mole pings, press {0} within {2:0.#}s to teleport to the closest safe ping. Take a gun or item, leave the rat.
 style.hunter	空手按 {0} 追猎 {2} 秒。循迹加速，笼内有鼠时更快	Press {0} empty-handed to hunt for {2}s. You speed up along tracks, even more with rats caged.
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
 style.gunslinger	空手按 {0} 召回枪。持枪时准星靠近鼠，按 {0} 决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. Aim near a rat with it and press {0} to duel ({2}s, ammo {3}).
