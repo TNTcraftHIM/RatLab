@@ -308,6 +308,9 @@ internal static class LocalView
             return false;
 
         bool pressed = InputController.instance.GetSprintStarted();
+        // 激光还亮着就等于这一发没打完，再按不算。
+        if (_state.Style == ChefStyle.Gunslinger && DuelBeam.Lit)
+            return false;
         if (_state.Style == ChefStyle.Cloak && _state.CloakActor == chef.NetworkObjectId)
         {
             var phase = CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt);

@@ -46,6 +46,8 @@ internal sealed class ChefCooldown
 
     public void Extend(float seconds) => _readyAt += seconds;
 
+    public bool Halve(double now) => Reduce(now, Remaining(now) * .5f);
+
     public bool Reduce(double now, float seconds)
     {
         if (now >= _readyAt || !(seconds > 0f))
