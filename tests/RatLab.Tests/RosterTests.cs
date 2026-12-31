@@ -96,6 +96,7 @@ public class RosterTests
         Body<CareRequest>();
         Body<SnareRequest>();
         Body<CageReport>();
+        Body<PaperRequest>();
         Body<ScoutSignal>();
     }
 
@@ -146,14 +147,12 @@ public class RosterTests
     {
         string[] fields =
         {
-            nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd), nameof(Tuning.ChefLargeCd),
+            nameof(Tuning.ChefCd),
             nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd), nameof(Tuning.CageCd)
         };
-        Assert.Equal(6, Marshal.SizeOf<Tuning>());
+        Assert.Equal(4, Marshal.SizeOf<Tuning>());
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         Assert.Equal(30, Tuning.Defaults.ChefCd);
-        Assert.Equal(26, Tuning.Defaults.ChefMidCd);
-        Assert.Equal(22, Tuning.Defaults.ChefLargeCd);
         Assert.Equal(5, Tuning.Defaults.BreathSeconds);
         Assert.Equal(20, Tuning.Defaults.BreathCd);
         Assert.Equal(60, Tuning.Defaults.CageCd);

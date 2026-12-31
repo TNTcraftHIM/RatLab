@@ -5,13 +5,10 @@ match.rules-failed	职业和任务没能启用，本局用原版规则。	Roles 
 host.enabled	职业对抗	Versus roles
 host.tasks	任务异化	Task variants
 host.fill	全员职业	Roles for all
-rats.slots	技能鼠上限	Skilled rat cap
-host.slot-description	技能鼠名额 0～{0} 只。其余老鼠保留普通身份。	Give skills to 0–{0} rats. The rest play as ordinary rats.
 host.goals	随机任务点	Shuffle task sites
 host.ritual	随机复活法阵	Shuffle revive circle
 host.random-phone	随机电话号码	Random phone number
 host.lock	任务锁定	Task lock
-host.lock-description	完成一项任务后，其他任务暂停这么久。按开局 7 只鼠算，鼠越多越久。	How long other tasks pause after one is finished, counted for 7 starting rats. More rats, longer pause.
 host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
 host.poison-traps	鼠夹抹药	Poison-coated traps
@@ -50,7 +47,6 @@ rats.pool	只抽已开启的职业，剩余玩家为普通鼠。	Only enabled ro
 rats.off	职业对抗已关，开局不抽鼠职。	Versus roles is off. No rat roles will be drawn.
 rats.closed	鼠职全关，普通鼠 {0} 只。	All rat roles are off. Ordinary rats · {0}
 rats.solo	已开启的职业都需要队友，单鼠将是普通鼠。	All enabled roles need a teammate. A lone rat stays ordinary.
-rats.zero	技能鼠上限为 0，普通鼠 {0} 只。	Skilled rat cap is 0. Ordinary rats · {0}
 rats.draw	按当前人数，抽到职业 {0} 只，普通鼠 {1} 只。	Current lobby · Roles {0} · Ordinary rats {1}
 rats.empty	抽到职业 {0} 只，普通鼠 {1} 只。百变鼠整局没有技能可用。	Roles {0} · Ordinary rats {1} · Wildcard has no skill this round.
 rats.single	当前 {0} 只鼠都有职业，其中{1}共 {2} 只。	All {0} rats get roles. {1} fills {2} slots.
@@ -77,9 +73,8 @@ trap.poison-seconds	药夹毒发时间（秒）	Trap poison timer (s)
 map.cage-check	开笼时指针进绿区就按一下。按错会报警，进度不掉。	While opening the cage, tap when the needle is in the green. A miss alerts the chef but keeps progress.
 map.poison-alarm	笼外的鼠叼起毒饵时，厨师收到位置。每份只报一次。	The chef sees where a free rat picks up poisoned food. Once per bait.
 map.fast-poison	下药只要长按 0.8 秒，原版是 3 秒。	Poisoning takes a 0.8s hold instead of 3s.
-map.lock-time	7 只鼠锁定（秒）	Lock at 7 rats (s)
 map.lock-trigger	完成一项任务，其他任务先停一会儿。开局鼠越多，停得越久。最后一颗星照常结算。	Finishing a task pauses the others for a while. More starting rats, longer pause. The last star still counts.
-map.goals	已选 {0}/4 项。抽中替换原版任务，总数不变。	Selected {0}/4. Each draw replaces one original task.
+map.goals	已选 {0}/5 项。抽中替换原版任务，总数不变。	Selected {0}/5. Each draw replaces one original task.
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
 pool.draw	勾选的扩展任务会加入抽选，每局不一定抽到。	Selected tasks join the draw. Some rounds may have none.
@@ -91,18 +86,18 @@ pool.toilets	堵住男女厕马桶	Both toilets
 pool.toilets-note	男女厕马桶各丢 {0} 团纸。本局有原版厕所任务时不出现。	Drop {0} paper balls into each toilet. Not drawn alongside the original restroom tasks.
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign
 pool.heist-note	把戒指和预订牌偷回鼠窝，两件须同时在窝里。	Steal both items. They must be in the nest together.
+pool.paper	去洗手间抽纸	Pull paper towels
+pool.paper-note	在洗手间的抽纸架上抽 20 张纸，几只鼠可以一起抽。每抽一张，厨师都看得到位置。	Pull 20 paper towels from the restroom dispenser. Several rats can help. The chef sees the spot on every pull.
 pool.relight	回头点灯	Relight the long table
 pool.relight-note	空手吹灭长桌两支蜡烛，再叼打火机点回。本局有原版吹蜡烛任务时不出现。	Blow out both long-table candles empty-handed, then relight them with a lighter. Not drawn alongside the original candle task.
 skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
-skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
-skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)
-skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)
+skill.chef-cd	7 只鼠时（秒）	At 7 rats (s)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
 skill.hunt-note	笼里的鼠越多，追猎越强：脚印留得更久，循迹更快，冷却更短。满 {0} 只时，脚步和心跳都没有声音。	More caged rats make the hunt stronger: longer tracks, faster trails, shorter cooldown. At {0}, your footsteps and heartbeat go silent.
-skill.chef-note	开局鼠越多，冷却越短。这里填 7、10、13 只鼠时的秒数，其余人数自动算。适用于大多数厨师主技能和内鬼报点。	More starting rats, shorter cooldown. Set the seconds for 7, 10 and 13 rats and the rest is worked out. Used by most chef skills and the Mole's pings.
+skill.chef-note	开局鼠越多，冷却越短，到 13 只为止。大多数厨师主技能和内鬼报点都用它。	More starting rats, shorter cooldown, up to 13. Used by most chef skills and the Mole's pings.
 skill.rebalance	应用本版平衡（14 项）	Apply balance (14 values)
 skill.rebalance-current	已采用本版平衡（14 项）	All 14 balance values are up to date.
 skill.rebalance-scope	把这 14 项数值改回本版的默认值，其他设置不动。	Sets these 14 values back to this version's defaults. Nothing else changes.

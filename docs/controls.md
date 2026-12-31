@@ -14,7 +14,7 @@
 | 统一房规行的外观和点击 | [Board](../src/RatLab.Config/Board.Rows.cs) 的 `Next` 按行复用，`CreateRow` 组装原版 `CustomButton`、引擎自带的 `Slider` 和文字，`End` 清掉点击 | [Config](../src/RatLab.Config/Plugin.cs) 用同一 [IPanelView](../src/RatLab.API/IPanelView.cs) 注册与注销。Panel 在绘制结束后释放被替换的视图 |
 | 在原版介绍页勾选跳过 | [IntroReminder](../src/RatLab.QoL/IntroReminder.cs) 复用原版勾选行，只在建行时绑定监听 | 用 [SetIsOnWithoutNotify](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.Toggle.html#UnityEngine_UI_Toggle_SetIsOnWithoutNotify_System_Boolean_) 回填。玩家改动才保存本机设置 |
 | 看来向或固定位置 | [ScoutAlert](../src/RatLab.Advanced/ScoutAlert.cs)在原画布的屏幕边缘显示方向。[追猎分析](../src/RatLab.Advanced/Hunt.cs)用 `NativeHud.HuntMarker` 标出固定位置 | 亮边不拦截点击，收到断视通知立即熄灭，迟到的旧采样不能再次点亮。分析逐次取样，标记到期或追猎结束时清除 |
-| 看结果、冷却或伤势 | [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 的 `Say` 在左下短报本人结果，`Meter` 和 `StatusLine` 显示持续状态。远处事件用 [Notify](../src/RatLab.Advanced/HudFeedback.cs) 送到右上原生消息区 | 个人 HUD 只认本局当前身体。暂停、帧过期时收起，换身、换局时重置。过场不补播远处事件 |
+| 看结果、冷却或伤势 | [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 的 `Say` 在左下短报本人结果，`Meter` 和 `StatusLine` 显示持续状态，条上方合计最多三行。新的一行用 [HudArt.Row](../src/RatLab.Advanced/HudArt.cs)，字号和粗细跟原版右下按键行一样。远处事件用 [Notify](../src/RatLab.Advanced/HudFeedback.cs) 送到右上原生消息区 | 个人 HUD 只认本局当前身体。暂停、帧过期时收起，换身、换局时重置。过场不补播远处事件 |
 | 看教学纸条、选流派 | [RoleIntro](../src/RatLab.Advanced/RoleIntro.cs) 和 [ChefChoiceHud](../src/RatLab.Advanced/ChefChoiceHud.cs) 共用 [HudArt](../src/RatLab.Advanced/HudArt.cs) 的 `Ribbon`、`Label` 和 `Binding` | 教学按当前设备显示键名或缺键提示，候选键避开原版绑定。[静态文字关闭射线检测](https://unity.com/how-to/unity-ui-optimization-tips) |
 | 看动作名和挣扎进度 | `NativeHud.ActionPrompt` 按动作和 `GetActionDisplayString` 的键名匹配右下交互行。`DrawStruggleBar` 只借空闲救援条 | 退出时恢复原文字和底色。若原版已接手，保留它的新值 |
 | 查任务和线索 | [TaskBook](../src/RatLab.Advanced/TaskBook.cs) 沿用原版任务卡和短清单。[RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) 按同一套房名处理扩建和挑战 | 对照 [Tab 图层](../extensions/RatLab.Rooms/NativeFloorPlan.cs) 与门牌，核对原房和复制房。先确认[号码纸](../src/RatLab.Advanced/PhoneClue.cs)能显示十位数字，才换拨号目标。退厅还原材质与原号 |
@@ -30,24 +30,23 @@
 
 ## 对局里先看哪里
 
-**先看提示要求谁行动。** 例如萨满落雷，受影响的厨师在左下看自身结果，队友在右上收到通知。技能状态跟着当前身体，位置标记指向场景中的点。以下按当前源码说明，实测范围见[验证记录](verification.md)。
+**先看提示要求谁行动。** 例如萨满落雷，受影响的厨师在正中看到自己不能动，队友在右上收到通知。技能状态跟着当前身体，位置标记指向场景中的点。以下按当前源码说明，实测范围见[验证记录](verification.md)。
 
 | 玩家此刻的问题 | 放在哪里 | 何时变化 |
 | --- | --- | --- |
 | 接下来做什么，何时继续 | 左上原生短清单。任务锁紧跟最后一行可见文字 | 按 Tab 打开任务书、厨师没有短清单时，倒计时独立放在左上。练习教学占位时接在教学下方 |
-| 我的操作成功了吗，还能做什么 | 左下个人技能和状态 | 命中、落空、被听见等结果短暂显示。冷却、储备、伤势和受阻原因另占状态行，条件消失就收起 |
+| 我的操作成功了吗，还能做什么 | 左下个人技能和状态 | 命中、落空、被听见等结果短暂显示。冷却、储备、伤势和受阻原因另占状态行，条件消失就收起。最多三行，从下往上依次是技能提示、伤势和危险、其他状态，刚才的结果总留一行 |
 | 瞄准这里能按什么 | 右下原版交互行，长按进度沿用原生读条 | 键帽跟随当前绑定。只把被锁住的主线动作改成暂停提示，放下物品、开笼救援仍按各自条件判断 |
-| 枪手的激光有多粗 | 准星外的[细圈](../src/RatLab.Advanced/DuelHud.cs) | 只在枪手持枪、能发动时出现，[看近处大，看远处小](design.md#枪手和放逐者怎么选人)。它不探测鼠，变大不表示前面有鼠 |
 | 别处发生了什么 | 右上原生消息区 | 机器厨师报警、放逐对象回场、笼位变化等短报一次。任务暂停的重复帧不重播，持续倒计时留在左上 |
 | 抽到哪张牌，谁受影响 | 上方居中的[塔罗牌](../src/RatLab.Advanced/TarotHud.cs) | 与职业介绍、流派选择、任务区或通知横向相交时向下避让。空间不足、打开任务书或出现紧急预警时暂时收起，原截止时间照走 |
-| 现在要躲、停还是按键 | 准星附近的[预警](../src/RatLab.Advanced/HudFeedback.cs)和短时输入 | 鼠看机器厨师的注视和循声者的敲锅、监听预警。厨师在技能条看施放进度。[牧羊人](../src/RatLab.Advanced/ShepherdCageHud.cs)有可用落点且能传送时才在中央提示按键和时限 |
+| 现在要躲、停还是按键 | 准星附近的[预警](../src/RatLab.Advanced/HudFeedback.cs)和短时输入 | 鼠看机器厨师的注视，循声者的敲锅、监听预警，以及自己被定住、被换走。厨师在技能条看施放进度。[牧羊人](../src/RatLab.Advanced/ShepherdHud.cs)有可用落点且能传送时才在中央提示按键和时限 |
 | 在小厨房里该做什么 | 上方居中的[猜碗提示](../src/RatLab.Advanced/BowlHud.cs) | 准备时遮住入场过程。揭碗和追抓时，倒计时紧跟动作。只有入局鼠在揭碗前看见自己的碗号 |
 
 **技能条看底色和文字，读数看单位。** 绿色表示本机判断可用，金色表示正在施放或效果持续，灰色表示冷却或条件未满足。条长分别表示冷却进度、剩余储备、可见度等，读数为零时仍保留状态底色。例如飞鼠看体力，幽影看可见度，通灵师离体剩余不足 3 秒时用橙色提醒。最终结果以房主判定为准。
 
 **角色图标。** 开局教学、厨师流派选择和左下主技能条共用[角色图集](../src/RatLab.Advanced/RoleIcons.cs)。21 格包括 11 个可选鼠职、普通鼠、内鬼和 8 个厨师流派。联机和练习都按角色键取图，缺图时保留文字。修改 `guide/roles/` 下的原图后，用[图集脚本](../eng/role-icons.cjs)核对键名和图片。
 
-[任务锁](../src/RatLab.Advanced/GoalLock.cs)默认关闭。开启后以房主的截止时间为准，最后一星结束对局，不再开新锁。[`HudArt.TaskBottom`](../src/RatLab.Advanced/HudArt.cs) 和 [`DrawGoalLock`](../src/RatLab.Advanced/NativeHud.cs)按最后一行可见文字的下缘摆放倒计时。长任务换行时跟着下移，忽略末尾空行，保留原版的清单内容与任务划线。
+[任务锁](../src/RatLab.Advanced/GoalLock.cs)默认开启。以房主的截止时间为准，最后一星结束对局，不再开新锁。[`HudArt.TaskBottom`](../src/RatLab.Advanced/HudArt.cs) 和 [`DrawGoalLock`](../src/RatLab.Advanced/NativeHud.cs)按最后一行可见文字的下缘摆放倒计时。长任务换行时跟着下移，忽略末尾空行，保留原版的清单内容与任务划线。
 
 [翻牌](../src/RatLab.Advanced/Tarot.cs)由房主结算一次，展示期 4 秒。切语言、开关 Tab 或恢复显示都不续时。猜碗、决斗、放逐的当事人先看自己的操作界面。恋人配对双方按本人视角看分给谁或收到多少点，其他收件人只见姓名和结果。示例见[同一张牌给谁看](game-copy.md#同一张牌给谁看)。
 
@@ -135,15 +134,15 @@
 
 | 玩家要做什么 | 联机版 | 单人练习房 |
 | --- | --- | --- |
-| 赶往事发地点 | 开笼失手、鼠夹、机器厨师、「高塔」和[任务警报](../src/RatLab.Advanced/ServiceAlerts.cs)保留原生叹号。能确认来源时，厨师还会看到短标签 | 环境警报沿用原版。鼠夹标签只在布夹与治伤课启用。练习推瓶失手时，当前鼠只看失手文字 |
-| 搜刚才发现目标的地方 | [追猎取样](../src/RatLab.Advanced/Hunt.cs)、敲锅命中、内鬼报点用逐渐变淡的爪印。位置固定，[内鬼本人](../src/RatLab.Advanced/MoleMarks.cs)另有姓名回显 | 同样用爪印。联机追猎取样有提示音，练习取样静默。敲锅每声只在首次命中时响一次 |
-| 找任务或新笼位 | [金色路标和短名](../src/RatLab.Advanced/HudMarkers.cs)指向侦察时最近的已揭晓、未完成任务或搬动后的笼位。任务进度改变会更新短名，笼体坐标迟到时可校正 | 对应课程沿用相同路标与目标判定 |
+| 赶往事发地点 | 开笼失手、鼠夹、机器厨师、「高塔」和[任务警报](../src/RatLab.Advanced/ServiceAlerts.cs)保留原生叹号。任务警报由右上消息说清是哪台机关，鼠夹和毒饵在叹号下写四个字 | 环境警报沿用原版。鼠夹的字只在布夹与治伤课启用。练习推瓶失手时，当前鼠只看失手文字 |
+| 搜刚才发现目标的地方 | [追猎取样](../src/RatLab.Advanced/Hunt.cs)、敲锅命中、[内鬼报点](../src/RatLab.Advanced/MoleMarks.cs)和放逐失败回场都画原版叹号，越旧越淡，位置固定 | 同样用叹号。联机追猎取样有提示音，练习取样静默。敲锅每声只在首次命中时响一次 |
+| 找任务、新笼位或中毒的队友 | 在那个位置[直接写字](../src/RatLab.Advanced/HudMarkers.cs)，不画符号：侦察时写最近的已揭晓、未完成任务，搬笼后写「鼠笼」，队友中毒写剩余秒数。画面外时贴边显示。任务进度改变会更新短名，笼体坐标迟到时可校正 | 对应课程沿用相同文字与目标判定 |
 | 追踪仍有权看见的身体 | [侦察员看厨师、通灵师离体看原身与可借鼠尸、还魂时只看可借鼠尸、牧羊人在传送窗口看内鬼](../src/RatLab.Advanced/ScoutVision.cs) | 同样按当前查看资格收回剪影。日常辨认内鬼仍需直视 |
 | 判断危险方向 | [侦察员警觉](../src/RatLab.Advanced/ScoutAlert.cs)按厨师视线亮边，断视或采样过期后收起 | 用本机视线估计。亮边不提供精确地点或距离 |
 
-**叹号下的[来源标签](../src/RatLab.Advanced/HudAlertSource.cs)只给当前操控真人厨师的玩家。** 机器厨师报自己扣鼠的位置，毒饵报首次拿起地点。鼠或杂物压响同一只夹子，都会显示夹形图标和「鼠夹」。双炉、双厕和回头点灯按本局已公开的机关标注。炉位不确定时只写「微波炉」。其他原生叹号保持原样，不按最近的物件猜来源。
+**叹号下只有两种字，都只给真人厨师看。** 毒饵写「毒饵被拿」，标的是首次拿起的地点。鼠或杂物压响同一只夹子，都写「鼠夹响了」。其他叹号下不写字，机器厨师、微波炉、厕所和蜡烛由右上的消息说明。
 
-联机和练习共用[爪印和路标](../src/RatLab.Advanced/MarkerArt.cs)，沿用原版投影、贴边与回收。Build 27255890 的原生标记默认计时 10 秒。显示超过 3 秒且镜头距地点水平不足 2 米时，可提前退场。相同非空编号的标记仍在时，重复通知会重置计时，位置不会自动更新。模组有自己的过期时间，不能按响声次数推算画面上的点数。合并双厕连续报警仍是[推演](../RatLabTheory/paper.md#减少提示怎么反倒更吵了)。
+联机和练习共用[同一套标记](../src/RatLab.Advanced/HudMarkers.cs)，沿用原版投影、贴边与回收。Build 27255890 的原生标记默认计时 10 秒。显示超过 3 秒且镜头距地点水平不足 2 米时，可提前退场。相同非空编号的标记仍在时，重复通知会重置计时，位置不会自动更新。模组有自己的过期时间，不能按响声次数推算画面上的点数。合并双厕连续报警仍是[推演](../RatLabTheory/paper.md#减少提示怎么反倒更吵了)。
 
 [《黎明杀机》幸存者 HUD 的设计说明](https://forums.bhvr.com/dead-by-daylight/kb/articles/369-developer-update-january-2023)把当前动作放到队友头像旁，刻意省去精确位置，见[开发团队在 Steam 的说明](https://store.steampowered.com/news/posts/?appids=381210&enddate=1677165972&feed=steam_community_announcements#:~:text=Each%20Survivor%20will%20now%20display)。这里也要分开核对行动和位置。练习包扎失手时，操作者读到结果，伤鼠所在处播放痛叫。若给附近厨师增加视觉提示，先核实可听范围和遮挡，避免额外泄露坐标。
 

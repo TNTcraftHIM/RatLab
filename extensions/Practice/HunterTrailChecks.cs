@@ -121,22 +121,20 @@ internal static partial class RoomChecks
             var hud = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill");
             var reason = hud?.Find("Hunt")?.GetComponent<TextMeshProUGUI>();
             var cost = hud?.Find("HuntCost")?.GetComponent<TextMeshProUGUI>();
-            bool ShowsHunt(int count, int extra, bool asChef = false, bool hungerOnly = false)
+            bool ShowsHunt(bool tiring)
             {
                 if (!reason || !cost || !reason.isActiveAndEnabled)
                     return false;
-                string key = asChef ? "hunt.tier" : "hunt.warning";
                 int left = Mathf.CeilToInt((float)(until - Now()));
                 // 协程可能在本帧 LateUpdate 前读到上一秒的数字。
-                if (reason.text != words.Format(key, count, left) && reason.text != words.Format(key, count, left + 1))
+                if (reason.text != words.Format("hunt.warning", left) && reason.text != words.Format("hunt.warning", left + 1))
                     return false;
-                if (extra == 0 || asChef)
-                    return !cost.isActiveAndEnabled;
-                string effect = hungerOnly ? "hunt.hunger" : "hunt.drain";
-                return cost.isActiveAndEnabled && cost.text == words.Format(effect, extra) &&
-                    reason.rectTransform.anchoredPosition.y >= cost.rectTransform.anchoredPosition.y + cost.rectTransform.rect.height;
+                return !tiring ? !cost.isActiveAndEnabled : cost.isActiveAndEnabled && cost.text == words["hunt.drain"] &&
+                    cost.rectTransform.anchoredPosition.y >= reason.rectTransform.anchoredPosition.y + reason.rectTransform.rect.height;
             }
-            Check("the hunter sees zero prisoners without a drain penalty", ShowsHunt(0, 0, asChef: true));
+            // 厨师自己的倒计时在技能条上，关了几只由原版评分框写。
+            bool ChefClear() => reason && cost && !reason.isActiveAndEnabled && !cost.isActiveAndEnabled;
+            Check("the hunter sees no rat-side hunt lines", ChefClear());
             var mesh = TrackMesh();
             Room.Trace($"Hunter prints on the chef camera: {(mesh ? mesh.vertexCount / 4 : 0)} " +
                 $"frame={Time.frameCount} t={Time.unscaledTimeAsDouble:F3} dt={Time.unscaledDeltaTime:F3}");
@@ -158,7 +156,7 @@ internal static partial class RoomChecks
                     Exercises.Trapped == count && host.HuntTier == count && mouse.HuntTier == count &&
                     host.HuntUntil == until && mouse.HuntUntil == until &&
                     LocalView.TryGetState(chef, out var seen) && seen.HuntTier == count);
-                Check($"the hunter sees {count} prisoners above the free rats' costs", ShowsHunt(count, 15 * count, asChef: true));
+                Check($"{count} prisoners add no line on the hunter's side", ChefClear());
             }
             yield return CheckTrailPace(chef, Vector2.up, 40);
             Check("running along fresh prints never spends the hunter's analysis",
@@ -176,29 +174,26 @@ internal static partial class RoomChecks
             Room.Trace($"Hunter rat HUD frames={switched}..{Time.frameCount} dt={Time.unscaledDeltaTime:F3} " +
                 $"left={until - Now():F3} root={hud && hud.gameObject.activeInHierarchy} cage={runner.IsInCage()} " +
                 $"reason={reason && reason.isActiveAndEnabled} '{reason?.text}' cost={cost && cost.isActiveAndEnabled} '{cost?.text}'");
-            Check("the free rat sees three prisoners and both costs", ShowsHunt(3, 45));
+            Check("the free rat sees the hunt and the dearer sprint", ShowsHunt(tiring: true));
             Snapshot("hunter-pressure");
-            // 单机只有三只陪练。只替换传给 HUD 的显示帧，核实大房与格斗家免耗的文字。
+            // 只替换传给 HUD 的显示帧，核实格斗家免耗时不写冲刺更费体力。
             var sample = Jobs.State(runner);
-            sample.HuntTier = 4;
-            NativeHud.Draw(runner, sample, 0);
-            Check("four caged rats are shown but only three count", ShowsHunt(4, 45));
             sample.Job = Job.Fighter;
             sample.BoostUntil = until;
             NativeHud.Draw(runner, sample, 0);
-            Check("free sprint leaves only the hunger penalty", ShowsHunt(4, 45, hungerOnly: true));
+            Check("free sprint drops the stamina line", ShowsHunt(tiring: false));
             NativeHud.Draw(runner, Jobs.State(runner), 0);
             yield return CheckHuntCosts(runner, other, 1.45f, "three prisoners");
             Room.HunterG();
             yield return Delay(.21f);
             Check("rescue removes all three tiers without ending or restarting the hunt", Exercises.Trapped == 0 &&
                 Now() < until && LocalView.TryGetState(runner, out var free) && free.HuntUntil == until && free.HuntTier == 0);
-            Check("rescue updates the count and removes the drain line", ShowsHunt(0, 0));
+            Check("rescue removes the drain line", ShowsHunt(tiring: false));
             yield return CheckHuntCosts(runner, other, 1, "rescued");
             Room.HunterG();
             yield return Delay(.2f);
             Check("another live capture restores pressure before expiry", other.IsInCage() && Now() < until &&
-                Jobs.State(runner).HuntTier == 1 && ShowsHunt(1, 15));
+                Jobs.State(runner).HuntTier == 1 && ShowsHunt(tiring: true));
             yield return Delay(Mathf.Max(.1f, (float)(until - Now()) + .25f));
             Check("a prisoner cannot sustain an expired hunt", other.IsInCage() &&
                 Jobs.State(runner).HuntUntil == 0 && Jobs.State(chef).HuntUntil == 0 &&

@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 11),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 145)
 };
 
 foreach (var item in expected)
@@ -226,7 +226,6 @@ foreach (var item in expected)
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
         CheckShepherdJump(module);
-        CheckChallengeRing(module);
         CheckRoleEffects(module);
         CheckSkillBalance(module);
         CheckHunt(game.MainModule, module, patches);
@@ -519,7 +518,6 @@ static void CheckCloakSound(ModuleDefinition module)
         speed.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } &&
             i.Next?.OpCode.Code == Code.Sub && i.Offset < Rule(speed, "AtTime").Offset),
         "Use the same server time and cloak start for the movement curve and post-exit burst.");
-    Calls(Method("NativeHud", "DrawEffects"), phantomSpeed.FullName, hasThis: false);
     Rule(phantomSpeed, "SpeedPercent");
     Rule(speed, "InBurst");
     Rule(Method("CloakRules", "Bursting"), "InBurst");
@@ -1465,7 +1463,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         "The expanded goals must implement the game's native completion and player credit contract.");
     var codes = game.GetType("GameGoal").Fields.Where(f => f.HasConstant).Select(f => Convert.ToInt32(f.Constant)).ToArray();
     foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004),
-        ("Pour", 1005), ("Sinks", 1006), ("Heist", 1007), ("Relight", 1008) })
+        ("Pour", 1005), ("Sinks", 1006), ("Heist", 1007), ("Relight", 1008), ("Paper", 1009) })
         Require(!codes.Contains(id) && cards.Fields.Any(f => f.Name == name && f.Constant is int code && code == id),
             $"Recheck the reserved {name} goal ID against the installed game.");
     var all = RequireHook(patches, "System.Collections.Generic.List`1<GameGoal> GameManager::GetAllGoals()",
@@ -1477,10 +1475,11 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var entry = cards.Methods.Single(m => m.FullName == draw);
     var call = Calls(entry, cards.Methods.Single(m => m.Name == "DrawCore").FullName, hasThis: false)[0];
     Require(pool.Fields.Single(f => f.Name == "Heist").Constant is 64 && pool.Fields.Single(f => f.Name == "Relight").Constant is 128 &&
-        pool.Fields.Single(f => f.Name == "All").Constant is 195 &&
+        pool.Fields.Single(f => f.Name == "Paper").Constant is 256 &&
+        pool.Fields.Single(f => f.Name == "All").Constant is 451 &&
         call.Previous?.OpCode.Code == Code.Ldc_I4_0 && call.Previous.Previous?.OpCode.Code == Code.And &&
-        call.Previous.Previous.Previous?.Operand is 0x400000c3,
-        "Only ovens, toilets, heist, relight and the priority flag may enter the live draw.");
+        call.Previous.Previous.Previous?.Operand is 0x400001c3,
+        "Only ovens, toilets, heist, relight, paper and the priority flag may enter the live draw.");
     var selected = cards.Methods.Single(m => m.Name == "Selected");
     foreach (var path in new[] { all.Handler, objectForGoal.Handler, selected })
         Calls(path, cards.Methods.Single(m => m.Name == "IsCustom").FullName, hasThis: false);
@@ -1985,6 +1984,17 @@ static void CheckMoleResult(List<Hook> patches)
 
     var bonus = Result("System.String ScoreScreen::GetScore(ScoreData,System.Boolean)", "HarmonyPrefix");
     var screen = Result("System.Void ScoreScreen::EnterScreen()", "HarmonyPostfix");
+    var message = Result("System.Void GameScreen::ShowGameEndMessage(GameResult)", "HarmonyPostfix");
+    var refresh = Result("System.Void ScoreScreen::Update()", "HarmonyTranspiler");
+    // 局末横幅用 RPC 参数，记分榜每帧用同步结果。两处都只改原版副标题。
+    foreach (var source in new[] { message, refresh })
+    {
+        var translated = Calls(source.Original, "System.String Extensions::TranslateEnum<GameResult>(T)", hasThis: false)[0];
+        Require(LoadsField(translated.Previous?.Previous, $"TMPro.TextMeshProUGUI {source.Original.DeclaringType.Name}::GameEndSubtitle") &&
+            translated.Previous?.OpCode.Code == (source == message ? Code.Ldarg_1 : Code.Ldloc_0) &&
+            translated.Next?.Operand is MethodReference { FullName: "System.Void TMPro.TMP_Text::set_text(System.String)" },
+            $"{source.Original.FullName}: expected the translated result to populate the subtitle.");
+    }
     Calls(screen.Original, bonus.Original.FullName, 2);
     Require(bonus.Handler.Parameters.Any(p => p.Name == "hasBonus" && p.ParameterType.IsByReference),
         "The mole's bonus must be adjustable.");
@@ -2002,7 +2012,10 @@ static void CheckMoleResult(List<Hook> patches)
     var end = manager.Methods.Single(m => m.Name == "EndGame");
     var state = Calls(end, "System.Void Unity.Netcode.NetworkVariable`1<GameState>::set_Value(!0)")[0];
     var result = Calls(end, "System.Void Unity.Netcode.NetworkVariable`1<GameResult>::set_Value(!0)")[0];
-    Require(state.Offset < result.Offset, "Recheck when the mole identity is saved relative to GameEnd and the result.");
+    var announce = Calls(end, "System.Void GameManager::SetToEndGameScreenClientRpc(GameResult)")[0];
+    Require(state.Offset < result.Offset && result.Offset < announce.Offset,
+        "Recheck when the mole identity is saved relative to GameEnd, the result and the end message.");
+    Calls(((MethodReference)announce.Operand).Resolve(), message.Original.FullName);
 
     // 原版在进入记分榜前先安排胜负动作并发奖。内鬼只拦错发的鼠胜奖励。
     var hat = Result("System.Void GameManager::UnlockHat(System.String)", "HarmonyPrefix");
@@ -2154,38 +2167,6 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         "Both the copied positions and the empty report must go to the reporting rat's seat.");
     var effects = plugin.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
     Calls(effects, "System.Void RatLab.Advanced.NativeHud::MoleMark(RatLab.Advanced.Cast)", hasThis: false);
-}
-
-static void CheckChallengeRing(ModuleDefinition plugin)
-{
-    MethodDefinition Method(string type, string name) =>
-        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    var view = Method("GunslingerView", "OnTick");
-    var ring = Method("ChallengeRing", "Draw");
-    var draw = Calls(view, ring.FullName, hasThis: false)[0];
-    Require(Calls(view, Method("GunslingerView", "CanRecall").FullName, hasThis: false)[0].Offset < draw.Offset &&
-        Calls(view, Method("GunslingerView", "get_Stuck").FullName)[0].Offset < draw.Offset,
-        "Decide CanRecall and CanChallenge before offering the challenge ring.");
-    Calls(Method("GunslingerView", "get_Stuck"), Method("Duel", "CanChallenge").FullName, hasThis: false);
-    foreach (var end in new[] { Method("NativeHud", "HideSkills"), Method("GunslingerView", "OnEnd") })
-        Calls(end, Method("ChallengeRing", "Hide").FullName, hasThis: false);
-    Calls(ring, Method("ChefChoice", "get_Pending").FullName, hasThis: false);
-    Calls(ring, "System.Boolean PlayerController::CanControlCharacter()");
-    // 圈的大小和激光的判定用同一个粗细，落点只量到墙和家具，不许碰鼠。
-    foreach (var source in new[] { ring, Method("DuelAim", "Select") })
-        Calls(source, Method("BeamRules", "Radius").FullName, hasThis: false);
-    var clear = Method("DuelAim", "Clear");
-    Calls(ring, clear.FullName, hasThis: false);
-    var instructions = ring.Body.Instructions;
-    Require(new[] { "UnityEngine.UI.Image GameScreen::CrosshairImage", "UnityEngine.Canvas GameCanvas::MyCanvas" }
-        .All(name => instructions.Any(i => i.Operand is FieldReference f && f.FullName == name)) &&
-        new[] { "get_pixelHeight", "get_scaleFactor", "get_fieldOfView", "get_rect" }.All(name =>
-            instructions.Any(i => i.Operand is MethodReference m && m.Name == name)) &&
-        Calls(ring, "System.Void UnityEngine.UI.Graphic::set_raycastTarget(System.Boolean)")[0].Previous?.OpCode.Code == Code.Ldc_I4_0 &&
-        !instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Physics" or "DuelAim" } probe &&
-            probe.Name != "Clear") &&
-        !clear.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: var call } && call.Contains("RatController")),
-        "Size the ring from the live viewport and canvas without consuming clicks or probing for rats.");
 }
 
 static void CheckShepherdJump(ModuleDefinition plugin)
@@ -2408,7 +2389,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
     foreach (var (field, value) in new[]
     {
-        ("ChefCd", 30), ("ChefMidCd", 26), ("ChefLargeCd", 22),
+        ("ChefCd", 30),
         ("BreathSeconds", 5), ("BreathCd", 20), ("CageCd", 60)
     })
     {
@@ -2419,7 +2400,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     var ranges = Method("SkillRanges", ".cctor").Body.Instructions;
     foreach (var (key, min, max, step) in new[]
     {
-        ("ChefCd", 5, 120, 1), ("ChefMidCd", 5, 120, 1), ("ChefLargeCd", 5, 120, 1),
+        ("ChefCd", 5, 120, 1),
         ("BreathSeconds", 1, 15, 1), ("BreathCd", 5, 120, 1), ("CageCd", 5, 180, 1)
     })
     {
@@ -2789,7 +2770,8 @@ static void CheckMessages(ModuleDefinition plugin)
     {
         ("Send", "State"), ("SendTasks", "Tasks"), ("Emit", "Effect"), ("SendGamble", "Gamble"), ("SendTarot", "Card"),
         ("RequestChoice", "Choice"), ("RequestReport", "Report"), ("RequestExile", "Exile"), ("ReadyGamble", "Ready"),
-        ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("ReportSight", "Sight"), ("RelaySight", "Sight")
+        ("RequestCare", "Care"), ("RequestSnare", "Snare"), ("RequestCage", "Cage"), ("RequestPaper", "Paper"),
+        ("ReportSight", "Sight"), ("RelaySight", "Sight")
     })
     {
         var calls = Own(Method(route), "SendPacket", "Packet").ToArray();
@@ -2878,6 +2860,7 @@ static void CheckLayouts(ModuleDefinition plugin, IEnumerable<string> messages)
         ["CareRequest"] = "UInt64 Actor,UInt64 Target,Double Start,Byte Action,Byte Detail",
         ["SnareRequest"] = "UInt64 Actor,UInt32 Turn,Byte Direction",
         ["CageReport"] = "UInt64 Actor,UInt64 Door,Byte Result",
+        ["PaperRequest"] = "UInt64 Actor",
         ["ScoutSignal"] = "UInt64 Chef,UInt64 Rat,Double SampledAt,Byte Seen"
     };
     // 数值全是单字节，先后由 CheckTuning 对着设置核对。
@@ -2927,8 +2910,6 @@ static void CheckTuning(ModuleDefinition plugin)
     var expected = new (string Field, string Type, string Reader)[]
     {
         ("ChefCd", "ChefCooldown", ".ctor"),
-        ("ChefMidCd", "ChefCooldown", ".ctor"),
-        ("ChefLargeCd", "ChefCooldown", ".ctor"),
         ("BreathSeconds", "Breath", "get_Duration"),
         ("BreathCd", "Breath", "get_Cooldown"),
         ("CageCd", "CageMove", "TryMove")
@@ -2936,7 +2917,7 @@ static void CheckTuning(ModuleDefinition plugin)
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Select(f => f.Name).SequenceEqual(expected.Select(e => e.Field)),
-        "Tuning must contain only the six shared single-byte chef settings in wire order.");
+        "Tuning must contain only the four shared single-byte chef settings in wire order.");
     var valid = Method("SkillRanges", "Valid");
     foreach (var field in fields)
         Require(valid.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference item &&
@@ -5084,19 +5065,16 @@ static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List
     var draw = Local("NativeHud", "Draw");
     var filter = Local("HudCueRules", "CageMultiplier");
     var shown = Calls(draw, filter.FullName, hasThis: false)[0];
-    var observe = Local("NativeHud", "ObserveCageHunger");
-    var notice = Calls(draw, observe.FullName, hasThis: false)[0];
-    // 倍率由房主按玩家写入。HUD 先过滤不显示的身份，再把同一个结果交给状态行和入笼提示。
+    // 倍率由房主按玩家写入。HUD 先过滤不显示的身份，再把结果交给状态行，只说这一处。
     Require(send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { FullName: rate } &&
         shown.Previous?.Previous?.Operand is ParameterDefinition { Name: "state", ParameterType.FullName: "RatLab.Advanced.Frame" } &&
         filter.Body.Instructions.Any(i => LoadsField(i, rate) && i.Next?.OpCode.Code == Code.Ret),
         "Read the per-player cage multiplier from the role frame passed to the HUD.");
-    Require(shown.Next?.Operand is VariableDefinition multiplier && notice.Previous?.Operand == multiplier &&
-        draw.Body.Instructions.Any(i => i.Offset > shown.Offset && i.Offset < notice.Offset &&
+    Require(shown.Next?.Operand is VariableDefinition multiplier &&
+        draw.Body.Instructions.Any(i => i.Offset > shown.Offset &&
             i.Operand is MethodReference { DeclaringType.Name: "StatusLine", Name: "Draw" } &&
             i.Previous?.Previous?.Operand == multiplier),
-        "Use the same cage multiplier for the status line and the entry notice.");
-    Calls(observe, Local("HudCueRules", "ShouldAnnounceCageHunger").FullName, hasThis: false);
+        "Write the cage multiplier on the status line.");
     foreach (string gate in new[] { "ValidOff", "ValidRoles" })
         Require(Local("Session", gate).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { FullName: rate }), $"Validate cage hunger in Session.{gate}.");
@@ -5338,7 +5316,7 @@ static void CheckTrapSource(List<Hook> patches, MethodDefinition trigger)
             i.Operand is FieldReference { Name: "_sequence", FieldType.Name: "UInt32" }),
         "Each snap must use exactly one native alert, with a fresh source ID only when traps are enabled.");
 
-    // 原生 Start 登记标记前先撤下临时 ID。来源牌和地圈都不能重播警报。
+    // 原生 Start 登记标记前先撤下临时 ID。叹号下的字和地圈都不能重播警报。
     Calls(badge.Original, "System.Void System.Collections.Generic.List`1<AlertMessageElement>::Add(!0)");
     var tagged = Calls(badge.Handler, "System.Boolean System.String::StartsWith(System.String,System.StringComparison)")[0];
     var clear = badge.Handler.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
@@ -5695,6 +5673,11 @@ static void CheckTranspiler(MethodDefinition original)
             break;
         case "System.Void GameManager::CheckWinConditions()":
             CheckVictory(original);
+            break;
+        case "System.Void ScoreScreen::Update()":
+            var result = Calls(original, "!0 Unity.Netcode.NetworkVariable`1<GameResult>::get_Value()")[0];
+            Require(result.Previous?.Operand is FieldReference { Name: "CurrentGameResult" } &&
+                result.Next?.OpCode.Code == Code.Stloc_0, "The scoreboard reads the current result on each update.");
             break;
         case "System.Void GameScreen::InitializePlanElements()":
             Calls(original, "System.String Extensions::TranslateEnum<GameGoal>(T)", hasThis: false);

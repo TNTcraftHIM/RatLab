@@ -91,7 +91,7 @@ try {
         Test-TrioRejection $shell ' mark-rx kind=17 bytes=\d+' ' mark-rx kind=17 bytes=1' 'invalid mark evidence'
         Test-TrioRejection $shell '( mark-rx kind=17 bytes=\d+) epoch=\d+' '$1 epoch=0' 'invalid mark evidence'
         Test-TrioRejection $shell ' from=0 actor=' ' from=7 actor=' 'invalid mark evidence'
-        Test-TrioRejection $shell ' mark-caption target=\d+' ' mark-caption target=9999999' 'invalid mark evidence'
+        Test-TrioRejection $shell ' mark-pin target=\d+' ' mark-pin target=9999999' 'invalid mark evidence'
         Test-TrioRejection $shell ' text=\[Marked \w+\]' ' text=[Marked unknown]' 'invalid mark evidence'
         Test-TrioRejection $shell '\] visible=True' '] visible=False' 'invalid mark evidence'
         Test-TrioRejection $shell ' mark-fixed actor=\d+ xyz=[A-F0-9]+' ' mark-fixed actor=0 xyz=0' 'invalid mark evidence'

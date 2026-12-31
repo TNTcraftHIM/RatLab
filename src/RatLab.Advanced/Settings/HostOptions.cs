@@ -9,9 +9,6 @@ internal sealed class HostOptions
 {
     internal static readonly TextTable Text = new(typeof(HostOptions), "settings");
 
-    private const int DefaultSlots = 3;
-    private const int DefaultGoalLockSeconds = 30;
-
     private sealed class Option
     {
         private readonly ConfigEntry<bool> _setting;
@@ -43,10 +40,9 @@ internal sealed class HostOptions
     private readonly SkillOptions _skills;
     public Tuning Skills => _skills.Snapshot();
     public TarotOdds CardOdds => _skills.Cards.Snapshot();
-    private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
-    private readonly Option _priority, _ovens, _toilets, _heist, _relight;
+    private readonly Option _priority, _ovens, _toilets, _heist, _paper, _relight;
     private readonly Option _poisonAlarm, _fastPoison, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals;
     private readonly Option _traps, _poisonTraps, _cageCheck, _breath, _cage, _carry;
@@ -54,7 +50,6 @@ internal sealed class HostOptions
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
-        _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", JobDraw.Roles.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);
         _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles);
         _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskState);
@@ -64,15 +59,14 @@ internal sealed class HostOptions
         _safe = new Option(config, "Match", "ShuffleSafe", "map.safe");
         _ritual = new Option(config, "Match", "ShuffleRitual", "host.ritual");
         _randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone");
-        _goalLock = new Option(config, "Match", "GoalLock", "host.lock", false);
-        _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
-            new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, GoalLockRules.MaxSeconds)));
+        _goalLock = new Option(config, "Match", "GoalLock", "host.lock");
         _expandedGoals = new Option(config, "Match", "ExpandedGoals", "host.expanded-goals", detail: GoalChoices);
         _priority = new Option(config, "Match", "GoalPriority", "pool.priority", false);
         _ovens = new Option(config, "Match", "GoalOvens", "pool.ovens");
         _toilets = new Option(config, "Match", "GoalToilets", "pool.toilets");
         _heist = new Option(config, "Match", "GoalHeist", "pool.heist");
-        _relight = new Option(config, "Match", "GoalRelight", "pool.relight", false);
+        _paper = new Option(config, "Match", "GoalPaper", "pool.paper");
+        _relight = new Option(config, "Match", "GoalRelight", "pool.relight");
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonTraps = new Option(config, "Match", "PoisonTraps", "host.poison-traps");
         _cageCheck = new Option(config, "Match", "CageCheck", "host.cage-check");
@@ -84,7 +78,6 @@ internal sealed class HostOptions
         _carry = new Option(config, "Chef", "QuickCarry", "host.carry");
     }
 
-    public int Slots => Math.Min(JobDraw.Roles.Count, Math.Max(0, _slots.Value));
     public bool Fill => _all.Enabled;
     public bool Requested => _enabled.Enabled;
     public bool Tasks => _tasks.Enabled;
@@ -94,13 +87,14 @@ internal sealed class HostOptions
         (_safe.Enabled ? FixedSites.None : FixedSites.Safe);
     public bool Ritual => Tasks && _ritual.Enabled;
     public bool RandomPhone => Tasks && _randomPhone.Enabled;
-    public int GoalLockSeconds => Tasks && _goalLock.Enabled ? _goalLockSeconds.Value : 0;
+    public int GoalLockSeconds => Tasks && _goalLock.Enabled ? GoalLockRules.BaseSeconds : 0;
     public bool ExpandedGoals => Tasks && _expandedGoals.Enabled;
     public bool GoalPriority => ExpandedGoals && _priority.Enabled;
     public GoalPool AllowedGoals => !ExpandedGoals ? GoalPool.None :
         (_ovens.Enabled ? GoalPool.Ovens : GoalPool.None) |
         (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None) |
         (_heist.Enabled ? GoalPool.Heist : GoalPool.None) |
+        (_paper.Enabled ? GoalPool.Paper : GoalPool.None) |
         (_relight.Enabled ? GoalPool.Relight : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
     public bool PoisonTraps => TrapsEnabled && _poisonTraps.Enabled;
@@ -150,12 +144,6 @@ internal sealed class HostOptions
 
     private void Roles(Panel panel)
     {
-        if (!Fill)
-        {
-            int slots = panel.Step(Text.Label("rats.slots"), Slots, 0, JobDraw.Roles.Count, 1, 1, DefaultSlots);
-            if (slots != Slots)
-                _slots.Value = slots;
-        }
         _all.Draw(panel);
         if (RatPreview(panel) is { } preview)
             panel.Note(preview);
@@ -197,12 +185,10 @@ internal sealed class HostOptions
         }
         if (pool == 0)
             return enabled == 0 ? Text.Label("rats.closed", rats) : Text.Label("rats.solo");
-        if (!Fill && Slots == 0)
-            return Text.Label("rats.zero", rats);
         if (Fill && rats > pool && repeat > 0)
             return repeat == 1 ? Text.Label("rats.single", rats, JobLabel(repeatJob), rats - pool + 1)
                 : Text.Label("rats.repeat-pool", rats, rats - pool, repeat);
-        int drawn = Math.Min(rats, Fill ? pool : Math.Min(Slots, pool));
+        int drawn = Math.Min(rats, Fill ? pool : Math.Min(JobDraw.AutoSlots(rats), pool));
         // 只有全池都上场且没有可重复职业时，百变鼠才一定借不到技能。
         bool empty = drawn == pool && repeat == 0 && Allows(Job.Wildcard);
         return Text.Label(empty ? "rats.empty" : "rats.draw", drawn, rats - drawn);
@@ -240,6 +226,7 @@ internal sealed class HostOptions
         _ovens.Draw(panel);
         _toilets.Draw(panel);
         _heist.Draw(panel);
+        _paper.Draw(panel);
         _relight.Draw(panel);
         _priority.Draw(panel);
     }
@@ -253,12 +240,6 @@ internal sealed class HostOptions
             _ritual.Draw(extras);
             _randomPhone.Draw(extras);
             _goalLock.Draw(extras);
-            if (!_goalLock.Enabled)
-                return;
-            int seconds = extras.Step(Text.Label("map.lock-time"), _goalLockSeconds.Value, 1, GoalLockRules.MaxSeconds, 1, 1,
-                DefaultGoalLockSeconds);
-            if (seconds != _goalLockSeconds.Value)
-                _goalLockSeconds.Value = seconds;
         });
     }
 }

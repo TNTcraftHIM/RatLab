@@ -20,7 +20,7 @@ internal static class RoleIntro
         bool outline, bool wrap = false)
     {
         var rect = HudArt.Rect(parent, "Text", HudArt.Mid, 0, y, width, height);
-        var label = HudArt.SingleLine(rect, size, 15, outline ? Color.white : HudArt.Ink, TextAlignmentOptions.Center, outline);
+        var label = HudArt.SingleLine(rect, size, wrap ? 18 : 15, outline ? Color.white : HudArt.Ink, TextAlignmentOptions.Center, outline);
         if (wrap)
             label.textWrappingMode = TextWrappingModes.Normal;
         return label;
@@ -29,14 +29,13 @@ internal static class RoleIntro
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_root);
-        _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 160);
-        var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 56, 406, 46);
+        _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 184);
+        var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 68, 406, 46);
         HudArt.Ribbon(screen, ribbon, HudArt.Gold);
         _icon = RoleIcons.Create(HudArt.Rect(ribbon, "Icon", HudArt.Mid, -172, 0, 56, 56));
         _title = Label(ribbon, 0, 280, 37, 26, false);
-        _action = Label(_root, 3, 856, 52, 26, true, wrap: true);
-        _tip = Label(_root, -53, 856, 52, 23, true, wrap: true);
-        _tip.color = HudArt.Milk;
+        _action = Label(_root, 10, 856, 64, 26, true, wrap: true);
+        _tip = Label(_root, -54, 856, 64, 26, true, wrap: true);
         _language = TextTable.Language;
     }
 
@@ -85,9 +84,9 @@ internal static class RoleIntro
         _shown = current;
         var title = chef ? Words.StyleName(frame.Style) : Words.JobName(frame.Job);
         if (wildcard)
-            title = frame.Job == Job.None ? Words.JobName(Job.Wildcard) : Words.JobName(Job.Wildcard) + " · " + title;
+            title = frame.Job == Job.None ? Words.JobName(Job.Wildcard) : NativeHud.Text.Format("intro.title", Words.JobName(Job.Wildcard), title);
         else if (!chef && frame.Job is not (Job.None or Job.Mole))
-            title = Words.Duty(frame.Job) + " · " + title;
+            title = NativeHud.Text.Format("intro.title", title, Words.Duty(frame.Job));
         string key = chef ? Words.StyleKey(frame.Style) : Words.JobKey(frame.Job);
         RoleIcons.Set(_icon, wildcard && frame.Job == Job.None ? Words.JobKey(Job.Wildcard) : key);
         _title.rectTransform.anchoredPosition = new Vector2(_icon.enabled ? 20 : 0, 0);

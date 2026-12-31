@@ -1,11 +1,13 @@
 """Stage and verify one complete six-plugin release before publishing it."""
 import json
 import re
+import struct
 from datetime import datetime
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import NamedTuple
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -253,6 +255,185 @@ def publish(stage):
         raise
 
 
+class PluginMetadata(NamedTuple):
+    start: int
+    stop: int
+    sizes: list[int]
+    widths: tuple[int, ...]
+    strings: memoryview
+    blobs: memoryview
+    heaps: int
+    attribute: struct.Struct
+
+    def table(self, data, index):
+        start = self.start + sum(n * w for n, w in zip(self.sizes[:index], self.widths))
+        return memoryview(data)[start:start + self.sizes[index] * self.widths[index]]
+
+
+def table_rows(data, begin, end, strings, blobs):
+    # ECMA-335 II.22 and II.24.2.6. Advanced can outgrow a 16-bit string or blob
+    # index before any of the tables require wider indices (except HasCustomAttribute).
+    if end - begin < 24 or data[begin:begin + 6] != b"\0\0\0\0\x02\0" or data[begin + 7] != 1:
+        return None
+    heaps = data[begin + 6]
+    if heaps & ~5:
+        return None
+    mask = struct.unpack_from("<Q", data, begin + 8)[0]
+    rows = begin + 24 + mask.bit_count() * 4
+    if mask >> 45 or rows >= end:
+        return None
+    counts = iter(struct.unpack_from(f"<{mask.bit_count()}I", data, begin + 24))
+    sizes = [next(counts) if mask & (1 << i) else 0 for i in range(45)]
+    if sizes[0] != 1 or max(sizes) >= 1 << 13:
+        return None
+    parents = (6, 4, 1, 2, 8, 9, 10, 0, 14, 23, 20, 17, 26, 27, 32, 35, 38, 39, 40, 42, 44, 43)
+    owner = "I" if any(sizes[i] >= 1 << 11 for i in parents) else "H"
+    s = 4 if heaps & 1 else 2  # #Strings
+    b = 4 if heaps & 4 else 2  # #Blob
+    attribute = struct.Struct("<" + owner + "H" + ("I" if b == 4 else "H"))
+    # Row widths in table ID order (hex), including optional pointer tables.
+    widths = (
+        8 + s, 2 + 2*s, 10 + 2*s, 2, 2 + s + b, 2, 10 + s + b, 2,         # 00–07
+        4 + s, 4, 2 + s + b, 4 + b, attribute.size, 2 + b, 4 + b, 8,     # 08–0f
+        6, b, 4, 2, 4 + s, 4, 2, 2 + s + b, 6, 6, s, b, 6 + s, 6, 8, 4, # 10–1f
+        16 + b + 2*s, 4, 12, 12 + 2*b + 2*s, 6, 14, 4 + s + b, 10 + 2*s, # 20–27
+        10 + s, 4, 6 + s, 2 + b, 4,                                      # 28–2c
+    )
+    stop = rows + sum(n * width for n, width in zip(sizes, widths))
+    if not 0 <= end - stop <= 4 or any(data[stop:end]):
+        return None
+    return PluginMetadata(rows, stop, sizes, widths, strings, blobs, heaps, attribute)
+
+
+def plugin_metadata(data):
+    """Locate CLI tables and heaps, keeping their bounds separate (ECMA-335 II.24)."""
+    try:
+        return parse_metadata(data)
+    except (ValueError, struct.error):
+        return None
+
+
+def parse_metadata(data):
+    def u32(at):
+        return struct.unpack_from("<I", data, at)[0]
+
+    # Follow the PE directory rather than trusting a BSJB sequence in a resource.
+    pe = u32(0x3c)
+    if pe < 64 or data[pe:pe + 4] != b"PE\0\0":
+        return None
+    count, size, magic = struct.unpack_from("<H12xH2xH", data, pe + 6)
+    directory = {0x10b: 96, 0x20b: 112}.get(magic)
+    optional = pe + 24
+    sections = optional + size
+    if (not directory or not 1 <= count <= 96 or size < directory + 15 * 8
+            or u32(optional + directory - 4) < 15 or sections + 40 * count > len(data)):
+        return None
+
+    def locate(rva, length):
+        for i in range(count):
+            virtual, base, raw, offset = struct.unpack_from("<4I", data, sections + i * 40 + 8)
+            if (offset >= sections + count * 40 and offset + raw <= len(data)
+                    and base <= rva and rva + length <= base + min(virtual, raw)):
+                return offset + rva - base
+        raise ValueError("Unmapped CLI directory")
+
+    address, length = struct.unpack_from("<II", data, optional + directory + 14 * 8)
+    cli = locate(address, length)
+    if length < 72 or not 72 <= u32(cli) <= length:
+        return None
+    cli_end = cli + length
+    address, length = struct.unpack_from("<II", data, cli + 8)
+    root = locate(address, length)
+    if length < 20 or data[root:root + 4] != b"BSJB" or (root < cli_end and cli < root + length):
+        return None
+    cursor = 16 + u32(root + 12)
+    if cursor < 20 or cursor % 4 or cursor + 4 > length:
+        return None
+    flags, streams = struct.unpack_from("<HH", data, root + cursor)
+    if flags or not 1 <= streams <= 64:
+        return None
+    cursor += 4
+    spans = {}
+    for _ in range(streams):
+        offset, size = struct.unpack_from("<II", data, root + cursor)
+        start = root + cursor + 8
+        end = data.index(b"\0", start, min(start + 32, root + length))
+        name = data[start:end]
+        cursor = (end - root + 4) & ~3
+        if not name or name in spans or offset % 4 or offset + size > length:
+            return None
+        spans[name] = (offset, offset + size)
+    for start, end in sorted(spans.values()):
+        if start < cursor:
+            return None
+        cursor = end
+    tables = [spans[key] for key in (b"#~", b"#-") if key in spans]
+    if len(tables) != 1 or not {b"#Strings", b"#Blob", b"#GUID"} <= spans.keys():
+        return None
+
+    def heap(name):
+        start, end = spans[name]
+        return memoryview(data)[root + start:root + end]
+
+    return table_rows(data, root + tables[0][0], root + tables[0][1], heap(b"#Strings"), heap(b"#Blob"))
+
+
+def plugin_revision(name, data):
+    """Read only the SDK's assembly-level InformationalVersion, never user text or resources."""
+    meta = plugin_metadata(data)
+    if not meta or meta.sizes[32] != 1:
+        return None
+
+    def string(index, expected):
+        return meta.strings[index:index + len(expected) + 1] == expected + b"\0"
+
+    # CustomAttribute -> MemberRef constructor -> TypeRef (ECMA-335 II.22.10, 25, 38).
+    members = meta.table(data, 10)
+    types = meta.table(data, 1)
+    versions = set()
+    text = "I" if meta.heaps & 1 else "H"
+    blob_index = "I" if meta.heaps & 4 else "H"
+    for owner, ctor, value in meta.attribute.iter_unpack(meta.table(data, 12)):
+        if owner != (1 << 5 | 14) or ctor & 7 != 3:  # Assembly #1, MemberRef
+            continue
+        if not 1 <= ctor >> 3 <= meta.sizes[10]:
+            raise ValueError(f"Invalid revision metadata in {name}")
+        parent, member, signature = struct.unpack_from("<H" + text + blob_index, members,
+                                                       ((ctor >> 3) - 1) * meta.widths[10])
+        if parent & 7 != 1 or not 1 <= parent >> 3 <= meta.sizes[1]:  # TypeRef
+            continue
+        _, type_name, namespace = struct.unpack_from("<H" + text * 2, types, ((parent >> 3) - 1) * meta.widths[1])
+        if not (string(namespace, b"System.Reflection") and string(type_name, b"AssemblyInformationalVersionAttribute")
+                and string(member, b".ctor") and meta.blobs[signature:signature + 5] == b"\x04\x20\x01\x01\x0e"):
+            continue
+
+        # One short UTF-8 string and no named arguments. Both lengths fit in one byte.
+        blob = meta.blobs[value:]
+        if (len(blob) < 6 or blob[0] >= 128 or blob[1:3] != b"\x01\0" or blob[0] != blob[3] + 5
+                or blob[4 + blob[3]:6 + blob[3]] != b"\0\0"):
+            raise ValueError(f"Invalid revision metadata in {name}")
+        version = bytes(blob[4:4 + blob[3]])
+        match = re.fullmatch(re.escape(VERSION.encode()) + rb"(?:\+([0-9a-fA-F]{40}))?", version)
+        if not match:
+            raise ValueError(f"Unexpected version or revision in {name}")
+        versions.add(match[1].lower() if match[1] else None)
+    if len(versions) > 1:
+        raise ValueError(f"Conflicting plugin revisions in {name}")
+    return next(iter(versions), None)
+
+
+def check_plugin_revisions(entries):
+    # A source archive may lack Git IDs throughout. A mismatch catches stale outputs.
+    # Matching IDs cannot establish that the working tree was clean.
+    groups = {}
+    for module in PLUGINS:
+        name = f"BepInEx/plugins/RatLab.{module}.dll"
+        revision = plugin_revision(name, entries[name])
+        groups.setdefault(revision, []).append(module)
+    if len(groups) > 1:
+        raise ValueError("Mixed plugin revisions in " + " / ".join(", ".join(names) for names in groups.values()))
+
+
 def read_plugin(path):
     data = path.read_bytes()
     if not data.startswith(b"MZ") or re.search(rb"(?i)(\.pdb\x00|[a-z]:[\\/]users[\\/]|/home/|/users/)", data):
@@ -285,6 +466,7 @@ def build():
         if module in ("MapLoader", "Rooms"):
             folder = ROOT / "extensions" / f"RatLab.{module}" / "bin/Release/netstandard2.1"
         entries["BepInEx/plugins/" + filename] = read_plugin(folder / filename)
+    check_plugin_revisions(entries)
     entries[LICENSE_MEMBER] = project_license()
     with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
         stage = Path(directory)

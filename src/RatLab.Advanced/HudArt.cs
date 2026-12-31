@@ -19,8 +19,11 @@ internal static class HudArt
     public static readonly Vector2 Mid = new(.5f, .5f);
     // 判定提示共用准星上方的位置，避开左上任务清单和下方救援条。
     public static readonly Vector2 CheckPrompt = new(.5f, .7f);
-    private const float DefaultOutlineWidth = .24f;
-    private static readonly Dictionary<(TMP_FontAsset Font, Material Base, int Width), Material> OutlinedMaterials = new();
+    // 量自原版：右下按键行、左上任务清单和右上消息都是 26 号白字。长句最多缩到它的八成。
+    internal const float RowSize = 26, SmallestRow = 21, RowHeight = 34;
+    // 原版饥饿条的红橙，只用来写危险。
+    internal static readonly Color Danger = new Color32(255, 97, 76, 255);
+    private static readonly Dictionary<(TMP_FontAsset Font, Material Base), Material> OutlinedMaterials = new();
     private static readonly Dictionary<string, (string Path, int Device, string Label)> BindingCache = new();
 
     internal static float FitWidthScale(Rect area, float baseWidth, float margin = 24f)
@@ -104,22 +107,20 @@ internal static class HudArt
         return label;
     }
 
-    private static Material OutlinedMaterial(TMP_FontAsset font, Material baseMaterial, float outlineWidth)
+    // 对局里压在场景上的一行字，和原版右下按键行同样大小、同样粗细。
+    public static TextMeshProUGUI Row(RectTransform rect, TextAlignmentOptions align = TextAlignmentOptions.Left) =>
+        SingleLine(rect, RowSize, SmallestRow, Color.white, align, outlined: true);
+
+    // 描边会往字里吃，笔画比原版细一圈。改在字底下垫一层放大的黑影，字面和原版一样粗，压在亮处也看得清。
+    private static Material OutlinedMaterial(TMP_FontAsset font, Material baseMaterial)
     {
-        if (!font || !baseMaterial)
-            return baseMaterial;
         PruneOutlinedMaterials();
-        int widthKey = Mathf.RoundToInt(outlineWidth * 1000f);
-        var key = (font, baseMaterial, widthKey);
-        if (OutlinedMaterials.TryGetValue(key, out var cached))
+        var key = (font, baseMaterial);
+        if (OutlinedMaterials.TryGetValue(key, out var cached) && cached)
         {
-            if (cached)
-            {
-                if (cached.mainTexture != baseMaterial.mainTexture)
-                    cached.mainTexture = baseMaterial.mainTexture;
-                return cached;
-            }
-            OutlinedMaterials.Remove(key);
+            if (cached.mainTexture != baseMaterial.mainTexture)
+                cached.mainTexture = baseMaterial.mainTexture;
+            return cached;
         }
         ShaderUtilities.GetShaderPropertyIDs();
         var outlined = new Material(baseMaterial)
@@ -127,13 +128,13 @@ internal static class HudArt
             name = baseMaterial.name + " (RatLab Outlined)",
             hideFlags = HideFlags.DontSave
         };
-        outlined.EnableKeyword(ShaderUtilities.Keyword_Outline);
-        if (outlined.HasProperty(ShaderUtilities.ID_OutlineColor))
-            outlined.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
-        if (outlined.HasProperty(ShaderUtilities.ID_OutlineWidth))
-            outlined.SetFloat(ShaderUtilities.ID_OutlineWidth, outlineWidth);
-        if (outlined.HasProperty(ShaderUtilities.ID_GradientScale))
-            ShaderUtilities.UpdateShaderRatios(outlined);
+        outlined.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+        outlined.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0, 0, 0, .85f));
+        outlined.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0);
+        outlined.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0);
+        outlined.SetFloat(ShaderUtilities.ID_UnderlayDilate, .7f);
+        outlined.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .3f);
+        ShaderUtilities.UpdateShaderRatios(outlined);
         OutlinedMaterials[key] = outlined;
         return outlined;
     }
@@ -142,7 +143,7 @@ internal static class HudArt
     {
         if (OutlinedMaterials.Count == 0)
             return;
-        List<(TMP_FontAsset Font, Material Base, int Width)> stale = null;
+        List<(TMP_FontAsset Font, Material Base)> stale = null;
         foreach (var pair in OutlinedMaterials)
         {
             if (pair.Key.Font && pair.Key.Base && pair.Value)
@@ -176,9 +177,7 @@ internal static class HudArt
             ? source.fontSharedMaterial : font ? font.material : null;
         if (!baseMaterial)
             return;
-        var material = outlined ? OutlinedMaterial(font, baseMaterial, DefaultOutlineWidth) : baseMaterial;
-        if (material)
-            label.fontSharedMaterial = material;
+        label.fontSharedMaterial = outlined ? OutlinedMaterial(font, baseMaterial) : baseMaterial;
     }
 
     public static void Set(TextMeshProUGUI label, string text)

@@ -223,16 +223,18 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InGame;
         var stale = (byte[])snapshot.Clone();
         stale[TaskFeaturesByte] = (byte)RetiredFeatures;
-        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete, 3);
+        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, 7, 3);
+        // 门缝是停用的试验，客机不收。最高字节现在是抽纸次数。
+        int live = packed & ~(0xff << 16);
         BitConverter.GetBytes(packed).CopyTo(stale, At<TaskFrame>(nameof(TaskFrame.TaskProgress)));
         AsGuest(Chef, messages =>
         {
-            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff),
-                "a stale opening frame preserves live oven, relight and toilet progress without changing wire colors");
+            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == live,
+                "a stale opening frame preserves live oven, relight, toilet and paper progress without changing wire colors");
             messages.Inject(0, stale);
             CheckNativeSafe();
             CheckBottle(false);
-            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff) && messages.Sent.Count == 0,
+            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == live && messages.Sent.Count == 0,
                 "repeating stale task flags cannot enable experimental mechanics on a live guest");
         }, stale);
         MatchOption("GoalLock").Value = false;
@@ -360,6 +362,7 @@ internal static partial class Scenarios
                     config.Saved[("Match", "FastPoison")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Match", "GoalRelight")] = saved.Value;
+                    config.Saved[("Match", "GoalLock")] = saved.Value;
                 }
                 object options = null;
                 config.BindOptions(file => options = OpenOptions(file));
@@ -374,8 +377,10 @@ internal static partial class Scenarios
                         (bool)config.Saved[("Match", "Tasks")] == tasks.Value,
                     $"a missing master switch defaults on without changing explicit roles={savedRoles}, tasks={saved}");
                 Require(!config.Items.ContainsKey(("Match", "ScaleRitualUses")) &&
+                    !config.Items.ContainsKey(("Match", "SkillSlots")) &&
+                    !config.Items.ContainsKey(("Match", "GoalLockSeconds")) &&
                     !((ConfigEntry<bool>)config.Items[("Match", "FillRoles")]).Value,
-                    "the retired ritual switch is ignored and new players still use the skill cap");
+                    "retired keys stay unbound and new players use automatic rat role scaling");
                 Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
                     "the phone defaults on and keeps an explicit saved choice");
                 var cage = (ConfigEntry<bool>)config.Items[("Match", "CageCheck")];
@@ -393,9 +398,10 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
-                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? false) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalLock")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
-                    "upgrades default heist and poison aids while relight stays off, preserving explicit choices and priority");
+                    "upgrades default all four goals, goal lock and poison aids on, preserving explicit choices and priority");
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");

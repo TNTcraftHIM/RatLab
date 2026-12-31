@@ -102,7 +102,7 @@ public partial class SessionTests
     public void EveryKindOnlyTravelsItsOwnWay()
     {
         Message[] player = [Message.Press, Message.Send, Message.Choice, Message.Report, Message.Exile, Message.Ready,
-            Message.Care, Message.Snare, Message.Cage, Message.Sight];
+            Message.Care, Message.Snare, Message.Cage, Message.Paper, Message.Sight];
         Message[] host = [Message.State, Message.Tasks, Message.Numbers, Message.Effect, Message.Signal, Message.Say,
             Message.Refuse, Message.Away, Message.Gamble, Message.Card, Message.Sight];
         Assert.Equal(Enum.GetValues<Message>(), player.Union(host).Order());
@@ -154,7 +154,9 @@ public partial class SessionTests
         Tuning.Current = Tuning.Defaults with { ChefCd = 42 };
         var skills = Tuning.Current;
         Session.Send(7, Match);
-        Session.Wire.Numbers([new RoleValues(Pepper, [45, -3, 6]), new RoleValues(RoleKeys.Of(Job.Scout), [])]);
+        // 让外部职业的数值超过单包的 1296 字节，后面再跟一个空表。
+        int[] values = Enumerable.Range(-3, 400).ToArray();
+        Session.Wire.Numbers([new RoleValues(Pepper, values), new RoleValues(RoleKeys.Of(Job.Scout), [])]);
         Session.Wire.Signal(7, Pepper, 33, 4, []);
         byte[] state = Bus.Sent[0].Bytes, numbers = Bus.Sent[1].Bytes, signal = Bus.Sent[2].Bytes;
         Assert.Equal(NetworkDelivery.ReliableFragmentedSequenced, Bus.Sent[1].Delivery);
@@ -173,10 +175,57 @@ public partial class SessionTests
         Assert.Equal(skills, Tuning.Current);
         Assert.Equal(Match, Assert.Single(LocalView.Received));
         Assert.Equal(1, inbox.Views);
-        Assert.Equal(new object[] { ("numbers", Pepper, "45,-3,6"), ("numbers", RoleKeys.Of(Job.Scout), "") }, inbox.Heard);
+        Assert.Equal(new object[] { ("numbers", Pepper, string.Join(",", values)), ("numbers", RoleKeys.Of(Job.Scout), "") }, inbox.Heard);
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, signal);
         Assert.Equal(("signal", Pepper, 33ul, (byte)4, ""), inbox.Heard[^1]);
+    }
+
+    [Fact]
+    public void IncompleteNumbersNeverPublishAPartialMatch()
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        Bus.Injecting = null;
+        var inbox = Listen();
+        Bus.Inject(0, Encode(81, Match));
+        var skills = Tuning.Defaults with { ChefCd = 42 };
+        byte[] settings = Encode(81, skills);
+        byte[] full = [.. settings, .. BitConverter.GetBytes(Pepper), .. BitConverter.GetBytes(1), .. BitConverter.GetBytes(-3)];
+
+        // 刚好读完共享设置就是合法的空表，其余截断都不能开局。
+        for (int end = Head; end < full.Length; end++)
+            if (end != settings.Length)
+                Bus.Inject(0, full[..end]);
+        Bus.Inject(0, [.. full, 1]);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(Tuning.Defaults, Tuning.Current);
+        Assert.Empty(LocalView.Received);
+        Assert.Empty(inbox.Heard);
+
+        Bus.Inject(0, full);
+        Assert.Equal(81u, Session.Epoch);
+        Assert.Equal(skills, Tuning.Current);
+        Assert.Equal(Match, Assert.Single(LocalView.Received));
+        Assert.Equal(("numbers", Pepper, "-3"), Assert.Single(inbox.Heard));
+    }
+
+    [Fact]
+    public void InvalidRoleCountsCannotDiscardPendingNumbersFromAnotherRound()
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        Bus.Injecting = null;
+        var skills = Tuning.Defaults with { ChefCd = 42 };
+        Bus.Inject(0, Encode(81, skills));
+        foreach (int count in new[] { -1, 2, int.MaxValue })
+            Bus.Inject(0, [.. Encode(82, Tuning.Defaults), .. BitConverter.GetBytes(Pepper),
+                .. BitConverter.GetBytes(count), .. BitConverter.GetBytes(1)]);
+
+        Bus.Inject(0, Encode(81, Match));
+        Assert.Equal(81u, Session.Epoch);
+        Assert.Equal(skills, Tuning.Current);
+        Assert.Equal(Match, Assert.Single(LocalView.Received));
     }
 
     [Fact]

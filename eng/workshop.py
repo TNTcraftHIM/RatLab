@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from package import BUNDLE, ROOT, write_package
+from package import RELEASE, ROOT, write_package
 
 EDITOR = ROOT / "extensions/RatLab.Rooms/Editor"
 HOST_PATH = "BepInEx/config/RatLab/Layouts/Practice.room"
@@ -20,7 +20,7 @@ def build(destination):
             data = (folder / f"Layouts/{key}.room").read_bytes()
             write_package(folder / f"{name} - 房主 Host.zip", {HOST_PATH: data})
         files = {f.relative_to(folder).as_posix(): f.read_bytes() for f in folder.rglob("*") if f.is_file()}
-        archive = Path(scratch) / f"{BUNDLE}-MapKit.zip"
+        archive = Path(scratch) / f"RatLab-{RELEASE}-MapKit.zip"
         digest = write_package(archive, files)
         destination.mkdir(parents=True, exist_ok=False)
         for key, data in files.items():

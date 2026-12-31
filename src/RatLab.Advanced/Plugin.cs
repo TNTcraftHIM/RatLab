@@ -198,7 +198,7 @@ internal sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
                 style is not (ChefStyle.Gambler or ChefStyle.Scarecrow))) && _settings.Allows(style);
             bool AllowsRat(Job job) => (sharedScene || job != Job.Tarot) && _settings.Allows(job);
             int Pick(int count) => Random.Range(0, count);
-            Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
+            Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, fill: _settings.Fill),
                 JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,
                 _settings.CageHungerEnabled);
             PrepareTasks();

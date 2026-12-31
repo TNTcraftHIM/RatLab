@@ -8,8 +8,8 @@ ratlab.advanced	Match	FastPoison
 ratlab.advanced	Match	FillRoles
 ratlab.advanced	Match	GoalHeist
 ratlab.advanced	Match	GoalLock
-ratlab.advanced	Match	GoalLockSeconds
 ratlab.advanced	Match	GoalOvens
+ratlab.advanced	Match	GoalPaper
 ratlab.advanced	Match	GoalPriority
 ratlab.advanced	Match	GoalRelight
 ratlab.advanced	Match	GoalToilets
@@ -23,15 +23,12 @@ ratlab.advanced	Match	ShuffleGoals
 ratlab.advanced	Match	ShuffleRitual
 ratlab.advanced	Match	ShuffleSafe
 ratlab.advanced	Match	ShuffleWalls
-ratlab.advanced	Match	SkillSlots
 ratlab.advanced	Match	Tasks
 ratlab.advanced	Match	Traps
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
 ratlab.advanced	Skills	CageCd
 ratlab.advanced	Skills	ChefCd
-ratlab.advanced	Skills	ChefLargeCd
-ratlab.advanced	Skills	ChefMidCd
 ratlab.advanced	Tarot	Angel
 ratlab.advanced	Tarot	Death
 ratlab.advanced	Tarot	Devil

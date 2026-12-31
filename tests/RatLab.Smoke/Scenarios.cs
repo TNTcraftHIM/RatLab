@@ -161,9 +161,9 @@ internal static partial class Scenarios
     }
 
     // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
-    // and 26 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    // and 25 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 26 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 25 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.
@@ -238,9 +238,13 @@ internal static partial class Scenarios
             _advanced = Load("Advanced", legacy);
             Require(MatchOption("Enabled").DefaultValue && MatchOption("Enabled").Value &&
                 MatchOption("Tasks").DefaultValue && MatchOption("Tasks").Value &&
+                MatchOption("GoalLock").DefaultValue && MatchOption("GoalLock").Value &&
+                MatchOption("GoalRelight").DefaultValue && MatchOption("GoalRelight").Value &&
                 !MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
+                !_advanced.Config.Items.ContainsKey(("Match", "SkillSlots")) &&
+                !_advanced.Config.Items.ContainsKey(("Match", "GoalLockSeconds")) &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
-                "both master switches default on, fill stays off and quick poisoning is enabled");
+                "both master switches, goal lock and relight default on, fill stays off and retired keys stay unbound");
             Require(_advanced.Config.Items.Count == AdvancedKeys && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
@@ -398,6 +402,12 @@ internal static partial class Scenarios
         PressF8();
         if (!menu)
         {
+            if (_advanced != null)
+            {
+                MatchOption("PoisonAlarm").Value = true;
+                MatchOption("FastPoison").Value = true;
+                MatchOption("GoalLock").Value = true;
+            }
             Require(canvas.CurrentScreen is GameScreen && !UiProbe.Visible && !RatLab.API.Panel.OpenSettings(),
                 "no shortcut without a settings menu");
             return;
@@ -640,10 +650,10 @@ internal static partial class Scenarios
             OpenTab("match");
             Require(!Draw("厨师数+") && !UiProbe.Steps.ContainsKey("厨师数") && Game.SelectChefs().Single() == 4,
                 "QoL retains the original single chef with no extra seats");
-            Require(UiProbe.Steps.ContainsKey("总人数") && !UiProbe.Toggles["逆风开笼"] && !UiProbe.Toggles["数独开笼"] &&
+            Require(UiProbe.Steps.ContainsKey("总人数") && UiProbe.Toggles["逆风开笼"] && UiProbe.Toggles["数独开笼"] &&
                 UiProbe.PageRows.IndexOf("总人数") < UiProbe.PageRows.IndexOf("逆风开笼") &&
                 (_advanced != null || UiProbe.Steps.Count == 1 && UiProbe.Toggles.Count == 2),
-                "the room module puts the seat limit and exactly two rescue switches on the Match tab");
+                "the room module puts the seat limit and both default-on rescue switches on the Match tab");
             Game.GameModeVar.Value = GameMode.Coop;
             Draw();
             CheckTabs(lobby: true, coop: true);
@@ -666,13 +676,13 @@ internal static partial class Scenarios
                     .Where(row => row is not ("逆风开笼" or "数独开笼")).SequenceEqual(own) &&
                 UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"] && !UiProbe.Toggles["全员职业"] &&
                 UiProbe.Toggles["鼠夹与受伤"] && UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles["毒饵警报"] &&
-                !UiProbe.Toggles["快速下药"] && UiProbe.Toggles["鼠夹抹药"] && UiProbe.Steps["技能鼠上限"] == 3 &&
+                !UiProbe.Toggles["快速下药"] && UiProbe.Toggles["鼠夹抹药"] && !UiProbe.Steps.ContainsKey("技能鼠上限") &&
                 UiProbe.Steps["药夹毒发时间（秒）"] == 45 &&
                 UiProbe.PageRows.IndexOf("鼠夹抹药") < UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") &&
                 UiProbe.PageRows.IndexOf("药夹毒发时间（秒）") < UiProbe.PageRows.IndexOf("毒饵警报") &&
                 UiProbe.PageRows.Count(row => row == BoardText["group.cage"]) == 1 && UiProbe.PageRows.Contains(BoardText["group.harm"]),
-                "the Match tab lays both masters, the rat cap, one cage card and the injury rules on a single sheet");
-            // CheckGuestPanel left three host edits behind: both poison aids off and relight on.
+                "the Match tab lays both masters, auto rat roles, one cage card and the injury rules on a single sheet");
+            // CheckGuestPanel left three host edits behind: both poison aids off and goal lock off.
             Recount();
             string off = BoardText["value.off"], on = BoardText["value.on"];
             Require(UiProbe.Footer == BoardText.Format("board.changed", 3) && UiProbe.FooterPin &&
@@ -682,7 +692,7 @@ internal static partial class Scenarios
                 {
                     BoardText.Format("board.was", "本局 · 受伤和下药 · 毒饵警报", off, on),
                     BoardText.Format("board.was", "本局 · 受伤和下药 · 快速下药", off, on),
-                    BoardText.Format("board.was", "任务 · 扩展任务池 · 回头点灯", on, off)
+                    BoardText.Format("board.was", "任务 · 任务锁定", off, on)
                 }) && UiProbe.Buttons.Contains(BoardText["board.reset-all"]) && UiProbe.Buttons.Contains(reset),
                 "the footer, the tab pins, the row pins and the note of changes agree on the three edits left by the earlier lobby");
             Require(Draw("职业对抗") && !enabled.Value && tasks.Value && Draw("任务异化") && !tasks.Value,
@@ -708,7 +718,7 @@ internal static partial class Scenarios
             Draw();
             Require(MatchOption("Traps").Value && MatchOption("CageCheck").Value && MatchOption("PoisonAlarm").Value &&
                 MatchOption("FastPoison").Value && enabled.Value && tasks.Value && !JobSwitch(Job.Puppeteer).Value &&
-                MatchOption("GoalRelight").Value && !UiProbe.ChangedTabs.Contains(match) &&
+                !MatchOption("GoalLock").Value && !UiProbe.ChangedTabs.Contains(match) &&
                 UiProbe.ChangedTabs.Contains(rats),
                 "resetting the Match tab restores traps and cage timing and leaves the edits on the Rats and Tasks tabs alone");
             OpenTab("rats");
@@ -721,9 +731,9 @@ internal static partial class Scenarios
             Require(Draw("随机电话号码") && !MatchOption("RandomPhone").Value && MatchOption("ShuffleGoals").Value &&
                 Draw("扩展任务池") && !UiProbe.Toggles["扩展任务池"], "the phone and the expanded pool switch off independently");
             ResetTab();
-            Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Toggles["扩展任务池"] && !MatchOption("GoalRelight").Value &&
-                UiProbe.Footer == null && !UiProbe.FooterPin,
-                "resetting the Tasks tab restores the phone, the expanded pool and the relight choice, which was the last edit");
+            Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Toggles["扩展任务池"] && MatchOption("GoalRelight").Value &&
+                MatchOption("GoalLock").Value && UiProbe.Footer == null && !UiProbe.FooterPin,
+                "resetting the Tasks tab restores the phone, the expanded pool and task lock, which was the last edit");
             CheckGoalPage();
             Require(UiProbe.Toggles["警报器和接线盒"] && UiProbe.Toggles["咖啡机、电视、酒瓶和微波炉"] &&
                 UiProbe.Toggles["保险箱和密码纸"], "all three curated site groups start enabled");
@@ -737,21 +747,15 @@ internal static partial class Scenarios
                 UiProbe.Toggles["保险箱和密码纸"], "the tab reset restores the site groups and shows the safe again");
             Require(!Draw("任务内容") && !Draw("咬线换位") && !Draw("酒瓶重量变化") &&
                 !Draw("保险箱缺位提示") && !Draw("电脑题型混排"), "retired controls cannot edit the preset");
-            string lockTime = settings["map.lock-time"];
-            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime),
-                "goal locking starts disabled and hides its duration");
-            Require(Draw("任务锁定") && UiProbe.Steps[lockTime] == 30 && Draw(lockTime + "+") &&
-                UiProbe.Steps[lockTime] == 31 && UiProbe.Pins[lockTime] == 30,
-                "goal locking starts at thirty seconds, steps in seconds and pins the default");
-            var seconds = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
-            seconds.Value = 1;
-            Require(!Draw(lockTime + "-") && UiProbe.Steps[lockTime] == 1, "the shortest goal lock is one second");
-            seconds.Value = 60;
-            Require(!Draw(lockTime + "+") && UiProbe.Steps[lockTime] == 60, "the longest goal lock is sixty seconds");
+            Require(UiProbe.Toggles["任务锁定"] && UiProbe.Steps.Count == 0 &&
+                !_advanced.Config.Items.ContainsKey(("Match", "GoalLockSeconds")),
+                "goal locking defaults on without a manual duration stepper");
+            Require(Draw("任务锁定") && !UiProbe.Toggles["任务锁定"] && !MatchOption("GoalLock").Value &&
+                UiProbe.Pins["任务锁定"] == 1,
+                "disabling goal locking flips the toggle and pins the default");
             ResetTab();
-            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) && !MatchOption("GoalLock").Value &&
-                seconds.Value == 30,
-                "the tab reset restores the hidden lock duration before switching goal locking off");
+            Require(UiProbe.Toggles["任务锁定"] && MatchOption("GoalLock").Value && UiProbe.Pins.Count == 0,
+                "the tab reset restores goal locking to default on");
             Draw("panel");
             Require(!UiProbe.Expanded && UiProbe.Tabs.Count == 0, "the folded board draws no tabs");
             Draw("panel");
@@ -792,7 +796,7 @@ internal static partial class Scenarios
             Pick(common);
             Require(UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["屏息"] && UiProbe.Toggles["厨师可搬空笼"] &&
                 !UiProbe.Toggles.ContainsKey("笼内饥饿加速") && UiProbe.PageRows.Contains(settings["page.cooldowns"]) &&
-                UiProbe.Steps.Count == 6 && Draw("厨师可搬空笼") && !MatchOption("MoveEmptyCage").Value &&
+                UiProbe.Steps.Count == 4 && Draw("厨师可搬空笼") && !MatchOption("MoveEmptyCage").Value &&
                 Draw("厨师可搬空笼") && MatchOption("MoveEmptyCage").Value,
                 "a new role room enables moving an empty cage and the host can disable and restore it");
             OpenTab("rats");
@@ -811,7 +815,8 @@ internal static partial class Scenarios
         if (_qol != null)
         {
             OpenTab("match");
-            Require(Draw("逆风开笼") && Draw("数独开笼") && UiProbe.Toggles["逆风开笼"] && UiProbe.Toggles["数独开笼"],
+            Require(Draw("逆风开笼") && Draw("数独开笼") && !UiProbe.Toggles["逆风开笼"] && !UiProbe.Toggles["数独开笼"] &&
+                Draw("逆风开笼") && Draw("数独开笼") && UiProbe.Toggles["逆风开笼"] && UiProbe.Toggles["数独开笼"],
                 "both rescue switches remain editable on the Match tab");
         }
     }
@@ -1815,15 +1820,27 @@ internal static partial class Scenarios
 
     private static void CheckTeamDraw()
     {
+        SeatPlayers(7, 0);
+        EnterLobby(59.25f);
+        StartRound(59.5f);
+        Draw();
+        var seven = Game.RatControllers.Select(rat => Last(rat)).ToArray();
+        Require(seven.Count(frame => frame.Job != Job.None) == 3 && seven.Count(frame => frame.Job == Job.None) == 4 &&
+            seven.Any(frame => frame.RotationAt == 0 && frame.Job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
+            seven.Any(frame => frame.RotationAt > 0 || frame.Job is Job.Scout or Job.Glider or Job.Wisp) &&
+            seven.Any(frame => frame.RotationAt == 0 && frame.Job is Job.Medium or Job.Shaman or Job.Magician or Job.Tarot),
+            "seven rats auto-scale to three skilled rats across all three groups alongside four ordinary rats");
+
         SeatPlayers(4, 0);
         EnterLobby(60);
         StartRound(60.5f);
         Draw();
-        var roles = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
-        Require(roles.Any(job => job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
-            roles.Any(job => job is Job.Scout or Job.Glider or Job.Wisp) &&
-            roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician or Job.Tarot) && roles.Contains(Job.None),
-            "three skilled rats cover the three groups alongside an ordinary rat");
+        var four = Game.RatControllers.Select(rat => Last(rat)).ToArray();
+        Require(four.Count(frame => frame.Job != Job.None) == 2 && four.Count(frame => frame.Job == Job.None) == 2 &&
+            four.Any(frame => frame.RotationAt > 0 || frame.Job is Job.Scout or Job.Glider or Job.Wisp) &&
+            four.Any(frame => frame.RotationAt == 0 && frame.Job is Job.Trickster or Job.Fighter or Job.Puppeteer
+                or Job.Medium or Job.Shaman or Job.Magician or Job.Tarot),
+            "four rats auto-scale to two skilled rats alongside two ordinary rats");
         Require(UiProbe.Hud == "match/Chef/None/500" && UiProbe.Style != (int)ChefStyle.None,
             "the host chef receives a style");
         AssignDrill(new[] { Job.Trickster, Job.Medium, Job.Scout, Job.None }, ChefStyle.Listen);
@@ -1923,6 +1940,7 @@ internal static partial class Scenarios
 
     private static void CheckChefStyle()
     {
+        SeatPlayers(11, 0);
         EnterLobby(400);
         StartRound(400.5f);
         AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Scarecrow);

@@ -65,8 +65,8 @@ namespace RatLab.Tests.Transport
             Assert.Contains("麤", intro.Format("job.none", "W", "麤"));
             Assert.Equal(checks, _font.Checks);
             Assert.Contains("7", _hud.Format("meter.cooldown", 7));
-            Assert.Contains("+7%", _hud.Format("hunt.faster", 7));
-            Assert.Equal("鼠夹", _hud["trap.source"]);
+            Assert.Contains("+7%", _hud.Format("chef.carry", 7));
+            Assert.Equal("鼠夹响了", _hud["trap.source"]);
             Assert.Equal(2, _font.Requests.Count);
             Assert.Equal("夹", _font.Requests.Last());
         }
@@ -76,10 +76,10 @@ namespace RatLab.Tests.Transport
         {
             _font.Missing.UnionWith("7+W×");
             SokLoc.instance.CurrentLanguage = "English";
-            Assert.Contains("+7%", _hud.Format("hunt.faster", 7));
+            Assert.Contains("+7%", _hud.Format("chef.carry", 7));
             Assert.Empty(_font.Requests);
             SokLoc.instance.CurrentLanguage = "Chinese (Traditional)";
-            Assert.Contains("+7%", _hud.Format("hunt.faster", 7));
+            Assert.Contains("+7%", _hud.Format("chef.carry", 7));
             Assert.Contains("7", Assert.Single(_font.Requests));
 
             var next = new TMP_FontAsset();

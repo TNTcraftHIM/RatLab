@@ -10,7 +10,6 @@ internal static class TimingCheckHud
     private const float Span = 356;
     private static readonly TextTable Text = new(typeof(TimingCheckHud), "timing");
     private static readonly Color Green = new Color32(129, 232, 148, 255);
-    private static readonly Color Coral = new Color32(255, 155, 88, 255);
     private static RectTransform _root, _prompt, _cursor, _zone;
     private static TextMeshProUGUI _key, _hint, _feedback;
     private static Image _cap;
@@ -98,7 +97,7 @@ internal static class TimingCheckHud
     {
         if (!Display(false))
             return;
-        _feedback.color = _hit ? Green : Coral;
+        _feedback.color = _hit ? Color.white : HudArt.Danger;
         string key = _healing ? (_hit ? "heal.hit" : "heal.miss") : (_hit ? "cage.hit" : "cage.miss");
 #if RATLAB_PRACTICE
         if (!_healing && RatLab.Practice.Room.Current != RatLab.Practice.Course.Rescue)

@@ -26,6 +26,7 @@ function Get-GoalsSettings([string]$Role) {
     $values['Match/RandomPhone'] = 'false'
     # This exercise needs both original expanded tasks in its two-round draw.
     $values['Match/GoalHeist'] = 'false'
+    $values['Match/GoalPaper'] = 'false'
     # Relight uses its own lobby selection and leaves the expanded pair reusable.
     $values['Match/GoalRelight'] = 'false'
     # Leave all eight retired switches on in the host's old preset. Nothing in
@@ -36,8 +37,9 @@ function Get-GoalsSettings([string]$Role) {
     }
     if ($Role -eq 'host') {
         foreach ($key in 'GoalLock','GoalOvens','GoalToilets') { $values["Match/$key"] = 'true' }
-        $values['Match/GoalLockSeconds'] = '3'
         $values['Match/ShuffleGoals'] = $values['Match/ShuffleRitual'] = 'false'
+    } else {
+        $values['Match/GoalLock'] = 'false'
     }
     return $values
 }

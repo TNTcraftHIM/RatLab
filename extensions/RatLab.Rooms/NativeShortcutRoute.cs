@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace RatLab.Rooms;
 
 // 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，整厅重排按下表编码。
@@ -29,6 +31,11 @@ internal static class ShortcutRoute
         (21, 30, 23, "rooms.flooded-layout"),
         (22, 31, 16, "rooms.closing-layout")
     };
+
+    // 手选图移除后会留下空号。BepInEx 把无效配置还原为列表首项 0（随机扩建）。
+    internal static int[] ConfigRooms() => Enumerable.Range(0, LastRoom + 1)
+        .Where(room => room <= Rooms || room == RandomReorder || ManualMaps.Any(map => map.Room == room))
+        .ToArray();
 
     internal static int ManualIndex(int room)
     {

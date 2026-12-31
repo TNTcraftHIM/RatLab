@@ -14,8 +14,8 @@ public sealed partial class Panel
     internal const string TabMatch = "match", TabRats = "rats", TabChef = "chef", TabTasks = "tasks", TabMaps = "maps";
     private const string TabPlayers = "players", TabMore = "more";
     private static readonly string[] BuiltInTabs = { TabMatch, TabRats, TabChef, TabTasks, TabMaps };
-    // 「改动」便签最多列这么多行，再多只写还有几项。便签那一栏的高度放得下 12 行两行字的说明。
-    private const int MaxChangeLines = 12;
+    // 「改动」便签最多列这么多行，再多只写还有几项。一行常要折成两行，12 行时恢复键会压到底边的状态字。
+    private const int MaxChangeLines = 7;
     // 改过什么每隔这么久重数一遍。行上的图钉由画法当帧自己判断，这里只管页签、名单和页脚上的。
     private const float AuditInterval = 0.25f;
     // 会一次抹掉很多改动的键要在这么多秒内再按一次。

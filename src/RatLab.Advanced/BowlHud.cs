@@ -28,8 +28,8 @@ internal static partial class BowlHud
             HudArt.SingleLine(HudArt.Rect(_root, name, HudArt.Top, 0, y, width, 40), size, 18, color,
                 TextAlignmentOptions.Center, outlined: true);
         _action = Line("Action", 0, 470, 28, Color.white);
-        _clock = Line("Clock", 0, 112, 28, HudArt.Gold);
-        _hint = Line("Hint", -36, 600, 22, HudArt.Milk);
+        _clock = Line("Clock", 0, 112, 28, Color.white);
+        _hint = Line("Hint", -36, 600, HudArt.RowSize, Color.white);
     }
 
     // 厨师可能先到，不能让入碗前的模型或落点从过场中漏出来。
@@ -102,9 +102,6 @@ internal static partial class BowlHud
             string hint = release ? Copy[releaseKey] : rat && preparing ? Copy["bowl.secret"] :
                 rat && phase == GambleResult.Pending ? Copy["bowl.move"] : "";
             _action.fontSizeMax = preparing ? 34 : 28;
-            _action.color = preparing ? HudArt.Gold : Color.white;
-            _hint.fontSizeMax = release ? 27 : 22;
-            _hint.color = release ? Color.white : HudArt.Milk;
             if (!release && note.Length > 0)
                 hint = hint.Length == 0 ? note : hint + " · " + note;
             HudArt.Set(_action, action);

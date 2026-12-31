@@ -22,7 +22,7 @@ internal static partial class NativeHud
             if (refresh)
             {
                 HudArt.Set(_warning, Text["sentry.chasing"]);
-                _warning.color = Coral;
+                _warning.color = HudArt.Danger;
             }
             _callout.localScale = Vector3.one * calloutScale;
             return;
@@ -65,21 +65,22 @@ internal static partial class NativeHud
             if (refresh)
             {
                 HudArt.Set(_warning, Text.Format(ChefStun.Reason, Mathf.CeilToInt(chefStun * 10f) / 10f));
-                _warning.color = Coral;
+                _warning.color = HudArt.Danger;
             }
             _callout.localScale = Vector3.one * calloutScale;
             return;
         }
-        // 厨师的施放进度已经在技能条上。只有鼠方现在能躲开的预警占用正中。
-        bool visible = !chef && (winding || listening);
+        // 厨师的施放进度已经在技能条上。正中只写鼠现在能躲开的预警，和突然被定住。
+        bool rooted = cue == Cue.Rooted;
+        bool visible = !chef && (winding || listening || rooted);
         if (visible)
         {
             HudArt.Visible(_callout, true);
             if (refresh)
-                HudArt.Set(_warning, cue == Cue.FollowWindup ? Text["listen.follow-rat"] :
+                HudArt.Set(_warning, rooted ? Text["listen.rooted"] : cue == Cue.FollowWindup ? Text["listen.follow-rat"] :
                     Text.Format(listening ? "listen.rat" : "listen.warn-rat", Mathf.CeilToInt(signal * 10f) / 10f));
             float pulse = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : 0f;
-            _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, pulse) : Coral;
+            _warning.color = winding ? Color.Lerp(HudArt.Danger, Color.white, pulse) : HudArt.Danger;
             _callout.localScale = Vector3.one * ((1f + .07f * pulse) * calloutScale);
             return;
         }
@@ -88,7 +89,7 @@ internal static partial class NativeHud
         if (!banner)
             return;
         HudArt.Set(_warning, _bannerText);
-        _warning.color = _bannerUrgent ? Coral : HudArt.Gold;
+        _warning.color = _bannerUrgent ? HudArt.Danger : Color.white;
         _callout.localScale = Vector3.one * calloutScale;
     }
 }

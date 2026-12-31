@@ -3,17 +3,12 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-// Device input and scene graphics are isolated. The host still validates all requests.
-internal static class SelfCare
+// SelfCare drives the real interaction and status bar. Ignore only the extra hint row.
+internal static class CareHint
 {
-    internal static bool Active => false;
-    internal static float Seconds => TrapSnare.SelfSeconds;
-    internal static void Draw(bool playing)
-    {
-        CaughtTrap.HandleInput(playing);
-        CareCheck.Tick(playing);
-    }
-    internal static void Reset() => CareCheck.Reset();
+    internal static readonly RatLab.API.TextTable Copy = new(typeof(CareHint), "traps");
+    internal static void Tick(bool playing) { }
+    internal static void Reset() { }
 }
 
 internal sealed class BreakFree
@@ -64,12 +59,6 @@ internal static class DuelBeam
     internal static bool Lit => false;
     internal static void Fire(ChefController chef, UnityEngine.Vector3 end, RatController rat) => UiProbe.LaserHits += rat ? 1 : 0;
     internal static void Clear() { }
-}
-
-internal static class ChallengeRing
-{
-    internal static void Draw(ChefController chef) => UiProbe.ChallengeRing = chef;
-    internal static void Hide() => UiProbe.ChallengeRing = false;
 }
 
 // Observe each delivered result after the actual host draw and network dispatch.
@@ -748,6 +737,12 @@ internal static class FieldEffects
     }
 }
 
+// Each pull shows one sheet and plays one sound on every machine. Count them here.
+internal static class PaperSheet
+{
+    internal static void Fly(UnityEngine.Transform rack) => UiProbe.PaperSheets++;
+}
+
 // Viewport sampling and drawing require Unity. Only record delivery after the actual Session checks.
 internal static class ScoutAlert
 {
@@ -766,4 +761,5 @@ internal static class PropLook
 {
     public static void Tick() { }
     public static void Reset() { }
+    public static void ClearView(UnityEngine.Vector3 camera) { }
 }

@@ -31,7 +31,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 
 <!-- layouts:end -->
 
-The last five in the table have only been tried with several copies of the game on one PC, not between different PCs.
+The last four in the table have only been tried with several copies of the game on one PC, not between different PCs.
 
 For a smaller change, try one of these. You can use both at once, but not together with a layout from the table.
 

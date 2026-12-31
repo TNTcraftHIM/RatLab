@@ -14,8 +14,21 @@ public class FakePlayer : Component
     public void SetLoseAnimation() => Win = false;
 }
 
+// ContractCheck verifies both native writes. The RPC supplies the first result, then the board reads it each frame.
+public partial class GameScreen
+{
+    public GameMessageElement.Label GameEndSubtitle = new();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ShowGameEndMessage(GameResult gameResult) => GameEndSubtitle.text = gameResult.TranslateEnum();
+}
+
 public class ScoreScreen
 {
+    public GameMessageElement.Label GameEndSubtitle = new();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected virtual void Update() => GameEndSubtitle.text = GameManager.instance.CurrentGameResult.Value.TranslateEnum();
+    public void Refresh() => Update();
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private string GetScore(ScoreData score, bool hasBonus) => hasBonus ? "bonus" : "none";
     public string Score(ScoreData score, bool hasBonus) => GetScore(score, hasBonus);

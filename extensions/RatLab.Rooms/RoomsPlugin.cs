@@ -96,7 +96,7 @@ internal sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantL
         _mode = config.Bind("Match", "Mode", Restaurant,
             new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
         _room = config.Bind("Match", "Room", 0,
-            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.LastRoom)));
+            new ConfigDescription(Words["rooms.variants"], new AcceptableValueList<int>(ShortcutRoute.ConfigRooms())));
         _screen = config.Bind("Match", "Screen", 0,
             new ConfigDescription(Words["rooms.screens"], new AcceptableValueRange<int>(0, Screens.Length - 1)));
         _layout = config.Bind("Match", "Layout", 0,

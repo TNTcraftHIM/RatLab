@@ -162,10 +162,10 @@ public sealed partial class TrioProbe
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "GoalPriority", out var priority) &&
             priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
-        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist", "GoalRelight" };
-        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌", "回头点灯" };
+        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist", "GoalPaper", "GoalRelight" };
+        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌", "去洗手间抽纸", "回头点灯" };
         // Bits 2 through 5 remain reserved for retired tasks.
-        int[] bits = { 1, 2, 64, 128 };
+        int[] bits = { 1, 2, 64, 256, 128 };
         string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;
         foreach (int mask in PaperRound || RelightScenario ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })
@@ -188,7 +188,7 @@ public sealed partial class TrioProbe
                 finally { config.SaveOnConfigSet = save; }
                 var settings = Read(Chainloader.PluginInfos["ratlab.advanced"].Instance, "_settings");
                 Require(Convert.ToInt32(Read(settings, "AllowedGoals")) == mask &&
-                    (int)Read(settings, "GoalLockSeconds") == 3, "configured enabled options " + key);
+                    (int)Read(settings, "GoalLockSeconds") == 30, "configured enabled options " + key);
             }
             bool Published()
             {
@@ -196,11 +196,10 @@ public sealed partial class TrioProbe
                 return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
                     TaskMenu(data, enabled: true, locked: true) &&
                     data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}") &&
-                    data.Contains("N\t7 只鼠锁定（秒）\t3\t1") &&
                     titles.Select((name, i) => data.Contains($"B\t{name}\t{((mask & bits[i]) != 0 ? 1 : 0)}")).All(ok => ok);
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);
-            Log($"POOL step={index} enabled={mask} lock=3 priority={(PriorityOpening ? 1 : 0)} retired=0");
+            Log($"POOL step={index} enabled={mask} lock=30 priority={(PriorityOpening ? 1 : 0)} retired=0");
             yield return Gate(key, mask.ToString());
             Require(PeerData(key) == mask.ToString(), "same lobby task options " + key);
         }

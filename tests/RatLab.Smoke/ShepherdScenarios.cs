@@ -589,7 +589,7 @@ internal static partial class Scenarios
         Runner.RatStateVar.Value = RatController.RatState.Dead;
         Game.SettleGoals();
         Require(Game.CurrentGameResult.Value == GameResult.RatsDead, "only the current mole can be ignored for elimination");
-        CheckMoleBoard(true, Fighter.OwnerClientId, Runner);
+        CheckMoleBoard(true, Fighter.OwnerClientId, Runner, soleSurvivor: true);
 
         ShepherdRound(3);
         Recruit(Runner);
@@ -1044,8 +1044,33 @@ internal static partial class Scenarios
         }
     }
 
-    private static void CheckMoleBoard(bool won, ulong owner, RatController former = null)
+    private static void CheckMoleSubtitle(GameResult result, bool soleSurvivor, ScoreScreen board = null)
     {
+        var hud = GameCanvas.instance.GetScreen<GameScreen>();
+        string language = SokLoc.instance.CurrentLanguage;
+        foreach (var (locale, replacement) in new[]
+        {
+            ("Chinese (Simplified)", "鼠队全灭，内鬼存活"),
+            ("English", "Only the Mole survived."),
+            ("German", null),
+            ("Chinese (Traditional)", null)
+        })
+        {
+            SokLoc.instance.CurrentLanguage = locale;
+            if (board == null)
+                hud.ShowGameEndMessage(result);
+            else
+                board.Refresh();
+            string expected = soleSurvivor && replacement != null ? replacement : result.TranslateEnum();
+            string actual = (board?.GameEndSubtitle ?? hud.GameEndSubtitle).text;
+            Require(actual == expected, $"{locale} {(board == null ? "end message" : "scoreboard")} for {result}: expected '{expected}', got '{actual}'");
+        }
+        SokLoc.instance.CurrentLanguage = language;
+    }
+
+    private static void CheckMoleBoard(bool won, ulong owner, RatController former = null, bool soleSurvivor = false)
+    {
+        CheckMoleSubtitle(Game.CurrentGameResult.Value, soleSurvivor);
         Tick(Time.time + 5);
         Draw();
         Require(!RatLab.API.Round.Active && UiProbe.Hud == null && Game.CurrentGameState.Subscribers == 1,
@@ -1059,6 +1084,7 @@ internal static partial class Scenarios
         Game.ScoreDatas.AddRange(new[] { other, mole, chef, new ScoreData { ClientId = owner + 2 } });
         Require(UiProbe.MoleBoard == null, "the results screen starts without a Mole table");
         screen.EnterScreen();
+        CheckMoleSubtitle(Game.CurrentGameResult.Value, soleSurvivor, screen);
         Require(UiProbe.MoleBoard == 1, "the Mole's own rat row, not the chef row, moves to its table");
         Game.ScoreDatas.RemoveAt(3);
         screen.EnterScreen();
@@ -1100,6 +1126,7 @@ internal static partial class Scenarios
                 "clearing an open scoreboard drops the current Mole identity and its listener immediately");
         }
         Game.CurrentGameState.Value = GameState.InLobby;
+        CheckMoleSubtitle(Game.CurrentGameResult.Value, false, screen);
         GameManager.UnlockSteamAchievement("ACH_BEAT_CHEF");
         Game.UnlockHat("bow");
         Require(Game.CurrentGameState.Subscribers == 0 && UiProbe.MoleBoard == null &&
@@ -1140,6 +1167,13 @@ internal static partial class Scenarios
         Fighter.RatStateVar.Value = RatController.RatState.Dead;
         Game.SettleGoals();
         Require(Game.CurrentGameResult.Value == GameResult.RatsDead, "a living ally cannot prevent elimination victory");
+        CheckMoleBoard(true, 0, soleSurvivor: true);
+        ShepherdRound(2);
+        Recruit(Runner);
+        Runner.RatStateVar.Value = Fighter.RatStateVar.Value = RatController.RatState.Dead;
+        Game.SettleGoals();
+        Require(Game.GetControlledPlayerControllerForClient(0) == Runner && Game.CurrentGameResult.Value == GameResult.RatsDead,
+            "the Mole can be dead before the ghost takes control");
         CheckMoleBoard(true, 0);
         ShepherdRound(2);
         Recruit(Runner);
@@ -1177,6 +1211,12 @@ internal static partial class Scenarios
         Game.ScoreDatas.Add(new ScoreData { ClientId = Runner.OwnerClientId });
         new ScoreScreen().EnterScreen();
         Require(UiProbe.MoleBoard == null, "a round without a Mole keeps the native results screen");
+        ShepherdRound(2, style: ChefStyle.Listen);
+        Runner.RatStateVar.Value = Fighter.RatStateVar.Value = RatController.RatState.Dead;
+        Game.SettleGoals();
+        CheckMoleSubtitle(GameResult.RatsDead, false);
+        Game.CurrentGameState.Value = GameState.ScoreScreen;
+        CheckMoleSubtitle(GameResult.RatsDead, false, new ScoreScreen());
         ShepherdRound(3);
         Recruit(Fighter);
         Game.SettleGoals(GameGoal.RingBell);
@@ -1205,6 +1245,16 @@ internal static partial class Scenarios
 
     private static void CheckMoleGuest()
     {
+        ShepherdRound(2, localChef: true);
+        Recruit(Runner);
+        AsGuest(Runner, _ =>
+        {
+            Fighter.RatStateVar.Value = RatController.RatState.Dead;
+            // The native end RPC can arrive before either network variable has changed on the guest.
+            CheckMoleSubtitle(GameResult.RatsDead, true);
+            Game.EndGame(GameResult.RatsDead);
+            CheckMoleBoard(true, Runner.OwnerClientId, soleSurvivor: true);
+        });
         ShepherdRound(3, localChef: true);
         Recruit(Runner);
         var recipient = Runner;

@@ -31,6 +31,48 @@ def indexed_plugin(stub, *, plus=False):
               + bytes(10) + method + bytes(263 * 6) + bytes(2))
     streams = [(b"#~", tables), (b"#Strings", bytes(0x3a63) + b"method\0\0\0"),
                (b"#US", bytes(128)), (b"#GUID", bytes(16)), (b"#Blob", bytes(0x6c00))]
+    return plugin_image(stub, streams, plus)
+
+
+def versioned_plugin(stub, *revisions, description="d" * 40, heaps=0, wide_parent=False):
+    """SDK-style assembly attributes, including an unrelated version-looking string."""
+    strings = bytearray(b"\0")
+    blobs = bytearray(b"\0\x04\x20\x01\x01\x0e")  # instance void .ctor(string)
+    if heaps & 1:
+        strings.extend(bytes(65536))
+    if heaps & 4:
+        blobs.extend(bytes(65536))
+    text = "I" if heaps & 1 else "H"
+    blob = "I" if heaps & 4 else "H"
+    parent = "I" if wide_parent else "H"
+
+    def string(value):
+        offset = len(strings)
+        strings.extend(value + b"\0")
+        return offset
+
+    namespace = string(b"System.Reflection")
+    ctor = string(b".ctor")
+    types = members = attributes = b""
+    for row, attribute in enumerate((b"AssemblyDescriptionAttribute", b"AssemblyInformationalVersionAttribute"), 1):
+        types += struct.pack("<H" + text * 2, 0, string(attribute), namespace)
+        members += struct.pack("<H" + text + blob, row << 3 | 1, ctor, 1)
+    for index, revision in enumerate((description, *revisions)):
+        row = 2 if index else 1
+        value = (package.VERSION + ("+" + revision if revision else "")).encode()
+        attributes += struct.pack("<" + parent + "H" + blob, 1 << 5 | 14, row << 3 | 3, len(blobs))
+        blobs.extend(bytes([len(value) + 5, 1, 0, len(value)]) + value + b"\0\0")
+    # Like Advanced, enough Param rows to require a 4-byte HasCustomAttribute index.
+    count = 2048 if wide_parent else 1
+    params = bytes(count * struct.calcsize("<HH" + text))
+    tables = (struct.pack("<IBBBBQQ6I", 0, 2, 0, heaps, 1, 0x100001503, 0, 1, 2, count, 2, len(revisions) + 1, 1)
+              + bytes(struct.calcsize("<H" + text + "HHH")) + types + params + members + attributes
+              + bytes(struct.calcsize("<16x" + blob + text * 2)))
+    streams = [(b"#~", tables), (b"#Strings", strings), (b"#Blob", blobs), (b"#GUID", bytes(16))]
+    return plugin_image(stub, [(k, v + bytes(-len(v) % 4)) for k, v in streams], False)[0]
+
+
+def plugin_image(stub, streams, plus):
     root = bytearray(struct.pack("<4sHHII12sHH", b"BSJB", 1, 1, 0, 12, b"v4.0.30319", 0, len(streams)))
     stream_headers = {}
     for name, _ in streams:
@@ -153,6 +195,34 @@ class Preflight(unittest.TestCase):
         self.run_check(self.zip, "--manifest", separate, result=0)
         self.assertIn("checksum mismatch", self.run_check(self.zip, "--sha256", "0" * 64))
         self.assertIn("current friends bundle", self.run_check(self.dist / "old.zip", "--sha256", digest))
+
+    def test_recomputed_digest_cannot_hide_mixed_plugin_revisions(self):
+        room = "BepInEx/plugins/RatLab.Rooms.dll"
+        plugins = {n: versioned_plugin(self.files[n], "a" * 40) for n in preflight.PLUGINS}
+        for revisions in (("b" * 40,), ("",), (), ("a" * 40, "b" * 40)):
+            with self.subTest(revisions=revisions):
+                self.write(self.files | plugins | {room: versioned_plugin(self.files[room], *revisions)})
+                self.assertIn("revision", self.run_check())
+                with self.assertRaisesRegex(ValueError, "revision"):
+                    install_card.reference(self.dist)
+
+    def test_only_assembly_informational_versions_identify_the_source(self):
+        for revision in ("a" * 40, ""):
+            with self.subTest(revision=revision):
+                plugins = {name: versioned_plugin(self.files[name], revision, description=str(i) * 40)
+                           for i, name in enumerate(preflight.PLUGINS)}
+                self.write(self.files | plugins)
+                self.run_check(result=0)
+
+    def test_advanced_revision_survives_wider_metadata_indices(self):
+        name = "BepInEx/plugins/RatLab.Advanced.dll"
+        for heaps in (0, 1, 4, 5):
+            for wide in (False, True):
+                with self.subTest(heaps=heaps, wide_parent=wide):
+                    dll = versioned_plugin(self.files[name], "a" * 40, wide_parent=wide, heaps=heaps)
+                    self.assertEqual(package.plugin_revision(name, dll), b"a" * 40)
+                    if heaps:
+                        self.assertIs(preflight.path_scan_data(name, dll), dll)
 
     def test_notice_and_source_verified_from_bundle_without_cached_source(self):
         self.source.rename(self.root / "saved.zip")

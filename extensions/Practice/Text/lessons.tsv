@@ -18,14 +18,14 @@ exile.lava	掉进熔岩，已回厨房。饱食度还剩 {0}%	Fell into lava. Ba
 exile.leave	提前返回厨房，饱食度还剩 {0}%	Left early. Back in the kitchen with {0}% Fullness.
 exile.falling	掉进熔岩了！	Into the lava!
 duel.timer	{0:0.0} 秒 · 还剩 {1} 发	{0:0.0}s · {1} shots left
-duel.aim	10 秒 3 发，留意长桌两侧的鼠	3 shots in 10s. Watch both ends of the table.
+duel.aim	留意长桌两侧，打中陪练鼠	Watch both ends of the table and hit the rat.
 duel.controls	{0} 射击	{0} Shoot
 duel.hit	命中！用时 {0:0.0} 秒	Hit in {0:0.0}s!
 duel.again	双方安全回场，枪里多了 {0} 发普通子弹	You're both back safely. Your gun gained {0} bullets.
 duel.stun	超时，枪掉了 · 眩晕 {0:0.0} 秒	Time's up · Gun dropped · Stunned {0:0.0}s
 duel.empty-stun	决斗弹打空，枪掉了 · 眩晕 {0:0.0} 秒	Out of duel shots · Gun dropped · Stunned {0:0.0}s
-duel.reset	枪落在脚边，眩晕结束后可以捡回	Your gun is at your feet. Pick it up once the stun ends.
-duel.ground	可捡回枪。枪没人拿着才能召回	Pick up your gun or recall it while no one holds it.
+duel.reset	眩晕结束后捡回脚边的枪	Pick up your gun once the stun ends.
+duel.ground	捡回脚边的枪，或趁没人拿时召回	Pick up your gun, or recall it while unclaimed.
 duel.reclaimed	已拿回原枪，保留原有子弹	Original gun recovered with its ammo intact.
 duel.recall	空手按 {0} 召回原枪	Empty hands · {0} Recall gun
 duel.recall-wait	召回冷却还剩 {0} 秒	Recall ready in {0}s
@@ -33,8 +33,8 @@ duel.missed	时间到，鼠逃脱了	Time's up. The rat got away.
 duel.reward	重练或离开时会收回没用掉的奖励子弹	Unused bonus bullets are removed on retry or exit.
 orders.memory	记单 · 3、5、7 个方向 · 失误 {0}/{1}	Memory · Sets of 3, 5, 7 · Mistakes {0}/{1}
 orders.tempo	跟按 · 4、6、8 拍 · 失误 {0}/{1}	Tempo · Sets of 4, 6, 8 · Mistakes {0}/{1}
-orders.remember	等箭头消失再按。每按错一次扣 20 点饱食度	Wait for the arrows to vanish. Each wrong key costs 20 Fullness.
-orders.follow	跟着亮键按。按错或漏拍一次扣 20 点饱食度	Follow the lit keys. A wrong key or missed beat costs 20 Fullness.
+orders.remember	等箭头消失再依次按	Wait for the arrows to vanish, then repeat them.
+orders.follow	跟着亮起的键按，别漏拍	Follow the lit keys and don't miss a beat.
 orders.keys	每按一下都要松开 · G 切换模式	Release between inputs · G Switch mode
 orders.win	3 组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleared · Back with {0}% Fullness
 orders.fail	失误 3 次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% Fullness
@@ -53,28 +53,28 @@ trick.try-swap	G 试镜像换身	G Try Mirror Swap
 trick.try-bowl	Y 躲进碗里 · G 试镜像换身	Y Hide under a bowl · G Try Mirror Swap
 trick.no-bowl	没找到空碗	No empty bowl available.
 burst.left	还剩 {0} 只分身 · {1:F1} 秒	Decoys left {0} · {1:F1}s
-burst.turn	向左或向右挪一小步，穿过分身。再试试停步和跳跃	Sidestep through a decoy. Try stopping and jumping.
+burst.turn	左右挪步穿过分身，或试试停步和跳跃	Sidestep through a decoy, or try stopping and jumping.
 burst.send	空手站稳按 {0}，和分身围成一圈	Stand empty-handed. Press {0} to form a ring with the decoys.
-burst.hint	分身会镜像你的动作。碰墙或走到边缘的分身会消失	Each decoy mirrors you until it hits a wall or ledge.
+burst.hint	分身镜像你的动作，碰墙或到边缘会消失	Each decoy mirrors you until it hits a wall or ledge.
 hands.empty	先放下手里的东西	Put down what you're holding first.
-prop.wear	空手对准眼前的物品，按 {0} 披上	Aim at the item with empty hands. Press {0} to wear it.
+prop.wear	空手对准物品，按 {0} 披上	Aim at the item empty-handed and press {0} to wear it.
 prop.blocked	披着物品时可以移动，不能互动	You can move while disguised as an item, but can't interact.
 prop.worn	披着物品不能互动，按 {0} 把它放在脚边	You can't interact. Press {0} to drop the item at your feet.
-prop.grab	按 G 让厨师拿走物品，你会加速 {0} 秒	Press G. The chef takes the item and you get a {0}s boost.
+prop.grab	按 G 让厨师拿走物品，触发 {0} 秒加速	Press G to let the chef take it for a {0}s boost.
 prop.taken	厨师拿走了物品	The chef took the item.
 prop.cooldown	等冷却结束，或按 R 立即重练	Wait for the cooldown or press R to retry now.
 gambler.start	空手靠近鼠，按 {0} 猜碗	Press {0} empty-handed near a rat to play Three Bowls.
-gambler.peek	猜碗时按 T 切到鼠视角，再按 T 切回厨师	T switches to the rat. Press T again to return to the chef.
+gambler.peek	猜碗时按 T 在厨师和鼠视角间切换	Press T to switch between chef and rat during Three Bowls.
 gambler.restage	先放手，再按 G 把陪练摆回面前	Once your hands are free, press G to reset the rat.
 gambler.reset	重摆陪练保留冷却，按 R 立即重练	Resetting targets keeps the cooldown. Press R to retry.
 bowl.start	空手按 {0} 进厨房猜碗	Press {0} empty-handed to play Three Bowls in the kitchen.
 bowl.peek	猜碗时按 T 切到鼠，移动会带动碗 · R 重练	T Switch to rat · Moving shifts the bowl · R Retry
 tarot.self	按 {0} 给自己抽牌	Press {0} to draw for yourself.
 tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your teammate.
-tarot.aim	对准近处队友替它抽，移开准星给自己抽	Aim at a nearby teammate to draw for them. Look away to draw for yourself.
-prop.enter	空手对准碗，按 {0} 躲进去	Aim at the bowl with empty hands. Press {0} to hide under it.
-prop.bowl-boost	躲好后，厨师揭碗时你会加速 {0} 秒	Once you're hidden, you get a {0}s boost when the chef lifts the bowl.
-prop.lift	按 G 让厨师揭碗，你会加速 {0} 秒	Press G. The chef lifts the bowl and you get a {0}s boost.
+tarot.aim	对准近处队友替它抽，移开准星给自己抽	Aim at a nearby teammate to draw for them, or look away for yourself.
+prop.enter	空手对准碗，按 {0} 躲进去	Aim at the bowl empty-handed and press {0} to hide.
+prop.bowl-boost	厨师揭碗时，你会加速 {0} 秒	Get a {0}s boost when the chef lifts your bowl.
+prop.lift	按 G 让厨师揭碗，触发 {0} 秒加速	Press G for the chef to lift the bowl ({0}s boost).
 prop.lifted	厨师揭开了碗	The chef lifted the bowl.
 prop.lifted-paired	厨师揭开了碗，你还披着替身	The chef lifted the bowl. Your disguise is still on.
 prop.leave	按 {0} 自己出来不会加速	Press {0} to leave on your own without a boost.
@@ -109,7 +109,7 @@ escort.cage	对准笼子，按 {0} 送鼠入笼	Aim at the cage. Press {0} to ca
 escort.tugs	已拉扯 {0} 次 · {1}	Tugs {0} · {1}
 hunt.free-hands	先放下老鼠，再调整笼内数量	Put down the rat before changing the cage count.
 hunt.retry	放下老鼠后按 T 重摆陪练	Put the rat down. Press T to reset targets.
-mole.dead	内鬼已死，报点冷却已重置。可再策反	Mole dead. Ping cooldown reset. Recruit another rat.
+mole.dead	内鬼已死，报点冷却已清零，可再策反	Your Mole died and ping cooldown reset. Recruit another rat.
 mole.ping	你是内鬼，面向其他鼠按 {0} 报点	You're the Mole. Face other rats and press {0} to ping.
 mole.wait	你是新内鬼，再等 {0} 秒就能报点	You're the new Mole. Ping ready in {0}s.
 mole.no-cheese	没找到奶酪，试试餐厅里的食物	No cheese found. Try other food in the restaurant.
@@ -315,7 +315,7 @@ bottle.hit	稳住了！	Good timing!
 heal.hit	按对了！	Good timing!
 heal.miss	伤鼠叫了一声！	The injured rat squeaked!
 bottle.miss	失手！已报出酒瓶的位置	Missed! Bottle location revealed.
-trap.self	站稳，空手按住 {0} 包扎 {1} 秒	Stand still with empty hands. Hold {0} for {1}s to heal.
+trap.self	站稳，空手按住 {0} 包扎 {1} 秒	Stand still empty-handed and hold {0} for {1}s to heal.
 trap.self-care	正在包扎	Bandaging
 trap.care-action	包扎	Bandage
 trap.care-hold	长按 {0}	Hold {0}
@@ -376,8 +376,8 @@ ovens.aim	瞄准下旋钮	Aim at lower dial
 ovens.start	{0} 开机	{0} Start
 trap.poison-pick	想下毒：瞄准地上的药瓶，按 {0} 拿起	Want poison? Aim at the bottle on the floor and press {0}.
 trap.poison-coat	瞄准鼠夹，按住 {0} 抹药 {1:0.#} 秒	Aim at the trap and hold {0} for {1:0.#}s to coat it.
-trap.poison-coat-hint	抹上后夹子变粉，夹中的鼠会中毒	A coated trap turns pink. The rat it catches is poisoned.
+trap.poison-coat-hint	抹上后夹子变粉，夹中的鼠会中毒	Coated traps turn pink and poison the rat they catch.
 trap.poison-ready	药抹好了，按 G 让陪练踩夹	Coated. Press G to send the rat onto the trap.
 trap.poison-left	你中毒了，还剩 {0} 秒	You are poisoned: {0}s left
-trap.poison-switch	自己治不了。按 T 换队友来治	You cannot treat this yourself. Press T to play a teammate.
+trap.poison-switch	自己治不了，按 T 换队友来治	You can't treat poison alone. Press T to play a teammate.
 trap.poison-cure	瞄准{0}，按住 {1} 解毒治伤	Aim at {0}. Hold {1} to cure the poison and the injury.

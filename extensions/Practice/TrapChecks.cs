@@ -191,7 +191,7 @@ internal static partial class RoomChecks
             Exercises.TrapT();
             yield return Delay(.35f);
             Check("chef-only hit markers disappear on switching to the victim", rat.IsControlled &&
-                !GameObject.Find(MarkRoot) && !GameObject.Find(TrapSource.Badge) && !TrapAlert(trap) &&
+                !GameObject.Find(MarkRoot) && !TrapAlert(trap) &&
                 TrapView.Attached(rat) && Jobs.State(rat).TrapMeters == 12f);
             yield return WaitForWake(rat);
             yield return CheckBreakFree(rat);
@@ -279,7 +279,7 @@ internal static partial class RoomChecks
         Check("leaving the drill removes the snare, timer and all local visuals", !Exercises.PracticeTrap &&
             rat.IsControlled && !rat.IsHeldByChef && !rat.IsStunnedOrDead() && !chef.IsHoldingItem &&
             !help.IsTimingVar.Value && help.InteractionTime == 1f && !TrapView.Attached(rat) && TrapSnare.Remaining(rat) <= 0 &&
-            !GameObject.Find(PreviewRoot) && !GameObject.Find(MarkRoot) && !GameObject.Find(TrapSource.Badge) &&
+            !GameObject.Find(PreviewRoot) && !GameObject.Find(MarkRoot) &&
             HoldCleared() && CareCleared(rat));
         Check("native stock restored after retries", Object.FindObjectsByType<Mousetrap>(FindObjectsSortMode.None).Length == original &&
             (rack is Pose pose ? trap && trap.IsSpawned && !trap.Pickup.HeldBy &&
@@ -470,32 +470,27 @@ internal static partial class RoomChecks
 
     private static bool TrapAlert(Mousetrap trap) => AlertNear(trap.transform.position);
 
-    // 读实际画布与原版空间音效。夹形必须附在本次叹号下，不能多创建一个点或再响一次。
+    // 读实际画布与原版空间音效。文字必须附在本次叹号下，不能多创建一个点或再响一次。
     private static string CheckTrapSource(Mousetrap trap, int alerts, string cause)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         var pins = screen.AlertMessageElements.Where(p => p && p.isActiveAndEnabled &&
             Vector3.Distance(p.WorldPos, trap.transform.position) < .12f).ToArray();
         var marker = pins.Length == 1 ? pins[0] : null;
-        var badge = marker ? marker.transform.Find(TrapSource.Badge) as RectTransform : null;
-        var label = badge ? badge.GetComponentInChildren<TextMeshProUGUI>() : null;
+        var label = marker ? marker.transform.Find("Word")?.GetComponent<TextMeshProUGUI>() : null;
         Room.Trace($"Trap source {cause} pins={pins.Length} alerts={SignalAlerts.Count - alerts} label={label?.text}");
         Check($"{cause} keeps one native alert, sound and lifetime", marker && string.IsNullOrEmpty(marker.Id) &&
             marker.MaxTime == screen.AlertMessageElementPrefab.MaxTime && SignalAlerts.Count == alerts + 1 &&
-            Vector3.Distance(SignalAlerts.Last, marker.WorldPos) < .01f && badge &&
-            marker.GetComponentsInChildren<Image>().Any(i => i.isActiveAndEnabled && !i.transform.IsChildOf(badge)));
-        if (!badge || !label)
+            Vector3.Distance(SignalAlerts.Last, marker.WorldPos) < .01f &&
+            marker.GetComponent<Image>() is { isActiveAndEnabled: true });
+        if (!label)
             return null;
         var view = (RectTransform)screen.transform;
-        var corners = new Vector3[4];
-        badge.GetWorldCorners(corners);
-        bool Jaw(string name) => badge.Find(name) is { } part && part.TryGetComponent<Image>(out var bar) &&
-            bar.isActiveAndEnabled && bar.color == HudArt.Gold;
-        Check($"{cause} shows one readable trap symbol and label on the canvas",
-            marker.GetComponentsInChildren<TrapSourcePosition>().Length == 1 && Jaw("Left jaw") && Jaw("Right jaw") &&
-            label.isActiveAndEnabled && !label.isTextTruncated && !string.IsNullOrWhiteSpace(label.text) &&
-            corners.All(c => view.rect.Contains(view.InverseTransformPoint(c))) &&
-            badge.GetComponentsInChildren<Graphic>().All(g => !g.raycastTarget));
+        var shown = label.textBounds;
+        Check($"{cause} writes what happened under the alert, inside the canvas",
+            label.isActiveAndEnabled && !label.isTextTruncated && label.text == NativeHud.Text["trap.source"] && !label.raycastTarget &&
+            view.rect.Contains(view.InverseTransformPoint(label.transform.TransformPoint(shown.min))) &&
+            view.rect.Contains(view.InverseTransformPoint(label.transform.TransformPoint(shown.max))));
         return label.text;
     }
 
@@ -911,8 +906,8 @@ internal static partial class RoomChecks
                 AlertNear(contact) && Exercises.Chef.IsControlled && trap && trap.Pickup.HeldBy == Exercises.Chef &&
                 !trap.HasTriggeredVar.Value && TrapScore() == score && !GameObject.Find(MarkRoot));
             if (i == 0)
-                Check("an ordinary outlet alert never receives a trap badge", AlertNear(contact) &&
-                    !GameCanvas.instance.GetScreen<GameScreen>().AlertMessageParent.GetComponentInChildren<TrapSourcePosition>());
+                Check("an ordinary outlet alert never says a trap went off", AlertNear(contact) &&
+                    !GameCanvas.instance.GetScreen<GameScreen>().AlertMessageParent.GetComponentsInChildren<TextMeshProUGUI>().Any(t => t.name == "Word"));
             // 回到同一片空地，避免救助者也碰到插座。
             rat.TeleportTo(home.position, home.rotation);
             yield return Delay(.35f);

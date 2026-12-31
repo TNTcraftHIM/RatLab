@@ -42,8 +42,7 @@ internal static partial class RoomChecks
         Room.Trace($"Bowl decoy ready binding={binding} action={action} native={key} " +
             $"hint={string.Join(" | ", labels.Select(label => label.text))}");
         return rat.PossibleInteractables.Contains(rat.EnteredObject) && !string.IsNullOrWhiteSpace(binding) &&
-            (key || labels.Any(t => HubShows(t, action)) && labels.Any(t => HubShows(t, binding))) &&
-            labels.Any(t => HubShows(t, RoleRuntime.Sheet.Fill(Trickster.Text["trickster.bowl"], _ => binding)));
+            (key || labels.Any(t => HubShows(t, action)) && labels.Any(t => HubShows(t, binding)));
     }
 
     private static IEnumerator CheckBowlDecoys(RatController rat, ChefController chef)

@@ -38,7 +38,6 @@ internal static class NativeHud
     internal static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     internal static string Unbound => Text["binding.unbound"];
     internal static string ShepherdCueKey => null;
-    private static (uint Epoch, int Multiplier) _announcedCage;
     private static WildcardCueState _wildcardCue;
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset()
@@ -110,11 +109,8 @@ internal static class NativeHud
     }
     public static void Draw(PlayerController actor, Frame state, float age, bool? knownInCage = null)
     {
-        // Exercise the announcement rule on received personal frames. Unity owns the actual notice and its timer.
-        int multiplier = HudCueRules.CageMultiplier(state, actor is RatController mouse &&
+        UiProbe.CageMultiplier = HudCueRules.CageMultiplier(state, actor is RatController mouse &&
             mouse.RatStateVar.Value != RatController.RatState.Dead && !PuppetView.Watching(mouse));
-        if (HudCueRules.ShouldAnnounceCageHunger(Session.Epoch, multiplier, ref _announcedCage))
-            UiProbe.HungerNotices++;
         bool playing = state.Phase == Phase.Match && state.Job != Job.Ghost &&
             !(actor is GhostController && RoleRuntime.Of(state) == null) &&
             !(actor is RatController deadRat && (deadRat.RatStateVar.Value == RatController.RatState.Dead || PuppetView.Watching(deadRat)));

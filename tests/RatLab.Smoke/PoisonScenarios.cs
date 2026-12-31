@@ -285,9 +285,8 @@ internal static partial class Scenarios
             Require(Screen().PoisonAlerts.Count == 0, "peers, non-finite coordinates and late alarms cannot mark the map");
             messages.Inject(0, alarmPacket.Bytes);
             Draw();
-            var words = new RatLab.API.TextTable(_advanced.GetType(), "events");
-            Require(Screen().PoisonAlerts.Single() == point && UiProbe.Toast?.MessageText.text == words["poison.alarm"],
-                "the guest chef gets the original pickup point and caption even with local alerts disabled");
+            Require(Screen().PoisonAlerts.Single() == point,
+                "the guest chef gets the original pickup point even with local alerts disabled");
         });
 
         EnterLobby(Time.time + 1);

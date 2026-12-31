@@ -39,7 +39,7 @@ internal static class ChefChoiceHud
             Keycap = Label(cap, 0, 0, 62, 36, 23, Color.white);
             Icon = RoleIcons.Create(HudArt.Rect(Root, "Icon", HudArt.Mid, -40, 0, 56, 56));
             Name = Label(Root, 64, 0, 148, 44, 30, HudArt.Ink);
-            Detail = Label(Root, 0, -58, 292, 54, 23, Color.white, outlined: true, wrap: true);
+            Detail = Label(Root, 0, -69, 300, 76, 26, Color.white, outlined: true, wrap: true);
         }
     }
 
@@ -48,7 +48,7 @@ internal static class ChefChoiceHud
     {
         var rect = HudArt.Rect(parent, "Text", HudArt.Mid, x, y, width, height);
         var align = wrap ? TextAlignmentOptions.Top : TextAlignmentOptions.Center;
-        var label = HudArt.SingleLine(rect, size, wrap ? 15 : 16, color, align, outlined);
+        var label = HudArt.SingleLine(rect, size, wrap ? 18 : 16, color, align, outlined);
         if (wrap)
             label.textWrappingMode = TextWrappingModes.Normal;
         return label;
@@ -57,9 +57,9 @@ internal static class ChefChoiceHud
     private static void Build(GameScreen screen)
     {
         HudArt.DestroyOwned(_root);
-        _root = HudArt.Rect(screen.transform, "RatLab Chef Choice", HudArt.Top, 0, -18, 960, 200);
-        _title = Label(_root, 0, 77, 930, 46, 33, HudArt.Gold, true);
-        _hint = Label(_root, 0, -81, 930, 38, 24, HudArt.Milk, true);
+        _root = HudArt.Rect(screen.transform, "RatLab Chef Choice", HudArt.Top, 0, -18, 960, 226);
+        _title = Label(_root, 0, 90, 930, 46, 33, Color.white, true);
+        _hint = Label(_root, 0, -94, 930, 38, 26, Color.white, true);
         for (int i = 0; i < Options.Length; i++)
             Options[i] = new Option(screen, i == 0);
         _language = TextTable.Language;

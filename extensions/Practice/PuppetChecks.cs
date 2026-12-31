@@ -44,8 +44,9 @@ internal static partial class RoomChecks
             Check("release leaves only a cooldown", labels.Any(s => s.StartsWith("冷却 ")) &&
                 !labels.Contains("伪装中"));
         else
+            // 发动前借原版挑衅那一行写动作名，生效后动作名只写在技能条上。
             Check($"{step} labels the actual binding", taunt &&
-                taunt.InteractText.text == (step == "active" ? "解除伪装" : "伪装") &&
+                (step == "active" ? labels.Contains("解除伪装") : taunt.InteractText.text == "伪装") &&
                 labels.Any(s => s.Contains(HudArt.Binding("Taunt"))) && !labels.Any(s => s.Contains("冷却")));
         if (step == "released")
             return;
@@ -185,9 +186,32 @@ internal static partial class RoomChecks
         return changed;
     }
 
-    private static int EscapeNotices() => GameCanvas.instance.GetScreen<GameScreen>().GameMessageParent
-        .GetComponentsInChildren<GameMessageElement>()
-        .Count(m => m && m.MessageText && m.MessageText.text == NativeHud.Text["puppet.escaped"]);
+    // 脱身提示写在正中的横幅上，同时只有一条。
+    private static int EscapeNotices() =>
+        (string)AccessTools.Field(typeof(NativeHud), "_bannerText").GetValue(null) == NativeHud.Text["puppet.escaped"] &&
+        Time.unscaledTime < (float)AccessTools.Field(typeof(NativeHud), "_bannerUntil").GetValue(null) ? 1 : 0;
+
+    // 和按下技能键走同一条路，当帧就能看到结果。
+    private static void Cast(RatController rat) => RoleRuntime.Press(RoleRuntime.Of(Jobs.State(rat).Job));
+
+    private static bool Refused(RatController rat)
+    {
+        Cast(rat);
+        return !Puppet.Active && !Puppet.Prop;
+    }
+
+    // 单机只有一个座位，把控制权交给队友就等于傀儡师换了人，职业会马上收掉伪装。看队友视角这几帧先停住职业计时。
+    [HarmonyPatch(typeof(RoleRun), nameof(RoleRun.Tick))]
+    private static class SeatHold
+    {
+        internal static bool On;
+
+        [HarmonyPrepare]
+        private static bool Prepare() => Room.HasArg("-ratlab-verify");
+
+        // 跳过原方法时返回值是 false，正好表示没有收招。
+        private static bool Prefix() => !On;
+    }
 
     private static IEnumerator CheckPuppeteer(RatController rat, ChefController chef)
     {
@@ -227,7 +251,7 @@ internal static partial class RoomChecks
         Room.Assist(Key.Y);
         Check("a repeated Y cannot restart the stun timer", helper.StunTimer == initial);
         var start = helper.CharacterController.transform.position;
-        rat.TauntServerRpc();
+        Cast(rat);
         DrillInput.Move = Vector2.left;
         yield return Delay(.35f);
         DrillInput.Move = Vector2.zero;
@@ -237,7 +261,7 @@ internal static partial class RoomChecks
             Vector3.Distance(start, helper.CharacterController.transform.position) > .1f &&
             Vector3.Distance(rat.CharacterController.transform.position, helper.CharacterController.transform.position) < .15f);
         var before = helper.StunTimer;
-        rat.TauntServerRpc();
+        Cast(rat);
         Check("setting the ally down neither cures the stun nor grants an escape boost",
             !Puppet.Active && helper.RatStateVar.Value == RatController.RatState.Stunned &&
             helper.StunTimer == before && Jobs.State(rat).BoostUntil == 0);
@@ -280,8 +304,7 @@ internal static partial class RoomChecks
         // 饥饿按游戏帧的 deltaTime 结算。首次离屏截图可能使网络时钟比游戏时间多走一段。
         float start = Time.time;
         double cast = rat.NetworkManager.ServerTime.Time;
-        rat.TauntServerRpc();
-        rat.TauntServerRpc();
+        Cast(rat);
         Check($"{scene} F charges five hunger points and starts twenty seconds of cooldown", Puppet.Active &&
             Puppet.Actor == rat && Puppet.Shell == helper && Mathf.Abs(initial - rat.HungerAmountVar.Value - .05f) < .001f &&
             Jobs.State(rat) is { Wait: > 19.9f and <= 20f, Cooldown: 20 } &&
@@ -323,7 +346,7 @@ internal static partial class RoomChecks
         PuppetPracticeView.Toggle();
         yield return Delay(.35f);
         float beforeRelease = rat.HungerAmountVar.Value;
-        rat.TauntServerRpc();
+        Cast(rat);
         Check($"{scene} F releases during cooldown without a second fee", !Puppet.Active && Jobs.State(rat).Wait > 0 &&
             Mathf.Abs(rat.HungerAmountVar.Value - beforeRelease) < .001f);
         // 沿原版跟随镜头后退，分开两只鼠且仍在下次施法范围内。
@@ -346,7 +369,7 @@ internal static partial class RoomChecks
         if (!dead)
             yield return CheckPuppetView(rat, helper, false);
         float afterRelease = rat.HungerAmountVar.Value;
-        rat.TauntServerRpc();
+        Cast(rat);
         Check($"{scene} another F during cooldown cannot charge again or restart the timer", !Puppet.Active &&
             rat.HungerAmountVar.Value == afterRelease && Jobs.State(rat).Wait > 0 &&
             System.Math.Abs(Jobs.State(rat).Wait + rat.NetworkManager.ServerTime.Time - cast - 20) < .05);
@@ -355,7 +378,7 @@ internal static partial class RoomChecks
         Check($"{scene} R restarts in first person with no remaining cooldown", !PuppetPracticeView.ThirdPerson &&
             rat.InFirstPerson() && Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == initial);
         PuppetPracticeView.Toggle();
-        rat.TauntServerRpc();
+        Cast(rat);
         yield return Delay(.45f);
         Check($"{scene} F works again after R", Puppet.IsActor(rat) && Puppet.IsShell(helper));
         double caughtAt = rat.NetworkManager.ServerTime.Time;
@@ -417,7 +440,7 @@ internal static partial class RoomChecks
                 AccessTools.Field(typeof(Jobs), "_deck").SetValue(null, next);
                 AccessTools.Field(typeof(Jobs), "_rotationAt").SetValue(null, 0d);
                 yield return null;
-                rat.TauntServerRpc();
+                Cast(rat);
                 yield return Delay(.35f);
                 var ghost = Projection.Spirit;
                 Check("wildcard rotates to Medium and projects while the chef keeps the bowl",
@@ -434,7 +457,7 @@ internal static partial class RoomChecks
             {
                 Room.Retry();
                 yield return Delay(.4f);
-                rat.TauntServerRpc();
+                Cast(rat);
                 bowl.StartInteract(rat);
                 yield return Delay(.25f);
                 Check($"{scene} only the pilot enters the bowl with the stand-in", Puppet.IsShell(helper) &&
@@ -442,7 +465,7 @@ internal static partial class RoomChecks
                     Vector3.Distance(item.transform.position, rat.AllVisuals.position + bowl.HoldOffset) < .03f);
                 if (manual)
                 {
-                    rat.TauntServerRpc();
+                    Cast(rat);
                     Check($"{scene} F under the bowl releases both layers without a boost", !Puppet.Active &&
                         !rat.EnteredObject && !bowl.EnteredBy && !item.HeldBy && Jobs.State(rat) is { BoostUntil: 0, Wait: > 0 });
                     // 同帧重练。原版尚未重新显示鼠身，重置抓取器也要成功。
@@ -490,6 +513,7 @@ internal static partial class RoomChecks
         var original = shell.FirstPersonCameraPosition.rotation;
         try
         {
+            SeatHold.On = fitted;
             pilot.ControllingClientIdVar.Value = seat;
             shell.ControllingClientIdVar.Value = local;
             shell.FirstPersonCameraPosition.rotation = Quaternion.Euler(0, 90, 0) * pilot.FirstPersonCameraPosition.rotation;
@@ -520,6 +544,7 @@ internal static partial class RoomChecks
             shell.FirstPersonCameraPosition.rotation = original;
             shell.ControllingClientIdVar.Value = seat;
             pilot.ControllingClientIdVar.Value = local;
+            SeatHold.On = false;
             GameCamera.instance.HardsetPosition();
         }
     }
@@ -581,18 +606,17 @@ internal static partial class RoomChecks
         var point = helper.CharacterController.transform.position;
         var rotation = helper.FirstPersonCameraPosition.rotation;
         helper.TeleportTo(point + Vector3.right * 3f, rotation);
-        Check("no nearby target does not charge hunger", !Jobs.Use(rat) && !Puppet.Active && rat.HungerAmountVar.Value == hunger);
+        Check("no nearby target does not charge hunger", Refused(rat) && rat.HungerAmountVar.Value == hunger);
         helper.TeleportTo(point, rotation);
         rat.HungerAmountVar.Value = .05f;
-        Check("the five-point threshold cannot be spent down to zero", !Jobs.Use(rat) && !Puppet.Active &&
+        Check("the five-point threshold cannot be spent down to zero", Refused(rat) &&
             rat.HungerAmountVar.Value == .05f);
         rat.HungerAmountVar.Value = hunger;
         var cheese = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
             .FirstOrDefault(item => item.IsSpawned && item.ItemId == "cheese" && !item.HeldBy && item.HoldableByRat);
         if (cheese)
             cheese.StartInteract(rat);
-        Check("carrying an item blocks a cast without charge", cheese && rat.HeldObject == cheese && !Jobs.Use(rat) &&
-            !Puppet.Active && rat.HungerAmountVar.Value == hunger);
+        Check("carrying an item blocks a cast without charge", cheese && rat.HeldObject == cheese && Refused(rat) && rat.HungerAmountVar.Value == hunger);
         if (rat.HeldObject)
             rat.HeldObject.Drop(rat);
         Exercises.Assist(Course.PuppetAlly);
@@ -607,7 +631,7 @@ internal static partial class RoomChecks
         helper.TeleportTo(cell.position + Vector3.right * .1f, cell.rotation);
         yield return Delay(.4f);
         Check("caged puppeteers cannot wear another prisoner", rat.IsInCage() && helper.IsInCage() &&
-            !Jobs.Use(rat) && !Puppet.Active && rat.HungerAmountVar.Value == hunger);
+            Refused(rat) && rat.HungerAmountVar.Value == hunger);
         Room.Select(Course.PuppetAlly);
         yield return Delay(.4f);
         var nearer = Exercises.Mice[2];
@@ -615,7 +639,7 @@ internal static partial class RoomChecks
         var behind = Vector3.ProjectOnPlane(-rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
         nearer.TeleportTo(rat.CharacterController.transform.position + behind * .22f, rotation);
         Physics.SyncTransforms();
-        rat.TauntServerRpc();
+        Cast(rat);
         Check("F takes the closer rat even behind the camera", Puppet.IsShell(nearer) && !Puppet.IsShell(helper));
         rat.HungerAmountVar.Value = .002f;
         yield return Delay(.5f);
@@ -626,7 +650,7 @@ internal static partial class RoomChecks
         Room.Select(Course.Wildcard, job => job == Job.Puppeteer);
         Exercises.WildcardAssist();
         yield return Delay(.45f);
-        rat.TauntServerRpc();
+        Cast(rat);
         yield return Delay(.35f);
         Check("wildcard G prepares a live ally and F fits the shell", Jobs.State(rat).Job == Job.Puppeteer &&
             Puppet.IsActor(rat) && Puppet.IsShell(helper) && !helper.IsStunnedOrDead());
