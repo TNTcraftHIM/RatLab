@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using RatLab.Rooms;
+using TMPro;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -49,7 +50,19 @@ internal static partial class RoomChecks
         yield return new WaitUntil(() => NativeFloodedBistro.Sunk == 0f);
         if (!rat.IsControlled)
             ReorderLab.SwitchSide();
+        FloodMapNames();
         yield return ReorderBookView("flood");
+    }
+
+    // Tab 地图上的两条水边线不从房名上穿过。补线网格的顶点都在世界坐标里，落进房名范围就算压字。
+    private static void FloodMapNames()
+    {
+        var map = MinimapCamera.instance.transform.parent;
+        var ink = map.Find("RatLab · Floor plan").GetComponent<MeshFilter>().sharedMesh.vertices;
+        var crossed = map.GetComponentsInChildren<TextMeshPro>().Where(name => ink.Any(v =>
+            v.x > name.renderer.bounds.min.x && v.x < name.renderer.bounds.max.x &&
+            v.z > name.renderer.bounds.min.z && v.z < name.renderer.bounds.max.z)).Select(name => name.text).ToArray();
+        Check($"flood shore lines leave the room names clear, crossed={string.Join(",", crossed)}", crossed.Length == 0);
     }
 
     // 换回原图后，镜头摆正，吊灯垂直，鼠在原来的深水处踩得到地。
