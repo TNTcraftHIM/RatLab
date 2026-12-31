@@ -43,9 +43,9 @@ title.reorder-east-loop	洗杯后廊	Glasswash passage
 goal.reorder-east-loop	从洗手间穿过后廊去储藏室，换厨师试试拦截	Go from the restroom to storage. Try to intercept as chef.
 goal.reorder-openkitchen	钻过备餐岛，换厨师走双拱门或南巷	Slip under the prep island. Try both arches or the south alley as chef.
 goal.reorder-anomaly	跑上斜坡，跳到浮桌上，再从木箱落地	Run up the ramp, jump to the floating table, then drop from the crate.
-goal.reorder-storm	留意血月下的烛光，试着穿过忽明忽暗的前厅	Cross the dining room as the candlelight changes.
+goal.reorder-storm	留意血月下的烛光，穿过忽明忽暗的前厅	Cross the dining room as the candles dim under the blood moon.
 goal.reorder-colossal	从两张巨桌之间穿过，踩木箱上平台	Run between the giant tables and jump from a crate to the platform.
-goal.reorder-mirror	抬头看倒悬的餐厅，换厨师在十字路口拦截	Look up at the inverted room. Switch to chef and guard the crossing.
+goal.reorder-mirror	沿地面的十字通道跑，换厨师守住路口	Run along the crossing aisles. Switch to chef and guard the crossing.
 goal.reorder-flooded	蹚水去吧台，再沿木箱跳回前厅	Wade to the bar and hop back across the crates.
 goal.reorder-closing	穿过厨房拱门，沿装卸坡跑上长桌	Go through a kitchen arch and up the loading ramp onto the long table.
 goal.reorder-circuit	同时开两台微波炉，堵住两厕，把戒指和预订牌都留在鼠窝	Both microwaves on. Both toilets clogged. Ring and sign in the nest.

@@ -112,7 +112,7 @@ vault.take	对准北墙架上的三角奶酪，按 {0} 叼起	Aim at a cheese we
 vault.wrong	这块不算，要找密室里的三角奶酪	Only wedges from the secret room count.
 vault.drop	按 {0} 放下，再去密室拿一块	Press {0} to drop it and get another wedge.
 vault.home	叼着奶酪，找管口回鼠窝	Carry the wedge through a tube to the nest.
-vault.wait	先别吃，回窝再动口	Save the cheese until you’re home.
+vault.wait	先别吃，回窝再动口	Save the cheese until you're home.
 vault.eat	在鼠窝里吃完这块奶酪	Finish the cheese inside the nest.
 vault.hold	按住 {0} 吃完	Hold {0} to eat.
 vault.done	吃完了！密室偷吃成功	You finished the secret cheese at home!

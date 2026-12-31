@@ -136,7 +136,7 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
 | 自制地图、拼房地图、房主自带图 | Custom maps, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
 | 随机任务点 | Shuffle goal sites | 左侧名称打开范围，右侧开关控制整组。设备固定时不再单列保险箱开关 |
-| 随机电话号码 | Random phone number | `host.random-phone` 独立于随机任务点。`map.random-phone` 提醒全员同版时每局重抽号码，照电话旁的便签拨号 |
+| 随机电话号码 | Random phone number | `host.random-phone` 独立于随机任务点。`map.random-phone` 提醒每局重抽号码，照电话旁的便签拨号 |
 | 扩展任务池 | More tasks | 点名称查看四项候选，右侧开关控制整组。默认选中 4/4，勾选后仍需抽中。关闭任务异化时预设可改，界面不报生效数量 |
 | 扩展任务优先 | Prioritize extra tasks | `pool.priority` 默认关，不计入候选数。开局前两项都没有扩展任务且有可替换的位置时，才从勾选的可用任务中随机补一项 |
 | 两台微波炉同时运转 | Both microwaves | `pool.ovens` 对应房规。任务揭晓后按炉门和运行状态提示待开哪台，已同时运行则提示重开一台 |

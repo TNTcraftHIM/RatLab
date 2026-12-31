@@ -14,8 +14,6 @@ host.lock-description	任务锁定时长（秒）	Goal lock time in seconds
 host.expanded-goals	扩展任务池	More tasks
 host.traps	鼠夹与受伤	Traps & injuries
 host.cage-check	开笼时机判定	Cage timing check
-host.ritual-uses	法阵次数随鼠数调整	Scale ritual uses
-map.ritual-uses	开局每两只鼠可用一次。关闭时固定 3 次。	One use per two starting rats. Turn off for 3 uses.
 host.poison-alarm	毒饵警报	Poisoned bait alert
 host.fast-poison	快速下药	Quick poisoning
 host.cage	厨师可搬空笼	Move empty cage
@@ -41,10 +39,10 @@ odds.cfg	{0}初抽概率（%）。−1 自动分配，0 禁用直抽。	{0} draw
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务异化。切回餐厅后沿用这里的设置。	Challenges pause roles and task variants. Your settings are saved.
 home.notice	点名称看详情，右侧开关下局生效。大厅里只有房主能改。	Select a name for details. Switches apply next round. Only the host can edit in the lobby.
-home.roles	职业名额、厨师通用、鼠夹与受伤、开笼判定、法阵次数、毒饵警报和快速下药。	Role slots, chef tools, traps, cage timing, ritual uses, bait alerts and quick poisoning.
+home.roles	职业名额、厨师通用、鼠夹与受伤、开笼判定、毒饵警报和快速下药。	Role slots, chef tools, traps, cage timing, bait alerts and quick poisoning.
 home.tasks	新增和组合任务、换位置、改号码。点名称细调。	New and combined tasks, shuffled sites and numbers. Select the name to adjust.
 tasks.off	任务异化已关。可先设置，开启后生效。	Task variants are off. Turn them on to use your settings.
-tasks.solo	只开任务异化时，全员须上报同版「职业与任务」，否则沿用原版任务。	With roles off, tasks stay unchanged unless everyone reports the same Roles & Tasks version.
+tasks.solo	职业和任务在全员版本一致时自动生效。	Roles and tasks apply automatically when everyone has the same version.
 rats.repeat	仅{0}、{1}和{2}可重复。	Only {0}, {1} and {2} can repeat.
 rats.pool	只抽已开启的职业，剩余玩家为普通鼠。	Only enabled roles are drawn. Other players stay ordinary.
 rats.off	职业对抗已关，开局不抽鼠职。	Versus Roles is off. No rat roles will be drawn.
@@ -99,7 +97,7 @@ map.equipment	咖啡机、电视、酒瓶和微波炉	Coffee maker, TV, bottle a
 map.pairs	安眠药和录像带随设备抽取。	The pill and tape move with equipment.
 map.safe	保险箱和密码纸	Safe and code notes
 map.safe-fixed	固定设备也会固定保险箱和密码纸。	Fixed equipment keeps the safe and code notes in place.
-map.random-phone	全员同版时每局重抽号码。照电话旁便签拨号。	Same version required. Dial each round's new number from the note by the phone.
+map.random-phone	每局重抽号码。照电话旁便签拨号。	The number changes every round. Dial the one on the note by the phone.
 map.traps	踩夹醒后按箭头挣脱，或等 30 秒。队友 4 秒拆夹。厨师抱鼠也能复位空夹。	After waking, follow the arrows or wait 30s. A teammate frees you in 4s. Chefs can reset traps while carrying a rat.
 map.heal	受伤后走动会痛叫，冲刺多耗 15% 体力。自疗 8 秒，队友治疗 4 秒。	Injured rats squeak when moving and spend 15% more stamina sprinting. Treat in 8s alone, 4s with help.
 map.cage-check	开笼时在 0.3 秒绿区内按提示键。失误会报警，保留进度。	Tap in the 0.3s green zone. A miss alerts the chef but keeps progress.
@@ -110,7 +108,7 @@ map.lock-trigger	完成主线后其余主线暂锁。最后一项照常结算。
 map.goals	已选 {0}/4 项。抽中替换原版任务，总数不变。	Selected {0}/4. Each draw replaces one original task.
 pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
 pool.empty	全部关闭，下局只抽原版任务。	All are off. Only original tasks will be drawn.
-pool.draw	全员上报同版「职业与任务」后，勾选的扩展任务才可能抽中。	Selected tasks can appear once everyone reports the same Roles & Tasks version.
+pool.draw	勾选的扩展任务会加入抽选，每局不一定抽到。	Selected tasks join the draw. Some rounds may have none.
 pool.priority	扩展任务优先	Prioritize extra tasks
 pool.priority-note	开局两项均非扩展任务时，若能替换就随机补一项已选可用任务。	If no extra opens the round, swap in one random eligible selection if possible.
 pool.ovens	两台微波炉同时运转	Both microwaves

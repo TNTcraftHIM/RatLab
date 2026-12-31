@@ -10,7 +10,6 @@ rooms.east-loop	洗杯后廊	Glasswash passage
 rooms.passage-requirements	2–16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
 rooms.fallback	这张图没能启用，本局用原版餐厅。	This map couldn't be used. Playing the original restaurant.
 rooms.ready	自制地图 · 地图编号 {0}	Custom maps · Map {0}
-rooms.late	地图对局正在进行。请等房主回到大厅后再加入。	Match in progress. Please rejoin when the host returns to the lobby.
 rooms.menu	地图与房间	Maps & Rooms
 rooms.choose	餐厅布局	Restaurant layout
 rooms.manual	手选地图	Pick a map

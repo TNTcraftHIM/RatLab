@@ -31,15 +31,17 @@ The two plugin packages omit the loader, the map editor and the other offline to
 ## Start a round with friends
 
 1. Start through Steam. One player hosts a **Versus** lobby in the restaurant with the regular theme and one human chef. Invite everyone.
-2. Open **F8 → Mod status**. Wait for the reported count to match the player count. Check **Module details** for six plugins at **0.0.56** per player, then go back to **Room rules**.
-3. The host opens **Roles & Tasks**. For a first game, turn on **Task variants** and leave **Versus Roles** off. Select the name to edit details. The switch on the right enables the feature. Both default to off.
+2. Wait in the lobby until everyone has joined. Rat Lab compares versions by itself, so nobody has to confirm anything. If a player has no mod or a different version, the whole round uses the original rules and the host sees who it is. To check early, open **F8 → Mod status → Module details**.
+3. A new install has **Versus Roles** and **Task variants** on, so you can start right away. Upgrading keeps your saved switches. To change the rules, the host opens **Roles & Tasks**. The switch on the right turns a feature on or off. Select the name to edit details.
 4. Open **Maps & Rooms**. Set **Map source** to **Original restaurant**. Choose **Original layout** for both **Restaurant layout** and **Dining divider**. Press **F8** to close the menu and start the game.
 5. Rats can hold **Tab** to check revealed tasks and room names. If you get the phone task, dial all ten digits from the note beside the phone, including any leading zero.
+6. Nobody can join a modded round after it starts, and a player who disconnects cannot return to it. Wait for the host to return to the lobby.
 
 ### Choose your next round
 
-- **Try abilities.** Enable **Versus Roles** under **F8 → Roles & Tasks**. Pick candidates under [Rat Roles](#rat-roles) or [Chef Styles](#chef-styles). Select a name to change its settings. All 11 rat roles and 8 chef styles start enabled.
-- **Try Three Bowls with two players.** Turn on **Versus Roles** with at least one skilled rat slot. Select only **Tarot Reader** and **Gambler**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
+- **Pick abilities.** Open **F8 → Roles & Tasks** and choose candidates under [Rat Roles](#rat-roles) or [Chef Styles](#chef-styles). Select a name to change its settings. All 11 rat roles and 8 chef styles start enabled.
+- **Play only one part.** Turn **Task variants** off for abilities alone, or **Versus Roles** off for tasks alone.
+- **Try Three Bowls with two players.** Keep **Versus Roles** on with at least one skilled rat slot. Select only **Tarot Reader** and **Gambler**. The chef approaches empty-handed and taps **Left Shift**. The rat releases the movement keys or centers the stick. The chef has 6 seconds by default to lift a bowl with **E**. If you find the rat, release **E**. Once the bowl drops, aim at the rat and press **E** again within 2 seconds.
 - **Try another route.** In **Maps & Rooms**, set **Map source** to **Original restaurant**. Set **Restaurant layout** to **Random overhaul** or **Pick a map**.
 - **Try a short game.** With 2–4 players, choose one of the [two short challenges](#two-short-challenges).
 
@@ -54,7 +56,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **技能鼠上限** and an English guest sees **Skilled rat cap**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
 - **Chinese text** uses a cache to fill in missing characters. If a box still appears, note the menu and surrounding text.
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel. The offline catalog and editor are mainly in Chinese.
-- **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted. Wait for everyone to report the same Advanced version before starting.
+- **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted.
 - **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
 The lobby uses `ratlab.lobby.3`. If you keep seeing a waiting message, check that the host and guests use the same build of API and Config.
@@ -72,19 +74,21 @@ The following settings apply in the original restaurant, including single-room e
 | Versus Roles | Task variants | Result |
 | --- | --- | --- |
 | Off | Off | Standard abilities and tasks. Room, rescue and map settings still apply separately. |
-| On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Scale ritual uses**, **Poisoned bait alert** and **Quick poisoning** follow the host’s settings. The regular tasks and their locations stay unchanged. |
-| Off | On | Task variants only, with no role abilities, injuries, trap upgrades, quick poisoning or cage timing checks. The team shares the usual three circle uses. If a matching Advanced report is missing at the start, the original tasks remain. |
-| On | On | Both sets of rules apply. Without matching reports from everyone, Tarot Reader, Warden, Gambler, Gunslinger, Exiler, random phone numbers, cage timing checks, quick poisoning and extra goals are skipped. Other roles, site and circle shuffles and Goal lock still follow the host’s settings. |
+| On | Off | Rat roles, chef styles, utilities, **Traps & injuries**, **Cage timing check**, **Poisoned bait alert** and **Quick poisoning** follow the host’s settings. The regular tasks and their locations stay unchanged. |
+| Off | On | Task variants only, with no role abilities, injuries, trap upgrades, quick poisoning or cage timing checks. |
+| On | On | Both sets of rules apply. This is the default for a new install. |
 
-**Missing a role or style?** Tarot Reader, Warden, Gambler, Gunslinger and Exiler require matching Advanced reports from every player before the round starts, even with **Task variants** off. If no enabled style is eligible, the chef gets no main skill.
+In every case the team shares three revive circle uses. **Shuffle revive circle** only moves the circle.
 
-The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Task variants** starts off. The host can enable it under **F8 → Roles & Tasks**.
+**Everyone needs the same version.** With either switch on, the host’s PC checks API and Advanced for every player at the start. If a report or either plugin is missing, or a version differs, the round still starts, but without roles, task variants, extra rooms, overhauls or dividers. Only the host sees **Original rules this round**, followed by the first player who failed the check and the reason. **Room & Rescue** settings still apply.
 
-The six plugins have 137 configuration entries in total. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
+The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Enabled` or `Tasks`, the missing switch starts on. The host can turn it off under **F8 → Roles & Tasks**.
+
+The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
 
 Roles & Tasks uses `ratlab.advanced.v53`. The channel name identifies the protocol. Check **Module details** for the plugin version, **0.0.56**.
 
-**Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
+**Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches on and keeps the settings inside. You can still edit those settings while a switch is off.
 
 ## Task variants
 
@@ -92,7 +96,7 @@ Under **F8 → Roles & Tasks**, turn on **Task variants** and select its name. *
 
 ### Random phone number
 
-The host opens **F8 → Roles & Tasks**, turns on **Task variants**, selects its name and enables **Random phone number**. This switch works independently of **Versus Roles**, **Shuffle goal sites** and **More tasks**. Once all human players report the same Advanced version, the phone and its note use the same number drawn for that round. Dial the digits on the note beside the phone, including any leading zero. **Shuffle goal sites** still controls where the phone sits.
+The host opens **F8 → Roles & Tasks**, turns on **Task variants**, selects its name and enables **Random phone number**. This switch works independently of **Versus Roles**, **Shuffle goal sites** and **More tasks**. The phone and its note use the same number, drawn again each round. Dial the digits on the note beside the phone, including any leading zero. **Shuffle goal sites** still controls where the phone sits.
 
 ### Locations and clues
 
@@ -122,7 +126,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 ### Goal lock and extra goals
 
 - **Goal lock** (off) — Finish a main goal to pause the others for 30 seconds by default (range 1–60). Check the host’s duration in the lobby. A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A nearby paused objective also shows the time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts on. Selected tasks can appear when everyone reports the same Advanced version before the round starts. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
+- **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts on. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
   - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
@@ -150,7 +154,7 @@ Use the regular or holiday theme and 2–16 players, including one human chef, f
 
 **Dining divider** is available with **Original layout** and **Add a room**. Pick **Kitchen side**, **Window side** or **Random** to add a divider between the rows of tables. Rats can slip through the opening. The chef can go around either end. **Random** changes which side has the opening.
 
-Adding a room or divider leaves the bell in place. **Task variants → Shuffle goal sites** controls whether it moves. If either switch under **Roles & Tasks** is on, wait for everyone to report matching Advanced versions before loading a modified restaurant.
+Adding a room or divider leaves the bell in place. **Task variants → Shuffle goal sites** controls whether it moves. If either switch under **Roles & Tasks** is on and the version check fails, the map stays original too.
 
 ### Fifteen restaurant overhauls
 
@@ -203,9 +207,11 @@ Only the host needs the file. Under the folder containing `Rat Game.exe`, create
 
 Set **Map source** to **Custom maps** and choose **Room map → Host drawing**. The host reads a UTF-8 layout of up to 1,024 bytes at the start of each round. Guests receive it in memory. Replacing the file takes effect next round.
 
-A missing or invalid file, unsupported player count or theme, or incomplete map confirmation keeps everyone in the original restaurant and shows **This map couldn't be used. Playing the original restaurant.** The host’s saved roles and tasks follow the usual version checks. If the map fails to load after confirmation, the group returns to the lobby.
+A missing or invalid file, unsupported player count or theme, or incomplete map confirmation keeps everyone in the original restaurant and shows **This map couldn't be used. Playing the original restaurant.** The host’s roles and tasks still depend on the version check. If the map fails to load after confirmation, the group returns to the lobby.
 
-Rounds with an expansion, an overhaul, a divider or a challenge lock out late joins and do not unlock achievements or hats. Wait for the host to return to the lobby to join. Use `RatLab-Docs/remix-paths.html` in the internal test bundle to compare remix routes.
+Rounds with an expansion, an overhaul, a divider or a challenge do not unlock achievements or hats.
+
+**No late joins.** While roles, task variants or any map feature is active, nobody can join and a disconnected player cannot return. Wait for the host to return to the lobby.
 
 ## Versus Roles
 
@@ -321,7 +327,7 @@ With **Versus Roles** on, any conscious living rat you control can struggle when
 
 ## Chef styles
 
-All eight chef styles start on. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. A one-rat round excludes Shepherd. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger recalls the gun empty-handed and starts a duel with the gun in hand. Shepherd can recruit a held rat or teleport to a ping while carrying a gun or another item. The other six styles start empty-handed. **Use** defaults to E. F controls the flashlight.
+All eight chef styles start on. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. A one-rat round excludes Shepherd. If no enabled style is eligible, the chef gets no main skill. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger recalls the gun empty-handed and starts a duel with the gun in hand. Shepherd can recruit a held rat or teleport to a ping while carrying a gun or another item. The other six styles start empty-handed. **Use** defaults to E. F controls the flashlight.
 
 - **Gambler** — With empty hands and no timed action in progress, tap **Sprint** (Left Shift or RT). You challenge one random rat in **Three Bowls**. The rat must be free, outside the cage and within 6 m horizontally, with a clear path to you. Rats in timed actions and the Mole are excluded. You do not need to aim. The rat drops its item in place. The two of you enter a small kitchen while everyone else keeps playing. The game’s voice settings stay the same. The 30-second cooldown starts when Three Bowls begins, regardless of rat count. If no rat qualifies, the skill stays ready.
   - **Entry.** The rat sees “The Gambler picked you. Don’t give away your bowl.” Setup takes up to **5 seconds** and does not count toward the choice timer.
@@ -399,7 +405,7 @@ If you clear the trial, only the Exiler gets the message **The rat cleared the t
 
 ## Cage timing check
 
-Open **F8 → Roles & Tasks → Versus Roles → Cage timing check**. It starts on and requires matching Advanced reports from everyone. **Traps & injuries** is a separate switch. **Task variants** alone won’t enable the check.
+Open **F8 → Roles & Tasks → Versus Roles → Cage timing check**. It starts on. **Traps & injuries** is a separate switch. **Task variants** alone won’t enable the check.
 
 Aim at the cage door and hold **E**. The check appears at **40% progress**. About **0.35 seconds before the check appears**, only the rat opening the cage hears the game’s exclamation sound once. This cue does not alert the chef. Keep holding **E** and wait for the marker to enter the **0.3-second** green zone before tapping **C**. Follow the prompt if you use a gamepad or changed your bindings. A miss alerts the chef to the cage’s location. You keep your progress. Faster rescue can leave too little time for the check, in which case it’s skipped. Eating and waking a teammate require no timing input.
 
@@ -421,9 +427,9 @@ The fryer and microwave still drain health. If you get out alive, your health re
 
 ## Quick poisoning
 
-The host enables **F8 → Roles & Tasks → Versus Roles**, then selects the name to find **Quick poisoning**. This switch starts off. The usual 3-second hold applies when it is off or when any player has yet to report the same Advanced version.
+The host enables **F8 → Roles & Tasks → Versus Roles**, then selects the name to find **Quick poisoning**. This switch starts off. The usual 3-second hold applies while it is off.
 
-With the switch on and all versions matched, pick up rat poison, aim at food nobody is holding or eating and hold the left mouse button for **0.8 seconds**. Only a completed action spends a dose. An empty bottle shows no prompt and you cannot poison the same food twice.
+With the switch on, pick up rat poison, aim at food nobody is holding or eating and hold the left mouse button for **0.8 seconds**. Only a completed action spends a dose. An empty bottle shows no prompt and you cannot poison the same food twice.
 
 ## Poisoned bait alert
 
@@ -439,7 +445,7 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.56 of each required plugin. Keep backup DLLs outside the plugins folder. If the host saw **Original rules this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
 - **Disable or roll back.** Close the game. Move the six Rat Lab DLLs out of the game folder or disable Rat Lab in your manager. Keep unrelated mods and the loader. To roll back, restore the older plugins and their matching configuration together.
