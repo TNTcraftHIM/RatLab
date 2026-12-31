@@ -1,21 +1,27 @@
-name: 玩法提案
-description: 描述一个可对照测试的玩法变化
+name: 玩法提案 / Gameplay idea
+description: 描述一个可对照测试的玩法变化 / Describe a gameplay change that can be tested side by side
 title: "[Design] "
 body:
   - type: dropdown
     id: module
     attributes:
-      label: 适合哪个模块
-      options: [API, Config, QoL, Advanced, Practice, 待讨论]
+      label: 适合哪个模块 / Which module it fits
+      options: [API, Config, QoL, Advanced, MapLoader, Rooms, Practice, 待讨论 / Not sure]
   - type: textarea
     id: loop
     attributes:
-      label: 触发、收益和反制
-      description: 想改变哪项结果？双方能看到什么，怎样应对，要付什么代价？
+      label: 触发、收益和反制 / Trigger, payoff and counterplay
+      description: |
+        想改变哪项结果？双方能看到什么，怎样应对，要付什么代价？
+
+        What should change? What can each side see, how can they respond and what does it cost?
     validations:
       required: true
   - type: textarea
     id: trial
     attributes:
-      label: 首轮试验
-      description: 用什么人数、哪一项对照、观察到什么就应调低强度或撤回
+      label: 首轮试验 / First test
+      description: |
+        用什么人数、哪一项对照、观察到什么就应调低强度或撤回
+
+        How many players, what to compare against, and what result would mean toning it down or dropping it
