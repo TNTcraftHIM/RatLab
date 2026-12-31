@@ -83,7 +83,9 @@ public sealed partial class PairProbe
         int gambler = (int)Enum.Parse(Advanced("ChefStyle"), "Gambler");
         var config = plugins["ratlab.advanced"].Instance.Config;
         bool Selected(string section, string key, string only) =>
-            config.TryGetEntry<bool>(section, key, out var flag) && (bool)flag.DefaultValue &&
+            // A role with its own class has its own section.
+            (config.TryGetEntry<bool>(section, key, out var flag) ||
+                config.TryGetEntry(key.ToLowerInvariant(), "Enabled", out flag)) && (bool)flag.DefaultValue &&
             (!Host || flag.Value == (key == only));
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
