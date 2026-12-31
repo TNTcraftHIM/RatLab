@@ -219,7 +219,7 @@ private void OnDisable()
 
 v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
-`[Match] CageCheck` 在「职业对抗」页，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认关闭。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
+`[Match] CageCheck` 在「职业对抗」页，默认开启，地夹与治疗由 `Traps` 控制。快速下药 `FastPoison` 和毒饵警报 `PoisonAlarm` 各自默认开启。旧键 `ScaleRitualUses` 不再绑定，[法阵次数](architecture.md#法阵次数)沿用原版全队 3 次。任务异化仍可调整法阵位置。
 
 「厨师通用」仍在「职业对抗」详情中，`panel.Page(Text, "page.cooldowns", _skills.Cooldowns)` 打开「基础冷却」。[父页](../src/RatLab.Advanced/Settings/HostOptions.cs)的重置只作用于四个开关和屏息时长、屏息冷却、搬笼冷却。`[Match] MoveEmptyCage` 缺项时默认开启，升级保留已保存的关闭值。[子页](../src/RatLab.Advanced/Settings/SkillOptions.cs)单独重置 `ChefCd`、`ChefMidCd`、`ChefLargeCd`。
 
@@ -237,7 +237,7 @@ v37 加入的 `ScoutRest` 默认 6 秒，`SpiritRest` 默认 0 秒。两项范�
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在「职业与任务」首页依次提供「职业对抗」「老鼠职业」「厨师流派」「任务异化」。两个职业列表用 `Page` 直接打开，路径见[房规快照](protocol.md#大厅消息)。总开关和详情仍用 `Feature`。`[Match] Enabled` 与 `Tasks` 均默认开启，首页恢复默认只开启这两项，子页设置保留。
 
-任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认开启，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。`[Match] GoalRelight` 默认关闭，属于扩展任务池的四个候选之一。是否抽到由房主判定，客机从原版任务清单读取编号，从[进度帧](protocol.md#扩展任务进度)区分吹烛与点灯。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 

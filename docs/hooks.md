@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-按 **v56 未构建源码** 的项目编入范围与 Harmony 特性静态核对，四个核心插件预计注册 **150 次**，对应 **110 个不同的游戏或 NGO 方法**。API 9 次，Config 0 次，QoL 9 次，Advanced 132 次。共 82 个前缀、56 个后缀、11 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
+按 **v57 成品** 的项目编入范围与 Harmony 特性静态核对，四个核心插件注册 **132 次**，对应 **1166 个外部成员引用**。API 9 次，Config 0 次，QoL 9 次，Advanced 132 次。共 82 个前缀、56 个后缀、11 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
@@ -208,8 +208,8 @@ v56 新增 [PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 的两个前缀�
 - [敲锅听声](../src/RatLab.Advanced/Listening.cs)首声起手记录身体编号，预警结束后默认监听 2.5 秒，按 `IsGroundedVar`、同步水平速度和能否探测逐鼠取第一次命中的位置。第二声沿用首声命中名单，重新检查能否探测。定身在[移动补丁](../src/RatLab.Advanced/Movement.cs)读取本人的 `Cue.Rooted` 和 `CueUntil`。游戏更新时，确认原版调用 `GetMove` 后仍检查控制权，并核对 `Update` 写入、`FixedUpdate` 读取的两个跳跃字段。
 - `SprintAmountVar`、`IsSprintingVar`、`RatStateVar` 以及实际移动由拥有者控制。`HeldByVar` 和 `HeldRatVar` 的写入由房主执行。技能沿用 F 嘲讽，默认手柄为方向键右。被抱时能发出嘲讽，眩晕时不能。
 - `RatEatable.FinishEating` 先用进食鼠的 `OwnerClientId` 报进食，再改变饱食度、放手并移除食物。满腹时实际增加的饱食度可能为零。[内鬼偷吃](../src/RatLab.Advanced/Shepherd.cs)按食物本身的分量缩短报点冷却。核对即食、读条完成、中途取消、满腹和房主本人进食，确认同一份只结算一次。
-- [下药校验](../src/RatLab.Advanced/PoisonGuard.cs)仅在全员上报同版 API 和 Advanced、房主开启职业对抗并勾选「快速下药」时生效。开关默认关闭，与拾取警报无关。复查未读满、药瓶脱手、食物被取走、重复请求和最后一剂。空瓶时分别检查食物候选和药瓶兜底提示。用未勾选、缺报和纯任务局分别对照原版时长和提示。
-- [毒饵警报](../src/RatLab.Advanced/PoisonAlarm.cs)默认关闭，只在职业局开局读取。原版拾取先写 `HeldBy` 和 `HeldObject`，再转移所有权并调用 `PickupClientRpc`。房主在后缀记录已触发的食物，放下再捡、转手和重新下药都不重复报警。厨师本人收到 `PoisonAlarm` 后，用本地 `GameScreen.ShowAlertMessage` 播放警报并标出固定位置。另查鼠端无收件、旧身体和迟到事件不显示。
+- [下药校验](../src/RatLab.Advanced/PoisonGuard.cs)仅在全员上报同版 API 和 Advanced、房主开启职业对抗并勾选「快速下药」时生效。开关默认开启，与拾取警报无关。复查未读满、药瓶脱手、食物被取走、重复请求和最后一剂。空瓶时分别检查食物候选和药瓶兜底提示。用未勾选、缺报和纯任务局分别对照原版时长和提示。
+- [毒饵警报](../src/RatLab.Advanced/PoisonAlarm.cs)默认开启，只在职业局开局读取。原版拾取先写 `HeldBy` 和 `HeldObject`，再转移所有权并调用 `PickupClientRpc`。房主在后缀记录已触发的食物，放下再捡、转手和重新下药都不重复报警。厨师本人收到 `PoisonAlarm` 后，用本地 `GameScreen.ShowAlertMessage` 播放警报并标出固定位置。另查鼠端无收件、旧身体和迟到事件不显示。
 - [被抱挣扎](../src/RatLab.Advanced/Tug.cs)沿用原版嘲讽。房主先判定换位，未换位时每两次有效按键才向当前厨师发一次拉扯。复核右下角 `Taunt` 行和中下方 `GameScreen.StatusBar`。已有交互时不覆盖原生读条。
 - [追猎](../src/RatLab.Advanced/Hunt.cs)的时段和关押数由房主裁定。发动前只在写追猎者的职业帧时取数预览，发动时重新核对。追猎中实时更新关押数，计算足迹、加速和加耗时最多算 3 只。房主按 `RatController.Update` 的 `deltaTime / HungerTimeVar` 追加笼外鼠的饱食消耗。鼠的拥有者按原生冲刺前后的体力差补扣。受伤再加原生冲刺支出的 15%。冷却减免只看起手时的关押数，静音用当前关押数，见[档位表](protocol.md#追猎加成)。追猎额外消耗排除内鬼。追猎者与牧羊人不会同局。
 - [足迹](../src/RatLab.Advanced/TrailView.cs)由厨师本机按同步到的落地轨迹绘制。空手靠近可见脚印，优先选 2.6 米内准星附近的印，其次选 1.4 米内最近的印。出现提示后按原版交互键，`Hunt.Draw` 复核遮挡和[脚印所属身体](../src/RatLab.Advanced/HuntSource.cs)。实测对照原版交互优先、平视循迹、隔墙选印、两鼠交错、报点截止与队友出笼后的加速和消耗。

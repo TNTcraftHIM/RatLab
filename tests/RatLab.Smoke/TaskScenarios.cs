@@ -429,20 +429,25 @@ internal static partial class Scenarios
         string lockTime = new RatLab.API.TextTable(_advanced.GetType(), "settings")["map.lock-time"];
         Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw(lockTime + "+") &&
             Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
+        MatchOption("GoalPriority").Value = false;
+        MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = MatchOption("GoalHeist").Value = true;
+        MatchOption("GoalRelight").Value = false;
         OpenFeature("扩展任务池");
-        var defaults = new[] { false, true, true, true, true };
+        var defaults = new[] { false, true, true, true, false };
         Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese, RelightChinese }) &&
             UiProbe.Toggles.Values.SequenceEqual(defaults) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
-            "all four tasks default on in the saved pool, with priority off");
+            "three approved tasks default on in the saved pool, with relight off and priority off");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         BackToPage("任务异化");
-        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("3/4")),
+        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/4")),
             "restoring the master preserves the previous choice");
+        MatchOption("GoalOvens").Value = false;
         OpenFeature("扩展任务池");
-        Require(Draw(RelightChinese) && !MatchOption("GoalRelight").Value && UiProbe.Notes.Any(n => n.Contains("2/4")) &&
-            Draw("两台微波炉同时运转") && UiProbe.Notes.Any(n => n.Contains("1/4")) && MatchOption("GoalHeist").Value,
-            "heist can be the only candidate");
+        Require(!MatchOption("GoalRelight").Value, "relight remains opt-in");
+        Require(UiProbe.Notes.Any(n => n.Contains("1/4")), "the task pool count reflects one selected candidate");
+        Require(!MatchOption("GoalOvens").Value, "microwaves stay disabled in the one-candidate setup");
+        Require(MatchOption("GoalHeist").Value, "heist remains the only selected candidate");
         Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
             UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "priority alone does not select a task");
         Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value && UiProbe.Notes.Any(n => n.Contains("1/4")) &&
@@ -461,7 +466,7 @@ internal static partial class Scenarios
             "the parent reset restores its own controls and leaves both child pages intact");
         OpenFeature("扩展任务池");
         Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value && MatchOption("GoalHeist").Value &&
-            MatchOption("GoalRelight").Value, "restore all four approved candidates");
+            !MatchOption("GoalRelight").Value, "restore three approved candidates and keep relight opt-in");
         BackToPage("任务异化");
         walls.Value = true;
     }
@@ -474,7 +479,11 @@ internal static partial class Scenarios
         GameGoal[] cards = { Ovens, Toilets, Heist, Relight };
         var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist"), MatchOption("GoalRelight") };
         var master = MatchOption("ExpandedGoals");
-        Require(options.All(o => o.Value) && master.Value, "all four approved candidates default on under the existing master");
+        options[0].Value = options[1].Value = options[2].Value = true;
+        options[3].Value = false;
+        master.Value = true;
+        Require(options[0].Value && options[1].Value && options[2].Value && !options[3].Value && master.Value,
+            "three approved candidates default on under the existing master");
         TaskScene.Candles = new[] { StockCandle(4102, false), StockCandle(4103, false) };
         TaskScene.Pickups = new[] { StockLighter() };
         TaskScene.Rings = new[] { new RingInteractable() };

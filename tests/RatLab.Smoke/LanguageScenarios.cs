@@ -425,9 +425,9 @@ internal static partial class Scenarios
             !Draw("Enable Advanced Versus") && !Draw("职业对抗") && !Draw("任务异化"),
             "only the two current English feature switches are actionable on the module home");
         OpenFeature("Versus roles");
-        Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
+        Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && UiProbe.Toggles["Poisoned bait alert"] &&
             UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
-            !UiProbe.Toggles["Quick poisoning"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
+            UiProbe.Toggles["Quick poisoning"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
             settings["map.fast-poison"].Contains("0.8s") && settings["map.fast-poison"].Contains("3s") &&
             UiProbe.Toggles["Cage timing check"] && UiProbe.Notes.Contains(settings["map.cage-check"]) &&
             settings["map.cage-check"].Contains("0.3") &&
@@ -438,7 +438,7 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Toggles["开笼时机判定"] && !UiProbe.Toggles.ContainsKey("Cage timing check") &&
             UiProbe.Notes.Contains(settings["map.cage-check"]) && settings["map.cage-check"].Contains("0.3") &&
-            !UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
+            UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(settings["map.fast-poison"]) &&
             settings["map.fast-poison"].Contains("0.8 秒") && settings["map.fast-poison"].Contains("3 秒") &&
             !Draw("Cage timing check") && !Draw("Quick poisoning"),
             "cage timing and both poison durations switch language without changing the saved preset");
@@ -616,18 +616,20 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(settings["pool.draw"]) &&
             UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] &&
             UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] &&
-            UiProbe.Toggles[RelightEnglish] && UiProbe.Notes.Contains(settings["pool.relight-note"]) &&
-            UiProbe.Notes.Contains(settings["pool.heist-note"]) && UiProbe.Notes.Exists(n => n.Contains("Selected 4/4")) &&
+            !UiProbe.Toggles[RelightEnglish] && UiProbe.Notes.Contains(settings["pool.relight-note"]) &&
+            UiProbe.Notes.Contains(settings["pool.heist-note"]) && UiProbe.Notes.Exists(n => n.Contains("Selected 3/4")) &&
             UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && Draw("Both toilets") && !MatchOption("GoalToilets").Value,
-            "the English task page lists all four tasks and priority");
+            "the English task page lists the approved tasks and priority");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Notes.Contains("扩展任务池") && UiProbe.Notes.Contains(settings["pool.draw"]) &&
-            !UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[RelightChinese] &&
-            UiProbe.Notes.Any(note => note.Contains("3/4")) && !Draw(RelightEnglish) &&
-            !Draw("Both toilets") && !Draw("Back to Task variants") &&
-            Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
-            "the translated task page preserves its selection and rejects stale English input");
+            !UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles[RelightChinese] &&
+            UiProbe.Notes.Any(note => note.Contains("2/4")),
+            "the translated task page preserves the two currently selected tasks");
+        Require(!Draw(RelightEnglish) && !Draw("Both toilets") && !Draw("Back to Task variants"),
+            "the translated task page rejects stale English input");
+        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
+            "the translated task page accepts the current Chinese task label");
         locale.CurrentLanguage = "English";
         Draw();
         BackToPage("Task variants");

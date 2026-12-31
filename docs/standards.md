@@ -34,7 +34,7 @@
 | 规则 | 为什么 | 依据 | 怎么查 |
 | --- | --- | --- | --- |
 | 正式插件的 GUID 写 `ratlab.模块名`，全小写，发布后不改。`ratlab.` 只留给本仓库的正式插件，示例用 `example.` 开头 | 依赖和大厅核对都按 GUID 认插件，大厅还把 `ratlab.` 开头的当成自己的模块 | [BepInEx 插件入门](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html)，无日期。它建议反写域名，但不强制 | 人看 |
-| 设置的节名和键名用英文 `PascalCase`。新键的时长以单位结尾，整秒用 `Seconds`，十分之一秒用 `Tenths`，冷却用 `Cd`。其他单位写进这项设置的说明。早先没写单位的键照旧，不为统一去改名 | 有人直接改配置文件，键名要看得出填几 | [BepInEx 配置教程](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/4_configuration.html)，无日期。`Cd` 是现有多数写法 | 人看 |
+| 设置的节名和键名用英文 `PascalCase`。新键的时长以单位结尾，整秒用 `Seconds`，十分之一秒用 `Tenths`，冷却用 `Cd`。其他单位写进这项设置的说明。早先没写单位的键照旧，不为统一去改名。职业接口里作者起的数值键用小写，见[字段怎么分层](role-api.md#字段怎么分层) | 有人直接改配置文件，键名要看得出填几 | [BepInEx 配置教程](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/4_configuration.html)，无日期。`Cd` 是现有多数写法 | 人看 |
 | `Job`、`ChefStyle`、`TarotCard` 的成员名和 `Tuning` 的字段名就是设置键，改名等于改键 | 改了名，玩家存的旧设置就读不到了 | [发布后如何维护扩展](api.md#发布后如何维护扩展) | 人看。代码和测试都用 `nameof`，一起改名时测试照样通过 |
 | 词表键写成 `分组.用连字符的名字`，全小写。`ratlab.` 开头的键同时是联机警报的编号，不能单独改 | 同组的词排在一起，也不会撞名 | 现有写法 | `eng/test_localization.py` 查字符和重复，分组由人看 |
 

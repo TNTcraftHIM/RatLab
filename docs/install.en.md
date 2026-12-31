@@ -91,7 +91,7 @@ In every case the team shares three revive circle uses. **Shuffle revive circle*
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Enabled` or `Tasks`, the missing switch starts on. The host can turn it off under **F8 → Roles & Tasks**.
 
-The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
+The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `true` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
 
 Roles & Tasks uses `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.57**.
 
@@ -135,7 +135,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 - **Task lock** starts off. When enabled, finishing a main task pauses the others. The host sets **Lock at 7 rats (s)** under **Task variants**. The default is 30 seconds (range 1–60).
   - For each rat above or below seven at the start, the game adds or subtracts 1/60 of that setting. It rounds to the nearest second (half seconds round up) and limits the pause to 1–60 seconds. With the default setting, 1, 7 and 15 rats give pauses of 27, 30 and 34 seconds respectively.
   - A notice appears when the pause begins. Look in the upper left, below the short to-do list. The countdown stays in that corner when the list is hidden. A paused task you aim at also shows the time in its interaction prompt. The final task counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **4/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts on. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
+- **More tasks** (on) — The default selection is **3/4**. Switch **Both microwaves**, **Both toilets**, **Steal the ring and reserved sign** and **Relight the long table** on or off independently. If an older configuration lacks `[Match] GoalRelight`, **Relight the long table** starts off. Selected tasks join the draw. Turn all four off to keep the original goals. Extra tasks replace existing slots, so the total stays the same. You may draw none or several. Check the task book and the regular to-do list. Each costs one star on completion and follows Task lock. When a microwave or toilet alert sounds, both sides briefly see where the action took place.
   - **Prioritize extra tasks** (off) — If neither opening task is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the four task switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Check both rooms with **Tab**. Close the doors and start the microwaves so their running times overlap. Once one is on, the short task list names the remaining room. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
@@ -438,13 +438,13 @@ The fryer and microwave still drain health. If you get out alive, your health re
 
 ## Quick poisoning
 
-The host enables **F8 → Roles & Tasks → Versus roles**, then selects the name to find **Quick poisoning**. This switch starts off. The usual 3-second hold applies while it is off.
+The host enables **F8 → Roles & Tasks → Versus roles**, then selects the name to find **Quick poisoning**. This switch starts on. Turning it off restores the usual 3-second hold.
 
 With the switch on, pick up rat poison, aim at food nobody is holding or eating and hold the left mouse button for **0.8 seconds**. Only a completed action spends a dose. An empty bottle shows no prompt and you cannot poison the same food twice.
 
 ## Poisoned bait alert
 
-**Versus roles → Poisoned bait alert** is a separate switch, off by default. It works independently of **Quick poisoning** and **Traps & injuries**. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
+**Versus roles → Poisoned bait alert** is a separate switch, on by default. It works independently of **Quick poisoning** and **Traps & injuries**. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
 
 ## Separate practice room
 

@@ -20,6 +20,10 @@ internal static partial class Scenarios
         var priority = MatchOption("GoalPriority");
         var phone = new PhoneInteractable();
         TaskScene.Phones = new[] { phone };
+        MatchOption("Traps").Value = true;
+        MatchOption("CageCheck").Value = true;
+        MatchOption("PoisonAlarm").Value = true;
+        MatchOption("FastPoison").Value = true;
         int shows = TaskScene.PhoneShows;
         Require(roles.Value && tasks.Value && MatchOption("RandomPhone").Value &&
             RetiredTasks.All(key => !_advanced.Config.Items.ContainsKey(("Match", key))),
@@ -50,20 +54,23 @@ internal static partial class Scenarios
 
         tasks.Value = false;
         BeginServiceRound(original);
-        Require(Last(Runner).Features == TaskFeatures.CageCheck && Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef &&
-            StockPhone(phone) && TaskScene.PhoneShows == shows &&
-            Last(Chef).TrapMeters == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
-            "turning off tasks preserves roles, cage timing and the trap setting while disabling all task overrides");
+        Require(Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison),
+            "tasks-only keeps cage timing and quick poisoning");
+        Require(Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef, "tasks-only keeps the chef role and layout");
+        Require(StockPhone(phone) && TaskScene.PhoneShows == shows, "tasks-only keeps the original phone");
+        Require(Last(Chef).TrapMeters == 0, "tasks-only keeps the trap setting");
+        Require(Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)), "tasks-only keeps original goals");
         var cage = MatchOption("CageCheck");
         cage.Value = false;
-        Require(Last(Runner).Features == TaskFeatures.CageCheck, "mid-round edits do not remove a live cage check");
+        Require(Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison),
+            "mid-round edits do not remove a live cage check or quick poisoning");
         BeginServiceRound(original);
-        Require(Last(Chef).Features == TaskFeatures.None && Last(Runner).Features == TaskFeatures.None,
+        Require(Last(Chef).Features == TaskFeatures.FastPoison && Last(Runner).Features == TaskFeatures.FastPoison,
             "the next same-version role match honors the disabled cage check");
         cage.Value = true;
         MatchOption("Traps").Value = false;
         BeginServiceRound(original);
-        Require(Last(Chef).Features == TaskFeatures.CageCheck && Last(Runner).TrapMeters == -1,
+        Require(Last(Chef).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) && Last(Runner).TrapMeters == -1,
             "turning traps off does not suppress the role-only cage timing check");
         MatchOption("Traps").Value = true;
         var roleFrame = (byte[])Snapshot(Chef).Clone();
@@ -80,7 +87,7 @@ internal static partial class Scenarios
             BeginServiceRound(original);
             Tick(Time.time + 1);
             var packets = StatePackets(start, withRoles);
-            var active = withRoles ? TaskFeatures.Phone | TaskFeatures.CageCheck : TaskFeatures.Phone;
+            var active = withRoles ? TaskFeatures.Phone | TaskFeatures.CageCheck | TaskFeatures.FastPoison : TaskFeatures.Phone;
             Require(packets.All(packet => DecodeSnapshot(packet).Features == active) &&
                 Last(Runner).Features == active && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
                 Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
@@ -233,7 +240,7 @@ internal static partial class Scenarios
         Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
         roles.Value = true;
         BeginServiceRound(original);
-        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.CageCheck &&
+        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) &&
             Last(Chef).GoalLockUntil == 0 && UiProbe.CableOrder == 0, "a later role match keeps the cage check without inheriting archived flags or locks");
         var taskFrame = (byte[])snapshot.Clone();
         BitConverter.GetBytes(_epoch).CopyTo(taskFrame, 0);
@@ -379,9 +386,9 @@ internal static partial class Scenarios
                     "cage timing defaults on and preserves either explicit setting independently of the role switch");
                 var quick = (ConfigEntry<bool>)config.Items[("Match", "FastPoison")];
                 bool QuickEnabled() => (bool)type.GetProperty("FastPoison").GetValue(options);
-                Require(!quick.DefaultValue && quick.Value == (saved ?? false) && QuickEnabled() == (roles && quick.Value) &&
+                Require(quick.DefaultValue && quick.Value == (saved ?? true) && QuickEnabled() == (roles && quick.Value) &&
                     (bool)config.Saved[("Match", "FastPoison")] == quick.Value,
-                    "quick poisoning defaults off and its saved preference only applies with roles enabled");
+                    "quick poisoning defaults on and its saved preference only applies with roles enabled");
                 var moveCage = (ConfigEntry<bool>)config.Items[("Match", "MoveEmptyCage")];
                 Require(moveCage.DefaultValue && moveCage.Value == (saved ?? true),
                     "cage movement defaults on and preserves an explicit saved choice");
@@ -389,9 +396,9 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
-                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? true) &&
-                    !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
-                    "upgrades default heist and relighting to on, preserve explicit choices and leave priority and bait alerts disabled");
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalRelight")]).Value == (saved ?? false) &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
+                    "upgrades default heist and poison aids while relight stays off, preserving explicit choices and priority");
                 Require(((ConfigEntry<bool>)config.Items[("Rats", "Tarot")]).Value == (saved ?? true) &&
                     ((ConfigEntry<bool>)config.Items[("Chef", "Gambler")]).Value == (saved ?? true),
                     "Tarot and Gambler default on while preserving both saved choices");
@@ -400,7 +407,7 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),
                     "Wisp, Gunslinger and Exiler default to on while preserving each explicit imported switch");
                 enabled.Value = !roles;
-                Require(quick.Value == (saved ?? false) && QuickEnabled() == (!roles && quick.Value),
+                Require(quick.Value == (saved ?? true) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");
                 Require(tasks.Value == (saved ?? true), "changing roles after binding cannot edit the imported task setting");
             }
