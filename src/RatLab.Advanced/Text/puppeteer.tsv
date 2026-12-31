@@ -1,0 +1,23 @@
+key	Chinese (Simplified)	English
+puppeteer	傀儡师	Puppeteer
+puppeteer.use	空手按 {key} 披上瞄准的东西，或靠近队友、鼠尸，拿它当替身	Press {key} empty-handed to wear the item you aim at, or use a nearby teammate or corpse as a stand-in.
+puppeteer.tip	厨师抓走替身、拿走你披的东西或掀开碗时，你会加速逃跑	If the chef takes your stand-in, your item or your bowl, you get a burst of speed.
+puppeteer.cooldown	伪装冷却（秒）	Disguise cooldown (s)
+puppeteer.cost	伪装消耗饱食度（%）	Disguise cost (%)
+puppeteer.note	披成物品时不能互动，披成鼠时照常。厨师上当后，你能加速跑 2 秒。自己脱下不加速。	You can't interact as an item, but you can as a rat. Fool the chef and you run faster for 2s. Dropping the disguise yourself gives no speed.
+puppeteer.drain	维持伪装（%/秒）	Fullness drain (%/s)
+puppeteer.action	伪装	Disguise
+puppeteer.drop	解除伪装	Drop disguise
+puppeteer.aim	对准物品，或靠近队友、鼠尸 · 消耗 {cost}% 饱食度	Aim at an item, or get near a teammate or corpse · Costs {cost}% Fullness.
+puppeteer.ready	替身能挡一次抓捕 · 消耗 {cost}% 饱食度	Your stand-in blocks one grab · Costs {cost}% Fullness.
+puppeteer.item-ready	披上后不能互动 · 消耗 {cost}% 饱食度	No interactions while disguised · Costs {cost}% Fullness.
+puppeteer.item-active	被抓时厨师拿走原物 · 每秒耗 {drain}% 饱食度	If grabbed, the chef gets the item · Uses {drain}% Fullness/s.
+puppeteer.corpse-active	厨师抓到鼠尸时加速 · 每秒耗 {drain}% 饱食度	Speed up if the chef grabs the corpse · Uses {drain}% Fullness/s.
+puppeteer.ally-active	厨师抓走队友时加速 · 每秒耗 {drain}% 饱食度	Speed up if the chef grabs your teammate · Uses {drain}% Fullness/s.
+puppeteer.stunned-active	队友照常醒来，伤势不变 · 每秒耗 {drain}% 饱食度	Teammate wakes normally. Injuries remain · Uses {drain}% Fullness/s.
+puppeteer.bowl	厨师掀碗时加速 2 秒 · 每秒耗 {drain}% 饱食度	Get a 2s boost if the chef lifts the bowl · Uses {drain}% Fullness/s.
+puppeteer.hungry	饱食度要超过 {cost}% 才能伪装	Fullness must exceed {cost}% to disguise.
+puppeteer.no-target	暂无目标	No target
+puppeteer.wear-item	披上物品	Wear item
+puppeteer.drop-item	放下物品	Drop item
+puppeteer.exhausted	饱食度耗尽，伪装解除	Too hungry. Disguise lost.

@@ -1,7 +1,7 @@
 key	Chinese (Simplified)	English
 magician	魔术师	Magician
-magician.use	按 {key} 和随机队友换位，成功后扣 {cost}% 饱食度	Press {key} to swap with a random teammate for {cost}% Fullness.
-magician.tip	进笼也能换位。被抱时优先换位，换不了就挣扎	You can swap in a cage. When held, you swap if possible. Otherwise, you struggle.
+magician.use	按 {key} 和随机一名队友换位，花 {cost}% 饱食度	Press {key} to swap places with a random teammate for {cost}% Fullness.
+magician.tip	被抱住或关在笼里也能换，队友会替你留在那儿	It works while held or caged. Your teammate takes your place.
 magician.cooldown	换位冷却（秒）	Swap cooldown (s)
 magician.cost	换位消耗饱食度（%）	Swap cost (% Fullness)
 magician.action	换位	Swap

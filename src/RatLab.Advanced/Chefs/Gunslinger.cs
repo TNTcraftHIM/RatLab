@@ -1,0 +1,221 @@
+using System;
+using RatLab.API;
+using Unity.Netcode;
+
+namespace RatLab.Advanced;
+
+/// <summary>枪手：持枪发激光，沾到鼠就把它拉去决斗。空手时召回餐厅里的枪。决斗流程在 <see cref="Duel"/>。</summary>
+internal sealed class Gunslinger : RoleLogic
+{
+    internal static readonly TextTable Text = new(typeof(Gunslinger), "gunslinger");
+    // 默认值和范围见 docs/design.md 的可调数值表。
+    private static readonly RoleNumber Time = new("time", initial: 10, min: 5, max: 30),
+        Shots = new("shots", initial: 3, min: 1, max: DuelState.MaxShots),
+        Stun = new("stun", initial: 15, min: 5, max: 100, scale: 10);
+    internal static readonly RoleNumber RecallCooldown = new("recall-cooldown", initial: 90, min: 30, max: 180);
+    // 决斗里的一枪，附带 DuelRequest。
+    internal const byte Shot = 1;
+
+    [BuiltInRole]
+    internal static RoleInfo Info => new("gunslinger", Text)
+    {
+        Side = RoleSide.Chef,
+        // 拿着枪才能决斗。
+        AllowWhile = Situation.Carrying,
+        // 决斗和召回各有一份冷却，一份在走时另一份照样能用，所以自己管。
+        OwnCooldown = true,
+        Numbers = new[] { Time, Shots, Stun, RecallCooldown },
+        Logic = () => new Gunslinger(),
+        View = () => new GunslingerView()
+    };
+
+    // 对手鼠和看暂离牌的人在别人的电脑上。本局数值开局就发给了全员，都读那一份。
+    internal static bool HasNumbers => RoleRuntime.SheetFor(RoleRuntime.Of(ChefStyle.Gunslinger)) is { };
+    internal static float Seconds => RoleRuntime.Number(ChefStyle.Gunslinger, Time);
+    internal static byte Rounds => (byte)RoleRuntime.Number(ChefStyle.Gunslinger, Shots);
+    // 截止时刻用双精度算，先收掉单精度的尾数。
+    internal static double StunSeconds => Math.Round(RoleRuntime.Number(ChefStyle.Gunslinger, Stun), 1);
+
+    internal static double Now => GameManager.instance.NetworkManager.ServerTime.Time;
+
+    // 下次能召回的时刻，写进本人的状态帧。
+    internal static double RecallUntil { get; private set; }
+    // 下次能决斗的时刻，和技能条上正在写的那个时刻。
+    private double _duelAt, _shownAt;
+
+    // 开局只配一次枪，被别人拿着就算了。三选一还没定的不能先拿，练习房自己发枪。
+    protected override void OnStart()
+    {
+        if (Session.Roles && !ChefChoice.CanChange)
+            DuelSupply.Grant(Chef);
+    }
+
+    // 激光射中了谁由本人选，房主只复核。空手按下没有目标，那是召回。
+    protected override bool OnUse(in RoleUse use) => use.Target ? Challenge(use) : RecallGun();
+
+    // 激光亮着的时候还不算放成。两人真的进场才破屏息、扣冷却，见 Entered。
+    private bool Challenge(in RoleUse use)
+    {
+        var request = DuelAim.View(use.Eye, use.Aim);
+        request.Target = use.Target.NetworkObjectId;
+        if (Now >= _duelAt && Duel.Begin(this, request))
+        {
+            ChefChoice.Lock();
+            Plugin.Refresh();
+        }
+        return false;
+    }
+
+    private bool RecallGun()
+    {
+        double now = Now;
+        // 原版拾取确认拿到同一把枪后才扣。拾取的回调若结束了本局，这里已经没有厨师。
+        if (ChefChoice.CanChange || now < RecallUntil || !Duel.CanRecall(Chef) || RatStatus.Interacting(Chef) ||
+            !DuelSupply.Grant(Chef) || !Chef)
+            return false;
+        RecallUntil = now + Number(RecallCooldown);
+        ShowWait();
+        return true;
+    }
+
+    protected override void OnReceive(in RoleSignal signal)
+    {
+        if (signal.Code != Shot)
+            return;
+        var request = signal.Read<DuelRequest>();
+        if (!request.Valid || !Duel.Fire(Chef, request))
+            return;
+        ShowWait();
+        Plugin.Refresh();
+    }
+
+    protected override void OnTick()
+    {
+        // 进场、结束和换手要当场告诉全员。
+        if (Duel.Tick() | ShowWait())
+            Plugin.Refresh();
+    }
+
+    protected override void OnEnd()
+    {
+        Duel.Cancel(this);
+        RecallUntil = 0;
+    }
+
+    // 技能条只有一格冷却，写了就是灰的。手里有枪或决斗刚结束时写决斗那份，空手时按下去是召回，不写。
+    private bool ShowWait()
+    {
+        double at = DuelGun.Held(Chef) || Duel.State.Phase != DuelPhase.None ? _duelAt : 0;
+        if (at == _shownAt)
+            return false;
+        _shownAt = at;
+        Wait = (float)Math.Max(0, at - Now);
+        return _duelAt > Now;
+    }
+
+    internal void Entered(ChefController chef, RatController rat)
+    {
+        Occupy(chef);
+        Occupy(rat);
+        Stealth.Break(chef);
+        _duelAt = Now + Cooldown;
+    }
+
+    internal void Returned(ChefController chef, RatController rat)
+    {
+        Release(chef);
+        Release(rat);
+    }
+
+    // 赢了决斗，剩余冷却减半，让枪手能接着打。待试玩。
+    internal void Won() => _duelAt = Now + (_duelAt - Now) / 2;
+}
+
+internal sealed class GunslingerView : RoleView
+{
+    // 开枪从原版的左键进来，那边只认得枪，找不到画面。
+    private static GunslingerView _mine;
+
+    // 空手时状态帧不写决斗冷却。记住上次看到的，刚捡起枪、新帧还没到时先用它。
+    private double _duelAt;
+    private bool _recalling;
+
+    internal static void Shoot(in DuelRequest request) => _mine?.Send(Gunslinger.Shot, request);
+
+    // 三选一没定、手上有东西或正在读条都不能召回。
+    internal static bool CanRecall(ChefController chef) =>
+        !ChefChoice.Pending && Duel.CanRecall(chef) && !chef.GetCurrentInteractable();
+
+    private static bool Duelling => Duel.State.Phase != DuelPhase.None;
+    // 既不能召回也不能决斗：拿着别的东西，或决斗刚结束。
+    private bool Stuck => Duelling || (!CanRecall(Chef) && !Duel.CanChallenge(Chef));
+    private float DuelLeft => Remaining(_duelAt);
+    private float RecallLeft => LocalView.TryGetState(Chef, out var state) ? Remaining(state.GunRecallUntil) : 0f;
+    private static float Remaining(double at) => (float)Math.Max(0, at - Gunslinger.Now);
+
+    protected override void OnStart() => _mine = this;
+
+    protected override void OnEnd()
+    {
+        _mine = null;
+        ChallengeRing.Hide();
+    }
+
+    protected override bool OnPress(ref NetworkObject target)
+    {
+        // 激光还亮着就等于这一发没打完，再按不算。
+        if (DuelBeam.Lit)
+            return false;
+        bool recall = CanRecall(Chef);
+        if (recall ? RecallLeft > 0f : Stuck || DuelLeft > 0f)
+        {
+            NativeHud.Denied();
+            return false;
+        }
+        if (recall)
+        {
+            // 对方可能刚放手，提示归提示，召不召得到由房主定。
+            if (DuelSupply.HeldByAnother(Chef))
+                Say("gunslinger.recall-held");
+            return true;
+        }
+        if (!DuelAim.TryRequest(Chef, out var rat))
+        {
+            NativeHud.DuelMiss();
+            return false;
+        }
+        target = rat.NetworkObject;
+        return true;
+    }
+
+    protected override void OnTick()
+    {
+        if (Wait > 0f)
+            _duelAt = Gunslinger.Now + Wait;
+        bool recall = CanRecall(Chef), recalling = recall && RecallLeft > 0f;
+        // 召回冷却开始和走完时技能条也跳一下。换手不算走完，不响。
+        if (recalling != _recalling)
+            NativeHud.Pulse(ready: recall && !recalling);
+        _recalling = recalling;
+        ChallengeRing.Draw(!recall && !Stuck && DuelLeft <= 0f ? Chef : null);
+    }
+
+    protected override string Blocked() => Duelling ? "gunslinger.wait" : Stuck ? "gunslinger.equip" :
+        CanRecall(Chef) && RecallLeft > 0f ? "gunslinger.recall" : null;
+
+    protected override string Hint() => Duelling ? null : Stuck ? "gunslinger.equip" :
+        CanRecall(Chef) ? "gunslinger.recall" : DuelLeft > 0f ? null : "gunslinger.aim";
+
+    protected override string Status()
+    {
+        if (Stuck)
+            return NativeHud.Text["blocked.unavailable"];
+        bool recall = CanRecall(Chef);
+        float left = recall ? RecallLeft : DuelLeft;
+        return left > 0f ? Gunslinger.Text.Format(recall ? "gunslinger.recall-wait" : "gunslinger.duel-wait", Math.Ceiling(left)) :
+            Gunslinger.Text[recall ? "gunslinger.recall-action" : "gunslinger.duel"];
+    }
+
+    protected override float? Fill() => Stuck ? 0f :
+        CanRecall(Chef) ? 1f - RecallLeft / Number(Gunslinger.RecallCooldown) : null;
+}

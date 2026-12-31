@@ -10,14 +10,12 @@ internal static partial class Jobs
 {
     private static Cooldowns _cooldowns;
     private static readonly Dictionary<ulong, (RatController Rat, Struggle Progress, System.Action Unsubscribe)> Grips = new();
-    private static readonly Dictionary<(ulong Player, Job Skill), Reservoir> Energy = new();
     private static RotationDeck _deck;
     private static ulong _wildcard;
     private static double _rotationAt;
     private static Dictionary<ulong, Job> _assigned;
     private static HashSet<ulong> _openingRats;
-    private static float _recallAfter, _escapeUntil;
-    private static (ulong Player, int Frame)? _spiritReturn;
+    private static float _escapeUntil;
 
     public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0,
         System.Func<Job, bool> enabled = null, bool quickCarry = false, bool cageHunger = false)
@@ -27,7 +25,7 @@ internal static partial class Jobs
             End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
-        RoleRuntime.Begin(assigned, styles);
+        RoleRuntime.Begin(assigned, styles, allRats: enabled == null && assigned.ContainsValue(Job.Wildcard));
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
@@ -36,15 +34,11 @@ internal static partial class Jobs
         _openingRats = new HashSet<ulong>(assigned.Keys);
         foreach (var pair in _assigned)
         {
-            if (pair.Value is Job.Medium or Job.Wildcard)
-                FirstLife.Track(pair.Key);
             if (pair.Value == Job.Wildcard)
             {
                 _wildcard = pair.Key;
                 _deck = new RotationDeck(assigned.Values, enabled, n => Random.Range(0, n));
             }
-            else
-                PrepareEnergy(pair.Key, pair.Value);
         }
         _cooldowns = new Cooldowns();
         Rotate();
@@ -61,14 +55,11 @@ internal static partial class Jobs
         _openingRats = null;
         _rotationAt = 0;
         _cooldowns = null;
-        _recallAfter = _escapeUntil = 0f;
+        _escapeUntil = 0f;
         ChefStun.Reset();
-        _spiritReturn = null;
-        Energy.Clear();
         foreach (var grip in Grips.Values)
             cleanup.Run(grip.Unsubscribe);
         Grips.Clear();
-        FirstLife.Reset();
         Stealth.Reset();
         CageMove.Reset();
         CageHunger.Reset();
@@ -86,13 +77,9 @@ internal static partial class Jobs
         cleanup.Finish();
     }
 
-    private static void PrepareEnergy(ulong id, Job job)
-    {
-        if (job == Job.Medium && !Energy.ContainsKey((id, job)))
-            Energy[(id, job)] = Reservoir.Spirit();
-    }
-
     // 百变鼠只换招，冷却和储备随各自的技能保留。离体时先让通灵师完成归位。
+    internal static bool RotateNow() => Rotate();
+
     private static bool Rotate()
     {
         if (_deck == null || Shepherd.IsMole(_wildcard))
@@ -101,14 +88,11 @@ internal static partial class Jobs
         if (now < _rotationAt)
             return false;
         var last = _assigned[_wildcard];
-        if (last == Job.Puppeteer)
-            Puppet.Release();
-        if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
+        if (Projection.Busy(_wildcard))
             return false;
         EndStruggle(_wildcard);
         var skill = _deck.Next();
         _assigned[_wildcard] = skill;
-        PrepareEnergy(_wildcard, skill);
         _rotationAt = now + RoleRuntime.HostNumber(Job.Wildcard, Wildcard.Rotation);
         return true;
     }
@@ -119,12 +103,9 @@ internal static partial class Jobs
         if (former is ulong previous)
         {
             // 同帧死去又被换掉的内鬼，死亡时还没有恢复原职业。
-            FirstLife.CheckDeath();
             EndStruggle(previous);
         }
         EndStruggle(id);
-        if (Energy.TryGetValue((id, Assigned(id)), out var energy))
-            energy.End(Time.time);
     }
 
     internal static Job Assigned(ulong id) =>
@@ -139,19 +120,14 @@ internal static partial class Jobs
 
     public static bool Use(RatController rat) => TryUse(rat);
 
-    // 延迟到达的请求不能等冷却结束后才生效。实际施放仍以房主收到请求的时间起算。
-    internal static bool UsePuppet(RatController rat, PuppetRequest request) =>
-        rat && rat.IsServer && rat.IsSpawned && rat.NetworkObjectId == request.Actor && _cooldowns != null &&
-        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, request);
-
-    private static bool TryUse(RatController rat, PuppetRequest? prop = null)
+    private static bool TryUse(RatController rat)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
             Duel.Contains(rat) || Gamble.Contains(rat))
             return false;
         ulong id = Plugin.Seat(rat);
         // 归位或借尸交还控制后，鼠身的 Update 可能又读到同一次嘲讽。
-        if (rat.ControllingClientIdVar.Value != rat.OwnerClientId || _spiritReturn == (id, Time.frameCount))
+        if (rat.ControllingClientIdVar.Value != rat.OwnerClientId)
             return false;
         var job = Assigned(id);
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
@@ -159,46 +135,16 @@ internal static partial class Jobs
         if (RotationDue(id))
             return false;
         var role = RoleRuntime.Of(job);
-        // 被抱时只认原版嘲讽。披物请求不能再算一次挣扎。
+        // 被登记职业接管按键后，拉扯由 RoleRuntime 统一处理。
         if (rat.IsHeldByChef)
-            return !prop.HasValue &&
-                (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
+            return (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
         // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
         if (role != null || job == Job.None || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
             return false;
-        // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
-        if (prop.HasValue && job != Job.Puppeteer)
-            return false;
-        if (Energy.TryGetValue((id, job), out var energy))
-        {
-            if (energy.Active || !energy.CanStart(Time.time) || !RatStatus.Free(rat) || !Projection.TryLeave(rat))
-                return false;
-            // The same F press can still be visible after switching to the ghost.
-            _recallAfter = Time.time + .3f;
-            return energy.Begin(Time.time);
-        }
-        if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
-            return !prop.HasValue && Puppet.Uncover();
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
-            Job.Puppeteer => Puppet.TryStart(rat, prop),
             _ => false
         });
-    }
-
-    public static bool Return(ulong id, bool afterlife = false)
-    {
-        Reservoir energy = null;
-        if (afterlife)
-        {
-            if (!Projection.TryRevive(id))
-                return false;
-        }
-        else if (Time.time < _recallAfter || !Energy.TryGetValue((id, Job.Medium), out energy) ||
-            !energy.Active || energy.Expired(Time.time) || !Projection.TryReturn(id))
-            return false;
-        _spiritReturn = (id, Time.frameCount);
-        return afterlife || energy.End(Time.time);
     }
 
     public static bool Tick()
@@ -211,18 +157,6 @@ internal static partial class Jobs
         changed |= GoalLock.Tick();
         changed |= ServiceTask.Tick();
         changed |= ChefSkills.Tick();
-        foreach (var pair in Energy)
-        {
-            var energy = pair.Value;
-            if (!energy.Active)
-                continue;
-            bool expired = energy.Expired(Time.time);
-            if (!expired && Projection.Spirit && Projection.Body.RatStateVar.Value != RatController.RatState.Dead)
-                continue;
-            Projection.End(expired);
-            changed |= energy.End(Time.time);
-        }
-        changed |= FirstLife.CheckDeath();
         changed |= Rotate();
         // 排在换招和策反后面，换走的职业当帧就收尾。
         changed |= RoleRuntime.Tick();
@@ -355,30 +289,18 @@ internal static partial class Jobs
             result.GripLock = Mathf.Max(Capture.BlockSecondsLeft(id), Recall.Left(result.Actor, now));
             result.EscapeLock = EscapeLock;
         }
-        else if (player is GhostController ghost && ghost != Projection.Spirit)
-            result.Job = RoleRuntime.AsGhost(id) ?? FirstLife.Skill(ghost);
-        else if (player is RatController || player == Projection.Spirit)
+        else if (player is GhostController)
+        {
+            result.Job = RoleRuntime.AsGhost(id) ?? Job.Ghost;
+            if (player == Projection.Spirit && _deck != null && id == _wildcard)
+                result.RotationAt = _rotationAt;
+        }
+        else if (player is RatController)
         {
             // 开局名单以外的鼠没有职业，仍须收到敲锅预警与厨师隐身状态。
             result.Job = Assigned(id);
             if (result.Job != Job.Mole && _deck != null && id == _wildcard)
                 result.RotationAt = _rotationAt;
-            if (Energy.TryGetValue((id, result.Job), out var energy))
-            {
-                result.Energy = energy.Left(Time.time);
-                result.Wait = energy.Wait(Time.time);
-                if (energy.Active)
-                    result.BoostUntil = now + result.Energy;
-                else
-                    result.Cooldown = energy.Cooldown(Time.time);
-            }
-            else
-            {
-                result.Cooldown = Cooldowns.Duration(result.Job);
-                result.Wait = _cooldowns.Wait(result.Job, id, now);
-                if (result.Job == Job.Puppeteer && player is RatController puppeteer)
-                    result.BoostUntil = Puppet.BoostUntil(puppeteer);
-            }
             if (result.BoostUntil > 0 && player is RatController rat &&
                 (Duel.Contains(rat) || RatStatus.CageBlocks(rat, result.Job)))
                 result.BoostUntil = 0;
@@ -399,6 +321,13 @@ internal static partial class Jobs
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
         RoleRuntime.Write(id, ref result);
+        // 傀儡师的脱身加速独立于伪装持续：替身或原物被抓后伪装已收招，揭碗时伪装仍在继续，两处都由 Puppet 记截止时刻。
+        if (result.Job == Job.Puppeteer && player is RatController puppeteer)
+        {
+            result.BoostUntil = Puppet.BoostUntil(puppeteer);
+            if (result.BoostUntil > 0 && (Duel.Contains(puppeteer) || RatStatus.CageBlocks(puppeteer, result.Job)))
+                result.BoostUntil = 0;
+        }
         // 格斗家爆发和挣脱各自计时：被抱时给本人显示挣脱冷却与厨师免疫，松手后回到爆发冷却。
         if (result.Job == Job.Fighter && player is RatController held && held.IsHeldByChef)
         {

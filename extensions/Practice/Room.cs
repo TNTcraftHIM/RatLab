@@ -390,19 +390,6 @@ public sealed class Room : BaseUnityPlugin
             Retry();
             return;
         }
-        // 试射室只用左键。失败回场后原枪已恢复实弹，空手才能走正式召回入口。
-        if (Trial == ChefTrial.Duel && DuelLab.Finished && !DuelLab.Won && !DuelLab.Stunned &&
-            DuelLab.Gun && LocalView.CanRecallGun(Exercises.Chef) && LocalView.ActionPressed())
-            TryChefSkill();
-        // 首死技能取决于这具幽灵的个人帧。百变鼠在死亡后仍可能轮换能力。
-        if (Trial == ChefTrial.None && (Current == Course.Listening || Projection.Active || LocalView.Afterlife) &&
-            LocalView.ActionPressed())
-        {
-            if (Current == Course.Listening)
-                TryChefSkill();
-            else if (ReturnSpirit(localClientId))
-                Refresh();
-        }
         if (input.GetKeyDown(Key.G))
             Assist(Key.G);
         else if (input.GetKeyDown(Key.T))
@@ -801,9 +788,28 @@ public sealed class Room : BaseUnityPlugin
         }
     }
 
+    internal static bool Afterlife => GameManager.instance &&
+        GameManager.instance.GetControlledPlayerController() is GhostController ghost &&
+        LocalView.TryGetActorFrame(ghost, out var state) && state.Job is Job.Medium or Job.Tarot && state.BoostUntil == 0;
+
+    internal static bool PressMedium()
+    {
+        var before = GameManager.instance.GetControlledPlayerController();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Medium));
+        if (GameManager.instance.GetControlledPlayerController() == before)
+            return false;
+        Exercises.FollowControlledRat();
+        return true;
+    }
+
     internal static bool ReturnSpirit(ulong owner)
     {
-        if (!Jobs.Return(owner, LocalView.Afterlife))
+        if (GameManager.instance.GetControlledPlayerController() is not GhostController ghost ||
+            ghost.OwnerClientId != owner)
+            return false;
+        Session.Wire.Press(new RolePress(RoleKeys.Of(Job.Medium), ghost.NetworkManager.ServerTime.Time,
+            ghost.FirstPersonCameraPosition.position, ghost.FirstPersonCameraPosition.forward, 0));
+        if (GameManager.instance.GetControlledPlayerController() == ghost)
             return false;
         Exercises.FollowControlledRat();
         return true;
@@ -967,7 +973,7 @@ public sealed class Room : BaseUnityPlugin
         if (!Round.Active || TrainingRules.KitchenCourse(Current) || GamblerLesson && !Exercises.Chef.IsControlled)
             return false;
         var role = RoleRuntime.Of(ChefSkills.Assigned(Exercises.Chef.OwnerClientId));
-        if (!(role != null ? RoleRuntime.TryPracticeChefPress(Exercises.Chef, role) : ChefSkills.Begin(Exercises.Chef)))
+        if (role == null || !RoleRuntime.TryPracticeChefPress(Exercises.Chef, role))
             return false;
         Refresh();
         return true;
@@ -1180,7 +1186,9 @@ public sealed class Room : BaseUnityPlugin
                 PracticeHud.DrawRestaurant();
             return;
         }
-        LocalView.SendAimed();
+        // 试射室只用左键，失败后才放开召回。
+        if (Trial != ChefTrial.Duel || DuelLab.CanRecall)
+            LocalView.SendAimed();
         if (BowlRound.Enabled)
         {
             PracticeHud.Hide();

@@ -105,7 +105,7 @@ internal static partial class RoleRuntime
     // ---- 房主 ----
 
     // 抽签定下来就锁数值，之后房主再调设置不影响本局。练习房或定向开局指派的职业也自带一份数值。
-    internal static void Begin(IDictionary<ulong, Job> rats, IDictionary<ulong, ChefStyle> chefs)
+    internal static void Begin(IDictionary<ulong, Job> rats, IDictionary<ulong, ChefStyle> chefs, bool allRats = false)
     {
         End();
         Seats.AddRange(rats.Keys.Select(id => (id, RoleSide.Rats)));
@@ -127,7 +127,7 @@ internal static partial class RoleRuntime
             if (Of(style) is { } role)
                 assigned.Add(role);
         foreach (var role in Roles.All)
-            if (Offers(role) || assigned.Contains(role))
+            if (Offers(role) || assigned.Contains(role) || (allRats && role.Side == RoleSide.Rats))
                 Sheets.Add(RoleSheet.FromSettings(role, cooldown));
     }
 
@@ -256,9 +256,13 @@ internal static partial class RoleRuntime
         var life = Life(id);
         if (body)
         {
-            bool dead = RatStatus.Dead(body);
-            life.See(dead, Runs.TryGetValue((id, RoleSide.Rats), out var run) ? run.Role : null,
-                dead ? body as GhostController : null, client);
+            bool replaced = false;
+            bool waiting = body is GhostController ghost && Projection.WaitingDeath(ghost, out replaced);
+            if (replaced)
+                life.Spend();
+            bool dead = !waiting && RatStatus.Dead(body);
+            var role = Shepherd.IsMole(id) ? null : Runs.TryGetValue((id, RoleSide.Rats), out var run) ? run.Role : null;
+            life.See(dead, role, dead ? body as GhostController : null, client);
         }
         else
             life.SeeClient(client);
@@ -290,7 +294,9 @@ internal static partial class RoleRuntime
             // 死亡动画和换身体之间有几帧没有身体，等新身体到了再接着算。
             if (Runs.TryGetValue(Seats[i], out var run) && run.Player is { } body)
                 changed |= run.Tick(Round.SituationOf(body), RatStatus.Stunned(body) ||
-                    Round.OccupiedByOther(body, run) || RatStatus.PulledAway(body));
+                    Round.OccupiedByOther(body, run));
+        if (changed && match == _match)
+            changed |= SeeDeaths();
         return changed;
     }
 
@@ -340,6 +346,8 @@ internal static partial class RoleRuntime
             used = Jobs.Pull(rat);
         if (used && match == _match)
         {
+            if (side == RoleSide.Rats && active && !run.Active && Jobs.RotationDue(sender) && Jobs.RotateNow())
+                Assign(sender, side);
             if (tug)
                 Plugin.RefreshHeld(rat, holder);
             else
@@ -366,6 +374,15 @@ internal static partial class RoleRuntime
     // 放开 Ghost 的职业，首次死亡以后还留着技能条，放成一次就收走。
     internal static Job? AsGhost(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) && (run.LastChance ||
         (run.Active && (run.Role.AllowWhile & Situation.Ghost) != 0)) ? Number<Job>(run.Role) : null;
+
+    internal static Job? LastChance(ulong id) => Runs.TryGetValue((id, RoleSide.Rats), out var run) &&
+        run.LastChance ? Number<Job>(run.Role) : null;
+
+    internal static void ConsumeLife(ulong id)
+    {
+        if (Lives.TryGetValue(id, out var life))
+            life.Spend();
+    }
 
     // 三个字段的意思和还没搬的职业一样，见 Frame。
     internal static void Write(ulong id, ref Frame frame)

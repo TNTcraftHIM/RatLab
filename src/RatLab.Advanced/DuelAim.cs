@@ -31,19 +31,15 @@ internal static class DuelAim
         new() { X = eye.x, Y = eye.y, Z = eye.z, Dx = aim.x, Dy = aim.y, Dz = aim.z };
 
     // 激光从按下的那一刻就画出来，碰没碰到鼠都画。返回真时才向房主请求决斗。
-    internal static bool TryRequest(ChefController chef, out DuelRequest request)
+    internal static bool TryRequest(ChefController chef, out RatController rat)
     {
-        request = default;
+        rat = null;
         if (!TryView(chef, out var view) || !Duel.CanChallenge(chef) ||
             !Ray(chef, view, out var origin, out var direction))
             return false;
-        var rat = Select(origin, direction, chef, out var end);
+        rat = Select(origin, direction, chef, out var end);
         DuelBeam.Fire(chef, end, rat);
-        if (!rat)
-            return false;
-        view.Target = rat.NetworkObjectId;
-        request = view;
-        return true;
+        return rat;
     }
 
     internal static RatController Resolve(ChefController chef, DuelRequest request)

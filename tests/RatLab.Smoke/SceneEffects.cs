@@ -66,6 +66,12 @@ internal static class DuelBeam
     internal static void Clear() { }
 }
 
+internal static class ChallengeRing
+{
+    internal static void Draw(ChefController chef) => UiProbe.ChallengeRing = chef;
+    internal static void Hide() => UiProbe.ChallengeRing = false;
+}
+
 // Observe each delivered result after the actual host draw and network dispatch.
 internal static class TarotHud
 {
@@ -220,8 +226,13 @@ internal static class ToiletSupply
 // Only the boundaries are simulated. Cooldowns and actor checks run in the real Jobs code.
 internal static class ScoutVision
 {
-    public static void Show() => UiProbe.ScoutVision = true;
-    public static void Hide() => UiProbe.ScoutVision = false;
+    public static bool Show(RatController quarry = null, GhostController spirit = null, bool? inCage = null) =>
+        UiProbe.ScoutVision = true;
+    public static void Hide()
+    {
+        Projection.ForgetClientBody();
+        UiProbe.ScoutVision = false;
+    }
 }
 
 // Capture the view request. Renderer, flashlight and scene visibility need the real game.

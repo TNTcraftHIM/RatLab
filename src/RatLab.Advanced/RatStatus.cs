@@ -97,12 +97,7 @@ internal static class RatStatus
 
     // 登记过的职业用这几项判断能不能放、要不要收招。鼠夹和守望者扣人写在这边，补进 Round.SituationOf。
     internal static Situation Situations(PlayerController player) =>
-        (PulledAway(player) ? Situation.Away : Situation.None) |
-        (player is RatController rat && Restrained(rat) ? Situation.Trapped : Situation.None);
-
-    // 还没改用 Round.Occupy 的几处。改完一处删一处。
-    internal static bool PulledAway(PlayerController player) => Duel.Fighting(player) ||
-        (player is RatController rat && (Puppet.IsShell(rat) || Projection.IsBody(rat)));
+        player is RatController rat && Restrained(rat) ? Situation.Trapped : Situation.None;
 
     internal static bool Stunned(PlayerController player) => player is RatController rat ? rat.IsStunnedOrDead() :
         player is ChefController chef && Duel.Stunned(chef);

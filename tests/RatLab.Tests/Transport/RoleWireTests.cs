@@ -100,7 +100,7 @@ public partial class SessionTests
     [Fact]
     public void EveryKindOnlyTravelsItsOwnWay()
     {
-        Message[] player = [Message.Press, Message.Send, Message.Action, Message.Report, Message.Exile, Message.Ready,
+        Message[] player = [Message.Press, Message.Send, Message.Choice, Message.Report, Message.Exile, Message.Ready,
             Message.Care, Message.Snare, Message.Cage, Message.Sight];
         Message[] host = [Message.State, Message.Tasks, Message.Numbers, Message.Effect, Message.Signal, Message.Say,
             Message.Away, Message.Gamble, Message.Card, Message.Sight];
@@ -123,7 +123,7 @@ public partial class SessionTests
         Assert.Equal(Match, Assert.Single(LocalView.Received));
         Assert.Empty(inbox.Heard);
         Assert.Empty(FieldEffects.Events);
-        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Plugin.ReportRequests);
         Assert.Empty(Plugin.ExileRequests);
         Assert.Empty(Plugin.GambleReadyRequests);
@@ -404,14 +404,14 @@ public partial class SessionTests
     }
 
     [Fact]
-    public void BuiltInAimedRolesUseTheSharedPressUntilTheyMove()
+    public void MovedAimedRolesReachTheRoleBaseUnchanged()
     {
         StartClientRound();
         SetSightClock(40);
         // 放逐者按下时没有目标，只带准星方向。
         var ring = new RolePress(RoleKeys.Of(ChefStyle.Exile), Heading(90).At, default, Heading(90).Aim, 0);
         Session.Wire.Press(Heading(90));
-        Session.RequestDuel(ChefStyle.Gunslinger, Aim);
+        Session.Wire.Press(Challenge(Aim));
         Session.Wire.Press(ring);
         Assert.All(Bus.Sent, packet => Assert.Equal((byte)Message.Press, packet.Bytes[4]));
         Assert.Equal(new[] { RoleKeys.Of(Job.Trickster), RoleKeys.Of(ChefStyle.Gunslinger), RoleKeys.Of(ChefStyle.Exile) },
@@ -428,8 +428,6 @@ public partial class SessionTests
             BitConverter.GetBytes(epoch).CopyTo(packet.Bytes, 0);
             Bus.Inject(7, packet.Bytes);
         }
-        Assert.Equal(new[] { (7ul, Aim) }, Plugin.DuelRequests);
-        // 搬完的职业不再转给旧入口。
-        Assert.Equal(new object[] { ("press", 7ul, Heading(90)), ("press", 7ul, ring) }, inbox.Heard);
+        Assert.Equal(new object[] { ("press", 7ul, Heading(90)), ("press", 7ul, Challenge(Aim)), ("press", 7ul, ring) }, inbox.Heard);
     }
 }

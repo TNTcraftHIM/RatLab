@@ -163,11 +163,6 @@ def settings_index(roster=None, rooms=None, maps=None):
     if sum(key.startswith("[Tarot] ") for key in index) != sum(key.endswith(".name") for key in faces):
         raise ValueError("Tarot probability pages must include every card exactly once")
 
-    # Echo's second strike has its own page, separate from the first strike's three sliders.
-    follow = skills.split("_follow = new[]", 1)[1].split("};", 1)[0]
-    for field, label in bindings.findall(follow):
-        add("Skills", field, *role_pages["Chefs"], roles["style.listen"][0],
-            text["page.listen-follow"], text[label])
     cooldowns, common = skills.split("_cooldowns = new[]", 1)[1].split("};", 1)
     tools = *role_pages["Chefs"], text["page.common"]
     for key, label in bindings.findall(cooldowns):

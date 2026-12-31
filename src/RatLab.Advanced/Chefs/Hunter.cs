@@ -1,4 +1,3 @@
-using System.Globalization;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
@@ -33,12 +32,6 @@ internal sealed class Hunter : RoleLogic
     internal static int PressurePerRat => (int)RoleRuntime.Number(ChefStyle.Hunter, Pressure);
     internal static double ReportInterval => RoleRuntime.Number(ChefStyle.Hunter, Interval);
     internal static double MarkerSeconds => RoleRuntime.Number(ChefStyle.Hunter, Marker);
-
-    internal static string FormatTip(RoleSheet sheet, string row, string text) =>
-        row == "hunter.tip" && sheet.Role == RoleRuntime.Of(ChefStyle.Hunter)
-            ? string.Format(CultureInfo.InvariantCulture, text,
-                (2 * sheet.Of(Interval)).ToString("0.##", CultureInfo.InvariantCulture))
-            : text;
 
     protected override bool OnUse(in RoleUse use)
     {

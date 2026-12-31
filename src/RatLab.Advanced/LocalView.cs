@@ -20,9 +20,6 @@ internal static class LocalView
     internal static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
     private static float FrameAge => Time.unscaledTime - _receivedAt;
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
-    internal static bool Afterlife => HasRoles && _state.Job is Job.Medium or Job.Tarot && _state.BoostUntil == 0 &&
-        GameManager.instance.GetControlledPlayerController() is GhostController ghost && Matches(ghost);
-    internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
     internal static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&
@@ -278,7 +275,10 @@ internal static class LocalView
             (me is GhostController ghost && StartsAltar(ghost)))
             return;
         bool held = me is RatController { IsHeldByChef: true } && RoleGate.TakesTug(role);
-        bool active = _state.BoostUntil > me.NetworkManager.ServerTime.Time;
+        // 傀儡师的 BoostUntil 是脱身加速，伪装本身看当前是否披着物品或替身，冷却或钻碗时仍可再按揭开。
+        bool active = _state.Job == Job.Puppeteer
+            ? me is RatController wearer && (Puppet.IsActor(wearer) || Puppet.IsPropActor(wearer))
+            : _state.BoostUntil > me.NetworkManager.ServerTime.Time;
         if (held || active || (RoleRuntime.Blocked(role, me) == Situation.None && (role.OwnCooldown || _state.Wait <= FrameAge)))
             RoleRuntime.Press(role);
         else if (role.Side == RoleSide.Chef)
@@ -294,54 +294,6 @@ internal static class LocalView
                 if (action is Pentagram altar && altar && altar.CanBeInteractedBy(ghost))
                     return true;
         return false;
-    }
-
-    internal static bool CanRecallGun(ChefController chef) =>
-        !ChefChoice.Pending && Duel.CanRecall(chef) && !chef.GetCurrentInteractable();
-
-    public static bool ActionPressed()
-    {
-        if (!AcceptInput)
-            return false;
-
-        if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
-        {
-            var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
-            if (!Matches(ghost) || !ghost.CanControlCharacter())
-                return false;
-            if (!Afterlife)
-                return true; // 主动离体的通灵师发普通归位请求。
-            return !StartsAltar(ghost) && Projection.VesselFor(ghost);
-        }
-
-        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || RoleRuntime.Of(_state.Style) != null)
-            return false;
-
-        if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
-            !Matches(chef) || Duel.Stunned(chef) || !chef.CanControlCharacter())
-            return false;
-
-        bool pressed = InputController.instance.GetSprintStarted();
-        // 激光还亮着就等于这一发没打完，再按不算。
-        if (_state.Style == ChefStyle.Gunslinger && DuelBeam.Lit)
-            return false;
-        if (!pressed)
-            return false;
-        bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
-        bool ready = _state.Style switch
-        {
-            ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
-            _ => !chef.IsHoldingItem
-        };
-        // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。
-        bool cooling = gunRecall ? _state.GunRecallUntil > chef.NetworkManager.ServerTime.Time :
-            _state.Wait > FrameAge;
-        if (!ready || cooling)
-        {
-            NativeHud.Denied();
-            return false;
-        }
-        return true;
     }
 
     public static void Draw()

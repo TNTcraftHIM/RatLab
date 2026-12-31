@@ -1,0 +1,21 @@
+key	Chinese (Simplified)	English
+medium	通灵师	Medium
+medium.use	空手按 {key} 灵魂离体，飞回紫色的原身再按一次归位	Press {key} empty-handed to leave your body. Fly back to the purple body and press again to return.
+medium.tip	靠近青绿色的鼠尸按 {key}，就换成那具身体，原来的会死	Press {key} by a teal corpse to take that body instead. Your old one dies.
+medium.note	离体时原身躺在原地，太久没回去就会死。第一次死后，还能借别的鼠的尸体复活一次。	Your body lies where you left it and dies if you stay out too long. After your first death, you can revive once in another rat's corpse.
+medium.reserve	离体储备（秒）	Spirit reserve (s)
+medium.rest	离体回充等待（秒）	Spirit refill delay (s)
+medium.refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
+medium.action	离体	Leave body
+medium.last-action	借尸还魂	Second life
+medium.ready	离体后，紫色是原身，青绿色是可借的鼠尸	Once out, your body is purple. Teal corpses can be possessed.
+medium.possess	按 {key} 借尸，原身死亡	Press {key} to possess a corpse. Your old body dies.
+medium.rise	按 {key} 还魂	Press {key} to return to life.
+medium.seek	靠近另一只鼠的尸体	Move near another rat's corpse.
+medium.lost	身体已失去联系	You've lost contact with your body.
+medium.held	原身被抱走，暂不能归位 · 相距 {distance} 米	The chef has your body. You can't return · {distance} m away
+medium.far	回到紫色原身（{distance} 米）或借青绿色鼠尸，超时会死	Reach your purple body ({distance} m) or a teal corpse, or you die.
+medium.blocked	有东西挡着，绕过去再归位	Path blocked. Go around to reach your body.
+medium.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
+medium.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.
+medium.return	回到身体里	Return to your body.

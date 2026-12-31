@@ -34,7 +34,7 @@ internal static partial class Session
                 return;
             if (_host)
             {
-                OnSend(_network.LocalClientId, role, code, data);
+                Inbox?.OnSend(_network.LocalClientId, role, code, data);
                 return;
             }
             using var packet = Packet(Message.Send, sizeof(ulong) + sizeof(byte) + data.Length);
@@ -133,73 +133,11 @@ internal static partial class Session
     }
 
     // 下面这一段是还没搬的自带职业的适配。按键改成和别人一样的请求，到了房主那边再转给原来的入口。
-    // 搬完的职业还用着旧枚举里的编号，所以搬一个就要删掉它在 OnPress、OnSend 里的那一支和对应的 Request 方法，按键才会到 Inbox。
-    private const byte Shot = 1;
-
+    // 搬完的职业还用着旧枚举里的编号，所以搬一个就要删掉它在 OnPress 里的那一支和对应的 Request 方法，按键才会到 Inbox。
     private static void OnPress(ulong sender, in RolePress press)
     {
         ulong target = press.TargetPlusOne - 1;
-        switch (RoleKeys.Job(press.Role))
-        {
-            case Job.Puppeteer when press.TargetPlusOne != 0:
-                Plugin.RequestPuppet(sender, new PuppetRequest
-                {
-                    Target = target,
-                    At = press.At,
-                    X = press.Eye.x,
-                    Y = press.Eye.y,
-                    Z = press.Eye.z,
-                    Dx = press.Aim.x,
-                    Dy = press.Aim.y,
-                    Dz = press.Aim.z
-                });
-                return;
-        }
-        if (RoleKeys.Style(press.Role) == ChefStyle.Gunslinger)
-            Plugin.RequestDuel(sender, new DuelRequest
-            {
-                Target = press.TargetPlusOne == 0 ? 0 : target,
-                X = press.Eye.x,
-                Y = press.Eye.y,
-                Z = press.Eye.z,
-                Dx = press.Aim.x,
-                Dy = press.Aim.y,
-                Dz = press.Aim.z
-            });
-        else
-            Inbox?.OnPress(sender, press);
-    }
-
-    private static void OnSend(ulong sender, ulong role, byte code, byte[] data)
-    {
-        if (RoleKeys.Style(role) != ChefStyle.Gunslinger)
-        {
-            Inbox?.OnSend(sender, role, code, data);
-            return;
-        }
-        var request = RoleData.Read<DuelRequest>(data);
-        if (code == Shot && request.Valid)
-            Plugin.RequestDuel(sender, request);
-    }
-
-    // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
-    public static void RequestPuppet(PuppetRequest request)
-    {
-        if (!_host)
-            Wire.Press(new RolePress(RoleKeys.Of(Job.Puppeteer), request.At, new Vector3(request.X, request.Y, request.Z),
-                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
-    }
-
-    // 挑战是一次按键，决斗里的每一枪是另外的操作。
-    public static void RequestDuel(ChefStyle style, DuelRequest request)
-    {
-        if (!Roles || !request.Valid)
-            return;
-        if (request.Shot == 0)
-            Wire.Press(new RolePress(RoleKeys.Of(style), _network.ServerTime.Time, new Vector3(request.X, request.Y, request.Z),
-                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
-        else
-            Wire.Send(RoleKeys.Of(style), Shot, RoleData.Pack(request));
+        Inbox?.OnPress(sender, press);
     }
 
     private static List<RoleValues> ReadNumbers(FastBufferReader reader)

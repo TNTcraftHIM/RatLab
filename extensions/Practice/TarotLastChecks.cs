@@ -39,7 +39,7 @@ internal static partial class RoomChecks
         Check($"{stage} the original corpse yields one owned ghost and the correct final draw prompt",
             Projection.IsCorpse(dead) && !dead.IsControlled && !Projection.Active && AfterlifeGhostCount() == 1 &&
             ghost && ghost.IsSpawned && ghost.IsControlled && ghost.OwnerClientId == dead.OwnerClientId &&
-            Jobs.State(ghost).Job == expected && LocalView.Afterlife == first &&
+            Jobs.State(ghost).Job == expected && Room.Afterlife == first &&
             LocalView.TryGetActorFrame(ghost, out var shown) && shown.Job == expected &&
             HunterLabel(Words.Cards["tarot.last-action"]) == first);
     }
@@ -125,7 +125,7 @@ internal static partial class RoomChecks
                 int ticket = revive ? 1 : 2;
                 int seed = LastDrawSeed(ticket);
                 var from = ghost.CharacterController.transform.position;
-                Check($"{stage} the ghost carries real cheese away from its corpse", seed > 0 && LocalView.Afterlife &&
+                Check($"{stage} the ghost carries real cheese away from its corpse", seed > 0 && Room.Afterlife &&
                     ghost.HeldObject == item && item.HeldBy == ghost && Vector3.Distance(origin, from) > .6f);
                 if (_failed != 0)
                     yield break;
@@ -156,7 +156,7 @@ internal static partial class RoomChecks
                     ghost && ghost.IsSpawned && ghost.IsControlled && Jobs.State(ghost).Job == Job.Ghost &&
                     result.Partner == 0 && AfterlifeGhostCount() == 1 && ghost.HeldObject == item && item.HeldBy == ghost;
                 Check($"{stage} final face, held item and actual controlled body agree", Once() && Outcome() &&
-                    Projection.IsCorpse(dead) && !LocalView.Afterlife && !HunterLabel(Words.Cards["tarot.last-action"]) &&
+                    Projection.IsCorpse(dead) && !Room.Afterlife && !HunterLabel(Words.Cards["tarot.last-action"]) &&
                     LastFace(copy, result.Card, false));
                 TarotPicture(stage);
                 yield return HubKey(Key.F);

@@ -64,37 +64,6 @@ internal sealed class SkillOptions
         PoisonSeconds = new Slider(config, nameof(Plugin.PoisonSeconds), "trap.poison-seconds", PoisonClock.DefaultSeconds,
             PoisonClock.Range, 1);
 
-        _rats[Job.Puppeteer] = new[]
-        {
-            Bind(nameof(Tuning.PuppetCost), "skill.mask-cost",
-                _values.PuppetCost, SkillRanges.PuppetCost, n => _values.PuppetCost = n),
-            Bind(nameof(Tuning.PuppetDrainTenths), "skill.mask-drain",
-                _values.PuppetDrainTenths, SkillRanges.PuppetDrainTenths, n => _values.PuppetDrainTenths = n, 10),
-            Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
-                _values.PuppetCd, SkillRanges.PuppetCd, n => _values.PuppetCd = n)
-        };
-        _rats[Job.Medium] = new[]
-        {
-            Bind(nameof(Tuning.Spirit), "skill.spirit",
-                _values.Spirit, SkillRanges.Spirit, n => _values.Spirit = n),
-            Bind(nameof(Tuning.SpiritRest), "skill.spirit-rest",
-                _values.SpiritRest, SkillRanges.SpiritRest, n => _values.SpiritRest = n),
-            Bind(nameof(Tuning.SpiritRecharge), "skill.spirit-refill",
-                _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
-        };
-
-        _chefs[ChefStyle.Gunslinger] = new[]
-        {
-            Bind(nameof(Tuning.DuelSeconds), "skill.duel-time",
-                _values.DuelSeconds, SkillRanges.DuelSeconds, n => _values.DuelSeconds = n),
-            Bind(nameof(Tuning.DuelShots), "skill.duel-shots",
-                _values.DuelShots, SkillRanges.DuelShots, n => _values.DuelShots = n),
-            Bind(nameof(Tuning.DuelStunTenths), "skill.duel-stun",
-                _values.DuelStunTenths, SkillRanges.DuelStunTenths, n => _values.DuelStunTenths = n, 10),
-            Bind(nameof(Tuning.GunRecallCd), "skill.gun-recall-cd",
-                _values.GunRecallCd, SkillRanges.GunRecallCd, n => _values.GunRecallCd = n)
-        };
-
         _cooldowns = new[]
         {
             Bind(nameof(Tuning.ChefCd), "skill.chef-cd",
@@ -138,12 +107,7 @@ internal sealed class SkillOptions
 
     internal void Chef(Panel panel, ChefStyle style)
     {
-        string key = Words.ChefNoteKey(style);
-        panel.Note(style switch
-        {
-            ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),
-            _ => Text.Label(key)
-        });
+        panel.Note(Text.Label(Words.ChefNoteKey(style)));
         Page(panel, _chefs[style]);
     }
 

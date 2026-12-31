@@ -50,15 +50,7 @@ internal static partial class RoomChecks
                 Jobs.State(r).MoleOwnerPlusOne == 0) && GameManager.instance.InTestModeVar.Value);
     }
 
-    private static bool HunterShift() => HunterShift(out _);
-
-    private static bool HunterShift(out bool pressed)
-    {
-        DrillInput.PressSprint = true;
-        pressed = LocalView.ActionPressed();
-        DrillInput.PressSprint = false;
-        return pressed && Room.TryChefSkill();
-    }
+    private static bool HunterShift() => Room.TryChefSkill();
 
     private static bool HunterLabel(string text)
     {
@@ -664,11 +656,11 @@ internal static partial class RoomChecks
             $"{mark.Actor}@{ReportPoint(mark):F3} d2={(ReportPoint(mark) - origin).sqrMagnitude:F6}"));
         Room.Trace($"Shepherd before Shift frame={Time.frameCount} origin={origin:F3} grounded={chef.CharacterController.isGrounded} " +
             $"marks={candidates} chosen={firstSafe.Kind}/{firstSafe.Actor} expected={destination:F3}");
-        bool jumped = HunterShift(out bool pressed);
+        bool jumped = HunterShift();
         var actualPoint = cook.position;
         float moved = Vector3.Distance(actualPoint, origin);
         float error = Vector3.Distance(actualPoint, destination);
-        Room.Trace($"Shepherd after Shift frame={Time.frameCount} pressed={pressed} jumped={jumped} " +
+        Room.Trace($"Shepherd after Shift frame={Time.frameCount} jumped={jumped} " +
             $"actual={actualPoint:F3} moved={moved:F4} error={error:F4} held={chef.IsHoldingItem} until={Jobs.State(chef).BoostUntil:F4}");
         Check("Shift moves only the chef near the closest safe reported position",
             firstSafe.Kind == EffectKind.Echo && jumped && moved > .45f && error < .05f && !chef.IsHoldingItem);
