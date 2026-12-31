@@ -57,6 +57,6 @@ internal static partial class Exercises
         var state = Jobs.State(Rat);
         if (state.Wait > 0 || state.EscapeLock > 0)
             return (Room.Lessons.Prompt("struggle.cooldown", taunt), hint);
-        return (Room.Lessons.Prompt("struggle.escape", taunt, Struggle.Required), hint);
+        return (Room.Lessons.Prompt("struggle.escape", taunt, Fighter.EscapePresses), hint);
     }
 }

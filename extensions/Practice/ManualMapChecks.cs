@@ -55,7 +55,7 @@ internal static partial class RoomChecks
                 Check("giant feast keeps both tables and the catwalk solid", NativeColossalBanquet.Active &&
                     tables && tables.childCount == 2 && Solid(tables.GetChild(0)) && Solid(tables.GetChild(1)) &&
                     Solid(Group(NativeColossalBanquet.CatwalkGroupName)) &&
-                    table && Near(table.transform.position, new Vector3(14.4f, 1.13f, 5f)));
+                    table && Near(table.transform.position, new Vector3(14.4f, 1.13f, 4.9f)));
                 break;
             case 22:
                 var ceiling = Group(NativeMirrorHall.CeilingGroupName);

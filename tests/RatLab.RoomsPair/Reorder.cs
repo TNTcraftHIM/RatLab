@@ -167,7 +167,7 @@ public sealed partial class TrioProbe
         At(longTable, layout == 4 ? new(10.411f, .629f, .714f) :
             LongTableMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
         At(table, layout == 4 ? new(12.60f, 1.13f, -6.205f) :
-            layout is 15 or 16 or 21 ? new(14.40f, 1.13f, 5.00f) :
+            layout is 15 or 16 or 21 ? new(14.40f, 1.13f, 4.90f) :
             layout == 22 ? new(8.03f, 1.13f, 7.25f) :
             layout is 8 or 9 ? new(11.65f, 1.13f, 4.895f) :
             LongTableMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));

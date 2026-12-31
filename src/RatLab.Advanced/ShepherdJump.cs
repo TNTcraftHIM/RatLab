@@ -9,7 +9,9 @@ namespace RatLab.Advanced;
 internal static class ShepherdJump
 {
     internal static float Seconds => Tuning.Current.MoleSwapTenths / 10f;
-    internal static float MarkerSeconds => Math.Max(3f, Math.Max(Seconds, Listen.MarkerSeconds));
+    // 循声者本局没开时没有它的数值表，只取 3 秒和传送时限中的较大者。
+    internal static float MarkerSeconds => Math.Max(3f, Math.Max(Seconds,
+        RoleRuntime.SheetFor(RoleRuntime.Of(ChefStyle.Listen)) is { } echo ? echo.Of(EchoChef.Marker) : 0f));
     private static readonly List<(ulong Actor, Vector3 Point)> Marks = new();
     private static ChefController _chef;
     private static RatController _mole;

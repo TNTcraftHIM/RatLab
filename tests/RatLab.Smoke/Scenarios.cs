@@ -160,9 +160,9 @@ internal static partial class Scenarios
     }
 
     // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
-    // and 27 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    // and 26 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 27 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 26 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.
@@ -1321,7 +1321,7 @@ internal static partial class Scenarios
         sent = Bus.Sent.Count;
         Bus.Inject(Chef.OwnerClientId, BitConverter.GetBytes(previous).Concat(new byte[] { (byte)Message.Action, 0 }).ToArray());
         Require(_epoch != previous && Bus.Sent.Count == sent, "re-enabling advanced rejects the old chef command");
-        Request(Chef.OwnerClientId, 0);
+        PressListen(Chef.OwnerClientId);
         Require(Last(Chef).Cue == Cue.Windup, "the new chef command is accepted");
     }
 
@@ -1381,9 +1381,9 @@ internal static partial class Scenarios
         int before = Bus.Sent.Count;
         Chef.transform.position = new Vector3(20);
         Chef.CharacterController.transform.position = new Vector3(1);
-        Request(2, 0);
+        PressListen(2);
         Chef.OwnerClientId = 22;
-        Request(4, 0);
+        PressListen(4);
         Require(Bus.Sent.Count == before, "rats and mismatched chef owners cannot listen");
         Tick(2);
         Require(Bus.Sent.Skip(before).All(m => m.Id != 4) && Bus.Sent.Skip(before).Any(m => m.Id == 1),
@@ -1394,7 +1394,7 @@ internal static partial class Scenarios
             "restored ownership permits the next snapshot without a stale skill");
         before = Bus.Sent.Count;
         Other.Grab(Chef);
-        Request(4, 0);
+        PressListen(4);
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
         Require(Bus.Sent.Count == before, "a chef with occupied hands cannot start listening");
 
@@ -1408,7 +1408,7 @@ internal static partial class Scenarios
         Scout.CharacterController.transform.position = new Vector3(11);
         Other.CharacterController.transform.position = new Vector3(-100, 2, -3);
         Fighter.SyncedVelocity.Value = Scout.SyncedVelocity.Value = Other.SyncedVelocity.Value = new Vector3(2);
-        Request(4, 0);
+        PressListen(4);
         Require(Last(4).Cue == Cue.Windup && Last(4).Sequence == 1 && Last(4).Wait == 30f,
             "an empty-handed remote chef can listen beside the cage");
         Draw();
@@ -1833,8 +1833,8 @@ internal static partial class Scenarios
         var captive = Game.RatControllers[2];
         host.CharacterController.transform.position = new Vector3(0);
         var held = host.HoldCheese(722);
-        InputController.instance.sprint = true;
-        Tick(61.1f);
+        Time.time = 61.1f;
+        PressShift();
         Require(UiProbe.Denials == 1 && Last(host).Wait == 0, "local Shift denied while holding cheese");
         held.Drop(host);
 
@@ -1843,8 +1843,8 @@ internal static partial class Scenarios
         hidden.CharacterController.transform.position = captive.CharacterController.transform.position = new Vector3(31);
         hidden.EnteredObject = new RatEnterable();
         captive.caged = true;
-        InputController.instance.sprint = true;
-        Tick(61.2f);
+        Time.time = 61.2f;
+        PressShift();
         Draw();
         Require(Almost(UiProbe.Wait, 30) && UiProbe.Sequence == 1 && UiProbe.Hud == "match/Chef/Windup/500" &&
             Last(4).Cue == Cue.Windup, "the host can listen at the cage and ordinary rats also receive a warning");
@@ -1860,12 +1860,12 @@ internal static partial class Scenarios
             "stationary or vertical movement can foil listening for the whole scan");
         Require(Almost(Last(host).Wait, 26.95f), "a miss spends the full primary cooldown from the warning");
         Tick(91);
-        InputController.instance.sprint = true;
-        Tick(91.1f);
+        Time.time = 91.1f;
+        PressShift();
         Require(Last(host).Wait > 0 && UiProbe.Denials == 2, "the chef cannot bypass the thirty-second cooldown");
         Tick(91.5f);
-        InputController.instance.sprint = true;
-        Tick(91.6f);
+        Time.time = 91.6f;
+        PressShift();
         Draw();
         Require(Almost(UiProbe.Wait, 30) && UiProbe.Sequence == 2, "the listener can spend again after thirty seconds");
         near.NetworkObjectId += 1000;
@@ -1886,8 +1886,8 @@ internal static partial class Scenarios
         captive.PressTaunt();
         int before = Bus.Sent.Count;
         int echoes = UiProbe.Echoes;
-        InputController.instance.sprint = true;
-        Tick(122.1f);
+        Time.time = 122.1f;
+        PressShift();
         Require(Last(3).Job == Job.Scout && Last(3).BoostUntil > Time.time && Last(3).Cue == Cue.Windup,
             "a scanning scout receives the same warning as other rats");
         Tick(122.75f);
@@ -1902,8 +1902,8 @@ internal static partial class Scenarios
         Require(Last(host).Cue == Cue.Heard && Last(4).Cue == Cue.Quiet && UiProbe.Echoes == echoes + 3,
             "the follow-up stays available after listening without creating another marker");
         Tick(155);
-        InputController.instance.sprint = true;
-        Tick(155.1f);
+        Time.time = 155.1f;
+        PressShift();
         Draw();
         Require(UiProbe.Sequence == 4 && UiProbe.Hud == "match/Chef/Windup/500", "fourth listen is available");
     }
@@ -1923,8 +1923,7 @@ internal static partial class Scenarios
         Tick(401);
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         int before = Bus.Sent.Count;
-        InputController.instance.sprint = true;
-        Tick(402);
+        PressShift(402);
         CheckCast(before, EffectKind.Scarecrow, Chef);
         var host = Last(Chef);
         Require(UiProbe.Doubles == 1 && host.Wait == 25 && host.Cooldown == 25 && host.Cue == Cue.None,
@@ -2139,9 +2138,9 @@ internal static partial class Scenarios
             denial.Cast.Z == 0 && denial.Cast.Yaw == 0 && UiProbe.Moves == 1,
             "only the remote chef receives the denial, without a location or a rat identity");
         door.StartInteract(Chef);
-        Request(4, 0);
+        PressListen(4);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressListen(4);
         Require(Bus.Sent.Count == before && Last(Chef).Sequence == 1,
             "a duplicate remote action cannot restart an active warning");
         door.Advance(.8f);
@@ -2154,11 +2153,11 @@ internal static partial class Scenarios
             "eleven rats set a 25-second cooldown independent of cage movement");
         Tick(435.9f);
         before = Bus.Sent.Count;
-        Request(4, 0);
+        PressListen(4);
         Require(Bus.Sent.Count == before && Last(Chef).Cue == Cue.None && Last(Chef).Sequence == 0,
             "a missed scan cannot reveal late movement or start another listen early");
         Tick(436);
-        Request(4, 0);
+        PressListen(4);
         Require(Last(Chef).Sequence == 2 && Last(Chef).Wait == 25 && Last(Chef).MoveWait == 35,
             "the chef can listen again at 25 seconds during the cage cooldown");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
@@ -2171,7 +2170,7 @@ internal static partial class Scenarios
         door.StartInteract(Chef);
         Net.ConnectedClients.Add(90, new object());
         door.Advance(.8f);
-        Request(4, 0);
+        PressListen(4);
         Require(Last(4).Sequence == 3 && Last(4).Cue == Cue.Windup && Last(4).Phase == Phase.Match,
             "a late connection leaves remote skills available");
         Tick(471.5f);

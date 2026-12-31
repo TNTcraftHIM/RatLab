@@ -1,0 +1,11 @@
+key	Chinese (Simplified)	English
+gambler	赌徒	Gambler
+gambler.card	揭碗后亲手抓鼠	Lift a bowl, then grab the rat
+gambler.use	空手按 {key}，随机拉一只 {range} 米内的鼠进厨房	Press {key} empty-handed to take a random rat within {range} m to the kitchen.
+gambler.tip	{time} 秒内走近按 {Interact_Use} 揭碗。揭对自动放下，2 秒内再按 {Interact_Use} 抓鼠	Get close and press {Interact_Use} within {time}s to lift a bowl. If you're right, press {Interact_Use} again within 2s to grab the rat.
+gambler.note	空手按冲刺键带附近随机一鼠进厨房。走近按交互键揭一只碗。揭对自动放碗，2 秒内再按交互键抓鼠。	Tap Sprint empty-handed to take a nearby random rat to the kitchen. Reach a bowl and press Use to lift it. If correct, it drops. Press Use again within 2s to grab.
+gambler.cooldown	猜碗冷却（秒）	Guess cooldown (s)
+gambler.range	选鼠范围（米）	Rat selection range (m)
+gambler.time	猜碗时限（秒）	Guess time limit (s)
+gambler.action	进厨房猜碗	Play Three Bowls
+gambler.ready	随机选 {range} 米内的鼠 · {time} 秒内揭碗	Random rat within {range} m · {time}s to lift a bowl

@@ -334,10 +334,10 @@ internal static partial class Scenarios
         AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleFood), "mole-food");
         AddField(nameof(ChefStyle.Shepherd), nameof(Tuning.MoleBoost), "mole-boost");
         AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenScanTenths), "listen-scan");
-        AddField("page.listen-follow", nameof(Tuning.ListenFollow), "listen-follow");
-        AddField("page.listen-follow", nameof(Tuning.ListenCastTenths), "listen-cast");
-        AddField("page.listen-follow", nameof(Tuning.ListenRootTenths), "listen-root");
-        AddField("page.listen-follow", nameof(Tuning.ListenExtraCd), "listen-extra-cd");
+        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenFollow), "listen-follow");
+        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenCastTenths), "listen-cast");
+        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenRootTenths), "listen-root");
+        AddField(nameof(ChefStyle.Listen), nameof(Tuning.ListenExtraCd), "listen-extra-cd");
         AddField(nameof(ChefStyle.Hunter), nameof(Tuning.HuntIntervalTenths), "hunt-interval");
         AddField(nameof(ChefStyle.Hunter), nameof(Tuning.HuntMarkerTenths), "hunt-marker");
         AddField(nameof(ChefStyle.Scarecrow), nameof(Tuning.PatrolSpeedTenths), "patrol-speed");
@@ -494,10 +494,10 @@ internal static partial class Scenarios
             var others = Presets.Where(p => !p.HostOnly && unportedOld.All(entry => entry.Item1 != p.Key)).ToArray();
             foreach (var other in others)
                 other.Entry.Value = other.Edited;
-            HostTimer("WatchTenths").Value = 12;
+            Skill("scarecrow.watch").Value = 12;
             int saves = _advanced.Config.Saves;
             RequireBothOffNotice(text);
-            int expectedChanges = 2 + (slots.Value != 3 ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + 1 +
+            int expectedChanges = 2 + (slots.Value != 3 ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + 2 +
                 (_qol == null ? 0 : (rescue.Value ? 1 : 0) + (sudoku.Value ? 1 : 0) + (UiProbe.Steps["总人数"] != 16 ? 1 : 0));
             Require(UiProbe.Footer == BoardText.Format("board.changed", expectedChanges) && UiProbe.FooterPin &&
                 UiProbe.Changes.Count == 13 &&
@@ -511,13 +511,13 @@ internal static partial class Scenarios
             Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&
                 !((ConfigEntry<bool>)reopened.Items[("Match", "Tasks")]).Value && reopened.Saves == 0 &&
                 unportedOld.All(p => ((ConfigEntry<int>)reopened.Items[("Skills", p.Item1)]).Value == p.Item2) &&
-                Skill("scout.rest").Value == 12 && _advanced.Config.Saves == saves,
+                Skill("scout.rest").Value == 12 && Skill("scarecrow.watch").Value == 12 && _advanced.Config.Saves == saves,
                 "reopening the saved preset preserves both disabled switches and all previous skill values without saving");
             ResetTab();
             Require(roles.Value && tasks.Value && slots.Value == 3 &&
                 others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") - unportedOld.Length &&
                 unportedOld.All(p => Skill(p.Item1).Value == p.Item2) && Skill("scout.rest").Value == 12 &&
-                others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
+                others.All(p => p.Entry.Value == p.Edited) && Skill("scarecrow.watch").Value == 12 &&
                 !UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) &&
                 UiProbe.ChangedTabs.Contains(BoardText["tab.rats"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.chef"]),
                 "resetting the Match tab restores both switches and the rat cap without changing any skill values");
@@ -527,13 +527,13 @@ internal static partial class Scenarios
             Require(roles.Value && tasks.Value && slots.Value == 3 && wildcard.Value &&
                 unportedOld.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
                 Skill("scout.rest").Value == Skill("scout.rest").DefaultValue &&
-                others.All(p => p.Entry.Value == p.Initial) && HostTimer("WatchTenths").Value == 6 &&
-                Skill(nameof(Tuning.SpiritRest)).Value == 0 && Skill(nameof(Tuning.ListenScanTenths)).Value == 25 &&
-                Skill(nameof(Tuning.ListenRootTenths)).Value == 12 && Skill(nameof(Tuning.GambleSeconds)).Value == 6 &&
-                Skill(nameof(Tuning.FighterTugs)).Value == 8 && Skill(nameof(Tuning.DuelStunTenths)).Value == 15 &&
+                others.All(p => p.Entry.Value == p.Initial) && Skill("scarecrow.watch").Value == 6 &&
+                Skill(nameof(Tuning.SpiritRest)).Value == 0 && Skill("listen.scan").Value == 25 &&
+                Skill("listen.root").Value == 12 && Skill("gambler.time").Value == 6 &&
+                Skill("fighter.escape").Value == 8 && Skill(nameof(Tuning.DuelStunTenths)).Value == 15 &&
                 UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&
                 UiProbe.Changes.SequenceEqual(new[] { BoardText["board.no-changes"] }),
-                "resetting everything restores all switches, skill values and host timers across every tab");
+                "resetting everything restores all switches, skill values and registered role settings across every tab");
         }
         finally
         {
@@ -594,9 +594,7 @@ internal static partial class Scenarios
             entry.Value = p.Initial;
             var values = skills.GetValue(reopened);
             Require(fields.All(field => (byte)field.GetValue(values) ==
-                ((ConfigEntry<int>)file.Items[("Skills", field.Name)]).Value) &&
-                (int)type.GetProperty("WatchTenths").GetValue(reopened) ==
-                ((ConfigEntry<int>)file.Items[("Match", "WatchTenths")]).Value,
+                ((ConfigEntry<int>)file.Items[("Skills", field.Name)]).Value),
                 $"resetting {p.Key} after reloading changes only the corresponding snapshot value");
         }
         foreach (var role in Roles.All)
@@ -615,13 +613,13 @@ internal static partial class Scenarios
     {
         var text = new TextTable(_advanced.GetType(), "settings");
         var fields = TuningSettings;
-        Require(Presets.Length == fields.Length + 1 && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
-            Presets.Count(p => p.HostOnly) == 1 &&
+        Require(Presets.Length == fields.Length && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
+            Presets.Count(p => p.HostOnly) == 0 &&
             fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&
             Presets.All(p => p.Entry.Value == p.Initial && p.Entry.DefaultValue == p.Initial) &&
             Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
                 role.Settings[i].Value == role.Numbers[i].Initial && role.Settings[i].DefaultValue == role.Numbers[i].Initial)),
-            "each tuning field, registered role number and host-only alert threshold has one panel control with the expected default");
+            "each unported tuning field and registered role number has one panel control with the expected default");
         CheckBalancePreset(text);
 
         var seen = new HashSet<string>();
@@ -732,12 +730,7 @@ internal static partial class Scenarios
                                 note.Contains("2 发普通子弹") && note.Contains("掉枪并眩晕 1.5 秒")) &&
                             UiProbe.Steps[text["skill.gun-recall-cd"]] == 90 && UiProbe.Steps[text["skill.duel-stun"]] == 15,
                             "the Chinese description separates the gun recall cooldown from the duel limits and stun");
-                    if (key == nameof(ChefStyle.Listen))
-                        Require(UiProbe.Notes.Contains(text.Format("chef.listen", 2.5f)) &&
-                            UiProbe.PageRows.Contains(text["page.listen-follow"]),
-                            "Echo embeds the second strike controls inline below its scan timers");
-                    var controls = Presets.Where(p => p.Page == key ||
-                        (key == nameof(ChefStyle.Listen) && p.Page == "page.listen-follow"))
+                    var controls = Presets.Where(p => p.Page == key)
                         .Select(p => (p.Key, text[p.Caption], p.Entry, p.Initial, p.Min, p.Max, p.Scale, p.Step, p.Edited))
                         .ToArray();
                     CheckControls(key, controls, seen, disabledSwitch: toggle);

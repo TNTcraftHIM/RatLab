@@ -230,7 +230,7 @@ internal static class Movement
             return true;
         }
 
-        if (state.Job != Job.Fighter || !Flight.Active(remaining, Balance.StaminaSeconds) ||
+        if (state.Job != Job.Fighter || !Flight.Active(remaining, Fighter.StaminaSeconds) ||
             rat.IsStunnedOrDead() || rat.IsHeldByChef)
             return true;
 

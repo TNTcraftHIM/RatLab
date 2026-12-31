@@ -52,7 +52,7 @@ internal static partial class RoomChecks
     // 每次按键走原版 RPC。最后一次按下后立即返回，供调用方核对真正起算的爆发时间。
     private static IEnumerator PressForEscape(RatController rat)
     {
-        int required = Struggle.Required;
+        int required = Fighter.EscapePresses;
         for (int count = Jobs.State(rat).Struggle; count < required; count++)
         {
             if (count != 0)
@@ -77,7 +77,7 @@ internal static partial class RoomChecks
         var state = Jobs.State(rat);
         string action = TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "挣扎" : "Struggle";
         var copy = new TextTable(typeof(NativeHud), "hud");
-        string progress = copy.Format("meter.struggle", press, Struggle.Required);
+        string progress = copy.Format("meter.struggle", press, Fighter.EscapePresses);
         Room.Trace($"Struggle press={press} job={state.Job} count={state.Struggle} key={row?.ControlText.text} " +
             $"action={row?.InteractText.text} bar={screen.StatusBar.fillAmount:F3} label={time?.text} " +
             $"total={reserve?.fillAmount:F3} wait={state.Wait:F3}");
@@ -89,7 +89,7 @@ internal static partial class RoomChecks
         if (fighter)
             Check($"fighter press {press} retains cumulative progress", time && time.isActiveAndEnabled &&
                 time.text == progress && reserve && reserve.isActiveAndEnabled &&
-                Mathf.Abs(reserve.fillAmount - press / (float)Struggle.Required) < .001f);
+                Mathf.Abs(reserve.fillAmount - press / (float)Fighter.EscapePresses) < .001f);
         else
         {
             var hint = screen.transform.Find("RatLab Skill/Hint")?.GetComponent<TextMeshProUGUI>();
@@ -155,7 +155,7 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
             StartStruggle(Job.Fighter);
             yield return Delay(.65f);
-            Check("O begins as a held fighter with eight presses to escape", Held() && Struggle.Required == 8 &&
+            Check("O begins as a held fighter with eight presses to escape", Held() && Fighter.EscapePresses == 8 &&
                 Jobs.State(rat) is { Job: Job.Fighter, Struggle: 0, Wait: 0 } && Room.ShowSkills);
             CheckSkillMeter("Fighter ready to escape", SkillReady);
             yield return CheckPullPair(rat, true);

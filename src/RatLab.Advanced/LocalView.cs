@@ -338,21 +338,16 @@ internal static class LocalView
         }
         if (!pressed || (_state.Style == ChefStyle.Hunter && _state.HuntUntil > chef.NetworkManager.ServerTime.Time))
             return false;
-        bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&
-            !Recall.Pending(_state.Actor);
         bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
         bool ready = _state.Style switch
         {
-            ChefStyle.Gambler => Gamble.CanUse(chef),
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
             ChefStyle.Shepherd => Shepherd.CanRecruitHeld(chef) || Shepherd.CanJump(chef),
             _ => !chef.IsHoldingItem
         };
-        bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&
-            _state.CueUntil > chef.NetworkManager.ServerTime.Time;
         // 主冷却可能在两次同步之间结束。按技能栏的帧龄放行请求，房主仍按服务器时间裁决。
         bool cooling = gunRecall ? _state.GunRecallUntil > chef.NetworkManager.ServerTime.Time :
-            _state.Wait > FrameAge && !recall && !follow;
+            _state.Wait > FrameAge;
         if (!ready || cooling)
         {
             NativeHud.Denied();

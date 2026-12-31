@@ -74,6 +74,8 @@ internal static partial class RoomChecks
             ReorderVisible("closing-ramp", ramp);
         }
 
+        yield return AlarmCornerWalk("closing", chef);
+
         // 另走搬运坡往返。只在平台站稳后回望前厅，拍全景并核对画面确实显示了桌组。
         yield return ReorderWalk("closing-wide", chef, new[]
         {

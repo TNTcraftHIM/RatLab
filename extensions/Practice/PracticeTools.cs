@@ -368,7 +368,12 @@ namespace RatLab.Advanced
                 Puppet.IsActor(rat) || Puppet.IsPropActor(rat))
                 return false;
             if (RoleRuntime.Of(job) is { } role)
-                return RoleRuntime.RestorePracticeSkill(id, role, apply);
+            {
+                bool changed = RoleRuntime.RestorePracticeSkill(id, role, apply);
+                if (job == Job.Fighter)
+                    changed |= _cooldowns.RestorePracticeEscape(id, now, apply);
+                return changed;
+            }
             if (Energy.TryGetValue((id, job), out var energy))
             {
                 if (energy.Active || energy.Left(Time.time) >= Balance.SpiritSeconds)
@@ -416,13 +421,11 @@ namespace RatLab.Advanced
 
     internal sealed partial class Cooldowns
     {
-        internal bool RestorePracticeSkill(Job job, ulong id, ulong actor, double now, bool apply)
-        {
-            // 增益和冷却共用同一条施放记录。先等本次增益结束，避免提前剪掉加速。
-            if (Wait(job, id, now) <= 0 || BoostUntil(job, id, actor) > now)
-                return false;
-            return !apply || _last.Remove((id, job));
-        }
+        internal bool RestorePracticeSkill(Job job, ulong id, ulong actor, double now, bool apply) =>
+            Wait(job, id, now) > 0 && (!apply || _last.Remove((id, job)));
+
+        internal bool RestorePracticeEscape(ulong id, double now, bool apply) =>
+            EscapeWait(id, now) > 0 && (!apply || _escapeReady.Remove(id));
     }
 
     // 菜单暂停时服务器时钟仍在走。即使预警在此期间过期，也要等下一次 Resolve 推进到监听。
@@ -438,6 +441,9 @@ namespace RatLab.Advanced
             if (_cooldown == null || Gamble.Contains(chef) || Practice.BowlRound.Active ||
                 Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
                 return false;
+            var style = Style(chef.OwnerClientId);
+            if (RoleRuntime.Of(style) is { } role)
+                return RoleRuntime.RestorePracticeSkill(chef.OwnerClientId, role, apply);
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);
             double now = chef.NetworkManager.ServerTime.Time;

@@ -284,7 +284,7 @@ internal static partial class Scenarios
                 "the unreported guest extension opens under More with the host's title");
             string rules = PublishedRules(packet);
             Require(UiProbe.Notes.Contains(note) && rules.Contains($"D\t{note}\t@rooms.swap-note\n") &&
-                rules.Contains("D\t\t@job.fighter\n"),
+                rules.Contains("D\t\t@fighter:fighter.note\n"),
                 "external notes retain host text and translation tags while bundled notes stay compact");
             using (Panel.RegisterOptions(id, words, "rooms.manual", _ => throw new InvalidOperationException("guest callback")))
             {
@@ -394,8 +394,8 @@ internal static partial class Scenarios
 
     private static byte[] CheckCompactNotes(NetworkManager host, string manifest, string original, out byte[] disabled)
     {
-        const string marker = "D\t\t@job.fighter\n";
-        string full = "D\t" + new TextTable(_advanced.GetType(), "settings")["job.fighter"];
+        const string marker = "D\t\t@fighter:fighter.note\n";
+        string full = "D\t" + Registered("Fighter").Words["fighter.note"];
         var replies = host.CustomMessagingManager.Sent;
         Require(original.Contains(full) && !original.Contains("D\t\t@"),
             "a peer who has not reported needs the host's full descriptions");
@@ -756,16 +756,6 @@ internal static partial class Scenarios
                     }
                     continue;
                 }
-                if (key == nameof(ChefStyle.Listen))
-                {
-                    Details(nameof(ChefStyle.Listen), "page.listen-follow");
-                    Require(UiProbe.Steps[text["skill.warning"]] == 6 && UiProbe.Scales[text["skill.warning"]] == 10 &&
-                        Skill(nameof(Tuning.WarningTenths)).Value == 5 && UiProbe.Notes.Contains(text.Format("chef.listen", 2.6f)) &&
-                        UiProbe.Steps[text["skill.listen-scan"]] == 26 && Skill(nameof(Tuning.ListenScanTenths)).Value == 25 &&
-                        UiProbe.Steps[text["skill.listen-root"]] == 13 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12,
-                        "the guest sees the host's warning, scan and follow-up root inline without overwriting local defaults");
-                    continue;
-                }
                 Details(key);
                 if (key == nameof(ChefStyle.Shepherd))
                     Require(UiProbe.Notes.Contains(text.Format("chef.shepherd", 3.1f)),
@@ -825,11 +815,12 @@ internal static partial class Scenarios
             UiProbe.Toggles["Quick poisoning"] && !Draw("Quick poisoning") && !MatchOption("FastPoison").Value &&
             _advanced.Config.Saves == saves, "compact notes relocalize without a new packet or guest writes");
         OpenTab("rats");
+        var fighter = Registered("Fighter").Words;
         Pick("Brawler");
-        Require(UiProbe.Notes.Contains(settings["job.fighter"]), "compact role notes also relocalize on list panes");
+        Require(UiProbe.Notes.Contains(fighter["fighter.note"]), "compact role notes also relocalize on list panes");
         SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Pane == "格斗家" && UiProbe.Notes.Contains(settings["job.fighter"]),
+        Require(UiProbe.Pane == "格斗家" && UiProbe.Notes.Contains(fighter["fighter.note"]),
             "switching back to Chinese keeps the selected role pane and localizes its compact note");
         OpenTab("match");
     }

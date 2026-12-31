@@ -27,26 +27,26 @@ internal static partial class Scenarios
         Request(Fighter.OwnerClientId, 0);
         Bus.Inject(Fighter.OwnerClientId, AimedRequest(45));
         var food = Chef.HoldCheese(850);
-        Request(Chef.OwnerClientId, 0);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
         food.Drop(Chef);
         ordinary.Grab(Chef);
-        Request(Chef.OwnerClientId, 0);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
         ordinary.pickup.DropRatServerRpc(new(ordinary), new(Chef));
         Require(Bus.Sent.Count == before && Last(Chef).Wait == 0,
             "ordinary taunts, wrong-role requests and occupied hands cannot cast or spend a cooldown");
 
         Tick(852);
         before = Bus.Sent.Count;
-        Request(Chef.OwnerClientId, 0);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
         KitchenCast(before, EffectKind.Scarecrow, Chef);
         Require(Last(Chef).Wait == 30 && Last(Chef).Cooldown == 30 && Last(Chef).GripLock == 0,
             "placing a scarecrow spends the chef cooldown without blocking grabs");
         Tick(881.875f);
         before = Bus.Sent.Count;
-        Request(Chef.OwnerClientId, 0);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
         Require(Bus.Sent.Count == before && Last(Chef).Wait == .125f, "a second placement cannot start early");
         Tick(882);
-        Request(Chef.OwnerClientId, 0);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
         var previous = KitchenCast(before, EffectKind.Scarecrow, Chef);
         Require(Last(Chef).Wait == 30, "a new scarecrow can be placed at the thirty-second boundary");
 
@@ -55,7 +55,7 @@ internal static partial class Scenarios
         Require(Last(Chef).Wait == 0 && Last(Chef).GripLock == 0,
             "the next round clears the chef cooldown and permits a new placement");
         before = Bus.Sent.Count;
-        Request(Chef.OwnerClientId, 0);
+        PressChefSkill(Chef.OwnerClientId, ChefStyle.Scarecrow);
         var current = KitchenCast(before, EffectKind.Scarecrow, Chef);
         AsGuest(ordinary, messages =>
         {

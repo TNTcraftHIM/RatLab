@@ -475,15 +475,15 @@ internal static partial class RoomChecks
             yield break;
         var stopped = robot.position;
         bool stayed = true;
-        float end = Time.unscaledTime + Balance.ScarecrowSeconds + 1f;
-        while (robot && Now() < placed + Balance.ScarecrowSeconds - .18 && Time.unscaledTime < end)
+        float end = Time.unscaledTime + Warden.DurationSeconds + 1f;
+        while (robot && Now() < placed + Warden.DurationSeconds - .18 && Time.unscaledTime < end)
         {
             stayed &= Sentry.Held(rat) && !rat.IsHeldByChef && !chef.HeldRat &&
                 (robot.position - stopped).sqrMagnitude < .0001f;
             yield return null;
         }
         Check("the robot waits in place with its one mouse until the original deadline", stayed && robot &&
-            FieldEffects.ChefDouble == robot && Now() >= placed + Balance.ScarecrowSeconds - .2);
+            FieldEffects.ChefDouble == robot && Now() >= placed + Warden.DurationSeconds - .2);
         yield return Delay(.45f);
         Check("expiry releases the live mouse and clears the alarm, robot and heartbeat", !robot && !FieldEffects.ChefDouble &&
             !Sentry.Holding && RatStatus.CanLocate(rat) && !rat.IsHeldByChef && !chef.HeldRat &&

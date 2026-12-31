@@ -841,7 +841,7 @@ internal static partial class Exercises
             _autoListen = 0;
             bool first = Jobs.State(Chef).Cue != Cue.Heard;
             if (Room.TryChefSkill() && first)
-                _autoListen = Time.time + Listen.Windup + Listen.ScanSeconds + 1.25f;
+                _autoListen = Time.time + RoleRuntime.Number(ChefStyle.Listen, EchoChef.Warning) + RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan) + 1.25f;
         }
     }
 

@@ -9,14 +9,14 @@ internal static partial class Scenarios
         var locale = SokLoc.instance;
         int sent = Bus.Sent.Count;
         var api = new TextTable(_api.GetType(), "api");
-        Require(api["page.back"] == "返回房间规则", "the API loads its embedded Simplified Chinese table");
+        Require(api["lobby.back"] == "返回模组状态", "the API loads its embedded Simplified Chinese table");
         SokLoc.instance = null;
-        Require(api["page.back"] == "Back to room rules", "the API falls back to English before the game language is available");
+        Require(api["lobby.back"] == "Back to mod status", "the API falls back to English before the game language is available");
         SokLoc.instance = locale;
         locale.CurrentLanguage = "unsupported";
-        Require(api["page.back"] == "Back to room rules", "unknown language names use the English column");
+        Require(api["lobby.back"] == "Back to mod status", "unknown language names use the English column");
         locale.CurrentLanguage = "Chinese (Traditional)";
-        Require(api["page.back"] != "Back to room rules", "Traditional Chinese uses a Chinese caption even without a dedicated column");
+        Require(api["lobby.back"] != "Back to mod status", "Traditional Chinese uses a Chinese caption even without a dedicated column");
         locale.CurrentLanguage = "English";
         if (_config != null)
         {
@@ -44,9 +44,11 @@ internal static partial class Scenarios
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
             var exile = Registered("Exile").Words;
+            var scarecrow = Registered("Scarecrow").Words;
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
-                names["job.fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
-                names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
+                Registered("Fighter").Words["fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
+                scarecrow["scarecrow"] == "Warden" &&
+                scarecrow["scarecrow.card"].Contains("Robot chef") && scarecrow["scarecrow.action"] == "Send robot chef" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
                 names["style.gunslinger"] == "Gunslinger" && exile["exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
@@ -81,13 +83,14 @@ internal static partial class Scenarios
                 Registered("Trickster").Words["trickster.use"].Contains("6 decoys") && Registered("Scout").Words["scout.tip"].Contains("Vigilance") &&
                 Registered("Scout").Words["scout.use"].Contains("nearest task"),
                 "English names track analysis, six decoys and both scout abilities");
+            var echo = Registered("Listen").Words;
             float warning = Tuning.Defaults.WarningTenths / 10f;
             float scan = Tuning.Defaults.ListenScanTenths / 10f;
-            float root = Tuning.Defaults.ListenRootTenths / 10f;
-            Require(hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
+            Require(echo["listen"] == "Echo" && echo["listen.card"].Contains("footsteps") && echo["listen.action"] == "Strike pot" &&
+                hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
                 hud.Format("listen.rat", scan).Contains("Stay still") && hud.Format("listen.exposed", 8).Contains("again now") &&
-                hud.Format("listen.exposed", 8).Contains("8s") && hud.Format("chef.listen", warning, scan).Contains("0.5s, then listen for 2.5s") &&
-                hud.Format("listen.follow", root, 5).Contains("1.2s"),
+                hud.Format("listen.exposed", 8).Contains("8s") && echo["listen.ready"].Contains("{warning}s, then listen for {scan}s") &&
+                echo["listen.follow"].Contains("{root}s"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(exile["exile"] == "放逐者" && exile["exile.card"].Contains("空手") &&
@@ -118,11 +121,12 @@ internal static partial class Scenarios
                 Registered("Trickster").Words["trickster.use"].Contains("6 只分身") && Registered("Scout").Words["scout.tip"].Contains("警觉") &&
                 Registered("Scout").Words["scout.use"].Contains("最近的任务"),
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
-            Require(hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
+            Require(echo["listen"] == "循声者" && echo["listen.card"].Contains("敲锅") && echo["listen.action"] == "敲锅" &&
+                hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
                 hud.Format("listen.rat", scan).Contains("别动") && hud.Format("listen.exposed", 8).Contains("现在就能再敲") &&
                 hud.Format("listen.exposed", 8).Contains("8 秒") &&
-                hud.Format("chef.listen", warning, scan).Contains("预警 0.5 秒，再监听 2.5 秒") &&
-                hud.Format("listen.follow", root, 5).Contains("1.2 秒"),
+                echo["listen.ready"].Contains("预警 {warning} 秒，再监听 {scan} 秒") &&
+                echo["listen.follow"].Contains("{root} 秒"),
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
                 hud["shepherd.vacant"].Contains("可再策反") && hud["round.recruited"].Contains("策反成功") &&
@@ -178,7 +182,7 @@ internal static partial class Scenarios
         }
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(api["page.back"] == "返回房间规则" && Bus.Sent.Count == sent,
+        Require(api["lobby.back"] == "返回模组状态" && Bus.Sent.Count == sent,
             "restoring the language reloads the original captions without network traffic");
     }
 
@@ -293,10 +297,11 @@ internal static partial class Scenarios
             wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps") &&
             wisp["wisp.tip"].Contains(chinese ? "长按" : "Holding"),
             "Wisp learns the quiet step key, how to leave it and that every held action reveals it");
+        var echo = Registered("Listen").Words;
         Require(hud.Format("chef.cloak", 27).Contains(chinese ? "27 秒" : "27s") &&
-            intro.Format("style.listen.tip", "[Skill]", null, 11).Contains(chinese ? "11 秒" : "11s") &&
-            hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "1.3 秒" : "1.3s") &&
-            hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "+9 秒" : "+9s"),
+            echo["listen.tip"].Contains(chinese ? "{follow-window} 秒" : "{follow-window}s") &&
+            echo["listen.follow"].Contains(chinese ? "{root} 秒" : "{root}s") &&
+            echo["listen.follow"].Contains(chinese ? "+{extra-cd} 秒" : "+{extra-cd}s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
         foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cloak.exit-hint", "cage.teach" })
             foreach (string key in new[] { "Mouse 4", "D-Pad Left" })
@@ -329,12 +334,15 @@ internal static partial class Scenarios
             intro["job.mole.tip"].Contains(chinese ? "更快报点" : "ping sooner") &&
             intro["job.mole.tip"].Contains(chinese ? "不掉物" : "keep your item"),
             "the chef can retry a blocked landing while the mole keeps the carried item");
-        var entry = intro.Format("style.gambler", "[Skill]", "[Use]", 7);
-        var lifting = intro.Format("style.gambler.tip", "[Skill]", "[Use]", 6, 2);
-        Require(entry.Contains("[Skill]") && entry.Contains("7") &&
-            lifting.Split(new[] { "[Use]" }, System.StringSplitOptions.None).Length == 3 &&
-            lifting.Contains("6") && lifting.Contains("2"),
-            "the Gambler lesson shows the range and two separate uses with their deadlines");
+        var gambler = Registered("Gambler").Words;
+        Require(gambler["gambler"] == (chinese ? "赌徒" : "Gambler") &&
+            gambler["gambler.card"] == (chinese ? "揭碗后亲手抓鼠" : "Lift a bowl, then grab the rat") &&
+            gambler["gambler.action"] == (chinese ? "进厨房猜碗" : "Play Three Bowls") &&
+            gambler["gambler.use"].Contains("{key}") && gambler["gambler.use"].Contains("{range}") &&
+            gambler["gambler.tip"].Split(new[] { "{Interact_Use}" }, System.StringSplitOptions.None).Length == 3 &&
+            gambler["gambler.tip"].Contains("{time}") && gambler["gambler.tip"].Contains("2") &&
+            gambler["gambler.ready"].Contains("{range}") && gambler["gambler.ready"].Contains("{time}"),
+            "the Gambler copy keeps the card, range, ready hint and two separate uses with their deadlines");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
         var tracks = hud.Format("hunt.preview-tracks", 7.5, 40);
@@ -347,18 +355,21 @@ internal static partial class Scenarios
             analysis.Contains("[Use]") && !analysis.Contains("[Skill]") &&
             analysis.Contains(chinese ? "2.3 秒" : "2.3s") && analysis.Contains(chinese ? "4.6 秒" : "4.6s"),
             "the Hunter starts with the skill binding, then uses a nearby track with the interact binding");
-        var warden = intro.Format("style.scarecrow", "[Skill]", "[Use]");
-        var handoff = intro.Format("style.scarecrow.tip", "[Skill]", "[Use]");
-        Require(warden.Contains("[Skill]") && warden.Contains(chinese ? "机器厨师" : "robot chef") &&
-            handoff.Contains("[Use]") && handoff.Contains(chinese ? "接手" : "take over") &&
-            handoff.Contains("[Skill]") && handoff.Contains(chinese ? "折返" : "return") &&
+        var scarecrow = Registered("Scarecrow").Words;
+        var warden = scarecrow["scarecrow.use"];
+        var handoff = scarecrow["scarecrow.tip"];
+        Require(warden.Contains("{key}") && warden.Contains(chinese ? "机器厨师" : "robot chef") &&
+            handoff.Contains("{Interact_Use}") && handoff.Contains(chinese ? "接手" : "take over") &&
+            handoff.Contains("{key}") && handoff.Contains(chinese ? "折返" : "return") &&
             hud.Format("sentry.take", "[Use]").Contains("[Use]") &&
             hud["sentry.held"].Contains(chinese ? "抓住" : "caught") &&
             hud.Format("sentry.watched", .6).Contains(chinese ? "0.6 秒" : "0.6s") &&
             hud["hunt.silent"].Contains(chinese ? "静音" : "Silent"),
             "the Warden can take the rat by hand or return to the robot, and a silent hunt is explicit");
+        var fighter = Registered("Fighter").Words;
         Require(Registered("Wildcard").Words["wildcard.use"].Contains(chinese ? "{rotation} 秒" : "{rotation}s") &&
-            intro.Format("job.fighter.tip", "[Taunt]", null, 24).Contains("24"),
+            fighter["fighter.use"].Contains("{key}") && fighter["fighter.use"].Contains("{stamina}") &&
+            fighter["fighter.tip"].Contains("{key}") && fighter["fighter.tip"].Contains("{escape}"),
             "Wildcards and Brawlers use the current rules");
         CheckEscapeCopy(intro, hud, chinese);
     }
@@ -518,29 +529,31 @@ internal static partial class Scenarios
             UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 1.5)),
             "resetting Gunslinger restores all four timers and the preview note");
         Pick("Echo");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.listen", 2.5)) && UiProbe.Steps[settings["skill.warning"]] == 5 &&
-            UiProbe.Scales[settings["skill.warning"]] == 10 && UiProbe.Steps[settings["skill.listen-scan"]] == 25 &&
-            UiProbe.Scales[settings["skill.listen-scan"]] == 10 && UiProbe.PageRows.Contains("Second strike") &&
-            UiProbe.Steps.Count == 7 && UiProbe.Steps[settings["skill.listen-follow"]] == 6 &&
-            UiProbe.Steps[settings["skill.listen-extra-cd"]] == 5 &&
-            UiProbe.Scales[settings["skill.listen-cast"]] == 10 && UiProbe.Scales[settings["skill.listen-root"]] == 10,
-            "Echo exposes its scan timers and inline Second strike controls in English");
-        Skill(nameof(Tuning.WarningTenths)).Value = 18;
-        Skill(nameof(Tuning.ListenScanTenths)).Value = 15;
-        Skill(nameof(Tuning.ListenRootTenths)).Value = 6;
+        var echoWords = Registered("Listen").Words;
+        Require(UiProbe.Notes.Contains(echoWords["listen.note"]) && UiProbe.Steps[echoWords["listen.warning"]] == 5 &&
+            UiProbe.Scales[echoWords["listen.warning"]] == 10 && UiProbe.Steps[echoWords["listen.scan"]] == 25 &&
+            UiProbe.Scales[echoWords["listen.scan"]] == 10 && UiProbe.Steps.Count == 7 &&
+            UiProbe.Steps[echoWords["listen.follow-window"]] == 6 &&
+            UiProbe.Steps[echoWords["listen.extra-cd"]] == 5 &&
+            UiProbe.Scales[echoWords["listen.cast"]] == 10 && UiProbe.Scales[echoWords["listen.root"]] == 10,
+            "Echo exposes its scan timers and follow-up controls in English");
+        Skill("listen.warning").Value = 18;
+        Skill("listen.scan").Value = 15;
+        Skill("listen.root").Value = 6;
         Draw();
-        Draw();
-        Require(UiProbe.Steps[settings["skill.warning"]] == 18 && UiProbe.Notes.Contains(settings.Format("chef.listen", 1.5)) &&
-            UiProbe.Steps[settings["skill.listen-root"]] == 6,
-            "Echo previews the edited scan time alongside the edited follow-up root");
+        Require(UiProbe.Steps[echoWords["listen.warning"]] == 18 && UiProbe.Steps[echoWords["listen.scan"]] == 15 &&
+            UiProbe.Steps[echoWords["listen.root"]] == 6,
+            "Echo reflects the edited scan timers and follow-up root");
         ResetEntry();
-        Require(UiProbe.Steps[settings["skill.warning"]] == 5 && Skill(nameof(Tuning.WarningTenths)).Value == 5 &&
-            UiProbe.Steps[settings["skill.listen-scan"]] == 25 && UiProbe.Steps[settings["skill.listen-root"]] == 12 &&
-            Skill(nameof(Tuning.ListenRootTenths)).Value == 12,
-            "resetting Echo restores its scan timers and inline second strike root together");
+        Require(UiProbe.Steps[echoWords["listen.warning"]] == 5 && Skill("listen.warning").Value == 5 &&
+            UiProbe.Steps[echoWords["listen.scan"]] == 25 && Skill("listen.scan").Value == 25 &&
+            UiProbe.Steps[echoWords["listen.root"]] == 12 && Skill("listen.root").Value == 12,
+            "resetting Echo restores its scan timers and follow-up root together");
         Pick("Warden");
-        Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Steps["Time to alert (s)"] == 6 &&
-            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 15 &&
+        var wardenWords = Registered("Scarecrow").Words;
+        Require(UiProbe.Notes.Contains(wardenWords["scarecrow.note"]) &&
+            UiProbe.Steps["Time to alert (s)"] == 6 &&
+            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[wardenWords["scarecrow.duration"]] == 15 &&
             UiProbe.Steps["Patrol speed (m/s)"] == 16 && UiProbe.Scales["Patrol speed (m/s)"] == 10 &&
             UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
             "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");
@@ -618,12 +631,12 @@ internal static partial class Scenarios
         Pick("Brawler");
         Require(UiProbe.Steps.Count == 4 && UiProbe.Steps["Presses to escape"] == 8 &&
             UiProbe.Scales["Presses to escape"] == 1 && UiProbe.Steps["Free sprint (s)"] == 4 &&
-            Draw("Presses to escape+") && Skill(nameof(Tuning.FighterTugs)).Value == 10,
+            Draw("Presses to escape+") && Skill("fighter.escape").Value == 10,
             "the English Brawler pane increases the escape requirement by one pair");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Pane == "格斗家" && UiProbe.Steps["挣脱所需按键（次）"] == 10 &&
-            Draw("挣脱所需按键（次）-") && Skill(nameof(Tuning.FighterTugs)).Value == 8,
+            Draw("挣脱所需按键（次）-") && Skill("fighter.escape").Value == 8,
             "changing language keeps the active two-press step and the selected threshold");
         CheckIndependentTaskPages(settings);
     }

@@ -99,7 +99,7 @@ internal static partial class Scenarios
         Draw();
         Require(Scout.CharacterController.transform.position.x == 3 && Scout.IsSpawned &&
             Scout.ControllingClientIdVar.Value == Scout.OwnerClientId, "the original passenger follows with ownership intact");
-        Request(Chef.OwnerClientId, 0);
+        PressListen(Chef.OwnerClientId);
         Require(Last(Runner).Cue == Cue.Windup && Last(Scout).Cue == Cue.None,
             "listening counts the actor without a duplicate warning for the outer body");
 

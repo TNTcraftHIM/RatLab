@@ -55,10 +55,17 @@ internal sealed class RoleSheet
 
     internal RoleValues Pack() => new(Role.Key, _values);
 
+    // 手填了不在步长上的值时，开局向下取到最近的档位，不改写原配置文件。
+    internal static int Normalize(RoleNumber number, int value)
+    {
+        int clamped = Math.Max(number.Min, Math.Min(number.Max, value));
+        return clamped - (clamped - number.Min) % number.Step;
+    }
+
     // chefCooldown 是按开局鼠数算好的通用冷却，整秒。
     internal static RoleSheet FromSettings(Role role, int chefCooldown)
     {
-        var values = role.Settings.Select(entry => entry.Value);
+        var values = role.Numbers.Select((number, i) => Normalize(number, role.Settings[i].Value));
         return new(role, (role.SharesCooldown ? values.Append(chefCooldown) : values).ToArray());
     }
 }

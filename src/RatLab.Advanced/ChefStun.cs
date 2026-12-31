@@ -19,9 +19,10 @@ internal static class ChefStun
         _chef = chef;
         _actor = chef.NetworkObjectId;
         double now = chef.NetworkManager.ServerTime.Time;
-        _until = Math.Min(start, now) + Balance.FighterStunSeconds;
+        float duration = Fighter.StunSeconds;
+        _until = Math.Min(start, now) + duration;
         if (chef.IsServer)
-            Capture.BlockGrabs(chef, Balance.FighterStunSeconds);
+            Capture.BlockGrabs(chef, duration);
     }
 
     internal static bool Active(ChefController chef) => Left(chef) > 0;
