@@ -76,7 +76,6 @@ namespace RatLab.Advanced
         internal static TaskFeatures Features { get; set; }
         internal static bool TaskEnabled(TaskFeatures feature) =>
             Room.LegacyChecks && feature != TaskFeatures.None && (Features & feature) == feature;
-        public static int WatchTenths => Sentry.DefaultWatchTenths;
         public static int GoalLockSeconds { get; set; }
 
         // 陪练各用一个席位，仍由本机拥有全部网络对象。
@@ -94,6 +93,7 @@ namespace RatLab.Advanced
         // 陪练的席位没有对应的连接。
         internal static bool Online(ulong seat) => true;
         internal static void Refresh() => Room.Refresh();
+        internal static void RefreshHeld(RatController rat, Unity.Netcode.NetworkBehaviourReference holder) => Room.Refresh();
     }
     internal static class Session
     {
@@ -102,6 +102,7 @@ namespace RatLab.Advanced
         public static bool Roles => false;
         internal static readonly IRoleWire Wire = new LocalWire();
         internal static IRoleInbox Inbox { get; set; }
+        internal static System.Func<IReadOnlyList<RoleValues>, int> StruggleLimit { get; set; }
 
         // 房主和本人是同一台电脑，每条都当场送到。
         private sealed class LocalWire : IRoleWire

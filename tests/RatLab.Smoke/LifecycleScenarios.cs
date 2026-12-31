@@ -650,27 +650,35 @@ internal static partial class Scenarios
         var home = Panel.RegisterOptions("custom.example.home", "Host settings", Home, false);
         var owner = Panel.RegisterOptions("custom.example.owner", "Test mod", Owner);
         var other = Panel.RegisterOptions("custom.example.other", "Another mod", p => p.Note("other"));
-        Require(UiProbe.LobbyNoteClears == cleared + 1 && Panel.OpenSettings() && Draw("Test mod"),
+        Require(UiProbe.LobbyNoteClears == cleared + 1 && Panel.OpenSettings(),
             "late disposal of the old Config preserves its replacement");
-        OpenPage("probe");
+        OpenTab("more");
+        Pick("Test mod");
+        Require(UiProbe.PageRows.Contains("probe") && UiProbe.Notes.Contains("child"),
+            "a loose module draws its child page inside the details pane");
         other.Dispose();
         Draw();
-        Require(UiProbe.Notes.Contains("child"), "an unrelated removal preserves the selected page");
+        Require(UiProbe.Pane == "Test mod" && UiProbe.Notes.Contains("child") && !UiProbe.Items.Contains("Another mod"),
+            "an unrelated removal preserves the selected entry");
         owner.Dispose();
         Draw();
-        Require(UiProbe.Buttons.Contains("Host settings") && !UiProbe.Notes.Contains("child"), "removing the page owner returns home");
+        Require(UiProbe.Items.SequenceEqual(new[] { "Host settings" }) && UiProbe.Pane == "Host settings" &&
+            UiProbe.Notes.Contains("home") && !UiProbe.Notes.Contains("child"),
+            "removing the selected owner immediately clears the stale pane and falls back to the first remaining entry");
 
         Game.GameModeVar.Value = GameMode.Coop;
         var common = Panel.RegisterOptions("custom.example.owner", "Test mod", Owner, false);
         owner.Dispose();
-        OpenPage("Test mod");
-        OpenPage("probe");
-        Require(UiProbe.Notes.Contains("child"), "a common child page stays open in co-op");
+        Draw();
+        Pick("Test mod");
+        Require(UiProbe.PageRows.Contains("probe") && UiProbe.Notes.Contains("child"),
+            "a common child page stays open in co-op");
         common.Dispose();
         Game.GameModeVar.Value = GameMode.Versus;
         Draw();
-        Require(!UiProbe.Notes.Contains("child"), "an unsubscribed co-op page cannot leak into versus");
-        OpenPage("Host settings");
+        Require(!UiProbe.Notes.Contains("child") && !UiProbe.Items.Contains("Test mod"),
+            "an unsubscribed co-op page cannot leak into versus");
+        Pick("Host settings");
         int ends = UiProbe.PanelEnds;
         failNow = true;
         ExpectCallbackFailure(() => Draw("tap"), failure);
@@ -731,7 +739,8 @@ internal static partial class Scenarios
             GameCanvas.instance.SetScreen<GameScreen>();
             Draw();
             PressF8();
-            OpenPage("模组状态");
+            OpenTab("players");
+            Pick(UiProbe.Items[0]);
         }
         try
         {
@@ -758,10 +767,12 @@ internal static partial class Scenarios
         Require(!UiProbe.Notes.Any(note => note.Contains("本机清单过长")), "the report limit clears on reentry");
     }
 
-    // At this point the gameplay modules have been unloaded. Only these test
-    // providers contribute to the real host listing, with the menu still open.
+    // At this point the gameplay modules have been unloaded. Fold the board so
+    // only background host capture runs the faulty test providers.
     private static void CheckSettingsCapture()
     {
+        if (UiProbe.Expanded)
+            Require(Draw("panel") && !UiProbe.Expanded, "fold the board before testing background capture");
         var snapshot = typeof(Panel).Assembly.GetType("RatLab.API.LobbySync").GetProperty("Snapshot");
         string Capture()
         {
@@ -823,26 +834,22 @@ internal static partial class Scenarios
                 handles.Add(Panel.RegisterOptions("sample.mod" + n, "Sample " + n,
                     p => p.Page("Page " + n, details => style = details.Choice("Sky", style, styles))));
             }
-            Draw();
-            Require(UiProbe.Buttons.Contains("Sample 0") && UiProbe.Buttons.Contains("下一页") &&
-                !UiProbe.Buttons.Contains("Sample 8"), "only eight module entries on page one");
-            Require(Draw("下一页"), "next settings modules");
-            Draw();
-            Require(UiProbe.Buttons.Contains("上一页") && UiProbe.Buttons.Contains("Sample 9") &&
-                !UiProbe.Buttons.Contains("Sample 0"), "other module pages are reachable");
-            Require(Draw("上一页") && UiProbe.Buttons.Contains("Sample 9") && !UiProbe.Buttons.Contains("下一页"),
-                "the last module page keeps its own navigation for the entire click frame");
-            Require(Draw("下一页") && UiProbe.Buttons.Contains("Sample 0") && !UiProbe.Buttons.Contains("上一页"),
-                "the first module page takes over on the next frame");
-            OpenPage("Sample 9");
-            OpenPage("Page 9");
-            Require(UiProbe.Notes.Contains("Moon") && Draw("Sky+") && style == 2 && UiProbe.Notes.Contains("Stars") &&
-                !Draw("Sky+") && Draw("Sky-") && style == 1, "named choices and boundaries use the registered provider");
+            OpenTab("more");
+            Require(UiProbe.Listing && UiProbe.Items.SequenceEqual(Enumerable.Range(0, 10).Select(i => "Sample " + i)) &&
+                !UiProbe.Buttons.Contains("下一页") && !UiProbe.Buttons.Contains("上一页"),
+                "the More tab lists all ten loose modules without pagination");
+            Pick("Sample 9");
+            Require(UiProbe.PageRows.Contains("Page 9") && UiProbe.Notes.Contains("Moon") &&
+                Draw("Sky+") && style == 2 && UiProbe.Notes.Contains("Stars") && !Draw("Sky+") &&
+                Draw("Sky-") && style == 1 && UiProbe.Notes.Contains("Moon") &&
+                Draw("Sky-") && style == 0 && UiProbe.Notes.Contains("Sun") && !Draw("Sky-") &&
+                Draw("Sky+") && style == 1, "named choices and boundaries use the registered provider");
             handles[9].Dispose();
             handles[8].Dispose();
             Draw();
-            Require(UiProbe.Buttons.Contains("Sample 0") && !UiProbe.Buttons.Contains("下一页") &&
-                !UiProbe.Buttons.Contains("上一页"), "removing the selected provider clears stale navigation");
+            Require(UiProbe.Items.SequenceEqual(Enumerable.Range(0, 8).Select(i => "Sample " + i)) &&
+                UiProbe.Pane == "Sample 0" && UiProbe.PageRows.Contains("Page 0") && !UiProbe.PageRows.Contains("Page 9"),
+                "removing the selected provider immediately clears the stale selection and falls back to the first remaining entry");
             bool duplicate = false;
             try
             { Panel.RegisterOptions("sample.mod0", "Duplicate", _ => { }); }

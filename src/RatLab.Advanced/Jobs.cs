@@ -27,7 +27,7 @@ internal static partial class Jobs
             End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
-        RoleRuntime.Begin(assigned.Keys, styles.Keys);
+        RoleRuntime.Begin(assigned, styles);
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
@@ -182,7 +182,6 @@ internal static partial class Jobs
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Puppeteer => Puppet.TryStart(rat, prop),
-            Job.Fighter => RatStatus.Free(rat),
             _ => false
         });
     }
@@ -233,9 +232,9 @@ internal static partial class Jobs
     // 只有格斗家成功挣脱才会开启厨师免疫。普通拉扯不触发免疫，也不受它限制。
     private static float EscapeLock => Mathf.Max(0, _escapeUntil - Time.time);
 
-    private static bool Escape(RatController rat, ChefController chef, double now)
+    private static bool Escape(RatController rat, ChefController chef, double now, float cooldown)
     {
-        if (EscapeLock > 0 || !_cooldowns.TryEscape(Plugin.Seat(rat), now, () =>
+        if (EscapeLock > 0 || !_cooldowns.TryEscape(Plugin.Seat(rat), now, cooldown, () =>
             Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds)))
             return false;
         _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
@@ -253,10 +252,11 @@ internal static partial class Jobs
             return false;
         ulong id = Plugin.Seat(rat);
         bool canEscape = job == Job.Fighter && EscapeLock <= 0 && _cooldowns.EscapeWait(id, now) <= 0;
+        int required = canEscape ? Fighter.EscapePresses : 0;
         var grip = StruggleFor(rat);
         ulong holder = chef.NetworkObjectId;
         // 原版放手会立即解绑。末次按键先确认有放手组件，再发拉扯，最后尝试挣脱。
-        if (grip.WillEscape(holder, canEscape))
+        if (grip.WillEscape(holder, canEscape, required))
         {
             var pickup = rat.GetComponentInChildren<RatPickupInteractable>();
             if (!pickup || !pickup.IsSpawned || pickup.Rat != rat)
@@ -265,7 +265,7 @@ internal static partial class Jobs
         if (grip.NeedsPull(holder) && !Tug.Try(rat))
             return false;
         // 原版放手回调可能同步结束本局。此时不得再广播旧局的个人帧。
-        return !grip.RecordPress(holder, canEscape) || Escape(rat, chef, now);
+        return !grip.RecordPress(holder, canEscape, required) || Escape(rat, chef, now, Fighter.CooldownSeconds);
     }
 
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。
@@ -376,14 +376,8 @@ internal static partial class Jobs
             {
                 result.Cooldown = Cooldowns.Duration(result.Job);
                 result.Wait = _cooldowns.Wait(result.Job, id, now);
-                if (result.Job == Job.Fighter && player is RatController held && held.IsHeldByChef)
-                    result.Wait = _cooldowns.EscapeWait(id, now);
-                if (result.Job == Job.Fighter)
-                    result.BoostUntil = _cooldowns.BoostUntil(result.Job, id, player.NetworkObjectId);
-                else if (result.Job == Job.Puppeteer && player is RatController puppeteer)
+                if (result.Job == Job.Puppeteer && player is RatController puppeteer)
                     result.BoostUntil = Puppet.BoostUntil(puppeteer);
-                if (result.Job == Job.Fighter && player is RatController fighter && fighter.IsHeldByChef)
-                    result.EscapeLock = EscapeLock;
             }
             if (result.BoostUntil > 0 && player is RatController rat &&
                 (Duel.Contains(rat) || RatStatus.CageBlocks(rat, result.Job)))
@@ -405,6 +399,12 @@ internal static partial class Jobs
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
         RoleRuntime.Write(id, ref result);
+        // 格斗家爆发和挣脱各自计时：被抱时给本人显示挣脱冷却与厨师免疫，松手后回到爆发冷却。
+        if (result.Job == Job.Fighter && player is RatController held && held.IsHeldByChef)
+        {
+            result.Wait = _cooldowns.EscapeWait(id, now);
+            result.EscapeLock = EscapeLock;
+        }
         if (result.Job is not (Job.Chef or Job.Ghost))
             result.CageMultiplier = CageHunger.Multiplier(id);
         return result;

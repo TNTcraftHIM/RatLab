@@ -60,7 +60,7 @@ internal static class AwaySign
         if (cast.Start == 0)
             Return(cast.Actor);
         else
-            Show(cast.Actor, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw, cast.Start, Tuning.Current.GambleSeconds, "style.gambler");
+            Show(cast.Actor, new Vector3(cast.X, cast.Y, cast.Z), cast.Yaw, cast.Start, Gambler.Seconds, "style.gambler");
     }
 
     internal static void Tick()

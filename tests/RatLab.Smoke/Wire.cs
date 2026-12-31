@@ -56,8 +56,27 @@ internal static partial class Scenarios
 
     private static void Request(ulong id, byte command) => Bus.Inject(id, Command(command));
 
+    private static void PressChefSkill(ulong id, ChefStyle style)
+    {
+        if (Registered(style.ToString()) is not { } role)
+        {
+            Request(id, 0);
+            return;
+        }
+        var lens = GameCamera.instance.Cam.transform;
+        Bus.Inject(id, PressPacket(role.Key, Net.ServerTime.Time, lens.position, lens.forward));
+    }
+
     private static byte[] PressPacket(ulong role, double at, Vector3 eye, Vector3 aim, ulong target = 0) =>
         ActionPacket(new PressMessage(new RolePress(role, at, eye, aim, target)));
+
+    private static byte[] ListenPacket()
+    {
+        var lens = GameCamera.instance.Cam.transform;
+        return PressPacket(RoleKeys.Of(ChefStyle.Listen), Net.ServerTime.Time, lens.position, lens.forward);
+    }
+
+    private static void PressListen(ulong id) => Bus.Inject(id, ListenPacket());
 
     // One press of the Taunt key. The stock taunt always goes out. A registered role reads its own press after it,
     // unless a chef holds the rat and the role leaves that press to the struggle.

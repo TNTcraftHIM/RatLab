@@ -6,15 +6,14 @@ namespace RatLab.Tests;
 public class ChaseTests
 {
     [Fact]
-    public void AFailedReleaseCostsNothingAndOneSuccessfulEscapeSharesTheFighterBurst()
+    public void AFailedReleaseCostsNothingAndOneSuccessfulEscapeStartsItsOwnCooldown()
     {
         var cooldown = new Cooldowns();
-        Assert.False(cooldown.TryUse(Job.Fighter, 7, 70, 100, () => false));
-        Assert.Equal(0, cooldown.Wait(Job.Fighter, 7, 100));
-        Assert.Equal(0, cooldown.BoostUntil(Job.Fighter, 7, 70));
-        Assert.True(cooldown.TryUse(Job.Fighter, 7, 70, 101, () => true));
-        Assert.Equal(105, cooldown.BoostUntil(Job.Fighter, 7, 70));
-        Assert.False(cooldown.TryUse(Job.Fighter, 7, 70, 145.999, () => throw new System.InvalidOperationException()));
-        Assert.True(cooldown.TryUse(Job.Fighter, 7, 70, 146, () => true));
+        Assert.False(cooldown.TryEscape(7, 100, 45f, () => false));
+        Assert.Equal(0f, cooldown.EscapeWait(7, 100));
+        Assert.True(cooldown.TryEscape(7, 101, 45f, () => true));
+        Assert.Equal(45f, cooldown.EscapeWait(7, 101));
+        Assert.False(cooldown.TryEscape(7, 145.999, 45f, () => throw new System.InvalidOperationException()));
+        Assert.True(cooldown.TryEscape(7, 146, 45f, () => true));
     }
 }

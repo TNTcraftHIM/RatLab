@@ -93,6 +93,12 @@ internal static partial class RoomChecks
             yield return Fill();
             if (_failed != 0)
                 yield break;
+            DrillInput.Move = Vector2.up;
+            yield return Delay(.1f);
+            Check("drunk run reverses movement while returning", InputController.instance.GetMove().y < -.9f);
+            DrillInput.Move = Vector2.zero;
+            if (_failed != 0)
+                yield break;
 
             // 原版吃完食物调用此 RPC。只复核清醉结果，不销毁餐厅的食物。
             rat.ChangeHungerAmountServerRpc(.1f);

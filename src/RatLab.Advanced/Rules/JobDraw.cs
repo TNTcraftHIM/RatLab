@@ -27,15 +27,14 @@ internal static class JobDraw
     // 还没搬的自带职业。搬完一个删一行，登记表里写着同样的几项。
     private static readonly RoleCard[] Unported =
     {
-        new(Job.Fighter, RoleDuty.Vanguard),
         new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
         new(Job.Glider, RoleDuty.Ranger, repeatable: true),
         new(Job.Medium, RoleDuty.Support)
     };
     private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
     {
-        (ChefStyle.Listen, 1), (ChefStyle.Scarecrow, 1), (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1),
-        (ChefStyle.Gunslinger, 1), (ChefStyle.Gambler, 1)
+        (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1),
+        (ChefStyle.Gunslinger, 1)
     };
     private static readonly Dictionary<Job, RoleCard> Cards = new();
     private static readonly Dictionary<ChefStyle, int> StyleRats = new();

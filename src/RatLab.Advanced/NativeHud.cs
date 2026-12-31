@@ -35,8 +35,7 @@ internal static partial class NativeHud
     private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
     private static (string Language, string Path, string Binding, string Text)
-        _takeHint, _recallHint, _replaceHint, _recruitHint, _cageTeachHint;
-    private static (string Language, string Key, int Tenths, string Text) _wardenTime;
+        _takeHint, _replaceHint, _recruitHint, _cageTeachHint;
     private static string _watchingHint;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
@@ -254,8 +253,7 @@ internal static partial class NativeHud
     private static void HideSkills()
     {
         _heldHint = default;
-        _takeHint = _recallHint = _replaceHint = _recruitHint = _cageTeachHint = default;
-        _wardenTime = default;
+        _takeHint = _replaceHint = _recruitHint = _cageTeachHint = default;
         HideStruggleBar();
         ChallengeRing.Hide();
         AimFx.Preview(null);
@@ -372,14 +370,6 @@ internal static partial class NativeHud
         return cached.Text;
     }
 
-    private static string WardenTime(string key, float left)
-    {
-        int tenths = Mathf.CeilToInt(left * 10f);
-        if (_wardenTime.Language != _language || _wardenTime.Key != key || _wardenTime.Tenths != tenths)
-            _wardenTime = (_language, key, tenths, Text.Format(key, tenths / 10f));
-        return _wardenTime.Text;
-    }
-
     private static void DrawEffects(ref float bottom, in Frame state, RatController rat, ChefController chef,
         float hunt, bool boosted, double server, bool inCage)
     {
@@ -397,7 +387,7 @@ internal static partial class NativeHud
         else if (hunting && !chef.IsHoldingItem && Hunt.OnTrail)
             _boost.Draw(ref bottom, "hunt.faster", HuntRules.Speed(state.HuntTier));
         else if (freeSprint)
-            _boost.Draw(ref bottom, "fighter.active");
+            _boost.ShowText(ref bottom, Fighter.Text["fighter.active"]);
         else if (escaped)
         {
             // 只按实际的脱身加速提示。主动解除和技能冷却都不能触发通知。
@@ -414,7 +404,7 @@ internal static partial class NativeHud
             _boost.Draw(ref bottom, null);
 
         _injury.ShowText(ref bottom, rat && state.TrapMeters > 0 ? CareHint.Injury : null);
-        bool waiting = chef && state.Style == ChefStyle.Scarecrow && RatLab.Advanced.Sentry.Holding &&
+        bool waiting = chef && FieldEffects.DecoyFor(state.Actor) && RatLab.Advanced.Sentry.Holding &&
             !Recall.Pending(state.Actor);
         _warden.ShowText(ref bottom, waiting ? BoundHint(UseControl, "sentry.take", ref _takeHint) :
             rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
@@ -488,7 +478,6 @@ internal static partial class NativeHud
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
         var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
         var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
-        var gambler = playing && chef && state.Style == ChefStyle.Gambler ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
@@ -498,7 +487,7 @@ internal static partial class NativeHud
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
         string control = taunt || (playing && role is { Side: RatLab.API.RoleSide.Rats, Passive: false }) ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger || gambler ? "Sprint" : null;
+            shepherd || hunter || gunslinger ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -571,7 +560,7 @@ internal static partial class NativeHud
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         _echo.Draw(ref top, localRat && cue == Cue.Rooted ? "listen.rooted" :
-            heard == 0 ? null : signal > Listen.FollowWindow ? "listen.exposed" : "listen.risk", heard);
+            heard == 0 ? null : signal > EchoChef.FollowWindow ? "listen.exposed" : "listen.risk", heard);
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
         // 左下只排个人状态。任务倒计时随左上清单移动。
         if (roles && !dead)
@@ -618,9 +607,7 @@ internal static partial class NativeHud
 
         float now = Time.unscaledTime;
         bool winding = cue is Cue.Windup or Cue.FollowWindup;
-        bool followUp = chef && state.Style == ChefStyle.Listen && cue == Cue.Heard;
-        float decoy = chef && state.Style == ChefStyle.Scarecrow ? FieldEffects.ScarecrowLeft(state.Actor, server) : 0;
-        float recall = chef ? Recall.Left(state.Actor, server) : 0;
+        bool decoy = chef && FieldEffects.DecoyFor(state.Actor);
         // 被抱或眩晕可能先于房主的收招帧。剪影通过本机复核后，才给同一只鼠标任务。
         RatController scout = null;
         if (state.Job == Job.Scout && active > 0f)
@@ -680,7 +667,7 @@ internal static partial class NativeHud
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
         bool busy = gunslinger ? gunBlocked :
             shepherd ? shepherd.HeldRat :
-            actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
+            actor is ChefController chefActor ? chefActor.IsHoldingItem :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         bool aiming = !busy && !cooling && !gunRecall;
         ChallengeRing.Draw(screen, aiming ? gunslinger : null);
@@ -693,7 +680,7 @@ internal static partial class NativeHud
             if (AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }
-        bool interacting = (state.Job == Job.Medium || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
+        bool interacting = (state.Job == Job.Medium || jumpUntil > 0) && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
@@ -816,18 +803,6 @@ internal static partial class NativeHud
             HudArt.Set(_hint, "");
             return;
         }
-        if (followUp)
-        {
-            _primary.Set(signal / (Listen.ScanSeconds + Listen.FollowWindow), SkillColor(!busy));
-            if (refresh)
-            {
-                _primary.Label(StyleName(state.Style), Text.Format("meter.follow", Mathf.CeilToInt(signal * 10) / 10f),
-                    busy ? null : HudArt.Binding("Sprint"));
-                HudArt.Set(_hint, busy ? Text["chef.empty-hands"] :
-                    Text.Format("listen.follow", Listen.RootSeconds, Listen.ExtraCooldown));
-            }
-            return;
-        }
         // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
         float cooldown = gunRecall ? Tuning.Current.GunRecallCd : state.Cooldown;
         float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
@@ -835,21 +810,12 @@ internal static partial class NativeHud
             ratio = jumpUntil > 0 ? Mathf.Clamp01(active / ShepherdJump.Seconds) : 0f;
         if (puppet && (carrying || !cooling))
             ratio = puppet.HungerAmountVar.Value;
-        if (chef && (winding || cue == Cue.Listening))
-            ratio = signal / (cue == Cue.FollowWindup ? Listen.FollowWindup :
-                cue == Cue.Listening ? Listen.ScanSeconds : Listen.Windup);
-        if (decoy > 0)
-            ratio = decoy / Balance.ScarecrowSeconds;
-        if (state.Job == Job.Fighter && active > 0f)
-            ratio = active / Balance.StaminaSeconds;
         if (state.Job == Job.Glider)
             ratio = ((RatController)actor).SprintAmountVar.Value;
         if (charged)
             ratio = (active > 0 ? active : state.Energy) / Balance.SpiritSeconds;
         if (grip > 0f)
             ratio = Mathf.Clamp01(1 - grip / Balance.GrabLockSeconds);
-        if (recall > 0f)
-            ratio = 1 - Mathf.Clamp01(recall / Recall.Windup);
         if (hunting)
             ratio = hunt / Tuning.Current.HuntSeconds;
         _primary.Fill(ratio);
@@ -866,27 +832,11 @@ internal static partial class NativeHud
         }
         if (refresh)
         {
-            if (chef && state.Style == ChefStyle.Scarecrow && (decoy > 0 || recall > 0))
-            {
-                _primary.Tint(Amber);
-                // 折返时机器仍在场，只格式化最终显示的那一个倒计时。
-                string timer = recall > 0 ? WardenTime("meter.recall", recall) :
-                    grip > 0 ? WardenTime("meter.no-grab", grip) : WardenTime("meter.decoy", decoy);
-                BoundHint("Sprint", "chef.recall-held", ref _recallHint);
-                _primary.Label(StyleName(state.Style), timer, _recallHint.Binding);
-                HudArt.Set(_hint, Hint(actor, state, active, wait, grip));
-                return;
-            }
             string cooldownKey = !gunslinger ? "meter.cooldown" : gunRecall ? "meter.gun-wait" : "meter.duel-wait";
             string value = cooling ? Text.Format(cooldownKey, Mathf.Max(1, Mathf.CeilToInt(wait))) : Text["meter.ready"];
             if (puppet)
             {
                 DrawPuppet(puppet, carrying, cooling, active > 0, value);
-                return;
-            }
-            if (gambler)
-            {
-                DrawChance(gambler, cooling, interacting, value);
                 return;
             }
             if (hunter)
@@ -907,8 +857,6 @@ internal static partial class NativeHud
                 return;
             }
             string key = control == null ? HudArt.Binding(chef ? "Sprint" : ghost ? "Taunt" : "Jump") : null;
-            if (state.Job == Job.Fighter && !cooling && state.EscapeLock > 0)
-                value = Text.Format("meter.immunity", Mathf.CeilToInt(state.EscapeLock));
             if (active > 0f)
                 value = Text.Format(ghost ? "meter.spirit" : "meter.remaining", active);
             else if (charged)
@@ -920,20 +868,12 @@ internal static partial class NativeHud
 
             if (state.Job == Job.Glider)
                 value = Text.Format("meter.stamina", Mathf.CeilToInt(ratio * 100f));
-            if (chef && (winding || cue == Cue.Listening))
-            {
-                string stage = cue == Cue.FollowWindup ? "meter.root" :
-                    cue == Cue.Listening ? "meter.listen" : "meter.warning";
-                value = Text.Format(stage, Mathf.CeilToInt(signal * 10) / 10f);
-                key = null;
-            }
             if (grip > 0)
                 value = Text.Format("meter.no-grab", grip);
             string label = chef ? StyleName(state.Style) : Words.JobName(state.Job);
             string hint = Hint(actor, state, active, wait, grip);
-            bool ready = !cooling && !(state.Job == Job.Fighter && state.EscapeLock > 0) &&
-                (!localRat || !localRat.IsHeldByChef);
-            if (actor is RatController rat && (!cooling || charged) && active == 0f && state.EscapeLock <= 0)
+            bool ready = !cooling && (!localRat || !localRat.IsHeldByChef);
+            if (actor is RatController rat && (!cooling || charged) && active == 0f)
             {
                 var blocked = Blocked(rat, state.Job);
                 if (blocked.Status != null)
@@ -949,7 +889,6 @@ internal static partial class NativeHud
                 string action = state.Job switch
                 {
                     Job.Mole => Text["action.report"],
-                    Job.Fighter => Text["action.burst"],
                     Job.Medium => Text["action.project"],
                     _ => null
                 };
@@ -958,24 +897,13 @@ internal static partial class NativeHud
                 if (ready && action != null && active == 0f && !charged && grip == 0f)
                     value = action;
             }
-            else if (actor is ChefController readyChef && ready && active == 0f && grip == 0f && !winding && cue != Cue.Listening)
+            else if (actor is ChefController readyChef && ready && active == 0f && grip == 0f && readyChef.IsHoldingItem)
             {
-                if (readyChef.IsHoldingItem)
-                {
-                    ready = false;
-                    value = Text["blocked.hands"];
-                    hint = "";
-                }
-                else
-                    value = state.Style switch
-                    {
-                        ChefStyle.Listen => Text["action.listen"],
-                        ChefStyle.Scarecrow => Text["action.deploy"],
-                        _ => value
-                    };
+                ready = false;
+                value = Text["blocked.hands"];
+                hint = "";
             }
-            bool running = chef ? winding || cue == Cue.Listening || (cue == Cue.Rooted && signal > 0) :
-                state.Job == Job.Glider ? Movement.Gliding || Movement.Climbing : active > 0;
+            bool running = !chef && (state.Job == Job.Glider ? Movement.Gliding || Movement.Climbing : active > 0);
             _primary.Tint(ghost && active is > 0 and < 3 ? Coral :
                 SkillColor(ready && !ghost && key != Unbound && (state.Job != Job.Glider || ratio > 0), running));
             _primary.Label(label, value, key);
@@ -1142,24 +1070,25 @@ internal static partial class NativeHud
         string key = ActionPrompt("Taunt", action);
         bool fighter = state.Job == Job.Fighter;
         bool escape = fighter && state.Wait == 0 && state.EscapeLock == 0;
+        int required = escape ? Fighter.EscapePresses : 0;
         int count = _lastSkill.OrdinaryHalf ? 0 : state.Struggle;
         if (refresh)
         {
             _hint.color = Color.white;
             string id = escape ? _lastSkill.OrdinaryHalf ? "struggle.finish" : "struggle.escape" :
                 fighter ? "struggle.wait" : "struggle.tug";
-            HudArt.Set(_hint, HeldHint(id, key, Tuning.Current.FighterTugs - count));
+            HudArt.Set(_hint, HeldHint(id, key, required - count));
         }
         if (!primary)
             return;
-        float ratio = escape ? count / (float)Tuning.Current.FighterTugs :
+        float ratio = escape ? count / (float)required :
             state.Job != Job.Medium && RoleRuntime.Of(state)?.Reserve == null && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
         _primary.Set(ratio, SkillColor(escape && _lastSkill.Taunt != Unbound));
         if (!refresh)
             return;
         _primary.Root.localScale = Vector3.one;
         _primary.Root.anchoredPosition = Vector2.zero;
-        string value = escape ? Text.Format("meter.struggle", count, Tuning.Current.FighterTugs) :
+        string value = escape ? Text.Format("meter.struggle", count, required) :
             state.Wait > 0 ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) :
             fighter ? Text.Format("meter.immunity", Mathf.Max(1, Mathf.CeilToInt(state.EscapeLock - age))) :
             Text["blocked.held"];
@@ -1212,32 +1141,6 @@ internal static partial class NativeHud
         _primary.Tint(SkillColor(target && key != Unbound, carrying || boosted));
         _primary.Label(Words.JobName(Job.Puppeteer), action ?? value, key);
         HudArt.Set(_hint, hint);
-    }
-
-    private static void DrawChance(ChefController gambler, bool cooling, bool interacting, string value)
-    {
-        string action = null, hint = "";
-        bool ready = false;
-        if (!cooling)
-        {
-            if (gambler.IsHoldingItem)
-                value = Text["blocked.hands"];
-            else if (interacting)
-                value = Text["blocked.busy"];
-            // 只检查本人。范围里是否有鼠由房主在按下时判定。
-            else if (Gamble.CanUse(gambler))
-            {
-                ready = true;
-                action = Text["action.gamble"];
-                hint = Text.Format("gamble.ready", Tuning.Current.GambleRange, Tuning.Current.GambleSeconds);
-            }
-            else
-                value = Text["blocked.unavailable"];
-        }
-        string key = ActionPrompt("Sprint", action);
-        _primary.Tint(SkillColor(ready && key != Unbound));
-        _primary.Label(StyleName(ChefStyle.Gambler), action ?? value, key);
-        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 
     private static void DrawHunter(ChefController chef, in Frame state, float hunt, bool following, string value,
@@ -1347,18 +1250,18 @@ internal static partial class NativeHud
         HudArt.Set(_hint, hint);
     }
 
-    private static void DrawBreath(Frame state, float age, double server, float decoy, bool refresh, bool emptyHands)
+    private static void DrawBreath(Frame state, float age, double server, bool decoy, bool refresh, bool emptyHands)
     {
         float hidden = Left(state.HiddenUntil, server);
         bool self = state.HiddenActor == state.Actor && hidden > 0f;
         float rest = Mathf.Max(0, state.BreathWait - age);
         float charge = state.BreathCharge > 0 ? Mathf.Min(1, state.BreathCharge + age / (float)Breath.Windup) : 0;
         float fill = hidden > 0 ? hidden / (float)Breath.Duration : charge > 0 ? charge : 1 - rest / (float)Breath.Cooldown;
-        bool eligible = emptyHands && decoy <= 0;
+        bool eligible = emptyHands && !decoy;
         _breath.Set(fill, SkillColor(eligible && rest <= 0, eligible && (self || charge > 0)));
         if (refresh)
         {
-            string text = decoy > 0 ? Text["breath.decoy"] : self ? Text.Format("meter.remaining", hidden) :
+            string text = decoy ? Text["breath.decoy"] : self ? Text.Format("meter.remaining", hidden) :
                 rest > 0 ? Text.Format("meter.cooldown", Mathf.CeilToInt(rest)) :
                 charge > 0 ? Text["breath.charging"] : Text[emptyHands ? "breath.ready" : "blocked.hands"];
             _breath.Label(Text["breath.name"], text, HudArt.Binding("Prone"));
@@ -1498,8 +1401,6 @@ internal static partial class NativeHud
         {
             bool primary = s.Style != ChefStyle.None;
             bool breath = s.BreathWait >= 0;
-            if (Recall.Pending(s.Actor))
-                return Text[RatLab.Advanced.Sentry.Holding ? "chef.recalling-held" : "chef.recalling"];
             if (grip > 0)
                 return Text["chef.no-grab"];
             if (chef.IsHoldingItem && s.Style == ChefStyle.Hunter)
@@ -1509,20 +1410,13 @@ internal static partial class NativeHud
 
             if (breath && s.HiddenActor == s.Actor && s.HiddenUntil > actor.NetworkManager.ServerTime.Time)
                 return primary ? Text["chef.breath-skill"] : Text["chef.breath"];
-            if (s.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(s.Actor))
-            {
-                if (!RatLab.Advanced.Sentry.Holding)
-                    return Text["chef.recall"];
-                return _recallHint.Text;
-            }
 
             if (!primary || wait > 0)
                 return "";
             return s.Style switch
             {
-                ChefStyle.Scarecrow => Text.Format("chef.scarecrow", Balance.ScarecrowSeconds),
                 ChefStyle.Hunter => Text.Format("hunt.ready", Tuning.Current.HuntSeconds),
-                _ => Text.Format("chef.listen", Listen.Windup, Listen.ScanSeconds)
+                _ => ""
             };
         }
         if (s.Job == Job.Glider)
@@ -1531,10 +1425,6 @@ internal static partial class NativeHud
             return s.Wait > 0 ? Text.Format("mole.meal", Shepherd.MealReduction) : Text["mole.report"];
         if (s.Job == Job.Medium && active == 0f && s.Energy < Balance.SpiritSeconds)
             return Recharge(s, wait);
-        if (s.Job == Job.Fighter && active > 0)
-            return "";
-        if (s.Job == Job.Fighter && wait > 0)
-            return Text.Format("fighter.shared", Tuning.Current.FighterCd);
         if (wait > 0)
             return "";
         var mouse = (RatController)actor;
@@ -1542,8 +1432,6 @@ internal static partial class NativeHud
         return s.Job switch
         {
             Job.None when s.RotationAt > 0 => Text["wildcard.idle"],
-            Job.Fighter when s.EscapeLock > 0 => Text["fighter.immune"],
-            Job.Fighter => Text.Format("fighter.ready", Balance.StaminaSeconds),
             Job.Medium => Text["spirit.ready"],
             _ => ""
         };

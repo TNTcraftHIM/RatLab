@@ -29,22 +29,11 @@ meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
 meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
 meter.stamina	{0}% 体力	Stamina {0}%
-meter.warning	预警 {0:F1} 秒	Warning {0:F1}s
-meter.listen	监听 {0:F1} 秒	Listening {0:F1}s
-meter.follow	可再敲 {0:F1} 秒	2nd strike {0:F1}s
-meter.root	定身倒计时 {0:F1} 秒	Root in {0:F1}s
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
-meter.decoy	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
-meter.recall	折返 {0:F1} 秒	Returning {0:F1}s
 meter.spirit	离体剩 {0:F1} 秒	Spirit {0:F1}s
 meter.afterlife	借尸还魂	Second life
 action.report	向厨师报点	Ping for chef
-action.gamble	进厨房猜碗	Play Three Bowls
-action.listen	敲锅	Strike pot
-action.deploy	派机器厨师	Send robot chef
-gamble.ready	随机选 {0} 米内的鼠 · {1} 秒内揭碗	Random rat within {0} m · {1}s to lift a bowl
-action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.wait	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
@@ -173,7 +162,6 @@ listen.quiet	躲过了，厨师没听见你	Safe! You weren't heard.
 listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
 listen.rat	别动！厨师正在监听 · 剩 {0:F1} 秒	Stay still! The chef is listening · {0:F1}s left
 listen.exposed	脚步暴露 · 厨师现在就能再敲 · 剩 {0} 秒	Heard · The chef can strike again now · {0}s left
-listen.follow	只定住已听见的鼠 {0:0.#} 秒 · 冷却 +{1:0.#} 秒	Only rats already heard are rooted for {0:0.#}s · +{1:0.#}s cooldown
 listen.risk	厨师还能再敲 · {0} 秒	Second strike possible · {0}s
 listen.follow-rat	第二声！即将定身	Second strike! Root incoming!
 listen.hit	已定身，位置已标出	Rooted and marked!
@@ -211,32 +199,22 @@ spirit.blocked	有东西挡着，绕过去再归位	Path blocked. Go around to r
 spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
 spirit.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.
 spirit.return	回到身体里	Return to your body.
-chef.recalling	正在折返到机器厨师身边	Returning to the robot chef
-chef.recalling-held	折返中，落地自动抱住鼠	Returning · Auto-grab on arrival
-chef.recall-held	空手按 {0} 折返，落地自动抱住鼠	Press {0} empty-handed to return and grab the rat.
 chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
 chef.empty-hands	空手才能施放	Free your hands to use your ability.
 chef.breath-empty	空手才能屏息	Free your hands to hold your breath.
 chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Standing or using your skill reveals you.
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
-chef.recall	空手再按一次，折返到机器厨师身边	Press again empty-handed to return to the robot chef.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
-chef.scarecrow	巡逻 {0:0.#} 秒 · 抓到鼠就报警	Patrols for {0:0.#}s · Alerts you when it catches a rat
-chef.listen	预警 {0:0.#} 秒，再监听 {1:0.#} 秒。谁走动就标出谁	Warn {0:0.#}s, then listen for {1:0.#}s. Any rat that walks is marked.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
 mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}
 mole.report	标记眼前的鼠	Mark rats in sight.
-fighter.active	冲刺不耗体力	Sprinting costs no stamina.
-fighter.shared	爆发与挣脱各自 {0} 秒冷却	Burst and Escape each have a {0}s cooldown.
 meter.recharge	现在可用 · {0} 秒后回充	Ready now · Recharge starts in {0}s
 meter.recharging	现在可用 · 回充中	Ready now · Recharging
 meter.recharge-wait	{0} 秒后回充 · 还需 {1} 秒可用	Recharge starts in {0}s · Ready in {1}s
 meter.wait	回充中 · 还需 {0} 秒可用	Recharging · Ready in {0}s
 wildcard.idle	空档 · 暂时没有技能	No skill until the next switch.
-fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
-fighter.ready	冲刺 {0} 秒不耗体力 · 被抓后连按可挣脱	Sprinting costs no stamina for {0}s. If caught, keep tapping to break free.
 spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	Once out, your body is purple. Teal corpses can be possessed.
 duel.recall-held	枪被人拿着，放下才能召回	Gun in use. Recall it later.
 trap.source	鼠夹	Trap

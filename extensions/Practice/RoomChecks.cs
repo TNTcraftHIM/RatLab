@@ -1038,7 +1038,7 @@ internal static partial class RoomChecks
             toFighter.magnitude < 1.5f && Vector3.Dot(toFighter.normalized, chef.CharacterController.transform.forward) > .9f &&
             Jobs.State(rat).Wait == 0 &&
             screen.transform.Find("RatLab Skill/Ability/Time")?.GetComponent<TMPro.TextMeshProUGUI>()?.text ==
-                NativeHud.Text["action.burst"]);
+                Fighter.Text["fighter.action"]);
         double sprintAt = game.NetworkManager.ServerTime.Time;
         rat.SprintAmountVar.Value = 0;
         rat.IsSprinting = true;
@@ -1228,10 +1228,10 @@ internal static partial class RoomChecks
         Exercises.Assist(Course.Listening);
         yield return Delay(.9f);
         Check("probe stationary", Room.TryChefSkill());
-        yield return Delay(Listen.Windup + .25f);
+        yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Warning) + .25f);
         Check("no follow-up before the first footstep", Jobs.State(chef).Cue == Cue.Listening &&
             !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).Cooldown == 30);
-        yield return Delay(Listen.ScanSeconds);
+        yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan));
         Check("no moving rat", Jobs.State(chef).Cue == Cue.Miss && Jobs.State(chef).Wait > 0);
         chef.MovementStateVar.Value = ChefMovementState.Prone;
         yield return Delay(.85f);
@@ -1267,9 +1267,9 @@ internal static partial class RoomChecks
         yield return Delay(3.15f);
         Snapshot("warn");
         Check("counterplay warning", Jobs.State(rat).Cue == Cue.Windup);
-        yield return Delay(Listen.Windup);
+        yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Warning));
         Check("staying still through the warning enters the scan", Jobs.State(rat).Cue == Cue.Listening);
-        yield return Delay(Listen.ScanSeconds);
+        yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan));
         Check("staying still through the scan beats the first strike", Jobs.State(rat).Cue == Cue.Quiet);
         Room.Select(Course.ClosingTime);
         yield return Delay(.8f);

@@ -11,8 +11,7 @@ internal static partial class Scenarios
 {
     private static void CheckShepherdDraw()
     {
-        var options = Enum.GetValues(typeof(ChefStyle)).Cast<ChefStyle>().Where(style => style != ChefStyle.None)
-            .ToDictionary(style => style, style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())]);
+        var options = JobDraw.Styles.ToDictionary(style => style, StyleOption);
         var previous = options.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
         foreach (var pair in options)
             pair.Value.Value = pair.Key == ChefStyle.Shepherd;
@@ -947,7 +946,7 @@ internal static partial class Scenarios
     private static void CheckMoleTuning()
     {
         var food = Skill(nameof(Tuning.MoleFood));
-        var echo = Skill(nameof(Tuning.EchoTenths));
+        var echo = Skill("listen.marker");
         foreach (var (points, tenths, saved) in new[] { (1, 100, 25f), (50, 5, .5f) })
         {
             food.Value = points;

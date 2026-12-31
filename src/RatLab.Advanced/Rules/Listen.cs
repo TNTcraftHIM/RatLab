@@ -1,15 +1,34 @@
 namespace RatLab.Advanced;
 
+/// <summary>循声者本局锁定的六项时长，开局由房主按登记表数值交给监听计时器。</summary>
+internal readonly struct ListenTimings
+{
+    internal readonly float Windup;
+    internal readonly float ScanSeconds;
+    internal readonly float FollowWindow;
+    internal readonly float FollowWindup;
+    internal readonly float RootSeconds;
+    internal readonly float MarkerSeconds;
+
+    internal ListenTimings(float windup, float scanSeconds, float followWindow,
+        float followWindup, float rootSeconds, float markerSeconds)
+    {
+        Windup = windup;
+        ScanSeconds = scanSeconds;
+        FollowWindow = followWindow;
+        FollowWindup = followWindup;
+        RootSeconds = rootSeconds;
+        MarkerSeconds = markerSeconds;
+    }
+}
+
 /// <summary>首声按服务器时间依次预警、监听，第二声在预警结束时直接结算。</summary>
 internal sealed class Listen
 {
-    public static float ScanSeconds => Tuning.Current.ListenScanTenths / 10f;
-    public static float FollowWindow => Tuning.Current.ListenFollow;
-    public static float FollowWindup => Tuning.Current.ListenCastTenths / 10f;
-    public static float RootSeconds => Tuning.Current.ListenRootTenths / 10f;
-    public static float ExtraCooldown => Tuning.Current.ListenExtraCd;
-    public static float Windup => Tuning.Current.WarningTenths / 10f;
-    public static float MarkerSeconds => Tuning.Current.EchoTenths / 10f;
+    private readonly ListenTimings _timings;
+
+    internal Listen(ListenTimings timings) => _timings = timings;
+
     public int Sequence { get; private set; }
     public Cue Stage { get; private set; }
     public bool Pending => Stage != Cue.None;
@@ -51,8 +70,8 @@ internal sealed class Listen
     {
         Follow = follow;
         Stage = follow ? Cue.FollowWindup : Cue.Windup;
-        Until = now + (follow ? FollowWindup : Windup);
-        FollowUntil = follow ? 0 : Until + ScanSeconds + FollowWindow;
+        Until = now + (follow ? _timings.FollowWindup : _timings.Windup);
+        FollowUntil = follow ? 0 : Until + _timings.ScanSeconds + _timings.FollowWindow;
         RootUntil = 0;
         Sequence++;
     }
@@ -77,7 +96,7 @@ internal sealed class Listen
         if (Stage == Cue.Windup)
         {
             Stage = Cue.Listening;
-            Until += ScanSeconds;
+            Until += _timings.ScanSeconds;
             // 房主卡顿跨过整段监听时，不能用结束后的移动补判。
             if (now < Until)
                 return true;
@@ -86,10 +105,10 @@ internal sealed class Listen
         if (Follow)
         {
             // 第二声在这次实际取样时才开始定身。
-            RootUntil = now + RootSeconds;
+            RootUntil = now + _timings.RootSeconds;
             Until = now;
         }
-        Until += MarkerSeconds;
+        Until += _timings.MarkerSeconds;
         return true;
     }
 

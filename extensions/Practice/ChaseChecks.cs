@@ -25,7 +25,7 @@ internal static partial class RoomChecks
             double now = chef.NetworkManager.ServerTime.Time;
             Check("first press starts just one half-second warning", HunterShift() && !HunterShift() &&
                 Jobs.State(chef).Cue == Cue.Windup && System.Math.Abs(Jobs.State(chef).CueUntil - now - .5) < .01);
-            yield return Delay(Listen.Windup + .25f);
+            yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Warning) + .25f);
             var partner = Exercises.Mice[1];
             var firstEcho = Jobs.State(chef);
             Check("the first hit opens the follow-up and the partner is still being scanned",
@@ -55,7 +55,7 @@ internal static partial class RoomChecks
                 older > 0f && older < initialAlpha && older < newer);
             Snapshot("echo-pair");
             Exercises.Assist(Course.Listening);
-            yield return Delay(Listen.ScanSeconds);
+            yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan));
             var first = Jobs.State(chef);
             Check("waiting for a second mouse does not restart the follow-up window", first.Cue == Cue.Heard &&
                 first.CueUntil == firstEcho.CueUntil && System.Math.Abs(first.CueUntil - now - 9) < .01 &&
@@ -108,7 +108,7 @@ internal static partial class RoomChecks
             DrillInput.Move = Vector2.zero;
             Check("chased mouse hears the warning and is marked", Jobs.State(rat).Cue == Cue.Detected);
             Snapshot("follow-rat-risk");
-            timeout = Time.time + Listen.ScanSeconds + 2;
+            timeout = Time.time + RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan) + 2;
             while (Jobs.State(rat).Cue != Cue.Rooted && Time.time < timeout)
                 yield return null;
             var frame = Jobs.State(rat);
@@ -163,7 +163,7 @@ internal static partial class RoomChecks
         double Now() => chef.NetworkManager.ServerTime.Time;
         double start = Now();
         Check("retry starts a fresh echo", HunterShift() && Jobs.State(chef).Cue == Cue.Windup);
-        double scanEnd = start + Listen.Windup + Listen.ScanSeconds;
+        double scanEnd = start + RoleRuntime.Number(ChefStyle.Listen, EchoChef.Warning) + RoleRuntime.Number(ChefStyle.Listen, EchoChef.Scan);
         while (Jobs.State(runner).Cue != Cue.Detected && Now() < scanEnd)
             yield return null;
 
@@ -174,19 +174,19 @@ internal static partial class RoomChecks
             Jobs.State(runner).Cue == Cue.Detected && Jobs.State(partner).Cue == Cue.Listening);
         Check("Shift immediately starts one follow-up and cuts off listening", HunterShift() &&
             !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef) is { Cue: Cue.FollowWindup, Cooldown: 35 } &&
-            System.Math.Abs(Jobs.State(chef).CueUntil - pressed - Listen.FollowWindup) < .01 &&
+            System.Math.Abs(Jobs.State(chef).CueUntil - pressed - RoleRuntime.Number(ChefStyle.Listen, EchoChef.Cast)) < .01 &&
             Jobs.State(runner).Cue == Cue.FollowWindup && Jobs.State(partner).Cue == Cue.None);
 
         var step = new WaitForFixedUpdate();
         bool stepped = false;
-        while (!stepped && Now() < pressed + Listen.FollowWindup)
+        while (!stepped && Now() < pressed + RoleRuntime.Number(ChefStyle.Listen, EchoChef.Cast))
         {
             partner.Velocity += Vector3.right * (partner.Movement.Acceleration * Time.fixedDeltaTime);
             yield return step;
             var velocity = partner.SyncedVelocity.Value;
             stepped = Listen.Footstep(partner.IsGroundedVar.Value, velocity.x, velocity.z);
         }
-        yield return Delay(Listen.FollowWindup + .1f);
+        yield return Delay(RoleRuntime.Number(ChefStyle.Listen, EchoChef.Cast) + .1f);
         var second = Jobs.State(chef);
         Check("a later footstep cannot join the early root or extend cooldown a second time", stepped &&
             second.Cue == Cue.Rooted && Jobs.State(runner).Cue == Cue.Rooted && Jobs.State(partner).Cue == Cue.None &&

@@ -9,23 +9,39 @@ internal static partial class Listening
 {
     private static readonly HashSet<ulong> Warned = new();
     private static readonly HashSet<ulong> Detected = new();
-    private static Listen _clock = new();
+    private static Listen _clock;
+    private static ListenTimings _timings;
     private static ChefController _listener;
     private static ulong _owner;
     private static Vector3 _mark;
-    public static bool Repeated => _clock.Follow;
+    internal static int FirstHitFrame { get; private set; }
+
+    internal static void Start(ListenTimings timings)
+    {
+        ClearTargets();
+        _timings = timings;
+        _clock = new Listen(timings);
+    }
 
     public static void Reset()
     {
         ClearTargets();
-        _clock = new Listen();
+        _clock = null;
+        _timings = default;
     }
+
+    internal static float FollowLeft(double now) =>
+        _clock != null && _clock.CanFollow(now, Detected.Count > 0) ? (float)System.Math.Max(0, _clock.FollowUntil - now) : 0f;
+
+    internal static float RootLeft(double now) =>
+        _clock != null ? (float)System.Math.Max(0, ActiveRootUntil - now) : 0f;
 
     private static void ClearTargets()
     {
         _listener = null;
         _owner = 0;
         _mark = default;
+        FirstHitFrame = -1;
         Warned.Clear();
         Detected.Clear();
     }
@@ -56,7 +72,7 @@ internal static partial class Listening
     public static bool Follow(ChefController chef, double now)
     {
         if (chef != _listener || chef.OwnerClientId != _owner || chef.IsHoldingItem ||
-            !_clock.TryFollow(now, Detected.Count > 0))
+            _clock is null || !_clock.TryFollow(now, Detected.Count > 0))
             return false;
 
         // 追加即停听。只给此刻已听见的身体预警，前摇结束再复核它们能否被探测。
@@ -68,7 +84,7 @@ internal static partial class Listening
 
     public static bool Resolve()
     {
-        if (_listener is null)
+        if (_listener is null || _clock is null)
             return false;
         var game = GameManager.instance;
         double now = game.NetworkManager.ServerTime.Time;
@@ -102,6 +118,8 @@ internal static partial class Listening
 
             changed = true;
             Detected.Add(rat.NetworkObjectId);
+            if (!_clock.Follow && Detected.Count == 1)
+                FirstHitFrame = Time.frameCount;
             // 首声命中时刻各不相同，逐个单发快照。第二声仍随定身帧发送首个位置。
             Vector3 point = rat.CharacterController.transform.position;
             if (_clock.Follow && Detected.Count == 1)
@@ -111,7 +129,7 @@ internal static partial class Listening
                 {
                     Kind = EffectKind.Echo,
                     Actor = rat.NetworkObjectId,
-                    Start = _clock.Follow ? _clock.Until : now + Listen.MarkerSeconds,
+                    Start = _clock.Follow ? _clock.Until : now + _timings.MarkerSeconds,
                     X = point.x,
                     Y = point.y,
                     Z = point.z
@@ -122,6 +140,8 @@ internal static partial class Listening
 
     public static void Write(PlayerController player, ref Frame frame)
     {
+        if (_clock is null)
+            return;
         bool chef = player is ChefController;
         if (chef ? player != _listener || player.OwnerClientId != _owner : !Warned.Contains(player.NetworkObjectId))
             return;
@@ -129,8 +149,6 @@ internal static partial class Listening
         bool hit = chef ? Detected.Count > 0 : Detected.Contains(player.NetworkObjectId);
         var (cue, until) = _clock.Feedback(chef, hit);
         double now = player.NetworkManager.ServerTime.Time;
-        if (chef)
-            frame.Wait = Mathf.Max(frame.Wait, (float)(ActiveRootUntil - now));
         if (until <= now)
             return;
 

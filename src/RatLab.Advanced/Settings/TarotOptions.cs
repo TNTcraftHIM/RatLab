@@ -92,9 +92,11 @@ internal sealed class TarotOptions
             bool last = _automatic == 0 || auto && _automatic == 1;
             int max = auto ? _remaining : _remaining + current;
             var title = Words.Cards.Label(Words.CardKey(card));
-            int value = panel.Step(title, current, last ? current : 0, last ? current : max);
+            // 固定的牌把原票数当默认，交回默认数时放回自动分配；自动的牌传当前值，不算改过。
+            int initial = auto ? current : TarotOdds.Default[card];
+            int value = panel.Step(title, current, last ? current : 0, last ? current : max, 1, 1, initial);
             if (value != current)
-                _entries[i].Value = value;
+                _entries[i].Value = !auto && value == initial ? TarotOdds.Auto : value;
             if (!auto && panel.Button(Text.Format("odds.release", title.ToString())))
                 _entries[i].Value = TarotOdds.Auto;
         }

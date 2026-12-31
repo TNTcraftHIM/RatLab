@@ -84,6 +84,7 @@ public sealed partial class TrioProbe
         if (Catalog.Count == 0)
         {
             ReadCatalog("api", "api:");
+            ReadCatalog("config", "config:");
             ReadCatalog("settings", "");
             ReadCatalog("roles", "roles:");
             ReadCatalog("tarot", "tarot:");

@@ -505,6 +505,7 @@ internal static class FieldEffects
             UiProbe.Patrol = null;
             _cook = null;
             _decoy = null;
+            Warden.Ended(actor);
         }
     }
     public static bool SafeReturn(ChefController chef, Vector3 point) => !Physics.Wall;
@@ -640,7 +641,7 @@ internal static class FieldEffects
             var game = GameManager.instance;
             var limit = game.GetControlledPlayerController() is ChefController chef &&
                 LocalView.TryGetState(chef, out var frame) && frame.Style == ChefStyle.Shepherd ?
-                ShepherdJump.MarkerSeconds : Listen.MarkerSeconds;
+                ShepherdJump.MarkerSeconds : EchoChef.MarkerSeconds;
             ChefMovement.Report(new AlertMessageElement
             {
                 WorldPos = new Vector3(cast.X, cast.Y, cast.Z),
@@ -673,7 +674,7 @@ internal static class FieldEffects
             _placed = cast.Start;
             _alerted = false;
             _cook = chef;
-            _expires = cast.Start + Balance.ScarecrowSeconds;
+            _expires = cast.Start + Warden.DurationSeconds;
             _decoy = new Transform { eulerAngles = new Vector3(0, cast.Yaw) };
             _decoy.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z), Quaternion.Euler(0, cast.Yaw, 0));
             if (chef.IsServer)

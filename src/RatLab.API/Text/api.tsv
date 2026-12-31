@@ -1,5 +1,4 @@
 key	Chinese (Simplified)	English
-page.back	返回房间规则	Back to room rules
 page.parent	返回{0}	Back to {0}
 lobby.limit	部分模组设置未能显示，请向房主确认。	Some settings are unavailable. Check with the host.
 lobby.invalid	房规未能读取，请核对模组版本。	Could not read room rules. Check mod versions.

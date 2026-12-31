@@ -80,7 +80,7 @@ internal static partial class Scenarios
         Request(4, 3);
         Request(4, 4);
         Require(Bus.Sent.Count == before + 2, "a confirmed choice cannot be replaced or reopened");
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Require(Last(Chef).Style == ChefStyle.Scarecrow && Last(Chef).Wait == 30 &&
             Effects(before, EffectKind.Scarecrow).Length == 4, "the chosen style is usable immediately");
         CheckGuestChoice(opening, packet.Bytes, confirmed, ChefStyle.Scarecrow);
@@ -92,8 +92,7 @@ internal static partial class Scenarios
         Require(UiProbe.ChefSlot == 0 && Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0,
             "the host chef can take the third option through the local input path");
         Begin(0);
-        InputController.instance.sprint = true;
-        Tick(Time.time);
+        PressShift();
         Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup && Last(Chef).Wait == 30,
             "a primary skill on the first playable tick takes priority over opening the chooser");
 
@@ -109,7 +108,7 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Request(4, 4);
         var echoOffer = Effects(before, EffectKind.ChefChoice).Single().Bytes;
-        Request(4, 0);
+        PressListen(4);
         before = Bus.Sent.Count;
         Request(4, 3);
         Request(4, 4);
@@ -134,7 +133,7 @@ internal static partial class Scenarios
         Request(4, 2);
         Request(4, 4);
         Require(Bus.Sent.Count == before, "the exact eight-second deadline rejects late choices without waiting for a tick");
-        Request(4, 0);
+        PressListen(4);
         Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup,
             "timing out keeps the original draw ready to cast");
         Begin();
@@ -186,7 +185,7 @@ internal static partial class Scenarios
         foreach (var rat in Game.RatControllers)
             rat.CharacterController.transform.position = Chef.CharacterController.transform.position + new Vector3(20);
         before = Bus.Sent.Count;
-        Request(3, 0);
+        Bus.Inject(3, PressPacket(RoleKeys.Of(ChefStyle.Gambler), Net.ServerTime.Time, default, Vector3.forward));
         Request(3, 4);
         Require(Bus.Sent.Count == before && DecodeSnapshot(Snapshot(Chef)).Style == ChefStyle.Gambler,
             "no eligible rat means no wager, cooldown update or second offer");
@@ -373,11 +372,10 @@ internal static partial class Scenarios
             Tick(Time.time);
             UiProbe.ChefSlot = 0;
             Require(messages.Sent.Count == 0, "a late offer cannot reopen a prompt after the response timeout");
-            InputController.instance.sprint = true;
-            Tick(Time.time);
+            PressShift();
             var cast = messages.Sent.Single();
             Require(cast.Id == NetworkManager.ServerClientId &&
-                cast.Bytes.SequenceEqual(Command(0)),
+                cast.Bytes.SequenceEqual(ListenPacket()),
                 "a guest whose server did not answer still has the normal primary action");
         }, opening);
     }

@@ -42,7 +42,7 @@ const string TrapUpdate = "System.Void Mousetrap::Update()";
 const string PlainAlert = "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)";
 const string NamedAlert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
 const string AdvancedChannel = "ratlab.advanced." + RatLab.BuildInfo.Version;
-const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double,RatLab.Advanced.ChefStyle)";
+const string ChefSpend = "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)";
 const string CanLocate = "System.Boolean RatLab.Advanced.RatStatus::CanLocate(RatController,System.Boolean)";
 const string AlternateStation = "System.String RatLab.API.IRestaurantLayout::AlternateStation(GameGoal,Location,UnityEngine.Vector3&)";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
@@ -1016,8 +1016,8 @@ static void CheckReserveHud(ModuleDefinition plugin)
     var refill = hud.Methods.Single(m => m.Name == "Recharge");
     Calls(hint, refill.FullName, hasThis: false);
     Calls(hud.Methods.Single(m => m.Name == "DrawRole"), refill.FullName, hasThis: false);
-    // 常规、无主技能及守望者倒计时共用这次计算，扣减必须早于第一处。
-    var render = Calls(draw, hint.FullName, 3, hasThis: false)[0];
+    // 常规及无主技能共用这次计算，扣减必须早于第一处。
+    var render = Calls(draw, hint.FullName, 2, hasThis: false)[0];
     foreach (string field in new[] { "Wait", "Cooldown" })
         Require(draw.Body.Instructions.Any(i => i.Offset < render.Offset && i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { DeclaringType.Name: "Frame" } f && f.Name == field &&
@@ -2443,7 +2443,25 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["CloakEnterTenths"] = "Phantom",
     ["CloakExitTenths"] = "Phantom",
     ["CloakSlow"] = "Phantom",
-    ["CloakSpeed"] = "Phantom"
+    ["CloakSpeed"] = "Phantom",
+    ["FighterCd"] = "Fighter",
+    ["Stamina"] = "Fighter",
+    ["FighterTugs"] = "Fighter",
+    ["FighterStunTenths"] = "Fighter",
+    ["Scarecrow"] = "Warden",
+    ["PatrolSpeedTenths"] = "Warden",
+    ["PatrolChaseTenths"] = "Warden",
+    ["RecallWindupTenths"] = "Warden",
+    ["GambleRange"] = "Gambler",
+    ["GambleSeconds"] = "Gambler",
+    ["GambleCooldown"] = "Gambler",
+    ["WarningTenths"] = "EchoChef",
+    ["EchoTenths"] = "EchoChef",
+    ["ListenScanTenths"] = "EchoChef",
+    ["ListenFollow"] = "EchoChef",
+    ["ListenCastTenths"] = "EchoChef",
+    ["ListenRootTenths"] = "EchoChef",
+    ["ListenExtraCd"] = "EchoChef"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -2501,13 +2519,19 @@ static void CheckSkillBalance(ModuleDefinition plugin)
             $"Start the correct listen timer from Listening.{entry}.");
     }
     var advance = Method("Listen", "Advance");
-    foreach (var (caller, setting) in new[]
+    foreach (var (caller, field) in new[]
     {
         (begin, "Windup"), (begin, "FollowWindup"), (begin, "ScanSeconds"), (begin, "FollowWindow"),
-        (advance, "ScanSeconds"), (advance, "RootSeconds"), (advance, "MarkerSeconds"),
-        (Method("ChefSkills", "Begin"), "ExtraCooldown")
+        (advance, "ScanSeconds"), (advance, "RootSeconds"), (advance, "MarkerSeconds")
     })
-        Calls(caller, Method("Listen", "get_" + setting).FullName, hasThis: false);
+        Require(caller.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+                i.Operand is FieldReference { DeclaringType.Name: "ListenTimings" } f && f.Name == field),
+            $"Read ListenTimings.{field} in Listen.{caller.Name}.");
+    var again = Method("EchoChef", "OnAgain");
+    Require(again.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "EchoChef", Name: "ExtraCooldown" }),
+        "Add EchoChef.ExtraCooldown on a second strike.");
+    Calls(again, Method("Stealth", "Break").FullName, hasThis: false);
 
     // Bind 的 setter 后是显示倍率。按 setter 实际写入的字段核对。
     var bound = new HashSet<string>();
@@ -3292,17 +3316,15 @@ static void CheckCardActions(ModuleDefinition plugin)
         "Route registered Tarot input through RoleRuntime and RoleRun instead of a legacy Jobs entry.");
     CheckTarotDraw(plugin);
 
-    var begin = Method("ChefSkills", "Begin");
-    var start = Call(begin, "Gamble", "Start");
-    foreach (var method in new[] { Method("ChefCooldown", "Spend"), Method("ChefSkills", "Write") })
-        Calls(method, Method("ChefCooldown", "DurationFor").FullName);
-    Require(Calls(begin, Method("ChefCooldown", "Ready").FullName)[0].Offset < start.Offset &&
-        start.Offset < Calls(begin, ChefSpend)[0].Offset && start.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
-        start.Next.Next.OpCode.Code == Code.Ldc_I4_0 && start.Next.Next.Next.OpCode.Code == Code.Ret,
-        "Charge the gambler only after the host has started a round.");
-    Require(Call(Method("ChefSkills", "Tick"), "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
+    Call(Method("Gambler", "OnUse"), "Gamble", "Start");
+    Require(Call(Method("Gambler", "OnTick"), "Gamble", "Tick").Previous.Operand is MethodReference { FullName: clock },
         "Expire the wager on the server clock.");
-    Call(Method("ChefSkills", "End"), "Gamble", "Reset");
+    Call(Method("Gambler", "OnEnd"), "Gamble", "Reset");
+    var start = Method("Gamble", "Start");
+    Require(Call(start, "DuelGuard", "Release").Offset < Calls(start, Method("Gambler", "Pull").FullName, 2)[0].Offset,
+        "Occupy both participants only after the rat let go of its item.");
+    Calls(Method("Gamble", "Finish"), Method("Gamble/Match", "Release").FullName);
+    Calls(Method("Gamble/Match", "Release"), Method("Gambler", "Return").FullName, 2);
     foreach (var (type, name) in new[]
     {
         ("Movement", "Control"), ("Movement", "Before"), ("Movement", "AfterInput"), ("ChefMovement", "Before"),

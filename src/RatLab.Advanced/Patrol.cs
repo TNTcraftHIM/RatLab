@@ -46,7 +46,7 @@ internal sealed class Patrol
         float dt = Mathf.Min(StepSeconds, deltaTime);
         var foot = _anchor.position - _lift;
         var desired = _heading;
-        float speed = Tuning.Current.PatrolSpeedTenths / 10f;
+        float speed = Warden.WalkSpeed;
         float room = float.PositiveInfinity;
         if (_memory > 0)
         {
@@ -56,7 +56,7 @@ internal sealed class Patrol
             if (distance < .001f)
                 return;
             desired = delta / distance;
-            speed = Tuning.Current.PatrolChaseTenths / 10f;
+            speed = Warden.ChaseSpeed;
             room = distance - _stopDistance;
         }
 

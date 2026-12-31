@@ -7,27 +7,27 @@ namespace RatLab.Tests;
 public class AbilityTests
 {
     [Fact]
-    public void FighterBurstAndEscapeShareOneCooldownAndEachGrantFourSeconds()
+    public void FighterEscapeCooldownUsesItsSuppliedDurationAndRejectsEarlyRetries()
     {
         var timer = new Cooldowns();
         int escapes = 0;
         bool Escape() => ++escapes > 0;
-        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 2, () => true));
-        Assert.Equal(45f, timer.Wait(Job.Fighter, 1, 2));
-        Assert.Equal(6d, timer.BoostUntil(Job.Fighter, 1, 20));
-        Assert.Equal(0f, timer.Wait(Job.Magician, 1, 2));
-        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 46.99, Escape));
-        Assert.Equal(0, escapes);
-        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 47, Escape));
+        Assert.True(timer.TryEscape(1, 2, 45f, Escape));
         Assert.Equal(1, escapes);
-        Assert.Equal(51d, timer.BoostUntil(Job.Fighter, 1, 20));
-        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 91.99, () => true));
-        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 92, () => true));
+        Assert.Equal(45f, timer.EscapeWait(1, 2));
+        Assert.Equal(0f, timer.Wait(Job.Magician, 1, 2));
+        Assert.False(timer.TryEscape(1, 46.99, 45f, Escape));
+        Assert.Equal(1, escapes);
+        Assert.True(timer.TryEscape(1, 47, 35f, Escape));
+        Assert.Equal(2, escapes);
+        Assert.Equal(35f, timer.EscapeWait(1, 47));
+        Assert.False(timer.TryEscape(1, 81.99, 35f, () => true));
+        Assert.True(timer.TryEscape(1, 82, 35f, () => true));
     }
 
     [Theory]
-    [InlineData(3, 45)]
-    [InlineData(7, 90)]
+    [InlineData((int)Job.Puppeteer, 20)]
+    [InlineData((int)Job.Shaman, 90)]
     public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
     {
         var job = (Job)number;
@@ -45,20 +45,19 @@ public class AbilityTests
     public void RejectedEscapeDoesNotStartCooldown()
     {
         var timers = new Cooldowns();
-        Assert.False(timers.TryUse(Job.Fighter, 4, 14, 10, () => false));
-        Assert.Equal(0f, timers.Wait(Job.Fighter, 4, 10));
-        Assert.Equal(0d, timers.BoostUntil(Job.Fighter, 4, 14));
+        Assert.False(timers.TryEscape(4, 10, 45f, () => false));
+        Assert.Equal(0f, timers.EscapeWait(4, 10));
     }
 
     [Fact]
-    public void RevivingKeepsTheCooldownButAnotherFighterIsReady()
+    public void EscapeCooldownIsPersonalAndSurvivesRevival()
     {
         var timers = new Cooldowns();
-        Assert.True(timers.TryUse(Job.Fighter, 8, 18, 0, () => true));
-        Assert.False(timers.TryUse(Job.Fighter, 8, 88, 20, () => true));
-        Assert.True(timers.TryUse(Job.Fighter, 9, 19, 20, () => true));
-        Assert.Equal(0d, timers.BoostUntil(Job.Fighter, 8, 88));
-        Assert.True(timers.TryUse(Job.Fighter, 8, 88, 45, () => true));
+        Assert.True(timers.TryEscape(8, 0, 45f, () => true));
+        Assert.False(timers.TryEscape(8, 20, 45f, () => true));
+        Assert.True(timers.TryEscape(9, 20, 45f, () => true));
+        Assert.Equal(25f, timers.EscapeWait(8, 20));
+        Assert.True(timers.TryEscape(8, 45, 45f, () => true));
     }
 
     [Fact]

@@ -99,6 +99,7 @@ public sealed class RoleRegistrationTests : IDisposable
     [InlineData("use")]
     [InlineData("tip")]
     [InlineData("note")]
+    [InlineData("card")]
     [InlineData("Block")]
     public void NumberKeysCannotUseReservedOrUppercaseNames(string key)
     {
