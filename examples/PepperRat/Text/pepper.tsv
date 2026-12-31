@@ -1,0 +1,10 @@
+key	Chinese (Simplified)	English
+pepper	胡椒鼠	Pepper Rat
+pepper.use	按 {key} 撒出胡椒，让 {range} 米内最近的厨师 {block} 秒内无法抓鼠（冷却 {cooldown} 秒）	Press {key} to toss pepper, stopping the nearest chef within {range}m from grabbing rats for {block}s ({cooldown}s cooldown)
+pepper.tip	对准厨师可优先选中，背身靠近也能就近触发	Aim at a chef to prioritize them, or trigger at close range even while running away
+pepper.cooldown	冷却时间（秒）	Cooldown (s)
+pepper.range	撒粉距离（米）	Range (m)
+pepper.block	禁抓时间（秒）	No-grab duration (s)
+pepper.nobody	{range} 米内没有厨师	No chef within {range}m
+pepper.hit	胡椒撒中厨师，{block} 秒内无法抓鼠	Pepper hit! The chef cannot grab rats for {block}s
+pepper.sneeze	阿嚏！满脸胡椒，{block} 秒内抓不了鼠	Achoo! Pepper in your face — no grabbing for {block}s
