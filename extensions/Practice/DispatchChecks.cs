@@ -60,6 +60,10 @@ internal static partial class RoomChecks
         var ink = map.Find("RatLab · Floor plan");
         var quad = map.Find("Quad");
         var paper = quad.GetComponent<MeshFilter>().sharedMesh;
+        var storage = map.Find("Text (TMP) (2)");
+        Expect("storage label clears the cage and returns on exit", storage && (moved
+            ? LayoutDrills.Flat(storage.position - new Vector3(-2.9f, 0, -19.75f)).magnitude < .01f
+            : Mathf.Abs(storage.position.z + 17.58f) < .01f));
         Expect("one shell, door set and map only while active", NativeReorder.WithDispatch == moved &&
             NativeAnnex.Room == 0 && (moved ? room && room.activeInHierarchy && trim && trim.activeInHierarchy &&
                 ink && ink.gameObject.activeInHierarchy : !room && !trim && !ink) &&

@@ -16,7 +16,7 @@ internal sealed class NativeFloorPlan
     private readonly List<Vector2> _uv = new();
     private readonly List<int> _lines = new(), _furniture = new(), _ramp = new();
     private readonly Vector2 _solid, _along, _across;
-    private readonly float _height;
+    private readonly float _lineY, _rampY, _furnitureY;
     private readonly List<(TextMeshPro Label, Func<string> Text)> _labels = new();
     private readonly List<Rect> _paper = new() { new Rect(-.5f, -.5f, 1, 1) };
     private readonly Stack<Action> _restore = new();
@@ -39,8 +39,13 @@ internal sealed class NativeFloorPlan
             !Quad.GetComponent<MeshRenderer>() || !Quad.GetComponent<MeshFilter>())
             throw new InvalidOperationException("Missing restaurant floor plan.");
 
+        // 沿俯视相机的视线依次排开补线、原墙、箭头和家具。原墙的透明处不写深度，仍能看见桌面。
+        float step = Camera.transform.forward.y * .02f;
+        _lineY = Quad.position.y - step;
+        _rampY = Quad.position.y + step;
+        _furnitureY = Quad.position.y + 2 * step;
+
         // 原图东墙连续一笔，中心是实色。取 Quad 自身的 UV，缩放和偏移仍由原材质处理。
-        _height = Quad.position.y + .02f;
         _solid = (Vector2)Quad.InverseTransformPoint(new Vector3(6.165f, Quad.position.y, -14.465f)) + Vector2.one * .5f;
         _along = Quad.InverseTransformVector(Vector3.forward);
         _across = Quad.InverseTransformVector(Vector3.left);
@@ -79,6 +84,14 @@ internal sealed class NativeFloorPlan
         item.position += delta;
     }
 
+    // 这里避开储藏室笼位和东南角的鼠窝，换图时仍由 Move 还原原版标签。
+    internal Transform MoveStorageLabel()
+    {
+        var label = Map.Find("Text (TMP) (2)");
+        Move(label, new Vector3(-2.9f, label.position.y, -19.75f) - label.position);
+        return label;
+    }
+
     internal void View(Vector3 center, float size)
     {
         float home = Camera.orthographicSize;
@@ -104,17 +117,17 @@ internal sealed class NativeFloorPlan
     }
 
     // 东墙取样范围长 6.72 米、宽 .60 米，含两边透明余量，实线约 .30 米。端点停在门框处。
-    internal void Line(Vector3 a, Vector3 b) => Stroke(a, b, .60f, _lines, wall: true);
+    internal void Line(Vector3 a, Vector3 b) => Stroke(a, b, .60f, _lines, _lineY, wall: true);
 
-    internal void Line(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _lines);
+    internal void Line(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _lines, _lineY);
 
-    internal void FurnitureLine(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _furniture);
+    internal void FurnitureLine(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _furniture, _furnitureY);
 
-    internal void RampLine(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _ramp);
+    internal void RampLine(Vector3 a, Vector3 b, float width) => Stroke(a, b, width, _ramp, _rampY);
 
-    private void Stroke(Vector3 a, Vector3 b, float width, List<int> indices, bool wall = false)
+    private void Stroke(Vector3 a, Vector3 b, float width, List<int> indices, float y, bool wall = false)
     {
-        a.y = b.y = _height;
+        a.y = b.y = y;
         var side = Vector3.Cross(b - a, Vector3.up).normalized * (width * .5f);
         var u = wall ? _along * Mathf.Min((b - a).magnitude * .5f, 3.36f) : Vector2.zero;
         var v = wall ? _across * (width * .5f) : Vector2.zero;
@@ -147,7 +160,7 @@ internal sealed class NativeFloorPlan
     internal void Furniture(Vector3 center, Vector3 halfWidth, Vector3 halfDepth)
     {
         // 桌面有横放、斜放和翻面。投影后按朝上的绕序填实，保留长边和窄边各自的方向。
-        center.y = _height;
+        center.y = _furnitureY;
         halfWidth.y = halfDepth.y = 0;
         halfWidth += halfWidth.normalized * Rim;
         halfDepth += halfDepth.normalized * Rim;
@@ -163,7 +176,7 @@ internal sealed class NativeFloorPlan
     internal void Furniture(Vector3 center, float radius)
     {
         const int sides = 20;
-        center.y = _height;
+        center.y = _furnitureY;
         Fan(_furniture, _vertices.Count, sides);
         for (int i = 0; i < sides; i++)
         {
