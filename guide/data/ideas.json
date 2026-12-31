@@ -287,7 +287,7 @@
     "chefTool": "通用",
     "query": "眩晕",
     "status": "进阶",
-    "play": "职业局默认开启。厨师拿夹时，半透明预览显示张开的原版鼠夹。按放置键（默认右键）布夹。触发后鼠夹留在地上，厨师收到警报，原位亮起 3 秒橙圈。警报叹号旁会标出鼠夹。鼠和杂物触发时提示相同。鼠和杂物移开后，空手或抱鼠时都能对准原夹按放置键复位。送笼优先。复位不放鼠、不加分，也不治伤。能补饱食的食物不会触发鼠夹或妨碍复位。纸团、药瓶能骗夹，和鼠同时压到夹口时优先夹鼠。",
+    "play": "职业局默认开启。厨师拿夹时，半透明预览显示张开的原版鼠夹。按放置键（默认右键）布夹。触发后鼠夹留在地上，厨师收到警报，原位亮起 3 秒橙圈。叹号下会写「鼠夹响了」。鼠和杂物触发时提示相同。鼠和杂物移开后，空手或抱鼠时都能对准原夹按放置键复位。送笼优先。复位不放鼠、不加分，也不治伤。能补饱食的食物不会触发鼠夹或妨碍复位。纸团、药瓶能骗夹，和鼠同时压到夹口时优先夹鼠。",
     "counter": "电击、摔倒、中夹等引发眩晕时会受伤。自然醒后仍有伤。踩中地夹先晕 10 秒，醒后最多再卡 30 秒。按提示依次输入 4 个方向，每次先松开再按。队友空手对准你按住交互键（默认 E）4 秒拆夹，普通眩晕只需 1 秒叫醒。拆夹或叫醒都不治伤。松开再按住 E 治疗 4 秒，自己空手站稳按住 Q 包扎 8 秒。治疗中断保留进度，换人接着治，不重开判定。拆夹和治疗各判一次。到 40% 前约 350 毫秒，只有当前操作者能听到提示音。借用感叹号音效，不会向厨师报点。继续按住原键，进 0.4 秒绿区点按提示键。每次失误只让伤鼠痛叫一次，进度保留。走路不会治伤。受伤时冲刺多耗 15% 体力，笼外连续走动 0.4 秒会短促痛叫，每声至少间隔 2 秒，停下就安静。",
     "practice": "按 H 选「抓捕与救援 → 鼠夹与救援 → 布夹与治伤」，右键放夹，G 让陪练踩夹，T 切换厨师、中夹鼠和队友。先拆夹，再试自己包扎一半，由队友接着治。",
     "source": "RatLab.Advanced / TrapPreview.Draw · TrapPreview.Mark · TrapSource.Alert · TrapSource.Decorate · TrapSnare.Pressed · TrapSnare.Trigger · TrapSnare.ObserveStun · TrapSnare.StateChanged · TrapSnare.Injure · TrapSnare.Credit · TrapSnare.FinishHelp · TrapSnare.OfferCarryReset · TrapSnare.FinishReset · TrapView.Apply · TrapView.Follow · CaughtTrap.Awakened · CaughtTrap.Answer · CareCheck.Tick · SelfCare.Tick · Hunt.SpendSprint"
