@@ -1174,7 +1174,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
-                initial = ", false" if item == "Priority" else ""
+                initial = ", false" if item in ("Priority", "Relight") else ""
                 self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}"{initial});', host)
 
     def test_room_menu_has_five_settings_and_three_routes_to_room(self):
