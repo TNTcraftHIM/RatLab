@@ -1,26 +1,24 @@
 using UnityEngine;
-using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 
 namespace RatLab.Advanced;
 
-/// <summary>放逐者落点圈的画面和声音。材质、感叹号、烟和提示音都取原版的。</summary>
+/// <summary>放逐者落点圈的画面和声音。圈是头顶一盏灯在地上照出的圆，灯照原版手电抄，感叹号、烟和提示音都取原版的。</summary>
 internal static class AimFx
 {
-    // 圈有两层：贴地的一圈亮线，和一道透光的矮幕。矮幕约到鼠的眼睛那么高，鼠贴着地也看得见，
-    // 隔着它还看得清地砖和后面的东西。待试玩。
-    private const float VeilHeight = .12f;
-    // 亮线的内沿在半径的这个比例上。抬离地面 1 厘米，免得和地砖抢深度。
-    private const float LineInner = .88f, LineLift = .01f;
+    // 灯挂在落点正上方这么高，朝正下照。待试玩。
+    private const float LampHeight = 1.75f;
+    // 光斑边缘要硬，地砖上是一个清楚的圆。
+    private const float EdgePercent = 95f;
+    // 亮度取原版手电的 2 倍，是拍了 0.5、1、2 三档对比后定的。脚下的预览是同一盏灯的淡版，待试玩。
+    private const float Brightness = 2f, PreviewDimmer = .35f;
     // 当场带走时圈只闪这么久。待试玩。
     private const float FlashSeconds = .3f;
-    // 感叹号浮在圈的正上方。原版自己再抬 0.25 米，合起来刚过光墙，贴地的鼠抬眼就看得见。
+    // 感叹号浮在圈的正上方。原版自己再抬 0.25 米，贴地的鼠抬眼就看得见。
     private const float AlertHeight = .15f;
     // 原版 AlertMessageElement 把感叹号画在标记点上方 0.25 米，判断在不在画面里要用同一个点。
     private const float AlertLift = .25f;
-    private const int Segments = 48;
 
-    private static Mesh _wall, _flat;
-    private static Material _line, _veil, _soft, _faint;
     private static GameObject _ring, _preview;
     private static double _until;
     private static ChefController _owner;
@@ -77,20 +75,16 @@ internal static class AimFx
                 _preview.SetActive(false);
             return;
         }
-        Materials(chef);
         if (!_preview)
-            _preview = Build("RatLab · 放逐预览", timed: false);
-        Place(_preview, spot, radius, _soft, null, _faint);
+            _preview = Lamp("RatLab · 放逐预览", chef);
+        Place(_preview, spot, radius, Brightness * PreviewDimmer);
     }
 
     internal static void Clear()
     {
-        foreach (Object item in new Object[] { _ring, _preview, _line, _veil, _soft, _faint, _wall, _flat })
-            if (item)
-                Object.Destroy(item);
+        Object.Destroy(_ring);
+        Object.Destroy(_preview);
         _ring = _preview = null;
-        _line = _veil = _soft = _faint = null;
-        _wall = _flat = null;
         _alert = null;
         _alertFade = null;
         _owner = null;
@@ -102,109 +96,46 @@ internal static class AimFx
         float radius = AimRules.RingRadius(ExileAim.BodyRadius());
         if (!(radius > 0))
             return;
-        Materials(chef);
         if (!_ring)
-            _ring = Build("RatLab · 放逐圈", timed: true);
-        bool mine = GameManager.instance.GetControlledPlayerController() == chef;
-        // 高高的光柱只给放圈的厨师自己当参照，别人只看见地上的圈。
-        Place(_ring, spot, radius, _line, _veil, mine ? _faint : null);
+        {
+            _ring = Lamp("RatLab · 放逐圈", chef);
+            _ring.AddComponent<Timer>();
+        }
+        Place(_ring, spot, radius, Brightness);
         _until = until;
         _owner = chef;
     }
 
-    private static void Materials(ChefController chef)
+    // 灯照原版手电抄：颜色、色温、亮度和渲染层都一样。不投影子，桌面和桌下的地面都照得到，和判定的那根柱子一致。
+    private static GameObject Lamp(string name, ChefController chef)
     {
-        if (_line)
-            return;
-        _line = Tinted(chef, 200, 1f);
-        _veil = Tinted(chef, 30, .6f);
-        _soft = Tinted(chef, 90, .6f);
-        _faint = Tinted(chef, 26, .25f);
+        var source = chef.FlashlightLight;
+        var lamp = new GameObject(name);
+        lamp.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+        var data = lamp.AddHDLight(LightType.Spot);
+        source.GetComponent<HDAdditionalLightData>().CopyTo(data);
+        var light = lamp.GetComponent<Light>();
+        light.lightUnit = source.lightUnit;
+        light.enableSpotReflector = source.enableSpotReflector;
+        light.color = source.color;
+        light.useColorTemperature = source.useColorTemperature;
+        light.colorTemperature = source.colorTemperature;
+        light.intensity = source.intensity;
+        light.cullingMask = source.cullingMask;
+        light.renderingLayerMask = source.renderingLayerMask;
+        light.range = LampHeight + AimRules.SpotReach;
+        data.EnableShadows(false);
+        return lamp;
     }
 
-    // 借厨师手电的原版材质。两面都画，站在圈里往外看也看得见。
-    private static Material Tinted(ChefController chef, byte alpha, float glow)
+    private static void Place(GameObject lamp, Vector3 spot, float radius, float dimmer)
     {
-        var material = FadedLit.Copy(chef.FlashlightLightOff);
-        material.SetColor(FadedLit.Tint, new Color32(255, 176, 64, alpha));
-        material.SetColor("_EmissiveColor", new Color(2f, .95f, .22f) * glow);
-        material.SetFloat("_CullMode", (float)CullMode.Off);
-        material.SetFloat("_CullModeForward", (float)CullMode.Off);
-        material.SetFloat("_TransparentCullMode", (float)CullMode.Off);
-        return material;
-    }
-
-    private static GameObject Build(string name, bool timed)
-    {
-        if (!_wall)
-        {
-            _wall = Strip(1f, 1f);
-            _flat = Strip(LineInner, 0f);
-        }
-        var root = new GameObject(name);
-        if (timed)
-            root.AddComponent<Timer>();
-        foreach (string part in new[] { "Line", "Veil", "Pillar" })
-        {
-            var child = new GameObject(part);
-            child.transform.SetParent(root.transform, false);
-            child.AddComponent<MeshFilter>().sharedMesh = part == "Line" ? _flat : _wall;
-            var draw = child.AddComponent<MeshRenderer>();
-            draw.shadowCastingMode = ShadowCastingMode.Off;
-            draw.receiveShadows = false;
-        }
-        root.transform.GetChild(0).localPosition = Vector3.up * LineLift;
-        return root;
-    }
-
-    // 三层各用一种材质，不给材质的那层不画。
-    private static void Place(GameObject root, Vector3 spot, float radius, Material line, Material veil, Material pillar)
-    {
-        root.transform.position = spot;
-        var materials = new[] { line, veil, pillar };
-        var heights = new[] { 1f, VeilHeight, AimRules.SpotReach };
-        for (int i = 0; i < materials.Length; i++)
-        {
-            var part = root.transform.GetChild(i);
-            part.gameObject.SetActive(materials[i]);
-            part.localScale = new Vector3(radius, heights[i], radius);
-            part.GetComponent<MeshRenderer>().sharedMaterial = materials[i];
-        }
-        root.SetActive(true);
-    }
-
-    // 绕一圈的带子，没有顶和底。height 为 0 时是 inner 到 1 平铺的环，inner 为 1 时是高 height 的竖墙。
-    private static Mesh Strip(float inner, float height)
-    {
-        var points = new Vector3[2 * (Segments + 1)];
-        var normals = new Vector3[points.Length];
-        var uv = new Vector2[points.Length];
-        var triangles = new int[6 * Segments];
-        for (int i = 0; i <= Segments; i++)
-        {
-            float angle = i * 2f * Mathf.PI / Segments;
-            var side = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-            points[2 * i] = side * inner;
-            points[2 * i + 1] = side + Vector3.up * height;
-            normals[2 * i] = normals[2 * i + 1] = height > 0 ? side : Vector3.up;
-            uv[2 * i] = new Vector2((float)i / Segments, 0);
-            uv[2 * i + 1] = new Vector2((float)i / Segments, 1);
-            if (i == Segments)
-                break;
-            int at = 6 * i, low = 2 * i;
-            triangles[at] = low;
-            triangles[at + 1] = low + 1;
-            triangles[at + 2] = low + 2;
-            triangles[at + 3] = low + 2;
-            triangles[at + 4] = low + 1;
-            triangles[at + 5] = low + 3;
-        }
-        var mesh = new Mesh { name = "RatLab · 光圈" };
-        mesh.vertices = points;
-        mesh.normals = normals;
-        mesh.uv = uv;
-        mesh.triangles = triangles;
-        return mesh;
+        lamp.transform.position = spot + Vector3.up * LampHeight;
+        var data = lamp.GetComponent<HDAdditionalLightData>();
+        // 锥角按地上的圆算：圆的半径除以灯高。
+        data.SetSpotAngle(2f * Mathf.Atan(radius / LampHeight) * Mathf.Rad2Deg, EdgePercent);
+        data.lightDimmer = dimmer;
+        lamp.SetActive(true);
     }
 
     private sealed class Timer : MonoBehaviour

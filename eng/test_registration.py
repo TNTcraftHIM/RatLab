@@ -171,7 +171,7 @@ class Registration(unittest.TestCase):
             (SESSION, "<= ChefStyle.Gambler", "<= ChefStyle.Exile", SESSION, "ChefStyle.Gambler"),
             (ADVANCED + "Rules/Roster.cs", "Tarot = 14", "Tarot = 14, Baker = 15", HUD, "Job.Baker"),
             (FRAME, "CageCheck | FastPoison\n", "CageCheck\n", FRAME, "FastPoison"),
-            (FRAME, "WardenHold, Away\n", "WardenHold, Away, Bell\n", SESSION, "EffectKind.Bell"),
+            (FRAME, "Away, ExileRing\n", "Away, ExileRing, Bell\n", SESSION, "EffectKind.Bell"),
             (OPTIONS, "Requested && _traps.Enabled", "Requested", OPTIONS, "_traps"),
             (PLUGIN, "_settings.TrapsEnabled", "true", PLUGIN, "HostOptions.TrapsEnabled"),
             (TUNING, "public byte GunRecallCd;", "public byte GunRecallCd;\n    public byte Unread;", TUNING, "Unread"),
