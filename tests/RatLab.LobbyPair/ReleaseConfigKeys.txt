@@ -32,7 +32,6 @@ ratlab.advanced	Match	SkillSlots
 ratlab.advanced	Match	Tasks
 ratlab.advanced	Match	Traps
 ratlab.advanced	Match	WatchTenths
-ratlab.advanced	Rats	Fighter
 ratlab.advanced	Rats	Glider
 ratlab.advanced	Rats	Medium
 ratlab.advanced	Rats	Puppeteer
@@ -51,8 +50,6 @@ ratlab.advanced	Skills	DuelSeconds
 ratlab.advanced	Skills	DuelShots
 ratlab.advanced	Skills	DuelStunTenths
 ratlab.advanced	Skills	EchoTenths
-ratlab.advanced	Skills	FighterCd
-ratlab.advanced	Skills	FighterTugs
 ratlab.advanced	Skills	GambleCooldown
 ratlab.advanced	Skills	GambleRange
 ratlab.advanced	Skills	GambleSeconds
@@ -84,7 +81,6 @@ ratlab.advanced	Skills	Scarecrow
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
-ratlab.advanced	Skills	Stamina
 ratlab.advanced	Skills	WallCost
 ratlab.advanced	Skills	WarningTenths
 ratlab.advanced	Tarot	Angel
@@ -107,6 +103,11 @@ ratlab.advanced	exile	cost
 ratlab.advanced	exile	ring
 ratlab.advanced	exile	stay
 ratlab.advanced	exile	time
+ratlab.advanced	fighter	Enabled
+ratlab.advanced	fighter	cooldown
+ratlab.advanced	fighter	escape
+ratlab.advanced	fighter	stamina
+ratlab.advanced	fighter	stun
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost

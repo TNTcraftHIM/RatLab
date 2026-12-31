@@ -94,6 +94,7 @@ namespace RatLab.Advanced
         // 陪练的席位没有对应的连接。
         internal static bool Online(ulong seat) => true;
         internal static void Refresh() => Room.Refresh();
+        internal static void RefreshHeld(RatController rat, Unity.Netcode.NetworkBehaviourReference holder) => Room.Refresh();
     }
     internal static class Session
     {
@@ -102,6 +103,7 @@ namespace RatLab.Advanced
         public static bool Roles => false;
         internal static readonly IRoleWire Wire = new LocalWire();
         internal static IRoleInbox Inbox { get; set; }
+        internal static System.Func<IReadOnlyList<RoleValues>, int> StruggleLimit { get; set; }
 
         // 房主和本人是同一台电脑，每条都当场送到。
         private sealed class LocalWire : IRoleWire

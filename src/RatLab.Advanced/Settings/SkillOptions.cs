@@ -65,17 +65,6 @@ internal sealed class SkillOptions
         PoisonSeconds = new Slider(config, nameof(Plugin.PoisonSeconds), "trap.poison-seconds", PoisonClock.DefaultSeconds,
             PoisonClock.Range, 1);
 
-        _rats[Job.Fighter] = new[]
-        {
-            Bind(nameof(Tuning.FighterCd), "skill.fighter-cd",
-                _values.FighterCd, SkillRanges.FighterCd, n => _values.FighterCd = n),
-            Bind(nameof(Tuning.Stamina), "skill.stamina",
-                _values.Stamina, SkillRanges.Stamina, n => _values.Stamina = n),
-            Bind(nameof(Tuning.FighterTugs), "skill.escape",
-                _values.FighterTugs, SkillRanges.FighterTugs, n => _values.FighterTugs = n),
-            Bind(nameof(Tuning.FighterStunTenths), "skill.fighter-stun",
-                _values.FighterStunTenths, SkillRanges.FighterStunTenths, n => _values.FighterStunTenths = n, 10)
-        };
         _rats[Job.Puppeteer] = new[]
         {
             Bind(nameof(Tuning.PuppetCost), "skill.mask-cost",

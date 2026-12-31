@@ -439,7 +439,7 @@ internal static class PracticeHud
         var frame = Jobs.State(rat);
         if (rat.IsHeldByChef)
             return (frame.Wait > 0 || frame.EscapeLock > 0 ? Copy.Prompt("fighter.tug", _taunt) :
-                Copy.Prompt("fighter.escape", _taunt, Struggle.Required), Copy["hub.drop"]);
+                Copy.Prompt("fighter.escape", _taunt, Fighter.EscapePresses), Copy["hub.drop"]);
         return (frame.BoostUntil > rat.NetworkManager.ServerTime.Time ? Copy.Prompt("fighter.sprint", _sprint) :
             frame.Wait > 0 ? Copy["fighter.cooldown"] : Copy.Prompt("fighter.burst", _taunt), Copy["hub.catch"]);
     }

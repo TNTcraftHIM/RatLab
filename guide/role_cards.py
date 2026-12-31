@@ -127,8 +127,6 @@ def intro_numbers(values):
     rotation = int(source_value("Rats/Wildcard.cs", r'new\("rotation",\s*initial:\s*(\d+)'))
     interval = values["HuntIntervalTenths"] / 10
     return {
-        "job.fighter": (values["Stamina"],),
-        "job.fighter.tip": (values["FighterTugs"],),
         "job.wisp": (values["WispOpacity"],),
         "style.gambler": (values["GambleRange"],),
         "style.gambler.tip": (values["GambleSeconds"], chase),
@@ -306,11 +304,13 @@ def render_roles(inputs, roster):
                             "Press {0} near a teal corpse to possess it. Return or possess within {1} m with a clear path. "
                             "Possession or timeout kills your original body."), taunt, reach)
             elif role == "job.fighter":
-                presses, = params[role + ".tip"]
+                numbers = own_numbers("fighter")
+                presses = int(numbers["escape"])
                 held = text(("连按 {0}，每两次拉扯一次。挣脱就绪且厨师不免疫时，同一次被抱累计 {1} 次有效按键（{2} 组）就能挣脱，厨师短暂眩晕。",
                              "Tap {0} twice per tug. {1} taps ({2} pairs) in one grab break you free and briefly stun the chef. Taps only count when Escape is ready and the chef isn't immune."),
                             taunt, presses, presses // 2)
-                tip = text(hud["fighter.shared"], values["FighterCd"])
+                cooldown = f"{numbers['cooldown']:g}"
+                tip = text([line.replace("{cooldown}", cooldown) for line in own_words("fighter")["fighter.shared"]])
             elif role == "job.wildcard":
                 action = text(("点当前抽到的鼠职查按法。抽空时先做任务或救队友。",
                                "Pick the role you've drawn to see its controls. Blank draw? Do tasks or free a teammate."))

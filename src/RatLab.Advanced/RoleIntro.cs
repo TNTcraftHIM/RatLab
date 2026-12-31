@@ -108,8 +108,6 @@ internal static class RoleIntro
             double interval = tuning.HuntIntervalTenths / 10d;
             return id switch
             {
-                "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
-                "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
                 "style.listen.tip" => Copy.Format(id, button, second, tuning.ListenFollow),
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
                 "style.hunter" => Copy.Format(id, button, second, tuning.HuntSeconds),

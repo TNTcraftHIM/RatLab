@@ -64,6 +64,7 @@ public class CooldownsTests
                     "gunslinger" when action == "gunslinger.recall" => Tuning.Defaults.GunRecallCd,
                     "breath" => Breath.Cooldown,
                     "trickster" => Tuning.Defaults.TricksterCd,
+                    "fighter" => Tuning.Defaults.FighterCd,
                     "magician" => Tuning.Defaults.SwapCd,
                     "cage" => Tuning.Current.CageCd,
                     _ when role.GetProperty("kind").GetString() == "style" =>
@@ -334,7 +335,6 @@ public class CooldownsTests
     [Theory]
     [InlineData((int)Job.Puppeteer, 20)]
     [InlineData((int)Job.Tarot, 30)]
-    [InlineData((int)Job.Fighter, 45)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
         var job = (Job)number;
@@ -362,13 +362,10 @@ public class CooldownsTests
             Tuning.Current.PuppetCd = 37;
             Tuning.Current.TarotCooldown = 43;
             var timers = new Cooldowns();
-            Assert.True(timers.TryUse(Job.Fighter, 7, 17, 1, () => true));
+            Assert.True(timers.TryEscape(7, 1, 45f, () => true));
             Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
             Assert.True(timers.TryUse(Job.Tarot, 7, 17, 4, () => true));
-            Assert.Equal(5d, timers.BoostUntil(Job.Fighter, 7, 17));
-            Assert.Equal(0d, timers.BoostUntil(Job.Puppeteer, 7, 17));
-            Assert.Equal(0d, timers.BoostUntil(Job.Tarot, 7, 17));
-            Assert.Equal(42f, timers.Wait(Job.Fighter, 7, 4));
+            Assert.Equal(42f, timers.EscapeWait(7, 4));
             Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
             Assert.Equal(43f, timers.Wait(Job.Tarot, 7, 4));
         }

@@ -45,7 +45,7 @@ internal static partial class Scenarios
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
-                names["job.fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
+                Registered("Fighter").Words["fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
                 names["style.gunslinger"] == "Gunslinger" && names["style.exile"] == "Exiler",
@@ -354,8 +354,10 @@ internal static partial class Scenarios
             hud.Format("sentry.watched", .6).Contains(chinese ? "0.6 秒" : "0.6s") &&
             hud["hunt.silent"].Contains(chinese ? "静音" : "Silent"),
             "the Warden can take the rat by hand or return to the robot, and a silent hunt is explicit");
+        var fighter = Registered("Fighter").Words;
         Require(intro.Format("job.wildcard", null, null, 41).Contains("41") &&
-            intro.Format("job.fighter.tip", "[Taunt]", null, 24).Contains("24"),
+            fighter["fighter.use"].Contains("{key}") && fighter["fighter.use"].Contains("{stamina}") &&
+            fighter["fighter.tip"].Contains("{key}") && fighter["fighter.tip"].Contains("{escape}"),
             "Wildcards and Brawlers use the current rules");
         CheckEscapeCopy(intro, hud, chinese);
     }
@@ -633,14 +635,14 @@ internal static partial class Scenarios
         BackToPage("Roles & Tasks");
         OpenPage("Rat roles");
         OpenFeature("Brawler");
-        Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Presses to escape"] == 8 &&
+        Require(UiProbe.Steps.Count == 4 && UiProbe.Steps["Presses to escape"] == 8 &&
             UiProbe.Scales["Presses to escape"] == 1 && UiProbe.Steps["Free sprint (s)"] == 4 &&
-            Draw("Presses to escape+") && Skill(nameof(Tuning.FighterTugs)).Value == 10,
+            Draw("Presses to escape+") && Skill("fighter.escape").Value == 10,
             "the English Brawler page increases the escape requirement by one pair");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Steps["挣脱所需按键（次）"] == 10 && Draw("挣脱所需按键（次）-") &&
-            Skill(nameof(Tuning.FighterTugs)).Value == 8,
+            Skill("fighter.escape").Value == 8,
             "changing language keeps the active two-press step and the selected threshold");
         BackToPage("老鼠职业");
         BackToPage("职业与任务");

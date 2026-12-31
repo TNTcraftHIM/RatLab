@@ -1038,7 +1038,7 @@ internal static partial class RoomChecks
             toFighter.magnitude < 1.5f && Vector3.Dot(toFighter.normalized, chef.CharacterController.transform.forward) > .9f &&
             Jobs.State(rat).Wait == 0 &&
             screen.transform.Find("RatLab Skill/Ability/Time")?.GetComponent<TMPro.TextMeshProUGUI>()?.text ==
-                NativeHud.Text["action.burst"]);
+                Fighter.Text["fighter.action"]);
         double sprintAt = game.NetworkManager.ServerTime.Time;
         rat.SprintAmountVar.Value = 0;
         rat.IsSprinting = true;
