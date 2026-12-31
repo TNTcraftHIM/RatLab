@@ -13,9 +13,35 @@ assert.doesNotMatch(html.replace(tabIcon,""), /<(?:script|link|img|iframe)\b[^>]
 const model = scripts[0][2], view = scripts[1][2];
 const compare = process.argv[2] === "--tiled-output";
 if (compare) assert.equal(process.argv.length,4,"需要一个包含五张 Tiled 导出样例的目录");
-const {assemble, generate, inspect, makePlan, paintCell, sample, readBytes, exportRoom, parseRoom, doorName,readTmj,exportTmj} =
-  vm.runInNewContext(model + "\n({assemble,generate,inspect,makePlan,paintCell,sample,readBytes,exportRoom,parseRoom,doorName,readTmj,exportTmj})",
-    {TextEncoder, TextDecoder});
+const {assemble, generate, inspect, makePlan, paintCell, sample, readBytes, exportRoom, parseRoom, doorName,readTmj,exportTmj,
+  copy, locales, read, speakIn} =
+  vm.runInNewContext(model + "\n({assemble,generate,inspect,makePlan,paintCell,sample,readBytes,exportRoom,parseRoom,doorName,readTmj,exportTmj," +
+    "copy,locales,read,speakIn:next => { locale = next; }})", {TextEncoder, TextDecoder});
+
+// 文字表两列都要写全，占位一致。练习房快捷方式在玩家电脑上就叫「进入练习房」，英文照写。
+const han = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/, shortcut = "进入练习房";
+const inEnglish = text => !han.test(text.replaceAll(shortcut,""));
+for (const [key,row] of Object.entries(copy)) {
+  assert.equal(row.length,locales.length,key+" 应有中英两列");
+  locales.forEach((name,i) => assert.ok(typeof row[i]==="string" && row[i].trim(),key+" 缺少 "+name+" 文字"));
+  const [zh,en] = row.map(text => [...new Set(text.match(/\{\d/g))].sort().join());
+  assert.equal(zh,en,key+" 两种语言的占位不同");
+  assert.ok(han.test(row[0]) && inEnglish(row[1]),key+" 的中英两列写反或混写");
+}
+// 表外不留要翻译的字。网页只写词条名，脚本按词条取字，每个词条都要存在并有人用。
+const markup = html.split('<script id="model">')[0].replace(/<style>[\s\S]*?<\/style>/,"");
+const bare = markup.replace(/<[^>]+>/g,"\n").replaceAll("&emsp;"," ").split("\n").map(line => line.trim()).filter(Boolean);
+assert.deepEqual([...new Set(bare)],["Rat Lab","中文","English","→","E1","F1","D4","E4","Layouts/Practice.room",
+  "BepInEx/config/RatLab/Layouts/Practice.room","RatLab.Rooms/1 · UTF-8"],"网页里有没进文字表的字");
+assert.ok(!han.test(markup.replace("中文","")),"网页属性里有没进文字表的中文");
+const table = model.slice(model.indexOf("const copy = {"),model.indexOf("\n};"));
+const code = (model.replace(table,"")+view).replace(/(^|\s)\/\/.*$/gm,"");
+assert.ok(!han.test(code),"脚本里有没进文字表的中文 "+code.match(new RegExp(".*"+han.source+".*")));
+const wanted = [...markup.matchAll(/\bdata-(?!ratlab)[\w-]+="([^"]+)"/g),...code.matchAll(/"([a-z][\w-]*\.[\w.-]*)"/g)].map(m => m[1]);
+const known = Object.keys(copy);
+for (const key of wanted) assert.ok(key.endsWith(".") ? known.some(k => k.startsWith(key)) : copy[key],"没有词条 "+key);
+for (const key of known)
+  assert.ok(wanted.includes(key) || wanted.includes(key.slice(0,key.lastIndexOf(".")+1)),"没人用的词条 "+key);
 
 // 独立计算最短路。按格反复松弛距离，绕开页面用的邻接表和队列。
 function distances(g, start, held) {
@@ -95,15 +121,16 @@ for (const seed of [NaN,1.5,-2147483649,2147483648]) assert.throws(() => generat
 const demo = inspect(assemble(130));
 const held = demo.trials.find(t => doorName(t.edge) === "C1-D1");
 assert.deepEqual([demo.rat.paths[4].length,held.after.paths[4].length,held.after.paths[22].length],[6,10,7]);
-assert.match(inspect(assemble(4)).problem,/鼠从/);
-assert.match(inspect(assemble(8)).problem,/厨师从/);
+const problem = g => read(inspect(g).problem);
+assert.match(problem(assemble(4)),/鼠从/);
+assert.match(problem(assemble(8)),/厨师从/);
 assert.equal(inspect(assemble(21)).cuts[0].lost.length,2);
-assert.match(inspect(assemble(21)).problem,/守住/);
+assert.match(problem(assemble(21)),/守住/);
 const allDoors = assemble(130);
 for (const e of allDoors.edges) if (e.kind === "hole") e.kind = "door";
-assert.match(inspect(allDoors).problem,/鼠洞/);
+assert.match(problem(allDoors),/鼠洞/);
 const allStraight = makePlan(Array.from({length:24},(_,i) => Math.floor(i/3)),4,22);
-assert.match(inspect(allStraight).problem,/直廊/);
+assert.match(problem(allStraight),/直廊/);
 const painted = assemble(130);
 paintCell(painted,0,1);
 assert.equal(painted.edges[0].kind,"open");
@@ -130,7 +157,17 @@ const broken = [
   sample.replace("A1-A2","A1-A0"), "\uFEFF\uFEFF"+sample,exact+" ","\uFEFF"+exact,
   Buffer.concat([Buffer.from(sample),Buffer.from([0xc0,0xff])])
 ];
-for (const [i,data] of broken.entries()) assert.throws(() => readBytes(Buffer.from(data)), "拒绝样例 "+i);
+// 每种拒绝原因都要能用两种语言说清，不能漏出占位或词条名。
+const explained = error => {
+  assert.equal(error.name,"Error",error.stack);
+  const [zh,en] = locales.map((_,i) => { speakIn(i); return read(error.note); });
+  speakIn(0);
+  assert.equal(error.message,zh);
+  assert.ok(/[\u4E00-\u9FFF]/.test(zh) && inEnglish(en) && !/undefined|\{\d|\bs\}/.test(zh+en),zh+" / "+en);
+  return true;
+};
+for (const [i,data] of broken.entries()) assert.throws(() => readBytes(Buffer.from(data)),explained,"拒绝样例 "+i);
+for (const g of [assemble(4),assemble(8),assemble(21),allDoors,allStraight,painted]) assert.throws(() => exportRoom(g),explained);
 
 // 不靠同一对转换函数的往返来推断坐标方向。按码头原图单独核对左上、右下和两向共边。
 const reference = exportTmj(quay);
@@ -205,13 +242,13 @@ const invalidMaps = [
 for (const mutate of invalidMaps) {
   const m=mapOf();
   mutate(m);
-  assert.throws(()=>testMap(m),e=>e.name==="Error" && /[\u4E00-\u9FFF]/.test(e.message),String(mutate));
+  assert.throws(()=>testMap(m),explained,String(mutate));
 }
 const invalidBytes = ["{}", "null", "{", "[]", "<map/>", Buffer.from([0xff,0xc1]),reference.padEnd(limit+1," "),
   reference.replace('"type": "map"','"type":"other","type":"map"'),
   reference.replace('"layers": [','"lay\\u0065rs":[],"layers":['),
   reference.replace('"type": "map"','"__proto__":{},"type":"map"')];
-for (const data of invalidBytes) assert.throws(()=>readTmj(Buffer.from(data)));
+for (const data of invalidBytes) assert.throws(()=>readTmj(Buffer.from(data)),explained);
 
 // 两张手绘图与三份内置资源分开放置。试守示例只更改预览，不更改导出的地图。
 const examplesToCheck = [
@@ -223,7 +260,8 @@ const examplesToCheck = [
 ];
 assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
 // 菜单名从游戏词表读取，改名后这里会先报出过期的说明。第 1 列中文，第 2 列英文。
-const labels = new Map(["../Text/rooms.tsv","../../../src/RatLab.Advanced/Text/settings.tsv"].flatMap(file =>
+const labels = new Map(["../Text/rooms.tsv","../../../src/RatLab.Advanced/Text/settings.tsv","../../Practice/Text/catalog.tsv",
+  "../../Practice/Text/lessons.tsv","../../../src/RatLab.API/Text/api.tsv"].flatMap(file =>
   fs.readFileSync(path.join(__dirname,file),"utf8").split(/\r?\n/).map(row => [row.split("\t")[0],row.split("\t")])));
 const menu = (key, column=1) => { const row=labels.get(key); assert.ok(row?.[column],key); return row[column]; };
 // 从大厅菜单起，依次找到地图来源、自制地图和拼房地图。
@@ -236,59 +274,105 @@ const followsMenu = (copy, column, file) => {
   }
 };
 // 编辑器和工坊可以跨版本使用。只检查玩家指引，保留 Tiled 与 .room 的格式版本。
-for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in","Workshop/start.txt",
-                    "Workshop/tiled.txt","Workshop/twin.html.in"]) {
+for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in","Workshop/start.txt","Workshop/start.en.txt",
+                    "Workshop/tiled.txt","Workshop/tiled.en.txt","Workshop/twin.html.in"]) {
   const copy = file==="room-editor.html" ? html : fs.readFileSync(path.join(__dirname,file),"utf8");
   assert.doesNotMatch(copy,/Rat Lab\s+(?:\/\s*)?v\d+|v\d+(?:\.\d+)*\s*(?:六插件包|plugins|原餐厅对抗|Restaurant Versus)|ratlab\.rooms\.\d+/i,
     file+" 不应写死包版本或地图频道");
   assert.doesNotMatch(copy,/双击“自制地图”|按反斜杠键|press backslash/i,file+" 应从练习菜单选自制地图");
-  if (file !== "Workshop/twin.html.in")
+  if (file !== "Workshop/twin.html.in" && !file.endsWith(".en.txt"))
     assert.match(copy,/拼房与自制 → 自制地图/,file+" 应指明自制地图的分类");
-  if (file === "Tiled/README.md")
-    assert.match(copy,/Custom maps → Your map/);
+  if (!/twin|(?<!\.en)\.txt$/.test(file))
+    assert.match(copy,/Custom maps → Your map/,file+" 的英文应指明自制地图的分类");
 }
-for (const [file, ...columns] of [["room-editor.html",1],["Tiled/README.md",1,2],["Workshop/README.md",1],
-    ["Workshop/start.html.in",1],["Workshop/start.txt",1],["Workshop/tiled.txt",1],["Workshop/twin.html.in",1,2],
+for (const [file, ...columns] of [["room-editor.html",1,2],["Tiled/README.md",1,2],["Workshop/README.md",1],
+    ["Workshop/start.html.in",1,2],["Workshop/start.txt",1],["Workshop/start.en.txt",2],["Workshop/tiled.txt",1],
+    ["Workshop/tiled.en.txt",2],["Workshop/twin.html.in",1,2],
     ["../../../examples/TwinTurns/index.html",1,2],["../../../examples/CageFork/README.md",1,2]]) {
   const copy = fs.readFileSync(path.join(__dirname,file),"utf8").replaceAll("&amp;","&");
   for (const column of columns) followsMenu(copy,column,file);
   assert.doesNotMatch(copy,/对局类型|自定义地图挑战|任务增强|原版地图增强|Match type|Custom map challenge|task enhancements/i,file+" 仍有旧菜单名");
 }
+// 工坊的纯文字说明中英各一份，坐标和路径要对得上。双闸路线卡的两份词表要一样全。
+for (const name of ["start","tiled"]) {
+  const [zh,en] = [".txt",".en.txt"].map(end => fs.readFileSync(path.join(__dirname,"Workshop",name+end),"utf8"));
+  const facts = text => [...new Set(text.match(/\b[A-F][1-4]\b|\b\d{2,}\b|\S+\\Practice\.room|\w+\.tmj/g))].sort();
+  assert.deepEqual(facts(en),facts(zh),"Workshop/"+name+".en.txt 与中文说明的坐标、数字或路径不同");
+  assert.ok(inEnglish(en),"Workshop/"+name+".en.txt 夹了中文");
+}
+const twin = fs.readFileSync(path.join(__dirname,"Workshop/twin.html.in"),"utf8").match(/const cn = [\s\S]*?\n};\nconst en = [\s\S]*?\n};/)[0];
+const outline = value => typeof value === "object" ? Object.entries(value).map(([key,item]) => [key,outline(item)]) : Boolean(value);
+const cards = vm.runInNewContext(twin+"\n[cn,en]");
+assert.deepEqual(outline(cards[1]),outline(cards[0]),"双闸路线卡中英词条不齐");
+assert.ok(inEnglish(JSON.stringify({...cards[1],alt:""})),"双闸路线卡的英文夹了中文");
 assert.match(html,/同一份[^。<]*完整包/);
 assert.match(html,/模组状态[^。<]*六个插件/);
-for (const key of ["page.advanced","rooms.host-drawing"])
-  assert.ok(html.includes(menu(key)),"房主带图说明缺少菜单项 "+menu(key));
+// 编辑器两种语言的房间、物件和菜单名都跟游戏词表一致。
+for (const [key,name] of [["map.Quayside","rooms.quayside"],["map.TwinLocks","rooms.twin-locks"],["map.Switchback","rooms.switchback"],
+    ["map.ScreenedHatch","title.screenedhatch"],["map.SplitDining","title.splitdining"],["tool.host","rooms.host-drawing"],
+    ["place.bell","map.bell"],["place.sink","map.sink"],["place.cage","map.cage"]])
+  assert.deepEqual(Array.from(copy[key]),[menu(name),menu(name,2)],key+" 与游戏词表不同");
+assert.equal(copy["place.nest"][1],menu("map.nest",2));
+for (const column of [1,2]) {
+  const said = key => copy[key][column-1];
+  for (const key of ["host.menu","online.menu"]) followsMenu(said(key),column,key);
+  for (const [key,...names] of [["host.menu","rooms.host-drawing"],["online.menu","rooms.host-drawing"],
+      ["online.maps","rooms.quayside","rooms.twin-locks","rooms.switchback","rooms.host-drawing"],
+      ["online.pause","host.enabled","host.tasks","page.advanced"],["online.install","lobby.status"]])
+    for (const name of names) assert.ok(said(key).includes(menu(name,column)),key+" 缺少菜单项 "+menu(name,column));
+  assert.ok(said("solo.load").includes(menu("group.maps",column)+" → "+menu("title.practice",column)),"单人说明的菜单路径过期");
+}
+assert.match(copy["online.install"][1],/same full package.*all six plugins/);
 assert.match(html,new RegExp(`进入挑战后[^。]*暂停[^。]*${menu("host.enabled")}[^。]*${menu("host.tasks")}`));
 assert.doesNotMatch(html,/(?:关闭|关掉)[^。<]*职业对抗/,"挑战直接选图，保留餐厅预设");
 assert.doesNotMatch(html,/仅供单人练习|快捷方式旁|[a-z]+:\/\/localhost/i);
 const options = html.split('id="example"')[1].split("</select>")[0];
-assert.deepEqual([...options.matchAll(/<option value="([a-zA-Z]+)">([^<]+)<\/option>/g)].map(m=>m.slice(1)),
+assert.deepEqual([...options.matchAll(/<option value="([a-zA-Z]+)" data-text="([^"]+)">/g)].map(([,key,name])=>[key,copy[name][0]]),
   examplesToCheck.map(([key,title])=>[key,title]));
 
 // 运行真实页面事件，替身只提供按钮、文本和下载接口，不判断浏览器排版。
-function mount(hash = "") {
-  const nodes = {}, handlers = {};
+function mount(hash = "", language = "zh-CN") {
+  const nodes = {}, handlers = {}, all = [];
   let download, blob;
-  const make = tag => ({
+  const make = tag => all[all.push({
     tagName:tag.toUpperCase(), children:[], style:{setProperty(){}},
     setAttribute(k,v) { this[k] = v; },
+    getAttribute(k) { return this[k]; },
     appendChild(child) { this.children.push(child); if (child.id) nodes[child.id] = child; },
     click() {
       if (tag === "a") download = this.download;
       if (!this.disabled && this.onclick) this.onclick();
     },
     remove() {}
-  });
-  for (const [,tag,id] of html.matchAll(/<(\w+)[^>]*\bid="([^"]+)"/g)) nodes[id] = make(tag);
-  for (const id of ["bell","sink","targets"]) {
-    const group = html.split('id="'+id+'"')[1].split("</div>")[0];
-    for (const token of group.matchAll(/<button>/g)) nodes[id].appendChild(make("button"));
+  })-1];
+  // 只登记有编号或词条的标签。三组按钮归到所在的分组里。
+  let group = null;
+  for (const [,end,tag,attributes] of markup.matchAll(/<(\/?)(\w+)([^>]*)>/g)) {
+    if (tag === "div") group = null;
+    if (end) continue;
+    const found = [...attributes.matchAll(/\b(id|type|data-(?!ratlab)[\w-]+)="([^"]*)"/g)];
+    if (!group && !found.some(([,name]) => name !== "type")) continue;
+    const node = make(tag);
+    for (const [,name,value] of found) node[name] = value;
+    if (node.id) nodes[node.id] = node;
+    if (["bell","sink","targets"].includes(node.id)) group = node;
+    else if (group && tag === "button") group.appendChild(node);
   }
-  const document = {getElementById:id => nodes[id], createElement:make, body:make("body"),
+  const document = {getElementById:id => nodes[id], createElement:make, body:make("body"), documentElement:make("html"),
+    querySelectorAll:selector => all.filter(node => node[selector.slice(1,-1)] !== undefined),
     addEventListener:(name, handler) => { handlers[name] = handler; }};
   const URL = {createObjectURL(value) { blob = value; return "blob:test"; }, revokeObjectURL(){}};
-  vm.runInNewContext(model + "\n" + view, {document,URL,Blob,TextEncoder,TextDecoder,location:{hash},setTimeout:fn=>fn()});
-  return {nodes,handlers,document,saved:()=>({download,blob})};
+  vm.runInNewContext(model + "\n" + view, {document,URL,Blob,TextEncoder,TextDecoder,location:{hash},navigator:{language},setTimeout:fn=>fn()});
+  // 人能看到或听到的全部文字，包括悬停提示和读屏标签。
+  const words = () => all.flatMap(node => ["textContent","innerHTML","title","aria-label","label","content"].map(name => node[name]))
+    .filter(text => typeof text === "string" && text);
+  // 每个标了词条的位置都要填上当前语言的那一句。
+  const column = locales.indexOf(document.documentElement.lang);
+  for (const node of all) {
+    for (const name of Object.keys(node).filter(name => name.startsWith("data-")))
+      assert.equal(node[name==="data-text" ? "innerHTML" : name.slice(5)],copy[node[name]][column],node[name]+" 没有显示出来");
+  }
+  return {nodes,handlers,document,words,saved:()=>({download,blob})};
 }
 
 async function exerciseExamples() {
@@ -460,7 +544,106 @@ async function exerciseView() {
   }
 }
 
-exerciseView().then(exerciseExamples).then(() => {
+// 两种语言各走一遍同样的操作。返回下载的文件和一路上出现过的文字。
+async function tour(language) {
+  const {nodes:n,document,words,saved} = mount("",language);
+  const files = [], seen = new Set();
+  const look = () => words().forEach(text => seen.add(text));
+  const save = async button => {
+    n[button].click();
+    const {download,blob} = saved();
+    files.push([download,Buffer.from(await blob.arrayBuffer()).toString("base64")]);
+    look();
+  };
+  const load = async (name,bytes) => {
+    await n.file.onchange({target:{files:[{name,size:bytes.length,arrayBuffer:async()=>bytes}]}});
+    look();
+  };
+  look();
+  for (const [key] of examplesToCheck) {
+    n.example.value = key;
+    n.sample.click();
+    look();
+    n.exampleTest.click();
+    look();
+    n.targets.children[2].click();
+    look();
+    await save("export");
+    await save("tiled");
+  }
+  // 画坏、撤销，再画出一张新图。
+  n.palette.children[1].click();
+  for (const cell of ["c0","c7","c13"]) { n[cell].click(); look(); }
+  n.test.click();
+  look();
+  for (let i = 0; i < 3; i++) n.undo.click();
+  n.bell.children[0].click();
+  await save("export");
+  for (const seed of ["2072","0","4","21","175","760","x"]) {
+    n.seed.value = seed;
+    n.generate.onsubmit({preventDefault(){}});
+    look();
+    n.test.click();
+    look();
+    await save("export");
+  }
+  n.hostGuide.click();
+  await save("export");
+  await load("bad.room",Buffer.from("x"));
+  await load("bad.txt",Buffer.from("x"));
+  await load("edited.tmj",Buffer.from(JSON.stringify(changed)));
+  await save("export");
+  for (const text of ["x","y".repeat(1025),sample]) {
+    n.data.value = text;
+    n.data.oninput();
+    look();
+    n.apply.onclick();
+    look();
+  }
+  await save("export");
+  return {files,seen:[...seen],lang:document.documentElement.lang};
+}
+
+async function exerciseLanguages() {
+  const zh = await tour("zh-CN"), en = await tour("en-US");
+  assert.deepEqual([zh.lang,en.lang],["zh-CN","en"]);
+  assert.ok(zh.files.length > 15);
+  assert.deepEqual(en.files,zh.files,"两种语言导出的文件不同");
+  assert.deepEqual(en.seen.filter(text => !inEnglish(text)),[],"英文页面夹了中文");
+  for (const text of [...zh.seen,...en.seen]) assert.doesNotMatch(text,/undefined|NaN|\{\d/);
+  // 和游戏词表一样，除中文以外都用英文。
+  for (const [language,lang] of [["zh-TW","zh-CN"],["zh","zh-CN"],["en","en"],["ja-JP","en"],["","en"]]) {
+    const {nodes,document} = mount("",language);
+    assert.equal(document.documentElement.lang,lang);
+    assert.ok(nodes[lang==="en"?"en":"zh"].checked);
+  }
+  // 中途切换只换文字。没导入的文本、撤销记录、守住的门和错误提示都留着。
+  const {nodes:n,handlers} = mount("#Quayside/guard");
+  n.data.value = "x";
+  n.data.oninput();
+  await n.file.onchange({target:{files:[{name:"bad.room",size:1,arrayBuffer:async()=>Buffer.from("x")}]}});
+  const guard = n.guard.value;
+  n.en.onchange();
+  assert.equal(n.notice.textContent,"Import failed. The first line must be RatLab.Rooms/1. Your current map is unchanged.");
+  assert.equal(n.notice.className,"error");
+  assert.equal(n.source.textContent,"Quayside · Built in");
+  assert.equal(n.steps.textContent,"Sink → Bell · No guard: 5 moves · Guarded: 7 moves · Chef back to the cage: 2 moves");
+  assert.equal(n.textResult.textContent,copy["data.pending"][1]);
+  assert.deepEqual([n.data.value,n.guard.value,n.undo.disabled],["x",guard,true]);
+  // 点完语言后焦点在单选钮上，快捷键仍要能用。
+  handlers.keydown({key:"b",preventDefault(){},target:n.en});
+  assert.equal(n.palette.children[1]["aria-pressed"],"true");
+  n.c0.click();
+  assert.equal(n.undo.disabled,false);
+  assert.match(n.reason.textContent,/^Zone A has 2 cells\. Zone B has 4 cells\./);
+  n.zh.onchange();
+  assert.match(n.reason.textContent,/^A 区有 2 格/);
+  handlers.keydown({key:"z",ctrlKey:true,preventDefault(){},target:n.zh});
+  assert.equal(n.undo.disabled,true);
+}
+
+exerciseView().then(exerciseExamples).then(exerciseLanguages).then(() => {
+  console.log("文字表 "+known.length+" 条中英齐全。两种语言走完同一套操作，导出的文件逐字节相同。");
   console.log("5 张样例逐一核对 .room 与 Tiled 源图、菜单、试守起点与门、放置说明和两种下载。");
   console.log("通过 1,000 个种子，其中原始布局直接通过 "+accepted+" 个。回退、守门、绘制、撤销和 "+broken.length+" 个拒绝样例均通过。");
   console.log("Tiled 1,000 次往返、坐标、换层、任务、撤销、双格式下载和 "+(invalidMaps.length+invalidBytes.length)+" 个拒绝样例均通过。");

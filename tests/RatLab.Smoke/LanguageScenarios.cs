@@ -316,7 +316,7 @@ internal static partial class Scenarios
             hud.Format("mole.meal", 19).Contains("19%"),
             "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
         Require(hud["action.shepherd-jump"] == (chinese ? "传送到报点" : "Teleport to ping") &&
-            hud["shepherd.ping"].Contains(chinese ? "现在可以传送" : "Teleport now") &&
+            hud.Format("shepherd.callout-ready", 4.7, "[Skill]").Contains(chinese ? "传送" : "Teleport") &&
             teleport.Contains(chinese ? "可带枪" : "gun or item") &&
             teleport.Contains(chinese ? "不能带鼠" : "leave the rat") &&
             hud["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&

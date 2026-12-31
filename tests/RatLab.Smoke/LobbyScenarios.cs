@@ -239,7 +239,8 @@ internal static partial class Scenarios
         var words = new TextTable(typeof(Scenarios), "rooms");
         Chainloader.PluginInfos.Add(id, new BepInEx.PluginInfo
         {
-            Instance = new ReportingExtension(), Metadata = new BepInEx.BepInPlugin(id, "Notes", version)
+            Instance = new ReportingExtension(),
+            Metadata = new BepInEx.BepInPlugin(id, "Notes", version)
         });
         try
         {

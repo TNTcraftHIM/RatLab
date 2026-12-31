@@ -103,11 +103,11 @@ internal static partial class Scenarios
             slots.Value = 3;
             SeatPlayers(4, 4);
             ReportTaskVersions("0.0.54");
-        StartRejectedRound(Time.time + 1);
-        Require(!Chef.HeldObject && UiProbe.LocalFrame == null,
-            "an older peer prevents the entire card round from opening");
+            StartRejectedRound(Time.time + 1);
+            Require(!Chef.HeldObject && UiProbe.LocalFrame == null,
+                "an older peer prevents the entire card round from opening");
             ReportTaskVersions(RatLab.API.Panel.Version);
-        StartSession((float)Math.Ceiling(Time.time + 1), Phase.Match);
+            StartSession((float)Math.Ceiling(Time.time + 1), Phase.Match);
             Require(Last(Chef).Style == ChefStyle.Gambler && Last(Runner).Job == Job.Tarot &&
                 Game.RatControllers.Skip(1).All(r => Last(r).Job == Job.None),
                 "a matched lobby draws Gambler and exactly one Tarot Reader");

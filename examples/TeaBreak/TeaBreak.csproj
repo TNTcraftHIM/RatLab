@@ -12,6 +12,9 @@
     <ApiDll Condition="'$(ApiDll)' == ''">$(GameDir)/BepInEx/plugins/RatLab.API.dll</ApiDll>
   </PropertyGroup>
   <ItemGroup>
+    <!-- 仓库内已由 Directory.Build.props 引入。单独复制本目录后也只嵌入一份。 -->
+    <EmbeddedResource Remove="Text/teabreak.tsv" />
+    <EmbeddedResource Include="Text/teabreak.tsv" LogicalName="RatLab.teabreak.tsv" />
     <Reference Include="$(BepCore)/BepInEx.dll;$(ApiDll)" Private="false" />
     <Reference Include="$(Managed)/Assembly-CSharp.dll;$(Managed)/Unity.Netcode.Runtime.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.dll;$(Managed)/UnityEngine.CoreModule.dll" Private="false" />

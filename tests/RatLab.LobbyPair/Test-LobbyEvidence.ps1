@@ -830,8 +830,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "view=rules active=[$rulesTitle | $balance | $switchRows]"
         $rows += "OK role page rows=$(if ($role -ceq 'host') { 16 } else { 15 }) readable and inside screen"
         $rows += Get-FixtureRoles advanced
+        $chefIntro = "Title=$(Get-LobbyLabel 'page.chefs' $english) | Note=$(Get-LobbyLabel 'chef.draw' $english)"
         $rows += if ($role -eq 'host') {
-                'view=rats active=[Button=返回职业与任务 | Feature=幽影鼠/关闭 | Feature=塔罗师/开启]','view=chef active=[Button=返回职业与任务 | Feature=赌徒/开启]'
+                'view=rats active=[Button=返回职业与任务 | Feature=幽影鼠/关闭 | Feature=塔罗师/开启]',"view=chef active=[Button=返回职业与任务 | $chefIntro | Feature=赌徒/开启]"
         } elseif ($english) {
                 'view=rats active=[Button=Back to Roles & Tasks | FeatureValue=Magician/Off | FeatureValue=Brawler/On | FeatureValue=Wisp/Off | FeatureValue=Tarot Reader/On]'
         } else {
@@ -844,7 +845,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         elseif ($english) {
             $rows += 'labels language=en source=local readonly=True',
                 'view=room active=[Title=Room & Rescue | Value=Player limit/12 | Note=2 connected]',
-                'view=chef active=[Button=Back to Roles & Tasks | Title=Chef Styles | FeatureValue=Echo/On | FeatureValue=Warden/On | FeatureValue=Phantom/Off | FeatureValue=Shepherd/On | FeatureValue=Hunter/On | FeatureValue=Gunslinger/Off | FeatureValue=Exiler/Off | FeatureValue=Gambler/On]',
+                "view=chef active=[Button=Back to Roles & Tasks | $chefIntro | FeatureValue=Echo/On | FeatureValue=Warden/On | FeatureValue=Phantom/Off | FeatureValue=Shepherd/On | FeatureValue=Hunter/On | FeatureValue=Gunslinger/Off | FeatureValue=Exiler/Off | FeatureValue=Gambler/On]",
                 "view=warden active=[Title=Warden | Value=Robot chef duration (s)/13 | $wardenNotes]",
                 "view=warden-zh active=[Title=守望者 | Value=机器厨师时长（秒）/13 | $wardenZh]",
                 "view=warden-en active=[Title=Warden | Value=Robot chef duration (s)/13 | $wardenNotes]",
@@ -862,7 +863,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         } else {
             $rows += 'labels language=zh source=fallback readonly=True',
                 'view=room active=[Title=房间与救援 | Value=总人数/12 | Note=已连入 2 人]',
-                'view=chef active=[Button=Back to 职业与任务 | Title=厨师流派 | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off | FeatureValue=放逐者/Off | FeatureValue=赌徒/On]',
+                "view=chef active=[Button=Back to 职业与任务 | $chefIntro | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off | FeatureValue=放逐者/Off | FeatureValue=赌徒/On]",
                 "view=warden active=[Title=守望者 | Value=机器厨师时长（秒）/13 | $wardenZh]"
         }
         if ($maps) {
@@ -1073,7 +1074,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "D\t$(Get-LobbyLabel 'home.roles')",
                 'P\tratlab.advanced/page.rats\t老鼠职业',
                 $ratRows.Replace('10\t1\t@skill.escape',"$presses\t1\t@skill.escape").Replace('幽影鼠\t0',"幽影鼠\t$wisp").Replace('塔罗师\t1',"塔罗师\t$tarot").Replace('@ODDS@',$chanceBlock),$preview,'E',
-                'P\tratlab.advanced/page.chefs\t厨师流派',
+                'P\tratlab.advanced/page.chefs\t厨师流派',"D\t$(Get-LobbyLabel 'chef.draw')",
                 'F\tratlab.advanced/page.chefs/style.listen\t回声者\t1',$echoRows,"D\t$(Get-LobbyLabel 'chef.listen,2.5')",
                 'P\tratlab.advanced/page.chefs/style.listen/page.listen-follow\t再次敲锅',
                 $followRows,"D\t$(Get-LobbyLabel 'chef.listen-follow,6')",'E','E',

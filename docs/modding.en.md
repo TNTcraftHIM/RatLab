@@ -134,11 +134,11 @@ if (issue != null)
 
 ## 4. Make a map
 
-No code needed. A map is a tiny text file that you draw in an offline editor. The editor is only in Chinese, so the button names are given below with their meaning.
+No code needed. A map is a tiny text file that you draw in an offline editor. The editor starts in your browser's language and has a switch at the top.
 
 1. Download [room-editor.html](../extensions/RatLab.Rooms/Editor/room-editor.html) from this repository and open it in a browser. That one file is enough and works offline. The packages on the mod sites don't include it.
-2. Press 打开样例 (open sample) and edit the sample. Pick a room letter and click cells to paint rooms. Click the edge between two rooms to switch between wall, chef door and rat hole. On the right, choose where the bell (服务铃) and sink (水槽) go. 试守 (test a guard) shows how rats get around when the chef holds one door.
-3. When the right side says 可以导出 (ready to export), press 导出 Practice.room (export). The file must be called exactly `Practice.room`. If the browser added "(1)", remove it.
+2. Press **Open sample** and edit the sample. Pick a room letter and click cells to paint rooms. Click the edge between two rooms to switch between wall, chef door and rat hole. On the right, choose where the bell and the sink go. **Guard test** shows how rats get around when the chef holds one door.
+3. When the right side says **Ready to export**, press **Export Practice.room**. The file must be called exactly `Practice.room`. If the browser added "(1)", remove it.
 4. **The host** puts it at `BepInEx\config\RatLab\Layouts\Practice.room`. Create the last two folders if they are missing. With a manual install this is in the game folder. With a mod manager it is in the profile folder.
 5. In the lobby, the host opens **F8 → Maps & Rooms**, sets **Map source** to **Custom maps** and **Room map** to **Host drawing**. The file is read once at the start of each round, so a new file counts from the next round.
 
@@ -169,7 +169,7 @@ It checks the whole map first and only then writes the host's `Practice.room`, w
 | What you want | Why not | What you can do today |
 | --- | --- | --- |
 | Register a new role | The role list is fixed inside `RatLab.Advanced`, with no way in from outside | Give rats an ability through `Round.Taunted`, as in section 2. It applies to every rat, because a plugin can't ask which role a player drew |
-| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. [`IRestaurantLayout`](api.md#跟随原餐厅的布局) only tells Rat Lab where things were moved. It doesn't build, sync or check a map for you | Make a 6×4 map as in section 4 |
+| Add a layout for the whole restaurant | The fifteen overhauls are code inside `RatLab.Rooms`. There is no file format and no way to register one. The first release has no public API for it | Make a 6×4 map as in section 4 |
 | Change how roles are drawn | The draw is internal code | The host picks which roles can be drawn under **F8 → Roles & Tasks** and sets how many with **Skilled rat cap** |
 | Replace the round's tasks | There is no call for adding tasks | If your plugin takes over all of the round's goals itself, implement [`IGoalOverride`](api.md#谁接管本局任务) and Rat Lab's roles and task variants step aside |
 

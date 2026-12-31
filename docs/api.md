@@ -214,12 +214,14 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 要绑定多个设置，可在 `Awake` 调用 [Config.BindOptions](../src/RatLab.API/ConfigBinding.cs)。它把同一份配置的同步绑定合到一次保存里，返回或抛错时都恢复原来的 `SaveOnConfigSet`。只有回调成功、新增了键且原来开启自动保存时，才调用 `Save()`。异常会传回调用者，已经在内存中绑定的键仍在。编辑已有值时直接使用 `ConfigEntry<T>.Value`。见 [QoL](../src/RatLab.QoL/Plugin.cs)。
 
-[茶歇示例](../examples/TeaBreak/README.md)可以复制到仓库外，直接引用已安装的 API DLL。它在初始化时批量绑定配置，有自己的插件 ID、总开关、详情页、数值和互斥选项。只装在房主端时，客机仍能读到其固定中文标题。要在仓库里新建模块，可先用[生成器](../eng/new-module.ps1)。
+[茶歇示例](../examples/TeaBreak/README.md)可以复制到仓库外，直接引用已安装的 API DLL。它在初始化时批量绑定配置，有自己的插件 ID、总开关、详情页、数值和互斥选项。只在房主端安装时，客机可以读到房主的标题和说明。同版本的两端都注册词表后，客机可用自己的语言查看。要在仓库里新建模块，可先用[生成器](../eng/new-module.ps1)。
 
 ```csharp
 private System.IDisposable _page;
 
-private void OnEnable() => _page = Panel.RegisterOptions(Id, "茶歇示例", MainPage);
+private static readonly TextTable Text = new(typeof(TeaBreak), "teabreak");
+
+private void OnEnable() => _page = Panel.RegisterOptions(Id, Text, "title", MainPage);
 
 private void OnDisable()
 {
@@ -228,7 +230,7 @@ private void OnDisable()
 }
 ```
 
-[完整代码](../examples/TeaBreak/TeaBreak.cs)只保存房规。绘制回调可能在大厅采集时再次执行，返回值变化后才写配置。真实玩法在开局事件取值，避免各端在同一局先后读自己的配置。
+[完整代码](../examples/TeaBreak/TeaBreak.cs)还在开局时核对版本并记录结果。绘制回调可能在大厅采集时再次执行，返回值变化后才写配置。真实玩法在开局事件取值，避免各端在同一局先后读自己的配置。
 
 | 接口 | 使用方式 |
 | --- | --- |

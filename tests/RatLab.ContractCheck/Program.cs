@@ -1842,9 +1842,19 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
         Local("Plugin", "get_Features").Body.Instructions.Any(i => i.OpCode.Code == Code.And &&
             i.Previous?.Operand is (sbyte)24), "Only the phone and cage timing bits may pass the live feature mask.");
     var begin = Local("Session", "BeginMatch");
+    // 开局和收到纯任务首帧时要同时拒绝开笼判定和快速下药。
     foreach (var gate in new[] { begin, Local("Session", "ValidTasks") })
-        Require(gate.Body.Instructions.Any(i => i.Operand is (sbyte)48 && i.Next.OpCode.Code == Code.And),
-            "Task-only matches must reject both role bits at startup and on receipt.");
+    {
+        var branch = gate.Body.Instructions.Single(i => i.Operand is (sbyte)(16 | 32) && i.Next.OpCode.Code == Code.And).Next.Next;
+        var nonzero = branch.OpCode.Code switch
+        {
+            Code.Brtrue or Code.Brtrue_S => branch.Operand as Instruction,
+            Code.Brfalse or Code.Brfalse_S => branch.Next,
+            _ => null
+        };
+        Require(nonzero is { OpCode.Code: Code.Ldc_I4_0, Next.OpCode.Code: Code.Ret },
+            $"Task-only matches must reject both role bits in {gate.FullName}.");
+    }
     Calls(begin, phone.FullName, hasThis: false);
     Calls(receive, phone.FullName, hasThis: false);
     var dial = Local("PhoneDial", "Apply");
@@ -4434,12 +4444,17 @@ static void CheckScoutSight(ModuleDefinition plugin, List<Hook> patches)
         send.Body.Instructions.Any(i => i.Operand as string == AdvancedChannel),
         "Write epoch then sight signal on the versioned, reliable sequenced channel.");
 
-    var awake = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "Awake");
+    var entry = plugin.GetType("RatLab.Advanced.Plugin");
+    var awake = entry.Methods.Single(m => m.Name == "Awake");
+    var register = entry.Methods.Single(m => m.Name == "Register");
     var meter = plugin.GetType("RatLab.Advanced.PerfMeter").Methods.Single(m => m.Name == "Watch");
-    var start = Calls(awake, meter.FullName, hasThis: false)[0];
-    Require(awake.Body.Instructions.Any(i => i.Operand is "-ratlab-perf" && i.Offset < start.Offset) &&
-        awake.Body.Instructions.Any(i => i.Offset < start.Offset && i.OpCode.FlowControl == FlowControl.Cond_Branch &&
-            i.Operand is Instruction skip && skip.Offset > start.Offset),
+    var args = Calls(register, "System.String[] System.Environment::GetCommandLineArgs()", hasThis: false)[0];
+    var start = Calls(register, meter.FullName, hasThis: false)[0];
+    var run = Calls(register, "UnityEngine.Coroutine UnityEngine.MonoBehaviour::StartCoroutine(System.Collections.IEnumerator)")[0];
+    Require(awake.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldftn && i.Operand == register) &&
+        args.Next?.Operand is "-ratlab-perf" && start.Next == run &&
+        register.Body.Instructions.Any(i => i.Offset > args.Offset && i.Offset < start.Offset &&
+            i.OpCode.FlowControl == FlowControl.Cond_Branch && i.Operand is Instruction skip && skip.Offset > run.Offset),
         "Keep optional performance sampling behind the command-line switch.");
 }
 
@@ -4458,10 +4473,6 @@ static void CheckTimingTasks(ModuleDefinition plugin)
     Call(draw, "CageCheck", "Tick");
     var offer = Method("CageCheck", "Tick");
     var report = Method("CageCheck", "Report");
-    // 开笼判定只随职业局生效。纯任务首帧也须拒绝该位，不能锁定成不可用的任务会话。
-    foreach (var gate in new[] { Method("Session", "BeginMatch"), Method("Session", "ValidTasks") })
-        Require(gate.Body.Instructions.Any(i => i.Operand is (sbyte)16 && i.Next.OpCode.Code == Code.And),
-            $"Reject the cage-check bit in task-only rounds in {gate.FullName}.");
     Call(offer, "LocalView", "get_HasRoles");
     Call(report, "Session", "get_Roles");
     foreach (var side in new[] { offer, report })

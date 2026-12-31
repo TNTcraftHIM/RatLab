@@ -331,10 +331,10 @@ internal static partial class Scenarios
             foreach (bool? saved in new bool?[] { null, false, true })
             {
                 var config = new ConfigFile();
-            bool roles = savedRoles ?? true;
-            if (savedRoles.HasValue)
-                config.Saved[("Match", "Enabled")] = roles;
-            config.Saved[("Match", "ScaleRitualUses")] = true;
+                bool roles = savedRoles ?? true;
+                if (savedRoles.HasValue)
+                    config.Saved[("Match", "Enabled")] = roles;
+                config.Saved[("Match", "ScaleRitualUses")] = true;
                 foreach (var key in RetiredTasks)
                     config.Saved[("Match", key)] = true;
                 if (saved.HasValue)
@@ -359,14 +359,14 @@ internal static partial class Scenarios
                     "the simulated preset retains all legacy task values without binding or rewriting them");
                 var enabled = (ConfigEntry<bool>)config.Items[("Match", "Enabled")];
                 var tasks = (ConfigEntry<bool>)config.Items[("Match", "Tasks")];
-            Require(config.Saves == 1 && enabled.DefaultValue && tasks.DefaultValue &&
-                enabled.Value == roles && tasks.Value == (saved ?? true) &&
-                (bool)config.Saved[("Match", "Enabled")] == roles &&
-                    (bool)config.Saved[("Match", "Tasks")] == tasks.Value,
-                $"a missing master switch defaults on without changing explicit roles={savedRoles}, tasks={saved}");
-            Require(!config.Items.ContainsKey(("Match", "ScaleRitualUses")) &&
-                !((ConfigEntry<bool>)config.Items[("Match", "FillRoles")]).Value,
-                "the retired ritual switch is ignored and new players still use the skill cap");
+                Require(config.Saves == 1 && enabled.DefaultValue && tasks.DefaultValue &&
+                    enabled.Value == roles && tasks.Value == (saved ?? true) &&
+                    (bool)config.Saved[("Match", "Enabled")] == roles &&
+                        (bool)config.Saved[("Match", "Tasks")] == tasks.Value,
+                    $"a missing master switch defaults on without changing explicit roles={savedRoles}, tasks={saved}");
+                Require(!config.Items.ContainsKey(("Match", "ScaleRitualUses")) &&
+                    !((ConfigEntry<bool>)config.Items[("Match", "FillRoles")]).Value,
+                    "the retired ritual switch is ignored and new players still use the skill cap");
                 Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
                     "the phone defaults on and keeps an explicit saved choice");
                 var cage = (ConfigEntry<bool>)config.Items[("Match", "CageCheck")];
@@ -397,7 +397,7 @@ internal static partial class Scenarios
                 enabled.Value = !roles;
                 Require(quick.Value == (saved ?? false) && QuickEnabled() == (!roles && quick.Value),
                     "switching roles changes availability without rewriting the poison preset");
-            Require(tasks.Value == (saved ?? true), "changing roles after binding cannot edit the imported task setting");
+                Require(tasks.Value == (saved ?? true), "changing roles after binding cannot edit the imported task setting");
             }
     }
 
