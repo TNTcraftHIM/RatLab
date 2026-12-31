@@ -18,7 +18,7 @@ dotnet build extensions/RatLab.MapLoader/Example -c Release
 
 消费者声明 `[BepInDependency(Map.Id, Map.Version)]`，在 Unity 主线程订阅 `Map.Changed`，再读一次 `Map.Current` 处理迟到加载，销毁时退订。只读观察用法见[示例项目](Example/RatLab.MapNotes.csproj)，外部插件导入 `.room` 的完整参考见[地窖双廊示例](../../examples/CellarSplit/README.md)。
 
-> **Pre-v1.0 ABI 升级说明**：自 v56 起，`MapSnapshot.Goals`、`Landmarks` 与 `Interactables` 由裸 `ValueTuple` 升级为强类型只读结构体 `GoalSnapshot`、`LandmarkSnapshot` 与 `InteractableSnapshot`。这是一次**二进制不兼容（ABI-breaking）的 pre-v1.0 升级**：此前针对 v55 及更早 `RatLab.MapLoader.dll` 编译的试验插件需重新编译后方可在 v56 运行；各结构体保留了同名属性（如 `.Goal`、`.Location`、`.Id`、`.Type`、`.Position`）与匹配原元组形态的 `Deconstruct` 方法，既有源码通常无需修改即可直接重编。
+> **Pre-v1.0 ABI 升级说明**：自 v56 起，`MapSnapshot.Goals`、`Landmarks` 与 `Interactables` 由裸 `ValueTuple` 升级为强类型只读结构体 `GoalSnapshot`、`LandmarkSnapshot` 与 `InteractableSnapshot`。这是一次**二进制不兼容（ABI-breaking）的 pre-v1.0 升级**：此前针对 v55 及更早 `RatLab.MapLoader.dll` 编译的试验插件需重新编译后方可在 v56 运行；若调用方代码中显式声明了 `ValueTuple` 集合类型（例如 `IReadOnlyList<(GameGoal, Location)>`、`IReadOnlyList<(int, string, Location, Vector3)>` 或 `IReadOnlyList<(int, string, Vector3)>`），也须将对应类型标注更新为 `GoalSnapshot`、`LandmarkSnapshot` 与 `InteractableSnapshot`。各结构体保留了同名属性（如 `.Goal`、`.Location`、`.Id`、`.Type`、`.Position`）与匹配原元组形态的 `Deconstruct` 方法，使用 `var` 配合属性访问或元组解构的既有源码通常无需修改即可直接重编。
 
 ## `.room` 校验与房主导入接口
 
@@ -30,11 +30,11 @@ dotnet build extensions/RatLab.MapLoader/Example -c Release
   - `RoomFile.TryLoadFile(path, out layout, out error, name = null)`：先校验常规文件与父目录非符号链接/联结/目录，再按最多 `1025` 字节上限读取，避免超大文件耗尽内存。
   - `RoomFile.TryValidateLayout(rooms, bell, valve, edgeKinds, out error)`：直接校验原始 24 格房区与规范序 38 条边，供运行时或生成器复用同一套裁决规则。
 - **原子写入房主自带图**：
-  - `RoomFile.TryImportHostMap(sourcePath, bepInExConfigRoot, out result, out error, overwrite = true)`：先通过 `TryLoadFile` 全量校验源文件，再校验目标目录链（`configRoot`、`RatLab`、`RatLab/Layouts` 及 `Practice.room` 均非符号链接/联结/目录），最后经同目录临时文件落盘并原子替换到 `BepInEx/config/RatLab/Layouts/Practice.room`。校验失败或 `overwrite = false` 且目标已存在时绝不改动磁盘上的旧图。
-  - `RoomFile.TryImportHostMapBytes(bytes, name, bepInExConfigRoot, out result, out error, overwrite = true)`：支持外部插件直接从内嵌字节数组导入，无需先写临时源文件。
+  - `RoomFile.TryImportHostMap(sourcePath, bepInExConfigRoot, out result, out error, overwrite = false)`：默认 `overwrite = false`，绝不覆盖已有 `Practice.room`，除非调用方显式传入 `overwrite: true`。先通过 `TryLoadFile` 全量校验源文件，再校验目标目录链（`configRoot`、`RatLab`、`RatLab/Layouts` 及 `Practice.room` 均非符号链接/联结/目录），最后经同目录临时文件落盘并原子替换到 `BepInEx/config/RatLab/Layouts/Practice.room`。校验失败或 `overwrite = false` 且目标已存在时绝不改动磁盘上的旧图。
+  - `RoomFile.TryImportHostMapBytes(bytes, name, bepInExConfigRoot, out result, out error, overwrite = false)`：默认同样为 `overwrite = false`（仅在显式传入 `overwrite: true` 时覆写旧图），支持外部插件直接从内嵌字节数组导入，无需先写临时源文件。
 - **模型与诊断**：
   - `RoomLayout` 提供 `Rooms`、`Boundaries`（规范序 38 条内部边）、`Doors`、`Holes`、`Sha256`、`ByteLength`、`ToBytes()`、`ToEdgeKinds()`、`FormatCell`、`TryParseCell` 及 `FindShortestRoute(fromCell, toCell, chefOnly)`。
-  - `RoomImportResult` 返回落盘路径、是否覆写旧图以及鼠窝→水槽（`NestToValveRoute`）、水槽→服务铃（`ValveToBellRoute`）与厨师鼠笼→鼠窝（`ChefCageToNestRoute`）三条最短路线。
+  - `RoomImportResult` 返回已校验的 `Layout`、`SourcePath`、`DestinationPath` 与 `OverwroteExisting`（是否覆写旧图）；需要查询最短路线时可直接调用 `result.Layout.FindShortestRoute(fromCell, toCell, chefOnly)`。
   - `RoomImportError` 提供机器可读的 `RoomImportErrorCode`、`Line`（语法错误为 1 基行号，文件级与连通性错误为 `0`）、`Field` 与可操作英文提示 `Message`；所有错误信息均不回显本机绝对路径，可安全写入房主日志或面板提示。
 
 ## 快照时机与内容

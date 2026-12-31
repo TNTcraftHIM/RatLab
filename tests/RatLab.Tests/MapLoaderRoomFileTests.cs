@@ -375,9 +375,12 @@ public sealed class MapLoaderRoomFileTests : IDisposable
         Assert.True(File.Exists(practicePath));
         Assert.Equal(quaysideBytes, File.ReadAllBytes(practicePath));
         Assert.Equal(ComputeSha256Hex(quaysideBytes), freshResult.Layout.Sha256);
-        AssertValidRoute(freshResult.Layout, freshResult.NestToValveRoute, RoomLayout.NestCell, freshResult.Layout.ValveCell, chefOnly: false);
-        AssertValidRoute(freshResult.Layout, freshResult.ValveToBellRoute, freshResult.Layout.ValveCell, freshResult.Layout.BellCell, chefOnly: false);
-        AssertValidRoute(freshResult.Layout, freshResult.ChefCageToNestRoute, RoomLayout.CageCell, RoomLayout.NestCell, chefOnly: true);
+        var nestToValve = freshResult.Layout.FindShortestRoute(RoomLayout.NestCell, freshResult.Layout.ValveCell, chefOnly: false);
+        var valveToBell = freshResult.Layout.FindShortestRoute(freshResult.Layout.ValveCell, freshResult.Layout.BellCell, chefOnly: false);
+        var chefCageToNest = freshResult.Layout.FindShortestRoute(RoomLayout.CageCell, RoomLayout.NestCell, chefOnly: true);
+        AssertValidRoute(freshResult.Layout, nestToValve, RoomLayout.NestCell, freshResult.Layout.ValveCell, chefOnly: false);
+        AssertValidRoute(freshResult.Layout, valveToBell, freshResult.Layout.ValveCell, freshResult.Layout.BellCell, chefOnly: false);
+        AssertValidRoute(freshResult.Layout, chefCageToNest, RoomLayout.CageCell, RoomLayout.NestCell, chefOnly: true);
 
         Assert.True(RoomTemplates.TryHostMap(2_000_001, configRoot, out var hostPlan, out var hostBytes));
         Assert.Equal(quaysideBytes, hostBytes);
@@ -473,6 +476,60 @@ public sealed class MapLoaderRoomFileTests : IDisposable
         Assert.True(RoomTemplates.TryHostMap(2_000_012, configRoot, out var updatedPlan, out var updatedBytes));
         Assert.Equal(cellarBytes, updatedBytes);
         AssertLayoutMatchesPlan(replaceResult.Layout, updatedPlan);
+
+        var nestToValve = replaceResult.Layout.FindShortestRoute(RoomLayout.NestCell, replaceResult.Layout.ValveCell, chefOnly: false);
+        var valveToBell = replaceResult.Layout.FindShortestRoute(replaceResult.Layout.ValveCell, replaceResult.Layout.BellCell, chefOnly: false);
+        var chefCageToNest = replaceResult.Layout.FindShortestRoute(RoomLayout.CageCell, RoomLayout.NestCell, chefOnly: true);
+        AssertValidRoute(replaceResult.Layout, nestToValve, RoomLayout.NestCell, replaceResult.Layout.ValveCell, chefOnly: false);
+        AssertValidRoute(replaceResult.Layout, valveToBell, replaceResult.Layout.ValveCell, replaceResult.Layout.BellCell, chefOnly: false);
+        AssertValidRoute(replaceResult.Layout, chefCageToNest, RoomLayout.CageCell, RoomLayout.NestCell, chefOnly: true);
+    }
+
+    [Fact]
+    public void TryImportHostMapAndBytesDefaultToNoOverwrite()
+    {
+        string repoRoot = FindRepoRoot();
+        byte[] quaysideBytes = File.ReadAllBytes(Path.Combine(repoRoot, "extensions", "RatLab.Rooms", "Layouts", "Quayside.room"));
+        byte[] cellarBytes = File.ReadAllBytes(Path.Combine(repoRoot, "examples", "CellarSplit", "Practice.room"));
+
+        string configRoot = Path.Combine(_tempRoot, "host-default-no-overwrite-config");
+        string sourceDir = Path.Combine(_tempRoot, "host-default-no-overwrite-sources");
+        Directory.CreateDirectory(configRoot);
+        Directory.CreateDirectory(sourceDir);
+
+        string quaysideSource = Path.Combine(sourceDir, "QuaysideSeed.room");
+        string cellarSource = Path.Combine(sourceDir, "CellarSplitCandidate.room");
+        File.WriteAllBytes(quaysideSource, quaysideBytes);
+        File.WriteAllBytes(cellarSource, cellarBytes);
+
+        string layoutsDir = Path.Combine(configRoot, "RatLab", "Layouts");
+        string practicePath = Path.Combine(layoutsDir, "Practice.room");
+
+        bool seedOk = RoomFile.TryImportHostMap(quaysideSource, configRoot, out var seedResult, out var seedError);
+        Assert.True(seedOk, seedError?.ToString());
+        Assert.Null(seedError);
+        Assert.NotNull(seedResult);
+        Assert.False(seedResult.OverwroteExisting);
+        Assert.Equal(quaysideBytes, File.ReadAllBytes(practicePath));
+
+        bool fileOk = RoomFile.TryImportHostMap(cellarSource, configRoot, out var fileResult, out var fileError);
+        Assert.False(fileOk);
+        Assert.Null(fileResult);
+        Assert.NotNull(fileError);
+        Assert.Equal(RoomImportErrorCode.DestinationExists, fileError.Code);
+        Assert.Equal(0, fileError.Line);
+        Assert.Equal("destination", fileError.Field);
+        Assert.Equal(quaysideBytes, File.ReadAllBytes(practicePath));
+
+        bool bytesOk = RoomFile.TryImportHostMapBytes(cellarBytes, "CellarSplit", configRoot, out var bytesResult, out var bytesError);
+        Assert.False(bytesOk);
+        Assert.Null(bytesResult);
+        Assert.NotNull(bytesError);
+        Assert.Equal(RoomImportErrorCode.DestinationExists, bytesError.Code);
+        Assert.Equal(0, bytesError.Line);
+        Assert.Equal("destination", bytesError.Field);
+        Assert.Equal(quaysideBytes, File.ReadAllBytes(practicePath));
+        Assert.Equal(practicePath, Assert.Single(Directory.GetFiles(layoutsDir)));
     }
 
     [Fact]

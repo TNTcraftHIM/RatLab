@@ -24,7 +24,7 @@ public readonly struct RoomBoundary : IEquatable<RoomBoundary>
     public string CellBName => RoomLayout.FormatCell(CellB);
     public string EdgeName => CellAName + "-" + CellBName;
 
-    public RoomBoundary(int cellA, int cellB, RoomOpeningKind kind)
+    internal RoomBoundary(int cellA, int cellB, RoomOpeningKind kind)
     {
         if (cellA is < 0 or >= RoomLayout.CellCount)
             throw new ArgumentOutOfRangeException(nameof(cellA), cellA, "Cell index must be between 0 (A1) and 23 (F4).");
@@ -289,25 +289,16 @@ public sealed class RoomImportResult
     public string SourcePath { get; }
     public string DestinationPath { get; }
     public bool OverwroteExisting { get; }
-    public IReadOnlyList<int> NestToValveRoute { get; }
-    public IReadOnlyList<int> ValveToBellRoute { get; }
-    public IReadOnlyList<int> ChefCageToNestRoute { get; }
 
     internal RoomImportResult(
         RoomLayout layout,
         string sourcePath,
         string destinationPath,
-        bool overwroteExisting,
-        IReadOnlyList<int> nestToValveRoute,
-        IReadOnlyList<int> valveToBellRoute,
-        IReadOnlyList<int> chefCageToNestRoute)
+        bool overwroteExisting)
     {
         Layout = layout;
         SourcePath = sourcePath ?? string.Empty;
         DestinationPath = destinationPath ?? string.Empty;
         OverwroteExisting = overwroteExisting;
-        NestToValveRoute = nestToValveRoute;
-        ValveToBellRoute = valveToBellRoute;
-        ChefCageToNestRoute = chefCageToNestRoute;
     }
 }

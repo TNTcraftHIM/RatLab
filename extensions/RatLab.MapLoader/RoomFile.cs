@@ -641,13 +641,15 @@ public static class RoomFile
     /// <summary>
     /// Validates a source .room file first, then atomically installs its exact validated bytes into
     /// <c>&lt;bepInExConfigRoot&gt;/RatLab/Layouts/Practice.room</c> for host multiplayer use.
+    /// Defaults to <paramref name="overwrite"/> = <see langword="false"/> and never overwrites an existing
+    /// <c>Practice.room</c> unless the caller explicitly passes <c>overwrite: true</c>.
     /// </summary>
     public static bool TryImportHostMap(
         string sourcePath,
         string bepInExConfigRoot,
         out RoomImportResult result,
         out RoomImportError error,
-        bool overwrite = true)
+        bool overwrite = false)
     {
         if (!TryLoadFile(sourcePath, out var layout, out error))
         {
@@ -662,6 +664,8 @@ public static class RoomFile
     /// <summary>
     /// Validates raw UTF-8 .room bytes first, then atomically installs those exact bytes into
     /// <c>&lt;bepInExConfigRoot&gt;/RatLab/Layouts/Practice.room</c> without requiring a temporary source file.
+    /// Defaults to <paramref name="overwrite"/> = <see langword="false"/> and never overwrites an existing
+    /// <c>Practice.room</c> unless the caller explicitly passes <c>overwrite: true</c>.
     /// </summary>
     public static bool TryImportHostMapBytes(
         byte[] bytes,
@@ -669,7 +673,7 @@ public static class RoomFile
         string bepInExConfigRoot,
         out RoomImportResult result,
         out RoomImportError error,
-        bool overwrite = true)
+        bool overwrite = false)
     {
         if (!TryParseBytes(bytes, name, out var layout, out error))
         {
@@ -890,18 +894,11 @@ public static class RoomFile
                 }
             }
 
-            var nestToValve = layout.FindShortestRoute(RoomLayout.NestCell, layout.ValveCell, chefOnly: false);
-            var valveToBell = layout.FindShortestRoute(layout.ValveCell, layout.BellCell, chefOnly: false);
-            var chefCageToNest = layout.FindShortestRoute(RoomLayout.CageCell, RoomLayout.NestCell, chefOnly: true);
-
             result = new RoomImportResult(
                 layout,
                 resolvedSourcePath,
                 targetPath,
-                existed,
-                nestToValve,
-                valveToBell,
-                chefCageToNest);
+                existed);
             error = null;
             return true;
         }

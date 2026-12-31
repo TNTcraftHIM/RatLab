@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Example;
 
 /// <summary>
-/// 演示外部作者如何通过 RatLab.MapLoader 公开接口手动导入房主自制图，并订阅对局快照。
+/// 演示外部作者如何通过 RatLab.MapLoader 公开接口手动导入房主自制图、订阅对局快照，并使用双语 TextTable。
 /// 启动与启用阶段绝不自动写入或覆盖现有 Practice.room，仅在房主于 F8 面板明确点击时执行。
 /// </summary>
 [BepInPlugin(Id, "Cellar Split Map Sample", "1.0.0")]
@@ -23,21 +23,46 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
     private const string ResourceName = "CellarSplit.Practice.room";
     private const string SampleName = "CellarSplit";
 
+    private static readonly TextTable Copy = new(typeof(CellarSplitImporter), "cellarsplit");
+
+    private enum ImportState
+    {
+        Idle = 0,
+        MissingResource = 1,
+        NoFile = 2,
+        Imported = 3,
+        Failed = 4
+    }
+
+    private enum SnapshotState
+    {
+        Waiting = 0,
+        Cleared = 1,
+        Active = 2
+    }
+
     private IDisposable _page;
     private ConfigEntry<bool> _overwrite;
     private ConfigEntry<string> _sourceFile;
-    private string _lastImportNote = "未执行导入；仅在房主点击按钮后写入 Practice.room。";
-    private string _lastSnapshotNote = "等待房主普通对抗快照。";
+    private ImportState _importState;
+    private bool _lastImportFromFile;
+    private string _lastShaPrefix = string.Empty;
+    private int _lastNestToValveCells;
+    private int _lastValveToBellCells;
+    private RoomImportErrorCode _lastErrorCode;
+    private int _lastErrorLine;
+    private SnapshotState _snapshotState;
     private int _observedRound;
+    private int _observedGoals;
+    private int _observedLandmarks;
+    private int _observedInteractables;
 
     private void Awake()
     {
         Config.BindOptions(config =>
         {
-            _overwrite = config.Bind("Import", "AllowOverwrite", false,
-                "允许覆盖已有的 BepInEx/config/RatLab/Layouts/Practice.room（默认关闭以防误覆写）");
-            _sourceFile = config.Bind("Import", "SourceRoomFile", string.Empty,
-                "可选：用户手动指定的本地 .room 文件路径，用于演示 RoomFile.TryImportHostMap");
+            _overwrite = config.Bind("Import", "AllowOverwrite", false, Copy["config.overwrite"]);
+            _sourceFile = config.Bind("Import", "SourceRoomFile", string.Empty, Copy["config.source-file"]);
         });
 
         Map.Changed += ObserveMap;
@@ -48,7 +73,7 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
     private void OnEnable()
     {
         _page?.Dispose();
-        _page = Panel.RegisterOptions(Id, "地窖双廊示例", DrawPage);
+        _page = Panel.RegisterOptions(Id, Copy, "menu.title", DrawOptions, versusOnly: false);
     }
 
     private void OnDisable()
@@ -64,27 +89,79 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
         _page = null;
     }
 
-    private void DrawPage(Panel panel)
+    private void DrawOptions(Panel panel)
     {
-        bool overwrite = panel.Toggle("允许覆盖已有 Practice.room", _overwrite.Value);
+        bool overwrite = panel.Toggle(Copy.Label("option.overwrite"), _overwrite.Value);
         if (overwrite != _overwrite.Value)
             _overwrite.Value = overwrite;
 
         if (panel.Hosting)
         {
-            if (panel.Button("导入内嵌样例（地窖双廊）"))
+            if (panel.Button(Copy["button.import-embedded"]))
                 ImportEmbeddedSample();
-            if (panel.Button("导入已选 .room 文件"))
+            if (panel.Button(Copy["button.import-file"]))
                 ImportSelectedFile();
         }
         else
         {
-            panel.Note("仅房主在大厅按 F8 后可手动点击导入；装上示例不会自动改动旧图。");
+            panel.Note(Copy.Label("note.host-only"));
         }
 
-        // 说明文本会同步到客机只读面板，不放任何本机文件路径。
-        panel.Note(_lastImportNote);
-        panel.Note(_lastSnapshotNote);
+        // 说明文本会同步到客机只读面板，不放本机路径或原始错误详情。
+        DrawImportNote(panel);
+        DrawSnapshotNote(panel);
+    }
+
+    private void DrawImportNote(Panel panel)
+    {
+        switch (_importState)
+        {
+            case ImportState.Idle:
+                panel.Note(Copy.Label("status.idle"));
+                break;
+            case ImportState.MissingResource:
+                panel.Note(Copy.Label("status.missing-resource"));
+                break;
+            case ImportState.NoFile:
+                panel.Note(Copy.Label("status.no-file"));
+                break;
+            case ImportState.Imported:
+                string importedSource = _lastImportFromFile ? Copy["source.file"] : Copy["source.embedded"];
+                panel.Note(Copy.Format(
+                    "status.imported",
+                    importedSource,
+                    _lastShaPrefix,
+                    _lastNestToValveCells,
+                    _lastValveToBellCells));
+                break;
+            case ImportState.Failed:
+                string failedSource = _lastImportFromFile ? Copy["source.file"] : Copy["source.embedded"];
+                panel.Note(_lastErrorLine > 0
+                    ? Copy.Format("status.import-failed-line", failedSource, _lastErrorCode, _lastErrorLine)
+                    : Copy.Format("status.import-failed", failedSource, _lastErrorCode));
+                break;
+        }
+    }
+
+    private void DrawSnapshotNote(Panel panel)
+    {
+        switch (_snapshotState)
+        {
+            case SnapshotState.Waiting:
+                panel.Note(Copy.Label("snapshot.waiting"));
+                break;
+            case SnapshotState.Cleared:
+                panel.Note(Copy.Label("snapshot.none"));
+                break;
+            case SnapshotState.Active:
+                panel.Note(Copy.Format(
+                    "snapshot.active",
+                    _observedRound,
+                    _observedGoals,
+                    _observedLandmarks,
+                    _observedInteractables));
+                break;
+        }
     }
 
     private void ImportEmbeddedSample()
@@ -92,19 +169,19 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
         byte[] bytes = ReadEmbeddedSample();
         if (bytes == null)
         {
-            _lastImportNote = "导入失败 · 缺少内嵌样例资源";
+            _importState = ImportState.MissingResource;
             Debug.LogError($"[CellarSplit] Missing embedded resource: {ResourceName}");
             return;
         }
 
         if (RoomFile.TryImportHostMapBytes(bytes, SampleName, Paths.ConfigPath,
-                out RoomImportResult result, out RoomImportError error, _overwrite.Value))
+                out RoomImportResult result, out RoomImportError error, overwrite: _overwrite.Value))
         {
-            RecordImportSuccess("内嵌样例", result);
+            RecordImportSuccess(fromFile: false, result);
             return;
         }
 
-        RecordImportFailure("内嵌样例", error);
+        RecordImportFailure(fromFile: false, error);
     }
 
     private void ImportSelectedFile()
@@ -112,37 +189,49 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
         string sourcePath = (_sourceFile.Value ?? string.Empty).Trim();
         if (sourcePath.Length == 0)
         {
-            _lastImportNote = "未选择文件 · 请先在 example.cellarsplit.cfg 填写 [Import] SourceRoomFile";
+            _importState = ImportState.NoFile;
             Debug.LogWarning("[CellarSplit] SourceRoomFile is empty; set a user-chosen .room file before importing.");
             return;
         }
 
         if (RoomFile.TryImportHostMap(sourcePath, Paths.ConfigPath,
-                out RoomImportResult result, out RoomImportError error, _overwrite.Value))
+                out RoomImportResult result, out RoomImportError error, overwrite: _overwrite.Value))
         {
-            RecordImportSuccess("自选文件", result);
+            RecordImportSuccess(fromFile: true, result);
             return;
         }
 
-        RecordImportFailure("自选文件", error);
+        RecordImportFailure(fromFile: true, error);
     }
 
-    private void RecordImportSuccess(string sourceLabel, RoomImportResult result)
+    private void RecordImportSuccess(bool fromFile, RoomImportResult result)
     {
         string shaPrefix = ShortHash(result.Layout.Sha256);
-        int nestToValve = result.NestToValveRoute.Count;
-        int valveToBell = result.ValveToBellRoute.Count;
-        _lastImportNote = $"{sourceLabel}导入成功 · SHA {shaPrefix} · 窝→槽 {nestToValve} 格 · 槽→铃 {valveToBell} 格";
-        Debug.Log($"[CellarSplit] Imported ({sourceLabel}) dest=RatLab/Layouts/Practice.room " +
-            $"sha256={shaPrefix} nestToValve={nestToValve} valveToBell={valveToBell}");
+        int nestToValve = result.Layout.FindShortestRoute(RoomLayout.NestCell, result.Layout.ValveCell).Count;
+        int valveToBell = result.Layout.FindShortestRoute(result.Layout.ValveCell, result.Layout.BellCell).Count;
+
+        _importState = ImportState.Imported;
+        _lastImportFromFile = fromFile;
+        _lastShaPrefix = shaPrefix;
+        _lastNestToValveCells = nestToValve;
+        _lastValveToBellCells = valveToBell;
+
+        string sourceTag = fromFile ? "file" : "embedded";
+        Debug.Log($"[CellarSplit] Imported source={sourceTag} dest=RatLab/Layouts/Practice.room " +
+            $"sha256={shaPrefix} overwrote={result.OverwroteExisting} " +
+            $"nestToValve={nestToValve} valveToBell={valveToBell}");
     }
 
-    private void RecordImportFailure(string sourceLabel, RoomImportError error)
+    private void RecordImportFailure(bool fromFile, RoomImportError error)
     {
-        string lineNote = error.Line > 0 ? $" 第 {error.Line} 行" : string.Empty;
+        _importState = ImportState.Failed;
+        _lastImportFromFile = fromFile;
+        _lastErrorCode = error.Code;
+        _lastErrorLine = error.Line;
+
+        string sourceTag = fromFile ? "file" : "embedded";
         string fieldLog = string.IsNullOrEmpty(error.Field) ? "none" : error.Field;
-        _lastImportNote = $"{sourceLabel}未导入 · {error.Code}{lineNote} · {error.Message}";
-        Debug.LogWarning($"[CellarSplit] Import rejected ({sourceLabel}) code={error.Code} " +
+        Debug.LogWarning($"[CellarSplit] Import rejected source={sourceTag} code={error.Code} " +
             $"line={error.Line} field={fieldLog} message={error.Message}");
     }
 
@@ -170,15 +259,22 @@ public sealed class CellarSplitImporter : BaseUnityPlugin
             if (_observedRound != 0)
                 Debug.Log($"[CellarSplit] Snapshot cleared round={_observedRound}");
             _observedRound = 0;
-            _lastSnapshotNote = "当前无有效对局快照。";
+            _observedGoals = 0;
+            _observedLandmarks = 0;
+            _observedInteractables = 0;
+            _snapshotState = SnapshotState.Cleared;
             return;
         }
 
         _observedRound = map.RoundId;
+        _observedGoals = map.Goals.Count;
+        _observedLandmarks = map.Landmarks.Count;
+        _observedInteractables = map.Interactables.Count;
+        _snapshotState = SnapshotState.Active;
+
         string goals = FormatGoals(map.Goals);
         string firstLandmark = map.Landmarks.Count > 0 ? FormatLandmark(map.Landmarks[0]) : "none";
         string firstInteractable = map.Interactables.Count > 0 ? FormatInteractable(map.Interactables[0]) : "none";
-        _lastSnapshotNote = $"对局 #{map.RoundId} · 目标 {map.Goals.Count} · 地标 {map.Landmarks.Count} · 交互 {map.Interactables.Count}";
         Debug.Log($"[CellarSplit] Snapshot round={map.RoundId} scene={map.SceneName} level={map.Level} " +
             $"cage={map.CageLocation} goals={map.Goals.Count} [{goals}] landmarks={map.Landmarks.Count} " +
             $"firstLandmark={firstLandmark} interactables={map.Interactables.Count} firstInteractable={firstInteractable}");

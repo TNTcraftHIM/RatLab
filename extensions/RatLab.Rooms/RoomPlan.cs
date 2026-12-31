@@ -94,21 +94,12 @@ internal sealed class RoomPlan
         for (int i = 0; i < Count; i++)
             rooms[i] = layout.Rooms[i];
 
-        var kinds = layout.ToEdgeKinds();
-        var edges = new RoomEdge[kinds.Length];
-        int next = 0;
-        for (int i = 0; i < Count; i++)
+        var boundaries = layout.Boundaries;
+        var edges = new RoomEdge[boundaries.Count];
+        for (int i = 0; i < boundaries.Count; i++)
         {
-            if (i % Width != Width - 1)
-            {
-                edges[next] = new RoomEdge(i, i + 1, (RoomKind)kinds[next]);
-                next++;
-            }
-            if (i + Width < Count)
-            {
-                edges[next] = new RoomEdge(i, i + Width, (RoomKind)kinds[next]);
-                next++;
-            }
+            var boundary = boundaries[i];
+            edges[i] = new RoomEdge(boundary.CellA, boundary.CellB, (RoomKind)boundary.Kind);
         }
 
         return new RoomPlan(seed, layout.Name, rooms, layout.BellCell, layout.ValveCell, edges);

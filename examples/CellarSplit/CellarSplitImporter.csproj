@@ -14,6 +14,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Practice.room" LogicalName="CellarSplit.Practice.room" />
+    <EmbeddedResource Remove="Text/*.tsv" />
+    <EmbeddedResource Include="Text/cellarsplit.tsv" LogicalName="RatLab.cellarsplit.tsv" />
     <Reference Include="$(BepCore)/BepInEx.dll;$(ApiDll);$(MapLoaderDll)" Private="false" />
     <Reference Include="$(Managed)/Assembly-CSharp.dll;$(Managed)/UnityEngine.dll;$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
   </ItemGroup>
