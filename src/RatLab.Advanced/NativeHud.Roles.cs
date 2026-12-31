@@ -68,7 +68,7 @@ internal static partial class NativeHud
         if (_roleSpan.Until != state.BoostUntil)
             _roleSpan = (state.BoostUntil, active);
         float ratio = noGrab
-            ? Mathf.Clamp01(1f - grip / Mathf.Max(Balance.GrabLockSeconds, Fighter.StunSeconds))
+            ? Mathf.Clamp01(1f - grip / Mathf.Max(Balance.GrabLockSeconds, ChefStun.Duration))
             : view.Fill ?? (
                 active > 0f ? float.IsInfinity(active) ? 1f : active / (full > 0f ? full : _roleSpan.Total) :
                 reason != Situation.None ? 0f :

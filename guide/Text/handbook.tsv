@@ -40,7 +40,7 @@ job.medium.counter	它离体时身体留在原地，直接抱走关进笼。	The
 job.shaman.short	一道落雷，让厨师松手	Calls lightning that makes the chef let go
 job.shaman.cost	冷却 {shaman.cooldown} 秒	{shaman.cooldown}s cooldown
 job.shaman.caught	被抱住或进笼都放不了雷，救不了自己。	No lightning while held or caged, so you can't save yourself.
-job.shaman.counter	马上再抓一次，下一道雷要等很久。先把它关进笼，队友就没了依靠。	Grab again at once. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
+job.shaman.counter	等能动了马上再抓，下一道雷要等很久。先把它关进笼，队友就没了依靠。	Grab again as soon as you can move. The next bolt is a long way off. Cage this rat first and the others lose their safety net.
 job.magician.short	和随机队友换位，被抱着也行	Swaps places with a random teammate, even while held
 job.magician.cost	冷却 {magician.cooldown} 秒	{magician.cooldown}s cooldown
 job.magician.counter	它换走后，你手里是另一只老鼠，照样送笼。没有队友可换时，它只能挣扎。	After a swap you are holding another rat, so cage that one. With nobody to swap with, it can only struggle.

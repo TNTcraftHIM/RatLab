@@ -63,8 +63,8 @@ rooms.east-layout-note	储藏室经后廊直通洗手间，办公室北廊通前
 rooms.open-kitchen-layout-note	厨房北墙和东墙开了拱门，老鼠能钻过备餐岛，服务铃藏在屏风后。储藏室经南巷通洗手间。	Arches open the kitchen to the north and east. Rats can slip under the island. A screen hides the bell. A south alley links storage to the restroom.
 rooms.gravity-layout-note	前厅桌椅倒悬在头顶。老鼠从木斜坡跳上浮桌，厨师绕过翻倒的桌子拦截。	The dining room hangs upside down. Rats run up the ramp onto floating tables. The chef circles the overturned tables to cut them off.
 rooms.storm-layout-note	血月下烛火摇曳，雷声响起时留意四周的明暗变化。	Watch for changes in the candlelight when thunder rolls under the blood moon.
-rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing.
-rooms.flooded-layout-note	蹚过浅水，或踩着木箱在吧台和前厅之间跳跃。	Wade through shallow water or hop across crates between the bar and the dining room.
+rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。抬头看看，躲在吧台后面的人也照得出来。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar.
+rooms.flooded-layout-note	蹚过浅水，或踩着木箱在吧台和前厅之间跳跃。水里别跑，水花声谁都听得见。厨师得蹲着走。	Wade through shallow water or hop across crates to the dining room. Don't run in the water, everyone hears the splash. Chefs should crouch.
 rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
 rooms.reorder-rules	普通或节日主题，2～16 人，真人单厨。照常抽任务。	Regular or holiday theme, 2–16 players, one human chef. Tasks are drawn as usual.
 rooms.reorder-settings	职业、任务异化和任务数由房主另设。停用桌间隔断，保留开洞设置。	The host sets roles, Task variants and task count separately. The divider is off, but its setting is saved.

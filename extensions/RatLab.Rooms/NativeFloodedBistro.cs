@@ -11,7 +11,7 @@ using static RatLab.Rooms.NativeGravityAnomaly;
 
 namespace RatLab.Rooms;
 
-/// <summary>洪灾跳板厅以单面透明水覆盖四片地面，只有六座木箱跳板新增实体碰撞。</summary>
+/// <summary>洪灾跳板厅以单面透明水覆盖四片地面，只有六座木箱跳板新增实体碰撞。跑动的水花见 <see cref="NativeFloodSplash"/>。</summary>
 internal static class NativeFloodedBistro
 {
     internal const int Layout = 23;
@@ -186,6 +186,9 @@ internal static class NativeFloodedBistro
 
     internal static string RoomLabel => AnnexNames.Words["rooms.flooded-layout"];
 
+    internal static bool Covers(Vector3 at) => Array.Exists(PanelSpecs, panel =>
+        at.x >= panel.MinX && at.x <= panel.MaxX && at.z >= panel.MinZ && at.z <= panel.MaxZ);
+
     internal static void Select(NativeReorder.Plan plan)
     {
         if (plan == null || !plan.Scene.isLoaded)
@@ -217,6 +220,7 @@ internal static class NativeFloodedBistro
             BuildWaterPanels(roots, _root.transform);
             BuildSteppingStones(roots, _root.transform);
             BuildCausticLights(roots, _root.transform);
+            NativeFloodSplash.Build(roots, _root.transform);
 
             _root.SetActive(true);
             Physics.SyncTransforms();
@@ -290,6 +294,7 @@ internal static class NativeFloodedBistro
 
     private static void CleanupRuntimeAssets()
     {
+        NativeFloodSplash.Reset();
         for (int i = 0; i < WaterPanels.Count; i++)
         {
             var panel = WaterPanels[i];

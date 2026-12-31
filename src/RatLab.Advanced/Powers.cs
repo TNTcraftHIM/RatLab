@@ -25,7 +25,9 @@ internal static class Powers
             if (!dropped)
                 continue;
             chefDropped = true;
-            var notice = new Cast { Kind = EffectKind.ThunderDrop, Actor = chef.NetworkObjectId };
+            double now = chef.NetworkManager.ServerTime.Time;
+            ChefStun.Apply(chef, now, Shaman.StunSeconds, "chef.struck");
+            var notice = new Cast { Kind = EffectKind.ThunderDrop, Actor = chef.NetworkObjectId, Start = now };
             Session.Emit(notice, chef.OwnerClientId);
         }
         var (woken, freed) = WakeStunned(game);
