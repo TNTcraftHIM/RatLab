@@ -85,7 +85,7 @@
 | 关两只起追猎冷却减 25%，尽量留 4 秒空档 | `Rules/HuntRules.cs CooldownReduction` | 没有依据 · 只能试玩 | 重算得 30→24、26→24、22→22 | 和追猎时长一起看 |
 | 听声标记和追猎标记各 1.5 秒 | `EchoTenths` `HuntMarkerTenths` | 没有依据 · 只能试玩 | 厨师这段时间走 4.8 米 | 问厨师看清是哪间房没有 |
 | 第二声时限 6 秒、预警 0.4 秒、定身 1.2 秒、加冷却 5 秒 | `ListenFollow` `ListenCastTenths` `ListenRootTenths` `ListenExtraCd` | 没有依据 · 只能试玩 | 定身时厨师走 3.8 米，鼠要是在这个距离外就抓不到 | 记定身后抓到几次。几乎必抓就缩短 |
-| 机器厨师在场 10 秒，看 10 米远 | `Scarecrow` `Sentry.cs Range` | 没有依据 · 只能试玩 | 在场占冷却的 33%～45% | 记派出一次发现几只鼠 |
+| 机器厨师在场 15 秒，看 10 米远 | `Scarecrow` `Sentry.cs Range` | 没有依据 · 只能试玩 | 在场占冷却的 33%～45% | 记派出一次发现几只鼠 |
 | 折返、搬笼、快速下药都读条 0.8 秒 | `RecallWindupTenths` `CageMove.cs __result` `PoisonGuard.cs Seconds` | 没有依据 · 只能试玩 | 三个不相干的动作用同一个数，只有折返能调。厨师停 0.8 秒让出 2.56 米。原版[下药 3 秒][动作] | 看读条途中有没有鼠跑掉 |
 | 搬笼冷却 60 秒，伸手 2.5 米，新位离旧位 2 米、离人 1.8 米以上 | `CageCd` `Rules/Balance.cs CageMoveReach` `CageMove.cs Distance` | 没有依据 · 只能试玩 | 没有记录 | 记搬走后救援多走几秒 |
 | 屏息趴满 0.6 秒，维持 5 秒，冷却 20 秒 | `Rules/Breath.cs Windup` `BreathSeconds` `BreathCd` | 没有依据 · 只能试玩 | 约四分之一时间能屏息 | 看鼠有没有因此撞上厨师 |

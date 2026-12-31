@@ -139,7 +139,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
   for (const pattern of [
     /F8 → 职业与任务[\s\S]*?页顶[^。]*「应用本版平衡（14 项）」/,
     /格斗家挣脱所需按键恢复到 8 次/, /枪手落败眩晕恢复到 1\.5 秒/, /赌徒猜碗时限恢复到 6 秒/, /已采用本版平衡（14 项）/,
-    /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
+    /机器厨师巡逻追鼠[^。]*。[^。]*15 秒/, /抱鼠时[^。]*复位/
   ]) assert.ok(pattern.test(text), "missing " + pattern);
   const stale = html.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP|ROOM_[A-Z_]+)__|追逐参数|侦察与支援参数|厨师参数/);
   assert.ok(!stale, "stale text " + stale?.[0]);
