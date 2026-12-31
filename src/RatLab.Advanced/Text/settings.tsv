@@ -67,8 +67,6 @@ job.scout.alert	警觉 · 真人厨师看见你时，屏幕朝他的一侧发亮
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
-job.wisp	站定可见度 {0}%，站一会儿再减半。越快越显眼，冲刺和下落时 100%。按趴下键静步，速度减半，没有脚步声。	{0}% visible at rest, half that after a moment. Clearer the faster you move, 100% when sprinting or falling. Press Prone to tread quietly at half speed, with no footsteps.
-job.wisp.note	长按互动时，读条越久越显眼。被抱或入笼即显，叼物可见，手电无效，探测照旧。	Holding any action makes you clearer the longer it takes. Grabs and caging reveal you at once. Carried items stay visible. Flashlights have no effect. Scans still work.
 job.medium	空手离体，借尸或超时原身死亡。至少扣 3 秒，剩 4 秒可再用。等待 0 秒则归位或借尸即回充。首次死亡可借其他鼠尸还魂一次，先由法阵或天使复活则失效。	Leave your body empty-handed. Timeout or possession kills it. Costs at least 3s, reuse at 4s. With a 0s delay, refill on return. First death: revive once in another rat's corpse unless already revived.
 job.magician	叼物、入笼也能和随机队友换位，含内鬼。成功才扣饱食度，叼物各留原地。被抱先换位，不能换则挣扎。	Swap with a random teammate, even the Mole, while carrying or caged. Swaps cost Fullness and leave items behind. When held, swap if able or struggle.
 job.tarot	空手自抽，瞄队友代抽。笼内可用，读条时禁用。鼠、内鬼和幽灵能看姓名，仅恋人双方看饱食增减。厨师只收高塔警报。首次死亡可自抽一次，天使救自己。	Draw empty-handed, even caged. Aim at a teammate to draw for them. Finish timed actions first. Rats, Mole and ghosts see names. Only Lovers see amounts. Chefs get Tower alerts only. First death: draw once, The Angel revives you.
@@ -149,7 +147,6 @@ skill.swap-cd	换位冷却（秒）	Swap cooldown (s)
 skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
 skill.tarot-cd	抽牌冷却（秒）	Card draw cooldown (s)
 skill.rotation	换技能间隔（秒）	Skill rotation (s)
-skill.wisp-opacity	站定可见度（%）	Visibility at rest (%)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
 skill.chef-mid-cd	10 只鼠（秒）	10 rats (s)
 skill.chef-large-cd	13 只鼠起（秒）	13+ rats (s)

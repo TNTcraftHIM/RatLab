@@ -2504,7 +2504,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     moved.ExceptWith(bound);
     var ported = plugin.Types.Where(t => t.Properties.Any(p => p.CustomAttributes.Any(a => a.AttributeType.Name == "BuiltInRoleAttribute")))
         .Select(t => t.Name).ToHashSet();
-    var owners = new Dictionary<string, string> { ["ThunderCd"] = "Shaman" };
+    var owners = new Dictionary<string, string> { ["ThunderCd"] = "Shaman", ["WispOpacity"] = "Wisp" };
     Require(moved.All(key => owners.ContainsKey(key) && ported.Contains(owners[key])),
         $"Give every synchronized number its own setting, or name the role class that took it: {string.Join(", ", moved)}.");
     // 每个数值行都把默认值交给设置板。漏传就看不出改过，也恢复不了。

@@ -30,16 +30,23 @@ internal static class RoleIcons
         return image;
     }
 
-    /// <summary>房规板和 HUD 都按名单项的键来取图。不是职业的键、图集没读到，都返回 null。</summary>
+    /// <summary>房规板、HUD 和开场介绍都从这里取图。键可以是图集里的键、登记职业的编号，或名单上用的登记名。
+    /// 不是职业的键、图集没读到，都返回 null。</summary>
     internal static RatLab.API.Icon? Find(string key)
     {
         if (Array.IndexOf(Keys, key) < 0 && Registered(key) is { } role)
         {
-            if (!Own.TryGetValue(key, out var icon))
-                Own.Add(key, icon = LoadOwn(role));
-            if (icon)
-                return new RatLab.API.Icon(icon, new Rect(0, 0, 1, 1));
-            key = Paw;
+            if (BuiltInRoles.Has(role))
+                // 自带职业搬成登记的以后，图还在图集里原来那一格。
+                key = RoleList.Art(role.Side, role.Name);
+            else
+            {
+                if (!Own.TryGetValue(role.Id, out var icon))
+                    Own.Add(role.Id, icon = LoadOwn(role));
+                if (icon)
+                    return new RatLab.API.Icon(icon, new Rect(0, 0, 1, 1));
+                key = Paw;
+            }
         }
         int i = Array.IndexOf(Keys, key);
         if (i >= 0 && !_loaded)
@@ -66,12 +73,16 @@ internal static class RoleIcons
         image.enabled = true;
     }
 
-    private static RatLab.API.Role Registered(string id)
+    // HUD 和开场介绍按「插件 GUID.名字」问，名单按登记名问。两个插件的职业重名时，编号对得上的优先。
+    private static RatLab.API.Role Registered(string key)
     {
+        RatLab.API.Role named = null;
         foreach (var role in RatLab.API.Roles.All)
-            if (role.Id == id)
+            if (role.Id == key)
                 return role;
-        return null;
+            else if (role.Name == key)
+                named ??= role;
+        return named;
     }
 
     // 图是作者给的，读坏了只影响这一个图标。

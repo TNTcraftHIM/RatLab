@@ -42,7 +42,6 @@ ratlab.advanced	Rats	Scout
 ratlab.advanced	Rats	Tarot
 ratlab.advanced	Rats	Trickster
 ratlab.advanced	Rats	Wildcard
-ratlab.advanced	Rats	Wisp
 ratlab.advanced	Skills	Acceleration
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
@@ -107,7 +106,6 @@ ratlab.advanced	Skills	TarotCooldown
 ratlab.advanced	Skills	TricksterCd
 ratlab.advanced	Skills	WallCost
 ratlab.advanced	Skills	WarningTenths
-ratlab.advanced	Skills	WispOpacity
 ratlab.advanced	Tarot	Angel
 ratlab.advanced	Tarot	Death
 ratlab.advanced	Tarot	Devil
@@ -125,6 +123,8 @@ ratlab.advanced	Tarot	WheelUp
 ratlab.advanced	Tarot	World
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
+ratlab.advanced	wisp	Enabled
+ratlab.advanced	wisp	opacity
 ratlab.qol	Cage	Rescue
 ratlab.qol	Cage	Sudoku
 ratlab.qol	Room	Players

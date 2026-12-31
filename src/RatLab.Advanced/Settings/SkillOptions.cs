@@ -123,11 +123,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.RotationSeconds), "skill.rotation",
                 _values.RotationSeconds, SkillRanges.RotationSeconds, n => _values.RotationSeconds = n)
         };
-        _rats[Job.Wisp] = new[]
-        {
-            Bind(nameof(Tuning.WispOpacity), "skill.wisp-opacity",
-                _values.WispOpacity, SkillRanges.WispOpacity, n => _values.WispOpacity = n)
-        };
         _rats[Job.Medium] = new[]
         {
             Bind(nameof(Tuning.Spirit), "skill.spirit",
@@ -278,8 +273,8 @@ internal sealed class SkillOptions
     internal void Rat(Panel panel, Job job)
     {
         string key = Words.JobKey(job);
-        // 每个职业顶上只留一句用法。幽影那句带着当前的站定可见度。
-        panel.Note(job == Job.Wisp ? Text.Label(key, _values.WispOpacity) : Text.Label(key));
+        // 每个职业顶上只留一句用法。
+        panel.Note(Text.Label(key));
         Page(panel, _rats[job]);
         if (job == Job.Tarot)
             Cards.Draw(panel);

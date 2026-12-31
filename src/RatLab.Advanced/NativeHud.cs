@@ -38,8 +38,7 @@ internal static partial class NativeHud
     private static (string Language, string Path, string Binding, string Text)
         _takeHint, _recallHint, _replaceHint, _recruitHint, _cloakExitHint, _cageTeachHint;
     private static (string Language, string Key, int Tenths, string Text) _wardenTime;
-    private static int _wispPercent;
-    private static string _wispLabel, _watchingHint;
+    private static string _watchingHint;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
     private static float _pop, _denied, _until, _nextText;
@@ -297,7 +296,7 @@ internal static partial class NativeHud
         if (_language == language)
             return;
         _language = language;
-        _wispLabel = _watchingHint = null;
+        _watchingHint = null;
         _nextText = _until = 0;
         _pending = null;
         HudArt.ClearBindings();
@@ -499,7 +498,7 @@ internal static partial class NativeHud
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
             localRat.CanControlCharacter() && Tug.CanPull(localRat);
-        bool taunt = localRat && (tug || (role != null ? !role.Passive : state.Job is not (Job.Glider or Job.Wisp or Job.None)));
+        bool taunt = localRat && (tug || (role != null ? !role.Passive : state.Job is not (Job.Glider or Job.None)));
         bool hunting = hunter && state.HuntUntil > server;
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
@@ -699,8 +698,7 @@ internal static partial class NativeHud
             if (AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }
-        bool interacting = state.Job == Job.Wisp ? Wisp.Reading(localRat) :
-            (state.Job is Job.Medium or Job.Tarot || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
+        bool interacting = (state.Job is Job.Medium or Job.Tarot || gambler || jumpUntil > 0) && actor.GetCurrentInteractable();
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
@@ -753,19 +751,13 @@ internal static partial class NativeHud
             Feedback(state, chef, cue, signal, refresh, calloutScale);
         _result.ShowText(ref top, now < _until ? _pending : null);
         PlaceRoot(screen, view, area, chef, ghost, top);
-        if (state.Job == Job.Wisp)
-        {
-            DrawWisp(localRat, interacting, unavailable || cageBlocked, refresh, tug);
-            if (!tug)
-                return;
-        }
         if (tug && (role == null || !RoleGate.TakesTug(role)))
         {
             // 普通鼠没有技能条，有些被动职业保留自己的条。被抱时的操作说明都要写。
             bool own = OwnBar(role);
             if (own)
                 DrawRole(role, actor, state, active, wait, refresh);
-            DrawHeld(state, primary && !own && state.Job != Job.Wisp, wait, age, refresh);
+            DrawHeld(state, primary && !own, wait, age, refresh);
             return;
         }
         // 真人抱鼠优先显示挣扎或换位。其余受困时保留解夹和机器厨师提示，撤下旧技能动作。
@@ -1201,41 +1193,6 @@ internal static partial class NativeHud
             fighter ? Text.Format("meter.immunity", Mathf.Max(1, Mathf.CeilToInt(state.EscapeLock - age))) :
             Text["blocked.held"];
         _primary.Label(Words.JobName(state.Job), value, null);
-    }
-
-    private static void DrawWisp(RatController rat, bool reading, bool blocked, bool refresh, bool tug)
-    {
-        // 与厨师看到的鼠身共用同一个值。百分比变化或读条开始时不等普通文案刷新。
-        float visibility = Wisp.Opacity(rat);
-        _primary.Set(visibility, blocked || tug || !RatStatus.Free(rat) ? Unavailable :
-            SkillColor(!reading, visibility < 1f));
-        int percent = Mathf.RoundToInt(visibility * 100f);
-        if (_wispLabel == null || percent != _wispPercent)
-        {
-            _wispPercent = percent;
-            _wispLabel = Text.Format("wisp.visibility", percent);
-        }
-        else if (!refresh)
-            return;
-        _primary.Root.localScale = Vector3.one;
-        _primary.Root.anchoredPosition = Vector2.zero;
-        _primary.Label(Words.JobName(Job.Wisp), _wispLabel, null);
-        if (tug)
-            return;
-        _hint.color = Color.white;
-        string hint;
-        if (reading)
-            hint = Text["wisp.reading"];
-        else if (blocked || !RatStatus.Free(rat))
-            hint = "";
-        else if (rat.HeldObject && !QuietStep.On(rat))
-            hint = Text["wisp.item"];
-        else
-        {
-            string key = HudArt.Binding("Prone");
-            hint = key == Unbound ? MissingBinding : Text.Format(QuietStep.On(rat) ? "wisp.quiet" : "wisp.walk", key);
-        }
-        HudArt.Set(_hint, hint);
     }
 
     private static void DrawPuppet(RatController rat, bool carrying, bool cooling, bool boosted, string value)

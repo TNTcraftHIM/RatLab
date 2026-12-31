@@ -39,11 +39,6 @@ meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.recall	折返 {0:F1} 秒	Returning {0:F1}s
 meter.spirit	离体剩 {0:F1} 秒	Spirit {0:F1}s
 meter.afterlife	借尸还魂	Second life
-wisp.visibility	可见度 {0}%	Visibility {0}%
-wisp.walk	越慢越淡，按 {0} 静步	Slow down to fade. Press {0} to tread quietly.
-wisp.quiet	静步中，没有脚步声，再按 {0} 退出	Treading quietly, no footsteps. Press {0} again to stop.
-wisp.item	叼着的东西仍可见	Carried items stay visible.
-wisp.reading	读条越久越显眼	The longer you hold, the clearer you look.
 action.report	向厨师报点	Ping for chef
 action.tarot	为自己抽牌	Draw for yourself
 action.tarot-ally	替队友抽牌	Draw for ally
