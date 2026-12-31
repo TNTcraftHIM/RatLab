@@ -78,13 +78,28 @@ public abstract class RoleView
     /// <summary>现在按下去会选中谁，他身上会亮轮廓。每帧问一次，按下时发给房主。</summary>
     protected virtual NetworkObject Target() => null;
 
-    /// <summary>自己的限制，返回原因的词表键，能放就返回 null。只管显示，规则要在 <c>OnUse</c> 里再判一次。</summary>
+    /// <summary>
+    /// 自己按下技能键的那一刻，在发给房主之前调。画面和声音在这里放，规则仍由 <c>OnUse</c> 判断。
+    /// 只在这一下会发给房主时才调：情形不允许或还在冷却时不调，<see cref="RoleInfo.OwnCooldown"/> 的职业冷却中也调，
+    /// 生效期间再按、放开 <see cref="Situation.Held"/> 的职业被抱着时按也调。<see cref="Blocked"/> 有原因时照样调，要不要拦由这里决定。
+    /// </summary>
+    /// <param name="target">进来时是 <see cref="Target"/> 选中的，可以换成别的，也可以换成 null。</param>
+    /// <returns>返回 false 就不发，房主不知道按过，开局三选一也不会因此选定。</returns>
+    protected virtual bool OnPress(ref NetworkObject target) => true;
+
+    /// <summary>
+    /// 自己的限制，返回原因的词表键，能放就返回 null。只管显示，规则要在 <c>OnUse</c> 里再判一次。
+    /// 原因写在技能条上面一行，右侧先写 <see cref="Status"/>，没有才写「不能用」。情形不允许和冷却排在它前面，那时不问它。
+    /// </summary>
     protected virtual string Blocked() => null;
 
     /// <summary>换掉默认的按键说明，返回词表键，不换就返回 null。</summary>
     protected virtual string Hint() => null;
 
-    /// <summary>换掉技能条右侧默认的倒计时，直接返回要写的短文字，不换就返回 null。</summary>
+    /// <summary>
+    /// 换掉技能条右侧默认的文字，直接返回要写的短文字，不换就返回 null。
+    /// 冷却、生效和 <see cref="Blocked"/> 有原因时都先用它，情形不允许时只写那个情形。
+    /// </summary>
     protected virtual string Status() => null;
 
     /// <summary>
@@ -104,6 +119,7 @@ public abstract class RoleView
     internal void RunTick() => OnTick();
     internal void RunEnd() => OnEnd();
     internal NetworkObject AskTarget() => Target();
+    internal bool AskPress(ref NetworkObject target) => OnPress(ref target);
     internal string AskBlocked() => Blocked();
     internal string AskHint() => Hint();
     internal string AskStatus() => Status();

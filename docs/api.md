@@ -282,16 +282,19 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual void OnTick() { }` | 每帧调用一次，未生效时也调用 |
 | 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束或切换时调用一次，用于收掉自定义画面与声音 |
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
-| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次 |
+| 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时这一下照常发出 |
+| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许和冷却排在它前面 |
 | 虚钩子 | `protected virtual string Hint() => null;` | 替换默认按键说明，返回词表键，不换返回 `null` |
-| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认倒计时，直接返回要显示的短文字，不换返回 `null` |
+| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形 |
+| 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出的按最近的一头算。返回 `null` 按默认画：生效时是剩余时间，冷却时是进度。每帧问一次 |
+| 虚钩子 | `protected virtual bool Glow() => Active;` | 技能条要不要亮成金色，默认跟着 `Active`。被动职业没有生效，靠它表示正在起作用。每帧问一次 |
 
 ### `RoleUse` 与 `RoleSignal`
 
 - **`public readonly struct RoleUse`**（[`RoleUse.cs`](../src/RatLab.API/RoleUse.cs)）：一次技能按键数据；由按键端上报，房主仅核对格式，距离、视线与目标合法性由 `RoleLogic.OnUse` 自行判断。
   - `public Vector3 Eye { get; }`：按下时镜头位置。
   - `public Vector3 Aim { get; }`：按下时镜头朝向，长度为 `1`。
-  - `public NetworkObject Target { get; }`：按下时 `RoleView.Target()` 选中的对象；未选中或已不在场时为 `null`。
+  - `public NetworkObject Target { get; }`：按下时 `RoleView.Target()` 选中的对象，`RoleView.OnPress` 换过就是换过的那个；未选中或已不在场时为 `null`。
   - `public int Presses { get; }`：被厨师抱着时本次被抱的第几下（从 `1` 起数）；未被抱着时为 `0`。
 - **`public readonly struct RoleSignal`**（[`RoleSignal.cs`](../src/RatLab.API/RoleSignal.cs)）：收到的一次通知，只在当次回调里使用，需要保留的数据自行存成字段。附带的非托管载荷上限为 **`256` 字节**（[`RoleData`](../src/RatLab.API/RoleData.cs)）。
   - `public byte Code { get; }`：发送时写的编号，含义由作者自定。
