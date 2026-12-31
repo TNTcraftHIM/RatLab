@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using RatLab.Advanced;
 using RatLab.API;
@@ -58,15 +59,40 @@ internal static partial class Scenarios
     private static byte[] PressPacket(ulong role, double at, Vector3 eye, Vector3 aim, ulong target = 0) =>
         ActionPacket(new PressMessage(new RolePress(role, at, eye, aim, target)));
 
-    // A registered role answers this press and no longer listens to the taunt. A held rat still struggles with the taunt.
-    private static void PressSkill(RatController rat) => Bus.Inject(rat.OwnerClientId, PressPacket(RoleKeys.Of(Last(rat).Job),
-        Net.ServerTime.Time, rat.CharacterController.transform.position, Vector3.forward));
+    // One press of the Taunt key. The stock taunt always goes out. A registered role reads its own press after it,
+    // unless a chef holds the rat and the role leaves that press to the struggle.
+    private static void PressTaunt(this RatController rat)
+    {
+        bool held = rat.IsHeldByChef;
+        rat.TauntServerRpc();
+        var plugin = _advanced.GetType().Assembly;
+        object Ask(string type, string method, object value) => plugin.GetType("RatLab.Advanced." + type, throwOnError: true)
+            .GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic, null, new[] { value.GetType() }, null)
+            .Invoke(null, new[] { value });
+        if (Ask("RoleRuntime", "Of", Ask("Jobs", "Assigned", rat.OwnerClientId)) is not RatLab.API.Role role ||
+            (held && !(bool)Ask("RoleGate", "TakesTug", role)))
+            return;
+        // The host reads its own key and ignores packets from itself.
+        if (rat.OwnerClientId == Net.LocalClientId)
+        {
+            Ask("RoleRuntime", "Press", role);
+            return;
+        }
+        var camera = rat.FirstPersonCameraPosition;
+        Bus.Inject(rat.OwnerClientId, PressPacket(role.Key, Net.ServerTime.Time, camera.position, camera.forward));
+    }
 
     private static byte[] AimedRequest(float yaw)
     {
         double angle = yaw * Math.PI / 180;
         return PressPacket(RoleKeys.Of(Job.Trickster), NetworkManager.Singleton.ServerTime.Time, default,
             new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)));
+    }
+
+    private static float Heading(byte[] press)
+    {
+        var aim = Decode<PressMessage>(press).Read().Aim;
+        return Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg;
     }
 
     private static byte[] DrawPacket(PlayerController target, double at) =>
@@ -122,10 +148,28 @@ internal static partial class Scenarios
     private static Frame DecodeSnapshot(byte[] bytes) =>
         Is<TaskFrame>(bytes) ? Decode<TaskFrame>(bytes).Expand() : Decode<Frame>(bytes);
 
-    // 本局锁定的数值，开局发一次。后面跟着各职业自己的数值，这里不看。
+    // 本局锁定的数值，开局发一次。后面跟着各职业自己的数值。
     private static byte[] NumbersPacket() =>
         Bus.Sent.Last(m => m.Channel == TestProtocol.Channel && Is<Tuning>(m.Bytes)).Bytes;
     private static Tuning Locked() => Body<Tuning>(NumbersPacket());
+
+    // A registered role's own number, named "role.number" like its setting.
+    private static int Locked(string name)
+    {
+        int dot = name.IndexOf('.');
+        var role = Registered(name.Substring(0, dot));
+        var reader = new FastBufferReader(NumbersPacket().Skip(Size<Tuning>()).ToArray());
+        while (true)
+        {
+            reader.ReadValueSafe(out ulong key);
+            reader.ReadValueSafe(out int count);
+            var values = new int[count];
+            for (int i = 0; i < count; i++)
+                reader.ReadValueSafe(out values[i]);
+            if (key == role.Key)
+                return values[role.Numbers.TakeWhile(number => number.Key != name.Substring(dot + 1)).Count()];
+        }
+    }
 
     // 客机凑齐数值和首份状态才进局。给每个新局次的首份状态先补上房主真的发过的那一份数值。
     private static void DeliverNumbers(CustomMessagingManager messages)

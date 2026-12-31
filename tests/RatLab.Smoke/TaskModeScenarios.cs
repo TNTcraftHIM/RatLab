@@ -129,13 +129,13 @@ internal static partial class Scenarios
         Request(Chef.OwnerClientId, 0);
         Request(Chef.OwnerClientId, 4);
         Bus.Inject(Fighter.OwnerClientId, AimedRequest(45));
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Bus.Sent.Count == sent && UiProbe.Hud == $"tasks/{Runner.NetworkObjectId}",
             "a tasks-only room cannot use a taunt, local ability, chef choice or aimed request");
         Fighter.Grab(Chef);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Tick(Time.time + .125f);
-        Fighter.TauntServerRpc();
+        Fighter.PressTaunt();
         Require(Bus.Sent.Count == sent && Fighter.IsHeldByChef && Fighter.HeldByVar.Subscribers == 0 &&
             Last(Fighter).Struggle == 0, "two held presses cannot activate a tug in a tasks-only room");
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));

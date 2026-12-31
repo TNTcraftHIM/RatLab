@@ -427,7 +427,7 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None, Job.None }, ChefStyle.Hunter);
         Scout.caged = Other.caged = true;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Request(4, 0);
         Require(Last(Chef).Wait == 24 && Last(Chef).Cooldown == 30,
             "two prisoners discount the opening hunt while preserving the four-second gap");

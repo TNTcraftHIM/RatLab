@@ -336,7 +336,7 @@ internal static partial class Scenarios
             Deliver(Runner, target);
             Runner.caged = true;
             CageStep(Runner, 2, "the magician begins a first stay");
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             Require(Runner.CharacterController.transform.position == outside && Fighter.CharacterController.transform.position == target &&
                 !Game.RatCage.CageDoorInteractable.IsOpenVar.Value, "a real magical exchange exits without opening the door");
             Runner.caged = false;
@@ -352,7 +352,7 @@ internal static partial class Scenarios
             Capture(Fighter, 2);
             Runner.RatStateVar.Value = State.Stunned;
             Runner.ReviveClientRpc();
-            Runner.TauntServerRpc();
+            Runner.PressTaunt();
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);
             Require(Runner.IsControlled && !Runner.IsStunnedOrDead() && Game.Ghosts.Count == 0,
@@ -366,7 +366,7 @@ internal static partial class Scenarios
             first.RatStateVar.Value = State.Dead;
             first.ControllingClientIdVar.Value = 999;
             first.CharacterController.transform.position = target + new Vector3(3);
-            medium.TauntServerRpc();
+            medium.PressTaunt();
             Game.Ghosts.Single().CharacterController.transform.position = first.CharacterController.transform.position;
             InputController.instance.taunt = true;
             Tick(Time.time + .5f);

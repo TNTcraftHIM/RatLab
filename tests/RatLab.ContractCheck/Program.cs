@@ -3192,7 +3192,7 @@ static void CheckPresses(ModuleDefinition plugin)
     // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
     var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
     var routes = Cases(dispatch, i => ReadsSaved(job.Next, i));
-    var roles = new[] { ("Tarot", "RequestTarot"), ("Puppeteer", "RequestPuppet") };
+    var roles = new[] { ("Puppeteer", "RequestPuppet") };
     Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
     foreach (var (name, entry) in roles)
     {

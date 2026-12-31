@@ -120,7 +120,7 @@ internal static partial class Scenarios
             Last(Chef).Wait == placement + 30 - Time.time,
             "the alarm freezes the placement pose and one hold names the captured rat without altering cooldown");
         var hand = Runner.CharacterController.transform.position;
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner) is { Job: Job.Fighter, BoostUntil: 0, Wait: 0, Struggle: 0 },
             "the suspended Brawler cannot trigger a burst or struggle against the robot");
         Runner.Velocity = new Vector3(1, -.3f);
@@ -151,7 +151,7 @@ internal static partial class Scenarios
             !UiProbe.ChefDouble() && dismissed.Length == 7 &&
             dismissed.All(m => m.Cast.Actor == Chef.NetworkObjectId && m.Cast.Start == placement),
             "one native grab transfers the original rat and retires the correct robot for every peer");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).Struggle == 1 && Chef.HeldRat == Runner,
             "the first real struggle press works immediately after the human takes over");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
@@ -303,7 +303,7 @@ internal static partial class Scenarios
         Request(4, 0);
         var robot = UiProbe.ChefDouble();
         body.position = new Vector3(12);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).BoostUntil > Time.time && Game.ChefControllers.Single() == Chef &&
             Game.AllPlayerControllers.All(actor => actor.CharacterController.transform != robot),
             "an active scout's player roster contains only the real chef and no patrol actor");
@@ -579,7 +579,7 @@ internal static partial class Scenarios
 
         before = Begin();
         int thunder = UiProbe.Thunder;
-        PressSkill(Other);
+        Other.PressTaunt();
         Require(UiProbe.Thunder == thunder + 1, "the shaman casts thunder while a return is pending");
         CheckReleased(before, "thunder frees the captive and the old landing cannot pick up either mouse");
 
