@@ -23,12 +23,12 @@ internal static class Hunt
     private static double _started, _expires;
     private static int _next;
 
-    public static bool Begin(ChefController chef)
+    public static bool Begin(ChefController chef, float seconds)
     {
         if (!chef || chef.IsHoldingItem || !chef.IsServer || Until > 0)
             return false;
         _chef = chef;
-        Until = chef.NetworkManager.ServerTime.Time + Tuning.Current.HuntSeconds;
+        Until = chef.NetworkManager.ServerTime.Time + seconds;
         Tier = Count(GameManager.instance);
         return true;
     }
@@ -73,10 +73,11 @@ internal static class Hunt
         if (Tier > 0 && Drain.Count > 0)
         {
             float spent = Time.deltaTime / game.HungerTimeVar.Value;
+            int pressure = Hunter.PressurePerRat;
             for (int i = 0; i < Drain.Count; i++)
             {
                 var rat = Drain[i];
-                rat.HungerAmountVar.Value = HuntRules.Spend(rat.HungerAmountVar.Value, spent, Tier);
+                rat.HungerAmountVar.Value = HuntRules.Spend(rat.HungerAmountVar.Value, spent, Tier, pressure);
             }
         }
         Drain.Clear();
@@ -164,7 +165,7 @@ internal static class Hunt
         }
         if (_marker && now >= _expires)
             ClearMarker();
-        if (!TrailRules.TryReport(_started, now, huntUntil, ref _next, out double until))
+        if (!TrailRules.TryReport(_started, now, huntUntil, Hunter.ReportInterval, Hunter.MarkerSeconds, ref _next, out double until))
             return;
 
         // 暂时躲藏或钻管道只跳过这一拍。每次只取一次物理身体的位置，之后不随鼠移动。
@@ -200,7 +201,7 @@ internal static class Hunt
 
     public static int Boost(ChefController chef) =>
         OnTrail && LocalView.TryGetState(chef, out var frame) && frame.Style == ChefStyle.Hunter &&
-        frame.HuntUntil > chef.NetworkManager.ServerTime.Time ? HuntRules.Speed(frame.HuntTier) : 0;
+        frame.HuntUntil > chef.NetworkManager.ServerTime.Time ? HuntRules.Speed(frame.HuntTier, Hunter.BaseSpeed) : 0;
 
     public static void SpendSprint(RatController rat, float before)
     {
@@ -213,7 +214,8 @@ internal static class Hunt
         int tier = frame.HuntTier > 0 && frame.HuntUntil > rat.NetworkManager.ServerTime.Time &&
             frame.Job != Job.Mole && !rat.IsInCage() ? frame.HuntTier : 0;
         if (injured || tier > 0)
-            rat.SprintAmountVar.Value = HuntRules.Spend(left, before - left, tier, injured);
+            rat.SprintAmountVar.Value = HuntRules.Spend(left, before - left, tier,
+                tier > 0 ? Hunter.PressurePerRat : 0, injured);
     }
 
     public static void ClearView()

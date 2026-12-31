@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Unity.Netcode;
 
 namespace UnityEngine
@@ -163,4 +164,29 @@ public sealed partial class GameManager : UnityEngine.TestObject
     public TestVar<GameResult> CurrentGameResult { get; } = new();
     public TestVar<GameMode> GameModeVar { get; } = new();
     public TestVar<bool> InTestModeVar { get; } = new();
+}
+
+namespace RatLab.API
+{
+    public sealed partial class TextTable
+    {
+        internal TextTable(string name, params string[] lines)
+        {
+            Name = name;
+            _languages = lines.Length > 0 ? lines[0].Split('\t') : Array.Empty<string>();
+            _english = Array.IndexOf(_languages, "English");
+            if (_english < 1 || _languages[0] != "key")
+                throw new InvalidDataException($"Missing key or English column in {name}");
+            _column = _english;
+            for (int i = 1; i < lines.Length; i++)
+            {
+                if (lines[i].Length == 0)
+                    continue;
+                var cells = lines[i].Split('\t');
+                if (cells.Length != _languages.Length || cells[_english].Length == 0)
+                    throw new InvalidDataException($"Invalid row {cells[0]} in {name}");
+                _rows.Add(cells[0], cells);
+            }
+        }
+    }
 }

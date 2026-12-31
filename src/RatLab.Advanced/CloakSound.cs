@@ -36,7 +36,7 @@ internal static class CloakSound
         }
 
         double elapsed = chef.NetworkManager.ServerTime.Time - frame.CloakAt;
-        if (!CloakRules.TakeBeat(frame.Cloak, elapsed, ref _played))
+        if (!CloakRules.TakeBeat(frame.Cloak, elapsed, Phantom.EnterSeconds, Phantom.ExitSeconds, ref _played))
             return;
         // 只借用普通铃声。定位播放沿用原版距离衰减和遮挡，不触发任务、警报或震动。
         var bell = Object.FindAnyObjectByType<BellInteractable>(FindObjectsInactive.Include);

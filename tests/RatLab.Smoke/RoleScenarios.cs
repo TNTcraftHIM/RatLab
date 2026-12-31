@@ -1255,11 +1255,11 @@ internal static partial class Scenarios
             UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] && UiProbe.Toggles["赌徒"] &&
             UiProbe.Toggles["循声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
-            Skill("scarecrow.watch").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
+            Skill("scarecrow.watch").Value == 7 && Skill("hunter.time").Value == 19,
             "all-on restores all eight styles without editing detail values");
         Pick("守望者");
         ResetEntry();
-        Require(UiProbe.Steps["报警前等待（秒）"] == 6 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
+        Require(UiProbe.Steps["报警前等待（秒）"] == 6 && Skill("hunter.time").Value == 19,
             "resetting Warden preserves Hunter");
         Pick("追猎者");
         ResetEntry();
@@ -1582,7 +1582,7 @@ internal static partial class Scenarios
         UnityEngine.Random.PickLast = true;
         EnterLobby(479);
         var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
-        var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
+        var hunter = StyleOption(ChefStyle.Hunter);
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") ==
@@ -1605,9 +1605,9 @@ internal static partial class Scenarios
         StartRound(479.5f);
         Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0 && Last(Chef).Cloak == CloakPhase.None,
             "the selected cloak style starts visible");
-        Request(4, 0);
+        PressCloak(4);
         Tick(481);
-        Request(4, 0);
+        PressCloak(4);
         Tick(482.5f);
         Require(Last(Chef).Wait is > 7.95f and <= 8f && Last(Chef).Cooldown == 8 && Last(Chef).Cloak == CloakPhase.None,
             "cloak recovery stays at eight seconds in a twelve-rat room");
@@ -1706,9 +1706,10 @@ internal static partial class Scenarios
         var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
             Skill("tarot.cooldown").Value == 30 && Skill("gambler.range").Value == 6 && Skill("gambler.time").Value == 6 && Skill("gambler.cooldown").Value == 30 &&
-            defaults.WallCost == 25 && defaults.PuppetCd == 20 &&
-            defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
-            defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
+            Skill("glider.glide-cost").Value == 18 && Skill("glider.glide-drop").Value == 6 &&
+            Skill("glider.kick-cost").Value == 25 && Skill("glider.glide-speed").Value == 25 && Skill("glider.glide-sprint").Value == 45 &&
+            defaults.PuppetCd == 20 && defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 &&
+            Skill("hunter.time").Value == 20 && Skill("hunter.speed").Value == 25 && Skill("hunter.pressure").Value == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
             "all settings bind independently to defaults without obsolete keys");
@@ -1722,36 +1723,29 @@ internal static partial class Scenarios
         custom.PuppetCost = 30;
         custom.PuppetDrainTenths = 1;
         custom.PuppetCd = 120;
-        custom.GlideSpeed = 0;
-        custom.GlideSprint = 100;
-        custom.HuntSeconds = 8;
-        custom.HuntSpeed = 5;
-        custom.HuntPressure = 0;
-        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina)
+        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina, int glideSpeed, int glideSprint)
         {
             Skill("fighter.cooldown").Value = fighterCd;
             Skill("fighter.escape").Value = fighterEscape;
             Skill("fighter.stamina").Value = fighterStamina;
+            Skill("glider.glide-speed").Value = glideSpeed;
+            Skill("glider.glide-sprint").Value = glideSprint;
             Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
             Skill(nameof(Tuning.PuppetCost)).Value = settings.PuppetCost;
             Skill(nameof(Tuning.PuppetDrainTenths)).Value = settings.PuppetDrainTenths;
             Skill(nameof(Tuning.PuppetCd)).Value = settings.PuppetCd;
-            Skill(nameof(Tuning.GlideSpeed)).Value = settings.GlideSpeed;
-            Skill(nameof(Tuning.GlideSprint)).Value = settings.GlideSprint;
-            Skill(nameof(Tuning.HuntSeconds)).Value = settings.HuntSeconds;
-            Skill(nameof(Tuning.HuntSpeed)).Value = settings.HuntSpeed;
-            Skill(nameof(Tuning.HuntPressure)).Value = settings.HuntPressure;
         }
 
-        Configure(custom, 35, 6, 3);
+        Configure(custom, 35, 6, 3, 0, 100);
         StartRound(488);
         var fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
         Require(Locked().Equals(custom) && Locked("fighter.cooldown") == 35 &&
-            Locked("fighter.escape") == 6 && Locked("fighter.stamina") == 3,
+            Locked("fighter.escape") == 6 && Locked("fighter.stamina") == 3 &&
+            Locked("glider.glide-speed") == 0 && Locked("glider.glide-sprint") == 100,
             "the host and every remote receive the same custom opening settings");
 
         // A configuration edit after the opening snapshot must not change either side's current timers.
-        Configure(defaults, 45, 8, 4);
+        Configure(defaults, 45, 8, 4, 25, 45);
         InputController.instance.sprint = true;
         Tick(488.125f);
         Require(Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25, "the chef uses the opening cooldown");
@@ -1759,6 +1753,7 @@ internal static partial class Scenarios
         EscapeAfterPresses(fighter, 489, required: 6);
         var escaped = Last(fighter);
         Require(!fighter.IsHeldByChef && Locked().Equals(custom) && Locked("fighter.escape") == 6 &&
+            Locked("glider.glide-speed") == 0 && Locked("glider.glide-sprint") == 100 &&
             escaped is { Wait: 0, Cooldown: 35, BoostUntil: 0 },
             "the sixth press frees the fighter using the threshold captured at match start");
         Tick(489.125f);
@@ -1775,7 +1770,8 @@ internal static partial class Scenarios
         EnterLobby(525);
         StartRound(526);
         fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
-        Require(Locked().Equals(defaults) && Last(Chef).Cooldown == 30,
+        Require(Locked().Equals(defaults) && Locked("glider.glide-speed") == 25 &&
+            Locked("glider.glide-sprint") == 45 && Last(Chef).Cooldown == 30,
             "edits made during the previous match take effect on the next draw");
         fighter.Grab(Chef);
         EscapeAfterPresses(fighter, 527.25f);

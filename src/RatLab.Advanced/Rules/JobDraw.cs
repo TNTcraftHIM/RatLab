@@ -28,12 +28,11 @@ internal static class JobDraw
     private static readonly RoleCard[] Unported =
     {
         new(Job.Puppeteer, RoleDuty.Vanguard, minRats: 2),
-        new(Job.Glider, RoleDuty.Ranger, repeatable: true),
         new(Job.Medium, RoleDuty.Support)
     };
     private static readonly (ChefStyle Style, int MinRats)[] UnportedStyles =
     {
-        (ChefStyle.Cloak, 1), (ChefStyle.Shepherd, 3), (ChefStyle.Hunter, 1)
+        (ChefStyle.Shepherd, 3)
     };
     private static readonly Dictionary<Job, RoleCard> Cards = new();
     private static readonly Dictionary<ChefStyle, int> StyleRats = new();

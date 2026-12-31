@@ -309,6 +309,18 @@ internal static partial class Scenarios
         Request(1, 2);
         Require(Last(Chef).Style == ChefStyle.Hunter, "a valid second slot still works after an invalid third slot");
         CheckGuestChoice(opening, two.Bytes, Snapshot(Chef), ChefStyle.Hunter);
+        Pool(ChefStyle.Hunter, ChefStyle.Gambler);
+        Begin(2, 2);
+        Request(2, 4);
+        var heldCheese = Chef.HoldCheese(4209);
+        PressHunter(2);
+        heldCheese.Drop(Chef);
+        Require(Last(Chef).Style == ChefStyle.Hunter && Last(Chef).HuntUntil == 0 && Last(Chef).Wait == 0,
+            "a full-handed Hunter press cannot lock ChefChoice");
+        PressHunter(2);
+        Request(2, 2);
+        Require(Last(Chef).Style == ChefStyle.Hunter && Last(Chef).HuntUntil > Time.time && Last(Chef).Wait > 0,
+            "a valid remote Hunter press during ChefChoice locks the opening style and starts the hunt");
         foreach (var style in new[] { ChefStyle.Listen, ChefStyle.None })
         {
             Pool(style);

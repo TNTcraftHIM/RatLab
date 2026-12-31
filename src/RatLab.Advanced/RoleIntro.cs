@@ -59,10 +59,7 @@ internal static class RoleIntro
         {
             _ when role != null => (null, null),
             (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
-            (Job.Chef, ChefStyle.Hunter or ChefStyle.Cloak) =>
-                ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
-            (Job.Glider, _) => ("Jump", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
             (Job.None, _) => (null, null),
             _ => ("Taunt", null)
@@ -78,6 +75,9 @@ internal static class RoleIntro
             more = wildcard ? Own(RoleRuntime.Of(Job.Wildcard), "wildcard.use") : Own(role, role?.Name + ".tip");
 
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长显示期限。
+        // 冲刺加成调成 0 就不教冲刺。
+        if (role != null && role == RoleRuntime.Of(Job.Glider) && RoleRuntime.Sheet?.Of(Glider.GlideSprint) == 0f)
+            use = Own(role, "glider.glide-only");
         var current = (frame.Job, frame.Style, wildcard, role != null ? use : Binding(primary, true),
             role != null || wildcard ? more : Binding(secondary, true),
             ordinaryRat ? HudArt.Binding("Taunt", true) : null);
@@ -104,12 +104,9 @@ internal static class RoleIntro
                 (second == NativeHud.Unbound && Copy[id].Contains("{1}")))
                 return NativeHud.MissingBinding;
             // 前两格留给当前设备的按键。动作和提示各自取数，百变鼠只借用动作。
-            double interval = tuning.HuntIntervalTenths / 10d;
             return id switch
             {
                 "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
-                "style.hunter" => Copy.Format(id, button, second, tuning.HuntSeconds),
-                "style.hunter.tip" => Copy.Format(id, button, second, interval, 2 * interval),
                 _ => Copy.Format(id, button, second)
             };
         }
@@ -123,7 +120,6 @@ internal static class RoleIntro
         var actionKey = frame.Job switch
         {
             Job.None when wildcard => "job.gap",
-            Job.Glider when tuning.GlideSprint == 0 || second == NativeHud.Unbound => "job.glide-only",
             Job.Chef when frame.Style == ChefStyle.Shepherd && tuning.MoleBoost == 0 => "style.shepherd-recruit",
             _ => key
         };

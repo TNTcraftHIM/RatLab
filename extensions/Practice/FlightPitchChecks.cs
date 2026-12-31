@@ -15,7 +15,7 @@ internal static partial class RoomChecks
         var body = rat.CharacterController;
         var step = new WaitForFixedUpdate();
         var old = FlightPitchCourse.Root;
-        var words = new TextTable(typeof(FlightPitchCourse), "glider");
+        var words = new TextTable(typeof(FlightPitchCourse), "glider-lesson");
         void Exhaust()
         {
             rat.SprintAmountVar.Value = 0;
@@ -438,7 +438,7 @@ internal static partial class RoomChecks
             yield return Fly(0, 36);
             Check("the regular lesson opens the same wing and settles at the configured descent",
                 Movement.Gliding && body.velocity.x > level.x * .9f &&
-                Mathf.Abs(body.velocity.y + Tuning.Current.GlideDescentTenths * .1f) < .05f);
+                Mathf.Abs(body.velocity.y + Glider.DescentPerSecond) < .05f);
             Release();
             Room.Select(Course.Wildcard, job => job == Job.Glider);
             yield return Delay(.35f);

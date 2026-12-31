@@ -47,10 +47,10 @@ internal static partial class Scenarios
             var scarecrow = Registered("Scarecrow").Words;
             var duel = Registered("Gunslinger").Words;
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
-                Registered("Fighter").Words["fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
+                Registered("Fighter").Words["fighter"] == "Brawler" && Registered("Hunter").Words["hunter"] == "Hunter" &&
                 scarecrow["scarecrow"] == "Warden" &&
                 scarecrow["scarecrow.card"].Contains("Robot chef") && scarecrow["scarecrow.action"] == "Send robot chef" &&
-                names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
+                Registered("Cloak").Words["cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
                 duel["gunslinger"] == "Gunslinger" && exile["exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
             var intro = new TextTable(_advanced.GetType(), "intro");
@@ -77,7 +77,7 @@ internal static partial class Scenarios
                 hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
                 "English distinguishes the cage count, the cap and sprint immunity");
             CheckRoleIntros(intro, hud, chinese: false);
-            Require(hud["action.analyze"] == "Analyze track" &&
+            Require(Registered("Hunter").Words["hunter.analyze-action"] == "Analyze track" &&
                 Registered("Trickster").Words["trickster.use"].Contains("6 decoys") && Registered("Scout").Words["scout.tip"].Contains("Vigilance") &&
                 Registered("Scout").Words["scout.use"].Contains("nearest task"),
                 "English names track analysis, six decoys and both scout abilities");
@@ -113,7 +113,7 @@ internal static partial class Scenarios
                 hud.Format("hunt.drain", 30) == "饱食消耗、冲刺耗体 +30%" && hud.Format("hunt.hunger", 30) == "饱食消耗 +30%",
                 "Chinese hunt captions explain the current cost and show the actual number of prisoners");
             CheckRoleIntros(intro, hud, chinese: true);
-            Require(hud["action.analyze"] == "分析脚印" &&
+            Require(Registered("Hunter").Words["hunter.analyze-action"] == "分析脚印" &&
                 Registered("Trickster").Words["trickster.use"].Contains("6 只分身") && Registered("Scout").Words["scout.tip"].Contains("警觉") &&
                 Registered("Scout").Words["scout.use"].Contains("最近的任务"),
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
@@ -259,7 +259,6 @@ internal static partial class Scenarios
         CheckPair("style.none");
         // Wildcard borrows the current skill's action, or job.gap, and supplies its own tip.
         CheckLine("job.gap");
-        CheckLine("job.glide-only");
         CheckLine("style.shepherd-recruit");
 
         var duel = Registered("Gunslinger").Words;
@@ -282,25 +281,29 @@ internal static partial class Scenarios
             exile["exile.tip"].Contains(chinese ? "3 次" : "3 misses") &&
             hud.Format("orders.card-mistakes", 1, 3, 13).Contains("13%"),
             "the Exiler sends a rat to one of two equally likely challenges with the same cost and miss limit");
-        var glide = intro.Format("job.glider", "[Jump]", "[Sprint]");
-        var glideOnly = intro.Format("job.glide-only", "[Jump]");
-        Require(glide.Contains("[Jump]") && glide.Contains("[Sprint]") &&
+        var glider = Registered("Glider").Words;
+        string glide = glider["glider.use"], glideOnly = glider["glider.glide-only"], glideTip = glider["glider.tip"];
+        Require(glide.Contains("{Jump}") && glide.Contains("{Sprint}") &&
             glide.Contains(chinese ? "俯冲" : "dive") && glide.Contains(chinese ? "拉升" : "climb") &&
-            glideOnly.Contains("[Jump]") && glideOnly.Contains(chinese ? "俯冲" : "dive") &&
-            glideOnly.Contains(chinese ? "拉升" : "climb"), "both Glider instructions describe pitch control");
+            glideOnly.Contains("{Jump}") && !glideOnly.Contains("{Sprint}") &&
+            glideOnly.Contains(chinese ? "俯冲" : "dive") && glideOnly.Contains(chinese ? "拉升" : "climb") &&
+            glideTip.Contains("{Jump}") && glideTip.Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese,
+            "both Glider instructions describe pitch control and the tip uses the current language");
         var wisp = Registered("Wisp").Words;
         Require(wisp["wisp.use"].Contains("{Prone}") && wisp["wisp.use"].Contains("{opacity}%") &&
             wisp["wisp.walk"].Contains("{Prone}") && wisp["wisp.quiet"].Contains("{Prone}") &&
             wisp["wisp.quiet"].Contains(chinese ? "没有脚步声" : "no footsteps") &&
             wisp["wisp.tip"].Contains(chinese ? "长按" : "Holding"),
             "Wisp learns the quiet step key, how to leave it and that every held action reveals it");
+        var cloak = Registered("Cloak").Words;
         var echo = Registered("Listen").Words;
-        Require(hud.Format("chef.cloak", 27).Contains(chinese ? "27 秒" : "27s") &&
+        Require(cloak["cloak.ready"].Contains(chinese ? "{cooldown} 秒" : "{cooldown}s") &&
+            cloak["cloak.exit-hint"].Contains("{Interact_Use}") &&
             echo["listen.tip"].Contains(chinese ? "{follow-window} 秒" : "{follow-window}s") &&
             echo["listen.follow"].Contains(chinese ? "{root} 秒" : "{root}s") &&
             echo["listen.follow"].Contains(chinese ? "+{extra-cd} 秒" : "+{extra-cd}s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
-        foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cloak.exit-hint", "cage.teach" })
+        foreach (string id in new[] { "shepherd.replace", "shepherd.ready", "cage.teach" })
             foreach (string key in new[] { "Mouse 4", "D-Pad Left" })
                 Require(hud.Format(id, key).Contains(key),
                     $"{id} shows the supplied keyboard or gamepad binding in the current language");
@@ -340,17 +343,17 @@ internal static partial class Scenarios
             gambler["gambler.tip"].Contains("{time}") && gambler["gambler.tip"].Contains("2") &&
             gambler["gambler.ready"].Contains("{range}") && gambler["gambler.ready"].Contains("{time}"),
             "the Gambler copy keeps the card, range, ready hint and two separate uses with their deadlines");
-        var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
-        var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
+        var hunter = Registered("Hunter").Words;
         var tracks = hud.Format("hunt.preview-tracks", 7.5, 40);
         var silent = hud.Format("hunt.preview-both", 2.5);
         Require(tracks.Contains(chinese ? "7.5 秒" : "7.5s") && tracks.Contains("40%") &&
             tracks.Contains(chinese ? "空手" : "empty-handed") && silent.Contains(chinese ? "2.5 秒" : "2.5s") &&
             silent.Contains(chinese ? "脚步和心跳静音" : "Silent steps and heartbeat"),
             "the Hunter preview shows track duration, empty-handed speed, cooldown savings and both silenced cues");
-        Require(hunt.Contains("[Skill]") && hunt.Contains("17") && !hunt.Contains("[Use]") &&
-            analysis.Contains("[Use]") && !analysis.Contains("[Skill]") &&
-            analysis.Contains(chinese ? "2.3 秒" : "2.3s") && analysis.Contains(chinese ? "4.6 秒" : "4.6s"),
+        Require(hunter["hunter.use"].Contains("{key}") && hunter["hunter.use"].Contains("{time}") &&
+            !hunter["hunter.use"].Contains("{Interact_Use}") &&
+            hunter["hunter.tip"].Contains("{Interact_Use}") && !hunter["hunter.tip"].Contains("{key}") &&
+            hunter["hunter.tip"].Contains("{interval}") && hunter["hunter.tip"].Contains("{0}"),
             "the Hunter starts with the skill binding, then uses a nearby track with the interact binding");
         var scarecrow = Registered("Scarecrow").Words;
         var warden = scarecrow["scarecrow.use"];
@@ -555,16 +558,20 @@ internal static partial class Scenarios
             UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
             "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");
         Pick("Phantom");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8, 1.5, 1.5)) && UiProbe.Steps.Count == 5 &&
-            UiProbe.Steps[settings["skill.cloak-slow"]] == 65 && UiProbe.Steps[settings["skill.cloak-speed"]] == 30 &&
-            Draw(settings["skill.cloak-cd"] + "+") && Draw(settings["skill.cloak-enter"] + "-") &&
-            Draw(settings["skill.cloak-exit"] + "+"),
+        var cloakWords = Registered("Cloak").Words;
+        Require(UiProbe.Notes.Contains(cloakWords["cloak.note"]) && UiProbe.Steps.Count == 5 &&
+            UiProbe.Steps[cloakWords["cloak.slow"]] == 65 && UiProbe.Steps[cloakWords["cloak.speed"]] == 30 &&
+            Draw(cloakWords["cloak.cooldown"] + "+") && Draw(cloakWords["cloak.enter"] + "-") &&
+            Draw(cloakWords["cloak.exit"] + "+"),
             "Phantom edits separate fade times and the cooldown after revealing");
         Draw();
-        Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 9, 1.4, 1.6)),
+        Require(UiProbe.Steps[cloakWords["cloak.cooldown"]] == 9 && UiProbe.Steps[cloakWords["cloak.enter"]] == 14 &&
+            UiProbe.Steps[cloakWords["cloak.exit"]] == 16 && Skill("cloak.cooldown").Value == 9 &&
+            Skill("cloak.enter").Value == 14 && Skill("cloak.exit").Value == 16,
             "Phantom previews separate fade times and the cooldown after revealing");
         ResetEntry();
-        Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8, 1.5, 1.5)),
+        Require(UiProbe.Steps[cloakWords["cloak.cooldown"]] == 8 && UiProbe.Steps[cloakWords["cloak.enter"]] == 15 &&
+            UiProbe.Steps[cloakWords["cloak.exit"]] == 15,
             "resetting Phantom restores its fade and cooldown defaults");
         Pick("Shepherd");
         Require(UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3)) && UiProbe.Steps[settings["skill.mole-boost"]] == 25 &&
@@ -576,15 +583,16 @@ internal static partial class Scenarios
         Require(Skill(nameof(Tuning.MoleSwapTenths)).Value == 30 && Skill(nameof(Tuning.MoleFood)).Value == 10,
             "resetting Shepherd restores its defaults");
         Pick("Hunter");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.hunter", 3)) &&
-            UiProbe.Steps[settings["skill.hunt-interval"]] == 30 && UiProbe.Steps[settings["skill.hunt-marker"]] == 15 &&
+        var hunterWords = Registered("Hunter").Words;
+        Require(UiProbe.Notes.Contains(hunterWords["hunter.note"]) &&
+            UiProbe.Steps[hunterWords["hunter.interval"]] == 30 && UiProbe.Steps[hunterWords["hunter.marker"]] == 15 &&
             UiProbe.Steps["Hunt duration (s)"] == 20 && UiProbe.Steps["Drain per rat (%)"] == 15 &&
-            Draw("Trail speed (%)+") && Skill(nameof(Tuning.HuntSpeed)).Value == 26,
+            Draw("Trail speed (%)+") && Skill("hunter.speed").Value == 26,
             "the Hunter pane distinguishes the duration, actual drain and trail bonus");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Pane == "追猎者" && UiProbe.Steps["循迹加速（%）"] == 26 &&
-            Draw("循迹加速（%）-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
+            Draw("循迹加速（%）-") && Skill("hunter.speed").Value == 25,
             "changing language preserves the active trail speed setting");
         locale.CurrentLanguage = "English";
         Draw();

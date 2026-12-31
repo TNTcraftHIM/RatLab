@@ -29,7 +29,7 @@ internal static partial class RoomChecks
 
     private static bool HunterPrompt(bool expected)
     {
-        string action = new TextTable(typeof(NativeHud), "hud")["action.analyze"];
+        string action = Hunter.Text["hunter.analyze-action"];
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         var rows = screen.InteractElements.Where(row => row && row.Enable && row.isActiveAndEnabled &&
             row.InteractText && row.InteractText.text == action).ToArray();
