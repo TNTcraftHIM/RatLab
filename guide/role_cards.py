@@ -281,8 +281,6 @@ def render_roles(inputs, roster):
                 inside = text(("出笼恢复自由行动后才能报点。", "Get out of the cage and move freely before pinging."))
                 tip = text(("报空也会冷却，吃完食物能缩短冷却。你照常会饿，死亡会清空报点冷却。换人前复活仍是内鬼。塔罗、换位和替身都对你生效。",
                             "Even a miss starts cooldown. Eating cuts it. You still get hungry. Death clears the cooldown. Revive before replacement to stay the Mole. Cards, swaps and stand-ins still affect you."))
-            elif role == "job.scout":
-                tip += text(("。厨师完全隐身时不会亮。", " No glow when the chef is fully cloaked."))
             elif role == "job.puppeteer":
                 tip += text(("。饱食度须高于 {0}%。用队友或鼠尸伪装时仍能互动。披物时再按技能键，原物落在脚边。被抓时原物交给厨师。",
                              " Start with over {0}% Fullness. You can still interact when mimicking a rat. "
