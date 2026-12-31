@@ -875,9 +875,13 @@ internal static partial class Scenarios
         var packet = DrawPacket(Runner, Net.ServerTime.Time);
         Bus.Inject(Scout.OwnerClientId, packet);
         Bus.Inject(Fighter.OwnerClientId, packet, TestProtocol.PreviousChannel);
+        // A new body has a new id, and the list of spawned objects no longer knows the old one.
+        var spawned = Net.SpawnManager.SpawnedObjects;
+        spawned.Remove(Runner.NetworkObjectId);
         Runner.NetworkObjectId += 1000;
         Bus.Inject(Fighter.OwnerClientId, packet);
         Runner.NetworkObjectId -= 1000;
+        spawned.Add(Runner.NetworkObjectId, Runner.NetworkObject);
         Runner.CharacterController.transform.position = new Vector3(.76f);
         Bus.Inject(Fighter.OwnerClientId, packet);
         Runner.CharacterController.transform.position = new Vector3(.75f);

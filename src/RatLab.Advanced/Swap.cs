@@ -39,7 +39,7 @@ internal static class Swap
     // 被抱时技能和拉扯共用嘲讽键。提示只判断是否有人可换，不抽人，也不改变上次人选。
     internal static bool CanSwapHeld(RatController rat, float cost)
     {
-        if (!Tug.CanPull(rat) || !SwapRules.CanPay(rat.HungerAmountVar.Value, cost) || !Available(rat))
+        if (!Tug.CanPull(rat) || !SwapRules.CanPay(rat.HungerAmountVar.Value, cost) || !Free(rat) || !Available(rat))
             return false;
         var origin = rat.CharacterController.transform.position;
         foreach (var other in GameManager.instance.RatControllers)
@@ -71,7 +71,7 @@ internal static class Swap
     public static bool Try(RatController rat, float cost)
     {
         if (!rat || !rat.IsServer || rat.ControllingClientIdVar.Value != rat.OwnerClientId ||
-            !SwapRules.CanPay(rat.HungerAmountVar.Value, cost) || !Available(rat))
+            !SwapRules.CanPay(rat.HungerAmountVar.Value, cost) || !Free(rat) || !Available(rat))
             return false;
 
         var game = GameManager.instance;
@@ -107,20 +107,28 @@ internal static class Swap
     {
         if (!RatStatus.DropForMove(rat, target))
             return false;
+        // 碗只认一个主人。被换的鼠先按原版出碗，碗空出来，发起者到了再钻进去。
+        var bowl = target.EnteredObject;
         if (Puppet.IsActor(target))
             Puppet.Release();
+        if (bowl)
+            bowl.LetRatLeaveServerRpc();
 
         // 交换座位，不交换玩家或网络对象。进手的鼠由原版跟随厨师，只有落地的一方需要传送。
         var origin = rat.CharacterController.transform.position;
         var destination = target.CharacterController.transform.position;
+        // 原版管道看镜头方向决定送不送走。落在管口时沿用队友的朝向，免得一到就被送进去。
+        var facing = (target.GetCurrentTeleport() ? target : rat).FirstPersonCameraPosition.rotation;
         (rat.HeldByVar.Value, target.HeldByVar.Value) = (target.HeldByVar.Value, rat.HeldByVar.Value);
-        Move(rat, destination);
-        Move(target, origin);
+        Move(rat, destination, facing);
+        Move(target, origin, target.FirstPersonCameraPosition.rotation);
+        if (bowl && bowl.CanBeInteractedBy(rat))
+            bowl.LetRatEnterServerRpc(new(rat));
         WarpFx.Between(origin, destination);
         return true;
     }
 
-    private static void Move(RatController rat, Vector3 position)
+    private static void Move(RatController rat, Vector3 position, Quaternion facing)
     {
         if (rat.HeldByVar.Value.TryGet(out ChefController chef))
         {
@@ -132,17 +140,23 @@ internal static class Swap
         }
         else
         {
-            rat.MoveToCageClientRpc(position, rat.FirstPersonCameraPosition.rotation);
+            rat.MoveToCageClientRpc(position, facing);
             TrapSnare.Swapped(rat, position);
         }
     }
 
     private static bool Available(RatController rat) =>
-        rat.IsSpawned && Free(rat) &&
+        rat.IsSpawned && Movable(rat) &&
         (!rat.IsServer || RatStatus.CanDropForMove(rat)) &&
         (!rat.HeldByVar.Value.TryGet(out ChefController chef) || (chef && chef.IsSpawned && chef.HeldRat == rat));
 
+    // 换位的发起者，以及要挪动身体的塔罗牌，都不能躲在碗下或站在管口。
     public static bool Free(RatController rat) =>
+        Movable(rat) && !rat.EnteredObject && !rat.GetCurrentTeleport();
+
+    // 被魔术师选中的队友可以在碗下或管口。两只鼠抢着钻同一只碗时，只有碗登记的那只出得来。
+    private static bool Movable(RatController rat) =>
         !Duel.Contains(rat) && !Gamble.Contains(rat) && !rat.IsStunnedOrDead() && !RatStatus.Restrained(rat) &&
-        !rat.EnteredObject && !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone();
+        !rat.GetCurrentDeathZone() &&
+        (!rat.EnteredObject || (rat.EnteredObject.EnteredBy == rat && !rat.IsHeldByChef));
 }

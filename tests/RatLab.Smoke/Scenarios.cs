@@ -89,6 +89,7 @@ internal static partial class Scenarios
                 CheckGuestItemAlignment();
                 CheckEnhancedTraps();
                 CheckTug();
+                CheckCoveredSwap();
                 CheckHunter();
                 CheckListenFollow();
                 CheckSentry();
@@ -349,6 +350,10 @@ internal static partial class Scenarios
             IsOwner = chefId == Net.LocalClientId,
             ControllingClientIdVar = new(chefId)
         });
+        // The host finds the player a press selected through the list of spawned objects.
+        var spawned = Net.SpawnManager.SpawnedObjects;
+        foreach (var player in Game.RatControllers.Cast<PlayerController>().Concat(Game.ChefControllers))
+            spawned[player.NetworkObjectId] = player.NetworkObject;
     }
 
     private static void PressF8()
