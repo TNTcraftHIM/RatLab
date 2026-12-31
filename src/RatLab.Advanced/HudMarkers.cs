@@ -7,8 +7,8 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
-// 场景里只有两种标记，投影、贴边和退场都归原版的 AlertMessageElement 管。
-// 出了事画原版叹号，要去的地方只写字。
+// 场景里只有原版叹号，大的是警报，小的是鼠刚才在这儿。是什么、在哪用原版键帽那种黑牌写。
+// 投影、贴边和退场都归原版的 AlertMessageElement 管。
 internal static partial class NativeHud
 {
     // 使用原版当前任务列表和目标引用，只显示已揭晓的任务，不泄露后续抽签。
@@ -118,45 +118,140 @@ internal static partial class NativeHud
         return marker;
     }
 
-    // 叹号圆圈的半径是 35，字写在它下面一行。
-    private static TextMeshProUGUI Word(AlertMessageElement marker, string caption, float drop = 54)
+    // 牌子和字号都照右下角原版的键帽。叹号圆圈的半径是 35，牌子在它下面。
+    private static TextMeshProUGUI Word(AlertMessageElement marker, string caption, float drop = 62)
     {
-        var label = HudArt.Row(HudArt.Rect(marker.transform, "Word", HudArt.Mid, 0, 0, 560, HudArt.RowHeight),
-            TextAlignmentOptions.Center);
+        var plate = HudArt.Rect(marker.transform, "Plate", HudArt.Mid, 0, 0, 0, KeyHeight);
+        var cap = GameCanvas.instance.GetScreen<GameScreen>().InteractElements[0].ControlText.transform.parent.GetComponent<Image>();
+        var paper = HudArt.Paint(plate, cap.sprite, cap.color);
+        paper.type = cap.type;
+        paper.pixelsPerUnitMultiplier = cap.pixelsPerUnitMultiplier;
+        var label = HudArt.SingleLine(HudArt.Rect(plate, "Word", HudArt.Mid, 0, 0, 560, KeyHeight),
+            HudArt.KeySize, HudArt.KeySize, Color.white, TextAlignmentOptions.Center);
+        label.fontStyle = FontStyles.Normal;
         HudArt.Set(label, caption);
-        label.gameObject.AddComponent<MarkerWord>().Drop = drop;
+        Seat(marker);
+        var seat = marker.GetComponent<MarkerSeat>();
+        (seat.Plate, seat.Label, seat.Drop) = (plate, label, drop);
         return label;
     }
+
+    private const float KeyHeight = 42, KeyPadding = 12;
 
     // 只有说清出了什么事会改变厨师怎么做时，叹号下才加两到四个字。
     internal static void Source(AlertMessageElement marker, string key) => Word(marker, Text[key]);
 
-    // 原版在 LateUpdate 里投影，贴边时也只顾标记本身。字随后跟上，不出画面，靠底时改放上方。
-    [DefaultExecutionOrder(500)]
-    private sealed class MarkerWord : MonoBehaviour
+    // 放逐者圈上的叹号由 AimFx 立在地上，不挪。
+    internal static void Seat(AlertMessageElement marker)
     {
+        if (!marker.TryGetComponent<MarkerSeat>(out _) && marker.Id?.StartsWith(Ring, System.StringComparison.Ordinal) != true)
+            marker.gameObject.AddComponent<MarkerSeat>();
+    }
+
+    internal const string Ring = "ratlab-ring-";
+
+    // 原版把画面外的目标贴到离边 5% 的地方，正好压住评分框、技能条和按键行。原版在 LateUpdate 里投影，
+    // 这里随后把标记挪到这些区域外面，再摆它的牌子。牌子不出画面，也不盖准星。
+    [DefaultExecutionOrder(500)]
+    private sealed class MarkerSeat : MonoBehaviour
+    {
+        private const float Radius = 35;
+        private static readonly Vector3[] Corners = new Vector3[4];
+        private static readonly Rect[] Taken = new Rect[2];
+        private static int _frame;
+        internal RectTransform Plate;
+        internal TextMeshProUGUI Label;
         internal float Drop;
 
         private void LateUpdate()
         {
-            var anchor = transform.parent;
-            if (!_screen || _screen.transform is not RectTransform view || anchor.localScale.x < .01f)
+            if (!_screen || _screen.transform is not RectTransform view || transform.localScale.x < .01f)
                 return;
+            if (_frame != Time.frameCount)
+            {
+                _frame = Time.frameCount;
+                Measure(view);
+            }
+            float scale = Mathf.Max(transform.parent.localScale.x, transform.lossyScale.x / view.lossyScale.x);
+            Vector2 point = view.InverseTransformPoint(transform.position);
+            if (Drop > 0 || !Plate)
+            {
+                point = Free(view.rect, point, Vector2.one * (Radius * scale));
+                transform.position = view.TransformPoint(point);
+            }
+            if (!Plate)
+                return;
+            Plate.sizeDelta = new Vector2(Label.preferredWidth + KeyPadding * 2, KeyHeight);
+            var half = Plate.sizeDelta * (.5f * scale);
             var area = view.rect;
-            var label = GetComponent<TextMeshProUGUI>();
-            float scale = Mathf.Max(1, anchor.localScale.x);
-            var margin = new Vector2(Mathf.Min(560, label.preferredWidth), HudArt.RowHeight) * (.5f * scale) + new Vector2(12, 4);
-            var point = view.InverseTransformPoint(anchor.position);
-            point.x = Mathf.Clamp(point.x, area.xMin + margin.x, area.xMax - margin.x);
-            float drop = Drop * scale;
-            point.y += point.y - drop < area.yMin + margin.y ? drop : -drop;
+            var below = Fit(area, point + Vector2.down * (Drop * scale), half);
+            // 下面没地方就放到叹号上面。
+            if (Drop > 0 && below.y > point.y - Radius * scale)
+                below = Fit(area, point + Vector2.up * (Drop * scale), half);
             // 对准那个地方时准星正好压在字上，这时让到准星下面。
             var aim = area.center;
-            float clear = margin.y + 12;
-            if (Mathf.Abs(point.x - aim.x) < margin.x && Mathf.Abs(point.y - aim.y) < clear)
-                point.y = aim.y - clear;
-            point.y = Mathf.Clamp(point.y, area.yMin + margin.y, area.yMax - margin.y);
-            transform.SetPositionAndRotation(view.TransformPoint(point), view.rotation);
+            if (Mathf.Abs(below.x - aim.x) < half.x + 8 && Mathf.Abs(below.y - aim.y) < half.y + 10)
+                below.y = aim.y - half.y - 10;
+            Plate.SetPositionAndRotation(view.TransformPoint(below), view.rotation);
+        }
+
+        private static Vector2 Fit(Rect area, Vector2 point, Vector2 half)
+        {
+            half += Vector2.one * 6;
+            point.x = Mathf.Clamp(point.x, area.xMin + half.x, area.xMax - half.x);
+            point.y = Mathf.Clamp(point.y, area.yMin + half.y, area.yMax - half.y);
+            return Free(area, point, half);
+        }
+
+        // 往上和往画面中间，哪边近就挪到哪边。
+        private static Vector2 Free(Rect area, Vector2 point, Vector2 half)
+        {
+            foreach (var taken in Taken)
+            {
+                if (point.x + half.x <= taken.xMin || point.x - half.x >= taken.xMax ||
+                    point.y + half.y <= taken.yMin || point.y - half.y >= taken.yMax)
+                    continue;
+                float up = taken.yMax + half.y - point.y;
+                float side = taken.center.x < area.center.x ? taken.xMax + half.x - point.x : taken.xMin - half.x - point.x;
+                if (up <= Mathf.Abs(side))
+                    point.y += up;
+                else
+                    point.x += side;
+            }
+            return point;
+        }
+
+        private static void Measure(RectTransform view)
+        {
+            Rect left = default, right = default;
+            Cover(view, _screen.RatStatusPanel, ref left);
+            Cover(view, _screen.HungerBar.transform.parent, ref left);
+            Cover(view, _screen.SprintBar.transform.parent, ref left);
+            if (_root && _root.gameObject.activeInHierarchy)
+                foreach (RectTransform row in _root)
+                {
+                    Cover(view, row, ref left);
+                    Cover(view, row.Find("Keycap"), ref left);
+                }
+            foreach (var row in _screen.InteractElements)
+            {
+                Cover(view, row.InteractText.transform, ref right);
+                Cover(view, row.ControlText.transform.parent, ref right);
+            }
+            (Taken[0], Taken[1]) = (left, right);
+        }
+
+        private static void Cover(RectTransform view, Transform part, ref Rect area)
+        {
+            if (!part || !part.gameObject.activeInHierarchy)
+                return;
+            ((RectTransform)part).GetWorldCorners(Corners);
+            Vector2 min = view.InverseTransformPoint(Corners[0]), max = view.InverseTransformPoint(Corners[2]);
+            // 状态行的框比字宽得多，只算有字的那一段。
+            if (part.TryGetComponent<TextMeshProUGUI>(out var text) && text.alignment == TextAlignmentOptions.Left)
+                max.x = min.x + Mathf.Min(max.x - min.x, text.preferredWidth * part.lossyScale.x / view.lossyScale.x);
+            area = area.size == Vector2.zero ? Rect.MinMaxRect(min.x, min.y, max.x, max.y) :
+                Rect.MinMaxRect(Mathf.Min(area.xMin, min.x), Mathf.Min(area.yMin, min.y), Mathf.Max(area.xMax, max.x), Mathf.Max(area.yMax, max.y));
         }
     }
 
@@ -194,47 +289,41 @@ internal static partial class NativeHud
             return null;
         var point = new Vector3(cast.X, cast.Y, cast.Z);
         if (hunt)
-            return ReportPoint(screen, point, $"ratlab-hunt-{cast.Actor}-{Time.frameCount}", left, sound: HuntSound);
+            return ReportPoint(screen, cast.Actor, point, $"ratlab-hunt-{cast.Actor}-{Time.frameCount}", left);
 
-        // 监听首个命中可能先于本帧的监听状态到达。一次敲锅只响一次，后续位置与内鬼报点静默。
-        bool current = LocalView.TryGetState(chef, out var state);
-        left = Mathf.Min(left, current && state.Style == ChefStyle.Shepherd ? ShepherdJump.MarkerSeconds : EchoChef.MarkerSeconds);
-        if (current && state.Style == ChefStyle.Listen &&
-            state.Cue is Cue.Windup or Cue.Listening or Cue.Heard && _heardSequence != state.Sequence)
-        {
-            _heardSequence = state.Sequence;
-            return ReportPoint(screen, point, $"ratlab-echo-{cast.Actor}-{state.Sequence}", left, sound: true);
-        }
-        var marker = ReportPoint(screen, point, $"ratlab-echo-{cast.Actor}", left, sound: false);
+        // 监听首个命中可能先于本帧的监听状态到达。
+        bool shepherd = LocalView.TryGetState(chef, out var state) && state.Style == ChefStyle.Shepherd;
+        var marker = ReportPoint(screen, cast.Actor, point, $"ratlab-echo-{cast.Actor}",
+            Mathf.Min(left, shepherd ? ShepherdJump.MarkerSeconds : EchoChef.MarkerSeconds));
         ChefMovement.Report(marker, cast);
         return marker;
     }
 
-#if RATLAB_PRACTICE
-    private const bool HuntSound = false;
-#else
-    private const bool HuntSound = true;
-#endif
+    // 鼠的位置用六成大小的叹号，不响也不跳，越旧越淡。同一只鼠只留一个，新的位置顶掉旧的。
+    private const float SmallMark = .6f;
+    private static readonly Dictionary<ulong, AlertMessageElement> Spotted = new();
+    private static Transform _small;
 
-    private static AlertMessageElement ReportPoint(GameScreen screen, Vector3 point, string id, float seconds, bool sound)
+    private static AlertMessageElement ReportPoint(GameScreen screen, ulong rat, Vector3 point, string id, float seconds)
     {
-        var marker = sound ? Alert(screen, point, id, seconds) : NewPoint(screen, id);
-        if (!sound)
+        if (Spotted.TryGetValue(rat, out var old))
+            HudArt.DestroyOwned(old);
+        // 原版每帧改写标记自己的缩放，所以缩小套在外面一层上。
+        if (!_small)
         {
-            marker.WorldPos = point;
-            marker.MaxTime = seconds;
+            _small = new GameObject("RatLab Small marks", typeof(RectTransform)).transform;
+            _small.SetParent(screen.AlertMessageParent, false);
+            _small.localScale = Vector3.one * SmallMark;
         }
-        Fade(marker);
-        return marker;
-    }
-
-    // 鼠刚才在这儿，现在可能走了，叹号越旧越淡。续时的旧标记接着淡，不会亮回来。
-    private static void Fade(AlertMessageElement marker)
-    {
-        if (!marker)
-            return;
+        var marker = Spotted[rat] = NewPoint(screen, id);
+        marker.transform.SetParent(_small, false);
+        marker.WorldPos = point;
+        marker.MaxTime = seconds;
+        marker.SetAngle = false;
+        marker.ShakeTime = float.MaxValue;
         foreach (var layer in marker.GetComponentsInChildren<Graphic>(true))
-            layer.CrossFadeAlpha(.32f, marker.MaxTime, false);
+            layer.CrossFadeAlpha(.32f, seconds, false);
+        return marker;
     }
 
     // 放逐者的圈亮着时，所有人看到原版感叹号，并在圈的位置听到原版提示音。感叹号怎么立在地上见 AimFx.Stand。
@@ -276,9 +365,19 @@ internal static partial class NativeHud
 
     private static void MarkSound(in Frame state, float signal)
     {
-        // 第二声首个位置随命中帧到达。原版碰到同名标记只重置计时。
-        string id = $"ratlab-{_screen.GetInstanceID()}-{state.Sequence}-{(int)state.Cue}";
-        ReportPoint(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, EchoChef.MarkerSeconds), sound: true);
+        // 第二声首个位置随命中帧到达，帧里没有编号，按最近的鼠认。
+        var point = new Vector3(state.X, state.Y, state.Z);
+        ulong nearest = 0;
+        float shortest = float.PositiveInfinity;
+        foreach (var rat in GameManager.instance.RatControllers)
+        {
+            if (!rat || !rat.CharacterController)
+                continue;
+            float distance = (rat.CharacterController.transform.position - point).sqrMagnitude;
+            if (distance < shortest)
+                (nearest, shortest) = (rat.NetworkObjectId, distance);
+        }
+        ReportPoint(_screen, nearest, point, $"ratlab-echo-{nearest}", Mathf.Min(signal, EchoChef.MarkerSeconds));
     }
 }
 

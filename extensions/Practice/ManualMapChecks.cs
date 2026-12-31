@@ -1,6 +1,7 @@
 using System.Linq;
 using RatLab.Rooms;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,12 +9,42 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    // 每张图都可能抽到全部任务。实物要在场、脚下有地面、没被新墙埋住；能否走到由各图的走线检查负责。
+    private static void ManualMapTasks()
+    {
+        var stations = Object.FindObjectsByType<NetworkBehaviour>(FindObjectsSortMode.None).OfType<IGameGoalObject>()
+            .ToLookup(s => s.GameGoal, s => (NetworkBehaviour)s);
+        var goals = GameManager.instance.GetPickableGoals();
+        int placed = 0;
+        foreach (var goal in goals)
+        {
+            bool ok = stations[goal].Any();
+            foreach (var station in stations[goal])
+            {
+                // 吹蜡烛由一个不带碰撞的总管记分，只能核对总管在场。
+                var shapes = station.GetComponentsInChildren<Collider>().Where(c => c.enabled).ToArray();
+                var center = shapes.Length == 0 ? station.transform.position : shapes[0].bounds.center;
+                bool floor = shapes.Length == 0 || Physics.RaycastAll(center, Vector3.down, 6, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore).Any(h => !h.rigidbody && !h.transform.IsChildOf(station.transform));
+                var wall = shapes.Length == 0 ? null : Physics.OverlapSphere(center, .01f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore).FirstOrDefault(c => !c.transform.IsChildOf(station.transform) &&
+                        c.GetComponentsInParent<Transform>().Any(t => t.name.StartsWith("RatLab")));
+                ok &= station.IsSpawned && station.gameObject.activeInHierarchy && floor && !wall;
+                Room.Trace($"Task {goal} {station.name} at={center:F2} shapes={shapes.Length} spawned={station.IsSpawned} floor={floor} wall={wall?.name}");
+            }
+            if (ok)
+                placed++;
+        }
+        Check($"map task points placed {placed}/{goals.Count}", goals.Count > 0 && placed == goals.Count);
+    }
+
     // 直达与选课共用实物检查。复位后连停用的场景根也不应残留。
     private static void ManualMapFixtures(int layout)
     {
         var roots = SceneManager.GetActiveScene().GetRootGameObjects();
         var variants = roots.Where(o => o && o.name is NativeStormCycle.RootName
-            or NativeMirrorHall.RootName or NativeFloodedBistro.RootName or NativeClosingTime.RootName).ToArray();
+            or NativeMirrorHall.RootName or NativeFloodedBistro.RootName or NativeClosingTime.RootName
+            or NativeUnfinishedDiner.RootName).ToArray();
         var table = GameObject.Find("ReadyTable (6)");
         var ink = GameObject.Find("Minimap/RatLab · Floor plan");
         if (layout == 0)
@@ -68,6 +99,13 @@ internal static partial class RoomChecks
                 Check("closing time combines the open kitchen and moving furniture",
                     NativeOpenKitchen.Active && NativeClosingTime.Active && Solid(Group(NativeClosingTime.TableGroupName)) &&
                     Solid(Group(NativeClosingTime.ChairGroupName)) && Solid(Group(NativeClosingTime.RampGroupName)));
+                break;
+            case 24:
+                Check("unfinished diner draws its crack without collision and splits the furniture in two",
+                    NativeUnfinishedDiner.Active && Visible(Group(NativeUnfinishedDiner.CrackName)) &&
+                    !root.GetComponentInChildren<Collider>(true) && NativeUnfinishedDiner.Count(true) > 0 &&
+                    NativeUnfinishedDiner.Count(false) > 0 &&
+                    table && Near(table.transform.position, new Vector3(7.805f, 1.13f, 7.4f)));
                 break;
         }
     }

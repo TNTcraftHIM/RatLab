@@ -13,6 +13,7 @@
     <Compile Include="../RatLab.Rooms/RoomStations.cs;../RatLab.Rooms/RoomProps.cs;../RatLab.Rooms/RoomFurnishings.cs" />
     <Reference Include="$(Managed)/Unity.RenderPipelines.HighDefinition.Runtime.dll;$(Managed)/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
     <Compile Include="$(GameSource)/RatLab.API/Capture.cs" />
+    <Compile Include="$(GameSource)/RatLab.API/FadedLit.cs" />
     <Compile Include="$(GameSource)/RatLab.API/TextTable.cs" />
     <Compile Include="$(GameSource)/RatLab.API/TextTable.Font.cs" />
     <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/*.tsv" Exclude="$(GameSource)/RatLab.Advanced/Text/settings.tsv" LogicalName="RatLab.%(Filename).tsv" />

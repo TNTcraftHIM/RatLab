@@ -46,7 +46,7 @@ internal static class RestaurantMap
     internal static bool LongTableMoved => Layout is 2 or 3 or 4 or 5;
     internal static bool IslandMoved => Layout is 13 or 16;
     internal static bool EastRamp => Layout is 15 or 16;
-    // 没有加点位限制的布局：8、11、12、17、21、22、23。新布局先按 docs/slot-review.md 走一遍，再写进上面的条件或这一行。
+    // 没有加点位限制的布局：8、11、12、17、21、22、23、24。新布局先按 docs/slot-review.md 走一遍，再写进上面的条件或这一行。
 
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {

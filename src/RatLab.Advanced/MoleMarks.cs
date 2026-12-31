@@ -45,10 +45,8 @@ internal static partial class NativeHud
             if (shown.Actor == cast.Actor)
                 return;
 
-        var pin = NewPoint(screen, "ratlab-mole-" + cast.Actor);
-        pin.WorldPos = new Vector3(cast.X, cast.Y, cast.Z);
-        pin.MaxTime = Mathf.Min((float)(cast.Start - now), ShepherdJump.MarkerSeconds);
-        Fade(pin);
+        var pin = ReportPoint(screen, cast.Actor, new Vector3(cast.X, cast.Y, cast.Z), "ratlab-mole-" + cast.Actor,
+            Mathf.Min((float)(cast.Start - now), ShepherdJump.MarkerSeconds));
         MoleMarks.Add((cast.Actor, pin));
         _moleResult = MoleRole.Text.Format("mole.reported", MoleMarks.Count);
         Say(_moleResult, Left(cast.Start, now));
