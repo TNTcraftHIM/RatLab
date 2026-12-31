@@ -127,7 +127,7 @@ internal static class CloakGuard
             ChefController chef => !Duel.Contains(chef) && !Duel.Stunned(chef) &&
                 !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)) &&
                 // 召回先到房主时，旧拾取和抱鼠请求仍以为空手。装弹等持枪交互照常。
-                !((grab || pickUp) && chef.IsServer && Plugin.Active && ChefSkills.Gunslinger && DuelGun.Held(chef)),
+                !((grab || pickUp) && chef.IsServer && Plugin.Active && ChefSkills.HasGunslinger && DuelGun.Held(chef)),
             // 物品交接另由 PropPickup 核对双方。这里拒绝已发出的读条与点按。
             RatController rat when !pickUp && PropInteraction.Blocked(rat) => false,
             RatController rat => !Duel.Contains(rat) && !Puppet.IsShell(rat) && !RatStatus.Restrained(rat),

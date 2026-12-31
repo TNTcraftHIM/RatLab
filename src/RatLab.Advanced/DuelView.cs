@@ -10,6 +10,19 @@ internal static class DuelView
     internal static DuelState State { get; private set; }
     private static PlayerController _body;
     private static Quaternion _homeLook;
+    private static bool _signed;
+
+    // 首份个人帧先于本局数值到达，拿到数值再按同步后的时限画倒计时圈。
+    private static void ShowSigns()
+    {
+        if (!Gunslinger.HasNumbers)
+            return;
+        _signed = true;
+        AwaySign.Show(State.Chef, new Vector3(State.ChefX, State.ChefY, State.ChefZ), State.ChefYaw,
+            State.Until, Gunslinger.Seconds, "style.gunslinger");
+        AwaySign.Show(State.Rat, new Vector3(State.RatX, State.RatY, State.RatZ), State.RatYaw,
+            State.Until, Gunslinger.Seconds, "style.gunslinger");
+    }
 
     internal static void Receive(DuelState state, ulong actor)
     {
@@ -25,10 +38,7 @@ internal static class DuelView
             return;
 
         // 模型或控制权可能晚于首帧。后续帧补齐，但剩余弹量变化不能重置玩家的位置和朝向。
-        AwaySign.Show(state.Chef, new Vector3(state.ChefX, state.ChefY, state.ChefZ), state.ChefYaw,
-            state.Until, DuelState.Seconds, "style.gunslinger");
-        AwaySign.Show(state.Rat, new Vector3(state.RatX, state.RatY, state.RatZ), state.RatYaw,
-            state.Until, DuelState.Seconds, "style.gunslinger");
+        ShowSigns();
         if (_body is not null || (actor != state.Chef && actor != state.Rat))
             return;
         var player = GameManager.instance.GetControlledPlayerController();
@@ -55,6 +65,8 @@ internal static class DuelView
     {
         if (!currentRound || GameManager.instance.NetworkManager.ServerTime.Time >= State.Until)
             Clear();
+        else if (!_signed && State.Phase == DuelPhase.Active)
+            ShowSigns();
     }
 
     internal static void Clear()
@@ -70,6 +82,7 @@ internal static class DuelView
     {
         var player = _body;
         _body = null;
+        _signed = false;
         try
         {
             // 只送回实际进场的那具身体。掉线、复活或换局后的新对象即使复用了编号也不挪动。

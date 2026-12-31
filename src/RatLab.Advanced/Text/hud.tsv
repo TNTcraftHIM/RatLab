@@ -22,8 +22,6 @@ wildcard.gap	空档	No skill
 wildcard.switch	自动	Auto
 meter.caged	笼内不能用	Not while caged
 meter.cooldown	冷却 {0} 秒	Cooldown {0}s
-meter.gun-wait	召回冷却 {0} 秒	Recall in {0}s
-meter.duel-wait	决斗冷却 {0} 秒	Duel in {0}s
 meter.ready	就绪	Ready
 meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
@@ -38,8 +36,6 @@ struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.wait	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
 struggle.escape	连按 {0} 挣扎，还差 {1} 次挣脱	Keep tapping {0} to break free · {1} left
 struggle.finish	再按一次 {0} 挣扎，再按 {1} 次挣脱	Tap {0} once to struggle, then {1} times to break free.
-action.duel	发起决斗	Duel
-action.gun-recall	召回枪	Recall gun
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
 orders.card-watch	先看，别按	Watch only
 orders.card-recall	凭记忆依次按	Repeat from memory
@@ -51,21 +47,7 @@ orders.card-late	慢了，重试这步	Too slow · Try again
 orders.card-time	剩 {0} 秒	{0}s left
 orders.card-mistakes	失误 {0}/{1} · 每次扣 {2}% 饱食度 · 超时算一次	Mistakes {0}/{1} · −{2}% Fullness each · Timeout adds one
 orders.card-return	挑战结束，等待回场	Done · Waiting to return
-duel.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
-duel.recall	枪没人拿着才能召回 · 冷却 {0} 秒	Recall works only if no one holds the gun · {0}s cooldown
-duel.aim	发激光，沾到鼠就决斗，枪里没子弹也行	Fire a laser. Any rat it touches is pulled into a duel, even with an empty gun.
 duel.miss	没射中鼠，可再试	Missed. Try again.
-duel.active	决斗 · {0:F1} 秒 · 剩 {1} 发	Duel · {0:F1}s · Ammo {1}
-duel.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
-duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	You're faster! Use cover until the chef runs out of time or ammo.
-duel.wait	等待决斗结果	Waiting for the result
-duel.back	已回到原地	Back where you started
-duel.win	打中了！得 {0} 发子弹	Hit! You get {0} bullets.
-duel.hit	中枪了！厨师得 {0} 发子弹	Hit! Chef gets {0} bullets.
-duel.empty	决斗弹用完了 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Out of duel shots · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
-duel.timeout	时间到 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Time's up · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
-duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
-duel.cancelled	决斗取消	Duel cancelled
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
 hunt.tier	笼内 {0} 只鼠	{0} caged
 hunt.tier-capped	笼内 {0} 只鼠（按 3 只计）	{0} caged (only 3 count)
@@ -180,5 +162,4 @@ meter.recharge-wait	{0} 秒后回充 · 还需 {1} 秒可用	Recharge starts in 
 meter.wait	回充中 · 还需 {0} 秒可用	Recharging · Ready in {0}s
 wildcard.idle	空档 · 暂时没有技能	No skill until the next switch.
 spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	Once out, your body is purple. Teal corpses can be possessed.
-duel.recall-held	枪被人拿着，放下才能召回	Gun in use. Recall it later.
 trap.source	鼠夹	Trap

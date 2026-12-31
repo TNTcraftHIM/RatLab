@@ -47,31 +47,29 @@ internal static partial class Scenarios
             var scarecrow = Registered("Scarecrow").Words;
             var shepherd = Registered("Shepherd").Words;
             var mole = Registered("Mole").Words;
+            var duel = Registered("Gunslinger").Words;
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && mole["mole"] == "Mole" &&
                 Registered("Fighter").Words["fighter"] == "Brawler" && Registered("Hunter").Words["hunter"] == "Hunter" &&
                 scarecrow["scarecrow"] == "Warden" &&
                 scarecrow["scarecrow.card"].Contains("Robot chef") && scarecrow["scarecrow.action"] == "Send robot chef" &&
                 Registered("Cloak").Words["cloak"] == "Phantom" && shepherd["shepherd"] == "Shepherd" &&
-                names["style.gunslinger"] == "Gunslinger" && exile["exile"] == "Exiler",
+                duel["gunslinger"] == "Gunslinger" && exile["exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
             var intro = new TextTable(_advanced.GetType(), "intro");
-            var choice = new TextTable(_advanced.GetType(), "choice");
             Require(exile["exile.card"].Contains("Banish") && exile["exile.action"] == "Banish" &&
                 exile["exile.use"].Contains("{key}") && exile["exile.use"].Contains("{time}s"),
                 "English uses the current Exiler binding");
-            Require(choice["style.gunslinger"].Contains("Recall") && hud["action.gun-recall"] == "Recall gun" &&
-                choice["style.gunslinger"].Contains("bullets") && hud.Format("duel.recall", 105).Contains("105s") &&
-                hud["duel.recall-held"].Contains("in use") && hud["duel.recall-held"].Contains("later") &&
-                intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("Shift") &&
-                intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("recall") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("Fire") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("stunned for 2.7s") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("2 bullets") &&
-                hud.Format("duel.active", 16, 5).Contains("Ammo 5") &&
-                hud.Format("duel.timeout", 3).Contains("Stunned for 3s") &&
-                hud.Format("duel.empty", 3).Contains("Gun dropped, ammo unchanged") &&
-                hud.Format("duel.escape", 2.6).Contains("stunned for 2.6s") && hud.Format("duel.win", 2).Contains("2 bullets") &&
-                hud.Format("duel.hit", 2).Contains("2 bullets"),
+            Require(duel["gunslinger.card"].Contains("Recall") && duel["gunslinger.recall-action"] == "Recall gun" &&
+                duel["gunslinger.card"].Contains("bullets") && duel["gunslinger.recall"].Contains("{recall-cooldown}s") &&
+                duel["gunslinger.recall-held"].Contains("in use") && duel["gunslinger.recall-held"].Contains("later") &&
+                duel["gunslinger.use"].Contains("{key}") && duel["gunslinger.use"].Contains("recall") &&
+                duel["gunslinger.tip"].Contains("{Interact_LMB}") && duel["gunslinger.tip"].Contains("stunned for {stun}s") &&
+                duel["gunslinger.tip"].Contains("2 bullets") &&
+                duel.Format("gunslinger.active", 16, 5).Contains("Ammo 5") &&
+                duel.Format("gunslinger.timeout", 3).Contains("Stunned for 3s") &&
+                duel.Format("gunslinger.empty", 3).Contains("Gun dropped, ammo unchanged") &&
+                duel.Format("gunslinger.escape", 2.6).Contains("stunned for 2.6s") && duel.Format("gunslinger.win", 2).Contains("2 bullets") &&
+                duel.Format("gunslinger.hit", 2).Contains("2 bullets"),
                 "English describes the two bindings, the remaining duel shots, the stun and the real reward");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
                 shepherd["shepherd.vacant"].Contains("recruit another") && hud["round.recruited"].Contains("Mole recruited") &&
@@ -99,18 +97,16 @@ internal static partial class Scenarios
                 exile["exile.use"].Contains("{key}") && exile["exile.use"].Contains("{time} 秒") &&
                 exile["exile.action"] == "放逐",
                 "the same Exiler controls follow the language change");
-            Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("召回") &&
-                choice["style.gunslinger"].Contains("普通子弹") && hud["duel.recall-held"].Contains("放下才能召回") &&
-                hud["action.gun-recall"] == "召回枪" && hud.Format("duel.recall", 105).Contains("105 秒") &&
-                intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
-                intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("空手") &&
-                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud.Format("duel.win", 2).Contains("2 发子弹") &&
-                hud.Format("duel.hit", 2).Contains("2 发子弹") &&
-                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("掉枪并眩晕 2.7 秒") &&
-                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("2 发普通子弹") &&
-                hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
-                hud.Format("duel.empty", 3).Contains("枪已掉落，普通子弹不变") &&
-                hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("可再试"),
+            Require(duel["gunslinger"] == "枪手" && duel["gunslinger.card"].Contains("召回") &&
+                duel["gunslinger.card"].Contains("普通子弹") && duel["gunslinger.recall-held"].Contains("放下才能召回") &&
+                duel["gunslinger.recall-action"] == "召回枪" && duel["gunslinger.recall"].Contains("{recall-cooldown} 秒") &&
+                duel["gunslinger.use"].Contains("{key}") && duel["gunslinger.use"].Contains("空手") &&
+                duel.Format("gunslinger.active", 16, 5).Contains("剩 5 发") && duel.Format("gunslinger.win", 2).Contains("2 发子弹") &&
+                duel.Format("gunslinger.hit", 2).Contains("2 发子弹") &&
+                duel["gunslinger.tip"].Contains("掉枪并眩晕 {stun} 秒") && duel["gunslinger.tip"].Contains("2 发普通子弹") &&
+                duel.Format("gunslinger.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
+                duel.Format("gunslinger.empty", 3).Contains("枪已掉落，普通子弹不变") &&
+                duel.Format("gunslinger.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("可再试"),
                 "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
             Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒",
                 "the task countdown uses the local language and remaining seconds");
@@ -265,13 +261,14 @@ internal static partial class Scenarios
         // Wildcard borrows the current skill's action, or job.gap, and supplies its own tip.
         CheckLine("job.gap");
 
-        var duel = intro.Format("style.gunslinger", "[Skill]", "[Use]", 16, 5);
-        Require(duel.Contains(chinese ? "16 秒" : "16s") && duel.Contains(chinese ? "5 发" : "ammo 5") &&
-            !duel.Contains("[Use]"), "the Gunslinger sees the duel duration and separate ammunition before shooting");
+        var duel = Registered("Gunslinger").Words;
+        string use = duel["gunslinger.use"];
+        Require(use.Contains(chinese ? "{time} 秒" : "{time}s") && use.Contains(chinese ? "{shots} 发" : "ammo {shots}") &&
+            !use.Contains("{Interact_LMB}"), "the Gunslinger sees the duel duration and separate ammunition before shooting");
         var exile = Registered("Exile").Words;
         string laser = chinese ? "激光" : "laser", ring = chinese ? "圈" : "ring";
-        Require(hud["duel.aim"].Contains(laser) && duel.Contains(laser) &&
-            hud.Format("duel.shoot", "[Fire]").Contains(chinese ? "对准鼠按 [Fire]" : "Aim at the rat and press [Fire]"),
+        Require(duel["gunslinger.aim"].Contains(laser) && use.Contains(laser) &&
+            duel.Format("gunslinger.shoot", "[Fire]").Contains(chinese ? "对准鼠按 [Fire]" : "Aim at the rat and press [Fire]"),
             "the Gunslinger is told about the laser, and actual shooting still asks for the crosshair on the rat");
         Require(exile["exile.aim"].Contains(ring) && exile["exile.use"].Contains(ring),
             "the Exiler drops a ring instead of picking a rat");
@@ -520,21 +517,21 @@ internal static partial class Scenarios
         Require(Skill("exile.time").Value == 30 && Skill("exile.cost").Value == 20,
             "resetting the Exiler entry restores its registered defaults");
         Pick("Gunslinger");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 1.5)) &&
+        string gunNote = Registered("Gunslinger").Words["gunslinger.note"];
+        Require(UiProbe.Notes.Contains(gunNote) &&
             UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3 &&
             UiProbe.Steps["Stun on loss (s)"] == 15 && UiProbe.Scales["Stun on loss (s)"] == 10 &&
             UiProbe.Steps["Gun recall cooldown (s)"] == 90 && Draw("Gun recall cooldown (s)+") &&
-            Skill(nameof(Tuning.GunRecallCd)).Value == 91 &&
+            Skill("gunslinger.recall-cooldown").Value == 91 &&
             Draw("Duel time limit (s)+") && Draw("Duel shots+") && Draw("Stun on loss (s)-"),
             "the English Gunslinger pane edits recall, duel time, shots and fractional stun");
         Draw();
-        Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 11, 4, 1.4)) &&
-            UiProbe.Notes.Any(note => note.Contains("4 in 11s") && note.Contains("stunned for 1.4s")),
-            "the English Gunslinger note refreshes with the edited duel time, shots and stun");
+        Require(UiProbe.Steps["Duel time limit (s)"] == 11 && UiProbe.Steps["Duel shots"] == 4 && UiProbe.Steps["Stun on loss (s)"] == 14,
+            "the English Gunslinger pane shows the edited duel time, shots and stun");
         ResetEntry();
         Require(UiProbe.Steps["Gun recall cooldown (s)"] == 90 && UiProbe.Steps["Stun on loss (s)"] == 15 &&
-            UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 1.5)),
-            "resetting Gunslinger restores all four timers and the preview note");
+            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3,
+            "resetting Gunslinger restores all four numbers");
         Pick("Echo");
         var echoWords = Registered("Listen").Words;
         Require(UiProbe.Notes.Contains(echoWords["listen.note"]) && UiProbe.Steps[echoWords["listen.warning"]] == 5 &&

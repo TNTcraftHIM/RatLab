@@ -1,5 +1,4 @@
 ratlab.advanced	Chef	Breath
-ratlab.advanced	Chef	Gunslinger
 ratlab.advanced	Chef	QuickCarry
 ratlab.advanced	Match	CageCheck
 ratlab.advanced	Match	CageHunger
@@ -33,10 +32,6 @@ ratlab.advanced	Skills	CageCd
 ratlab.advanced	Skills	ChefCd
 ratlab.advanced	Skills	ChefLargeCd
 ratlab.advanced	Skills	ChefMidCd
-ratlab.advanced	Skills	DuelSeconds
-ratlab.advanced	Skills	DuelShots
-ratlab.advanced	Skills	DuelStunTenths
-ratlab.advanced	Skills	GunRecallCd
 ratlab.advanced	Skills	PuppetCd
 ratlab.advanced	Skills	PuppetCost
 ratlab.advanced	Skills	PuppetDrainTenths
@@ -84,6 +79,11 @@ ratlab.advanced	glider	glide-drop
 ratlab.advanced	glider	glide-speed
 ratlab.advanced	glider	glide-sprint
 ratlab.advanced	glider	kick-cost
+ratlab.advanced	gunslinger	Enabled
+ratlab.advanced	gunslinger	recall-cooldown
+ratlab.advanced	gunslinger	shots
+ratlab.advanced	gunslinger	stun
+ratlab.advanced	gunslinger	time
 ratlab.advanced	hunter	Enabled
 ratlab.advanced	hunter	interval
 ratlab.advanced	hunter	marker

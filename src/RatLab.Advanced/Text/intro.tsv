@@ -8,5 +8,3 @@ job.puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或�
 job.gap	现在没有技能，先做任务或救队友。没有可借的技能时，整局都抽空	No skill now. Do tasks or free teammates. If no skills are available, every draw is blank.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.
 style.none.tip	留意任务声，拦住前来救援的鼠	Listen for tasks and intercept rescuers.
-style.gunslinger	空手按 {0} 召回枪。持枪按 {0} 发激光，沾到鼠就决斗，{2} 秒内有 {3} 发决斗弹	Empty-handed, {0} recalls the gun. With it, {0} fires a laser. Touch a rat to duel ({2}s, ammo {3}).
-style.gunslinger.tip	决斗中按 {1} 开枪。打中赢 {3} 发普通子弹，打空或超时就掉枪并眩晕 {2:0.#} 秒	Press {1} to fire. A hit wins {3} bullets. Out of shots or time, you drop the gun, stunned for {2:0.#}s.

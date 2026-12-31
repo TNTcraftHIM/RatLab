@@ -83,18 +83,6 @@ internal sealed class SkillOptions
                 _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
         };
 
-        _chefs[ChefStyle.Gunslinger] = new[]
-        {
-            Bind(nameof(Tuning.DuelSeconds), "skill.duel-time",
-                _values.DuelSeconds, SkillRanges.DuelSeconds, n => _values.DuelSeconds = n),
-            Bind(nameof(Tuning.DuelShots), "skill.duel-shots",
-                _values.DuelShots, SkillRanges.DuelShots, n => _values.DuelShots = n),
-            Bind(nameof(Tuning.DuelStunTenths), "skill.duel-stun",
-                _values.DuelStunTenths, SkillRanges.DuelStunTenths, n => _values.DuelStunTenths = n, 10),
-            Bind(nameof(Tuning.GunRecallCd), "skill.gun-recall-cd",
-                _values.GunRecallCd, SkillRanges.GunRecallCd, n => _values.GunRecallCd = n)
-        };
-
         _cooldowns = new[]
         {
             Bind(nameof(Tuning.ChefCd), "skill.chef-cd",
@@ -138,12 +126,7 @@ internal sealed class SkillOptions
 
     internal void Chef(Panel panel, ChefStyle style)
     {
-        string key = Words.ChefNoteKey(style);
-        panel.Note(style switch
-        {
-            ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),
-            _ => Text.Label(key)
-        });
+        panel.Note(Text.Label(Words.ChefNoteKey(style)));
         Page(panel, _chefs[style]);
     }
 

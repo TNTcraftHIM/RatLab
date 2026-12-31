@@ -362,7 +362,7 @@ internal static partial class Session
             case Message.Send:
                 reader.ReadValueSafe(out ulong role);
                 reader.ReadByteSafe(out byte code);
-                OnSend(sender, role, code, Rest(reader));
+                Inbox?.OnSend(sender, role, code, Rest(reader));
                 break;
             case Message.Sight:
                 reader.ReadValueSafe(out ScoutSignal signal);
@@ -543,7 +543,7 @@ internal static partial class Session
         frame.Energy is >= 0 and < float.PositiveInfinity &&
         frame.Wait >= 0 && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame, tuning, roles) &&
         (frame.Style == ChefStyle.None || RoleKeys.Of(frame.Style) != 0) &&
-        (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame, tuning) && ValidExile(frame) &&
+        (frame.Style != ChefStyle.Gambler || frame.Job == Job.Chef) && ValidDuel(frame) && ValidExile(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
         (frame.Style != ChefStyle.Shepherd || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
@@ -552,10 +552,9 @@ internal static partial class Session
         frame.BoostUntil >= 0 && ValidTime(frame.HuntUntil) &&
         frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or 0 or TrapSignal.Injury;
 
-    private static bool ValidDuel(in Frame frame, in Tuning tuning)
+    private static bool ValidDuel(in Frame frame)
     {
-        // 首帧通过校验后才会安装本局参数，不能用接收端旧的弹数上限。
-        if (!frame.Duel.ValidFor(tuning.DuelShots))
+        if (!frame.Duel.Valid)
             return false;
         if (frame.Style == ChefStyle.Gunslinger
             ? frame.Job != Job.Chef || !ValidTime(frame.GunRecallUntil)

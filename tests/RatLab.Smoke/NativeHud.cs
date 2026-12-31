@@ -57,6 +57,7 @@ internal static class NativeHud
     }
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
+    internal static void Pulse(bool ready) => UiProbe.Chimes += ready ? 1 : 0;
     internal static void AnalysisStarted() => UiProbe.Analyses++;
     internal static AlertMessageElement HuntMarker(Cast cast)
     {
@@ -113,6 +114,7 @@ internal static class NativeHud
         UiProbe.Gliding = Movement.Gliding;
         UiProbe.WispMeter = state.Job == Job.Wisp && actor is RatController rat ? Wisp.Opacity(rat) : -1f;
         UiProbe.Style = (int)state.Style;
+        UiProbe.Bar = (RoleRuntime.View.Status, RoleRuntime.View.BlockedBy, RoleRuntime.View.Hint, RoleRuntime.View.Fill);
         UiProbe.TaskProgress = state.TaskProgress;
         UiProbe.Energy = state.Energy;
         UiProbe.Wait = state.Wait;

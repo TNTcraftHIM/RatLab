@@ -120,7 +120,7 @@ internal static partial class RoomChecks
             Rat = rat.NetworkObjectId,
             Gun = ulong.MaxValue,
             Until = ServerNow + seconds,
-            Ammo = DuelState.Shots,
+            Ammo = Gunslinger.Rounds,
             ChefX = cook.position.x,
             ChefY = cook.position.y,
             ChefZ = cook.position.z,

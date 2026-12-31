@@ -27,7 +27,7 @@ internal static partial class NativeHud
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool OrdinaryHalf, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Unavailable, bool Interacting,
-        bool GunRecall, double JumpUntil, string Taunt) _lastSkill;
+        double JumpUntil, string Taunt) _lastSkill;
     private static SlicedFilledImage _struggleBar;
     private static Image _struggleTrack;
     private static Color _trackColor;
@@ -39,7 +39,8 @@ internal static partial class NativeHud
     private static string _watchingHint;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
-    private static float _pop, _denied, _until, _nextText;
+    // _cooledAt 是上一帧看到的冷却几时走完。
+    private static float _pop, _denied, _until, _nextText, _cooledAt;
     private static int _lastSequence, _heardSequence;
     private static uint _announcedRound;
     private static (uint Epoch, Job Viewer, ulong Mole) _announcedRecruit;
@@ -280,6 +281,15 @@ internal static partial class NativeHud
         _nextText = 0;
     }
 
+    // 冷却开始或走完时技能条跳一下，走完还响一声。
+    internal static void Pulse(bool ready)
+    {
+        _pop = Time.unscaledTime + .29f;
+        _nextText = 0f;
+        if (ready && AudioManager.instance)
+            AudioManager.instance.Checkbox_Check.Play();
+    }
+
     internal static void AnalysisStarted()
     {
         _nextText = 0;
@@ -478,7 +488,6 @@ internal static partial class NativeHud
         var puppet = playing && state.Job == Job.Puppeteer ? actor as RatController : null;
         bool mole = playing && state.Job == Job.Mole;
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
-        var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
@@ -488,8 +497,7 @@ internal static partial class NativeHud
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         // 放开 Ghost 的职业变成幽灵后也按同一个键。
         string control = taunt || (playing && role is { Side: RatLab.API.RoleSide.Rats, Passive: false }) ? "Taunt" :
-            canAnalyze ? UseControl :
-            gunslinger ? "Sprint" : null;
+            canAnalyze ? UseControl : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -628,10 +636,7 @@ internal static partial class NativeHud
             ScoutVision.Hide();
         ShowObjectives(scout);
 
-        // 拾取关系和冷却帧可能先后到达。按当前双手选计时，决斗的 Wait 和 Cooldown 不随拿放枪改写。
-        bool gunRecall = gunslinger && LocalView.CanRecallGun(gunslinger);
-        bool gunBlocked = gunslinger && !gunRecall && (duel != DuelPhase.None || !Duel.CanChallenge(gunslinger));
-        float wait = gunRecall ? Left(state.GunRecallUntil, server) : Mathf.Max(0f, state.Wait - age);
+        float wait = Mathf.Max(0f, state.Wait - age);
         bool charged = state.Job == Job.Medium || role?.Reserve != null;
         // 服务器截止时刻已过、收招帧尚未到达时，不能把上一帧的余量当作可用储备。
         if (role?.Reserve is { } store && state.BoostUntil > 0 && active == 0f && RoleRuntime.Sheet is { } sheet)
@@ -645,18 +650,18 @@ internal static partial class NativeHud
         else if (charged)
             state.Cooldown = Mathf.Max(0f, state.Cooldown - age);
         float grip = Mathf.Max(0f, state.GripLock - age);
-        // 厨师主技能和被抱时也能放的技能，动作提示与按键共用本帧剩余时间。召枪另计。
-        if ((chef && !gunRecall) || (tug && role != null && RoleGate.TakesTug(role)))
+        // 厨师主技能和被抱时也能放的技能，动作提示与按键共用本帧剩余时间。
+        if (chef || (tug && role != null && RoleGate.TakesTug(role)))
             state.Wait = wait;
-        bool cooling = primary && !recruited && !gunBlocked && (gunRecall ? wait > 0f : state.Wait > 0f);
+        bool cooling = primary && !recruited && state.Wait > 0f;
         if (cooling != _cooling)
         {
             _cooling = cooling;
-            _pop = now + .29f;
-            _nextText = 0f;
-            if (!cooling && !cageBlocked && !gunBlocked && gunRecall == _lastSkill.GunRecall && AudioManager.instance)
-                AudioManager.instance.Checkbox_Check.Play();
+            // 自己管冷却的职业可能没走完就先收起倒计时，枪手放下枪时就是。那不算好了，不响。一秒以内是两边时钟的出入。
+            bool early = role is { OwnCooldown: true } && now < _cooledAt - 1f;
+            Pulse(ready: !cooling && !cageBlocked && !early);
         }
+        _cooledAt = now + state.Wait;
         bool carrying = puppet && Puppet.IsActor(puppet);
         if (puppet && Puppet.IsPropActor(puppet))
         {
@@ -667,11 +672,8 @@ internal static partial class NativeHud
         if (puppet && _carrying && !carrying && puppet.HungerAmountVar.Value <= 0 && !winding && now >= _until)
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
-        bool busy = gunslinger ? gunBlocked :
-            actor is ChefController chefActor ? chefActor.IsHoldingItem :
+        bool busy = actor is ChefController chefActor ? chefActor.IsHoldingItem :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
-        bool aiming = !busy && !cooling && !gunRecall;
-        ChallengeRing.Draw(screen, aiming ? gunslinger : null);
         // 同轮报点可能标出多只鼠。只用本人帧里的传送截止时间提示一次。
         bool recruitHeld = shepherd && Shepherd.CanRecruitHeld(shepherd);
         double jumpUntil = recruited && ShepherdJump.Revealing(shepherd, state.BoostUntil) ? state.BoostUntil : 0;
@@ -686,7 +688,7 @@ internal static partial class NativeHud
         bool stunned = localRat && localRat.IsStunnedOrDead();
         bool unavailable = stunned || (localRat && RatStatus.Restrained(localRat));
         var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
-            state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, gunRecall, jumpUntil,
+            state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, jumpUntil,
             tug ? HudArt.Binding("Taunt", pathOnly: true) : null);
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak || carrying != _carrying;
         // 和房主采用相同的先后：被抱时也能放的技能先试，此刻放不成才写怎么挣扎。一次按键不能提示两个动作。
@@ -805,8 +807,7 @@ internal static partial class NativeHud
             return;
         }
         // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
-        float cooldown = gunRecall ? Tuning.Current.GunRecallCd : state.Cooldown;
-        float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
+        float ratio = state.Cooldown > 0f ? 1f - wait / state.Cooldown : 1f;
         if (puppet && (carrying || !cooling))
             ratio = puppet.HungerAmountVar.Value;
         if (charged)
@@ -823,18 +824,10 @@ internal static partial class NativeHud
         }
         if (refresh)
         {
-            string cooldownKey = !gunslinger ? "meter.cooldown" : gunRecall ? "meter.gun-wait" : "meter.duel-wait";
-            string value = cooling ? Text.Format(cooldownKey, Mathf.Max(1, Mathf.CeilToInt(wait))) : Text["meter.ready"];
+            string value = cooling ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) : Text["meter.ready"];
             if (puppet)
             {
                 DrawPuppet(puppet, carrying, cooling, active > 0, value);
-                return;
-            }
-            if (gunslinger)
-            {
-                bool ongoing = duel != DuelPhase.None;
-                _primary.Tint(SkillColor(!cooling && !busy && !ongoing));
-                DrawChallenge(busy, cooling, value, ongoing, gunRecall);
                 return;
             }
             string key = control == null ? HudArt.Binding(chef ? "Sprint" : ghost ? "Taunt" : "Jump") : null;

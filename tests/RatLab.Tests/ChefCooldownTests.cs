@@ -7,41 +7,20 @@ namespace RatLab.Tests;
 public class ChefCooldownTests
 {
     [Theory]
-    [InlineData(7, 90, 30)]
-    [InlineData(8, 30, 29)]
-    [InlineData(10, 30, 26)]
-    [InlineData(12, 180, 23)]
-    [InlineData(13, 180, 22)]
-    public void GunRecallAndDuelHaveIndependentDeadlinesAndBothResetOnANewRound(int rats, byte recall, int primary)
+    [InlineData(7, 30)]
+    [InlineData(8, 29)]
+    [InlineData(10, 26)]
+    [InlineData(12, 23)]
+    [InlineData(13, 22)]
+    public void AddedAndReducedSecondsShiftTheSameDeadlineAndANewRoundStartsReady(int rats, int primary)
     {
         const double now = 86400.125;
-        var previous = Tuning.Current;
-        try
-        {
-            Tuning.Current.GunRecallCd = recall;
-            var clock = new ChefCooldown(rats);
-            Assert.Equal(0d, clock.GunRecallUntil);
-            clock.SpendGunRecall(now);
-            Assert.True(clock.Ready(now, true));
-            Assert.Equal(now + recall, clock.GunRecallUntil);
-            clock.Spend(now + 1);
-            clock.Extend(5);
-            Assert.True(clock.Reduce(now + 1, 2));
-            Assert.Equal(primary + 3f, clock.Remaining(now + 1));
-            Assert.Equal(now + recall, clock.GunRecallUntil);
-
-            clock.Spend(now + recall - 1);
-            clock.SpendGunRecall(now + recall);
-            Assert.Equal(now + 2 * recall, clock.GunRecallUntil);
-            Assert.Equal(primary - 1f, clock.Remaining(now + recall));
-            var fresh = new ChefCooldown(rats);
-            Assert.True(fresh.Ready(now + recall, true));
-            Assert.Equal(0d, fresh.GunRecallUntil);
-        }
-        finally
-        {
-            Tuning.Current = previous;
-        }
+        var clock = new ChefCooldown(rats);
+        clock.Spend(now + 1);
+        clock.Extend(5);
+        Assert.True(clock.Reduce(now + 1, 2));
+        Assert.Equal(primary + 3f, clock.Remaining(now + 1));
+        Assert.True(new ChefCooldown(rats).Ready(now + 1, true));
     }
 
     [Theory]
@@ -203,7 +182,7 @@ public class ChefCooldownTests
         var clock = new ChefCooldown(rats);
         clock.Spend(start);
         double now = start + elapsed;
-        Assert.Equal(remaining > 0, clock.Halve(now));
+        Assert.Equal(remaining > 0, clock.Reduce(now, clock.Remaining(now) * .5f));
         Assert.Equal(remaining, clock.Remaining(now));
         if (remaining > 0)
             Assert.False(clock.Ready(now + remaining - .001, true));
