@@ -384,20 +384,22 @@ Only a successful recall starts the separate **90-second cooldown**. The host ca
 
 **Load in the restaurant.** Aim the gun at a loose bullet on the floor and follow the reload prompt.
 
-**Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default). A small ring appears around your crosshair when you can select a target. The center takes priority. At close range you can aim up to 2° off target. Aim more precisely at a distance. Walls block selection, and decoys can't be selected. Neither player can be in a timed interaction. Missing costs no cooldown. The cooldown starts when the duel begins. Wait for the cooldown and the result message to end before challenging again.
+**Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default) to fire a laser. Only you can see and hear it. The beam is about three rats wide, and touching any exposed part of a rat is enough. A rat in the center of your crosshair takes priority. Walls, furniture and other rats block the beam, and decoys don't count. On a hit, the duel and its cooldown both start as soon as the laser fades. If you miss, you see a small puff of smoke. Missing costs no cooldown, so you can fire again once the beam is gone.
+
+While the laser is ready, a thin ring around your crosshair shows how wide the beam is at the spot you're aiming at. It looks bigger up close and smaller far away. It does not tell you whether a rat is there. Neither player can be in a timed interaction. Wait for the cooldown and the result message to end before challenging again.
 
 A yellow wet-floor sign stands where each player left, with the time remaining around its icon. Others can pass through the signs but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
 
-- **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. Aim precisely. Shots follow the center of your crosshair. These shots never use your regular bullets. Unused duel shots expire.
+- **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. A shot that just misses the rat still counts, but cover blocks it. These shots never use your regular bullets. Unused duel shots expire.
 - **Rat** — You run at 3 m/s. Slip under the long prep table in the center or double back around the barrels and stacked crates on either side. Dodge every shot or run out the clock to win.
 
-A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. Duel hits do not kill rats or count toward kill achievements.
+A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **2 regular bullets**. They load directly into the gun if held. The chef's remaining duel cooldown is cut in half. Duel hits do not kill rats or count toward kill achievements.
 
 If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 1.5 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
 
 ### Exiler
 
-With empty hands, aim near a free rat and tap **Sprint** (Left Shift or RT). The same small targeting ring appears when you can select a rat. Aim within 2° up close and closer to the center at a distance. Walls block selection, and decoys can't be selected. Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
+With empty hands, aim near a free rat and tap **Sprint** (Left Shift or RT). Aim within 2° up close and closer to the center at a distance. Walls block selection, and decoys can't be selected. Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
 
 - **Gap Jump** — Press **Jump** (Space by default) to pass between the two ropes. Each collision counts as a mistake.
 - **Direction Challenge** — Release all movement keys or let the stick return to center between inputs. You can then enter the next direction immediately. In **Memory**, watch the sequence and repeat it after it disappears. In **Tempo**, follow each direction as it appears. Wrong inputs and missed beats count as mistakes.
