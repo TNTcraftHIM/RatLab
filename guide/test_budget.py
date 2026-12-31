@@ -430,18 +430,13 @@ class CatalogueTests(unittest.TestCase):
             "赌徒": {"drop", "catch"},
         })
 
-    def test_role_settings_match_the_budget_tables(self):
-        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        model = (budget.HERE.parent / "docs/ability-model.md").read_text(encoding="utf-8")
-        paths = build.settings_index()
-        for role, fields in (("塔罗师", ("TarotCooldown",)),
-                             ("赌徒", ("GambleRange", "GambleSeconds", "GambleCooldown"))):
-            for key in fields:
-                with self.subTest(setting=key):
-                    value = re.search(rf"\b{key}\s*=\s*(\d+)", tuning)[1]
-                    lo, hi = re.search(rf"\b{key}\s*=\s*new\((\d+),\s*(\d+)\)", tuning).groups()
-                    name = paths[f"[Skills] {key}"].split(" → ")[-1].removesuffix("（秒）").removesuffix("（米）")
-                    self.assertIn(f"| {role} | {name} | `{key}` | {value} | {lo}～{hi} |", model)
+    def test_role_numbers_match_the_design_tables(self):
+        design = (budget.HERE.parent / "docs/design.md").read_text(encoding="utf-8")
+        for role in budget.own_roles():
+            name = budget.own_words(role)[role][0]
+            rows = re.findall(rf"^\| {name} \| [^|]+ \| \D*([\d.]+)[^|]*\| \D*([\d.]+)～([\d.]+)", design, re.M)
+            with self.subTest(role=role):
+                self.assertCountEqual([tuple(map(float, row)) for row in rows], budget.own_ranges(role).values())
 
     def test_one_tarot_draw_has_only_one_positive_effect(self):
         draw = self.moves["tarot.draw"]
@@ -842,8 +837,6 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"{presses} 次（{presses // 2} 组）", self.moves["fighter.escape"]["trigger"])
         self.assertIn(f"眩晕 {stun:g} 秒", self.moves["gunslinger.duel"]["cost"])
         self.assertIn("原枪掉在脚边", self.moves["gunslinger.duel"]["cost"])
-        guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        self.assertIn("旧键 <code>DecoyTenths</code> 和 <code>Boost</code> 的自定义值不会迁移", guide)
 
     def test_the_guide_names_the_reset_buttons_of_the_board(self):
         guide = (budget.HERE / "template.html").read_text(encoding="utf-8")

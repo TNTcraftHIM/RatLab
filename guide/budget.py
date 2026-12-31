@@ -172,9 +172,17 @@ def own_roles():
 
 def own_numbers(name):
     """The sliders of such a role in menu order, by config key, with their defaults in the unit players read."""
-    numbers = re.findall(r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:\s*)?(\d+)([^)]*)\)', own_roles()[name][1])
-    scales = {key: re.search(r"scale:\s*(\d+)", rest) for key, _, rest in numbers}
-    return {key: int(value) / (int(scales[key][1]) if scales[key] else 1) for key, value, _ in numbers}
+    return {key: initial for key, (initial, _, _) in own_ranges(name).items()}
+
+
+def own_ranges(name):
+    """Default, minimum and maximum of each slider, by config key, in the unit players read."""
+    ranges = {}
+    for key, initial, rest in re.findall(
+            r'\bnew(?: RoleNumber)?\("([a-z0-9-]+)",\s*(?:initial:\s*)?(\d+)([^)]*)\)', own_roles()[name][1]):
+        named = {field: int(value) for field, value in re.findall(r"\b(min|max|scale):\s*(\d+)", rest)}
+        ranges[key] = tuple(int(value) / named.get("scale", 1) for value in (initial, named["min"], named["max"]))
+    return ranges
 
 
 def own_words(name):
