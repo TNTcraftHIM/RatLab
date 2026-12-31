@@ -254,6 +254,8 @@ function Assert-ManualMap([hashtable]$World, [string]$Side, [int]$Number) {
     }
     # Room 19 left with its map, so the numbers have a gap.
     $slot = [array]::IndexOf(@(18,20,21,22), $Number)
+    # Room 19 left with its map, so the numbers have a gap.
+    $slot = [array]::IndexOf(@(18,20,21,22), $Number)
     $labels = @('血月烛海','盗梦镜厅','洪灾跳板厅','打烊搬家')
     $tab = [int]$World.tab
     $pieces = [int]$World.pieces

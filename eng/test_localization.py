@@ -333,18 +333,18 @@ class LanguageTables(unittest.TestCase):
         labels = check_table((practice / "Text/catalog.tsv").read_text(encoding="utf-8-sig"))
         titles = check_table((rooms / "Text/rooms.tsv").read_text(encoding="utf-8-sig"))
         entries = re.findall(r'new PracticeEntry\("(reorder-[a-z-]+)",\s*(?:ReorderLab\.)?(\w+)\)', catalog)
-        self.assertEqual(len(entries), 20)
+        self.assertEqual(len(entries), 19)
         self.assertEqual({"goal." + key for key, _ in entries},
                          {key for key in labels if key.startswith("goal.reorder-")})
         self.assertTrue({"row.variants", "hint.variants"} <= labels)
 
-        # Choices 16–22 use the matching multiplayer room label, never a second local title.
+        # Choices 16 to 22 use the matching multiplayer room label, never a second local title.
         lab = (practice / "ReorderLab.cs").read_text(encoding="utf-8")
         numbers = {key: int(n) for key, n in re.findall(r'\b(\w+)\s*=\s*(\d+)\b', lab)}
         routes = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         shared = {int(n): key for n, key in re.findall(r'\((\d+),\s*\d+,\s*\w+,\s*"(rooms\.[a-z-]+)"\)', routes)}
         names = ["openkitchen", "anomaly", "storm", "mirror", "flooded", "closing"]
-        for number, name in enumerate(names, 16):
+        for number, name in zip((16, 17, 18, 20, 21, 22), names):
             key = "reorder-" + name
             with self.subTest(choice=number):
                 self.assertEqual(numbers[dict(entries)[key]], number)

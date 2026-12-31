@@ -1228,7 +1228,7 @@ class CatalogueTests(unittest.TestCase):
             zh, en = rooms[key]
             self.assertTrue(line.startswith(f'{number}「{zh}」（<span lang="en">{en}</span>）'), key)
             self.assertTrue(line.endswith(rooms[key + "-note"][0]), key)
-        for number, zh, en in ((18, "血月烛海", "Blood Moon"), 
+        for number, zh, en in ((18, "血月烛海", "Blood Moon"),
                                (20, "盗梦镜厅", "Mirror Hall"), (21, "洪灾跳板厅", "Flooded Bistro"),
                                (22, "打烊搬家", "Closing Time")):
             self.assertEqual(rooms[titles[number]], (zh, en))
