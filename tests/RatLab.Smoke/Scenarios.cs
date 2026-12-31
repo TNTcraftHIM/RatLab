@@ -1033,14 +1033,13 @@ internal static partial class Scenarios
 
     private static void CheckCapacity()
     {
-        OpenPage("房间与救援");
+        OpenTab("match");
         Lobby.SeatLimit = 16;
         Draw("总人数-");
         Require(Lobby.SeatLimit == 15, "shrink");
         Lobby.SeatLimit = 5;
         Draw("总人数-");
         Require(Lobby.SeatLimit == 5, "do not go below attendance");
-        BackToRules();
     }
 
     private static void CheckCageTiming()

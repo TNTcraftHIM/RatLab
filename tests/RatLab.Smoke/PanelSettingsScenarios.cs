@@ -97,118 +97,136 @@ internal static partial class Scenarios
             "the extra task pool comes first, then the shuffled sites, each followed by its own choices, then the extras");
     }
 
-    // Enter on the module home with both systems enabled. Restore that preset before the gameplay scenarios.
+    // Enter on the Match tab with both systems off. Both host and guest see the roles-off preview,
+    // the pins and the change note, while only the host receives the reset actions.
     private static void RequireBothOffNotice(TextTable text)
     {
+        Recount();
         string roles = text["host.enabled"], tasks = text["host.tasks"];
-        string note = text["home.both-off"], reset = text["page.reset"];
-        Require(!UiProbe.Toggles[roles] && !UiProbe.Toggles[tasks] && UiProbe.Notes.Contains(note) &&
-            note.Contains(roles) && note.Contains(tasks) && note.Contains(reset) &&
-            !UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.challenge"]) &&
-            !UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Buttons.Contains(reset) == !Panel.ReadOnly,
-            "the disabled preset names both switches and the host's reset action in the current language");
+        string match = BoardText["tab.match"], off = BoardText["value.off"], on = BoardText["value.on"];
+        Require(UiProbe.Tab == match && !UiProbe.Toggles[roles] && !UiProbe.Toggles[tasks] &&
+            UiProbe.Pins[roles] == 1 && UiProbe.Pins[tasks] == 1 &&
+            UiProbe.Notes.Contains(text["rats.off"]) && !UiProbe.Notes.Contains(text["home.challenge"]) &&
+            UiProbe.ChangedTabs.Contains(match) &&
+            UiProbe.Changes.Contains(BoardText.Format("board.was", $"{match} · {roles}", off, on)) &&
+            UiProbe.Changes.Contains(BoardText.Format("board.was", $"{match} · {tasks}", off, on)) &&
+            UiProbe.Buttons.Contains(BoardText["board.reset-tab"]) == !Panel.ReadOnly &&
+            UiProbe.Buttons.Contains(BoardText["board.reset-all"]) == !Panel.ReadOnly,
+            "the disabled preset pins both switches, keeps the roles-off preview and exposes resets only on the host");
     }
 
     private static void CheckIndependentTaskPages(TextTable text)
     {
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        string range = text.Format("map.sites", 384);
-        string pool = text.Format("map.goals", 3);
-        bool Inactive() => UiProbe.Notes.Contains(text["tasks.off"]) && !UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            !UiProbe.Notes.Contains(range) && !UiProbe.Notes.Any(note => note.Contains("/4"));
-
-        OpenFeature("职业对抗");
-        Require(UiProbe.Toggles["开笼时机判定"] && UiProbe.Notes.Contains(text["map.cage-check"]) &&
-            Draw("开笼时机判定") && !MatchOption("CageCheck").Value && roles.Value && tasks.Value,
-            "the host can turn off cage timing independently of either master");
-        Require(UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(text["map.fast-poison"]) &&
-            MatchOption("FastPoison").Value && MatchOption("PoisonAlarm").Value,
-            "the host starts both poison aids independently");
-        BackToPage("职业与任务");
-        Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
-        Draw();
-        Require(UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.both-off"]),
-            "roles alone keep the normal version notice");
-        OpenFeature("任务异化");
-        Require(Inactive(), "disabled tasks do not advertise active layouts or a selected task count");
-        OpenFeature("随机任务点");
-        Require(Inactive() && UiProbe.Toggles.Count == 3, "the saved layout range remains editable while tasks are off");
-        BackToPage("任务异化");
-        OpenFeature("扩展任务池");
-        Require(Inactive() && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
-            Draw("堵住男女厕马桶") && Inactive() && !MatchOption("GoalToilets").Value && !tasks.Value,
-            "preparing a task pool does not enable tasks");
-        BackToPage("任务异化");
-        Require(!UiProbe.Buttons.Contains("任务内容"), "disabling tasks does not expose the experimental page");
-        BackToPage("职业与任务");
-        Require(Draw("职业对抗") && !roles.Value && !tasks.Value,
-            "start the module reset with both switches off so either missing reset is observable");
-        int saves = _advanced.Config.Saves;
-        Draw();
-        RequireBothOffNotice(text);
-        const string id = "example.both-off-challenge";
-        var modules = BepInEx.Bootstrap.Chainloader.PluginInfos;
-        modules.Add(id, new BepInEx.PluginInfo { Instance = new GoalPlugin { Selected = true } });
+        ConfigEntry<bool> rescue = null, sudoku = null;
+        ConfigEntry<int> seats = null;
+        bool hadRescue = false, hadSudoku = false;
+        int hadSeats = 0;
+        if (_qol != null)
+        {
+            rescue = (ConfigEntry<bool>)_qol.Config.Items[("Cage", "Rescue")];
+            sudoku = (ConfigEntry<bool>)_qol.Config.Items[("Cage", "Sudoku")];
+            seats = (ConfigEntry<int>)_qol.Config.Items[("Room", "Players")];
+            (hadRescue, hadSudoku, hadSeats) = (rescue.Value, sudoku.Value, seats.Value);
+        }
         try
         {
+            OpenTab("match");
+            Require(UiProbe.Toggles["开笼时机判定"] && Draw("开笼时机判定") &&
+                !MatchOption("CageCheck").Value && roles.Value && tasks.Value,
+                "the host can turn off cage timing independently of either master");
+            Require(UiProbe.Toggles["快速下药"] && UiProbe.Toggles["毒饵警报"] &&
+                MatchOption("FastPoison").Value && MatchOption("PoisonAlarm").Value,
+                "the host starts both poison aids independently");
+            Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
             Draw();
-            Require(UiProbe.Notes.Contains(text["home.challenge"]) && !UiProbe.Notes.Contains(text["home.both-off"]) &&
-                !UiProbe.Notes.Contains(text["home.notice"]), "a selected challenge takes precedence over both disabled switches");
+            Require(UiProbe.Notes.Contains(text.Format("rats.draw", 3, 1)) &&
+                !UiProbe.Notes.Contains(text["rats.off"]) && !UiProbe.Notes.Contains(text["home.challenge"]),
+                "roles alone keep the normal rat preview");
+            OpenTab("tasks");
+            CheckTaskOrder();
+            Require(UiProbe.Toggles["警报器和接线盒"] && UiProbe.Toggles["咖啡机、电视、酒瓶和微波炉"] &&
+                UiProbe.Toggles["保险箱和密码纸"], "the saved layout range remains editable while tasks are off");
+            Require(Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
+                Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !tasks.Value,
+                "preparing a task pool does not enable tasks");
+            Require(!UiProbe.Buttons.Contains("任务内容"), "disabling tasks does not expose the experimental page");
+            OpenTab("match");
+            Require(Draw("职业对抗") && !roles.Value && !tasks.Value,
+                "start the tab reset with both switches off so either missing reset is observable");
+            int saves = _advanced.Config.Saves;
+            RequireBothOffNotice(text);
+            const string id = "example.both-off-challenge";
+            var modules = BepInEx.Bootstrap.Chainloader.PluginInfos;
+            modules.Add(id, new BepInEx.PluginInfo { Instance = new GoalPlugin { Selected = true } });
+            try
+            {
+                Draw();
+                Require(UiProbe.Notes.Contains(text["home.challenge"]) && !UiProbe.Notes.Contains(text["rats.off"]),
+                    "a selected challenge takes precedence over both disabled switches");
+            }
+            finally
+            {
+                modules.Remove(id);
+            }
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            RequireBothOffNotice(text);
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            Draw();
+            Require(!roles.Value && !tasks.Value && _advanced.Config.Saves == saves,
+                "previewing a challenge and switching languages do not enable or save either option");
+            ResetTab();
+            Require(roles.Value && tasks.Value &&
+                MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && MatchOption("PoisonAlarm").Value &&
+                MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value &&
+                !UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.tasks"]),
+                "resetting the Match tab enables both systems and restores cage timing without rewriting task or chef settings");
+            Require(Draw("职业对抗") && !roles.Value && tasks.Value &&
+                Draw("开笼时机判定") && !MatchOption("CageCheck").Value &&
+                UiProbe.Notes.Contains(text["rats.off"]) && !UiProbe.Notes.Contains(text["home.challenge"]),
+                "task-only play turns off rat roles while leaving tasks active");
+            OpenTab("tasks");
+            CheckTaskOrder();
+            Require(!UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药"),
+                "the Tasks tab keeps role-only controls off the sheet");
+            Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
+                !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
+                "adding toilets preserves microwaves and keeps roles disabled");
+            MatchOption("GoalOvens").Value = MatchOption("GoalHeist").Value = MatchOption("GoalRelight").Value = false;
+            Require(!MatchOption("GoalOvens").Value && !MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value,
+                "selected task details can be disabled");
+            ResetTab();
+            Require(MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value &&
+                !MatchOption("GoalPriority").Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value &&
+                !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value &&
+                !UiProbe.ChangedTabs.Contains(BoardText["tab.tasks"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.match"]),
+                "resetting the Tasks tab restores three approved cards with relight and priority off while preserving Match preferences");
+            OpenTab("match");
+            Require(!UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["快速下药"] &&
+                !UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["任务异化"],
+                "Match retains its disabled roles and cage timing after the Tasks tab reset");
+            Require(Draw("职业对抗") && roles.Value && tasks.Value && !MatchOption("CageCheck").Value,
+                "enabling roles again preserves tasks and cage timing");
+            Draw();
+            Require(!UiProbe.Notes.Contains(text["rats.off"]) && UiProbe.Notes.Contains(text.Format("rats.draw", 3, 1)),
+                "enabling roles again restores the rat preview");
+            ResetTab();
+            Require(MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && roles.Value && tasks.Value &&
+                UiProbe.Footer == null && !UiProbe.FooterPin,
+                "the Match tab reset restores cage timing and clears all board changes");
         }
         finally
         {
-            modules.Remove(id);
+            if (_qol != null)
+            {
+                rescue.Value = hadRescue;
+                sudoku.Value = hadSudoku;
+                seats.Value = hadSeats;
+                Draw();
+            }
         }
-        SokLoc.instance.CurrentLanguage = "English";
-        Draw();
-        RequireBothOffNotice(text);
-        SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
-        Draw();
-        Require(!roles.Value && !tasks.Value && _advanced.Config.Saves == saves,
-            "previewing a challenge and switching languages do not enable or save either option");
-        Require(Draw("恢复本页默认") && roles.Value && tasks.Value &&
-            !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value &&
-            MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
-            "home reset enables both systems without rewriting their child settings");
-        Require(Draw("职业对抗") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.both-off"]) &&
-            text["home.notice"].Contains("全员同版") &&
-            text["tasks.solo"].Contains("角色沿用原版"),
-            "the module home distinguishes the version requirement from task-only play with native roles");
-        OpenFeature("任务异化");
-        Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range),
-            "task-only mode keeps its task-only note and full layout range");
-        Require(!UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药"),
-            "task-only mode hides role-only controls");
-        Require(UiProbe.Notes.Contains(text.Format("map.goals", 2)) && !UiProbe.Notes.Contains(pool),
-            "task-only mode shows the two current task candidates");
-        int summary = UiProbe.PageRows.IndexOf(text.Format("map.goals", 2));
-        Require(UiProbe.PageRows.IndexOf("扩展任务池") < summary && summary < UiProbe.PageRows.IndexOf("随机任务点") &&
-            UiProbe.PageRows.IndexOf("随机任务点") < UiProbe.PageRows.IndexOf(range) &&
-            UiProbe.PageRows.IndexOf(range) < UiProbe.PageRows.IndexOf("随机复活法阵"),
-            "task count and layout count follow their respective switches");
-        OpenFeature("扩展任务池");
-        Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
-            UiProbe.Notes.Contains(pool) && !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
-            "adding toilets preserves microwaves and keeps roles disabled");
-        MatchOption("GoalOvens").Value = MatchOption("GoalHeist").Value = MatchOption("GoalRelight").Value = false;
-        Require(!MatchOption("GoalOvens").Value && !MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value,
-            "selected task details can be disabled");
-        Require(Draw("恢复本页默认") && MatchOption("GoalHeist").Value && !MatchOption("GoalRelight").Value &&
-            !MatchOption("GoalPriority").Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value &&
-            !roles.Value && tasks.Value, "resetting the pool restores three approved cards with relight off and priority off");
-        BackToPage("任务异化");
-        Require(Draw("恢复本页默认") && !MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value,
-            "task settings preserve both role-only timing preferences");
-        BackToPage("职业与任务");
-        OpenFeature("职业对抗");
-        Require(!UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["快速下药"] && Draw("恢复本页默认") &&
-            MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value,
-            "the role detail reset restores both timing defaults without enabling roles");
-        BackToPage("职业与任务");
-        Require(Draw("职业对抗") && roles.Value && tasks.Value && !UiProbe.Notes.Contains(text["tasks.solo"]),
-            "enabling roles again preserves tasks and removes the task-only notice");
     }
 
     // Independent page contract. The harness uses actual settings captions, then
@@ -326,40 +344,61 @@ internal static partial class Scenarios
         return options.ToArray();
     }
 
+    private static int EditedValue(RoleNumber number) =>
+        number.Initial + (number.Initial == number.Max ? -number.Step : number.Step);
+
+    // Built-in display order from RoleList: Vanguard, Ranger, Support, keeping ported roles in place.
+    private static readonly string[] RatOrder =
+    {
+        nameof(Job.Trickster), nameof(Job.Fighter), nameof(Job.Puppeteer),
+        nameof(Job.Scout), nameof(Job.Glider), nameof(Job.Wildcard), nameof(Job.Wisp),
+        nameof(Job.Medium), nameof(Job.Shaman), nameof(Job.Magician), nameof(Job.Tarot)
+    };
+
     private static (string Page, string Key)[] RolePages(bool rats)
     {
         var names = new TextTable(_advanced.GetType(), "roles");
-        var keys = rats ? JobDraw.Roles.Select(job => job.ToString()) : JobDraw.Styles.Select(style => style.ToString());
+        var keys = rats
+            ? JobDraw.Roles.Select(job => job.ToString()).OrderBy(key =>
+            {
+                int index = Array.IndexOf(RatOrder, key);
+                return index < 0 ? int.MaxValue : index;
+            })
+            : JobDraw.Styles.Select(style => style.ToString());
         string prefix = rats ? "job." : "style.";
-        return keys.Select(key => (names[prefix + key.ToLowerInvariant()], key)).ToArray();
+        return keys.Select(key => (Registered(key) is { } role ? role.Words[role.Name] : names[prefix + key.ToLowerInvariant()], key)).ToArray();
     }
 
-    // Each group must use the same translated card names and effective percentages at either end.
+    // Each group renders inline in the Tarot Reader pane with translated card names and effective percentages at either end.
     private static void CheckOddsPages(TextTable text, string parent, bool guest)
     {
         var names = new TextTable(_advanced.GetType(), "tarot");
         string Name(TarotCard card) => names[card.ToString().ToLowerInvariant() + ".name"];
-        string title = text["page.odds"], reset = text["odds.reset"];
+        string reset = text["odds.reset"];
         int saves = _advanced.Config.Saves;
-        OpenPage(title);
-        Require(UiProbe.Notes.Contains(text["odds.help"]) && UiProbe.Buttons.Contains(reset) == !guest,
-            "the odds page explains automatic redistribution and exposes reset only on the host");
+        Require(UiProbe.Pane == parent && UiProbe.Notes.Contains(text["odds.help"]) && UiProbe.Buttons.Contains(reset) == !guest,
+            "the Tarot pane explains automatic redistribution and exposes reset only on the host");
         var groups = new[]
         {
             ("page.odds-rare", new[] { TarotCard.Hierophant, TarotCard.World, TarotCard.Death, TarotCard.Angel, TarotCard.Fool }),
             ("page.odds-food", new[] { TarotCard.Sun, TarotCard.Moon, TarotCard.WheelUp, TarotCard.WheelDown, TarotCard.Lovers }),
             ("page.odds-move", new[] { TarotCard.HangedMan, TarotCard.Magician, TarotCard.Star, TarotCard.Devil, TarotCard.Tower })
         };
+        Require(UiProbe.Steps.Count == 1 + Cards.Length &&
+            UiProbe.Notes.Count(note => note == text.Format("odds.free", guest ? 95 : 100)) == groups.Length,
+            "the Tarot pane shows its cooldown, all fifteen card percentages and the automatic balance per group");
+        int lastHeading = -1;
         foreach (var (page, cards) in groups)
         {
-            OpenPage(text[page]);
-            Require(UiProbe.Steps.Count == cards.Length && UiProbe.Notes.Contains(text.Format("odds.free", guest ? 95 : 100)),
-                $"{page} contains five card percentages and the automatic balance");
+            int heading = UiProbe.PageRows.IndexOf(text[page]);
+            Require(heading > lastHeading, $"{page} appears inline in the expected group order");
+            lastHeading = heading;
             foreach (var card in cards)
             {
                 string name = Name(card), release = text.Format("odds.release", name);
                 int percent = guest ? CustomChance(card) : Tickets.Count(t => t == card);
-                Require(UiProbe.Steps[name] == percent && UiProbe.Scales[name] == 1 && Chance(card).Value == TarotOdds.Auto,
+                Require(UiProbe.PageRows.IndexOf(name) > heading &&
+                    UiProbe.Steps[name] == percent && UiProbe.Scales[name] == 1 && Chance(card).Value == TarotOdds.Auto,
                     $"{page} shows the effective {card} percentage and leaves the local automatic value intact");
                 if (guest)
                 {
@@ -375,35 +414,34 @@ internal static partial class Scenarios
                 Require(Draw(release) && Chance(card).Value == TarotOdds.Auto, $"release returns {card} to automatic");
                 Draw();
             }
-            BackToPage(title);
         }
         if (guest)
-        {
-            BackToPage(parent);
             return;
-        }
-        OpenPage(text["page.odds-rare"]);
         string angel = Name(TarotCard.Angel), death = Name(TarotCard.Death);
         Require(Draw(angel + "+") && Draw(angel + "+") && Draw(angel + "+") &&
             Draw(death + "-") && Draw(death + "-") && !Draw(death + "-") &&
             Chance(TarotCard.Angel).Value == 5 && Chance(TarotCard.Death).Value == 0,
             "the host can set Angel to five and exclude Death without crossing zero");
-        BackToPage(title);
-        OpenPage(text["page.odds-move"]);
+        Draw();
         Require(UiProbe.Steps[Name(TarotCard.Magician)] == 15 && UiProbe.Steps[Name(TarotCard.Star)] == 12,
             "Magician gives up one point while Star keeps its twelve automatic tickets");
-        BackToPage(title);
-        BackToPage(parent);
-        Require(Draw(text["page.reset"]) && Chance(TarotCard.Angel).Value == 5 && Chance(TarotCard.Death).Value == 0,
-            "resetting the Tarot Reader cooldown leaves nested card choices intact");
-        OpenPage(title);
+        var toggle = JobSwitch(Job.Tarot);
+        var cooldown = Skill("tarot.cooldown");
+        bool wasEnabled = toggle.Value;
+        int wasCooldown = cooldown.Value;
+        cooldown.Value = cooldown.DefaultValue + 1;
+        ResetEntry();
+        Require(cooldown.Value == cooldown.DefaultValue && toggle.Value &&
+            Chance(TarotCard.Angel).Value == 5 && Chance(TarotCard.Death).Value == 0,
+            "resetting the Tarot Reader entry restores its cooldown and switch while leaving card choices intact");
+        toggle.Value = wasEnabled;
+        cooldown.Value = wasCooldown;
         Chance(TarotCard.Sun).Value = 100;
         Draw();
         Require(UiProbe.Notes.Contains(text["odds.invalid"]) && Chance(TarotCard.Sun).Value == 100 &&
             Chance(TarotCard.Angel).Value == 5, "an overfull saved preset warns without silently replacing any value");
         Require(Draw(reset) && Cards.All(card => Chance(card).Value == TarotOdds.Auto) &&
             UiProbe.Notes.Contains(text["odds.help"]), "the explicit reset restores all fifteen automatic settings");
-        BackToPage(parent);
     }
 
     private static void CheckBalancePreset(TextTable text)
@@ -412,76 +450,93 @@ internal static partial class Scenarios
             ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
             ("ListenScanTenths", 15), ("ListenRootTenths", 6), (nameof(Tuning.GambleSeconds), 8),
             (nameof(Tuning.FighterTugs), 10), (nameof(Tuning.DuelStunTenths), 30) };
-        string button = text["skill.rebalance"];
-        string current = text["skill.rebalance-current"], scope = text["skill.rebalance-scope"];
-        bool NearTop(string row) => UiProbe.PageRows.IndexOf(row) is 0 or 1 &&
-            UiProbe.PageRows.IndexOf(row) < UiProbe.PageRows.IndexOf(text["host.enabled"] + " ›");
-        bool UpToDate() => NearTop(current) && UiProbe.Notes.Contains(current) &&
-            !UiProbe.Buttons.Contains(button) && !UiProbe.Notes.Contains(scope);
-        Require(button == "应用本版平衡（14 项）" && UpToDate(),
-            "the current balance appears above the role and task switches on the module home");
+        var unportedNames = new HashSet<string>(TuningSettings.Select(f => f.Name));
+        var unportedOld = old.Where(entry => unportedNames.Contains(entry.Item1)).ToArray();
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        var original = (roles.Value, tasks.Value);
-        if (roles.Value)
-            Require(Draw(text["host.enabled"]), "disable roles before testing a saved balance");
-        if (tasks.Value)
-            Require(Draw(text["host.tasks"]), "disable tasks before testing a saved balance");
-        foreach (var (key, value) in old)
-            Skill(key).Value = value;
-        var others = Presets.Where(p => !p.HostOnly && old.All(entry => entry.Item1 != p.Key)).ToArray();
-        foreach (var other in others)
-            other.Entry.Value = other.Edited;
-        HostTimer("WatchTenths").Value = 12;
-        int saves = _advanced.Config.Saves;
-        Draw();
-        RequireBothOffNotice(text);
-        var reopened = new ConfigFile(_advanced.Config.ConfigFilePath, false) { SaveOnConfigSet = false };
-        OpenOptions(reopened);
-        Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&
-            !((ConfigEntry<bool>)reopened.Items[("Match", "Tasks")]).Value && reopened.Saves == 0 &&
-            old.All(p => ((ConfigEntry<int>)reopened.Items[("Skills", p.Item1)]).Value == p.Item2),
-            "reopening the saved preset preserves both disabled switches and all fourteen previous skill values");
-        Require(old.All(p => Skill(p.Item1).Value == p.Item2) && _advanced.Config.Saves == saves &&
-            NearTop(button) && UiProbe.Buttons.Contains(button) && UiProbe.Notes.Contains(scope) &&
-            !UiProbe.Notes.Contains(current), "the home offers a single explicit update before either switch and preserves imported values");
-        OpenFeature("职业对抗");
-        Require(!UiProbe.Buttons.Contains(button) && !UiProbe.Notes.Contains(scope) &&
-            !UiProbe.Notes.Contains(current) && !Draw(button) && _advanced.Config.Saves == saves,
-            "the role detail cannot repeat or invoke the home balance action");
-        BackToPage("职业与任务");
-        Require(Draw(button) && !roles.Value && !tasks.Value &&
-            old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
-            others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") - old.Length &&
-            others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
-            Skill(nameof(Tuning.ScoutRest)).Value == 6 && Skill(nameof(Tuning.SpiritRest)).Value == 0 &&
-            Skill(nameof(Tuning.ListenScanTenths)).Value == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12 &&
-            Skill(nameof(Tuning.GambleSeconds)).Value == 6 && Skill(nameof(Tuning.FighterTugs)).Value == 8 &&
-            Skill(nameof(Tuning.DuelStunTenths)).Value == 15,
-            "applying balance restores fourteen values and leaves both switches, every other skill setting and the alert delay alone");
-        Draw();
-        RequireBothOffNotice(text);
-        Require(UpToDate(), "customizing only unrelated timers keeps the current status visible");
-        Skill(nameof(Tuning.GambleSeconds)).Value = 8;
-        Require(Draw(text["page.reset"]) && roles.Value && tasks.Value && Skill(nameof(Tuning.GambleSeconds)).Value == 8 &&
-            others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12,
-            "resetting the home page enables both modes without applying the balance update");
-        Draw();
-        Require(UiProbe.Notes.Contains(text["home.notice"]) && !UiProbe.Notes.Contains(text["home.both-off"]) &&
-            NearTop(button) && Draw(button) && Skill(nameof(Tuning.GambleSeconds)).Value == 6,
-            "the refreshed home still offers an explicit balance update for the saved eight-second guessing time");
-        foreach (var (key, prior) in old)
+        var slots = HostTimer("SkillSlots");
+        var wildcard = JobSwitch(Job.Wildcard);
+        var original = (roles.Value, tasks.Value, slots.Value, wildcard.Value);
+        ConfigEntry<bool> rescue = null, sudoku = null;
+        ConfigEntry<int> seats = null;
+        bool hadRescue = false, hadSudoku = false;
+        int hadSeats = 0;
+        if (_qol != null)
         {
-            Skill(key).Value = prior;
-            Draw();
-            Require(NearTop(button) && Draw(button) && Skill(key).Value == Skill(key).DefaultValue,
-                $"the old {key} alone enables the home action and resets to its new default");
+            rescue = (ConfigEntry<bool>)_qol.Config.Items[("Cage", "Rescue")];
+            sudoku = (ConfigEntry<bool>)_qol.Config.Items[("Cage", "Sudoku")];
+            seats = (ConfigEntry<int>)_qol.Config.Items[("Room", "Players")];
+            (hadRescue, hadSudoku, hadSeats) = (rescue.Value, sudoku.Value, seats.Value);
         }
-        foreach (var other in others)
-            other.Entry.Value = other.Initial;
-        HostTimer("WatchTenths").Value = 6;
-        (roles.Value, tasks.Value) = original;
-        Draw();
+        try
+        {
+            OpenTab("match");
+            Require(!UiProbe.Buttons.Contains(text["skill.rebalance"]) &&
+                !UiProbe.Notes.Contains(text["skill.rebalance-current"]) &&
+                !UiProbe.Notes.Contains(text["skill.rebalance-scope"]),
+                "the Match tab replaces the retired balance button with the board's own change note and resets");
+            if (roles.Value)
+                Require(Draw(text["host.enabled"]), "disable roles before testing a saved preset");
+            if (tasks.Value)
+                Require(Draw(text["host.tasks"]), "disable tasks before testing a saved preset");
+            foreach (var (key, value) in unportedOld)
+                Skill(key).Value = value;
+            Skill("scout.rest").Value = 12;
+            var others = Presets.Where(p => !p.HostOnly && unportedOld.All(entry => entry.Item1 != p.Key)).ToArray();
+            foreach (var other in others)
+                other.Entry.Value = other.Edited;
+            HostTimer("WatchTenths").Value = 12;
+            int saves = _advanced.Config.Saves;
+            RequireBothOffNotice(text);
+            int expectedChanges = 2 + (slots.Value != 3 ? 1 : 0) + (!wildcard.Value ? 1 : 0) + Presets.Length + 1 +
+                (_qol == null ? 0 : (rescue.Value ? 1 : 0) + (sudoku.Value ? 1 : 0) + (UiProbe.Steps["总人数"] != 16 ? 1 : 0));
+            Require(UiProbe.Footer == BoardText.Format("board.changed", expectedChanges) && UiProbe.FooterPin &&
+                UiProbe.Changes.Count == 13 &&
+                UiProbe.Changes[12] == BoardText.Format("board.more-changes", expectedChanges - 12) &&
+                UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) &&
+                UiProbe.ChangedTabs.Contains(BoardText["tab.rats"]) &&
+                UiProbe.ChangedTabs.Contains(BoardText["tab.chef"]),
+                "the change note caps at twelve lines, reports the remainder and flags every modified tab");
+            var reopened = new ConfigFile(_advanced.Config.ConfigFilePath, false) { SaveOnConfigSet = false };
+            OpenOptions(reopened);
+            Require(!((ConfigEntry<bool>)reopened.Items[("Match", "Enabled")]).Value &&
+                !((ConfigEntry<bool>)reopened.Items[("Match", "Tasks")]).Value && reopened.Saves == 0 &&
+                unportedOld.All(p => ((ConfigEntry<int>)reopened.Items[("Skills", p.Item1)]).Value == p.Item2) &&
+                Skill("scout.rest").Value == 12 && _advanced.Config.Saves == saves,
+                "reopening the saved preset preserves both disabled switches and all previous skill values without saving");
+            ResetTab();
+            Require(roles.Value && tasks.Value && slots.Value == 3 &&
+                others.Length == _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") - unportedOld.Length &&
+                unportedOld.All(p => Skill(p.Item1).Value == p.Item2) && Skill("scout.rest").Value == 12 &&
+                others.All(p => p.Entry.Value == p.Edited) && HostTimer("WatchTenths").Value == 12 &&
+                !UiProbe.ChangedTabs.Contains(BoardText["tab.match"]) &&
+                UiProbe.ChangedTabs.Contains(BoardText["tab.rats"]) && UiProbe.ChangedTabs.Contains(BoardText["tab.chef"]),
+                "resetting the Match tab restores both switches and the rat cap without changing any skill values");
+            Require(Draw(text["host.enabled"]) && Draw(text["host.tasks"]) && !roles.Value && !tasks.Value,
+                "disable both switches again before testing the board-wide reset");
+            ResetAll();
+            Require(roles.Value && tasks.Value && slots.Value == 3 && wildcard.Value &&
+                unportedOld.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
+                Skill("scout.rest").Value == Skill("scout.rest").DefaultValue &&
+                others.All(p => p.Entry.Value == p.Initial) && HostTimer("WatchTenths").Value == 6 &&
+                Skill(nameof(Tuning.SpiritRest)).Value == 0 && Skill(nameof(Tuning.ListenScanTenths)).Value == 25 &&
+                Skill(nameof(Tuning.ListenRootTenths)).Value == 12 && Skill(nameof(Tuning.GambleSeconds)).Value == 6 &&
+                Skill(nameof(Tuning.FighterTugs)).Value == 8 && Skill(nameof(Tuning.DuelStunTenths)).Value == 15 &&
+                UiProbe.Footer == null && !UiProbe.FooterPin && UiProbe.ChangedTabs.Count == 0 &&
+                UiProbe.Changes.SequenceEqual(new[] { BoardText["board.no-changes"] }),
+                "resetting everything restores all switches, skill values and host timers across every tab");
+        }
+        finally
+        {
+            (roles.Value, tasks.Value, slots.Value, wildcard.Value) = original;
+            if (_qol != null)
+            {
+                rescue.Value = hadRescue;
+                sudoku.Value = hadSudoku;
+                seats.Value = hadSeats;
+            }
+            Draw();
+        }
     }
 
     // Feed the edited values back through the same reader used on plugin startup.
@@ -503,12 +558,14 @@ internal static partial class Scenarios
             ((ConfigEntry<int>)loaded.Items[("Tarot", "Death")]).Value == 0,
             "a new settings reader preserves explicit five-percent and zero-percent entries");
         var skills = type.GetProperty("Skills");
-        var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public);
+        var tuningNames = new HashSet<string>(TuningSettings.Select(f => f.Name));
+        var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public)
+            .Where(field => tuningNames.Contains(field.Name)).ToArray();
         var previous = new ConfigFile();
         var savedValues = new[] { (nameof(Tuning.WarningTenths), 18, 5), (nameof(Tuning.ListenScanTenths), 15, 25),
             (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0),
             (nameof(Tuning.GambleSeconds), 8, 6), (nameof(Tuning.FighterTugs), 10, 8),
-            (nameof(Tuning.DuelStunTenths), 30, 15) };
+            (nameof(Tuning.DuelStunTenths), 30, 15) }.Where(entry => tuningNames.Contains(entry.Item1)).ToArray();
         foreach (var (key, prior, _) in savedValues)
             previous.Saved[("Skills", key)] = prior;
         var imported = OpenOptions(previous);
@@ -517,7 +574,7 @@ internal static partial class Scenarios
             var saved = (ConfigEntry<int>)previous.Items[("Skills", key)];
             Require(saved.Value == prior && (int)previous.Saved[("Skills", key)] == prior && saved.DefaultValue == current &&
                 (byte)skills.PropertyType.GetField(key).GetValue(skills.GetValue(imported)) == prior,
-                $"saved {key} is retained until the host explicitly restores the new balance");
+                $"saved {key} is retained until the host explicitly resets it");
         }
         foreach (var p in Presets)
         {
@@ -533,6 +590,16 @@ internal static partial class Scenarios
                 ((ConfigEntry<int>)file.Items[("Match", "WatchTenths")]).Value,
                 $"resetting {p.Key} after reloading changes only the corresponding snapshot value");
         }
+        foreach (var role in Roles.All)
+            for (int i = 0; i < role.Numbers.Count; i++)
+            {
+                var number = role.Numbers[i];
+                var entry = role.Settings[i];
+                int edited = EditedValue(number);
+                Require(entry.Value == edited && entry.DefaultValue == number.Initial &&
+                    (int)_advanced.Config.Saved[(role.Name, number.Key)] == edited,
+                    $"registered {role.Name}.{number.Key} persists its edit and retains its factory default");
+            }
     }
 
     private static void CheckSkillPages()
@@ -542,125 +609,200 @@ internal static partial class Scenarios
         Require(Presets.Length == fields.Length + 1 && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
             Presets.Count(p => p.HostOnly) == 1 &&
             fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&
-            Presets.All(p => p.Entry.Value == p.Initial && p.Entry.DefaultValue == p.Initial),
-            "each tuning field and the host-only alert threshold have one panel control with the expected default");
-        OpenPage("职业与任务");
+            Presets.All(p => p.Entry.Value == p.Initial && p.Entry.DefaultValue == p.Initial) &&
+            Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
+                role.Settings[i].Value == role.Numbers[i].Initial && role.Settings[i].DefaultValue == role.Numbers[i].Initial)),
+            "each tuning field, registered role number and host-only alert threshold has one panel control with the expected default");
         CheckBalancePreset(text);
+
         var seen = new HashSet<string>();
-        void Page(string title)
+        var seenRegistered = new HashSet<string>();
+        Dictionary<string, int> SnapshotAll()
         {
-            var controls = Presets.Where(p => p.Page == title).ToArray();
-            Require(controls.Length > 0 && UiProbe.Steps.Count == controls.Length && UiProbe.Scales.Count == controls.Length &&
-                controls.All(p => UiProbe.Steps.ContainsKey(text[p.Caption]) && UiProbe.Scales[text[p.Caption]] == p.Scale) &&
-                UiProbe.Notes.Count > 1 && !UiProbe.Steps.ContainsKey("挣脱按键次数") && !UiProbe.Steps.ContainsKey("落地禁抓"),
-                $"{title} has a description and its own numeric controls in the right units");
-            if (title == nameof(ChefStyle.Gunslinger))
-                Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 1.5)) &&
-                    UiProbe.Notes.Any(note => note.Contains("召回") && note.Contains("10") && note.Contains("3 发") && note.Contains("2 发普通子弹") &&
-                        note.Contains("掉枪并眩晕 1.5 秒")) && UiProbe.Steps[text["skill.gun-recall-cd"]] == 90 &&
-                    UiProbe.Steps[text["skill.duel-stun"]] == 15,
-                    "the Chinese description separates the gun recall cooldown from the duel limits and stun");
-            if (title == nameof(ChefStyle.Exile))
-                Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
-                    UiProbe.Notes.Contains(text.Format("chef.exile-return", 20)) &&
-                    UiProbe.Notes.Any(note => note.Contains("30") && note.Contains("跳缝") && note.Contains("方向挑战")),
-                    "the Chinese Exiler detail names both courses and the shared deadline");
-            foreach (var preset in controls)
-            {
-                string name = text[preset.Caption];
-                var entry = preset.Entry;
-                var neighbors = Presets.Where(p => p.Key != preset.Key).ToDictionary(p => p.Key, p => p.Entry.Value);
-                Require(seen.Add(preset.Key) && UiProbe.Steps[name] == preset.Initial && entry.Value == preset.Initial &&
-                    Draw(name + (preset.Edited > preset.Initial ? "+" : "-")) && entry.Value == preset.Edited &&
-                    Presets.Where(p => p.Key != preset.Key).All(p => p.Entry.Value == neighbors[p.Key]),
-                    $"{title}/{preset.Key} is reachable once and changes by its configured step");
-                entry.Value = preset.Min;
-                Require(!Draw(name + "-") && entry.Value == preset.Min && Draw(name + "+") && entry.Value == preset.Min + preset.Step,
-                    $"{title}/{preset.Key} respects its lower bound");
-                entry.Value = preset.Max;
-                Require(!Draw(name + "+") && entry.Value == preset.Max && Draw(name + "-") && entry.Value == preset.Max - preset.Step,
-                    $"{title}/{preset.Key} respects its upper bound");
-                entry.Value = preset.Edited;
-            }
-            var outside = Presets.Where(p => p.Page != title).ToDictionary(p => p.Key, p => p.Entry.Value);
-            Require(Draw("恢复本页默认") && controls.All(p => p.Entry.Value == p.Initial && UiProbe.Steps[text[p.Caption]] == p.Initial) &&
-                Presets.Where(p => p.Page != title).All(p => p.Entry.Value == outside[p.Key]),
-                $"{title} restores its own values only, leaving all other edited pages untouched");
-            foreach (var p in controls)
-                Require(Draw(text[p.Caption] + (p.Edited > p.Initial ? "+" : "-")) && p.Entry.Value == p.Edited,
-                    $"{title}/{p.Key} saves an edit after reset");
+            var values = Presets.ToDictionary(p => p.Key, p => p.Entry.Value);
+            foreach (var role in Roles.All)
+                for (int i = 0; i < role.Numbers.Count; i++)
+                    values.Add($"{role.Name}.{role.Numbers[i].Key}", role.Settings[i].Value);
+            return values;
         }
 
-        void Group(string parent, string section, (string Page, string Key)[] roles)
+        void CheckControls(string owner,
+            (string Key, string Name, ConfigEntry<int> Entry, int Initial, int Min, int Max, int Scale, int Step, int Edited)[] controls,
+            HashSet<string> tracker, int extraSteps = 0, ConfigEntry<bool> disabledSwitch = null)
         {
-            OpenPage(parent);
-            Require(UiProbe.Toggles.Count == roles.Length && UiProbe.Steps.Count == 0 &&
-                UiProbe.Buttons.SetEquals(roles.Select(p => p.Page + " ›").Concat(new[] { "恢复本页默认", "返回职业与任务" })),
-                $"{parent} exposes each quick switch and one distinct detail link");
+            Require(controls.Length > 0 && UiProbe.Steps.Count == controls.Length + extraSteps &&
+                UiProbe.Scales.Count == controls.Length + extraSteps &&
+                controls.All(c => UiProbe.Steps.ContainsKey(c.Name) && UiProbe.Scales[c.Name] == c.Scale) &&
+                !UiProbe.Steps.ContainsKey("挣脱按键次数") && !UiProbe.Steps.ContainsKey("落地禁抓"),
+                $"{owner} exposes its own numeric controls in the right units");
+            foreach (var control in controls)
+            {
+                var neighbors = SnapshotAll();
+                Require(tracker.Add(control.Key) && UiProbe.Steps[control.Name] == control.Initial &&
+                    control.Entry.Value == control.Initial &&
+                    Draw(control.Name + (control.Edited > control.Initial ? "+" : "-")) &&
+                    control.Entry.Value == control.Edited &&
+                    SnapshotAll().Where(pair => pair.Key != control.Key).All(pair => pair.Value == neighbors[pair.Key]) &&
+                    (disabledSwitch == null || !disabledSwitch.Value),
+                    $"{owner}/{control.Key} is reachable once and changes by its configured step");
+                control.Entry.Value = control.Min;
+                Require(!Draw(control.Name + "-") && control.Entry.Value == control.Min &&
+                    Draw(control.Name + "+") && control.Entry.Value == control.Min + control.Step,
+                    $"{owner}/{control.Key} respects its lower bound");
+                control.Entry.Value = control.Max;
+                Require(!Draw(control.Name + "+") && control.Entry.Value == control.Max &&
+                    Draw(control.Name + "-") && control.Entry.Value == control.Max - control.Step,
+                    $"{owner}/{control.Key} respects its upper bound");
+                control.Entry.Value = control.Edited;
+                Require(disabledSwitch == null || !disabledSwitch.Value,
+                    $"{owner}/{control.Key} edits do not enable a disabled role");
+            }
+            var ownKeys = new HashSet<string>(controls.Select(c => c.Key));
+            var outside = SnapshotAll().Where(pair => !ownKeys.Contains(pair.Key))
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+            ResetEntry();
+            Require(controls.All(c => c.Entry.Value == c.Initial && UiProbe.Steps[c.Name] == c.Initial) &&
+                (disabledSwitch == null || disabledSwitch.Value == disabledSwitch.DefaultValue) &&
+                SnapshotAll().Where(pair => !ownKeys.Contains(pair.Key)).All(pair => pair.Value == outside[pair.Key]),
+                $"{owner} restores its own values only, leaving all other edited entries untouched");
+            Recount();
+            Require(!UiProbe.Buttons.Contains(BoardText["board.reset"]),
+                $"a reset {owner} entry clears its own reset action");
+            if (disabledSwitch != null)
+                Require(Draw(UiProbe.Pane) && !disabledSwitch.Value, $"disable {owner} before re-editing");
+            foreach (var control in controls)
+                Require(Draw(control.Name + (control.Edited > control.Initial ? "+" : "-")) &&
+                    control.Entry.Value == control.Edited && (disabledSwitch == null || !disabledSwitch.Value),
+                    $"{owner}/{control.Key} saves an edit after reset");
+        }
+
+        void Group(string tab, string section, (string Page, string Key)[] roles, string leadingItem = null)
+        {
+            OpenTab(tab);
+            var expectedItems = leadingItem == null
+                ? roles.Select(role => role.Page)
+                : new[] { leadingItem }.Concat(roles.Select(role => role.Page));
+            Require(UiProbe.Listing && UiProbe.Items.SequenceEqual(expectedItems),
+                $"{tab} lists every expected entry in order");
             foreach (var (title, key) in roles)
             {
-                var toggle = (ConfigEntry<bool>)_advanced.Config.Items[(section, key)];
+                var registered = Registered(key);
+                var toggle = registered?.Enabled ?? (ConfigEntry<bool>)_advanced.Config.Items[(section, key)];
                 bool original = toggle.Value;
+                Pick(title);
+                Require(UiProbe.Toggles.Count == roles.Length, $"{tab}/{title} exposes only the list switches");
                 var neighbors = UiProbe.Toggles.Where(p => p.Key != title).ToArray();
-                Require(Draw(title) && toggle.Value != original && UiProbe.Notes.Contains(parent) &&
+                Require(Draw(title) && toggle.Value != original && UiProbe.Pane == title &&
                     neighbors.All(pair => UiProbe.Toggles[pair.Key] == pair.Value), $"{title} toggles only its own role");
                 if (toggle.Value)
                     Require(Draw(title) && !toggle.Value, $"disable {title} before editing");
-                OpenFeature(title);
+                Draw();
                 if (key == nameof(Job.Tarot))
                     CheckOddsPages(text, title, guest: false);
-                if (key == nameof(ChefStyle.Listen))
+                if (registered != null)
                 {
-                    OpenPage(text["page.listen-follow"]);
-                    Page("page.listen-follow");
-                    BackToPage(title);
+                    string noteKey = registered.Name + ".note";
+                    if (registered.Words.Contains(noteKey))
+                        Require(UiProbe.Notes.Contains(registered.Words[noteKey]), $"{title} shows its usage note");
+                    var controls = Enumerable.Range(0, registered.Numbers.Count).Select(i =>
+                    {
+                        var n = registered.Numbers[i];
+                        string full = $"{registered.Name}.{n.Key}";
+                        return (full, registered.Words[full], registered.Settings[i],
+                            n.Initial, n.Min, n.Max, n.Scale, n.Step, EditedValue(n));
+                    }).ToArray();
+                    CheckControls(key, controls, seenRegistered,
+                        extraSteps: key == nameof(Job.Tarot) ? Cards.Length : 0, disabledSwitch: toggle);
                 }
-                Page(key);
-                BackToPage(parent);
-                Require(!toggle.Value && !UiProbe.Toggles[title] && (!original || Draw(title) && toggle.Value),
+                else
+                {
+                    Require(UiProbe.Notes.Count == 1, $"{title} shows one usage note above its numbers");
+                    if (key == nameof(ChefStyle.Gunslinger))
+                        Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 1.5)) &&
+                            UiProbe.Notes.Any(note => note.Contains("召回") && note.Contains("10") && note.Contains("3 发") &&
+                                note.Contains("2 发普通子弹") && note.Contains("掉枪并眩晕 1.5 秒")) &&
+                            UiProbe.Steps[text["skill.gun-recall-cd"]] == 90 && UiProbe.Steps[text["skill.duel-stun"]] == 15,
+                            "the Chinese description separates the gun recall cooldown from the duel limits and stun");
+                    if (key == nameof(ChefStyle.Exile))
+                        Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
+                            UiProbe.Notes.Any(note => note.Contains("30") && note.Contains("跳缝") && note.Contains("方向挑战")),
+                            "the Chinese Exiler detail names both courses and the shared deadline");
+                    if (key == nameof(ChefStyle.Listen))
+                        Require(UiProbe.Notes.Contains(text.Format("chef.listen", 2.5f)) &&
+                            UiProbe.PageRows.Contains(text["page.listen-follow"]),
+                            "Echo embeds the second strike controls inline below its scan timers");
+                    var controls = Presets.Where(p => p.Page == key ||
+                        (key == nameof(ChefStyle.Listen) && p.Page == "page.listen-follow"))
+                        .Select(p => (p.Key, text[p.Caption], p.Entry, p.Initial, p.Min, p.Max, p.Scale, p.Step, p.Edited))
+                        .ToArray();
+                    CheckControls(key, controls, seen, disabledSwitch: toggle);
+                }
+                Require(!toggle.Value && !UiProbe.Toggles[title] && (!original || (Draw(title) && toggle.Value)),
                     $"{title} edits do not enable the role and its quick switch restores the original state");
             }
-            BackToPage("职业与任务");
         }
-        Group("老鼠职业", "Rats", RolePages(rats: true));
-        Group("厨师流派", "Chef", RolePages(rats: false));
-        OpenFeature("职业对抗");
-        OpenPage("厨师通用");
-        Require(Draw("笼内饥饿加速") && Draw("屏息") && Draw("厨师可搬空笼") && Draw("大房抱鼠加速"),
-            "change all four utility switches before resetting the nested page");
-        var utilities = Presets.Where(p => p.Page == "page.common").ToArray();
-        foreach (var p in utilities)
-            Require(Draw(text[p.Caption] + "+") && p.Entry.Value == p.Edited, $"edit {p.Key} before the cooldown reset");
-        OpenPage("基础冷却");
-        Page("page.cooldowns");
-        BackToPage("厨师通用");
-        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
-            !UiProbe.Toggles["笼内饥饿加速"], "resetting the three base cooldowns preserves all four utility switches");
-        foreach (var p in utilities)
-            Require(UiProbe.Steps[text[p.Caption]] == p.Edited && Draw(text[p.Caption] + "-"),
-                $"the utility page still shows the edited {p.Key} after a cooldown reset");
-        Page("page.common");
-        Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Edited) &&
-            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
-            UiProbe.Toggles["笼内饥饿加速"] && MatchOption("CageHunger").Value,
-            "all role, style and utility presets retain independent edits after the utility-only reset");
-        BackToPage("职业对抗");
-        BackToPage("职业与任务");
-        OpenFeature("任务异化");
-        Require(text["map.lock-time"] == "7 只鼠锁定（秒）" && Draw("任务锁定") && Draw(text["map.lock-time"] + "+") && Draw("任务锁定") &&
-            HostTimer("GoalLockSeconds").Value == 31 && !UiProbe.Steps.ContainsKey(text["map.lock-time"]) &&
-            Draw("恢复本页默认") && HostTimer("GoalLockSeconds").Value == 30 &&
-            Presets.All(p => p.Entry.Value == p.Edited), "map reset restores a hidden lock timer and no skill values");
-        BackToPage("职业与任务");
-        OpenPage("老鼠职业");
-        Require(Draw("欺诈师") && Draw("幽影") && !JobSwitch(Job.Wisp).Value &&
-            Draw("塔罗师") && !JobSwitch(Job.Tarot).Value && Draw("恢复本页默认") && UiProbe.Toggles.Count == 11 &&
-            UiProbe.Toggles.Values.All(on => on) && JobSwitch(Job.Wisp).Value && JobSwitch(Job.Tarot).Value &&
-            Presets.All(p => p.Entry.Value == p.Edited),
-            "the role list reset restores eleven active roles and leaves all details alone");
+
+        Group("rats", "Rats", RolePages(rats: true));
+        Group("chef", "Chef", RolePages(rats: false), leadingItem: text["page.common"]);
+
+        OpenTab("match");
+        Require(Draw("笼内饥饿加速") && !MatchOption("CageHunger").Value,
+            "turn off cage hunger on Match before resetting Chef utilities");
+        OpenTab("chef");
+        Pick(text["page.common"]);
+        Require(UiProbe.PageRows.Contains(text["page.cooldowns"]) &&
+            UiProbe.Toggles["屏息"] && UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["大房抱鼠加速"] &&
+            !UiProbe.Toggles.ContainsKey("笼内饥饿加速"),
+            "Chef utilities embeds Base cooldowns inline and leaves cage hunger on Match");
+        Require(Draw("屏息") && Draw("厨师可搬空笼") && Draw("大房抱鼠加速") &&
+            !UiProbe.Toggles["屏息"] && !UiProbe.Toggles["厨师可搬空笼"] && !UiProbe.Toggles["大房抱鼠加速"],
+            "change all three chef utility switches before resetting the entry");
+        var utilityControls = Presets.Where(p => p.Page is "page.common" or "page.cooldowns")
+            .Select(p => (p.Key, text[p.Caption], p.Entry, p.Initial, p.Min, p.Max, p.Scale, p.Step, p.Edited))
+            .ToArray();
+        CheckControls("page.common", utilityControls, seen);
+        Require(UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
+            !MatchOption("CageHunger").Value,
+            "resetting Chef utilities restores its switches and timers without touching cage hunger on Match");
+        OpenTab("match");
+        Require(Draw("笼内饥饿加速") && MatchOption("CageHunger").Value, "restore cage hunger on Match");
+        int totalRegistered = Roles.All.Sum(role => role.Numbers.Count);
+        Require(seen.Count == Presets.Length && seenRegistered.Count == totalRegistered &&
+            Presets.All(p => p.Entry.Value == p.Edited) &&
+            Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
+                role.Settings[i].Value == EditedValue(role.Numbers[i]))),
+            "all role, style, registered role and utility presets retain independent edits after the utility reset");
+
+        OpenTab("tasks");
+        string lockTime = text["map.lock-time"];
+        Require(lockTime == "7 只鼠锁定（秒）" && Draw("任务锁定") && Draw(lockTime + "+") && Draw("任务锁定") &&
+            HostTimer("GoalLockSeconds").Value == 31 && !UiProbe.Steps.ContainsKey(lockTime),
+            "disabling task lock hides its edited duration without discarding it");
+        Require(Draw("任务锁定") && UiProbe.Steps[lockTime] == 31 && Draw("随机复活法阵") && !MatchOption("ShuffleRitual").Value,
+            "re-enabling task lock shows the edited duration alongside other task edits");
+        ResetTab();
+        Require(!MatchOption("GoalLock").Value && !UiProbe.Steps.ContainsKey(lockTime) && MatchOption("ShuffleRitual").Value &&
+            HostTimer("GoalLockSeconds").Value == 31 &&
+            Presets.All(p => p.Entry.Value == p.Edited) &&
+            Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
+                role.Settings[i].Value == EditedValue(role.Numbers[i]))),
+            "the Tasks tab reset restores task switches and leaves all skill values alone");
+        HostTimer("GoalLockSeconds").Value = 30;
+
+        OpenTab("rats");
+        string allOn = new TextTable(_config.GetType(), "config")["board.all-on"];
+        Require(Draw("欺诈师") && !JobSwitch(Job.Trickster).Value && Draw("幽影") && !JobSwitch(Job.Wisp).Value &&
+            Draw("塔罗师") && !JobSwitch(Job.Tarot).Value && Draw(allOn),
+            "disable three rat roles and invoke the bulk all-on key");
+        Draw();
+        Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles.Values.All(on => on) &&
+            JobSwitch(Job.Trickster).Value && JobSwitch(Job.Wisp).Value &&
+            JobSwitch(Job.Tarot).Value && JobSwitch(Job.Wildcard).Value &&
+            Presets.All(p => p.Entry.Value == p.Edited) &&
+            Roles.All.All(role => Enumerable.Range(0, role.Numbers.Count).All(i =>
+                role.Settings[i].Value == EditedValue(role.Numbers[i]))),
+            "all-on restores all eleven rat switches and leaves all details alone");
         Require(Draw("百变鼠") && !JobSwitch(Job.Wildcard).Value, "restore the earlier wildcard exclusion");
-        BackToPage("职业与任务");
-        BackToRules();
 
         CheckSavedSkills();
         // Compare actual snapshots, not just the config dictionary. Perturb every
@@ -669,19 +811,28 @@ internal static partial class Scenarios
         foreach (var field in fields)
             field.SetValue(edited, (byte)Presets.Single(p => p.Key == field.Name).Edited);
         StartRound(487.25f);
-        Require(Locked().Equals(edited),
+        Require(Locked().Equals(edited) &&
+            Roles.All.Where(role => role.Enabled.Value).All(role =>
+                role.Numbers.All(n => Locked($"{role.Name}.{n.Key}") == EditedValue(n))),
             "all skill edits survive lobby navigation and reach every player's opening frame");
         foreach (var preset in Presets)
             preset.Entry.Value = preset.Initial;
+        foreach (var role in Roles.All)
+            for (int i = 0; i < role.Numbers.Count; i++)
+                role.Settings[i].Value = role.Numbers[i].Initial;
         Require(Presets.Where(p => p.HostOnly).All(p =>
             (int)_advanced.GetType().GetProperty(p.Key, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null) == p.Edited),
             "the host captured the alert time before the in-match config edit");
         Tick(487.375f);
-        Require(Locked().Equals(edited),
+        Require(Locked().Equals(edited) &&
+            Roles.All.Where(role => role.Enabled.Value).All(role =>
+                role.Numbers.All(n => Locked($"{role.Name}.{n.Key}") == EditedValue(n))),
             "restoring the preset in a running match leaves the active tuning unchanged");
         EnterLobby(487.5f);
         StartRound(487.75f);
-        Require(Locked().Equals(Tuning.Defaults),
+        Require(Locked().Equals(Tuning.Defaults) &&
+            Roles.All.Where(role => role.Enabled.Value).All(role =>
+                role.Numbers.All(n => Locked($"{role.Name}.{n.Key}") == n.Initial)),
             "the restored defaults reach the host and all rats on the next draw");
         EnterLobby(487.875f);
     }
