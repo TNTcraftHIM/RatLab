@@ -18,9 +18,14 @@ internal static partial class RoomChecks
         static PickUpInteractable[] Wedges() => Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
             .Where(item => item.IsSpawned && item.name.StartsWith("CheeseTriangle (", System.StringComparison.Ordinal) &&
                 item.ItemId == "cheese").ToArray();
-        bool Fresh() => TourReady(PracticeCatalog.Vault) && VaultSnack.Active && !VaultSnack.Opened &&
-            !VaultSnack.Completed && !VaultSnack.Exhausted && !VaultSnack.Carrying && !Room.ShowSkills &&
-            Wedges().Length == 14 && RingScore(0) && HubLabel("Goal") == copy["vault.office"];
+        bool Fresh()
+        {
+            var wedges = Wedges();
+            return TourReady(PracticeCatalog.Vault) && VaultSnack.Active && !VaultSnack.Opened &&
+                !VaultSnack.Completed && !VaultSnack.Exhausted && !VaultSnack.Carrying && !Room.ShowSkills &&
+                wedges.Length == 14 && wedges.All(VaultSnack.Registered) &&
+                RingScore(0) && HubLabel("Goal") == copy["vault.office"];
+        }
         Check("vault starts in the office with the original closed bookcase and fourteen wedges", Fresh() &&
             book && book.CanBeInteractedBy(rat) && !book.CanBeInteractedBy(Exercises.Chef) &&
             LayoutDrills.Standing(rat, new Vector3(-7.69f, 0, -1.98f)));
@@ -106,7 +111,8 @@ internal static partial class RoomChecks
         var kitchen = GameObject.Find("/CheeseTriangle")?.GetComponent<PickUpInteractable>();
         yield return Use(kitchen, new Vector3(.54f, 1.142f, .78f), Vector3.right);
         Check("vault rejects ordinary kitchen cheese with the same item id",
-            VaultSnack.WrongCheese && !VaultSnack.Carrying && HubLabel("Goal") == copy["vault.wrong"]);
+            kitchen && !VaultSnack.Registered(kitchen) && VaultSnack.WrongCheese &&
+            !VaultSnack.Carrying && HubLabel("Goal") == copy["vault.wrong"]);
         if (_failed != 0)
             yield break;
         yield return Home(kitchen);

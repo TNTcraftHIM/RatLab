@@ -979,7 +979,7 @@ internal static class NativeStormCycle
             _phase = next;
             if (_phase == StormPhase.Warning)
                 CaptureWarningLamps();
-            else if (!initial)
+            else if (!initial && GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen)
                 TriggerTransitionCue();
             ApplyBloodMoonGrade(_phase);
         }

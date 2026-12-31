@@ -952,8 +952,21 @@ internal static partial class RoomChecks
         Check("ordinary pause resumes the same rat", HubPlaying && Round.Id == round && rat.CanControlCharacter());
     }
 
+    private static void HubTheme(string id)
+    {
+        bool regular = Room.HasArg("-ratlab-regular"), holidays = Room.HasArg("-ratlab-holidays");
+        if (!regular && !holidays)
+            return;
+        var theme = GameManager.instance.LevelThemeVar.Value;
+        var decor = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects()
+            .FirstOrDefault(root => root && root.name == "ActiveForHolidays");
+        Check($"hub {id} theme={theme} holiday decor={decor?.activeInHierarchy}", regular != holidays &&
+            theme == (holidays ? LevelTheme.Holidays : LevelTheme.Regular) && decor && decor.activeInHierarchy == holidays);
+    }
+
     private static IEnumerator HubRoutine()
     {
+        HubTheme("start");
         Check("hub opens on the featured drills with the solo range still paused", HubHome() &&
             PracticeCatalog.Current?.Id == "duel" && HubButton("Resume") && DuelLab.Gun);
         if (!HubPaused)

@@ -31,7 +31,7 @@ internal static class VaultSnack
         }
     }
 
-    private static bool Registered(PickUpInteractable item) =>
+    internal static bool Registered(PickUpInteractable item) =>
         item && item.IsSpawned && item.isActiveAndEnabled && Stock.TryGetValue(item, out var id) && item.NetworkObjectId == id;
 
     internal static bool Begin()

@@ -20,9 +20,20 @@ internal static class DrunkRun
     internal static bool Returning => _sips >= 5 && _rat && _rat.DrunkAmountVar.Value > 0f;
     internal static string Goal => PracticeHud.Copy[Completed ? "drunk.done" : Returning ? "drunk.home" :
         _failed ? "drunk.fail" : "drunk.fill"];
-    internal static string Hint => PracticeHud.Copy.Format("drunk.level", _rat
-        ? Mathf.Clamp(Mathf.CeilToInt(_rat.DrunkAmountVar.Value * 100f - .0001f), 0, 100) : 0);
-    internal static string Controls => PracticeHud.Copy.Prompt("drunk.controls", PracticeHud.UseKey);
+    internal static string Hint
+    {
+        get
+        {
+            float amount = _rat ? Mathf.Clamp01(_rat.DrunkAmountVar.Value) : 0f;
+            int percent = amount > 0f ? Mathf.Max(1, Mathf.FloorToInt(amount * 100f)) : 0;
+            string level = PracticeHud.Copy.Format("drunk.level", percent);
+            return Completed || Returning ? level : $"{level}  ·  {_sips}/5";
+        }
+    }
+
+    // 失败后原版醉意可能还满着。此时只保留换课、重练，避免提示玩家继续灌酒。
+    internal static string Controls => Completed || Returning || (_failed && _rat && _rat.IsDrunk)
+        ? null : PracticeHud.Copy.Prompt("drunk.controls", PracticeHud.UseKey);
 
     internal static bool Begin()
     {
@@ -81,7 +92,8 @@ internal static class DrunkRun
             Fail();
             return;
         }
-        if (after <= before)
+        // 满醉后继续喝，原版先把 1 写成 1.2，下一次 Update 又压回 1。两次都不算有效口数。
+        if (after <= before || before >= 1f || Returning)
             return;
 
         // 本机原版的瞬时交互在酒流仍是当前可用目标时同步加醉。酒洼和停流都不能凑口数。
@@ -93,8 +105,8 @@ internal static class DrunkRun
             if (!tap || !tap.IsOpenVar.Value || System.Array.IndexOf(_taps, tap) < 0)
                 continue;
             _failed = false;
-            if (!Returning && ++_sips >= 5 && after < 1f)
-                _sips = 4;
+            // 如果前几口已经开始消退，还得再补到满格。
+            _sips = Mathf.Min(_sips + 1, after >= 1f ? 5 : 4);
             return;
         }
         Fail();

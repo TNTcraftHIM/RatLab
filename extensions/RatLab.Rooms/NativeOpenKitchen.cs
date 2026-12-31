@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -51,10 +50,8 @@ internal static class NativeOpenKitchen
 
     internal static bool Active => _root && _root.activeSelf;
 
-    private static string ArchLabel =>
-        TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "开放厨房" : "Open Kitchen";
-    private static string AlleyLabel =>
-        TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "南巷" : "South Alley";
+    private static string ArchLabel => AnnexNames.Words["rooms.open-kitchen-layout"];
+    private static string AlleyLabel => AnnexNames.Words["rooms.south-alley"];
 
     internal static void Select(NativeReorder.Plan plan)
     {

@@ -55,6 +55,7 @@ internal static partial class RoomChecks
         yield return new WaitForSecondsRealtime(.55f);
         Check($"automatic restaurant reload to {id} finishes once", changing && Room.Ready &&
             Round.Id == round + 1 && PracticeCatalog.Current?.Id == id && HubPlaying && !Mouse.current.leftButton.isPressed);
+        HubTheme(id);
     }
 
     // 分开检查前后两块。即使目录和模式号吻合，场景未换、上张图的管道未拆或办公桌未搬也会失败。
