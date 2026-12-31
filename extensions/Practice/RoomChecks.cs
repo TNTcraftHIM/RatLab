@@ -900,6 +900,14 @@ internal static partial class RoomChecks
             Application.Quit(_failed == 0 ? 0 : 1);
             yield break;
         }
+        if (Room.HasArg("-ratlab-poison-trap-check"))
+        {
+            if (_failed == 0)
+                yield return CheckPoisonTrap();
+            Room.Trace($"POISON TRAP CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
         if (Room.HasArg("-ratlab-hunters-check"))
         {
             if (_failed == 0)

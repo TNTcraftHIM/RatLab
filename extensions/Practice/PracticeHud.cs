@@ -25,6 +25,7 @@ internal static class PracticeHud
     internal static string SecondaryUseKey => _secondaryUse;
     internal static string SprintKey => _sprint;
     internal static string PlaceKey => _eat;
+    internal static string PoisonKey => _poison;
     internal static string JumpKey => _jump;
     internal static bool Hidden { get; set; }
     private static bool _pad;
@@ -46,7 +47,7 @@ internal static class PracticeHud
             return false;
         _pad = pad;
         _nextBindings = Time.unscaledTime + .2f;
-        _poison = Plugin.FastPoison ? HudArt.Binding("Interact_LMB") : null;
+        _poison = Plugin.FastPoison || Plugin.PoisonTraps ? HudArt.Binding("Interact_LMB") : null;
         var keys = (HudArt.Binding("Taunt"), HudArt.Binding("Sprint"), HudArt.Binding("Jump"),
             HudArt.Binding("Interact_Use"), Room.Current == Course.Traps ? HudArt.Binding("Interact_Use_2") : null,
             HudArt.Binding("Interact_RMB"), HudArt.Binding("ShowTodo"));

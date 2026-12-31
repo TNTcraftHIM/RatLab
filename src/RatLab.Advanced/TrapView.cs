@@ -14,6 +14,10 @@ internal sealed class TrapView
     private float _progress, _clock;
     private int _flags;
     private bool _cried, _untrapCried;
+    // 房主报的是剩余秒数。各端收到时换算成自己的服务器时刻，倒数不用每帧同步。
+    private double _poisonUntil;
+    private float _poisonLeft, _poisonTotal;
+    private bool _poisonPaused;
     private RatController _rat;
     private RatReviveInteractable _revive;
 
@@ -60,12 +64,18 @@ internal sealed class TrapView
     internal static float CareElapsed(RatController rat) => Find(rat) is { Hold: 0 } view ? view._clock : 0f;
     internal static bool CueDone(RatController rat) => Find(rat) is { Hold: 0 } view && (view._flags & TrapSignal.Done) != 0;
     internal static bool UntrapDone(RatController rat) => Find(rat) is { Hold: not 0 } view && (view._flags & TrapSignal.Done) != 0;
+    internal static bool Poisoned(RatController rat) => Find(rat)?._poisonTotal > 0;
+    internal static float PoisonLeft(RatController rat) => Find(rat) is { _poisonTotal: > 0 } view
+        ? view._poisonPaused ? view._poisonLeft : Mathf.Max(0, (float)(view._poisonUntil - rat.NetworkManager.ServerTime.Time)) : 0;
+    internal static float PoisonAmount(RatController rat) => Find(rat) is { _poisonTotal: > 0 } view
+        ? 1 - PoisonLeft(rat) / view._poisonTotal : 0;
 
     internal static void Apply(Cast cast)
     {
         static bool Finite(float value) => value is > float.NegativeInfinity and < float.PositiveInfinity;
         var game = GameManager.instance;
-        if (!game || !game.NetworkManager || cast.Yaw is not (TrapSignal.Mark or TrapSignal.Cry or 0 or TrapSignal.Injury) ||
+        if (!game || !game.NetworkManager ||
+            cast.Yaw is not (TrapSignal.Mark or TrapSignal.Cry or 0 or TrapSignal.Injury or TrapSignal.Poison) ||
             !(cast.Start >= 0 && cast.Start < double.PositiveInfinity) || !Finite(cast.X) || !Finite(cast.Y) || !Finite(cast.Z))
             return;
         if (cast.Yaw == TrapSignal.Mark)
@@ -80,6 +90,17 @@ internal sealed class TrapView
                 continue;
             if (trap._start > cast.Start)
                 return;
+            if (cast.Yaw == TrapSignal.Poison)
+            {
+                if (trap._start == cast.Start)
+                {
+                    trap._poisonLeft = cast.X;
+                    trap._poisonPaused = cast.Y != 0;
+                    trap._poisonTotal = cast.Z;
+                    trap._poisonUntil = game.NetworkManager.ServerTime.Time + cast.X;
+                }
+                return;
+            }
             if (cast.Yaw == TrapSignal.Cry)
             {
                 // 房主先按顺序同步当前动作，再发痛叫。同次伤势下的拆夹和治疗各自只响一次。

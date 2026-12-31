@@ -10,6 +10,9 @@ internal static partial class Exercises
     internal static Pose? TrapRack { get; private set; }
     private static PlayerController _lastHolder, _lastPlacer;
     private static float _helpAimUntil;
+    // 药夹的毒发时间。正式对局由房主设置，练习房用同一个初值，自检时改短。
+    internal static int PoisonSeconds { get; set; } = PoisonClock.DefaultSeconds;
+    internal static RatPoison TrapBottle { get; private set; }
 
     private static void PrepareTraps()
     {
@@ -22,6 +25,13 @@ internal static partial class Exercises
         for (int i = 1; i < Mice.Length; i++)
             FaceRat(Mice[i], Floor(cook + Vector3.forward * (i == 1 ? -.95f : .45f * i)), goal);
         GiveTrap();
+        // 药瓶放在厨师右前方的地上，离夹子的落点半步远。布好夹再捡起来抹药。
+        if (PracticeTrap && PrefabManager.instance.PoisonBottlePrefab.TryGetComponent<RatPoison>(out var bottle))
+        {
+            TrapBottle = Object.Instantiate(bottle, cook + Vector3.right * .6f + Vector3.forward * .4f + Vector3.up * .14f,
+                Quaternion.identity);
+            TrapBottle.NetworkObject.Spawn(destroyWithScene: true);
+        }
     }
 
     private static void GiveTrap()
@@ -52,10 +62,28 @@ internal static partial class Exercises
     {
         CaughtTrap.Clear();
         _helpAimUntil = 0;
+        var bottle = TrapBottle;
+        TrapBottle = null;
+        if (bottle && bottle.IsSpawned)
+        {
+            if (bottle.HeldBy)
+                bottle.Drop(bottle.HeldBy);
+            foreach (var actor in _game.AllPlayerControllers)
+                if (actor && actor.IsSpawned)
+                {
+                    actor.PossibleInteractables.Remove(bottle);
+                    actor.LastInteractedInteractables.Remove(bottle);
+                }
+            bottle.NetworkObject.Despawn();
+        }
         var trap = PracticeTrap;
         PracticeTrap = null;
         if (trap && trap.IsSpawned)
         {
+            // 借来的原件要干净地还回去：抹到一半的读条和已经抹上的药都撤掉。
+            if (trap.Placeable.IsTimingVar.Value)
+                trap.Placeable.StopTimedInteractionServerRpc();
+            TrapCoat.Use(trap);
             if (trap.Pickup.HeldBy)
                 trap.Pickup.Drop(trap.Pickup.HeldBy);
             if (TrapRack is Pose rack)
@@ -115,7 +143,9 @@ internal static partial class Exercises
     internal static void TrapG()
     {
         var trap = PracticeTrap;
-        if (!trap || !Chef.IsControlled || Chef.IsHoldingItem || trap.Pickup.HeldBy || trap.HasTriggeredVar.Value ||
+        // 手里拿着这一课的药瓶不碍事。把瓶子扔到夹口上反而会把刚抹好药的夹子压弹。
+        if (!trap || !Chef.IsControlled || (Chef.IsHoldingItem && Chef.HeldObject != TrapBottle) || trap.Pickup.HeldBy ||
+            trap.HasTriggeredVar.Value ||
             Rat.IsStunnedOrDead() || Rat.IsHeldByChef || Rat.EnteredObject)
             return;
         // 把陪练放到夹口正上方。落地、触发判定、警报和眩晕仍由原版逐帧执行。
@@ -227,6 +257,9 @@ internal static partial class Exercises
                         Room.Lessons[trapped ? "trap.wake" : "trap.help"]);
                 if (!injured)
                     return (Room.Lessons["trap.unhurt"], Room.Lessons["trap.switch"]);
+                if (TrapSnare.Poisoned(patient))
+                    return (Room.Lessons.Format("trap.poison-left", Mathf.CeilToInt(TrapView.PoisonLeft(patient))),
+                        Room.Lessons["trap.poison-switch"]);
                 return (Room.Lessons.Prompt("trap.self", PracticeHud.SecondaryUseKey, SelfCare.Seconds),
                     Room.Lessons["trap.noise"]);
             }
@@ -244,7 +277,7 @@ internal static partial class Exercises
                 if (patient.IsStunnedOrDead())
                     return (Room.Lessons.Prompt("trap.revive", name, PracticeHud.UseKey),
                         Room.Lessons.Format("trap.near", patient.GetComponentInChildren<RatReviveInteractable>().InteractionTime));
-                return (Room.Lessons.Prompt("trap.treat", name, PracticeHud.UseKey),
+                return (Room.Lessons.Prompt(TrapSnare.Poisoned(patient) ? "trap.poison-cure" : "trap.treat", name, PracticeHud.UseKey),
                     Room.Lessons.Format(HoldingRescue(patient) ? "trap.again" : "trap.near", CaughtTrap.TreatSeconds));
             }
             if (Chef.HeldRat)
@@ -252,10 +285,16 @@ internal static partial class Exercises
                     ? Room.Lessons.Prompt("trap.reset", PracticeHud.PlaceKey) : Room.Lessons["trap.held"]);
             if (Chef.HeldObject == trap.Pickup)
                 return (Room.Lessons.Prompt("trap.place", PracticeHud.PlaceKey), Room.Lessons["trap.preview"]);
-            if (Chef.IsHoldingItem || trap.Pickup.HeldBy)
+            bool dose = TrapBottle && TrapBottle.UsesLeftVar.Value > 0 && !trap.Pickup.HeldBy && !TrapCoat.Coated(trap);
+            if (dose && Chef.HeldObject == TrapBottle)
+                return (Room.Lessons.Prompt("trap.poison-coat", PracticeHud.PoisonKey, TrapCoat.Seconds),
+                    Room.Lessons["trap.poison-coat-hint"]);
+            if ((Chef.IsHoldingItem && (Chef.HeldObject != TrapBottle || trap.HasTriggeredVar.Value)) || trap.Pickup.HeldBy)
                 return (Room.Lessons["hands.empty"], Room.Lessons["trap.retry"]);
             if (!trap.HasTriggeredVar.Value)
-                return (Room.Lessons["trap.trigger"], Room.Lessons["trap.circle"]);
+                return TrapCoat.Coated(trap) ? (Room.Lessons["trap.poison-ready"], Room.Lessons["trap.circle"]) :
+                    (Room.Lessons["trap.trigger"],
+                        dose ? Room.Lessons.Prompt("trap.poison-pick", PracticeHud.UseKey) : Room.Lessons["trap.circle"]);
             if (trapped || injured)
                 return (Room.Lessons.Prompt("trap.grab", name, PracticeHud.UseKey), Room.Lessons.Format("trap.rat", name));
             return (Room.Lessons.Prompt("trap.reset", PracticeHud.PlaceKey), Room.Lessons.Format("trap.clear", name));
