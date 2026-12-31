@@ -101,8 +101,6 @@ internal static partial class Jobs
         if (now < _rotationAt)
             return false;
         var last = _assigned[_wildcard];
-        if (last == Job.Puppeteer)
-            Puppet.Release();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
             return false;
         EndStruggle(_wildcard);

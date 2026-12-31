@@ -177,16 +177,6 @@ internal static partial class Session
             Wire.Send(RoleKeys.Of(style), Shot, RoleData.Pack(request));
     }
 
-    // 旧练习样例仍调用这个名字，但现在只转换成统一的 RolePress，不再绕过 RoleRuntime。
-    internal static void RequestPuppet(PuppetRequest request)
-    {
-        if (_host)
-            return;
-        Wire.Press(new RolePress(RoleKeys.Of(Job.Puppeteer), request.At,
-            new Vector3(request.X, request.Y, request.Z), new Vector3(request.Dx, request.Dy, request.Dz),
-            request.Target + 1));
-    }
-
     private static List<RoleValues> ReadNumbers(FastBufferReader reader)
     {
         var roles = new List<RoleValues>();

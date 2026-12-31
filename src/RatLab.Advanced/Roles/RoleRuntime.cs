@@ -254,14 +254,6 @@ internal static partial class RoleRuntime
         }
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
-        // 解除傀儡不应等待下一次冷却。起手仍由 RoleClock 管理，解除只回收当前外形。
-        if (role.Name == "puppeteer" && player is RatController puppet &&
-            (Puppet.IsActor(puppet) || Puppet.IsPropActor(puppet)))
-        {
-            if (Puppet.Uncover())
-                Plugin.Refresh();
-            return;
-        }
         bool active = run.Active;
         int presses = CountPress(sender, player as RatController);
         bool used = run.Press(new RoleUse(press.Eye, press.Aim, Find(player, press.TargetPlusOne), presses), press.At, now);

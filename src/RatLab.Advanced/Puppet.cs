@@ -23,7 +23,7 @@ internal static partial class Puppet
     public static bool IsShell(RatController rat) => Active && Shell == rat;
 
     internal static float Cost => RoleRuntime.Number(Job.Puppeteer, Puppeteer.Cost) / 100f;
-    internal static float DrainPerSecond => RoleRuntime.Number(Job.Puppeteer, Puppeteer.Drain) / 1000f;
+    internal static float DrainPerSecond => RoleRuntime.Number(Job.Puppeteer, Puppeteer.Drain) / 100f;
     internal static float BoostSeconds => RoleRuntime.Number(Job.Puppeteer, Puppeteer.BoostSeconds);
     internal static float BoostPercent => RoleRuntime.Number(Job.Puppeteer, Puppeteer.BoostPercent);
     public static bool CanPay(float hunger) => hunger > Cost;

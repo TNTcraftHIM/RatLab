@@ -8,9 +8,10 @@ internal sealed class Puppeteer : RoleLogic
 {
     internal static readonly TextTable Text = new(typeof(Puppeteer), "puppeteer");
     internal static readonly RoleNumber Cost = new("cost", initial: 5, min: 1, max: 30);
-    internal static readonly RoleNumber Drain = new("drain", initial: 10, min: 1, max: 50);
+    internal static readonly RoleNumber Drain = new("drain", initial: 10, min: 1, max: 50, scale: 10);
     internal static readonly RoleNumber BoostSeconds = new("boost", initial: 2, min: 1, max: 8);
     internal static readonly RoleNumber BoostPercent = new("boost-speed", initial: 35, min: 0, max: 100);
+    private RatController _occupied;
 
     [BuiltInRole]
     internal static RoleInfo Info => new("puppeteer", Text)
@@ -19,15 +20,43 @@ internal sealed class Puppeteer : RoleLogic
         MinRats = 2,
         Cooldown = new RoleNumber("cooldown", initial: 20, min: 5, max: 120),
         Numbers = new[] { Cost, Drain, BoostSeconds, BoostPercent },
-        AllowWhile = Situation.Busy,
-        BlockWhile = Situation.Tunnel | Situation.Covered,
+        AllowWhile = Situation.None,
+        BlockWhile = Situation.Tunnel | Situation.Covered | Situation.Carrying,
         Logic = () => new Puppeteer(),
         View = () => new PuppeteerView()
     };
 
-    protected override bool OnUse(in RoleUse use) => Puppet.IsActor(Rat) || Puppet.IsPropActor(Rat)
-        ? Puppet.Uncover()
-        : use.Target && Puppet.TryStart(Rat, use.Target, use.Eye, use.Aim);
+    protected override bool OnUse(in RoleUse use)
+    {
+        if (!use.Target || !Puppet.TryStart(Rat, use.Target, use.Eye, use.Aim))
+            return false;
+        var target = use.Target.GetComponent<RatController>() ?? use.Target.GetComponentInChildren<RatController>();
+        if (target)
+        {
+            Occupy(target);
+            _occupied = target;
+        }
+        Left = float.PositiveInfinity;
+        return true;
+    }
+
+    protected override void OnAgain(in RoleUse use) => Stop();
+
+    protected override void OnTick()
+    {
+        if (!Puppet.IsActor(Rat) && !Puppet.IsPropActor(Rat))
+            Stop();
+    }
+
+    protected override void OnStop()
+    {
+        if (_occupied)
+        {
+            Release(_occupied);
+            _occupied = null;
+        }
+        Puppet.Release();
+    }
 }
 
 internal sealed class PuppeteerView : RoleView

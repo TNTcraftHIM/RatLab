@@ -4,7 +4,7 @@ puppeteer.use	空手按 {key} 披上瞄准的物品，或用队友、鼠尸伪�
 puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或掀碗时，你加速 2 秒	Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
 puppeteer.cooldown	伪装冷却（秒）	Disguise cooldown (s)
 puppeteer.cost	伪装消耗饱食度（%）	Disguise cost (% Fullness)
-puppeteer.drain	伪装每秒消耗（‰）	Disguise drain per second (‰)
+puppeteer.drain	每秒耗 {0:0.#}% 饱食度	Uses {0:0.#}% Fullness/s
 puppeteer.boost	脱身加速时长（秒）	Escape boost (s)
 puppeteer.boost-speed	脱身加速（%）	Escape speed boost (%)
 puppeteer.action	伪装	Disguise
