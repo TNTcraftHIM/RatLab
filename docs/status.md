@@ -8,7 +8,7 @@
 | --- | --- |
 | 游戏 | Rat Game Build 27255890，Windows x64 |
 | 内容 | 六个正式插件，单人练习房单独启动 |
-| 联机频道 | 大厅 `ratlab.lobby.3`，进阶对局 `ratlab.advanced.v53`，地图 `ratlab.rooms.7.0.0.56` |
+| 联机频道 | 大厅 `ratlab.lobby.4`，进阶对局 `ratlab.advanced.v53`，地图 `ratlab.rooms.7.0.0.56` |
 | 已验证到哪 | v56 只查过[源码、规则和页面](verification.md#v56-源码核对)。v55 有[同机双端和离屏记录](verification.md#v55-发布候选检查)，不能代替 v56 |
 | 从没验证过 | 两台电脑经 Steam 联机的完整一局，真人平衡，语音 |
 
