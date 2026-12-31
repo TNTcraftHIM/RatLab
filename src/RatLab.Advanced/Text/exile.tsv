@@ -3,7 +3,7 @@ exile	放逐者	Exiler
 exile.card	空手瞄准，放逐一只鼠去闯关	Banish a rat to a trial
 exile.use	空手瞄准一处，按 {key} 放下光圈，沾到的鼠去闯关，最多 {time} 秒。放空或鼠没通关，剩余冷却减半	Aim empty-handed and press {key} to drop a ring. A rat touching it is banished for up to {time}s. Cooldown halves if none does or it fails.
 exile.tip	跳缝和方向挑战各半。鼠每次失误扣 {cost}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. Each miss costs {cost}% Fullness. 3 misses or a timeout mark its return spot for 3s.
-exile.note	空手瞄准一处，按冲刺键放下光圈，沾到的鼠被放逐。跳缝、方向挑战（记单或跟按）各半，限 {time} 秒。碰绳、按错、漏拍各算一次失误，方向挑战超时再加一次。	Aim empty-handed and press Sprint to drop a ring. A rat touching it is banished. Gap Jump or Direction Challenge (Memory or Tempo), 50/50, {time}s max. Rope hits, wrong keys, missed beats and direction timeouts count as mistakes.
+exile.note	空手瞄准一处，按冲刺键放下光圈，沾到的鼠被放逐。跳缝、方向挑战（记单或跟按）各半。碰绳、按错、漏拍各算一次失误，方向挑战超时再加一次。	Aim empty-handed and press Sprint to drop a ring. A rat touching it is banished. Gap Jump or Direction Challenge (Memory or Tempo), 50/50. Rope hits, wrong keys, missed beats and direction timeouts count as mistakes.
 exile.time	放逐时限（秒）	Exile time limit (s)
 exile.cost	每次失误扣饱食度（%）	Fullness per mistake (%)
 exile.ring	光圈直径（身位）	Ring diameter (rat widths)
