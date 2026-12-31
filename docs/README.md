@@ -33,6 +33,7 @@
 | 安排一局对照 | [对局计划](playtest.md)、[试玩记录表](playtest.csv)、[平衡试验空表](balance-trials.csv) | 每个场景的操作和要记的东西 |
 | 查哪些已经验证过 | [验证记录](verification.md) | 最近三版的环境、证据和缺口。更早的在[旧档](history/verification-to-v53.md) |
 | 教朋友开一局 | [开房指南](first-night.md)、[中文安装](install.txt)、[英文指南](install.en.md) | 给玩家的步骤 |
+| 让外部作者写扩展、画地图 | [扩展入门](modding.md)、[English](modding.en.md) | 从零做到发布的步骤。接口细节仍归[公共 API](api.md) |
 | 上架 | [公开分发准备](distribution.md) | 平台要求、素材来源、包的组成 |
 
 单人练习、地图、编辑器和各套联机测试的说明在它们自己的目录里，见[练习房](../extensions/Practice/README.md)、[地图](../extensions/RatLab.Rooms/README.md)、[Map Loader](../extensions/RatLab.MapLoader/README.md)和[测试目录](../tests)。
