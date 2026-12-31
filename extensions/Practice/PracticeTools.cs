@@ -436,7 +436,8 @@ namespace RatLab.Advanced
     // 菜单暂停时服务器时钟仍在走。即使预警在此期间过期，也要等下一次 Resolve 推进到监听。
     internal static partial class Listening
     {
-        internal static bool PracticePending => _clock.Pending;
+        // 这一局没有回声厨师时没有这只表。
+        internal static bool PracticePending => _clock is { Pending: true };
     }
 
     internal static partial class ChefSkills
