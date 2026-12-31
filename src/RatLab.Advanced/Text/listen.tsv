@@ -1,6 +1,7 @@
+key	Chinese (Simplified)	English
 listen	循声者	Echo
 listen.use	按 {key} 敲锅听声	Press {key} to listen for rats.
-listen.ready	按 {key} 敲锅听声	Press {key} to listen for rats.
+listen.ready	准备好，按 {key} 敲锅听声	Ready. Press {key} to listen for rats.
 listen.follow	再次按 {key} 定住已听见的鼠	Press {key} again to root a heard rat.
 listen.active	监听中	Listening
 listen.warning	首声预警（秒）	First warning (s)

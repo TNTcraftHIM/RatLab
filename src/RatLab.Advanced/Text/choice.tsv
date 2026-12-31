@@ -3,7 +3,6 @@ choose	选择厨师流派 · 剩 {0} 秒	Choose your chef style · {0}s left
 auto	默认	Auto
 keep	使用主技能（{0}）或等倒计时结束，保留{1}	Use your skill ({0}) or wait to keep {1}.
 timeout	时间到将选定{0}	You'll keep {0} when time runs out.
-style.listen	敲锅听脚步，再敲定身	Hear footsteps, then root rats
 style.scarecrow	机器厨师抓鼠，折返自动接手	Robot chef catches, you collect
 style.cloak	隐身靠近，现身抓鼠	Sneak up, then reappear
 style.shepherd	策反内鬼，传送到报点附近	Recruit a Mole, jump to pings
