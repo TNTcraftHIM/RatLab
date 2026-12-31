@@ -115,6 +115,7 @@ ratlab.advanced	scout	reserve
 ratlab.advanced	scout	rest
 ratlab.advanced	shaman	Enabled
 ratlab.advanced	shaman	cooldown
+ratlab.advanced	shaman	stun
 ratlab.advanced	shepherd	Enabled
 ratlab.advanced	shepherd	boost
 ratlab.advanced	shepherd	swap

@@ -546,6 +546,8 @@ internal static partial class Scenarios
         Require(drops.Length == 1 && drops[0].Cast.Actor == Chef.NetworkObjectId &&
             drops[0].Id == Chef.OwnerClientId,
             "only the affected chef receives the drop notice; the shaman receives its own result signal");
+        Require(drops[0].Cast.Start == Net.ServerTime.Time && Last(Chef).GripLock == 1,
+            "a chef who loses the captive to lightning cannot grab again for a second");
         var shamanSignals = Bus.Sent.Skip(beforeThunder)
             .Where(m => m.Channel == TestProtocol.Channel && m.Bytes.Length > 5 && m.Bytes[4] == (byte)Message.Signal &&
                 m.Id == Fighter.OwnerClientId && BitConverter.ToUInt64(m.Bytes, Head) == RoleKeys.Of(Job.Shaman))
@@ -884,9 +886,9 @@ internal static partial class Scenarios
         fighter.PressTaunt();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
             "manual stamina is still blocked just before forty-five seconds");
-        Tick(348);
+        Tick(349);
         fighter.PressTaunt();
-        Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 352 && Last(Chef).EscapeLock == 0,
+        Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 353 && Last(Chef).EscapeLock == 0,
             "manual stamina becomes available at forty-five seconds without granting chef immunity");
         Tick(364);
         second.CharacterController.transform.position = new Vector3(12);
@@ -921,18 +923,21 @@ internal static partial class Scenarios
         Tick(391);
         shaman.PressTaunt();
         Require(UiProbe.Thunder == thunder + 2 && Last(shaman).Wait == 90, "thunder is ready again after ninety seconds");
-        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 2 && Last(fighter).BoostUntil <= Time.time,
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 3 && Last(fighter).BoostUntil <= Time.time,
             "thunder releases a fighter without granting a burst");
         fighter.Grab(Chef);
-        EscapeAfterPresses(fighter, 392.125f);
+        Require(!fighter.IsHeldByChef, "a chef stunned by lightning cannot grab the rat straight back");
+        Tick(392);
+        fighter.Grab(Chef);
+        EscapeAfterPresses(fighter, 393.125f);
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == .875f && Last(fighter).BoostUntil <= Time.time && Last(Chef).EscapeLock == 10,
             "a complete series escapes while the burst is still cooling");
-        Tick(393);
+        Tick(394);
         fighter.Grab(Chef);
         Require(!fighter.IsHeldByChef, "the chef cannot grab during the 1.25 seconds after escape");
-        Tick(393.375f);
+        Tick(394.375f);
         fighter.Grab(Chef);
-        Tick(395);
+        Tick(396);
         Require(fighter.IsHeldByChef && Last(fighter).Wait == 42.125f && Last(fighter).EscapeLock == 7.125f,
             "a new hold shows the remaining escape cooldown and chef immunity");
         fighter.pickup.DropRatServerRpc(new(fighter), new(Chef));
