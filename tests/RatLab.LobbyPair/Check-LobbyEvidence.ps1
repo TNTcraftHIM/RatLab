@@ -1047,6 +1047,20 @@ foreach ($role in 'host','one') {
                 $parents.Push($key)
             } elseif (!$parent) {
                 throw "Setting outside a module $role-$stage"
+            } elseif ($row -cmatch '^N\t') {
+                # Match numeric settings by stable key. Localized captions alone may be ambiguous.
+                $id = $tagged[$index].Split('@')[-1].TrimEnd([char]13)
+                if ($tuningRows.ContainsKey($id)) {
+                    if ($parent -cne $tuningRows[$id][0] -or $row -cne $tuningRows[$id][1]) {
+                        throw "Wrong tuning value, scale or page $role-$stage $id"
+                    }
+                    $tuningSeen++
+                }
+                if ($parent -ceq $fighterPage) { $fighterKeys += $id }
+                if (!$numericKeys.Add($id) -or
+                    ($id -ceq 'skill.scarecrow' -and $parent -cne "$chefsPage/style.scarecrow")) {
+                    throw "Duplicate or misplaced numeric label $role-$stage $id"
+                }
             } elseif ($row -cmatch '^C\t') {
                 if (!$maps -or $parent -cne 'ratlab.rooms') { throw 'Choice outside map module.' }
                 $choices += $row
@@ -1143,20 +1157,6 @@ foreach ($role in 'host','one') {
                 throw "Extra toggle on task page $role-$stage"
             } elseif ($groups.ContainsKey($parent) -and $row -cmatch '^B\t([^\t]+)\t([01])$') {
                 $groups[$parent] += "$($Matches[1])=$($Matches[2])"
-            } elseif ($row -cmatch '^N\t') {
-                # The Chinese refill captions are identical, but the English ones must name the relevant ability.
-                $id = $tagged[$index].Split('@')[-1].TrimEnd([char]13)
-                if ($tuningRows.ContainsKey($id)) {
-                    if ($parent -cne $tuningRows[$id][0] -or $row -cne $tuningRows[$id][1]) {
-                        throw "Wrong tuning value, scale or page $role-$stage $id"
-                    }
-                    $tuningSeen++
-                }
-                if ($parent -ceq $fighterPage) { $fighterKeys += $id }
-                if (!$numericKeys.Add($id) -or
-                    ($id -ceq 'skill.scarecrow' -and $parent -cne "$chefsPage/style.scarecrow")) {
-                    throw "Duplicate or misplaced numeric label $role-$stage $id"
-                }
             } elseif ($row -ceq "D`t$followNote" -and $parent -cne $followPage) {
                 throw 'Second strike description outside its details page.'
             } elseif ($row -ceq "D`t$cloakNote" -and $parent -cne "$chefsPage/style.cloak") {
@@ -1237,9 +1237,12 @@ foreach ($role in 'host','one') {
                 throw "Stale host drawing instructions $role-$stage"
             }
         }
+        # Match -ceq's case-sensitive invariant comparison, counting each row just once.
+        $countByRow = [Collections.Generic.Dictionary[string,int]]::new([StringComparer]::InvariantCulture)
+        foreach ($entry in $records) { $countByRow[$entry] = 1 + $countByRow[$entry] }
         foreach ($record in $required) {
             $value = [regex]::Unescape($record)
-            if (@($records -ceq $value).Count -ne 1) { throw "Missing or duplicate rule $role-$stage $value" }
+            if ($countByRow[$value] -ne 1) { throw "Missing or duplicate rule $role-$stage $value" }
         }
         if ($tuningSeen -ne $tuningRows.Count) { throw "Missing tuning settings $role-$stage" }
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
