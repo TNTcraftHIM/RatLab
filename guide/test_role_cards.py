@@ -9,8 +9,24 @@ from unittest.mock import patch
 from xml.etree import ElementTree
 
 import brand
+import budget
 import build
 import role_cards
+
+
+def edited(case, changes):
+    """Read the game sources with some lines replaced, each as (file, old, new)."""
+    read = Path.read_text
+
+    def changed(path, **kwargs):
+        data = read(path, **kwargs)
+        for file, old, new in changes:
+            if path == role_cards.ADVANCED / file:
+                case.assertIn(old, data)
+                data = data.replace(old, new)
+        return data
+
+    return patch.object(Path, "read_text", changed)
 
 
 class RoleCardTests(unittest.TestCase):
@@ -29,6 +45,9 @@ class RoleCardTests(unittest.TestCase):
         duties, styles, names = role_cards.load_roster()
         roles = ["job." + job.lower() for job in duties] + ["job.none", "job.mole"]
         roles += ["style." + style.lower() for style in styles]
+        lines, notes = role_cards.prompts(), role_cards.translations("settings.tsv")
+        bound = role_cards.bindings(build.load("inputs"))
+        rats = budget.draw_rules((role_cards.ADVANCED / "Rules/JobDraw.cs").read_text(encoding="utf-8"))["shepherd"][0]
         cards = [ElementTree.fromstring(node) for node in re.findall(r"<article\b.*?</article>", page, re.S)]
         self.assertEqual([c.get("aria-labelledby") for c in cards], ["title-" + r.split(".")[1] for r in roles])
         for role, card in zip(roles, cards):
@@ -72,87 +91,55 @@ class RoleCardTests(unittest.TestCase):
                     other = ("另一只鼠", "another rat")
                     effects.append(tuple(line.format(a, b) for line, a, b in zip(pair, first, other)))
                 self.assertEqual([tuple(t.text for t in face.findall("span")) for face in faces], effects)
-            for lang in ("zh", "en"):
+            numbers = {} if role == "job.none" else budget.own_numbers(role.split(".")[1])
+            for i, lang in enumerate(("zh", "en")):
                 with self.subTest(role=role, language=lang):
-                    en = lang == "en"
-                    sprint = ("Left Shift" if en else "左 Shift", "RT / R2")
-                    taunt = ("F", "D-pad Right" if en else "方向键右")
-                    use = ("E", "X / □")
-                    prone = ("C", "L3")
-                    action = {
-                        "job.none": [("Tab", "Select / View"), use],
-                        "job.glider": [("Space" if en else "空格", "A / ×"), sprint],
-                        "job.wisp": [prone], "job.wildcard": [], "style.cloak": [sprint, use],
-                    }.get(role, [sprint if role.startswith("style.") else taunt])
+                    def spoken(node):
+                        return "".join(word for span in node.findall(f"span[@class='{lang}']") for word in span.itertext())
 
-                    def keys(line):
-                        return [tuple(s.text for s in k) for k in card.findall(
-                            f"p[@class='{line}']/span[@class='{lang}']/kbd")]
+                    def filled(line):
+                        return re.sub(r"\{(\w+)\}", lambda slot: "".join(bound[slot[1]][i]), line)
 
-                    def paragraph(line):
-                        spans = card.findall(f"p[@class='{line}']/span[@class='{lang}']")
-                        return "".join(word for span in spans for word in span.itertext())
-
-                    action_text, tip = paragraph("action"), paragraph("tip")
-                    self.assertEqual(keys("action"), action)
-                    self.assertNotIn("Off by default" if en else "默认关闭", action_text)
-                    if role in ("job.trickster", "job.puppeteer"):
-                        if role == "job.trickster":
-                            self.assertIn("under a bowl" if en else "同款假碗", action_text)
-                            self.assertIn("copies vanish" if en else "假碗消失", tip)
-                        else:
-                            self.assertIn("wear an item" if en else "披上瞄准的物品", action_text)
-                            for part in (("blocks interactions", "still interact", "your feet", "chef gets that item", "2s boost")
-                                         if en else ("披物时不能互动", "仍能互动", "脚边", "原物交给厨师", "加速 2 秒")):
-                                self.assertIn(part, tip)
+                    # The lines of the word tables come first and in full, with the keys and numbers filled in.
+                    self.assertEqual(spoken(card.find("p[@class='action']")), filled(lines[role][i]))
+                    pressed = card.find(f"p[@class='action']/span[@class='{lang}']/kbd/span")
+                    first = {"job.none": ("Tab", "Tab"), "job.glider": ("空格", "Space"), "job.wisp": ("C", "C"), "job.wildcard": (None, None)}.get(
+                        role, ("左 Shift", "Left Shift") if role.startswith("style.") else ("F", "F"))
+                    self.assertEqual(pressed.text if pressed is not None else None, first[i])
+                    tips = [spoken(node) for node in card.findall("p[@class='tip']")]
+                    told = [table[key][i] for table, key in ((lines, role + ".tip"), (notes, role)) if key in table and key != "job.none.tip"]
+                    self.assertEqual(tips[:len(told)], [filled(line) for line in told])
+                    if role.startswith("style."):
+                        self.assertEqual(spoken(card.find("p")), budget.own_words(role[6:])[role[6:] + ".card"][i])
+                    remarks = "".join(tips[len(told):])
+                    rows = {spoken(term): spoken(body) for term, body in zip(card.findall("dl/dt"), card.findall("dl/dd"))}
+                    for words in (*tips, *rows, *rows.values()):
+                        self.assertTrue(words.strip())
+                        self.assertNotRegex(words, r"[{}]|\.\.|。。|，。| $")
+                    caged, held, cooldown = ("进笼后", "Caged")[i], ("被抱时", "Held")[i], ("冷却", "Cooldown")[i]
                     if role.startswith("job."):
-                        headings = [s.text for s in card.findall(f"dl/dt/span[@class='{lang}']")]
-                        self.assertEqual(headings, ["Caged", "Held"] if en else ["进笼后", "被抱时"])
-                        caged = card.find(f"dl/dd/span[@class='{lang}']").text
-                        if role == "job.fighter":
-                            held = "".join(card.findall(f"dl/dd/span[@class='{lang}']")[1].itertext())
-                            self.assertIn("twice per tug" if en else "每两次拉扯一次", held)
-                            self.assertIn("8 taps (4 pairs)" if en else "8 次有效按键（4 组）", held)
-                        if role == "job.medium":
-                            self.assertEqual(keys("tip"), [taunt, taunt])
-                            for phrase in (("first death", "another rat's corpse", "circle revival", "second death", "resets your cage count")
-                                           if en else ("首次死亡", "另一只鼠的尸体", "法阵复活", "第二次死亡", "送笼次数清零")):
-                                self.assertIn(phrase, tip)
-                        if role == "job.tarot":
-                            self.assertIn("still draw" if en else "仍可抽牌", caged)
-                            self.assertIn("Tower reveals" if en else "高塔会暴露位置", tip)
-                            self.assertNotIn("the Mole" if en else "内鬼", tip)
-                        if role == "job.wildcard":
-                            self.assertIn(names["job.tarot"][int(en)], caged)
-                        if role == "job.mole":
-                            self.assertIn("Death clears the cooldown" if en else "死亡会清空报点冷却", tip)
-                            self.assertIn("Cards, swaps and stand-ins" if en else "塔罗、换位和替身", tip)
+                        self.assertEqual(list(rows), [caged, held] + [cooldown] * ("cooldown" in numbers))
+                    if "cooldown" in numbers:
+                        self.assertEqual(rows[cooldown], f"{numbers['cooldown']:g}" + (" 秒", "s")[i])
+                    # What follows is written for the cards. No word table says it.
+                    for key, place, phrases in (
+                            ("job.fighter", held, ("就只能拉扯", "can only pull")), ("job.medium", held, ("不能离体", "can't leave")),
+                            ("job.medium", None, ("法阵或被天使复活过", "circle or by The Angel")),
+                            ("job.puppeteer", None, (f"高于 {numbers.get('cost', 0):g}%", f"over {numbers.get('cost', 0):g}%")),
+                            ("job.puppeteer", None, ("脚边", "your feet")),
+                            ("job.tarot", caged, ("仍可抽牌", "still draw")),
+                            ("job.wildcard", caged, names["job.tarot"]),
+                            ("job.mole", None, ("死亡会清空报点冷却", "Death clears the cooldown")),
+                            ("job.mole", None, ("塔罗、换位和替身", "Cards, swaps and stand-ins")),
+                            ("style.shepherd", ("策反时", "Recruiting")[i], ("报点冷却由新人继承", "inherits the ping cooldown")),
+                            ("style.gunslinger", ("决斗时", "In the duel")[i], ("落败眩晕 1.5 秒", "stuns you for 1.5s")),
+                            ("style.scarecrow", ("折返时", "Returning")[i], ("只有仍被扣留的鼠", "only if the robot still holds it")),
+                            ("style.gambler", ("选鼠时", "Selection")[i], ("双方都没在读条", "Neither player")),
+                            ("style.exile", ("回场时", "On return")[i], ("回场提示", "return notice"))):
+                        if key == role:
+                            self.assertIn(phrases[i], rows[place] if place else remarks)
                     if role == "style.shepherd":
-                        notice = "".join(s.text or "" for s in card.findall(f"dl/dd/span[@class='{lang}']"))
-                        self.assertIn("inherits the ping cooldown" if en else "报点冷却由新人继承", notice)
-                        self.assertIn("at least 3 starting rats" if en else "开局至少 3 只鼠", notice)
-                        self.assertIn("empty-handed" if en else "空手", action_text)
-                        self.assertEqual(keys("tip"), [sprint])
-                        self.assertRegex(tip, r"gun or item.*leave the rat" if en else r"可带枪和物品.*不能带鼠")
-                        self.assertNotIn("empty-handed" if en else "空手", tip)
-                    if role == "style.gunslinger":
-                        self.assertEqual(keys("tip"), [("Left click" if en else "鼠标左键", "Y / △")])
-                        self.assertRegex(tip, r"drop the gun.*1\.5s" if en else r"掉枪.*眩晕 1\.5 秒")
-                    if role == "style.scarecrow":
-                        self.assertEqual(keys("tip"), [use, sprint])
-                        note = "".join(s.text or "" for s in card.findall(f"dl/dd/span[@class='{lang}']"))
-                        self.assertIn("only if the robot still holds it" if en else "只有仍被扣留的鼠", note)
-                    if role == "style.hunter":
-                        self.assertEqual(keys("tip"), [use])
-                    if role == "style.gambler":
-                        self.assertEqual(keys("tip"), [use, use])
-                        self.assertIn("Neither player" if en else "双方都没在读条", action_text)
-                        self.assertIn("within 2s" if en else "2 秒内再按", tip)
-                        self.assertIn("within 6s" if en else "6 秒内走近", tip)
-                        self.assertNotIn("A, S, D" if en else "A、S、D", tip)
-                    if role == "style.exile":
-                        notice = card.find(f"dl/dd/span[@class='{lang}']").text
-                        self.assertIn("return notice" if en else "回场提示", notice)
+                        self.assertIn(f"至少 {rats} 只鼠" if lang == "zh" else f"at least {rats} rats", tips[1])
 
     def test_every_role_shows_its_own_drawing(self):
         with TemporaryDirectory() as out:
@@ -182,18 +169,8 @@ class RoleCardTests(unittest.TestCase):
 
     def basics(self, changes=()):
         """Render the shared rules, optionally from edited game sources."""
-        read = Path.read_text
-
-        def changed(path, **kwargs):
-            data = read(path, **kwargs)
-            for file, old, new in changes:
-                if path == role_cards.ADVANCED / file:
-                    self.assertIn(old, data)
-                    data = data.replace(old, new)
-            return data
-
         inputs = build.load("inputs")
-        with patch.object(Path, "read_text", changed):
+        with edited(self, changes):
             body = role_cards.render_basics(inputs, role_cards.keycaps(inputs))
         root = ElementTree.fromstring(f"<section>{body}</section>")
 
@@ -239,7 +216,7 @@ class RoleCardTests(unittest.TestCase):
         for page in pages.values():
             for line in (*page, *page.values()):
                 self.assertTrue(line.strip())
-                self.assertNotRegex(line, r"\{|默认[开关]|Off by default|On by default")
+                self.assertNotRegex(line, r"\{|\.\.|默认[开关]|Off by default|On by default")
 
     def test_basics_follow_the_source_defaults(self):
         option = '"Match", "{}", "{}"'
@@ -262,36 +239,20 @@ class RoleCardTests(unittest.TestCase):
         self.assertIn("30、28、26、25、24、23、22 秒", chefs["主技能冷却"])
 
     def test_new_defaults_and_input_labels_reach_the_cards(self):
-        read = Path.read_text
-
-        def changed(path, **kwargs):
-            data = read(path, **kwargs)
-            if path == role_cards.ADVANCED / "Rules/Tuning.cs":
-                data = re.sub(r"HuntIntervalTenths = \d+", "HuntIntervalTenths = 23", data)
-                data = re.sub(r"TarotCooldown = \d+", "TarotCooldown = 43", data)
-                data = re.sub(r"GambleRange = \d+", "GambleRange = 7", data)
-                data = re.sub(r"GambleSeconds = \d+", "GambleSeconds = 9", data)
-                data = re.sub(r"GambleCooldown = \d+", "GambleCooldown = 49", data)
-            if path == role_cards.ADVANCED / "Rules/GambleRules.cs":
-                data = re.sub(r"ChaseSeconds = [.\d]+", "ChaseSeconds = 1.7", data)
-            return data
-
         inputs = build.load("inputs")
         next(row for row in inputs if row["id"] == "Taunt")["detail"] = "G 或手柄方向键右。"
         next(row for row in inputs if row["id"] == "Interact_Use")["detail"] = "J 或手柄 X／□。"
-        with patch.object(Path, "read_text", changed):
+        with edited(self, [(file, f'"{key}", initial: {old},', f'"{key}", initial: {new},') for file, key, old, new in (
+                ("Chefs/Hunter.cs", "interval", 30, 23), ("Rats/TarotReader.cs", "cooldown", 30, 43),
+                ("Chefs/Gambler.cs", "range", 6, 7), ("Chefs/Gambler.cs", "time", 6, 9), ("Chefs/Gambler.cs", "cooldown", 30, 49))]):
             page = role_cards.render_roles(inputs, role_cards.load_roster())
-        self.assertIn("2.3 秒后和 4.6 秒后", page)
-        self.assertIn("in 2.3s and in 4.6s", page)
-        for phrase in ("随机拉一只 7 米内的鼠", "random rat within 7 m", "9 秒内走近", "within 9s",
-                       "1.7 秒内再按", "within 1.7s to grab",
-                       "冷却 43 秒", "Cooldown lasts 43s", "冷却 49 秒", "Cooldown lasts 49s"):
-            self.assertIn(phrase, page)
-        self.assertIn('<span class="key">G</span>', page)
+        cards = {short: page.split(f'<article aria-labelledby="title-{short}">')[1].split("</article>")[0]
+                 for short in ("hunter", "tarot", "gambler", "medium")}
+        for short, phrases in (("hunter", ("每 2.3 秒报一次", "every 2.3s")), ("tarot", (">43 秒<", ">43s<")),
+                               ("gambler", ("7 米内随机一只鼠", "within 7 m", "9 秒内走近", "within 9s", ">49 秒<", ">49s<"))):
+            for phrase in phrases:
+                self.assertIn(phrase, cards[short])
+        self.assertIn('<span class="key">G</span>', cards["medium"])
         self.assertNotIn('<span class="key">F</span>', page)
-        medium = page.split('<article aria-labelledby="title-medium">')[1].split("</article>")[0]
-        revival = medium.rsplit('<p class="tip">', 1)[1]
-        self.assertEqual(revival.count('<span class="key">G</span>'), 2)
-        gambler = page.split('<article aria-labelledby="title-gambler">')[1].split("</article>")[0]
-        self.assertEqual(gambler.count('<span class="key">J</span>'), 4)
-        self.assertNotIn('<span class="key">E</span>', gambler)
+        self.assertEqual(cards["gambler"].count('<span class="key">J</span>'), 2)
+        self.assertNotIn('<span class="key">E</span>', page)

@@ -198,7 +198,8 @@ def settings_index(roster=None, rooms=None, maps=None):
 
 def setting_search_names(settings, rooms):
     """English menu labels resolve to the same paths as their Chinese counterparts."""
-    return {en.lower(): zh for table in (translations("settings.tsv"), rooms, board_words())
+    sliders = {f"{role}.{number}": words[f"{role}.{number}"] for role in own_roles() for words in (own_words(role),) for number in own_numbers(role)}
+    return {en.lower(): zh for table in (translations("settings.tsv"), translations("roles.tsv"), sliders, rooms, board_words())
             for zh, en in table.values() if zh and en and any(zh in route for route in settings.values())}
 
 
@@ -249,7 +250,7 @@ def build(out=None):
     deck, defaults = translations("tarot.tsv"), switch_defaults()
     facts = {"__ROLE_ART__": role_art(roles),
              "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
-             "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], values["HuntSeconds"])),
+             "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], own_numbers("hunter")["time"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings))}
     for key in ("gain", "give", "equal"):

@@ -207,7 +207,7 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("牧羊人 需饱食度"), /厨师 → 牧羊人 → 减 1 秒需饱食度（%）/);
   assert.match(search("牧羊人 传送时限"), /厨师 → 牧羊人 → 报点后传送时限（秒）/);
   assert.match(search("隐行者 渐显"), /隐行者 → 渐显时长/);
-  assert.match(search("循声者 再次敲锅时限"), /循声者 → 再次敲锅 → 再次敲锅时限/);
+  assert.match(search("循声者 再次敲锅时限"), /厨师 → 循声者 → 再次敲锅时限（秒）/);
   assert.match(search("放逐者 每次失误"), /放逐者 → 每次失误扣饱食度/);
   assert.match(search("枪手 决斗弹数"), /枪手 → 决斗弹数/);
   // Fifteen cards, and the switch and cooldown of the Tarot Reader.
@@ -231,7 +231,11 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("召回冷却"), /^房间规则 → 厨师 → 枪手 → 召回冷却（秒）[^\n]*$/);
   assert.match(search("幽影 站定"), /幽影 → 站定可见度/);
   assert.match(search("枪手"), /厨师 → 枪手（名单上的开关）/);
-  assert.equal(search("Gunslinger"), search("枪手").split("\n")[0]);
+  // Both languages find the same rows, whichever word table a role keeps its names in.
+  for (const [zh, en] of [["枪手", "Gunslinger"], ["隐行者", "Phantom"], ["傀儡师", "Puppeteer"], ["光圈停留（秒）", "Ring linger (s)"], ["离体储备（秒）", "Spirit reserve (s)"]]) {
+    assert.doesNotMatch(search(zh), /没有匹配项/);
+    assert.equal(search(en), search(zh));
+  }
   assert.match(search("幽影"), /老鼠 → 幽影（名单上的开关）.*\[wisp\] Enabled/);
   assert.match(search("毒饵警报"), /受伤和下药 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.equal(search("Poisoned bait alert"), search("毒饵警报"));
