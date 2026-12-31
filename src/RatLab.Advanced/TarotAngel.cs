@@ -16,7 +16,7 @@ internal static class TarotAngel
         var game = GameManager.instance;
         var candidates = new List<GhostController>();
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
-            if (id != recipient.OwnerClientId && Round.ControlledPlayer(id) is GhostController ghost &&
+            if (id != recipient.OwnerClientId && Jobs.OpeningRat(id) && Round.ControlledPlayer(id) is GhostController ghost &&
                 ghost && ghost.IsSpawned && ghost != Projection.Spirit && ghost.ControllingClientIdVar.Value == id &&
                 DeadTeammate(id))
                 candidates.Add(ghost);

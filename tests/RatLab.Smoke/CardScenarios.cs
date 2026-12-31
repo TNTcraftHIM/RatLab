@@ -893,7 +893,7 @@ internal static partial class Scenarios
         UiProbe.Interactables = Array.Empty<Interactable>();
         Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0,
             "a wrong sender, old channel, replaced body, distant target or active timer cannot consume a draw");
-        Time.time += .375f;
+        Time.time += 1.025f;
         Bus.Inject(Fighter.OwnerClientId, packet);
         Require(Bus.Sent.Count == sent && Last(Fighter).Wait == 0,
             "the same valid bodies cannot spend an out-of-date reading");

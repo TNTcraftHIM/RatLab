@@ -72,8 +72,8 @@ public partial class SessionTests
     {
         var self = new TarotRequest { Caster = 0, Target = 0, At = 0 };
         Assert.True(self.Valid(0));
-        Assert.True(self.Valid(Math.BitDecrement(.35)));
-        Assert.False(self.Valid(.35));
+        Assert.True(self.Valid(Math.BitDecrement(1d)));
+        Assert.False(self.Valid(1d));
         Assert.True((self with { At = .1 }).Valid(0));
         Assert.False((self with { At = Math.BitIncrement(.1) }).Valid(0));
         foreach (double time in new[] { -.01, double.NaN, double.NegativeInfinity, double.PositiveInfinity })
@@ -88,7 +88,7 @@ public partial class SessionTests
     {
         SetSightClock(40);
         StartClientRound();
-        Session.RequestTarot(CardActor, 0, 39.5);
+        Session.RequestTarot(CardActor, 0, 38.5);
         Session.RequestTarot(CardActor, 0, 40.2);
         Session.ReadyGamble(0, 1);
         Assert.Empty(Bus.Sent);
@@ -133,9 +133,9 @@ public partial class SessionTests
             Bus.Inject(7, [.. packet, 0]);
         }
         Session.ReadyGamble(0, 1);
-        Session.RequestTarot(CardActor, 0, 39.5);
+        Session.RequestTarot(CardActor, 0, 38.5);
         Bus.Inject(7, Encode(epoch, Ready with { Turn = 0 }));
-        foreach (double at in new[] { 39.5, 40.2, double.NaN, double.PositiveInfinity })
+        foreach (double at in new[] { 38.5, 40.2, double.NaN, double.PositiveInfinity })
             Bus.Inject(7, Encode(epoch, DrawRequest with { At = at }));
         Assert.Empty(Plugin.GambleReadyRequests);
         Assert.Empty(Plugin.TarotRequests);

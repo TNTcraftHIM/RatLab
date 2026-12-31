@@ -53,6 +53,12 @@ internal static class Shepherd
     {
         if (_owner is not ulong owner)
             return true;
+        // In a real match a disconnected former Mole has no ControlledPlayer entry.
+        // Practice uses virtual seat ids, so only the real network path gets this exception.
+        var game = GameManager.instance;
+        if (game && game.IsHost && !game.InTestModeVar.Value && game.NetworkManager &&
+            !game.NetworkManager.ConnectedClients.ContainsKey(owner))
+            return true;
         var current = Round.ControlledPlayer(owner);
         return (current is RatController rat && rat && rat != Projection.Body &&
             rat.RatStateVar.Value != RatController.RatState.Dead) || Down(owner, current);

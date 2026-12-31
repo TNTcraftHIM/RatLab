@@ -24,7 +24,7 @@ public partial class SessionTests
     [
         aim with { Actor = aim.Target }, aim with { Target = aim.Actor },
         aim with { At = -.01 }, aim with { At = double.NaN }, aim with { At = double.PositiveInfinity },
-        aim with { At = 39.5 }, aim with { At = 40.2 },
+        aim with { At = 38.5 }, aim with { At = 40.2 },
         aim with { X = float.PositiveInfinity }, aim with { Y = float.NaN }, aim with { Z = float.NegativeInfinity },
         aim with { Dx = float.NaN }, aim with { Dy = float.NegativeInfinity }, aim with { Dz = float.PositiveInfinity },
         aim with { Dx = 0, Dy = 0, Dz = 0 }
@@ -35,8 +35,8 @@ public partial class SessionTests
     {
         var aim = PropAim with { At = 0 };
         Assert.True(aim.Valid(0));
-        Assert.True(aim.Valid(Math.BitDecrement(.35)));
-        Assert.False(aim.Valid(.35));
+        Assert.True(aim.Valid(Math.BitDecrement(1d)));
+        Assert.False(aim.Valid(1d));
         Assert.True((aim with { Actor = 0, Target = aim.Actor, At = .1 }).Valid(0));
         Assert.False((aim with { At = Math.BitIncrement(.1) }).Valid(0));
         Assert.False((aim with { Actor = 0 }).Valid(0));

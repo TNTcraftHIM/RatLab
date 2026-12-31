@@ -234,6 +234,7 @@ foreach (var item in expected)
         CheckRevival(game.MainModule, module, patches);
         CheckTraps(patches, module);
         CheckTrapCare(module, patches);
+        CheckTrapRoundState(module);
         CheckComputer(game.MainModule);
         CheckAlarm(game.MainModule, module);
     }
@@ -3207,8 +3208,13 @@ static void CheckTarotDraw(ModuleDefinition plugin)
     var revive = Method("TarotAngel", "Revive");
     var revived = Call(apply, "TarotAngel", "Revive");
     var shared = Method("TarotAngel", "ReviveGhost");
+    var openingRat = Method("Jobs", "OpeningRat");
     Calls(revive, shared.FullName, hasThis: false);
     Calls(shared, "System.Void GameManager::ReviveGhostRatServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+    var openingCall = Calls(revive, openingRat.FullName, hasThis: false)[0];
+    var openingControlled = Calls(revive, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    Require(openingCall.Offset < openingControlled.Offset,
+        "Filter Angel candidates to the opening rat roster before looking up controlled ghosts.");
     Require(revive.ReturnType.FullName == "RatController" && revived.Next.OpCode.Code == Code.Stind_Ref &&
         apply.Body.Instructions.Any(i => i.Offset > revived.Offset && i.Operand is MethodReference { FullName: bodyId } &&
         i.Previous.OpCode.Code == Code.Ldind_Ref && i.Previous.Previous.OpCode.Code == Code.Ldarg_2 &&
@@ -5306,6 +5312,33 @@ static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)
         end.Offset < rearm.Offset && rearm.Offset < sync.Offset && rearm.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
         rearm.Previous.Previous?.Operand is FieldReference { FullName: triggered },
         "Trap reset must consume the original timed interaction before rearming the trap and its animation.");
+}
+
+static void CheckTrapRoundState(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    var current = Method("LocalView", "get_CurrentRound");
+    Require(!current.IsPrivate, "LocalView.CurrentRound must be available to local scene views.");
+    var draw = Method("LocalView", "Draw");
+    var trapView = plugin.GetType("RatLab.Advanced.TrapView");
+    var find = trapView.Methods.Single(m => m.Name == "Find");
+    var follow = trapView.Methods.Single(m => m.Name == "Follow");
+    Calls(find, current.FullName, hasThis: false);
+    Calls(follow, current.FullName, hasThis: false);
+    Require(follow.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldc_R4 && i.Operand is float seconds &&
+            Math.Abs(seconds - 2f) < .001f) &&
+        follow.Body.Instructions.Any(i => i.OpCode.Code == Code.Add),
+        "TrapView must add the two-second frame-gap TTL to RepeatSeconds.");
+
+    var previewClear = Calls(draw, Method("TrapPreview", "Clear").FullName, hasThis: false);
+    var tick = Calls(draw, trapView.Methods.Single(m => m.Name == "Tick").FullName, hasThis: false);
+    var viewClear = Calls(draw, trapView.Methods.Single(m => m.Name == "Clear").FullName, hasThis: false);
+    Require(previewClear.Length > 0 && viewClear.Length > 0 &&
+        tick.Length > 0 &&
+        previewClear[0].Offset < tick[0].Offset && tick[0].Offset < viewClear[0].Offset,
+        "LocalView.Draw must clear a stale trap preview and tick current-round TrapView state before releasing old state.");
 }
 
 static void CheckTrapCare(ModuleDefinition plugin, List<Hook> patches)

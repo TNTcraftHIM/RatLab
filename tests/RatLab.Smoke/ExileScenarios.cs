@@ -9,6 +9,7 @@ internal static partial class Scenarios
 {
     private static void CheckExile()
     {
+        CheckCageExileClearance();
         var styles = JobDraw.Styles.ToDictionary(style => style, style => StyleOption(style).Value);
         var cooldown = Skill(nameof(Tuning.ChefCd));
         int saved = cooldown.Value;
@@ -39,6 +40,38 @@ internal static partial class Scenarios
         cooldown.Value = saved;
         foreach (var pair in styles)
             StyleOption(pair.Key).Value = pair.Value;
+    }
+
+    private static void CheckCageExileClearance()
+    {
+        const double now = 100;
+        var active = new ExileState
+        {
+            Kind = ExileKind.Rope,
+            Seed = 19,
+            Chef = 11,
+            Rat = 22,
+            Until = 130,
+            RatX = 4,
+            RatY = 1,
+            RatZ = -3
+        };
+        Require(CageMoveRules.ExileReturnBlocks(4, 1, -3, active, now),
+            "an active exile return point blocks the cage site at its center");
+        Require(CageMoveRules.ExileReturnBlocks(5.79f, 1, -3, active, now),
+            "the return clearance is measured against every candidate site");
+        Require(!CageMoveRules.ExileReturnBlocks(5.8f, 1, -3, active, now),
+            "a site exactly at the 1.8 meter boundary remains eligible");
+        Require(!CageMoveRules.ExileReturnBlocks(4, 2.8f, -3, active, now),
+            "vertical separation is included in the clearance distance");
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, active, active.Until),
+            "an expired exile state does not remove cage sites");
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, default, now),
+            "an empty exile state does not remove cage sites");
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, active with { Kind = ExileKind.None }, now),
+            "a cleared state does not remove cage sites");
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, active with { Until = double.NaN }, now),
+            "a malformed deadline does not remove cage sites");
     }
 
     private static ExileState Banish(ExileKind kind, int seed = 2, int seconds = 30, int cooldown = 5)

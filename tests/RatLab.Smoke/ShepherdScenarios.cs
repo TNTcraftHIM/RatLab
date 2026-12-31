@@ -52,6 +52,7 @@ internal static partial class Scenarios
         Time.deltaTime = .5f;
         Game.CheckResults = true;
         CheckRecruitment();
+        CheckPracticeOwnerGuard();
         CheckLiveMoleHandoff();
         CheckMoleReplacement();
         CheckMoleReplacementInput();
@@ -314,12 +315,23 @@ internal static partial class Scenarios
 
         ShepherdRound(3, localChef: true);
         Recruit(Runner);
+        GameCamera.instance.Cam.transform.eulerAngles = default;
+        Runner.CharacterController.transform.position = new Vector3(0, 0, 3);
+        Fighter.CharacterController.transform.position = new Vector3(0, 0, -3);
+        Physics.Path = new[] { new Collider { Parent = Runner }, new Collider { Parent = Fighter } };
+        Fighter.VisibilityCheckPoints.Add(Fighter.CharacterController.transform);
+        InputController.instance.taunt = true;
+        Draw();
+        Runner.TauntServerRpc();
+        Tick(Time.time + .1f);
+        float reportBefore = Last(Runner).Wait;
         Net.Disconnect(Runner.OwnerClientId);
         Fighter.Grab(Chef);
         InputController.instance.sprint = true;
         Tick(Time.time + .5f);
-        Require(Chef.HeldRat == Fighter && Last(Fighter).Job != Job.Mole && Last(Chef).MoleOwnerPlusOne == Runner.OwnerClientId + 1,
-            "a disconnected mole does not open a second slot");
+        Require(Chef.HeldRat == Fighter && Last(Fighter).Job == Job.Mole && Last(Chef).MoleOwnerPlusOne == Fighter.OwnerClientId + 1 &&
+            Last(Fighter).Wait == reportBefore && Last(Chef).Wait == 0,
+            "a disconnected old mole allows a live replacement without changing report cooldown");
         ShepherdRound(2, style: ChefStyle.Listen);
         Runner.Grab(Chef);
         Reject("an ordinary chef cannot recruit a captive");
@@ -348,6 +360,30 @@ internal static partial class Scenarios
         Bus.Inject(Chef.OwnerClientId, old);
         Require(Last(Chef).MoleOwnerPlusOne == 0 && Chef.HeldRat == Fighter,
             "a command from the previous round cannot recruit the new captive");
+    }
+
+    private static void CheckPracticeOwnerGuard()
+    {
+        ShepherdRound(3, localChef: true);
+        Recruit(Runner);
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var shepherd = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Shepherd");
+        var owner = shepherd.GetField("_owner", flags);
+        var change = shepherd.GetMethod("CanChangeOwner", flags);
+        var savedOwner = owner.GetValue(null);
+        bool savedPractice = Game.InTestModeVar.Value;
+        try
+        {
+            Game.InTestModeVar.Value = true;
+            owner.SetValue(null, (ulong?)999UL);
+            Require(!(bool)change.Invoke(null, null),
+                "practice virtual owner ids never qualify as a disconnected replacement");
+        }
+        finally
+        {
+            owner.SetValue(null, savedOwner);
+            Game.InTestModeVar.Value = savedPractice;
+        }
     }
 
     private static void CheckLiveMoleHandoff()

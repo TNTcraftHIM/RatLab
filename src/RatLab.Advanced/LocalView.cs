@@ -16,7 +16,7 @@ internal static class LocalView
         GameManager.instance.CurrentGameState?.Value == GameState.InGame &&
         GameManager.instance.GameModeVar.Value == GameMode.Versus &&
         GameManager.instance.CurrentGameResult.Value == GameResult.None;
-    private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
+    internal static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
     private static float FrameAge => Time.unscaledTime - _receivedAt;
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
     internal static bool Afterlife => HasRoles && _state.Job is Job.Medium or Job.Tarot && _state.BoostUntil == 0 &&
@@ -363,7 +363,13 @@ internal static class LocalView
             PuppetLook.Reset();
             PropLook.Reset();
             Hunt.ClearView();
-            TrapView.Clear();
+            if (CurrentRound)
+            {
+                TrapPreview.Clear();
+                TrapView.Tick();
+            }
+            else
+                TrapView.Clear();
             NativeHud.Hide();
             return;
         }
