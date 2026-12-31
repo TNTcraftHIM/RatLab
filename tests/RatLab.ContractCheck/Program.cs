@@ -991,7 +991,7 @@ static void CheckReserveHud(ModuleDefinition plugin)
     var text = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.hud.tsv");
     using var reader = new StreamReader(text.GetResourceStream());
     var rows = reader.ReadToEnd().Split('\n');
-    foreach (var (key, count) in new[] { ("meter.recharge", 1), ("meter.recharging", 0), ("meter.recharge-wait", 2), ("meter.wait", 1) })
+    foreach (var (key, count) in new[] { ("meter.recharge", 1), ("meter.recharging", 0), ("meter.wait", 1) })
     {
         var cells = rows.Single(row => row.StartsWith(key + "\t", StringComparison.Ordinal)).TrimEnd('\r').Split('\t');
         Require(refill.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr && i.Operand as string == key) &&

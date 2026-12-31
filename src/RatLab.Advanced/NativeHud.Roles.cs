@@ -183,8 +183,7 @@ internal static partial class NativeHud
         int delay = Mathf.CeilToInt(state.Cooldown);
         if (wait <= 0f)
             return delay > 0 ? Text.Format("meter.recharge", delay) : Text["meter.recharging"];
-        int ready = Mathf.CeilToInt(wait);
-        return delay > 0 ? Text.Format("meter.recharge-wait", delay, ready) : Text.Format("meter.wait", ready);
+        return Text.Format("meter.wait", Mathf.CeilToInt(wait));
     }
 
     // 选中的是谁写在技能条右侧。选中的是物品就只亮轮廓。

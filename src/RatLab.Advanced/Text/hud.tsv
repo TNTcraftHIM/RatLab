@@ -123,7 +123,6 @@ chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 meter.recharge	{0} 秒后回充	Recharges in {0}s
 meter.recharging	回充中	Recharging
-meter.recharge-wait	还要 {1} 秒可用	Ready in {1}s
 meter.wait	还要 {0} 秒可用	Ready in {0}s
 wildcard.idle	空档 · 暂时没有技能	No skill until the next switch.
 trap.source	鼠夹	Trap

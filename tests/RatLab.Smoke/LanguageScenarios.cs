@@ -380,8 +380,7 @@ internal static partial class Scenarios
         Require(hud.Format("meter.recharge", 6).Contains(chinese ? "6 秒后回充" : "Recharges in 6s") &&
             hud["meter.recharging"].Contains(chinese ? "回充中" : "Recharging"),
             "a usable reserve only says when it refills");
-        Require(hud.Format("meter.recharge-wait", 6, 9).Contains(chinese ? "还要 9 秒可用" : "Ready in 9s") &&
-            hud.Format("meter.wait", 3).Contains(chinese ? "还要 3 秒可用" : "Ready in 3s"),
+        Require(hud.Format("meter.wait", 3).Contains(chinese ? "还要 3 秒可用" : "Ready in 3s"),
             "an insufficient reserve distinguishes the delay from the time left until activation");
         var puppeteer = Registered("Puppeteer").Words;
         Require(puppeteer["puppeteer.note"].Contains(chinese ? "2 秒" : "2s") &&
