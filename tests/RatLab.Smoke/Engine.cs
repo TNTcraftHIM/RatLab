@@ -671,6 +671,7 @@ namespace UnityEngine
         public static float Abs(float n) => Math.Abs(n);
         public static float Tan(float n) => (float)Math.Tan(n);
         public static int CeilToInt(float n) => (int)Math.Ceiling(n);
+        public static int RoundToInt(float n) => (int)Math.Round(n);
         public static float Max(float a, float b) => Math.Max(a, b);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static float Clamp(float value, float min, float max) => Max(min, Min(max, value));

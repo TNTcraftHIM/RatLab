@@ -11,7 +11,7 @@ internal static partial class Scenarios
     private static readonly Vector3 ChefHome = new(3, 0, 4);
     private static readonly Vector3 RatHome = new(3, 0, 8);
     private static ConfigEntry<bool> StyleOption(ChefStyle style) =>
-        (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())];
+        Registered(style.ToString())?.Enabled ?? (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())];
 
     private static void CheckDuel()
     {

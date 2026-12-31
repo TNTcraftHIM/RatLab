@@ -351,9 +351,9 @@
         "tags": ["被动", "可见度", "同职业限一人"],
         "atoms": [
           {"op": "identify_wisp", "effect": "在各端对局状态中指出当前拥有淡影的鼠身，百变鼠按本轮技能判定", "source": "src/RatLab.Advanced/Jobs.cs#State"},
-          {"op": "check_body", "effect": "被抱、入笼、眩晕、死亡、被傀儡师模仿、钻碗或穿管时不淡化", "source": "src/RatLab.Advanced/Wisp.cs#Opacity"},
+          {"op": "check_body", "effect": "被抱、入笼、眩晕、死亡、被傀儡师模仿、钻碗或穿管时不淡化", "source": "src/RatLab.Advanced/Rats/Wisp.cs#Opacity"},
           {"op": "observe_hold", "effect": "只登记已开始计时且需要持续按住的原版交互", "source": "src/RatLab.Advanced/InteractionTimer.cs#Observe"},
-          {"op": "check_hold", "effect": "确认是本人在长按互动，取消或完成后解除限制", "source": "src/RatLab.Advanced/Wisp.cs#Reading"},
+          {"op": "check_hold", "effect": "确认是本人在长按互动，取消或完成后解除限制", "source": "src/RatLab.Advanced/Rats/Wisp.cs#Reading"},
           {"op": "hold_reveal", "effect": "长按互动的显形程度从 0.3 随进度升到 1。跑得更显眼时按跑动算", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Strength"},
           {"op": "read_speed", "effect": "按三维速度计算目标可见度，静止时默认 10%，停稳 1.5 秒后减半，达到冲刺速度为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
           {"op": "smooth_visibility", "effect": "鼠方提示和厨师眼中的身影都从当前可见度逐渐过渡到目标值", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Step"},

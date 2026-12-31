@@ -58,6 +58,10 @@ internal static partial class Scenarios
     private static byte[] PressPacket(ulong role, double at, Vector3 eye, Vector3 aim, ulong target = 0) =>
         ActionPacket(new PressMessage(new RolePress(role, at, eye, aim, target)));
 
+    // A registered role answers this press and no longer listens to the taunt. A held rat still struggles with the taunt.
+    private static void PressSkill(RatController rat) => Bus.Inject(rat.OwnerClientId, PressPacket(RoleKeys.Of(Last(rat).Job),
+        Net.ServerTime.Time, rat.CharacterController.transform.position, Vector3.forward));
+
     private static byte[] AimedRequest(float yaw)
     {
         double angle = yaw * Math.PI / 180;

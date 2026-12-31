@@ -213,10 +213,14 @@ internal static partial class Scenarios
         }
 
         foreach (var job in JobDraw.Roles)
-            if (job != Job.Wildcard)
+            if (job != Job.Wildcard && Registered(job.ToString()) == null)
                 CheckPair("job." + job.ToString().ToLowerInvariant());
         foreach (var style in JobDraw.Styles)
-            CheckPair("style." + style.ToString().ToLowerInvariant());
+            if (Registered(style.ToString()) == null)
+                CheckPair("style." + style.ToString().ToLowerInvariant());
+        foreach (var role in RatLab.API.Roles.All)
+            Require(new[] { ".use", ".tip" }.All(line => role.Words[role.Name + line].Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese),
+                $"the current language supplies the opening instructions of the registered {role.Name}");
         CheckPair("job.none");
         var hunger = hud.Format("cage.hunger", 2, 4);
         var capped = hud.Format("cage.hunger-cap", 3, 6);

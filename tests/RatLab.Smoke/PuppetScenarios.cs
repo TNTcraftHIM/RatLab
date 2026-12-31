@@ -730,7 +730,7 @@ internal static partial class Scenarios
             double until = Net.ServerTime.Time + 2;
             target.Grab(Chef);
             Require(Chef.HeldRat == Fighter && Fighter.IsHeldByChef && !Runner.IsHeldByChef, "the outer rat is held");
-            Scout.TauntServerRpc();
+            PressSkill(Scout);
             Require(!Chef.HeldRat && !Fighter.IsHeldByChef, "thunder drops the passenger before the next host update");
             Tick(Time.time + .125f);
             Require(Last(Chef).PuppetActor == 0 && Last(Fighter).PuppetShell == 0 && Runner.HungerAmountVar.Value == hunger &&
