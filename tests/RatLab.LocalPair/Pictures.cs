@@ -89,7 +89,7 @@ public sealed partial class PairProbe
         {
             var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
             settings.SaveOnConfigSet = false;
-            settings["Chef", "Listen"].BoxedValue = true;
+            RoleBook.Switch("Listen").Value = true;
             Log("pictures first draw=Cloak pool=Listen,Cloak");
         }
     }
@@ -136,7 +136,7 @@ public sealed partial class PairProbe
         if (_pictureKeyboard != null)
             InputSystem.RemoveDevice(_pictureKeyboard);
         if (Host)
-            Chainloader.PluginInfos["ratlab.advanced"].Instance.Config["Chef", "Listen"].BoxedValue = false;
+            RoleBook.Switch("Listen").Value = false;
     }
 
     private static void Picture(string stage) =>

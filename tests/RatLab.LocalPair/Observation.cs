@@ -19,7 +19,7 @@ public sealed partial class PairProbe
     private static Material[] _original;
     private static ShadowCastingMode[] _shadows;
     private static int _actions, _requests, _wireFrames, _wireBits, _wireErrors, _rings;
-    private static int _readySent, _readyReceived;
+    private static int _readySent, _readyReceived, _scans;
     private static int _tauntFrame = -1;
     private static int _enter, _exit, _poseBits, _lobbyTraffic;
     private static double _enterAt, _leaveAt;
@@ -29,12 +29,40 @@ public sealed partial class PairProbe
     private static ulong _firstActor;
     private static string _last;
 
+    // Retired [Skills] keys from all 20/20 ported roles must no longer be bound.
+    private static readonly string[] RetiredSkills =
+    {
+        "FighterTugs", "GlideSpeed", "GlideSprint", "HuntSeconds", "HuntSpeed", "HuntPressure",
+        "GambleRange", "GambleSeconds", "GambleCooldown", "WarningTenths", "ListenScanTenths", "ListenRootTenths",
+        "CloakCd", "CloakEnterTenths", "CloakExitTenths", "CloakSlow", "CloakSpeed",
+        "ExileSeconds", "ExileMissCost", "MoleSwapTenths", "MoleFood", "MoleBoost",
+        "PatrolSpeedTenths", "PatrolChaseTenths", "TarotCooldown", "ScoutRest", "SwapCd", "SwapCost",
+        "ThunderCd", "TricksterCd", "WispOpacity", "RotationSeconds",
+        "SpiritRest", "PuppetCost", "PuppetDrainTenths", "PuppetCd",
+        "GunRecallCd", "DuelSeconds", "DuelShots", "DuelStunTenths"
+    };
+    // Registered-role settings on both machines. The guest keeps its own values even when the host overrides them for the match.
+    private static readonly (string Role, string Key, int Host, int Guest)[] NumberPresets =
+    {
+        ("Scout", "rest", 6, 12), ("Magician", "cooldown", 43, 19), ("Magician", "cost", 35, 10), ("Tarot", "cooldown", 43, 19),
+        ("Cloak", "cooldown", 8, 12), ("Cloak", "enter", 15, 10), ("Cloak", "exit", 15, 10), ("Cloak", "slow", 65, 40), ("Cloak", "speed", 30, 15),
+        ("Fighter", "escape", 12, 6), ("Glider", "glide-speed", 25, 10), ("Glider", "glide-sprint", 45, 15),
+        ("Hunter", "time", 11, 7), ("Hunter", "speed", 32, 19), ("Hunter", "pressure", 14, 3),
+        ("Gambler", "range", 9, 3), ("Gambler", "time", 7, 2), ("Gambler", "cooldown", 53, 17),
+        ("Medium", "rest", 0, 10),
+        ("Puppeteer", "cost", 7, 9), ("Puppeteer", "drain", 13, 20), ("Puppeteer", "cooldown", 27, 42),
+        ("Gunslinger", "recall-cooldown", 137, 30), ("Gunslinger", "time", 10, 10), ("Gunslinger", "shots", 3, 3), ("Gunslinger", "stun", 15, 15)
+    };
+
     private static void InstallObservers(Harmony harmony)
     {
         HarmonyMethod Hook(string method) => new(typeof(PairProbe), method);
         harmony.Patch(AccessTools.Method(_session, "Handle"), prefix: Hook(nameof(BeforeHandle)),
             postfix: Hook(nameof(AfterHandle)));
-        harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
+        harmony.Patch(AccessTools.Method(_session, "RequestChoice"), postfix: Hook(nameof(AfterRequest)));
+        var wire = AccessTools.Inner(_session, "RoleWire");
+        harmony.Patch(AccessTools.Method(wire, "Press"), postfix: Hook(nameof(AfterPress)));
+        harmony.Patch(AccessTools.Method(wire, "Send"), postfix: Hook(nameof(AfterSend)));
         harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
         harmony.Patch(AccessTools.Method(typeof(InputController), nameof(InputController.GetTauntTriggered)),
             postfix: Hook(nameof(ScoutInput)));
@@ -44,7 +72,7 @@ public sealed partial class PairProbe
     private static void ResetObservers()
     {
         _actions = _requests = _wireFrames = _wireBits = _wireErrors = _beatInstances = 0;
-        _readySent = _readyReceived = 0;
+        _readySent = _readyReceived = _scans = 0;
         _bellEvents = _leaks = _shakeCount = 0;
         _mixMask = _mixErrors = 0;
         _music = null;
@@ -76,31 +104,30 @@ public sealed partial class PairProbe
         int tarot = (int)Enum.Parse(Advanced("Job"), "Tarot");
         int gambler = (int)Enum.Parse(Advanced("ChefStyle"), "Gambler");
         var config = plugins["ratlab.advanced"].Instance.Config;
-        bool Selected(string section, string key, string only) =>
-            // A role with its own class has its own section.
-            (config.TryGetEntry<bool>(section, key, out var flag) ||
-                config.TryGetEntry(key.ToLowerInvariant(), "Enabled", out flag)) && (bool)flag.DefaultValue &&
-            (!Host || flag.Value == (key == only));
+        // The Magician needs two rats, so he is never drawn here. Leaving him on makes the host send his numbers.
+        bool Selected(string role) => RoleBook.Switch(role) is var flag && (bool)flag.DefaultValue &&
+            (!Host || flag.Value == (role is "Scout" or "Cloak" or "Magician"));
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} {Packet.Layout()} rats={rats.Length} chefs={chefs.Length} " +
-            $"tarot={tarot} gambler={gambler} bowl={Kind("Bowl")} afterlife={Read(_session, "Afterlife")} " +
+            $"tarot={tarot} gambler={gambler} bowl={Kind("Bowl")} " +
             $"trapEffects={Kind("Trap")}/{Kind("SnarePrompt")}/{Kind("WardenEnd")}/{Kind("WardenHold")} plugins={ProbeBuild.Version}");
-        Require("eleven rat jobs and eight chef styles, host only enables Scout and Cloak",
+        // Which roles have their own class decides where their numbers live and which request a key press sends.
+        Log($"ported={string.Join(",", rats.Concat(chefs).Append("Mole").Where(RoleBook.Ported).OrderBy(role => role, StringComparer.Ordinal))}");
+        Require("eleven rat jobs and eight chef styles, host only draws Scout and Cloak",
             rats.Length == 11 && new HashSet<string>(rats).SetEquals(new[] {
                 "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Wisp", "Medium", "Shaman", "Magician", "Tarot" }) &&
             chefs.Length == 8 && new HashSet<string>(chefs).SetEquals(new[] {
                 "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile", "Gambler" }) &&
             tarot == 14 && gambler == 8 &&
-            rats.All(job => Selected("Rats", job, "Scout")) && chefs.All(style => Selected("Chef", style, "Cloak")));
+            rats.Concat(chefs).All(Selected));
         Require("MoveEmptyCage defaults on and respects the host opt-out",
             config.TryGetEntry<bool>("Match", "MoveEmptyCage", out var move) && (bool)move.DefaultValue && move.Value == !Host);
         Require("cage timing defaults on but follows the local role switch before play",
             config.TryGetEntry<bool>("Match", "CageCheck", out var timing) && (bool)timing.DefaultValue && timing.Value &&
             (bool)Read(Read(plugins["ratlab.advanced"].Instance, "_settings"), "CageCheck") == Host);
-        Require("fighter default 8 and duel stun default 15 respect local presets",
-            config.TryGetEntry<int>("Skills", "FighterTugs", out var tugs) && (int)tugs.DefaultValue == 8 &&
-            tugs.Value == (Host ? 12 : 6) &&
-            config.TryGetEntry<int>("Skills", "DuelStunTenths", out var stun) && (int)stun.DefaultValue == 15 && stun.Value == 15);
+        Require("local presets differ from the host and moved settings are gone",
+            RetiredSkills.All(key => !config.TryGetEntry<int>("Skills", key, out _)) &&
+            NumberPresets.All(n => RoleBook.Number(n.Role, n.Key).Value == (Host ? n.Host : n.Guest)));
         static byte Flag(string name) => Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), name));
         Require("advanced channel and feature flags", (string)Read(_session, "Channel") == "ratlab.advanced." + ProbeBuild.Version &&
             Flag("Phone") == PhoneFeature && Flag("CageCheck") == CageCheck);
@@ -112,7 +139,7 @@ public sealed partial class PairProbe
             _lobbyTraffic++;
         __state = new Packet(reader);
         // No enhanced traps, warden, decoys or cage door interaction in this exercise.
-        if (__state.Valid && (Host ? __state.Kind is "Action" or "Sight" : __state.Kind is "State" or "Numbers" or "Sight" ||
+        if (__state.Valid && (Host ? __state.Kind is "Choice" or "Press" or "Send" or "Sight" : __state.Kind is "State" or "Numbers" or "Sight" ||
             (__state.Kind == "Effect" && __state.Name("Kind") is not ("Trap" or "Bowl" or "SnarePrompt" or "WardenEnd" or "WardenHold"))))
             return;
         _wireErrors++;
@@ -135,18 +162,33 @@ public sealed partial class PairProbe
         if (Host)
         {
             // Ready can precede VerifyRound, when the cached chef is still the previous body.
-            int action = packet.Action;
+            // All 20/20 roles send Press (Sprint/Taunt) or Send (Phantom Use reveal); Choice is only for chef offer ready (4).
+            bool press = packet.Kind == "Press", send = packet.Kind == "Send";
+            int choice = press || send ? -1 : packet.Choice;
+            var body = Game.GetControlledPlayerControllerForClient(sender);
             bool valid = packet.Epoch != 0 && packet.Epoch == Epoch && sender != Net.LocalClientId && Net.ConnectedClients.ContainsKey(sender) &&
-                Game.GetControlledPlayerControllerForClient(sender) is ChefController chef && chef && chef.IsSpawned &&
-                chef.OwnerClientId == sender && chef.ControllingClientIdVar.Value == sender && !chef.IsBotVar.Value &&
-                (action == 4 ? _readyReceived == 0 && _actions == 0 : action == 0 && _observing && chef == _chef);
-            if (valid && action == 4)
-                _readyReceived++;
-            else if (valid)
-                _actions++;
+                body && body.IsSpawned && body.OwnerClientId == sender && body.ControllingClientIdVar.Value == sender;
+            if (press)
+                valid &= Aimed(packet) && RoleBook.Ported(packet.Role) && (packet.Role == "Scout"
+                    ? body is RatController && !_observing && _scans < 2
+                    : packet.Role == "Cloak" && _observing && body == _chef);
+            else if (send)
+                valid &= RoleBook.Ported(packet.Role) && packet.Role == "Cloak" && packet.Code == 1 &&
+                    packet.DataBytes == 0 && _observing && body == _chef;
             else
+                valid &= body is ChefController chef && !chef.IsBotVar.Value &&
+                    choice == 4 && _readyReceived == 0 && _actions == 0;
+            if (!valid)
                 _wireErrors++;
-            Log($"RX message={packet.Kind} action={action} bytes={packet.Bytes} epoch={packet.Epoch} sender={sender} valid={valid}");
+            else if (choice == 4)
+                _readyReceived++;
+            else if (press && packet.Role == "Scout")
+                _scans++;
+            else
+                _actions++;
+            string detail = press ? "role=" + packet.Role : send ? $"role={packet.Role} code={packet.Code}" : "choice=" + choice;
+            Log($"RX message={packet.Kind} {detail} bytes={packet.Bytes} " +
+                $"epoch={packet.Epoch} sender={sender} valid={valid}");
             return;
         }
         // The match opens once both its first state and its settings are in. Settings are sent once per match.
@@ -178,17 +220,10 @@ public sealed partial class PairProbe
             _firstEpoch = f.Epoch;
             _firstActor = f.Get<ulong>("Actor");
             Check("host settings applied as received", n.Body.Equals(Read(Advanced("Tuning"), "Current")));
-            string Skills(params string[] names) => string.Join("/", names.Select(name => n.Get<byte>(name)));
+            // All 20/20 roles send their numbers in the registered-role tail of Numbers.
             Log($"first accepted message={f.Kind} bytes={f.Bytes} epoch={f.Epoch} sender={sender} actor={_firstActor} role={f.RoleKey:x16} " +
                 $"job={f.Get<int>("Job")} style={f.Get<int>("Style")} layout={f.Get<int>("Layout")} cloak={f.Get<byte>("Cloak")} numbers={n.Bytes} " +
-                $"fighterTugs={Skills("FighterTugs")} refillDelay={Skills("ScoutRest", "SpiritRest")} glide={Skills("GlideSpeed", "GlideSprint")} " +
-                $"puppet={Skills("PuppetCost", "PuppetDrainTenths", "PuppetCd")} hunt={Skills("HuntSeconds", "HuntSpeed", "HuntPressure")} " +
-                $"cloakTuning={Skills("CloakCd", "CloakEnterTenths", "CloakExitTenths", "CloakSlow", "CloakSpeed")} " +
-                $"duel={Skills("DuelSeconds", "DuelShots", "DuelStunTenths")} exile={Skills("ExileSeconds", "ExileMissCost")} wisp={Skills("WispOpacity")} " +
-                $"mole={Skills("MoleSwapTenths", "MoleFood", "MoleBoost")} warning={Skills("WarningTenths")} " +
-                $"listen={Skills("ListenScanTenths", "ListenFollow", "ListenCastTenths", "ListenRootTenths", "ListenExtraCd")} " +
-                $"huntTiming={Skills("HuntIntervalTenths", "HuntMarkerTenths")} patrol={Skills("PatrolSpeedTenths", "PatrolChaseTenths")} " +
-                $"gunRecallCd={Skills("GunRecallCd")} tarotCd={Skills("TarotCooldown")} gamble={Skills("GambleRange", "GambleSeconds", "GambleCooldown")} " +
+                $"roles={RoleBook.Join(n.Roles)} " +
                 $"gunRecallUntil={f.Get<double>("GunRecallUntil")} moleOwnerPlusOne={f.Get<ulong>("MoleOwnerPlusOne")} trapMeters={f.Get<float>("TrapMeters")} " +
                 $"features={f.Get<byte>("Features")} cageMultiplier={f.Get<byte>("CageMultiplier")}");
         }
@@ -203,15 +238,51 @@ public sealed partial class PairProbe
             chef.NetworkObjectId == (ulong)Read(State, "Actor");
         if (__0 == 4 && valid && !Host && _readySent == 0 && _requests == 0)
             _readySent++;
-        else if (__0 == 0 && valid && _observing)
-            _requests++;
         else
         {
             _wireErrors++;
-            Check("unexpected local action " + __0, false);
+            Check("unexpected local choice " + __0, false);
             return;
         }
-        Log($"request action={__0} epoch={Epoch} sender={Net.LocalClientId} valid=True");
+        Log($"request choice={__0} epoch={Epoch} sender={Net.LocalClientId} valid=True");
+    }
+
+    // Fired on RoleWire.Press — only after RoleView.OnPress accepted the input and dispatched it.
+    private static void AfterPress(object __0)
+    {
+        string name = RoleBook.NameOf((ulong)Read(__0, "Role"));
+        bool chef = name == "cloak" && OwnChef && _observing, scout = name == "scout" && !OwnChef && !Host && !_observing;
+        if (!Fresh || Epoch == 0 || !(chef || scout))
+        {
+            _wireErrors++;
+            Check("unexpected local press " + (name ?? "?"), false);
+            return;
+        }
+        if (chef)
+            _requests++;
+        Log($"request press={name} epoch={Epoch} sender={Net.LocalClientId} valid=True");
+    }
+
+    // Fired on RoleWire.Send — Phantom reveals via Use key with code 1 and empty payload.
+    private static void AfterSend(ulong __0, byte __1, byte[] __2)
+    {
+        string name = RoleBook.NameOf(__0);
+        if (!Fresh || Epoch == 0 || !OwnChef || !_observing || name != "cloak" || __1 != 1 || (__2?.Length ?? 0) != 0)
+        {
+            _wireErrors++;
+            Check($"unexpected local send {name ?? __0.ToString("x16")} code={__1}", false);
+            return;
+        }
+        _requests++;
+        Log($"request send={name} code={__1} epoch={Epoch} sender={Net.LocalClientId} valid=True");
+    }
+
+    // Neither role aims at anyone. The rest must be a real camera ray at a recent moment.
+    private static bool Aimed(Packet packet)
+    {
+        var aim = new Vector3(packet.Get<float>("Dx"), packet.Get<float>("Dy"), packet.Get<float>("Dz"));
+        double age = Net.ServerTime.Time - packet.Get<double>("At");
+        return Mathf.Abs(aim.sqrMagnitude - 1f) < .001f && age is > -.1 and < 1 && packet.Get<ulong>("TargetPlusOne") == 0;
     }
 
     private static string VerifyPhone()
@@ -263,31 +334,17 @@ public sealed partial class PairProbe
             actor.NetworkObjectId == (ulong)Read(f, "Actor") && (OwnChef ? actor == _chef : actor == _rat));
         Require("host draw controls both roles", OwnChef ? Read(f, "Job").ToString() == "Chef" &&
             Read(f, "Style").ToString() == "Cloak" : Read(f, "Job").ToString() == "Scout");
-        var tuning = Read(Advanced("Tuning"), "Current");
         int layout = (int)Read(f, "Layout");
-        Check("host skill snapshot and shuffled layout", (byte)Read(tuning, "GlideSpeed") == 25 &&
-            (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
-            (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
-            (byte)Read(tuning, "DuelSeconds") == 10 && (byte)Read(tuning, "DuelShots") == 3 &&
-            (byte)Read(tuning, "ScoutRest") == 6 && (byte)Read(tuning, "SpiritRest") == 0 &&
-            (byte)Read(tuning, "WarningTenths") == 5 && (byte)Read(tuning, "ListenScanTenths") == 25 &&
-            (byte)Read(tuning, "ListenRootTenths") == 12 && (byte)Read(tuning, "GunRecallCd") == 137 &&
-            (byte)Read(tuning, "HuntSeconds") == 11 && (byte)Read(tuning, "HuntSpeed") == 32 &&
-            (byte)Read(tuning, "HuntPressure") == 14 && (byte)Read(tuning, "CloakCd") == RecoverySeconds &&
-            (byte)Read(tuning, "CloakEnterTenths") == 15 && (byte)Read(tuning, "CloakExitTenths") == 15 &&
-            (byte)Read(tuning, "CloakSlow") == 65 && (byte)Read(tuning, "CloakSpeed") == 30 &&
-            (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6);
-        Check("gun recall preset and inactive deadline", (double)Read(f, "GunRecallUntil") == 0 &&
-            Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<int>("Skills", "GunRecallCd", out var recall) &&
-            recall.Value == (Host ? 137 : 30));
-        bool Synced(string name, int host, int guest) =>
-            Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<int>("Skills", name, out var entry) &&
-            entry.Value == (Host ? host : guest) && (byte)Read(tuning, name) == host;
-        Check("host fighter and duel settings preserve the local preset",
-            Synced("FighterTugs", 12, 6) && Synced("DuelStunTenths", 15, 15));
-        Check("tarot and gamble use host settings", Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<int>("tarot", "cooldown", out var draw) &&
-            draw.Value == (Host ? 43 : 19) &&
-            Synced("GambleRange", 9, 3) && Synced("GambleSeconds", 7, 2) && Synced("GambleCooldown", 53, 17));
+        Check("shuffled layout", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6);
+        // What the host set wins in the match, and the guest's own settings file keeps what it had.
+        var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        Check("host skill settings apply and preserve the local preset",
+            RetiredSkills.All(key => !config.TryGetEntry<int>("Skills", key, out _)) &&
+            NumberPresets.All(n => RoleBook.Number(n.Role, n.Key).Value == (Host ? n.Host : n.Guest)));
+        // Everything this machine will use for registered roles. The guest has it from the wire only.
+        Log($"sheets={RoleBook.Sheets()}");
+        Check("registered numbers applied as received", Host || RoleBook.Sheets() == RoleBook.Join(_wireNumbers.Roles));
+        Check("no gun recall pending", (double)Read(f, "GunRecallUntil") == 0);
         Check("hunt idle and host trap changes disabled", (double)Read(f, "HuntUntil") == 0 &&
             (byte)Read(f, "HuntTier") == 0 && (float)Read(f, "TrapMeters") == -1 && (byte)Read(f, "CageMultiplier") == 0);
         Check("no puppet, goal lock or mole on round start", (ulong)Read(f, "PuppetActor") == 0 &&
@@ -487,6 +544,7 @@ public sealed partial class PairProbe
         Log($"music mask={_mixMask} errors={_mixErrors}");
         Check("wire payloads and actor ownership", _wireErrors == 0 &&
             _readySent == (!Host && OwnChef ? 1 : 0) && _readyReceived == (Host && !OwnChef ? 1 : 0) &&
+            _scans == (Host && OwnChef && RoleBook.Ported("Scout") ? 2 : 0) &&
             (Host ? _actions == (OwnChef ? 0 : 3) : _wireFrames >= 5 && _wireBits == 15));
         Log($"choice readySent={_readySent} readyReceived={_readyReceived}");
         Log($"evidence requests={_requests} remoteActions={_actions} frames={_wireFrames} wirePhases={_wireBits} wireErrors={_wireErrors} visual={_poseBits} beats={string.Join(",", Beats)} created={_beatInstances} shakes={_shakeCount} bells={_bellEvents} leaks={_leaks} taskRings={_rings}->{_bell.RingTimesVar.Value}");

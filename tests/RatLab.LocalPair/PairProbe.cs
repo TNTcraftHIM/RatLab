@@ -276,9 +276,9 @@ public sealed partial class PairProbe : BaseUnityPlugin
             previous = Epoch;
             apiId = (int)Read(_api, "Id");
             string number = VerifyPhone();
-            string match = $"{Epoch}|{_chef.NetworkObjectId}|{_rat.NetworkObjectId}|{_chef.OwnerClientId}|{_rat.OwnerClientId}|{Read(State, "Layout")}|{number}|{_modules}";
+            string match = $"{Epoch}|{_chef.NetworkObjectId}|{_rat.NetworkObjectId}|{_chef.OwnerClientId}|{_rat.OwnerClientId}|{Read(State, "Layout")}|{number}|{RoleBook.Tuning()}|{RoleBook.Sheets()}|{_modules}";
             yield return Gate("identity", match);
-            Require("identical peer epoch, bodies, owners, layout, phone number and binaries", PeerData("identity") == match);
+            Require("identical peer epoch, bodies, owners, layout, phone number, skill settings and binaries", PeerData("identity") == match);
             foreach (var wait in Exercise())
                 yield return wait;
             yield return Gate("done", _errors.ToString());

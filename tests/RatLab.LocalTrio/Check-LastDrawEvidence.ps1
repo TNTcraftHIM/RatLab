@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Destination,
@@ -24,9 +24,9 @@ function Read-LastShared([string]$Pattern, [string]$Stage) {
 }
 
 function Test-LastRequest([string]$Stage, $Sender) {
-    $bytes = if ($Sender.hostSide) { 0 } else { $RatLabWire.Action }
+    $bytes = if ($Sender.hostSide) { 0 } else { $RatLabWire.Press }
     $null = Read-SeatRecord $peers[0] ("lastRequest r=$round stage=$Stage sender=$($Sender.client) " +
-        "action=5 bytes=$bytes") "$Stage request $round"
+        "message=Press role=$(Get-RatLabRoleKey 'Tarot') bytes=$bytes") "$Stage request $round"
 }
 
 $previous = $null

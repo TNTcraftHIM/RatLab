@@ -56,7 +56,7 @@ function New-SpiritLog([string]$Role, [bool]$Swap) {
     $lines += 'OK only a first ghost can use a teammate corpse seek','spiritAim step=seek ghost=202 donor=- ready=False'
     $lines += 'OK only a first ghost can use a teammate corpse rise',"spiritAim step=rise ghost=202 donor=$n ready=True"
     if ($Role -eq $pilot) { $lines += 'OK owner-controlled F on ghost rise','spiritF step=rise ghost=202' }
-    if ($cook) { $lines += "spiritWire message=Action epoch=49 sender=$owner action=5 bytes=$($RatLabWire.Action)" }
+    if ($cook) { $lines += "spiritWire message=Press role=$(Get-RatLabRoleKey 'Medium') epoch=49 sender=$owner bytes=$($RatLabWire.Press)" }
     $lines += "OK one new body without stealing its donor's owner rise"
     $lines += "spiritLife step=rise owner=$owner ghost=202 body=302 old=$m donor=$n job=Medium"
     $lines += New-SpiritCapture rise 302 $owner 2
@@ -132,18 +132,19 @@ foreach ($step in 'rise','spent') {
     Test-SeatRejection $pilot "OK owner-controlled F on ghost $step" 'OK skipped' "F control $step"
     Test-SeatRejection $pilot "(spiritF step=$step ghost=)\d+" '${1}4999999' "F press $step"
 }
-Test-SeatRejection host 'spiritWire message=Action' 'spiritWire message=Press' 'afterlife request'
+Test-SeatRejection host 'spiritWire message=Press' 'spiritWire message=Choice' 'afterlife request'
+Test-SeatRejection host '(spiritWire .*?role=)[0-9a-f]{16}' ('${1}' + (Get-RatLabRoleKey 'Tarot')) 'afterlife request'
 Test-SeatRejection host '(spiritWire .*?epoch=)\d+' '${1}0' 'afterlife request'
 Test-SeatRejection host '(spiritWire .*?sender=)\d+' '${1}0' 'afterlife request'
-Test-SeatRejection host 'action=5 bytes=' 'action=0 bytes=' 'afterlife request'
-Test-SeatRejection host 'action=5 bytes=\d+' 'action=5 bytes=1' 'afterlife request'
+Test-SeatRejection host '(spiritWire .*?)bytes=\d+' "`${1}bytes=$($RatLabWire.Choice)" 'afterlife request'
+Test-SeatRejection host '(spiritWire .*?)bytes=\d+' '${1}bytes=1' 'afterlife request'
 Test-SeatRejection $roles '(spiritLife step=rise .*?body=)\d+( old=\d+ donor=(\d+))' '${1}${3}${2}' 'Reused active object'
 Test-SeatRejection $roles '(spiritLife step=rise .*?body=)\d+( old=(\d+))' '${1}${3}${2}' 'Reused active object'
 Test-SeatRejection $roles '(spiritLife step=rise .*?ghost=)(\d+) body=\d+' '${1}${2} body=${2}' 'Reused active object'
 Test-SeatRejection two '(spiritLife step=rise .*?body=)\d+' '${1}4999999' 'inconsistent new body rise'
 Test-SeatRejection $roles '(spiritLife step=rise .*?job=)Medium' '${1}None' 'new body rise'
 Test-SeatRejection $roles '(spiritLife step=rise .*?owner=)\d+' '${1}0' 'new body rise'
-Test-SeatRejection host 'OK spent passive leaves second ghost and valid corpse intact' "spiritWire message=Action epoch=49 sender=5 action=5 bytes=$($RatLabWire.Action)" 'second request denied'
+Test-SeatRejection host 'OK spent passive leaves second ghost and valid corpse intact' "spiritWire message=Press role=$(Get-RatLabRoleKey 'Medium') epoch=49 sender=5 bytes=$($RatLabWire.Press)" 'second request denied'
 Test-SeatRejection $pilot '(spiritEnd .*?presses=)2' '${1}1' 'spirit counters'
 Test-SeatRejection host '(spiritEnd .*?requests=)1' '${1}2' 'spirit counters'
 Test-SeatRejection $partner '(spiritEnd .*?requests=)0' '${1}1' 'spirit counters'

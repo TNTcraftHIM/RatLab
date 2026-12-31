@@ -77,21 +77,27 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Match/CageHunger'] -ne "$isHost" -or $settings['Match/MoveEmptyCage'] -ne "$isHost" -or
         $settings['Match/GoalOvens'] -ne "$isHost" -or $settings['Match/GoalToilets'] -ne "$isHost" -or
         $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Match/GoalRelight'] -ne "$isHost" -or
-        $settings['Chef/Exile'] -ne "$(!$isHost)" -or
-        $settings['Chef/Gunslinger'] -ne "$(!$isHost)" -or
-        $settings['Rats/Tarot'] -ne "$isHost" -or $settings['Chef/Gambler'] -ne "$isHost" -or
-        $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or
-        $settings['Match/FastPoison'] -ne "$(!$isHost)" -or
-        $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
-        $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
-        $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
-        $settings['Skills/DuelStunTenths'] -ne "$stun" -or $settings['Skills/GunRecallCd'] -ne "$recall" -or
-        $settings['Skills/ScoutRest'] -ne "$scanRest" -or $settings['Skills/SpiritRest'] -ne "$spiritRest" -or
-        $settings['Skills/TarotCooldown'] -ne $(if ($isHost) { '30' } else { '45' }) -or
-        $settings['Skills/GambleRange'] -ne $(if ($isHost) { '6' } else { '9' }) -or
-        $settings['Skills/GambleSeconds'] -ne $(if ($isHost) { '6' } else { '7' }) -or
+        $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonTraps'] -ne "$isHost" -or
+        $settings['Match/PoisonSeconds'] -ne $(if ($isHost) { '45' } else { '30' }) -or
+        $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or $settings['Match/FastPoison'] -ne "$(!$isHost)" -or
+        $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or
         $settings['Tarot/Sun'] -ne $(if ($isHost) { '-1' } else { '100' }) -or
-        $settings['Skills/GambleCooldown'] -ne $(if ($isHost) { '30' } else { '75' }) -or
+        $settings['cloak/Enabled'] -ne "$(!$isHost)" -or $settings['exile/Enabled'] -ne "$(!$isHost)" -or
+        $settings['fighter/escape'] -ne "$presses" -or
+        $settings['gambler/Enabled'] -ne "$isHost" -or
+        $settings['gambler/range'] -ne $(if ($isHost) { '6' } else { '9' }) -or
+        $settings['gambler/time'] -ne $(if ($isHost) { '6' } else { '7' }) -or
+        $settings['gambler/cooldown'] -ne $(if ($isHost) { '30' } else { '75' }) -or
+        $settings['gunslinger/Enabled'] -ne "$(!$isHost)" -or
+        $settings['gunslinger/stun'] -ne "$stun" -or
+        $settings['gunslinger/recall-cooldown'] -ne "$recall" -or
+        $settings['magician/Enabled'] -ne "$(!$isHost)" -or
+        $settings['medium/rest'] -ne "$spiritRest" -or
+        $settings['scarecrow/duration'] -ne "$seconds" -or
+        $settings['scout/rest'] -ne "$scanRest" -or
+        $settings['tarot/Enabled'] -ne "$isHost" -or
+        $settings['tarot/cooldown'] -ne $(if ($isHost) { '30' } else { '45' }) -or
+        $settings['wisp/Enabled'] -ne "$(!$isHost)" -or
         $room['Room/Players'] -ne "$seats") {
         throw "Unexpected settings in $Subdir. Prepare a fresh label if a previous run stopped during a switch."
     }

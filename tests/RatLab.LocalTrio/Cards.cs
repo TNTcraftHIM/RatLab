@@ -125,7 +125,11 @@ public sealed partial class TrioProbe
                     packet.Name("Style") != (job == "Chef" ? "Gambler" : "Listen") || packet.Get<int>("Layout") != 0;
                 break;
             case "Numbers":
-                ReadSettings(sender, packet);
+                ReadRoleSettings(sender, packet,
+                    ("Tarot", "cooldown", "TarotCooldown", 30),
+                    ("Gambler", "cooldown", "GambleCooldown", 30),
+                    ("Gambler", "range", "GambleRange", 6),
+                    ("Gambler", "time", "GambleSeconds", 6));
                 break;
             case "Sight":
                 // The host enters InLobby synchronously. A final sight sample can arrive while the guest
@@ -142,11 +146,19 @@ public sealed partial class TrioProbe
                 else
                     _badPacket |= !Host || _cardsRound != 2 || !SightPacket.Matches(packet, sender, Epoch, Game);
                 break;
-            case "Action":
+            case "Choice":
                 _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value || packet.Epoch != Epoch ||
-                    packet.Action is not (0 or 4);
-                if (packet.Action == 0)
-                    _requests++;
+                    packet.Choice != 4;
+                break;
+            case "Away":
+                _badPacket |= Host || sender != NetworkManager.ServerClientId || packet.Epoch != Epoch ||
+                    (packet.AwayBody != _chef?.NetworkObjectId && packet.AwayBody != _actor?.NetworkObjectId &&
+                     packet.AwayBody != _shell?.NetworkObjectId);
+                break;
+            case "Press" when packet.Role == "Gambler":
+                _requests++;
+                _badPacket |= !Host || _cardsRound != 2 || sender != Game.ChefClientIdVar.Value || packet.Epoch != Epoch ||
+                    !RolePressed(packet, "Gambler");
                 break;
             case "Press":
                 _tarotRequests++;

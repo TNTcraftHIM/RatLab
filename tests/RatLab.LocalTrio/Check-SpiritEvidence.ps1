@@ -55,7 +55,8 @@ function Test-SpiritAim([string]$Step, [string]$Ghost, [string]$Corpse) {
     $null = Read-SeatRecord $medium "OK owner-controlled F on ghost $Step" "F control $Step"
     $null = Read-SeatRecord $medium "spiritF step=$Step ghost=$Ghost" "F press $Step"
     if ($Step -ceq 'rise') {
-        $null = Read-SeatRecord $peers[0] "spiritWire message=Action epoch=$epoch sender=$($medium.client) action=5 bytes=$($RatLabWire.Action)" 'afterlife request'
+        $null = Read-SeatRecord $peers[0] ("spiritWire message=Press role=$(Get-RatLabRoleKey 'Medium') " +
+            "epoch=$epoch sender=$($medium.client) bytes=$($RatLabWire.Press)") 'afterlife request'
     } else {
         $null = Read-SpiritShared 'OK spent passive leaves second ghost and valid corpse intact' 'second request denied'
     }
