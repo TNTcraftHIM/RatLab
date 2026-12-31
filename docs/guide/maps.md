@@ -26,12 +26,13 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 | **Mirror Hall** | A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar. |
 | **Flooded Bistro** | Wade through shallow water or hop across crates to the dining room. Don't run in the water, everyone hears the splash. Chefs should crouch. |
 | **Closing Time** | Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom. |
+| **Unfinished Diner** | A crack splits the dining room in two. In the white half, rats run straight through furniture and the chef walks around. The halves swap every 24s. |
 
 **Random overhaul** · Open Kitchen or Gravity Hall, picked at random each round.
 
 <!-- layouts:end -->
 
-The last four in the table have only been tried with several copies of the game on one PC, not between different PCs.
+Blood Moon, Mirror Hall, Flooded Bistro and Closing Time have only been tried with several copies of the game on one PC, not between different PCs. The last one, Unfinished Diner, was added later and has not been tried in multiplayer yet.
 
 For a smaller change, try one of these. You can use both at once, but not together with a layout from the table.
 

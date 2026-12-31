@@ -26,7 +26,7 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2～16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 环廊餐厅 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Office and Storage Swap · 8 Sideways Long Table · 9 Sideways Table, Swapped Rooms · 10 Central Long Table · 11 Random overhaul (16, 17) · 12 Four-Table Shuffle · 13 Two Rooms, Four Tables · 14 Three-Door Packing Room · 15 Ring Corridor · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与储藏室对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 环廊餐厅 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家 · 23 没画完的餐厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Office and Storage Swap · 8 Sideways Long Table · 9 Sideways Table, Swapped Rooms · 10 Central Long Table · 11 Random overhaul (16, 17) · 12 Four-Table Shuffle · 13 Two Rooms, Four Tables · 14 Three-Door Packing Room · 15 Ring Corridor · 16 Open Kitchen · 17 Gravity Hall · 18 Blood Moon · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time · 23 Unfinished Diner
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -51,6 +51,7 @@ rooms.storm-layout	血月烛海	Blood Moon
 rooms.mirror-layout	盗梦镜厅	Mirror Hall
 rooms.flooded-layout	洪灾跳板厅	Flooded Bistro
 rooms.closing-layout	打烊搬家	Closing Time
+rooms.unfinished-layout	没画完的餐厅	Unfinished Diner
 rooms.swap-note	办公室和储藏室互换位置，家具和任务点跟着房间走。	The office and storage room trade places, along with their furniture and tasks.
 rooms.dining-note	长桌横摆，双人桌斜着排。可以从前厅两侧绕行。	The long table turns across the room. Skirt the angled tables on either side.
 rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和储藏室也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
@@ -66,6 +67,7 @@ rooms.storm-layout-note	血月下烛火摇曳，雷声响起时留意四周的�
 rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。抬头看看，躲在吧台后面的人也照得出来。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing. Look up to spot anyone behind the bar.
 rooms.flooded-layout-note	蹚过浅水，或踩着木箱在吧台和前厅之间跳跃。水里别跑，水花声谁都听得见。厨师得蹲着走。	Wade through shallow water or hop across crates to the dining room. Don't run in the water, everyone hears the splash. Chefs should crouch.
 rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
+rooms.unfinished-layout-note	一道裂缝把前厅劈成两半。白的那半老鼠能直接穿过家具，厨师得绕。每 24 秒两半对调。	A crack splits the dining room in two. In the white half, rats run straight through furniture and the chef walks around. The halves swap every 24s.
 rooms.reorder-rules	普通或节日主题，2～16 人，真人单厨。照常抽任务。	Regular or holiday theme, 2–16 players, one human chef. Tasks are drawn as usual.
 rooms.reorder-settings	职业和任务照常另外设置。这张图不加桌间隔断。	Roles and tasks are set separately, as usual. This map has no dining divider.
 rooms.zone	{0} 区	Zone {0}

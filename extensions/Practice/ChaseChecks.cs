@@ -32,10 +32,11 @@ internal static partial class RoomChecks
                 firstEcho.Cue == Cue.Heard && System.Math.Abs(firstEcho.CueUntil - now - 9) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected && Jobs.State(partner).Cue == Cue.Listening &&
                 System.Math.Abs(Jobs.State(partner).CueUntil - now - 3) < .01);
-            var heard = screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}-{Jobs.State(chef).Sequence}");
-            Check("the first runner gets one native mark and one sound at the same point",
-                SignalPin(heard) && SignalAlerts.Count == alerts + 1 && Near(heard.WorldPos, SignalAlerts.Last));
+            var heard = screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}");
+            Check("the first runner gets one silent small mark where it was heard",
+                SignalPin(heard) && SignalAlerts.Count == alerts && Vector3.Distance(heard.WorldPos, rat.CharacterController.transform.position) < 2f);
             float initialAlpha = MarkAlpha(heard);
+            var heardAt = heard.WorldPos;
 
             // 第二只陪练稍后起步。只施加与跑鼠相同的加速度，脚步、命中及位置由原版与监听判定。
             float limit = Time.time + .45f;
@@ -49,7 +50,7 @@ internal static partial class RoomChecks
             var extra = screen.GetAlertWithId($"ratlab-echo-{partner.NetworkObjectId}");
             Check("the second runner adds a silent mark without moving the first",
                 Jobs.State(partner).Cue == Cue.Detected && SignalPin(extra) && SignalPin(heard) &&
-                Near(heard.WorldPos, SignalAlerts.Last) && SignalAlerts.Count == alerts + 1);
+                heard.WorldPos == heardAt && SignalAlerts.Count == alerts);
             float older = MarkAlpha(heard), newer = MarkAlpha(extra);
             Check($"older echo fades ({initialAlpha:F2} to {older:F2}) below the newer mark ({newer:F2})",
                 older > 0f && older < initialAlpha && older < newer);
@@ -61,7 +62,7 @@ internal static partial class RoomChecks
                 first.CueUntil == firstEcho.CueUntil && System.Math.Abs(first.CueUntil - now - 9) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected);
             Check("both scan markers expire before the follow-up without another alarm",
-                !heard && !extra && SignalAlerts.Count == alerts + 1);
+                !heard && !extra && SignalAlerts.Count == alerts);
             Snapshot("follow-choice");
             yield return Delay(1.85f);
             Check("stopping after the mark keeps the target eligible", !Exercises.Moving &&
@@ -81,11 +82,10 @@ internal static partial class RoomChecks
                 System.Math.Abs(again.Wait + chef.NetworkManager.ServerTime.Time - now - 35) < .08 &&
                 !HunterShift() && Jobs.State(partner).Cue == Cue.Rooted &&
                 Exercises.Mice.Skip(2).All(other => Jobs.State(other).Cue != Cue.Rooted));
-            var follow = screen.GetAlertWithId($"ratlab-{screen.GetInstanceID()}-{again.Sequence}-{(int)again.Cue}");
-            Check("two follow-up marks share one new sound at the first rooted position",
-                SignalPin(follow) && SignalAlerts.Count == alerts + 2 &&
-                Near(follow.WorldPos, SignalAlerts.Last) && Near(follow.WorldPos, new Vector3(again.X, again.Y, again.Z)) &&
-                new[] { rat, partner }.All(target => screen.AlertMessageElements.Any(pin => SignalPin(pin) &&
+            var follow = screen.GetAlertWithId($"ratlab-echo-{rat.NetworkObjectId}");
+            Check("each rooted rat has one silent mark, the first at the reported position",
+                SignalPin(follow) && SignalAlerts.Count == alerts && Near(follow.WorldPos, new Vector3(again.X, again.Y, again.Z)) &&
+                new[] { rat, partner }.All(target => 1 == screen.AlertMessageElements.Count(pin => SignalPin(pin) &&
                     Vector3.Distance(pin.WorldPos, target.CharacterController.transform.position) < .05f)));
             Snapshot("follow-end");
             yield return CheckEarlyEcho(chef, rat, partner);

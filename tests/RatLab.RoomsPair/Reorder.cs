@@ -44,8 +44,8 @@ public sealed partial class TrioProbe
         CheckReorderReset();
         var supports = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeReorder", true), "Supports");
         Require(Enumerable.Range(0, 25).All(i => (bool)supports.Invoke(null, new object[] { i }) ==
-            (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12 or 13 or 15 or 16 or 17 or 22 or 23)),
-            "only the 14 multiplayer layouts are available");
+            (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12 or 13 or 15 or 16 or 17 or 22 or 23 or 24)),
+            "only the 15 multiplayer layouts are available");
         if (EastLoopCase && Host)
             Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 15 ? 16 : 0),
                 "manual east layout uses the correct menu index");

@@ -30,7 +30,8 @@ public sealed partial class TrioProbe
         (18, 27, 17, "rooms.storm-layout", "血月烛海"),
         (20, 29, 22, "rooms.mirror-layout", "盗梦镜厅"),
         (21, 30, 23, "rooms.flooded-layout", "洪灾跳板厅"),
-        (22, 31, 16, "rooms.closing-layout", "打烊搬家")
+        (22, 31, 16, "rooms.closing-layout", "打烊搬家"),
+        (23, 32, 24, "rooms.unfinished-layout", "没画完的餐厅")
     };
     private static readonly string[] Maps = ManualRoutes.Select(m => m.Title).ToArray();
     private static int ManualIndex(int room) => Array.FindIndex(ManualRoutes, m => m.Room == room);

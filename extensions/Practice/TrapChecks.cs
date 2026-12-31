@@ -477,7 +477,7 @@ internal static partial class RoomChecks
         var pins = screen.AlertMessageElements.Where(p => p && p.isActiveAndEnabled &&
             Vector3.Distance(p.WorldPos, trap.transform.position) < .12f).ToArray();
         var marker = pins.Length == 1 ? pins[0] : null;
-        var label = marker ? marker.transform.Find("Word")?.GetComponent<TextMeshProUGUI>() : null;
+        var label = marker ? marker.transform.Find("Plate/Word")?.GetComponent<TextMeshProUGUI>() : null;
         Room.Trace($"Trap source {cause} pins={pins.Length} alerts={SignalAlerts.Count - alerts} label={label?.text}");
         Check($"{cause} keeps one native alert, sound and lifetime", marker && string.IsNullOrEmpty(marker.Id) &&
             marker.MaxTime == screen.AlertMessageElementPrefab.MaxTime && SignalAlerts.Count == alerts + 1 &&
