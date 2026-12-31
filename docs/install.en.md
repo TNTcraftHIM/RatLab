@@ -91,7 +91,7 @@ In every case the team shares three revive circle uses. **Shuffle revive circle*
 
 The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Enabled` or `Tasks`, the missing switch starts on. The host can turn it off under **F8 → Roles & Tasks**.
 
-The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `false` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
+The six plugins have 136 configuration entries in total. `ScaleRitualUses` in an older file no longer has any effect. The new `[Match] FastPoison` entry defaults to `true` if missing. The separate `PoisonAlarm` entry controls the pickup alert.
 
 Roles & Tasks uses `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **Module details** for the plugin version, **0.0.57**.
 
@@ -438,13 +438,13 @@ The fryer and microwave still drain health. If you get out alive, your health re
 
 ## Quick poisoning
 
-The host enables **F8 → Roles & Tasks → Versus roles**, then selects the name to find **Quick poisoning**. This switch starts off. The usual 3-second hold applies while it is off.
+The host enables **F8 → Roles & Tasks → Versus roles**, then selects the name to find **Quick poisoning**. This switch starts on. Turning it off restores the usual 3-second hold.
 
 With the switch on, pick up rat poison, aim at food nobody is holding or eating and hold the left mouse button for **0.8 seconds**. Only a completed action spends a dose. An empty bottle shows no prompt and you cannot poison the same food twice.
 
 ## Poisoned bait alert
 
-**Versus roles → Poisoned bait alert** is a separate switch, off by default. It works independently of **Quick poisoning** and **Traps & injuries**. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
+**Versus roles → Poisoned bait alert** is a separate switch, on by default. It works independently of **Quick poisoning** and **Traps & injuries**. The first time a free rat outside the cage picks up a piece of poisoned food, only the chef hears an alert and sees the pickup spot. The marker stays there. Passing the food along, picking it up again or adding more poison won’t trigger another alert for that piece.
 
 ## Separate practice room
 

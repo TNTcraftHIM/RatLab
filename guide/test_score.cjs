@@ -385,7 +385,7 @@ test("role and task cards follow the independent switches and keep their stock r
   }
   const poison = ideas.find(row => row.name === "毒饵警报");
   assert.equal(classify(poison), "职业对抗");
-  assert.match(poison.play, /两项默认关.*只开警报，下药仍需 3 秒.*全员同版且开启快速下药后，按住左键 0\.8 秒下药.*只开快速下药不会触发毒饵警报/);
+  assert.match(poison.play, /两项默认开.*只开警报，下药仍需 3 秒.*全员同版且开启快速下药后，按住左键 0\.8 秒下药.*只开快速下药不会触发毒饵警报/);
   assert.match(trap.play, /警报叹号旁会标出鼠夹.*鼠和杂物触发时提示相同/);
   for (const id of ["Poisonable", "Poisonable.PoisonFoodServerRpc", "Interact_LMB"])
     assert.match(rows.find(row => row.id === id).detail, /原版.*3 秒/, id);
@@ -728,7 +728,7 @@ test("bait alert exports keep the optional poison speed separate", () => {
   const [header, ...cases] = Budget.table(model, [actor("poison")]);
   assert.ok(cases.length > 0);
   for (const row of cases) {
-    assert.match(row[header.indexOf("触发")], /毒饵警报和快速下药默认关闭，可分别开启/);
+    assert.match(row[header.indexOf("触发")], /毒饵警报和快速下药默认开启，可分别关闭/);
     assert.match(row[header.indexOf("代价")], /原版下药需 3 秒.*全员同版且开启「快速下药」后，按住左键 0\.8 秒下药/);
   }
   assert.doesNotMatch(Budget.csv([header, ...cases]), /职业局关闭毒饵警报时，下药仍需 0\.8 秒/);

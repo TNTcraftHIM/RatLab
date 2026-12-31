@@ -244,14 +244,14 @@ class RoleCardTests(unittest.TestCase):
     def test_basics_follow_the_source_defaults(self):
         option = '"Match", "{}", "{}"'
         off = option.format("Traps", "host.traps")
-        on = option.format("PoisonAlarm", "host.poison-alarm") + ", false"
+        on = option.format("PoisonAlarm", "host.poison-alarm")
         pages = self.basics([
             ("Settings/HostOptions.cs", off, off + ", false"), ("Settings/HostOptions.cs", on, on.removesuffix(", false")),
             ("Rules/Tuning.cs", "BreathSeconds = 5", "BreathSeconds = 7"), ("Rules/Tuning.cs", "CageCd = 60", "CageCd = 45"),
             ("Rules/ChefCooldown.cs", "MidRats = 10", "MidRats = 9")])
         stock = self.basics()
         note = "房主开启后生效。"
-        for page, trap, alarm in ((stock, False, True), (pages, True, False)):
+        for page, trap, alarm in ((stock, False, False), (pages, True, False)):
             for name in ("鼠夹", "受伤"):
                 self.assertEqual(page["rats", "zh", "key"][name].startswith(note), trap)
             self.assertFalse(page["rats", "zh", "key"]["开笼"].startswith(note))

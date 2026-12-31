@@ -119,9 +119,9 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles["开笼时机判定"] && UiProbe.Notes.Contains(text["map.cage-check"]) &&
             Draw("开笼时机判定") && !MatchOption("CageCheck").Value && roles.Value && tasks.Value,
             "the host can turn off cage timing independently of either master");
-        Require(!UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(text["map.fast-poison"]) &&
-            Draw("快速下药") && MatchOption("FastPoison").Value && !MatchOption("PoisonAlarm").Value,
-            "the host can prepare quick poisoning independently of bait alerts");
+        Require(UiProbe.Toggles["快速下药"] && UiProbe.Notes.Contains(text["map.fast-poison"]) &&
+            MatchOption("FastPoison").Value && MatchOption("PoisonAlarm").Value,
+            "the host starts both poison aids independently");
         BackToPage("职业与任务");
         Require(Draw("任务异化") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         Draw();
@@ -174,9 +174,12 @@ internal static partial class Scenarios
             text["tasks.solo"].Contains("角色沿用原版"),
             "the module home distinguishes the version requirement from task-only play with native roles");
         OpenFeature("任务异化");
-        Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) && !UiProbe.Toggles.ContainsKey("开笼时机判定") &&
-            !UiProbe.Toggles.ContainsKey("快速下药") && UiProbe.Notes.Contains(text.Format("map.goals", 2)) && !UiProbe.Notes.Contains(pool),
-            "task-only mode uses the two currently saved tasks and full layout range");
+        Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range),
+            "task-only mode keeps its task-only note and full layout range");
+        Require(!UiProbe.Toggles.ContainsKey("开笼时机判定") && !UiProbe.Toggles.ContainsKey("快速下药"),
+            "task-only mode hides role-only controls");
+        Require(UiProbe.Notes.Contains(text.Format("map.goals", 2)) && !UiProbe.Notes.Contains(pool),
+            "task-only mode shows the two current task candidates");
         int summary = UiProbe.PageRows.IndexOf(text.Format("map.goals", 2));
         Require(UiProbe.PageRows.IndexOf("扩展任务池") < summary && summary < UiProbe.PageRows.IndexOf("随机任务点") &&
             UiProbe.PageRows.IndexOf("随机任务点") < UiProbe.PageRows.IndexOf(range) &&
@@ -198,7 +201,7 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         OpenFeature("职业对抗");
         Require(!UiProbe.Toggles["开笼时机判定"] && UiProbe.Toggles["快速下药"] && Draw("恢复本页默认") &&
-            MatchOption("CageCheck").Value && !MatchOption("FastPoison").Value && tasks.Value && !roles.Value,
+            MatchOption("CageCheck").Value && MatchOption("FastPoison").Value && tasks.Value && !roles.Value,
             "the role detail reset restores both timing defaults without enabling roles");
         BackToPage("职业与任务");
         Require(Draw("职业对抗") && roles.Value && tasks.Value && !UiProbe.Notes.Contains(text["tasks.solo"]),

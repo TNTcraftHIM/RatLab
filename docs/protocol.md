@@ -54,7 +54,7 @@
 
 「职业与任务」首页顶部显示[本版平衡的 14 项](maintenance.md#核对生效值)是否已采用。大厅只同步说明，客机不能应用。「老鼠职业」和「厨师流派」在「职业与任务」首页，路径分别为 `ratlab.advanced/page.rats` 和 `ratlab.advanced/page.chefs`。「厨师通用」仍在 `host.enabled` 下，基础冷却子页仍用 `ratlab.advanced/host.enabled/page.common/page.cooldowns`。11 个开局鼠职和 8 个厨师流派默认全部勾选。塔罗师和赌徒分别有一项和三项[技能参数](#身份与技能参数)。
 
-「职业与任务 → 任务异化」沿用 `ratlab.advanced/host.tasks`。两个 `F` 详情页依次为「扩展任务池」`host.expanded-goals`、「随机任务点」`host.goals`。随后是随机复活法阵、[随机电话号码](#随机电话号码)和任务锁定三个开关，`B` 行的翻译标签依次为 `@host.ritual`、`@host.random-phone`、`@host.lock`。职业对抗 `host.enabled` 中，鼠夹与毒饵警报之间是 `host.cage-check`。随机电话号码与开笼时机判定默认开。「毒饵警报」说明后依次写「快速下药」开关和说明，`B` 行标签为 `@host.fast-poison`，`D` 行标签为 `@map.fast-poison`。毒饵警报和快速下药默认都关。
+「职业与任务 → 任务异化」沿用 `ratlab.advanced/host.tasks`。两个 `F` 详情页依次为「扩展任务池」`host.expanded-goals`、「随机任务点」`host.goals`。随后是随机复活法阵、[随机电话号码](#随机电话号码)和任务锁定三个开关，`B` 行的翻译标签依次为 `@host.ritual`、`@host.random-phone`、`@host.lock`。职业对抗 `host.enabled` 中，鼠夹与毒饵警报之间是 `host.cage-check`。随机电话号码与开笼时机判定默认开。「毒饵警报」说明后依次写「快速下药」开关和说明，`B` 行标签为 `@host.fast-poison`，`D` 行标签为 `@map.fast-poison`。毒饵警报和快速下药默认都开。
 
 扩展任务池依次发送优先、双炉、双厕、偷走戒指和预订牌、回头点灯五行 `B`。`[Match] GoalPriority` 默认关，四个候选默认全开。启用任务异化和扩展池后，两页都显示已选 4/4。`[Match] GoalRelight` 使用 `pool.relight`，只关这一项后显示 3/4。全部关闭只抽原版任务。旧 `page.content` 与八项试验开关不进入快照。
 
@@ -714,7 +714,7 @@
 
 ### 快速下药
 
-`[Match] FastPoison` 默认关闭。开局时须房主开启职业对抗、勾选快速下药且全员上报同版 API 和 Advanced，才在 `Frame.Features` 写入 `TaskFeatures.FastPoison = 32`。该位与任务异化、开笼判定及毒饵警报独立。`Plugin.FastPoison` 直接读取职业会话的 `Session.Features`。`TaskFrame` 拒收两个仅限职业的标志，`Off` 要求全部标志为 0。
+`[Match] FastPoison` 默认开启。开局时须房主开启职业对抗、勾选快速下药且全员上报同版 API 和 Advanced，才在 `Frame.Features` 写入 `TaskFeatures.FastPoison = 32`。该位与任务异化、开笼判定及毒饵警报独立。`Plugin.FastPoison` 直接读取职业会话的 `Session.Features`。`TaskFrame` 拒收两个仅限职业的标志，`Off` 要求全部标志为 0。
 
 启用时原版下药读条由 3 秒缩短为 0.8 秒，空瓶不显示下药提示。未启用或缺报时使用原版流程。下药仍走 `PoisonFoodServerRpc`，不增加请求、确认包或帧长度。[毒饵警报](#cast)只处理已下药食物被鼠拿起后的提示。
 

@@ -42,7 +42,8 @@ internal static partial class Scenarios
         var saved = (roles.Value, tasks.Value, alarm.Value, fast.Value, cage.Value);
         try
         {
-            Require(!fast.DefaultValue && !fast.Value, "quick poisoning starts off");
+            Require(fast.DefaultValue, "quick poisoning defaults on");
+            fast.Value = true;
             SeatPlayers(3, 3);
             roles.Value = false;
             tasks.Value = true;
@@ -74,13 +75,14 @@ internal static partial class Scenarios
             bottle = new RatPoison { NetworkObjectId = 4817 };
             bottle.UsesLeftVar.Value = 2;
             bottle.PickupServerRpc(new(Chef), Chef.OwnerClientId);
-            Require(Last(Runner).Features == TaskFeatures.CageCheck && stock.InteractionTime == 3 &&
-                stock.CanBeInteractedBy(Chef), "the bait alert and a mid-round edit leave native poisoning available on used bait");
+            Require(Last(Runner).Features == TaskFeatures.CageCheck, "poison frame keeps the live cage timing snapshot");
+            Require(Mathf.Abs(stock.InteractionTime - 3f) < .001f, "mid-round edits preserve the current native dose duration");
+            Require(stock.CanBeInteractedBy(Chef), "the bait alert and a mid-round edit leave native poisoning available on used bait");
             stock.StartInteract(Chef);
-            stock.Advance(3);
+            stock.Advance(3f);
             stock.PoisonFoodServerRpc(new(bottle));
             Require(stock.Decals == 2 && bottle.UsesLeftVar.Value == 0 && HasPoisonPrompt(Chef.HeldObject),
-                "with the shortcut off, the native dose and repeat delivery both run and the empty prompt remains");
+                "with the shortcut on, the native dose and repeat delivery both run and the empty prompt remains");
 
             alarm.Value = cage.Value = false;
             foreach (string version in new[] { null, "", "0.0.54", "0.0.55" })

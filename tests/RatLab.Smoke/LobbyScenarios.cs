@@ -94,9 +94,9 @@ internal static partial class Scenarios
             Require(enabled.DefaultValue && enabled.Value && tasks.DefaultValue && tasks.Value &&
                 MatchOption("CageCheck").Value && !MatchOption("GoalPriority").Value &&
                 MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
-                !MatchOption("GoalRelight").Value && !MatchOption("PoisonAlarm").Value &&
-                !MatchOption("FastPoison").Value && JobSwitch(Job.Wisp).Value,
-                "roles and task variants start enabled with three approved goals and relight off");
+                !MatchOption("GoalRelight").Value && MatchOption("PoisonAlarm").Value &&
+                MatchOption("FastPoison").Value && JobSwitch(Job.Wisp).Value,
+                "roles and task variants start enabled with three approved goals and both poison aids on");
             enabled.Value = false;
             Require(tasks.Value, "disabling roles after binding leaves task variants enabled");
             enabled.Value = true;
@@ -865,7 +865,7 @@ internal static partial class Scenarios
             OpenFeature("职业对抗");
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "the guest sees the host's four-rat preview");
-            Require(!UiProbe.Toggles["快速下药"] && UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
+            Require(UiProbe.Toggles["快速下药"] && UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
                 !Draw("恢复本页默认"), "guests can inspect a room subpage without changing values or running resets");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             SokLoc.instance.CurrentLanguage = "English";

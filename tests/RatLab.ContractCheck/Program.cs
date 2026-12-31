@@ -4416,8 +4416,8 @@ static void CheckPoisonGuard(List<Hook> patches)
     var setting = options.Methods.Single(m => m.Name == "get_FastPoison");
     Require(options.Methods.Single(m => m.Name == ".ctor").Body.Instructions.Any(i =>
             i.Operand is "FastPoison" && i.Previous.Operand is "Match" && i.Next.Operand is "host.fast-poison" &&
-            i.Next.Next.OpCode.Code == Code.Ldc_I4_0),
-        "FastPoison must default off as a separate Match option.");
+            i.Next.Next.OpCode.Code == Code.Ldc_I4_1),
+        "FastPoison must default on as a separate Match option.");
     Calls(setting, "System.Boolean RatLab.Advanced.HostOptions::get_Requested()");
     Calls(setting, "System.Boolean RatLab.Advanced.HostOptions::get_Tasks()", 0);
     var fast = ((MethodReference)enabled.Operand).Resolve();

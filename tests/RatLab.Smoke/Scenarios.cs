@@ -197,9 +197,9 @@ internal static partial class Scenarios
             _advanced = Load("Advanced", legacy);
             Require(MatchOption("Enabled").DefaultValue && MatchOption("Enabled").Value &&
                 MatchOption("Tasks").DefaultValue && MatchOption("Tasks").Value &&
-                !MatchOption("FillRoles").Value && !MatchOption("FastPoison").Value &&
+                !MatchOption("FillRoles").Value && MatchOption("FastPoison").Value &&
                 !_advanced.Config.Items.ContainsKey(("Match", "ScaleRitualUses")),
-                "both master switches default on, fill and quick poisoning stay off, and ritual uses remain native");
+                "both master switches default on, fill stays off and quick poisoning is enabled");
             Require(_advanced.Config.Items.Count == 127 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy) &&
@@ -760,7 +760,7 @@ internal static partial class Scenarios
             Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
                 Draw("开笼时机判定") && !MatchOption("CageCheck").Value &&
                 Draw("恢复本页默认") && MatchOption("Traps").Value && MatchOption("CageCheck").Value &&
-                !MatchOption("PoisonAlarm").Value && !MatchOption("FastPoison").Value,
+                MatchOption("PoisonAlarm").Value && MatchOption("FastPoison").Value,
                 "resetting the role page restores traps and cage timing without touching individual job switches");
             BackToPage("职业与任务");
             Require(Draw("职业对抗") && MatchOption("Enabled").Value && !MatchOption("Tasks").Value && !Draw("厨师可搬空笼") &&
@@ -1038,7 +1038,7 @@ internal static partial class Scenarios
             enabled.Value = true;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
-            Require(Last(Runner).Features == TaskFeatures.CageCheck && enabled.DefaultValue,
+            Require(Last(Runner).Features == (TaskFeatures.CageCheck | TaskFeatures.FastPoison) && enabled.DefaultValue,
                 "a matched role room starts cage timing independently of task variants");
             cage.transform.position = new Vector3(50, 0, 2);
             door.NetworkObjectId = 5010;
@@ -1100,6 +1100,7 @@ internal static partial class Scenarios
             door.StopInteract(Fighter);
             Fighter.CurrentInteractable = null;
             enabled.Value = false;
+            MatchOption("FastPoison").Value = false;
             ReportTaskVersions(RatLab.API.Panel.Version);
             StartSession(Time.time + 1, Phase.Match);
             Require(Last(Runner).Features == TaskFeatures.None, "an explicit opt-out keeps native opening unchanged");

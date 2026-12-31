@@ -359,7 +359,7 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 ### 毒饵警报
 
-**下药与拿取分开。** 「职业与任务 → 职业对抗」中的「快速下药」与「毒饵警报」相邻，两个开关独立，默认都关。仅当房主启用职业对抗、勾选 `[Match] FastPoison` 且全员上报同版 API 和 Advanced 时，开局才写入 [标志 32](protocol.md#快速下药)。`Plugin.FastPoison` 从当前职业会话的 `Session.Features` 读取该位。
+**下药与拿取分开。** 「职业与任务 → 职业对抗」中的「快速下药」与「毒饵警报」相邻，两个开关独立，默认都开。仅当房主启用职业对抗、勾选 `[Match] FastPoison` 且全员上报同版 API 和 Advanced 时，开局才写入 [标志 32](protocol.md#快速下药)。`Plugin.FastPoison` 从当前职业会话的 `Session.Features` 读取该位。
 
 启用后，[PoisonGuard](../src/RatLab.Advanced/PoisonGuard.cs) 沿用原版左键长按，读条缩短为 0.8 秒。空瓶撤下下药提示，房主在计时完成后复核原瓶、厨师及食物。每次有效操作只由原版消耗一剂。关闭、缺报或纯任务局均沿用原版 3 秒和原提示。练习房仅在下药专项启用短读条。
 
