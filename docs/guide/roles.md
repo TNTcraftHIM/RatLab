@@ -130,9 +130,8 @@ Press <kbd>F</kbd> empty-handed to draw a card, or aim at a teammate to draw for
 
 Pick one of up to 3 styles at the start. Shared skills default to 30s and shrink from 7 to 13 starting rats.
 
-Every chef can also do two more things.
+Every chef can also do this.
 
-- **Hold breath** · Go prone empty-handed with <kbd>C</kbd> (gamepad <kbd>L3</kbd>). For up to 5s, rats get no warning music as you close in. 20s cooldown.
 - **Move empty cage** · With empty hands, aim at a closed, empty cage and hold <kbd>E</kbd> (gamepad <kbd>X / □</kbd>). It moves to another spot at random. 60s cooldown.
 
 ### <a id="listen" href="#listen"><img src="../../guide/roles/style.listen.svg" width="56" height="56" alt="Echo icon" align="absmiddle"></a>&nbsp;Echo

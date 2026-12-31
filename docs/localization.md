@@ -98,6 +98,7 @@
 | 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内，牧羊人可按主技能键传送一次。空手、持枪或拿着普通物品都行，抱鼠时先放下 |
 | 按 {0} 传过去 | Press {0} to teleport | `shepherd.callout-ready` 在正中提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
 | 暂无落点，限时内可重试 | No safe spot. Try again. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
+| 搬笼、长按空笼 | Move cage, Hold on empty cage | 开启「厨师可搬空笼」时，厨师左下流派条上方常驻的状态条标题与就绪文案，键帽跟随主交互键（默认 E）；冷却时写「冷却 X 秒」，持物时写「需要空手」，关闭时隐藏 |
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Already analyzed | 追猎中空手靠近脚印，出现提示后按交互键（`Interact_Use`）。每次追猎只能分析一只鼠 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。鼠看 `hunt.warning` 的剩余秒数。追猎中关押至少 3 只时，鼠看 `hunt.silent`，厨师看 `hunt.silent-chef` |
@@ -123,7 +124,7 @@
 | 笼子、受伤和下药 | Cage, Injuries & poison | 「本局」页的两组。前者有开笼时机判定、笼内饥饿加速、逆风开笼和数独开笼，后者有鼠夹与受伤、鼠夹抹药、毒饵警报和快速下药 |
 | 任务异化 | Task variants | 「本局」页的总开关。扩展任务池、随机任务点、随机复活法阵、随机电话号码和任务锁定在「任务」页 |
 | 老鼠职业、厨师流派 | Rat roles, Chef styles | 文档和手册里的统称。设置在「老鼠」和「厨师」两页，名单上的开关决定是否入池 |
-| 厨师通用 | Chef utilities | 「厨师」页的第一项。大房抱鼠加速、屏息、厨师可搬空笼和基础冷却 |
+| 厨师通用 | Chef utilities | 「厨师」页的第一项。大房抱鼠加速、厨师可搬空笼和基础冷却 |
 | 基础冷却 | Base cooldowns | 「厨师通用」里的一组，按开局鼠数分三档 |
 | 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家当前的饥饿倍率，第 3 次起为 6。死后复活清零，生前换身保留次数 |
 | 鼠夹与受伤 | Traps & injuries | `[Match] Traps` 默认开启。鼠被击晕后受伤。醒后仍被地夹扣住时先按方向挣脱，或等待自动松开。走动不会治伤 |

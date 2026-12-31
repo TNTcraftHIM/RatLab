@@ -125,7 +125,6 @@ def render_basics(inputs, keys):
     """Rules every rat or chef meets, whatever their role. The game's own notes supply most of the copy."""
     rules, hud = translations("settings.tsv"), translations("hud.tsv")
     values, defaults = tuning_defaults(), switch_defaults()
-    windup = float(source_value("Rules/Breath.cs", r"\bWindup\s*=\s*([.\d]+)"))
     presets = chef_presets(values)
     times = list(map(str, chef_times(presets)))
     circle = next(entry["detail"] for entry in inputs if entry["id"] == "ReviveGhostRatServerRpc")
@@ -167,11 +166,6 @@ def render_basics(inputs, keys):
         option("Traps", ("放夹", "Placing traps"), text(
             ("拿着鼠夹按 {0} 放置。对准触发过的空夹按 {0} 复位，抱着鼠也行。",
              "Press {0} to place a trap. Aim at a sprung, empty trap and press {0} to reset it, even while carrying a rat."), place)),
-        option("Breath", rules["host.breath"], text(rules["chef.breath"], windup) + text(
-            ("按 {0} 趴下，每次 {1} 秒，冷却 {2} 秒。冷却结束要重新趴下。隐身中或机器厨师在场时不能屏息。",
-             " Press {0} to go prone. Lasts {1}s with a {2}s cooldown. Go prone again once ready. "
-             "You must be fully visible and have no robot deployed."),
-            keys["Prone"], values["BreathSeconds"], values["BreathCd"])),
         option("MoveEmptyCage", ("搬空笼", rules["host.cage"][1]), text(
             ("空手对准关好的空笼，长按 {0}。冷却 {1} 秒。", "Aim empty-handed at a closed, empty cage and hold {0}. Cooldown lasts {1}s."),
             use, values["CageCd"])),

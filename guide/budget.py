@@ -277,8 +277,8 @@ def validate(roles, ideas, effects=None):
         raise ValueError("Expected lists of roles and ideas")
     for role in roles:
         require_text(role, "id name kind duty")
-    if {r["id"] for r in roles if r["kind"] == "tool"} != {"breath", "cage", "trap", "poison"}:
-        raise ValueError("Expected breath, cage, trap and poison as independent chef tools")
+    if {r["id"] for r in roles if r["kind"] == "tool"} != {"cage", "trap", "poison"}:
+        raise ValueError("Expected cage, trap and poison as independent chef tools")
     if [(r["id"], r["name"]) for r in roles if r["kind"] == "ally"] != [("mole", "内鬼")]:
         raise ValueError("The recruited mole must be separate from drawable jobs and chef styles")
     expected = Counter()

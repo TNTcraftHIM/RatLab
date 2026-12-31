@@ -186,7 +186,7 @@ class RoleCardTests(unittest.TestCase):
         pages = self.basics()
         rats, chefs = pages["rats", "zh", "key"], pages["chefs", "zh", "key"]
         self.assertEqual(list(rats), ["被抱时", "鼠夹", "受伤", "开笼", "进笼后", "法阵复活"])
-        self.assertEqual(list(chefs), ["主技能冷却", "抱鼠", "放夹", "屏息", "搬空笼", "毒饵警报", "下毒"])
+        self.assertEqual(list(chefs), ["主技能冷却", "抱鼠", "放夹", "搬空笼", "毒饵警报", "下毒"])
         self.assertIn("连按两次 F 挣扎", rats["被抱时"])
         self.assertIn("格斗家还能挣脱，魔术师优先换位", rats["被抱时"])
         self.assertIn(rules["map.traps"][0], rats["鼠夹"])
@@ -198,14 +198,12 @@ class RoleCardTests(unittest.TestCase):
         self.assertIn("按 Q 点亮 5 支蜡烛，幽灵到法阵按 E 复活。全队共享 3 次", rats["法阵复活"])
         self.assertIn("开局 7～13 只鼠时，依次为 30、29、27、26、25、23、22 秒。更少按 7 只算，更多按 13 只算。", chefs["主技能冷却"])
         self.assertIn("隐行者和赌徒另算。牧羊人策反无冷却，内鬼报点按开局鼠数计时", chefs["主技能冷却"])
-        self.assertIn("空手趴下 0.6 秒隐藏心跳。按 C 趴下，每次 5 秒，冷却 20 秒", chefs["屏息"])
         self.assertIn("长按 E。冷却 60 秒", chefs["搬空笼"])
         self.assertIn("长按 鼠标左键。快速下药 · " + rules["map.fast-poison"][0], chefs["下毒"])
         english, pad = pages["chefs", "en", "pad"], pages["rats", "zh", "pad"]
         self.assertIn("7–13 starting rats, the cooldowns are 30, 29, 27, 26, 25, 23, 22 seconds", english["Skill cooldown"])
         self.assertIn("Mole pings. Recruiting has no cooldown", english["Skill cooldown"])
         self.assertIn("Brawlers can also break free. Magicians swap", pages["rats", "en", "pad"]["Held"])
-        self.assertIn("Press L3 to go prone. Lasts 5s with a 20s cooldown.", english["Hold breath"])
         self.assertIn("Press B / ○ to place a trap", english["Placing traps"])
         self.assertIn("连按两次 方向键右", pad["被抱时"])
         self.assertIn("空手按住 X / □ 帮队友拆夹", pad["鼠夹"])
@@ -222,7 +220,7 @@ class RoleCardTests(unittest.TestCase):
         on = option.format("PoisonAlarm", "host.poison-alarm")
         pages = self.basics([
             ("Settings/HostOptions.cs", off, off + ", false"), ("Settings/HostOptions.cs", on, on.removesuffix(", false")),
-            ("Rules/Tuning.cs", "BreathSeconds = 5", "BreathSeconds = 7"), ("Rules/Tuning.cs", "CageCd = 60", "CageCd = 45"),
+            ("Rules/Tuning.cs", "CageCd = 60", "CageCd = 45"),
             ("Rules/Tuning.cs", "ChefCd = 30", "ChefCd = 45")])
         stock = self.basics()
         note = "房主开启后生效。"
@@ -232,7 +230,6 @@ class RoleCardTests(unittest.TestCase):
             self.assertFalse(page["rats", "zh", "key"]["开笼"].startswith(note))
             self.assertEqual(page["chefs", "zh", "key"]["毒饵警报"].startswith(note), alarm)
         chefs = pages["chefs", "zh", "key"]
-        self.assertIn("每次 7 秒", chefs["屏息"])
         self.assertIn("冷却 45 秒", chefs["搬空笼"])
         self.assertIn("45、43、41、39、37、35、33 秒", chefs["主技能冷却"])
 
