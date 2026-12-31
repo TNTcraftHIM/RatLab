@@ -386,7 +386,7 @@ Only a successful recall starts the separate **90-second cooldown**. The host ca
 
 **Start a duel.** Hold the gun, even if empty. Aim at a free rat and tap **Sprint** once (Left Shift or RT by default). A small ring appears around your crosshair when you can select a target. The center takes priority. At close range you can aim up to 2° off target. Aim more precisely at a distance. Walls block selection, and decoys can't be selected. Neither player can be in a timed interaction. Missing costs no cooldown. The cooldown starts when the duel begins. Wait for the cooldown and the result message to end before challenging again.
 
-Both players leave a still, translucent image where they stood. Others can pass through the images but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
+A yellow wet-floor sign stands where each player left, with the time remaining around its icon. Others can pass through the signs but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
 
 - **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. Aim precisely. Shots follow the center of your crosshair. These shots never use your regular bullets. Unused duel shots expire.
 - **Rat** — You run at 3 m/s. Slip under the long prep table in the center or double back around the barrels and stacked crates on either side. Dodge every shot or run out the clock to win.

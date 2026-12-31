@@ -369,8 +369,8 @@ internal static partial class Scenarios
                 (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
                 (int)EffectKind.NoCageSite == 21 && (int)EffectKind.ExileReturned == 22 &&
                 (int)EffectKind.Bowl == 23 && (int)EffectKind.SnarePrompt == 24 && (int)EffectKind.WardenEnd == 25 &&
-                (int)EffectKind.WardenHold == 26 && Enum.GetValues(typeof(EffectKind)).Length == 26,
-                "trap prompts and Warden actions retain the 36-byte cast");
+                (int)EffectKind.WardenHold == 26 && (int)EffectKind.Away == 27 && Enum.GetValues(typeof(EffectKind)).Length == 27,
+                "trap prompts, Warden actions and away signs retain the 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));

@@ -244,6 +244,11 @@ internal sealed class FieldEffects : MonoBehaviour
             CageHint.NoSite(cast);
             return;
         }
+        if (cast.Kind == EffectKind.Away)
+        {
+            AwaySign.Receive(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.WardenEnd)
         {
             if (DecoyFor(cast.Actor) && _chef._cast.Start == cast.Start && !Recall.Pending(cast.Actor))

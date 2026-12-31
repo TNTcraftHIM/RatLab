@@ -177,7 +177,10 @@ internal static class Exile
             return;
         _view = state;
         _participant = actor == state.Rat;
-        ExileGhost.Show(state);
+        // 厨师还在餐厅，看得到圈就能掐着点蹲守。要让他也看倒计时，这里改成 true。
+        bool ring = actor != state.Chef;
+        AwaySign.Show(state.Rat, new Vector3(state.RatX, state.RatY, state.RatZ), state.RatYaw,
+            state.Until, ExileState.Seconds, "style.exile", ring);
     }
 
     // 在个人帧回调之外进场，避免房主自己被放逐时同步回报重入广播。
@@ -271,10 +274,10 @@ internal static class Exile
         }
         finally
         {
+            AwaySign.Return(_view.Rat);
             _view = default;
             _participant = _finished = false;
             _reported = 0;
-            ExileGhost.Clear();
         }
     }
 

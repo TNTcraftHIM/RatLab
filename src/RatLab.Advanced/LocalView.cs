@@ -75,6 +75,7 @@ internal static class LocalView
             cleanup.Run(() => HuntSound.Reset(default));
             cleanup.Run(ResetInteractions);
             cleanup.Run(ResetCards);
+            cleanup.Run(AwaySign.Reset);
             cleanup.Run(DuelView.Clear);
             cleanup.Run(Exile.Clear);
             cleanup.Run(ResetCloak);
@@ -115,6 +116,7 @@ internal static class LocalView
             if (_epoch != 0)
                 ResetCards();
             InteractionTimer.Reset();
+            AwaySign.Reset();
             DuelView.Clear();
             Exile.Clear();
         }
@@ -342,6 +344,7 @@ internal static class LocalView
             DuelView.Tick(CurrentRound);
         Exile.Draw(CurrentRound);
         GambleView.Tick();
+        AwaySign.Tick();
 #if !RATLAB_PRACTICE
         TimingCheckHud.Tick();
         CageCheck.Tick();
