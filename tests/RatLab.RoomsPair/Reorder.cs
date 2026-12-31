@@ -18,11 +18,11 @@ public sealed partial class TrioProbe
     private static bool EastLoopCase => _scenario == "reorder-15";
     private static bool OpenKitchenCase => _scenario == "reorder-16";
     private static bool GravityAnomalyCase => _scenario == "reorder-17";
-    private static bool NewMapCase => _scenario is "reorder-18" or "reorder-19" or "reorder-20" or "reorder-21" or "reorder-22" or "reorder-new";
+    private static bool NewMapCase => _scenario is "reorder-18" or "reorder-20" or "reorder-21" or "reorder-22" or "reorder-new";
     private static bool ReorderTasks => FourTablesCase || _scenario == "reorder-tasks";
     private static bool ReorderCase => NewMapCase || GravityAnomalyCase || OpenKitchenCase || EastLoopCase || DispatchCase || ReorderTasks || _scenario is "reorder" or "reorder-all";
     private static int ReorderRoom => _round == ComboRounds ? 0 :
-        NewMapCase ? (_scenario == "reorder-new" ? 17 + _round : int.Parse(_scenario.Substring(8))) :
+        NewMapCase ? (_scenario == "reorder-new" ? new[] { 18, 20, 21, 22 }[_round - 1] : int.Parse(_scenario.Substring(8))) :
         GravityAnomalyCase ? 17 : OpenKitchenCase ? 16 : EastLoopCase ? 15 :
         DispatchCase ? 14 : FourTablesCase ? (_scenario == "reorder-12" ? 12 : 13) :
         ReorderTasks ? 6 + _round :
@@ -44,8 +44,8 @@ public sealed partial class TrioProbe
         CheckReorderReset();
         var supports = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeReorder", true), "Supports");
         Require(Enumerable.Range(0, 25).All(i => (bool)supports.Invoke(null, new object[] { i }) ==
-            (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12 or 13 or 15 or 16 or 17 or 21 or 22 or 23)),
-            "only the 15 multiplayer layouts are available");
+            (i is 1 or 2 or 3 or 4 or 8 or 9 or 11 or 12 or 13 or 15 or 16 or 17 or 22 or 23)),
+            "only the 14 multiplayer layouts are available");
         if (EastLoopCase && Host)
             Require((int)Rooms("RoomsPlugin", "ExpansionChoice") == (ReorderRoom == 15 ? 16 : 0),
                 "manual east layout uses the correct menu index");
@@ -94,7 +94,6 @@ public sealed partial class TrioProbe
             25 => 13,
             26 => 15,
             27 => 17,
-            28 => 21,
             29 => 22,
             30 => 23,
             31 => 16,
@@ -167,13 +166,13 @@ public sealed partial class TrioProbe
         At(longTable, layout == 4 ? new(10.411f, .629f, .714f) :
             LongTableMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
         At(table, layout == 4 ? new(12.60f, 1.13f, -6.205f) :
-            layout is 15 or 16 or 21 ? new(14.40f, 1.13f, 4.90f) :
+            layout is 15 or 16 ? new(14.40f, 1.13f, 4.90f) :
             layout == 22 ? new(8.03f, 1.13f, 7.25f) :
             layout is 8 or 9 ? new(11.65f, 1.13f, 4.895f) :
             LongTableMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));
         if (!FourTablesCase)
             At(roots.Single(o => o.name == "ReadyTable_2p (2)").transform,
-                layout is 15 or 16 or 21 ? new(6.05f, 1.051f, 7.90f) :
+                layout is 15 or 16 ? new(6.05f, 1.051f, 7.90f) :
                 layout == 22 ? new(5.35f, 1.051f, 4.15f) : new(4.45f, 1.051f, 4.137f));
         At(pc.transform, BackMoved ? new(-5.215f, 1.104f, -20.85f) : new(-6.785f, 1.104f, .85f));
         if (!TasksOn)
