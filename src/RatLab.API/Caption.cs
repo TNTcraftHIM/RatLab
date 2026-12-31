@@ -100,7 +100,7 @@ public readonly struct Caption
         {
             if (item is Caption child && child.Tag(primary, false) is string nested)
                 token += ",$" + nested;
-            else if (item is byte or int or float or double or decimal)
+            else if (item is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal)
             {
                 string argument = Convert.ToString(item, CultureInfo.InvariantCulture);
                 if (!TryNumber(argument, out _))

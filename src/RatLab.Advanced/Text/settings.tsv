@@ -1,6 +1,7 @@
 key	Chinese (Simplified)	English
 page.advanced	职业与任务	Roles & Tasks
 match.incompatible	本局沿用原版角色和任务 · {0}	Original roles and tasks this round · {0}
+match.rules-failed	职业和任务没能启用，本局用原版规则。	Roles and tasks couldn't be used. Playing by the original rules.
 host.enabled	职业对抗	Versus Roles
 host.tasks	任务异化	Task variants
 host.fill	全员职业	Roles for all

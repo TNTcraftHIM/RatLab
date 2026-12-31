@@ -214,6 +214,27 @@ public sealed class CaptionTests : IDisposable
     }
 
     [Fact]
+    public void IntegerNoteArgumentsUseTheSameDecimalTagAcrossWidths()
+    {
+        foreach (object value in new object[] { (sbyte)4, (byte)4, (short)4, (ushort)4, 4, 4u, 4L, 4UL })
+        {
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            var note = _settings.Label("rats.draw", value, 0);
+            string tag = note.Tag(_settings);
+            Assert.Equal("rats.draw,4,0", tag);
+            SokLoc.instance.CurrentLanguage = "English";
+            Assert.Equal(_settings.Format("rats.draw", 4, 0), Caption.Localize(_tables, tag, note.Value, true));
+        }
+
+        Assert.Equal("rats.draw,-128,9999999999999999",
+            _settings.Label("rats.draw", sbyte.MinValue, 9_999_999_999_999_999UL).Tag(_settings));
+        Assert.Null(_settings.Label("rats.draw", 10_000_000_000_000_000UL, 0).Tag(_settings));
+        Assert.Null(_settings.Label("rats.draw", "4", 0).Tag(_settings));
+        Assert.Null(_settings.Label("rats.draw", '4', 0).Tag(_settings));
+        Assert.Null(_settings.Label("rats.draw", (DayOfWeek)99, 0).Tag(_settings));
+    }
+
+    [Fact]
     public void MissingInconsistentOrMalformedNoteArgumentsReturnNoReplacement()
     {
         var qol = new TextTable(typeof(CaptionTests), "qol");

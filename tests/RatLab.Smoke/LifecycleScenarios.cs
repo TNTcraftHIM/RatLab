@@ -425,11 +425,84 @@ internal static partial class Scenarios
         }
     }
 
+    private static void CheckFailedOpening()
+    {
+        var roles = MatchOption("Enabled");
+        var tasks = MatchOption("Tasks");
+        var goalLock = MatchOption("GoalLock");
+        var ritual = MatchOption("ShuffleRitual");
+        var saved = (roles.Value, tasks.Value, goalLock.Value, ritual.Value);
+        var started = (Action<GameManager>)Delegate.CreateDelegate(typeof(Action<GameManager>), _advanced,
+            _advanced.GetType().GetMethod("StartMatch", BindingFlags.Instance | BindingFlags.NonPublic));
+        var text = new TextTable(_advanced.GetType(), "settings");
+        try
+        {
+            tasks.Value = goalLock.Value = ritual.Value = true;
+            foreach (bool withRoles in new[] { false, true })
+            {
+                roles.Value = withRoles;
+                SeatPlayers(3, 3);
+                ReportTaskVersions(Panel.Version);
+                var error = new InvalidOperationException("synthetic restaurant placement failure");
+                int applied = 0, sent = Bus.Sent.Count, notices = UiProbe.ToastCount;
+                UiProbe.NextLayout = layout => { applied = layout; throw error; };
+                ExpectRoundErrors(Game.StartRound, (nameof(Round.Started), started, error));
+                var state = UiProbe.Opening();
+                Capture.BlockGrabs(Chef, 2);
+                Require(applied != 0 && Round.Active && state == default && Game.CurrentGameState.Subscribers == 0 &&
+                    Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0,
+                    $"the native round survives a failed layout without a session, map, timers or guard (roles={withRoles}, state={state})");
+                GameCanvas.instance.SetScreen<GameScreen>();
+                Tick(Time.time + 1);
+                Draw();
+                Draw();
+                Require(Bus.Sent.Count == sent && UiProbe.Hud == null && UiProbe.LocalFrame == null &&
+                    UiProbe.ToastCount == notices + 1 && UiProbe.Toast.MessageText.text == text["match.rules-failed"],
+                    "the failed start gives one host notice and never publishes a partial frame");
+
+                ReportTaskVersions(Panel.Version);
+                StartSession(Time.time + 1, withRoles ? Phase.Match : Phase.Tasks);
+                Require(Last(Chef).Layout != 0 && UiProbe.Opening().Roles == withRoles,
+                    "the next matched round can start with the same preset after a layout failure");
+            }
+            // A replacement world may start inside the scene callback, before the first opening throws.
+            ReportTaskVersions(Panel.Version);
+            var stale = new InvalidOperationException("superseded layout");
+            uint replacement = 0;
+            int prior = Round.Id, toasts = UiProbe.ToastCount;
+            UiProbe.NextLayout = _ =>
+            {
+                // The replacement must qualify on its own lobby reports.
+                ReportTaskVersions(Panel.Version);
+                StartSession(Time.time + 1, Phase.Match);
+                replacement = _epoch;
+                throw stale;
+            };
+            ExpectRoundErrors(Game.StartRound, (nameof(Round.Started), started, stale));
+            GameCanvas.instance.SetScreen<GameScreen>();
+            Tick(Time.time + 1);
+            Draw();
+            Require(Round.Id == prior + 2 && replacement != 0 && UiProbe.Opening().Epoch == replacement &&
+                UiProbe.Opening().Roles && Last(Chef).Phase == Phase.Match && Last(Chef).Layout != 0 &&
+                UiProbe.ToastCount == toasts, $"a replacement opening must survive a stale failure " +
+                $"(prior={prior}, current={Round.Id}, replacement={replacement}, state={UiProbe.Opening()}, " +
+                $"notices={UiProbe.ToastCount - toasts}, text={UiProbe.Toast?.MessageText.text})");
+        }
+        finally
+        {
+            UiProbe.NextLayout = null;
+            (roles.Value, tasks.Value, goalLock.Value, ritual.Value) = saved;
+        }
+    }
+
     // Run last, after the original Config has been removed. The API must still see world changes.
     private static void CheckLifecycle()
     {
         if (_advanced != null)
+        {
+            CheckFailedOpening();
             CheckGoalOverride();
+        }
         CheckRoundEvents();
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);

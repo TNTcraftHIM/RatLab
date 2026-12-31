@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using RatLab.Advanced;
 using Unity.Netcode;
 using UnityEngine;
@@ -7,7 +8,7 @@ internal static partial class Scenarios
 {
     private static void CheckProps()
     {
-        var saved = (GunRange.Objects, Physics.Wall, UiProbe.AllowSceneEffect, Time.deltaTime);
+        var saved = (GunRange.Objects, Physics.Wall, Physics.LandingZones, UiProbe.AllowSceneEffect, Time.deltaTime);
         try
         {
             UiProbe.AllowSceneEffect = true;
@@ -16,12 +17,18 @@ internal static partial class Scenarios
             CheckRemoteProp();
             CheckForcedUncover();
             CheckBowlMirrors();
+            CheckThirdPersonProp();
         }
         finally
         {
-            (GunRange.Objects, Physics.Wall, UiProbe.AllowSceneEffect, Time.deltaTime) = saved;
+            (GunRange.Objects, Physics.Wall, Physics.LandingZones, UiProbe.AllowSceneEffect, Time.deltaTime) = saved;
         }
     }
+
+    private static bool PropPrompt(RatController rat) =>
+        (bool)_advanced.GetType().Assembly.GetType("RatLab.Advanced.Puppet", throwOnError: true)
+            .GetMethod("HasPropTarget", BindingFlags.Static | BindingFlags.NonPublic)
+            .Invoke(null, new object[] { rat });
 
     private static PickUpInteractable AimAtProp(RatController rat)
     {
@@ -45,7 +52,9 @@ internal static partial class Scenarios
         camera.LateUpdate();
         var item = AimAtProp(Runner);
         Runner.PossibleInteractables.Add(item);
+        Require(PropPrompt(Runner), "a visible pickup offers the prop action");
         Runner.FirstPersonCameraPosition.forward = new Vector3(1);
+        Require(!PropPrompt(Runner), "turning away clears a stale prop prompt before pressing F");
         Runner.TauntServerRpc();
         Require(!Runner.HeldObject && Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1,
             "turning away from a selected item cannot redirect F to a nearby teammate");
@@ -171,6 +180,21 @@ internal static partial class Scenarios
 #if !RATLAB_PRACTICE
             int calls = Fighter.TauntCalls;
             Fighter.PossibleInteractables.Add(item);
+            Fighter.InFirstPersonVar.Value = false;
+            Fighter.EmoteIndexVar.Value = 1;
+            var original = item.Parts[0].bounds;
+            item.Parts[0].bounds = new Bounds(Fighter.CharacterController.bounds.center + Vector3.forward * .15f, original.size);
+            Physics.LandingZones = item.Parts;
+            Fighter.FirstPersonCameraPosition.forward = new Vector3(1);
+            Require(!PropPrompt(Fighter), "an item at the guest's feet outside the submitted eye ray is not offered");
+            Fighter.TauntServerRpc();
+            Require(messages.Sent.Count == 0 && Fighter.TauntCalls == calls,
+                "a stale guest item cannot send a pickup or redirect F to a teammate");
+            item.Parts[0].bounds = original;
+            Fighter.EmoteIndexVar.Value = -1;
+            Fighter.InFirstPersonVar.Value = true;
+            Fighter.FirstPersonCameraPosition.forward = Vector3.forward;
+            Require(PropPrompt(Fighter), "the matching guest eye ray offers the selected item again");
             Fighter.TauntServerRpc();
             request.At = Fighter.NetworkManager.ServerTime.Time;
             var outbound = messages.Sent.Single();
@@ -194,6 +218,31 @@ internal static partial class Scenarios
             Require(Fighter.TauntCalls == before + 2 && messages.Sent.Count == count,
                 "a selected prop during cooldown still permits a stock taunt without an item request");
         }, opening);
+    }
+
+    private static void CheckThirdPersonProp()
+    {
+        SeatPlayers(4, 4);
+        EnterLobby(Time.time + 1);
+        StartRound(Time.time + 1, PuppetDrill, ChefStyle.Listen);
+        var item = AimAtProp(Runner);
+        Runner.PossibleInteractables.Add(item);
+        Runner.InFirstPersonVar.Value = false;
+        Runner.EmoteIndexVar.Value = 1;
+        Physics.LandingZones = item.Parts;
+        Require(!PropPrompt(Runner), "the host's third-person preview respects the native overlap range");
+        var point = Runner.CharacterController.bounds.center + Vector3.forward * .15f;
+        item.transform.position = item.Body.position = point;
+        item.Parts[0].bounds = new Bounds(point, Vector3.one * .1f);
+        var bowl = new RatEnterable();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        Require(Runner.EnteredObject == bowl && !PropPrompt(Runner), "hiding in a bowl never offers a disguise");
+        bowl.LetRatLeaveServerRpc();
+        Runner.EmoteIndexVar.Value = 1;
+        Require(PropPrompt(Runner), "the host may wear a nearby pickup while emoting");
+        Runner.TauntServerRpc();
+        Require(item.HeldBy == Runner && Runner.HeldObject == item && item.Pickups == 1,
+            "the native overlap candidate shown in third person becomes the worn item");
     }
 
     private static void CheckForcedUncover()

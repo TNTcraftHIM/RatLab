@@ -57,7 +57,7 @@ public sealed partial class TextTable
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            Debug.LogWarning($"[RatLab] Could not prepare {Name} glyphs ({error.GetType().Name}).");
+            Debug.LogWarning($"[RatLab] Could not prepare {Name} glyphs. {error}");
         }
     }
 }

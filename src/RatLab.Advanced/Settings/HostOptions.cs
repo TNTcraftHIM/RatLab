@@ -104,8 +104,7 @@ internal sealed class HostOptions
     public bool Ritual => Tasks && _ritual.Enabled;
     public bool RandomPhone => Tasks && _randomPhone.Enabled;
     public int WatchTenths => _skills.Watch.Value;
-    private int LockDuration => Math.Min(GoalLockRules.MaxSeconds, Math.Max(1, _goalLockSeconds.Value));
-    public int GoalLockSeconds => Tasks && _goalLock.Enabled ? LockDuration : 0;
+    public int GoalLockSeconds => Tasks && _goalLock.Enabled ? _goalLockSeconds.Value : 0;
     public bool ExpandedGoals => Tasks && _expandedGoals.Enabled;
     public bool GoalPriority => ExpandedGoals && _priority.Enabled;
     public GoalPool AllowedGoals => !ExpandedGoals ? GoalPool.None :
@@ -300,8 +299,8 @@ internal sealed class HostOptions
             _goalLockSeconds.Value = DefaultGoalLockSeconds;
         if (_goalLock.Enabled)
         {
-            int seconds = panel.Step(Text.Label("map.lock-time"), LockDuration, 1, GoalLockRules.MaxSeconds);
-            if (seconds != LockDuration)
+            int seconds = panel.Step(Text.Label("map.lock-time"), _goalLockSeconds.Value, 1, GoalLockRules.MaxSeconds);
+            if (seconds != _goalLockSeconds.Value)
                 _goalLockSeconds.Value = seconds;
         }
         panel.Note(Text.Label("map.lock-trigger"));

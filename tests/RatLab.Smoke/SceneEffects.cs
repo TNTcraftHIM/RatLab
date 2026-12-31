@@ -255,12 +255,20 @@ internal static class WispVisual
 // The actual station table and both text hooks live in Restaurant.Hints.cs. Only scene placement is simulated.
 internal static partial class Restaurant
 {
+    static Restaurant() => UiProbe.Opening = () =>
+        (Session.Epoch, Session.Roles, (byte)Session.Features, Layout, Plugin.GoalLockSeconds, Plugin.TrapsEnabled);
+
     public static int Layout { get; private set; }
     public static int Draw(bool goals, bool ritual, FixedSites keep = FixedSites.None) =>
         Seating.Draw(goals, ritual, Layout, count => Random.Range(0, count), keep: keep,
             annexOven: TaskScene.AnnexOvenRoomName != null);
-    public static void Apply(int layout) =>
+    public static void Apply(int layout)
+    {
         Layout = TaskScene.AnnexOvenRoomName != null ? layout : Seating.SetOven(layout, false);
+        var hook = UiProbe.NextLayout;
+        UiProbe.NextLayout = null;
+        hook?.Invoke(Layout);
+    }
     public static void PlaceRing() { }
 }
 

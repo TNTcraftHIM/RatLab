@@ -130,62 +130,94 @@ public sealed class Plugin : BaseUnityPlugin, IRestaurantRules, IOpeningRoster
             features |= TaskFeatures.CageCheck;
         if (roles && _settings.FastPoison)
             features |= TaskFeatures.FastPoison;
-        // 即使回退原版也要让会话收尾，不能沿用上一局的身份或任务。
-        if (!Session.BeginMatch(wanted && issue == null, roles, features))
+        int round = Round.Id;
+        uint epoch = 0;
+        try
         {
-            if (issue != null)
-                Panel.Notify(HostOptions.Text.Format("match.incompatible", issue));
-            return;
-        }
+            // 即使回退原版也要让会话收尾，不能沿用上一局的身份或任务。
+            if (!Session.BeginMatch(wanted && issue == null, roles, features))
+            {
+                if (issue != null)
+                    Panel.Notify(HostOptions.Text.Format("match.incompatible", issue));
+                return;
+            }
 
-        // 纯任务局同样按开局实际控制的鼠数计时，包含没有抽到职业的鼠。
-        var rats = new List<ulong>();
-        var chefs = new List<ulong>();
-        foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
-        {
-            var player = Round.ControlledPlayer(id);
-            if (player is RatController)
-                rats.Add(id);
-            else if (player is ChefController)
-                chefs.Add(id);
-        }
-        PuzzleVariants = false;
-        GoalLockSeconds = GoalLockRules.ScaleSeconds(_settings.GoalLockSeconds, rats.Count);
-        int Layout() => tasks ? Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep) : 0;
-        void PrepareTasks()
-        {
-            if (tasks && _settings.ExpandedGoals)
-                ServiceTask.Draw(game, _settings.AllowedGoals |
-                    (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None));
-        }
-        if (!roles)
-        {
-            Restaurant.Apply(Layout());
+            epoch = Session.Epoch;
+            if (round != Round.Id || epoch == 0)
+                return;
+
+            // 纯任务局同样按开局实际控制的鼠数计时，包含没有抽到职业的鼠。
+            var rats = new List<ulong>();
+            var chefs = new List<ulong>();
+            foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
+            {
+                var player = Round.ControlledPlayer(id);
+                if (player is RatController)
+                    rats.Add(id);
+                else if (player is ChefController)
+                    chefs.Add(id);
+            }
+            PuzzleVariants = false;
+            GoalLockSeconds = GoalLockRules.ScaleSeconds(_settings.GoalLockSeconds, rats.Count);
+            int Layout() => tasks ? Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep) : 0;
+            void PrepareTasks()
+            {
+                if (tasks && _settings.ExpandedGoals)
+                    ServiceTask.Draw(game, _settings.AllowedGoals |
+                        (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None));
+            }
+            if (!roles)
+            {
+                Restaurant.Apply(Layout());
+                PrepareTasks();
+                return;
+            }
+
+            Tuning.Current = _settings.Skills;
+            CardOdds = _settings.CardOdds;
+            MovingCage = _settings.MovingCage;
+            BreathEnabled = _settings.Breath;
+            TrapsEnabled = _settings.TrapsEnabled;
+            PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
+            WatchTenths = _settings.WatchTenths;
+            // 依赖双方演出或选择的技能只在真人单厨时入池。初抽、备选和轮换条件一致。
+            var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
+            bool sharedScene = chef && !chef.IsBotVar.Value && rats.Count > 0;
+            bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) &&
+                style is not (ChefStyle.Gambler or ChefStyle.Scarecrow))) && _settings.Allows(style);
+            bool AllowsRat(Job job) => (sharedScene || job != Job.Tarot) && _settings.Allows(job);
+            int Pick(int count) => Random.Range(0, count);
+            Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
+                JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,
+                _settings.CageHungerEnabled);
             PrepareTasks();
-            return;
+            if (chef)
+                ChefSkills.Offer(chef, rats.Count, Pick, Allows);
+            if (Round.Id == round && Session.Epoch == epoch)
+                Capture.GuardThisRound();
         }
+        catch (System.Exception error) when (error is not System.OutOfMemoryException)
+        {
+            // BeginMatch 在返回前已可能开局。同步重开后，旧调用不能再清理新局。
+            if (Round.Id == round && Session.Epoch != 0 && (epoch == 0 || Session.Epoch == epoch))
+                AbortOpening(round, error);
+            throw;
+        }
+    }
 
-        Tuning.Current = _settings.Skills;
-        CardOdds = _settings.CardOdds;
-        MovingCage = _settings.MovingCage;
-        BreathEnabled = _settings.Breath;
-        TrapsEnabled = _settings.TrapsEnabled;
-        PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
-        WatchTenths = _settings.WatchTenths;
-        Capture.GuardThisRound();
-        // 依赖双方演出或选择的技能只在真人单厨时入池。初抽、备选和轮换条件一致。
-        var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
-        bool sharedScene = chef && !chef.IsBotVar.Value && rats.Count > 0;
-        bool Allows(ChefStyle style) => (sharedScene || (!ChefSkills.RequiresAim(style) &&
-            style is not (ChefStyle.Gambler or ChefStyle.Scarecrow))) && _settings.Allows(style);
-        bool AllowsRat(Job job) => (sharedScene || job != Job.Tarot) && _settings.Allows(job);
-        int Pick(int count) => Random.Range(0, count);
-        Jobs.Start(JobDraw.Rats(rats, Pick, AllowsRat, _settings.Slots, _settings.Fill),
-            JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), AllowsRat, _settings.QuickCarry,
-            _settings.CageHungerEnabled);
-        PrepareTasks();
-        if (chef)
-            ChefSkills.Offer(chef, rats.Count, Pick, Allows);
+    private static void AbortOpening(int round, System.Exception cause)
+    {
+        try
+        {
+            Session.EndHostMatch();
+            if (Round.Active && Round.Id == round && Session.Epoch == 0)
+                Panel.Notify(HostOptions.Text["match.rules-failed"]);
+        }
+        catch (System.Exception cleanup) when (cleanup is not System.OutOfMemoryException)
+        {
+            // 清理会再次触碰场景，不能用第二个异常盖掉开局失败的原因。
+            throw new System.AggregateException(cause, cleanup);
+        }
     }
 
     internal static void Exit()
