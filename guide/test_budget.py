@@ -604,7 +604,7 @@ class CatalogueTests(unittest.TestCase):
         seconds = float(source_value("PoisonGuard.cs", r"const float Seconds\s*=\s*([\d.]+)f;"))
         self.assertEqual(seconds, 0.8)
         settings = {idea["name"]: idea["play"] for idea in self.ideas if idea["name"] in ("毒饵警报", "鼠夹与受伤")}
-        self.assertIn("毒饵警报和快速下药默认关闭，可分别开启", poison["trigger"])
+        self.assertIn("毒饵警报和快速下药默认开启，可分别关闭", poison["trigger"])
         self.assertIn("原版下药需 3 秒", poison["cost"])
         self.assertIn(f"全员同版且开启「快速下药」后，按住左键 {seconds:g} 秒", poison["cost"])
         self.assertIn("每份毒饵只报一次", poison["cost"])
@@ -1044,8 +1044,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("string title, bool initial = true", host)
         self.assertIn('"Enabled", "host.enabled", detail: Roles);', host)
         self.assertIn('"Tasks", "host.tasks", detail: TaskRules);', host)
-        self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
-        self.assertIn('"FastPoison", "host.fast-poison", false', host)
+        self.assertIn('"PoisonAlarm", "host.poison-alarm"', host)
+        self.assertIn('"FastPoison", "host.fast-poison"', host)
         # One missing or different copy returns the whole round to the original rules.
         self.assertIn("bool wanted = tasks || roles; string issue = wanted ? Panel.MatchVersionIssue(Id, Panel.Version) : null;", plugin)
         self.assertIn("tasks && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
