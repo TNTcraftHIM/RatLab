@@ -226,10 +226,20 @@ internal static class Exile
     }
 
     private static ExileState _view;
-    private static bool _participant, _finished;
+    private static bool _participant, _finished, _showRing, _signed;
     private static byte _reported;
     private static RatController _body;
     private static Quaternion _homeLook;
+
+    private static void ShowSign()
+    {
+        // 首份个人帧先于本局数值到达，拿到数值再按同步后的时限画倒计时圈。
+        if (_signed || RoleRuntime.SheetFor(RoleRuntime.Of(ChefStyle.Exile)) == null)
+            return;
+        _signed = true;
+        AwaySign.Show(_view.Rat, new Vector3(_view.RatX, _view.RatY, _view.RatZ), _view.RatYaw,
+            _view.Until, Exiler.Seconds, "style.exile", _showRing);
+    }
 
     internal static void Receive(ExileState state, ulong actor)
     {
@@ -243,9 +253,8 @@ internal static class Exile
         _view = state;
         _participant = actor == state.Rat;
         // 厨师还在餐厅，看得到圈就能掐着点蹲守。要让他也看倒计时，这里改成 true。
-        bool ring = actor != state.Chef;
-        AwaySign.Show(state.Rat, new Vector3(state.RatX, state.RatY, state.RatZ), state.RatYaw,
-            state.Until, Exiler.Seconds, "style.exile", ring);
+        _showRing = actor != state.Chef;
+        ShowSign();
     }
 
     // 在个人帧回调之外进场，避免房主自己被放逐时同步回报重入广播。
@@ -259,6 +268,7 @@ internal static class Exile
             Clear();
             return;
         }
+        ShowSign();
         if (!_participant && _body is not null)
             Cancel();
         if (_finished || !_participant)
@@ -341,7 +351,7 @@ internal static class Exile
         {
             AwaySign.Return(_view.Rat);
             _view = default;
-            _participant = _finished = false;
+            _participant = _finished = _showRing = _signed = false;
             _reported = 0;
         }
     }

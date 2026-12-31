@@ -84,9 +84,9 @@ internal static partial class RoleRuntime
             }
         }
         JobDraw.Register(
-            Roles.All.Where(role => role.Side == RoleSide.Rats).Select(role =>
+            Roles.All.Where(role => role.Side == RoleSide.Rats && !role.Recruited).Select(role =>
                 new RoleCard(Number<Job>(role), role.Duty, role.MinRats, role.Repeatable)),
-            Roles.All.Where(role => role.Side == RoleSide.Chef).Select(role => (Number<ChefStyle>(role), role.MinRats)));
+            Roles.All.Where(role => role.Side == RoleSide.Chef && !role.Recruited).Select(role => (Number<ChefStyle>(role), role.MinRats)));
     }
 
     // 自带职业搬过来以后，旧编号还在枚举里就接着用。枚举成员删掉以后，这里自然用登记时排的号。
@@ -98,19 +98,19 @@ internal static partial class RoleRuntime
     internal static Role Of(ChefStyle style) => Chefs.TryGetValue(style, out var role) ? role : null;
     internal static Role Of(in Frame frame) => frame.Job == Job.Chef ? Of(frame.Style) : Of(frame.Job);
 
-    // 抽签时问：房主开着，而且同房的人都装了同一版。
-    internal static bool Offers(Role role) => role.Enabled.Value && (role.Plugin == _plugin ||
+    // 抽签时问：房主开着，而且同房的人都装了同一版。中途策反的职业没有独立开关，直接随开局下发。
+    internal static bool Offers(Role role) => (role.Recruited || role.Enabled.Value) && (role.Plugin == _plugin ||
         Panel.MatchVersionIssue(role.Guid, role.Plugin.Info.Metadata.Version.ToString()) == null);
 
     // ---- 房主 ----
 
-    // 抽签定下来就锁数值，之后房主再调设置不影响本局。
-    internal static void Begin(ICollection<ulong> rats, IEnumerable<ulong> chefs)
+    // 抽签定下来就锁数值，之后房主再调设置不影响本局。练习房或定向开局指派的职业也自带一份数值。
+    internal static void Begin(IDictionary<ulong, Job> rats, IDictionary<ulong, ChefStyle> chefs)
     {
         End();
-        Seats.AddRange(rats.Select(id => (id, RoleSide.Rats)));
-        Seats.AddRange(chefs.Select(id => (id, RoleSide.Chef)));
-        foreach (var id in rats)
+        Seats.AddRange(rats.Keys.Select(id => (id, RoleSide.Rats)));
+        Seats.AddRange(chefs.Keys.Select(id => (id, RoleSide.Chef)));
+        foreach (var id in rats.Keys)
         {
             var client = Client(id, Body(id, RoleSide.Rats));
             var life = new RoleLife(client);
@@ -119,8 +119,15 @@ internal static partial class RoleRuntime
             Lives[id] = life;
         }
         int cooldown = (int)new ChefCooldown(rats.Count).Duration;
+        var assigned = new HashSet<Role>();
+        foreach (var job in rats.Values)
+            if (Of(job) is { } role)
+                assigned.Add(role);
+        foreach (var style in chefs.Values)
+            if (Of(style) is { } role)
+                assigned.Add(role);
         foreach (var role in Roles.All)
-            if (Offers(role))
+            if (Offers(role) || assigned.Contains(role))
                 Sheets.Add(RoleSheet.FromSettings(role, cooldown));
     }
 
@@ -149,6 +156,13 @@ internal static partial class RoleRuntime
         Sheets.Clear();
         foreach (var run in runs)
             run.End();
+    }
+
+    // 策反和换人当帧立刻切完鼠方职业，广播前就能拿到新的冷却与状态。
+    internal static void SyncRat(ulong id)
+    {
+        if (_launched)
+            Assign(id, RoleSide.Rats);
     }
 
     // 对照抽签结果，该开的开，该收的收。百变鼠换招、策反、改选流派和断线都从这里看出来。
@@ -362,7 +376,7 @@ internal static partial class RoleRuntime
         frame.Wait = AsGhost(id) != null && Round.ControlledPlayer(id) is GhostController ? 0f : clock.Wait;
         frame.Energy = clock.Energy;
         frame.Cooldown = role.Reserve != null ? clock.Rest : clock.Span;
-        frame.BoostUntil = clock.Active ? Now + clock.Left : 0;
+        frame.BoostUntil = clock.Until;
     }
 
     // ---- 本人 ----

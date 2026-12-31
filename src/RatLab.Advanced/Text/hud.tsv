@@ -33,15 +33,11 @@ meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.spirit	离体剩 {0:F1} 秒	Spirit {0:F1}s
 meter.afterlife	借尸还魂	Second life
-action.report	向厨师报点	Ping for chef
-action.cloak	隐身	Vanish
 action.struggle	挣扎	Struggle
 struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle.
 struggle.wait	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
 struggle.escape	连按 {0} 挣扎，还差 {1} 次挣脱	Keep tapping {0} to break free · {1} left
 struggle.finish	再按一次 {0} 挣扎，再按 {1} 次挣脱	Tap {0} once to struggle, then {1} times to break free.
-action.hunt	追猎	Hunt
-action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
 action.gun-recall	召回枪	Recall gun
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
@@ -70,17 +66,7 @@ duel.empty	决斗弹用完了 · 枪已掉落，普通子弹不变 · 眩晕 {0:
 duel.timeout	时间到 · 枪已掉落，普通子弹不变 · 眩晕 {0:0.##} 秒	Time's up · Gun dropped, ammo unchanged · Stunned for {0:0.##}s
 duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
 duel.cancelled	决斗取消	Duel cancelled
-hunt.ready	追猎 {0} 秒，空手循迹加速	Hunt for {0}s. Follow tracks empty-handed to speed up.
-hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
-hunt.near	靠近脚印，按提示分析	Move near a track and follow the prompt.
-hunt.analyze	靠近脚印可分析 · 循迹移速 +{0}%	Move near a track to analyze it · +{0}% trail speed
-hunt.once	每次追猎限一只鼠	One rat per hunt
-hunt.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
-hunt.found	找到留下脚印的鼠了！	Found the rat by its track!
-hunt.used	本次已分析	Already analyzed
-hunt.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
-hunt.hands	空手才能循迹加速	Free your hands for speed
 hunt.tier	笼内 {0} 只鼠	{0} caged
 hunt.tier-capped	笼内 {0} 只鼠（按 3 只计）	{0} caged (only 3 count)
 hunt.silent	脚步和心跳静音	Silent footsteps and heartbeat
@@ -112,41 +98,14 @@ action.disguise	伪装	Disguise
 puppet.cost	消耗 {0}% 饱食度 · {1}	Costs {0}% Fullness · {1}
 puppet.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
 chef.carry	抱鼠加速 +{0}%	Carry speed +{0}%
-shepherd.used	已策反	Recruited
-shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可传送一次	Chase pings faster empty-handed. Teleport once within {0:0.#}s.
-shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可传送一次	Teleport once within {0:0.#}s of a successful ping.
-action.shepherd-jump	传送到报点	Teleport to ping
-shepherd.jump	传送 {0:F1} 秒	Teleport {0:F1}s
-shepherd.jump-hands	先放下鼠 · {0:F1} 秒	Release rat · {0:F1}s
-shepherd.jump-busy	操作中 · {0:F1} 秒	Busy · {0:F1}s
 shepherd.callout-ready	按 {1} 传送到最近的可用报点附近 · {0:F1} 秒	{1} · Teleport to the closest safe ping · {0:F1}s
 shepherd.callout-hands	先放下鼠，再按 {1} 传送 · {0:F1} 秒	Release the rat, then press {1} to teleport · {0:F1}s
 shepherd.callout-busy	结束当前操作后可传送 · {0:F1} 秒	Finish your action to teleport · {0:F1}s
 shepherd.callout-unbound	冲刺键未绑定，无法传送 · {0:F1} 秒	Bind Sprint to teleport · {0:F1}s
 shepherd.callout-blocked	暂无安全落点 · 剩 {0:F1} 秒	No safe landing · {0:F1}s left
-shepherd.nearest	最近的可用报点	Closest safe ping
-shepherd.jumped	已传送到报点附近	Teleported near the ping.
-shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again.
 shepherd.down	内鬼已死，报点冷却已重置	Your Mole died. Ping cooldown reset.
-shepherd.vacant	内鬼已死，可再策反	Your Mole died. You can recruit another.
-shepherd.replace	换人后，前内鬼恢复原职业。按 {0} 放手	The old Mole gets their role back. Press {0} to let go.
-shepherd.release	按 {0} 放下内鬼，让它报点	Press {0} to release your Mole so they can ping.
-shepherd.empty	先抓住鼠	Grab a rat first
-shepherd.ready	抱住清醒鼠，按 {0} 策反	Hold an awake rat and press {0} to recruit it.
-action.recruit	策反	Recruit
-action.replace-mole	换内鬼	Replace Mole
-shepherd.ally	要有另一只鼠在笼外自由活动，才能策反	You need another free rat outside the cage to recruit.
-cloak.hidden	隐身中	Invisible
 cloak.faster	移速 +{0}%	Speed +{0}%
 cloak.slower	渐显中，移速 −{0}%	Fading in · Speed −{0}%
-cloak.reveal	按 {0} 或 {1} 显形，显形后才能抓鼠	Press {0} or {1} to reappear, then grab rats.
-cloak.reveal-one	按 {0} 显形，显形后才能抓鼠	Press {0} to reappear, then grab rats.
-cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
-cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
-cloak.enter	渐隐中	Fading out
-cloak.exit	渐显中	Fading in
-cloak.enter-hint	两声铃后隐身，暂时不能抓鼠	You vanish after two chimes. You can't grab yet.
-cloak.exit-hint	三声铃后显形，再按 {0} 抓鼠	After three chimes, press {0} to grab.
 breath.decoy	机器厨师在场	Robot chef active
 breath.charging	准备中	Getting ready
 breath.ready	趴下屏息	Go prone
@@ -215,12 +174,6 @@ chef.breath-empty	空手才能屏息	Free your hands to hold your breath.
 chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Standing or using your skill reveals you.
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
-chef.cloak	显形后冷却 {0} 秒	{0}s cooldown after reappearing.
-mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
-mole.mark	已标记 {0}	Marked {0}
-mole.empty	没看到可标记的鼠	No rats in sight
-mole.unknown	老鼠 {0}	Rat {0}
-mole.report	标记眼前的鼠	Mark rats in sight.
 meter.recharge	现在可用 · {0} 秒后回充	Ready now · Recharge starts in {0}s
 meter.recharging	现在可用 · 回充中	Ready now · Recharging
 meter.recharge-wait	{0} 秒后回充 · 还需 {1} 秒可用	Recharge starts in {0}s · Ready in {1}s

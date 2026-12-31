@@ -73,19 +73,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
                 _values.PuppetCd, SkillRanges.PuppetCd, n => _values.PuppetCd = n)
         };
-        _rats[Job.Glider] = new[]
-        {
-            Bind(nameof(Tuning.GlideCost), "skill.glide-cost",
-                _values.GlideCost, SkillRanges.GlideCost, n => _values.GlideCost = n),
-            Bind(nameof(Tuning.GlideDescentTenths), "skill.glide-drop",
-                _values.GlideDescentTenths, SkillRanges.GlideDescentTenths, n => _values.GlideDescentTenths = n, 10),
-            Bind(nameof(Tuning.GlideSpeed), "skill.glide-speed",
-                _values.GlideSpeed, SkillRanges.GlideSpeed, n => _values.GlideSpeed = n),
-            Bind(nameof(Tuning.GlideSprint), "skill.glide-sprint",
-                _values.GlideSprint, SkillRanges.GlideSprint, n => _values.GlideSprint = n),
-            Bind(nameof(Tuning.WallCost), "skill.kick-cost",
-                _values.WallCost, SkillRanges.WallCost, n => _values.WallCost = n)
-        };
         _rats[Job.Medium] = new[]
         {
             Bind(nameof(Tuning.Spirit), "skill.spirit",
@@ -96,41 +83,6 @@ internal sealed class SkillOptions
                 _values.SpiritRecharge, SkillRanges.SpiritRecharge, n => _values.SpiritRecharge = n)
         };
 
-        _chefs[ChefStyle.Cloak] = new[]
-        {
-            Bind(nameof(Tuning.CloakCd), "skill.cloak-cd",
-                _values.CloakCd, SkillRanges.CloakCd, n => _values.CloakCd = n),
-            Bind(nameof(Tuning.CloakEnterTenths), "skill.cloak-enter",
-                _values.CloakEnterTenths, SkillRanges.CloakEnterTenths, n => _values.CloakEnterTenths = n, 10),
-            Bind(nameof(Tuning.CloakExitTenths), "skill.cloak-exit",
-                _values.CloakExitTenths, SkillRanges.CloakExitTenths, n => _values.CloakExitTenths = n, 10),
-            Bind(nameof(Tuning.CloakSlow), "skill.cloak-slow",
-                _values.CloakSlow, SkillRanges.CloakSlow, n => _values.CloakSlow = n),
-            Bind(nameof(Tuning.CloakSpeed), "skill.cloak-speed",
-                _values.CloakSpeed, SkillRanges.CloakSpeed, n => _values.CloakSpeed = n)
-        };
-        _chefs[ChefStyle.Shepherd] = new[]
-        {
-            Bind(nameof(Tuning.MoleSwapTenths), "skill.mole-swap",
-                _values.MoleSwapTenths, SkillRanges.MoleSwapTenths, n => _values.MoleSwapTenths = n, 10),
-            Bind(nameof(Tuning.MoleFood), "skill.mole-food",
-                _values.MoleFood, SkillRanges.MoleFood, n => _values.MoleFood = n),
-            Bind(nameof(Tuning.MoleBoost), "skill.mole-boost",
-                _values.MoleBoost, SkillRanges.MoleBoost, n => _values.MoleBoost = n)
-        };
-        _chefs[ChefStyle.Hunter] = new[]
-        {
-            Bind(nameof(Tuning.HuntSeconds), "skill.hunt-time",
-                _values.HuntSeconds, SkillRanges.HuntSeconds, n => _values.HuntSeconds = n),
-            Bind(nameof(Tuning.HuntSpeed), "skill.hunt-speed",
-                _values.HuntSpeed, SkillRanges.HuntSpeed, n => _values.HuntSpeed = n),
-            Bind(nameof(Tuning.HuntPressure), "skill.hunt-pressure",
-                _values.HuntPressure, SkillRanges.HuntPressure, n => _values.HuntPressure = n),
-            Bind(nameof(Tuning.HuntIntervalTenths), "skill.hunt-interval",
-                _values.HuntIntervalTenths, SkillRanges.HuntIntervalTenths, n => _values.HuntIntervalTenths = n, 10),
-            Bind(nameof(Tuning.HuntMarkerTenths), "skill.hunt-marker",
-                _values.HuntMarkerTenths, SkillRanges.HuntMarkerTenths, n => _values.HuntMarkerTenths = n, 10)
-        };
         _chefs[ChefStyle.Gunslinger] = new[]
         {
             Bind(nameof(Tuning.DuelSeconds), "skill.duel-time",
@@ -189,9 +141,6 @@ internal sealed class SkillOptions
         string key = Words.ChefNoteKey(style);
         panel.Note(style switch
         {
-            ChefStyle.Cloak => Text.Label(key, _values.CloakCd, _values.CloakEnterTenths / 10f, _values.CloakExitTenths / 10f),
-            ChefStyle.Shepherd => Text.Label(key, _values.MoleSwapTenths / 10f),
-            ChefStyle.Hunter => Text.Label(key, _values.HuntIntervalTenths / 10f),
             ChefStyle.Gunslinger => Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f),
             _ => Text.Label(key)
         });

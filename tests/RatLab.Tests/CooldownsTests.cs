@@ -189,9 +189,9 @@ public class CooldownsTests
         Assert.Contains(string.Join("、", timesByTier) + " 秒", tracks);
         string timing = move.GetProperty("atoms").EnumerateArray()
             .Single(a => a.GetProperty("op").GetString() == "time_reports").GetProperty("effect").GetString();
-        var times = Enumerable.Range(1, TrailRules.ReportCount - 1).Select(i => $"{i * TrailRules.ReportInterval} 秒后");
+        var times = Enumerable.Range(1, TrailRules.ReportCount - 1).Select(i => $"{i * 3d} 秒后");
         Assert.Contains("立即、" + string.Join("、", times), timing);
-        Assert.Contains(FormattableString.Invariant($"最多 {TrailRules.MarkerSeconds} 秒"), timing);
+        Assert.Contains("最多 1.5 秒", timing);
     }
 
     [Fact]

@@ -122,9 +122,9 @@ internal static partial class Scenarios
         EnterLobby(800);
         JobSwitch(Job.Wildcard).Value = false;
         JobSwitch(Job.Glider).Value = true;
-        Skill(nameof(Tuning.WallCost)).Value = 40;
+        Skill("glider.kick-cost").Value = 40;
         StartRound(800);
-        Skill(nameof(Tuning.WallCost)).Value = 25;
+        Skill("glider.kick-cost").Value = 25;
         Physics.Wall = true;
         Runner.IsSprinting = false;
         Runner.Airborne(.3f, -.1f);
@@ -250,8 +250,7 @@ internal static partial class Scenarios
             style.Value = true;
         var rat = Game.RatControllers.Single(r => Last(r).RotationAt > 0);
         Tick(793);
-        InputController.instance.sprint = true;
-        Tick(793.25f);
+        ShiftAt(793.25f);
         Tick(794.75f);
         Require(Last(rat).Cloak == CloakPhase.Hidden, "the cloak interval crosses a wildcard rotation");
         AsGuest(rat, messages =>

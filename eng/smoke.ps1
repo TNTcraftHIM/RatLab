@@ -75,7 +75,7 @@ try {
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs", "$advanced/Rules/CageMoveRules.cs", "$advanced/Rules/CardMessages.cs",
         "$advanced/Rules/TarotRules.cs","$advanced/Rules/TarotOdds.cs","$advanced/Rules/TimingWindow.cs")
     Compile-Fixture /out:RatLab.Smoke.exe /target:exe "/resource:$root/extensions/RatLab.Rooms/Text/rooms.tsv,RatLab.rooms.tsv" `
-        "$fixture/Scenarios.cs" "$fixture/Wire.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
+        "$fixture/Scenarios.cs" "$fixture/Wire.cs" "$fixture/BoardScenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" "$fixture/PropScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `

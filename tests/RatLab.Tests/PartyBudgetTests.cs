@@ -137,7 +137,7 @@ public class PartyBudgetTests
             double coverage = 100d * last * defaults.Scout;
             int period = defaults.Scout + defaults.ScoutRest + defaults.Scout * defaults.ScoutRecharge;
             int threshold = Enumerable.Range(1, rats).First(i => Rescue.Duration(4f, rats, i) < 4f);
-            double extra = defaults.HuntSeconds * HuntRules.Pressure(HuntRules.MaxTier) / 100d;
+            double extra = defaults.HuntSeconds * HuntRules.Pressure(HuntRules.MaxTier, defaults.HuntPressure) / 100d;
             Assert.Equal(new double[]
             {
                 total, rats, rats - 3, Math.Round(300d / rats, 1), Math.Round(600d / rats, 1), repeats,

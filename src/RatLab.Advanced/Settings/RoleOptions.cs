@@ -19,17 +19,17 @@ internal static class RoleOptions
                 draw(panel);
             else
                 foreach (var role in Roles.All)
-                    if (role.Side == side && role.Name == name && BuiltInRoles.Has(role))
+                    if (role.Side == side && !role.Recruited && role.Name == name && BuiltInRoles.Has(role))
                         One(panel, role, more);
         // 位置表里还没写的自带职业跟在后面，不能因为漏写一个名字就从名单上消失。
         foreach (var pair in unported)
             if (Array.IndexOf(order, pair.Key) < 0)
                 pair.Value(panel);
         foreach (var role in Roles.All)
-            if (role.Side == side && BuiltInRoles.Has(role) && Array.IndexOf(order, role.Name) < 0)
+            if (role.Side == side && !role.Recruited && BuiltInRoles.Has(role) && Array.IndexOf(order, role.Name) < 0)
                 One(panel, role, more);
         foreach (var role in Roles.All)
-            if (role.Side == side && !BuiltInRoles.Has(role))
+            if (role.Side == side && !role.Recruited && !BuiltInRoles.Has(role))
                 One(panel, role, more);
     }
 

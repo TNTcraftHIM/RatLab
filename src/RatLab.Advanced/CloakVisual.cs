@@ -25,7 +25,8 @@ internal static class CloakVisual
             return;
         }
         double elapsed = game.NetworkManager.ServerTime.Time - frame.CloakAt;
-        if (!CloakRules.Active(frame.Cloak, elapsed))
+        double enter = Phantom.EnterSeconds, exit = Phantom.ExitSeconds;
+        if (!CloakRules.Active(frame.Cloak, elapsed, enter, exit))
         {
             Reset();
             return;
@@ -43,7 +44,7 @@ internal static class CloakVisual
                 return;
         }
 
-        float opacity = CloakRules.Opacity(frame.Cloak, elapsed);
+        float opacity = CloakRules.Opacity(frame.Cloak, elapsed, enter, exit);
         if (!_hidden || opacity > 0)
         {
             _hidden = opacity <= 0;

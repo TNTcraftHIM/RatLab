@@ -497,7 +497,7 @@ public sealed class LobbySyncTests : IDisposable
         uint token = Guest();
         Assert.Equal("ratlab.lobby.4", LobbySync.Channel);
         const string listing = "P\t\t\nP\tratlab.advanced\t职业与任务\t@page.advanced\n" +
-            "D\t当前 7 只鼠都有职业，其中飞鼠共 7 只。\t@rats.single,7,$roles:job.glider,7\nD\t原文\nE\n";
+            "D\t当前 7 只鼠都有职业，其中甲鼠共 7 只。\t@note.single,7,$cards:role.alpha,7\nD\t原文\nE\n";
         var packet = Packet(2, token, $"0\t{Local}\n7\t{Local}\n\n" + listing);
         Bus.Inject(0, packet, "ratlab.lobby.2");
         Bus.Inject(0, packet, "ratlab.lobby.3");

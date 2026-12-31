@@ -42,6 +42,8 @@ internal static partial class Scenarios
             CheckOptions();
             CheckLanguage();
             EnterLobby();
+            if (_config != null)
+                CheckBoardRules();
             if (_qol != null && _config != null)
                 CheckCapacity();
             SteamNetworkManager.instance.CurrentLobby = null;
@@ -172,9 +174,9 @@ internal static partial class Scenarios
     {
         T Number<T>(RatLab.API.Role role) => (T)Enum.Parse(typeof(T), role.Name, ignoreCase: true);
         JobDraw.Register(
-            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Rats)
+            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Rats && !role.Recruited)
                 .Select(role => new RoleCard(Number<Job>(role), role.Duty, role.MinRats, role.Repeatable)),
-            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Chef)
+            RatLab.API.Roles.All.Where(role => role.Side == RatLab.API.RoleSide.Chef && !role.Recruited)
                 .Select(role => (Number<ChefStyle>(role), role.MinRats)));
     }
 
@@ -211,8 +213,9 @@ internal static partial class Scenarios
         Invoke(plugin, "Awake");
         DealRegistered();
         int expectedKeys = name switch { "Advanced" => AdvancedKeys, "QoL" => 3, _ => 0 };
+        int roleSaves = RatLab.API.Roles.All.Count(role => !role.Recruited || role.Numbers.Count > 0);
         Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
-            plugin.Config.Saves == (expectedKeys == 0 ? 0 : name == "Advanced" ? 1 + RatLab.API.Roles.All.Count : 1) &&
+            plugin.Config.Saves == (expectedKeys == 0 ? 0 : name == "Advanced" ? 1 + roleSaves : 1) &&
             plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
             $"{name} saves its own options once, each registered role once, and restores autosave, observed {plugin.Config.Saves} saves");
         return plugin;
@@ -745,10 +748,9 @@ internal static partial class Scenarios
             seconds.Value = 60;
             Require(!Draw(lockTime + "+") && UiProbe.Steps[lockTime] == 60, "the longest goal lock is sixty seconds");
             ResetTab();
-            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) && !MatchOption("GoalLock").Value,
-                "the tab reset switches goal locking off and hides its duration again");
-            // The sweep turned the switch off before it reached the duration behind it.
-            seconds.Value = 30;
+            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) && !MatchOption("GoalLock").Value &&
+                seconds.Value == 30,
+                "the tab reset restores the hidden lock duration before switching goal locking off");
             Draw("panel");
             Require(!UiProbe.Expanded && UiProbe.Tabs.Count == 0, "the folded board draws no tabs");
             Draw("panel");
@@ -905,56 +907,6 @@ internal static partial class Scenarios
         Draw();
     }
 
-    private static void OpenRolesPage()
-    {
-        bool english = SokLoc.instance.CurrentLanguage == "English";
-        OpenPage(english ? "Roles & Tasks" : "职业与任务");
-        OpenFeature(english ? "Versus roles" : "职业对抗");
-    }
-
-    private static void OpenTasksPage()
-    {
-        bool english = SokLoc.instance.CurrentLanguage == "English";
-        OpenPage(english ? "Roles & Tasks" : "职业与任务");
-        OpenFeature(english ? "Task variants" : "任务异化");
-    }
-
-    private static void OpenPage(string title)
-    {
-        Require(Draw(title) && !UiProbe.Notes.Contains(title), $"open {title} without replacing the current frame");
-        Draw();
-        Require(UiProbe.Notes.Contains(title) && !UiProbe.Buttons.Contains(title),
-            $"only {title} draws on the next frame");
-    }
-
-    private static void OpenFeature(string title)
-    {
-        bool enabled = UiProbe.Toggles[title];
-        Require(Draw(title + " ›") && UiProbe.Toggles[title] == enabled,
-            $"opening {title} leaves the quick switch alone");
-        Draw();
-        Require(UiProbe.Notes.Contains(title) && !UiProbe.Buttons.Contains(title + " ›") &&
-            !UiProbe.Toggles.ContainsKey(title), $"{title} details occupy a separate page");
-        if (title is "任务异化" or "Task variants")
-            CheckTaskOrder();
-    }
-
-    private static void BackToPage(string title)
-    {
-        string back = SokLoc.instance.CurrentLanguage == "English" ? "Back to " + title : "返回" + title;
-        Require(!UiProbe.Buttons.Contains("返回房间规则") && !UiProbe.Buttons.Contains("Back to room rules") && Draw(back),
-            $"nested navigation returns to {title}");
-        Draw();
-        Require(UiProbe.Notes.Contains(title), $"back reaches the immediate parent {title}");
-    }
-
-    private static void BackToRules()
-    {
-        Require(Draw(SokLoc.instance.CurrentLanguage == "English" ? "Back to room rules" : "返回房间规则"),
-            "leave the current module");
-        Draw();
-    }
-
     private static void EnterLobby(float seconds = 0)
     {
         int sent = Bus.Sent.Count;
@@ -990,7 +942,7 @@ internal static partial class Scenarios
         int sent = Bus.Sent.Count;
         // The host only reads the numbers of enabled roles, so a drilled role is on while the round opens.
         var off = drill == null ? Array.Empty<RatLab.API.Role>() : drill.Select(job => job.ToString())
-            .Concat(chefs.Select(style => style.ToString())).Select(Registered).Where(role => role?.Enabled.Value == false).Distinct().ToArray();
+            .Concat(chefs.Select(style => style.ToString())).Select(Registered).Where(role => role?.Enabled?.Value == false).Distinct().ToArray();
         foreach (var role in off)
             role.Enabled.Value = true;
         Game.StartRound();
@@ -1033,14 +985,13 @@ internal static partial class Scenarios
 
     private static void CheckCapacity()
     {
-        OpenPage("房间与救援");
+        OpenTab("match");
         Lobby.SeatLimit = 16;
         Draw("总人数-");
         Require(Lobby.SeatLimit == 15, "shrink");
         Lobby.SeatLimit = 5;
         Draw("总人数-");
         Require(Lobby.SeatLimit == 5, "do not go below attendance");
-        BackToRules();
     }
 
     private static void CheckCageTiming()

@@ -32,6 +32,9 @@ public sealed class RoleInfo
     /// <summary>同一局能不能发给几只鼠，默认不能。厨师不看。</summary>
     public bool Repeatable { get; set; }
 
+    // 只由别的职业中途策反指派，不进设置页、不进开局抽签，也没有自己的开关。
+    internal bool Recruited { get; set; }
+
     /// <summary>没有按键和冷却。<see cref="Logic"/> 照样可以写，但 <see cref="RoleLogic.Active"/> 一直是 false。</summary>
     public bool Passive { get; set; }
 

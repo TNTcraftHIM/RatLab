@@ -501,35 +501,34 @@ static void CheckCloakSound(ModuleDefinition module)
             caller.Body.Instructions.Any(i => i.Offset < phase.Offset && i.Operand is FieldReference
             { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } && i.Next?.OpCode.Code == Code.Sub),
             $"{caller.FullName}: derive elapsed cloak time from the server clock and frame start.");
-    }
-    foreach (string name in new[] { "TakeBeat", "AtTime", "Opacity" })
-    {
-        var phase = Method("CloakRules", name);
-        Rule(phase, "get_EnterSeconds");
-        Rule(phase, "get_ExitSeconds");
+        Calls(caller, Method("Phantom", "get_EnterSeconds").FullName, hasThis: false);
+        Calls(caller, Method("Phantom", "get_ExitSeconds").FullName, hasThis: false);
     }
     Rule(Method("CloakRules", "TakeBeat"), "AtTime");
     Rule(Method("CloakRules", "Opacity"), "AtTime");
     var speed = Method("CloakRules", "SpeedPercent");
-    Require(Rule(movement, "SpeedPercent").Previous?.Operand is MethodReference
+    var phantomSpeed = Method("Phantom", "SpeedPercent");
+    Require(Calls(movement, phantomSpeed.FullName, hasThis: false)[0].Previous?.Operand is MethodReference
     { FullName: "System.Double Unity.Netcode.NetworkTime::get_Time()" } &&
         speed.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } &&
             i.Next?.OpCode.Code == Code.Sub && i.Offset < Rule(speed, "AtTime").Offset),
         "Use the same server time and cloak start for the movement curve and post-exit burst.");
-    Rule(Method("NativeHud", "DrawEffects"), "SpeedPercent");
+    Calls(Method("NativeHud", "DrawEffects"), phantomSpeed.FullName, hasThis: false);
+    Rule(phantomSpeed, "SpeedPercent");
     Rule(speed, "InBurst");
     Rule(Method("CloakRules", "Bursting"), "InBurst");
     Calls(Method("Cloak", "Write"), Method("CloakRules", "Bursting").FullName);
     Calls(Method("Cloak", "Tick"), Method("CloakRules", "Bursting").FullName);
-    var toggle = Method("CloakRules", "Toggle");
-    Calls(Method("Cloak", "Toggle"), toggle.FullName);
-    Calls(Method("ChefSkills", "Begin"), Method("Cloak", "Toggle").FullName, hasThis: false);
-    var exit = Rule(toggle, "get_ExitSeconds");
-    var cooldown = Rule(toggle, "get_Cooldown");
-    Require(exit.Offset < cooldown.Offset && toggle.Body.Instructions.Any(i => i.Offset > cooldown.Offset &&
-        i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "_readyAt" }),
+    Calls(Method("Cloak", "Enter"), Method("CloakRules", "Enter").FullName);
+    Calls(Method("Cloak", "Leave"), Method("CloakRules", "Leave").FullName);
+    Calls(Method("Phantom", "OnUse"), Method("Cloak", "Enter").FullName, hasThis: false);
+    Calls(Method("Phantom", "TryReveal"), Method("Cloak", "Leave").FullName, hasThis: false);
+    var stop = Method("Phantom", "OnStop");
+    var cooldown = Calls(stop, "System.Single RatLab.API.RoleLogic::get_Cooldown()", 2)[0];
+    var wait = Calls(stop, "System.Void RatLab.API.RoleLogic::set_Wait(System.Single)", 2)[0];
+    Require(Calls(stop, Method("Cloak", "Revealed").FullName, hasThis: false)[0].Offset < cooldown.Offset &&
+        cooldown.Offset < wait.Offset,
         "Commit the configured cooldown from the end of the exit transition.");
-    Rule(Method("Cloak", "Write"), "get_Cooldown");
     Require(apply.Body.Instructions.Count(i => i.OpCode.Code == Code.Ldfld &&
         i.Operand is FieldReference { FullName: "FMODUnity.EventReference BellInteractable::BellSound" }) == 1,
         "Cloaking must borrow the ordinary service bell sound.");
@@ -2148,7 +2147,7 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         "The scout draws a private silhouette without changing the chef's world renderers.");
 
     var shepherd = plugin.GetType("RatLab.Advanced.Shepherd");
-    var request = shepherd.Methods.Single(m => m.Name == "SendReport");
+    var request = plugin.GetType("RatLab.Advanced.MoleRoleView").Methods.Single(m => m.Name == "OnPress");
     Calls(request, read.FullName, hasThis: false);
     var session = plugin.GetType("RatLab.Advanced.Session");
     var submit = session.Methods.Single(m => m.Name == "RequestReport");
@@ -2355,13 +2354,11 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         "On success realign only the still-held item after moving. A blocked jump gives feedback only.");
 
     var target = Method("NativeHud", "TickShepherdTarget");
-    var panel = Method("NativeHud", "DrawShepherd");
-    var draw = Method("NativeHud", "Draw");
+    var panel = Method("ShepherdView", "Status");
     Jump(Method("Shepherd", "CanJump"), "Ready");
     var hands = Calls(target, heldRat)[0];
     var canJump = Call(target, "Shepherd", "CanJump");
-    Require(Calls(draw, heldRat)[0].Offset < Call(draw, "Shepherd", "CanRecruitHeld").Offset &&
-        target.Body.Instructions.Any(i => i.Offset < canJump.Offset && i.Operand is ParameterDefinition { Name: "interacting" } &&
+    Require(target.Body.Instructions.Any(i => i.Offset < canJump.Offset && i.Operand is ParameterDefinition { Name: "interacting" } &&
             i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction { OpCode.Code: Code.Ldc_I4_0 }) &&
         canJump.Offset < hands.Offset && hands.Offset < Call(target, "HudCueRules", "ShepherdCalloutKey").Offset &&
         panel.Body.Instructions.Any(i => i.Operand is MethodReference { FullName: heldRat } &&
@@ -2440,6 +2437,16 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["ExileMissCost"] = "Exiler",
     ["ExileRingTenths"] = "Exiler",
     ["ExileStayTenths"] = "Exiler",
+    ["HuntSeconds"] = "Hunter",
+    ["HuntSpeed"] = "Hunter",
+    ["HuntPressure"] = "Hunter",
+    ["HuntIntervalTenths"] = "Hunter",
+    ["HuntMarkerTenths"] = "Hunter",
+    ["CloakCd"] = "Phantom",
+    ["CloakEnterTenths"] = "Phantom",
+    ["CloakExitTenths"] = "Phantom",
+    ["CloakSlow"] = "Phantom",
+    ["CloakSpeed"] = "Phantom",
     ["FighterCd"] = "Fighter",
     ["Stamina"] = "Fighter",
     ["FighterTugs"] = "Fighter",
@@ -2457,7 +2464,15 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["ListenFollow"] = "EchoChef",
     ["ListenCastTenths"] = "EchoChef",
     ["ListenRootTenths"] = "EchoChef",
-    ["ListenExtraCd"] = "EchoChef"
+    ["ListenExtraCd"] = "EchoChef",
+    ["GlideCost"] = "Glider",
+    ["GlideDescentTenths"] = "Glider",
+    ["GlideSpeed"] = "Glider",
+    ["GlideSprint"] = "Glider",
+    ["WallCost"] = "Glider",
+    ["MoleSwapTenths"] = "ShepherdRole",
+    ["MoleFood"] = "ShepherdRole",
+    ["MoleBoost"] = "ShepherdRole"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)
@@ -2590,11 +2605,8 @@ static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         Calls(interact, Method("Hunt", "get_CanAnalyze").FullName, hasThis: false)[0].Offset < use.Offset &&
         Calls(interact, available.FullName, hasThis: false)[0].Offset < use.Offset,
         "Accept the bound Use action only for a previously offered track.");
-    var press = Method("LocalView", "ActionPressed");
-    var until = press.Body.Instructions.Single(i => i.Operand is FieldReference { Name: "HuntUntil" });
-    Require(press.Body.Instructions.Any(i => i.Offset > until.Offset &&
-        i.OpCode.Code is Code.Ble_Un or Code.Ble_Un_S && i.Next?.OpCode.Code == Code.Ldc_I4_0 &&
-        i.Next.Next?.OpCode.Code == Code.Ret) &&
+    var press = Method("HunterView", "OnPress");
+    Require(press.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "get_Active" }) &&
         !press.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Hunt" }),
         "Sprint must respect an active hunt without analyzing a track.");
 
@@ -2618,14 +2630,14 @@ static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Recheck aim, native interactions and the trail owner before committing an analysis.");
     var marker = Method("Hunt", "Report");
     var schedule = Method("TrailRules", "TryReport");
-    Calls(schedule, Method("TrailRules", "get_ReportInterval").FullName, hasThis: false);
-    Calls(schedule, Method("TrailRules", "get_MarkerSeconds").FullName, hasThis: false);
+    Calls(marker, Method("Hunter", "get_ReportInterval").FullName, hasThis: false);
+    Calls(marker, Method("Hunter", "get_MarkerSeconds").FullName, hasThis: false);
     Require(Calls(marker, schedule.FullName, hasThis: false)[0].Offset <
         Calls(marker, Method("NativeHud", "HuntMarker").FullName, hasThis: false)[0].Offset,
         "Schedule each hunter marker with the configured interval and expiry before drawing it.");
-    var hint = Method("NativeHud", "DrawHunter");
+    var hint = Method("NativeHud", "DrawRole");
     Require(hint.Body.Instructions.Any(i => i.Operand is "Interact_Use") &&
-        hint.Body.Instructions.Any(i => i.Operand is "action.analyze"), "Show the bound Use key for Analyze track.");
+        hint.Body.Instructions.Any(i => i.Operand is "hunter.analyze-action"), "Show the bound Use key for Analyze track.");
 }
 
 static void CheckHuntPressure(ModuleDefinition plugin)
@@ -2636,18 +2648,23 @@ static void CheckHuntPressure(ModuleDefinition plugin)
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
     // 开追猎时只缩短一次主冷却。伤势和追猎压力共用同一份实际冲刺支出。
-    var begin = Method("ChefSkills", "Begin");
-    var reduction = Call(begin, "HuntRules", "CooldownReduction");
-    Require(Call(begin, "Hunt", "Begin").Offset < Calls(begin, ChefSpend)[0].Offset &&
-        Calls(begin, ChefSpend)[0].Offset < reduction.Offset &&
-        reduction.Next.Operand is MethodReference { DeclaringType.Name: "ChefCooldown", Name: "Reduce" },
-        "Apply the hunter's starting tier reduction once after spending the base cooldown.");
+    var use = Method("Hunter", "OnUse");
+    var reduction = Call(use, "HuntRules", "CooldownReduction");
+    var setWait = use.Body.Instructions.Single(i => i.Operand is MethodReference { Name: "set_Wait" });
+    Require(Call(use, "Hunt", "Begin").Offset < reduction.Offset && reduction.Offset < setWait.Offset,
+        "Apply the hunter's starting tier reduction once after beginning the hunt.");
+    var tick = Method("Hunter", "OnTick");
+    Require(Call(tick, "Hunt", "Tick").Offset < Call(tick, "Plugin", "Refresh").Offset,
+        "Broadcast immediately when the live hunt count or deadline changes.");
     var sprint = Method("Hunt", "SpendSprint");
     var cost = Call(sprint, "HuntRules", "Spend");
     Require(new[] { "TrapMeters", "HuntTier", "HuntUntil" }.All(name => sprint.Body.Instructions.Any(i =>
         i.Offset < cost.Offset && i.Operand is FieldReference { DeclaringType.Name: "Frame" } field && field.Name == name)),
         "Combine injury and active hunt pressure before charging the native sprint expenditure.");
+    Call(Method("Hunt", "Tick"), "Hunter", "get_PressurePerRat");
+    Call(sprint, "Hunter", "get_PressurePerRat");
     Call(Method("Hunt", "Draw"), "HuntRules", "TrackSeconds");
+    Call(Method("Hunt", "Boost"), "Hunter", "get_BaseSpeed");
     Call(Method("Hunt", "Boost"), "HuntRules", "Speed");
 
     // 开猎前的档位只发给追猎者本人，不能写入实时档位或登记耗饥对象。

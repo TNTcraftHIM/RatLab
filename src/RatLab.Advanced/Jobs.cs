@@ -27,7 +27,7 @@ internal static partial class Jobs
             End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
-        RoleRuntime.Begin(assigned.Keys, styles.Keys);
+        RoleRuntime.Begin(assigned, styles);
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
@@ -164,7 +164,7 @@ internal static partial class Jobs
             return !prop.HasValue &&
                 (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
         // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
-        if (role != null || job is Job.None or Job.Mole || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
+        if (role != null || job == Job.None || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
             return false;
         // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
         if (prop.HasValue && job != Job.Puppeteer)

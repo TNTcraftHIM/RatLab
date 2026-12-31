@@ -9,6 +9,14 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
+    private static byte[] ShepherdPacket()
+    {
+        var cam = GameCamera.instance.Cam.transform;
+        return PressPacket(RoleKeys.Of(ChefStyle.Shepherd), Net.ServerTime.Time, cam.position, cam.forward);
+    }
+
+    private static void RequestShepherd(ulong id) => Bus.Inject(id, ShepherdPacket());
+
     private static void CheckShepherdDraw()
     {
         var options = JobDraw.Styles.ToDictionary(style => style, StyleOption);
@@ -27,7 +35,7 @@ internal static partial class Scenarios
         EnterLobby(1304);
         StartRound(1305);
         Require(Last(Chef).Style == ChefStyle.Shepherd && Last(Chef).MoleOwnerPlusOne == 0 &&
-            Last(Chef).Cooldown == 0 && Last(Chef).Wait == 0, "three rats admit Shepherd to the opening draw without a timer");
+            Last(Chef).Wait == 0, "three rats admit Shepherd to the opening draw without a timer");
 
         // The minimum applies to the opening pool. A later departure leaves two valid targets.
         var opening = Snapshot(Chef);
@@ -140,16 +148,18 @@ internal static partial class Scenarios
         {
             InputController.instance.sprint = true;
             Tick(Time.time + .125f);
+            Invoke(_advanced, "LateUpdate");
+            InputController.instance.sprint = false;
         }
         else
-            Request(Chef.OwnerClientId, 0);
+            RequestShepherd(Chef.OwnerClientId);
         var state = Last(rat);
         Require(rat.IsHeldByChef && Chef.HeldRat == rat && rat.HeldByVar.Value.TryGet(out ChefController holder) &&
             holder == Chef && rat.pickup.drops == drops && rat.pickup.boxes == 0 && rat.pickup.CanDropVar.Value == canDrop,
             "Shift preserves the original two-way grip and native release timer without a drop or cage delivery");
         Require(rat.HungerAmountVar.Value == hunger && rat.CharacterController.transform.position == position &&
             state.Job == Job.Mole && state.MoleOwnerPlusOne == rat.OwnerClientId + 1 &&
-            Last(Chef).MoleOwnerPlusOne == state.MoleOwnerPlusOne && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0,
+            Last(Chef).MoleOwnerPlusOne == state.MoleOwnerPlusOne && Last(Chef).Wait == 0,
             "the sole recruit changes allegiance in place without filling hunger or charging the chef");
     }
 
@@ -267,7 +277,7 @@ internal static partial class Scenarios
         void Reject(string reason)
         {
             int before = Bus.Sent.Count;
-            Request(Chef.OwnerClientId, 0);
+            RequestShepherd(Chef.OwnerClientId);
             Require(Bus.Sent.Count == before && Last(Chef).MoleOwnerPlusOne == 0 &&
                 Chef.HeldRat == Runner && Runner.pickup.drops == 0, reason);
         }
@@ -303,7 +313,7 @@ internal static partial class Scenarios
         Runner.pickup.CanDropVar.Value = true;
         ReleaseMole(Runner);
         Runner.Grab(Chef);
-        Request(Chef.OwnerClientId, 0);
+        RequestShepherd(Chef.OwnerClientId);
         Require(Chef.HeldRat == Runner && Runner.pickup.drops == 1 && Last(Chef).MoleOwnerPlusOne == 1,
             "holding the same mole cannot recruit it again");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
@@ -328,6 +338,8 @@ internal static partial class Scenarios
         Fighter.Grab(Chef);
         InputController.instance.sprint = true;
         Tick(Time.time + .5f);
+        Invoke(_advanced, "LateUpdate");
+        InputController.instance.sprint = false;
         Require(Chef.HeldRat == Fighter && Last(Fighter).Job == Job.Mole && Last(Chef).MoleOwnerPlusOne == Fighter.OwnerClientId + 1 &&
             Last(Fighter).Wait == reportBefore && Last(Chef).Wait == 0,
             "a disconnected old mole allows a live replacement without changing report cooldown");
@@ -353,7 +365,7 @@ internal static partial class Scenarios
             "a synchronous exit on manual release never republishes an old identity");
         ShepherdRound(3);
         Fighter.Grab(Chef);
-        var old = Command(0);
+        var old = ShepherdPacket();
         ShepherdRound(3);
         Fighter.Grab(Chef);
         Bus.Inject(Chef.OwnerClientId, old);
@@ -454,7 +466,7 @@ internal static partial class Scenarios
         void Reject(string reason)
         {
             int before = Bus.Sent.Count;
-            Request(Chef.OwnerClientId, 0);
+            RequestShepherd(Chef.OwnerClientId);
             Require(Bus.Sent.Count == before && Last(Chef).MoleOwnerPlusOne == first.OwnerClientId + 1 &&
                 Chef.HeldRat == Fighter && Fighter.pickup.drops == 0, reason);
         }
@@ -563,6 +575,8 @@ internal static partial class Scenarios
             {
                 InputController.instance.sprint = true;
                 Tick(Time.time + .0625f);
+                Invoke(_advanced, "LateUpdate");
+                InputController.instance.sprint = false;
             }
             Fighter.RatStateVar.Value = RatController.RatState.Stunned;
             messages.Inject(Scout.OwnerClientId, down);
@@ -571,11 +585,13 @@ internal static partial class Scenarios
             Fighter.RatStateVar.Value = RatController.RatState.Normal;
             messages.Inject(0, down);
             Press();
-            Require(messages.Sent.Count == 1 && messages.Sent[0].Id == 0 && messages.Sent[0].Bytes.SequenceEqual(Command(0)),
+            Require(messages.Sent.Count == 1 && messages.Sent[0].Id == 0 && Is<PressMessage>(messages.Sent[0].Bytes) &&
+                Decode<PressMessage>(messages.Sent[0].Bytes).Role == RoleKeys.Of(ChefStyle.Shepherd),
                 "the remote chef can use Shift on the host's confirmed death cue even before local body state catches up");
             messages.Inject(0, live);
             Press();
-            Require(messages.Sent.Count == 2 && messages.Sent[1].Bytes.SequenceEqual(messages.Sent[0].Bytes),
+            Require(messages.Sent.Count == 2 && Is<PressMessage>(messages.Sent[1].Bytes) &&
+                Decode<PressMessage>(messages.Sent[1].Bytes).Role == RoleKeys.Of(ChefStyle.Shepherd),
                 "the same Shift request can replace a living mole after revival");
         }, occupied);
     }
@@ -721,7 +737,7 @@ internal static partial class Scenarios
         rats[7].RatStateVar.Value = RatController.RatState.Dead;
         Fighter.VisibilityCheckPoints.Add(Fighter.CharacterController.transform);
         int before = Bus.Sent.Count;
-        Runner.PressTaunt();
+        Runner.TauntServerRpc();
         Require(Last(Runner).Wait == 0 && Effects(before, EffectKind.Echo).Length == 0 && marks.Count == 0,
             "native F cannot duplicate a camera report");
         GameCamera.instance.Cam.transform.eulerAngles = default;
@@ -945,14 +961,14 @@ internal static partial class Scenarios
 
     private static void CheckMoleTuning()
     {
-        var food = Skill(nameof(Tuning.MoleFood));
+        var food = Skill("shepherd.food");
         var echo = Skill("listen.marker");
         foreach (var (points, tenths, saved) in new[] { (1, 100, 25f), (50, 5, .5f) })
         {
             food.Value = points;
             echo.Value = tenths;
             ShepherdRound(3, localChef: true);
-            food.Value = Tuning.Defaults.MoleFood;
+            food.Value = food.DefaultValue;
             echo.Value = Tuning.Defaults.EchoTenths;
             Recruit(Runner);
             Runner.InFirstPersonVar.Value = false;

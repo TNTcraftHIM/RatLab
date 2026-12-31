@@ -98,9 +98,8 @@ internal static class ChefChoice
             _prompt = frame.Job == Job.Chef && _first != ChefStyle.None && !GameManager.instance.InTestModeVar.Value
                 ? Prompt.WaitingForControl : Prompt.Off;
         }
-        // 初抽技能由房主确认后才收起候选。渐隐和首次策反不会立即产生主冷却。
+        // 初抽技能由房主确认后才收起候选。首次策反不会立即产生主冷却。
         else if (frame.Job != Job.Chef || frame.Actor != _actor || frame.Style != _first || frame.Wait > 0 ||
-            (frame.Style == ChefStyle.Cloak && frame.CloakActor == _actor && frame.Cloak != CloakPhase.None) ||
             (frame.Style == ChefStyle.Shepherd && frame.MoleOwnerPlusOne != 0) ||
             (RoleRuntime.Of(frame.Style) != null && frame.BoostUntil > 0))
             Dismiss();

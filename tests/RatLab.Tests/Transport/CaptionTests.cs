@@ -9,13 +9,26 @@ namespace RatLab.Tests.Transport;
 public sealed class CaptionTests : IDisposable
 {
     private readonly TextTable _settings = new(typeof(CaptionTests), "settings");
-    private readonly TextTable _roles = new(typeof(CaptionTests), "roles");
     private readonly Dictionary<string, TextTable> _tables;
 
     public CaptionTests()
     {
-        _tables = new() { [""] = _settings, ["roles"] = _roles };
+        _tables = new() { [""] = _settings };
         SokLoc.instance = new SokLoc { CurrentLanguage = "Chinese (Simplified)" };
+    }
+
+    private static (TextTable Primary, TextTable Secondary, Dictionary<string, TextTable> Tables) SyntheticTables()
+    {
+        var primary = new TextTable("sample",
+            "key\tChinese (Simplified)\tEnglish",
+            "role.alpha\t滑行穿过通道。\tGlide across the hall.",
+            "note.draw\t抽到 {0} 个职业，余 {1} 个。\tDraw {0} roles with {1} left.",
+            "note.single\t当前 {0} 只鼠都有职业，其中{1}共 {2} 只。\tAll {0} rats get roles. {1} fills {2} slots.");
+        var secondary = new TextTable("cards",
+            "key\tChinese (Simplified)\tEnglish",
+            "role.alpha\t甲鼠\tAlpha",
+            "role.beta\t乙鼠\tBeta");
+        return (primary, secondary, new Dictionary<string, TextTable> { [""] = primary, ["cards"] = secondary });
     }
 
     public void Dispose() => SokLoc.instance = null;
@@ -174,55 +187,58 @@ public sealed class CaptionTests : IDisposable
     [Fact]
     public void PrimaryAndSecondaryTablesKeepDistinctMeaningsWhenTheGuestChangesLanguage()
     {
+        var (primary, secondary, tables) = SyntheticTables();
         // 同一个键在房规主表里是技能说明，在附表里是角色名。
-        var detail = _settings.Label("job.glider");
-        var name = _roles.Label("job.glider");
-        Assert.Equal("job.glider", detail.Tag(_settings));
-        Assert.Equal("roles:job.glider", name.Tag(_settings));
-        string Translate(Caption label) => Caption.Localize(_tables, label.Tag(_settings), label.Value, false);
+        var detail = primary.Label("role.alpha");
+        var name = secondary.Label("role.alpha");
+        Assert.Equal("role.alpha", detail.Tag(primary));
+        Assert.Equal("cards:role.alpha", name.Tag(primary));
+        string Translate(Caption label) => Caption.Localize(tables, label.Tag(primary), label.Value, false);
         SokLoc.instance.CurrentLanguage = "English";
-        Assert.Equal("Glider", Translate(name));
-        Assert.Equal(_settings["job.glider"], Translate(detail));
-        Assert.Null(Caption.Localize(_tables, "job.glider", name.Value, false));
-        Assert.Null(Caption.Localize(_tables, "roles:job.glider", detail.Value, false));
+        Assert.Equal("Alpha", Translate(name));
+        Assert.Equal(primary["role.alpha"], Translate(detail));
+        Assert.Null(Caption.Localize(tables, "role.alpha", name.Value, false));
+        Assert.Null(Caption.Localize(tables, "cards:role.alpha", detail.Value, false));
         SokLoc.instance.CurrentLanguage = "Chinese (Traditional)";
-        Assert.Equal("飞鼠", Translate(name));
+        Assert.Equal("甲鼠", Translate(name));
         SokLoc.instance.CurrentLanguage = "Japanese";
-        Assert.Equal("Glider", Translate(name));
-        _tables.Remove("roles");
+        Assert.Equal("Alpha", Translate(name));
+        tables.Remove("cards");
         Assert.Null(Translate(name));
-        Assert.Equal(_settings["job.glider"], Translate(detail));
+        Assert.Equal(primary["role.alpha"], Translate(detail));
     }
 
     [Fact]
     public void RoleTablesCanUseAPluginQualifiedAliasWithoutChangingTheLegacyTag()
     {
-        var role = _roles.Label("job.glider");
-        var aliases = new Dictionary<string, TextTable> { ["example.roles.glider"] = _roles };
+        var (primary, secondary, _) = SyntheticTables();
+        var role = secondary.Label("role.alpha");
+        var aliases = new Dictionary<string, TextTable> { ["example.roles.alpha"] = secondary };
 
-        Assert.Equal("roles:job.glider", role.Tag(_settings));
-        Assert.Equal("example.roles.glider:job.glider", role.Tag(_settings, aliases));
+        Assert.Equal("cards:role.alpha", role.Tag(primary));
+        Assert.Equal("example.roles.alpha:role.alpha", role.Tag(primary, aliases));
     }
 
     [Fact]
     public void OnlyNotesCanTranslateNumbersAndOneLevelOfRoleNames()
     {
-        var glider = _roles.Label("job.glider");
-        var draw = _settings.Label("rats.draw", 4, 0);
-        var single = _settings.Label("rats.single", 7, glider, 7);
-        Assert.Equal("rats.draw,4,0", draw.Tag(_settings));
-        Assert.Equal("rats.single,7,$roles:job.glider,7", single.Tag(_settings));
-        Assert.Null(_settings.Label("rats.single", 7, glider.Value, 7).Tag(_settings));
-        Assert.Null(_settings.Label("rats.single", 7, draw, 7).Tag(_settings));
-        Assert.Null(new Caption("原文").Tag(_settings));
+        var (primary, secondary, tables) = SyntheticTables();
+        var alpha = secondary.Label("role.alpha");
+        var draw = primary.Label("note.draw", 4, 0);
+        var single = primary.Label("note.single", 7, alpha, 7);
+        Assert.Equal("note.draw,4,0", draw.Tag(primary));
+        Assert.Equal("note.single,7,$cards:role.alpha,7", single.Tag(primary));
+        Assert.Null(primary.Label("note.single", 7, alpha.Value, 7).Tag(primary));
+        Assert.Null(primary.Label("note.single", 7, draw, 7).Tag(primary));
+        Assert.Null(new Caption("原文").Tag(primary));
         SokLoc.instance.CurrentLanguage = "English";
-        Assert.Equal(_settings.Format("rats.draw", 4, 0), Caption.Localize(_tables, draw.Tag(_settings), draw.Value, true));
-        Assert.Equal("All 7 rats get roles. Glider fills 7 slots.",
-            Caption.Localize(_tables, single.Tag(_settings), single.Value, true));
-        Assert.Null(Caption.Localize(_tables, single.Tag(_settings), single.Value, false));
-        foreach (string tag in new[] { "rats.single,7,$roles:job.trickster,7", "rats.single,7,$roles:missing,7",
-                     "rats.single,7,$job.glider,7", "rats.single,7,$roles:job.glider,6" })
-            Assert.Null(Caption.Localize(_tables, tag, single.Value, true));
+        Assert.Equal(primary.Format("note.draw", 4, 0), Caption.Localize(tables, draw.Tag(primary), draw.Value, true));
+        Assert.Equal("All 7 rats get roles. Alpha fills 7 slots.",
+            Caption.Localize(tables, single.Tag(primary), single.Value, true));
+        Assert.Null(Caption.Localize(tables, single.Tag(primary), single.Value, false));
+        foreach (string tag in new[] { "note.single,7,$cards:role.beta,7", "note.single,7,$cards:missing,7",
+                     "note.single,7,$role.alpha,7", "note.single,7,$cards:role.alpha,6" })
+            Assert.Null(Caption.Localize(tables, tag, single.Value, true));
     }
 
     [Fact]

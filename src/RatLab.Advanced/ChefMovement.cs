@@ -110,7 +110,7 @@ internal static class ChefMovement
             direction = direction.normalized;
             if (TrailRules.TowardReport(Vector3.Dot(forward, direction), Vector3.Dot(input, direction),
                 Vector3.Dot(velocity, direction), velocity.sqrMagnitude))
-                return Tuning.Current.MoleBoost;
+                return ShepherdRole.ReportBoost;
         }
         return 0;
     }
@@ -133,7 +133,7 @@ internal static class ChefMovement
         if (Reports.Count > 0 && current && state.Style == ChefStyle.Shepherd)
             TickReports(chef);
         float boost = !current ? 0 : RoleRuntime.Boost != 0f ? RoleRuntime.Boost * 100f :
-            CloakRules.SpeedPercent(state, chef.NetworkManager.ServerTime.Time);
+            Phantom.SpeedPercent(state, chef.NetworkManager.ServerTime.Time);
         if (boost == 0)
         {
             if (chef.IsHoldingItem)
