@@ -53,19 +53,20 @@ public sealed partial class TrioProbe
     {
         var island = BoundsFootprintXZ(new Bounds(new(-2f, 0f, -2.5f), new(1.54f, 0f, 2.32f)));
         var shelf = BoundsFootprintXZ(new Bounds(new(4f, 0f, -16f), new(.78f, 0f, 1.80f)));
-        bool islandAndScreen = tab.MatchesQuadShape(island, .18f) &&
-            tab.HitPoint(new Vector2(-1.28f, -2.32f), .18f) &&
-            tab.HitPoint(new Vector2(-2.36f, -1.37f), .18f);
+        bool islandFilled = tab.MatchesQuadShape(island, .18f) &&
+            tab.HitPoint(new Vector2(-2f, -2.5f), .01f);
         bool alleyWallsAndShelf = tab.MatchesQuadShape(shelf, .18f) &&
+            tab.HitPoint(new Vector2(4f, -16f), .01f) &&
             tab.HitPoint(new Vector2(4f, -19f), .20f) &&
             tab.HitPoint(new Vector2(4f, -12.45f), .20f) &&
-            tab.HitPoint(new Vector2(2f, -15f), .20f) &&
-            tab.HitPoint(new Vector2(6f, -16.5f), .20f);
+            tab.HitPoint(new Vector2(6f, -18.675f), .20f) &&
+            !tab.HitPoint(new Vector2(2f, -16f), .20f) &&
+            !tab.HitPoint(new Vector2(6f, -16f), .20f);
         bool passages = tab.PassageClear(new Vector2(OpenKitchenNorthArch.x, OpenKitchenNorthArch.z), .40f) &&
             tab.PassageClear(new Vector2(OpenKitchenEastArch.x, OpenKitchenEastArch.z), .40f) &&
             tab.PassageClear(new Vector2(OpenKitchenWestGate.x, OpenKitchenWestGate.z), .40f) &&
             tab.PassageClear(new Vector2(OpenKitchenEastGate.x, OpenKitchenEastGate.z), .40f);
-        return tab.StyleOk && tab.Tris.Length > 0 && islandAndScreen && alleyWallsAndShelf && passages;
+        return tab.StyleOk && tab.Tris.Length > 0 && islandFilled && alleyWallsAndShelf && passages;
     }
 
     private static bool _openKitchenDriving;

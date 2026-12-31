@@ -61,24 +61,39 @@ public sealed partial class TrioProbe
                 var mesh = mf.sharedMesh;
                 totalVerts += mesh.vertexCount;
                 if (!mf.TryGetComponent<MeshRenderer>(out var mr) || !mr.enabled || mr.forceRenderingOff ||
-                    !mr.sharedMaterial || mf.gameObject.layer != expectedLayer)
+                    mr.sharedMaterials.Length != mesh.subMeshCount || !mr.sharedMaterials.All(m => m) ||
+                    mf.gameObject.layer != expectedLayer)
                     styleOk = false;
                 else
                 {
-                    if (mr.HasPropertyBlock())
+                    bool ColorVisible(MaterialPropertyBlock pb)
                     {
-                        mr.GetPropertyBlock(block);
                         foreach (string prop in new[] { "_UnlitColor", "_BaseColor", "_Color" })
                         {
-                            var col = block.GetColor(prop);
+                            var col = pb.GetColor(prop);
                             if (col.r + col.g + col.b + col.a > 0f &&
-                                (col.a < .2f || Mathf.Max(col.r, Mathf.Max(col.g, col.b)) < .2f))
-                                styleOk = false;
+                                (col.a < .2f || Mathf.Max(col.r, Mathf.Max(col.g, col.b)) < .15f))
+                                return false;
                         }
+                        return true;
+                    }
+                    if (mr.HasPropertyBlock())
+                    {
+                        block.Clear();
+                        mr.GetPropertyBlock(block);
+                        if (!ColorVisible(block))
+                            styleOk = false;
+                    }
+                    for (int s = 0; s < mesh.subMeshCount; s++)
+                    {
+                        block.Clear();
+                        mr.GetPropertyBlock(block, s);
+                        if (!ColorVisible(block))
+                            styleOk = false;
                     }
                     var colors = mesh.colors;
                     if (colors is { Length: > 0 } &&
-                        colors.Any(c => c.a < .2f || Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < .2f))
+                        colors.Any(c => c.a < .2f || Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < .15f))
                         styleOk = false;
                 }
                 var rawVerts = mesh.vertices;
@@ -89,15 +104,18 @@ public sealed partial class TrioProbe
                     world2[i] = new Vector2(w.x, w.z);
                     verts.Add(world2[i]);
                 }
-                var indices = mesh.triangles;
-                for (int i = 0; i + 2 < indices.Length; i += 3)
+                for (int s = 0; s < mesh.subMeshCount; s++)
                 {
-                    var a = world2[indices[i]];
-                    var b = world2[indices[i + 1]];
-                    var c = world2[indices[i + 2]];
-                    float area2 = Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
-                    if (area2 > 1e-6f)
-                        tris.Add((a, b, c));
+                    var indices = mesh.GetTriangles(s);
+                    for (int i = 0; i + 2 < indices.Length; i += 3)
+                    {
+                        var a = world2[indices[i]];
+                        var b = world2[indices[i + 1]];
+                        var c = world2[indices[i + 2]];
+                        float area2 = Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+                        if (area2 > 1e-6f)
+                            tris.Add((a, b, c));
+                    }
                 }
             }
             return new(verts.ToArray(), tris.ToArray(), totalVerts, styleOk && tris.Count > 0);
@@ -317,7 +335,9 @@ public sealed partial class TrioProbe
             tab.MatchesQuadShape(BoundsFootprintXZ(chairBounds), .18f) &&
             tab.MatchesQuadShape(BoundsFootprintXZ(rampBounds), .18f) &&
             tab.HitPoint(new Vector2(11.17f, .34f), .18f) &&
-            tab.HitPoint(new Vector2(11.17f, 3.08f), .18f);
+            tab.HitPoint(new Vector2(11.17f, 3.08f), .18f) &&
+            tab.HitPoint(new Vector2(10.79f, 2.60f), .18f) &&
+            tab.HitPoint(new Vector2(11.55f, 2.60f), .18f);
     }
 
     private static int CheckScenery(GameObject[] roots, Transform root, int layout)

@@ -375,8 +375,11 @@ public sealed class ProbeContractTests
             !okCs.Contains("MatchesQuadShape", StringComparison.Ordinal) ||
             !okCs.Contains("alleyLabel", StringComparison.Ordinal) ||
             !okCs.Contains("tabTitles=", StringComparison.Ordinal) ||
-            !okCs.Contains("roomLabel=", StringComparison.Ordinal))
-            errors.Add("OpenKitchen.cs must verify no map title, style-resilient Tab shape/passages, and South Alley room clue.");
+            !okCs.Contains("roomLabel=", StringComparison.Ordinal) ||
+            okCs.Contains("new Vector2(2f, -15f)", StringComparison.Ordinal) ||
+            okCs.Contains("new Vector2(6f, -16.5f)", StringComparison.Ordinal) ||
+            !okCs.Contains("new Vector2(6f, -18.675f)", StringComparison.Ordinal))
+            errors.Add("OpenKitchen.cs must verify no map title, plan-style South Alley walls (SE cap without double-stroked stock sides), passages, and South Alley room clue.");
 
         if (okPs1.Contains($"{okTitle.Zh}/{southAlley.Zh}", StringComparison.Ordinal) ||
             okPs1.Contains($"{okTitle.En}/{southAlley.En}", StringComparison.Ordinal))
@@ -456,8 +459,10 @@ public sealed class ProbeContractTests
         if (mmCs.Contains("Stepping stones", StringComparison.Ordinal) ||
             !mmCs.Contains(words["rooms.flooded-layout"].Zh, StringComparison.Ordinal) ||
             !mmCs.Contains(words["rooms.flooded-layout"].En, StringComparison.Ordinal) ||
-            !mmCs.Contains("layers.Length <= 1", StringComparison.Ordinal))
-            errors.Add("ManualMaps.cs must check Sinking Bistro shorelines (no retired stepping stones) and allow zero Tab layers on Blood Moon.");
+            !mmCs.Contains("layers.Length <= 1", StringComparison.Ordinal) ||
+            !mmCs.Contains("GetTriangles(s)", StringComparison.Ordinal) ||
+            !mmCs.Contains("GetPropertyBlock(block, s)", StringComparison.Ordinal))
+            errors.Add("ManualMaps.cs must inspect multi-submesh Tab ink, check Sinking Bistro shorelines (no retired stepping stones), and allow zero Tab layers on Blood Moon.");
 
         if (rePs1.Contains("manual index and labelled Tab overlay", StringComparison.Ordinal) ||
             rePs1.Contains($"'{words["rooms.storm-layout"].Zh}','{words["rooms.mirror-layout"].Zh}'", StringComparison.Ordinal))
