@@ -267,6 +267,7 @@ internal static partial class NativeHud
         ScoutVision.Hide();
         ScoutAlert.Hide();
         ShowObjectives(null);
+        DrawPoisoned(null);
         HudArt.Visible(_root, false);
         HudArt.Visible(_goalLock, false);
         HudArt.Visible(_callout, false);
@@ -299,6 +300,7 @@ internal static partial class NativeHud
             InputController.instance.ClearBindingDisplayCache();
         ActionPrompt(null, null);
         ShowObjectives(null);
+        DrawPoisoned(null);
         // 切语言时，原版会换字库。旧材质只能配原来的字库。
         var source = _screen && _screen.SprintBar ? _screen.SprintBar.GetComponentInChildren<TextMeshProUGUI>(true) : null;
         if (_root)
@@ -585,6 +587,7 @@ internal static partial class NativeHud
         }
         ObserveCageHunger(multiplier);
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
+        DrawPoisoned(playing ? localRat : null);
         var view = (RectTransform)screen.transform;
         var area = view.rect;
         if (!playing)

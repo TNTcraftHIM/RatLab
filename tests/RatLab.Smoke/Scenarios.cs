@@ -271,7 +271,7 @@ internal static partial class Scenarios
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.CageCheck == 16 &&
-                (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.All == 63 && (int)Phase.Tasks == 2,
+                (byte)TaskFeatures.FastPoison == 32 && (byte)TaskFeatures.PoisonTraps == 64 && (byte)TaskFeatures.All == 127 && (int)Phase.Tasks == 2,
                 "the 383-byte role frame ends with the recall deadline and cage multiplier");
             Require(sizeof(uint) + Marshal.SizeOf<CareRequest>() == 30 && sizeof(uint) + Marshal.SizeOf<SnareRequest>() == 17 &&
                 sizeof(uint) + Marshal.SizeOf<CageReport>() == 21,

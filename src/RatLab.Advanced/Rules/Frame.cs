@@ -9,8 +9,8 @@ internal enum Phase { Off, Match, Tasks }
 internal enum TaskFeatures : byte
 {
     None = 0, Cables = 1, Bottle = 2, Notes = 4, Phone = 8, CageCheck = 16,
-    FastPoison = 32,
-    All = Cables | Bottle | Notes | Phone | CageCheck | FastPoison
+    FastPoison = 32, PoisonTraps = 64,
+    All = Cables | Bottle | Notes | Phone | CageCheck | FastPoison | PoisonTraps
 }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
@@ -131,7 +131,8 @@ internal partial struct CageReport
 
 internal static class TrapSignal
 {
-    internal const float Injury = 12f, Mark = -1f, Cry = -2f;
+    // Poison 跟在同一次受伤的通知后面：X 是剩余秒数，Y 为 1 表示停表，Z 是房主设的总秒数。
+    internal const float Injury = 12f, Mark = -1f, Cry = -2f, Poison = -3f;
     internal const int Stunned = 1, Awake = 2, Done = 4;
 }
 

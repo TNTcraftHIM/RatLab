@@ -185,7 +185,8 @@ public partial class SessionTests : IDisposable
         Assert.Equal(8, (byte)TaskFeatures.Phone);
         Assert.Equal(16, (byte)TaskFeatures.CageCheck);
         Assert.Equal(32, (byte)TaskFeatures.FastPoison);
-        Assert.Equal(63, (byte)TaskFeatures.All);
+        Assert.Equal(64, (byte)TaskFeatures.PoisonTraps);
+        Assert.Equal(127, (byte)TaskFeatures.All);
         foreach (bool roles in new[] { false, true })
         {
             for (byte mask = 0; mask <= (byte)(roles ? TaskFeatures.All : TaskOnlyFeatures); mask++)
@@ -1389,7 +1390,7 @@ public partial class SessionTests : IDisposable
             Match with { TaskProgress = 4 << 16 }, Match with { TaskProgress = 7 << 16 },
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
             Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
-            Match with { Features = (TaskFeatures)64 }, Match with { Features = (TaskFeatures)128 },
+            Match with { Features = (TaskFeatures)128 }, Match with { Features = (TaskFeatures)192 },
             Match with { Style = ChefStyle.Exile }, Match with { Job = Job.Chef, Style = (ChefStyle)9 },
             Match with { Tuning = Tuning.Defaults with { FighterTugs = 9 } }
         };
@@ -2595,6 +2596,30 @@ public partial class SessionTests : IDisposable
         Assert.Equal(Encode(epoch, injury), participant[0].Bytes);
         Assert.Equal(Encode(epoch, progress), participant[1].Bytes);
         Assert.Equal(participant[0].Bytes, Assert.Single(Bus.Sent, p => p.Id == 9).Bytes);
+    }
+
+    [Fact]
+    public void TrapPoisonCountdownReusesTheTrapCastAndRejectsValuesOutsideTheHostRange()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var poison = new Cast { Kind = EffectKind.Trap, Actor = 33, Start = 7, X = 31.5f, Z = 45, Yaw = TrapSignal.Poison };
+        var paused = poison with { Y = 1 };
+        var invalid = new[]
+        {
+            poison with { X = -.1f }, poison with { X = 90.1f }, poison with { X = 46 }, poison with { X = float.NaN },
+            poison with { Y = 2 }, poison with { Y = .5f }, poison with { Z = 19 }, poison with { Z = 91 },
+            poison with { Z = float.NaN }, poison with { Start = -1 }, poison with { Yaw = -4 }
+        };
+        Session.Emit(poison);
+        Session.Emit(paused);
+        foreach (var cast in invalid)
+            Session.Emit(cast);
+
+        Assert.Equal(new[] { poison, paused }, FieldEffects.Events);
+        Assert.Equal(4, Bus.Sent.Count);
+        Assert.All(Bus.Sent, packet => Assert.Equal(40, packet.Bytes.Length));
+        Assert.Equal(Encode(epoch, poison), Bus.Sent.FindAll(p => p.Id == 9)[0].Bytes);
     }
 
     [Theory]

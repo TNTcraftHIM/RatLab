@@ -12,7 +12,7 @@ internal static class Session
     internal const string Channel = "ratlab.advanced." + RatLab.API.Panel.Version;
     // 离体归位仍用 0。单独标记真死后的借尸，避免迟到的归位键消耗还魂机会。
     internal const byte Afterlife = 5;
-    private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison;
+    private const TaskFeatures RoleOnly = TaskFeatures.CageCheck | TaskFeatures.FastPoison | TaskFeatures.PoisonTraps;
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int TaskFrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<TaskFrame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
@@ -618,6 +618,8 @@ internal static class Session
             1 or 2 or 5 or 6 => cast.Z is >= 0 and <= 30,
             _ => false
         },
+        TrapSignal.Poison => cast.Y is 0 or 1 && cast.Z >= PoisonClock.Range.Min && cast.Z <= PoisonClock.Range.Max &&
+            cast.X >= 0 && cast.X <= cast.Z,
         _ => false
     };
 

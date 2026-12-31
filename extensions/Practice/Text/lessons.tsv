@@ -374,3 +374,10 @@ ovens.storage	储藏室	Storage
 ovens.close	先关炉门	Close door first
 ovens.aim	瞄准下旋钮	Aim at lower dial
 ovens.start	{0} 开机	{0} Start
+trap.poison-pick	想下毒：瞄准地上的药瓶，按 {0} 拿起	Want poison? Aim at the bottle on the floor and press {0}.
+trap.poison-coat	瞄准鼠夹，按住 {0} 抹药 {1:0.#} 秒	Aim at the trap and hold {0} for {1:0.#}s to coat it.
+trap.poison-coat-hint	抹上后夹子变粉，夹中的鼠会中毒	A coated trap turns pink. The rat it catches is poisoned.
+trap.poison-ready	药抹好了，按 G 让陪练踩夹	Coated. Press G to send the rat onto the trap.
+trap.poison-left	你中毒了，还剩 {0} 秒	You are poisoned: {0}s left
+trap.poison-switch	自己治不了。按 T 换队友来治	You cannot treat this yourself. Press T to play a teammate.
+trap.poison-cure	瞄准{0}，按住 {1} 解毒治伤	Aim at {0}. Hold {1} to cure the poison and the injury.
