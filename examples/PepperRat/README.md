@@ -17,7 +17,7 @@ dotnet build ./PepperRat.csproj -c Release "-p:GameDir=D:\Games\RatLabTest" "-p:
 房主和客机先装好同版核心包（含 `RatLab.API`、`RatLab.Config`、`RatLab.Advanced`），再将 `bin/Release/netstandard2.1/Example.PepperRat.dll` 放入测试目录的 `BepInEx/plugins/`。
 
 1. **仅房主安装 / 仅客机安装。** 通过 `Roles.Register` 登记职业的插件会自动参与大厅核对，无需另外标注 `[LobbyModule]`。同房有任何玩家未安装或版本不一致时，胡椒鼠不会进入本局抽签，其他职业照常游玩，对局不会被拦截。
-2. **全员安装同版后重启。** 在普通对抗大厅按 **F8 → 老鼠** 可找到胡椒鼠并调整 `cooldown`、`range`、`block` 三项数值（保存在插件自己的 `example.pepperrat.cfg` 中，卸载后不会在 Rat Lab 配置文件里残留键）。开局抽到胡椒鼠后，靠近厨师或瞄准厨师即可触发禁抓，厨师左下角会按其本机语言收到 `pepper.sneeze` 提示。
+2. **全员安装同版后重启。** 房主在普通对抗大厅打开 **F8 → 老鼠 → 胡椒鼠**，可调整 `cooldown`、`range`、`block`。设置保存在 `example.pepperrat.cfg`，卸载后不会在 Rat Lab 配置文件里残留键。抽到胡椒鼠后，靠近厨师，按 **嘲讽键**（默认 **F**）撒胡椒。优先命中瞄准的厨师，没选中就命中范围内最近的一位。中招的厨师暂时抓不了鼠，左下角会用本机语言显示 `pepper.sneeze`。
 
 ## 双语词表
 
@@ -32,7 +32,7 @@ This standalone BepInEx plugin shows how to register a Rat active role (`RoleSid
 Copy this folder, including `Text/`, outside the repository and build with .NET SDK 10 using the commands above (pass `-p:ApiDll=...` if `RatLab.API.dll` is outside `GameDir/BepInEx/plugins/`). Copy `bin/Release/netstandard2.1/Example.PepperRat.dll` into `BepInEx/plugins/` alongside matching Rat Lab plugins.
 
 1. **Host-only or guest-only install.** Plugins that call `Roles.Register` participate in lobby version checks automatically without `[LobbyModule]`. If any player in the lobby is missing the plugin or has a different version, Pepper Rat is skipped from the round's draw while all other roles work normally.
-2. **Matching install on every PC.** Open **F8 → Rats** in a Versus lobby to toggle Pepper Rat and tune `cooldown`, `range`, and `block` (stored in `example.pepperrat.cfg`). In a round, aim at or move close to a chef to block grabs; the target chef receives `pepper.sneeze` in their local language.
+2. **Matching install on every PC.** After restarting, the host can open **F8 → Rats → Pepper Rat** in a Versus lobby to toggle the role and tune `cooldown`, `range`, and `block` (saved in `example.pepperrat.cfg`). As Pepper Rat, get within range and press **Taunt** (default **F**) to throw pepper. You hit the chef you aim at or, if none is selected, the nearest chef in range. That chef temporarily can’t grab rats and sees `pepper.sneeze` in their own language.
 
 ## Translations
 

@@ -158,7 +158,8 @@ dotnet build extensions/RatLab.RoundNotes -c Release
   - `!Passive`（主动职业）必须提供 `Logic`；`Passive` 为 `true` 时不可设置 `Cooldown`、`Duration`、`Reserve` 或 `OwnCooldown`；设置了 `Reserve` 时不可再设置 `Cooldown`、`Duration` 或开启 `OwnCooldown`。
   - 每个 `RoleNumber` 须满足 `min < max`、`min <= initial <= max`、`step >= 1`、`scale` 在 `1` 到 `1000` 之间，且 `initial - min` 与 `max - min` 均为 `step` 的整数倍。`Cooldown`、`Duration` 和 `Reserve.Rest` 的 `min` 不得小于 `0`。
   - 使用 `Reserve` 时，`seconds`、`rest`、`refill` 均不得为 `null`，`refill.Min >= 1`，`minStart > 0 && minStart * seconds.Scale <= seconds.Min`，且 `minSpend >= 0`。
-  - `words` 不得为 `null`，词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 以及每个已登记数值的 `<name>.<键名>`；`<name>.tip` 和 `<name>.note` 可选，`note` 是设置页顶上的一句说明，不能含 `{名字}`。登记时还会逐语言检查 `<name>` 与 `<name>.*` 行内所有 `{[A-Za-z]...}` 占位符，仅允许 `{key}`、`{target}`、已登记数值键、共享冷却厨师的 `{cooldown}` 以及游戏输入名 `{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`，未知占位符会直接拒登。
+  - `words` 不得为 `null`。词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 和每个已登记数值的 `<name>.<键名>`。`<name>.tip` 和 `<name>.note` 可选。`note` 是设置页顶上的说明，不允许用占位符。
+  - 登记时逐语言检查 `<name>` 与 `<name>.*` 行内的 `{[A-Za-z]...}` 占位符。可用 `{key}`、`{target}`、`{distance}`、已登记数值键、共享冷却厨师的 `{cooldown}` 以及游戏输入名 `{Sprint}`、`{Jump}`、`{Prone}`、`{Taunt}`、`{Interact_Use}`、`{Interact_Use_2}`、`{Interact_LMB}`、`{Interact_RMB}`。未知占位符会导致登记失败。`{target}` 和 `{distance}` 在 `RoleView.Hint()` 的提示中填入。
 
 ### `RoleSide` 与 `RoleDuty`
 
@@ -285,7 +286,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
 | 虚钩子 | `protected virtual bool OnPress(ref NetworkObject target) => true;` | 自己按下技能键的那一刻，在发给房主之前调；画面和声音在这里放，规则仍由 `OnUse` 判断。只在这一下会发给房主时才调：情形不允许或还在冷却时不调，`OwnCooldown` 的职业冷却中也调，生效期间再按、放开 `Held` 的职业被抱着时按也调，`Blocked` 有原因时照样调。`target` 进来时是 `Target()` 选中的，可以换成别的或 `null`。返回 `false` 就不发，房主不知道按过，开局三选一也不会因此选定。抛异常时停用本机画面，这一下仍按原 `Target()` 照常发出（异常前对 `target` 的改写不生效） |
 | 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次。原因写在技能条上面一行，右侧先写 `Status`，没有才写「不能用」。情形不允许、冷却中与生效期间排在它前面，`OwnCooldown` 的职业生效中照样问它 |
-| 虚钩子 | `protected virtual string Hint() => null;` | 技能条上面那一行要写的话，返回词表键。没有特别的事返回 `null`，那一行就空着，不会自动补 `<名字>.use`。只写现在用得着的：该按什么，或别处看不到的情况（自动替换 `{key}`、游戏输入名、`{<数值键>}`、共享冷却厨师的 `{cooldown}` 及 `{target}` 选中的玩家名或物品名；`Reserve` 职业未生效且储备未满时由地基回充倒计时覆盖） |
+| 虚钩子 | `protected virtual string Hint() => null;` | 返回技能条上方提示的词表键。只写当前该按什么或别处看不到的情况。返回 `null` 时不会自动补 `<名字>.use`。提示会填入 `{key}`、游戏输入名、`{<数值键>}` 和共享冷却厨师的 `{cooldown}`。`{target}` 显示选中的玩家名或物品名。`{distance}` 显示本人到选中玩家的直线距离，按米保留一位小数，词表可写成 `{distance} 米`。选中物品或无法取得玩家距离时，含 `{distance}` 的整条提示会隐藏。`Reserve` 职业未生效且储备未满时，回充倒计时会覆盖提示。 |
 | 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认的文字，直接返回要显示的短文字，不换返回 `null`。冷却、生效和 `Blocked` 有原因时都先用它，情形不允许时只写那个情形（被动职业返回非 `null` 时始终保留自绘条与该文字，即使被抱、受困或命中阻挡情形也不覆盖）。用 `Reserve` 的职业右侧一直写还剩几秒，这里返回的动作名只写在原版那一行按键上，生效时也写 |
 | 虚钩子 | `protected virtual float? Fill() => null;` | 技能条填多满，`0` 是空，`1` 是满，超出 `[0, 1]` 按最近端点钳制（注意：运行期不拦截 `float.NaN`，请勿返回 `NaN`）。返回 `null` 按默认画：生效为剩余时间、储备为当前占比、冷却为进度、情形受阻为 `0`、就绪或被动为 `1`。每帧问一次 |
 | 虚钩子 | `protected virtual bool Glow() => Active;` | 技能条要不要亮成金色，默认跟着 `Active`。被动职业没有生效，靠它表示正在起作用。每帧问一次 |
