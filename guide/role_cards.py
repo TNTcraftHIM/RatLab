@@ -3,7 +3,7 @@ import csv
 from html import escape
 import re
 
-from brand import switch_defaults
+from brand import reject_spare_art, role_art, role_mark, switch_defaults
 from budget import HERE, chef_styles, rat_duties
 
 ADVANCED = HERE.parent / "src/RatLab.Advanced"
@@ -168,6 +168,7 @@ def render_roles(inputs, roster):
     zh, en = names["style.shepherd"]
     rats["job.mole"] = (f"{zh}策反后", f"Recruited by {en}")
     chefs = {"style." + style.lower(): names["job.chef"] for style in styles}
+    reject_spare_art([*rats, *chefs])
 
     rules = source_value("Rules/SkillRules.cs", r"CanUseInCage\([^)]*\)\s*=>\s*([^;]+);")
     cage = re.findall(r"Job\.(\w+)", rules)
@@ -358,9 +359,9 @@ def render_roles(inputs, roster):
             note += f'<p>{audience}</p><p>{split}</p><p>{examples}</p><p>{odds}</p><p>{settings}</p><p>{fallback}</p><ul>{cards}</ul></details>'
         return f"""
 <input type="radio" name="{group}" id="{short}"{' checked' if first else ''}>
-<label for="{short}">{title}</label>
+<label for="{short}">{role_mark(role)}{title}</label>
 <article aria-labelledby="title-{short}">
- <h2 id="title-{short}">{title}<small>{text(duty)}</small></h2>
+ <h2 id="title-{short}">{role_mark(role)}{title}<small>{text(duty)}</small></h2>
  <p class="action">{action}</p>
  <dl>{row(label, inside)}{row(("被抱时", "Held"), held)}</dl>
  {note}
@@ -370,6 +371,7 @@ def render_roles(inputs, roster):
         return "".join(one(role, duty, i == 0) for i, (role, duty) in enumerate(roles.items()))
 
     template = (HERE / "role-cards.html.in").read_text(encoding="utf-8")
-    for token, body in (("__RATS__", menu(rats)), ("__CHEFS__", menu(chefs)), ("__BASICS__", render_basics(inputs, keys))):
+    for token, body in (("__ROLE_ART__", role_art([*rats, *chefs])),
+                        ("__RATS__", menu(rats)), ("__CHEFS__", menu(chefs)), ("__BASICS__", render_basics(inputs, keys))):
         template = template.replace(token, body)
     return template

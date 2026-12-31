@@ -5,7 +5,7 @@ import re
 from html import escape
 from pathlib import Path
 from xml.etree import ElementTree
-from brand import switch_defaults, theme
+from brand import role_art, role_mark, switch_defaults, theme
 from budget import load_json, render_budget
 from role_cards import ADVANCED, chef_presets, chef_times, load_roster, render_roles, source_value, translations, tuning_defaults
 
@@ -222,12 +222,17 @@ def build(out=None):
     values = tuning_defaults()
     timing = {"chef": chef_presets(values),
               "lock": int(source_value("Settings/HostOptions.cs", r"\bDefaultGoalLockSeconds\s*=\s*(\d+)"))}
-    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings, "searchNames": search_names, "timing": timing},
+    duties, styles, names = roster
+    roles = ["job.mole", *("job." + job.lower() for job in duties), *("style." + style.lower() for style in styles)]
+    marks = {names[role][0]: role_mark(role) for role in roles}
+    shown = [dict(idea, icon=marks[idea["name"]]) if idea["name"] in marks else idea for idea in ideas]
+    data = json.dumps({"rows": rows, "ideas": shown, "settings": settings, "searchNames": search_names, "timing": timing},
                       ensure_ascii=False, separators=(",", ":"))
 
     manual = list(manual_map_lines(rooms, maps[0]))
     deck, labels, defaults = translations("tarot.tsv"), translations("settings.tsv"), switch_defaults()
-    facts = {"__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
+    facts = {"__ROLE_ART__": role_art(roles),
+             "__ROOM_COUNT__": str(len(manual)), "__ROOM_MANUAL__": "</p>\n              <p>".join(manual),
              "__COOLDOWN_ROWS__": "".join(cooldown_rows(timing["chef"], values["HuntSeconds"])),
              "__ROOM_VARIANTS__": escape(rooms["rooms.variants"][0].replace(" · ", "、")),
              "__SLOTS__": str(len(jobs)), "__SETTING_COUNT__": str(len(settings)),
@@ -245,11 +250,11 @@ def build(out=None):
     html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))
     balance = render_budget(load("abilities"), ideas)
-    roles = render_roles(catalog["inputs"], roster)
+    cards = render_roles(catalog["inputs"], roster)
     plugin_version = ElementTree.parse(HERE.parent / "Directory.Build.props").findtext(".//Version")
     version = plugin_version.removeprefix("0.0.")
     out.mkdir(exist_ok=True, parents=True)
-    for name, page in (("Guide", html), ("Roles", roles), ("Balance", balance)):
+    for name, page in (("Guide", html), ("Roles", cards), ("Balance", balance)):
         if "__VERSION__" not in page:
             raise ValueError(f"Missing version placeholder in {name}")
         page = theme(page).replace("__VERSION__", version).replace("__PLUGIN_VERSION__", plugin_version).replace("__HOST_MAP__", HOST_MAP)
