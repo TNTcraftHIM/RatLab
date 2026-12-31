@@ -345,7 +345,7 @@ internal static partial class Scenarios
                 ReportTaskVersions(null);
                 StartRejectedRound(Time.time + 1, "小麦 · 未上报");
                 ReportTaskVersions("");
-                StartRejectedRound(Time.time + 1, "小麦 · 未启用 职业与任务");
+                StartRejectedRound(Time.time + 1, "小麦 · 缺少 职业与任务");
                 ReportTaskVersions("0.0.55");
                 StartRejectedRound(Time.time + 1, "小麦 · 版本不同 职业与任务 0.0.55");
                 ReportTaskVersions(Panel.Version, apiVersion: "0.0.55");
@@ -363,7 +363,7 @@ internal static partial class Scenarios
             ReportTaskVersions("");
             Game.CurrentGameState.Value = GameState.InitializingGame;
             SendMatchReports(Panel.Version);
-            StartRejectedRound(Time.time + 1, "小麦 · 未启用 职业与任务");
+            StartRejectedRound(Time.time + 1, "小麦 · 缺少 职业与任务");
 
             Runner.UserNameVar.Value = new("<b>guest</b>");
             SokLoc.instance.CurrentLanguage = "English";

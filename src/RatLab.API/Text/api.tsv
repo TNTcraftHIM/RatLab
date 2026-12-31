@@ -10,8 +10,8 @@ lobby.match	已报项一致	Reports match
 lobby.omitted	本机清单过长，已略去 {0} 项	Local report limit reached ({0} omitted)
 lobby.unknown	未检测到	Not detected
 lobby.missing	未上报	Not reported
-lobby.disabled	未启用	Not enabled
-match.late	对局已经开始，请等房主回到大厅后再加入。	Match in progress. Rejoin when the host returns to the lobby.
+lobby.disabled	缺少	Missing
+match.late	对局已经开始，请等房主回到大厅后再加入。	Match in progress. Join when the host returns to the lobby.
 lobby.extra	额外上报	Extra
 lobby.mismatch	版本不同	Version mismatch
 lobby.player	玩家 {0}	Player {0}
@@ -22,7 +22,7 @@ lobby.none	房主没有开启其他房规	No additional host rules
 lobby.version	房主核心接口版本 {0}	Host Core API version {0}
 lobby.host-unknown	未检测到房主的版本报告	Host version not detected
 lobby.your-version	本机核心接口版本 {0}	Your Core API version {0}
-lobby.details	只比较已上报的模组和版本。有人未上报仍可开局，部分玩法可能停用。	Only reported mods are compared. Missing reports can limit features but won't block a match.
+lobby.details	只比较已上报的模组和版本。有人未上报或版本不同也能开局，但相关玩法会改用原版。	Only reported mods are compared. A missing report or different version won't block a match, but affected features use original rules.
 lobby.header	{0} 人 · {1} 人已上报	{1} of {0} players reported
 lobby.modules	模块详情	Module details
 lobby.back	返回模组状态	Back to mod status

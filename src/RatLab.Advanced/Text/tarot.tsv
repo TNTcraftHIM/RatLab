@@ -12,7 +12,7 @@ wheelup.effect	鼠队饱食度 +25%	Rat team Fullness +25%
 wheeldown.name	命运之轮 · 逆位	Wheel of Fortune · Reversed
 wheeldown.effect	鼠队饱食度 −25%	Rat team Fullness −25%
 tower.name	高塔	The Tower
-tower.effect	{0}暴露了位置，手中物品掉落	{0} was revealed and dropped any item
+tower.effect	{0}暴露了位置，叼着的东西掉了	{0} was revealed and dropped any item
 hangedman.name	倒吊人	The Hanged Man
 hangedman.effect	{0}穿过了笼门	{0} crossed the cage door
 fool.name	愚者	The Fool

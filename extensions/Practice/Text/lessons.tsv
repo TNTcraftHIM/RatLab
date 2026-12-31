@@ -21,16 +21,16 @@ duel.timer	{0:0.0} 秒 · 还剩 {1} 发	{0:0.0}s · {1} shots left
 duel.aim	10 秒 3 发，留意长桌两侧的鼠	3 shots in 10s. Watch both ends of the table.
 duel.controls	{0} 射击	{0} Shoot
 duel.hit	命中！用时 {0:0.0} 秒	Hit in {0:0.0}s!
-duel.again	双方安全回场，原枪补入 {0} 发实弹	Both back safely. Added {0} regular bullets to your gun.
-duel.stun	超时掉枪 · 眩晕 {0:0.0} 秒	Time's up · Gun dropped · Stunned {0:0.0}s
-duel.empty-stun	弹尽掉枪 · 眩晕 {0:0.0} 秒	Out of ammo · Gun dropped · Stunned {0:0.0}s
+duel.again	双方安全回场，枪里多了 {0} 发普通子弹	You're both back safely. Your gun gained {0} bullets.
+duel.stun	超时，枪掉了 · 眩晕 {0:0.0} 秒	Time's up · Gun dropped · Stunned {0:0.0}s
+duel.empty-stun	决斗弹打空，枪掉了 · 眩晕 {0:0.0} 秒	Out of duel shots · Gun dropped · Stunned {0:0.0}s
 duel.reset	枪落在脚边，眩晕结束后可以捡回	Your gun is at your feet. Pick it up once the stun ends.
-duel.ground	可捡回原枪。只有没人拿着的枪才能召回	Pick up your gun or recall it while nobody holds it.
+duel.ground	可捡回枪。枪没人拿着才能召回	Pick up your gun or recall it while no one holds it.
 duel.reclaimed	已拿回原枪，保留原有子弹	Original gun recovered with its ammo intact.
 duel.recall	空手按 {0} 召回原枪	Empty hands · {0} Recall gun
 duel.recall-wait	召回冷却还剩 {0} 秒	Recall ready in {0}s
-duel.missed	时间到，快鼠逃脱	Time's up. The rat got away.
-duel.reward	重练或离开时会收回没用掉的奖励弹	Unused bonus ammo is removed on retry or exit.
+duel.missed	时间到，鼠逃脱了	Time's up. The rat got away.
+duel.reward	重练或离开时会收回没用掉的奖励子弹	Unused bonus bullets are removed on retry or exit.
 orders.memory	记单 · 3、5、7 个方向    失误 {0}/{1}	Memory · Sets of 3, 5, 7    Mistakes {0}/{1}
 orders.tempo	跟按 · 4、6、8 拍    失误 {0}/{1}	Tempo · Sets of 4, 6, 8    Mistakes {0}/{1}
 orders.remember	等箭头消失再按。每按错一次扣 20 点饱食度	Wait for the arrows to vanish. Each wrong key costs 20 Fullness.
@@ -40,7 +40,7 @@ orders.win	三组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleare
 orders.fail	失误三次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% Fullness
 orders.timeout	时间到，计一次失误 · 饱食度还剩 {0}%	Time's up · 1 more mistake · {0}% Fullness left
 orders.again	G 切换模式	G Switch mode
-duel.empty	子弹用完了，快鼠逃脱	Out of ammo. The rat got away.
+duel.empty	决斗弹打空，鼠逃脱了	Out of duel shots. The rat got away.
 rescue.enabled	逆风开笼 · 开启	Faster rescue · On
 rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
@@ -52,10 +52,10 @@ trick.back	G  回六鼠分身	G  Back to Six Decoys
 trick.try-swap	G  试镜像换身	G  Try Mirror Swap
 trick.try-bowl	Y 躲进碗里    G 试镜像换身	Y Hide under a bowl    G Try Mirror Swap
 trick.no-bowl	没找到空碗	No empty bowl available.
-burst.left	还剩 {0} 只假鼠    {1:F1} 秒	Decoys left  {0}    {1:F1}s
-burst.turn	向左或向右挪一小步，穿过假鼠。再试试停步和跳跃	Sidestep through a decoy. Try stopping and jumping.
-burst.send	空手站稳按 {0}，和假鼠围成一圈	Stand empty-handed. Press {0} to form a ring with the decoys.
-burst.hint	假鼠会镜像你的动作。碰墙或走到边缘的假鼠会消失	Each decoy mirrors you until it hits a wall or ledge.
+burst.left	还剩 {0} 只分身    {1:F1} 秒	Decoys left  {0}    {1:F1}s
+burst.turn	向左或向右挪一小步，穿过分身。再试试停步和跳跃	Sidestep through a decoy. Try stopping and jumping.
+burst.send	空手站稳按 {0}，和分身围成一圈	Stand empty-handed. Press {0} to form a ring with the decoys.
+burst.hint	分身会镜像你的动作。碰墙或走到边缘的分身会消失	Each decoy mirrors you until it hits a wall or ledge.
 hands.empty	先放下手里的东西	Put down what you're holding first
 prop.wear	空手对准眼前的物品，按 {0} 披上	Aim at the item with empty hands. Press {0} to wear it.
 prop.blocked	披着物品时可以移动，不能互动	You can move while disguised as an item, but can't interact.
@@ -70,8 +70,8 @@ gambler.reset	重摆陪练保留冷却，按 R 立即重练	Resetting targets ke
 bowl.start	空手按 {0} 进厨房猜碗	Press {0} empty-handed to play Three Bowls in the kitchen.
 bowl.peek	猜碗时按 T 切到鼠，移动会带动碗 · R 重练	T Switch to rat · Moving shifts the bowl · R Retry
 tarot.self	按 {0} 给自己抽牌	Press {0} to draw for yourself.
-tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your ally.
-tarot.aim	对准近处队友替它抽，移开准星给自己抽	Aim at a nearby ally to draw for them. Look away to draw for yourself.
+tarot.ally	按 {0} 替队友抽牌	Press {0} to draw for your teammate.
+tarot.aim	对准近处队友替它抽，移开准星给自己抽	Aim at a nearby teammate to draw for them. Look away to draw for yourself.
 prop.enter	空手对准碗，按 {0} 躲进去	Aim at the bowl with empty hands. Press {0} to hide under it.
 prop.bowl-boost	躲好后，厨师揭碗时你会加速 {0} 秒	Once you're hidden, you get a {0}s boost when the chef lifts the bowl.
 prop.lift	按 G 让厨师揭碗，你会加速 {0} 秒	Press G. The chef lifts the bowl and you get a {0}s boost.
@@ -82,14 +82,14 @@ prop.missing	没找到可用的练习物品	No practice item available.
 mirror.land	落地后再试	Land first, then try again
 mirror.busy	先结束手上的操作	Finish your current action first
 mirror.space	两侧空间不足，换个地方再试	No room on either side. Try another spot
-mirror.blocked	假鼠前方没路了，换个方向再试	Decoy blocked. Try another direction
+mirror.blocked	分身前方没路了，换个方向再试	Decoy blocked. Try another direction
 mirror.path	两边都要能站稳，中间不能有障碍	Both ends need solid ground and a clear path
-mirror.send	空手按 {0} 放出假鼠	With empty hands, press {0} for a decoy
-mirror.used	已换位，假鼠从原处继续跑	Swapped! Your decoy runs from your old spot
-mirror.timer	假鼠还剩 {0:F1} 秒    这次不能再换	Decoy lasts {0:F1}s more    Swap used
+mirror.send	空手按 {0} 放出分身	With empty hands, press {0} for a decoy
+mirror.used	已换位，分身从原处继续跑	Swapped! Your decoy runs from your old spot
+mirror.timer	分身还剩 {0:F1} 秒    这次不能再换	Decoy lasts {0:F1}s more    Swap used
 mirror.swap	再按 {0} 换位    还剩 {1:F1} 秒	Press {0} again to swap    {1:F1}s left
-mirror.strafe	左右移动拉开距离，假鼠碰墙就会消失	Move sideways to split up. Walls stop the decoy.
-mirror.window	{1} 秒内再按 {0}，和假鼠换位一次	Press {0} again within {1}s to swap once
+mirror.strafe	左右移动拉开距离，分身碰墙就会消失	Move sideways to split up. Walls stop the decoy.
+mirror.window	{1} 秒内再按 {0}，和分身换位一次	Press {0} again within {1}s to swap once
 struggle.wait	刚刚挣脱，稍后再按 Y	Just escaped. Wait a moment, then press Y
 struggle.rat	G 换普通鼠	G Regular rat
 struggle.brawler	G 换格斗家	G Brawler
@@ -119,11 +119,11 @@ mole.retry	没抱起鼠，按 Y 重试	Couldn't pick up the rat. Press Y to retr
 mole.more	需要两只行动自由的鼠，现任内鬼也算	Two rats must be free. Your current Mole counts.
 mole.missed	没看到自由鼠，已切回厨师	No free rats in sight. Back to chef
 mole.found	厨师收到 {0} 个位置	Pings sent to the chef  {0}
-actor.ally	练习队友	Practice ally
+actor.ally	练习队友	Practice teammate
 glide.no-space	墙边没有足够空间，按 G 练习滑翔	No room by the wall. Press G to try gliding
-spirit.vessel	已到队友遗体旁，按 {0} 永久借尸	Press {0} to take over this body permanently
+spirit.vessel	已到队友的鼠尸旁，按 {0} 永久借尸	Press {0} to possess this corpse permanently
 actor.player	练习玩家	Practice player
-relay.escaped	双双脱险  ·  {0:F1} 秒    G 换路线	Both escaped  ·  {0:F1}s    G Switch routes
+relay.escaped	双双脱险 · {0:F1} 秒    G 换路线	Both escaped · {0:F1}s    G Switch routes
 relay.late	迟了一步，队友还在笼里    R 重试	Too late! Teammate still caged    R Retry
 relay.failed	没救到队友    R 重试	Rescue failed    R Retry
 relay.leave	等队友跑出来	Wait for your teammate to leave
@@ -137,7 +137,7 @@ actor.chef	练习厨师	Practice chef
 actor.millet	小米	Millet
 computer.missing	未找到办公室电脑，按 R 重试	Office computer missing. Press R to retry
 cage.arrived	已来到笼门前	At the cage door
-swap.body	魔术师换走了你的身体！	The Magician swapped bodies with you!
+swap.body	魔术师换走了你的身体！	The Magician moved your body!
 relay.won	换位成功，两只鼠都跑了！	Swap worked! Both rats escaped!
 relay.chef	厨师回来了！	The chef is back!
 actor.partner	陪练 {0}	Practice rat {0}
@@ -156,14 +156,14 @@ tour.tv	电视	TV
 tour.tape	录像带	Tape
 tour.safe	保险箱	Safe
 tour.bottle	酒瓶	Wine bottle
-tour.altar	复活法阵	Revival circle
+tour.altar	复活法阵	Revive circle
 tour.bell	服务铃	Service bell
 tour.phone	电话	Phone
 tour.ring	戒指	Ring
 tour.computer	电脑	Computer
 tour.unavailable	本局没有这处点位	No site this round
-tour.station	{0}  ·  {1}	{0}  ·  {1}
-tour.clue	{0}  ·  {1}  ·  {2}	{0} · {1} · {2}
+tour.station	{0} · {1}	{0} · {1}
+tour.clue	{0} · {1} · {2}	{0} · {1} · {2}
 annex.sorting	扩建 · 分拣间	Annex · Sorting room
 annex.rotated-stock	扩建 · 转向备货间	Annex · Rotated stockroom
 annex.rotated-office	扩建 · 转向值班室	Annex · Rotated office

@@ -1,4 +1,4 @@
-![Rat Lab · 赌徒照着空碗，鼠从另一只碗下探头](release/cover.jpg)
+![RAT LAB 字标：上排的 A 是一张鼠脸，下排的 A 是一只烧瓶](release/cover.jpg)
 
 # Rat Lab
 
