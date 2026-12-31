@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace RatLab.Advanced;
 
 // Pure selection rules shared by the runtime and the CLR smoke fixture.
@@ -7,11 +5,11 @@ internal static class CageMoveRules
 {
     private const float ExileReturnClearance = 1.8f;
 
-    internal static bool ExileReturnBlocks(Vector3 site, in ExileState state, double now)
+    internal static bool ExileReturnBlocks(float x, float y, float z, in ExileState state, double now)
     {
         if (state.Kind == ExileKind.None || !state.Valid || !(now < state.Until))
             return false;
-        var returnPoint = new Vector3(state.RatX, state.RatY, state.RatZ);
-        return (site - returnPoint).sqrMagnitude < ExileReturnClearance * ExileReturnClearance;
+        float dx = x - state.RatX, dy = y - state.RatY, dz = z - state.RatZ;
+        return dx * dx + dy * dy + dz * dz < ExileReturnClearance * ExileReturnClearance;
     }
 }

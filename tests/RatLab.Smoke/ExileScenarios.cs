@@ -56,21 +56,21 @@ internal static partial class Scenarios
             RatY = 1,
             RatZ = -3
         };
-        Require(CageMoveRules.ExileReturnBlocks(new Vector3(4, 1, -3), active, now),
+        Require(CageMoveRules.ExileReturnBlocks(4, 1, -3, active, now),
             "an active exile return point blocks the cage site at its center");
-        Require(CageMoveRules.ExileReturnBlocks(new Vector3(5.79f, 1, -3), active, now),
+        Require(CageMoveRules.ExileReturnBlocks(5.79f, 1, -3, active, now),
             "the return clearance is measured against every candidate site");
-        Require(!CageMoveRules.ExileReturnBlocks(new Vector3(5.8f, 1, -3), active, now),
+        Require(!CageMoveRules.ExileReturnBlocks(5.8f, 1, -3, active, now),
             "a site exactly at the 1.8 meter boundary remains eligible");
-        Require(!CageMoveRules.ExileReturnBlocks(new Vector3(4, 2.8f, -3), active, now),
+        Require(!CageMoveRules.ExileReturnBlocks(4, 2.8f, -3, active, now),
             "vertical separation is included in the clearance distance");
-        Require(!CageMoveRules.ExileReturnBlocks(new Vector3(4, 1, -3), active, active.Until),
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, active, active.Until),
             "an expired exile state does not remove cage sites");
-        Require(!CageMoveRules.ExileReturnBlocks(new Vector3(4, 1, -3), default, now),
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, default, now),
             "an empty exile state does not remove cage sites");
-        Require(!CageMoveRules.ExileReturnBlocks(new Vector3(4, 1, -3), active with { Kind = ExileKind.None }, now),
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, active with { Kind = ExileKind.None }, now),
             "a cleared state does not remove cage sites");
-        Require(!CageMoveRules.ExileReturnBlocks(new Vector3(4, 1, -3), active with { Until = double.NaN }, now),
+        Require(!CageMoveRules.ExileReturnBlocks(4, 1, -3, active with { Until = double.NaN }, now),
             "a malformed deadline does not remove cage sites");
     }
 
