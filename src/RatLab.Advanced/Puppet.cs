@@ -114,8 +114,6 @@ internal static partial class Puppet
             var rescue = other.GetComponentInChildren<RatReviveInteractable>();
             if ((rescue && rescue.IsTimingVar.Value) || RatStatus.Interacting(other, actions))
                 continue;
-            if (preview)
-                return other;
             nearest = other;
             best = distance;
         }
@@ -127,15 +125,22 @@ internal static partial class Puppet
         if (!rat || !rat.IsServer || !target)
             return false;
         var item = target.GetComponent<PickUpInteractable>() ?? target.GetComponentInChildren<PickUpInteractable>();
-        if (item && ResolveProp(rat, item, eye, aim))
+        if (item)
         {
-            if (!WearProp(rat, item))
+            // 房主本机允许第三人称脚边重叠候选，客机用按下时的鼠眼射线复核。
+            bool valid = rat.IsControlled
+                ? FindProp(rat, preview: false, out var local) && local == item
+                : ResolveProp(rat, item, eye, aim);
+            if (!valid || !WearProp(rat, item))
                 return false;
             Pay(rat);
             return true;
         }
+        if (!target.GetComponent<RatController>() && !target.GetComponentInChildren<RatController>())
+            return false;
+        // 鼠替身按房主当帧距离和读条状态取最近的可用队友，不能因客机预览滞后一帧或读条尚未登记而漏掉次近队友。
         var nearest = FindTarget(rat, preview: false, out _);
-        if (!nearest || nearest.NetworkObjectId != target.NetworkObjectId || !RatStatus.DropForMove(nearest))
+        if (!nearest || !RatStatus.DropForMove(nearest))
             return false;
 
         // 这次嘲讽可能早于房主本帧的伤势检查。成为替身前登记已有眩晕。

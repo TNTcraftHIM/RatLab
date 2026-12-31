@@ -216,7 +216,7 @@ internal static partial class Scenarios
         Require(Last(wildcard).Job == Job.Puppeteer && Last(wildcard).RotationAt == 842 && Last(partner).Job == Job.None,
             "the wildcard can borrow puppetry if the fixed seat is absent");
         Tick(841.875f);
-        wildcard.PressTaunt();
+        wildcard.PressPuppet(partner.NetworkObject);
         Require(Last(Chef).PuppetActor == wildcard.NetworkObjectId && Last(Chef).PuppetShell == partner.NetworkObjectId &&
             Last(wildcard).Wait == 20,
             "a borrowed puppet can wear an ordinary teammate right up to rotation");
@@ -226,7 +226,7 @@ internal static partial class Scenarios
             "switching skills releases the passenger for both teams at the cutoff");
         Tick(852);
         int sent = Bus.Sent.Count;
-        wildcard.PressTaunt();
+        wildcard.PressPuppet(partner.NetworkObject);
         Require(Last(wildcard).Job == Job.Puppeteer && Last(wildcard).Wait == 9.875f && Last(wildcard).Cooldown == 20 &&
             Bus.Sent.Count == sent && Last(partner).PuppetShell == 0,
             "a wildcard returning to puppetry cannot bypass its personal cooldown");

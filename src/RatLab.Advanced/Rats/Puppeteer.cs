@@ -27,17 +27,21 @@ internal sealed class Puppeteer : RoleLogic
     {
         if (!use.Target || !Puppet.TryStart(Rat, use.Target, use.Eye, use.Aim))
             return false;
-        var target = use.Target.GetComponent<RatController>() ?? use.Target.GetComponentInChildren<RatController>();
-        if (target)
+        if (Puppet.Shell is { } shell)
         {
-            Occupy(target);
-            _occupied = target;
+            Occupy(shell);
+            _occupied = shell;
         }
         Left = float.PositiveInfinity;
         return true;
     }
 
-    protected override void OnAgain(in RoleUse use) => Stop();
+    // 起手带目标，揭开不带目标。迟到或重复的起手请求不能解除已有伪装。
+    protected override void OnAgain(in RoleUse use)
+    {
+        if (!use.Target)
+            Stop();
+    }
 
     protected override void OnTick()
     {
@@ -68,17 +72,34 @@ internal sealed class PuppeteerView : RoleView
 
     protected override NetworkObject Target() => Rat ? Puppet.PreviewObject(Rat) : null;
 
+    protected override bool OnPress(ref NetworkObject target)
+    {
+        if (Worn)
+        {
+            target = null;
+            return true;
+        }
+        if (!Rat || !target || !Puppet.CanPay(Rat.HungerAmountVar.Value))
+            return false;
+        // 客机发包后还未拿到原物，同帧先拦住原版拾取和表情。房主同步进 WearProp 后由 ShowProp 清理。
+        if (!Rat.IsServer && (target.GetComponent<PickUpInteractable>() ?? target.GetComponentInChildren<PickUpInteractable>()))
+            PropInteraction.Changed(Rat);
+        return true;
+    }
+
     protected override void OnTick()
     {
         bool worn = Worn;
-        if (worn && !_worn && Prop)
-            PropHint.ClearPrevious(GameCanvas.instance.GetScreen<GameScreen>());
+        if (worn && !_worn && Prop && GameCanvas.instance && GameCanvas.instance.GetScreen<GameScreen>() is { } screen)
+            PropHint.ClearPrevious(screen);
         if (_worn && !worn && Rat && Rat.HungerAmountVar.Value <= 0f)
-            NativeHud.Say(Puppeteer.Text["puppeteer.exhausted"]);
+            Say("puppeteer.exhausted");
         _worn = worn;
     }
 
-    protected override string Blocked() => !Rat || Worn || Puppet.CanPay(Rat.HungerAmountVar.Value) ? null : "puppeteer.hungry";
+    protected override string Blocked() => !Rat || Worn ? null :
+        !Puppet.CanPay(Rat.HungerAmountVar.Value) ? "puppeteer.hungry" :
+        !Puppet.PreviewTarget(Rat, out _) ? "puppeteer.aim" : null;
 
     protected override string Hint()
     {
@@ -101,7 +122,7 @@ internal sealed class PuppeteerView : RoleView
     {
         if (Worn)
             return Puppeteer.Text[Prop ? "puppeteer.drop-item" : "puppeteer.drop"];
-        if (Wait > 0f || !Rat)
+        if (Wait > 0f || !Rat || !Puppet.CanPay(Rat.HungerAmountVar.Value))
             return null;
         return Puppeteer.Text[!Puppet.PreviewTarget(Rat, out bool prop) ? "puppeteer.no-target" : prop ? "puppeteer.wear-item" : "puppeteer.action"];
     }
@@ -109,5 +130,6 @@ internal sealed class PuppeteerView : RoleView
     // 平时和披着时都画饱食度，发动和维持都靠它。冷却时照常倒数。
     protected override float? Fill() => Rat && (Worn || Wait <= 0f) ? Rat.HungerAmountVar.Value : null;
 
-    protected override bool Glow() => Worn || (Rat && Puppet.BoostUntil(Rat) > Rat.NetworkManager.ServerTime.Time);
+    // 披着伪装，或脱身加速还在（来自状态帧 BoostUntil，主客机一致）时都亮成金色。
+    protected override bool Glow() => Worn || Active;
 }

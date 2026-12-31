@@ -65,6 +65,7 @@ public class CooldownsTests
                     "breath" => Breath.Cooldown,
                     "trickster" => Tuning.Defaults.TricksterCd,
                     "fighter" => Tuning.Defaults.FighterCd,
+                    "puppeteer" => Tuning.Defaults.PuppetCd,
                     "magician" => Tuning.Defaults.SwapCd,
                     "gambler" => Tuning.Defaults.GambleCooldown,
                     "cage" => Tuning.Current.CageCd,
@@ -297,7 +298,7 @@ public class CooldownsTests
         using var guide = OpenGuide();
         var mask = GuideAction(guide, "puppeteer.mask");
         var cost = mask.GetProperty("cost").GetString();
-        Assert.Contains($"开始 {Cooldowns.Duration(Job.Puppeteer)} 秒个人冷却", cost);
+        Assert.Contains($"开始 {Tuning.Defaults.PuppetCd} 秒个人冷却", cost);
         Assert.Contains($"扣 {Tuning.Defaults.PuppetCost} 个百分点饱食度", cost);
         Assert.Contains(FormattableString.Invariant($"每秒另扣 {Tuning.Defaults.PuppetDrainTenths / 10f} 个百分点"), cost);
         Assert.Contains("披物与鼠替身共用冷却", cost);
@@ -311,7 +312,7 @@ public class CooldownsTests
     }
 
     [Theory]
-    [InlineData((int)Job.Puppeteer, 20)]
+    [InlineData((int)Job.Shaman, 90)]
     [InlineData((int)Job.Tarot, 30)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
@@ -337,14 +338,14 @@ public class CooldownsTests
         var previous = Tuning.Current;
         try
         {
-            Tuning.Current.PuppetCd = 37;
+            Tuning.Current.ThunderCd = 37;
             Tuning.Current.TarotCooldown = 43;
             var timers = new Cooldowns();
             Assert.True(timers.TryEscape(7, 1, 45f, () => true));
-            Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
+            Assert.True(timers.TryUse(Job.Shaman, 7, 17, 2, () => true));
             Assert.True(timers.TryUse(Job.Tarot, 7, 17, 4, () => true));
             Assert.Equal(42f, timers.EscapeWait(7, 4));
-            Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
+            Assert.Equal(35f, timers.Wait(Job.Shaman, 7, 4));
             Assert.Equal(43f, timers.Wait(Job.Tarot, 7, 4));
         }
         finally

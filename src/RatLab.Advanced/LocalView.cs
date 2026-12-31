@@ -281,7 +281,10 @@ internal static class LocalView
             (me is GhostController ghost && StartsAltar(ghost)))
             return;
         bool held = me is RatController { IsHeldByChef: true } && RoleGate.TakesTug(role);
-        bool active = _state.BoostUntil > me.NetworkManager.ServerTime.Time;
+        // 傀儡师的 BoostUntil 是脱身加速，伪装本身看当前是否披着物品或替身，冷却或钻碗时仍可再按揭开。
+        bool active = _state.Job == Job.Puppeteer
+            ? me is RatController wearer && (Puppet.IsActor(wearer) || Puppet.IsPropActor(wearer))
+            : _state.BoostUntil > me.NetworkManager.ServerTime.Time;
         if (held || active || (RoleRuntime.Blocked(role, me) == Situation.None && (role.OwnCooldown || _state.Wait <= FrameAge)))
             RoleRuntime.Press(role);
         else if (role.Side == RoleSide.Chef)

@@ -721,12 +721,16 @@ internal static partial class NativeHud
             Feedback(state, chef, cue, signal, refresh, calloutScale);
         _result.ShowText(ref top, now < _until ? _pending : null);
         PlaceRoot(screen, view, area, chef, ghost, top);
+        // 傀儡师的 BoostUntil 给脱身加速和效果栏，技能条是否正在生效看当前是否披着伪装。
+        float roleActive = state.Job == Job.Puppeteer
+            ? localRat && (Puppet.IsActor(localRat) || Puppet.IsPropActor(localRat)) ? float.PositiveInfinity : 0f
+            : active;
         if (struggling)
         {
             // 普通鼠没有技能条，有些被动职业保留自己的条。被抱时的操作说明都要写。
             bool own = OwnBar(role);
             if (own)
-                DrawRole(role, actor, state, active, wait, refresh);
+                DrawRole(role, actor, state, roleActive, wait, refresh);
             DrawHeld(state, primary && !own, wait, age, refresh);
             return;
         }
@@ -781,7 +785,7 @@ internal static partial class NativeHud
         }
         if (role != null)
         {
-            DrawRole(role, actor, state, active, wait, refresh);
+            DrawRole(role, actor, state, roleActive, wait, refresh);
             return;
         }
         if (cageBlocked)
@@ -1317,11 +1321,8 @@ internal static partial class NativeHud
             return (Text["blocked.held"], Text["blocked.held-hint"]);
         if (rat.GetCurrentTeleport() || rat.EnteredObject)
             return (Text["blocked.unavailable"], Text["blocked.hidden"]);
-        if (rat.HeldObject && job is Job.Medium or Job.Glider or Job.Puppeteer)
+        if (rat.HeldObject && job is Job.Medium or Job.Glider)
             return (Text["blocked.hands"], Text["blocked.hands-hint"]);
-        if (job == Job.Puppeteer && !Puppet.CanPay(rat.HungerAmountVar.Value))
-            return (Text["blocked.hungry"], Text.Format("blocked.puppet-cost",
-                RoleRuntime.Number(Job.Puppeteer, Puppeteer.Cost)));
         if (job == Job.Glider && Movement.NeedsLanding)
             return (Text["blocked.exhausted"], Text["blocked.land"]);
         if (job == Job.Medium && rat.GetCurrentInteractable())

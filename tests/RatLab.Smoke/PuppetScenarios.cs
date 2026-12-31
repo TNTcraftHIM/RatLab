@@ -155,6 +155,7 @@ internal static partial class Scenarios
         CheckPuppetTarget();
         CheckPuppetBowl();
         CheckPuppetEscape();
+        CheckPuppetGrabBoostRegression();
         CheckPuppetRotationRelease();
         CheckStunnedPassenger();
     }
@@ -409,7 +410,7 @@ internal static partial class Scenarios
 
         SeatPlayers(2, 0);
         StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         Runner.Teleport = entrance;
         Fighter.RatStateVar.Value = RatController.RatState.Dead;
         Tick(Time.time + .5f);
@@ -425,7 +426,7 @@ internal static partial class Scenarios
             EnterLobby(Time.time + .125f);
             StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter, Job.None }, ChefStyle.Listen);
             Scout.CharacterController.transform.position = new Vector3(3);
-            Runner.PressTaunt();
+            Runner.PressPuppet(Fighter.NetworkObject);
             Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId, "the remote pilot has a live passenger");
         }
 
@@ -481,7 +482,7 @@ internal static partial class Scenarios
         Require(bowl.LeaveCalls == 1 && !bowl.EnteredBy && Chef.HeldObject == bowl.Pickup &&
             Last(Runner).PuppetShell == Fighter.NetworkObjectId && Last(Runner).BoostUntil == until,
             "a chef lifting an occupied bowl grants escape while the original passenger stays attached");
-        Runner.PressTaunt();
+        Runner.PressPuppet();
         Require(Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == until,
             "voluntary release preserves the remaining boost without restarting it");
 
@@ -490,7 +491,7 @@ internal static partial class Scenarios
         bowl.LetRatEnterServerRpc(new(Runner));
         Tick(Time.time + .5f);
         var covered = Snapshot(Fighter);
-        Runner.PressTaunt();
+        Runner.PressPuppet();
         var released = Snapshot(Fighter);
         Require(!Runner.EnteredObject && !bowl.EnteredBy && bowl.IsOwner && bowl.LeaveCalls == 1 &&
             Last(Fighter).PuppetActor == 0 && Last(Runner).Wait == 19.5f && Last(Runner).BoostUntil == 0,
@@ -633,7 +634,7 @@ internal static partial class Scenarios
         EnterLobby(Time.time + .125f);
         var jobs = new[] { Job.Puppeteer, Job.None };
         StartRound(Time.time + .125f, jobs, ChefStyle.Listen);
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId, "the remote puppeteer has a passenger");
         Fighter.HeldByVar.Value = new(Chef);
         Tick(Time.time + .5f);
@@ -644,7 +645,7 @@ internal static partial class Scenarios
         double offset = Net.ServerTime.Offset;
         Net.ServerTime.Offset = 7.5;
         StartRound(Time.time + .125f, jobs, ChefStyle.Listen);
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         var paired = Snapshot(Runner);
         Tick(Time.time + .5f);
         double until = Net.ServerTime.Time + 2;
@@ -702,7 +703,7 @@ internal static partial class Scenarios
         UnityEngine.Random.Pick = (low, high) => low == 0 && high == pool.Count ? pool.IndexOf(Job.Puppeteer) : null;
         StartRound(Time.time + .125f, new[] { Job.Wildcard, Job.None }, ChefStyle.Listen);
         UnityEngine.Random.Pick = pick;
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         var paired = Last(Runner);
         Require(paired.Job == Job.Puppeteer && paired.RotationAt > Net.ServerTime.Time &&
             paired.PuppetShell == Fighter.NetworkObjectId, "the wildcard has a live disguise before changing skills");
@@ -778,15 +779,15 @@ internal static partial class Scenarios
     {
         SeatPlayers(2, 0);
         EnterLobby(1140);
-        Skill(nameof(Tuning.PuppetCost)).Value = 7;
-        Skill(nameof(Tuning.PuppetDrainTenths)).Value = 15;
-        Skill(nameof(Tuning.PuppetCd)).Value = 5;
+        Skill("puppeteer.cost").Value = 7;
+        Skill("puppeteer.drain").Value = 15;
+        Skill("puppeteer.cooldown").Value = 5;
         StartRound(1141, new[] { Job.Puppeteer, Job.None }, ChefStyle.Listen);
-        Skill(nameof(Tuning.PuppetCost)).Value = 5;
-        Skill(nameof(Tuning.PuppetDrainTenths)).Value = 10;
-        Skill(nameof(Tuning.PuppetCd)).Value = 20;
+        Skill("puppeteer.cost").Value = 5;
+        Skill("puppeteer.drain").Value = 10;
+        Skill("puppeteer.cooldown").Value = 20;
         Runner.HungerAmountVar.Value = .08f;
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         Require(Almost(Runner.HungerAmountVar.Value, .01f) && Last(Runner).PuppetShell == Fighter.NetworkObjectId &&
             Last(Runner).Cooldown == 5 && Last(Runner).Wait == 5 && Last(Fighter).Wait == 0,
             "a remote actor uses the opening cost and personal cooldown after the config changes");
@@ -805,11 +806,11 @@ internal static partial class Scenarios
             bowl.LeaveCalls == 1, "exhaustion exits the bowl once and preserves cooldown without granting a boost");
         Runner.HungerAmountVar.Value = 1;
         Tick(1143);
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         Require(Runner.HungerAmountVar.Value == 1 && Last(Runner).Wait == 3 && Last(Fighter).PuppetActor == 0,
             "a released puppet charges no further upkeep and refilling hunger cannot bypass cooldown");
         Tick(1146);
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         Require(Last(Fighter).PuppetActor == Runner.NetworkObjectId && Last(Runner).Wait == 5,
             "the remote owner can wear the same teammate at the custom deadline");
         Net.Disconnect(Runner.OwnerClientId);
@@ -878,5 +879,60 @@ internal static partial class Scenarios
         Tick(1193.5f);
         Require(Fighter != old && Last(Fighter).PuppetShell == Fighter.NetworkObjectId && Last(Runner).BoostUntil == 0,
             "a stale capture callback cannot release or boost the new pair with reused object IDs");
+    }
+
+    // 回归：替身被厨师抓走后，OnTick -> OnStop 只调 Puppet.Uncover 保留近 2 秒脱身加速；
+    // 换招或散场走 OnEnd -> Puppet.Release 才清掉加速。同时复核更近的第二只鼠预览与重复起手包不揭开。
+    private static void CheckPuppetGrabBoostRegression()
+    {
+        SeatPlayers(3, 3);
+        EnterLobby(Time.time + .125f);
+        StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter, Job.Scout }, ChefStyle.Listen);
+        // 第二只鼠比第一只更近，预览与起手必须选同一只最近鼠。
+        Fighter.CharacterController.transform.position = new Vector3(.5f);
+        Scout.CharacterController.transform.position = new Vector3(.1f);
+        Runner.PressTaunt();
+        Require(Last(Chef).PuppetShell == Scout.NetworkObjectId && Last(Runner).BoostUntil == 0 &&
+            (RatLab.API.Round.SituationOf(Scout) & RatLab.API.Situation.Away) != 0,
+            "preview and start agree on the nearest rat even when it is not first in RatControllers, and occupy it");
+
+        double until = Net.ServerTime.Time + 2;
+        Runner.Grab(Chef);
+        // 连续推进两拍，确保 Puppet.Tick 与 RoleRuntime.Tick (OnTick -> Stop -> OnStop) 都跑完。
+        Tick(Time.time + .0625f);
+        Tick(Time.time + .0625f);
+        double remaining = Last(Runner).BoostUntil - Net.ServerTime.Time;
+        Require(Chef.HeldRat == Scout && Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == until &&
+            remaining > 1.85 && remaining < 2.0 &&
+            (RatLab.API.Round.SituationOf(Scout) & RatLab.API.Situation.Away) == 0,
+            $"grabbing the puppeteer's shell leaves nearly 2s escape boost intact across OnTick->OnStop and releases Occupy (remaining={remaining})");
+        CheckPuppetStep(1.35f);
+
+        // 对照 OnEnd (Puppet.Release)：百变鼠在脱身加速期间轮换出傀儡师，OnEnd 必须清掉加速。
+        SeatPlayers(2, 0);
+        EnterLobby(Time.time + .125f);
+        var pool = JobDraw.Roles.Where(job => job != Job.Wildcard && JobDraw.EnabledByDefault(job)).ToList();
+        var pick = UnityEngine.Random.Pick;
+        UnityEngine.Random.Pick = (low, high) => low == 0 && high == pool.Count ? pool.IndexOf(Job.Puppeteer) : null;
+        StartRound(Time.time + .125f, new[] { Job.Wildcard, Job.None }, ChefStyle.Listen);
+        UnityEngine.Random.Pick = pick;
+        Runner.PressPuppet(Fighter.NetworkObject);
+        // 重复的带目标起手包不能触发 OnAgain 揭开伪装。
+        Runner.PressPuppet(Fighter.NetworkObject);
+        Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId,
+            "a replayed targeted RolePress cannot uncover an active rat disguise");
+        double wildcardUntil = Net.ServerTime.Time + 2;
+        Runner.Grab(Chef);
+        Tick(Time.time + .0625f);
+        double wildcardRemaining = Last(Runner).BoostUntil - Net.ServerTime.Time;
+        Require(Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == wildcardUntil &&
+            wildcardRemaining > 1.9 && wildcardRemaining < 2.0,
+            "a remote wildcard puppeteer also keeps nearly 2s escape boost after OnTick->OnStop");
+        double offset = Net.ServerTime.Offset;
+        Net.ServerTime.Offset = Last(Runner).RotationAt - Time.time;
+        Tick(Time.time);
+        Require(Last(Runner).Job != Job.Puppeteer && Last(Runner).BoostUntil == 0,
+            "rotating out of puppetry invokes OnEnd (Puppet.Release) and clears the remaining escape boost");
+        Net.ServerTime.Offset = offset;
     }
 }

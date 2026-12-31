@@ -250,9 +250,10 @@ internal static partial class Scenarios
             hud.Format("spirit.rise", "[Taunt]").Contains("[Taunt]") &&
             intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "首次死亡" : "first death"),
             "the first-death prompt names the other rat's corpse and the configured return key");
-        Require(intro.Format("job.puppeteer", "[Taunt]").Contains(chinese ? "昏迷" : "Stunned") &&
-            hud["puppet.stunned"].Contains(chinese ? "照常醒来" : "wakes normally") &&
-            hud["puppet.stunned"].Contains(chinese ? "伤势不变" : "Injuries remain") &&
+        var puppeteer = Registered("Puppeteer").Words;
+        Require(puppeteer["puppeteer.use"].Contains(chinese ? "昏迷" : "Stunned") &&
+            puppeteer["puppeteer.stunned-active"].Contains(chinese ? "照常醒来" : "wakes normally") &&
+            puppeteer["puppeteer.stunned-active"].Contains(chinese ? "伤势不变" : "Injuries remain") &&
             hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
             "the Puppeteer and the carried teammate are told that disguise preserves their injury and wake timing");
         Require(hud.Format("cage.cooldown", 17).Contains(chinese ? "17 秒" : "17s") &&
@@ -416,10 +417,12 @@ internal static partial class Scenarios
             hud.Format("meter.wait", 3).Contains(refilling) &&
             hud.Format("meter.wait", 3).Contains(chinese ? "还需 3 秒可用" : "Ready in 3s"),
             "an insufficient reserve distinguishes the delay from the time left until activation");
-        Require(settings["job.puppeteer"].Contains("35%") && intro["job.puppeteer.tip"].Contains(chinese ? "2 秒" : "2s") &&
+        var puppeteer = Registered("Puppeteer").Words;
+        Require(puppeteer["puppeteer.note"].Contains("35%") && puppeteer["puppeteer.tip"].Contains(chinese ? "2 秒" : "2s") &&
             hud["puppet.caught"].Contains(chinese ? "替身被抓" : "caught your stand-in") &&
             hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s") &&
-            hud["puppet.ally"].Contains(chinese ? "加速" : "Speed up") && hud["puppet.corpse"].Contains(chinese ? "加速" : "Speed up"),
+            puppeteer["puppeteer.ally-active"].Contains(chinese ? "加速" : "Speed up") &&
+            puppeteer["puppeteer.corpse-active"].Contains(chinese ? "加速" : "Speed up"),
             "both shell types explain the escape boost and the countdown uses remaining time");
     }
 

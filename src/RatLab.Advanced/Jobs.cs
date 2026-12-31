@@ -27,7 +27,7 @@ internal static partial class Jobs
             End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
-        RoleRuntime.Begin(assigned, styles);
+        RoleRuntime.Begin(assigned, styles, allRats: enabled == null && assigned.ContainsValue(Job.Wildcard));
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
@@ -362,8 +362,6 @@ internal static partial class Jobs
             {
                 result.Cooldown = Cooldowns.Duration(result.Job);
                 result.Wait = _cooldowns.Wait(result.Job, id, now);
-                if (result.Job == Job.Puppeteer && player is RatController puppeteer)
-                    result.BoostUntil = Puppet.BoostUntil(puppeteer);
             }
             if (result.BoostUntil > 0 && player is RatController rat &&
                 (Duel.Contains(rat) || RatStatus.CageBlocks(rat, result.Job)))
@@ -385,6 +383,13 @@ internal static partial class Jobs
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
         RoleRuntime.Write(id, ref result);
+        // 傀儡师的脱身加速独立于伪装持续：替身或原物被抓后伪装已收招，揭碗时伪装仍在继续，两处都由 Puppet 记截止时刻。
+        if (result.Job == Job.Puppeteer && player is RatController puppeteer)
+        {
+            result.BoostUntil = Puppet.BoostUntil(puppeteer);
+            if (result.BoostUntil > 0 && (Duel.Contains(puppeteer) || RatStatus.CageBlocks(puppeteer, result.Job)))
+                result.BoostUntil = 0;
+        }
         // 格斗家爆发和挣脱各自计时：被抱时给本人显示挣脱冷却与厨师免疫，松手后回到爆发冷却。
         if (result.Job == Job.Fighter && player is RatController held && held.IsHeldByChef)
         {
