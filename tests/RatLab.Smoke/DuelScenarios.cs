@@ -993,7 +993,7 @@ internal static partial class Scenarios
         Bus.Inject(3, start);
         GunRange.Objects = new[] { GunTarget(Runner), Obstruction(1.25f) };
         Bus.Inject(3, start);
-        Require(Bus.Sent.Count == before && !UiProbe.DuelRoom && Last(Chef).Wait == 0,
+        Require(Refusals(before) > 0 && !UiProbe.DuelRoom && Last(Chef).Wait == 0,
             "the host rejects old, wrong-owner, retargeted, displaced and obstructed requests for free");
         GunRange.Objects = new[] { GunTarget(Runner) };
         Bus.Inject(3, start);
@@ -1007,7 +1007,7 @@ internal static partial class Scenarios
         GunRange.Objects = new[] { GunTarget(Runner) };
         before = Bus.Sent.Count;
         Bus.Inject(3, start);
-        Require(Bus.Sent.Count == before, "the host refuses a rat more than half a meter outside the laser");
+        Require(Refusals(before) == 1, "the host refuses a rat more than half a meter outside the laser and says so");
         Runner.CharacterController.transform.position = RatHome + new Vector3(-.5f);
         GunRange.Objects = new[] { GunTarget(Runner) };
         Bus.Inject(3, start);

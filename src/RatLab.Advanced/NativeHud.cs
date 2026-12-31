@@ -437,7 +437,8 @@ internal static partial class NativeHud
         _injury.ShowText(ref bottom, rat && state.TrapMeters > 0 ? CareHint.Injury : null);
         bool waiting = chef && FieldEffects.DecoyFor(state.Actor) && RatLab.Advanced.Sentry.Holding &&
             !Recall.Pending(state.Actor);
-        _warden.ShowText(ref bottom, waiting ? BoundHint(UseControl, "sentry.take", ref _takeHint) :
+        _warden.ShowText(ref bottom, waiting ? chef.IsHoldingItem || chef.HeldRat ? Text["sentry.hands"] :
+            BoundHint(UseControl, "sentry.take", ref _takeHint) :
             rat && RatLab.Advanced.Sentry.Held(rat) ? Text["sentry.held"] : null);
 
         bool huntReady = Hunter.Synced;
@@ -552,8 +553,6 @@ internal static partial class NativeHud
         {
             _announcedRecruit = default;
             // 幽灵没有技能横幅，换身体还会清空待播文字。原版个人通知能跨过这次切换。
-            if (_pending == Text["round.mole"])
-                _pending = null;
             RatLab.API.Panel.Notify(Text["round.released"]);
         }
         if (_lastCue == Cue.MoleDown && state.Cue != Cue.MoleDown)
@@ -562,7 +561,10 @@ internal static partial class NativeHud
         {
             _announcedRecruit = recruit;
             _nextText = 0;
-            Say(mole ? Text["round.mole"] : Text["round.recruited"], 2.5f);
+            if (mole)
+                Announce(Text["round.mole"], duration: 2.5f);
+            else
+                Say(Text["round.recruited"], 2.5f);
         }
         RoleIntro.Draw(screen, state, teach);
         HudArt.Visible(_root, true);
@@ -577,8 +579,8 @@ internal static partial class NativeHud
             : CloakPhase.None;
         float active = Left(state.BoostUntil, server);
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
-        // 内鬼死亡是持续状态，没有 CueUntil。复活或换人时要立即撤掉再次策反的按键。
-        var cue = signal > 0 || state.Cue == Cue.MoleDown ? state.Cue : Cue.None;
+        // 内鬼死亡没有 CueUntil。机器厨师数完倒计时仍在追，看不见了房主才撤。
+        var cue = signal > 0 || state.Cue is Cue.MoleDown or Cue.Watched ? state.Cue : Cue.None;
         // 原版 IsInCage 会查询周围的碰撞体。技能限制、追猎和受伤提示共用一次结果。
         bool checkCage = primary && role == null && !SkillRules.CanUseInCage(state.Job);
         if (cue == Cue.Watched && !localRat)
@@ -589,8 +591,6 @@ internal static partial class NativeHud
             (knownInCage ?? localRat.IsInCage());
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
-        if (cue != Cue.Detected && _lastCue == Cue.Detected && _pending == Text["listen.detected"])
-            _pending = null;
         int heard = localRat && cue == Cue.Detected ? Mathf.CeilToInt(signal) : 0;
         bool cageBlocked = checkCage && inCage;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();

@@ -250,6 +250,11 @@ internal sealed class FieldEffects : MonoBehaviour
             NativeHud.ExileReturned(cast);
             return;
         }
+        if (cast.Kind == EffectKind.ExileFine)
+        {
+            NativeHud.Announce(Exiler.Text.Format("exile.fined", Mathf.Max(1, Mathf.RoundToInt(cast.Yaw))));
+            return;
+        }
         if (cast.Kind == EffectKind.ExileRing)
         {
             AimFx.Play(cast);
@@ -365,7 +370,7 @@ internal sealed class FieldEffects : MonoBehaviour
         if (cast.Kind == EffectKind.ThunderDrop)
         {
             if (actor && actor.IsControlled)
-                NativeHud.Say(Words.Events["thunder.chef"]);
+                NativeHud.Announce(Words.Events["thunder.chef"], urgent: true);
             else
                 NativeHud.Notify(Words.Events["thunder.team"]);
             return;

@@ -787,22 +787,13 @@ internal static partial class RoomChecks
             !loan.GetComponent<PickUpInteractable>().HeldBy && loan.BulletCountVar.Value == rounds &&
             Vector3.Distance(loan.GetComponent<Rigidbody>().position, home) < .15f);
         var runway = FlightPitchCourse.Root;
-        Check("the flight hall defaults to new handling", !Movement.PracticeClassic &&
-            HubLabel("Controls").Contains("Y"));
-        yield return HubKey(Key.Y);
-        Check("Y changes handling without rebuilding the hall", Movement.PracticeClassic &&
-            FlightPitchCourse.Root == runway && !Movement.Gliding);
         yield return HubKey(Key.R);
         Check("R rebuilds the dive pads and the gun is gone", HubPlaying && !DuelLab.Gun && Room.Dive &&
-            Movement.PracticeClassic && !runway && FlightPitchCourse.Root &&
+            !runway && FlightPitchCourse.Root &&
             Exercises.CurrentJob == Job.Glider && rat.CanControlCharacter());
-        yield return HubOpen();
-        yield return HubTool(PracticeTools.Count - 2);
-        Check("the flight tool switches back to new handling", !Movement.PracticeClassic && Room.Dive);
-        yield return HubKey(Key.Y);
 
         yield return HubSelect("northsouth");
-        Check("leaving the hall clears the stored handling", !Movement.PracticeClassic && !Room.Dive);
+        Check("leaving the hall ends the dive course", !Room.Dive);
         yield return HubKey(Key.G);
         int spot = NativeRemix.Spot;
         yield return HubKey(Key.R);

@@ -26,7 +26,7 @@ function Get-TrioSettings([string]$Path) {
     $section = ''
     foreach ($line in Get-Content -LiteralPath $Path -Encoding utf8) {
         if ($line -match '^\s*\[([^\]]+)\]\s*$') { $section = $Matches[1] }
-        elseif ($line -match '^\s*(\w+)\s*=\s*(.*?)\s*$') { $values.Add("$section/$($Matches[1])", $Matches[2]) }
+        elseif ($line -match '^\s*([\w-]+)\s*=\s*(.*?)\s*$') { $values.Add("$section/$($Matches[1])", $Matches[2]) }
     }
     return $values
 }
@@ -36,6 +36,7 @@ function Assert-TrioHostRules([string]$Scenario, [hashtable]$Settings) {
     if ($Scenario -cnotin 'Local','Cards','Props','Spirit','Angel','Care','LastDraw') { return }
     $check = if ($Settings.ContainsKey('Match/CageCheck')) { $Settings['Match/CageCheck'] } else { 'true' }
     if ($Settings['Match/Enabled'] -cne 'true' -or $Settings['Match/RandomPhone'] -cne 'false' -or
+        $Settings['Match/FastPoison'] -cne 'false' -or $Settings['Match/PoisonTraps'] -cne 'false' -or
         $Settings['Match/Tasks'] -cne ($Scenario -ceq 'Local').ToString().ToLowerInvariant() -or
         ($Scenario -ceq 'LastDraw' -and $Settings['Tarot/Angel'] -cne '5') -or
         ($Scenario -ceq 'Care' -and $Settings['Match/Traps'] -cne 'true') -or

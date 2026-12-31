@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using BepInEx.Configuration;
@@ -12,6 +13,7 @@ internal static partial class Scenarios
         StartAs(920, Job.Glider);
         CheckGlideInput();
         CheckGlidePitch();
+        CheckGlideCamera();
         CheckGuestGlide();
         CheckCagedScan();
         CheckScoutCloak();
@@ -197,6 +199,9 @@ internal static partial class Scenarios
         Require(RatLab.API.Round.Active, "a remote player's departure does not stop the match");
     }
 
+    // 平时跑动的镜头，低头 15 度，对应平飞。
+    private static readonly Vector3 LevelView = new(0, -.258819f, .965926f);
+
     // The fixture's native step models gravity and stamina, not horizontal thrust.
     // AppliedStep therefore exposes exactly what the real movement prefix added before Move.
     private static void CheckGlideInput()
@@ -206,6 +211,9 @@ internal static partial class Scenarios
         var fast = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Movement")
             .GetProperty("FastGlide", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         bool Fast() => (bool)fast.GetValue(null);
+        var camera = GameCamera.instance.transform;
+        var forward = camera.forward;
+        camera.forward = LevelView;
         Vector3 Step(float vertical = -.1f, float airborne = .3f)
         {
             Runner.Velocity = default;
@@ -216,35 +224,53 @@ internal static partial class Scenarios
             return Runner.CharacterController.AppliedStep;
         }
 
-        float air = .30f * .25f * Time.fixedDeltaTime;
-        float sprint = .42f * .70f * Time.fixedDeltaTime;
+        // 连续飞到速度稳定，返回水平速度。
+        float Cruise()
+        {
+            Runner.SimulateThrust = true;
+            Runner.CharacterController.velocity = default;
+            Runner.Airborne(.3f, -.1f);
+            for (int i = 0; i < 400; i++)
+            {
+                Runner.SprintAmountVar.Value = .5f;
+                Runner.PhysicsTick();
+            }
+            Draw();
+            Runner.SimulateThrust = false;
+            var velocity = Runner.CharacterController.velocity;
+            Require(UiProbe.Gliding && Math.Abs(velocity.y + .6f) < .01f, "level flight settles at the chosen descent");
+            return (float)Math.Sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+        }
+
         Runner.IsSprinting = false;
         jump.Held = true;
         input.Move = new Vector3(1);
         Require(Step(airborne: .2f).x == 0 && !UiProbe.Gliding, "jump grace excludes glide acceleration");
         Require(Step(.03f).x == 0 && !UiProbe.Gliding, "holding jump during ascent gives no horizontal bonus");
-        Require(Step(-.005f).x == 0 && !UiProbe.Gliding, "a slow descent does not trigger glide thrust");
-        var step = Step();
-        Require(UiProbe.Gliding && !Fast() && Almost(step.x, air) && step.z == 0 && Almost(step.y, -.012f) &&
-            Almost(Runner.SprintAmountVar.Value, .4964f), "a normal glide adds 25 percent air thrust and charges 18 percent per second");
+        Step(-.005f);
+        Require(UiProbe.Gliding, "the wing opens as soon as the rat starts falling");
+        Require(Math.Abs(Cruise() - 4.25f) < .01f && !Fast() && Almost(Runner.SprintAmountVar.Value, .4964f),
+            "level flight settles at 4.25 metres per second and charges 18 percent per second");
+        var right = Runner.CharacterController.velocity;
         input.sprintHeld = true;
-        Require(Almost(Step().x, air) && !Fast(), "holding sprint alone cannot bypass the native sprint gate");
+        Require(Math.Abs(Cruise() - 4.25f) < .01f && !Fast(), "holding sprint alone cannot bypass the native sprint gate");
         Runner.IsSprinting = true;
-        step = Step();
-        Require(Fast() && UiProbe.Gliding && Almost(step.x, sprint) && Almost(step.y, -.012f) &&
-            Almost(Runner.SprintAmountVar.Value, .4924f), "sprint glide adds 70 percent sprint thrust and pays both costs once");
-        input.Move = new Vector3(-3, 4);
-        step = Step();
-        Require(Fast() && Almost(step.x, -.6f * sprint) && Almost(step.z, .8f * sprint),
-            "diagonal steering turns the extra displacement without multiplying it");
-        input.Move = default;
-        step = Step();
-        Require(UiProbe.Gliding && !Fast() && step.x == 0 && step.z == 0 && Almost(step.y, -.012f),
-            "a directionless glide limits descent without a sprint shove");
-        input.Move = new Vector3(1);
+        Require(Math.Abs(Cruise() - 5.38f) < .01f && Fast() && Almost(Runner.SprintAmountVar.Value, .4924f),
+            "sprint glide settles at 5.38 metres per second and pays both costs once");
         input.sprintHeld = false;
-        Require(Almost(Step().x, air) && !Fast(), "releasing sprint removes the extra thrust on the same step");
+        Step();
+        Require(UiProbe.Gliding && !Fast(), "releasing sprint slows the glide on the same step");
         Runner.IsSprinting = false;
+        input.Move = new Vector3(-1);
+        Cruise();
+        var left = Runner.CharacterController.velocity;
+        Require(right.x > 2.5f && Math.Abs(left.x + right.x) < .01f && Math.Abs(left.z - right.z) < .01f,
+            "strafing settles on the view's diagonal on both sides");
+        input.Move = default;
+        Require(Math.Abs(Cruise() - 4.25f) < .01f && Runner.CharacterController.velocity.z > 4.2f,
+            "a directionless glide keeps flying where it was going");
+        input.Move = new Vector3(1);
+        Runner.CharacterController.velocity = default;
         jump.Held = false;
         Require(Step().x == 0 && !UiProbe.Gliding, "releasing jump immediately ends the glide");
         jump.Held = true;
@@ -266,6 +292,7 @@ internal static partial class Scenarios
             "being held prevents glide acceleration and spending");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         jump.Held = false;
+        camera.forward = forward;
     }
 
     private static void CheckGlidePitch()
@@ -281,9 +308,6 @@ internal static partial class Scenarios
         Runner.SprintAmountVar.Value = .8f;
         Runner.Airborne(.4f, -.06f);
         body.SimulateMovement = true;
-        camera.forward = Vector3.forward;
-        Runner.PhysicsTick();
-        Require(Almost(Runner.Velocity.y, -.6f * Time.fixedDeltaTime), "level flight keeps the ordinary sink rate");
         camera.forward = new Vector3(0, -.8f, .6f);
         // The fixture can apply thrust in world axes. Zero stick isolates the wing and its drag correction.
         Runner.SimulateThrust = true;
@@ -292,7 +316,7 @@ internal static partial class Scenarios
         Runner.Velocity = body.velocity * Time.fixedDeltaTime;
         for (int i = 0; i < 29; i++)
             Runner.PhysicsTick();
-        Require(body.velocity.z > 3f && body.velocity.y < -5f, "a dive accelerates without the ordinary sink cap");
+        Require(body.velocity.z > 4f && body.velocity.y < -3f, "a dive accelerates without the ordinary sink cap");
         float before = Runner.SprintAmountVar.Value;
         camera.forward = new Vector3(0, .6f, .8f);
         Runner.PhysicsTick();
@@ -301,25 +325,100 @@ internal static partial class Scenarios
             Runner.PhysicsTick();
         Require(body.velocity.y > 1f && Almost(Runner.SprintAmountVar.Value, before - .0036f * 14),
             "a continuous dive and climb pays once on each actual flight step");
-        camera.forward = Vector3.forward;
+        camera.forward = LevelView;
         Runner.PhysicsTick();
         Require(body.velocity.y > 0 && Almost(Runner.SprintAmountVar.Value, before - .0036f * 15),
             "looking level during the pull keeps momentum and charges for the rise");
         body.Ceiling = true;
+        body.Contact = CollisionFlags.Above;
         before = Runner.SprintAmountVar.Value;
         Runner.PhysicsTick();
         Require(Runner.Velocity.y == 0f && Runner.SprintAmountVar.Value > before,
             "a ceiling stops the pull-up without charging another glide");
         body.Ceiling = false;
+        body.Contact = CollisionFlags.None;
         camera.forward = new Vector3(0, .6f, .8f);
         Runner.Airborne(.4f, -.06f);
         Runner.Velocity.z = 15f * Time.fixedDeltaTime;
         body.velocity = default;
         Runner.PhysicsTick();
-        Require(body.velocity.y < 0f && body.velocity.z == 0f, "wall pressure cannot buy height");
+        Require(body.velocity.y < 0f && body.velocity.z < .01f, "wall pressure cannot buy height");
         body.SimulateMovement = Runner.SimulateThrust = jump.Held = false;
         (input.Move, camera.forward, body.transform.position, Runner.InFirstPersonVar.Value) = saved;
         Runner.Velocity = body.velocity = default;
+    }
+
+    private static void CheckGlideCamera()
+    {
+        var input = InputController.instance;
+        var jump = input.PlayerInput.actions["Jump"];
+        var rig = GameCamera.instance;
+        var view = rig.Cam;
+        var saved = (input.Move, rig.transform.forward, Runner.InFirstPersonVar.Value, Time.deltaTime, view.fieldOfView,
+            GameCanvas.instance.CurrentScreen, view.transform.rotation);
+        var dive = new Vector3(0, -.866f, .5f);
+        Time.deltaTime = Time.fixedDeltaTime;
+        rig.SimulateFov = true;
+        float Roll() => (view.transform.rotation * new Vector3(1)).y;
+        void Frames(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Runner.SprintAmountVar.Value = .8f;
+                Runner.PhysicsTick();
+                rig.LateUpdate();
+            }
+        }
+        void Fly(bool first, Vector3 look, int count)
+        {
+            Runner.InFirstPersonVar.Value = first;
+            Runner.CharacterController.velocity = default;
+            Runner.Airborne(.4f, -.06f);
+            jump.Held = Runner.SimulateThrust = true;
+            input.Move = default;
+            rig.transform.forward = look;
+            Frames(count);
+            Draw();
+            Require(UiProbe.Gliding, "the camera fixture is actually gliding");
+        }
+
+        GameCanvas.instance.CurrentScreen = new GameScreen();
+        Fly(first: false, LevelView, 400);
+        Require(Math.Abs(view.fieldOfView - rig.RatFov) < .05f && Math.Abs(Roll()) < .001f, "level cruise leaves the stock view alone");
+        input.Move = new Vector3(1);
+        Frames(5);
+        float right = Roll();
+        Runner.PhysicsTick();
+        Require(Roll() == 0f, "strafing is measured from an upright camera at every physics step");
+        input.Move = default;
+        Fly(first: false, LevelView, 400);
+        input.Move = new Vector3(-1);
+        Frames(5);
+        Require(right < -.01f && Math.Abs(Roll() + right) < .001f && right > -.0872f, "the camera leans into turns on both sides, never past five degrees");
+        Fly(first: false, dive, 300);
+        Require(view.fieldOfView > rig.RatFov + 8f && view.fieldOfView <= rig.RatFov + 10f, "a fast dive widens the orbit view by up to ten degrees");
+        float wide = view.fieldOfView;
+        jump.Held = false;
+        Frames(1);
+        Require(view.fieldOfView < wide && view.fieldOfView > rig.RatFov, "folding eases the view back instead of snapping");
+        Frames((int)Math.Ceiling(.2f / Time.deltaTime));
+        Require(view.fieldOfView == rig.RatFov && Roll() == 0f, "the stock view is back within a fifth of a second");
+        Fly(first: true, dive, 300);
+        Require(view.fieldOfView > rig.FirstPersonRatFov + 4.5f && view.fieldOfView <= rig.FirstPersonRatFov + 6.01f,
+            "first person widens by up to six degrees without feeding back into the stock easing");
+        GameCanvas.instance.CurrentScreen = new PauseScreen();
+        Frames(1);
+        Require(Math.Abs(view.fieldOfView - rig.FirstPersonRatFov) < .05f, "opening the menu removes the glide view on the same frame");
+        GameCanvas.instance.CurrentScreen = new GameScreen();
+        Fly(first: false, dive, 300);
+        Runner.Grab(Chef);
+        Frames(1);
+        Require(view.fieldOfView == rig.RatFov && Roll() == 0f, "being held removes the glide view on the same frame");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        rig.SimulateFov = Runner.SimulateThrust = jump.Held = false;
+        (input.Move, rig.transform.forward, Runner.InFirstPersonVar.Value, Time.deltaTime, view.fieldOfView,
+            GameCanvas.instance.CurrentScreen, view.transform.rotation) = saved;
+        Runner.Velocity = Runner.CharacterController.velocity = default;
     }
 
     private static void CheckGuestGlide()
@@ -348,8 +447,16 @@ internal static partial class Scenarios
             input.PlayerInput.actions["Jump"].Held = true;
             input.sprintHeld = Fighter.IsSprinting = true;
             Fighter.Airborne(.3f, -.1f);
-            Fighter.PhysicsTick();
-            Require(Almost(Fighter.CharacterController.AppliedStep.x, .42f * .10f * Time.fixedDeltaTime),
+            Fighter.SimulateThrust = true;
+            camera.forward = LevelView;
+            for (int i = 0; i < 400; i++)
+            {
+                Fighter.SprintAmountVar.Value = .5f;
+                Fighter.PhysicsTick();
+            }
+            Fighter.SimulateThrust = false;
+            var cruise = Fighter.CharacterController.velocity;
+            Require(Math.Abs(Math.Sqrt(cruise.x * cruise.x + cruise.z * cruise.z) - 4.54) < .01,
                 "the remote glide uses the server's opening bonuses even after a settings edit");
             camera.forward = new Vector3(0, -.8f, .6f);
             Fighter.CharacterController.velocity = new Vector3(0, -3f, 1.12f);

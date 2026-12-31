@@ -160,7 +160,7 @@ internal static class ChefChoiceHud
                 string skill = HudArt.Binding("Sprint");
                 string name = Words.StyleName(style);
                 // 开局可能还没有枪、目标或能策反的鼠，冲刺键不能直接确认这些流派。
-                HudArt.Set(_hint, skill == NativeHud.Unbound || ChefSkills.RequiresAim(style) || style == ChefStyle.Shepherd
+                HudArt.Set(_hint, skill == NativeHud.Unbound || ChefSkills.RequiresAim(style) || style is ChefStyle.Shepherd or ChefStyle.Gambler
                     ? Copy.Format("timeout", name) : Copy.Format("keep", skill, name));
             }
         }

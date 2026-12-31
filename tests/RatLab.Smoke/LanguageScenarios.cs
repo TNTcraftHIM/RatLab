@@ -351,6 +351,8 @@ internal static partial class Scenarios
             handoff.Contains("{Interact_Use}") && handoff.Contains("{key}") &&
             hud.Format("sentry.take", "[Use]").Contains("[Use]") &&
             hud["sentry.held"].Contains(chinese ? "抓住" : "caught") &&
+            hud["sentry.chasing"].Contains(chinese ? "机器厨师" : "robot chef") &&
+            hud["sentry.hands"].Contains(chinese ? "空出手" : "Free your hands") &&
             hud.Format("sentry.watched", .6).Contains(chinese ? "0.6 秒" : "0.6s") &&
             hud["hunt.silent"].Contains(chinese ? "静音" : "Silent"),
             "the Warden can take the rat by hand or return to the robot, and a silent hunt is explicit");

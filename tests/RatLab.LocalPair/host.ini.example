@@ -1,65 +1,32 @@
 [Match]
 Enabled = true
 Tasks = true
-ShuffleCables = false
-BottleWeight = false
-SafeSum = false
 SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExpandedGoals = false
 Traps = false
-Puzzles = false
 GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
 RandomPhone = true
-
-[Rats]
-Scout = true
-Glider = false
-Wildcard = false
-Wisp = false
-Trickster = false
-Fighter = false
-Medium = false
-Magician = false
-Puppeteer = false
-Tarot = false
+# Both default on. Keep the features byte at the phone and cage timing bits.
+FastPoison = false
+PoisonTraps = false
 
 [Chef]
-Listen = false
-Scarecrow = false
-Cloak = true
-Shepherd = false
-Hunter = false
-Gunslinger = false
-Exile = false
-Gambler = false
 Breath = true
 QuickCarry = true
 
-[Skills]
-GunRecallCd = 137
-GambleRange = 9
-GambleSeconds = 7
-GambleCooldown = 53
-GlideSpeed = 25
-GlideSprint = 45
-PuppetCost = 7
-PuppetDrainTenths = 13
-PuppetCd = 27
-FighterTugs = 12
-HuntSeconds = 11
-HuntSpeed = 32
-HuntPressure = 14
-
-# Roles with their own class read these. The rest still read [Rats] and [Chef].
+# All 20/20 roles read their own section (Mole is recruited and has no switch).
 [scout]
 Enabled = true
+rest = 6
 
 [glider]
 Enabled = false
+glide-speed = 25
+glide-sprint = 45
 
 [wildcard]
 Enabled = false
@@ -72,18 +39,26 @@ Enabled = false
 
 [fighter]
 Enabled = false
+escape = 12
 
 [shaman]
 Enabled = false
 
 [medium]
 Enabled = false
+rest = 0
 
+# Needs two rats, so this pair never draws him. The host still sends his numbers.
 [magician]
-Enabled = false
+Enabled = true
+cooldown = 43
+cost = 35
 
 [puppeteer]
 Enabled = false
+cost = 7
+drain = 13
+cooldown = 27
 
 [tarot]
 Enabled = false
@@ -97,18 +72,33 @@ Enabled = false
 
 [cloak]
 Enabled = true
+cooldown = 8
+enter = 15
+exit = 15
+slow = 65
+speed = 30
 
 [shepherd]
 Enabled = false
 
 [hunter]
 Enabled = false
+time = 11
+speed = 32
+pressure = 14
 
 [gunslinger]
 Enabled = false
+time = 10
+shots = 3
+stun = 15
+recall-cooldown = 137
 
 [exile]
 Enabled = false
 
 [gambler]
 Enabled = false
+range = 9
+time = 7
+cooldown = 53

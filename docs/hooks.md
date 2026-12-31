@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 核心插件的补丁注册
 
-按 **v1.0.0 成品** 的项目编入范围与 Harmony 特性静态核对，四个核心插件注册 **134 次**，对应 **1168 个外部成员引用**。API 9 次，Config 0 次，QoL 9 次，Advanced 134 次。共 83 个前缀、57 个后缀、11 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
+按 **v57 成品** 的项目编入范围与 Harmony 特性静态核对，四个核心插件注册 **134 次**，对应 **1168 个外部成员引用**。API 9 次，Config 0 次，QoL 9 次，Advanced 134 次。共 83 个前缀、57 个后缀、11 个转译器和 1 个终结器。表中「前、后」和「前、终结器」各算两次。同一原版签名即使接入多次，也只算一个目标。构建后的注册与签名仍待 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 核对。完整六插件的总数见[地图扩展接入点](#地图扩展接入点)。
 
 v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatController.MoveToCageClientRpc` 上新增 [WarpFx.Arrival](../src/RatLab.Advanced/WarpFx.cs) 后缀，原版方法总数不变。决斗的即时反馈沿用已有开火前缀。v55 的大厅与停服回调隔离沿用原事件订阅，补丁数与 v54 相同。v54 和 v55 的四个核心插件共 158 次，Advanced 144 次。
 
@@ -146,6 +146,7 @@ v53 为 157 次注册，其中 Advanced 143 次。v54 在已有的 `RatControlle
 | Advanced | GameScreen.UpdateEmoteMenu | 前 | `PropInteraction` 在披物或穿脱当帧阻止表情轮盘打开 |
 | Advanced | HatHolder.SetIndex | 前 | 只将傀儡师本次戴帽的编号换成外层鼠的编号，两人的帽子网络变量保持原值 |
 | Advanced | RatController.InFirstPerson | 后 | 临时观战时两只鼠都按傀儡师的第一人称开关处理显隐。自由镜头、结算和装扮界面沿用原版 |
+| Advanced | GameCamera.LateUpdate | 前、后 | [GlideCamera](../src/RatLab.Advanced/GlideCamera.cs) 只在本机滑翔时放宽 `Cam.fieldOfView`，并绕视线侧倾。原版第一人称从上一帧的视野角接着插值，前缀先换回没加过的值，免得逐帧叠大。原版按相机右方向算横移，所以 [Movement.Before](../src/RatLab.Advanced/Movement.cs) 在每个物理步前先摆正侧倾。不写 `RatFov` 等原版字段 |
 | Advanced | GameCamera.LateUpdate | 指令替换 | 套身时改换跟随对象。屏蔽被套者与猜碗准备阶段双方的转向输入，保留本人的语音和菜单 |
 | Advanced | GameCamera.LateUpdate | 后 | 观战、披物及交还镜头时，检查身体到最终镜位的障碍。遇阻时收回镜头并清零 `camVelo` |
 | Advanced | GameManager.CheckWinConditions | 前、后 | 前缀标记结算中并按需记下餐厅星数，后缀撤下标记并比较原版结算结果。同一批完成两项只起一次锁，星数归零时不再上锁 |

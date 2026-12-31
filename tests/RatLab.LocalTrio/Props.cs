@@ -58,9 +58,12 @@ public sealed partial class TrioProbe
         _castBowl = (ulong)Read(cast, "Actor");
         _castStart = (double)Read(cast, "Start");
         _castYaw = (float)Read(cast, "Yaw");
+        bool badYaw = RoleBook.Ported("Trickster") && _shell && !_shell.InFirstPersonVar.Value
+            ? Mathf.Abs(Mathf.DeltaAngle(_shell.FirstPersonCameraPosition.eulerAngles.y, _castYaw)) > .01f
+            : Mathf.Abs(Mathf.DeltaAngle(_firstYaw, _castYaw)) > .01f;
         _badPacket |= _bowlCasts != 1 || !Fresh || _epoch != Epoch || _castYaw is not (>= 0 and < 360) ||
             !(_castStart > 0 && _castStart <= ServerNow + .2 && ServerNow < _castStart + 3) ||
-            (Host && !Partner && (_yawRequests == 0 || Mathf.Abs(Mathf.DeltaAngle(_firstYaw, _castYaw)) > .01f));
+            (Host && !Partner && (_yawRequests == 0 || badYaw));
         if (Host)
             return;
         _badPacket |= _bowlPackets != 1 || !cast.Equals(_castPacket?.Body);
@@ -89,7 +92,14 @@ public sealed partial class TrioProbe
                 }
                 break;
             case "Numbers":
-                ReadSettings(sender, packet, ("TricksterCd", 30), ("SixDecoyTenths", 30));
+                ReadRoleSettings(sender, packet,
+                    ("Puppeteer", "cost", "PuppetCost", 5),
+                    ("Puppeteer", "drain", "PuppetDrainTenths", 10),
+                    ("Puppeteer", "cooldown", "PuppetCd", 20),
+                    ("Trickster", "cooldown", "TricksterCd", 30),
+                    ("Trickster", "boost", "SixDecoyBoostSeconds", 3),
+                    ("Trickster", "decoy", "SixDecoyTenths", 30),
+                    ("Listen", "warning", "WarningTenths", 5));
                 break;
             case "Press" when packet.Role == "Puppeteer":
                 _requests++;
@@ -107,12 +117,14 @@ public sealed partial class TrioProbe
                 break;
             case "Press" when packet.Role == "Trickster":
                 _yawRequests++;
-                // Only the heading matters. The aim is a level unit vector and there is no target.
+                // Ported Trickster sends the 3D camera forward via RoleAim.TryView; legacy sent a level vector.
                 var aim = Point("Dx", "Dy", "Dz");
                 if (_yawRequests == 1)
                     _firstYaw = Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg;
                 _badPacket |= !Host || !_shell || sender == Net.LocalClientId || sender != _shell.OwnerClientId ||
-                    packet.Epoch != _epoch || packet.Get<ulong>("TargetPlusOne") != 0 || aim.y != 0 ||
+                    packet.Epoch != _epoch || packet.Get<ulong>("TargetPlusOne") != 0 ||
+                    (!RoleBook.Ported("Trickster") && aim.y != 0) ||
+                    packet.Get<double>("At") is not (>= 0 and < double.PositiveInfinity) ||
                     aim.sqrMagnitude is not (> .999f and < 1.001f);
                 break;
             case "Effect":
@@ -121,9 +133,9 @@ public sealed partial class TrioProbe
                     _bowlPackets != 1 || Point("X", "Y", "Z").sqrMagnitude is not (>= 0 and < float.PositiveInfinity);
                 _castPacket = packet;
                 break;
-            case "Action":
+            case "Choice":
                 _badPacket |= !Host || _seatRound != 2 || sender != Game.ChefClientIdVar.Value ||
-                    packet.Epoch != Epoch || packet.Action != 4;
+                    packet.Epoch != Epoch || packet.Choice != 4;
                 break;
             case "Sight":
                 if (_retired is { } old && Game.CurrentGameState.Value == GameState.InLobby && Epoch == 0)

@@ -334,6 +334,21 @@ namespace UnityEngine
             return q;
         }
 
+        public static bool operator ==(Quaternion l, Quaternion r) =>
+            (l._pitch, l._yaw, l._roll, l._inverse) == (r._pitch, r._yaw, r._roll, r._inverse);
+        public static bool operator !=(Quaternion l, Quaternion r) => !(l == r);
+        public override bool Equals(object other) => other is Quaternion q && this == q;
+        public override int GetHashCode() => (_pitch, _yaw, _roll, _inverse).GetHashCode();
+
+        // 只有滑翔侧倾用到，等于先绕自己的视线转再套原来的朝向。
+        public static Quaternion operator *(Quaternion q, Quaternion local)
+        {
+            if (q._inverse || local._inverse || local._pitch != 0 || local._yaw != 0)
+                throw new NotSupportedException("Only a roll around the view axis can be composed.");
+            q._roll += local._roll;
+            return q;
+        }
+
         public static Vector3 operator *(Quaternion q, Vector3 v)
         {
             static Vector3 Pitch(Vector3 p, double a) => new(p.x,

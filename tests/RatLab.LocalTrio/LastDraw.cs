@@ -42,7 +42,7 @@ public sealed partial class TrioProbe
         HarmonyMethod Watch(string name) => new(typeof(TrioProbe), name);
         harmony.Patch(AccessTools.Method(typeof(InputController), nameof(InputController.GetTauntTriggered)),
             postfix: Watch(nameof(SawKey)));
-        harmony.Patch(AccessTools.Method(Advanced("Plugin"), "RequestAction"), prefix: Watch(nameof(SawRequest)));
+        harmony.Patch(AccessTools.Method(_session, "OnPress"), prefix: Watch(nameof(SawPress)));
         harmony.Patch(AccessTools.Method(Advanced("Tarot"), "LastDraw"), prefix: Watch(nameof(BeforeRoll)),
             postfix: Watch(nameof(AfterRoll)), finalizer: Watch(nameof(RestoreRandom)));
         harmony.Patch(AccessTools.Method(typeof(GameManager), nameof(GameManager.ReviveGhostRatServerRpc)),
@@ -75,14 +75,22 @@ public sealed partial class TrioProbe
     }
 
     // Count server dispatches independently of remote arrivals. The local host skips the wire.
-    private static void SawRequest(ulong sender, bool afterlife)
+    private static void SawPress(object[] __args)
     {
-        if (!Host || !afterlife)
+        if (!Host)
             return;
+        ulong sender = (ulong)__args[0];
+        object press = __args[1];
+        ulong role = (ulong)Read(press, "Role");
+        if (role != RoleBook.Key("Tarot") || (ulong)Read(press, "TargetPlusOne") != 0)
+        {
+            _badPacket = true;
+            return;
+        }
         int bytes = sender == Net.LocalClientId ? 0 : _requestBytes;
         _requests++;
         _badPacket |= sender != _sender || _requests != (_phase == "wrong" ? 1 : _phase == "draw" ? 2 : _phase == "replay" ? 3 : -1);
-        Log($"lastRequest r={_seatRound} stage={_phase} sender={sender} action=5 bytes={bytes}");
+        Log($"lastRequest r={_seatRound} stage={_phase} sender={sender} message=Press role={role:x16} bytes={bytes}");
     }
 
     // Keep the real role check, threshold comparison and settlement. Only choose a boundary input
@@ -190,18 +198,19 @@ public sealed partial class TrioProbe
                 }
                 break;
             case "Numbers":
-                ReadSettings(sender, packet);
+                ReadRoleSettings(sender, packet,
+                    ("Tarot", "cooldown", "TarotCooldown", 30),
+                    ("Listen", "warning", "WarningTenths", 5));
                 break;
-            case "Action":
-                _badPacket |= !Host || sender == Net.LocalClientId;
-                if (packet.Action == 5)
-                {
-                    _packets++;
-                    _requestBytes = packet.Bytes;
-                    _badPacket |= _phase == null || sender != _sender || packet.Epoch != _epoch;
-                }
-                else
-                    _badPacket |= !Win || sender != Game.ChefClientIdVar.Value || packet.Action != 4;
+            case "Press":
+                _packets++;
+                _requestBytes = packet.Bytes;
+                _badPacket |= !Host || sender == Net.LocalClientId || _phase == null || sender != _sender ||
+                    packet.Epoch != _epoch || !DrawsLast(packet);
+                break;
+            case "Choice":
+                _badPacket |= !Host || sender == Net.LocalClientId || !Win ||
+                    sender != Game.ChefClientIdVar.Value || packet.Choice != 4;
                 break;
             case "Card":
                 _wire++;
@@ -293,7 +302,8 @@ public sealed partial class TrioProbe
         !rat.IsControlled && !rat.HeldObject && !rat.IsHeldByChef;
 
     private static PlayerController Current() => Game.GetControlledPlayerControllerForClient(_owner);
-    private static bool Eligible => (bool)Read(_local, "Afterlife");
+    private static bool Eligible => Fresh && Job == "Tarot" &&
+        Game.GetControlledPlayerController() is GhostController && (double)Read(State, "BoostUntil") == 0;
     private static bool StableRound => Fresh && Epoch == _epoch && !_badPacket && !Paired &&
         Game.CurrentGameState.Value == GameState.InGame && Game.CurrentGameResult.Value == GameResult.None &&
         Controlled(_chef) && Controlled(_shell) && !_shell.IsStunnedOrDead() && !_chef.IsHoldingItem &&
@@ -389,10 +399,16 @@ public sealed partial class TrioProbe
         }
         else
         {
-            // Deliberately resend the real afterlife action from the wrong seat or after use.
+            // Deliberately resend the real afterlife request from the wrong seat or after use.
             // Never manufacture a sender; host dispatch and guest packets take the same path as F.
             if (Net.LocalClientId == _sender)
-                AccessTools.Method(_session, "RequestAction").Invoke(null, new object[] { (byte)5 });
+            {
+                var press = AccessTools.Constructor(Advanced("RolePress"),
+                        new[] { typeof(ulong), typeof(double), typeof(Vector3), typeof(Vector3), typeof(ulong) })
+                    .Invoke(new object[] { RoleBook.Key("Tarot"), ServerNow, Vector3.zero, Vector3.forward, 0UL });
+                var wire = Read(_session, "Wire");
+                AccessTools.Method(wire.GetType(), "Press").Invoke(wire, new[] { press });
+            }
             if (Host)
                 yield return Until("server received " + stage, () => _requests == (wrong ? 1 : 3), 3);
         }

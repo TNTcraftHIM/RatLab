@@ -1,6 +1,6 @@
-# Rat Lab v1.0.0 · Installation and first game
+# Rat Lab v57 · Installation and first game
 
-Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 1.0.0
+Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 0.0.57
 
 **Everyone in the lobby needs all six Rat Lab plugins from the same build.** Press **F8 → Players** and select a name to check that player’s versions.
 
@@ -12,7 +12,7 @@ Close the game. In Steam, browse the local files for Rat Game and find `Rat Game
 
 | Package | Manual installation |
 | --- | --- |
-| Full package (`RatLab-v1.0.0-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
+| Full package (`RatLab-v57-WithMaps.zip`) | Contains 31 files, including the loader, six plugins and license materials. Extract the whole ZIP beside `Rat Game.exe` and choose **Replace all**. Check that `winhttp.dll` sits beside the executable. Do not put the whole package in `plugins`. |
 | Nexus plugin package | Merge the Rat Lab ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
 | Thunderstore plugin package | Copy the six DLLs from the Rat Lab ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
 
@@ -86,7 +86,7 @@ In every case the team shares three revive circle uses. **Shuffle revive circle*
 
 Role and task settings are stored in `BepInEx/config/ratlab.advanced.cfg`. The two switches are saved independently. The host can turn either one off under **F8 → Match**.
 
-Roles and tasks use the network channel `ratlab.advanced.1.0.0`. Everyone needs the same build. Check **F8 → Players** for the plugin version, **1.0.0**.
+Roles and tasks use the network channel `ratlab.advanced.0.0.57`. Everyone needs the same build. Check **F8 → Players** for the plugin version, **0.0.57**.
 
 **There are three ways to reset.** **Reset** beside a role restores that role only. **Reset this tab** at the bottom restores every switch and number on the tab. **Reset everything**, under **Changes** on the **Match** tab, covers all tabs. The last two ask you to press again. You can still edit settings while their main switch is off.
 
@@ -139,7 +139,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps · Six plugins
 
-In the lobby, the host opens **F8 → Maps**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.1.0.0`.
+In the lobby, the host opens **F8 → Maps**. Use the arrows beside **Map source**. **Original restaurant** opens **Restaurant layout**. **Custom maps** goes straight to **Room map**. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.57`.
 
 ### Original restaurant
 
@@ -297,7 +297,7 @@ Most skills use **Taunt** (F or D-pad Right). A controller uses other buttons, s
   - In multiplayer the host relays the chef’s sight report. The glow fades if the chef loses sight of you, becomes fully invisible or stops sending fresh reports. Network delay may affect the timing.
   - Tap **Taunt** to see the chef through walls, even while the Phantom is invisible, and mark the nearest revealed, unfinished task. Tap again to stop. You start with 4 seconds of reserve. Each scan costs at least 1.5 seconds. With 1.5 seconds left you can scan again immediately.
   - Refilling starts 6 seconds after your last scan ends. Each 6 seconds of refilling restores 1 second of reserve. Two half-second scans leave 1 second in reserve, so you can scan again after 9 seconds. Starting from empty takes 15 seconds.
-- **Glider** — With empty hands, walk into a wall to climb and tap **Jump** to push off. Hold **Jump** while falling to glide. Look down to dive, look up or pull back to climb, and hold **Sprint** for speed. Dive to recover from a stall. Release **Jump** to fold your wings.
+- **Glider** — With empty hands, walk into a wall to climb and tap **Jump** to push off. Hold **Jump** while falling to glide. Look down to dive, look up or pull back to climb, and hold **Sprint** for speed. If you slow down, dive to regain speed. Release **Jump** to fold your wings.
 - **Wisp** — Slow down to fade. All teammates and the chef see the same visibility level. Check **Visibility** at the lower left. It is 10% at rest, 5% after 1.5 seconds, 44% when walking and 100% when sprinting or falling. Press **C** or L3 to tread quietly at half speed, with no footsteps and 16% visibility. Press it again to stop. Holding any action makes you clearer the longer it takes, from about 27% to 100%. Carried items stay visible. Detection and grabs still work.
   - While opening the cage, waking a teammate or treating injuries, your minimum visibility is the square root of rescue progress. At one quarter, you are at least 50% visible. At halfway, the minimum is about 70.7%, so the display reads at least 71%. Other timed actions such as eating or pushing a bottle reveal you immediately. When the action ends, you can fade again.
   - Fading stops while held, caged, stunned, dead, used as a Puppeteer disguise, in a container, in a pipe or in a duel. You can still struggle when conscious and held.
@@ -463,7 +463,7 @@ To try your own map, save a separate export as `Layouts/Practice.room` in the pr
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 1.0.0 of each required plugin. If only some files were updated, the plugins that don't match stay off, and `Player.log` or `LogOutput.log` names the older one. Replace all six DLLs with the same version. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.57 of each required plugin. If only some files were updated, the plugins that don't match stay off, and `Player.log` or `LogOutput.log` names the older one. Replace all six DLLs with the same version. Keep backup DLLs outside the plugins folder. If the host saw **Original roles and tasks this round**, have the named player install the same plugins. Then start again from the lobby.
 - **Map unchanged?** Check the player count, theme and plugin versions. Check **Map source**, then **Restaurant layout** or **Room map**. For **Host drawing**, verify the host’s file.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` locally before restarting. Report the problem on [GitHub Issues](https://github.com/TNTcraftHIM/RatLab/issues), or leave a comment on the page where you downloaded Rat Lab. Include the version, map, player count, whether you hosted and steps to reproduce the issue. If needed, share only the relevant log lines after removing names, account and lobby IDs, and local paths.
 - **Guides.** The [role guide](guide/roles.md) covers every rat role and chef style. The [map guide](guide/maps.md) covers every map and how to draw your own.

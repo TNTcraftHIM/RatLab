@@ -1398,8 +1398,8 @@ class CatalogueTests(unittest.TestCase):
     def test_glide_keeps_horizontal_and_sprint_acceleration_in_one_action(self):
         glide, = self.by_id["glider"]["moves"]
         sources = {a["op"]: a["source"] for a in glide["atoms"]}
-        self.assertEqual(sources["accelerate"], "src/RatLab.Advanced/Movement.cs#Glide")
-        self.assertEqual(sources["boost_sprint"], "src/RatLab.Advanced/Rules/Flight.cs#GlideStep")
+        self.assertEqual(sources["accelerate"], "src/RatLab.Advanced/Movement.cs#Soar")
+        self.assertEqual(sources["boost_sprint"], "src/RatLab.Advanced/Movement.cs#Soar")
 
     def test_cloak_hides_the_chef_and_prevents_interaction_until_visible(self):
         move, = self.by_id["cloak"]["moves"]

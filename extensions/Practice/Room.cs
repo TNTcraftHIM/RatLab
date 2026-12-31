@@ -464,8 +464,6 @@ public sealed class Room : BaseUnityPlugin
                 FlightPitchCourse.Assist();
             else if (key == Key.T)
                 FlightPitchCourse.Kitchen();
-            else if (key == Key.Y)
-                FlightPitchCourse.SwitchHandling();
             return;
         }
         if (Trial != ChefTrial.None)
@@ -832,8 +830,6 @@ public sealed class Room : BaseUnityPlugin
         if (phoneRelay && (course != Course.Layout || variant != TaskFeatures.None ||
             trial != ChefTrial.None || dive || trick != TrickMode.Original))
             return;
-        // 只有在同一节俯冲练习中重开才保留手感。离课再选时从新手感开始。
-        bool classic = dive && Dive && Movement.PracticeClassic;
         bool twoDigits = phoneRelay && PhoneRelay.TwoDigits;
         EndMap(keepTarot: course == Course.Tarot);
         if (!LegacyChecks)
@@ -845,8 +841,6 @@ public sealed class Room : BaseUnityPlugin
         if (course != Course.Branch)
             BranchLab.ForgetDrawing();
         Current = course;
-        Movement.PracticeDive = course == Course.Flight;
-        Movement.PracticeClassic = classic;
         if (course == Course.Cloak)
             Session.Style = ChefStyle.Cloak;
         Round.Id++;
@@ -1077,10 +1071,8 @@ public sealed class Room : BaseUnityPlugin
             SelfCare.Reset();
             CaughtTrap.Clear();
         }
-        if (Movement.PracticeDive)
+        if (Current == Course.Flight)
         {
-            Movement.PracticeDive = false;
-            Movement.PracticeClassic = false;
             if (Dive)
                 FlightPitchCourse.Clear();
             else

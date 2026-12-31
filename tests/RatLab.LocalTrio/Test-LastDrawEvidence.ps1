@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding(DefaultParameterSetName='Synthetic')]
 param(
     [Parameter(ParameterSetName='Replay', Mandatory)][string]$Destination,
@@ -34,16 +34,17 @@ function New-LastDrawLog([string]$Role, [string]$First, [string]$Second, [string
         $lines += 'OK three peers agree on assignments and builds'
         $lines += "lastStart r=$r altar=$altar uses=3 stars=$stars clean=True"
         $lines += "lastGhost r=$r old=$old ghost=$ghost owner=$owner job=Tarot parked=999 eligible=True"
+        $pressRole = Get-RatLabRoleKey 'Tarot'
         if ($Role -eq 'host') {
-            $lines += "lastRequest r=$r stage=wrong sender=$($clients[$mate]) action=5 bytes=$([int]($mate -ne 'host') * $RatLabWire.Action)"
+            $lines += "lastRequest r=$r stage=wrong sender=$($clients[$mate]) message=Press role=$pressRole bytes=$([int]($mate -ne 'host') * $RatLabWire.Press)"
         }
         $lines += "lastReject r=$r stage=wrong ghost=$ghost eligible=True deals=0"
         if ($Role -eq $pilot) { $lines += "lastKey r=$r stage=draw ghost=$ghost key=F count=1" }
         $linked = if ($win) { $NewBody } else { '0' }
         $card = if ($win) { 15 } else { 7 }
-        $bytes = [int]($pilot -ne 'host') * $RatLabWire.Action
+        $bytes = [int]($pilot -ne 'host') * $RatLabWire.Press
         if ($Role -eq 'host') {
-            $lines += "lastRequest r=$r stage=draw sender=$owner action=5 bytes=$bytes"
+            $lines += "lastRequest r=$r stage=draw sender=$owner message=Press role=$pressRole bytes=$bytes"
             $lines += "lastRoll r=$r ghost=$ghost chance=5 ticket=$(6-$r) card=$card reveal=15 partner=$linked sent=2 revived=$([int]$win)"
         }
         $body,$skill,$gap = if ($win) { $NewBody,'Tarot',21 } else { $ghost,'Ghost',0 }
@@ -59,7 +60,7 @@ function New-LastDrawLog([string]$Role, [string]$First, [string]$Second, [string
             $lines += "lastCard r=$r actor=$viewer seen=1 wire=$([int]($Role -ne 'host')) card=$card reveal=15 " +
                 "partner=$linked until=$r.625 face=$card flashed=$(!$win)"
         }
-        if ($Role -eq 'host') { $lines += "lastRequest r=$r stage=replay sender=$owner action=5 bytes=$bytes" }
+        if ($Role -eq 'host') { $lines += "lastRequest r=$r stage=replay sender=$owner message=Press role=$pressRole bytes=$bytes" }
         $lines += "lastReject r=$r stage=replay ghost=$ghost eligible=False deals=1"
         if ($win) {
             $ghost = 503
@@ -103,6 +104,8 @@ Test-SeatRejection host 'stage=wrong sender=\d+' 'stage=wrong sender=0' 'wrong r
 Test-SeatRejection $roles '(lastReject r=1 stage=wrong .*?)eligible=True' '${1}eligible=False' 'foreign refusal'
 Test-SeatRejection $first 'stage=draw ghost=\d+ key=F' 'stage=draw ghost=0 key=E' 'reader F'
 Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)bytes=\d+' '${1}bytes=0' 'draw request'
+Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)bytes=\d+' "`${1}bytes=$($RatLabWire.Choice)" 'draw request'
+Test-SeatRejection host '(lastRequest r=1 stage=draw .*?)role=\w+' ('${1}role=' + (Get-RatLabRoleKey 'Medium')) 'draw request'
 Test-SeatRejection host 'chance=5 ticket=5' 'chance=5 ticket=4' 'host outcome'
 Test-SeatRejection host 'chance=5 ticket=4' 'chance=2 ticket=4' 'host outcome'
 Test-SeatRejection host 'card=7 reveal=15 partner=0 sent=2' 'card=7 reveal=1 partner=0 sent=2' 'host outcome'
@@ -118,7 +121,7 @@ Test-SeatRejection $second '(lastCard r=2 .*?)until=[\d.,]+' '${1}until=0' 'Diff
 Test-SeatRejection $second '(lastCanvas r=2 .*?)heading=\w+给自己抽牌' '${1}heading=unknown给自己抽牌' 'named canvas'
 Test-SeatRejection $second '(lastCanvas r=2 .*?)vertices=\d+' '${1}vertices=0' 'Missing card artwork'
 Test-SeatRejection one '(lastCard r=2 .*?)wire=0' '${1}wire=1' 'chef privacy'
-Test-SeatRejection host '(lastRequest r=2 stage=replay .*?)action=5' '${1}action=0' 'replay request'
+Test-SeatRejection host '(lastRequest r=2 stage=replay .*?)message=Press' '${1}message=Action' 'replay request'
 Test-SeatRejection $roles '(lastReject r=1 stage=replay .*?)deals=1' '${1}deals=2' 'spent request'
 Test-SeatRejection $roles '(lastDead r=2 old=)(\d+) ghost=\d+' '${1}${2} ghost=${2}' 'Reused second ghost'
 Test-SeatRejection $second '(lastDead r=2 .*?)eligible=False' '${1}eligible=True' 'second death'

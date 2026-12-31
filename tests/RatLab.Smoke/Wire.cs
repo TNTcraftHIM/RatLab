@@ -54,6 +54,10 @@ internal static partial class Scenarios
     private static byte[] Command(byte command) =>
         BitConverter.GetBytes(_epoch).Concat(new[] { (byte)Message.Choice, command }).ToArray();
 
+    // How many refusals the host sent since a mark, or -1 if it sent anything else.
+    private static int Refusals(int from) => Bus.Sent.Skip(from).All(m => m.Bytes[4] == (byte)Message.Refuse)
+        ? Bus.Sent.Count - from : -1;
+
     private static void Request(ulong id, byte command) => Bus.Inject(id, Command(command));
 
     private static void PressChefSkill(ulong id, ChefStyle style)

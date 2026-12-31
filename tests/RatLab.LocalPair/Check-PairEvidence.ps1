@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$HostLog,
     [Parameter(Mandatory)][string]$GuestLog,
@@ -18,6 +18,7 @@ $hostRounds = @{}
 $hostPhones = @{}
 $hostPhases = @{}
 $modules = @{}
+$moved = @{}
 function Test-CloakRound([string[]]$Rows, [string]$Label, [int]$Round, [bool]$Chef, [bool]$Server) {
     foreach ($check in 'early sprint rejected 0','early sprint rejected 7','no deferred sprint on recovery') {
         Test-PairCondition (@($Rows -cmatch " OK $([regex]::Escape($check))$").Count -eq 1) "$Label missing $check"
@@ -113,13 +114,20 @@ foreach ($role in 'host','one') {
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
         "channel=ratlab\.advanced\.$([regex]::Escape($PluginVersion)) $([regex]::Escape($RatLabLayout)) " +
-        'rats=11 chefs=8 tarot=14 gambler=8 bowl=23 afterlife=5 trapEffects=13/24/25/26 plugins=' +
+        'rats=11 chefs=8 tarot=14 gambler=8 bowl=23 trapEffects=13/24/25/26 plugins=' +
         [regex]::Escape($PluginVersion) + '$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK MoveEmptyCage defaults on and respects the host opt-out$').Count -eq 1) "$role incorrect empty cage preset"
     Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK cage timing defaults on but follows the local role switch before play$').Count -eq 1) "$role incorrect cage timing preset"
-    Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK fighter default 8 and duel stun default 15 respect local presets$').Count -eq 1) "$role incorrect fighter or duel defaults"
+    Test-PairCondition (@($lines -cmatch ' round=0 t=[0-9.,]+ OK local presets differ from the host and moved settings are gone$').Count -eq 1) "$role incorrect local presets"
+    # 全部 20/20 职业已搬到职业接口。数值单独发，厨师和鼠的按键走 Press，隐行者交互显形走 Send，仅厨师候选就绪走 Choice。
+    $listed = @($lines -cmatch ' round=0 t=[0-9.,]+ ported=')
+    if ($listed.Count -ne 1) { $bad.Add("$role missing the list of ported roles"); continue }
+    $moved[$role] = ($listed[0] -split ' ported=')[1]
+    $ported = $moved[$role].Split(',')
+    $expectedPorted = 'Cloak','Exile','Fighter','Gambler','Glider','Gunslinger','Hunter','Listen','Magician','Medium','Mole','Puppeteer','Scarecrow','Scout','Shaman','Shepherd','Tarot','Trickster','Wildcard','Wisp'
+    Test-PairCondition (!@($expectedPorted | Where-Object { $_ -cnotin $ported }).Count) "$role lost a ported role"
     if ($build.Count -eq 1) { $modules[$role] = ($build[0] -split ' MVID=')[1] }
     $epochs = [Collections.Generic.HashSet[uint32]]::new()
     foreach ($round in 1..3) {
@@ -132,7 +140,16 @@ foreach ($role in 'host','one') {
         $expectedRequests = if ($isChef) { 3 } else { 0 }
         $expectedActions = if ($isHost -and -not $isChef) { 3 } else { 0 }
         $label = "$role round $round"
-        Test-PairCondition (@($roundLines -cmatch ' OK host fighter and duel settings preserve the local preset$').Count -eq 1) "$label incorrect fighter or duel preset"
+        Test-PairCondition (@($roundLines -cmatch ' OK host skill settings apply and preserve the local preset$').Count -eq 1) "$label incorrect skill preset"
+        # 房主开着的登记职业和内鬼（Recruited）才发数值。魔术师要两只鼠，这里只发数值，抽不到。
+        $sheets = [ordered]@{ cloak = '8/15/15/65/30' }
+        if ($round -eq 1 -and @($roundLines -cmatch ' picture=').Count) { $sheets.listen = '5/25/15/6/4/12/5/30' }
+        $sheets.magician = '43/35'
+        $sheets.mole = '30'
+        $sheets.scout = '4/6/6'
+        $sheetPattern = @($sheets.Keys | ForEach-Object { "${_}:$($sheets[$_])" }) -join ','
+        $sheet = @($roundLines -cmatch ' sheets=')
+        Test-PairCondition ($sheet.Count -eq 1 -and $sheet[0] -cmatch " sheets=$sheetPattern$") "$label wrong numbers for the registered roles"
         $scan = @($roundLines -cmatch ' scan reserveUs=')
         if (!$isHost -and $round -eq 2) {
             Test-PairCondition ($scan.Count -eq 1 -and
@@ -167,14 +184,29 @@ foreach ($role in 'host','one') {
         $readyReceived = [int]($isHost -and !$isChef)
         $choice = @($roundLines -cmatch ' choice readySent=')
         Test-PairCondition ($choice.Count -eq 1 -and $choice[0].EndsWith(" choice readySent=$readySent readyReceived=$readyReceived")) "$label invalid ready count"
-        $tx = @($roundLines -cmatch ' request action=')
+        $tx = @($roundLines -cmatch ' request (choice|press|send)=')
         $rx = @($roundLines -cmatch ' RX message=')
-        Test-PairCondition ($tx.Count -eq $expectedRequests + $readySent -and
-            @($tx -cmatch " request action=0 epoch=$epoch sender=$chefId valid=True$").Count -eq $expectedRequests -and
-            (!$readySent -or $tx[0].EndsWith(" request action=4 epoch=$epoch sender=$chefId valid=True"))) "$label invalid local actions"
-        Test-PairCondition ($rx.Count -eq $expectedActions + $readyReceived -and
-            @($rx -cmatch " RX message=Action action=0 bytes=$($RatLabWire.Action) epoch=$epoch sender=$chefId valid=True$").Count -eq $expectedActions -and
-            (!$readyReceived -or $rx[0].EndsWith(" RX message=Action action=4 bytes=$($RatLabWire.Action) epoch=$epoch sender=$chefId valid=True"))) "$label invalid incoming actions"
+        # 第二局客机侦察员按两次，开始和收回各一次。第一、三局客机隐行者按交互键显形，走 Send(code=1, 14 字节)。
+        $ratId = $record.rat.Split('/')[1]
+        $scans = [int]($round -eq 2) * 2
+        $scansSent = [int](!$isHost) * $scans
+        $scansReceived = [int]$isHost * $scans
+        $cloakSends = [int]($round -ne 2)
+        $cloakPresses = 3 - $cloakSends
+        $txPress = if ($isChef) { $cloakPresses } else { 0 }
+        $txSend = if ($isChef) { $cloakSends } else { 0 }
+        $rxPress = if ($isHost -and -not $isChef) { $cloakPresses } else { 0 }
+        $rxSend = if ($isHost -and -not $isChef) { $cloakSends } else { 0 }
+        Test-PairCondition ($tx.Count -eq $expectedRequests + $readySent + $scansSent -and
+            @($tx -cmatch " request press=cloak epoch=$epoch sender=$chefId valid=True$").Count -eq $txPress -and
+            @($tx -cmatch " request send=cloak code=1 epoch=$epoch sender=$chefId valid=True$").Count -eq $txSend -and
+            @($tx -cmatch " request press=scout epoch=$epoch sender=$ratId valid=True$").Count -eq $scansSent -and
+            (!$readySent -or $tx[0].EndsWith(" request choice=4 epoch=$epoch sender=$chefId valid=True"))) "$label invalid local actions"
+        Test-PairCondition ($rx.Count -eq $expectedActions + $readyReceived + $scansReceived -and
+            @($rx -cmatch " RX message=Press role=Cloak bytes=$($RatLabWire.Press) epoch=$epoch sender=$chefId valid=True$").Count -eq $rxPress -and
+            @($rx -cmatch " RX message=Send role=Cloak code=1 bytes=14 epoch=$epoch sender=$chefId valid=True$").Count -eq $rxSend -and
+            @($rx -cmatch " RX message=Press role=Scout bytes=$($RatLabWire.Press) epoch=$epoch sender=$ratId valid=True$").Count -eq $scansReceived -and
+            (!$readyReceived -or $rx[0].EndsWith(" RX message=Choice choice=4 bytes=$($RatLabWire.Choice) epoch=$epoch sender=$chefId valid=True"))) "$label invalid incoming actions"
         Test-PairCondition ($epochs.Add($epoch)) "$label reused epoch $epoch"
         Test-PairCondition ($record.host -ceq "$isHost" -and $record.job -ceq $expectedJob) "$label role mismatch"
         $layout = [uint64]$record.layout
@@ -190,11 +222,18 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { "role=$(Get-RatLabRoleKey 'Cloak') job=4 style=2" } else { "role=$(Get-RatLabRoleKey 'Scout') job=1 style=0" }
+            # 每段是职业编号、个数和数值。全部 20/20 职业已走登记段。
+            $sentRoles = if ($sheet.Count -eq 1) { ($sheet[0] -split ' sheets=')[1] } else { '' }
+            $extra = 0
+            if ($sentRoles) {
+                foreach ($one in $sentRoles.Split(',')) {
+                    $vals = ($one -split ':', 2)[1]
+                    $count = if ($vals.Length -eq 0) { 0 } else { $vals.Split('/').Count }
+                    $extra += 12 + 4 * $count
+                }
+            }
             $header = " first accepted message=State bytes=$($RatLabWire.State) epoch=$epoch sender=0 actor=$($record.actor) $wireJob " +
-                "layout=$($record.layout) cloak=0 numbers=$($RatLabWire.Numbers) " +
-                "fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 " +
-                "duel=10/3/15 exile=30/20 wisp=10 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 " +
-                "gunRecallCd=137 tarotCd=43 gamble=9/7/53 " +
+                "layout=$($record.layout) cloak=0 numbers=$($RatLabWire.Numbers + $extra) roles=$sentRoles " +
                 "gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=24 " +
                 "cageMultiplier=0"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"
@@ -214,5 +253,6 @@ foreach ($role in 'host','one') {
     }
 }
 Test-PairCondition ($modules.host -eq $modules.one) 'Different plugin IDs or native game versions'
+Test-PairCondition ($moved.host -ceq $moved.one) 'Different ported roles'
 if ($bad.Count) { throw ($bad -join [Environment]::NewLine) }
 Write-Output "Pair evidence complete for $Token"

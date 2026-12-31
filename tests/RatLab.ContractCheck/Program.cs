@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 142)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 144)
 };
 
 foreach (var item in expected)
@@ -5055,11 +5055,20 @@ static void CheckMovement(ModuleDefinition game, List<Hook> patches)
     var plugin = chef.Before.Module;
     var aero = plugin.GetType("RatLab.Advanced.GliderAero");
     var soar = rat.Before.DeclaringType.Methods.Single(m => m.Name == "Soar");
-    Require(Calls(rat.Before, aero.Methods.Single(m => m.Name == "Pitch").FullName, hasThis: false)[0].Offset <
-        Calls(rat.Before, soar.FullName, hasThis: false)[0].Offset &&
+    Require(Calls(rat.Before, soar.FullName, hasThis: false).Any() &&
         Calls(soar, "UnityEngine.Vector3 UnityEngine.CharacterController::get_velocity()")[0].Offset <
         Calls(soar, aero.Methods.Single(m => m.Name == "Step").FullName)[0].Offset,
-        "Use the glider's pitch and measured controller velocity before stepping the wing.");
+        "Feed the measured controller velocity to the wing before stepping it.");
+    // 滑翔镜头靠前缀还原、后缀叠加。原版不再每帧重设视野角或朝向时，叠加会留在镜头上。
+    const string view = "System.Void GameCamera::LateUpdate()";
+    RequireHook(patches, view, "HarmonyPrefix", "GlideCamera");
+    var rig = RequireHook(patches, view, "HarmonyPostfix", "GlideCamera").Original.Body.Instructions;
+    Require(rig.Any(i => LoadsField(i, "System.Single GameCamera::RatFov") &&
+            i.Next?.Operand is MethodReference { Name: "set_fieldOfView" }) &&
+        rig.Any(i => i.Operand is FieldReference { FullName: "UnityEngine.Transform RatController::FirstPersonCameraPosition" } &&
+            i.Next?.Operand is MethodReference { Name: "get_rotation" } &&
+            i.Next.Next?.Operand is MethodReference { Name: "set_rotation" }),
+        "The native rat camera no longer resets its view every frame. Recheck the glide camera.");
     var effects = plugin.GetType("RatLab.Advanced.FieldEffects");
     var tug = plugin.GetType("RatLab.Advanced.Tug");
     var pull = tug.Methods.Single(m => m.Name == "Try");

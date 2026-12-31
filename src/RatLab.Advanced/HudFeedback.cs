@@ -21,7 +21,8 @@ internal static partial class NativeHud
             HudArt.Visible(_callout, true);
             if (refresh)
             {
-                HudArt.Set(_warning, Text.Format("sentry.watched", Mathf.CeilToInt(signal * 10f) / 10f));
+                HudArt.Set(_warning, signal > 0f ? Text.Format("sentry.watched", Mathf.CeilToInt(signal * 10f) / 10f) :
+                    Text["sentry.chasing"]);
                 _warning.color = Coral;
             }
             _callout.localScale = Vector3.one * calloutScale;
@@ -55,7 +56,7 @@ internal static partial class NativeHud
             if (cue == Cue.Miss)
                 Say(Text["listen.miss"]);
             if (cue == Cue.Detected)
-                Say(Text["listen.detected"], Mathf.Min(1.4f, signal));
+                Announce(Text["listen.detected"], urgent: true);
             if (cue == Cue.Quiet)
                 Say(Text["listen.quiet"]);
         }
