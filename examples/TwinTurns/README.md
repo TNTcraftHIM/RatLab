@@ -27,7 +27,7 @@
 在 GitHub 打开 [Practice.room](Practice.room) 的页面，点右上角的 Download raw file 下载。先备份同名旧图。练习和联机各读一份文件。
 
 - **单人**　把图放到练习副本的 `Layouts/Practice.room`。双击 **进入练习房**，选 **拼房与自制 → 自制地图**。
-- **联机**　全员装同一版的六个插件，选餐厅真人单厨对抗。只需房主把图放到游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。大厅按 **F8 → 地图与房间**，将「地图来源」设为「自制地图」，「拼房地图」设为「房主自带图」。每局开局读取一次。
+- **联机**　全员装同一版的六个插件，选餐厅真人单厨对抗。只需房主把图放到游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。大厅按 **F8 → 地图**，将「地图来源」设为「自制地图」，「拼房地图」设为「房主自带图」。每局开局读取一次。
 
 ## English
 
@@ -54,4 +54,4 @@ Moves count cell crossings only. Jumping, using the tap and grabbing rats take e
 Open the [Practice.room](Practice.room) page on GitHub and press “Download raw file” at the top right. Back up any existing file first. Solo practice and multiplayer use separate copies.
 
 - **Solo.** Save the map as `Layouts/Practice.room` in the practice copy. Open **进入练习房** and choose **Custom maps → Your map**.
-- **Multiplayer.** Everyone needs the same version of all six plugins. Choose Restaurant Versus with one human chef. Only the host needs the file at `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder. In the lobby, open **F8 → Maps & Rooms**. Set **Map source** to **Custom maps** and **Room map** to **Host drawing**. The host reads the file at the start of each round.
+- **Multiplayer.** Everyone needs the same version of all six plugins. Choose Restaurant Versus with one human chef. Only the host needs the file at `BepInEx/config/RatLab/Layouts/Practice.room` under the game folder. In the lobby, open **F8 → Maps**. Set **Map source** to **Custom maps** and **Room map** to **Host drawing**. The host reads the file at the start of each round.

@@ -25,4 +25,4 @@ Start from a template if you can. Only finite orthogonal maps in UTF-8 work, up 
 
 For multiplayer, everyone installs the same full package. Only the host puts one Practice.room in BepInEx\config\RatLab\Layouts in the multiplayer game folder. Solo practice uses Layouts\Practice.room in the practice copy instead. Load it from the practice menu with Custom maps → Your map.
 
-Start a 2–4 player Versus game in the original restaurant, including one human chef. In the lobby, the host presses F8 and opens Maps & Rooms. Set Map source to Custom maps and Room map to Host drawing. The challenge pauses Versus roles and Task variants for that round. When you return to the restaurant, or if the map isn't accepted, your restaurant presets apply.
+Start a 2–4 player Versus game in the original restaurant, including one human chef. In the lobby, the host presses F8 and opens the Maps tab. Set Map source to Custom maps and Room map to Host drawing. The challenge pauses Versus roles and Task variants for that round. When you return to the restaurant, or if the map isn't accepted, your restaurant presets apply.
