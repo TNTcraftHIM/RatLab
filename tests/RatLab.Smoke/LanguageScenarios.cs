@@ -77,7 +77,7 @@ internal static partial class Scenarios
                 "English distinguishes the cage count, the cap and sprint immunity");
             CheckRoleIntros(intro, hud, chinese: false);
             Require(hud["action.analyze"] == "Analyze track" &&
-                intro.Format("job.trickster", "F").Contains("6 decoys") && intro["job.scout.tip"].Contains("Vigilance") &&
+                Registered("Trickster").Words["trickster.use"].Contains("6 decoys") && intro["job.scout.tip"].Contains("Vigilance") &&
                 intro.Format("job.scout", "F").Contains("nearest task"),
                 "English names track analysis, six decoys and both scout abilities");
             float warning = Tuning.Defaults.WarningTenths / 10f;
@@ -113,7 +113,7 @@ internal static partial class Scenarios
                 "Chinese hunt captions explain the current cost and show the actual number of prisoners");
             CheckRoleIntros(intro, hud, chinese: true);
             Require(hud["action.analyze"] == "分析脚印" &&
-                intro.Format("job.trickster", "F").Contains("6 只分身") && intro["job.scout.tip"].Contains("警觉") &&
+                Registered("Trickster").Words["trickster.use"].Contains("6 只分身") && intro["job.scout.tip"].Contains("警觉") &&
                 intro.Format("job.scout", "F").Contains("最近的任务"),
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
             Require(hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
@@ -372,11 +372,13 @@ internal static partial class Scenarios
                 "the lesson and held hints distinguish a normal tug from temporary escape immunity on either binding");
             string escape = hud.Format("struggle.escape", key, 7);
             string finish = hud.Format("struggle.finish", key, 12);
-            string swap = hud.Format("swap.held", key, 17);
-            Require(escape.Contains(key) && escape.Contains("7") && finish.Contains(key) && finish.Contains("12") &&
-                swap.Contains(key) && swap.Contains("17%") && intro["job.magician.tip"].Contains(chinese ? "挣扎" : "struggle"),
-                "the held instructions preserve the actual key, remaining presses and alternate swap cost");
+            Require(escape.Contains(key) && escape.Contains("7") && finish.Contains(key) && finish.Contains("12"),
+                "the held instructions preserve the actual key and the remaining presses");
         }
+        var magician = Registered("Magician").Words;
+        Require(magician["magician.held"].Contains("{key}") && magician["magician.held"].Contains("{cost}%") &&
+            magician["magician.tip"].Contains(chinese ? "挣扎" : "struggle"),
+            "a held magician reads the swap key, its cost and what happens when the swap fails");
         Require(hud["binding.taunt-missing"].Contains(chinese ? "绑定嘲讽键" : "Taunt is unbound") &&
             hud.Format("struggle.tug", hud["binding.taunt"], 10).Contains(chinese ? "两次 嘲讽键" : "Taunt twice"),
             "unbound and oversized taunt bindings have distinct localized fallbacks");

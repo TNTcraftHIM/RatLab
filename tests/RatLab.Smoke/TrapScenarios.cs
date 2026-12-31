@@ -445,7 +445,7 @@ internal static partial class Scenarios
         Tick(Time.time + .25f);
         Runner.RatStateVar.Value = RatController.RatState.Normal;
         Require(UiProbe.Held(Runner), "a fresh hit can hold the same injured body again");
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner) is { Job: Job.Fighter, BoostUntil: 0, Wait: 0, Struggle: 0 },
             "a Brawler waking in a trap cannot trigger a burst or spend cooldown");
         for (int i = 0; i < 4; i++)
@@ -459,7 +459,7 @@ internal static partial class Scenarios
         Require(!UiProbe.Held(Runner) && !UiProbe.Locked(trap) && UiProbe.TrapRemaining(Runner) == 12,
             "a local four-direction escape also leaves the injury for treatment");
         Tick(Time.time + .125f);
-        Runner.TauntServerRpc();
+        Runner.PressTaunt();
         Require(Last(Runner).BoostUntil > Time.time && Last(Runner).TrapMeters == 12,
             "the injured Brawler can burst again once free");
     }

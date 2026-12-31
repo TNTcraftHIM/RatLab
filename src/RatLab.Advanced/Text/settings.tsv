@@ -60,8 +60,6 @@ chef.draw	开局最多三选一，超时选第一种。牧羊人至少要有 3 �
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 job.fighter	爆发时冲刺不耗体力。被抱时连按技能键挣脱，成功后厨师短暂眩晕。爆发和挣脱各自冷却。	Sprinting is free during Burst. While held, keep tapping Skill to break free and briefly stun the chef. Burst and Escape have separate cooldowns.
 job.puppeteer	空手瞄准物品披上，期间不能互动。扮队友、内鬼或鼠尸仍可互动。厨师拿走原物、抓替身或揭碗时加速 35%，持续 2 秒。主动解除不加速。	Aim empty-handed to wear an item or mimic a teammate, Mole or corpse. Item form blocks interactions. Gain 35% speed for 2s if the chef takes your item, stand-in or bowl, not if you drop it yourself.
-job.scout	隔墙看厨师真身和最近已揭晓任务。至少扣 1.5 秒，剩 1.5 秒可再开。等待 0 秒则收起即回充。	See the real chef and nearest revealed task through walls. Costs at least 1.5s, reuse at 1.5s. With a 0s delay, refilling starts when you stop.
-job.scout.alert	警觉 · 真人厨师看见你时，屏幕朝他的一侧发亮。完全隐身时须主动侦察才能看见。	Vigilance · The screen edge toward a chef player glows when they see you. Only scans reveal a cloaked chef.
 job.glider	空手下落时按住跳跃滑翔，松开收翼。平视滑行，冲刺加速，抬头或后拉升高。失速时低头俯冲。	While falling empty-handed, hold Jump to glide. Release to fold. Sprint to accelerate. Look up or pull back to climb. Dive to end a stall.
 job.glider.wall	空手向墙走可爬墙，跳跃蹬开。	Walk into a wall empty-handed to climb. Jump to kick off.
 job.wildcard	定时换技能，可能轮空。各技能保留冷却和储备。	Skills rotate, sometimes to a blank. Each keeps its cooldown and charge.
@@ -129,9 +127,6 @@ skill.kick-cost	蹬墙耗体（%）	Wall kick cost (%)
 skill.mask-cost	伪装消耗饱食度（%）	Disguise cost (%)
 skill.mask-drain	维持伪装（%/秒）	Fullness drain (%/s)
 skill.puppet-cd	伪装冷却（秒）	Disguise cooldown (s)
-skill.scan	侦察储备（秒）	Scan reserve (s)
-skill.scan-rest	侦察回充等待（秒）	Scan refill delay (s)
-skill.scan-refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
 skill.spirit	离体储备（秒）	Spirit reserve (s)
 skill.spirit-rest	离体回充等待（秒）	Spirit refill delay (s)
 skill.spirit-refill	每补回 1 秒需时（秒）	Time to refill 1s (s)
