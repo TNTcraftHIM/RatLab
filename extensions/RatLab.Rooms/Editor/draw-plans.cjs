@@ -1,11 +1,14 @@
 "use strict";
-// Node.js 20+。让编辑器照平常那样画出五张样例，存成手册里的平面图。加 --check 只核对，不写文件。
+// Node.js 20+。让编辑器照平常那样画出五张样例和双折，存成手册和示例页里的平面图。加 --check 只核对，不写文件。
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "room-editor.html"), "utf8");
 const [model, view] = [...html.matchAll(/<script id="\w+">([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const out = path.join(__dirname, "../../../docs/guide/maps");
+// 双折不在编辑器的样例里，图纸从它自己的文件夹读。
+const twin = path.join(__dirname, "../../../examples/TwinTurns");
+const twinRoom = fs.readFileSync(path.join(twin, "Practice.room"), "utf8");
 // 边距放得下编辑器画在框外的行列号。
 const box = {left:40, top:42, right:18, bottom:18, width:600, height:400};
 
@@ -17,8 +20,9 @@ function mount(key, language) {
   const document = {getElementById:id => nodes[id] ??= node(), createElement:node, body:node(), documentElement:node(),
     querySelectorAll:() => [], addEventListener(){}};
   for (const id of ["bell","sink","targets"]) nodes[id] = Object.assign(node(), {children:[node(),node(),node()]});
-  return vm.runInNewContext(`${model}\n${view}\n({map:el("map").innerHTML, name:say("map.${key}"), keys:[...examples.keys()]})`,
-    {document,TextEncoder,TextDecoder,location:{hash:"#" + key},navigator:{language},setTimeout(){}});
+  const open = key === "TwinTurns" ? `copy["map.TwinTurns"] = ["双折","Twin Turns"]; load(parseRoom(twinRoom), ["source.host",["map.TwinTurns"]]);` : "";
+  return vm.runInNewContext(`${model}\n${view}\n${open}\n({map:el("map").innerHTML, name:say("map.${key}"), keys:[...examples.keys()]})`,
+    {document,twinRoom,TextEncoder,TextDecoder,location:{hash:"#" + key},navigator:{language},setTimeout(){}});
 }
 
 // 图片单独打开时读不到网页的颜色变量和图标，一起写进文件。
@@ -37,13 +41,14 @@ function standalone({map, name}) {
 
 const stale = [];
 if (process.argv[2] !== "--check") fs.mkdirSync(out, {recursive:true});
-for (const key of mount("Quayside", "en").keys)
+for (const key of [...mount("Quayside", "en").keys, "TwinTurns"])
   for (const [language, suffix] of [["en",""],["zh-CN",".zh-CN"]]) {
-    const file = path.join(out, key + suffix + ".svg"), svg = standalone(mount(key, language));
+    const file = key === "TwinTurns" ? path.join(twin, "plan" + suffix + ".svg") : path.join(out, key + suffix + ".svg");
+    const svg = standalone(mount(key, language));
     if (process.argv[2] !== "--check") fs.writeFileSync(file, svg);
     else if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== svg) stale.push(path.basename(file));
   }
 if (stale.length) {
   console.error("平面图和编辑器对不上：" + stale.join("、") + "。运行 node extensions/RatLab.Rooms/Editor/draw-plans.cjs 重画。");
   process.exitCode = 1;
-} else console.log("五张自制地图的平面图与编辑器一致。");
+} else console.log("六张自制地图的平面图与编辑器一致。");

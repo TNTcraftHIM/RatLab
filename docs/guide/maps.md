@@ -115,4 +115,4 @@ No code needed.
 
 A finished `.room` file under any other name works the same way. Rename it to `Practice.room` first. Your friends don't need to download anything.
 
-[Make a map](../modding.en.md#4-make-a-map) walks you through it. [Twin Turns](../../examples/TwinTurns) and [Cage Fork](../../examples/CageFork/README.md) are finished maps you can start from.
+[Make a map](../modding.en.md#4-make-a-map) walks you through it. [Twin Turns](../../examples/TwinTurns/README.md) and [Cage Fork](../../examples/CageFork/README.md) are finished maps you can start from.

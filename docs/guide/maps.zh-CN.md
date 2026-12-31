@@ -115,4 +115,4 @@
 
 别人做好的 `.room` 文件也这样用，先把文件名改成 `Practice.room`。朋友不用下载。
 
-照着[做一张地图](../modding.md#4-做一张地图)一步步来。想从成品改起，拿[双折](../../examples/TwinTurns)或[笼边岔路](../../examples/CageFork/README.md)。
+照着[做一张地图](../modding.md#4-做一张地图)一步步来。想从成品改起，拿[双折](../../examples/TwinTurns/README.md)或[笼边岔路](../../examples/CageFork/README.md)。

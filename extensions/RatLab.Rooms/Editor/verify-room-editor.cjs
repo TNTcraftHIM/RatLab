@@ -288,7 +288,8 @@ for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in
 for (const [file, ...columns] of [["room-editor.html",1,2],["Tiled/README.md",1,2],["Workshop/README.md",1],
     ["Workshop/start.html.in",1,2],["Workshop/start.txt",1],["Workshop/start.en.txt",2],["Workshop/tiled.txt",1],
     ["Workshop/tiled.en.txt",2],["Workshop/twin.html.in",1,2],
-    ["../../../examples/TwinTurns/index.html",1,2],["../../../examples/CageFork/README.md",1,2]]) {
+    ["../../../examples/TwinTurns/index.html",1,2],["../../../examples/TwinTurns/README.md",1,2],
+    ["../../../examples/CageFork/README.md",1,2]]) {
   const copy = fs.readFileSync(path.join(__dirname,file),"utf8").replaceAll("&amp;","&");
   for (const column of columns) followsMenu(copy,column,file);
   assert.doesNotMatch(copy,/对局类型|自定义地图挑战|任务增强|原版地图增强|Match type|Custom map challenge|task enhancements/i,file+" 仍有旧菜单名");

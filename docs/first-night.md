@@ -405,7 +405,7 @@ v44 已有下列七张图。15 号洗杯后廊在 v45 加入，见[选图步骤]
 
 ## 用自己的地图开局
 
-想直接玩，选源码里的[双折](../examples/TwinTurns/index.html)或[笼边岔路](../examples/CageFork/README.md)，拿到 `Practice.room` 后从第 3 步开始。两张示例都需另取文件。「笼边岔路」从 E4 水槽到 F1 服务铃，贴着 F3 鼠笼走只要四步，向西绕开鼠笼要八步。
+想直接玩，打开[双折](../examples/TwinTurns/README.md)或[笼边岔路](../examples/CageFork/README.md)，照那一页下载 `Practice.room`，再从第 3 步开始。「笼边岔路」从 E4 水槽到 F1 服务铃，贴着 F3 鼠笼走只要四步，向西绕开鼠笼要八步。
 
 1. 用浏览器打开单独收到的 `room-editor.html`，或打开[仓库中的地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)。可以从样例改起，也可导入符合[模板](../extensions/RatLab.Rooms/Editor/Tiled/README.md)的 Tiled `.tmj`。
 2. 在 6×4 格上画八间三格房，安排门、墙和鼠洞。鼠窝在 A2，鼠笼在 F3。服务铃可选 E1 或 F1，水槽可选 D4 或 E4。两项任务的完成条件固定。检查鼠路和厨师送笼路线，点「导出 Practice.room」。
