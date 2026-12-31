@@ -15,6 +15,7 @@ gunslinger.recall-wait	召回冷却 {0} 秒	Recall in {0}s
 gunslinger.aim	发激光，沾到鼠就决斗，枪里没子弹也行	Fire a laser. Any rat it touches is pulled into a duel, even with an empty gun.
 gunslinger.recall	枪没人拿着才能召回 · 冷却 {recall-cooldown} 秒	Recall works only if no one holds the gun · {recall-cooldown}s cooldown
 gunslinger.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
+gunslinger.slipped	射中了，但没拉进来，马上能再试	Hit, but the rat slipped away. Try again now.
 gunslinger.recall-held	枪被人拿着，放下才能召回	Gun in use. Recall it later.
 gunslinger.active	决斗 · {0:F1} 秒 · 剩 {1} 发	Duel · {0:F1}s · Ammo {1}
 gunslinger.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.

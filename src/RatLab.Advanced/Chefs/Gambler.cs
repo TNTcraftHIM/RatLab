@@ -40,6 +40,7 @@ internal sealed class Gambler : RoleLogic
 
     protected override void OnEnd() => Gamble.Reset();
 
+    internal void Nobody() => Refuse("gambler.nobody");
     internal void Pull(PlayerController player) => Occupy(player);
     internal void Return(PlayerController player) => Release(player);
 }

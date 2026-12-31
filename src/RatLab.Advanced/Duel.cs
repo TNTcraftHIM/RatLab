@@ -76,7 +76,10 @@ internal static class Duel
         _chef = null;
         _rat = null;
         if (!chef || !chef.IsSpawned || !DuelAim.Eligible(rat, chef) || !DuelGuard.CanEnter(chef, rat))
+        {
+            _role.Slipped();
             return false;
+        }
 
         var start = chef.CharacterController.transform;
         var target = rat.CharacterController.transform.position;

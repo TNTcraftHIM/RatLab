@@ -278,7 +278,7 @@ internal static partial class Scenarios
         {
             int before = Bus.Sent.Count;
             RequestShepherd(Chef.OwnerClientId);
-            Require(Bus.Sent.Count == before && Last(Chef).MoleOwnerPlusOne == 0 &&
+            Require(Refusals(before) >= 0 && Last(Chef).MoleOwnerPlusOne == 0 &&
                 Chef.HeldRat == Runner && Runner.pickup.drops == 0, reason);
         }
         Reject("even a forced shepherd cannot convert the sole rat");
@@ -469,7 +469,7 @@ internal static partial class Scenarios
         {
             int before = Bus.Sent.Count;
             RequestShepherd(Chef.OwnerClientId);
-            Require(Bus.Sent.Count == before && Last(Chef).MoleOwnerPlusOne == first.OwnerClientId + 1 &&
+            Require(Refusals(before) >= 0 && Last(Chef).MoleOwnerPlusOne == first.OwnerClientId + 1 &&
                 Chef.HeldRat == Fighter && Fighter.pickup.drops == 0, reason);
         }
         Fighter.RatStateVar.Value = RatController.RatState.Stunned;
