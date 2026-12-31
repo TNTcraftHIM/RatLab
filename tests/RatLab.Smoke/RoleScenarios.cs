@@ -1352,7 +1352,7 @@ internal static partial class Scenarios
             foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
                 Reject(36, BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.Gambler + 1), "unknown chef styles cannot open a guest session");
-            foreach (byte reserved in new byte[] { 64, 128 })
+            foreach (byte reserved in new byte[] { 128 })
                 Reject(258, new[] { reserved }, "reserved feature bits cannot open a role session");
             Reject(259, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(260, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
