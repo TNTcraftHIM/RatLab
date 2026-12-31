@@ -21,7 +21,7 @@ internal static partial class Scenarios
         if (_config != null)
         {
             var config = new TextTable(_config.GetType(), "config");
-            Require(config["note.title"] == "Mod settings" && config.Format("note.open", "Y").Contains("[ Y ]") &&
+            Require(config["board.title"] == "Mod settings" && config.Format("note.open", "Y").Contains("[ Y ]") &&
                 config.Format("note.open", "Y").Contains("F8"), "the lobby shortcut shows both the actual binding and F8");
         }
         if (_qol != null)
