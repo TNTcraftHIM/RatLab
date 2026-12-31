@@ -22,8 +22,16 @@ internal static partial class Puppet
     public static bool IsActor(RatController rat) => Active && Actor == rat;
     public static bool IsShell(RatController rat) => Active && Shell == rat;
 
-    private static float Cost => Tuning.Current.PuppetCost / 100f;
+    internal static float Cost => RoleRuntime.Number(Job.Puppeteer, Puppeteer.Cost) / 100f;
+    internal static float DrainPerSecond => RoleRuntime.Number(Job.Puppeteer, Puppeteer.Drain) / 100f;
     public static bool CanPay(float hunger) => hunger > Cost;
+
+    // RoleView 和房主的按键都从同一套候选中取物品或身体。
+    internal static NetworkObject PreviewObject(RatController rat)
+    {
+        var shell = FindTarget(rat, preview: true, out var item);
+        return item ? item.NetworkObject : shell ? shell.NetworkObject : null;
+    }
 
     private static bool Available(RatController rat, bool shell, bool paired = false)
     {
@@ -68,20 +76,13 @@ internal static partial class Puppet
         return prop || shell;
     }
 
-    private static RatController FindTarget(RatController rat, bool preview, out PickUpInteractable item,
-        PuppetRequest? request = null)
+    private static RatController FindTarget(RatController rat, bool preview, out PickUpInteractable item)
     {
         item = null;
         if (!ReferenceEquals(Actor, null) || !ReferenceEquals(PropActor, null) || !rat ||
             !rat.IsSpawned || !rat.CharacterController || !CanPay(rat.HungerAmountVar.Value) ||
             rat.HeldObject || !GameManager.instance)
             return null;
-        // 原版先处理 F 再更新准星。已选物品失效时不能把这次按键转给身边的队友。
-        if (request is PuppetRequest remote)
-        {
-            item = ResolveProp(rat, remote);
-            return null;
-        }
         if (rat.IsControlled && FindProp(rat, preview, out item))
             return null;
 
@@ -113,26 +114,32 @@ internal static partial class Puppet
             var rescue = other.GetComponentInChildren<RatReviveInteractable>();
             if ((rescue && rescue.IsTimingVar.Value) || RatStatus.Interacting(other, actions))
                 continue;
-            if (preview)
-                return other;
             nearest = other;
             best = distance;
         }
         return nearest;
     }
 
-    public static bool TryStart(RatController rat, PuppetRequest? request = null)
+    public static bool TryStart(RatController rat, NetworkObject target, Vector3 eye, Vector3 aim)
     {
-        if (!rat || !rat.IsServer)
+        if (!rat || !rat.IsServer || !target)
             return false;
-        var nearest = FindTarget(rat, preview: false, out var item, request);
+        var item = target.GetComponent<PickUpInteractable>() ?? target.GetComponentInChildren<PickUpInteractable>();
         if (item)
         {
-            if (!WearProp(rat, item))
+            // 房主本机允许第三人称脚边重叠候选，客机用按下时的鼠眼射线复核。
+            bool valid = rat.IsControlled
+                ? FindProp(rat, preview: false, out var local) && local == item
+                : ResolveProp(rat, item, eye, aim);
+            if (!valid || !WearProp(rat, item))
                 return false;
             Pay(rat);
             return true;
         }
+        if (!target.GetComponent<RatController>() && !target.GetComponentInChildren<RatController>())
+            return false;
+        // 鼠替身按房主当帧距离和读条状态取最近的可用队友，不能因客机预览滞后一帧或读条尚未登记而漏掉次近队友。
+        var nearest = FindTarget(rat, preview: false, out _);
         if (!nearest || !RatStatus.DropForMove(nearest))
             return false;
 
@@ -207,7 +214,7 @@ internal static partial class Puppet
 
     private static bool Drain(RatController rat)
     {
-        float left = rat.HungerAmountVar.Value - Tuning.Current.PuppetDrainTenths / 1000f * Time.deltaTime;
+        float left = rat.HungerAmountVar.Value - DrainPerSecond * Time.deltaTime;
         rat.HungerAmountVar.Value = Mathf.Max(0f, left);
         return left <= 0f && Release();
     }

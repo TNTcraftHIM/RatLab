@@ -97,7 +97,6 @@ public partial class SessionTests : IDisposable
         Plugin.ReportRequests.Clear();
         Plugin.ExileRequests.Clear();
         Plugin.GambleReadyRequests.Clear();
-        Plugin.PuppetRequests.Clear();
         GambleView.Received.Clear();
         Tarot.Received.Clear();
         Jobs.EndedStruggles.Clear();

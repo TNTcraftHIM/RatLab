@@ -48,7 +48,7 @@ internal static partial class NativeHud
     private static GameMessageElement _puppetNotice;
     private static Cue _lastCue;
     private static CloakPhase _lastCloak;
-    private static bool _cooling, _carrying;
+    private static bool _cooling;
     private static string _pending, _language;
     private static readonly Color Amber = new Color32(255, 201, 72, 255);
     private static readonly Color Speed = new Color32(129, 232, 148, 255);
@@ -236,7 +236,7 @@ internal static partial class NativeHud
         _lastSequence = _heardSequence = 0;
         _lastCue = Cue.None;
         _lastCloak = CloakPhase.None;
-        _cooling = _carrying = false;
+        _cooling = false;
         _until = _denied = _pop = _nextText = 0;
         _pending = null;
         RoleIntro.Hide();
@@ -485,7 +485,6 @@ internal static partial class NativeHud
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool watching = roles && !dead && actor is RatController shell && PuppetView.Watching(shell);
         bool playing = roles && !dead && !watching;
-        var puppet = playing && state.Job == Job.Puppeteer ? actor as RatController : null;
         bool mole = playing && state.Job == Job.Mole;
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
@@ -662,15 +661,6 @@ internal static partial class NativeHud
             Pulse(ready: !cooling && !cageBlocked && !early);
         }
         _cooledAt = now + state.Wait;
-        bool carrying = puppet && Puppet.IsActor(puppet);
-        if (puppet && Puppet.IsPropActor(puppet))
-        {
-            if (!_carrying)
-                PropHint.ClearPrevious(screen);
-            carrying = true;
-        }
-        if (puppet && _carrying && !carrying && puppet.HungerAmountVar.Value <= 0 && !winding && now >= _until)
-            Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
         bool busy = actor is ChefController chefActor ? chefActor.IsHoldingItem :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
@@ -690,7 +680,7 @@ internal static partial class NativeHud
         var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, LocalView.OrdinaryHalf,
             state.EscapeLock > 0, hunting, following, canAnalyze, state.HuntTier, cue, unavailable, interacting, jumpUntil,
             tug ? HudArt.Binding("Taunt", pathOnly: true) : null);
-        bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak || carrying != _carrying;
+        bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak;
         // 和房主采用相同的先后：被抱时也能放的技能先试，此刻放不成才写怎么挣扎。一次按键不能提示两个动作。
         bool struggling = tug && (role == null || !RoleGate.TakesTug(role) || cooling || RoleRuntime.View.BlockedBy != null);
         if (struggling)
@@ -706,7 +696,6 @@ internal static partial class NativeHud
                 _primary.Icon(state);
             _lastSkill = skill;
             _lastCloak = cloak;
-            _carrying = carrying;
             _nextText = now + .07f;
         }
         if (breath && cloak != CloakPhase.None)
@@ -735,12 +724,16 @@ internal static partial class NativeHud
             Feedback(state, chef, cue, signal, refresh, calloutScale);
         _result.ShowText(ref top, now < _until ? _pending : null);
         PlaceRoot(screen, view, area, chef, ghost, top);
+        // 傀儡师的 BoostUntil 给脱身加速和效果栏，技能条是否正在生效看当前是否披着伪装。
+        float roleActive = state.Job == Job.Puppeteer
+            ? localRat && (Puppet.IsActor(localRat) || Puppet.IsPropActor(localRat)) ? float.PositiveInfinity : 0f
+            : active;
         if (struggling)
         {
             // 普通鼠没有技能条，有些被动职业保留自己的条。被抱时的操作说明都要写。
             bool own = OwnBar(role);
             if (own)
-                DrawRole(role, actor, state, active, wait, refresh);
+                DrawRole(role, actor, state, roleActive, wait, refresh);
             DrawHeld(state, primary && !own, wait, age, refresh);
             return;
         }
@@ -795,7 +788,7 @@ internal static partial class NativeHud
         }
         if (role != null)
         {
-            DrawRole(role, actor, state, active, wait, refresh);
+            DrawRole(role, actor, state, roleActive, wait, refresh);
             return;
         }
         if (cageBlocked)
@@ -808,8 +801,6 @@ internal static partial class NativeHud
         }
         // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
         float ratio = state.Cooldown > 0f ? 1f - wait / state.Cooldown : 1f;
-        if (puppet && (carrying || !cooling))
-            ratio = puppet.HungerAmountVar.Value;
         if (charged)
             ratio = (active > 0 ? active : state.Energy) / Balance.SpiritSeconds;
         if (grip > 0f)
@@ -825,11 +816,6 @@ internal static partial class NativeHud
         if (refresh)
         {
             string value = cooling ? Text.Format("meter.cooldown", Mathf.Max(1, Mathf.CeilToInt(wait))) : Text["meter.ready"];
-            if (puppet)
-            {
-                DrawPuppet(puppet, carrying, cooling, active > 0, value);
-                return;
-            }
             string key = control == null ? HudArt.Binding(chef ? "Sprint" : ghost ? "Taunt" : "Jump") : null;
             if (active > 0f)
                 value = Text.Format(ghost ? "meter.spirit" : "meter.remaining", active);
@@ -1066,54 +1052,6 @@ internal static partial class NativeHud
         _primary.Label(Words.JobName(state.Job), value, null);
     }
 
-    private static void DrawPuppet(RatController rat, bool carrying, bool cooling, bool boosted, string value)
-    {
-        var tuning = Tuning.Current;
-        bool target = false;
-        string action = null;
-        string hint = "";
-        if (carrying)
-        {
-            // 这时 F 仍可解除伪装。不要把下一次发动的倒计时显示成剩余时长。
-            bool prop = Puppet.IsPropActor(rat);
-            action = Text[prop ? "action.drop-item" : "action.drop-disguise"];
-            hint = prop ? Text["puppet.item-active"] : Puppet.Shell.RatStateVar.Value switch
-            {
-                RatController.RatState.Dead => Text["puppet.corpse"],
-                RatController.RatState.Stunned => Text["puppet.stunned"],
-                _ => Text["puppet.ally"]
-            };
-        }
-        else if (!cooling)
-        {
-            var blocked = Blocked(rat, Job.Puppeteer);
-            // 和技能文案一起刷新。没有可套身的目标时，F 仍显示原版嘲讽。
-            if (blocked.Status != null)
-            {
-                value = blocked.Status;
-                hint = blocked.Hint ?? "";
-            }
-            else
-            {
-                target = Puppet.PreviewTarget(rat, out bool prop);
-                if (target)
-                    action = Text[prop ? "action.wear-item" : "action.disguise"];
-                else
-                    value = Text["puppet.no-target"];
-                string detail = !target ? "puppet.aim" : prop ? "puppet.item-ready" : "puppet.ready";
-                hint = Text.Format("puppet.cost", tuning.PuppetCost, Text[detail]);
-            }
-        }
-        if (rat.EnteredObject is RatEnterable bowl && bowl && bowl.EnteredBy == rat)
-            hint = Text.Format("puppet.bowl", Balance.PuppetBoostSeconds);
-        if (carrying)
-            hint = Text.Format("puppet.drain", tuning.PuppetDrainTenths / 10f, hint);
-        string key = ActionPrompt("Taunt", action);
-        _primary.Tint(SkillColor(target && key != Unbound, carrying || boosted));
-        _primary.Label(Words.JobName(Job.Puppeteer), action ?? value, key);
-        HudArt.Set(_hint, hint);
-    }
-
     internal static void ShepherdJumped(bool success)
     {
         _nextText = 0;
@@ -1213,10 +1151,8 @@ internal static partial class NativeHud
             return (Text["blocked.held"], Text["blocked.held-hint"]);
         if (rat.GetCurrentTeleport() || rat.EnteredObject)
             return (Text["blocked.unavailable"], Text["blocked.hidden"]);
-        if (rat.HeldObject && job is Job.Medium or Job.Puppeteer)
+        if (rat.HeldObject && job == Job.Medium)
             return (Text["blocked.hands"], Text["blocked.hands-hint"]);
-        if (job == Job.Puppeteer && !Puppet.CanPay(rat.HungerAmountVar.Value))
-            return (Text["blocked.hungry"], Text.Format("blocked.puppet-cost", Tuning.Current.PuppetCost));
         if (job == Job.Medium && rat.GetCurrentInteractable())
             return (Text["blocked.busy"], Text["blocked.project"]);
         return default;

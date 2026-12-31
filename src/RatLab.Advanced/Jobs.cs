@@ -27,7 +27,7 @@ internal static partial class Jobs
             End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
-        RoleRuntime.Begin(assigned, styles);
+        RoleRuntime.Begin(assigned, styles, allRats: enabled == null && assigned.ContainsValue(Job.Wildcard));
         ChefSkills.Start(assigned.Count, styles, quickCarry);
         CageHunger.Reset(cageHunger);
         _assigned = assigned;
@@ -101,8 +101,6 @@ internal static partial class Jobs
         if (now < _rotationAt)
             return false;
         var last = _assigned[_wildcard];
-        if (last == Job.Puppeteer)
-            Puppet.Release();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
             return false;
         EndStruggle(_wildcard);
@@ -139,12 +137,7 @@ internal static partial class Jobs
 
     public static bool Use(RatController rat) => TryUse(rat);
 
-    // 延迟到达的请求不能等冷却结束后才生效。实际施放仍以房主收到请求的时间起算。
-    internal static bool UsePuppet(RatController rat, PuppetRequest request) =>
-        rat && rat.IsServer && rat.IsSpawned && rat.NetworkObjectId == request.Actor && _cooldowns != null &&
-        _cooldowns.Wait(Job.Puppeteer, Plugin.Seat(rat), request.At) <= 0 && TryUse(rat, request);
-
-    private static bool TryUse(RatController rat, PuppetRequest? prop = null)
+    private static bool TryUse(RatController rat)
     {
         if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
             Duel.Contains(rat) || Gamble.Contains(rat))
@@ -159,15 +152,11 @@ internal static partial class Jobs
         if (RotationDue(id))
             return false;
         var role = RoleRuntime.Of(job);
-        // 被抱时只认原版嘲讽。披物请求不能再算一次挣扎。
+        // 被登记职业接管按键后，拉扯由 RoleRuntime 统一处理。
         if (rat.IsHeldByChef)
-            return !prop.HasValue &&
-                (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
+            return (role == null || !RoleGate.TakesTug(role)) && TugFree(rat, job, now);
         // 登记过的职业只认按键请求，原版嘲讽照旧出声，不算按键。
         if (role != null || job == Job.None || RatStatus.Restrained(rat) || RatStatus.CageBlocks(rat, job))
-            return false;
-        // 披物请求只能起手。迟到或重复的请求不能解除已有伪装，也不能发动轮换后的新技能。
-        if (prop.HasValue && job != Job.Puppeteer)
             return false;
         if (Energy.TryGetValue((id, job), out var energy))
         {
@@ -177,11 +166,8 @@ internal static partial class Jobs
             _recallAfter = Time.time + .3f;
             return energy.Begin(Time.time);
         }
-        if (job == Job.Puppeteer && (Puppet.IsActor(rat) || Puppet.IsPropActor(rat)))
-            return !prop.HasValue && Puppet.Uncover();
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
-            Job.Puppeteer => Puppet.TryStart(rat, prop),
             _ => false
         });
     }
@@ -376,8 +362,6 @@ internal static partial class Jobs
             {
                 result.Cooldown = Cooldowns.Duration(result.Job);
                 result.Wait = _cooldowns.Wait(result.Job, id, now);
-                if (result.Job == Job.Puppeteer && player is RatController puppeteer)
-                    result.BoostUntil = Puppet.BoostUntil(puppeteer);
             }
             if (result.BoostUntil > 0 && player is RatController rat &&
                 (Duel.Contains(rat) || RatStatus.CageBlocks(rat, result.Job)))
@@ -399,6 +383,13 @@ internal static partial class Jobs
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
         RoleRuntime.Write(id, ref result);
+        // 傀儡师的脱身加速独立于伪装持续：替身或原物被抓后伪装已收招，揭碗时伪装仍在继续，两处都由 Puppet 记截止时刻。
+        if (result.Job == Job.Puppeteer && player is RatController puppeteer)
+        {
+            result.BoostUntil = Puppet.BoostUntil(puppeteer);
+            if (result.BoostUntil > 0 && (Duel.Contains(puppeteer) || RatStatus.CageBlocks(puppeteer, result.Job)))
+                result.BoostUntil = 0;
+        }
         // 格斗家爆发和挣脱各自计时：被抱时给本人显示挣脱冷却与厨师免疫，松手后回到爆发冷却。
         if (result.Job == Job.Fighter && player is RatController held && held.IsHeldByChef)
         {

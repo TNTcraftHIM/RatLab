@@ -678,7 +678,7 @@ internal static partial class Scenarios
             Runner.RatStateVar.Value = condition;
             if (condition == RatController.RatState.Dead)
                 Runner.ControllingClientIdVar.Value = 999;
-            Fighter.PressTaunt();
+            Fighter.PressPuppet(Runner.NetworkObject);
             Require(Last(Chef).PuppetShell == Runner.NetworkObjectId && Last(Fighter).PuppetActor == Fighter.NetworkObjectId &&
                 Last(Fighter).Wait == 20 && Runner.RatStateVar.Value == condition && Almost(Fighter.HungerAmountVar.Value, .95f),
                 $"puppetry accepts the {condition} mole under the same conditions as an ordinary rat");
@@ -687,7 +687,7 @@ internal static partial class Scenarios
         ShepherdRound(3, first: Job.Puppeteer);
         Fighter.CharacterController.transform.position = new Vector3(.2f);
         Scout.CharacterController.transform.position = new Vector3(2);
-        Runner.PressTaunt();
+        Runner.PressPuppet(Fighter.NetworkObject);
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "the puppet is active before the redirected catch");
         Runner.Grab(Chef);
         Require(Chef.HeldRat == Fighter, "the shepherd really holds the outer rat");

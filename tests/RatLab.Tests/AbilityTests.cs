@@ -26,7 +26,7 @@ public class AbilityTests
     }
 
     [Theory]
-    [InlineData((int)Job.Puppeteer, 20)]
+    [InlineData((int)Job.Tarot, 30)]
     [InlineData((int)Job.Shaman, 90)]
     public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
     {

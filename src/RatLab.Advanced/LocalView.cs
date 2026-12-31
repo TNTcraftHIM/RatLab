@@ -22,7 +22,6 @@ internal static class LocalView
     internal static bool InMatch => CurrentRound && FrameAge < 1.6f;
     internal static bool Afterlife => HasRoles && _state.Job is Job.Medium or Job.Tarot && _state.BoostUntil == 0 &&
         GameManager.instance.GetControlledPlayerController() is GhostController ghost && Matches(ghost);
-    internal static bool PuppetReady => HasRoles && _state.Job == Job.Puppeteer && _state.Wait <= FrameAge;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
     internal static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) && !Gamble.Contains(_state.Actor) &&
@@ -278,7 +277,10 @@ internal static class LocalView
             (me is GhostController ghost && StartsAltar(ghost)))
             return;
         bool held = me is RatController { IsHeldByChef: true } && RoleGate.TakesTug(role);
-        bool active = _state.BoostUntil > me.NetworkManager.ServerTime.Time;
+        // 傀儡师的 BoostUntil 是脱身加速，伪装本身看当前是否披着物品或替身，冷却或钻碗时仍可再按揭开。
+        bool active = _state.Job == Job.Puppeteer
+            ? me is RatController wearer && (Puppet.IsActor(wearer) || Puppet.IsPropActor(wearer))
+            : _state.BoostUntil > me.NetworkManager.ServerTime.Time;
         if (held || active || (RoleRuntime.Blocked(role, me) == Situation.None && (role.OwnCooldown || _state.Wait <= FrameAge)))
             RoleRuntime.Press(role);
         else if (role.Side == RoleSide.Chef)

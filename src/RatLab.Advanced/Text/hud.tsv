@@ -9,7 +9,6 @@ round.released	你已回到鼠队，恢复原身份	You're back on the rat team 
 round.recruited	策反成功，放下内鬼后它就能报点	Mole recruited! Let go so they can ping.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
 puppet.carried	队友正带着你，醒来时间不变	A teammate is carrying you. You'll wake up as usual.
-puppet.exhausted	饱食度耗尽，伪装解除	Too hungry. Disguise lost.
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
 puppet.escaped	成功脱身，快跑！	You're free. Run!
 puppet.boost	脱身加速 {0:F1} 秒	Escape boost {0:F1}s
@@ -64,21 +63,6 @@ hunt.warning-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计） · 剩 {1} 
 hunt.drain	饱食消耗、冲刺耗体 +{0}%	Hunger and sprint costs +{0}%
 hunt.hunger	饱食消耗 +{0}%	Hunger drain +{0}%
 action.project	离体	Leave body
-action.drop-disguise	解除伪装	Drop disguise
-action.wear-item	披上物品	Wear item
-action.drop-item	放下物品	Drop item
-puppet.aim	对准物品，或靠近队友、鼠尸	Aim at an item, or get near a teammate or corpse.
-puppet.no-target	暂无目标	No target
-puppet.item-ready	披上后不能互动	No interactions while wearing it.
-puppet.item-active	被抓时厨师拿走原物	If grabbed, the chef gets the item.
-puppet.bowl	厨师掀碗时加速 {0} 秒	Get a {0}s boost if the chef lifts the bowl.
-puppet.drain	每秒耗 {0:0.#}% 饱食度 · {1}	Uses {0:0.#}% Fullness/s · {1}
-puppet.corpse	厨师抓到鼠尸时加速	Speed up if the chef grabs the corpse.
-puppet.ally	厨师抓走队友时加速	Speed up if the chef grabs your teammate.
-puppet.stunned	队友照常醒来，伤势不变	Teammate wakes normally. Injuries remain.
-action.disguise	伪装	Disguise
-puppet.cost	消耗 {0}% 饱食度 · {1}	Costs {0}% Fullness · {1}
-puppet.ready	替身能挡一次抓捕	Your stand-in blocks one grab.
 chef.carry	抱鼠加速 +{0}%	Carry speed +{0}%
 shepherd.callout-ready	按 {1} 传送到最近的可用报点附近 · {0:F1} 秒	{1} · Teleport to the closest safe ping · {0:F1}s
 shepherd.callout-hands	先放下鼠，再按 {1} 传送 · {0:F1} 秒	Release the rat, then press {1} to teleport · {0:F1}s

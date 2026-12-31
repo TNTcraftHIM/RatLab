@@ -1,4 +1,3 @@
-using HarmonyLib;
 using RatLab.API;
 using UnityEngine;
 
@@ -19,39 +18,6 @@ internal static partial class Puppet
 
     internal static bool HasPropTarget(RatController rat) => PreviewTarget(rat, out bool prop) && prop;
 
-#if !RATLAB_PRACTICE
-    // 客机只有选中真物品才改送一次带视线的请求。解除、挣扎和普通套身仍走原版嘲讽。
-    [HarmonyPrefix, HarmonyPriority(Priority.Last)]
-    [HarmonyPatch(typeof(RatController), nameof(RatController.TauntServerRpc))]
-    private static bool RequestProp(RatController __instance, bool __runOriginal)
-    {
-        var rat = __instance;
-        if (!__runOriginal || rat.IsServer || !rat.IsOwner || !LocalView.PuppetReady ||
-            !LocalView.TryGetState(rat, out _) || rat.IsHeldByChef || rat.HeldObject || IsActor(rat) || IsPropActor(rat) ||
-            !CanPay(rat.HungerAmountVar.Value) || !FindProp(rat, preview: false, out var item))
-            return __runOriginal;
-        if (item && rat.CanControlCharacter() && rat.FirstPersonCameraPosition)
-        {
-            var eye = rat.FirstPersonCameraPosition;
-            var point = eye.position;
-            var direction = eye.forward;
-            Session.RequestPuppet(new PuppetRequest
-            {
-                Target = item.NetworkObjectId,
-                At = rat.NetworkManager.ServerTime.Time,
-                X = point.x,
-                Y = point.y,
-                Z = point.z,
-                Dx = direction.x,
-                Dy = direction.y,
-                Dz = direction.z
-            });
-            PropInteraction.Changed(rat);
-        }
-        return false;
-    }
-#endif
-
     // 返回 true 表示这次按键已经选中了物品，即使同帧转身或实物被拿走，也不改套附近的鼠。
     private static bool FindProp(RatController rat, bool preview, out PickUpInteractable item)
     {
@@ -71,19 +37,18 @@ internal static partial class Puppet
     }
 
     // 房主用按下时的鼠眼重查射线。原版同步的眼位和胶囊都须在附近，不越过两者之间的墙。
-    private static PickUpInteractable ResolveProp(RatController rat, PuppetRequest request)
+    internal static bool ResolveProp(RatController rat, PickUpInteractable item, Vector3 point, Vector3 direction)
     {
         var eye = rat.FirstPersonCameraPosition;
         if (!eye || !rat.CharacterController.enabled || !Available(rat, false) ||
-            !request.Valid(rat.NetworkManager.ServerTime.Time))
-            return null;
-        var origin = new Vector3(request.X, request.Y, request.Z);
-        var direction = new Vector3(request.Dx, request.Dy, request.Dz).normalized;
-        if (!DuelAim.ValidView(rat.CharacterController, eye, origin, direction, rat.MaxInteractDistance))
-            return null;
-        var candidate = PickupInSight(rat, origin, direction);
-        return candidate && candidate.NetworkObjectId == request.Target && PropPickup.Eligible(rat, candidate) &&
-            !RatStatus.Interacting(rat) ? candidate : null;
+            !DuelState.Finite(point.x, point.y, point.z) || !DuelState.Finite(direction.x, direction.y, direction.z) ||
+            direction == Vector3.zero)
+            return false;
+        direction = direction.normalized;
+        if (!DuelAim.ValidView(rat.CharacterController, eye, point, direction, rat.MaxInteractDistance))
+            return false;
+        var candidate = PickupInSight(rat, point, direction);
+        return candidate == item && PropPickup.Eligible(rat, candidate) && !RatStatus.Interacting(rat);
     }
 
     // 原版先处理 F 再刷新候选。提示与起手都复核旧目标，客机做表情时仍按上报的鼠眼射线判断。

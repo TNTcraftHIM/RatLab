@@ -3,8 +3,6 @@ job.none	按住 {0} 查看任务，按 {1} 和物品互动	Hold {0} for tasks. P
 job.none.tip	开笼救队友。被抱住时连按两次 {0} 挣扎	Open the cage to free teammates. When held, tap {0} twice to struggle.
 job.medium	空手按 {0} 离体。靠近紫色原身再按归位，剩 4 秒可再开	Tap {0} empty-handed to leave your body, and again by your purple body to return. Go again with 4s left.
 job.medium.tip	靠近青绿色鼠尸按 {0} 借尸。首次死亡后，可借另一只鼠的尸体还魂一次	Press {0} by a teal corpse to possess it. After your first death, revive once in another rat's corpse.
-job.puppeteer	空手按 {0} 披上瞄准的物品，或用队友、鼠尸伪装。昏迷队友也行	Press {0} empty-handed to wear an item or mimic a teammate or corpse. Stunned teammates work too.
-job.puppeteer.tip	披物时不能互动。厨师抓走替身、拿走原物或掀碗时，你加速 2 秒	Item form blocks interactions. Get a 2s boost if the chef takes your item, stand-in or bowl.
 job.gap	现在没有技能，先做任务或救队友。没有可借的技能时，整局都抽空	No skill now. Do tasks or free teammates. If no skills are available, every draw is blank.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.
 style.none.tip	留意任务声，拦住前来救援的鼠	Listen for tasks and intercept rescuers.

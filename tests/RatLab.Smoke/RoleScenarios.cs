@@ -1706,9 +1706,9 @@ internal static partial class Scenarios
         var fields = TuningSettings;
         Require(defaults.GunRecallCd == 90 && Skill("trickster.decoy").Value == 30 && Skill("trickster.boost").Value == 3 &&
             Skill("tarot.cooldown").Value == 30 && Skill("gambler.range").Value == 6 && Skill("gambler.time").Value == 6 && Skill("gambler.cooldown").Value == 30 &&
+            Skill("puppeteer.cooldown").Value == 20 && Skill("puppeteer.cost").Value == 5 && Skill("puppeteer.drain").Value == 10 &&
             Skill("glider.glide-cost").Value == 18 && Skill("glider.glide-drop").Value == 6 &&
             Skill("glider.kick-cost").Value == 25 && Skill("glider.glide-speed").Value == 25 && Skill("glider.glide-sprint").Value == 45 &&
-            defaults.PuppetCd == 20 && defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 &&
             Skill("hunter.time").Value == 20 && Skill("hunter.speed").Value == 25 && Skill("hunter.pressure").Value == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
@@ -1720,10 +1720,8 @@ internal static partial class Scenarios
             CheckSkillPages();
         var custom = defaults;
         custom.ChefCd = 25;
-        custom.PuppetCost = 30;
-        custom.PuppetDrainTenths = 1;
-        custom.PuppetCd = 120;
-        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina, int glideSpeed, int glideSprint)
+        void Configure(Tuning settings, int fighterCd, int fighterEscape, int fighterStamina,
+            int puppetCost, int puppetDrain, int puppetCd, int glideSpeed, int glideSprint)
         {
             Skill("fighter.cooldown").Value = fighterCd;
             Skill("fighter.escape").Value = fighterEscape;
@@ -1731,21 +1729,22 @@ internal static partial class Scenarios
             Skill("glider.glide-speed").Value = glideSpeed;
             Skill("glider.glide-sprint").Value = glideSprint;
             Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
-            Skill(nameof(Tuning.PuppetCost)).Value = settings.PuppetCost;
-            Skill(nameof(Tuning.PuppetDrainTenths)).Value = settings.PuppetDrainTenths;
-            Skill(nameof(Tuning.PuppetCd)).Value = settings.PuppetCd;
+            Skill("puppeteer.cost").Value = puppetCost;
+            Skill("puppeteer.drain").Value = puppetDrain;
+            Skill("puppeteer.cooldown").Value = puppetCd;
         }
 
-        Configure(custom, 35, 6, 3, 0, 100);
+        Configure(custom, 35, 6, 3, 30, 1, 120, 0, 100);
         StartRound(488);
         var fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
         Require(Locked().Equals(custom) && Locked("fighter.cooldown") == 35 &&
             Locked("fighter.escape") == 6 && Locked("fighter.stamina") == 3 &&
+            Locked("puppeteer.cost") == 30 && Locked("puppeteer.drain") == 1 && Locked("puppeteer.cooldown") == 120 &&
             Locked("glider.glide-speed") == 0 && Locked("glider.glide-sprint") == 100,
             "the host and every remote receive the same custom opening settings");
 
         // A configuration edit after the opening snapshot must not change either side's current timers.
-        Configure(defaults, 45, 8, 4, 25, 45);
+        Configure(defaults, 45, 8, 4, 5, 10, 20, 25, 45);
         InputController.instance.sprint = true;
         Tick(488.125f);
         Require(Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25, "the chef uses the opening cooldown");

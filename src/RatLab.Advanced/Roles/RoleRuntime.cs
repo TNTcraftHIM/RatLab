@@ -105,7 +105,7 @@ internal static partial class RoleRuntime
     // ---- 房主 ----
 
     // 抽签定下来就锁数值，之后房主再调设置不影响本局。练习房或定向开局指派的职业也自带一份数值。
-    internal static void Begin(IDictionary<ulong, Job> rats, IDictionary<ulong, ChefStyle> chefs)
+    internal static void Begin(IDictionary<ulong, Job> rats, IDictionary<ulong, ChefStyle> chefs, bool allRats = false)
     {
         End();
         Seats.AddRange(rats.Keys.Select(id => (id, RoleSide.Rats)));
@@ -127,7 +127,7 @@ internal static partial class RoleRuntime
             if (Of(style) is { } role)
                 assigned.Add(role);
         foreach (var role in Roles.All)
-            if (Offers(role) || assigned.Contains(role))
+            if (Offers(role) || assigned.Contains(role) || (allRats && role.Side == RoleSide.Rats))
                 Sheets.Add(RoleSheet.FromSettings(role, cooldown));
     }
 

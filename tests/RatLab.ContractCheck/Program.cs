@@ -52,7 +52,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 9),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 9),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 143)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 142)
 };
 
 foreach (var item in expected)
@@ -717,54 +717,35 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
     Instruction Call(MethodDefinition from, string type, string name) =>
         Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
-    // 只有客机的物品伪装另发目标请求。房主本机沿用原版嘲讽，不能同时触发两次。
-    var taunt = RequireHook(patches, "System.Void RatController::TauntServerRpc()", "HarmonyPrefix", "Puppet").Handler;
-    var send = Method("Session", "RequestPuppet");
-    var submit = Calls(taunt, send.FullName, hasThis: false)[0];
-    Require(taunt.ReturnType.MetadataType == MetadataType.Boolean && taunt.Body.Instructions.Any(i =>
-        i.Offset < submit.Offset && i.Operand is MethodReference { Name: "get_IsServer" or "get_IsHost" }),
-        "Check the acting peer before replacing the native taunt with a prop request.");
+    // 傀儡师统一走 RolePress，不再单独劫持原版嘲讽。预览与起手共用候选校验。
+    Require(!patches.Any(p => p.Original.FullName == "System.Void RatController::TauntServerRpc()" &&
+        p.Handler.DeclaringType.Name == "Puppet"),
+        "Puppet must not hook RatController.TauntServerRpc after moving onto Role API.");
     var select = Method("Puppet", "FindProp");
-    var selected = Calls(taunt, select.FullName, hasThis: false)[0];
-    Require(Call(taunt, "LocalView", "get_PuppetReady").Offset < selected.Offset &&
-        Call(taunt, "Puppet", "CanPay").Offset < selected.Offset && selected.Offset < submit.Offset &&
-        Call(select, "PropPickup", "Eligible").Offset < Call(select, "Puppet", "StillInReach").Offset &&
+    Require(Call(select, "PropPickup", "Eligible").Offset < Call(select, "Puppet", "StillInReach").Offset &&
         select.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "PossibleInteractables" }),
-        "Recheck the native pickup candidate before sending a prop request.");
-    // 时刻和朝向在 CheckPresses 里随按键一起核对，房主起身前还要用 PuppetRequest.Valid 再查一次。
-    var press = send.Body.Instructions.Single(i => i.Operand is MethodReference { DeclaringType.Name: "IRoleWire", Name: "Press" });
-    Require(send.Body.Instructions.Any(i => i.Offset < press.Offset &&
-        i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference { Name: "_host" } &&
-        i.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction skip && skip.Offset > press.Offset),
-        "Only a client may send a prop request to the host.");
-    var valid = Method("PuppetRequest", "Valid");
-    var request = Method("Plugin", "RequestPuppet");
-    var cast = Method("Jobs", "UsePuppet");
-    var activate = Calls(request, cast.FullName, hasThis: false)[0];
-    Require(Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
-        activate.Offset && request.Body.Instructions.Any(i => i.Offset < activate.Offset && i.OpCode.Code == Code.Stfld &&
-            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Actor" } &&
-            i.Previous.Operand is MethodReference { Name: "get_NetworkObjectId" }),
-        "Resolve the sender and fill in its current rat body before starting a disguise.");
-    var wait = Calls(cast, Method("Cooldowns", "Wait").FullName)[0];
-    Require(wait.Previous.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "At" } &&
-        wait.Offset < Call(cast, "Jobs", "TryUse").Offset, "Check the cooldown at the requested instant.");
+        "Recheck the native pickup candidate before offering a prop disguise.");
 
+    var use = Method("Puppeteer", "OnUse");
     var start = Method("Puppet", "TryStart");
-    var find = Method("Puppet", "FindTarget");
-    var resolve = Call(find, "Puppet", "ResolveProp");
-    Require(resolve.Next.Next.OpCode.Code == Code.Ldnull && resolve.Next.Next.Next.OpCode.Code == Code.Ret,
-        "Never substitute a nearby rat when the requested prop is unavailable.");
+    Require(Call(use, "Puppet", "TryStart").Offset <
+        Calls(use, "System.Void RatLab.API.RoleLogic::Occupy(PlayerController)")[0].Offset,
+        "Only occupy a teammate shell after Puppet.TryStart succeeds.");
+    // 替身被抓后由 OnTick -> OnStop 收尾，只能调用 Uncover 保留 2 秒脱身加速；OnEnd 才清掉加速。
+    var stop = Method("Puppeteer", "OnStop");
+    Call(stop, "Puppet", "Uncover");
+    Require(!stop.Body.Instructions.Any(i => i.Operand is MethodReference
+        { DeclaringType.Name: "Puppet", Name: "Release" }),
+        "Puppeteer.OnStop must call Puppet.Uncover instead of Puppet.Release so grab escape boost survives.");
+    Call(Method("Puppeteer", "OnEnd"), "Puppet", "Release");
+
     var host = Method("Puppet", "ResolveProp");
     var trace = Call(host, "Puppet", "PickupInSight");
     var view = Method("DuelAim", "ValidView");
     var checkedView = Calls(host, view.FullName, hasThis: false)[0];
-    Require(Calls(host, valid.FullName)[0].Offset < checkedView.Offset && checkedView.Offset < trace.Offset &&
-        trace.Offset < Call(host, "PropPickup", "Eligible").Offset &&
-        host.Body.Instructions.Any(i => i.Offset > trace.Offset &&
-            i.Operand is FieldReference { DeclaringType.Name: "PuppetRequest", Name: "Target" } &&
-            i.Next.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S),
-        "Check sight and the exact item ID on the host before equipping a prop.");
+    Require(checkedView.Offset < trace.Offset &&
+        trace.Offset < Call(host, "PropPickup", "Eligible").Offset,
+        "Check sight and the exact item on the host before equipping a remote prop.");
     Calls(Method("DuelAim", "Ray"), view.FullName, hasThis: false);
     Calls(view, "System.Boolean UnityEngine.Physics::CheckSphere(UnityEngine.Vector3,System.Single," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
@@ -772,9 +753,10 @@ static void CheckPropRequest(ModuleDefinition plugin, List<Hook> patches)
         "System.Int32,UnityEngine.QueryTriggerInteraction)", 2, hasThis: false);
     Call(Method("Puppet", "StillInReach"), "Puppet", "PickupInSight");
     Call(Method("Puppet", "PickupInSight"), "HitQuery", "Cast");
+    var resolve = Call(start, "Puppet", "ResolveProp");
     var wear = Call(start, "Puppet", "WearProp");
     var pay = Calls(start, Method("Puppet", "Pay").FullName, 2, hasThis: false);
-    Require(Calls(start, find.FullName, hasThis: false)[0].Offset < wear.Offset && wear.Offset < pay[0].Offset &&
+    Require(resolve.Offset < wear.Offset && wear.Offset < pay[0].Offset &&
         wear.Next.OpCode.Code is Code.Brtrue or Code.Brtrue_S && wear.Next.Next.OpCode.Code == Code.Ldc_I4_0 &&
         wear.Next.Next.Next.OpCode.Code == Code.Ret, "Only charge fullness after a successful disguise.");
     var write = Method("Puppet", "Write");
@@ -3259,23 +3241,10 @@ static void CheckPresses(ModuleDefinition plugin)
     Require(tugGate.Offset < countPress.Offset,
         "Gate held-press counting by RoleGate.TakesTug before touching the struggle counter.");
 
-    // 两端用同一个职业编号认按键。有一端写错，按键就会落进别的技能，或者没人接。
-    var job = Calls(dispatch, Method("RoleKeys", "Job").FullName, hasThis: false)[0];
-    var routes = Cases(dispatch, i => i == job || ReadsSaved(job.Next, i));
-    var roles = new[] { ("Puppeteer", "RequestPuppet") };
-    Require(routes.Keys.ToHashSet().SetEquals(roles.Select(r => Value("Job", r.Item1))), "Recheck which rats share the press message.");
-    foreach (var (name, entry) in roles)
-    {
-        var send = Method("Session", entry);
-        var key = Calls(send, "System.UInt64 RatLab.Advanced.RoleKeys::Of(RatLab.Advanced.Job)", hasThis: false)[0];
-        var route = routes[Value("Job", name)];
-        var call = route.First(i => i.Operand is MethodReference { DeclaringType.Name: "Plugin" });
-        Require(LoadInt(key.Previous) == Value("Job", name) && key.Offset < Wire(send, "Press").Offset &&
-            ((MethodReference)call.Operand).Name == entry, $"Send {name}'s press under its own role and route it to Plugin.{entry}.");
-        // 编号加一后 0 表示没选中，直接减一会变成一个不存在的对象。
-        Require(route[1].Operand is FieldReference { Name: "TargetPlusOne" } && route[2].OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
-            route[2].Operand is Instruction none && none.Offset > call.Offset, $"Ignore {name}'s press without a target.");
-    }
+    // 所有已搬走的老鼠按键都直接进 Inbox，Session.OnPress 不再按 Job 分发旧入口。
+    Require(!dispatch.Body.Instructions.Any(i => i.Operand is MethodReference
+        { DeclaringType.Name: "RoleKeys", Name: "Job" }),
+        "Every rat press must route to RoleInbox rather than legacy Job dispatch.");
 
     // 其余按键和职业数据原样交给地基。枪手的挑战是一次按键，本人先瞄准，射中了才带着目标发出去。
     Instruction Handed(MethodDefinition from, string name) => from.Body.Instructions.Single(i =>
@@ -3320,17 +3289,9 @@ static void CheckCardActions(ModuleDefinition plugin)
     Require(jobs.Single(f => f.Name == "Wildcard").Constant is 12 && jobs.Single(f => f.Name == "Wisp").Constant is 13 &&
         jobs.Single(f => f.Name == "Tarot").Constant is 14 && jobs.Count(f => f.IsLiteral) == 15,
         "Keep the existing job codes and assign 14 to Tarot.");
-    // 追到实际传给冷却判定的委托，避免把瞄准预览当成发动。
-    var callbacks = Calls(Method("Jobs", "TryUse"), Method("Cooldowns", "TryUse").FullName, 1)
-        .Select(i => i.Previous.Previous).ToArray();
-    Require(callbacks.All(i => i.OpCode.Code == Code.Ldftn && i.Operand is MethodReference),
-        "Each rat skill must provide an activation callback.");
-    var acts = callbacks.Select(i => ((MethodReference)i.Operand).Resolve()).ToArray();
-    foreach (var target in new[] { Method("Puppet", "TryStart") })
-        Calls(acts.Single(m => m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == target.FullName)),
-            target.FullName, hasThis: false);
-    // Tarot 已迁移到 Role API。按键统一从 LocalView 进入 RoleRuntime，再由
-    // RoleRun 执行具体 RoleLogic，不能继续要求旧 Jobs.UseTarot/RequestTarot 路径。
+    // Puppeteer 和 Tarot 均已迁移到 Role API。按键统一从 LocalView 进入 RoleRuntime，再由
+    // RoleRun 执行具体 RoleLogic，不能继续要求旧 Jobs.UsePuppet/UseTarot 路径。
+    Calls(Method("Puppeteer", "OnUse"), Method("Puppet", "TryStart").FullName, hasThis: false);
     var tarotReader = Method("TarotReader", "OnUse");
     Calls(tarotReader, Method("Tarot", "Draw").FullName, hasThis: false);
     Calls(tarotReader, Method("Tarot", "LastDraw").FullName, hasThis: false);

@@ -25,16 +25,12 @@ ratlab.advanced	Match	SkillSlots
 ratlab.advanced	Match	Tasks
 ratlab.advanced	Match	Traps
 ratlab.advanced	Rats	Medium
-ratlab.advanced	Rats	Puppeteer
 ratlab.advanced	Skills	BreathCd
 ratlab.advanced	Skills	BreathSeconds
 ratlab.advanced	Skills	CageCd
 ratlab.advanced	Skills	ChefCd
 ratlab.advanced	Skills	ChefLargeCd
 ratlab.advanced	Skills	ChefMidCd
-ratlab.advanced	Skills	PuppetCd
-ratlab.advanced	Skills	PuppetCost
-ratlab.advanced	Skills	PuppetDrainTenths
 ratlab.advanced	Skills	Spirit
 ratlab.advanced	Skills	SpiritRecharge
 ratlab.advanced	Skills	SpiritRest
@@ -101,6 +97,10 @@ ratlab.advanced	listen	warning
 ratlab.advanced	magician	Enabled
 ratlab.advanced	magician	cooldown
 ratlab.advanced	magician	cost
+ratlab.advanced	puppeteer	Enabled
+ratlab.advanced	puppeteer	cooldown
+ratlab.advanced	puppeteer	cost
+ratlab.advanced	puppeteer	drain
 ratlab.advanced	scarecrow	Enabled
 ratlab.advanced	scarecrow	duration
 ratlab.advanced	scarecrow	patrol-chase

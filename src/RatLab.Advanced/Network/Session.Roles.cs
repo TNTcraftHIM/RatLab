@@ -137,31 +137,7 @@ internal static partial class Session
     private static void OnPress(ulong sender, in RolePress press)
     {
         ulong target = press.TargetPlusOne - 1;
-        switch (RoleKeys.Job(press.Role))
-        {
-            case Job.Puppeteer when press.TargetPlusOne != 0:
-                Plugin.RequestPuppet(sender, new PuppetRequest
-                {
-                    Target = target,
-                    At = press.At,
-                    X = press.Eye.x,
-                    Y = press.Eye.y,
-                    Z = press.Eye.z,
-                    Dx = press.Aim.x,
-                    Dy = press.Aim.y,
-                    Dz = press.Aim.z
-                });
-                return;
-        }
         Inbox?.OnPress(sender, press);
-    }
-
-    // 房主本人沿用本地嘲讽，只有远端需要提交原版准星选中的物品。
-    public static void RequestPuppet(PuppetRequest request)
-    {
-        if (!_host)
-            Wire.Press(new RolePress(RoleKeys.Of(Job.Puppeteer), request.At, new Vector3(request.X, request.Y, request.Z),
-                new Vector3(request.Dx, request.Dy, request.Dz), request.Target + 1));
     }
 
     private static List<RoleValues> ReadNumbers(FastBufferReader reader)
