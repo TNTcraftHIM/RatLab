@@ -41,6 +41,9 @@ internal static class RoleOptions
 
     private static void Numbers(Panel panel, Role role)
     {
+        string note = role.Name + ".note";
+        if (role.Words.Contains(note))
+            panel.Note(role.Words.Label(note));
         for (int i = 0; i < role.Numbers.Count; i++)
         {
             var number = role.Numbers[i];
