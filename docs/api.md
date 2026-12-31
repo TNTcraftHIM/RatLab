@@ -13,7 +13,7 @@
 | 地图接口 | Rat Lab Map API | `ratlab.maploader` | `RatLab.MapLoader.dll` |
 | 地图与房间 | Rat Lab Maps & Rooms | `ratlab.rooms` | `RatLab.Rooms.dll` |
 
-独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`。替换设置界面才用 `RegisterView` 和 `UnregisterView`。读取房主场景用 [地图快照](../extensions/RatLab.MapLoader/README.md)，它不会替你的模块生成关卡。现有接口不提供第三方职业注册。
+独立练习用 `Rat Lab Solo Practice`，不随联机插件加载。只注册房规时使用 `Panel.RegisterOptions`；设置界面由随包的设置插件绘制，不对外开放替换。读取房主场景用 [地图快照](../extensions/RatLab.MapLoader/README.md)，它不会替你的模块生成关卡。登记第三方老鼠职业或厨师流派见[职业接口](#职业接口)。
 
 ## 发布后如何维护扩展
 
@@ -69,7 +69,9 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Round.Active` | 本局已开始，仍是原来的房主、游戏和网络实例，且普通对抗仍在进行。客机始终为 `false` |
 | `Round.ControlledPlayer(clientId)` | 在进行中的对局里，房主可查询在线玩家本人拥有且正在控制的已生成角色。客机、离线玩家或没有匹配角色时返回 `null`。合作与派对也可查询，限定普通对抗的动作需另查 `Round.Active` |
 | `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认在线玩家当前控制、未昏迷或死亡的鼠。被抱时仍可嘲讽。每名玩家每帧最多一次。客机[披物起手](protocol.md#披物请求)不触发此事件 |
-| `Round.Ended` · `Action` | 清理旧局后开始通知。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重和抓取保护均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
+| `Round.Ended` · `Action` | 清理旧局后开始通知。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重、抓取保护与 `Round.Occupy` 占用均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
+| `Round.Occupy(PlayerController player)` · `IDisposable` | 房主在普通对抗（`Round.Active`）中把一具身体标记为「此刻不归他管」（`Situation.Away`，如老鼠乘上载具）。释放返回的 `IDisposable` 句柄前，它放不了职业技能，别的职业也选不中它；多处同时占着时，全部释放才还回去。传入 `null` 抛 `ArgumentNullException`；非房主、非对抗或身体已销毁时返回空句柄且什么都不做。忘了释放的会在 `Round.Ended` 前统一清空（迟到的 `Dispose()` 不影响下一局）。见 [`Round.Roles.cs`](../src/RatLab.API/Round.Roles.cs) 与 [VehicleBase](../examples/VehicleBase/README.md) |
+| `Round.SituationOf(PlayerController player)` · `Situation` | 查询身体此刻的情形（见 [`Situation`](#situation)）。房主和客机都能查；`player` 为 `null`、已销毁或未生成时返回 `Situation.None`。以后会加新的情形，只按位测试自己关心的标志位，不要把整个返回值直接与 `Situation.None` 比较 |
 
 结算、离场、断线、切换模式或替换实例时，`Panel.LateUpdate` 在绘制前调用 `Round.Poll`，即使没有安装 Config 也会检查。停服、卸载 API 或直接重开会立即结清旧局。仅恢复游戏状态不会触发开局。
 
@@ -137,13 +139,183 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 以上三种动作成功后仅傀儡师获得脱身加速，均不调用 `Capture.TryEscape`。各端根据同一条 40 字节事件绘制欺诈师的[假碗](protocol.md#碗下分身)，不产生可交互的物品或新的 API 事件。
 
+## 职业接口
+
+`RatLab.API` 命名空间公开了 11 个类型用于登记第三方老鼠职业与厨师流派，自带职业走同一入口。设计背景与兼容边界见[职业接口设计稿](role-api.md)；独立外部示例见 [PepperRat](../examples/PepperRat/README.md)（鼠方主动）、[BellChef](../examples/BellChef/README.md)（厨师流派）以及演示 `Round.Occupy` 与嵌套设置页的 [VehicleBase](../examples/VehicleBase/README.md) + [CheeseCart](../examples/CheeseCart/README.md)。
+
+### `Roles` 与登记校验
+
+[`Roles`](../src/RatLab.API/Roles.cs)（`public static class Roles`）是老鼠职业与厨师流派的统一登记入口。
+
+- `public static IDisposable Register(BaseUnityPlugin plugin, RoleInfo role)`：在插件 `Awake` 中调用。`plugin` 传 `this`，其 `GUID` 与 `role` 名称拼成唯一标识 `<GUID>.<name>`；`role` 在登记时会复制一份，之后再修改原对象不生效。返回的 `IDisposable` 释放即注销（对局中注销的职业用到本局结束）。未安装「职业与任务」（`RatLab.Advanced`）时登记照样成功，只是无人抽签。
+- **空值与异常**：`!plugin` 抛 `ArgumentNullException(nameof(plugin))`；`role == null` 抛 `ArgumentNullException(nameof(role))`。任何校验失败或同插件内重名都会一次性汇总全部问题并当场抛 `ArgumentException`，不留下半份注册或配置键。
+- **自动大厅核对**：调用过 `Roles.Register` 的插件会自动加入大厅模块清单，无需再标注 `[LobbyModule]`。若房内有人未安装该插件或版本不一致，该插件的职业本局不进抽签，其余职业照常运行。
+- **配置保存**：设置自动绑定在作者自己的 `plugin.Config` 中，节名为职业名，包含开关 `Enabled`（默认 `true`）及全部已登记 `RoleNumber` 的键（按 `Cooldown`、`Duration`、`Reserve.Seconds`、`Reserve.Rest`、`Reserve.Refill`、`Numbers` 顺序，存除以 `scale` 前的整数及范围约束）。卸载插件不在 Rat Lab 配置文件留残留。
+- **登记校验规则（[`RoleCheck`](../src/RatLab.API/RoleCheck.cs)）**：
+  - 插件 GUID 长度不超过 `64` 字符（大厅清单上限）。
+  - 职业名和每个 `RoleNumber` 键名须非空，且只允许小写 `a-z`、`0-9` 和连字符 `-`。
+  - 数值键不能使用保留名 `key`、`use`、`tip`，且在 `Cooldown`、`Duration`、`Reserve` 三项与 `Numbers` 之间不得重复；`Numbers` 中不得包含 `null`。
+  - `!Passive`（主动职业）必须提供 `Logic`；`Passive` 为 `true` 时不可设置 `Cooldown`、`Duration` 或 `Reserve`；设置了 `Reserve` 时不可再设置 `Cooldown`、`Duration` 或开启 `OwnCooldown`。
+  - 每个 `RoleNumber` 须满足 `min < max`、`min <= initial <= max`、`step >= 1`、`scale >= 1`，且 `initial - min` 与 `max - min` 均为 `step` 的整数倍。`Cooldown`、`Duration` 和 `Reserve.Rest` 的 `min` 不得小于 `0`。
+  - 使用 `Reserve` 时，`seconds`、`rest`、`refill` 均不得为 `null`，`refill.Min >= 1`，`minStart > 0 && minStart * seconds.Scale <= seconds.Min`，且 `minSpend >= 0`。
+  - `words` 不得为 `null`，词表（`RatLab.<表名>.tsv`）必须包含 `<name>`、主动职业的 `<name>.use` 以及每个已登记数值的 `<name>.<键名>`；`<name>.tip` 可选。
+
+### `RoleSide` 与 `RoleDuty`
+
+- `public enum RoleSide`（[`RoleSide.cs`](../src/RatLab.API/RoleSide.cs)）：职业所属阵营，仅含 `Rats`（鼠方）与 `Chef`（厨师方），以后不会新增第三阵营。
+- `public enum RoleDuty`（[`RoleDuty.cs`](../src/RatLab.API/RoleDuty.cs)）：老鼠抽签时的配队定位（尽量每类各抽一名，厨师不看；以后可能加值）：
+  - `Vanguard`：先锋，正面牵制厨师。
+  - `Ranger`：游侠，靠机动和情报活下来。
+  - `Support`：支援，帮队友或妨碍厨师。
+
+### `RoleInfo`
+
+[`RoleInfo`](../src/RatLab.API/RoleInfo.cs)（`public sealed class RoleInfo`）是交给 `Roles.Register` 的登记表；只有构造函数两项必填，主动职业还须提供 `Logic`。
+
+- 构造函数：`public RoleInfo(string name, TextTable words)` — `name` 为 `a-z`/`0-9`/`-`，同插件不重复且兼作配置节名，发布后不要改名；`words` 须含必需词条键。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `Side` | `RoleSide` | `RoleSide.Rats` | 给老鼠还是给厨师 |
+| `Duty` | `RoleDuty` | `RoleDuty.Support` | 老鼠配队定位，厨师不看 |
+| `MinRats` | `int` | `1` | 开局至少几只鼠才抽（普通鼠也算，中途离开不重算） |
+| `Repeatable` | `bool` | `false` | 同一局能否发给多只鼠，厨师不看 |
+| `Passive` | `bool` | `false` | 无按键和冷却；仍可写 `Logic`，但 `RoleLogic.Active` 始终为 `false` |
+| `Cooldown` | `RoleNumber` | `null` | 冷却（秒），从放成起算。老鼠不填则无冷却，厨师不填则用房主调的通用冷却 |
+| `OwnCooldown` | `bool` | `false` | 冷却由规则自管：冷却中仍会调 `OnUse`，放成后不自动计时，须自行写 `Wait` |
+| `Duration` | `RoleNumber` | `null` | 持续时间（秒），不填为瞬发 |
+| `Reserve` | `RoleReserve` | `null` | 用储备代替 `Cooldown` 和 `Duration`；填了它就不能再填那两项或开启 `OwnCooldown` |
+| `Numbers` | `IReadOnlyList<RoleNumber>` | `Array.Empty<RoleNumber>()` | 额外供房主调的数值，按顺序排在设置页；已用于冷却、持续或储备的无需重复写入 |
+| `AllowWhile` | `Situation` | `Situation.None` | 从默认阻挡的情形里放开哪些位 |
+| `BlockWhile` | `Situation` | `Situation.None` | 在默认阻挡之外额外挡哪些位 |
+| `Logic` | `Func<RoleLogic>` | `null` | 为每名抽到的玩家每局新建一份规则，只在房主端调用；主动职业必填 |
+| `View` | `Func<RoleView>` | `null` | 为抽到职业的本人每局新建一份画面，只在其本人电脑调用 |
+| `Received` | `Action<RoleSignal>` | `null` | 收到 `RoleLogic` 发来的通知时，在接收端调用一次 |
+
+### `RoleNumber` 与 `RoleReserve`
+
+- **`public sealed class RoleNumber`**（[`RoleNumber.cs`](../src/RatLab.API/RoleNumber.cs)）：房主在设置页可调的一个整数，存在作者配置文件里；登记时核对范围，开局锁定且本局不变。通过 `RoleLogic.Number`、`RoleView.Number` 或 `RoleSignal.Number` 读出除以 `scale` 后的 `float` 值。
+  - `public RoleNumber(string key, int initial, int min, int max, int step = 1, int scale = 1)`
+    - `key`：配置键名及词表 `<职业名>.<键名>` 后半段（`a-z`/`0-9`/`-`，发布后别改）。
+    - `initial`、`min`、`max`：默认值、最小值与最大值，均为除以 `scale` 之前的整数。
+    - `step`（默认 `1`）：滑条每格步进。
+    - `scale`（默认 `1`）：存储整数除以 `scale` 才是实际值（如 `10` 表示十分之一）。更改 `scale` 必须换键名，否则旧设置会读错。
+- **`public sealed class RoleReserve`**（[`RoleReserve.cs`](../src/RatLab.API/RoleReserve.cs)）：边用边耗、停用后慢慢回充的储备机制，用于代替 `Cooldown` 和 `Duration`，开局满额。
+  - `public RoleReserve(RoleNumber seconds, float minStart, float minSpend, RoleNumber rest, RoleNumber refill)`
+    - `seconds`：装满能用几秒。
+    - `minStart`：至少剩几秒才能发动。
+    - `minSpend`：每次发动至少扣几秒，提前收招也照扣。
+    - `rest`：收招后等几秒才开始回充。
+    - `refill`：每补回 1 秒需要等几秒。
+
+### `Situation`
+
+[`Situation`](../src/RatLab.API/Situation.cs)（`[Flags] public enum Situation`）表示一具身体此刻的情形，可以同时包含多项。未来可能新增值，判断时只按位测试关心的位，不要把整个值直接与 `Situation.None` 比较。昏迷不在枚举中，昏迷时任何职业都无法发动。
+
+| 标志 | 值 | 含义 | 老鼠默认 | 厨师默认 |
+| --- | ---: | --- | --- | --- |
+| `None` | `0` | 无特殊情形 | — | — |
+| `Held` | `1` | 被厨师抱着 | 挡 | 不挡 |
+| `Caged` | `2` | 在鼠笼里 | 挡 | 不挡 |
+| `Trapped` | `4` | 被鼠夹夹住或被守望者扣住 | 挡 | 不挡 |
+| `Busy` | `8` | 正在读条（免得误按打断手上的事） | 挡 | 不挡 |
+| `Tunnel` | `16` | 在鼠洞口或正在穿洞 | 不挡 | 不挡 |
+| `Covered` | `32` | 躲在碗下或容器里 | 不挡 | 不挡 |
+| `Carrying` | `64` | 老鼠叼着东西，或厨师抱着鼠、拿着东西 | 不挡 | 挡 |
+| `Airborne` | `128` | 离地 | 不挡 | 不挡 |
+| `Ghost` | `256` | 死后变成幽灵；放开 `Ghost` 的职业只在首次死亡后能放成一次 | 挡 | 不挡 |
+| `Away` | `512` | 身体此刻不归本人管（被 `Round.Occupy` 或 `RoleLogic.Occupy` 占用） | 必挡 | 必挡 |
+
+首次按下时的实际阻挡集合为 `((默认阻挡 & ~AllowWhile) | BlockWhile) | Situation.Away`（[`RoleGate`](../src/RatLab.Advanced/Roles/RoleGate.cs)）：`Away` 写进 `AllowWhile` 也不会放开；生效期间再按走 `OnAgain`，不再检查此表。生效期间若遇到眩晕、死亡、被其他职业/插件 `Occupy`，或命中 `(Held | Caged) & ~AllowWhile`，地基会自动收招；踩夹、进碗、读条与厨师抱起鼠不会自动收招。主动职业放开 `Held` 时，被抱按下先试技能，返回 `false` 才记为拉扯。
+
+### `RoleLogic`
+
+[`RoleLogic`](../src/RatLab.API/RoleLogic.cs)（`public abstract class RoleLogic`）承载职业规则，**只在房主电脑上运行**，每名抽到的玩家每局一份实例（状态写成普通字段即可，下局自然清空）。除 `SituationOf` 外的受保护辅助成员仅在 `OnStart` 到 `OnEnd` 期间已连接时可用，在构造函数或断连后调用抛 `InvalidOperationException`。此处抛出非 `OutOfMemoryException` 异常时，地基记录日志并立刻收尾（先 `OnStop`、再 `OnEnd` 并释放全部占用），该玩家本局变为无职业，对局与其余玩家继续。
+
+| 成员 | 签名 | 说明 |
+| --- | --- | --- |
+| 公开属性 | `public PlayerController Player { get; }` | 此刻控制的身体，可能是幽灵；断线或尚未开始时为 `null` |
+| 公开属性 | `public RatController Rat { get; }` | 活着的鼠身（非 `Dead`），否则为 `null`；复活后指向新身体 |
+| 公开属性 | `public ChefController Chef { get; }` | 厨师身体，否则为 `null` |
+| 公开属性 | `public bool Active { get; }` | 技能是否正在生效；被动职业始终为 `false` |
+| 受保护属性 | `protected float Left { get; set; }` | 剩余持续秒数。可在 `OnUse` 中写入以覆盖默认 `Duration`，写 `float.PositiveInfinity` 表示持续至手动 `Stop()` 或被打断；`OnStop` 中读到停下时的剩余值（`0` 为耗尽，`> 0` 为提前停下），出 `OnStop` 后归零。被动或 `Reserve` 职业不可写（抛 `InvalidOperationException`），写 `NaN` 抛 `ArgumentException`，负数钳制为 `0` |
+| 受保护属性 | `protected float Wait { get; set; }` | 冷却剩余秒数，可加减。写成 `float.PositiveInfinity` 表示本局不能再放，适合一局一次的技能。被动或 `Reserve` 职业不可写（抛 `InvalidOperationException`），写 `NaN` 抛 `ArgumentException`，负数钳制为 `0` |
+| 受保护属性 | `protected float Cooldown { get; }` | 本局冷却值（秒）；厨师未填 `Cooldown` 时为按开局鼠数算好的通用冷却，老鼠未填时为 `0` |
+| 受保护方法 | `protected float Number(RoleNumber number)` | 读取本局已除以 `scale` 的数值；只能读自己登记过的 `RoleNumber`，否则抛 `ArgumentException` |
+| 受保护方法 | `protected Situation SituationOf(PlayerController player)` | 查询身体此刻的情形，同 `Round.SituationOf(player)` |
+| 受保护方法 | `protected void Occupy(PlayerController player)` | 拉走并占用一具身体，在 `Release` 或 `OnEnd` 前别的职业选不中它，它也放不了技能；拉自己不会导致自己收招。`player is null` 抛 `ArgumentNullException` |
+| 受保护方法 | `protected void Release(PlayerController player)` | 归还 `Occupy` 占用的身体；未占过或已不在场时无操作。`player is null` 抛 `ArgumentNullException` |
+| 受保护方法 | `protected void Say(string key)` | 按本人语言在其左下角显示词表中的一行，`{key}`、`{cooldown}` 与 `{<数值键>}` 自动换成本局值；词表缺键时在房主端抛 `ArgumentException` |
+| 受保护方法 | `protected void Stop()` | 提前收招，当场同步调用 `OnStop()`；未生效时什么都不做 |
+| 受保护方法 | `protected void SignalSelf(byte code)` / `SignalSelf<T>(byte code, in T data) where T : unmanaged` | 通知本人（先到 `RoleInfo.Received`，再到其 `RoleView.OnReceive`）；泛型重载最多附带 `256` 字节，超限抛 `ArgumentException` |
+| 受保护方法 | `protected void SignalTo(PlayerController player, byte code)` / `SignalTo<T>(PlayerController player, byte code, in T data) where T : unmanaged` | 通知一名玩家。`player is null` 抛 `ArgumentNullException`；已不在场的玩家与无客户端的机器厨师直接丢弃不报错；泛型重载上限 `256` 字节，超限抛 `ArgumentException` |
+| 受保护方法 | `protected void SignalAll(byte code)` / `SignalAll<T>(byte code, in T data) where T : unmanaged` | 通知房里每个人（含本人与厨师）；泛型重载上限 `256` 字节，超限抛 `ArgumentException` |
+| 虚钩子 | `protected virtual void OnStart() { }` | 抽到职业后调一次（厨师在选定流派后）；此时全员已收到本局数值，可发通知。复活不再调 |
+| 虚钩子 | `protected virtual bool OnUse(in RoleUse use) => true;` | 按下技能键且冷却就绪、情形允许时调用；返回 `false` 表示未放成，不进冷却 |
+| 虚钩子 | `protected virtual void OnAgain(in RoleUse use) { }` | 生效期间再次按键时调用；默认无反应，提前收招请调 `Stop()` |
+| 虚钩子 | `protected virtual void OnReceive(in RoleSignal signal) { }` | 收到本人 `RoleView.Send` 发来的操作；内容来自客机，须在房主端自行核对 |
+| 虚钩子 | `protected virtual void OnTick() { }` | 从 `OnStart` 之后到 `OnEnd` 之前每帧调用一次，未生效时与被动职业也会调用 |
+| 虚钩子 | `protected virtual void OnStop() { }` | 生效过之后停下时调用一次（耗尽、主动 `Stop()` 或被打断） |
+| 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束时调用且仅调用一次（对局结束、断线、被换走或出错）；仍在生效的先调 `OnStop()`，并自动归还全部 `Occupy` |
+
+### `RoleView`
+
+[`RoleView`](../src/RatLab.API/RoleView.cs)（`public abstract class RoleView`）负责本人电脑上的手感和画面，**只在抽到职业的本人电脑上运行**，每局一份。此处无法直接读取 `RoleLogic` 字段，状态同步须由 `RoleLogic` 发通知。除 `SituationOf` 外的受保护辅助成员仅在 `OnStart` 到 `OnEnd` 期间已连接时可用，在构造函数或断连后调用抛 `InvalidOperationException`。`RoleView` 或 `RoleInfo.Received` 抛出非 `OutOfMemoryException` 异常时，只停掉本机该职业的自定义画面（本局不再重试），技能条与房主端规则照常运行。
+
+| 成员 | 签名 | 说明 |
+| --- | --- | --- |
+| 公开属性 | `public PlayerController Player { get; }` | 自己此刻控制的身体，可能是幽灵；尚未开始时为 `null` |
+| 公开属性 | `public RatController Rat { get; }` | 自己活着的鼠身，否则为 `null` |
+| 公开属性 | `public ChefController Chef { get; }` | 自己是厨师时的身体，否则为 `null` |
+| 公开属性 | `public bool Active { get; }` | 技能正在生效，以房主状态为准 |
+| 公开属性 | `public float Left { get; }` | 还能持续几秒（只读，与规则端同步） |
+| 公开属性 | `public float Wait { get; }` | 冷却还剩几秒（只读，与规则端同步） |
+| 公开属性 | `public Situation Situation { get; }` | 自己此刻的情形，同 `Round.SituationOf(Player)` |
+| 公开属性 | `public float Boost { get; set; }` | 自己的水平推力加成（如 `0.35f` 表示 `+35%`）；换职业或结束时自动归零 |
+| 受保护方法 | `protected Situation SituationOf(PlayerController player)` | 查询任意身体此刻的情形，同 `Round.SituationOf(player)` |
+| 受保护方法 | `protected float Number(RoleNumber number)` | 读取本局已除以 `scale` 的数值（只能读自己登记过的） |
+| 受保护方法 | `protected void Say(string key)` | 在本机左下角显示词表中的一行，自动替换 `{key}`、`{cooldown}` 与本局数值 |
+| 受保护方法 | `protected void Send(byte code)` / `Send<T>(byte code, in T data) where T : unmanaged` | 发给自己的 `RoleLogic.OnReceive`，用于技能键以外的操作；泛型重载上限 `256` 字节，超限抛 `ArgumentException` |
+| 受保护方法 | `protected PlayerController Nearest(float degrees, float metres, Func<PlayerController, bool> fits)` | 准星周围 `degrees` 度以内、`metres` 米以内、无墙/门遮挡且满足 `fits` 的其他玩家中取夹角最小者，没有返回 `null` |
+| 虚钩子 | `protected virtual void OnStart() { }` | 抽到职业且本局数值到达后调用一次 |
+| 虚钩子 | `protected virtual void OnReceive(in RoleSignal signal) { }` | 收到自己 `RoleLogic` 发来的通知，调用时机在 `RoleInfo.Received` 之后 |
+| 虚钩子 | `protected virtual void OnTick() { }` | 每帧调用一次，未生效时也调用 |
+| 虚钩子 | `protected virtual void OnEnd() { }` | 职业结束或切换时调用一次，用于收掉自定义画面与声音 |
+| 虚钩子 | `protected virtual NetworkObject Target() => null;` | 返回此刻按键会选中的对象（每帧问一次用于亮轮廓，按下瞬间随 `RoleUse.Target` 发给房主） |
+| 虚钩子 | `protected virtual string Blocked() => null;` | 自定义施放限制，返回原因的词表键，能放返回 `null`；只管本地显示，规则须在 `OnUse` 再判一次 |
+| 虚钩子 | `protected virtual string Hint() => null;` | 替换默认按键说明，返回词表键，不换返回 `null` |
+| 虚钩子 | `protected virtual string Status() => null;` | 替换技能条右侧默认倒计时，直接返回要显示的短文字，不换返回 `null` |
+
+### `RoleUse` 与 `RoleSignal`
+
+- **`public readonly struct RoleUse`**（[`RoleUse.cs`](../src/RatLab.API/RoleUse.cs)）：一次技能按键数据；由按键端上报，房主仅核对格式，距离、视线与目标合法性由 `RoleLogic.OnUse` 自行判断。
+  - `public Vector3 Eye { get; }`：按下时镜头位置。
+  - `public Vector3 Aim { get; }`：按下时镜头朝向，长度为 `1`。
+  - `public NetworkObject Target { get; }`：按下时 `RoleView.Target()` 选中的对象；未选中或已不在场时为 `null`。
+  - `public int Presses { get; }`：被厨师抱着时本次被抱的第几下（从 `1` 起数）；未被抱着时为 `0`。
+- **`public readonly struct RoleSignal`**（[`RoleSignal.cs`](../src/RatLab.API/RoleSignal.cs)）：收到的一次通知，只在当次回调里使用，需要保留的数据自行存成字段。附带的非托管载荷上限为 **`256` 字节**（[`RoleData`](../src/RatLab.API/RoleData.cs)）。
+  - `public byte Code { get; }`：发送时写的编号，含义由作者自定。
+  - `public ulong OwnerId { get; }`：发出通知的职业所属玩家的联机编号，整局不变（死亡后仍可识别）。
+  - `public PlayerController Player { get; }`：该玩家此刻的身体，不在场时为 `null`。
+  - `public T Read<T>() where T : unmanaged`：读出附带的非托管数据；类型字节长度须与发送时一致，否则抛 `InvalidOperationException`；未附带数据的通知不可调用 `Read<T>()`。
+  - `public float Number(RoleNumber number)`：读取该职业本局已除以 `scale` 的数值。
+  - `public void Say(string key)`：按本机语言在左下角显示该职业词表中的一行，`{key}`、`{cooldown}` 与本局数值会自动替换。
+
+### 调用顺序与运行边界
+
+1. 开局抽签后，房主先发出各人首份状态与本局锁定数值，再调用 `RoleLogic.OnStart()`（厨师在开局三选一确定后调用）；客机等首份状态和数值都到达后才创建 `RoleView` 并调用 `RoleView.OnStart()`。
+2. `OnUse` 返回 `true` 后，作者未在 `OnUse` 中改写过的 `Left` 与 `Wait` 才填入默认值（`OwnCooldown` 为 `true` 时不自动写入 `Wait`）；未填 `Duration` 但手动给了 `Left > 0` 也会进入生效态。
+3. 每帧先检查持续时间耗尽或自动收招条件（触发 `OnStop()`），再调 `RoleLogic.OnTick()`；客户端每帧先调 `RoleView.OnTick()`，随后依次询问 `Target()`、`Blocked()`、`Hint()`、`Status()`。
+4. `SignalSelf`、`SignalTo`、`SignalAll` 在接收端先调 `RoleInfo.Received`，若为本人职业且本人有有效 `RoleView` 则接着调 `RoleView.OnReceive`。反向 `RoleView.Send` 触发房主端 `RoleLogic.OnReceive`。
+5. 复活沿用原职业，只更新 `Player`/`Rat`，不重新调 `OnStart()`。职业结束时（对局结束、断线、被换走或异常）仍在生效的先调 `OnStop()`，随后仅调一次 `OnEnd()` 并清空该职业所有 `Occupy`。
+
 ## 查询开局模块
 
 `Panel.AllClientsReportModule(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对房主仍在运行的插件实例，以及房主和每条当前连接在本次大厅上报的指定模块及版本。该项未上报、版本不符或重连接管旧编号均返回 `false`。其他模块缺报不影响这一项。报告是玩家自报，不能证明 DLL 内容。
 
 例如 `Panel.AllClientsReportModule("ratlab.advanced", Panel.RuntimeVersion)` 核对大家上报的 Advanced 是否与当前核心同版。开局要同时核对核心时，用 `Panel.MatchVersionIssue("ratlab.advanced", Panel.RuntimeVersion)`。依赖特性仍写 `Panel.Version`，它是编译时常量。跨版本运行时查询用 `Panel.RuntimeVersion`，它从已加载的 API 读取。同版返回 `null`，否则给出首个未通过的玩家和原因。需要核对自己的扩展时，请传入对应 GUID 和版本字符串。
 
-**让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。需要核对全员版本的插件才应使用这项标记。它只负责上报，是否启用相关玩法仍由插件自己决定。设置页单独注册。只做本地功能的普通插件无需标注。
+**让其他玩家核对你的插件。** 在 BepInEx 插件类上标注 [`LobbyModule`](../src/RatLab.API/LobbyModuleAttribute.cs)，沿用自己的 GUID 和版本。需要核对全员版本的插件才应使用这项标记。它只负责上报，是否启用相关玩法仍由插件自己决定。设置页单独注册。只做本地功能的普通插件无需标注。通过 `Roles.Register` 登记过职业的插件会自动参与大厅核对，无需另外标注 `[LobbyModule]`（见[职业接口](#职业接口)）。
 
 [茶歇示例](../examples/TeaBreak/README.md)在[入口类](../examples/TeaBreak/TeaBreak.cs)上标注 `[LobbyModule]`，用 `Panel.MatchVersionIssue(Id, Version)` 核对同伴。只装在房主端，客机也能读房规。房主在开局回调中核对版本，不满足时只停用需要全员配合的功能。缺项也可能是[清单已满](protocol.md#大厅消息)，不能据此判断对方卸载了插件。
 
@@ -186,6 +358,7 @@ private void OnDisable()
 | 接口 | 使用方式 |
 | --- | --- |
 | `Panel.RegisterOptions(id, words, titleKey, draw, versusOnly)` | 每个模组用自己的稳定 ID 注册一次，返回的句柄只注销这一份入口。默认只用于对抗。传 `versusOnly: false` 可用于合作大厅。省略词表时使用固定标题 |
+| `Panel.RegisterOptions(id, words, titleKey, draw, under)` | 完整签名 `RegisterOptions(string id, TextTable words, string title, Action<Panel> draw, string under)`。把本模组的对抗专属页面（`versusOnly` 固定为 `true`）挂在另一个插件下面，`under` 填对方插件的 GUID。对方已安装时父插件自占一个页签并在左侧列出挂接的扩展，未安装时本页回退留在「更多」。`under` 为 `null` 抛 `ArgumentNullException`；`under == id` 或键名无效（空白、超 128 字符或含 `/`/`\t`/`\r`/`\n`）抛 `ArgumentException`（同样校验 `id`、`title`、`draw` 与重复注册）。配套示例见 [VehicleBase](../examples/VehicleBase/README.md) 与 [CheeseCart](../examples/CheeseCart/README.md) |
 | `panel.Hosting`、`panel.ConnectedClientCount`、`panel.Versus` | 房主绘制或采集大厅房规时，`ConnectedClientCount` 是含房主本人的 NGO 连接数，Steam 大厅人数另查。标题页可预设，连接数为 0。通用页面可按对抗模式显示专属项 |
 | `panel.Page(words, key, draw)` | 普通子页，支持继续嵌套。返回按钮由 API 画，逐级返回。语言变化时按 key 重取标题 |
 | `panel.Feature(words, key, value, detail)` | 同一行左侧名称进入详情，右侧返回新的开关值。即使关着，也能预设参数。仅在返回值变化时写回 |
@@ -199,7 +372,7 @@ private void OnDisable()
 
 **长列表。** [地图选择](../extensions/RatLab.Rooms/RoomsPlugin.cs)将 15 张图保留在同一条 `Choice` 中，再用 `Panel.Button` 提供每页 5 张的浏览按钮。切页不写设置，选中时才将下标映射为配置号。按钮和页码不会发给客机。`Step` 仍按给定上下限增减。使用词表重载时传入稳定的键数组，`TextTable` 按需读取当前语言的选项。
 
-[Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.RegisterView(view)`，销毁时调用 `Panel.UnregisterView(view)`。注册视图时拒绝 `null`。普通模组只需 `RegisterOptions` 注册自己的设置页。迟到的旧实例注销不影响新界面。
+[Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.RegisterView(view)`，销毁时调用 `Panel.UnregisterView(view)`。该接口和这两个方法仅供随包设置插件内部使用（`internal`），不向第三方开放，以便后续扩展成员；普通模组只需 `Panel.RegisterOptions` 注册自己的设置页。注册视图时拒绝 `null`，迟到的旧实例注销不影响新界面。
 
 从 v41 起，房主端的 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 在大厅先调用 [PublishOptions](../src/RatLab.API/LobbyOptions.cs)。需要采集房规时，它会执行已登记的回调，例如 [Advanced 的 HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs)。采集返回后才读取当前登记的视图。若回调首次注册或替换了视图，当帧使用新实例。若注销后没有接替者，当帧跳过绘制。已释放的旧实例不会再收到 `Begin` 或第二次 `Dispose`。
 
@@ -211,7 +384,7 @@ private void OnDisable()
 
 采集时 `Page`、`Feature` 按树遍历，`Toggle`、`Step`、`Choice` 返回传入值，`Button` 始终返回 `false`。快照只含公开标题、说明、状态和选择结果。单页路径以模组 ID 开头，分段键区分同名选项。仅当内容改变时广播。编码、8 级深度与 32 KiB 总量的边界见[大厅协议](protocol.md#大厅同步)。超出容量的模组整组略过并标明。
 
-客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。只有内置模块的 `panel.Note(Caption)` 对应的 `D` 行满足[同版与双语词条条件](protocol.md#房规翻译标签)时才可只发标签。其他行保留房主原文。带原文的行翻译失败就显示原文，省略原文的行无法还原则拒绝展示这份快照。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 在 `Panel.ReadOnly` 为真时应显示只读值。
+客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。只有内置模块的 `panel.Note(Caption)` 对应的 `D` 行满足[同版与双语词条条件](protocol.md#房规翻译标签)时才可只发标签。其他行保留房主原文。带原文的行翻译失败就显示原文，省略原文的行无法还原则拒绝展示这份快照。导航、开关状态和版本对比使用本机词表。设置视图在 `Panel.ReadOnly` 为真时只显示只读值。
 
 以[应用本版平衡（14 项）](design.md#技能参数)为例，房规面板在 [HostOptions.Draw](../src/RatLab.Advanced/Settings/HostOptions.cs) 开头调用 [SkillOptions.BalanceUpdate](../src/RatLab.Advanced/Settings/SkillOptions.cs)，入口位于「职业与任务」首页顶部。14 项均为默认值时，`panel.Note` 显示「已采用本版平衡（14 项）」。其中任一项有改动才绘制按钮。大厅采集只记录说明，客机没有可点击的按钮。仅在房主点击后调用 `Restore()`，下局采用新值。
 
