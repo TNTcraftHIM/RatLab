@@ -1605,9 +1605,9 @@ internal static partial class Scenarios
         StartRound(479.5f);
         Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0 && Last(Chef).Cloak == CloakPhase.None,
             "the selected cloak style starts visible");
-        Request(4, 0);
+        PressCloak(4);
         Tick(481);
-        Request(4, 0);
+        PressCloak(4);
         Tick(482.5f);
         Require(Last(Chef).Wait is > 7.95f and <= 8f && Last(Chef).Cooldown == 8 && Last(Chef).Cloak == CloakPhase.None,
             "cloak recovery stays at eight seconds in a twelve-rat room");

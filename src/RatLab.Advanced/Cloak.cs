@@ -11,8 +11,10 @@ internal static class Cloak
     private static bool Bound => _chef && _chef.IsSpawned && _chef.NetworkObjectId == _actor &&
         _chef.NetworkManager && _chef.IsServer && _chef.NetworkManager.ConnectedClients.ContainsKey(_chef.OwnerClientId);
     public static bool Active => Bound &&
-        CloakRules.Active(_clock.Phase, _chef.NetworkManager.ServerTime.Time - _clock.At);
+        CloakRules.Active(_clock.Phase, _chef.NetworkManager.ServerTime.Time - _clock.At, Phantom.EnterSeconds, Phantom.ExitSeconds);
     public static bool IsActive(ChefController chef) => Active && chef == _chef;
+    internal static double At => _clock.At;
+    internal static bool Revealed(ChefController chef) => Bound && chef == _chef && _clock.Phase == CloakPhase.Leaving && !Active;
 
     public static void Reset()
     {
@@ -21,14 +23,32 @@ internal static class Cloak
         _clock = default;
     }
 
-    public static bool Toggle(ChefController chef)
+    internal static bool Enter(ChefController chef)
     {
-        if (_chef is not null && (!Bound || chef != _chef))
+        if (_chef is not null && !Bound)
+            Reset();
+        if (_chef is not null && chef != _chef)
             return false;
-        if (!_clock.Toggle(chef.NetworkManager.ServerTime.Time))
+        if (!_clock.Enter(chef.NetworkManager.ServerTime.Time, Phantom.EnterSeconds, Phantom.ExitSeconds))
             return false;
         _chef = chef;
         _actor = chef.NetworkObjectId;
+        return true;
+    }
+
+    internal static bool Leave(ChefController chef)
+    {
+        if (!Bound || chef != _chef)
+            return false;
+        return _clock.Leave(chef.NetworkManager.ServerTime.Time, Phantom.EnterSeconds, Phantom.ExitSeconds);
+    }
+
+    // 身体销毁时职业规则不会收到 OnTick，这里及时清掉孤立的隐身状态。
+    internal static bool Prune()
+    {
+        if (_chef is null || Bound)
+            return false;
+        Reset();
         return true;
     }
 
@@ -42,8 +62,9 @@ internal static class Cloak
             return true;
         }
         double now = _chef.NetworkManager.ServerTime.Time;
-        bool changed = _clock.Tick(now);
-        if (_clock.Phase == CloakPhase.None && !_clock.Bursting(now) && _clock.Remaining(now) == 0)
+        double exit = Phantom.ExitSeconds;
+        bool changed = _clock.Tick(now, Phantom.EnterSeconds, exit);
+        if (_clock.Phase == CloakPhase.None && !_clock.Bursting(now, exit))
         {
             Reset();
             return true;
@@ -56,15 +77,14 @@ internal static class Cloak
         if (!Bound)
             return;
         double now = _chef.NetworkManager.ServerTime.Time;
-        frame.Cloak = CloakRules.AtTime(_clock.Phase, now - _clock.At);
+        double exit = Phantom.ExitSeconds;
+        frame.Cloak = CloakRules.AtTime(_clock.Phase, now - _clock.At, Phantom.EnterSeconds, exit);
         if (frame.Cloak == CloakPhase.None)
         {
             if (frame.Style != ChefStyle.Cloak || frame.Actor != _actor)
                 return;
-            frame.Wait = _clock.Remaining(now);
-            frame.Cooldown = CloakRules.Cooldown;
             // 短冲只影响厨师本人的移动，显形结束时各端已经可以交互。
-            if (!_clock.Bursting(now))
+            if (!_clock.Bursting(now, exit))
                 return;
         }
         frame.CloakActor = _actor;

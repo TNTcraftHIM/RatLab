@@ -35,7 +35,7 @@ internal static partial class NativeHud
     private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
         float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
     private static (string Language, string Path, string Binding, string Text)
-        _takeHint, _replaceHint, _recruitHint, _cloakExitHint, _cageTeachHint;
+        _takeHint, _replaceHint, _recruitHint, _cageTeachHint;
     private static string _watchingHint;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
@@ -253,7 +253,7 @@ internal static partial class NativeHud
     private static void HideSkills()
     {
         _heldHint = default;
-        _takeHint = _replaceHint = _recruitHint = _cloakExitHint = _cageTeachHint = default;
+        _takeHint = _replaceHint = _recruitHint = _cageTeachHint = default;
         HideStruggleBar();
         ChallengeRing.Hide();
         AimFx.Preview(null);
@@ -379,7 +379,7 @@ internal static partial class NativeHud
             Flight.Active(state.BoostUntil - server, Balance.PuppetBoostSeconds);
         if (!escaped)
             ClearNotice(ref _puppetNotice);
-        int cloakSpeed = Mathf.RoundToInt(CloakRules.SpeedPercent(state, server));
+        int cloakSpeed = Mathf.RoundToInt(Phantom.SpeedPercent(state, server));
         if (cloakSpeed != 0)
             _boost.Draw(ref bottom, cloakSpeed > 0 ? "cloak.faster" : "cloak.slower", Math.Abs(cloakSpeed), negative: cloakSpeed < 0);
         else if (chef && chef.HeldRat && state.CarryBoost > 0)
@@ -535,9 +535,9 @@ internal static partial class NativeHud
         _breath.Root.anchoredPosition = new Vector2(0, primary ? 50 : 0);
         float top = (primary ? 50 : 0) + (breath || wildcard ? 50 : 0) + 9;
         float hunt = Left(state.HuntUntil, server);
-        double cloakElapsed = Math.Max(0d, server - state.CloakAt);
-        var cloak = chef && state.Style == ChefStyle.Cloak && state.CloakActor == state.Actor
-            ? CloakRules.AtTime(state.Cloak, cloakElapsed) : CloakPhase.None;
+        var cloak = chef && state.Cloak != CloakPhase.None && state.CloakActor == state.Actor
+            ? CloakRules.AtTime(state.Cloak, Math.Max(0d, server - state.CloakAt), Phantom.EnterSeconds, Phantom.ExitSeconds)
+            : CloakPhase.None;
         float active = Left(state.BoostUntil, server);
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
         // 内鬼死亡是持续状态，没有 CueUntil。复活或换人时要立即撤掉再次策反的按键。
@@ -805,11 +805,6 @@ internal static partial class NativeHud
             HudArt.Set(_hint, "");
             return;
         }
-        if (cloak != CloakPhase.None)
-        {
-            DrawCloak(cloak, cloakElapsed, refresh);
-            return;
-        }
         // 进度保留各自的单位。颜色按本机能否发动或效果是否在持续决定。
         float cooldown = gunRecall ? Tuning.Current.GunRecallCd : state.Cooldown;
         float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
@@ -893,20 +888,11 @@ internal static partial class NativeHud
                 if (ready && action != null && active == 0f && !charged && grip == 0f)
                     value = action;
             }
-            else if (actor is ChefController readyChef && ready && active == 0f && grip == 0f)
+            else if (actor is ChefController readyChef && ready && active == 0f && grip == 0f && readyChef.IsHoldingItem)
             {
-                if (readyChef.IsHoldingItem)
-                {
-                    ready = false;
-                    value = Text["blocked.hands"];
-                    hint = "";
-                }
-                else
-                    value = state.Style switch
-                    {
-                        ChefStyle.Cloak => Text["action.cloak"],
-                        _ => value
-                    };
+                ready = false;
+                value = Text["blocked.hands"];
+                hint = "";
             }
             bool running = !chef && (state.Job == Job.Glider ? Movement.Gliding || Movement.Climbing : active > 0);
             _primary.Tint(ghost && active is > 0 and < 3 ? Coral :
@@ -1210,34 +1196,6 @@ internal static partial class NativeHud
         HudArt.Set(_hint, hint);
     }
 
-    private static void DrawCloak(CloakPhase phase, double elapsed, bool refresh)
-    {
-        _primary.Set(1f - CloakRules.Opacity(phase, elapsed), Amber);
-        if (!refresh)
-            return;
-        string label = StyleName(ChefStyle.Cloak);
-        if (phase == CloakPhase.Hidden)
-        {
-            string key = HudArt.Binding("Sprint");
-            string use = HudArt.Binding(UseControl);
-            string reveal = key == Unbound ? use : key;
-            _primary.Label(label, Text["cloak.hidden"], reveal);
-            HudArt.Set(_hint, reveal == Unbound ? MissingBinding :
-                key == Unbound || use == Unbound || key == use ? Text.Format("cloak.reveal-one", reveal) :
-                Text.Format("cloak.reveal", key, use));
-            return;
-        }
-
-        bool entering = phase == CloakPhase.Entering;
-        double left = (entering ? CloakRules.EnterSeconds : CloakRules.ExitSeconds) - elapsed;
-        string status = entering
-            ? left > 0 ? Text.Format("cloak.enter-time", left) : Text["cloak.enter"]
-            : left > 0 ? Text.Format("cloak.exit-time", left) : Text["cloak.exit"];
-        _primary.Label(label, status, "—");
-        HudArt.Set(_hint, entering ? Text["cloak.enter-hint"] :
-            BoundHint(UseControl, "cloak.exit-hint", ref _cloakExitHint));
-    }
-
     private static void DrawBreath(Frame state, float age, double server, bool decoy, bool refresh, bool emptyHands)
     {
         float hidden = Left(state.HiddenUntil, server);
@@ -1397,13 +1355,7 @@ internal static partial class NativeHud
             if (breath && s.HiddenActor == s.Actor && s.HiddenUntil > actor.NetworkManager.ServerTime.Time)
                 return primary ? Text["chef.breath-skill"] : Text["chef.breath"];
 
-            if (!primary || wait > 0)
-                return "";
-            return s.Style switch
-            {
-                ChefStyle.Cloak => Text.Format("chef.cloak", CloakRules.Cooldown),
-                _ => ""
-            };
+            return "";
         }
         if (s.Job == Job.Glider)
             return GlideHint();

@@ -250,8 +250,7 @@ internal static partial class Scenarios
             style.Value = true;
         var rat = Game.RatControllers.Single(r => Last(r).RotationAt > 0);
         Tick(793);
-        InputController.instance.sprint = true;
-        Tick(793.25f);
+        ShiftAt(793.25f);
         Tick(794.75f);
         Require(Last(rat).Cloak == CloakPhase.Hidden, "the cloak interval crosses a wildcard rotation");
         AsGuest(rat, messages =>

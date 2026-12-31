@@ -60,8 +60,6 @@ internal static class RoleIntro
             _ when role != null => (null, null),
             (Job.Chef, ChefStyle.None) => ("Interact_Use", null),
             (Job.Chef, ChefStyle.Gunslinger) => ("Sprint", "Interact_LMB"),
-            (Job.Chef, ChefStyle.Cloak) =>
-                ("Sprint", "Interact_Use"),
             (Job.Chef, _) => ("Sprint", null),
             (Job.Glider, _) => ("Jump", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),

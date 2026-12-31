@@ -36,7 +36,7 @@
     <EmbeddedResource Include="../../docs/history/party-v25/rooms.csv" LogicalName="party-v25.csv" />
     <EmbeddedResource Include="../../guide/data/abilities.json" LogicalName="abilities.json" />
     <EmbeddedResource Include="../../src/RatLab.Advanced/Text/settings.tsv;../../src/RatLab.Advanced/Text/roles.tsv;../../src/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.%(Filename).tsv" />
-    <EmbeddedResource Include="../../src/RatLab.Advanced/Text/hud.tsv;../../src/RatLab.Advanced/Text/intro.tsv;../../src/RatLab.Advanced/Text/fighter.tsv;../../src/RatLab.Advanced/Text/hunter.tsv;../../extensions/RatLab.Rooms/Text/rooms.tsv;../../src/RatLab.Advanced/Text/gambler.tsv" LogicalName="RatLab.%(Filename).tsv" />
+    <EmbeddedResource Include="../../src/RatLab.Advanced/Text/hud.tsv;../../src/RatLab.Advanced/Text/intro.tsv;../../src/RatLab.Advanced/Text/fighter.tsv;../../src/RatLab.Advanced/Text/hunter.tsv;../../extensions/RatLab.Rooms/Text/rooms.tsv;../../src/RatLab.Advanced/Text/gambler.tsv;../../src/RatLab.Advanced/Text/cloak.tsv" LogicalName="RatLab.%(Filename).tsv" />
     <EmbeddedResource Include="Roles/*.tsv" LogicalName="RatLab.%(Filename).tsv" />
     <EmbeddedResource Include="../../guide/roles/*.svg" LogicalName="RoleArt.%(Filename)" />
   </ItemGroup>

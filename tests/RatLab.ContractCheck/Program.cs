@@ -501,35 +501,34 @@ static void CheckCloakSound(ModuleDefinition module)
             caller.Body.Instructions.Any(i => i.Offset < phase.Offset && i.Operand is FieldReference
             { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } && i.Next?.OpCode.Code == Code.Sub),
             $"{caller.FullName}: derive elapsed cloak time from the server clock and frame start.");
-    }
-    foreach (string name in new[] { "TakeBeat", "AtTime", "Opacity" })
-    {
-        var phase = Method("CloakRules", name);
-        Rule(phase, "get_EnterSeconds");
-        Rule(phase, "get_ExitSeconds");
+        Calls(caller, Method("Phantom", "get_EnterSeconds").FullName, hasThis: false);
+        Calls(caller, Method("Phantom", "get_ExitSeconds").FullName, hasThis: false);
     }
     Rule(Method("CloakRules", "TakeBeat"), "AtTime");
     Rule(Method("CloakRules", "Opacity"), "AtTime");
     var speed = Method("CloakRules", "SpeedPercent");
-    Require(Rule(movement, "SpeedPercent").Previous?.Operand is MethodReference
+    var phantomSpeed = Method("Phantom", "SpeedPercent");
+    Require(Calls(movement, phantomSpeed.FullName, hasThis: false)[0].Previous?.Operand is MethodReference
     { FullName: "System.Double Unity.Netcode.NetworkTime::get_Time()" } &&
         speed.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } &&
             i.Next?.OpCode.Code == Code.Sub && i.Offset < Rule(speed, "AtTime").Offset),
         "Use the same server time and cloak start for the movement curve and post-exit burst.");
-    Rule(Method("NativeHud", "DrawEffects"), "SpeedPercent");
+    Calls(Method("NativeHud", "DrawEffects"), phantomSpeed.FullName, hasThis: false);
+    Rule(phantomSpeed, "SpeedPercent");
     Rule(speed, "InBurst");
     Rule(Method("CloakRules", "Bursting"), "InBurst");
     Calls(Method("Cloak", "Write"), Method("CloakRules", "Bursting").FullName);
     Calls(Method("Cloak", "Tick"), Method("CloakRules", "Bursting").FullName);
-    var toggle = Method("CloakRules", "Toggle");
-    Calls(Method("Cloak", "Toggle"), toggle.FullName);
-    Calls(Method("ChefSkills", "Begin"), Method("Cloak", "Toggle").FullName, hasThis: false);
-    var exit = Rule(toggle, "get_ExitSeconds");
-    var cooldown = Rule(toggle, "get_Cooldown");
-    Require(exit.Offset < cooldown.Offset && toggle.Body.Instructions.Any(i => i.Offset > cooldown.Offset &&
-        i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "_readyAt" }),
+    Calls(Method("Cloak", "Enter"), Method("CloakRules", "Enter").FullName);
+    Calls(Method("Cloak", "Leave"), Method("CloakRules", "Leave").FullName);
+    Calls(Method("Phantom", "OnUse"), Method("Cloak", "Enter").FullName, hasThis: false);
+    Calls(Method("Phantom", "TryReveal"), Method("Cloak", "Leave").FullName, hasThis: false);
+    var stop = Method("Phantom", "OnStop");
+    var cooldown = Calls(stop, "System.Single RatLab.API.RoleLogic::get_Cooldown()", 2)[0];
+    var wait = Calls(stop, "System.Void RatLab.API.RoleLogic::set_Wait(System.Single)", 2)[0];
+    Require(Calls(stop, Method("Cloak", "Revealed").FullName, hasThis: false)[0].Offset < cooldown.Offset &&
+        cooldown.Offset < wait.Offset,
         "Commit the configured cooldown from the end of the exit transition.");
-    Rule(Method("Cloak", "Write"), "get_Cooldown");
     Require(apply.Body.Instructions.Count(i => i.OpCode.Code == Code.Ldfld &&
         i.Operand is FieldReference { FullName: "FMODUnity.EventReference BellInteractable::BellSound" }) == 1,
         "Cloaking must borrow the ordinary service bell sound.");
@@ -2445,6 +2444,11 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["HuntPressure"] = "Hunter",
     ["HuntIntervalTenths"] = "Hunter",
     ["HuntMarkerTenths"] = "Hunter",
+    ["CloakCd"] = "Phantom",
+    ["CloakEnterTenths"] = "Phantom",
+    ["CloakExitTenths"] = "Phantom",
+    ["CloakSlow"] = "Phantom",
+    ["CloakSpeed"] = "Phantom",
     ["FighterCd"] = "Fighter",
     ["Stamina"] = "Fighter",
     ["FighterTugs"] = "Fighter",
