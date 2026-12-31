@@ -36,7 +36,7 @@ internal static class BranchMap
     {
         var center = new Vector3(CenterX, FloorY, CenterZ);
         var size = new Vector3(Width * Step, 0, Height * Step);
-        map.Outline(center, size.x, size.z, stroke: .24f);
+        map.Outline(center, size.x, size.z);
         var adjacent = new int[Count];
         foreach (var edge in plan.Edges)
         {

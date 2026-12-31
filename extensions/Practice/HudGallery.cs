@@ -56,7 +56,10 @@ internal static partial class RoomChecks
         yield return null;
         once?.Invoke();
         yield return Delay(wait);
-        Snapshot("g-" + name, width: 1920, height: 1080);
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        foreach (var label in screen.GetComponentsInChildren<TextMeshProUGUI>().Where(t => t.isTextTruncated))
+            Check($"{name} cuts off \"{label.text}\"", false);
+        Snapshot((SokLoc.instance.CurrentLanguage == "English" ? "g-en-" : "g-") + name, width: 1920, height: 1080);
         (StagedHud.Frame, StagedHud.After) = (null, null);
     }
 
@@ -124,6 +127,8 @@ internal static partial class RoomChecks
 
     private static IEnumerator CheckHud()
     {
+        if (Room.HasArg("-ratlab-english"))
+            SokLoc.instance.SetLanguage("English");
         Room.Select(Course.Sprint);
         yield return Delay(.8f);
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
