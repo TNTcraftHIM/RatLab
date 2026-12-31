@@ -136,8 +136,8 @@ class Handbook:
         return "\n\n".join([self.word("rats.intro"), *map(self.entry, ["job.none", *self.rats])])
 
     def chef_roles(self):
-        tools = [("host.breath", "chefs.breath"), ("host.cage", "chefs.cage")]
-        return "\n\n".join([self.word("chefs.intro"), self.say("另外，每个厨师都能做这两件事。", "Every chef can also do two more things."),
+        tools = [("host.cage", "chefs.cage")]
+        return "\n\n".join([self.word("chefs.intro"), self.say("另外，每个厨师都能做这件事。", "Every chef can also do this."),
                             "\n".join(f"- **{self.rules[title][self.language]}** · {self.word(line)}" for title, line in tools),
                             *map(self.entry, self.chef_order())])
 

@@ -98,9 +98,9 @@ shaman.thunder
 
 ### 职业参数与计分范围
 
-[能力目录](../guide/data/abilities.json)现有 24 个身份与工具条目、28 个动作、266 个原子操作和 130 个局面。[结果类型表](../guide/data/effects.json)中，40 种类型有直接点值，另 6 种只记录过程。局面数是预先列出的分支数。
+[能力目录](../guide/data/abilities.json)现有 23 个身份与工具条目、27 个动作、268 个原子操作和 128 个局面。[结果类型表](../guide/data/effects.json)中，39 种类型有直接点值，另 6 种只记录过程。局面数是预先列出的分支数。
 
-[技能参数](../src/RatLab.Advanced/Settings/SkillOptions.cs)共 68 项。鼠职 29 项，厨师流派 35 项，厨师通用 4 项，全部随对局同步。默认值和范围见[老鼠职业详情](design.md#老鼠职业详情29-项)和[厨师流派详情](design.md#厨师流派详情35-项)。
+[技能参数](../src/RatLab.Advanced/Settings/SkillOptions.cs)共 66 项。鼠职 29 项，厨师流派 35 项，厨师通用 2 项，全部随对局同步。默认值和范围见[老鼠职业详情](design.md#老鼠职业详情29-项)和[厨师流派详情](design.md#厨师流派详情35-项)。
 
 [v39 四项评分](../RatLabTheory/ratings/README.md)保留当时 18 个身份、56 项技能与被动的版本范围。新版的[单次预算](roles.md#三-如何计分)按当前动作计算，不补写历史评分。
 

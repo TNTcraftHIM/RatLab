@@ -204,7 +204,7 @@
     "query": "开关手电",
     "status": "进阶",
     "play": "空手按左 Shift 或手柄 RT，响两声定位铃，1.5 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.5 秒显形。铃声间隔随渐隐、显形时长变化，不额外震动。渐隐不减速，完全隐身时加速 30%。显形中段降至原来的 35%，完全显形后短冲 1 秒，峰值加速 50%。隐身不限时，过渡中不能切换。默认完全显形后冷却 8 秒。房主可在隐行者页分别调整渐隐时长、显形时长、隐身加速、显形减速和冷却。",
-    "counter": "仅完全隐身时隐藏脚步和心跳音乐，脚步自带的震动与近身跳吓也会消失。进出隐身时脚步和心跳音乐照常，听到显形第一声铃就改道。侦察员仍能看到隐行者的轮廓。隐身会打断屏息，完全显形前不能抓鼠、拿物、交互、搬笼或屏息。按使用键显形不会自动抓鼠。",
+    "counter": "仅完全隐身时隐藏脚步和心跳音乐，脚步自带的震动与近身跳吓也会消失。进出隐身时脚步和心跳音乐照常，听到显形第一声铃就改道。侦察员仍能看到隐行者的轮廓。完全显形前不能抓鼠、拿物、交互或搬笼。按使用键显形不会自动抓鼠。",
     "practice": "按 H 选「躲避与放逐 → 隐行者观摩」，G 控制厨师隐身或显形，F 试侦察。改选「厨师技能 → 隐行者」接手，V 轮换流派，R 重练。",
     "source": "RatLab.Advanced / Phantom.OnUse · Phantom.OnReceive · CloakRules.Enter · CloakRules.Leave · Phantom.OnStop · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab · BreathAudio.PlayFootstep · BreathAudio.SetThreat",
     "revealCooldown": 8
@@ -312,20 +312,11 @@
     "source": "RatLab.Advanced / PoisonGuard.Duration · PoisonGuard.Dose · PoisonAlarm.PickedUp · RatStatus.CanLocate · PoisonAlarm.Show · PoisonAlarm.Reset"
   },
   {
-    "name": "屏息",
-    "chefTool": "通用",
-    "query": "趴下",
-    "status": "进阶",
-    "play": "厨师空手按 C 或手柄 L3，趴满 0.6 秒后屏息最多 5 秒。鼠队听到的接近音乐不再随厨师靠近而增强。机器厨师还在或隐行者尚未完全显形时不能屏息。",
-    "counter": "离开趴姿、拿物或发动主技能会打断。结束后个人冷却 20 秒，需重新趴下。老鼠仍能听到脚步，也可用侦察看轮廓。",
-    "source": "RatLab.Advanced / Stealth.Tick · Breath.Tick · BreathAudio.Distance"
-  },
-  {
     "name": "搬空笼",
     "chefTool": "可选",
     "query": "鼠笼",
     "status": "进阶",
-    "play": "职业对抗中默认可搬空笼。厨师空手靠近到距笼 2.5 米以内。笼门关好且里面没鼠时，对准笼身或笼门，看到「搬空笼」提示后按住交互键（默认 E，可改键）0.8 秒。抓鼠和拾取优先。松开或移开准星即取消。成功后随机移至另一个原版笼点，地点标记同步更新。",
+    "play": "职业对抗中默认可搬空笼。左下角在流派条上方常驻「搬笼」状态条，显示交互键及就绪、需要空手或冷却时间。厨师空手靠近到距笼 2.5 米以内。笼门关好且里面没鼠时，对准笼身或笼门，看到「搬空笼」提示后按住交互键（默认 E，可改键）0.8 秒。抓鼠和拾取优先。松开或移开准星即取消。成功后随机移至另一个原版笼点，地点标记同步更新。",
     "counter": "有人开锁、厨师抱鼠或隐行者尚未完全显形时不能搬。成功后个人冷却 60 秒，数独进度保留。没有合格笼位时不进冷却。",
     "practice": "按 H 在「厨师技能」选循声者、守望者或隐行者。空手按 T 到笼边，搬好后再按 T 跟过去。",
     "source": "RatLab.Advanced / CageMove.AimAtCage · CageMove.OfferBody · CageMove.TryMove · Seating.Uses · NativeHud.CageMoved"
