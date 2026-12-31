@@ -30,15 +30,44 @@ internal static partial class RoomChecks
                 !l.GetComponentInParent<PlayerController>(true))
             .Select(l => $"{l.name} {l.GetInstanceID()} {l.isActiveAndEnabled} {l.color} {l.intensity:F3} {l.useColorTemperature}"));
 
+        // 平面图是另一台相机从头顶拍的。只比 62 支蜡烛所在的位置，别处的门和散件自己会动。
+        Color32[] picture = null;
+        var tab = MinimapCamera.instance.GetComponent<Camera>();
+        IEnumerator Photograph()
+        {
+            MinimapCamera.instance.ScheduleMinimapUpdate();
+            yield return Delay(.3f);
+            var target = tab.targetTexture;
+            var saved = RenderTexture.active;
+            RenderTexture.active = target;
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+            image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = saved;
+            picture = image.GetPixels32();
+            Object.Destroy(image);
+        }
+        byte Shade(Transform candle)
+        {
+            var at = tab.WorldToViewportPoint(candle.position);
+            return picture[(int)(at.y * tab.pixelHeight) * tab.pixelWidth + (int)(at.x * tab.pixelWidth)].r;
+        }
+
         yield return Turn(strike - 6);
+        yield return Photograph();
+        var plain = candles.Cast<Transform>().Select(Shade).ToArray();
+        Check("the Tab map is the stock one with nothing drawn on it", plain.Distinct().Count() > 1 &&
+            tab.transform.parent.GetComponentsInChildren<Transform>(true).All(t => !t.name.StartsWith("RatLab")));
         string before = Restaurant();
-        Check("the lit phase shows nothing of ours", !dark.activeInHierarchy && !lamps.Any(l => l.isActiveAndEnabled) &&
-            !candles.GetComponentsInChildren<MeshRenderer>().Any());
+        Check("the lit phase shows nothing of ours", !dark.activeInHierarchy &&
+            !lamps.Any(l => l.isActiveAndEnabled) && !candles.gameObject.activeInHierarchy);
         yield return Turn(strike + 5);
         var moon = dark.transform.Find(NativeStormCycle.MoonObjectName).GetComponent<Light>();
         Check("the strike turns the moon red and lights 62 candles", dark.activeInHierarchy && candles.childCount == 62 &&
             candles.GetComponentsInChildren<MeshRenderer>().Length >= 62 && lamps.All(l => l.isActiveAndEnabled) &&
             moon.isActiveAndEnabled && moon.color.r > 3 * moon.color.g && moon.color.r > 3 * moon.color.b);
+        yield return Photograph();
+        int dots = candles.Cast<Transform>().Where((candle, i) => Shade(candle) != plain[i]).Count();
+        Check($"no floating candle shows on the Tab map, {dots} seen", dots == 0);
         Check("no red sheet over the picture", grade.colorFilter.value is { r: > .9f, g: > .9f, b: > .9f });
         // 大厅、吧台、厨房、前厅、办公室、储藏室、洗手间前室，各取人会站的一点。
         var rooms = new Vector3[] { new(8f, 0f, 0f), new(5f, 0f, -7f), new(-3f, 0f, -6f), new(-2f, 0f, 4f),

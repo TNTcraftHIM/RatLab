@@ -359,7 +359,7 @@
 
 | 编号 | 地图 | 试一试 |
 | --- | --- | --- |
-| 18 | 血月烛海 | 看烛光怎样随雷光变化。练习副本默认静音 |
+| 18 | 血月烛海 | 灯闪两下就要打雷。灯灭后找红月照进来的窗户，趁暗换个位置。练习副本默认静音 |
 | 20 | 盗梦镜厅 | 抬头看倒悬的餐厅，找到自己和吧台后面的人。换厨师守住地面的十字路口 |
 | 21 | 洪灾跳板厅 | 蹚水去吧台，慢走和冲刺各试一次，看水花。再沿木箱跳回前厅 |
 | 22 | 打烊搬家 | 穿过厨房双拱门，沿装卸坡跑上长桌 |
@@ -541,7 +541,7 @@ Press **H → Full restaurant → Page Down → Restaurant variants**. Choose a 
 
 | Number | Map | What to try |
 | --- | --- | --- |
-| 18 | Blood Moon | Watch the lights change around you. Practice is muted by default. |
+| 18 | Blood Moon | The lights pulse just before the thunder. Once they go out, find the windows with red moonlight and move while it is dark. Practice is muted by default. |
 | 20 | Mirror Hall | Look up at the upside-down room, find yourself and anyone behind the bar, then guard the crossing below. |
 | 21 | Flooded Bistro | Wade to the bar, once walking and once sprinting, and watch for the splash. Jump back along the crates. |
 | 22 | Closing Time | Go through either kitchen arch and up the loading ramp onto the long table. |

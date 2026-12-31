@@ -24,6 +24,8 @@ internal static class NativeStormCycle
     internal const string MoonObjectName = "RatLab · Blood moon";
     internal const string LightsGroupName = "RatLab · Blood moon lights";
     internal const float BloodMoonVolumePriority = 100f;
+    // 原版 ItemNoHighlight 层。人和鼠的画面都画它，任务书的平面图不画。烛海悬在半空，拍进平面图会像地上的杂物。
+    private const int CandleLayer = 20;
     private const float SafePulseDuration = 0.65f;
     private const float SwitchTolerance = 0.25f;
 
@@ -243,21 +245,6 @@ internal static class NativeStormCycle
             Reset();
             throw;
         }
-    }
-
-    internal static void Draw(NativeFloorPlan plan)
-    {
-        if (!Active || plan == null)
-            return;
-
-        // 东南空白角落放置极简 3 段闪电符号与双语标签，不触碰任何墙体或房名。
-        var p0 = new Vector3(12.75f, 0f, -13.25f);
-        var p1 = new Vector3(12.20f, 0f, -14.05f);
-        var p2 = new Vector3(12.85f, 0f, -14.05f);
-        var p3 = new Vector3(12.30f, 0f, -14.95f);
-        plan.Line(p0, p1, .11f);
-        plan.Line(p1, p2, .11f);
-        plan.Line(p2, p3, .11f);
     }
 
     internal static void Reset()
@@ -747,7 +734,7 @@ internal static class NativeStormCycle
         if (!IsCandleStaticBranch(source))
             return null;
 
-        var copy = new GameObject($"RatLab · {source.name}").transform;
+        var copy = new GameObject($"RatLab · {source.name}") { layer = CandleLayer }.transform;
         copy.SetParent(parent, false);
         copy.localPosition = source.localPosition;
         copy.localRotation = source.localRotation;

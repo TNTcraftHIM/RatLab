@@ -161,7 +161,8 @@ internal static class NativeReorder
         Physics.SyncTransforms();
         if (WithPantry)
             NativeAnnex.BuildPassage(ShortcutRoute.Pantry, Draw);
-        else
+        // 血月不动场地，平面图就用原版那张。
+        else if (!WithStormCycle)
         {
             _map = NativeFloorPlan.Draw(Draw);
             if (_map == null && MinimapCamera.instance)
@@ -196,9 +197,6 @@ internal static class NativeReorder
         {
             case NativeGravityAnomaly.Layout:
                 NativeGravityAnomaly.Draw(plan);
-                return;
-            case NativeStormCycle.Layout:
-                NativeStormCycle.Draw(plan);
                 return;
             case NativeMirrorHall.Layout:
                 NativeMirrorHall.Draw(plan);

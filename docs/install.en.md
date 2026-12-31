@@ -180,7 +180,7 @@ Set **Map source** to **Original restaurant**, then use **Restaurant layout**.
 | 10 | **Central Long Table** | The long table moves across the center of the dining room. Two small tables take its old spot. The office and storage room trade places. |
 | 12 | **Four-Table Shuffle** | Four tables move with their chairs, candles and food. The long table and back rooms stay put. |
 | 13 | **Two Rooms, Four Tables** | The four tables move as in 12. The long table stays put. From the kitchen, head west to storage and south to the office. |
-| 18 | **Blood Moon** | Watch the candlelight change when you hear thunder under the blood moon. |
+| 18 | **Blood Moon** | The usual restaurant, until thunder strikes. Then the lights go out, a red moon shines in and candles float overhead. |
 | 20 | **Mirror Hall** | A second dining room hangs upside down overhead. Look up to see reflections and spot anyone behind the bar. Follow the crossing aisles on the floor to intercept rats. |
 | 21 | **Flooded Bistro** | Wade through shallow water or hop across crates between the bar and the dining room. Running in the water splashes loudly for everyone to hear; chefs should crouch. |
 | 22 | **Closing Time** | Go through either kitchen arch and climb the loading ramp onto the long table. The south alley connects storage and the restroom. |
