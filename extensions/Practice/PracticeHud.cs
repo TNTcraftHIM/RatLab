@@ -500,7 +500,7 @@ internal static class PracticeHud
         bool cooling = LocalView.TryGetState(mole, out var state) && state.Wait > 0;
         var item = mole.HeldObject;
         string hint = cooling && item && item.TryGetComponent<RatEatable>(out var food) && food.FoodAmount > 0
-            ? Copy.Prompt("mole.eat", _eat, Shepherd.MealReduction)
+            ? Copy.Prompt("mole.eat", _eat)
             : Copy[item ? "mole.controls" : "mole.rat"];
         return (cooling ? Copy["mole.cooldown"] : Copy.Prompt("mole.report", _taunt), hint);
     }

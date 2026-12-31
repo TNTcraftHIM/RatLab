@@ -10,7 +10,6 @@ internal sealed class ShepherdRole : RoleLogic
     internal static readonly TextTable Text = new(typeof(ShepherdRole), "shepherd");
     // 默认值和范围见 docs/design.md 的可调数值表。
     internal static readonly RoleNumber Swap = new("swap", initial: 30, min: 10, max: 100, scale: 10);
-    internal static readonly RoleNumber Food = new("food", initial: 10, min: 1, max: 50);
     internal static readonly RoleNumber Boost = new("boost", initial: 25, min: 0, max: 80);
 
     [BuiltInRole]
@@ -19,15 +18,14 @@ internal sealed class ShepherdRole : RoleLogic
         Side = RoleSide.Chef,
         MinRats = 3,
         OwnCooldown = true,
-        Numbers = new[] { Swap, Food, Boost },
+        Numbers = new[] { Swap, Boost },
         AllowWhile = Situation.Carrying,
         Logic = () => new ShepherdRole(),
         View = () => new ShepherdView()
     };
 
-    // 开局数值发给全员。报点、进食、传送和追击都读这一份。
+    // 开局数值发给全员。报点、传送和追击都读这一份。
     internal static float SwapSeconds => RoleRuntime.Number(ChefStyle.Shepherd, Swap);
-    internal static int MealReduction => (int)RoleRuntime.Number(ChefStyle.Shepherd, Food);
     internal static int ReportBoost => (int)RoleRuntime.Number(ChefStyle.Shepherd, Boost);
 
     private double _jumpUntil;
@@ -155,20 +153,12 @@ internal sealed class ShepherdView : RoleView
             float left = Mathf.CeilToInt(Left * 10f) / 10f;
             string cue = NativeHud.ShepherdCueKey;
             if (cue is "shepherd.callout-ready" or "shepherd.callout-unbound" or "shepherd.callout-blocked")
-                return ShepherdRole.Text.Format("shepherd.jump", left);
+                return NativeHud.Text.Format("meter.remaining", left);
             return ShepherdRole.Text.Format(chef.HeldRat ? "shepherd.jump-hands" : "shepherd.jump-busy", left);
         }
         return ShepherdRole.Text["shepherd.used"];
     }
 
-    protected override string Hint()
-    {
-        if (Chef is not { } chef)
-            return null;
-        if (Shepherd.CanRecruitHeld(chef))
-            return Recruited ? "shepherd.replace" : "shepherd.ally";
-        if (Recruited && !HoldingMole(chef) && Active && NativeHud.ShepherdCueKey == "shepherd.callout-ready")
-            return "shepherd.nearest";
-        return null;
-    }
+    protected override string Hint() =>
+        Chef is { } chef && Shepherd.CanRecruitHeld(chef) ? (Recruited ? "shepherd.replace" : "shepherd.ally") : null;
 }

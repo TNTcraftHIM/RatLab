@@ -55,7 +55,7 @@ internal static partial class RoomChecks
             return false;
         bool sign = caption != null;
         var icon = sign ? pin.transform.Find("Signpost")?.GetComponent<Graphic>() : PawIcon(pin);
-        Color tint = new Color32(255, sign ? (byte)204 : (byte)183, 74, 255);
+        Color tint = sign ? new Color32(255, 204, 74, 255) : RatLab.Advanced.NativeHud.PawTint;
         if (!icon || !icon.isActiveAndEnabled || icon.raycastTarget || icon.color != tint ||
             icon.rectTransform.sizeDelta != Vector2.one * (sign ? 40 : 44) ||
             pin.GetComponentsInChildren<Image>().Any(layer => layer.isActiveAndEnabled))

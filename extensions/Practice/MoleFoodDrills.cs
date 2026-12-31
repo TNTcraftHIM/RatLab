@@ -96,11 +96,11 @@ internal static partial class RoomChecks
             Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
-        float expected = meal ? meal.FoodAmount * 100f / Shepherd.MealReduction : 0;
+        float portion = meal ? Mathf.Clamp01(meal.FoodAmount) : 0;
         float initial = mole.HungerAmountVar.Value;
         float fed = meal ? Mathf.Min(1f, initial + meal.FoodAmount) : initial;
         bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole) &&
-            mole.IsControlled && expected > 0 && Jobs.State(mole).Wait > expected + meal.InteractionTime + 1;
+            mole.IsControlled && portion > 0 && Jobs.State(mole).Wait > meal.InteractionTime + 1;
         Check("Y serves a timed meal with room for the full portion discount", ready);
         if (!ready)
             yield break;
@@ -120,12 +120,15 @@ internal static partial class RoomChecks
         float limit = Time.time + meal.InteractionTime + 1;
         while (meal && meal.IsSpawned && Time.time < limit)
             yield return null;
+        double finishedAt = mole.NetworkManager.ServerTime.Time;
+        double remainingBefore = System.Math.Max(0, before - finishedAt);
+        double expectedReady = finishedAt + remainingBefore * (1d - portion);
         yield return Delay(.2f);
         var state = Jobs.State(mole);
-        double saved = before - ReadyAt();
-        Room.Trace($"Mole meal saved={saved:F3} expected={expected:F3} wait={state.Wait:F2}");
+        bool matched = portion >= 1f ? state.Wait == 0 : System.Math.Abs(ReadyAt() - expectedReady) < .1;
+        Room.Trace($"Mole meal portion={portion:F2} remainingBefore={remainingBefore:F3} wait={state.Wait:F2}");
         Check($"meal at {initial:F3} fills to {fed:F3} and reduces only the report deadline", (!meal || !meal.IsSpawned) &&
-            !mole.HeldObject && Mathf.Abs(mole.HungerAmountVar.Value - fed) < .001f && System.Math.Abs(saved - expected) < .01 &&
+            !mole.HeldObject && Mathf.Abs(mole.HungerAmountVar.Value - fed) < .001f && matched &&
             state.Energy == 0 && Jobs.State(Exercises.Chef).Wait == 0 && LocalView.TryGetState(mole, out var shown) &&
             Mathf.Abs(shown.Wait - state.Wait) < .5f);
     }

@@ -90,9 +90,6 @@ internal static partial class NativeHud
         if (hunt && hint != null && view.Hint is "hunter.follow" or "hunter.analyze")
             hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint,
                 HuntRules.Speed(state.HuntTier, Hunter.BaseSpeed));
-        // 减多少秒是牧羊人那份数值，内鬼自己的数值表里没有。
-        if (hint != null && view.Hint == "mole.meal")
-            hint = string.Format(System.Globalization.CultureInfo.InvariantCulture, hint, Shepherd.MealReduction);
         if (OwnBar(role))
         {
             value = view.Status;

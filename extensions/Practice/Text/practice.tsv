@@ -217,7 +217,7 @@ mole.chef	G 切回内鬼 · 空手按 Y 抱另一只鼠 · T 重摆目标	G Play
 mole.cooldown	报点冷却中	Ping on cooldown
 mole.unavailable	等能在笼外自由行动时再报点	You can ping when you're free outside the cage.
 mole.report	看着其他鼠，按 {0} 向厨师报点	Face other rats. Press {0} to ping them for the chef.
-mole.eat	按住 {0} 吃完。每补 {1}% 饱食度，报点冷却减 1 秒	Hold {0} to eat. Each {1}% Fullness cuts ping cooldown by 1s.
+mole.eat	按住 {0} 吃完。补得越多，报点冷却减得越多	Hold {0} to eat. Bigger meals cut more ping cooldown.
 mole.rat	Y 拿奶酪 · G 切回厨师 · T 重摆目标	Y Get cheese · G Play as chef · T Reset targets
 mole.controls	G 切回厨师 · T 重摆目标	G Play as chef · T Reset targets
 puppet.caught	你被抓了	You got caught!

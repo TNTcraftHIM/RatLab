@@ -313,24 +313,25 @@ internal static partial class Scenarios
             shepherdWords["shepherd.ready"].Contains("{key}"),
             "Shepherd prompts name the release and skill bindings in the current language");
         string jumpWindow = chinese ? "4.7 秒" : "4.7s";
-        Require(hud.Format("shepherd.callout-ready", 4.7, "RT").Contains("RT") &&
+        Require(hud.Format("shepherd.callout-ready", "RT") == (chinese ? "按 RT 传过去" : "Press RT to teleport") &&
             hud.Format("shepherd.callout-blocked", 4.7, "RT").Contains(jumpWindow) &&
             hud.Format("shepherd.callout-hands", 4.7, "RT").Contains("RT") &&
             hud.Format("shepherd.callout-busy", 4.7, "RT").Contains(jumpWindow) &&
             hud.Format("shepherd.callout-unbound", 4.7, "RT").Contains(jumpWindow),
-            "the Shepherd callout uses the device binding and the remaining jump time");
+            "the Shepherd callout uses the device binding and deduplicates the ready prompt");
         string destination = chinese ? "最近的可用报点" : "closest safe ping";
-        Require(shepherdWords["shepherd.nearest"].ToLowerInvariant() == destination &&
-            hud.Format("shepherd.callout-ready", 4.7, "RT").Contains(destination),
-            "the target caption and ready callout agree that only a safe ping is selected");
+        Require(!shepherdWords.Contains("shepherd.nearest") && !shepherdWords.Contains("shepherd.jump") &&
+            !shepherdWords.Contains("shepherd.food") && !moleWords.Contains("mole.mark"),
+            "removed Shepherd and Mole copy keys do not stay in the language tables");
         var teleport = shepherdWords["shepherd.tip"];
         Require(teleport.Contains("{swap}") && teleport.Contains(destination) && teleport.Contains("{key}") &&
             shepherdWords["shepherd.pace"].Contains("{swap}") && shepherdWords["shepherd.window"].Contains("{swap}") &&
-            shepherdWords.Format("shepherd.jump", 4.7).Contains(jumpWindow) &&
-            moleWords.Format("mole.meal", 19).Contains("19%"),
-            "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
+            hud.Format("meter.remaining", 4.7).Contains(jumpWindow) &&
+            moleWords.Format("mole.reported", 2) == (chinese ? "报了 2 只" : "Pinged 2") &&
+            moleWords["mole.meal"] == (chinese ? "吃东西能更快再报，补得越多减得越多" : "Eat to ping sooner. Bigger meals cut more."),
+            "the Shepherd's lesson and Mole HUD agree on the window, proportional meal hint and deduplicated report count");
         Require(shepherdWords["shepherd.jump-action"] == (chinese ? "传送到报点" : "Teleport to ping") &&
-            hud.Format("shepherd.callout-ready", 4.7, "[Skill]").Contains(chinese ? "传送" : "Teleport") &&
+            hud.Format("shepherd.callout-ready", "[Skill]").Contains(chinese ? "传过去" : "teleport") &&
             teleport.Contains(chinese ? "可带枪" : "gun or item") &&
             teleport.Contains(chinese ? "不能带鼠" : "leave the rat") &&
             shepherdWords["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
@@ -580,12 +581,13 @@ internal static partial class Scenarios
         Pick("Shepherd");
         var shepherdPanel = Registered("Shepherd").Words;
         Require(UiProbe.Notes.Contains(shepherdPanel["shepherd.note"]) &&
+            UiProbe.Steps.Count == 2 &&
             UiProbe.Steps[shepherdPanel["shepherd.boost"]] == 25 &&
             Draw("Teleport window after ping (s)+") && Skill("shepherd.swap").Value == 31 &&
-            Draw(shepherdPanel["shepherd.food"] + "-") && Skill("shepherd.food").Value == 9,
-            "Shepherd edits the fractional teleport window and updates the food setting");
+            Draw(shepherdPanel["shepherd.boost"] + "-") && Skill("shepherd.boost").Value == 24,
+            "Shepherd edits the fractional teleport window and approach boost without a food slider");
         ResetEntry();
-        Require(Skill("shepherd.swap").Value == 30 && Skill("shepherd.food").Value == 10,
+        Require(Skill("shepherd.swap").Value == 30 && Skill("shepherd.boost").Value == 25,
             "resetting Shepherd restores its defaults");
         Pick("Hunter");
         var hunterWords = Registered("Hunter").Words;

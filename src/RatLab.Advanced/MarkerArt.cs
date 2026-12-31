@@ -10,12 +10,14 @@ internal static partial class NativeHud
     private static void Signpost(AlertMessageElement marker, TextMeshProUGUI label) =>
         Symbol<Destination>(marker, "Signpost", 40, HudArt.Gold, label).Caption = label;
 
+    internal static readonly Color32 PawTint = new(HudCueRules.PawColor.R, HudCueRules.PawColor.G, HudCueRules.PawColor.B, 255);
+
     private static void LastPosition(AlertMessageElement marker)
     {
         // 同名警报可以续时，但不可叠画，也不能借续时把旧报点画成新位置。
         if (!marker || marker.GetComponentInChildren<PawPrint>(true))
             return;
-        var icon = Symbol<PawPrint>(marker, "Last position", 44, new Color32(255, 183, 74, 255));
+        var icon = Symbol<PawPrint>(marker, "Last position", 44, PawTint);
         // 内鬼端每帧重置原生锚点的计时。图案只按收到时的剩余时长淡出，不随之刷新。
         icon.CrossFadeAlpha(.32f, marker.MaxTime, false);
     }
@@ -42,7 +44,7 @@ internal static partial class NativeHud
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            var edge = new Color32(56, 41, 24, 255);
+            var edge = new Color32(14, 32, 72, 255);
             Pad(new Vector2(0, -10), 11, 8.5f, 0);
             for (int side = -1; side <= 1; side += 2)
             {

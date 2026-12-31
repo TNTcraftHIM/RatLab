@@ -14,17 +14,16 @@ public sealed class RecruitedRoleTests : IDisposable
     private static readonly TextTable MoleWords = new(typeof(RecruitedRoleTests), "mole");
     private readonly List<IDisposable> _registered = new();
 
-    private static RoleInfo MakeShepherd(Func<RoleLogic> logic, out RoleNumber swap, out RoleNumber food, out RoleNumber boost)
+    private static RoleInfo MakeShepherd(Func<RoleLogic> logic, out RoleNumber swap, out RoleNumber boost)
     {
         swap = new("swap", initial: 30, min: 10, max: 100, scale: 10);
-        food = new("food", initial: 10, min: 1, max: 50);
         boost = new("boost", initial: 25, min: 0, max: 80);
         return new("shepherd", ShepherdWords)
         {
             Side = RoleSide.Chef,
             MinRats = 3,
             OwnCooldown = true,
-            Numbers = new[] { swap, food, boost },
+            Numbers = new[] { swap, boost },
             AllowWhile = Situation.Carrying,
             Logic = logic
         };
@@ -103,7 +102,7 @@ public sealed class RecruitedRoleTests : IDisposable
                 if (jumpLands)
                     self.Stop();
             }
-        }, out _, out _, out _);
+        }, out _, out _);
 
         using var table = new RoleTable(info, chefCooldown: 30);
         table.Now = 100.1;
@@ -165,25 +164,29 @@ public sealed class RecruitedRoleTests : IDisposable
         Assert.Equal(29f, first.Clock.Cooldown);
         Assert.Equal(0f, first.Clock.Wait);
 
-        // 报点后同步 Wait；1 秒后吃完 50% 饱食度食物（默认 10%/秒 -> 减 5 秒），冷却立刻跳降。
+        // 报空不消耗报点冷却，仍可立刻再报。
+        Assert.Equal(0f, report.Remaining(now));
+        Assert.Equal(0f, first.Clock.Wait);
+
+        // 报点后同步 Wait；1 秒后剩 28 秒，吃完 50% 饱食度食物减半至 14 秒。
         report.Spend(now);
         firstMole.Wait = report.Remaining(now);
         Assert.Equal(29f, first.Clock.Wait);
 
         now += 1.0;
         first.Now = now;
-        Assert.True(report.Reduce(now, 0.5f * 100f / 10f));
+        Assert.True(report.ReduceByFraction(now, 0.5f));
         firstMole.Wait = report.Remaining(now);
-        Assert.Equal(23f, first.Clock.Wait);
+        Assert.Equal(14f, first.Clock.Wait);
 
         // 活换内鬼后，新内鬼 OnStart 直接继承剩余报点冷却。
-        now += 3.0;
+        now += 4.0;
         using var second = SeatMole(out var secondMole);
-        Assert.Equal(20f, second.Clock.Wait);
+        Assert.Equal(10f, second.Clock.Wait);
         Assert.Equal(29f, second.Clock.Cooldown);
 
-        // 吃完足够食物把冷却降到 0，不会变负。
-        Assert.True(report.Reduce(now, 50f));
+        // 吃满一份 100% 饱食度食物直接把剩余冷却清零，不会变负。
+        Assert.True(report.ReduceByFraction(now, 1f));
         secondMole.Wait = report.Remaining(now);
         Assert.Equal(0f, second.Clock.Wait);
 
@@ -199,7 +202,7 @@ public sealed class RecruitedRoleTests : IDisposable
     [Fact]
     public void ShepherdAndMoleTablesValidateAndKeepZeroBoostWithoutFallback()
     {
-        var shepherdInfo = MakeShepherd(() => new RoleRegistrationTests.Logic(), out var swap, out var food, out var boost);
+        var shepherdInfo = MakeShepherd(() => new RoleRegistrationTests.Logic(), out var swap, out var boost);
         var moleInfo = MakeMole(() => new RoleRegistrationTests.Logic());
 
         Assert.Empty(RoleCheck.Problems("ratlab.advanced", shepherdInfo));
@@ -208,11 +211,15 @@ public sealed class RecruitedRoleTests : IDisposable
         var plugin = RoleRegistrationTests.Plugin("example.shepherd-check");
         _registered.Add(Roles.Register(plugin, shepherdInfo));
         var shepherdRole = Roles.All[^1];
-        shepherdRole.Settings[2].Value = 0; // 0% 追击加速不能悄悄回退到 25%。
+        Assert.Equal(2, shepherdRole.Settings.Length);
+        shepherdRole.Settings[1].Value = 0; // 0% 追击加速不能悄悄回退到 25%。
         var sheet = RoleSheet.FromSettings(shepherdRole, chefCooldown: 30);
         Assert.Equal(3f, sheet.Of(swap));
-        Assert.Equal(10f, sheet.Of(food));
         Assert.Equal(0f, sheet.Of(boost));
+        Assert.False(ShepherdWords.Contains("shepherd.food"));
+        Assert.False(ShepherdWords.Contains("shepherd.jump"));
+        Assert.False(ShepherdWords.Contains("shepherd.nearest"));
+        Assert.False(MoleWords.Contains("mole.mark"));
 
         foreach (string language in new[] { "Chinese (Simplified)", "English" })
         {
@@ -224,6 +231,10 @@ public sealed class RecruitedRoleTests : IDisposable
                 Assert.DoesNotContain("{", filled);
                 Assert.DoesNotContain("}", filled);
             }
+            Assert.Equal(language == "Chinese (Simplified)" ? "报了 2 只" : "Pinged 2", MoleWords.Format("mole.reported", 2));
+            Assert.Equal(language == "Chinese (Simplified)"
+                ? "吃东西能更快再报，补得越多减得越多"
+                : "Eat to ping sooner. Bigger meals cut more.", MoleWords["mole.meal"]);
         }
     }
 }

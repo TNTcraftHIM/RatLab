@@ -4,7 +4,7 @@ mole.use	你和厨师一起赢。厨师放手后，按 {key} 标记眼前的鼠	
 mole.tip	吃完食物能更快报点。厨师传送时你不动，也不掉物	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 mole.action	向厨师报点	Ping for chef
 mole.report	标记眼前的鼠	Mark rats in sight.
-mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
-mole.mark	已标记 {0}	Marked {0}
+mole.meal	吃东西能更快再报，补得越多减得越多	Eat to ping sooner. Bigger meals cut more.
+mole.reported	报了 {0} 只	Pinged {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}
