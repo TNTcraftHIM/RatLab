@@ -42,7 +42,6 @@ internal static partial class ChefSkills
         Shepherd.Reset();
         Hunt.Reset();
         Listening.Reset();
-        Sentry.Reset();
     }
 
     internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
@@ -128,8 +127,6 @@ internal static partial class ChefSkills
             Stealth.Break(chef);
             return true;
         }
-        if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
-            return Recall.Begin(chef);
         if (style == ChefStyle.Cloak)
         {
             bool entering = !Cloak.IsActive(chef);
@@ -163,9 +160,6 @@ internal static partial class ChefSkills
                 if (!Listening.Begin(chef))
                     return false;
                 break;
-            case ChefStyle.Scarecrow:
-                FieldEffects.Scarecrow(chef);
-                break;
             default:
                 return false;
         }
@@ -180,8 +174,6 @@ internal static partial class ChefSkills
     {
         bool changed = Cloak.Tick();
         changed |= Listening.Resolve();
-        changed |= Sentry.Tick();
-        changed |= Recall.Tick();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
         if (!Gamble.Idle)

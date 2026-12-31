@@ -44,9 +44,11 @@ internal static partial class Scenarios
         {
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
+            var scarecrow = Registered("Scarecrow").Words;
             Require(hud.Format("goals.lock", 15) == "Tasks paused 15s" && names["job.mole"] == "Mole" &&
                 Registered("Fighter").Words["fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
-                names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
+                names["style.listen"] == "Echo" && scarecrow["scarecrow"] == "Warden" &&
+                scarecrow["scarecrow.card"].Contains("Robot chef") && scarecrow["scarecrow.action"] == "Send robot chef" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
                 names["style.gunslinger"] == "Gunslinger" && names["style.exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
@@ -344,11 +346,12 @@ internal static partial class Scenarios
             analysis.Contains("[Use]") && !analysis.Contains("[Skill]") &&
             analysis.Contains(chinese ? "2.3 秒" : "2.3s") && analysis.Contains(chinese ? "4.6 秒" : "4.6s"),
             "the Hunter starts with the skill binding, then uses a nearby track with the interact binding");
-        var warden = intro.Format("style.scarecrow", "[Skill]", "[Use]");
-        var handoff = intro.Format("style.scarecrow.tip", "[Skill]", "[Use]");
-        Require(warden.Contains("[Skill]") && warden.Contains(chinese ? "机器厨师" : "robot chef") &&
-            handoff.Contains("[Use]") && handoff.Contains(chinese ? "接手" : "take over") &&
-            handoff.Contains("[Skill]") && handoff.Contains(chinese ? "折返" : "return") &&
+        var scarecrow = Registered("Scarecrow").Words;
+        var warden = scarecrow["scarecrow.use"];
+        var handoff = scarecrow["scarecrow.tip"];
+        Require(warden.Contains("{key}") && warden.Contains(chinese ? "机器厨师" : "robot chef") &&
+            handoff.Contains("{Interact_Use}") && handoff.Contains(chinese ? "接手" : "take over") &&
+            handoff.Contains("{key}") && handoff.Contains(chinese ? "折返" : "return") &&
             hud.Format("sentry.take", "[Use]").Contains("[Use]") &&
             hud["sentry.held"].Contains(chinese ? "抓住" : "caught") &&
             hud.Format("sentry.watched", .6).Contains(chinese ? "0.6 秒" : "0.6s") &&
@@ -539,9 +542,10 @@ internal static partial class Scenarios
         BackToPage("Echo");
         BackToPage("Chef styles");
         OpenFeature("Warden");
-        Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Notes.Contains(settings["chef.return"]) &&
+        var wardenWords = Registered("Scarecrow").Words;
+        Require(UiProbe.Notes.Contains(wardenWords["scarecrow.note"]) &&
             UiProbe.Steps["Time to alert (s)"] == 6 &&
-            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 15 &&
+            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[wardenWords["scarecrow.duration"]] == 15 &&
             UiProbe.Steps["Patrol speed (m/s)"] == 16 && UiProbe.Scales["Patrol speed (m/s)"] == 10 &&
             UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
             "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");

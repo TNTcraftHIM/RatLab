@@ -80,7 +80,7 @@ internal static partial class Scenarios
         Request(4, 3);
         Request(4, 4);
         Require(Bus.Sent.Count == before + 2, "a confirmed choice cannot be replaced or reopened");
-        Request(4, 0);
+        PressChefSkill(4, ChefStyle.Scarecrow);
         Require(Last(Chef).Style == ChefStyle.Scarecrow && Last(Chef).Wait == 30 &&
             Effects(before, EffectKind.Scarecrow).Length == 4, "the chosen style is usable immediately");
         CheckGuestChoice(opening, packet.Bytes, confirmed, ChefStyle.Scarecrow);

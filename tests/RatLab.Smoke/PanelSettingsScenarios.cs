@@ -538,11 +538,11 @@ internal static partial class Scenarios
     {
         var text = new TextTable(_advanced.GetType(), "settings");
         var fields = TuningSettings;
-        Require(Presets.Length == fields.Length + 1 && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
-            Presets.Count(p => p.HostOnly) == 1 &&
+        Require(Presets.Length == fields.Length && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
+            Presets.Count(p => p.HostOnly) == 0 &&
             fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&
             Presets.All(p => p.Entry.Value == p.Initial && p.Entry.DefaultValue == p.Initial),
-            "each tuning field and the host-only alert threshold have one panel control with the expected default");
+            "each unported tuning field has one panel control with the expected default");
         OpenPage("职业与任务");
         CheckBalancePreset(text);
         var seen = new HashSet<string>();

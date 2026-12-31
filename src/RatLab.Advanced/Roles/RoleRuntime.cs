@@ -301,6 +301,9 @@ internal static partial class RoleRuntime
                 return;
             Open(sender, side, role);
         }
+        // 三选一刚确认或刚超时时，还没等到下一次 Tick，按键就先把规则开出来。
+        else if (side == RoleSide.Chef)
+            Assign(sender, side);
         if (!Runs.TryGetValue((sender, side), out var run))
             return;
         var rat = player as RatController;

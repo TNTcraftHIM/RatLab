@@ -9,12 +9,10 @@ internal static partial class Scenarios
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(8, 0);
-        var options = _advanced.Config.Items.Where(pair => pair.Key.Section == "Chef" &&
-            System.Enum.TryParse<ChefStyle>(pair.Key.Key, out _)).ToDictionary(
-                pair => pair.Key.Key, pair => (ConfigEntry<bool>)pair.Value);
+        var options = JobDraw.Styles.ToDictionary(style => style, StyleOption);
         var previous = options.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
         foreach (var pair in options)
-            pair.Value.Value = pair.Key == nameof(ChefStyle.Hunter);
+            pair.Value.Value = pair.Key == ChefStyle.Hunter;
         StartRound(Time.time + 1);
         foreach (var pair in previous)
             options[pair.Key].Value = pair.Value;

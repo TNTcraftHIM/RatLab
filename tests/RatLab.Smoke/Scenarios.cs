@@ -158,9 +158,9 @@ internal static partial class Scenarios
     }
 
     // One switch per role, chef style and card, one number per tuning byte, breath and quick carry,
-    // and 27 match rules. Nothing in the source lists the match rules, so a new one is counted here.
+    // and 26 match rules. Nothing in the source lists the match rules, so a new one is counted here.
     // A registered role brings its own numbers.
-    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 27 +
+    private static int AdvancedKeys => JobDraw.Roles.Count() + JobDraw.Styles.Count() + Cards.Length + TuningSettings.Length + 2 + 26 +
         RatLab.API.Roles.All.Sum(role => role.Numbers.Count);
 
     // A ported role keeps its old name and number but lives only in the registry.
@@ -1973,8 +1973,7 @@ internal static partial class Scenarios
         Tick(401);
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         int before = Bus.Sent.Count;
-        InputController.instance.sprint = true;
-        Tick(402);
+        PressShift(402);
         CheckCast(before, EffectKind.Scarecrow, Chef);
         var host = Last(Chef);
         Require(UiProbe.Doubles == 1 && host.Wait == 25 && host.Cooldown == 25 && host.Cue == Cue.None,

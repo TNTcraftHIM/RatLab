@@ -8,7 +8,7 @@ internal static class Recall
     private static ulong _actor;
     private static double _until;
 
-    public static float Windup => Tuning.Current.RecallWindupTenths / 10f;
+    public static float Windup => Warden.WindupSeconds;
     public static bool Pending(ulong actor) => _until > 0 && _actor == actor;
     public static float Left(ulong actor, double now) => Pending(actor) ? Mathf.Max(0, (float)(_until - now)) : 0;
 

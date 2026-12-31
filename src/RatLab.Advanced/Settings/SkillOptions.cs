@@ -43,7 +43,7 @@ internal sealed class SkillOptions
     }
 
     internal readonly TarotOptions Cards;
-    internal readonly Slider Watch, PoisonSeconds;
+    internal readonly Slider PoisonSeconds;
     internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
     private readonly Dictionary<Job, Slider[]> _rats = new();
     private readonly Dictionary<ChefStyle, Slider[]> _chefs = new();
@@ -61,7 +61,6 @@ internal sealed class SkillOptions
         }
 
         Cards = new TarotOptions(config);
-        Watch = new Slider(config, nameof(Plugin.WatchTenths), "chef.watch", Sentry.DefaultWatchTenths, new SkillRange(2, 20), 10);
         PoisonSeconds = new Slider(config, nameof(Plugin.PoisonSeconds), "trap.poison-seconds", PoisonClock.DefaultSeconds,
             PoisonClock.Range, 1);
 
@@ -116,18 +115,6 @@ internal sealed class SkillOptions
                 _values.ListenRootTenths, SkillRanges.ListenRootTenths, n => _values.ListenRootTenths = n, 10),
             Bind(nameof(Tuning.ListenExtraCd), "skill.listen-extra-cd",
                 _values.ListenExtraCd, SkillRanges.ListenExtraCd, n => _values.ListenExtraCd = n)
-        };
-        _chefs[ChefStyle.Scarecrow] = new[]
-        {
-            Bind(nameof(Tuning.Scarecrow), "skill.scarecrow",
-                _values.Scarecrow, SkillRanges.Scarecrow, n => _values.Scarecrow = n),
-            Bind(nameof(Tuning.PatrolSpeedTenths), "skill.patrol-speed",
-                _values.PatrolSpeedTenths, SkillRanges.PatrolSpeedTenths, n => _values.PatrolSpeedTenths = n, 10),
-            Bind(nameof(Tuning.PatrolChaseTenths), "skill.patrol-chase",
-                _values.PatrolChaseTenths, SkillRanges.PatrolChaseTenths, n => _values.PatrolChaseTenths = n, 10),
-            Watch,
-            Bind(nameof(Tuning.RecallWindupTenths), "skill.recall-windup",
-                _values.RecallWindupTenths, SkillRanges.RecallWindupTenths, n => _values.RecallWindupTenths = n, 10)
         };
         _chefs[ChefStyle.Cloak] = new[]
         {

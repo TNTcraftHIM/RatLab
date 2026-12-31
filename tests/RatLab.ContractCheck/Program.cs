@@ -1017,8 +1017,8 @@ static void CheckReserveHud(ModuleDefinition plugin)
     var refill = hud.Methods.Single(m => m.Name == "Recharge");
     Calls(hint, refill.FullName, hasThis: false);
     Calls(hud.Methods.Single(m => m.Name == "DrawRole"), refill.FullName, hasThis: false);
-    // 常规、无主技能及守望者倒计时共用这次计算，扣减必须早于第一处。
-    var render = Calls(draw, hint.FullName, 3, hasThis: false)[0];
+    // 常规及无主技能共用这次计算，扣减必须早于第一处。
+    var render = Calls(draw, hint.FullName, 2, hasThis: false)[0];
     foreach (string field in new[] { "Wait", "Cooldown" })
         Require(draw.Body.Instructions.Any(i => i.Offset < render.Offset && i.OpCode.Code == Code.Ldfld &&
             i.Operand is FieldReference { DeclaringType.Name: "Frame" } f && f.Name == field &&
@@ -2443,7 +2443,11 @@ static Dictionary<string, string> MovedNumbers() => new()
     ["FighterCd"] = "Fighter",
     ["Stamina"] = "Fighter",
     ["FighterTugs"] = "Fighter",
-    ["FighterStunTenths"] = "Fighter"
+    ["FighterStunTenths"] = "Fighter",
+    ["Scarecrow"] = "Warden",
+    ["PatrolSpeedTenths"] = "Warden",
+    ["PatrolChaseTenths"] = "Warden",
+    ["RecallWindupTenths"] = "Warden"
 };
 
 static void CheckSkillBalance(ModuleDefinition plugin)

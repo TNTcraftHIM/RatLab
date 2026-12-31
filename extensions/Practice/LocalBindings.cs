@@ -76,7 +76,6 @@ namespace RatLab.Advanced
         internal static TaskFeatures Features { get; set; }
         internal static bool TaskEnabled(TaskFeatures feature) =>
             Room.LegacyChecks && feature != TaskFeatures.None && (Features & feature) == feature;
-        public static int WatchTenths => Sentry.DefaultWatchTenths;
         public static int GoalLockSeconds { get; set; }
 
         // 陪练各用一个席位，仍由本机拥有全部网络对象。
