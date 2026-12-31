@@ -32,7 +32,7 @@ The same restaurant and the same tasks, rearranged. Set **Map source** to **Orig
 
 <!-- layouts:end -->
 
-Blood Moon, Mirror Hall, Sinking Bistro and Closing Time have only been tried with several copies of the game on one PC, not between different PCs. The last one, Unfinished Diner, was added later and has not been tried in multiplayer yet.
+We tested switching to Blood Moon, Mirror Hall and Closing Time with two copies of the game on one PC. Sinking Bistro and Unfinished Diner have only been tested in solo practice. None of these five layouts has been tested across PCs.
 
 For a smaller change, try one of these. You can use both at once, but not together with a layout from the table.
 
