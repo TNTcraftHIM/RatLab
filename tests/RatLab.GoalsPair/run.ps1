@@ -5,9 +5,11 @@ param(
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(Mandatory,ParameterSetName='Launch')][switch]$Run,
     [ValidateSet('Expanded','Relight','All')][string]$Scenario = 'Expanded',
-    [string]$SourceRoot = "$PSScriptRoot/../.."
+    [string]$SourceRoot = "$PSScriptRoot/../..",
+    [switch]$Pictures
 )
 $ErrorActionPreference = 'Stop'
+if ($Pictures -and $Scenario -eq 'Relight') { throw 'Alert pictures require Expanded.' }
 . "$SourceRoot/tests/RatLab.LocalTrio/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
 if (!(Test-Path -LiteralPath "$dest/expanded.json")) { throw 'Expected an expanded goals pair.' }
@@ -16,7 +18,7 @@ try {
     # All remains an alias for callers of the old launcher.
     $env:RATLAB_GOALS_SCENARIO = if ($Scenario -eq 'Relight') { 'Relight' } else { 'Expanded' }
     Write-Host "GoalsPair scenario=$env:RATLAB_GOALS_SCENARIO"
-    & "$SourceRoot/tests/RatLab.LocalPair/run.ps1" -Destination $dest -CheckOnly:(!$Run) -RunGoals:$Run
+    & "$SourceRoot/tests/RatLab.LocalPair/run.ps1" -Destination $dest -CheckOnly:(!$Run) -RunGoals:$Run -Pictures:$Pictures
 } finally {
     $env:RATLAB_GOALS_SCENARIO = $previous
 }

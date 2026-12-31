@@ -141,6 +141,8 @@ public sealed partial class PairProbe : BaseUnityPlugin
             _session = Advanced("Session");
             _local = Advanced("LocalView");
             InstallObservers(harmony);
+            if (args.Contains("-pair-pictures"))
+                InstallPictures(harmony);
             _plan = Run().GetEnumerator();
             Log($"boot token={_token} batch={Application.isBatchMode} timeout=240 transport=127.0.0.1:27841");
         }
@@ -203,6 +205,8 @@ public sealed partial class PairProbe : BaseUnityPlugin
     {
         yield return Until("start menu", AtMenu, 80);
         VerifyBuild();
+        if (_gallery != null)
+            PreparePictures();
         var matchVersionIssue = AccessTools.Method(
             _api.Assembly.GetType("RatLab.API.Panel", true), "MatchVersionIssue");
         uint previous = 0;
@@ -265,6 +269,9 @@ public sealed partial class PairProbe : BaseUnityPlugin
             }
             yield return Until("live game and fresh personal frame", InRound, 75);
             yield return Delay(.8f);
+            if (_gallery != null && _round == 1)
+                foreach (var frame in OpeningPictures())
+                    yield return frame;
             VerifyRound(previous, apiId);
             previous = Epoch;
             apiId = (int)Read(_api, "Id");

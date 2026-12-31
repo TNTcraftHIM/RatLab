@@ -39,6 +39,10 @@ Keep the six-plugin release ZIP with `SHA256SUMS.txt`. Preparation creates and c
 
 ## 正式双端场景 / Expanded
 
+需要对照警报时，给上面的 `-Scenario Expanded -Run` 加 `-Pictures`。在 `$d/<运行代号>/` 查看双炉的 `host-ovens.png`、`one-ovens.png` 和双厕的 `one-toilets.png`。探针只观察厨师收到的两个真实警报。日志中 `overlap=True` 表示两块屏幕区域相交，需看图判断是否遮挡。
+
+To inspect the alerts, append `-Pictures` to the `Expanded` run. Open `host-ovens.png`, `one-ovens.png` and `one-toilets.png` under `$d/<token>/`. The probe observes both live alerts on the chef’s HUD. If the log shows `overlap=True`, check the picture for obscured markers.
+
 **任务锁定。** 新配置默认关闭，时长按开局 7 只鼠设置，初值 30 秒。`Expanded` 和 `Relight` 的房主显式开启并设为 3 秒，客机保留默认值。两端都要在房规中看到「7 只鼠锁定（秒）」为 3。每局一厨一鼠，房主按开局鼠数把 3 × 54 / 60 算出的 2.7 秒取整为 3 秒。两次原生扣星都要检查实际截止时间。
 
 **Task lock.** The default is off, with a 30-second reference for seven rats. In both `Expanded` and `Relight`, the host sets **Lock at 7 rats (s)** to 3 and enables the lock. The guest keeps the local defaults. Both peers check the host’s value in the Chinese lobby snapshot. With one rat, 2.7 seconds rounds to 3. Check the actual deadline after each of the first two scores.

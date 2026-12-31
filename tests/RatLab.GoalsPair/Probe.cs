@@ -29,7 +29,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     internal static Vector2 Move => Vector2.zero;
     internal static void ObserveTaunt(RatController rat) { }
 
-    private static string _token, _root, _stage;
+    private static string _token, _root, _stage, _gallery;
     private static bool _stopped, _book;
     private static readonly string Scenario = Environment.GetEnvironmentVariable("RATLAB_GOALS_SCENARIO");
     private static bool Native => Scenario == "Native";
@@ -140,6 +140,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded39" ||
                 File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")) || Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")))
                 throw new InvalidOperationException("batch guard");
+            if (args.Contains("-pair-pictures"))
+            {
+                if (Scenario != "Expanded")
+                    throw new InvalidOperationException("Alert pictures require Expanded.");
+                _gallery = HudCapture.Gallery(_root, _token);
+            }
             _deadline = Now + 300;
             AudioListener.pause = true;
             AudioListener.volume = 0;
