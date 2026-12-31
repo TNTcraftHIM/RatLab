@@ -1,13 +1,13 @@
 namespace RatLab.Rooms;
 
-// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，17～26 是整厅重排。
+// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，整厅重排按下表编码。
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
     // 随机大改只抽开放厨房和失重厅。房主复核同一份名单，旧图仍可按原编号手选。
     private static readonly int[] ReorderPool = { 16, 17 };
     internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
-    internal const int LastRoom = 17;
+    internal const int LastRoom = 22;
     internal const int DispatchLayout = 11, EastLayout = 12, OpenKitchenLayout = 13, GravityAnomalyLayout = 15;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
 
@@ -23,7 +23,12 @@ internal static class ShortcutRoute
         (9, 19, 3, "rooms.swap-dining"),
         (10, 20, 4, "rooms.central"),
         (12, 21, 8, "rooms.tables"),
-        (13, 22, 9, "rooms.cross")
+        (13, 22, 9, "rooms.cross"),
+        (18, 27, 17, "rooms.storm-layout"),
+        (19, 28, 21, "rooms.colossal-layout"),
+        (20, 29, 22, "rooms.mirror-layout"),
+        (21, 30, 23, "rooms.flooded-layout"),
+        (22, 31, 16, "rooms.closing-layout")
     };
 
     internal static int ManualIndex(int room)

@@ -199,12 +199,13 @@ internal static class Program
         {
             (7, 17, 1), (8, 18, 2), (9, 19, 3), (10, 20, 4),
             (12, 21, 8), (13, 22, 9), (14, 23, 11), (15, 24, 12),
-            (16, 25, 13), (17, 26, 15)
+            (16, 25, 13), (17, 26, 15), (18, 27, 17), (19, 28, 21),
+            (20, 29, 22), (21, 30, 23), (22, 31, 16)
         };
         Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
         Check(ShortcutRoute.RandomRooms == 5 && ShortcutRoute.Pantry == 6, "pantry stays out of random draws");
         Check(ShortcutRoute.FirstReorder == 7 && ShortcutRoute.LastReorder == 10 &&
-            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 17,
+            ShortcutRoute.RandomReorder == 11 && ShortcutRoute.LastRoom == 22,
             "stable restaurant configuration numbers");
         // 手选顺序与配置号不同。独立核对每一行的标题、保存值和读档后的选中位置。
         (int Room, string Title)[] manual =
@@ -212,10 +213,12 @@ internal static class Program
             (16, "rooms.open-kitchen-layout"), (17, "rooms.gravity-layout"),
             (14, "rooms.dispatch-layout"), (15, "rooms.east-layout"),
             (7, "rooms.swap"), (8, "rooms.dining"), (9, "rooms.swap-dining"), (10, "rooms.central"),
-            (12, "rooms.tables"), (13, "rooms.cross")
+            (12, "rooms.tables"), (13, "rooms.cross"),
+            (18, "rooms.storm-layout"), (19, "rooms.colossal-layout"), (20, "rooms.mirror-layout"),
+            (21, "rooms.flooded-layout"), (22, "rooms.closing-layout")
         };
         Check(ShortcutRoute.ManualMaps.Length == manual.Length && manual.Length == reordered.Length,
-            "manual map list covers exactly the ten restaurant layouts");
+            "manual map list covers exactly the fifteen restaurant layouts");
         for (int index = 0; index < manual.Length; index++)
         {
             var expected = reordered.Single(r => r.Room == manual[index].Room);
@@ -223,7 +226,7 @@ internal static class Program
             Check((actual.Room, actual.Code, actual.Layout) == expected && actual.Title == manual[index].Title &&
                 ShortcutRoute.ManualIndex(expected.Room) == index, $"manual map {index} returns to room {expected.Room}");
         }
-        foreach (int other in new[] { -1, 0, 1, 6, 11, 18, 256, int.MaxValue })
+        foreach (int other in new[] { -1, 0, 1, 6, 11, 23, 256, int.MaxValue })
             Invalid(() => ShortcutRoute.ManualIndex(other));
 
         int[] pool = { 16, 17 };
@@ -281,7 +284,7 @@ internal static class Program
                 Check(ShortcutRoute.Encode(room, screen) == code && ShortcutRoute.Room(code) == room, $"room {code}");
             else
                 Invalid(() => ShortcutRoute.Room(code));
-            for (int expansion = -1; expansion <= 19; expansion++)
+            for (int expansion = -1; expansion <= 24; expansion++)
                 for (int choice = -1; choice <= 4; choice++)
                     for (int seed = 0; seed < 4; seed++)
                     {
@@ -331,10 +334,8 @@ internal static class Program
         foreach (int invalid in new[] { int.MinValue, -1, 999984, 999985, 999999, int.MaxValue })
             Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true) &&
                 !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 25, invalid) &&
-                !ShortcutRoute.Selected(12, 0, 26, invalid) && !ShortcutRoute.Selected(11, 0, 20, invalid) &&
-                !ShortcutRoute.Selected(13, 0, 21, invalid) && !ShortcutRoute.Selected(14, 0, 22, invalid) &&
-                !ShortcutRoute.Selected(15, 0, 23, invalid) && !ShortcutRoute.Selected(16, 0, 24, invalid) &&
-                !ShortcutRoute.Selected(17, 0, 25, invalid) && !ShortcutRoute.Selected(18, 0, 26, invalid),
+                !ShortcutRoute.Selected(12, 0, 26, invalid) &&
+                reordered.All(m => !ShortcutRoute.Selected(m.Room + 1, 0, m.Code, invalid)),
                 "invalid restaurant seed");
         foreach (string device in new[] { "Microwave", "Microwave (1)", "PlugWithCord (3)", "Outlet (13)",
             "ComputerInteractable", "ThickPlugWithCord (5)", "postit (1)", "table_small", "Tv (1)",

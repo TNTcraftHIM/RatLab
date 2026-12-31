@@ -24,7 +24,7 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random overhaul (16, 17) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room · 15 Glasswash passage · 16 Open kitchen · 17 Gravity hall
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机大改（16、17） · 12 四桌换位 · 13 两间房，四张桌 · 14 三门配货间 · 15 洗杯后廊 · 16 开放厨房 · 17 失重厅 · 18 血月烛海 · 19 巨人宴厅 · 20 盗梦镜厅 · 21 洪灾跳板厅 · 22 打烊搬家	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random overhaul (16, 17) · 12 Four-table shuffle · 13 Two rooms, four tables · 14 Three-door packing room · 15 Glasswash passage · 16 Open kitchen · 17 Gravity hall · 18 Blood Moon · 19 Giant Feast · 20 Mirror Hall · 21 Flooded Bistro · 22 Closing Time
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.main-office	原办公室	Main office
@@ -44,6 +44,11 @@ rooms.dispatch-layout	三门配货间	Three-door packing room
 rooms.east-layout	洗杯后廊	Glasswash passage
 rooms.open-kitchen-layout	开放厨房	Open kitchen
 rooms.gravity-layout	失重厅	Gravity hall
+rooms.storm-layout	血月烛海	Blood Moon
+rooms.colossal-layout	巨人宴厅	Giant Feast
+rooms.mirror-layout	盗梦镜厅	Mirror Hall
+rooms.flooded-layout	洪灾跳板厅	Flooded Bistro
+rooms.closing-layout	打烊搬家	Closing Time
 rooms.swap-note	办公室和仓库互换位置，家具和任务点跟着房间走。	The office and storage room trade places, along with their furniture and tasks.
 rooms.dining-note	长桌横摆，双人桌斜着排。可以从前厅两侧绕行。	The long table turns across the room. Skirt the angled tables on either side.
 rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和仓库也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
@@ -55,6 +60,11 @@ rooms.dispatch-layout-note	北门去办公室，东北门去厨房，东南门�
 rooms.east-layout-note	储藏室经后廊直通洗手间，办公室北廊通前厅。厨师从厨房东门内出发。	Storage links to the restroom, the office to the dining room. The chef starts by the east kitchen door.
 rooms.open-kitchen-layout-note	打通厨房北墙与东墙，备餐岛转九十度并装屏风遮铃。储藏室经南巷通洗手间。	Open the north and east kitchen walls, turn the island with a screen hiding the bell, and link storage to the restroom via a south alley.
 rooms.gravity-layout-note	前厅倒悬宴会桌椅，地面摆翻桌掩体、木斜坡与浮空跳板。厨师仍可反制。	Upside-down banquet overhead with overturned table cover, a wood ramp, and floating steps below. The chef can still counter.
+rooms.storm-layout-note	血月下烛火摇曳，雷声响起时留意四周的明暗变化。	Watch for changes in the candlelight when thunder rolls under the blood moon.
+rooms.colossal-layout-note	从两张巨桌之间穿过，踩木箱上平台，或沿两侧包抄。	Run between the giant tables, hop onto the platform from a crate, or flank along the sides.
+rooms.mirror-layout-note	头顶倒悬一座餐厅。沿地面的十字通道追逐，在路口拦截。	A second dining room hangs overhead. Chase along the aisles and cut off rats at the crossing.
+rooms.flooded-layout-note	蹚过浅水，或踩着木箱在吧台和前厅之间跳跃。	Wade through shallow water or hop across crates between the bar and the dining room.
+rooms.closing-layout-note	穿过厨房双拱门，沿装卸坡上长桌。南巷直通储藏室和洗手间。	Take either kitchen arch and climb the loading ramp onto the long table. The south alley links storage and the restroom.
 rooms.reorder-rules	普通或节日主题，2–16 人，真人单厨。照常抽任务。	Regular or holiday theme, 2–16 players, one human chef. Tasks are drawn as usual.
 rooms.reorder-settings	职业、任务异化和任务数由房主另设。停用桌间隔断，保留开洞设置。	The host sets roles, Task variants and task count separately. The divider is off, but its setting is saved.
 rooms.zone	{0} 区	Zone {0}

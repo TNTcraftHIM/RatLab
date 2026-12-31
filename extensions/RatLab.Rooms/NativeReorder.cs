@@ -30,21 +30,27 @@ internal static class NativeReorder
     internal static bool WithEastLoop => Layout == NativeEastLoop.Layout;
     internal static bool WithOpenKitchen => Layout == NativeOpenKitchen.Layout || WithClosingTime;
     internal static bool WithGravityAnomaly => Layout == NativeGravityAnomaly.Layout;
+    internal static bool WithClosingTime => Layout == NativeClosingTime.Layout;
+    internal static bool WithStormCycle => Layout == NativeStormCycle.Layout;
+    internal static bool WithColossalBanquet => Layout == NativeColossalBanquet.Layout;
+    internal static bool WithMirrorHall => Layout == NativeMirrorHall.Layout;
+    internal static bool WithFloodedBistro => Layout == NativeFloodedBistro.Layout;
 
     // 联机只开放带洗杯后廊的北廊组合。单北廊和西侧双廊仍只供隔离练习。
 #if RATLAB_PRACTICE
-    internal static bool WithClosingTime => Layout == NativeClosingTime.Layout;
     internal static bool WithNorth => Layout is 6 or 10 || WithEastLoop;
     internal static bool WithSouth => Layout == 7;
-    internal static bool Supports(int layout) =>
-        layout is (>= 1 and <= NativeOpenKitchen.Layout) or NativeGravityAnomaly.Layout or NativeClosingTime.Layout;
 #else
-    private const bool WithClosingTime = false;
     internal static bool WithNorth => WithEastLoop;
-    internal static bool Supports(int layout) =>
-        layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
-            NativeOpenKitchen.Layout or NativeGravityAnomaly.Layout;
 #endif
+
+    internal static bool Supports(int layout) =>
+#if RATLAB_PRACTICE
+        layout is 5 or 6 or 7 or 10 ||
+#endif
+        layout is 1 or 2 or 3 or 4 or 8 or 9 or NativeDispatch.Layout or NativeEastLoop.Layout or
+            NativeOpenKitchen.Layout or NativeGravityAnomaly.Layout or NativeClosingTime.Layout or
+            NativeStormCycle.Layout or NativeColossalBanquet.Layout or NativeMirrorHall.Layout or NativeFloodedBistro.Layout;
 
     internal static void Begin(int layout = 1)
     {
@@ -82,6 +88,14 @@ internal static class NativeReorder
             // 打烊搬家沿用前厅原桌椅及刷物点的迁移，和厨房共用一次 Commit。
             if (WithGravityAnomaly || WithClosingTime)
                 NativeGravityAnomaly.Select(_current);
+            else if (WithStormCycle)
+                NativeStormCycle.Select(_current);
+            else if (WithColossalBanquet)
+                NativeColossalBanquet.Select(_current);
+            else if (WithMirrorHall)
+                NativeMirrorHall.Select(_current);
+            else if (WithFloodedBistro)
+                NativeFloodedBistro.Select(_current);
             if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
@@ -104,6 +118,20 @@ internal static class NativeReorder
             throw new InvalidOperationException("The restaurant layout was not prepared for this scene.");
         if (_placed)
             return;
+        try
+        {
+            Build();
+        }
+        catch
+        {
+            // 任一场景搭建失败都要收回已生效的移位、剔除和场景覆盖，再由外层处理返厅。
+            Reset();
+            throw;
+        }
+    }
+
+    private static void Build()
+    {
         // 原版此时才按主题启用节日组，并把笼子与任务引用绑定到本局。
         SwapSlots.Place();
         if (WithNorth)
@@ -112,12 +140,18 @@ internal static class NativeReorder
             NativeAnnex.BuildReorderedRoom(_current);
         if (WithOpenKitchen)
             NativeOpenKitchen.Build(_current);
-#if RATLAB_PRACTICE
         if (WithClosingTime)
             NativeClosingTime.Build(_current);
-#endif
-        if (WithGravityAnomaly)
+        else if (WithGravityAnomaly)
             NativeGravityAnomaly.Build(_current);
+        else if (WithStormCycle)
+            NativeStormCycle.Build();
+        else if (WithColossalBanquet)
+            NativeColossalBanquet.Build(_current);
+        else if (WithMirrorHall)
+            NativeMirrorHall.Build(_current);
+        else if (WithFloodedBistro)
+            NativeFloodedBistro.Build();
 #if !RATLAB_PRACTICE
         if (WithEastLoop)
             NativeEastLoop.AlignOwnerSpawn(_current);
@@ -142,16 +176,27 @@ internal static class NativeReorder
         if (WithOpenKitchen)
         {
             NativeOpenKitchen.Draw(plan);
-#if RATLAB_PRACTICE
             if (WithClosingTime)
                 NativeClosingTime.Draw(plan);
-#endif
             return;
         }
-        if (WithGravityAnomaly)
+        switch (Layout)
         {
-            NativeGravityAnomaly.Draw(plan);
-            return;
+            case NativeGravityAnomaly.Layout:
+                NativeGravityAnomaly.Draw(plan);
+                return;
+            case NativeStormCycle.Layout:
+                NativeStormCycle.Draw(plan);
+                return;
+            case NativeColossalBanquet.Layout:
+                NativeColossalBanquet.Draw(plan);
+                return;
+            case NativeMirrorHall.Layout:
+                NativeMirrorHall.Draw(plan);
+                return;
+            case NativeFloodedBistro.Layout:
+                NativeFloodedBistro.Draw(plan);
+                return;
         }
         if (WithNorth)
         {
@@ -240,10 +285,8 @@ internal static class NativeReorder
                 {
                     if (WithPantry || WithDispatch || WithEastLoop)
                         NativeAnnex.Clear();
-#if RATLAB_PRACTICE
                     if (WithClosingTime)
                         NativeClosingTime.Reset();
-#endif
                 }
                 finally
                 {
@@ -258,21 +301,44 @@ internal static class NativeReorder
             bool back = BackRoomsSwapped;
             bool north = WithNorth;
             bool openKitchen = WithOpenKitchen;
-            bool gravityAnomaly = WithGravityAnomaly;
+            int layout = Layout;
             _current = null;
             Layout = 0;
             _placed = false;
-            if (openKitchen)
-                NativeOpenKitchen.Reset();
-            if (gravityAnomaly)
-                NativeGravityAnomaly.Reset();
-            if (north)
-                NativeNorth.Reset();
-            _map?.Clear();
+            var map = _map;
             _map = null;
-            if (back)
-                SwapWalls.Reset();
-            Physics.SyncTransforms();
+            try
+            {
+                if (openKitchen)
+                    NativeOpenKitchen.Reset();
+                if (north)
+                    NativeNorth.Reset();
+                switch (layout)
+                {
+                    case NativeGravityAnomaly.Layout:
+                        NativeGravityAnomaly.Reset();
+                        break;
+                    case NativeStormCycle.Layout:
+                        NativeStormCycle.Reset();
+                        break;
+                    case NativeColossalBanquet.Layout:
+                        NativeColossalBanquet.Reset();
+                        break;
+                    case NativeMirrorHall.Layout:
+                        NativeMirrorHall.Reset();
+                        break;
+                    case NativeFloodedBistro.Layout:
+                        NativeFloodedBistro.Reset();
+                        break;
+                }
+            }
+            finally
+            {
+                map?.Clear();
+                if (back)
+                    SwapWalls.Reset();
+                Physics.SyncTransforms();
+            }
         }
     }
 
@@ -331,6 +397,9 @@ internal static class NativeReorder
 
         internal void Commit()
         {
+            // 烛海和洪灾只叠加布景，允许保留全部原生坐标。其他布局仍需确认选中了原件。
+            if (_targets.Count == 0 && (WithStormCycle || WithFloodedBistro))
+                return;
             if (_targets.Count == 0)
                 throw new InvalidOperationException("No restaurant fixtures were selected.");
             // 场景顺序先父后子。目标是原场景求出的绝对位置，父组已带到位的子项不重复写。

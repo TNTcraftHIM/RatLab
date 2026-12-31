@@ -16,7 +16,7 @@ public class SeatingTests
         foreach (int previous in Enumerable.Range(0, Seating.Altars + 1))
         {
             int[] allowed = Enumerable.Range(1, Seating.Altars)
-                .Where(n => n != Math.Max(1, previous) && n != 5 && (!storageCage || n != 3)).ToArray();
+                .Where(n => n != Math.Max(1, previous) && n != 5 && n != 6 && (!storageCage || n != 3)).ToArray();
             for (int i = 0; i < allowed.Length; i++)
             {
                 int calls = 0;
@@ -26,23 +26,26 @@ public class SeatingTests
                     calls++;
                     return i;
                 }
-                int drawn = Seating.Draw(false, true, previous, Pick, storageCage, blockedAltar: 5);
+                int drawn = Seating.Draw(false, true, previous, Pick, storageCage, eastRamp: true);
                 Assert.Equal(1, calls);
                 Assert.Equal(allowed[i], Seating.Site(drawn, 0));
-                Assert.True(Seating.FitsMap(drawn, false, true, 5));
+                Assert.True(Seating.FitsMap(drawn, false, true, eastRamp: true));
             }
         }
 
-        Assert.True(Seating.FitsMap(0, false, true, 5));
+        Assert.True(Seating.FitsMap(0, false, true, eastRamp: true));
         Assert.True(Seating.FitsMap(Seating.Compose(5, 0), false, true));
-        Assert.False(Seating.FitsMap(Seating.Compose(5, 0), false, true, 5));
+        Assert.False(Seating.FitsMap(Seating.Compose(5, 0), false, true, eastRamp: true));
+        Assert.True(Seating.FitsMap(Seating.Compose(6, 0), false, false));
+        Assert.False(Seating.FitsMap(Seating.Compose(6, 0), false, false, eastRamp: true));
         int moving = 0;
         for (int plan = 1; plan <= Seating.Plans; plan++)
         {
             int draw = Seating.Compose(2, plan);
             bool supported = Seating.Site(draw, 12) != 37;
-            Assert.Equal(supported, Seating.FitsMap(draw, false, true, 5));
-            Assert.False(Seating.FitsMap(Seating.Compose(5, plan), false, true, 5));
+            Assert.Equal(supported, Seating.FitsMap(draw, false, true, eastRamp: true));
+            Assert.False(Seating.FitsMap(Seating.Compose(5, plan), false, true, eastRamp: true));
+            Assert.False(Seating.FitsMap(Seating.Compose(6, plan), false, false, eastRamp: true));
             if (supported)
                 moving++;
         }

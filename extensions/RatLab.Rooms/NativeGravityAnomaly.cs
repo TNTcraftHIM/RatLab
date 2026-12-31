@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
 
-/// <summary>失重异变 · 天翻地覆（隔离练习 Layout 15）：镜面倒悬宴会顶棚、两处翻倒餐桌掩体与无摔晕倾侧长桌斜坡。</summary>
+/// <summary>失重厅的倒悬宴席、翻桌掩体与斜坡。原桌椅与刷物点的迁移也供打烊搬家和巨人宴厅使用。</summary>
 internal static class NativeGravityAnomaly
 {
     internal const int Layout = 15;

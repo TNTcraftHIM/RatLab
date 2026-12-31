@@ -19,11 +19,6 @@ internal static class RestaurantMap
     internal static bool MoveAnnexOven(System.Action<Transform, Vector3, Quaternion> move) =>
         NativeAnnex.MoveAnnexOven(ServiceTask.Ovens, move);
     private static int Layout => NativeReorder.Layout;
-    internal static bool LongTableMoved => NativeReorder.LongTableMoved;
-    internal static bool IslandMoved => NativeReorder.WithOpenKitchen;
-    // 打烊搬家的东侧低箱与 5 号祭坛一只灯杯相交，另有两只位于斜坡下。
-    internal static int BlockedAltar => NativeReorder.WithClosingTime ? 5 : 0;
-    private static bool BackRoomsSwapped => NativeReorder.BackRoomsSwapped;
 #else
     private static IRestaurantLayout _bound;
     internal static IRestaurantLayout Current
@@ -47,11 +42,13 @@ internal static class RestaurantMap
     internal static bool MoveAnnexOven(System.Action<Transform, Vector3, Quaternion> move) =>
         Current?.MoveAnnexOven(ServiceTask.Ovens, move) == true;
     private static int Layout => Current?.ReorderLayout ?? 0;
-    internal static bool LongTableMoved => Layout is 2 or 3 or 4;
-    private static bool BackRoomsSwapped => Layout is 1 or 3 or 4 or 9;
-    internal static bool IslandMoved => Layout == 13;
-    internal static int BlockedAltar => 0;
 #endif
+
+    // 练习和联机使用同一套落点约束。布局号来自实际建成的餐厅。
+    private static bool BackRoomsSwapped => Layout is 1 or 3 or 4 or 9;
+    internal static bool LongTableMoved => Layout is 2 or 3 or 4 or 5;
+    internal static bool IslandMoved => Layout is 13 or 16;
+    internal static bool EastRamp => Layout is 15 or 16;
 
     internal static string AlternateStation(GameGoal goal, Location room, out Vector3 point)
     {

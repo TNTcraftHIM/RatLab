@@ -28,9 +28,10 @@ internal static partial class RoomChecks
             yield break;
 
         Check("closing keeps the altar out of the ramp and avoids the old island bottle",
-            RestaurantMap.IslandMoved && RestaurantMap.BlockedAltar == 5 &&
-            !Seating.FitsMap(Seating.Compose(5, 0), false, RestaurantMap.IslandMoved, RestaurantMap.BlockedAltar) &&
-            !Seating.FitsMap(Seating.Compose(2, 33), false, RestaurantMap.IslandMoved, RestaurantMap.BlockedAltar));
+            RestaurantMap.IslandMoved && RestaurantMap.EastRamp &&
+            !Seating.FitsMap(Seating.Compose(5, 0), false, RestaurantMap.IslandMoved, RestaurantMap.EastRamp) &&
+            !Seating.FitsMap(Seating.Compose(6, 0), false, RestaurantMap.IslandMoved, RestaurantMap.EastRamp) &&
+            !Seating.FitsMap(Seating.Compose(2, 33), false, RestaurantMap.IslandMoved, RestaurantMap.EastRamp));
         OpenKitchenFixtures(NativeClosingTime.Layout);
         MovedDiningFixtures("closing", root, Root);
         Check("closing three solid furniture groups, no extra network objects",

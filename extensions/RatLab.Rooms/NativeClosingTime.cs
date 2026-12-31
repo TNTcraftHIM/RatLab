@@ -1,4 +1,3 @@
-#if RATLAB_PRACTICE
 using System;
 using System.Linq;
 using UnityEngine;
@@ -200,4 +199,3 @@ internal static class NativeClosingTime
         TableBounds = ChairBounds = RampBounds = default;
     }
 }
-#endif

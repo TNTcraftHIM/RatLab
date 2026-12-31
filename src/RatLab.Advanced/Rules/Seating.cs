@@ -80,9 +80,12 @@ internal static class Seating
         return sets;
     }
 
-    internal static bool FitsMap(int layout, bool longTableMoved, bool islandMoved, int blockedAltar = 0)
+    // 失重厅和打烊搬家共用迁桌位。东坡挡住 5 号烛台，高桌压在 6 号法阵上。
+    private static bool Blocked(int site, bool eastRamp) => eastRamp && site is 5 or 6;
+
+    internal static bool FitsMap(int layout, bool longTableMoved, bool islandMoved, bool eastRamp = false)
     {
-        if (blockedAltar != 0 && Site(layout, 0) == blockedAltar)
+        if (Blocked(Site(layout, 0), eastRamp))
             return false;
         int plan = Plan(layout);
         return plan == 0 || Array.IndexOf(EligibleSets(FixedSites.None, longTableMoved, islandMoved),
@@ -135,11 +138,11 @@ internal static class Seating
 
     public static int Draw(bool goals, bool ritual, int previous, Func<int, int> pick,
         bool storageCage = false, FixedSites keep = FixedSites.None, bool longTableMoved = false,
-        bool annexOven = false, bool islandMoved = false, int blockedAltar = 0)
+        bool annexOven = false, bool islandMoved = false, bool eastRamp = false)
     {
-        int Choose(int count, int last, int cage = 0, int blocked = 0)
+        int Choose(int count, int last, int cage = 0, bool avoidRamp = false)
         {
-            bool Free(int id) => id != last && id != cage && id != blocked;
+            bool Free(int id) => id != last && id != cage && !Blocked(id, avoidRamp);
             int choices = 0;
             for (int i = 1; i <= count; i++)
                 if (Free(i))
@@ -152,7 +155,7 @@ internal static class Seating
         }
 
         // 法阵原位就是 1 号茶几。3 号点与储藏室鼠笼共用一条通道。
-        int altar = ritual ? Choose(Altars, Math.Max(1, Site(previous, 0)), storageCage ? 3 : 0, blockedAltar) : 0;
+        int altar = ritual ? Choose(Altars, Math.Max(1, Site(previous, 0)), storageCage ? 3 : 0, eastRamp) : 0;
         if (!goals)
             return Compose(altar, 0);
         // 先排除上局桌面，再按原顺序选墙面和配套组。缩小范围后上局组可能已经不在池里。
