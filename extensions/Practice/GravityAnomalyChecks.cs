@@ -58,6 +58,17 @@ internal static partial class RoomChecks
             new Vector3(NativeGravityAnomaly.RampCenter.x, 0f, 0.25f)
         }, null, oneWay: true, ramp: true);
 
+        // 斜坡西侧和大堂笼位之间是最窄的一条过道。笼子每局三处笼位抽一处，抽到大堂时这里最窄量到 1.55 米。
+        // 厨师的胶囊宽 0.80 米（练习副本里量的），实走一趟。日志里记下这一局笼子在哪。
+        var hallCage = GameManager.instance.RatCage;
+        Room.Trace($"GravityAnomaly chef width={chef.CharacterController.radius * 2f * chef.CharacterController.transform.lossyScale.x:F2} " +
+            $"cage={(hallCage ? hallCage.transform.position.ToString("F2") : "-")}");
+        yield return ReorderWalk("anomaly-chef-ramp-cage-aisle", chef, new[]
+        {
+            new Vector3(9.69f, 0f, 2.80f),
+            new Vector3(9.69f, 0f, 4.80f)
+        }, null, oneWay: true);
+
         yield return AlarmCornerWalk("anomaly", chef);
 
         if (Room.HasArg("-ratlab-preview"))
@@ -396,7 +407,8 @@ internal static partial class RoomChecks
         Expect($"floating crate step deck y={f2.min.y:F3}..{f2.max.y:F3} (< 2.0m)",
             floatGroup && f2.max.y is >= 1.06f and <= 1.14f && f2.min.y is >= 0.81f and <= 0.89f);
 
-        // 掩体 1/2、斜坡与 CageSpawn (2) 四周 >= 1.60m 净宽检查（斜坡北端衔接半空跳板链，跳过自身跳板组）。
+        // 掩体 1/2、斜坡与 CageSpawn (2) 四周的过道不窄于原版木门的 1.20 米净宽，厨师天天过这种门（斜坡北端衔接半空跳板链，跳过自身跳板组）。
+        // 原先的线是 1.60 米，没有出处。笼子落在大堂笼位时斜坡西侧只有 1.55 米，斜坡东西两侧加起来 3.16 米，凑不出两个 1.60。
         var bunkerGroup = root.Find(NativeGravityAnomaly.BunkerGroupName);
         var rampGroup = root.Find(NativeGravityAnomaly.RampGroupName);
         float CheckAisle(string label, Bounds area, Transform ignoreRoot, Transform ignoreExtra = null)
@@ -444,7 +456,7 @@ internal static partial class RoomChecks
             new Bounds(new Vector3(8.03f, 0.5f, 4.15f), new Vector3(0.96f, 1.0f, 0.96f));
         float aCage = CheckAisle("cage2", cageBounds, liveCage && Vector3.Distance(liveCage.position, cageBounds.center) < 1.2f ? liveCage : cage);
         Expect($"aisles clear (b1={a1:F2}, b2={a2:F2}, ramp={aRamp:F2}, cage={aCage:F2})",
-            a1 >= 1.60f && a2 >= 1.60f && aRamp >= 1.60f && aCage >= 1.60f);
+            a1 >= NativeRemix.DoorWidth && a2 >= NativeRemix.DoorWidth && aRamp >= NativeRemix.DoorWidth && aCage >= NativeRemix.DoorWidth);
 
         // floor_hole (3) 保持畅通未改动。
         var hole = Root("floor_hole (3)");

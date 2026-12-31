@@ -830,7 +830,7 @@ internal static partial class RoomChecks
         yield return HubSelect("thunder");
         var held = Exercises.Chef.HeldRat;
         int round = Round.Id;
-        rat.TauntServerRpc();
+        RoleRuntime.Press(RoleRuntime.Of(Job.Shaman));
         yield return new WaitForSecondsRealtime(.2f);
         Check("thunder spends its cooldown and drops the held rat", held && !held.IsHeldByChef && Jobs.State(rat).Wait > 0);
         yield return HubTool(2);

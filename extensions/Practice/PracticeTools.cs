@@ -433,7 +433,8 @@ namespace RatLab.Advanced
     // 菜单暂停时服务器时钟仍在走。即使预警在此期间过期，也要等下一次 Resolve 推进到监听。
     internal static partial class Listening
     {
-        internal static bool PracticePending => _clock.Pending;
+        // 这一局没有回声厨师时没有这只表。
+        internal static bool PracticePending => _clock is { Pending: true };
     }
 
     internal static partial class ChefSkills
@@ -444,8 +445,9 @@ namespace RatLab.Advanced
             if (_cooldown == null || Gamble.Contains(chef) || Practice.BowlRound.Active ||
                 style is ChefStyle.Shepherd or ChefStyle.None)
                 return false;
+            // 回声厨师的预警和监听还没出结果时不清冷却，清了就能在同一次监听里再敲一声。
             if (RoleRuntime.Of(style) is { } role)
-                return RoleRuntime.RestorePracticeSkill(chef.OwnerClientId, role, apply);
+                return !Listening.PracticePending && RoleRuntime.RestorePracticeSkill(chef.OwnerClientId, role, apply);
             var state = new Frame { Actor = chef.NetworkObjectId };
             Write(chef, ref state);
             double now = chef.NetworkManager.ServerTime.Time;
