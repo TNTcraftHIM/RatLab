@@ -1398,8 +1398,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 }
                 'oldNewSource' { $rows = $rows.Replace('ChoiceValue=Map source/Original restaurant','ChoiceValue=Match type/Original restaurant') }
                 'wrongManualOrder' {
-                    $rows = $rows.Replace('ChoiceValue=Restaurant layout/Pick a map | ChoiceValue=Map/Open kitchen',
-                        'ChoiceValue=Map/Open kitchen | ChoiceValue=Restaurant layout/Pick a map')
+                    $rows = $rows.Replace('ChoiceValue=Restaurant layout/Pick a map | ChoiceValue=Map/Open Kitchen',
+                        'ChoiceValue=Map/Open Kitchen | ChoiceValue=Restaurant layout/Pick a map')
                 }
                 'lostManualPreset' { $rows = $rows.Replace('choice-combined-43 mode=2 room=11','choice-combined-43 mode=2 room=0') }
                 'wrongSourceReturn' { $rows = $rows.Replace('choice-combined-44 mode=0 room=11','choice-combined-44 mode=1 room=11') }

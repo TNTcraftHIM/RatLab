@@ -37,8 +37,8 @@ v56 源码的联机词表提供简体中文和英文。按模块的 `Text/*.tsv`
 - **抓捕与救援 → 鼠夹与救援 → 笼门装夹**（Catch & rescue → Traps & rescue → Trap the cage lock）。「在锁上装夹」（Trap the lock）和「解除鼠夹」（Disarm trap）均取 `Interact_RMB`，开锁取 `Interact_Use`。按 T 换人。读条中[课内提示](../extensions/Practice/PracticeHud.cs)先告诉鼠松开哪个键，再给拆夹键，同时提醒切换会中断开锁。`locktrap.risk` 的 `{1:0%}` 显示实际触发进度。
 - [练习手册](../extensions/Practice/README.md)附英文快速入门。游戏内换语言不会重命名「进入练习房」快捷方式。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
-- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。新装和升级都使用同一份完整包，一并更新指南和编辑器。
-- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页单独生成，不在[完整包清单](../eng/package.py)中。
+- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。另有中文[图鉴](../guide/template.html)、中文[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)和中英职业速查。[平衡工作台](../guide/balance.html)与维护资料留在仓库，以中文为主。新装和升级都使用同一份完整包，一并更新指南和编辑器。
+- **中英职业速查**是可单独转给朋友的离线网页。运行 `python -B guide/build.py`，打开 `.artifacts/guide/RatLab-Roles.html`。按语言和设备选择默认键位，包含普通鼠、内鬼鼠和可选职业。[生成器](../guide/role_cards.py)共用职业顺序、名称、开场提示和默认值，不读玩家配置。改键与房主调参以游戏内为准。此页已列入[完整包清单](../eng/package.py)，也能单独生成。
 
 配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
 

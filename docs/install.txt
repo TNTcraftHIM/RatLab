@@ -435,6 +435,6 @@ BepInEx/config/RatLab/Layouts/Practice.room
 找不到菜单　先检查 BepInEx\LogOutput.log 是否加载了 0.0.56 的 API 和 Config。缺玩法时再核对 QoL、Advanced 或两个地图插件。不要把旧版插件备份留在 plugins 的子目录里。
 地图没变　核对开局人数、主题、地图来源和下一级选择。原版餐厅看“餐厅布局”，自制地图看“拼房地图”。用“房主自带图”时查房主的文件名和位置。房主看到“本局沿用原版规则”时，先让提示里的人换上同版插件，返厅再开一局。
 遇到黑屏或卡住　重启前保留 BepInEx\LogOutput.log 和 Player.log，记下发生时的操作、地图、房主和玩家人数。
-查看内测整包指南　RatLab-Docs\ 中有 README.en.md 英文指南、RatLab-Card.html 速查卡、RatLab-Guide.html 图鉴和 RatLab-Balance.html 预算试算。
+查看内测整包指南　RatLab-Docs\ 中有 README.en.md 英文指南、RatLab-Roles.html 中英职业速查、RatLab-Guide.html 图鉴和 room-editor.html 地图编辑器。
 停用或回退　退出游戏，手动安装的用户将六个 Rat Lab 插件一起移出游戏目录，管理器用户在对应配置中停用。保留加载器和其他模组。要回退，整套恢复旧版插件和对应配置。
 旧版可能截断较新的地图编号。回退前把 BepInEx/config/ratlab.rooms.cfg 备份到游戏目录外，再用 v56 时换回。只想停用职业和任务，房主可直接在大厅关掉两个开关。

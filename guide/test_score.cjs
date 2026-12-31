@@ -64,7 +64,7 @@ test("the guide covers current jobs, tools, tasks and host options", () => {
     "长桌和后场不动", "从厨房往西到储藏室，往南到办公室", "照常抽任务",
     "14「三门配货间」（Three-door packing room）", "老鼠钻架底，厨师绕行",
     "15「洗杯后廊」（Glasswash passage）", "储藏室经后廊直通洗手间", "办公室北廊通前厅", "厨师从厨房东门内出发",
-    "16「开放厨房」（Open kitchen）", "17「失重厅」（Gravity hall）",
+    "16「开放厨房」（Open Kitchen）", "17「失重厅」（Gravity Hall）",
     "18「血月烛海」（Blood Moon）", "19「巨人宴厅」（Giant Feast）", "20「盗梦镜厅」（Mirror Hall）",
     "21「洪灾跳板厅」（Flooded Bistro）", "22「打烊搬家」（Closing Time）", "这五张图只可手选，尚未完成联机实测",
     "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
@@ -287,7 +287,7 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.equal(search(term), annex, term);
   for (const term of ["手选地图","Pick a map","重排","餐厅重排","地图重排","办公室与仓库对调","前厅长桌横摆","长桌横摆与后场对调","长桌居中","四桌换位","两间房，四张桌","血月烛海","Blood Moon","巨人宴厅","Giant Feast","盗梦镜厅","Mirror Hall","洪灾跳板厅","Flooded Bistro","打烊搬家","Closing Time","三门配货间","配货间","洗杯后廊","后廊"])
     assert.equal(search(term), manual, term);
-  for (const term of ["开放厨房","失重厅","Open kitchen","Gravity hall"])
+  for (const term of ["开放厨房","失重厅","Open Kitchen","Gravity Hall"])
     assert.equal(search(term), random + "\n" + manual, term);
   for (const term of ["桌间隔断","保留原布局","靠厨房开洞","靠窗开洞","screen"])
     assert.equal(search(term), sourcePath + "原版餐厅 → 桌间隔断 · 0 保留原布局 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞　·　[Match] Screen");

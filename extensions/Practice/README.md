@@ -465,7 +465,7 @@
 
 ## English quick start
 
-This guide covers the v56 development source (0.0.56). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. Its eight shortcuts lead to [Open kitchen](#open-kitchen), [Gravity hall](#gravity-hall), Warden, Hunter, Medium · Revival, Traps & first aid, Cage timing and [Tarot · Choose a card](#tarot-reader). All eight use the same drills as the category list.
+This guide covers the v56 development source (0.0.56). The build is pending. Once you have a matching copy, double-click **进入练习房** in the separate practice copy. The first menu opens on **New drills**. Its eight shortcuts lead to [Open Kitchen](#open-kitchen), [Gravity Hall](#gravity-hall), Warden, Hunter, Medium · Revival, Traps & first aid, Cage timing and [Tarot · Choose a card](#tarot-reader). All eight use the same drills as the category list.
 
 In multiplayer, new settings enable **Versus Roles** and **Task variants** by default. Upgrades keep saved choices. With either option on, the game checks everyone’s API and Advanced versions at the start. If the check fails, the round uses the original roles and tasks. Only the host sees the reason. When roles, task variants or a modified map are active, new players must wait for the lobby.
 
@@ -485,7 +485,7 @@ The menu has **8 categories, 54 rows and 85 drills**. The number beside a catego
 | Catch & rescue | Catch & cage, Carry or struggle, Traps & rescue, Sudoku escape, Magician rescue or Closing in 60s |
 | Dodge & exile | Dodge Echo, Watch Phantom or Exile challenges |
 | Tasks | Page one has Tipsy trip home, Vault snack, Task locations, PC addition, Two microwaves and Clog both toilets. Page two has Phone Relay and Bring the ring home |
-| Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. Page two has [Glasswash passage](#glasswash-passage), [Open kitchen](#open-kitchen), [Gravity hall](#gravity-hall) and [Restaurant variants](#restaurant-variants) |
+| Full restaurant | Twin Passages, Three-door packing room, Back rooms swapped, Dining layouts, Combined layouts or Two rooms, four tables. Page two has [Glasswash passage](#glasswash-passage), [Open Kitchen](#open-kitchen), [Gravity Hall](#gravity-hall) and [Restaurant variants](#restaurant-variants) |
 | Room layouts | Extra rooms, Room remix, North and South Kitchens, Restaurant passages, Counter detours or Shuffle tunnels |
 | Custom maps | Random map, Sample maps or Your map |
 
@@ -530,9 +530,9 @@ You can also draw in the cage when awake, empty-handed and between timed actions
 
 ### Full restaurant
 
-Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash passage**, **Open kitchen**, **Gravity hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
+Two pages offer 17 drills across 16 layouts. On page one, the first three rows start immediately and the last three offer two options each. Press **Page Down** for **Glasswash passage**, **Open Kitchen**, **Gravity Hall** or **Restaurant variants**. Wait for the restaurant to reload when entering, switching or leaving a layout. Press **V** to switch sides and **R** to restart. As a rat, hold **Tab** to see the task book and map. If you're playing as chef, press **V** to switch back to a rat first. The cage, tubes and reserved sign can change each round.
 
-**Multiplayer maps.** In **F8 → Maps & Rooms**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open kitchen (16) or Gravity hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). The five variants below are pending packaging and multiplayer testing.
+**Multiplayer maps.** In **F8 → Maps & Rooms**, set **Map source** to **Original restaurant**, then choose **Restaurant layout**. **Random overhaul** (11) draws only Open Kitchen (16) or Gravity Hall (17), each with a 50% chance. **Pick a map** lets you select any of the [15 layouts](../../docs/install.en.md#fifteen-restaurant-overhauls). The five variants below are pending packaging and multiplayer testing.
 
 #### Restaurant variants
 
@@ -565,13 +565,13 @@ Press **H → Full restaurant → Page Down** and select **Glasswash passage**. 
 1. **Rat.** Hold **Tab** to find the restroom and storage. Enter the passage from the restroom and slip under the shelf. On the way back, sprint-jump onto the round stool, jump onto the sink rim and press Use to turn on the tap.
 2. **Chef.** Press **V** to switch sides. The chef starts just inside the east kitchen door. Go south to storage and around the shelf toward the restroom. Press **R** to restart and try the other end via the dining room.
 
-#### Open kitchen
+#### Open Kitchen
 
 Start on page two of **Full restaurant**. Take the north arch into the kitchen and slip under the prep island. Go around the screen on the west side to look for the service bell. Press **V** to try intercepting the rat at the east arch. Follow the south alley from storage to the restroom.
 
-#### Gravity hall
+#### Gravity Hall
 
-On page two, choose **Gravity hall**. Climb the wooden ramp on the east side of the dining room and jump across floating tables and crates. Press **V** to play as chef. Go around the overturned tables to intercept the rat as it lands. Press **R** to restart.
+On page two, choose **Gravity Hall**. Climb the wooden ramp on the east side of the dining room and jump across floating tables and crates. Press **V** to play as chef. Go around the overturned tables to intercept the rat as it lands. Press **R** to restart.
 
 #### Dining layouts and combinations
 
